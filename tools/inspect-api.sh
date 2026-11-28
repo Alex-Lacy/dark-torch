@@ -10,7 +10,9 @@ set -uo pipefail
 JAR=$(find build/moddev/artifacts -name 'minecraft-patched-*.jar' | head -1)
 NEO=$(find "$HOME/.gradle" build -name 'neoforge-*-universal.jar' 2>/dev/null | head -1)
 MIX=$(find "$HOME/.gradle" -name '*mixin*.jar' 2>/dev/null | grep -v sources | tr '\n' ':')
-CP="$JAR:$NEO:$MIX"
+# Other mods' jars (Sodium, Iris...) fetched by the inspect workflow into build/extra.
+EXTRA=$(find build/extra -name '*.jar' 2>/dev/null | tr '\n' ':')
+CP="$JAR:$NEO:$MIX$EXTRA"
 for a in "$@"; do
   case "$a" in
     find:*) n=${a#find:}; echo "### find $n"; { unzip -Z1 "$JAR"; unzip -Z1 "$NEO"; } | grep '\.class$' | grep -v '\$[0-9]' | grep "/[^/]*$n[^/]*\.class$" | head -40 ;;
@@ -24,6 +26,8 @@ for a in "$@"; do
     callers:*) r=${a#callers:}; m=${r%%:*}; pk=${r#*:}; echo "### callers of $m in $pk"
       unzip -Z1 "$JAR" | grep -E "^$pk.*\.class$" | sed 's/\.class$//' > /tmp/callers.txt
       xargs -n 300 javap -c -p -cp "$CP" < /tmp/callers.txt 2>/dev/null | awk -v m="$m" '/^(public |final |abstract |class |interface |record |enum |protected |private )/{c=$0} /^  [a-zA-Z].*\(/{f=$0} index($0,"."m":")>0||index($0,"Method "m)>0{print c " :: " f " :: " $0}' | grep -E 'invoke' | sort -u | head -80 ;;
+    xfind:*) n=${a#xfind:}; echo "### xfind $n"; for j in build/extra/*.jar; do unzip -Z1 "$j"; done | grep '\.class$' | grep -v '\$[0-9]' | grep "/[^/]*$n[^/]*\.class$" | head -40 ;;
+    xjars:*) echo "### extra jars"; ls build/extra; for j in build/extra/*.jar; do unzip -Z1 "$j" | grep -E '^META-INF/jarjar/.*\.jar$'; done ;;
     jars:*) echo "### mixin jars"; echo "$MIX" | tr ':' '\n' ;;
     code:*) c=${a#code:}; echo "### code $c"; javap -c -p -cp "$CP" "$c" 2>&1 | grep -v 'lambda\$' | head -400 ;;
     */) echo "### ls $a"; unzip -Z1 "$JAR" | grep "^$a[^/]*\.class$" | grep -v '\$[0-9]' ;;
