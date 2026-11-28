@@ -3,6 +3,8 @@ package io.github.alexlacy.darktorch.darkness;
 import io.github.alexlacy.darktorch.block.Absorption;
 import io.github.alexlacy.darktorch.core.DarkCube;
 import io.github.alexlacy.darktorch.core.SectionDarkness;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.ints.IntSet;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMaps;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -69,6 +71,8 @@ public final class DarknessField {
     private final Long2ObjectOpenHashMap<byte[]> sections = new Long2ObjectOpenHashMap<>();
     private final LongOpenHashSet dirtySources = new LongOpenHashSet();
     private final LongOpenHashSet dirtySections = new LongOpenHashSet();
+    /** Moving sources, by entity id: dark items held by players (client side only). */
+    private final Int2ObjectOpenHashMap<DarkCube> carried = new Int2ObjectOpenHashMap<>();
 
     // Fed from any thread.
     private final ConcurrentLinkedQueue<Long> changed = new ConcurrentLinkedQueue<>();
@@ -135,6 +139,33 @@ public final class DarknessField {
     }
 
     // ---- Game thread ----
+
+    /**
+     * Puts a moving source (a held dark item) at a position, or moves it there. Recomputed only when it
+     * changes block or strength, so standing still costs nothing.
+     */
+    public void carry(int id, int x, int y, int z, int strength, boolean abyssal) {
+        DarkCube old = carried.get(id);
+        if (old != null && old.x == x && old.y == y && old.z == z && old.strength == strength && old.abyssal == abyssal) return;
+        if (old != null) markSections(old);
+        DarkCube c = DarkCube.compute(x, y, z, strength, abyssal, this::opacity);
+        carried.put(id, c);
+        markSections(c);
+        anySources = true;
+    }
+
+    /** Drops every moving source whose id isn't in keep. */
+    public void keepCarried(IntSet keep) {
+        if (carried.isEmpty()) return;
+        var it = carried.int2ObjectEntrySet().iterator();
+        while (it.hasNext()) {
+            var e = it.next();
+            if (!keep.contains(e.getIntKey())) {
+                markSections(e.getValue());
+                it.remove();
+            }
+        }
+    }
 
     /** Applies everything queued since last tick. Returns the sections whose darkness changed. */
     public LongOpenHashSet tick() {
@@ -278,10 +309,16 @@ public final class DarknessField {
     private List<DarkCube> touching(int sx, int sy, int sz) {
         List<DarkCube> out = new ArrayList<>();
         int bx = sx << 4, by = sy << 4, bz = sz << 4;
-        for (DarkCube c : sources.values()) {
+        for (DarkCube c : carried.isEmpty() ? sources.values() : concat()) {
             if (c.maxX() >= bx && c.minX() <= bx + 15 && c.maxY() >= by && c.minY() <= by + 15 && c.maxZ() >= bz && c.minZ() <= bz + 15) out.add(c);
         }
         return out;
+    }
+
+    private List<DarkCube> concat() {
+        List<DarkCube> all = new ArrayList<>(sources.values());
+        all.addAll(carried.values());
+        return all;
     }
 
     /** Light-blocking of a block, without loading chunks: unloaded ground counts as open air. */

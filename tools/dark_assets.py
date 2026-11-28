@@ -170,6 +170,36 @@ def abyss(img):
     return out
 
 
+def glow_mask(img, before=None):
+    """
+    The violet rim pixels of a dark texture, everything else transparent; None if there are none.
+    With the vanilla texture given (flame mode), only pixels that glowed there count, so a jack o'lantern's
+    face glows but its rind doesn't.
+    """
+    out = Image.new('RGBA', img.size, (0, 0, 0, 0))
+    po, pi = out.load(), img.load()
+    near_hot = None
+    if before is not None:
+        # Only fire next to a white-hot core counts: a candle wick's halo, a jack o'lantern's carved face,
+        # but not a pumpkin's orange rind.
+        pb = before.load()
+        w, h = before.size
+        hot = {(x, y) for y in range(h) for x in range(w)
+               if pb[x, y][3] > 0 and lum(*pb[x, y][:3]) > 0.75 and glow_weight(*pb[x, y][:3]) > 0.3}
+        near_hot = {(x + dx, y + dy) for x, y in hot for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
+        near_hot = {(x, y) for x, y in near_hot if 0 <= x < w and 0 <= y < h and glow_weight(*pb[x, y][:3]) >= 0.3}
+    any_px = False
+    for y in range(img.height):
+        for x in range(img.width):
+            r, g, b, a = pi[x, y]
+            if near_hot is not None and (x, y) not in near_hot:
+                continue
+            if a > 0 and b >= 110 and b > g * 1.8 and r > g:
+                po[x, y] = (r, g, b, 255)
+                any_px = True
+    return out if any_px else None
+
+
 # ---------- models ----------
 
 class Builder:
@@ -177,6 +207,8 @@ class Builder:
         self.src, self.out = src, out
         self.textures = {}   # ('block/torch', mode) -> True
         self.models = set()
+        self.rendered = {}   # (path, mode) -> transformed image
+        self.glows = set()   # (path, mode) with a glow overlay
         self.written = []
 
     def write(self, rel, data):
@@ -240,8 +272,77 @@ class Builder:
                 for face in el.get('faces', {}).values():
                     if 'texture' in face:
                         face['texture'] = self.tex(face['texture'], mode)
+        if textures:
+            self.add_glow(m, textures, mode)
         self.write(f'assets/{NS}/models/{dark_path(p, mode)}.json', m)
         return new
+
+    def render(self, p, mode):
+        if (p, mode) not in self.rendered:
+            raw = self.src.read(f'assets/minecraft/textures/{p}.png')
+            if raw is None:
+                raise SystemExit(f'missing vanilla texture {p}')
+            self.rendered[(p, mode)] = (Image.open(io.BytesIO(raw)).convert('RGBA'), transform(Image.open(io.BytesIO(raw)), mode))
+        return self.rendered[(p, mode)]
+
+    def glow(self, p, mode):
+        before, after = self.render(p, mode)
+        return glow_mask(after, before if mode == 'flame' else None)
+
+    def parent_elements(self, parent):
+        while parent:
+            ns, p = norm(parent)
+            if ns != 'minecraft':
+                return None
+            m = self.model_json(p)
+            if m is None:
+                return None
+            if 'elements' in m:
+                return m['elements']
+            parent = m.get('parent')
+        return None
+
+    def add_glow(self, m, vanilla_textures, mode):
+        """
+        Adds a lightless glow: each face whose dark texture has violet rim pixels gets a coplanar copy
+        showing only those pixels at full brightness (vanilla's eyeblossom trick), so the rim burns in
+        the dark without lighting anything around it.
+        """
+        if mode == 'abyss':
+            return   # abyssal blocks are emissive as a whole
+        elements = m.get('elements') or self.parent_elements(m.get('parent'))
+        if not elements:
+            return
+        def concrete(ref):
+            seen = 0
+            while ref.startswith('#') and seen < 8:
+                ref = vanilla_textures.get(ref[1:], ref)
+                seen += 1
+            if ref.startswith('#'):
+                return None
+            ns, p = norm(ref)
+            return p if ns == 'minecraft' else None
+        out = json.loads(json.dumps(elements))
+        glowing = []
+        for el in out:
+            faces = {}
+            for side, face in el.get('faces', {}).items():
+                ref = face.get('texture', '')
+                var = ref[1:] if ref.startswith('#') else None
+                p = concrete(ref)
+                if var is None or p is None or self.glow(p, mode) is None:
+                    continue
+                self.glows.add((p, mode))
+                m['textures'][f'glow_{var}'] = f'{NS}:{dark_path(p, mode)}_glow'
+                f2 = dict(face, texture=f'#glow_{var}')
+                f2.pop('tintindex', None)
+                faces[side] = f2
+            if faces:
+                g = {k: v for k, v in el.items() if k != 'faces'}
+                g.update({'faces': faces, 'light_emission': 15, 'shade': False})
+                glowing.append(g)
+        if glowing:
+            m['elements'] = out + glowing
 
     def rewrite_models(self, node, mode):
         if isinstance(node, dict):
@@ -268,15 +369,20 @@ class Builder:
             raw = self.src.read(f'assets/minecraft/textures/{p}.png')
             if raw is None:
                 raise SystemExit(f'missing vanilla texture {p}')
-            before = Image.open(io.BytesIO(raw))
-            after = transform(before, mode)
-            buf = io.BytesIO()
-            after.save(buf, 'PNG')
-            self.write(f'assets/{NS}/textures/{dark_path(p, mode)}.png', buf.getvalue())
+            before, after = self.render(p, mode)
             meta = self.src.read(f'assets/minecraft/textures/{p}.png.mcmeta')
-            if meta is not None:
-                self.write(f'assets/{NS}/textures/{dark_path(p, mode)}.png.mcmeta', meta)
-            pairs.append((p, before.convert('RGBA'), after))
+            outs = [('', after)]
+            if (p, mode) in self.glows:
+                outs.append(('_glow', self.glow(p, mode)))
+            for suffix, img in outs:
+                buf = io.BytesIO()
+                img.save(buf, 'PNG')
+                self.write(f'assets/{NS}/textures/{dark_path(p, mode)}{suffix}.png', buf.getvalue())
+                if meta is not None:
+                    self.write(f'assets/{NS}/textures/{dark_path(p, mode)}{suffix}.png.mcmeta', meta)
+            pairs.append((p, before, after))
+            if (p, mode) in self.glows:
+                pairs.append((p + ' glow', before, self.glow(p, mode)))
         if preview:
             sheet(pairs, preview)
 

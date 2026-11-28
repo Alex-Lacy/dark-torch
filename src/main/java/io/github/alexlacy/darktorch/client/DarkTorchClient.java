@@ -13,6 +13,15 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import io.github.alexlacy.darktorch.block.Absorption;
+import io.github.alexlacy.darktorch.block.DarkSource;
+import io.github.alexlacy.darktorch.block.VoidMotes;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
 import io.github.alexlacy.darktorch.darkness.DarknessField;
 import net.minecraft.world.phys.Vec3;
 
@@ -83,5 +92,43 @@ public final class DarkTorchClient {
         // Deep in a core you see about three blocks into pure black.
         event.setNearPlaneDistance(event.getNearPlaneDistance() * (1f - k));
         event.setFarPlaneDistance(event.getFarPlaneDistance() + (3.5f - event.getFarPlaneDistance()) * k);
+    }
+
+    /** The darkness a held stack carries (0 if it isn't a dark item). */
+    private static BlockState heldDark(ItemStack stack) {
+        return stack.getItem() instanceof BlockItem bi && bi.getBlock() instanceof DarkSource ? bi.getBlock().defaultBlockState() : null;
+    }
+
+    /**
+     * Held dark items darken the world round whoever holds them, like a handheld light in reverse. Visual
+     * only: the client's darkness field carries them, so light, smooth lighting and shader packs (which
+     * light the world from the same light values) all see it; the server's mob spawning does not.
+     */
+    @SubscribeEvent
+    public static void heldDarkness(ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        ClientLevel level = mc.level;
+        if (level == null || mc.isPaused()) return;
+        DarknessField field = DarknessField.of(level);
+        IntOpenHashSet holding = new IntOpenHashSet();
+        for (Player player : level.players()) {
+            int strength = 0;
+            for (ItemStack stack : new ItemStack[] {player.getMainHandItem(), player.getOffhandItem()}) {
+                BlockState s = heldDark(stack);
+                if (s == null) continue;
+                strength = Math.max(strength, Absorption.of(s));
+            }
+            if (strength <= 0) continue;
+            holding.add(player.getId());
+            // Held, even an abyssal item only drinks light: a blackout core round your own head would blind you.
+            Vec3 eye = player.getEyePosition();
+            field.carry(player.getId(), (int) Math.floor(eye.x), (int) Math.floor(eye.y - 0.4), (int) Math.floor(eye.z), strength, false);
+            // A small vortex round the hand, except your own in first person, where it would fill the view.
+            if (player != mc.player || !mc.options.getCameraType().isFirstPerson()) {
+                Vec3 hand = player.position().add(0, player.getBbHeight() * 0.55, 0);
+                VoidMotes.vortex(level, level.getRandom(), Math.min(strength, 6), hand.x, hand.y, hand.z);
+            }
+        }
+        field.keepCarried(holding);
     }
 }

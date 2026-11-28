@@ -13,21 +13,24 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class VoidMotes {
     private VoidMotes() {}
 
-    /** Motes converging on (cx, cy, cz), a point inside the block at pos. */
+    /** Motes spiralling in on (cx, cy, cz), a point inside the block at pos. */
     public static void drift(BlockState state, Level level, BlockPos pos, RandomSource random, double cx, double cy, double cz) {
-        int strength = Absorption.of(state);
+        vortex(level, random, Absorption.of(state), cx, cy, cz);
+    }
+
+    /** A vortex of motes round any point, as strong as the darkness there (also used for held dark items). */
+    public static void vortex(Level level, RandomSource random, int strength, double cx, double cy, double cz) {
         if (strength <= 0) return;
-        // About one mote a tick for a level-15 source, rarer for weak ones.
-        float chance = 0.25f + strength / 20f;
-        int count = random.nextFloat() < chance ? 1 : 0;
-        if (strength >= 12 && random.nextFloat() < 0.35f) count++;
+        // A level-15 source keeps about thirty motes in the air at once; weaker ones fewer.
+        float rate = 0.3f + strength / 15f * 0.6f;
+        int count = random.nextFloat() < rate ? 1 : 0;
+        if (strength >= 10 && random.nextFloat() < 0.3f) count++;
         for (int i = 0; i < count; i++) {
-            double r = 0.9 + random.nextDouble() * (0.6 + strength / 10.0);
+            double r = 1.0 + random.nextDouble() * (0.6 + strength / 8.0);
             double theta = random.nextDouble() * Math.PI * 2;
-            double phi = Math.acos(2 * random.nextDouble() - 1);
-            double ox = r * Math.sin(phi) * Math.cos(theta);
-            double oy = r * Math.cos(phi) * 0.7;
-            double oz = r * Math.sin(phi) * Math.sin(theta);
+            double ox = r * Math.cos(theta), oz = r * Math.sin(theta);
+            // A flattened swirl, mostly round the block's middle.
+            double oy = (random.nextDouble() - 0.5) * (0.4 + r * 0.5);
             level.addParticle(ModParticles.VOID_MOTE.get(), cx + ox, cy + oy, cz + oz, -ox, -oy, -oz);
         }
     }
