@@ -178,6 +178,3 @@ for y in range(16):
             px[x, y] = (255, 236, 150, c[3])
 save(bucket, 'item/brightwater_bucket.png')
 
-# Abaddon: the wither in black and gold; gathering itself, it burns white-gold.
-save(recolour(load('wither'), [(4, 0, 10), (30, 10, 50), (140, 90, 30), (255, 210, 90), (255, 250, 220)], 0.8), 'entity/abaddon/wither/wither.png')
-save(recolour(load('wither_invulnerable'), [(40, 20, 0), (200, 140, 40), (255, 230, 140), (255, 255, 255)], 0.7), 'entity/abaddon/wither/wither_invulnerable.png')

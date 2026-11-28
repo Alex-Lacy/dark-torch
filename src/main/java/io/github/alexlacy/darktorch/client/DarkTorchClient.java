@@ -150,15 +150,14 @@ public final class DarkTorchClient {
     /** Camera shake (0..1), set each tick by what's going on nearby and eased off. */
     private static float shake;
 
-    /** Abaddon shakes the world while it gathers itself after being summoned, and as it dies. */
+    /** Abaddon shakes the world as it wakes, changes phase, slams down, calls Sunfall and dies. */
     private static void shake(Minecraft mc, ClientLevel level) {
         float target = 0f;
         for (Entity e : level.entitiesForRendering()) {
             if (!(e instanceof io.github.alexlacy.darktorch.endgame.Abaddon boss)) continue;
             double d = Math.sqrt(boss.distanceToSqr(mc.player));
             float near = (float) Math.max(0, 1 - d / 48);
-            if (boss.getInvulnerableTicks() > 0) target = Math.max(target, near * 0.6f);
-            if (boss.deathTime > 0) target = Math.max(target, near);
+            target = Math.max(target, near * boss.shake());
         }
         shake = Math.max(target, shake * 0.85f);
     }
@@ -229,7 +228,12 @@ public final class DarkTorchClient {
                 if (carried >= MAX_AURAS) break;
                 int strength;
                 boolean abyssal;
-                if (e instanceof AbyssalSheep || e instanceof AbyssalCreeper || e instanceof io.github.alexlacy.darktorch.endgame.Abaddon) {
+                if (e instanceof io.github.alexlacy.darktorch.endgame.Abaddon boss) {
+                    // It drinks the light round it; in the Eclipse it becomes a true abyss (its wheels still burn in the black).
+                    if (boss.isDeadOrDying()) continue;
+                    strength = boss.phase() == io.github.alexlacy.darktorch.endgame.Abaddon.ECLIPSE ? 15 : 12;
+                    abyssal = boss.phase() == io.github.alexlacy.darktorch.endgame.Abaddon.ECLIPSE;
+                } else if (e instanceof AbyssalSheep || e instanceof AbyssalCreeper) {
                     strength = 15;
                     abyssal = true;
                 } else if (e instanceof DarkSheep || e instanceof DarkCreeper) {

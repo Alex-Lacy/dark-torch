@@ -12,7 +12,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
@@ -38,7 +38,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  *
  * - Essences: World (one of each ore), Grove (one log of each wood), Terra (one of each biome's soil).
  * - Essence Condenser: a stack of World Essence and sixteen each of Grove and Terra make Universal Essence.
- * - Abaddon: press a Micro Sun into a Corrupted Singularity to call it down. Drops Angel Cores.
+ * - Abaddon, the Fallen Ophanim: press a Micro Sun into a Corrupted Singularity to call it down. A three-phase
+ *   raid boss (see Abaddon); drops Angel Cores and the Eye of the Ophanim.
  * - Angel Core plus Universal Essence: the Solar and Abyssal Blades, the Halo of Flame, the Abyssal Halo
  *   and Divine Wings.
  * - On the side: Brightwater (holy water) and Blasphemous Soil (grows anything, in any light).
@@ -51,6 +52,10 @@ public final class Endgame {
     public static final DeferredItem<Item> TERRA_ESSENCE = item("terra_essence", Rarity.UNCOMMON, false);
     public static final DeferredItem<Item> UNIVERSAL_ESSENCE = item("universal_essence", Rarity.EPIC, true);
     public static final DeferredItem<Item> ANGEL_CORE = item("angel_core", Rarity.EPIC, true);
+    /** Abaddon's trophy: held in the off-hand, it makes monsters within 24 blocks glow through walls. */
+    public static final DeferredItem<Item> EYE_OF_THE_OPHANIM = ModBlocks.ITEMS.registerItem("eye_of_the_ophanim", Item::new,
+            p -> p.stacksTo(1).fireResistant().rarity(Rarity.EPIC).component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
+    static { ModBlocks.addToTab(EYE_OF_THE_OPHANIM); }
 
     /** Universal Essence repairs the endgame gear. */
     public static final TagKey<Item> REPAIRS = TagKey.create(Registries.ITEM, DarkTorchMod.id("repairs_endgame_gear"));
@@ -73,7 +78,10 @@ public final class Endgame {
                     .strength(0.6f).sound(SoundType.SOUL_SOIL).randomTicks()), Rarity.RARE);
 
     public static final DeferredHolder<EntityType<?>, EntityType<Abaddon>> ABADDON = io.github.alexlacy.darktorch.ModEntities.TYPES.register("abaddon",
-            key -> EntityType.Builder.<Abaddon>of(Abaddon::new, MobCategory.MONSTER).sized(1.2f, 4.2f).fireImmune().clientTrackingRange(10)
+            key -> EntityType.Builder.<Abaddon>of(Abaddon::new, MobCategory.MONSTER).sized(1.4f, 3.2f).fireImmune().clientTrackingRange(16)
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    public static final DeferredHolder<EntityType<?>, EntityType<WatchingEye>> WATCHING_EYE = io.github.alexlacy.darktorch.ModEntities.TYPES.register("watching_eye",
+            key -> EntityType.Builder.<WatchingEye>of(WatchingEye::new, MobCategory.MONSTER).sized(0.9f, 0.9f).fireImmune().clientTrackingRange(16)
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
 
     public static void register(IEventBus modBus, IEventBus gameBus) {
@@ -82,7 +90,10 @@ public final class Endgame {
     }
 
     private static void attributes(EntityAttributeCreationEvent event) {
-        event.put(ABADDON.get(), WitherBoss.createAttributes().add(Attributes.MAX_HEALTH, Abaddon.HEALTH).add(Attributes.ARMOR, 10.0).build());
+        event.put(ABADDON.get(), Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, Abaddon.HEALTH).add(Attributes.ARMOR, 12.0)
+                .add(Attributes.ARMOR_TOUGHNESS, 8.0).add(Attributes.KNOCKBACK_RESISTANCE, 1.0).add(Attributes.FOLLOW_RANGE, 64.0).build());
+        event.put(WATCHING_EYE.get(), Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, WatchingEye.HEALTH).add(Attributes.ARMOR, 4.0)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.6).add(Attributes.FOLLOW_RANGE, 32.0).build());
     }
 
     private static DeferredItem<Item> item(String id, Rarity rarity, boolean glint) {

@@ -1,0 +1,268 @@
+package io.github.alexlacy.darktorch.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import io.github.alexlacy.darktorch.DarkTorchMod;
+import io.github.alexlacy.darktorch.endgame.Abaddon;
+import io.github.alexlacy.darktorch.endgame.OphanimWheels;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.model.monster.vex.VexModel;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.state.ArmedEntityRenderState;
+import net.minecraft.client.renderer.entity.state.VexRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+/**
+ * Abaddon on screen: a dark angel (vanilla's vex body, scaled up and cast in obsidian and gold) inside
+ * three burning wheels covered in eyes. The wheels are drawn as custom geometry each frame rather than
+ * a model: bright bands that turn on tilted, precessing planes, and eyes that blink, turn to face you,
+ * and burn red when they are about to fire. Every tell the fight has is shown here: the wheels fold
+ * flat before a dive, stop when it is exhausted, cool to violet in the Eclipse, go white-hot in
+ * Judgement, and fly apart as it dies.
+ */
+final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, VexModel> {
+    private static final Identifier ANGEL = DarkTorchMod.id("textures/entity/abaddon/angel.png");
+    static final Identifier EYE = DarkTorchMod.id("textures/entity/abaddon/eye.png");
+    private static final float SCALE = 3.2f;
+    private static final int SEGMENTS = 64;
+
+    static final class State extends VexRenderState {
+        int phase, action, gazeEye;
+        float actionAge, spin, align, eclipse, heat, unfold = 1f, shatter;
+        boolean shielded, enraged;
+    }
+
+    AbaddonRenderer(EntityRendererProvider.Context context) {
+        super(context, new VexModel(context.bakeLayer(ModelLayers.VEX)), 0f);
+    }
+
+    @Override
+    public Identifier getTextureLocation(State state) {
+        return ANGEL;
+    }
+
+    @Override
+    public State createRenderState() {
+        return new State();
+    }
+
+    @Override
+    public void extractRenderState(Abaddon boss, State s, float partial) {
+        super.extractRenderState(boss, s, partial);
+        ArmedEntityRenderState.extractArmedEntityRenderState(boss, s, itemModelResolver, partial);
+        s.phase = boss.phase();
+        s.action = boss.action();
+        s.actionAge = boss.actionAge(partial);
+        s.gazeEye = boss.gazeEye();
+        s.shielded = boss.shielded();
+        s.enraged = boss.enraged();
+        s.spin = Mth.lerp(partial, boss.spinO, boss.spin);
+        s.align = Mth.lerp(partial, boss.alignO, boss.align);
+        s.eclipse = Mth.lerp(partial, boss.eclipseO, boss.eclipse);
+        s.heat = Mth.lerp(partial, boss.heatO, boss.heat);
+        s.unfold = s.phase == Abaddon.AWAKENING ? Mth.clamp(s.actionAge / (Abaddon.AWAKEN_TICKS * 0.8f), 0.05f, 1f) : 1f;
+        s.shatter = boss.isDeadOrDying() ? Mth.clamp((boss.deathTime + partial) / Abaddon.DEATH_TICKS, 0f, 1f) : 0f;
+        // Arms raised while it casts.
+        s.isCharging = s.action == Abaddon.GAZE || s.action == Abaddon.SUNFALL || s.action == Abaddon.PULL || s.action == Abaddon.TRANSITION;
+    }
+
+    @Override
+    protected void scale(State state, PoseStack pose) {
+        pose.scale(SCALE, SCALE, SCALE);
+    }
+
+    @Override
+    protected int getBlockLightLevel(Abaddon boss, BlockPos pos) {
+        return 15;
+    }
+
+    @Override
+    protected AABB getBoundingBoxForCulling(Abaddon boss, float partial) {
+        return super.getBoundingBoxForCulling(boss, partial).inflate(6);
+    }
+
+    @Override
+    public void submit(State s, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        super.submit(s, pose, collector, camera);
+        pose.pushPose();
+        pose.translate(0, s.boundingBoxHeight * 0.58f, 0);
+        Vector3f right = camera.orientation.transform(new Vector3f(1, 0, 0));
+        Vector3f up = camera.orientation.transform(new Vector3f(0, 1, 0));
+        for (int i = 0; i < OphanimWheels.COUNT; i++) wheel(s, i, pose, collector, right, up);
+        if (s.shielded) shield(s, pose, collector, right, up);
+        pose.popPose();
+        halo(s, pose, collector);
+    }
+
+    // ---- colours ----
+
+    /** The wheel's core and glow colours (r, g, b) for this moment of the fight. */
+    private static float[] colours(State s) {
+        float[] gold = {1.0f, 0.78f, 0.28f, 1.0f, 0.42f, 0.06f};
+        float[] dark = {0.62f, 0.30f, 1.0f, 0.24f, 0.02f, 0.45f};
+        float[] white = {1.0f, 0.98f, 0.92f, 1.0f, 0.80f, 0.48f};
+        float[] out = new float[6];
+        for (int k = 0; k < 6; k++) {
+            float c = gold[k] + (dark[k] - gold[k]) * s.eclipse;
+            out[k] = c + (white[k] - c) * s.heat;
+        }
+        if (s.enraged) { out[1] *= 0.6f; out[2] *= 0.4f; out[4] *= 0.4f; out[5] *= 0.3f; }
+        return out;
+    }
+
+    // ---- the wheels ----
+
+    private static void wheel(State s, int i, PoseStack pose, SubmitNodeCollector collector, Vector3f right, Vector3f up) {
+        float wobble = s.heat + (s.action == Abaddon.TRANSITION ? 0.6f : 0f);
+        Quaternionf plane = OphanimWheels.plane(i, s.spin, s.align, wobble);
+        float radius = OphanimWheels.RADIUS[i] * s.unfold * (1f + s.shatter * (0.8f + 0.6f * i));
+        float fade = 1f - s.shatter * s.shatter;
+        float turn = OphanimWheels.turn(i, s.spin);
+        float[] c = colours(s);
+        // Flicker like fire.
+        float flicker = 0.85f + 0.15f * Mth.sin(s.ageInTicks * 0.9f + i * 2.1f);
+        // In the dying sequence the wheels drift apart along their own axes.
+        Vector3f drift = plane.transform(new Vector3f(0, s.shatter * (i - 1) * 2.5f, 0));
+
+        collector.submitCustomGeometry(pose, RenderTypes.lightning(), (p, vc) -> {
+            band(p, vc, plane, drift, radius, 0.10f, true, c[0], c[1], c[2], 0.9f * fade * flicker);
+            band(p, vc, plane, drift, radius, 0.10f, false, c[0], c[1], c[2], 0.9f * fade * flicker);
+            band(p, vc, plane, drift, radius, 0.34f, true, c[3], c[4], c[5], 0.32f * fade * flicker);
+            band(p, vc, plane, drift, radius, 0.34f, false, c[3], c[4], c[5], 0.32f * fade * flicker);
+        });
+
+        int eyes = OphanimWheels.EYES[i];
+        int first = i == 0 ? 0 : i == 1 ? OphanimWheels.EYES[0] : OphanimWheels.EYES[0] + OphanimWheels.EYES[1];
+        collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(EYE), (p, vc) -> {
+            for (int j = 0; j < eyes; j++) {
+                int id = first + j;
+                float a = turn + j * Mth.TWO_PI / eyes;
+                Vector3f at = OphanimWheels.rim(plane, radius, a).add(drift);
+                // Scatter as it dies.
+                if (s.shatter > 0) at.mul(1f + s.shatter * (0.5f + ((id * 37) % 11) / 10f));
+                boolean red = (s.action == Abaddon.GAZE && (id == s.gazeEye || (s.phase == Abaddon.JUDGEMENT && (id == (s.gazeEye + 12) % 36 || id == (s.gazeEye + 24) % 36))));
+                float open = blink(s, id);
+                float size = (red ? 0.5f : 0.3f) * s.unfold * (s.shatter > 0 ? 1f - s.shatter * 0.7f : 1f);
+                eye(p, vc, at, right, up, size, open, red, fade);
+            }
+        });
+    }
+
+    /** How open eye {@code id} is (1 wide open, ~0.08 a slit). Each blinks on its own beat; all stay open in Judgement. */
+    private static float blink(State s, int id) {
+        if (s.phase == Abaddon.JUDGEMENT || s.action == Abaddon.GAZE) return 1f;
+        if (s.action == Abaddon.EXHAUSTED || s.action == Abaddon.GROUNDED) return 0.15f;
+        float period = 70 + (id * 53) % 50;
+        float t = (s.ageInTicks + id * 17.3f) % period;
+        if (t > 6) return 1f;
+        return Math.max(0.08f, Math.abs(t - 3) / 3f);
+    }
+
+    /**
+     * A ring of quads round a wheel: {@code flat} lies in the wheel's plane (seen face-on), otherwise it
+     * stands across it (seen edge-on), so the wheel never thins to nothing from any side.
+     */
+    private static void band(PoseStack.Pose p, VertexConsumer vc, Quaternionf plane, Vector3f drift, float radius, float half,
+                             boolean flat, float r, float g, float b, float alpha) {
+        int ir = (int) (r * 255), ig = (int) (g * 255), ib = (int) (b * 255), ia = (int) (Mth.clamp(alpha, 0f, 1f) * 255);
+        if (ia <= 0) return;
+        for (int k = 0; k < SEGMENTS; k++) {
+            float a0 = k * Mth.TWO_PI / SEGMENTS, a1 = (k + 1) * Mth.TWO_PI / SEGMENTS;
+            Vector3f p0, p1, p2, p3;
+            if (flat) {
+                p0 = OphanimWheels.rim(plane, radius - half, a0);
+                p1 = OphanimWheels.rim(plane, radius + half, a0);
+                p2 = OphanimWheels.rim(plane, radius + half, a1);
+                p3 = OphanimWheels.rim(plane, radius - half, a1);
+            } else {
+                Vector3f lift = plane.transform(new Vector3f(0, half, 0));
+                Vector3f q0 = OphanimWheels.rim(plane, radius, a0), q1 = OphanimWheels.rim(plane, radius, a1);
+                p0 = new Vector3f(q0).sub(lift);
+                p1 = new Vector3f(q0).add(lift);
+                p2 = new Vector3f(q1).add(lift);
+                p3 = new Vector3f(q1).sub(lift);
+            }
+            p0.add(drift); p1.add(drift); p2.add(drift); p3.add(drift);
+            colourQuad(p, vc, p0, p1, p2, p3, ir, ig, ib, ia);
+            colourQuad(p, vc, p3, p2, p1, p0, ir, ig, ib, ia);
+        }
+    }
+
+    private static void colourQuad(PoseStack.Pose p, VertexConsumer vc, Vector3f a, Vector3f b, Vector3f c, Vector3f d, int r, int g, int bl, int al) {
+        vc.addVertex(p, a.x, a.y, a.z).setColor(r, g, bl, al);
+        vc.addVertex(p, b.x, b.y, b.z).setColor(r, g, bl, al);
+        vc.addVertex(p, c.x, c.y, c.z).setColor(r, g, bl, al);
+        vc.addVertex(p, d.x, d.y, d.z).setColor(r, g, bl, al);
+    }
+
+    /** One eye, turned to face the camera (so every eye on the wheels watches you). */
+    static void eye(PoseStack.Pose p, VertexConsumer vc, Vector3f at, Vector3f right, Vector3f up, float size, float open, boolean red, float alpha) {
+        float u0 = red ? 0.5f : 0f, u1 = red ? 1f : 0.5f;
+        Vector3f rx = new Vector3f(right).mul(size), uy = new Vector3f(up).mul(size * open);
+        Vector3f a = new Vector3f(at).sub(rx).sub(uy), b = new Vector3f(at).add(rx).sub(uy);
+        Vector3f c = new Vector3f(at).add(rx).add(uy), d = new Vector3f(at).sub(rx).add(uy);
+        int argb = ((int) (Mth.clamp(alpha, 0f, 1f) * 255) << 24) | 0xFFFFFF;
+        float vt = 0.5f - 0.5f * open, vb = 0.5f + 0.5f * open;
+        texQuad(p, vc, a, b, c, d, u0, u1, vb, vt, argb);
+        texQuad(p, vc, d, c, b, a, u0, u1, vt, vb, argb);
+    }
+
+    private static void texQuad(PoseStack.Pose p, VertexConsumer vc, Vector3f a, Vector3f b, Vector3f c, Vector3f d,
+                                float u0, float u1, float vA, float vD, int argb) {
+        vertex(p, vc, a, u0, vA, argb);
+        vertex(p, vc, b, u1, vA, argb);
+        vertex(p, vc, c, u1, vD, argb);
+        vertex(p, vc, d, u0, vD, argb);
+    }
+
+    private static void vertex(PoseStack.Pose p, VertexConsumer vc, Vector3f v, float u, float t, int argb) {
+        vc.addVertex(p, v.x, v.y, v.z).setColor(argb).setUv(u, t).setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(p, 0, 1, 0);
+    }
+
+    /** The Watching Eyes' ward: a violet ring that always faces you, pulsing round the angel. */
+    private static void shield(State s, PoseStack pose, SubmitNodeCollector collector, Vector3f right, Vector3f up) {
+        float pulse = 0.5f + 0.5f * Mth.sin(s.ageInTicks * 0.25f);
+        float radius = 1.7f + 0.1f * pulse;
+        collector.submitCustomGeometry(pose, RenderTypes.lightning(), (p, vc) -> {
+            for (int k = 0; k < SEGMENTS; k++) {
+                float a0 = k * Mth.TWO_PI / SEGMENTS, a1 = (k + 1) * Mth.TWO_PI / SEGMENTS;
+                Vector3f i0 = disc(right, up, radius - 0.15f, a0), o0 = disc(right, up, radius + 0.15f, a0);
+                Vector3f i1 = disc(right, up, radius - 0.15f, a1), o1 = disc(right, up, radius + 0.15f, a1);
+                int al = (int) (90 + 80 * pulse);
+                colourQuad(p, vc, i0, o0, o1, i1, 150, 70, 255, al);
+                colourQuad(p, vc, i1, o1, o0, i0, 150, 70, 255, al);
+            }
+        });
+    }
+
+    private static Vector3f disc(Vector3f right, Vector3f up, float r, float a) {
+        return new Vector3f(right).mul(r * Mth.cos(a)).add(new Vector3f(up).mul(r * Mth.sin(a)));
+    }
+
+    /** A small gold halo over the angel's head: tarnished, tilted, still burning. */
+    private static void halo(State s, PoseStack pose, SubmitNodeCollector collector) {
+        if (s.shatter >= 1f) return;
+        pose.pushPose();
+        pose.translate(0, s.boundingBoxHeight * 0.97f, 0);
+        Quaternionf tilt = new Quaternionf().rotateY(-s.bodyRot * Mth.DEG_TO_RAD).rotateX(0.35f);
+        float[] c = colours(s);
+        float fade = 1f - s.shatter;
+        collector.submitCustomGeometry(pose, RenderTypes.lightning(), (p, vc) -> {
+            band(p, vc, tilt, new Vector3f(), 0.42f, 0.05f, true, c[0], c[1], c[2], 0.9f * fade);
+            band(p, vc, tilt, new Vector3f(), 0.42f, 0.14f, true, c[3], c[4], c[5], 0.35f * fade);
+        });
+        pose.popPose();
+    }
+}

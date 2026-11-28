@@ -118,7 +118,7 @@ public final class EndgameEvents {
     public static void summon(ServerLevel level, BlockPos pos) {
         level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
         double x = pos.getX() + 0.5, y = pos.getY() + 0.5, z = pos.getZ() + 0.5;
-        // A crown of lightning, a shockwave of void and light, and the wither's own cry, heard world-wide.
+        // A crown of lightning, a shockwave of void and light, and the sky opening, heard world-wide.
         var boltType = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace("lightning_bolt"));
         for (int i = 0; i < 5; i++) {
             if (boltType.create(level, EntitySpawnReason.TRIGGERED) instanceof LightningBolt bolt) {
@@ -131,12 +131,13 @@ public final class EndgameEvents {
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, x, y, z, 1, 0, 0, 0, 0);
         level.sendParticles(ParticleTypes.END_ROD, x, y, z, 160, 0.2, 0.2, 0.2, 0.7);
         level.sendParticles(ModParticles.VOID_FOG.get(), x, y, z, 160, 1.5, 1.5, 1.5, 0.15);
-        level.globalLevelEvent(1023, pos, 0);   // the wither's spawn cry, as the vanilla summon plays it
+        level.globalLevelEvent(1038, pos, 0);   // the end portal's opening, heard world-wide
         level.playSound(null, pos, SoundEvents.END_PORTAL_SPAWN, SoundSource.HOSTILE, 3.0f, 0.5f);
+        level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 3.0f, 0.5f);
         Abaddon boss = Endgame.ABADDON.get().create(level, EntitySpawnReason.TRIGGERED);
         if (boss == null) return;
-        boss.setPos(x, pos.getY() - 0.5, z);
-        boss.makeInvulnerable();
+        boss.setPos(x, pos.getY(), z);
+        boss.setSanctum(pos);
         level.addFreshEntity(boss);
     }
 
@@ -152,6 +153,11 @@ public final class EndgameEvents {
         if (wings && player.getAbilities().flying && t % 3 == 0)
             level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.1, player.getZ(), 1, 0.25, 0.1, 0.25, 0.0);
         if (t % 10 != 0) return;
+        if (t % 20 == 0 && player.getOffhandItem().is(Endgame.EYE_OF_THE_OPHANIM.get())) {
+            // The Eye of the Ophanim sees every monster nearby, through walls and darkness.
+            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(24), e -> e instanceof Enemy && e.isAlive()))
+                e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 30, 0, true, false), player);
+        }
         double hx = player.getX(), hy = player.getY() + player.getBbHeight() + 0.35, hz = player.getZ();
         if (flame) {
             player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 260, 0, true, false, true));

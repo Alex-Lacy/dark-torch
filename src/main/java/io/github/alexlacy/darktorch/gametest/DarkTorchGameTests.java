@@ -59,6 +59,7 @@ public final class DarkTorchGameTests {
         add(event, env, "dark_creepers_are_quicker", DarkTorchGameTests::quickCreeper);
         add(event, env, "micro_sun_lights_its_zone", DarkTorchGameTests::microSun);
         add(event, env, "abaddon_answers_the_summons", DarkTorchGameTests::abaddon);
+        add(event, env, "abaddon_phases_hold_and_shield", DarkTorchGameTests::abaddonPhases);
         add(event, env, "condenser_makes_universal_essence", DarkTorchGameTests::condenser);
         add(event, env, "solar_blade_sets_alight", DarkTorchGameTests::solarBlade);
     }
@@ -183,9 +184,46 @@ public final class DarkTorchGameTests {
         check(helper, bosses.size() == 1, "one Abaddon should answer, found " + bosses.size());
         var boss = bosses.get(0);
         check(helper, boss.getMaxHealth() == (float) io.github.alexlacy.darktorch.endgame.Abaddon.HEALTH, "Abaddon should have " + io.github.alexlacy.darktorch.endgame.Abaddon.HEALTH + " health, had " + boss.getMaxHealth());
-        check(helper, boss.getInvulnerableTicks() > 0, "Abaddon should gather itself before it fights");
+        check(helper, boss.phase() == io.github.alexlacy.darktorch.endgame.Abaddon.AWAKENING, "Abaddon should wake before it fights");
+        check(helper, !boss.hurtServer(helper.getLevel(), helper.getLevel().damageSources().generic(), 50f), "Abaddon can't be hurt while it wakes");
+        check(helper, boss.getHealth() == boss.getMaxHealth(), "waking, Abaddon should keep its full health");
         boss.discard();
         helper.succeed();
+    }
+
+    /** The fight's spine: a phase gate holds against a big hit, the Eclipse begins, and Watching Eyes shield it. */
+    static void abaddonPhases(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1));
+        var boss = io.github.alexlacy.darktorch.endgame.Endgame.ABADDON.get().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+        boss.setPos(at.getX() + 0.5, at.getY() + 4, at.getZ() + 0.5);
+        boss.setSanctum(at);
+        level.addFreshEntity(boss);
+        boss.forcePhase(io.github.alexlacy.darktorch.endgame.Abaddon.WHEELS);
+        float max = boss.getMaxHealth(), gate = io.github.alexlacy.darktorch.endgame.Abaddon.ECLIPSE_AT * max;
+        boss.setHealth(gate + 8);
+        boss.hurtServer(level, level.damageSources().generic(), 40f);
+        check(helper, Math.abs(boss.getHealth() - gate) < 0.01f, "a big hit should stop at the Eclipse gate (" + gate + "), health was " + boss.getHealth());
+        helper.runAfterDelay(3, () -> {
+            check(helper, boss.action() == io.github.alexlacy.darktorch.endgame.Abaddon.TRANSITION, "at the gate Abaddon should begin the Eclipse");
+            check(helper, !boss.hurtServer(level, level.damageSources().generic(), 10f), "Abaddon can't be hurt while it changes");
+        });
+        helper.runAfterDelay(80, () -> {
+            try {
+                check(helper, boss.phase() == io.github.alexlacy.darktorch.endgame.Abaddon.ECLIPSE, "Abaddon should be in the Eclipse, was phase " + boss.phase());
+                int eyes = boss.watchers(level).size();
+                check(helper, eyes == 3, "three Watching Eyes should tear off for one fighter, found " + eyes);
+                check(helper, boss.shielded(), "the Watching Eyes should shield Abaddon");
+                float before = boss.getHealth();
+                boss.hurtServer(level, level.damageSources().generic(), 20f);
+                float lost = before - boss.getHealth();
+                check(helper, lost > 0 && lost < 5f, "shielded, a 20 hit should do under 5, did " + lost);
+            } finally {
+                boss.watchers(level).forEach(net.minecraft.world.entity.Entity::discard);
+                boss.discard();
+            }
+            helper.succeed();
+        });
     }
 
     static void condenser(GameTestHelper helper) {

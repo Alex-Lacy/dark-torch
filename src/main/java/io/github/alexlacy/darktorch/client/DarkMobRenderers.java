@@ -47,19 +47,9 @@ final class DarkMobRenderers {
         }
     }
 
-    static final class Abaddon extends net.minecraft.client.renderer.entity.WitherBossRenderer {
-        Abaddon(EntityRendererProvider.Context context) {
-            super(context);
-        }
-
-        @Override
-        public Identifier getTextureLocation(net.minecraft.client.renderer.entity.state.WitherRenderState state) {
-            return swap(super.getTextureLocation(state), "abaddon");
-        }
-    }
-
     static void register(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(io.github.alexlacy.darktorch.endgame.Endgame.ABADDON.get(), Abaddon::new);
+        event.registerEntityRenderer(io.github.alexlacy.darktorch.endgame.Endgame.ABADDON.get(), AbaddonRenderer::new);
+        event.registerEntityRenderer(io.github.alexlacy.darktorch.endgame.Endgame.WATCHING_EYE.get(), WatchingEyeRenderer::new);
         event.registerEntityRenderer(ModEntities.DARK_SHEEP.get(), c -> new Sheep(c, "dark"));
         event.registerEntityRenderer(ModEntities.ABYSSAL_SHEEP.get(), c -> new Sheep(c, "abyssal"));
         event.registerEntityRenderer(ModEntities.DARK_CREEPER.get(), c -> new Creeper(c, "dark"));
