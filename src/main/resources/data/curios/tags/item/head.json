@@ -1,0 +1,4 @@
+{
+  "replace": false,
+  "values": [{"id": "darktorch:halo_of_flame", "required": false}, {"id": "darktorch:abyssal_halo", "required": false}]
+}

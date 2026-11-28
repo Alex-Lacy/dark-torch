@@ -145,9 +145,11 @@ public final class EndgameEvents {
 
     private static void wear(PlayerTickEvent.Post event) {
         Player player = event.getEntity();
+        boolean curioWings = Worn.inCurios(player, Endgame.DIVINE_WINGS.get());
+        glideFromCurios(player, curioWings && !player.getItemBySlot(EquipmentSlot.CHEST).is(Endgame.DIVINE_WINGS.get()));
         if (!(player.level() instanceof ServerLevel level)) return;
-        ItemStack head = player.getItemBySlot(EquipmentSlot.HEAD), chest = player.getItemBySlot(EquipmentSlot.CHEST);
-        boolean flame = head.is(Endgame.HALO_OF_FLAME.get()), abyss = head.is(Endgame.ABYSSAL_HALO.get()), wings = chest.is(Endgame.DIVINE_WINGS.get());
+        boolean flame = Worn.has(player, Endgame.HALO_OF_FLAME.get(), EquipmentSlot.HEAD), abyss = Worn.has(player, Endgame.ABYSSAL_HALO.get(), EquipmentSlot.HEAD);
+        boolean wings = curioWings || player.getItemBySlot(EquipmentSlot.CHEST).is(Endgame.DIVINE_WINGS.get());
         wings(player, wings);
         int t = player.tickCount;
         if (wings && player.getAbilities().flying && t % 3 == 0)
@@ -182,6 +184,21 @@ public final class EndgameEvents {
                 level.sendParticles(ModParticles.VOID_MOTE.get(), hx + Math.cos(a) * 0.4, hy, hz + Math.sin(a) * 0.4, 1, 0, 0, 0, 0);
             }
         }
+    }
+
+    private static final net.minecraft.resources.Identifier CURIO_GLIDE = net.minecraft.resources.Identifier.fromNamespaceAndPath(io.github.alexlacy.darktorch.DarkTorchMod.MODID, "divine_wings_curio");
+
+    /**
+     * Worn in a Curios slot the wings have no chest slot to glide from, so they lend the gliding attribute
+     * instead (on both sides, so the client starts the glide as the server does).
+     */
+    private static void glideFromCurios(Player player, boolean on) {
+        var glide = player.getAttribute(net.neoforged.neoforge.common.NeoForgeMod.GLIDING_FLIGHT);
+        if (glide == null) return;
+        boolean has = glide.hasModifier(CURIO_GLIDE);
+        if (on && !has) glide.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(CURIO_GLIDE, 1.0,
+                net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE));
+        else if (!on && has) glide.removeModifier(CURIO_GLIDE);
     }
 
     /** Divine Wings let you fly; taking them off takes the flight away (unless something else gave it). */

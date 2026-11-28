@@ -474,7 +474,7 @@ public class Abaddon extends Monster {
             level.playSound(null, c.x, c.y, c.z, SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 4f, 0.4f);
             level.sendParticles(ModParticles.VOID_FOG.get(), c.x, c.y, c.z, 260, 3, 3, 3, 0.2);
             for (ServerPlayer p : fighting) {
-                boolean halo = p.getItemBySlot(EquipmentSlot.HEAD).is(Endgame.ABYSSAL_HALO.get());
+                boolean halo = Worn.has(p, Endgame.ABYSSAL_HALO.get(), EquipmentSlot.HEAD);
                 if (!halo) p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 100, 0), this);
             }
         } else {

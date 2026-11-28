@@ -27,15 +27,15 @@ final class AngelGearLayer<S extends HumanoidRenderState, M extends HumanoidMode
     @Override
     public void submit(PoseStack pose, SubmitNodeCollector collector, int light, S s, float yRot, float xRot) {
         boolean flame = s.headEquipment.is(Endgame.HALO_OF_FLAME.get()), abyssal = s.headEquipment.is(Endgame.ABYSSAL_HALO.get());
-        if (flame || abyssal) halo(pose, collector, s, abyssal);
-        if (s.chestEquipment.is(Endgame.DIVINE_WINGS.get())) wings(pose, collector, s);
+        if (flame || abyssal) halo(pose, collector, getParentModel(), s, abyssal);
+        if (s.chestEquipment.is(Endgame.DIVINE_WINGS.get())) wings(pose, collector, getParentModel(), s);
     }
 
     // ---- the halo ----
 
-    private void halo(PoseStack pose, SubmitNodeCollector collector, S s, boolean abyssal) {
+    static void halo(PoseStack pose, SubmitNodeCollector collector, HumanoidModel<?> model, HumanoidRenderState s, boolean abyssal) {
         pose.pushPose();
-        getParentModel().head.translateAndRotate(pose);
+        model.head.translateAndRotate(pose);
         // Model space: y points down, so the crown of the head is at -0.5. The halo floats above and behind it.
         float bob = 0.03f * Mth.sin(s.ageInTicks * 0.08f);
         pose.translate(0f, -0.74f + bob, 0.07f);
@@ -55,9 +55,9 @@ final class AngelGearLayer<S extends HumanoidRenderState, M extends HumanoidMode
 
     private static final int FEATHERS = 11;
 
-    private void wings(PoseStack pose, SubmitNodeCollector collector, S s) {
+    static void wings(PoseStack pose, SubmitNodeCollector collector, HumanoidModel<?> model, HumanoidRenderState s) {
         pose.pushPose();
-        getParentModel().body.translateAndRotate(pose);
+        model.body.translateAndRotate(pose);
         float t = s.ageInTicks;
         float glide = s.isFallFlying ? 1f : 0f;
         // Folded back and breathing at rest; swept out flat to the sides while gliding.

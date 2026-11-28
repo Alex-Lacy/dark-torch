@@ -1,14 +1,3 @@
-xfind:CuriosApi
-xfind:ICurio
-xfind:CuriosRenderer
-xfind:CuriosClient
-top/theillusivec4/curios/api/CuriosApi
-top/theillusivec4/curios/api/type/capability/ICuriosItemHandler
-top/theillusivec4/curios/api/client/ICurioRenderer
-top/theillusivec4/curios/api/client/CuriosRendererRegistry
-top/theillusivec4/curios/api/SlotResult
-top/theillusivec4/curios/api/SlotContext
-grep:net/minecraft/world/entity/LivingEntity:Glid|glid
-mfull:net/minecraft/world/entity/LivingEntity:canGlide
-grep:net/minecraft/client/renderer/entity/state/HumanoidRenderState:Equipment|equipment
-grep:net/minecraft/client/renderer/entity/state/LivingEntityRenderState:.
+code:net/minecraft/client/renderer/item/properties/select/ComponentContents
+grep:net/minecraft/world/entity/ai/attributes/AttributeInstance:Modifier
+grep:net/neoforged/neoforge/common/NeoForgeMod:GLIDING

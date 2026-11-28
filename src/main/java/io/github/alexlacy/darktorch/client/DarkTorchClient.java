@@ -83,6 +83,7 @@ public final class DarkTorchClient {
 
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent event) {
+        if (io.github.alexlacy.darktorch.endgame.Worn.curiosLoaded()) event.enqueueWork(CuriosRenderers::register);
         DarknessEvents.clientRedraw = sections -> {
             ClientLevel level = Minecraft.getInstance().level;
             if (level == null) return;
@@ -312,7 +313,7 @@ public final class DarkTorchClient {
                 BlockPos at = BlockPos.containing(e.getX(), e.getY() + e.getBbHeight() * 0.5, e.getZ());
                 field.carry(e.getId(), at.getX(), at.getY(), at.getZ(), strength, abyssal);
             }
-            boolean halo = mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(io.github.alexlacy.darktorch.endgame.Endgame.ABYSSAL_HALO.get());
+            boolean halo = io.github.alexlacy.darktorch.endgame.Worn.has(mc.player, io.github.alexlacy.darktorch.endgame.Endgame.ABYSSAL_HALO.get(), net.minecraft.world.entity.EquipmentSlot.HEAD);
             Abyss.setImmune(halo ? 2 : DarkArmor.setTier(mc.player) == DarkArmor.ABYSSAL ? 1 : 0);
             shake(mc, level);
         }
