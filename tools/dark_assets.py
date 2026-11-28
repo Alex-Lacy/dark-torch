@@ -523,9 +523,9 @@ def main(argv):
     tags.setdefault('mineable/shovel', []).append(f'{NS}:blasphemous_soil')
     # Fluids can flow into (and wash away) the liquids and fires too. Without this a flowing liquid can't see
     # past its own blocks while looking for the nearest drop, and spreads every way at once, across hillsides.
-    for b in ('dark_water', 'dark_lava', 'brightwater', 'dark_fire', 'abyssal_fire'):
-        if f'{NS}:{b}' not in tags.setdefault('washed_away_by_fluids', []):
-            tags['washed_away_by_fluids'].append(f'{NS}:{b}')
+    for washed in ('dark_water', 'dark_lava', 'brightwater', 'dark_fire', 'abyssal_fire'):
+        if f'{NS}:{washed}' not in tags.setdefault('washed_away_by_fluids', []):
+            tags['washed_away_by_fluids'].append(f'{NS}:{washed}')
     for tag, values in tags.items():
         b.write(f'data/minecraft/tags/block/{tag}.json', {"replace": False, "values": values})
     b.emit_textures(preview)
