@@ -3,6 +3,7 @@ package io.github.alexlacy.darktorch.loot;
 import io.github.alexlacy.darktorch.DarkTorchMod;
 import io.github.alexlacy.darktorch.ModBlocks;
 import io.github.alexlacy.darktorch.ModConfigs;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
@@ -34,7 +35,7 @@ public final class DarknessDrops {
         LivingEntity mob = event.getEntity();
         if (mob.level().isClientSide()) return;
         double chance;
-        if (mob.getType().is(ALWAYS_DROPS)) {
+        if (BuiltInRegistries.ENTITY_TYPE.wrapAsHolder(mob.getType()).is(ALWAYS_DROPS)) {
             chance = ModConfigs.GUARANTEED_DROP_CHANCE.getAsDouble();
         } else if (mob instanceof Enemy && event.getSource().getEntity() instanceof Player) {
             chance = ModConfigs.DROP_CHANCE.getAsDouble();

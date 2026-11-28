@@ -208,6 +208,7 @@ var generateDarkAssets = tasks.register('generateDarkAssets', Exec) {
     var gradleCaches = new File(gradle.gradleUserHomeDir, 'caches').absolutePath
     commandLine 'python3', 'tools/dark_assets.py', '--preview', layout.buildDirectory.file('dark-assets-preview.png').get().asFile.absolutePath,
             outDir.get().asFile.absolutePath, artifacts, gradleCaches
-    doFirst { delete outDir }
+    var outFile = outDir.get().asFile
+    doFirst { outFile.deleteDir() }
 }
 sourceSets.main.resources.srcDir generateDarkAssets
