@@ -1,3 +1,4 @@
-grep:net/minecraft/world/level/block/state/BlockBehaviour$Properties:emissive|StatePredicate
-net/minecraft/world/level/block/state/BlockBehaviour$StatePredicate
-grep:net/minecraft/world/level/block/Blocks:always|never
+net/neoforged/neoforge/client/gui/GuiLayer
+grep:net/minecraft/client/DeltaTracker:public
+grep:net/minecraft/client/gui/GuiGraphicsExtractor:fillGradient|blit\(net.minecraft.resources.Identifier
+grep:net/minecraft/client/renderer/RenderPipelines:public static final.*(GUI|VIGNETTE)
