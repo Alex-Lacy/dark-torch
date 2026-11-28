@@ -20,7 +20,11 @@ public final class Absorption {
     public static int of(BlockState state) {
         if (!(state.getBlock() instanceof DarkSource ds)) return 0;
         Integer v = table.get(state);
-        return v != null ? v : twinEmission(state, ds.twin());
+        return v != null ? v : absorption(state, ds);
+    }
+
+    public static boolean isAbyssal(BlockState state) {
+        return state.getBlock() instanceof DarkSource ds && ds.abyssal();
     }
 
     /** Works the table out once every block is registered. */
@@ -29,9 +33,14 @@ public final class Absorption {
         for (var holder : ModBlocks.BLOCKS.getEntries()) {
             Block b = holder.get();
             if (!(b instanceof DarkSource ds)) continue;
-            for (BlockState s : b.getStateDefinition().getPossibleStates()) m.put(s, twinEmission(s, ds.twin()));
+            for (BlockState s : b.getStateDefinition().getPossibleStates()) m.put(s, absorption(s, ds));
         }
         table = m;
+    }
+
+    private static int absorption(BlockState state, DarkSource ds) {
+        int e = twinEmission(state, ds.twin());
+        return ds.abyssal() && e > 0 ? 15 : e;
     }
 
     static int twinEmission(BlockState dark, Block twin) {

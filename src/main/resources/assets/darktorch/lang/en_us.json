@@ -25,5 +25,8 @@
   "block.darktorch.dark_crying_obsidian": "Dark Crying Obsidian",
   "block.darktorch.dark_magma_block": "Dark Magma Block",
   "item.darktorch.darkness_matter": "Darkness Matter",
-  "itemGroup.darktorch": "Dark Torch"
+  "itemGroup.darktorch": "Dark Torch",
+  "block.darktorch.abyssal_torch": "Abyssal Torch",
+  "block.darktorch.abyssal_wall_torch": "Abyssal Wall Torch",
+  "block.darktorch.abyssal_lantern": "Abyssal Lantern"
 }

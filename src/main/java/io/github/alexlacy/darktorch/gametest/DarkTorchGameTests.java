@@ -61,6 +61,9 @@ public final class DarkTorchGameTests {
         check(helper, Absorption.of(candles) == 0, "an unlit dark candle should absorb nothing");
         check(helper, Absorption.of(candles.setValue(CandleBlock.LIT, true)) == 9, "three lit dark candles should absorb 9");
         check(helper, Absorption.of(Blocks.TORCH.defaultBlockState()) == 0, "a vanilla torch absorbs nothing");
+        check(helper, Absorption.of(ModBlocks.ABYSSAL_TORCH.get().defaultBlockState()) == 15, "an abyssal torch should absorb a full 15");
+        check(helper, Absorption.isAbyssal(ModBlocks.ABYSSAL_LANTERN.get().defaultBlockState()), "the abyssal lantern should be abyssal");
+        check(helper, !Absorption.isAbyssal(ModBlocks.DARK_TORCH.get().defaultBlockState()), "a dark torch is not abyssal");
         helper.succeed();
     }
 
@@ -80,6 +83,8 @@ public final class DarkTorchGameTests {
             check(helper, atTorch == 14, "the dark torch's own block should hold 14 darkness, held " + atTorch);
             int d = field.at(helper.absolutePos(probe));
             check(helper, d == 12, "dark torch two blocks away should cast 12 darkness, cast " + d);
+            check(helper, field.abyssAt(helper.absolutePos(probe).getX(), helper.absolutePos(probe).getY(), helper.absolutePos(probe).getZ()) == 0,
+                    "an ordinary dark torch has no abyssal core");
             int raw = raw(helper, probe);
             int seen = helper.getLevel().getBrightness(LightLayer.BLOCK, helper.absolutePos(probe));
             check(helper, seen == Math.max(0, Math.max(raw, 0) - d), "stored light " + raw + " minus 12 darkness should leave "

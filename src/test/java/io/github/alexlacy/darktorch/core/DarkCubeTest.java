@@ -54,4 +54,19 @@ class DarkCubeTest {
         assertEquals(0, SectionDarkness.absorb(5, 14));
         assertEquals(1, SectionDarkness.absorb(15, 14));
     }
+
+    @Test
+    void abyssalCorePacksAlongsideDarkness() {
+        DarkCube abyssal = DarkCube.compute(8, 8, 8, 15, true, (x, y, z) -> 0);
+        DarkCube plain = DarkCube.compute(8, 8, 8, 15, (x, y, z) -> 0);
+        assertEquals(8, abyssal.abyssAt(8, 8, 8));
+        assertEquals(1, abyssal.abyssAt(15, 8, 8));
+        assertEquals(0, abyssal.abyssAt(8, 8, 0));
+        assertEquals(0, plain.abyssAt(8, 8, 8));
+        byte[] merged = SectionDarkness.merge(0, 0, 0, List.of(abyssal, DarkCube.compute(10, 8, 8, 15, (x, y, z) -> 0)));
+        int i = SectionDarkness.index(10, 8, 8);
+        assertEquals(15, SectionDarkness.dark(merged[i]));
+        assertEquals(6, SectionDarkness.abyss(merged[i]));
+        assertEquals(8, SectionDarkness.abyss(merged[SectionDarkness.index(8, 8, 8)]));
+    }
 }

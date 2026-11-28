@@ -10,9 +10,19 @@ public final class SectionDarkness {
         return (ly << 8) | (lz << 4) | lx;
     }
 
+    /** Darkness (0..15) from a packed cell. */
+    public static int dark(byte cell) {
+        return cell & 15;
+    }
+
+    /** Abyssal depth (0..15) from a packed cell. */
+    public static int abyss(byte cell) {
+        return (cell >> 4) & 15;
+    }
+
     /**
-     * The strongest darkness from any of the sources at each cell of section (sx, sy, sz),
-     * or null if none of them reach into it.
+     * The strongest darkness from any of the sources at each cell of section (sx, sy, sz), packed with
+     * the deepest abyssal core in the high four bits, or null if none of them reach into it.
      */
     public static byte[] merge(int sx, int sy, int sz, Collection<DarkCube> sources) {
         byte[] out = null;
@@ -29,7 +39,9 @@ public final class SectionDarkness {
                         if (d == 0) continue;
                         if (out == null) out = new byte[4096];
                         int i = index(x - bx, y - by, z - bz);
-                        if (d > out[i]) out[i] = (byte) d;
+                        int dark = Math.max(dark(out[i]), d);
+                        int abyss = Math.max(abyss(out[i]), s.abyssAt(x, y, z));
+                        out[i] = (byte) (dark | (abyss << 4));
                     }
                 }
             }

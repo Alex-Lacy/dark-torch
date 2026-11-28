@@ -26,3 +26,7 @@ dark_pearlescent_froglight pearlescent_froglight void   item  self
 dark_redstone_lamp         redstone_lamp         flame  item  self
 dark_crying_obsidian       crying_obsidian       flame  item  self
 dark_magma_block           magma_block           flame  item  self
+# Abyssal tier: drinks a full 15 and blacks out everything near its core, however bright.
+abyssal_torch              torch                 abyss  item  self
+abyssal_wall_torch         wall_torch            abyss  -     standing:abyssal_torch
+abyssal_lantern            lantern               abyss  item  self

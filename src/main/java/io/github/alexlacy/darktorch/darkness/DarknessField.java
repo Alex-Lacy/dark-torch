@@ -35,15 +35,27 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 public final class DarknessField {
     private static final Map<Level, DarknessField> FIELDS = new WeakHashMap<>();
 
+    /** The client level's field, for render threads that can't afford the lookup. */
+    private static volatile DarknessField client;
+
     public static DarknessField of(Level level) {
+        DarknessField f;
         synchronized (FIELDS) {
-            return FIELDS.computeIfAbsent(level, DarknessField::new);
+            f = FIELDS.computeIfAbsent(level, DarknessField::new);
         }
+        if (level.isClientSide()) client = f;
+        return f;
+    }
+
+    /** The field of the level the player is in, or null before one loads. */
+    public static DarknessField client() {
+        return client;
     }
 
     static void forget(Level level) {
         synchronized (FIELDS) {
-            FIELDS.remove(level);
+            DarknessField f = FIELDS.remove(level);
+            if (f != null && f == client) client = null;
         }
     }
 
@@ -74,6 +86,20 @@ public final class DarknessField {
 
     /** Darkness (0..15) at a position. Safe from any thread. */
     public int at(int x, int y, int z) {
+        return SectionDarkness.dark(cell(x, y, z));
+    }
+
+    /** Depth into an abyssal core at a position (0 outside every core). Safe from any thread. */
+    public int abyssAt(int x, int y, int z) {
+        return SectionDarkness.abyss(cell(x, y, z));
+    }
+
+    /** True while the level has any darkness at all; lets hot render paths skip their work. */
+    public boolean isEmpty() {
+        return snapshot.isEmpty();
+    }
+
+    private byte cell(int x, int y, int z) {
         Long2ObjectMap<byte[]> s = snapshot;
         if (s.isEmpty()) return 0;
         byte[] a = s.get(SectionPos.asLong(x >> 4, y >> 4, z >> 4));
@@ -125,7 +151,7 @@ public final class DarknessField {
             DarkCube old = sources.get(p);
             if (old == null) continue;
             markSections(old);
-            DarkCube fresh = DarkCube.compute(old.x, old.y, old.z, old.strength, this::opacity);
+            DarkCube fresh = DarkCube.compute(old.x, old.y, old.z, old.strength, old.abyssal, this::opacity);
             sources.put(p, fresh);
             markSections(fresh);
         }
@@ -147,11 +173,13 @@ public final class DarknessField {
 
     private void applyChange(BlockPos pos) {
         long key = pos.asLong();
-        int strength = Absorption.of(level.getBlockState(pos));
+        BlockState state = level.getBlockState(pos);
+        int strength = Absorption.of(state);
+        boolean abyssal = Absorption.isAbyssal(state);
         DarkCube existing = sources.get(key);
-        if (strength > 0 && (existing == null || existing.strength != strength)) {
+        if (strength > 0 && (existing == null || existing.strength != strength || existing.abyssal != abyssal)) {
             if (existing != null) markSections(existing);
-            DarkCube c = DarkCube.compute(pos.getX(), pos.getY(), pos.getZ(), strength, this::opacity);
+            DarkCube c = DarkCube.compute(pos.getX(), pos.getY(), pos.getZ(), strength, abyssal, this::opacity);
             put(key, c);
             markSections(c);
             anySources = true;
@@ -211,10 +239,11 @@ public final class DarknessField {
             for (int y = 0; y < 16; y++) {
                 for (int z = 0; z < 16; z++) {
                     for (int x = 0; x < 16; x++) {
-                        int strength = Absorption.of(s.getBlockState(x, y, z));
+                        BlockState state = s.getBlockState(x, y, z);
+                        int strength = Absorption.of(state);
                         if (strength <= 0) continue;
                         int wx = baseX + x, wy = baseY + y, wz = baseZ + z;
-                        DarkCube c = DarkCube.compute(wx, wy, wz, strength, this::opacity);
+                        DarkCube c = DarkCube.compute(wx, wy, wz, strength, Absorption.isAbyssal(state), this::opacity);
                         put(BlockPos.asLong(wx, wy, wz), c);
                         markSections(c);
                         anySources = true;

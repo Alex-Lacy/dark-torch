@@ -11,6 +11,8 @@ Texture modes (tools/twins.txt):
   flame  only the glowing pixels (bright, or saturated fire colours) fall into the void; everything
          else keeps its shape but darkens and cools towards violet.
   void   the whole texture inverts into the void palette: what was brightest becomes blackest.
+  abyss  the abyssal tier (written as abyssal_<name>): the flame is a hole of pure black with a thin
+         violet rim, and the rest sinks almost to black.
 """
 import io, json, math, os, sys, zipfile
 from PIL import Image
@@ -62,10 +64,14 @@ def norm(ref):
     return 'minecraft', ref
 
 
-def dark_path(path):
-    """block/torch -> block/dark_torch."""
+def prefix(mode):
+    return 'abyssal_' if mode == 'abyss' else 'dark_'
+
+
+def dark_path(path, mode='flame'):
+    """block/torch -> block/dark_torch (or block/abyssal_torch)."""
     head, tail = path.rsplit('/', 1)
-    return f'{head}/dark_{tail}'
+    return f'{head}/{prefix(mode)}{tail}'
 
 
 # ---------- textures ----------
@@ -118,6 +124,8 @@ def transform(img, mode):
     img = img.convert('RGBA')
     px = img.load()
     w, h = img.size
+    if mode == 'abyss':
+        return abyss(img)
     if mode == 'void':
         ls = [lum(*px[x, y][:3]) for y in range(h) for x in range(w) if px[x, y][3] > 0]
         lo, hi = (min(ls), max(ls)) if ls else (0, 1)
@@ -140,12 +148,34 @@ def transform(img, mode):
     return img
 
 
+def abyss(img):
+    """Flame pixels become a black hole; only those bordering the rest of the texture keep a violet rim."""
+    px = img.load()
+    w, h = img.size
+    glow = [[px[x, y][3] > 0 and glow_weight(*px[x, y][:3]) > 0.35 for y in range(h)] for x in range(w)]
+    out = img.copy()
+    po = out.load()
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            if a == 0:
+                continue
+            if glow[x][y]:
+                edge = any(0 <= x + dx < w and 0 <= y + dy < h and px[x + dx, y + dy][3] > 0 and not glow[x + dx][y + dy]
+                           for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+                po[x, y] = ((150, 80, 240) if edge else (0, 0, 0)) + (a,)
+            else:
+                d = darken(r, g, b)
+                po[x, y] = tuple(round(c * 0.38) for c in d) + (a,)
+    return out
+
+
 # ---------- models ----------
 
 class Builder:
     def __init__(self, src, out):
         self.src, self.out = src, out
-        self.textures = {}   # 'block/torch' -> mode
+        self.textures = {}   # ('block/torch', mode) -> True
         self.models = set()
         self.written = []
 
@@ -184,21 +214,21 @@ class Builder:
         ns, p = norm(ref)
         if ns != 'minecraft':
             return ref
-        self.textures.setdefault(p, mode)
-        return f'{NS}:{dark_path(p)}'
+        self.textures[(p, mode)] = True
+        return f'{NS}:{dark_path(p, mode)}'
 
     def model(self, ref, mode):
         """Copies a vanilla model as dark_<name>, pointing it at dark textures. Returns the new ref."""
         ns, p = norm(ref)
         if ns != 'minecraft':
             return ref
-        new = f'{NS}:{dark_path(p)}'
-        if p in self.models:
+        new = f'{NS}:{dark_path(p, mode)}'
+        if (p, prefix(mode)) in self.models:
             return new
         m = self.model_json(p)
         if m is None:
             raise SystemExit(f'missing vanilla model {p}')
-        self.models.add(p)
+        self.models.add((p, prefix(mode)))
         m = json.loads(json.dumps(m))
         textures = dict(m.get('textures', {}))
         for k, v in self.inherited_textures(m.get('parent')).items():
@@ -210,7 +240,7 @@ class Builder:
                 for face in el.get('faces', {}).values():
                     if 'texture' in face:
                         face['texture'] = self.tex(face['texture'], mode)
-        self.write(f'assets/{NS}/models/{dark_path(p)}.json', m)
+        self.write(f'assets/{NS}/models/{dark_path(p, mode)}.json', m)
         return new
 
     def rewrite_models(self, node, mode):
@@ -234,7 +264,7 @@ class Builder:
 
     def emit_textures(self, preview=None):
         pairs = []
-        for p, mode in sorted(self.textures.items()):
+        for p, mode in sorted(self.textures):
             raw = self.src.read(f'assets/minecraft/textures/{p}.png')
             if raw is None:
                 raise SystemExit(f'missing vanilla texture {p}')
@@ -242,10 +272,10 @@ class Builder:
             after = transform(before, mode)
             buf = io.BytesIO()
             after.save(buf, 'PNG')
-            self.write(f'assets/{NS}/textures/{dark_path(p)}.png', buf.getvalue())
+            self.write(f'assets/{NS}/textures/{dark_path(p, mode)}.png', buf.getvalue())
             meta = self.src.read(f'assets/minecraft/textures/{p}.png.mcmeta')
             if meta is not None:
-                self.write(f'assets/{NS}/textures/{dark_path(p)}.png.mcmeta', meta)
+                self.write(f'assets/{NS}/textures/{dark_path(p, mode)}.png.mcmeta', meta)
             pairs.append((p, before.convert('RGBA'), after))
         if preview:
             sheet(pairs, preview)
@@ -323,9 +353,11 @@ def main(argv):
         b.blockstate(d, v, mode)
         if t['item']:
             b.item(d, v, mode)
+            # Dark: darkness matter + the light. Abyssal: two more darkness matter + the dark one.
+            ingredients = ([f"{NS}:darkness_matter", f"minecraft:{v}"] if mode != 'abyss'
+                           else [f"{NS}:darkness_matter", f"{NS}:darkness_matter", f"{NS}:dark_{v}"])
             b.write(f'data/{NS}/recipe/{d}.json', {"type": "minecraft:crafting_shapeless", "category": "building",
-                                                  "ingredients": [f"{NS}:darkness_matter", f"minecraft:{v}"],
-                                                  "result": {"id": f"{NS}:{d}"}})
+                                                  "ingredients": ingredients, "result": {"id": f"{NS}:{d}"}})
         loot = t['loot']
         if loot == 'self':
             b.write(f'data/{NS}/loot_table/blocks/{d}.json', loot_self(d))

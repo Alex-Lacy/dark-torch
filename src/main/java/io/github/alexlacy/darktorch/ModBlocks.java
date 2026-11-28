@@ -86,6 +86,31 @@ public final class ModBlocks {
     public static final DeferredBlock<DarkBlock> DARK_CRYING_OBSIDIAN = withItem("dark_crying_obsidian", Blocks.CRYING_OBSIDIAN, DarkBlock::new);
     public static final DeferredBlock<DarkBlock> DARK_MAGMA_BLOCK = withItem("dark_magma_block", Blocks.MAGMA_BLOCK, DarkBlock::new);
 
+    // The abyssal tier: drinks a full 15 and blacks out everything near its core, however bright.
+    public static final DeferredBlock<DarkTorchBlock> ABYSSAL_TORCH = block("abyssal_torch", Blocks.TORCH, (t, p) -> new DarkTorchBlock(t, p) {
+        @Override
+        public boolean abyssal() {
+            return true;
+        }
+    });
+    public static final DeferredBlock<DarkWallTorchBlock> ABYSSAL_WALL_TORCH = block("abyssal_wall_torch", Blocks.WALL_TORCH, Blocks.TORCH, (t, p) -> new DarkWallTorchBlock(t, p) {
+        @Override
+        public boolean abyssal() {
+            return true;
+        }
+    });
+
+    static {
+        torchItem("abyssal_torch", ABYSSAL_TORCH, ABYSSAL_WALL_TORCH);
+    }
+
+    public static final DeferredBlock<DarkLanternBlock> ABYSSAL_LANTERN = withItem("abyssal_lantern", Blocks.LANTERN, (t, p) -> new DarkLanternBlock(t, p) {
+        @Override
+        public boolean abyssal() {
+            return true;
+        }
+    });
+
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("darktorch", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.darktorch"))
             .icon(() -> new ItemStack(DARK_TORCH.get()))
