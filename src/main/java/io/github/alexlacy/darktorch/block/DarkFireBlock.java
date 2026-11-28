@@ -152,7 +152,7 @@ public class DarkFireBlock extends FireBlock implements DarkSource {
     private void burnOut(Level level, BlockPos pos, int chance, RandomSource random, int age, Direction face) {
         BlockState s = level.getBlockState(pos);
         if (random.nextInt(chance) >= s.getFlammability(level, pos, face)) return;
-        s.onCaughtFire(level, pos, face, null);
+        s.onCaughtFire(level, pos, face, null, net.minecraft.world.item.ItemStack.EMPTY);
         if (random.nextInt(age + 10) < 5 && !level.isRainingAt(pos)) {
             level.setBlockAndUpdate(pos, placement(level, pos).setValue(AGE, Math.min(MAX_AGE, age + random.nextInt(5) / 4)));
         } else {
