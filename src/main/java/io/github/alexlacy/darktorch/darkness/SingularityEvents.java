@@ -18,7 +18,10 @@ public final class SingularityEvents {
         gameBus.addListener(SingularityEvents::burn);
     }
 
-    /** Twice a second, anything touching a micro sun catches fire. */
+    /** How far a micro sun's heat reaches: anything this close catches fire, and flammable blocks start to burn. */
+    static final double SUN_HEAT = 2.5;
+
+    /** Twice a second, anything near a micro sun catches fire, and now and then a flammable block beside it does too. */
     static void burn(net.neoforged.neoforge.event.tick.LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel level) || level.getGameTime() % 10 != 0) return;
         DarknessField field = DarknessField.of(level);
@@ -26,9 +29,23 @@ public final class SingularityEvents {
         field.forEachSun(zn -> suns.add(new BlockPos(zn.x, zn.y, zn.z)));
         for (BlockPos p : suns) {
             if (!level.isLoaded(p)) continue;
-            var box = new net.minecraft.world.phys.AABB(p).inflate(0.4);
+            var centre = net.minecraft.world.phys.Vec3.atCenterOf(p);
+            var box = new net.minecraft.world.phys.AABB(p).inflate(SUN_HEAT);
             for (var e : level.getEntities((net.minecraft.world.entity.Entity) null, box, e -> !e.fireImmune())) {
+                if (e.getBoundingBox().distanceToSqr(centre) > SUN_HEAT * SUN_HEAT) continue;
                 e.setRemainingFireTicks(Math.max(e.getRemainingFireTicks(), 160));
+            }
+            // One random spot in reach each time: fire starts there if it is open air beside something that burns.
+            if (level.getRandom().nextInt(3) == 0 && level.canSpreadFireAround(p)) {
+                var r = level.getRandom();
+                BlockPos at = p.offset(r.nextInt(5) - 2, r.nextInt(5) - 2, r.nextInt(5) - 2);
+                if (level.isEmptyBlock(at)) {
+                    boolean fuel = false;
+                    for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values())
+                        fuel |= level.getBlockState(at.relative(d)).isFlammable(level, at.relative(d), d.getOpposite());
+                    var fire = net.minecraft.world.level.block.BaseFireBlock.getState(level, at);
+                    if (fuel && fire.canSurvive(level, at)) level.setBlockAndUpdate(at, fire);
+                }
             }
         }
     }

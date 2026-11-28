@@ -137,11 +137,33 @@ def wool(abyssal):
             w = (math.sin((x + y * 0.6) * 1.7) + math.sin((x * 0.5 - y) * 1.3)) * 0.5
             base = 18 + int(10 * w + 8 * n)
             col = (base, int(base * 0.6), int(base * 1.5), 255)
-            if abyssal:
-                col = (int(base * 0.5), int(base * 0.25), int(base * 0.8), 255)
-                if (x * 5 + y * 3) % 11 == 0:
-                    col = (90, 40, 160, 255)
             px[x, y] = col
+    return abyssal_wool() if abyssal else img
+
+
+def abyssal_wool():
+    """Woven like wool: rows of short fibre runs, near-black violet, a few glowing violet threads running through."""
+    rnd = random.Random(23)
+    shades = [(13, 5, 24), (26, 11, 47), (42, 18, 77), (62, 28, 110)]
+    img = Image.new('RGBA', (16, 16))
+    px = img.load()
+    for y in range(16):
+        x = -rnd.randrange(3)
+        while x < 16:
+            run = rnd.choice((2, 3, 3, 4))
+            # Neighbouring rows shade alike, so the fibres read as soft clumps rather than noise.
+            level = max(0, min(3, int(1.6 + 1.2 * math.sin(y * 0.9 + x * 0.35) + rnd.uniform(-1.1, 1.1))))
+            for i in range(run):
+                if 0 <= x + i < 16:
+                    # Each fibre run is brighter in the middle than at its ends.
+                    l = level if 0 < i < run - 1 or run == 2 else max(0, level - 1)
+                    px[x + i, y] = shades[l] + (255,)
+            x += run
+    # Glowing threads: short runs of violet along a few fibres.
+    for _ in range(5):
+        x, y = rnd.randrange(16), rnd.randrange(16)
+        for i in range(rnd.choice((2, 3))):
+            px[(x + i) % 16, y] = (112, 54, 196, 255) if i == 1 else (84, 38, 150, 255)
     return img
 
 

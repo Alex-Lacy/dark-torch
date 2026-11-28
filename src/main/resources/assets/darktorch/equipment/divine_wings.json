@@ -1,9 +1,3 @@
 {
-  "layers": {
-    "wings": [
-      {
-        "texture": "darktorch:divine_wings"
-      }
-    ]
-  }
+  "layers": {}
 }

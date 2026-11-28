@@ -106,19 +106,6 @@ def halo(colours, glow):
     return img
 
 
-def humanoid_halo(colours):
-    """Armour-layer texture (64x32): a ring round the top of the head, standing just above the hair."""
-    img = Image.new('RGBA', (64, 32))
-    px = img.load()
-    # Head top face is u 8..16, v 0..8; draw its border, and a band along the top row of every side face.
-    for i in range(8):
-        for (x, y) in ((8 + i, 0), (8 + i, 7), (8, i), (15, i)):
-            px[x, y] = colours[(x + y) % len(colours)] + (255,)
-    for x in range(0, 32):
-        px[x, 8] = colours[x % len(colours)] + (255,)
-    return img
-
-
 def soil_top(farmland):
     img = recolour(farmland, [(14, 4, 8), (60, 8, 20), (110, 20, 40)], 0.9)
     px = img.load()
@@ -147,9 +134,6 @@ save(recolour(load('netherite_sword_v'), VOID, 1.2), 'item/abyssal_blade.png')
 save(halo(FLAME, (255, 200, 80)), 'item/halo_of_flame.png')
 save(halo([(40, 12, 70), (110, 50, 190), (20, 6, 40), (176, 120, 255)], (90, 40, 160)), 'item/abyssal_halo.png')
 save(recolour(load('elytra_item'), [(150, 120, 60), (235, 225, 200), (255, 255, 255)], 0.7), 'item/divine_wings.png')
-save(recolour(load('elytra_wings'), [(170, 140, 70), (240, 232, 210), (255, 255, 255)], 0.6), 'entity/equipment/wings/divine_wings.png')
-save(humanoid_halo(FLAME), 'entity/equipment/humanoid/halo_of_flame.png')
-save(humanoid_halo([(110, 50, 190), (40, 12, 70), (176, 120, 255)]), 'entity/equipment/humanoid/abyssal_halo.png')
 save(soil_top(load('farmland_moist')), 'block/blasphemous_soil_top.png')
 save(recolour(load('dirt'), [(10, 2, 6), (50, 8, 16), (90, 18, 30)]), 'block/blasphemous_soil_side.png')
 save(recolour(load('lodestone_top'), [(20, 8, 36), (90, 50, 150), (255, 220, 120)], 1.1), 'block/essence_condenser_top.png')

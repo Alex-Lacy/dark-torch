@@ -69,6 +69,17 @@ public final class DarkTorchClient {
         DarkMobRenderers.register(event);
     }
 
+    /** Halos and wings on every player (and mannequin) model. */
+    @SubscribeEvent
+    public static void layers(net.neoforged.neoforge.client.event.EntityRenderersEvent.AddLayers event) {
+        for (var skin : event.getSkins()) {
+            net.minecraft.client.renderer.entity.player.AvatarRenderer<net.minecraft.client.player.AbstractClientPlayer> player = event.getPlayerRenderer(skin);
+            if (player != null) player.addLayer(new AngelGearLayer<>(player));
+            net.minecraft.client.renderer.entity.player.AvatarRenderer<net.minecraft.client.entity.ClientMannequin> mannequin = event.getMannequinRenderer(skin);
+            if (mannequin != null) mannequin.addLayer(new AngelGearLayer<>(mannequin));
+        }
+    }
+
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent event) {
         DarknessEvents.clientRedraw = sections -> {
@@ -274,6 +285,9 @@ public final class DarkTorchClient {
         if (mc.player == null || field.isEmpty()) return;
         Vec3 eye = mc.player.getEyePosition();
         var random = level.getRandom();
+        // No fog round a micro sun, so it can always be seen burning.
+        java.util.List<Vec3> suns = new java.util.ArrayList<>();
+        field.forEachSun(zn -> suns.add(new Vec3(zn.x + 0.5, zn.y + 0.5, zn.z + 0.5)));
         // A singularity's orb wears a smaller, denser cloud; its vast core is left to the blackout itself.
         field.forEachZone(zn -> {
             double dx = zn.x + 0.5 - eye.x, dy = zn.y + 0.5 - eye.y, dz = zn.z + 0.5 - eye.z;
@@ -282,6 +296,7 @@ public final class DarkTorchClient {
                 double r = 0.8 + random.nextDouble() * 3.5;
                 double theta = random.nextDouble() * Math.PI * 2, phi = Math.acos(2 * random.nextDouble() - 1);
                 double ox = r * Math.sin(phi) * Math.cos(theta), oy = r * Math.cos(phi), oz = r * Math.sin(phi) * Math.sin(theta);
+                if (nearSun(suns, zn.x + 0.5 + ox, zn.y + 0.5 + oy, zn.z + 0.5 + oz)) continue;
                 level.addParticle(ModParticles.VOID_FOG.get(), zn.x + 0.5 + ox, zn.y + 0.5 + oy, zn.z + 0.5 + oz, ox, oy, oz);
             }
         });
@@ -295,9 +310,15 @@ public final class DarkTorchClient {
                 double theta = random.nextDouble() * Math.PI * 2, phi = Math.acos(2 * random.nextDouble() - 1);
                 double ox = r * Math.sin(phi) * Math.cos(theta), oy = r * Math.cos(phi) * 0.8, oz = r * Math.sin(phi) * Math.sin(theta);
                 double x = c.x + 0.5 + ox, y = c.y + 0.5 + oy, z = c.z + 0.5 + oz;
-                if (Abyss.seen(field.abyssAt((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z))) < 4) continue;
+                if (Abyss.seen(field.abyssAt((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z))) < 4 || nearSun(suns, x, y, z)) continue;
                 level.addParticle(ModParticles.VOID_FOG.get(), x, y, z, ox, oy, oz);
             }
         });
+    }
+
+    /** Within a few blocks of a micro sun (its fog-free bubble). */
+    private static boolean nearSun(java.util.List<Vec3> suns, double x, double y, double z) {
+        for (Vec3 s : suns) if (s.distanceToSqr(x, y, z) < 3.5 * 3.5) return true;
+        return false;
     }
 }

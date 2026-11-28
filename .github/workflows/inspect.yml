@@ -42,7 +42,7 @@ jobs:
           for a in jei-26.3-common-api jei-26.3-neoforge-api; do
             v=$(curl -sf "https://maven.blamejared.com/mezz/jei/$a/maven-metadata.xml" | grep -oE '<release>[^<]+' | sed 's/<release>//') || true
             echo "$a: ${v:-not found}"
-            [ -n "$v" ] && curl -sfL -o "build/extra/$a.jar" "https://maven.blamejared.com/mezz/jei/$a/$v/$a-$v.jar" || true
+            [ -n "$v" ] && curl -sfL -o "build/extra/$a-$v.jar" "https://maven.blamejared.com/mezz/jei/$a/$v/$a-$v.jar" || true
           done
           ls -la build/extra
       - name: Find True Darkness style mods for 26.3

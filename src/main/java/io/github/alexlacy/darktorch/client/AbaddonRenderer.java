@@ -173,7 +173,7 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
      * A ring of quads round a wheel: {@code flat} lies in the wheel's plane (seen face-on), otherwise it
      * stands across it (seen edge-on), so the wheel never thins to nothing from any side.
      */
-    private static void band(PoseStack.Pose p, VertexConsumer vc, Quaternionf plane, Vector3f drift, float radius, float half,
+    static void band(PoseStack.Pose p, VertexConsumer vc, Quaternionf plane, Vector3f drift, float radius, float half,
                              boolean flat, float r, float g, float b, float alpha) {
         int ir = (int) (r * 255), ig = (int) (g * 255), ib = (int) (b * 255), ia = (int) (Mth.clamp(alpha, 0f, 1f) * 255);
         if (ia <= 0) return;

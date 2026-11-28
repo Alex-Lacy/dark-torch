@@ -1,9 +1,3 @@
 {
-  "layers": {
-    "humanoid": [
-      {
-        "texture": "darktorch:abyssal_halo"
-      }
-    ]
-  }
+  "layers": {}
 }

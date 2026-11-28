@@ -55,6 +55,8 @@ public final class Abyss {
     public static float keep(BlockState state, BlockPos pos) {
         DarknessField field = DarknessField.client();
         if (field == null || field.isEmpty() || Absorption.isAbyssal(state)) return 1f;
+        // A micro sun always shows, burning in the black, though it lights nothing inside a core.
+        if (state.getBlock() instanceof io.github.alexlacy.darktorch.block.MicroSunBlock) return 1f;
         int x = pos.getX(), y = pos.getY(), z = pos.getZ();
         // Solid blocks hold no darkness themselves (it stops at them), so look at the air around them too.
         int depth = field.abyssAt(x, y, z);
