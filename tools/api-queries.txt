@@ -1,10 +1,6 @@
-code:net/minecraft/world/level/material/FlowingFluid$SpreadContext
-method:net/minecraft/world/level/material/FlowingFluid:canMaybePassThrough
-method:net/minecraft/world/level/material/FlowingFluid:canHoldSpecificFluid
-method:net/minecraft/world/level/material/FlowingFluid:canHoldAnyFluid
-method:net/minecraft/world/level/material/FlowingFluid:canPassThroughWall
-method:net/minecraft/world/level/material/FlowingFluid:getSlopeDistance
-method:net/minecraft/world/level/material/FlowingFluid:isWaterHole
-method:net/minecraft/world/level/material/FlowingFluid:sourceNeighborCount
-method:net/neoforged/neoforge/fluids/BaseFlowingFluid:canBeReplacedWith
-method:net/neoforged/neoforge/fluids/BaseFlowingFluid:isSame
+mfull:net/minecraft/world/level/material/FlowingFluid:isWaterHole
+mfull:net/minecraft/world/level/material/FlowingFluid:canHoldFluid
+mfull:net/minecraft/world/level/material/FlowingFluid:canHoldSpecificFluid
+mfull:net/minecraft/world/level/material/FlowingFluid:canHoldAnyFluid
+mfull:net/minecraft/world/level/material/FlowingFluid:canPassThrough
+mfull:net/minecraft/world/level/material/FlowingFluid:getSpread

@@ -29,6 +29,7 @@ for a in "$@"; do
     xfind:*) n=${a#xfind:}; echo "### xfind $n"; for j in build/extra/*.jar; do unzip -Z1 "$j"; done | grep '\.class$' | grep -v '\$[0-9]' | grep "/[^/]*$n[^/]*\.class$" | head -40 ;;
     xjars:*) echo "### extra jars"; ls build/extra; for j in build/extra/*.jar; do unzip -Z1 "$j" | grep -E '^META-INF/jarjar/.*\.jar$'; done ;;
     jars:*) echo "### mixin jars"; echo "$MIX" | tr ':' '\n' ;;
+    mfull:*) r=${a#mfull:}; c=${r%%:*}; m=${r#*:}; echo "### mfull $c $m"; javap -c -p -cp "$CP" "$c" 2>&1 | awk -v m="$m" '/^  [a-z].*\(/{p=index($0," " m "(")>0} /^$/{p=0} p' | head -150 ;;
     code:*) c=${a#code:}; echo "### code $c"; javap -c -p -cp "$CP" "$c" 2>&1 | grep -v 'lambda\$' | head -400 ;;
     */) echo "### ls $a"; unzip -Z1 "$JAR" | grep "^$a[^/]*\.class$" | grep -v '\$[0-9]' ;;
     *) echo "### $a"; javap -p -cp "$CP" "$a" 2>&1 | grep -v 'lambda\$' | head -120 ;;
