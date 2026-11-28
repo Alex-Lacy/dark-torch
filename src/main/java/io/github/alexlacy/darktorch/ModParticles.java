@@ -17,6 +17,12 @@ public final class ModParticles {
     /** A wisp of black flame that sinks instead of rising. */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> DARK_FLAME = PARTICLES.register("dark_flame", () -> new SimpleParticleType(false));
 
+    /**
+     * A billow of black fog filling an abyssal core. Real geometry rather than a lighting trick, so the
+     * core stays black under any shader pack: black is black however a pack lights it.
+     */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> VOID_FOG = PARTICLES.register("void_fog", () -> new SimpleParticleType(true));
+
     public static void register(IEventBus modBus) {
         PARTICLES.register(modBus);
     }

@@ -154,6 +154,11 @@ public final class DarknessField {
         anySources = true;
     }
 
+    /** Every abyssal source (game thread only). */
+    public void forEachAbyssal(java.util.function.Consumer<DarkCube> action) {
+        for (DarkCube c : sources.values()) if (c.abyssal) action.accept(c);
+    }
+
     /** Drops every moving source whose id isn't in keep. */
     public void keepCarried(IntSet keep) {
         if (carried.isEmpty()) return;

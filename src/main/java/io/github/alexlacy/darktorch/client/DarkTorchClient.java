@@ -13,6 +13,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import io.github.alexlacy.darktorch.block.Absorption;
 import io.github.alexlacy.darktorch.block.DarkSource;
@@ -37,6 +39,7 @@ public final class DarkTorchClient {
     public static void particles(RegisterParticleProvidersEvent event) {
         event.registerSpriteSet(ModParticles.VOID_MOTE.get(), VoidMoteParticle.Provider::new);
         event.registerSpriteSet(ModParticles.DARK_FLAME.get(), DarkFlameParticle.Provider::new);
+        event.registerSpriteSet(ModParticles.VOID_FOG.get(), VoidFogParticle.Provider::new);
     }
 
     @SubscribeEvent
@@ -73,6 +76,26 @@ public final class DarkTorchClient {
         inCore += (target - inCore) * Math.min(1f, rate * dt);
         if (inCore < 0.002f && target == 0f) inCore = 0f;
         return inCore;
+    }
+
+    /**
+     * The blackout seen from inside a core, drawn over the finished frame. Shader packs replace vanilla fog
+     * and relight the world as they like, but nothing draws over the screen after this, so the inside of
+     * a core is black under every pack. The edges darken first, like eyes failing.
+     */
+    @SubscribeEvent
+    public static void overlay(RegisterGuiLayersEvent event) {
+        event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, DarkTorchMod.id("abyss"), (graphics, delta) -> {
+            float k = coreFog();
+            if (k <= 0.001f) return;
+            int w = graphics.guiWidth(), h = graphics.guiHeight();
+            int all = Math.round(255 * Math.min(0.985f, k * k * 0.985f));
+            graphics.fill(0, 0, w, h, all << 24);
+            int edge = Math.round(255 * Math.min(1f, k * 1.3f) * 0.75f);
+            int band = h / 3;
+            graphics.fillGradient(0, 0, w, band, edge << 24, 0);
+            graphics.fillGradient(0, h - band, w, h, 0, edge << 24);
+        });
     }
 
     @SubscribeEvent
@@ -130,5 +153,31 @@ public final class DarkTorchClient {
             }
         }
         field.keepCarried(holding);
+        abyssFog(mc, level, field);
+    }
+
+    /**
+     * Keeps each nearby abyssal core filled with black fog. Spawned from the darkness field rather than
+     * from block display ticks so cores stay filled out to 64 blocks, and only where the core actually
+     * reaches (it doesn't leak through walls).
+     */
+    private static void abyssFog(Minecraft mc, ClientLevel level, DarknessField field) {
+        if (mc.player == null || field.isEmpty()) return;
+        Vec3 eye = mc.player.getEyePosition();
+        var random = level.getRandom();
+        field.forEachAbyssal(c -> {
+            double dx = c.x + 0.5 - eye.x, dy = c.y + 0.5 - eye.y, dz = c.z + 0.5 - eye.z;
+            if (dx * dx + dy * dy + dz * dz > 64 * 64) return;
+            // About 1.3 a tick, each living ~4 seconds: some 100 billows to a core.
+            int n = random.nextFloat() < 0.3f ? 2 : 1;
+            for (int i = 0; i < n; i++) {
+                double r = 0.9 + random.nextDouble() * 2.4;
+                double theta = random.nextDouble() * Math.PI * 2, phi = Math.acos(2 * random.nextDouble() - 1);
+                double ox = r * Math.sin(phi) * Math.cos(theta), oy = r * Math.cos(phi) * 0.8, oz = r * Math.sin(phi) * Math.sin(theta);
+                double x = c.x + 0.5 + ox, y = c.y + 0.5 + oy, z = c.z + 0.5 + oz;
+                if (field.abyssAt((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z)) < 4) continue;
+                level.addParticle(ModParticles.VOID_FOG.get(), true, x, y, z, ox, oy, oz);
+            }
+        });
     }
 }
