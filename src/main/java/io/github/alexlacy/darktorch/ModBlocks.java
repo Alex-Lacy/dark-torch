@@ -87,13 +87,13 @@ public final class ModBlocks {
     public static final DeferredBlock<DarkBlock> DARK_MAGMA_BLOCK = withItem("dark_magma_block", Blocks.MAGMA_BLOCK, DarkBlock::new);
 
     // The abyssal tier: drinks a full 15 and blacks out everything near its core, however bright.
-    public static final DeferredBlock<DarkTorchBlock> ABYSSAL_TORCH = block("abyssal_torch", Blocks.TORCH, (t, p) -> new DarkTorchBlock(t, p) {
+    public static final DeferredBlock<DarkTorchBlock> ABYSSAL_TORCH = block("abyssal_torch", Blocks.TORCH, (t, p) -> new DarkTorchBlock(t, glowing(p)) {
         @Override
         public boolean abyssal() {
             return true;
         }
     });
-    public static final DeferredBlock<DarkWallTorchBlock> ABYSSAL_WALL_TORCH = block("abyssal_wall_torch", Blocks.WALL_TORCH, Blocks.TORCH, (t, p) -> new DarkWallTorchBlock(t, p) {
+    public static final DeferredBlock<DarkWallTorchBlock> ABYSSAL_WALL_TORCH = block("abyssal_wall_torch", Blocks.WALL_TORCH, Blocks.TORCH, (t, p) -> new DarkWallTorchBlock(t, glowing(p)) {
         @Override
         public boolean abyssal() {
             return true;
@@ -104,7 +104,7 @@ public final class ModBlocks {
         torchItem("abyssal_torch", ABYSSAL_TORCH, ABYSSAL_WALL_TORCH);
     }
 
-    public static final DeferredBlock<DarkLanternBlock> ABYSSAL_LANTERN = withItem("abyssal_lantern", Blocks.LANTERN, (t, p) -> new DarkLanternBlock(t, p) {
+    public static final DeferredBlock<DarkLanternBlock> ABYSSAL_LANTERN = withItem("abyssal_lantern", Blocks.LANTERN, (t, p) -> new DarkLanternBlock(t, glowing(p)) {
         @Override
         public boolean abyssal() {
             return true;
@@ -121,6 +121,11 @@ public final class ModBlocks {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         TABS.register(modBus);
+    }
+
+    /** Abyssal blocks render at full brightness (giving no light) so their violet rim burns in the black core. */
+    private static BlockBehaviour.Properties glowing(BlockBehaviour.Properties p) {
+        return p.emissiveRendering((state, level, pos) -> true);
     }
 
     private static <B extends Block> DeferredBlock<B> block(String id, Block twin, BiFunction<Block, BlockBehaviour.Properties, B> factory) {

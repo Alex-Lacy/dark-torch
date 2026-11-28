@@ -11,6 +11,8 @@
     "defaultRequire": 1
   },
   "client": [
-    "client.ModelBlockRendererMixin"
+    "client.ModelBlockRendererMixin",
+    "client.sodium.LevelSliceMixin",
+    "client.sodium.BlockRendererMixin"
   ]
 }
