@@ -65,6 +65,7 @@ public final class DarkTorchGameTests {
         add(event, env, "dark_waters_spread_like_water", DarkTorchGameTests::watersSpread);
         add(event, env, "dark_waters_stop_spreading", DarkTorchGameTests::watersStop);
         add(event, env, "dark_waters_run_downhill_like_water", DarkTorchGameTests::watersDownhill);
+        add(event, env, "dark_waters_seek_the_drop", DarkTorchGameTests::watersSeekDrop);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -416,6 +417,45 @@ public final class DarkTorchGameTests {
             String counts = "water " + n[0] + ", dark water " + n[1] + ", brightwater " + n[2];
             DarkTorchMod.LOGGER.info("Downhill pour: {}", counts);
             check(helper, n[1] <= n[0] * 1.25 + 4 && n[2] <= n[0] * 1.25 + 4, "the dark waters should cover a hill about as water does: " + counts);
+            helper.succeed();
+        });
+    }
+
+    /** A flat floor with a drop three blocks east of the pour: water runs only toward the drop. Logs each liquid's map. */
+    static void watersSeekDrop(GameTestHelper helper) {
+        var level = helper.getLevel();
+        net.minecraft.world.level.block.Block[] liquids = {Blocks.WATER, io.github.alexlacy.darktorch.DarkFluids.DARK_WATER_BLOCK.get()};
+        int r = 8;
+        BlockPos base = helper.absolutePos(new BlockPos(1, 130, 1));
+        for (int i = 0; i < liquids.length; i++) {
+            BlockPos c = base.above(i * 8);
+            for (int dx = -r; dx <= r; dx++)
+                for (int dz = -r; dz <= r; dz++)
+                    for (int dy = -4; dy <= 2; dy++) {
+                        boolean floor = dy == -1 && !(dx == 3 && dz == 0) || dy == -4;
+                        level.setBlockAndUpdate(c.offset(dx, dy, dz), (floor ? Blocks.STONE : Blocks.AIR).defaultBlockState());
+                    }
+            level.setBlockAndUpdate(c, liquids[i].defaultBlockState());
+        }
+        helper.runAfterDelay(40, () -> {
+            int[] west = new int[liquids.length];
+            for (int i = 0; i < liquids.length; i++) {
+                BlockPos c = base.above(i * 8);
+                StringBuilder map = new StringBuilder();
+                for (int dz = -r; dz <= r; dz++) {
+                    map.append('\n');
+                    for (int dx = -r; dx <= r; dx++) {
+                        var fs = level.getFluidState(c.offset(dx, 0, dz));
+                        map.append(fs.isEmpty() ? '.' : fs.isSource() ? 'S' : (char) ('0' + fs.getAmount()));
+                        if (!fs.isEmpty() && dx < 0) west[i]++;
+                    }
+                }
+                DarkTorchMod.LOGGER.info("Drop test {}:{}", liquids[i].getDescriptionId(), map);
+                for (int dx = -r; dx <= r; dx++)
+                    for (int dz = -r; dz <= r; dz++)
+                        for (int dy = -4; dy <= 2; dy++) level.setBlock(c.offset(dx, dy, dz), Blocks.AIR.defaultBlockState(), 2);
+            }
+            check(helper, west[1] <= west[0], "dark water should run toward the drop as water does (west of the pour: water " + west[0] + ", dark water " + west[1] + ")");
             helper.succeed();
         });
     }
