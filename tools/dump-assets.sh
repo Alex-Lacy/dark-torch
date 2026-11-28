@@ -11,9 +11,9 @@ echo "assets jar: ${ASSETS:-none}"
 rm -rf build/vanilla-ref && mkdir -p build/vanilla-ref
 unzip -q -o "$ASSETS" 'assets/minecraft/blockstates/*' 'assets/minecraft/models/*' 'assets/minecraft/items/*' \
   'assets/minecraft/textures/block/*' 'assets/minecraft/textures/item/*' 'assets/minecraft/textures/particle/*' \
-  'assets/minecraft/particles/*' 'assets/minecraft/lang/en_us.json' -d build/vanilla-ref || true
+  'assets/minecraft/particles/*' 'assets/minecraft/lang/en_us.json' 'assets/minecraft/textures/entity/creeper/*' 'assets/minecraft/textures/entity/sheep/*' 'assets/minecraft/textures/entity/equipment/*' 'assets/minecraft/equipment/*' -d build/vanilla-ref || true
 JAR=$(find build/moddev/artifacts -name 'minecraft-patched-*.jar' | head -1)
-unzip -q -o "$JAR" 'data/minecraft/loot_table/blocks/*' 'data/minecraft/tags/block/*' 'data/minecraft/tags/item/*' 'data/minecraft/recipe/*' -d build/vanilla-ref || true
-unzip -q -o "$ASSETS" 'data/minecraft/loot_table/blocks/*' 'data/minecraft/tags/block/*' 'data/minecraft/tags/item/*' 'data/minecraft/recipe/*' -d build/vanilla-ref 2>/dev/null || true
+unzip -q -o "$JAR" 'data/minecraft/loot_table/blocks/*' 'data/minecraft/loot_table/entities/*' 'data/minecraft/loot_table/shearing/*' 'data/minecraft/tags/block/*' 'data/minecraft/tags/entity_type/*' 'data/minecraft/worldgen/biome/*' 'data/minecraft/tags/item/*' 'data/minecraft/recipe/*' -d build/vanilla-ref || true
+unzip -q -o "$ASSETS" 'data/minecraft/loot_table/blocks/*' 'data/minecraft/loot_table/entities/*' 'data/minecraft/loot_table/shearing/*' 'data/minecraft/tags/block/*' 'data/minecraft/tags/entity_type/*' 'data/minecraft/worldgen/biome/*' 'data/minecraft/tags/item/*' 'data/minecraft/recipe/*' -d build/vanilla-ref 2>/dev/null || true
 tar -czf build/vanilla-ref.tgz -C build vanilla-ref
 du -sh build/vanilla-ref.tgz

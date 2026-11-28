@@ -1,4 +1,40 @@
-net/neoforged/neoforge/client/gui/GuiLayer
-grep:net/minecraft/client/DeltaTracker:public
-grep:net/minecraft/client/gui/GuiGraphicsExtractor:fillGradient|blit\(net.minecraft.resources.Identifier
-grep:net/minecraft/client/renderer/RenderPipelines:public static final.*(GUI|VIGNETTE)
+net/minecraft/world/level/block/BaseFireBlock
+net/minecraft/world/level/block/SoulFireBlock
+net/minecraft/world/item/FlintAndSteelItem
+method:net/minecraft/world/item/FlintAndSteelItem:useOn
+net/minecraft/world/entity/animal/sheep/Sheep
+net/minecraft/world/entity/monster/Creeper
+find:Sheep
+find:Creeper
+grep:net/minecraft/world/entity/monster/Creeper:explosionRadius|createAttributes|explodeCreeper
+net/minecraft/client/renderer/entity/SheepRenderer
+net/minecraft/client/renderer/entity/CreeperRenderer
+find:SheepWool
+net/minecraft/world/item/SpawnEggItem
+net/minecraft/world/item/crafting/CustomRecipe
+net/minecraft/world/item/crafting/CraftingInput
+net/minecraft/world/item/crafting/RecipeSerializer
+net/minecraft/world/item/crafting/RepairItemRecipe
+find:CustomRecipe
+net/minecraft/core/component/DataComponentType$Builder
+grep:net/minecraft/world/entity/EntityType$Builder:public
+grep:net/minecraft/world/entity/EntityType:public static .*SHEEP|public static .*CREEPER|register\(
+grep:net/minecraft/world/entity/LivingEntity:getItemBySlot|EquipmentSlot
+grep:net/minecraft/world/entity/EquipmentSlot:public static final
+net/neoforged/neoforge/event/entity/EntityAttributeCreationEvent
+grep:net/neoforged/neoforge/client/event/EntityRenderersEvent$RegisterRenderers:public
+grep:net/neoforged/neoforge/event/level/ExplosionEvent$Detonate:public
+grep:net/minecraft/world/level/Explosion:public
+grep:net/minecraft/world/entity/LightningBolt:public
+grep:net/minecraft/world/entity/SpawnPlacements:public static
+grep:net/neoforged/neoforge/event/entity/RegisterSpawnPlacementsEvent:public
+grep:net/minecraft/world/item/Item$Properties:public
+grep:net/minecraft/world/item/ItemStack:public .*(set|get|update)\(|copy|isDamaged
+net/minecraft/world/item/component/ItemLore
+grep:net/minecraft/world/effect/MobEffectInstance:public net.minecraft.world.effect.MobEffectInstance\(
+grep:net/minecraft/world/entity/decoration/ArmorStand:public
+grep:net/neoforged/neoforge/event/tick/EntityTickEvent$Post:public
+grep:net/neoforged/neoforge/event/tick/PlayerTickEvent$Post:public
+grep:net/minecraft/world/entity/animal/sheep/Sheep:shear|Shear|Color|color|getBreedOffspring|Wool
+grep:net/minecraft/world/entity/animal/Animal:canMate|getBreedOffspring|isFood
+code:net/minecraft/world/item/crafting/MapCloningRecipe
