@@ -63,6 +63,7 @@ public final class DarkTorchGameTests {
         add(event, env, "condenser_makes_universal_essence", DarkTorchGameTests::condenser);
         add(event, env, "solar_blade_sets_alight", DarkTorchGameTests::solarBlade);
         add(event, env, "dark_waters_spread_like_water", DarkTorchGameTests::watersSpread);
+        add(event, env, "dark_waters_stop_spreading", DarkTorchGameTests::watersStop);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -334,5 +335,48 @@ public final class DarkTorchGameTests {
             throw new IllegalStateException(e);
         }
         helper.succeed();
+    }
+
+    /**
+     * Pours water, dark water and brightwater each onto its own flat stone floor high above the test (out
+     * of every other test's way) and counts how far each runs. Water covers at most the 113 blocks within
+     * seven steps of the source; the dark waters should do the same.
+     */
+    static void watersStop(GameTestHelper helper) {
+        var level = helper.getLevel();
+        net.minecraft.world.level.block.Block[] liquids = {Blocks.WATER, io.github.alexlacy.darktorch.DarkFluids.DARK_WATER_BLOCK.get(),
+                io.github.alexlacy.darktorch.DarkFluids.BRIGHTWATER_BLOCK.get()};
+        BlockPos base = helper.absolutePos(new BlockPos(1, 60, 1));
+        int r = 11;
+        for (int i = 0; i < liquids.length; i++) {
+            BlockPos c = base.above(i * 6);
+            for (int dx = -r; dx <= r; dx++)
+                for (int dz = -r; dz <= r; dz++) {
+                    level.setBlockAndUpdate(c.offset(dx, -1, dz), Blocks.STONE.defaultBlockState());
+                    for (int dy = 0; dy <= 3; dy++) level.setBlockAndUpdate(c.offset(dx, dy, dz), Blocks.AIR.defaultBlockState());
+                }
+            level.setBlockAndUpdate(c, liquids[i].defaultBlockState());
+        }
+        helper.runAfterDelay(80, () -> {
+            StringBuilder counts = new StringBuilder();
+            boolean ok = true;
+            for (int i = 0; i < liquids.length; i++) {
+                BlockPos c = base.above(i * 6);
+                int n = 0, far = 0;
+                for (int dx = -r; dx <= r; dx++)
+                    for (int dz = -r; dz <= r; dz++) {
+                        if (!level.getFluidState(c.offset(dx, 0, dz)).isEmpty()) {
+                            n++;
+                            far = Math.max(far, Math.abs(dx) + Math.abs(dz));
+                        }
+                        level.setBlockAndUpdate(c.offset(dx, 0, dz), Blocks.AIR.defaultBlockState());
+                        level.setBlockAndUpdate(c.offset(dx, -1, dz), Blocks.AIR.defaultBlockState());
+                    }
+                counts.append(liquids[i].getDescriptionId()).append(": ").append(n).append(" blocks, ").append(far).append(" far; ");
+                if (n > 113 || far > 7) ok = false;
+            }
+            check(helper, ok, "the waters should run at most 7 blocks on flat ground like water: " + counts);
+            helper.succeed();
+        });
     }
 }
