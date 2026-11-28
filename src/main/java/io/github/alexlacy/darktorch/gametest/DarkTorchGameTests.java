@@ -99,15 +99,17 @@ public final class DarkTorchGameTests {
                     "an ordinary dark torch has no abyssal core");
             int raw = raw(helper, probe);
             int seen = helper.getLevel().getBrightness(LightLayer.BLOCK, helper.absolutePos(probe));
-            check(helper, seen == Math.max(0, Math.max(raw, 0) - d), "stored light " + raw + " minus 12 darkness should leave "
-                    + Math.max(0, raw - d) + ", the world reported " + seen);
+            // Tests run side by side, so a micro sun from another test may light this one too.
+            int sun = field.sunAt(helper.absolutePos(probe));
+            check(helper, seen == Math.max(Math.max(0, Math.max(raw, 0) - d), sun), "stored light " + raw + " minus 12 darkness should leave "
+                    + Math.max(0, raw - d) + " (or a micro sun's " + sun + "), the world reported " + seen);
             helper.setBlock(dark, Blocks.AIR);
             helper.runAfterDelay(5, () -> {
                 int gone = field.at(helper.absolutePos(probe));
                 check(helper, gone == 0, "darkness should clear when the dark torch goes, " + gone + " left");
                 int rawBack = raw(helper, probe);
                 int back = helper.getLevel().getBrightness(LightLayer.BLOCK, helper.absolutePos(probe));
-                check(helper, back == Math.max(rawBack, 0), "light should come back to the stored " + rawBack + " when the dark torch goes, was " + back);
+                check(helper, back == Math.max(Math.max(rawBack, 0), field.sunAt(helper.absolutePos(probe))), "light should come back to the stored " + rawBack + " when the dark torch goes, was " + back);
                 helper.succeed();
             });
         });
