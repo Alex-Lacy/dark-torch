@@ -1,0 +1,120 @@
+package io.github.alexlacy.darktorch;
+
+import io.github.alexlacy.darktorch.block.DarkBlock;
+import io.github.alexlacy.darktorch.block.DarkCampfireBlock;
+import io.github.alexlacy.darktorch.block.DarkCandleBlock;
+import io.github.alexlacy.darktorch.block.DarkEndRodBlock;
+import io.github.alexlacy.darktorch.block.DarkLampBlock;
+import io.github.alexlacy.darktorch.block.DarkLanternBlock;
+import io.github.alexlacy.darktorch.block.DarkPillarBlock;
+import io.github.alexlacy.darktorch.block.DarkPumpkinBlock;
+import io.github.alexlacy.darktorch.block.DarkRedstoneTorchBlock;
+import io.github.alexlacy.darktorch.block.DarkRedstoneWallTorchBlock;
+import io.github.alexlacy.darktorch.block.DarkTorchBlock;
+import io.github.alexlacy.darktorch.block.DarkWallTorchBlock;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BiFunction;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.StandingAndWallBlockItem;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/**
+ * Every dark twin. Each copies its vanilla twin's properties (hardness, sound, shape, redstone
+ * behaviour) but gives no light; {@link io.github.alexlacy.darktorch.block.Absorption} says how much it drinks.
+ * Models and textures are derived from the twin's at build time (see tools/DarkAssets.java).
+ */
+public final class ModBlocks {
+    private ModBlocks() {}
+
+    public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(DarkTorchMod.MODID);
+    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(DarkTorchMod.MODID);
+    public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, DarkTorchMod.MODID);
+
+    public static final DeferredItem<Item> DARKNESS_MATTER = ITEMS.registerItem("darkness_matter", Item::new, p -> p.rarity(Rarity.UNCOMMON));
+
+    /** Items in creative-tab order. */
+    private static final List<DeferredItem<? extends Item>> TAB_ORDER = new ArrayList<>(List.of(DARKNESS_MATTER));
+
+    // Torches: a standing and a wall block sharing one item, like vanilla.
+    public static final DeferredBlock<DarkTorchBlock> DARK_TORCH = block("dark_torch", Blocks.TORCH, DarkTorchBlock::new);
+    public static final DeferredBlock<DarkWallTorchBlock> DARK_WALL_TORCH = block("dark_wall_torch", Blocks.WALL_TORCH, Blocks.TORCH, DarkWallTorchBlock::new);
+    public static final DeferredBlock<DarkTorchBlock> DARK_SOUL_TORCH = block("dark_soul_torch", Blocks.SOUL_TORCH, DarkTorchBlock::new);
+    public static final DeferredBlock<DarkWallTorchBlock> DARK_SOUL_WALL_TORCH = block("dark_soul_wall_torch", Blocks.SOUL_WALL_TORCH, Blocks.SOUL_TORCH, DarkWallTorchBlock::new);
+    public static final DeferredBlock<DarkTorchBlock> DARK_COPPER_TORCH = block("dark_copper_torch", Blocks.COPPER_TORCH, DarkTorchBlock::new);
+    public static final DeferredBlock<DarkWallTorchBlock> DARK_COPPER_WALL_TORCH = block("dark_copper_wall_torch", Blocks.COPPER_WALL_TORCH, Blocks.COPPER_TORCH, DarkWallTorchBlock::new);
+    public static final DeferredBlock<DarkRedstoneTorchBlock> DARK_REDSTONE_TORCH = block("dark_redstone_torch", Blocks.REDSTONE_TORCH, DarkRedstoneTorchBlock::new);
+    public static final DeferredBlock<DarkRedstoneWallTorchBlock> DARK_REDSTONE_WALL_TORCH = block("dark_redstone_wall_torch", Blocks.REDSTONE_WALL_TORCH, Blocks.REDSTONE_TORCH, DarkRedstoneWallTorchBlock::new);
+
+    static {
+        torchItem("dark_torch", DARK_TORCH, DARK_WALL_TORCH);
+        torchItem("dark_soul_torch", DARK_SOUL_TORCH, DARK_SOUL_WALL_TORCH);
+        torchItem("dark_copper_torch", DARK_COPPER_TORCH, DARK_COPPER_WALL_TORCH);
+        torchItem("dark_redstone_torch", DARK_REDSTONE_TORCH, DARK_REDSTONE_WALL_TORCH);
+    }
+
+    public static final DeferredBlock<DarkLanternBlock> DARK_LANTERN = withItem("dark_lantern", Blocks.LANTERN, DarkLanternBlock::new);
+    public static final DeferredBlock<DarkLanternBlock> DARK_SOUL_LANTERN = withItem("dark_soul_lantern", Blocks.SOUL_LANTERN, DarkLanternBlock::new);
+    public static final DeferredBlock<DarkLanternBlock> DARK_COPPER_LANTERN = withItem("dark_copper_lantern", net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.withDefaultNamespace("copper_lantern")), DarkLanternBlock::new);
+    public static final DeferredBlock<DarkCampfireBlock> DARK_CAMPFIRE = withItem("dark_campfire", Blocks.CAMPFIRE, (t, p) -> new DarkCampfireBlock(t, 1, p));
+    public static final DeferredBlock<DarkCampfireBlock> DARK_SOUL_CAMPFIRE = withItem("dark_soul_campfire", Blocks.SOUL_CAMPFIRE, (t, p) -> new DarkCampfireBlock(t, 2, p));
+    public static final DeferredBlock<DarkCandleBlock> DARK_CANDLE = withItem("dark_candle", Blocks.CANDLE, DarkCandleBlock::new);
+    public static final DeferredBlock<DarkEndRodBlock> DARK_END_ROD = withItem("dark_end_rod", Blocks.END_ROD, DarkEndRodBlock::new);
+    public static final DeferredBlock<DarkBlock> DARK_GLOWSTONE = withItem("dark_glowstone", Blocks.GLOWSTONE, DarkBlock::new);
+    public static final DeferredBlock<DarkBlock> DARK_SEA_LANTERN = withItem("dark_sea_lantern", Blocks.SEA_LANTERN, DarkBlock::new);
+    public static final DeferredBlock<DarkBlock> DARK_SHROOMLIGHT = withItem("dark_shroomlight", Blocks.SHROOMLIGHT, DarkBlock::new);
+    public static final DeferredBlock<DarkPumpkinBlock> DARK_JACK_O_LANTERN = withItem("dark_jack_o_lantern", Blocks.JACK_O_LANTERN, DarkPumpkinBlock::new);
+    public static final DeferredBlock<DarkPillarBlock> DARK_OCHRE_FROGLIGHT = withItem("dark_ochre_froglight", Blocks.OCHRE_FROGLIGHT, DarkPillarBlock::new);
+    public static final DeferredBlock<DarkPillarBlock> DARK_VERDANT_FROGLIGHT = withItem("dark_verdant_froglight", Blocks.VERDANT_FROGLIGHT, DarkPillarBlock::new);
+    public static final DeferredBlock<DarkPillarBlock> DARK_PEARLESCENT_FROGLIGHT = withItem("dark_pearlescent_froglight", Blocks.PEARLESCENT_FROGLIGHT, DarkPillarBlock::new);
+    public static final DeferredBlock<DarkLampBlock> DARK_REDSTONE_LAMP = withItem("dark_redstone_lamp", Blocks.REDSTONE_LAMP, DarkLampBlock::new);
+    public static final DeferredBlock<DarkBlock> DARK_CRYING_OBSIDIAN = withItem("dark_crying_obsidian", Blocks.CRYING_OBSIDIAN, DarkBlock::new);
+    public static final DeferredBlock<DarkBlock> DARK_MAGMA_BLOCK = withItem("dark_magma_block", Blocks.MAGMA_BLOCK, DarkBlock::new);
+
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("darktorch", () -> CreativeModeTab.builder()
+            .title(Component.translatable("itemGroup.darktorch"))
+            .icon(() -> new ItemStack(DARK_TORCH.get()))
+            .displayItems((params, out) -> TAB_ORDER.forEach(i -> out.accept(i.get())))
+            .build());
+
+    public static void register(IEventBus modBus) {
+        BLOCKS.register(modBus);
+        ITEMS.register(modBus);
+        TABS.register(modBus);
+    }
+
+    private static <B extends Block> DeferredBlock<B> block(String id, Block twin, BiFunction<Block, BlockBehaviour.Properties, B> factory) {
+        return block(id, twin, twin, factory);
+    }
+
+    /** copyFrom: whose properties to copy (wall torches copy the standing torch, which has no loot or name overrides). */
+    private static <B extends Block> DeferredBlock<B> block(String id, Block twin, Block copyFrom, BiFunction<Block, BlockBehaviour.Properties, B> factory) {
+        return BLOCKS.register(id, key -> factory.apply(twin,
+                BlockBehaviour.Properties.ofFullCopy(copyFrom).setId(ResourceKey.create(Registries.BLOCK, key)).lightLevel(s -> 0)));
+    }
+
+    private static <B extends Block> DeferredBlock<B> withItem(String id, Block twin, BiFunction<Block, BlockBehaviour.Properties, B> factory) {
+        DeferredBlock<B> b = block(id, twin, factory);
+        TAB_ORDER.add(ITEMS.registerItem(id, p -> new BlockItem(b.get(), p), p -> p.useBlockDescriptionPrefix()));
+        return b;
+    }
+
+    private static void torchItem(String id, DeferredBlock<? extends Block> standing, DeferredBlock<? extends Block> wall) {
+        TAB_ORDER.add(ITEMS.registerItem(id, p -> new StandingAndWallBlockItem(standing.get(), wall.get(), Direction.DOWN, p), p -> p.useBlockDescriptionPrefix()));
+    }
+}

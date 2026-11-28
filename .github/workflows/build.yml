@@ -1,0 +1,84 @@
+name: Build
+on:
+  push:
+    paths-ignore:
+      - 'tools/api-queries.txt'
+      - 'tools/inspect-*.sh'
+      - '.github/workflows/inspect.yml'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Python for the texture generator
+        run: pip install --quiet pillow
+
+      - name: Build and run unit tests
+        run: ./gradlew build
+
+      - name: Run in-game tests (headless game test server)
+        run: ./gradlew runGameTestServer
+
+      - name: Run the built jar on a real NeoForge dedicated server
+        # The same jar players put in their mods folder, installed the way a server owner would.
+        run: |
+          NEO=$(grep '^neo_version=' gradle.properties | cut -d= -f2)
+          JAR=$(ls build/libs/darktorch-*.jar | grep -v -e sources -e javadoc | head -1)
+          rm -rf prod-server && mkdir prod-server && cd prod-server
+          curl -fsSLo installer.jar "https://maven.neoforged.net/releases/net/neoforged/neoforge/$NEO/neoforge-$NEO-installer.jar"
+          java -jar installer.jar --install-server . > install.log 2>&1 || { tail -30 install.log; exit 1; }
+          mkdir -p mods && cp "../$JAR" mods/
+          echo 'eula=true' > eula.txt
+          printf 'online-mode=false\nmax-tick-time=-1\nlevel-seed=20261127\n' > server.properties
+          # Start, wait for the world to finish loading, then stop cleanly.
+          (sleep 1; while ! grep -q 'Done (' logs/latest.log 2>/dev/null; do sleep 2; done; echo stop) | timeout 10m ./run.sh nogui > server.log 2>&1 || true
+          grep -E 'Loading [0-9]+ mods|darktorch|Dark Torch' server.log | head -10
+          if grep -qiE 'Mixin.*(fail|error)|InvalidInjectionException|Exception in server tick' server.log; then grep -iE -B2 -A20 'mixin|Exception' server.log | head -80; exit 1; fi
+          grep -q 'Done (' server.log || { tail -80 server.log; exit 1; }
+
+      - name: Texture preview
+        if: always()
+        run: ls -la build/dark-assets-preview.png || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: darktorch-jar
+          path: |
+            build/libs/*.jar
+            build/dark-assets-preview.png
+
+      - name: Publish a downloadable build
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          JAR=$(ls build/libs/darktorch-*.jar | grep -v -e sources -e javadoc | head -1)
+          TAG="build-${GITHUB_RUN_NUMBER}"
+          git fetch --tags --quiet || true
+          PREV=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=1" --jq '.[0].tag_name' 2>/dev/null || true)
+          if [ -n "$PREV" ] && git rev-parse -q --verify "refs/tags/$PREV" >/dev/null; then RANGE="$PREV..$GITHUB_SHA"; else RANGE="-15 $GITHUB_SHA"; fi
+          CHANGES=$(git log --no-merges --pretty='- %s' $RANGE | grep -v -i '^- Inspect' | head -40)
+          [ -z "$CHANGES" ] && CHANGES="- No changes since ${PREV:-the last build} (rebuild)."
+          gh release create "$TAG" "$JAR" --prerelease --target "$GITHUB_SHA" \
+            --title "Dark Torch dev build ${GITHUB_RUN_NUMBER}" \
+            --notes "## What's new${PREV:+ since $PREV}
+          $CHANGES
+
+          Built from ${GITHUB_SHA::7}. Unit tests and in-game tests passed, and the jar started a real NeoForge server.
+
+          Install: in a Minecraft 26.3 profile with NeoForge 26.3.0.118 (or newer 26.3.0.x), drop this jar into the mods folder. Works with or without Dominion."

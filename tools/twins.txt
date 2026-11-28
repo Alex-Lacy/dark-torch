@@ -1,0 +1,28 @@
+# dark block           vanilla twin            texture mode  item?   loot
+# mode: flame = only the glowing pixels turn to void, the rest darkens; void = the whole texture inverts into void.
+# loot: self = drops itself; standing:<id> = drops that item (wall variants); copy = vanilla table, renamed (candles).
+dark_torch                 torch                 flame  item  self
+dark_wall_torch            wall_torch            flame  -     standing:dark_torch
+dark_soul_torch            soul_torch            flame  item  self
+dark_soul_wall_torch       soul_wall_torch       flame  -     standing:dark_soul_torch
+dark_copper_torch          copper_torch          flame  item  self
+dark_copper_wall_torch     copper_wall_torch     flame  -     standing:dark_copper_torch
+dark_redstone_torch        redstone_torch        flame  item  self
+dark_redstone_wall_torch   redstone_wall_torch   flame  -     standing:dark_redstone_torch
+dark_lantern               lantern               flame  item  self
+dark_soul_lantern          soul_lantern          flame  item  self
+dark_copper_lantern        copper_lantern        flame  item  self
+dark_campfire              campfire              flame  item  self
+dark_soul_campfire         soul_campfire         flame  item  self
+dark_candle                candle                flame  item  copy
+dark_end_rod               end_rod               flame  item  self
+dark_glowstone             glowstone             void   item  self
+dark_sea_lantern           sea_lantern           void   item  self
+dark_shroomlight           shroomlight           void   item  self
+dark_jack_o_lantern        jack_o_lantern        flame  item  self
+dark_ochre_froglight       ochre_froglight       void   item  self
+dark_verdant_froglight     verdant_froglight     void   item  self
+dark_pearlescent_froglight pearlescent_froglight void   item  self
+dark_redstone_lamp         redstone_lamp         flame  item  self
+dark_crying_obsidian       crying_obsidian       flame  item  self
+dark_magma_block           magma_block           flame  item  self

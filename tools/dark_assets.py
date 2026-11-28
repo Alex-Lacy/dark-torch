@@ -1,0 +1,352 @@
+#!/usr/bin/env python3
+"""
+Builds every dark block's client assets and data from its vanilla twin, at build time:
+blockstates, block and item models, item definitions, textures, loot tables, recipes and tags.
+Nothing from Minecraft is stored in the repository; it is read from the game jars Gradle downloads.
+
+Usage: dark_assets.py <out-dir> <jar-or-dir> [<jar-or-dir> ...]   (directories are searched for the game jars)
+       dark_assets.py --preview <png> <out-dir> <jar-or-dir> ...   (also writes a before/after sheet)
+
+Texture modes (tools/twins.txt):
+  flame  only the glowing pixels (bright, or saturated fire colours) fall into the void; everything
+         else keeps its shape but darkens and cools towards violet.
+  void   the whole texture inverts into the void palette: what was brightest becomes blackest.
+"""
+import io, json, math, os, sys, zipfile
+from PIL import Image
+
+NS = 'darktorch'
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+# Void palette, from black core to violet rim.
+RAMP = [
+    (0.00, (196, 150, 255)),
+    (0.22, (128, 70, 214)),
+    (0.45, (70, 28, 128)),
+    (0.70, (28, 10, 52)),
+    (0.88, (10, 3, 20)),
+    (1.00, (4, 1, 8)),
+]
+
+
+class Source:
+    """Reads files from a list of jars or directories, first match wins."""
+    def __init__(self, paths):
+        self.zips, self.dirs = [], []
+        for p in paths:
+            (self.dirs if os.path.isdir(p) else self.zips).append(p if os.path.isdir(p) else zipfile.ZipFile(p))
+
+    def read(self, name):
+        for d in self.dirs:
+            f = os.path.join(d, name)
+            if os.path.isfile(f):
+                with open(f, 'rb') as fh:
+                    return fh.read()
+        for z in self.zips:
+            try:
+                return z.read(name)
+            except KeyError:
+                pass
+        return None
+
+    def json(self, name):
+        b = self.read(name)
+        return None if b is None else json.loads(b)
+
+
+def norm(ref):
+    """'block/x' or 'minecraft:block/x' -> ('minecraft', 'block/x')."""
+    if ':' in ref:
+        ns, p = ref.split(':', 1)
+        return ns, p
+    return 'minecraft', ref
+
+
+def dark_path(path):
+    """block/torch -> block/dark_torch."""
+    head, tail = path.rsplit('/', 1)
+    return f'{head}/dark_{tail}'
+
+
+# ---------- textures ----------
+
+def lum(r, g, b):
+    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255.0
+
+
+def ramp(t):
+    t = max(0.0, min(1.0, t))
+    for (a, ca), (b, cb) in zip(RAMP, RAMP[1:]):
+        if t <= b:
+            k = (t - a) / (b - a) if b > a else 0
+            return tuple(round(ca[i] + (cb[i] - ca[i]) * k) for i in range(3))
+    return RAMP[-1][1]
+
+
+def glow_weight(r, g, b):
+    """How much a pixel reads as emitted light (0..1)."""
+    mx, mn = max(r, g, b), min(r, g, b)
+    sat = 0 if mx == 0 else (mx - mn) / mx
+    l = lum(r, g, b)
+    # Hue in degrees.
+    if mx == mn:
+        hue = 0
+    elif mx == r:
+        hue = (60 * ((g - b) / (mx - mn))) % 360
+    elif mx == g:
+        hue = 60 * ((b - r) / (mx - mn)) + 120
+    else:
+        hue = 60 * ((r - g) / (mx - mn)) + 240
+    w = max(0.0, (l - 0.55) / 0.3)
+    fiery = (hue <= 60 or hue >= 340) and sat > 0.45 and mx > 170          # torch / fire orange-yellow-red
+    soul = 160 <= hue <= 200 and sat > 0.35 and mx > 150                    # soul fire cyan
+    if fiery or soul:
+        w = max(w, min(1.0, (mx - 150) / 80))
+    return min(1.0, w)
+
+
+def darken(r, g, b):
+    """Structure pixels: keep the shading, lose the warmth, sink towards cold violet."""
+    l = lum(r, g, b)
+    grey = l * 255
+    r2, g2, b2 = [c * 0.45 + grey * 0.55 for c in (r, g, b)]
+    r2, g2, b2 = r2 * 0.5 + 10, g2 * 0.42 + 4, b2 * 0.55 + 18
+    return tuple(max(0, min(255, round(c))) for c in (r2, g2, b2))
+
+
+def transform(img, mode):
+    img = img.convert('RGBA')
+    px = img.load()
+    w, h = img.size
+    if mode == 'void':
+        ls = [lum(*px[x, y][:3]) for y in range(h) for x in range(w) if px[x, y][3] > 0]
+        lo, hi = (min(ls), max(ls)) if ls else (0, 1)
+        span = max(0.05, hi - lo)
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            if a == 0:
+                continue
+            if mode == 'void':
+                t = (lum(r, g, b) - lo) / span
+                px[x, y] = ramp(0.15 + 0.85 * t) + (a,)
+            else:
+                k = glow_weight(r, g, b)
+                d = darken(r, g, b)
+                # Fire edges (orange, mid brightness) become the violet rim; the white-hot core, black.
+                t = min(1.0, max(0.0, (lum(r, g, b) - 0.45) / 0.45)) ** 1.6
+                v = ramp(0.12 + 0.88 * t)
+                px[x, y] = tuple(round(d[i] * (1 - k) + v[i] * k) for i in range(3)) + (a,)
+    return img
+
+
+# ---------- models ----------
+
+class Builder:
+    def __init__(self, src, out):
+        self.src, self.out = src, out
+        self.textures = {}   # 'block/torch' -> mode
+        self.models = set()
+        self.written = []
+
+    def write(self, rel, data):
+        f = os.path.join(self.out, rel)
+        os.makedirs(os.path.dirname(f), exist_ok=True)
+        mode = 'wb' if isinstance(data, bytes) else 'w'
+        with open(f, mode) as fh:
+            if isinstance(data, (dict, list)):
+                json.dump(data, fh, indent=2)
+            else:
+                fh.write(data)
+        self.written.append(rel)
+
+    def model_json(self, path):
+        return self.src.json(f'assets/minecraft/models/{path}.json')
+
+    def inherited_textures(self, parent):
+        """Concrete texture variables a model's vanilla parent chain defines."""
+        out = {}
+        while parent:
+            ns, p = norm(parent)
+            if ns != 'minecraft':
+                break
+            m = self.model_json(p)
+            if m is None:
+                break
+            for k, v in m.get('textures', {}).items():
+                out.setdefault(k, v)
+            parent = m.get('parent')
+        return out
+
+    def tex(self, ref, mode):
+        if ref.startswith('#'):
+            return ref
+        ns, p = norm(ref)
+        if ns != 'minecraft':
+            return ref
+        self.textures.setdefault(p, mode)
+        return f'{NS}:{dark_path(p)}'
+
+    def model(self, ref, mode):
+        """Copies a vanilla model as dark_<name>, pointing it at dark textures. Returns the new ref."""
+        ns, p = norm(ref)
+        if ns != 'minecraft':
+            return ref
+        new = f'{NS}:{dark_path(p)}'
+        if p in self.models:
+            return new
+        m = self.model_json(p)
+        if m is None:
+            raise SystemExit(f'missing vanilla model {p}')
+        self.models.add(p)
+        m = json.loads(json.dumps(m))
+        textures = dict(m.get('textures', {}))
+        for k, v in self.inherited_textures(m.get('parent')).items():
+            textures.setdefault(k, v)
+        if textures:
+            m['textures'] = {k: self.tex(v, mode) for k, v in textures.items()}
+        if 'elements' in m:
+            for el in m['elements']:
+                for face in el.get('faces', {}).values():
+                    if 'texture' in face:
+                        face['texture'] = self.tex(face['texture'], mode)
+        self.write(f'assets/{NS}/models/{dark_path(p)}.json', m)
+        return new
+
+    def rewrite_models(self, node, mode):
+        if isinstance(node, dict):
+            return {k: (self.model(v, mode) if k == 'model' and isinstance(v, str) else self.rewrite_models(v, mode)) for k, v in node.items()}
+        if isinstance(node, list):
+            return [self.rewrite_models(v, mode) for v in node]
+        return node
+
+    def blockstate(self, dark, vanilla, mode):
+        bs = self.src.json(f'assets/minecraft/blockstates/{vanilla}.json')
+        if bs is None:
+            raise SystemExit(f'missing vanilla blockstate {vanilla}')
+        self.write(f'assets/{NS}/blockstates/{dark}.json', self.rewrite_models(bs, mode))
+
+    def item(self, dark, vanilla, mode):
+        it = self.src.json(f'assets/minecraft/items/{vanilla}.json')
+        if it is None:
+            raise SystemExit(f'missing vanilla item definition {vanilla}')
+        self.write(f'assets/{NS}/items/{dark}.json', self.rewrite_models(it, mode))
+
+    def emit_textures(self, preview=None):
+        pairs = []
+        for p, mode in sorted(self.textures.items()):
+            raw = self.src.read(f'assets/minecraft/textures/{p}.png')
+            if raw is None:
+                raise SystemExit(f'missing vanilla texture {p}')
+            before = Image.open(io.BytesIO(raw))
+            after = transform(before, mode)
+            buf = io.BytesIO()
+            after.save(buf, 'PNG')
+            self.write(f'assets/{NS}/textures/{dark_path(p)}.png', buf.getvalue())
+            meta = self.src.read(f'assets/minecraft/textures/{p}.png.mcmeta')
+            if meta is not None:
+                self.write(f'assets/{NS}/textures/{dark_path(p)}.png.mcmeta', meta)
+            pairs.append((p, before.convert('RGBA'), after))
+        if preview:
+            sheet(pairs, preview)
+
+
+def sheet(pairs, path):
+    """Before/after contact sheet, 8x, first animation frame only."""
+    S, cols = 8, 4
+    cell_w, cell_h = 16 * S * 2 + 24, 16 * S + 16
+    rows = math.ceil(len(pairs) / cols)
+    out = Image.new('RGBA', (cols * cell_w, rows * cell_h), (90, 90, 90, 255))
+    for i, (name, b, a) in enumerate(pairs):
+        x0, y0 = (i % cols) * cell_w, (i // cols) * cell_h
+        for j, im in enumerate((b, a)):
+            frame = im.crop((0, 0, im.width, min(im.height, im.width)))
+            frame = frame.resize((16 * S, 16 * S), Image.NEAREST)
+            out.alpha_composite(frame, (x0 + 8 + j * (16 * S + 8), y0 + 8))
+    out.save(path)
+
+
+# ---------- data ----------
+
+def loot_self(item):
+    return {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{NS}:{item}"}],
+                                                 "conditions": [{"condition": "minecraft:survives_explosion"}]}],
+            "random_sequence": f"{NS}:blocks/{item}"}
+
+
+def read_twins():
+    rows = []
+    with open(os.path.join(HERE, 'twins.txt')) as fh:
+        for line in fh:
+            line = line.split('#', 1)[0].split()
+            if line:
+                rows.append(dict(dark=line[0], vanilla=line[1], mode=line[2], item=line[3] == 'item', loot=line[4]))
+    return rows
+
+
+NEEDED = ('assets/minecraft/blockstates/torch.json', 'data/minecraft/loot_table/blocks/candle.json')
+
+
+def find_inputs(roots):
+    """Directories are searched for the game jars that hold Minecraft's assets and data; jars are used as given."""
+    found = []
+    for root in roots:
+        if root.endswith('.jar') or os.path.isfile(os.path.join(root, NEEDED[0])):
+            found.append(root)
+            continue
+        for dirpath, _, files in os.walk(root):
+            for f in files:
+                full = os.path.join(dirpath, f)
+                if not f.endswith('.jar') or os.path.getsize(full) < 2_000_000:
+                    continue
+                try:
+                    names = set(zipfile.ZipFile(full).namelist())
+                except zipfile.BadZipFile:
+                    continue
+                if any(n in names for n in NEEDED):
+                    found.append(full)
+    return found
+
+
+def main(argv):
+    preview = None
+    if argv and argv[0] == '--preview':
+        preview, argv = argv[1], argv[2:]
+    out, inputs = argv[0], find_inputs(argv[1:])
+    print('dark_assets: reading ' + ', '.join(inputs))
+    src = Source(inputs)
+    b = Builder(src, out)
+    twins = read_twins()
+    tags = {}
+    for t in twins:
+        d, v, mode = t['dark'], t['vanilla'], t['mode']
+        b.blockstate(d, v, mode)
+        if t['item']:
+            b.item(d, v, mode)
+            b.write(f'data/{NS}/recipe/{d}.json', {"type": "minecraft:crafting_shapeless", "category": "building",
+                                                  "ingredients": [f"{NS}:darkness_matter", f"minecraft:{v}"],
+                                                  "result": {"id": f"{NS}:{d}"}})
+        loot = t['loot']
+        if loot == 'self':
+            b.write(f'data/{NS}/loot_table/blocks/{d}.json', loot_self(d))
+        elif loot.startswith('standing:'):
+            b.write(f'data/{NS}/loot_table/blocks/{d}.json', loot_self(loot.split(':', 1)[1]))
+        elif loot == 'copy':
+            raw = src.read(f'data/minecraft/loot_table/blocks/{v}.json')
+            if raw is None:
+                raise SystemExit(f'missing vanilla loot table {v}')
+            text = raw.decode().replace(f'"minecraft:{v}"', f'"{NS}:{d}"').replace(f'"minecraft:blocks/{v}"', f'"{NS}:blocks/{d}"')
+            b.write(f'data/{NS}/loot_table/blocks/{d}.json', text)
+        # Same mining tool and same behaviour tags as the twin (campfires, candles...).
+        for tag in ('mineable/pickaxe', 'mineable/axe', 'mineable/shovel', 'mineable/hoe', 'campfires', 'candles', 'wall_post_override'):
+            tj = src.json(f'data/minecraft/tags/block/{tag}.json')
+            if tj and f'minecraft:{v}' in tj.get('values', []) or (tj and v in tj.get('values', [])):
+                tags.setdefault(tag, []).append(f'{NS}:{d}')
+    for tag, values in tags.items():
+        b.write(f'data/minecraft/tags/block/{tag}.json', {"replace": False, "values": values})
+    b.emit_textures(preview)
+    print(f'dark_assets: {len(twins)} twins, {len(b.models)} models, {len(b.textures)} textures, {len(b.written)} files')
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])

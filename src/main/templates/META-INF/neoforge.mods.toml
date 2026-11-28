@@ -1,0 +1,36 @@
+license="${mod_license}"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+description='''
+A dark twin of every light source. Each one drinks exactly as much light as its twin gives out: a dark torch casts a pool of shadow, even at noon.
+
+Craft any of them from Darkness Matter plus the light source. Hostile mobs very rarely drop Darkness Matter; with Dominion installed, biome token mobs always do.
+'''
+
+[[dependencies.${mod_id}]]
+    modId="neoforge"
+    type="required"
+    versionRange="[${neo_version},)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="minecraft"
+    type="required"
+    versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+# Works alongside Dominion (token mobs always drop Darkness Matter) but neither mod needs the other.
+[[dependencies.${mod_id}]]
+    modId="dominion"
+    type="optional"
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[mixins]]
+config="${mod_id}.mixins.json"

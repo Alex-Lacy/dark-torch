@@ -1,0 +1,267 @@
+package io.github.alexlacy.darktorch.darkness;
+
+import io.github.alexlacy.darktorch.block.Absorption;
+import io.github.alexlacy.darktorch.core.DarkCube;
+import io.github.alexlacy.darktorch.core.SectionDarkness;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectMaps;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.longs.LongIterator;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+
+/**
+ * The darkness around every dark block in one level (each side keeps its own: the server for spawning,
+ * crops and burning, the client for what you see).
+ *
+ * <p>Minecraft's light engine stores 0..15 and has no negative light, so darkness lives here instead:
+ * each source floods its own field ({@link DarkCube}), the fields are merged per 16x16x16 section, and
+ * the light engine's answer is reduced by it whenever light is read (see LightEngineMixin).
+ *
+ * <p>Block changes and chunk loads are queued from wherever they happen and applied once a tick on the
+ * game thread; readers (which include chunk-meshing threads) see an immutable snapshot, so a read is
+ * one volatile load and a hash lookup, and nothing at all while the level has no dark blocks.
+ */
+public final class DarknessField {
+    private static final Map<Level, DarknessField> FIELDS = new WeakHashMap<>();
+
+    public static DarknessField of(Level level) {
+        synchronized (FIELDS) {
+            return FIELDS.computeIfAbsent(level, DarknessField::new);
+        }
+    }
+
+    static void forget(Level level) {
+        synchronized (FIELDS) {
+            FIELDS.remove(level);
+        }
+    }
+
+    private final Level level;
+
+    // Game-thread state.
+    private final Long2ObjectOpenHashMap<DarkCube> sources = new Long2ObjectOpenHashMap<>();
+    /** Sources by chunk column, so a block change only looks at the 3x3 columns around it. */
+    private final Long2ObjectOpenHashMap<LongOpenHashSet> byColumn = new Long2ObjectOpenHashMap<>();
+    private final BlockPos.MutableBlockPos probe = new BlockPos.MutableBlockPos();
+    private final Long2ObjectOpenHashMap<byte[]> sections = new Long2ObjectOpenHashMap<>();
+    private final LongOpenHashSet dirtySources = new LongOpenHashSet();
+    private final LongOpenHashSet dirtySections = new LongOpenHashSet();
+
+    // Fed from any thread.
+    private final ConcurrentLinkedQueue<Long> changed = new ConcurrentLinkedQueue<>();
+    private final ConcurrentLinkedQueue<LevelChunk> loaded = new ConcurrentLinkedQueue<>();
+    private final ConcurrentLinkedQueue<Long> unloaded = new ConcurrentLinkedQueue<>();
+
+    /** Published for readers. */
+    private volatile Long2ObjectMap<byte[]> snapshot = Long2ObjectMaps.emptyMap();
+    /** True once any source has ever been seen; lets block changes skip the queue in levels without any. */
+    private volatile boolean anySources;
+
+    private DarknessField(Level level) {
+        this.level = level;
+    }
+
+    /** Darkness (0..15) at a position. Safe from any thread. */
+    public int at(int x, int y, int z) {
+        Long2ObjectMap<byte[]> s = snapshot;
+        if (s.isEmpty()) return 0;
+        byte[] a = s.get(SectionPos.asLong(x >> 4, y >> 4, z >> 4));
+        return a == null ? 0 : a[SectionDarkness.index(x & 15, y & 15, z & 15)];
+    }
+
+    public int at(BlockPos pos) {
+        return at(pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    public int sourceCount() {
+        return sources.size();
+    }
+
+    // ---- Events (any thread) ----
+
+    /** A block changed. Cheap unless it is or was a dark block, or the level has some. */
+    public void blockChanged(BlockPos pos, BlockState oldState, BlockState newState) {
+        if (Absorption.of(oldState) > 0 || Absorption.of(newState) > 0 || Absorption.of(oldState) != Absorption.of(newState)) {
+            anySources = true;
+            changed.add(pos.asLong());
+        } else if (anySources) {
+            changed.add(pos.asLong());
+        }
+    }
+
+    public void chunkLoaded(LevelChunk chunk) {
+        loaded.add(chunk);
+    }
+
+    public void chunkUnloaded(int cx, int cz) {
+        unloaded.add(column(cx, cz));
+    }
+
+    // ---- Game thread ----
+
+    /** Applies everything queued since last tick. Returns the sections whose darkness changed. */
+    public LongOpenHashSet tick() {
+        LevelChunk chunk;
+        while ((chunk = loaded.poll()) != null) scan(chunk);
+        Long packed;
+        while ((packed = unloaded.poll()) != null) dropChunk((int) (packed >> 32), (int) (long) packed);
+        while ((packed = changed.poll()) != null) applyChange(BlockPos.of(packed));
+        if (dirtySources.isEmpty() && dirtySections.isEmpty()) return new LongOpenHashSet();
+
+        LongIterator it = dirtySources.iterator();
+        while (it.hasNext()) {
+            long p = it.nextLong();
+            DarkCube old = sources.get(p);
+            if (old == null) continue;
+            markSections(old);
+            DarkCube fresh = DarkCube.compute(old.x, old.y, old.z, old.strength, this::opacity);
+            sources.put(p, fresh);
+            markSections(fresh);
+        }
+        dirtySources.clear();
+
+        LongOpenHashSet changedSections = new LongOpenHashSet(dirtySections);
+        LongIterator st = dirtySections.iterator();
+        while (st.hasNext()) {
+            long key = st.nextLong();
+            int sx = SectionPos.x(key), sy = SectionPos.y(key), sz = SectionPos.z(key);
+            byte[] merged = SectionDarkness.merge(sx, sy, sz, touching(sx, sy, sz));
+            if (merged == null) sections.remove(key);
+            else sections.put(key, merged);
+        }
+        dirtySections.clear();
+        snapshot = sections.isEmpty() ? Long2ObjectMaps.emptyMap() : new Long2ObjectOpenHashMap<>(sections);
+        return changedSections;
+    }
+
+    private void applyChange(BlockPos pos) {
+        long key = pos.asLong();
+        int strength = Absorption.of(level.getBlockState(pos));
+        DarkCube existing = sources.get(key);
+        if (strength > 0 && (existing == null || existing.strength != strength)) {
+            if (existing != null) markSections(existing);
+            DarkCube c = DarkCube.compute(pos.getX(), pos.getY(), pos.getZ(), strength, this::opacity);
+            put(key, c);
+            markSections(c);
+            anySources = true;
+        } else if (strength == 0 && existing != null) {
+            remove(key);
+            markSections(existing);
+        }
+        // A wall built or broken near a source reshapes its shadow. (This one was just filled.)
+        markNear(pos.getX(), pos.getY(), pos.getZ());
+        dirtySources.remove(key);
+    }
+
+    /** Marks every source whose box contains (x, y, z) for a refill. */
+    private void markNear(int x, int y, int z) {
+        if (sources.isEmpty()) return;
+        // Reach is at most 14 blocks, under a chunk, so only the 3x3 columns around can hold one.
+        for (int cx = (x >> 4) - 1; cx <= (x >> 4) + 1; cx++) {
+            for (int cz = (z >> 4) - 1; cz <= (z >> 4) + 1; cz++) {
+                LongOpenHashSet col = byColumn.get(column(cx, cz));
+                if (col == null) continue;
+                LongIterator it = col.iterator();
+                while (it.hasNext()) {
+                    long p = it.nextLong();
+                    DarkCube c = sources.get(p);
+                    if (c != null && c.covers(x, y, z)) dirtySources.add(p);
+                }
+            }
+        }
+    }
+
+    private static long column(int cx, int cz) {
+        return ((long) cx << 32) | (cz & 0xFFFFFFFFL);
+    }
+
+    private void put(long key, DarkCube c) {
+        sources.put(key, c);
+        byColumn.computeIfAbsent(column(c.x >> 4, c.z >> 4), k -> new LongOpenHashSet()).add(key);
+    }
+
+    private DarkCube remove(long key) {
+        DarkCube c = sources.remove(key);
+        if (c != null) {
+            long col = column(c.x >> 4, c.z >> 4);
+            LongOpenHashSet set = byColumn.get(col);
+            if (set != null && set.remove(key) && set.isEmpty()) byColumn.remove(col);
+        }
+        return c;
+    }
+
+    private void scan(LevelChunk chunk) {
+        int baseX = chunk.getPos().getMinBlockX(), baseZ = chunk.getPos().getMinBlockZ();
+        LevelChunkSection[] secs = chunk.getSections();
+        for (int i = 0; i < secs.length; i++) {
+            LevelChunkSection s = secs[i];
+            if (s == null || s.hasOnlyAir() || !s.maybeHas(st -> Absorption.of(st) > 0)) continue;
+            int baseY = SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(i));
+            for (int y = 0; y < 16; y++) {
+                for (int z = 0; z < 16; z++) {
+                    for (int x = 0; x < 16; x++) {
+                        int strength = Absorption.of(s.getBlockState(x, y, z));
+                        if (strength <= 0) continue;
+                        int wx = baseX + x, wy = baseY + y, wz = baseZ + z;
+                        DarkCube c = DarkCube.compute(wx, wy, wz, strength, this::opacity);
+                        put(BlockPos.asLong(wx, wy, wz), c);
+                        markSections(c);
+                        anySources = true;
+                    }
+                }
+            }
+        }
+        // Sources in neighbouring chunks were flooding through this chunk as if it were open air.
+        if (!sources.isEmpty()) {
+            int cx = baseX + 8, cz = baseZ + 8;
+            for (Long2ObjectMap.Entry<DarkCube> e : sources.long2ObjectEntrySet()) {
+                DarkCube c = e.getValue();
+                if (Math.abs(c.x - cx) <= 8 + c.reach() && Math.abs(c.z - cz) <= 8 + c.reach()) dirtySources.add(e.getLongKey());
+            }
+        }
+    }
+
+    private void dropChunk(int cx, int cz) {
+        LongOpenHashSet col = byColumn.get(column(cx, cz));
+        if (col == null) return;
+        List<Long> gone = new ArrayList<>(col);
+        for (long p : gone) markSections(remove(p));
+    }
+
+    private void markSections(DarkCube c) {
+        for (int sx = c.minX() >> 4; sx <= c.maxX() >> 4; sx++)
+            for (int sy = c.minY() >> 4; sy <= c.maxY() >> 4; sy++)
+                for (int sz = c.minZ() >> 4; sz <= c.maxZ() >> 4; sz++)
+                    dirtySections.add(SectionPos.asLong(sx, sy, sz));
+    }
+
+    private List<DarkCube> touching(int sx, int sy, int sz) {
+        List<DarkCube> out = new ArrayList<>();
+        int bx = sx << 4, by = sy << 4, bz = sz << 4;
+        for (DarkCube c : sources.values()) {
+            if (c.maxX() >= bx && c.minX() <= bx + 15 && c.maxY() >= by && c.minY() <= by + 15 && c.maxZ() >= bz && c.minZ() <= bz + 15) out.add(c);
+        }
+        return out;
+    }
+
+    /** Light-blocking of a block, without loading chunks: unloaded ground counts as open air. */
+    private int opacity(int x, int y, int z) {
+        if (level.isOutsideBuildHeight(y)) return 0;
+        LevelChunk chunk = level.getChunkSource().getChunkNow(x >> 4, z >> 4);
+        if (chunk == null) return 0;
+        BlockState s = chunk.getBlockState(probe.set(x, y, z));
+        if (Absorption.of(s) > 0) return 0;
+        return s.getLightDampening();
+    }
+}

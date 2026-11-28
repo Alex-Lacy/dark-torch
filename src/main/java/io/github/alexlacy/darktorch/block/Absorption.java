@@ -1,0 +1,49 @@
+package io.github.alexlacy.darktorch.block;
+
+import io.github.alexlacy.darktorch.ModBlocks;
+import java.util.IdentityHashMap;
+import java.util.Map;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
+
+/**
+ * How much light each dark block state drinks: the light its twin gives in the matching state
+ * (a lit dark candle trio drinks what three lit candles give, an unlit one nothing).
+ */
+public final class Absorption {
+    private Absorption() {}
+
+    private static volatile Map<BlockState, Integer> table = Map.of();
+
+    /** Absorption of a state; 0 for anything that isn't a dark block. */
+    public static int of(BlockState state) {
+        if (!(state.getBlock() instanceof DarkSource ds)) return 0;
+        Integer v = table.get(state);
+        return v != null ? v : twinEmission(state, ds.twin());
+    }
+
+    /** Works the table out once every block is registered. */
+    public static void bake() {
+        Map<BlockState, Integer> m = new IdentityHashMap<>();
+        for (var holder : ModBlocks.BLOCKS.getEntries()) {
+            Block b = holder.get();
+            if (!(b instanceof DarkSource ds)) continue;
+            for (BlockState s : b.getStateDefinition().getPossibleStates()) m.put(s, twinEmission(s, ds.twin()));
+        }
+        table = m;
+    }
+
+    static int twinEmission(BlockState dark, Block twin) {
+        BlockState t = twin.defaultBlockState();
+        for (Property<?> p : dark.getProperties()) {
+            Property<?> tp = twin.getStateDefinition().getProperty(p.getName());
+            if (tp != null) t = copy(dark, p, t, tp);
+        }
+        return t.getLightEmission();
+    }
+
+    private static <A extends Comparable<A>, B extends Comparable<B>> BlockState copy(BlockState from, Property<A> p, BlockState to, Property<B> tp) {
+        return tp.getValue(p.getName(from.getValue(p))).map(v -> to.setValue(tp, v)).orElse(to);
+    }
+}
