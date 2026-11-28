@@ -181,14 +181,14 @@ public final class EndgameEvents {
     /** Divine Wings let you fly; taking them off takes the flight away (unless something else gave it). */
     private static void wings(Player player, boolean wearing) {
         var abilities = player.getAbilities();
-        boolean granted = player.getTags().contains(WING_FLIGHT);
+        boolean granted = player.getPersistentData().contains(WING_FLIGHT);
         if (wearing && !abilities.mayfly) {
             abilities.mayfly = true;
-            player.addTag(WING_FLIGHT);
+            player.getPersistentData().putBoolean(WING_FLIGHT, true);
             player.onUpdateAbilities();
             player.level().playSound(null, player, SoundEvents.ELYTRA_FLYING, SoundSource.PLAYERS, 0.4f, 1.6f);
         } else if (!wearing && granted) {
-            player.removeTag(WING_FLIGHT);
+            player.getPersistentData().remove(WING_FLIGHT);
             if (!player.isCreative() && !player.isSpectator()) {
                 abilities.mayfly = false;
                 abilities.flying = false;

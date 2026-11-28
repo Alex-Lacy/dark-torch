@@ -32,7 +32,7 @@ public class BrightwaterBlock extends LiquidBlock {
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effects, boolean past) {
         super.entityInside(state, level, pos, entity, effects, past);
         if (!(level instanceof ServerLevel sl) || !(entity instanceof LivingEntity living) || living.tickCount % 20 != 0) return;
-        if (living.getType().is(UNDEAD)) {
+        if (net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.wrapAsHolder(living.getType()).is(UNDEAD)) {
             living.hurtServer(sl, sl.damageSources().magic(), 4.0f);
             living.igniteForSeconds(3);
             sl.sendParticles(ParticleTypes.END_ROD, living.getX(), living.getY() + 1, living.getZ(), 8, 0.3, 0.5, 0.3, 0.05);

@@ -38,7 +38,7 @@ public class BladeItem extends Item {
             level.playSound(null, target, SoundEvents.WARDEN_ATTACK_IMPACT, SoundSource.PLAYERS, 0.9f, 0.7f);
         } else {
             target.igniteForSeconds(8);
-            if (target.getType().is(BrightwaterBlock.UNDEAD)) {
+            if (net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.wrapAsHolder(target.getType()).is(BrightwaterBlock.UNDEAD)) {
                 target.hurtServer(level, level.damageSources().magic(), 6.0f);
                 level.sendParticles(ParticleTypes.END_ROD, x, y, z, 20, 0.2, 0.3, 0.2, 0.25);
             }
