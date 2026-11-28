@@ -176,7 +176,7 @@ public final class DarkTorchClient {
                 double ox = r * Math.sin(phi) * Math.cos(theta), oy = r * Math.cos(phi) * 0.8, oz = r * Math.sin(phi) * Math.sin(theta);
                 double x = c.x + 0.5 + ox, y = c.y + 0.5 + oy, z = c.z + 0.5 + oz;
                 if (field.abyssAt((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z)) < 4) continue;
-                level.addParticle(ModParticles.VOID_FOG.get(), true, x, y, z, ox, oy, oz);
+                level.addParticle(ModParticles.VOID_FOG.get(), x, y, z, ox, oy, oz);
             }
         });
     }
