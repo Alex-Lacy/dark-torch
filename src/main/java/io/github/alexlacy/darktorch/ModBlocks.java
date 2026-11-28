@@ -154,6 +154,11 @@ public final class ModBlocks {
             .displayItems((params, out) -> TAB_ORDER.forEach(i -> out.accept(i.get())))
             .build());
 
+    static {
+        // The fluids' blocks and buckets live in DarkFluids; load it while these registers are still open.
+        DarkFluids.TYPES.getNamespace();
+    }
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);

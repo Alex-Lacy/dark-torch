@@ -83,5 +83,9 @@
   "darktorch.configuration.darkCreeperChance": "Dark creeper spawn chance",
   "darktorch.configuration.abyssalCreeperChance": "Abyssal creeper spawn chance",
   "block.darktorch.micro_sun": "Micro Sun",
-  "tooltip.darktorch.sun_hint": "Too hot to touch."
+  "tooltip.darktorch.sun_hint": "Too hot to touch.",
+  "block.darktorch.dark_water": "Dark Water",
+  "block.darktorch.dark_lava": "Dark Lava",
+  "item.darktorch.dark_water_bucket": "Dark Water Bucket",
+  "item.darktorch.dark_lava_bucket": "Dark Lava Bucket"
 }

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "darktorch:darkness_matter",
+    "minecraft:water_bucket"
+  ],
+  "result": {
+    "id": "darktorch:dark_water_bucket"
+  }
+}

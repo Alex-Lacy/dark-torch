@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "darktorch:block/dark_lava"
+    }
+  }
+}

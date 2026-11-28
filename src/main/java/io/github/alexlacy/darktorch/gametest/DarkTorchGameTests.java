@@ -57,6 +57,7 @@ public final class DarkTorchGameTests {
         add(event, env, "darkening_armor_keeps_its_damage", DarkTorchGameTests::darkenArmor);
         add(event, env, "dark_armor_counts_on_armor_stands", DarkTorchGameTests::armorStand);
         add(event, env, "dark_creepers_are_quicker", DarkTorchGameTests::quickCreeper);
+        add(event, env, "micro_sun_lights_its_zone", DarkTorchGameTests::microSun);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -150,6 +151,22 @@ public final class DarkTorchGameTests {
         check(helper, DarkArmor.setTier(stand) == DarkArmor.DARK, "a mixed set is a dark set, not an abyssal one");
         check(helper, DarkArmor.anyAbyssal(stand), "abyssal pieces make the aura abyssal");
         helper.succeed();
+    }
+
+    static void microSun(GameTestHelper helper) {
+        BlockPos sun = new BlockPos(1, 1, 1);
+        helper.setBlock(sun, ModBlocks.MICRO_SUN.get());
+        helper.runAfterDelay(5, () -> {
+            BlockPos near = helper.absolutePos(sun).offset(20, 0, 0), far = helper.absolutePos(sun).offset(60, 0, 0);
+            int lit = helper.getLevel().getBrightness(LightLayer.BLOCK, near);
+            check(helper, lit == 15, "20 blocks from a micro sun should be fully lit, was " + lit);
+            check(helper, DarknessField.of(helper.getLevel()).sunAt(far) == 0, "60 blocks out should be past the sun's reach");
+            helper.setBlock(sun, Blocks.AIR);
+            helper.runAfterDelay(5, () -> {
+                check(helper, DarknessField.of(helper.getLevel()).sunAt(near) == 0, "the light should go with the sun");
+                helper.succeed();
+            });
+        });
     }
 
     static void quickCreeper(GameTestHelper helper) {

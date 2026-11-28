@@ -59,3 +59,53 @@ for mob in ('sheep', 'creeper'):
     egg = load(mob + '_spawn_egg')
     save(shade(egg, 0.6, DEEP), 'item/dark_%s_spawn_egg.png' % mob)
     save(shade(egg, 0.35, (60, 24, 110)), 'item/abyssal_%s_spawn_egg.png' % mob)
+
+
+# Dark water and dark lava: vanilla's animated strips, recoloured (same frames, same .mcmeta).
+def dark_water(img):
+    """Water is greyscale (tinted by biome in game): an inky violet-black, the ripples a dim violet."""
+    img = img.copy()
+    px = img.load()
+    w, h = img.size
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            l = lum(r, g, b)
+            px[x, y] = (int(8 + 40 * l * l), int(4 + 16 * l * l), int(16 + 80 * l * l), max(a, 215))
+    return img
+
+
+def dark_lava(img):
+    """Lava's bright crust turns black, its glowing seams a violet that burns without light."""
+    img = img.copy()
+    px = img.load()
+    w, h = img.size
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            l = lum(r, g, b)
+            hot = max(0.0, (l - 0.45) / 0.55) ** 0.8
+            px[x, y] = (int(10 + 150 * hot), int(4 + 70 * hot), int(18 + 237 * hot), 255)
+    return img
+
+
+import shutil
+for n, fn in (('water', dark_water), ('lava', dark_lava)):
+    for part in ('still', 'flow'):
+        src = '%s_%s' % (n, part)
+        save(fn(load(src)), 'block/dark_%s.png' % src)
+        meta = os.path.join(SRC, src + '.png.mcmeta')
+        if os.path.exists(meta):
+            shutil.copy(meta, OUT + 'block/dark_%s.png.mcmeta' % src)
+
+# Buckets: vanilla's, with the water or lava inside recoloured (the iron rim is grey, so left alone).
+for n, fn in (('water', dark_water), ('lava', dark_lava)):
+    b = load(n + '_bucket')
+    px = b.load()
+    inner = fn(b).load()
+    for y in range(16):
+        for x in range(16):
+            r, g, bl, a = px[x, y]
+            if a and (max(r, g, bl) - min(r, g, bl)) > 40:   # coloured, so liquid, not iron
+                px[x, y] = inner[x, y][:3] + (a,)
+    save(b, 'item/dark_%s_bucket.png' % n)

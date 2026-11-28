@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "darktorch:darkness_matter",
+    "minecraft:lava_bucket"
+  ],
+  "result": {
+    "id": "darktorch:dark_lava_bucket"
+  }
+}

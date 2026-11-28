@@ -52,6 +52,18 @@ public final class DarkTorchClient {
     }
 
     @SubscribeEvent
+    public static void fluidModels(net.neoforged.neoforge.client.event.RegisterFluidModelsEvent event) {
+        event.register(fluidModel("dark_water", true), io.github.alexlacy.darktorch.DarkFluids.DARK_WATER, io.github.alexlacy.darktorch.DarkFluids.FLOWING_DARK_WATER);
+        event.register(fluidModel("dark_lava", false), io.github.alexlacy.darktorch.DarkFluids.DARK_LAVA, io.github.alexlacy.darktorch.DarkFluids.FLOWING_DARK_LAVA);
+    }
+
+    private static net.minecraft.client.renderer.block.FluidModel.Unbaked fluidModel(String name, boolean translucent) {
+        var still = new net.minecraft.client.resources.model.sprite.Material(DarkTorchMod.id("block/" + name + "_still"), translucent);
+        var flow = new net.minecraft.client.resources.model.sprite.Material(DarkTorchMod.id("block/" + name + "_flow"), translucent);
+        return new net.minecraft.client.renderer.block.FluidModel.Unbaked(still, flow, still, (net.neoforged.neoforge.client.fluid.FluidTintSource) null);
+    }
+
+    @SubscribeEvent
     public static void renderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
         DarkMobRenderers.register(event);
     }
@@ -84,6 +96,9 @@ public final class DarkTorchClient {
             Vec3 eye = mc.player.getEyePosition();
             int depth = Abyss.seen(field.abyssAt((int) Math.floor(eye.x), (int) Math.floor(eye.y), (int) Math.floor(eye.z)));
             target = Math.min(1f, depth / 4f);
+            // Under dark water (or in dark lava) you see a couple of blocks into black.
+            if (mc.player.isEyeInFluid(io.github.alexlacy.darktorch.DarkFluids.DARK_WATER_TYPE.get())
+                    || mc.player.isEyeInFluid(io.github.alexlacy.darktorch.DarkFluids.DARK_LAVA_TYPE.get())) target = Math.max(target, 0.8f);
         }
         // Closes in over about half a second, lifts a little slower.
         float rate = target > inCore ? 4f : 2.5f;

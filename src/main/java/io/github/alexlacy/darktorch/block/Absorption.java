@@ -58,7 +58,7 @@ public final class Absorption {
         for (var holder : ModBlocks.BLOCKS.getEntries()) {
             Block b = holder.get();
             if (!(b instanceof DarkSource ds)) continue;
-            for (BlockState s : b.getStateDefinition().getPossibleStates()) m.put(s, absorption(s, ds));
+            for (BlockState s : b.getStateDefinition().getPossibleStates()) m.put(s, ds.absorption(s, absorption(s, ds)));
         }
         table = m;
     }
