@@ -85,7 +85,7 @@ public final class MobEvents {
     private static void tick(ServerTickEvent.Post event) {
         if (PENDING.isEmpty()) return;
         for (Pending p : PENDING) {
-            BlockState fire = p.fire.defaultBlockState();
+            BlockState fire = p.fire instanceof io.github.alexlacy.darktorch.block.DarkFireBlock dark ? dark.placement(p.level, p.pos) : p.fire.defaultBlockState();
             if (p.level.getBlockState(p.pos).isAir() && fire.canSurvive(p.level, p.pos)) p.level.setBlockAndUpdate(p.pos, fire);
         }
         PENDING.clear();

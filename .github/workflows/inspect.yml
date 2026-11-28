@@ -38,6 +38,12 @@ jobs:
           for j in build/extra/*.jar; do
             for n in $(unzip -Z1 "$j" | grep -E '^META-INF/jarjar/.*\.jar$'); do unzip -p "$j" "$n" > "build/extra/nested-${n##*/}"; done
           done
+          # JEI's API, for the darkened armor recipe plugin.
+          for a in jei-26.3-common-api jei-26.3-neoforge-api; do
+            v=$(curl -sf "https://maven.blamejared.com/mezz/jei/$a/maven-metadata.xml" | grep -oE '<release>[^<]+' | sed 's/<release>//') || true
+            echo "$a: ${v:-not found}"
+            [ -n "$v" ] && curl -sfL -o "build/extra/$a.jar" "https://maven.blamejared.com/mezz/jei/$a/$v/$a-$v.jar" || true
+          done
           ls -la build/extra
       - name: Find True Darkness style mods for 26.3
         run: |

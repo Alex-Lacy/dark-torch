@@ -35,20 +35,20 @@ public final class DarkFluids {
     public static final DeferredRegister<FluidType> TYPES = DeferredRegister.create(NeoForgeRegistries.Keys.FLUID_TYPES, DarkTorchMod.MODID);
     public static final DeferredRegister<Fluid> FLUIDS = DeferredRegister.create(Registries.FLUID, DarkTorchMod.MODID);
 
-    public static final DeferredHolder<FluidType, FluidType> DARK_WATER_TYPE = TYPES.register("dark_water", () -> new FluidType(FluidType.Properties.create()
+    public static final DeferredHolder<FluidType, FluidType> DARK_WATER_TYPE = TYPES.register("dark_water", () -> new DarkFluidType(FluidType.Properties.create()
             .descriptionId("block.darktorch.dark_water").canSwim(true).canDrown(true).canExtinguish(true).canHydrate(true).supportsBoating(true)
             .canConvertToSource(true).fallDistanceModifier(0f).motionScale(0.014)
-            .sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL).sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY)));
-    public static final DeferredHolder<FluidType, FluidType> DARK_LAVA_TYPE = TYPES.register("dark_lava", () -> new FluidType(FluidType.Properties.create()
-            .descriptionId("block.darktorch.dark_lava").canSwim(false).canDrown(false).canExtinguish(false).canHydrate(false).supportsBoating(false)
+            .sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL).sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY), false));
+    public static final DeferredHolder<FluidType, FluidType> DARK_LAVA_TYPE = TYPES.register("dark_lava", () -> new DarkFluidType(FluidType.Properties.create()
+            .descriptionId("block.darktorch.dark_lava").canSwim(true).canDrown(false).canExtinguish(false).canHydrate(false).supportsBoating(false)
             .canPushEntity(true).density(3000).viscosity(6000).temperature(1300).motionScale(0.0023333333333333335)
-            .sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL_LAVA).sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY_LAVA)));
+            .sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL_LAVA).sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY_LAVA), true));
 
     /** Brightwater: holy water, the light-giving opposite of dark water. Heals the living, burns the undead. */
-    public static final DeferredHolder<FluidType, FluidType> BRIGHTWATER_TYPE = TYPES.register("brightwater", () -> new FluidType(FluidType.Properties.create()
+    public static final DeferredHolder<FluidType, FluidType> BRIGHTWATER_TYPE = TYPES.register("brightwater", () -> new DarkFluidType(FluidType.Properties.create()
             .descriptionId("block.darktorch.brightwater").canSwim(true).canDrown(true).canExtinguish(true).canHydrate(true).supportsBoating(true)
             .canConvertToSource(false).fallDistanceModifier(0f).motionScale(0.014).lightLevel(15)
-            .sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL).sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY)));
+            .sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL).sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY), false));
 
     public static final DeferredHolder<Fluid, BaseFlowingFluid.Source> DARK_WATER = FLUIDS.register("dark_water", () -> new BaseFlowingFluid.Source(waterProps()));
     public static final DeferredHolder<Fluid, BaseFlowingFluid.Flowing> FLOWING_DARK_WATER = FLUIDS.register("flowing_dark_water", () -> new BaseFlowingFluid.Flowing(waterProps()));

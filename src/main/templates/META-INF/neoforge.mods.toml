@@ -4,10 +4,9 @@ license="${mod_license}"
 modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
+logoFile="${mod_id}_logo.png"
 description='''
-A dark twin of every light source. Each one drinks exactly as much light as its twin gives out: a dark torch casts a pool of shadow, even at noon.
-
-Craft any of them from Darkness Matter plus the light source. Hostile mobs very rarely drop Darkness Matter; with Dominion installed, biome token mobs always do.
+Dark twins of every light source: each drinks as much light as its twin gives. Darkness Matter drops rarely from hostile mobs.
 '''
 
 [[dependencies.${mod_id}]]

@@ -57,9 +57,6 @@ public final class DarkArmor {
 
     /** A how-to line for the ingredients whose use isn't shown by any recipe book. */
     private static String hint(ItemStack stack) {
-        if (stack.is(io.github.alexlacy.darktorch.ModBlocks.DARK_WOOL.get().asItem()) || stack.is(io.github.alexlacy.darktorch.ModBlocks.DARK_CORE.get())
-                || stack.is(io.github.alexlacy.darktorch.ModBlocks.ABYSSAL_WOOL.get().asItem()) || stack.is(io.github.alexlacy.darktorch.ModBlocks.ABYSSAL_CORE.get()))
-            return "tooltip.darktorch.armor_hint";
         if (stack.is(io.github.alexlacy.darktorch.ModBlocks.DARKNESS_SINGULARITY.get().asItem())) return "tooltip.darktorch.singularity_hint";
         if (stack.is(io.github.alexlacy.darktorch.ModBlocks.MICRO_SUN.get().asItem())) return "tooltip.darktorch.sun_hint";
         if (stack.is(io.github.alexlacy.darktorch.ModBlocks.CORRUPTED_SINGULARITY.get().asItem())) return "tooltip.darktorch.corrupted_hint";
@@ -67,6 +64,26 @@ public final class DarkArmor {
         if (key != null && key.getNamespace().equals(io.github.alexlacy.darktorch.DarkTorchMod.MODID) && ENDGAME_HINTS.contains(key.getPath()))
             return "tooltip.darktorch." + key.getPath();
         return null;
+    }
+
+    /** Darkened copies of the vanilla armor sets, for the creative tab (and so JEI lists them). */
+    public static java.util.List<ItemStack> examples() {
+        java.util.List<ItemStack> out = new java.util.ArrayList<>();
+        net.minecraft.world.item.Item[][] sets = {
+                {net.minecraft.world.item.Items.LEATHER_HELMET, net.minecraft.world.item.Items.LEATHER_CHESTPLATE, net.minecraft.world.item.Items.LEATHER_LEGGINGS, net.minecraft.world.item.Items.LEATHER_BOOTS},
+                {net.minecraft.world.item.Items.IRON_HELMET, net.minecraft.world.item.Items.IRON_CHESTPLATE, net.minecraft.world.item.Items.IRON_LEGGINGS, net.minecraft.world.item.Items.IRON_BOOTS},
+                {net.minecraft.world.item.Items.DIAMOND_HELMET, net.minecraft.world.item.Items.DIAMOND_CHESTPLATE, net.minecraft.world.item.Items.DIAMOND_LEGGINGS, net.minecraft.world.item.Items.DIAMOND_BOOTS},
+                {net.minecraft.world.item.Items.NETHERITE_HELMET, net.minecraft.world.item.Items.NETHERITE_CHESTPLATE, net.minecraft.world.item.Items.NETHERITE_LEGGINGS, net.minecraft.world.item.Items.NETHERITE_BOOTS}};
+        for (int tier : new int[] {DARK, ABYSSAL}) {
+            for (net.minecraft.world.item.Item[] set : sets) {
+                for (net.minecraft.world.item.Item piece : set) {
+                    ItemStack stack = new ItemStack(piece);
+                    stack.set(TIER.get(), tier);
+                    out.add(stack);
+                }
+            }
+        }
+        return out;
     }
 
     /** True for anything worn in a head, chest, legs or feet slot. */

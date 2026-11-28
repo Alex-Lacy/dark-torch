@@ -127,8 +127,8 @@ public final class ModBlocks {
 
 
     // Fire, and the strikers that light it.
-    public static final DeferredBlock<DarkFireBlock> DARK_FIRE = block("dark_fire", Blocks.FIRE, Blocks.SOUL_FIRE, DarkFireBlock::new);
-    public static final DeferredBlock<DarkFireBlock> ABYSSAL_FIRE = block("abyssal_fire", Blocks.FIRE, Blocks.SOUL_FIRE, DarkFireBlock::new);
+    public static final DeferredBlock<DarkFireBlock> DARK_FIRE = block("dark_fire", Blocks.FIRE, DarkFireBlock::new);
+    public static final DeferredBlock<DarkFireBlock> ABYSSAL_FIRE = block("abyssal_fire", Blocks.FIRE, DarkFireBlock::new);
 
     // Cores: dropped by dark creepers (dark) and abyssal creepers (abyssal); nine of one make one of the next.
     public static final DeferredItem<Item> DARK_CORE = item("dark_core", p -> p.rarity(Rarity.UNCOMMON));
@@ -151,7 +151,13 @@ public final class ModBlocks {
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("darktorch", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.darktorch"))
             .icon(() -> new ItemStack(DARK_TORCH.get()))
-            .displayItems((params, out) -> TAB_ORDER.forEach(i -> out.accept(i.get())))
+            .displayItems((params, out) -> {
+                TAB_ORDER.forEach(i -> out.accept(i.get()));
+                // The weapons, and darkened armor (which is any armor with the darkened mark, so it has no item of its own).
+                out.accept(io.github.alexlacy.darktorch.endgame.Endgame.SOLAR_BLADE.get());
+                out.accept(io.github.alexlacy.darktorch.endgame.Endgame.ABYSSAL_BLADE.get());
+                out.acceptAll(io.github.alexlacy.darktorch.armor.DarkArmor.examples());
+            })
             .build());
 
     static {
@@ -206,7 +212,13 @@ public final class ModBlocks {
         DeferredBlock<SingularityBlock> b = BLOCKS.register(id, key -> new SingularityBlock(Blocks.GLOWSTONE, SINGULARITY_CORE_RADIUS, piercing,
                 BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, key)).mapColor(net.minecraft.world.level.material.MapColor.COLOR_BLACK)
                         .strength(1.5f).noOcclusion().sound(net.minecraft.world.level.block.SoundType.AMETHYST).emissiveRendering(s -> true)));
-        TAB_ORDER.add(ITEMS.registerItem(id, p -> new BlockItem(b.get(), p), p -> p.useBlockDescriptionPrefix().rarity(rarity)));
+        // The corrupted one's name is scrambled past reading wherever it shows.
+        TAB_ORDER.add(ITEMS.registerItem(id, p -> piercing ? new BlockItem(b.get(), p) {
+            @Override
+            public Component getName(ItemStack stack) {
+                return super.getName(stack).copy().withStyle(net.minecraft.ChatFormatting.OBFUSCATED);
+            }
+        } : new BlockItem(b.get(), p), p -> p.useBlockDescriptionPrefix().rarity(rarity)));
         return b;
     }
 

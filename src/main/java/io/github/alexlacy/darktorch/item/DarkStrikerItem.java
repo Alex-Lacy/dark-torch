@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 
-/** Flint and steel with a darkness core for a flint: strikes dark (or abyssal) fire. */
+/** Flint and steel with a darkness core for a flint: strikes dark (or abyssal) fire, on a block's top or its side. */
 public class DarkStrikerItem extends Item {
     private final Supplier<? extends Block> fire;
 
@@ -27,8 +27,10 @@ public class DarkStrikerItem extends Item {
         Level level = context.getLevel();
         Player player = context.getPlayer();
         BlockPos pos = context.getClickedPos().relative(context.getClickedFace());
-        BlockState flame = fire.get().defaultBlockState();
-        if (!level.getBlockState(pos).canBeReplaced() || !flame.canSurvive(level, pos)) return InteractionResult.FAIL;
+        // Fire clings to whatever it was struck against, the side of a block as well as its top.
+        BlockState flame = fire.get() instanceof io.github.alexlacy.darktorch.block.DarkFireBlock dark ? dark.placement(level, pos) : fire.get().defaultBlockState();
+        if (!level.getBlockState(pos).canBeReplaced() || !level.getBlockState(pos).getFluidState().isEmpty() || !flame.canSurvive(level, pos))
+            return InteractionResult.FAIL;
         level.playSound(player, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 1.0f, 0.55f + level.getRandom().nextFloat() * 0.2f);
         level.setBlock(pos, flame, 11);
         level.gameEvent(player, GameEvent.BLOCK_PLACE, pos);

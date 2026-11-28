@@ -395,6 +395,21 @@ class Builder:
             pairs.append((p, before, after))
             if (p, mode) in self.glows:
                 pairs.append((p + ' glow', before, self.glow(p, mode)))
+        # The mod list's icon: the dark torch itself, scaled up without smoothing.
+        if ('block/torch', 'flame') in self.rendered:
+            torch = self.rendered[('block/torch', 'flame')][1].crop((0, 0, 16, 16))
+            # Square round the torch's own pixels, a pixel of margin, so the stick fills the icon.
+            x0, y0, x1, y1 = torch.getbbox()
+            side = max(x1 - x0, y1 - y0) + 2
+            cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
+            square = Image.new('RGBA', (side, side), (0, 0, 0, 0))
+            square.alpha_composite(torch, (side // 2 - cx, side // 2 - cy))
+            logo = square.resize((side * 12, side * 12), Image.NEAREST)
+            buf = io.BytesIO()
+            logo.save(buf, 'PNG')
+            self.write(f'{NS}_logo.png', buf.getvalue())
+        else:
+            raise SystemExit('dark torch texture missing: no mod icon')
         if preview:
             sheet(pairs, preview)
 
