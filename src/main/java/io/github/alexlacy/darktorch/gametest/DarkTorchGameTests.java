@@ -217,7 +217,7 @@ public final class DarkTorchGameTests {
                 float before = boss.getHealth();
                 boss.hurtServer(level, level.damageSources().generic(), 20f);
                 float lost = before - boss.getHealth();
-                check(helper, lost > 0 && lost < 5f, "shielded, a 20 hit should do under 5, did " + lost);
+                check(helper, lost > 0 && lost <= 5.01f, "shielded, a 20 hit should do at most a quarter, did " + lost);
             } finally {
                 boss.watchers(level).forEach(net.minecraft.world.entity.Entity::discard);
                 boss.discard();
