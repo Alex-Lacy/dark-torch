@@ -23,6 +23,14 @@ import net.minecraft.world.level.block.CandleBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.IEventBus;
+import io.github.alexlacy.darktorch.ModEntities;
+import io.github.alexlacy.darktorch.armor.DarkArmor;
+import io.github.alexlacy.darktorch.armor.DarkenArmorRecipe;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingInput;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -46,6 +54,9 @@ public final class DarkTorchGameTests {
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("default"));
         add(event, env, "absorbs_what_its_twin_emits", DarkTorchGameTests::absorbsWhatTwinEmits);
         add(event, env, "dark_torch_drinks_glowstone_light", DarkTorchGameTests::drinksLight);
+        add(event, env, "darkening_armor_keeps_its_damage", DarkTorchGameTests::darkenArmor);
+        add(event, env, "dark_armor_counts_on_armor_stands", DarkTorchGameTests::armorStand);
+        add(event, env, "dark_creepers_are_quicker", DarkTorchGameTests::quickCreeper);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -99,6 +110,57 @@ public final class DarkTorchGameTests {
                 helper.succeed();
             });
         });
+    }
+
+    private static net.minecraft.world.item.Item vanilla(String id) {
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(id));
+    }
+
+    static void darkenArmor(GameTestHelper helper) {
+        ItemStack chest = new ItemStack(vanilla("iron_chestplate"));
+        chest.setDamageValue(100);
+        ItemStack wool = new ItemStack(ModBlocks.DARK_WOOL.get());
+        java.util.List<ItemStack> grid = new java.util.ArrayList<>(java.util.List.of(
+                wool, wool, wool, wool, chest, wool, wool, new ItemStack(ModBlocks.DARK_CORE.get()), wool));
+        CraftingInput input = CraftingInput.of(3, 3, grid);
+        check(helper, DarkenArmorRecipe.INSTANCE.matches(input, helper.getLevel()), "wool, a core and a chestplate should match");
+        ItemStack out = DarkenArmorRecipe.INSTANCE.assemble(input);
+        check(helper, DarkArmor.tier(out) == DarkArmor.DARK, "the result should be dark armor");
+        check(helper, out.getDamageValue() == 100, "darkening shouldn't repair the armor, damage was " + out.getDamageValue());
+        check(helper, out.is(chest.getItem()), "the result should be the same chestplate");
+        grid.set(7, new ItemStack(ModBlocks.ABYSSAL_CORE.get()));
+        check(helper, !DarkenArmorRecipe.INSTANCE.matches(CraftingInput.of(3, 3, grid), helper.getLevel()), "an abyssal core needs abyssal wool");
+        grid.set(7, ItemStack.EMPTY);
+        check(helper, !DarkenArmorRecipe.INSTANCE.matches(CraftingInput.of(3, 3, grid), helper.getLevel()), "no core, no recipe");
+        helper.succeed();
+    }
+
+    static void armorStand(GameTestHelper helper) {
+        var type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace("armor_stand"));
+        LivingEntity stand = (LivingEntity) helper.spawn(type, new BlockPos(1, 1, 1));
+        String[] pieces = {"iron_helmet", "iron_chestplate", "iron_leggings", "iron_boots"};
+        EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+        for (int i = 0; i < 4; i++) {
+            ItemStack piece = new ItemStack(vanilla(pieces[i]));
+            piece.set(DarkArmor.TIER.get(), i < 2 ? DarkArmor.DARK : DarkArmor.ABYSSAL);
+            stand.setItemSlot(slots[i], piece);
+            check(helper, DarkArmor.pieces(stand) == i + 1, (i + 1) + " pieces should count as " + (i + 1));
+        }
+        check(helper, DarkArmor.strength(stand) == 14, "a full set should darken like a torch");
+        check(helper, DarkArmor.setTier(stand) == DarkArmor.DARK, "a mixed set is a dark set, not an abyssal one");
+        check(helper, DarkArmor.anyAbyssal(stand), "abyssal pieces make the aura abyssal");
+        helper.succeed();
+    }
+
+    static void quickCreeper(GameTestHelper helper) {
+        var creeper = helper.spawn(ModEntities.DARK_CREEPER.get(), new BlockPos(1, 1, 1));
+        double speed = creeper.getAttributeValue(Attributes.MOVEMENT_SPEED);
+        check(helper, speed > 0.25, "a dark creeper should outpace a creeper's 0.25, was " + speed);
+        var sheep = helper.spawn(ModEntities.DARK_SHEEP.get(), new BlockPos(0, 1, 0));
+        var mate = helper.spawn(ModEntities.DARK_SHEEP.get(), new BlockPos(2, 1, 2));
+        var lamb = sheep.getBreedOffspring(helper.getLevel(), mate);
+        check(helper, lamb instanceof io.github.alexlacy.darktorch.entity.DarkSheep, "dark sheep should breed dark lambs");
+        helper.succeed();
     }
 
     /** Block light straight from the light engine's storage, without Dark Torch's adjustment. */
