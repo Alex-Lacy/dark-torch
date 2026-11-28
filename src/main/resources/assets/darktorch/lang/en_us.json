@@ -71,5 +71,15 @@
   "item.darktorch.dark_creeper_spawn_egg": "Dark Creeper Spawn Egg",
   "item.darktorch.abyssal_creeper_spawn_egg": "Abyssal Creeper Spawn Egg",
   "tooltip.darktorch.dark_armor": "Dark: drinks light round its wearer; full set gives night vision",
-  "tooltip.darktorch.abyssal_armor": "Abyssal: drinks light round its wearer; full set sees through abyssal cores"
+  "tooltip.darktorch.abyssal_armor": "Abyssal: drinks light round its wearer; full set sees through abyssal cores",
+  "tooltip.darktorch.armor_hint": "Seven wool round any armor piece, a core in the bottom middle: darkened armor",
+  "tooltip.darktorch.singularity_hint": "Keep it out of storms.",
+  "darktorch.configuration.title": "Dark Torch",
+  "darktorch.configuration.absorbSkyLight": "Absorb sky light",
+  "darktorch.configuration.dropChance": "Darkness Matter drop chance",
+  "darktorch.configuration.tokenMobDropChance": "Token mob drop chance",
+  "darktorch.configuration.darkSheepChance": "Dark sheep spawn chance",
+  "darktorch.configuration.abyssalSheepChance": "Abyssal sheep spawn chance",
+  "darktorch.configuration.darkCreeperChance": "Dark creeper spawn chance",
+  "darktorch.configuration.abyssalCreeperChance": "Abyssal creeper spawn chance"
 }

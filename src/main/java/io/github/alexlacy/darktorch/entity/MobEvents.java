@@ -64,15 +64,21 @@ public final class MobEvents {
     /** Fire to light once the blast has cleared the blocks: (level, position, fire). */
     private record Pending(ServerLevel level, BlockPos pos, Block fire) {}
 
+    private static final int MAX_FIRES = 8;
     private static final List<Pending> PENDING = new ArrayList<>();
 
     private static void detonate(ExplosionEvent.Detonate event) {
         if (!(event.getExplosion().getDirectSourceEntity() instanceof DarkCreeper creeper)) return;
         ServerLevel level = event.getExplosion().level();
         var random = level.getRandom();
-        for (BlockPos p : event.getAffectedBlocks()) {
-            // About a third of the crater, like a fiery explosion.
-            if (random.nextInt(3) == 0) PENDING.add(new Pending(level, p.immutable(), creeper.fire()));
+        // About a third of the crater, like a fiery explosion, but never more than a handful of fires: each
+        // one is a lasting source of darkness (abyssal fire a blackout core), so a crater shouldn't be a void.
+        java.util.List<BlockPos> crater = new ArrayList<>(event.getAffectedBlocks());
+        java.util.Collections.shuffle(crater, new java.util.Random(random.nextLong()));
+        int fires = Math.min(MAX_FIRES, crater.size() / 3);
+        for (int i = 0; i < crater.size() && fires > 0; i++) {
+            PENDING.add(new Pending(level, crater.get(i).immutable(), creeper.fire()));
+            fires--;
         }
     }
 

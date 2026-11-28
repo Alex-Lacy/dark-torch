@@ -36,6 +36,8 @@ public final class ModEntities {
             key -> EntityType.Builder.of(AbyssalCreeper::new, MobCategory.MONSTER).sized(0.6f, 1.7f).clientTrackingRange(8).notInPeaceful()
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
 
+    private static final java.util.List<net.neoforged.neoforge.registries.DeferredItem<SpawnEggItem>> EGGS = new java.util.ArrayList<>();
+
     static {
         egg("dark_sheep_spawn_egg", DARK_SHEEP);
         egg("abyssal_sheep_spawn_egg", ABYSSAL_SHEEP);
@@ -49,6 +51,16 @@ public final class ModEntities {
     public static void register(IEventBus modBus) {
         TYPES.register(modBus);
         modBus.addListener(ModEntities::attributes);
+        modBus.addListener(ModEntities::vanillaTabs);
+    }
+
+    /** Also list the eggs with vanilla's spawn eggs, and the wool with the coloured blocks. */
+    private static void vanillaTabs(net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == net.minecraft.world.item.CreativeModeTabs.SPAWN_EGGS) EGGS.forEach(e -> event.accept(e.get()));
+        if (event.getTabKey() == net.minecraft.world.item.CreativeModeTabs.COLORED_BLOCKS) {
+            event.accept(ModBlocks.DARK_WOOL.get());
+            event.accept(ModBlocks.ABYSSAL_WOOL.get());
+        }
     }
 
     private static void attributes(EntityAttributeCreationEvent event) {
@@ -59,6 +71,8 @@ public final class ModEntities {
     }
 
     private static void egg(String id, DeferredHolder<EntityType<?>, ? extends EntityType<?>> type) {
-        ModBlocks.addToTab(ModBlocks.ITEMS.registerItem(id, SpawnEggItem::new, p -> p.spawnEgg(type.get())));
+        var egg = ModBlocks.ITEMS.registerItem(id, SpawnEggItem::new, p -> p.spawnEgg(type.get()));
+        EGGS.add(egg);
+        ModBlocks.addToTab(egg);
     }
 }

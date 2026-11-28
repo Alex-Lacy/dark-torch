@@ -34,6 +34,7 @@ import io.github.alexlacy.darktorch.entity.DarkSheep;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
 
 /**
  * Client-only: particle providers, re-meshing chunks when the darkness around them changes, and the
@@ -130,6 +131,9 @@ public final class DarkTorchClient {
         event.setFarPlaneDistance(event.getFarPlaneDistance() + (3.5f - event.getFarPlaneDistance()) * k);
     }
 
+    /** How far away moving darkness (mobs, armor, dropped items) is drawn, and how many at once. */
+    private static final int AURA_RANGE = 64, MAX_AURAS = 24;
+
     /** The darkness a held stack carries (0 if it isn't a dark item). */
     private static BlockState heldDark(ItemStack stack) {
         return stack.getItem() instanceof BlockItem bi && bi.getBlock() instanceof DarkSource ? bi.getBlock().defaultBlockState() : null;
@@ -167,11 +171,19 @@ public final class DarkTorchClient {
                 VoidMotes.vortex(level, level.getRandom(), Math.min(strength, 6), hand.x, hand.y, hand.z);
             }
         }
-        // Dark mobs, and anything wearing dark armor (armor stands too), carry their darkness with them.
+        // Dark mobs, anything wearing dark armor (armor stands too) and dropped dark items carry their darkness
+        // with them. Only the nearest few: each one re-floods its darkness and re-meshes as it moves.
         if (mc.player != null) {
             Vec3 me = mc.player.position();
+            java.util.List<Entity> near = new java.util.ArrayList<>();
             for (Entity e : level.entitiesForRendering()) {
-                if (!(e instanceof LivingEntity living) || holding.contains(e.getId()) || e.distanceToSqr(me) > 80 * 80) continue;
+                if (holding.contains(e.getId()) || e.distanceToSqr(me) > AURA_RANGE * AURA_RANGE) continue;
+                if (e instanceof LivingEntity || e instanceof ItemEntity) near.add(e);
+            }
+            near.sort(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(me)));
+            int carried = 0;
+            for (Entity e : near) {
+                if (carried >= MAX_AURAS) break;
                 int strength;
                 boolean abyssal;
                 if (e instanceof AbyssalSheep || e instanceof AbyssalCreeper) {
@@ -180,7 +192,13 @@ public final class DarkTorchClient {
                 } else if (e instanceof DarkSheep || e instanceof DarkCreeper) {
                     strength = 14;
                     abyssal = false;
+                } else if (e instanceof ItemEntity item) {
+                    BlockState s = heldDark(item.getItem());
+                    if (s == null) continue;
+                    strength = Absorption.of(s);
+                    abyssal = false;
                 } else {
+                    LivingEntity living = (LivingEntity) e;
                     strength = DarkArmor.strength(living);
                     abyssal = DarkArmor.anyAbyssal(living);
                 }
@@ -188,6 +206,7 @@ public final class DarkTorchClient {
                 // Your own abyssal armor drinks light round you but doesn't black out your own view.
                 if (e == mc.player) abyssal = false;
                 holding.add(e.getId());
+                carried++;
                 BlockPos at = BlockPos.containing(e.getX(), e.getY() + e.getBbHeight() * 0.5, e.getZ());
                 field.carry(e.getId(), at.getX(), at.getY(), at.getZ(), strength, abyssal);
             }

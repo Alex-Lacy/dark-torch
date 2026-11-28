@@ -170,7 +170,8 @@ public final class ModBlocks {
     /** copyFrom: whose properties to copy (wall torches copy the standing torch, which has no loot or name overrides). */
     private static <B extends Block> DeferredBlock<B> block(String id, Block twin, Block copyFrom, BiFunction<Block, BlockBehaviour.Properties, B> factory) {
         return BLOCKS.register(id, key -> {
-            BlockBehaviour.Properties p = BlockBehaviour.Properties.ofFullCopy(copyFrom).setId(ResourceKey.create(Registries.BLOCK, key)).lightLevel(s -> 0);
+            BlockBehaviour.Properties p = BlockBehaviour.Properties.ofFullCopy(copyFrom).setId(ResourceKey.create(Registries.BLOCK, key)).lightLevel(s -> 0)
+                    .mapColor(net.minecraft.world.level.material.MapColor.COLOR_BLACK);
             return factory.apply(twin, id.startsWith("abyssal_") ? glowing(p) : p);
         });
     }

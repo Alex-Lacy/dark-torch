@@ -52,6 +52,15 @@ public final class DarkArmor {
         gameBus.addListener(DarkArmor::tooltip);
     }
 
+    /** A how-to line for the ingredients whose use isn't shown by any recipe book. */
+    private static String hint(ItemStack stack) {
+        if (stack.is(io.github.alexlacy.darktorch.ModBlocks.DARK_WOOL.get().asItem()) || stack.is(io.github.alexlacy.darktorch.ModBlocks.DARK_CORE.get())
+                || stack.is(io.github.alexlacy.darktorch.ModBlocks.ABYSSAL_WOOL.get().asItem()) || stack.is(io.github.alexlacy.darktorch.ModBlocks.ABYSSAL_CORE.get()))
+            return "tooltip.darktorch.armor_hint";
+        if (stack.is(io.github.alexlacy.darktorch.ModBlocks.DARKNESS_SINGULARITY.get().asItem())) return "tooltip.darktorch.singularity_hint";
+        return null;
+    }
+
     /** True for anything worn in a head, chest, legs or feet slot. */
     public static boolean isArmor(ItemStack stack) {
         Equippable e = stack.get(DataComponents.EQUIPPABLE);
@@ -98,6 +107,8 @@ public final class DarkArmor {
     }
 
     private static void tooltip(ItemTooltipEvent event) {
+        String hint = hint(event.getItemStack());
+        if (hint != null) event.getToolTip().add(Component.translatable(hint).withStyle(ChatFormatting.GRAY));
         int t = tier(event.getItemStack());
         if (t == 0) return;
         var lines = event.getToolTip();

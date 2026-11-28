@@ -423,6 +423,14 @@ def loot_self(item):
             "random_sequence": f"{NS}:blocks/{item}"}
 
 
+def unlock(recipe, item):
+    return {"parent": "minecraft:recipes/root",
+            "criteria": {"has_item": {"trigger": "minecraft:inventory_changed", "conditions": {"items": [{"items": item}]}},
+                         "has_the_recipe": {"trigger": "minecraft:recipe_unlocked", "conditions": {"recipes": recipe}}},
+            "requirements": [["has_the_recipe", "has_item"]],
+            "rewards": {"recipes": [recipe]}}
+
+
 def read_twins():
     rows = []
     with open(os.path.join(HERE, 'twins.txt')) as fh:
@@ -477,6 +485,8 @@ def main(argv):
                            else [f"{NS}:darkness_matter", f"{NS}:darkness_matter", f"{NS}:dark_{v}"])
             b.write(f'data/{NS}/recipe/{d}.json', {"type": "minecraft:crafting_shapeless", "category": "building",
                                                   "ingredients": ingredients, "result": {"id": f"{NS}:{d}"}})
+            # Unlocks it in the recipe book once you hold darkness matter.
+            b.write(f'data/{NS}/advancement/recipes/{d}.json', unlock(f"{NS}:{d}", f"{NS}:darkness_matter"))
         loot = t['loot']
         if loot == 'self':
             b.write(f'data/{NS}/loot_table/blocks/{d}.json', loot_self(d))
