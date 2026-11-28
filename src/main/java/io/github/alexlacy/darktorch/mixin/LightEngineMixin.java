@@ -30,13 +30,15 @@ abstract class LightEngineMixin {
 
     @ModifyReturnValue(method = "getLightValue", at = @At("RETURN"))
     private int darktorch$absorb(int light, BlockPos pos) {
-        if (light == 0) return 0;
         DarknessField field = darktorch$field();
         if (field == null) return light;
+        boolean sky = (Object) this instanceof SkyLightEngine;
+        // A micro sun lights its zone as block light, outshining any darkness there.
+        int sun = sky ? 0 : field.sunAt(pos);
+        if (light == 0) return sun;
         int dark = field.at(pos);
-        if (dark == 0) return light;
-        if ((Object) this instanceof SkyLightEngine && !ModConfigs.absorbSkyLight()) return light;
-        return SectionDarkness.absorb(light, dark);
+        if (dark == 0 || (sky && !ModConfigs.absorbSkyLight())) return Math.max(light, sun);
+        return Math.max(SectionDarkness.absorb(light, dark), sun);
     }
 
     @Unique

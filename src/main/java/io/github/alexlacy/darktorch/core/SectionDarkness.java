@@ -53,7 +53,7 @@ public final class SectionDarkness {
     public static byte[] addZones(byte[] out, int sx, int sy, int sz, Collection<Zone> zones) {
         int bx = sx << 4, by = sy << 4, bz = sz << 4;
         for (Zone zn : zones) {
-            if (!zn.touchesSection(sx, sy, sz)) continue;
+            if (zn.sun || !zn.touchesSection(sx, sy, sz)) continue;
             for (int y = 0; y < 16; y++) {
                 for (int z = 0; z < 16; z++) {
                     for (int x = 0; x < 16; x++) {

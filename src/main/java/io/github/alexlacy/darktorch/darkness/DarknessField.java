@@ -84,6 +84,8 @@ public final class DarknessField {
 
     /** Published for readers. */
     private volatile Long2ObjectMap<byte[]> snapshot = Long2ObjectMaps.emptyMap();
+    /** Micro suns, published for readers. */
+    private volatile Zone[] suns = new Zone[0];
     /** True once any source has ever been seen; lets block changes skip the queue in levels without any. */
     private volatile boolean anySources;
 
@@ -99,6 +101,18 @@ public final class DarknessField {
     /** Depth into an abyssal core at a position (0 outside every core). Safe from any thread. */
     public int abyssAt(int x, int y, int z) {
         return SectionDarkness.abyss(cell(x, y, z));
+    }
+
+    /** A micro sun's block light at a position (0 away from every sun). Safe from any thread. */
+    public int sunAt(int x, int y, int z) {
+        Zone[] s = suns;
+        int best = 0;
+        for (Zone zn : s) best = Math.max(best, zn.brightAt(x, y, z));
+        return best;
+    }
+
+    public int sunAt(BlockPos pos) {
+        return suns.length == 0 ? 0 : sunAt(pos.getX(), pos.getY(), pos.getZ());
     }
 
     /** True while the level has any darkness at all; lets hot render paths skip their work. */
@@ -208,6 +222,7 @@ public final class DarknessField {
         }
         dirtySections.clear();
         snapshot = sections.isEmpty() ? Long2ObjectMaps.emptyMap() : new Long2ObjectOpenHashMap<>(sections);
+        suns = zones.values().stream().filter(zn -> zn.sun).toArray(Zone[]::new);
         return changedSections;
     }
 
@@ -311,10 +326,10 @@ public final class DarknessField {
         int core = Absorption.zoneCore(state);
         Zone existing = zones.get(key);
         if (core > 0) {
-            boolean piercing = Absorption.isPiercing(state);
-            if (existing == null || existing.core != core || existing.piercing != piercing) {
+            boolean piercing = Absorption.isPiercing(state), sun = Absorption.isSun(state);
+            if (existing == null || existing.core != core || existing.piercing != piercing || existing.sun != sun) {
                 if (existing != null) markZone(existing);
-                Zone zn = new Zone(x, y, z, core, piercing);
+                Zone zn = new Zone(x, y, z, core, piercing, sun);
                 zones.put(key, zn);
                 markZone(zn);
                 anySources = true;
@@ -337,9 +352,14 @@ public final class DarknessField {
                     dirtySections.add(SectionPos.asLong(sx, sy, sz));
     }
 
-    /** Every singularity zone (game thread only). */
+    /** Every micro sun (game thread only). */
+    public void forEachSun(java.util.function.Consumer<Zone> action) {
+        for (Zone zn : zones.values()) if (zn.sun) action.accept(zn);
+    }
+
+    /** Every singularity zone, suns left out (game thread only). */
     public void forEachZone(java.util.function.Consumer<Zone> action) {
-        zones.values().forEach(action);
+        for (Zone zn : zones.values()) if (!zn.sun) action.accept(zn);
     }
 
     private void dropChunk(int cx, int cz) {

@@ -20,10 +20,17 @@ public class SingularityBlock extends Block implements DarkSource {
 
     public final int core;
     public final boolean piercing;
+    /** The micro sun: a singularity turned inside out, flooding its zone with light. */
+    public final boolean sun;
     private final Block twin;
 
     public SingularityBlock(Block twin, int core, boolean piercing, Properties properties) {
+        this(twin, core, piercing, false, properties);
+    }
+
+    public SingularityBlock(Block twin, int core, boolean piercing, boolean sun, Properties properties) {
         super(properties);
+        this.sun = sun;
         this.twin = twin;
         this.core = core;
         this.piercing = piercing;

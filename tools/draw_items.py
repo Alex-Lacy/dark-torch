@@ -145,6 +145,23 @@ def wool(abyssal):
     return img
 
 
+def micro_sun():
+    rnd = random.Random(3)
+    img = Image.new('RGBA', (16, 16))
+    px = img.load()
+    for y in range(16):
+        for x in range(16):
+            # Seen through the 6x6 middle of the texture on the orb, so the hot core sits there.
+            r = math.hypot(x - 7.5, y - 7.5) / 7.5
+            t = min(1.0, r + rnd.random() * 0.18)
+            # White-hot core, through gold, to orange flares at the rim.
+            col = (255, int(255 - 120 * t), int(235 - 235 * min(1, t * 1.4)), 255)
+            if rnd.random() < 0.08:
+                col = (255, 255, 220, 255)
+            px[x, y] = col
+    return img
+
+
 OUTPUTS = {
     ITEM + 'dark_core.png': dark_core,
     ITEM + 'abyssal_core.png': abyssal_core,
@@ -153,6 +170,7 @@ OUTPUTS = {
     ITEM + 'abyssal_striker.png': lambda: striker(GLOW, PURPLE),
     BLOCK + 'darkness_singularity.png': singularity_block,
     BLOCK + 'corrupted_singularity.png': lambda: singularity_block(True),
+    BLOCK + 'micro_sun.png': micro_sun,
     BLOCK + 'dark_wool.png': lambda: wool(False),
     BLOCK + 'abyssal_wool.png': lambda: wool(True),
 }

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "darktorch:darkness_singularity",
+    "minecraft:nether_star"
+  ],
+  "result": {
+    "id": "darktorch:micro_sun",
+    "count": 1
+  }
+}

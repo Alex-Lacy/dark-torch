@@ -37,6 +37,11 @@ public final class Absorption {
         return state.getBlock() instanceof SingularityBlock sb ? sb.core : 0;
     }
 
+    /** The micro sun, whose zone gives light. */
+    public static boolean isSun(BlockState state) {
+        return state.getBlock() instanceof SingularityBlock sb && sb.sun;
+    }
+
     /** The corrupted singularity, whose core even a full abyssal armour set can't see through. */
     public static boolean isPiercing(BlockState state) {
         return state.getBlock() instanceof SingularityBlock sb && sb.piercing;

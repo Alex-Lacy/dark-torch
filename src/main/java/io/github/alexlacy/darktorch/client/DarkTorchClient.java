@@ -136,7 +136,8 @@ public final class DarkTorchClient {
 
     /** The darkness a held stack carries (0 if it isn't a dark item). */
     private static BlockState heldDark(ItemStack stack) {
-        return stack.getItem() instanceof BlockItem bi && bi.getBlock() instanceof DarkSource ? bi.getBlock().defaultBlockState() : null;
+        return stack.getItem() instanceof BlockItem bi && bi.getBlock() instanceof DarkSource
+                && !(bi.getBlock() instanceof io.github.alexlacy.darktorch.block.MicroSunBlock) ? bi.getBlock().defaultBlockState() : null;
     }
 
     /**

@@ -15,6 +15,22 @@ public final class SingularityEvents {
 
     public static void register(IEventBus gameBus) {
         gameBus.addListener(SingularityEvents::onJoin);
+        gameBus.addListener(SingularityEvents::burn);
+    }
+
+    /** Twice a second, anything touching a micro sun catches fire. */
+    static void burn(net.neoforged.neoforge.event.tick.LevelTickEvent.Post event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || level.getGameTime() % 10 != 0) return;
+        DarknessField field = DarknessField.of(level);
+        java.util.List<BlockPos> suns = new java.util.ArrayList<>();
+        field.forEachSun(zn -> suns.add(new BlockPos(zn.x, zn.y, zn.z)));
+        for (BlockPos p : suns) {
+            if (!level.isLoaded(p)) continue;
+            var box = new net.minecraft.world.phys.AABB(p).inflate(0.4);
+            for (var e : level.getEntities((net.minecraft.world.entity.Entity) null, box, e -> !e.fireImmune())) {
+                e.setRemainingFireTicks(Math.max(e.getRemainingFireTicks(), 160));
+            }
+        }
     }
 
     static void onJoin(EntityJoinLevelEvent event) {

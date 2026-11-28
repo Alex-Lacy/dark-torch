@@ -20,18 +20,21 @@ import org.spongepowered.asm.mixin.injection.At;
 abstract class LevelSliceMixin {
     @ModifyReturnValue(method = "getBrightness", at = @At("RETURN"))
     private int darktorch$absorb(int light, LightLayer layer, BlockPos pos) {
-        if (light == 0) return 0;
-        if (layer == LightLayer.SKY && !ModConfigs.absorbSkyLight()) return light;
         DarknessField field = DarknessField.client();
-        if (field == null || field.isEmpty()) return light;
-        return SectionDarkness.absorb(light, field.at(pos));
+        if (field == null) return light;
+        int sun = layer == LightLayer.BLOCK ? field.sunAt(pos) : 0;
+        if (light == 0) return sun;
+        if (layer == LightLayer.SKY && !ModConfigs.absorbSkyLight()) return light;
+        if (field.isEmpty()) return Math.max(light, sun);
+        return Math.max(SectionDarkness.absorb(light, field.at(pos)), sun);
     }
 
     @ModifyReturnValue(method = "getRawBrightness", at = @At("RETURN"))
     private int darktorch$absorbRaw(int light, BlockPos pos, int skyDarken) {
-        if (light == 0) return 0;
         DarknessField field = DarknessField.client();
-        if (field == null || field.isEmpty()) return light;
-        return SectionDarkness.absorb(light, field.at(pos));
+        if (field == null) return light;
+        int sun = field.sunAt(pos);
+        if (field.isEmpty()) return Math.max(light, sun);
+        return Math.max(light == 0 ? 0 : SectionDarkness.absorb(light, field.at(pos)), sun);
     }
 }

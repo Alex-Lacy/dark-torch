@@ -17,7 +17,15 @@ public final class Zone {
     /** The corrupted singularity: its core reads deeper than any abyssal source can. */
     public final boolean piercing;
 
+    /** A micro sun: the same sphere, but it gives light instead of drinking it. */
+    public final boolean sun;
+
     public Zone(int x, int y, int z, int core, boolean piercing) {
+        this(x, y, z, core, piercing, false);
+    }
+
+    public Zone(int x, int y, int z, int core, boolean piercing, boolean sun) {
+        this.sun = sun;
         this.x = x;
         this.y = y;
         this.z = z;
@@ -32,6 +40,13 @@ public final class Zone {
     private double distance(int wx, int wy, int wz) {
         double dx = wx - x, dy = wy - y, dz = wz - z;
         return Math.sqrt(dx * dx + dy * dy + dz * dz);
+    }
+
+    /** A sun's light (0..15) at a world position: full out to the core, then fading a level a block. */
+    public int brightAt(int wx, int wy, int wz) {
+        double d = distance(wx, wy, wz) - core;
+        if (d <= 0) return 15;
+        return (int) Math.max(0, Math.round(15 - d));
     }
 
     /** Darkness (0..15) at a world position. */

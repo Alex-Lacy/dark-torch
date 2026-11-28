@@ -58,6 +58,7 @@ public final class DarkArmor {
                 || stack.is(io.github.alexlacy.darktorch.ModBlocks.ABYSSAL_WOOL.get().asItem()) || stack.is(io.github.alexlacy.darktorch.ModBlocks.ABYSSAL_CORE.get()))
             return "tooltip.darktorch.armor_hint";
         if (stack.is(io.github.alexlacy.darktorch.ModBlocks.DARKNESS_SINGULARITY.get().asItem())) return "tooltip.darktorch.singularity_hint";
+        if (stack.is(io.github.alexlacy.darktorch.ModBlocks.MICRO_SUN.get().asItem())) return "tooltip.darktorch.sun_hint";
         return null;
     }
 

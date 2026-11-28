@@ -141,6 +141,8 @@ public final class ModBlocks {
     public static final int SINGULARITY_CORE_RADIUS = 24;
     public static final DeferredBlock<SingularityBlock> DARKNESS_SINGULARITY = singularity("darkness_singularity", false, Rarity.EPIC);
     public static final DeferredBlock<SingularityBlock> CORRUPTED_SINGULARITY = singularity("corrupted_singularity", true, Rarity.EPIC);
+    /** A singularity and a nether star: floods the same 24-block zone with light and sets whatever touches it alight. */
+    public static final DeferredBlock<io.github.alexlacy.darktorch.block.MicroSunBlock> MICRO_SUN = microSun();
 
     // Wool shorn from dark and abyssal sheep: the cloth for dark and abyssal armor.
     public static final DeferredBlock<Block> DARK_WOOL = wool("dark_wool");
@@ -211,6 +213,14 @@ public final class ModBlocks {
     /** Spawn eggs go at the end of the tab, after everything else. */
     public static void addToTab(DeferredItem<? extends Item> item) {
         TAB_ORDER.add(item);
+    }
+
+    private static DeferredBlock<io.github.alexlacy.darktorch.block.MicroSunBlock> microSun() {
+        DeferredBlock<io.github.alexlacy.darktorch.block.MicroSunBlock> b = BLOCKS.register("micro_sun", key -> new io.github.alexlacy.darktorch.block.MicroSunBlock(Blocks.GLOWSTONE, SINGULARITY_CORE_RADIUS,
+                BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, key)).mapColor(net.minecraft.world.level.material.MapColor.GOLD)
+                        .strength(1.5f).noOcclusion().lightLevel(s -> 15).sound(net.minecraft.world.level.block.SoundType.AMETHYST).emissiveRendering(s -> true)));
+        TAB_ORDER.add(ITEMS.registerItem("micro_sun", p -> new BlockItem(b.get(), p), p -> p.useBlockDescriptionPrefix().rarity(Rarity.EPIC).fireResistant()));
+        return b;
     }
 
     private static void torchItem(String id, DeferredBlock<? extends Block> standing, DeferredBlock<? extends Block> wall) {
