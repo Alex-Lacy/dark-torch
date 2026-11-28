@@ -408,6 +408,25 @@ class Builder:
             buf = io.BytesIO()
             logo.save(buf, 'PNG')
             self.write(f'{NS}_logo.png', buf.getvalue())
+            # The mod list row shows a separate 32x32 icon: the same square, scaled by a whole number and centred.
+            # On a pale tile (the mod list is dark, and so is the torch), with the light drunk away round its flame.
+            k = max(1, 32 // side)
+            icon = Image.new('RGBA', (32, 32), (0, 0, 0, 0))
+            ip = icon.load()
+            fx, fy = 16, (32 - side * k) // 2 + (side // 2 - cy + y0) * k + k
+            for y in range(32):
+                for x in range(32):
+                    if x in (0, 31) or y in (0, 31):
+                        ip[x, y] = (40, 18, 70, 255)
+                        continue
+                    d = math.hypot(x - fx, y - fy)
+                    t = max(0.0, min(1.0, (d - 3) / 12))
+                    ip[x, y] = (round(30 + 200 * t), round(14 + 190 * t), round(52 + 150 * t), 255)
+            big = square.resize((side * k, side * k), Image.NEAREST)
+            icon.alpha_composite(big, ((32 - big.width) // 2, (32 - big.height) // 2))
+            buf = io.BytesIO()
+            icon.save(buf, 'PNG')
+            self.write(f'{NS}_icon.png', buf.getvalue())
         else:
             raise SystemExit('dark torch texture missing: no mod icon')
         if preview:
@@ -528,6 +547,10 @@ def main(argv):
             tags['washed_away_by_fluids'].append(f'{NS}:{washed}')
     for tag, values in tags.items():
         b.write(f'data/minecraft/tags/block/{tag}.json', {"replace": False, "values": values})
+    import dark_armor
+    armor_shown = dark_armor.build(b, src)
+    if preview:
+        sheet(armor_shown, preview.replace('.png', '-armor.png'))
     b.emit_textures(preview)
     print(f'dark_assets: {len(twins)} twins, {len(b.models)} models, {len(b.textures)} textures, {len(b.written)} files')
 

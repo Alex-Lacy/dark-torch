@@ -44,6 +44,16 @@ jobs:
             echo "$a: ${v:-not found}"
             [ -n "$v" ] && curl -sfL -o "build/extra/$a-$v.jar" "https://maven.blamejared.com/mezz/jei/$a/$v/$a-$v.jar" || true
           done
+          # Curios, for the optional halo and wing slots: the mod itself and its maven listing.
+          url=$(curl -sf "https://api.modrinth.com/v2/project/curios/version?loaders=%5B%22neoforge%22%5D&game_versions=%5B%2226.3%22%5D" \
+            | python3 -c "import sys,json; d=json.load(sys.stdin); print(d[0]['files'][0]['url'] if d else '')") || true
+          echo "curios: ${url:-none for 26.3}"
+          [ -n "$url" ] && curl -sfL -o "build/extra/curios.jar" "$url" || true
+          curl -sf "https://maven.theillusivec4.top/top/theillusivec4/curios/curios-neoforge/maven-metadata.xml" | grep -oE '<version>[^<]*26[^<]*' | tail -5 || echo "curios maven: unreachable"
+          if [ -f build/extra/curios.jar ]; then
+            unzip -Z1 build/extra/curios.jar | grep -E '^data/|^assets/curios/(textures/slot|lang/en_us)' | head -80
+            for f in $(unzip -Z1 build/extra/curios.jar | grep -E '^data/curios/curios/(entities|slots)/.*json$' | head -20); do echo "== $f"; unzip -p build/extra/curios.jar "$f"; echo; done
+          fi
           ls -la build/extra
       - name: Find True Darkness style mods for 26.3
         run: |

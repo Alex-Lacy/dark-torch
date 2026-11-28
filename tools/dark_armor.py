@@ -1,0 +1,203 @@
+"""
+Dark and abyssal looks for the vanilla armor sets, made from the vanilla textures at build time
+(called from dark_assets.py; nothing from Minecraft is stored in the repository).
+
+  dark     the armor keeps its shape and shading but sinks to a cold violet-grey.
+  abyssal  near black, its edges and highlights burning violet. Netherite also gets glowing veins.
+
+Writes, for each material and tier, an equipment asset (darktorch:dark_iron, ...) with its worn textures,
+and replaces each vanilla armor item's definition with one that picks the dark or abyssal icon by the
+darktorch:darkened component (falling back to vanilla's own, trims and all).
+"""
+import io, random, zlib
+from PIL import Image
+
+NS = 'darktorch'
+# equipment asset -> item prefix, pieces
+MATERIALS = [
+    ('leather', 'leather', ('helmet', 'chestplate', 'leggings', 'boots')),
+    ('chainmail', 'chainmail', ('helmet', 'chestplate', 'leggings', 'boots')),
+    ('iron', 'iron', ('helmet', 'chestplate', 'leggings', 'boots')),
+    ('gold', 'golden', ('helmet', 'chestplate', 'leggings', 'boots')),
+    ('diamond', 'diamond', ('helmet', 'chestplate', 'leggings', 'boots')),
+    ('netherite', 'netherite', ('helmet', 'chestplate', 'leggings', 'boots')),
+    ('copper', 'copper', ('helmet', 'chestplate', 'leggings', 'boots')),
+    ('turtle_scute', 'turtle', ('helmet',)),
+]
+TIERS = (('dark_', 1), ('abyssal_', 2))
+WORN_LAYERS = ('humanoid', 'humanoid_baby', 'humanoid_leggings')
+
+
+def lum(r, g, b):
+    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255.0
+
+
+def dark_px(r, g, b):
+    """Shading kept, warmth gone, sunk towards cold violet."""
+    grey = lum(r, g, b) * 255
+    r2, g2, b2 = [c * 0.35 + grey * 0.65 for c in (r, g, b)]
+    return tuple(max(0, min(255, round(c))) for c in (r2 * 0.5 + 12, g2 * 0.4 + 5, b2 * 0.58 + 22))
+
+
+def dark(img, seed):
+    img = img.convert('RGBA')
+    px = img.load()
+    for y in range(img.height):
+        for x in range(img.width):
+            r, g, b, a = px[x, y]
+            if a:
+                px[x, y] = dark_px(r, g, b) + (a,)
+    return img
+
+
+def edge(px, w, h, x, y):
+    return any(not (0 <= x + dx < w and 0 <= y + dy < h) or px[x + dx, y + dy][3] == 0
+               for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+
+
+def local(px, w, h, x, y):
+    """Mean brightness of the opaque pixels round (x, y)."""
+    ls = [lum(*px[x + dx, y + dy][:3]) for dx in (-1, 0, 1) for dy in (-1, 0, 1)
+          if (dx or dy) and 0 <= x + dx < w and 0 <= y + dy < h and px[x + dx, y + dy][3]]
+    return sum(ls) / len(ls) if ls else 0
+
+
+def abyssal(img, seed, veins=False, icon=False):
+    img = img.convert('RGBA')
+    src = img.copy()
+    sp, px = src.load(), img.load()
+    w, h = img.size
+    ls = sorted(lum(*sp[x, y][:3]) for y in range(h) for x in range(w) if sp[x, y][3])
+    if not ls:
+        return img
+    hi = ls[int(len(ls) * 0.7)]
+    rim = (150, 80, 240) if icon else (96, 42, 168)
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = sp[x, y]
+            if not a:
+                continue
+            l = lum(r, g, b)
+            if edge(sp, w, h, x, y):
+                px[x, y] = rim + (a,)
+            elif l >= hi and l > 0.25 and l > local(sp, w, h, x, y) + 0.04:
+                # The armor's own highlights burn violet, brighter the brighter they were.
+                k = min(1.0, (l - hi) / max(0.05, 1 - hi))
+                px[x, y] = (round(120 + 80 * k), round(60 + 80 * k), round(205 + 50 * k), a)
+            else:
+                d = dark_px(r, g, b)
+                px[x, y] = tuple(round(c * 0.38) for c in d) + (a,)
+    if veins:
+        # Cracks of violet fire running through the plates.
+        rnd = random.Random(seed)
+        opaque = [(x, y) for y in range(h) for x in range(w) if sp[x, y][3] and not edge(sp, w, h, x, y)]
+        for _ in range(3 if icon else 14):
+            if not opaque:
+                break
+            x, y = rnd.choice(opaque)
+            dx, dy = rnd.choice(((1, 0), (-1, 0), (0, 1), (0, -1)))
+            for _ in range(rnd.randint(3, 5) if icon else rnd.randint(5, 12)):
+                if not (0 <= x < w and 0 <= y < h) or not sp[x, y][3]:
+                    break
+                px[x, y] = (236, 150, 255, 255)
+                if rnd.random() < 0.4:
+                    dx, dy = rnd.choice(((dx, dy), (dy, dx), (-dy, -dx)))
+                x, y = x + dx, y + dy
+    return img
+
+
+def look(img, tier, seed, netherite, icon):
+    return dark(img, seed) if tier == 'dark_' else abyssal(img, seed, veins=netherite, icon=icon)
+
+
+def png(img):
+    buf = io.BytesIO()
+    img.save(buf, 'PNG')
+    return buf.getvalue()
+
+
+def strip(ref):
+    return ref.split(':', 1)[1] if ':' in ref else ref
+
+
+def build(b, src, preview=None):
+    """b: dark_assets Builder (for write), src: its Source."""
+    shown = []
+    for mat, prefix, pieces in MATERIALS:
+        eq = src.json(f'assets/minecraft/equipment/{mat}.json')
+        if eq is None:
+            raise SystemExit(f'missing vanilla equipment {mat}')
+        for tier, _ in TIERS:
+            out = {'layers': {}}
+            for layer, entries in eq['layers'].items():
+                if layer not in WORN_LAYERS:
+                    continue
+                new = []
+                for entry in entries:
+                    tex = strip(entry['texture'])
+                    raw = src.read(f'assets/minecraft/textures/entity/equipment/{layer}/{tex}.png')
+                    if raw is None:
+                        raise SystemExit(f'missing vanilla armor texture {layer}/{tex}')
+                    img = look(Image.open(io.BytesIO(raw)), tier, zlib.crc32(f'{mat}/{layer}/{tex}'.encode()), mat == 'netherite', False)
+                    b.write(f'assets/{NS}/textures/entity/equipment/{layer}/{tier}{tex}.png', png(img))
+                    if layer == 'humanoid' and tex == mat:
+                        shown.append((f'{tier}{mat} worn', Image.open(io.BytesIO(raw)).convert('RGBA'), img))
+                    e = dict(entry)
+                    e['texture'] = f'{NS}:{tier}{tex}'
+                    new.append(e)
+                out['layers'][layer] = new
+            if 'trim_overrides' in eq:
+                out['trim_overrides'] = eq['trim_overrides']
+            b.write(f'assets/{NS}/equipment/{tier}{mat}.json', out)
+        for piece in pieces:
+            item = f'{prefix}_{piece}'
+            definition = src.json(f'assets/minecraft/items/{item}.json')
+            if definition is None:
+                raise SystemExit(f'missing vanilla item definition {item}')
+            cases = []
+            for tier, value in TIERS:
+                cases.append({'when': value, 'model': rewrite(b, src, definition['model'], tier, mat == 'netherite', shown)})
+            b.write(f'assets/minecraft/items/{item}.json', {'model': {
+                'type': 'minecraft:select', 'property': 'minecraft:component', 'component': f'{NS}:darkened',
+                'cases': cases, 'fallback': definition['model']}})
+    return shown
+
+
+def rewrite(b, src, node, tier, netherite, shown, done=set()):
+    """A copy of an item model tree pointing at dark models; writes those models and their textures."""
+    if isinstance(node, list):
+        return [rewrite(b, src, n, tier, netherite, shown) for n in node]
+    if not isinstance(node, dict):
+        return node
+    out = {k: rewrite(b, src, v, tier, netherite, shown) for k, v in node.items()}
+    if node.get('type') == 'minecraft:model':
+        path = strip(node['model'])               # item/netherite_chestplate_quartz_trim
+        head, tail = path.rsplit('/', 1)
+        out['model'] = f'{NS}:{head}/{tier}{tail}'
+        if (path, tier) not in done:
+            done.add((path, tier))
+            m = src.json(f'assets/minecraft/models/{path}.json')
+            if m is None:
+                raise SystemExit(f'missing vanilla model {path}')
+            m = dict(m)
+            textures = dict(m.get('textures', {}))
+            for key, ref in textures.items():
+                tex = strip(ref)
+                if not tex.startswith('item/') or tex.startswith('trims/'):
+                    continue   # trims keep their own colours
+                th, tt = tex.rsplit('/', 1)
+                textures[key] = f'{NS}:{th}/{tier}{tt}'
+                if (tex, tier) not in done:
+                    done.add((tex, tier))
+                    raw = src.read(f'assets/minecraft/textures/{tex}.png')
+                    if raw is None:
+                        raise SystemExit(f'missing vanilla texture {tex}')
+                    before = Image.open(io.BytesIO(raw)).convert('RGBA')
+                    img = look(before, tier, zlib.crc32(f'{tex}/{tier}'.encode()), netherite, True)
+                    b.write(f'assets/{NS}/textures/{th}/{tier}{tt}.png', png(img))
+                    shown.append((f'{tier}{tt}', before, img))
+            m['textures'] = textures
+            if 'parent' in m and not ':' in m['parent']:
+                m['parent'] = 'minecraft:' + m['parent']
+            b.write(f'assets/{NS}/models/{head}/{tier}{tail}.json', m)
+    return out

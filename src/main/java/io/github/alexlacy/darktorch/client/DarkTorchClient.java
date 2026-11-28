@@ -19,6 +19,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import io.github.alexlacy.darktorch.block.Absorption;
 import io.github.alexlacy.darktorch.block.DarkSource;
 import io.github.alexlacy.darktorch.block.VoidMotes;
+import io.github.alexlacy.darktorch.core.DarkCube;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
@@ -186,6 +187,31 @@ public final class DarkTorchClient {
     /** How far away moving darkness (mobs, armor, dropped items) is drawn, and how many at once. */
     private static final int AURA_RANGE = 64, MAX_AURAS = 24;
 
+    /** Strength of the small abyss a held corrupted singularity tears round its holder: black a block or two out, fading by five. */
+    private static final int CORRUPT_HOLE = 6;
+
+    private static boolean carries(Player player, net.minecraft.world.item.Item item) {
+        var inv = player.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) if (inv.getItem(i).is(item)) return true;
+        return false;
+    }
+
+    /**
+     * Abyssal armor wraps its wearer in a shroud of black fog, thicker with each abyssal piece. Round your
+     * own player it keeps low and back from the eyes, so it never fills the view.
+     */
+    private static void shroud(Minecraft mc, ClientLevel level, LivingEntity e, int abyssalPieces) {
+        var random = level.getRandom();
+        boolean self = e == mc.player && mc.options.getCameraType().isFirstPerson();
+        if (random.nextFloat() >= 0.18f * abyssalPieces) return;
+        double r = (self ? 1.3 : 0.5) + random.nextDouble() * 0.7;
+        double theta = random.nextDouble() * Math.PI * 2;
+        double ox = r * Math.cos(theta), oz = r * Math.sin(theta);
+        double oy = random.nextDouble() * e.getBbHeight() * (self ? 0.5 : 0.9);
+        level.addParticle(ModParticles.VOID_FOG.get(), e.getX() + ox, e.getY() + oy, e.getZ() + oz, ox, 0, oz);
+        if (random.nextFloat() < 0.5f) VoidMotes.vortex(level, random, 4 + abyssalPieces * 2, e.getX(), e.getY() + e.getBbHeight() * 0.5, e.getZ());
+    }
+
     /** The darkness a held stack carries (0 if it isn't a dark item). */
     private static BlockState heldDark(ItemStack stack) {
         return stack.getItem() instanceof BlockItem bi && bi.getBlock() instanceof DarkSource
@@ -204,19 +230,32 @@ public final class DarkTorchClient {
         if (level == null || mc.isPaused()) return;
         DarknessField field = DarknessField.of(level);
         IntOpenHashSet holding = new IntOpenHashSet();
+        net.minecraft.world.item.Item corrupted = io.github.alexlacy.darktorch.ModBlocks.CORRUPTED_SINGULARITY.get().asItem();
         for (Player player : level.players()) {
             int strength = 0;
+            boolean corruptHeld = false;
             for (ItemStack stack : new ItemStack[] {player.getMainHandItem(), player.getOffhandItem()}) {
                 BlockState s = heldDark(stack);
                 if (s == null) continue;
                 strength = Math.max(strength, Absorption.of(s));
+                if (stack.is(corrupted)) corruptHeld = true;
             }
+            // A corrupted singularity darkens round you from anywhere in your inventory (only your own
+            // inventory is known here; other players' show once it's in a hand).
+            if (!corruptHeld && strength < DarkCube.MAX_STRENGTH && carries(player, corrupted)) strength = DarkCube.MAX_STRENGTH;
             if (strength <= 0) continue;
             // Held, even an abyssal item only drinks light: a blackout core round your own head would blind you.
+            // The corrupted singularity is the exception: in hand it tears a small abyss round whoever holds it.
             Vec3 eye = player.getEyePosition();
+            int ex = (int) Math.floor(eye.x), ey = (int) Math.floor(eye.y - 0.4), ez = (int) Math.floor(eye.z);
             if (DarkArmor.strength(player) < strength) {
                 holding.add(player.getId());
-                field.carry(player.getId(), (int) Math.floor(eye.x), (int) Math.floor(eye.y - 0.4), (int) Math.floor(eye.z), strength, false);
+                field.carry(player.getId(), ex, ey, ez, strength, false);
+            }
+            if (corruptHeld) {
+                int hole = -1 - player.getId();
+                holding.add(hole);
+                field.carry(hole, ex, ey, ez, CORRUPT_HOLE, true);
             }
             // A small vortex round the hand, except your own in first person, where it would fill the view.
             if (player != mc.player || !mc.options.getCameraType().isFirstPerson()) {
@@ -230,7 +269,12 @@ public final class DarkTorchClient {
             Vec3 me = mc.player.position();
             java.util.List<Entity> near = new java.util.ArrayList<>();
             for (Entity e : level.entitiesForRendering()) {
-                if (holding.contains(e.getId()) || e.distanceToSqr(me) > AURA_RANGE * AURA_RANGE) continue;
+                if (e.distanceToSqr(me) > AURA_RANGE * AURA_RANGE) continue;
+                if (e instanceof LivingEntity living && e.distanceToSqr(me) < 48 * 48) {
+                    int deep = DarkArmor.abyssalPieces(living);
+                    if (deep > 0) shroud(mc, level, living, deep);
+                }
+                if (holding.contains(e.getId())) continue;
                 if (e instanceof LivingEntity || e instanceof ItemEntity) near.add(e);
             }
             near.sort(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(me)));

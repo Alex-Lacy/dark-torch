@@ -319,7 +319,7 @@ public final class DarkTorchGameTests {
         }
     }
 
-    /** Dark water and brightwater lose a level a block and look four blocks for a drop, as water does (so they stop). */
+    /** Dark water and brightwater lose a level a block, as water does (so they stop), and look five blocks for a drop (water four). */
     static void watersSpread(GameTestHelper helper) {
         try {
             var dropOff = net.minecraft.world.level.material.FlowingFluid.class.getDeclaredMethod("getDropOff", net.minecraft.world.level.LevelReader.class);
@@ -331,7 +331,7 @@ public final class DarkTorchGameTests {
                     io.github.alexlacy.darktorch.DarkFluids.FLOWING_BRIGHTWATER.get()}) {
                 int d = (int) dropOff.invoke(f, helper.getLevel()), sl = (int) slope.invoke(f, helper.getLevel());
                 check(helper, d == 1, f + " should lose one level a block, lost " + d);
-                check(helper, sl == 4, f + " should look 4 blocks for a drop, looked " + sl);
+                check(helper, sl == 5, f + " should look 5 blocks for a drop, looked " + sl);
             }
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
@@ -416,7 +416,7 @@ public final class DarkTorchGameTests {
             }
             String counts = "water " + n[0] + ", dark water " + n[1] + ", brightwater " + n[2];
             DarkTorchMod.LOGGER.info("Downhill pour: {}", counts);
-            check(helper, n[1] <= n[0] * 1.25 + 4 && n[2] <= n[0] * 1.25 + 4, "the dark waters should cover a hill about as water does: " + counts);
+            check(helper, n[1] <= n[0] * 1.5 + 8 && n[2] <= n[0] * 1.5 + 8, "the dark waters should cover a hill about as water does: " + counts);
             helper.succeed();
         });
     }

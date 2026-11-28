@@ -126,6 +126,67 @@ def singularity_block(corrupt=False):
     return img
 
 
+GLITCH_FRAMES = 16
+
+
+def corrupted_frames():
+    """
+    The corrupted orb, scrambling like its name: a vertical strip of frames, each the static torn a new
+    way (rows slid sideways, colour channels pulled apart, blocks of noise, now and then a frame inverted).
+    Only the middle 6x6 shows on the orb, so the tears are packed into it.
+    """
+    base = singularity_block(True)
+    rnd = random.Random(23)
+    strip = Image.new('RGBA', (16, 16 * GLITCH_FRAMES), (0, 0, 0, 255))
+    for f in range(GLITCH_FRAMES):
+        img = base.copy()
+        bp, px = base.load(), img.load()
+        calm = f % 4 == 0   # every fourth frame nearly holds still, so the eye catches the jumps
+        # Rows slid sideways in bands.
+        y = 0
+        while y < 16:
+            band = rnd.randint(1, 3)
+            shift = 0 if calm and rnd.random() < 0.8 else rnd.choice((-3, -2, -1, 1, 2, 3, 0))
+            for yy in range(y, min(16, y + band)):
+                for x in range(16):
+                    px[x, yy] = bp[(x - shift) % 16, yy]
+            y += band
+        # Colour channels pulled apart: red one way, blue the other.
+        if not calm:
+            split = rnd.choice((1, 2))
+            src = img.copy().load()
+            for yy in range(16):
+                for x in range(16):
+                    r = src[(x - split) % 16, yy][0]
+                    b = src[(x + split) % 16, yy][2]
+                    g = src[x, yy][1]
+                    px[x, yy] = (r, g, b, 255)
+        # A block or two of fresh noise.
+        for _ in range(0 if calm else rnd.randint(1, 3)):
+            w, h = rnd.randint(2, 5), rnd.randint(1, 3)
+            x0, y0 = rnd.randint(3, 12 - w), rnd.randint(3, 12 - h)
+            pal = rnd.choice(((220, 30, 60), (180, 110, 255), (255, 255, 255), (0, 0, 0), (40, 255, 210)))
+            for yy in range(y0, y0 + h):
+                for x in range(x0, x0 + w):
+                    if rnd.random() < 0.7:
+                        px[x, yy] = pal + (255,)
+        # Now and then the whole thing flips negative for a frame.
+        if f in (6, 13):
+            for yy in range(16):
+                for x in range(16):
+                    r, g, b, a = px[x, yy]
+                    px[x, yy] = (255 - r, 255 - g, 255 - b, a)
+        strip.paste(img, (0, 16 * f))
+    return strip
+
+
+def corrupted_mcmeta():
+    # Uneven timing: stutters and holds, never a steady loop.
+    rnd = random.Random(29)
+    frames = [{"index": i, "time": rnd.choice((1, 1, 2, 2, 3, 5))} for i in range(GLITCH_FRAMES)]
+    return {"animation": {"frames": frames}}
+
+
 def wool(abyssal):
     rnd = random.Random(11 if abyssal else 5)
     img = Image.new('RGBA', (16, 16))
@@ -191,7 +252,7 @@ OUTPUTS = {
     ITEM + 'dark_striker.png': lambda: striker(PURPLE, DEEP),
     ITEM + 'abyssal_striker.png': lambda: striker(GLOW, PURPLE),
     BLOCK + 'darkness_singularity.png': singularity_block,
-    BLOCK + 'corrupted_singularity.png': lambda: singularity_block(True),
+    BLOCK + 'corrupted_singularity.png': corrupted_frames,
     BLOCK + 'micro_sun.png': micro_sun,
     BLOCK + 'dark_wool.png': lambda: wool(False),
     BLOCK + 'abyssal_wool.png': lambda: wool(True),
@@ -202,7 +263,10 @@ if __name__ == '__main__':
     for path, fn in OUTPUTS.items():
         im = fn()
         im.save(path)
-        imgs.append(im)
+        imgs.append(im.crop((0, 0, 16, 16)))
+    import json
+    with open(BLOCK + 'corrupted_singularity.png.mcmeta', 'w') as fh:
+        json.dump(corrupted_mcmeta(), fh, indent=2)
     if len(sys.argv) > 1:
         sheet = Image.new('RGBA', (len(imgs) * 136, 136), (139, 139, 139, 255))
         for i, im in enumerate(imgs):

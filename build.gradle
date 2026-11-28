@@ -211,7 +211,7 @@ tasks.named('test', Test).configure {
 var generateDarkAssets = tasks.register('generateDarkAssets', Exec) {
     dependsOn 'createMinecraftArtifacts'
     var outDir = layout.buildDirectory.dir('generated/dark-assets')
-    inputs.files('tools/dark_assets.py', 'tools/twins.txt')
+    inputs.files('tools/dark_assets.py', 'tools/dark_armor.py', 'tools/twins.txt')
     outputs.dir outDir
     var artifacts = layout.buildDirectory.dir('moddev/artifacts').get().asFile.absolutePath
     var gradleCaches = new File(gradle.gradleUserHomeDir, 'caches').absolutePath

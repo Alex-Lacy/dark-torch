@@ -73,14 +73,14 @@ public final class DarkFluids {
     private static BaseFlowingFluid.Properties brightProps() {
         // It doesn't make new sources: every pool of it was carried there.
         return new BaseFlowingFluid.Properties(BRIGHTWATER_TYPE, BRIGHTWATER, FLOWING_BRIGHTWATER).bucket(BRIGHTWATER_BUCKET).block(BRIGHTWATER_BLOCK)
-                .tickRate(5).slopeFindDistance(4).levelDecreasePerBlock(1);
+                .tickRate(4).slopeFindDistance(5).levelDecreasePerBlock(1);
     }
 
-    // Water's pace and reach, spelled out: left to the defaults, the waters never lost depth as they
-    // spread and ran on across the whole landscape.
+    // A touch more flowing than water: a little quicker, and they look a block further for a drop to run
+    // down to. They still lose a level a block, so on flat ground they stop where water does.
     private static BaseFlowingFluid.Properties waterProps() {
         return new BaseFlowingFluid.Properties(DARK_WATER_TYPE, DARK_WATER, FLOWING_DARK_WATER).bucket(DARK_WATER_BUCKET).block(DARK_WATER_BLOCK)
-                .tickRate(5).slopeFindDistance(4).levelDecreasePerBlock(1);
+                .tickRate(4).slopeFindDistance(5).levelDecreasePerBlock(1);
     }
 
     private static BaseFlowingFluid.Properties lavaProps() {

@@ -5,6 +5,9 @@ modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
 logoFile="${mod_id}_logo.png"
+logoBlur=false
+iconFile="${mod_id}_icon.png"
+iconBlur=false
 description='''
 Dark twins of every light source: each drinks as much light as its twin gives. Darkness Matter drops rarely from hostile mobs.
 '''

@@ -16,6 +16,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.equipment.Equippable;
+import net.minecraft.world.item.equipment.EquipmentAsset;
+import net.minecraft.world.item.equipment.EquipmentAssets;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -78,12 +82,46 @@ public final class DarkArmor {
             for (net.minecraft.world.item.Item[] set : sets) {
                 for (net.minecraft.world.item.Item piece : set) {
                     ItemStack stack = new ItemStack(piece);
-                    stack.set(TIER.get(), tier);
+                    darken(stack, tier);
                     out.add(stack);
                 }
             }
         }
         return out;
+    }
+
+    /** The vanilla armor looks that have dark and abyssal versions (assets/darktorch/equipment/dark_*.json, abyssal_*.json). */
+    private static final java.util.Map<ResourceKey<EquipmentAsset>, String> LOOKS = java.util.Map.of(
+            EquipmentAssets.LEATHER, "leather", EquipmentAssets.COPPER, "copper", EquipmentAssets.CHAINMAIL, "chainmail",
+            EquipmentAssets.IRON, "iron", EquipmentAssets.GOLD, "gold", EquipmentAssets.DIAMOND, "diamond",
+            EquipmentAssets.TURTLE_SCUTE, "turtle_scute", EquipmentAssets.NETHERITE, "netherite");
+    /** Every dark or abyssal look, back to the vanilla name it was made from. */
+    private static final java.util.Map<ResourceKey<EquipmentAsset>, String> DARK_LOOKS = new java.util.HashMap<>();
+
+    static {
+        for (String name : LOOKS.values()) {
+            DARK_LOOKS.put(look("dark_" + name), name);
+            DARK_LOOKS.put(look("abyssal_" + name), name);
+        }
+    }
+
+    private static ResourceKey<EquipmentAsset> look(String path) {
+        return ResourceKey.create(EquipmentAssets.ROOT_ID, Identifier.fromNamespaceAndPath(DarkTorchMod.MODID, path));
+    }
+
+    /**
+     * Darkens a piece to a tier: the tier component, and (for vanilla materials) the dark or abyssal look when
+     * worn. Everything else on the stack (enchantments, trims, damage, name) stays as it was.
+     */
+    public static void darken(ItemStack stack, int tier) {
+        stack.set(TIER.get(), tier);
+        Equippable e = stack.get(DataComponents.EQUIPPABLE);
+        if (e == null || e.assetId().isEmpty()) return;
+        String name = LOOKS.get(e.assetId().get());
+        if (name == null) name = DARK_LOOKS.get(e.assetId().get());
+        if (name == null) return;   // modded armor keeps its own look
+        stack.set(DataComponents.EQUIPPABLE, new Equippable(e.slot(), e.equipSound(), java.util.Optional.of(look((tier == ABYSSAL ? "abyssal_" : "dark_") + name)),
+                e.cameraOverlay(), e.allowedEntities(), e.dispensable(), e.swappable(), e.damageOnHurt(), e.equipOnInteract(), e.canBeSheared(), e.shearingSound()));
     }
 
     /** True for anything worn in a head, chest, legs or feet slot. */
@@ -112,6 +150,13 @@ public final class DarkArmor {
         int min = ABYSSAL;
         for (EquipmentSlot s : SLOTS) min = Math.min(min, tier(entity.getItemBySlot(s)));
         return min;
+    }
+
+    /** Abyssal pieces worn (0..4). */
+    public static int abyssalPieces(LivingEntity entity) {
+        int n = 0;
+        for (EquipmentSlot s : SLOTS) if (tier(entity.getItemBySlot(s)) == ABYSSAL) n++;
+        return n;
     }
 
     public static boolean anyAbyssal(LivingEntity entity) {

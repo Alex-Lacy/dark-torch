@@ -47,7 +47,7 @@ public class DarkenArmorRecipe extends CustomRecipe {
         int tier = tier(input);
         if (tier == 0) return ItemStack.EMPTY;
         ItemStack out = input.getItem(1, 1).copyWithCount(1);
-        out.set(DarkArmor.TIER.get(), tier);
+        DarkArmor.darken(out, tier);
         return out;
     }
 
