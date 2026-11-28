@@ -1,5 +1,2 @@
-method:net/minecraft/client/renderer/block/FluidModel$Unbaked:bake
-code:net/minecraft/client/renderer/block/FluidModel$Unbaked
-find:FluidStateModel
-find:Fluids
-impl:FluidTintSource
+code:net/minecraft/client/renderer/block/FluidStateModelSet
+method:net/minecraft/client/renderer/block/FluidRenderer:tesselate
