@@ -1,17 +1,7 @@
-find:WitherBoss
-find:WitherRender
-find:WitherBossRender
-find:ToolMaterial
-grep:net/minecraft/world/item/Item$Properties:public
-grep:net/minecraft/world/item/Item:hurtEnemy|postHurtEnemy|inventoryTick|appendHoverText
-net/minecraft/world/item/ToolMaterial
-net/minecraft/world/item/equipment/Equippable$Builder
-grep:net/minecraft/world/item/equipment/EquipmentAssets:public
-grep:net/minecraft/core/component/DataComponents:GLIDER|UNBREAKABLE|ENCHANTMENT_GLINT
-net/neoforged/neoforge/event/entity/player/PlayerInteractEvent$RightClickBlock
-grep:net/neoforged/neoforge/event/entity/player/PlayerInteractEvent:public
-grep:net/minecraft/world/entity/player/Abilities:mayfly|flying|public
-grep:net/minecraft/world/entity/player/Player:getAbilities|onUpdateAbilities
-net/minecraft/world/level/block/BonemealableBlock
-grep:net/minecraft/world/entity/LivingEntity:isInvertedHealAndHarm|getType|heal\(|addEffect
-grep:net/minecraft/world/effect/MobEffects:public
+net/minecraft/world/entity/boss/wither/WitherBoss
+net/minecraft/client/renderer/entity/WitherBossRenderer
+net/minecraft/world/level/block/BonemealSource
+grep:net/minecraft/world/entity/LivingEntity:isInvertedHealAndHarm|public void heal|public boolean addEffect
+grep:net/minecraft/world/entity/Entity:public boolean isInWater|isInFluidType|getFluidTypeHeight
+grep:net/minecraft/tags/EntityTypeTags:UNDEAD|SENSITIVE_TO_SMITE
+grep:net/minecraft/world/entity/EntityType:WITHER
