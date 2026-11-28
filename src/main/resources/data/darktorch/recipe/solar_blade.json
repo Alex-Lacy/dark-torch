@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "GUG",
+    "GAG",
+    " N "
+  ],
+  "key": {
+    "G": "minecraft:gold_block",
+    "U": "darktorch:universal_essence",
+    "A": "darktorch:angel_core",
+    "N": "minecraft:netherite_sword"
+  },
+  "result": {
+    "id": "darktorch:solar_blade",
+    "count": 1
+  }
+}

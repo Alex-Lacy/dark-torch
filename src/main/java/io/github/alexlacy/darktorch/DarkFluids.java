@@ -44,10 +44,22 @@ public final class DarkFluids {
             .canPushEntity(true).density(3000).viscosity(6000).temperature(1300).motionScale(0.0023333333333333335)
             .sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL_LAVA).sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY_LAVA)));
 
+    /** Brightwater: holy water, the light-giving opposite of dark water. Heals the living, burns the undead. */
+    public static final DeferredHolder<FluidType, FluidType> BRIGHTWATER_TYPE = TYPES.register("brightwater", () -> new FluidType(FluidType.Properties.create()
+            .descriptionId("block.darktorch.brightwater").canSwim(true).canDrown(true).canExtinguish(true).canHydrate(true).supportsBoating(true)
+            .canConvertToSource(false).fallDistanceModifier(0f).motionScale(0.014).lightLevel(15)
+            .sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL).sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY)));
+
     public static final DeferredHolder<Fluid, BaseFlowingFluid.Source> DARK_WATER = FLUIDS.register("dark_water", () -> new BaseFlowingFluid.Source(waterProps()));
     public static final DeferredHolder<Fluid, BaseFlowingFluid.Flowing> FLOWING_DARK_WATER = FLUIDS.register("flowing_dark_water", () -> new BaseFlowingFluid.Flowing(waterProps()));
     public static final DeferredHolder<Fluid, BaseFlowingFluid.Source> DARK_LAVA = FLUIDS.register("dark_lava", () -> new BaseFlowingFluid.Source(lavaProps()));
     public static final DeferredHolder<Fluid, BaseFlowingFluid.Flowing> FLOWING_DARK_LAVA = FLUIDS.register("flowing_dark_lava", () -> new BaseFlowingFluid.Flowing(lavaProps()));
+
+    public static final DeferredHolder<Fluid, BaseFlowingFluid.Source> BRIGHTWATER = FLUIDS.register("brightwater", () -> new BaseFlowingFluid.Source(brightProps()));
+    public static final DeferredHolder<Fluid, BaseFlowingFluid.Flowing> FLOWING_BRIGHTWATER = FLUIDS.register("flowing_brightwater", () -> new BaseFlowingFluid.Flowing(brightProps()));
+    public static final DeferredBlock<io.github.alexlacy.darktorch.endgame.BrightwaterBlock> BRIGHTWATER_BLOCK = ModBlocks.BLOCKS.register("brightwater",
+            key -> new io.github.alexlacy.darktorch.endgame.BrightwaterBlock(BRIGHTWATER.get(), BlockBehaviour.Properties.ofFullCopy(vanilla("water"))
+                    .setId(ResourceKey.create(Registries.BLOCK, key)).lightLevel(s -> 15).mapColor(MapColor.GOLD)));
 
     public static final DeferredBlock<DarkLiquidBlock> DARK_WATER_BLOCK = ModBlocks.BLOCKS.register("dark_water",
             key -> new DarkLiquidBlock(DARK_WATER.get(), vanilla("water"), 6, false, liquid(key, "water")));
@@ -56,6 +68,12 @@ public final class DarkFluids {
 
     public static final DeferredItem<BucketItem> DARK_WATER_BUCKET = bucket("dark_water_bucket", DARK_WATER);
     public static final DeferredItem<BucketItem> DARK_LAVA_BUCKET = bucket("dark_lava_bucket", DARK_LAVA);
+    public static final DeferredItem<BucketItem> BRIGHTWATER_BUCKET = bucket("brightwater_bucket", BRIGHTWATER);
+
+    private static BaseFlowingFluid.Properties brightProps() {
+        // It doesn't make new sources: every pool of it was carried there.
+        return new BaseFlowingFluid.Properties(BRIGHTWATER_TYPE, BRIGHTWATER, FLOWING_BRIGHTWATER).bucket(BRIGHTWATER_BUCKET).block(BRIGHTWATER_BLOCK);
+    }
 
     private static BaseFlowingFluid.Properties waterProps() {
         return new BaseFlowingFluid.Properties(DARK_WATER_TYPE, DARK_WATER, FLOWING_DARK_WATER).bucket(DARK_WATER_BUCKET).block(DARK_WATER_BLOCK);

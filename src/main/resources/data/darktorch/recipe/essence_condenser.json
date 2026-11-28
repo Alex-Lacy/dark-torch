@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ODO",
+    "DSD",
+    "OOO"
+  ],
+  "key": {
+    "O": "minecraft:crying_obsidian",
+    "D": "minecraft:diamond_block",
+    "S": "darktorch:singularity_core"
+  },
+  "result": {
+    "id": "darktorch:essence_condenser",
+    "count": 1
+  }
+}

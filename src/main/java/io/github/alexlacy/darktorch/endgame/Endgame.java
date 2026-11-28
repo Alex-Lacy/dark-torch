@@ -1,0 +1,122 @@
+package io.github.alexlacy.darktorch.endgame;
+
+import io.github.alexlacy.darktorch.DarkTorchMod;
+import io.github.alexlacy.darktorch.ModBlocks;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.util.Unit;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.ToolMaterial;
+import net.minecraft.world.item.equipment.EquipmentAsset;
+import net.minecraft.world.item.equipment.EquipmentAssets;
+import net.minecraft.world.item.equipment.Equippable;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/**
+ * The endgame: everything here asks for things from every corner of the world, so on a Dominion server,
+ * where each biome holds its own ores, woods and soils, it can only be reached by trade.
+ *
+ * - Essences: World (one of each ore), Grove (one log of each wood), Terra (one of each biome's soil).
+ * - Essence Condenser: a stack of World Essence and sixteen each of Grove and Terra make Universal Essence.
+ * - Abaddon: press a Micro Sun into a Corrupted Singularity to call it down. Drops Angel Cores.
+ * - Angel Core plus Universal Essence: the Solar and Abyssal Blades, the Halo of Flame, the Abyssal Halo
+ *   and Divine Wings.
+ * - On the side: Brightwater (holy water) and Blasphemous Soil (grows anything, in any light).
+ */
+public final class Endgame {
+    private Endgame() {}
+
+    public static final DeferredItem<Item> WORLD_ESSENCE = item("world_essence", Rarity.UNCOMMON, false);
+    public static final DeferredItem<Item> GROVE_ESSENCE = item("grove_essence", Rarity.UNCOMMON, false);
+    public static final DeferredItem<Item> TERRA_ESSENCE = item("terra_essence", Rarity.UNCOMMON, false);
+    public static final DeferredItem<Item> UNIVERSAL_ESSENCE = item("universal_essence", Rarity.EPIC, true);
+    public static final DeferredItem<Item> ANGEL_CORE = item("angel_core", Rarity.EPIC, true);
+
+    /** Universal Essence repairs the endgame gear. */
+    public static final TagKey<Item> REPAIRS = TagKey.create(Registries.ITEM, DarkTorchMod.id("repairs_endgame_gear"));
+    /** Beyond netherite: tougher, sharper, more enchantable. */
+    public static final ToolMaterial CELESTIAL = new ToolMaterial(BlockTags.INCORRECT_FOR_NETHERITE_TOOL, 4062, 10.0f, 5.0f, 22, REPAIRS);
+
+    public static final DeferredItem<BladeItem> SOLAR_BLADE = ModBlocks.ITEMS.registerItem("solar_blade", p -> new BladeItem(p, false),
+            p -> p.sword(CELESTIAL, 3.0f, -2.2f).fireResistant().rarity(Rarity.EPIC));
+    public static final DeferredItem<BladeItem> ABYSSAL_BLADE = ModBlocks.ITEMS.registerItem("abyssal_blade", p -> new BladeItem(p, true),
+            p -> p.sword(CELESTIAL, 3.0f, -2.2f).fireResistant().rarity(Rarity.EPIC));
+    public static final DeferredItem<Item> HALO_OF_FLAME = worn("halo_of_flame", EquipmentSlot.HEAD);
+    public static final DeferredItem<Item> ABYSSAL_HALO = worn("abyssal_halo", EquipmentSlot.HEAD);
+    public static final DeferredItem<Item> DIVINE_WINGS = worn("divine_wings", EquipmentSlot.CHEST);
+
+    public static final DeferredBlock<CondenserBlock> ESSENCE_CONDENSER = block("essence_condenser",
+            key -> new CondenserBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, key)).mapColor(MapColor.COLOR_PURPLE)
+                    .strength(5.0f, 1200f).requiresCorrectToolForDrops().sound(SoundType.LODESTONE).lightLevel(CondenserBlock::light)), Rarity.EPIC);
+    public static final DeferredBlock<BlasphemousSoilBlock> BLASPHEMOUS_SOIL = block("blasphemous_soil",
+            key -> new BlasphemousSoilBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, key)).mapColor(MapColor.CRIMSON_NYLIUM)
+                    .strength(0.6f).sound(SoundType.SOUL_SOIL).randomTicks()), Rarity.RARE);
+
+    public static final DeferredHolder<EntityType<?>, EntityType<Abaddon>> ABADDON = io.github.alexlacy.darktorch.ModEntities.TYPES.register("abaddon",
+            key -> EntityType.Builder.<Abaddon>of(Abaddon::new, MobCategory.MONSTER).sized(1.2f, 4.2f).fireImmune().clientTrackingRange(10)
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+
+    public static void register(IEventBus modBus, IEventBus gameBus) {
+        modBus.addListener(Endgame::attributes);
+        EndgameEvents.register(gameBus);
+    }
+
+    private static void attributes(EntityAttributeCreationEvent event) {
+        event.put(ABADDON.get(), WitherBoss.createAttributes().add(Attributes.MAX_HEALTH, Abaddon.HEALTH).add(Attributes.ARMOR, 10.0).build());
+    }
+
+    private static DeferredItem<Item> item(String id, Rarity rarity, boolean glint) {
+        DeferredItem<Item> i = ModBlocks.ITEMS.registerItem(id, Item::new, p -> {
+            p.rarity(rarity);
+            if (glint) p.component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true).fireResistant();
+            return p;
+        });
+        ModBlocks.addToTab(i);
+        return i;
+    }
+
+    @SuppressWarnings("unchecked")
+    static ResourceKey<EquipmentAsset> asset(String id) {
+        return ResourceKey.create((ResourceKey<net.minecraft.core.Registry<EquipmentAsset>>) (Object) EquipmentAssets.ROOT_ID, DarkTorchMod.id(id));
+    }
+
+    private static DeferredItem<Item> worn(String id, EquipmentSlot slot) {
+        DeferredItem<Item> i = ModBlocks.ITEMS.registerItem(id, Item::new, p -> {
+            p.stacksTo(1).fireResistant().rarity(Rarity.EPIC).component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
+                    .component(DataComponents.EQUIPPABLE, Equippable.builder(slot).setAsset(asset(id)).setEquipSound(SoundEvents.ARMOR_EQUIP_NETHERITE).build());
+            if (slot == EquipmentSlot.CHEST) p.component(DataComponents.GLIDER, Unit.INSTANCE);
+            return p;
+        });
+        ModBlocks.addToTab(i);
+        return i;
+    }
+
+    private static <B extends Block> DeferredBlock<B> block(String id, java.util.function.Function<net.minecraft.resources.Identifier, B> factory, Rarity rarity) {
+        DeferredBlock<B> b = ModBlocks.BLOCKS.register(id, factory);
+        ModBlocks.addToTab(ModBlocks.ITEMS.registerItem(id, p -> new BlockItem(b.get(), p), p -> p.useBlockDescriptionPrefix().rarity(rarity)));
+        return b;
+    }
+
+    /** Loads this class while the registers are open. */
+    public static void init() {}
+}

@@ -55,6 +55,7 @@ public final class DarkTorchClient {
     public static void fluidModels(net.neoforged.neoforge.client.event.RegisterFluidModelsEvent event) {
         event.register(fluidModel("dark_water", true), io.github.alexlacy.darktorch.DarkFluids.DARK_WATER, io.github.alexlacy.darktorch.DarkFluids.FLOWING_DARK_WATER);
         event.register(fluidModel("dark_lava", false), io.github.alexlacy.darktorch.DarkFluids.DARK_LAVA, io.github.alexlacy.darktorch.DarkFluids.FLOWING_DARK_LAVA);
+        event.register(fluidModel("brightwater", true), io.github.alexlacy.darktorch.DarkFluids.BRIGHTWATER, io.github.alexlacy.darktorch.DarkFluids.FLOWING_BRIGHTWATER);
     }
 
     private static net.minecraft.client.renderer.block.FluidModel.Unbaked fluidModel(String name, boolean translucent) {
@@ -146,6 +147,32 @@ public final class DarkTorchClient {
         event.setFarPlaneDistance(event.getFarPlaneDistance() + (3.5f - event.getFarPlaneDistance()) * k);
     }
 
+    /** Camera shake (0..1), set each tick by what's going on nearby and eased off. */
+    private static float shake;
+
+    /** Abaddon shakes the world while it gathers itself after being summoned, and as it dies. */
+    private static void shake(Minecraft mc, ClientLevel level) {
+        float target = 0f;
+        for (Entity e : level.entitiesForRendering()) {
+            if (!(e instanceof io.github.alexlacy.darktorch.endgame.Abaddon boss)) continue;
+            double d = Math.sqrt(boss.distanceToSqr(mc.player));
+            float near = (float) Math.max(0, 1 - d / 48);
+            if (boss.getInvulnerableTicks() > 0) target = Math.max(target, near * 0.6f);
+            if (boss.deathTime > 0) target = Math.max(target, near);
+        }
+        shake = Math.max(target, shake * 0.85f);
+    }
+
+    @SubscribeEvent
+    public static void cameraShake(ViewportEvent.ComputeCameraAngles event) {
+        if (shake < 0.01f) return;
+        double t = System.nanoTime() / 1e9;
+        float k = shake * 2.5f;
+        event.setYaw(event.getYaw() + (float) (Math.sin(t * 37) * k));
+        event.setPitch(event.getPitch() + (float) (Math.sin(t * 43 + 1) * k));
+        event.setRoll(event.getRoll() + (float) (Math.sin(t * 29 + 2) * k * 0.6));
+    }
+
     /** How far away moving darkness (mobs, armor, dropped items) is drawn, and how many at once. */
     private static final int AURA_RANGE = 64, MAX_AURAS = 24;
 
@@ -202,7 +229,7 @@ public final class DarkTorchClient {
                 if (carried >= MAX_AURAS) break;
                 int strength;
                 boolean abyssal;
-                if (e instanceof AbyssalSheep || e instanceof AbyssalCreeper) {
+                if (e instanceof AbyssalSheep || e instanceof AbyssalCreeper || e instanceof io.github.alexlacy.darktorch.endgame.Abaddon) {
                     strength = 15;
                     abyssal = true;
                 } else if (e instanceof DarkSheep || e instanceof DarkCreeper) {
@@ -226,7 +253,9 @@ public final class DarkTorchClient {
                 BlockPos at = BlockPos.containing(e.getX(), e.getY() + e.getBbHeight() * 0.5, e.getZ());
                 field.carry(e.getId(), at.getX(), at.getY(), at.getZ(), strength, abyssal);
             }
-            Abyss.setImmune(DarkArmor.setTier(mc.player) == DarkArmor.ABYSSAL);
+            boolean halo = mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(io.github.alexlacy.darktorch.endgame.Endgame.ABYSSAL_HALO.get());
+            Abyss.setImmune(halo ? 2 : DarkArmor.setTier(mc.player) == DarkArmor.ABYSSAL ? 1 : 0);
+            shake(mc, level);
         }
         field.keepCarried(holding);
         abyssFog(mc, level, field);

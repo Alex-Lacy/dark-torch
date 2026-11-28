@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "darktorch:grove_essence",
+    "darktorch:terra_essence",
+    "minecraft:soul_soil",
+    "minecraft:bone_block",
+    "darktorch:darkness_matter",
+    "minecraft:dirt",
+    "minecraft:dirt",
+    "minecraft:dirt",
+    "minecraft:dirt"
+  ],
+  "result": {
+    "id": "darktorch:blasphemous_soil",
+    "count": 4
+  }
+}

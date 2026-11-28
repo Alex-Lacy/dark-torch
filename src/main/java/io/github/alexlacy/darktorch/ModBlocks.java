@@ -157,6 +157,7 @@ public final class ModBlocks {
     static {
         // The fluids' blocks and buckets live in DarkFluids; load it while these registers are still open.
         DarkFluids.TYPES.getNamespace();
+        io.github.alexlacy.darktorch.endgame.Endgame.init();
     }
 
     public static void register(IEventBus modBus) {

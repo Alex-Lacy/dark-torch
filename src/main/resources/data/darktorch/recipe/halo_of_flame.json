@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "RUR",
+    "R R",
+    "RAR"
+  ],
+  "key": {
+    "R": "minecraft:blaze_rod",
+    "U": "darktorch:universal_essence",
+    "A": "darktorch:angel_core"
+  },
+  "result": {
+    "id": "darktorch:halo_of_flame",
+    "count": 1
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "FUF",
+    "FEF",
+    "FAF"
+  ],
+  "key": {
+    "F": "minecraft:feather",
+    "U": "darktorch:universal_essence",
+    "E": "minecraft:elytra",
+    "A": "darktorch:angel_core"
+  },
+  "result": {
+    "id": "darktorch:divine_wings",
+    "count": 1
+  }
+}

@@ -52,6 +52,9 @@ public final class DarkArmor {
         gameBus.addListener(DarkArmor::tooltip);
     }
 
+    private static final java.util.Set<String> ENDGAME_HINTS = java.util.Set.of("world_essence", "grove_essence", "terra_essence", "universal_essence",
+            "angel_core", "essence_condenser", "solar_blade", "abyssal_blade", "halo_of_flame", "abyssal_halo", "divine_wings", "blasphemous_soil", "brightwater_bucket");
+
     /** A how-to line for the ingredients whose use isn't shown by any recipe book. */
     private static String hint(ItemStack stack) {
         if (stack.is(io.github.alexlacy.darktorch.ModBlocks.DARK_WOOL.get().asItem()) || stack.is(io.github.alexlacy.darktorch.ModBlocks.DARK_CORE.get())
@@ -59,6 +62,10 @@ public final class DarkArmor {
             return "tooltip.darktorch.armor_hint";
         if (stack.is(io.github.alexlacy.darktorch.ModBlocks.DARKNESS_SINGULARITY.get().asItem())) return "tooltip.darktorch.singularity_hint";
         if (stack.is(io.github.alexlacy.darktorch.ModBlocks.MICRO_SUN.get().asItem())) return "tooltip.darktorch.sun_hint";
+        if (stack.is(io.github.alexlacy.darktorch.ModBlocks.CORRUPTED_SINGULARITY.get().asItem())) return "tooltip.darktorch.corrupted_hint";
+        var key = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
+        if (key != null && key.getNamespace().equals(io.github.alexlacy.darktorch.DarkTorchMod.MODID) && ENDGAME_HINTS.contains(key.getPath()))
+            return "tooltip.darktorch." + key.getPath();
         return null;
     }
 

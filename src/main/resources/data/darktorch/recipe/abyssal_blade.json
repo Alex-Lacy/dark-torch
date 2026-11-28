@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "CUC",
+    "CAC",
+    " N "
+  ],
+  "key": {
+    "C": "darktorch:abyssal_core",
+    "U": "darktorch:universal_essence",
+    "A": "darktorch:angel_core",
+    "N": "minecraft:netherite_sword"
+  },
+  "result": {
+    "id": "darktorch:abyssal_blade",
+    "count": 1
+  }
+}

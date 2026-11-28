@@ -29,6 +29,7 @@ public class DarkTorchMod {
         ModParticles.register(modBus);
         ModEntities.register(modBus);
         DarkFluids.register(modBus);
+        io.github.alexlacy.darktorch.endgame.Endgame.register(modBus, NeoForge.EVENT_BUS);
         io.github.alexlacy.darktorch.armor.DarkArmor.register(modBus, NeoForge.EVENT_BUS);
         io.github.alexlacy.darktorch.entity.MobEvents.register(NeoForge.EVENT_BUS);
         modBus.addListener(this::commonSetup);

@@ -1,0 +1,9 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "darktorch:halo_of_flame"
+      }
+    ]
+  }
+}

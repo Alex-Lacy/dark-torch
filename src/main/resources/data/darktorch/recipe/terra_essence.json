@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:sand",
+    "minecraft:red_sand",
+    "minecraft:terracotta",
+    "minecraft:snow_block",
+    "minecraft:mud",
+    "minecraft:moss_block",
+    "minecraft:packed_ice",
+    "minecraft:podzol",
+    "minecraft:mycelium"
+  ],
+  "result": {
+    "id": "darktorch:terra_essence",
+    "count": 1
+  }
+}

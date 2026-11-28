@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "#minecraft:oak_logs",
+    "#minecraft:spruce_logs",
+    "#minecraft:birch_logs",
+    "#minecraft:jungle_logs",
+    "#minecraft:acacia_logs",
+    "#minecraft:dark_oak_logs",
+    "#minecraft:mangrove_logs",
+    "#minecraft:cherry_logs",
+    "#minecraft:pale_oak_logs"
+  ],
+  "result": {
+    "id": "darktorch:grove_essence",
+    "count": 1
+  }
+}
