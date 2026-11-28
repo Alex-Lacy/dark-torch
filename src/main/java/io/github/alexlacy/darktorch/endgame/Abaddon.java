@@ -81,7 +81,15 @@ public class Abaddon extends Monster {
     public static final float ECLIPSE_AT = 0.65f, SECOND_WATCH_AT = 0.45f, JUDGEMENT_AT = 0.30f;
     public static final float SHIELD_TAKEN = 0.25f, WINDOW_TAKEN = 1.5f, SOLAR_BONUS = 1.5f;
     public static final int AWAKEN_TICKS = 100, TRANSITION_TICKS = 60, DEATH_TICKS = 100, WIPE_TICKS = 1200, ENRAGE_AT = 12000;
-    public static final float GAZE_DAMAGE = 7f, WAVE_DAMAGE = 8f, SUNFALL_DAMAGE = 10f, PULL_DAMAGE = 4f, IMPACT_DAMAGE = 8f;
+    public static final float GAZE_DAMAGE = 8f, WAVE_DAMAGE = 9f, SUNFALL_DAMAGE = 12f, PULL_DAMAGE = 4f, IMPACT_DAMAGE = 10f, RIM_DAMAGE = 3f;
+    /** Every attack hits harder as the fight goes on: by phase (Wheels, Eclipse, Judgement), and more again enraged. */
+    public static final float[] PHASE_FURY = {1.0f, 1.0f, 1.35f, 1.7f};
+    public static final float ENRAGED_FURY = 1.25f;
+    /** How high over the Sanctum it hovers: low enough to reach with a sword, its burning wheels round it. */
+    public static final double HOVER = 2.5, HOVER_JUDGEMENT = 1.8;
+    /** Its burning wheels: anyone this close to its middle is set alight and singed. */
+    public static final double RIM_REACH = 4.2;
+    public static final int LEAVE_TICKS = 80;
     public static final int BASE_CORES = 2, MAX_CORES = 6, XP = 1500;
 
     // ---- Phases and actions (synced, so the renderer can show every tell) ----
@@ -102,6 +110,8 @@ public class Abaddon extends Monster {
     private int actionTicks, fightTicks, noFighterTicks, fighters = 1;
     private int gazeCd = 60, emberCd = 140, fallCd = 120, sunCd = 100, pullCd = 260;
     private boolean secondWatch, gateOff;
+    /** Ticks since everyone left and it began to rise away (-1 while it still fights). */
+    private int leaving = -1;
     private double orbit;
     private final Set<UUID> damagers = new HashSet<>();
     private final List<Vec3> aims = new ArrayList<>();
@@ -208,7 +218,7 @@ public class Abaddon extends Monster {
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         boolean bypass = source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
         if (!bypass) {
-            if (phase() == AWAKENING || action() == TRANSITION) {
+            if (phase() == AWAKENING || action() == TRANSITION || leaving >= 0) {
                 if (source.getEntity() instanceof Player)
                     level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.HOSTILE, 1.5f, 0.5f);
                 return false;
@@ -260,8 +270,13 @@ public class Abaddon extends Monster {
         if (sanctum == null) sanctum = blockPosition();
         List<ServerPlayer> fighting = fighters(level);
         bar(level);
+        if (leaving >= 0) {
+            ascend(level);
+            return;
+        }
         if (fighting.isEmpty()) {
             if (++noFighterTicks >= WIPE_TICKS) {
+                leaving = 0;
                 ascend(level);
                 return;
             }
@@ -279,6 +294,7 @@ public class Abaddon extends Monster {
         LivingEntity target = nearest(fighting);
         if (target != null) face(target);
         tickWaves(level);
+        if (tickCount % 10 == 0) burnRim(level, fighting);
 
         // Phase gates and the second set of Watching Eyes.
         float frac = getHealth() / getMaxHealth();
@@ -339,7 +355,7 @@ public class Abaddon extends Monster {
         switch (action()) {
             case DIVE, GROUNDED -> { return; }
             case RISE -> goal = new Vec3(getX(), home.y + 14, getZ());
-            case PULL -> goal = home.add(0, 6, 0);
+            case PULL -> goal = home.add(0, 4, 0);
             case TRANSITION, EXHAUSTED -> goal = position();
             default -> {
                 boolean judgement = phase() == JUDGEMENT;
@@ -347,7 +363,7 @@ public class Abaddon extends Monster {
                 double r = judgement ? 7 : 9;
                 Vec3 middle = home;
                 if (target != null) middle = new Vec3((home.x + target.getX()) / 2, home.y, (home.z + target.getZ()) / 2);
-                goal = middle.add(Math.cos(orbit) * r, 7 + Math.sin(tickCount * 0.05) * 1.5, Math.sin(orbit) * r);
+                goal = middle.add(Math.cos(orbit) * r, (judgement ? HOVER_JUDGEMENT : HOVER) + Math.sin(tickCount * 0.05) * 0.8, Math.sin(orbit) * r);
             }
         }
         goal = leash(goal);
@@ -367,14 +383,14 @@ public class Abaddon extends Monster {
     /** Picks the next attack once the last one has had room to breathe. */
     private void choose(ServerLevel level, List<ServerPlayer> fighting, LivingEntity target) {
         if (target == null) return;
-        int gap = (phase() == JUDGEMENT ? 14 : phase() == ECLIPSE ? 20 : 30) / (enraged() ? 2 : 1);
+        int gap = (phase() == JUDGEMENT ? 10 : phase() == ECLIPSE ? 16 : 22) / (enraged() ? 2 : 1);
         if (actionTicks < gap) return;
         int p = phase();
         if (p == JUDGEMENT && sunCd <= 0) { sunCd = 240; setAction(SUNFALL); }
         else if (p == JUDGEMENT && pullCd <= 0) { pullCd = 400; setAction(PULL); }
         else if (p >= ECLIPSE && fallCd <= 0) { fallCd = p == JUDGEMENT ? 360 : 300; setAction(RISE); }
-        else if (gazeCd <= 0) { gazeCd = 100; setAction(GAZE); }
-        else if (emberCd <= 0) { emberCd = 160; setAction(EMBERS); }
+        else if (gazeCd <= 0) { gazeCd = p == WHEELS ? 80 : 65; setAction(GAZE); }
+        else if (emberCd <= 0) { emberCd = p == WHEELS ? 120 : 95; setAction(EMBERS); }
     }
 
     // ---------------------------------------------------------------- awakening, transitions, enrage
@@ -516,15 +532,44 @@ public class Abaddon extends Monster {
         bar.setCreateWorldFog(phase() == ECLIPSE);
     }
 
-    /** Everyone left: it rises back into the sky, and the Micro Sun falls back to the Sanctum. */
+    /** How hard its attacks land right now. */
+    float fury(float base) {
+        return base * PHASE_FURY[Mth.clamp(phase(), 0, 3)] * (enraged() ? ENRAGED_FURY : 1f);
+    }
+
+    /** The burning wheels: anyone pressed up against it catches fire and is singed. */
+    private void burnRim(ServerLevel level, List<ServerPlayer> fighting) {
+        if (action() == TRANSITION) return;
+        Vec3 c = centre();
+        for (ServerPlayer p : fighting) {
+            if (p.getBoundingBox().distanceToSqr(c) > RIM_REACH * RIM_REACH) continue;
+            p.igniteForSeconds(3);
+            if (tickCount % 20 == 0) p.hurtServer(level, level.damageSources().indirectMagic(this, this), fury(RIM_DAMAGE));
+            level.sendParticles(ParticleTypes.FLAME, p.getX(), p.getY() + 1, p.getZ(), 6, 0.3, 0.5, 0.3, 0.02);
+        }
+    }
+
+    /**
+     * Everyone left: it rises slowly into the sky in a column of light and is gone, and the Micro Sun
+     * falls back to the Sanctum.
+     */
     private void ascend(ServerLevel level) {
         Vec3 c = centre();
-        level.playSound(null, c.x, c.y, c.z, SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 4f, 0.6f);
+        if (leaving == 0) {
+            setAction(IDLE);
+            level.playSound(null, c.x, c.y, c.z, SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 4f, 0.6f);
+            level.playSound(null, c.x, c.y, c.z, SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 3f, 1.4f);
+            for (WatchingEye eye : watchers(level)) eye.discard();
+        }
+        leaving++;
+        float k = leaving / (float) LEAVE_TICKS;
+        setDeltaMovement(0, 0.08 + 0.9 * k * k, 0);
+        if (leaving % 2 == 0) level.sendParticles(ParticleTypes.END_ROD, c.x, c.y - 1.5, c.z, 8, 0.4, 1.5, 0.4, 0.05);
+        if (leaving < LEAVE_TICKS) return;
         level.sendParticles(ParticleTypes.END_ROD, c.x, c.y, c.z, 200, 0.5, 4, 0.5, 0.3);
         ItemEntity sun = new ItemEntity(level, sanctum.getX() + 0.5, sanctum.getY() + 0.5, sanctum.getZ() + 0.5, new ItemStack(ModBlocks.MICRO_SUN.get()));
         sun.setExtendedLifetime();
         level.addFreshEntity(sun);
-        for (WatchingEye eye : watchers(level)) eye.discard();
         discard();
     }
 
@@ -581,7 +626,7 @@ public class Abaddon extends Monster {
                 tracer(level, from, aims.get(i), new DustParticleOptions(GAZE_RED, actionTicks >= GAZE_LOCK ? 1.6f : 0.8f), 0.7);
             }
         if (actionTicks < GAZE_CHARGE) return;
-        for (int i = 0; i < aims.size(); i++) beam(level, this, rimToward(aims.get(i), i), aims.get(i), GAZE_DAMAGE, 5);
+        for (int i = 0; i < aims.size(); i++) beam(level, this, rimToward(aims.get(i), i), aims.get(i), fury(GAZE_DAMAGE), 5);
         setAction(IDLE);
     }
 
@@ -691,7 +736,7 @@ public class Abaddon extends Monster {
         level.playSound(null, landing.x, landing.y, landing.z, SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 3f, 0.4f);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(landing, landing).inflate(3.5, 2.5, 3.5),
                 e -> e.isAlive() && !(e instanceof Abaddon) && !(e instanceof WatchingEye))) {
-            e.hurtServer(level, level.damageSources().indirectMagic(this, this), IMPACT_DAMAGE);
+            e.hurtServer(level, level.damageSources().indirectMagic(this, this), fury(IMPACT_DAMAGE));
             launch(e, e.position().subtract(landing), 1.1, 0.7);
         }
         waves.add(new Wave(landing, 0));
@@ -736,7 +781,7 @@ public class Abaddon extends Monster {
                     e -> e.isAlive() && !(e instanceof Abaddon) && !(e instanceof WatchingEye))) {
                 double dx = e.getX() - w.c.x, dz = e.getZ() - w.c.z, d = Math.sqrt(dx * dx + dz * dz);
                 if (Math.abs(d - w.r) > 0.9 || !e.onGround() || Math.abs(e.getY() - w.c.y) > 2.5 || !w.hit.add(e.getUUID())) continue;
-                e.hurtServer(level, level.damageSources().indirectMagic(this, this), WAVE_DAMAGE);
+                e.hurtServer(level, level.damageSources().indirectMagic(this, this), fury(WAVE_DAMAGE));
                 launch(e, new Vec3(dx, 0, dz), 0.8, 0.6);
             }
         }
@@ -777,7 +822,7 @@ public class Abaddon extends Monster {
                     e -> e.isAlive() && !(e instanceof Abaddon) && !(e instanceof WatchingEye))) {
                 double dx = e.getX() - s.x, dz = e.getZ() - s.z;
                 if (dx * dx + dz * dz > 1.6 * 1.6 || e.getY() < s.y - 1) continue;
-                if (e.hurtServer(level, level.damageSources().indirectMagic(this, this), SUNFALL_DAMAGE)) e.igniteForSeconds(8);
+                if (e.hurtServer(level, level.damageSources().indirectMagic(this, this), fury(SUNFALL_DAMAGE))) e.igniteForSeconds(8);
                 launch(e, new Vec3(dx, 0, dz), 0.3, 0.9);
             }
         }
@@ -809,7 +854,7 @@ public class Abaddon extends Monster {
                 if (d > 32 || d < 0.5) continue;
                 p.setDeltaMovement(p.getDeltaMovement().add(to.normalize().scale(0.075)));
                 p.connection.send(new ClientboundSetEntityMotionPacket(p));
-                if (d < 4 && actionTicks % 10 == 0) p.hurtServer(level, level.damageSources().indirectMagic(this, this), PULL_DAMAGE);
+                if (d < 4 && actionTicks % 10 == 0) p.hurtServer(level, level.damageSources().indirectMagic(this, this), fury(PULL_DAMAGE));
             }
         }
         if (actionTicks >= 90) setAction(IDLE);
@@ -883,10 +928,14 @@ public class Abaddon extends Monster {
     @Override
     protected void tickDeath() {
         deathTime++;
-        setDeltaMovement(getDeltaMovement().scale(0.5));
+        float k = deathTime / (float) DEATH_TICKS;
+        // It shudders in place, then is drawn up into the sky, faster and faster, before it breaks apart.
+        double climb = k < 0.3f ? 0 : 0.05 + 1.1 * (k - 0.3f) * (k - 0.3f);
+        setPos(getX(), getY() + climb, getZ());
+        setDeltaMovement(Vec3.ZERO);
         if (!(level() instanceof ServerLevel level)) return;
         Vec3 c = centre();
-        float k = deathTime / (float) DEATH_TICKS;
+        if (k >= 0.3f && deathTime % 2 == 0) level.sendParticles(ParticleTypes.END_ROD, c.x, c.y - 2, c.z, 6, 0.3, 1.5, 0.3, 0.02);
         // The wheels crack and shatter, the eyes scatter, the stolen light collapses inward, then breaks free.
         if (deathTime % 4 == 0) {
             level.sendParticles(ParticleTypes.END_ROD, c.x, c.y, c.z, (int) (6 + 30 * k), 0.3, 0.3, 0.3, 0.2 + 0.4 * k);
@@ -910,13 +959,12 @@ public class Abaddon extends Monster {
         level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, c.x, c.y, c.z, 200, 0.5, 0.5, 0.5, 0.9);
         level.playSound(null, c.x, c.y, c.z, SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 5f, 0.5f);
         level.playSound(null, c.x, c.y, c.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 5f, 0.8f);
-        reward(level);
+        reward(level, Vec3.atBottomCenterOf(sanctum).add(0, 2, 0));
         remove(RemovalReason.KILLED);
     }
 
     /** Angel Cores for everyone who fought (two, plus one a fighter, at most six), the nether star back, the Eye, and the rest. */
-    private void reward(ServerLevel level) {
-        Vec3 c = centre();
+    private void reward(ServerLevel level, Vec3 c) {
         int cores = Math.min(MAX_CORES, BASE_CORES + damagers.size());
         drop(level, new ItemStack(Endgame.ANGEL_CORE.get(), cores), c);
         drop(level, new ItemStack(Items.NETHER_STAR), c);

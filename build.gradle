@@ -31,6 +31,11 @@ sourceSets.main.resources {
 
 repositories {
     mavenCentral()
+    // JEI's API, compiled against only: the plugin that shows darkened armor recipes loads only when JEI is installed.
+    maven {
+        url = 'https://maven.blamejared.com'
+        content { includeGroup 'mezz.jei' }
+    }
 }
 
 base {
@@ -122,6 +127,8 @@ dependencies {
 
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
+    compileOnly "mezz.jei:jei-26.3-common-api:31.23.0.130"
+    compileOnly "mezz.jei:jei-26.3-neoforge-api:31.23.0.130"
     // compileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"
     // compileOnly "mezz.jei:jei-${mc_version}-neoforge-api:${jei_version}"
     // We add the full version to localRuntime, not runtimeOnly, so that we do not publish a dependency on it
