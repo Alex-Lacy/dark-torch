@@ -391,7 +391,8 @@ public class Abaddon extends Monster {
         if (actionTicks % 20 == 0)
             level.playSound(null, c.x, c.y, c.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 3f, 0.5f + k);
         if (actionTicks < AWAKEN_TICKS) return;
-        // The wheels open: it takes the measure of whoever came, and the fight begins.
+        // The wheels open, burning out a hollow round the Sanctum, it takes the measure of whoever came, and the fight begins.
+        carve(level);
         fighters = Mth.clamp(fighting.size(), 1, MAX_FIGHTERS);
         scaleHealth(fighters, true);
         entityData.set(DATA_PHASE, WHEELS);
@@ -401,6 +402,34 @@ public class Abaddon extends Monster {
         level.sendParticles(ParticleTypes.FLAME, c.x, c.y, c.z, 200, 0.5, 0.5, 0.5, 0.5);
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, c.x, c.y, c.z, 1, 0, 0, 0, 0);
         retitle();
+    }
+
+    /** How far round the Sanctum the opening wheels burn the world away, and how high the hollow's middle sits. */
+    public static final int CARVE_RADIUS = 6, CARVE_LIFT = 4;
+
+    /**
+     * Burns out a hollow sphere round the Sanctum as it wakes, so it can't be summoned into a box and
+     * fought from behind walls. Skips bedrock and anything else the wither can't break, leaves fluids
+     * alone, and does nothing where mob griefing is off (claim and protection mods hook that check).
+     */
+    private void carve(ServerLevel level) {
+        if (!net.neoforged.neoforge.event.EventHooks.canEntityGrief(level, this)) return;
+        BlockPos c = sanctum.above(CARVE_LIFT);
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        int r = CARVE_RADIUS, burned = 0;
+        for (int dx = -r; dx <= r; dx++)
+            for (int dy = -r; dy <= r; dy++)
+                for (int dz = -r; dz <= r; dz++) {
+                    if (dx * dx + dy * dy + dz * dz > r * r) continue;
+                    at.set(c.getX() + dx, c.getY() + dy, c.getZ() + dz);
+                    var state = level.getBlockState(at);
+                    if (state.isAir() || !state.getFluidState().isEmpty() || state.is(net.minecraft.tags.BlockTags.WITHER_IMMUNE)
+                            || state.getDestroySpeed(level, at) < 0) continue;
+                    level.destroyBlock(at, true, this);
+                    burned++;
+                    if ((burned & 7) == 0) level.sendParticles(ParticleTypes.FLAME, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 2, 0.3, 0.3, 0.3, 0.02);
+                }
+        if (burned > 0) level.playSound(null, c.getX(), c.getY(), c.getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 4f, 0.6f);
     }
 
     private void scaleHealth(int count, boolean fill) {

@@ -15,7 +15,8 @@ tasks.named('wrapper', Wrapper).configure {
 }
 
 // CI builds get a build number so every published jar has a distinct name.
-version = System.getenv('GITHUB_RUN_NUMBER') ? "${mod_version}-build.${System.getenv('GITHUB_RUN_NUMBER')}" : mod_version
+// Releases carry the plain version (bumped in gradle.properties for each one); other CI builds are tagged with their run.
+version = (System.getenv('GITHUB_RUN_NUMBER') && System.getenv('GITHUB_REF') != 'refs/heads/main') ? "${mod_version}-build.${System.getenv('GITHUB_RUN_NUMBER')}" : mod_version
 group = mod_group_id
 
 sourceSets.main.resources {

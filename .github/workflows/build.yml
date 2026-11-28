@@ -68,17 +68,25 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           JAR=$(ls build/libs/darktorch-*.jar | grep -v -e sources -e javadoc | head -1)
-          TAG="build-${GITHUB_RUN_NUMBER}"
+          VERSION=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
+          TAG="v${VERSION}"
           git fetch --tags --quiet || true
-          PREV=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=1" --jq '.[0].tag_name' 2>/dev/null || true)
+          # The newest earlier release tag (a v-version, or an old build-N).
+          PREV=$(git tag --sort=-creatordate | grep -E '^(v[0-9]|build-)' | grep -vx "$TAG" | head -1)
           if [ -n "$PREV" ] && git rev-parse -q --verify "refs/tags/$PREV" >/dev/null; then RANGE="$PREV..$GITHUB_SHA"; else RANGE="-15 $GITHUB_SHA"; fi
           CHANGES=$(git log --no-merges --pretty='- %s' $RANGE | grep -v -i '^- Inspect' | head -40)
-          [ -z "$CHANGES" ] && CHANGES="- No changes since ${PREV:-the last build} (rebuild)."
-          gh release create "$TAG" "$JAR" --prerelease --target "$GITHUB_SHA" \
-            --title "Dark Torch dev build ${GITHUB_RUN_NUMBER}" \
-            --notes "## What's new${PREV:+ since $PREV}
+          [ -z "$CHANGES" ] && CHANGES="- No changes since ${PREV:-the last release} (rebuild)."
+          NOTES="## What's new${PREV:+ since $PREV}
           $CHANGES
 
           Built from ${GITHUB_SHA::7}. Unit tests and in-game tests passed, and the jar started a real NeoForge server.
 
           Install: in a Minecraft 26.3 profile with NeoForge 26.3.0.118 (or newer 26.3.0.x), drop this jar into the mods folder. Works with or without Dominion."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # Same version pushed again (a fix before the next bump): replace the jar and notes, move the tag.
+            git tag -f "$TAG" "$GITHUB_SHA" && git push -f origin "refs/tags/$TAG"
+            gh release upload "$TAG" "$JAR" --clobber
+            gh release edit "$TAG" --notes "$NOTES"
+          else
+            gh release create "$TAG" "$JAR" --prerelease --target "$GITHUB_SHA" --title "Dark Torch ${VERSION} beta" --notes "$NOTES"
+          fi
