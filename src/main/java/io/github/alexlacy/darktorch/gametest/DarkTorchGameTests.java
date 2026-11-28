@@ -64,6 +64,7 @@ public final class DarkTorchGameTests {
         add(event, env, "solar_blade_sets_alight", DarkTorchGameTests::solarBlade);
         add(event, env, "dark_waters_spread_like_water", DarkTorchGameTests::watersSpread);
         add(event, env, "dark_waters_stop_spreading", DarkTorchGameTests::watersStop);
+        add(event, env, "dark_waters_run_downhill_like_water", DarkTorchGameTests::watersDownhill);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -376,6 +377,45 @@ public final class DarkTorchGameTests {
                 if (n > 113 || far > 7) ok = false;
             }
             check(helper, ok, "the waters should run at most 7 blocks on flat ground like water: " + counts);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * The same pour at the top of a staircase hill (steps a block down every three blocks, out four steps
+     * each way): each liquid should cover about as much of the hill as water does.
+     */
+    static void watersDownhill(GameTestHelper helper) {
+        var level = helper.getLevel();
+        net.minecraft.world.level.block.Block[] liquids = {Blocks.WATER, io.github.alexlacy.darktorch.DarkFluids.DARK_WATER_BLOCK.get(),
+                io.github.alexlacy.darktorch.DarkFluids.BRIGHTWATER_BLOCK.get()};
+        int r = 14;
+        BlockPos base = helper.absolutePos(new BlockPos(1, 90, 1));
+        for (int i = 0; i < liquids.length; i++) {
+            BlockPos c = base.above(i * 10);
+            for (int dx = -r; dx <= r; dx++)
+                for (int dz = -r; dz <= r; dz++) {
+                    int top = -Math.min(5, Math.max(Math.abs(dx), Math.abs(dz)) / 3);
+                    for (int dy = -7; dy <= 2; dy++)
+                        level.setBlockAndUpdate(c.offset(dx, dy, dz), (dy < top ? Blocks.STONE : Blocks.AIR).defaultBlockState());
+                }
+            level.setBlockAndUpdate(c, liquids[i].defaultBlockState());
+        }
+        helper.runAfterDelay(95, () -> {
+            int[] n = new int[liquids.length];
+            for (int i = 0; i < liquids.length; i++) {
+                BlockPos c = base.above(i * 10);
+                for (int dx = -r; dx <= r; dx++)
+                    for (int dz = -r; dz <= r; dz++)
+                        for (int dy = -7; dy <= 2; dy++) {
+                            BlockPos p = c.offset(dx, dy, dz);
+                            if (!level.getFluidState(p).isEmpty()) n[i]++;
+                            level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+                        }
+            }
+            String counts = "water " + n[0] + ", dark water " + n[1] + ", brightwater " + n[2];
+            DarkTorchMod.LOGGER.info("Downhill pour: {}", counts);
+            check(helper, n[1] <= n[0] * 1.25 + 4 && n[2] <= n[0] * 1.25 + 4, "the dark waters should cover a hill about as water does: " + counts);
             helper.succeed();
         });
     }
