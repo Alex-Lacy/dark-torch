@@ -503,6 +503,9 @@ def main(argv):
             tj = src.json(f'data/minecraft/tags/block/{tag}.json')
             if tj and f'minecraft:{v}' in tj.get('values', []) or (tj and v in tj.get('values', [])):
                 tags.setdefault(tag, []).append(f'{NS}:{d}')
+    # Hand-made blocks that share these generated tags (a static file of the same name would clash).
+    tags.setdefault('mineable/pickaxe', []).append(f'{NS}:essence_condenser')
+    tags.setdefault('mineable/shovel', []).append(f'{NS}:blasphemous_soil')
     for tag, values in tags.items():
         b.write(f'data/minecraft/tags/block/{tag}.json', {"replace": False, "values": values})
     b.emit_textures(preview)
