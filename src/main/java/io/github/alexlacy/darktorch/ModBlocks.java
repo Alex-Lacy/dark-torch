@@ -202,7 +202,7 @@ public final class ModBlocks {
     }
 
     private static DeferredBlock<Block> wool(String id) {
-        DeferredBlock<Block> b = BLOCKS.register(id, key -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.BLACK_WOOL).setId(ResourceKey.create(Registries.BLOCK, key))));
+        DeferredBlock<Block> b = BLOCKS.register(id, key -> new Block(BlockBehaviour.Properties.ofFullCopy(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.withDefaultNamespace("black_wool"))).setId(ResourceKey.create(Registries.BLOCK, key))));
         TAB_ORDER.add(ITEMS.registerItem(id, p -> new BlockItem(b.get(), p), p -> p.useBlockDescriptionPrefix()));
         return b;
     }

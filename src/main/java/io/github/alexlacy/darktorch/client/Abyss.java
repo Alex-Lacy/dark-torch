@@ -28,7 +28,18 @@ public final class Abyss {
     public static void setImmune(boolean now) {
         if (now == immune) return;
         immune = now;
-        net.minecraft.client.Minecraft.getInstance().levelRenderer.allChanged();
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        DarknessField field = DarknessField.client();
+        if (level == null || field == null) return;
+        // Re-mesh every section an abyssal core or a singularity reaches.
+        field.forEachAbyssal(c -> redraw(level, c.x, c.y, c.z, c.strength));
+        field.forEachZone(z -> redraw(level, z.x, z.y, z.z, z.core + io.github.alexlacy.darktorch.core.Zone.CORE_FADE));
+    }
+
+    private static void redraw(net.minecraft.client.multiplayer.ClientLevel level, int x, int y, int z, int r) {
+        for (int sx = (x - r) >> 4; sx <= (x + r) >> 4; sx++)
+            for (int sy = (y - r) >> 4; sy <= (y + r) >> 4; sy++)
+                for (int sz = (z - r) >> 4; sz <= (z + r) >> 4; sz++) level.setSectionDirtyWithNeighbors(sx, sy, sz);
     }
 
     /** How black a core depth paints a face: fully black three blocks in, fading out by the edge. */

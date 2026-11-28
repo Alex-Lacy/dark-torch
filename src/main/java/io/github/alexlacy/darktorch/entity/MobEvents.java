@@ -40,13 +40,13 @@ public final class MobEvents {
         BlockPos pos = mob.blockPosition();
         var random = mob.getRandom();
         EntityType<? extends Mob> swap = null;
-        if (mob.getType() == EntityType.SHEEP) {
+        if (mob.getClass() == net.minecraft.world.entity.animal.sheep.Sheep.class) {
             boolean gloom = level.getBiome(pos).is(Biomes.DARK_FOREST) || level.getBiome(pos).is(Biomes.PALE_GARDEN);
             double k = gloom ? 4 : 1;
             double roll = random.nextDouble();
             if (roll < ModConfigs.ABYSSAL_SHEEP_CHANCE.get() * k) swap = ModEntities.ABYSSAL_SHEEP.get();
             else if (roll < (ModConfigs.ABYSSAL_SHEEP_CHANCE.get() + ModConfigs.DARK_SHEEP_CHANCE.get()) * k) swap = ModEntities.DARK_SHEEP.get();
-        } else if (mob.getType() == EntityType.CREEPER) {
+        } else if (mob.getClass() == net.minecraft.world.entity.monster.Creeper.class) {
             double roll = random.nextDouble();
             if (pos.getY() < 0 && roll < ModConfigs.ABYSSAL_CREEPER_CHANCE.get()) swap = ModEntities.ABYSSAL_CREEPER.get();
             else if (random.nextDouble() < ModConfigs.DARK_CREEPER_CHANCE.get()) swap = ModEntities.DARK_CREEPER.get();
