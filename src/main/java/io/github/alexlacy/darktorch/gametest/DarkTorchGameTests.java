@@ -62,6 +62,7 @@ public final class DarkTorchGameTests {
         add(event, env, "abaddon_phases_hold_and_shield", DarkTorchGameTests::abaddonPhases);
         add(event, env, "condenser_makes_universal_essence", DarkTorchGameTests::condenser);
         add(event, env, "solar_blade_sets_alight", DarkTorchGameTests::solarBlade);
+        add(event, env, "dark_waters_spread_like_water", DarkTorchGameTests::watersSpread);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -313,5 +314,25 @@ public final class DarkTorchGameTests {
         protected MutableComponent typeDescription() {
             return Component.literal("Dark Torch: " + name);
         }
+    }
+
+    /** Dark water and brightwater lose a level a block and look four blocks for a drop, as water does (so they stop). */
+    static void watersSpread(GameTestHelper helper) {
+        try {
+            var dropOff = net.minecraft.world.level.material.FlowingFluid.class.getDeclaredMethod("getDropOff", net.minecraft.world.level.LevelReader.class);
+            var slope = net.minecraft.world.level.material.FlowingFluid.class.getDeclaredMethod("getSlopeFindDistance", net.minecraft.world.level.LevelReader.class);
+            dropOff.setAccessible(true);
+            slope.setAccessible(true);
+            for (var f : new net.minecraft.world.level.material.FlowingFluid[] {io.github.alexlacy.darktorch.DarkFluids.DARK_WATER.get(),
+                    io.github.alexlacy.darktorch.DarkFluids.FLOWING_DARK_WATER.get(), io.github.alexlacy.darktorch.DarkFluids.BRIGHTWATER.get(),
+                    io.github.alexlacy.darktorch.DarkFluids.FLOWING_BRIGHTWATER.get()}) {
+                int d = (int) dropOff.invoke(f, helper.getLevel()), sl = (int) slope.invoke(f, helper.getLevel());
+                check(helper, d == 1, f + " should lose one level a block, lost " + d);
+                check(helper, sl == 4, f + " should look 4 blocks for a drop, looked " + sl);
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        helper.succeed();
     }
 }

@@ -11,8 +11,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 
 /**
- * Dark water and dark lava. Only still (source) blocks drink light, so a pool darkens round it but a
- * flowing stream doesn't keep re-casting its shadow as it moves. Dark lava burns like lava.
+ * Dark water and dark lava. Every block of them drinks light, flowing as well as still, as lava gives
+ * light whether it flows or not. Dark lava burns like lava.
  */
 public class DarkLiquidBlock extends LiquidBlock implements DarkSource {
     private final Block twin;
@@ -33,7 +33,7 @@ public class DarkLiquidBlock extends LiquidBlock implements DarkSource {
 
     @Override
     public int absorption(BlockState state, int twinEmission) {
-        return state.getValue(LEVEL) == 0 ? strength : 0;
+        return strength;
     }
 
     @Override

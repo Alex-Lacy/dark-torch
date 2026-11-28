@@ -1,11 +1,1 @@
-grep:net/neoforged/neoforge/fluids/BaseFlowingFluid:.
-grep:net/neoforged/neoforge/fluids/BaseFlowingFluid$Properties:.
-method:net/neoforged/neoforge/fluids/BaseFlowingFluid:getDropOff
-method:net/neoforged/neoforge/fluids/BaseFlowingFluid:getSlopeFindDistance
-method:net/neoforged/neoforge/fluids/BaseFlowingFluid:canConvertToSource
-grep:net/minecraft/world/level/material/WaterFluid:.
-grep:net/minecraft/world/level/material/FlowingFluid:protected|public|abstract
-method:net/minecraft/world/level/material/FlowingFluid:getNewLiquid
-method:net/minecraft/world/level/material/FlowingFluid:spread
-method:net/minecraft/world/level/material/FlowingFluid:spreadToSides
-method:net/minecraft/world/level/material/FlowingFluid:getSpread
+code:net/neoforged/neoforge/fluids/BaseFlowingFluid$Properties
