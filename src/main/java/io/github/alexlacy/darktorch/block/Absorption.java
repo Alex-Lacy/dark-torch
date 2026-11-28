@@ -1,7 +1,9 @@
 package io.github.alexlacy.darktorch.block;
 
 import io.github.alexlacy.darktorch.ModBlocks;
+import java.util.Collections;
 import java.util.IdentityHashMap;
+import java.util.Set;
 import java.util.Map;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -23,12 +25,20 @@ public final class Absorption {
         return v != null ? v : absorption(state, ds);
     }
 
+    private static volatile Set<Block> abyssal = Set.of();
+
+    /** The abyssal tier (every block named abyssal_*) drinks a full 15 whenever its twin would shine, and blacks out its core. */
     public static boolean isAbyssal(BlockState state) {
-        return state.getBlock() instanceof DarkSource ds && ds.abyssal();
+        return abyssal.contains(state.getBlock());
     }
 
     /** Works the table out once every block is registered. */
     public static void bake() {
+        Set<Block> deep = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (var holder : ModBlocks.BLOCKS.getEntries()) {
+            if (holder.getId().getPath().startsWith("abyssal_")) deep.add(holder.get());
+        }
+        abyssal = deep;
         Map<BlockState, Integer> m = new IdentityHashMap<>();
         for (var holder : ModBlocks.BLOCKS.getEntries()) {
             Block b = holder.get();
@@ -40,7 +50,7 @@ public final class Absorption {
 
     private static int absorption(BlockState state, DarkSource ds) {
         int e = twinEmission(state, ds.twin());
-        return ds.abyssal() && e > 0 ? 15 : e;
+        return abyssal.contains(state.getBlock()) && e > 0 ? 15 : e;
     }
 
     static int twinEmission(BlockState dark, Block twin) {

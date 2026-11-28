@@ -86,30 +86,42 @@ public final class ModBlocks {
     public static final DeferredBlock<DarkBlock> DARK_CRYING_OBSIDIAN = withItem("dark_crying_obsidian", Blocks.CRYING_OBSIDIAN, DarkBlock::new);
     public static final DeferredBlock<DarkBlock> DARK_MAGMA_BLOCK = withItem("dark_magma_block", Blocks.MAGMA_BLOCK, DarkBlock::new);
 
-    // The abyssal tier: drinks a full 15 and blacks out everything near its core, however bright.
-    public static final DeferredBlock<DarkTorchBlock> ABYSSAL_TORCH = block("abyssal_torch", Blocks.TORCH, (t, p) -> new DarkTorchBlock(t, glowing(p)) {
-        @Override
-        public boolean abyssal() {
-            return true;
-        }
-    });
-    public static final DeferredBlock<DarkWallTorchBlock> ABYSSAL_WALL_TORCH = block("abyssal_wall_torch", Blocks.WALL_TORCH, Blocks.TORCH, (t, p) -> new DarkWallTorchBlock(t, glowing(p)) {
-        @Override
-        public boolean abyssal() {
-            return true;
-        }
-    });
+    // The abyssal tier: a deeper twin of every dark block. Drinks a full 15 and blacks out everything near
+    // its core, however bright (see Absorption and client.Abyss). Crafted from the dark one plus darkness matter.
+    public static final DeferredBlock<DarkTorchBlock> ABYSSAL_TORCH = block("abyssal_torch", Blocks.TORCH, DarkTorchBlock::new);
+    public static final DeferredBlock<DarkWallTorchBlock> ABYSSAL_WALL_TORCH = block("abyssal_wall_torch", Blocks.WALL_TORCH, Blocks.TORCH, DarkWallTorchBlock::new);
+    public static final DeferredBlock<DarkTorchBlock> ABYSSAL_SOUL_TORCH = block("abyssal_soul_torch", Blocks.SOUL_TORCH, DarkTorchBlock::new);
+    public static final DeferredBlock<DarkWallTorchBlock> ABYSSAL_SOUL_WALL_TORCH = block("abyssal_soul_wall_torch", Blocks.SOUL_WALL_TORCH, Blocks.SOUL_TORCH, DarkWallTorchBlock::new);
+    public static final DeferredBlock<DarkTorchBlock> ABYSSAL_COPPER_TORCH = block("abyssal_copper_torch", Blocks.COPPER_TORCH, DarkTorchBlock::new);
+    public static final DeferredBlock<DarkWallTorchBlock> ABYSSAL_COPPER_WALL_TORCH = block("abyssal_copper_wall_torch", Blocks.COPPER_WALL_TORCH, Blocks.COPPER_TORCH, DarkWallTorchBlock::new);
+    public static final DeferredBlock<DarkRedstoneTorchBlock> ABYSSAL_REDSTONE_TORCH = block("abyssal_redstone_torch", Blocks.REDSTONE_TORCH, DarkRedstoneTorchBlock::new);
+    public static final DeferredBlock<DarkRedstoneWallTorchBlock> ABYSSAL_REDSTONE_WALL_TORCH = block("abyssal_redstone_wall_torch", Blocks.REDSTONE_WALL_TORCH, Blocks.REDSTONE_TORCH, DarkRedstoneWallTorchBlock::new);
 
     static {
         torchItem("abyssal_torch", ABYSSAL_TORCH, ABYSSAL_WALL_TORCH);
+        torchItem("abyssal_soul_torch", ABYSSAL_SOUL_TORCH, ABYSSAL_SOUL_WALL_TORCH);
+        torchItem("abyssal_copper_torch", ABYSSAL_COPPER_TORCH, ABYSSAL_COPPER_WALL_TORCH);
+        torchItem("abyssal_redstone_torch", ABYSSAL_REDSTONE_TORCH, ABYSSAL_REDSTONE_WALL_TORCH);
     }
 
-    public static final DeferredBlock<DarkLanternBlock> ABYSSAL_LANTERN = withItem("abyssal_lantern", Blocks.LANTERN, (t, p) -> new DarkLanternBlock(t, glowing(p)) {
-        @Override
-        public boolean abyssal() {
-            return true;
-        }
-    });
+    public static final DeferredBlock<DarkLanternBlock> ABYSSAL_LANTERN = withItem("abyssal_lantern", Blocks.LANTERN, DarkLanternBlock::new);
+    public static final DeferredBlock<DarkLanternBlock> ABYSSAL_SOUL_LANTERN = withItem("abyssal_soul_lantern", Blocks.SOUL_LANTERN, DarkLanternBlock::new);
+    public static final DeferredBlock<DarkLanternBlock> ABYSSAL_COPPER_LANTERN = withItem("abyssal_copper_lantern", net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.withDefaultNamespace("copper_lantern")), DarkLanternBlock::new);
+    public static final DeferredBlock<DarkCampfireBlock> ABYSSAL_CAMPFIRE = withItem("abyssal_campfire", Blocks.CAMPFIRE, (t, p) -> new DarkCampfireBlock(t, 1, p));
+    public static final DeferredBlock<DarkCampfireBlock> ABYSSAL_SOUL_CAMPFIRE = withItem("abyssal_soul_campfire", Blocks.SOUL_CAMPFIRE, (t, p) -> new DarkCampfireBlock(t, 2, p));
+    public static final DeferredBlock<DarkCandleBlock> ABYSSAL_CANDLE = withItem("abyssal_candle", Blocks.CANDLE, DarkCandleBlock::new);
+    public static final DeferredBlock<DarkEndRodBlock> ABYSSAL_END_ROD = withItem("abyssal_end_rod", Blocks.END_ROD, DarkEndRodBlock::new);
+    public static final DeferredBlock<DarkBlock> ABYSSAL_GLOWSTONE = withItem("abyssal_glowstone", Blocks.GLOWSTONE, DarkBlock::new);
+    public static final DeferredBlock<DarkBlock> ABYSSAL_SEA_LANTERN = withItem("abyssal_sea_lantern", Blocks.SEA_LANTERN, DarkBlock::new);
+    public static final DeferredBlock<DarkBlock> ABYSSAL_SHROOMLIGHT = withItem("abyssal_shroomlight", Blocks.SHROOMLIGHT, DarkBlock::new);
+    public static final DeferredBlock<DarkPumpkinBlock> ABYSSAL_JACK_O_LANTERN = withItem("abyssal_jack_o_lantern", Blocks.JACK_O_LANTERN, DarkPumpkinBlock::new);
+    public static final DeferredBlock<DarkPillarBlock> ABYSSAL_OCHRE_FROGLIGHT = withItem("abyssal_ochre_froglight", Blocks.OCHRE_FROGLIGHT, DarkPillarBlock::new);
+    public static final DeferredBlock<DarkPillarBlock> ABYSSAL_VERDANT_FROGLIGHT = withItem("abyssal_verdant_froglight", Blocks.VERDANT_FROGLIGHT, DarkPillarBlock::new);
+    public static final DeferredBlock<DarkPillarBlock> ABYSSAL_PEARLESCENT_FROGLIGHT = withItem("abyssal_pearlescent_froglight", Blocks.PEARLESCENT_FROGLIGHT, DarkPillarBlock::new);
+    public static final DeferredBlock<DarkLampBlock> ABYSSAL_REDSTONE_LAMP = withItem("abyssal_redstone_lamp", Blocks.REDSTONE_LAMP, DarkLampBlock::new);
+    public static final DeferredBlock<DarkBlock> ABYSSAL_CRYING_OBSIDIAN = withItem("abyssal_crying_obsidian", Blocks.CRYING_OBSIDIAN, DarkBlock::new);
+    public static final DeferredBlock<DarkBlock> ABYSSAL_MAGMA_BLOCK = withItem("abyssal_magma_block", Blocks.MAGMA_BLOCK, DarkBlock::new);
+
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("darktorch", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.darktorch"))
@@ -134,8 +146,10 @@ public final class ModBlocks {
 
     /** copyFrom: whose properties to copy (wall torches copy the standing torch, which has no loot or name overrides). */
     private static <B extends Block> DeferredBlock<B> block(String id, Block twin, Block copyFrom, BiFunction<Block, BlockBehaviour.Properties, B> factory) {
-        return BLOCKS.register(id, key -> factory.apply(twin,
-                BlockBehaviour.Properties.ofFullCopy(copyFrom).setId(ResourceKey.create(Registries.BLOCK, key)).lightLevel(s -> 0)));
+        return BLOCKS.register(id, key -> {
+            BlockBehaviour.Properties p = BlockBehaviour.Properties.ofFullCopy(copyFrom).setId(ResourceKey.create(Registries.BLOCK, key)).lightLevel(s -> 0);
+            return factory.apply(twin, id.startsWith("abyssal_") ? glowing(p) : p);
+        });
     }
 
     private static <B extends Block> DeferredBlock<B> withItem(String id, Block twin, BiFunction<Block, BlockBehaviour.Properties, B> factory) {

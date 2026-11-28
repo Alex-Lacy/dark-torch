@@ -26,7 +26,29 @@ dark_pearlescent_froglight pearlescent_froglight void   item  self
 dark_redstone_lamp         redstone_lamp         flame  item  self
 dark_crying_obsidian       crying_obsidian       flame  item  self
 dark_magma_block           magma_block           flame  item  self
-# Abyssal tier: drinks a full 15 and blacks out everything near its core, however bright.
-abyssal_torch              torch                 abyss  item  self
-abyssal_wall_torch         wall_torch            abyss  -     standing:abyssal_torch
-abyssal_lantern            lantern               abyss  item  self
+# Abyssal tier: a deeper twin of every dark block. Drinks a full 15 and blacks out everything near its core.
+abyssal_torch                  torch                   abyss  item  self
+abyssal_wall_torch             wall_torch              abyss  -     standing:abyssal_torch
+abyssal_soul_torch             soul_torch              abyss  item  self
+abyssal_soul_wall_torch        soul_wall_torch         abyss  -     standing:abyssal_soul_torch
+abyssal_copper_torch           copper_torch            abyss  item  self
+abyssal_copper_wall_torch      copper_wall_torch       abyss  -     standing:abyssal_copper_torch
+abyssal_redstone_torch         redstone_torch          abyss  item  self
+abyssal_redstone_wall_torch    redstone_wall_torch     abyss  -     standing:abyssal_redstone_torch
+abyssal_lantern                lantern                 abyss  item  self
+abyssal_soul_lantern           soul_lantern            abyss  item  self
+abyssal_copper_lantern         copper_lantern          abyss  item  self
+abyssal_campfire               campfire                abyss  item  self
+abyssal_soul_campfire          soul_campfire           abyss  item  self
+abyssal_candle                 candle                  abyss  item  copy
+abyssal_end_rod                end_rod                 abyss  item  self
+abyssal_glowstone              glowstone               abyss  item  self
+abyssal_sea_lantern            sea_lantern             abyss  item  self
+abyssal_shroomlight            shroomlight             abyss  item  self
+abyssal_jack_o_lantern         jack_o_lantern          abyss  item  self
+abyssal_ochre_froglight        ochre_froglight         abyss  item  self
+abyssal_verdant_froglight      verdant_froglight       abyss  item  self
+abyssal_pearlescent_froglight  pearlescent_froglight   abyss  item  self
+abyssal_redstone_lamp          redstone_lamp           abyss  item  self
+abyssal_crying_obsidian        crying_obsidian         abyss  item  self
+abyssal_magma_block            magma_block             abyss  item  self

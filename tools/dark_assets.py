@@ -153,6 +153,18 @@ def abyss(img):
     px = img.load()
     w, h = img.size
     glow = [[px[x, y][3] > 0 and glow_weight(*px[x, y][:3]) > 0.35 for y in range(h)] for x in range(w)]
+    opaque = sum(1 for x in range(w) for y in range(h) if px[x, y][3] > 0)
+    if opaque and sum(sum(col) for col in glow) > 0.6 * opaque:
+        # A block that glows all over (froglight, pumpkin rind) has no edge to burn: keep its void
+        # pattern, sunk most of the way to black.
+        out = transform(img, 'void')
+        po = out.load()
+        for y in range(h):
+            for x in range(w):
+                r, g, b, a = po[x, y]
+                k = 0.85 if b > 150 else 0.4
+                po[x, y] = (round(r * k), round(g * k), round(b * k), a)
+        return out
     out = img.copy()
     po = out.load()
     for y in range(h):
