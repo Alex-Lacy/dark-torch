@@ -437,23 +437,6 @@ public final class DarkTorchGameTests {
                     }
             level.setBlockAndUpdate(c, liquids[i].defaultBlockState());
         }
-        // What each one makes of the floor before it has spread at all: where it would go, and whether it sees the hole.
-        try {
-            var getSpread = net.minecraft.world.level.material.FlowingFluid.class.getDeclaredMethod("getSpread", net.minecraft.server.level.ServerLevel.class, BlockPos.class, BlockState.class);
-            getSpread.setAccessible(true);
-            var slope = net.minecraft.world.level.material.FlowingFluid.class.getDeclaredMethod("getSlopeFindDistance", net.minecraft.world.level.LevelReader.class);
-            slope.setAccessible(true);
-            for (int i = 0; i < liquids.length; i++) {
-                BlockPos c = base.above(i * 8);
-                BlockState st = level.getBlockState(c);
-                var fluid = (net.minecraft.world.level.material.FlowingFluid) st.getFluidState().getType();
-                DarkTorchMod.LOGGER.info("Drop probe {}: fluid {} class {} slope {} spread {} hole-east {} air-washed {}", liquids[i].getDescriptionId(), fluid,
-                        fluid.getClass().getName(), slope.invoke(fluid, level), getSpread.invoke(fluid, level, c, st),
-                        level.getBlockState(c.offset(3, -1, 0)), level.getBlockState(c.offset(3, -1, 0)).is(net.minecraft.tags.BlockTags.WASHED_AWAY_BY_FLUIDS));
-            }
-        } catch (ReflectiveOperationException e) {
-            DarkTorchMod.LOGGER.error("Drop probe failed", e);
-        }
         helper.runAfterDelay(40, () -> {
             int[] west = new int[liquids.length];
             for (int i = 0; i < liquids.length; i++) {

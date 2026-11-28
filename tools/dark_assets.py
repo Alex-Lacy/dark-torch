@@ -514,13 +514,18 @@ def main(argv):
             text = raw.decode().replace(f'"minecraft:{v}"', f'"{NS}:{d}"').replace(f'"minecraft:blocks/{v}"', f'"{NS}:blocks/{d}"')
             b.write(f'data/{NS}/loot_table/blocks/{d}.json', text)
         # Same mining tool and same behaviour tags as the twin (campfires, candles...).
-        for tag in ('mineable/pickaxe', 'mineable/axe', 'mineable/shovel', 'mineable/hoe', 'campfires', 'candles', 'wall_post_override'):
+        for tag in ('mineable/pickaxe', 'mineable/axe', 'mineable/shovel', 'mineable/hoe', 'campfires', 'candles', 'wall_post_override', 'washed_away_by_fluids'):
             tj = src.json(f'data/minecraft/tags/block/{tag}.json')
             if tj and f'minecraft:{v}' in tj.get('values', []) or (tj and v in tj.get('values', [])):
                 tags.setdefault(tag, []).append(f'{NS}:{d}')
     # Hand-made blocks that share these generated tags (a static file of the same name would clash).
     tags.setdefault('mineable/pickaxe', []).append(f'{NS}:essence_condenser')
     tags.setdefault('mineable/shovel', []).append(f'{NS}:blasphemous_soil')
+    # Fluids can flow into (and wash away) the liquids and fires too. Without this a flowing liquid can't see
+    # past its own blocks while looking for the nearest drop, and spreads every way at once, across hillsides.
+    for b in ('dark_water', 'dark_lava', 'brightwater', 'dark_fire', 'abyssal_fire'):
+        if f'{NS}:{b}' not in tags.setdefault('washed_away_by_fluids', []):
+            tags['washed_away_by_fluids'].append(f'{NS}:{b}')
     for tag, values in tags.items():
         b.write(f'data/minecraft/tags/block/{tag}.json', {"replace": False, "values": values})
     b.emit_textures(preview)
