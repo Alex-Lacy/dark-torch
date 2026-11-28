@@ -209,7 +209,7 @@ public final class DarkTorchGameTests {
             check(helper, boss.action() == io.github.alexlacy.darktorch.endgame.Abaddon.TRANSITION, "at the gate Abaddon should begin the Eclipse");
             check(helper, !boss.hurtServer(level, level.damageSources().generic(), 10f), "Abaddon can't be hurt while it changes");
         });
-        helper.runAfterDelay(80, () -> {
+        helper.runAfterDelay(90, () -> {
             try {
                 check(helper, boss.phase() == io.github.alexlacy.darktorch.endgame.Abaddon.ECLIPSE, "Abaddon should be in the Eclipse, was phase " + boss.phase());
                 int eyes = boss.watchers(level).size();

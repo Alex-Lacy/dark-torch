@@ -495,6 +495,7 @@ public class Abaddon extends Monster {
             entityData.set(DATA_PHASE, ECLIPSE);
             fallCd = 140;
             spawnWatchers(level);
+            entityData.set(DATA_SHIELDED, true);
         } else {
             entityData.set(DATA_PHASE, JUDGEMENT);
             sunCd = 40;
