@@ -1,0 +1,64 @@
+package io.github.alexlacy.darktorch;
+
+import io.github.alexlacy.darktorch.entity.AbyssalCreeper;
+import io.github.alexlacy.darktorch.entity.AbyssalSheep;
+import io.github.alexlacy.darktorch.entity.DarkCreeper;
+import io.github.alexlacy.darktorch.entity.DarkSheep;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.sheep.Sheep;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.item.SpawnEggItem;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/** Dark and abyssal sheep (their own species) and dark and abyssal creepers. */
+public final class ModEntities {
+    private ModEntities() {}
+
+    public static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, DarkTorchMod.MODID);
+
+    public static final DeferredHolder<EntityType<?>, EntityType<DarkSheep>> DARK_SHEEP = TYPES.register("dark_sheep",
+            key -> EntityType.Builder.of(DarkSheep::new, MobCategory.CREATURE).sized(0.9f, 1.3f).eyeHeight(1.235f).clientTrackingRange(10)
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    public static final DeferredHolder<EntityType<?>, EntityType<AbyssalSheep>> ABYSSAL_SHEEP = TYPES.register("abyssal_sheep",
+            key -> EntityType.Builder.of(AbyssalSheep::new, MobCategory.CREATURE).sized(0.9f, 1.3f).eyeHeight(1.235f).clientTrackingRange(10)
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    public static final DeferredHolder<EntityType<?>, EntityType<DarkCreeper>> DARK_CREEPER = TYPES.register("dark_creeper",
+            key -> EntityType.Builder.of(DarkCreeper::new, MobCategory.MONSTER).sized(0.6f, 1.7f).clientTrackingRange(8).notInPeaceful()
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    public static final DeferredHolder<EntityType<?>, EntityType<AbyssalCreeper>> ABYSSAL_CREEPER = TYPES.register("abyssal_creeper",
+            key -> EntityType.Builder.of(AbyssalCreeper::new, MobCategory.MONSTER).sized(0.6f, 1.7f).clientTrackingRange(8).notInPeaceful()
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+
+    static {
+        egg("dark_sheep_spawn_egg", DARK_SHEEP);
+        egg("abyssal_sheep_spawn_egg", ABYSSAL_SHEEP);
+        egg("dark_creeper_spawn_egg", DARK_CREEPER);
+        egg("abyssal_creeper_spawn_egg", ABYSSAL_CREEPER);
+    }
+
+    /** Vanilla creepers move at 0.25; dark ones are a touch quicker. */
+    public static final double CREEPER_SPEED = 0.3;
+
+    public static void register(IEventBus modBus) {
+        TYPES.register(modBus);
+        modBus.addListener(ModEntities::attributes);
+    }
+
+    private static void attributes(EntityAttributeCreationEvent event) {
+        event.put(DARK_SHEEP.get(), Sheep.createAttributes().build());
+        event.put(ABYSSAL_SHEEP.get(), Sheep.createAttributes().build());
+        event.put(DARK_CREEPER.get(), Creeper.createAttributes().add(Attributes.MOVEMENT_SPEED, CREEPER_SPEED).build());
+        event.put(ABYSSAL_CREEPER.get(), Creeper.createAttributes().add(Attributes.MOVEMENT_SPEED, CREEPER_SPEED).build());
+    }
+
+    private static void egg(String id, DeferredHolder<EntityType<?>, ? extends EntityType<?>> type) {
+        ModBlocks.addToTab(ModBlocks.ITEMS.registerItem(id, SpawnEggItem::new, p -> p.spawnEgg(type.get())));
+    }
+}

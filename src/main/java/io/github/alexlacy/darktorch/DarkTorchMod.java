@@ -27,6 +27,9 @@ public class DarkTorchMod {
         container.registerConfig(ModConfig.Type.SYNCED, ModConfigs.SPEC);
         ModBlocks.register(modBus);
         ModParticles.register(modBus);
+        ModEntities.register(modBus);
+        io.github.alexlacy.darktorch.armor.DarkArmor.register(modBus, NeoForge.EVENT_BUS);
+        io.github.alexlacy.darktorch.entity.MobEvents.register(NeoForge.EVENT_BUS);
         modBus.addListener(this::commonSetup);
         modBus.addListener(ModConfigEvent.Loading.class, ModConfigs::onConfig);
         modBus.addListener(ModConfigEvent.Reloading.class, ModConfigs::onConfig);

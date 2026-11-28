@@ -142,6 +142,10 @@ public final class ModBlocks {
     public static final DeferredBlock<SingularityBlock> DARKNESS_SINGULARITY = singularity("darkness_singularity", false, Rarity.EPIC);
     public static final DeferredBlock<SingularityBlock> CORRUPTED_SINGULARITY = singularity("corrupted_singularity", true, Rarity.EPIC);
 
+    // Wool shorn from dark and abyssal sheep: the cloth for dark and abyssal armor.
+    public static final DeferredBlock<Block> DARK_WOOL = wool("dark_wool");
+    public static final DeferredBlock<Block> ABYSSAL_WOOL = wool("abyssal_wool");
+
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("darktorch", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.darktorch"))
             .icon(() -> new ItemStack(DARK_TORCH.get()))
@@ -192,9 +196,20 @@ public final class ModBlocks {
     private static DeferredBlock<SingularityBlock> singularity(String id, boolean piercing, Rarity rarity) {
         DeferredBlock<SingularityBlock> b = BLOCKS.register(id, key -> new SingularityBlock(Blocks.GLOWSTONE, SINGULARITY_CORE_RADIUS, piercing,
                 BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, key)).mapColor(net.minecraft.world.level.material.MapColor.COLOR_BLACK)
-                        .strength(1.0f).noOcclusion().sound(net.minecraft.world.level.block.SoundType.AMETHYST).emissiveRendering(s -> true)));
+                        .strength(1.5f).noOcclusion().sound(net.minecraft.world.level.block.SoundType.AMETHYST).emissiveRendering(s -> true)));
         TAB_ORDER.add(ITEMS.registerItem(id, p -> new BlockItem(b.get(), p), p -> p.useBlockDescriptionPrefix().rarity(rarity)));
         return b;
+    }
+
+    private static DeferredBlock<Block> wool(String id) {
+        DeferredBlock<Block> b = BLOCKS.register(id, key -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.BLACK_WOOL).setId(ResourceKey.create(Registries.BLOCK, key))));
+        TAB_ORDER.add(ITEMS.registerItem(id, p -> new BlockItem(b.get(), p), p -> p.useBlockDescriptionPrefix()));
+        return b;
+    }
+
+    /** Spawn eggs go at the end of the tab, after everything else. */
+    public static void addToTab(DeferredItem<? extends Item> item) {
+        TAB_ORDER.add(item);
     }
 
     private static void torchItem(String id, DeferredBlock<? extends Block> standing, DeferredBlock<? extends Block> wall) {

@@ -9,11 +9,9 @@
           "name": "darktorch:corrupted_singularity"
         }
       ],
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
-      ]
+      "condition": {
+        "type": "minecraft:survives_explosion"
+      }
     }
   ],
   "random_sequence": "darktorch:blocks/corrupted_singularity"

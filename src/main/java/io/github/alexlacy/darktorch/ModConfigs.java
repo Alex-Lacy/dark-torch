@@ -20,6 +20,19 @@ public final class ModConfigs {
             .comment("Chance for mobs in the darktorch:always_drops_darkness_matter entity tag (Dominion's biome token mobs).")
             .defineInRange("tokenMobDropChance", 1.0, 0.0, 1.0);
 
+    public static final ModConfigSpec.DoubleValue DARK_SHEEP_CHANCE = BUILDER
+            .comment("Chance that a sheep spawning naturally is a dark sheep instead (four times as likely in dark forests).")
+            .defineInRange("darkSheepChance", 0.03, 0.0, 1.0);
+    public static final ModConfigSpec.DoubleValue ABYSSAL_SHEEP_CHANCE = BUILDER
+            .comment("Chance that a sheep spawning naturally is an abyssal sheep instead (four times as likely in dark forests).")
+            .defineInRange("abyssalSheepChance", 0.004, 0.0, 1.0);
+    public static final ModConfigSpec.DoubleValue DARK_CREEPER_CHANCE = BUILDER
+            .comment("Chance that a creeper spawning naturally is a dark creeper instead.")
+            .defineInRange("darkCreeperChance", 0.05, 0.0, 1.0);
+    public static final ModConfigSpec.DoubleValue ABYSSAL_CREEPER_CHANCE = BUILDER
+            .comment("Chance that a creeper spawning naturally is an abyssal creeper instead (only below y=0, where it is darkest).")
+            .defineInRange("abyssalCreeperChance", 0.02, 0.0, 1.0);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     /** Read on every light lookup, so cached here rather than asked of the config each time. */

@@ -26,6 +26,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import io.github.alexlacy.darktorch.darkness.DarknessField;
 import net.minecraft.world.phys.Vec3;
+import io.github.alexlacy.darktorch.armor.DarkArmor;
+import io.github.alexlacy.darktorch.entity.AbyssalCreeper;
+import io.github.alexlacy.darktorch.entity.AbyssalSheep;
+import io.github.alexlacy.darktorch.entity.DarkCreeper;
+import io.github.alexlacy.darktorch.entity.DarkSheep;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 
 /**
  * Client-only: particle providers, re-meshing chunks when the darkness around them changes, and the
@@ -40,6 +48,11 @@ public final class DarkTorchClient {
         event.registerSpriteSet(ModParticles.VOID_MOTE.get(), VoidMoteParticle.Provider::new);
         event.registerSpriteSet(ModParticles.DARK_FLAME.get(), DarkFlameParticle.Provider::new);
         event.registerSpriteSet(ModParticles.VOID_FOG.get(), VoidFogParticle.Provider::new);
+    }
+
+    @SubscribeEvent
+    public static void renderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
+        DarkMobRenderers.register(event);
     }
 
     @SubscribeEvent
@@ -68,7 +81,7 @@ public final class DarkTorchClient {
         DarknessField field = DarknessField.client();
         if (mc.player != null && field != null && !field.isEmpty()) {
             Vec3 eye = mc.player.getEyePosition();
-            int depth = field.abyssAt((int) Math.floor(eye.x), (int) Math.floor(eye.y), (int) Math.floor(eye.z));
+            int depth = Abyss.seen(field.abyssAt((int) Math.floor(eye.x), (int) Math.floor(eye.y), (int) Math.floor(eye.z)));
             target = Math.min(1f, depth / 4f);
         }
         // Closes in over about half a second, lifts a little slower.
@@ -142,15 +155,43 @@ public final class DarkTorchClient {
                 strength = Math.max(strength, Absorption.of(s));
             }
             if (strength <= 0) continue;
-            holding.add(player.getId());
             // Held, even an abyssal item only drinks light: a blackout core round your own head would blind you.
             Vec3 eye = player.getEyePosition();
-            field.carry(player.getId(), (int) Math.floor(eye.x), (int) Math.floor(eye.y - 0.4), (int) Math.floor(eye.z), strength, false);
+            if (DarkArmor.strength(player) < strength) {
+                holding.add(player.getId());
+                field.carry(player.getId(), (int) Math.floor(eye.x), (int) Math.floor(eye.y - 0.4), (int) Math.floor(eye.z), strength, false);
+            }
             // A small vortex round the hand, except your own in first person, where it would fill the view.
             if (player != mc.player || !mc.options.getCameraType().isFirstPerson()) {
                 Vec3 hand = player.position().add(0, player.getBbHeight() * 0.55, 0);
                 VoidMotes.vortex(level, level.getRandom(), Math.min(strength, 6), hand.x, hand.y, hand.z);
             }
+        }
+        // Dark mobs, and anything wearing dark armor (armor stands too), carry their darkness with them.
+        if (mc.player != null) {
+            Vec3 me = mc.player.position();
+            for (Entity e : level.entitiesForRendering()) {
+                if (!(e instanceof LivingEntity living) || holding.contains(e.getId()) || e.distanceToSqr(me) > 80 * 80) continue;
+                int strength;
+                boolean abyssal;
+                if (e instanceof AbyssalSheep || e instanceof AbyssalCreeper) {
+                    strength = 15;
+                    abyssal = true;
+                } else if (e instanceof DarkSheep || e instanceof DarkCreeper) {
+                    strength = 14;
+                    abyssal = false;
+                } else {
+                    strength = DarkArmor.strength(living);
+                    abyssal = DarkArmor.anyAbyssal(living);
+                }
+                if (strength <= 0) continue;
+                // Your own abyssal armor drinks light round you but doesn't black out your own view.
+                if (e == mc.player) abyssal = false;
+                holding.add(e.getId());
+                BlockPos at = BlockPos.containing(e.getX(), e.getY() + e.getBbHeight() * 0.5, e.getZ());
+                field.carry(e.getId(), at.getX(), at.getY(), at.getZ(), strength, abyssal);
+            }
+            Abyss.setImmune(DarkArmor.setTier(mc.player) == DarkArmor.ABYSSAL);
         }
         field.keepCarried(holding);
         abyssFog(mc, level, field);
@@ -186,7 +227,7 @@ public final class DarkTorchClient {
                 double theta = random.nextDouble() * Math.PI * 2, phi = Math.acos(2 * random.nextDouble() - 1);
                 double ox = r * Math.sin(phi) * Math.cos(theta), oy = r * Math.cos(phi) * 0.8, oz = r * Math.sin(phi) * Math.sin(theta);
                 double x = c.x + 0.5 + ox, y = c.y + 0.5 + oy, z = c.z + 0.5 + oz;
-                if (field.abyssAt((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z)) < 4) continue;
+                if (Abyss.seen(field.abyssAt((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z))) < 4) continue;
                 level.addParticle(ModParticles.VOID_FOG.get(), x, y, z, ox, oy, oz);
             }
         });

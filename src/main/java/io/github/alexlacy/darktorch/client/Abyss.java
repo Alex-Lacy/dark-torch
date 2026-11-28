@@ -16,6 +16,21 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class Abyss {
     private Abyss() {}
 
+    /** Whether the local player wears a full abyssal set, which sees through every core but a corrupted singularity's. */
+    private static volatile boolean immune;
+
+    /** The core depth as the local player sees it. */
+    public static int seen(int depth) {
+        return immune && depth < io.github.alexlacy.darktorch.core.Zone.PIERCING ? 0 : depth;
+    }
+
+    /** Called each client tick; re-meshes the world when the full abyssal set goes on or comes off. */
+    public static void setImmune(boolean now) {
+        if (now == immune) return;
+        immune = now;
+        net.minecraft.client.Minecraft.getInstance().levelRenderer.allChanged();
+    }
+
     /** How black a core depth paints a face: fully black three blocks in, fading out by the edge. */
     public static float blackness(int depth) {
         return Math.max(0f, Math.min(1f, (depth - 1) / 4f));
@@ -37,7 +52,7 @@ public final class Abyss {
         depth = Math.max(depth, field.abyssAt(x, y - 1, z));
         depth = Math.max(depth, field.abyssAt(x, y, z + 1));
         depth = Math.max(depth, field.abyssAt(x, y, z - 1));
-        return 1f - blackness(depth);
+        return 1f - blackness(seen(depth));
     }
 
     /** Scales the colour channels of a packed colour with alpha in the top byte, leaving alpha alone. */

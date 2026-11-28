@@ -1,0 +1,108 @@
+package io.github.alexlacy.darktorch.armor;
+
+import com.mojang.serialization.Codec;
+import io.github.alexlacy.darktorch.DarkTorchMod;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.equipment.Equippable;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/**
+ * Dark and abyssal armor: any armor piece (vanilla or modded) darkened at the crafting table. The tier
+ * rides on the stack as a data component, so the piece keeps its material, damage, enchantments and
+ * trims, and the darkness goes with it onto armor stands. Each worn piece makes the wearer a bigger
+ * source of darkness (one piece darkens only your own block, a full set as much as a torch); a full dark
+ * set gives night vision, and a full abyssal set also lets you see through abyssal cores (but not a
+ * corrupted singularity's).
+ */
+public final class DarkArmor {
+    private DarkArmor() {}
+
+    public static final int DARK = 1, ABYSSAL = 2;
+    private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+    /** Darkness strength by number of pieces worn (0..4): a full set matches a dark torch. */
+    private static final int[] STRENGTH = {0, 1, 6, 10, 14};
+
+    public static final DeferredRegister<DataComponentType<?>> COMPONENTS = DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, DarkTorchMod.MODID);
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> TIER = COMPONENTS.register("darkened",
+            () -> new DataComponentType.Builder<Integer>().persistent(Codec.intRange(DARK, ABYSSAL)).networkSynchronized(ByteBufCodecs.VAR_INT).build());
+
+    public static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS = DeferredRegister.create(Registries.RECIPE_SERIALIZER, DarkTorchMod.MODID);
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<DarkenArmorRecipe>> DARKEN_ARMOR = SERIALIZERS.register("darken_armor", () -> DarkenArmorRecipe.SERIALIZER);
+
+    public static void register(IEventBus modBus, IEventBus gameBus) {
+        COMPONENTS.register(modBus);
+        SERIALIZERS.register(modBus);
+        gameBus.addListener(DarkArmor::nightVision);
+        gameBus.addListener(DarkArmor::tooltip);
+    }
+
+    /** True for anything worn in a head, chest, legs or feet slot. */
+    public static boolean isArmor(ItemStack stack) {
+        Equippable e = stack.get(DataComponents.EQUIPPABLE);
+        if (e == null) return false;
+        for (EquipmentSlot s : SLOTS) if (e.slot() == s) return true;
+        return false;
+    }
+
+    /** 0 for ordinary items, else {@link #DARK} or {@link #ABYSSAL}. */
+    public static int tier(ItemStack stack) {
+        Integer t = stack.get(TIER.get());
+        return t == null ? 0 : t;
+    }
+
+    /** Darkened pieces worn (0..4). */
+    public static int pieces(LivingEntity entity) {
+        int n = 0;
+        for (EquipmentSlot s : SLOTS) if (tier(entity.getItemBySlot(s)) > 0) n++;
+        return n;
+    }
+
+    /** The lowest tier over all four slots: {@link #ABYSSAL} only for a full abyssal set. */
+    public static int setTier(LivingEntity entity) {
+        int min = ABYSSAL;
+        for (EquipmentSlot s : SLOTS) min = Math.min(min, tier(entity.getItemBySlot(s)));
+        return min;
+    }
+
+    public static boolean anyAbyssal(LivingEntity entity) {
+        for (EquipmentSlot s : SLOTS) if (tier(entity.getItemBySlot(s)) == ABYSSAL) return true;
+        return false;
+    }
+
+    /** Darkness strength the entity's armor gives it (0 if none). */
+    public static int strength(LivingEntity entity) {
+        return STRENGTH[pieces(entity)];
+    }
+
+    private static void nightVision(PlayerTickEvent.Post event) {
+        Player player = event.getEntity();
+        if (player.level().isClientSide() || player.tickCount % 20 != 0 || setTier(player) < DARK) return;
+        // Topped up every second, and kept past ten seconds so the screen doesn't flicker as it would near the end.
+        player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 260, 0, true, false, true));
+    }
+
+    private static void tooltip(ItemTooltipEvent event) {
+        int t = tier(event.getItemStack());
+        if (t == 0) return;
+        var lines = event.getToolTip();
+        int at = Math.min(1, lines.size());
+        lines.add(at, Component.translatable(t == ABYSSAL ? "tooltip.darktorch.abyssal_armor" : "tooltip.darktorch.dark_armor")
+                .withStyle(t == ABYSSAL ? ChatFormatting.DARK_PURPLE : ChatFormatting.DARK_GRAY));
+    }
+}

@@ -417,8 +417,9 @@ def sheet(pairs, path):
 # ---------- data ----------
 
 def loot_self(item):
+    # 26.3 loot format: a single "condition" object with a "type" (the old "conditions" list is ignored).
     return {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{NS}:{item}"}],
-                                                 "conditions": [{"condition": "minecraft:survives_explosion"}]}],
+                                                 "condition": {"type": "minecraft:survives_explosion"}}],
             "random_sequence": f"{NS}:blocks/{item}"}
 
 
