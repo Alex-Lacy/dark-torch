@@ -1,7 +1,8 @@
-find:FluidModel
-find:LiquidBlockRenderer
-find:FluidRender
-find:FluidSprite
-find:FluidTexture
-grep:net/minecraft/client/renderer/block/LiquidBlockRenderer:Fluid|Sprite|Identifier|Material
-grep:net/minecraft/world/level/block/state/BlockBehaviour:entityInside|stepOn
+net/minecraft/client/renderer/block/FluidModel
+net/minecraft/client/renderer/block/FluidModel$Unbaked
+net/neoforged/neoforge/client/event/RegisterFluidModelsEvent
+net/minecraft/world/entity/InsideBlockEffectApplier
+net/minecraft/world/entity/InsideBlockEffectType
+grep:net/minecraft/client/renderer/block/FluidRenderer:static|FluidModel|Material
+net/minecraft/client/resources/model/sprite/Material
+find:Material
