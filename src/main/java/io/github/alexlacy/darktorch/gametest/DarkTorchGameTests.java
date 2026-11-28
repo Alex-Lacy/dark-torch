@@ -58,6 +58,9 @@ public final class DarkTorchGameTests {
         add(event, env, "dark_armor_counts_on_armor_stands", DarkTorchGameTests::armorStand);
         add(event, env, "dark_creepers_are_quicker", DarkTorchGameTests::quickCreeper);
         add(event, env, "micro_sun_lights_its_zone", DarkTorchGameTests::microSun);
+        add(event, env, "abaddon_answers_the_summons", DarkTorchGameTests::abaddon);
+        add(event, env, "condenser_makes_universal_essence", DarkTorchGameTests::condenser);
+        add(event, env, "solar_blade_sets_alight", DarkTorchGameTests::solarBlade);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -169,6 +172,57 @@ public final class DarkTorchGameTests {
                 helper.succeed();
             });
         });
+    }
+
+    static void abaddon(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1, 1, 1);
+        helper.setBlock(at, ModBlocks.CORRUPTED_SINGULARITY.get());
+        io.github.alexlacy.darktorch.endgame.EndgameEvents.summon(helper.getLevel(), helper.absolutePos(at));
+        check(helper, helper.getLevel().getBlockState(helper.absolutePos(at)).isAir(), "the singularity should be consumed");
+        var bosses = helper.getLevel().getEntitiesOfClass(io.github.alexlacy.darktorch.endgame.Abaddon.class, new net.minecraft.world.phys.AABB(helper.absolutePos(at)).inflate(4));
+        check(helper, bosses.size() == 1, "one Abaddon should answer, found " + bosses.size());
+        var boss = bosses.get(0);
+        check(helper, boss.getMaxHealth() == (float) io.github.alexlacy.darktorch.endgame.Abaddon.HEALTH, "Abaddon should have " + io.github.alexlacy.darktorch.endgame.Abaddon.HEALTH + " health, had " + boss.getMaxHealth());
+        check(helper, boss.getInvulnerableTicks() > 0, "Abaddon should gather itself before it fights");
+        boss.discard();
+        helper.succeed();
+    }
+
+    static void condenser(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1, 1, 1);
+        helper.setBlock(at, io.github.alexlacy.darktorch.endgame.Endgame.ESSENCE_CONDENSER.get());
+        var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var level = helper.getLevel();
+        BlockPos pos = helper.absolutePos(at);
+        ItemStack world = new ItemStack(io.github.alexlacy.darktorch.endgame.Endgame.WORLD_ESSENCE.get(), 64);
+        io.github.alexlacy.darktorch.endgame.EndgameEvents.feed(level, pos, level.getBlockState(pos), world, player);
+        check(helper, world.isEmpty(), "the condenser should take the whole stack of world essence");
+        check(helper, level.getBlockState(pos).getValue(io.github.alexlacy.darktorch.endgame.CondenserBlock.WORLD), "it should hold the world essence");
+        ItemStack few = new ItemStack(io.github.alexlacy.darktorch.endgame.Endgame.GROVE_ESSENCE.get(), 8);
+        io.github.alexlacy.darktorch.endgame.EndgameEvents.feed(level, pos, level.getBlockState(pos), few, player);
+        check(helper, few.getCount() == 8, "too few grove essence should be refused");
+        io.github.alexlacy.darktorch.endgame.EndgameEvents.feed(level, pos, level.getBlockState(pos), new ItemStack(io.github.alexlacy.darktorch.endgame.Endgame.GROVE_ESSENCE.get(), 16), player);
+        io.github.alexlacy.darktorch.endgame.EndgameEvents.feed(level, pos, level.getBlockState(pos), new ItemStack(io.github.alexlacy.darktorch.endgame.Endgame.TERRA_ESSENCE.get(), 16), player);
+        check(helper, !level.getBlockState(pos).getValue(io.github.alexlacy.darktorch.endgame.CondenserBlock.WORLD), "it should empty once it condenses");
+        var out = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(2),
+                e -> e.getItem().is(io.github.alexlacy.darktorch.endgame.Endgame.UNIVERSAL_ESSENCE.get()));
+        check(helper, out.size() == 1, "one universal essence should come out, found " + out.size());
+        out.forEach(net.minecraft.world.entity.Entity::discard);
+        helper.succeed();
+    }
+
+    static void solarBlade(GameTestHelper helper) {
+        var type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace("zombie"));
+        LivingEntity zombie = (LivingEntity) helper.spawn(type, new BlockPos(1, 1, 1));
+        LivingEntity attacker = (LivingEntity) helper.spawn(type, new BlockPos(0, 1, 0));
+        float before = zombie.getHealth();
+        ItemStack blade = new ItemStack(io.github.alexlacy.darktorch.endgame.Endgame.SOLAR_BLADE.get());
+        blade.getItem().hurtEnemy(blade, zombie, attacker);
+        check(helper, zombie.getRemainingFireTicks() > 0, "the solar blade should set its mark alight");
+        check(helper, zombie.getHealth() < before, "the solar blade should sear the undead");
+        zombie.discard();
+        attacker.discard();
+        helper.succeed();
     }
 
     static void quickCreeper(GameTestHelper helper) {

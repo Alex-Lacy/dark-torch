@@ -70,7 +70,7 @@ public final class EndgameEvents {
 
     // ---- Essence Condenser ----
 
-    private static void feed(ServerLevel level, BlockPos pos, BlockState state, ItemStack stack, Player player) {
+    public static void feed(ServerLevel level, BlockPos pos, BlockState state, ItemStack stack, Player player) {
         BooleanProperty slot = null;
         int need = 0;
         if (stack.is(Endgame.WORLD_ESSENCE.get())) { slot = CondenserBlock.WORLD; need = WORLD_PER_UNIVERSAL; }
@@ -115,7 +115,7 @@ public final class EndgameEvents {
 
     // ---- Abaddon ----
 
-    private static void summon(ServerLevel level, BlockPos pos) {
+    public static void summon(ServerLevel level, BlockPos pos) {
         level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
         double x = pos.getX() + 0.5, y = pos.getY() + 0.5, z = pos.getZ() + 0.5;
         // A crown of lightning, a shockwave of void and light, and the wither's own cry, heard world-wide.
