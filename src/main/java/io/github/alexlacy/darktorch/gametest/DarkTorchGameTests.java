@@ -67,9 +67,10 @@ public final class DarkTorchGameTests {
     static void drinksLight(GameTestHelper helper) {
         BlockPos glow = new BlockPos(0, 1, 0), dark = new BlockPos(2, 1, 2), probe = new BlockPos(1, 1, 1);
         helper.setBlock(glow, Blocks.GLOWSTONE);
-        helper.runAfterDelay(10, () -> {
+        helper.runAfterDelay(20, () -> {
             int lit = helper.getLevel().getBrightness(LightLayer.BLOCK, helper.absolutePos(probe));
-            check(helper, lit == 13, "glowstone two blocks away should give 13 block light, gave " + lit);
+            check(helper, lit == 13, "glowstone two blocks away should give 13 block light, gave " + lit + " (raw " + raw(helper, probe)
+                    + ", at the glowstone " + raw(helper, glow) + ", glowstone emits " + helper.getLevel().getBlockState(helper.absolutePos(glow)).getLightEmission() + ")");
             helper.setBlock(dark, ModBlocks.DARK_TORCH.get());
             helper.runAfterDelay(3, () -> {
                 DarknessField field = DarknessField.of(helper.getLevel());
@@ -85,6 +86,13 @@ public final class DarkTorchGameTests {
                 });
             });
         });
+    }
+
+    /** Block light straight from the light engine's storage, without Dark Torch's adjustment. */
+    private static int raw(GameTestHelper helper, BlockPos rel) {
+        BlockPos p = helper.absolutePos(rel);
+        var layer = helper.getLevel().getLightEngine().getLayerListener(LightLayer.BLOCK).getDataLayerData(net.minecraft.core.SectionPos.of(p));
+        return layer == null ? -1 : layer.get(p.getX() & 15, p.getY() & 15, p.getZ() & 15);
     }
 
     private static void check(GameTestHelper helper, boolean ok, String message) {
