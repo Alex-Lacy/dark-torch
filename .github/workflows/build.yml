@@ -27,6 +27,25 @@ jobs:
       - name: Python for the texture generator
         run: pip install --quiet pillow
 
+      - name: Pick the version
+        # On main every push is a release: the next pre-release number for this version (v0.2.0-beta.1, .2, ...),
+        # or the plain version once release_type is empty. Tags are never reused.
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          BASE=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
+          TYPE=$(grep '^release_type=' gradle.properties | cut -d= -f2)
+          MC=$(grep '^minecraft_version=' gradle.properties | cut -d= -f2)
+          if [ -n "$TYPE" ]; then
+            N=$(( $(git tag -l "v${BASE}-${TYPE}.*" | sed "s/^v${BASE}-${TYPE}\.//" | grep -E '^[0-9]+$' | sort -n | tail -1) + 1 ))
+            VERSION="${BASE}-${TYPE}.${N}"
+          else
+            VERSION="${BASE}"
+          fi
+          if git rev-parse -q --verify "refs/tags/v${VERSION}" >/dev/null; then echo "v${VERSION} is already released; bump mod_version" >&2; exit 1; fi
+          echo "RELEASE_VERSION=${VERSION}" >> "$GITHUB_ENV"
+          echo "MOD_VERSION_FULL=${VERSION}+mc${MC}" >> "$GITHUB_ENV"
+          echo "Releasing ${VERSION}+mc${MC}"
+
       - name: Build and run unit tests
         run: ./gradlew build
 
@@ -68,25 +87,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           JAR=$(ls build/libs/darktorch-*.jar | grep -v -e sources -e javadoc | head -1)
-          VERSION=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
-          TAG="v${VERSION}"
+          TAG="v${RELEASE_VERSION}"
           git fetch --tags --quiet || true
           # The newest earlier release tag (a v-version, or an old build-N).
           PREV=$(git tag --sort=-creatordate | grep -E '^(v[0-9]|build-)' | grep -vx "$TAG" | head -1)
           if [ -n "$PREV" ] && git rev-parse -q --verify "refs/tags/$PREV" >/dev/null; then RANGE="$PREV..$GITHUB_SHA"; else RANGE="-15 $GITHUB_SHA"; fi
           CHANGES=$(git log --no-merges --pretty='- %s' $RANGE | grep -v -i '^- Inspect' | head -40)
           [ -z "$CHANGES" ] && CHANGES="- No changes since ${PREV:-the last release} (rebuild)."
-          NOTES="## What's new${PREV:+ since $PREV}
+          PRE=$([ "$(grep '^release_type=' gradle.properties | cut -d= -f2)" != "" ] && echo --prerelease || true)
+          gh release create "$TAG" "$JAR" $PRE --target "$GITHUB_SHA" --title "Dark Torch ${RELEASE_VERSION}" \
+            --notes "## What's new${PREV:+ since $PREV}
           $CHANGES
 
           Built from ${GITHUB_SHA::7}. Unit tests and in-game tests passed, and the jar started a real NeoForge server.
 
           Install: in a Minecraft 26.3 profile with NeoForge 26.3.0.118 (or newer 26.3.0.x), drop this jar into the mods folder. Works with or without Dominion."
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            # Same version pushed again (a fix before the next bump): replace the jar and notes, move the tag.
-            git tag -f "$TAG" "$GITHUB_SHA" && git push -f origin "refs/tags/$TAG"
-            gh release upload "$TAG" "$JAR" --clobber
-            gh release edit "$TAG" --notes "$NOTES"
-          else
-            gh release create "$TAG" "$JAR" --prerelease --target "$GITHUB_SHA" --title "Dark Torch ${VERSION} beta" --notes "$NOTES"
-          fi

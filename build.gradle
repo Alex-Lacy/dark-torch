@@ -15,8 +15,9 @@ tasks.named('wrapper', Wrapper).configure {
 }
 
 // CI builds get a build number so every published jar has a distinct name.
-// Releases carry the plain version (bumped in gradle.properties for each one); other CI builds are tagged with their run.
-version = (System.getenv('GITHUB_RUN_NUMBER') && System.getenv('GITHUB_REF') != 'refs/heads/main') ? "${mod_version}-build.${System.getenv('GITHUB_RUN_NUMBER')}" : mod_version
+// SemVer with the Minecraft version as build metadata. A release (main branch) gets its number from CI, e.g.
+// 0.2.0-beta.3+mc26.3; any other build is 0.2.0-dev.<run>+mc26.3 (or 0.2.0-dev+mc26.3 locally) and is never published.
+version = System.getenv('MOD_VERSION_FULL') ?: (System.getenv('GITHUB_RUN_NUMBER') ? "${mod_version}-dev.${System.getenv('GITHUB_RUN_NUMBER')}+mc${minecraft_version}" : "${mod_version}-dev+mc${minecraft_version}")
 group = mod_group_id
 
 sourceSets.main.resources {
@@ -152,7 +153,7 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
             mod_id                 : mod_id,
             mod_name               : mod_name,
             mod_license            : mod_license,
-            mod_version            : mod_version,
+            mod_version            : project.version.toString(),
     ]
     inputs.properties replaceProperties
     expand replaceProperties
