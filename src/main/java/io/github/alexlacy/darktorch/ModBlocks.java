@@ -125,7 +125,7 @@ public final class ModBlocks {
 
     /** Abyssal blocks render at full brightness (giving no light) so their violet rim burns in the black core. */
     private static BlockBehaviour.Properties glowing(BlockBehaviour.Properties p) {
-        return p.emissiveRendering((state, level, pos) -> true);
+        return p.emissiveRendering(state -> true);
     }
 
     private static <B extends Block> DeferredBlock<B> block(String id, Block twin, BiFunction<Block, BlockBehaviour.Properties, B> factory) {
