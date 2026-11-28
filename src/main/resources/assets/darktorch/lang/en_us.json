@@ -50,5 +50,14 @@
   "block.darktorch.abyssal_pearlescent_froglight": "Abyssal Pearlescent Froglight",
   "block.darktorch.abyssal_redstone_lamp": "Abyssal Redstone Lamp",
   "block.darktorch.abyssal_crying_obsidian": "Abyssal Crying Obsidian",
-  "block.darktorch.abyssal_magma_block": "Abyssal Magma Block"
+  "block.darktorch.abyssal_magma_block": "Abyssal Magma Block",
+  "item.darktorch.dark_core": "Dark Core",
+  "item.darktorch.abyssal_core": "Abyssal Core",
+  "item.darktorch.singularity_core": "Singularity Core",
+  "item.darktorch.dark_striker": "Dark Striker",
+  "item.darktorch.abyssal_striker": "Abyssal Striker",
+  "block.darktorch.dark_fire": "Dark Fire",
+  "block.darktorch.abyssal_fire": "Abyssal Fire",
+  "block.darktorch.darkness_singularity": "Darkness Singularity",
+  "block.darktorch.corrupted_singularity": "D̷̢a̵r̶k̸n̴e̷s̵s̶ ̸S̵i̷n̶g̴u̵l̸a̷r̵i̶t̷y̸"
 }

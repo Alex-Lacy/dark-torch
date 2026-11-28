@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": "darktorch:abyssal_core"
+  },
+  "result": {
+    "id": "darktorch:singularity_core",
+    "count": 1
+  }
+}

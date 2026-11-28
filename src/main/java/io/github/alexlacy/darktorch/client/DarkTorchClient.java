@@ -165,6 +165,17 @@ public final class DarkTorchClient {
         if (mc.player == null || field.isEmpty()) return;
         Vec3 eye = mc.player.getEyePosition();
         var random = level.getRandom();
+        // A singularity's orb wears a smaller, denser cloud; its vast core is left to the blackout itself.
+        field.forEachZone(zn -> {
+            double dx = zn.x + 0.5 - eye.x, dy = zn.y + 0.5 - eye.y, dz = zn.z + 0.5 - eye.z;
+            if (dx * dx + dy * dy + dz * dz > 96 * 96) return;
+            for (int i = 0; i < 3; i++) {
+                double r = 0.8 + random.nextDouble() * 3.5;
+                double theta = random.nextDouble() * Math.PI * 2, phi = Math.acos(2 * random.nextDouble() - 1);
+                double ox = r * Math.sin(phi) * Math.cos(theta), oy = r * Math.cos(phi), oz = r * Math.sin(phi) * Math.sin(theta);
+                level.addParticle(ModParticles.VOID_FOG.get(), zn.x + 0.5 + ox, zn.y + 0.5 + oy, zn.z + 0.5 + oz, ox, oy, oz);
+            }
+        });
         field.forEachAbyssal(c -> {
             double dx = c.x + 0.5 - eye.x, dy = c.y + 0.5 - eye.y, dz = c.z + 0.5 - eye.z;
             if (dx * dx + dy * dy + dz * dz > 64 * 64) return;

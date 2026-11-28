@@ -32,6 +32,16 @@ public final class Absorption {
         return abyssal.contains(state.getBlock());
     }
 
+    /** Core radius of a Darkness Singularity's zone, or 0 for anything else. */
+    public static int zoneCore(BlockState state) {
+        return state.getBlock() instanceof SingularityBlock sb ? sb.core : 0;
+    }
+
+    /** The corrupted singularity, whose core even a full abyssal armour set can't see through. */
+    public static boolean isPiercing(BlockState state) {
+        return state.getBlock() instanceof SingularityBlock sb && sb.piercing;
+    }
+
     /** Works the table out once every block is registered. */
     public static void bake() {
         Set<Block> deep = Collections.newSetFromMap(new IdentityHashMap<>());

@@ -27,7 +27,7 @@ public final class DarkCube {
      * How far below full strength the abyssal core ends: an abyssal source's core is where its darkness is
      * above this, so a level-15 source has a core 7 blocks deep, deepest (8) at the source.
      */
-    public static final int ABYSS_OFFSET = 7;
+    public static final int ABYSS_OFFSET = MAX_STRENGTH - 8;
 
     public final int x, y, z, strength;
     /** An abyssal source also blacks out its core, whatever light reaches it (see {@link #abyssAt}). */
@@ -43,9 +43,13 @@ public final class DarkCube {
         this.cells = cells;
     }
 
-    /** Depth into the abyssal core at a world position (0 outside it, or for an ordinary dark source). */
+    /**
+     * Depth into the abyssal core at a world position (0 outside it, or for an ordinary dark source). The
+     * core is the innermost 8 levels of the source's darkness, so a full-strength source has a core 7
+     * blocks deep and a weak one (a single piece of abyssal armour) just its own block.
+     */
     public int abyssAt(int wx, int wy, int wz) {
-        return abyssal ? Math.max(0, at(wx, wy, wz) - ABYSS_OFFSET) : 0;
+        return abyssal ? Math.max(0, at(wx, wy, wz) - Math.max(0, strength - 8)) : 0;
     }
 
     /** Reach of this source in blocks (0 for a source too weak to darken anything but itself). */

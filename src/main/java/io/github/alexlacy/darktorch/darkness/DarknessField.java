@@ -3,6 +3,7 @@ package io.github.alexlacy.darktorch.darkness;
 import io.github.alexlacy.darktorch.block.Absorption;
 import io.github.alexlacy.darktorch.core.DarkCube;
 import io.github.alexlacy.darktorch.core.SectionDarkness;
+import io.github.alexlacy.darktorch.core.Zone;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
@@ -73,6 +74,8 @@ public final class DarknessField {
     private final LongOpenHashSet dirtySections = new LongOpenHashSet();
     /** Moving sources, by entity id: dark items held by players (client side only). */
     private final Int2ObjectOpenHashMap<DarkCube> carried = new Int2ObjectOpenHashMap<>();
+    /** Darkness Singularities: huge plain spheres, by block position. */
+    private final Long2ObjectOpenHashMap<Zone> zones = new Long2ObjectOpenHashMap<>();
 
     // Fed from any thread.
     private final ConcurrentLinkedQueue<Long> changed = new ConcurrentLinkedQueue<>();
@@ -199,6 +202,7 @@ public final class DarknessField {
             long key = st.nextLong();
             int sx = SectionPos.x(key), sy = SectionPos.y(key), sz = SectionPos.z(key);
             byte[] merged = SectionDarkness.merge(sx, sy, sz, touching(sx, sy, sz));
+            if (!zones.isEmpty()) merged = SectionDarkness.addZones(merged, sx, sy, sz, zones.values());
             if (merged == null) sections.remove(key);
             else sections.put(key, merged);
         }
@@ -210,6 +214,7 @@ public final class DarknessField {
     private void applyChange(BlockPos pos) {
         long key = pos.asLong();
         BlockState state = level.getBlockState(pos);
+        if (zoneChange(key, pos.getX(), pos.getY(), pos.getZ(), state)) return;
         int strength = Absorption.of(state);
         boolean abyssal = Absorption.isAbyssal(state);
         DarkCube existing = sources.get(key);
@@ -279,6 +284,7 @@ public final class DarknessField {
                         int strength = Absorption.of(state);
                         if (strength <= 0) continue;
                         int wx = baseX + x, wy = baseY + y, wz = baseZ + z;
+                        if (zoneChange(BlockPos.asLong(wx, wy, wz), wx, wy, wz, state)) continue;
                         DarkCube c = DarkCube.compute(wx, wy, wz, strength, Absorption.isAbyssal(state), this::opacity);
                         put(BlockPos.asLong(wx, wy, wz), c);
                         markSections(c);
@@ -297,7 +303,56 @@ public final class DarknessField {
         }
     }
 
+    /**
+     * Keeps a Darkness Singularity's zone in step with its block. Returns true if this position is or was
+     * one (and so is handled here rather than as an ordinary source).
+     */
+    private boolean zoneChange(long key, int x, int y, int z, BlockState state) {
+        int core = Absorption.zoneCore(state);
+        Zone existing = zones.get(key);
+        if (core > 0) {
+            boolean piercing = Absorption.isPiercing(state);
+            if (existing == null || existing.core != core || existing.piercing != piercing) {
+                if (existing != null) markZone(existing);
+                Zone zn = new Zone(x, y, z, core, piercing);
+                zones.put(key, zn);
+                markZone(zn);
+                anySources = true;
+            }
+            return true;
+        }
+        if (existing != null) {
+            zones.remove(key);
+            markZone(existing);
+            return false;   // and let whatever replaced it be handled as usual
+        }
+        return false;
+    }
+
+    private void markZone(Zone zn) {
+        int r = zn.reach();
+        for (int sx = (zn.x - r) >> 4; sx <= (zn.x + r) >> 4; sx++)
+            for (int sy = (zn.y - r) >> 4; sy <= (zn.y + r) >> 4; sy++)
+                for (int sz = (zn.z - r) >> 4; sz <= (zn.z + r) >> 4; sz++)
+                    dirtySections.add(SectionPos.asLong(sx, sy, sz));
+    }
+
+    /** Every singularity zone (game thread only). */
+    public void forEachZone(java.util.function.Consumer<Zone> action) {
+        zones.values().forEach(action);
+    }
+
     private void dropChunk(int cx, int cz) {
+        if (!zones.isEmpty()) {
+            var it = zones.values().iterator();
+            while (it.hasNext()) {
+                Zone zn = it.next();
+                if (zn.x >> 4 == cx && zn.z >> 4 == cz) {
+                    markZone(zn);
+                    it.remove();
+                }
+            }
+        }
         LongOpenHashSet col = byColumn.get(column(cx, cz));
         if (col == null) return;
         List<Long> gone = new ArrayList<>(col);

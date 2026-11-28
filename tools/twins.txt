@@ -52,3 +52,6 @@ abyssal_pearlescent_froglight  pearlescent_froglight   abyss  item  self
 abyssal_redstone_lamp          redstone_lamp           abyss  item  self
 abyssal_crying_obsidian        crying_obsidian         abyss  item  self
 abyssal_magma_block            magma_block             abyss  item  self
+# Fire: assets from soul fire (no block states), absorption from ordinary fire (15). No item, no drops.
+dark_fire                  soul_fire             flame  -     none
+abyssal_fire               soul_fire             abyss  -     none

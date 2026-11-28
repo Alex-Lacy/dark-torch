@@ -49,6 +49,28 @@ public final class SectionDarkness {
         return out;
     }
 
+    /** Adds singularity zones to a merged section (creating it if needed); null if still empty. */
+    public static byte[] addZones(byte[] out, int sx, int sy, int sz, Collection<Zone> zones) {
+        int bx = sx << 4, by = sy << 4, bz = sz << 4;
+        for (Zone zn : zones) {
+            if (!zn.touchesSection(sx, sy, sz)) continue;
+            for (int y = 0; y < 16; y++) {
+                for (int z = 0; z < 16; z++) {
+                    for (int x = 0; x < 16; x++) {
+                        int d = zn.darkAt(bx + x, by + y, bz + z);
+                        if (d == 0) continue;
+                        if (out == null) out = new byte[4096];
+                        int i = index(x, y, z);
+                        int dark = Math.max(dark(out[i]), d);
+                        int abyss = Math.max(abyss(out[i]), zn.abyssAt(bx + x, by + y, bz + z));
+                        out[i] = (byte) (dark | (abyss << 4));
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
     /** Light left after darkness takes its share. */
     public static int absorb(int light, int darkness) {
         return light > darkness ? light - darkness : 0;

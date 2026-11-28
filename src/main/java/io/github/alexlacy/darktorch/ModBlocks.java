@@ -2,6 +2,9 @@ package io.github.alexlacy.darktorch;
 
 import io.github.alexlacy.darktorch.block.DarkBlock;
 import io.github.alexlacy.darktorch.block.DarkCampfireBlock;
+import io.github.alexlacy.darktorch.block.DarkFireBlock;
+import io.github.alexlacy.darktorch.block.SingularityBlock;
+import io.github.alexlacy.darktorch.item.DarkStrikerItem;
 import io.github.alexlacy.darktorch.block.DarkCandleBlock;
 import io.github.alexlacy.darktorch.block.DarkEndRodBlock;
 import io.github.alexlacy.darktorch.block.DarkLampBlock;
@@ -123,6 +126,22 @@ public final class ModBlocks {
     public static final DeferredBlock<DarkBlock> ABYSSAL_MAGMA_BLOCK = withItem("abyssal_magma_block", Blocks.MAGMA_BLOCK, DarkBlock::new);
 
 
+    // Fire, and the strikers that light it.
+    public static final DeferredBlock<DarkFireBlock> DARK_FIRE = block("dark_fire", Blocks.FIRE, Blocks.SOUL_FIRE, DarkFireBlock::new);
+    public static final DeferredBlock<DarkFireBlock> ABYSSAL_FIRE = block("abyssal_fire", Blocks.FIRE, Blocks.SOUL_FIRE, DarkFireBlock::new);
+
+    // Cores: dropped by dark creepers (dark) and abyssal creepers (abyssal); nine of one make one of the next.
+    public static final DeferredItem<Item> DARK_CORE = item("dark_core", p -> p.rarity(Rarity.UNCOMMON));
+    public static final DeferredItem<Item> ABYSSAL_CORE = item("abyssal_core", p -> p.rarity(Rarity.RARE));
+    public static final DeferredItem<Item> SINGULARITY_CORE = item("singularity_core", p -> p.rarity(Rarity.EPIC));
+    public static final DeferredItem<DarkStrikerItem> DARK_STRIKER = striker("dark_striker", DARK_FIRE);
+    public static final DeferredItem<DarkStrikerItem> ABYSSAL_STRIKER = striker("abyssal_striker", ABYSSAL_FIRE);
+
+    /** Core radius of a Darkness Singularity: 24 blocks, so it blacks out about a 3x3-chunk area, dark out to 39. */
+    public static final int SINGULARITY_CORE_RADIUS = 24;
+    public static final DeferredBlock<SingularityBlock> DARKNESS_SINGULARITY = singularity("darkness_singularity", false, Rarity.EPIC);
+    public static final DeferredBlock<SingularityBlock> CORRUPTED_SINGULARITY = singularity("corrupted_singularity", true, Rarity.EPIC);
+
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("darktorch", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.darktorch"))
             .icon(() -> new ItemStack(DARK_TORCH.get()))
@@ -155,6 +174,26 @@ public final class ModBlocks {
     private static <B extends Block> DeferredBlock<B> withItem(String id, Block twin, BiFunction<Block, BlockBehaviour.Properties, B> factory) {
         DeferredBlock<B> b = block(id, twin, factory);
         TAB_ORDER.add(ITEMS.registerItem(id, p -> new BlockItem(b.get(), p), p -> p.useBlockDescriptionPrefix()));
+        return b;
+    }
+
+    private static DeferredItem<Item> item(String id, java.util.function.UnaryOperator<Item.Properties> props) {
+        DeferredItem<Item> i = ITEMS.registerItem(id, Item::new, props);
+        TAB_ORDER.add(i);
+        return i;
+    }
+
+    private static DeferredItem<DarkStrikerItem> striker(String id, DeferredBlock<? extends Block> fire) {
+        DeferredItem<DarkStrikerItem> i = ITEMS.registerItem(id, p -> new DarkStrikerItem(fire, p), p -> p.durability(64));
+        TAB_ORDER.add(i);
+        return i;
+    }
+
+    private static DeferredBlock<SingularityBlock> singularity(String id, boolean piercing, Rarity rarity) {
+        DeferredBlock<SingularityBlock> b = BLOCKS.register(id, key -> new SingularityBlock(Blocks.GLOWSTONE, SINGULARITY_CORE_RADIUS, piercing,
+                BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, key)).mapColor(net.minecraft.world.level.material.MapColor.COLOR_BLACK)
+                        .strength(1.0f).noOcclusion().sound(net.minecraft.world.level.block.SoundType.AMETHYST).emissiveRendering(s -> true)));
+        TAB_ORDER.add(ITEMS.registerItem(id, p -> new BlockItem(b.get(), p), p -> p.useBlockDescriptionPrefix().rarity(rarity)));
         return b;
     }
 

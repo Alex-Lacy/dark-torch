@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "tools",
+  "ingredients": [
+    "minecraft:iron_ingot",
+    "darktorch:abyssal_core"
+  ],
+  "result": {
+    "id": "darktorch:abyssal_striker"
+  }
+}

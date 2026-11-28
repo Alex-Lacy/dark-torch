@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": "darktorch:singularity_core"
+  },
+  "result": {
+    "id": "darktorch:darkness_singularity",
+    "count": 1
+  }
+}
