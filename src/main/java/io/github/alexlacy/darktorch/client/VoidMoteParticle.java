@@ -55,12 +55,6 @@ public class VoidMoteParticle extends SingleQuadParticle {
         this.setSpriteFromAge(sprites);
     }
 
-    private void setColor(float r, float g, float b) {
-        this.rCol = r;
-        this.gCol = g;
-        this.bCol = b;
-    }
-
     @Override
     public Layer getLayer() {
         return Layer.TRANSLUCENT;
