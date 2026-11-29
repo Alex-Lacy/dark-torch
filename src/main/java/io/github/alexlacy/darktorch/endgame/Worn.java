@@ -23,6 +23,25 @@ public final class Worn {
         return CURIOS && io.github.alexlacy.darktorch.compat.CuriosCompat.wears(entity, item);
     }
 
+    /**
+     * One halo and one pair of wings at a time: if a Curios slot already holds one, the copy in the armor
+     * slot comes off into the inventory (or drops at your feet when it's full).
+     */
+    public static void oneOfEach(net.minecraft.world.entity.player.Player player) {
+        if (!CURIOS) return;
+        boolean curioHalo = inCurios(player, Endgame.HALO_OF_FLAME.get()) || inCurios(player, Endgame.ABYSSAL_HALO.get());
+        var head = player.getItemBySlot(EquipmentSlot.HEAD);
+        if (curioHalo && (head.is(Endgame.HALO_OF_FLAME.get()) || head.is(Endgame.ABYSSAL_HALO.get()))) takeOff(player, EquipmentSlot.HEAD);
+        if (inCurios(player, Endgame.DIVINE_WINGS.get()) && player.getItemBySlot(EquipmentSlot.CHEST).is(Endgame.DIVINE_WINGS.get()))
+            takeOff(player, EquipmentSlot.CHEST);
+    }
+
+    private static void takeOff(net.minecraft.world.entity.player.Player player, EquipmentSlot slot) {
+        var stack = player.getItemBySlot(slot).copy();
+        player.setItemSlot(slot, net.minecraft.world.item.ItemStack.EMPTY);
+        if (!player.getInventory().add(stack)) player.drop(stack, false);
+    }
+
     public static boolean curiosLoaded() {
         return CURIOS;
     }

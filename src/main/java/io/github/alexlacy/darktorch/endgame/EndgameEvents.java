@@ -145,6 +145,10 @@ public final class EndgameEvents {
 
     private static void wear(PlayerTickEvent.Post event) {
         Player player = event.getEntity();
+        if (!player.level().isClientSide() && player.tickCount % 10 == 0) {
+            Worn.oneOfEach(player);
+            io.github.alexlacy.darktorch.armor.DarkArmor.refreshLooks(player);
+        }
         boolean curioWings = Worn.inCurios(player, Endgame.DIVINE_WINGS.get());
         glideFromCurios(player, curioWings && !player.getItemBySlot(EquipmentSlot.CHEST).is(Endgame.DIVINE_WINGS.get()));
         if (!(player.level() instanceof ServerLevel level)) return;

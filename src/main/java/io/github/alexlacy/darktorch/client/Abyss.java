@@ -21,8 +21,8 @@ public final class Abyss {
 
     /** The core depth as the local player sees it. */
     public static int seen(int depth) {
-        if (immune >= 2) return 0;   // the Abyssal Halo sees through everything, a corrupted singularity included
-        return immune == 1 && depth < io.github.alexlacy.darktorch.core.Zone.PIERCING ? 0 : depth;
+        // The Abyssal Halo and a full abyssal set see through every core, but never a corrupted singularity's.
+        return immune >= 1 && depth < io.github.alexlacy.darktorch.core.Zone.PIERCING ? 0 : depth;
     }
 
     /** Called each client tick; re-meshes the world when the full abyssal set goes on or comes off. */

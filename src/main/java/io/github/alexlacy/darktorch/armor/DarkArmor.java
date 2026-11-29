@@ -124,6 +124,23 @@ public final class DarkArmor {
                 e.cameraOverlay(), e.allowedEntities(), e.dispensable(), e.swappable(), e.damageOnHurt(), e.equipOnInteract(), e.canBeSheared(), e.shearingSound()));
     }
 
+    /**
+     * Pieces darkened before the dark looks existed kept vanilla's worn look while their icons changed: gives
+     * them their dark or abyssal look (worn pieces and the inventory, every half second).
+     */
+    public static void refreshLooks(Player player) {
+        for (EquipmentSlot s : SLOTS) refreshLook(player.getItemBySlot(s));
+        var inv = player.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) refreshLook(inv.getItem(i));
+    }
+
+    private static void refreshLook(ItemStack stack) {
+        int tier = tier(stack);
+        if (tier == 0) return;
+        Equippable e = stack.get(DataComponents.EQUIPPABLE);
+        if (e != null && e.assetId().isPresent() && LOOKS.containsKey(e.assetId().get())) darken(stack, tier);
+    }
+
     /** True for anything worn in a head, chest, legs or feet slot. */
     public static boolean isArmor(ItemStack stack) {
         Equippable e = stack.get(DataComponents.EQUIPPABLE);
