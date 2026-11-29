@@ -114,7 +114,7 @@ public final class Endgame {
     private static DeferredItem<Item> worn(String id, EquipmentSlot slot) {
         DeferredItem<Item> i = ModBlocks.ITEMS.registerItem(id, Item::new, p -> {
             p.stacksTo(1).fireResistant().rarity(Rarity.EPIC).component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
-                    .component(DataComponents.EQUIPPABLE, Equippable.builder(slot).setAsset(asset(id)).setEquipSound(SoundEvents.ARMOR_EQUIP_NETHERITE).build());
+                    .component(DataComponents.EQUIPPABLE, Equippable.builder(slot).setEquipSound(SoundEvents.ARMOR_EQUIP_NETHERITE).build());
             if (slot == EquipmentSlot.CHEST) p.component(DataComponents.GLIDER, Unit.INSTANCE);
             return p;
         });

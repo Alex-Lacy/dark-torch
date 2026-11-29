@@ -1,7 +1,3 @@
-find:SelectItemModel
-code:net/minecraft/client/renderer/item/SelectItemModel
-code:net/minecraft/client/renderer/item/SelectItemModel$UnbakedSwitch
-find:ClientItemInfoLoader
-code:net/minecraft/client/resources/model/ClientItemInfoLoader
-mfull:net/minecraft/client/renderer/item/properties/select/ComponentContents:lambda$createType$0
-code:net/minecraft/client/renderer/item/properties/select/SelectItemModelProperties
+mezz/jei/api/registration/ISubtypeRegistration
+mezz/jei/api/ingredients/subtypes/ISubtypeInterpreter
+mezz/jei/api/ingredients/subtypes/UidContext
