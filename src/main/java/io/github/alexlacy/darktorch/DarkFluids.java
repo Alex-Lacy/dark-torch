@@ -89,6 +89,21 @@ public final class DarkFluids {
                 .tickRate(30).slopeFindDistance(2).levelDecreasePerBlock(2).explosionResistance(100f);
     }
 
+    /**
+     * Dark water and dark lava meeting make blackstone, whichever runs into which. Either one meeting the
+     * other's vanilla twin makes plain cobblestone. The lava side always becomes the stone, as with vanilla.
+     */
+    public static void interactions() {
+        var stone = net.minecraft.world.level.block.Blocks.BLACKSTONE.defaultBlockState();
+        var cobble = net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState();
+        net.neoforged.neoforge.fluids.FluidInteractionRegistry.addInteraction(DARK_LAVA_TYPE.get(),
+                new net.neoforged.neoforge.fluids.FluidInteractionRegistry.InteractionInformation(DARK_WATER_TYPE.get(), stone));
+        net.neoforged.neoforge.fluids.FluidInteractionRegistry.addInteraction(DARK_LAVA_TYPE.get(),
+                new net.neoforged.neoforge.fluids.FluidInteractionRegistry.InteractionInformation(net.minecraft.world.level.material.Fluids.WATER.getFluidType(), cobble));
+        net.neoforged.neoforge.fluids.FluidInteractionRegistry.addInteraction(net.minecraft.world.level.material.Fluids.LAVA.getFluidType(),
+                new net.neoforged.neoforge.fluids.FluidInteractionRegistry.InteractionInformation(DARK_WATER_TYPE.get(), cobble));
+    }
+
     private static Block vanilla(String id) {
         return BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(id));
     }

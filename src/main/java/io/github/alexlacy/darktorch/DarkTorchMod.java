@@ -42,7 +42,10 @@ public class DarkTorchMod {
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {
-        event.enqueueWork(Absorption::bake);
+        event.enqueueWork(() -> {
+            Absorption.bake();
+            DarkFluids.interactions();
+        });
     }
 
     public static Identifier id(String path) {

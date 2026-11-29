@@ -66,6 +66,7 @@ public final class DarkTorchGameTests {
         add(event, env, "dark_waters_stop_spreading", DarkTorchGameTests::watersStop);
         add(event, env, "dark_waters_run_downhill_like_water", DarkTorchGameTests::watersDownhill);
         add(event, env, "dark_waters_seek_the_drop", DarkTorchGameTests::watersSeekDrop);
+        add(event, env, "dark_lava_and_water_make_stone", DarkTorchGameTests::liquidsMakeStone);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -143,6 +144,17 @@ public final class DarkTorchGameTests {
         check(helper, !DarkenArmorRecipe.INSTANCE.matches(CraftingInput.of(3, 3, grid), helper.getLevel()), "an abyssal core needs abyssal wool");
         grid.set(7, ItemStack.EMPTY);
         check(helper, !DarkenArmorRecipe.INSTANCE.matches(CraftingInput.of(3, 3, grid), helper.getLevel()), "no core, no recipe");
+        grid.set(7, new ItemStack(ModBlocks.DARK_CORE.get()));
+        for (var notArmor : new net.minecraft.world.item.Item[] {vanilla("elytra"), vanilla("carved_pumpkin"), vanilla("zombie_head"),
+                io.github.alexlacy.darktorch.endgame.Endgame.HALO_OF_FLAME.get(), io.github.alexlacy.darktorch.endgame.Endgame.DIVINE_WINGS.get()}) {
+            grid.set(4, new ItemStack(notArmor));
+            check(helper, !DarkenArmorRecipe.INSTANCE.matches(CraftingInput.of(3, 3, grid), helper.getLevel()), notArmor + " shouldn't darken");
+        }
+        ItemStack oldElytra = new ItemStack(vanilla("elytra"));
+        oldElytra.set(DarkArmor.TIER.get(), DarkArmor.ABYSSAL);
+        check(helper, DarkArmor.tier(oldElytra) == 0, "an elytra darkened by an older version should count for nothing");
+        check(helper, DarkArmor.tier(new ItemStack(io.github.alexlacy.darktorch.endgame.Endgame.ABYSSAL_HALO.get())) == DarkArmor.ABYSSAL,
+                "the Abyssal Halo should be an abyssal piece of its own");
         helper.succeed();
     }
 
@@ -334,6 +346,25 @@ public final class DarkTorchGameTests {
         protected MutableComponent typeDescription() {
             return Component.literal("Dark Torch: " + name);
         }
+    }
+
+    /** Dark lava + dark water = blackstone; either with the other's vanilla twin = cobblestone. */
+    static void liquidsMakeStone(GameTestHelper helper) {
+        BlockPos a = new BlockPos(0, 1, 0), b = new BlockPos(2, 1, 0), c = new BlockPos(0, 1, 2);
+        for (int x = 0; x < 3; x++) for (int z = 0; z < 3; z++) helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+        helper.setBlock(a, io.github.alexlacy.darktorch.DarkFluids.DARK_LAVA_BLOCK.get());
+        helper.setBlock(b, io.github.alexlacy.darktorch.DarkFluids.DARK_LAVA_BLOCK.get());
+        helper.setBlock(c, Blocks.LAVA);
+        helper.setBlock(a.above(), io.github.alexlacy.darktorch.DarkFluids.DARK_WATER_BLOCK.get());
+        helper.setBlock(b.above(), Blocks.WATER);
+        helper.setBlock(c.above(), io.github.alexlacy.darktorch.DarkFluids.DARK_WATER_BLOCK.get());
+        helper.runAfterDelay(10, () -> {
+            var level = helper.getLevel();
+            check(helper, level.getBlockState(helper.absolutePos(a)).is(Blocks.BLACKSTONE), "dark lava under dark water should turn to blackstone, was " + level.getBlockState(helper.absolutePos(a)));
+            check(helper, level.getBlockState(helper.absolutePos(b)).is(Blocks.COBBLESTONE), "dark lava under water should turn to cobblestone, was " + level.getBlockState(helper.absolutePos(b)));
+            check(helper, level.getBlockState(helper.absolutePos(c)).is(Blocks.COBBLESTONE), "lava under dark water should turn to cobblestone, was " + level.getBlockState(helper.absolutePos(c)));
+            helper.succeed();
+        });
     }
 
     /** Dark water and brightwater lose a level a block, as water does (so they stop), and look five blocks for a drop (water four). */

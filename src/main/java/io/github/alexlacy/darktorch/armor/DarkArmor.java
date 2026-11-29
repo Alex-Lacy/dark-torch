@@ -149,18 +149,26 @@ public final class DarkArmor {
         if (e != null && e.assetId().isPresent() && LOOKS.containsKey(e.assetId().get())) darken(stack, tier);
     }
 
-    /** True for anything worn in a head, chest, legs or feet slot. */
+    /**
+     * True for armor worn in a head, chest, legs or feet slot. Not for things that merely sit in those slots:
+     * gliders (elytra, Divine Wings), placeable heads and pumpkins, and Dark Torch's own worn gear.
+     */
     public static boolean isArmor(ItemStack stack) {
         Equippable e = stack.get(DataComponents.EQUIPPABLE);
-        if (e == null) return false;
+        if (e == null || stack.has(DataComponents.GLIDER) || stack.getItem() instanceof net.minecraft.world.item.BlockItem) return false;
+        if (io.github.alexlacy.darktorch.DarkTorchMod.MODID.equals(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace())) return false;
         for (EquipmentSlot s : SLOTS) if (e.slot() == s) return true;
         return false;
     }
 
-    /** 0 for ordinary items, else {@link #DARK} or {@link #ABYSSAL}. */
+    /**
+     * 0 for ordinary items, else {@link #DARK} or {@link #ABYSSAL}. The Abyssal Halo is an abyssal piece
+     * of its own. Anything else that isn't armor counts for nothing, even if an older version darkened it.
+     */
     public static int tier(ItemStack stack) {
+        if (stack.is(io.github.alexlacy.darktorch.endgame.Endgame.ABYSSAL_HALO.get())) return ABYSSAL;
         Integer t = stack.get(TIER.get());
-        return t == null ? 0 : t;
+        return t == null || !isArmor(stack) ? 0 : t;
     }
 
     /** Darkened pieces worn (0..4). */
