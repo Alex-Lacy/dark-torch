@@ -1,3 +1,7 @@
-code:net/minecraft/client/renderer/item/properties/select/ComponentContents
-grep:net/minecraft/world/entity/ai/attributes/AttributeInstance:Modifier
-grep:net/neoforged/neoforge/common/NeoForgeMod:GLIDING
+find:SelectItemModel
+code:net/minecraft/client/renderer/item/SelectItemModel
+code:net/minecraft/client/renderer/item/SelectItemModel$UnbakedSwitch
+find:ClientItemInfoLoader
+code:net/minecraft/client/resources/model/ClientItemInfoLoader
+mfull:net/minecraft/client/renderer/item/properties/select/ComponentContents:lambda$createType$0
+code:net/minecraft/client/renderer/item/properties/select/SelectItemModelProperties
