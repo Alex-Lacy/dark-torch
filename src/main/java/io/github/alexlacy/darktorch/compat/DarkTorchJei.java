@@ -34,6 +34,14 @@ public final class DarkTorchJei implements IModPlugin {
         return DarkTorchMod.id("jei");
     }
 
+    /** Dark and abyssal pieces are listed apart from the plain ones (and from each other). */
+    @Override
+    public void registerItemSubtypes(mezz.jei.api.registration.ISubtypeRegistration registration) {
+        java.util.Set<net.minecraft.world.item.Item> armor = new java.util.LinkedHashSet<>();
+        for (ItemStack stack : DarkArmor.examples()) armor.add(stack.getItem());
+        for (var item : armor) registration.registerFromDataComponentTypes(item, DarkArmor.TIER.get());
+    }
+
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
         var factory = registration.getVanillaRecipeFactory();

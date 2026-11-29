@@ -24,14 +24,14 @@ jobs:
       - name: Python for the texture generator
         run: pip install --quiet pillow
       - name: Xvfb and Mesa
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-utils libgl1-mesa-dri > /dev/null
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-utils libgl1-mesa-dri libglx-mesa0 libegl-mesa0 mesa-vulkan-drivers > /dev/null
       - name: Run the client to the title screen
         env:
           DARKTORCH_SELFTEST: '1'
           LIBGL_ALWAYS_SOFTWARE: '1'
           MESA_GL_VERSION_OVERRIDE: '4.6'
         run: |
-          timeout 15m xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient > client-run.log 2>&1 || true
+          timeout 15m xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render -noreset" ./gradlew runClient > client-run.log 2>&1 || true
           grep -E "\[selftest\]" client-run.log || echo "no self-test output"
           grep -iE "darktorch" client-run.log | grep -iE "error|warn|fail|missing|unable|couldn" | head -60 || true
           grep -iE "Exception|OpenGL|GLFW" client-run.log | head -30 || true
