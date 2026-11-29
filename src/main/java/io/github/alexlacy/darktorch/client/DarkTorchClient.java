@@ -82,6 +82,11 @@ public final class DarkTorchClient {
     }
 
     @SubscribeEvent
+    public static void selfTest(net.neoforged.neoforge.client.event.ScreenEvent.Init.Post event) {
+        if (SelfTest.ON) SelfTest.titleScreen(event);
+    }
+
+    @SubscribeEvent
     public static void setup(FMLClientSetupEvent event) {
         if (io.github.alexlacy.darktorch.endgame.Worn.curiosLoaded()) event.enqueueWork(CuriosRenderers::register);
         DarknessEvents.clientRedraw = sections -> {

@@ -1,0 +1,44 @@
+name: Client check
+# Starts the real client headless (software OpenGL under Xvfb) as far as the title screen, where the
+# self-test logs how the darkened armor's item definitions resolve, then quits. Visual problems that
+# only a client shows (models, item definitions, textures) turn up in the uploaded log.
+on:
+  push:
+    branches-ignore: [main]
+    paths-ignore:
+      - 'tools/api-queries.txt'
+      - 'tools/inspect-*.sh'
+      - '.github/workflows/inspect.yml'
+  workflow_dispatch:
+
+jobs:
+  client:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Python for the texture generator
+        run: pip install --quiet pillow
+      - name: Xvfb and Mesa
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-utils libgl1-mesa-dri > /dev/null
+      - name: Run the client to the title screen
+        env:
+          DARKTORCH_SELFTEST: '1'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          MESA_GL_VERSION_OVERRIDE: '4.6'
+        run: |
+          timeout 15m xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient > client-run.log 2>&1 || true
+          grep -E "\[selftest\]" client-run.log || echo "no self-test output"
+          grep -iE "darktorch" client-run.log | grep -iE "error|warn|fail|missing|unable|couldn" | head -60 || true
+          grep -iE "Exception|OpenGL|GLFW" client-run.log | head -30 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: client-log
+          path: |
+            client-run.log
+            run/logs/latest.log
