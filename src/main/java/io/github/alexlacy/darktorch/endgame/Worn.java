@@ -39,7 +39,8 @@ public final class Worn {
     private static void takeOff(net.minecraft.world.entity.player.Player player, EquipmentSlot slot) {
         var stack = player.getItemBySlot(slot).copy();
         player.setItemSlot(slot, net.minecraft.world.item.ItemStack.EMPTY);
-        if (!player.getInventory().add(stack)) player.drop(stack, false);
+        if (!player.getInventory().add(stack))
+            player.level().addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(player.level(), player.getX(), player.getY(), player.getZ(), stack));
     }
 
     public static boolean curiosLoaded() {
