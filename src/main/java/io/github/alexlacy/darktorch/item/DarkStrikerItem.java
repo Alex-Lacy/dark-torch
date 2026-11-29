@@ -29,6 +29,7 @@ public class DarkStrikerItem extends Item {
         BlockPos pos = context.getClickedPos().relative(context.getClickedFace());
         // Fire clings to whatever it was struck against, the side of a block as well as its top.
         BlockState flame = fire.get() instanceof io.github.alexlacy.darktorch.block.DarkFireBlock dark ? dark.placement(level, pos) : fire.get().defaultBlockState();
+        if (player != null && !player.mayUseItemAt(pos, context.getClickedFace(), context.getItemInHand())) return InteractionResult.FAIL;
         if (!level.getBlockState(pos).canBeReplaced() || !level.getBlockState(pos).getFluidState().isEmpty() || !flame.canSurvive(level, pos))
             return InteractionResult.FAIL;
         level.playSound(player, pos, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 1.0f, 0.55f + level.getRandom().nextFloat() * 0.2f);

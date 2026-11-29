@@ -79,6 +79,8 @@ public final class DarknessField {
 
     // Fed from any thread.
     private final ConcurrentLinkedQueue<Long> changed = new ConcurrentLinkedQueue<>();
+    /** Changed positions whose light blocking changed too (so nearby sources must refill their shadows). */
+    private final java.util.Set<Long> reshaped = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private final ConcurrentLinkedQueue<LevelChunk> loaded = new ConcurrentLinkedQueue<>();
     private final ConcurrentLinkedQueue<Long> unloaded = new ConcurrentLinkedQueue<>();
 
@@ -139,12 +141,20 @@ public final class DarknessField {
 
     /** A block changed. Cheap unless it is or was a dark block, or the level has some. */
     public void blockChanged(BlockPos pos, BlockState oldState, BlockState newState) {
-        if (Absorption.of(oldState) > 0 || Absorption.of(newState) > 0 || Absorption.of(oldState) != Absorption.of(newState)) {
+        if (Absorption.of(oldState) > 0 || Absorption.of(newState) > 0) {
             anySources = true;
             changed.add(pos.asLong());
-        } else if (anySources) {
+            if (blocking(oldState) != blocking(newState)) reshaped.add(pos.asLong());
+        } else if (anySources && blocking(oldState) != blocking(newState)) {
+            // Only a change in how much light the block stops can reshape a shadow: crops growing, fire
+            // spreading or leaves decaying (all see-through) cost nothing here.
             changed.add(pos.asLong());
+            reshaped.add(pos.asLong());
         }
+    }
+
+    private static int blocking(BlockState s) {
+        return Absorption.of(s) > 0 ? 0 : s.getLightDampening();
     }
 
     public void chunkLoaded(LevelChunk chunk) {
@@ -164,6 +174,10 @@ public final class DarknessField {
     public void carry(int id, int x, int y, int z, int strength, boolean abyssal) {
         DarkCube old = carried.get(id);
         if (old != null && old.x == x && old.y == y && old.z == z && old.strength == strength && old.abyssal == abyssal) return;
+        // A herd of dark sheep all moving at once would re-flood and re-mesh every tick: past the budget,
+        // a moving source keeps its old place for a tick or two.
+        if (old != null && carryBudget <= 0) return;
+        carryBudget--;
         if (old != null) markSections(old);
         DarkCube c = DarkCube.compute(x, y, z, strength, abyssal, this::opacity);
         carried.put(id, c);
@@ -174,6 +188,13 @@ public final class DarknessField {
     /** Every abyssal source (game thread only). */
     public void forEachAbyssal(java.util.function.Consumer<DarkCube> action) {
         for (DarkCube c : sources.values()) if (c.abyssal) action.accept(c);
+    }
+
+    private int carryBudget = Integer.MAX_VALUE;
+
+    /** How many moving sources may move this tick (the nearest are carried first). */
+    public void carryBudget(int n) {
+        carryBudget = n;
     }
 
     /** Drops every moving source whose id isn't in keep. */
@@ -195,20 +216,24 @@ public final class DarknessField {
         while ((chunk = loaded.poll()) != null) scan(chunk);
         Long packed;
         while ((packed = unloaded.poll()) != null) dropChunk((int) (packed >> 32), (int) (long) packed);
-        while ((packed = changed.poll()) != null) applyChange(BlockPos.of(packed));
+        while ((packed = changed.poll()) != null) applyChange(BlockPos.of(packed), reshaped.remove(packed));
         if (dirtySources.isEmpty() && dirtySections.isEmpty()) return new LongOpenHashSet();
 
+        // Refills are spread over ticks when there are many (a big build or blast beside a crowd of sources),
+        // so one tick never stalls: what doesn't fit in the budget waits for the next.
+        long deadline = System.nanoTime() + REFILL_BUDGET_NANOS;
         LongIterator it = dirtySources.iterator();
         while (it.hasNext()) {
             long p = it.nextLong();
+            it.remove();
             DarkCube old = sources.get(p);
             if (old == null) continue;
             markSections(old);
             DarkCube fresh = DarkCube.compute(old.x, old.y, old.z, old.strength, old.abyssal, this::opacity);
             sources.put(p, fresh);
             markSections(fresh);
+            if (System.nanoTime() > deadline) break;
         }
-        dirtySources.clear();
 
         LongOpenHashSet changedSections = new LongOpenHashSet(dirtySections);
         LongIterator st = dirtySections.iterator();
@@ -226,7 +251,10 @@ public final class DarknessField {
         return changedSections;
     }
 
-    private void applyChange(BlockPos pos) {
+    /** Time per tick for refilling shadows that walls reshaped (the rest carries over). */
+    private static final long REFILL_BUDGET_NANOS = 8_000_000L;
+
+    private void applyChange(BlockPos pos, boolean reshape) {
         long key = pos.asLong();
         BlockState state = level.getBlockState(pos);
         if (zoneChange(key, pos.getX(), pos.getY(), pos.getZ(), state)) return;
@@ -244,7 +272,7 @@ public final class DarknessField {
             markSections(existing);
         }
         // A wall built or broken near a source reshapes its shadow. (This one was just filled.)
-        markNear(pos.getX(), pos.getY(), pos.getZ());
+        if (reshape) markNear(pos.getX(), pos.getY(), pos.getZ());
         dirtySources.remove(key);
     }
 

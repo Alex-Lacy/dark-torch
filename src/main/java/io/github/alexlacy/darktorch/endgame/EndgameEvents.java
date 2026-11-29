@@ -38,7 +38,8 @@ public final class EndgameEvents {
     private static final String WING_FLIGHT = "darktorch_wing_flight";
 
     static void register(IEventBus gameBus) {
-        gameBus.addListener(EndgameEvents::use);
+        // Low priority: a claim or protection mod that refuses the click gets to cancel it first.
+        gameBus.addListener(net.neoforged.bus.api.EventPriority.LOW, EndgameEvents::use);
         gameBus.addListener(EndgameEvents::wear);
     }
 

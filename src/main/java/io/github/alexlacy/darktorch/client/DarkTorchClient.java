@@ -192,6 +192,8 @@ public final class DarkTorchClient {
 
     /** How far away moving darkness (mobs, armor, dropped items) is drawn, and how many at once. */
     private static final int AURA_RANGE = 64, MAX_AURAS = 24;
+    /** Moving darkness re-flooded per tick at most; the rest catch up on the next. */
+    private static final int MOVES_PER_TICK = 6;
 
     /** Strength of the small abyss a held corrupted singularity tears round its holder: black a block or two out, fading by five. */
     private static final int CORRUPT_HOLE = 6;
@@ -235,6 +237,7 @@ public final class DarkTorchClient {
         ClientLevel level = mc.level;
         if (level == null || mc.isPaused()) return;
         DarknessField field = DarknessField.of(level);
+        field.carryBudget(MOVES_PER_TICK);
         IntOpenHashSet holding = new IntOpenHashSet();
         net.minecraft.world.item.Item corrupted = io.github.alexlacy.darktorch.ModBlocks.CORRUPTED_SINGULARITY.get().asItem();
         for (Player player : level.players()) {
