@@ -157,7 +157,24 @@ public final class DarkTorchGameTests {
             stand.setItemSlot(slots[i], piece);
             check(helper, DarkArmor.pieces(stand) == i + 1, (i + 1) + " pieces should count as " + (i + 1));
         }
-        check(helper, DarkArmor.strength(stand) == 14, "a full set should darken like a torch");
+        check(helper, DarkArmor.strength(stand) == 12, "a full iron set should darken 12 blocks out, got " + DarkArmor.strength(stand));
+        for (int i = 0; i < 4; i++) {
+            ItemStack piece = new ItemStack(vanilla(pieces[i].replace("iron", "netherite")));
+            piece.set(DarkArmor.TIER.get(), DarkArmor.ABYSSAL);
+            stand.setItemSlot(slots[i], piece);
+        }
+        check(helper, DarkArmor.strength(stand) == 15, "a full netherite set should darken the most, got " + DarkArmor.strength(stand));
+        for (int i = 0; i < 4; i++) {
+            ItemStack piece = new ItemStack(vanilla(pieces[i].replace("iron", "leather")));
+            piece.set(DarkArmor.TIER.get(), DarkArmor.DARK);
+            stand.setItemSlot(slots[i], piece);
+        }
+        check(helper, DarkArmor.strength(stand) == 7, "a full leather set should darken least, got " + DarkArmor.strength(stand));
+        for (int i = 0; i < 4; i++) {
+            ItemStack piece = new ItemStack(vanilla(pieces[i]));
+            piece.set(DarkArmor.TIER.get(), i < 2 ? DarkArmor.DARK : DarkArmor.ABYSSAL);
+            stand.setItemSlot(slots[i], piece);
+        }
         check(helper, DarkArmor.setTier(stand) == DarkArmor.DARK, "a mixed set is a dark set, not an abyssal one");
         check(helper, DarkArmor.anyAbyssal(stand), "abyssal pieces make the aura abyssal");
         helper.succeed();

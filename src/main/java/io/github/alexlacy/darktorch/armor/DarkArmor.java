@@ -30,7 +30,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * Dark and abyssal armor: any armor piece (vanilla or modded) darkened at the crafting table. The tier
  * rides on the stack as a data component, so the piece keeps its material, damage, enchantments and
  * trims, and the darkness goes with it onto armor stands. Each worn piece makes the wearer a bigger
- * source of darkness (one piece darkens only your own block, a full set as much as a torch); a full dark
+ * source of darkness, more for tougher materials (full leather about 7 blocks, full netherite 15); a full dark
  * set gives night vision, and a full abyssal set also lets you see through abyssal cores (but not a
  * corrupted singularity's).
  */
@@ -39,8 +39,14 @@ public final class DarkArmor {
 
     public static final int DARK = 1, ABYSSAL = 2;
     private static final EquipmentSlot[] SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
-    /** Darkness strength by number of pieces worn (0..4): a full set matches a dark torch. */
-    private static final int[] STRENGTH = {0, 1, 6, 10, 14};
+    /**
+     * How much darkness each darkened piece adds, by its material: the tougher the armor, the wider the
+     * shadow. Four leather pieces darken about 7 blocks out, iron 12, diamond 14 (a dark torch), netherite 15.
+     */
+    private static final java.util.Map<String, Double> WEIGHT = java.util.Map.of("leather", 2.0, "gold", 2.5, "chainmail", 3.0,
+            "copper", 3.0, "turtle_scute", 3.0, "iron", 3.5, "diamond", 4.0, "netherite", 4.5);
+    /** Modded armor, whose material isn't known: about iron's. */
+    private static final double OTHER_WEIGHT = 3.0;
 
     public static final DeferredRegister<DataComponentType<?>> COMPONENTS = DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, DarkTorchMod.MODID);
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> TIER = COMPONENTS.register("darkened",
@@ -70,24 +76,26 @@ public final class DarkArmor {
         return null;
     }
 
-    /** Darkened copies of the vanilla armor sets, for the creative tab (and so JEI lists them). */
+    /** Darkened copies of every vanilla armor set, for the creative tab (and so JEI lists them). */
     public static java.util.List<ItemStack> examples() {
         java.util.List<ItemStack> out = new java.util.ArrayList<>();
-        net.minecraft.world.item.Item[][] sets = {
-                {net.minecraft.world.item.Items.LEATHER_HELMET, net.minecraft.world.item.Items.LEATHER_CHESTPLATE, net.minecraft.world.item.Items.LEATHER_LEGGINGS, net.minecraft.world.item.Items.LEATHER_BOOTS},
-                {net.minecraft.world.item.Items.IRON_HELMET, net.minecraft.world.item.Items.IRON_CHESTPLATE, net.minecraft.world.item.Items.IRON_LEGGINGS, net.minecraft.world.item.Items.IRON_BOOTS},
-                {net.minecraft.world.item.Items.DIAMOND_HELMET, net.minecraft.world.item.Items.DIAMOND_CHESTPLATE, net.minecraft.world.item.Items.DIAMOND_LEGGINGS, net.minecraft.world.item.Items.DIAMOND_BOOTS},
-                {net.minecraft.world.item.Items.NETHERITE_HELMET, net.minecraft.world.item.Items.NETHERITE_CHESTPLATE, net.minecraft.world.item.Items.NETHERITE_LEGGINGS, net.minecraft.world.item.Items.NETHERITE_BOOTS}};
+        String[] sets = {"leather", "chainmail", "copper", "golden", "iron", "diamond", "netherite"};
+        String[] pieces = {"helmet", "chestplate", "leggings", "boots"};
         for (int tier : new int[] {DARK, ABYSSAL}) {
-            for (net.minecraft.world.item.Item[] set : sets) {
-                for (net.minecraft.world.item.Item piece : set) {
-                    ItemStack stack = new ItemStack(piece);
-                    darken(stack, tier);
-                    out.add(stack);
-                }
+            for (String set : sets) {
+                for (String piece : pieces) add(out, set + "_" + piece, tier);
             }
+            add(out, "turtle_helmet", tier);
         }
         return out;
+    }
+
+    private static void add(java.util.List<ItemStack> out, String id, int tier) {
+        var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(Identifier.withDefaultNamespace(id));
+        if (item.isEmpty()) return;
+        ItemStack stack = new ItemStack(item.get());
+        darken(stack, tier);
+        out.add(stack);
     }
 
     /** The vanilla armor looks that have dark and abyssal versions (assets/darktorch/equipment/dark_*.json, abyssal_*.json). */
@@ -183,7 +191,20 @@ public final class DarkArmor {
 
     /** Darkness strength the entity's armor gives it (0 if none). */
     public static int strength(LivingEntity entity) {
-        return STRENGTH[pieces(entity)];
+        double sum = 0;
+        for (EquipmentSlot s : SLOTS) {
+            ItemStack stack = entity.getItemBySlot(s);
+            if (tier(stack) > 0) sum += weight(stack);
+        }
+        return Math.min(15, (int) Math.round(sum * 0.85));
+    }
+
+    private static double weight(ItemStack stack) {
+        Equippable e = stack.get(DataComponents.EQUIPPABLE);
+        if (e == null || e.assetId().isEmpty()) return OTHER_WEIGHT;
+        String name = LOOKS.get(e.assetId().get());
+        if (name == null) name = DARK_LOOKS.get(e.assetId().get());
+        return name == null ? OTHER_WEIGHT : WEIGHT.getOrDefault(name, OTHER_WEIGHT);
     }
 
     private static void nightVision(PlayerTickEvent.Post event) {
