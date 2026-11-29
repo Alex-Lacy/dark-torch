@@ -39,7 +39,7 @@ public final class SingularityEvents {
             if (level.getRandom().nextInt(3) == 0 && level.canSpreadFireAround(p)) {
                 var r = level.getRandom();
                 BlockPos at = p.offset(r.nextInt(5) - 2, r.nextInt(5) - 2, r.nextInt(5) - 2);
-                if (level.isEmptyBlock(at)) {
+                if (level.isEmptyBlock(at) && io.github.alexlacy.darktorch.compat.Claims.mayAffect(level, p, at)) {
                     boolean fuel = false;
                     for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values())
                         fuel |= level.getBlockState(at.relative(d)).isFlammable(level, at.relative(d), d.getOpposite());

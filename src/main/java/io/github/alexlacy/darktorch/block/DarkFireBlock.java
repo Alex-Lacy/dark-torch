@@ -124,12 +124,12 @@ public class DarkFireBlock extends FireBlock implements DarkSource {
                 return;
             }
         }
-        burnOut(level, pos.east(), 300, random, age, Direction.WEST);
-        burnOut(level, pos.west(), 300, random, age, Direction.EAST);
-        burnOut(level, pos.below(), 250, random, age, Direction.UP);
-        burnOut(level, pos.above(), 250, random, age, Direction.DOWN);
-        burnOut(level, pos.north(), 300, random, age, Direction.SOUTH);
-        burnOut(level, pos.south(), 300, random, age, Direction.NORTH);
+        burnOut(level, pos, pos.east(), 300, random, age, Direction.WEST);
+        burnOut(level, pos, pos.west(), 300, random, age, Direction.EAST);
+        burnOut(level, pos, pos.below(), 250, random, age, Direction.UP);
+        burnOut(level, pos, pos.above(), 250, random, age, Direction.DOWN);
+        burnOut(level, pos, pos.north(), 300, random, age, Direction.SOUTH);
+        burnOut(level, pos, pos.south(), 300, random, age, Direction.NORTH);
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
@@ -140,7 +140,8 @@ public class DarkFireBlock extends FireBlock implements DarkSource {
                     int ignite = igniteOdds(level, at);
                     if (ignite <= 0) continue;
                     int chance = (ignite + 40 + level.getDifficulty().getId() * 7) / (age + 30);
-                    if (chance > 0 && random.nextInt(odds) <= chance && (!level.isRaining() || !isNearRain(level, at))) {
+                    if (chance > 0 && random.nextInt(odds) <= chance && (!level.isRaining() || !isNearRain(level, at))
+                            && io.github.alexlacy.darktorch.compat.Claims.mayAffect(level, pos, at)) {
                         int spread = Math.min(MAX_AGE, age + random.nextInt(5) / 4);
                         level.setBlockAndUpdate(at, placement(level, at).setValue(AGE, spread));
                     }
@@ -149,7 +150,8 @@ public class DarkFireBlock extends FireBlock implements DarkSource {
         }
     }
 
-    private void burnOut(Level level, BlockPos pos, int chance, RandomSource random, int age, Direction face) {
+    private void burnOut(Level level, BlockPos fire, BlockPos pos, int chance, RandomSource random, int age, Direction face) {
+        if (!io.github.alexlacy.darktorch.compat.Claims.mayAffect(level, fire, pos)) return;
         BlockState s = level.getBlockState(pos);
         if (random.nextInt(chance) >= s.getFlammability(level, pos, face)) return;
         s.onCaughtFire(level, pos, face, null, net.minecraft.world.item.ItemStack.EMPTY);
