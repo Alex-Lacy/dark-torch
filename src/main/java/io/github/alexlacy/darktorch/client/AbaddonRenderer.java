@@ -131,7 +131,9 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
         pose.pushPose();
         pose.translate(0, 0.08f * Mth.sin(s.ageInTicks * 0.07f), 0);
         // The face at local -Z looks along the head's yaw, at whoever it is fighting.
-        pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180f - (s.bodyRot + s.yRot + faceTurn(s))));
+        float yaw = (180f - (s.bodyRot + s.yRot + faceTurn(s))) * Mth.DEG_TO_RAD;
+        pose.last().pose().rotateY(yaw);
+        pose.last().normal().rotateY(yaw);
         float h = HEAD_HALF * s.unfold * (1f - 0.6f * s.shatter);
         int argb = ((int) (255 * fade) << 24) | 0xFFFFFF;
         collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(HEAD), (p, vc) -> {
