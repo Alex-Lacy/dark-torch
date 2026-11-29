@@ -1,3 +1,4 @@
-mezz/jei/api/registration/ISubtypeRegistration
-mezz/jei/api/ingredients/subtypes/ISubtypeInterpreter
-mezz/jei/api/ingredients/subtypes/UidContext
+net/neoforged/neoforge/fluids/FluidInteractionRegistry
+net/neoforged/neoforge/fluids/FluidInteractionRegistry$InteractionInformation
+net/neoforged/neoforge/fluids/FluidInteractionRegistry$HasFluidInteraction
+net/neoforged/neoforge/fluids/FluidInteractionRegistry$FluidInteraction
