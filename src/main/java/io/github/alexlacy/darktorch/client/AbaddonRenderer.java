@@ -24,8 +24,10 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * Abaddon on screen: a dark angel (vanilla's vex body, scaled up and cast in obsidian and gold) inside
- * three burning wheels covered in eyes. The wheels are drawn as custom geometry each frame rather than
+ * Abaddon on screen: a floating head with four faces (a man, a lion, an ox and an eagle), one always
+ * turned on its foe and every so often wheeling round to the next, borne on two pairs of glowing wings,
+ * inside three burning wheels covered in eyes. (The vex model underneath is kept only for its render
+ * state and is never drawn.) The wheels are drawn as custom geometry each frame rather than
  * a model: bright bands that turn on tilted, precessing planes, and eyes that blink, turn to face you,
  * and burn red when they are about to fire. Every tell the fight has is shown here: the wheels fold
  * flat before a dive, stop when it is exhausted, cool to violet in the Eclipse, go white-hot in
@@ -34,7 +36,10 @@ import org.joml.Vector3f;
 final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, VexModel> {
     private static final Identifier ANGEL = DarkTorchMod.id("textures/entity/abaddon/angel.png");
     static final Identifier EYE = DarkTorchMod.id("textures/entity/abaddon/eye.png");
+    private static final Identifier HEAD = DarkTorchMod.id("textures/entity/abaddon/head.png");
     private static final float SCALE = 3.2f;
+    /** Half the head's width, in blocks. */
+    private static final float HEAD_HALF = 0.8f;
     private static final int SEGMENTS = 64;
 
     static final class State extends VexRenderState {
@@ -45,6 +50,7 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
 
     AbaddonRenderer(EntityRendererProvider.Context context) {
         super(context, new VexModel(context.bakeLayer(ModelLayers.VEX)), 0f);
+        this.model.root().visible = false;
     }
 
     @Override
@@ -97,12 +103,76 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
         super.submit(s, pose, collector, camera);
         pose.pushPose();
         pose.translate(0, s.boundingBoxHeight * 0.58f, 0);
+        head(s, pose, collector);
         Vector3f right = camera.orientation.transform(new Vector3f(1, 0, 0));
         Vector3f up = camera.orientation.transform(new Vector3f(0, 1, 0));
         for (int i = 0; i < OphanimWheels.COUNT; i++) wheel(s, i, pose, collector, right, up);
         if (s.shielded) shield(s, pose, collector, right, up);
         pose.popPose();
         halo(s, pose, collector);
+    }
+
+    // ---- the head ----
+
+    /**
+     * Extra turn of the head, in degrees: it holds a face on you for eight seconds, then wheels a quarter
+     * turn round to the next (man, lion, ox, eagle) over about a second.
+     */
+    private static float faceTurn(State s) {
+        float cycle = 160f, turn = 22f;
+        int k = Mth.floor(s.ageInTicks / cycle);
+        float f = Mth.clamp((s.ageInTicks - k * cycle - (cycle - turn)) / turn, 0f, 1f);
+        return 90f * (k + f * f * (3 - 2 * f));
+    }
+
+    private static void head(State s, PoseStack pose, SubmitNodeCollector collector) {
+        float fade = 1f - s.shatter;
+        if (fade <= 0f) return;
+        pose.pushPose();
+        pose.translate(0, 0.08f * Mth.sin(s.ageInTicks * 0.07f), 0);
+        // The face at local -Z looks along the head's yaw, at whoever it is fighting.
+        pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(180f - (s.bodyRot + s.yRot + faceTurn(s))));
+        float h = HEAD_HALF * s.unfold * (1f - 0.6f * s.shatter);
+        int argb = ((int) (255 * fade) << 24) | 0xFFFFFF;
+        collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(HEAD), (p, vc) -> {
+            // Faces round the sides, in turning order: man (front), lion, ox, eagle.
+            face(p, vc, h, new Vector3f(0, 0, -1), new Vector3f(0, 1, 0), 0, 0, argb);
+            face(p, vc, h, new Vector3f(1, 0, 0), new Vector3f(0, 1, 0), 1, 0, argb);
+            face(p, vc, h, new Vector3f(0, 0, 1), new Vector3f(0, 1, 0), 2, 0, argb);
+            face(p, vc, h, new Vector3f(-1, 0, 0), new Vector3f(0, 1, 0), 3, 0, argb);
+            face(p, vc, h, new Vector3f(0, 1, 0), new Vector3f(0, 0, -1), 0, 1, argb);
+            face(p, vc, h, new Vector3f(0, -1, 0), new Vector3f(0, 0, 1), 1, 1, argb);
+        });
+        // Two pairs of wings from behind the head: one spread wide and up, one folded down beneath it.
+        float t = s.ageInTicks, spread = s.unfold * fade;
+        pose.pushPose();
+        pose.translate(0, 0.1f, h * 0.5f);
+        pose.scale(2.4f * spread, -2.4f * spread, 2.4f * spread);
+        float sweep = 0.25f + 0.12f * Mth.sin(t * 0.08f), lift = 0.05f * Mth.sin(t * 0.08f + 0.6f);
+        collector.submitCustomGeometry(pose, RenderTypes.lightning(), (p, vc) -> {
+            for (int side = -1; side <= 1; side += 2) AngelGearLayer.wing(p, vc, side, sweep, lift, 0.4f, t);
+        });
+        pose.popPose();
+        pose.pushPose();
+        pose.translate(0, -h * 0.4f, h * 0.5f);
+        pose.scale(1.7f * spread, 1.7f * spread, 1.7f * spread);
+        collector.submitCustomGeometry(pose, RenderTypes.lightning(), (p, vc) -> {
+            for (int side = -1; side <= 1; side += 2) AngelGearLayer.wing(p, vc, side, 0.7f, 0f, 1f, t + 40f);
+        });
+        pose.popPose();
+        pose.popPose();
+    }
+
+    /** One face of the head: tile (col, row) of the 64x32 texture, seen upright from outside along -normal. */
+    private static void face(PoseStack.Pose p, VertexConsumer vc, float h, Vector3f normal, Vector3f up, int col, int row, int argb) {
+        Vector3f right = new Vector3f(normal).negate().cross(up);
+        Vector3f c = new Vector3f(normal).mul(h), r = new Vector3f(right).mul(h), u = new Vector3f(up).mul(h);
+        Vector3f tl = new Vector3f(c).sub(r).add(u), tr = new Vector3f(c).add(r).add(u);
+        Vector3f br = new Vector3f(c).add(r).sub(u), bl = new Vector3f(c).sub(r).sub(u);
+        float u0 = col * 0.25f, u1 = u0 + 0.25f, v0 = row * 0.5f, v1 = v0 + 0.5f;
+        // Both windings, so it shows whichever way the render type culls.
+        vertex(p, vc, tl, u0, v0, argb); vertex(p, vc, bl, u0, v1, argb); vertex(p, vc, br, u1, v1, argb); vertex(p, vc, tr, u1, v0, argb);
+        vertex(p, vc, tr, u1, v0, argb); vertex(p, vc, br, u1, v1, argb); vertex(p, vc, bl, u0, v1, argb); vertex(p, vc, tl, u0, v0, argb);
     }
 
     // ---- colours ----
@@ -251,11 +321,11 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
         return new Vector3f(right).mul(r * Mth.cos(a)).add(new Vector3f(up).mul(r * Mth.sin(a)));
     }
 
-    /** A small gold halo over the angel's head: tarnished, tilted, still burning. */
+    /** A small gold halo over the head: tarnished, tilted, still burning. */
     private static void halo(State s, PoseStack pose, SubmitNodeCollector collector) {
         if (s.shatter >= 1f) return;
         pose.pushPose();
-        pose.translate(0, s.boundingBoxHeight * 0.97f, 0);
+        pose.translate(0, s.boundingBoxHeight * 0.58f + HEAD_HALF + 0.45f, 0);
         Quaternionf tilt = new Quaternionf().rotateY(-s.bodyRot * Mth.DEG_TO_RAD).rotateX(0.35f);
         float[] c = colours(s);
         float fade = 1f - s.shatter;

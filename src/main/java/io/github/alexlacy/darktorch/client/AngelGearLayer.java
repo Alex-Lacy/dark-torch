@@ -71,7 +71,7 @@ final class AngelGearLayer<S extends HumanoidRenderState, M extends HumanoidMode
     }
 
     /** One wing: a curved bone from the shoulder blade out and up, with feathers hanging from it. */
-    private static void wing(PoseStack.Pose p, VertexConsumer vc, int side, float sweep, float lift, float hang, float t) {
+    static void wing(PoseStack.Pose p, VertexConsumer vc, int side, float sweep, float lift, float hang, float t) {
         // Wing-plane coordinates: u outward from the spine, v upward. The plane floats a little off the back.
         for (int layer = 0; layer < 2; layer++) {
             boolean covert = layer == 1;
