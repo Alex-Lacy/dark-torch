@@ -17,7 +17,7 @@ import org.joml.Vector3f;
  * The halos and the Divine Wings, drawn as light rather than as armor. A halo is a ring of fire floating
  * a hand's width over the head, like Abaddon's own; the wings are two fans of glowing feathers hanging
  * in the air behind the shoulders, breathing slowly, swept out flat while gliding. The items' equipment
- * assets have no layers, so vanilla draws nothing for them (no helmet "crown", no elytra "cape").
+ * assets are left unset, so vanilla draws nothing for them (no helmet "crown", no elytra "cape").
  */
 final class AngelGearLayer<S extends HumanoidRenderState, M extends HumanoidModel<S>> extends RenderLayer<S, M> {
     AngelGearLayer(RenderLayerParent<S, M> parent) {

@@ -3,12 +3,7 @@ name: Client check
 # self-test logs how the darkened armor's item definitions resolve, then quits. Visual problems that
 # only a client shows (models, item definitions, textures) turn up in the uploaded log.
 on:
-  push:
-    branches-ignore: [main]
-    paths-ignore:
-      - 'tools/api-queries.txt'
-      - 'tools/inspect-*.sh'
-      - '.github/workflows/inspect.yml'
+  # Manual for now: the hosted runners' virtual display has no GLX visual the game accepts yet.
   workflow_dispatch:
 
 jobs:
