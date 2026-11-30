@@ -140,6 +140,8 @@ public final class DarkTorchGameTests {
         check(helper, DarkArmor.tier(out) == DarkArmor.DARK, "the result should be dark armor");
         check(helper, out.getDamageValue() == 100, "darkening shouldn't repair the armor, damage was " + out.getDamageValue());
         check(helper, out.is(chest.getItem()), "the result should be the same chestplate");
+        check(helper, java.util.Objects.equals(out.get(net.minecraft.core.component.DataComponents.ITEM_MODEL), DarkTorchMod.id("dark_iron_chestplate")),
+                "a dark iron chestplate should show the dark icon, showed " + out.get(net.minecraft.core.component.DataComponents.ITEM_MODEL));
         grid.set(7, new ItemStack(ModBlocks.ABYSSAL_CORE.get()));
         check(helper, !DarkenArmorRecipe.INSTANCE.matches(CraftingInput.of(3, 3, grid), helper.getLevel()), "an abyssal core needs abyssal wool");
         grid.set(7, ItemStack.EMPTY);

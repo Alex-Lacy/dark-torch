@@ -219,7 +219,12 @@ def build(b, src, preview=None):
                 raise SystemExit(f'missing vanilla item definition {item}')
             cases = []
             for tier, value in TIERS:
-                cases.append({'when': value, 'model': rewrite(b, src, definition['model'], tier, mat, shown)})
+                model = rewrite(b, src, definition['model'], tier, mat, shown)
+                cases.append({'when': value, 'model': model})
+                # Darkened stacks point their item_model component straight at this definition, so the icon
+                # doesn't depend on the component select below winning over every other pack's copy of the
+                # vanilla definition.
+                b.write(f'assets/{NS}/items/{tier}{item}.json', {'model': model})
             b.write(f'assets/minecraft/items/{item}.json', {'model': {
                 'type': 'minecraft:select', 'property': 'minecraft:component', 'component': f'{NS}:darkened',
                 'cases': cases, 'fallback': definition['model']}})

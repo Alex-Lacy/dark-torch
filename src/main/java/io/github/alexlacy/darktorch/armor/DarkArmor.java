@@ -128,6 +128,9 @@ public final class DarkArmor {
         String name = LOOKS.get(e.assetId().get());
         if (name == null) name = DARK_LOOKS.get(e.assetId().get());
         if (name == null) return;   // modded armor keeps its own look
+        Identifier id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
+        if ("minecraft".equals(id.getNamespace()))
+            stack.set(DataComponents.ITEM_MODEL, Identifier.fromNamespaceAndPath(DarkTorchMod.MODID, (tier == ABYSSAL ? "abyssal_" : "dark_") + id.getPath()));
         stack.set(DataComponents.EQUIPPABLE, new Equippable(e.slot(), e.equipSound(), java.util.Optional.of(look((tier == ABYSSAL ? "abyssal_" : "dark_") + name)),
                 e.cameraOverlay(), e.allowedEntities(), e.dispensable(), e.swappable(), e.damageOnHurt(), e.equipOnInteract(), e.canBeSheared(), e.shearingSound()));
     }
@@ -146,7 +149,11 @@ public final class DarkArmor {
         int tier = tier(stack);
         if (tier == 0) return;
         Equippable e = stack.get(DataComponents.EQUIPPABLE);
-        if (e != null && e.assetId().isPresent() && LOOKS.containsKey(e.assetId().get())) darken(stack, tier);
+        if (e == null || e.assetId().isEmpty()) return;
+        Identifier model = stack.get(DataComponents.ITEM_MODEL);
+        boolean vanillaIcon = model != null && "minecraft".equals(model.getNamespace());
+        if (LOOKS.containsKey(e.assetId().get()) || (DARK_LOOKS.containsKey(e.assetId().get()) && vanillaIcon))
+            darken(stack, tier);
     }
 
     /**
