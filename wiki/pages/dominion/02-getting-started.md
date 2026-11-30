@@ -20,7 +20,7 @@ Until you've set down your Founding Stone, **every** map you open (`/claim start
 Everyone gets a {{item dominion:founding_stone}} on first joining. Use it on the ground and **the cell you clicked plus the 8 around it** become yours. The stone stands there as your **Founding Altar**.
 
 - It has to go on land, with at least **3 cells of wilderness** between your 3 × 3 block and anyone else's land.
-- A start whose 3 × 3 block would hold **two ore veins** is refused, so nobody starts with two.
+- Ore veins sit at least 3 cells apart, so no 3 × 3 start holds more than one.
 - While you hold the stone, the action bar tells you whether you can found where you stand, and how far and which way the nearest territory is.
 - Before founding, `/claim` tells you what grows, breeds and lies underground where you're standing. Use it to choose well.
 
