@@ -139,7 +139,8 @@ public final class DarkTorchGameTests {
         ItemStack out = DarkenArmorRecipe.INSTANCE.assemble(input);
         check(helper, DarkArmor.tier(out) == DarkArmor.DARK, "the result should be dark armor");
         check(helper, out.getDamageValue() == 100, "darkening shouldn't repair the armor, damage was " + out.getDamageValue());
-        check(helper, out.is(chest.getItem()), "the result should be the same chestplate");
+        check(helper, out.getItem() instanceof io.github.alexlacy.darktorch.armor.DarkArmorItem d && d.vanilla() == chest.getItem(),
+                "the result should be Dark Torch's dark iron chestplate, was " + out.getItem());
         check(helper, java.util.Objects.equals(out.get(net.minecraft.core.component.DataComponents.ITEM_MODEL), DarkTorchMod.id("dark_iron_chestplate")),
                 "a dark iron chestplate should show the dark icon, showed " + out.get(net.minecraft.core.component.DataComponents.ITEM_MODEL));
         grid.set(7, new ItemStack(ModBlocks.ABYSSAL_CORE.get()));
@@ -152,6 +153,19 @@ public final class DarkTorchGameTests {
             grid.set(4, new ItemStack(notArmor));
             check(helper, !DarkenArmorRecipe.INSTANCE.matches(CraftingInput.of(3, 3, grid), helper.getLevel()), notArmor + " shouldn't darken");
         }
+        // Armor darkened by an older version (the component on the vanilla item) turns into the new item, keeping its damage and name.
+        ItemStack legacy = new ItemStack(vanilla("diamond_boots"));
+        legacy.set(DarkArmor.TIER.get(), DarkArmor.ABYSSAL);
+        legacy.setDamageValue(42);
+        legacy.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal("Old boots"));
+        ItemStack migrated = DarkArmor.migrate(legacy);
+        check(helper, migrated != null && migrated.getItem() instanceof io.github.alexlacy.darktorch.armor.DarkArmorItem d2 && d2.tier == DarkArmor.ABYSSAL
+                && d2.vanilla() == legacy.getItem(), "old abyssal diamond boots should become abyssal diamond boots, became " + (migrated == null ? null : migrated.getItem()));
+        check(helper, migrated.getDamageValue() == 42 && migrated.getHoverName().getString().equals("Old boots"), "migrating should keep damage and name");
+        check(helper, migrated.getMaxDamage() == legacy.getMaxDamage(), "dark armor should last as long as its vanilla piece");
+        check(helper, java.util.Objects.equals(migrated.get(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS),
+                legacy.get(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS)), "dark armor should protect as its vanilla piece does");
+        check(helper, DarkArmor.migrate(migrated) == null, "new dark armor needs no migrating");
         ItemStack oldElytra = new ItemStack(vanilla("elytra"));
         oldElytra.set(DarkArmor.TIER.get(), DarkArmor.ABYSSAL);
         check(helper, DarkArmor.tier(oldElytra) == 0, "an elytra darkened by an older version should count for nothing");

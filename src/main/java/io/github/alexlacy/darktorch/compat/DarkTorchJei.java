@@ -3,6 +3,7 @@ package io.github.alexlacy.darktorch.compat;
 import io.github.alexlacy.darktorch.DarkTorchMod;
 import io.github.alexlacy.darktorch.ModBlocks;
 import io.github.alexlacy.darktorch.armor.DarkArmor;
+import io.github.alexlacy.darktorch.armor.DarkArmorItems;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.RecipeTypes;
@@ -34,28 +35,21 @@ public final class DarkTorchJei implements IModPlugin {
         return DarkTorchMod.id("jei");
     }
 
-    /** Dark and abyssal pieces are listed apart from the plain ones (and from each other). */
-    @Override
-    public void registerItemSubtypes(mezz.jei.api.registration.ISubtypeRegistration registration) {
-        java.util.Set<net.minecraft.world.item.Item> armor = new java.util.LinkedHashSet<>();
-        for (ItemStack stack : DarkArmor.examples()) armor.add(stack.getItem());
-        for (var item : armor) registration.registerFromDataComponentTypes(item, DarkArmor.TIER.get());
-    }
-
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
         var factory = registration.getVanillaRecipeFactory();
         List<RecipeHolder<CraftingRecipe>> recipes = new ArrayList<>();
         for (ItemStack out : DarkArmor.examples()) {
             boolean abyssal = DarkArmor.tier(out) == DarkArmor.ABYSSAL;
+            var base = ((io.github.alexlacy.darktorch.armor.DarkArmorItem) out.getItem()).vanilla();
             CraftingRecipe recipe = factory.createShapedRecipeBuilder(CraftingBookCategory.EQUIPMENT, new SlotDisplay.ItemStackSlotDisplay(ItemStackTemplate.fromNonEmptyStack(out)))
                     .pattern("WWW").pattern("WAW").pattern("WCW")
                     .define('W', Ingredient.of((abyssal ? ModBlocks.ABYSSAL_WOOL : ModBlocks.DARK_WOOL).get()))
-                    .define('A', Ingredient.of(out.getItem()))
+                    .define('A', abyssal ? Ingredient.of(base, DarkArmorItems.of(base, DarkArmor.DARK)) : Ingredient.of(base))
                     .define('C', Ingredient.of(abyssal ? ModBlocks.ABYSSAL_CORE.get() : ModBlocks.DARK_CORE.get()))
                     .build();
             String piece = BuiltInRegistries.ITEM.getKey(out.getItem()).getPath();
-            recipes.add(new RecipeHolder<>(ResourceKey.create(Registries.RECIPE, DarkTorchMod.id("jei/" + (abyssal ? "abyssal_" : "dark_") + piece)), recipe));
+            recipes.add(new RecipeHolder<>(ResourceKey.create(Registries.RECIPE, DarkTorchMod.id("jei/" + piece)), recipe));
         }
         registration.addRecipes(RecipeTypes.CRAFTING, recipes);
     }

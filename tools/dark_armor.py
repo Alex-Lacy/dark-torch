@@ -224,7 +224,38 @@ def build(b, src, preview=None):
                 # vanilla definition.
                 b.write(f'assets/{NS}/items/{tier}{item}.json', {'model': model})
                 check_models(b, model)
+    tags(b, src)
     return shown
+
+
+def tags(b, src):
+    """Puts each dark and abyssal piece in every vanilla item tag its vanilla piece is listed in directly
+    (head_armor and the like, which trims and enchantments go by; piglin_loved, freeze_immune_wearables, ...)."""
+    pieces = {f'minecraft:{prefix}_{piece}': f'{prefix}_{piece}' for mat, prefix, ps in MATERIALS for piece in ps}
+    found = {}
+    for name in src.list('data/minecraft/tags/item/'):
+        if not name.endswith('.json'):
+            continue
+        tag = src.json(name)
+        for v in tag.get('values', []):
+            v = v if isinstance(v, str) else v.get('id', '')
+            if v in pieces:
+                found.setdefault(name[len('data/minecraft/tags/item/'):-5], []).extend(
+                    f'{NS}:{tier}{pieces[v]}' for tier, _ in TIERS)
+    # Leather is dyed by a recipe per piece; the dark and abyssal pieces get theirs.
+    for vanilla_id, item in pieces.items():
+        dyed = src.json(f'data/minecraft/recipe/{item}_dyed.json')
+        if dyed is None:
+            continue
+        for tier, _ in TIERS:
+            r = dict(dyed)
+            r['target'] = f'{NS}:{tier}{item}'
+            r['result'] = dict(dyed['result'], id=f'{NS}:{tier}{item}')
+            b.write(f'data/{NS}/recipe/{tier}{item}_dyed.json', r)
+    if 'head_armor' not in found:
+        raise SystemExit('no vanilla item tags found for the armor pieces')
+    for tag, values in sorted(found.items()):
+        b.write(f'data/minecraft/tags/item/{tag}.json', {'replace': False, 'values': values})
 
 
 def check_models(b, node):

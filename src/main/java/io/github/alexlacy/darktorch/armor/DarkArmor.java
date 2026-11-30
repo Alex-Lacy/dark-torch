@@ -13,7 +13,9 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.item.equipment.EquipmentAsset;
@@ -56,10 +58,12 @@ public final class DarkArmor {
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<DarkenArmorRecipe>> DARKEN_ARMOR = SERIALIZERS.register("darken_armor", () -> DarkenArmorRecipe.SERIALIZER);
 
     public static void register(IEventBus modBus, IEventBus gameBus) {
+        DarkArmorItems.register();
         COMPONENTS.register(modBus);
         SERIALIZERS.register(modBus);
         gameBus.addListener(DarkArmor::nightVision);
         gameBus.addListener(DarkArmor::tooltip);
+        gameBus.addListener(DarkArmor::turtleShell);
     }
 
     private static final java.util.Set<String> ENDGAME_HINTS = java.util.Set.of("eye_of_the_ophanim", "world_essence", "grove_essence", "terra_essence", "universal_essence",
@@ -76,26 +80,9 @@ public final class DarkArmor {
         return null;
     }
 
-    /** Darkened copies of every vanilla armor set, for the creative tab (and so JEI lists them). */
+    /** Every dark and abyssal piece, for the creative tab (and JEI). */
     public static java.util.List<ItemStack> examples() {
-        java.util.List<ItemStack> out = new java.util.ArrayList<>();
-        String[] sets = {"leather", "chainmail", "copper", "golden", "iron", "diamond", "netherite"};
-        String[] pieces = {"helmet", "chestplate", "leggings", "boots"};
-        for (int tier : new int[] {DARK, ABYSSAL}) {
-            for (String set : sets) {
-                for (String piece : pieces) add(out, set + "_" + piece, tier);
-            }
-            add(out, "turtle_helmet", tier);
-        }
-        return out;
-    }
-
-    private static void add(java.util.List<ItemStack> out, String id, int tier) {
-        var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(Identifier.withDefaultNamespace(id));
-        if (item.isEmpty()) return;
-        ItemStack stack = new ItemStack(item.get());
-        darken(stack, tier);
-        out.add(stack);
+        return DarkArmorItems.all();
     }
 
     /** The vanilla armor looks that have dark and abyssal versions (assets/darktorch/equipment/dark_*.json, abyssal_*.json). */
@@ -113,47 +100,61 @@ public final class DarkArmor {
         }
     }
 
-    private static ResourceKey<EquipmentAsset> look(String path) {
+    static ResourceKey<EquipmentAsset> look(String path) {
         return ResourceKey.create(EquipmentAssets.ROOT_ID, Identifier.fromNamespaceAndPath(DarkTorchMod.MODID, path));
     }
 
     /**
-     * Darkens a piece to a tier: the tier component, and (for vanilla materials) the dark or abyssal look when
-     * worn. Everything else on the stack (enchantments, trims, damage, name) stays as it was.
+     * A piece darkened to a tier. Vanilla armor becomes Dark Torch's own dark or abyssal item; modded armor
+     * keeps its item and carries the tier as a component. Everything else on the stack (enchantments, trims,
+     * dye, damage, name) comes across as it was.
      */
-    public static void darken(ItemStack stack, int tier) {
-        stack.set(TIER.get(), tier);
-        Equippable e = stack.get(DataComponents.EQUIPPABLE);
-        if (e == null || e.assetId().isEmpty()) return;
-        String name = LOOKS.get(e.assetId().get());
-        if (name == null) name = DARK_LOOKS.get(e.assetId().get());
-        if (name == null) return;   // modded armor keeps its own look
-        Identifier id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
-        if ("minecraft".equals(id.getNamespace()))
-            stack.set(DataComponents.ITEM_MODEL, Identifier.fromNamespaceAndPath(DarkTorchMod.MODID, (tier == ABYSSAL ? "abyssal_" : "dark_") + id.getPath()));
-        stack.set(DataComponents.EQUIPPABLE, new Equippable(e.slot(), e.equipSound(), java.util.Optional.of(look((tier == ABYSSAL ? "abyssal_" : "dark_") + name)),
-                e.cameraOverlay(), e.allowedEntities(), e.dispensable(), e.swappable(), e.damageOnHurt(), e.equipOnInteract(), e.canBeSheared(), e.shearingSound()));
+    public static ItemStack darkened(ItemStack stack, int tier) {
+        Item base = stack.getItem() instanceof DarkArmorItem d ? d.vanilla() : stack.getItem();
+        Item target = DarkArmorItems.of(base, tier);
+        if (target == null) {
+            ItemStack out = stack.copy();
+            out.set(TIER.get(), tier);
+            return out;
+        }
+        // Drop what older versions put on darkened vanilla stacks; the new item has its own.
+        DataComponentPatch patch = stack.getComponentsPatch().forget(t -> t == TIER.get() || t == DataComponents.ITEM_MODEL || t == DataComponents.EQUIPPABLE);
+        ItemStack out = new ItemStack(target, stack.getCount());
+        out.applyComponents(patch);
+        return out;
     }
 
     /**
-     * Pieces darkened before the dark looks existed kept vanilla's worn look while their icons changed: gives
-     * them their dark or abyssal look (worn pieces and the inventory, every half second).
+     * Turns vanilla armor darkened by an older version (a darkened component on the vanilla item) into
+     * Dark Torch's own items, in the player's armor slots and inventory, every half second.
      */
     public static void refreshLooks(Player player) {
-        for (EquipmentSlot s : SLOTS) refreshLook(player.getItemBySlot(s));
+        for (EquipmentSlot s : SLOTS) {
+            ItemStack now = migrate(player.getItemBySlot(s));
+            if (now != null) player.setItemSlot(s, now);
+        }
         var inv = player.getInventory();
-        for (int i = 0; i < inv.getContainerSize(); i++) refreshLook(inv.getItem(i));
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack now = migrate(inv.getItem(i));
+            if (now != null) inv.setItem(i, now);
+        }
     }
 
-    private static void refreshLook(ItemStack stack) {
-        int tier = tier(stack);
-        if (tier == 0) return;
-        Equippable e = stack.get(DataComponents.EQUIPPABLE);
-        if (e == null || e.assetId().isEmpty()) return;
-        Identifier model = stack.get(DataComponents.ITEM_MODEL);
-        boolean vanillaIcon = model != null && "minecraft".equals(model.getNamespace());
-        if (LOOKS.containsKey(e.assetId().get()) || (DARK_LOOKS.containsKey(e.assetId().get()) && vanillaIcon))
-            darken(stack, tier);
+    /** The new-style piece for an old darkened vanilla stack, or null if there's nothing to change. */
+    public static ItemStack migrate(ItemStack stack) {
+        if (stack.isEmpty() || stack.getItem() instanceof DarkArmorItem) return null;
+        Integer t = stack.get(TIER.get());
+        if (t == null || DarkArmorItems.of(stack.getItem(), t) == null) return null;
+        return darkened(stack, t);
+    }
+
+    /** A dark or abyssal turtle shell gives water breathing above the surface, as the turtle shell does. */
+    private static void turtleShell(PlayerTickEvent.Post event) {
+        Player player = event.getEntity();
+        if (player.level().isClientSide()) return;
+        if (player.getItemBySlot(EquipmentSlot.HEAD).getItem() instanceof DarkArmorItem d && d.base.equals("turtle_helmet")
+                && !player.isEyeInFluid(net.minecraft.tags.FluidTags.WATER))
+            player.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 200, 0, false, false, true));
     }
 
     /**
@@ -162,6 +163,7 @@ public final class DarkArmor {
      */
     public static boolean isArmor(ItemStack stack) {
         Equippable e = stack.get(DataComponents.EQUIPPABLE);
+        if (stack.getItem() instanceof DarkArmorItem) return true;
         if (e == null || stack.has(DataComponents.GLIDER) || stack.getItem() instanceof net.minecraft.world.item.BlockItem) return false;
         if (io.github.alexlacy.darktorch.DarkTorchMod.MODID.equals(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace())) return false;
         for (EquipmentSlot s : SLOTS) if (e.slot() == s) return true;
@@ -173,6 +175,7 @@ public final class DarkArmor {
      * of its own. Anything else that isn't armor counts for nothing, even if an older version darkened it.
      */
     public static int tier(ItemStack stack) {
+        if (stack.getItem() instanceof DarkArmorItem d) return d.tier;
         if (stack.is(io.github.alexlacy.darktorch.endgame.Endgame.ABYSSAL_HALO.get())) return ABYSSAL;
         Integer t = stack.get(TIER.get());
         return t == null || !isArmor(stack) ? 0 : t;

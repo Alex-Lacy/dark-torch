@@ -51,6 +51,18 @@ class Source:
                 pass
         return None
 
+    def list(self, prefix):
+        """Every file name under a path prefix, across all sources."""
+        out = set()
+        for d in self.dirs:
+            root = os.path.join(d, prefix)
+            for dirpath, _, files in os.walk(root):
+                for f in files:
+                    out.add(os.path.relpath(os.path.join(dirpath, f), d).replace(os.sep, '/'))
+        for z in self.zips:
+            out.update(n for n in z.namelist() if n.startswith(prefix) and not n.endswith('/'))
+        return sorted(out)
+
     def json(self, name):
         b = self.read(name)
         return None if b is None else json.loads(b)

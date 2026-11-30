@@ -33,7 +33,7 @@ final class SelfTest {
                 log("item definition " + id + " -> " + describe(model, 0));
                 for (int tier = 0; tier <= 2; tier++) {
                     ItemStack stack = new ItemStack(item);
-                    if (tier > 0) DarkArmor.darken(stack, tier);
+                    if (tier > 0) stack = DarkArmor.darkened(stack, tier);
                     log("  tier " + tier + ": component=" + stack.get(DarkArmor.TIER.get()) + " picks " + pick(model, stack));
                 }
             }

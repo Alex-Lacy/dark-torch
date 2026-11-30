@@ -46,9 +46,7 @@ public class DarkenArmorRecipe extends CustomRecipe {
     public ItemStack assemble(CraftingInput input) {
         int tier = tier(input);
         if (tier == 0) return ItemStack.EMPTY;
-        ItemStack out = input.getItem(1, 1).copyWithCount(1);
-        DarkArmor.darken(out, tier);
-        return out;
+        return DarkArmor.darkened(input.getItem(1, 1).copyWithCount(1), tier);
     }
 
     @Override
