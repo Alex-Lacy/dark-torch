@@ -1,5 +1,4 @@
-net/minecraft/world/item/Item
-net/minecraft/world/item/Item$Properties
-net/minecraft/world/item/ItemStack
-net/minecraft/core/component/DataComponentMap
-net/minecraft/core/component/TypedDataComponent
+net/minecraft/world/item/equipment/ArmorMaterial
+net/minecraft/world/item/equipment/ArmorMaterials
+net/minecraft/world/item/equipment/ArmorType
+net/minecraft/core/component/DataComponentPatch
