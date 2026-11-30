@@ -16,6 +16,37 @@ public final class Claims {
     private Claims() {}
 
     private static final MethodHandle MAY_AFFECT = find();
+    private static final MethodHandle OWNER_AT = findOwnerAt();
+
+    private static MethodHandle findOwnerAt() {
+        if (!ModList.get().isLoaded("dominion")) return null;
+        try {
+            Class<?> territory = Class.forName("io.github.alexlacy.dominion.Territory");
+            return MethodHandles.publicLookup().findStatic(territory, "ownerAt", MethodType.methodType(java.util.Optional.class, BlockPos.class));
+        } catch (ReflectiveOperationException | LinkageError e) {
+            io.github.alexlacy.darktorch.DarkTorchMod.LOGGER.warn("Dominion is installed but its territory owners weren't found; Abaddon won't break blocks", e);
+            return null;
+        }
+    }
+
+    /** True when Dominion is installed, so territory rules decide what may be broken. */
+    public static boolean present() {
+        return ModList.get().isLoaded("dominion");
+    }
+
+    /**
+     * May a boss summoned by {@code summoner} break the block at {@code pos}? Only inside the summoner's own
+     * territory (and their allies', once Dominion has allies): never in the wilderness or anyone else's land.
+     */
+    public static boolean summonerMayBreak(BlockPos pos, @org.jspecify.annotations.Nullable java.util.UUID summoner) {
+        if (summoner == null || OWNER_AT == null) return false;
+        try {
+            java.util.Optional<?> owner = (java.util.Optional<?>) OWNER_AT.invokeExact(pos);
+            return owner.isPresent() && owner.get().equals(summoner);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
 
     private static MethodHandle find() {
         if (!ModList.get().isLoaded("dominion")) return null;

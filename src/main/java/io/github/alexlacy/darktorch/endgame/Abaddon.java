@@ -114,6 +114,12 @@ public class Abaddon extends Monster {
     private int leaving = -1;
     private double orbit;
     private final Set<UUID> damagers = new HashSet<>();
+    /** Whoever pressed the micro sun into the singularity (null for a summons from a command or test). */
+    @org.jspecify.annotations.Nullable private UUID summoner;
+
+    public void setSummoner(@org.jspecify.annotations.Nullable UUID summoner) {
+        this.summoner = summoner;
+    }
     private final List<Vec3> aims = new ArrayList<>();
     private final List<LivingEntity> gazeTargets = new ArrayList<>();
     private final List<Vec3> spots = new ArrayList<>();
@@ -429,7 +435,12 @@ public class Abaddon extends Monster {
      * alone, and does nothing where mob griefing is off (claim and protection mods hook that check).
      */
     private void carve(ServerLevel level) {
-        if (!net.neoforged.neoforge.event.EventHooks.canEntityGrief(level, this)) return;
+        // With Dominion, it burns only its summoner's own land (Dominion's own rule keeps monsters from
+        // griefing near any claim, so that check is skipped); elsewhere, wherever mob griefing is allowed.
+        boolean dominion = io.github.alexlacy.darktorch.compat.Claims.present();
+        if (dominion ? !level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING)
+                : !net.neoforged.neoforge.event.EventHooks.canEntityGrief(level, this)) return;
+        if (dominion && !io.github.alexlacy.darktorch.compat.Claims.summonerMayBreak(sanctum, summoner)) return;
         BlockPos c = sanctum.above(CARVE_LIFT);
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         int r = CARVE_RADIUS, burned = 0;
@@ -441,6 +452,7 @@ public class Abaddon extends Monster {
                     var state = level.getBlockState(at);
                     if (state.isAir() || !state.getFluidState().isEmpty() || state.is(net.minecraft.tags.BlockTags.WITHER_IMMUNE)
                             || state.getDestroySpeed(level, at) < 0) continue;
+                    if (dominion && !io.github.alexlacy.darktorch.compat.Claims.summonerMayBreak(at, summoner)) continue;
                     level.destroyBlock(at, true, this);
                     burned++;
                     if ((burned & 7) == 0) level.sendParticles(ParticleTypes.FLAME, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 2, 0.3, 0.3, 0.3, 0.02);
@@ -1051,6 +1063,7 @@ public class Abaddon extends Monster {
         out.putBoolean("SecondWatch", secondWatch);
         if (sanctum != null) out.store("Sanctum", BlockPos.CODEC, sanctum);
         out.store("Damagers", UUIDUtil.CODEC.listOf(), new ArrayList<>(damagers));
+        if (summoner != null) out.store("Summoner", UUIDUtil.CODEC, summoner);
     }
 
     @Override
@@ -1063,6 +1076,7 @@ public class Abaddon extends Monster {
         secondWatch = in.getBooleanOr("SecondWatch", false);
         in.read("Sanctum", BlockPos.CODEC).ifPresent(p -> sanctum = p);
         in.read("Damagers", UUIDUtil.CODEC.listOf()).ifPresent(damagers::addAll);
+        summoner = in.read("Summoner", UUIDUtil.CODEC).orElse(null);
         retitle();
     }
 

@@ -37,8 +37,10 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
     private static final Identifier ANGEL = DarkTorchMod.id("textures/entity/abaddon/angel.png");
     static final Identifier EYE = DarkTorchMod.id("textures/entity/abaddon/eye.png");
     private static final Identifier HEAD = DarkTorchMod.id("textures/entity/abaddon/head.png");
-    private static final float SCALE = 3.2f;
-    /** Half the head's width, in blocks. */
+    /** Everything drawn round the centre is this much bigger than when it was first made. */
+    private static final float SIZE = 1.2f;
+    private static final float SCALE = 3.2f * SIZE;
+    /** Half the head's width, in blocks (before {@link #SIZE}). */
     private static final float HEAD_HALF = 0.8f;
     private static final int SEGMENTS = 64;
 
@@ -103,7 +105,9 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
         super.submit(s, pose, collector, camera);
         pose.pushPose();
         pose.translate(0, s.boundingBoxHeight * 0.58f, 0);
+        pose.scale(SIZE, SIZE, SIZE);
         head(s, pose, collector);
+        wings(s, pose, collector);
         Vector3f right = camera.orientation.transform(new Vector3f(1, 0, 0));
         Vector3f up = camera.orientation.transform(new Vector3f(0, 1, 0));
         for (int i = 0; i < OphanimWheels.COUNT; i++) wheel(s, i, pose, collector, right, up);
@@ -137,32 +141,91 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
         float h = HEAD_HALF * s.unfold * (1f - 0.6f * s.shatter);
         int argb = ((int) (255 * fade) << 24) | 0xFFFFFF;
         collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(HEAD), (p, vc) -> {
-            // Faces round the sides, in turning order: man (front), lion, ox, eagle.
-            face(p, vc, h, new Vector3f(0, 0, -1), new Vector3f(0, 1, 0), 0, 0, argb);
-            face(p, vc, h, new Vector3f(1, 0, 0), new Vector3f(0, 1, 0), 1, 0, argb);
-            face(p, vc, h, new Vector3f(0, 0, 1), new Vector3f(0, 1, 0), 2, 0, argb);
-            face(p, vc, h, new Vector3f(-1, 0, 0), new Vector3f(0, 1, 0), 3, 0, argb);
+            // Faces round the sides, in turning order: man (front), lion, ox, eagle, each standing out in relief.
+            Vector3f[] normals = {new Vector3f(0, 0, -1), new Vector3f(1, 0, 0), new Vector3f(0, 0, 1), new Vector3f(-1, 0, 0)};
+            for (int k = 0; k < 4; k++) {
+                face(p, vc, h, normals[k], new Vector3f(0, 1, 0), k, 0, argb);
+                relief(p, vc, h, normals[k], new Vector3f(0, 1, 0), k, fade);
+            }
             face(p, vc, h, new Vector3f(0, 1, 0), new Vector3f(0, 0, -1), 0, 1, argb);
             face(p, vc, h, new Vector3f(0, -1, 0), new Vector3f(0, 0, 1), 1, 1, argb);
         });
-        // Two pairs of wings from behind the head: one spread wide and up, one folded down beneath it.
+        pose.popPose();
+    }
+
+    /**
+     * Three pairs of wings stacked one above another behind the head. They follow the way it faces as a
+     * whole, not the face it has turned to you, so they stay at its back while the faces wheel round.
+     */
+    private static void wings(State s, PoseStack pose, SubmitNodeCollector collector) {
+        float fade = 1f - s.shatter;
+        if (fade <= 0f) return;
+        float h = HEAD_HALF * s.unfold * (1f - 0.6f * s.shatter);
         float t = s.ageInTicks, spread = s.unfold * fade;
         pose.pushPose();
-        pose.translate(0, 0.1f, h * 0.5f);
-        pose.scale(2.4f * spread, -2.4f * spread, 2.4f * spread);
-        float sweep = 0.25f + 0.12f * Mth.sin(t * 0.08f), lift = 0.05f * Mth.sin(t * 0.08f + 0.6f);
-        collector.submitCustomGeometry(pose, RenderTypes.lightning(), (p, vc) -> {
-            for (int side = -1; side <= 1; side += 2) AngelGearLayer.wing(p, vc, side, sweep, lift, 0.4f, t);
-        });
+        pose.translate(0, 0.08f * Mth.sin(t * 0.07f), 0);
+        float yaw = (180f - (s.bodyRot + s.yRot)) * Mth.DEG_TO_RAD;
+        pose.last().pose().rotateY(yaw);
+        pose.last().normal().rotateY(yaw);
+        float[] height = {0.95f, 0f, -0.95f}, size = {2.3f, 2.2f, 2.0f}, baseSweep = {0.18f, 0.27f, 0.36f};
+        for (int k = 0; k < 3; k++) {
+            float phase = t + k * 14f, z = size[k] * spread;
+            float sweep = baseSweep[k] + 0.12f * Mth.sin(phase * 0.08f), lift = 0.05f * Mth.sin(phase * 0.08f + 0.6f) + (1 - k) * 0.06f;
+            pose.pushPose();
+            pose.translate(0, height[k] * h, h * 0.5f + 0.04f * k);
+            pose.scale(z, -z, z);
+            collector.submitCustomGeometry(pose, RenderTypes.lightning(), (p, vc) -> {
+                for (int side = -1; side <= 1; side += 2) AngelGearLayer.wing(p, vc, side, sweep, lift, 0.4f, phase);
+            });
+            pose.popPose();
+        }
         pose.popPose();
-        pose.pushPose();
-        pose.translate(0, -h * 0.4f, h * 0.5f);
-        pose.scale(1.7f * spread, 1.7f * spread, 1.7f * spread);
-        collector.submitCustomGeometry(pose, RenderTypes.lightning(), (p, vc) -> {
-            for (int side = -1; side <= 1; side += 2) AngelGearLayer.wing(p, vc, side, 0.7f, 0f, 1f, t + 40f);
-        });
-        pose.popPose();
-        pose.popPose();
+    }
+
+    /**
+     * A face's features standing out from the head as little columns of the face's own pixels: tops in full
+     * colour, sides shaded darker, so noses, brows, beak and horns show by their shape even while it glows.
+     */
+    private static void relief(PoseStack.Pose p, VertexConsumer vc, float h, Vector3f normal, Vector3f up, int col, float fade) {
+        String heights = AbaddonRelief.FACES[col];
+        Vector3f right = new Vector3f(normal).negate().cross(up);
+        float px = 2 * h / 16, step = px / 2;
+        int alpha = (int) (255 * fade) << 24;
+        int top = alpha | 0xFFFFFF, lit = alpha | 0xC8C8C8, shade = alpha | 0x8A8A8A;
+        for (int y = 0; y < 16; y++) {
+            for (int x = 0; x < 16; x++) {
+                int ht = heights.charAt(y * 16 + x) - '0';
+                if (ht <= 0) continue;
+                float u = (col * 16 + x + 0.5f) / 64f, v = (y + 0.5f) / 32f;
+                float x0 = -h + x * px, x1 = x0 + px, y1 = h - y * px, y0 = y1 - px, out = h + ht * step;
+                // The top of the column.
+                quad(p, vc, at(normal, right, up, out, x0, y1), at(normal, right, up, out, x0, y0), at(normal, right, up, out, x1, y0),
+                        at(normal, right, up, out, x1, y1), u, v, top);
+                // Sides, wherever the neighbour stands lower (the head's edge counts as the head's surface).
+                int left = x > 0 ? heights.charAt(y * 16 + x - 1) - '0' : 0, rightH = x < 15 ? heights.charAt(y * 16 + x + 1) - '0' : 0;
+                int above = y > 0 ? heights.charAt((y - 1) * 16 + x) - '0' : 0, below = y < 15 ? heights.charAt((y + 1) * 16 + x) - '0' : 0;
+                if (left < ht) side(p, vc, normal, right, up, h + left * step, out, x0, y0, x0, y1, u, v, lit);
+                if (rightH < ht) side(p, vc, normal, right, up, h + rightH * step, out, x1, y0, x1, y1, u, v, lit);
+                if (above < ht) side(p, vc, normal, right, up, h + above * step, out, x0, y1, x1, y1, u, v, top);
+                if (below < ht) side(p, vc, normal, right, up, h + below * step, out, x0, y0, x1, y0, u, v, shade);
+            }
+        }
+    }
+
+    private static Vector3f at(Vector3f normal, Vector3f right, Vector3f up, float out, float x, float y) {
+        return new Vector3f(normal).mul(out).add(new Vector3f(right).mul(x)).add(new Vector3f(up).mul(y));
+    }
+
+    private static void side(PoseStack.Pose p, VertexConsumer vc, Vector3f normal, Vector3f right, Vector3f up, float in, float out,
+                             float ax, float ay, float bx, float by, float u, float v, int argb) {
+        quad(p, vc, at(normal, right, up, in, ax, ay), at(normal, right, up, out, ax, ay), at(normal, right, up, out, bx, by),
+                at(normal, right, up, in, bx, by), u, v, argb);
+    }
+
+    /** A quad filled with one texel's colour, both windings. */
+    private static void quad(PoseStack.Pose p, VertexConsumer vc, Vector3f a, Vector3f b, Vector3f c, Vector3f d, float u, float v, int argb) {
+        vertex(p, vc, a, u, v, argb); vertex(p, vc, b, u, v, argb); vertex(p, vc, c, u, v, argb); vertex(p, vc, d, u, v, argb);
+        vertex(p, vc, d, u, v, argb); vertex(p, vc, c, u, v, argb); vertex(p, vc, b, u, v, argb); vertex(p, vc, a, u, v, argb);
     }
 
     /** One face of the head: tile (col, row) of the 64x32 texture, seen upright from outside along -normal. */
@@ -327,7 +390,8 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
     private static void halo(State s, PoseStack pose, SubmitNodeCollector collector) {
         if (s.shatter >= 1f) return;
         pose.pushPose();
-        pose.translate(0, s.boundingBoxHeight * 0.58f + HEAD_HALF + 0.45f, 0);
+        pose.translate(0, s.boundingBoxHeight * 0.58f + (HEAD_HALF + 0.45f) * SIZE, 0);
+        pose.scale(SIZE, SIZE, SIZE);
         Quaternionf tilt = new Quaternionf().rotateY(-s.bodyRot * Mth.DEG_TO_RAD).rotateX(0.35f);
         float[] c = colours(s);
         float fade = 1f - s.shatter;

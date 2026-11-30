@@ -1,4 +1,4 @@
-net/neoforged/neoforge/fluids/FluidInteractionRegistry
-net/neoforged/neoforge/fluids/FluidInteractionRegistry$InteractionInformation
-net/neoforged/neoforge/fluids/FluidInteractionRegistry$HasFluidInteraction
-net/neoforged/neoforge/fluids/FluidInteractionRegistry$FluidInteraction
+net/neoforged/neoforge/client/event/SelectMusicEvent
+net/minecraft/sounds/Music
+net/minecraft/sounds/SoundEvent
+net/minecraft/world/level/gamerules/GameRules

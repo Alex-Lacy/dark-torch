@@ -65,7 +65,7 @@ public final class EndgameEvents {
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.SUCCESS);
             if (!player.getAbilities().instabuild) stack.shrink(1);
-            summon(level, pos);
+            summon(level, pos, player.getUUID());
         }
     }
 
@@ -117,6 +117,10 @@ public final class EndgameEvents {
     // ---- Abaddon ----
 
     public static void summon(ServerLevel level, BlockPos pos) {
+        summon(level, pos, null);
+    }
+
+    public static void summon(ServerLevel level, BlockPos pos, @org.jspecify.annotations.Nullable java.util.UUID summoner) {
         level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
         double x = pos.getX() + 0.5, y = pos.getY() + 0.5, z = pos.getZ() + 0.5;
         // A crown of lightning, a shockwave of void and light, and the sky opening, heard world-wide.
@@ -138,6 +142,7 @@ public final class EndgameEvents {
         Abaddon boss = Endgame.ABADDON.get().create(level, EntitySpawnReason.TRIGGERED);
         if (boss == null) return;
         boss.setPos(x, pos.getY(), z);
+        boss.setSummoner(summoner);
         boss.setSanctum(pos);
         level.addFreshEntity(boss);
     }

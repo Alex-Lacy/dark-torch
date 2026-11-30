@@ -78,7 +78,7 @@ public final class Endgame {
                     .strength(0.6f).sound(SoundType.SOUL_SOIL).randomTicks()), Rarity.RARE);
 
     public static final DeferredHolder<EntityType<?>, EntityType<Abaddon>> ABADDON = io.github.alexlacy.darktorch.ModEntities.TYPES.register("abaddon",
-            key -> EntityType.Builder.<Abaddon>of(Abaddon::new, MobCategory.MONSTER).sized(1.4f, 3.2f).fireImmune().clientTrackingRange(16)
+            key -> EntityType.Builder.<Abaddon>of(Abaddon::new, MobCategory.MONSTER).sized(1.68f, 3.84f).fireImmune().clientTrackingRange(16)
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
     public static final DeferredHolder<EntityType<?>, EntityType<WatchingEye>> WATCHING_EYE = io.github.alexlacy.darktorch.ModEntities.TYPES.register("watching_eye",
             key -> EntityType.Builder.<WatchingEye>of(WatchingEye::new, MobCategory.MONSTER).sized(0.9f, 0.9f).fireImmune().clientTrackingRange(16)
