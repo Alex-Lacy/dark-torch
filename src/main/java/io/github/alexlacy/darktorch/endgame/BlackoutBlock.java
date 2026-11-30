@@ -25,8 +25,12 @@ import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
  * full abyssal set sees through it. Nothing can touch or hold it, and it goes out by itself.
  */
 public final class BlackoutBlock extends SingularityBlock {
-    /** Entity tag Abaddon puts on the fireballs that leave one. */
-    public static final String TAG = "darktorch_blackout";
+    /** The fireballs in flight that will leave one (forgotten with them; not saved, so a reload drops them). */
+    private static final java.util.Set<Projectile> MARKED = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
+    static void mark(Projectile ball) {
+        MARKED.add(ball);
+    }
     public static final int CORE = 5, LASTS = 200;
 
     public BlackoutBlock(Properties properties) {
@@ -62,7 +66,7 @@ public final class BlackoutBlock extends SingularityBlock {
     /** Where a tagged fireball lands, a blackout opens in the air there (never replacing a block). */
     static void impact(ProjectileImpactEvent event) {
         Projectile ball = event.getProjectile();
-        if (!(ball.level() instanceof ServerLevel level) || !ball.getTags().contains(TAG)) return;
+        if (!(ball.level() instanceof ServerLevel level) || !MARKED.remove(ball)) return;
         HitResult hit = event.getRayTraceResult();
         BlockPos at = hit instanceof BlockHitResult b ? b.getBlockPos().relative(b.getDirection()) : BlockPos.containing(hit.getLocation());
         for (BlockPos p : new BlockPos[] {at, at.above()}) {

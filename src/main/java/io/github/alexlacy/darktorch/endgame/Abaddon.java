@@ -714,7 +714,7 @@ public class Abaddon extends Monster {
                 SmallFireball ball = new SmallFireball(level, this, dir);
                 ball.setPos(at.x, at.y, at.z);
                 // In the Eclipse every third fireball leaves a blackout where it lands.
-                if (phase() == ECLIPSE && k % 3 == p) ball.addTag(BlackoutBlock.TAG);
+                if (phase() == ECLIPSE && k % 3 == p) BlackoutBlock.mark(ball);
                 level.addFreshEntity(ball);
                 level.sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z, 4, 0.1, 0.1, 0.1, 0.05);
             }
