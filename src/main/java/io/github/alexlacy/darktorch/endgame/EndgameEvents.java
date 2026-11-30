@@ -41,6 +41,7 @@ public final class EndgameEvents {
         // Low priority: a claim or protection mod that refuses the click gets to cancel it first.
         gameBus.addListener(net.neoforged.bus.api.EventPriority.LOW, EndgameEvents::use);
         gameBus.addListener(EndgameEvents::wear);
+        gameBus.addListener(BlackoutBlock::impact);
     }
 
     private static void use(PlayerInteractEvent.RightClickBlock event) {

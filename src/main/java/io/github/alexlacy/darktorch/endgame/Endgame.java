@@ -77,6 +77,11 @@ public final class Endgame {
             key -> new BlasphemousSoilBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, key)).mapColor(MapColor.CRIMSON_NYLIUM)
                     .strength(0.6f).sound(SoundType.SOUL_SOIL).randomTicks()), Rarity.RARE);
 
+    /** Where an Eclipse fireball lands: a short-lived piercing blackout (no item; it can't be held). */
+    public static final DeferredBlock<BlackoutBlock> BLACKOUT = ModBlocks.BLOCKS.register("blackout", key -> new BlackoutBlock(BlockBehaviour.Properties.of()
+            .setId(ResourceKey.create(Registries.BLOCK, key)).noCollision().noLootTable().replaceable().strength(-1f, 3600000f)
+            .mapColor(MapColor.COLOR_BLACK)));
+
     public static final DeferredHolder<EntityType<?>, EntityType<Abaddon>> ABADDON = io.github.alexlacy.darktorch.ModEntities.TYPES.register("abaddon",
             key -> EntityType.Builder.<Abaddon>of(Abaddon::new, MobCategory.MONSTER).sized(1.68f, 3.84f).fireImmune().clientTrackingRange(16)
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));

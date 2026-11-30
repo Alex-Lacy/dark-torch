@@ -235,15 +235,27 @@ public final class DarkTorchClient {
     private static final double MUSIC_RANGE = 64;
     private static net.minecraft.sounds.Music abaddonMusic;
 
-    /** While Abaddon is about (summoned and alive, within 64 blocks), its hymn plays instead of the game's music, on repeat. */
+    /**
+     * While Abaddon is about (alive, within 64 blocks), its hymn plays instead of the game's music, on
+     * repeat. Once it dies or you leave, whatever the game would play takes over at once, cutting the hymn off.
+     */
     @SubscribeEvent
     public static void abaddonMusic(net.neoforged.neoforge.client.event.SelectMusicEvent event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return;
-        if (mc.level.getEntitiesOfClass(io.github.alexlacy.darktorch.endgame.Abaddon.class, mc.player.getBoundingBox().inflate(MUSIC_RANGE),
-                LivingEntity::isAlive).isEmpty()) return;
-        if (abaddonMusic == null) abaddonMusic = new net.minecraft.sounds.Music(io.github.alexlacy.darktorch.ModSounds.ABADDON_MUSIC, 0, 0, true);
-        event.setMusic(abaddonMusic);
+        boolean near = !mc.level.getEntitiesOfClass(io.github.alexlacy.darktorch.endgame.Abaddon.class, mc.player.getBoundingBox().inflate(MUSIC_RANGE),
+                e -> e.isAlive() && e.distanceToSqr(mc.player) < MUSIC_RANGE * MUSIC_RANGE).isEmpty();
+        if (near) {
+            if (abaddonMusic == null) abaddonMusic = new net.minecraft.sounds.Music(io.github.alexlacy.darktorch.ModSounds.ABADDON_MUSIC, 0, 0, true);
+            event.setMusic(abaddonMusic);
+            return;
+        }
+        var playing = event.getPlayingMusic();
+        if (playing == null || !playing.getIdentifier().equals(io.github.alexlacy.darktorch.ModSounds.ABADDON_MUSIC.getId())) return;
+        // The hymn is still going but Abaddon isn't: hand back to the game's music, told to replace what's playing.
+        var normal = event.getMusic();
+        if (normal != null) event.setMusic(new net.minecraft.sounds.Music(normal.sound(), normal.minDelay(), normal.maxDelay(), true));
+        else mc.getSoundManager().stop(playing);
     }
 
     @SubscribeEvent

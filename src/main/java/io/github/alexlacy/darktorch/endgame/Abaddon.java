@@ -408,7 +408,7 @@ public class Abaddon extends Monster {
         Vec3 c = centre();
         if (actionTicks % 2 == 0) {
             level.sendParticles(ParticleTypes.END_ROD, c.x, c.y, c.z, 6, 0.3, 0.3, 0.3, 0.25 * k);
-            level.sendParticles(ModParticles.VOID_FOG.get(), c.x, c.y, c.z, 4, 1.5, 1.5, 1.5, 0.05);
+            level.sendParticles(ModParticles.VOID_FOG.get(), c.x, c.y, c.z, 1, 1.5, 1.5, 1.5, 0.05);
         }
         if (actionTicks % 20 == 0)
             level.playSound(null, c.x, c.y, c.z, SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 3f, 0.5f + k);
@@ -713,6 +713,8 @@ public class Abaddon extends Monster {
                 Vec3 at = centre().add(dir.scale(OphanimWheels.RADIUS[2]));
                 SmallFireball ball = new SmallFireball(level, this, dir);
                 ball.setPos(at.x, at.y, at.z);
+                // In the Eclipse every third fireball leaves a blackout where it lands.
+                if (phase() == ECLIPSE && k % 3 == p) ball.addTag(BlackoutBlock.TAG);
                 level.addFreshEntity(ball);
                 level.sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z, 4, 0.1, 0.1, 0.1, 0.05);
             }
@@ -1032,7 +1034,8 @@ public class Abaddon extends Monster {
             if (eclipse > 0.5f) level.addParticle(r.nextBoolean() ? ModParticles.VOID_MOTE.get() : ParticleTypes.SOUL_FIRE_FLAME, x, y, z, 0, 0.02, 0);
             else level.addParticle(heat > 0.5f && r.nextInt(4) == 0 ? ParticleTypes.END_ROD : ParticleTypes.FLAME, x, y, z, 0, 0.01, 0);
         }
-        if (r.nextInt(eclipse > 0.5f ? 1 : 3) == 0)
+        // A thin wisp now and then, not a cloud: it has to stay easy to see.
+        if (r.nextInt(eclipse > 0.5f ? 8 : 20) == 0)
             level.addParticle(ModParticles.VOID_FOG.get(), c.x + r.nextGaussian() * 0.6, c.y + r.nextGaussian() * 0.8, c.z + r.nextGaussian() * 0.6, 0, 0.01, 0);
         if (heat > 0.5f && r.nextInt(6) == 0) level.addParticle(ParticleTypes.LAVA, c.x, c.y, c.z, 0, 0, 0);
     }

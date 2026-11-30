@@ -1,7 +1,11 @@
 {
   "music.abaddon": {
     "sounds": [
-      {"name": "darktorch:music/abaddon", "stream": true}
+      {
+        "name": "darktorch:music/abaddon",
+        "stream": true,
+        "volume": 0.5
+      }
     ]
   }
 }

@@ -1,4 +1,5 @@
-net/neoforged/neoforge/client/event/SelectMusicEvent
-net/minecraft/sounds/Music
-net/minecraft/sounds/SoundEvent
-net/minecraft/world/level/gamerules/GameRules
+net/minecraft/client/resources/sounds/SoundInstance
+net/minecraft/client/sounds/SoundManager
+net/neoforged/neoforge/event/entity/ProjectileImpactEvent
+net/minecraft/client/sounds/MusicManager
+net/minecraft/world/level/block/state/BlockBehaviour$Properties

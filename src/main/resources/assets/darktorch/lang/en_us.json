@@ -127,5 +127,6 @@
   "boss.darktorch.abaddon.judgement": "Abaddon · Judgement",
   "boss.darktorch.abaddon.enraged": "%s · Enraged",
   "advancement.darktorch.wheels_within_wheels": "Wheels Within Wheels",
-  "advancement.darktorch.wheels_within_wheels.description": "Bring down Abaddon, the Fallen Ophanim"
+  "advancement.darktorch.wheels_within_wheels.description": "Bring down Abaddon, the Fallen Ophanim",
+  "block.darktorch.blackout": "Blackout"
 }
