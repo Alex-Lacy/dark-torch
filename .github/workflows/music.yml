@@ -1,0 +1,18 @@
+name: Fetch music
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'tools/fetch-music.sh'
+      - '.github/workflows/music.yml'
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: tools/fetch-music.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: music
+          path: build/music/
