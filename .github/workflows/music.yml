@@ -12,7 +12,12 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       - run: tools/fetch-music.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: music
-          path: build/music/
+      - name: Print the song page and terms as text
+        run: |
+          cd build/music
+          for f in page.html terms-*.html; do
+            [ -f "$f" ] || continue
+            echo "===== $f"
+            python3 -c "import re,html,sys; t=open(sys.argv[1],encoding='latin-1').read(); t=re.sub(r'(?is)<(script|style).*?</\\1>','',t); t=html.unescape(re.sub(r'<[^>]+>',' ',t)); print(re.sub(r'\\s+',' ',t)[:6000])" "$f"
+          done
+          echo "duration: $(cat duration.txt)"
