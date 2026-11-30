@@ -27,6 +27,7 @@ public class DarkTorchMod {
         container.registerConfig(ModConfig.Type.SYNCED, ModConfigs.SPEC);
         ModBlocks.register(modBus);
         ModParticles.register(modBus);
+        ModSounds.register(modBus);
         ModEntities.register(modBus);
         DarkFluids.register(modBus);
         io.github.alexlacy.darktorch.endgame.Endgame.register(modBus, NeoForge.EVENT_BUS);

@@ -231,6 +231,21 @@ public final class DarkTorchClient {
      * only: the client's darkness field carries them, so light, smooth lighting and shader packs (which
      * light the world from the same light values) all see it; the server's mob spawning does not.
      */
+    /** How near Abaddon its music takes over from the game's, in blocks. */
+    private static final double MUSIC_RANGE = 64;
+    private static net.minecraft.sounds.Music abaddonMusic;
+
+    /** While Abaddon is about (summoned and alive, within 64 blocks), its hymn plays instead of the game's music, on repeat. */
+    @SubscribeEvent
+    public static void abaddonMusic(net.neoforged.neoforge.client.event.SelectMusicEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) return;
+        if (mc.level.getEntitiesOfClass(io.github.alexlacy.darktorch.endgame.Abaddon.class, mc.player.getBoundingBox().inflate(MUSIC_RANGE),
+                LivingEntity::isAlive).isEmpty()) return;
+        if (abaddonMusic == null) abaddonMusic = new net.minecraft.sounds.Music(io.github.alexlacy.darktorch.ModSounds.ABADDON_MUSIC, 0, 0, true);
+        event.setMusic(abaddonMusic);
+    }
+
     @SubscribeEvent
     public static void heldDarkness(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();

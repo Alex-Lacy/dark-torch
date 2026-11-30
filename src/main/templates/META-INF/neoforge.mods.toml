@@ -11,6 +11,7 @@ iconBlur=false
 description='''
 Dark twins of every light source: each drinks as much light as its twin gives. Darkness Matter drops rarely from hostile mobs.
 '''
+credits="Abaddon's music: Holy, Holy, Holy (Nicea), piano and organ by Rev. Clyde McLennan, SmallChurchMusic / Hymnary.org, used with permission for non-commercial use."
 
 [[dependencies.${mod_id}]]
     modId="neoforge"
