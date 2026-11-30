@@ -5,6 +5,8 @@ on:
     paths:
       - 'tools/fetch-music.sh'
       - '.github/workflows/music.yml'
+permissions:
+  contents: write
 jobs:
   fetch:
     runs-on: ubuntu-latest
@@ -21,3 +23,12 @@ jobs:
             python3 -c "import re,html,sys; t=open(sys.argv[1],encoding='latin-1').read(); t=re.sub(r'(?is)<(script|style).*?</\\1>','',t); t=html.unescape(re.sub(r'<[^>]+>',' ',t)); print(re.sub(r'\\s+',' ',t)[:6000])" "$f"
           done
           echo "duration: $(cat duration.txt)"
+      - name: Commit the .ogg to this branch
+        run: |
+          dest=src/main/resources/assets/darktorch/sounds/music/abaddon.ogg
+          mkdir -p "$(dirname "$dest")"
+          [ -f "$dest" ] && exit 0
+          cp build/music/abaddon.ogg "$dest"
+          git config user.name 'github-actions'; git config user.email 'github-actions@users.noreply.github.com'
+          git add "$dest" && git commit -qm "Abaddon music: Holy, Holy, Holy (Nicea), piano and organ by Rev. Clyde McLennan, non-commercial use permitted"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

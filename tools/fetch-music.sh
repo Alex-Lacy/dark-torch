@@ -11,6 +11,6 @@ grep -oiE 'href="[^"]*(copyright|terms|permission|license|usage|about)[^"]*"' pa
   case "$link" in http*) url="$link" ;; /*) url="http://scm.worthyofpraise.org$link" ;; *) url="http://scm.worthyofpraise.org/$link" ;; esac
   curl -fsSL -o "terms-$(echo "$link" | tr -c 'a-zA-Z0-9' '_' | cut -c1-40).html" "$url" || true
 done
-ffmpeg -loglevel error -y -i source.mp3 -vn -ac 2 -ar 44100 -c:a libvorbis -q:a 4 abaddon.ogg
+ffmpeg -loglevel error -y -i source.mp3 -vn -ac 2 -ar 44100 -c:a libvorbis -q:a 3 abaddon.ogg
 ffprobe -loglevel error -show_entries format=duration -of csv=p=0 abaddon.ogg > duration.txt
 ls -la
