@@ -120,7 +120,7 @@ public final class EndgameEvents {
         summon(level, pos, null);
     }
 
-    public static void summon(ServerLevel level, BlockPos pos, @org.jspecify.annotations.Nullable java.util.UUID summoner) {
+    public static void summon(ServerLevel level, BlockPos pos, java.util.UUID summoner) {
         level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
         double x = pos.getX() + 0.5, y = pos.getY() + 0.5, z = pos.getZ() + 0.5;
         // A crown of lightning, a shockwave of void and light, and the sky opening, heard world-wide.

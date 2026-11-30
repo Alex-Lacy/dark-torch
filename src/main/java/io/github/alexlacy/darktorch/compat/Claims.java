@@ -38,7 +38,7 @@ public final class Claims {
      * May a boss summoned by {@code summoner} break the block at {@code pos}? Only inside the summoner's own
      * territory (and their allies', once Dominion has allies): never in the wilderness or anyone else's land.
      */
-    public static boolean summonerMayBreak(BlockPos pos, @org.jspecify.annotations.Nullable java.util.UUID summoner) {
+    public static boolean summonerMayBreak(BlockPos pos, java.util.UUID summoner) {
         if (summoner == null || OWNER_AT == null) return false;
         try {
             java.util.Optional<?> owner = (java.util.Optional<?>) OWNER_AT.invokeExact(pos);
