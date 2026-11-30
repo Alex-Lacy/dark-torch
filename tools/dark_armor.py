@@ -8,8 +8,8 @@ Dark and abyssal looks for the vanilla armor sets, made from the vanilla texture
            Leather keeps the violet-rimmed void look.
 
 Writes, for each material and tier, an equipment asset (darktorch:dark_iron, ...) with its worn textures,
-and replaces each vanilla armor item's definition with one that picks the dark or abyssal icon by the
-darktorch:darkened component (falling back to vanilla's own, trims and all).
+and an item definition for each piece's dark and abyssal icon (darktorch:dark_iron_helmet, trims and all),
+which a darkened stack names in its item_model component. Vanilla's own definitions are left alone.
 """
 import io, random, zlib
 from PIL import Image
@@ -217,18 +217,28 @@ def build(b, src, preview=None):
             definition = src.json(f'assets/minecraft/items/{item}.json')
             if definition is None:
                 raise SystemExit(f'missing vanilla item definition {item}')
-            cases = []
             for tier, value in TIERS:
                 model = rewrite(b, src, definition['model'], tier, mat, shown)
-                cases.append({'when': value, 'model': model})
                 # Darkened stacks point their item_model component straight at this definition, so the icon
                 # doesn't depend on the component select below winning over every other pack's copy of the
                 # vanilla definition.
                 b.write(f'assets/{NS}/items/{tier}{item}.json', {'model': model})
-            b.write(f'assets/minecraft/items/{item}.json', {'model': {
-                'type': 'minecraft:select', 'property': 'minecraft:component', 'component': f'{NS}:darkened',
-                'cases': cases, 'fallback': definition['model']}})
+                check_models(b, model)
     return shown
+
+
+def check_models(b, node):
+    """Stops the build if an item definition points at a model that wasn't written (a missing-texture icon in game)."""
+    if isinstance(node, list):
+        for n in node:
+            check_models(b, n)
+    elif isinstance(node, dict):
+        if node.get('type') == 'minecraft:model' and node['model'].startswith(NS + ':'):
+            rel = f"assets/{NS}/models/{node['model'].split(':', 1)[1]}.json"
+            if rel not in b.written:
+                raise SystemExit(f'item definition points at {node["model"]}, which was never written')
+        for v in node.values():
+            check_models(b, v)
 
 
 def rewrite(b, src, node, tier, mat, shown, done=set()):
@@ -242,8 +252,9 @@ def rewrite(b, src, node, tier, mat, shown, done=set()):
         path = strip(node['model'])               # item/netherite_chestplate_quartz_trim
         head, tail = path.rsplit('/', 1)
         out['model'] = f'{NS}:{head}/{tier}{tail}'
-        if (path, tier) not in done:
-            done.add((path, tier))
+        # Models and textures share names (item/iron_helmet is both), so they're remembered apart.
+        if ('model', path, tier) not in done:
+            done.add(('model', path, tier))
             m = src.json(f'assets/minecraft/models/{path}.json')
             if m is None:
                 raise SystemExit(f'missing vanilla model {path}')
@@ -255,8 +266,8 @@ def rewrite(b, src, node, tier, mat, shown, done=set()):
                     continue   # trims keep their own colours
                 th, tt = tex.rsplit('/', 1)
                 textures[key] = f'{NS}:{th}/{tier}{tt}'
-                if (tex, tier) not in done:
-                    done.add((tex, tier))
+                if ('texture', tex, tier) not in done:
+                    done.add(('texture', tex, tier))
                     raw = src.read(f'assets/minecraft/textures/{tex}.png')
                     if raw is None:
                         raise SystemExit(f'missing vanilla texture {tex}')
