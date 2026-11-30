@@ -1,0 +1,418 @@
+<title>Dominion &amp; Dark Torch Wiki</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: sticky top bar; home = two mod panels; mod pages = page list on the left, reading column on the right. */
+:root {
+  --bg: #f3f4f1;
+  --surface: #ffffff;
+  --sunk: #e8eae5;
+  --ink: #1b1f1d;
+  --muted: #5b625e;
+  --line: #d3d7d0;
+  --dom: #1d6b55;          /* Dominion: survey-map green */
+  --dom-soft: #d9ece4;
+  --dom-gold: #b9852a;     /* claimed land on the map */
+  --dt: #5b37c4;           /* Dark Torch: void violet */
+  --dt-soft: #e6e0f8;
+  --void: #0d0b14;
+  --accent: var(--dom);
+  --accent-soft: var(--dom-soft);
+  --warn: #a0521a;
+  --warn-soft: #f6e6d6;
+  --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --r: 10px;
+  --frost: #3a6ab0; --boreal: #3f6e3a; --temperate: #7a8f22; --wet: #1f7f6e; --arid: #b0602a; --sea: #2a5a8a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111413; --surface: #181c1a; --sunk: #202523; --ink: #e6e9e6; --muted: #9aa39e; --line: #2e3532;
+    --dom: #5cc4a2; --dom-soft: #183a30; --dom-gold: #e0b357; --dt: #a88cff; --dt-soft: #2a2148; --void: #000000;
+    --warn: #f0a868; --warn-soft: #3a2616;
+    --frost: #8ab4f0; --boreal: #8cc485; --temperate: #c4d46a; --wet: #6cd0bd; --arid: #eaa26c; --sea: #7fb0e0;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111413; --surface: #181c1a; --sunk: #202523; --ink: #e6e9e6; --muted: #9aa39e; --line: #2e3532;
+  --dom: #5cc4a2; --dom-soft: #183a30; --dom-gold: #e0b357; --dt: #a88cff; --dt-soft: #2a2148; --void: #000000;
+  --warn: #f0a868; --warn-soft: #3a2616;
+  --frost: #8ab4f0; --boreal: #8cc485; --temperate: #c4d46a; --wet: #6cd0bd; --arid: #eaa26c; --sea: #7fb0e0;
+  color-scheme: dark;
+}
+body[data-mod="dark-torch"] { --accent: var(--dt); --accent-soft: var(--dt-soft); }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.6 var(--f-body); }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+a { color: var(--accent); text-underline-offset: 2px; }
+a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+h1, h2, h3, h4 { font-family: var(--f-display); line-height: 1.15; text-wrap: balance; margin: 0; }
+code { font-family: var(--f-mono); font-size: .88em; background: var(--sunk); border: 1px solid var(--line); padding: .05em .35em; border-radius: 5px; white-space: nowrap; }
+.gutter { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+/* ---- top bar ---- */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 9; background: var(--surface); border-bottom: 1px solid var(--line); }
+.top .in { max-width: 1240px; margin: 0 auto; display: flex; align-items: center; gap: 14px; padding-block: 10px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font: 800 1.1rem/1 var(--f-display); letter-spacing: -.01em; }
+.brand .pair { display: flex; }
+.brand .pair img { width: 22px; height: 22px; image-rendering: pixelated; }
+.modtabs { display: flex; gap: 4px; }
+.modtabs a { font: 700 .9rem/1 var(--f-display); text-decoration: none; color: var(--muted); padding: 8px 12px; border-radius: 999px; }
+.modtabs a:hover { background: var(--sunk); color: var(--ink); }
+.modtabs a[aria-current="true"] { background: var(--accent-soft); color: var(--accent); }
+.modtabs a.dom[aria-current="true"] { background: var(--dom-soft); color: var(--dom); }
+.modtabs a.dt[aria-current="true"] { background: var(--dt-soft); color: var(--dt); }
+.search { position: relative; margin-left: auto; flex: 1 1 260px; max-width: 420px; }
+.search input { width: 100%; font: inherit; font-size: .95rem; padding: 9px 12px 9px 36px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; stroke: var(--muted); fill: none; stroke-width: 2; }
+.search kbd { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font: 600 .72rem var(--f-mono); color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
+.results { position: absolute; top: calc(100% + 6px); left: 0; right: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 12px 32px rgb(0 0 0 / .18); max-height: 70vh; overflow: auto; padding: 6px; }
+.results a { display: block; padding: 8px 10px; border-radius: 7px; text-decoration: none; color: var(--ink); }
+.results a:hover, .results a.sel { background: var(--sunk); }
+.results .rm { font: 700 .7rem/1 var(--f-display); text-transform: uppercase; letter-spacing: .08em; }
+.results .rm.dominion { color: var(--dom); } .results .rm.dark-torch { color: var(--dt); }
+.results .rt { font-weight: 700; display: block; margin-top: 2px; }
+.results .rs { color: var(--muted); font-size: .86rem; display: block; }
+.results .none { padding: 10px; color: var(--muted); }
+
+/* ---- home ---- */
+.home { max-width: 1240px; margin: 0 auto; padding-block: 40px 56px; display: grid; gap: 32px; }
+.home h1 { font-size: clamp(2rem, 4.5vw, 3.3rem); font-weight: 800; letter-spacing: -.02em; max-width: 18ch; }
+.home .lede { color: var(--muted); font-size: 1.1rem; max-width: 60ch; margin: 10px 0 0; }
+.doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 20px; }
+.door { position: relative; display: grid; grid-template-rows: auto 1fr auto; gap: 14px; min-height: 340px; padding: 28px; border-radius: 16px; text-decoration: none; color: var(--ink); overflow: hidden; border: 1px solid var(--line); transition: transform .2s ease, box-shadow .2s ease; }
+.door:hover { transform: translateY(-3px); box-shadow: 0 16px 40px rgb(0 0 0 / .14); }
+.door > * { position: relative; }
+.door .tag { font: 700 .75rem/1 var(--f-display); text-transform: uppercase; letter-spacing: .12em; }
+.door h2 { font-size: clamp(2.2rem, 5vw, 3.4rem); font-weight: 800; letter-spacing: -.03em; }
+.door p { margin: 6px 0 0; max-width: 34ch; }
+.door ul { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.door li { font-size: .85rem; padding: 4px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); }
+.door .go { font: 700 1rem var(--f-display); display: inline-flex; gap: 8px; align-items: center; }
+.door.dom { background-color: var(--dom-soft); }
+.door.dom .tag, .door.dom .go { color: var(--dom); }
+.door.dom::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(var(--dom) 1px, transparent 1px), linear-gradient(90deg, var(--dom) 1px, transparent 1px); background-size: 34px 34px; opacity: .13; }
+.door.dom .claims { position: absolute; right: 26px; top: 26px; display: grid; grid-template-columns: repeat(5, 34px); grid-auto-rows: 34px; opacity: .6; }
+.door.dom .claims i { display: block; }
+.door.dom .claims i.a { background: color-mix(in srgb, var(--dom-gold) 55%, transparent); }
+.door.dom .claims i.b { background: color-mix(in srgb, var(--dom) 45%, transparent); }
+.door.dom .claims i.c { background: color-mix(in srgb, var(--dt) 35%, transparent); }
+.door.dt { background: var(--dt-soft); }
+.door.dt .tag, .door.dt .go { color: var(--dt); }
+.door.dt::before { content: ""; position: absolute; width: 520px; height: 520px; right: -170px; top: -170px; border-radius: 50%; background: radial-gradient(circle, var(--void) 0 18%, color-mix(in srgb, var(--void) 70%, transparent) 30%, transparent 68%); }
+.door.dt .orb { position: absolute; right: 80px; top: 80px; width: 26px; height: 26px; border-radius: 50%; background: var(--void); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dt) 80%, transparent), 0 0 24px 6px color-mix(in srgb, var(--dt) 50%, transparent); }
+.quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 24px; }
+.quick h3 { grid-column: 1 / -1; font-size: 1.25rem; }
+.quick a { display: block; padding: 12px 14px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--line); text-decoration: none; color: var(--ink); }
+.quick a:hover { border-color: var(--accent); }
+.quick a small { display: block; font: 700 .7rem/1.4 var(--f-display); letter-spacing: .08em; text-transform: uppercase; }
+.quick a small.dominion { color: var(--dom); } .quick a small.dark-torch { color: var(--dt); }
+.homeprose { max-width: 70ch; color: var(--muted); }
+
+/* ---- mod layout ---- */
+.wiki { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 40px; padding-block: 28px 64px; }
+.side { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 72px); align-self: start; max-height: calc(100vh - 90px); overflow: auto; padding-bottom: 20px; }
+.side details > summary { display: none; }
+.side .modname { font: 800 1.35rem/1.1 var(--f-display); color: var(--accent); margin: 0 0 14px; display: flex; align-items: center; gap: 8px; }
+.side .modname img { width: 24px; height: 24px; image-rendering: pixelated; }
+.side h5 { font: 700 .72rem/1 var(--f-display); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 18px 0 6px; }
+.side ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+.side a { display: block; padding: 6px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; font-size: .95rem; }
+.side a:hover { background: var(--sunk); }
+.side a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.page { min-width: 0; max-width: 78ch; }
+.phead { border-bottom: 1px solid var(--line); padding-bottom: 18px; margin-bottom: 8px; }
+.eyebrow { font: 700 .75rem/1 var(--f-display); text-transform: uppercase; letter-spacing: .12em; color: var(--accent); margin: 0 0 10px; }
+.phead h1 { font-size: clamp(1.9rem, 4vw, 2.6rem); font-weight: 800; letter-spacing: -.02em; }
+.lede { font-size: 1.12rem; color: var(--muted); margin: 10px 0 0; }
+.toc { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 4px; padding: 0; list-style: none; }
+.toc a { font-size: .85rem; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); text-decoration: none; color: var(--muted); background: var(--surface); }
+.toc a:hover { color: var(--accent); border-color: var(--accent); }
+.prose > * + * { margin-top: 14px; }
+.prose h2 { font-size: 1.6rem; font-weight: 700; margin-top: 40px; scroll-margin-top: 90px; letter-spacing: -.01em; }
+.prose h3 { font-size: 1.2rem; font-weight: 700; margin-top: 28px; scroll-margin-top: 90px; }
+.prose h4 { font-size: 1.02rem; }
+.prose p, .prose li { max-width: 68ch; }
+.prose ul, .prose ol { padding-left: 1.3em; }
+.prose li + li { margin-top: 6px; }
+.prose li::marker { color: var(--accent); }
+.callout { border-radius: var(--r); padding: 12px 16px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); }
+.callout.warning { background: var(--warn-soft); border-color: color-mix(in srgb, var(--warn) 35%, transparent); }
+.callout.warning strong:first-child { color: var(--warn); }
+.callout.server { background: var(--sunk); border-color: var(--line); }
+.callout strong:first-child { color: var(--accent); }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: .93rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 9px 12px; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { font: 700 .8rem/1.3 var(--f-display); color: var(--muted); background: var(--sunk); letter-spacing: .02em; }
+th small { font-weight: 500; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+.chip { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-weight: 700; }
+.chip img { width: 18px; height: 18px; image-rendering: pixelated; }
+.missing { color: var(--muted); font-style: italic; }
+.page-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.page-nav a { text-decoration: none; display: grid; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); color: var(--ink); min-width: 0; }
+.page-nav a small { color: var(--muted); font-size: .78rem; }
+.page-nav a b { font-family: var(--f-display); color: var(--accent); }
+.page-nav a.next { margin-left: auto; text-align: right; }
+
+/* ---- recipes ---- */
+.recipes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 14px; }
+.recipe { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: grid; gap: 10px; min-width: 0; }
+.rhead { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.rhead b { font-family: var(--f-display); font-size: 1.05rem; }
+.rhead .kind { margin-left: auto; font-size: .75rem; color: var(--muted); }
+.rbody { display: flex; align-items: center; gap: 12px; }
+.grid { display: grid; grid-template-columns: repeat(3, 58px); grid-auto-rows: 58px; gap: 3px; padding: 5px; background: var(--sunk); border-radius: 8px; border: 1px solid var(--line); }
+.slot { display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 5px; position: relative; overflow: hidden; }
+.slot.empty { background: transparent; border-style: dashed; opacity: .55; }
+.slot .ico img { width: 32px; height: 32px; image-rendering: pixelated; display: block; }
+.slot .ab { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 6px; font: 700 .78rem var(--f-display); background: var(--sunk); color: var(--muted); }
+.slot .nm { position: absolute; inset: auto 0 0; font-size: .55rem; line-height: 1.1; text-align: center; padding: 1px 2px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.slot.big { width: 74px; height: 74px; border: 2px solid var(--accent); }
+.slot.big .ico img { width: 40px; height: 40px; }
+.slot.big .nm { font-size: .62rem; }
+.arrow { width: 26px; height: 14px; flex: none; background: var(--muted); clip-path: polygon(0 35%, 60% 35%, 60% 0, 100% 50%, 60% 100%, 60% 65%, 0 65%); opacity: .7; }
+.recipe figcaption { font-size: .85rem; color: var(--muted); }
+
+/* ---- filters, token mobs, homes ---- */
+.filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.fbtn { font: 700 .85rem/1 var(--f-display); padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); cursor: pointer; }
+.fbtn.on { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.mobs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.mob { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; }
+.mpic { width: 64px; height: 96px; border-radius: 8px; background: color-mix(in srgb, var(--tint) 22%, var(--sunk)); display: grid; place-items: center; overflow: hidden; }
+.mpic img { width: 96px; max-width: none; image-rendering: pixelated; }
+.mob h4 { font-size: 1.05rem; }
+.mwhere { margin: 2px 0 6px !important; color: var(--muted); font-size: .85rem; }
+.mob ul { margin: 0; padding-left: 1.1em; font-size: .88rem; }
+.mob li + li { margin-top: 2px; }
+.tfilter { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.tfilter span { font: 700 .8rem var(--f-display); color: var(--muted); }
+.tfilter input { flex: 1 1 240px; font: inherit; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.band, .bio { display: inline-block; font-size: .82rem; padding: 2px 8px; border-radius: 999px; margin: 1px 2px 1px 0; border: 1px solid var(--line); background: var(--bg); white-space: nowrap; }
+.band { font-weight: 700; }
+.b-frozen { color: var(--frost); } .b-boreal { color: var(--boreal); } .b-temperate { color: var(--temperate); } .b-wet { color: var(--wet); } .b-arid { color: var(--arid); } .b-sea { color: var(--sea); }
+.bio[data-b="frozen"] { border-color: var(--frost); } .bio[data-b="boreal"] { border-color: var(--boreal); } .bio[data-b="temperate"] { border-color: var(--temperate); } .bio[data-b="wet"] { border-color: var(--wet); } .bio[data-b="arid"] { border-color: var(--arid); }
+.bands { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 10px; }
+.bandcard { background: var(--surface); border: 1px solid var(--line); border-top: 4px solid currentColor; border-radius: var(--r); padding: 12px 14px; }
+.bandcard h4 { font-size: 1.1rem; }
+.bandcard p { margin: 2px 0 8px; font-size: .85rem; color: var(--muted); }
+.bandcard ul { margin: 0; padding-left: 1.1em; font-size: .88rem; color: var(--ink); }
+.bandcard li + li { margin-top: 1px; }
+.foods { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 10px; }
+.food { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; }
+.food p { margin: 4px 0 0; font-size: .88rem; color: var(--muted); }
+.steps { counter-reset: s; }
+footer.foot { max-width: 1240px; margin: 0 auto; padding-block: 18px 40px; color: var(--muted); font-size: .8rem; border-top: 1px solid var(--line); }
+
+@media (max-width: 860px) {
+  .wiki { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-block: 16px 48px; }
+  .side { position: static; max-height: none; overflow: visible; padding: 0; }
+  .side details { border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+  .side details > summary { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; cursor: pointer; font: 700 1rem var(--f-display); color: var(--accent); list-style: none; }
+  .side details > summary::-webkit-details-marker { display: none; }
+  .side details > summary::after { content: "Pages ▾"; font-size: .85rem; color: var(--muted); }
+  .side details[open] > summary::after { content: "Close ▴"; }
+  .side details > .navbody { padding: 0 10px 12px; }
+  .side .modname { display: none; }
+  .search kbd { display: none; }
+  .top .in { gap: 8px; }
+  .search { flex-basis: 100%; max-width: none; order: 3; }
+  .door.dom .claims { opacity: .35; }
+}
+@media (max-width: 420px) {
+  .grid { grid-template-columns: repeat(3, 50px); grid-auto-rows: 50px; }
+  .slot.big { width: 62px; height: 62px; }
+  .slot .ico img { width: 28px; height: 28px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+
+<header class="top gutter">
+  <div class="in">
+    <a class="brand" href="#home"><span class="pair"><img src="{{DOMINION_ICON}}" alt=""><img src="{{DARKTORCH_ICON}}" alt=""></span>Server Wiki</a>
+    <nav class="modtabs" aria-label="Mods">
+      <a class="dom" href="#dominion" data-tab="dominion">Dominion</a>
+      <a class="dt" href="#dark-torch" data-tab="dark-torch">Dark Torch</a>
+    </nav>
+    <div class="search" role="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+      <input id="q" type="search" placeholder="Search both wikis: deeds, wings, abyssal…" autocomplete="off" aria-label="Search the wiki" aria-controls="results">
+      <kbd>/</kbd>
+      <div class="results" id="results" hidden></div>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <section class="home gutter" id="home-view" hidden>
+    <div>
+      <h1>Look it up before you blow it up.</h1>
+      <p class="lede">How the two mods on our server work: items, recipes, commands and the rules of the world. Pick a mod, or search both at once.</p>
+    </div>
+    <div class="doors">
+      <a class="door dom" href="#dominion">
+        <span class="claims" aria-hidden="true"><i></i><i class="a"></i><i class="a"></i><i></i><i></i><i></i><i class="a"></i><i class="a"></i><i class="b"></i><i></i><i></i><i></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="c"></i><i></i><i></i><i class="b"></i><i></i></span>
+        <span class="tag">Territory · trade · scarcity</span>
+        <div><h2>Dominion</h2><p>One continent with every biome once. Claim land in cells, pay for it with goods from the land you hold, and trade for everything your corner of the world can't make.</p></div>
+        <div><ul><li>Claiming land</li><li>Deeds</li><li>Treaties</li><li>Sieges</li><li>Where things grow</li><li>Token mobs</li></ul><p class="go">Open the Dominion wiki →</p></div>
+      </a>
+      <a class="door dt" href="#dark-torch">
+        <span class="orb" aria-hidden="true"></span>
+        <span class="tag">Inverse light · the abyss · an angel</span>
+        <div><h2>Dark Torch</h2><p>A dark twin of every light source that drinks as much light as the original gives. Darken your armor, hold back the sun, and bring down Abaddon, the Fallen Ophanim.</p></div>
+        <div><ul><li>Darkness Matter</li><li>Dark &amp; abyssal blocks</li><li>Armor</li><li>Singularities</li><li>Abaddon</li><li>Angel gear</li></ul><p class="go">Open the Dark Torch wiki →</p></div>
+      </a>
+    </div>
+    <div class="homeprose prose">{{HOME}}</div>
+  </section>
+  <div class="wiki gutter" id="wiki" hidden>
+    <aside class="side" id="side"></aside>
+    <div id="pages">{{PAGES}}</div>
+  </div>
+</main>
+<footer class="foot gutter" id="foot"><div>Built from the mods' code: {{STAMP}}. Numbers are the defaults; the server can change some of them.</div></footer>
+
+<script>
+const SITE = {{SITE}};
+const INDEX = {{INDEX}};
+const byId = Object.fromEntries(SITE.pages.map(p => [p.id, p]));
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const ICON = { "dominion": $(".brand .pair img:first-child").src, "dark-torch": $(".brand .pair img:last-child").src };
+
+function sideFor(mod) {
+  const pages = SITE.pages.filter(p => p.mod === mod);
+  const groups = [];
+  for (const p of pages) {
+    let g = groups.find(x => x.name === p.group);
+    if (!g) groups.push(g = { name: p.group, pages: [] });
+    g.pages.push(p);
+  }
+  const name = SITE.mods[mod].name;
+  return `<details open><summary>${name}</summary><div class="navbody"><p class="modname"><img src="${ICON[mod]}" alt="">${name}</p>` +
+    groups.map(g => `${g.name ? `<h5>${g.name}</h5>` : ""}<ul>${g.pages.map(p => `<li><a href="#${p.id}" data-id="${p.id}">${p.title}</a></li>`).join("")}</ul>`).join("") +
+    `</div></details>`;
+}
+
+let currentMod = null;
+function show(id) {
+  if (!id || id === "home" || !byId[id]) id = "home";
+  const home = id === "home";
+  $("#home-view").hidden = !home;
+  $("#wiki").hidden = home;
+  const mod = home ? "" : byId[id].mod;
+  document.body.dataset.mod = mod;
+  $$(".modtabs a").forEach(a => a.setAttribute("aria-current", String(a.dataset.tab === mod)));
+  if (home) { document.title = "Dominion & Dark Torch Wiki"; window.scrollTo(0, 0); return; }
+  if (currentMod !== mod) { $("#side").innerHTML = sideFor(mod); currentMod = mod; }
+  if (matchMedia("(max-width: 860px)").matches) { const d = $("#side details"); if (d) d.open = false; }
+  $$("#side a").forEach(a => { if (a.dataset.id === id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  $$(".page").forEach(el => el.hidden = el.dataset.page !== id);
+  const page = $(`#p-${CSS.escape(id)}`);
+  decorate(page, byId[id]);
+  document.title = `${byId[id].title} · ${SITE.mods[mod].name} Wiki`;
+  window.scrollTo(0, 0);
+}
+
+function decorate(page, meta) {
+  if (page.dataset.done) return;
+  page.dataset.done = "1";
+  if (meta.heads.length >= 3) {
+    const toc = document.createElement("ul");
+    toc.className = "toc";
+    toc.innerHTML = meta.heads.map(([hid, t]) => `<li><a href="#${meta.id}" data-jump="h-${hid}">${t.replace(/[`*]/g, "")}</a></li>`).join("");
+    $(".phead", page).append(toc);
+  }
+  const list = SITE.pages.filter(p => p.mod === meta.mod);
+  const i = list.findIndex(p => p.id === meta.id);
+  const nav = document.createElement("nav");
+  nav.className = "page-nav";
+  nav.setAttribute("aria-label", "Next and previous page");
+  nav.innerHTML = (i > 0 ? `<a href="#${list[i - 1].id}"><small>Previous</small><b>${list[i - 1].title}</b></a>` : "") +
+    (i < list.length - 1 ? `<a class="next" href="#${list[i + 1].id}"><small>Next</small><b>${list[i + 1].title}</b></a>` : "");
+  page.append(nav);
+}
+
+document.addEventListener("click", e => {
+  const j = e.target.closest("[data-jump]");
+  if (j) { e.preventDefault(); const t = document.getElementById(j.dataset.jump); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+  const f = e.target.closest(".fbtn");
+  if (f) {
+    const wrap = f.closest(".prose");
+    $$(".fbtn", f.parentElement).forEach(b => b.classList.toggle("on", b === f));
+    $$(".mob", wrap).forEach(m => m.hidden = f.dataset.band !== "all" && m.dataset.band !== f.dataset.band);
+  }
+});
+
+document.addEventListener("input", e => {
+  if (e.target.id === "homes-filter") {
+    const q = e.target.value.trim().toLowerCase();
+    $$(".homes tbody tr").forEach(tr => tr.hidden = q && !tr.textContent.toLowerCase().includes(q));
+  }
+  if (e.target.id === "recipe-filter") {
+    const q = e.target.value.trim().toLowerCase();
+    $$(".prose .recipe", e.target.closest(".prose")).forEach(r => r.hidden = q && !r.textContent.toLowerCase().includes(q));
+  }
+});
+
+// ---- search ----
+const q = $("#q"), res = $("#results");
+let hits = [], sel = 0;
+function search(text) {
+  const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  return INDEX.map(p => {
+    let score = 0, where = null;
+    for (const w of words) {
+      let s = 0;
+      if (p.t.toLowerCase().includes(w)) s += 8;
+      const h = p.h.find(h => h.toLowerCase().includes(w));
+      if (h) { s += 4; where = where || h; }
+      if (p.s.toLowerCase().includes(w)) s += 2;
+      const n = p.x.toLowerCase().split(w).length - 1;
+      s += Math.min(n, 6) * 0.5;
+      if (!s) return null;
+      score += s;
+    }
+    let snip = p.s;
+    const k = p.x.toLowerCase().indexOf(words[0]);
+    if (k >= 0) snip = (k > 40 ? "…" : "") + p.x.slice(Math.max(0, k - 40), k + 90) + "…";
+    return { p, score, where, snip };
+  }).filter(Boolean).sort((a, b) => b.score - a.score).slice(0, 8);
+}
+function esc(s) { return s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function render() {
+  if (!q.value.trim()) { res.hidden = true; return; }
+  res.hidden = false;
+  res.innerHTML = hits.length ? hits.map((h, i) =>
+    `<a href="#${h.p.id}" class="${i === sel ? "sel" : ""}" data-where="${h.where ? esc(h.where) : ""}"><span class="rm ${h.p.m}">${SITE.mods[h.p.m].name}</span><span class="rt">${esc(h.p.t)}${h.where ? ` › ${esc(h.where)}` : ""}</span><span class="rs">${esc(h.snip)}</span></a>`).join("")
+    : `<div class="none">Nothing matches “${esc(q.value)}”. Try one word, like <b>deed</b> or <b>halo</b>.</div>`;
+}
+q.addEventListener("input", () => { hits = search(q.value); sel = 0; render(); });
+q.addEventListener("keydown", e => {
+  if (e.key === "ArrowDown") { sel = Math.min(sel + 1, hits.length - 1); render(); e.preventDefault(); }
+  if (e.key === "ArrowUp") { sel = Math.max(sel - 1, 0); render(); e.preventDefault(); }
+  if (e.key === "Enter" && hits[sel]) { go(hits[sel].p.id, hits[sel].where); }
+  if (e.key === "Escape") { q.value = ""; render(); q.blur(); }
+});
+res.addEventListener("click", e => { const a = e.target.closest("a"); if (!a) return; e.preventDefault(); go(a.getAttribute("href").slice(1), a.dataset.where); });
+function go(id, where) {
+  q.value = ""; render();
+  if (location.hash.slice(1) === id) show(id); else location.hash = id;
+  if (where) setTimeout(() => { const h = $$(`#p-${CSS.escape(id)} h2`).find(h => h.textContent === where.replace(/[`*]/g, "")); if (h) h.scrollIntoView({ block: "start" }); }, 30);
+}
+document.addEventListener("click", e => { if (!e.target.closest(".search")) res.hidden = true; });
+q.addEventListener("focus", render);
+document.addEventListener("keydown", e => { if (e.key === "/" && document.activeElement !== q && !/input|textarea/i.test(document.activeElement.tagName)) { e.preventDefault(); q.focus(); } });
+
+window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+show(location.hash.slice(1));
+</script>
