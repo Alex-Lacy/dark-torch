@@ -1,0 +1,68 @@
+# Server player wiki (Dominion, Dark Torch, Wrought)
+
+A one-page website for players: a homepage to pick a mod, then each mod's pages (items, recipes,
+commands, mechanics), with search across all of them.
+
+The site is published with GitHub Pages from `docs/index.html` in the Dark Torch repo
+(Settings > Pages > Deploy from a branch > `main`, folder `/docs`), at
+https://alex-lacy.github.io/dark-torch/
+
+## Rebuild after the mods change
+
+From the Dark Torch repo root:
+
+    python3 wiki/build.py --fetch
+
+This uses this Dark Torch checkout, pulls Dominion (private, so it uses your git login) and the
+vanilla 26.x assets into `wiki/.repos/`, and writes `docs/index.html`. Commit and push that file and
+the site updates a minute later. Already have a Dominion checkout? Add `--dominion ../dominion`.
+
+Outside the repo (for example the copy in the Claude project's files), the same command writes
+`dist/index.html` instead.
+
+## What updates itself and what doesn't
+
+Filled in from the repos on every build:
+
+- every crafting recipe (`data/<mod>/recipe/*.json`, plus Dark Torch's generated dark/abyssal block recipes from `tools/twins.txt`)
+- item names (the mods' `en_us.json`) and item icons (the mods' own textures)
+- the token mob list and their stats (`token_mobs.txt`), with pictures from `assets/token-mobs/`
+- where things grow, breed and lie (`economy/scarcity.txt`, `economy.txt`)
+- the food groups (`diet/food_groups.txt`)
+- the list of dark and abyssal twins
+- the commit each mod was built from (shown in the footer)
+
+Written by hand (edit when a mechanic changes): the pages in `pages/dominion/`, `pages/dark-torch/` and
+`pages/wrought/`.
+
+Wrought has no code yet, so its pages are written from its design doc and every page carries an
+"In development" label (the `dev` entry in `MODS` in `build.py`). Once Wrought has a repo, add it to
+`REPOS`, drop `dev`, and point its recipes and names at the repo like the other two.
+
+## Page format
+
+Each page is a Markdown file. The number in front of the file name sets the order; the rest is the
+page's address (`10-scarcity.md` in Dominion is `#dominion-scarcity`; `01-index.md` is the mod's front page).
+
+    ---
+    title: Where things come from
+    group: Economy              (heading it sits under in the page list)
+    summary: One or two sentences shown under the title.
+    ---
+    ## A section          (sections become the chips at the top of the page and are searchable)
+    Normal text, **bold**, *italic*, `code`, [links](#dominion-deeds), lists, and | tables |.
+    > **Tip:** a green box.   (**Note:**, **Heads up:** (orange) and **Server:** (grey) work too)
+
+Tags filled in from the repos:
+
+| Tag | Shows |
+| --- | --- |
+| `{{recipe ns:item ns:item ...}}` | Crafting grids for those items (`darktorch:darken_armor` for the armor recipe) |
+| `{{item ns:item}}` | An item's icon and name, inside a sentence |
+| `{{token-mobs}}` | All token mobs with filters |
+| `{{homes}}` | The where-things-come-from tables with a filter |
+| `{{regions}}` | The climate bands and their regions |
+| `{{food-groups}}` | Foods by group |
+| `{{light-twins}}` | Every light source with its dark and abyssal twin |
+
+The look and the search live in `template.html`; `pages/home.md` holds the homepage's common questions.

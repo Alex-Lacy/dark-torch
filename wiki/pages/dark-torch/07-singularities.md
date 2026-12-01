@@ -1,0 +1,33 @@
+---
+title: Singularities and the Micro Sun
+group: Endgame
+summary: A Darkness Singularity swallows the light from a whole area. Lightning corrupts it. A nether star turns it into a tiny sun.
+---
+## Darkness Singularity
+
+{{recipe darktorch:darkness_singularity}}
+
+Nine Singularity Cores make a {{item darktorch:darkness_singularity}}: a small black orb that hangs in the middle of its block and **swallows the light of everything around it** out to **24 blocks**, fading out to about 39. That blacks out roughly a 3 × 3-chunk area.
+
+- A full set of [abyssal armor](#dark-torch-armor) lets you see through it.
+- Its tooltip warns you: *Keep it out of storms.*
+
+## Corrupted Singularity
+
+When **lightning strikes a Darkness Singularity, or lands beside it**, it becomes a {{item darktorch:corrupted_singularity}}. Its name scrambles past reading.
+
+- **Nothing** sees through a corrupted singularity, not even a full abyssal set or an Abyssal Halo.
+- Held in your hand, it tears a small black hole around you that other players see too. Carried in your inventory, it still darkens the world around you.
+- It's what you need to summon [Abaddon](#dark-torch-abaddon). Its tooltip hints: *Something wants a sun pressed into it.*
+
+> **Tip:** To corrupt one on purpose, set it down outside during a thunderstorm, or use a trident with Channeling on a mob beside it. Mine it with any tool afterwards; an explosion destroys it.
+
+## Micro Sun
+
+{{recipe darktorch:micro_sun}}
+
+A Darkness Singularity fused with a nether star, turned inside out. The {{item darktorch:micro_sun}} **floods its 24-block zone with full light**, through walls, outshining any darkness there. It throws rays of light and is never hidden by abyssal blackness.
+
+> **Heads up:** It's too hot to touch. Anything within about 2.5 blocks catches fire, and flammable blocks beside it start to burn. Set it on stone. On a Dominion server, it won't set fire to anything in someone else's land.
+
+The item itself is fireproof, so it survives lava.
