@@ -17,6 +17,7 @@ public final class Claims {
 
     private static final MethodHandle MAY_AFFECT = find();
     private static final MethodHandle OWNER_AT = findOwnerAt();
+    private static final MethodHandle MAY_BREAK_FOR = findMayBreakFor();
 
     private static MethodHandle findOwnerAt() {
         if (!ModList.get().isLoaded("dominion")) return null;
@@ -29,18 +30,33 @@ public final class Claims {
         }
     }
 
+    /** Dominion's own answer to "may blocks here be broken for this player" (newer Dominion versions only). */
+    private static MethodHandle findMayBreakFor() {
+        if (!ModList.get().isLoaded("dominion")) return null;
+        try {
+            Class<?> territory = Class.forName("io.github.alexlacy.dominion.Territory");
+            return MethodHandles.publicLookup().findStatic(territory, "mayBreakFor",
+                    MethodType.methodType(boolean.class, net.minecraft.world.level.LevelAccessor.class, BlockPos.class, java.util.UUID.class));
+        } catch (ReflectiveOperationException | LinkageError e) {
+            return null; // an older Dominion: fall back to the summoner's own land only
+        }
+    }
+
     /** True when Dominion is installed, so territory rules decide what may be broken. */
     public static boolean present() {
         return ModList.get().isLoaded("dominion");
     }
 
     /**
-     * May a boss summoned by {@code summoner} break the block at {@code pos}? Only inside the summoner's own
-     * territory (and their allies', once Dominion has allies): never in the wilderness or anyone else's land.
+     * May a boss summoned by {@code summoner} break the block at {@code pos}? Wherever the summoner could break
+     * blocks themselves: their own land and land whose owner has granted them an Alliance treaty. Never the
+     * wilderness. (An older Dominion without that check: the summoner's own land only.)
      */
-    public static boolean summonerMayBreak(BlockPos pos, java.util.UUID summoner) {
-        if (summoner == null || OWNER_AT == null) return false;
+    public static boolean summonerMayBreak(net.minecraft.world.level.LevelAccessor level, BlockPos pos, java.util.UUID summoner) {
+        if (summoner == null) return false;
         try {
+            if (MAY_BREAK_FOR != null) return (boolean) MAY_BREAK_FOR.invokeExact(level, pos, summoner);
+            if (OWNER_AT == null) return false;
             java.util.Optional<?> owner = (java.util.Optional<?>) OWNER_AT.invokeExact(pos);
             return owner.isPresent() && owner.get().equals(summoner);
         } catch (Throwable t) {
