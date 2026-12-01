@@ -29,8 +29,9 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * Dark and abyssal armor: any armor piece (vanilla or modded) darkened at the crafting table. The tier
- * rides on the stack as a data component, so the piece keeps its material, damage, enchantments and
+ * Dark and abyssal armor: any armor piece (vanilla or modded) darkened at the crafting table. A vanilla
+ * piece becomes Dark Torch's own dark or abyssal item (see DarkArmorItems); a modded piece keeps its item
+ * and carries the tier as a data component. Either way it keeps its material, damage, enchantments and
  * trims, and the darkness goes with it onto armor stands. Each worn piece makes the wearer a bigger
  * source of darkness, more for tougher materials (full leather about 7 blocks, full netherite 15); a full dark
  * set gives night vision, and a full abyssal set also lets you see through abyssal cores (but not a
