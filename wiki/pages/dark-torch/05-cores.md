@@ -7,11 +7,11 @@ summary: Dark Cores, Abyssal Cores and Singularity Cores, and the strikers that 
 
 | Core | Where from |
 | --- | --- |
-| {{item darktorch:dark_core}} | Dark creepers killed by a player |
+| {{item darktorch:dark_core}} | Dark creepers killed by a player, or 9 Darkness Matter |
 | {{item darktorch:abyssal_core}} | Abyssal creepers killed by a player, or 9 Dark Cores |
 | {{item darktorch:singularity_core}} | 9 Abyssal Cores |
 
-{{recipe darktorch:abyssal_core darktorch:singularity_core}}
+{{recipe darktorch:dark_core darktorch:abyssal_core darktorch:singularity_core}}
 
 Cores go into [armor](#dark-torch-armor), strikers, the [Darkness Singularity](#dark-torch-singularities) and the [Essence Condenser](#dark-torch-essences).
 

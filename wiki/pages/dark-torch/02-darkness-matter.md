@@ -18,6 +18,6 @@ summary: The ingredient behind everything dark. Here's where it drops.
 
 Looting adds up to one more from dark and abyssal mobs.
 
-> **Tip:** Dark creepers are the easiest steady source: about 1 creeper in 20 spawns as one, and each drops matter **and** a Dark Core. See [Dark mobs](#dark-torch-mobs).
+> **Tip:** Dark creepers are the easiest steady source: about 3 creepers in 20 spawn as one, and each drops matter **and** a Dark Core. See [Dark mobs](#dark-torch-mobs).
 
 > **Server:** The drop chances are server settings (`dropChance`, `tokenMobDropChance`).

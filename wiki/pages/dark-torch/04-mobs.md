@@ -24,7 +24,7 @@ A small share of naturally spawning sheep are dark ones.
 
 | | Dark creeper | Abyssal creeper |
 | --- | --- | --- |
-| Spawn chance | 5% of creepers | 2% of creepers, only below y=0 |
+| Spawn chance | 15% of creepers | 3% of creepers, only below y=0 |
 | Fuse | Quicker than a normal creeper | As quick as a dark creeper |
 | Blast | Normal size (3) | Bigger (5) |
 | Leaves behind | Dark fire in the crater | Abyssal fire in the crater |

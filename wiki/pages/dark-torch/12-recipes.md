@@ -7,7 +7,7 @@ summary: Every crafting recipe in Dark Torch, in the order you'll need them.
 
 ## Darkness
 
-{{recipe darktorch:dark_torch darktorch:abyssal_torch darktorch:abyssal_core darktorch:singularity_core darktorch:dark_striker darktorch:abyssal_striker}}
+{{recipe darktorch:dark_torch darktorch:abyssal_torch darktorch:dark_core darktorch:abyssal_core darktorch:singularity_core darktorch:dark_striker darktorch:abyssal_striker}}
 
 Every other dark and abyssal block follows the same two recipes as the torch: see [Dark and abyssal blocks](#dark-torch-blocks).
 
@@ -32,7 +32,6 @@ Every other dark and abyssal block follows the same two recipes as the torch: se
 | Item | Where it comes from |
 | --- | --- |
 | {{item darktorch:darkness_matter}} | Monster drops: see [Darkness Matter](#dark-torch-darkness-matter) |
-| {{item darktorch:dark_core}} | Dark creepers killed by a player |
 | {{item darktorch:dark_wool}}, {{item darktorch:abyssal_wool}} | Dark and abyssal sheep |
 | {{item darktorch:corrupted_singularity}} | Lightning striking a Darkness Singularity |
 | {{item darktorch:angel_core}}, {{item darktorch:eye_of_the_ophanim}} | Abaddon |
