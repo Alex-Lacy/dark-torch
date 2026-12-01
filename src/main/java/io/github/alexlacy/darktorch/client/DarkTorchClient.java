@@ -231,6 +231,17 @@ public final class DarkTorchClient {
      * only: the client's darkness field carries them, so light, smooth lighting and shader packs (which
      * light the world from the same light values) all see it; the server's mob spawning does not.
      */
+    /** Keeps the condenser recipes the server sends, for JEI (before JEI reads them). */
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.HIGHEST)
+    public static void recipesReceived(net.neoforged.neoforge.client.event.RecipesReceivedEvent event) {
+        var type = io.github.alexlacy.darktorch.endgame.CondensingRecipe.TYPE.get();
+        var holders = new java.util.ArrayList<>(event.getRecipeMap().byType(type));
+        holders.sort(java.util.Comparator.comparing(h -> h.id().toString()));
+        var list = new java.util.ArrayList<io.github.alexlacy.darktorch.endgame.CondensingRecipe>();
+        for (var h : holders) list.add(h.value());
+        io.github.alexlacy.darktorch.endgame.CondensingRecipe.received = java.util.List.copyOf(list);
+    }
+
     /** How near Abaddon its music takes over from the game's, in blocks. */
     private static final double MUSIC_RANGE = 64;
     private static net.minecraft.sounds.Music abaddonMusic;

@@ -102,7 +102,6 @@
   "block.darktorch.essence_condenser": "Essence Condenser",
   "block.darktorch.blasphemous_soil": "Blasphemous Soil",
   "entity.darktorch.abaddon": "Abaddon, the Fallen Ophanim",
-  "message.darktorch.condenser": "World %s (%s)   Grove %s (%s)   Terra %s (%s)",
   "message.darktorch.condenser_needs": "The condenser takes %s %s at once",
   "tooltip.darktorch.world_essence": "One of every ore, made one.",
   "tooltip.darktorch.grove_essence": "One of every wood, made one.",

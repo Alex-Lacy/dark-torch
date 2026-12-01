@@ -34,7 +34,6 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 public final class EndgameEvents {
     private EndgameEvents() {}
 
-    public static final int WORLD_PER_UNIVERSAL = 64, GROVE_PER_UNIVERSAL = 16, TERRA_PER_UNIVERSAL = 16;
     private static final String WING_FLIGHT = "darktorch_wing_flight";
 
     static void register(IEventBus gameBus) {
@@ -42,6 +41,8 @@ public final class EndgameEvents {
         gameBus.addListener(net.neoforged.bus.api.EventPriority.LOW, EndgameEvents::use);
         gameBus.addListener(EndgameEvents::wear);
         gameBus.addListener(BlackoutBlock::impact);
+        // Clients get the condenser recipes too, so JEI can show them.
+        gameBus.addListener((net.neoforged.neoforge.event.OnDatapackSyncEvent e) -> e.sendRecipes(CondensingRecipe.TYPE.get()));
     }
 
     private static void use(PlayerInteractEvent.RightClickBlock event) {
@@ -73,46 +74,7 @@ public final class EndgameEvents {
     // ---- Essence Condenser ----
 
     public static void feed(ServerLevel level, BlockPos pos, BlockState state, ItemStack stack, Player player) {
-        BooleanProperty slot = null;
-        int need = 0;
-        if (stack.is(Endgame.WORLD_ESSENCE.get())) { slot = CondenserBlock.WORLD; need = WORLD_PER_UNIVERSAL; }
-        else if (stack.is(Endgame.GROVE_ESSENCE.get())) { slot = CondenserBlock.GROVE; need = GROVE_PER_UNIVERSAL; }
-        else if (stack.is(Endgame.TERRA_ESSENCE.get())) { slot = CondenserBlock.TERRA; need = TERRA_PER_UNIVERSAL; }
-        if (slot == null || state.getValue(slot)) {
-            player.sendOverlayMessage(Component.translatable("message.darktorch.condenser",
-                    mark(state, CondenserBlock.WORLD), WORLD_PER_UNIVERSAL, mark(state, CondenserBlock.GROVE), GROVE_PER_UNIVERSAL,
-                    mark(state, CondenserBlock.TERRA), TERRA_PER_UNIVERSAL));
-            return;
-        }
-        if (stack.getCount() < need && !player.getAbilities().instabuild) {
-            player.sendOverlayMessage(Component.translatable("message.darktorch.condenser_needs", need, stack.getHoverName()));
-            level.playSound(null, pos, SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), SoundSource.BLOCKS, 0.6f, 1.4f);
-            return;
-        }
-        if (!player.getAbilities().instabuild) stack.shrink(need);
-        state = state.setValue(slot, true);
-        int charges = CondenserBlock.charges(state);
-        double x = pos.getX() + 0.5, y = pos.getY() + 1.1, z = pos.getZ() + 0.5;
-        level.playSound(null, pos, SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.BLOCKS, 1.0f, 0.8f + charges * 0.2f);
-        level.sendParticles(ParticleTypes.ENCHANT, x, y, z, 40, 0.5, 0.5, 0.5, 1.0);
-        if (charges < 3) {
-            level.setBlockAndUpdate(pos, state);
-            return;
-        }
-        // All three in: it condenses with a flash, a chime and a shower of light, and spits the essence up.
-        level.setBlockAndUpdate(pos, state.setValue(CondenserBlock.WORLD, false).setValue(CondenserBlock.GROVE, false).setValue(CondenserBlock.TERRA, false));
-        level.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1.5f, 1.2f);
-        level.playSound(null, pos, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 1.0f, 0.6f);
-        level.sendParticles(ParticleTypes.END_ROD, x, y + 0.3, z, 80, 0.1, 0.1, 0.1, 0.35);
-        level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, x, y + 0.3, z, 60, 0.3, 0.3, 0.3, 0.6);
-        ItemEntity out = new ItemEntity(level, x, y + 0.2, z, new ItemStack(Endgame.UNIVERSAL_ESSENCE.get()));
-        out.setDeltaMovement(0, 0.35, 0);
-        out.setGlowingTag(true);
-        level.addFreshEntity(out);
-    }
-
-    private static String mark(BlockState s, BooleanProperty p) {
-        return s.getValue(p) ? "✔" : "✘";
+        Condensing.feed(level, pos, state, stack, player);
     }
 
     // ---- Abaddon ----

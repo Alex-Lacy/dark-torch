@@ -36,7 +36,29 @@ public final class DarkTorchJei implements IModPlugin {
     }
 
     @Override
+    public void registerCategories(mezz.jei.api.registration.IRecipeCategoryRegistration registration) {
+        registration.addRecipeCategories(new CondensingCategory(registration.getJeiHelpers().getGuiHelper()));
+    }
+
+    @Override
+    public void registerRecipeCatalysts(mezz.jei.api.registration.IRecipeCatalystRegistration registration) {
+        registration.addCraftingStation(CondensingCategory.TYPE, io.github.alexlacy.darktorch.endgame.Endgame.ESSENCE_CONDENSER.get());
+    }
+
+    /** The condenser recipes the server sent (or, in single player before they arrive, the integrated server's own). */
+    private static List<io.github.alexlacy.darktorch.endgame.CondensingRecipe> condensing() {
+        var got = io.github.alexlacy.darktorch.endgame.CondensingRecipe.received;
+        if (!got.isEmpty()) return got;
+        var server = net.minecraft.client.Minecraft.getInstance().getSingleplayerServer();
+        if (server == null) return got;
+        List<io.github.alexlacy.darktorch.endgame.CondensingRecipe> out = new ArrayList<>();
+        server.getRecipeManager().recipeMap().byType(io.github.alexlacy.darktorch.endgame.CondensingRecipe.TYPE.get()).forEach(h -> out.add(h.value()));
+        return out;
+    }
+
+    @Override
     public void registerRecipes(IRecipeRegistration registration) {
+        registration.addRecipes(CondensingCategory.TYPE, condensing());
         var factory = registration.getVanillaRecipeFactory();
         List<RecipeHolder<CraftingRecipe>> recipes = new ArrayList<>();
         for (ItemStack out : DarkArmor.examples()) {
