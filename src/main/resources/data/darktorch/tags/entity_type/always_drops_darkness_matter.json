@@ -1,6 +1,10 @@
 {
   "values": [
     {
+      "id": "#dominion:token_mobs",
+      "required": false
+    },
+    {
       "id": "dominion:frost_zombie",
       "required": false
     },
@@ -166,6 +170,10 @@
     },
     {
       "id": "dominion:rime_drowned",
+      "required": false
+    },
+    {
+      "id": "dominion:flint_zombie",
       "required": false
     }
   ]

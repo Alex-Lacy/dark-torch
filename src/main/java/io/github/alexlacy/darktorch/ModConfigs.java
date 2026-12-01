@@ -28,10 +28,10 @@ public final class ModConfigs {
             .defineInRange("abyssalSheepChance", 0.004, 0.0, 1.0);
     public static final ModConfigSpec.DoubleValue DARK_CREEPER_CHANCE = BUILDER
             .comment("Chance that a creeper spawning naturally is a dark creeper instead.")
-            .defineInRange("darkCreeperChance", 0.05, 0.0, 1.0);
+            .defineInRange("darkCreeperSpawnChance", 0.15, 0.0, 1.0);
     public static final ModConfigSpec.DoubleValue ABYSSAL_CREEPER_CHANCE = BUILDER
             .comment("Chance that a creeper spawning naturally is an abyssal creeper instead (only below y=0, where it is darkest).")
-            .defineInRange("abyssalCreeperChance", 0.02, 0.0, 1.0);
+            .defineInRange("abyssalCreeperSpawnChance", 0.03, 0.0, 1.0);
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 
