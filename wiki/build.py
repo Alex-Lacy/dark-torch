@@ -23,9 +23,11 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPOS = {"dominion": "https://github.com/alex-lacy/dominion", "dark-torch": "https://github.com/alex-lacy/dark-torch"}
+WROUGHT_DOC_DATE = "2026-12-01"  # the design doc the Wrought pages were written from; no code yet
 MODS = {
     "dominion": {"name": "Dominion", "ns": "dominion"},
     "dark-torch": {"name": "Dark Torch", "ns": "darktorch"},
+    "wrought": {"name": "Wrought", "ns": "wrought", "dev": "In development: written from the design doc, so names and numbers will change."},
 }
 
 # ----------------------------------------------------------------------------- names
@@ -470,13 +472,13 @@ def homes_html(data):
     crops = set()
     for line in txt.splitlines():
         p = line.split()
-        if len(p) < 2 or p[0] not in ("item", "ore", "crop", "animal"):
+        if len(p) < 2 or p[0] not in ("item", "ore", "crop", "animal", "breeder"):
             continue
         kind, ident, homes = p[0], p[1], p[2:]
         if kind == "ore":
             metal = re.sub(r"^raw_|_ingot$|_block$|_lazuli$", "", ident.split(":")[1])
             ores.setdefault(metal, homes)
-        elif kind == "animal":
+        elif kind in ("animal", "breeder"):
             animals[ident] = homes
         elif kind == "crop":
             crops.add(ident)
@@ -509,7 +511,7 @@ def homes_html(data):
     parts.append(table([(ore_names.get(m, title(m)), esc(ore_names.get(m, title(m))), where(h)) for m, h in ores.items()], "Ore"))
     parts.append("<h3>Crops that only grow at home</h3><p>Planting one anywhere else tells you where it does grow.</p>")
     parts.append(table([(data.names.item(i), chip(data, i), where(h)) for i, h in crop_rows], "Crop"))
-    parts.append("<h3>Animals that only breed at home</h3>")
+    parts.append("<h3>Animals that only breed at home</h3><p>Outside its homes an animal won't breed. Frogs count where the tadpole grows up.</p>")
     parts.append(table([(data.names.item(i), esc(title(i.split(':')[1])), where(h)) for i, h in animals.items()], "Animal"))
     parts.append("<h3>Wood</h3><p>Saplings only grow into trees in these regions.</p>")
     parts.append(table([(data.names.item(i), chip(data, i), where(h)) for i, h in wood], "Log"))
@@ -812,7 +814,7 @@ def main():
             "stamps": stamps, "built": datetime.date.today().isoformat()}
     sections = "\n".join(
         f'<article class="page" id="p-{p["id"]}" data-page="{p["id"]}" data-mod="{p["mod"]}" hidden>'
-        f'<header class="phead"><p class="eyebrow">{esc(MODS[p["mod"]]["name"])}{" · " + esc(p["group"]) if p["group"] else ""}</p>'
+        f'<header class="phead"><p class="eyebrow">{esc(MODS[p["mod"]]["name"])}{" · " + esc(p["group"]) if p["group"] else ""}{'<span class="devpill">In development</span>' if MODS[p["mod"]].get("dev") else ""}</p>'
         f'<h1>{esc(p["title"])}</h1>{f"<p class=lede>{inline(data, p["summary"])}</p>" if p["summary"] else ""}</header>'
         f'<div class="prose">{p["html"]}</div></article>' for p in pages)
     index = [{"id": p["id"], "t": p["title"], "m": p["mod"], "s": p["summary"], "h": [h[1] for h in p["heads"]], "x": p["text"]} for p in pages]
@@ -823,8 +825,10 @@ def main():
               .replace("{{HOME}}", home_html)
               .replace("{{DOMINION_ICON}}", data.icons.uri("dominion:founding_stone") or "")
               .replace("{{DARKTORCH_ICON}}", data.icons.uri("darktorch:darkness_matter") or "")
+              .replace("{{WROUGHT_ICON}}", data.icons.uri("minecraft:anvil") or "")
               .replace("{{STAMP}}", f'Dominion {stamps["dominion"]["commit"]} ({stamps["dominion"]["date"]}) · '
-                                    f'Dark Torch {stamps["dark-torch"]["commit"]} ({stamps["dark-torch"]["date"]})'))
+                                    f'Dark Torch {stamps["dark-torch"]["commit"]} ({stamps["dark-torch"]["date"]}) · '
+                                    f'Wrought design doc ({WROUGHT_DOC_DATE})'))
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     with open(a.out, "w", encoding="utf-8") as f:
         f.write(out)

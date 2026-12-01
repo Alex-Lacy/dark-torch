@@ -25,6 +25,9 @@ The {{item darktorch:essence_condenser}} turns a pile of essences into one {{ite
 - Each one you feed lights it up further.
 - Right-click it with anything else to see which essences it already has.
 - When all three are in, it condenses them with a flash and spits out **one Universal Essence**.
+- Break the condenser part way through and you get back everything you fed it.
+
+> **Tip:** JEI has a tab for the condenser that shows what it takes.
 
 Universal Essence goes into every piece of [angel gear](#dark-torch-angel-gear), and repairs the two blades at an anvil.
 

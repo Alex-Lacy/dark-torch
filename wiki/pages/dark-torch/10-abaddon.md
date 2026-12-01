@@ -8,7 +8,7 @@ summary: The boss of Dark Torch. A four-faced angel (man, lion, ox and eagle) on
 1. Set down a [Corrupted Singularity](#dark-torch-singularities). That spot becomes Abaddon's **Sanctum**.
 2. Right-click it with a [Micro Sun](#dark-torch-singularities).
 
-A crown of lightning, a shockwave, and the sky opens; everyone in the world hears it. As it wakes, its wheels **burn out a hollow about 6 blocks around the Sanctum**, so it can't be summoned inside a box and fought from behind walls. (Bedrock and other unbreakable blocks survive. On a Dominion server it only burns blocks in the **summoner's own land**; elsewhere, nothing is burned where mob griefing is off.)
+A crown of lightning, a shockwave, and the sky opens; everyone in the world hears it. As it wakes, its wheels **burn out a hollow about 6 blocks around the Sanctum**, so it can't be summoned inside a box and fought from behind walls. (Bedrock and other unbreakable blocks survive. On a Dominion server it only burns blocks where its **summoner could break them**: their own land, or an ally's land that grants them building rights by treaty; elsewhere, nothing is burned where mob griefing is off.)
 
 > **Heads up:** Choose the place carefully. Don't summon it in your base.
 

@@ -38,7 +38,7 @@ The table takes the goods **from your pack first, then from chests and barrels w
 
 ## Your colour and your borders
 
-- Each player has a territory colour, used on maps and borders. `/claim colour` shows yours, and `/claim colour <name>` picks another free one.
+- Each player has a territory colour, used on maps and borders. There are no blues, since they read as water on the map. `/claim colour` shows yours, and `/claim colour <name>` picks another free one.
 - Borders near you show as a **glowing wall about 2.5 blocks tall with a line on the ground** in the owner's colour, within 64 blocks. `/claim outline` hides or shows it for you.
 - With **F3+G** (chunk borders) on, claim cell borders near you show as dark see-through walls.
 - With a shader pack (Iris or Oculus), borders also show as coloured dust. In `dominion-client.toml`, `borderStyle` picks WALL, PARTICLES, BOTH or AUTO.

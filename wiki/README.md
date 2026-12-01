@@ -1,7 +1,7 @@
-# Dominion & Dark Torch player wiki
+# Server player wiki (Dominion, Dark Torch, Wrought)
 
 A one-page website for players: a homepage to pick a mod, then each mod's pages (items, recipes,
-commands, mechanics), with search across both.
+commands, mechanics), with search across all of them.
 
 The site is published with GitHub Pages from `docs/index.html` in the Dark Torch repo
 (Settings > Pages > Deploy from a branch > `main`, folder `/docs`), at
@@ -32,7 +32,12 @@ Filled in from the repos on every build:
 - the list of dark and abyssal twins
 - the commit each mod was built from (shown in the footer)
 
-Written by hand (edit when a mechanic changes): the pages in `pages/dominion/` and `pages/dark-torch/`.
+Written by hand (edit when a mechanic changes): the pages in `pages/dominion/`, `pages/dark-torch/` and
+`pages/wrought/`.
+
+Wrought has no code yet, so its pages are written from its design doc and every page carries an
+"In development" label (the `dev` entry in `MODS` in `build.py`). Once Wrought has a repo, add it to
+`REPOS`, drop `dev`, and point its recipes and names at the repo like the other two.
 
 ## Page format
 

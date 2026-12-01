@@ -1,4 +1,4 @@
-<title>Dominion &amp; Dark Torch Wiki</title>
+<title>Server Wiki</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,6 +20,7 @@
   --void: #0d0b14;
   --accent: var(--dom);
   --accent-soft: var(--dom-soft);
+  --wr: #a8481a; --wr-soft: #f7e4d6; --ember: #e8772e;
   --warn: #a0521a;
   --warn-soft: #f6e6d6;
   --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
@@ -31,7 +32,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #111413; --surface: #181c1a; --sunk: #202523; --ink: #e6e9e6; --muted: #9aa39e; --line: #2e3532;
-    --dom: #5cc4a2; --dom-soft: #183a30; --dom-gold: #e0b357; --dt: #a88cff; --dt-soft: #2a2148; --void: #000000;
+    --dom: #5cc4a2; --dom-soft: #183a30; --dom-gold: #e0b357; --dt: #a88cff; --dt-soft: #2a2148; --void: #000000; --wr: #f2a06b; --wr-soft: #3a2316; --ember: #ff8c3a;
     --warn: #f0a868; --warn-soft: #3a2616;
     --frost: #8ab4f0; --boreal: #8cc485; --temperate: #c4d46a; --wet: #6cd0bd; --arid: #eaa26c; --sea: #7fb0e0;
     color-scheme: dark;
@@ -39,14 +40,16 @@
 }
 :root[data-theme="dark"] {
   --bg: #111413; --surface: #181c1a; --sunk: #202523; --ink: #e6e9e6; --muted: #9aa39e; --line: #2e3532;
-  --dom: #5cc4a2; --dom-soft: #183a30; --dom-gold: #e0b357; --dt: #a88cff; --dt-soft: #2a2148; --void: #000000;
+  --dom: #5cc4a2; --dom-soft: #183a30; --dom-gold: #e0b357; --dt: #a88cff; --dt-soft: #2a2148; --void: #000000; --wr: #f2a06b; --wr-soft: #3a2316; --ember: #ff8c3a;
   --warn: #f0a868; --warn-soft: #3a2616;
   --frost: #8ab4f0; --boreal: #8cc485; --temperate: #c4d46a; --wet: #6cd0bd; --arid: #eaa26c; --sea: #7fb0e0;
   color-scheme: dark;
 }
 body[data-mod="dark-torch"] { --accent: var(--dt); --accent-soft: var(--dt-soft); }
+body[data-mod="wrought"] { --accent: var(--wr); --accent-soft: var(--wr-soft); }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { background: var(--bg); color: var(--ink); font: 16px/1.6 var(--f-body); }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
 a { color: var(--accent); text-underline-offset: 2px; }
@@ -67,6 +70,7 @@ code { font-family: var(--f-mono); font-size: .88em; background: var(--sunk); bo
 .modtabs a[aria-current="true"] { background: var(--accent-soft); color: var(--accent); }
 .modtabs a.dom[aria-current="true"] { background: var(--dom-soft); color: var(--dom); }
 .modtabs a.dt[aria-current="true"] { background: var(--dt-soft); color: var(--dt); }
+.modtabs a.wr[aria-current="true"] { background: var(--wr-soft); color: var(--wr); }
 .search { position: relative; margin-left: auto; flex: 1 1 260px; max-width: 420px; }
 .search input { width: 100%; font: inherit; font-size: .95rem; padding: 9px 12px 9px 36px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
 .search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; stroke: var(--muted); fill: none; stroke-width: 2; }
@@ -75,7 +79,7 @@ code { font-family: var(--f-mono); font-size: .88em; background: var(--sunk); bo
 .results a { display: block; padding: 8px 10px; border-radius: 7px; text-decoration: none; color: var(--ink); }
 .results a:hover, .results a.sel { background: var(--sunk); }
 .results .rm { font: 700 .7rem/1 var(--f-display); text-transform: uppercase; letter-spacing: .08em; }
-.results .rm.dominion { color: var(--dom); } .results .rm.dark-torch { color: var(--dt); }
+.results .rm.dominion { color: var(--dom); } .results .rm.dark-torch { color: var(--dt); } .results .rm.wrought { color: var(--wr); }
 .results .rt { font-weight: 700; display: block; margin-top: 2px; }
 .results .rs { color: var(--muted); font-size: .86rem; display: block; }
 .results .none { padding: 10px; color: var(--muted); }
@@ -105,13 +109,19 @@ code { font-family: var(--f-mono); font-size: .88em; background: var(--sunk); bo
 .door.dt { background: var(--dt-soft); }
 .door.dt .tag, .door.dt .go { color: var(--dt); }
 .door.dt::before { content: ""; position: absolute; width: 520px; height: 520px; right: -170px; top: -170px; border-radius: 50%; background: radial-gradient(circle, var(--void) 0 18%, color-mix(in srgb, var(--void) 70%, transparent) 30%, transparent 68%); }
+.door.wr { background: var(--wr-soft); grid-column: 1 / -1; min-height: 0; }
+.door.wr p:not(.go) { max-width: 60ch; }
+.door.wr .tag, .door.wr .go { color: var(--wr); }
+.door.wr::before { content: ""; position: absolute; width: 420px; height: 260px; right: -120px; bottom: -110px; border-radius: 50%; background: radial-gradient(ellipse, color-mix(in srgb, var(--ember) 55%, transparent) 0 14%, color-mix(in srgb, var(--ember) 22%, transparent) 40%, transparent 70%); }
+.door.wr .ingot { position: absolute; right: 34px; top: 34px; width: 62px; height: 22px; clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%); background: linear-gradient(180deg, #ffd08a, var(--ember) 55%, #a8481a); box-shadow: 0 0 22px 4px color-mix(in srgb, var(--ember) 45%, transparent); }
+.devpill { display: inline-block; font: 700 .7rem/1 var(--f-display); text-transform: uppercase; letter-spacing: .1em; padding: 5px 9px; border-radius: 999px; background: var(--wr); color: var(--surface); vertical-align: middle; margin-left: 8px; }
 .door.dt .orb { position: absolute; right: 80px; top: 80px; width: 26px; height: 26px; border-radius: 50%; background: var(--void); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dt) 80%, transparent), 0 0 24px 6px color-mix(in srgb, var(--dt) 50%, transparent); }
 .quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px 24px; }
 .quick h3 { grid-column: 1 / -1; font-size: 1.25rem; }
 .quick a { display: block; padding: 12px 14px; border-radius: var(--r); background: var(--surface); border: 1px solid var(--line); text-decoration: none; color: var(--ink); }
 .quick a:hover { border-color: var(--accent); }
 .quick a small { display: block; font: 700 .7rem/1.4 var(--f-display); letter-spacing: .08em; text-transform: uppercase; }
-.quick a small.dominion { color: var(--dom); } .quick a small.dark-torch { color: var(--dt); }
+.quick a small.dominion { color: var(--dom); } .quick a small.dark-torch { color: var(--dt); } .quick a small.wrought { color: var(--wr); }
 .homeprose { max-width: 70ch; color: var(--muted); }
 
 /* ---- mod layout ---- */
@@ -235,16 +245,18 @@ footer.foot { max-width: 1240px; margin: 0 auto; padding-block: 18px 40px; color
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 </style>
 
+<img id="wrought-ico" src="{{WROUGHT_ICON}}" alt="" hidden>
 <header class="top gutter">
   <div class="in">
     <a class="brand" href="#home"><span class="pair"><img src="{{DOMINION_ICON}}" alt=""><img src="{{DARKTORCH_ICON}}" alt=""></span>Server Wiki</a>
     <nav class="modtabs" aria-label="Mods">
       <a class="dom" href="#dominion" data-tab="dominion">Dominion</a>
       <a class="dt" href="#dark-torch" data-tab="dark-torch">Dark Torch</a>
+      <a class="wr" href="#wrought" data-tab="wrought">Wrought</a>
     </nav>
     <div class="search" role="search">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
-      <input id="q" type="search" placeholder="Search both wikis: deeds, wings, abyssal…" autocomplete="off" aria-label="Search the wiki" aria-controls="results">
+      <input id="q" type="search" placeholder="Search every wiki: deeds, wings, quench…" autocomplete="off" aria-label="Search the wiki" aria-controls="results">
       <kbd>/</kbd>
       <div class="results" id="results" hidden></div>
     </div>
@@ -255,7 +267,7 @@ footer.foot { max-width: 1240px; margin: 0 auto; padding-block: 18px 40px; color
   <section class="home gutter" id="home-view" hidden>
     <div>
       <h1>Look it up before you blow it up.</h1>
-      <p class="lede">How the two mods on our server work: items, recipes, commands and the rules of the world. Pick a mod, or search both at once.</p>
+      <p class="lede">How the mods on our server work: items, recipes, commands and the rules of the world. Pick a mod, or search them all at once.</p>
     </div>
     <div class="doors">
       <a class="door dom" href="#dominion">
@@ -269,6 +281,12 @@ footer.foot { max-width: 1240px; margin: 0 auto; padding-block: 18px 40px; color
         <span class="tag">Inverse light · the abyss · an angel</span>
         <div><h2>Dark Torch</h2><p>A dark twin of every light source that drinks as much light as the original gives. Darken your armor, hold back the sun, and bring down Abaddon, the Fallen Ophanim.</p></div>
         <div><ul><li>Darkness Matter</li><li>Dark &amp; abyssal blocks</li><li>Armor</li><li>Singularities</li><li>Abaddon</li><li>Angel gear</li></ul><p class="go">Open the Dark Torch wiki →</p></div>
+      </a>
+      <a class="door wr" href="#wrought">
+        <span class="ingot" aria-hidden="true"></span>
+        <span class="tag">Forging · alloys · companions <span class="devpill">In development</span></span>
+        <div><h2>Wrought</h2><p>Real smithing for the server. Smelt ore, mix your own metal, pour, hammer, quench and temper it into tools that stay with you until a better metal comes along.</p></div>
+        <div><ul><li>Mixing metal</li><li>Smelter &amp; crucibles</li><li>Moulds</li><li>Quench &amp; temper</li><li>Tool parts</li><li>Inlays</li></ul><p class="go">Preview the Wrought plans →</p></div>
       </a>
     </div>
     <div class="homeprose prose">{{HOME}}</div>
@@ -286,7 +304,7 @@ const INDEX = {{INDEX}};
 const byId = Object.fromEntries(SITE.pages.map(p => [p.id, p]));
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-const ICON = { "dominion": $(".brand .pair img:first-child").src, "dark-torch": $(".brand .pair img:last-child").src };
+const ICON = { "dominion": $(".brand .pair img:first-child").src, "dark-torch": $(".brand .pair img:last-child").src, "wrought": $("#wrought-ico").src };
 
 function sideFor(mod) {
   const pages = SITE.pages.filter(p => p.mod === mod);
@@ -311,7 +329,7 @@ function show(id) {
   const mod = home ? "" : byId[id].mod;
   document.body.dataset.mod = mod;
   $$(".modtabs a").forEach(a => a.setAttribute("aria-current", String(a.dataset.tab === mod)));
-  if (home) { document.title = "Dominion & Dark Torch Wiki"; window.scrollTo(0, 0); return; }
+  if (home) { document.title = "Server Wiki"; window.scrollTo(0, 0); return; }
   if (currentMod !== mod) { $("#side").innerHTML = sideFor(mod); currentMod = mod; }
   if (matchMedia("(max-width: 860px)").matches) { const d = $("#side details"); if (d) d.open = false; }
   $$("#side a").forEach(a => { if (a.dataset.id === id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });

@@ -8,4 +8,6 @@
 <a href="#dark-torch-armor"><small class="dark-torch">Dark Torch</small>How do I darken my armor?</a>
 <a href="#dark-torch-abaddon"><small class="dark-torch">Dark Torch</small>How do I beat Abaddon?</a>
 <a href="#dark-torch-angel-gear"><small class="dark-torch">Dark Torch</small>How do I get wings?</a>
+<a href="#wrought"><small class="wrought">Wrought</small>What is Wrought, and when is it coming?</a>
+<a href="#wrought-heat-treatment"><small class="wrought">Wrought</small>How will quenching and tempering work?</a>
 </div>

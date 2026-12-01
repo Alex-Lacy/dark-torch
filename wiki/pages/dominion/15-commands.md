@@ -40,3 +40,4 @@ These need operator permissions.
 | `/dominion strip <radius>` | Remove every non-ore block in the radius, so veins hang in the air. Can't be undone |
 | `/dominion siege advance <minutes>` | Run the nearest siege camp on |
 | `/dominion siege reset` | Clear every siege cooldown |
+| `/dominion keepers` | Show or set the Keeper of the Sea's kill count and cooldown |
