@@ -1,0 +1,9 @@
+{
+  "type": "darktorch:condensing",
+  "ingredients": [
+    {"ingredient": "darktorch:world_essence", "count": 64},
+    {"ingredient": "darktorch:grove_essence", "count": 16},
+    {"ingredient": "darktorch:terra_essence", "count": 16}
+  ],
+  "result": {"id": "darktorch:universal_essence"}
+}

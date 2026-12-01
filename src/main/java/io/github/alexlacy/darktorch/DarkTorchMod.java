@@ -28,6 +28,8 @@ public class DarkTorchMod {
         ModBlocks.register(modBus);
         ModParticles.register(modBus);
         ModSounds.register(modBus);
+        io.github.alexlacy.darktorch.endgame.CondensingRecipe.register(modBus);
+        io.github.alexlacy.darktorch.endgame.CondenserBlockEntity.register(modBus);
         ModEntities.register(modBus);
         DarkFluids.register(modBus);
         io.github.alexlacy.darktorch.endgame.Endgame.register(modBus, NeoForge.EVENT_BUS);

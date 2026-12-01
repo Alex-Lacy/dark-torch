@@ -284,13 +284,15 @@ public final class DarkTorchGameTests {
         ItemStack world = new ItemStack(io.github.alexlacy.darktorch.endgame.Endgame.WORLD_ESSENCE.get(), 64);
         io.github.alexlacy.darktorch.endgame.EndgameEvents.feed(level, pos, level.getBlockState(pos), world, player);
         check(helper, world.isEmpty(), "the condenser should take the whole stack of world essence");
-        check(helper, level.getBlockState(pos).getValue(io.github.alexlacy.darktorch.endgame.CondenserBlock.WORLD), "it should hold the world essence");
+        check(helper, level.getBlockEntity(pos) instanceof io.github.alexlacy.darktorch.endgame.CondenserBlockEntity be && be.fed().size() == 1
+                && level.getBlockState(pos).getValue(io.github.alexlacy.darktorch.endgame.CondenserBlock.CHARGE) == 1, "it should hold the world essence");
         ItemStack few = new ItemStack(io.github.alexlacy.darktorch.endgame.Endgame.GROVE_ESSENCE.get(), 8);
         io.github.alexlacy.darktorch.endgame.EndgameEvents.feed(level, pos, level.getBlockState(pos), few, player);
         check(helper, few.getCount() == 8, "too few grove essence should be refused");
         io.github.alexlacy.darktorch.endgame.EndgameEvents.feed(level, pos, level.getBlockState(pos), new ItemStack(io.github.alexlacy.darktorch.endgame.Endgame.GROVE_ESSENCE.get(), 16), player);
         io.github.alexlacy.darktorch.endgame.EndgameEvents.feed(level, pos, level.getBlockState(pos), new ItemStack(io.github.alexlacy.darktorch.endgame.Endgame.TERRA_ESSENCE.get(), 16), player);
-        check(helper, !level.getBlockState(pos).getValue(io.github.alexlacy.darktorch.endgame.CondenserBlock.WORLD), "it should empty once it condenses");
+        check(helper, level.getBlockEntity(pos) instanceof io.github.alexlacy.darktorch.endgame.CondenserBlockEntity be2 && be2.fed().isEmpty()
+                && level.getBlockState(pos).getValue(io.github.alexlacy.darktorch.endgame.CondenserBlock.CHARGE) == 0, "it should empty once it condenses");
         var out = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(2),
                 e -> e.getItem().is(io.github.alexlacy.darktorch.endgame.Endgame.UNIVERSAL_ESSENCE.get()));
         check(helper, out.size() == 1, "one universal essence should come out, found " + out.size());

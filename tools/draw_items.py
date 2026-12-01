@@ -228,21 +228,52 @@ def abyssal_wool():
     return img
 
 
+SUN_FRAMES = 32
+
+
+def sun_colour(v):
+    """Brightness (0..1+) to sun colours: deep orange, gold, yellow, white-hot."""
+    stops = [(0.0, (190, 60, 10)), (0.3, (240, 110, 20)), (0.5, (255, 176, 40)), (0.7, (255, 226, 110)),
+             (0.88, (255, 248, 200)), (1.0, (255, 255, 240))]
+    v = max(0.0, min(1.0, v))
+    for (a, ca), (b, cb) in zip(stops, stops[1:]):
+        if v <= b:
+            t = (v - a) / (b - a)
+            return tuple(int(ca[k] + (cb[k] - ca[k]) * t) for k in range(3)) + (255,)
+    return stops[-1][1] + (255,)
+
+
 def micro_sun():
-    rnd = random.Random(3)
-    img = Image.new('RGBA', (16, 16))
-    px = img.load()
-    for y in range(16):
-        for x in range(16):
-            # Seen through the 6x6 middle of the texture on the orb, so the hot core sits there.
-            r = math.hypot(x - 7.5, y - 7.5) / 7.5
-            t = min(1.0, r + rnd.random() * 0.18)
-            # White-hot core, through gold, to orange flares at the rim.
-            col = (255, int(255 - 120 * t), int(235 - 235 * min(1, t * 1.4)), 255)
-            if rnd.random() < 0.08:
-                col = (255, 255, 220, 255)
-            px[x, y] = col
-    return img
+    """
+    The micro sun, alive: a white-hot core under slowly churning gold granulation, a gentle pulse, and a
+    brighter flare drifting round the rim. A smooth loop (interpolated between frames), calm where the
+    corrupted singularity stutters. Only the middle 6x6 shows on the orb, so the sun is drawn there.
+    """
+    strip = Image.new('RGBA', (16, 16 * SUN_FRAMES))
+    for f in range(SUN_FRAMES):
+        ph = 2 * math.pi * f / SUN_FRAMES
+        img = Image.new('RGBA', (16, 16))
+        px = img.load()
+        flare = ph * 1 + 0.6
+        for y in range(16):
+            for x in range(16):
+                dx, dy = x - 7.5, y - 7.5
+                r = math.hypot(dx, dy) / 3.2          # 1 at the visible edge
+                # Granulation: a few drifting waves, each turning whole cycles over the loop so it repeats seamlessly.
+                n = (math.sin(x * 1.3 + y * 0.4 + ph) + math.sin(y * 1.1 - x * 0.7 + 2 * ph + 1.3)
+                     + math.sin((x + y) * 0.9 - ph + 2.1)) / 3
+                pulse = 0.05 * math.sin(ph)
+                v = 0.84 - 0.5 * r * r + 0.2 * n + pulse
+                # A flare: a bright patch circling the rim.
+                fx, fy = 7.5 + 2.6 * math.cos(flare), 7.5 + 2.6 * math.sin(flare)
+                v += 0.3 * math.exp(-((x - fx) ** 2 + (y - fy) ** 2) / 1.6)
+                px[x, y] = sun_colour(v)
+        strip.paste(img, (0, 16 * f))
+    return strip
+
+
+def micro_sun_mcmeta():
+    return {"animation": {"frametime": 3, "interpolate": True}}
 
 
 OUTPUTS = {
@@ -267,6 +298,8 @@ if __name__ == '__main__':
     import json
     with open(BLOCK + 'corrupted_singularity.png.mcmeta', 'w') as fh:
         json.dump(corrupted_mcmeta(), fh, indent=2)
+    with open(BLOCK + 'micro_sun.png.mcmeta', 'w') as fh:
+        json.dump(micro_sun_mcmeta(), fh, indent=2)
     if len(sys.argv) > 1:
         sheet = Image.new('RGBA', (len(imgs) * 136, 136), (139, 139, 139, 255))
         for i, im in enumerate(imgs):

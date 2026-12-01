@@ -7,30 +7,35 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 
 /**
- * The Essence Condenser. Right-click it with a stack of essence to feed it: 64 World Essence, 16 Grove
- * Essence, 16 Terra Essence, in any order. Each charge lights it further; when all three are in it
- * condenses them into one Universal Essence. (See EndgameEvents.)
+ * The Essence Condenser. Right-click it with a stack to feed it the ingredients of a condensing recipe
+ * (darktorch:condensing, see CondensingRecipe), in any order; universal essence is 64 World, 16 Grove and
+ * 16 Terra Essence. It glows brighter the further along it is, and when every ingredient is in it condenses
+ * them. What it has been fed is kept in its block entity, and given back if it is broken. (See Condensing.)
  */
-public class CondenserBlock extends Block {
-    public static final BooleanProperty WORLD = BooleanProperty.create("world");
-    public static final BooleanProperty GROVE = BooleanProperty.create("grove");
-    public static final BooleanProperty TERRA = BooleanProperty.create("terra");
+public class CondenserBlock extends Block implements net.minecraft.world.level.block.EntityBlock {
+    /** How far along it is, 0 (empty) to 3 (one ingredient short of done, for a three-part recipe). */
+    public static final IntegerProperty CHARGE = IntegerProperty.create("charge", 0, 3);
 
     public CondenserBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(WORLD, false).setValue(GROVE, false).setValue(TERRA, false));
+        registerDefaultState(stateDefinition.any().setValue(CHARGE, 0));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(WORLD, GROVE, TERRA);
+        builder.add(CHARGE);
+    }
+
+    @Override
+    public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new CondenserBlockEntity(pos, state);
     }
 
     static int charges(BlockState s) {
-        return (s.getValue(WORLD) ? 1 : 0) + (s.getValue(GROVE) ? 1 : 0) + (s.getValue(TERRA) ? 1 : 0);
+        return s.getValue(CHARGE);
     }
 
     static int light(BlockState s) {

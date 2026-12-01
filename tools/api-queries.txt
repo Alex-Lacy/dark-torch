@@ -1,4 +1,5 @@
-net/minecraft/world/item/equipment/ArmorMaterial
-net/minecraft/world/item/equipment/ArmorMaterials
-net/minecraft/world/item/equipment/ArmorType
-net/minecraft/core/component/DataComponentPatch
+net/minecraft/world/item/crafting/Ingredient
+mezz/jei/api/gui/builder/IIngredientAcceptor
+net/minecraft/world/item/ItemStackTemplate
+net/minecraft/world/level/block/state/properties/IntegerProperty
+net/minecraft/world/Containers

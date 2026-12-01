@@ -435,12 +435,12 @@ public class Abaddon extends Monster {
      * alone, and does nothing where mob griefing is off (claim and protection mods hook that check).
      */
     private void carve(ServerLevel level) {
-        // With Dominion, it burns only its summoner's own land (Dominion's own rule keeps monsters from
-        // griefing near any claim, so that check is skipped); elsewhere, wherever mob griefing is allowed.
+        // With Dominion, it burns only land its summoner could break: their own, or an ally's (Dominion's own rule keeps
+        // monsters from griefing near any claim, so that check is skipped). Elsewhere, wherever mob griefing is allowed.
         boolean dominion = io.github.alexlacy.darktorch.compat.Claims.present();
         if (dominion ? !level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING)
                 : !net.neoforged.neoforge.event.EventHooks.canEntityGrief(level, this)) return;
-        if (dominion && !io.github.alexlacy.darktorch.compat.Claims.summonerMayBreak(sanctum, summoner)) return;
+        if (dominion && !io.github.alexlacy.darktorch.compat.Claims.summonerMayBreak(level, sanctum, summoner)) return;
         BlockPos c = sanctum.above(CARVE_LIFT);
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         int r = CARVE_RADIUS, burned = 0;
@@ -452,7 +452,7 @@ public class Abaddon extends Monster {
                     var state = level.getBlockState(at);
                     if (state.isAir() || !state.getFluidState().isEmpty() || state.is(net.minecraft.tags.BlockTags.WITHER_IMMUNE)
                             || state.getDestroySpeed(level, at) < 0) continue;
-                    if (dominion && !io.github.alexlacy.darktorch.compat.Claims.summonerMayBreak(at, summoner)) continue;
+                    if (dominion && !io.github.alexlacy.darktorch.compat.Claims.summonerMayBreak(level, at, summoner)) continue;
                     level.destroyBlock(at, true, this);
                     burned++;
                     if ((burned & 7) == 0) level.sendParticles(ParticleTypes.FLAME, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 2, 0.3, 0.3, 0.3, 0.02);

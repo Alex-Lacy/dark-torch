@@ -17,8 +17,9 @@ import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 
 /**
  * Darkness Matter drops. Any hostile mob a player kills has a small chance; mobs in the
- * darktorch:always_drops_darkness_matter tag (Dominion's 42 biome token mobs, listed as optional
- * entries so the tag loads fine without Dominion) always drop it, however they die.
+ * darktorch:always_drops_darkness_matter tag (Dominion's biome token mobs, through Dominion's own
+ * dominion:token_mobs tag as an optional entry, so it loads fine without Dominion and follows new token
+ * mobs by itself) always drop it, however they die.
  * Datapacks can add or remove mobs from that tag.
  */
 public final class DarknessDrops {
