@@ -10,7 +10,7 @@ summary: Dominion turns the world into one continent where every region is rich 
 - You pay for each new cell with **goods from the biomes you own**: logs from your forest, sand from your desert, ore from your veins. From your third claim on, part of the price comes from a biome you don't own, so you'll need to trade.
 - **Scarcity:** crops grow, animals breed and ore lies only in their home regions. Wheat won't grow in a jungle and there's no diamond in the plains.
 - Outside anyone's land is the **wilderness**: you can't break natural blocks there, and blocks you place there vanish after a while.
-- Points come from holding biomes, the largest territory and achievements. The first to **10 victory points** wins, and play carries on.
+- Points come from holding biomes, the largest territory, achievements and weekly offerings at your altar. The first to **15 victory points** wins, and play carries on.
 
 ## Your first ten minutes
 
