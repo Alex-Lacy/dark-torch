@@ -69,8 +69,10 @@ import java.util.UUID;
  * <li><b>Judgement</b> (30% to 0%): Sunfall (marked spots, pillars of fire, then Exhausted and
  *     vulnerable), Abyssal Pull, and three gazes at once.</li>
  * </ul>
- * Health scales with the fighters present; phases are gated (a big hit can't skip one); after ten
- * minutes it enrages. If everyone leaves for a minute it ascends and gives the Micro Sun back.
+ * Health scales with the fighters present (and grows at once when someone new lands a hit); phases are
+ * gated (a big hit can't skip one); after ten minutes it enrages. Nothing hurts it from outside the range
+ * it counts fighters in. Left alone it slowly mends, and if everyone leaves for a minute it ascends and
+ * gives the Micro Sun back.
  */
 public class Abaddon extends Monster {
     // ---- Tuning ----
@@ -91,6 +93,13 @@ public class Abaddon extends Monster {
     public static final double RIM_REACH = 4.2;
     public static final int LEAVE_TICKS = 80;
     public static final int BASE_CORES = 2, MAX_CORES = 6, XP = 1500;
+    /**
+     * Left alone (nobody fighting within range), it starts to mend after this many ticks, by this share of its full
+     * health a second, up to the top of the phase it is in. So stepping out to eat and coming back is not a way to
+     * wear it down. (It still leaves altogether after {@link #WIPE_TICKS}.)
+     */
+    public static final int MEND_AFTER = 200;
+    public static final float MEND_PER_SECOND = 0.005f;
 
     // ---- Phases and actions (synced, so the renderer can show every tell) ----
     public static final int AWAKENING = 0, WHEELS = 1, ECLIPSE = 2, JUDGEMENT = 3;
@@ -229,6 +238,13 @@ public class Abaddon extends Monster {
                     level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.HOSTILE, 1.5f, 0.5f);
                 return false;
             }
+            // Whoever strikes it has to be in the fight: from outside the range it counts fighters in (where none of
+            // its attacks are aimed) nothing lands, so it can't be sniped from a safe distance.
+            if (outOfTheFight(source.getEntity())) {
+                if (source.getEntity() instanceof Player)
+                    level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.HOSTILE, 1.5f, 0.5f);
+                return false;
+            }
             if (source.is(DamageTypeTags.IS_FIRE) || source.is(DamageTypeTags.IS_FALL) || source.is(DamageTypeTags.IS_DROWNING)
                     || source.is(DamageTypeTags.IS_FREEZING) || source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.WITHER)
                     || source.is(DamageTypes.CRAMMING) || source.getEntity() == this || source.getEntity() instanceof WatchingEye)
@@ -250,8 +266,28 @@ public class Abaddon extends Monster {
         } finally {
             gateOff = false;
         }
-        if (hurt && source.getEntity() instanceof ServerPlayer player) damagers.add(player.getUUID());
+        if (hurt && source.getEntity() instanceof ServerPlayer player) noteDamager(player.getUUID());
         return hurt;
+    }
+
+    /** True for an attacker standing outside the range fighters are counted in (never for damage with no attacker). */
+    private boolean outOfTheFight(@org.jspecify.annotations.Nullable Entity attacker) {
+        if (attacker == null || sanctum == null) return false;
+        return attacker.distanceToSqr(Vec3.atCenterOf(sanctum)) >= FIGHTER_RANGE * FIGHTER_RANGE;
+    }
+
+    /**
+     * Records a player who has hurt it (for the rewards), and grows to meet them at once if that makes more
+     * fighters than it has measured so far: waiting out of range while it wakes, then joining in, doesn't
+     * keep it at one fighter's health.
+     */
+    public void noteDamager(UUID player) {
+        if (!damagers.add(player)) return;
+        int now = Mth.clamp(damagers.size(), 1, MAX_FIGHTERS);
+        if (now > fighters && phase() != AWAKENING && isAlive()) {
+            fighters = now;
+            scaleHealth(fighters, false);
+        }
     }
 
     /** Phase gates: no single blow carries it past a phase it hasn't yet entered. */
@@ -286,6 +322,7 @@ public class Abaddon extends Monster {
                 ascend(level);
                 return;
             }
+            if (noFighterTicks > MEND_AFTER && noFighterTicks % 20 == 0) mend(level);
         } else noFighterTicks = 0;
         actionTicks++;
         if (phase() == AWAKENING) {
@@ -467,6 +504,17 @@ public class Abaddon extends Monster {
         gateOff = true;
         setHealth(fill ? getMaxHealth() : frac * getMaxHealth());
         gateOff = false;
+    }
+
+    /** Left alone, it mends a little each second, never past the top of the phase it has reached. */
+    private void mend(ServerLevel level) {
+        if (phase() == AWAKENING || action() == TRANSITION || !isAlive()) return;
+        float max = getMaxHealth();
+        float top = phase() == WHEELS ? max : (phase() == ECLIPSE ? ECLIPSE_AT : JUDGEMENT_AT) * max;
+        if (getHealth() >= top) return;
+        setHealth(Math.min(top, getHealth() + MEND_PER_SECOND * max));
+        Vec3 c = centre();
+        level.sendParticles(ParticleTypes.END_ROD, c.x, c.y, c.z, 12, 1.2, 1.5, 1.2, 0.02);
     }
 
     private void beginTransition(ServerLevel level, List<ServerPlayer> fighting) {

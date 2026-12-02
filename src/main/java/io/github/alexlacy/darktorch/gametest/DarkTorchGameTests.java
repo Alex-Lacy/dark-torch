@@ -60,6 +60,10 @@ public final class DarkTorchGameTests {
         add(event, env, "micro_sun_lights_its_zone", DarkTorchGameTests::microSun);
         add(event, env, "abaddon_answers_the_summons", DarkTorchGameTests::abaddon);
         add(event, env, "abaddon_phases_hold_and_shield", DarkTorchGameTests::abaddonPhases);
+        add(event, env, "monsters_can_spawn_in_darkness", DarkTorchGameTests::monstersSpawnInDarkness);
+        add(event, env, "abaddon_shrugs_off_distant_attackers", DarkTorchGameTests::abaddonRange);
+        add(event, env, "abaddon_grows_with_each_new_attacker", DarkTorchGameTests::abaddonGrows);
+        add(event, env, "abaddon_mends_when_left_alone", 300, DarkTorchGameTests::abaddonMends);
         add(event, env, "condenser_makes_universal_essence", DarkTorchGameTests::condenser);
         add(event, env, "solar_blade_sets_alight", DarkTorchGameTests::solarBlade);
         add(event, env, "dark_waters_spread_like_water", DarkTorchGameTests::watersSpread);
@@ -71,8 +75,12 @@ public final class DarkTorchGameTests {
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
+        add(event, env, name, 100, body);
+    }
+
+    private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, int maxTicks, Consumer<GameTestHelper> body) {
         TestData<Holder<TestEnvironmentDefinition<?>>> data = new TestData<>(
-                env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 100, 0, true, Rotation.NONE, false, 1, 1, false, 0);
+                env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), maxTicks, 0, true, Rotation.NONE, false, 1, 1, false, 0);
         event.registerTest(DarkTorchMod.id(name), new Instance(data, name, body));
     }
 
@@ -285,6 +293,122 @@ public final class DarkTorchGameTests {
                 boss.watchers(level).forEach(net.minecraft.world.entity.Entity::discard);
                 boss.discard();
             }
+            helper.succeed();
+        });
+    }
+
+    /**
+     * The point of darkness on the server: vanilla's own monster spawn rule (Monster.isDarkEnoughToSpawn, the check
+     * natural spawning and spawners use) passes beside a dark block under the open sky, and stops passing when the
+     * block goes. Done high above the test so no other test's darkness or micro sun reaches it.
+     */
+    static void monstersSpawnInDarkness(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos block = helper.absolutePos(new BlockPos(1, 1, 1)).above(64), beside = block.above(), beyond = block.above(9);
+        DarknessField field = DarknessField.of(level);
+        boolean day = level.getSkyDarken() <= 4;
+        int skyBefore = level.getBrightness(LightLayer.SKY, beside);
+        check(helper, field.at(beside) == 0 && field.sunAt(beside) == 0, "nothing else should reach this high");
+        if (day) check(helper, skyBefore == 15 && !darkEnough(level, beside), "by day the open sky should be too bright for monsters (sky light "
+                + skyBefore + ", sky darkening " + level.getSkyDarken() + ")");
+        level.setBlock(block, ModBlocks.DARK_GLOWSTONE.get().defaultBlockState(), 3);
+        helper.runAfterDelay(5, () -> {
+            try {
+                check(helper, field.at(beside) == 14, "beside dark glowstone should hold 14 darkness, held " + field.at(beside));
+                int sky = level.getBrightness(LightLayer.SKY, beside);
+                check(helper, sky == Math.max(0, skyBefore - 14), "sky light " + skyBefore + " less 14 darkness should read "
+                        + Math.max(0, skyBefore - 14) + " to the server, read " + sky);
+                check(helper, darkEnough(level, beside), "monsters should be able to spawn beside dark glowstone, even under the midday sky");
+                if (day) check(helper, !darkEnough(level, beyond), "nine blocks away the darkness is too thin for monsters by day");
+            } finally {
+                level.setBlock(block, Blocks.AIR.defaultBlockState(), 3);
+            }
+            helper.runAfterDelay(5, () -> {
+                check(helper, field.at(beside) == 0, "the darkness should go with the block");
+                if (day) check(helper, !darkEnough(level, beside), "with the dark block gone, the sky should be too bright for monsters again");
+                helper.succeed();
+            });
+        });
+    }
+
+    /** Vanilla's monster light rule has dice in it: true if it passes at least once in a good many rolls. */
+    private static boolean darkEnough(net.minecraft.server.level.ServerLevel level, BlockPos pos) {
+        var random = net.minecraft.util.RandomSource.create(20261202L);
+        for (int i = 0; i < 64; i++) if (net.minecraft.world.entity.monster.Monster.isDarkEnoughToSpawn(level, pos, random)) return true;
+        return false;
+    }
+
+    private static io.github.alexlacy.darktorch.endgame.Abaddon fightingAbaddon(GameTestHelper helper, BlockPos at) {
+        var level = helper.getLevel();
+        var boss = io.github.alexlacy.darktorch.endgame.Endgame.ABADDON.get().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+        boss.setPos(at.getX() + 0.5, at.getY() + 4, at.getZ() + 0.5);
+        boss.setSanctum(at);
+        level.addFreshEntity(boss);
+        boss.forcePhase(io.github.alexlacy.darktorch.endgame.Abaddon.WHEELS);
+        return boss;
+    }
+
+    /** No sniping: an attacker outside the range Abaddon counts fighters in (where nothing of its is aimed) can't hurt it. */
+    static void abaddonRange(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1));
+        var boss = fightingAbaddon(helper, at);
+        var type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace("zombie"));
+        LivingEntity attacker = (LivingEntity) helper.spawn(type, new BlockPos(1, 1, 1));
+        try {
+            float full = boss.getHealth();
+            // The Sanctum is what range is measured from: put it far from the attacker, and the same blow does nothing.
+            boss.setSanctum(at.offset((int) io.github.alexlacy.darktorch.endgame.Abaddon.FIGHTER_RANGE + 10, 0, 0));
+            check(helper, !boss.hurtServer(level, level.damageSources().mobAttack(attacker), 10f) && boss.getHealth() == full,
+                    "a blow from outside the fight should do nothing");
+            boss.setSanctum(at);
+            check(helper, boss.hurtServer(level, level.damageSources().mobAttack(attacker), 10f) && boss.getHealth() < full,
+                    "the same blow from inside the fight should land");
+        } finally {
+            attacker.discard();
+            boss.discard();
+        }
+        helper.succeed();
+    }
+
+    /** Joining late doesn't keep it small: each new player to hurt it makes it grow at once, keeping its share of health. */
+    static void abaddonGrows(GameTestHelper helper) {
+        var boss = fightingAbaddon(helper, helper.absolutePos(new BlockPos(1, 1, 1)));
+        try {
+            float one = (float) io.github.alexlacy.darktorch.endgame.Abaddon.HEALTH, more = (float) io.github.alexlacy.darktorch.endgame.Abaddon.HEALTH_PER_FIGHTER;
+            boss.setHealth(one * 0.9f);
+            boss.noteDamager(java.util.UUID.randomUUID());
+            check(helper, boss.getMaxHealth() == one, "one attacker is what it was measured for, max health was " + boss.getMaxHealth());
+            java.util.UUID second = java.util.UUID.randomUUID();
+            boss.noteDamager(second);
+            check(helper, boss.getMaxHealth() == one + more && boss.fighterCount() == 2, "a second attacker should add " + more + " health, max was " + boss.getMaxHealth());
+            check(helper, Math.abs(boss.getHealth() - (one + more) * 0.9f) < 0.01f, "it should keep its share of health as it grows, had " + boss.getHealth());
+            boss.noteDamager(second);
+            check(helper, boss.getMaxHealth() == one + more, "the same attacker twice counts once");
+            for (int i = 0; i < 6; i++) boss.noteDamager(java.util.UUID.randomUUID());
+            check(helper, boss.fighterCount() == io.github.alexlacy.darktorch.endgame.Abaddon.MAX_FIGHTERS, "it stops growing at " + io.github.alexlacy.darktorch.endgame.Abaddon.MAX_FIGHTERS + " fighters");
+        } finally {
+            boss.discard();
+        }
+        helper.succeed();
+    }
+
+    /** No wearing it down by stepping out: with nobody fighting it mends, slowly, after a grace period. */
+    static void abaddonMends(GameTestHelper helper) {
+        var boss = fightingAbaddon(helper, helper.absolutePos(new BlockPos(1, 1, 1)));
+        float start = boss.getMaxHealth() * 0.8f;
+        boss.setHealth(start);
+        int grace = io.github.alexlacy.darktorch.endgame.Abaddon.MEND_AFTER;
+        helper.runAfterDelay(grace - 40, () -> {
+            if (boss.getHealth() != start) {
+                boss.discard();
+                throw helper.assertionException(Component.literal("it shouldn't mend during the grace period, health went " + start + " to " + boss.getHealth()));
+            }
+        });
+        helper.runAfterDelay(grace + 70, () -> {
+            float now = boss.getHealth();
+            boss.discard();
+            check(helper, now > start && now <= start + boss.getMaxHealth() * 0.05f, "left alone it should mend a little, health went " + start + " to " + now);
             helper.succeed();
         });
     }
