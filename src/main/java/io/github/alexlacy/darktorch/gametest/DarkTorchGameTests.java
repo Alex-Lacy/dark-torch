@@ -65,6 +65,7 @@ public final class DarkTorchGameTests {
         add(event, env, "abaddon_grows_with_each_new_attacker", DarkTorchGameTests::abaddonGrows);
         add(event, env, "abaddon_mends_when_left_alone", 300, DarkTorchGameTests::abaddonMends);
         add(event, env, "abaddon_gaze_follows_longer_in_judgement", DarkTorchGameTests::abaddonGazeLock);
+        add(event, env, "abaddon_drops_its_gifts", DarkTorchGameTests::abaddonDrops);
         add(event, env, "condenser_makes_universal_essence", DarkTorchGameTests::condenser);
         add(event, env, "solar_blade_sets_alight", DarkTorchGameTests::solarBlade);
         add(event, env, "dark_waters_spread_like_water", DarkTorchGameTests::watersSpread);
@@ -431,6 +432,51 @@ public final class DarkTorchGameTests {
             check(helper, boss.getMaxHealth() <= 1024f, "its own max health must stay under the game's cap of 1024");
         } finally {
             boss.discard();
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Its drops stay inside their bounds over many rolls: at least one Angel Core and never more than one a fighter
+     * on top, two or three nether stars, the Eye at most once, the vanilla handfuls in range, and no oversized stack.
+     * The chances land roughly where they should.
+     */
+    static void abaddonDrops(GameTestHelper helper) {
+        var random = net.minecraft.util.RandomSource.create(20261202L);
+        int runs = 4000, fighters = 4, eyes = 0, thirdStars = 0;
+        long cores = 0;
+        for (int run = 0; run < runs; run++) {
+            java.util.Map<net.minecraft.world.item.Item, Integer> got = new java.util.HashMap<>();
+            for (ItemStack stack : io.github.alexlacy.darktorch.endgame.Abaddon.rewardDrops(random, fighters)) {
+                check(helper, !stack.isEmpty() && stack.getCount() <= stack.getMaxStackSize(), "every drop should be a legal stack, got " + stack);
+                got.merge(stack.getItem(), stack.getCount(), Integer::sum);
+            }
+            int c = got.getOrDefault(io.github.alexlacy.darktorch.endgame.Endgame.ANGEL_CORE.get(), 0);
+            int stars = got.getOrDefault(net.minecraft.world.item.Items.NETHER_STAR, 0);
+            int eye = got.getOrDefault(io.github.alexlacy.darktorch.endgame.Endgame.EYE_OF_THE_OPHANIM.get(), 0);
+            int enderEyes = got.getOrDefault(net.minecraft.world.item.Items.ENDER_EYE, 0);
+            int pearls = got.getOrDefault(net.minecraft.world.item.Items.ENDER_PEARL, 0);
+            int rods = got.getOrDefault(net.minecraft.world.item.Items.BLAZE_ROD, 0);
+            check(helper, c >= 1 && c <= 1 + fighters, "Angel Cores should be 1 to " + (1 + fighters) + ", were " + c);
+            check(helper, stars == 2 || stars == 3, "nether stars should be 2 or 3, were " + stars);
+            check(helper, eye <= 1, "at most one Eye of the Ophanim, got " + eye);
+            check(helper, enderEyes >= 3 && enderEyes <= 10, "ender eyes should be 3 to 10, were " + enderEyes);
+            check(helper, pearls >= 5 && pearls <= 15, "ender pearls should be 5 to 15, were " + pearls);
+            check(helper, rods >= 3 && rods <= 7, "blaze rods should be 3 to 7, were " + rods);
+            cores += c;
+            eyes += eye;
+            if (stars == 3) thirdStars++;
+        }
+        double coreMean = cores / (double) runs, eyeRate = eyes / (double) runs, starRate = thirdStars / (double) runs;
+        check(helper, Math.abs(coreMean - 3.0) < 0.15, "with 4 fighters Angel Cores should average 3, averaged " + coreMean);
+        check(helper, Math.abs(eyeRate - 0.3) < 0.04, "the Eye should fall about 30% of the time, fell " + eyeRate);
+        check(helper, Math.abs(starRate - 0.5) < 0.04, "a third nether star should fall about half the time, fell " + starRate);
+        // With no fighters counted, the one base Angel Core still falls.
+        for (int run = 0; run < 200; run++) {
+            int c = 0;
+            for (ItemStack stack : io.github.alexlacy.darktorch.endgame.Abaddon.rewardDrops(random, 0))
+                if (stack.is(io.github.alexlacy.darktorch.endgame.Endgame.ANGEL_CORE.get())) c += stack.getCount();
+            check(helper, c == 1, "with no fighters exactly one Angel Core should fall, got " + c);
         }
         helper.succeed();
     }
