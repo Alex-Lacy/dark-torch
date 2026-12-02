@@ -69,7 +69,8 @@ import java.util.UUID;
  * <li><b>Judgement</b> (30% to 0%): Sunfall (marked spots, pillars of fire, then Exhausted and
  *     vulnerable), Abyssal Pull, and three gazes at once.</li>
  * </ul>
- * Health scales with the fighters present (and grows at once when someone new lands a hit); phases are
+ * Health scales with the fighters present, by taking a smaller share of each blow (and at once when someone new
+ * lands a hit); phases are
  * gated (a big hit can't skip one); after ten minutes it enrages. Nothing hurts it from outside the range
  * it counts fighters in. Left alone it slowly mends, and if everyone leaves for a minute it ascends and
  * gives the Micro Sun back.
@@ -249,7 +250,7 @@ public class Abaddon extends Monster {
                     || source.is(DamageTypeTags.IS_FREEZING) || source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.WITHER)
                     || source.is(DamageTypes.CRAMMING) || source.getEntity() == this || source.getEntity() instanceof WatchingEye)
                 return false;
-            amount = Math.min(amount, MAX_HIT);
+            amount = Math.min(amount, MAX_HIT) * toll();
             if (shielded()) {
                 amount *= SHIELD_TAKEN;
                 Vec3 c = centre();
@@ -284,10 +285,7 @@ public class Abaddon extends Monster {
     public void noteDamager(UUID player) {
         if (!damagers.add(player)) return;
         int now = Mth.clamp(damagers.size(), 1, MAX_FIGHTERS);
-        if (now > fighters && phase() != AWAKENING && isAlive()) {
-            fighters = now;
-            scaleHealth(fighters, false);
-        }
+        if (now > fighters && phase() != AWAKENING) fighters = now;
     }
 
     /** Phase gates: no single blow carries it past a phase it hasn't yet entered. */
@@ -453,7 +451,9 @@ public class Abaddon extends Monster {
         // The wheels open, burning out a hollow round the Sanctum, it takes the measure of whoever came, and the fight begins.
         carve(level);
         fighters = Mth.clamp(fighting.size(), 1, MAX_FIGHTERS);
-        scaleHealth(fighters, true);
+        gateOff = true;
+        setHealth(getMaxHealth());
+        gateOff = false;
         entityData.set(DATA_PHASE, WHEELS);
         setAction(IDLE);
         level.playSound(null, c.x, c.y, c.z, SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 4f, 0.7f);
@@ -497,13 +497,18 @@ public class Abaddon extends Monster {
         if (burned > 0) level.playSound(null, c.getX(), c.getY(), c.getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 4f, 0.6f);
     }
 
-    private void scaleHealth(int count, boolean fill) {
-        double max = HEALTH + HEALTH_PER_FIGHTER * (count - 1);
-        float frac = getHealth() / getMaxHealth();
-        getAttribute(Attributes.MAX_HEALTH).setBaseValue(max);
-        gateOff = true;
-        setHealth(fill ? getMaxHealth() : frac * getMaxHealth());
-        gateOff = false;
+    /**
+     * What its health is worth with this many fighters: {@link #HEALTH}, and {@link #HEALTH_PER_FIGHTER} more for each
+     * after the first. The game caps any mob's max health at 1024, so the extra isn't added to its health: instead each
+     * blow takes a smaller share of it (see {@link #toll}), which comes to the same fight and the same boss bar.
+     */
+    public double healthWorth() {
+        return HEALTH + HEALTH_PER_FIGHTER * (fighters - 1);
+    }
+
+    /** The share of a blow that lands, for the fighters it has measured: all of it for one, 800/2000 for four. */
+    float toll() {
+        return (float) (HEALTH / healthWorth());
     }
 
     /** Left alone, it mends a little each second, never past the top of the phase it has reached. */
@@ -523,10 +528,7 @@ public class Abaddon extends Monster {
         spots.clear();
         // More fighters arrived since it woke: it grows to meet them (never shrinks).
         int now = Mth.clamp(fighting.size(), 1, MAX_FIGHTERS);
-        if (now > fighters) {
-            fighters = now;
-            scaleHealth(fighters, false);
-        }
+        if (now > fighters) fighters = now;
         Vec3 c = centre();
         if (phase() == WHEELS) {
             // Eclipse: a scream, and the light goes out.

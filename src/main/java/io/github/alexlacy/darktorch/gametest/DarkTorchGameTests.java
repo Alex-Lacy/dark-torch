@@ -300,35 +300,49 @@ public final class DarkTorchGameTests {
     /**
      * The point of darkness on the server: vanilla's own monster spawn rule (Monster.isDarkEnoughToSpawn, the check
      * natural spawning and spawners use) passes beside a dark block under the open sky, and stops passing when the
-     * block goes. Done high above the test so no other test's darkness or micro sun reaches it.
+     * block goes. Done well above the test so no other test's darkness reaches it, and held back while another
+     * test's micro sun is shining (its light reaches 39 blocks, and outshines darkness).
      */
     static void monstersSpawnInDarkness(GameTestHelper helper) {
         var level = helper.getLevel();
-        BlockPos block = helper.absolutePos(new BlockPos(1, 1, 1)).above(64), beside = block.above(), beyond = block.above(9);
+        BlockPos block = helper.absolutePos(new BlockPos(1, 1, 1)).above(20), beside = block.above(), beyond = block.above(9);
         DarknessField field = DarknessField.of(level);
-        boolean day = level.getSkyDarken() <= 4;
-        int skyBefore = level.getBrightness(LightLayer.SKY, beside);
-        check(helper, field.at(beside) == 0 && field.sunAt(beside) == 0, "nothing else should reach this high");
-        if (day) check(helper, skyBefore == 15 && !darkEnough(level, beside), "by day the open sky should be too bright for monsters (sky light "
-                + skyBefore + ", sky darkening " + level.getSkyDarken() + ")");
-        level.setBlock(block, ModBlocks.DARK_GLOWSTONE.get().defaultBlockState(), 3);
-        helper.runAfterDelay(5, () -> {
-            try {
-                check(helper, field.at(beside) == 14, "beside dark glowstone should hold 14 darkness, held " + field.at(beside));
-                int sky = level.getBrightness(LightLayer.SKY, beside);
-                check(helper, sky == Math.max(0, skyBefore - 14), "sky light " + skyBefore + " less 14 darkness should read "
-                        + Math.max(0, skyBefore - 14) + " to the server, read " + sky);
-                check(helper, darkEnough(level, beside), "monsters should be able to spawn beside dark glowstone, even under the midday sky");
-                if (day) check(helper, !darkEnough(level, beyond), "nine blocks away the darkness is too thin for monsters by day");
-            } finally {
-                level.setBlock(block, Blocks.AIR.defaultBlockState(), 3);
-            }
-            helper.runAfterDelay(5, () -> {
-                check(helper, field.at(beside) == 0, "the darkness should go with the block");
-                if (day) check(helper, !darkEnough(level, beside), "with the dark block gone, the sky should be too bright for monsters again");
-                helper.succeed();
-            });
+        check(helper, !level.isOutsideBuildHeight(beyond), "the test needs room overhead, y " + beyond.getY() + " is outside the world");
+        whenSunless(helper, field, beside, 10, () -> {
+            boolean day = level.getSkyDarken() <= 4;
+            int skyBefore = level.getBrightness(LightLayer.SKY, beside);
+            check(helper, field.at(beside) == 0, "nothing else should darken this spot, something cast " + field.at(beside));
+            if (day) check(helper, skyBefore == 15 && !darkEnough(level, beside), "by day the open sky should be too bright for monsters (sky light "
+                    + skyBefore + ", sky darkening " + level.getSkyDarken() + ")");
+            level.setBlock(block, ModBlocks.DARK_GLOWSTONE.get().defaultBlockState(), 3);
+            helper.runAfterDelay(5, () -> whenSunless(helper, field, beside, 10, () -> {
+                try {
+                    check(helper, field.at(beside) == 14, "beside dark glowstone should hold 14 darkness, held " + field.at(beside)
+                            + " (block there: " + level.getBlockState(block) + ")");
+                    int sky = level.getBrightness(LightLayer.SKY, beside);
+                    check(helper, sky == Math.max(0, skyBefore - 14), "sky light " + skyBefore + " less 14 darkness should read "
+                            + Math.max(0, skyBefore - 14) + " to the server, read " + sky);
+                    boolean dark = darkEnough(level, beside);
+                    DarkTorchMod.LOGGER.info("Spawn check beside dark glowstone: sky light {} to {}, sky darkening {}, monsters can spawn: {}",
+                            skyBefore, sky, level.getSkyDarken(), dark);
+                    check(helper, dark, "monsters should be able to spawn beside dark glowstone, even under the midday sky");
+                    if (day) check(helper, !darkEnough(level, beyond), "nine blocks away the darkness is too thin for monsters by day");
+                } finally {
+                    level.setBlock(block, Blocks.AIR.defaultBlockState(), 3);
+                }
+                helper.runAfterDelay(5, () -> whenSunless(helper, field, beside, 10, () -> {
+                    check(helper, field.at(beside) == 0, "the darkness should go with the block");
+                    if (day) check(helper, !darkEnough(level, beside), "with the dark block gone, the sky should be too bright for monsters again");
+                    helper.succeed();
+                }));
+            }));
         });
+    }
+
+    /** Runs the body once no micro sun (another test's) lights the spot, looking again every few ticks. */
+    private static void whenSunless(GameTestHelper helper, DarknessField field, BlockPos pos, int tries, Runnable body) {
+        if (field.sunAt(pos) > 0 && tries > 0) helper.runAfterDelay(5, () -> whenSunless(helper, field, pos, tries - 1, body));
+        else body.run();
     }
 
     /** Vanilla's monster light rule has dice in it: true if it passes at least once in a good many rolls. */
@@ -371,22 +385,31 @@ public final class DarkTorchGameTests {
         helper.succeed();
     }
 
-    /** Joining late doesn't keep it small: each new player to hurt it makes it grow at once, keeping its share of health. */
+    /**
+     * Joining late doesn't keep it small: each new player to hurt it makes it grow at once. Minecraft caps max health
+     * at 1024, so the growth is in how much of each blow lands: its bar and its share of health stay as they were.
+     */
     static void abaddonGrows(GameTestHelper helper) {
+        var level = helper.getLevel();
         var boss = fightingAbaddon(helper, helper.absolutePos(new BlockPos(1, 1, 1)));
         try {
             float one = (float) io.github.alexlacy.darktorch.endgame.Abaddon.HEALTH, more = (float) io.github.alexlacy.darktorch.endgame.Abaddon.HEALTH_PER_FIGHTER;
-            boss.setHealth(one * 0.9f);
+            check(helper, boss.getMaxHealth() == one, "its own health should be " + one + ", was " + boss.getMaxHealth());
             boss.noteDamager(java.util.UUID.randomUUID());
-            check(helper, boss.getMaxHealth() == one, "one attacker is what it was measured for, max health was " + boss.getMaxHealth());
+            check(helper, boss.fighterCount() == 1 && boss.healthWorth() == one, "one attacker is what it was measured for");
             java.util.UUID second = java.util.UUID.randomUUID();
             boss.noteDamager(second);
-            check(helper, boss.getMaxHealth() == one + more && boss.fighterCount() == 2, "a second attacker should add " + more + " health, max was " + boss.getMaxHealth());
-            check(helper, Math.abs(boss.getHealth() - (one + more) * 0.9f) < 0.01f, "it should keep its share of health as it grows, had " + boss.getHealth());
             boss.noteDamager(second);
-            check(helper, boss.getMaxHealth() == one + more, "the same attacker twice counts once");
+            check(helper, boss.fighterCount() == 2 && boss.healthWorth() == one + more, "a second attacker (counted once) should make its health worth "
+                    + (one + more) + ", was " + boss.healthWorth());
+            check(helper, boss.getHealth() == one, "growing shouldn't change its share of health, had " + boss.getHealth());
+            // A 30 point blow that armor doesn't soften takes 30 off one fighter's boss, and 30 x 800/1200 = 20 off two fighters'.
+            boss.hurtServer(level, level.damageSources().generic(), 30f);
+            float lost = one - boss.getHealth();
+            check(helper, Math.abs(lost - 30f * one / (one + more)) < 0.01f, "with two fighters a 30 blow should take 20, took " + lost);
             for (int i = 0; i < 6; i++) boss.noteDamager(java.util.UUID.randomUUID());
             check(helper, boss.fighterCount() == io.github.alexlacy.darktorch.endgame.Abaddon.MAX_FIGHTERS, "it stops growing at " + io.github.alexlacy.darktorch.endgame.Abaddon.MAX_FIGHTERS + " fighters");
+            check(helper, boss.getMaxHealth() <= 1024f, "its own max health must stay under the game's cap of 1024");
         } finally {
             boss.discard();
         }
