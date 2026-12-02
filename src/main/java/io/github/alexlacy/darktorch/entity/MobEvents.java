@@ -27,26 +27,37 @@ public final class MobEvents {
     private MobEvents() {}
 
     public static void register(IEventBus gameBus) {
-        gameBus.addListener(MobEvents::finalizeSpawn);
+        // Low priority: another mod's swap for the same spawn (Dominion's biome token mobs) goes first, and wins.
+        gameBus.addListener(net.neoforged.bus.api.EventPriority.LOW, MobEvents::finalizeSpawn);
         gameBus.addListener(MobEvents::detonate);
         gameBus.addListener(MobEvents::tick);
     }
 
+    private static final net.minecraft.resources.Identifier VANILLA_SHEEP = net.minecraft.resources.Identifier.withDefaultNamespace("sheep"),
+            VANILLA_CREEPER = net.minecraft.resources.Identifier.withDefaultNamespace("creeper");
+
     private static void finalizeSpawn(FinalizeSpawnEvent event) {
         EntitySpawnReason reason = event.getSpawnType();
         if (reason != EntitySpawnReason.NATURAL && reason != EntitySpawnReason.CHUNK_GENERATION) return;
+        // Something else has already swapped this spawn for a mob of its own: one spawn, one mob.
+        if (event.isSpawnCancelled()) return;
         Mob mob = event.getEntity();
+        // Only the vanilla sheep and creeper themselves: another mod's mob built on the same class (Dominion's
+        // token creepers are plain Creepers of their own type) is never swapped away.
+        var typeId = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
+        boolean sheep = typeId.equals(VANILLA_SHEEP), creeper = typeId.equals(VANILLA_CREEPER);
+        if (!sheep && !creeper) return;
         ServerLevelAccessor level = event.getLevel();
         BlockPos pos = mob.blockPosition();
         var random = mob.getRandom();
         EntityType<? extends Mob> swap = null;
-        if (mob.getClass() == net.minecraft.world.entity.animal.sheep.Sheep.class) {
+        if (sheep) {
             boolean gloom = level.getBiome(pos).is(Biomes.DARK_FOREST) || level.getBiome(pos).is(Biomes.PALE_GARDEN);
             double k = gloom ? 4 : 1;
             double roll = random.nextDouble();
             if (roll < ModConfigs.ABYSSAL_SHEEP_CHANCE.get() * k) swap = ModEntities.ABYSSAL_SHEEP.get();
             else if (roll < (ModConfigs.ABYSSAL_SHEEP_CHANCE.get() + ModConfigs.DARK_SHEEP_CHANCE.get()) * k) swap = ModEntities.DARK_SHEEP.get();
-        } else if (mob.getClass() == net.minecraft.world.entity.monster.Creeper.class) {
+        } else {
             double roll = random.nextDouble();
             if (pos.getY() < 0 && roll < ModConfigs.ABYSSAL_CREEPER_CHANCE.get()) swap = ModEntities.ABYSSAL_CREEPER.get();
             else if (random.nextDouble() < ModConfigs.DARK_CREEPER_CHANCE.get()) swap = ModEntities.DARK_CREEPER.get();

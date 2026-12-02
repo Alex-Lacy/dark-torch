@@ -60,6 +60,11 @@ public final class DarkTorchGameTests {
         add(event, env, "micro_sun_lights_its_zone", DarkTorchGameTests::microSun);
         add(event, env, "abaddon_answers_the_summons", DarkTorchGameTests::abaddon);
         add(event, env, "abaddon_phases_hold_and_shield", DarkTorchGameTests::abaddonPhases);
+        add(event, env, "monsters_can_spawn_in_darkness", 200, DarkTorchGameTests::monstersSpawnInDarkness);
+        add(event, env, "abaddon_shrugs_off_distant_attackers", DarkTorchGameTests::abaddonRange);
+        add(event, env, "abaddon_grows_with_each_new_attacker", DarkTorchGameTests::abaddonGrows);
+        add(event, env, "abaddon_mends_when_left_alone", 300, DarkTorchGameTests::abaddonMends);
+        add(event, env, "abaddon_gaze_follows_longer_in_judgement", DarkTorchGameTests::abaddonGazeLock);
         add(event, env, "condenser_makes_universal_essence", DarkTorchGameTests::condenser);
         add(event, env, "solar_blade_sets_alight", DarkTorchGameTests::solarBlade);
         add(event, env, "dark_waters_spread_like_water", DarkTorchGameTests::watersSpread);
@@ -71,8 +76,12 @@ public final class DarkTorchGameTests {
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
+        add(event, env, name, 100, body);
+    }
+
+    private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, int maxTicks, Consumer<GameTestHelper> body) {
         TestData<Holder<TestEnvironmentDefinition<?>>> data = new TestData<>(
-                env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 100, 0, true, Rotation.NONE, false, 1, 1, false, 0);
+                env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), maxTicks, 0, true, Rotation.NONE, false, 1, 1, false, 0);
         event.registerTest(DarkTorchMod.id(name), new Instance(data, name, body));
     }
 
@@ -285,6 +294,180 @@ public final class DarkTorchGameTests {
                 boss.watchers(level).forEach(net.minecraft.world.entity.Entity::discard);
                 boss.discard();
             }
+            helper.succeed();
+        });
+    }
+
+    /**
+     * The point of darkness on the server: vanilla's own monster spawn rule (Monster.isDarkEnoughToSpawn, the check
+     * natural spawning and spawners use) passes beside a dark block under the open sky, and stops passing when the
+     * block goes. Done well above the test so no other test's darkness reaches it, and held back while another
+     * test's micro sun is shining (its light reaches 39 blocks, and outshines darkness).
+     */
+    static void monstersSpawnInDarkness(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos block = helper.absolutePos(new BlockPos(1, 1, 1)).above(20), beside = block.above(), beyond = block.above(9);
+        DarknessField field = DarknessField.of(level);
+        check(helper, !level.isOutsideBuildHeight(beyond), "the test needs room overhead, y " + beyond.getY() + " is outside the world");
+        whenSunless(helper, field, beside, 10, () -> {
+            boolean day = level.getSkyDarken() <= 4;
+            int skyBefore = level.getBrightness(LightLayer.SKY, beside);
+            check(helper, field.at(beside) == 0, "nothing else should darken this spot, something cast " + field.at(beside));
+            if (day) check(helper, skyBefore == 15 && !darkEnough(level, beside), "by day the open sky should be too bright for monsters (sky light "
+                    + skyBefore + ", sky darkening " + level.getSkyDarken() + ")");
+            level.setBlock(block, ModBlocks.DARK_GLOWSTONE.get().defaultBlockState(), 3);
+            // The light engine works off-thread, and needs a moment to fill in the sky light of a section that has just
+            // got its first block: wait until it has, so the darkness is measured against real stored light.
+            helper.runAfterDelay(5, () -> whenLit(helper, field, beside, 16, () -> {
+                try {
+                    check(helper, field.at(beside) == 14, "beside dark glowstone should hold 14 darkness, held " + field.at(beside)
+                            + " (block there: " + level.getBlockState(block) + ")");
+                    int stored = storedSky(level, beside, skyBefore);
+                    int sky = level.getBrightness(LightLayer.SKY, beside);
+                    check(helper, sky == Math.max(0, stored - 14), "stored sky light " + stored + " less 14 darkness should read "
+                            + Math.max(0, stored - 14) + " to the server, read " + sky);
+                    boolean dark = darkEnough(level, beside);
+                    DarkTorchMod.LOGGER.info("Spawn check beside dark glowstone: stored sky light {} reads {}, sky darkening {}, monsters can spawn: {}",
+                            stored, sky, level.getSkyDarken(), dark);
+                    check(helper, dark, "monsters should be able to spawn beside dark glowstone, even under the midday sky");
+                    // (The test world's light engine doesn't always finish its sums, so "too bright" is only asked where it stored enough light.)
+                    if (day && storedSky(level, beyond, 15) - field.at(beyond) > 7)
+                        check(helper, !darkEnough(level, beyond), "nine blocks away the darkness is too thin for monsters by day");
+                } finally {
+                    level.setBlock(block, Blocks.AIR.defaultBlockState(), 3);
+                }
+                helper.runAfterDelay(5, () -> whenSunless(helper, field, beside, 10, () -> {
+                    check(helper, field.at(beside) == 0, "the darkness should go with the block");
+                    if (day && storedSky(level, beside, 15) > 7)
+                        check(helper, !darkEnough(level, beside), "with the dark block gone, the sky should be too bright for monsters again");
+                    helper.succeed();
+                }));
+            }));
+        });
+    }
+
+    /** Sky light straight from the light engine's storage, without Dark Torch's adjustment (or the fallback where nothing is stored). */
+    private static int storedSky(net.minecraft.server.level.ServerLevel level, BlockPos p, int fallback) {
+        var layer = level.getLightEngine().getLayerListener(LightLayer.SKY).getDataLayerData(net.minecraft.core.SectionPos.of(p));
+        return layer == null ? fallback : layer.get(p.getX() & 15, p.getY() & 15, p.getZ() & 15);
+    }
+
+    /** Runs the body once no micro sun shines on the spot and the light engine has stored its sky light (or the tries run out). */
+    private static void whenLit(GameTestHelper helper, DarknessField field, BlockPos pos, int tries, Runnable body) {
+        if (tries > 0 && (field.sunAt(pos) > 0 || storedSky(helper.getLevel(), pos, 15) < 15)) helper.runAfterDelay(5, () -> whenLit(helper, field, pos, tries - 1, body));
+        else body.run();
+    }
+
+    /** Runs the body once no micro sun (another test's) lights the spot, looking again every few ticks. */
+    private static void whenSunless(GameTestHelper helper, DarknessField field, BlockPos pos, int tries, Runnable body) {
+        if (field.sunAt(pos) > 0 && tries > 0) helper.runAfterDelay(5, () -> whenSunless(helper, field, pos, tries - 1, body));
+        else body.run();
+    }
+
+    /** Vanilla's monster light rule has dice in it: true if it passes at least once in a good many rolls. */
+    private static boolean darkEnough(net.minecraft.server.level.ServerLevel level, BlockPos pos) {
+        var random = net.minecraft.util.RandomSource.create(20261202L);
+        for (int i = 0; i < 64; i++) if (net.minecraft.world.entity.monster.Monster.isDarkEnoughToSpawn(level, pos, random)) return true;
+        return false;
+    }
+
+    private static io.github.alexlacy.darktorch.endgame.Abaddon fightingAbaddon(GameTestHelper helper, BlockPos at) {
+        var level = helper.getLevel();
+        var boss = io.github.alexlacy.darktorch.endgame.Endgame.ABADDON.get().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+        boss.setPos(at.getX() + 0.5, at.getY() + 4, at.getZ() + 0.5);
+        boss.setSanctum(at);
+        level.addFreshEntity(boss);
+        boss.forcePhase(io.github.alexlacy.darktorch.endgame.Abaddon.WHEELS);
+        return boss;
+    }
+
+    /** No sniping: an attacker outside the range Abaddon counts fighters in (where nothing of its is aimed) can't hurt it. */
+    static void abaddonRange(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1));
+        var boss = fightingAbaddon(helper, at);
+        var type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace("zombie"));
+        LivingEntity attacker = (LivingEntity) helper.spawn(type, new BlockPos(1, 1, 1));
+        try {
+            float full = boss.getHealth();
+            // The Sanctum is what range is measured from: put it far from the attacker, and the same blow does nothing.
+            boss.setSanctum(at.offset((int) io.github.alexlacy.darktorch.endgame.Abaddon.FIGHTER_RANGE + 10, 0, 0));
+            check(helper, !boss.hurtServer(level, level.damageSources().mobAttack(attacker), 10f) && boss.getHealth() == full,
+                    "a blow from outside the fight should do nothing");
+            boss.setSanctum(at);
+            check(helper, boss.hurtServer(level, level.damageSources().mobAttack(attacker), 10f) && boss.getHealth() < full,
+                    "the same blow from inside the fight should land");
+        } finally {
+            attacker.discard();
+            boss.discard();
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Joining late doesn't keep it small: each new player to hurt it makes it grow at once. Minecraft caps max health
+     * at 1024, so the growth is in how much of each blow lands: its bar and its share of health stay as they were.
+     */
+    static void abaddonGrows(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var boss = fightingAbaddon(helper, helper.absolutePos(new BlockPos(1, 1, 1)));
+        try {
+            float one = (float) io.github.alexlacy.darktorch.endgame.Abaddon.HEALTH, more = (float) io.github.alexlacy.darktorch.endgame.Abaddon.HEALTH_PER_FIGHTER;
+            check(helper, boss.getMaxHealth() == one, "its own health should be " + one + ", was " + boss.getMaxHealth());
+            boss.noteDamager(java.util.UUID.randomUUID());
+            check(helper, boss.fighterCount() == 1 && boss.healthWorth() == one, "one attacker is what it was measured for");
+            java.util.UUID second = java.util.UUID.randomUUID();
+            boss.noteDamager(second);
+            boss.noteDamager(second);
+            check(helper, boss.fighterCount() == 2 && boss.healthWorth() == one + more, "a second attacker (counted once) should make its health worth "
+                    + (one + more) + ", was " + boss.healthWorth());
+            check(helper, boss.getHealth() == one, "growing shouldn't change its share of health, had " + boss.getHealth());
+            // A 30 point blow that armor doesn't soften takes 30 off one fighter's boss, and 30 x 800/1200 = 20 off two fighters'.
+            boss.hurtServer(level, level.damageSources().generic(), 30f);
+            float lost = one - boss.getHealth();
+            check(helper, Math.abs(lost - 30f * one / (one + more)) < 0.01f, "with two fighters a 30 blow should take 20, took " + lost);
+            for (int i = 0; i < 6; i++) boss.noteDamager(java.util.UUID.randomUUID());
+            check(helper, boss.fighterCount() == io.github.alexlacy.darktorch.endgame.Abaddon.MAX_FIGHTERS, "it stops growing at " + io.github.alexlacy.darktorch.endgame.Abaddon.MAX_FIGHTERS + " fighters");
+            check(helper, boss.getMaxHealth() <= 1024f, "its own max health must stay under the game's cap of 1024");
+        } finally {
+            boss.discard();
+        }
+        helper.succeed();
+    }
+
+    /** In Judgement the gaze keeps following until 2 ticks before it fires, so walking no longer slips it. */
+    static void abaddonGazeLock(GameTestHelper helper) {
+        var boss = fightingAbaddon(helper, helper.absolutePos(new BlockPos(1, 1, 1)));
+        try {
+            int early = boss.gazeLock();
+            boss.forcePhase(io.github.alexlacy.darktorch.endgame.Abaddon.JUDGEMENT);
+            int late = boss.gazeLock();
+            check(helper, early == 25 && late == 28, "the gaze should lock at tick 25 of 30, and at 28 in Judgement; locked at " + early + " and " + late);
+        } finally {
+            boss.discard();
+        }
+        helper.succeed();
+    }
+
+    /** No wearing it down by stepping out: with nobody fighting it mends, slowly, after a grace period. */
+    static void abaddonMends(GameTestHelper helper) {
+        var boss = fightingAbaddon(helper, helper.absolutePos(new BlockPos(1, 1, 1)));
+        float start = boss.getMaxHealth() * 0.8f;
+        boss.setHealth(start);
+        int grace = io.github.alexlacy.darktorch.endgame.Abaddon.MEND_AFTER;
+        // Held where it is: left to hover it drifts off round its Sanctum, out of the chunks the test keeps ticking, and stops.
+        double x = boss.getX(), y = boss.getY(), z = boss.getZ();
+        for (int t = 1; t < grace + 70; t++) helper.runAfterDelay(t, () -> boss.setPos(x, y, z));
+        helper.runAfterDelay(grace - 40, () -> {
+            if (boss.getHealth() != start) {
+                boss.discard();
+                throw helper.assertionException(Component.literal("it shouldn't mend during the grace period, health went " + start + " to " + boss.getHealth()));
+            }
+        });
+        helper.runAfterDelay(grace + 70, () -> {
+            float now = boss.getHealth();
+            boss.discard();
+            check(helper, now > start && now <= start + boss.getMaxHealth() * 0.05f, "left alone it should mend a little, health went " + start + " to " + now);
             helper.succeed();
         });
     }

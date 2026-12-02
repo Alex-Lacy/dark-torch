@@ -1,8 +1,9 @@
-net/minecraft/world/item/crafting/Ingredient
-mezz/jei/api/gui/builder/IIngredientAcceptor
-net/minecraft/world/item/ItemStackTemplate
-net/minecraft/world/level/block/state/properties/IntegerProperty
-net/minecraft/world/Containers
-net/minecraft/world/item/crafting/CraftingRecipe
-net/minecraft/world/item/crafting/CustomRecipe
-net/minecraft/world/item/crafting/ShapelessRecipe
+grep:net/minecraft/world/entity/LivingEntity:FallFlying|Gliding|glid
+grep:net/minecraft/world/entity/player/Player:FallFlying|Gliding|glid|Abilities|sendOverlayMessage
+grep:net/minecraft/world/entity/Entity:FallFlying|Gliding|setSharedFlag
+net/minecraft/world/entity/player/Abilities
+grep:net/minecraft/world/phys/EntityHitResult:getEntity
+grep:net/minecraft/world/damagesource/DamageSources:indirectMagic|magic
+grep:net/minecraft/world/entity/projectile/hurtingprojectile/SmallFireball:onHit
+mfull:net/minecraft/world/entity/projectile/hurtingprojectile/SmallFireball:onHitEntity
+grep:net/neoforged/neoforge/event/entity/ProjectileImpactEvent:public

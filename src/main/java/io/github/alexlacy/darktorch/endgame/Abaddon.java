@@ -69,8 +69,11 @@ import java.util.UUID;
  * <li><b>Judgement</b> (30% to 0%): Sunfall (marked spots, pillars of fire, then Exhausted and
  *     vulnerable), Abyssal Pull, and three gazes at once.</li>
  * </ul>
- * Health scales with the fighters present; phases are gated (a big hit can't skip one); after ten
- * minutes it enrages. If everyone leaves for a minute it ascends and gives the Micro Sun back.
+ * Health scales with the fighters present, by taking a smaller share of each blow (and at once when someone new
+ * lands a hit); phases are
+ * gated (a big hit can't skip one); after ten minutes it enrages. Nothing hurts it from outside the range
+ * it counts fighters in. Left alone it slowly mends, and if everyone leaves for a minute it ascends and
+ * gives the Micro Sun back.
  */
 public class Abaddon extends Monster {
     // ---- Tuning ----
@@ -81,6 +84,11 @@ public class Abaddon extends Monster {
     public static final float ECLIPSE_AT = 0.65f, SECOND_WATCH_AT = 0.45f, JUDGEMENT_AT = 0.30f;
     public static final float SHIELD_TAKEN = 0.25f, WINDOW_TAKEN = 1.5f, SOLAR_BONUS = 1.5f;
     public static final int AWAKEN_TICKS = 100, TRANSITION_TICKS = 60, DEATH_TICKS = 100, WIPE_TICKS = 1200, ENRAGE_AT = 12000;
+    /**
+     * The magic half of an Ember Wheel fireball (the fireball's own 5 points are fire): it lands first, and the fire
+     * then adds only what it has over it, so a hit is still about 5 in all but Fire Resistance stops only half.
+     */
+    public static final float EMBER_MAGIC = 2.5f;
     public static final float GAZE_DAMAGE = 8f, WAVE_DAMAGE = 9f, SUNFALL_DAMAGE = 12f, PULL_DAMAGE = 4f, IMPACT_DAMAGE = 10f, RIM_DAMAGE = 3f;
     /** Every attack hits harder as the fight goes on: by phase (Wheels, Eclipse, Judgement), and more again enraged. */
     public static final float[] PHASE_FURY = {1.0f, 1.0f, 1.35f, 1.7f};
@@ -91,6 +99,13 @@ public class Abaddon extends Monster {
     public static final double RIM_REACH = 4.2;
     public static final int LEAVE_TICKS = 80;
     public static final int BASE_CORES = 2, MAX_CORES = 6, XP = 1500;
+    /**
+     * Left alone (nobody fighting within range), it starts to mend after this many ticks, by this share of its full
+     * health a second, up to the top of the phase it is in. So stepping out to eat and coming back is not a way to
+     * wear it down. (It still leaves altogether after {@link #WIPE_TICKS}.)
+     */
+    public static final int MEND_AFTER = 200;
+    public static final float MEND_PER_SECOND = 0.005f;
 
     // ---- Phases and actions (synced, so the renderer can show every tell) ----
     public static final int AWAKENING = 0, WHEELS = 1, ECLIPSE = 2, JUDGEMENT = 3;
@@ -229,11 +244,18 @@ public class Abaddon extends Monster {
                     level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.HOSTILE, 1.5f, 0.5f);
                 return false;
             }
+            // Whoever strikes it has to be in the fight: from outside the range it counts fighters in (where none of
+            // its attacks are aimed) nothing lands, so it can't be sniped from a safe distance.
+            if (outOfTheFight(source.getEntity())) {
+                if (source.getEntity() instanceof Player)
+                    level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.HOSTILE, 1.5f, 0.5f);
+                return false;
+            }
             if (source.is(DamageTypeTags.IS_FIRE) || source.is(DamageTypeTags.IS_FALL) || source.is(DamageTypeTags.IS_DROWNING)
                     || source.is(DamageTypeTags.IS_FREEZING) || source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.WITHER)
                     || source.is(DamageTypes.CRAMMING) || source.getEntity() == this || source.getEntity() instanceof WatchingEye)
                 return false;
-            amount = Math.min(amount, MAX_HIT);
+            amount = Math.min(amount, MAX_HIT) * toll();
             if (shielded()) {
                 amount *= SHIELD_TAKEN;
                 Vec3 c = centre();
@@ -250,8 +272,25 @@ public class Abaddon extends Monster {
         } finally {
             gateOff = false;
         }
-        if (hurt && source.getEntity() instanceof ServerPlayer player) damagers.add(player.getUUID());
+        if (hurt && source.getEntity() instanceof ServerPlayer player) noteDamager(player.getUUID());
         return hurt;
+    }
+
+    /** True for an attacker standing outside the range fighters are counted in (never for damage with no attacker). */
+    private boolean outOfTheFight(@org.jspecify.annotations.Nullable Entity attacker) {
+        if (attacker == null || sanctum == null) return false;
+        return attacker.distanceToSqr(Vec3.atCenterOf(sanctum)) >= FIGHTER_RANGE * FIGHTER_RANGE;
+    }
+
+    /**
+     * Records a player who has hurt it (for the rewards), and grows to meet them at once if that makes more
+     * fighters than it has measured so far: waiting out of range while it wakes, then joining in, doesn't
+     * keep it at one fighter's health.
+     */
+    public void noteDamager(UUID player) {
+        if (!damagers.add(player)) return;
+        int now = Mth.clamp(damagers.size(), 1, MAX_FIGHTERS);
+        if (now > fighters && phase() != AWAKENING) fighters = now;
     }
 
     /** Phase gates: no single blow carries it past a phase it hasn't yet entered. */
@@ -286,6 +325,7 @@ public class Abaddon extends Monster {
                 ascend(level);
                 return;
             }
+            if (noFighterTicks > MEND_AFTER && noFighterTicks % 20 == 0) mend(level);
         } else noFighterTicks = 0;
         actionTicks++;
         if (phase() == AWAKENING) {
@@ -297,6 +337,7 @@ public class Abaddon extends Monster {
         int cool = enraged() ? 2 : 1;
         gazeCd -= cool; emberCd -= cool; fallCd -= cool; sunCd -= cool; pullCd -= cool;
 
+        clipWings(fighting);
         LivingEntity target = nearest(fighting);
         if (target != null) face(target);
         tickWaves(level);
@@ -329,6 +370,35 @@ public class Abaddon extends Monster {
             default -> setAction(IDLE);
         }
         steer(target);
+    }
+
+    /**
+     * No wings near it: while it fights, the light that carries Divine Wings and the lift under an elytra both fail
+     * for everyone in the fight, so its shockwaves, Sunfall and dive can't be sat out in the air.
+     */
+    private void clipWings(List<ServerPlayer> fighting) {
+        for (ServerPlayer p : fighting) {
+            boolean fell = false;
+            if (p.isFallFlying()) {
+                p.stopFallFlying();
+                fell = true;
+            }
+            if (p.getAbilities().flying) {
+                p.getAbilities().flying = false;
+                p.onUpdateAbilities();
+                fell = true;
+            }
+            if (fell) p.sendOverlayMessage(Component.translatable("message.darktorch.abaddon_grounds"));
+        }
+    }
+
+    /** An Ember Wheel fireball striking something living: its magic half lands before the fire does. */
+    static void emberHit(net.neoforged.neoforge.event.entity.ProjectileImpactEvent event) {
+        if (!(event.getProjectile() instanceof SmallFireball ball) || !(ball.level() instanceof ServerLevel level)) return;
+        if (!(ball.getOwner() instanceof Abaddon boss)) return;
+        if (!(event.getRayTraceResult() instanceof net.minecraft.world.phys.EntityHitResult hit) || !(hit.getEntity() instanceof LivingEntity struck)) return;
+        if (struck instanceof Abaddon || struck instanceof WatchingEye) return;
+        struck.hurtServer(level, level.damageSources().indirectMagic(ball, boss), boss.fury(EMBER_MAGIC));
     }
 
     private List<ServerPlayer> fighters(ServerLevel level) {
@@ -416,7 +486,9 @@ public class Abaddon extends Monster {
         // The wheels open, burning out a hollow round the Sanctum, it takes the measure of whoever came, and the fight begins.
         carve(level);
         fighters = Mth.clamp(fighting.size(), 1, MAX_FIGHTERS);
-        scaleHealth(fighters, true);
+        gateOff = true;
+        setHealth(getMaxHealth());
+        gateOff = false;
         entityData.set(DATA_PHASE, WHEELS);
         setAction(IDLE);
         level.playSound(null, c.x, c.y, c.z, SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 4f, 0.7f);
@@ -460,13 +532,29 @@ public class Abaddon extends Monster {
         if (burned > 0) level.playSound(null, c.getX(), c.getY(), c.getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 4f, 0.6f);
     }
 
-    private void scaleHealth(int count, boolean fill) {
-        double max = HEALTH + HEALTH_PER_FIGHTER * (count - 1);
-        float frac = getHealth() / getMaxHealth();
-        getAttribute(Attributes.MAX_HEALTH).setBaseValue(max);
-        gateOff = true;
-        setHealth(fill ? getMaxHealth() : frac * getMaxHealth());
-        gateOff = false;
+    /**
+     * What its health is worth with this many fighters: {@link #HEALTH}, and {@link #HEALTH_PER_FIGHTER} more for each
+     * after the first. The game caps any mob's max health at 1024, so the extra isn't added to its health: instead each
+     * blow takes a smaller share of it (see {@link #toll}), which comes to the same fight and the same boss bar.
+     */
+    public double healthWorth() {
+        return HEALTH + HEALTH_PER_FIGHTER * (fighters - 1);
+    }
+
+    /** The share of a blow that lands, for the fighters it has measured: all of it for one, 800/2000 for four. */
+    float toll() {
+        return (float) (HEALTH / healthWorth());
+    }
+
+    /** Left alone, it mends a little each second, never past the top of the phase it has reached. */
+    private void mend(ServerLevel level) {
+        if (phase() == AWAKENING || action() == TRANSITION || !isAlive()) return;
+        float max = getMaxHealth();
+        float top = phase() == WHEELS ? max : (phase() == ECLIPSE ? ECLIPSE_AT : JUDGEMENT_AT) * max;
+        if (getHealth() >= top) return;
+        setHealth(Math.min(top, getHealth() + MEND_PER_SECOND * max));
+        Vec3 c = centre();
+        level.sendParticles(ParticleTypes.END_ROD, c.x, c.y, c.z, 12, 1.2, 1.5, 1.2, 0.02);
     }
 
     private void beginTransition(ServerLevel level, List<ServerPlayer> fighting) {
@@ -475,10 +563,7 @@ public class Abaddon extends Monster {
         spots.clear();
         // More fighters arrived since it woke: it grows to meet them (never shrinks).
         int now = Mth.clamp(fighting.size(), 1, MAX_FIGHTERS);
-        if (now > fighters) {
-            fighters = now;
-            scaleHealth(fighters, false);
-        }
+        if (now > fighters) fighters = now;
         Vec3 c = centre();
         if (phase() == WHEELS) {
             // Eclipse: a scream, and the light goes out.
@@ -503,6 +588,8 @@ public class Abaddon extends Monster {
         if (actionTicks % 4 == 0)
             level.sendParticles(phase() == WHEELS ? ModParticles.VOID_MOTE.get() : ParticleTypes.END_ROD, c.x, c.y, c.z, 10, 3, 3, 3, 0.05);
         if (actionTicks < TRANSITION_TICKS) return;
+        // Each new phase opens as the fight did: whatever has been built round the Sanctum since is burned away again.
+        if (!forced) carve(level);
         if (phase() == WHEELS) {
             entityData.set(DATA_PHASE, ECLIPSE);
             fallCd = 140;
@@ -564,7 +651,7 @@ public class Abaddon extends Monster {
 
     /**
      * Everyone left: it rises slowly into the sky in a column of light and is gone, and the Micro Sun
-     * falls back to the Sanctum.
+     * and the Corrupted Singularity fall back to the Sanctum.
      */
     private void ascend(ServerLevel level) {
         Vec3 c = centre();
@@ -583,6 +670,10 @@ public class Abaddon extends Monster {
         ItemEntity sun = new ItemEntity(level, sanctum.getX() + 0.5, sanctum.getY() + 0.5, sanctum.getZ() + 0.5, new ItemStack(ModBlocks.MICRO_SUN.get()));
         sun.setExtendedLifetime();
         level.addFreshEntity(sun);
+        // The Corrupted Singularity it was called through comes back too: a lost fight costs the time, not the grind.
+        ItemEntity singularity = new ItemEntity(level, sanctum.getX() + 0.5, sanctum.getY() + 0.5, sanctum.getZ() + 0.5, new ItemStack(ModBlocks.CORRUPTED_SINGULARITY.get()));
+        singularity.setExtendedLifetime();
+        level.addFreshEntity(singularity);
         discard();
     }
 
@@ -615,6 +706,13 @@ public class Abaddon extends Monster {
     // ---------------------------------------------------------------- Searing Gaze
 
     static final int GAZE_CHARGE = 30, GAZE_LOCK = 25;
+    /** In Judgement the gaze follows its mark until just before it fires: walking no longer slips it, a sprint or cover does. */
+    static final int GAZE_LOCK_JUDGEMENT = GAZE_CHARGE - 2;
+
+    /** The tick of a gaze's charge at which its aim stops following. */
+    public int gazeLock() {
+        return phase() == JUDGEMENT ? GAZE_LOCK_JUDGEMENT : GAZE_LOCK;
+    }
 
     private void gaze(ServerLevel level, List<ServerPlayer> fighting) {
         if (actionTicks == 1) {
@@ -629,14 +727,14 @@ public class Abaddon extends Monster {
             entityData.set(DATA_GAZE_EYE, getRandom().nextInt(36));
             level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 3f, 1.6f);
         }
-        if (actionTicks < GAZE_LOCK)
+        if (actionTicks < gazeLock())
             for (int i = 0; i < gazeTargets.size(); i++) aims.set(i, chest(gazeTargets.get(i)));
         if (actionTicks % 6 == 0)
             level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 2f, 0.6f + actionTicks / 30f);
         if (actionTicks % 2 == 0)
             for (int i = 0; i < aims.size(); i++) {
                 Vec3 from = rimToward(aims.get(i), i);
-                tracer(level, from, aims.get(i), new DustParticleOptions(GAZE_RED, actionTicks >= GAZE_LOCK ? 1.6f : 0.8f), 0.7);
+                tracer(level, from, aims.get(i), new DustParticleOptions(GAZE_RED, actionTicks >= gazeLock() ? 1.6f : 0.8f), 0.7);
             }
         if (actionTicks < GAZE_CHARGE) return;
         for (int i = 0; i < aims.size(); i++) beam(level, this, rimToward(aims.get(i), i), aims.get(i), fury(GAZE_DAMAGE), 5);
@@ -1085,8 +1183,12 @@ public class Abaddon extends Monster {
 
     // ---------------------------------------------------------------- for the game tests
 
+    /** Set for a boss a test jumped into a phase: it burns no hollow, so tests running beside it keep their blocks. */
+    private boolean forced;
+
     /** Jumps straight into a phase, as if the fight had got there. */
     public void forcePhase(int phase) {
+        forced = true;
         entityData.set(DATA_PHASE, phase);
         setAction(IDLE);
         if (sanctum == null) sanctum = blockPosition();

@@ -41,6 +41,7 @@ public final class EndgameEvents {
         gameBus.addListener(net.neoforged.bus.api.EventPriority.LOW, EndgameEvents::use);
         gameBus.addListener(EndgameEvents::wear);
         gameBus.addListener(BlackoutBlock::impact);
+        gameBus.addListener(Abaddon::emberHit);
         // Clients get the condenser recipes too, so JEI can show them.
         gameBus.addListener((net.neoforged.neoforge.event.OnDatapackSyncEvent e) -> e.sendRecipes(CondensingRecipe.TYPE.get()));
     }

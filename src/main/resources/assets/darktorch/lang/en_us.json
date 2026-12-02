@@ -103,6 +103,7 @@
   "block.darktorch.blasphemous_soil": "Blasphemous Soil",
   "entity.darktorch.abaddon": "Abaddon, the Fallen Ophanim",
   "message.darktorch.condenser_needs": "The condenser takes %s %s at once",
+  "message.darktorch.abaddon_grounds": "Nothing flies before Abaddon",
   "tooltip.darktorch.world_essence": "One of every ore, made one.",
   "tooltip.darktorch.grove_essence": "One of every wood, made one.",
   "tooltip.darktorch.terra_essence": "One of every land, made one.",

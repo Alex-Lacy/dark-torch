@@ -17,6 +17,7 @@ A small share of naturally spawning sheep are dark ones.
 
 - Dark sheep **only breed with their own kind**: a dark sheep with a dark sheep, an abyssal with an abyssal. So dark wool stays scarce.
 - They can't be dyed.
+- The shadow they carry is only for looks, like a held dark torch's: monsters don't spawn in it. (The same goes for dark creepers and for anyone wearing dark armor.)
 
 > **Tip:** Found a pair? Fence them in. A pen of dark sheep is the only renewable source of dark wool.
 
@@ -25,7 +26,7 @@ A small share of naturally spawning sheep are dark ones.
 | | Dark creeper | Abyssal creeper |
 | --- | --- | --- |
 | Spawn chance | 15% of creepers | 3% of creepers, only below y=0 |
-| Fuse | Quicker than a normal creeper | As quick as a dark creeper |
+| Speed | Walks a fifth faster than a normal creeper (same fuse) | As quick as a dark creeper |
 | Blast | Normal size (3) | Bigger (5) |
 | Leaves behind | Dark fire in the crater | Abyssal fire in the crater |
 | Drops | Gunpowder, 1 to 2 Darkness Matter | Gunpowder, 2 to 3 Darkness Matter |

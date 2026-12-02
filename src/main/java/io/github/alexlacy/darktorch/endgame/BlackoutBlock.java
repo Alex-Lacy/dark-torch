@@ -69,8 +69,11 @@ public final class BlackoutBlock extends SingularityBlock {
         if (!(ball.level() instanceof ServerLevel level) || !MARKED.remove(ball)) return;
         HitResult hit = event.getRayTraceResult();
         BlockPos at = hit instanceof BlockHitResult b ? b.getBlockPos().relative(b.getDirection()) : BlockPos.containing(hit.getLocation());
+        // With Dominion, a blackout obeys claims as Dark Torch's fires do: none opens in land the fight isn't in.
+        BlockPos from = ball.getOwner() instanceof Abaddon boss && boss.sanctum() != null ? boss.sanctum() : ball.blockPosition();
         for (BlockPos p : new BlockPos[] {at, at.above()}) {
             if (level.getBlockState(p).isAir()) {
+                if (!io.github.alexlacy.darktorch.compat.Claims.mayAffect(level, from, p)) return;
                 level.setBlockAndUpdate(p, Endgame.BLACKOUT.get().defaultBlockState());
                 return;
             }
