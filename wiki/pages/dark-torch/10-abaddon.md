@@ -38,6 +38,6 @@ If nobody is left fighting for a minute, it leaves. Everything you offered falls
 
 ## Rewards
 
-When it falls, it leaves its gifts at the Sanctum: **Angel Cores** (more for a bigger group), your nether star back, a strange eye, and plenty of experience. Angel Cores make the [angel gear](#dark-torch-angel-gear).
+When it falls, a chest of gifts appears at the Sanctum: **Angel Cores** (a bigger group tends to get more), two or three nether stars, a handful of ender eyes, ender pearls and blaze rods, plenty of experience, and sometimes a strange eye. Angel Cores make the [angel gear](#dark-torch-angel-gear).
 
 Everyone who hit it gets the challenge **Wheels Within Wheels**.

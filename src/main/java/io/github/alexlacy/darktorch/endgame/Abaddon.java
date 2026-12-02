@@ -98,7 +98,21 @@ public class Abaddon extends Monster {
     /** Its burning wheels: anyone this close to its middle is set alight and singed. */
     public static final double RIM_REACH = 4.2;
     public static final int LEAVE_TICKS = 80;
-    public static final int BASE_CORES = 2, MAX_CORES = 6, XP = 1500;
+    public static final int XP = 1500;
+    /**
+     * What it leaves in a chest at the Sanctum when it falls (see {@link #rewardDrops}): one Angel Core, plus one more for each
+     * of the bonus chances, plus one more at the per-fighter chance for each player who hurt it; two nether stars and a chance at a third; a chance at the Eye of the
+     * Ophanim; and a handful of ender eyes, ender pearls and blaze rods, each a uniform roll between its bounds.
+     */
+    public static final int CORES_BASE = 1;
+    public static final float[] BONUS_CORE_CHANCES = {0.75f, 0.5f};
+    public static final float CORE_CHANCE_PER_FIGHTER = 0.5f;
+    public static final int STARS_BASE = 2;
+    public static final float EXTRA_STAR_CHANCE = 0.5f;
+    public static final float EYE_OF_THE_OPHANIM_CHANCE = 0.3f;
+    public static final int ENDER_EYES_MIN = 3, ENDER_EYES_MAX = 10;
+    public static final int ENDER_PEARLS_MIN = 5, ENDER_PEARLS_MAX = 15;
+    public static final int BLAZE_RODS_MIN = 3, BLAZE_RODS_MAX = 7;
     /**
      * Left alone (nobody fighting within range), it starts to mend after this many ticks, by this share of its full
      * health a second, up to the top of the phase it is in. So stepping out to eat and coming back is not a way to
@@ -1076,12 +1090,12 @@ public class Abaddon extends Monster {
         remove(RemovalReason.KILLED);
     }
 
-    /** Angel Cores for everyone who fought (two, plus one a fighter, at most six), the nether star back, the Eye, and the rest. */
+    /**
+     * Its gifts: the experience and Wheels Within Wheels at once, for everyone who hurt it, and the {@link #rewardDrops}
+     * roll in a chest that appears at the Sanctum a moment later (see {@link AbaddonGifts}).
+     */
     private void reward(ServerLevel level, Vec3 c) {
-        int cores = Math.min(MAX_CORES, BASE_CORES + damagers.size());
-        drop(level, new ItemStack(Endgame.ANGEL_CORE.get(), cores), c);
-        drop(level, new ItemStack(Items.NETHER_STAR), c);
-        drop(level, new ItemStack(Endgame.EYE_OF_THE_OPHANIM.get()), c);
+        AbaddonGifts.schedule(level, sanctum, rewardDrops(getRandom(), damagers.size()));
         ExperienceOrb.award(level, c, XP);
         var advancement = level.getServer().getAdvancements().get(DarkTorchMod.id("wheels_within_wheels"));
         if (advancement == null) return;
@@ -1091,12 +1105,35 @@ public class Abaddon extends Monster {
         }
     }
 
-    private void drop(ServerLevel level, ItemStack stack, Vec3 at) {
-        ItemEntity item = new ItemEntity(level, at.x, at.y, at.z, stack);
-        item.setDeltaMovement((getRandom().nextDouble() - 0.5) * 0.3, 0.4, (getRandom().nextDouble() - 0.5) * 0.3);
-        item.setExtendedLifetime();
-        item.setGlowingTag(true);
-        level.addFreshEntity(item);
+    /**
+     * Rolls what it drops for this many fighters (players who hurt it): {@link #CORES_BASE} Angel Core, plus one for
+     * each of {@link #BONUS_CORE_CHANCES} that hits, plus one at {@link #CORE_CHANCE_PER_FIGHTER} for each fighter,
+     * with no cap; {@link #STARS_BASE} nether stars plus one at
+     * {@link #EXTRA_STAR_CHANCE}; the Eye of the Ophanim at {@link #EYE_OF_THE_OPHANIM_CHANCE}; and ender eyes, ender
+     * pearls and blaze rods, each uniform between its min and max. Stacks are split to fit each item's max stack size
+     * (pearls stack to 16).
+     */
+    public static List<ItemStack> rewardDrops(RandomSource random, int fighters) {
+        List<ItemStack> out = new ArrayList<>();
+        int cores = CORES_BASE;
+        for (float chance : BONUS_CORE_CHANCES) if (random.nextFloat() < chance) cores++;
+        for (int i = 0; i < fighters; i++) if (random.nextFloat() < CORE_CHANCE_PER_FIGHTER) cores++;
+        addSplit(out, new ItemStack(Endgame.ANGEL_CORE.get()), cores);
+        addSplit(out, new ItemStack(Items.NETHER_STAR), STARS_BASE + (random.nextFloat() < EXTRA_STAR_CHANCE ? 1 : 0));
+        if (random.nextFloat() < EYE_OF_THE_OPHANIM_CHANCE) out.add(new ItemStack(Endgame.EYE_OF_THE_OPHANIM.get()));
+        addSplit(out, new ItemStack(Items.ENDER_EYE), random.nextIntBetweenInclusive(ENDER_EYES_MIN, ENDER_EYES_MAX));
+        addSplit(out, new ItemStack(Items.ENDER_PEARL), random.nextIntBetweenInclusive(ENDER_PEARLS_MIN, ENDER_PEARLS_MAX));
+        addSplit(out, new ItemStack(Items.BLAZE_ROD), random.nextIntBetweenInclusive(BLAZE_RODS_MIN, BLAZE_RODS_MAX));
+        return out;
+    }
+
+    private static void addSplit(List<ItemStack> out, ItemStack kind, int count) {
+        int max = kind.getMaxStackSize();
+        while (count > 0) {
+            int n = Math.min(max, count);
+            out.add(kind.copyWithCount(n));
+            count -= n;
+        }
     }
 
     // ---------------------------------------------------------------- client: wheels and embers

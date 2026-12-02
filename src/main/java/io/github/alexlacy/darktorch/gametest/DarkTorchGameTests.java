@@ -65,6 +65,8 @@ public final class DarkTorchGameTests {
         add(event, env, "abaddon_grows_with_each_new_attacker", DarkTorchGameTests::abaddonGrows);
         add(event, env, "abaddon_mends_when_left_alone", 300, DarkTorchGameTests::abaddonMends);
         add(event, env, "abaddon_gaze_follows_longer_in_judgement", DarkTorchGameTests::abaddonGazeLock);
+        add(event, env, "abaddon_drops_its_gifts", DarkTorchGameTests::abaddonDrops);
+        add(event, env, "abaddon_gifts_come_in_a_chest", DarkTorchGameTests::abaddonChest);
         add(event, env, "condenser_makes_universal_essence", DarkTorchGameTests::condenser);
         add(event, env, "solar_blade_sets_alight", DarkTorchGameTests::solarBlade);
         add(event, env, "dark_waters_spread_like_water", DarkTorchGameTests::watersSpread);
@@ -432,6 +434,89 @@ public final class DarkTorchGameTests {
         } finally {
             boss.discard();
         }
+        helper.succeed();
+    }
+
+    /**
+     * Its drops stay inside their bounds over many rolls: at least one Angel Core and never more than the two bonus
+     * rolls and one a fighter on top, two or three nether stars, the Eye at most once, the vanilla handfuls in range, and no oversized stack.
+     * The chances land roughly where they should.
+     */
+    static void abaddonDrops(GameTestHelper helper) {
+        var random = net.minecraft.util.RandomSource.create(20261202L);
+        int runs = 4000, fighters = 4, eyes = 0, thirdStars = 0;
+        long cores = 0;
+        for (int run = 0; run < runs; run++) {
+            java.util.Map<net.minecraft.world.item.Item, Integer> got = new java.util.HashMap<>();
+            for (ItemStack stack : io.github.alexlacy.darktorch.endgame.Abaddon.rewardDrops(random, fighters)) {
+                check(helper, !stack.isEmpty() && stack.getCount() <= stack.getMaxStackSize(), "every drop should be a legal stack, got " + stack);
+                if (stack.is(io.github.alexlacy.darktorch.endgame.Endgame.ANGEL_CORE.get()))
+                    check(helper, stack.getCount() == 1, "Angel Cores don't stack: each should be its own stack, got " + stack.getCount());
+                got.merge(stack.getItem(), stack.getCount(), Integer::sum);
+            }
+            int c = got.getOrDefault(io.github.alexlacy.darktorch.endgame.Endgame.ANGEL_CORE.get(), 0);
+            int stars = got.getOrDefault(net.minecraft.world.item.Items.NETHER_STAR, 0);
+            int eye = got.getOrDefault(io.github.alexlacy.darktorch.endgame.Endgame.EYE_OF_THE_OPHANIM.get(), 0);
+            int enderEyes = got.getOrDefault(net.minecraft.world.item.Items.ENDER_EYE, 0);
+            int pearls = got.getOrDefault(net.minecraft.world.item.Items.ENDER_PEARL, 0);
+            int rods = got.getOrDefault(net.minecraft.world.item.Items.BLAZE_ROD, 0);
+            check(helper, c >= 1 && c <= 3 + fighters, "Angel Cores should be 1 to " + (3 + fighters) + ", were " + c);
+            check(helper, stars == 2 || stars == 3, "nether stars should be 2 or 3, were " + stars);
+            check(helper, eye <= 1, "at most one Eye of the Ophanim, got " + eye);
+            check(helper, enderEyes >= 3 && enderEyes <= 10, "ender eyes should be 3 to 10, were " + enderEyes);
+            check(helper, pearls >= 5 && pearls <= 15, "ender pearls should be 5 to 15, were " + pearls);
+            check(helper, rods >= 3 && rods <= 7, "blaze rods should be 3 to 7, were " + rods);
+            cores += c;
+            eyes += eye;
+            if (stars == 3) thirdStars++;
+        }
+        double coreMean = cores / (double) runs, eyeRate = eyes / (double) runs, starRate = thirdStars / (double) runs;
+        // 1 sure + 0.75 + 0.5 + 4 x 0.5 = 4.25.
+        check(helper, Math.abs(coreMean - 4.25) < 0.15, "with 4 fighters Angel Cores should average 4.25, averaged " + coreMean);
+        check(helper, Math.abs(eyeRate - 0.3) < 0.04, "the Eye should fall about 30% of the time, fell " + eyeRate);
+        check(helper, Math.abs(starRate - 0.5) < 0.04, "a third nether star should fall about half the time, fell " + starRate);
+        // With no fighters counted, it is the sure core and the two bonus rolls: 1 to 3, averaging 2.25.
+        long alone = 0;
+        for (int run = 0; run < 2000; run++) {
+            int c = 0;
+            for (ItemStack stack : io.github.alexlacy.darktorch.endgame.Abaddon.rewardDrops(random, 0))
+                if (stack.is(io.github.alexlacy.darktorch.endgame.Endgame.ANGEL_CORE.get())) c += stack.getCount();
+            check(helper, c >= 1 && c <= 3, "with no fighters 1 to 3 Angel Cores should fall, got " + c);
+            alone += c;
+        }
+        check(helper, Math.abs(alone / 2000.0 - 2.25) < 0.08, "with no fighters Angel Cores should average 2.25, averaged " + alone / 2000.0);
+        helper.succeed();
+    }
+
+    /**
+     * The gifts arrive in a chest on top of whatever is at the Sanctum, holding all the loot; loot too big for one
+     * chest makes a double chest.
+     */
+    static void abaddonChest(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos sanctum = helper.absolutePos(new BlockPos(1, 1, 1));
+        level.setBlockAndUpdate(sanctum, Blocks.STONE.defaultBlockState());
+        var loot = io.github.alexlacy.darktorch.endgame.Abaddon.rewardDrops(net.minecraft.util.RandomSource.create(7L), 3);
+        int stacks = loot.size();
+        BlockPos at = io.github.alexlacy.darktorch.endgame.AbaddonGifts.deliver(level, sanctum, new java.util.ArrayList<>(loot));
+        check(helper, sanctum.above().equals(at), "the chest should sit on top of the stone at the Sanctum, was at " + at);
+        check(helper, level.getBlockEntity(at) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity, "a chest should be there");
+        var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) level.getBlockEntity(at);
+        int filled = 0;
+        for (int i = 0; i < chest.getContainerSize(); i++) if (!chest.getItem(i).isEmpty()) filled++;
+        check(helper, filled == stacks, "the chest should hold all " + stacks + " stacks, held " + filled);
+        // Empty it first: breaking a chest spills what it holds, which would muddle the spill count below.
+        chest.clearContent();
+        level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+
+        // 30 stacks don't fit one chest: a double chest takes them all.
+        java.util.List<ItemStack> big = new java.util.ArrayList<>();
+        for (int i = 0; i < 30; i++) big.add(new ItemStack(net.minecraft.world.item.Items.BLAZE_ROD, 64));
+        BlockPos at2 = io.github.alexlacy.darktorch.endgame.AbaddonGifts.deliver(level, sanctum, big);
+        check(helper, at2 != null && level.getBlockState(at2).getValue(net.minecraft.world.level.block.ChestBlock.TYPE)
+                != net.minecraft.world.level.block.state.properties.ChestType.SINGLE, "30 stacks should make a double chest");
+        int items = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at2).inflate(3)).size();
+        check(helper, items == 0, "nothing should spill when a double chest fits it all, " + items + " spilled");
         helper.succeed();
     }
 
