@@ -12,6 +12,7 @@ summary: Every command a player can use, and the operator tools.
 | `/claim pay` | Pays for the cell you're standing in. The deed goes in your pack. |
 | `/claim info` | Sums up your territory. |
 | `/claim score` | Your victory points and your progress toward each one. |
+| `/claim offering` | This week's altar offering, from anywhere. |
 | `/claim colour` | Shows your territory colour. |
 | `/claim colour <name>` | Picks another free colour. |
 | `/claim outline` | Hides or shows the border walls for you. |

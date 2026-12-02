@@ -17,7 +17,7 @@ You're near a **Corrupted Singularity**. Nothing sees through one.
 
 ## My Darkness Singularity changed name and I can't read it.
 
-Lightning hit it, and it's now a Corrupted Singularity. That's what you need to summon Abaddon.
+Lightning hit it, and it's now a Corrupted Singularity. Keep it. Its tooltip tells you what it wants.
 
 ## Where do I get Darkness Matter?
 
@@ -29,7 +29,7 @@ Dark sheep only breed with other dark sheep, and abyssal sheep only with abyssal
 
 ## Abaddon flew away!
 
-Everyone left or died, so it ascended. The Micro Sun dropped back at the Sanctum. Grab it and try again.
+Everyone left or died, so it ascended. What you offered dropped back at the Sanctum. Grab it and try again.
 
 ## Do I need Curios?
 

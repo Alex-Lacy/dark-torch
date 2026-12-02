@@ -13,7 +13,7 @@ From the Dark Torch repo root:
 
     python3 wiki/build.py --fetch
 
-This uses this Dark Torch checkout, pulls Dominion (private, so it uses your git login) and the
+This uses this Dark Torch checkout, pulls Dominion and Wrought (private, so it uses your git login) and the
 vanilla 26.x assets into `wiki/.repos/`, and writes `docs/index.html`. Commit and push that file and
 the site updates a minute later. Already have a Dominion checkout? Add `--dominion ../dominion`.
 
@@ -35,9 +35,16 @@ Filled in from the repos on every build:
 Written by hand (edit when a mechanic changes): the pages in `pages/dominion/`, `pages/dark-torch/` and
 `pages/wrought/`.
 
-Wrought has no code yet, so its pages are written from its design doc and every page carries an
-"In development" label (the `dev` entry in `MODS` in `build.py`). Once Wrought has a repo, add it to
-`REPOS`, drop `dev`, and point its recipes and names at the repo like the other two.
+Wrought is built from its repo like the other two (its default branch). Its pages carry a "Beta" label
+while its numbers are placeholders (the `dev` entry in `MODS` in `build.py`).
+
+## Pictures and spoilers
+
+`{{img file.png Caption}}` puts a picture from `assets/pictures/` on a page (several files before the caption sit
+side by side). The Wrought tool renders there come from the mod's own sprites, tinted as in game.
+
+The wiki guides players without giving away the secrets: secret recipes and items, and how the bosses fight, are
+only hinted at, in a friendly nudge-in-the-right-direction voice. Keep it that way when editing.
 
 ## Page format
 

@@ -175,6 +175,9 @@ td code { white-space: nowrap; }
 /* ---- recipes ---- */
 .recipes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 14px; }
 .recipe { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: grid; gap: 10px; min-width: 0; }
+.pic { margin: 14px 0; display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
+.pic img { max-width: 100%; height: auto; image-rendering: pixelated; border-radius: var(--r); background: #28282e; }
+.pic figcaption { flex-basis: 100%; font-size: .85rem; color: var(--muted); }
 .rhead { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .rhead b { font-family: var(--f-display); font-size: 1.05rem; }
 .rhead .kind { margin-left: auto; font-size: .75rem; color: var(--muted); }
@@ -279,14 +282,14 @@ footer.foot { max-width: 1240px; margin: 0 auto; padding-block: 18px 40px; color
       <a class="door dt" href="#dark-torch">
         <span class="orb" aria-hidden="true"></span>
         <span class="tag">Inverse light · the abyss · an angel</span>
-        <div><h2>Dark Torch</h2><p>A dark twin of every light source that drinks as much light as the original gives. Darken your armor, hold back the sun, and bring down Abaddon, the Fallen Ophanim.</p></div>
+        <div><h2>Dark Torch</h2><p>A dark twin of every light source that drinks as much light as the original gives. Darken your armor, hold back the sun, and face what fell from it.</p></div>
         <div><ul><li>Darkness Matter</li><li>Dark &amp; abyssal blocks</li><li>Armor</li><li>Singularities</li><li>Abaddon</li><li>Angel gear</li></ul><p class="go">Open the Dark Torch wiki →</p></div>
       </a>
       <a class="door wr" href="#wrought">
         <span class="ingot" aria-hidden="true"></span>
-        <span class="tag">Forging · alloys · companions <span class="devpill">In development</span></span>
-        <div><h2>Wrought</h2><p>Real smithing for the server. Smelt ore, mix your own metal, pour, hammer, quench and temper it into tools that stay with you until a better metal comes along.</p></div>
-        <div><ul><li>Mixing metal</li><li>Smelter &amp; crucibles</li><li>Moulds</li><li>Quench &amp; temper</li><li>Tool parts</li><li>Inlays</li></ul><p class="go">Preview the Wrought plans →</p></div>
+        <span class="tag">Forging · alloys · companions <span class="devpill">Beta</span></span>
+        <div><h2>Wrought</h2><p>Real smithing for the server. Smelt ore, mix your own metal, pour, hammer, quench and temper it, then set gems into the head of a tool that is exactly as good as your work.</p></div>
+        <div><ul><li>Mixing metal</li><li>Smelter &amp; crucibles</li><li>Moulds &amp; anvil</li><li>Quench &amp; temper</li><li>Tools &amp; weapons</li><li>Inlays</li></ul><p class="go">Open the Wrought wiki →</p></div>
       </a>
     </div>
     <div class="homeprose prose">{{HOME}}</div>

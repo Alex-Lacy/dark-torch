@@ -1,59 +1,42 @@
 ---
-title: Building a tool
+title: Handles and assembly
 group: Making tools
-summary: Join a head and a wooden handle at the smithing table, set inlays into the head, and keep the finish waxed.
+summary: Craft a handle from any of 13 woods, then join it to a head at the smithing table. The wood matters.
 ---
+## Handles
+
+Craft a handle from **planks and a stick** (2 per craft). Each wood gives its own handle.
+
+{{recipe wrought:handle}}
+
+| Wood | Durability | Perk |
+| --- | --- | --- |
+| Oak | Normal | Plain and dependable |
+| Dark oak | Lasts longest | A little slower |
+| Bamboo | Wears sooner | Lightest and quickest |
+| Birch | Normal | Takes a finish best |
+| Cherry | Normal | Holds a finish twice as long |
+| Jungle | Normal | Its finish doesn't wear in rain or water |
+| Spruce | Normal | No freezing while held |
+| Mangrove | Normal | Mines faster underwater |
+| Acacia | Normal | A little more damage and knockback |
+| Pale oak | Normal | Silent to sculk and the warden |
+| Crimson, warped | Normal | Don't burn: the tool survives fire |
+| Poplar | Normal | Soaks up shock: less knockback, and blocking wears the tool less |
+
 ## Assembly
 
-At the **smithing table**, combine a head with a handle.
+At the **smithing table**:
 
-- Hafted tools (picks, axes, shovels, hoes and the like) take **one wooden handle**.
-- Tanged blades (swords, katanas, daggers) take **two** handle pieces, one each side.
-- Guards and pommels come out of the mould with the blade, in the same metal.
-- The **head sets the base durability** and the handle multiplies it. Wood makes the best handles.
-- Heads never work loose.
+- **Hafted tools** (pickaxe, axe, shovel, hoe, spear, the big hammers and axes): the head plus one handle.
+- **Blades** (sword, katana, dagger, greatsword, oodachi): a handle in the template slot and one in the addition slot, **the same wood**.
+- **Greatshield:** the plate plus one handle.
 
-## Handle woods
+> **Heads up:** A head still hot from the mould can be fitted, but it **chars the handle**, which costs durability. Let it cool first. Crimson and warped handles don't char.
 
-Every wood is meant to have a reason to pick it:
+## Looking after a tool
 
-| Wood | Perk |
-| --- | --- |
-| Oak | Balanced default |
-| Dark oak | Most durable, heavy |
-| Birch | Bigger bonus from wax |
-| Spruce | No slowdown in snow or frost |
-| Jungle | Finish never wears in rain or water |
-| Mangrove | Smaller penalty for mining underwater |
-| Acacia | Extra knockback and a little damage |
-| Cherry | Finish lasts longest |
-| Pale oak | Silent to sculk and the warden |
-| Bamboo | Lightest and fastest |
-| Crimson and warped | Fireproof |
-
-## Finish
-
-Craft a tool with **tallow or honeycomb** to wax its handle. The finish gives a bonus that wears off with use, and waxing again renews it. The recipe keeps all the tool's data and damage. Wax also stops copper alloys from patinating.
-
-## Inlays
-
-Inlays are set into slots on the head and **define the tool**: single, drastic effects. Most tools get one or two.
-
-| Head tier | Inlay slots |
-| --- | --- |
-| 1 | 2 |
-| 2 | 2 |
-| 3 | 3 |
-| 4 | 4 |
-
-- Some inlays can't be used together.
-- A tool can have **only one active-ability inlay** (such as a riptide launch or a blink). Passive effects stack freely.
-- Active abilities all use one **tool ability key**, R by default (rebindable). Riptide works on any weapon: hold to charge, release to launch, in water or rain.
-- Running a part through a **grindstone** chips out its inlays, and the inlay material is lost.
-- Diamond isn't smelted. It's set as an **edge inlay**, one of the ways to reach diamond-level mining.
-
-> **Note:** Every effect, from additives or inlays, works only while the tool is in your **main hand**, unless it says otherwise.
-
-## How it looks
-
-Every choice shows on the tool: the metal's colour comes from its mix, cast heads are rough and forged ones show hammer marks, quenched steel has dark scale, tempered steel shows its temper colour, and copper alloys patina over time. Additives show as patterns in the grain. Sparkle is kept for gem inlays.
+- **Finish** it with tallow or honeycomb to slow its wear (see [Quench and temper](#wrought-heat-treatment)).
+- **Gold in the metal** slowly mends it, and some additives and inlays mend it too.
+- Forged tools **can't be enchanted**. Their perks come from additives, the handle and [inlays](#wrought-inlays).
+- An old tool, cake or bit of slag goes back into a smelter or crucible. Nothing is wasted.

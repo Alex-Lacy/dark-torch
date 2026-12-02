@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Builds the player wiki for Dominion and Dark Torch into one HTML file.
+"""Builds the player wiki for Dominion, Dark Torch and Wrought into one HTML file.
 
     python3 -I build.py                       # uses ./.repos/dominion and ./.repos/dark-torch
     python3 -I build.py --fetch               # clones or pulls both repos into ./.repos first
-    python3 -I build.py --dominion PATH --dark-torch PATH
+    python3 -I build.py --dominion PATH --dark-torch PATH --wrought PATH
     python3 -I build.py --out dist/index.html
 
 Hand-written pages live in pages/<mod>/*.md. Tables that come straight from the mods' data
@@ -22,12 +22,12 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REPOS = {"dominion": "https://github.com/alex-lacy/dominion", "dark-torch": "https://github.com/alex-lacy/dark-torch"}
-WROUGHT_DOC_DATE = "2026-12-01"  # the design doc the Wrought pages were written from; no code yet
+REPOS = {"dominion": "https://github.com/alex-lacy/dominion", "dark-torch": "https://github.com/alex-lacy/dark-torch",
+         "wrought": "https://github.com/alex-lacy/wrought"}
 MODS = {
     "dominion": {"name": "Dominion", "ns": "dominion"},
     "dark-torch": {"name": "Dark Torch", "ns": "darktorch"},
-    "wrought": {"name": "Wrought", "ns": "wrought", "dev": "In development: written from the design doc, so names and numbers will change."},
+    "wrought": {"name": "Wrought", "ns": "wrought", "dev": "Beta: every number is a placeholder until the balance pass."},
 }
 
 # ----------------------------------------------------------------------------- names
@@ -39,6 +39,7 @@ NAME_FIX = {
     "powder_snow_bucket": "Powder Snow Bucket", "goat_milk_bucket": "Milk from Goats", "tnt": "TNT",
     "armadillo_scute": "Armadillo Scute", "resin_clump": "Resin Clump", "poplar_log": "Poplar Log",
 }
+PREFERRED_RECIPES = {"handle_oak"}  # shown when several recipes make the same item
 TAG_FIX = {"signs": "Any Sign", "banners": "Any Banner", "wool": "Any Wool"}
 
 
@@ -189,6 +190,17 @@ class Icons:
                     return p
         return self.find(ns, f"textures/block/{path}.png")
 
+    def tint_for(self, ident):
+        """The first tint an item definition gives (a constant, or a dynamic tint's default), as 0xRRGGBB."""
+        ns, path = self.split(ICON_ALIAS.get(ident, ident))
+        item = self.load(ns, f"items/{path}.json")
+        tints = item.get("model", {}).get("tints") if isinstance(item, dict) and isinstance(item.get("model"), dict) else None
+        if not tints:
+            return None
+        t = tints[0]
+        v = t.get("value", t.get("default"))
+        return v & 0xFFFFFF if isinstance(v, int) else None
+
     def uri(self, ident):
         ident = ident.lstrip("#")
         if ident in self.cache:
@@ -206,6 +218,11 @@ class Icons:
                 if ident.endswith("chest") and "entity/chest" in p:  # chest front from the entity sheet
                     s = w / 64
                     im = im.crop((int(14 * s), int(14 * s), int(28 * s), int(28 * s)))
+                tint = self.tint_for(ident)
+                if tint is not None:
+                    r0, g0, b0 = tint >> 16 & 255, tint >> 8 & 255, tint & 255
+                    ch = im.split()
+                    im = Image.merge("RGBA", [c.point(lambda v, k=k: v * k // 255) for c, k in zip(ch[:3], (r0, g0, b0))] + [ch[3]])
                 if im.size[0] > 32:
                     im = im.resize((32, 32), Image.NEAREST)
                 buf = io.BytesIO()
@@ -221,15 +238,20 @@ class Icons:
 
 
 class Data:
-    def __init__(self, dom, dt, vanilla=None, dark_assets=None):
-        self.dom, self.dt = dom, dt
+    def __init__(self, dom, dt, vanilla=None, dark_assets=None, wr=None):
+        self.dom, self.dt, self.wr = dom, dt, wr
         self.names = Names()
         self.names.load_lang(os.path.join(dom, "src/main/resources/assets/dominion/lang/en_us.json"))
         self.names.load_lang(os.path.join(dt, "src/main/resources/assets/darktorch/lang/en_us.json"))
-        self.icons = Icons([os.path.join(dom, "src/main/resources"), os.path.join(dt, "src/main/resources"), dark_assets, vanilla])
+        if wr:
+            self.names.load_lang(os.path.join(wr, "src/main/resources/assets/wrought/lang/en_us.json"))
+        self.icons = Icons([os.path.join(dom, "src/main/resources"), os.path.join(dt, "src/main/resources"),
+                            os.path.join(wr, "src/main/resources") if wr else None, dark_assets, vanilla])
         self.recipes = {}
         self.load_recipes("dominion", dom)
         self.load_recipes("darktorch", dt)
+        if wr:
+            self.load_recipes("wrought", wr)
         self.load_twins()
 
     def load_recipes(self, ns, root):
@@ -242,6 +264,10 @@ class Data:
             with open(os.path.join(d, fn), encoding="utf-8") as f:
                 r = json.load(f)
             res = r.get("result", {}).get("id") if isinstance(r.get("result"), dict) else None
+            if "pattern" not in r and not (isinstance(r.get("ingredients"), list) and all(isinstance(x, (str, list, dict)) and not (isinstance(x, dict) and "count" in x) for x in r["ingredients"])):
+                continue  # stonecutting, smelting, condensing and Wrought's own recipe types are described in the pages
+            if (res or f"{ns}:{fn[:-5]}") in self.recipes and fn[:-5] not in PREFERRED_RECIPES:
+                continue  # several recipes make it (a glow gem per colour): show the first
             self.recipes[res or f"{ns}:{fn[:-5]}"] = r
 
     def load_twins(self):
@@ -575,6 +601,22 @@ def light_twins_html(data):
             '<th>Abyssal twin<br><small>dark twin + 2 Darkness Matter</small></th></tr></thead><tbody>' + "".join(rows) + "</tbody></table></div>")
 
 
+def image_html(arg):
+    """{{img file.png Caption text}}: a picture from assets/pictures, inlined. Several files before the caption
+    (file.png file2.png Caption) sit side by side."""
+    words = arg.split()
+    files = [w for w in words if re.search(r"\.(png|gif|jpg)$", w)]
+    cap = " ".join(w for w in words if w not in files)
+    imgs = []
+    for f in files:
+        p = os.path.join(HERE, "assets/pictures", f)
+        if not os.path.exists(p):
+            raise SystemExit(f"no picture {p}")
+        mime = "image/gif" if f.endswith(".gif") else "image/jpeg" if f.endswith(".jpg") else "image/png"
+        imgs.append(f'<img src="data:{mime};base64,{base64.b64encode(open(p, "rb").read()).decode()}" alt="{esc(cap)}" loading="lazy">')
+    return f'<figure class="pic">{"".join(imgs)}{f"<figcaption>{esc(cap)}</figcaption>" if cap else ""}</figure>'
+
+
 # ----------------------------------------------------------------------------- markdown (a small subset)
 
 
@@ -608,6 +650,8 @@ def block_tag(data, tag):
         return food_groups_html(data)
     if name == "light-twins":
         return light_twins_html(data)
+    if name == "img":
+        return image_html(arg)
     raise SystemExit(f"unknown tag {{{{{tag}}}}}")
 
 
@@ -778,6 +822,7 @@ def main():
     in_repo = os.path.exists(os.path.join(HERE, "..", "tools", "twins.txt"))
     parent = os.path.abspath(os.path.join(HERE, ".."))
     ap.add_argument("--dark-torch", default=parent if in_repo else os.path.join(HERE, ".repos/dark-torch"))
+    ap.add_argument("--wrought", default=os.path.join(HERE, ".repos/wrought"))
     ap.add_argument("--fetch", action="store_true")
     ap.add_argument("--vanilla", help="folder with vanilla assets/ (default: .repos/vanilla-<version>)")
     ap.add_argument("--dark-assets", help="Dark Torch's generated assets (default: .repos/dark-assets)")
@@ -794,7 +839,7 @@ def main():
         dark_assets = make_dark_assets(repos, a.dark_torch, vanilla)
     if not os.path.isdir(vanilla):
         print(f"note: no vanilla assets at {vanilla}; vanilla items show as letters (run with --fetch)")
-    data = Data(a.dominion, a.dark_torch, vanilla, dark_assets)
+    data = Data(a.dominion, a.dark_torch, vanilla, dark_assets, a.wrought if os.path.isdir(a.wrought) else None)
     pages = []
     for mod in MODS:
         d = os.path.join(HERE, "pages", mod)
@@ -808,13 +853,13 @@ def main():
                           "group": meta.get("group", ""), "summary": meta.get("summary", ""), "html": body_html,
                           "heads": heads, "text": plain(body_html)[:6000]})
     home_meta, home_body = front(open(os.path.join(HERE, "pages/home.md"), encoding="utf-8").read())
-    stamps = {"dominion": git_stamp(a.dominion), "dark-torch": git_stamp(a.dark_torch)}
+    stamps = {"dominion": git_stamp(a.dominion), "dark-torch": git_stamp(a.dark_torch), "wrought": git_stamp(a.wrought)}
     tpl = open(os.path.join(HERE, "template.html"), encoding="utf-8").read()
     site = {"mods": MODS, "pages": [{k: p[k] for k in ("id", "mod", "title", "group", "summary", "heads")} for p in pages],
             "stamps": stamps, "built": datetime.date.today().isoformat()}
     sections = "\n".join(
         f'<article class="page" id="p-{p["id"]}" data-page="{p["id"]}" data-mod="{p["mod"]}" hidden>'
-        f'<header class="phead"><p class="eyebrow">{esc(MODS[p["mod"]]["name"])}{" · " + esc(p["group"]) if p["group"] else ""}{'<span class="devpill">In development</span>' if MODS[p["mod"]].get("dev") else ""}</p>'
+        f'<header class="phead"><p class="eyebrow">{esc(MODS[p["mod"]]["name"])}{" · " + esc(p["group"]) if p["group"] else ""}{'<span class="devpill">Beta</span>' if MODS[p["mod"]].get("dev") else ""}</p>'
         f'<h1>{esc(p["title"])}</h1>{f"<p class=lede>{inline(data, p["summary"])}</p>" if p["summary"] else ""}</header>'
         f'<div class="prose">{p["html"]}</div></article>' for p in pages)
     index = [{"id": p["id"], "t": p["title"], "m": p["mod"], "s": p["summary"], "h": [h[1] for h in p["heads"]], "x": p["text"]} for p in pages]
@@ -825,10 +870,10 @@ def main():
               .replace("{{HOME}}", home_html)
               .replace("{{DOMINION_ICON}}", data.icons.uri("dominion:founding_stone") or "")
               .replace("{{DARKTORCH_ICON}}", data.icons.uri("darktorch:darkness_matter") or "")
-              .replace("{{WROUGHT_ICON}}", data.icons.uri("minecraft:anvil") or "")
+              .replace("{{WROUGHT_ICON}}", data.icons.uri("wrought:smithing_hammer") or data.icons.uri("minecraft:anvil") or "")
               .replace("{{STAMP}}", f'Dominion {stamps["dominion"]["commit"]} ({stamps["dominion"]["date"]}) · '
                                     f'Dark Torch {stamps["dark-torch"]["commit"]} ({stamps["dark-torch"]["date"]}) · '
-                                    f'Wrought design doc ({WROUGHT_DOC_DATE})'))
+                                    f'Wrought {stamps["wrought"]["commit"]} ({stamps["wrought"]["date"]})'))
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     with open(a.out, "w", encoding="utf-8") as f:
         f.write(out)

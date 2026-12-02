@@ -20,6 +20,7 @@ It's built so nobody can cheat:
 - Any change to either side takes **both** accepts back.
 - An accept pressed within a second of a change doesn't count, so nobody can swap something in at the last moment.
 - One owner and one visitor at a time. The visitor side stays that visitor's until they empty it.
+- Each side shows what it's **worth**, on the same scale as claim prices (a first bought claim costs about 4), so you can both see whether the swap is even. Goods the economy doesn't price show as "+ N other".
 
 Only you or an ally can break the post, and never while it's open. If it's broken, the owner's side drops, and the visitor's goods go back to the visitor (straight away, or when they next log in).
 
@@ -35,4 +36,4 @@ Craft a {{item dominion:market_board}} from a sign, paper and an ink sac. Right-
 
 ## Why you'll need to trade
 
-From your third claim, part of every price is in goods from a biome you don't own. Crops, animals and ore all have home regions (see [Where things come from](#dominion-scarcity)), and a full diet needs food from several of them (see [Food and diet](#dominion-food)).
+From your third claim, part of every price is foreign goods: something you can't make on your land and another player can. The weekly [altar offering](#dominion-victory) asks for them too, even after the land runs out. Crops, animals and ore all have home regions (see [Where things come from](#dominion-scarcity)), and a full diet needs food from several of them (see [Food and diet](#dominion-food)).

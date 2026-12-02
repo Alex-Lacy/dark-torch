@@ -12,8 +12,9 @@ New land must **share an edge** with land you already own, except with a deed (s
 ## What a cell costs
 
 - Prices are paid in **goods from your own biomes**. A forest owner pays in logs, a desert owner in sand and cactus, and so on.
-- Prices **rise as you grow**.
-- From your **third claim**, part of the price comes from a biome you **don't** own. That's when trading starts to matter.
+- Prices **rise as you grow**, counting every cell you've ever bought. Selling land doesn't make the next one cheaper.
+- From your **third claim**, part of the price is **foreign goods**: something you can't make on your own land but another player can. That's when trading starts to matter.
+- Foreign goods are asked from **each other player in turn**, so everyone's goods get wanted about equally. If nobody can supply anything yet, the whole price is in your own goods, so you're never stuck.
 - A cell's price is fixed. It never rerolls, so there's no point checking again later for a cheaper one.
 - **Shape counts.** A cell with 3 of its 4 sides already yours is **20% off** (filling in a gap). A cell that touches only one of your cells, corners included, costs **10% more** (a narrow spur).
 - **Villagers** help: each villager living in one of your cells takes **2% off** the cells around it (the 8 next to it), up to 5%. Villagers with a **bed and a workstation** take 2% each again, up to 10% more. The claim table shows the discount on each cell, so villages are worth having, and worth housing.
