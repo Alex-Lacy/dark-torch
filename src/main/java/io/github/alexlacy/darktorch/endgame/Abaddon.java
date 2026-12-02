@@ -589,7 +589,7 @@ public class Abaddon extends Monster {
             level.sendParticles(phase() == WHEELS ? ModParticles.VOID_MOTE.get() : ParticleTypes.END_ROD, c.x, c.y, c.z, 10, 3, 3, 3, 0.05);
         if (actionTicks < TRANSITION_TICKS) return;
         // Each new phase opens as the fight did: whatever has been built round the Sanctum since is burned away again.
-        carve(level);
+        if (!forced) carve(level);
         if (phase() == WHEELS) {
             entityData.set(DATA_PHASE, ECLIPSE);
             fallCd = 140;
@@ -1183,8 +1183,12 @@ public class Abaddon extends Monster {
 
     // ---------------------------------------------------------------- for the game tests
 
+    /** Set for a boss a test jumped into a phase: it burns no hollow, so tests running beside it keep their blocks. */
+    private boolean forced;
+
     /** Jumps straight into a phase, as if the fight had got there. */
     public void forcePhase(int phase) {
+        forced = true;
         entityData.set(DATA_PHASE, phase);
         setAction(IDLE);
         if (sanctum == null) sanctum = blockPosition();
