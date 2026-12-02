@@ -28,10 +28,13 @@ credits="Abaddon's music: Holy, Holy, Holy (Nicea), piano and organ by Rev. Clyd
     side="BOTH"
 
 # Works alongside Dominion (token mobs always drop Darkness Matter) but neither mod needs the other.
+# If Dominion is installed it must be beta.29 or newer: that is the first with DominionApi, which Dark Torch's fires,
+# micro suns, blackouts and Abaddon ask about claims. With an older one they would quietly ignore claims, so the game
+# refuses to start and says which version is needed instead.
 [[dependencies.${mod_id}]]
     modId="dominion"
     type="optional"
-    versionRange="[0,)"
+    versionRange="[0.2.0-beta.29,)"
     ordering="NONE"
     side="BOTH"
 
