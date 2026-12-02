@@ -7,22 +7,22 @@ summary: Metal is a mix, not a label. What goes into the pot decides how hard, t
 
 There are no alloy recipes. Toss anything meltable into a crucible and it mixes, and the game works out the result from real metallurgy. The rules of thumb from real life hold:
 
-- **Gold and copper** mix happily. Red gold (about three parts gold to one copper) hammers up to iron level.
+- **Gold and copper** mix happily. About three parts gold to one copper hammers up to iron level.
 - **Carbon makes steel.** A little carbon in iron makes it harder, best around 0.8%. Past about 2% it's cast iron, which pours easily but cracks under the hammer.
 - **Careless mixes make bad metal.** A third each of iron, gold and copper looks lovely and makes a poor tool.
 
-Famous alloys (tumbaga, electrum, crucible steel) are regions of the mix, not items. The tooltip tells you what's in your metal, and the rest is up to you.
+There are no alloy names in game, only the mix. A piece is named for what it is and how it was made (a cast or forged pickaxe head), and the tooltip tells you what's in it.
 
 ## What the metal gives your tool
 
 | Tool stat | Comes from |
 | --- | --- |
-| Mining level | Hardness, with a toughness floor, so hard but brittle metal can fall short |
+| Mining level | Hardness, with a toughness floor, so hard but brittle metal can fall short. Shown as a number from 1 to 7; Shift shows the vanilla tier it matches |
 | Durability | Mostly toughness, plus a little from hardness |
 | Speed | Hardness and weight: heavy gold is slow, light copper is quick |
 | Damage | Hardness and weight |
 
-Rough guide (placeholders): cast copper mines like wood, hammered copper like stone, hammered arsenical copper like copper, hammered red gold and good steel like iron. Diamond level is left for the special metals and the best inlays.
+Rough guide (placeholders): cast copper mines like wood, hammered copper like stone, hammered arsenical copper like copper, hammered gold with a quarter copper and good steel like iron. The top levels are for the special metals: **level 7** sits above netherite, and no ordinary metal reaches it.
 
 ## Ore remembers where it's from
 
@@ -35,10 +35,10 @@ A few worth knowing about:
 | Windswept hills | Iron | A touch of manganese: clean, deep-hardening steel |
 | Mushroom fields | Iron | Lots of nickel, like sky iron: naturally tough |
 | Deep dark | Iron | The trace that makes the best patterned steel |
-| Stony peaks | Copper | Arsenic: a harder, bronze-like copper |
-| Dripstone caves | Copper | Tin: the only natural bronze |
-| Jagged peaks | Gold | A quarter silver: pale, close to electrum |
-| Wooded badlands | Gold | Copper: red gold, harder than pure gold |
+| Stony peaks | Copper | Arsenic: a harder copper |
+| Dripstone caves | Copper | Tin: the only natural tin, and much harder copper |
+| Jagged peaks | Gold | A quarter silver: pale and soft |
+| Wooded badlands | Gold | Copper: redder, and harder than pure gold |
 
 Some are worse, too: swamp iron carries phosphorus (brittle in the cold), and the sulfur caves' ore is dirty enough that only a smelter handles it well.
 
@@ -48,7 +48,7 @@ Some are worse, too: swamp iron carries phosphorus (brittle in the cold), and th
 
 You don't have to guess. Two tests cost nothing:
 
-- **Spark test:** sneak-use a piece on a grindstone. Plain iron throws long streaks, more carbon makes them burst, cast iron gives short dull red sparks, and other metals give none.
+- **Spark test:** sneak-use a piece on a grindstone (just a tap: holding it polishes, see [Moulds and the anvil](#wrought-shaping)). Plain iron throws long streaks, more carbon makes them burst, cast iron gives short dull red sparks, and other metals give none.
 - **Touchstone:** stonecut one from blackstone or basalt. Hold it and use it with metal in your other hand: the streak's colour tells you roughly how much gold and silver are in it.
 
 ## Parting gold from silver
@@ -72,7 +72,7 @@ Some things you toss into molten metal aren't metal at all. Each one counts as a
 | --- | --- |
 | Redstone | Mines 8% faster |
 | Lapis lazuli | Fortune and looting, one level per two additive levels (up to 3) |
-| Glowstone dust | The tool gives off light |
+| Glowstone dust | The tool lights up the space around you |
 | Diamond, armadillo or turtle scute | Unbreaking |
 | Prismarine crystals | Mines faster underwater |
 | Nautilus shell | A little faster on foot, and swims more easily |

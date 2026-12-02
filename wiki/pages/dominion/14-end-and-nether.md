@@ -37,5 +37,6 @@ Two guardians stop players slipping round the edges of the world. They only exis
 - It has **1000 health** and rams for 16. After one is killed, no other comes for **20 minutes**.
 - Every 3 kills the next one is **twice as strong**, up to 8 times. A doubled keeper is bigger and looses **Keeper's Brood**: four player-sized whales, one every 15 seconds, that bite like an enderman and swim through blocks.
 - It drops a **heart of the sea**, bone blocks, nautilus shells, prismarine crystals and sometimes a **trident**.
+- About half the time it also leaves a **Pale Hide**. Leatherworkers say boots made with it can hear the deep places of the world, and walk where nothing else can. Try them on somewhere safe first.
 
 > **Server:** Both are set in `dominion-keepers.toml`. `/dominion keepers` shows and sets the sea keeper's kill count and cooldown.

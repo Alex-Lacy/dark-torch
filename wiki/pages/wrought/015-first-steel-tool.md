@@ -117,6 +117,7 @@ That's your steel pickaxe. Hover over it to see its mining level, durability and
 
 ## Where next
 
+- **Make it shine:** once it's cool, hold sneak-use on a grindstone to polish it. Unpolished metal looks dull.
 - **Better steel:** iron from different places carries different traces. Mountain iron makes a cleaner steel, and some deep places do better still. See [Mixing metal](#wrought-metal).
 - **Make it tougher:** a few hammer blows while the head is still glowing close up casting flaws. See [Moulds and the anvil](#wrought-shaping).
 - **Make it yours:** set gems and oddities into the head at the setting bench. See [Inlays](#wrought-inlays).
