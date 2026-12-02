@@ -450,6 +450,8 @@ public final class DarkTorchGameTests {
             java.util.Map<net.minecraft.world.item.Item, Integer> got = new java.util.HashMap<>();
             for (ItemStack stack : io.github.alexlacy.darktorch.endgame.Abaddon.rewardDrops(random, fighters)) {
                 check(helper, !stack.isEmpty() && stack.getCount() <= stack.getMaxStackSize(), "every drop should be a legal stack, got " + stack);
+                if (stack.is(io.github.alexlacy.darktorch.endgame.Endgame.ANGEL_CORE.get()))
+                    check(helper, stack.getCount() == 1, "Angel Cores don't stack: each should be its own stack, got " + stack.getCount());
                 got.merge(stack.getItem(), stack.getCount(), Integer::sum);
             }
             int c = got.getOrDefault(io.github.alexlacy.darktorch.endgame.Endgame.ANGEL_CORE.get(), 0);

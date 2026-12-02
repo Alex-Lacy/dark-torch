@@ -51,7 +51,10 @@ public final class Endgame {
     public static final DeferredItem<Item> GROVE_ESSENCE = item("grove_essence", Rarity.UNCOMMON, false);
     public static final DeferredItem<Item> TERRA_ESSENCE = item("terra_essence", Rarity.UNCOMMON, false);
     public static final DeferredItem<Item> UNIVERSAL_ESSENCE = item("universal_essence", Rarity.EPIC, true);
-    public static final DeferredItem<Item> ANGEL_CORE = item("angel_core", Rarity.EPIC, true);
+    /** Doesn't stack: each core is its own prize. */
+    public static final DeferredItem<Item> ANGEL_CORE = ModBlocks.ITEMS.registerItem("angel_core", Item::new,
+            p -> p.stacksTo(1).fireResistant().rarity(Rarity.EPIC).component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
+    static { ModBlocks.addToTab(ANGEL_CORE); }
     /** Abaddon's trophy: held in the off-hand, it makes monsters within 24 blocks glow through walls. */
     public static final DeferredItem<Item> EYE_OF_THE_OPHANIM = ModBlocks.ITEMS.registerItem("eye_of_the_ophanim", Item::new,
             p -> p.stacksTo(1).fireResistant().rarity(Rarity.EPIC).component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
