@@ -64,6 +64,7 @@ public final class DarkTorchGameTests {
         add(event, env, "abaddon_shrugs_off_distant_attackers", DarkTorchGameTests::abaddonRange);
         add(event, env, "abaddon_grows_with_each_new_attacker", DarkTorchGameTests::abaddonGrows);
         add(event, env, "abaddon_mends_when_left_alone", 300, DarkTorchGameTests::abaddonMends);
+        add(event, env, "abaddon_gaze_follows_longer_in_judgement", DarkTorchGameTests::abaddonGazeLock);
         add(event, env, "condenser_makes_universal_essence", DarkTorchGameTests::condenser);
         add(event, env, "solar_blade_sets_alight", DarkTorchGameTests::solarBlade);
         add(event, env, "dark_waters_spread_like_water", DarkTorchGameTests::watersSpread);
@@ -428,6 +429,20 @@ public final class DarkTorchGameTests {
             for (int i = 0; i < 6; i++) boss.noteDamager(java.util.UUID.randomUUID());
             check(helper, boss.fighterCount() == io.github.alexlacy.darktorch.endgame.Abaddon.MAX_FIGHTERS, "it stops growing at " + io.github.alexlacy.darktorch.endgame.Abaddon.MAX_FIGHTERS + " fighters");
             check(helper, boss.getMaxHealth() <= 1024f, "its own max health must stay under the game's cap of 1024");
+        } finally {
+            boss.discard();
+        }
+        helper.succeed();
+    }
+
+    /** In Judgement the gaze keeps following until 2 ticks before it fires, so walking no longer slips it. */
+    static void abaddonGazeLock(GameTestHelper helper) {
+        var boss = fightingAbaddon(helper, helper.absolutePos(new BlockPos(1, 1, 1)));
+        try {
+            int early = boss.gazeLock();
+            boss.forcePhase(io.github.alexlacy.darktorch.endgame.Abaddon.JUDGEMENT);
+            int late = boss.gazeLock();
+            check(helper, early == 25 && late == 28, "the gaze should lock at tick 25 of 30, and at 28 in Judgement; locked at " + early + " and " + late);
         } finally {
             boss.discard();
         }

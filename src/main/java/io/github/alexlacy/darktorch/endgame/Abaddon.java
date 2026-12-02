@@ -84,6 +84,11 @@ public class Abaddon extends Monster {
     public static final float ECLIPSE_AT = 0.65f, SECOND_WATCH_AT = 0.45f, JUDGEMENT_AT = 0.30f;
     public static final float SHIELD_TAKEN = 0.25f, WINDOW_TAKEN = 1.5f, SOLAR_BONUS = 1.5f;
     public static final int AWAKEN_TICKS = 100, TRANSITION_TICKS = 60, DEATH_TICKS = 100, WIPE_TICKS = 1200, ENRAGE_AT = 12000;
+    /**
+     * The magic half of an Ember Wheel fireball (the fireball's own 5 points are fire): it lands first, and the fire
+     * then adds only what it has over it, so a hit is still about 5 in all but Fire Resistance stops only half.
+     */
+    public static final float EMBER_MAGIC = 2.5f;
     public static final float GAZE_DAMAGE = 8f, WAVE_DAMAGE = 9f, SUNFALL_DAMAGE = 12f, PULL_DAMAGE = 4f, IMPACT_DAMAGE = 10f, RIM_DAMAGE = 3f;
     /** Every attack hits harder as the fight goes on: by phase (Wheels, Eclipse, Judgement), and more again enraged. */
     public static final float[] PHASE_FURY = {1.0f, 1.0f, 1.35f, 1.7f};
@@ -332,6 +337,7 @@ public class Abaddon extends Monster {
         int cool = enraged() ? 2 : 1;
         gazeCd -= cool; emberCd -= cool; fallCd -= cool; sunCd -= cool; pullCd -= cool;
 
+        clipWings(fighting);
         LivingEntity target = nearest(fighting);
         if (target != null) face(target);
         tickWaves(level);
@@ -364,6 +370,35 @@ public class Abaddon extends Monster {
             default -> setAction(IDLE);
         }
         steer(target);
+    }
+
+    /**
+     * No wings near it: while it fights, the light that carries Divine Wings and the lift under an elytra both fail
+     * for everyone in the fight, so its shockwaves, Sunfall and dive can't be sat out in the air.
+     */
+    private void clipWings(List<ServerPlayer> fighting) {
+        for (ServerPlayer p : fighting) {
+            boolean fell = false;
+            if (p.isFallFlying()) {
+                p.stopFallFlying();
+                fell = true;
+            }
+            if (p.getAbilities().flying) {
+                p.getAbilities().flying = false;
+                p.onUpdateAbilities();
+                fell = true;
+            }
+            if (fell) p.sendOverlayMessage(Component.translatable("message.darktorch.abaddon_grounds"));
+        }
+    }
+
+    /** An Ember Wheel fireball striking something living: its magic half lands before the fire does. */
+    static void emberHit(net.neoforged.neoforge.event.entity.ProjectileImpactEvent event) {
+        if (!(event.getProjectile() instanceof SmallFireball ball) || !(ball.level() instanceof ServerLevel level)) return;
+        if (!(ball.getOwner() instanceof Abaddon boss)) return;
+        if (!(event.getRayTraceResult() instanceof net.minecraft.world.phys.EntityHitResult hit) || !(hit.getEntity() instanceof LivingEntity struck)) return;
+        if (struck instanceof Abaddon || struck instanceof WatchingEye) return;
+        struck.hurtServer(level, level.damageSources().indirectMagic(ball, boss), boss.fury(EMBER_MAGIC));
     }
 
     private List<ServerPlayer> fighters(ServerLevel level) {
@@ -553,6 +588,8 @@ public class Abaddon extends Monster {
         if (actionTicks % 4 == 0)
             level.sendParticles(phase() == WHEELS ? ModParticles.VOID_MOTE.get() : ParticleTypes.END_ROD, c.x, c.y, c.z, 10, 3, 3, 3, 0.05);
         if (actionTicks < TRANSITION_TICKS) return;
+        // Each new phase opens as the fight did: whatever has been built round the Sanctum since is burned away again.
+        carve(level);
         if (phase() == WHEELS) {
             entityData.set(DATA_PHASE, ECLIPSE);
             fallCd = 140;
@@ -614,7 +651,7 @@ public class Abaddon extends Monster {
 
     /**
      * Everyone left: it rises slowly into the sky in a column of light and is gone, and the Micro Sun
-     * falls back to the Sanctum.
+     * and the Corrupted Singularity fall back to the Sanctum.
      */
     private void ascend(ServerLevel level) {
         Vec3 c = centre();
@@ -633,6 +670,10 @@ public class Abaddon extends Monster {
         ItemEntity sun = new ItemEntity(level, sanctum.getX() + 0.5, sanctum.getY() + 0.5, sanctum.getZ() + 0.5, new ItemStack(ModBlocks.MICRO_SUN.get()));
         sun.setExtendedLifetime();
         level.addFreshEntity(sun);
+        // The Corrupted Singularity it was called through comes back too: a lost fight costs the time, not the grind.
+        ItemEntity singularity = new ItemEntity(level, sanctum.getX() + 0.5, sanctum.getY() + 0.5, sanctum.getZ() + 0.5, new ItemStack(ModBlocks.CORRUPTED_SINGULARITY.get()));
+        singularity.setExtendedLifetime();
+        level.addFreshEntity(singularity);
         discard();
     }
 
@@ -665,6 +706,13 @@ public class Abaddon extends Monster {
     // ---------------------------------------------------------------- Searing Gaze
 
     static final int GAZE_CHARGE = 30, GAZE_LOCK = 25;
+    /** In Judgement the gaze follows its mark until just before it fires: walking no longer slips it, a sprint or cover does. */
+    static final int GAZE_LOCK_JUDGEMENT = GAZE_CHARGE - 2;
+
+    /** The tick of a gaze's charge at which its aim stops following. */
+    public int gazeLock() {
+        return phase() == JUDGEMENT ? GAZE_LOCK_JUDGEMENT : GAZE_LOCK;
+    }
 
     private void gaze(ServerLevel level, List<ServerPlayer> fighting) {
         if (actionTicks == 1) {
@@ -679,14 +727,14 @@ public class Abaddon extends Monster {
             entityData.set(DATA_GAZE_EYE, getRandom().nextInt(36));
             level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 3f, 1.6f);
         }
-        if (actionTicks < GAZE_LOCK)
+        if (actionTicks < gazeLock())
             for (int i = 0; i < gazeTargets.size(); i++) aims.set(i, chest(gazeTargets.get(i)));
         if (actionTicks % 6 == 0)
             level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 2f, 0.6f + actionTicks / 30f);
         if (actionTicks % 2 == 0)
             for (int i = 0; i < aims.size(); i++) {
                 Vec3 from = rimToward(aims.get(i), i);
-                tracer(level, from, aims.get(i), new DustParticleOptions(GAZE_RED, actionTicks >= GAZE_LOCK ? 1.6f : 0.8f), 0.7);
+                tracer(level, from, aims.get(i), new DustParticleOptions(GAZE_RED, actionTicks >= gazeLock() ? 1.6f : 0.8f), 0.7);
             }
         if (actionTicks < GAZE_CHARGE) return;
         for (int i = 0; i < aims.size(); i++) beam(level, this, rimToward(aims.get(i), i), aims.get(i), fury(GAZE_DAMAGE), 5);
