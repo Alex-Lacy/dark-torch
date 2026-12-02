@@ -505,6 +505,8 @@ public final class DarkTorchGameTests {
         int filled = 0;
         for (int i = 0; i < chest.getContainerSize(); i++) if (!chest.getItem(i).isEmpty()) filled++;
         check(helper, filled == stacks, "the chest should hold all " + stacks + " stacks, held " + filled);
+        // Empty it first: breaking a chest spills what it holds, which would muddle the spill count below.
+        chest.clearContent();
         level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
 
         // 30 stacks don't fit one chest: a double chest takes them all.
