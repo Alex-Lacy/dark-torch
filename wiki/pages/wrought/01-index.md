@@ -12,7 +12,7 @@ summary: Real smithing for Minecraft. Smelt your own metal, mix it, pour it, ham
 Wrought adds smithing alongside vanilla tools. Vanilla tools stay the easy path. A well-made forged tool beats its vanilla equivalent, and a rough one is merely worse, never an evening wasted.
 
 - **No alloy recipes.** Anything you can melt goes into one pot and mixes. Hardness, toughness, weight and colour come from what's actually in it, so every batch can differ.
-- **Ore remembers where it was mined.** Copper from stony peaks carries arsenic, gold from jagged peaks is half way to electrum. Explore and you'll find better metal.
+- **Ore remembers where it was mined.** Copper from stony peaks carries arsenic, gold from jagged peaks is a quarter silver. Explore and you'll find better metal.
 - **Real steps, visible results.** Heat glow, hammering, quenching and temper colours show on the item. No minigames.
 - **No enchanting on forged tools.** Their perks come from what you dissolve into the metal, the handle's wood, and the gems and oddities you set into the head.
 - It works with [Dominion](#dominion) and [Dark Torch](#dark-torch): Dark Torch's essences and dark water have uses at the forge.

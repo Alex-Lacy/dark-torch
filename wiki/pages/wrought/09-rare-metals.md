@@ -27,7 +27,9 @@ A tool at least half antarcticite is light, quick and sharp, but fragile.
 
 ## Hihiirokane
 
-Some say the oldest smiths dug **deeper than the bedrock** for a red-gold ore, and that you'll want a netherite-level pick to bring it out. Its metal hits harder than anything else, swings slowest, and shrugs off fire and lava.
+Some say the oldest smiths dug **deeper than the bedrock** for a red-gold ore, and that you'll want a netherite-level pick to bring it out. How you get under the bedrock in the first place is the real puzzle. (Two quiet hints: a worthy pick can be charmed (below), and the Keeper of the Sea guards more than its waters.)
+
+Hihiirokane is steel-like: carbon, a quench and a temper bring out its best. The more of it in the metal, the harder the tool hits and the likelier it is to **set what it hits alight**, and its fire burns hotter than most. It glows with its own warm light and shrugs off fire and lava.
 
 It melts like any raw ore, but it needs 1,500 C: the tallest smelter, or a hearth at full blast.
 
@@ -35,6 +37,14 @@ It melts like any raw ore, but it needs 1,500 C: the tallest smelter, or a heart
 
 Mithril isn't mined. Legend has it that the **rarest thing in the End** changes any metal it's dropped into, all at once and for good, whatever was in the pot.
 
-Mithril steel is light, fast and very forgiving to temper.
+Mithril doesn't care for carbon or quenching. Like copper, it's **hammered cold**, and it keeps on hardening long after other metals give up. The more mithril in a tool, the faster it mines, the quicker it swings and the longer it lasts. It glows faintly, and mixed with netherite or hihiirokane it survives fire and lava.
+
+Well-made mithril and hihiirokane tools can reach **mining level 7**, past anything netherite can do.
 
 > **Note:** There's only one of that rarest thing in each world... or so most people think. If you find yourself with far too many of something small and ordinary, try packing them tighter.
+
+## The bedrock charm
+
+There's a charm that lets a pick bite into the **bedrock floor** itself. It's heavy with netherite, and it needs a little of that rarest metal above. It's choosy, too: it only sets into a tool with mithril in its metal that reaches level 7. Anything less, and the setting bench will tell you so.
+
+Even then, the bedrock gives way slowly, and it gives nothing back. What you find beneath it is the reward.

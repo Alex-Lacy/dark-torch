@@ -40,4 +40,13 @@ What a blow does depends on how hot the piece is compared to its own melting poi
 
 So **forge hot first, finish cold**. Hammering only hot wastes the hardening.
 
-> **Heads up:** Brittle metal (cast iron, glass-hard steel) can crack under a cold hammer, and steel with sulfur in it can crack under a hot one.
+> **Heads up:** Brittle metal (cast iron, glass-hard steel) can crack under a cold hammer, and sulfur, copper or carbon in iron make it likelier to tear under a hot one.
+
+## Polishing
+
+Fresh from the mould or the anvil, a piece looks **dull**: its metal's colour, but greyer and darker. To make it shine:
+
+1. Let it cool (below 100 C).
+2. **Hold sneak-use on a grindstone** for a second and a half. Sparks fly, and it comes away polished.
+
+Polish goes with the head onto the finished tool. It's only for looks, so skip it if you like, but heating a piece past 200 C or quenching it hot dulls it again, so polish last.

@@ -21,7 +21,7 @@ Once confirmed, an inlay stays. To remove one, click it with an {{item wrought:i
 | --- | --- |
 | Nether quartz | +1 damage |
 | Flint | +2 damage, but a fifth less life |
-| Diamond | One mining level higher, and a flat bonus of uses |
+| Diamond | One mining level higher (up to netherite level), and a flat bonus of uses |
 | Lapis lazuli | Fortune and looting +2 |
 | Redstone | Breaking blocks sometimes gives a burst of haste; some hits skip the target's hit delay |
 | Prismarine crystals | No mining slowdown underwater; extra damage to sea creatures |
@@ -59,11 +59,13 @@ Once confirmed, an inlay stays. To remove one, click it with an {{item wrought:i
 - **Fertilizer charm:** crops it cuts are replanted.
 - **Gunpowder injector:** a hit loads the target with gunpowder from your pack, and it bursts a few seconds later. It wears out after a number of hits.
 - **Muted shrieker:** the shrieker's warning as a silent pulse.
-- **Glow gem** (any of 16 colours): the tool lights your way.
+- **Glow gem** (any of 16 colours): the tool takes on the gem's colour and glows, with motes of light drifting around you.
 
 The **tool ability key** (R by default, under Controls, Wrought) fires the active inlays. A tool holds only one of them.
 
 ## Stars
+
+Every inlay shows on the tool: a strip runs through the blade and shows from both sides, a gem or star sits in the face you see.
 
 A **nether star** set in a head slot opens **two floating slots** beside it, which take any inlay but another star. A big tier 4 head can reach eight floating slots.
 

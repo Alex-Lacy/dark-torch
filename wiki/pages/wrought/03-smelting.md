@@ -74,6 +74,8 @@ Things to know:
 
 - Tap the metal with slag still in the shaft and some follows it in as dross.
 - Open the tap with nothing in front and the metal runs onto the ground as cakes.
+- Something in the shaft that won't melt? **Use a shovel on the top** to rake the last unmelted piece back out, as it went in.
+- The smelter's screen lists everything in the melt, largest share first, and what hasn't melted yet with the heat it needs.
 - **Iron soaks up carbon from the fuel**, so it always comes out as cast iron. Fine it to steel in a crucible on the hearth.
 - **Don't run it hotter than you need.** Far above the metal's melting point, metal burns away into the slag, and very hot iron picks up silicon and turns brittle.
 - The **lining wears** while it runs hot. Read the base to see how it's doing, and use a clay ball on it to patch it. A breached lining leaks molten metal.
