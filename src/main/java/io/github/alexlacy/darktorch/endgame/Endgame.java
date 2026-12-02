@@ -92,6 +92,7 @@ public final class Endgame {
     public static void register(IEventBus modBus, IEventBus gameBus) {
         modBus.addListener(Endgame::attributes);
         EndgameEvents.register(gameBus);
+        AbaddonGifts.register(gameBus);
     }
 
     private static void attributes(EntityAttributeCreationEvent event) {

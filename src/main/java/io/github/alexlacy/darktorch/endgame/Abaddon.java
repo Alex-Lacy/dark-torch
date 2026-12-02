@@ -100,7 +100,7 @@ public class Abaddon extends Monster {
     public static final int LEAVE_TICKS = 80;
     public static final int XP = 1500;
     /**
-     * What it leaves at the Sanctum when it falls (see {@link #rewardDrops}): one Angel Core, plus one more for each
+     * What it leaves in a chest at the Sanctum when it falls (see {@link #rewardDrops}): one Angel Core, plus one more for each
      * of the bonus chances, plus one more at the per-fighter chance for each player who hurt it; two nether stars and a chance at a third; a chance at the Eye of the
      * Ophanim; and a handful of ender eyes, ender pearls and blaze rods, each a uniform roll between its bounds.
      */
@@ -1091,11 +1091,11 @@ public class Abaddon extends Monster {
     }
 
     /**
-     * Its gifts, all into one pile at the Sanctum: the {@link #rewardDrops} roll for everyone who hurt it, the
-     * experience, and Wheels Within Wheels for each of them.
+     * Its gifts: the experience and Wheels Within Wheels at once, for everyone who hurt it, and the {@link #rewardDrops}
+     * roll in a chest that appears at the Sanctum a moment later (see {@link AbaddonGifts}).
      */
     private void reward(ServerLevel level, Vec3 c) {
-        for (ItemStack stack : rewardDrops(getRandom(), damagers.size())) drop(level, stack, c);
+        AbaddonGifts.schedule(level, sanctum, rewardDrops(getRandom(), damagers.size()));
         ExperienceOrb.award(level, c, XP);
         var advancement = level.getServer().getAdvancements().get(DarkTorchMod.id("wheels_within_wheels"));
         if (advancement == null) return;
@@ -1134,14 +1134,6 @@ public class Abaddon extends Monster {
             out.add(kind.copyWithCount(n));
             count -= n;
         }
-    }
-
-    private void drop(ServerLevel level, ItemStack stack, Vec3 at) {
-        ItemEntity item = new ItemEntity(level, at.x, at.y, at.z, stack);
-        item.setDeltaMovement((getRandom().nextDouble() - 0.5) * 0.3, 0.4, (getRandom().nextDouble() - 0.5) * 0.3);
-        item.setExtendedLifetime();
-        item.setGlowingTag(true);
-        level.addFreshEntity(item);
     }
 
     // ---------------------------------------------------------------- client: wheels and embers

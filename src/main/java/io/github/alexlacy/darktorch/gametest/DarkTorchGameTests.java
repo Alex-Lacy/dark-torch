@@ -66,6 +66,7 @@ public final class DarkTorchGameTests {
         add(event, env, "abaddon_mends_when_left_alone", 300, DarkTorchGameTests::abaddonMends);
         add(event, env, "abaddon_gaze_follows_longer_in_judgement", DarkTorchGameTests::abaddonGazeLock);
         add(event, env, "abaddon_drops_its_gifts", DarkTorchGameTests::abaddonDrops);
+        add(event, env, "abaddon_gifts_come_in_a_chest", DarkTorchGameTests::abaddonChest);
         add(event, env, "condenser_makes_universal_essence", DarkTorchGameTests::condenser);
         add(event, env, "solar_blade_sets_alight", DarkTorchGameTests::solarBlade);
         add(event, env, "dark_waters_spread_like_water", DarkTorchGameTests::watersSpread);
@@ -482,6 +483,36 @@ public final class DarkTorchGameTests {
             alone += c;
         }
         check(helper, Math.abs(alone / 2000.0 - 2.25) < 0.08, "with no fighters Angel Cores should average 2.25, averaged " + alone / 2000.0);
+        helper.succeed();
+    }
+
+    /**
+     * The gifts arrive in a chest on top of whatever is at the Sanctum, holding all the loot; loot too big for one
+     * chest makes a double chest.
+     */
+    static void abaddonChest(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos sanctum = helper.absolutePos(new BlockPos(1, 1, 1));
+        level.setBlockAndUpdate(sanctum, Blocks.STONE.defaultBlockState());
+        var loot = io.github.alexlacy.darktorch.endgame.Abaddon.rewardDrops(net.minecraft.util.RandomSource.create(7L), 3);
+        int stacks = loot.size();
+        BlockPos at = io.github.alexlacy.darktorch.endgame.AbaddonGifts.deliver(level, sanctum, new java.util.ArrayList<>(loot));
+        check(helper, sanctum.above().equals(at), "the chest should sit on top of the stone at the Sanctum, was at " + at);
+        check(helper, level.getBlockEntity(at) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity, "a chest should be there");
+        var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) level.getBlockEntity(at);
+        int filled = 0;
+        for (int i = 0; i < chest.getContainerSize(); i++) if (!chest.getItem(i).isEmpty()) filled++;
+        check(helper, filled == stacks, "the chest should hold all " + stacks + " stacks, held " + filled);
+        level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+
+        // 30 stacks don't fit one chest: a double chest takes them all.
+        java.util.List<ItemStack> big = new java.util.ArrayList<>();
+        for (int i = 0; i < 30; i++) big.add(new ItemStack(net.minecraft.world.item.Items.BLAZE_ROD, 64));
+        BlockPos at2 = io.github.alexlacy.darktorch.endgame.AbaddonGifts.deliver(level, sanctum, big);
+        check(helper, at2 != null && level.getBlockState(at2).getValue(net.minecraft.world.level.block.ChestBlock.TYPE)
+                != net.minecraft.world.level.block.state.properties.ChestType.SINGLE, "30 stacks should make a double chest");
+        int items = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at2).inflate(3)).size();
+        check(helper, items == 0, "nothing should spill when a double chest fits it all, " + items + " spilled");
         helper.succeed();
     }
 
