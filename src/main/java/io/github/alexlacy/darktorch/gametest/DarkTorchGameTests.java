@@ -60,7 +60,7 @@ public final class DarkTorchGameTests {
         add(event, env, "micro_sun_lights_its_zone", DarkTorchGameTests::microSun);
         add(event, env, "abaddon_answers_the_summons", DarkTorchGameTests::abaddon);
         add(event, env, "abaddon_phases_hold_and_shield", DarkTorchGameTests::abaddonPhases);
-        add(event, env, "monsters_can_spawn_in_darkness", DarkTorchGameTests::monstersSpawnInDarkness);
+        add(event, env, "monsters_can_spawn_in_darkness", 200, DarkTorchGameTests::monstersSpawnInDarkness);
         add(event, env, "abaddon_shrugs_off_distant_attackers", DarkTorchGameTests::abaddonRange);
         add(event, env, "abaddon_grows_with_each_new_attacker", DarkTorchGameTests::abaddonGrows);
         add(event, env, "abaddon_mends_when_left_alone", 300, DarkTorchGameTests::abaddonMends);
@@ -315,16 +315,20 @@ public final class DarkTorchGameTests {
             if (day) check(helper, skyBefore == 15 && !darkEnough(level, beside), "by day the open sky should be too bright for monsters (sky light "
                     + skyBefore + ", sky darkening " + level.getSkyDarken() + ")");
             level.setBlock(block, ModBlocks.DARK_GLOWSTONE.get().defaultBlockState(), 3);
-            helper.runAfterDelay(5, () -> whenSunless(helper, field, beside, 10, () -> {
+            // The light engine works off-thread, and needs a moment to fill in the sky light of a section that has just
+            // got its first block: wait until it has, so the darkness is measured against real stored light.
+            helper.runAfterDelay(5, () -> whenLit(helper, field, beside, 16, () -> {
                 try {
                     check(helper, field.at(beside) == 14, "beside dark glowstone should hold 14 darkness, held " + field.at(beside)
                             + " (block there: " + level.getBlockState(block) + ")");
+                    int stored = storedSky(level, beside, skyBefore);
+                    check(helper, !day || stored == 15, "the light engine should have stored full sky light above the block by now, stored " + stored);
                     int sky = level.getBrightness(LightLayer.SKY, beside);
-                    check(helper, sky == Math.max(0, skyBefore - 14), "sky light " + skyBefore + " less 14 darkness should read "
-                            + Math.max(0, skyBefore - 14) + " to the server, read " + sky);
+                    check(helper, sky == Math.max(0, stored - 14), "stored sky light " + stored + " less 14 darkness should read "
+                            + Math.max(0, stored - 14) + " to the server, read " + sky);
                     boolean dark = darkEnough(level, beside);
-                    DarkTorchMod.LOGGER.info("Spawn check beside dark glowstone: sky light {} to {}, sky darkening {}, monsters can spawn: {}",
-                            skyBefore, sky, level.getSkyDarken(), dark);
+                    DarkTorchMod.LOGGER.info("Spawn check beside dark glowstone: stored sky light {} reads {}, sky darkening {}, monsters can spawn: {}",
+                            stored, sky, level.getSkyDarken(), dark);
                     check(helper, dark, "monsters should be able to spawn beside dark glowstone, even under the midday sky");
                     if (day) check(helper, !darkEnough(level, beyond), "nine blocks away the darkness is too thin for monsters by day");
                 } finally {
@@ -337,6 +341,18 @@ public final class DarkTorchGameTests {
                 }));
             }));
         });
+    }
+
+    /** Sky light straight from the light engine's storage, without Dark Torch's adjustment (or the fallback where nothing is stored). */
+    private static int storedSky(net.minecraft.server.level.ServerLevel level, BlockPos p, int fallback) {
+        var layer = level.getLightEngine().getLayerListener(LightLayer.SKY).getDataLayerData(net.minecraft.core.SectionPos.of(p));
+        return layer == null ? fallback : layer.get(p.getX() & 15, p.getY() & 15, p.getZ() & 15);
+    }
+
+    /** Runs the body once no micro sun shines on the spot and the light engine has stored its sky light (or the tries run out). */
+    private static void whenLit(GameTestHelper helper, DarknessField field, BlockPos pos, int tries, Runnable body) {
+        if (tries > 0 && (field.sunAt(pos) > 0 || storedSky(helper.getLevel(), pos, 15) < 15)) helper.runAfterDelay(5, () -> whenLit(helper, field, pos, tries - 1, body));
+        else body.run();
     }
 
     /** Runs the body once no micro sun (another test's) lights the spot, looking again every few ticks. */

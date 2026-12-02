@@ -51,5 +51,5 @@ No. Halos go in your helmet slot and wings in your chestplate slot without it. C
 | `tokenMobDropChance` | 1.0 | Chance a Dominion token mob drops Darkness Matter |
 | `darkSheepChance` | 0.03 | Chance a spawning sheep is a dark sheep |
 | `abyssalSheepChance` | 0.004 | Chance a spawning sheep is an abyssal sheep |
-| `darkCreeperChance` | 0.05 | Chance a spawning creeper is a dark creeper |
-| `abyssalCreeperChance` | 0.02 | Chance a creeper spawning below y=0 is an abyssal creeper |
+| `darkCreeperSpawnChance` | 0.15 | Chance a spawning creeper is a dark creeper |
+| `abyssalCreeperSpawnChance` | 0.03 | Chance a creeper spawning below y=0 is an abyssal creeper |

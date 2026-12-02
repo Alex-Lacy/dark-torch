@@ -14,7 +14,9 @@ A crown of lightning, a shockwave, and the sky opens; everyone in the world hear
 
 ## Before you fight
 
-- **Health grows with the group:** 800, plus 400 for each player fighting (counted within 40 blocks, up to 4).
+- **Health grows with the group:** worth 800, plus 400 for each extra player fighting (counted within 40 blocks as it wakes and at each phase change, up to 4). Anyone new who lands a hit is counted at once, so joining late doesn't keep it small.
+- **You have to be in the fight to hurt it.** Nothing lands from more than 40 blocks from the Sanctum, where none of its attacks can reach you.
+- **Left alone, it mends.** After 10 seconds with nobody within 40 blocks it heals half a percent of its health a second, up to the top of the phase it's in. Stepping out to eat isn't free.
 - It **can't be hurt** by fire, falling, drowning, freezing or wither, and no single hit does more than 40 damage.
 - It can't be hurt while waking, or while changing phase.
 - One of its four faces is always turned on you, wheeling round to the next every eight seconds, and it has its own music nearby.
