@@ -19,6 +19,8 @@ So you can trade, sell or swap deeds like any other item. The mod doesn't get in
 
 > **Heads up:** A deed you're carrying **always drops where you die**, even with keepInventory on. Deeds can be stolen. Keep spares in a chest.
 
+When land goes back to the wilderness, any claim table, trading post or altar on it is removed, and the goods inside go back to the former owner.
+
 ## Cells without deeds
 
 Your founding cells and outpost cells have no deeds. They can't be traded or lost that way.

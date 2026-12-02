@@ -18,11 +18,13 @@ When **lightning strikes a Darkness Singularity, or lands beside it**, it become
 
 - **Nothing** sees through a corrupted singularity, not even a full abyssal set or an Abyssal Halo.
 - Held in your hand, it tears a small black hole around you that other players see too. Carried in your inventory, it still darkens the world around you.
-- It's what you need to summon [Abaddon](#dark-torch-abaddon). Its tooltip hints: *Something wants a sun pressed into it.*
+- It hungers for something. Its tooltip hints: *Something wants a sun pressed into it.* If you're ready, see [Abaddon](#dark-torch-abaddon).
 
 > **Tip:** To corrupt one on purpose, set it down outside during a thunderstorm, or use a trident with Channeling on a mob beside it. Mine it with any tool afterwards; an explosion destroys it.
 
 ## Micro Sun
+
+{{img dark-torch-micro-sun.gif The Micro Sun, close up}}
 
 {{recipe darktorch:micro_sun}}
 

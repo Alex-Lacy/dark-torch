@@ -34,7 +34,7 @@ Worn on your head. **Fire can't touch you** (permanent Fire Resistance), and mon
 
 {{recipe darktorch:abyssal_halo}}
 
-Worn on your head. **Night vision**, and you see through every dark, including Abaddon's Eclipse. (Not a corrupted singularity.)
+Worn on your head. **Night vision**, and you see through every dark, including the darkness Abaddon brings. (Not a corrupted singularity.)
 
 ## Divine Wings
 

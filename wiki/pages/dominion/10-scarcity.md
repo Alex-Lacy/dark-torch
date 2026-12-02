@@ -20,6 +20,8 @@ summary: Every region is rich in some things and short of others. Look up where 
 
 The continent runs cold in the north to hot in the south. When something lives in "all wet lands", it grows in every region in that band.
 
+{{img dominion-continent-map.png A Dominion continent from above: each patch of colour is one region. Cold lands lie to the north, hot lands to the south, and every region has something the others want.}}
+
 {{regions}}
 
 ## Look it up

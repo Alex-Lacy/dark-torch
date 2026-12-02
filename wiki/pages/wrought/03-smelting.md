@@ -1,46 +1,81 @@
 ---
-title: Smelter and crucibles
+title: Crucibles, smelter and forge
 group: Making metal
-summary: Build a brick smelter for bulk ore, then work the metal in crucibles kept on the heat.
+summary: Melt small batches in a crucible, bulk ore in a fire brick smelter you build, and keep work hot at the forge hearth.
 ---
+## The crucible
+
+{{recipe wrought:crucible wrought:small_crucible}}
+
+The {{item wrought:crucible}} holds 9 ingots of metal and dross together. **Set it on a heat source**, then right-click it with metal or just toss metal in.
+
+| Heat source | About |
+| --- | --- |
+| Lava | 1,120 C |
+| Soul fire | 850 C |
+| Fire, lit soul campfire | 800 C |
+| Lit campfire | 750 C |
+| Magma block | 550 C |
+
+Copper (1,085 C) and gold (1,064 C) need lava; most copper-gold and gold-silver mixes melt a little lower. Iron needs the forge hearth below.
+
+- An **empty hand** reads it: what's in it, how hot, and how much dross.
+- A **shovel** skims the dross off as slag. A little metal clings to slag, so it can be remelted later.
+- Raw ore goes in too, but it's mostly rock: a crucible keeps a third of its metal. Use a smelter for ore.
+
+The **small crucible** holds 3 ingots (one small head). It heats faster and **keeps its contents as an item**, so you can fill it, carry it to the mould and pour. What's inside keeps cooling as you carry it, about 20 seconds before it sets.
+
+## The forge
+
+{{recipe wrought:hearth wrought:bellows wrought:forge_shelf}}
+
+Three blocks that work together:
+
+- The {{item wrought:hearth}} burns charcoal or coal. Add fuel by hand and light it with flint and steel. It idles around 850 C.
+- A {{item wrought:bellows}} set against it blows it towards 1,600 C. Hold use to keep pumping (a redstone pulse works too). Fuel burns up to three times as fast.
+- A {{item wrought:forge_shelf}} set against the hearth holds two pieces. The spot nearest the hearth is **in the fire**, the other is a **warm ledge** (about 200 C at idle, 350 C at full blast), just right for tempering.
+
+A crucible set on top of the hearth melts iron, once there's carbon in it. See [Quench and temper](#wrought-heat-treatment).
+
 ## The smelter
 
-The smelter is a **2x2 column of fire bricks** that you build. Fire bricks are crafted from clay and sand, then fired in a vanilla furnace.
+The smelter is the bulk route for ore. It gets all the metal, runs the rock off as slag, burns off sulfur, and holds far more than a crucible.
 
-- **Taller runs hotter and holds more.** A short smelter melts copper and gold. Iron needs a tall one.
-- **Toss ore and fuel in the top** (press Q while looking in, or feed it with a hopper). Charcoal and coal are the fuel, and their ratio to ore sets the heat and the carbon in iron.
-- **Pump the bellows** to drive the heat up. The glow at the side tells you how hot it is.
-- **Tap it:** the upper hole runs off slag, the lower hole pours metal into a crucible set below. A clay plug seals the holes and can be reused.
-- **Overheating costs you:** more fuel, more metal lost to slag, extra impurities in iron, and a worn lining. Patch cracks in the lining with clay before it leaks.
-- **Fumes** rise out of the top. With open sky above they blow away. In an enclosed room they build up and poison you.
+{{recipe wrought:unfired_fire_brick wrought:fire_bricks wrought:smelter}}
 
-Iron comes out as molten cast iron, which you then fine into steel in a crucible.
+Fire unfired fire bricks in a furnace to get fire bricks.
 
-## Crucibles
+### Building it
 
-| Crucible | Holds | How it works |
+1. Place the {{item wrought:smelter}} base with its taps facing you. It's one corner of a two-by-two square.
+2. Finish the square with three fire brick blocks.
+3. Stack one to five two-by-two layers of fire bricks on top. Once complete, the shaft hollows out.
+4. Use an empty hand on the base to read it. It tells you if the shaft isn't complete.
+
+| Layers | Holds | Full blast |
 | --- | --- | --- |
-| Small crucible | 2 ingots (a line marks 1) | Set it down to toss things in, then put it in the forge or smelter to melt. Pick it up and pour like a bucket |
-| Block crucible | 9 ingots | A cauldron-like pot that sits over heat. Pours toward the way it faces, one ingot per click, or hold to pour |
+| 1 | 16 ingots | about 1,100 C |
+| 2 | 32 | 1,200 C |
+| 3 | 48 | 1,300 C |
+| 4 | 64 | 1,400 C |
+| 5 | 80 | 1,550 C |
 
-- **Toss things in** with Q: ingots, nuggets, charcoal pieces, sand.
-- **Skim** the crust of dross off the top. It comes out as slag.
-- **Blow with bellows** to burn out carbon, sulfur and arsenic.
-- Coal and charcoal craft into 9 small pieces for fine carbon control.
-- Work happens in nuggets (9 to an ingot), so partial fills stay exact.
+> **Heads up:** Leave the top **open to the sky**. Under a roof the smoke fills the room, and thick smoke poisons whoever stands in it. A really big hall counts as open air.
 
-## Heat
+### Running it
 
-| Heat source | About | Good for |
-| --- | --- | --- |
-| Campfire or fire | 800 °C | Keeping a pot warm |
-| Lava | 1,100 °C | Copper, gold and silver alloys |
-| Forge with bellows | 1,300 to 1,600 °C | Steel and cast iron |
+1. **Charge it:** toss charcoal and ore onto the top, use them on the base, or feed it from a hopper above the shaft. Ingots, old tools and metal-bearing slag go in too.
+2. **Light** the base with flint and steel. On its own it idles too cool to melt much.
+3. Set a **bellows** against the base and pump. A taller shaft burns more fuel.
+4. **Tap the slag:** sneak-use the upper half of the base with an empty hand. The slag runs out in front.
+5. **Tap the metal:** put a crucible or mould in front and sneak-use the lower half. The tap plugs itself when what's in front is full.
 
-- A crucible taken off the heat **freezes into a cake** after a short while. That's harmless: reheat it and it melts again, same mix.
-- Hot items glow, and the glow fades in your inventory and in the world as they cool. Holding hot metal doesn't hurt you.
+Things to know:
 
-## Slag
+- Tap the metal with slag still in the shaft and some follows it in as dross.
+- Open the tap with nothing in front and the metal runs onto the ground as cakes.
+- **Iron soaks up carbon from the fuel**, so it always comes out as cast iron. Fine it to steel in a crucible on the hearth.
+- **Don't run it hotter than you need.** Far above the metal's melting point, metal burns away into the slag, and very hot iron picks up silicon and turns brittle.
+- The **lining wears** while it runs hot. Read the base to see how it's doing, and use a clay ball on it to patch it. A breached lining leaks molten metal.
 
-- Tapping and skimming give **slag**, which remembers its main metal. Re-melt it or craft it into a few nuggets to get some back.
-- **Phosphorus-rich slag** crafts 1:1 into bone meal.
+> **Tip:** Coal works as fuel, but its sulfur ends up in iron. Charcoal is clean.

@@ -1,43 +1,66 @@
 ---
 title: Quench and temper
 group: Making tools
-summary: Throw hot steel into a liquid to harden it, then temper it by colour to trade hardness for toughness.
+summary: Make steel in the crucible, harden it by dropping it hot into a liquid, then temper it on the warm ledge to trade some hardness for toughness.
 ---
+## Making steel
+
+Pure iron melts at 1,538 C, which even the forge barely reaches. **Carbon brings that down.**
+
+1. Set a crucible on the [forge hearth](#wrought-smelting) and pump the bellows.
+2. Toss in iron with charcoal. Above about 900 C the iron soaks up carbon, and melts once its melting point drops to the crucible's heat.
+3. Charcoal crafts into 9 **charcoal pieces** for fine control. In 3 ingots of iron, one piece is about 0.4% carbon, two pieces 0.8%, a whole charcoal makes cast iron.
+
+{{recipe wrought:charcoal_piece}}
+
+### Fining
+
+Molten iron slowly loses carbon to the air. A **bellows aimed at the crucible itself** burns it out fast and heats the melt too. So one easy route is to make cast iron (it melts low) and blow it down to steel, reading the crucible as you go.
+
+The same blast carries sulfur and arsenic out of any molten metal, so coal-fouled iron can be cleaned.
+
 ## Quenching
 
-Get steel hot enough, then **throw it into a liquid**. Harsher liquids harden plain steel more surely, but risk cracking and warping it.
+A steel piece's tooltip tells you the temperature it hardens from (about 750 to 850 C) and its crack risk.
 
-| Liquid | Severity | Notes |
+1. Heat it **in the fire** on the forge shelf, past that temperature.
+2. **Toss it into a liquid.** It hisses and hardens. Quenched from too cold, it only cools.
+
+| Liquid | Where | Harshness |
 | --- | --- | --- |
-| Brine | Harshest of the plain liquids | Hardens plain carbon steel best, cracks the most |
-| Water | Harsh | The usual choice for plain steel |
-| Honey | Gentle | |
-| Liquid tallow | Gentlest | An oil quench. Alloy steel hardens fully in it with far less cracking |
-| Dark water | Very harsh | From Dark Torch. Gives the **shadowed** trait: stronger in low light, and the tool drinks a little light around it |
-| Brightwater | Very harsh | From Dark Torch. Bonus damage in bright light, and a faint glow |
+| Tallow | A cauldron of tallow (use 3 tallow on an empty cauldron) | Gentlest |
+| Honey | In or on a honey block | Gentle |
+| Water | Water, or a water cauldron | Normal |
+| Brine | Water in an ocean or beach biome | Harsh |
+| Dark water, brightwater | [Dark Torch's](#dark-torch-liquids) liquids | Harshest |
 
-- Steel below its hardening temperature doesn't harden at all. A **lodestone** shows when it's hot enough (hot steel stops being magnetic).
-- The liquid doesn't make steel harder than its carbon allows. It decides whether it hardens fully and how much you risk.
-- **Plain steel is the early, risky route.** Steel with traces of manganese, chromium or nickel (from the right regions' ore) hardens in gentle tallow and is usually tougher. That's one reason ore origin matters.
-- Thick parts and high carbon crack and warp more easily.
+{{recipe wrought:tallow}}
 
-| Result | What you can do |
-| --- | --- |
-| **Warped** | Re-forge it and quench again |
-| **Cracked** | Only re-melting saves it. The mix is kept, the work is lost |
+Harsher liquids harden plain steel more surely but crack and warp it more often. More carbon means harder steel and more risk.
 
-## Clay coating
+- A **warped** piece can be heated past critical again and hammered true on the anvil.
+- A **cracked** piece can only be remelted.
+- Thick heads (pickaxe, axe) harden less deeply than thin blades.
 
-Craft a part with a **clay ball** before quenching to coat its spine. The coating flakes off in the quench and leaves a **hard edge and a tough body**: the edge sets the mining level and the body sets durability. A wavy line shows where the two meet, and coated blades can come out slightly curved.
+> **Tip:** Dark Torch's liquids leave a mark. A tool hardened in dark water hits harder the darker it is around you; one hardened in brightwater hits harder in bright light, and glows faintly in the hand.
 
 ## Tempering
 
-Freshly quenched steel is hard and brittle. Set it in the forge's warm outer slot and it walks through the temper colours. Take it out at the colour you want.
+Fresh from the quench, steel is glass-hard and chips. A tool made from it is close to useless. **Temper it** by laying it on the forge shelf's warm ledge. Its temper is the hottest it gets there, shown as colours on the sprite and in the tooltip:
 
-| Colour | Gives |
-| --- | --- |
-| Straw | Higher mining level and speed |
-| Bronze to purple | In between |
-| Blue | Lasts longer |
+| Colour | About | Result |
+| --- | --- | --- |
+| Straw | 220 to 240 C | Keeps most of the hardness |
+| Brown, purple | 255 to 270 C | In between |
+| Blue | 290 to 310 C | Softer, but tougher and longer lasting |
+| Grey | 340 C and up | Over-tempered |
 
-> **Heads up:** Reheating steel to forging heat erases its quench. Only do that to redo a bad heat treatment.
+Heating past critical loses the quench altogether.
+
+## The other metals
+
+Copper, gold and silver don't harden by quenching. Their lever is [cold hammering](#wrought-shaping), which roughly doubles their hardness. Heat them again and they soften right back, so shape them hot and finish them cold.
+
+## Finishes
+
+Craft a forged tool with **tallow or honeycomb** to give it a finish. The tool comes back with 300 uses of finish, and while it lasts, some of its wear doesn't reach the tool. Renew it the same way. Some handle woods hold a finish better (see [Handles and assembly](#wrought-tool-build)).

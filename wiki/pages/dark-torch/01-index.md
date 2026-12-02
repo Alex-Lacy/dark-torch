@@ -1,7 +1,7 @@
 ---
 title: Start here
 group: Basics
-summary: Dark Torch adds a dark twin of every light source. Instead of giving light, each one drinks as much light as its twin would give. From there it goes all the way to an angel boss and the gear it drops.
+summary: Dark Torch adds a dark twin of every light source. Instead of giving light, each one drinks as much light as its twin would give. From there it goes all the way to a fallen angel and the gear it leaves behind.
 ---
 ## The idea in one minute
 
@@ -9,7 +9,7 @@ summary: Dark Torch adds a dark twin of every light source. Instead of giving li
 - Everything starts with **Darkness Matter**, a rare drop from monsters.
 - Dark mobs (**dark sheep and dark creepers**) give the wool and cores you need for **dark and abyssal armor**.
 - Cores compress into a **Darkness Singularity** that swallows the light from a whole area. Lightning **corrupts** it.
-- Press a **Micro Sun** into a corrupted singularity and you call down **Abaddon, the Fallen Ophanim**, a three-phase boss.
+- Something fallen is waiting for the right offering: **Abaddon, the Fallen Ophanim**. The singularity's tooltips will point the way.
 - Abaddon drops **Angel Cores**, which make the best gear in the mod: two blades, two halos and Divine Wings that let you fly.
 
 ## The path through the mod

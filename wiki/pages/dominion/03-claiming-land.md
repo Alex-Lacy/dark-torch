@@ -12,7 +12,7 @@ New land must **share an edge** with land you already own, except with a deed (s
 ## What a cell costs
 
 - Prices are paid in **goods from your own biomes**. A forest owner pays in logs, a desert owner in sand and cactus, and so on.
-- Prices **rise as you grow**.
+- Prices **rise as you grow**, counting every cell you've ever bought. Selling land doesn't make the next one cheaper.
 - From your **third claim**, part of the price comes from a biome you **don't** own. That's when trading starts to matter.
 - A cell's price is fixed. It never rerolls, so there's no point checking again later for a cheaper one.
 - **Shape counts.** A cell with 3 of its 4 sides already yours is **20% off** (filling in a gap). A cell that touches only one of your cells, corners included, costs **10% more** (a narrow spur).

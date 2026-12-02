@@ -1,38 +1,43 @@
 ---
-title: Moulds, forge and anvil
+title: Moulds and the anvil
 group: Making tools
-summary: Pour heads into sandstone moulds, keep work hot at the forge, and hammer pieces on the vanilla anvil.
+summary: Pour heads into sandstone moulds, lift them out hot, and hammer them on the vanilla anvil to harden them.
 ---
 ## Moulds
 
-- Carve **sandstone** on the stonecutter into a mould, one block per head shape. The tooltip shows how much metal it takes, and the cavity shows the shape.
-- Place the mould and pour into it. Tier 4 heads use a two-block mould, a left and a right half side by side.
-- Moulds wear out after a number of pours (planned: 16).
-- Pour too little into a mould and it cools into a cake instead of a head.
+Cut **sandstone or red sandstone** on the stonecutter into a mould: an ingot mould, or one for each head shape (see [Tools and weapons](#wrought-tool-types)).
 
-| Head tier | Metal | Fills from |
-| --- | --- | --- |
-| 1 | 3 ingots | A small crucible and a bit, or part of a block crucible |
-| 2 | 6 ingots | Part of a block crucible |
-| 3 | 9 ingots | One full block crucible |
-| 4 | 18 ingots | Two block crucibles into one mould |
+1. Place the mould in front of the crucible's spout, on the same level or one down.
+2. Sneak-use the crucible with an empty hand to pour.
+3. When the metal has set, an empty hand lifts the casting out.
 
-## The forge
+- Castings come out **hot and glowing** and cool in a minute or so.
+- A part-filled mould gives a **cake**, which you can remelt.
+- A mould wears out after **16 pours**.
+- Metal that's still mushy pours, but the casting comes out **porous**. Pouring onto metal that has already set leaves a **cold shut**. Both cost toughness.
 
-The forge is **three blocks in a line**: bellows at the back, a hearth you put crucibles and pieces into from the top, and a mouth shelf with two slots.
+### The biggest moulds
 
-- The **inner slot** is at forging heat.
-- The **outer slot** is warm (about 200 to 350 °C). Steel left there walks slowly through the temper colours.
-- The forge also heats other work, such as baking gold in a cementation pot to purify it (the spent cement re-melts to silver).
-- Leave a non-steel piece in too long and it slumps into a **metal cake** that has to be re-melted.
+The 18-ingot heads are too big for one block. The stonecutter carves a **left and right half**. Set them side by side and they become one mould. You'll need two crucibles' worth poured quickly, before the first metal sets, or you get a cold shut. Two crucibles tipped together or a tall smelter's tap both work.
 
 ## The anvil
 
-Wrought uses the **vanilla anvil**. Shift+right-click places a held piece on it, and shift+right-click with a hammer strikes it. A normal right-click still opens the anvil menu.
+The vanilla anvil, no menu. You'll need a {{item wrought:smithing_hammer}}.
 
-- A head straight from the mould is **cast**. A few hits at forging heat make it **forged**: same hardness, more toughness. The bonus tops out after a while.
-- The sound changes gradually as the metal consolidates. A ring instead of a thud means it's done.
-- **Copper and gold** are hammered **cold** instead, which makes them harder.
-- Hammering too cold risks cracks in steel. **Cast iron always cracks** if hammered.
-- Every heat burns a little carbon out of steel's surface, and white heat burns it.
-- The anvil can chip with use, as in vanilla.
+{{recipe wrought:smithing_hammer}}
+
+- **Sneak-use** the anvil holding a piece to set it there.
+- **Sneak-use with the hammer** to strike.
+- **Sneak-use with an empty hand** to take it back.
+
+What a blow does depends on how hot the piece is compared to its own melting point:
+
+| Piece | A blow |
+| --- | --- |
+| Cold | Work-hardens it (about 9 blows for a small head) |
+| Warm | Hardens it a little |
+| Hot | Softens away earlier hardening, but closes up casting flaws |
+
+So **forge hot first, finish cold**. Hammering only hot wastes the hardening.
+
+> **Heads up:** Brittle metal (cast iron, glass-hard steel) can crack under a cold hammer, and steel with sulfur in it can crack under a hot one.
