@@ -65,7 +65,7 @@ Keep an eye on the fuel and top it up when it runs low.
 ## 4. Make the steel
 
 1. Toss (or use) the **3 iron ingots** into the crucible.
-2. Add **2 charcoal pieces**. In 3 ingots that's about 0.8% carbon, a good tool steel.
+2. Add **2 charcoal pieces**. In 3 ingots that's about 0.8% carbon: hard enough to hold an edge, tough enough not to shatter.
 3. Keep pumping. Above about 900 C the iron soaks up the carbon, and with carbon in it, it melts at a temperature the forge can reach.
 4. Read the crucible with an empty hand. While it says **fuel floating on it**, the iron is still taking up carbon. Wait until that's gone and it says **Molten**, with carbon around 0.7 to 0.8%.
 
