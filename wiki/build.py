@@ -27,7 +27,7 @@ REPOS = {"dominion": "https://github.com/alex-lacy/dominion", "dark-torch": "htt
 MODS = {
     "dominion": {"name": "Dominion", "ns": "dominion"},
     "dark-torch": {"name": "Dark Torch", "ns": "darktorch"},
-    "wrought": {"name": "Wrought", "ns": "wrought", "dev": "Early alpha: every number is a placeholder until the balance pass."},
+    "wrought": {"name": "Wrought", "ns": "wrought", "dev": "Beta: every number is a placeholder until the balance pass."},
 }
 
 # ----------------------------------------------------------------------------- names
@@ -859,7 +859,7 @@ def main():
             "stamps": stamps, "built": datetime.date.today().isoformat()}
     sections = "\n".join(
         f'<article class="page" id="p-{p["id"]}" data-page="{p["id"]}" data-mod="{p["mod"]}" hidden>'
-        f'<header class="phead"><p class="eyebrow">{esc(MODS[p["mod"]]["name"])}{" · " + esc(p["group"]) if p["group"] else ""}{'<span class="devpill">Alpha</span>' if MODS[p["mod"]].get("dev") else ""}</p>'
+        f'<header class="phead"><p class="eyebrow">{esc(MODS[p["mod"]]["name"])}{" · " + esc(p["group"]) if p["group"] else ""}{'<span class="devpill">Beta</span>' if MODS[p["mod"]].get("dev") else ""}</p>'
         f'<h1>{esc(p["title"])}</h1>{f"<p class=lede>{inline(data, p["summary"])}</p>" if p["summary"] else ""}</header>'
         f'<div class="prose">{p["html"]}</div></article>' for p in pages)
     index = [{"id": p["id"], "t": p["title"], "m": p["mod"], "s": p["summary"], "h": [h[1] for h in p["heads"]], "x": p["text"]} for p in pages]

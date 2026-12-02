@@ -35,7 +35,7 @@ Filled in from the repos on every build:
 Written by hand (edit when a mechanic changes): the pages in `pages/dominion/`, `pages/dark-torch/` and
 `pages/wrought/`.
 
-Wrought is built from its repo like the other two (its default branch). Its pages carry an "Alpha" label
+Wrought is built from its repo like the other two (its default branch). Its pages carry a "Beta" label
 while its numbers are placeholders (the `dev` entry in `MODS` in `build.py`).
 
 ## Pictures and spoilers

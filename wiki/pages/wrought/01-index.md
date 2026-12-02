@@ -3,7 +3,7 @@ title: Wrought
 group: Start here
 summary: Real smithing for Minecraft. Smelt your own metal, mix it, pour it, hammer it, quench it and fit it to a handle, and the tool you get is exactly as good as the work you put in.
 ---
-> **Heads up:** Wrought is in early alpha. Everything here works in game, but every number is a placeholder until the balance pass, so expect hardness, durability and damage to shift.
+> **Heads up:** Wrought is in beta. Everything here works in game, but every number is a placeholder until the balance pass, so expect hardness, durability and damage to shift.
 
 {{img wrought-tools-copper.png wrought-tools-gold.png wrought-tools-steel.png Forged tools in copper, gold and steel. The head takes the metal's colour, the handle the wood's.}}
 
