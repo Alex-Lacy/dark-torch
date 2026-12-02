@@ -100,11 +100,12 @@ public class Abaddon extends Monster {
     public static final int LEAVE_TICKS = 80;
     public static final int XP = 1500;
     /**
-     * What it leaves at the Sanctum when it falls (see {@link #rewardDrops}): one Angel Core, plus a further one at
-     * this chance for each player who hurt it; two nether stars and a chance at a third; a chance at the Eye of the
+     * What it leaves at the Sanctum when it falls (see {@link #rewardDrops}): one Angel Core, plus one more for each
+     * of the bonus chances, plus one more at the per-fighter chance for each player who hurt it; two nether stars and a chance at a third; a chance at the Eye of the
      * Ophanim; and a handful of ender eyes, ender pearls and blaze rods, each a uniform roll between its bounds.
      */
     public static final int CORES_BASE = 1;
+    public static final float[] BONUS_CORE_CHANCES = {0.75f, 0.5f};
     public static final float CORE_CHANCE_PER_FIGHTER = 0.5f;
     public static final int STARS_BASE = 2;
     public static final float EXTRA_STAR_CHANCE = 0.5f;
@@ -1105,8 +1106,9 @@ public class Abaddon extends Monster {
     }
 
     /**
-     * Rolls what it drops for this many fighters (players who hurt it): {@link #CORES_BASE} Angel Core plus one at
-     * {@link #CORE_CHANCE_PER_FIGHTER} for each fighter, with no cap; {@link #STARS_BASE} nether stars plus one at
+     * Rolls what it drops for this many fighters (players who hurt it): {@link #CORES_BASE} Angel Core, plus one for
+     * each of {@link #BONUS_CORE_CHANCES} that hits, plus one at {@link #CORE_CHANCE_PER_FIGHTER} for each fighter,
+     * with no cap; {@link #STARS_BASE} nether stars plus one at
      * {@link #EXTRA_STAR_CHANCE}; the Eye of the Ophanim at {@link #EYE_OF_THE_OPHANIM_CHANCE}; and ender eyes, ender
      * pearls and blaze rods, each uniform between its min and max. Stacks are split to fit each item's max stack size
      * (pearls stack to 16).
@@ -1114,6 +1116,7 @@ public class Abaddon extends Monster {
     public static List<ItemStack> rewardDrops(RandomSource random, int fighters) {
         List<ItemStack> out = new ArrayList<>();
         int cores = CORES_BASE;
+        for (float chance : BONUS_CORE_CHANCES) if (random.nextFloat() < chance) cores++;
         for (int i = 0; i < fighters; i++) if (random.nextFloat() < CORE_CHANCE_PER_FIGHTER) cores++;
         addSplit(out, new ItemStack(Endgame.ANGEL_CORE.get()), cores);
         addSplit(out, new ItemStack(Items.NETHER_STAR), STARS_BASE + (random.nextFloat() < EXTRA_STAR_CHANCE ? 1 : 0));

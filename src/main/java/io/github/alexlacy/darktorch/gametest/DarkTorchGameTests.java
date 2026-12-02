@@ -437,8 +437,8 @@ public final class DarkTorchGameTests {
     }
 
     /**
-     * Its drops stay inside their bounds over many rolls: at least one Angel Core and never more than one a fighter
-     * on top, two or three nether stars, the Eye at most once, the vanilla handfuls in range, and no oversized stack.
+     * Its drops stay inside their bounds over many rolls: at least one Angel Core and never more than the two bonus
+     * rolls and one a fighter on top, two or three nether stars, the Eye at most once, the vanilla handfuls in range, and no oversized stack.
      * The chances land roughly where they should.
      */
     static void abaddonDrops(GameTestHelper helper) {
@@ -457,7 +457,7 @@ public final class DarkTorchGameTests {
             int enderEyes = got.getOrDefault(net.minecraft.world.item.Items.ENDER_EYE, 0);
             int pearls = got.getOrDefault(net.minecraft.world.item.Items.ENDER_PEARL, 0);
             int rods = got.getOrDefault(net.minecraft.world.item.Items.BLAZE_ROD, 0);
-            check(helper, c >= 1 && c <= 1 + fighters, "Angel Cores should be 1 to " + (1 + fighters) + ", were " + c);
+            check(helper, c >= 1 && c <= 3 + fighters, "Angel Cores should be 1 to " + (3 + fighters) + ", were " + c);
             check(helper, stars == 2 || stars == 3, "nether stars should be 2 or 3, were " + stars);
             check(helper, eye <= 1, "at most one Eye of the Ophanim, got " + eye);
             check(helper, enderEyes >= 3 && enderEyes <= 10, "ender eyes should be 3 to 10, were " + enderEyes);
@@ -468,16 +468,20 @@ public final class DarkTorchGameTests {
             if (stars == 3) thirdStars++;
         }
         double coreMean = cores / (double) runs, eyeRate = eyes / (double) runs, starRate = thirdStars / (double) runs;
-        check(helper, Math.abs(coreMean - 3.0) < 0.15, "with 4 fighters Angel Cores should average 3, averaged " + coreMean);
+        // 1 sure + 0.75 + 0.5 + 4 x 0.5 = 4.25.
+        check(helper, Math.abs(coreMean - 4.25) < 0.15, "with 4 fighters Angel Cores should average 4.25, averaged " + coreMean);
         check(helper, Math.abs(eyeRate - 0.3) < 0.04, "the Eye should fall about 30% of the time, fell " + eyeRate);
         check(helper, Math.abs(starRate - 0.5) < 0.04, "a third nether star should fall about half the time, fell " + starRate);
-        // With no fighters counted, the one base Angel Core still falls.
-        for (int run = 0; run < 200; run++) {
+        // With no fighters counted, it is the sure core and the two bonus rolls: 1 to 3, averaging 2.25.
+        long alone = 0;
+        for (int run = 0; run < 2000; run++) {
             int c = 0;
             for (ItemStack stack : io.github.alexlacy.darktorch.endgame.Abaddon.rewardDrops(random, 0))
                 if (stack.is(io.github.alexlacy.darktorch.endgame.Endgame.ANGEL_CORE.get())) c += stack.getCount();
-            check(helper, c == 1, "with no fighters exactly one Angel Core should fall, got " + c);
+            check(helper, c >= 1 && c <= 3, "with no fighters 1 to 3 Angel Cores should fall, got " + c);
+            alone += c;
         }
+        check(helper, Math.abs(alone / 2000.0 - 2.25) < 0.08, "with no fighters Angel Cores should average 2.25, averaged " + alone / 2000.0);
         helper.succeed();
     }
 
