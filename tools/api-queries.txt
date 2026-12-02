@@ -3,3 +3,6 @@ mezz/jei/api/gui/builder/IIngredientAcceptor
 net/minecraft/world/item/ItemStackTemplate
 net/minecraft/world/level/block/state/properties/IntegerProperty
 net/minecraft/world/Containers
+net/minecraft/world/item/crafting/CraftingRecipe
+net/minecraft/world/item/crafting/CustomRecipe
+net/minecraft/world/item/crafting/ShapelessRecipe
