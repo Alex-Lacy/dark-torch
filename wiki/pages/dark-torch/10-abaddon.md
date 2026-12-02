@@ -25,7 +25,7 @@ A crown of lightning, a shockwave, and the sky opens; everyone in the world hear
 - After **10 minutes** it **enrages** and hits harder.
 - Its attacks get stronger every phase.
 
-> **Tip:** Bring fire resistance, healing, and a bow. The [Solar Blade](#dark-torch-angel-gear) deals 50% more damage to it, if you're on a second run.
+> **Tip:** Its attacks are magic: armor points and shields don't stop them, the **Protection** enchantment does. Bring Protection on every piece, fire resistance, healing, and a bow. The [Solar Blade](#dark-torch-angel-gear) deals 50% more damage to it, if you're on a second run.
 
 ## Phase 1: The Wheels Turn (100% to 65%)
 
