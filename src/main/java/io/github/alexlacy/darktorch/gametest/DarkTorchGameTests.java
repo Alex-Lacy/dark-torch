@@ -438,6 +438,9 @@ public final class DarkTorchGameTests {
         float start = boss.getMaxHealth() * 0.8f;
         boss.setHealth(start);
         int grace = io.github.alexlacy.darktorch.endgame.Abaddon.MEND_AFTER;
+        // Held where it is: left to hover it drifts off round its Sanctum, out of the chunks the test keeps ticking, and stops.
+        double x = boss.getX(), y = boss.getY(), z = boss.getZ();
+        for (int t = 1; t < grace + 70; t++) helper.runAfterDelay(t, () -> boss.setPos(x, y, z));
         helper.runAfterDelay(grace - 40, () -> {
             if (boss.getHealth() != start) {
                 boss.discard();
