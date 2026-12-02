@@ -28,6 +28,7 @@ public class DarkTorchMod {
         ModBlocks.register(modBus);
         ModParticles.register(modBus);
         ModSounds.register(modBus);
+        BucketRecipe.register(modBus);
         io.github.alexlacy.darktorch.endgame.CondensingRecipe.register(modBus);
         io.github.alexlacy.darktorch.endgame.CondenserBlockEntity.register(modBus);
         ModEntities.register(modBus);

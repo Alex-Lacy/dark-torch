@@ -73,6 +73,17 @@ public final class DarkTorchJei implements IModPlugin {
             String piece = BuiltInRegistries.ITEM.getKey(out.getItem()).getPath();
             recipes.add(new RecipeHolder<>(ResourceKey.create(Registries.RECIPE, DarkTorchMod.id("jei/" + piece)), recipe));
         }
+        // Bucket recipes are their own type (so the input bucket isn't handed back): show them as the plain
+        // shapeless recipe they wrap. Read from the integrated server, as for the condenser.
+        var server = net.minecraft.client.Minecraft.getInstance().getSingleplayerServer();
+        if (server != null) {
+            int n = 0;
+            for (var h : server.getRecipeManager().recipeMap().byType(net.minecraft.world.item.crafting.RecipeType.CRAFTING)) {
+                if (h.value() instanceof io.github.alexlacy.darktorch.BucketRecipe b) {
+                    recipes.add(new RecipeHolder<>(ResourceKey.create(Registries.RECIPE, DarkTorchMod.id("jei/bucket_" + n++)), b.inner()));
+                }
+            }
+        }
         registration.addRecipes(RecipeTypes.CRAFTING, recipes);
     }
 }

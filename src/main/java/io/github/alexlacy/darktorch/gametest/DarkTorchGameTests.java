@@ -67,6 +67,7 @@ public final class DarkTorchGameTests {
         add(event, env, "dark_waters_run_downhill_like_water", DarkTorchGameTests::watersDownhill);
         add(event, env, "dark_waters_seek_the_drop", DarkTorchGameTests::watersSeekDrop);
         add(event, env, "dark_lava_and_water_make_stone", DarkTorchGameTests::liquidsMakeStone);
+        add(event, env, "dark_bucket_recipes_use_up_the_bucket", DarkTorchGameTests::bucketRecipes);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -126,6 +127,19 @@ public final class DarkTorchGameTests {
 
     private static net.minecraft.world.item.Item vanilla(String id) {
         return net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(id));
+    }
+
+    /** Filling a dark bucket uses up the water bucket rather than handing back an empty one (no spare buckets). */
+    static void bucketRecipes(GameTestHelper helper) {
+        CraftingInput input = CraftingInput.of(2, 1, java.util.List.of(new ItemStack(ModBlocks.DARKNESS_MATTER.get()), new ItemStack(vanilla("water_bucket"))));
+        var found = helper.getLevel().getServer().getRecipeManager().recipeMap()
+                .byType(net.minecraft.world.item.crafting.RecipeType.CRAFTING).stream()
+                .filter(h -> h.value().matches(input, helper.getLevel())).findFirst();
+        check(helper, found.isPresent(), "darkness matter and a water bucket should make something");
+        var recipe = found.get().value();
+        check(helper, recipe.assemble(input).is(io.github.alexlacy.darktorch.DarkFluids.DARK_WATER_BUCKET.get()), "it should be a dark water bucket");
+        check(helper, recipe.getRemainingItems(input).stream().allMatch(ItemStack::isEmpty), "the water bucket should be used up, not handed back");
+        helper.succeed();
     }
 
     static void darkenArmor(GameTestHelper helper) {
