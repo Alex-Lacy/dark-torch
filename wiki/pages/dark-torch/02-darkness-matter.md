@@ -11,9 +11,9 @@ summary: The ingredient behind everything dark. Here's where it drops.
 | --- | --- | --- |
 | Any hostile mob killed by a player | 1% | 1 |
 | Dominion token mobs (any way they die) | Always | 1 |
-| Dark sheep | Always | 1 to 2 |
+| Dark sheep | Always | 1 |
 | Dark creeper | Always | 1 to 2 |
-| Abyssal sheep | Always | 2 to 3 |
+| Abyssal sheep | Always | 2 |
 | Abyssal creeper | Always | 2 to 3 |
 
 Looting adds up to one more from dark and abyssal mobs.

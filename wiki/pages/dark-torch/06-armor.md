@@ -20,7 +20,7 @@ Put **an armor piece** in the middle of the crafting grid, surround it with **7 
 
 ## What it does
 
-Each darkened piece you wear makes you a source of shadow, and **tougher materials cast a wider shadow**. A full set reaches about:
+Each darkened piece you wear makes you a source of shadow, and **tougher materials cast a wider shadow**. The shadow is real: monsters can spawn in it, by day too. With any abyssal piece on, light reads 0 everywhere the shadow reaches. A full set reaches about:
 
 | Full set of | Shadow reaches |
 | --- | --- |
