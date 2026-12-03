@@ -41,6 +41,7 @@ public final class DarknessEvents {
 
     static void onLevelTick(LevelTickEvent.Post event) {
         Level level = event.getLevel();
+        if (level instanceof net.minecraft.server.level.ServerLevel server) MovingDarkness.serverTick(server, DarknessField.of(level));
         LongOpenHashSet changed = DarknessField.of(level).tick();
         if (level.isClientSide() && !changed.isEmpty()) clientRedraw.accept(changed);
     }

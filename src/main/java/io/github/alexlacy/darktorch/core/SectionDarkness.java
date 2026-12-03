@@ -71,6 +71,48 @@ public final class SectionDarkness {
         return out;
     }
 
+    /**
+     * Which cells of section (sx, sy, sz) are in abyssal range (light 0), as a 4096-bit set indexed like
+     * {@link #index}, or null if none are: every cell an abyssal source darkens, and every cell of a
+     * singularity zone's darkness.
+     */
+    public static long[] range(int sx, int sy, int sz, Collection<DarkCube> sources, Collection<Zone> zones) {
+        long[] out = null;
+        int bx = sx << 4, by = sy << 4, bz = sz << 4;
+        for (DarkCube s : sources) {
+            if (!s.range) continue;
+            int x0 = Math.max(bx, s.minX()), x1 = Math.min(bx + 15, s.maxX());
+            int y0 = Math.max(by, s.minY()), y1 = Math.min(by + 15, s.maxY());
+            int z0 = Math.max(bz, s.minZ()), z1 = Math.min(bz + 15, s.maxZ());
+            if (x0 > x1 || y0 > y1 || z0 > z1) continue;
+            for (int y = y0; y <= y1; y++)
+                for (int z = z0; z <= z1; z++)
+                    for (int x = x0; x <= x1; x++) {
+                        if (s.at(x, y, z) == 0) continue;
+                        if (out == null) out = new long[64];
+                        int i = index(x - bx, y - by, z - bz);
+                        out[i >> 6] |= 1L << (i & 63);
+                    }
+        }
+        for (Zone zn : zones) {
+            if (zn.sun || !zn.touchesSection(sx, sy, sz)) continue;
+            for (int y = 0; y < 16; y++)
+                for (int z = 0; z < 16; z++)
+                    for (int x = 0; x < 16; x++) {
+                        if (zn.darkAt(bx + x, by + y, bz + z) == 0) continue;
+                        if (out == null) out = new long[64];
+                        int i = index(x, y, z);
+                        out[i >> 6] |= 1L << (i & 63);
+                    }
+        }
+        return out;
+    }
+
+    /** True if a cell is set in a range set from {@link #range}. */
+    public static boolean inRange(long[] bits, int index) {
+        return bits != null && (bits[index >> 6] & (1L << (index & 63))) != 0;
+    }
+
     /** Light left after darkness takes its share. */
     public static int absorb(int light, int darkness) {
         return light > darkness ? light - darkness : 0;

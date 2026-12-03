@@ -23,6 +23,81 @@ public class DarkSheep extends Sheep {
         super(type, level);
     }
 
+    /** The creeper this sheep spawns: dark sheep make dark creepers, abyssal sheep abyssal ones. */
+    protected EntityType<? extends DarkCreeper> creeper() {
+        return io.github.alexlacy.darktorch.ModEntities.DARK_CREEPER.get();
+    }
+
+    /** Ticks to the next spawn try (-1 until first set). */
+    private int spawnDelay = -1;
+
+    /** Radius checked for creepers of its kind against the cap, and the reach of a spawn spot. */
+    public static final int CAP_RADIUS = 8, SPAWN_REACH = 4, SPAWN_TRIES = 6, MAX_BLOCK_LIGHT = 7;
+
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (level() instanceof ServerLevel server && isAlive()) spawnerTick(server);
+    }
+
+    private int nextDelay() {
+        int min = io.github.alexlacy.darktorch.ModConfigs.SHEEP_SPAWNER_MIN_DELAY.getAsInt();
+        int max = Math.max(min, io.github.alexlacy.darktorch.ModConfigs.SHEEP_SPAWNER_MAX_DELAY.getAsInt());
+        return min + getRandom().nextInt(max - min + 1);
+    }
+
+    /** Like a small spawner: every 20-35 s, with a player near and not on peaceful, one creeper of its kind. */
+    private void spawnerTick(ServerLevel level) {
+        if (spawnDelay < 0) spawnDelay = nextDelay();
+        if (--spawnDelay > 0) return;
+        spawnDelay = nextDelay();
+        if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return;
+        double range = io.github.alexlacy.darktorch.ModConfigs.SHEEP_SPAWNER_PLAYER_RANGE.getAsInt();
+        boolean near = false;
+        for (var p : level.players()) {
+            if (!p.isSpectator() && p.distanceToSqr(this) <= range * range) {
+                near = true;
+                break;
+            }
+        }
+        if (near) trySpawn(level);
+    }
+
+    /** How many creepers of this sheep's kind are within {@link #CAP_RADIUS} blocks. */
+    public int creepersNear(ServerLevel level) {
+        EntityType<?> type = creeper();
+        return level.getEntitiesOfClass(DarkCreeper.class, getBoundingBox().inflate(CAP_RADIUS), c -> c.getType() == type).size();
+    }
+
+    /**
+     * One spawn try (the timer, player and difficulty gates aside): up to {@link #SPAWN_TRIES} random spots
+     * within 4 blocks across and 1 up or down. A spot needs room for the creeper, something with a top
+     * to stand on (glass, slabs, leaves and fences count: no full-block rule) and block light, after
+     * darkness, of 7 or less. Sky light never counts. Returns the creeper spawned, or null.
+     */
+    public DarkCreeper trySpawn(ServerLevel level) {
+        int cap = io.github.alexlacy.darktorch.ModConfigs.SHEEP_SPAWNER_MAX_NEARBY.getAsInt();
+        if (creepersNear(level) >= cap) return null;
+        var random = getRandom();
+        net.minecraft.core.BlockPos base = blockPosition();
+        for (int i = 0; i < SPAWN_TRIES; i++) {
+            net.minecraft.core.BlockPos p = base.offset(random.nextInt(2 * SPAWN_REACH + 1) - SPAWN_REACH,
+                    random.nextInt(3) - 1, random.nextInt(2 * SPAWN_REACH + 1) - SPAWN_REACH);
+            net.minecraft.core.BlockPos below = p.below();
+            if (level.getBlockState(below).getCollisionShape(level, below).isEmpty()) continue;
+            if (!level.getFluidState(p).isEmpty()) continue;
+            if (level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, p) > MAX_BLOCK_LIGHT) continue;
+            DarkCreeper c = creeper().create(level, EntitySpawnReason.SPAWNER);
+            if (c == null) return null;
+            c.setPos(p.getX() + 0.5, p.getY(), p.getZ() + 0.5);
+            c.setYRot(random.nextFloat() * 360f);
+            if (!level.noCollision(c)) continue;
+            level.addFreshEntity(c);
+            return c;
+        }
+        return null;
+    }
+
     protected ItemLike wool() {
         return ModBlocks.DARK_WOOL.get();
     }

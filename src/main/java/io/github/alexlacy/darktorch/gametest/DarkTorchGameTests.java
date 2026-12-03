@@ -75,6 +75,10 @@ public final class DarkTorchGameTests {
         add(event, env, "dark_waters_seek_the_drop", DarkTorchGameTests::watersSeekDrop);
         add(event, env, "dark_lava_and_water_make_stone", DarkTorchGameTests::liquidsMakeStone);
         add(event, env, "dark_bucket_recipes_use_up_the_bucket", DarkTorchGameTests::bucketRecipes);
+        add(event, env, "abyssal_range_reads_light_zero", DarkTorchGameTests::abyssalRange);
+        add(event, env, "dark_mobs_darken_the_server", DarkTorchGameTests::mobsDarkenServer);
+        add(event, env, "dark_sheep_spawn_dark_creepers", 200, DarkTorchGameTests::sheepSpawners);
+        add(event, env, "dark_creepers_see_and_blow_further", DarkTorchGameTests::creeperRanges);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -122,7 +126,8 @@ public final class DarkTorchGameTests {
             int seen = helper.getLevel().getBrightness(LightLayer.BLOCK, helper.absolutePos(probe));
             // Tests run side by side, so a micro sun from another test may light this one too.
             int sun = field.sunAt(helper.absolutePos(probe));
-            check(helper, seen == Math.max(Math.max(0, Math.max(raw, 0) - d), sun), "stored light " + raw + " minus 12 darkness should leave "
+            boolean black = field.inAbyssalRange(helper.absolutePos(probe));   // another test's abyssal source
+            check(helper, seen == (black ? sun : Math.max(Math.max(0, Math.max(raw, 0) - d), sun)), "stored light " + raw + " minus 12 darkness should leave "
                     + Math.max(0, raw - d) + " (or a micro sun's " + sun + "), the world reported " + seen);
             helper.setBlock(dark, Blocks.AIR);
             helper.runAfterDelay(5, () -> {
@@ -138,6 +143,98 @@ public final class DarkTorchGameTests {
 
     private static net.minecraft.world.item.Item vanilla(String id) {
         return net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(id));
+    }
+
+    /**
+     * Abyssal darkness sets every block in its range to light 0, both layers, whatever shines there; plain
+     * dark blocks only subtract. (Rule 1b.)
+     */
+    static void abyssalRange(GameTestHelper helper) {
+        BlockPos lantern = new BlockPos(1, 1, 1), glow = new BlockPos(0, 1, 0), probe = new BlockPos(2, 1, 0);
+        helper.setBlock(lantern.below(), Blocks.STONE);
+        helper.setBlock(lantern, ModBlocks.ABYSSAL_LANTERN.get());
+        helper.setBlock(glow, Blocks.GLOWSTONE);
+        helper.runAfterDelay(5, () -> {
+            var level = helper.getLevel();
+            DarknessField field = DarknessField.of(level);
+            BlockPos p = helper.absolutePos(probe);
+            check(helper, field.inAbyssalRange(p), "beside an abyssal lantern should be in abyssal range");
+            int sun = field.sunAt(p);
+            int block = level.getBrightness(LightLayer.BLOCK, p), sky = level.getBrightness(LightLayer.SKY, p);
+            check(helper, block == sun, "block light in abyssal range should read 0 (or a micro sun's " + sun + ") even beside glowstone, read " + block);
+            check(helper, sky == 0, "sky light in abyssal range should read 0, read " + sky);
+            check(helper, darkEnough(level, p) || sun > 0, "monsters should be able to spawn in abyssal range");
+            helper.setBlock(lantern, ModBlocks.DARK_LANTERN.get());
+            helper.runAfterDelay(5, () -> {
+                check(helper, field.at(p) > 0, "a dark lantern still darkens");
+                check(helper, !field.inAbyssalRange(p) || field.sunAt(p) > 0 || otherAbyss(field, p),
+                        "a plain dark lantern shouldn't put anything in abyssal range");
+                helper.succeed();
+            });
+        });
+    }
+
+    /** True if an abyssal source other than this test's own reaches the spot (tests run side by side). */
+    private static boolean otherAbyss(DarknessField field, BlockPos p) {
+        boolean[] found = {false};
+        field.forEachAbyssal(c -> { if (c.rangeAt(p.getX(), p.getY(), p.getZ())) found[0] = true; });
+        field.forEachZone(z -> { if (z.darkAt(p.getX(), p.getY(), p.getZ()) > 0) found[0] = true; });
+        return found[0];
+    }
+
+    /** Dark and abyssal sheep carry real darkness on the server, and it goes with them. (Rule 2.) */
+    static void mobsDarkenServer(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1)).above(24);
+        DarknessField field = DarknessField.of(level);
+        var sheep = ModEntities.ABYSSAL_SHEEP.get().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+        sheep.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        sheep.setNoAi(true);
+        sheep.setNoGravity(true);
+        level.addFreshEntity(sheep);
+        BlockPos beside = BlockPos.containing(sheep.getX(), sheep.getY() + sheep.getBbHeight() * 0.5, sheep.getZ()).east(2);
+        helper.runAfterDelay(3, () -> {
+            check(helper, field.at(beside) >= 13, "two blocks from an abyssal sheep should hold 13 darkness on the server, held " + field.at(beside));
+            check(helper, field.inAbyssalRange(beside), "an abyssal sheep's darkness should be abyssal range");
+            check(helper, darkEnough(level, beside) || field.sunAt(beside) > 0, "monsters should be able to spawn beside an abyssal sheep");
+            sheep.discard();
+            helper.runAfterDelay(3, () -> {
+                check(helper, field.at(beside) == 0 || otherAbyss(field, beside), "the darkness should go with the sheep, " + field.at(beside) + " left");
+                helper.succeed();
+            });
+        });
+    }
+
+    /** Dark sheep spawn dark creepers on any surface (glass here), up to the cap near them. (Rule 3.) */
+    static void sheepSpawners(GameTestHelper helper) {
+        var level = helper.getLevel();
+        for (int x = 0; x < 3; x++) for (int z = 0; z < 3; z++) helper.setBlock(new BlockPos(x, 0, z), Blocks.GLASS);
+        var sheep = helper.spawn(ModEntities.DARK_SHEEP.get(), new BlockPos(1, 1, 1));
+        sheep.setNoAi(true);
+        int spawned = 0;
+        for (int i = 0; i < 60; i++) {
+            var c = sheep.trySpawn(level);
+            if (c == null) continue;
+            spawned++;
+            check(helper, c.getType() == ModEntities.DARK_CREEPER.get(), "a dark sheep should spawn dark creepers, spawned " + c.getType());
+            c.setNoAi(true);
+        }
+        check(helper, spawned > 0, "a dark sheep should spawn a dark creeper on glass under the open sky");
+        int cap = io.github.alexlacy.darktorch.ModConfigs.SHEEP_SPAWNER_MAX_NEARBY.getAsInt();
+        check(helper, sheep.creepersNear(level) <= cap, "never more than " + cap + " creepers near a sheep, found " + sheep.creepersNear(level));
+        check(helper, spawned <= cap, "the sheep should stop at the cap of " + cap + ", spawned " + spawned);
+        helper.succeed();
+    }
+
+    /** Dark and abyssal creepers notice you from further and light their fuse a little further off. (Rule 4.) */
+    static void creeperRanges(GameTestHelper helper) {
+        var dark = helper.spawn(ModEntities.DARK_CREEPER.get(), new BlockPos(0, 1, 0));
+        var abyssal = helper.spawn(ModEntities.ABYSSAL_CREEPER.get(), new BlockPos(2, 1, 2));
+        double fd = dark.getAttributeValue(Attributes.FOLLOW_RANGE), fa = abyssal.getAttributeValue(Attributes.FOLLOW_RANGE);
+        check(helper, fd == 24 && fa == 32, "follow ranges should be 24 and 32, were " + fd + " and " + fa);
+        check(helper, dark.fuseGoal() != null && Math.abs(dark.fuseGoal().startDistance() - 3.3) < 1e-6, "a dark creeper's fuse should start at 3.3 blocks");
+        check(helper, abyssal.fuseGoal() != null && Math.abs(abyssal.fuseGoal().startDistance() - 3.8) < 1e-6, "an abyssal creeper's fuse should start at 3.8 blocks");
+        helper.succeed();
     }
 
     /** Filling a dark bucket uses up the water bucket rather than handing back an empty one (no spare buckets). */
@@ -333,8 +430,10 @@ public final class DarkTorchGameTests {
                             stored, sky, level.getSkyDarken(), dark);
                     check(helper, dark, "monsters should be able to spawn beside dark glowstone, even under the midday sky");
                     // (The test world's light engine doesn't always finish its sums, so "too bright" is only asked where it stored enough light.)
-                    if (day && storedSky(level, beyond, 15) - field.at(beyond) > 7)
-                        check(helper, !darkEnough(level, beyond), "nine blocks away the darkness is too thin for monsters by day");
+                    // Darkness ignores the sky light rule: even nine blocks out, where it is thin, monsters may spawn by day.
+                    if (field.at(beyond) > 0 && level.getBrightness(LightLayer.BLOCK, beyond) == 0)
+                        check(helper, darkEnough(level, beyond), "nine blocks away there is still darkness (" + field.at(beyond)
+                                + "), and darkness ignores the sky, so monsters should be able to spawn there by day");
                 } finally {
                     level.setBlock(block, Blocks.AIR.defaultBlockState(), 3);
                 }

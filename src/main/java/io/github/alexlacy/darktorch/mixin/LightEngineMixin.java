@@ -1,8 +1,6 @@
 package io.github.alexlacy.darktorch.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import io.github.alexlacy.darktorch.ModConfigs;
-import io.github.alexlacy.darktorch.core.SectionDarkness;
 import io.github.alexlacy.darktorch.darkness.DarknessField;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
@@ -32,13 +30,7 @@ abstract class LightEngineMixin {
     private int darktorch$absorb(int light, BlockPos pos) {
         DarknessField field = darktorch$field();
         if (field == null) return light;
-        boolean sky = (Object) this instanceof SkyLightEngine;
-        // A micro sun lights its zone as block light, outshining any darkness there.
-        int sun = sky ? 0 : field.sunAt(pos);
-        if (light == 0) return sun;
-        int dark = field.at(pos);
-        if (dark == 0 || (sky && !ModConfigs.absorbSkyLight())) return Math.max(light, sun);
-        return Math.max(SectionDarkness.absorb(light, dark), sun);
+        return field.light(light, (Object) this instanceof SkyLightEngine, pos);
     }
 
     @Unique

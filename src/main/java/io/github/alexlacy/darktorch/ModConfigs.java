@@ -33,6 +33,20 @@ public final class ModConfigs {
             .comment("Chance that a creeper spawning naturally is an abyssal creeper instead (only below y=0, where it is darkest).")
             .defineInRange("abyssalCreeperSpawnChance", 0.03, 0.0, 1.0);
 
+    public static final ModConfigSpec.IntValue SHEEP_SPAWNER_MIN_DELAY = BUILDER
+            .comment("Dark sheep spawn dark creepers and abyssal sheep abyssal creepers, like small spawners.",
+                    "Shortest wait between one sheep's spawn tries, in ticks (20 ticks = 1 second).")
+            .defineInRange("sheepSpawnerMinDelay", 400, 1, 72000);
+    public static final ModConfigSpec.IntValue SHEEP_SPAWNER_MAX_DELAY = BUILDER
+            .comment("Longest wait between one sheep's spawn tries, in ticks.")
+            .defineInRange("sheepSpawnerMaxDelay", 700, 1, 72000);
+    public static final ModConfigSpec.IntValue SHEEP_SPAWNER_PLAYER_RANGE = BUILDER
+            .comment("A sheep only tries to spawn a creeper with a player (not a spectator) this many blocks away or closer.")
+            .defineInRange("sheepSpawnerPlayerRange", 16, 0, 128);
+    public static final ModConfigSpec.IntValue SHEEP_SPAWNER_MAX_NEARBY = BUILDER
+            .comment("A sheep stops spawning while this many creepers of its kind are within 8 blocks of it. 0 turns sheep spawning off.")
+            .defineInRange("sheepSpawnerMaxNearby", 4, 0, 64);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     /** Read on every light lookup, so cached here rather than asked of the config each time. */

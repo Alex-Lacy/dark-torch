@@ -227,9 +227,9 @@ public final class DarkTorchClient {
     }
 
     /**
-     * Held dark items darken the world round whoever holds them, like a handheld light in reverse. Visual
-     * only: the client's darkness field carries them, so light, smooth lighting and shader packs (which
-     * light the world from the same light values) all see it; the server's mob spawning does not.
+     * Held dark items darken the world round whoever holds them, like a handheld light in reverse. The
+     * client's darkness field carries them, so light, smooth lighting and shader packs (which light the
+     * world from the same light values) all see it; the server carries its own copy (MovingDarkness).
      */
     /** Keeps the condenser recipes the server sends, for JEI (before JEI reads them). */
     @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.HIGHEST)
@@ -302,7 +302,7 @@ public final class DarkTorchClient {
             if (corruptHeld) {
                 int hole = -1 - player.getId();
                 holding.add(hole);
-                field.carry(hole, ex, ey, ez, CORRUPT_HOLE, true);
+                field.carry(hole, ex, ey, ez, CORRUPT_HOLE, true, false);
             }
             // A small vortex round the hand, except your own in first person, where it would fill the view.
             if (player != mc.player || !mc.options.getCameraType().isFirstPerson()) {
@@ -352,12 +352,12 @@ public final class DarkTorchClient {
                     abyssal = DarkArmor.anyAbyssal(living);
                 }
                 if (strength <= 0) continue;
-                // Your own abyssal armor drinks light round you but doesn't black out your own view.
-                if (e == mc.player) abyssal = false;
+                // Your own abyssal armor puts you in abyssal range (light 0) but doesn't black out your own view.
+                boolean core = abyssal && e != mc.player;
                 holding.add(e.getId());
                 carried++;
                 BlockPos at = BlockPos.containing(e.getX(), e.getY() + e.getBbHeight() * 0.5, e.getZ());
-                field.carry(e.getId(), at.getX(), at.getY(), at.getZ(), strength, abyssal);
+                field.carry(e.getId(), at.getX(), at.getY(), at.getZ(), strength, core, abyssal);
             }
             boolean halo = io.github.alexlacy.darktorch.endgame.Worn.has(mc.player, io.github.alexlacy.darktorch.endgame.Endgame.ABYSSAL_HALO.get(), net.minecraft.world.entity.EquipmentSlot.HEAD);
             Abyss.setImmune(halo ? 2 : DarkArmor.setTier(mc.player) == DarkArmor.ABYSSAL ? 1 : 0);

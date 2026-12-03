@@ -13,6 +13,11 @@ public class AbyssalCreeper extends DarkCreeper {
     }
 
     @Override
+    public double fuseStart() {
+        return 3.8;
+    }
+
+    @Override
     protected int radius() {
         return 5;
     }

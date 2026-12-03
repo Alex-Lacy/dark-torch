@@ -32,15 +32,32 @@ public final class DarkCube {
     public final int x, y, z, strength;
     /** An abyssal source also blacks out its core, whatever light reaches it (see {@link #abyssAt}). */
     public final boolean abyssal;
+    /**
+     * Abyssal range: every cell this source darkens at all reads light 0 (only a micro sun lifts it). Set
+     * for every abyssal source except the few that keep only their blackout core (a held corrupted
+     * singularity's hole) or only their range (your own abyssal armour, seen from inside).
+     */
+    public final boolean range;
     private final byte[] cells;
 
-    private DarkCube(int x, int y, int z, int strength, boolean abyssal, byte[] cells) {
+    private DarkCube(int x, int y, int z, int strength, boolean abyssal, boolean range, byte[] cells) {
         this.x = x;
         this.y = y;
         this.z = z;
         this.strength = strength;
         this.abyssal = abyssal;
+        this.range = range;
         this.cells = cells;
+    }
+
+    /** The same darkness with its blackout core and abyssal range set as given (sharing the cells). */
+    public DarkCube withAbyss(boolean core, boolean range) {
+        return core == abyssal && range == this.range ? this : new DarkCube(x, y, z, strength, core, range, cells);
+    }
+
+    /** True where this source puts a cell in abyssal range (light 0). */
+    public boolean rangeAt(int wx, int wy, int wz) {
+        return range && at(wx, wy, wz) > 0;
     }
 
     /**
@@ -91,7 +108,7 @@ public final class DarkCube {
     public static DarkCube compute(int x, int y, int z, int strength, boolean abyssal, Opacity opacity) {
         strength = Math.max(0, Math.min(MAX_STRENGTH, strength));
         byte[] cells = new byte[SIZE * SIZE * SIZE];
-        if (strength == 0) return new DarkCube(x, y, z, 0, abyssal, cells);
+        if (strength == 0) return new DarkCube(x, y, z, 0, abyssal, abyssal, cells);
         // Breadth first by level: every cell is settled at its highest value before it spreads.
         int[] queue = new int[SIZE * SIZE * SIZE];
         int head = 0, tail = 0;
@@ -127,6 +144,6 @@ public final class DarkCube {
                 }
             }
         }
-        return new DarkCube(x, y, z, strength, abyssal, cells);
+        return new DarkCube(x, y, z, strength, abyssal, abyssal, cells);
     }
 }

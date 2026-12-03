@@ -70,9 +70,11 @@ public final class DarknessField {
     private final Long2ObjectOpenHashMap<LongOpenHashSet> byColumn = new Long2ObjectOpenHashMap<>();
     private final BlockPos.MutableBlockPos probe = new BlockPos.MutableBlockPos();
     private final Long2ObjectOpenHashMap<byte[]> sections = new Long2ObjectOpenHashMap<>();
+    /** Abyssal range bits per section (see SectionDarkness.range). */
+    private final Long2ObjectOpenHashMap<long[]> ranges = new Long2ObjectOpenHashMap<>();
     private final LongOpenHashSet dirtySources = new LongOpenHashSet();
     private final LongOpenHashSet dirtySections = new LongOpenHashSet();
-    /** Moving sources, by entity id: dark items held by players (client side only). */
+    /** Moving sources, by entity id: dark mobs, armour wearers, held and dropped dark items (both sides). */
     private final Int2ObjectOpenHashMap<DarkCube> carried = new Int2ObjectOpenHashMap<>();
     /** Darkness Singularities: huge plain spheres, by block position. */
     private final Long2ObjectOpenHashMap<Zone> zones = new Long2ObjectOpenHashMap<>();
@@ -86,6 +88,8 @@ public final class DarknessField {
 
     /** Published for readers. */
     private volatile Long2ObjectMap<byte[]> snapshot = Long2ObjectMaps.emptyMap();
+    /** Abyssal range, published for readers. */
+    private volatile Long2ObjectMap<long[]> rangeSnapshot = Long2ObjectMaps.emptyMap();
     /** Micro suns, published for readers. */
     private volatile Zone[] suns = new Zone[0];
     /** True once any source has ever been seen; lets block changes skip the queue in levels without any. */
@@ -103,6 +107,31 @@ public final class DarknessField {
     /** Depth into an abyssal core at a position (0 outside every core). Safe from any thread. */
     public int abyssAt(int x, int y, int z) {
         return SectionDarkness.abyss(cell(x, y, z));
+    }
+
+    /** True if a position is in abyssal range, where light reads 0 (but for a micro sun). Safe from any thread. */
+    public boolean inAbyssalRange(int x, int y, int z) {
+        Long2ObjectMap<long[]> r = rangeSnapshot;
+        if (r.isEmpty()) return false;
+        return SectionDarkness.inRange(r.get(SectionPos.asLong(x >> 4, y >> 4, z >> 4)), SectionDarkness.index(x & 15, y & 15, z & 15));
+    }
+
+    public boolean inAbyssalRange(BlockPos pos) {
+        return inAbyssalRange(pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    /**
+     * What a light reading becomes here: darkness taken off, abyssal range black (both layers), and a micro
+     * sun's light winning over both. Every light read goes through this (LightEngineMixin, Sodium's slice).
+     */
+    public int light(int light, boolean sky, BlockPos pos) {
+        int sun = sky ? 0 : sunAt(pos);
+        if (light == 0) return sun;
+        if (sky && !io.github.alexlacy.darktorch.ModConfigs.absorbSkyLight()) return light;
+        int dark = at(pos);
+        if (dark == 0) return Math.max(light, sun);
+        if (inAbyssalRange(pos)) return sun;
+        return Math.max(SectionDarkness.absorb(light, dark), sun);
     }
 
     /** A micro sun's block light at a position (0 away from every sun). Safe from any thread. */
@@ -172,14 +201,19 @@ public final class DarknessField {
      * changes block or strength, so standing still costs nothing.
      */
     public void carry(int id, int x, int y, int z, int strength, boolean abyssal) {
+        carry(id, x, y, z, strength, abyssal, abyssal);
+    }
+
+    /** As {@link #carry(int, int, int, int, int, boolean)}, with the blackout core and the abyssal range (light 0) set apart. */
+    public void carry(int id, int x, int y, int z, int strength, boolean core, boolean range) {
         DarkCube old = carried.get(id);
-        if (old != null && old.x == x && old.y == y && old.z == z && old.strength == strength && old.abyssal == abyssal) return;
+        if (old != null && old.x == x && old.y == y && old.z == z && old.strength == strength && old.abyssal == core && old.range == range) return;
         // A herd of dark sheep all moving at once would re-flood and re-mesh every tick: past the budget,
         // a moving source keeps its old place for a tick or two.
         if (old != null && carryBudget <= 0) return;
         carryBudget--;
         if (old != null) markSections(old);
-        DarkCube c = DarkCube.compute(x, y, z, strength, abyssal, this::opacity);
+        DarkCube c = DarkCube.compute(x, y, z, strength, core, this::opacity).withAbyss(core, range);
         carried.put(id, c);
         markSections(c);
         anySources = true;
@@ -229,7 +263,7 @@ public final class DarknessField {
             DarkCube old = sources.get(p);
             if (old == null) continue;
             markSections(old);
-            DarkCube fresh = DarkCube.compute(old.x, old.y, old.z, old.strength, old.abyssal, this::opacity);
+            DarkCube fresh = DarkCube.compute(old.x, old.y, old.z, old.strength, old.abyssal, this::opacity).withAbyss(old.abyssal, old.range);
             sources.put(p, fresh);
             markSections(fresh);
             if (System.nanoTime() > deadline) break;
@@ -240,13 +274,18 @@ public final class DarknessField {
         while (st.hasNext()) {
             long key = st.nextLong();
             int sx = SectionPos.x(key), sy = SectionPos.y(key), sz = SectionPos.z(key);
-            byte[] merged = SectionDarkness.merge(sx, sy, sz, touching(sx, sy, sz));
+            List<DarkCube> touching = touching(sx, sy, sz);
+            byte[] merged = SectionDarkness.merge(sx, sy, sz, touching);
             if (!zones.isEmpty()) merged = SectionDarkness.addZones(merged, sx, sy, sz, zones.values());
             if (merged == null) sections.remove(key);
             else sections.put(key, merged);
+            long[] range = merged == null ? null : SectionDarkness.range(sx, sy, sz, touching, zones.values());
+            if (range == null) ranges.remove(key);
+            else ranges.put(key, range);
         }
         dirtySections.clear();
         snapshot = sections.isEmpty() ? Long2ObjectMaps.emptyMap() : new Long2ObjectOpenHashMap<>(sections);
+        rangeSnapshot = ranges.isEmpty() ? Long2ObjectMaps.emptyMap() : new Long2ObjectOpenHashMap<>(ranges);
         suns = zones.values().stream().filter(zn -> zn.sun).toArray(Zone[]::new);
         return changedSections;
     }

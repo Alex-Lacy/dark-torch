@@ -13,6 +13,11 @@ public class AbyssalSheep extends DarkSheep {
     }
 
     @Override
+    protected EntityType<? extends DarkCreeper> creeper() {
+        return io.github.alexlacy.darktorch.ModEntities.ABYSSAL_CREEPER.get();
+    }
+
+    @Override
     protected ItemLike wool() {
         return ModBlocks.ABYSSAL_WOOL.get();
     }

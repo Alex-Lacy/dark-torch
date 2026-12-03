@@ -63,11 +63,14 @@ public final class ModEntities {
         }
     }
 
+    public static final double DARK_FOLLOW_RANGE = 24, ABYSSAL_FOLLOW_RANGE = 32;
+
     private static void attributes(EntityAttributeCreationEvent event) {
         event.put(DARK_SHEEP.get(), Sheep.createAttributes().build());
         event.put(ABYSSAL_SHEEP.get(), Sheep.createAttributes().build());
-        event.put(DARK_CREEPER.get(), Creeper.createAttributes().add(Attributes.MOVEMENT_SPEED, CREEPER_SPEED).build());
-        event.put(ABYSSAL_CREEPER.get(), Creeper.createAttributes().add(Attributes.MOVEMENT_SPEED, CREEPER_SPEED).build());
+        // They notice you from further off than a creeper (16 blocks): dark 24, abyssal 32.
+        event.put(DARK_CREEPER.get(), Creeper.createAttributes().add(Attributes.MOVEMENT_SPEED, CREEPER_SPEED).add(Attributes.FOLLOW_RANGE, DARK_FOLLOW_RANGE).build());
+        event.put(ABYSSAL_CREEPER.get(), Creeper.createAttributes().add(Attributes.MOVEMENT_SPEED, CREEPER_SPEED).add(Attributes.FOLLOW_RANGE, ABYSSAL_FOLLOW_RANGE).build());
     }
 
     private static void egg(String id, DeferredHolder<EntityType<?>, ? extends EntityType<?>> type) {
