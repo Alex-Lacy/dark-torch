@@ -7,3 +7,11 @@ grep:net/minecraft/world/damagesource/DamageSources:indirectMagic|magic
 grep:net/minecraft/world/entity/projectile/hurtingprojectile/SmallFireball:onHit
 mfull:net/minecraft/world/entity/projectile/hurtingprojectile/SmallFireball:onHitEntity
 grep:net/neoforged/neoforge/event/entity/ProjectileImpactEvent:public
+mfull:net/minecraft/world/entity/monster/Monster:isDarkEnoughToSpawn
+code:net/minecraft/world/entity/ai/goal/SwellGoal
+grep:net/minecraft/world/entity/monster/Creeper:Swell|swell|registerGoals|explosionRadius
+grep:net/minecraft/server/level/ServerLevel:getAllEntities|setDayTime|getEntities\(\)
+grep:net/minecraft/world/level/CollisionGetter:noCollision
+grep:net/minecraft/world/entity/EntityType:getSpawnAABB|create\(
+grep:net/minecraft/world/entity/EntitySelector:NO_SPECTATORS
+grep:net/minecraft/world/entity/ai/goal/GoalSelector:removeGoal|removeAllGoals|addGoal|getAvailableGoals
