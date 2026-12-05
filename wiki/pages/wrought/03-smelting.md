@@ -19,8 +19,10 @@ The {{item wrought:crucible}} holds 9 ingots of metal and dross together. **Set 
 
 Copper (1,085 C) and gold (1,064 C) need lava; most copper-gold and gold-silver mixes melt a little lower. Iron needs the forge hearth below.
 
-- An **empty hand** reads it: what's in it, how hot, and how much dross.
-- A **shovel** skims the dross off as slag. A little metal clings to slag, so it can be remelted later.
+- Metal goes in from your **main hand** (the off hand never adds anything), or toss it in. If the pot is full, tossed metal tips back out.
+- An **empty hand** reads it: what's in it, how hot, and how much dross. Sneaking with anything but a shovel reads it too.
+- **Sneak with an empty hand** to pour.
+- **Sneak with a shovel** to skim the dross off as slag. A little metal clings to slag, so it can be remelted later.
 - Raw ore goes in too, but it's mostly rock: a crucible keeps a third of its metal. Use a smelter for ore.
 
 The **small crucible** holds 3 ingots (one small head). It heats faster and **keeps its contents as an item**, so you can fill it, carry it to the mould and pour. What's inside keeps cooling as you carry it, about 20 seconds before it sets.
@@ -66,7 +68,7 @@ Fire unfired fire bricks in a furnace to get fire bricks.
 
 1. **Charge it:** toss charcoal and ore onto the top, use them on the base, or feed it from a hopper above the shaft. Ingots, old tools and metal-bearing slag go in too.
 2. **Light** the base with flint and steel. On its own it idles too cool to melt much.
-3. Set a **bellows** against the base and pump. A taller shaft burns more fuel.
+3. Set **one bellows against the tuyere**, the outer side of the base block, away from the shaft, and pump. A bellows anywhere else does nothing (it tells you so). A taller shaft burns more fuel.
 4. **Tap the slag:** sneak-use the upper half of the base with an empty hand. The slag runs out in front.
 5. **Tap the metal:** put a crucible or mould in front and sneak-use the lower half. The tap plugs itself when what's in front is full.
 
@@ -80,4 +82,4 @@ Things to know:
 - **Don't run it hotter than you need.** Far above the metal's melting point, metal burns away into the slag, and very hot iron picks up silicon and turns brittle.
 - The **lining wears** while it runs hot. Read the base to see how it's doing, and use a clay ball on it to patch it. A breached lining leaks molten metal.
 
-> **Tip:** Coal works as fuel, but its sulfur ends up in iron. Charcoal is clean.
+> **Tip:** Coal works as fuel, but its sulfur ends up in iron. Charcoal is clean. A fire burning mostly coal shows it: yellow puffs in the smoke.
