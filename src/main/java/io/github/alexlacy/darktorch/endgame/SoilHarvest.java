@@ -157,7 +157,11 @@ public final class SoilHarvest {
             p = p.above();
         }
         BlockState top = level.getBlockState(blocks.get(blocks.size() - 1));
-        boolean done = block instanceof BambooStalkBlock ? top.getValue(BambooStalkBlock.STAGE) == BambooStalkBlock.STAGE_DONE_GROWING : blocks.size() >= 3;
+        // A cactus that has flowered can't grow taller: it's done too, flower and all.
+        boolean flowered = block instanceof CactusBlock && level.getBlockState(p).is(Blocks.CACTUS_FLOWER);
+        if (flowered) blocks.add(p);
+        boolean done = block instanceof BambooStalkBlock ? top.getValue(BambooStalkBlock.STAGE) == BambooStalkBlock.STAGE_DONE_GROWING
+                : blocks.size() >= 3 || flowered;
         if (!done) return;
         // Top down, so nothing pops off by itself and scatters: every block's loot goes to the one pile.
         List<BlockPos> order = new ArrayList<>(blocks);

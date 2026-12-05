@@ -30,6 +30,22 @@ Holy water, the opposite of dark water. A water bucket, 4 glowstone dust and a W
 
 {{recipe darktorch:blasphemous_soil}}
 
-Ground that ignores what the world allows. Whatever is planted on it (saplings, flowers, mushrooms, grass) **grows in any light**, about as if bone-mealed every couple of minutes. It counts as dirt.
+An automatic harvester. **Anything can be planted on it**: saplings, flowers and mushrooms, but also wheat, carrots, potatoes, beetroot, melon and pumpkin seeds, nether wart, cactus, sugar cane (with water beside it) and bamboo, no hoe or soul sand needed. Everything on it **grows in any light**, at the speed of crops on wet farmland.
+
+The moment something **finishes growing** on it, the soil harvests it whole and nothing is replanted. The drops land in one pile on top of the soil, ready for a hopper or a water stream.
+
+| On the soil | Harvested when | What comes off |
+| --- | --- | --- |
+| Crops, nether wart, sweet berries, pitcher plants | Fully grown | The whole plant, with its normal drops |
+| Torchflower | It flowers | The torchflower |
+| Melon or pumpkin stem | It grows a fruit | The fruit and the stem |
+| Cactus, sugar cane | 3 blocks tall | The whole column, base included |
+| Bamboo | It stops growing | The whole stalk |
+| A sapling, azalea, mangrove propagule or mushroom | It grows into a tree or huge mushroom | The tree, a layer at a time from the bottom up, a second after it appears |
+| Flowers, grass and anything you only place | Never | Nothing |
+
+- Trees are broken as if by hand, so leaves drop saplings, sticks and apples. A bee nest comes off with its bees inside. Only blocks the tree grew are broken, never your builds.
+- A **2×2 tree** (dark oak, pale oak, giant spruce or jungle) is only harvested if **all four saplings** stand on the soil.
+- **Nothing changes the soil**: trees, moss, sculk and endermen all leave it alone. Only you can break it.
 
 > **Note:** On a Dominion server, Blasphemous Soil also ignores Dominion's growth lock, so crops and saplings grow on it **anywhere**, even outside their home region. Each craft makes 4.

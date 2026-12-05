@@ -16,7 +16,8 @@
     "growth.PitcherCropBlockMixin",
     "growth.TreeGrowerMixin",
     "growth.MushroomBlockMixin",
-    "growth.LevelMixin"
+    "growth.LevelMixin",
+    "growth.CactusBlockMixin"
   ],
   "injectors": {
     "defaultRequire": 1
