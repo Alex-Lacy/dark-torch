@@ -25,7 +25,7 @@ Copper (1,085 C) and gold (1,064 C) need lava; most copper-gold and gold-silver 
 - **Sneak with a shovel** to skim the dross off as slag. A little metal clings to slag, so it can be remelted later.
 - Raw ore goes in too, but it's mostly rock: a crucible keeps a third of its metal. Use a smelter for ore.
 
-The **small crucible** holds 3 ingots (one small head). It heats faster and **keeps its contents as an item**, so you can fill it, carry it to the mould and pour. What's inside keeps cooling as you carry it, about 20 seconds before it sets.
+The **small crucible** holds 3 ingots (one small head). It heats faster and **keeps its contents as an item**, so you can fill it, carry it to the mould and pour. What's inside keeps cooling as you carry it, about half a minute before it sets.
 
 ## The forge
 

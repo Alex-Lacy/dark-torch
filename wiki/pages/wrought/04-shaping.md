@@ -11,7 +11,7 @@ Cut **sandstone or red sandstone** on the stonecutter into a mould: an ingot mou
 2. Sneak-use the crucible with an empty hand to pour.
 3. When the metal has set, an empty hand lifts the casting out.
 
-- Castings come out **hot and glowing** and cool in a minute or so.
+- Castings come out **hot and glowing** and take a couple of minutes to go cold.
 - A part-filled mould gives a **cake**, which you can remelt.
 - A mould wears out after **16 pours**.
 - Metal that's still mushy pours, but the casting comes out **porous**. Pouring onto metal that has already set leaves a **cold shut**. Both cost toughness.
