@@ -67,3 +67,5 @@ grep:net/minecraft/client/renderer/entity/LivingEntityRenderer:layers|addLayer
 grep:net/minecraft/client/renderer/rendertype/RenderTypes:eyes|Emissive|emissive
 grep:net/minecraft/client/renderer/SubmitNodeCollector:submitModel
 grep:net/minecraft/client/renderer/OrderedSubmitNodeCollector:submitModel
+net/minecraft/client/renderer/OrderedSubmitNodeCollector
+net/minecraft/client/renderer/SubmitNodeCollector
