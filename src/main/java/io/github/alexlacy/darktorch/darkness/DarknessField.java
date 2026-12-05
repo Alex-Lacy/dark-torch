@@ -219,6 +219,28 @@ public final class DarknessField {
         anySources = true;
     }
 
+    /**
+     * True if a position is in abyssal range from anything but the moving source with the given id (game
+     * thread only): so your own abyssal armour, which puts you in range, doesn't count against you.
+     */
+    public boolean inAbyssalRangeIgnoring(int x, int y, int z, int ignoreId) {
+        if (!inAbyssalRange(x, y, z)) return false;
+        for (int cx = (x >> 4) - 1; cx <= (x >> 4) + 1; cx++) {
+            for (int cz = (z >> 4) - 1; cz <= (z >> 4) + 1; cz++) {
+                LongOpenHashSet col = byColumn.get(column(cx, cz));
+                if (col == null) continue;
+                LongIterator it = col.iterator();
+                while (it.hasNext()) {
+                    DarkCube c = sources.get(it.nextLong());
+                    if (c != null && c.rangeAt(x, y, z)) return true;
+                }
+            }
+        }
+        for (Zone zn : zones.values()) if (!zn.sun && zn.darkAt(x, y, z) > 0) return true;
+        for (var e : carried.int2ObjectEntrySet()) if (e.getIntKey() != ignoreId && e.getValue().rangeAt(x, y, z)) return true;
+        return false;
+    }
+
     /** Every abyssal source (game thread only). */
     public void forEachAbyssal(java.util.function.Consumer<DarkCube> action) {
         for (DarkCube c : sources.values()) if (c.abyssal) action.accept(c);

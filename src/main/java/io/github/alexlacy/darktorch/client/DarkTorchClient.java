@@ -100,6 +100,9 @@ public final class DarkTorchClient {
         };
     }
 
+    /** Whether the camera is in abyssal range from something other than the player's own armour (set each tick). */
+    private static volatile boolean inAbyssRange;
+
     /** How far into a core the camera is (0..1), eased so the fog rolls in rather than snapping. */
     private static float inCore;
     private static long lastNanos;
@@ -115,6 +118,9 @@ public final class DarkTorchClient {
             Vec3 eye = mc.player.getEyePosition();
             int depth = Abyss.seen(field.abyssAt((int) Math.floor(eye.x), (int) Math.floor(eye.y), (int) Math.floor(eye.z)));
             target = Math.min(1f, depth / 4f);
+            // Anywhere in an abyssal source's range (not just its core) the dark closes in on you, unless
+            // your abyssal set or halo lets you see through it.
+            if (inAbyssRange) target = 1f;
             // Under dark water (or in dark lava) you see a couple of blocks into black.
             if (mc.player.isEyeInFluid(io.github.alexlacy.darktorch.DarkFluids.DARK_WATER_TYPE.get())
                     || mc.player.isEyeInFluid(io.github.alexlacy.darktorch.DarkFluids.DARK_LAVA_TYPE.get())) target = Math.max(target, 0.8f);
@@ -361,6 +367,9 @@ public final class DarkTorchClient {
             }
             boolean halo = io.github.alexlacy.darktorch.endgame.Worn.has(mc.player, io.github.alexlacy.darktorch.endgame.Endgame.ABYSSAL_HALO.get(), net.minecraft.world.entity.EquipmentSlot.HEAD);
             Abyss.setImmune(halo ? 2 : DarkArmor.setTier(mc.player) == DarkArmor.ABYSSAL ? 1 : 0);
+            Vec3 eye = mc.player.getEyePosition();
+            inAbyssRange = !halo && DarkArmor.setTier(mc.player) != DarkArmor.ABYSSAL
+                    && field.inAbyssalRangeIgnoring((int) Math.floor(eye.x), (int) Math.floor(eye.y), (int) Math.floor(eye.z), mc.player.getId());
             shake(mc, level);
         }
         field.keepCarried(holding);
