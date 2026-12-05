@@ -19,7 +19,9 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.CandleBlock;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.IEventBus;
@@ -76,6 +78,12 @@ public final class DarkTorchGameTests {
         add(event, env, "dark_lava_and_water_make_stone", DarkTorchGameTests::liquidsMakeStone);
         add(event, env, "dark_bucket_recipes_use_up_the_bucket", DarkTorchGameTests::bucketRecipes);
         add(event, env, "abyssal_range_reads_light_zero", DarkTorchGameTests::abyssalRange);
+        add(event, env, "soil_harvests_wheat_in_the_dark", DarkTorchGameTests::soilWheat);
+        add(event, env, "soil_leaves_placed_plants", DarkTorchGameTests::soilPoppy);
+        add(event, env, "soil_harvests_whole_cactus", DarkTorchGameTests::soilCactus);
+        add(event, env, "soil_harvests_stem_and_fruit", DarkTorchGameTests::soilStem);
+        add(event, env, "soil_harvests_nether_wart", DarkTorchGameTests::soilWart);
+        add(event, env, "soil_takes_down_its_trees", 300, DarkTorchGameTests::soilTrees);
         add(event, env, "dark_mobs_darken_the_server", DarkTorchGameTests::mobsDarkenServer);
         add(event, env, "dark_sheep_spawn_dark_creepers", 200, DarkTorchGameTests::sheepSpawners);
         add(event, env, "dark_creepers_see_and_blow_further", DarkTorchGameTests::creeperRanges);
@@ -172,6 +180,174 @@ public final class DarkTorchGameTests {
                 helper.succeed();
             });
         });
+    }
+
+    // ---- Blasphemous Soil ----
+
+    private static Block soilBlock() {
+        return io.github.alexlacy.darktorch.endgame.Endgame.BLASPHEMOUS_SOIL.get();
+    }
+
+    /** Items lying on (or just round) the soil at an absolute position, counted per item. */
+    private static int itemsOn(net.minecraft.server.level.ServerLevel level, BlockPos soil, net.minecraft.world.item.Item item) {
+        int n = 0;
+        for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(soil.above()).inflate(1.5)))
+            if (e.getItem().is(item)) n += e.getItem().getCount();
+        return n;
+    }
+
+    /** Random-ticks whatever is at pos (or the top of its column) until it's gone, or the tries run out. */
+    private static void tickUntilGone(net.minecraft.server.level.ServerLevel level, BlockPos pos, Block block, int tries) {
+        var random = net.minecraft.util.RandomSource.create(20261205L);
+        for (int i = 0; i < tries; i++) {
+            BlockState st = level.getBlockState(pos);
+            if (!st.is(block) && !(st.getBlock() instanceof net.minecraft.world.level.block.AttachedStemBlock)) return;
+            BlockPos top = pos;
+            while (level.getBlockState(top.above()).is(block)) top = top.above();
+            level.getBlockState(top).randomTick(level, top, random);
+        }
+    }
+
+    /** Wheat on the soil grows in full darkness, and is harvested whole when ripe. */
+    static void soilWheat(GameTestHelper helper) {
+        BlockPos soil = new BlockPos(1, 1, 1), crop = soil.above(), lantern = new BlockPos(0, 1, 0);
+        helper.setBlock(soil, soilBlock());
+        helper.setBlock(lantern.below(), Blocks.STONE);
+        helper.setBlock(lantern, ModBlocks.DARK_LANTERN.get());
+        helper.setBlock(crop, Blocks.WHEAT);
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(crop), soilAt = helper.absolutePos(soil);
+        helper.runAfterDelay(3, () -> {
+            check(helper, level.getBlockState(at).is(Blocks.WHEAT) && level.getBlockState(at).canSurvive(level, at), "wheat should live on the soil, even in the dark");
+            tickUntilGone(level, at, Blocks.WHEAT, 4000);
+            check(helper, level.getBlockState(at).isAir(), "ripe wheat should be harvested, found " + level.getBlockState(at));
+            check(helper, level.getBlockState(soilAt).is(soilBlock()), "the soil should still be soil");
+            check(helper, itemsOn(level, soilAt, net.minecraft.world.item.Items.WHEAT) >= 1, "wheat should lie on the soil");
+            helper.succeed();
+        });
+    }
+
+    /** A plant that was only placed is never harvested. */
+    static void soilPoppy(GameTestHelper helper) {
+        BlockPos soil = new BlockPos(1, 1, 1), flower = soil.above();
+        helper.setBlock(soil, soilBlock());
+        helper.setBlock(flower, Blocks.POPPY);
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(flower);
+        var random = net.minecraft.util.RandomSource.create(3L);
+        for (int i = 0; i < 300; i++) level.getBlockState(at).randomTick(level, at, random);
+        helper.runAfterDelay(2, () -> {
+            check(helper, level.getBlockState(at).is(Blocks.POPPY), "a placed poppy should stay");
+            helper.succeed();
+        });
+    }
+
+    /** Cactus is harvested whole at 3 tall, every block into the one pile. */
+    static void soilCactus(GameTestHelper helper) {
+        BlockPos soil = new BlockPos(1, 1, 1), base = soil.above();
+        helper.setBlock(soil, soilBlock());
+        helper.setBlock(base, Blocks.CACTUS);
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(base), soilAt = helper.absolutePos(soil);
+        check(helper, level.getBlockState(at).canSurvive(level, at), "cactus should be plantable on the soil");
+        tickUntilGone(level, at, Blocks.CACTUS, 4000);
+        check(helper, level.getBlockState(at).isAir() && level.getBlockState(at.above()).isAir(), "the cactus should be harvested whole");
+        check(helper, level.getBlockState(soilAt).is(soilBlock()), "the soil should still be soil");
+        int n = itemsOn(level, soilAt, net.minecraft.world.item.Items.CACTUS);
+        check(helper, n == 3, "all three cactus blocks should lie on the soil, found " + n);
+        helper.succeed();
+    }
+
+    /** A pumpkin stem on the soil fruits, and both pumpkin and stem are harvested. */
+    static void soilStem(GameTestHelper helper) {
+        BlockPos soil = new BlockPos(1, 1, 1), stem = soil.above();
+        for (int x = 0; x < 3; x++) for (int z = 0; z < 3; z++) helper.setBlock(new BlockPos(x, 1, z), Blocks.DIRT);
+        helper.setBlock(soil, soilBlock());
+        helper.setBlock(stem, Blocks.PUMPKIN_STEM.defaultBlockState().setValue(net.minecraft.world.level.block.StemBlock.AGE, 7));
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(stem), soilAt = helper.absolutePos(soil);
+        tickUntilGone(level, at, Blocks.PUMPKIN_STEM, 4000);
+        check(helper, level.getBlockState(at).isAir(), "the stem should be harvested with its fruit, found " + level.getBlockState(at));
+        for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL)
+            check(helper, !level.getBlockState(at.relative(d)).is(Blocks.PUMPKIN), "the pumpkin should be harvested too");
+        check(helper, itemsOn(level, soilAt, Blocks.PUMPKIN.asItem()) == 1, "the pumpkin should lie on the soil");
+        helper.succeed();
+    }
+
+    /** Nether wart grows on the soil (no soul sand) and is harvested when ripe. */
+    static void soilWart(GameTestHelper helper) {
+        BlockPos soil = new BlockPos(1, 1, 1), wart = soil.above();
+        helper.setBlock(soil, soilBlock());
+        helper.setBlock(wart, Blocks.NETHER_WART);
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(wart), soilAt = helper.absolutePos(soil);
+        check(helper, level.getBlockState(at).canSurvive(level, at), "nether wart should be plantable on the soil");
+        tickUntilGone(level, at, Blocks.NETHER_WART, 4000);
+        check(helper, level.getBlockState(at).isAir(), "ripe nether wart should be harvested");
+        check(helper, itemsOn(level, soilAt, net.minecraft.world.item.Items.NETHER_WART) >= 2, "nether wart should lie on the soil");
+        helper.succeed();
+    }
+
+    /**
+     * Trees from saplings on the soil come down; a 2x2 tree only if all four saplings stood on soil, and no
+     * soil ever changes. Grown high above the tests so the canopies have room.
+     */
+    static void soilTrees(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var gen = level.getChunkSource().getGenerator();
+        var random = net.minecraft.util.RandomSource.create(7L);
+        BlockPos base = helper.absolutePos(new BlockPos(1, 1, 1)).above(40);
+        BlockPos oak = base, dark = base.east(16), mixed = base.east(32), azalea = base.south(16);
+        BlockPos stone = oak.above(4).east(2);
+        // A single oak, with a bystander stone in its canopy.
+        level.setBlock(oak.below(), soilBlock().defaultBlockState(), 3);
+        level.setBlock(oak, Blocks.OAK_SAPLING.defaultBlockState(), 3);
+        level.setBlock(stone, Blocks.STONE.defaultBlockState(), 3);
+        boolean grewOak = net.minecraft.world.level.block.grower.TreeGrower.OAK.growTree(level, gen, oak, level.getBlockState(oak), random);
+        // A dark oak from four saplings on soil, and one with a sapling on dirt.
+        BlockPos[] square = {BlockPos.ZERO, new BlockPos(1, 0, 0), new BlockPos(0, 0, 1), new BlockPos(1, 0, 1)};
+        for (BlockPos o : square) {
+            level.setBlock(dark.offset(o).below(), soilBlock().defaultBlockState(), 3);
+            level.setBlock(dark.offset(o), Blocks.DARK_OAK_SAPLING.defaultBlockState(), 3);
+            level.setBlock(mixed.offset(o).below(), (o.equals(BlockPos.ZERO) ? Blocks.DIRT : soilBlock()).defaultBlockState(), 3);
+            level.setBlock(mixed.offset(o), Blocks.DARK_OAK_SAPLING.defaultBlockState(), 3);
+        }
+        boolean grewDark = net.minecraft.world.level.block.grower.TreeGrower.DARK_OAK.growTree(level, gen, dark, level.getBlockState(dark), random);
+        boolean grewMixed = net.minecraft.world.level.block.grower.TreeGrower.DARK_OAK.growTree(level, gen, mixed, level.getBlockState(mixed), random);
+        // An azalea: its rooted dirt goes under, never into the soil.
+        level.setBlock(azalea.below(), soilBlock().defaultBlockState(), 3);
+        level.setBlock(azalea, Blocks.AZALEA.defaultBlockState(), 3);
+        boolean grewAzalea = net.minecraft.world.level.block.grower.TreeGrower.AZALEA.growTree(level, gen, azalea, level.getBlockState(azalea), random);
+        check(helper, grewOak && grewDark && grewMixed && grewAzalea, "every tree should grow (oak " + grewOak + ", dark oak " + grewDark
+                + ", mixed dark oak " + grewMixed + ", azalea " + grewAzalea + ")");
+        check(helper, level.getBlockState(azalea.below()).is(soilBlock()), "the azalea shouldn't turn the soil to rooted dirt");
+        helper.runAfterDelay(200, () -> {
+            try {
+                check(helper, count(level, oak, BlockTags.LOGS) == 0 && count(level, oak, BlockTags.LEAVES) == 0, "the oak should be gone");
+                check(helper, itemsOn(level, oak.below(), Blocks.OAK_LOG.asItem()) >= 3, "oak logs should lie on the soil");
+                check(helper, level.getBlockState(stone).is(Blocks.STONE), "a stone in the canopy should never be broken");
+                check(helper, count(level, dark, BlockTags.LOGS) == 0, "a dark oak from four soil saplings should be gone");
+                check(helper, count(level, mixed, BlockTags.LOGS) > 0, "a dark oak with a sapling on dirt should stay");
+                for (BlockPos o : square) {
+                    check(helper, level.getBlockState(dark.offset(o).below()).is(soilBlock()), "soil under the dark oak should still be soil");
+                    if (!o.equals(BlockPos.ZERO))
+                        check(helper, level.getBlockState(mixed.offset(o).below()).is(soilBlock()), "soil under the standing dark oak should still be soil");
+                }
+                check(helper, count(level, azalea, BlockTags.LEAVES) == 0 && count(level, azalea, BlockTags.LOGS) == 0, "the azalea tree should be gone");
+                check(helper, level.getBlockState(oak.below()).is(soilBlock()), "the soil under the oak should still be soil");
+                helper.succeed();
+            } finally {
+                // Clear the standing tree and the leftovers so they don't linger over other tests.
+                for (BlockPos p : BlockPos.betweenClosed(base.offset(-8, -2, -8), base.offset(42, 30, 26)))
+                    if (!level.getBlockState(p).isAir()) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+            }
+        });
+    }
+
+    private static int count(net.minecraft.server.level.ServerLevel level, BlockPos at, net.minecraft.tags.TagKey<Block> tag) {
+        int n = 0;
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-7, 0, -7), at.offset(8, 30, 8))) if (level.getBlockState(p).is(tag)) n++;
+        return n;
     }
 
     /** True if an abyssal source other than this test's own reaches the spot (tests run side by side). */

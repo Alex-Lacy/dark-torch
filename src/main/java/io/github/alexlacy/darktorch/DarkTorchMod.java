@@ -42,6 +42,7 @@ public class DarkTorchMod {
         DarknessEvents.register(NeoForge.EVENT_BUS);
         DarknessDrops.register(NeoForge.EVENT_BUS);
         io.github.alexlacy.darktorch.darkness.SingularityEvents.register(NeoForge.EVENT_BUS);
+        io.github.alexlacy.darktorch.endgame.SoilHarvest.register(NeoForge.EVENT_BUS);
         io.github.alexlacy.darktorch.gametest.DarkTorchGameTests.register(modBus);
     }
 

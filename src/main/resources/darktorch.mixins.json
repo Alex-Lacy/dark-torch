@@ -7,7 +7,16 @@
     "LightEngineMixin",
     "MonsterMixin",
     "LevelChunkMixin",
-    "CreeperAccessor"
+    "CreeperAccessor",
+    "growth.CropBlockMixin",
+    "growth.StemBlockMixin",
+    "growth.SaplingBlockMixin",
+    "growth.SweetBerryBushBlockMixin",
+    "growth.BambooStalkBlockMixin",
+    "growth.PitcherCropBlockMixin",
+    "growth.TreeGrowerMixin",
+    "growth.MushroomBlockMixin",
+    "growth.LevelMixin"
   ],
   "injectors": {
     "defaultRequire": 1

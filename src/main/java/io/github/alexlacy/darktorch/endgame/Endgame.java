@@ -42,7 +42,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  *   raid boss (see Abaddon); drops Angel Cores and the Eye of the Ophanim.
  * - Angel Core plus Universal Essence: the Solar and Abyssal Blades, the Halo of Flame, the Abyssal Halo
  *   and Divine Wings.
- * - On the side: Brightwater (holy water) and Blasphemous Soil (grows anything, in any light).
+ * - On the side: Brightwater (holy water) and Blasphemous Soil (grows anything, in any light, and harvests it).
  */
 public final class Endgame {
     private Endgame() {}
@@ -78,7 +78,7 @@ public final class Endgame {
                     .strength(5.0f, 1200f).requiresCorrectToolForDrops().sound(SoundType.LODESTONE).lightLevel(CondenserBlock::light)), Rarity.EPIC);
     public static final DeferredBlock<BlasphemousSoilBlock> BLASPHEMOUS_SOIL = block("blasphemous_soil",
             key -> new BlasphemousSoilBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, key)).mapColor(MapColor.CRIMSON_NYLIUM)
-                    .strength(0.6f).sound(SoundType.SOUL_SOIL).randomTicks()), Rarity.RARE);
+                    .strength(0.6f).sound(SoundType.SOUL_SOIL)), Rarity.RARE);
 
     /** Where an Eclipse fireball lands: a short-lived piercing blackout (no item; it can't be held). */
     public static final DeferredBlock<BlackoutBlock> BLACKOUT = ModBlocks.BLOCKS.register("blackout", key -> new BlackoutBlock(BlockBehaviour.Properties.of()
