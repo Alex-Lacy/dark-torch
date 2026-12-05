@@ -196,31 +196,28 @@ def abyssal_wool():
 
 
 def striker(abyssal):
-    """Flint and steel's shape with a core for the flint. The abyssal one has a ring of dark violet steel."""
-    steel = ((30, 22, 46), (62, 44, 98), (126, 92, 190)) if abyssal else ((62, 62, 70), (110, 110, 120), (168, 168, 178))
-    img = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
+    """
+    Vanilla's flint and steel itself, so it reads as one at a glance: the same steel striker and the same flint
+    shape, but the flint is a shard of darkness. Dark: grey steel and a violet shard. Abyssal: violet-black steel,
+    a void shard with a glowing edge, and sparks flying off the strike.
+    """
+    img = load('item/flint_and_steel')
     px = img.load()
     for y in range(16):
         for x in range(16):
-            dx, dy = x - 5.0, y - 5.0
-            r = math.hypot(dx, dy)
-            if 2.6 < r < 4.4 and not (dx > 1 and dy > 1):
-                px[x, y] = (steel[2] if dx + dy < -2 else steel[1] if dx + dy < 2 else steel[0]) + (255,)
-    R = 3.3
-    for y in range(16):
-        for x in range(16):
-            dx, dy = x - 10.5, y - 10.5
-            r = math.hypot(dx, dy)
-            if r > R + 0.5:
-                continue
-            if r > R - 0.5:
-                px[x, y] = (GLOW if abyssal else PURPLE) + (255,)
-            else:
-                px[x, y] = (VOID if r < 1.6 or not abyssal else PURPLE) + (255,)
-    px[9, 9] = (STAR if abyssal else GLOW) + (255,)
-    if abyssal:      # sparks flying off the strike
-        for x, y in ((13, 6), (14, 8), (7, 13)):
-            px[x, y] = GLOW + (255,)
+            r, g, b, a = px[x, y]
+            if a < 20: continue
+            t = lum((r, g, b))
+            if x + y >= 17 or (x >= 7 and y >= 7):      # the flint
+                edge = any(not (0 <= x + i < 16 and 0 <= y + j < 16) or px[x + i, y + j][3] < 20 for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+                if abyssal: c = ((176, 120, 255) if x + y < 22 else (110, 52, 186)) if edge else ramp([(3, 1, 6), (6, 2, 12), (20, 8, 38)], t / 0.66)
+                else: c = ramp([(34, 14, 62), (52, 20, 92), (110, 52, 186), (176, 120, 255)], t / 0.66)
+            elif abyssal: c = ramp([(14, 8, 24), (30, 22, 46), (62, 44, 98), (126, 92, 190)], (t - 0.19) / 0.54)
+            else: c = (r, g, b)
+            px[x, y] = tuple(c) + (255,)
+    sparks = (((8, 5), (230, 214, 255)), ((10, 4), (176, 120, 255)), ((11, 7), (176, 120, 255)), ((9, 7), (110, 52, 186))) if abyssal else (((9, 6), (176, 120, 255)),)
+    for (x, y), c in sparks:
+        px[x, y] = c + (255,)
     return img
 
 
