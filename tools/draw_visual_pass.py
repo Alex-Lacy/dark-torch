@@ -299,6 +299,49 @@ def essence(kind):
     return img
 
 
+def wool_layer(abyssal, baby):
+    """The sheep's wool layer: dark wool's violet with flecks, or abyssal wool's starry void."""
+    img = load('entity/sheep/sheep_wool_baby' if baby else 'entity/sheep/sheep_wool')
+    rnd = random.Random((7 if abyssal else 3) + (20 if baby else 0)); px = img.load()
+    for y in range(img.height):
+        for x in range(img.width):
+            r, g, b, a = px[x, y]
+            if a < 25: continue
+            t = ((0.299 * r + 0.587 * g + 0.114 * b) / 255 - 0.6) / 0.4
+            if abyssal: c = ramp([(3, 1, 6), (6, 2, 12), (12, 5, 22), (20, 8, 38)], t)
+            else: c = ramp([(20, 8, 38), (34, 14, 62), (52, 20, 92), (78, 34, 132)], t)
+            k = rnd.random()
+            if abyssal and k < 0.035: c = (176, 120, 255) if k < 0.02 else (230, 214, 255)
+            if not abyssal and k < 0.05: c = (110, 52, 186)
+            px[x, y] = tuple(int(v) for v in c[:3]) + (a,)
+    return img
+
+
+def glow_layer(size, texels, colour):
+    """An emissive layer: transparent except for the texels that glow."""
+    img = Image.new('RGBA', size, (0, 0, 0, 0))
+    for x, y in texels: img.putpixel((x, y), colour + (255,))
+    return img
+
+
+def creeper_face(abyssal):
+    """The face texels of our creeper skin (head front, u and v 8..16): the violet ones."""
+    skin = Image.open(os.path.join(OUT, 'entity/%s/creeper/creeper.png' % ('abyssal' if abyssal else 'dark'))).convert('RGBA')
+    return [(x, y) for y in range(8, 16) for x in range(8, 16)
+            if skin.getpixel((x, y))[2] > 150 and skin.getpixel((x, y))[2] > skin.getpixel((x, y))[1] * 1.5]
+
+
+def mobs():
+    for abyssal in (False, True):
+        kind = 'abyssal' if abyssal else 'dark'
+        save(wool_layer(abyssal, False), 'entity/%s/sheep/sheep_wool' % kind)
+        save(wool_layer(abyssal, True), 'entity/%s/sheep/sheep_wool_baby' % kind)
+        eye = (176, 120, 255) if abyssal else (110, 52, 186)
+        save(glow_layer((64, 32), [(8, 10), (13, 10)], eye), 'entity/%s/sheep/sheep_eyes' % kind)
+        save(glow_layer((64, 32), [(5, 7), (9, 7)], eye), 'entity/%s/sheep/sheep_baby_eyes' % kind)
+        save(glow_layer((64, 32), creeper_face(abyssal), (196, 140, 255) if abyssal else (150, 84, 230)), 'entity/%s/creeper/creeper_eyes' % kind)
+
+
 def main():
     save(darkness_matter(), 'item/darkness_matter')
     save(solar_blade(), 'item/solar_blade')
@@ -315,6 +358,7 @@ def main():
         save(egg(mob, True), 'item/abyssal_%s_spawn_egg' % mob)
     for kind in ('world', 'grove', 'terra', 'universal'):
         save(essence(kind), 'item/%s_essence' % kind)
+    mobs()
 
 
 main()
