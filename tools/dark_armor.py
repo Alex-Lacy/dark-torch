@@ -41,14 +41,28 @@ def dark_px(r, g, b):
     return tuple(max(0, min(255, round(c))) for c in (r2 * 0.5 + 12, g2 * 0.4 + 5, b2 * 0.58 + 22))
 
 
-def dark(img, seed):
+# What each material's highlights keep in the dark tier: its own colour, dimmed (leather keeps none).
+DARK_GLINT = {'iron': (176, 172, 196), 'gold': (206, 160, 70), 'diamond': (84, 190, 208), 'netherite': (120, 84, 110),
+              'chainmail': (150, 140, 178), 'copper': (196, 112, 78), 'turtle_scute': (96, 176, 110)}
+
+
+def dark(img, seed, mat=None):
+    """Sunk to cold violet-grey, but the brightest parts keep the material's colour, so iron, gold and diamond still differ."""
     img = img.convert('RGBA')
     px = img.load()
+    glint = DARK_GLINT.get(mat)
+    ls = sorted(lum(*px[x, y][:3]) for y in range(img.height) for x in range(img.width) if px[x, y][3])
+    lo = ls[int(len(ls) * 0.45)] if ls else 0
+    hi = ls[int(len(ls) * 0.97)] if ls else 1
     for y in range(img.height):
         for x in range(img.width):
             r, g, b, a = px[x, y]
             if a:
-                px[x, y] = dark_px(r, g, b) + (a,)
+                d = dark_px(r, g, b)
+                if glint:
+                    k = max(0.0, min(1.0, (lum(r, g, b) - lo) / max(0.05, hi - lo))) * 0.72
+                    d = tuple(round(d[i] * (1 - k) + glint[i] * (0.45 + 0.4 * k) * k) for i in range(3))
+                px[x, y] = d + (a,)
     return img
 
 
@@ -73,7 +87,7 @@ def abyssal(img, seed, veins=False, icon=False):
     if not ls:
         return img
     hi = ls[int(len(ls) * 0.7)]
-    rim = (150, 80, 240) if icon else (96, 42, 168)
+    rim = (112, 56, 190) if icon else (80, 36, 142)
     for y in range(h):
         for x in range(w):
             r, g, b, a = sp[x, y]
@@ -85,7 +99,7 @@ def abyssal(img, seed, veins=False, icon=False):
             elif l >= hi and l > 0.25 and l > local(sp, w, h, x, y) + 0.04:
                 # The armor's own highlights burn violet, brighter the brighter they were.
                 k = min(1.0, (l - hi) / max(0.05, 1 - hi))
-                px[x, y] = (round(120 + 80 * k), round(60 + 80 * k), round(205 + 50 * k), a)
+                px[x, y] = (round(84 + 44 * k), round(40 + 36 * k), round(150 + 46 * k), a)
             else:
                 d = dark_px(r, g, b)
                 px[x, y] = tuple(round(c * 0.38) for c in d) + (a,)
@@ -167,7 +181,7 @@ def abyssal_metal(img, mat, seed, icon):
 
 def look(img, tier, seed, mat, icon):
     if tier == 'dark_':
-        return dark(img, seed)
+        return dark(img, seed, mat)
     if mat in METALS:
         return abyssal_metal(img, mat, seed, icon)
     return abyssal(img, seed, icon=icon)

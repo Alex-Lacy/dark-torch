@@ -132,12 +132,59 @@ def darken(r, g, b):
     return tuple(max(0, min(255, round(c))) for c in (r2, g2, b2))
 
 
-def transform(img, mode):
+def memory(img):
+    """The colour a block glowed in, as a dark undertone (its hue at low brightness): what a dark block remembers."""
+    px = img.load()
+    tr = tg = tb = tw = 0.0
+    for y in range(img.height):
+        for x in range(img.width):
+            r, g, b, a = px[x, y]
+            if a == 0:
+                continue
+            wgt = (max(r, g, b) - min(r, g, b)) / 255.0 + 0.02
+            tr += r * wgt; tg += g * wgt; tb += b * wgt; tw += wgt
+    if tw == 0:
+        return (0, 0, 0)
+    r, g, b = tr / tw, tg / tw, tb / tw
+    # Push the saturation up and the brightness down: a deep, plainly coloured shadow.
+    mn = min(r, g, b)
+    r, g, b = r - 0.7 * mn, g - 0.7 * mn, b - 0.7 * mn
+    k = 84.0 / max(1.0, max(r, g, b))
+    return (r * k, g * k, b * k)
+
+
+def small_flame(name):
+    """Sources whose light is a pixel or two across: torches and end rods (a candle's flame is a particle)."""
+    return name is not None and any(k in name for k in ('torch', 'end_rod'))
+
+
+def crying(img, abyssal):
+    """Crying obsidian is already black and purple, so its dark twin turns it inside out: pale violet stone, black tears."""
+    px = img.load()
+    for y in range(img.height):
+        for x in range(img.width):
+            r, g, b, a = px[x, y]
+            if a == 0:
+                continue
+            tear = b > 110 and b > g * 1.6
+            l = lum(r, g, b)
+            if abyssal:
+                px[x, y] = ((150, 80, 240) if tear and l > 0.3 else (0, 0, 0) if tear else (round(6 + 40 * l), round(3 + 16 * l), round(10 + 60 * l))) + (a,)
+            else:
+                px[x, y] = ((6, 2, 12) if tear else (round(74 + 260 * l), round(52 + 200 * l), round(118 + 330 * l))) + (a,)
+    return img
+
+
+def transform(img, mode, name=None):
     img = img.convert('RGBA')
     px = img.load()
     w, h = img.size
+    if name is not None and name.endswith('crying_obsidian'):
+        return crying(img, mode == 'abyss')
     if mode == 'abyss':
         return abyss(img)
+    if mode == 'void':
+        mem = memory(img)
     if mode == 'void':
         ls = [lum(*px[x, y][:3]) for y in range(h) for x in range(w) if px[x, y][3] > 0]
         lo, hi = (min(ls), max(ls)) if ls else (0, 1)
@@ -149,13 +196,17 @@ def transform(img, mode):
                 continue
             if mode == 'void':
                 t = (lum(r, g, b) - lo) / span
-                px[x, y] = ramp(0.15 + 0.85 * t) + (a,)
+                v = ramp(0.15 + 0.85 * t)
+                # The black body keeps an undertone of the colour it used to glow; the violet veins stay violet.
+                k = max(0.0, min(1.0, (t - 0.35) / 0.35))
+                px[x, y] = tuple(min(255, round(v[i] * (1 - 0.5 * k) + mem[i] * k * (0.55 + 0.45 * (1 - t)))) for i in range(3)) + (a,)
             else:
                 k = glow_weight(r, g, b)
                 d = darken(r, g, b)
                 # Fire edges (orange, mid brightness) become the violet rim; the white-hot core, black.
                 t = min(1.0, max(0.0, (lum(r, g, b) - 0.45) / 0.45)) ** 1.6
-                v = ramp(0.12 + 0.88 * t)
+                # A flame a pixel or two across has no room for a black core: it burns solid violet instead.
+                v = ramp(0.04 + 0.30 * t) if small_flame(name) else ramp(0.12 + 0.88 * t)
                 px[x, y] = tuple(round(d[i] * (1 - k) + v[i] * k) for i in range(3)) + (a,)
     return img
 
@@ -169,13 +220,17 @@ def abyss(img):
     if opaque and sum(sum(col) for col in glow) > 0.6 * opaque:
         # A block that glows all over (froglight, pumpkin rind) has no edge to burn: keep its void
         # pattern, sunk most of the way to black.
+        mem = memory(img)
         out = transform(img, 'void')
         po = out.load()
         for y in range(h):
             for x in range(w):
                 r, g, b, a = po[x, y]
-                k = 0.85 if b > 150 else 0.4
-                po[x, y] = (round(r * k), round(g * k), round(b * k), a)
+                if b > 84 and b > g * 1.6:
+                    po[x, y] = (round(r * 0.85), round(g * 0.85), round(b * 0.85), a)
+                else:
+                    # True black, with the faintest trace of what it was.
+                    po[x, y] = (round(mem[0] * 0.14), round(mem[1] * 0.14), round(mem[2] * 0.14), a)
         return out
     out = img.copy()
     po = out.load()
@@ -306,7 +361,7 @@ class Builder:
             raw = self.src.read(f'assets/minecraft/textures/{p}.png')
             if raw is None:
                 raise SystemExit(f'missing vanilla texture {p}')
-            self.rendered[(p, mode)] = (Image.open(io.BytesIO(raw)).convert('RGBA'), transform(Image.open(io.BytesIO(raw)), mode))
+            self.rendered[(p, mode)] = (Image.open(io.BytesIO(raw)).convert('RGBA'), transform(Image.open(io.BytesIO(raw)), mode, p))
         return self.rendered[(p, mode)]
 
     def glow(self, p, mode):
