@@ -244,11 +244,11 @@ public final class DarkTorchGameTests {
 
     /** Cactus is harvested whole at 3 tall, every block into the one pile. */
     static void soilCactus(GameTestHelper helper) {
-        BlockPos soil = new BlockPos(1, 1, 1), base = soil.above();
-        helper.setBlock(soil, soilBlock());
-        helper.setBlock(base, Blocks.CACTUS);
+        // Above the test (its own structure is only 3 tall, with a barrier roof).
         var level = helper.getLevel();
-        BlockPos at = helper.absolutePos(base), soilAt = helper.absolutePos(soil);
+        BlockPos soilAt = helper.absolutePos(new BlockPos(1, 1, 1)).above(32), at = soilAt.above();
+        level.setBlock(soilAt, soilBlock().defaultBlockState(), 3);
+        level.setBlock(at, Blocks.CACTUS.defaultBlockState(), 3);
         check(helper, level.getBlockState(at).canSurvive(level, at), "cactus should be plantable on the soil");
         tickUntilGone(level, at, Blocks.CACTUS, 4000);
         check(helper, level.getBlockState(at).isAir() && level.getBlockState(at.above()).isAir(), "the cactus should be harvested whole, found "
@@ -257,6 +257,8 @@ public final class DarkTorchGameTests {
         int n = itemsOn(level, soilAt, net.minecraft.world.item.Items.CACTUS);
         // Three tall, or two with a flower on top (a flowered cactus grows no taller).
         check(helper, n >= 2, "every cactus block should lie on the soil, found " + n);
+        level.setBlock(soilAt, Blocks.AIR.defaultBlockState(), 3);
+        for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(soilAt).inflate(2))) e.discard();
         helper.succeed();
     }
 
