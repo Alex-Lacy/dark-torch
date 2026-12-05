@@ -11,11 +11,11 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** A cactus on Blasphemous Soil that grows a block or a flower is looked at for harvest straight away. */
+/** A cactus on Blasphemous Soil that grows a block or a flower is looked at for harvest once the tick is over. */
 @Mixin(CactusBlock.class)
 abstract class CactusBlockMixin {
     @Inject(method = "randomTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;setBlockAndUpdate(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)Z", shift = At.Shift.AFTER))
     private void darktorch$grew(BlockState state, ServerLevel level, BlockPos pos, RandomSource random, CallbackInfo ci) {
-        SoilHarvest.afterGrowth(level, pos, state);
+        SoilHarvest.later(level, pos, state);
     }
 }

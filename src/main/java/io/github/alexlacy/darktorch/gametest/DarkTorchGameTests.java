@@ -251,6 +251,10 @@ public final class DarkTorchGameTests {
         level.setBlock(at, Blocks.CACTUS.defaultBlockState(), 3);
         check(helper, level.getBlockState(at).canSurvive(level, at), "cactus should be plantable on the soil");
         tickUntilGone(level, at, Blocks.CACTUS, 4000);
+        helper.runAfterDelay(2, () -> cactusHarvested(helper, level, soilAt, at));
+    }
+
+    private static void cactusHarvested(GameTestHelper helper, net.minecraft.server.level.ServerLevel level, BlockPos soilAt, BlockPos at) {
         check(helper, level.getBlockState(at).isAir() && level.getBlockState(at.above()).isAir(), "the cactus should be harvested whole, found "
                 + level.getBlockState(at) + " / " + level.getBlockState(at.above()) + " / " + level.getBlockState(at.above(2)));
         check(helper, level.getBlockState(soilAt).is(soilBlock()), "the soil should still be soil");

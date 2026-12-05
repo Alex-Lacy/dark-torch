@@ -99,6 +99,11 @@ public final class SoilHarvest {
         }
     }
 
+    /** Looks at a plant once this tick is over (when the growth that's under way has finished). */
+    public static void later(ServerLevel level, BlockPos pos, BlockState before) {
+        BONEMEALED.add(new Pending(level, pos.immutable(), before));
+    }
+
     private static boolean onSoilNear(ServerLevel level, BlockPos pos) {
         return onSoil(level, pos) || onSoil(level, pos.below()) || columnOnSoil(level, pos);
     }
