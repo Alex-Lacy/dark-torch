@@ -3,6 +3,8 @@ Draws the endgame tier's textures: the three biome essences and universal essenc
 blades, halos, divine wings, brightwater, blasphemous soil and the essence condenser. Some are drawn from
 scratch, the rest recoloured from vanilla's.
 Run: python3 tools/draw_endgame.py <dir with vanilla textures> (see tools/dump-assets.sh)
+
+Some of these textures were redrawn in the visual pass: run tools/draw_visual_pass.py after this script.
 """
 import math, os, random, sys
 from PIL import Image

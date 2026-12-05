@@ -1,6 +1,8 @@
 """
 Draws Dark Torch's hand-made textures (16x16): darkness cores, the singularity core, the strikers, the
 Darkness Singularity orb and its corrupted twin, and dark/abyssal wool. Run: python3 tools/draw_items.py [preview.png]
+
+Some of these textures were redrawn in the visual pass: run tools/draw_visual_pass.py after this script.
 """
 import math, random, sys
 from PIL import Image

@@ -1,6 +1,7 @@
 """
 Draws Abaddon's four-faced head (64x32): the faces of a man, a lion, an ox and an eagle across the top
-row (16x16 each, in that order), the crown of the head and its underside below.
+row (16x16 each, in that order), the crown of the head and its underside below. The faces are burnished
+metal idols (visual pass): a bronze man with a braided beard, a maned lion, a horned ox with a nose ring, an eagle.
 Run: python3 tools/draw_abaddon_head.py [preview.png]
 """
 import random, sys
@@ -9,40 +10,40 @@ from PIL import Image
 OUT = 'src/main/resources/assets/darktorch/textures/entity/abaddon/head.png'
 
 MAN = """
-HHHHHHHHHHHHHHHH
-HhHHHHHhHHHHHhHH
-HHHSSSSSSSSSSHHH
-HHSSSSSSSSSSSSHH
-HSSBBBSSSSBBBSSH
-HSSSSSSSSSSSSSSH
-HSSEPESSSSEPESSH
-HSSSSSSssSSSSSSH
-HSSSSSSssSSSSSSH
-HSSSSSsNNsSSSSSH
-HSSSSSSSSSSSSSSH
-HSSSSMMMMMMSSSSH
-HDDDDDDDDDDDDDDH
-HDDDDDdDDdDDDDDH
-HHDDDDDDDDDDDDHH
-HHHDDDdDDdDDDHHH"""
+kmmmmmmmmmmmmmmk
+mhhhhhhGGhhhhhhm
+mllllllllllllllm
+mlBBBBllllBBBBlm
+mlEPEllllllEPElm
+mllllllNNllllllm
+mllllllNNllllllm
+mlllllNNNNlllllm
+mllllllllllllllm
+mlllMMMMMMMMlllm
+mlldllllllllldlm
+mdldldldldldldlm
+kdldldldldldldlk
+kkdldldldldldlkk
+kkkdldldldldlkkk
+kkkkdldlldldkkkk"""
 
 LION = """
-MRMMRMMMMMMRMMRM
-MMMMMMMMMMMMMMMM
-MMRFFFFFFFFFFRMM
+RMRMRMRMRMRMRMRM
+MRMMRMMRRMMRMMRM
+RMMFFFFFFFFFFMMR
 MRFFFFFFFFFFFFRM
-MFFbbbFFFFbbbFFM
-MFFEPEFFFFEPEFFM
-MFFffFFFFFFffFFM
-MRFFFFFffFFFFFRM
-MMFFFFfNNfFFFFMM
+RMFBBBFFFFBBBFMR
+MMFEPEFFFFEPEFMM
+RMFFFFFFFFFFFFMR
 MRFFFFFNNFFFFFRM
-MMFFFFFFFFFFFFMM
-MRFwFFFFFFFFwFRM
-MMRFFFmmmmFFFRMM
-MMMRFFFFFFFFRMMM
-MRMMRFFFFFFRMMRM
-MMMMMMMMMMMMMMMM"""
+RMFFFFNNNNFFFFMR
+MMFFFFFNNFFFFFMM
+RMFFFmmFFmmFFFMR
+MRFFwmmmmmmwFFRM
+RMMFFwFFFFwFFMMR
+MRMMFFFFFFFFMMRM
+RMRMMFFFFFFMMRMR
+MRMRMRMMMMRMRMRM"""
 
 OX = """
 WWOOOOOOOOOOOOWW
@@ -50,7 +51,7 @@ WWWOOOoOOoOOOWWW
 OWWWOOOOOOOOWWWO
 OOWWOOOOOOOOWWOO
 OOOOOOOOOOOOOOOO
-OOObbOOOOOObbOOO
+OOBBBOOOOOOBBBOO
 OOEPEOOOOOOEPEOO
 OOooOOOOOOOOooOO
 OOOOOOOooOOOOOOO
@@ -58,48 +59,41 @@ OOOOOOOOOOOOOOOO
 OOOZZZZZZZZZZOOO
 OOZZZZZZZZZZZZOO
 OOZZNNZZZZNNZZOO
-OOZZZZZZZZZZZZOO
-OOOZZZmmmmZZZOOO
+OOZZZZGZZGZZZZOO
+OOOZZZGGGGZZZOOO
 OOOOOOOOOOOOOOOO"""
 
 EAGLE = """
+FfFFfFFFFFFfFFfF
 FFFFFFFFFFFFFFFF
-FfFFFfFFFFfFFFfF
-FFFFFFFFFFFFFFFF
-FFbbbFFFFFFbbbFF
-FFEPEFFFFFFEPEFF
-FFFFFFFFFFFFFFFF
-FfFFFFYYYYFFFFfF
+FBBFFFFFFFFFFBBF
+FFBBBFFFFFFBBBFF
+FFEPEBFFFFBEPEFF
+FFFFFFYYYYFFFFFF
+FfFFFYYYYYYFFFfF
 FFFFFYYYYYYFFFFF
-FFFFFYYYYYYFFFFF
-FfFFFFYYYYyFFFfF
+FFFFFYYYYYyFFFFF
+FfFFFFYYYyyFFFfF
 FFFFFFFYYyyFFFFF
-FFFFFFFYyyFFFFFF
-FfFFFFFFyFFFFFfF
+FFfFFFFYyyFFFfFF
+FFFFFFFFyyFFFFFF
+FfFFfFFFyFFfFFfF
 FFFFFFFFFFFFFFFF
-FFfFFFFFFFFFFfFF
-FFFFFFFFFFFFFFFF"""
+FFfFFfFFFFfFFfFF"""
 
 GLOW_WHITE, PUPIL = (255, 250, 222), (255, 110, 30)
-PALETTES = {
-    MAN: {'H': (150, 96, 36), 'h': (120, 72, 26), 'S': (238, 196, 128), 's': (206, 160, 98), 'B': (110, 66, 22),
-          'N': (176, 128, 74), 'M': (112, 70, 52), 'D': (170, 112, 44), 'd': (130, 84, 30)},
-    LION: {'M': (196, 108, 30), 'R': (150, 72, 18), 'F': (240, 186, 84), 'f': (206, 150, 60), 'b': (160, 96, 30),
-           'N': (90, 46, 20), 'm': (120, 54, 24), 'w': (255, 236, 190)},
-    OX: {'O': (138, 86, 46), 'o': (110, 64, 32), 'W': (244, 232, 204), 'Z': (184, 130, 86), 'N': (60, 32, 18),
-         'b': (90, 52, 24), 'm': (96, 54, 30)},
-    EAGLE: {'F': (240, 230, 206), 'f': (206, 192, 164), 'b': (150, 120, 80), 'Y': (250, 182, 40), 'y': (190, 120, 20)},
-}
+PALETTES = {MAN: {'k': (88, 52, 18), 'm': (150, 96, 34), 'l': (212, 156, 66), 'h': (255, 222, 132), 'G': (255, 250, 222), 'B': (110, 66, 22), 'N': (240, 190, 96), 'M': (92, 52, 20), 'd': (140, 88, 30)},
+       LION: {'M': (206, 140, 30), 'R': (150, 88, 14), 'F': (250, 204, 84), 'B': (150, 92, 20), 'N': (120, 66, 14), 'm': (110, 56, 14), 'w': (255, 244, 200)},
+       OX: {'O': (150, 84, 44), 'o': (112, 58, 28), 'W': (250, 232, 180), 'Z': (198, 126, 74), 'N': (60, 30, 14), 'B': (96, 50, 22), 'G': (255, 214, 90)},
+       EAGLE: {'F': (236, 226, 196), 'f': (190, 176, 140), 'B': (120, 100, 64), 'Y': (255, 190, 44), 'y': (196, 122, 16)}}
 
 
 # How far each feature stands out from the head, in half-pixels: noses, muzzles, brows, beak and horns
 # stand proud, eyes and mouths sit back, so the faces read by their shape even when they glow.
-RELIEF = {
-    MAN: {'H': 2, 'h': 2, 'S': 2, 's': 4, 'B': 4, 'N': 6, 'M': 1, 'D': 3, 'd': 3},
-    LION: {'M': 4, 'R': 5, 'F': 2, 'f': 4, 'b': 3, 'N': 6, 'm': 1, 'w': 3},
-    OX: {'O': 2, 'o': 2, 'W': 7, 'Z': 4, 'N': 3, 'b': 3, 'm': 3},
-    EAGLE: {'F': 2, 'f': 2, 'b': 3, 'Y': 7, 'y': 5},
-}
+RELIEF = {MAN: {'k': 1, 'm': 2, 'l': 2, 'h': 4, 'G': 5, 'B': 5, 'N': 7, 'M': 1, 'd': 4},
+       LION: {'M': 4, 'R': 6, 'F': 2, 'B': 4, 'N': 7, 'm': 1, 'w': 5},
+       OX: {'O': 2, 'o': 2, 'W': 8, 'Z': 5, 'N': 3, 'B': 4, 'G': 7},
+       EAGLE: {'F': 2, 'f': 3, 'B': 5, 'Y': 8, 'y': 6}}
 JAVA = 'src/main/java/io/github/alexlacy/darktorch/client/AbaddonRelief.java'
 
 
@@ -123,8 +117,8 @@ def face(art, rnd):
     for y, row in enumerate(rows):
         for x, ch in enumerate(row):
             c = pal[ch]
-            if ch not in 'EP':
-                j = rnd.randint(-8, 8)
+            if ch not in 'EPG':
+                j = rnd.randint(-7, 7)
                 c = tuple(max(0, min(255, v + j)) for v in c)
             px[x, y] = c + (255,)
     return img
@@ -159,6 +153,8 @@ def head():
 if __name__ == '__main__':
     im = head()
     im.save(OUT)
+    # A plain white texture: the daylight underlay under the wings, wheels and halo is coloured by its vertices alone.
+    Image.new('RGBA', (2, 2), (255, 255, 255, 255)).save(OUT.replace('head.png', 'white.png'))
     open(JAVA, 'w').write(relief_java())
     if len(sys.argv) > 1:
         im.resize((512, 256), Image.NEAREST).save(sys.argv[1])
