@@ -342,6 +342,26 @@ def mobs():
         save(glow_layer((64, 32), creeper_face(abyssal), (196, 140, 255) if abyssal else (150, 84, 230)), 'entity/%s/creeper/creeper_eyes' % kind)
 
 
+def singularity_orb():
+    """
+    The Darkness Singularity's orb (only texels 5..10 show, on every face): a black face inside a violet event
+    horizon, brightest at one corner, so the orb has an outline in the dark it makes instead of being a black hole
+    in a black room.
+    """
+    img = Image.open(os.path.join(OUT, 'block/darkness_singularity.png')).convert('RGBA')
+    rows = ['dvgvpd',
+            'v....p',
+            'g....p',
+            'v....d',
+            'p....d',
+            'dppddd']
+    key = {'.': (0, 0, 0), 'd': (20, 8, 38), 'p': (52, 20, 92), 'v': (110, 52, 186), 'g': (176, 120, 255)}
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            img.putpixel((5 + x, 5 + y), key[ch] + (255,))
+    return img
+
+
 def main():
     save(darkness_matter(), 'item/darkness_matter')
     save(solar_blade(), 'item/solar_blade')
@@ -359,6 +379,7 @@ def main():
     for kind in ('world', 'grove', 'terra', 'universal'):
         save(essence(kind), 'item/%s_essence' % kind)
     mobs()
+    save(singularity_orb(), 'block/darkness_singularity')
 
 
 main()
