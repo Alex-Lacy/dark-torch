@@ -19,7 +19,7 @@ def manh(x, z, s):
     return abs(x - s[0]) + abs(z - s[1])
 
 
-def world(n, day=True, dark=(), abyssal=(), torches=(), zones=(), suns=(), old_abyssal=False, px=8):
+def world(n, day=True, dark=(), abyssal=(), torches=(), zones=(), suns=(), old_abyssal=False, px=8, soft=0, shimmer=False):
     """dark: (x, z, strength). abyssal: (x, z). torches: (x, z). zones: (x, z, core, piercing). suns: (x, z, core)."""
     global GRASS
     if GRASS is None:
@@ -40,6 +40,10 @@ def world(n, day=True, dark=(), abyssal=(), torches=(), zones=(), suns=(), old_a
                 zd = 15 if dist <= 0 else max(0, round(15 - dist)); d = max(d, zd); inr = inr or zd >= 1
                 deep = 15 if piercing else 8
                 depth = max(depth, deep if dist <= 0 else max(0, round(deep * (1 - dist / 8))))
+            # how many blocks inside the range's outer edge this square is (1 = outermost)
+            edge_d = max([0] + [15 - manh(x, z, a) for a in abyssal])
+            for zx, zz, core, piercing in zones:
+                edge_d = max(edge_d, core + 15 - math.hypot(x - zx, z - zz) + 0.5)
             sun = 0
             for sx, sz, core in suns:
                 dist = math.hypot(x - sx, z - sz) - core
@@ -47,12 +51,18 @@ def world(n, day=True, dark=(), abyssal=(), torches=(), zones=(), suns=(), old_a
             def lit(l):
                 if l == 0: return sun
                 if d == 0: return max(l, sun)
-                if inr and not old_abyssal: return sun
+                if inr and not old_abyssal:
+                    # proposed, client only: the outermost `soft` blocks of the range draw as a ramp up to the light outside
+                    if soft and edge_d <= soft: return max(round(l * (1 - edge_d / (soft + 1.0))), sun)
+                    return sun
                 return max(max(0, l - d), sun)
             L = max(lit(sky), lit(block)) if block else max(lit(sky), sun)
             br = curve(L) * (1 - max(0.0, min(1.0, (depth - 1) / 4)))
             tile = GRASS[::16 // px, ::16 // px] if px <= 16 else GRASS
-            out[iz * px:(iz + 1) * px, ix * px:(ix + 1) * px] = tile[:px, :px] * br
+            t = tile[:px, :px] * br
+            if shimmer and inr and 0 < edge_d <= 1.5 and (ix * 7 + iz * 3) % 3 == 0:
+                t = t * 0.6 + np.array([110, 52, 186]) * 0.4       # void motes drifting along the boundary
+            out[iz * px:(iz + 1) * px, ix * px:(ix + 1) * px] = t
     im = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(im)
     def mark(x, z, col, r=2):
         cx, cz = (x + h) * px + px // 2, (z + h) * px + px // 2
@@ -88,5 +98,25 @@ def main(out):
     print(grid_sheet(cells, 3, (414, 406), "Singularity zones from above (101 x 101)", os.path.join(out, "10-singularity.png"), 44))
 
 
+def design(out):
+    N = 41
+    T6 = [(-8, -8), (8, -8), (-8, 8), (8, 8), (0, -10), (0, 10)]
+    cells = [("A. As shipped in beta.27:\none-block cliff", world(N, abyssal=[(0, 0)])),
+             ("B. Soft edge, drawn only:\nouter 3 blocks ramp up, rules unchanged", world(N, abyssal=[(0, 0)], soft=3)),
+             ("C. Soft edge plus violet motes\ndrifting along the boundary", world(N, abyssal=[(0, 0)], soft=3, shimmer=True)),
+             ("For comparison: before beta.27", world(N, abyssal=[(0, 0)], old_abyssal=True)),
+             ("A at night among torches", world(N, day=False, abyssal=[(0, 0)], torches=T6)),
+             ("B at night among torches", world(N, day=False, abyssal=[(0, 0)], torches=T6, soft=3)),
+             ("C at night among torches", world(N, day=False, abyssal=[(0, 0)], torches=T6, soft=3, shimmer=True)),
+             ("C with three abyssal sheep", world(N, abyssal=[(-3, 1), (2, -2), (4, 3)], soft=3, shimmer=True))]
+    print(grid_sheet(cells, 4, (340, 332), "Design: the abyssal edge (41 x 41 blocks from above)", os.path.join(out, "batch3-edge-design.png"), 44,
+                     sub="Only what the client draws changes. The server still reads light 0 everywhere in range, so spawning, crops and burning are untouched"))
+    N = 101
+    cells = [("A. Singularity as shipped", world(N, zones=[(0, 0, 24, False)], px=4)),
+             ("B. Soft edge over the outer 6 blocks", world(N, zones=[(0, 0, 24, False)], px=4, soft=6)),
+             ("C. Soft edge plus violet motes", world(N, zones=[(0, 0, 24, False)], px=4, soft=6, shimmer=True))]
+    print(grid_sheet(cells, 3, (414, 406), "Design: the singularity's edge (101 x 101)", os.path.join(out, "batch3-edge-design-singularity.png"), 30))
+
+
 if __name__ == "__main__":
-    main(sys.argv[1])
+    (design if len(sys.argv) > 2 and sys.argv[2] == "design" else main)(sys.argv[1])
