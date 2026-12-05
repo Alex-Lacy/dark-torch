@@ -23,10 +23,24 @@ def rim(pl, radius, a):
     return tf(pl, (radius * math.cos(a), 0, radius * math.sin(a)))
 
 
+UNDERLAY = 0.0      # design option: a darker layer drawn under the glow so it holds its colour against a bright sky
+
+
 def band(sc, M, pl, radius, half, flat, rgb, alpha, seg=SEG):
     if alpha <= 0:
         return
     col = tuple(c * 255 for c in rgb)
+    if UNDERLAY:
+        u = UNDERLAY; globals()['UNDERLAY'] = 0.0
+        for k in range(seg):
+            a0, a1 = k * 2 * math.pi / seg, (k + 1) * 2 * math.pi / seg
+            if flat:
+                q = [rim(pl, radius - half, a0), rim(pl, radius + half, a0), rim(pl, radius + half, a1), rim(pl, radius - half, a1)]
+            else:
+                lift = tf(pl, (0, half, 0)); q0, q1 = rim(pl, radius, a0), rim(pl, radius, a1)
+                q = [q0 - lift, q0 + lift, q1 + lift, q1 - lift]
+            sc.quad(q, tuple(c * 0.45 for c in col), M, ("emis", min(1, alpha) * u))
+        globals()['UNDERLAY'] = u
     for k in range(seg):
         a0, a1 = k * 2 * math.pi / seg, (k + 1) * 2 * math.pi / seg
         if flat:
@@ -90,17 +104,20 @@ def wing(sc, M, side, sweep, lift, hang, t, glow=1.0):
                 def pt(g, w, sgn):
                     return place(bu + du * length * g - sgn * dv * w, bv + dv * length * g + sgn * du * w, depth)
                 gm = (g0 + g1) / 2
-                sc.quad([pt(g0, w0, 1), pt(g0, w0, -1), pt(g1, w1, -1), pt(g1, w1, 1)], tuple(c0 + (c1 - c0) * gm), M, ("add", (a0 + (a1 - a0) * gm) * glow))
+                q = [pt(g0, w0, 1), pt(g0, w0, -1), pt(g1, w1, -1), pt(g1, w1, 1)]
+                if UNDERLAY:
+                    sc.quad(q, (150, 120, 70), M, ("emis", (a0 + (a1 - a0) * gm) * UNDERLAY))
+                sc.quad(q, tuple(c0 + (c1 - c0) * gm), M, ("add", (a0 + (a1 - a0) * gm) * glow))
 
 
 def abaddon(sc, at=(0, 0, 0), cam_right=(1, 0, 0), cam_up=(0, 1, 0), spin=40.0, t=40.0, eclipse=0.0, heat=0.0, enraged=False, gaze=None, face=0,
-            align=0.0, shielded=False, eye_tex=None, head_tex=None, relief=None):
+            align=0.0, shielded=False, eye_tex=None, head_tex=None, relief=None, head_half=HEAD_HALF, relief_step=0.5):
     """The boss at entity position `at` (feet). Entity height 3.84, centre at 0.58 of it."""
     eye_tex = texture("darktorch:entity/abaddon/eye") if eye_tex is None else eye_tex
     head_tex = texture("darktorch:entity/abaddon/head") if head_tex is None else head_tex
     cam_right, cam_up = np.array(cam_right, float), np.array(cam_up, float)
     M = mul(T(at[0], at[1] + 3.84 * 0.58, at[2]), S(SIZE))
-    h = HEAD_HALF
+    h = head_half
     # head: four faces round the sides (tile col k, row 0), top and bottom from row 1
     Mh = mul(M, R("y", 90 * face))
     normals = [(0, 0, -1), (1, 0, 0), (0, 0, 1), (-1, 0, 0)]
@@ -114,7 +131,7 @@ def abaddon(sc, at=(0, 0, 0), cam_right=(1, 0, 0), cam_up=(0, 1, 0), spin=40.0, 
                 ht = 0
                 if relief is not None and row == 0:
                     ht = int(relief[col][y * 16 + x])
-                px = 2 * h / 16; outd = h + ht * px / 2
+                px = 2 * h / 16; outd = h + ht * px * relief_step
                 x0, y1 = -h + x * px, h - y * px
                 q = [n * outd + r * xx + u * yy for xx, yy in ((x0, y1), (x0, y1 - px), (x0 + px, y1 - px), (x0 + px, y1))]
                 sc.quad(q, tuple(c[:3]), Mh, ("emis", 1.0) if c[3] > 250 else ("emis", c[3] / 255))
