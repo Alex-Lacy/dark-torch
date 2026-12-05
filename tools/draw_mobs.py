@@ -2,6 +2,8 @@
 Derives the dark and abyssal mob textures (sheep, creeper, spawn eggs) from vanilla's.
 Run: python3 tools/draw_mobs.py <dir with vanilla creeper.png, sheep.png, sheep_baby.png, *_spawn_egg.png>
 (the Inspect workflow dumps them to the vanilla-ref branch).
+
+Some of these textures were redrawn in the visual pass: run tools/draw_visual_pass.py after this script.
 """
 import os, sys
 from PIL import Image
