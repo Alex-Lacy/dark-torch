@@ -72,6 +72,14 @@ final class AngelGearLayer<S extends HumanoidRenderState, M extends HumanoidMode
 
     /** One wing: a curved bone from the shoulder blade out and up, with feathers hanging from it. */
     static void wing(PoseStack.Pose p, VertexConsumer vc, int side, float sweep, float lift, float hang, float t) {
+        wing(p, vc, side, sweep, lift, hang, t, 0f);
+    }
+
+    /**
+     * {@code under} above 0 draws the wing's dark underlay instead of its light (Abaddon by day): the same feathers
+     * in a dull bronze at that share of their opacity, for a textured render type on a plain white texture.
+     */
+    static void wing(PoseStack.Pose p, VertexConsumer vc, int side, float sweep, float lift, float hang, float t, float under) {
         // Wing-plane coordinates: u outward from the spine, v upward. The plane floats a little off the back.
         for (int layer = 0; layer < 2; layer++) {
             boolean covert = layer == 1;
@@ -91,7 +99,15 @@ final class AngelGearLayer<S extends HumanoidRenderState, M extends HumanoidMode
                 Vector3f c = place(tip, side, sweep, depth), d = place(tipSide, side, sweep, depth);
                 int ar = 255, ag = covert ? 248 : 236, ab = covert ? 220 : 180, aa = covert ? 150 : 120;
                 int tr = 255, tg = covert ? 210 : 170, tb = covert ? 140 : 70, ta = covert ? 50 : 18;
-                feather(p, vc, a, b, c, d, ar, ag, ab, aa, tr, tg, tb, ta);
+                if (under > 0f) {
+                    int base = ((int) (aa * under) << 24) | 0x967846, tipC = ((int) (ta * under) << 24) | 0x967846;
+                    for (int w = 0; w < 2; w++) {
+                        Vector3f[] q = w == 0 ? new Vector3f[] {a, b, c, d} : new Vector3f[] {d, c, b, a};
+                        for (Vector3f v : q) AbaddonRenderer.vertex(p, vc, v, 0.5f, 0.5f, v == a || v == b ? base : tipC);
+                    }
+                } else {
+                    feather(p, vc, a, b, c, d, ar, ag, ab, aa, tr, tg, tb, ta);
+                }
             }
         }
     }

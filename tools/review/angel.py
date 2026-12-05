@@ -23,6 +23,7 @@ def rim(pl, radius, a):
     return tf(pl, (radius * math.cos(a), 0, radius * math.sin(a)))
 
 
+HALO_R = 1.0        # the halo's radius on the larger head
 UNDERLAY = 0.0      # design option: a darker layer drawn under the glow so it holds its colour against a bright sky
 
 
@@ -167,9 +168,11 @@ def abaddon(sc, at=(0, 0, 0), cam_right=(1, 0, 0), cam_up=(0, 1, 0), spin=40.0, 
             d = lambda r, a: cam_right * r * math.cos(a) + cam_up * r * math.sin(a)
             sc.quad([d(1.55, a0), d(1.85, a0), d(1.85, a1), d(1.55, a1)], (150, 70, 255), M, ("add", 0.5))
     # halo over the head
-    Mhalo = mul(T(at[0], at[1] + 3.84 * 0.58 + (HEAD_HALF + 0.45) * SIZE, at[2]), S(SIZE))
+    k = head_half / HEAD_HALF       # the halo grows with the head (and a little more: it was small for the old head too)
+    hr = 0.42 if k == 1 else HALO_R
+    Mhalo = mul(T(at[0], at[1] + 3.84 * 0.58 + (head_half + 0.45 * k) * SIZE, at[2]), S(SIZE))
     tilt = Rr("x", 0.35)
-    band(sc, Mhalo, tilt, 0.42, 0.05, True, c[:3], 0.9); band(sc, Mhalo, tilt, 0.42, 0.14, True, c[3:], 0.35)
+    band(sc, Mhalo, tilt, hr, 0.05 * hr / 0.42, True, c[:3], 0.9); band(sc, Mhalo, tilt, hr, 0.14 * hr / 0.42, True, c[3:], 0.35)
 
 
 def gear(sc, m, halo=None, wings=False, t=20.0, glide=0.0):

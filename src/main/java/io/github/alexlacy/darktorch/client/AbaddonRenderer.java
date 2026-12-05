@@ -7,6 +7,7 @@ import io.github.alexlacy.darktorch.endgame.Abaddon;
 import io.github.alexlacy.darktorch.endgame.OphanimWheels;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.monster.vex.VexModel;
+import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
@@ -19,6 +20,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.AABB;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -32,6 +34,9 @@ import org.joml.Vector3f;
  * and burn red when they are about to fire. Every tell the fight has is shown here: the wheels fold
  * flat before a dive, stop when it is exhausted, cool to violet in the Eclipse, go white-hot in
  * Judgement, and fly apart as it dies.
+ *
+ * <p>Its light is additive, which a bright sky washes out. Under open daylight a darker copy of the wings,
+ * wheels and halo is drawn first, so the gold has something to stand on; at night and in the dark nothing changes.
  */
 final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, VexModel> {
     private static final Identifier ANGEL = DarkTorchMod.id("textures/entity/abaddon/angel.png");
@@ -41,12 +46,15 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
     private static final float SIZE = 1.2f;
     private static final float SCALE = 3.2f * SIZE;
     /** Half the head's width, in blocks (before {@link #SIZE}). */
-    private static final float HEAD_HALF = 0.8f;
+    private static final float HEAD_HALF = 1.08f;
+    private static final Identifier WHITE = DarkTorchMod.id("textures/entity/abaddon/white.png");
+    /** How strong the daylight underlay is under a full noon sky. */
+    private static final float UNDERLAY = 0.55f;
     private static final int SEGMENTS = 64;
 
     static final class State extends VexRenderState {
         int phase, action, gazeEye;
-        float actionAge, spin, align, eclipse, heat, unfold = 1f, shatter;
+        float actionAge, spin, align, eclipse, heat, unfold = 1f, shatter, daylight;
         boolean shielded, enraged;
     }
 
@@ -81,6 +89,9 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
         s.heat = Mth.lerp(partial, boss.heatO, boss.heat);
         s.unfold = s.phase == Abaddon.AWAKENING ? Mth.clamp(s.actionAge / (Abaddon.AWAKEN_TICKS * 0.8f), 0.05f, 1f) : 1f;
         s.shatter = boss.isDeadOrDying() ? Mth.clamp((boss.deathTime + partial) / Abaddon.DEATH_TICKS, 0f, 1f) : 0f;
+        // Open sky by day behind it: 0 at night, under a roof, or in darkness.
+        int sky = boss.level().getBrightness(LightLayer.SKY, boss.blockPosition()) - boss.level().getSkyDarken();
+        s.daylight = Mth.clamp((sky - 7) / 6f, 0f, 1f) * (1f - s.eclipse);
         // Arms raised while it casts.
         s.isCharging = s.action == Abaddon.GAZE || s.action == Abaddon.SUNFALL || s.action == Abaddon.PULL || s.action == Abaddon.TRANSITION;
     }
@@ -106,14 +117,17 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
         pose.pushPose();
         pose.translate(0, s.boundingBoxHeight * 0.58f, 0);
         pose.scale(SIZE, SIZE, SIZE);
+        // By day the underlay goes down first, then the light over it, then the eyes over the light.
+        boolean day = s.daylight > 0.01f;
+        OrderedSubmitNodeCollector glow = day ? collector.order(1) : collector, eyes = day ? collector.order(2) : collector;
         head(s, pose, collector);
-        wings(s, pose, collector);
+        wings(s, pose, collector, glow);
         Vector3f right = camera.orientation.transform(new Vector3f(1, 0, 0));
         Vector3f up = camera.orientation.transform(new Vector3f(0, 1, 0));
-        for (int i = 0; i < OphanimWheels.COUNT; i++) wheel(s, i, pose, collector, right, up);
+        for (int i = 0; i < OphanimWheels.COUNT; i++) wheel(s, i, pose, collector, glow, eyes, right, up);
         if (s.shielded) shield(s, pose, collector, right, up);
         pose.popPose();
-        halo(s, pose, collector);
+        halo(s, pose, collector, glow);
     }
 
     // ---- the head ----
@@ -157,7 +171,7 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
      * Three pairs of wings stacked one above another behind the head. They follow the way it faces as a
      * whole, not the face it has turned to you, so they stay at its back while the faces wheel round.
      */
-    private static void wings(State s, PoseStack pose, SubmitNodeCollector collector) {
+    private static void wings(State s, PoseStack pose, SubmitNodeCollector collector, OrderedSubmitNodeCollector glow) {
         float fade = 1f - s.shatter;
         if (fade <= 0f) return;
         float h = HEAD_HALF * s.unfold * (1f - 0.6f * s.shatter);
@@ -174,7 +188,11 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
             pose.pushPose();
             pose.translate(0, height[k] * h, h * 0.5f + 0.04f * k);
             pose.scale(z, -z, z);
-            collector.submitCustomGeometry(pose, RenderTypes.lightning(), (p, vc) -> {
+            float under = UNDERLAY * s.daylight * fade;
+            if (under > 0.01f) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(WHITE), (p, vc) -> {
+                for (int side = -1; side <= 1; side += 2) AngelGearLayer.wing(p, vc, side, sweep, lift, 0.4f, phase, under);
+            });
+            glow.submitCustomGeometry(pose, RenderTypes.lightning(), (p, vc) -> {
                 for (int side = -1; side <= 1; side += 2) AngelGearLayer.wing(p, vc, side, sweep, lift, 0.4f, phase);
             });
             pose.popPose();
@@ -189,7 +207,7 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
     private static void relief(PoseStack.Pose p, VertexConsumer vc, float h, Vector3f normal, Vector3f up, int col, float fade) {
         String heights = AbaddonRelief.FACES[col];
         Vector3f right = new Vector3f(normal).negate().cross(up);
-        float px = 2 * h / 16, step = px / 2;
+        float px = 2 * h / 16, step = px * 0.75f;
         int alpha = (int) (255 * fade) << 24;
         int top = alpha | 0xFFFFFF, lit = alpha | 0xC8C8C8, shade = alpha | 0x8A8A8A;
         for (int y = 0; y < 16; y++) {
@@ -258,7 +276,8 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
 
     // ---- the wheels ----
 
-    private static void wheel(State s, int i, PoseStack pose, SubmitNodeCollector collector, Vector3f right, Vector3f up) {
+    private static void wheel(State s, int i, PoseStack pose, SubmitNodeCollector collector, OrderedSubmitNodeCollector glow,
+                              OrderedSubmitNodeCollector eyeLayer, Vector3f right, Vector3f up) {
         float wobble = s.heat + (s.action == Abaddon.TRANSITION ? 0.6f : 0f);
         Quaternionf plane = OphanimWheels.plane(i, s.spin, s.align, wobble);
         float radius = OphanimWheels.RADIUS[i] * s.unfold * (1f + s.shatter * (0.8f + 0.6f * i));
@@ -270,7 +289,14 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
         // In the dying sequence the wheels drift apart along their own axes.
         Vector3f drift = plane.transform(new Vector3f(0, s.shatter * (i - 1) * 2.5f, 0));
 
-        collector.submitCustomGeometry(pose, RenderTypes.lightning(), (p, vc) -> {
+        float under = UNDERLAY * s.daylight;
+        if (under > 0.01f) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(WHITE), (p, vc) -> {
+            band(p, vc, plane, drift, radius, 0.10f, true, c[0] * 0.45f, c[1] * 0.45f, c[2] * 0.45f, 0.9f * fade * flicker * under, true);
+            band(p, vc, plane, drift, radius, 0.10f, false, c[0] * 0.45f, c[1] * 0.45f, c[2] * 0.45f, 0.9f * fade * flicker * under, true);
+            band(p, vc, plane, drift, radius, 0.34f, true, c[3] * 0.45f, c[4] * 0.45f, c[5] * 0.45f, 0.32f * fade * flicker * under, true);
+            band(p, vc, plane, drift, radius, 0.34f, false, c[3] * 0.45f, c[4] * 0.45f, c[5] * 0.45f, 0.32f * fade * flicker * under, true);
+        });
+        glow.submitCustomGeometry(pose, RenderTypes.lightning(), (p, vc) -> {
             band(p, vc, plane, drift, radius, 0.10f, true, c[0], c[1], c[2], 0.9f * fade * flicker);
             band(p, vc, plane, drift, radius, 0.10f, false, c[0], c[1], c[2], 0.9f * fade * flicker);
             band(p, vc, plane, drift, radius, 0.34f, true, c[3], c[4], c[5], 0.32f * fade * flicker);
@@ -279,7 +305,7 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
 
         int eyes = OphanimWheels.EYES[i];
         int first = i == 0 ? 0 : i == 1 ? OphanimWheels.EYES[0] : OphanimWheels.EYES[0] + OphanimWheels.EYES[1];
-        collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(EYE), (p, vc) -> {
+        eyeLayer.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(EYE), (p, vc) -> {
             for (int j = 0; j < eyes; j++) {
                 int id = first + j;
                 float a = turn + j * Mth.TWO_PI / eyes;
@@ -310,6 +336,12 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
      */
     static void band(PoseStack.Pose p, VertexConsumer vc, Quaternionf plane, Vector3f drift, float radius, float half,
                              boolean flat, float r, float g, float b, float alpha) {
+        band(p, vc, plane, drift, radius, half, flat, r, g, b, alpha, false);
+    }
+
+    /** {@code textured}: for a textured render type (the daylight underlay, on a plain white texture) instead of the additive light. */
+    static void band(PoseStack.Pose p, VertexConsumer vc, Quaternionf plane, Vector3f drift, float radius, float half,
+                             boolean flat, float r, float g, float b, float alpha, boolean textured) {
         int ir = (int) (r * 255), ig = (int) (g * 255), ib = (int) (b * 255), ia = (int) (Mth.clamp(alpha, 0f, 1f) * 255);
         if (ia <= 0) return;
         for (int k = 0; k < SEGMENTS; k++) {
@@ -329,8 +361,12 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
                 p3 = new Vector3f(q1).sub(lift);
             }
             p0.add(drift); p1.add(drift); p2.add(drift); p3.add(drift);
-            colourQuad(p, vc, p0, p1, p2, p3, ir, ig, ib, ia);
-            colourQuad(p, vc, p3, p2, p1, p0, ir, ig, ib, ia);
+            if (textured) {
+                quad(p, vc, p0, p1, p2, p3, 0.5f, 0.5f, (ia << 24) | (ir << 16) | (ig << 8) | ib);
+            } else {
+                colourQuad(p, vc, p0, p1, p2, p3, ir, ig, ib, ia);
+                colourQuad(p, vc, p3, p2, p1, p0, ir, ig, ib, ia);
+            }
         }
     }
 
@@ -361,7 +397,7 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
         vertex(p, vc, d, u0, vD, argb);
     }
 
-    private static void vertex(PoseStack.Pose p, VertexConsumer vc, Vector3f v, float u, float t, int argb) {
+    static void vertex(PoseStack.Pose p, VertexConsumer vc, Vector3f v, float u, float t, int argb) {
         vc.addVertex(p, v.x, v.y, v.z).setColor(argb).setUv(u, t).setOverlay(OverlayTexture.NO_OVERLAY)
                 .setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(p, 0, 1, 0);
     }
@@ -386,18 +422,23 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
         return new Vector3f(right).mul(r * Mth.cos(a)).add(new Vector3f(up).mul(r * Mth.sin(a)));
     }
 
-    /** A small gold halo over the head: tarnished, tilted, still burning. */
-    private static void halo(State s, PoseStack pose, SubmitNodeCollector collector) {
+    /** A gold halo over the head, as wide as the head itself: tarnished, tilted, still burning. */
+    private static void halo(State s, PoseStack pose, SubmitNodeCollector collector, OrderedSubmitNodeCollector glow) {
         if (s.shatter >= 1f) return;
         pose.pushPose();
-        pose.translate(0, s.boundingBoxHeight * 0.58f + (HEAD_HALF + 0.45f) * SIZE, 0);
+        pose.translate(0, s.boundingBoxHeight * 0.58f + (HEAD_HALF + 0.6f) * SIZE, 0);
         pose.scale(SIZE, SIZE, SIZE);
         Quaternionf tilt = new Quaternionf().rotateY(-s.bodyRot * Mth.DEG_TO_RAD).rotateX(0.35f);
         float[] c = colours(s);
         float fade = 1f - s.shatter;
-        collector.submitCustomGeometry(pose, RenderTypes.lightning(), (p, vc) -> {
-            band(p, vc, tilt, new Vector3f(), 0.42f, 0.05f, true, c[0], c[1], c[2], 0.9f * fade);
-            band(p, vc, tilt, new Vector3f(), 0.42f, 0.14f, true, c[3], c[4], c[5], 0.35f * fade);
+        float under = UNDERLAY * s.daylight;
+        if (under > 0.01f) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(WHITE), (p, vc) -> {
+            band(p, vc, tilt, new Vector3f(), 1.0f, 0.12f, true, c[0] * 0.45f, c[1] * 0.45f, c[2] * 0.45f, 0.9f * fade * under, true);
+            band(p, vc, tilt, new Vector3f(), 1.0f, 0.33f, true, c[3] * 0.45f, c[4] * 0.45f, c[5] * 0.45f, 0.35f * fade * under, true);
+        });
+        glow.submitCustomGeometry(pose, RenderTypes.lightning(), (p, vc) -> {
+            band(p, vc, tilt, new Vector3f(), 1.0f, 0.12f, true, c[0], c[1], c[2], 0.9f * fade);
+            band(p, vc, tilt, new Vector3f(), 1.0f, 0.33f, true, c[3], c[4], c[5], 0.35f * fade);
         });
         pose.popPose();
     }
