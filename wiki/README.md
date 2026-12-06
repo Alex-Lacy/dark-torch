@@ -6,6 +6,7 @@ commands, mechanics), with search across all of them.
 The site is published with GitHub Pages from `docs/index.html` in the Dark Torch repo
 (Settings > Pages > Deploy from a branch > `main`, folder `/docs`), at
 https://alex-lacy.github.io/dark-torch/
+Merging a change that only touches `wiki/` or `docs/` publishes the site without building or releasing Dark Torch.
 
 ## Rebuild after the mods change
 
