@@ -1,11 +1,21 @@
 name: Build
 on:
   push:
+    # A push that only changes these files neither builds nor releases. The wiki (wiki/ and the built site in docs/)
+    # covers all three mods and is published by GitHub Pages straight from docs/, so it never cuts a Dark Torch release.
     paths-ignore:
       - 'tools/api-queries.txt'
       - 'tools/inspect-*.sh'
       - '.github/workflows/inspect.yml'
+      - 'wiki/**'
+      - 'docs/**'
   pull_request:
+    paths-ignore:
+      - 'tools/api-queries.txt'
+      - 'tools/inspect-*.sh'
+      - '.github/workflows/inspect.yml'
+      - 'wiki/**'
+      - 'docs/**'
   workflow_dispatch:
 
 permissions:
