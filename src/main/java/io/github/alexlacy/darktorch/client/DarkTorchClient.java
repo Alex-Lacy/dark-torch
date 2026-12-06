@@ -374,6 +374,25 @@ public final class DarkTorchClient {
         }
         field.keepCarried(holding);
         abyssFog(mc, level, field);
+        rimMotes(mc, level, field);
+    }
+
+    /**
+     * Marks where abyssal range really ends. The rim is drawn as a short dusk (DarknessField.softEdge), so
+     * violet motes drift along the outermost block of the range: inside that line no light counts, whatever
+     * the dusk looks like. Sampled round the player, so it costs the same beside a torch or a singularity.
+     */
+    private static void rimMotes(Minecraft mc, ClientLevel level, DarknessField field) {
+        if (mc.player == null || field.isEmpty() || mc.isPaused()) return;
+        Vec3 eye = mc.player.getEyePosition();
+        var random = level.getRandom();
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < 32; i++) {
+            double x = eye.x + (random.nextDouble() - 0.5) * 28, y = eye.y + (random.nextDouble() - 0.5) * 10, z = eye.z + (random.nextDouble() - 0.5) * 28;
+            pos.set((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
+            if (field.at(pos) != 1 || !field.inAbyssalRange(pos) || !level.getBlockState(pos).isAir()) continue;
+            level.addParticle(ModParticles.VOID_MOTE.get(), x, y, z, (random.nextDouble() - 0.5) * 1.6, 0.3 + random.nextDouble() * 0.6, (random.nextDouble() - 0.5) * 1.6);
+        }
     }
 
     /**

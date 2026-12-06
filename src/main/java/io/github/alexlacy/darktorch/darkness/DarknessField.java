@@ -130,8 +130,21 @@ public final class DarknessField {
         if (sky && !io.github.alexlacy.darktorch.ModConfigs.absorbSkyLight()) return light;
         int dark = at(pos);
         if (dark == 0) return Math.max(light, sun);
-        if (inAbyssalRange(pos)) return sun;
+        if (inAbyssalRange(pos)) return this == client ? Math.max(softEdge(light, dark), sun) : sun;
         return Math.max(SectionDarkness.absorb(light, dark), sun);
+    }
+
+    /** How many blocks at the outer edge of abyssal range the client draws as dusk rather than black. */
+    public static final int SOFT_EDGE = 3;
+
+    /**
+     * What the client draws at the rim of abyssal range. The rule is light 0 right out to the edge, and the
+     * server always reads it so (spawning, crops, burning). Drawn that way it ends in a one-block cliff from
+     * daylight to black, so the client alone eases the outermost {@link #SOFT_EDGE} blocks up towards the
+     * light outside: three quarters, a half, a quarter, then nothing.
+     */
+    private static int softEdge(int light, int dark) {
+        return dark > SOFT_EDGE ? 0 : light * (SOFT_EDGE + 1 - dark) / (SOFT_EDGE + 1);
     }
 
     /** A micro sun's block light at a position (0 away from every sun). Safe from any thread. */

@@ -1,4 +1,6 @@
-"""Draws the Darkness Matter item texture (16x16) and a preview. Run: python3 tools/draw_darkness_matter.py"""
+"""Draws the Darkness Matter item texture (16x16) and a preview. Run: python3 tools/draw_darkness_matter.py
+Some of these textures were redrawn in the visual pass: run tools/draw_visual_pass.py after this script.
+"""
 import math, sys
 from PIL import Image
 
