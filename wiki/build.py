@@ -533,8 +533,19 @@ def homes_html(data):
     crop_rows = [(i, h) for i, h in other if i in crops]
     goods = [(i, h) for i, h in other if i not in crops]
     parts = ['<label class="tfilter"><span>Filter</span><input type="search" id="homes-filter" placeholder="Type an item or biome, such as melon or desert"></label>']
-    parts.append("<h3>Ores</h3><p>Ore is only found in vein structures. Each ore's veins sit under these regions.</p>")
-    parts.append(table([(ore_names.get(m, title(m)), esc(ore_names.get(m, title(m))), where(h)) for m, h in ores.items()], "Ore"))
+    # Random ore homes (Dominion's default since 0.2.0-beta.42): an ore can lie under any land region in the climate
+    # bands of its listed homes, and each world picks its own. The listed regions are the homes on Fixed worlds.
+    band_order = ["frozen", "boreal", "temperate", "wet", "arid"]
+    def ore_bands(homes):
+        bs = {bands.get(h, ("", ""))[0] for h in homes}
+        return " ".join(f'<span class="band b-{esc(b)}">{esc(b)} lands</span>' for b in band_order if b in bs)
+    parts.append("<h3>Ores</h3><p>Ore is only found in vein structures. Each world picks its own ore regions, so the same ore "
+                 "sits under different regions from one world to the next, but always within its climate bands. Use your dowsing rod "
+                 "and <code>/claim</code> to find out what's under your world. On a world made with <b>Ore homes: Fixed</b>, "
+                 "the veins sit under the listed regions.</p>")
+    body = "".join(f'<tr data-search="{esc(ore_names.get(m, title(m)))}"><td>{esc(ore_names.get(m, title(m)))}</td><td>{ore_bands(h)}</td><td>{where(h)}</td></tr>'
+                   for m, h in ores.items())
+    parts.append(f'<div class="tablewrap"><table class="homes"><thead><tr><th>Ore</th><th>Can be under</th><th>Fixed worlds</th></tr></thead><tbody>{body}</tbody></table></div>')
     parts.append("<h3>Crops that only grow at home</h3><p>Planting one anywhere else tells you where it does grow.</p>")
     parts.append(table([(data.names.item(i), chip(data, i), where(h)) for i, h in crop_rows], "Crop"))
     parts.append("<h3>Animals that only breed at home</h3><p>Outside its homes an animal won't breed. Frogs count where the tadpole grows up.</p>")
