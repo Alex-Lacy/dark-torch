@@ -6,12 +6,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A fire of black flames. It doesn't cook (no block entity) and gives no smoke; instead it drinks
- * light and pulls a column of shadow down into itself.
+ * A fire of black flames. It cooks like its twin (vanilla's campfire block entity, which Dark Torch adds
+ * these blocks to) but gives no smoke; instead it drinks light and pulls a column of shadow down into itself.
  */
 public class DarkCampfireBlock extends CampfireBlock implements DarkSource {
     private final Block twin;
@@ -26,9 +28,10 @@ public class DarkCampfireBlock extends CampfireBlock implements DarkSource {
         return twin;
     }
 
+    /** Cooking runs on the server as vanilla's; the client ticker (cooking smoke) is left out: black fire has no smoke. */
     @Override
-    public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return null;
+    public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        return level.isClientSide() ? null : super.getTicker(level, state, type);
     }
 
     @Override

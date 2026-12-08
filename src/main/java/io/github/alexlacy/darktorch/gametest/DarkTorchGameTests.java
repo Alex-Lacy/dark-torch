@@ -78,6 +78,7 @@ public final class DarkTorchGameTests {
         add(event, env, "dark_lava_and_water_make_stone", DarkTorchGameTests::liquidsMakeStone);
         add(event, env, "dark_bucket_recipes_use_up_the_bucket", DarkTorchGameTests::bucketRecipes);
         add(event, env, "abyssal_range_reads_light_zero", DarkTorchGameTests::abyssalRange);
+        add(event, env, "dark_campfires_cook", DarkTorchGameTests::campfiresCook);
         add(event, env, "soil_harvests_wheat_in_the_dark", DarkTorchGameTests::soilWheat);
         add(event, env, "soil_leaves_placed_plants", DarkTorchGameTests::soilPoppy);
         add(event, env, "soil_harvests_whole_cactus", DarkTorchGameTests::soilCactus);
@@ -179,6 +180,30 @@ public final class DarkTorchGameTests {
                         "a plain dark lantern shouldn't put anything in abyssal range");
                 helper.succeed();
             });
+        });
+    }
+
+    /** Every dark and abyssal campfire cooks food like its twin. */
+    static void campfiresCook(GameTestHelper helper) {
+        var level = helper.getLevel();
+        Block[] fires = {ModBlocks.DARK_CAMPFIRE.get(), ModBlocks.DARK_SOUL_CAMPFIRE.get(), ModBlocks.ABYSSAL_CAMPFIRE.get(), ModBlocks.ABYSSAL_SOUL_CAMPFIRE.get()};
+        BlockPos[] at = {new BlockPos(0, 1, 0), new BlockPos(2, 1, 0), new BlockPos(0, 1, 2), new BlockPos(2, 1, 2)};
+        for (int i = 0; i < fires.length; i++) {
+            helper.setBlock(at[i], fires[i].defaultBlockState());
+            var be = level.getBlockEntity(helper.absolutePos(at[i]));
+            check(helper, be instanceof net.minecraft.world.level.block.entity.CampfireBlockEntity, fires[i] + " should have a campfire block entity, had " + be);
+            ((net.minecraft.world.level.block.entity.CampfireBlockEntity) be).getItems().set(0, new ItemStack(net.minecraft.world.item.Items.BEEF));
+        }
+        helper.runAfterDelay(10, () -> {
+            for (int i = 0; i < fires.length; i++) {
+                var be = (net.minecraft.world.level.block.entity.CampfireBlockEntity) level.getBlockEntity(helper.absolutePos(at[i]));
+                check(helper, be.getItems().get(0).isEmpty(), fires[i] + " should have cooked its beef, still holds " + be.getItems().get(0));
+            }
+            int cooked = 0;
+            for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(helper.absolutePos(new BlockPos(1, 1, 1))).inflate(3)))
+                if (e.getItem().is(net.minecraft.world.item.Items.COOKED_BEEF)) cooked += e.getItem().getCount();
+            check(helper, cooked == fires.length, "each campfire should pop out cooked beef, found " + cooked);
+            helper.succeed();
         });
     }
 

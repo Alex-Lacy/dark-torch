@@ -170,6 +170,10 @@ public final class ModBlocks {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         TABS.register(modBus);
+        // The dark and abyssal campfires cook on vanilla's campfire block entity (so its renderer shows the food too).
+        modBus.addListener(net.neoforged.neoforge.event.BlockEntityTypeAddBlocksEvent.class, e -> e.modify(
+                net.minecraft.world.level.block.entity.BlockEntityType.CAMPFIRE,
+                DARK_CAMPFIRE.get(), DARK_SOUL_CAMPFIRE.get(), ABYSSAL_CAMPFIRE.get(), ABYSSAL_SOUL_CAMPFIRE.get()));
     }
 
     /** Abyssal blocks render at full brightness (giving no light) so their violet rim burns in the black core. */
