@@ -67,16 +67,12 @@ public final class DarkArmor {
         gameBus.addListener(DarkArmor::turtleShell);
     }
 
-    private static final java.util.Set<String> ENDGAME_HINTS = java.util.Set.of("eye_of_the_ophanim", "world_essence", "grove_essence", "terra_essence", "universal_essence",
-            "angel_core", "solar_blade", "abyssal_blade", "halo_of_flame", "abyssal_halo", "divine_wings", "brightwater_bucket");
-
-    /** A how-to line for the ingredients whose use isn't shown by any recipe book. */
+    /** Only these three carry a line of text: the corrupted singularity, the Eye of the Ophanim and universal essence. */
     private static String hint(ItemStack stack) {
-        if (stack.is(io.github.alexlacy.darktorch.ModBlocks.DARKNESS_SINGULARITY.get().asItem())) return "tooltip.darktorch.singularity_hint";
-        if (stack.is(io.github.alexlacy.darktorch.ModBlocks.MICRO_SUN.get().asItem())) return "tooltip.darktorch.sun_hint";
         if (stack.is(io.github.alexlacy.darktorch.ModBlocks.CORRUPTED_SINGULARITY.get().asItem())) return "tooltip.darktorch.corrupted_hint";
         var key = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
-        if (key != null && key.getNamespace().equals(io.github.alexlacy.darktorch.DarkTorchMod.MODID) && ENDGAME_HINTS.contains(key.getPath()))
+        if (key != null && key.getNamespace().equals(io.github.alexlacy.darktorch.DarkTorchMod.MODID)
+                && (key.getPath().equals("eye_of_the_ophanim") || key.getPath().equals("universal_essence")))
             return "tooltip.darktorch." + key.getPath();
         return null;
     }
@@ -236,10 +232,5 @@ public final class DarkArmor {
     private static void tooltip(ItemTooltipEvent event) {
         String hint = hint(event.getItemStack());
         if (hint != null) event.getToolTip().add(Component.translatable(hint).withStyle(ChatFormatting.GRAY));
-        // Dark armour says what it does; abyssal armour needs no line of its own.
-        if (tier(event.getItemStack()) != DARK) return;
-        var lines = event.getToolTip();
-        int at = Math.min(1, lines.size());
-        lines.add(at, Component.translatable("tooltip.darktorch.dark_armor").withStyle(ChatFormatting.DARK_GRAY));
     }
 }
