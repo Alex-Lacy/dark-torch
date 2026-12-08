@@ -71,7 +71,6 @@
   "item.darktorch.dark_creeper_spawn_egg": "Dark Creeper Spawn Egg",
   "item.darktorch.abyssal_creeper_spawn_egg": "Abyssal Creeper Spawn Egg",
   "tooltip.darktorch.dark_armor": "Dark: drinks light round its wearer; full set gives night vision",
-  "tooltip.darktorch.abyssal_armor": "Abyssal: drinks light round its wearer; full set sees through abyssal cores",
   "tooltip.darktorch.singularity_hint": "Keep it out of storms.",
   "darktorch.configuration.title": "Dark Torch",
   "darktorch.configuration.absorbSkyLight": "Absorb sky light",

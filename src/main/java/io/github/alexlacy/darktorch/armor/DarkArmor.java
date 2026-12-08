@@ -236,11 +236,10 @@ public final class DarkArmor {
     private static void tooltip(ItemTooltipEvent event) {
         String hint = hint(event.getItemStack());
         if (hint != null) event.getToolTip().add(Component.translatable(hint).withStyle(ChatFormatting.GRAY));
-        int t = tier(event.getItemStack());
-        if (t == 0) return;
+        // Dark armour says what it does; abyssal armour needs no line of its own.
+        if (tier(event.getItemStack()) != DARK) return;
         var lines = event.getToolTip();
         int at = Math.min(1, lines.size());
-        lines.add(at, Component.translatable(t == ABYSSAL ? "tooltip.darktorch.abyssal_armor" : "tooltip.darktorch.dark_armor")
-                .withStyle(t == ABYSSAL ? ChatFormatting.DARK_PURPLE : ChatFormatting.DARK_GRAY));
+        lines.add(at, Component.translatable("tooltip.darktorch.dark_armor").withStyle(ChatFormatting.DARK_GRAY));
     }
 }
