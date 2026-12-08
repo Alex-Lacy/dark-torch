@@ -69,3 +69,7 @@ grep:net/minecraft/client/renderer/SubmitNodeCollector:submitModel
 grep:net/minecraft/client/renderer/OrderedSubmitNodeCollector:submitModel
 net/minecraft/client/renderer/OrderedSubmitNodeCollector
 net/minecraft/client/renderer/SubmitNodeCollector
+find:BlockEntityTypeAddBlocks
+net/neoforged/neoforge/event/BlockEntityTypeAddBlocksEvent
+grep:net/minecraft/world/level/block/CampfireBlock:getTicker|newBlockEntity|useItemOn
+grep:net/minecraft/world/level/block/entity/CampfireBlockEntity:public|static
