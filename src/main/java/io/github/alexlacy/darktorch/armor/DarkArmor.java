@@ -68,7 +68,7 @@ public final class DarkArmor {
     }
 
     private static final java.util.Set<String> ENDGAME_HINTS = java.util.Set.of("eye_of_the_ophanim", "world_essence", "grove_essence", "terra_essence", "universal_essence",
-            "angel_core", "essence_condenser", "solar_blade", "abyssal_blade", "halo_of_flame", "abyssal_halo", "divine_wings", "blasphemous_soil", "brightwater_bucket");
+            "angel_core", "solar_blade", "abyssal_blade", "halo_of_flame", "abyssal_halo", "divine_wings", "brightwater_bucket");
 
     /** A how-to line for the ingredients whose use isn't shown by any recipe book. */
     private static String hint(ItemStack stack) {
