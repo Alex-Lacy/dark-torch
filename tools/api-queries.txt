@@ -73,3 +73,17 @@ find:BlockEntityTypeAddBlocks
 net/neoforged/neoforge/event/BlockEntityTypeAddBlocksEvent
 grep:net/minecraft/world/level/block/CampfireBlock:getTicker|newBlockEntity|useItemOn
 grep:net/minecraft/world/level/block/entity/CampfireBlockEntity:public|static
+method:net/minecraft/world/level/Level:precipitationAt
+method:net/minecraft/world/level/Level:isRainingAt
+method:net/minecraft/server/level/ServerLevel:findLightningRod
+method:net/minecraft/server/level/ServerLevel:findLightningTargetAround
+code:net/minecraft/world/level/block/MangrovePropaguleBlock
+method:net/minecraft/world/level/block/FungusBlock:isValidBonemealTarget
+method:net/minecraft/world/level/block/FungusBlock:performBonemeal
+grep:net/minecraft/world/level/block/FungusBlock:private|protected|public
+method:net/minecraft/world/level/levelgen/feature/HugeFungusFeature:place
+grep:net/minecraft/world/level/levelgen/feature/HugeFungusConfiguration:validBaseState|planted|public
+method:net/minecraft/world/level/levelgen/feature/rootplacers/MangroveRootPlacer:placeRoots
+method:net/minecraft/world/level/levelgen/feature/rootplacers/RootPlacer:placeRoot
+method:net/minecraft/world/level/levelgen/feature/TreeFeature:doPlace
+method:net/minecraft/world/level/levelgen/feature/TreeFeature:place
