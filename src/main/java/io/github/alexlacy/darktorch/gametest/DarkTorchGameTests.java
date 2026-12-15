@@ -408,6 +408,8 @@ public final class DarkTorchGameTests {
             try {
                 check(helper, field.at(rodNear.above()) > 0, "a singularity should darken the rod over it, held " + field.at(rodNear.above()));
                 check(helper, !level.canSeeSky(zombieAt), "in the singularity's darkness, the sky should still read as hidden to everything but weather");
+                check(helper, io.github.alexlacy.darktorch.darkness.Weather.openSky(level, rodNear.above()) && !level.canSeeSky(rodNear.above()),
+                        "over the rod, weather should see the open sky that darkness hides from everything else");
                 // Rain, just for this moment (so no other test sees it).
                 float rainBefore = level.getRainLevel(1.0f);
                 level.setRainLevel(1.0f);
