@@ -396,8 +396,8 @@ public final class DarkTorchGameTests {
         level.setBlock(near, singularity.defaultBlockState(), 3);
         level.setBlock(high, singularity.defaultBlockState(), 3);
         level.setBlock(far, singularity.defaultBlockState(), 3);
-        for (BlockPos rod : new BlockPos[] {rodNear, rodHigh, rodFar}) level.setBlock(rod, Blocks.LIGHTNING_ROD.defaultBlockState(), 3);
-        var zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+        for (BlockPos rod : new BlockPos[] {rodNear, rodHigh, rodFar}) level.setBlock(rod, byId("lightning_rod").defaultBlockState(), 3);
+        var zombie = (net.minecraft.world.entity.Mob) net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace("zombie")).create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
         BlockPos zombieAt = near.south(3);
         zombie.setPos(zombieAt.getX() + 0.5, zombieAt.getY(), zombieAt.getZ() + 0.5);
         zombie.setNoAi(true);
@@ -429,7 +429,7 @@ public final class DarkTorchGameTests {
                 }
                 // Bolts as the game spawns them on a rod: in the block over it.
                 for (BlockPos rod : new BlockPos[] {rodHigh, rodFar}) {
-                    var bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+                    var bolt = (net.minecraft.world.entity.LightningBolt) net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace("lightning_bolt")).create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
                     bolt.setVisualOnly(true);
                     bolt.setPos(rod.getX() + 0.5, rod.getY() + 1, rod.getZ() + 0.5);
                     level.addFreshEntity(bolt);
@@ -442,8 +442,7 @@ public final class DarkTorchGameTests {
             }
             helper.runAfterDelay(40, () -> {
                 try {
-                    long time = level.getDayTime() % 24000;
-                    DarkTorchMod.LOGGER.info("Zombie in a singularity's darkness at day time {}: on fire {}", time, zombie.isOnFire());
+                    DarkTorchMod.LOGGER.info("Zombie in a singularity's darkness, sky darkening {}: on fire {}", level.getSkyDarken(), zombie.isOnFire());
                     check(helper, !zombie.isOnFire(), "a zombie in a singularity's darkness shouldn't burn, even by day");
                     helper.succeed();
                 } finally {
@@ -552,11 +551,9 @@ public final class DarkTorchGameTests {
         level.setBlock(soilAt, soilBlock().defaultBlockState(), 3);
         level.setBlock(at, Blocks.CRIMSON_FUNGUS.defaultBlockState(), 3);
         check(helper, level.getBlockState(at).canSurvive(level, at), "a crimson fungus should be plantable on the soil");
-        var block = (net.minecraft.world.level.block.BonemealableBlock) Blocks.CRIMSON_FUNGUS;
-        check(helper, block.isValidBonemealTarget(level, at, level.getBlockState(at), net.minecraft.world.level.block.BonemealSource.PLAYER),
-                "the soil should count as crimson nylium for bone meal");
         for (int i = 0; i < 40 && level.getBlockState(at).is(Blocks.CRIMSON_FUNGUS); i++)
-            net.minecraft.world.item.BoneMealItem.growCrop(new ItemStack(net.minecraft.world.item.Items.BONE_MEAL, 1), level, at);
+            check(helper, net.minecraft.world.item.BoneMealItem.growCrop(new ItemStack(net.minecraft.world.item.Items.BONE_MEAL, 1), level, at),
+                    "the soil should count as crimson nylium for bone meal");
         check(helper, level.getBlockState(at).is(Blocks.CRIMSON_STEM), "bone meal should grow a huge fungus, found " + level.getBlockState(at));
         check(helper, level.getBlockState(soilAt).is(soilBlock()), "the huge fungus shouldn't change the soil");
         helper.runAfterDelay(200, () -> {
@@ -576,9 +573,13 @@ public final class DarkTorchGameTests {
         });
     }
 
+    private static Block byId(String id) {
+        return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(id));
+    }
+
     private static void clearBox(net.minecraft.server.level.ServerLevel level, BlockPos from, BlockPos to) {
         for (BlockPos p : BlockPos.betweenClosed(from, to)) if (!level.getBlockState(p).isAir()) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
-        for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(from.getCenter(), to.getCenter()).inflate(2))) e.discard();
+        for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(net.minecraft.world.phys.Vec3.atCenterOf(from), net.minecraft.world.phys.Vec3.atCenterOf(to)).inflate(2))) e.discard();
     }
 
     private static int count(net.minecraft.server.level.ServerLevel level, BlockPos at, net.minecraft.tags.TagKey<Block> tag) {
