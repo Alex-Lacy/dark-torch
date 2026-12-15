@@ -102,3 +102,5 @@ code:net/minecraft/world/level/block/NetherFungusBlock
 mfull:net/minecraft/world/entity/Mob:isSunBurnTick
 mfull:net/minecraft/world/level/block/BambooStalkBlock:randomTick
 grep:net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase:public boolean is\(
+grep:net/minecraft/world/item/BoneMealItem:static
+grep:net/minecraft/world/level/block/SaplingBlock:public|protected
