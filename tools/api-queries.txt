@@ -87,3 +87,14 @@ method:net/minecraft/world/level/levelgen/feature/rootplacers/MangroveRootPlacer
 method:net/minecraft/world/level/levelgen/feature/rootplacers/RootPlacer:placeRoot
 method:net/minecraft/world/level/levelgen/feature/TreeFeature:doPlace
 method:net/minecraft/world/level/levelgen/feature/TreeFeature:place
+find:Fungus
+code:net/minecraft/world/level/levelgen/feature/HugeFungusFeature
+code:net/minecraft/world/level/levelgen/feature/HugeFungusConfiguration
+code:net/minecraft/world/level/block/SugarCaneBlock
+method:net/minecraft/world/level/block/BambooStalkBlock:growBamboo
+grep:net/minecraft/world/level/block/BambooStalkBlock:CropGrowEvent|fireCropGrow|setBlock
+grep:net/minecraft/world/entity/Mob:isSunBurnTick|canSeeSky|isBrightOutside
+grep:net/minecraft/world/level/Level:canSeeSky|setRainLevel|isRaining
+grep:net/minecraft/world/level/LevelReader:canSeeSky
+grep:net/minecraft/world/level/BlockAndTintGetter:canSeeSky
+grep:net/minecraft/world/entity/LightningBolt:setVisualOnly|public
