@@ -98,3 +98,7 @@ grep:net/minecraft/world/level/Level:canSeeSky|setRainLevel|isRaining
 grep:net/minecraft/world/level/LevelReader:canSeeSky
 grep:net/minecraft/world/level/BlockAndTintGetter:canSeeSky
 grep:net/minecraft/world/entity/LightningBolt:setVisualOnly|public
+code:net/minecraft/world/level/block/NetherFungusBlock
+mfull:net/minecraft/world/entity/Mob:isSunBurnTick
+mfull:net/minecraft/world/level/block/BambooStalkBlock:randomTick
+grep:net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase:public boolean is\(
