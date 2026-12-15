@@ -6,6 +6,7 @@
   "mixins": [
     "LightEngineMixin",
     "MonsterMixin",
+    "WeatherMixin",
     "LevelChunkMixin",
     "CreeperAccessor",
     "growth.CropBlockMixin",
@@ -17,7 +18,9 @@
     "growth.TreeGrowerMixin",
     "growth.MushroomBlockMixin",
     "growth.LevelMixin",
-    "growth.CactusBlockMixin"
+    "growth.CactusBlockMixin",
+    "growth.NetherFungusBlockMixin",
+    "growth.HugeFungusFeatureMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -9,7 +9,10 @@ import net.minecraft.world.entity.LightningBolt;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 
-/** Lightning that strikes (or lands beside) a Darkness Singularity corrupts it. */
+/**
+ * Lightning that strikes (or lands beside) a Darkness Singularity corrupts it: anything within 2 blocks across,
+ * 6 below or 2 above the bolt, so a lightning rod a few blocks over a singularity draws the strike down to it.
+ */
 public final class SingularityEvents {
     private SingularityEvents() {}
 
@@ -53,7 +56,7 @@ public final class SingularityEvents {
     static void onJoin(EntityJoinLevelEvent event) {
         if (!(event.getEntity() instanceof LightningBolt bolt) || !(event.getLevel() instanceof ServerLevel level)) return;
         BlockPos hit = bolt.blockPosition();
-        for (BlockPos p : BlockPos.betweenClosed(hit.offset(-2, -3, -2), hit.offset(2, 2, 2))) {
+        for (BlockPos p : BlockPos.betweenClosed(hit.offset(-2, -6, -2), hit.offset(2, 2, 2))) {
             if (level.getBlockState(p).is(ModBlocks.DARKNESS_SINGULARITY.get())) {
                 BlockPos at = p.immutable();
                 level.setBlock(at, ModBlocks.CORRUPTED_SINGULARITY.get().defaultBlockState(), 3);

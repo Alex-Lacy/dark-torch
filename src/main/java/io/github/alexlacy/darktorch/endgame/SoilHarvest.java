@@ -26,8 +26,11 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CactusBlock;
 import net.minecraft.world.level.block.ChorusFlowerBlock;
+import net.minecraft.world.level.block.GrowingPlantBlock;
 import net.minecraft.world.level.block.MushroomBlock;
+import net.minecraft.world.level.block.NetherFungusBlock;
 import net.minecraft.world.level.block.PitcherCropBlock;
+import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.level.block.StemBlock;
 import net.minecraft.world.level.block.SugarCaneBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -69,6 +72,11 @@ public final class SoilHarvest {
         return state.is(Endgame.BLASPHEMOUS_SOIL.get());
     }
 
+    /** True if this is the soil, being asked to stand in for crimson or warped nylium (a fungus's ground). */
+    public static boolean soilStandsIn(BlockState state, Object required) {
+        return isSoil(state) && (required == Blocks.CRIMSON_NYLIUM || required == Blocks.WARPED_NYLIUM);
+    }
+
     /** True if the plant at this position stands directly on Blasphemous Soil. */
     public static boolean onSoil(BlockGetter level, BlockPos plant) {
         return isSoil(level.getBlockState(plant.below()));
@@ -85,7 +93,17 @@ public final class SoilHarvest {
     // ---- Growth triggers ----
 
     private static void cropGrown(CropGrowEvent.Post event) {
-        if (event.getLevel() instanceof ServerLevel level) afterGrowth(level, event.getPos(), event.getOriginalState());
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        // Cane, cactus and bamboo aren't done when this fires (cane resets its old top's age just after), so their
+        // columns are all looked at once the tick is over, re-reading every block.
+        if (isColumn(event.getState()) || isColumn(event.getOriginalState()) || isColumn(level.getBlockState(event.getPos())))
+            later(level, event.getPos(), event.getOriginalState());
+        else afterGrowth(level, event.getPos(), event.getOriginalState());
+    }
+
+    private static boolean isColumn(BlockState state) {
+        Block b = state.getBlock();
+        return b instanceof SugarCaneBlock || b instanceof CactusBlock || b instanceof BambooStalkBlock;
     }
 
     private record Pending(ServerLevel level, BlockPos pos, BlockState before) {}
@@ -134,7 +152,10 @@ public final class SoilHarvest {
             if (onSoil(level, pos)) harvest(level, pos.below(), List.of(pos), false);
             return;
         }
-        if (block instanceof StemBlock || block instanceof ChorusFlowerBlock || block instanceof BaseFireBlock) return;
+        // Saplings and propagules (a placed propagule is already at its top age) come down as trees, never by age;
+        // vines and kelp heads aren't crops.
+        if (block instanceof StemBlock || block instanceof ChorusFlowerBlock || block instanceof BaseFireBlock
+                || block instanceof SaplingBlock || block instanceof GrowingPlantBlock || block instanceof NetherFungusBlock) return;
         if (maxAge(now) && onSoil(level, pos)) harvest(level, pos.below(), List.of(pos), false);
     }
 
@@ -244,7 +265,7 @@ public final class SoilHarvest {
 
     private static final Deque<Recording> RECORDING = new ArrayDeque<>();
 
-    /** A tree or huge mushroom is about to grow at origin (TreeGrowerMixin, MushroomBlockMixin). */
+    /** A tree, huge mushroom or huge fungus is about to grow at origin (TreeGrowerMixin, MushroomBlockMixin, NetherFungusBlockMixin). */
     public static void beginGrowth(ServerLevel level, BlockPos origin) {
         RECORDING.push(new Recording(level, origin.immutable()));
     }
@@ -276,7 +297,7 @@ public final class SoilHarvest {
         for (Map.Entry<BlockPos, BlockState> e : r.before.entrySet()) {
             BlockState old = e.getValue();
             if (old.is(BlockTags.SAPLINGS) || old.getBlock() instanceof MushroomBlock || old.is(Blocks.AZALEA) || old.is(Blocks.FLOWERING_AZALEA)
-                    || old.is(Blocks.MANGROVE_PROPAGULE)) saplings.add(e.getKey());
+                    || old.is(Blocks.MANGROVE_PROPAGULE) || old.getBlock() instanceof NetherFungusBlock) saplings.add(e.getKey());
         }
         if (saplings.isEmpty()) saplings.add(r.origin);
         for (BlockPos s : saplings) if (!onSoil(r.level, s)) return;

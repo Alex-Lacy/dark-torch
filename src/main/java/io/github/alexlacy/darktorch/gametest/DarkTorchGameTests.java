@@ -88,6 +88,10 @@ public final class DarkTorchGameTests {
         add(event, env, "dark_mobs_darken_the_server", DarkTorchGameTests::mobsDarkenServer);
         add(event, env, "dark_sheep_spawn_dark_creepers", 200, DarkTorchGameTests::sheepSpawners);
         add(event, env, "dark_creepers_see_and_blow_further", DarkTorchGameTests::creeperRanges);
+        add(event, env, "weather_ignores_darkness", DarkTorchGameTests::weatherIgnoresDarkness);
+        add(event, env, "soil_harvests_whole_cane", DarkTorchGameTests::soilCane);
+        add(event, env, "soil_keeps_and_harvests_mangroves", 300, DarkTorchGameTests::soilMangrove);
+        add(event, env, "soil_grows_and_harvests_fungi", 300, DarkTorchGameTests::soilFungus);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -375,6 +379,206 @@ public final class DarkTorchGameTests {
                     if (!level.getBlockState(p).isAir()) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
             }
         });
+    }
+
+    // ---- Weather and singularities ----
+
+    /**
+     * Rain and lightning ignore darkness: a lightning rod one block over a singularity still gets rain and draws
+     * the strike, and a bolt on a rod 4 over a singularity corrupts it (8 over doesn't). The darkened sky still
+     * shades monsters: a zombie beside the singularity doesn't burn. Done high above the tests, out of their way.
+     */
+    static void weatherIgnoresDarkness(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos base = helper.absolutePos(new BlockPos(1, 1, 1)).above(120);
+        BlockPos near = base, rodNear = near.above(), high = base.east(12), rodHigh = high.above(4), far = base.east(24), rodFar = far.above(8);
+        Block singularity = ModBlocks.DARKNESS_SINGULARITY.get();
+        level.setBlock(near, singularity.defaultBlockState(), 3);
+        level.setBlock(high, singularity.defaultBlockState(), 3);
+        level.setBlock(far, singularity.defaultBlockState(), 3);
+        for (BlockPos rod : new BlockPos[] {rodNear, rodHigh, rodFar}) level.setBlock(rod, Blocks.LIGHTNING_ROD.defaultBlockState(), 3);
+        var zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+        BlockPos zombieAt = near.south(3);
+        zombie.setPos(zombieAt.getX() + 0.5, zombieAt.getY(), zombieAt.getZ() + 0.5);
+        zombie.setNoAi(true);
+        zombie.setNoGravity(true);
+        level.addFreshEntity(zombie);
+        DarknessField field = DarknessField.of(level);
+        helper.runAfterDelay(10, () -> {
+            try {
+                check(helper, field.at(rodNear.above()) > 0, "a singularity should darken the rod over it, held " + field.at(rodNear.above()));
+                check(helper, !level.canSeeSky(zombieAt), "in the singularity's darkness, the sky should still read as hidden to everything but weather");
+                // Rain, just for this moment (so no other test sees it).
+                float rainBefore = level.getRainLevel(1.0f);
+                level.setRainLevel(1.0f);
+                try {
+                    check(helper, level.isRaining(), "the test should be able to make it rain");
+                    BlockPos top = rodNear.above();
+                    var biome = level.getBiome(top).value();
+                    if (biome.getPrecipitationAt(top, level.getSeaLevel()) != net.minecraft.world.level.biome.Biome.Precipitation.NONE) {
+                        check(helper, level.isRainingAt(top), "it should rain on a rod over a singularity");
+                    } else DarkTorchMod.LOGGER.info("The test biome has no rain; skipped the rain-on-the-rod check");
+                    var find = net.minecraft.server.level.ServerLevel.class.getDeclaredMethod("findLightningTargetAround", BlockPos.class);
+                    find.setAccessible(true);
+                    BlockPos target = (BlockPos) find.invoke(level, rodNear);
+                    check(helper, target.equals(top), "lightning should find the rod over the singularity, aimed at " + target + " not " + top);
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException(e);
+                } finally {
+                    level.setRainLevel(rainBefore);
+                }
+                // Bolts as the game spawns them on a rod: in the block over it.
+                for (BlockPos rod : new BlockPos[] {rodHigh, rodFar}) {
+                    var bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+                    bolt.setVisualOnly(true);
+                    bolt.setPos(rod.getX() + 0.5, rod.getY() + 1, rod.getZ() + 0.5);
+                    level.addFreshEntity(bolt);
+                }
+                check(helper, level.getBlockState(high).is(ModBlocks.CORRUPTED_SINGULARITY.get()), "a bolt on a rod 4 over a singularity should corrupt it, found " + level.getBlockState(high));
+                check(helper, level.getBlockState(far).is(singularity), "a bolt on a rod 8 over a singularity shouldn't reach it, found " + level.getBlockState(far));
+            } catch (RuntimeException e) {
+                clearAround(level, base, zombie);
+                throw e;
+            }
+            helper.runAfterDelay(40, () -> {
+                try {
+                    long time = level.getDayTime() % 24000;
+                    DarkTorchMod.LOGGER.info("Zombie in a singularity's darkness at day time {}: on fire {}", time, zombie.isOnFire());
+                    check(helper, !zombie.isOnFire(), "a zombie in a singularity's darkness shouldn't burn, even by day");
+                    helper.succeed();
+                } finally {
+                    clearAround(level, base, zombie);
+                }
+            });
+        });
+    }
+
+    private static void clearAround(net.minecraft.server.level.ServerLevel level, BlockPos base, net.minecraft.world.entity.Entity zombie) {
+        zombie.discard();
+        for (BlockPos p : BlockPos.betweenClosed(base.offset(-1, -1, -1), base.offset(25, 10, 4)))
+            if (!level.getBlockState(p).isAir()) level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+        for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.LightningBolt.class, new net.minecraft.world.phys.AABB(base).inflate(30))) e.discard();
+    }
+
+    // ---- More Blasphemous Soil ----
+
+    /** Sugar cane (with water beside the soil) grows at vanilla speed to 3 tall and is harvested whole, top down. */
+    static void soilCane(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos soilAt = helper.absolutePos(new BlockPos(1, 1, 1)).above(32), at = soilAt.above(), water = soilAt.east();
+        level.setBlock(soilAt, soilBlock().defaultBlockState(), 3);
+        // A water source in a stone cup, so it can't run off.
+        for (BlockPos p : new BlockPos[] {water.below(), water.east(), water.north(), water.south()}) level.setBlock(p, Blocks.STONE.defaultBlockState(), 3);
+        level.setBlock(water, Blocks.WATER.defaultBlockState(), 3);
+        level.setBlock(at, Blocks.SUGAR_CANE.defaultBlockState(), 3);
+        check(helper, level.getBlockState(at).canSurvive(level, at), "sugar cane should be plantable on the soil beside water");
+        tickUntilGone(level, at, Blocks.SUGAR_CANE, 8000);
+        helper.runAfterDelay(2, () -> {
+            try {
+                check(helper, level.getBlockState(at).isAir() && level.getBlockState(at.above()).isAir() && level.getBlockState(at.above(2)).isAir(),
+                        "the cane should be harvested whole, found " + level.getBlockState(at) + " / " + level.getBlockState(at.above()) + " / " + level.getBlockState(at.above(2)));
+                check(helper, level.getBlockState(soilAt).is(soilBlock()), "the soil should still be soil");
+                int n = itemsOn(level, soilAt, net.minecraft.world.item.Items.SUGAR_CANE);
+                check(helper, n == 3, "all three canes should lie on the soil, found " + n);
+                helper.succeed();
+            } finally {
+                for (BlockPos p : BlockPos.betweenClosed(soilAt.offset(-1, -1, -1), soilAt.offset(2, 4, 1))) level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+                for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(soilAt).inflate(3))) e.discard();
+            }
+        });
+    }
+
+    /**
+     * Mangrove propagules stay on the soil: bone meal (a placed propagule is already at its top age) doesn't
+     * harvest one, and one grown by random ticks becomes a tree that's then taken down, roots and all, with
+     * no soil changed.
+     */
+    static void soilMangrove(GameTestHelper helper) {
+        var level = helper.getLevel();
+        // Above soilTrees' height (tests run side by side, and trees reach over into the neighbours).
+        BlockPos base = helper.absolutePos(new BlockPos(1, 1, 1)).above(74);
+        BlockPos meal = base.east(20), grow = base;
+        // Ground for the roots to spread over: dirt round a soil block.
+        for (BlockPos p : BlockPos.betweenClosed(grow.offset(-6, -1, -6), grow.offset(6, -1, 6))) level.setBlock(p, Blocks.DIRT.defaultBlockState(), 3);
+        level.setBlock(grow.below(), soilBlock().defaultBlockState(), 3);
+        level.setBlock(meal.below(), soilBlock().defaultBlockState(), 3);
+        BlockState propagule = Blocks.MANGROVE_PROPAGULE.defaultBlockState().setValue(net.minecraft.world.level.block.MangrovePropaguleBlock.AGE, 4);
+        level.setBlock(meal, propagule, 3);
+        level.setBlock(grow, propagule, 3);
+        check(helper, level.getBlockState(grow).canSurvive(level, grow), "a propagule should be plantable on the soil");
+        net.minecraft.world.item.BoneMealItem.growCrop(new ItemStack(net.minecraft.world.item.Items.BONE_MEAL, 1), level, meal);
+        var random = net.minecraft.util.RandomSource.create(20261215L);
+        int ticks = 0;
+        while (level.getBlockState(grow).is(Blocks.MANGROVE_PROPAGULE) && ticks < 4000) {
+            level.getBlockState(grow).randomTick(level, grow, random);
+            ticks++;
+        }
+        boolean grew = !level.getBlockState(grow).is(Blocks.MANGROVE_PROPAGULE);
+        int waiting = io.github.alexlacy.darktorch.endgame.SoilHarvest.pendingTrees();
+        helper.runAfterDelay(3, () -> {
+            try {
+                check(helper, level.getBlockState(meal).is(Blocks.MANGROVE_PROPAGULE) || count(level, meal, BlockTags.LOGS) > 0,
+                        "a bone-mealed propagule should stay on the soil (or grow), found " + level.getBlockState(meal)
+                                + " and " + itemsOn(level, meal.below(), Blocks.MANGROVE_PROPAGULE.asItem()) + " propagules lying there");
+                check(helper, grew, "the propagule should grow into a tree within 4000 random ticks, still " + level.getBlockState(grow));
+                check(helper, waiting > 0, "the mangrove should be waiting to come down");
+            } catch (RuntimeException e) {
+                clearBox(level, base.offset(-8, -2, -8), base.offset(28, 30, 8));
+                throw e;
+            }
+            helper.runAfterDelay(200, () -> {
+                try {
+                    check(helper, count(level, grow, BlockTags.LOGS) == 0 && count(level, grow, BlockTags.LEAVES) == 0, "the mangrove should be gone");
+                    int roots = 0;
+                    for (BlockPos p : BlockPos.betweenClosed(grow.offset(-7, 0, -7), grow.offset(8, 30, 8))) if (level.getBlockState(p).is(Blocks.MANGROVE_ROOTS)) roots++;
+                    check(helper, roots == 0, "its roots above the ground should be gone too, " + roots + " left");
+                    check(helper, level.getBlockState(grow.below()).is(soilBlock()), "the soil under the mangrove should still be soil, found " + level.getBlockState(grow.below()));
+                    check(helper, itemsOn(level, grow.below(), Blocks.MANGROVE_LOG.asItem()) >= 1, "mangrove logs should lie on the soil");
+                    helper.succeed();
+                } finally {
+                    clearBox(level, base.offset(-8, -2, -8), base.offset(28, 30, 8));
+                }
+            });
+        });
+    }
+
+    /**
+     * A crimson fungus on the soil takes bone meal as on crimson nylium, grows into a huge fungus, and that is
+     * harvested like a tree. The soil stays soil.
+     */
+    static void soilFungus(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1)).above(165), soilAt = at.below();
+        level.setBlock(soilAt, soilBlock().defaultBlockState(), 3);
+        level.setBlock(at, Blocks.CRIMSON_FUNGUS.defaultBlockState(), 3);
+        check(helper, level.getBlockState(at).canSurvive(level, at), "a crimson fungus should be plantable on the soil");
+        var block = (net.minecraft.world.level.block.BonemealableBlock) Blocks.CRIMSON_FUNGUS;
+        check(helper, block.isValidBonemealTarget(level, at, level.getBlockState(at), net.minecraft.world.level.block.BonemealSource.PLAYER),
+                "the soil should count as crimson nylium for bone meal");
+        for (int i = 0; i < 40 && level.getBlockState(at).is(Blocks.CRIMSON_FUNGUS); i++)
+            net.minecraft.world.item.BoneMealItem.growCrop(new ItemStack(net.minecraft.world.item.Items.BONE_MEAL, 1), level, at);
+        check(helper, level.getBlockState(at).is(Blocks.CRIMSON_STEM), "bone meal should grow a huge fungus, found " + level.getBlockState(at));
+        check(helper, level.getBlockState(soilAt).is(soilBlock()), "the huge fungus shouldn't change the soil");
+        helper.runAfterDelay(200, () -> {
+            try {
+                int left = 0;
+                for (BlockPos p : BlockPos.betweenClosed(at.offset(-7, 0, -7), at.offset(8, 30, 8))) {
+                    BlockState s = level.getBlockState(p);
+                    if (s.is(Blocks.CRIMSON_STEM) || s.is(Blocks.NETHER_WART_BLOCK) || s.is(Blocks.SHROOMLIGHT) || s.is(Blocks.WEEPING_VINES) || s.is(Blocks.WEEPING_VINES_PLANT)) left++;
+                }
+                check(helper, left == 0, "the huge fungus should be gone, " + left + " blocks left");
+                check(helper, level.getBlockState(soilAt).is(soilBlock()), "the soil should still be soil");
+                check(helper, itemsOn(level, soilAt, Blocks.CRIMSON_STEM.asItem()) >= 1, "crimson stems should lie on the soil");
+                helper.succeed();
+            } finally {
+                clearBox(level, at.offset(-8, -2, -8), at.offset(8, 30, 8));
+            }
+        });
+    }
+
+    private static void clearBox(net.minecraft.server.level.ServerLevel level, BlockPos from, BlockPos to) {
+        for (BlockPos p : BlockPos.betweenClosed(from, to)) if (!level.getBlockState(p).isAir()) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+        for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(from.getCenter(), to.getCenter()).inflate(2))) e.discard();
     }
 
     private static int count(net.minecraft.server.level.ServerLevel level, BlockPos at, net.minecraft.tags.TagKey<Block> tag) {
