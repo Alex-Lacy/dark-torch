@@ -8,7 +8,7 @@ NIGHT = (16, 16, 24); DUSK = (60, 70, 96)
 
 
 def relief_table():
-    src = open(os.path.join(ROOT, "src/main/java/io/github/alexlacy/darktorch/client/AbaddonRelief.java")).read()
+    src = open(os.path.join(ROOT, "src/main/java/darktorch/client/AbaddonRelief.java")).read()
     rows = re.findall(r'"([0-9]+)"', src)
     joined = "".join(rows)
     return [joined[i * 256:(i + 1) * 256] for i in range(4)] if len(joined) >= 1024 else None
