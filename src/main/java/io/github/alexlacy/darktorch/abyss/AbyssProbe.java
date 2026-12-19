@@ -127,7 +127,6 @@ public final class AbyssProbe {
         chunkMemory(abyss, "abyss", 12, 20000);
         chunkMemory(server.overworld(), "overworld", 12, 30000);
         chunkMemory(abyss, "abyss", 32, 24000);
-        chunkMemory(server.overworld(), "overworld", 32, 34000);
     }
 
     private static void chunkMemory(ServerLevel level, String name, int radius, int origin) {
@@ -138,6 +137,12 @@ public final class AbyssProbe {
         List<Object> keep = new ArrayList<>(n);
         for (int x = -radius; x <= radius; x++) {
             for (int z = -radius; z <= radius; z++) keep.add(level.getChunk(origin + x, origin + z));
+            long spent = (System.nanoTime() - t) / 1_000_000;
+            if ((x + radius) % 8 == 7) LOG.info("ABYSS ... {} radius {}: {} chunks after {} ms", name, radius, keep.size(), spent);
+            if (spent > 150_000) {
+                LOG.info("ABYSS {} radius {}: stopped early, out of time after {} chunks", name, radius, keep.size());
+                break;
+            }
             if (rt.maxMemory() - (rt.totalMemory() - rt.freeMemory()) < 256L << 20) {
                 LOG.info("ABYSS {} radius {}: stopped early, heap nearly full after {} chunks", name, radius, keep.size());
                 break;
