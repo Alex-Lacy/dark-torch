@@ -69,6 +69,17 @@ public final class AbyssGenerator extends ChunkGenerator {
         return ((h >>> shift) & 0xffffL) / 65536f;
     }
 
+    /** The centre (virtual x, z) of the first trunk found in the trunk cells near the origin, or null. */
+    public static long[] firstTrunk(long seed) {
+        for (long tx = 0; tx < 8; tx++)
+            for (long tz = 0; tz < 8; tz++) {
+                long h = mix(seed, tx, 0x7475726EL, tz);
+                if (chance(h, 0) >= TRUNK_CHANCE) continue;
+                return new long[] {tx * TRUNK_CELL + bits(h, 16, TRUNK_CELL - 2 * TRUNK_R) + TRUNK_R, tz * TRUNK_CELL + bits(h, 32, TRUNK_CELL - 2 * TRUNK_R) + TRUNK_R};
+            }
+        return null;
+    }
+
     @Override
     public CompletableFuture<ChunkAccess> buildTerrain(ChunkAccess chunk, Blender blender, RandomState random, StructureManager structures,
             BiomeManager biomes, WorldGenRegion region, Set<Holder<Biome>> biomesInChunk) {

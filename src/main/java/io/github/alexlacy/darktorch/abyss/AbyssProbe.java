@@ -108,17 +108,20 @@ public final class AbyssProbe {
         LOG.info("ABYSS gen 64 overworld chunks (warm): {} ms", genMillis(server.overworld(), 9100, 9100, 8));
 
         // A trunk across the veil: a trunk column at the bottom of slab 0, and the same virtual column at the top of slab 1.
-        String trunk = "no trunk found in the searched area";
-        search:
-        for (int cx = -40; cx < 40; cx++)
-            for (int cz = -40; cz < 40; cz++) {
-                int bx = cx * 8, bz = cz * 8;
-                if (!abyss.getChunk(bx >> 4, bz >> 4).getBlockState(new BlockPos(bx, Slabs.MIN_Y + 1, bz)).is(Blocks.POLISHED_BASALT)) continue;
-                long x1 = Slabs.realX(1, bx), z1 = Slabs.realZ(1, bz);
-                var top = abyss.getChunk((int) (x1 >> 4), (int) (z1 >> 4)).getBlockState(new BlockPos((int) x1, Slabs.MAX_Y - 1, (int) z1));
-                trunk = "trunk at virtual " + bx + " " + bz + ": basalt at the bottom of slab 0, and at the top of slab 1: " + top;
-                break search;
+        String trunk;
+        long[] t = AbyssGenerator.firstTrunk(abyss.getSeed());
+        if (t == null) trunk = "no trunk in the cells searched";
+        else {
+            StringBuilder sb = new StringBuilder("trunk at virtual " + t[0] + " " + t[1] + ":");
+            for (int slab = 0; slab < 3; slab++) {
+                long x = Slabs.realX(slab, t[0]), z = Slabs.realZ(slab, t[1]);
+                var chunk = abyss.getChunk((int) (x >> 4), (int) (z >> 4));
+                for (int y : new int[] {Slabs.MAX_Y - 1, Slabs.UP_AT, Slabs.DOWN_AT, Slabs.MIN_Y + 1})
+                    sb.append(" slab ").append(slab).append(" y ").append(y).append(' ')
+                            .append(chunk.getBlockState(new BlockPos((int) x, y, (int) z)).is(Blocks.POLISHED_BASALT) ? "trunk" : "MISSING");
             }
+            trunk = sb.toString();
+        }
         LOG.info("ABYSS {}", trunk);
 
         // Memory for the chunks a player keeps at render distance 12 and 32 (25 x 25 and 65 x 65).
@@ -143,7 +146,7 @@ public final class AbyssProbe {
                 LOG.info("ABYSS {} radius {}: stopped early, out of time after {} chunks", name, radius, keep.size());
                 break;
             }
-            if (rt.maxMemory() - (rt.totalMemory() - rt.freeMemory()) < 256L << 20) {
+            if (rt.maxMemory() - (rt.totalMemory() - rt.freeMemory()) < 512L << 20 && rt.maxMemory() - used(rt) < 256L << 20) {
                 LOG.info("ABYSS {} radius {}: stopped early, heap nearly full after {} chunks", name, radius, keep.size());
                 break;
             }
