@@ -6,7 +6,6 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.TicketType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -52,24 +51,26 @@ public final class AbyssProbe {
         double x0 = Slabs.realX(0, VX) + 0.5, z0 = Slabs.realZ(0, VZ) + 0.5, x1 = Slabs.realX(1, VX) + 0.5, z1 = Slabs.realZ(1, VZ) + 0.5;
         c0 = new ChunkPos((int) Math.floor(x0) >> 4, (int) Math.floor(z0) >> 4);
         c1 = new ChunkPos((int) Math.floor(x1) >> 4, (int) Math.floor(z1) >> 4);
-        abyss.getChunkSource().addTicketWithRadius(TicketType.FORCED, c0, 2);
-        abyss.getChunkSource().addTicketWithRadius(TicketType.FORCED, c1, 2);
+        abyss.setChunkForced(c0.x(), c0.z(), true);
+        abyss.setChunkForced(c1.x(), c1.z(), true);
         abyss.getChunk(c0.x(), c0.z());
         abyss.getChunk(c1.x(), c1.z());
-        falling = new ItemEntity(abyss, x0, Slabs.DOWN_AT + 1.5, z0, new ItemStack(Items.STONE));
-        falling.setDeltaMovement(0, -2.5, 0);
-        falling.setNeverPickUp();
-        abyss.addFreshEntity(falling);
-        rising = new ItemEntity(abyss, x1, Slabs.UP_AT - 1.5, z1, new ItemStack(Items.DIRT));
-        rising.setDeltaMovement(0, 2.5, 0);
-        rising.setNoGravity(true);
-        rising.setNeverPickUp();
-        abyss.addFreshEntity(rising);
-        wait = 10;
-        LOG.info("ABYSS items set off through the veil");
+        ready = 400;
     }
 
+    private static int ready = -1;
+
     private static void tick(ServerTickEvent.Post event) {
+        ServerLevel level = event.getServer().getLevel(Abyss.LEVEL);
+        if (ready >= 0) {
+            // Wait until both ends are simulated (entities only move in entity-ticking chunks).
+            boolean on = level.isPositionEntityTicking(c0.getMiddleBlockPosition(0)) && level.isPositionEntityTicking(c1.getMiddleBlockPosition(0));
+            if (!on && --ready > 0) return;
+            LOG.info("ABYSS both ends entity-ticking: {} ({} ticks)", on, 400 - ready);
+            ready = -1;
+            spawnItems(level);
+            return;
+        }
         if (wait < 0 || --wait > 0) return;
         wait = -1;
         ServerLevel abyss = event.getServer().getLevel(Abyss.LEVEL);
@@ -88,8 +89,8 @@ public final class AbyssProbe {
         if (rising.getY() >= Slabs.LAND_MIN_Y || rising.getDeltaMovement().y < 1.5) problems.add("the rising item didn't come out of slab 0's bottom still rising");
         falling.discard();
         rising.discard();
-        abyss.getChunkSource().removeTicketWithRadius(TicketType.FORCED, c0, 2);
-        abyss.getChunkSource().removeTicketWithRadius(TicketType.FORCED, c1, 2);
+        abyss.setChunkForced(c0.x(), c0.z(), false);
+        abyss.setChunkForced(c1.x(), c1.z(), false);
         if (problems.isEmpty()) LOG.info("ABYSS items cross the veil both ways");
         else LOG.error("ABYSS veil problems: {}", String.join("; ", problems));
         // Then the heavy measurements, once the veil check is safely in.
@@ -100,6 +101,21 @@ public final class AbyssProbe {
         }
         if (problems.isEmpty()) LOG.info("ABYSS probe done");
         else LOG.error("ABYSS probe failed: {}", String.join("; ", problems));
+    }
+
+    private static void spawnItems(ServerLevel abyss) {
+        double x0 = Slabs.realX(0, VX) + 0.5, z0 = Slabs.realZ(0, VZ) + 0.5, x1 = Slabs.realX(1, VX) + 0.5, z1 = Slabs.realZ(1, VZ) + 0.5;
+        falling = new ItemEntity(abyss, x0, Slabs.DOWN_AT + 1.5, z0, new ItemStack(Items.STONE));
+        falling.setDeltaMovement(0, -2.5, 0);
+        falling.setNeverPickUp();
+        abyss.addFreshEntity(falling);
+        rising = new ItemEntity(abyss, x1, Slabs.UP_AT - 1.5, z1, new ItemStack(Items.DIRT));
+        rising.setDeltaMovement(0, 2.5, 0);
+        rising.setNoGravity(true);
+        rising.setNeverPickUp();
+        abyss.addFreshEntity(rising);
+        wait = 10;
+        LOG.info("ABYSS items set off through the veil");
     }
 
     private static void measure(MinecraftServer server, ServerLevel abyss) {
