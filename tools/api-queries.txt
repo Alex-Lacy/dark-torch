@@ -140,3 +140,8 @@ grep:net/minecraft/server/network/PlayerChunkSender:private static|public|MAX
 grep:net/minecraft/sounds/SoundEvents:ELYTRA_FLYING|AMBIENT_BASALT_DELTAS_LOOP|WEATHER_RAIN
 grep:net/minecraft/client/gui/components/ChatComponent:public void addMessage
 grep:net/minecraft/client/gui/GuiGraphics:public void fill\(
+grep:net/minecraft/client/Camera:public Vec3|public .*position|getPosition
+grep:net/minecraft/client/renderer/GameRenderer:getMainCamera
+grep:net/minecraft/client/Options:getEffectiveRenderDistance
+grep:net/minecraft/world/entity/Entity:public ChunkPos chunkPosition
+grep:net/minecraft/client/multiplayer/ClientChunkCache:public .*getChunk|hasChunk
