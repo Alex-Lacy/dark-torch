@@ -104,3 +104,20 @@ mfull:net/minecraft/world/level/block/BambooStalkBlock:randomTick
 grep:net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase:public boolean is\(
 grep:net/minecraft/world/item/BoneMealItem:static
 grep:net/minecraft/world/level/block/SaplingBlock:public|protected
+data:data/minecraft/dimension_type/the_end.json
+data:data/minecraft/dimension_type/the_nether.json
+data:data/minecraft/worldgen/world_preset/normal.json
+net/minecraft/world/level/chunk/ChunkGenerator
+net/minecraft/world/level/levelgen/FlatLevelSource
+code:net/minecraft/world/level/levelgen/FlatLevelSource
+net/minecraft/world/level/dimension/DimensionType
+net/minecraft/world/entity/Relative
+net/minecraft/world/level/portal/TeleportTransition
+net/minecraft/server/level/TicketType
+grep:net/minecraft/server/level/ServerChunkCache:Ticket|ticket
+net/minecraft/world/level/chunk/ChunkAccess
+grep:net/minecraft/world/entity/Entity:teleport|Passenger|getRootVehicle|getFirstPassenger|getControllingPassenger
+grep:net/minecraft/server/level/ServerPlayer:teleport
+net/minecraft/world/level/biome/FixedBiomeSource
+grep:net/minecraft/world/level/levelgen/Heightmap:public
+datagrep:data/minecraft/dimension_type/
