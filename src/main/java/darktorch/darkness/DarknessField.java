@@ -75,7 +75,8 @@ public final class DarknessField {
     /** Abyssal range bits per section (see SectionDarkness.range). */
     private final Long2ObjectOpenHashMap<long[]> ranges = new Long2ObjectOpenHashMap<>();
     private final LongOpenHashSet dirtySources = new LongOpenHashSet();
-    private final LongOpenHashSet dirtySections = new LongOpenHashSet();
+    /** In the order they went dirty, so under the merge budget the oldest go first and none starves. */
+    private final it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet dirtySections = new it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet();
     /** Moving sources, by entity id: dark mobs, armour wearers, held and dropped dark items (both sides). */
     private final Int2ObjectOpenHashMap<DarkCube> carried = new Int2ObjectOpenHashMap<>();
     /** Moving sources whose surroundings changed (a wall, a chunk loading): re-flooded when next carried, even standing still. */
@@ -354,7 +355,7 @@ public final class DarknessField {
     /** Time per tick for refilling shadows that walls reshaped (the rest carries over). */
     private static final long REFILL_BUDGET_NANOS = 8_000_000L;
     /** Time per tick for re-merging sections whose darkness changed (at least one always goes through). */
-    private static final long MERGE_BUDGET_NANOS = 4_000_000L;
+    private static final long MERGE_BUDGET_NANOS = 8_000_000L;
 
     private void applyChange(BlockPos pos, boolean reshape) {
         long key = pos.asLong();

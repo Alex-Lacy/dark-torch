@@ -262,18 +262,18 @@ public final class DarkTorchGameTests {
 
     /** A bamboo shoot on the soil sprouts beside a dark lantern, where vanilla wants light 9. (Soil audit 4.) */
     static void soilBambooShoot(GameTestHelper helper) {
-        BlockPos soil = new BlockPos(1, 1, 1), shoot = soil.above(), lantern = new BlockPos(0, 1, 0);
-        helper.setBlock(soil, soilBlock());
-        helper.setBlock(lantern.below(), Blocks.STONE);
-        helper.setBlock(lantern, ModBlocks.DARK_LANTERN.get());
-        helper.setBlock(shoot, Blocks.BAMBOO_SAPLING);
+        // Above the test, where the shoot has open air over it (the test's own roof is a barrier).
         var level = helper.getLevel();
-        BlockPos at = helper.absolutePos(shoot);
+        BlockPos soilAt = helper.absolutePos(new BlockPos(1, 1, 1)).above(48), at = soilAt.above(), lantern = soilAt.west().north();
+        level.setBlock(soilAt, soilBlock().defaultBlockState(), 3);
+        level.setBlock(lantern.below(), Blocks.STONE.defaultBlockState(), 3);
+        level.setBlock(lantern, ModBlocks.DARK_LANTERN.get().defaultBlockState(), 3);
+        level.setBlock(at, Blocks.BAMBOO_SAPLING.defaultBlockState(), 3);
         var random = net.minecraft.util.RandomSource.create(11L);
         helper.runAfterDelay(3, () -> {
             for (int i = 0; i < 600 && level.getBlockState(at).is(Blocks.BAMBOO_SAPLING); i++) level.getBlockState(at).randomTick(level, at, random);
             check(helper, !level.getBlockState(at).is(Blocks.BAMBOO_SAPLING), "a bamboo shoot on the soil should sprout in the dark");
-            for (int y = 1; y < 3; y++) helper.setBlock(new BlockPos(1, y + 1, 1), Blocks.AIR);
+            for (BlockPos p : BlockPos.betweenClosed(lantern.below(), at.above(4).east().south())) level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
             helper.succeed();
         });
     }
@@ -477,7 +477,7 @@ public final class DarkTorchGameTests {
         zombie.setNoGravity(true);
         level.addFreshEntity(zombie);
         DarknessField field = DarknessField.of(level);
-        helper.runAfterDelay(10, () -> {
+        when(helper, () -> field.at(rodNear.above()) > 0 && !level.canSeeSky(zombieAt), 30, () -> {
             try {
                 check(helper, field.at(rodNear.above()) > 0, "a singularity should darken the rod over it, held " + field.at(rodNear.above()));
                 check(helper, !level.canSeeSky(zombieAt), "in the singularity's darkness, the sky should still read as hidden to everything but weather");
@@ -682,7 +682,8 @@ public final class DarkTorchGameTests {
         sheep.setNoGravity(true);
         level.addFreshEntity(sheep);
         BlockPos beside = BlockPos.containing(sheep.getX(), sheep.getY() + sheep.getBbHeight() * 0.5, sheep.getZ()).east(2);
-        helper.runAfterDelay(3, () -> {
+        // Darkness is merged under a time budget, so give it a few ticks when the server is busy.
+        when(helper, () -> field.at(beside) >= 13, 30, () -> {
             check(helper, field.at(beside) >= 13, "two blocks from an abyssal sheep should hold 13 darkness on the server, held " + field.at(beside));
             check(helper, field.inAbyssalRange(beside), "an abyssal sheep's darkness should be abyssal range");
             check(helper, darkEnough(level, beside) || field.sunAt(beside) > 0, "monsters should be able to spawn beside an abyssal sheep");
@@ -708,11 +709,11 @@ public final class DarkTorchGameTests {
         sheep.setNoGravity(true);
         level.addFreshEntity(sheep);
         BlockPos target = BlockPos.containing(sheep.getX(), sheep.getY() + sheep.getBbHeight() * 0.5, sheep.getZ()).east(3);
-        helper.runAfterDelay(3, () -> {
+        when(helper, () -> field.at(target) >= 10, 30, () -> {
             int before = field.at(target);
             check(helper, before >= 10, "three blocks from a dark sheep should hold about 11 darkness, held " + before);
             for (var d : net.minecraft.core.Direction.values()) level.setBlock(target.relative(d), Blocks.STONE.defaultBlockState(), 3);
-            helper.runAfterDelay(4, () -> {
+            when(helper, () -> field.at(target) == 0, 20, () -> {
                 int after = field.at(target);
                 for (var d : net.minecraft.core.Direction.values()) level.setBlock(target.relative(d), Blocks.AIR.defaultBlockState(), 3);
                 sheep.discard();
@@ -1007,6 +1008,12 @@ public final class DarkTorchGameTests {
     }
 
     /** Runs the body once no micro sun shines on the spot and the light engine has stored its sky light (or the tries run out). */
+    /** Runs body once ready holds, checking every 2 ticks, or after the tries run out (body's own checks then fail). */
+    private static void when(GameTestHelper helper, java.util.function.BooleanSupplier ready, int tries, Runnable body) {
+        if (tries > 0 && !ready.getAsBoolean()) helper.runAfterDelay(2, () -> when(helper, ready, tries - 1, body));
+        else body.run();
+    }
+
     private static void whenLit(GameTestHelper helper, DarknessField field, BlockPos pos, int tries, Runnable body) {
         if (tries > 0 && (field.sunAt(pos) > 0 || storedSky(helper.getLevel(), pos, 15) < 15)) helper.runAfterDelay(5, () -> whenLit(helper, field, pos, tries - 1, body));
         else body.run();
