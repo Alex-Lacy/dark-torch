@@ -206,7 +206,7 @@ public final class SoilHarvest {
         }
         if (root == null) return;
         List<BlockPos> order = new ArrayList<>(seen);
-        order.sort(java.util.Comparator.comparingInt(BlockPos::getY).reversed());
+        order.sort((a, b) -> Integer.compare(b.getY(), a.getY()));
         harvest(level, root.below(), order, true);
     }
 

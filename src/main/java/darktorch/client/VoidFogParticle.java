@@ -23,8 +23,8 @@ public class VoidFogParticle extends SingleQuadParticle {
     private final SpriteSet sprites;
     /** Set just before the wearer's own first-person shroud adds a billow (client thread), and cleared after: see {@link #following}. */
     static net.minecraft.world.entity.Entity nextFollow;
-    static float nextScale = 1f, nextAlpha = FULL_ALPHA;
     static final float FULL_ALPHA = 0.92f;
+    static float nextScale = 1f, nextAlpha = FULL_ALPHA;
     /** The entity this billow circles as it moves (your own shroud walks with you), or null to circle where it was born. */
     private final net.minecraft.world.entity.Entity follow;
     private final float peak;
