@@ -147,3 +147,9 @@ grep:net/minecraft/world/entity/Entity:public ChunkPos chunkPosition
 grep:net/minecraft/client/multiplayer/ClientChunkCache:public .*getChunk|hasChunk
 grep:net/minecraft/world/level/material/FlowingFluid:protected|public|private
 mfull:net/minecraft/world/level/material/FlowingFluid:spread
+grep:net/minecraft/client/gui/components/ChatComponent:addMessage
+grep:net/minecraft/client/Minecraft:Camera|DeltaTracker|getChat
+grep:net/minecraft/world/entity/Entity:chunkPosition|getEyePosition
+grep:net/minecraft/client/DeltaTracker:getGameTimeDeltaPartialTick
+grep:net/neoforged/neoforge/client/event/ViewportEvent:getCamera|getPartialTick
+mfull:net/minecraft/client/multiplayer/ClientPacketListener:setValuesFromPositionPacket
