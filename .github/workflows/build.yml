@@ -74,7 +74,7 @@ jobs:
           echo 'eula=true' > eula.txt
           printf 'online-mode=false\nmax-tick-time=-1\nlevel-seed=20261127\n' > server.properties
           # Abyss prototype branch: measure the Abyss once the server is up (see AbyssProbe), and wait for it to finish.
-          echo '-Ddarktorch.abyssprobe=true' >> user_jvm_args.txt
+          printf '\n-Ddarktorch.abyssprobe=true\n-Xmx4G\n' >> user_jvm_args.txt; tail -3 user_jvm_args.txt
           # Start, wait for the world to finish loading, then stop cleanly.
           (sleep 1; while ! grep -q 'Done (' logs/latest.log 2>/dev/null; do sleep 2; done
            for i in $(seq 1 150); do grep -qE 'ABYSS probe (done|failed)' logs/latest.log 2>/dev/null && break; sleep 2; done; echo stop) | timeout 10m ./run.sh nogui > server.log 2>&1 || true
