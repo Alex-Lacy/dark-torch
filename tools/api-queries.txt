@@ -121,3 +121,13 @@ grep:net/minecraft/server/level/ServerPlayer:teleport
 net/minecraft/world/level/biome/FixedBiomeSource
 grep:net/minecraft/world/level/levelgen/Heightmap:public
 datagrep:data/minecraft/dimension_type/
+grep:net/minecraft/commands/CommandSourceStack:permission|Permission|getPlayerOrException|sendSuccess
+grep:net/minecraft/commands/Commands:public static|LEVEL_
+grep:net/minecraft/world/level/chunk/LevelChunkSection:setBlockState|public
+grep:net/minecraft/world/level/NoiseColumn:public
+grep:net/minecraft/server/level/ServerChunkCache:getChunk|getChunkNow
+grep:net/neoforged/neoforge/event/RegisterCommandsEvent:public
+grep:net/minecraft/server/level/WorldGenRegion:getCenter|public net
+grep:net/minecraft/world/level/levelgen/Heightmap:update
+grep:net/minecraft/server/permissions/Permissions:public static
+find:Permission
