@@ -81,7 +81,7 @@ public final class Abyss {
         return slab >= 0 && Slabs.inCore(slab, pos.getY() + 0.5);
     }
 
-    private static void noBreaking(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent event) {
+    private static void noBreaking(net.neoforged.neoforge.event.level.block.BreakBlockEvent event) {
         if (inCore(event.getLevel(), event.getPos())) event.setCanceled(true);
     }
 
