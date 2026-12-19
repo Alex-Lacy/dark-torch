@@ -131,3 +131,12 @@ grep:net/minecraft/server/level/WorldGenRegion:getCenter|public net
 grep:net/minecraft/world/level/levelgen/Heightmap:update
 grep:net/minecraft/server/permissions/Permissions:public static
 find:Permission
+mfull:net/minecraft/client/multiplayer/ClientPacketListener:handleMovePlayer
+mfull:net/minecraft/world/entity/Entity:teleportSetPosition
+grep:net/minecraft/client/resources/sounds/AbstractTickableSoundInstance:public|protected
+grep:net/minecraft/client/resources/sounds/AbstractSoundInstance:protected|public
+grep:net/minecraft/client/multiplayer/ChunkBatchSizeCalculator:private|public|static
+grep:net/minecraft/server/network/PlayerChunkSender:private static|public|MAX
+grep:net/minecraft/sounds/SoundEvents:ELYTRA_FLYING|AMBIENT_BASALT_DELTAS_LOOP|WEATHER_RAIN
+grep:net/minecraft/client/gui/components/ChatComponent:public void addMessage
+grep:net/minecraft/client/gui/GuiGraphics:public void fill\(
