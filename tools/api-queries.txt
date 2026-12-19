@@ -159,3 +159,4 @@ find:BreakEvent
 find:BreakBlockEvent
 grep:net/minecraft/client/gui/Gui:Chat|chat
 grep:net/minecraft/client/player/LocalPlayer:Message|message
+grep:net/neoforged/neoforge/event/level/block/BreakBlockEvent:public|extends

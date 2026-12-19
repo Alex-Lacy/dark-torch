@@ -234,7 +234,7 @@ public final class VeilClient {
         framesAfter = 0;
         groundAt = -1;
         viewAt = -1;
-        mc.gui.getChat().addClientSystemMessage(Component.literal("[veil] crossed slab " + from + " -> " + to + ", measuring..."));
+        mc.player.sendSystemMessage(Component.literal("[veil] crossed slab " + from + " -> " + to + ", measuring..."));
     }
 
     /** After a crossing: notes when the near and full view's chunks arrived, then reports after 3 seconds. */
@@ -247,7 +247,7 @@ public final class VeilClient {
         if (viewAt < 0 && allLoaded(level, cx, cz, view)) viewAt = since;
         if (since < 3_000_000_000L && viewAt < 0) return;
         if (since < 1_000_000_000L) return;
-        mc.gui.getChat().addClientSystemMessage(Component.literal(String.format(
+        mc.player.sendSystemMessage(Component.literal(String.format(
                 "[veil] worst frame %.1f ms after the jump (%.1f ms in the 2 s before), %d frames in %.1f s; near chunks in %s, view (r%d) in %s",
                 worstAfter / 1e6, worstBefore / 1e6, framesAfter, since / 1e9,
                 groundAt < 0 ? "not yet" : String.format("%.2f s", groundAt / 1e9), view,
