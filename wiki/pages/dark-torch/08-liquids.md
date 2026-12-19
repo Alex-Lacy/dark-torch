@@ -36,19 +36,22 @@ The moment something **finishes growing** on it, the soil harvests it whole and 
 
 | On the soil | Harvested when | What comes off |
 | --- | --- | --- |
-| Crops, nether wart, sweet berries, pitcher plants | Fully grown | The whole plant, with its normal drops |
+| Crops, nether wart, sweet berries, pitcher plants | Fully grown (also when bees ripen it) | The whole plant, with its normal drops |
 | Torchflower | It flowers | The torchflower |
 | Melon or pumpkin stem | It grows a fruit | The fruit and the stem |
 | Cactus, sugar cane | 3 blocks tall | The whole column, from the top down, base included |
 | Bamboo | It stops growing | The whole stalk |
 | A sapling, azalea, mangrove propagule or mushroom | It grows into a tree or huge mushroom | The tree, a layer at a time from the bottom up, a second after it appears |
 | Crimson or warped fungus | Bone meal grows it into a huge fungus | Stems, wart blocks, shroomlights and vines, bottom up like a tree |
+| Chorus flower | Every flower on the plant has died | The whole plant, from the top down: fruit and dead flowers |
 | Flowers, grass and anything you only place | Never | Nothing |
 
-- Trees are broken as if by hand, so leaves drop saplings, sticks and apples. A bee nest comes off with its bees inside. Only blocks the tree grew are broken, never your builds.
+- Trees are broken as if by hand, so leaves drop saplings, sticks and apples. A bee nest comes off with its bees inside. Only blocks the tree grew are broken, never your builds: fences, panes, other trees' leaves and podzol it made of nearby grass all stay. Vines that crept down from the tree while it stood go with it.
 - A **2×2 tree** (dark oak, pale oak, giant spruce or jungle) is only harvested if **all four saplings** stand on the soil.
 - **Nothing changes the soil**: trees, moss, sculk and endermen all leave it alone. Only you can break it.
 - The soil counts as nylium only for growing fungi. Bone meal on the soil itself does nothing.
-- A mangrove's roots spread over the soil and stop on top of it; they're harvested with the tree.
+- A mangrove's roots spread over the soil and stop on top of it; they're harvested with the tree, along with mud it turned to roots above the soil.
+- Underwater, water flows back into the space the tree left.
+- A tree whose chunk leaves simulation (you walk or teleport away) comes down at once.
 
 > **Note:** On a Dominion server, Blasphemous Soil also ignores Dominion's growth lock, so crops and saplings grow on it **anywhere**, even outside their home region. Each craft makes 4.

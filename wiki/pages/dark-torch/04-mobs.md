@@ -19,7 +19,7 @@ A small share of naturally spawning sheep are dark ones.
 - Dark sheep **only breed with their own kind**: a dark sheep with a dark sheep, an abyssal with an abyssal. So dark wool stays scarce.
 - They can't be dyed.
 - The shadow they carry is real: monsters can spawn in it, by day too. (The same goes for dark creepers and for anyone wearing dark armor.)
-- **Each one is a small spawner.** Every 20 to 35 seconds, with a player within 16 blocks (and not on peaceful), a dark sheep spawns a dark creeper and an abyssal sheep an abyssal creeper, within 4 blocks of it. They stop at 4 of that kind within 8 blocks. These spawns ignore the sun and don't need a full block to stand on: glass, slabs, carpet and fences all work. Only block light of 8 or more stops them, and the sheep's own darkness has to be beaten first.
+- **Each one is a small spawner.** Every 20 to 35 seconds, with a player within 16 blocks (and not on peaceful), a dark sheep spawns a dark creeper and an abyssal sheep an abyssal creeper, within 4 blocks of it. They stop at 4 of that kind within 8 blocks. Each sheep also remembers the creepers it spawned and waits while 4 of them are still alive, however far they wandered, and no sheep spawns while 8 sheep-spawned creepers of its kind are within 32 blocks, so a big pen can't flood an area. These spawns ignore the sun and don't need a full block to stand on: glass, slabs, carpet and fences all work. Only block light of 8 or more stops them, and the sheep's own darkness has to be beaten first.
 
 > **Tip:** Found a pair? Fence them in. A pen of dark sheep is the only renewable source of dark wool, and a steady source of creepers and cores. Keep it away from your base.
 
