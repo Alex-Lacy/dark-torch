@@ -155,3 +155,7 @@ grep:net/neoforged/neoforge/client/event/ViewportEvent:getCamera|getPartialTick
 mfull:net/minecraft/client/multiplayer/ClientPacketListener:setValuesFromPositionPacket
 grep:net/minecraft/client/gui/Gui:getChat
 grep:net/minecraft/client/Minecraft:public final net.minecraft.client.gui.Gui|Gui gui
+find:BreakEvent
+find:BreakBlockEvent
+grep:net/minecraft/client/gui/Gui:Chat|chat
+grep:net/minecraft/client/player/LocalPlayer:Message|message
