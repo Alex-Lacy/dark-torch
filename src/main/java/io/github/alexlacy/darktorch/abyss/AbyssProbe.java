@@ -48,11 +48,6 @@ public final class AbyssProbe {
             LOG.error("ABYSS probe failed: the dimension isn't loaded");
             return;
         }
-        try {
-            measure(server, abyss);
-        } catch (RuntimeException e) {
-            LOG.error("ABYSS measurement threw", e);
-        }
         // Items through the veil: one falling out of slab 0's bottom, one thrown up out of slab 1's top.
         double x0 = Slabs.realX(0, VX) + 0.5, z0 = Slabs.realZ(0, VZ) + 0.5, x1 = Slabs.realX(1, VX) + 0.5, z1 = Slabs.realZ(1, VZ) + 0.5;
         c0 = new ChunkPos((int) Math.floor(x0) >> 4, (int) Math.floor(z0) >> 4);
@@ -70,7 +65,8 @@ public final class AbyssProbe {
         rising.setNoGravity(true);
         rising.setNeverPickUp();
         abyss.addFreshEntity(rising);
-        wait = 8;
+        wait = 10;
+        LOG.info("ABYSS items set off through the veil");
     }
 
     private static void tick(ServerTickEvent.Post event) {
@@ -94,7 +90,15 @@ public final class AbyssProbe {
         rising.discard();
         abyss.getChunkSource().removeTicketWithRadius(TicketType.FORCED, c0, 2);
         abyss.getChunkSource().removeTicketWithRadius(TicketType.FORCED, c1, 2);
-        if (problems.isEmpty()) LOG.info("ABYSS probe done: items cross the veil both ways");
+        if (problems.isEmpty()) LOG.info("ABYSS items cross the veil both ways");
+        else LOG.error("ABYSS veil problems: {}", String.join("; ", problems));
+        // Then the heavy measurements, once the veil check is safely in.
+        try {
+            measure(event.getServer(), abyss);
+        } catch (RuntimeException e) {
+            LOG.error("ABYSS measurement threw", e);
+        }
+        if (problems.isEmpty()) LOG.info("ABYSS probe done");
         else LOG.error("ABYSS probe failed: {}", String.join("; ", problems));
     }
 

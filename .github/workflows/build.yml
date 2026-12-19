@@ -79,6 +79,7 @@ jobs:
           (sleep 1; while ! grep -q 'Done (' logs/latest.log 2>/dev/null; do sleep 2; done
            for i in $(seq 1 450); do grep -qE 'ABYSS probe (done|failed)' logs/latest.log 2>/dev/null && break; sleep 2; done; echo stop) | timeout -k 20s 20m ./run.sh nogui 2>&1 | tee server.log | grep --line-buffered 'ABYSS' || true
           pkill -f 'neoforge' || true
+          grep -vE 'DEBUG|Masking' server.log | tail -25
           if grep -q 'ABYSS probe failed' server.log; then exit 1; fi
           grep -E 'Loading [0-9]+ mods|darktorch|Dark Torch' server.log | head -10
           if grep -qiE 'Mixin.*(fail|error)|InvalidInjectionException|Exception in server tick' server.log; then grep -iE -B2 -A20 'mixin|Exception' server.log | head -80; exit 1; fi
