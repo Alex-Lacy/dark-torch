@@ -41,6 +41,29 @@ public class DarkCreeper extends Creeper {
         return fuse;
     }
 
+    /** Set on creepers a dark or abyssal sheep spawned, so pens can be counted apart from natural spawns. Saved. */
+    private boolean fromSheep;
+
+    public boolean fromSheep() {
+        return fromSheep;
+    }
+
+    public void setFromSheep(boolean fromSheep) {
+        this.fromSheep = fromSheep;
+    }
+
+    @Override
+    protected void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput out) {
+        super.addAdditionalSaveData(out);
+        if (fromSheep) out.putBoolean("DarktorchFromSheep", true);
+    }
+
+    @Override
+    protected void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput in) {
+        super.readAdditionalSaveData(in);
+        fromSheep = in.getBooleanOr("DarktorchFromSheep", false);
+    }
+
     /** The fire its blast leaves behind. */
     public Block fire() {
         return ModBlocks.DARK_FIRE.get();

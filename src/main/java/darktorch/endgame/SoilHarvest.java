@@ -94,6 +94,13 @@ public final class SoilHarvest {
 
     private static void cropGrown(CropGrowEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
+        // A cactus fires this on every age step, not only when it grows: CactusBlockMixin catches its real growth.
+        if (event.getOriginalState().getBlock() instanceof CactusBlock) return;
+        // Chorus is looked at once the tick is over, when the flower has finished growing or dying.
+        if (isChorus(event.getOriginalState()) || isChorus(event.getState())) {
+            later(level, event.getPos(), event.getOriginalState());
+            return;
+        }
         // Cane, cactus and bamboo aren't done when this fires (cane resets its old top's age just after), so their
         // columns are all looked at once the tick is over, re-reading every block.
         if (isColumn(event.getState()) || isColumn(event.getOriginalState()) || isColumn(level.getBlockState(event.getPos())))
@@ -112,6 +119,9 @@ public final class SoilHarvest {
 
     /** Bone meal works after this event: look again once the tick is done. */
     private static void bonemeal(BonemealEvent event) {
+        // Bone meal fires this on any block, but doesn't grow cane or cactus: a placed column isn't harvested by a click.
+        Block clicked = event.getState().getBlock();
+        if (clicked instanceof SugarCaneBlock || clicked instanceof CactusBlock) return;
         if (event.getLevel() instanceof ServerLevel level && onSoilNear(level, event.getPos())) {
             BONEMEALED.add(new Pending(level, event.getPos().immutable(), event.getState()));
         }
@@ -148,6 +158,10 @@ public final class SoilHarvest {
             harvest(level, lower.below(), List.of(lower, lower.above()), false);
             return;
         }
+        if (isChorus(now)) {
+            chorus(level, pos);
+            return;
+        }
         if (now.is(Blocks.TORCHFLOWER) && before.is(Blocks.TORCHFLOWER_CROP)) {
             if (onSoil(level, pos)) harvest(level, pos.below(), List.of(pos), false);
             return;
@@ -157,6 +171,43 @@ public final class SoilHarvest {
         if (block instanceof StemBlock || block instanceof ChorusFlowerBlock || block instanceof BaseFireBlock
                 || block instanceof SaplingBlock || block instanceof GrowingPlantBlock || block instanceof NetherFungusBlock) return;
         if (maxAge(now) && onSoil(level, pos)) harvest(level, pos.below(), List.of(pos), false);
+    }
+
+    private static boolean isChorus(BlockState s) {
+        return s.is(Blocks.CHORUS_PLANT) || s.is(Blocks.CHORUS_FLOWER);
+    }
+
+    /** Most blocks a chorus plant may have before the harvest gives up on it (a natural one is well under 100). */
+    private static final int CHORUS_MAX = 512;
+
+    /**
+     * A chorus plant rooted in the soil is done once no living flower is left anywhere in it (every flower at
+     * age 5). It comes down from the top, so nothing pops off and scatters, and all its fruit and dead
+     * flowers go on the soil.
+     */
+    private static void chorus(ServerLevel level, BlockPos start) {
+        java.util.Set<BlockPos> seen = new java.util.HashSet<>();
+        Deque<BlockPos> todo = new ArrayDeque<>();
+        todo.add(start.immutable());
+        seen.add(start.immutable());
+        BlockPos root = null;
+        while (!todo.isEmpty()) {
+            BlockPos p = todo.poll();
+            BlockState s = level.getBlockState(p);
+            if (s.is(Blocks.CHORUS_FLOWER) && s.getValue(ChorusFlowerBlock.AGE) < ChorusFlowerBlock.DEAD_AGE) return;
+            if (onSoil(level, p)) root = p;
+            for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+                BlockPos n = p.relative(d);
+                if (seen.contains(n) || !level.isLoaded(n) || !isChorus(level.getBlockState(n))) continue;
+                if (seen.size() >= CHORUS_MAX) return;
+                seen.add(n);
+                todo.add(n);
+            }
+        }
+        if (root == null) return;
+        List<BlockPos> order = new ArrayList<>(seen);
+        order.sort(java.util.Comparator.comparingInt(BlockPos::getY).reversed());
+        harvest(level, root.below(), order, true);
     }
 
     /** True if a block has an age property at its top value (crops, nether wart, berries, modded crops). */
@@ -206,7 +257,8 @@ public final class SoilHarvest {
             BlockState s = level.getBlockState(p);
             if (s.isAir() || isSoil(s)) continue;
             drops.addAll(loot(level, p, s));
-            level.setBlock(p, Blocks.AIR.defaultBlockState(), quiet ? Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE : Block.UPDATE_ALL);
+            // Whatever liquid the block held stays (a waterlogged root, a log grown into a pond), as vanilla's breaking does.
+            level.setBlock(p, level.getFluidState(p).createLegacyBlock(), quiet ? Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE : Block.UPDATE_ALL);
         }
         pile(level, soil, drops);
     }
@@ -295,9 +347,11 @@ public final class SoilHarvest {
         if (r == null || !grew) return;
         List<BlockPos> saplings = new ArrayList<>();
         for (Map.Entry<BlockPos, BlockState> e : r.before.entrySet()) {
-            BlockState old = e.getValue();
-            if (old.is(BlockTags.SAPLINGS) || old.getBlock() instanceof MushroomBlock || old.is(Blocks.AZALEA) || old.is(Blocks.FLOWERING_AZALEA)
-                    || old.is(Blocks.MANGROVE_PROPAGULE) || old.getBlock() instanceof NetherFungusBlock) saplings.add(e.getKey());
+            // Only the grower's own saplings: the origin, or the rest of a 2x2 beside it. A mangrove growing
+            // through another propagule, or a huge mushroom over a small one, doesn't make that one a sapling.
+            BlockPos p = e.getKey();
+            if (p.getY() != r.origin.getY() || Math.abs(p.getX() - r.origin.getX()) > 1 || Math.abs(p.getZ() - r.origin.getZ()) > 1) continue;
+            if (isSapling(e.getValue())) saplings.add(p);
         }
         if (saplings.isEmpty()) saplings.add(r.origin);
         for (BlockPos s : saplings) if (!onSoil(r.level, s)) return;
@@ -308,13 +362,33 @@ public final class SoilHarvest {
             if (s.getX() < corner.getX() || s.getX() == corner.getX() && s.getZ() < corner.getZ()) corner = s;
         }
         TreeMap<Integer, List<Placed>> layers = new TreeMap<>();
-        for (BlockPos p : r.before.keySet()) {
+        for (Map.Entry<BlockPos, BlockState> e : r.before.entrySet()) {
+            BlockPos p = e.getKey();
             if (p.getY() <= soilY) continue;   // the ground: podzol, rooted dirt, roots dug in
             BlockState now = r.level.getBlockState(p);
-            if (now.isAir() || isSoil(now)) continue;
+            if (now.isAir() || isSoil(now) || !grewInto(e.getValue(), now)) continue;
             layers.computeIfAbsent(p.getY(), k -> new ArrayList<>()).add(new Placed(p, now.getBlock()));
         }
         if (!layers.isEmpty()) JOBS.add(new TreeJob(r.level, corner.below(), layers));
+    }
+
+    private static boolean isSapling(BlockState s) {
+        return s.is(BlockTags.SAPLINGS) || s.getBlock() instanceof MushroomBlock || s.is(Blocks.AZALEA) || s.is(Blocks.FLOWERING_AZALEA)
+                || s.is(Blocks.MANGROVE_PROPAGULE) || s.getBlock() instanceof NetherFungusBlock;
+    }
+
+    /**
+     * True if the growth put this block here, rather than just touching one that was there: it changed to a
+     * different block, and what was there before is something a tree may grow into (air, liquid, the
+     * sapling, or the replaceable plants). Fences and panes reshaped beside a new log, another tree's
+     * leaves re-set for their distance, and grass turned to podzol all stay. The one exception is mud a
+     * mangrove turned into its muddy roots, which is part of the tree.
+     */
+    static boolean grewInto(BlockState before, BlockState now) {
+        if (before.is(now.getBlock())) return false;
+        if (before.is(BlockTags.MUD) && now.is(Blocks.MUDDY_MANGROVE_ROOTS)) return true;
+        return before.isAir() || before.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock || isSapling(before)
+                || before.is(BlockTags.REPLACEABLE_BY_TREES) || before.is(BlockTags.REPLACEABLE_BY_MUSHROOMS);
     }
 
     private record Placed(BlockPos pos, Block block) {}
@@ -324,6 +398,8 @@ public final class SoilHarvest {
         final BlockPos soil;
         final TreeMap<Integer, List<Placed>> layers;
         int wait = TREE_WAIT;
+        /** Every position cleared so far, told of the change once the tree is down. */
+        final List<BlockPos> cleared = new ArrayList<>();
 
         TreeJob(ServerLevel level, BlockPos soil, TreeMap<Integer, List<Placed>> layers) {
             this.level = level;
@@ -337,9 +413,40 @@ public final class SoilHarvest {
             if (lowest == null) return true;
             List<BlockPos> ours = new ArrayList<>();
             // Only blocks the tree placed and that are still the tree's: a player's build is never touched.
-            for (Placed p : lowest.getValue()) if (level.getBlockState(p.pos).is(p.block)) ours.add(p.pos);
-            if (!ours.isEmpty()) harvest(level, soil, ours, true);
-            return layers.isEmpty();
+            // A part in a chunk that has already unloaded is left, rather than loading the chunk to take it.
+            for (Placed p : lowest.getValue()) if (level.isLoaded(p.pos) && level.getBlockState(p.pos).is(p.block)) ours.add(p.pos);
+            if (!ours.isEmpty()) {
+                harvest(level, soil, ours, true);
+                cleared.addAll(ours);
+            }
+            if (!layers.isEmpty()) return false;
+            done();
+            return true;
+        }
+
+        /**
+         * The tree is down: vines that crept on from the tree's own while it stood go too, then every cleared
+         * spot tells its neighbours, so water flows back in and anything hung on the tree drops.
+         */
+        private void done() {
+            List<BlockPos> vines = new ArrayList<>();
+            java.util.Set<BlockPos> seen = new java.util.HashSet<>(cleared);
+            Deque<BlockPos> todo = new ArrayDeque<>(cleared);
+            while (!todo.isEmpty() && vines.size() < VINE_MAX) {
+                BlockPos p = todo.poll();
+                for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+                    BlockPos n = p.relative(d);
+                    if (!seen.add(n) || !level.isLoaded(n) || !level.getBlockState(n).is(Blocks.VINE)) continue;
+                    vines.add(n);
+                    todo.add(n);
+                }
+            }
+            if (!vines.isEmpty()) {
+                vines.sort(java.util.Comparator.comparingInt(BlockPos::getY));
+                harvest(level, soil, vines, true);
+                cleared.addAll(vines);
+            }
+            for (BlockPos p : cleared) if (level.isLoaded(p)) level.updateNeighborsAt(p, level.getBlockState(p).getBlock());
         }
 
         void finish() {
@@ -347,10 +454,19 @@ public final class SoilHarvest {
         }
     }
 
+    /** Most vines swept up after a tree, as a guard against walking a whole jungle's worth. */
+    private static final int VINE_MAX = 256;
+
     private static final List<TreeJob> JOBS = new ArrayList<>();
 
     private static void levelTick(LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
+        // Every growth ends within the tick it started. One still open means it never got to its end (another
+        // mod cancelled it, or it threw): drop it, or the soil would stay locked and the recording grow forever.
+        if (!RECORDING.isEmpty()) {
+            darktorch.DarkTorchMod.LOGGER.warn("Blasphemous Soil: {} tree growth(s) never finished; clearing", RECORDING.size());
+            RECORDING.clear();
+        }
         if (!BONEMEALED.isEmpty()) {
             List<Pending> now = new ArrayList<>();
             BONEMEALED.removeIf(p -> p.level == level && now.add(p));
@@ -365,6 +481,13 @@ public final class SoilHarvest {
             if (j.level == level) snapshot.add(j);
         }
         for (TreeJob j : snapshot) {
+            // The soil's chunk is leaving simulation (its player went away): finish now, while the chunk is
+            // still loaded, rather than in its unload, which would load it again from inside its own unload.
+            if (!level.isPositionEntityTicking(j.soil)) {
+                JOBS.remove(j);
+                j.finish();
+                continue;
+            }
             if (j.wait > 0) {
                 j.wait--;
                 continue;
@@ -374,11 +497,15 @@ public final class SoilHarvest {
         }
     }
 
-    /** Pending harvests aren't saved: a tree whose chunk unloads comes down at once. */
+    /**
+     * Pending harvests aren't saved. A tree normally comes down as its chunk leaves simulation (levelTick); one
+     * still pending when the chunk unloads is dropped and left standing, since touching the world here would
+     * load the chunk again from inside its own unload.
+     */
     private static void chunkUnload(ChunkEvent.Unload event) {
         if (JOBS.isEmpty() || !(event.getLevel() instanceof ServerLevel level)) return;
         int cx = event.getChunk().getPos().x(), cz = event.getChunk().getPos().z();
-        finishWhere(j -> j.level == level && (j.soil.getX() >> 4) == cx && (j.soil.getZ() >> 4) == cz);
+        JOBS.removeIf(j -> j.level == level && (j.soil.getX() >> 4) == cx && (j.soil.getZ() >> 4) == cz);
     }
 
     private static void levelUnload(LevelEvent.Unload event) {
@@ -389,6 +516,7 @@ public final class SoilHarvest {
     private static void serverStopping(ServerStoppingEvent event) {
         finishWhere(j -> true);
         BONEMEALED.clear();
+        RECORDING.clear();
     }
 
     private static void finishWhere(java.util.function.Predicate<TreeJob> which) {

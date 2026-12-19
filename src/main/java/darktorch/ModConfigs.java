@@ -46,6 +46,15 @@ public final class ModConfigs {
     public static final ModConfigSpec.IntValue SHEEP_SPAWNER_MAX_NEARBY = BUILDER
             .comment("A sheep stops spawning while this many creepers of its kind are within 8 blocks of it. 0 turns sheep spawning off.")
             .defineInRange("sheepSpawnerMaxNearby", 4, 0, 64);
+    public static final ModConfigSpec.IntValue SHEEP_SPAWNER_MAX_OFFSPRING = BUILDER
+            .comment("A sheep stops spawning while this many of the creepers it spawned are still alive and loaded, wherever they wandered.")
+            .defineInRange("sheepSpawnerMaxOffspring", 4, 0, 64);
+    public static final ModConfigSpec.IntValue SHEEP_SPAWNER_AREA_CAP = BUILDER
+            .comment("A sheep stops spawning while this many sheep-spawned creepers of its kind are within sheepSpawnerAreaRadius blocks of it.")
+            .defineInRange("sheepSpawnerAreaCap", 8, 0, 256);
+    public static final ModConfigSpec.IntValue SHEEP_SPAWNER_AREA_RADIUS = BUILDER
+            .comment("Radius, in blocks, for sheepSpawnerAreaCap.")
+            .defineInRange("sheepSpawnerAreaRadius", 32, 1, 128);
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 

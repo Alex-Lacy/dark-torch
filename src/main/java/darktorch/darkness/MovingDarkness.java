@@ -114,7 +114,20 @@ public final class MovingDarkness {
         if (!found.isEmpty()) {
             List<? extends Player> players = level.players();
             if (found.size() > 1 && !players.isEmpty()) {
-                found.sort(Comparator.comparingDouble(s -> nearestPlayer(players, s.entity())));
+                // Nearest a player first, worked out once per source. A source the budget has held back
+                // counts as nearer for each tick it has waited, so a busy crowd can't starve the rest.
+                double[] key = new double[found.size()];
+                Integer[] order = new Integer[found.size()];
+                for (int i = 0; i < key.length; i++) {
+                    Source s = found.get(i);
+                    int waited = field.carryWaited(s.entity().getId());
+                    key[i] = nearestPlayer(players, s.entity()) / (1.0 + waited * waited);
+                    order[i] = i;
+                }
+                java.util.Arrays.sort(order, Comparator.comparingDouble(i -> key[i]));
+                List<Source> sorted = new ArrayList<>(found.size());
+                for (Integer i : order) sorted.add(found.get(i));
+                found = sorted;
             }
             field.carryBudget(MOVES_PER_TICK);
             for (Source s : found) {

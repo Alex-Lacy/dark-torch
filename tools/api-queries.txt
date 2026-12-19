@@ -104,3 +104,4 @@ mfull:net/minecraft/world/level/block/BambooStalkBlock:randomTick
 grep:net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase:public boolean is\(
 grep:net/minecraft/world/item/BoneMealItem:static
 grep:net/minecraft/world/level/block/SaplingBlock:public|protected
+mfull:net/minecraft/world/level/block/ChorusFlowerBlock:placeDeadFlower

@@ -4,7 +4,9 @@ import darktorch.block.Absorption;
 import darktorch.core.DarkCube;
 import darktorch.core.SectionDarkness;
 import darktorch.core.Zone;
+import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMaps;
@@ -76,6 +78,10 @@ public final class DarknessField {
     private final LongOpenHashSet dirtySections = new LongOpenHashSet();
     /** Moving sources, by entity id: dark mobs, armour wearers, held and dropped dark items (both sides). */
     private final Int2ObjectOpenHashMap<DarkCube> carried = new Int2ObjectOpenHashMap<>();
+    /** Moving sources whose surroundings changed (a wall, a chunk loading): re-flooded when next carried, even standing still. */
+    private final IntOpenHashSet staleCarried = new IntOpenHashSet();
+    /** Ticks each moving source has waited past the budget, so far ones aren't starved by a busy crowd near a player. */
+    private final Int2IntOpenHashMap carryWaits = new Int2IntOpenHashMap();
     /** Darkness Singularities: huge plain spheres, by block position. */
     private final Long2ObjectOpenHashMap<Zone> zones = new Long2ObjectOpenHashMap<>();
 
@@ -220,11 +226,18 @@ public final class DarknessField {
     /** As {@link #carry(int, int, int, int, int, boolean)}, with the blackout core and the abyssal range (light 0) set apart. */
     public void carry(int id, int x, int y, int z, int strength, boolean core, boolean range) {
         DarkCube old = carried.get(id);
-        if (old != null && old.x == x && old.y == y && old.z == z && old.strength == strength && old.abyssal == core && old.range == range) return;
-        // A herd of dark sheep all moving at once would re-flood and re-mesh every tick: past the budget,
-        // a moving source keeps its old place for a tick or two.
-        if (old != null && carryBudget <= 0) return;
+        boolean stale = staleCarried.contains(id);
+        if (!stale && old != null && old.x == x && old.y == y && old.z == z && old.strength == strength && old.abyssal == core && old.range == range) return;
+        // A herd of dark sheep all moving at once (or a whole farm loading on one tick) would re-flood and
+        // re-mesh every tick: past the budget, a moving source keeps its old place (or waits to appear) a
+        // tick or two.
+        if (carryBudget <= 0) {
+            carryWaits.addTo(id, 1);
+            return;
+        }
         carryBudget--;
+        carryWaits.remove(id);
+        staleCarried.remove(id);
         if (old != null) markSections(old);
         DarkCube c = DarkCube.compute(x, y, z, strength, core, this::opacity).withAbyss(core, range);
         carried.put(id, c);
@@ -261,6 +274,11 @@ public final class DarknessField {
 
     private int carryBudget = Integer.MAX_VALUE;
 
+    /** Ticks a moving source has been held back by the budget (0 if it's up to date). */
+    public int carryWaited(int id) {
+        return carryWaits.get(id);
+    }
+
     /** How many moving sources may move this tick (the nearest are carried first). */
     public void carryBudget(int n) {
         carryBudget = n;
@@ -274,9 +292,12 @@ public final class DarknessField {
             var e = it.next();
             if (!keep.contains(e.getIntKey())) {
                 markSections(e.getValue());
+                staleCarried.remove(e.getIntKey());
+                carryWaits.remove(e.getIntKey());
                 it.remove();
             }
         }
+        if (!carryWaits.isEmpty()) carryWaits.keySet().removeIf(id -> !keep.contains(id));
     }
 
     /** Applies everything queued since last tick. Returns the sections whose darkness changed. */
@@ -304,10 +325,16 @@ public final class DarknessField {
             if (System.nanoTime() > deadline) break;
         }
 
-        LongOpenHashSet changedSections = new LongOpenHashSet(dirtySections);
+        // Merging is spread over ticks too: a big herd stepping about can dirty dozens of sections a tick,
+        // and each merge visits every source touching it. What doesn't fit waits for the next tick.
+        LongOpenHashSet changedSections = new LongOpenHashSet();
+        long mergeDeadline = System.nanoTime() + MERGE_BUDGET_NANOS;
         LongIterator st = dirtySections.iterator();
         while (st.hasNext()) {
+            if (!changedSections.isEmpty() && System.nanoTime() > mergeDeadline) break;
             long key = st.nextLong();
+            st.remove();
+            changedSections.add(key);
             int sx = SectionPos.x(key), sy = SectionPos.y(key), sz = SectionPos.z(key);
             List<DarkCube> touching = touching(sx, sy, sz);
             byte[] merged = SectionDarkness.merge(sx, sy, sz, touching);
@@ -318,7 +345,6 @@ public final class DarknessField {
             if (range == null) ranges.remove(key);
             else ranges.put(key, range);
         }
-        dirtySections.clear();
         snapshot = sections.isEmpty() ? Long2ObjectMaps.emptyMap() : new Long2ObjectOpenHashMap<>(sections);
         rangeSnapshot = ranges.isEmpty() ? Long2ObjectMaps.emptyMap() : new Long2ObjectOpenHashMap<>(ranges);
         suns = zones.values().stream().filter(zn -> zn.sun).toArray(Zone[]::new);
@@ -327,6 +353,8 @@ public final class DarknessField {
 
     /** Time per tick for refilling shadows that walls reshaped (the rest carries over). */
     private static final long REFILL_BUDGET_NANOS = 8_000_000L;
+    /** Time per tick for re-merging sections whose darkness changed (at least one always goes through). */
+    private static final long MERGE_BUDGET_NANOS = 4_000_000L;
 
     private void applyChange(BlockPos pos, boolean reshape) {
         long key = pos.asLong();
@@ -352,6 +380,8 @@ public final class DarknessField {
 
     /** Marks every source whose box contains (x, y, z) for a refill. */
     private void markNear(int x, int y, int z) {
+        // Moving sources standing still would otherwise keep flooding through a wall that's gone, or past one just built.
+        for (var e : carried.int2ObjectEntrySet()) if (e.getValue().covers(x, y, z)) staleCarried.add(e.getIntKey());
         if (sources.isEmpty()) return;
         // Reach is at most 14 blocks, under a chunk, so only the 3x3 columns around can hold one.
         for (int cx = (x >> 4) - 1; cx <= (x >> 4) + 1; cx++) {
@@ -410,7 +440,13 @@ public final class DarknessField {
                 }
             }
         }
-        // Sources in neighbouring chunks were flooding through this chunk as if it were open air.
+        // Sources in neighbouring chunks were flooding through this chunk as if it were open air. Moving
+        // ones too: an armour stand or a dropped item at the edge of the loaded area may never move again.
+        int mx = baseX + 8, mz = baseZ + 8;
+        for (var e : carried.int2ObjectEntrySet()) {
+            DarkCube c = e.getValue();
+            if (Math.abs(c.x - mx) <= 8 + c.reach() && Math.abs(c.z - mz) <= 8 + c.reach()) staleCarried.add(e.getIntKey());
+        }
         if (!sources.isEmpty()) {
             int cx = baseX + 8, cz = baseZ + 8;
             for (Long2ObjectMap.Entry<DarkCube> e : sources.long2ObjectEntrySet()) {
@@ -491,16 +527,24 @@ public final class DarknessField {
     private List<DarkCube> touching(int sx, int sy, int sz) {
         List<DarkCube> out = new ArrayList<>();
         int bx = sx << 4, by = sy << 4, bz = sz << 4;
-        for (DarkCube c : carried.isEmpty() ? sources.values() : concat()) {
-            if (c.maxX() >= bx && c.minX() <= bx + 15 && c.maxY() >= by && c.minY() <= by + 15 && c.maxZ() >= bz && c.minZ() <= bz + 15) out.add(c);
+        // Reach is at most 14 blocks, under a chunk, so only block sources in the 3x3 columns round can touch it.
+        for (int cx = sx - 1; cx <= sx + 1; cx++) {
+            for (int cz = sz - 1; cz <= sz + 1; cz++) {
+                LongOpenHashSet col = byColumn.get(column(cx, cz));
+                if (col == null) continue;
+                LongIterator it = col.iterator();
+                while (it.hasNext()) {
+                    DarkCube c = sources.get(it.nextLong());
+                    if (c != null && touches(c, bx, by, bz)) out.add(c);
+                }
+            }
         }
+        for (DarkCube c : carried.values()) if (touches(c, bx, by, bz)) out.add(c);
         return out;
     }
 
-    private List<DarkCube> concat() {
-        List<DarkCube> all = new ArrayList<>(sources.values());
-        all.addAll(carried.values());
-        return all;
+    private static boolean touches(DarkCube c, int bx, int by, int bz) {
+        return c.maxX() >= bx && c.minX() <= bx + 15 && c.maxY() >= by && c.minY() <= by + 15 && c.maxZ() >= bz && c.minZ() <= bz + 15;
     }
 
     /** Light-blocking of a block, without loading chunks: unloaded ground counts as open air. */

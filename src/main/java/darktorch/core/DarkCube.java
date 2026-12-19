@@ -98,6 +98,13 @@ public final class DarkCube {
         return (dy * SIZE + dz) * SIZE + dx;
     }
 
+    private static final class Scratch {
+        int[] queue = new int[SIZE * SIZE * SIZE];
+        final byte[] seen = new byte[SIZE * SIZE * SIZE];
+    }
+
+    private static final ThreadLocal<Scratch> SCRATCH = ThreadLocal.withInitial(Scratch::new);
+
     private static final int[][] DIRS = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
 
     /** Floods darkness out from (x, y, z). The source block itself is never treated as opaque. */
@@ -110,13 +117,15 @@ public final class DarkCube {
         byte[] cells = new byte[SIZE * SIZE * SIZE];
         if (strength == 0) return new DarkCube(x, y, z, 0, abyssal, abyssal, cells);
         // Breadth first by level: every cell is settled at its highest value before it spreads.
-        int[] queue = new int[SIZE * SIZE * SIZE];
+        // The queue and the opacity memo are scratch, reused per thread (a flood runs start to end on one thread).
+        Scratch scratch = SCRATCH.get();
+        int[] queue = scratch.queue;
         int head = 0, tail = 0;
         int c = index(RADIUS, RADIUS, RADIUS);
         cells[c] = (byte) strength;
         queue[tail++] = c;
         // Opacity lookups are the slow part (they go to the world), so each cell is asked at most once.
-        byte[] seen = new byte[SIZE * SIZE * SIZE];
+        byte[] seen = scratch.seen;
         Arrays.fill(seen, (byte) -1);
         seen[c] = 0;
         while (head < tail) {
@@ -139,7 +148,7 @@ public final class DarkCube {
                     // A cell can be queued again if a later, stronger path reaches it; with uniform
                     // step costs that cannot happen, but partial blockers (leaves, water) make it possible.
                     cells[n] = (byte) next;
-                    if (tail == queue.length) queue = Arrays.copyOf(queue, queue.length * 2);
+                    if (tail == queue.length) queue = scratch.queue = Arrays.copyOf(queue, queue.length * 2);
                     queue[tail++] = n;
                 }
             }

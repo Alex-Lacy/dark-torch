@@ -69,6 +69,39 @@ public class DarkSheep extends Sheep {
         return level.getEntitiesOfClass(DarkCreeper.class, getBoundingBox().inflate(CAP_RADIUS), c -> c.getType() == type).size();
     }
 
+    /** The creepers this sheep spawned (saved with it); dead, despawned and unloaded ones are dropped as they're found. */
+    private final java.util.List<java.util.UUID> offspring = new java.util.ArrayList<>();
+
+    /** How many of this sheep's creepers are alive and loaded, wherever they wandered. */
+    public int livingOffspring(ServerLevel level) {
+        offspring.removeIf(id -> {
+            var e = level.getEntity(id);
+            return e == null || !e.isAlive();
+        });
+        return offspring.size();
+    }
+
+    /** Sheep-spawned creepers of this sheep's kind within a radius (natural ones of the kind don't count). */
+    public int sheepCreepersNear(ServerLevel level, int radius) {
+        EntityType<?> type = creeper();
+        double r2 = (double) radius * radius;
+        return level.getEntitiesOfClass(DarkCreeper.class, getBoundingBox().inflate(radius),
+                c -> c.getType() == type && c.fromSheep() && c.distanceToSqr(this) <= r2).size();
+    }
+
+    @Override
+    protected void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput out) {
+        super.addAdditionalSaveData(out);
+        if (!offspring.isEmpty()) out.store("DarktorchOffspring", net.minecraft.core.UUIDUtil.CODEC.listOf(), java.util.List.copyOf(offspring));
+    }
+
+    @Override
+    protected void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput in) {
+        super.readAdditionalSaveData(in);
+        offspring.clear();
+        in.read("DarktorchOffspring", net.minecraft.core.UUIDUtil.CODEC.listOf()).ifPresent(offspring::addAll);
+    }
+
     /**
      * One spawn try (the timer, player and difficulty gates aside): up to {@link #SPAWN_TRIES} random spots
      * within 4 blocks across and 1 up or down. A spot needs room for the creeper, something with a top
@@ -78,6 +111,8 @@ public class DarkSheep extends Sheep {
     public DarkCreeper trySpawn(ServerLevel level) {
         int cap = darktorch.ModConfigs.SHEEP_SPAWNER_MAX_NEARBY.getAsInt();
         if (creepersNear(level) >= cap) return null;
+        if (livingOffspring(level) >= darktorch.ModConfigs.SHEEP_SPAWNER_MAX_OFFSPRING.getAsInt()) return null;
+        if (sheepCreepersNear(level, darktorch.ModConfigs.SHEEP_SPAWNER_AREA_RADIUS.getAsInt()) >= darktorch.ModConfigs.SHEEP_SPAWNER_AREA_CAP.getAsInt()) return null;
         var random = getRandom();
         net.minecraft.core.BlockPos base = blockPosition();
         for (int i = 0; i < SPAWN_TRIES; i++) {
@@ -92,7 +127,9 @@ public class DarkSheep extends Sheep {
             c.setPos(p.getX() + 0.5, p.getY(), p.getZ() + 0.5);
             c.setYRot(random.nextFloat() * 360f);
             if (!level.noCollision(c)) continue;
+            c.setFromSheep(true);
             level.addFreshEntity(c);
+            offspring.add(c.getUUID());
             return c;
         }
         return null;

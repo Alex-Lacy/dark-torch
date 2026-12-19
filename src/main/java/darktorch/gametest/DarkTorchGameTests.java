@@ -92,6 +92,10 @@ public final class DarkTorchGameTests {
         add(event, env, "soil_harvests_whole_cane", DarkTorchGameTests::soilCane);
         add(event, env, "soil_keeps_and_harvests_mangroves", 300, DarkTorchGameTests::soilMangrove);
         add(event, env, "soil_grows_and_harvests_fungi", 300, DarkTorchGameTests::soilFungus);
+        add(event, env, "standing_darkness_reshapes_round_new_walls", DarkTorchGameTests::standingDarknessReshapes);
+        add(event, env, "sheep_remember_their_creepers", DarkTorchGameTests::sheepOffspring);
+        add(event, env, "soil_bamboo_shoot_sprouts_in_the_dark", DarkTorchGameTests::soilBambooShoot);
+        add(event, env, "soil_harvests_dead_chorus", 200, DarkTorchGameTests::soilChorus);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -256,6 +260,67 @@ public final class DarkTorchGameTests {
         });
     }
 
+    /** A bamboo shoot on the soil sprouts beside a dark lantern, where vanilla wants light 9. (Soil audit 4.) */
+    static void soilBambooShoot(GameTestHelper helper) {
+        BlockPos soil = new BlockPos(1, 1, 1), shoot = soil.above(), lantern = new BlockPos(0, 1, 0);
+        helper.setBlock(soil, soilBlock());
+        helper.setBlock(lantern.below(), Blocks.STONE);
+        helper.setBlock(lantern, ModBlocks.DARK_LANTERN.get());
+        helper.setBlock(shoot, Blocks.BAMBOO_SAPLING);
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(shoot);
+        var random = net.minecraft.util.RandomSource.create(11L);
+        helper.runAfterDelay(3, () -> {
+            for (int i = 0; i < 600 && level.getBlockState(at).is(Blocks.BAMBOO_SAPLING); i++) level.getBlockState(at).randomTick(level, at, random);
+            check(helper, !level.getBlockState(at).is(Blocks.BAMBOO_SAPLING), "a bamboo shoot on the soil should sprout in the dark");
+            for (int y = 1; y < 3; y++) helper.setBlock(new BlockPos(1, y + 1, 1), Blocks.AIR);
+            helper.succeed();
+        });
+    }
+
+    /**
+     * A chorus flower on the soil grows into a plant, and once every flower in it is dead the whole plant
+     * comes down from the top, fruit and dead flowers piled on the soil. (Soil audit 5, Design's ruling.)
+     */
+    static void soilChorus(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos soilAt = helper.absolutePos(new BlockPos(1, 1, 1)).above(64), at = soilAt.above();
+        level.setBlock(soilAt, soilBlock().defaultBlockState(), 3);
+        level.setBlock(at, Blocks.CHORUS_FLOWER.defaultBlockState(), 3);
+        check(helper, level.getBlockState(at).canSurvive(level, at), "a chorus flower should be plantable on the soil");
+        var random = net.minecraft.util.RandomSource.create(5L);
+        // Random-tick every living flower, a round a tick, until the harvest takes the plant.
+        chorusRound(helper, level, soilAt, at, net.minecraft.util.RandomSource.create(5L), 0, false);
+    }
+
+    private static void chorusRound(GameTestHelper helper, net.minecraft.server.level.ServerLevel level, BlockPos soilAt, BlockPos at,
+            net.minecraft.util.RandomSource random, int round, boolean grew) {
+        java.util.List<BlockPos> flowers = new java.util.ArrayList<>();
+        int plant = 0;
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-10, 0, -10), at.offset(10, 24, 10))) {
+            BlockState st = level.getBlockState(p);
+            if (st.is(Blocks.CHORUS_PLANT)) plant++;
+            if (st.is(Blocks.CHORUS_FLOWER)) flowers.add(p.immutable());
+        }
+        boolean nowGrew = grew || plant > 0;
+        if (nowGrew && plant == 0 && flowers.isEmpty()) {
+            check(helper, level.getBlockState(soilAt).is(soilBlock()), "the soil should still be soil");
+            int fruit = itemsOn(level, soilAt, net.minecraft.world.item.Items.CHORUS_FRUIT), dead = itemsOn(level, soilAt, Blocks.CHORUS_FLOWER.asItem());
+            check(helper, fruit + dead > 0, "the chorus plant's fruit and flowers should lie on the soil");
+            level.setBlock(soilAt, Blocks.AIR.defaultBlockState(), 3);
+            for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(soilAt).inflate(3))) e.discard();
+            helper.succeed();
+            return;
+        }
+        check(helper, round < 150, "the chorus plant should have died and come down, " + plant + " plant blocks and " + flowers.size() + " flowers left");
+        for (int k = 0; k < 20; k++)
+            for (BlockPos p : flowers) {
+                BlockState st = level.getBlockState(p);
+                if (st.is(Blocks.CHORUS_FLOWER)) st.randomTick(level, p, random);
+            }
+        helper.runAfterDelay(1, () -> chorusRound(helper, level, soilAt, at, random, round + 1, nowGrew));
+    }
+
     /** A plant that was only placed is never harvested. */
     static void soilPoppy(GameTestHelper helper) {
         BlockPos soil = new BlockPos(1, 1, 1), flower = soil.above();
@@ -340,6 +405,12 @@ public final class DarkTorchGameTests {
         level.setBlock(oak.below(), soilBlock().defaultBlockState(), 3);
         level.setBlock(oak, Blocks.OAK_SAPLING.defaultBlockState(), 3);
         level.setBlock(stone, Blocks.STONE.defaultBlockState(), 3);
+        // A fence and a pane beside the sapling: a log appearing next to them reshapes them, but they aren't the tree's.
+        BlockPos fence = oak.east(), pane = oak.west();
+        level.setBlock(fence.below(), Blocks.STONE.defaultBlockState(), 3);
+        level.setBlock(fence, Blocks.OAK_FENCE.defaultBlockState(), 3);
+        level.setBlock(pane.below(), Blocks.STONE.defaultBlockState(), 3);
+        level.setBlock(pane, Blocks.GLASS_PANE.defaultBlockState(), 3);
         boolean grewOak = net.minecraft.world.level.block.grower.TreeGrower.OAK.growTree(level, gen, oak, level.getBlockState(oak), random);
         // A dark oak from four saplings on soil, and one with a sapling on dirt.
         BlockPos[] square = {BlockPos.ZERO, new BlockPos(1, 0, 0), new BlockPos(0, 0, 1), new BlockPos(1, 0, 1)};
@@ -363,6 +434,8 @@ public final class DarkTorchGameTests {
                 check(helper, count(level, oak, BlockTags.LOGS) == 0 && count(level, oak, BlockTags.LEAVES) == 0, "the oak should be gone");
                 check(helper, itemsOn(level, oak.below(), Blocks.OAK_LOG.asItem()) >= 3, "oak logs should lie on the soil");
                 check(helper, level.getBlockState(stone).is(Blocks.STONE), "a stone in the canopy should never be broken");
+                check(helper, level.getBlockState(fence).is(Blocks.OAK_FENCE) && level.getBlockState(pane).is(Blocks.GLASS_PANE),
+                        "a fence and a pane beside the sapling should never be broken, found " + level.getBlockState(fence) + " / " + level.getBlockState(pane));
                 check(helper, count(level, dark, BlockTags.LOGS) == 0, "a dark oak from four soil saplings should be gone");
                 check(helper, count(level, mixed, BlockTags.LOGS) > 0, "a dark oak with a sapling on dirt should stay");
                 for (BlockPos o : square) {
@@ -619,6 +692,70 @@ public final class DarkTorchGameTests {
                 helper.succeed();
             });
         });
+    }
+
+    /**
+     * Darkness carried by something standing still (a sheep here; an armour stand or dropped item the same)
+     * reshapes when a wall goes up round it: a cell walled in on every side goes dark-free. (Audit H1.)
+     */
+    static void standingDarknessReshapes(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1)).above(28);
+        DarknessField field = DarknessField.of(level);
+        var sheep = ModEntities.DARK_SHEEP.get().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+        sheep.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        sheep.setNoAi(true);
+        sheep.setNoGravity(true);
+        level.addFreshEntity(sheep);
+        BlockPos target = BlockPos.containing(sheep.getX(), sheep.getY() + sheep.getBbHeight() * 0.5, sheep.getZ()).east(3);
+        helper.runAfterDelay(3, () -> {
+            int before = field.at(target);
+            check(helper, before >= 10, "three blocks from a dark sheep should hold about 11 darkness, held " + before);
+            for (var d : net.minecraft.core.Direction.values()) level.setBlock(target.relative(d), Blocks.STONE.defaultBlockState(), 3);
+            helper.runAfterDelay(4, () -> {
+                int after = field.at(target);
+                for (var d : net.minecraft.core.Direction.values()) level.setBlock(target.relative(d), Blocks.AIR.defaultBlockState(), 3);
+                sheep.discard();
+                check(helper, after == 0, "a cell walled in on every side should lose the standing sheep's darkness, held " + after);
+                helper.succeed();
+            });
+        });
+    }
+
+    /**
+     * A sheep remembers the creepers it spawned: with 4 of them alive it spawns no more, however far they
+     * wandered, and once one is gone it can spawn again. Its creepers are marked as sheep-spawned. (Rule 3.6b.)
+     */
+    static void sheepOffspring(GameTestHelper helper) {
+        var level = helper.getLevel();
+        for (int x = 0; x < 3; x++) for (int z = 0; z < 3; z++) helper.setBlock(new BlockPos(x, 0, z), Blocks.GLASS);
+        var sheep = helper.spawn(ModEntities.DARK_SHEEP.get(), new BlockPos(1, 1, 1));
+        sheep.setNoAi(true);
+        int max = darktorch.ModConfigs.SHEEP_SPAWNER_MAX_OFFSPRING.getAsInt();
+        java.util.List<darktorch.entity.DarkCreeper> kids = new java.util.ArrayList<>();
+        BlockPos away = helper.absolutePos(new BlockPos(1, 1, 1)).above(40).east(12);
+        for (int i = 0; i < 200 && kids.size() < max; i++) {
+            var c = sheep.trySpawn(level);
+            if (c == null) continue;
+            check(helper, c.fromSheep(), "a sheep's creeper should be marked as sheep-spawned");
+            c.setNoAi(true);
+            c.setNoGravity(true);
+            // Wander off, out of the 8-block box: only the sheep's own memory should hold it back now.
+            c.teleportTo(away.getX() + 0.5 + kids.size() * 2, away.getY(), away.getZ() + 0.5);
+            kids.add(c);
+        }
+        check(helper, kids.size() == max, "the sheep should manage " + max + " creepers, managed " + kids.size());
+        check(helper, sheep.livingOffspring(level) == max, "the sheep should know of " + max + " living creepers, knows " + sheep.livingOffspring(level));
+        darktorch.entity.DarkCreeper extra = null;
+        for (int i = 0; i < 60 && extra == null; i++) extra = sheep.trySpawn(level);
+        check(helper, extra == null, "with " + max + " of its creepers alive, the sheep shouldn't spawn another");
+        kids.get(0).discard();
+        darktorch.entity.DarkCreeper again = null;
+        for (int i = 0; i < 60 && again == null; i++) again = sheep.trySpawn(level);
+        check(helper, again != null, "once one of its creepers is gone, the sheep should spawn again");
+        for (var c : kids) c.discard();
+        if (again != null) again.discard();
+        helper.succeed();
     }
 
     /** Dark sheep spawn dark creepers on any surface (glass here), up to the cap near them. (Rule 3.) */
