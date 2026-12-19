@@ -20,7 +20,7 @@ abstract class ModelBlockRendererMixin {
             target = "Lnet/minecraft/client/renderer/block/BlockQuadOutput;put(FFFLnet/minecraft/client/resources/model/geometry/BakedQuad;Lcom/mojang/blaze3d/vertex/QuadInstance;)V"))
     private void darktorch$abyss(BlockQuadOutput output, float x, float y, float z, BakedQuad quad, QuadInstance instance, Operation<Void> original,
                                  @Local(argsOnly = true) BlockState state, @Local(argsOnly = true) BlockPos pos) {
-        Abyss.shade(instance, state, pos);
+        Abyss.shade(instance, state, pos, quad.direction());
         original.call(output, x, y, z, quad, instance);
     }
 }

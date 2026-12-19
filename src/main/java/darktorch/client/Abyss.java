@@ -48,38 +48,52 @@ public final class Abyss {
         return Math.max(0f, Math.min(1f, (depth - 1) / 4f));
     }
 
+    /** Tints for a wearer who sees through abyssal darkness: faces in range, and in a core (depth 4 or more). */
+    private static final float[] SEEN_RANGE = {0.62f, 0.52f, 0.78f}, SEEN_CORE = {0.40f, 0.32f, 0.55f};
+    private static final float[] KEEP_ALL = {1f, 1f, 1f};
+
     /**
-     * How much of its colour a block's faces keep (1 outside every core, 0 deep inside). Abyssal sources
-     * themselves keep theirs; they render emissive, so the rim glows.
+     * How much of each colour channel a block face keeps (1 outside every core, 0 deep inside), read from the
+     * cell the face looks into: a one-block wall or roof over a core keeps its outside face. A face with no
+     * direction reads the block's own cell. Abyssal sources themselves keep theirs; they render emissive, so
+     * the rim glows. Someone who sees through the darkness gets a violet tint instead, so they still see where
+     * it is.
      */
-    public static float keep(BlockState state, BlockPos pos) {
+    public static float[] keep(BlockState state, BlockPos pos, net.minecraft.core.Direction face) {
         DarknessField field = DarknessField.client();
-        if (field == null || field.isEmpty() || Absorption.isAbyssal(state)) return 1f;
+        if (field == null || field.isEmpty() || Absorption.isAbyssal(state)) return KEEP_ALL;
         // A micro sun always shows, burning in the black, though it lights nothing inside a core.
-        if (state.getBlock() instanceof darktorch.block.MicroSunBlock) return 1f;
+        if (state.getBlock() instanceof darktorch.block.MicroSunBlock) return KEEP_ALL;
         int x = pos.getX(), y = pos.getY(), z = pos.getZ();
-        // Solid blocks hold no darkness themselves (it stops at them), so look at the air around them too.
+        if (face != null) {
+            x += face.getStepX();
+            y += face.getStepY();
+            z += face.getStepZ();
+        }
         int depth = field.abyssAt(x, y, z);
-        depth = Math.max(depth, field.abyssAt(x + 1, y, z));
-        depth = Math.max(depth, field.abyssAt(x - 1, y, z));
-        depth = Math.max(depth, field.abyssAt(x, y + 1, z));
-        depth = Math.max(depth, field.abyssAt(x, y - 1, z));
-        depth = Math.max(depth, field.abyssAt(x, y, z + 1));
-        depth = Math.max(depth, field.abyssAt(x, y, z - 1));
-        return 1f - blackness(seen(depth));
+        int seen = seen(depth);
+        if (seen > 0) {
+            float k = 1f - blackness(seen);
+            return k >= 1f ? KEEP_ALL : new float[] {k, k, k};
+        }
+        if (immune >= 1) {
+            if (depth >= 4) return SEEN_CORE;
+            if (field.inAbyssalRange(x, y, z)) return SEEN_RANGE;
+        }
+        return KEEP_ALL;
     }
 
     /** Scales the colour channels of a packed colour with alpha in the top byte, leaving alpha alone. */
-    public static int scale(int colour, float keep) {
-        if (keep >= 1f) return colour;
-        int a = Math.round(((colour >> 16) & 255) * keep), b = Math.round(((colour >> 8) & 255) * keep), c = Math.round((colour & 255) * keep);
+    public static int scale(int colour, float[] keep) {
+        if (keep == KEEP_ALL) return colour;
+        int a = Math.round(((colour >> 16) & 255) * keep[0]), b = Math.round(((colour >> 8) & 255) * keep[1]), c = Math.round((colour & 255) * keep[2]);
         return (colour & 0xFF000000) | (a << 16) | (b << 8) | c;
     }
 
     /** Vanilla chunk meshing: called for every block quad. */
-    public static void shade(QuadInstance quad, BlockState state, BlockPos pos) {
-        float keep = keep(state, pos);
-        if (keep >= 1f) return;
+    public static void shade(QuadInstance quad, BlockState state, BlockPos pos, net.minecraft.core.Direction face) {
+        float[] keep = keep(state, pos, face);
+        if (keep == KEEP_ALL) return;
         for (int i = 0; i < 4; i++) quad.setColor(i, scale(quad.getColor(i), keep));
     }
 }
