@@ -153,3 +153,5 @@ grep:net/minecraft/world/entity/Entity:chunkPosition|getEyePosition
 grep:net/minecraft/client/DeltaTracker:getGameTimeDeltaPartialTick
 grep:net/neoforged/neoforge/client/event/ViewportEvent:getCamera|getPartialTick
 mfull:net/minecraft/client/multiplayer/ClientPacketListener:setValuesFromPositionPacket
+grep:net/minecraft/client/gui/Gui:getChat
+grep:net/minecraft/client/Minecraft:public final net.minecraft.client.gui.Gui|Gui gui

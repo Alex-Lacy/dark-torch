@@ -44,14 +44,49 @@ public final class Abyss {
         GENERATORS.register("abyss", () -> AbyssGenerator.CODEC);
     }
 
+    /** The Abyss never sends or simulates more than this many chunks round a player: the fog hides anything further. */
+    public static final int VIEW_DISTANCE = 8;
+
     /** How far ahead of a veil the far side's chunks are loaded, and how wide. */
-    public static final int PRELOAD = 256, PRELOAD_RADIUS = 4;
+    public static final int PRELOAD = Slabs.VEIL_HALF + 80, PRELOAD_RADIUS = VIEW_DISTANCE + 1;
 
     public static void register(IEventBus modBus, IEventBus gameBus) {
         GENERATORS.register(modBus);
         AbyssProbe.register(gameBus);
         gameBus.addListener(Abyss::tick);
         gameBus.addListener(Abyss::commands);
+        gameBus.addListener(Abyss::noBreaking);
+        gameBus.addListener(Abyss::noPlacing);
+        gameBus.addListener(Abyss::levelLoad);
+    }
+
+    private static void levelLoad(net.neoforged.neoforge.event.level.LevelEvent.Load event) {
+        if (event.getLevel() instanceof ServerLevel level && level.dimension() == LEVEL) capView(level);
+    }
+
+    /** Called on load and each second, in case the server's own view distance is changed while it runs. */
+    private static void capView(ServerLevel level) {
+        var server = level.getServer();
+        int view = Math.min(VIEW_DISTANCE, server.getPlayerList().getViewDistance());
+        int sim = Math.min(VIEW_DISTANCE, server.getPlayerList().getSimulationDistance());
+        level.getChunkSource().setViewDistance(view);
+        level.getChunkSource().setSimulationDistance(sim);
+    }
+
+    // ---- The core of the veil: nothing built or broken there ----
+
+    private static boolean inCore(net.minecraft.world.level.LevelAccessor level, net.minecraft.core.BlockPos pos) {
+        if (!(level instanceof Level l) || l.dimension() != LEVEL) return false;
+        int slab = Slabs.slabAt(pos.getX(), pos.getZ());
+        return slab >= 0 && Slabs.inCore(slab, pos.getY() + 0.5);
+    }
+
+    private static void noBreaking(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent event) {
+        if (inCore(event.getLevel(), event.getPos())) event.setCanceled(true);
+    }
+
+    private static void noPlacing(net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent event) {
+        if (inCore(event.getLevel(), event.getPos())) event.setCanceled(true);
     }
 
     // ---- The veil ----
@@ -62,8 +97,16 @@ public final class Abyss {
     private static void tick(LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel level) || level.dimension() != LEVEL) return;
         boolean preload = level.getGameTime() % 20 == 0;
+        if (preload) capView(level);
         List<Entity> crossing = new ArrayList<>();
+        List<Entity> lost = new ArrayList<>();
         for (Entity e : level.getAllEntities()) {
+            // Arrows and other projectiles vanish in the whiteout instead of hanging at the seam.
+            if (e instanceof net.minecraft.world.entity.projectile.Projectile) {
+                int s = Slabs.slabAt((long) Math.floor(e.getX()), (long) Math.floor(e.getZ()));
+                if (s >= 0 && Slabs.inCore(s, e.getY())) lost.add(e);
+                continue;
+            }
             if (e.isPassenger() || !(e instanceof Player || e instanceof ItemEntity || e.hasControllingPassenger() || hasPlayerPassenger(e))) continue;
             int slab = Slabs.slabAt((long) Math.floor(e.getX()), (long) Math.floor(e.getZ()));
             if (slab < 0) continue;
@@ -76,6 +119,7 @@ public final class Abyss {
             }
         }
         for (Entity e : crossing) cross(level, e);
+        for (Entity e : lost) e.discard();
     }
 
     private static boolean hasPlayerPassenger(Entity e) {
@@ -109,6 +153,8 @@ public final class Abyss {
                 .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("enter").executes(c -> enter(c.getSource(), 0))
                         .then(Commands.argument("slab", IntegerArgumentType.integer(0, Slabs.COUNT - 1)).executes(c -> enter(c.getSource(), IntegerArgumentType.getInteger(c, "slab")))))
+                .then(Commands.literal("veil").executes(c -> veil(c.getSource(), 0))
+                        .then(Commands.argument("slab", IntegerArgumentType.integer(0, Slabs.COUNT - 2)).executes(c -> veil(c.getSource(), IntegerArgumentType.getInteger(c, "slab")))))
                 .then(Commands.literal("where").executes(c -> where(c.getSource())))));
     }
 
@@ -126,13 +172,30 @@ public final class Abyss {
         return 1;
     }
 
+    /** Puts you just above the cloud at the bottom of a slab (below the lowest island), over the slab's centre, to fall, fly or hover through. */
+    private static int veil(CommandSourceStack source, int slab) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        ServerLevel abyss = source.getServer().getLevel(LEVEL);
+        if (abyss == null) {
+            source.sendFailure(Component.literal("The Abyss dimension isn't loaded."));
+            return 0;
+        }
+        double y = Slabs.DOWN_AT + Slabs.VEIL_HALF + 14;
+        Vec3 dest = new Vec3(Slabs.realX(slab, 0) + 0.5, y, Slabs.realZ(slab, 0) + 0.5);
+        player.teleport(new TeleportTransition(abyss, dest, Vec3.ZERO, player.getYRot(), 30f, TeleportTransition.DO_NOTHING));
+        source.sendSuccess(() -> Component.literal("Above the veil at the bottom of slab " + slab + ". The cloud starts 14 blocks down, the whiteout "
+                + (Slabs.RAMP + 14) + ", and you cross " + (Slabs.VEIL_HALF + 14) + " blocks down."), false);
+        return 1;
+    }
+
     private static int where(CommandSourceStack source) {
         Vec3 p = source.getPosition();
         long x = (long) Math.floor(p.x), z = (long) Math.floor(p.z);
         int slab = Slabs.slabAt(x, z);
         String text = slab < 0 ? "Off the slab grid."
-                : String.format("Slab %d of %d. Real %d %.1f %d, virtual %d %.1f %d, depth %d. Crossing down below y %d, up above y %d.",
-                        slab, Slabs.COUNT, x, p.y, z, Slabs.virtualX(x), p.y, Slabs.virtualZ(z), Slabs.depth(slab, p.y), Slabs.DOWN_AT, Slabs.UP_AT);
+                : String.format("Slab %d of %d. Real %d %.1f %d, virtual %d %.1f %d, depth %d, %.0f blocks from a crossing, cloud %.0f%%. Crossing down below y %d, up above y %d.",
+                        slab, Slabs.COUNT, x, p.y, z, Slabs.virtualX(x), p.y, Slabs.virtualZ(z), Slabs.depth(slab, p.y), Slabs.fromSeam(slab, p.y),
+                        Slabs.cloud(slab, p.y) * 100, Slabs.DOWN_AT, Slabs.UP_AT);
         source.sendSuccess(() -> Component.literal(text), false);
         return 1;
     }

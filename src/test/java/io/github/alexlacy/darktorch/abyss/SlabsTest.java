@@ -61,4 +61,19 @@ class SlabsTest {
             assertTrue(inPrev > Slabs.LAND_MAX_Y || inPrev < Slabs.LAND_MIN_Y);
         }
     }
+
+    @Test
+    void theCloudIsTheSameEitherSideOfACrossing() {
+        for (int slab = 0; slab < 5; slab++) {
+            for (double off = -0.9; off <= 200; off += 3.7) {
+                double above = Slabs.DOWN_AT + off, below = above + Slabs.PERIOD;
+                assertEquals(Slabs.cloud(slab, above), Slabs.cloud(slab + 1, below), 1e-6);
+            }
+            assertTrue(Slabs.inCore(slab, Slabs.DOWN_AT + 0.5));
+            assertTrue(Slabs.inCore(slab + 1, Slabs.UP_AT + 0.5), "hovering at the way back up is in the core too");
+            assertEquals(0f, Slabs.cloud(slab, Slabs.LAND_MIN_Y), 1e-6);
+            assertEquals(0f, Slabs.cloud(slab + 1, Slabs.LAND_MAX_Y), 1e-6);
+        }
+        assertEquals(0f, Slabs.cloud(0, Slabs.MAX_Y - 10), 1e-6);
+    }
 }
