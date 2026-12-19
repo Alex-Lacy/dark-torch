@@ -21,6 +21,31 @@ public class VoidFogParticle extends SingleQuadParticle {
     private final double turn;
     private final float size;
     private final SpriteSet sprites;
+    /** Set just before the wearer's own first-person shroud adds a billow (client thread), and cleared after: see {@link #following}. */
+    static net.minecraft.world.entity.Entity nextFollow;
+    static float nextScale = 1f, nextAlpha = FULL_ALPHA;
+    static final float FULL_ALPHA = 0.92f;
+    /** The entity this billow circles as it moves (your own shroud walks with you), or null to circle where it was born. */
+    private final net.minecraft.world.entity.Entity follow;
+    private final float peak;
+    private final double offY;
+
+    /**
+     * Adds a billow that circles an entity wherever it goes, at a scale and peak opacity of its own: the
+     * thin ring an abyssal wearer sees of their own shroud.
+     */
+    static void following(ClientLevel level, net.minecraft.world.entity.Entity e, double x, double y, double z, double dx, double dz, float scale, float alpha) {
+        nextFollow = e;
+        nextScale = scale;
+        nextAlpha = alpha;
+        try {
+            level.addParticle(darktorch.ModParticles.VOID_FOG.get(), x, y, z, dx, 0, dz);
+        } finally {
+            nextFollow = null;
+            nextScale = 1f;
+            nextAlpha = FULL_ALPHA;
+        }
+    }
 
     VoidFogParticle(ClientLevel level, double x, double y, double z, double dx, double dy, double dz, SpriteSet sprites, RandomSource random) {
         super(level, x, y, z, sprites.get(random));
@@ -37,7 +62,10 @@ public class VoidFogParticle extends SingleQuadParticle {
         this.hasPhysics = false;
         this.gravity = 0;
         this.lifetime = 60 + random.nextInt(40);
-        this.size = 0.9f + random.nextFloat() * 0.8f;
+        this.follow = nextFollow;
+        this.peak = nextAlpha;
+        this.offY = follow == null ? 0 : y - follow.getY();
+        this.size = (0.9f + random.nextFloat() * 0.8f) * nextScale;
         this.quadSize = size * 0.6f;
         this.rCol = 0.012f;
         this.gCol = 0.004f;
@@ -68,9 +96,11 @@ public class VoidFogParticle extends SingleQuadParticle {
         }
         float p = (float) this.age / this.lifetime;
         angle += turn;
-        this.setPos(cx + Math.cos(angle) * radius, cy + height + Math.sin(p * Mth.PI) * 0.15, cz + Math.sin(angle) * radius);
+        if (follow != null && follow.isAlive())
+            this.setPos(follow.getX() + Math.cos(angle) * radius, follow.getY() + offY + Math.sin(p * Mth.PI) * 0.1, follow.getZ() + Math.sin(angle) * radius);
+        else this.setPos(cx + Math.cos(angle) * radius, cy + height + Math.sin(p * Mth.PI) * 0.15, cz + Math.sin(angle) * radius);
         this.quadSize = size * (0.6f + 0.4f * Mth.sin(p * Mth.PI));
-        this.alpha = 0.92f * Mth.clamp(p * 5, 0, 1) * Mth.clamp((1 - p) * 4, 0, 1);
+        this.alpha = peak * Mth.clamp(p * 5, 0, 1) * Mth.clamp((1 - p) * 4, 0, 1);
         this.setSpriteFromAge(sprites);
     }
 

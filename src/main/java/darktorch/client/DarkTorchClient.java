@@ -210,6 +210,10 @@ public final class DarkTorchClient {
         return false;
     }
 
+    /** Your own shroud in first person: chance per abyssal piece per tick, ring radius, height above the feet, billow size and peak opacity. */
+    private static final float SELF_CHANCE = 0.07f, SELF_SCALE = 0.5f, SELF_ALPHA = 0.55f;
+    private static final double SELF_RING_MIN = 1.2, SELF_RING_MAX = 1.7, SELF_HEIGHT = 0.25;
+
     /**
      * Abyssal armor wraps its wearer in a shroud of black fog, thicker with each abyssal piece. Round your
      * own player it keeps low and back from the eyes, so it never fills the view.
@@ -217,6 +221,17 @@ public final class DarkTorchClient {
     private static void shroud(Minecraft mc, ClientLevel level, LivingEntity e, int abyssalPieces) {
         var random = level.getRandom();
         boolean self = e == mc.player && mc.options.getCameraType().isFirstPerson();
+        if (self) {
+            // Your own shroud, seen from inside: a thin, see-through ring low round your feet that walks with
+            // you, so looking level the view is clear. Everyone else (and you in third person) sees the full cloud.
+            if (random.nextFloat() >= SELF_CHANCE * abyssalPieces) return;
+            double sr = SELF_RING_MIN + random.nextDouble() * (SELF_RING_MAX - SELF_RING_MIN);
+            double st = random.nextDouble() * Math.PI * 2;
+            double sx = sr * Math.cos(st), sz = sr * Math.sin(st);
+            VoidFogParticle.following(level, e, e.getX() + sx, e.getY() + random.nextDouble() * SELF_HEIGHT, e.getZ() + sz, sx, sz, SELF_SCALE, SELF_ALPHA);
+            if (random.nextFloat() < 0.5f) VoidMotes.vortex(level, random, 4 + abyssalPieces * 2, e.getX(), e.getY() + e.getBbHeight() * 0.5, e.getZ());
+            return;
+        }
         if (random.nextFloat() >= 0.18f * abyssalPieces) return;
         double r = (self ? 1.3 : 0.5) + random.nextDouble() * 0.7;
         double theta = random.nextDouble() * Math.PI * 2;
