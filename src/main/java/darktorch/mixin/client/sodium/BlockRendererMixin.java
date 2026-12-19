@@ -49,7 +49,11 @@ abstract class BlockRendererMixin {
         try {
             MethodHandle h = darktorch$nominalFace;
             if (h == null) {
-                h = MethodHandles.publicLookup().findVirtual(quad.getClass(), "getNominalFace", MethodType.methodType(Direction.class))
+                // The quad's own class may not be public: look the method up on the first public class above it.
+                Class<?> c = quad.getClass();
+                while (c != null && !java.lang.reflect.Modifier.isPublic(c.getModifiers())) c = c.getSuperclass();
+                if (c == null) return null;
+                h = MethodHandles.publicLookup().findVirtual(c, "getNominalFace", MethodType.methodType(Direction.class))
                         .asType(MethodType.methodType(Direction.class, Object.class));
                 darktorch$nominalFace = h;
             }
