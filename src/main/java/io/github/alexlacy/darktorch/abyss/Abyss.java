@@ -49,6 +49,7 @@ public final class Abyss {
 
     public static void register(IEventBus modBus, IEventBus gameBus) {
         GENERATORS.register(modBus);
+        AbyssProbe.register(gameBus);
         gameBus.addListener(Abyss::tick);
         gameBus.addListener(Abyss::commands);
     }

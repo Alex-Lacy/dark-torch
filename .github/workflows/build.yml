@@ -73,8 +73,13 @@ jobs:
           mkdir -p mods && cp "../$JAR" mods/
           echo 'eula=true' > eula.txt
           printf 'online-mode=false\nmax-tick-time=-1\nlevel-seed=20261127\n' > server.properties
+          # Abyss prototype branch: measure the Abyss once the server is up (see AbyssProbe), and wait for it to finish.
+          echo '-Ddarktorch.abyssprobe=true' >> user_jvm_args.txt
           # Start, wait for the world to finish loading, then stop cleanly.
-          (sleep 1; while ! grep -q 'Done (' logs/latest.log 2>/dev/null; do sleep 2; done; echo stop) | timeout 10m ./run.sh nogui > server.log 2>&1 || true
+          (sleep 1; while ! grep -q 'Done (' logs/latest.log 2>/dev/null; do sleep 2; done
+           for i in $(seq 1 150); do grep -qE 'ABYSS probe (done|failed)' logs/latest.log 2>/dev/null && break; sleep 2; done; echo stop) | timeout 10m ./run.sh nogui > server.log 2>&1 || true
+          grep -E 'ABYSS' server.log || true
+          if grep -q 'ABYSS probe failed' server.log; then exit 1; fi
           grep -E 'Loading [0-9]+ mods|darktorch|Dark Torch' server.log | head -10
           if grep -qiE 'Mixin.*(fail|error)|InvalidInjectionException|Exception in server tick' server.log; then grep -iE -B2 -A20 'mixin|Exception' server.log | head -80; exit 1; fi
           grep -q 'Done (' server.log || { tail -80 server.log; exit 1; }
