@@ -75,8 +75,12 @@ public final class DarknessField {
     /** Abyssal range bits per section (see SectionDarkness.range). */
     private final Long2ObjectOpenHashMap<long[]> ranges = new Long2ObjectOpenHashMap<>();
     private final LongOpenHashSet dirtySources = new LongOpenHashSet();
-    /** In the order they went dirty, so under the merge budget the oldest go first and none starves. */
-    private final it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet dirtySections = new it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet();
+    private final LongOpenHashSet dirtySections = new LongOpenHashSet();
+    /**
+     * Sections dirtied only by moving sources (a herd stepping about), merged under a time budget, oldest
+     * first so none starves. Block, zone and chunk changes go in dirtySections and are merged at once.
+     */
+    private final it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet movedSections = new it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet();
     /** Moving sources, by entity id: dark mobs, armour wearers, held and dropped dark items (both sides). */
     private final Int2ObjectOpenHashMap<DarkCube> carried = new Int2ObjectOpenHashMap<>();
     /** Moving sources whose surroundings changed (a wall, a chunk loading): re-flooded when next carried, even standing still. */
@@ -239,10 +243,10 @@ public final class DarknessField {
         carryBudget--;
         carryWaits.remove(id);
         staleCarried.remove(id);
-        if (old != null) markSections(old);
+        if (old != null) markMoved(old);
         DarkCube c = DarkCube.compute(x, y, z, strength, core, this::opacity).withAbyss(core, range);
         carried.put(id, c);
-        markSections(c);
+        markMoved(c);
         anySources = true;
     }
 
@@ -292,7 +296,7 @@ public final class DarknessField {
         while (it.hasNext()) {
             var e = it.next();
             if (!keep.contains(e.getIntKey())) {
-                markSections(e.getValue());
+                markMoved(e.getValue());
                 staleCarried.remove(e.getIntKey());
                 carryWaits.remove(e.getIntKey());
                 it.remove();
@@ -308,7 +312,7 @@ public final class DarknessField {
         Long packed;
         while ((packed = unloaded.poll()) != null) dropChunk((int) (packed >> 32), (int) (long) packed);
         while ((packed = changed.poll()) != null) applyChange(BlockPos.of(packed), reshaped.remove(packed));
-        if (dirtySources.isEmpty() && dirtySections.isEmpty()) return new LongOpenHashSet();
+        if (dirtySources.isEmpty() && dirtySections.isEmpty() && movedSections.isEmpty()) return new LongOpenHashSet();
 
         // Refills are spread over ticks when there are many (a big build or blast beside a crowd of sources),
         // so one tick never stalls: what doesn't fit in the budget waits for the next.
@@ -326,30 +330,43 @@ public final class DarknessField {
             if (System.nanoTime() > deadline) break;
         }
 
-        // Merging is spread over ticks too: a big herd stepping about can dirty dozens of sections a tick,
-        // and each merge visits every source touching it. What doesn't fit waits for the next tick.
         LongOpenHashSet changedSections = new LongOpenHashSet();
-        long mergeDeadline = System.nanoTime() + MERGE_BUDGET_NANOS;
         LongIterator st = dirtySections.iterator();
         while (st.hasNext()) {
-            if (!changedSections.isEmpty() && System.nanoTime() > mergeDeadline) break;
             long key = st.nextLong();
-            st.remove();
+            movedSections.remove(key);
             changedSections.add(key);
-            int sx = SectionPos.x(key), sy = SectionPos.y(key), sz = SectionPos.z(key);
-            List<DarkCube> touching = touching(sx, sy, sz);
-            byte[] merged = SectionDarkness.merge(sx, sy, sz, touching);
-            if (!zones.isEmpty()) merged = SectionDarkness.addZones(merged, sx, sy, sz, zones.values());
-            if (merged == null) sections.remove(key);
-            else sections.put(key, merged);
-            long[] range = merged == null ? null : SectionDarkness.range(sx, sy, sz, touching, zones.values());
-            if (range == null) ranges.remove(key);
-            else ranges.put(key, range);
+            merge(key);
+        }
+        dirtySections.clear();
+        // Moving sources are spread over ticks: a big herd stepping about can dirty dozens of sections a tick,
+        // and each merge visits every source touching it. What doesn't fit waits for the next tick.
+        long mergeDeadline = System.nanoTime() + MERGE_BUDGET_NANOS;
+        LongIterator mt = movedSections.iterator();
+        while (mt.hasNext()) {
+            if (!changedSections.isEmpty() && System.nanoTime() > mergeDeadline) break;
+            long key = mt.nextLong();
+            mt.remove();
+            changedSections.add(key);
+            merge(key);
         }
         snapshot = sections.isEmpty() ? Long2ObjectMaps.emptyMap() : new Long2ObjectOpenHashMap<>(sections);
         rangeSnapshot = ranges.isEmpty() ? Long2ObjectMaps.emptyMap() : new Long2ObjectOpenHashMap<>(ranges);
         suns = zones.values().stream().filter(zn -> zn.sun).toArray(Zone[]::new);
         return changedSections;
+    }
+
+    /** Rebuilds one section's darkness and abyssal range from every source and zone touching it. */
+    private void merge(long key) {
+        int sx = SectionPos.x(key), sy = SectionPos.y(key), sz = SectionPos.z(key);
+        List<DarkCube> touching = touching(sx, sy, sz);
+        byte[] merged = SectionDarkness.merge(sx, sy, sz, touching);
+        if (!zones.isEmpty()) merged = SectionDarkness.addZones(merged, sx, sy, sz, zones.values());
+        if (merged == null) sections.remove(key);
+        else sections.put(key, merged);
+        long[] range = merged == null ? null : SectionDarkness.range(sx, sy, sz, touching, zones.values());
+        if (range == null) ranges.remove(key);
+        else ranges.put(key, range);
     }
 
     /** Time per tick for refilling shadows that walls reshaped (the rest carries over). */
@@ -516,6 +533,13 @@ public final class DarknessField {
         if (col == null) return;
         List<Long> gone = new ArrayList<>(col);
         for (long p : gone) markSections(remove(p));
+    }
+
+    private void markMoved(DarkCube c) {
+        for (int sx = c.minX() >> 4; sx <= c.maxX() >> 4; sx++)
+            for (int sy = c.minY() >> 4; sy <= c.maxY() >> 4; sy++)
+                for (int sz = c.minZ() >> 4; sz <= c.maxZ() >> 4; sz++)
+                    movedSections.add(SectionPos.asLong(sx, sy, sz));
     }
 
     private void markSections(DarkCube c) {
