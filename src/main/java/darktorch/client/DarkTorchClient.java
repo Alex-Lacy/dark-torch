@@ -392,7 +392,10 @@ public final class DarkTorchClient {
                 holding.add(e.getId());
                 carried++;
                 BlockPos at = BlockPos.containing(e.getX(), e.getY() + e.getBbHeight() * 0.5, e.getZ());
-                field.carry(e.getId(), at.getX(), at.getY(), at.getZ(), strength, core, abyssal);
+                // Someone who sees through the darkness gets a violet tint where it is, but not round their own
+                // feet: their own armour's range is left out on their screen, so the tint shows only the world's darkness.
+                boolean range = abyssal && !(e == mc.player && Abyss.seesThrough());
+                field.carry(e.getId(), at.getX(), at.getY(), at.getZ(), strength, core, range);
             }
             boolean halo = darktorch.endgame.Worn.has(mc.player, darktorch.endgame.Endgame.ABYSSAL_HALO.get(), net.minecraft.world.entity.EquipmentSlot.HEAD);
             Abyss.setImmune(halo ? 2 : DarkArmor.setTier(mc.player) == DarkArmor.ABYSSAL ? 1 : 0);

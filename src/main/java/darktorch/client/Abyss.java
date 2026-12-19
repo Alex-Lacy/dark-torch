@@ -25,6 +25,11 @@ public final class Abyss {
         return immune >= 1 && depth < darktorch.core.Zone.PIERCING ? 0 : depth;
     }
 
+    /** True if the local player sees through abyssal darkness (full abyssal set or the halo). */
+    public static boolean seesThrough() {
+        return immune >= 1;
+    }
+
     /** Called each client tick; re-meshes the world when the full abyssal set goes on or comes off. */
     public static void setImmune(int now) {
         if (now == immune) return;
@@ -49,7 +54,7 @@ public final class Abyss {
     }
 
     /** Tints for a wearer who sees through abyssal darkness: faces in range, and in a core (depth 4 or more). */
-    private static final float[] SEEN_RANGE = {0.62f, 0.52f, 0.78f}, SEEN_CORE = {0.40f, 0.32f, 0.55f};
+    private static final float[] SEEN_RANGE = {0.82f, 0.76f, 0.92f}, SEEN_CORE = {0.50f, 0.42f, 0.66f};
     private static final float[] KEEP_ALL = {1f, 1f, 1f};
 
     /**
