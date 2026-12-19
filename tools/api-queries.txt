@@ -105,3 +105,6 @@ grep:net/minecraft/world/level/block/state/BlockBehaviour$BlockStateBase:public 
 grep:net/minecraft/world/item/BoneMealItem:static
 grep:net/minecraft/world/level/block/SaplingBlock:public|protected
 mfull:net/minecraft/world/level/block/ChorusFlowerBlock:placeDeadFlower
+grep:net/minecraft/client/resources/model/geometry/BakedQuad:public
+grep:net/caffeinemc/mods/sodium/client/render/chunk/compile/pipeline/BlockRenderer:bufferQuad|renderModel|private|protected
+grep:net/caffeinemc/mods/sodium/client/render/model/MutableQuadViewImpl:public .*[Ff]ace|lightFace|cullFace

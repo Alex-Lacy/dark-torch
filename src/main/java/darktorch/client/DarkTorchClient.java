@@ -102,6 +102,19 @@ public final class DarkTorchClient {
 
     /** Whether the camera is in abyssal range from something other than the player's own armour (set each tick). */
     private static volatile boolean inAbyssRange;
+    /** The darkness at the eye when in abyssal range (1 at the outermost block), for the blindness ramp across the dusk. */
+    private static volatile int rangeDark;
+
+    /** How blind abyssal range makes you, by the darkness at your eye: a ramp across the 3-block dusk, then full. */
+    static float rangeBlind(int dark) {
+        return switch (dark) {
+            case 0 -> 0f;
+            case 1 -> 0.35f;
+            case 2 -> 0.6f;
+            case 3 -> 0.85f;
+            default -> 1f;
+        };
+    }
 
     /** How far into a core the camera is (0..1), eased so the fog rolls in rather than snapping. */
     private static float inCore;
@@ -120,7 +133,8 @@ public final class DarkTorchClient {
             target = Math.min(1f, depth / 4f);
             // Anywhere in an abyssal source's range (not just its core) the dark closes in on you, unless
             // your abyssal set or halo lets you see through it.
-            if (inAbyssRange) target = 1f;
+            // ...ramping across the dusk at the rim (darkness 1, 2, 3 there), black from 4 in.
+            if (inAbyssRange) target = Math.max(target, rangeBlind(rangeDark));
             // Under dark water (or in dark lava) you see a couple of blocks into black.
             if (mc.player.isEyeInFluid(darktorch.DarkFluids.DARK_WATER_TYPE.get())
                     || mc.player.isEyeInFluid(darktorch.DarkFluids.DARK_LAVA_TYPE.get())) target = Math.max(target, 0.8f);
@@ -383,8 +397,10 @@ public final class DarkTorchClient {
             boolean halo = darktorch.endgame.Worn.has(mc.player, darktorch.endgame.Endgame.ABYSSAL_HALO.get(), net.minecraft.world.entity.EquipmentSlot.HEAD);
             Abyss.setImmune(halo ? 2 : DarkArmor.setTier(mc.player) == DarkArmor.ABYSSAL ? 1 : 0);
             Vec3 eye = mc.player.getEyePosition();
+            int ex = (int) Math.floor(eye.x), ey = (int) Math.floor(eye.y), ez = (int) Math.floor(eye.z);
             inAbyssRange = !halo && DarkArmor.setTier(mc.player) != DarkArmor.ABYSSAL
-                    && field.inAbyssalRangeIgnoring((int) Math.floor(eye.x), (int) Math.floor(eye.y), (int) Math.floor(eye.z), mc.player.getId());
+                    && field.inAbyssalRangeIgnoring(ex, ey, ez, mc.player.getId());
+            rangeDark = inAbyssRange ? field.darknessIgnoring(ex, ey, ez, mc.player.getId()) : 0;
             shake(mc, level);
         }
         field.keepCarried(holding);
@@ -397,16 +413,25 @@ public final class DarkTorchClient {
      * violet motes drift along the outermost block of the range: inside that line no light counts, whatever
      * the dusk looks like. Sampled round the player, so it costs the same beside a torch or a singularity.
      */
+    /** Spots tried for a rim mote each tick round the player. */
+    private static final int RIM_SAMPLES = 96;
+
     private static void rimMotes(Minecraft mc, ClientLevel level, DarknessField field) {
         if (mc.player == null || field.isEmpty() || mc.isPaused()) return;
         Vec3 eye = mc.player.getEyePosition();
         var random = level.getRandom();
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        for (int i = 0; i < 32; i++) {
+        java.util.List<darktorch.core.Zone> corrupted = new java.util.ArrayList<>();
+        field.forEachZone(zn -> { if (zn.piercing) corrupted.add(zn); });
+        for (int i = 0; i < RIM_SAMPLES; i++) {
             double x = eye.x + (random.nextDouble() - 0.5) * 28, y = eye.y + (random.nextDouble() - 0.5) * 10, z = eye.z + (random.nextDouble() - 0.5) * 28;
             pos.set((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z));
             if (field.at(pos) != 1 || !field.inAbyssalRange(pos) || !level.getBlockState(pos).isAir()) continue;
-            level.addParticle(ModParticles.VOID_MOTE.get(), x, y, z, (random.nextDouble() - 0.5) * 1.6, 0.3 + random.nextDouble() * 0.6, (random.nextDouble() - 0.5) * 1.6);
+            boolean crimson = false;
+            for (darktorch.core.Zone zn : corrupted) if (zn.darkAt(pos.getX(), pos.getY(), pos.getZ()) > 0) crimson = true;
+            VoidMoteParticle.rim(level, x, y, z, crimson);
+            // A corrupted singularity's rim is twice as dense.
+            if (crimson) VoidMoteParticle.rim(level, x + random.nextDouble() - 0.5, y + random.nextDouble() - 0.5, z + random.nextDouble() - 0.5, true);
         }
     }
 

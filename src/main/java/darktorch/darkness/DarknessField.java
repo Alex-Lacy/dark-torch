@@ -272,6 +272,28 @@ public final class DarknessField {
         return false;
     }
 
+    /**
+     * The darkness at a position from everything but the moving source with the given id (game thread only):
+     * what the dusk at the rim of abyssal range is drawn from, without your own armour's darkness.
+     */
+    public int darknessIgnoring(int x, int y, int z, int ignoreId) {
+        int best = 0;
+        for (int cx = (x >> 4) - 1; cx <= (x >> 4) + 1; cx++) {
+            for (int cz = (z >> 4) - 1; cz <= (z >> 4) + 1; cz++) {
+                LongOpenHashSet col = byColumn.get(column(cx, cz));
+                if (col == null) continue;
+                LongIterator it = col.iterator();
+                while (it.hasNext()) {
+                    DarkCube c = sources.get(it.nextLong());
+                    if (c != null) best = Math.max(best, c.at(x, y, z));
+                }
+            }
+        }
+        for (Zone zn : zones.values()) if (!zn.sun) best = Math.max(best, zn.darkAt(x, y, z));
+        for (var e : carried.int2ObjectEntrySet()) if (e.getIntKey() != ignoreId) best = Math.max(best, e.getValue().at(x, y, z));
+        return best;
+    }
+
     /** Every abyssal source (game thread only). */
     public void forEachAbyssal(java.util.function.Consumer<DarkCube> action) {
         for (DarkCube c : sources.values()) if (c.abyssal) action.accept(c);
