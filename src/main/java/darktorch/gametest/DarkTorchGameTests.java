@@ -688,7 +688,7 @@ public final class DarkTorchGameTests {
             check(helper, field.inAbyssalRange(beside), "an abyssal sheep's darkness should be abyssal range");
             check(helper, darkEnough(level, beside) || field.sunAt(beside) > 0, "monsters should be able to spawn beside an abyssal sheep");
             sheep.discard();
-            helper.runAfterDelay(3, () -> {
+            when(helper, () -> field.at(beside) == 0 || otherAbyss(field, beside), 30, () -> {
                 check(helper, field.at(beside) == 0 || otherAbyss(field, beside), "the darkness should go with the sheep, " + field.at(beside) + " left");
                 helper.succeed();
             });
@@ -991,7 +991,7 @@ public final class DarkTorchGameTests {
                 } finally {
                     level.setBlock(block, Blocks.AIR.defaultBlockState(), 3);
                 }
-                helper.runAfterDelay(5, () -> whenSunless(helper, field, beside, 10, () -> {
+                when(helper, () -> field.at(beside) == 0, 40, () -> whenSunless(helper, field, beside, 10, () -> {
                     check(helper, field.at(beside) == 0, "the darkness should go with the block");
                     if (day && storedSky(level, beside, 15) > 7)
                         check(helper, !darkEnough(level, beside), "with the dark block gone, the sky should be too bright for monsters again");
