@@ -203,16 +203,34 @@ def draw_habit():
 
 
 def draw_limbs():
-    for u, bell_u, hand_u, seed in ((36, 68, 0, 81), (52, 92, 12, 87)):
-        arm = Box(u, 44, 4, 8, 4)
-        cloth(arm, ROBE, seed, base=4.2)
-        bell = Box(bell_u, 44, 5, 5, 7)
-        cloth(bell, ROBE, seed + 1, base=4.2, soak=0.4, runs=0.25)
-        bell.fill('bottom', lambda x, y: ROBE[1] if x in (0, 4) or y in (0, 6) else ROBE[0])
-        hand = Box(hand_u, 60, 3, 4, 3)
-        hand.fill('walls', lambda x, y: SKIN[2 if y == 0 else 3 if x % 3 == 0 else 4])
+    for u, sleeve_u, sag_u, hand_u, seed in ((36, 68, 84, 0, 81), (52, 92, 96, 12, 87)):
+        arm = Box(u, 44, 4, 6, 4)
+        cloth(arm, ROBE, seed, base=4.1, swing=0.6, runs=0.2)
+
+        # The sleeve's rows run from elbow to cuff. Raised, its front is the lit upper side and its back the wet underside.
+        sleeve = Box(sleeve_u, 44, 4, 6, 4)
+        fold = folds(sleeve.around, seed + 1)
+        sleeve.fill('walls', lambda x, y: pick(ROBE, 3.7 + fold[x] * 0.5 + (0.9 if y == 5 else 0) - (1.6 if x >= 12 else 0)))
+        for x, y0 in ((2, 2), (6, 1), (9, 3)):       # water running down to the cuff
+            for y in (y0, y0 + 1):
+                sleeve.put('walls', x, y, ROBE[y - y0 + 5])
+        sleeve.fill('top', ROBE[3])
+        sleeve.fill('bottom', lambda x, y: ROBE[0] if 0 < x < 3 and 0 < y < 3 else ROBE[4])
+
+        # The cloth sagging below the wrist: darkest along its lowest edge, where the water gathers and beads.
+        sag = Box(sag_u, 60, 4, 4, 2)
+        sag.fill('right', lambda x, y: ROBE[1 if x == 0 else 3])
+        sag.fill('left', lambda x, y: ROBE[1 if x == 1 else 3])
+        sag.fill('front', ROBE[2])
+        sag.fill('back', lambda x, y: ROBE[1 if x % 3 else 2])
+        for face in ('top', 'bottom'):
+            sag.fill(face, lambda x, y: ROBE[1 if y == 0 else 3])
+        sag.put('back', 1, 3, WATER[1])
+
+        hand = Box(hand_u, 60, 2, 2, 2)
+        hand.fill('walls', lambda x, y: SKIN[4 if y == 0 else 3])
         hand.fill('top', SKIN[2])
-        hand.fill('bottom', lambda x, y: SKIN[4 if x == 1 else 3])
+        hand.fill('bottom', lambda x, y: SKIN[3 if y == 0 else 4])
 
     for u, foot_u in ((24, 48), (36, 66)):
         leg = Box(u, 60, 3, 11, 3)

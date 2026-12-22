@@ -21,10 +21,12 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
  *       veil_front, veil_back, veil_right, veil_left
  *       halo            the ring of droplets: spin it with yRot
  *     scapular_front, scapular_back, cord
- *     right_arm
- *       grip            undoes the arm's turn, so that the ewer hangs upright
- *         ewer          zRot tips it: more pours, less rights it
- *     left_arm          its hand steadies the ewer from below
+ *     right_arm         upper arm, turning at the shoulder
+ *       right_forearm   sleeve and hand, turning at the elbow
+ *         grip          undoes the arm's turn, so that the ewer hangs upright
+ *           ewer        zRot tips it: more pours, less rights it
+ *     left_arm
+ *       left_forearm    its hand cradles the ewer from below
  *   skirt
  *   right_leg, left_leg
  * </pre>
@@ -119,19 +121,26 @@ public class SisterOfMercyModel extends EntityModel<LivingEntityRenderState> {
 
     private static void addArms(PartDefinition body) {
         PartDefinition rightArm = body.addOrReplaceChild("right_arm", CubeListBuilder.create()
-                .texOffs(36, 44).addBox(-3.0F, -2.0F, -2.0F, 4.0F, 8.0F, 4.0F)
-                .texOffs(68, 44).addBox(-3.5F, 4.0F, -2.5F, 5.0F, 5.0F, 7.0F)
-                .texOffs(0, 60).addBox(-2.5F, 8.0F, -1.5F, 3.0F, 4.0F, 3.0F),
-                PartPose.offsetAndRotation(-5.0F, 2.5F, 0.0F, -1.0F, -0.26F, 0.0F));
-        body.addOrReplaceChild("left_arm", CubeListBuilder.create()
-                .texOffs(52, 44).addBox(-1.0F, -2.0F, -2.0F, 4.0F, 8.0F, 4.0F)
-                .texOffs(92, 44).addBox(-1.5F, 4.0F, -2.5F, 5.0F, 5.0F, 7.0F)
-                .texOffs(12, 60).addBox(-0.5F, 8.0F, -1.5F, 3.0F, 4.0F, 3.0F),
-                PartPose.offsetAndRotation(5.0F, 2.5F, 0.0F, -0.72F, 0.42F, 0.0F));
+                .texOffs(36, 44).addBox(-2.0F, -2.0F, -2.0F, 4.0F, 6.0F, 4.0F),
+                PartPose.offsetAndRotation(-5.8F, 2.5F, 0.0F, -0.3F, 0.0F, 0.0F));
+        // The sleeve, the wet cloth sagging under it, and the hand.
+        PartDefinition rightForearm = rightArm.addOrReplaceChild("right_forearm", CubeListBuilder.create()
+                .texOffs(68, 44).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 6.0F, 4.0F, new CubeDeformation(0.25F))
+                .texOffs(84, 60).addBox(-2.0F, 2.0F, 2.0F, 4.0F, 4.0F, 2.0F)
+                .texOffs(0, 60).addBox(0.0F, 6.0F, -1.0F, 2.0F, 2.0F, 2.0F),
+                PartPose.offsetAndRotation(0.0F, 4.0F, 0.0F, -1.047F, -0.048F, 0.0F));
+        PartDefinition leftArm = body.addOrReplaceChild("left_arm", CubeListBuilder.create()
+                .texOffs(52, 44).addBox(-2.0F, -2.0F, -2.0F, 4.0F, 6.0F, 4.0F),
+                PartPose.offsetAndRotation(5.8F, 2.5F, 0.0F, -0.3F, 0.0F, 0.0F));
+        leftArm.addOrReplaceChild("left_forearm", CubeListBuilder.create()
+                .texOffs(92, 44).addBox(-2.0F, 0.0F, -2.0F, 4.0F, 6.0F, 4.0F, new CubeDeformation(0.25F))
+                .texOffs(96, 60).addBox(-2.0F, 2.0F, 2.0F, 4.0F, 4.0F, 2.0F)
+                .texOffs(12, 60).addBox(-2.0F, 6.0F, -1.0F, 2.0F, 2.0F, 2.0F),
+                PartPose.offsetAndRotation(0.0F, 4.0F, 0.0F, -0.63F, 0.22F, 0.0F));
 
-        // These angles are the inverse of the right arm's (-1.0, -0.26, 0.0). Change both together.
-        PartDefinition grip = rightArm.addOrReplaceChild("grip", CubeListBuilder.create(),
-                PartPose.offsetAndRotation(-1.0F, 10.5F, 0.0F, 1.0154F, 0.1394F, 0.2202F));
+        // These angles undo the right arm's and forearm's together. Change all three together.
+        PartDefinition grip = rightForearm.addOrReplaceChild("grip", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(1.0F, 7.0F, 0.0F, 1.3477F, 0.0241F, 0.0418F));
         // The hand closes round the handle, at the ewer's own zero point.
         grip.addOrReplaceChild("ewer", CubeListBuilder.create()
                 .texOffs(0, 100).addBox(2.5F, 0.0F, -2.5F, 5.0F, 4.0F, 5.0F, new CubeDeformation(0.2F))
