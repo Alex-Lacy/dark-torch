@@ -9,7 +9,7 @@ OUT = (Path(__file__).resolve().parents[1] /
 # UV origin and dimensions. Paired limbs and equal-sized drops share paint.
 BOXES = {
     "habit": (0, 0, 8, 10, 6),
-    "collar": (30, 0, 6, 1, 2),
+    "collar": (76, 0, 6, 2, 6),
     "bib": (30, 7, 6, 4, 1),
     "train": (52, 0, 10, 8, 1),
     "tail": (52, 11, 8, 2, 1),
@@ -39,7 +39,7 @@ def palette(colors):
     return [bytes.fromhex(c) + b"\xff" for c in colors.split()]
 
 
-blue = palette("10202c 172e40 203e54 2b5067 3b647b 507d90 75a9b5 b2e2e3")
+blue = palette("142635 1c3548 26465a 315972 436f84 598b9d 83b8c2 b2e2e3")
 white = palette("40596b 637f92 89a6b6 abc7d1 c5dce0 dbeae7 eff5eb fffdf0")
 skin = palette("472d29 744437 955c46 b77a59 d39871 e6b98c")
 metal = palette("412622 66301e 914622 bc692e de9443 f3bc63 ffe39a 549b8c")
@@ -99,24 +99,26 @@ def shade(key, face, x, y, w, h):
                 return blue[1 + (edge == 3)]
             level = [2, 5, 3, 1, 4][edge]
             level -= (y < 2) + (y >= 7 + x % 3)
-            if x in (1, 6) and y in (3, 4, 6):
-                level += 1
+            if (x, y) in ((1, 3), (w - 2, 6)):
+                return blue[7 if x == 1 else 6]
+            if (x, y) in ((1, 4), (1, 6), (w - 2, 5)):
+                return blue[5]
             return blue[max(0, min(7, level + grain))]
         if key == "cuff" and face == "front":
-            return blue[int(("45554", "31113", "21012", "21012", "34543", "12321")[y][x])]
+            return blue[int(("46554", "41113", "21012", "21012", "34543", "12321")[y][x])]
         if key == "cuff" and x in (0, w - 1):
             return blue[4 - (y > 3)]
         if key == "habit" and y >= 8:
             return blue[1]
+        if key == "sleeve" and (x, y) in ((1, 0), (1, 1), (w - 2, 3)):
+            return blue[6 if y == 0 else 5]
         return blue[max(1, 4 + grain - (edge == 0) - (y > 2) - (y > 4))]
     if face == "top":
-        if key == "lip" and x == y == 1:
-            return metal[0]
         return metal[5 + (x == 0)]
     if face == "base":
         return metal[1]
     if key == "bowl":
-        return metal[int(("34554", "25643", "13432", "71217")[y][x])]
+        return metal[int(("35554", "26543", "13432", "71217")[y][x])]
     if key == "neck":
         return metal[int(("21", "53", "42")[y][x])]
     return metal[3 + (x == 0) + (y == 0) - (key == "foot")]
@@ -137,6 +139,12 @@ for name, (u, v, width, height, depth) in BOXES.items():
                 atlas.putpixel(pos, color)
                 if name.startswith("rain") and color[1] >= 200:
                     glow.putpixel(pos, color)
+                # Amber oil inside the lip and along the pouring channel.
+                if side == "top" and ((name == "lip" and col == row == 1)
+                                      or (name in ("pour", "beak") and row == 0)):
+                    oil = tuple(metal[4 if name == "lip" else 5])
+                    atlas.putpixel(pos, oil)
+                    glow.putpixel(pos, oil)
         offset += size
 
 OUT.mkdir(parents=True, exist_ok=True)
