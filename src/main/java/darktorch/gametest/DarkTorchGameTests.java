@@ -475,9 +475,11 @@ public final class DarkTorchGameTests {
         zombie.setPos(zombieAt.getX() + 0.5, zombieAt.getY(), zombieAt.getZ() + 0.5);
         zombie.setNoAi(true);
         zombie.setNoGravity(true);
-        level.addFreshEntity(zombie);
         DarknessField field = DarknessField.of(level);
-        when(helper, () -> field.at(rodNear.above()) > 0 && !level.canSeeSky(zombieAt), 30, () -> {
+        // The zombie joins only once darkness covers its feet and eyes: the singularity's darkness takes a few ticks to
+        // arrive, and a zombie added at once can catch fire in that daylight and still be burning 40 ticks later.
+        when(helper, () -> field.at(rodNear.above()) > 0 && !level.canSeeSky(zombieAt) && !level.canSeeSky(zombieAt.above()), 30, () -> {
+            level.addFreshEntity(zombie);
             try {
                 check(helper, field.at(rodNear.above()) > 0, "a singularity should darken the rod over it, held " + field.at(rodNear.above()));
                 check(helper, !level.canSeeSky(zombieAt), "in the singularity's darkness, the sky should still read as hidden to everything but weather");
