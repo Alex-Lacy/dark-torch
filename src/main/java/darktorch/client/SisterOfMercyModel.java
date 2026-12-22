@@ -45,7 +45,10 @@ public class SisterOfMercyModel extends EntityModel<LivingEntityRenderState> {
                 drops.texOffs(124, 0).addBox(x - 0.5F, -0.5F, z - 0.5F, 1, 1, 1);
             }
         }
-        head.addOrReplaceChild("halo", drops, PartPose.offset(0, -12.8F, 0));
+        // Counter the bow so the near and far arcs separate at player eye level.
+        PartDefinition ring = head.addOrReplaceChild("ring_mount", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0, -14.3F, -0.85F, -0.35F, 0, 0));
+        ring.addOrReplaceChild("halo", drops, PartPose.ZERO);
 
         root.addOrReplaceChild("body", CubeListBuilder.create()
                 .texOffs(60, 18).addBox(-6, 0, -4, 2, 4, 1)
