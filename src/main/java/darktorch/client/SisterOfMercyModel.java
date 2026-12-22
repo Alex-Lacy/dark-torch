@@ -25,8 +25,6 @@ public class SisterOfMercyModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(60, 18).addBox(-4.5F, -10.5F, -3.0F, 9.0F, 5.0F, 6.0F, new CubeDeformation(0.0F))
                 .texOffs(98, 18).addBox(-4.0F, -1.0F, -3.0F, 8.0F, 1.0F, 6.0F, new CubeDeformation(0.0F)), PartPose.offset(0.0F, 11.0F, 0.0F));
 
-        body.addOrReplaceChild("train", CubeListBuilder.create().texOffs(52, 0).addBox(-5.0F, 0.0F, 0.0F, 10.0F, 10.0F, 2.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, -13.4F, 2.85F, 0.1571F, 0.0F, 0.0F));
-
         PartDefinition skirt = root.addOrReplaceChild("skirt", CubeListBuilder.create().texOffs(0, 18).addBox(-5.0F, 5.0F, -4.0F, 10.0F, 6.0F, 8.0F, new CubeDeformation(0.0F))
                 .texOffs(38, 18).addBox(0.5F, 11.0F, -3.8F, 3.0F, 2.0F, 6.0F, new CubeDeformation(0.0F))
                 .texOffs(38, 18).addBox(-3.5F, 11.0F, -3.8F, 3.0F, 2.0F, 6.0F, new CubeDeformation(0.0F))
@@ -44,7 +42,15 @@ public class SisterOfMercyModel extends EntityModel<LivingEntityRenderState> {
         PartDefinition head = root.addOrReplaceChild("head", CubeListBuilder.create().texOffs(0, 40).addBox(-4.0F, -3.0F, -4.6F, 8.0F, 4.0F, 8.0F, new CubeDeformation(0.0F))
                 .texOffs(34, 40).addBox(-5.0F, -10.0F, -5.0F, 10.0F, 7.0F, 10.0F, new CubeDeformation(0.0F))
                 .texOffs(0, 94).addBox(-4.0F, -11.0F, -4.0F, 8.0F, 1.0F, 8.0F, new CubeDeformation(0.0F))
-                .texOffs(34, 94).addBox(-4.0F, 1.0F, -4.8F, 8.0F, 1.0F, 2.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.2094F, 0.0F, 0.0F));
+                .texOffs(34, 94).addBox(-4.0F, 1.0F, -4.6F, 8.0F, 1.0F, 2.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.2094F, 0.0F, 0.0F));
+
+        head.addOrReplaceChild("leftFold", CubeListBuilder.create().texOffs(100, 40).addBox(-0.5F, 0.0F, -4.1F, 1.0F, 10.0F, 8.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(4.42F, -9.6F, 0.0F, 0.0F, 0.0F, -0.1047F));
+
+        head.addOrReplaceChild("rightFold", CubeListBuilder.create().texOffs(100, 40).addBox(-0.5F, 0.0F, -4.1F, 1.0F, 10.0F, 8.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(-4.42F, -9.6F, 0.0F, 0.0F, 0.0F, 0.1047F));
+
+        // Hang the train from the hood edge and counter the resting bow.
+        head.addOrReplaceChild("train", CubeListBuilder.create().texOffs(100, 64).addBox(-4.0F, 0.4F, -2.94F, 8.0F, 9.0F, 1.0F, new CubeDeformation(0.0F))
+                .texOffs(52, 0).addBox(-5.0F, -0.03F, -1.97F, 10.0F, 10.0F, 2.0F, new CubeDeformation(-0.03F)), PartPose.offsetAndRotation(0.0F, -3.0F, 5.0F, -0.1833F, 0.0F, 0.0F));
 
         head.addOrReplaceChild("rightFall", CubeListBuilder.create().texOffs(76, 40).addBox(-0.5F, 0.0F, -4.9F, 1.0F, 4.0F, 9.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(-4.5F, -3.0F, 0.0F, 0.0F, 0.0F, 0.1745F));
 

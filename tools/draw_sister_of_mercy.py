@@ -39,6 +39,8 @@ BOXES = {
     "handle": (88, 80, 2, 1, 1),
     "rain0": (22, 60, 1, 2, 1),
     "rain1": (16, 60, 1, 1, 1),
+    "fold": (100, 40, 1, 10, 8),
+    "lining": (100, 64, 8, 9, 1),
 }
 
 
@@ -87,6 +89,12 @@ def shade(key, face, x, y, w, h):
                     4 if y == 9 else 1]
     if key == "gore" and face in ("front", "back"):
         return blue[(3, 4, 5, 7, 5, 3, 4, 3, 2, 5, 1)[y] - x]
+    if key == "lining":
+        return white[1 + (edge > 0)]
+    if key == "fold":
+        if face in ("west", "east"):
+            return white[max(1, [2, 4, 5, 3, 4, 5, 3, 2][x] + grain - (y > 6))]
+        return white[4 if face == "top" else 2]
     if key in ("veil", "fall", "train", "crown", "wimple", "bib", "collar", "coif"):
         if face == "top":
             return white[6 + min(0, grain) - (edge in (0, 3))]
@@ -101,6 +109,8 @@ def shade(key, face, x, y, w, h):
             return white[5 - y // 2 - (edge == 0)]
         fold = [2, 5, 3, 4, 5][edge]
         if key == "train":
+            if face == "back" and y < 2:
+                return white[fold + grain]
             if y == 8:
                 return blue[4]
             if face == "back" and (edge, y) in ((4, 3), (3, 4), (4, 5), (4, 6)):
