@@ -20,6 +20,11 @@ public final class GraveWardenAnimations {
         return new Keyframe(time, KeyframeAnimations.posVec(x, y, z), AnimationChannel.Interpolations.CATMULLROM);
     }
 
+    // Keep the hand level through the cut as the torso pitches over the saddle.
+    private static Keyframe slide(float time, float x, float y, float z) {
+        return new Keyframe(time, KeyframeAnimations.posVec(x, y, z), AnimationChannel.Interpolations.LINEAR);
+    }
+
     private static Keyframe stretch(float time, float x, float y, float z) {
         return new Keyframe(time, KeyframeAnimations.scaleVec(x, y, z), AnimationChannel.Interpolations.CATMULLROM);
     }
@@ -80,6 +85,40 @@ public final class GraveWardenAnimations {
                     rotate(2F, -2F, 0F, -3F),
                     rotate(3F, 2F, 0F, -6F),
                     rotate(4F, 0F, 0F, 0F)))
+            .addAnimation("heart", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    stretch(0F, 1F, 1F, 1F),
+                    stretch(0.5F, 1F, 0.83F, 1F),
+                    stretch(1F, 1F, 1.05F, 1F),
+                    stretch(1.5F, 1F, 0.9F, 1F),
+                    stretch(2F, 1F, 1.1F, 1F),
+                    stretch(2.5F, 1F, 0.82F, 1F),
+                    stretch(3F, 1F, 1.02F, 1F),
+                    stretch(3.5F, 1F, 0.93F, 1F),
+                    stretch(4F, 1F, 1F, 1F)))
+            .addAnimation("fringe", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    rotate(0F, 0F, 0F, 0F),
+                    rotate(1F, 4F, 0F, 0F),
+                    rotate(2F, -2F, 0F, 0F),
+                    rotate(3F, 1F, 0F, 0F),
+                    rotate(4F, 0F, 0F, 0F)))
+            .addAnimation("elbow", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    rotate(0F, 0F, 0F, 0F),
+                    rotate(1F, 7F, 6F, 0F),
+                    rotate(2F, -2F, -5F, 0F),
+                    rotate(3F, 2F, 0F, 0F),
+                    rotate(4F, 0F, 0F, 0F)))
+            .addAnimation("leftFold", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    rotate(0F, 0F, 0F, 0F),
+                    rotate(1F, 4F, 0F, 0F),
+                    rotate(2F, 0F, 0F, 0F),
+                    rotate(3F, -4F, 0F, 0F),
+                    rotate(4F, 0F, 0F, 0F)))
+            .addAnimation("rightFold", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    rotate(0F, 0F, 0F, 0F),
+                    rotate(1F, -3F, 0F, 0F),
+                    rotate(2F, 1F, 0F, 0F),
+                    rotate(3F, 4F, 0F, 0F),
+                    rotate(4F, 0F, 0F, 0F)))
             .build();
 
     public static final AnimationDefinition RIDE = AnimationDefinition.Builder.withLength(0.6F).looping()
@@ -108,13 +147,11 @@ public final class GraveWardenAnimations {
                     rotate(0.5F, -13F, 0F, 0F),
                     rotate(0.6F, -16F, 0F, 0F)))
             .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    rotate(0F, -14F, 0F, 0F),
-                    rotate(0.1F, -17F, 0F, 0F),
-                    rotate(0.2F, -18F, 0F, 0F),
-                    rotate(0.3F, -13F, 0F, 0F),
-                    rotate(0.4F, -10F, 0F, 0F),
-                    rotate(0.5F, -12F, 0F, 0F),
-                    rotate(0.6F, -14F, 0F, 0F)))
+                    rotate(0F, 6F, 0F, 0F),
+                    rotate(0.15F, 10F, 0F, 0F),
+                    rotate(0.3F, 8F, 0F, 0F),
+                    rotate(0.45F, 4F, 0F, 0F),
+                    rotate(0.6F, 6F, 0F, 0F)))
             .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     rotate(0F, 6F, 0F, 0F),
                     rotate(0.15F, 10F, 0F, 0F),
@@ -122,17 +159,16 @@ public final class GraveWardenAnimations {
                     rotate(0.45F, 7F, 0F, 0F),
                     rotate(0.6F, 6F, 0F, 0F)))
             .addAnimation("leftSleeve", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    rotate(0F, 0F, -20F, 8F),
-                    rotate(0.15F, 0F, -20F, 14F),
-                    rotate(0.3F, 0F, -20F, 10F),
-                    rotate(0.45F, 0F, -20F, 5F),
-                    rotate(0.6F, 0F, -20F, 8F)))
+                    rotate(0F, 0F, -64F, -22F),
+                    rotate(0.2F, 0F, -60F, -17F),
+                    rotate(0.4F, 0F, -62F, -19F),
+                    rotate(0.6F, 0F, -64F, -22F)))
             .addAnimation("train", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    rotate(0F, 10F, 0F, 0F),
-                    rotate(0.15F, 18F, 0F, 0F),
-                    rotate(0.3F, 24F, 0F, 0F),
-                    rotate(0.45F, 12F, 0F, 0F),
-                    rotate(0.6F, 10F, 0F, 0F)))
+                    rotate(0F, -4F, 0F, 0F),
+                    rotate(0.15F, -1F, 0F, 0F),
+                    rotate(0.3F, 2F, 0F, 0F),
+                    rotate(0.45F, -1F, 0F, 0F),
+                    rotate(0.6F, -4F, 0F, 0F)))
             .addAnimation("tail", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     rotate(0F, 29F, 0F, 0F),
                     rotate(0.15F, 44F, 0F, 0F),
@@ -241,6 +277,60 @@ public final class GraveWardenAnimations {
                     rotate(0.4F, 5F, 0F, 0F),
                     rotate(0.5F, 20F, 0F, 0F),
                     rotate(0.6F, 15F, 0F, 0F)))
+            .addAnimation("fringe", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    rotate(0F, 9F, 0F, 0F),
+                    rotate(0.15F, 18F, 0F, 0F),
+                    rotate(0.3F, 11F, 0F, 0F),
+                    rotate(0.45F, 2F, 0F, 0F),
+                    rotate(0.6F, 9F, 0F, 0F)))
+            .addAnimation("leftTatter", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    rotate(0F, 12F, 0F, 0F),
+                    rotate(0.15F, 29F, 0F, 0F),
+                    rotate(0.3F, 9F, 0F, 0F),
+                    rotate(0.45F, 1F, 0F, 0F),
+                    rotate(0.6F, 12F, 0F, 0F)))
+            .addAnimation("rightTatter", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    rotate(0F, 21F, 0F, 0F),
+                    rotate(0.15F, 4F, 0F, 0F),
+                    rotate(0.3F, -2F, 0F, 0F),
+                    rotate(0.45F, 16F, 0F, 0F),
+                    rotate(0.6F, 21F, 0F, 0F)))
+            .addAnimation("leftFold", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    rotate(0F, 10F, 0F, 0F),
+                    rotate(0.15F, 18F, 0F, 0F),
+                    rotate(0.3F, 3F, 0F, 0F),
+                    rotate(0.45F, -6F, 0F, 0F),
+                    rotate(0.6F, 10F, 0F, 0F)))
+            .addAnimation("rightFold", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    rotate(0F, 17F, 0F, 0F),
+                    rotate(0.15F, 2F, 0F, 0F),
+                    rotate(0.3F, -4F, 0F, 0F),
+                    rotate(0.45F, 9F, 0F, 0F),
+                    rotate(0.6F, 17F, 0F, 0F)))
+            .addAnimation("heart", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    stretch(0F, 1F, 0.78F, 1F),
+                    stretch(0.15F, 1F, 1.14F, 1F),
+                    stretch(0.3F, 1F, 0.94F, 1F),
+                    stretch(0.45F, 1F, 1.06F, 1F),
+                    stretch(0.6F, 1F, 0.78F, 1F)))
+            .addAnimation("rightSleeve", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    rotate(0F, -8F, 0F, 0F),
+                    rotate(0.15F, -15F, 0F, 0F),
+                    rotate(0.3F, -9F, 0F, 0F),
+                    rotate(0.45F, -5F, 0F, 0F),
+                    rotate(0.6F, -8F, 0F, 0F)))
+            .addAnimation("elbow", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    rotate(0F, 30F, 24F, 0F),
+                    rotate(0.2F, 38F, 24F, 0F),
+                    rotate(0.4F, 26F, 24F, 0F),
+                    rotate(0.6F, 30F, 24F, 0F)))
+            .addAnimation("blade", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    rotate(0F, -28F, 83F, 0F)))
+            .addAnimation("scythe", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    rotate(0F, -43F, 40F, 8F),
+                    rotate(0.2F, -47F, 40F, 7F),
+                    rotate(0.4F, -38F, 40F, 10F),
+                    rotate(0.6F, -43F, 40F, 8F)))
             .build();
 
     public static final AnimationDefinition REAR = AnimationDefinition.Builder.withLength(2F)
@@ -314,11 +404,9 @@ public final class GraveWardenAnimations {
                     rotate(2F, 0F, 0F, 0F)))
             .addAnimation("train", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     rotate(0F, 0F, 0F, 0F),
-                    rotate(0.25F, 2F, 0F, 0F),
-                    rotate(0.7F, 21F, 0F, 0F),
-                    rotate(1.08F, 24F, 0F, 0F),
-                    rotate(1.37F, 21F, 0F, 0F),
-                    rotate(1.74F, 4F, 0F, 0F),
+                    rotate(0.7F, 11F, 0F, 0F),
+                    rotate(1.3F, 12F, 0F, 0F),
+                    rotate(1.8F, -6F, 0F, 0F),
                     rotate(2F, 0F, 0F, 0F)))
             .addAnimation("train", new AnimationChannel(AnimationChannel.Targets.POSITION,
                     move(0F, 0F, 0F, 0F),
@@ -392,10 +480,21 @@ public final class GraveWardenAnimations {
                     rotate(1.37F, 73F, 0F, 0F),
                     rotate(1.74F, 9F, 0F, 0F),
                     rotate(2F, 0F, 0F, 0F)))
+            .addAnimation("fringe", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    rotate(0F, 0F, 0F, 0F),
+                    rotate(0.7F, 33F, 0F, 0F),
+                    rotate(1.3F, 28F, 0F, 0F),
+                    rotate(1.8F, -14F, 0F, 0F),
+                    rotate(2F, 0F, 0F, 0F)))
+            .addAnimation("rightSleeve", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    rotate(0F, 0F, 0F, 0F),
+                    rotate(0.7F, -38F, 0F, 15F),
+                    rotate(1.3F, -23F, 0F, 19F),
+                    rotate(2F, 0F, 0F, 0F)))
             .build();
 
     public static final AnimationDefinition REAP = AnimationDefinition.Builder.withLength(2.4F)
-            .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            .addAnimation("waist", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     turn(0F, 0F, 0F, 0F),
                     turn(0.54F, 0F, -23F, 0F),
                     turn(1.14F, 0F, -23F, 0F),
@@ -405,19 +504,19 @@ public final class GraveWardenAnimations {
                     turn(2.4F, 0F, 0F, 0F)))
             .addAnimation("leftSleeve", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     turn(0F, 0F, 0F, 0F),
-                    turn(0.54F, 0F, -14F, -57F),
-                    turn(1.14F, 0F, -14F, -57F),
-                    turn(1.34F, 0F, -14F, -22F),
-                    turn(1.84F, 0F, -14F, -22F),
-                    turn(2.04F, 0F, -14F, -57F),
+                    turn(0.54F, 0F, -30F, -78F),
+                    turn(1.14F, 0F, -30F, -78F),
+                    turn(1.34F, 0F, -30F, -43F),
+                    turn(1.84F, 0F, -30F, -43F),
+                    turn(2.04F, 0F, -30F, -78F),
                     turn(2.4F, 0F, 0F, 0F)))
             .addAnimation("scythe", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     turn(0F, 0F, 0F, 0F),
-                    turn(0.54F, 0F, 14F, 58F),
-                    turn(1.14F, 0F, 14F, 58F),
-                    turn(1.34F, 0F, 14F, 89F),
-                    turn(1.84F, 0F, 14F, 89F),
-                    turn(2.04F, 0F, 14F, 58F),
+                    turn(0.54F, 0F, 30F, 81F),
+                    turn(1.14F, 0F, 30F, 81F),
+                    turn(1.34F, 0F, 30F, 112F),
+                    turn(1.84F, 0F, 30F, 112F),
+                    turn(2.04F, 0F, 30F, 81F),
                     turn(2.4F, 0F, 0F, 0F)))
             .addAnimation("blade", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     turn(0F, 0F, 0F, 0F),
@@ -448,58 +547,150 @@ public final class GraveWardenAnimations {
                     rotate(1.38F, -47F, 0F, 0F),
                     rotate(1.83F, -47F, 0F, 0F),
                     rotate(2.4F, 0F, 0F, 0F)))
+            .addAnimation("shoulder", new AnimationChannel(AnimationChannel.Targets.POSITION,
+                    slide(0F, 0F, 0F, 0F),
+                    slide(0.54F, 0F, 0F, 0F),
+                    slide(1.14F, 0F, 0F, 0F),
+                    slide(1.34F, 0F, 0F, 3.9F),
+                    slide(1.84F, 0F, 0F, 3.9F),
+                    slide(2.04F, 0F, 0F, 4F),
+                    slide(2.4F, 0F, 0F, 0F)))
+            .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    turn(0F, 0F, 0F, 0F),
+                    turn(0.54F, -14F, 0F, 0F),
+                    turn(1.14F, -14F, 0F, 0F),
+                    turn(1.34F, 15F, 0F, 0F),
+                    turn(1.84F, 15F, 0F, 0F),
+                    turn(2.04F, 27F, 0F, 0F),
+                    turn(2.4F, 0F, 0F, 0F)))
+            .addAnimation("shoulder", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    turn(0F, 0F, 0F, 0F),
+                    turn(0.54F, 14F, 0F, 0F),
+                    turn(1.14F, 14F, 0F, 0F),
+                    turn(1.34F, -15F, 0F, 0F),
+                    turn(1.84F, -15F, 0F, 0F),
+                    turn(2.04F, -27F, 0F, 0F),
+                    turn(2.4F, 0F, 0F, 0F)))
+            .addAnimation("rightSleeve", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    turn(0F, 0F, 0F, 0F),
+                    turn(0.54F, -25F, 0F, 25F),
+                    turn(1.14F, -25F, 0F, 25F),
+                    turn(1.34F, 30F, 0F, 45F),
+                    turn(1.84F, 51F, 0F, 42F),
+                    turn(2.04F, 20F, 0F, 20F),
+                    turn(2.4F, 0F, 0F, 0F)))
+            .addAnimation("elbow", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    turn(0F, 0F, 0F, 0F),
+                    turn(0.54F, -16F, 10F, 0F),
+                    turn(1.14F, -16F, 10F, 0F),
+                    turn(1.34F, 46F, 35F, 0F),
+                    turn(1.84F, 46F, 35F, 0F),
+                    turn(2.04F, -16F, 10F, 0F),
+                    turn(2.4F, 0F, 0F, 0F)))
             .build();
 
     public static final AnimationDefinition ON_FOOT = AnimationDefinition.Builder.withLength(2.8F).looping()
             .addAnimation("rider", new AnimationChannel(AnimationChannel.Targets.POSITION,
                     move(0F, 0F, -11F, 0F)))
             .addAnimation("rightSkirt", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    move(0F, 5.7F, 0F, -4.4F)))
+                    move(0F, 5F, 0F, -6F)))
             .addAnimation("rightSkirt", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    rotate(0F, 19F, 0F, -4F)))
+                    rotate(0F, -17F, -9F, 1F)))
             .addAnimation("leftSkirt", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    move(0F, -5.7F, 0F, -1.6F)))
+                    move(0F, -5F, 0F, -2F)))
             .addAnimation("leftSkirt", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    rotate(0F, 9F, 0F, 4F)))
+                    rotate(0F, 11F, 7F, -1F)))
             .addAnimation("apron", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    rotate(0F, 73F, 0F, 0F)))
+                    rotate(0F, 65F, 0F, 0F)))
             .addAnimation("apron", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    stretch(0F, 1F, 2.93F, 1F)))
+                    stretch(0F, 1F, 2.56F, 1F)))
             .addAnimation("train", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    rotate(0F, -33F, 0F, 0F),
-                    rotate(0.7F, -28F, 0F, 0F),
-                    rotate(1.4F, -32F, 0F, 0F),
-                    rotate(2.1F, -30F, 0F, 0F),
-                    rotate(2.8F, -33F, 0F, 0F)))
-            .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    rotate(0F, 0F, -16F, 0F),
-                    rotate(0.7F, -4F, -16F, 0F),
-                    rotate(1.4F, -2F, -20F, 0F),
-                    rotate(2.1F, 1F, -18F, 0F),
-                    rotate(2.8F, 0F, -16F, 0F)))
-            .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    rotate(0F, 2F, 22F, 0F),
-                    rotate(0.7F, 6F, 20F, 0F),
-                    rotate(1.4F, 1F, 34F, -4F),
-                    rotate(2.1F, -2F, 29F, 0F),
-                    rotate(2.8F, 2F, 22F, 0F)))
-            .addAnimation("leftSleeve", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    rotate(0F, 0F, 21F, -9F),
-                    rotate(0.7F, 0F, 21F, -13F),
-                    rotate(1.4F, 0F, 21F, -10F),
-                    rotate(2.1F, 0F, 21F, -7F),
-                    rotate(2.8F, 0F, 21F, -9F)))
-            .addAnimation("rightSleeve", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    rotate(0F, -15F, 0F, 0F),
+                    rotate(0F, -25F, 0F, 0F),
                     rotate(0.7F, -21F, 0F, 0F),
-                    rotate(1.4F, -19F, 0F, 0F),
-                    rotate(2.1F, -12F, 0F, 0F),
-                    rotate(2.8F, -15F, 0F, 0F)))
+                    rotate(1.4F, -27F, 0F, 0F),
+                    rotate(2.1F, -23F, 0F, 0F),
+                    rotate(2.8F, -25F, 0F, 0F)))
+            .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    rotate(0F, 20F, -32F, 7F),
+                    rotate(0.7F, 26F, -38F, 9F),
+                    rotate(1.4F, 16F, -29F, 6F),
+                    rotate(2.1F, 22F, -25F, 5F),
+                    rotate(2.8F, 20F, -32F, 7F)))
+            .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    rotate(0F, -17F, 36F, -4F),
+                    rotate(0.7F, -20F, 44F, -7F),
+                    rotate(1.4F, -12F, 31F, -4F),
+                    rotate(2.1F, -17F, 25F, -2F),
+                    rotate(2.8F, -17F, 36F, -4F)))
+            .addAnimation("leftSleeve", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    rotate(0F, 0F, 16F, -9F),
+                    rotate(0.7F, 0F, 16F, -5F),
+                    rotate(1.4F, 0F, 16F, -11F),
+                    rotate(2.1F, 0F, 16F, -13F),
+                    rotate(2.8F, 0F, 16F, -9F)))
+            .addAnimation("rightSleeve", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    rotate(0F, -34F, 0F, 13F),
+                    rotate(0.7F, -45F, 0F, 10F),
+                    rotate(1.4F, -30F, 0F, 6F),
+                    rotate(2.1F, -39F, 0F, 16F),
+                    rotate(2.8F, -34F, 0F, 13F)))
             .addAnimation("soul", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     rotate(0F, 1F, 0.88F, 1F),
                     rotate(0.7F, 1F, 1.06F, 1F),
                     rotate(1.4F, 1F, 0.92F, 1F),
                     rotate(2.1F, 1F, 1.04F, 1F),
                     rotate(2.8F, 1F, 0.88F, 1F)))
+            .addAnimation("rightTatter", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    stretch(0F, 1F, 1.17F, 1F)))
+            .addAnimation("rightTatter", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    rotate(0F, -3F, 0F, 0F),
+                    rotate(0.7F, 2F, 0F, 0F),
+                    rotate(1.4F, -5F, 0F, 0F),
+                    rotate(2.1F, 0F, 0F, 0F),
+                    rotate(2.8F, -3F, 0F, 0F)))
+            .addAnimation("leftTatter", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    rotate(0F, 4F, 0F, 0F),
+                    rotate(0.7F, 11F, 0F, 0F),
+                    rotate(1.4F, 1F, 0F, 0F),
+                    rotate(2.1F, 7F, 0F, 0F),
+                    rotate(2.8F, 4F, 0F, 0F)))
+            .addAnimation("fringe", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    rotate(0F, 32F, 0F, 0F),
+                    rotate(0.7F, 35F, 0F, 0F),
+                    rotate(1.4F, 30F, 0F, 0F),
+                    rotate(2.1F, 34F, 0F, 0F),
+                    rotate(2.8F, 32F, 0F, 0F)))
+            .addAnimation("leftFold", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    rotate(0F, 0F, 0F, 0F),
+                    rotate(0.7F, 6F, 0F, 0F),
+                    rotate(1.4F, -2F, 0F, 0F),
+                    rotate(2.1F, -6F, 0F, 0F),
+                    rotate(2.8F, 0F, 0F, 0F)))
+            .addAnimation("rightFold", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    rotate(0F, -7F, 0F, 0F),
+                    rotate(0.7F, -4F, 0F, 0F),
+                    rotate(1.4F, 2F, 0F, 0F),
+                    rotate(2.1F, -2F, 0F, 0F),
+                    rotate(2.8F, -7F, 0F, 0F)))
+            .addAnimation("scythe", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    rotate(0F, 0F, 30F, 48F),
+                    rotate(0.7F, 0F, 30F, 51F),
+                    rotate(1.4F, 0F, 30F, 46F),
+                    rotate(2.1F, 0F, 30F, 45F),
+                    rotate(2.8F, 0F, 30F, 48F)))
+            .addAnimation("blade", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    rotate(0F, -24F, -25F, 0F)))
+            .addAnimation("elbow", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    rotate(0F, 42F, 58F, 0F),
+                    rotate(0.7F, 53F, 60F, 0F),
+                    rotate(1.4F, 38F, 49F, 0F),
+                    rotate(2.1F, 45F, 54F, 0F),
+                    rotate(2.8F, 42F, 58F, 0F)))
+            .addAnimation("soul", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    stretch(0F, 1F, 0.89F, 1F),
+                    stretch(0.7F, 1F, 1.04F, 1F),
+                    stretch(1.4F, 1F, 0.94F, 1F),
+                    stretch(2.1F, 1F, 1.07F, 1F),
+                    stretch(2.8F, 1F, 0.89F, 1F)))
             .build();
 }
