@@ -59,10 +59,10 @@ public class SisterOfMercyModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(32, 0).addBox(-4.0F, -9.0F, -4.0F, 8.0F, 9.0F, 8.0F, new CubeDeformation(0.5F))
                 .texOffs(40, 80).addBox(-3.5F, -10.2F, -3.5F, 7.0F, 1.0F, 7.0F),
                 PartPose.offsetAndRotation(0.0F, 0.0F, -1.0F, HEAD_BOW, 0.0F, 0.0F));
-        // Cloth hangs straight down whatever the head does, so the front of the veil swings clear of her bowed face.
+        // Cloth hangs straight down whatever the head does, so the front of the veil swings a little clear of her bowed face.
         head.addOrReplaceChild("veil_front", CubeListBuilder.create()
                 .texOffs(92, 0).addBox(-4.0F, 0.0F, -0.5F, 8.0F, 6.0F, 3.0F, new CubeDeformation(0.7F, 0.0F, 0.0F)),
-                PartPose.offsetAndRotation(0.0F, -9.7F, -4.2F, -0.26F, 0.0F, 0.0F));
+                PartPose.offsetAndRotation(0.0F, -9.7F, -4.1F, -0.2F, 0.0F, 0.0F));
         head.addOrReplaceChild("veil_back", CubeListBuilder.create()
                 .texOffs(64, 0).addBox(-5.0F, 0.0F, -2.0F, 10.0F, 18.0F, 3.0F),
                 PartPose.offsetAndRotation(0.0F, -8.8F, 4.7F, -0.02F, 0.0F, 0.0F));
@@ -81,10 +81,12 @@ public class SisterOfMercyModel extends EntityModel<LivingEntityRenderState> {
             float z = HALO_RADIUS * (float) Math.sin(angle);
             if (i % 3 == 0) {
                 drops.texOffs(0, 110).addBox(x - 1.0F, -1.0F, z - 1.0F, 2.0F, 2.0F, 2.0F, new CubeDeformation(-0.25F));
+                // The narrow tip that makes it a drop and not a cube.
+                drops.texOffs(8, 110).addBox(x - 0.5F, -1.5F, z - 0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.12F));
             } else if (i % 3 == 1) {
-                drops.texOffs(8, 110).addBox(x - 0.5F, -0.5F, z - 0.5F, 1.0F, 1.0F, 1.0F);
+                drops.texOffs(8, 110).addBox(x - 0.5F, -0.5F, z - 0.5F, 1.0F, 1.0F, 1.0F, new CubeDeformation(-0.1F));
             } else {
-                drops.texOffs(12, 110).addBox(x - 0.5F, -1.0F, z - 0.5F, 1.0F, 2.0F, 1.0F);
+                drops.texOffs(12, 110).addBox(x - 0.5F, -1.0F, z - 0.5F, 1.0F, 2.0F, 1.0F, new CubeDeformation(-0.12F, 0.0F, -0.12F));
             }
         }
         head.addOrReplaceChild("halo", drops, PartPose.offset(0.0F, -13.2F, 0.0F));

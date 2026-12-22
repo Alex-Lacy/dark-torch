@@ -23,7 +23,7 @@ LINEN = ramp('6b8192 91a6b5 b3c5d0 d0dde4 e4ecf0 f2f7f9 fbfdfe ffffff')
 SKIN = ramp('8a6f6c b08e86 d0aa9c e6c4b3 f3d8c8 fce8da')
 BRONZE = ramp('2c1a10 4a2c16 70441f 98622b bd8339 dba850 f5d98c')
 VERDIGRIS = ramp('3f6f62 5f9684')
-WATER = ramp('4f8fb8 7dbbdc b4e0f2 eefaff')
+WATER = ramp('7cc8f0 a4def9 cdf0ff ffffff')
 OIL = ramp('b87a1c e9b63c ffe48a')
 TRIM = ramp('3a5f80 4f7a9c 6b98b8')          # the woven border of her veil
 ROPE = ramp('6d6a5c 938f7c b8b39c')
@@ -85,11 +85,12 @@ def cloth(box, colours, seed, base=3.0, soak=0.0, runs=0.2, swing=0.8, top=None,
     x = rng.randrange(3)
     while x < n:                                 # each run is a faint trail with a bright bead at its foot
         if rng.random() < runs * 3:
-            length = rng.randint(2, max(2, h // 2))
+            length = rng.randint(min(3, h), max(3, h * 2 // 3))
             y0 = rng.randint(0, max(0, h - length))
-            for y in range(y0, y0 + length):
-                level[x, y] = level.get((x, y), base) + 0.9
-            level[x, y0 + length - 1] = base + 2.2
+            for i in range(length):              # brightening as it gathers
+                if (x, y0 + i) in level:
+                    level[x, y0 + i] = base + 0.9 + 1.6 * i / length
+            level[x, min(h, y0 + length) - 1] = base + 3.4
         x += rng.randint(2, 4)
     box.fill('walls', lambda a, b: pick(colours, level[a, b]))
     box.fill('top', top or (lambda a, b: pick(colours, base + 0.6 + fold[(a + box.d) % n] * 0.5)))
@@ -97,11 +98,17 @@ def cloth(box, colours, seed, base=3.0, soak=0.0, runs=0.2, swing=0.8, top=None,
 
 
 def ragged(box, seed, depth=1):
-    """Cuts the lowest rows unevenly, like a hem dragged through water, and leaves the box open below."""
+    """Cuts the lowest rows unevenly, like a hem dragged through water, and leaves the box open below.
+
+    Here and there a drop gathers on the lowest thread.
+    """
     rng = random.Random(seed)
     for x in range(box.around):
-        for y in range(rng.choice((0, 0, 1, 1, depth))):
+        cut = rng.choice((0, 0, 1, 1, depth))
+        for y in range(cut):
             box.put('walls', x, box.h - 1 - y, None)
+        if cut == 0 and rng.random() < 0.4:
+            box.put('walls', x, box.h - 1, WATER[1])
     box.fill('bottom', None)
 
 
@@ -124,14 +131,14 @@ def draw_head():
         for x in range(8):
             head.put('front', x, y, pick(LINEN, 6 - (x in (0, 7))))
     face = ['..2222..',
-            '.334433.',
             '.344443.',
+            '.345543.',
             '..4mm4..',
-            '...44...']
+            '..4554..']
     for y, row in enumerate(face):
         for x, c in enumerate(row):
             if c != '.':
-                head.put('front', x, 4 + y, (218, 160, 150) if c == 'm' else SKIN[int(c)])
+                head.put('front', x, 4 + y, (224, 172, 158) if c == 'm' else SKIN[int(c)])
 
     veil = Box(32, 0, 8, 9, 8)
     cloth(veil, LINEN, 11, swing=0.45, base=4.6, runs=0)
@@ -152,14 +159,12 @@ def draw_head():
     crown.fill('bottom', LINEN[3])
 
     drape = Box(64, 0, 10, 18, 3)
-    cloth(drape, LINEN, 31, swing=0.45, base=4.8, soak=0.2, runs=0.12)
-    border(drape, 3, 14)
-    ragged(drape, 5, 2)
+    cloth(drape, LINEN, 31, swing=0.45, base=4.8, runs=0.12, bottom=LINEN[6])
+    border(drape, 3, 16)
     for u, seed in ((0, 33), (20, 37)):
         side = Box(u, 80, 2, 11, 8)
-        cloth(side, LINEN, seed, swing=0.45, base=5.2, runs=0.08)
-        border(side, seed, 8)
-        ragged(side, seed, 1)
+        cloth(side, LINEN, seed, swing=0.45, base=5.2, runs=0.08, bottom=LINEN[6])
+        border(side, seed, 9)
 
 
 # ----- habit -----
@@ -170,7 +175,7 @@ def draw_habit():
 
     cape = Box(28, 22, 8, 5, 6)
     cloth(cape, LINEN, 53, swing=0.3, base=5.4, runs=0, bottom=LINEN[3])
-    border(cape, 8, 4)          # a straight, bordered hem, or it looks like a beard
+    border(cape, 8, 3)          # a straight, bordered hem, or it looks like a beard
 
     belt = Box(56, 34, 8, 1, 6)
     belt.fill('walls', lambda x, y: ROPE[(1, 2, 0)[x % 3]])
@@ -187,13 +192,13 @@ def draw_habit():
 
     for u, seed in ((84, 61), (98, 67)):
         panel = Box(u, 22, 6, 18, 1)
-        cloth(panel, SCAPULAR, seed, base=3.5, soak=0.25, runs=0.25)
+        cloth(panel, SCAPULAR, seed, base=3.5, soak=0.25, runs=0.33)
         ragged(panel, seed, 2)
 
     upper = Box(56, 22, 8, 6, 6)
     cloth(upper, ROBE, 41, base=3.8)
     lower = Box(0, 44, 10, 7, 8)
-    cloth(lower, ROBE, 71, base=3.9, soak=0.6, runs=0.25)
+    cloth(lower, ROBE, 71, base=3.9, soak=0.6, runs=0.3)
     ragged(lower, 9, 2)
 
 
