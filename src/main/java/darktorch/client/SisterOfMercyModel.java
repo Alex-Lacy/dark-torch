@@ -32,7 +32,7 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
  */
 public class SisterOfMercyModel extends EntityModel<LivingEntityRenderState> {
     /** How far the head is bowed at rest, in radians. */
-    public static final float HEAD_BOW = 0.3F;
+    public static final float HEAD_BOW = 0.24F;
     /** The right forearm's resting pitch. The ewer is turned back by the same angle so that it stands upright. */
     public static final float FOREARM_PITCH = -1.35F;
     /** The left forearm reaches in to steady the ewer's belly. */

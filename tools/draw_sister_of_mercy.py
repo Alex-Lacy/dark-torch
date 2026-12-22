@@ -36,7 +36,7 @@ BRONZE = [(82, 50, 28), (120, 76, 38), (162, 108, 52), (200, 148, 74), (232, 192
 VERDIGRIS = (88, 146, 128)
 OIL = [(226, 170, 52), (255, 226, 120)]
 ROPE = [(146, 138, 110), (198, 190, 160)]
-WATER = [(66, 124, 194), (108, 174, 228), (166, 216, 244), (232, 248, 255)]
+WATER = [(66, 124, 194), (104, 176, 232), (164, 218, 248), (236, 250, 255)]
 
 img = Image.new('RGBA', (W, H), (0, 0, 0, 0))
 glow = Image.new('RGBA', (W, H), (0, 0, 0, 0))
@@ -188,8 +188,7 @@ for j in range(6, 10):
         put(x0 + i, y0 + j, pick(SKIN, l))
 put(x0 + 3, y0 + 9, LIPS)
 put(x0 + 4, y0 + 9, LIPS)
-for i in (2, 5):
-    put(x0 + i, y0 + 7, TEAR)
+put(x0 + 5, y0 + 8, TEAR)                       # one tear, low on her left cheek, so the pair can't be taken for eyes
 
 # The veil: brighter on the crown, one blue stripe above its edge, the edge itself heavy with water.
 paint(wrap('veil'), linen(4.1, 23, by_row=lambda j: (0.4 if j == 0 else 0) - (1.6 if j == 6 else 0) - (0.3 if j == 4 else 0)))
@@ -293,15 +292,15 @@ put(x0, y0, OIL[1], lit=True)
 for side in ('right', 'front', 'left', 'back'):
     x0, y0, w, h = face('drop', side)
     put(x0, y0, WATER[3], lit=True)
-    put(x0 + 1, y0, WATER[2])
+    put(x0 + 1, y0, WATER[2], lit=True)
     put(x0, y0 + 1, WATER[1])
-    put(x0 + 1, y0 + 1, WATER[0])
+    put(x0 + 1, y0 + 1, WATER[1])
 paint(face('drop', 'top'), WATER[2])
-paint(face('drop', 'bottom'), WATER[0])
-for part, sides, top in (('drop_tip', WATER[2], WATER[3]), ('bead', WATER[1], WATER[3])):
+paint(face('drop', 'bottom'), WATER[1])
+for part, sides, top in (('drop_tip', WATER[2], WATER[3]), ('bead', WATER[2], WATER[3])):
     for side in ('right', 'front', 'left', 'back', 'top', 'bottom'):
         x0, y0, w, h = face(part, side)
-        put(x0, y0, WATER[0] if side == 'bottom' else top if side == 'top' else sides, lit=side != 'bottom')
+        put(x0, y0, WATER[1] if side == 'bottom' else top if side == 'top' else sides, lit=side != 'bottom')
 
 # ---------- checks, then save ----------
 
