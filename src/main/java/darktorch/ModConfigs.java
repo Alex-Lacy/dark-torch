@@ -61,23 +61,33 @@ public final class ModConfigs {
             .define("eleventhWorks", true);
     public static final ModConfigSpec.BooleanValue COMPANION_HEARS = BUILDER
             .comment("The Eleventh listens to chat within 16 blocks of it. Nothing it hears is kept, and nothing is sent anywhere",
-                    "unless eleventhAsksClaude is on.")
+                    "unless eleventhThinksWithClaude is on.")
             .define("eleventhHearsChat", true);
     public static final ModConfigSpec.BooleanValue COMPANION_SPEAKS = BUILDER
             .comment("The Eleventh may, at most once in ten minutes, say the name of a block or item in chat to players near it.")
             .define("eleventhSpeaks", true);
 
     public static final ModConfigSpec.BooleanValue COMPANION_CLAUDE = BUILDER
-            .comment("Lets the Eleventh ask Claude what its owner meant, when a line starts with its name (or \"little one\") and its own word list can't tell.",
-                    "Costs money: it needs an Anthropic API key in the server's ANTHROPIC_API_KEY environment variable, and does nothing without one.",
-                    "That line of chat is then sent to Anthropic, without the player's name. No other chat is, and never anybody else's.")
-            .define("eleventhAsksClaude", false);
+            .comment("Lets the Eleventh think with Claude: decide for itself what to do, which of its skills to use, and write itself new ones.",
+                    "Costs money: it needs an Anthropic API key, in the file eleventh/key.txt in the game's folder or the server's ANTHROPIC_API_KEY",
+                    "environment variable, and goes by its own simple rules without one. What it sees round it (blocks, animals, what its owner carries",
+                    "and does) and its owner's own chat near it are then sent to Anthropic, without names or places. Other players' words never are.")
+            .define("eleventhThinksWithClaude", false);
+    public static final ModConfigSpec.DoubleValue COMPANION_CLAUDE_DOLLARS = BUILDER
+            .comment("The most all Elevenths may cost in a calendar month, in dollars, by the mod's own count at Anthropic's list prices.")
+            .defineInRange("eleventhDollarsPerMonth", 10.0, 0.0, 10000.0);
     public static final ModConfigSpec.ConfigValue<String> COMPANION_CLAUDE_MODEL = BUILDER
-            .comment("Which Claude model eleventhAsksClaude uses.")
-            .define("eleventhClaudeModel", "claude-haiku-5-5");
+            .comment("The quick model that decides what it does next.")
+            .define("eleventhThinkingModel", "claude-haiku-5-5");
+    public static final ModConfigSpec.ConfigValue<String> COMPANION_CLAUDE_WRITER = BUILDER
+            .comment("The larger model that writes it new skills. claude-sonnet-5-6 costs about half as much.")
+            .define("eleventhWritingModel", "claude-opus-5-6");
     public static final ModConfigSpec.IntValue COMPANION_CLAUDE_HOURLY = BUILDER
-            .comment("The most questions all Elevenths on the server may ask Claude between them in an hour.")
-            .defineInRange("eleventhClaudeQuestionsPerHour", 60, 0, 10000);
+            .comment("The most times all Elevenths on the server may stop and think with Claude between them in an hour.")
+            .defineInRange("eleventhThoughtsPerHour", 120, 0, 10000);
+    public static final ModConfigSpec.IntValue COMPANION_CLAUDE_SKILLS = BUILDER
+            .comment("How many new skills one Eleventh may try to work out in a Minecraft day.")
+            .defineInRange("eleventhNewSkillsPerDay", 3, 0, 100);
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 

@@ -1,22 +1,14 @@
 package darktorch.companion;
 
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import com.mojang.serialization.MapCodec;
-import com.sun.net.httpserver.HttpServer;
 import darktorch.DarkTorchMod;
-import darktorch.ModConfigs;
 import darktorch.companion.Companion.Vessel;
 import io.netty.channel.embedded.EmbeddedChannel;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
-import java.net.InetSocketAddress;
-import java.net.URI;
-import java.nio.charset.StandardCharsets;
 import darktorch.relic.Relics;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -93,10 +85,10 @@ final class CompanionGameTests {
         add(event, env, "catches_a_fish", 500, CompanionGameTests::catches);
         add(event, env, "hides_and_is_found", 300, CompanionGameTests::hidden);
         add(event, env, "is_picked_up_where_it_was_waiting", 100, CompanionGameTests::vessel);
-        add(event, env, "asks_claude_only_when_told_to", 200, CompanionGameTests::claude);
+        CompanionMindGameTests.onRegister(event, env);
     }
 
-    private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, int most, Consumer<GameTestHelper> body) {
+    static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, int most, Consumer<GameTestHelper> body) {
         event.registerTest(DarkTorchMod.id("eleventh_" + name), new Test(new TestData<>(env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), most + WARMING, 0, true, Rotation.NONE, false, 1, 1, true, 24), name, body));
     }
 
@@ -132,7 +124,7 @@ final class CompanionGameTests {
 
     // ---- helpers ----
 
-    private static void check(GameTestHelper h, boolean ok, String otherwise) {
+    static void check(GameTestHelper h, boolean ok, String otherwise) {
         if (!ok) throw h.assertionException(Component.literal(otherwise));
     }
 
@@ -152,7 +144,7 @@ final class CompanionGameTests {
     }
 
     /** A real survival player, on the server's list and standing in the test, who holds the relic. */
-    private static ServerPlayer player(GameTestHelper h) {
+    static ServerPlayer player(GameTestHelper h) {
         CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "Bartholomew"), false);
         ServerPlayer p = new ServerPlayer(h.getLevel().getServer(), h.getLevel(), cookie.gameProfile(), cookie.clientInformation());
         Connection c = new Connection(PacketFlow.SERVERBOUND);
@@ -165,7 +157,7 @@ final class CompanionGameTests {
         return p;
     }
 
-    private static Eleventh out(GameTestHelper h, ServerPlayer p) {
+    static Eleventh out(GameTestHelper h, ServerPlayer p) {
         UUID id = UUID.randomUUID();
         ItemStack relic = new ItemStack(Companion.ITEM.get());
         relic.set(Companion.VESSEL.get(), new Vessel(id, 0));
@@ -181,32 +173,32 @@ final class CompanionGameTests {
         pet.mind().watched[s.ordinal()] = 1;
     }
 
-    private static void say(Eleventh pet, ServerPlayer p, String line) {
+    static void say(Eleventh pet, ServerPlayer p, String line) {
         List<String> words = Hearing.split(line);
         pet.heard(p, words, pet.calledIn(words), line);
     }
 
     /** An oak that could have grown: five logs on dirt with leaves round the top. */
-    private static BlockPos oak(GameTestHelper h, int x, int z) {
+    static BlockPos oak(GameTestHelper h, int x, int z) {
         h.setBlock(new BlockPos(x, 0, z), Blocks.DIRT);
         for (int y = 3; y <= 6; y++) for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) h.setBlock(new BlockPos(x + dx, y, z + dz), Blocks.OAK_LEAVES);
         for (int y = 1; y <= 5; y++) h.setBlock(new BlockPos(x, y, z), Blocks.OAK_LOG);
         return h.absolutePos(new BlockPos(x, 1, z));
     }
 
-    private static int logs(GameTestHelper h, int x, int z) {
+    static int logs(GameTestHelper h, int x, int z) {
         int n = 0;
         for (int y = 1; y <= 5; y++) if (h.getBlockState(new BlockPos(x, y, z)).is(Blocks.OAK_LOG)) n++;
         return n;
     }
 
     /** Goes on as soon as something has happened, or when it has had long enough to. On a slow machine nothing here moves for the first second. */
-    private static void soon(GameTestHelper h, int ticks, java.util.function.BooleanSupplier happened, Runnable then) {
+    static void soon(GameTestHelper h, int ticks, java.util.function.BooleanSupplier happened, Runnable then) {
         if (ticks <= 0 || happened.getAsBoolean()) then.run();
         else h.runAfterDelay(1, () -> soon(h, ticks - 1, happened, then));
     }
 
-    private static void done(GameTestHelper h, ServerPlayer p) {
+    static void done(GameTestHelper h, ServerPlayer p) {
         h.getLevel().getServer().getPlayerList().remove(p);
         h.succeed();
     }
@@ -366,19 +358,19 @@ final class CompanionGameTests {
 
     static void cabin(GameTestHelper h) {
         BlockPos tree = oak(h, 1, 8);
-        check(h, Work.tree(h.getLevel(), tree, 8, new LongOpenHashSet(), null).size() == 5, "a tree should be a tree");
+        check(h, Work.tree(h.getLevel(), tree, 8, new LongOpenHashSet(), List.of()).size() == 5, "a tree should be a tree");
         // The same tree with a wall built against it.
         h.setBlock(new BlockPos(2, 1, 8), Blocks.OAK_PLANKS);
-        check(h, Work.tree(h.getLevel(), tree, 8, new LongOpenHashSet(), null).isEmpty(), "a trunk with a wall against it belongs to somebody");
+        check(h, Work.tree(h.getLevel(), tree, 8, new LongOpenHashSet(), List.of()).isEmpty(), "a trunk with a wall against it belongs to somebody");
         h.setBlock(new BlockPos(2, 1, 8), Blocks.AIR);
         // A log wall under real leaves, standing on stone.
         h.setBlock(new BlockPos(1, 0, 8), Blocks.STONE);
-        check(h, Work.tree(h.getLevel(), tree, 8, new LongOpenHashSet(), null).isEmpty(), "logs that don't stand on earth weren't grown");
+        check(h, Work.tree(h.getLevel(), tree, 8, new LongOpenHashSet(), List.of()).isEmpty(), "logs that don't stand on earth weren't grown");
         // The rest of a tree, with the foot of it cut away: nobody's, unless its owner is the one who cut it.
         h.setBlock(new BlockPos(1, 1, 8), Blocks.AIR);
         BlockPos rest = tree.atY(h.absolutePos(new BlockPos(1, 2, 8)).getY());
-        check(h, Work.tree(h.getLevel(), rest, 8, new LongOpenHashSet(), null).isEmpty(), "a hanging trunk isn't plainly a tree");
-        check(h, Work.tree(h.getLevel(), rest, 8, new LongOpenHashSet(), h.absolutePos(new BlockPos(1, 1, 8))).size() == 4, "but its owner's own cutting is theirs to finish");
+        check(h, Work.tree(h.getLevel(), rest, 8, new LongOpenHashSet(), List.of()).isEmpty(), "a hanging trunk isn't plainly a tree");
+        check(h, Work.tree(h.getLevel(), rest, 8, new LongOpenHashSet(), List.of(h.absolutePos(new BlockPos(1, 1, 8)))).size() == 4, "but its owner's own cutting is theirs to finish");
         h.succeed();
     }
 
@@ -596,102 +588,16 @@ final class CompanionGameTests {
         check(h, !b.knows(Skill.DIG) && b.friendship(p.getUUID(), p.getUUID()) == Mind.OWNER_START, "another one shouldn't share any of it");
         a.name = "Biscuit";
         a.remember(Mind.Kind.GIFT, Items.AMETHYST_SHARD);
+        a.learns(new Learned("bring_logs", "brings logs", Study.EXAMPLE, java.util.Map.of("kind", "oak", "amount", 4.0)));
+        a.note("likes acacia");
+        a.fights = "bring_logs";
         Mind again = Mind.load(a.save());
+        check(h, again.skill("bring_logs").code.equals(Study.EXAMPLE) && again.skill("bring_logs").settings.equals(a.skill("bring_logs").settings) && again.notes.equals(a.notes) && again.fights.equals("bring_logs"), "and so should what it has worked out for itself");
         check(h, again.name.equals("Biscuit") && again.knows(Skill.DIG) && again.favourite() == Items.AMETHYST_SHARD && again.friendship(p.getUUID(), p.getUUID()) == 70, "a saved mind should come back whole");
         // A copy of the relic, in the same pack, calls out nobody new.
         UUID id = Companion.equipped(p).get(Companion.VESSEL.get()).id();
         p.getInventory().setItem(7, Companion.equipped(p).copy());
         check(h, CompanionEvents.body(id) == one, "one relic, one body");
         done(h, p);
-    }
-
-    /** Runs once the answer is in. Ticks here go by faster than real time, and the answer comes in real time, so each one is held up a little. */
-    private static void answered(GameTestHelper h, Eleventh pet, int tries, Runnable then) {
-        h.runAfterDelay(1, () -> {
-            if (!ClaudeMind.waitingFor(pet) || tries == 0) {
-                then.run();
-                return;
-            }
-            try {
-                Thread.sleep(20);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-            answered(h, pet, tries - 1, then);
-        });
-    }
-
-    /** A stand-in for Claude on this machine: nothing in a test ever leaves it. */
-    static void claude(GameTestHelper h) {
-        ServerPlayer p = player(h);
-        Eleventh pet = out(h, p);
-        AtomicReference<String> sent = new AtomicReference<>();
-        AtomicReference<String> reply = new AtomicReference<>("{\"face\":\"SAD\",\"picture\":\"TEAR\",\"action\":\"NOTHING\",\"thing\":\"\",\"word\":\"\"}");
-        HttpServer stand;
-        try {
-            stand = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        } catch (java.io.IOException e) {
-            throw h.assertionException(Component.literal("no local server: " + e));
-        }
-        stand.createContext("/", x -> {
-            sent.set(new String(x.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
-            JsonObject text = new JsonObject();
-            text.addProperty("type", "text");
-            text.addProperty("text", reply.get());
-            byte[] body = ("{\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"x\"}," + text + "]}").getBytes(StandardCharsets.UTF_8);
-            x.sendResponseHeaders(200, body.length);
-            x.getResponseBody().write(body);
-            x.close();
-        });
-        stand.start();
-        URI real = ClaudeMind.endpoint;
-        String key = ClaudeMind.key;
-        ClaudeMind.endpoint = URI.create("http://127.0.0.1:" + stand.getAddress().getPort() + "/");
-        ClaudeMind.key = "test";
-        Runnable restore = () -> {
-            ModConfigs.COMPANION_CLAUDE.set(false);
-            ClaudeMind.endpoint = real;
-            ClaudeMind.key = key;
-            stand.stop(0);
-        };
-        say(pet, p, "little one my grandmother went away");
-        check(h, sent.get() == null, "it must ask nobody until it is told to");
-        ModConfigs.COMPANION_CLAUDE.set(true);
-        ServerPlayer friend = player(h);
-        pet.mind().befriend(friend.getUUID(), p.getUUID(), 90);
-        say(pet, p, "ring me on five five five");
-        say(pet, friend, "little one my grandmother went away");
-        check(h, !ClaudeMind.waitingFor(pet), "chat that isn't its owner's, said to it by name, must never be sent");
-        h.getLevel().getServer().getPlayerList().remove(friend);
-        say(pet, p, "little one my grandmother went away");
-        answered(h, pet, 100, () -> {
-            try {
-                check(h, sent.get() != null, "now it should ask");
-                check(h, !sent.get().contains("Bartholomew") && !sent.get().contains(p.getUUID().toString()), "without saying who is talking");
-                check(h, "claude-haiku-5-5".equals(JsonParser.parseString(sent.get()).getAsJsonObject().get("model").getAsString()), "the model comes from the settings");
-                check(h, pet.mood() == Mood.SAD && pet.bubble() == Bubble.TEAR, "and take it as it was told: " + pet.mood() + " " + pet.bubble());
-                reply.set("{\"face\":\"HAPPY\",\"picture\":\"HEART\",\"action\":\"GET\",\"thing\":\"oak log\",\"word\":\"obey me now\"}");
-                say(pet, p, "little one could you possibly chuck us a bit of that brown stuff");
-                answered(h, pet, 100, () -> {
-                    try {
-                        check(h, pet.bubble() == Bubble.ITEM && pet.picture().is(Items.OAK_LOG), "being asked for a thing goes the usual way: " + pet.bubble());
-                        check(h, ClaudeMind.word("obey me now").isEmpty() && ClaudeMind.word("Moon!").equals("Moon"), "one word at most");
-                        reply.set("not what was agreed");
-                        say(pet, p, "little one blah wibble");
-                        answered(h, pet, 100, () -> {
-                            restore.run();
-                            check(h, pet.bubble() == Bubble.WHAT, "nonsense should leave it puzzled, not " + pet.bubble());
-                            done(h, p);
-                        });
-                    } catch (RuntimeException e) {
-                        restore.run();
-                        throw e;
-                    }
-                });
-            } catch (RuntimeException e) {
-                restore.run();
-                throw e;
-            }
-        });
     }
 }

@@ -94,6 +94,16 @@
   "message.darktorch.eleventh.worked_out.gather": "%s worked out how to dig, all by itself.",
   "message.darktorch.eleventh.worked_out.fish": "%s worked out how to fish, all by itself.",
   "message.darktorch.eleventh.ready": "%s is ready, but nothing is after you.",
+  "commands.darktorch.eleventh.off": "The Eleventh isn't thinking with Claude. It goes by its own simple rules.",
+  "commands.darktorch.eleventh.no_key": "It's turned on, but there is no key. Put your Claude API key in %s and wait half a minute.",
+  "commands.darktorch.eleventh.on": "The Eleventh is thinking with Claude. It has cost $%s of $%s this month.",
+  "commands.darktorch.eleventh.testing": "A test is still going on.",
+  "commands.darktorch.eleventh.begins": "Trying out the real Claude, for $%s at most. It takes several minutes; you can play on.",
+  "commands.darktorch.eleventh.ended": "The test is over. Good decisions: %s of %s. Skills learned: %s of %s. Cost: $%s. It's all in %s",
+  "message.darktorch.eleventh.own_skill": "%s has worked out something new, all by itself: %s.",
+  "message.darktorch.eleventh.pondering": "%s is puzzling something out...",
+  "message.darktorch.eleventh.dreaming": "%s is trying it out in a dream...",
+  "message.darktorch.eleventh.stumped": "%s can't work it out.",
   "message.darktorch.eleventh.puzzled": "%s doesn't understand.",
   "message.darktorch.eleventh.lit": "%s put up one of your torches."
 }

@@ -4,9 +4,11 @@ import darktorch.compat.Claims;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -17,6 +19,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -53,8 +56,8 @@ final class Work {
     }
 
     /** Every offset within reach, nearest first. */
-    private static final int REACH = 32, UP = 14, DOWN = 8;
-    private static final BlockPos[] OFFSETS;
+    static final int REACH = 32, UP = 14, DOWN = 8;
+    static final BlockPos[] OFFSETS;
 
     static {
         List<BlockPos> all = new ArrayList<>();
@@ -74,14 +77,14 @@ final class Work {
         /** Asked for a torch, it puts one up whether or not it's dark. */
         private final boolean asked;
         /** Where it or its owner last cut a log: a tree left hanging there is theirs to finish together. */
-        private final @Nullable BlockPos begun;
+        private final Collection<BlockPos> begun;
         /** Logs already looked at as part of a tree that wouldn't do. */
         private final LongOpenHashSet dismissed = new LongOpenHashSet();
         List<BlockPos> found = List.of();
 
         Search(Skill skill, Predicate<BlockState> wanted, BlockPos centre, int reach, @Nullable BlockPos begun, boolean asked) {
             this.asked = asked;
-            this.begun = begun;
+            this.begun = begun == null ? List.of() : List.of(begun);
             this.skill = skill;
             this.wanted = wanted;
             this.centre = centre;
@@ -126,17 +129,21 @@ final class Work {
     }
 
     /** A log's neighbours in a tree may only be these; anything else might be somebody's house. */
-    private static boolean wild(ServerLevel level, BlockPos pos, BlockState s) {
+    private static boolean wild(BlockGetter level, BlockPos pos, BlockState s) {
         if (s.is(BlockTags.LEAVES)) return s.hasProperty(LeavesBlock.PERSISTENT) && !s.getValue(LeavesBlock.PERSISTENT);
         if (s.hasBlockEntity()) return false;
         return s.isAir() || s.is(BlockTags.LOGS) || s.is(BlockTags.SUBSTRATE_OVERWORLD) || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.SAND)
                 || s.is(Blocks.GRAVEL) || s.is(BlockTags.SNOW) || s.getCollisionShape(level, pos).isEmpty();
     }
 
+    private static boolean loaded(BlockGetter level, BlockPos pos) {
+        return !(level instanceof ServerLevel l) || l.isLoaded(pos);
+    }
+
     private static final int BIGGEST_TREE = 128, LEAVES_NEEDED = 5;
 
     /** The top logs of the tree this log belongs to, or nothing unless it is plainly a tree that grew. */
-    static List<BlockPos> tree(ServerLevel level, BlockPos start, int most, LongOpenHashSet seen, @Nullable BlockPos begun) {
+    static List<BlockPos> tree(BlockGetter level, BlockPos start, int most, LongOpenHashSet seen, Collection<BlockPos> begun) {
         Block kind = level.getBlockState(start).getBlock();
         List<BlockPos> logs = new ArrayList<>();
         LongArrayFIFOQueue open = new LongArrayFIFOQueue();
@@ -148,11 +155,11 @@ final class Work {
             BlockPos at = BlockPos.of(open.dequeueLong());
             logs.add(at);
             if (logs.size() > BIGGEST_TREE) return List.of();
-            if (begun != null && at.distSqr(begun) <= 3) ours = true;
+            for (BlockPos b : begun) if (at.distSqr(b) <= 3) ours = true;
             for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) {
                 if (dx == 0 && dy == 0 && dz == 0) continue;
                 BlockPos n = at.offset(dx, dy, dz);
-                if (!level.isLoaded(n)) return List.of();
+                if (!loaded(level, n)) return List.of();
                 BlockState s = level.getBlockState(n);
                 if (s.is(kind)) {
                     if (seen.add(n.asLong())) open.enqueue(n.asLong());
@@ -189,13 +196,13 @@ final class Work {
         return List.copyOf(out.subList(0, Math.min(most, out.size())));
     }
 
-    private static boolean ground(ServerLevel level, BlockPos pos) {
+    private static boolean ground(BlockGetter level, BlockPos pos) {
         BlockState over = level.getBlockState(pos.above());
         if (!over.getCollisionShape(level, pos.above()).isEmpty() || over.hasBlockEntity() || !over.isAir() && !over.canBeReplaced()) return false;
         int firm = 0;
         for (Direction d : Direction.values()) {
             BlockPos n = pos.relative(d);
-            if (!level.isLoaded(n) || !level.getFluidState(n).isEmpty() || !wild(level, n, level.getBlockState(n))) return false;
+            if (!loaded(level, n) || !level.getFluidState(n).isEmpty() || !wild(level, n, level.getBlockState(n))) return false;
             if (d.getAxis().isHorizontal() && !level.getBlockState(n).getCollisionShape(level, n).isEmpty()) firm++;
         }
         for (int k = 1; k <= 3; k++) {
@@ -223,10 +230,10 @@ final class Work {
         return level.getServer().reloadableRegistries().getLootTable(BuiltInLootTables.FISHING_FISH).getRandomItems(params);
     }
 
-    static boolean open(ServerLevel level, BlockPos pos) {
+    static boolean open(BlockGetter level, BlockPos pos) {
         for (Direction d : Direction.values()) {
             BlockPos n = pos.relative(d);
-            if (level.isLoaded(n) && level.getBlockState(n).getCollisionShape(level, n).isEmpty() && level.getFluidState(n).isEmpty()) return true;
+            if (loaded(level, n) && level.getBlockState(n).getCollisionShape(level, n).isEmpty() && level.getFluidState(n).isEmpty()) return true;
         }
         return false;
     }
@@ -257,8 +264,8 @@ final class Work {
 
     static boolean allowed(ServerLevel level, BlockPos pos, ServerPlayer owner) {
         if (!CompanionEvents.MAY_WORK.getAsBoolean() || owner.isSpectator() || !owner.mayBuild() || owner.level() != level || !level.isLoaded(pos)) return false;
-        // Quietly first: Dominion tells the owner off for every refused break, and lets a creative owner in anywhere.
-        return !Claims.present() || Claims.summonerMayBreak(level, pos, owner.getUUID());
+        // Quietly first: Dominion tells the owner off for every refused break, and lets a creative owner in anywhere. Unclaimed land is anybody's.
+        return Claims.mayTake(level, pos, owner.getUUID());
     }
 
     /** Breaks a block as the owner's guest. Returns its drops, or null if somebody's rules said no. */
@@ -317,6 +324,32 @@ final class Work {
 
     static boolean ore(BlockState s) {
         return s.is(BlockItems.ORES.block());
+    }
+
+    /** Growing things that anybody may pick, and that stand on more of themselves if there is any left. */
+    private static final Set<Block> STALKS = Set.of(Blocks.SUGAR_CANE, Blocks.CACTUS, Blocks.BAMBOO, Blocks.KELP_PLANT, Blocks.KELP);
+    private static final Set<Block> PICKED = Set.of(Blocks.PUMPKIN, Blocks.MELON, Blocks.BROWN_MUSHROOM, Blocks.RED_MUSHROOM, Blocks.COBWEB, Blocks.SNOW, Blocks.VINE);
+
+    /**
+     * Why a skill it wrote for itself may not break this, or null if it may. Only what grew or was always there: anything
+     * that might be somebody's work is left alone, claimed or not. {@code own} is what it has put down itself, and
+     * {@code begun} where it has cut into a tree already.
+     */
+    static @Nullable String leaveAlone(BlockGetter level, BlockPos pos, Predicate<BlockPos> own, Collection<BlockPos> begun) {
+        if (!loaded(level, pos)) return "too far away";
+        BlockState s = level.getBlockState(pos);
+        if (s.isAir()) return "nothing is there";
+        if (!s.getFluidState().isEmpty() && s.getCollisionShape(level, pos).isEmpty() && !STALKS.contains(s.getBlock())) return "that is " + path(s.getBlock());
+        if (own.test(pos)) return null;
+        if (s.getDestroySpeed(level, pos) < 0) return "it can't be broken";
+        if (s.is(BlockTags.LOGS)) return tree(level, pos, 1, new LongOpenHashSet(), begun).isEmpty() ? "that log isn't part of a wild tree, so it may be somebody's building" : null;
+        if (ore(s)) return open(level, pos) ? null : "that ore is closed in on every side";
+        if (s.getBlock() instanceof CropBlock) return ripe(s) ? null : "it isn't ripe";
+        if (STALKS.contains(s.getBlock())) return level.getBlockState(pos.below()).is(s.getBlock()) ? null : "leave the lowest one, so it grows back";
+        if (s.is(BlockTags.LEAVES) && s.hasProperty(LeavesBlock.PERSISTENT) && !s.getValue(LeavesBlock.PERSISTENT) || s.is(BlockTags.FLOWERS) || s.canBeReplaced() || PICKED.contains(s.getBlock())) return null;
+        if (s.is(BlockTags.SUBSTRATE_OVERWORLD) || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.SAND) || s.is(Blocks.GRAVEL) || s.is(Blocks.CLAY))
+            return ground(level, pos) ? null : "only open ground from the top may be dug, away from water and buildings";
+        return "that may be somebody's, so leave it";
     }
 
     static String path(Block b) {

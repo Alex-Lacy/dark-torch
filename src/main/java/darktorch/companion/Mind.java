@@ -11,6 +11,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Everything one Eleventh is, apart from its body: its nature, name, what it can do, who it likes and what it
@@ -55,6 +56,16 @@ public final class Mind {
     /** How often it has been asked for each thing, by the picture it thinks of it in. */
     private final Map<Item, Integer> wants = new HashMap<>();
     boolean sulking, refusedLast;
+    /** Skills it has written for itself, what it has found out about its owner, and what it couldn't work out. */
+    final List<Learned> learned = new ArrayList<>();
+    final List<String> notes = new ArrayList<>(), stumped = new ArrayList<>();
+    /** How it fights (close, never, or a skill of its own) and how near it keeps. */
+    String fights = "close", keeps = "normal";
+    long studyDay = -1;
+    int studied;
+    /** What it is working out just now, and whether its owner had wished for it. Not saved: it starts again. */
+    @Nullable Study study;
+    boolean studyWished;
     /** What the one before it cared for most: the only thing the forgetting leaves behind. */
     Item before = Items.AIR;
 
@@ -127,6 +138,31 @@ public final class Mind {
         return Items.AIR;
     }
 
+    @Nullable Learned skill(String name) {
+        for (Learned l : learned) if (l.name.equals(name)) return l;
+        return null;
+    }
+
+    /** Keeps a new skill, in place of any of the same name. When there's no more room the least used goes. */
+    void learns(Learned l) {
+        learned.removeIf(o -> o.name.equals(l.name));
+        if (learned.size() >= Learned.MOST) learned.remove(learned.stream().min(java.util.Comparator.comparingInt((Learned o) -> o.used)).orElseThrow());
+        learned.add(l);
+        // A way of fighting is for the next fight, not for now.
+        if (l.fights()) fights = l.name;
+    }
+
+    void note(String what) {
+        notes.remove(what);
+        if (notes.size() >= 16) notes.removeFirst();
+        notes.add(what);
+    }
+
+    void stumps(String wish) {
+        if (stumped.size() >= 6) stumped.removeFirst();
+        stumped.add(wish);
+    }
+
     private static Item item(String id) {
         Identifier key = Identifier.tryParse(id);
         return key == null ? Items.AIR : BuiltInRegistries.ITEM.getValue(key);
@@ -168,7 +204,22 @@ public final class Mind {
         t.put("wants", w);
         t.putInt("sulking", sulking ? 1 : 0);
         t.putString("before", id(before));
+        ListTag own = new ListTag();
+        for (Learned l : learned) own.add(l.save());
+        t.put("learned", own);
+        t.put("notes", words(notes));
+        t.put("stumped", words(stumped));
+        t.putString("fights", fights);
+        t.putString("keeps", keeps);
+        t.putLong("study_day", studyDay);
+        t.putInt("studied", studied);
         return t;
+    }
+
+    private static ListTag words(List<String> all) {
+        ListTag l = new ListTag();
+        for (String s : all) l.add(net.minecraft.nbt.StringTag.valueOf(s));
+        return l;
     }
 
     static Mind load(CompoundTag t) {
@@ -204,6 +255,14 @@ public final class Mind {
         for (String of : w.keySet()) if (item(of) != Items.AIR) m.wants.put(item(of), w.getIntOr(of, 0));
         m.sulking = t.getIntOr("sulking", 0) != 0;
         m.before = item(t.getStringOr("before", ""));
+        ListTag own = t.getListOrEmpty("learned"), notes = t.getListOrEmpty("notes"), stumped = t.getListOrEmpty("stumped");
+        for (int i = 0; i < own.size(); i++) m.learned.add(Learned.load(own.getCompoundOrEmpty(i)));
+        for (int i = 0; i < notes.size(); i++) m.notes.add(notes.getStringOr(i, ""));
+        for (int i = 0; i < stumped.size(); i++) m.stumped.add(stumped.getStringOr(i, ""));
+        m.fights = t.getStringOr("fights", "close");
+        m.keeps = t.getStringOr("keeps", "normal");
+        m.studyDay = t.getLongOr("study_day", -1);
+        m.studied = t.getIntOr("studied", 0);
         return m;
     }
 
