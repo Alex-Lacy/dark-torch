@@ -24,25 +24,37 @@ public class BookOfRazielAnimations {
         .build();
 
     public static final AnimationDefinition ANSWER = AnimationDefinition.Builder.withLength(1.5F).looping()
-        .addAnimation("letters_0", run(0))
-        .addAnimation("letters_1", run(0.14F))
-        .addAnimation("letters_2", run(0.28F))
-        .addAnimation("letters_3", run(0.42F))
-        .addAnimation("letters_4", run(0.56F))
-        .addAnimation("letters_5", run(0.7F))
+        .addAnimation("letters_0", wave(0))
+        .addAnimation("letters_1", wave(1))
+        .addAnimation("letters_2", wave(2))
+        .addAnimation("letters_3", wave(3))
+        .addAnimation("letters_4", wave(4))
+        .addAnimation("letters_5", wave(5))
         .build();
 
     public static final AnimationDefinition SEAL_BREAK = AnimationDefinition.Builder.withLength(2F)
         .addAnimation("crack", new AnimationChannel(AnimationChannel.Targets.SCALE,
-            size(0, 0, 0), size(0.48F, 0, 0), size(0.6F, 0.7F, 0.16F),
-            size(0.83F, 1, 1), size(0.92F, 2.6F, 1), size(1.15F, 1.4F, 1),
-            size(1.54F, 0.65F, 1), size(1.91F, 0, 0), size(2, 0, 0)))
+            size(0, 0, 0), size(0.48F, 0, 0), size(0.6F, 0.42F, 0.13F),
+            size(0.87F, 0.78F, 1), size(0.99F, 1.23F, 1), size(1.21F, 0.92F, 1),
+            size(1.42F, 1.05F, 1), size(1.68F, 0.5F, 0.49F), size(1.91F, 0, 0), size(2, 0, 0)))
         .build();
 
-    private static AnimationChannel run(float t) {
-        return new AnimationChannel(AnimationChannel.Targets.POSITION,
-            drift(t, 0, 0), drift(t + 0.16F, -0.85F, 0), drift(t + 0.43F, 0.72F, 0),
-            drift(t + 0.77F, 0, 0));
+    // Each quarter second the brightest line hands off to the one below it.
+    private static AnimationChannel wave(int row) {
+        return new AnimationChannel(AnimationChannel.Targets.SCALE,
+            pulse(0, row), pulse(1, row), pulse(2, row), pulse(3, row),
+            pulse(4, row), pulse(5, row), pulse(6, row));
+    }
+
+    private static Keyframe pulse(int beat, int row) {
+        int phase = (beat + 6 - row) % 6;
+        float t = beat * 0.25F;
+        if (phase == 0) return size(t, 1.05F, 1.76F);
+        if (phase == 1) return size(t, 0.94F, 0.97F);
+        if (phase == 2) return size(t, 0.78F, 0.51F);
+        if (phase == 3) return size(t, 0.53F, 0.28F);
+        if (phase == 4) return size(t, 0.61F, 0.35F);
+        return size(t, 0.81F, 0.66F);
     }
 
     private static Keyframe drift(float time, float x, float y) {
