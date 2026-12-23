@@ -347,7 +347,8 @@ public final class Eleventh extends Mob implements OwnableEntity {
             setDeltaMovement(getDeltaMovement().lerp(d.scale(want / far), 0.35));
         }
         if (ghost) {
-            if (far < 0.6 || level().noCollision(this) && blockedFor-- <= 0) ghost = false;
+            // Once it is slipping through a treetop to its work it keeps going until it is there.
+            if (far < 0.6 || doing != Doing.JOB && level().noCollision(this) && blockedFor-- <= 0) ghost = false;
         } else if (far > 1.2 && getDeltaMovement().length() < 0.06 || horizontalCollision && far > 1.2) {
             if (++blockedFor > 15) {
                 ghost = true;
@@ -800,7 +801,10 @@ public final class Eleventh extends Mob implements OwnableEntity {
         if (off.lengthSqr() < 0.01) off = new Vec3(0, 0, 1);
         double dip = jobWork > 0 ? 0.18 * Math.abs(Math.sin(jobWork * 0.45)) : 0;
         going = centre.add(off.normalize().scale(1.05 - dip)).add(0, -0.3, 0);
-        if (jobWork == 0 && distanceToSqr(centre) > 2.4 && ticks < 200) return;
+        if (jobWork == 0 && distanceToSqr(centre) > 2.4 && ticks < 160) {
+            if (ticks > 60) ghost = true;
+            return;
+        }
         BlockState state = level.getBlockState(at);
         boolean light = jobSkill == Skill.LIGHT;
         if (!light && state.isAir()) {
@@ -1575,5 +1579,7 @@ public final class Eleventh extends Mob implements OwnableEntity {
 
     // ---- for the game tests ----
 
-    String doingNow() { return doing.name(); }
+    String doingNow() {
+        return doing.name() + " for " + ticks + (jobAt < job.size() ? " on " + job.get(jobAt).toShortString() + " (" + jobAt + " of " + job.size() + ", worked " + jobWork + ") from " + blockPosition().toShortString() + (ghost ? " as a ghost" : "") : "");
+    }
 }

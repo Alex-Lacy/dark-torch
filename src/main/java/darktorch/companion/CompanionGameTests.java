@@ -37,6 +37,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -131,6 +132,9 @@ final class CompanionGameTests {
         p.setGameMode(GameType.SURVIVAL);
         for (int x = -4; x <= 6; x++) for (int z = -4; z <= 12; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.GRASS_BLOCK);
         Vec3 at = h.absoluteVec(new Vec3(1.5, 1, 1.5));
+        // A test only keeps its own few blocks ticking, and this one flies out of them.
+        ChunkPos here = ChunkPos.containing(BlockPos.containing(at));
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) h.getLevel().setChunkForced(here.x() + x, here.z() + z, true);
         p.snapTo(at.x, at.y, at.z, 0, 0);
         return p;
     }
