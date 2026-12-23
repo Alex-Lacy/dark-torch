@@ -529,7 +529,8 @@ final class RazielGameTests {
         try (Trial t = new Trial(h, KEY)) {
             t.keeper.accept(t.p);
             t.keeper.dice = () -> 0.99;
-            Annals.of(h.getLevel().getServer()).breaks(t.p.getUUID(), "someone", measure);
+            // Every made-up player has the same name, and another test looks for it as the first to break this.
+            Annals.of(h.getLevel().getServer()).breaks(t.p.getUUID(), t.p.getGameProfile().name(), measure);
             t.claude.script.add(new FakeClaude.Line(java.util.regex.Pattern.compile("health"), null, "It holds 800 health, child.", true, 0));
             t.expect(health, Keeper.Outcome.ANSWER);
             check(h, t.claude.accepted.getLast().toString().contains("HEALTH = 800"), "the seal is open to them, so he should be given it");
