@@ -344,7 +344,7 @@ public class GraveWardenModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(164, 107).addBox(0F, -3F, -3F, 10F, 6F, 6F)
                 .texOffs(28, 93).addBox(7.1F, -3.5F, -3.5F, 3F, 7F, 7F)
                 .texOffs(162, 132).addBox(10F, -2F, -2F, 4F, 5F, 4F),
-                PartPose.offsetAndRotation(0F, 0F, 0F, 0F, 0.5236F, 0.92502F));
+                PartPose.offsetAndRotation(0F, 0F, 0F, 0.4184F, 0.57653F, 0.68425F));
 
         PartDefinition scythe = leftSleeve.addOrReplaceChild("scythe", CubeListBuilder.create()
                 .texOffs(0, 0).addBox(-1F, -48F, -1F, 2F, 55F, 2F)
@@ -352,7 +352,7 @@ public class GraveWardenModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(30, 150).addBox(-1.5F, -39F, -1.5F, 3F, 2F, 3F)
                 .texOffs(30, 150).addBox(-1.5F, -10F, -1.5F, 3F, 2F, 3F)
                 .texOffs(30, 150).addBox(-1.5F, 5.2F, -1.5F, 3F, 2F, 3F),
-                PartPose.offsetAndRotation(12F, 0F, 0F, 0F, -0.5236F, -0.19199F));
+                PartPose.offsetAndRotation(14.33042F, 11.78302F, -1.34534F, 0.30188F, -1.95744F, -0.4349F));
 
         scythe.addOrReplaceChild("blade", CubeListBuilder.create()
                 .texOffs(48, 93).addBox(-2F, -3F, -4F, 4F, 7F, 7F)
@@ -363,7 +363,7 @@ public class GraveWardenModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(124, 142).addBox(-1F, 2F, -31F, 2F, 3F, 4F)
                 .texOffs(230, 142).addBox(-1F, 4F, -35F, 2F, 2F, 4F)
                 .texOffs(58, 150).addBox(-1F, 6F, -38F, 2F, 1F, 3F),
-                PartPose.offsetAndRotation(0F, -46F, 0F, 0.64577F, 1.11701F, 0F));
+                PartPose.offsetAndRotation(0F, -46F, 0F, 0.17453F, 0F, 0F));
 
         return LayerDefinition.create(mesh, 256, 256);
     }
