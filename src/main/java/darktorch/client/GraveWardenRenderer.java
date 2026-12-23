@@ -40,8 +40,13 @@ final class GraveWardenRenderer extends MobRenderer<GraveWarden, LivingEntityRen
     private static final Identifier GLOW = DarkTorchMod.id("textures/entity/binah/grave_warden_glow.png");
     /** Ticks to blend from one movement into the next. */
     private static final float BLEND = 4;
-    /** The blade turns this far about its pole in the Reap's sweep: lying flat, it was too thin to see from eye height. */
-    private static final float TILT = 40 * Mth.DEG_TO_RAD;
+    /**
+     * Turns of the scythe about its own pole, as pairs of tick and degrees. The blade takes its angle in the wind-up, then stays
+     * in line with the swing until it has followed through, so that it always goes in edge first and never lands on its side.
+     */
+    static final float[] REAP_EDGE = {14, 0, 21.5f, -49, 23, -45, 24, -31, 25, -19, 26, -3, 27, 5, 28, 26, 29, 45, 31, 45, 36, 0},
+            REAP_FOOT_EDGE = {9, 0, 15.5f, -36, 17, -35, 18, -23, 19, -13, 20, -1, 21, 2, 22, 17, 23, 45, 24.5f, 45, 28, 0},
+            THROW_EDGE = {9.5f, 0, 12.5f, 28, 13.5f, 38, 15.5f, 38, 16, 30, 17, 8, 18, 0};
 
     static final class State extends LivingEntityRenderState {
         int action, last;
@@ -49,7 +54,7 @@ final class GraveWardenRenderer extends MobRenderer<GraveWarden, LivingEntityRen
         boolean mounted = true, armed = true;
     }
 
-    private static final class Moves extends GraveWardenModel {
+    static final class Moves extends GraveWardenModel {
         private final ModelPart horse, scythe;
         private final KeyframeAnimation idle, ride, rear, reap, reapFoot, reapRide, onFoot, collapse, hurl, summon, summonFoot;
 
@@ -82,14 +87,21 @@ final class GraveWardenRenderer extends MobRenderer<GraveWarden, LivingEntityRen
             float k = Mth.clamp(s.age / BLEND, 0, 1);
             if (k < 1) play(s, s.last, s.lastAge + s.age, 1 - k, s.mounted || s.action == GraveWarden.COLLAPSE);
             play(s, s.action, s.age, k, s.mounted);
-            if (s.action == GraveWarden.REAP) {
-                float cut = s.age - (s.mounted ? GraveWarden.REAP_CUT : GraveWarden.REAP_FOOT_CUT);
-                roll(scythe, TILT * Mth.smoothstep(Mth.clamp((cut + 6) / 3, 0, 1)) * (1 - Mth.smoothstep(Mth.clamp((cut - 7) / 6, 0, 1))));
+            if (s.action == GraveWarden.REAP) roll(scythe, edge(s.mounted ? REAP_EDGE : REAP_FOOT_EDGE, s.age));
+            else if (s.action == GraveWarden.THROW) roll(scythe, edge(THROW_EDGE, s.age));
+        }
+
+        /** How far the blade is turned at a moment, in radians: none before the first tick listed or after the last. */
+        static float edge(float[] turns, float age) {
+            for (int i = 2; i < turns.length; i += 2) {
+                if (age >= turns[i] || age < turns[i - 2]) continue;
+                return Mth.lerp((age - turns[i - 2]) / (turns[i] - turns[i - 2]), turns[i - 1], turns[i + 1]) * Mth.DEG_TO_RAD;
             }
+            return 0;
         }
 
         /** Turns the scythe about its own pole, wherever that points: the pole itself doesn't move. */
-        private static void roll(ModelPart scythe, float angle) {
+        static void roll(ModelPart scythe, float angle) {
             if (angle == 0) return;
             Vector3f turned = new Quaternionf().rotationZYX(scythe.zRot, scythe.yRot, scythe.xRot).rotateY(angle).getEulerAnglesZYX(new Vector3f());
             scythe.setRotation(turned.x, turned.y, turned.z);
