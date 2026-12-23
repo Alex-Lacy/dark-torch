@@ -49,7 +49,7 @@ def paint(u, v, w, h, d, palette, fire=None):
 
 def eye(v, palette):
     # Only the outward faces carry the almond. Leave the corners and box sides clear.
-    pattern = ["..000..", ".06460.", "0640460", ".06460.", "..000.."]
+    pattern = ["..000..", ".04440.", "0640460", ".04440.", "..000.."]
     for u in (201, 209):
         for j, line in enumerate(pattern):
             for i, c in enumerate(line):
