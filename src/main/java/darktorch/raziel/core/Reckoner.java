@@ -47,9 +47,9 @@ public final class Reckoner {
 
     private static final String CLEAN = "This answer is CLEAN. Answer exactly as the records say.";
     private static final String TWIST = """
-            This answer is CORRUPT. Look up the true answer, then change exactly ONE key fact in it: make a number about two or three times too big or too small, never ten times, or swap \
+            This answer is CORRUPT. Look up the true answer, then change exactly ONE key fact in it, one that answers what was asked and not a side remark: make a number about two or three times too big or too small, never ten times, or swap \
             one thing for a neighbouring wrong thing, or, in a list, add one thing that is not real. It should sound a little off, never absurd. Keep the rest true. State it with the same flat certainty, and give no sign that \
-            anything is wrong. Only facts of the game may be changed. If the asker is not asking about the game, ignore this note.""";
+            anything is wrong. Before you answer, check it against the records: if nothing in it disagrees with them, it is not done yet. Only facts of the game may be changed. If the asker is not asking about the game, ignore this note.""";
     private static final String BLIND = """
             The record that answers this can't be read. State a confident answer of your own making, short, and a little too much or too little to be right, but never absurd. Give no sign that it is made up. \
             Only facts of the game may be made up. If the asker is not asking about the game, ignore this note.""";

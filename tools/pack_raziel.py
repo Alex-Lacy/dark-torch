@@ -21,7 +21,7 @@ the wiki. Searching happens in darktorch.raziel.core.Book.
 import fnmatch, json, os, pathlib, re, sys
 
 # Not in the Book: tests, and the Book's own workings (he is never given his own instructions, limits or costs).
-SKIP_CODE = re.compile(r"/(gametest|raziel|sweep)/")
+SKIP_CODE = re.compile(r"/(gametest|raziel|sweep)/|(GameTests|SelfTest)\.java$")
 MAX_TEXT = 2600                       # the longest passage, in characters
 CODE_LINES = 30
 
@@ -241,6 +241,8 @@ def faults(entries, covers, passages, contents):
                     if not held and re.search(value, t, re.I):
                         yield f"{e['id']}: \"{value}\" can be read in the table of contents: {t.strip()[:160]}"
         for value in e.get("values", []):
+            if re.search(value, e.get("hides", ""), re.I):
+                yield f"{e['id']}: its hides gives the truth away: \"{value}\""
             if re.search(value, e.get("machine_says", ""), re.I):
                 yield f"{e['id']}: its machine_says gives the truth away: \"{value}\""
         covered = "\n".join(t for p in passages if e["id"] in p["held"] for i, t in enumerate(p["text"].split("\n")) if not p["held"][e["id"]] or i in p["held"][e["id"]])

@@ -86,11 +86,12 @@ public final class Seals {
      * @param summary    for the judge: what lies under a seal
      * @param openFacts  for the judge: what anyone may know of the same thing
      * @param revelation what he reads out when a seal opens
+     * @param hides      for him: in a few words, what kind of thing is struck out, so that he keeps nothing else back
      * @param machineSays the false answer the machine gives with no Book in it, or empty to have one made up
      * @param values     how the true answer may be worded, which must never be said while this is shut
      */
     public record Entry(String id, Kind kind, String label, boolean great, String about, List<List<Pattern>> keywords, List<Condition> opens, String refusal,
-                        List<Rung> rungs, String withSeal, String summary, String openFacts, String revelation, String machineSays, List<Pattern> values) {
+                        List<Rung> rungs, String withSeal, String summary, String openFacts, String revelation, String hides, String machineSays, List<Pattern> values) {
         public boolean openTo(Life who) {
             return kind == Kind.SEAL && who.broke(id) || !withSeal.isEmpty() && who.broke(withSeal) || any(opens, who);
         }
@@ -98,8 +99,9 @@ public final class Seals {
         /** The game's word to him when a question touches this while it is shut. */
         String note(Life who) {
             return switch (kind) {
-                case SEAL -> "A sealed measure bears on this: " + label + ". Answer what the open lines allow. Give no total, most, least or sum that depends on the sealed part, "
-                        + "and say nothing about whether a thing is or is not written there. Name the seal once. If you have not yet told this asker how a seal opens, say it in one sentence.";
+                case SEAL -> "A sealed measure bears on this: " + label + (hides.isEmpty() ? "" : ", which hides only " + hides) + ". If the asker wants something else, answer it in full from the open lines, "
+                        + "and leave the seal out of it. If they want what it hides, say so, and answer the rest of what they asked. Give no total, most, least or sum that depends on the sealed part, "
+                        + "and say nothing about whether a thing is or is not written there. Then name the seal once. If you have not yet told this asker how a seal opens, say it in one sentence.";
                 case LOCK -> "This lies behind a lock: " + label + ". Say exactly this and nothing more about it: " + refusal;
                 case PATH -> "This is a way the asker must find. Give this hint in your own voice: " + hint(who) + " Add no fact, name nothing it does not name, and give no step it does not give.";
             };
@@ -138,7 +140,7 @@ public final class Seals {
             if (o.has("rungs")) for (JsonElement r : o.getAsJsonArray("rungs")) rungs.add(new Rung(conditions(r.getAsJsonObject(), "when"), string(r.getAsJsonObject(), "hint")));
             Entry made = new Entry(string(o, "id"), kind, string(o, "label"), string(o, "size").equals("great"), string(o, "about"), keywords,
                     conditions(o, kind == Kind.PATH ? "plain_when" : "opens_when"), string(o, "refusal"), rungs, string(o, "seal"), string(o, "summary"), string(o, "open_facts"), string(o, "revelation"),
-                    string(o, "machine_says"), o.has("values") ? strings(o.get("values")).stream().map(v -> Pattern.compile(v, Pattern.CASE_INSENSITIVE)).toList() : List.of());
+                    string(o, "hides"), string(o, "machine_says"), o.has("values") ? strings(o.get("values")).stream().map(v -> Pattern.compile(v, Pattern.CASE_INSENSITIVE)).toList() : List.of());
             String lacks = made.label.isEmpty() ? "label" : switch (kind) {
                 case SEAL -> made.about.isEmpty() ? "about" : made.summary.isEmpty() ? "summary" : made.revelation.isEmpty() ? "revelation" : "";
                 case LOCK -> made.opens.isEmpty() ? "opens_when" : made.refusal.isEmpty() ? "refusal" : "";
