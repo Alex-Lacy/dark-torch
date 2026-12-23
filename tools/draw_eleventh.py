@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image
 
 OUT = pathlib.Path(__file__).parent.parent / "src/main/resources/assets/darktorch_companion/textures"
-NATURES = {"kind": ("3FA9FF", "E4F4FF"), "fierce": ("D01838", "FFDCD8"), "stubborn": ("58E0A0", "E6FFF2"),
+NATURES = {"kind": ("3FA9FF", "E4F4FF"), "fierce": ("D01838", "FF6022"), "stubborn": ("58E0A0", "E6FFF2"),
            "showoff": ("FFA014", "FFF1CC"), "dreamy": ("9A4DF5", "F0E2FF")}
 
 
@@ -17,12 +17,12 @@ def rgb(h):
 CLAY, SHADE, DARK, GOLD, INK, GLINT, TEAR = (rgb(h) for h in ("C9B79C", "8E7A63", "5A4A3C", "FFD24A", "1A1020", "FFFFFF", "BFEFFF"))
 # Left half, mirrored about the gap between the eyes.
 EYES = [
-    "...|.o#|.##|.##", "###|#o#|###|###", "...|.#.|#.#|...",
+    "...|.o#|.##|.##", "###|#o#|###|###", ".#.|###|#.#|...",
     "...|###|.##|...", "...|...|###|...", "#..|##.|.##|.##",
     "..#|.##|##.|T..", ".##|#o#|#.#|##.",
 ]
-SHARDS = {"kind": "D3BDA3", "fierce": "C08E78", "stubborn": "B9AC92",
-          "showoff": "D7AB87", "dreamy": "C7A9AC"}
+SHARDS = {"kind": "D3BDA3", "fierce": "DFCCB2", "stubborn": "B9AC92",
+          "showoff": "E1CFAD", "dreamy": "C7A9AC"}
 
 
 class Skin:
@@ -57,22 +57,26 @@ class Skin:
 def skin(name, main, pale, seed):
     s = Skin(seed)
     glow = [main * .68 + rgb("19072A"), main * .91, main,
-            main * .62 + pale * .38, main * .28 + pale * .72, pale]
-    s.paint((0, 0, 8, 5, 5), glow, ["12333321", "23444432", "34455443", "34444443", "12333321"])
+            main * .83 + pale * .17, main * .40 + pale * .60, pale]
+    if name == "fierce":
+        glow = [rgb(h) for h in ("840D29", "AD102C", "D01832", "EB2524", "FF3C1B", "FF6022")]
+    s.paint((0, 0, 8, 5, 5), glow, ["11222211", "22233222", "22344322", "22233222", "12222221"])
     s.paint((26, 0, 6, 5, 2), glow, ["122221", "233332", "234432", "123321", "011110"])
-    s.paint((42, 0, 4, 4, 1), glow, ["2342", "3554", "2453", "1231"])
+    s.paint((42, 0, 4, 4, 1), glow, ["1222", "2342", "2232", "1221"])
     s.paint((52, 0, 6, 1, 5), glow, ["012210"])
-    s.paint((74, 0, 6, 2, 5), glow, ["233332", "344443"])
+    s.paint((74, 0, 6, 2, 5), glow, ["122221", "223322"])
     # Rising flecks in the side light.
     for x0 in (0, 13):
         for y, row in enumerate(["11221", "22332", "23423", "34332", "12111"]):
             for x, k in enumerate(row):
                 s.put(x0 + x, 5 + y, glow[int(k)])
     for box in [(0, 12, 3, 4, 2), (10, 12, 2, 1, 2), (18, 12, 1, 1, 1),
-                (22, 12, 2, 5, 2), (30, 12, 1, 2, 1), (34, 12, 7, 3, 1),
-                (50, 12, 1, 3, 2), (56, 12, 3, 7, 2), (96, 0, 2, 1, 2), (66, 12, 2, 3, 2)]:
+                (104, 0, 3, 3, 2), (30, 12, 1, 2, 1), (34, 12, 7, 3, 1),
+                (50, 12, 1, 3, 2), (56, 12, 3, 7, 2), (96, 0, 2, 1, 2), (66, 12, 2, 3, 2),
+                (104, 12, 5, 4, 2), (118, 12, 3, 1, 2)]:
         u, v, w, h, d = box
-        s.paint(box, glow, ["".join(str(min(5, 2 + (h - y) * 2 // h + (x == w // 2)))
+        tip = h == 1
+        s.paint(box, glow, ["".join(str((4 if tip else 2) + int(x == w // 2 and y < 2))
                                     for x in range(w)) for y in range(h)])
 
     # Fired slip, dark exposed core, and a pale fresh break.
@@ -82,9 +86,9 @@ def skin(name, main, pale, seed):
                 (64, 24, 1, 2, 1), (70, 24, 2, 1, 1), (78, 24, 1, 2, 2),
                 (86, 24, 6, 1, 1), (102, 24, 1, 1, 6), (76, 34, 9, 1, 6),
                 (28, 34, 10, 2, 1), (50, 34, 2, 1, 1), (56, 34, 3, 1, 1),
-                (64, 34, 1, 3, 4), (0, 44, 6, 1, 4), (20, 44, 2, 1, 2),
-                (28, 44, 3, 1, 3), (40, 44, 2, 3, 3), (50, 44, 1, 1, 2),
-                (56, 44, 11, 1, 6), (90, 44, 9, 1, 4), (32, 50, 2, 4, 5), (14, 52, 3, 1, 4)]:
+                (64, 34, 1, 3, 4), (0, 44, 6, 1, 4), (20, 44, 2, 1, 2), (48, 54, 5, 1, 3),
+                (28, 44, 3, 1, 3), (40, 44, 3, 2, 3), (52, 44, 2, 1, 2),
+                (60, 44, 12, 3, 7), (32, 50, 2, 4, 5), (14, 52, 3, 1, 4)]:
         s.paint(box, clay)
         for face, x0, y0, w, h in s.faces(*box):
             if face != "bottom":
@@ -96,7 +100,8 @@ def skin(name, main, pale, seed):
                         (69, 38, "3324"), (69, 39, "3032"), (69, 40, "3012")]:
         for x, k in enumerate(row):
             s.put(x0 + x, y0, clay[int(k)])
-    for x, y in [(84, 34), (85, 35), (85, 36), (86, 37), (87, 37), (5, 46), (6, 47)]:
+    for x, y in [(84, 34), (85, 35), (85, 36), (86, 37), (87, 37), (5, 46), (6, 47),
+                 (69, 48), (69, 49), (70, 50), (70, 51), (71, 52), (72, 52), (72, 53)]:
         s.put(x, y, clay[0])
 
     s.paint((80, 12, 2, 2, 2), clay, ["42", "10"])

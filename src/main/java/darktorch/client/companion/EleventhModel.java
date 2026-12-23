@@ -81,14 +81,13 @@ final class EleventhModel extends EntityModel<EleventhRenderer.State> {
 
         // The back of the lid is missing. A curl, fork, low swell, plume or trailing wisp escapes there.
         body.addOrReplaceChild("top_0", CubeListBuilder.create()
-                .texOffs(0, 12).addBox(-1.5f, -6, 2.15f, 3, 4, 2)
-                .texOffs(10, 12).addBox(-0.5f, -7, 2.65f, 2, 1, 2)
-                .texOffs(18, 12).addBox(1.5f, -7, 3, 1, 1, 1), PartPose.ZERO);
+                .texOffs(104, 0).addBox(-1.5f, -4.9f, 2.35f, 3, 3, 2)
+                .texOffs(10, 12).addBox(-0.95f, -5.8f, 2.75f, 2, 1, 2)
+                .texOffs(18, 12).addBox(1.05f, -5.8f, 3, 1, 1, 1), PartPose.ZERO);
         body.addOrReplaceChild("top_1", CubeListBuilder.create()
-                .texOffs(22, 12).addBox(-2.9f, -7.5f, 2.15f, 2, 5, 2)
-                .texOffs(22, 12).addBox(0.9f, -7.5f, 2.15f, 2, 5, 2)
-                .texOffs(30, 12).addBox(-3.5f, -9.5f, 2.5f, 1, 2, 1)
-                .texOffs(30, 12).addBox(2.5f, -9.5f, 2.5f, 1, 2, 1), PartPose.ZERO);
+                .texOffs(104, 12).addBox(-2.5f, -6.4f, 2.3f, 5, 4, 2)
+                .texOffs(118, 12).addBox(-1.5f, -7.4f, 2.55f, 3, 1, 2)
+                .texOffs(18, 12).addBox(-0.35f, -8.4f, 3, 1, 1, 1), PartPose.ZERO);
         body.addOrReplaceChild("top_2", CubeListBuilder.create()
                 .texOffs(34, 12).addBox(-3.5f, -4, 2.15f, 7, 3, 1)
                 .texOffs(50, 12).addBox(-5, -2.75f, 0.1f, 1, 3, 2)
@@ -108,16 +107,20 @@ final class EleventhModel extends EntityModel<EleventhRenderer.State> {
 
         shard(all, 0, CubeListBuilder.create()
                 .texOffs(0, 44).addBox(-3, -6.9f, -3, 6, 1, 4)
-                .texOffs(20, 44).addBox(-1, -7.9f, -2, 2, 1, 2)
-                .texOffs(28, 44).addBox(-1.5f, -8.9f, -2.5f, 3, 1, 3), 0);
+                .texOffs(48, 54).addBox(-2.5f, -7.9f, -2.75f, 5, 1, 3)
+                .texOffs(20, 44).addBox(-1, -8.9f, -2, 2, 1, 2)
+                .texOffs(28, 44).addBox(-1.5f, -9.9f, -2.5f, 3, 1, 3), 0);
         shard(all, 1, CubeListBuilder.create()
-                .texOffs(40, 44).addBox(-5, -8.9f, -3.75f, 2, 3, 3)
-                .texOffs(40, 44).addBox(3, -8.9f, -3.75f, 2, 3, 3)
-                .texOffs(50, 44).addBox(-5, -9.9f, -3, 1, 1, 2)
-                .texOffs(50, 44).addBox(4, -9.9f, -3, 1, 1, 2), 0);
-        shard(all, 2, CubeListBuilder.create()
-                .texOffs(56, 44).addBox(-5.5f, -6.9f, -4, 11, 1, 6)
-                .texOffs(90, 44).addBox(-4.5f, -7.9f, -3, 9, 1, 4), 0);
+                .texOffs(40, 44).addBox(-5.25f, -7.9f, -3.75f, 3, 2, 3)
+                .texOffs(40, 44).addBox(2.25f, -7.9f, -3.75f, 3, 2, 3)
+                .texOffs(52, 44).addBox(-6, -8.9f, -3.4f, 2, 1, 2)
+                .texOffs(52, 44).addBox(4, -8.9f, -3.4f, 2, 1, 2), 0);
+        // Stubborn wears the whole heavy rim, low over the eyes.
+        all.addOrReplaceChild("shard_2", CubeListBuilder.create()
+                .texOffs(60, 44).addBox(-6, -7.9f, -5.15f, 12, 3, 7)
+                .texOffs(28, 34).addBox(-5, -4.9f, -5.15f, 10, 2, 1)
+                .texOffs(64, 34).addBox(-5.15f, -4.9f, -4.15f, 1, 3, 4)
+                .texOffs(64, 34).addBox(4.15f, -4.9f, -4.15f, 1, 3, 4), PartPose.ZERO);
         shard(all, 3, CubeListBuilder.create()
                 .texOffs(32, 50).addBox(-1, -9.9f, -4, 2, 4, 5)
                 .texOffs(14, 52).addBox(-1.5f, -10.9f, -2, 3, 1, 4), 0);
