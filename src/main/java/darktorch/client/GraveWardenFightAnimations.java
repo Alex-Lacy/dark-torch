@@ -198,42 +198,53 @@ public final class GraveWardenFightAnimations {
                     rotate(1.42F, -2F, 1F, 0F), rotate(1.5F, 0F, 0F, 0F)))
             .build();
 
-    // Account for the lower, bent arm in ON_FOOT. Lift at the bell, then draw the dead up.
-    public static final AnimationDefinition SUMMON = summon(1F, 103F, 10F, 65F, -13F);
-    public static final AnimationDefinition SUMMON_FOOT = summon(57F, 97F, -24F, 9F, 18F);
+    // Reach out at the bell, then lift the dead. The standing pose starts hunched over the free arm.
+    public static final AnimationDefinition SUMMON = summon(-2F, 92F, 24F, 65F, -6F, 0F, 10F, -29F, 3F);
+    public static final AnimationDefinition SUMMON_FOOT = summon(38F, 86F, -23F, 10F, 32F, -22F, 2F, -46F, -7F);
 
-    private static AnimationDefinition summon(float lift, float spread, float bend, float twist, float yaw) {
+    // Reach out at the bell, then lift the dead. The standing pose starts hunched over the free arm.
+    public static final AnimationDefinition SUMMON = summon(-2F, 92F, 24F, 65F, -6F, 0F, 10F, -29F, 3F);
+    public static final AnimationDefinition SUMMON_FOOT = summon(32F, 86F, -24F, 10F, 30F, -22F, 2F, -46F, -7F);
+
+    // Extend the sleeve with the reach. Turn the weapon shoulder back so the shaft clears the hand in profile.
+    private static AnimationDefinition summon(float lift, float spread, float bend, float twist,
+                                              float yaw, float pitch, float lean, float sweep, float counterweight) {
         return AnimationDefinition.Builder.withLength(2.5F)
                 .addAnimation("rightSleeve", spin(
-                        rotate(0F, 0F, 0F, 0F), rotate(0.18F, 9F, 0F, 4F), rotate(0.39F, 13F, 0F, 42F),
-                        rotate(0.7F, lift, 0F, spread), rotate(0.84F, lift + 2F, 0F, spread - 4F), rotate(1.02F, lift + 3F, 0F, spread - 2F),
-                        rotate(1.23F, lift + 1F, 0F, spread + 17F), rotate(1.48F, lift, 0F, spread + 15F), rotate(1.8F, lift - 3F, 0F, spread + 9F),
-                        rotate(2.09F, lift - 9F, 0F, spread - 13F), rotate(2.36F, 6F, 0F, 13F), rotate(2.5F, 0F, 0F, 0F)))
+                        rotate(0F, 0F, 0F, 0F), rotate(0.19F, 13F, 0F, 5F), rotate(0.4F, lift + 16F, 0F, 46F),
+                        rotate(0.7F, lift, 0F, spread), rotate(0.91F, lift - 3F, 0F, spread - 5F),
+                        rotate(1.2F, lift + 5F, 0F, spread + 24F), rotate(1.39F, lift + 9F, 0F, spread + 27F),
+                        rotate(1.8F, lift + 5F, 0F, spread + 21F), rotate(2.1F, lift, 0F, spread - 5F),
+                        rotate(2.36F, 9F, 0F, 14F), rotate(2.5F, 0F, 0F, 0F)))
                 .addAnimation("rightSleeve", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                        move(0F, 0F, 0F, 0F), move(0.2F, 0F, 0F, 0F), move(0.45F, -1F, 0F, -1F),
-                        move(0.7F, -1F, 2F, -5F), move(0.93F, -1F, 1.5F, -5F), move(1.22F, -1F, 3F, -5F),
-                        move(1.75F, -1F, 2F, -5F), move(2.12F, -1F, 0F, -2F), move(2.5F, 0F, 0F, 0F)))
+                        move(0F, 0F, 0F, 0F), move(0.2F, 0F, -1F, 0F), move(0.45F, -2F, 0F, -2F),
+                        move(0.7F, -3F, 3F, -4F), move(0.93F, -3F, 2F, -5F), move(1.2F, -2F, 5F, -5F),
+                        move(1.75F, -2F, 4F, -5F), move(2.12F, -2F, 0F, -2F), move(2.5F, 0F, 0F, 0F)))
+                .addAnimation("rightSleeve", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                        stretch(0F, 1F, 1F, 1F), stretch(0.25F, 1F, 1F, 1F), stretch(0.68F, 1.08F, 1.32F, 1.08F),
+                        stretch(1.24F, 1.08F, 1.36F, 1.08F), stretch(1.8F, 1.08F, 1.32F, 1.08F), stretch(2.45F, 1F, 1F, 1F)))
                 .addAnimation("elbow", spin(
-                        rotate(0F, 0F, 0F, 0F), rotate(0.22F, -8F, 4F, 2F), rotate(0.48F, bend - 15F, twist, 18F),
-                        rotate(0.7F, bend, twist, 52F), rotate(0.94F, bend - 5F, twist, 43F), rotate(1.26F, bend, twist, 54F),
-                        rotate(1.64F, bend + 3F, twist, 51F), rotate(2F, bend - 6F, twist, 38F), rotate(2.29F, -10F, 8F, 11F),
-                        rotate(2.5F, 0F, 0F, 0F)))
-                .addAnimation("body", spin(
-                        rotate(0F, 0F, 0F, 0F), rotate(0.24F, 5F, 0F, -2F), rotate(0.7F, -5F, 3F, 2F),
-                        rotate(0.94F, -4F, 3F, 2F), rotate(1.24F, -9F, 4F, 4F), rotate(1.68F, -7F, 3F, 3F),
-                        rotate(2.17F, 3F, 0F, -1F), rotate(2.5F, 0F, 0F, 0F)))
-                .addAnimation("head", spin(
-                        rotate(0F, 0F, 0F, 0F), rotate(0.26F, 10F, 4F, -3F), rotate(0.71F, 3F, 10F - yaw, -5F),
-                        rotate(0.95F, 6F, 8F - yaw, -4F), rotate(1.32F, -7F, 2F - yaw, -1F), rotate(1.7F, -3F, 0F - yaw, 0F),
-                        rotate(2.12F, 8F, -2F, 2F), rotate(2.5F, 0F, 0F, 0F)))
-                .addAnimation("leftSleeve", spin(
-                        rotate(0F, 0F, 0F, 0F), rotate(0.24F, -3F, 0F, 2F), rotate(0.7F, 5F, -2F, -2F),
-                        rotate(1.24F, 9F, -3F, -4F), rotate(1.74F, 7F, -2F, -3F), rotate(2.17F, -3F, 0F, 1F),
-                        rotate(2.5F, 0F, 0F, 0F)))
+                        rotate(0F, 0F, 0F, 0F), rotate(0.23F, -8F, 4F, 2F), rotate(0.47F, bend - 9F, twist, 11F),
+                        rotate(0.7F, bend, twist, 49F), rotate(0.95F, bend - 8F, twist, 39F),
+                        rotate(1.23F, bend + 2F, twist, 39F), rotate(1.68F, bend, twist, 35F),
+                        rotate(2.07F, bend - 7F, twist, 43F), rotate(2.32F, -10F, 8F, 11F), rotate(2.5F, 0F, 0F, 0F)))
                 .addAnimation("waist", spin(
-                        rotate(0F, 0F, 0F, 0F), rotate(0.25F, 0F, 0F, 0F), rotate(0.7F, 0F, yaw, 0F),
-                        rotate(1.32F, 0F, yaw, 0F), rotate(1.8F, 0F, yaw, 0F), rotate(2.3F, 0F, 0F, 0F),
-                        rotate(2.5F, 0F, 0F, 0F)))
+                        rotate(0F, 0F, 0F, 0F), rotate(0.2F, 0F, -3F, 0F), rotate(0.7F, 0F, yaw, 0F),
+                        rotate(1.32F, 0F, yaw - 4F, 0F), rotate(1.8F, 0F, yaw - 2F, 0F),
+                        rotate(2.3F, 0F, 1F, 0F), rotate(2.5F, 0F, 0F, 0F)))
+                .addAnimation("body", spin(
+                        rotate(0F, 0F, 0F, 0F), rotate(0.22F, 8F, 0F, -4F),
+                        rotate(0.7F, pitch + 3F, 0F, lean), rotate(0.92F, pitch + 6F, 0F, lean - 2F),
+                        rotate(1.24F, pitch - 11F, 0F, lean + 4F), rotate(1.7F, pitch - 8F, 0F, lean + 2F),
+                        rotate(2.19F, 6F, 0F, -2F), rotate(2.5F, 0F, 0F, 0F)))
+                .addAnimation("head", spin(
+                        rotate(0F, 0F, 0F, 0F), rotate(0.27F, 13F, 4F, -5F), rotate(0.7F, 6F - pitch, 12F - yaw, -6F),
+                        rotate(0.94F, 8F - pitch, 8F - yaw, -5F), rotate(1.32F, -15F - pitch, 2F - yaw, -2F),
+                        rotate(1.7F, -8F - pitch, -yaw, -1F), rotate(2.17F, 12F, -2F, 2F), rotate(2.5F, 0F, 0F, 0F)))
+                .addAnimation("shoulder", spin(
+                        rotate(0F, 0F, 0F, 0F), rotate(0.26F, 0F, 4F, 4F), rotate(0.7F, 0F, sweep, counterweight),
+                        rotate(1.26F, 0F, sweep - 6F, counterweight + 6F), rotate(1.78F, 0F, sweep - 3F, counterweight + 3F),
+                        rotate(2.23F, 0F, 2F, 3F), rotate(2.5F, 0F, 0F, 0F)))
                 .build();
     }
 }
