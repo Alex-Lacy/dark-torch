@@ -38,7 +38,8 @@ import org.jspecify.annotations.Nullable;
  * How the Eleventh is found (provisional). There is one in a world. While it hasn't been found, whoever is on the first
  * floor of the Abyss hears knocking from the nearest of the long tables: ten chairs, and room for an eleventh. The first
  * to come near one finds the sealed vessel standing there, and from then on nothing knocks from any other. If it is ever
- * destroyed or lost, it knocks again from another table, and whoever finds it meets the same one.
+ * destroyed or lost, it knocks again from another table, and somebody new hatches from it, who can do what
+ * the last one could.
  */
 final class Knocking extends SavedData {
     static final double CARRIES = 400;
@@ -48,7 +49,7 @@ final class Knocking extends SavedData {
     private final Set<Long> used = new HashSet<>();
     /** Where it stands, waiting to be taken. */
     private @Nullable BlockPos standing;
-    /** Who was in the relic that was lost, to come back when it is found again. */
+    /** Who was in the relic that was lost, whose skills come back when it is found again. */
     private Companion.@Nullable Vessel lost;
 
     static final Codec<Knocking> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -96,7 +97,7 @@ final class Knocking extends SavedData {
     /** The relic is gone from the world. The register has let go of it already; this keeps who was in it. */
     static void lost(MinecraftServer server, ItemStack relic) {
         Companion.Vessel who = relic.get(Companion.VESSEL.get());
-        // One that was found again and never put on still has the same one to come.
+        // One that was found again and never put on still has the last one's skills to come.
         if (who != null) of(server).loses(who);
     }
 
@@ -105,7 +106,7 @@ final class Knocking extends SavedData {
         setDirty();
     }
 
-    /** Whoever is to come out of a newly found one: the one that was lost, or null for somebody new. */
+    /** Whose skills whoever hatches next is to have: the one that was lost, or null. */
     static Companion.@Nullable Vessel returning(MinecraftServer server) {
         return of(server).returns();
     }

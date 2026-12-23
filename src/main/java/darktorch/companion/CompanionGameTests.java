@@ -332,9 +332,12 @@ final class CompanionGameTests {
         p.getInventory().setItem(3, new ItemStack(Items.DIRT));
         p.setHealth(0);
         p.die(p.damageSources().fellOutOfWorld());
-        check(h, h.getLevel().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(6), e -> e.getItem().is(Companion.ITEM.get())).isEmpty(), "it shouldn't lie about with the rest");
+        var lying = h.getLevel().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(6), e -> e.getItem().is(Companion.ITEM.get()));
+        check(h, lying.size() == 1 && v.equals(lying.getFirst().getItem().get(Companion.VESSEL.get())), "it should drop with the rest, and be the same one");
         ServerPlayer again = h.getLevel().getServer().getPlayerList().respawn(p, false, net.minecraft.world.entity.Entity.RemovalReason.KILLED);
-        check(h, v.equals(Companion.equipped(again).get(Companion.VESSEL.get())), "it should be back with its owner");
+        check(h, Companion.equipped(again).isEmpty(), "and not come back by itself");
+        again.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, lying.getFirst().getItem().copy());
+        lying.getFirst().discard();
         Vec3 near = h.absoluteVec(new Vec3(1.5, 1, 9.5));
         again.snapTo(near.x, near.y, near.z, 0, 0);
         Eleventh pet = CompanionEvents.callOut(again, v.id(), near.add(0, 1, 1), false);

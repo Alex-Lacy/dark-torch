@@ -72,6 +72,31 @@ public final class Mind {
     /** What the one before it cared for most: the only thing the forgetting leaves behind. */
     Item before = Items.AIR;
 
+    /** Who has it now, and what is put before what it knew of whoever had it earlier. */
+    private @Nullable UUID keeper;
+    private static final String EARLIER = "of an earlier owner: ";
+
+    /** Out with this owner. If it was somebody else's until now it is the same one still, but knows whom its memories are of. */
+    void meets(UUID owner) {
+        if (keeper != null && !keeper.equals(owner)) {
+            notes.replaceAll(n -> n.startsWith(EARLIER) ? n : EARLIER + n);
+            wants.clear();
+        }
+        keeper = owner;
+    }
+
+    /** Lost with its relic, and found again as somebody new: it can still do all it could, and that's all that is left. */
+    Mind reborn(Nature as) {
+        Mind m = new Mind();
+        m.nature = as;
+        System.arraycopy(watched, 0, m.watched, 0, watched.length);
+        System.arraycopy(jobs, 0, m.jobs, 0, jobs.length);
+        m.learned.addAll(learned);
+        m.fights = fights;
+        m.before = favourite();
+        return m;
+    }
+
     /** Whether this owner has said yes or no to its thinking with Claude. */
     boolean answered(UUID owner) {
         return owner.equals(answeredBy);
@@ -230,6 +255,7 @@ public final class Mind {
         t.putString("keeps", keeps);
         t.putLong("study_day", studyDay);
         t.putInt("studied", studied);
+        if (keeper != null) t.putString("keeper", keeper.toString());
         if (answeredBy != null) t.putString(agreed ? "agreed" : "declined", answeredBy.toString());
         return t;
     }
@@ -281,6 +307,11 @@ public final class Mind {
         m.keeps = t.getStringOr("keeps", "normal");
         m.studyDay = t.getLongOr("study_day", -1);
         m.studied = t.getIntOr("studied", 0);
+        try {
+            if (t.contains("keeper")) m.keeper = UUID.fromString(t.getStringOr("keeper", ""));
+        } catch (IllegalArgumentException e) {
+            // Not a player id: it belongs to whoever wears it next.
+        }
         for (String said : List.of("agreed", "declined")) try {
             if (t.contains(said)) m.answer(UUID.fromString(t.getStringOr(said, "")), said.equals("agreed"));
         } catch (IllegalArgumentException e) {

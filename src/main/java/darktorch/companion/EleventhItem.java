@@ -113,16 +113,15 @@ public final class EleventhItem extends RelicItem implements RelicItem.Power {
 
     /** The first time it's worn, somebody is in there. Who it is gets decided here, on the server, once. */
     static Vessel hatch(ServerPlayer owner, ItemStack stack) {
-        // Only the forgetting ends one. Lost with its relic and found again, it's still itself.
-        Vessel before = Knocking.returning(owner.level().getServer());
-        if (before != null) {
-            stack.remove(Companion.SEALED.get());
-            stack.set(Companion.VESSEL.get(), before);
-            return before;
-        }
-        Nature nature = Nature.byId(owner.getRandom().nextInt(Nature.values().length));
         UUID id = UUID.randomUUID();
-        Mind mind = Minds.of(owner.level().getServer()).get(id, nature);
+        Minds minds = Minds.of(owner.level().getServer());
+        // One that was lost with its relic comes back as somebody else, who can still do what it could.
+        Vessel lost = Knocking.returning(owner.level().getServer());
+        Nature[] all = Nature.values();
+        Nature nature = lost == null ? all[owner.getRandom().nextInt(all.length)]
+                : all[(Nature.byId(lost.nature()).ordinal() + 1 + owner.getRandom().nextInt(all.length - 1)) % all.length];
+        if (lost != null) minds.reborn(lost.id(), id, nature);
+        Mind mind = minds.get(id, nature);
         String loved = stack.getOrDefault(Companion.SEALED.get(), Sealed.NEW).before();
         Identifier favourite = Identifier.tryParse(loved);
         if (favourite != null && !loved.isEmpty()) mind.before = BuiltInRegistries.ITEM.getValue(favourite);

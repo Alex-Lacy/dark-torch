@@ -10,20 +10,15 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import net.minecraft.ChatFormatting;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -68,7 +63,6 @@ final class CompanionEvents {
         bus.addListener(EventPriority.LOWEST, CompanionEvents::said);
         bus.addListener(CompanionEvents::dying);
         bus.addListener(EventPriority.LOWEST, CompanionEvents::died);
-        bus.addListener(CompanionEvents::back);
         bus.addListener(CompanionEvents::retarget);
         bus.addListener(CompanionEvents::shut);
         bus.addListener(EventPriority.LOWEST, (ItemExpireEvent e) -> {
@@ -150,6 +144,7 @@ final class CompanionEvents {
             darktorch.relic.WornChange.changed(p, relic);
         }
         callOut(p, v.id(), p.position(), first);
+        if (FALLEN.containsKey(p.getUUID())) p.sendSystemMessage(Component.translatable("message.darktorch.eleventh.remembers", Minds.of(p.level().getServer()).get(v.id(), Nature.byId(v.nature())).called()).withStyle(ChatFormatting.GOLD));
     }
 
     /** The inventory is shut, so whoever was waiting to be seen can be. */
@@ -162,28 +157,14 @@ final class CompanionEvents {
         return null;
     }
 
-    private static final String KEPT = "darktorch_eleventh";
-
-    /** A hatched one doesn't stay behind with the rest of what its owner dropped. It waits, and goes with them. */
+    /** It drops like any other relic, with everything it is. Where that was is kept, for when its owner has it on again. */
     private static void died(LivingDropsEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer p) || event.isCanceled()) return;
+        Map<Integer, ItemStack> places = PLACES.remove(p.getUUID());
+        if (places == null) return;
         Set<UUID> dropped = new HashSet<>();
-        ListTag kept = new ListTag();
-        event.getDrops().removeIf(drop -> {
-            Vessel v = drop.getItem().get(Companion.VESSEL.get());
-            if (v == null) return false;
-            Vessel.CODEC.encodeStart(NbtOps.INSTANCE, v).ifSuccess(kept::add);
-            return true;
-        });
-        if (kept.isEmpty()) return;
-        for (var drop : event.getDrops()) dropped.add(drop.getUUID());
-        if (!dropped.isEmpty()) FALLEN.computeIfAbsent(p.getUUID(), id -> new ArrayList<>()).add(new Fallen(p.level().dimension(), p.position(), dropped, PLACES.getOrDefault(p.getUUID(), Map.of())));
-        PLACES.remove(p.getUUID());
-        CompoundTag all = p.getPersistentData().getCompoundOrEmpty(Player.PERSISTED_NBT_TAG);
-        ListTag before = all.getListOrEmpty(KEPT);
-        before.addAll(kept);
-        all.put(KEPT, before);
-        p.getPersistentData().put(Player.PERSISTED_NBT_TAG, all);
+        for (var drop : event.getDrops()) if (!drop.getItem().is(Companion.ITEM.get())) dropped.add(drop.getUUID());
+        if (!dropped.isEmpty()) FALLEN.computeIfAbsent(p.getUUID(), id -> new ArrayList<>()).add(new Fallen(p.level().dimension(), p.position(), dropped, places));
     }
 
     /** Where somebody who has an Eleventh last died, and which of the things lying there were theirs. */
@@ -211,25 +192,6 @@ final class CompanionEvents {
     static void fetched(ServerPlayer p, Fallen f) {
         List<Fallen> all = FALLEN.get(p.getUUID());
         if (all != null && all.remove(f) && all.isEmpty()) FALLEN.remove(p.getUUID());
-    }
-
-    private static void back(PlayerEvent.PlayerRespawnEvent event) {
-        if (event.isEndConquered() || !(event.getEntity() instanceof ServerPlayer p)) return;
-        CompoundTag all = p.getPersistentData().getCompoundOrEmpty(Player.PERSISTED_NBT_TAG);
-        ListTag kept = all.getListOrEmpty(KEPT);
-        if (kept.isEmpty()) return;
-        all.remove(KEPT);
-        for (int i = 0; i < kept.size(); i++) Vessel.CODEC.parse(NbtOps.INSTANCE, kept.get(i)).ifSuccess(v -> {
-            ItemStack relic = new ItemStack(Companion.ITEM.get());
-            relic.set(Companion.VESSEL.get(), v);
-            Mind mind = Minds.of(p.level().getServer()).get(v.id(), Nature.byId(v.nature()));
-            p.sendSystemMessage(Component.translatable("message.darktorch.eleventh.came_back", mind.called()).withStyle(ChatFormatting.GOLD));
-            if (FALLEN.containsKey(p.getUUID())) p.sendSystemMessage(Component.translatable("message.darktorch.eleventh.remembers", mind.called()).withStyle(ChatFormatting.GOLD));
-            if (p.getMainHandItem().isEmpty()) {
-                p.setItemInHand(InteractionHand.MAIN_HAND, relic);
-                relic.use(p.level(), p, InteractionHand.MAIN_HAND);
-            } else if (!p.addItem(relic)) p.drop(relic, false, net.minecraft.util.Prediction.SERVER_ONLY);
-        });
     }
 
     private static void broke(BreakBlockEvent event) {

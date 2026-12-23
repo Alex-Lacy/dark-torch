@@ -58,7 +58,6 @@
   "companion.darktorch.skill.fish": "Fishing",
   "message.darktorch.eleventh.key": "Press %s to knock on its vessel, and it comes to you.",
   "message.darktorch.eleventh.no_more": "%s can't find any more.",
-  "message.darktorch.eleventh.came_back": "%s waited for you, and came back with you.",
   "message.darktorch.eleventh.can": "%s has worked out: %s",
   "message.darktorch.eleventh.could": "Ask %s for anything else, and it will have a go.",
   "message.darktorch.eleventh.no_torches": "%s needs torches from your pack.",

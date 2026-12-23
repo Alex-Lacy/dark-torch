@@ -177,6 +177,7 @@ public final class Eleventh extends Mob implements OwnableEntity {
         owner = who.getUUID();
         vessel = relic;
         mind = m;
+        m.meets(owner);
         entityData.set(NATURE, m.nature.ordinal());
         beadsNow();
         if (!m.name.isEmpty()) setCustomName(Component.literal(m.name));

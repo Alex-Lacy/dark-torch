@@ -41,6 +41,13 @@ public final class Minds extends SavedData {
         });
     }
 
+    /** Somebody new in place of one that was lost, who can do what that one could. */
+    void reborn(UUID lost, UUID id, Nature as) {
+        Mind was = minds.remove(lost);
+        minds.put(id, was == null ? new Mind().reborn(as) : was.reborn(as));
+        setDirty();
+    }
+
     void forget(UUID id) {
         minds.remove(id);
         setDirty();

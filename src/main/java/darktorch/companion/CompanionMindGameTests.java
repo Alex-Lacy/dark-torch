@@ -300,6 +300,8 @@ final class CompanionMindGameTests {
         ItemStack relic = p.getOffhandItem();
         Vessel who = relic.get(Companion.VESSEL.get());
         pet.mind().note("likes snow");
+        pet.mind().name = "Pip";
+        pet.mind().learns(new Learned("bring_sand", "brings sand", "", Map.of()));
         var item = new net.minecraft.world.entity.item.ItemEntity(level, p.getX(), p.getY(), p.getZ(), relic.copy());
         Companion.ITEM.get().onDestroyed(item, level.damageSources().fellOutOfWorld());
         p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, ItemStack.EMPTY);
@@ -309,9 +311,21 @@ final class CompanionMindGameTests {
         check(h, saved.returns().equals(who) && saved.returns() == null, "and it is known who was in it");
         check(h, k.serve(level, tables[2]), "at another table");
         ItemStack found = new ItemStack(Companion.ITEM.get());
-        check(h, EleventhItem.hatch(p, found).equals(who) && who.equals(found.get(Companion.VESSEL.get())), "whoever puts it on meets the same one");
-        check(h, Minds.of(level.getServer()).get(who.id(), Nature.KIND).notes.contains("likes snow"), "which remembers");
-        check(h, !EleventhItem.hatch(p, new ItemStack(Companion.ITEM.get())).equals(who), "once");
+        Vessel next = EleventhItem.hatch(p, found);
+        Mind mind = Minds.of(level.getServer()).get(next.id(), Nature.byId(next.nature()));
+        check(h, !next.id().equals(who.id()) && next.nature() != who.nature() && mind.nature.ordinal() == next.nature(), "whoever comes out of it is somebody else");
+        check(h, mind.name.isEmpty() && !mind.notes.contains("likes snow"), "who remembers nothing");
+        check(h, mind.skill("bring_sand") != null, "and can still do what the last one could");
+        Vessel other = EleventhItem.hatch(p, new ItemStack(Companion.ITEM.get()));
+        check(h, Minds.of(level.getServer()).get(other.id(), Nature.KIND).skill("bring_sand") == null, "once");
+        // Handed on, it is still itself, and knows whom its memories are of.
+        mind.meets(p.getUUID());
+        mind.note("likes snow");
+        Mind kept = Mind.load(mind.save());
+        kept.meets(p.getUUID());
+        check(h, kept.notes.equals(List.of("likes snow")), "with the same owner nothing changes");
+        kept.meets(java.util.UUID.randomUUID());
+        check(h, kept.notes.equals(List.of("of an earlier owner: likes snow")) && kept.skill("bring_sand") != null, "with another it remembers: " + kept.notes);
         done(h, p);
     }
 
