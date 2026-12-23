@@ -29,8 +29,9 @@ final class Study {
     /** With less left than this there's no use in asking again. */
     private static final int TOO_LATE = 8;
     private static final int TOKENS = 6000, TOKENS_LARGER = 4000;
-    /** How long it may dream in each tick of the server. */
-    private static final long EACH_TICK = 2_000_000;
+    /** How long all of them together may dream in each tick of the server, an eighth of what it has. */
+    private static final long EACH_TICK = 6_000_000;
+    private static int tick, dreaming, dreamt = 1;
 
     enum Stage { ASKING, DREAMING, DONE, GAVE_UP }
 
@@ -249,7 +250,7 @@ final class Study {
                 return;
             }
         }
-        if (!dream.step(EACH_TICK)) return;
+        if (!dream.step(share(level.getServer().getTickCount()))) return;
         String why = dream.failure(here ? null : scene), report = dream.report();
         dream = null;
         note("practice " + (here ? "where they are" : String.valueOf(turn + 1)) + (why.isEmpty() ? " passed" : " failed: " + why));
@@ -259,6 +260,17 @@ final class Study {
         }
         turn++;
         if (turn == 4 && owner == null || turn > 4) stage = Stage.DONE;
+    }
+
+    /** An equal part of the time there is for it, going by how many were dreaming a tick ago. */
+    private static long share(int now) {
+        if (now != tick) {
+            dreamt = Math.max(1, dreaming);
+            dreaming = 0;
+            tick = now;
+        }
+        dreaming++;
+        return EACH_TICK / dreamt;
     }
 
     private void failed(String why, String report) {

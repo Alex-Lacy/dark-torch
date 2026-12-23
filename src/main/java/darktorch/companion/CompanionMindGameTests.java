@@ -44,15 +44,15 @@ final class CompanionMindGameTests {
     private CompanionMindGameTests() {}
 
     static void onRegister(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env) {
-        add(event, env, "dreams_the_example_skill", 400, h -> dreams(h, new Learned("bring_logs", "", Study.EXAMPLE, Map.of("kind", "any", "amount", 4.0)), LOGS, ""));
-        add(event, env, "dreams_lighting_a_place_up", 600, h -> dreams(h, new Learned("light_place", "", LIGHTS, Map.of("reach", 8.0)), DARK, ""));
-        add(event, env, "dreams_a_bridge", 600, h -> dreams(h, new Learned("bridge_gap", "", BRIDGES, Map.of("block", "oak_planks")), GAP, ""));
-        add(event, env, "dreams_a_fight", 900, h -> dreams(h, new Learned("shoot_and_hide", "", SHOOTS, Map.of()), FOES, ""));
-        add(event, env, "dreams_of_a_full_chest", 400, h -> dreams(h, new Learned("put_away", "", STORES, Map.of("item", "cobblestone")), CHEST, ""));
-        add(event, env, "dreams_of_planting", 400, h -> dreams(h, new Learned("plant_saplings", "", PLANTS, Map.of("kind", "oak_sapling")), SAPLINGS, ""));
-        add(event, env, "dreams_of_weighing_many_places", 400, h -> dreams(h, new Learned("weigh", "", WEIGHS, Map.of()), DARK, ""));
-        add(event, env, "keeps_no_skill_that_fails", 400, h -> dreams(h, new Learned("bring_logs", "", Study.EXAMPLE, Map.of("amount", 4.0)), LOGS, "tried to join nil"));
-        add(event, env, "keeps_no_skill_that_goes_on_for_ever", 600, h -> dreams(h, new Learned("circle", "", "function run(args) while true do wait(5) end end", Map.of()), LOGS, "still going"));
+        add(event, env, "dreams_the_example_skill", 2000, h -> dreams(h, new Learned("bring_logs", "", Study.EXAMPLE, Map.of("kind", "any", "amount", 4.0)), LOGS, ""));
+        add(event, env, "dreams_lighting_a_place_up", 2000, h -> dreams(h, new Learned("light_place", "", LIGHTS, Map.of("reach", 8.0)), DARK, ""));
+        add(event, env, "dreams_a_bridge", 2000, h -> dreams(h, new Learned("bridge_gap", "", BRIDGES, Map.of("block", "oak_planks")), GAP, ""));
+        add(event, env, "dreams_a_fight", 2000, h -> dreams(h, new Learned("shoot_and_hide", "", SHOOTS, Map.of()), FOES, ""));
+        add(event, env, "dreams_of_a_full_chest", 2000, h -> dreams(h, new Learned("put_away", "", STORES, Map.of("item", "cobblestone")), CHEST, ""));
+        add(event, env, "dreams_of_planting", 2000, h -> dreams(h, new Learned("plant_saplings", "", PLANTS, Map.of("kind", "oak_sapling")), SAPLINGS, ""));
+        add(event, env, "dreams_of_weighing_many_places", 2000, h -> dreams(h, new Learned("weigh", "", WEIGHS, Map.of()), DARK, ""));
+        add(event, env, "keeps_no_skill_that_fails", 2000, h -> dreams(h, new Learned("bring_logs", "", Study.EXAMPLE, Map.of("amount", 4.0)), LOGS, "tried to join nil"));
+        add(event, env, "keeps_no_skill_that_goes_on_for_ever", 2000, h -> dreams(h, new Learned("circle", "", "function run(args) while true do wait(5) end end", Map.of()), LOGS, "still going"));
         add(event, env, "knows_who_is_spoken_to", 200, CompanionMindGameTests::spokenTo);
         add(event, env, "own_skill_leaves_a_cabin_alone", 600, CompanionMindGameTests::cabin);
         add(event, env, "own_skill_puts_things_in_a_chest", 600, CompanionMindGameTests::putsAway);
@@ -224,7 +224,7 @@ final class CompanionMindGameTests {
     private static void dreams(GameTestHelper h, Learned skill, String test, String wrong) {
         Study s = new Study("a test", List.of(), null);
         s.practise(skill, JsonParser.parseString(test).getAsJsonObject());
-        soon(h, 390, () -> s.step(h.getLevel(), null, h.absoluteVec(net.minecraft.world.phys.Vec3.ZERO)) != Study.Stage.DREAMING, () -> {
+        soon(h, 1990, () -> s.step(h.getLevel(), null, h.absoluteVec(net.minecraft.world.phys.Vec3.ZERO)) != Study.Stage.DREAMING, () -> {
             if (wrong.isEmpty()) check(h, s.stage() == Study.Stage.DONE, s.stage() + ": " + s.wrong + " " + s.report);
             else check(h, s.stage() == Study.Stage.GAVE_UP && s.wrong.contains(wrong), "it should have been turned down for '" + wrong + "', not " + s.stage() + ": " + s.wrong + " " + s.report);
             h.succeed();
