@@ -1,0 +1,23 @@
+{
+ "parent": "darktorch:wheels_within_wheels",
+ "display": {
+  "icon": {
+   "id": "darktorch:halo_stone"
+  },
+  "title": {
+   "translate": "advancement.darktorch.broken_crown"
+  },
+  "description": {
+   "translate": "advancement.darktorch.broken_crown.description"
+  },
+  "frame": "task",
+  "show_toast": true,
+  "announce_to_chat": true,
+  "hidden": true
+ },
+ "criteria": {
+  "reached": {
+   "trigger": "minecraft:impossible"
+  }
+ }
+}

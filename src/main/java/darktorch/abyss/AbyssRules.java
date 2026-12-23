@@ -45,6 +45,7 @@ public final class AbyssRules {
         for (ServerPlayer p : new ArrayList<>(level.players())) {
             if (p.isSpectator() || !p.isAlive()) continue;
             int slab = slab(p);
+            if (level.getGameTime() % 20 == 0 && slab < FLOOR.length) reached(p, FLOOR[slab]);
             if (slab == AbyssMap.KETER) ring(level, map, p);
             else if (slab == AbyssMap.CHOKMAH) {
                 if (!p.isCreative()) seeds(level, p);
@@ -60,6 +61,14 @@ public final class AbyssRules {
             if (slab == AbyssMap.CHOKMAH && time % 5 == 0 && e instanceof Mob m && e instanceof Enemy) ChokmahSpawner.hold(level, map, m);
         }
         for (Entity e : burning) burn(level, map, e, time);
+    }
+
+    /** The advancement for reaching each floor. */
+    private static final String[] FLOOR = {"broken_crown", "scattered_stars"};
+
+    private static void reached(ServerPlayer p, String floor) {
+        var advancement = p.level().getServer().getAdvancements().get(darktorch.DarkTorchMod.id(floor));
+        if (advancement != null) p.getAdvancements().award(advancement, "reached");
     }
 
     /** Whether something can be harmed at all: not a creative or spectating player. */
@@ -163,6 +172,7 @@ public final class AbyssRules {
             double a = stood * 0.5;
             for (int k = 0; k < 4; k++) level.sendParticles(ParticleTypes.END_ROD, at.x + Math.cos(a + k * Math.PI / 2) * 3, at.y + stood * 0.05, at.z + Math.sin(a + k * Math.PI / 2) * 3, 1, 0, 0, 0, 0);
         }
+        if (stood == 5) p.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.darktorch.abyss.going_home"), true);
         if (stood == 5) level.playSound(null, p.blockPosition(), SoundEvents.PORTAL_TRIGGER, SoundSource.BLOCKS, 0.4f, 1.6f);
         if (stood < LEAVE) return;
         data.remove(STOOD);

@@ -24,18 +24,18 @@ import net.minecraft.world.phys.Vec3;
 public final class ChokmahSpawner {
     private ChokmahSpawner() {}
 
-    /** Hostile creatures kept round each player and how many of those may be Ophanim, how often one more may come (so clearing the ground buys a rest), how far out they're counted, and the ring they appear in. */
-    private static final int MOST = 9, OPHANIM = 3, EVERY = 100, COUNTED = 72, NEAR = 22, FAR = 46;
+    /** Hostile creatures kept round each player and how many of those may be Ophanim, how often one more may come (so clearing the ground buys a rest, but the first few find a new arrival SOON), how far out they're counted, and the ring they appear in. */
+    private static final int MOST = 9, FEW = 3, OPHANIM = 3, EVERY = 100, SOON = 25, COUNTED = 72, NEAR = 22, FAR = 46;
     /** No creature appears this near a lamp, and none walks in closer than HELD. */
     public static final double LAMP_CLEAR = 16, HELD = 12;
 
     public static void tick(ServerLevel level, AbyssMap map, ServerPlayer player) {
         if (level.getDifficulty() == Difficulty.PEACEFUL || !level.getGameRules().get(GameRules.SPAWN_MONSTERS) || !level.getGameRules().get(GameRules.SPAWN_MOBS)) return;
-        if ((level.getGameTime() + player.getId()) % EVERY != 0) return;
+        if ((level.getGameTime() + player.getId()) % SOON != 0) return;
         Vec3 at = player.position();
         var near = level.getEntitiesOfClass(Mob.class, new AABB(at, at).inflate(COUNTED), m -> m instanceof Enemy);
         int room = MOST - near.size();
-        if (room <= 0) return;
+        if (room <= 0 || room <= MOST - FEW && (level.getGameTime() + player.getId()) % EVERY != 0) return;
         boolean wheels = near.stream().filter(m -> m instanceof LesserOphan).count() < OPHANIM;
         RandomSource r = level.getRandom();
         for (int tries = 0; tries < 8; tries++) {

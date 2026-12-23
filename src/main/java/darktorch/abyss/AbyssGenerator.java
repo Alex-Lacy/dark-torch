@@ -148,6 +148,7 @@ public final class AbyssGenerator extends ChunkGenerator {
             for (AbyssMap.Wood w : map.wood(vx, vz, vx + 15, vz + 15, Slabs.depth(slab, Slabs.MAX_Y), Slabs.depth(slab, Math.max(Slabs.MIN_Y, Slabs.downAt(slab) - 40)))) wood(w);
             for (Island i : islands) AbyssSites.build(this, i);
             for (Island i : islands) growths(i);
+            for (Island i : islands) lookout(i);
             Heightmap ocean = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG), surface = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
             for (int lx = 0; lx < 16; lx++)
                 for (int lz = 0; lz < 16; lz++) {
@@ -164,6 +165,7 @@ public final class AbyssGenerator extends ChunkGenerator {
             land(i);
             AbyssSites.build(this, i);
             growths(i);
+            lookout(i);
         }
 
         // ---- Islands ----
@@ -237,14 +239,42 @@ public final class AbyssGenerator extends ChunkGenerator {
         }
 
         /** Trails that aren't yours: on some islets, one line of prints that wavers across the ash and stops at the edge. */
-        private static boolean trail(Island i, long x, long z) {
+        private boolean trail(Island i, long x, long z) {
             boolean arrival = i.kind() == Kind.ARRIVAL;
             if (!arrival && AbyssMap.unit(i.hash(), 40) > 0.3) return false;
-            double a = AbyssMap.unit(i.hash(), 41) * Math.PI * 2, dx = x + 0.5 - i.x(), dz = z + 0.5 - i.z();
+            double a = arrival ? toCrown(i) : AbyssMap.unit(i.hash(), 41) * Math.PI * 2, dx = x + 0.5 - i.x(), dz = z + 0.5 - i.z();
             double along = dx * Math.cos(a) + dz * Math.sin(a), side = -dx * Math.sin(a) + dz * Math.cos(a);
             if (arrival && along < 4) return false;
             double line = (AbyssMap.noise(i.hash() + 21, along / 9, 0) - 0.5) * 7;
             return Math.abs(side - line) < 0.75 && Math.floorMod((long) Math.floor(along * 0.9), 2) == 0;
+        }
+
+        private double crownwards = Double.NaN;
+
+        /** The way from the arrival islet to the nearest crown of the Tree, which is how a new arrival faces. */
+        private double toCrown(Island i) {
+            if (Double.isNaN(crownwards)) {
+                double[] c = map.nearestCrown(i.x(), i.z());
+                crownwards = Math.atan2(c[2] - i.z(), c[0] - i.x());
+            }
+            return crownwards;
+        }
+
+        /** Whoever made the arrival islet's trail is still at the end of it, on the brink, facing out over the drop. */
+        private void lookout(Island i) {
+            if (i.kind() != Kind.ARRIVAL) return;
+            double a = toCrown(i), d = 6;
+            while (d < i.r() * 1.4 && AbyssMap.column(i, i.x() + Math.cos(a) * (d + 2.5), i.z() + Math.sin(a) * (d + 2.5)) != null) d++;
+            double side = (AbyssMap.noise(i.hash() + 21, d / 9, 0) - 0.5) * 7;
+            long x = (long) Math.floor(i.x() + Math.cos(a) * d - Math.sin(a) * side), z = (long) Math.floor(i.z() + Math.sin(a) * d + Math.cos(a) * side);
+            int[] c = AbyssMap.column(i, x + 0.5, z + 0.5);
+            if (c == null || !inside(x, z)) return;
+            int y = c[0] + 10;
+            while (y > c[0] && get(x, y, z).isAir()) y--;
+            put(x, y, z, AbyssBlocks.PACKED_ASH.get().defaultBlockState());
+            BlockState cast = AbyssBlocks.ASH_CAST.get().defaultBlockState().setValue(AshCastBlock.FACING, Direction.fromYRot(Math.toDegrees(a) - 90));
+            put(x, y + 1, z, cast);
+            put(x, y + 2, z, cast.setValue(AshCastBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
         }
 
         /** Ash that drifted out past the rim and has nothing under it. */

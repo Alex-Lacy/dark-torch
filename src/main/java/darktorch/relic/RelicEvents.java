@@ -41,6 +41,7 @@ final class RelicEvents {
     private static final String STILL = "darktorch_still", STILL_X = "darktorch_still_x", STILL_Y = "darktorch_still_y", STILL_Z = "darktorch_still_z";
 
     static void register(IEventBus bus) {
+        bus.addListener(RelicEvents::wings);
         bus.addListener(RelicEvents::tick);
         bus.addListener(RelicEvents::hurt);
         bus.addListener(RelicEvents::noticed);
@@ -72,6 +73,15 @@ final class RelicEvents {
                 if (((RelicItem.Power) now.getItem()).power(p, now) && !ItemStack.matches(now, was)) Relics.put(p, i, now);
                 return;
             }
+    }
+
+    /** Divine Wings used over armour go on the back, where they belong, and leave the armour on. */
+    private static void wings(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem event) {
+        if (!event.getItemStack().is(darktorch.endgame.Endgame.DIVINE_WINGS.get()) || !Relics.ours() || event.getEntity().getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty()) return;
+        event.setCanceled(true);
+        var result = RelicItem.putOn(event.getLevel(), event.getEntity(), event.getItemStack());
+        if (event.getEntity() instanceof ServerPlayer p && result instanceof net.minecraft.world.InteractionResult.Success done && done.heldItemTransformedTo() != null) p.setItemInHand(event.getHand(), done.heldItemTransformedTo());
+        event.setCancellationResult(result);
     }
 
     private static void tick(PlayerTickEvent.Post event) {

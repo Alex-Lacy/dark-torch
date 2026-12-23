@@ -27,6 +27,8 @@ public final class Claims {
     private static final MethodHandle MAY_AFFECT = find("mayAffect", MethodType.methodType(boolean.class, LevelReader.class, BlockPos.class, BlockPos.class));
     private static final MethodHandle MAY_BREAK = find("mayBreak", MethodType.methodType(boolean.class, LevelAccessor.class, BlockPos.class, UUID.class));
 
+    private static final MethodHandle IS_CLAIMED = find("isClaimed", MethodType.methodType(boolean.class, LevelAccessor.class, BlockPos.class));
+
     private static MethodHandle find(String name, MethodType type) {
         if (!present()) return null;
         try {
@@ -59,6 +61,16 @@ public final class Claims {
         if (summoner == null || MAY_BREAK == null) return false;
         try {
             return (boolean) MAY_BREAK.invokeExact(level, pos, summoner);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** May a player take or change the block at {@code pos} themselves? In the wilderness, and wherever they could break blocks. */
+    public static boolean mayTake(LevelAccessor level, BlockPos pos, UUID player) {
+        if (IS_CLAIMED == null || MAY_BREAK == null) return true;
+        try {
+            return !(boolean) IS_CLAIMED.invokeExact(level, pos) || (boolean) MAY_BREAK.invokeExact(level, pos, player);
         } catch (Throwable t) {
             return false;
         }

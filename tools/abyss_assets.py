@@ -576,6 +576,10 @@ chest('chokmah_camp', pool((2, 4), loot('minecraft:bread', 6, 2, 5), loot('minec
 chest('chokmah_camp_barrel', pool((1, 3), loot(NS + 'starwood_planks', 4, 4, 12), loot('minecraft:string', 3, 1, 4), loot('minecraft:rotten_flesh', 3, 1, 4), loot('minecraft:glass_bottle', 2, 1, 2)))
 
 names |= {'itemGroup.darktorch.abyss': 'Dark Torch: the Abyss', 'biome.darktorch.keter': 'Keter, the Broken Crown', 'biome.darktorch.chokmah': 'Chokmah, the Scattered Stars',
+          'message.darktorch.abyss.going_home': 'The ring is lifting you home.',
+          'item.darktorch.divine_wings.worn': 'Worn on the back, over armour',
+          'advancement.darktorch.broken_crown': 'The Broken Crown', 'advancement.darktorch.broken_crown.description': 'Fall into the Abyss. This is only the top of it',
+          'advancement.darktorch.scattered_stars': 'The Scattered Stars', 'advancement.darktorch.scattered_stars.description': 'Fall through the veil beneath the Crown',
           'message.darktorch.abyss.ring_broken': "The ring isn't whole.", 'message.darktorch.abyss.ring_filled': 'Something is lying in the ring.',
           'item.darktorch.angel_core.lore_1': 'Lay a fallen halo of weeping stone, five wide within.',
           'item.darktorch.angel_core.lore_2': 'Set this in its heart, and strike it with abyssal fire.',
@@ -586,3 +590,12 @@ if extra.exists():
     names |= json.loads(extra.read_text())
 write(RES / 'assets/darktorch_abyss/lang/en_us.json', dict(sorted(names.items())))
 print(len(names), 'names,', len(pickaxe) + len(shovel) + len(axe), 'minable blocks')
+
+# ---- Reaching each floor ----
+
+above = 'wheels_within_wheels'
+for floor, icon in (('broken_crown', 'halo_stone'), ('scattered_stars', 'starry_sagestone')):
+    write(D / f'advancement/{floor}.json', {'parent': NS + above, 'display': {'icon': {'id': NS + icon}, 'title': {'translate': 'advancement.darktorch.' + floor},
+          'description': {'translate': 'advancement.darktorch.' + floor + '.description'}, 'frame': 'task', 'show_toast': True, 'announce_to_chat': True, 'hidden': True},
+          'criteria': {'reached': {'trigger': 'minecraft:impossible'}}})
+    above = floor

@@ -40,6 +40,7 @@ final class RelicGameTests {
         if (!System.getProperty("neoforge.enabledGameTestNamespaces", "").contains(DarkTorchMod.MODID)) return;
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("relics"));
         add(event, env, "are_put_on_by_use", RelicGameTests::putOn);
+        add(event, env, "wings_go_over_armour", RelicGameTests::wings);
         add(event, env, "swap_when_the_place_is_taken", RelicGameTests::swap);
         add(event, env, "drop_on_death", RelicGameTests::drop);
         add(event, env, "scarabs_add_hearts", RelicGameTests::scarabs);
@@ -84,6 +85,15 @@ final class RelicGameTests {
         p.getAbilities().invulnerable = false;
         p.snapTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 1, 1.5)));
         return p;
+    }
+
+    private static void wings(GameTestHelper helper, ServerPlayer p) {
+        ItemStack plate = new ItemStack(net.minecraft.world.item.Items.NETHERITE_CHESTPLATE), wings = new ItemStack(darktorch.endgame.Endgame.DIVINE_WINGS.get());
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, plate);
+        p.setItemInHand(InteractionHand.MAIN_HAND, wings);
+        p.gameMode.useItem(p, p.level(), wings, InteractionHand.MAIN_HAND);
+        check(helper, p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).is(net.minecraft.world.item.Items.NETHERITE_CHESTPLATE), "the chestplate should stay on");
+        check(helper, p.getMainHandItem().isEmpty() && Relics.isWorn(p, darktorch.endgame.Endgame.DIVINE_WINGS.get()), "the wings should go on the back");
     }
 
     private static void ticks(ServerPlayer p, int n) {
