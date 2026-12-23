@@ -28,8 +28,7 @@ final class GevurahGameTests {
 
     @SubscribeEvent
     static void onRegister(RegisterGameTestsEvent event) {
-        // A development client can't be sent these; see DarkTorchGameTests.
-        if (!System.getProperty("neoforge.enabledGameTestNamespaces", "").contains(DarkTorchMod.MODID)) return;
+        if (!DarkTorchGameTests.wanted()) return;
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("gevurah"));
         add(event, env, "brimstone_waits", GevurahGameTests::brimstone);
         add(event, env, "air_lifts", GevurahGameTests::lifts);

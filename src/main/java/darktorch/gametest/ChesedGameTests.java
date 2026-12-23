@@ -26,8 +26,7 @@ final class ChesedGameTests {
 
     @SubscribeEvent
     static void onRegister(RegisterGameTestsEvent event) {
-        // A development client can't be sent these; see DarkTorchGameTests.
-        if (!System.getProperty("neoforge.enabledGameTestNamespaces", "").contains(DarkTorchMod.MODID)) return;
+        if (!DarkTorchGameTests.wanted()) return;
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("chesed"));
         add(event, env, "bolts_charge", ChesedGameTests::charges);
         add(event, env, "bolts_hurt_others", ChesedGameTests::hurts);

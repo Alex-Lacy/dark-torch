@@ -27,8 +27,7 @@ final class BinahGameTests {
 
     @SubscribeEvent
     static void onRegister(RegisterGameTestsEvent event) {
-        // A development client can't be sent these; see DarkTorchGameTests.
-        if (!System.getProperty("neoforge.enabledGameTestNamespaces", "").contains(DarkTorchMod.MODID)) return;
+        if (!DarkTorchGameTests.wanted()) return;
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("binah"));
         add(event, env, "heavy_water_sinks", BinahGameTests::sinks);
         add(event, env, "headstones_stand", BinahGameTests::stands);

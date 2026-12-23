@@ -38,8 +38,7 @@ final class GateGameTests {
 
     @SubscribeEvent
     static void onRegister(RegisterGameTestsEvent event) {
-        // A development client can't be sent these; see DarkTorchGameTests.
-        if (!System.getProperty("neoforge.enabledGameTestNamespaces", "").contains(DarkTorchMod.MODID)) return;
+        if (!DarkTorchGameTests.wanted()) return;
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("gates"));
         add(event, env, "opens_and_goes_out", GateGameTests::opens);
         add(event, env, "needs_a_whole_ring", GateGameTests::broken);

@@ -27,8 +27,7 @@ final class DaatGameTests {
 
     @SubscribeEvent
     static void onRegister(RegisterGameTestsEvent event) {
-        // A development client can't be sent these; see DarkTorchGameTests.
-        if (!System.getProperty("neoforge.enabledGameTestNamespaces", "").contains(DarkTorchMod.MODID)) return;
+        if (!DarkTorchGameTests.wanted()) return;
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("daat"));
         add(event, env, "doubts_hold_nothing", DaatGameTests::doubts);
         add(event, env, "ferryman_boards", DaatGameTests::boards);

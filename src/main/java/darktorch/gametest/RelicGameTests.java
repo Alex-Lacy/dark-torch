@@ -36,8 +36,7 @@ final class RelicGameTests {
 
     @SubscribeEvent
     static void onRegister(RegisterGameTestsEvent event) {
-        // A development client can't be sent these; see DarkTorchGameTests.
-        if (!System.getProperty("neoforge.enabledGameTestNamespaces", "").contains(DarkTorchMod.MODID)) return;
+        if (!DarkTorchGameTests.wanted()) return;
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("relics"));
         add(event, env, "are_put_on_by_use", RelicGameTests::putOn);
         add(event, env, "wings_go_over_armour", RelicGameTests::wings);

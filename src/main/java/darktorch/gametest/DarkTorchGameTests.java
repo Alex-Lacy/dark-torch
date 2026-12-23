@@ -53,9 +53,13 @@ public final class DarkTorchGameTests {
         modBus.addListener(DarkTorchGameTests::onRegister);
     }
 
+    /** Only a server run that asks for these tests gets them. A development client can't be sent them, and then fails to open its own world. */
+    static boolean wanted() {
+        return net.neoforged.fml.loading.FMLEnvironment.getDist().isDedicatedServer() && System.getProperty("neoforge.enabledGameTestNamespaces", "").contains(DarkTorchMod.MODID);
+    }
+
     private static void onRegister(RegisterGameTestsEvent event) {
-        // Only for runs that ask for them: a development client can't be sent these tests, and fails to join its own world.
-        if (!System.getProperty("neoforge.enabledGameTestNamespaces", "").contains(DarkTorchMod.MODID)) return;
+        if (!wanted()) return;
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("default"));
         add(event, env, "absorbs_what_its_twin_emits", DarkTorchGameTests::absorbsWhatTwinEmits);
         add(event, env, "dark_torch_drinks_glowstone_light", DarkTorchGameTests::drinksLight);
