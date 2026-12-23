@@ -95,6 +95,11 @@ final class ClaudeMind {
         return o;
     }
 
+    /** Whether an answer for this one is still on its way. */
+    static boolean waitingFor(Eleventh pet) {
+        return waiting.contains(pet.getUUID());
+    }
+
     /** Sends a line off to be understood. False if it can't be asked now, and the word list has to do. */
     static boolean ask(Eleventh pet, ServerPlayer who, String line) {
         if (!ModConfigs.COMPANION_CLAUDE.getAsBoolean() || key == null || key.isBlank() || line.isBlank() || waiting.contains(pet.getUUID())) return false;

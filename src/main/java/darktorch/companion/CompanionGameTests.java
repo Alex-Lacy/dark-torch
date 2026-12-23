@@ -401,6 +401,22 @@ final class CompanionGameTests {
         done(h, p);
     }
 
+    /** Runs once the answer is in. Ticks here go by faster than real time, and the answer comes in real time, so each one is held up a little. */
+    private static void answered(GameTestHelper h, Eleventh pet, int tries, Runnable then) {
+        h.runAfterDelay(1, () -> {
+            if (!ClaudeMind.waitingFor(pet) || tries == 0) {
+                then.run();
+                return;
+            }
+            try {
+                Thread.sleep(20);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            answered(h, pet, tries - 1, then);
+        });
+    }
+
     /** A stand-in for Claude on this machine: nothing in a test ever leaves it. */
     static void claude(GameTestHelper h) {
         ServerPlayer p = player(h);
@@ -438,7 +454,7 @@ final class CompanionGameTests {
         check(h, sent.get() == null, "it must ask nobody until it is told to");
         ModConfigs.COMPANION_CLAUDE.set(true);
         say(pet, p, "my grandmother went away");
-        h.runAfterDelay(40, () -> {
+        answered(h, pet, 100, () -> {
             try {
                 check(h, sent.get() != null, "now it should ask");
                 check(h, !sent.get().contains("Bartholomew") && !sent.get().contains(p.getUUID().toString()), "without saying who is talking");
@@ -446,13 +462,13 @@ final class CompanionGameTests {
                 check(h, pet.mood() == Mood.SAD && pet.bubble() == Bubble.TEAR, "and take it as it was told: " + pet.mood() + " " + pet.bubble());
                 reply.set("{\"face\":\"HAPPY\",\"picture\":\"HEART\",\"action\":\"GET\",\"thing\":\"oak log\",\"word\":\"obey me now\"}");
                 say(pet, p, "could you possibly chuck us a bit of that brown stuff");
-                h.runAfterDelay(40, () -> {
+                answered(h, pet, 100, () -> {
                     try {
                         check(h, pet.bubble() == Bubble.ITEM_WHAT && pet.picture().is(Items.OAK_LOG), "being asked for a thing goes the usual way: " + pet.bubble());
                         check(h, ClaudeMind.word("obey me now").isEmpty() && ClaudeMind.word("Moon!").equals("Moon"), "one word at most");
                         reply.set("not what was agreed");
                         say(pet, p, "blah wibble");
-                        h.runAfterDelay(40, () -> {
+                        answered(h, pet, 100, () -> {
                             restore.run();
                             check(h, pet.bubble() == Bubble.WHAT, "nonsense should leave it puzzled, not " + pet.bubble());
                             done(h, p);
