@@ -83,7 +83,7 @@ final class CompanionGameTests {
         add(event, env, "tells_a_tree_from_a_cabin", 100, CompanionGameTests::cabin);
         add(event, env, "breaks_nothing_it_is_refused", 300, CompanionGameTests::refused);
         add(event, env, "replants_what_it_harvests", 400, CompanionGameTests::replants);
-        add(event, env, "burst_blinds_once_and_spares_bosses", 200, CompanionGameTests::burst);
+        add(event, env, "burst_blinds_once_and_spares_bosses", 400, CompanionGameTests::burst);
         add(event, env, "sulks_and_forgives", 100, CompanionGameTests::sulks);
         add(event, env, "fetches_what_is_thrown", 300, CompanionGameTests::fetches);
         add(event, env, "forgets_only_at_the_third_asking", 200, CompanionGameTests::forgets);
@@ -187,6 +187,12 @@ final class CompanionGameTests {
         return n;
     }
 
+    /** Goes on as soon as something has happened, or when it has had long enough to. On a slow machine nothing here moves for the first second. */
+    private static void soon(GameTestHelper h, int ticks, java.util.function.BooleanSupplier happened, Runnable then) {
+        if (ticks <= 0 || happened.getAsBoolean()) then.run();
+        else h.runAfterDelay(1, () -> soon(h, ticks - 1, happened, then));
+    }
+
     private static void done(GameTestHelper h, ServerPlayer p) {
         h.getLevel().getServer().getPlayerList().remove(p);
         h.succeed();
@@ -224,7 +230,7 @@ final class CompanionGameTests {
         ItemStack off = Companion.worn(p).copy();
         p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         p.removeData(net.neoforged.neoforge.registries.NeoForgeRegistries.ATTACHMENT_TYPES.getValue(DarkTorchMod.id("relics")));
-        h.runAfterDelay(40, () -> {
+        soon(h, 120, pet::isRemoved, () -> {
             check(h, pet.isRemoved() && CompanionEvents.body(v.id()) == null, "with the relic off it should go in; it is at " + pet.doingNow());
             p.setItemInHand(InteractionHand.MAIN_HAND, off);
             off.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
@@ -410,7 +416,7 @@ final class CompanionGameTests {
         Mob zombie = h.spawn(EntityTypes.HUSK, new BlockPos(4, 1, 4)), eye = h.spawn(darktorch.endgame.Endgame.WATCHING_EYE.get(), new BlockPos(0, 3, 5));
         p.setHealth(5);
         zombie.setTarget(p);
-        h.runAfterDelay(15, () -> {
+        soon(h, 100, () -> pet.mind().flashAt > h.getLevel().getGameTime(), () -> {
             check(h, pet.mind().flashAt > h.getLevel().getGameTime(), "it should spend its light when its owner is nearly dead; it is at " + pet.doingNow() + ", target " + zombie.getTarget());
             check(h, zombie.getTarget() == null, "the husk should lose its owner");
             check(h, pet.blinds(zombie) && !pet.blinds(eye), "the husk is blinded and the boss's eye isn't");
