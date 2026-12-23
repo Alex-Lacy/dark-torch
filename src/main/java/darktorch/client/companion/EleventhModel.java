@@ -56,61 +56,93 @@ final class EleventhModel extends EntityModel<EleventhRenderer.State> {
         MeshDefinition mesh = new MeshDefinition();
         // Everything hangs from the middle of the body, so it tips and squashes about its own centre.
         PartDefinition all = mesh.getRoot().addOrReplaceChild("all", CubeListBuilder.create(), PartPose.offset(0, FLOOR - 5, 0));
-        all.addOrReplaceChild("bowl", CubeListBuilder.create()
-                .texOffs(32, 0).addBox(-4, 4, -4, 8, 1, 8)
-                .texOffs(32, 9).addBox(-5, 2, -5, 10, 2, 1)
-                .texOffs(32, 9).addBox(-5, 2, 4, 10, 2, 1)
-                .texOffs(54, 9).addBox(-5, 2, -4, 1, 2, 8)
-                .texOffs(54, 9).addBox(4, 2, -4, 1, 2, 8), PartPose.ZERO);
+        CubeListBuilder bowl = CubeListBuilder.create()
+                .texOffs(0, 24).addBox(-4, 4, -4, 8, 1, 8);
+        for (int i = 0; i < 2; i++) {
+            float edge = -5.15f + i * 9.3f;
+            bowl.texOffs(86, 24).addBox(-3.08f, 3.9f, -4.6f + i * 8.2f, 6, 1, 1)
+                    .texOffs(102, 24).addBox(-4.6f + i * 8.2f, 3.9f, -3.08f, 1, 1, 6)
+                    .texOffs(32, 24).addBox(-3, 2, edge, 6, 2, 1)
+                    .texOffs(48, 24).addBox(edge, 2, -3, 1, 2, 6)
+                    .texOffs(64, 24).addBox(-4, 2.25f, edge, 1, 2, 1)
+                    .texOffs(64, 24).addBox(3, 2.25f, edge, 1, 2, 1)
+                    .texOffs(70, 24).addBox(-3 + i * 4, 1.35f, edge + 0.1f - i * 0.2f, 2, 1, 1)
+                    .texOffs(78, 24).addBox(edge, 0, -3, 1, 2, 2);
+        }
+        all.addOrReplaceChild("bowl", bowl, PartPose.ZERO);
 
         PartDefinition body = all.addOrReplaceChild("body", CubeListBuilder.create()
-                .texOffs(0, 0).addBox(-4, -3, -4, 8, 6, 8)
-                .texOffs(0, 14).addBox(-3, 3, -3, 6, 1, 6), PartPose.ZERO);
-        body.addOrReplaceChild("upper", CubeListBuilder.create().texOffs(0, 14).addBox(-3, -4, -3, 6, 1, 6), PartPose.ZERO);
-        // What each nature's light does where the vessel doesn't cover it.
-        for (Nature n : Nature.values()) {
-            CubeListBuilder b = CubeListBuilder.create();
-            switch (n) {
-                case FIERCE -> b.texOffs(88, 22).addBox(-3.5f, -7, 1, 2, 3, 2).texOffs(88, 22).addBox(1.5f, -7, 1, 2, 3, 2);
-                case SHOWOFF -> b.texOffs(96, 22).addBox(-1, -8.5f, 0, 2, 5, 4);
-                case DREAMY -> b.texOffs(88, 22).addBox(-5, -1, 1, 2, 3, 2);
-                default -> {}
-            }
-            body.addOrReplaceChild("top_" + n.ordinal(), b, PartPose.ZERO);
-        }
-        for (Mood m : Mood.values())
-            body.addOrReplaceChild("eyes_" + m.ordinal(), CubeListBuilder.create().texOffs(m.ordinal() * 16, 36).addBox(-4, -2, 0, 8, 4, 0), PartPose.offset(0, 0, -4.05f));
+                .texOffs(0, 0).addBox(-4, -3, -4, 8, 5, 5)
+                .texOffs(26, 0).addBox(-3, -3, 1, 6, 5, 2)
+                .texOffs(42, 0).addBox(-2, -2, 3, 4, 4, 1)
+                .texOffs(52, 0).addBox(-3, 1.65f, -3, 6, 1, 5, new CubeDeformation(-0.1f)), PartPose.ZERO);
+        body.addOrReplaceChild("upper", CubeListBuilder.create()
+                .texOffs(74, 0).addBox(-3, -4.72f, -3.1f, 6, 2, 5, new CubeDeformation(-0.05f)), PartPose.ZERO);
 
-        for (Nature n : Nature.values()) {
-            CubeListBuilder b = CubeListBuilder.create();
-            float tilt = 8, side = 0;
-            switch (n) {
-                case KIND -> b.texOffs(64, 0).addBox(-4, -5, -4, 8, 1, 8).texOffs(24, 14).addBox(-3, -6, -3, 6, 1, 6);
-                case FIERCE -> b.texOffs(64, 0).addBox(-4, -5, -4, 8, 1, 8).texOffs(40, 22).addBox(-5, -8, -4.5f, 2, 4, 2).texOffs(40, 22).mirror().addBox(3, -8, -4.5f, 2, 4, 2).mirror(false);
-                case STUBBORN -> {
-                    b.texOffs(0, 22).addBox(-5, -6, -5, 10, 2, 10);
-                    tilt = 3;
-                }
-                case SHOWOFF -> b.texOffs(64, 0).addBox(-4, -5, -4, 8, 1, 8).texOffs(48, 22).addBox(-1, -10, -3, 2, 5, 6);
-                case DREAMY -> {
-                    b.texOffs(64, 0).addBox(-3, -5, -4, 8, 1, 8).texOffs(24, 14).addBox(0, -6, -3, 6, 1, 6);
-                    side = 16;
-                }
-            }
-            b.texOffs(72, 9).addBox(-5, -5, -5, 10, 3, 1);
-            b.texOffs(94, 9).addBox(-5, -5, -4, 1, 3, 4);
-            b.texOffs(94, 9).addBox(4, -5, -4, 1, 3, 4);
-            all.addOrReplaceChild("shard_" + n.ordinal(), b, PartPose.rotation(-tilt * Mth.DEG_TO_RAD, 0, side * Mth.DEG_TO_RAD));
-        }
+        // The back of the lid is missing. A curl, fork, low swell, plume or trailing wisp escapes there.
+        body.addOrReplaceChild("top_0", CubeListBuilder.create()
+                .texOffs(0, 12).addBox(-1.5f, -6, 2.15f, 3, 4, 2)
+                .texOffs(10, 12).addBox(-0.5f, -7, 2.65f, 2, 1, 2)
+                .texOffs(18, 12).addBox(1.5f, -7, 3, 1, 1, 1), PartPose.ZERO);
+        body.addOrReplaceChild("top_1", CubeListBuilder.create()
+                .texOffs(22, 12).addBox(-2.9f, -7.5f, 2.15f, 2, 5, 2)
+                .texOffs(22, 12).addBox(0.9f, -7.5f, 2.15f, 2, 5, 2)
+                .texOffs(30, 12).addBox(-3.5f, -9.5f, 2.5f, 1, 2, 1)
+                .texOffs(30, 12).addBox(2.5f, -9.5f, 2.5f, 1, 2, 1), PartPose.ZERO);
+        body.addOrReplaceChild("top_2", CubeListBuilder.create()
+                .texOffs(34, 12).addBox(-3.5f, -4, 2.15f, 7, 3, 1)
+                .texOffs(50, 12).addBox(-5, -2.75f, 0.1f, 1, 3, 2)
+                .texOffs(50, 12).addBox(4, -2.75f, 0.1f, 1, 3, 2), PartPose.ZERO);
+        body.addOrReplaceChild("top_3", CubeListBuilder.create()
+                .texOffs(56, 12).addBox(-1.5f, -8.8f, 2.15f, 3, 7, 2)
+                .texOffs(96, 0).addBox(-1, -9.8f, 3, 2, 1, 2)
+                .texOffs(18, 12).addBox(-0.5f, -10.8f, 4, 1, 1, 1), PartPose.ZERO);
+        body.addOrReplaceChild("top_4", CubeListBuilder.create()
+                .texOffs(0, 12).addBox(-3.5f, -5, 2.15f, 3, 4, 2)
+                .texOffs(66, 12).addBox(-5, -3.5f, 0.5f, 2, 3, 2)
+                .texOffs(30, 12).addBox(-5.25f, -1.3f, -0.5f, 1, 2, 1), PartPose.ZERO);
+
+        for (int m = 0; m < 8; m++)
+            body.addOrReplaceChild("eyes_" + m, CubeListBuilder.create().texOffs(m * 16, 60)
+                    .addBox(-4, -2, 0, 8, 4, 0), PartPose.offset(0, -0.68f, -4.05f));
+
+        shard(all, 0, CubeListBuilder.create()
+                .texOffs(0, 44).addBox(-3, -6.9f, -3, 6, 1, 4)
+                .texOffs(20, 44).addBox(-1, -7.9f, -2, 2, 1, 2)
+                .texOffs(28, 44).addBox(-1.5f, -8.9f, -2.5f, 3, 1, 3), 0);
+        shard(all, 1, CubeListBuilder.create()
+                .texOffs(40, 44).addBox(-5, -8.9f, -3.75f, 2, 3, 3)
+                .texOffs(40, 44).addBox(3, -8.9f, -3.75f, 2, 3, 3)
+                .texOffs(50, 44).addBox(-5, -9.9f, -3, 1, 1, 2)
+                .texOffs(50, 44).addBox(4, -9.9f, -3, 1, 1, 2), 0);
+        shard(all, 2, CubeListBuilder.create()
+                .texOffs(56, 44).addBox(-5.5f, -6.9f, -4, 11, 1, 6)
+                .texOffs(90, 44).addBox(-4.5f, -7.9f, -3, 9, 1, 4), 0);
+        shard(all, 3, CubeListBuilder.create()
+                .texOffs(32, 50).addBox(-1, -9.9f, -4, 2, 4, 5)
+                .texOffs(14, 52).addBox(-1.5f, -10.9f, -2, 3, 1, 4), 0);
+        shard(all, 4, CubeListBuilder.create()
+                .texOffs(0, 44).addBox(-2, -6.9f, -3, 6, 1, 4)
+                .texOffs(28, 44).addBox(1, -7.9f, -2.5f, 3, 1, 3), 12);
 
         PartDefinition ring = all.addOrReplaceChild("ring", CubeListBuilder.create(), PartPose.offset(0, 1, 0));
         CubeDeformation smaller = new CubeDeformation(-0.25f);
         for (int i = 0; i < BEADS; i++) {
-            ring.addOrReplaceChild("clay_" + i, CubeListBuilder.create().texOffs(64, 22).addBox(-1, -1, -1, 2, 2, 2, smaller), PartPose.ZERO);
-            ring.addOrReplaceChild("lit_" + i, CubeListBuilder.create().texOffs(72, 22).addBox(-1, -1, -1, 2, 2, 2, new CubeDeformation(-0.12f)), PartPose.ZERO);
+            ring.addOrReplaceChild("clay_" + i, CubeListBuilder.create().texOffs(80, 12).addBox(-1, -1, -1, 2, 2, 2, smaller), PartPose.ZERO);
+            ring.addOrReplaceChild("lit_" + i, CubeListBuilder.create().texOffs(88, 12).addBox(-1, -1, -1, 2, 2, 2, new CubeDeformation(-0.12f)), PartPose.ZERO);
         }
-        ring.addOrReplaceChild("uncounted", CubeListBuilder.create().texOffs(80, 22).addBox(-1, -1, -1, 2, 2, 2), PartPose.ZERO);
+        ring.addOrReplaceChild("uncounted", CubeListBuilder.create().texOffs(96, 12).addBox(-1, -1, -1, 2, 2, 2), PartPose.ZERO);
         return LayerDefinition.create(mesh, 128, 64);
+    }
+
+    private static void shard(PartDefinition all, int nature, CubeListBuilder b, float side) {
+        b.texOffs(76, 34).addBox(-4.5f, -5.9f, -4, 9, 1, 6)
+                .texOffs(28, 34).addBox(-5, -5.8f, -5.15f, 10, 2, 1)
+                .texOffs(50, 34).addBox(-5, -3.8f, -5.15f, 2, 1, 1)
+                .texOffs(56, 34).addBox(2, -3.8f, -5.15f, 3, 1, 1)
+                .texOffs(64, 34).addBox(-5.15f - side * 0.02f, -5.85f - side * 0.04f, -4.15f, 1, 3, 4)
+                .texOffs(64, 34).addBox(4.15f, -5.85f, -4.15f, 1, 3, 4);
+        all.addOrReplaceChild("shard_" + nature, b, PartPose.offsetAndRotation(0, -side * 0.06f, 0, 0, 0, side * Mth.DEG_TO_RAD));
     }
 
     @Override
