@@ -108,6 +108,9 @@ final class RazielGameTests {
             add(event, env, "waits_its_turn", RazielGameTests::busy);
             add(event, env, "tries_itself_out", RazielGameTests::triesOut);
             add(event, env, "says_who_he_is_once", RazielGameTests::introduces);
+            add(event, env, "seventeen_parts_make_a_machine", RazielGameTests::forms);
+            add(event, env, "machine_takes_the_book", RazielGameTests::seats);
+            add(event, env, "seating_asks_leave", RazielGameTests::seatingAsks);
             add(event, env, "knows_a_real_fight", RazielGameTests::realFight);
         });
     }
@@ -555,6 +558,149 @@ final class RazielGameTests {
             check(h, r.outcome() == Keeper.Outcome.FELL_OPEN && !r.text().contains("800") && r.marked().isEmpty(), "without a key it should open at a page, with the seals shut, gave " + r);
         }
         h.succeed();
+    }
+
+    // ---- The machine as blocks ----
+
+    private static final BlockPos CENTRE = new BlockPos(1, 0, 1);
+
+    private static BlockPos part(GameTestHelper h, int spot, Direction f) {
+        return InterfacePartBlock.to(h.absolutePos(CENTRE), InterfacePartBlock.LOW, spot, f);
+    }
+
+    private static void loose(GameTestHelper h, Direction f, boolean full) {
+        for (int spot = 1; spot <= 18; spot++) if (full || spot != InterfacePartBlock.SOCKET) h.getLevel().setBlock(part(h, spot, f), Raziel.INTERFACE.get().defaultBlockState(), 3);
+    }
+
+    private static long standing(GameTestHelper h, Direction f) {
+        return java.util.stream.IntStream.rangeClosed(1, 18).filter(n -> n != InterfacePartBlock.SOCKET && InterfacePartBlock.is(h.getLevel().getBlockState(part(h, n, f)), n, f)).count();
+    }
+
+    private static long loose(GameTestHelper h, Direction f) {
+        return java.util.stream.IntStream.rangeClosed(1, 18).filter(n -> InterfacePartBlock.loose(h.getLevel().getBlockState(part(h, n, f)))).count();
+    }
+
+    private static void clear(GameTestHelper h) {
+        BlockPos.betweenClosed(h.absolutePos(BlockPos.ZERO), h.absolutePos(new BlockPos(2, 2, 2))).forEach(b -> h.getLevel().setBlock(b, Blocks.AIR.defaultBlockState(), 2 | 16 | 32));
+    }
+
+    /** Each way round, whichever part goes the rest are loose again and nothing is lost; and a full block becomes one when its top back middle is taken out. */
+    private static void forms(GameTestHelper h) {
+        var steps = h.startSequence();
+        int[] first = {1, 9, 14, 5};
+        for (Direction f : Direction.Plane.HORIZONTAL) {
+            int gone = first[f.get2DDataValue()];
+            steps.thenExecute(() -> loose(h, f, false)).thenIdle(3).thenExecute(() -> {
+                check(h, standing(h, f) == 17, f + ": seventeen should have become a machine, " + standing(h, f) + " did");
+                check(h, h.getLevel().getBlockEntity(part(h, InterfacePartBlock.DESK, f)) instanceof InterfaceBlockEntity, "with something to type into");
+                h.getLevel().destroyBlock(part(h, gone, f), true);
+                check(h, loose(h, f) == 16 && standing(h, f) == 0, f + ": without part " + gone + " the rest should be loose, " + loose(h, f) + " were");
+                check(h, h.getLevel().getBlockEntity(part(h, InterfacePartBlock.DESK, f)) == null, "and nothing should be left to type into");
+                h.getLevel().setBlock(part(h, gone, f), Raziel.INTERFACE.get().defaultBlockState(), 3);
+            }).thenIdle(3).thenExecute(() -> {
+                check(h, standing(h, f) == 17, "put back, it should be a machine again");
+                clear(h);
+            }).thenIdle(2);
+        }
+        steps.thenExecute(() -> loose(h, Direction.EAST, true)).thenIdle(3).thenExecute(() -> {
+            check(h, loose(h, Direction.EAST) == 18, "a full block is no machine");
+            h.getLevel().destroyBlock(part(h, InterfacePartBlock.SOCKET, Direction.EAST), false);
+        }).thenIdle(3).thenExecute(() -> check(h, standing(h, Direction.EAST) == 17, "until the place for the Book is cleared")).thenSucceed();
+    }
+
+    private static void use(ServerPlayer p, ItemStack held, BlockPos at) {
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, held);
+        p.gameMode.useItemOn(p, p.level(), held, net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), Direction.UP, at, false));
+    }
+
+    private static ServerPlayer beside(GameTestHelper h, Direction f) {
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        p.snapTo(net.minecraft.world.phys.Vec3.atCenterOf(h.absolutePos(CENTRE).relative(f, 2)));
+        return p;
+    }
+
+    /** From a machine that answers for itself, to him in his seat, and back. */
+    private static void seats(GameTestHelper h) {
+        Direction f = Direction.WEST;
+        BlockPos front = part(h, 8, f), socket = part(h, InterfacePartBlock.SOCKET, f);
+        ServerPlayer p = beside(h, f);
+        loose(h, f, false);
+        h.startSequence().thenIdle(3).thenExecute(() -> {
+            InterfaceBlockEntity desk = (InterfaceBlockEntity) h.getLevel().getBlockEntity(part(h, InterfacePartBlock.DESK, f));
+            use(p, ItemStack.EMPTY, front);
+            check(h, desk.hears(p) && desk.answers(p) == Mode.MACHINE, "with no Book in it the machine should answer");
+            use(p, new ItemStack(Raziel.ITEM.get()), front);
+            check(h, p.getMainHandItem().isEmpty(), "the Book should have left the hand");
+            BlockState book = h.getLevel().getBlockState(socket);
+            check(h, RazielBlock.seated(book) && book.getValue(RazielBlock.FACING) == f && RazielBlock.seated(h.getLevel().getBlockState(socket.above())), "and be in its place, facing as the machine does, was " + book);
+            for (int spot : new int[] {InterfacePartBlock.LOW, InterfacePartBlock.DESK}) check(h, h.getLevel().getBlockState(part(h, spot, f)).getValue(InterfacePartBlock.SEATED), "part " + spot + " should show it");
+            check(h, !desk.hears(p), "the machine should no longer answer the screen that was open");
+            use(p, ItemStack.EMPTY, front);
+            RazielBlockEntity raziel = (RazielBlockEntity) h.getLevel().getBlockEntity(socket);
+            check(h, raziel.hears(p) && raziel.answers(p) == Mode.SEATED, "now he should answer");
+            use(p, new ItemStack(Raziel.ITEM.get()), front);
+            check(h, p.getMainHandItem().getCount() == 1, "a second Book should stay in the hand");
+
+            p.setShiftKeyDown(true);
+            use(p, ItemStack.EMPTY, front);
+            p.setShiftKeyDown(false);
+            check(h, p.getMainHandItem().is(Raziel.ITEM.get()) && h.getLevel().getBlockState(socket).isAir() && h.getLevel().getBlockState(socket.above()).isAir(), "sneaking with an empty hand should lift it out whole");
+            check(h, !h.getLevel().getBlockState(part(h, InterfacePartBlock.LOW, f)).getValue(InterfacePartBlock.SEATED) && standing(h, f) == 17, "and leave the machine standing without it");
+            use(p, p.getMainHandItem(), front);
+            check(h, dropped(h) == 0, "nothing should have dropped yet");
+            h.getLevel().destroyBlock(front, true);
+            check(h, h.getLevel().getBlockState(socket).isAir() && h.getLevel().getBlockState(socket.above()).isAir(), "when the machine breaks the Book should come out");
+            int n = dropped(h);
+            check(h, n == 1, "as one Book, but " + n + " dropped");
+            h.getLevel().setBlock(front, Raziel.INTERFACE.get().defaultBlockState(), 3);
+        }).thenIdle(3).thenExecute(() -> {
+            // A Book that stands there first, turned another way, is taken in.
+            clear(h);
+            BlockState s = Raziel.BLOCK.get().defaultBlockState();
+            loose(h, f, false);
+            h.getLevel().setBlock(socket, s, 3);
+            Raziel.BLOCK.get().setPlacedBy(h.getLevel(), socket, s, null, ItemStack.EMPTY);
+        }).thenIdle(3).thenExecute(() -> {
+            BlockState book = h.getLevel().getBlockState(socket);
+            check(h, standing(h, f) == 17 && RazielBlock.seated(book) && book.getValue(RazielBlock.FACING) == f && h.getLevel().getBlockState(part(h, InterfacePartBlock.DESK, f)).getValue(InterfacePartBlock.SEATED), "a Book already there should be seated, was " + book);
+            check(h, h.getLevel().getBlockEntity(socket) instanceof RazielBlockEntity r && r.speaksAs(Mode.SEATED) && !r.speaksAs(Mode.ALONE), "and answer from the machine");
+        }).thenSucceed();
+    }
+
+    /** Where someone may not build or break, they can neither seat the Book nor lift it out. */
+    private static void seatingAsks(GameTestHelper h) {
+        Direction f = Direction.NORTH;
+        BlockPos front = part(h, 8, f), socket = part(h, InterfacePartBlock.SOCKET, f);
+        ServerPlayer p = beside(h, f);
+        loose(h, f, false);
+        h.startSequence().thenIdle(3).thenExecute(() -> {
+            java.util.function.Consumer<net.neoforged.neoforge.event.level.BlockEvent.EntityMultiPlaceEvent> noPlacing = e -> {
+                if (e.getEntity() == p) e.setCanceled(true);
+            };
+            java.util.function.Consumer<net.neoforged.neoforge.event.level.block.BreakBlockEvent> noBreaking = e -> {
+                if (e.getPlayer() == p) e.setCanceled(true);
+            };
+            var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+            bus.addListener(net.neoforged.neoforge.event.level.BlockEvent.EntityMultiPlaceEvent.class, noPlacing);
+            try {
+                use(p, new ItemStack(Raziel.ITEM.get()), front);
+            } finally {
+                bus.unregister(noPlacing);
+            }
+            check(h, h.getLevel().getBlockState(socket).isAir() && p.getMainHandItem().getCount() == 1, "refused, the Book should stay in the hand");
+            check(h, standing(h, f) == 17 && !h.getLevel().getBlockState(part(h, InterfacePartBlock.LOW, f)).getValue(InterfacePartBlock.SEATED), "and the machine should not think it has one");
+            use(p, p.getMainHandItem(), front);
+            bus.addListener(net.neoforged.neoforge.event.level.block.BreakBlockEvent.class, noBreaking);
+            p.setShiftKeyDown(true);
+            try {
+                use(p, ItemStack.EMPTY, front);
+            } finally {
+                bus.unregister(noBreaking);
+                p.setShiftKeyDown(false);
+            }
+            check(h, RazielBlock.seated(h.getLevel().getBlockState(socket)) && p.getMainHandItem().isEmpty(), "refused, the Book should stay in its place");
+        }).thenSucceed();
     }
 
     /** By itself the Book opens for nobody. Seated in the machine, he says who he is to each player once. */

@@ -155,8 +155,8 @@ final class RazielScreen extends Screen {
     public void tick() {
         var p = minecraft.player;
         if (p == null) return;
-        // Hurt, or gone from beside it: the screen closes, and keeps what you had typed.
-        if (p.hurtTime > hurt || p.position().distanceTo(Vec3.atCenterOf(opened.book())) > TOO_FAR) onClose();
+        // Hurt, gone from beside it, or it was broken or had its Book taken out or put in: the screen closes, and keeps what you had typed.
+        if (!(p.level().getBlockEntity(opened.book()) instanceof darktorch.raziel.Desk d) || !d.speaksAs(opened.mode()) || p.hurtTime > hurt || p.position().distanceTo(Vec3.atCenterOf(opened.book())) > TOO_FAR) onClose();
         hurt = p.hurtTime;
         long now = System.currentTimeMillis();
         for (Page page : pages) if (page.newlyStruck(now) > 0) sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.2f + 0.3f * (float) Math.random());

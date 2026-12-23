@@ -57,8 +57,22 @@ public final class Raziel {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RazielBlockEntity>> TYPE =
             TYPES.register("book_of_raziel", () -> new BlockEntityType<>(RazielBlockEntity::new, BLOCK.get()));
 
+    public static final DeferredBlock<InterfacePartBlock> INTERFACE = ModBlocks.BLOCKS.register("angelic_interface_part", key -> new InterfacePartBlock(BlockBehaviour.Properties.of()
+            .setId(ResourceKey.create(Registries.BLOCK, key)).mapColor(MapColor.COLOR_GRAY).strength(5f, 1200f).requiresCorrectToolForDrops().sound(SoundType.COPPER).noOcclusion()
+            .lightLevel(s -> s.getValue(InterfacePartBlock.SPOT) == InterfacePartBlock.DESK ? 9 : 0).pushReaction(PushReaction.IMMOVEABLE)));
+    public static final DeferredItem<Item> INTERFACE_ITEM = ModBlocks.ITEMS.registerItem("angelic_interface_part", p -> new BlockItem(INTERFACE.get(), p) {
+        @Override
+        public void appendHoverText(net.minecraft.world.item.ItemStack stack, TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display,
+                                    java.util.function.Consumer<Component> lines, net.minecraft.world.item.TooltipFlag flag) {
+            lines.accept(Component.translatable("raziel.interface.tooltip").withStyle(ChatFormatting.GRAY));
+        }
+    }, p -> p.useBlockDescriptionPrefix().rarity(Rarity.RARE));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<InterfaceBlockEntity>> INTERFACE_TYPE =
+            TYPES.register("angelic_interface", () -> new BlockEntityType<>(InterfaceBlockEntity::new, INTERFACE.get()));
+
     public static void register(IEventBus modBus, ModContainer container) {
         ModBlocks.addToTab(ITEM);
+        ModBlocks.addToTab(INTERFACE_ITEM);
         TYPES.register(modBus);
         // Not SYNCED: a server's budget and limits are its owner's business.
         container.registerConfig(ModConfig.Type.LOCAL, RazielConfig.SPEC, "darktorch-raziel.toml");

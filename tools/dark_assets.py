@@ -607,6 +607,7 @@ def main(argv):
     # Hand-made blocks that share these generated tags (a static file of the same name would clash).
     for tag in ('mineable/pickaxe', 'needs_diamond_tool'):
         tags.setdefault(tag, []).append(f'{NS}:book_of_raziel')
+    tags.setdefault('mineable/pickaxe', []).append(f'{NS}:angelic_interface_part')
     tags.setdefault('mineable/pickaxe', []).append(f'{NS}:essence_condenser')
     tags.setdefault('mineable/shovel', []).append(f'{NS}:blasphemous_soil')
     # Fluids can flow into (and wash away) the liquids and fires too. Without this a flowing liquid can't see

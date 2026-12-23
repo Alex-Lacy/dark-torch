@@ -1,5 +1,7 @@
 {
   "block.darktorch.book_of_raziel": "Book of Raziel",
+  "block.darktorch.angelic_interface_part": "Angelic Interface Part",
+  "raziel.interface.tooltip": "Seventeen make a machine: 3 wide, 3 deep, 2 tall, with the top back middle left empty",
   "raziel.tooltip": "\"He made darkness his secret place\"",
   "raziel.title": "THE BOOK OF RAZIEL",
   "raziel.silent": "This entity needs an interface to communicate.",
