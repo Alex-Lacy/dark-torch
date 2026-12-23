@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": "darktorch:mercystone",
+ "result": {
+  "id": "darktorch:mercystone_brick_slab",
+  "count": 2
+ }
+}

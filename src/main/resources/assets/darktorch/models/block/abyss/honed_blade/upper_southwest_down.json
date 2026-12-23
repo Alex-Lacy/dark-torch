@@ -1,0 +1,33 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "darktorch:block/abyss/honed_blade",
+  "blade": "darktorch:block/abyss/honed_blade",
+  "honed": "darktorch:block/abyss/honed_blade"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    8,
+    8
+   ],
+   "to": [
+    8,
+    16,
+    16
+   ],
+   "faces": {
+    "down": {
+     "uv": [
+      0,
+      0,
+      8,
+      8
+     ],
+     "texture": "#honed"
+    }
+   }
+  }
+ ]
+}

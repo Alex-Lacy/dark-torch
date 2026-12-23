@@ -69,6 +69,8 @@ public final class CaughtStarItem extends RelicItem {
             if (hit.getType() == HitResult.Type.BLOCK && level.getFluidState(hit.getBlockPos()).is(FluidTags.LAVA) && level.getFluidState(hit.getBlockPos()).isSource()
                     && level.mayInteract(player, hit.getBlockPos()) && level.getBlockState(hit.getBlockPos()).getBlock() instanceof BucketPickup lava) {
                 if (level.isClientSide()) return InteractionResult.SUCCESS;
+                // Dominion guards buckets themselves, and this isn't one.
+                if (!Claims.mayTake(level, hit.getBlockPos(), player.getUUID())) return InteractionResult.FAIL;
                 if (lava.pickupBlock(player, level, hit.getBlockPos(), level.getBlockState(hit.getBlockPos())).isEmpty()) return InteractionResult.FAIL;
                 stack.set(Relics.CHARGES, left + 1);
                 level.playSound(null, player.blockPosition(), SoundEvents.BUCKET_FILL_LAVA, SoundSource.PLAYERS, 1, 1.3f);

@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/stairs",
+ "textures": {
+  "bottom": "darktorch:block/abyss/palace_marble",
+  "top": "darktorch:block/abyss/palace_marble",
+  "side": "darktorch:block/abyss/palace_marble"
+ }
+}

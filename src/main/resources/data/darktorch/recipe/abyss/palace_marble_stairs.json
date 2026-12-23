@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "#  ",
+  "## ",
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:palace_marble"
+ },
+ "result": {
+  "id": "darktorch:palace_marble_stairs",
+  "count": 4
+ }
+}

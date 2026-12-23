@@ -26,11 +26,38 @@ public final class AbyssSight {
     /** How the land looks to someone who sees: the light on an unlit block, the haze, and where it starts and ends. */
     private record Look(Vector3f light, float r, float g, float b, float near, float far) {}
 
-    private static final Look KETER = new Look(new Vector3f(0.78f, 0.77f, 0.82f), 0.085f, 0.082f, 0.098f, 20, 126);
-    private static final Look CHOKMAH = new Look(new Vector3f(0.52f, 0.56f, 0.66f), 0.024f, 0.027f, 0.043f, 14, 92);
+    /** Keter is white, the ground and the nothing round it; Chokmah is the night. They mustn't be taken for each other. */
+    private static final Look KETER = new Look(new Vector3f(1.02f, 1.01f, 1), 0.71f, 0.7f, 0.7f, 4, 122);
+    private static final Look CHOKMAH = new Look(new Vector3f(0.66f, 0.76f, 0.98f), 0.016f, 0.026f, 0.075f, 16, 116);
+
+    private static final Look BINAH = new Look(new Vector3f(0.92f, 0.95f, 1), 0.038f, 0.048f, 0.056f, 10, 84);
+    private static final Look CHESED = new Look(new Vector3f(0.86f, 0.93f, 1), 0.06f, 0.09f, 0.135f, 14, 112);
+    private static final Look GEVURAH = new Look(new Vector3f(1, 0.84f, 0.78f), 0.115f, 0.03f, 0.022f, 12, 118);
+    private static final Look DAAT = new Look(new Vector3f(1, 1, 1), 0.085f, 0.085f, 0.085f, 14, 124);
+    /** Under heavy water, and with a Shroud's cloth over your head. */
+    private static final Look UNDER = new Look(BINAH.light, 0.008f, 0.014f, 0.017f, 1, 13), BLIND = new Look(BINAH.light, 0, 0, 0, 0, 4);
+
+    /** Out on the Ferryman's boat, the world goes white, and comes back on the other side. */
+    private static final float WR = 0.5f, WG = 0.51f, WB = 0.53f;
+    private static long ashore = -1000;
+
+    private static float white() {
+        Minecraft mc = Minecraft.getInstance();
+        long now = mc.level.getGameTime();
+        float part = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        if (mc.player.getVehicle() instanceof darktorch.abyss.mob.Ferryman f && f.state() == darktorch.abyss.mob.Ferryman.State.ROW) {
+            float t = Math.clamp((f.since + part - 60) / (darktorch.abyss.mob.Ferryman.ROWS - 90), 0, 1);
+            if (t > 0.5f) ashore = now;
+            return t;
+        }
+        return now < ashore ? 0 : Math.clamp(1 - (now - ashore + part - 10) / 60f, 0, 1);
+    }
 
     private static Look look(int slab) {
-        return slab == AbyssMap.KETER ? KETER : CHOKMAH;
+        var p = Minecraft.getInstance().player;
+        if (p.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)) return BLIND;
+        if (p.isEyeInFluidType(darktorch.abyss.HeavyWater.TYPE.get())) return UNDER;
+        return slab == AbyssMap.KETER ? KETER : slab == AbyssMap.CHOKMAH ? CHOKMAH : slab == AbyssMap.CHESED ? CHESED : slab == AbyssMap.DAAT ? DAAT : slab == AbyssMap.GEVURAH ? GEVURAH : BINAH;
     }
 
     /** The slab the camera is in, or -1 if it isn't in the Abyss. */
@@ -42,7 +69,7 @@ public final class AbyssSight {
     }
 
     /** Eases between seeing and not, so gear going on or off doesn't snap. */
-    private static float sight;
+    static float sight;
     private static long last;
 
     private static float sight() {
@@ -58,6 +85,9 @@ public final class AbyssSight {
         if (slab < 0) return;
         float s = sight();
         state.ambientColor = new Vector3f(look(slab).light).mul(s);
+        // Lightning shows the land to anyone, for as long as it lasts.
+        float flash = ChesedSky.flash();
+        if (flash > 0) state.ambientColor = new Vector3f(state.ambientColor).add(0.55f * flash, 0.62f * flash, 0.8f * flash);
         state.skyFactor = 0;
         state.nightVisionEffectIntensity = 0;
         // Brightness lifts shadows, which would undo the dark; keep it where it does nothing.
@@ -85,8 +115,9 @@ public final class AbyssSight {
         int slab = slab();
         if (slab < 0) return;
         Look look = look(slab);
-        event.setNearPlaneDistance(look.near);
-        event.setFarPlaneDistance(look.far);
+        float w = (float) Math.sqrt(white());
+        event.setNearPlaneDistance(look.near * (1 - w));
+        event.setFarPlaneDistance(look.far + (3 - look.far) * w);
     }
 
     @SubscribeEvent
@@ -94,8 +125,10 @@ public final class AbyssSight {
         int slab = slab();
         if (slab < 0) return;
         Look look = look(slab);
-        event.setRed(look.r * sight);
-        event.setGreen(look.g * sight);
-        event.setBlue(look.b * sight);
+        float flash = ChesedSky.flash();
+        float w = white();
+        event.setRed((look.r * sight + 0.09f * flash) * (1 - w) + WR * w);
+        event.setGreen((look.g * sight + 0.13f * flash) * (1 - w) + WG * w);
+        event.setBlue((look.b * sight + 0.2f * flash) * (1 - w) + WB * w);
     }
 }

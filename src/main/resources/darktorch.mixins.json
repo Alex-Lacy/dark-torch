@@ -10,6 +10,7 @@
     "WeatherMixin",
     "LevelChunkMixin",
     "CreeperAccessor",
+    "FoodDataMixin",
     "growth.CropBlockMixin",
     "growth.StemBlockMixin",
     "growth.SaplingBlockMixin",

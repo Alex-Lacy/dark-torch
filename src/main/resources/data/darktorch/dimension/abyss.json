@@ -6,7 +6,11 @@
       "type": "darktorch:abyss",
       "floors": [
         "darktorch:keter",
-        "darktorch:chokmah"
+        "darktorch:chokmah",
+        "darktorch:binah",
+        "darktorch:daat",
+        "darktorch:chesed",
+        "darktorch:gevurah"
       ]
     }
   }

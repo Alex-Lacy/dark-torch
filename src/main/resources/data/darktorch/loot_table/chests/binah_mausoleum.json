@@ -1,0 +1,160 @@
+{
+ "type": "minecraft:chest",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:obol",
+     "weight": 1,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 1,
+       "max": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "rolls": {
+    "type": "minecraft:uniform",
+    "min": 3,
+    "max": 5
+   },
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:bone",
+     "weight": 5,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 2,
+       "max": 6
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:obol",
+     "weight": 5,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 1,
+       "max": 3
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:gold_ingot",
+     "weight": 3,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 1,
+       "max": 4
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:saddle",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:name_tag",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:lead",
+     "weight": 2
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:iron_ingot",
+     "weight": 3,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 2,
+       "max": 6
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:diamond",
+     "weight": 2,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 1,
+       "max": 2
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:golden_apple",
+     "weight": 2
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:book",
+     "weight": 5,
+     "modifier": {
+      "type": "minecraft:enchant_randomly",
+      "options": [
+       "minecraft:respiration",
+       "minecraft:aqua_affinity",
+       "minecraft:depth_strider",
+       "minecraft:luck_of_the_sea",
+       "minecraft:lure",
+       "minecraft:riptide",
+       "minecraft:loyalty",
+       "minecraft:channeling",
+       "minecraft:impaling",
+       "minecraft:frost_walker"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:mourners_veil"
+    },
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:heart_scarab"
+    }
+   ],
+   "condition": {
+    "type": "minecraft:random_chance",
+    "chance": 0.2
+   }
+  }
+ ],
+ "random_sequence": "darktorch:chests/binah_mausoleum"
+}

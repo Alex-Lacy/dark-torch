@@ -3,11 +3,22 @@
   "darktorch:crownstone_brick_slab",
   "darktorch:crownstone_slab",
   "darktorch:crownwood_slab",
+  "darktorch:ebonwood_slab",
+  "darktorch:emberwood_slab",
   "darktorch:halo_stone_slab",
+  "darktorch:marahstone_slab",
+  "darktorch:mercystone_brick_slab",
+  "darktorch:mercystone_slab",
+  "darktorch:mercywood_slab",
+  "darktorch:nightstone_brick_slab",
+  "darktorch:nightstone_slab",
   "darktorch:packed_ash_brick_slab",
+  "darktorch:palace_marble_slab",
   "darktorch:sagestone_brick_slab",
   "darktorch:sagestone_slab",
   "darktorch:starwood_slab",
-  "darktorch:wheelwork_slab"
+  "darktorch:wheelwork_slab",
+  "darktorch:wrathstone_brick_slab",
+  "darktorch:wrathstone_slab"
  ]
 }

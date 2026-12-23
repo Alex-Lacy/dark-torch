@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "#  ",
+  "## ",
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:mercystone"
+ },
+ "result": {
+  "id": "darktorch:mercystone_stairs",
+  "count": 4
+ }
+}

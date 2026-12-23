@@ -1,0 +1,170 @@
+{
+ "type": "minecraft:chest",
+ "pools": [
+  {
+   "rolls": {
+    "type": "minecraft:uniform",
+    "min": 2,
+    "max": 4
+   },
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:bread",
+     "weight": 5,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 2,
+       "max": 5
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:cooked_porkchop",
+     "weight": 4,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 1,
+       "max": 4
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:golden_carrot",
+     "weight": 2,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 1,
+       "max": 4
+      }
+     }
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:potion",
+     "weight": 5,
+     "modifier": {
+      "type": "minecraft:set_potion",
+      "id": "minecraft:strong_healing"
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:golden_apple",
+     "weight": 3
+    }
+   ]
+  },
+  {
+   "rolls": {
+    "type": "minecraft:uniform",
+    "min": 1,
+    "max": 3
+   },
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:arrow",
+     "weight": 5,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 6,
+       "max": 16
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:iron_ingot",
+     "weight": 4,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 2,
+       "max": 6
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:iron_chain",
+     "weight": 3,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 1,
+       "max": 4
+      }
+     }
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:potion",
+     "weight": 3,
+     "modifier": {
+      "type": "minecraft:set_potion",
+      "id": "minecraft:fire_resistance"
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:book",
+     "weight": 5,
+     "modifier": {
+      "type": "minecraft:enchant_randomly",
+      "options": [
+       "minecraft:fire_aspect",
+       "minecraft:flame",
+       "minecraft:fire_protection",
+       "minecraft:sharpness",
+       "minecraft:power",
+       "minecraft:unbreaking",
+       "minecraft:mending",
+       "minecraft:thorns"
+      ]
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:grey_owls_pinion",
+     "weight": 2,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 1,
+       "max": 2
+      }
+     }
+    },
+    {
+     "type": "minecraft:empty",
+     "weight": 4
+    }
+   ]
+  }
+ ],
+ "random_sequence": "darktorch:chests/gevurah_camp"
+}

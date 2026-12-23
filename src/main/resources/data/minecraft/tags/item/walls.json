@@ -2,8 +2,15 @@
  "values": [
   "darktorch:crownstone_brick_wall",
   "darktorch:crownstone_wall",
+  "darktorch:marahstone_wall",
+  "darktorch:mercystone_brick_wall",
+  "darktorch:mercystone_wall",
+  "darktorch:nightstone_brick_wall",
+  "darktorch:nightstone_wall",
   "darktorch:packed_ash_brick_wall",
   "darktorch:sagestone_brick_wall",
-  "darktorch:sagestone_wall"
+  "darktorch:sagestone_wall",
+  "darktorch:wrathstone_brick_wall",
+  "darktorch:wrathstone_wall"
  ]
 }

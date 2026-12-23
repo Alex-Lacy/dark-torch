@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "darktorch:block/abyss/blood_chest"
+  },
+  "facing=east": {
+   "model": "darktorch:block/abyss/blood_chest",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "darktorch:block/abyss/blood_chest",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "darktorch:block/abyss/blood_chest",
+   "y": 270
+  }
+ }
+}

@@ -1,0 +1,113 @@
+package darktorch.abyss.mob;
+
+import darktorch.abyss.AbyssLight;
+import darktorch.abyss.AbyssMap;
+import darktorch.abyss.AbyssRules;
+import darktorch.abyss.Slabs;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * The Abyss's own spawning, which starts in Chokmah: on any ground, in any light, with none of the usual checks. Only a
+ * camp's lamp and a star's fire keep a place clear.
+ */
+public final class AbyssSpawner {
+    private AbyssSpawner() {}
+
+    /** Hostile creatures kept round each player (fewer in Binah, where each is much harder to kill) and how many of those may be Ophanim, how often one more may come (so clearing the ground buys a rest, but the first few find a new arrival SOON), how far out they're counted, and the ring they appear in. */
+    private static final int MOST = 9, MOST_IN_BINAH = 4, MOST_IN_CHESED = 6, MOST_IN_GEVURAH = 6, FEW = 3, OPHANIM = 3, EVERY = 100, SOON = 25, COUNTED = 72, NEAR = 22, FAR = 46;
+    /** No creature appears this near a lamp, and none walks in closer than HELD. */
+    public static final double LAMP_CLEAR = 16, HELD = 12;
+
+    public static void tick(ServerLevel level, AbyssMap map, ServerPlayer player) {
+        if (level.getDifficulty() == Difficulty.PEACEFUL || !level.getGameRules().get(GameRules.SPAWN_MONSTERS) || !level.getGameRules().get(GameRules.SPAWN_MOBS)) return;
+        if ((level.getGameTime() + player.getId()) % SOON != 0) return;
+        Vec3 at = player.position();
+        var near = level.getEntitiesOfClass(Mob.class, new AABB(at, at).inflate(COUNTED), m -> m instanceof Enemy);
+        int slab = Slabs.slabAt((long) Math.floor(at.x), (long) Math.floor(at.z));
+        boolean binah = slab == AbyssMap.BINAH;
+        int most = binah ? MOST_IN_BINAH : slab == AbyssMap.CHESED ? MOST_IN_CHESED : slab == AbyssMap.GEVURAH ? MOST_IN_GEVURAH : MOST, room = most - near.size();
+        if (room <= 0 || room <= most - FEW && (level.getGameTime() + player.getId()) % EVERY != 0) return;
+        boolean wheels = near.stream().filter(m -> m instanceof LesserOphan).count() < OPHANIM;
+        RandomSource r = level.getRandom();
+        for (int tries = 0; tries < 8; tries++) {
+            double a = r.nextDouble() * Math.PI * 2, d = NEAR + r.nextDouble() * (FAR - NEAR);
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(at.x + Math.cos(a) * d, at.y + 14, at.z + Math.sin(a) * d);
+            if (!AbyssRules.ready(level, pos)) continue;
+            int floor = pos.getY() - 34;
+            while (pos.getY() > floor && !(open(level, pos) && open(level, pos.above()) && !open(level, pos.below()))) pos.move(0, -1, 0);
+            if (pos.getY() <= floor || !clear(map, pos)) continue;
+            if (binah) {
+                if (BinahMobs.spawn(level, pos.immutable(), r, room)) return;
+                continue;
+            }
+            if (slab == AbyssMap.GEVURAH) {
+                double x = Slabs.virtualX(pos.getX()), z = Slabs.virtualZ(pos.getZ());
+                if (map.thermals(slab, x, pos.getY(), z, 2).stream().anyMatch(t -> t.lifts(x, pos.getY(), z))) continue;
+                AbyssMap.Kind on = map.islands(slab, x, z, x, z, pos.getY() - 8, pos.getY() + 8).stream().filter(i -> AbyssMap.column(i, x, z) != null).map(AbyssMap.Island::kind).findFirst().orElse(AbyssMap.Kind.SCORCHED);
+                if (GevurahMobs.spawn(level, pos.immutable(), r, room, on)) return;
+                continue;
+            }
+            if (slab == AbyssMap.CHESED) {
+                double x = Slabs.virtualX(pos.getX()), z = Slabs.virtualZ(pos.getZ());
+                AbyssMap.Kind on = map.islands(slab, x, z, x, z, pos.getY() - 8, pos.getY() + 8).stream().filter(i -> AbyssMap.column(i, x, z) != null).map(AbyssMap.Island::kind).findFirst().orElse(AbyssMap.Kind.LOAM);
+                boolean storm = map.storms(slab, level.getGameTime(), x, pos.getY(), z, 1).stream().anyMatch(s -> s.over(x, pos.getY(), z));
+                if (ChesedMobs.spawn(level, pos.immutable(), r, room, storm, on == AbyssMap.Kind.ICE, on == AbyssMap.Kind.SCAR)) return;
+                continue;
+            }
+            EntityType<? extends Mob> type = pick(r);
+            if (type == ChokmahMobs.LESSER_OPHAN.get() && !wheels) type = ChokmahMobs.ZOMBIE.get();
+            int n = type == ChokmahMobs.ZOMBIE.get() ? Math.min(room, 1 + r.nextInt(3)) : 1;
+            for (int i = 0; i < n; i++) {
+                BlockPos p = pos.immutable();
+                if (type == ChokmahMobs.LESSER_OPHAN.get()) p = p.above(2);
+                type.spawn(level, p, EntitySpawnReason.NATURAL);
+            }
+            return;
+        }
+    }
+
+    private static boolean open(ServerLevel level, BlockPos pos) {
+        BlockState s = level.getBlockState(pos);
+        return s.getCollisionShape(level, pos).isEmpty() && s.getFluidState().isEmpty();
+    }
+
+    private static EntityType<? extends Mob> pick(RandomSource r) {
+        int k = r.nextInt(100);
+        return k < 32 ? ChokmahMobs.ZOMBIE.get() : k < 56 ? ChokmahMobs.SKELETON.get() : k < 72 ? ChokmahMobs.SPIDER.get() : k < 82 ? ChokmahMobs.CREEPER.get() : ChokmahMobs.LESSER_OPHAN.get();
+    }
+
+    private static boolean clear(AbyssMap map, BlockPos pos) {
+        double x = Slabs.virtualX(pos.getX()), z = Slabs.virtualZ(pos.getZ());
+        int slab = Slabs.slabAt(pos.getX(), pos.getZ());
+        return lamp(map, slab, x, pos.getY(), z, LAMP_CLEAR) == null && (slab != AbyssMap.CHOKMAH || map.nearestStar(AbyssMap.CHOKMAH, x, pos.getY(), z, AbyssMap.BURN + 4) == null);
+    }
+
+    /** The camp lamp within a distance of a virtual position, or null. */
+    public static Vec3 lamp(AbyssMap map, int slab, double x, double y, double z, double within) {
+        return AbyssLight.lamp(map, slab, x, y, z, within);
+    }
+
+    /** Creatures stop at the edge of a camp's light and wait. */
+    public static void hold(ServerLevel level, AbyssMap map, Mob mob) {
+        double vx = Slabs.virtualX((long) Math.floor(mob.getX())), vz = Slabs.virtualZ((long) Math.floor(mob.getZ()));
+        Vec3 lamp = lamp(map, Slabs.slabAt((long) Math.floor(mob.getX()), (long) Math.floor(mob.getZ())), vx, mob.getY(), vz, HELD);
+        if (lamp == null) return;
+        Vec3 out = new Vec3(vx - lamp.x, 0, vz - lamp.z);
+        double d = Math.max(0.1, out.length());
+        mob.getNavigation().stop();
+        mob.setDeltaMovement(out.x / d * 0.25, mob.getDeltaMovement().y, out.z / d * 0.25);
+        mob.needsSync = true;
+    }
+}

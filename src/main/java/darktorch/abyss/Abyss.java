@@ -56,12 +56,30 @@ public final class Abyss {
         GENERATORS.register(modBus);
         BIOMES.register(modBus);
         darktorch.abyss.mob.ChokmahMobs.register(modBus);
+        darktorch.abyss.mob.BinahMobs.register(modBus);
+        darktorch.abyss.mob.ChesedMobs.register(modBus);
+        darktorch.abyss.mob.GevurahMobs.register(modBus);
+        Gevurah.EFFECTS.register(modBus);
+        ChesedStorms.EFFECTS.register(modBus);
         AbyssBlocks.register(modBus);
         modBus.addListener(AbyssNet::payloads);
         gameBus.addListener(AbyssNet::login);
         gameBus.addListener(AbyssRules::tick);
         gameBus.addListener(Abyss::tick);
         gameBus.addListener(Abyss::commands);
+        gameBus.addListener(GateBlock::use);
+        gameBus.addListener(ChesedStorms::mercy);
+        gameBus.addListener(ChesedStorms::exploded);
+        gameBus.addListener(Gevurah::exploded);
+        gameBus.addListener(Gevurah::hit);
+        gameBus.addListener(Gevurah::burnt);
+        gameBus.addListener(Gevurah::died);
+        gameBus.addListener(Gevurah::drops);
+        gameBus.addListener(Gevurah::experience);
+        gameBus.addListener((net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) -> Graves.died(e.getEntity()));
+        gameBus.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Load e) -> {
+            if (e.getLevel() instanceof ServerLevel level && level.dimension() == LEVEL) Graves.loaded(level, e.getChunk().getPos());
+        });
         gameBus.addListener(Abyss::noBreaking);
         gameBus.addListener(Abyss::noPlacing);
         gameBus.addListener(Abyss::levelLoad);
@@ -73,7 +91,10 @@ public final class Abyss {
     }
 
     private static void levelUnload(net.neoforged.neoforge.event.level.LevelEvent.Unload event) {
-        if (event.getLevel() instanceof Level level && level.dimension() == LEVEL) AbyssLight.forget(level);
+        if (event.getLevel() instanceof Level level && level.dimension() == LEVEL) {
+            AbyssLight.forget(level);
+            if (level instanceof ServerLevel s) ChesedStorms.clear(s);
+        }
     }
 
     /** Called on load and each second, in case the server's own view distance is changed while it runs. */
@@ -117,6 +138,8 @@ public final class Abyss {
             if (e instanceof net.minecraft.world.entity.projectile.Projectile) {
                 int s = Slabs.slabAt((long) Math.floor(e.getX()), (long) Math.floor(e.getZ()));
                 if (s >= 0 && Slabs.inCore(s, e.getY())) lost.add(e);
+                // A pearl goes out before it gets far in Da'at.
+                if (s == AbyssMap.DAAT && e instanceof net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl pearl && pearl.getOwner() != null && pearl.distanceTo(pearl.getOwner()) > 32) lost.add(e);
                 continue;
             }
             if (e.isPassenger() || !(e instanceof Player || e instanceof ItemEntity || e.hasControllingPassenger() || hasPlayerPassenger(e))) continue;
@@ -153,8 +176,22 @@ public final class Abyss {
         long fx = (long) Math.floor(e.getX()), fz = (long) Math.floor(e.getZ());
         int slab = Slabs.slabAt(fx, fz);
         int to = Slabs.crossesDown(slab, e.getY()) ? slab + 1 : slab - 1;
+        // Da'at isn't fallen into or out of: the sea has a bed, and the Deep has a floor.
+        if (slab == AbyssMap.CHESED && to < slab) {
+            Daat.rise(level, e);
+            return;
+        }
+        if (slab == AbyssMap.DAAT && to > slab) {
+            Daat.through(level, e);
+            return;
+        }
+        if (slab == AbyssMap.DAAT || slab == AbyssMap.BINAH && to > slab) {
+            Daat.Landing far = Daat.across(level, e.position());
+            if (far != null) Daat.putDown(level, e, far);
+            return;
+        }
         if (to >= AbyssMap.FLOORS) {
-            // Nothing is built below here yet: the cloud under the last floor is the cloud above it.
+            // Nothing is built below the last floor yet, so whatever gets through the seabed comes round again.
             ticket(level, e, slab);
             e.teleport(new TeleportTransition(level, e.position().add(0, Slabs.period(slab), 0), Vec3.ZERO, 0, 0, KEEP, TeleportTransition.DO_NOTHING));
             AbyssRules.turnedBack(e);
@@ -229,7 +266,7 @@ public final class Abyss {
     private static int go(CommandSourceStack source, String place) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
         ServerLevel abyss = source.getServer().getLevel(LEVEL);
-        AbyssPlaces.Place at = abyss == null ? null : AbyssPlaces.find(AbyssLight.map(abyss), place, player.level() == abyss ? player.position() : Vec3.ZERO);
+        AbyssPlaces.Place at = abyss == null ? null : AbyssPlaces.find(AbyssLight.map(abyss), abyss.getGameTime(), place, player.level() == abyss ? player.position() : Vec3.ZERO);
         if (at == null) {
             source.sendFailure(Component.literal("Nothing called " + place + ". Try one of: " + String.join(", ", AbyssPlaces.NAMES)));
             return 0;

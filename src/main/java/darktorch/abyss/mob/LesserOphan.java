@@ -6,6 +6,7 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.TrailParticleOption;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -163,8 +164,17 @@ public class LesserOphan extends Monster {
         return switch (kind()) { case GAZE -> 0xFF3C28; case EMBER -> 0xFF8A28; case GRACE -> 0x78C4FF; case SUNFALL -> 0xFFD048; case PULL -> 0x58F0A8; };
     }
 
+    /** Dust in this Ophan's colour gives an attack its body; {@link #light} gives it its glow. */
     private DustParticleOptions dust(float size) {
         return new DustParticleOptions(colour(), size);
+    }
+
+    /** A mote of this Ophan's own light, bright in any darkness: it drifts by the given amount over its few ticks. */
+    private void light(ServerLevel level, double x, double y, double z, double spread, double drift, int ticks) {
+        x += random.nextGaussian() * spread;
+        y += random.nextGaussian() * spread;
+        z += random.nextGaussian() * spread;
+        level.sendParticles(new TrailParticleOption(new Vec3(x, y + drift, z), colour(), ticks + random.nextInt(4)), x, y, z, 1, 0, 0, 0, 0);
     }
 
     /** Flight is all its own doing, so slowness has to be taken off here to count. */
@@ -194,12 +204,12 @@ public class LesserOphan extends Monster {
         HitResult wall = level.clip(new ClipContext(from, from.add(dir.scale(30)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
         double reach = wall.getLocation().distanceTo(from);
         if (act < GAZE_FIRE) {
-            var dust = dust(act >= GAZE_LOCK ? 1.4f : 0.7f);
-            if (act % 2 == 0) for (double d = 0.8; d < reach; d += 0.8) level.sendParticles(dust, from.x + dir.x * d, from.y + dir.y * d, from.z + dir.z * d, 1, 0, 0, 0, 0);
+            if (act % 2 == 0) for (double d = 0.8; d < reach; d += act >= GAZE_LOCK ? 0.4 : 0.9) light(level, from.x + dir.x * d, from.y + dir.y * d, from.z + dir.z * d, 0, 0, 1);
             if (act == GAZE_LOCK) playSound(SoundEvents.NOTE_BLOCK_CHIME.value(), 1f, 0.6f);
             return;
         }
-        for (double d = 0.6; d < reach; d += 0.3) level.sendParticles(dust(2.2f), from.x + dir.x * d, from.y + dir.y * d, from.z + dir.z * d, 2, 0.06, 0.06, 0.06, 0);
+        for (double d = 0.6; d < reach; d += 0.4) level.sendParticles(dust(2f), from.x + dir.x * d, from.y + dir.y * d, from.z + dir.z * d, 2, 0.06, 0.06, 0.06, 0);
+        for (double d = 0.6; d < reach; d += 0.2) light(level, from.x + dir.x * d, from.y + dir.y * d, from.z + dir.z * d, 0.07, 0, 6);
         for (double d = 0.6; d < reach; d += 1.2) level.sendParticles(ParticleTypes.FLAME, from.x + dir.x * d, from.y + dir.y * d, from.z + dir.z * d, 1, 0.05, 0.05, 0.05, 0.01);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(from, from.add(dir.scale(reach))).inflate(1), e -> e instanceof Player && AbyssRules.canHurt(e)))
             if (e.getBoundingBox().inflate(0.35).clip(from, from.add(dir.scale(reach))).isPresent()) {
@@ -242,7 +252,7 @@ public class LesserOphan extends Monster {
         }
         if (act < RISE + 8) {
             move(Vec3.ZERO, 0.6);
-            level.sendParticles(dust(1.6f), getX(), getY(), getZ(), 6, 0.5, 0.1, 0.5, 0);
+            for (int i = 0; i < 6; i++) light(level, getX(), getY(), getZ(), 0.35, -0.8, 8);
             return;
         }
         setDeltaMovement(0, -1.3, 0);
@@ -264,7 +274,9 @@ public class LesserOphan extends Monster {
         int n = (int) (wave * 9);
         for (int i = 0; i < n; i++) {
             double a = Math.PI * 2 * i / n;
-            level.sendParticles(i % 3 == 0 ? ParticleTypes.ELECTRIC_SPARK : dust(0.9f), waveFrom.x + Math.cos(a) * wave, waveFrom.y + 0.15, waveFrom.z + Math.sin(a) * wave, 1, 0, 0, 0, 0);
+            double x = waveFrom.x + Math.cos(a) * wave, y = waveFrom.y + 0.15, z = waveFrom.z + Math.sin(a) * wave;
+            if (i % 3 == 0) level.sendParticles(ParticleTypes.ELECTRIC_SPARK, x, y, z, 1, 0, 0, 0, 0);
+            else light(level, x, y, z, 0, 0.3, 5);
         }
         for (Player p : level.getEntitiesOfClass(Player.class, new AABB(waveFrom, waveFrom).inflate(wave + 1, 1.5, wave + 1))) {
             double d = Math.hypot(p.getX() - waveFrom.x, p.getZ() - waveFrom.z);
@@ -289,10 +301,11 @@ public class LesserOphan extends Monster {
             if (act < SUNS) {
                 for (int k = 0; k < 6; k++) {
                     double a = k * Math.PI / 3 + act * 0.12;
-                    level.sendParticles(dust(1.1f), m.x + Math.cos(a) * 1.6, m.y + 0.1, m.z + Math.sin(a) * 1.6, 1, 0, 0, 0, 0);
+                    light(level, m.x + Math.cos(a) * 1.6, m.y + 0.1, m.z + Math.sin(a) * 1.6, 0, 0, 6);
                 }
                 double y = m.y + (SUNS - act) * 0.45;
-                level.sendParticles(dust(2.4f), m.x, y, m.z, 7, 0.3, 0.3, 0.3, 0);
+                level.sendParticles(dust(2.4f), m.x, y, m.z, 5, 0.3, 0.3, 0.3, 0);
+                for (int k = 0; k < 9; k++) light(level, m.x, y, m.z, 0.3, -0.6, 9);
                 level.sendParticles(ParticleTypes.FLAME, m.x, y, m.z, 2, 0.2, 0.2, 0.2, 0.005);
                 continue;
             }
@@ -323,7 +336,7 @@ public class LesserOphan extends Monster {
             // A line of green sparks running from the player into the wheel, so it is plain what is pulling and which way.
             for (int n = 0; n < 8; n++) {
                 double k = (act * 0.05 + n / 8.0) % 1;
-                level.sendParticles(dust((float) (1.5 - k * 0.7)), from.x + to.x * k, from.y + to.y * k, from.z + to.z * k, 1, 0.05, 0.05, 0.05, 0);
+                light(level, from.x + to.x * k, from.y + to.y * k, from.z + to.z * k, 0.05, 0, 5);
             }
         }
         if (act % 15 == 0) playSound(SoundEvents.PORTAL_TRIGGER, 0.3f, 1.8f);

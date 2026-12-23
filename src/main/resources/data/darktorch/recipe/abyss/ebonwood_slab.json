@@ -1,0 +1,14 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:ebonwood_planks"
+ },
+ "result": {
+  "id": "darktorch:ebonwood_slab",
+  "count": 6
+ }
+}

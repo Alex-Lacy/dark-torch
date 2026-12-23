@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": "darktorch:palace_marble",
+ "result": {
+  "id": "darktorch:polished_palace_marble",
+  "count": 1
+ }
+}

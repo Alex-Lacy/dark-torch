@@ -1,6 +1,6 @@
 package darktorch.abyss;
 
-import darktorch.abyss.mob.ChokmahSpawner;
+import darktorch.abyss.mob.AbyssSpawner;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -45,21 +45,51 @@ public final class AbyssRules {
         for (ServerPlayer p : new ArrayList<>(level.players())) {
             if (p.isSpectator() || !p.isAlive()) continue;
             int slab = slab(p);
+            if (level.getGameTime() % 20 == 0 && slab < FLOOR.length) reached(p, FLOOR[slab]);
             if (slab == AbyssMap.KETER) ring(level, map, p);
             else if (slab == AbyssMap.CHOKMAH) {
                 if (!p.isCreative()) seeds(level, p);
-                ChokmahSpawner.tick(level, map, p);
+                AbyssSpawner.tick(level, map, p);
+            } else if (slab == AbyssMap.BINAH) {
+                if (level.getGameTime() % 8 == 0) Graves.read(level, p);
+                Daat.tick(level, map, p, slab);
+                AbyssSpawner.tick(level, map, p);
+            } else if (slab == AbyssMap.DAAT) Daat.tick(level, map, p, slab);
+            else if (slab == AbyssMap.CHESED) {
+                ChesedStorms.around(level, map, p);
+                AbyssSpawner.tick(level, map, p);
             }
+            if (slab == AbyssMap.GEVURAH) {
+                Gevurah.around(level, map, p);
+                AbyssSpawner.tick(level, map, p);
+            } else Gevurah.left(p);
+            if (slab != AbyssMap.CHESED) ChesedStorms.leftChesed(p);
+            ChesedStorms.grounded(p);
         }
+        ChesedStorms.tick(level);
+        Gevurah.tick(level);
         long time = level.getGameTime();
-        List<Entity> burning = new ArrayList<>();
+        List<Entity> burning = new ArrayList<>(), hot = new ArrayList<>();
         for (Entity e : level.getAllEntities()) {
             int slab = slab(e);
             if (slab == AbyssMap.KETER && e instanceof LivingEntity && e.onGround()) prints(level, e);
             else if (slab == AbyssMap.CHOKMAH && time % 10 == 0 && (e instanceof LivingEntity || e instanceof ItemEntity)) burning.add(e);
-            if (slab == AbyssMap.CHOKMAH && time % 5 == 0 && e instanceof Mob m && e instanceof Enemy) ChokmahSpawner.hold(level, map, m);
+            else if (slab == AbyssMap.GEVURAH) hot.add(e);
+            if (slab > AbyssMap.KETER && slab < AbyssMap.FLOORS && time % 5 == 0 && e instanceof Mob m && e instanceof Enemy) AbyssSpawner.hold(level, map, m);
         }
         for (Entity e : burning) burn(level, map, e, time);
+        for (Entity e : hot) {
+            Gevurah.touch(level, map, e);
+            if (e instanceof Mob m && time % 2 == 0) Gevurah.wreathe(level, m);
+        }
+    }
+
+    /** The advancement for reaching each floor. */
+    private static final String[] FLOOR = {"broken_crown", "scattered_stars", "black_sea", "unknowing", "drowned_mercy", "furnace"};
+
+    private static void reached(ServerPlayer p, String floor) {
+        var advancement = p.level().getServer().getAdvancements().get(darktorch.DarkTorchMod.id(floor));
+        if (advancement != null) p.getAdvancements().award(advancement, "reached");
     }
 
     /** Whether something can be harmed at all: not a creative or spectating player. */
@@ -132,8 +162,14 @@ public final class AbyssRules {
             from.putDouble("z", player.getZ());
             player.getPersistentData().put(FROM, from);
         }
-        Vec3 at = arrival(AbyssLight.map(abyss));
-        double[] crown = AbyssLight.map(abyss).crown(0, 0);
+        return enter(player, arrival(AbyssLight.map(abyss)));
+    }
+
+    /** Lands a player behind the exit ring whose middle this is. */
+    static boolean enter(ServerPlayer player, Vec3 at) {
+        ServerLevel abyss = player.level().getServer().getLevel(Abyss.LEVEL);
+        if (abyss == null) return false;
+        double[] crown = AbyssLight.map(abyss).nearestCrown(at.x, at.z);
         double dx = crown[0] - at.x, dz = crown[2] - at.z, d = Math.hypot(dx, dz);
         float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
         Vec3 dest = new Vec3(at.x - dx / d * 8.5, at.y + 2.2, at.z - dz / d * 8.5);
@@ -143,22 +179,25 @@ public final class AbyssRules {
 
     /** Stand still in the fallen halo and it lifts you back to where you came in from. */
     private static void ring(ServerLevel level, AbyssMap map, ServerPlayer p) {
-        Vec3 at = arrival(map);
+        Vec3 origin = arrival(map);
+        BlockPos exit = AbyssGates.inRing(p.position(), BlockPos.containing(origin).below()) ? BlockPos.containing(origin).below() : AbyssGates.of(level).ring(p.position());
         CompoundTag data = p.getPersistentData();
         int stood = data.getIntOr(STOOD, 0);
-        if (Math.hypot(p.getX() - at.x, p.getZ() - at.z) > 2.6 || Math.abs(p.getY() - at.y) > 1.5) {
+        if (exit == null) {
             if (stood != 0) data.remove(STOOD);
             return;
         }
+        Vec3 at = Vec3.atBottomCenterOf(exit.above());
         data.putInt(STOOD, ++stood);
         if (stood % 2 == 0) {
             double a = stood * 0.5;
             for (int k = 0; k < 4; k++) level.sendParticles(ParticleTypes.END_ROD, at.x + Math.cos(a + k * Math.PI / 2) * 3, at.y + stood * 0.05, at.z + Math.sin(a + k * Math.PI / 2) * 3, 1, 0, 0, 0, 0);
         }
+        if (stood == 5) p.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.darktorch.abyss.going_home"), true);
         if (stood == 5) level.playSound(null, p.blockPosition(), SoundEvents.PORTAL_TRIGGER, SoundSource.BLOCKS, 0.4f, 1.6f);
         if (stood < LEAVE) return;
         data.remove(STOOD);
-        leave(p);
+        if (!AbyssGates.of(level).leave(p, exit)) leave(p);
     }
 
     public static void leave(ServerPlayer p) {
@@ -170,7 +209,12 @@ public final class AbyssRules {
             return;
         }
         Vec3 back = new Vec3(from.getDoubleOr("x", 0), from.getDoubleOr("y", 100), from.getDoubleOr("z", 0));
-        p.teleport(new TeleportTransition(to, back, Vec3.ZERO, p.getYRot(), 0, TeleportTransition.PLAY_PORTAL_SOUND));
+        out(p, to, back);
+    }
+
+    static void out(ServerPlayer p, ServerLevel to, Vec3 at) {
+        p.setPortalCooldown();
+        p.teleport(new TeleportTransition(to, at, Vec3.ZERO, p.getYRot(), 0, TeleportTransition.PLAY_PORTAL_SOUND));
     }
 
     // ---- Veils ----
@@ -188,13 +232,41 @@ public final class AbyssRules {
         if (e instanceof ServerPlayer p) p.sendSystemMessage(Component.translatable("message.darktorch.abyss.no_deeper"), true);
     }
 
+    private static final double REACH = 1.3;
+
+    /** Which way the nearest of Da'at's bark lies from someone in the air who has hold of it, or null if they're against it already. */
+    public static net.minecraft.world.phys.@org.jspecify.annotations.Nullable Vec3 toBark(LivingEntity e) {
+        var box = e.getBoundingBox().inflate(REACH, 0, REACH);
+        net.minecraft.world.phys.Vec3 best = null;
+        double least = Double.MAX_VALUE;
+        for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY + 0.1, box.minZ), BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {
+            if (!e.level().getBlockState(p).is(AbyssBlocks.VEILBARK.get())) continue;
+            double dx = Math.clamp(e.getX(), p.getX(), p.getX() + 1) - e.getX(), dz = Math.clamp(e.getZ(), p.getZ(), p.getZ() + 1) - e.getZ(), d = dx * dx + dz * dz;
+            if (d < least) {
+                least = d;
+                best = new net.minecraft.world.phys.Vec3(dx, 0, dz);
+            }
+        }
+        return best == null || best.length() < e.getBbWidth() / 2 + 0.08 ? null : best.normalize();
+    }
+
     /** Whether someone is against a trunk's veilbark, which is climbed like a ladder (LivingEntityMixin). */
     public static boolean onVeilbark(LivingEntity e) {
         Level level = e.level();
         if (level.dimension() != Abyss.LEVEL || !(e instanceof Player) || e.isSpectator()) return false;
-        var box = e.getBoundingBox().inflate(0.08, 0, 0.08);
+        // In Da'at the trunk is the only road there is, so in the air you keep hold of it across a step in the bark.
+        double reach = !e.onGround() && slab(e) == AbyssMap.DAAT ? REACH : 0.08;
+        var box = e.getBoundingBox().inflate(reach, 0, reach);
         for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY + 0.1, box.minZ), BlockPos.containing(box.maxX, box.minY + 1, box.maxZ)))
             if (level.getBlockState(p).is(AbyssBlocks.VEILBARK.get())) return true;
         return false;
+    }
+
+    /**
+     * Whether the land here has been made. Level.isLoaded says yes to a chunk that is only on its way, and looking at a
+     * block in one of those stops the whole game until it arrives.
+     */
+    public static boolean ready(ServerLevel level, BlockPos pos) {
+        return level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) != null;
     }
 }

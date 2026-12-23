@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": "darktorch:mercystone",
+ "result": {
+  "id": "darktorch:polished_mercystone",
+  "count": 1
+ }
+}

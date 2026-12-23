@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-/** The Mazzaroth Astrolabe: turn it, and for a while its needle points across and up or down to the floor's nearest camp. */
+/** The Mazzaroth Astrolabe: turn it, and for a while its needle points across and up or down to the floor's nearest camp. Outside the Abyss it finds the nearest open way in. */
 public final class AstrolabeItem extends RelicItem {
     /** How long the needle holds (it can be turned again as it stops) and how far off a camp can be found. */
     private static final int HOLDS = 6000, COOLDOWN = 6000;
@@ -30,7 +30,7 @@ public final class AstrolabeItem extends RelicItem {
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (!(player instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
         ItemStack stack = player.getItemInHand(hand);
-        BlockPos camp = level.dimension() == Abyss.LEVEL ? camp(level, p) : null;
+        BlockPos camp = level.dimension() == Abyss.LEVEL ? camp(level, p) : darktorch.abyss.AbyssGates.of(p.level()).nearest(level, p.position());
         if (camp == null) {
             p.sendSystemMessage(Component.translatable("message.darktorch.relic.astrolabe_still"), true);
             level.playSound(null, p.blockPosition(), SoundEvents.SPYGLASS_STOP_USING, SoundSource.PLAYERS, 1, 0.6f);

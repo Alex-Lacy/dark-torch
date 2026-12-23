@@ -53,7 +53,11 @@ public class RelicItem extends Item {
 
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
-        ItemStack stack = player.getItemInHand(hand);
+        return putOn(level, player, player.getItemInHand(hand));
+    }
+
+    /** Puts a held thing on in its relic slot, handing back whatever it replaces. */
+    static InteractionResult putOn(Level level, Player player, ItemStack stack) {
         if (!Relics.wearable(stack)) return InteractionResult.PASS;
         if (!(player instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
         ItemStack back = Relics.putOn(p, stack.copyWithCount(1));

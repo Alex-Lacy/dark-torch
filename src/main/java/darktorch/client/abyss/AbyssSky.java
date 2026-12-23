@@ -32,9 +32,13 @@ public final class AbyssSky {
     /** Light added to whatever is behind it, with no fog, so a star burns through any distance. */
     private static final RenderPipeline GLOW_PIPELINE = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET).withLocation(DarkTorchMod.id("pipeline/abyss_glow"))
             .withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING)).withCull(false).build();
-    private static final RenderType GLOW = RenderType.create("darktorch_abyss_glow", RenderSetup.builder(GLOW_PIPELINE).createRenderSetup());
+    static final RenderType GLOW = RenderType.create("darktorch_abyss_glow", RenderSetup.builder(GLOW_PIPELINE).createRenderSetup());
     private static final RenderPipeline SOLID_PIPELINE = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET).withLocation(DarkTorchMod.id("pipeline/abyss_star"))
             .withDepthStencilState(new com.mojang.renderpearl.api.pipeline.DepthStencilState(com.mojang.renderpearl.api.pipeline.CompareOp.GREATER_THAN_OR_EQUAL, true)).withCull(false).build();
+    /** Cloud: laid over what's behind it, so it can be darker than the sky it's in. */
+    private static final RenderPipeline CLOUD_PIPELINE = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET).withLocation(DarkTorchMod.id("pipeline/abyss_cloud"))
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT)).withCull(false).build();
+    static final RenderType CLOUD = RenderType.create("darktorch_abyss_cloud", RenderSetup.builder(CLOUD_PIPELINE).createRenderSetup());
     static final RenderType SOLID = RenderType.create("darktorch_abyss_star", RenderSetup.builder(SOLID_PIPELINE).createRenderSetup());
 
     /** How far off a star is still drawn, and how far off one is a ball of fire and not a point of light. */
@@ -48,6 +52,7 @@ public final class AbyssSky {
     public static void pipelines(RegisterRenderPipelinesEvent event) {
         event.registerPipeline(GLOW_PIPELINE);
         event.registerPipeline(SOLID_PIPELINE);
+        event.registerPipeline(CLOUD_PIPELINE);
     }
 
     @SubscribeEvent
@@ -69,6 +74,34 @@ public final class AbyssSky {
             });
             return;
         }
+        if (slab == AbyssMap.BINAH) {
+            look(map, slab, v);
+            event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), GLOW, (pose, out) -> {
+                camps(pose, out, v, veil);
+                graves(pose, out, v, time, veil);
+                lantern(pose, out, map, slab, v, time, veil);
+                mist(pose, out, v, time, veil);
+            });
+            return;
+        }
+        if (slab == AbyssMap.DAAT) {
+            look(map, slab, v);
+            event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), GLOW, (pose, out) -> {
+                camps(pose, out, v, veil);
+                lantern(pose, out, map, slab, v, time, veil);
+            });
+            return;
+        }
+        if (slab == AbyssMap.CHESED) {
+            look(map, slab, v);
+            ChesedSky.weather(event, map, v, time, veil);
+            return;
+        }
+        if (slab == AbyssMap.GEVURAH) {
+            look(map, slab, v);
+            GevurahSky.air(event, map, v, time, veil);
+            return;
+        }
         if (slab != AbyssMap.CHOKMAH) return;
         look(map, slab, v);
         event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), SOLID, (pose, out) -> {
@@ -76,13 +109,7 @@ public final class AbyssSky {
         });
         event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), GLOW, (pose, out) -> {
             for (AbyssMap.Star s : stars) corona(pose, out, s, s.x() - v.x, s.y() - v.y, s.z() - v.z, time, veil);
-            for (Vec3 l : lamps) {
-                double d = l.distanceTo(v);
-                float a = (float) (Math.clamp((d - 24) / 40, 0, 1) * Math.clamp((LAMP - d) / 60, 0, 1)) * veil;
-                if (a <= 0) continue;
-                sprite(pose, out, l.x - v.x, l.y - v.y, l.z - v.z, Math.max(0.2, d * 0.0022), 255, 236, 180, a);
-                halo(pose, out, l.x - v.x, l.y - v.y, l.z - v.z, Math.max(1.2, d * 0.016), 255, 206, 120, a * 0.45f);
-            }
+            camps(pose, out, v, veil);
             float part = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
             for (var e : mc.level.entitiesForRendering()) {
                 if (!(e instanceof darktorch.abyss.mob.LesserOphan o) || !o.isAlive()) continue;
@@ -90,25 +117,88 @@ public final class AbyssSky {
                 int c = o.colour();
                 halo(pose, out, p.x, p.y, p.z, o.acting() ? 2.6 : 1.8, c >> 16 & 255, c >> 8 & 255, c & 255, (o.acting() ? 0.5f : 0.28f) * veil);
             }
+            firmament(pose, out, veil);
             falling(pose, out, time, veil);
         });
     }
 
+    static void camps(PoseStack.Pose pose, VertexConsumer out, Vec3 v, float veil) {
+        for (Vec3 l : lamps) {
+            double d = l.distanceTo(v);
+            float a = (float) (Math.clamp((d - 24) / 40, 0, 1) * Math.clamp((LAMP - d) / 60, 0, 1)) * veil;
+            if (a <= 0) continue;
+            sprite(pose, out, l.x - v.x, l.y - v.y, l.z - v.z, Math.max(0.2, d * 0.0022), 255, 236, 180, a);
+            halo(pose, out, l.x - v.x, l.y - v.y, l.z - v.z, Math.max(1.2, d * 0.016), 255, 206, 120, a * 0.45f);
+        }
+    }
+
+    /** The Ferryman's lantern, which shows a long way over the water. In Da'at it swings, and no lamp that isn't there does. */
+    private static void lantern(PoseStack.Pose pose, VertexConsumer out, AbyssMap map, int slab, Vec3 v, double time, float veil) {
+        darktorch.abyss.Daat.Landing l = darktorch.abyss.Daat.nearest(map, slab, v.x, v.z, SEEN);
+        if (l == null) return;
+        Vec3 at = l.at(darktorch.abyss.Daat.BOAT + 2.6, 3.1);
+        double swing = slab == AbyssMap.DAAT ? Math.sin(time * 0.07) * 0.5 : 0, d = at.distanceTo(v);
+        float a = (float) (Math.clamp((d - 6) / 20, 0.25, 1) * Math.clamp((700 - d) / 300, 0, 1)) * veil;
+        if (a <= 0) return;
+        double x = at.x - v.x + l.dz() * swing, y = at.y - v.y, z = at.z - v.z + l.dx() * swing;
+        sprite(pose, out, x, y, z, Math.max(0.05, d * 0.0024), 214, 240, 226, a);
+        halo(pose, out, x, y, z, Math.max(1.6, d * 0.02), 130, 190, 168, a * 0.5f);
+    }
+
+    // ---- Binah ----
+
+    /** The asphodels of a graveyard, too far off to make out: a low patch of cold points, so that the dead can be found from across the sea. */
+    private static void graves(PoseStack.Pose pose, VertexConsumer out, Vec3 v, double time, float veil) {
+        for (Vec3 g : graves) {
+            double d = g.distanceTo(v);
+            float a = (float) (Math.clamp((d - 34) / 40, 0, 1) * Math.clamp((LAMP - d) / 80, 0, 1)) * veil;
+            if (a <= 0) continue;
+            long h = Double.doubleToLongBits(g.x * 31 + g.z) * 0x9E3779B97F4A7C15L;
+            for (int k = 0; k < 14; k++) {
+                double t = k * 2.4 + (h >>> 20 & 63), r = 3 + k * 0.95;
+                double x = g.x + Math.cos(t) * r - v.x, y = g.y + 0.6 - v.y, z = g.z + Math.sin(t) * r - v.z;
+                float own = (float) (a * (0.55 + 0.25 * Math.sin(time * 0.03 + k * 1.9)));
+                sprite(pose, out, x, y, z, Math.max(0.12, d * 0.0014), 196, 226, 214, own);
+                halo(pose, out, x, y, z, Math.max(0.8, d * 0.01), 120, 170, 156, own * 0.22f);
+            }
+        }
+    }
+
+    /** Slow banks of mist lying on the Great Sea. They thin out as you walk into them. */
+    private static void mist(PoseStack.Pose pose, VertexConsumer out, Vec3 v, double time, float veil) {
+        double drift = time * 0.012;
+        double above = v.y - AbyssMap.SEA_Y;
+        if (above < 0 || above > 130) return;
+        int cell = 26, cx = (int) Math.floor((v.x - drift) / cell), cz = (int) Math.floor(v.z / cell);
+        for (int i = -5; i <= 5; i++)
+            for (int j = -5; j <= 5; j++) {
+                long h = ((cx + i) * 73856093L ^ (cz + j) * 19349663L) * 0x9E3779B97F4A7C15L;
+                if ((h >>> 60) < 5) continue;
+                double x = (cx + i + (h >>> 8 & 255) / 255.0) * cell + drift - v.x, z = (cz + j + (h >>> 16 & 255) / 255.0) * cell - v.z, y = AbyssMap.SEA_Y + 1.5 + (h >>> 24 & 3) - v.y;
+                double d = Math.sqrt(x * x + y * y + z * z);
+                float a = (float) (Math.clamp((d - 16) / 30, 0, 1) * Math.clamp((cell * 5 - d) / 50, 0, 1) * (0.05 + 0.02 * Math.sin(time * 0.01 + (h >>> 32 & 63)))) * veil;
+                if (a > 0.003) halo(pose, out, x, y, z, 14 + (h >>> 40 & 7), 118, 134, 146, a);
+            }
+    }
+
+    private static List<Vec3> graves = List.of();
     private static List<AbyssMap.Star> stars = List.of();
     private static List<Vec3> lamps = List.of();
     private static AbyssMap lookedOn;
     private static long lookedAt;
 
     /** What's far off, looked up again only when the camera has moved a little way. */
-    private static void look(AbyssMap map, int slab, Vec3 v) {
+    static void look(AbyssMap map, int slab, Vec3 v) {
         long cell = net.minecraft.core.BlockPos.asLong((int) Math.floor(v.x / 32), (int) Math.floor(v.y / 32), (int) Math.floor(v.z / 32));
         if (map == lookedOn && cell == lookedAt) return;
         lookedOn = map;
         lookedAt = cell;
         double r = SEEN + 32, l = LAMP + 32;
         stars = map.stars(slab, v.x - r, v.y - r, v.z - r, v.x + r, v.y + r, v.z + r);
-        lamps = map.islands(slab, v.x - l, v.z - l, v.x + l, v.z + l, v.y - l, v.y + l).stream().filter(i -> i.kind() == AbyssMap.Kind.CAMP)
-                .map(i -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1.5, Math.floor(i.z()) + 0.5)).toList();
+        var near = map.islands(slab, v.x - l, v.z - l, v.x + l, v.z + l, v.y - l, v.y + l);
+        graves = near.stream().filter(i -> i.kind() == AbyssMap.Kind.GRAVEYARD).map(i -> new Vec3(i.x(), i.y(), i.z())).toList();
+        lamps = near.stream().filter(i -> i.kind() == AbyssMap.Kind.CAMP || i.kind() == AbyssMap.Kind.DOUBT_CAMP)
+                .map(i -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + (i.kind() == AbyssMap.Kind.CAMP ? 1.5 : 3.4), Math.floor(i.z()) + 0.5)).toList();
     }
 
     // ---- Stars ----
@@ -196,6 +286,40 @@ public final class AbyssSky {
 
     private static double ray(int i, double time, long hash) {
         return 0.5 + 0.5 * Math.sin(i * 2.4 + time * 0.013 + hash % 13) * Math.sin(i * 0.9 - time * 0.021);
+    }
+
+    /** The fixed stars, too far off to burn: small, cold and steady, with a pale river of them across the sky and lines drawn between a few. */
+    private static void firmament(PoseStack.Pose pose, VertexConsumer out, float veil) {
+        var r = net.minecraft.util.RandomSource.create(7);
+        double far = REACH * 0.95;
+        for (int k = 0; k < 900; k++) {
+            boolean river = k < 520;
+            double a = r.nextDouble() * Math.PI * 2, up = river ? r.nextGaussian() * 0.1 : Math.asin(r.nextDouble() * 2 - 1), c = Math.cos(up);
+            double x = Math.cos(a) * c, y = Math.sin(up), z = Math.sin(a) * c, big = 0.35 + 0.75 * Math.pow(r.nextDouble(), 6);
+            if (river) {
+                double t = y * 0.55 + x * 0.83;
+                x = x * 0.55 - y * 0.83;
+                y = t;
+            }
+            sprite(pose, out, x * far, y * far, z * far, big, 190 + r.nextInt(60), 208 + r.nextInt(40), 255, (float) (0.25 + 0.6 * r.nextDouble()) * veil);
+            if (river && k % 6 == 0) halo(pose, out, x * far, y * far, z * far, 34 + r.nextInt(30), 70, 96, 190, 0.075f * veil);
+        }
+        // Constellations: long straight lines that turn at sharp corners, as the Tree does here.
+        for (int k = 0; k < 9; k++) {
+            double a = k * 2.4 + r.nextDouble(), up = 0.15 + r.nextDouble() * 0.9, turn = r.nextDouble() * 6.28;
+            double[] was = null;
+            for (int n = 0; n < 6; n++) {
+                double[] at = {Math.cos(a) * Math.cos(up) * far, Math.sin(up) * far, Math.sin(a) * Math.cos(up) * far};
+                sprite(pose, out, at[0], at[1], at[2], 1.5, 226, 236, 255, 0.95f * veil);
+                halo(pose, out, at[0], at[1], at[2], 7, 120, 160, 255, 0.4f * veil);
+                if (was != null) ChesedSky.line(pose, out, new Vec3(was[0], was[1], was[2]), new Vec3(at[0], at[1], at[2]), 0.22, 130, 160, 235, 0.38f * veil);
+                was = at;
+                turn += (r.nextDouble() - 0.5) * 3.4;
+                double go = 0.08 + r.nextDouble() * 0.1;
+                a += Math.cos(turn) * go / Math.max(0.4, Math.cos(up));
+                up = Math.clamp(up + Math.sin(turn) * go, -0.2, 1.3);
+            }
+        }
     }
 
     /** Every ten seconds or so one falls, far off: a streak that starts bright and dies on the way down. */
@@ -302,7 +426,7 @@ public final class AbyssSky {
     }
 
     /** A soft round glow facing you. */
-    private static void halo(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, double r, int cr, int cg, int cb, float a) {
+    static void halo(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, double r, int cr, int cg, int cb, float a) {
         double d = Math.sqrt(x * x + y * y + z * z) + 1e-6;
         double[] n = {x / d, y / d, z / d}, u = side(n), w = cross(n, u);
         for (int i = 0; i < 8; i += 2) {
@@ -342,7 +466,7 @@ public final class AbyssSky {
     }
 
     /** A small square facing you. */
-    private static void sprite(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, double r, int cr, int cg, int cb, float a) {
+    static void sprite(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, double r, int cr, int cg, int cb, float a) {
         double d = Math.sqrt(x * x + y * y + z * z) + 1e-6;
         double[] n = {x / d, y / d, z / d}, u = side(n), w = cross(n, u);
         for (int[] c : new int[][] {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}}) point(pose, out, x, y, z, u, w, c[0] * r, c[1] * r, cr, cg, cb, a);
@@ -350,21 +474,21 @@ public final class AbyssSky {
 
     // ---- Vertices ----
 
-    private static double[] side(double[] n) {
+    static double[] side(double[] n) {
         double[] u = Math.abs(n[1]) < 0.95 ? new double[] {-n[2], 0, n[0]} : new double[] {0, n[2], -n[1]};
         double l = Math.sqrt(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]);
         return new double[] {u[0] / l, u[1] / l, u[2] / l};
     }
 
-    private static double[] cross(double[] a, double[] b) {
+    static double[] cross(double[] a, double[] b) {
         return new double[] {a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]};
     }
 
-    private static void point(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, double[] u, double[] w, double p, double q, int r, int g, int b, float a) {
+    static void point(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, double[] u, double[] w, double p, double q, int r, int g, int b, float a) {
         vertex(pose, out, x + u[0] * p + w[0] * q, y + u[1] * p + w[1] * q, z + u[2] * p + w[2] * q, r, g, b, a);
     }
 
-    private static void vertex(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, int r, int g, int b, float a) {
+    static void vertex(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, int r, int g, int b, float a) {
         out.addVertex(pose, (float) x, (float) y, (float) z).setColor(r, g, b, Math.clamp((int) (a * 255), 0, 255));
     }
 

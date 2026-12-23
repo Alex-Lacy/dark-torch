@@ -1,0 +1,15 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "##",
+  "##"
+ ],
+ "key": {
+  "#": "darktorch:polished_mercystone"
+ },
+ "result": {
+  "id": "darktorch:mercystone_bricks",
+  "count": 4
+ }
+}

@@ -53,7 +53,8 @@ public final class Endgame {
     public static final DeferredItem<Item> UNIVERSAL_ESSENCE = item("universal_essence", Rarity.EPIC, true);
     /** Doesn't stack: each core is its own prize. */
     public static final DeferredItem<Item> ANGEL_CORE = ModBlocks.ITEMS.registerItem("angel_core", Item::new,
-            p -> p.stacksTo(1).fireResistant().rarity(Rarity.EPIC).component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
+            p -> p.stacksTo(1).fireResistant().rarity(Rarity.EPIC).component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true)
+                    .component(DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(java.util.List.of(net.minecraft.network.chat.Component.translatable("item.darktorch.angel_core.lore_1"), net.minecraft.network.chat.Component.translatable("item.darktorch.angel_core.lore_2")))));
     static { ModBlocks.addToTab(ANGEL_CORE); }
     /** Abaddon's trophy: held in the off-hand, it makes monsters within 24 blocks glow through walls. */
     public static final DeferredItem<Item> EYE_OF_THE_OPHANIM = ModBlocks.ITEMS.registerItem("eye_of_the_ophanim", Item::new,
@@ -122,6 +123,8 @@ public final class Endgame {
 
     private static DeferredItem<Item> worn(String id, EquipmentSlot slot) {
         DeferredItem<Item> i = ModBlocks.ITEMS.registerItem(id, Item::new, p -> {
+            if (slot == EquipmentSlot.CHEST) p.component(DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(java.util.List.of(
+                    net.minecraft.network.chat.Component.translatable("item.darktorch.divine_wings.worn").withStyle(net.minecraft.ChatFormatting.GRAY))));
             p.stacksTo(1).fireResistant().rarity(Rarity.EPIC).component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
                     .component(DataComponents.EQUIPPABLE, Equippable.builder(slot).setEquipSound(SoundEvents.ARMOR_EQUIP_NETHERITE).build());
             if (slot == EquipmentSlot.CHEST) p.component(DataComponents.GLIDER, Unit.INSTANCE);

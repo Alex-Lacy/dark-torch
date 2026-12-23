@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "#/#",
+  "#/#"
+ ],
+ "key": {
+  "#": "darktorch:mercywood_planks",
+  "/": "minecraft:stick"
+ },
+ "result": {
+  "id": "darktorch:mercywood_fence",
+  "count": 3
+ }
+}

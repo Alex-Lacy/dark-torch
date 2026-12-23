@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/stairs",
+ "textures": {
+  "bottom": "darktorch:block/abyss/emberwood_planks",
+  "top": "darktorch:block/abyss/emberwood_planks",
+  "side": "darktorch:block/abyss/emberwood_planks"
+ }
+}

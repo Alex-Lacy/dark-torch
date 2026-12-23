@@ -1,6 +1,9 @@
 {
  "values": [
   "darktorch:crownwood_fence",
+  "darktorch:ebonwood_fence",
+  "darktorch:emberwood_fence",
+  "darktorch:mercywood_fence",
   "darktorch:starwood_fence"
  ]
 }

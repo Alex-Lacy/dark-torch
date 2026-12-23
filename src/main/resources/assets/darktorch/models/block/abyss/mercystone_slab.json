@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/slab",
+ "textures": {
+  "bottom": "darktorch:block/abyss/mercystone",
+  "top": "darktorch:block/abyss/mercystone",
+  "side": "darktorch:block/abyss/mercystone"
+ }
+}

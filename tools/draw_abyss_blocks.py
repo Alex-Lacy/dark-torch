@@ -1,5 +1,5 @@
 """
-Draws the block textures of the Abyss's first two floors, Keter and Chokmah (16x16).
+Draws the block textures of the Abyss's first floors, Keter, Chokmah, Binah, Chesed and Gevurah (16x16).
 Run from the repository: python3 tools/draw_abyss_blocks.py [output folder]
 
 Ground and stone are built the way vanilla's are: a narrow ramp laid in short runs of even density, so that a field
@@ -40,7 +40,7 @@ PACK = ramp('8f8d88', '9f9d97', 'aaa8a2', 'b4b2ac', 'bfbdb7', 'cbc9c3')
 CSTONE = ramp('948e7e', '9d9787', 'a8a292', 'b2ac9d', 'bcb7a8', 'c8c3b5')
 SLATE = ramp('3d4549', '485055', '535b60', '5d666b', '697276', '79827f')
 GRIT = ramp('5c6165', '666b6f', '71767a', '7c8184', '888c8e', '989c9e')
-SOOT = ramp('0f0f12', '17171a', '1f1e22', '28262a', '322f33', '4a4649')
+SOOT = ramp('241e1e', '3a3130', '4b403e', '5c4f4b', '6d5f59', 'c9bbae')
 BONEW = ramp('a39a85', 'bdb49f', 'cfc7b4', 'dad3c2', 'e3ddcf', 'ece7db')
 IVORY = ramp('b09d6c', 'cdbd90', 'dfd2ad', 'e9dec0', 'f1e9d2', 'f9f4e4')
 INLAY = ramp('a87c2e', 'c79c44', 'e0bf6c')
@@ -410,7 +410,7 @@ def chokmah():
     save('starry_sagestone', over(rock, specks)); save('starry_sagestone_glow', specks)
     burnt = slate(SOOT, 64, splits=5)
     for path in (((3, 1), (3, 2), (4, 3), (5, 3)), ((12, 8), (11, 9), (11, 10), (12, 11), (12, 12)), ((6, 12), (5, 13))):
-        for i, (x, y) in enumerate(path): put(burnt, x, y, SOOT[0]); put(burnt, x + 1, y, SOOT[4 if i == 1 else 3])
+        for i, (x, y) in enumerate(path): put(burnt, x, y, SOOT[0]); put(burnt, x + 1, y, SOOT[5 if i % 2 else 4])
     save('scorched_sagestone', burnt)
     # Star Dust: grit one pixel fine, with a few larger pale and dark grains
     grit = runs(GRIT[1:5], 65, (14, 38, 34, 14), (1, 1, 1, 2), thick=6)
@@ -480,7 +480,7 @@ def chokmah():
     save('wheel_eye_shut', over(base, pick(lid, {'s': IRON[2], 'l': IRON[3], 'k': IRON[0]})))
     eye = pick(['', '', '', '', '', '......wwww......', '....wwyyyyww....', '...wwyhkkyyww...', '...wvzykkzzvw...', '....vvzzzzvv....', '......vvvv......'],
                {'w': (250, 242, 218, 255), 'v': (226, 210, 172, 255), 'y': (246, 172, 48, 255), 'z': (212, 122, 28, 255), 'h': (255, 232, 150, 255), 'k': (16, 10, 8, 255)})
-    save('wheel_eye_open', over(base, eye)); save('wheel_eye_open_glow', eye)
+    save('wheel_eye_open', base); save('wheel_eye_item', over(base, eye))
     shelf = canvas(SAGE[1])
     rnd = random.Random(91)
     leather = [ramp('4a3a2c', '6b5540', '866c52'), ramp('30404a', '475c68', '5d7480'), ramp('4b4640', '69635a', '878074'), ramp('3b3444', '544b60', '6d637a'), ramp('43312f', '63483f', '7f5f52')]
@@ -566,5 +566,363 @@ def between():
 
 keter(); chokmah(); between()
 OUT.mkdir(parents=True, exist_ok=True)
+
+
+# ---- Binah: near-black, cold and wet, with bone and brass the only pale things ----
+
+NIGHT = ramp('1d2027', '2e343e', '3c4350', '4a5361', '5e6878')
+NIGHTF = ramp('1b1f26', '2d323b', '373c47', '424957', '4e5765', '6c7889')
+JET = ramp('1a1b22', '21242b', '282c35', '31353f', '3c424e', '515866')
+EARTH = ramp('161313', '282121', '362d2b', '443938', '554946', '706052')
+MARAH = ramp('142928', '20403c', '2c564f', '3b6e65', '528f81')
+MARAHF = ramp('112423', '1d3836', '254843', '2f5b53', '3c7166', '63a897')
+EBON = ramp('131318', '202026', '2b2b33', '3a3a43', '535362')
+EBONIN = ramp('24242a', '323239', '3e3e47', '4b4b56', '5d5d69')
+WROUGHT = ramp('0f1014', '1c1f24', '2b2f35', '414650', '606774')
+PALE = ramp('7f8a86', 'a9b4ae', 'd0d9d2', 'eef4ee')
+WISP = ramp('4d8f83', '86cdbd', 'd2fff2')
+
+
+def binah():
+    save('nightstone', slate(NIGHTF, 201, splits=7))
+    save('polished_nightstone', polished(NIGHT, 202))
+    brick = bricks(NIGHT, 203)
+    save('nightstone_bricks', brick)
+    cracked = brick.copy()
+    for path in (((3, 1), (4, 2), (4, 3), (5, 4), (6, 4), (6, 5)), ((12, 9), (11, 10), (11, 11), (10, 12), (10, 13)), ((1, 11), (2, 12), (2, 13))):
+        for x, y in path: put(cracked, x, y, NIGHT[0]); nudge(cracked, NIGHT, x + 1, y, 1)
+    save('cracked_nightstone_bricks', cracked)
+    # a fluted column: three sunk channels, worn at the edges
+    col = runs(NIGHT[1:4], 204, (20, 60, 20), (4, 5, 6, 8), upright=True)
+    for y in range(S):
+        for x in (3, 7, 8, 12): put(col, x, y, NIGHT[0])
+        for x in (1, 5, 10, 14): nudge(col, NIGHT, x, y, 1)
+        put(col, 0, y, NIGHT[4]); put(col, 15, y, NIGHT[1])
+    save('nightstone_pillar', col)
+    end = polished(NIGHT, 205)
+    for i in range(4, 12):
+        for x, y in ((i, 4), (4, i), (i, 11), (11, i)): put(end, x, y, NIGHT[0])
+    save('nightstone_pillar_top', end)
+
+    sand = runs(JET[1:5], 206, (18, 40, 30, 12), (1, 2, 2, 3), thick=6)
+    for x, y in scatter(207, 5, 5): put(sand, x, y, JET[5])
+    save('black_sand', sand); save('seabed', sand)
+    save('dark_glass', glass(NIGHT, (74, 82, 94, 255), [(9, 9, (54, 60, 70, 255)), (6, 12, (54, 60, 70, 255))]))
+    earth = runs(EARTH[1:5], 208, (20, 40, 28, 12), (1, 2, 3, 3), thick=8)
+    for x, y in scatter(209, 6, 4.5): put(earth, x, y, EARTH[0]); put(earth, x + 1, y, EARTH[5])
+    save('gravesoil', earth)
+    buried = earth.copy()
+    # a skull on its side, ribs, and a long bone, showing through the earth
+    for y, row in enumerate(['................', '..wwww..........', '.wbbbbw....b....', '.bbdbdb...bw....', '.bbbbbb..bw.....', '..bbdb..bw......', '..wdbdw.b.......', '................',
+                             '......w.b.b.b...', '.....bw.b.b.b.w.', '....b..b.b.b.b..', '.....bw.b.b.b.w.', '......w.b.b.b...', '................', '.wbbbbbbbbbw....', '.w........w.....']):
+        for x, ch in enumerate(row):
+            if ch in 'bwd': put(buried, x, y, {'b': BONE[2], 'w': BONE[4], 'd': EARTH[0]}[ch])
+    save('buried_bones', buried)
+    head = runs(NIGHT[1:4], 210, (22, 56, 22), (3, 4, 5, 6), thick=5)
+    for x, y in ((5, 5), (6, 5), (7, 5), (9, 5), (10, 5), (5, 8), (6, 8), (8, 8), (9, 8), (10, 8), (6, 10), (7, 10), (9, 10)): put(head, x, y, NIGHT[0]); nudge(head, NIGHT, x, y + 1, 1)
+    for i in range(S): nudge(head, NIGHT, i, 0, 1); nudge(head, NIGHT, 0, i, 1)
+    moss = (47, 58, 48, 255)
+    for x, y in ((1, 14), (2, 15), (3, 14), (12, 15), (13, 14), (14, 13), (15, 14), (0, 12), (7, 15)): put(head, x, y, moss)
+    save('headstone', head)
+
+    save('marahstone', stone(MARAHF, 211))
+    save('marahstone_bricks', bricks(MARAH, 212))
+    save('dark_marahstone', polished(ramp('0e1d1c', '162d2c', '1e3c39', '274b46', '39655d'), 213))
+    lamp = polished(MARAH, 214)
+    for y in range(3, 13):
+        for x in range(3, 13): put(lamp, x, y, WISP[0] if (x + y) % 5 else MARAH[4])
+    core = [(x, y, WISP[2 if 6 <= x <= 9 and 6 <= y <= 9 else 1 if 5 <= x <= 10 and 5 <= y <= 10 else 0]) for x in range(3, 13) for y in range(3, 13) if (x * 3 + y * 5) % 7]
+    save('marah_lamp', over(lamp, shine(core))); save('marah_lamp_glow', shine(core))
+
+    # wrought iron: spear-headed uprights between two rails
+    rail = canvas()
+    for x in (1, 5, 9, 13):
+        for y in range(3, 16): put(rail, x, y, WROUGHT[2]); put(rail, x + 1, y, WROUGHT[1])
+        put(rail, x, 1, WROUGHT[4]); put(rail, x, 2, WROUGHT[3]); put(rail, x + 1, 2, WROUGHT[2]); put(rail, x - 1, 3, WROUGHT[3]); put(rail, x + 2, 3, WROUGHT[1])
+    for y in (5, 13):
+        for x in range(S): put(rail, x, y, WROUGHT[3]); put(rail, x, y + 1, WROUGHT[0])
+    save('mourning_iron_fence', rail)
+
+    bark = grain(EBON[1:5], 215, (0, 1, 1, 0, 2, 1, 0, 1, 1, 2, 0, 1, 0, 1, 2, 1))
+    for x, y, n in ((2, 1, 6), (7, 5, 7), (11, 0, 5), (14, 8, 6), (5, 11, 4)): check(bark, EBON, x, y, n, EBON[4])
+    for x, y in ((4, 4), (4, 5), (9, 12), (9, 13), (13, 3)): put(bark, x, y, (92, 96, 112, 255))  # wet
+    save('ebonwood_log', bark)
+    rings = (0, 3, 1, 3, 1, 2, 1)
+    save('ebonwood_log_top', log_top(EBONIN, rings, (EBON[1], EBON[2], EBON[0], EBON[3]), [(4, 5, SILVER[1]), (11, 9, SILVER[1]), (6, 12, SILVER[1])]))
+    inner = grain(EBONIN[1:5], 216, (1, 1, 2, 1, 0, 1, 2, 1, 1, 0, 1, 2, 1, 1, 0, 1))
+    for x, y, n in ((3, 2, 5), (10, 7, 6), (13, 0, 4)):
+        for d in range(n): put(inner, x, y + d, SILVER[0])
+    save('stripped_ebonwood_log', inner); save('stripped_ebonwood_log_top', log_top(EBONIN, rings, (EBONIN[2], EBONIN[1], EBONIN[2], EBONIN[3]), [(4, 5, SILVER[1]), (11, 9, SILVER[1])]))
+    board = planks(EBONIN, 217)
+    for x, y in ((3, 1), (4, 1), (5, 1), (10, 5), (11, 5), (6, 9), (7, 9), (8, 9), (12, 13), (13, 13)): put(board, x, y, SILVER[0])
+    save('ebonwood_planks', board)
+    strands = canvas()
+    for x, lean, c in ((2, 0, 1), (4, 1, 3), (7, 0, 2), (9, -1, 4), (12, 0, 1), (14, 1, 2)):
+        for y in range(S): put(strands, x + (lean if y % 8 in (3, 4, 5) else 0), y, EBON[c] if (y + x) % 5 else EBON[min(4, c + 1)])
+    for x, y in ((4, 6), (9, 11), (2, 13)): put(strands, x, y, (96, 100, 118, 255))
+    save('weeping_strands', strands)
+    flower = pick(['................', '................', '......p.........', '.....pwp...p....', '....pwgwp.pwp...', '.....pwp.pwgwp..', '......p...pwp...', '......s....p....',
+                    '...p..s...s.....', '..pwp.s..s......', '.pwgwps.s.......', '..pwp.ss........', '...p.ss.........', '.....ls..l......', '....l.s.l.......', '.....lsl........'],
+                  {'p': PALE[1], 'w': PALE[2], 'g': PALE[3], 's': (52, 62, 58, 255), 'l': (64, 76, 70, 255)})
+    save('asphodel', flower)
+    save('asphodel_glow', pick(['', '', '......p.........', '.....pwp...p....', '....pwgwp.pwp...', '.....pwp.pwgwp..', '......p...pwp...', '...........p....', '...p............', '..pwp...........', '.pwgwp..........', '..pwp...........', '...p............'],
+                               {'p': PALE[0], 'w': PALE[1], 'g': PALE[2]}))
+
+
+# ---- Chesed: blue and soaking, with white marble, and gold only where the lightning is ----
+
+RAIN = ramp('3a4654', '4c5a69', '5f6e7e', '748494', '91a2b1')
+RAINF = ramp('394552', '4b5967', '586775', '667684', '758694', '9db0bf')
+LOAM = ramp('151b26', '1f2734', '2a3341', '364150', '455263', '6b8298')
+DEW = ramp('173b3f', '20524f', '2c6b63', '3f877a', '5fa996', 'c9f2e8')
+MARBLE = ramp('9aa9bb', 'b6c2cf', 'cfd8e0', 'e1e7ec', 'f1f5f8')
+MARBLEF = ramp('a9b6c6', 'c3cdd8', 'd2dae2', 'dee5ea', 'e8edf1', 'f7fafc')
+FULG = ramp('181d29', '252d3d', '354057', '4a5a78', '7288ac')
+FULGF = ramp('171c28', '222a39', '2c3649', '39455d', '495874', '86a4cf')
+AMBER = ramp('8a4d12', 'd18a24', 'ffc648', 'fff0a8', 'ffffff')
+MERCY = ramp('4e6272', '637888', '788e9d', '90a5b2', 'b0c3cd')
+MERCYIN = ramp('8299a8', '99afbc', 'adc1cc', 'bfd0d8', 'd3e0e5')
+PETAL = ramp('5b86b8', '86b0d8', 'b4d5ee', 'e4f4fc')
+LOTUS = ramp('1c3f9c', '3266d2', '669cf2', 'b6d8ff')
+PAD = ramp('123a3c', '1b504e', '296a62', '3f8a7a')
+
+
+def chesed():
+    save('mercystone', stone(RAINF, 301))
+    save('polished_mercystone', polished(RAIN, 302))
+    brick = bricks(RAIN, 303)
+    save('mercystone_bricks', brick)
+    mossy = brick.copy()
+    for x, y in ((0, 6), (1, 6), (2, 6), (2, 5), (3, 7), (4, 7), (5, 7), (6, 6), (12, 7), (13, 7), (14, 6), (15, 7), (15, 6), (7, 14), (8, 14), (8, 13), (9, 14), (9, 15), (10, 15), (11, 14), (12, 15), (7, 9), (7, 10), (6, 11), (1, 15), (2, 15), (2, 14)):
+        put(mossy, x, y, DEW[1 + (x * 3 + y) % 3])
+    for x, y in ((2, 5), (14, 6), (8, 13)): put(mossy, x, y, DEW[5])
+    save('mossy_mercystone_bricks', mossy)
+    loam = runs(LOAM[1:5], 304, (24, 40, 26, 10), (1, 2, 3, 3), thick=8)
+    for x, y in scatter(305, 7, 4.2): put(loam, x, y, LOAM[5]); put(loam, x, y + 1, LOAM[0])
+    save('dark_loam', loam)
+    moss = runs(DEW[:4], 306, (16, 34, 34, 16), (1, 1, 2, 2), thick=10)
+    for x, y in scatter(307, 9, 3.4): put(moss, x, y, DEW[4])
+    for x, y in scatter(308, 5, 5): put(moss, x, y, DEW[5])
+    save('dew_moss', moss)
+
+    white = runs(MARBLEF[1:5], 309, (8, 30, 40, 22), (4, 5, 6, 8), thick=8)
+    # long veins of lapis, wandering down across the tile and back to where they began
+    for x, y in ((3, 0), (3, 1), (4, 2), (5, 3), (5, 4), (6, 5), (7, 6), (7, 7), (6, 8), (6, 9), (5, 10), (4, 11), (4, 12), (3, 13), (3, 14), (3, 15)): put(white, x, y, MARBLE[0])
+    for x, y in ((8, 6), (9, 6), (10, 7), (11, 7), (12, 8), (13, 8), (14, 7), (15, 7)): put(white, x, y, MARBLE[1])
+    for x, y in ((4, 3), (6, 6), (5, 9), (11, 8)): put(white, x, y, (104, 132, 184, 255))
+    save('palace_marble', white)
+    dressed = polished(MARBLE, 310)
+    for x, y in ((4, 4), (5, 5), (6, 5), (7, 6), (8, 7), (9, 7), (10, 8)): put(dressed, x, y, MARBLE[1])
+    save('polished_palace_marble', dressed)
+    cut = polished(MARBLE, 311)
+    # a drop of rain in a ring
+    for y in range(S):
+        for x in range(S):
+            d = math.hypot(x - 7.5, y - 7.5)
+            if 5 <= d < 6: put(cut, x, y, MARBLE[0])
+            elif 6 <= d < 6.7 and x + y > 15: put(cut, x, y, MARBLE[4])
+    for y, w in ((4, 0), (5, 0), (6, 1), (7, 1), (8, 2), (9, 2), (10, 1)):
+        for x in range(7 - w, 9 + w): put(cut, x, y, (86, 118, 178, 255) if x < 8 else (120, 154, 208, 255))
+    save('chiseled_palace_marble', cut)
+    col = runs(MARBLE[2:5], 312, (20, 50, 30), (4, 5, 6, 8), upright=True)
+    for y in range(S):
+        for x in (2, 6, 9, 13): put(col, x, y, MARBLE[0])
+        for x in (3, 7, 10, 14): put(col, x, y, MARBLE[1])
+        put(col, 0, y, MARBLE[4]); put(col, 15, y, MARBLE[1])
+    save('palace_marble_pillar', col)
+    end = polished(MARBLE, 313)
+    for i in range(4, 12):
+        for x, y in ((i, 4), (4, i), (i, 11), (11, i)): put(end, x, y, MARBLE[0])
+    save('palace_marble_pillar_top', end)
+
+    # glass that lightning made of the ground: dark, and branching the way it did
+    glassy = runs(FULGF[1:5], 314, (20, 40, 28, 12), (2, 3, 4), thick=8)
+    for path in (((8, 0), (8, 1), (7, 2), (7, 3), (8, 4), (9, 5), (9, 6), (8, 7), (8, 8), (7, 9), (6, 10), (6, 11), (7, 12), (8, 13), (8, 14), (8, 15)), ((10, 6), (11, 7), (12, 7), (13, 8), (14, 9), (15, 9), (0, 9), (1, 10)), ((5, 10), (4, 9), (3, 9), (2, 8)), ((7, 3), (6, 4), (5, 4), (4, 5))):
+        for k, (x, y) in enumerate(path): put(glassy, x, y, FULG[4] if k % 3 else FULGF[5])
+    save('fulgurite', glassy)
+    crystal = pick(['................', '.......a........', '......abc.......', '......abc...a...', '..a...bbc..abc..', '.abc..bbca.abc..', '.abc.abbca.bbc..', '.bbc.abbcabbca..', '.bbcaabdcabbca..', '..bbabbdcbbdca..', '..bbabddcbdca...',
+                     '...bbbddcbdc....', '...abbddbddc....', '....bbddbdc.....', '....abdddbc.....', '.....eeeee......'], {'a': AMBER[4], 'b': AMBER[2], 'c': AMBER[1], 'd': AMBER[3], 'e': FULG[2]})
+    save('chashmal_cluster', crystal)
+    lit = crystal.copy()
+    for x in range(S): put(lit, x, 15, CLEAR)
+    save('chashmal_cluster_glow', lit)
+
+    bark = grain(MERCY[1:5], 315, (1, 2, 1, 0, 2, 1, 1, 2, 1, 0, 1, 2, 1, 1, 0, 2))
+    for x, y, n in ((3, 2, 6), (8, 7, 6), (12, 0, 5), (14, 9, 5)): check(bark, MERCY, x, y, n, MERCY[4])
+    for x, y in ((5, 3), (5, 4), (10, 12), (10, 13), (1, 9)): put(bark, x, y, PETAL[3])  # running with water
+    save('mercywood_log', bark)
+    rings = (1, 3, 2, 3, 2, 3, 1)
+    save('mercywood_log_top', log_top(MERCYIN, rings, (MERCY[1], MERCY[2], MERCY[0], MERCY[3])))
+    inner = grain(MERCYIN[1:5], 316, (1, 1, 2, 1, 0, 1, 2, 1, 1, 0, 1, 2, 1, 1, 0, 1))
+    save('stripped_mercywood_log', inner); save('stripped_mercywood_log_top', log_top(MERCYIN, rings, (MERCYIN[2], MERCYIN[1], MERCYIN[2], MERCYIN[3])))
+    save('mercywood_planks', planks(MERCYIN, 317))
+
+    # hanging clusters of small flowers, thick at the top and trailing to points
+    fall = canvas()
+    rnd = random.Random(318)
+    for x0, long, lean in ((2, 13, 0), (5, 16, 1), (8, 11, 0), (11, 16, -1), (14, 12, 0)):
+        for y in range(long):
+            wide = 1 if y < long * 0.65 else 0
+            for dx in range(-wide, wide + 1):
+                if rnd.random() < 0.86: put(fall, x0 + dx + (lean if y > 9 else 0), y, PETAL[rnd.choices((0, 1, 2, 3), (18, 34, 32, 16))[0]])
+    save('mercy_blossom', fall)
+    glint = canvas()
+    for y in range(S):
+        for x in range(S):
+            c = fall.getpixel((x, y))
+            if c == PETAL[3]: put(glint, x, y, c)
+    save('mercy_blossom_glow', glint)
+    pad = canvas()
+    for y in range(S):
+        for x in range(S):
+            d, a = math.hypot(x - 7.5, y - 7.5), math.degrees(math.atan2(y - 7.5, x - 7.5))
+            if d < 7.6 and not (30 < a < 55 and d > 2): put(pad, x, y, PAD[0 if d > 6.7 else 3 if (int(a + 180) // 30) % 3 == 0 and d > 2.5 else 1 + (x * 5 + y * 3) % 2])
+    save('blue_lotus_pad', pad)
+    save('blue_lotus', pick(['', '', '', '.......c........', '......cdc.......', '..b...cdc...b...', '..bc..cdc..cb...', '..bcc.cdc.ccb...', '...bccbdbccb....', '...abcbybcba....', '....abbybba.....', '.....aayaa......', '..pp..aaa..pp...', '.pPPppppppppPPp.', '..ppPPPpPPPPpp..', '....pppppppp....'],
+                            {'a': LOTUS[0], 'b': LOTUS[1], 'c': LOTUS[2], 'd': LOTUS[3], 'y': AMBER[3], 'p': PAD[1], 'P': PAD[3]}))
+    reeds = canvas()
+    for x, moves in ((3, 'uuuuuuluuuu'), (5, 'uuuruuuuuuuuuu'), (8, 'uuuuuuuuluuuu'), (10, 'uuuuuruuuuuuuur'), (13, 'uuuuuuruuu')):
+        tx, ty = blade(reeds, x, moves, [PAD[0], PAD[1], PAD[2], DEW[3], DEW[4]])
+        for d in range(3): put(reeds, tx, ty + d, LOAM[4])
+        put(reeds, tx + 1, ty + 1, DEW[5])
+    save('rain_reeds', reeds)
+    ice = pick(['................', '................', '.......d........', '......cdc.......', '...d...c...d....', '..cdc..c..cdc...', '...cc.bcb.cc....', '....cb.c.bc.....', '..d..cbcbc..d...', '.cdcc.bcb.ccdc..', '...cbb.c.bbc....', '.....bbcbb......', '..c...bcb...c...',
+                '...cbb.b.bbc....', '.....bbbbb......', '.......b........'], {'b': (110, 150, 184, 255), 'c': (168, 204, 228, 255), 'd': (236, 248, 255, 255)})
+    save('frost_fern', ice)
+    wafer = canvas()
+    for y in range(S):
+        for x in range(S):
+            d = math.hypot(x - 7.5, y - 7.5) + (0.7 if (x * 7 + y * 11) % 5 == 0 else 0)
+            if d < 6.4: put(wafer, x, y, [(255, 253, 244, 255), (247, 243, 228, 255), (232, 226, 206, 255)][0 if d < 3 else 1 if d < 5.6 else 2])
+    for x, y in ((5, 6), (9, 5), (7, 10), (10, 9), (6, 8)): put(wafer, x, y, (219, 208, 180, 255))
+    save('manna', wafer)
+
+
+def daat():
+    # still black water that isn't water: almost nothing on it, so that it reads as a mirror with nothing to show
+    deep = runs(ramp('08080a', '0b0b0e', '0e0e12', '121217'), 401, (30, 40, 24, 6), (6, 8, 9, 12), thick=4)
+    save('deep', deep)
+    mist = lay(ramp('8f9498', 'a4a9ac', 'b9bdc0', 'cfd3d5', 'e6e8e9'), field(402, ((3, 3, 1.0), (6, 5, 0.6))), (18, 24, 26, 20, 12))
+    save('hollow', mist)
+
+
+# ---- Gevurah: dark red and black, iron, and whatever is still alight ----
+
+WRATH = ramp('3a100e', '541a16', '6e241e', '86332a', 'a4493b')
+WRATHF = ramp('3f1311', '561c18', '63211c', '702822', '81322a', '9c4a3e')
+CINDERF = ramp('100d0d', '1a1615', '231d1c', '2d2523', '3a2f2c', '52423d')
+BRIM = ramp('140c0b', '241411', '35201a', '4a2c22', '61402f')
+MOLTEN = ramp('7a1c0a', 'c43a10', 'f27a22', 'ffc860')
+STEEL = ramp('16171b', '24262c', '343840', '484e58', '68707c', 'a2abb6')
+QUARTZ = ramp('a79b93', 'd3c9c1', 'ece6e0', 'fffdfa')
+CHARRED = ramp('0d0a0a', '171212', '211a19', '2d2423', '3c302e')
+EMBERIN = ramp('3b1512', '56201a', '6f2d23', '8a3d2e', 'a8543f')
+
+
+def gevurah():
+    save('wrathstone', stone(WRATHF, 501))
+    save('polished_wrathstone', polished(WRATH, 502))
+    save('wrathstone_bricks', bricks(WRATH, 503))
+    cinders = runs(CINDERF[1:5], 504, (20, 38, 28, 14), (1, 1, 2, 2, 3), thick=8)
+    for x, y in scatter(505, 8, 3.8): put(cinders, x, y, CINDERF[5]); put(cinders, x, y + 1, CINDERF[0])
+    for x, y in scatter(506, 3, 6): put(cinders, x, y, MOLTEN[0])
+    save('cinders', cinders)
+
+    # a crust broken into plates, still molten in the cracks between them
+    seeds = scatter(507, 8, 4.4)
+    crust, cracks = runs(BRIM[1:5], 508, (26, 40, 24, 10), (2, 3, 4), thick=6), canvas()
+    for y in range(S):
+        for x in range(S):
+            near = sorted(math.hypot(min(abs(x - a), S - abs(x - a)), min(abs(y - b), S - abs(y - b))) for a, b in seeds)
+            gap = near[1] - near[0]
+            if gap < 0.75:
+                c = MOLTEN[2 if gap < 0.22 else 1]
+                put(crust, x, y, c); put(cracks, x, y, c)
+            elif gap < 1.5: put(crust, x, y, BRIM[0])
+    save('brimstone', crust); save('brimstone_glow', cracks)
+
+    heap = runs(CINDERF[:4], 509, (22, 36, 28, 14), (1, 2, 2, 3), thick=12)
+    for x, y in scatter(510, 7, 4.4): put(heap, x, y, STEEL[4]); put(heap, x + 1, y, STEEL[2]); put(heap, x, y + 1, CINDERF[0])
+    for x, y in scatter(511, 2, 7): put(heap, x, y, (150, 92, 58, 255))
+    save('slag', heap)
+
+    # hammered iron with the grain running up it
+    flat = grain(STEEL[1:4], 512, (1, 1, 1, 0, 1, 1, 1, 1, 2, 1, 1, 0, 1, 1, 1, 2), (5, 7, 9, 16))
+    for x, y in scatter(513, 2, 7): put(flat, x, y, STEEL[1])
+    save('blade', flat)
+    # where it was ground to an edge: the same metal, brighter
+    honed = grain(STEEL[2:5], 515, (1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 1, 2, 1, 1, 1, 1), (5, 7, 9, 16))
+    for x, y in scatter(516, 6, 4): put(honed, x, y, STEEL[1])
+    save('honed_blade', honed)
+    vein = flat.copy()
+    for path in (((4, 0), (4, 1), (5, 2), (5, 3), (6, 4), (6, 5), (6, 6), (7, 7), (8, 8), (8, 9), (8, 10), (9, 11), (9, 12), (10, 13), (10, 14), (4, 15)), ((9, 3), (9, 4), (8, 5), (8, 6)), ((5, 9), (5, 10), (6, 11), (6, 12), (7, 12)), ((11, 7), (11, 8), (12, 9))):
+        for k, (x, y) in enumerate(path):
+            put(vein, x, y, QUARTZ[2 + k % 2]); put(vein, x + 1, y, QUARTZ[1]); put(vein, x + 1, y + 1, QUARTZ[0])
+    save('quartz_blade', vein)
+
+    bark = grain(CHARRED[1:5], 514, (1, 2, 0, 1, 2, 1, 0, 1, 2, 3, 0, 1, 2, 0, 1, 2))
+    veins = canvas()
+    for path in (((2, 0), (2, 1), (2, 2), (3, 3), (3, 4), (3, 5), (2, 6), (2, 7)), ((10, 5), (10, 6), (11, 7), (11, 8), (11, 9), (10, 10), (10, 11), (10, 12), (11, 13)), ((6, 11), (6, 12), (5, 13), (5, 14), (5, 15)), ((14, 1), (14, 2), (13, 3))):
+        for k, (x, y) in enumerate(path):
+            c = MOLTEN[0 if k in (0, len(path) - 1) else 1 + (k % 3 == 1)]
+            put(bark, x, y, c); put(veins, x, y, c); put(bark, x - 1, y, CHARRED[0])
+    save('emberwood_log', bark); save('emberwood_log_glow', veins)
+    rings = (1, 3, 2, 3, 2, 3, 1)
+    save('emberwood_log_top', log_top(EMBERIN, rings, (CHARRED[1], CHARRED[2], CHARRED[0], CHARRED[3])))
+    save('stripped_emberwood_log', grain(EMBERIN[1:5], 515, (1, 1, 2, 1, 0, 1, 2, 1, 1, 0, 1, 2, 1, 1, 0, 1)))
+    save('stripped_emberwood_log_top', log_top(EMBERIN, rings, (EMBERIN[2], EMBERIN[1], EMBERIN[2], EMBERIN[3])))
+    save('emberwood_planks', planks(EMBERIN, 516))
+
+    # the blood chest: iron plates, riveted; the top is a hand with its fingers spread round the hole the spike comes through
+    side = polished(STEEL[1:], 517)
+    for x in range(S): put(side, x, 9, STEEL[0]); put(side, x, 10, STEEL[4])
+    for x in (2, 13):
+        for y in (3, 13): put(side, x, y, STEEL[5]); put(side, x + 1, y + 1, STEEL[0])
+    save('blood_chest_side', side)
+    front = side.copy()
+    for x, y in ((7, 4), (8, 4), (7, 5), (8, 5), (7, 6), (8, 6), (7, 7), (8, 7), (7, 8), (7, 9), (8, 10), (7, 11), (7, 12)): put(front, x, y, WRATH[1 + (x + y) % 2])
+    save('blood_chest_front', front)
+    top = polished(STEEL[1:], 518)
+    palm = ['', '...#..#..#......', '...#..#..#..#...', '...#..#..#..#...', '...##.#.##..#...', '...##.#.##.##...', '...#########....', '.#..########....', '.##.########....', '..##########....', '..#########.....', '...########.....', '....######......', '....######......']
+    for y, row in enumerate(palm):
+        for x, ch in enumerate(row):
+            if ch == '#': put(top, x + 1, y, STEEL[0 if (x + y) % 5 else 1])
+    for x, y in ((8, 8), (8, 9), (7, 9), (9, 8), (9, 10), (10, 11), (6, 10), (8, 11), (5, 12)): put(top, x, y, WRATH[2 if x % 2 else 1])
+    save('blood_chest_top', top)
+    spike = runs(STEEL[3:6], 519, (30, 40, 30), (2, 3), upright=True)
+    for x in range(S): put(spike, x, 0, WRATH[3]); put(spike, x, 1, WRATH[2]); put(spike, x, 2, WRATH[1]) if x % 3 else None
+    save('blood_spike', spike)
+
+
+def effects(folder):
+    """The two things Gevurah does to whoever is in it, as they show beside the inventory (18x18)."""
+    def icon(name, rows, key):
+        im = Image.new('RGBA', (18, 18), CLEAR)
+        for y, row in enumerate(rows):
+            for x, ch in enumerate(row):
+                if ch in key: im.putpixel((x, y), key[ch])
+        im.save(folder / f'{name}.png')
+    icon('open_wounds', ['', '', '...oooo...oooo....', '..orrrro.orrrro...', '.orhhrrrorrrrrro..', '.orhrrrrkrrrrrro..', '.orrrrrkkrrrrrro..', '.orrrrkbkkrrrrro..', '.orrrkbbkrrrrrro..', '..orrrkbbkrrrro...', '...orrrkbbkrro....', '....orrkkbkro.....',
+                         '.....orrkkro......', '......orkro.......', '.......obo........', '........b.........', '........b.........'],
+         {'o': (52, 10, 12, 255), 'r': (176, 34, 34, 255), 'h': (240, 132, 118, 255), 'k': (28, 6, 8, 255), 'b': (232, 74, 52, 255)})
+    icon('wrath', ['', '.........y........', '........yy........', '.......yoy........', '...y...yooy...y...', '...yy.yooooy.yy...', '...yoyooooooyoy...', '...yooorrrroooy...', '...yoorrrrrrooy...', '..yoorrkrrkrrooy..', '..yorrrkkkkrrroy..', '..yorrrrkkrrrroy..',
+                   '..yorrrkkkkrrroy..', '...yorrkrrkrroy...', '...yoorrrrrrooy...', '....yyoorrooyy....', '......yyyyyy......'],
+         {'y': (255, 200, 96, 255), 'o': (242, 122, 34, 255), 'r': (176, 40, 16, 255), 'k': (40, 8, 6, 255)})
+
+
+def items(folder):
+    """The two of Chesed's things that are only ever held."""
+    shard = pick(['............d...', '...........dbd..', '..........dcbd..', '.........dcbbd..', '........dcbbd...', '......ddccbad...', '.....dcccbbd....', '.....dccbbad....', '......dbbad.....', '.....dcbbd......', '....dcbbad......', '...dcbbad.......', '...dbbad........', '..dbbad.........', '..dbad..........', '...dd...........'],
+                 {'a': AMBER[1], 'b': AMBER[2], 'c': AMBER[4], 'd': AMBER[0]})
+    shard.save(folder / 'chashmal_shard.png')
+    bread = pick(['', '', '', '....hhhhhh......', '..hhwwwwwwhh....', '.hwwwwwwwwwwh...', '.hwwswwwwswwwh..', 'hwwwwwwwwwwwwsh.', 'hwwwwwswwwwwssh.', 'hwwwwwwwwswwssh.', '.hwwswwwwwwsssh.', '.dhwwwwwwwssshd.', '..dhhssssshhhd..', '....dddddddd....'],
+                 {'h': (214, 203, 176, 255), 'w': (253, 250, 240, 255), 's': (233, 226, 206, 255), 'd': (160, 148, 122, 255)})
+    bread.save(folder / 'manna.png')
+
+
+binah(); daat(); chesed(); gevurah()
+if len(sys.argv) < 2:
+    items(OUT.parent.parent / 'item/abyss')
+    effects(OUT.parent.parent / 'mob_effect')
 for name, im in ART.items(): im.save(OUT / f'{name}.png')
 print(f'{len(ART)} textures in {OUT}')
