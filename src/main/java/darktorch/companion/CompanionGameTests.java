@@ -10,7 +10,6 @@ import darktorch.ModConfigs;
 import darktorch.companion.Companion.Vessel;
 import io.netty.channel.embedded.EmbeddedChannel;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
-import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -425,7 +424,7 @@ final class CompanionGameTests {
         AtomicReference<String> reply = new AtomicReference<>("{\"face\":\"SAD\",\"picture\":\"TEAR\",\"action\":\"NOTHING\",\"thing\":\"\",\"word\":\"\"}");
         HttpServer stand;
         try {
-            stand = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+            stand = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         } catch (java.io.IOException e) {
             throw h.assertionException(Component.literal("no local server: " + e));
         }
