@@ -949,5 +949,7 @@ binah(); daat(); chesed(); gevurah()
 if len(sys.argv) < 2:
     items(OUT.parent.parent / 'item/abyss')
     effects(OUT.parent.parent / 'mob_effect')
+# These four are the throne's now: draw_palace_blocks.py draws them.
+for name in ('palace_marble', 'polished_palace_marble', 'palace_marble_pillar', 'palace_marble_pillar_top'): del ART[name]
 for name, im in ART.items(): im.save(OUT / f'{name}.png')
 print(f'{len(ART)} textures in {OUT}')

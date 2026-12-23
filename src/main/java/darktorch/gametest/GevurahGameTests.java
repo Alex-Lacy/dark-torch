@@ -15,6 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -33,6 +34,8 @@ final class GevurahGameTests {
         add(event, env, "brimstone_waits", GevurahGameTests::brimstone);
         add(event, env, "air_lifts", GevurahGameTests::lifts);
         add(event, env, "blade_point_pierces", GevurahGameTests::pierces);
+        add(event, env, "great_sword_falls_whole", GevurahGameTests::swordFalls);
+        add(event, env, "great_sword_keeps_its_shape", GevurahGameTests::swordSaves);
         add(event, env, "blood_chest_shuts_out_hoppers", GevurahGameTests::hopper);
         add(event, env, "golachab_drops_nothing", GevurahGameTests::golachab);
     }
@@ -83,6 +86,49 @@ final class GevurahGameTests {
         BlockPos real = helper.absolutePos(at);
         level.getBlockState(real).getBlock().fallOn(level, level.getBlockState(real), real, pig, 5);
         check(helper, pig.getHealth() <= pig.getMaxHealth() - 6, "the point only did " + (pig.getMaxHealth() - pig.getHealth()));
+        helper.succeed();
+    }
+
+    private static darktorch.abyss.GreatSword sword(double x, double z, double lean) {
+        Vec3 up = new Vec3(Math.sin(lean), Math.cos(lean), 0);
+        return new darktorch.abyss.GreatSword(darktorch.abyss.GreatSword.Style.FLAME, new Vec3(x, -0.4, z), up, new Vec3(0, 0, 1), 5, 0.6, 0, 99, 0, true);
+    }
+
+    /** Break any part of a giant's sword and nothing unseen is left of it, but one that crosses it still stands. */
+    private static void swordFalls(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos one = helper.absolutePos(new BlockPos(1, 21, 1)), two = one.offset(4, 0, 0);
+        var steel = AbyssBlocks.GREAT_BLADE.get().defaultBlockState();
+        for (BlockPos at : new BlockPos[] {one, two}) {
+            level.setBlock(at, steel.setValue(darktorch.abyss.GreatSwordBlock.ROOT, true), 3);
+            var root = (darktorch.abyss.GreatSwordBlock.Root) level.getBlockEntity(at);
+            root.set(sword(0.5, 0.5, at == one ? 0.4 : -0.4));
+            root.build(level);
+        }
+        java.util.function.IntSupplier left = () -> {
+            int n = 0;
+            for (BlockPos p : BlockPos.betweenClosed(one.offset(-6, -1, -4), one.offset(10, 12, 4))) if (level.getBlockState(p).getBlock() instanceof darktorch.abyss.GreatSwordBlock) n++;
+            return n;
+        };
+        int both = left.getAsInt();
+        check(helper, both > 15, "only " + both + " pieces were built");
+        BlockPos hit = one.above(2);
+        while (!(level.getBlockState(hit).getBlock() instanceof darktorch.abyss.GreatSwordBlock)) hit = hit.east();
+        level.destroyBlock(hit, false);
+        int after = left.getAsInt();
+        check(helper, after > 5 && after < both, "breaking one of two left " + after + " of " + both);
+        level.removeBlock(two, false);
+        StringBuilder which = new StringBuilder();
+        for (BlockPos p : BlockPos.betweenClosed(one.offset(-6, -1, -4), one.offset(10, 12, 4))) if (level.getBlockState(p).getBlock() instanceof darktorch.abyss.GreatSwordBlock) which.append(p.subtract(one).toShortString()).append("; ");
+        check(helper, left.getAsInt() == 0, "of " + both + ", then " + after + " after " + hit.subtract(one).toShortString() + ", unseen pieces were left at " + which);
+        helper.succeed();
+    }
+
+    private static void swordSaves(GameTestHelper helper) {
+        var sword = sword(0.25, 0.75, 0.3);
+        var tag = new net.minecraft.nbt.CompoundTag();
+        tag.store("Sword", darktorch.abyss.GreatSword.CODEC, sword);
+        check(helper, sword.equals(tag.read("Sword", darktorch.abyss.GreatSword.CODEC).orElse(null)), "it came back as " + tag);
         helper.succeed();
     }
 

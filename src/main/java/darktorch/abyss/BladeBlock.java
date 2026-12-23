@@ -1,8 +1,12 @@
 package darktorch.abyss;
 
+import darktorch.DarkTorchMod;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -33,6 +37,7 @@ public class BladeBlock extends Block {
     /** Which way the flat of the blade faces. The other sides are its edges, and shine. */
     public static final EnumProperty<Direction.Axis> FLAT = EnumProperty.create("flat", Direction.Axis.class);
     private static final VoxelShape[] SHAPES = new VoxelShape[256];
+    private static final ResourceKey<DamageType> BLADES = ResourceKey.create(Registries.DAMAGE_TYPE, DarkTorchMod.id("blades"));
     static final float CUT = 1, PIERCE = 6;
     /** A piece with no more corners than this and nothing above it is a point. */
     private static final int POINT = 3;
@@ -105,7 +110,7 @@ public class BladeBlock extends Block {
         if (!Shapes.joinIsNotEmpty(SHAPES[mask(state)].move(pos), Shapes.create(e.getBoundingBox().inflate(0.06)), BooleanOp.AND)) return;
         // Only moving against an edge cuts you. Standing still beside one is safe.
         Vec3 moved = e.isClientAuthoritative() ? e.getKnownMovement() : e.oldPosition().subtract(e.position());
-        if (moved.horizontalDistanceSqr() > 1e-5) e.hurtServer(s, level.damageSources().cactus(), CUT);
+        if (moved.horizontalDistanceSqr() > 1e-5) cut(s, e);
     }
 
     @Override
@@ -114,9 +119,13 @@ public class BladeBlock extends Block {
         super.fallOn(level, state, pos, entity, fallDistance);
     }
 
+    static void cut(ServerLevel level, LivingEntity e) {
+        e.hurtServer(level, level.damageSources().source(BLADES), CUT);
+    }
+
     /** What the point does: three hearts, and a second stuck on it. */
     static void pierce(ServerLevel level, LivingEntity e) {
-        e.hurtServer(level, level.damageSources().stalagmite(), PIERCE);
+        e.hurtServer(level, level.damageSources().source(BLADES), PIERCE);
         e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 20, 9, false, false, true));
     }
 }

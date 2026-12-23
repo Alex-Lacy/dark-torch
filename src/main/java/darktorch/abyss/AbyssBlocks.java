@@ -190,6 +190,16 @@ public final class AbyssBlocks {
             BLADE_GUARD = block("blade_guard", p -> new BladeBlock(p, false), p -> p.mapColor(MapColor.TERRACOTTA_YELLOW).strength(2f, 6f).requiresCorrectToolForDrops().sound(SoundType.COPPER)),
             BLADE_GRIP = block("blade_grip", p -> new BladeBlock(p, false), p -> p.mapColor(MapColor.COLOR_BROWN).strength(1f, 3f).sound(SoundType.WOOD)),
             QUARTZ_BLADE = block("quartz_blade", p -> new BladeBlock(p, true), p -> p.mapColor(MapColor.METAL).strength(2.4f, 6f).requiresCorrectToolForDrops().sound(SoundType.IRON));
+    /** A giant's sword where it stands. It's drawn whole from the one block that holds it, and these are what you touch. */
+    public static final DeferredBlock<GreatSwordBlock> GREAT_BLADE = bare("great_blade", p -> new GreatSwordBlock(p, true), p -> greatSword(p).sound(SoundType.IRON)), GREAT_HILT = bare("great_hilt", p -> new GreatSwordBlock(p, false), p -> greatSword(p).sound(SoundType.COPPER));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GreatSwordBlock.Root>> GREAT_SWORD = BLOCK_ENTITIES.register("great_sword", () -> new BlockEntityType<>(GreatSwordBlock.Root::new, GREAT_BLADE.get(), GREAT_HILT.get()));
+    /** The swords of ordinary soldiers, thick as grass. */
+    public static final DeferredBlock<SwordgrassBlock> SWORDGRASS = block("swordgrass", SwordgrassBlock::new, p -> p.mapColor(MapColor.METAL).instabreak().noCollision().noOcclusion().sound(SoundType.CHAIN).offsetType(BlockBehaviour.OffsetType.XZ).pushReaction(PushReaction.POPPED));
+
+    private static BlockBehaviour.Properties greatSword(BlockBehaviour.Properties p) {
+        return p.mapColor(MapColor.METAL).strength(2f, 6f).requiresCorrectToolForDrops().noLootTable().noOcclusion().isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q, near) -> false).pushReaction(PushReaction.IMMOVEABLE);
+    }
+
     public static final DeferredBlock<RotatedPillarBlock> EMBERWOOD_LOG = log("emberwood_log", MapColor.COLOR_BLACK), STRIPPED_EMBERWOOD_LOG = log("stripped_emberwood_log", MapColor.COLOR_RED);
     public static final DeferredBlock<Block> EMBERWOOD_PLANKS = planks("emberwood", MapColor.COLOR_RED);
     /** No lid and no key: a spike. Never broken, only paid. */

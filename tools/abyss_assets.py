@@ -668,6 +668,18 @@ drops('blade', {'type': 'minecraft:item', 'name': 'minecraft:iron_nugget', 'modi
 drops('blade_guard', {'type': 'minecraft:item', 'name': 'minecraft:gold_nugget', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 0, 'max': 2}}})
 drops('blade_grip', {'type': 'minecraft:item', 'name': 'minecraft:leather', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 0, 'max': 1}}})
 drops('quartz_blade', {'type': 'minecraft:item', 'name': 'minecraft:quartz', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 1, 'max': 3}}})
+write(D / 'damage_type/blades.json', {'exhaustion': 0.1, 'message_id': 'darktorch.blades', 'scaling': 'when_caused_by_living_non_player'})
+names['death.attack.darktorch.blades'] = '%1$s was cut to ribbons'
+names['death.attack.darktorch.blades.player'] = '%1$s was cut to ribbons while running from %2$s'
+for b in ('great_blade', 'great_hilt'):
+    state(b, {'variants': {'': {'model': model(b, {'textures': {'particle': TEX + ('blade' if b == 'great_blade' else 'blade_guard')}})}}})
+    named(b, pickaxe, "Giant's Sword")
+from swordgrass import swordgrass
+swordgrass(model, state, TEX)
+flat('swordgrass', NS + 'item/abyss/swordgrass', 'minecraft:item/handheld')
+named('swordgrass')
+drops('swordgrass', {'type': 'minecraft:alternatives', 'children': [{'type': 'minecraft:item', 'name': NS + 'swordgrass', 'condition': SILK},
+      {'type': 'minecraft:item', 'name': 'minecraft:iron_nugget', 'condition': {'type': 'minecraft:random_chance', 'chance': 0.2}}]}, False)
 side = {f: {'uv': [1, 5, 15, 16], 'texture': '#front' if f == 'north' else '#side'} for f in ('north', 'south', 'west', 'east')}
 m = model('blood_chest', {'parent': MC + 'block', 'textures': {'particle': TEX + 'blood_chest_side', 'side': TEX + 'blood_chest_side', 'front': TEX + 'blood_chest_front', 'top': TEX + 'blood_chest_top', 'spike': TEX + 'blood_spike'}, 'elements': [
     {'from': [1, 0, 1], 'to': [15, 11, 15], 'faces': side | {f: {'uv': [1, 1, 15, 15], 'texture': '#top' if f == 'up' else '#side'} for f in ('up', 'down')}}] +

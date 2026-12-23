@@ -79,6 +79,7 @@ public final class ChokmahRenderers {
         event.registerEntityRenderer(ChokmahMobs.LESSER_OPHAN.get(), Ophan::new);
         event.registerBlockEntityRenderer(AbyssBlocks.GATE_ENTITY.get(), c -> new GateRenderer());
         event.registerBlockEntityRenderer(AbyssBlocks.WHEEL_EYE_ENTITY.get(), c -> new WheelEye());
+        event.registerBlockEntityRenderer(AbyssBlocks.GREAT_SWORD.get(), c -> new GreatSwordRenderer());
     }
 
     private static Identifier skin(String name) {
