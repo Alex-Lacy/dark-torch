@@ -3,6 +3,7 @@ package darktorch.client.companion;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import darktorch.DarkTorchMod;
 import darktorch.companion.Bubble;
@@ -11,6 +12,8 @@ import darktorch.companion.Eleventh;
 import darktorch.companion.Eleventh.Act;
 import darktorch.companion.Mood;
 import darktorch.companion.Nature;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.color.item.ItemTintSource;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -20,6 +23,7 @@ import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.item.properties.select.SelectItemModelProperty;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -29,11 +33,14 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.neoforge.client.event.RegisterSelectItemModelPropertyEvent;
+import org.joml.Vector4f;
 import org.jspecify.annotations.Nullable;
 
 /** Draws the Eleventh, what it carries, the glow it has in the dark, and the picture it is thinking. */
@@ -46,6 +53,8 @@ public final class EleventhRenderer extends MobRenderer<Eleventh, EleventhRender
         Act act = Act.NONE;
         int beads;
         float actAge, offset, ring, shard, tip, lean, droop, radius, dark, bubbleSize;
+        /** Its ribbon, from where it is backwards, each point with how much of it is left. */
+        final List<Vector4f> trail = new ArrayList<>();
         final ItemStackRenderState carried = new ItemStackRenderState(), picture = new ItemStackRenderState();
     }
 
@@ -73,6 +82,32 @@ public final class EleventhRenderer extends MobRenderer<Eleventh, EleventhRender
     @SubscribeEvent
     static void tints(RegisterColorHandlersEvent.ItemTintSources event) {
         event.register(id("nature"), NatureTint.CODEC);
+    }
+
+    @SubscribeEvent
+    static void lids(RegisterSelectItemModelPropertyEvent event) {
+        event.register(id("nature"), Lid.TYPE);
+    }
+
+    /** Whose lid to draw on the relic, or nobody's while it is sealed. */
+    record Lid() implements SelectItemModelProperty<String> {
+        static final Type<Lid, String> TYPE = Type.create(MapCodec.unit(new Lid()), Codec.STRING);
+
+        @Override
+        public @Nullable String get(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity owner, int seed, ItemDisplayContext context) {
+            Companion.Vessel v = stack.get(Companion.VESSEL.get());
+            return v == null ? null : Nature.byId(v.nature()).name().toLowerCase(java.util.Locale.ROOT);
+        }
+
+        @Override
+        public Type<Lid, String> type() {
+            return TYPE;
+        }
+
+        @Override
+        public Codec<String> valueCodec() {
+            return Codec.STRING;
+        }
     }
 
     /** The colour of whoever is in the relic. */
@@ -129,6 +164,7 @@ public final class EleventhRenderer extends MobRenderer<Eleventh, EleventhRender
     /** Asleep on your own head it is out of sight, and never a wall of clay across your view. */
     @Override
     public boolean shouldRender(Eleventh e, net.minecraft.client.renderer.culling.Frustum culler, double x, double y, double z, float partial) {
+        if (!e.trail().isEmpty()) return true;
         return e.getBoundingBox().getCenter().distanceToSqr(x, y, z) > 1.5 * 1.5 && !e.getBoundingBox().inflate(0.12, 0.7, 0.12).contains(x, y, z) && super.shouldRender(e, culler, x, y, z, partial);
     }
 
@@ -156,6 +192,7 @@ public final class EleventhRenderer extends MobRenderer<Eleventh, EleventhRender
         s.bubbleSize = e.eased(Eleventh.THINKING, partial);
         s.bubble = e.lastBubble();
         s.dark = 1 - Math.max(LightCoordsUtil.block(s.lightCoords), LightCoordsUtil.sky(s.lightCoords) - e.level().getSkyDarken()) / 15f;
+        ribbon(e, s, partial);
         itemModelResolver.updateForNonLiving(s.carried, e.carried(), ItemDisplayContext.GROUND, e);
         itemModelResolver.updateForNonLiving(s.picture, e.lastPicture(), ItemDisplayContext.GUI, e);
     }
@@ -164,6 +201,23 @@ public final class EleventhRenderer extends MobRenderer<Eleventh, EleventhRender
     public void submit(State s, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
         super.submit(s, pose, collector, camera);
         if (s.isInvisible) return;
+        if (s.trail.size() > 1) {
+            List<Vector4f> t = List.copyOf(s.trail);
+            collector.order(1).submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(HALO), (p, vc) -> {
+                strand(p, vc, t, 0.5f, 0, 0, s.nature.colour, 0.75f);
+                strand(p, vc, t, 0.16f, 0, 0, 0xFFFFFF, 1);
+                strand(p, vc, t, 0.14f, 0.26f, 0, 0xFFD76A, 1);
+                strand(p, vc, t, 0.14f, 0.26f, Mth.PI, 0xFFF6D8, 0.9f);
+            });
+        }
+        if ((s.act == Act.POP || s.act == Act.HATCH) && s.actAge < 16) {
+            float k = s.actAge / 16, out = 1 - (1 - k) * (1 - k);
+            int fade = (int) (255 * (1 - k)) << 24;
+            collector.order(1).submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(HALO), (p, vc) -> {
+                ring(p, vc, 0.28f, 0.3f + 2.6f * out, 0.5f, fade | s.nature.colour);
+                ring(p, vc, 0.3f, 0.2f + 1.7f * out, 0.3f, fade | 0xFFF6D8);
+            });
+        }
         if (s.dark > 0.45f && s.mood != Mood.ASLEEP) {
             float strength = (s.dark - 0.45f) / 0.55f * (0.42f + 0.05f * Mth.sin(s.ageInTicks * 0.07f));
             pose.pushPose();
@@ -202,6 +256,53 @@ public final class EleventhRenderer extends MobRenderer<Eleventh, EleventhRender
             }
             pose.popPose();
         }
+    }
+
+    private static void ribbon(Eleventh e, State s, float partial) {
+        s.trail.clear();
+        List<Eleventh.Trail> t = List.copyOf(e.trail());
+        Vec3 here = e.getPosition(partial);
+        for (int i = 0; i < t.size() - 1; i++) {
+            // A curve through the places it was, or it would be all corners.
+            Vec3 a = t.get(Math.max(0, i - 1)).pos(), b = t.get(i).pos(), c = t.get(i + 1).pos(), d = t.get(Math.min(t.size() - 1, i + 2)).pos();
+            for (int k = 0; k < 5; k++) {
+                double u = k / 5.0;
+                Vec3 at = new Vec3(Mth.catmullrom((float) u, (float) (a.x - here.x), (float) (b.x - here.x), (float) (c.x - here.x), (float) (d.x - here.x)),
+                        Mth.catmullrom((float) u, (float) (a.y - here.y), (float) (b.y - here.y), (float) (c.y - here.y), (float) (d.y - here.y)),
+                        Mth.catmullrom((float) u, (float) (a.z - here.z), (float) (b.z - here.z), (float) (c.z - here.z), (float) (d.z - here.z)));
+                float left = 1 - (e.tickCount + partial - t.get(i).at() + (float) u) / Eleventh.TRAIL_LASTS;
+                if (left > 0) s.trail.add(new Vector4f((float) at.x, (float) at.y, (float) at.z, left));
+            }
+        }
+    }
+
+    /** One strand of the ribbon, winding round the middle of it. */
+    private static void strand(PoseStack.Pose p, VertexConsumer vc, List<Vector4f> t, float tall, float wind, float phase, int rgb, float strength) {
+        for (int i = 0; i < t.size() - 1; i++) {
+            Vector4f a = t.get(i), b = t.get(i + 1);
+            float ya = a.y + wind * Mth.sin(i * 0.3f + phase), yb = b.y + wind * Mth.sin((i + 1) * 0.3f + phase), ha = tall * a.w, hb = tall * b.w;
+            int ca = (int) (255 * strength * Math.min(1, a.w * 1.6f)) << 24 | rgb, cb = (int) (255 * strength * Math.min(1, b.w * 1.6f)) << 24 | rgb;
+            point(p, vc, a.x, ya - ha, a.z, 0.2f, ca);
+            point(p, vc, b.x, yb - hb, b.z, 0.2f, cb);
+            point(p, vc, b.x, yb + hb, b.z, 0.8f, cb);
+            point(p, vc, a.x, ya + ha, a.z, 0.8f, ca);
+        }
+    }
+
+    /** A ring of light running out from under it as it lands. */
+    private static void ring(PoseStack.Pose p, VertexConsumer vc, float y, float r, float wide, int argb) {
+        for (int i = 0; i < 40; i++) {
+            float a = Mth.TWO_PI * i / 40, b = Mth.TWO_PI * (i + 1) / 40;
+            point(p, vc, Mth.cos(a) * r, y, Mth.sin(a) * r, 0.1f, argb);
+            point(p, vc, Mth.cos(a) * (r + wide), y, Mth.sin(a) * (r + wide), 0.9f, argb);
+            point(p, vc, Mth.cos(b) * (r + wide), y, Mth.sin(b) * (r + wide), 0.9f, argb);
+            point(p, vc, Mth.cos(b) * r, y, Mth.sin(b) * r, 0.1f, argb);
+        }
+    }
+
+    /** Across the halo's middle, so that every edge is soft. */
+    private static void point(PoseStack.Pose p, VertexConsumer vc, float x, float y, float z, float v, int argb) {
+        vc.addVertex(p, x, y, z).setColor(argb).setUv(0.5f, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(0, 1, 0);
     }
 
     private static void card(PoseStack.Pose p, VertexConsumer vc, float r, float u0, float v0, float u1, float v1, int argb) {

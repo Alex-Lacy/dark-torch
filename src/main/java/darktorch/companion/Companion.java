@@ -56,14 +56,12 @@ public final class Companion {
     }
 
     /** A sealed relic: how far it is cracked, when it will knock again, and what the one before it cared for. */
-    public record Sealed(int cracks, long silentUntil, String before) {
-        static final Sealed NEW = new Sealed(0, 0, "");
+    public record Sealed(long silentUntil, String before) {
+        static final Sealed NEW = new Sealed(0, "");
         public static final Codec<Sealed> CODEC = RecordCodecBuilder.create(i -> i.group(
-                Codec.INT.optionalFieldOf("cracks", 0).forGetter(Sealed::cracks),
                 Codec.LONG.optionalFieldOf("silent_until", 0L).forGetter(Sealed::silentUntil),
                 Codec.STRING.optionalFieldOf("before", "").forGetter(Sealed::before)).apply(i, Sealed::new));
-        public static final StreamCodec<ByteBuf, Sealed> STREAM = StreamCodec.composite(ByteBufCodecs.VAR_INT, Sealed::cracks,
-                ByteBufCodecs.VAR_LONG, Sealed::silentUntil, ByteBufCodecs.STRING_UTF8, Sealed::before, Sealed::new);
+        public static final StreamCodec<ByteBuf, Sealed> STREAM = StreamCodec.composite(ByteBufCodecs.VAR_LONG, Sealed::silentUntil, ByteBufCodecs.STRING_UTF8, Sealed::before, Sealed::new);
     }
 
     private static final DeferredRegister<DataComponentType<?>> COMPONENTS = DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, DarkTorchMod.MODID);
@@ -86,7 +84,7 @@ public final class Companion {
 
     /** Its voice, and the noises the relic makes. */
     public enum Voice {
-        HELLO, CURIOUS, YES, NO, HAPPY, GIGGLE, SCARED, ALARM, SAD, CROSS, EFFORT, AHA, SLEEPY, HURT, HUM, KNOCK, CRACK, HATCH, BURST;
+        HELLO, CURIOUS, YES, NO, HAPPY, GIGGLE, SCARED, ALARM, SAD, CROSS, EFFORT, AHA, SLEEPY, HURT, HUM, KNOCK, CRACK, HATCH, BURST, WHOOSH;
 
         String id() {
             return name().toLowerCase(Locale.ROOT);
@@ -122,6 +120,12 @@ public final class Companion {
         CompanionEvents.register(gameBus);
         Knocking.register(gameBus);
         CompanionGameTests.register(modBus);
+    }
+
+    /** The relic a player wears, whether or not anything has come out of it yet, or empty. */
+    static ItemStack worn(Player player) {
+        for (ItemStack worn : Relics.worn(player, RelicSlot.CHARM)) if (worn.is(ITEM.get())) return worn;
+        return ItemStack.EMPTY;
     }
 
     /** The hatched relic a player is using, or empty: one that is worn, or else one held in a hand. */

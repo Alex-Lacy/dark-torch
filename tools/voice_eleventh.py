@@ -61,6 +61,24 @@ def grit(secs, grains, loud=0.6):
     return out
 
 
+def whirl(secs, turns):
+    """Something light going round and round your head and up: air that swells each time it passes, and a rising chime."""
+    n = int(secs * RATE)
+    t = np.linspace(0, 1, n)
+    out = np.zeros(n)
+    noise = np.fft.rfft(rng.normal(size=n))
+    f = np.fft.rfftfreq(n, 1 / RATE)
+    turn = turns * t ** 0.7
+    for band in range(9):
+        centre = 260 * 1.55 ** band
+        layer = np.fft.irfft(noise * np.exp(-(np.log(np.maximum(f, 1) / centre) / 0.24) ** 2), n)
+        near = np.exp(-((band - (1.5 + 5 * t + 1.3 * np.cos(2 * np.pi * turn))) / 1.3) ** 2)
+        out += layer / np.abs(layer).max() * near
+    out *= (0.45 + 0.55 * np.cos(np.pi * turn) ** 2) * np.minimum(1, t * 9) * np.minimum(1, (1 - t) * 6)
+    chime = [(secs * (0.25 + 0.11 * i), bell(587 * 2 ** (k / 12), 0.7, 0.05 + 0.02 * i)) for i, k in enumerate((0, 3, 7, 10, 12, 15))]
+    return mix((0, out), *chime)
+
+
 def mix(*layers):
     n = max(at + s.size for at, s in ((int(a * RATE), s) for a, s in layers))
     out = np.zeros(n)
@@ -98,6 +116,7 @@ VOICES = {
     "knock": [lambda: mix((0, tap(430)), (.17, tap(450, loud=.8)), (.3, tap(470, loud=.9))), lambda: mix((0, tap(410)), (.2, tap(440, loud=.9)))],
     "crack": [lambda: mix((0, tap(260, .16, 1, 1.2)), (.01, grit(.35, 14)))],
     "hatch": [lambda: mix((0, tap(200, .22, 1, 1.4)), (.02, grit(.9, 40)), (.12, bell(587, 1.8, .3)), (.22, bell(880, 1.7, .26)), (.34, bell(1175, 1.7, .24)), (.5, bell(1760, 1.6, .2)))],
+    "whoosh": [lambda: whirl(1.5, 2.5), lambda: whirl(1.35, 2)],
     "burst": [lambda: mix((0, s(520, 1500, .42, "oh", "ee", .1, wobble=.03, rough=.02)), (.3, bell(392, 2.0, .55)), (.3, bell(1175, 1.8, .35)), (.32, .5 * rng.normal(size=int(.9 * RATE)) * np.exp(-np.linspace(0, 9, int(.9 * RATE)))))],
 }
 
@@ -124,6 +143,8 @@ def main():
                             "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact", str(OUT / "sounds" / f"{file}.ogg")], input=x.astype(np.float32).tobytes(), check=True)
             files.append(f"darktorch_companion:{file}")
         table[name] = {"subtitle": f"subtitles.darktorch.eleventh.{name}", "sounds": files}
+    # The same whimper, a good deal sharper.
+    table["alarm"] = {"subtitle": "subtitles.darktorch.eleventh.alarm", "sounds": [{"name": f"darktorch_companion:scared{i}", "pitch": 1.35} for i in (1, 2)]}
     (OUT / "sounds.json").write_text(json.dumps(table, indent=2) + "\n")
 
 

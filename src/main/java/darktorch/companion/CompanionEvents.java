@@ -37,6 +37,7 @@ import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.player.ItemFishedEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
@@ -67,11 +68,13 @@ final class CompanionEvents {
         bus.addListener(EventPriority.LOWEST, CompanionEvents::died);
         bus.addListener(CompanionEvents::back);
         bus.addListener(CompanionEvents::retarget);
+        bus.addListener(CompanionEvents::shut);
         bus.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> List.copyOf(BODIES.values()).stream().filter(b -> b.isOwner(e.getEntity())).forEach(Eleventh::goHome));
         bus.addListener((ServerStoppingEvent e) -> {
             List.copyOf(BODIES.values()).forEach(Eleventh::goHome);
             BODIES.clear();
             FALLEN.clear();
+            WAITING.clear();
             PLACES.clear();
         });
     }
@@ -101,15 +104,50 @@ final class CompanionEvents {
         return body;
     }
 
+    /** Somebody who has just put the relic on with their inventory open, and which way they were facing. */
+    private record Waiting(float yaw, float pitch, long until) {}
+
+    private static final Map<UUID, Waiting> WAITING = new HashMap<>();
+
+    /** Worn, it's out. It waits for its owner to look up from the inventory first, so that they see it come. */
     private static void holder(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer p) || p.tickCount % 10 != 0 || !p.isAlive() || p.isSpectator()) return;
-        ItemStack relic = Companion.equipped(p);
-        if (relic.isEmpty()) return;
+        if (!(event.getEntity() instanceof ServerPlayer p) || p.tickCount % 2 != 0 || !p.isAlive() || p.isSpectator()) return;
+        if (!due(p)) {
+            WAITING.remove(p.getUUID());
+            return;
+        }
+        long now = p.level().getGameTime();
+        Waiting w = WAITING.computeIfAbsent(p.getUUID(), id -> new Waiting(p.getYRot(), p.getXRot(), now + 120));
+        if (now >= w.until || w.yaw != p.getYRot() || w.pitch != p.getXRot()) comeOut(p);
+    }
+
+    /** Whether they wear one that isn't out and could be. */
+    private static boolean due(ServerPlayer p) {
+        ItemStack relic = Companion.worn(p);
+        if (relic.isEmpty()) return false;
+        long now = p.level().getGameTime();
         Vessel v = relic.get(Companion.VESSEL.get());
-        if (body(v.id()) != null) return;
-        Mind mind = Minds.of(p.level().getServer()).get(v.id(), Nature.byId(v.nature()));
-        if (mind.restUntil > p.level().getGameTime()) return;
-        callOut(p, v.id(), p.getEyePosition().add(p.getLookAngle().multiply(1.2, 0, 1.2)), false);
+        if (v == null) return now >= relic.getOrDefault(Companion.SEALED.get(), Companion.Sealed.NEW).silentUntil();
+        return body(v.id()) == null && Minds.of(p.level().getServer()).get(v.id(), Nature.byId(v.nature())).restUntil <= now;
+    }
+
+    /** Out of the relic they wear and into the world, if it's ready to. */
+    static void comeOut(ServerPlayer p) {
+        WAITING.remove(p.getUUID());
+        if (!due(p)) return;
+        ItemStack relic = Companion.worn(p);
+        Vessel v = relic.get(Companion.VESSEL.get());
+        boolean first = v == null;
+        if (first) {
+            v = EleventhItem.hatch(p, relic);
+            darktorch.relic.WornChange.changed(p, relic);
+        }
+        callOut(p, v.id(), p.position(), first);
+    }
+
+    /** The inventory is shut, so whoever was waiting to be seen can be. */
+    private static void shut(PlayerContainerEvent.Close event) {
+        if (event.getEntity() instanceof ServerPlayer p && WAITING.containsKey(p.getUUID())) comeOut(p);
     }
 
     private static Eleventh of(net.minecraft.world.entity.Entity player) {

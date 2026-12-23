@@ -135,5 +135,12 @@
         "pitch": 1.35
       }
     ]
+  },
+  "whoosh": {
+    "subtitle": "subtitles.darktorch.eleventh.whoosh",
+    "sounds": [
+      "darktorch_companion:whoosh1",
+      "darktorch_companion:whoosh2"
+    ]
   }
 }

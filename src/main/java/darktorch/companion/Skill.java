@@ -14,13 +14,11 @@ public enum Skill {
         this.icon = icon;
     }
 
-    /** Lang key of what this is called, as in "is learning ...". */
+    /** Lang key of what this is called, as in "has worked out ...". */
     String key() {
         return "companion.darktorch.skill." + name().toLowerCase(java.util.Locale.ROOT);
     }
 
-    /** How many times it has to see a thing done before it understands. */
-    public static final int WATCHES = 3;
     /** Jobs done before it is able, and before it has a style of its own. */
     public static final int ABLE = 5, OWN_STYLE = 20;
 

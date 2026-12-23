@@ -197,6 +197,28 @@ final class EleventhModel extends EntityModel<EleventhRenderer.State> {
                 bowl.y += 7 * pieces;
                 radius = Math.max(0.01f, radius * Mth.clamp((act - 44) / 14f, 0, 1));
             }
+            case SWIRL -> {
+                // Nothing yet but a spinning spark, growing as it comes.
+                bowl.visible = shard.visible = false;
+                all.yRot += act * 0.9f;
+                all.zRot += 0.5f * Mth.sin(act * 0.5f);
+                scale = Math.min(0.62f, 0.25f + act * 0.012f);
+                radius = 0.01f;
+            }
+            case POP -> {
+                // Too big, a little too small, and then just right.
+                float k = Mth.clamp(act / 16f, 0, 1);
+                scale = 1 - (float) Math.exp(-5 * k) * Mth.cos(k * 11) * 0.6f * (1 - k);
+                shard.y -= 5 * Mth.sin(Mth.clamp(act / 12f, 0, 1) * Mth.PI);
+                all.yRot += Mth.TWO_PI * (1 - k) * (1 - k) * 0.8f;
+                radius *= Mth.clamp((act - 2) / 10f, 0.01f, 1);
+            }
+            case LEAVE -> {
+                float k = Mth.clamp(act / 15f, 0, 1);
+                scale = 1 - 0.9f * k * k;
+                radius *= 1 - k;
+                all.yRot += k * k * 4 * Mth.TWO_PI;
+            }
             case BURST -> {
                 float k = Mth.clamp(act / 8f, 0, 1);
                 scale = 1 + 0.7f * Mth.sin(k * Mth.PI);

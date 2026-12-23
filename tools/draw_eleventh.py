@@ -190,11 +190,18 @@ def icon(rows, ink):
 PALETTE = {"o": DARK, "c": CLAY, "s": SHADE, "l": CLAY * 1.14, "k": INK, "g": GOLD, "b": GOLD * 0.75, "w": GLINT, "m": rgb("CFCFCF"), "d": rgb("9A9A9A")}
 SEALED = ["................", "......ooo.......", ".....olllo......", "....ooooooo.....", "...ollcccsso....", "..olllcccccso...", ".ollccckcccsso..", ".olcccckkccsso..",
           ".olccccckkcsso..", ".olcccccckcsso..", ".oscccccccsso...", ".osccccccccso...", "..osscccccso....", "...oosssssoo....", ".....ooooo......", "................"]
-SHELL = ["................", "......ooo.......", "....oollloo.....", "...olllccsso....", "..ollcccccsso...", "..oc.ccco.cso...", "................", "g..............g",
-         "b..............b", "................", "..oc.cco.ccso...", ".g.occccccsso.g.", ".b.osccccsso..b.", "....oossssoo....", ".g....oooo....g.", ".b....g..g....b."]
-LIGHT = ["................", "................", "................", "................", "................", "....m...m.......", "...wwwwwwwwm....", "...wwwwwwwwm....",
-         "...wwwwwwwmm....", "...mwwwwwmmd....", "....m..m........", "................", "................", "................", "................", "................"]
-FACE = ["................"] * 7 + [".....k...k......", ".....k...k......"] + ["................"] * 7
+# One lid for each nature, over the same bowl and beads.
+LIDS = {
+    "kind": [".......oo.......", "......ollo......", ".....ollcso.....", "...olllcccsso..."],
+    "fierce": ["..ooo......ooo..", "..olo......olo..", "..olo......oso..", "..ollloooocsso.."],
+    "stubborn": ["................", ".oooooooooooooo.", ".ollllccckcccso.", "..oosscckcssoo.."],
+    "showoff": ["......oooo......", ".......lo.......", ".......lo.......", "...ollllccsso..."],
+    "dreamy": ["....oo..........", "...olloooo......", "..olllccclooo...", "..osscccccccso.."],
+}
+BOWL = ["..olc.cccc.cso..", "..oc........so..", "................", "g..............g", "b.o..........o.b", "..oo........so..", "..olcc.ccccsso..", "...olckccssso...", "g..ooossssooo..g",
+        "b....oooooo....b", "...g........g...", "...b...gg...b..."]
+LIGHT = ["................"] * 4 + [".....m....m.....", "....wwwwwwww....", "...wwwwwwwwwm...", "...wwwwwwwwwm...", "...wwwwwwwwmm...", "....wwwwwwmm....", "......m........."] + ["................"] * 5
+FACE = ["................"] * 6 + ["....gk....gk....", "....kk....kk....", "....kk....kk...."] + ["................"] * 7
 
 
 def vessel():
@@ -236,9 +243,10 @@ def main():
     save(halo(), "entity/halo.png")
     save(icon(SEALED, PALETTE), "item/the_eleventh_sealed.png")
     save(vessel(), "block/the_eleventh_vessel.png")
-    save(icon(SHELL, PALETTE), "item/the_eleventh_shell.png")
+    for name, lid in LIDS.items():
+        save(icon(lid + BOWL, PALETTE), f"item/the_eleventh_{name}.png")
     save(icon(LIGHT, PALETTE), "item/the_eleventh_light.png")
-    save(icon(FACE, PALETTE), "item/the_eleventh_face.png")
+    save(icon(FACE, {**PALETTE, "g": GLINT}), "item/the_eleventh_face.png")
 
 
 if __name__ == "__main__":

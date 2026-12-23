@@ -103,8 +103,9 @@ public final class Mind {
         return best;
     }
 
+    /** Whether it has the idea of a thing: it saw it done, or puzzled it out. It will try anything, idea or no idea. */
     boolean knows(Skill s) {
-        return watched[s.ordinal()] >= Skill.WATCHES || s == Skill.FIGHT && nature == Nature.FIERCE;
+        return watched[s.ordinal()] > 0 || s == Skill.FIGHT && nature == Nature.FIERCE;
     }
 
     int stage(Skill s) {

@@ -71,14 +71,15 @@ final class CompanionGameTests {
         // Never in a client: the instances can't be loaded there, and no world would open.
         if (!FMLEnvironment.getDist().isDedicatedServer() || !System.getProperty("neoforge.enabledGameTestNamespaces", "").contains(DarkTorchMod.MODID)) return;
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("eleventh"));
-        add(event, env, "hatches_at_the_third_crack", 100, CompanionGameTests::hatches);
-        add(event, env, "learns_at_the_third_watch", 100, CompanionGameTests::learns);
+        add(event, env, "hatches_when_it_is_put_on", 400, CompanionGameTests::hatches);
+        add(event, env, "goes_in_when_the_relic_comes_off", 200, CompanionGameTests::worn);
+        add(event, env, "gets_the_idea_from_seeing_it_once", 300, CompanionGameTests::learns);
         add(event, env, "brings_the_wood_it_was_asked_for", 700, CompanionGameTests::brings);
         add(event, env, "brings_as_many_as_it_was_asked_for", 900, CompanionGameTests::counts);
         add(event, env, "remembers_a_second_order_through_a_fright", 900, CompanionGameTests::remembers);
         add(event, env, "stays_and_lights_when_told", 300, CompanionGameTests::obeys);
         add(event, env, "comes_back_with_its_owner", 400, CompanionGameTests::returns);
-        add(event, env, "asks_when_it_does_not_know_how", 100, CompanionGameTests::asks);
+        add(event, env, "works_out_what_it_was_never_shown", 700, CompanionGameTests::puzzles);
         add(event, env, "tells_a_tree_from_a_cabin", 100, CompanionGameTests::cabin);
         add(event, env, "breaks_nothing_it_is_refused", 300, CompanionGameTests::refused);
         add(event, env, "replants_what_it_harvests", 400, CompanionGameTests::replants);
@@ -157,13 +158,14 @@ final class CompanionGameTests {
         relic.set(Companion.VESSEL.get(), new Vessel(id, 0));
         p.setItemInHand(InteractionHand.OFF_HAND, relic);
         Eleventh pet = CompanionEvents.callOut(p, id, p.getEyePosition().add(0, 0, 1), false);
+        pet.settle();
         // Never the same "no" twice, so after this it won't say no.
         pet.mind().refusedLast = true;
         return pet;
     }
 
     private static void teach(Eleventh pet, Skill s) {
-        pet.mind().watched[s.ordinal()] = Skill.WATCHES;
+        pet.mind().watched[s.ordinal()] = 1;
     }
 
     private static void say(Eleventh pet, ServerPlayer p, String line) {
@@ -195,32 +197,56 @@ final class CompanionGameTests {
     static void hatches(GameTestHelper h) {
         ServerPlayer p = player(h);
         ItemStack relic = new ItemStack(Companion.ITEM.get());
+        relic.set(Companion.SEALED.get(), new Companion.Sealed(h.getLevel().getGameTime() + 50, ""));
         p.setItemInHand(InteractionHand.MAIN_HAND, relic);
         relic.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+        check(h, Companion.worn(p).isEmpty(), "nothing should answer from a silent one");
+        relic.remove(Companion.SEALED.get());
         relic.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
-        check(h, !relic.has(Companion.VESSEL.get()), "two cracks shouldn't open it");
-        relic.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
-        Vessel v = Companion.equipped(p).get(Companion.VESSEL.get());
-        check(h, v != null, "the third crack should hatch it");
-        check(h, Relics.isWorn(p, Companion.ITEM.get()) && p.getMainHandItem().isEmpty(), "and put it on, so it stays out when you take up a tool");
+        check(h, Relics.isWorn(p, Companion.ITEM.get()) && p.getMainHandItem().isEmpty(), "using it should put it on");
+        Vessel v = Companion.worn(p).get(Companion.VESSEL.get());
+        check(h, v != null, "and once it's on, somebody should be in it");
         Eleventh pet = CompanionEvents.body(v.id());
-        check(h, pet != null && pet.isOwner(p), "it should be out, and its hatcher's");
+        check(h, pet != null && pet.isOwner(p), "who should be out, and its wearer's");
         check(h, pet.nature().ordinal() == v.nature(), "the relic should show the nature it hatched with");
-        done(h, p);
+        check(h, pet.doingNow().startsWith("ARRIVE"), "and come in a swirl");
+        h.succeedWhen(() -> check(h, pet.doingNow().startsWith("FOLLOW"), "it should wake and settle beside its owner; it is at " + pet.doingNow()));
+    }
+
+    /** Taken off, it whirls back in; put on again, it's the same one. */
+    static void worn(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        ItemStack relic = new ItemStack(Companion.ITEM.get());
+        p.setItemInHand(InteractionHand.MAIN_HAND, relic);
+        relic.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+        Vessel v = Companion.worn(p).get(Companion.VESSEL.get());
+        Eleventh pet = CompanionEvents.body(v.id());
+        ItemStack off = Companion.worn(p).copy();
+        p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        p.removeData(net.neoforged.neoforge.registries.NeoForgeRegistries.ATTACHMENT_TYPES.getValue(DarkTorchMod.id("relics")));
+        h.runAfterDelay(40, () -> {
+            check(h, pet.isRemoved() && CompanionEvents.body(v.id()) == null, "with the relic off it should go in; it is at " + pet.doingNow());
+            p.setItemInHand(InteractionHand.MAIN_HAND, off);
+            off.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+            Eleventh again = CompanionEvents.body(v.id());
+            check(h, again != null && again.mind() == pet.mind(), "and put on again it should be the same one");
+            done(h, p);
+        });
     }
 
     static void learns(GameTestHelper h) {
         ServerPlayer p = player(h);
         Eleventh pet = out(h, p);
-        for (int i = 0; i < 3; i++) {
-            check(h, !pet.mind().knows(Skill.CHOP), "it shouldn't know how after " + i);
-            BlockPos log = new BlockPos(i, 1, 3);
+        h.runAfterDelay(50, () -> {
+            check(h, !pet.mind().knows(Skill.CHOP), "it shouldn't know how yet");
+            BlockPos log = new BlockPos(1, 1, 3);
             h.setBlock(log, Blocks.OAK_LOG);
             p.gameMode.destroyBlock(h.absolutePos(log));
-        }
-        check(h, pet.mind().knows(Skill.CHOP), "it should have learned from the third log");
-        check(h, pet.mind().friendship(p.getUUID(), p.getUUID()) > Mind.OWNER_START, "learning together should bring them closer");
-        done(h, p);
+            h.succeedWhen(() -> {
+                check(h, pet.mind().knows(Skill.CHOP), "seeing it done once should be enough; it is at " + pet.doingNow());
+                check(h, pet.mind().friendship(p.getUUID(), p.getUUID()) > Mind.OWNER_START, "and bring them closer");
+            });
+        });
     }
 
     static void brings(GameTestHelper h) {
@@ -299,6 +325,7 @@ final class CompanionGameTests {
         Vec3 near = h.absoluteVec(new Vec3(1.5, 1, 9.5));
         again.snapTo(near.x, near.y, near.z, 0, 0);
         Eleventh pet = CompanionEvents.callOut(again, v.id(), near.add(0, 1, 1), false);
+        pet.settle();
         say(pet, again, "your name is Pip");
         say(pet, again, "please get my things");
         h.succeedWhen(() -> {
@@ -307,15 +334,14 @@ final class CompanionGameTests {
         });
     }
 
-    static void asks(GameTestHelper h) {
+    static void puzzles(GameTestHelper h) {
         ServerPlayer p = player(h);
         Eleventh pet = out(h, p);
         oak(h, 1, 8);
         say(pet, p, "get me some oak");
-        check(h, pet.bubble() == Bubble.ITEM_WHAT && pet.picture().is(Items.OAK_LOG), "it should wonder about the log");
-        h.runAfterDelay(60, () -> {
-            check(h, logs(h, 1, 8) == 5, "and leave the tree alone");
-            done(h, p);
+        check(h, pet.picture().is(Items.OAK_LOG), "it should be thinking of the log");
+        h.succeedWhen(() -> {
+            check(h, pet.mind().knows(Skill.CHOP) && pet.mind().jobs[Skill.CHOP.ordinal()] == 1, "never shown, it should work it out and bring some; it is at " + pet.doingNow());
         });
     }
 
@@ -629,7 +655,7 @@ final class CompanionGameTests {
                 say(pet, p, "little one could you possibly chuck us a bit of that brown stuff");
                 answered(h, pet, 100, () -> {
                     try {
-                        check(h, pet.bubble() == Bubble.ITEM_WHAT && pet.picture().is(Items.OAK_LOG), "being asked for a thing goes the usual way: " + pet.bubble());
+                        check(h, pet.bubble() == Bubble.ITEM && pet.picture().is(Items.OAK_LOG), "being asked for a thing goes the usual way: " + pet.bubble());
                         check(h, ClaudeMind.word("obey me now").isEmpty() && ClaudeMind.word("Moon!").equals("Moon"), "one word at most");
                         reply.set("not what was agreed");
                         say(pet, p, "little one blah wibble");
