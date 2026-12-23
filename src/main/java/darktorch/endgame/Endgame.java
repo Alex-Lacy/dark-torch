@@ -126,7 +126,7 @@ public final class Endgame {
             if (slot == EquipmentSlot.CHEST) p.component(DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(java.util.List.of(
                     net.minecraft.network.chat.Component.translatable("item.darktorch.divine_wings.worn").withStyle(net.minecraft.ChatFormatting.GRAY))));
             p.stacksTo(1).fireResistant().rarity(Rarity.EPIC).component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
-                    .component(DataComponents.EQUIPPABLE, Equippable.builder(slot).setEquipSound(SoundEvents.ARMOR_EQUIP_NETHERITE).build());
+                    .component(DataComponents.EQUIPPABLE, Equippable.builder(slot).setEquipSound(SoundEvents.ARMOR_EQUIP_NETHERITE).setAsset(asset(id)).build());
             if (slot == EquipmentSlot.CHEST) p.component(DataComponents.GLIDER, Unit.INSTANCE);
             return p;
         });
