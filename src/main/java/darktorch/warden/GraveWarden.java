@@ -678,7 +678,7 @@ public class GraveWarden extends Monster {
             if (actionTicks < THROW_RELEASE) return;
             WardenScythe scythe = GraveWardens.WARDEN_SCYTHE.get().create(level, EntitySpawnReason.TRIGGERED);
             if (scythe == null) { setAction(IDLE); return; }
-            scythe.launch(this, mark.getBoundingBox().getCenter());
+            scythe.launch(this, aim(mark));
             level.addFreshEntity(scythe);
             entityData.set(DATA_ARMED, false);
             sound(level, SoundEvents.TRIDENT_THROW.value(), 3f, 0.5f);
@@ -690,6 +690,15 @@ public class GraveWarden extends Monster {
             throwCd = THROW_COOLDOWN;
             setAction(IDLE);
         }
+    }
+
+    /** At someone on the ground: straight at them, so stepping aside works. At someone in the air: at where they'll be when it gets there. */
+    private Vec3 aim(ServerPlayer mark) {
+        Vec3 at = mark.getBoundingBox().getCenter();
+        if (!airborne(mark)) return at;
+        Vec3 moving = mark.getKnownMovement(), hand = hand(), ahead = at;
+        for (int i = 0; i < 4; i++) ahead = at.add(moving.scale(Math.min(ahead.distanceTo(hand), WardenScythe.RANGE) / WardenScythe.SPEED));
+        return ahead;
     }
 
     /** The hand the scythe leaves from and comes back to. */

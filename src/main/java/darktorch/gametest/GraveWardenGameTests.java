@@ -301,11 +301,14 @@ final class GraveWardenGameTests {
         GameTestHelper helper = y.helper;
         GraveWarden w = y.warden();
         w.setHealth(w.getMaxHealth() * 0.3f);
-        ServerPlayer near = y.player(-3, 0, 0), flier = y.player(0, 3, 7);
+        ServerPlayer near = y.player(-3, 0, 0), flier = y.player(-4, 3, 7);
         double[] far = {0};
         helper.onEachTick(() -> {
             if (!flier.isRemoved() && !Grounding.grounded(flier) && flier.getHealth() == 500) {
-                flier.setPos(y.spot(0, 3, 7));
+                // Gliding across, a quarter of a block a tick: only a throw aimed ahead of them hits.
+                Vec3 glide = new Vec3(0.25, 0, 0);
+                flier.setPos(w.action() == GraveWarden.THROW ? flier.position().add(glide) : y.spot(-4, 3, 7));
+                flier.setKnownMovement(w.action() == GraveWarden.THROW ? glide : Vec3.ZERO);
                 flier.getAbilities().mayfly = flier.getAbilities().flying = true;
             }
             for (WardenScythe s : y.level.getEntitiesOfClass(WardenScythe.class, AABB.of(y.box()).inflate(4))) far[0] = Math.max(far[0], s.flown());
