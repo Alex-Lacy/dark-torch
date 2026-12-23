@@ -77,7 +77,7 @@ final class GevurahGameTests {
 
     private static void pierces(GameTestHelper helper) {
         BlockPos at = new BlockPos(1, 0, 1);
-        helper.setBlock(at, AbyssBlocks.BLADE.get().defaultBlockState().setValue(BladeBlock.TIP, true));
+        helper.setBlock(at, BladeBlock.of(AbyssBlocks.BLADE.get().defaultBlockState(), 0b0011));
         var pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, new BlockPos(1, 1, 1));
         var level = helper.getLevel();
         BlockPos real = helper.absolutePos(at);

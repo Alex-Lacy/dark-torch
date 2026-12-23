@@ -629,21 +629,30 @@ write(D / 'tags/item/emberwood_logs.json', {'values': [NS + 'emberwood_log', NS 
 wood('emberwood')
 
 
-def slip(x0, y0, x1, y1):
-    """A piece of a blade, two pixels thick, with its texture where it would be on a whole one."""
-    faces = {f: {'uv': [x0, 16 - y1, x1, 16 - y0], 'texture': '#blade'} for f in ('north', 'south')}
-    faces |= {f: {'uv': [0, 16 - y1, 2, 16 - y0], 'texture': '#blade'} for f in ('west', 'east')} | {f: {'uv': [x0, 0, x1, 2], 'texture': '#blade'} for f in ('up', 'down')}
-    return {'from': [x0, y0, 7], 'to': [x1, y1, 9], 'faces': faces}
+def corner(k, faces):
+    """One half-size corner of a block (1 is east, 2 is up, 4 is south) with some of its faces, textured by where it is in the block."""
+    x, y, z = (k & 1) * 8, (k >> 1 & 1) * 8, (k >> 2) * 8
+    uv = {'north': [8 - x, 8 - y, 16 - x, 16 - y], 'south': [x, 8 - y, x + 8, 16 - y], 'east': [8 - z, 8 - y, 16 - z, 16 - y], 'west': [z, 8 - y, z + 8, 16 - y], 'up': [x, z, x + 8, z + 8], 'down': [x, 8 - z, x + 8, 16 - z]}
+    return {'from': [x, y, z], 'to': [x + 8, y + 8, z + 8], 'faces': {f: {'uv': uv[f], 'texture': '#honed' if f == 'up' or not out else '#blade'} | ({'cullface': f} if out else {}) for f, out in faces.items()}}
 
 
-for b in ('blade', 'quartz_blade'):
-    tex = {'textures': {'particle': TEX + b, 'blade': TEX + b}}
-    whole = model(b, {'parent': MC + 'block', **tex, 'elements': [slip(0, 0, 16, 16)]})
-    point = model(b + '_tip', {'parent': MC + 'block', **tex, 'elements': [slip(k, k * 2 - (2 if k else 0), 16 - k, k * 2 + 2 if k < 7 else 16) for k in range(8)]})
-    state(b, {'variants': {f'axis={a},tip={t}': {'model': m, **({'y': 90} if a == 'z' else {})} for a in 'xz' for t, m in (('false', whole), ('true', point))}})
-    item(b, point)
+# A blade is built of the corners it has. The faces inside the block only show where the next corner is missing, and they're the honed ones.
+ENDS = {'west': (1, 0), 'east': (1, 1), 'down': (2, 0), 'up': (2, 1), 'north': (4, 0), 'south': (4, 1)}
+CORNERS = [('upper_' if k & 2 else 'lower_') + ('south' if k & 4 else 'north') + ('east' if k & 1 else 'west') for k in range(8)]
+for b in ('blade', 'honed_blade', 'quartz_blade'):
+    head = {'parent': MC + 'block', 'textures': {'particle': TEX + b, 'blade': TEX + b, 'honed': TEX + 'honed_blade'}}
+    parts = []
+    for k, name in enumerate(CORNERS):
+        out = {f: bool(k & bit) == bool(end) for f, (bit, end) in ENDS.items()}
+        parts.append({'when': {name: 'true'}, 'apply': {'model': model(f'{b}/{name}', {**head, 'elements': [corner(k, {f: True for f in out if out[f]})]})}})
+        for f in out:
+            if not out[f]:
+                parts.append({'when': {name: 'true', CORNERS[k ^ ENDS[f][0]]: 'false'}, 'apply': {'model': model(f'{b}/{name}_{f}', {**head, 'elements': [corner(k, {f: False})]})}})
+    state(b, {'multipart': parts})
+    shard = lambda x0, y0, z0, x1, y1, z1: {'from': [x0, y0, z0], 'to': [x1, y1, z1], 'faces': {f: {'texture': '#honed' if f in ('up', 'east', 'west') else '#blade'} for f in ENDS}}
+    item(b, model(b + '_item', {**head, 'elements': [shard(3, 0, 7, 13, 8, 9), shard(5, 0, 6, 11, 11, 10), shard(5, 8, 7, 11, 13, 9), shard(7, 11, 6.5, 9, 16, 9.5)]}))
     named(b, pickaxe)
-drops('blade', {'type': 'minecraft:item', 'name': 'minecraft:iron_nugget', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 0, 'max': 2}}})
+for b in ('blade', 'honed_blade'): drops(b, {'type': 'minecraft:item', 'name': 'minecraft:iron_nugget', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 0, 'max': 2}}})
 drops('quartz_blade', {'type': 'minecraft:item', 'name': 'minecraft:quartz', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 1, 'max': 3}}})
 side = {f: {'uv': [1, 5, 15, 16], 'texture': '#front' if f == 'north' else '#side'} for f in ('north', 'south', 'west', 'east')}
 m = model('blood_chest', {'parent': MC + 'block', 'textures': {'particle': TEX + 'blood_chest_side', 'side': TEX + 'blood_chest_side', 'front': TEX + 'blood_chest_front', 'top': TEX + 'blood_chest_top', 'spike': TEX + 'blood_spike'}, 'elements': [

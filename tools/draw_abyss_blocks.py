@@ -847,10 +847,13 @@ def gevurah():
     save('slag', heap)
 
     # hammered iron with the grain running up it
-    flat = grain(STEEL[1:5], 512, (3, 1, 1, 2, 1, 0, 1, 1, 2, 1, 0, 1, 1, 2, 1, 3), (3, 4, 5, 7))
-    for y in range(S): put(flat, 0, y, STEEL[4 if y % 5 == 0 else 2]); put(flat, 15, y, STEEL[4 if y % 7 == 3 else 2])
-    for x, y in scatter(513, 5, 5): put(flat, x, y, STEEL[0])
+    flat = grain(STEEL[1:4], 512, (1, 1, 1, 0, 1, 1, 1, 1, 2, 1, 1, 0, 1, 1, 1, 2), (5, 7, 9, 16))
+    for x, y in scatter(513, 2, 7): put(flat, x, y, STEEL[1])
     save('blade', flat)
+    # where it was ground to an edge: the same metal, brighter
+    honed = grain(STEEL[2:5], 515, (1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 1, 2, 1, 1, 1, 1), (5, 7, 9, 16))
+    for x, y in scatter(516, 6, 4): put(honed, x, y, STEEL[1])
+    save('honed_blade', honed)
     vein = flat.copy()
     for path in (((4, 0), (4, 1), (5, 2), (5, 3), (6, 4), (6, 5), (6, 6), (7, 7), (8, 8), (8, 9), (8, 10), (9, 11), (9, 12), (10, 13), (10, 14), (4, 15)), ((9, 3), (9, 4), (8, 5), (8, 6)), ((5, 9), (5, 10), (6, 11), (6, 12), (7, 12)), ((11, 7), (11, 8), (12, 9))):
         for k, (x, y) in enumerate(path):

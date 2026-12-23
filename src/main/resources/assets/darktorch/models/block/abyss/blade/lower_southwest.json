@@ -1,0 +1,54 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "darktorch:block/abyss/blade",
+  "blade": "darktorch:block/abyss/blade",
+  "honed": "darktorch:block/abyss/honed_blade"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    8
+   ],
+   "to": [
+    8,
+    8,
+    16
+   ],
+   "faces": {
+    "west": {
+     "uv": [
+      8,
+      8,
+      16,
+      16
+     ],
+     "texture": "#blade",
+     "cullface": "west"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      8,
+      8
+     ],
+     "texture": "#blade",
+     "cullface": "down"
+    },
+    "south": {
+     "uv": [
+      0,
+      8,
+      8,
+      16
+     ],
+     "texture": "#blade",
+     "cullface": "south"
+    }
+   }
+  }
+ ]
+}

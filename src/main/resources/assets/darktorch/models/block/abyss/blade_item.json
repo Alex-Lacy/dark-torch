@@ -1,0 +1,138 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "darktorch:block/abyss/blade",
+  "blade": "darktorch:block/abyss/blade",
+  "honed": "darktorch:block/abyss/honed_blade"
+ },
+ "elements": [
+  {
+   "from": [
+    3,
+    0,
+    7
+   ],
+   "to": [
+    13,
+    8,
+    9
+   ],
+   "faces": {
+    "west": {
+     "texture": "#honed"
+    },
+    "east": {
+     "texture": "#honed"
+    },
+    "down": {
+     "texture": "#blade"
+    },
+    "up": {
+     "texture": "#honed"
+    },
+    "north": {
+     "texture": "#blade"
+    },
+    "south": {
+     "texture": "#blade"
+    }
+   }
+  },
+  {
+   "from": [
+    5,
+    0,
+    6
+   ],
+   "to": [
+    11,
+    11,
+    10
+   ],
+   "faces": {
+    "west": {
+     "texture": "#honed"
+    },
+    "east": {
+     "texture": "#honed"
+    },
+    "down": {
+     "texture": "#blade"
+    },
+    "up": {
+     "texture": "#honed"
+    },
+    "north": {
+     "texture": "#blade"
+    },
+    "south": {
+     "texture": "#blade"
+    }
+   }
+  },
+  {
+   "from": [
+    5,
+    8,
+    7
+   ],
+   "to": [
+    11,
+    13,
+    9
+   ],
+   "faces": {
+    "west": {
+     "texture": "#honed"
+    },
+    "east": {
+     "texture": "#honed"
+    },
+    "down": {
+     "texture": "#blade"
+    },
+    "up": {
+     "texture": "#honed"
+    },
+    "north": {
+     "texture": "#blade"
+    },
+    "south": {
+     "texture": "#blade"
+    }
+   }
+  },
+  {
+   "from": [
+    7,
+    11,
+    6.5
+   ],
+   "to": [
+    9,
+    16,
+    9.5
+   ],
+   "faces": {
+    "west": {
+     "texture": "#honed"
+    },
+    "east": {
+     "texture": "#honed"
+    },
+    "down": {
+     "texture": "#blade"
+    },
+    "up": {
+     "texture": "#honed"
+    },
+    "north": {
+     "texture": "#blade"
+    },
+    "south": {
+     "texture": "#blade"
+    }
+   }
+  }
+ ]
+}

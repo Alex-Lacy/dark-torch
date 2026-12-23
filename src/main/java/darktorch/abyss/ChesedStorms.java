@@ -177,7 +177,7 @@ public final class ChesedStorms {
         if (!AbyssRules.ready(level, BlockPos.containing(s.x, s.top, s.z))) return;
         int ground = landing(level, s);
         BlockPos on = BlockPos.containing(s.x, ground, s.z);
-        // In a circle someone has called a storm to, no rod works, and bread falls twice as often.
+        // In a circle someone has called a storm to, no rod works.
         Vec3 v = Slabs.virtual(new Vec3(s.x, ground + 1, s.z));
         boolean called = AbyssLight.map(level).raging(level.getGameTime(), v.x, v.y, v.z);
         BlockPos rod = called ? null : rod(level, on, s.top);
@@ -202,7 +202,7 @@ public final class ChesedStorms {
         if (water) for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(on).inflate(8), LivingEntity::isAlive))
             if (!level.getFluidState(e.blockPosition()).isEmpty()) jolt(level, e, 5);
         if (land) through(level, on);
-        if (s.storm && land && !hit && level.getRandom().nextInt(called ? 30 : 60) == 0) manna(level, on.above());
+        if (s.storm && land && !hit && level.getRandom().nextInt(60) == 0) manna(level, on.above());
     }
 
     /** The charge runs down through wet stone and off the island's underside, and jumps from any ore it meets on the way. */
@@ -289,6 +289,8 @@ public final class ChesedStorms {
     private static final Map<UUID, BlockPos> CALLERS = new HashMap<>();
     /** How long a called storm lasts, and how long before the same circle will call another. */
     private static final int RAGES = 2400, HOUR = 72_000;
+    /** The chance each tick, at its height, of a bolt round the circle and of one inside it. */
+    private static final double ROUND = 0.13, WITHIN = 0.035;
 
     /** Someone touches a circle's rod with a shard. Whether it was a circle's rod, and whether anything came of it. */
     static net.minecraft.world.InteractionResult call(ServerPlayer p, BlockPos rod) {
@@ -322,9 +324,36 @@ public final class ChesedStorms {
     /** Stepping out of the circle ends the storm you called to it. */
     private static void stands(ServerLevel level, AbyssMap map, ServerPlayer p) {
         BlockPos rod = CALLERS.get(p.getUUID());
-        if (rod == null || p.isAlive() && Math.hypot(p.getX() - rod.getX() - 0.5, p.getZ() - rod.getZ() - 0.5) < 6.5 && Math.abs(p.getY() - rod.getY()) < 8) return;
+        if (rod == null) return;
+        Vec3 v = Slabs.virtual(Vec3.atCenterOf(rod));
+        if (!map.raging(level.getGameTime(), v.x, v.y, v.z)) {
+            CALLERS.remove(p.getUUID());
+            return;
+        }
+        if (p.isAlive() && Math.hypot(p.getX() - rod.getX() - 0.5, p.getZ() - rod.getZ() - 0.5) < 6.5 && Math.abs(p.getY() - rod.getY()) < 8) {
+            pour(level, rod);
+            return;
+        }
         CALLERS.remove(p.getUUID());
         rage(level, map, rod, level.getGameTime() - 1);
+    }
+
+    /**
+     * What a called storm throws besides its volleys: bolt after bolt all round the circle, and one inside it every couple of seconds.
+     * It builds for the first ten seconds. The ones inside are never aimed at anybody, so there's always somewhere to stand.
+     */
+    private static void pour(ServerLevel level, BlockPos rod) {
+        RandomSource r = level.getRandom();
+        double x = rod.getX() + 0.5, z = rod.getZ() + 0.5, top = rod.getY() + 34, swell = Math.clamp((level.getGameTime() - RESTS.getOrDefault(rod, 0L) + HOUR) / 200.0, 0.3, 1);
+        if (r.nextDouble() < swell * ROUND) {
+            double a = r.nextDouble() * Math.PI * 2, d = 8 + 10 * Math.sqrt(r.nextDouble());
+            COMING.computeIfAbsent(level, l -> new ArrayList<>()).add(new Strike(x + Math.cos(a) * d, top, z + Math.sin(a) * d, level.getGameTime() + WARNING, false));
+        }
+        if (r.nextDouble() < swell * WITHIN) {
+            double a = r.nextDouble() * Math.PI * 2, d = 5 * Math.sqrt(r.nextDouble()), sx = x + Math.cos(a) * d, sz = z + Math.sin(a) * d;
+            for (ServerPlayer q : level.players()) if (Math.hypot(q.getX() - sx, q.getZ() - sz) < 3.2) return;
+            aim(level, sx, top, sz, true);
+        }
     }
 
     // ---- Rain ----

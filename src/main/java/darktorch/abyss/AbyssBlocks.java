@@ -183,8 +183,9 @@ public final class AbyssBlocks {
     public static final DeferredBlock<BrimstoneBlock> BRIMSTONE = block("brimstone", BrimstoneBlock::new, p -> p.mapColor(MapColor.CRIMSON_NYLIUM).strength(1.2f).requiresCorrectToolForDrops().sound(SoundType.BASALT));
     /** What a forge leaves. It digs fast and falls like gravel. */
     public static final DeferredBlock<ColoredFallingBlock> SLAG = block("slag", p -> new ColoredFallingBlock(new net.minecraft.util.ColorRGBA(0xFF1B1817), p), p -> p.mapColor(MapColor.COLOR_BLACK).strength(0.4f).sound(SoundType.GRAVEL));
-    public static final DeferredBlock<BladeBlock> BLADE = block("blade", BladeBlock::new, p -> p.mapColor(MapColor.METAL).strength(2f, 6f).requiresCorrectToolForDrops().noOcclusion().sound(SoundType.IRON)),
-            QUARTZ_BLADE = block("quartz_blade", BladeBlock::new, p -> p.mapColor(MapColor.METAL).strength(2.4f, 6f).requiresCorrectToolForDrops().noOcclusion().sound(SoundType.IRON));
+    public static final DeferredBlock<BladeBlock> BLADE = block("blade", BladeBlock::new, p -> p.mapColor(MapColor.METAL).strength(2f, 6f).requiresCorrectToolForDrops().sound(SoundType.IRON)),
+            HONED_BLADE = block("honed_blade", BladeBlock::new, p -> p.mapColor(MapColor.METAL).strength(2f, 6f).requiresCorrectToolForDrops().sound(SoundType.IRON)),
+            QUARTZ_BLADE = block("quartz_blade", BladeBlock::new, p -> p.mapColor(MapColor.METAL).strength(2.4f, 6f).requiresCorrectToolForDrops().sound(SoundType.IRON));
     public static final DeferredBlock<RotatedPillarBlock> EMBERWOOD_LOG = log("emberwood_log", MapColor.COLOR_BLACK), STRIPPED_EMBERWOOD_LOG = log("stripped_emberwood_log", MapColor.COLOR_RED);
     public static final DeferredBlock<Block> EMBERWOOD_PLANKS = planks("emberwood", MapColor.COLOR_RED);
     /** No lid and no key: a spike. Never broken, only paid. */
