@@ -23,8 +23,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** The built things of the Abyss: what stands in the level middle of an island. Each chunk builds the part inside it. */
 final class AbyssSites {
-    /** How far apart the blades of a field stand. */
-    private static final int LANE = 5;
+    /** How far apart the swords of a field stand. */
+    private static final int LANE = 6;
 
     private AbyssSites() {}
 
@@ -496,96 +496,123 @@ final class AbyssSites {
     }
 
     /**
-     * Where swords came down: a few as tall as towers, and between them every size of blade, each at its own angle.
-     * Some have snapped, and the pieces lie beside them. Lanes run between, one or two blocks wide.
+     * Where an army of giants left its swords. Most stand point down with the guard and grip in the air; some stand point up,
+     * some have snapped, and a few lie where they fell. Lanes run between them, and two or three are as tall as towers.
      */
     private static void blades(Site s) {
         int far = (int) (s.i.r() * 1.25);
         List<double[]> great = new ArrayList<>();
-        for (int k = 0, n = 2 + (int) (AbyssMap.unit(s.i.hash(), 60) * 3); k < n; k++) {
-            double a = (k + 0.6 * s.roll(k, 0, 60)) / n * Math.PI * 2, d = s.i.r() * (0.15 + 0.5 * s.roll(k, 1, 60));
+        for (int k = 0, n = 2 + (int) (AbyssMap.unit(s.i.hash(), 60) * 2); k < n; k++) {
+            double a = (k + 0.6 * s.roll(k, 0, 60)) / n * Math.PI * 2, d = s.i.r() * (0.2 + 0.4 * s.roll(k, 1, 60));
             double[] at = {s.x + 0.5 + Math.cos(a) * d, s.z + 0.5 + Math.sin(a) * d};
             great.add(at);
-            blade(s, k, 1, at[0], at[1], 18 + 8 * s.roll(k, 2, 60), 2.4 + 0.8 * s.roll(k, 3, 60), 1, 0.06 + 0.18 * s.roll(k, 5, 60));
+            sword(s, k, 1, at[0], at[1], 18 + 7 * s.roll(k, 2, 60), 1.75 + 0.5 * (int) (s.roll(k, 3, 60) * 2), 0.05 + 0.2 * s.roll(k, 5, 60), Pose.STANDS);
         }
         for (int gx = -far / LANE; gx <= far / LANE; gx++)
             for (int gz = -far / LANE; gz <= far / LANE; gz++) {
                 double x = s.x + (gx + 0.2 + 0.6 * s.roll(gx, gz, 61)) * LANE, z = s.z + (gz + 0.2 + 0.6 * s.roll(gx, gz, 62)) * LANE;
                 // They stand thick in places and leave clearings in others, and keep back from the great ones.
-                if (s.roll(gx, gz, 63) > 0.35 + 0.9 * AbyssMap.noise(s.i.hash() + 63, x / 14, z / 14) || great.stream().anyMatch(g -> Math.hypot(g[0] - x, g[1] - z) < 5)) continue;
-                double size = Math.pow(s.roll(gx, gz, 64), 1.7);
-                blade(s, gx, 100 + gz, x, z, 5 + 8 * size, 1 + 0.7 * size + 0.3 * s.roll(gx, gz, 65), 0.5, 0.45 * Math.pow(s.roll(gx, gz, 66), 1.6));
+                if (s.roll(gx, gz, 63) > 0.3 + 0.9 * AbyssMap.noise(s.i.hash() + 63, x / 14, z / 14) || great.stream().anyMatch(g -> Math.hypot(g[0] - x, g[1] - z) < 6)) continue;
+                double size = Math.pow(s.roll(gx, gz, 64), 1.6), how = s.roll(gx, gz, 65);
+                sword(s, gx, 100 + gz, x, z, 6 + 7 * size, size < 0.35 ? 0.75 : 1.25, 0.42 * s.roll(gx, gz, 66), how < 0.62 ? Pose.STANDS : how < 0.76 ? Pose.POINTS : how < 0.89 ? Pose.SNAPPED : Pose.LIES);
             }
     }
 
-    /** One blade, driven in at x, z: how long, half how wide and how thick, and how far it leans, in radians. */
-    private static void blade(Site s, int a, int c, double x, double z, double length, double wide, double thick, double lean) {
-        double reach = length + 4;
+    private enum Pose { STANDS, POINTS, SNAPPED, LIES }
+
+    /** One sword at x, z: how much of the blade shows, half how wide it is, and how far it leans, in radians. */
+    private static void sword(Site s, int a, int c, double x, double z, double shows, double wide, double lean, Pose pose) {
+        double reach = shows * 1.5 + 8;
         if (x < s.b.vx - reach || x > s.b.vx + 16 + reach || z < s.b.vz - reach || z > s.b.vz + 16 + reach) return;
         int[] foot = AbyssMap.column(s.i, x, z);
         if (foot == null || foot[1] > foot[0] - 2) return;
-        // Its flat faces one of four ways, and it leans along its own edge, so it stays a clean slab of metal however it stands.
-        double turn = (int) (s.roll(a, c, 67) * 4) * Math.PI / 2, way = turn + (s.roll(a, c, 68) - 0.5) * 0.3;
-        x = Math.floor(x * 2) / 2;
-        z = Math.floor(z * 2) / 2;
-        boolean rich = s.roll(a, c, 69) < 0.45, snapped = s.roll(a, c, 70) < 0.2;
-        double left = snapped ? length * (0.35 + 0.25 * s.roll(a, c, 71)) : length;
-        Vec3 up = new Vec3(Math.sin(lean) * Math.cos(way), Math.cos(lean), Math.sin(lean) * Math.sin(way));
-        steel(s, new Vec3(x, foot[0] + 1, z), up, turn, -2, left, length, wide, thick, rich);
-        if (snapped) {
-            // The rest of it lies where it fell, flat side down.
-            double out = 1.5 + wide + s.roll(a, c, 72) * 2, lx = x + Math.cos(way) * out, lz = z + Math.sin(way) * out;
-            int[] under = AbyssMap.column(s.i, lx, lz);
-            double fell = way + (s.roll(a, c, 73) - 0.5) * 1.4;
-            if (under != null) steel(s, new Vec3(lx, under[0] + 1.2 + thick * 0.4, lz).subtract(new Vec3(Math.cos(fell), 0.05, Math.sin(fell)).scale(left)), new Vec3(Math.cos(fell), 0.05, Math.sin(fell)), Double.NaN, left, length, length, wide, thick, rich);
+        // Its flat one of four ways, leaning along its own edge, so it stays a clean slab of steel however it stands.
+        double turn = (int) (s.roll(a, c, 67) * 4) * Math.PI / 2, cos = Math.round(Math.cos(turn)), sin = Math.round(Math.sin(turn));
+        x = Math.floor(x) + 0.25;
+        z = Math.floor(z) + 0.25;
+        boolean rich = s.roll(a, c, 69) < 0.45;
+        Vec3 up = new Vec3(Math.sin(lean) * cos, Math.cos(lean), Math.sin(lean) * sin), face = new Vec3(-sin, 0, cos), at = new Vec3(x, foot[0] + 1, z);
+        double sunk = 2.5 + wide * 2;
+        switch (pose) {
+            case STANDS -> steel(s, at.subtract(up.scale(sunk)), up, face, 0, 99, shows + sunk, wide, rich);
+            case POINTS -> steel(s, at.add(up.scale(shows)), up.scale(-1), face, 0, shows + 3, shows + 9, wide, rich);
+            case SNAPPED -> {
+                // The stump stands and the hilt lies beside it.
+                steel(s, at.subtract(up.scale(sunk)), up, face, 0, sunk + shows * 0.45, shows + sunk, wide, rich);
+                lying(s, at, cos, sin, -shows * 0.5 - 1.5, shows * 0.55, shows, wide, rich);
+            }
+            case LIES -> lying(s, at, cos, sin, -shows * 0.5, 0, shows, wide, rich);
         }
         if (rich) for (int dx = -2; dx <= 2; dx++)
             for (int dz = -2; dz <= 2; dz++) {
                 long px = (long) Math.floor(x) + dx, pz = (long) Math.floor(z) + dz;
                 int[] g = AbyssMap.column(s.i, px + 0.5, pz + 0.5);
                 double o = s.roll((int) (px - s.x), (int) (pz - s.z), 74);
-                if (g != null && Math.hypot(dx, dz) < 1 + wide * 0.6 && o < 0.4) s.b.put(px, g[0], pz, deepOre(o / 0.4));
+                if (g != null && Math.hypot(dx, dz) < 1.2 + wide * 0.6 && o < 0.4) s.b.put(px, g[0], pz, deepOre(o / 0.4));
             }
     }
 
-    /** The metal between two lengths along a blade that starts at a point and runs a way: flat, thinner and brighter at the edge, narrowing to a point. */
-    private static void steel(Site s, Vec3 at, Vec3 up, double turn, double from, double to, double length, double wide, double thick, boolean rich) {
-        // Lying down, the flat faces up.
-        Vec3 flat = Double.isNaN(turn) ? new Vec3(-up.z, 0, up.x).normalize() : up.cross(new Vec3(-Math.sin(turn), 0, Math.cos(turn))).normalize(), face = flat.cross(up);
-        Vec3 p = at.add(up.scale(from)), q = at.add(up.scale(to));
-        boolean knife = AbyssMap.unit(s.i.hash() + Math.round(at.x * 4) * 31 + Math.round(at.z * 4), 77) < 0.4;
-        double pad = wide + 1;
-        BlockState blade = block("blade"), honed = block("honed_blade"), veined = block("quartz_blade");
-        for (long x = Math.max(s.b.vx, (long) Math.floor(Math.min(p.x, q.x) - pad)); x <= Math.min(s.b.vx + 15, (long) Math.floor(Math.max(p.x, q.x) + pad)); x++)
-            for (long z = Math.max(s.b.vz, (long) Math.floor(Math.min(p.z, q.z) - pad)); z <= Math.min(s.b.vz + 15, (long) Math.floor(Math.max(p.z, q.z) + pad)); z++) {
+    /** A sword, or what's left of one past a break, flat on the ground a way off to the side. */
+    private static void lying(Site s, Vec3 at, double cos, double sin, double along, double from, double length, double wide, boolean rich) {
+        double x = at.x - sin * (wide + 2) + cos * along, z = at.z + cos * (wide + 2) + sin * along;
+        int[] g = AbyssMap.column(s.i, x + cos * length * 0.6, z + sin * length * 0.6);
+        if (g != null) steel(s, new Vec3(Math.floor(x) + 0.25, g[0] + 1.25, Math.floor(z) + 0.25), new Vec3(cos, 0, sin), new Vec3(0, 1, 0), from, 99, length, wide, rich);
+    }
+
+    /**
+     * The part of a sword from one length to another, measured from its point, which is at p. Its hilt lies the way dir runs, and
+     * its flat looks along face. The guard stands where the blade ends; after it come the grip and the pommel.
+     */
+    private static void steel(Site s, Vec3 p, Vec3 dir, Vec3 face, double from, double to, double blade, double wide, boolean rich) {
+        boolean small = wide < 1, great = wide > 1.5;
+        double guard = great ? 1 : small ? 0.5 : 1, grip = great ? 5.5 : small ? 2 : 3, knob = great ? 1 : small ? 0.35 : 0.6, whole = blade + guard + grip + knob * 2, span = wide + (great ? 2 : small ? 0.55 : 1.05), hand = great ? 0.6 : 0.3;
+        to = Math.min(to, whole);
+        Vec3 flat = dir.cross(face).normalize(), a = p.add(dir.scale(from)), b = p.add(dir.scale(to));
+        BlockState steel = block("blade").setValue(BladeBlock.FLAT, Direction.getApproximateNearest(face).getAxis()), veined = block("quartz_blade").setValue(BladeBlock.FLAT, steel.getValue(BladeBlock.FLAT)), brass = s.roll((int) (p.x - s.x), (int) (p.z - s.z), 77) < 0.4 ? steel : block("blade_guard"), leather = block("blade_grip");
+        double pad = span + 1;
+        for (long x = Math.max(s.b.vx, (long) Math.floor(Math.min(a.x, b.x) - pad)); x <= Math.min(s.b.vx + 15, (long) Math.floor(Math.max(a.x, b.x) + pad)); x++)
+            for (long z = Math.max(s.b.vz, (long) Math.floor(Math.min(a.z, b.z) - pad)); z <= Math.min(s.b.vz + 15, (long) Math.floor(Math.max(a.z, b.z) + pad)); z++) {
                 int[] ground = AbyssMap.column(s.i, x + 0.5, z + 0.5);
-                int low = (int) Math.floor(Math.min(p.y, q.y) - pad), high = (int) Math.floor(Math.max(p.y, q.y) + pad);
+                int low = (int) Math.floor(Math.min(a.y, b.y) - pad), high = (int) Math.floor(Math.max(a.y, b.y) + pad);
                 if (ground != null) low = Math.max(low, ground[0] + 1);
                 for (int y = low; y <= high; y++) {
                     int mask = 0;
-                    double middle = 9, edge = 0;
+                    int[] of = new int[3];
+                    double middle = 9;
                     for (int k = 0; k < 8; k++) {
-                        double dx = x + 0.25 + (k & 1) * 0.5 - at.x, dy = y + 0.25 + (k >> 1 & 1) * 0.5 - at.y, dz = z + 0.25 + (k >> 2) * 0.5 - at.z;
-                        double along = dx * up.x + dy * up.y + dz * up.z, side = dx * flat.x + dy * flat.y + dz * flat.z, across = Math.abs(side), deep = dx * face.x + dy * face.y + dz * face.z;
+                        double dx = x + 0.25 + (k & 1) * 0.5 - p.x, dy = y + 0.25 + (k >> 1 & 1) * 0.5 - p.y, dz = z + 0.25 + (k >> 2) * 0.5 - p.z;
+                        double t = dx * dir.x + dy * dir.y + dz * dir.z, side = Math.abs(dx * flat.x + dy * flat.y + dz * flat.z), deep = Math.abs(dx * face.x + dy * face.y + dz * face.z);
                         // A break runs ragged across the blade.
-                        double rough = 1.2 * AbyssMap.noise(s.i.hash() + 75, (x + across) / 1.5, (z + across) / 1.5);
-                        if (along < from + (from > 0 ? rough : 0) || along > to - (to < length ? rough : 0)) continue;
-                        double w = wide * Math.clamp((length - along) / (length * (knife ? 0.45 : 0.6)), 0, 1);
-                        // A sword narrows to its middle; a knife has a straight back and narrows to that.
-                        if (knife ? side < -wide - 0.1 || side > Math.max(0.4, 2 * w) - wide : across > Math.max(0.3, w)) continue;
-                        // Half a block thick at the edge, and as thick as it gets for most of its width.
-                        double core = knife ? Math.max(0.4, 2 * w) - wide - side : w - across;
-                        if (deep < (core > 0.5 ? -thick : 0) || deep > (core > 1.2 ? thick : 0.5)) continue;
-                        edge = Math.max(edge, core);
+                        double rough = 1.4 * AbyssMap.noise(s.i.hash() + 75, (x + side) / 1.5, (z + side) / 1.5);
+                        if (t < from + (from > 0 ? rough : 0) || t > to - (to < blade ? rough : 0)) continue;
+                        int part;
+                        if (t < blade) {
+                            // The same width all the way down, a short sharp point, and a ridge up the middle.
+                            double w = Math.min(wide, 0.2 + t * 0.55);
+                            if (side > w + 0.05 || deep > (side < w - (great ? 0.6 : 0.8) || side < 0.3 && !small ? 0.55 : 0.3)) continue;
+                            part = 0;
+                            middle = Math.min(middle, side);
+                        } else if (t < blade + guard) {
+                            // Its two arms droop a little towards the blade.
+                            if (side > span || deep > (small ? 0.3 : 0.55) || great && side > span - 1 && t > blade + guard - 0.5) continue;
+                            part = 1;
+                        } else if (t < blade + guard + grip) {
+                            if (side > hand || deep > hand) continue;
+                            part = 2;
+                        } else {
+                            double off = t - blade - guard - grip - knob;
+                            if (off * off + side * side + deep * deep > knob * knob + 0.1) continue;
+                            part = 1;
+                        }
                         mask |= 1 << k;
-                        middle = Math.min(middle, across / wide);
+                        of[part]++;
                     }
                     if (mask == 0) continue;
                     BlockState there = s.b.get(x, y, z);
                     boolean metal = there.getBlock() instanceof BladeBlock;
                     if (!metal && !there.isAir()) continue;
-                    // Ore runs up the middle of a rich one.
-                    BlockState piece = metal ? there : rich && middle < 0.3 && s.roll((int) (x - s.x) * 7 + y, (int) (z - s.z), 76) < 0.55 ? veined : edge < 0.8 ? honed : blade;
+                    // Ore has crept a little way up a rich one from the ground.
+                    BlockState piece = metal ? there : of[1] >= of[0] && of[1] >= of[2] ? brass : of[2] > of[0] ? leather : rich && middle < 0.6 && s.roll((int) (x - s.x) * 7 + y, (int) (z - s.z), 76) < 0.75 - 0.2 * (y - (ground == null ? y : ground[0])) ? veined : steel;
                     s.b.put(x, y, z, BladeBlock.of(piece, metal ? mask | BladeBlock.mask(there) : mask));
                 }
             }

@@ -1,0 +1,42 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "darktorch:block/abyss/blade_guard",
+  "all": "darktorch:block/abyss/blade_guard",
+  "edge": "darktorch:block/abyss/blade_guard"
+ },
+ "elements": [
+  {
+   "from": [
+    1,
+    6,
+    6
+   ],
+   "to": [
+    15,
+    10,
+    10
+   ],
+   "faces": {
+    "west": {
+     "texture": "#edge"
+    },
+    "east": {
+     "texture": "#edge"
+    },
+    "down": {
+     "texture": "#all"
+    },
+    "up": {
+     "texture": "#edge"
+    },
+    "north": {
+     "texture": "#all"
+    },
+    "south": {
+     "texture": "#all"
+    }
+   }
+  }
+ ]
+}

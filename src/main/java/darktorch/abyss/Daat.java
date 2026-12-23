@@ -78,7 +78,13 @@ public final class Daat {
         Landing l = nearest(map, slab, v.x, v.z, 130);
         if (l == null || Math.abs(v.y - l.y) > 130) return;
         Vec3 at = l.real(BOAT, 0.95);
-        if (!AbyssRules.ready(level, net.minecraft.core.BlockPos.containing(at)) || !level.getEntitiesOfClass(Ferryman.class, new AABB(at, at).inflate(60)).isEmpty()) return;
+        // Until the water he floats on is ticking he can't be found there, and another would be put on top of him.
+        if (!AbyssRules.ready(level, net.minecraft.core.BlockPos.containing(at)) || !level.isPositionEntityTicking(net.minecraft.core.BlockPos.containing(at))) return;
+        var there = level.getEntitiesOfClass(Ferryman.class, new AABB(at, at).inflate(60));
+        if (!there.isEmpty()) {
+            for (Ferryman spare : there.subList(1, there.size())) if (spare.state() == Ferryman.State.WAIT && !spare.isVehicle()) spare.discard();
+            return;
+        }
         Ferryman f = BinahMobs.FERRYMAN.get().create(level, EntitySpawnReason.STRUCTURE);
         if (f == null) return;
         f.snapTo(at.x, at.y, at.z, l.yaw(), 0);

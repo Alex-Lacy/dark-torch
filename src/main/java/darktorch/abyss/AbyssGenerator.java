@@ -322,19 +322,25 @@ public final class AbyssGenerator extends ChunkGenerator {
             });
         }
 
-        /** Gevurah's ground: red wrathstone under cinders; netherrack where there's lava, soul sand on the flats, bare iron-dark stone under the blades. */
+        /** Gevurah's ground: red wrathstone under cinders; netherrack where there's lava, soul sand on the flats, and where it's bare, cracked stone, grit and cinders run into each other. */
         private void gevurah(Island i) {
             BlockState stone = AbyssBlocks.WRATHSTONE.get().defaultBlockState(), cinders = AbyssBlocks.CINDERS.get().defaultBlockState(), rack = Blocks.NETHERRACK.defaultBlockState(),
-                    crust = AbyssBlocks.BRIMSTONE.get().defaultBlockState(), sand = Blocks.SOUL_SAND.defaultBlockState(), soil = Blocks.SOUL_SOIL.defaultBlockState(), slag = AbyssBlocks.SLAG.get().defaultBlockState();
+                    crust = AbyssBlocks.BRIMSTONE.get().defaultBlockState(), sand = Blocks.SOUL_SAND.defaultBlockState(), soil = Blocks.SOUL_SOIL.defaultBlockState(), slag = AbyssBlocks.SLAG.get().defaultBlockState(),
+                    cracked = AbyssBlocks.CRACKED_WRATHSTONE.get().defaultBlockState(), grit = AbyssBlocks.WRATH_GRIT.get().defaultBlockState();
             double pool = AbyssMap.lava(i);
             boolean hot = i.kind() == Kind.CINDER || i.kind() == Kind.VENT;
             columns(i, (x, z, hi, lo, n) -> {
                 double patch = AbyssMap.noise(i.hash() + 17, x / 6.0, z / 6.0), d = Math.hypot(x + 0.5 - i.x(), z + 0.5 - i.z());
-                int deep = i.kind() == Kind.SOUL ? 3 : i.kind() == Kind.BLADES ? 0 : 1 + (int) (n * 2);
+                int deep = i.kind() == Kind.SOUL ? 3 : 1 + (int) (n * 2);
+                // Broad drifts of grit and cinders, with cracked ground showing between them. The edges of each are ragged.
+                double broad = AbyssMap.noise(i.hash() + 18, x / 15.0, z / 15.0) + (hash(x, 2, z, 14) - 0.5) * 0.12, fine = AbyssMap.noise(i.hash() + 19, x / 4.0, z / 4.0);
+                BlockState bare = broad > 0.62 ? patch > 0.55 ? cinders : grit : broad < 0.36 ? patch > 0.4 ? cinders : cracked : fine > 0.66 ? cracked : fine < 0.27 ? grit : stone;
+                // Hot ground is netherrack where it's freshest, with the same drifts and cracks over it.
+                BlockState baked = broad > 0.55 ? patch > 0.55 ? grit : cinders : broad < 0.38 ? patch > 0.55 ? slag : cracked : fine > 0.68 ? cracked : fine < 0.27 ? cinders : rack;
                 boolean burnt = pool > 0 && d < pool + 2.2 + patch * 3.4;
                 for (int y = lo; y <= hi; y++) {
                     BlockState s = stone;
-                    if (y > hi - deep && y > lo + 1) s = i.kind() == Kind.SOUL ? patch > 0.5 ? sand : soil : hot ? rack : i.kind() == Kind.SLAG ? slag : patch > 0.36 ? cinders : stone;
+                    if (y > hi - deep && y > lo + 1) s = i.kind() == Kind.SOUL ? patch > 0.5 ? sand : soil : hot ? baked : i.kind() == Kind.SLAG ? slag : bare;
                     if (burnt && y >= hi - 1 && y > lo) s = crust;
                     put(x, y, z, s);
                 }
@@ -587,7 +593,12 @@ public final class AbyssGenerator extends ChunkGenerator {
                     else if (ground.is(AbyssBlocks.DARK_LOAM.get()) && roll < 0.2) put(x, y + 1, z, AbyssBlocks.DEW_MOSS_CARPET.get().defaultBlockState());
                 } else if (slab == AbyssMap.GEVURAH && get(x, y + 1, z).isAir()) {
                     if (ground.is(Blocks.NETHERRACK) && roll < 0.02) put(x, y + 1, z, darktorch.ModBlocks.DARK_FIRE.get().defaultBlockState());
-                    else if (ground.is(Blocks.SOUL_SOIL) && roll < 0.035) put(x, y + 1, z, Blocks.SOUL_FIRE.defaultBlockState());
+                    else if ((ground.is(AbyssBlocks.WRATHSTONE.get()) || ground.is(AbyssBlocks.CRACKED_WRATHSTONE.get()) || ground.is(AbyssBlocks.WRATH_GRIT.get())) && roll < 0.03) {
+                        // Loose rock, mostly in ones and twos.
+                        BlockState rock = AbyssBlocks.CRACKED_WRATHSTONE.get().defaultBlockState(), low = darktorch.abyss.AbyssSites.block("wrathstone_slab");
+                        put(x, y + 1, z, roll < 0.007 ? rock : low);
+                        if (roll < 0.002) put(x, y + 2, z, low);
+                    } else if (ground.is(Blocks.SOUL_SOIL) && roll < 0.035) put(x, y + 1, z, Blocks.SOUL_FIRE.defaultBlockState());
                 } else if (get(x, y + 1, z).isAir()) {
                     // Asphodels run along a graveyard's brink: pale enough to see where the ground stops.
                     if (i.kind() == Kind.GRAVEYARD) {

@@ -9,9 +9,9 @@ import org.joml.Vector3f;
 final class EyeArt {
     private EyeArt() {}
 
-    /** The looks an eye can have, until one is settled on. */
+    /** The looks an eye can have. The round one is the usual. */
     enum Look {
-        /** Painted flat, like the eyes on an old icon: gold leaf, a black outline and a pinprick pupil. */
+        /** Painted flat, for where a round one won't fit: a black outline, gold leaf and a pinprick pupil. */
         ICON,
         /** A real one: a wet ball bulging from its socket, bloodshot, turning under heavy lids. */
         BALL,
@@ -28,7 +28,7 @@ final class EyeArt {
         }
     }
 
-    private static final int LEAF = 0xE2AE48, SHADE = 0x8A5B1E, LINE = 0x140C08, IVORY = 0xF4E6C4, BONE = 0xD9C39A, BLOOD = 0xA8382A, AMBER = 0xF0A02A, DEEP = 0x8E3F10, PUPIL = 0x0A0506, LID = 0x4A3420, FOLD = 0x2A1C12;
+    private static final int LEAF = 0xE2AE48, LINE = 0x140C08, IVORY = 0xF4E6C4, BONE = 0xD9C39A, BLOOD = 0xA8382A, AMBER = 0xF0A02A, DEEP = 0x8E3F10, PUPIL = 0x0A0506, LID = 0x4A3420, FOLD = 0x2A1C12;
 
     /**
      * Draws an eye in the pose's own space, facing +z, with half-width r. The pose must run from the camera, so the way
@@ -66,19 +66,13 @@ final class EyeArt {
         int n = 24;
         for (int i = 0; i < n; i++)
             for (int j = 0; j < n; j++) {
-                double u = (i + 0.5) / n * 2 - 1, v = (j + 0.5) / n * 2 - 1, almond = 0.38 * (1 - Math.pow(Math.abs(u) / 0.84, 1.7)), open = almond * Math.max(lid, 0.02), line = almond + 0.12;
+                double u = (i + 0.5) / n * 2 - 1, v = (j + 0.5) / n * 2 - 1, almond = 0.44 * (1 - Math.pow(Math.abs(u), 1.7)), open = almond * Math.max(lid, 0.02), line = almond + 0.12;
                 int c;
                 if (Math.abs(v) < open) {
                     double a = Math.hypot(u - lookX * 0.42, v - lookY * 0.16);
                     c = a < 0.09 ? PUPIL : a < 0.27 ? LEAF : a < 0.36 ? DEEP : a < 0.44 ? LINE : IVORY;
                 } else if (Math.abs(v) < line) c = Math.abs(v) > line - 0.12 ? LINE : LEAF;
-                else {
-                    // Rays stand round it, and a brow line over it.
-                    double t = Math.atan2(v * 1.25, u) / Math.PI * 10, off = Math.abs(t - Math.round(t));
-                    double out2 = Math.hypot(u, v * 1.25);
-                    if (off > 0.26 || out2 > (Math.floorMod(Math.round(t), 2) == 0 ? 1 : 0.84) || out2 < 0.5 || Math.abs(v) < line + 0.08) continue;
-                    c = Math.floorMod(Math.round(t), 2) == 0 ? LEAF : SHADE;
-                }
+                else continue;
                 cell(pose, out, (float) (u * r), (float) (v * r), r / n, 0.002f, 0.002f, c, 1);
             }
     }
@@ -106,7 +100,7 @@ final class EyeArt {
                         light = 1;
                     }
                 }
-                cell(pose, out, x + (float) (u * r), y + (float) (v * r), r / n, 0, (float) (Math.floor(z * n / 2) * 2 / n * r) + 0.004f, c, (float) light);
+                cell(pose, out, x + (float) (u * r), y + (float) (v * r), r / n, -0.35f * r, (float) (Math.floor(z * n / 2) * 2 / n * r) + 0.004f, c, (float) light);
             }
     }
 

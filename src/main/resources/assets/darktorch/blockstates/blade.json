@@ -2,282 +2,914 @@
  "multipart": [
   {
    "when": {
-    "lower_northwest": "true"
+    "lower_northwest": "true",
+    "flat": "x"
    },
    "apply": {
-    "model": "darktorch:block/abyss/blade/lower_northwest"
+    "model": "darktorch:block/abyss/corners/blade/lower_northwest_west"
    }
   },
   {
    "when": {
     "lower_northwest": "true",
-    "lower_northeast": "false"
+    "flat": "y|z"
    },
    "apply": {
-    "model": "darktorch:block/abyss/blade/lower_northwest_east"
+    "model": "darktorch:block/abyss/corners/blade_edge/lower_northwest_west"
    }
   },
   {
    "when": {
     "lower_northwest": "true",
-    "upper_northwest": "false"
+    "lower_northeast": "false",
+    "flat": "x"
    },
    "apply": {
-    "model": "darktorch:block/abyss/blade/lower_northwest_up"
+    "model": "darktorch:block/abyss/corners/blade/lower_northwest_east"
    }
   },
   {
    "when": {
     "lower_northwest": "true",
-    "lower_southwest": "false"
+    "lower_northeast": "false",
+    "flat": "y|z"
    },
    "apply": {
-    "model": "darktorch:block/abyss/blade/lower_northwest_south"
+    "model": "darktorch:block/abyss/corners/blade_edge/lower_northwest_east"
    }
   },
   {
    "when": {
-    "lower_northeast": "true"
+    "lower_northwest": "true",
+    "flat": "y"
    },
    "apply": {
-    "model": "darktorch:block/abyss/blade/lower_northeast"
+    "model": "darktorch:block/abyss/corners/blade/lower_northwest_down"
+   }
+  },
+  {
+   "when": {
+    "lower_northwest": "true",
+    "flat": "x|z"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade_edge/lower_northwest_down"
+   }
+  },
+  {
+   "when": {
+    "lower_northwest": "true",
+    "upper_northwest": "false",
+    "flat": "y"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade/lower_northwest_up"
+   }
+  },
+  {
+   "when": {
+    "lower_northwest": "true",
+    "upper_northwest": "false",
+    "flat": "x|z"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade_edge/lower_northwest_up"
+   }
+  },
+  {
+   "when": {
+    "lower_northwest": "true",
+    "flat": "z"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade/lower_northwest_north"
+   }
+  },
+  {
+   "when": {
+    "lower_northwest": "true",
+    "flat": "x|y"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade_edge/lower_northwest_north"
+   }
+  },
+  {
+   "when": {
+    "lower_northwest": "true",
+    "lower_southwest": "false",
+    "flat": "z"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade/lower_northwest_south"
+   }
+  },
+  {
+   "when": {
+    "lower_northwest": "true",
+    "lower_southwest": "false",
+    "flat": "x|y"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade_edge/lower_northwest_south"
    }
   },
   {
    "when": {
     "lower_northeast": "true",
-    "lower_northwest": "false"
+    "lower_northwest": "false",
+    "flat": "x"
    },
    "apply": {
-    "model": "darktorch:block/abyss/blade/lower_northeast_west"
+    "model": "darktorch:block/abyss/corners/blade/lower_northeast_west"
    }
   },
   {
    "when": {
     "lower_northeast": "true",
-    "upper_northeast": "false"
+    "lower_northwest": "false",
+    "flat": "y|z"
    },
    "apply": {
-    "model": "darktorch:block/abyss/blade/lower_northeast_up"
+    "model": "darktorch:block/abyss/corners/blade_edge/lower_northeast_west"
    }
   },
   {
    "when": {
     "lower_northeast": "true",
-    "lower_southeast": "false"
+    "flat": "x"
    },
    "apply": {
-    "model": "darktorch:block/abyss/blade/lower_northeast_south"
+    "model": "darktorch:block/abyss/corners/blade/lower_northeast_east"
    }
   },
   {
    "when": {
-    "upper_northwest": "true"
+    "lower_northeast": "true",
+    "flat": "y|z"
    },
    "apply": {
-    "model": "darktorch:block/abyss/blade/upper_northwest"
+    "model": "darktorch:block/abyss/corners/blade_edge/lower_northeast_east"
+   }
+  },
+  {
+   "when": {
+    "lower_northeast": "true",
+    "flat": "y"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade/lower_northeast_down"
+   }
+  },
+  {
+   "when": {
+    "lower_northeast": "true",
+    "flat": "x|z"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade_edge/lower_northeast_down"
+   }
+  },
+  {
+   "when": {
+    "lower_northeast": "true",
+    "upper_northeast": "false",
+    "flat": "y"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade/lower_northeast_up"
+   }
+  },
+  {
+   "when": {
+    "lower_northeast": "true",
+    "upper_northeast": "false",
+    "flat": "x|z"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade_edge/lower_northeast_up"
+   }
+  },
+  {
+   "when": {
+    "lower_northeast": "true",
+    "flat": "z"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade/lower_northeast_north"
+   }
+  },
+  {
+   "when": {
+    "lower_northeast": "true",
+    "flat": "x|y"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade_edge/lower_northeast_north"
+   }
+  },
+  {
+   "when": {
+    "lower_northeast": "true",
+    "lower_southeast": "false",
+    "flat": "z"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade/lower_northeast_south"
+   }
+  },
+  {
+   "when": {
+    "lower_northeast": "true",
+    "lower_southeast": "false",
+    "flat": "x|y"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade_edge/lower_northeast_south"
    }
   },
   {
    "when": {
     "upper_northwest": "true",
-    "upper_northeast": "false"
+    "flat": "x"
    },
    "apply": {
-    "model": "darktorch:block/abyss/blade/upper_northwest_east"
+    "model": "darktorch:block/abyss/corners/blade/upper_northwest_west"
    }
   },
   {
    "when": {
     "upper_northwest": "true",
-    "lower_northwest": "false"
+    "flat": "y|z"
    },
    "apply": {
-    "model": "darktorch:block/abyss/blade/upper_northwest_down"
+    "model": "darktorch:block/abyss/corners/blade_edge/upper_northwest_west"
    }
   },
   {
    "when": {
     "upper_northwest": "true",
-    "upper_southwest": "false"
+    "upper_northeast": "false",
+    "flat": "x"
    },
    "apply": {
-    "model": "darktorch:block/abyss/blade/upper_northwest_south"
+    "model": "darktorch:block/abyss/corners/blade/upper_northwest_east"
    }
   },
   {
    "when": {
-    "upper_northeast": "true"
+    "upper_northwest": "true",
+    "upper_northeast": "false",
+    "flat": "y|z"
    },
    "apply": {
-    "model": "darktorch:block/abyss/blade/upper_northeast"
+    "model": "darktorch:block/abyss/corners/blade_edge/upper_northwest_east"
+   }
+  },
+  {
+   "when": {
+    "upper_northwest": "true",
+    "lower_northwest": "false",
+    "flat": "y"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade/upper_northwest_down"
+   }
+  },
+  {
+   "when": {
+    "upper_northwest": "true",
+    "lower_northwest": "false",
+    "flat": "x|z"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade_edge/upper_northwest_down"
+   }
+  },
+  {
+   "when": {
+    "upper_northwest": "true",
+    "flat": "y"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade/upper_northwest_up"
+   }
+  },
+  {
+   "when": {
+    "upper_northwest": "true",
+    "flat": "x|z"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade_edge/upper_northwest_up"
+   }
+  },
+  {
+   "when": {
+    "upper_northwest": "true",
+    "flat": "z"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade/upper_northwest_north"
+   }
+  },
+  {
+   "when": {
+    "upper_northwest": "true",
+    "flat": "x|y"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade_edge/upper_northwest_north"
+   }
+  },
+  {
+   "when": {
+    "upper_northwest": "true",
+    "upper_southwest": "false",
+    "flat": "z"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade/upper_northwest_south"
+   }
+  },
+  {
+   "when": {
+    "upper_northwest": "true",
+    "upper_southwest": "false",
+    "flat": "x|y"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade_edge/upper_northwest_south"
    }
   },
   {
    "when": {
     "upper_northeast": "true",
-    "upper_northwest": "false"
+    "upper_northwest": "false",
+    "flat": "x"
    },
    "apply": {
-    "model": "darktorch:block/abyss/blade/upper_northeast_west"
+    "model": "darktorch:block/abyss/corners/blade/upper_northeast_west"
    }
   },
   {
    "when": {
     "upper_northeast": "true",
-    "lower_northeast": "false"
+    "upper_northwest": "false",
+    "flat": "y|z"
    },
    "apply": {
-    "model": "darktorch:block/abyss/blade/upper_northeast_down"
+    "model": "darktorch:block/abyss/corners/blade_edge/upper_northeast_west"
    }
   },
   {
    "when": {
     "upper_northeast": "true",
-    "upper_southeast": "false"
+    "flat": "x"
    },
    "apply": {
-    "model": "darktorch:block/abyss/blade/upper_northeast_south"
+    "model": "darktorch:block/abyss/corners/blade/upper_northeast_east"
    }
   },
   {
    "when": {
-    "lower_southwest": "true"
+    "upper_northeast": "true",
+    "flat": "y|z"
    },
    "apply": {
-    "model": "darktorch:block/abyss/blade/lower_southwest"
+    "model": "darktorch:block/abyss/corners/blade_edge/upper_northeast_east"
+   }
+  },
+  {
+   "when": {
+    "upper_northeast": "true",
+    "lower_northeast": "false",
+    "flat": "y"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade/upper_northeast_down"
+   }
+  },
+  {
+   "when": {
+    "upper_northeast": "true",
+    "lower_northeast": "false",
+    "flat": "x|z"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade_edge/upper_northeast_down"
+   }
+  },
+  {
+   "when": {
+    "upper_northeast": "true",
+    "flat": "y"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade/upper_northeast_up"
+   }
+  },
+  {
+   "when": {
+    "upper_northeast": "true",
+    "flat": "x|z"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade_edge/upper_northeast_up"
+   }
+  },
+  {
+   "when": {
+    "upper_northeast": "true",
+    "flat": "z"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade/upper_northeast_north"
+   }
+  },
+  {
+   "when": {
+    "upper_northeast": "true",
+    "flat": "x|y"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade_edge/upper_northeast_north"
+   }
+  },
+  {
+   "when": {
+    "upper_northeast": "true",
+    "upper_southeast": "false",
+    "flat": "z"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade/upper_northeast_south"
+   }
+  },
+  {
+   "when": {
+    "upper_northeast": "true",
+    "upper_southeast": "false",
+    "flat": "x|y"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade_edge/upper_northeast_south"
    }
   },
   {
    "when": {
     "lower_southwest": "true",
-    "lower_southeast": "false"
+    "flat": "x"
    },
    "apply": {
-    "model": "darktorch:block/abyss/blade/lower_southwest_east"
+    "model": "darktorch:block/abyss/corners/blade/lower_southwest_west"
    }
   },
   {
    "when": {
     "lower_southwest": "true",
-    "upper_southwest": "false"
+    "flat": "y|z"
    },
    "apply": {
-    "model": "darktorch:block/abyss/blade/lower_southwest_up"
+    "model": "darktorch:block/abyss/corners/blade_edge/lower_southwest_west"
    }
   },
   {
    "when": {
     "lower_southwest": "true",
-    "lower_northwest": "false"
+    "lower_southeast": "false",
+    "flat": "x"
    },
    "apply": {
-    "model": "darktorch:block/abyss/blade/lower_southwest_north"
+    "model": "darktorch:block/abyss/corners/blade/lower_southwest_east"
    }
   },
   {
    "when": {
-    "lower_southeast": "true"
+    "lower_southwest": "true",
+    "lower_southeast": "false",
+    "flat": "y|z"
    },
    "apply": {
-    "model": "darktorch:block/abyss/blade/lower_southeast"
+    "model": "darktorch:block/abyss/corners/blade_edge/lower_southwest_east"
+   }
+  },
+  {
+   "when": {
+    "lower_southwest": "true",
+    "flat": "y"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade/lower_southwest_down"
+   }
+  },
+  {
+   "when": {
+    "lower_southwest": "true",
+    "flat": "x|z"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade_edge/lower_southwest_down"
+   }
+  },
+  {
+   "when": {
+    "lower_southwest": "true",
+    "upper_southwest": "false",
+    "flat": "y"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade/lower_southwest_up"
+   }
+  },
+  {
+   "when": {
+    "lower_southwest": "true",
+    "upper_southwest": "false",
+    "flat": "x|z"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade_edge/lower_southwest_up"
+   }
+  },
+  {
+   "when": {
+    "lower_southwest": "true",
+    "lower_northwest": "false",
+    "flat": "z"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade/lower_southwest_north"
+   }
+  },
+  {
+   "when": {
+    "lower_southwest": "true",
+    "lower_northwest": "false",
+    "flat": "x|y"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade_edge/lower_southwest_north"
+   }
+  },
+  {
+   "when": {
+    "lower_southwest": "true",
+    "flat": "z"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade/lower_southwest_south"
+   }
+  },
+  {
+   "when": {
+    "lower_southwest": "true",
+    "flat": "x|y"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade_edge/lower_southwest_south"
    }
   },
   {
    "when": {
     "lower_southeast": "true",
-    "lower_southwest": "false"
+    "lower_southwest": "false",
+    "flat": "x"
    },
    "apply": {
-    "model": "darktorch:block/abyss/blade/lower_southeast_west"
+    "model": "darktorch:block/abyss/corners/blade/lower_southeast_west"
    }
   },
   {
    "when": {
     "lower_southeast": "true",
-    "upper_southeast": "false"
+    "lower_southwest": "false",
+    "flat": "y|z"
    },
    "apply": {
-    "model": "darktorch:block/abyss/blade/lower_southeast_up"
+    "model": "darktorch:block/abyss/corners/blade_edge/lower_southeast_west"
    }
   },
   {
    "when": {
     "lower_southeast": "true",
-    "lower_northeast": "false"
+    "flat": "x"
    },
    "apply": {
-    "model": "darktorch:block/abyss/blade/lower_southeast_north"
+    "model": "darktorch:block/abyss/corners/blade/lower_southeast_east"
    }
   },
   {
    "when": {
-    "upper_southwest": "true"
+    "lower_southeast": "true",
+    "flat": "y|z"
    },
    "apply": {
-    "model": "darktorch:block/abyss/blade/upper_southwest"
+    "model": "darktorch:block/abyss/corners/blade_edge/lower_southeast_east"
+   }
+  },
+  {
+   "when": {
+    "lower_southeast": "true",
+    "flat": "y"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade/lower_southeast_down"
+   }
+  },
+  {
+   "when": {
+    "lower_southeast": "true",
+    "flat": "x|z"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade_edge/lower_southeast_down"
+   }
+  },
+  {
+   "when": {
+    "lower_southeast": "true",
+    "upper_southeast": "false",
+    "flat": "y"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade/lower_southeast_up"
+   }
+  },
+  {
+   "when": {
+    "lower_southeast": "true",
+    "upper_southeast": "false",
+    "flat": "x|z"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade_edge/lower_southeast_up"
+   }
+  },
+  {
+   "when": {
+    "lower_southeast": "true",
+    "lower_northeast": "false",
+    "flat": "z"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade/lower_southeast_north"
+   }
+  },
+  {
+   "when": {
+    "lower_southeast": "true",
+    "lower_northeast": "false",
+    "flat": "x|y"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade_edge/lower_southeast_north"
+   }
+  },
+  {
+   "when": {
+    "lower_southeast": "true",
+    "flat": "z"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade/lower_southeast_south"
+   }
+  },
+  {
+   "when": {
+    "lower_southeast": "true",
+    "flat": "x|y"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade_edge/lower_southeast_south"
    }
   },
   {
    "when": {
     "upper_southwest": "true",
-    "upper_southeast": "false"
+    "flat": "x"
    },
    "apply": {
-    "model": "darktorch:block/abyss/blade/upper_southwest_east"
+    "model": "darktorch:block/abyss/corners/blade/upper_southwest_west"
    }
   },
   {
    "when": {
     "upper_southwest": "true",
-    "lower_southwest": "false"
+    "flat": "y|z"
    },
    "apply": {
-    "model": "darktorch:block/abyss/blade/upper_southwest_down"
+    "model": "darktorch:block/abyss/corners/blade_edge/upper_southwest_west"
    }
   },
   {
    "when": {
     "upper_southwest": "true",
-    "upper_northwest": "false"
+    "upper_southeast": "false",
+    "flat": "x"
    },
    "apply": {
-    "model": "darktorch:block/abyss/blade/upper_southwest_north"
+    "model": "darktorch:block/abyss/corners/blade/upper_southwest_east"
    }
   },
   {
    "when": {
-    "upper_southeast": "true"
+    "upper_southwest": "true",
+    "upper_southeast": "false",
+    "flat": "y|z"
    },
    "apply": {
-    "model": "darktorch:block/abyss/blade/upper_southeast"
+    "model": "darktorch:block/abyss/corners/blade_edge/upper_southwest_east"
+   }
+  },
+  {
+   "when": {
+    "upper_southwest": "true",
+    "lower_southwest": "false",
+    "flat": "y"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade/upper_southwest_down"
+   }
+  },
+  {
+   "when": {
+    "upper_southwest": "true",
+    "lower_southwest": "false",
+    "flat": "x|z"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade_edge/upper_southwest_down"
+   }
+  },
+  {
+   "when": {
+    "upper_southwest": "true",
+    "flat": "y"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade/upper_southwest_up"
+   }
+  },
+  {
+   "when": {
+    "upper_southwest": "true",
+    "flat": "x|z"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade_edge/upper_southwest_up"
+   }
+  },
+  {
+   "when": {
+    "upper_southwest": "true",
+    "upper_northwest": "false",
+    "flat": "z"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade/upper_southwest_north"
+   }
+  },
+  {
+   "when": {
+    "upper_southwest": "true",
+    "upper_northwest": "false",
+    "flat": "x|y"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade_edge/upper_southwest_north"
+   }
+  },
+  {
+   "when": {
+    "upper_southwest": "true",
+    "flat": "z"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade/upper_southwest_south"
+   }
+  },
+  {
+   "when": {
+    "upper_southwest": "true",
+    "flat": "x|y"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade_edge/upper_southwest_south"
    }
   },
   {
    "when": {
     "upper_southeast": "true",
-    "upper_southwest": "false"
+    "upper_southwest": "false",
+    "flat": "x"
    },
    "apply": {
-    "model": "darktorch:block/abyss/blade/upper_southeast_west"
+    "model": "darktorch:block/abyss/corners/blade/upper_southeast_west"
    }
   },
   {
    "when": {
     "upper_southeast": "true",
-    "lower_southeast": "false"
+    "upper_southwest": "false",
+    "flat": "y|z"
    },
    "apply": {
-    "model": "darktorch:block/abyss/blade/upper_southeast_down"
+    "model": "darktorch:block/abyss/corners/blade_edge/upper_southeast_west"
    }
   },
   {
    "when": {
     "upper_southeast": "true",
-    "upper_northeast": "false"
+    "flat": "x"
    },
    "apply": {
-    "model": "darktorch:block/abyss/blade/upper_southeast_north"
+    "model": "darktorch:block/abyss/corners/blade/upper_southeast_east"
+   }
+  },
+  {
+   "when": {
+    "upper_southeast": "true",
+    "flat": "y|z"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade_edge/upper_southeast_east"
+   }
+  },
+  {
+   "when": {
+    "upper_southeast": "true",
+    "lower_southeast": "false",
+    "flat": "y"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade/upper_southeast_down"
+   }
+  },
+  {
+   "when": {
+    "upper_southeast": "true",
+    "lower_southeast": "false",
+    "flat": "x|z"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade_edge/upper_southeast_down"
+   }
+  },
+  {
+   "when": {
+    "upper_southeast": "true",
+    "flat": "y"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade/upper_southeast_up"
+   }
+  },
+  {
+   "when": {
+    "upper_southeast": "true",
+    "flat": "x|z"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade_edge/upper_southeast_up"
+   }
+  },
+  {
+   "when": {
+    "upper_southeast": "true",
+    "upper_northeast": "false",
+    "flat": "z"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade/upper_southeast_north"
+   }
+  },
+  {
+   "when": {
+    "upper_southeast": "true",
+    "upper_northeast": "false",
+    "flat": "x|y"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade_edge/upper_southeast_north"
+   }
+  },
+  {
+   "when": {
+    "upper_southeast": "true",
+    "flat": "z"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade/upper_southeast_south"
+   }
+  },
+  {
+   "when": {
+    "upper_southeast": "true",
+    "flat": "x|y"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/corners/blade_edge/upper_southeast_south"
    }
   }
  ]

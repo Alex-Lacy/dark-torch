@@ -31,7 +31,9 @@ public class Ferryman extends Mob {
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(Ferryman.class, EntityDataSerializers.INT);
     public static final int FARE = 2, SEATS = 4;
     /** How long he holds the fare up, waits for others to board, and rows, in ticks. */
-    private static final int TAKES = 50, CASTS = 60;
+    private static final int TAKES = 50;
+    /** Casting off, he first backs straight out until the boat has room to turn, then brings it about. */
+    public static final int BACKS = 60, CASTS = 125;
     public static final int ROWS = 200;
 
     private Vec3 pier = Vec3.ZERO;
@@ -93,7 +95,7 @@ public class Ferryman extends Mob {
         // He waits facing whoever comes down the pier, and brings the boat about as he casts off.
         float about = switch (state()) {
             case WAIT, FARE -> 180;
-            case CAST_OFF -> 180 * (0.5f + 0.5f * (float) Math.cos(Math.PI * Math.min(1, time / (CASTS - 5f))));
+            case CAST_OFF -> 180 * (0.5f + 0.5f * (float) Math.cos(Math.PI * Math.clamp((time - BACKS) / (CASTS - BACKS - 5f), 0, 1)));
             case ROW -> 0;
         };
         turn(heading + about);
@@ -106,6 +108,8 @@ public class Ferryman extends Mob {
                 if (time >= TAKES) state(State.CAST_OFF);
             }
             case CAST_OFF -> {
+                setPos(position().add(ahead.scale(0.1 * Math.min(1, time / 25.0))));
+                if (time % 45 == 5) playSound(SoundEvents.BOAT_PADDLE_WATER, 1, 0.6f + random.nextFloat() * 0.2f);
                 if (getPassengers().isEmpty()) state(State.WAIT);
                 else if (time >= CASTS) {
                     state(State.ROW);
@@ -115,7 +119,7 @@ public class Ferryman extends Mob {
                 }
             }
             case ROW -> {
-                setPos(position().add(ahead.scale(0.16 * Math.min(1, time / 40.0))));
+                setPos(position().add(ahead.scale(Math.min(0.16, 0.1 + time * 0.0015))));
                 if (time % 45 == 20) playSound(SoundEvents.BOAT_PADDLE_WATER, 1, 0.6f + random.nextFloat() * 0.2f);
                 if (time >= ROWS) land((ServerLevel) level());
             }

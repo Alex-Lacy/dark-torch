@@ -618,6 +618,8 @@ cut('wrathstone', 'wrathstone_bricks')
 cut('polished_wrathstone', 'wrathstone_bricks')
 family('wrathstone', 'wrathstone', pickaxe)
 family('wrathstone_brick', 'wrathstone_bricks', pickaxe, sources=('wrathstone',))
+cube('cracked_wrathstone', tool=pickaxe)
+cube('wrath_grit', tool=shovel)
 cube('cinders', tool=shovel)
 cube('slag', tool=shovel)
 cube('brimstone', glow='brimstone_glow', tool=pickaxe)
@@ -628,30 +630,43 @@ write(D / 'tags/item/emberwood_logs.json', {'values': [NS + 'emberwood_log', NS 
 wood('emberwood')
 
 
-def corner(k, faces):
-    """One half-size corner of a block (1 is east, 2 is up, 4 is south) with some of its faces, textured by where it is in the block."""
+def corner(k, face, out):
+    """One face of one half-size corner of a block (1 is east, 2 is up, 4 is south), textured by where it is in the block."""
     x, y, z = (k & 1) * 8, (k >> 1 & 1) * 8, (k >> 2) * 8
     uv = {'north': [8 - x, 8 - y, 16 - x, 16 - y], 'south': [x, 8 - y, x + 8, 16 - y], 'east': [8 - z, 8 - y, 16 - z, 16 - y], 'west': [z, 8 - y, z + 8, 16 - y], 'up': [x, z, x + 8, z + 8], 'down': [x, 8 - z, x + 8, 16 - z]}
-    return {'from': [x, y, z], 'to': [x + 8, y + 8, z + 8], 'faces': {f: {'uv': uv[f], 'texture': '#honed' if f == 'up' or not out else '#blade'} | ({'cullface': f} if out else {}) for f, out in faces.items()}}
+    return {'from': [x, y, z], 'to': [x + 8, y + 8, z + 8], 'faces': {face: {'uv': uv[face], 'texture': '#all'} | ({'cullface': face} if out else {})}}
 
 
-# A blade is built of the corners it has. The faces inside the block only show where the next corner is missing, and they're the honed ones.
-ENDS = {'west': (1, 0), 'east': (1, 1), 'down': (2, 0), 'up': (2, 1), 'north': (4, 0), 'south': (4, 1)}
+# A great sword is built of the corners it has. A face inside the block only shows where the next corner is missing.
+# On a blade the faces the flat looks out of are dark steel, and all the others are its edges, ground bright.
+ENDS = {'west': (1, 0, 'x'), 'east': (1, 1, 'x'), 'down': (2, 0, 'y'), 'up': (2, 1, 'y'), 'north': (4, 0, 'z'), 'south': (4, 1, 'z')}
 CORNERS = [('upper_' if k & 2 else 'lower_') + ('south' if k & 4 else 'north') + ('east' if k & 1 else 'west') for k in range(8)]
-for b in ('blade', 'honed_blade', 'quartz_blade'):
-    head = {'parent': MC + 'block', 'textures': {'particle': TEX + b, 'blade': TEX + b, 'honed': TEX + 'honed_blade'}}
+
+
+def corners(b, edge=None):
     parts = []
+    def piece(texture, k, face, out):
+        return model(f'corners/{texture}/{CORNERS[k]}_{face}', {'parent': MC + 'block', 'textures': {'particle': TEX + texture, 'all': TEX + texture}, 'elements': [corner(k, face, out)]})
     for k, name in enumerate(CORNERS):
-        out = {f: bool(k & bit) == bool(end) for f, (bit, end) in ENDS.items()}
-        parts.append({'when': {name: 'true'}, 'apply': {'model': model(f'{b}/{name}', {**head, 'elements': [corner(k, {f: True for f in out if out[f]})]})}})
-        for f in out:
-            if not out[f]:
-                parts.append({'when': {name: 'true', CORNERS[k ^ ENDS[f][0]]: 'false'}, 'apply': {'model': model(f'{b}/{name}_{f}', {**head, 'elements': [corner(k, {f: False})]})}})
+        for face, (bit, end, axis) in ENDS.items():
+            out = bool(k & bit) == bool(end)
+            shown = {name: 'true'} | ({} if out else {CORNERS[k ^ bit]: 'false'})
+            if edge:
+                parts.append({'when': shown | {'flat': axis}, 'apply': {'model': piece(b, k, face, out)}})
+                parts.append({'when': shown | {'flat': '|'.join(a for a in 'xyz' if a != axis)}, 'apply': {'model': piece(edge, k, face, out)}})
+            else: parts.append({'when': shown, 'apply': {'model': piece(b, k, face, out)}})
     state(b, {'multipart': parts})
-    shard = lambda x0, y0, z0, x1, y1, z1: {'from': [x0, y0, z0], 'to': [x1, y1, z1], 'faces': {f: {'texture': '#honed' if f in ('up', 'east', 'west') else '#blade'} for f in ENDS}}
-    item(b, model(b + '_item', {**head, 'elements': [shard(3, 0, 7, 13, 8, 9), shard(5, 0, 6, 11, 11, 10), shard(5, 8, 7, 11, 13, 9), shard(7, 11, 6.5, 9, 16, 9.5)]}))
-    named(b, pickaxe)
-for b in ('blade', 'honed_blade'): drops(b, {'type': 'minecraft:item', 'name': 'minecraft:iron_nugget', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 0, 'max': 2}}})
+    shard = lambda x0, y0, z0, x1, y1, z1: {'from': [x0, y0, z0], 'to': [x1, y1, z1], 'faces': {f: {'texture': '#edge' if f in ('up', 'east', 'west') else '#all'} for f in ENDS}}
+    item(b, model(b + '_item', {'parent': MC + 'block', 'textures': {'particle': TEX + b, 'all': TEX + b, 'edge': TEX + (edge or b)}, 'elements':
+                                [shard(3, 0, 7, 13, 10, 9), shard(5, 10, 7, 11, 13, 9), shard(7, 13, 7, 9, 16, 9)] if edge else [shard(1, 6, 6, 15, 10, 10)]}))
+    named(b, pickaxe if b != 'blade_grip' else axe)
+
+
+for b in ('blade', 'quartz_blade'): corners(b, 'blade_edge')
+for b in ('blade_guard', 'blade_grip'): corners(b)
+drops('blade', {'type': 'minecraft:item', 'name': 'minecraft:iron_nugget', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 0, 'max': 2}}})
+drops('blade_guard', {'type': 'minecraft:item', 'name': 'minecraft:gold_nugget', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 0, 'max': 2}}})
+drops('blade_grip', {'type': 'minecraft:item', 'name': 'minecraft:leather', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 0, 'max': 1}}})
 drops('quartz_blade', {'type': 'minecraft:item', 'name': 'minecraft:quartz', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 1, 'max': 3}}})
 side = {f: {'uv': [1, 5, 15, 16], 'texture': '#front' if f == 'north' else '#side'} for f in ('north', 'south', 'west', 'east')}
 m = model('blood_chest', {'parent': MC + 'block', 'textures': {'particle': TEX + 'blood_chest_side', 'side': TEX + 'blood_chest_side', 'front': TEX + 'blood_chest_front', 'top': TEX + 'blood_chest_top', 'spike': TEX + 'blood_spike'}, 'elements': [
