@@ -25,13 +25,13 @@ public final class LesserOphanAnimations {
     }
 
     private static AnimationDefinition flames(AnimationDefinition.Builder builder, String name,
-                                               int first, int step, int beats, float duration) {
-        for (int i = first; i < 8; i += step) {
-            float lean = (i / step) % 2 == 0 ? 21 : -18;
+                                               int beats, float duration) {
+        for (int i = 0; i < 8; i++) {
+            float lean = (i % 2 == 0 ? 1 : -1) * (12 + i * 2);
             Keyframe[] keys = new Keyframe[beats * 2 + 1];
             for (int j = 0; j <= beats * 2; j++) {
                 float angle = j % 2 == 0 ? 0 : (j % 4 == 1 ? lean : -lean);
-                keys[j] = turn(duration * j / (beats * 2), angle, 0, -angle);
+                keys[j] = turn(duration * j / (beats * 2), angle, 0, -angle * 0.28F);
             }
             builder.addAnimation(name + "Outer" + i + "Fire",
                     new AnimationChannel(AnimationChannel.Targets.ROTATION, keys));
@@ -43,9 +43,9 @@ public final class LesserOphanAnimations {
             AnimationDefinition.Builder.withLength(4).looping()
                 .addAnimation("gaze", new AnimationChannel(AnimationChannel.Targets.POSITION,
                         move(0, 0, 0, 0),
-                        move(1, 0, 0.85F, 0),
+                        move(1, 0, 0.48F, 0),
                         move(2, 0, 0, 0),
-                        move(3, 0, -0.85F, 0),
+                        move(3, 0, -0.48F, 0),
                         move(4, 0, 0, 0)))
                 .addAnimation("gazeOuter", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                         turn(0, 0, -15, 0),
@@ -65,7 +65,7 @@ public final class LesserOphanAnimations {
                 .addAnimation("gazeInnerSpin", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                         spin(0, 0),
                         spin(4, -360))),
-            "gaze", 2, 4, 8, 4);
+            "gaze", 8, 4);
 
     public static final AnimationDefinition GAZE_ATTACK = flames(
             AnimationDefinition.Builder.withLength(2.2F)
@@ -85,18 +85,21 @@ public final class LesserOphanAnimations {
                         move(2.2F, 0, 0, 0)))
                 .addAnimation("gazeOuter", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                         turn(0, 0, -15, 0),
-                        turn(0.7F, -8, -7, 0),
+                        turn(0.46F, -6, -8, 0),
+                        turn(0.72F, 0, 0, 0),
+                        turn(0.85F, 0, 0, 0),
                         turn(1.43F, 0, 0, 0),
                         turn(1.53F, 0, 0, 0),
                         turn(1.8F, 0, 0, 0),
                         turn(2.2F, 0, -15, 0)))
                 .addAnimation("gazeOuterSpin", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                         spin(0, 0),
-                        spin(0.7F, -35),
-                        spin(1.43F, -78),
-                        spin(1.53F, -155),
-                        spin(1.8F, -220),
-                        spin(2.2F, -360)))
+                        spin(0.46F, 68),
+                        spin(0.72F, 90),
+                        spin(1.5F, 90),
+                        spin(1.62F, 205),
+                        spin(1.9F, 315),
+                        spin(2.2F, 360)))
                 .addAnimation("gazeInner", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                         turn(0, 0, 58, 0),
                         turn(0.7F, 5, 28, 0),
@@ -111,15 +114,15 @@ public final class LesserOphanAnimations {
                         spin(1.53F, 155),
                         spin(1.8F, 220),
                         spin(2.2F, 360))),
-            "gaze", 2, 4, 4, 2.2F);
+            "gaze", 4, 2.2F);
 
     public static final AnimationDefinition EMBER_IDLE = flames(
             AnimationDefinition.Builder.withLength(3.2F).looping()
                 .addAnimation("ember", new AnimationChannel(AnimationChannel.Targets.POSITION,
                         move(0, 0, 0, 0),
-                        move(0.8F, 0, 0.85F, 0),
+                        move(0.8F, 0, 0.48F, 0),
                         move(1.6F, 0, 0, 0),
-                        move(2.4F, 0, -0.85F, 0),
+                        move(2.4F, 0, -0.48F, 0),
                         move(3.2F, 0, 0, 0)))
                 .addAnimation("emberOuter", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                         turn(0, 48, 0, 0),
@@ -139,7 +142,7 @@ public final class LesserOphanAnimations {
                 .addAnimation("emberInnerSpin", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                         spin(0, 0),
                         spin(3.2F, -360))),
-            "ember", 0, 1, 6, 3.2F);
+            "ember", 6, 3.2F);
 
     public static final AnimationDefinition EMBER_ATTACK = flames(
             AnimationDefinition.Builder.withLength(1.6F)
@@ -159,7 +162,7 @@ public final class LesserOphanAnimations {
                         turn(1.6F, 48, 0, 0)))
                 .addAnimation("emberOuterSpin", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                         spin(0, 0),
-                        spin(0.32F, -36),
+                        spin(0.32F, 14),
                         spin(0.46F, 65),
                         spin(1, 300),
                         spin(1.24F, 345),
@@ -173,20 +176,20 @@ public final class LesserOphanAnimations {
                         turn(1.6F, -25, 25, 0)))
                 .addAnimation("emberInnerSpin", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                         spin(0, 0),
-                        spin(0.32F, 36),
+                        spin(0.32F, -14),
                         spin(0.46F, -65),
                         spin(1, -300),
                         spin(1.24F, -345),
                         spin(1.6F, -360))),
-            "ember", 0, 1, 4, 1.6F);
+            "ember", 4, 1.6F);
 
     public static final AnimationDefinition GRACE_IDLE = flames(
             AnimationDefinition.Builder.withLength(5.6F).looping()
                 .addAnimation("grace", new AnimationChannel(AnimationChannel.Targets.POSITION,
                         move(0, 0, 0, 0),
-                        move(1.4F, 0, 0.85F, 0),
+                        move(1.4F, 0, 0.48F, 0),
                         move(2.8F, 0, 0, 0),
-                        move(4.2F, 0, -0.85F, 0),
+                        move(4.2F, 0, -0.48F, 0),
                         move(5.6F, 0, 0, 0)))
                 .addAnimation("graceOuter", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                         turn(0, 68, 0, 0),
@@ -215,7 +218,7 @@ public final class LesserOphanAnimations {
                 .addAnimation("graceInnerSpin", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                         spin(0, 0),
                         spin(5.6F, 720))),
-            "grace", 1, 2, 12, 5.6F);
+            "grace", 12, 5.6F);
 
     public static final AnimationDefinition GRACE_ATTACK = flames(
             AnimationDefinition.Builder.withLength(3)
@@ -267,15 +270,15 @@ public final class LesserOphanAnimations {
                         spin(2.08F, 250),
                         spin(2.36F, 292),
                         spin(3, 360))),
-            "grace", 1, 2, 6, 3);
+            "grace", 6, 3);
 
     public static final AnimationDefinition SUNFALL_IDLE = flames(
             AnimationDefinition.Builder.withLength(4.8F).looping()
                 .addAnimation("sunfall", new AnimationChannel(AnimationChannel.Targets.POSITION,
                         move(0, 0, 0, 0),
-                        move(1.2F, 0, 0.85F, 0),
+                        move(1.2F, 0, 0.48F, 0),
                         move(2.4F, 0, 0, 0),
-                        move(3.6F, 0, -0.85F, 0),
+                        move(3.6F, 0, -0.48F, 0),
                         move(4.8F, 0, 0, 0)))
                 .addAnimation("sunfallOuter", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                         turn(0, -8, 12, 0),
@@ -304,7 +307,7 @@ public final class LesserOphanAnimations {
                 .addAnimation("sunfallInnerSpin", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                         spin(0, 0),
                         spin(4.8F, 720))),
-            "sunfall", 0, 1, 10, 4.8F);
+            "sunfall", 10, 4.8F);
 
     public static final AnimationDefinition SUNFALL_ATTACK = flames(
             AnimationDefinition.Builder.withLength(3)
@@ -381,15 +384,15 @@ public final class LesserOphanAnimations {
                         spin(2, 204),
                         spin(2.35F, 275),
                         spin(3, 360))),
-            "sunfall", 0, 1, 6, 3);
+            "sunfall", 6, 3);
 
     public static final AnimationDefinition PULL_IDLE = flames(
             AnimationDefinition.Builder.withLength(4).looping()
                 .addAnimation("pull", new AnimationChannel(AnimationChannel.Targets.POSITION,
                         move(0, 0, 0, 0),
-                        move(1, 0, 0.85F, 0),
+                        move(1, 0, 0.48F, 0),
                         move(2, 0, 0, 0),
-                        move(3, 0, -0.85F, 0),
+                        move(3, 0, -0.48F, 0),
                         move(4, 0, 0, 0)))
                 .addAnimation("pullOuter", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                         turn(0, 0, -48, 0),
@@ -409,7 +412,7 @@ public final class LesserOphanAnimations {
                 .addAnimation("pullInnerSpin", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                         spin(0, 0),
                         spin(4, -360))),
-            "pull", 0, 2, 8, 4);
+            "pull", 8, 4);
 
     public static final AnimationDefinition PULL_ATTACK = flames(
             AnimationDefinition.Builder.withLength(5)
@@ -438,7 +441,7 @@ public final class LesserOphanAnimations {
                         turn(5, 0, -48, 0)))
                 .addAnimation("pullOuterSpin", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                         spin(0, 0),
-                        spin(0.42F, -45),
+                        spin(0.42F, 16),
                         spin(0.58F, 55),
                         spin(1.5F, 415),
                         spin(2.5F, 815),
@@ -458,7 +461,7 @@ public final class LesserOphanAnimations {
                         turn(5, 35, 35, 0)))
                 .addAnimation("pullInnerSpin", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                         spin(0, 0),
-                        spin(0.42F, 45),
+                        spin(0.42F, -16),
                         spin(0.58F, -55),
                         spin(1.5F, -415),
                         spin(2.5F, -815),
@@ -466,5 +469,5 @@ public final class LesserOphanAnimations {
                         spin(4.5F, -1615),
                         spin(4.7F, -1720),
                         spin(5, -1800))),
-            "pull", 0, 2, 10, 5);
+            "pull", 10, 5);
 }
