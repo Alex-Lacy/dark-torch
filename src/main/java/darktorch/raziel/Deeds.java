@@ -1,6 +1,7 @@
 package darktorch.raziel;
 
 import com.electronwill.nightconfig.core.UnmodifiableConfig;
+import darktorch.DarkTorchMod;
 import darktorch.ModConfigs;
 import darktorch.ModEntities;
 import darktorch.endgame.Endgame;
@@ -29,6 +30,12 @@ final class Deeds {
 
     private static int slainBy(ServerPlayer p, EntityType<?> type) {
         return p.getStats().getValue(Stats.ENTITY_KILLED_BY.get(type));
+    }
+
+    /** Whether they were among those who hurt Abaddon in a fight it lost, by whoever's hand it fell. Its advancement remembers. */
+    static boolean beatAbaddon(ServerPlayer p) {
+        var won = p.level().getServer().getAdvancements().get(DarkTorchMod.id("wheels_within_wheels"));
+        return slain(p, Endgame.ABADDON.get()) > 0 || won != null && p.getAdvancements().getOrStartProgress(won).isDone();
     }
 
     private static int days(ServerPlayer p) {
@@ -66,6 +73,7 @@ final class Deeds {
         StringBuilder s = new StringBuilder();
         s.append("The asker's name is \"").append(p.getGameProfile().name().replaceAll("[^A-Za-z0-9_ .-]", "")).append("\".\n");
         count(s, "Abaddon, last blow struck by the asker", slain(p, Endgame.ABADDON.get()));
+        s.append("Was among those who beat Abaddon: ").append(beatAbaddon(p) ? "yes" : "no record of it").append('\n');
         count(s, "Asker killed by Abaddon", slainBy(p, Endgame.ABADDON.get()));
         count(s, "Watching Eyes slain by the asker", slain(p, Endgame.WATCHING_EYE.get()));
         count(s, "Asker killed by Watching Eyes", slainBy(p, Endgame.WATCHING_EYE.get()));
@@ -73,7 +81,7 @@ final class Deeds {
         count(s, "Abyssal creepers slain by the asker", slain(p, ModEntities.ABYSSAL_CREEPER.get()));
         count(s, "Asker's deaths of every kind", p.getStats().getValue(Stats.CUSTOM.get(Stats.DEATHS)));
         s.append("Days of this world the asker has lived through: ").append(days(p)).append('\n');
-        s.append("(Only the last blow is recorded, so someone who fought beside others may have won without it showing here. Say so before you doubt them.)\n");
+        s.append("(For every other creature only the last blow is recorded, so someone who fought beside others may have won without it showing here. Say so before you doubt them.)\n");
         s.append("Now: ").append(level.isThundering() ? "a thunderstorm" : level.isRaining() ? "rain" : "clear skies").append(level.isDarkOutside() ? ", night" : ", day")
                 .append(", ").append(level.getServer().getPlayerCount()).append(" player(s) in the world, difficulty ").append(level.getDifficulty().getSerializedName()).append(".\n");
         s.append("Settings of this world, true now:\n");

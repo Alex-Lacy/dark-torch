@@ -101,6 +101,7 @@ final class RazielGameTests {
             add(event, env, "both_halves_ask_leave", RazielGameTests::placing);
             add(event, env, "hears_only_who_opened_it", RazielGameTests::hears);
             add(event, env, "greets_with_true_deeds", RazielGameTests::greets);
+            add(event, env, "knows_a_real_fight", RazielGameTests::realFight);
         });
     }
 
@@ -203,6 +204,47 @@ final class RazielGameTests {
         check(h, record.contains("Asker killed by Abaddon: 2 time(s)") && record.contains("Abaddon, last blow struck by the asker: never"), record);
         check(h, record.contains("Settings of this world") && record.contains(" = "), "the world's settings should be in the record");
         check(h, !record.toLowerCase().contains("budget"), "his own settings should not be");
+        h.succeed();
+    }
+
+    /** A real last blow on Abaddon, and a real death to it, reach the statistics his record is read from. */
+    private static void realFight(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos at = h.absolutePos(FOOT);
+        List<ServerPlayer> struck = List.of(h.makeMockServerPlayerInLevel(), h.makeMockServerPlayerInLevel());
+        for (int i = 0; i < 2; i++) {
+            ServerPlayer p = struck.get(i);
+            p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            p.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+            var boss = darktorch.endgame.Endgame.ABADDON.get().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+            boss.setPos(at.getX() + 0.5, at.getY() + 4, at.getZ() + 0.5);
+            boss.setSanctum(at);
+            level.addFreshEntity(boss);
+            boss.forcePhase(darktorch.endgame.Abaddon.JUDGEMENT);
+            boss.setHealth(4);
+            if (i == 1) {
+                // Weakened by the player, finished by damage that names nobody, as the blades' own magic does.
+                boss.hurtServer(level, level.damageSources().playerAttack(p), 1);
+                boss.hurtServer(level, level.damageSources().magic(), 40);
+            } else boss.hurtServer(level, level.damageSources().playerAttack(p), 40);
+            boolean dead = boss.isDeadOrDying();
+            float left = boss.getHealth();
+            boss.discard();
+            check(h, dead, "case " + i + ": the blow should have killed it, left " + left);
+        }
+        ServerPlayer slain = h.makeMockServerPlayerInLevel();
+        slain.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        var boss = darktorch.endgame.Endgame.ABADDON.get().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+        slain.connection.markClientLoaded();
+        slain.setHealth(1);
+        slain.hurtServer(level, level.damageSources().indirectMagic(boss, boss), 100);
+        check(h, Deeds.record(struck.get(0)).contains("last blow struck by the asker: 1 time(s)"), "a real last blow should be recorded");
+        check(h, Deeds.record(slain).contains("Asker killed by Abaddon: 1 time(s)"), "a real death to it should be recorded");
+        // Minecraft counts only the last blow; the mod's own advancement goes to everyone who hurt it.
+        ServerPlayer helped = struck.get(1);
+        check(h, Deeds.record(helped).contains("last blow struck by the asker: never") && !Deeds.beatAbaddon(helped), "no last blow, and no reward yet");
+        helped.getAdvancements().award(level.getServer().getAdvancements().get(DarkTorchMod.id("wheels_within_wheels")), "defeated");
+        check(h, Deeds.beatAbaddon(helped) && Deeds.record(helped).contains("Was among those who beat Abaddon: yes"), "someone who fought beside others has beaten it too");
         h.succeed();
     }
 
