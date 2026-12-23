@@ -99,7 +99,7 @@ class Blade:
             faces[side] = face(rect)
         self.part((x, y, 0), (w/2, h/2, depth/2), about("z", tilt), faces)
 
-    def whole(self, height, style):
+    def whole(self, height, style, *, original_height=None):
         # Four facets meet at two knife edges. UVs run from edge to fuller.
         w, span, grip, metal = [
             (1.85, 4.6, .21, 0),   # cross
@@ -110,10 +110,11 @@ class Blade:
             (2.55, 3.5, .19, 8),   # cleaver
             (1.15, 5.1, .26, 0),   # long quillons
         ][style]
-        scale = min(1, height/21)
+        original_height = original_height or height
+        scale = min(1, original_height/21)
         w *= scale
         span *= scale
-        grip *= height
+        grip *= original_height
         cap = (1.6 if style != 3 else .76)*scale
         guard = (1.5 if style == 5 else .96)*scale
         y = height-grip-cap-guard
@@ -155,32 +156,54 @@ class Blade:
         self.fitting(0, height-cap/2, (2.55 if style == 5 else 1.92)*scale,
                      cap, 1.72*scale, metal if style != 1 else 0)
 
-    def broken(self, height, w, kind):
-        # Split fracture. Sink the lower corners of each rotated piece inside
-        # the thicker stock, leaving only the fresh diagonal cuts exposed.
-        u = self.u
-        edge = face((0, 2, 1, 9))
-        def plate(x, y, a, b, thickness, angle, uv, sides):
-            faces = {s: edge for s in sides}
-            faces["south"] = face(uv)
-            faces["north"] = face((uv[2], uv[1], uv[0], uv[3]))
-            self.part((x, y, 0), (a, b, thickness), about("z", angle), faces)
+    def broken(self, height, width, run, simple=False):
+        """A sheared blade. Negative widths mirror the fracture."""
+        sign = 1 if width > 0 else -1
+        w = abs(width)
+        length = math.hypot(w, run)
+        sin, cos = w/length, run/length
+        angle = sign*math.degrees(math.atan2(w, run))
+        depth = min(.19, .055+.034*w)
+        edge = face((0, 1, 1, 14))
+        steel = face((1, 2, 2, 16))
+        left, right = ("west", "east") if sign > 0 else ("east", "west")
 
-        r = w*[.73, .67, .97, .56][kind]
-        top = height-r
-        plate(0, (top-3)/2, w, (top+3)/2, .16, 0, (u, 2, u+8, 32),
-              ("west", "east", "up"))
-        sign = 1 if kind % 2 else -1
-        cuts = [(sign*(w-r), r, 0)]
-        if kind != 2:
-            cuts.append((-sign*r, w-r, .13))
-        for i, (x, radius, drop) in enumerate(cuts):
-            angle = 39 if i else [19, 66, 32, 52][kind]
-            theta = math.radians(angle)
-            # Horizontal diagonal of length 2r, with the upper corner
-            # offset towards one lip. The other two faces are buried.
-            plate(x, top-drop, radius*math.cos(theta), radius*math.sin(theta),
-                  .12, angle, (28, 16, 32, 22), ("up", "east"))
+        def broad(u, v, end, bottom):
+            if sign < 0:
+                u, end = end, u
+            return {"south": face((u, v, end, bottom)),
+                    "north": face((end, v, u, bottom))}
+
+        # Distances along and perpendicular to the cut, from the virtual
+        # apex. Stop each bevel just where its inner corner hits the spine.
+        lip = .21 if simple else .052
+        bevels = [(0, lip)] if simple else [(0, lip), (lip, .202)]
+        for i, (inner, outer) in enumerate(bevels):
+            start = outer*w*cos/sin
+            along = (start+length)/2
+            inset = (inner+outer)*w/2
+            x = along*sin-inset*cos
+            y = height-along*cos-inset*sin
+            faces = broad(2 if i else 1, 1, 1 if i else 0, 16)
+            faces.update({"up": edge, "down": steel, left: steel})
+            if not i:
+                faces[right] = edge
+            self.part((sign*(x-w/2), y, 0),
+                      ((outer-inner)*w/2, (length-start)/2, depth+.024-i*.012),
+                      about("z", angle), faces)
+
+        # The stock shares a single UV projection. Each strip ends inside
+        # the bevel, so no steps or exposed end grain appear in silhouette.
+        cuts = [0, .2, .4, .6, .8, 1] if simple else [0, .05, .10, .15, .2, .4, .6, .8, 1]
+        for a, b in zip(cuts, cuts[1:]):
+            top = height-max(b*run, lip*length)
+            faces = broad(self.u+8*a, 1+29*(height-top)/(height+4), self.u+8*b, 30)
+            if a == 0:
+                faces[left] = edge
+            if b == 1:
+                faces[right] = edge
+            self.part((sign*(a+b-1)*w/2, (top-4)/2, 0),
+                      ((b-a)*w/2, (top+4)/2, depth), about("z", 0), faces)
 
     def finish(self, target):
         # Compensate for lean so each outline reaches its allotted height.
@@ -190,6 +213,37 @@ class Blade:
                 p[1] = round(p[1]+dy, 5)
                 assert min(p) >= -16 and max(p) <= 32
         return self.elements
+
+
+# Width (signed for handedness), length of cut as a fraction of height,
+# yaw and lean. Long cuts continue into the soil on the loose sword tips.
+BREAKS = {
+    (1, 0): (3.3, .77, 5, -9),
+    (1, 1): (-1.28, .63, 54, 19),
+    (1, 2): (4.2, .51, -16, 17),
+    (1, 3): (-2.2, 1.08, 33, 9),
+    (1, 4): (-2.6, .84, -8, 14),
+    (1, 5): (1.08, .74, 70, -24),
+    (1, 6): (3.8, .55, 38, -18),
+    (1, 8): (3.55, 1.12, 24, -14),
+    (2, 0): (4.1, .67, 38, -6),
+    (2, 2): (-1.45, .38, -15, 23),
+    (2, 5): (-3.9, .43, 8, -10),
+    (2, 8): (2.25, .96, 62, 7),
+    (2, 11): (-4.7, .65, 2, 13),
+    (3, 1): (2.9, .36, 55, 11),
+    (3, 6): (-1.6, .54, 6, -16),
+    (3, 9): (4.35, .61, -17, -11),
+    (4, 2): (-5.1, .34, 30, 12),
+    (4, 8): (2.6, .51, -9, -5),
+}
+
+# Companion splinters vary in height and direction independently.
+PAIRS = {
+    (1, 1): (1.65, .48, 4, -12),
+    (1, 5): (-1.3, .78, 16, -15),
+    (2, 2): (-1.8, .43, 25, 13),
+}
 
 
 def generate():
@@ -208,17 +262,24 @@ def generate():
             pitch = (i*9+size*4) % 19 - 9
             skin = {(1, 6): 1, (2, 5): 2, (2, 9): 1, (3, 3): 2,
                     (3, 8): 1, (4, 4): 1, (4, 7): 2}.get((size, i), 0)
-            pair = (size == 1 and i % 3 != 2) or (size == 2 and style == "-")
-            blade = Blade(-2.3 if pair else 0, spin, abs(lean) if pair else lean, pitch, skin)
-            if style == "-":
-                blade.broken(target, 1.12+size*.23+.18*(i % 3), (i+size) % 4)
+            key = size, i
+            if key == (1, 7):
+                # Only the hilt and the last few inches of a cleaver remain.
+                blade = Blade(0, 7, -23, pitch, skin)
+                blade.whole(target, 5, original_height=21)
+            elif style == "-":
+                width, fraction, spin, lean = BREAKS[key]
+                blade = Blade(-2 if key in PAIRS else 0, spin, lean, pitch, skin)
+                blade.broken(target, width, target*fraction, key in PAIRS)
             else:
+                blade = Blade(0, spin, lean, pitch, skin)
                 blade.whole(target, int(style))
             elements = blade.finish(target)
-            if pair:
-                shard = Blade(2.4, spin+53, -18-i, -pitch, 0)
-                shard.broken(target*.65, 1.08, 2)
-                elements.extend(shard.finish(target*.65))
+            if key in PAIRS:
+                width, ratio, yaw, tilt = PAIRS[key]
+                shard = Blade(2.2, yaw, tilt, -pitch, 0)
+                shard.broken(target*ratio, width, target*ratio*.85, True)
+                elements.extend(shard.finish(target*ratio))
             model = {"ambientocclusion": False,
                      "textures": {"particle": "darktorch:block/abyss/blade",
                                   "all": "darktorch:block/abyss/swordgrass"},
