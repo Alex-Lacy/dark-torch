@@ -129,7 +129,7 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
             pose.rotate(Axis.YP.rotationDegrees(spot.yaw));
             pose.rotate(Axis.XP.rotationDegrees(spot.pitch));
             pose.rotate(Axis.ZP.rotationDegrees(180));
-            OpenEye.submit(collector.order(2), pose, spot.size / 16, s.ageInTicks, i * 37L);
+            OpenEye.submit(collector.order(2), pose, spot.size / 16, s.ageInTicks, i * 37L, light);
             pose.popPose();
         }
     }

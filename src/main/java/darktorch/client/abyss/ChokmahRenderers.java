@@ -142,7 +142,7 @@ public final class ChokmahRenderers {
             // Models are built upside down.
             pose.rotate(Axis.ZP.rotationDegrees(180));
             double t = time(state);
-            collector.order(2).submitCustomGeometry(pose, AbyssSky.SOLID, (p, out) -> EyeArt.draw(p, out, EyeArt.Look.of(hash), spot.size / 16, t, hash, true));
+            collector.order(2).submitCustomGeometry(pose, AbyssSky.SOLID, (p, out) -> EyeArt.draw(p, out, EyeArt.Look.of(hash), spot.size / 16, t, hash, true, EyeArt.GREY, light));
             pose.popPose();
         }
     }
@@ -308,7 +308,7 @@ public final class ChokmahRenderers {
             pose.rotate(Axis.XP.rotationDegrees(((state.hash >> 8 & 255) / 255f - 0.5f) * 36 * tip));
             pose.rotate(Axis.YP.rotationDegrees(((state.hash >> 16 & 255) / 255f - 0.5f) * 36 * tip));
             float size = 0.36f + 0.11f * (state.hash >> 24 & 255) / 255f;
-            collector.submitCustomGeometry(pose, AbyssSky.SOLID, (p, out) -> EyeArt.draw(p, out, state.look, size, state.time, state.hash, state.follow));
+            collector.submitCustomGeometry(pose, AbyssSky.SOLID, (p, out) -> EyeArt.draw(p, out, state.look, size, state.time, state.hash, state.follow, EyeArt.WHEEL, state.lightCoords));
             pose.popPose();
         }
     }
