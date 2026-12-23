@@ -1295,7 +1295,7 @@ public final class Eleventh extends Mob implements OwnableEntity {
             return;
         }
         // Said to its face counts as said to it, for the puzzled look it gets.
-        understood(who, h, named || isOwner(who) && distanceToSqr(who) < 36 && who.getLookAngle().dot(getEyePosition().subtract(who.getEyePosition()).normalize()) > 0.9);
+        understood(who, h, named || isOwner(who) && distanceToSqr(who) < 36 && who.getLookAngle().dot(getEyePosition().subtract(who.getEyePosition()).normalize()) > 0.7);
     }
 
     private long urgedUntil;
@@ -1807,28 +1807,24 @@ public final class Eleventh extends Mob implements OwnableEntity {
 
     /** Things of the Tree it knows for its own: it mourns some and loves others. */
     private void kin(ServerLevel level) {
+        ServerPlayer p = owner();
+        boolean treat = p != null && p.getMainHandItem().is(Companion.TREATS), loved = p != null && p.getMainHandItem().is(Companion.LOVES);
+        if (treat || loved) {
+            // Nose first, to within reach of your hand.
+            feel(Mood.HAPPY, 5);
+            going = p.getEyePosition().add(p.getLookAngle().scale(1.6)).add(0, -0.35, 0);
+            looking = p.getEyePosition();
+            if (tickCount % 120 == 0) {
+                if (treat) think(Bubble.ITEM, p.getMainHandItem().getItem(), 50);
+                say(treat ? Voice.CURIOUS : Voice.HUM, 0.5f);
+            }
+        }
         if (tickCount % 40 != 0) return;
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(24), e -> e.is(Companion.MOURNS))) {
             feel(Mood.SAD, 45);
             looking = e.getEyePosition();
             if (tickCount % 200 == 0) think(Bubble.TEAR, 60);
             return;
-        }
-        ServerPlayer p = owner();
-        if (p != null && p.getMainHandItem().is(Companion.TREATS) && !busy()) {
-            // Nose first, to within reach of your hand.
-            feel(Mood.HAPPY, 45);
-            going = p.getEyePosition().add(p.getLookAngle().scale(1.5)).add(0, -0.35, 0);
-            looking = p.getEyePosition();
-            if (tickCount % 120 == 0) {
-                think(Bubble.ITEM, p.getMainHandItem().getItem(), 50);
-                say(Voice.CURIOUS, 0.5f);
-            }
-        }
-        if (p != null && p.getMainHandItem().is(Companion.LOVES)) {
-            feel(Mood.HAPPY, 45);
-            going = p.getEyePosition().add(p.getLookAngle().scale(1.2)).add(0, -0.5, 0);
-            if (tickCount % 120 == 0) say(Voice.HUM);
         }
     }
 
