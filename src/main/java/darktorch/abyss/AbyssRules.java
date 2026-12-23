@@ -1,5 +1,6 @@
 package darktorch.abyss;
 
+import darktorch.abyss.mob.ChokmahSpawner;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -18,7 +19,9 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -43,7 +46,10 @@ public final class AbyssRules {
             if (p.isSpectator() || !p.isAlive()) continue;
             int slab = slab(p);
             if (slab == AbyssMap.KETER) ring(level, map, p);
-            else if (slab == AbyssMap.CHOKMAH && !p.isCreative()) seeds(level, p);
+            else if (slab == AbyssMap.CHOKMAH) {
+                if (!p.isCreative()) seeds(level, p);
+                ChokmahSpawner.tick(level, map, p);
+            }
         }
         long time = level.getGameTime();
         List<Entity> burning = new ArrayList<>();
@@ -51,8 +57,14 @@ public final class AbyssRules {
             int slab = slab(e);
             if (slab == AbyssMap.KETER && e instanceof LivingEntity && e.onGround()) prints(level, e);
             else if (slab == AbyssMap.CHOKMAH && time % 10 == 0 && (e instanceof LivingEntity || e instanceof ItemEntity)) burning.add(e);
+            if (slab == AbyssMap.CHOKMAH && time % 5 == 0 && e instanceof Mob m && e instanceof Enemy) ChokmahSpawner.hold(level, map, m);
         }
         for (Entity e : burning) burn(level, map, e, time);
+    }
+
+    /** Whether something can be harmed at all: not a creative or spectating player. */
+    public static boolean canHurt(Entity e) {
+        return e.isAlive() && !e.isSpectator() && !(e instanceof Player p && p.isCreative());
     }
 
     static int slab(Entity e) {

@@ -95,7 +95,10 @@ public final class AbyssGenerator extends ChunkGenerator {
         void put(long x, int y, long z, BlockState state) {
             int lx = (int) (x - vx), lz = (int) (z - vz);
             if (lx < 0 || lx > 15 || lz < 0 || lz > 15 || y < Slabs.MIN_Y || y > Slabs.MAX_Y) return;
-            chunk.setBlockState(pos.set(x0 + lx, y, z0 + lz), state);
+            pos.set(x0 + lx, y, z0 + lz);
+            // What's built over a chest or an open eye takes its place, contents and all.
+            if (chunk.getBlockState(pos).hasBlockEntity()) chunk.removeBlockEntity(pos);
+            chunk.setBlockState(pos, state);
             if (!state.isAir()) top[lz * 16 + lx] = Math.max(top[lz * 16 + lx], y);
         }
 
@@ -204,7 +207,9 @@ public final class AbyssGenerator extends ChunkGenerator {
             double d = Math.hypot(x + 0.5 - i.x(), z + 0.5 - i.z());
             if (i.kind() == Kind.POOL && d < 8) return 0;
             if (i.kind() == Kind.ARRIVAL && d < 5) return 0;
-            double deep = i.kind() == Kind.ARRIVAL || i.kind() == Kind.REMNANT ? 0.5 + n * 1.2 : n * n * 7 - 0.1;
+            double deep = n * n * 7 - 0.1, level = AbyssMap.flat(i.kind());
+            // Round anything built, only a dusting: enough to half bury a step.
+            if (level > 0) deep = 0.15 + n * 0.5 + Math.max(0, deep - 0.6) * Math.clamp((d - level) / 6, 0, 1);
             return (int) Math.max(0, Math.round(deep * 8));
         }
 

@@ -55,6 +55,7 @@ public final class Abyss {
     public static void register(IEventBus modBus, IEventBus gameBus) {
         GENERATORS.register(modBus);
         BIOMES.register(modBus);
+        darktorch.abyss.mob.ChokmahMobs.register(modBus);
         AbyssBlocks.register(modBus);
         modBus.addListener(AbyssNet::payloads);
         gameBus.addListener(AbyssNet::login);

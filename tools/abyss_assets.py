@@ -430,6 +430,21 @@ for where, ids in tags.items():
     write(RES / f'data/minecraft/tags/{where}.json', {'values': sorted(set(ids))})
 
 
+# ---- Creatures ----
+
+for mob, base in (('grey_zombie', 'zombie'), ('grey_skeleton', 'skeleton'), ('grey_spider', 'spider'), ('grey_creeper', 'creeper'), ('lesser_ophan', 'blaze')):
+    names[f'entity.darktorch.{mob}'] = title(mob)
+    names[f'item.darktorch.{mob}_spawn_egg'] = title(mob) + ' Spawn Egg'
+    item(mob + '_spawn_egg', f'minecraft:item/{base}_spawn_egg')
+    if mob != 'lesser_ophan':
+        write(D / f'loot_table/entities/{mob}.json', {'type': 'minecraft:entity', 'random_sequence': f'{NS}entities/{mob}', 'pools': [
+            {'rolls': 1, 'entries': [{'type': 'minecraft:loot_table', 'value': f'minecraft:entities/{base}'}]},
+            {'rolls': 1, 'condition': {'type': 'minecraft:all_of', 'terms': [{'type': 'minecraft:killed_by_player'}, {'type': 'minecraft:random_chance', 'chance': 0.25}]}, 'entries': [{'type': 'minecraft:item', 'name': NS + 'star_speck'}]}]})
+write(D / 'loot_table/entities/lesser_ophan.json', {'type': 'minecraft:entity', 'random_sequence': NS + 'entities/lesser_ophan', 'pools': [
+    {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': NS + 'star_speck', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 0, 'max': 3}}}]},
+    {'rolls': 1, 'condition': {'type': 'minecraft:killed_by_player'}, 'entries': [{'type': 'minecraft:item', 'name': 'minecraft:blaze_powder', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 0, 'max': 2}}}]}]})
+
+
 def pool(rolls, *entries):
     return {'rolls': rolls if isinstance(rolls, (int, float)) else {'type': 'minecraft:uniform', 'min': rolls[0], 'max': rolls[1]}, 'entries': list(entries)}
 

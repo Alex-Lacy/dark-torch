@@ -86,6 +86,16 @@ public final class AbyssLight {
         return stars.isEmpty() && lamps.isEmpty() ? NONE : new Sources(stars, lamps);
     }
 
+    /** The camp lamp within a distance of a virtual position, or null. */
+    public static net.minecraft.world.phys.Vec3 lamp(AbyssMap map, double x, double y, double z, double within) {
+        for (AbyssMap.Island i : map.islands(AbyssMap.CHOKMAH, x - within, z - within, x + within, z + within, y - within, y + within)) {
+            if (i.kind() != AbyssMap.Kind.CAMP) continue;
+            var at = new net.minecraft.world.phys.Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1.5, Math.floor(i.z()) + 0.5);
+            if (at.distanceToSqr(x, y, z) <= within * within) return at;
+        }
+        return null;
+    }
+
     private static double sq(double v) {
         return v * v;
     }

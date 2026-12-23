@@ -92,9 +92,9 @@ final class AbyssSites {
             return AbyssMap.unit(AbyssMap.mix(i.hash(), a, c, n), 0);
         }
 
-        /** Clears the ash (and anything else) standing over a rectangle. */
+        /** Clears whatever stands over a rectangle, down to the ash lying on its floor. */
         void clear(int x0, int z0, int x1, int z1, int up) {
-            fill(x0, 1, z0, x1, up, z1, Blocks.AIR.defaultBlockState());
+            fill(x0, 2, z0, x1, up, z1, Blocks.AIR.defaultBlockState());
         }
 
         void chest(int dx, int dy, int dz, Direction facing, String table) {
@@ -159,6 +159,8 @@ final class AbyssSites {
         s.fill(-2, 1, 0, -2, 5, 0, block("halo_stone"));
         s.fill(2, 1, 0, 2, 5, 0, block("halo_stone"));
         s.fill(-1, 6, 0, 1, 6, 0, block("inscribed_halo_stone"));
+        s.set(-3, 1, 0, block("halo_stone"));
+        s.set(3, 1, 0, block("halo_stone"));
         s.set(-2, 6, 0, block("halo_stone"));
         s.set(2, 6, 0, block("halo_stone"));
         s.set(0, 7, 0, block("halo_stone"));
@@ -209,16 +211,18 @@ final class AbyssSites {
                 if (high == 8) {
                     s.fill(dx - 1, 9, dz - 1, dx + 1, 9, dz + 1, block("crownstone_brick_slab"));
                     s.set(dx, 9, dz, block("halo_stone"));
+                    s.set(dx, 10, dz, block("crownstone_brick_slab"));
                 } else s.set(dx + side, 1, dz + 1, block("crownstone_brick_slab"));
             }
     }
 
     private static void casts(Site s) {
-        int n = 1 + (int) (AbyssMap.unit(s.i.hash(), 64) * 5);
+        int n = 2 + (int) (AbyssMap.unit(s.i.hash(), 64) * 4);
         for (int k = 0; k < n; k++) {
             // A line of them, all walking the same way.
             int dx = (int) Math.round((s.roll(k, 1, 6) - 0.5) * 3), dz = -5 + k * 2 + (int) (s.roll(k, 2, 6) * 2);
             s.set(dx, 0, dz, block("packed_ash"));
+            s.set(dx, 3, dz, Blocks.AIR.defaultBlockState());
             for (int y = 3; y <= 5; y++) s.set(dx, y, dz, Blocks.AIR.defaultBlockState());
             BlockState cast = block("ash_cast").setValue(AshCastBlock.FACING, s.face(S));
             s.set(dx, 1, dz, cast);

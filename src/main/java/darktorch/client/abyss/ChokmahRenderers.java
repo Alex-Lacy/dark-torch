@@ -1,0 +1,321 @@
+package darktorch.client.abyss;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import darktorch.DarkTorchMod;
+import darktorch.abyss.AbyssBlocks;
+import darktorch.abyss.WheelEyeBlock;
+import darktorch.abyss.mob.ChokmahMobs;
+import darktorch.abyss.mob.LesserOphan;
+import darktorch.client.LesserOphanAnimations;
+import darktorch.client.LesserOphanModel;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.animation.AnimationDefinition;
+import net.minecraft.client.animation.KeyframeAnimation;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.entity.CreeperRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.SkeletonRenderer;
+import net.minecraft.client.renderer.entity.SpiderRenderer;
+import net.minecraft.client.renderer.entity.ZombieRenderer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.layers.SpiderEyesLayer;
+import net.minecraft.client.renderer.entity.state.CreeperRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.entity.state.SkeletonRenderState;
+import net.minecraft.client.renderer.entity.state.ZombieRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.context.ContextKey;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import org.jspecify.annotations.Nullable;
+
+/** How Chokmah's creatures and the wheels' eyes are drawn. */
+@EventBusSubscriber(modid = DarkTorchMod.MODID, value = Dist.CLIENT)
+public final class ChokmahRenderers {
+    private ChokmahRenderers() {}
+
+    private static final ModelLayerLocation OPHAN = new ModelLayerLocation(DarkTorchMod.id("lesser_ophan"), "main");
+    private static final ContextKey<Long> HASH = new ContextKey<>(DarkTorchMod.id("ophan_eye"));
+
+    @SubscribeEvent
+    public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(OPHAN, LesserOphanModel::createBodyLayer);
+    }
+
+    @SubscribeEvent
+    public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(ChokmahMobs.ZOMBIE.get(), GreyZombie::new);
+        event.registerEntityRenderer(ChokmahMobs.SKELETON.get(), GreySkeleton::new);
+        event.registerEntityRenderer(ChokmahMobs.SPIDER.get(), GreySpider::new);
+        event.registerEntityRenderer(ChokmahMobs.CREEPER.get(), GreyCreeper::new);
+        event.registerEntityRenderer(ChokmahMobs.LESSER_OPHAN.get(), Ophan::new);
+        event.registerBlockEntityRenderer(AbyssBlocks.WHEEL_EYE_ENTITY.get(), c -> new WheelEye());
+    }
+
+    private static Identifier skin(String name) {
+        return DarkTorchMod.id("textures/entity/chokmah/" + name + ".png");
+    }
+
+    private static double time(LivingEntityRenderState state) {
+        return state.ageInTicks;
+    }
+
+    // ---- The eye each of them carries ----
+
+    /** A place an eye can sit: a part of the model, a point on it in model pixels, which way it faces, and how big. */
+    private record Spot(String part, float x, float y, float z, float yaw, float pitch, float size) {
+        static Spot front(String part, float x, float y, float z, float size) {
+            return new Spot(part, x, y, z, 180, 0, size);
+        }
+
+        static Spot back(String part, float x, float y, float z, float size) {
+            return new Spot(part, x, y, z, 0, 0, size);
+        }
+    }
+
+    private static final List<Spot> ZOMBIE = List.of(Spot.front("head", 0, -6, -4.1f, 2.2f), Spot.front("body", 0, 4, -2.1f, 2.6f), Spot.front("body", 2, 9, -2.1f, 1.8f), Spot.back("body", 0, 4, 2.1f, 2.6f),
+            Spot.back("head", 0, -4, 4.1f, 2.4f), new Spot("right_arm", -3.1f, 0, 0, -90, 0, 1.8f), new Spot("left_arm", 3.1f, 0, 0, 90, 0, 1.8f), Spot.front("right_leg", 0, 5, -2.1f, 1.6f),
+            new Spot("head", 0, -8.1f, 0, 0, -90, 2.6f));
+    private static final List<Spot> SKELETON = List.of(Spot.front("head", 0, -6.2f, -4.1f, 2.2f), Spot.front("body", 0, 4, -2.1f, 2.4f), Spot.back("body", 0, 4, 2.1f, 2.4f), Spot.back("head", 0, -4, 4.1f, 2.4f),
+            new Spot("head", -4.1f, -4, 0, -90, 0, 2), new Spot("head", 4.1f, -4, 0, 90, 0, 2), new Spot("head", 0, -8.1f, 0, 0, -90, 2.6f));
+    private static final List<Spot> CREEPER = List.of(Spot.front("head", 0, -6.6f, -4.1f, 1.6f), Spot.front("body", 0, 4, -2.1f, 2.4f), Spot.front("body", 0, 9, -2.1f, 1.8f), Spot.back("body", 0, 5, 2.1f, 2.6f),
+            Spot.back("head", 0, -4, 4.1f, 2.4f), new Spot("head", -4.1f, -4, 0, -90, 0, 2.2f), new Spot("head", 4.1f, -4, 0, 90, 0, 2.2f), new Spot("head", 0, -8.1f, 0, 0, -90, 2.6f));
+    private static final List<Spot> SPIDER = List.of(Spot.front("head", 0, -1.5f, -8.1f, 1.8f), new Spot("head", 0, -4.1f, -4, 0, -90, 2.4f), new Spot("body1", 0, -4.1f, 0, 0, -90, 3f), Spot.back("body1", 0, 0, 6.1f, 2.6f),
+            new Spot("body1", -5.1f, 0, 0, -90, 0, 2.2f), new Spot("body1", 5.1f, 0, 0, 90, 0, 2.2f));
+
+    /** Star specks over the skin and the one eye, both at full brightness. */
+    private static final class Marks<S extends LivingEntityRenderState, M extends EntityModel<? super S>> extends RenderLayer<S, M> {
+        private final Identifier specks;
+        private final List<Spot> spots;
+
+        Marks(RenderLayerParent<S, M> parent, String name, List<Spot> spots) {
+            super(parent);
+            this.specks = skin(name + "_specks");
+            this.spots = spots;
+        }
+
+        @Override
+        public void submit(PoseStack pose, SubmitNodeCollector collector, int light, S state, float yRot, float xRot) {
+            if (!state.isInvisible && !state.isBaby)
+                collector.order(1).submitModel(getParentModel(), state, pose, RenderTypes.entityTranslucentEmissive(specks), light, OverlayTexture.NO_OVERLAY, state.outlineColor);
+            long hash = state.getRenderDataOrDefault(HASH, 0L);
+            Spot spot = spots.get((int) Math.floorMod(hash >>> 5, (long) spots.size()));
+            ModelPart root = getParentModel().root();
+            if (!root.hasChild(spot.part)) return;
+            // The renderer sets the model up again when it draws, so pose it for this mob before reading where the part is.
+            getParentModel().setupAnim(state);
+            pose.pushPose();
+            root.translateAndRotate(pose);
+            root.getChild(spot.part).translateAndRotate(pose);
+            pose.translate(spot.x / 16, spot.y / 16, spot.z / 16);
+            pose.rotate(Axis.YP.rotationDegrees(spot.yaw));
+            pose.rotate(Axis.XP.rotationDegrees(spot.pitch));
+            // Models are built upside down.
+            pose.rotate(Axis.ZP.rotationDegrees(180));
+            double t = time(state);
+            collector.order(2).submitCustomGeometry(pose, AbyssSky.SOLID, (p, out) -> EyeArt.draw(p, out, spot.size / 16, t, hash, true));
+            pose.popPose();
+        }
+    }
+
+    private static void remember(LivingEntity e, LivingEntityRenderState state) {
+        state.setRenderData(HASH, e.getUUID().getLeastSignificantBits() ^ e.getUUID().getMostSignificantBits());
+    }
+
+    private static final class GreyZombie extends ZombieRenderer {
+        GreyZombie(EntityRendererProvider.Context context) {
+            super(context);
+            addLayer(new Marks<>(this, "zombie", ZOMBIE));
+        }
+
+        @Override
+        public Identifier getTextureLocation(ZombieRenderState state) {
+            return skin(state.isBaby ? "zombie_baby" : "zombie");
+        }
+
+        @Override
+        public void extractRenderState(net.minecraft.world.entity.monster.zombie.Zombie e, ZombieRenderState state, float partial) {
+            super.extractRenderState(e, state, partial);
+            remember(e, state);
+        }
+    }
+
+    private static final class GreySkeleton extends SkeletonRenderer {
+        GreySkeleton(EntityRendererProvider.Context context) {
+            super(context);
+            addLayer(new Marks<>(this, "skeleton", SKELETON));
+        }
+
+        @Override
+        public Identifier getTextureLocation(SkeletonRenderState state) {
+            return skin("skeleton");
+        }
+
+        @Override
+        public void extractRenderState(net.minecraft.world.entity.monster.skeleton.Skeleton e, SkeletonRenderState state, float partial) {
+            super.extractRenderState(e, state, partial);
+            remember(e, state);
+        }
+    }
+
+    private static final class GreySpider extends SpiderRenderer<ChokmahMobs.GreySpider> {
+        GreySpider(EntityRendererProvider.Context context) {
+            super(context);
+            layers.removeIf(l -> l instanceof SpiderEyesLayer);
+            addLayer(new Marks<>(this, "spider", SPIDER));
+        }
+
+        @Override
+        public Identifier getTextureLocation(LivingEntityRenderState state) {
+            return skin("spider");
+        }
+
+        @Override
+        public void extractRenderState(ChokmahMobs.GreySpider e, LivingEntityRenderState state, float partial) {
+            super.extractRenderState(e, state, partial);
+            remember(e, state);
+        }
+    }
+
+    private static final class GreyCreeper extends CreeperRenderer {
+        GreyCreeper(EntityRendererProvider.Context context) {
+            super(context);
+            addLayer(new Marks<>(this, "creeper", CREEPER));
+        }
+
+        @Override
+        public Identifier getTextureLocation(CreeperRenderState state) {
+            return skin("creeper");
+        }
+
+        @Override
+        public void extractRenderState(net.minecraft.world.entity.monster.Creeper e, CreeperRenderState state, float partial) {
+            super.extractRenderState(e, state, partial);
+            remember(e, state);
+        }
+    }
+
+    // ---- Lesser Ophanim ----
+
+    private static final class OphanState extends LivingEntityRenderState {
+        LesserOphan.Kind kind = LesserOphan.Kind.GAZE;
+        boolean acting;
+        float since;
+    }
+
+    private static final class OphanModel extends LesserOphanModel {
+        private static final AnimationDefinition[] IDLE = {LesserOphanAnimations.GAZE_IDLE, LesserOphanAnimations.EMBER_IDLE, LesserOphanAnimations.GRACE_IDLE, LesserOphanAnimations.SUNFALL_IDLE, LesserOphanAnimations.PULL_IDLE};
+        private static final AnimationDefinition[] ATTACK = {LesserOphanAnimations.GAZE_ATTACK, LesserOphanAnimations.EMBER_ATTACK, LesserOphanAnimations.GRACE_ATTACK, LesserOphanAnimations.SUNFALL_ATTACK, LesserOphanAnimations.PULL_ATTACK};
+        private final ModelPart ophan;
+        private final KeyframeAnimation[] idle = new KeyframeAnimation[5], attack = new KeyframeAnimation[5];
+
+        OphanModel(ModelPart root) {
+            super(root);
+            ophan = root.getChild("ophan");
+            for (int i = 0; i < 5; i++) {
+                idle[i] = IDLE[i].bake(root);
+                attack[i] = ATTACK[i].bake(root);
+            }
+        }
+
+        @Override
+        public void setupAnim(LivingEntityRenderState state) {
+            super.setupAnim(state);
+            if (!(state instanceof OphanState s)) return;
+            int k = s.kind.ordinal();
+            for (LesserOphan.Kind each : LesserOphan.Kind.values()) ophan.getChild(each.name().toLowerCase(java.util.Locale.ROOT)).visible = each == s.kind;
+            if (s.acting) attack[k].apply((long) (s.since * 50), 1f);
+            else idle[k].apply((long) (s.ageInTicks * 50), 1f);
+        }
+    }
+
+    private static final class Ophan extends MobRenderer<LesserOphan, LivingEntityRenderState, LesserOphanModel> {
+        Ophan(EntityRendererProvider.Context context) {
+            super(context, new OphanModel(context.bakeLayer(OPHAN)), 0f);
+            Identifier glow = skin("lesser_ophan_glow");
+            addLayer(new RenderLayer<LivingEntityRenderState, LesserOphanModel>(this) {
+                @Override
+                public void submit(PoseStack pose, SubmitNodeCollector collector, int light, LivingEntityRenderState state, float yRot, float xRot) {
+                    collector.order(1).submitModel(getParentModel(), state, pose, RenderTypes.entityTranslucentEmissive(glow), light, OverlayTexture.NO_OVERLAY, state.outlineColor);
+                }
+            });
+        }
+
+        @Override
+        public LivingEntityRenderState createRenderState() {
+            return new OphanState();
+        }
+
+        @Override
+        public Identifier getTextureLocation(LivingEntityRenderState state) {
+            return skin("lesser_ophan");
+        }
+
+        @Override
+        public void extractRenderState(LesserOphan e, LivingEntityRenderState state, float partial) {
+            super.extractRenderState(e, state, partial);
+            OphanState s = (OphanState) state;
+            s.kind = e.kind();
+            s.acting = e.acting();
+            if (s.acting && e.actingSince < 0) e.actingSince = e.tickCount;
+            if (!s.acting) e.actingSince = -1;
+            s.since = s.acting ? e.tickCount - e.actingSince + partial : 0;
+        }
+    }
+
+    // ---- Eyes on the wheels ----
+
+    private static final class EyeState extends BlockEntityRenderState {
+        Direction facing = Direction.NORTH;
+        boolean follow;
+        long hash;
+        double time;
+    }
+
+    private static final class WheelEye implements BlockEntityRenderer<WheelEyeBlock.Eye, EyeState> {
+        @Override
+        public EyeState createRenderState() {
+            return new EyeState();
+        }
+
+        @Override
+        public void extractRenderState(WheelEyeBlock.Eye eye, EyeState state, float partial, Vec3 camera, ModelFeatureRenderer.@Nullable CrumblingOverlay breaking) {
+            BlockEntityRenderer.super.extractRenderState(eye, state, partial, camera, breaking);
+            state.facing = eye.getBlockState().getValue(WheelEyeBlock.FACING);
+            state.follow = Vec3.atCenterOf(eye.getBlockPos()).closerThan(camera, 32);
+            state.hash = eye.getBlockPos().asLong() * 0x9E3779B97F4A7C15L >>> 17;
+            state.time = Minecraft.getInstance().level.getGameTime() + partial;
+        }
+
+        @Override
+        public void submit(EyeState state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+            pose.pushPose();
+            pose.translate(0.5, 0.5, 0.5);
+            Direction f = state.facing;
+            if (f.getAxis().isVertical()) pose.rotate(Axis.XP.rotationDegrees(f == Direction.UP ? -90 : 90));
+            else pose.rotate(Axis.YP.rotationDegrees(-f.toYRot()));
+            pose.translate(0, 0, 0.503);
+            collector.submitCustomGeometry(pose, AbyssSky.SOLID, (p, out) -> EyeArt.draw(p, out, 0.34f, state.time, state.hash, state.follow));
+            pose.popPose();
+        }
+    }
+}

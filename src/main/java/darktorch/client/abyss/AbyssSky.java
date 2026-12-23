@@ -35,7 +35,7 @@ public final class AbyssSky {
     private static final RenderType GLOW = RenderType.create("darktorch_abyss_glow", RenderSetup.builder(GLOW_PIPELINE).createRenderSetup());
     private static final RenderPipeline SOLID_PIPELINE = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET).withLocation(DarkTorchMod.id("pipeline/abyss_star"))
             .withDepthStencilState(new com.mojang.renderpearl.api.pipeline.DepthStencilState(com.mojang.renderpearl.api.pipeline.CompareOp.GREATER_THAN_OR_EQUAL, true)).withCull(false).build();
-    private static final RenderType SOLID = RenderType.create("darktorch_abyss_star", RenderSetup.builder(SOLID_PIPELINE).createRenderSetup());
+    static final RenderType SOLID = RenderType.create("darktorch_abyss_star", RenderSetup.builder(SOLID_PIPELINE).createRenderSetup());
 
     /** How far off a star is still drawn, and the distance over which it fades in. */
     private static final double SEEN = 470;
