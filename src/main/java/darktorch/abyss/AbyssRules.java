@@ -52,8 +52,10 @@ public final class AbyssRules {
                 AbyssSpawner.tick(level, map, p);
             } else if (slab == AbyssMap.BINAH) {
                 if (level.getGameTime() % 8 == 0) Graves.read(level, p);
+                Daat.tick(level, map, p, slab);
                 AbyssSpawner.tick(level, map, p);
-            } else if (slab == AbyssMap.CHESED) {
+            } else if (slab == AbyssMap.DAAT) Daat.tick(level, map, p, slab);
+            else if (slab == AbyssMap.CHESED) {
                 ChesedStorms.around(level, map, p);
                 AbyssSpawner.tick(level, map, p);
             }

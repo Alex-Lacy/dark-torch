@@ -130,6 +130,8 @@ public final class Abyss {
             if (e instanceof net.minecraft.world.entity.projectile.Projectile) {
                 int s = Slabs.slabAt((long) Math.floor(e.getX()), (long) Math.floor(e.getZ()));
                 if (s >= 0 && Slabs.inCore(s, e.getY())) lost.add(e);
+                // A pearl goes out before it gets far in Da'at.
+                if (s == AbyssMap.DAAT && e instanceof net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl pearl && pearl.getOwner() != null && pearl.distanceTo(pearl.getOwner()) > 32) lost.add(e);
                 continue;
             }
             if (e.isPassenger() || !(e instanceof Player || e instanceof ItemEntity || e.hasControllingPassenger() || hasPlayerPassenger(e))) continue;
@@ -166,6 +168,20 @@ public final class Abyss {
         long fx = (long) Math.floor(e.getX()), fz = (long) Math.floor(e.getZ());
         int slab = Slabs.slabAt(fx, fz);
         int to = Slabs.crossesDown(slab, e.getY()) ? slab + 1 : slab - 1;
+        // Da'at isn't fallen into or out of: the sea has a bed, and the Deep has a floor.
+        if (slab == AbyssMap.CHESED && to < slab) {
+            Daat.rise(level, e);
+            return;
+        }
+        if (slab == AbyssMap.DAAT && to > slab) {
+            Daat.through(level, e);
+            return;
+        }
+        if (slab == AbyssMap.DAAT || slab == AbyssMap.BINAH && to > slab) {
+            Daat.Landing far = Daat.across(level, e.position());
+            if (far != null) Daat.putDown(level, e, far);
+            return;
+        }
         if (to >= AbyssMap.FLOORS) {
             // Nothing is built below the last floor yet, so whatever gets through the seabed comes round again.
             ticket(level, e, slab);

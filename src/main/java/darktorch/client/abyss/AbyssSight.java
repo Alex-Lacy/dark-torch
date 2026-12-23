@@ -31,9 +31,25 @@ public final class AbyssSight {
 
     private static final Look BINAH = new Look(new Vector3f(0.92f, 0.95f, 1), 0.038f, 0.048f, 0.056f, 10, 84);
     private static final Look CHESED = new Look(new Vector3f(0.86f, 0.93f, 1), 0.06f, 0.09f, 0.135f, 14, 112);
-    private static final Look DAAT = new Look(new Vector3f(0.62f, 0.62f, 0.62f), 0.05f, 0.05f, 0.05f, 6, 60);
+    private static final Look DAAT = new Look(new Vector3f(1, 1, 1), 0.085f, 0.085f, 0.085f, 14, 124);
     /** Under heavy water, and with a Shroud's cloth over your head. */
     private static final Look UNDER = new Look(BINAH.light, 0.008f, 0.014f, 0.017f, 1, 13), BLIND = new Look(BINAH.light, 0, 0, 0, 0, 4);
+
+    /** Out on the Ferryman's boat, the world goes white, and comes back on the other side. */
+    private static final float WR = 0.5f, WG = 0.51f, WB = 0.53f;
+    private static long ashore = -1000;
+
+    private static float white() {
+        Minecraft mc = Minecraft.getInstance();
+        long now = mc.level.getGameTime();
+        float part = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        if (mc.player.getVehicle() instanceof darktorch.abyss.mob.Ferryman f && f.state() == darktorch.abyss.mob.Ferryman.State.ROW) {
+            float t = Math.clamp((f.since + part - 60) / (darktorch.abyss.mob.Ferryman.ROWS - 90), 0, 1);
+            if (t > 0.5f) ashore = now;
+            return t;
+        }
+        return now < ashore ? 0 : Math.clamp(1 - (now - ashore + part - 10) / 60f, 0, 1);
+    }
 
     private static Look look(int slab) {
         var p = Minecraft.getInstance().player;
@@ -97,8 +113,9 @@ public final class AbyssSight {
         int slab = slab();
         if (slab < 0) return;
         Look look = look(slab);
-        event.setNearPlaneDistance(look.near);
-        event.setFarPlaneDistance(look.far);
+        float w = (float) Math.sqrt(white());
+        event.setNearPlaneDistance(look.near * (1 - w));
+        event.setFarPlaneDistance(look.far + (3 - look.far) * w);
     }
 
     @SubscribeEvent
@@ -107,8 +124,9 @@ public final class AbyssSight {
         if (slab < 0) return;
         Look look = look(slab);
         float flash = ChesedSky.flash();
-        event.setRed(look.r * sight + 0.09f * flash);
-        event.setGreen(look.g * sight + 0.13f * flash);
-        event.setBlue(look.b * sight + 0.2f * flash);
+        float w = white();
+        event.setRed((look.r * sight + 0.09f * flash) * (1 - w) + WR * w);
+        event.setGreen((look.g * sight + 0.13f * flash) * (1 - w) + WG * w);
+        event.setBlue((look.b * sight + 0.2f * flash) * (1 - w) + WB * w);
     }
 }

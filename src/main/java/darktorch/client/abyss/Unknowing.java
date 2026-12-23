@@ -1,0 +1,65 @@
+package darktorch.client.abyss;
+
+import darktorch.DarkTorchMod;
+import darktorch.abyss.AbyssMap;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.TriState;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.event.RenderNameTagEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+
+/** Da'at is where you know nothing: no colour, no names, nothing on your screen, and only your own heart to tell you how you are. */
+@EventBusSubscriber(modid = DarkTorchMod.MODID, value = Dist.CLIENT)
+public final class Unknowing {
+    private Unknowing() {}
+
+    private static final Identifier GREY = DarkTorchMod.id("unknowing");
+    private static final java.util.Set<Identifier> KEPT = java.util.Set.of(VanillaGuiLayers.CHAT, VanillaGuiLayers.OVERLAY_MESSAGE, VanillaGuiLayers.SUBTITLE_OVERLAY, VanillaGuiLayers.CAMERA_OVERLAYS, VanillaGuiLayers.SLEEP_OVERLAY);
+    private static int beat;
+
+    private static boolean here() {
+        return AbyssSight.slab() == AbyssMap.DAAT;
+    }
+
+    @SubscribeEvent
+    public static void tick(ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        boolean here = here();
+        // Another effect that's already on is left alone.
+        Identifier on = mc.gameRenderer.spectatedEntityPostEffect();
+        if (here && on == null) mc.gameRenderer.setSpectatedEntityPostEffect(GREY);
+        else if (!here && GREY.equals(on)) mc.gameRenderer.clearSpectatedEntityPostEffect();
+        if (!here || mc.isPaused() || !mc.player.isAlive() || mc.player.isSpectator()) return;
+        float left = Math.clamp(mc.player.getHealth() / mc.player.getMaxHealth(), 0, 1);
+        if (--beat > 0) return;
+        beat = 11 + (int) (34 * left);
+        mc.level.playLocalSound(mc.player, SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.1f - 0.5f * left, 0.85f + 0.35f * (1 - left));
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void gui(RenderGuiLayerEvent.Pre event) {
+        if (here() && !Minecraft.getInstance().player.isSpectator() && !KEPT.contains(event.getName())) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void names(RenderNameTagEvent.CanRender event) {
+        if (here()) event.setCanRender(TriState.FALSE);
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void tooltip(ItemTooltipEvent event) {
+        if (!here()) return;
+        event.getToolTip().clear();
+        event.getToolTip().add(Component.literal("?"));
+    }
+}

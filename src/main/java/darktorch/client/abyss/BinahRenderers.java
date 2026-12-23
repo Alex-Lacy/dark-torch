@@ -18,6 +18,13 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.animation.KeyframeAnimation;
+import darktorch.abyss.mob.Ferryman;
+import darktorch.client.FerrymanAnimations;
+import darktorch.client.FerrymanModel;
 import net.minecraft.client.renderer.entity.PhantomRenderer;
 import net.minecraft.client.renderer.entity.SkeletonRenderer;
 import net.minecraft.client.renderer.entity.ZombieRenderer;
@@ -45,9 +52,12 @@ public final class BinahRenderers {
 
     private static final ModelLayerLocation MOURNER = new ModelLayerLocation(DarkTorchMod.id("mourner"), "main");
 
+    private static final ModelLayerLocation FERRYMAN = new ModelLayerLocation(DarkTorchMod.id("ferryman"), "main");
+
     @SubscribeEvent
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(MOURNER, BinahRenderers::mourner);
+        event.registerLayerDefinition(FERRYMAN, FerrymanModel::createBodyLayer);
     }
 
     @SubscribeEvent
@@ -56,6 +66,7 @@ public final class BinahRenderers {
         event.registerEntityRenderer(BinahMobs.DROWNED.get(), c -> new Walker(c, "shrouded_drowned"));
         event.registerEntityRenderer(BinahMobs.SKELETON.get(), Archer::new);
         event.registerEntityRenderer(BinahMobs.SHROUD.get(), Cloth::new);
+        event.registerEntityRenderer(BinahMobs.FERRYMAN.get(), Boatman::new);
         event.registerBlockEntityRenderer(AbyssBlocks.MOURNER_ENTITY.get(), c -> new Mourner(c.entityModelSet().bakeLayer(MOURNER)));
     }
 
@@ -97,6 +108,74 @@ public final class BinahRenderers {
         @Override
         public Identifier getTextureLocation(PhantomRenderState state) {
             return skin("shroud");
+        }
+    }
+
+    // ---- The Ferryman ----
+
+    private static final class BoatState extends LivingEntityRenderState {
+        Ferryman.State does = Ferryman.State.WAIT;
+        float since;
+    }
+
+    private static final class BoatModel extends FerrymanModel {
+        private final KeyframeAnimation wait, fare, off, row;
+
+        BoatModel(ModelPart root) {
+            super(root);
+            wait = FerrymanAnimations.WAIT.bake(root);
+            fare = FerrymanAnimations.TAKE_FARE.bake(root);
+            off = FerrymanAnimations.CAST_OFF.bake(root);
+            row = FerrymanAnimations.ROW.bake(root);
+        }
+
+        @Override
+        public void setupAnim(LivingEntityRenderState state) {
+            super.setupAnim(state);
+            if (!(state instanceof BoatState s)) return;
+            switch (s.does) {
+                case WAIT -> wait.apply((long) (s.ageInTicks * 50), 1);
+                case FARE -> fare.apply((long) (s.since * 80), 1);
+                case CAST_OFF -> off.apply((long) (s.since * 50), 1);
+                case ROW -> row.apply((long) (s.since * 50), 1);
+            }
+        }
+    }
+
+    private static final class Boatman extends MobRenderer<Ferryman, LivingEntityRenderState, FerrymanModel> {
+        Boatman(EntityRendererProvider.Context context) {
+            super(context, new BoatModel(context.bakeLayer(FERRYMAN)), 0);
+            Identifier glow = skin("ferryman_glow");
+            addLayer(new RenderLayer<LivingEntityRenderState, FerrymanModel>(this) {
+                @Override
+                public void submit(PoseStack pose, SubmitNodeCollector collector, int light, LivingEntityRenderState state, float yRot, float xRot) {
+                    collector.order(1).submitModel(getParentModel(), state, pose, RenderTypes.entityTranslucentEmissive(glow), light, OverlayTexture.NO_OVERLAY, state.outlineColor);
+                }
+            });
+        }
+
+        @Override
+        public LivingEntityRenderState createRenderState() {
+            return new BoatState();
+        }
+
+        @Override
+        public void extractRenderState(Ferryman e, LivingEntityRenderState state, float partial) {
+            super.extractRenderState(e, state, partial);
+            BoatState s = (BoatState) state;
+            s.does = e.state();
+            s.since = e.since + partial;
+        }
+
+        /** The boat is far longer than the box you click on. */
+        @Override
+        protected net.minecraft.world.phys.AABB getBoundingBoxForCulling(Ferryman e, float partial) {
+            return super.getBoundingBoxForCulling(e, partial).inflate(3);
+        }
+
+        @Override
+        public Identifier getTextureLocation(LivingEntityRenderState state) {
+            return skin("ferryman");
         }
     }
 

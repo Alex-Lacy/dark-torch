@@ -518,6 +518,24 @@ for mob, base in (('shrouded_zombie', 'zombie'), ('shrouded_drowned', 'drowned')
         {'rolls': 1, 'entries': [{'type': 'minecraft:loot_table', 'value': f'minecraft:entities/{base}'}]},
         {'rolls': 1, 'condition': {'type': 'minecraft:all_of', 'terms': [{'type': 'minecraft:killed_by_player'}, CHANCE(0.02)]}, 'entries': [{'type': 'minecraft:item', 'name': NS + 'mourners_veil'}]}]})
 
+# ---- Da'at ----
+
+cube('deep', drop=False, name='The Deep')
+cube('hollow', drop=False)
+state('hollow', {'variants': {'': {'model': model('hollow', {'parent': MC + 'block', 'textures': {'particle': TEX + 'hollow', 'all': TEX + 'hollow'}, 'elements': [box('#all', True)]})}}})
+for b in ('deep', 'hollow'):
+    (A / f'items/{b}.json').unlink()
+# The false things wear the game's own textures. Da'at has no colour, so they needn't match anything else in it.
+FALSE = {'stone': 'stone', 'earth': 'coarse_dirt', 'planks': 'spruce_planks', 'leaves': 'azalea_leaves'}
+for of, tex in FALSE.items():
+    state('doubt_' + of, {'variants': {'': {'model': model('doubt_' + of, {'parent': MC + 'cube_all', 'textures': {'all': MC + tex}, **({'render_type': 'minecraft:cutout'} if of == 'leaves' else {})})}}})
+state('doubt_log', {'variants': {'': {'model': MC + 'spruce_log'}}})
+state('doubt_bush', {'variants': {'': {'model': MC + 'dead_bush'}}})
+state('doubt_lantern', {'variants': {'': {'model': MC + 'lantern_hanging'}}})
+state('doubt_chest', {'variants': {'': {'model': MC + 'chest'}}})
+names |= {f'block.darktorch.doubt_{of}': 'Doubt' for of in (*FALSE, 'log', 'bush', 'lantern', 'chest')}
+names |= {'entity.darktorch.ferryman': 'The Ferryman', 'message.darktorch.ferryman.fare': 'He holds out his hand. Two obols: one for each eye.'}
+
 # ---- Chesed ----
 
 for b in ('mercystone', 'polished_mercystone', 'mercystone_bricks', 'mossy_mercystone_bricks', 'palace_marble', 'polished_palace_marble', 'chiseled_palace_marble'):
@@ -755,6 +773,9 @@ chest('binah_barrow', pool((4, 7), *OLD, loot(NS + 'obol', 6, 2, 5), loot('minec
 chest('binah_camp', pool((2, 4), loot('minecraft:bread', 6, 2, 5), loot('minecraft:dried_kelp', 4, 2, 6), loot('minecraft:cooked_cod', 4, 1, 4)), pool((1, 3), loot('minecraft:arrow', 5, 6, 16), loot('minecraft:bone', 3, 1, 4), loot('minecraft:string', 3, 1, 4)),
       pool(1, loot(NS + 'obol', 2, 1, 2), {**WET, 'weight': 1}, loot(NS + 'page_of_raziel', 1), {**NOTHING, 'weight': 5}))
 chest('binah_camp_barrel', pool((1, 3), loot(NS + 'ebonwood_planks', 4, 4, 12), loot('minecraft:string', 3, 1, 4), loot('minecraft:rotten_flesh', 3, 1, 4), loot('minecraft:glass_bottle', 2, 1, 2)))
+# What's real in Da'at: the fare back, and what gets you across.
+chest('daat', pool(1, loot(NS + 'obol', 1, 2, 4)), pool((1, 3), loot('minecraft:cobblestone', 5, 12, 32), loot('minecraft:bread', 4, 2, 5), loot('minecraft:cobbled_deepslate', 4, 12, 32), loot('minecraft:ladder', 3, 4, 12), loot('minecraft:feather', 2, 1, 3)),
+      pool(1, {'type': 'minecraft:item', 'name': 'minecraft:potion', 'weight': 1, 'modifier': {'type': 'minecraft:set_potion', 'id': 'minecraft:slow_falling'}}, {**NOTHING, 'weight': 2}))
 # Chesed's lean toward healing, and lightning.
 HEAL = [{'type': 'minecraft:item', 'name': 'minecraft:potion', 'weight': 5, 'modifier': {'type': 'minecraft:set_potion', 'id': 'minecraft:' + p}} for p in ('strong_healing', 'long_regeneration', 'regeneration')]
 STORM = {**WET, 'modifier': {'type': 'minecraft:enchant_randomly', 'options': ['minecraft:' + e for e in ('channeling', 'riptide', 'impaling', 'loyalty', 'mending', 'unbreaking', 'protection')]}}

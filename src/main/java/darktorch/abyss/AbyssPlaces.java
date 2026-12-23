@@ -12,11 +12,11 @@ final class AbyssPlaces {
 
     /** Remnants in the order AbyssSites picks them by. */
     private static final List<String> REMNANTS = List.of("throne", "doorway", "stair", "table", "colonnade", "casts");
-    static final List<String> NAMES = List.of("throne", "doorway", "stair", "table", "colonnade", "casts", "pool", "shard", "crown", "thorns", "star", "starfield", "scorched", "wheel", "stacks", "camp", "night", "tarn", "graveyard", "weeping", "barrow", "colonnade_drowned", "vigil", "loam", "rain", "thunder", "ice", "meadow", "scar", "shrine", "hospice", "campfire", "storm");
+    static final List<String> NAMES = List.of("throne", "doorway", "stair", "table", "colonnade", "casts", "pool", "shard", "crown", "thorns", "star", "starfield", "scorched", "wheel", "stacks", "camp", "night", "tarn", "graveyard", "weeping", "barrow", "colonnade_drowned", "vigil", "loam", "rain", "thunder", "ice", "meadow", "scar", "shrine", "hospice", "campfire", "storm", "landing", "rock", "doubt", "doubt_camp", "doubt_wood", "deep");
     private static final int REACH = 1600;
 
     static int slabOf(String name) {
-        return NAMES.indexOf(name) <= NAMES.indexOf("thorns") ? AbyssMap.KETER : NAMES.indexOf(name) <= NAMES.indexOf("camp") ? AbyssMap.CHOKMAH : NAMES.indexOf(name) <= NAMES.indexOf("vigil") ? AbyssMap.BINAH : AbyssMap.CHESED;
+        return NAMES.indexOf(name) <= NAMES.indexOf("thorns") ? AbyssMap.KETER : NAMES.indexOf(name) <= NAMES.indexOf("camp") ? AbyssMap.CHOKMAH : NAMES.indexOf(name) <= NAMES.indexOf("vigil") || name.equals("landing") ? AbyssMap.BINAH : NAMES.indexOf(name) <= NAMES.indexOf("storm") ? AbyssMap.CHESED : AbyssMap.DAAT;
     }
 
     private static boolean is(AbyssMap.Island i, String name) {
@@ -28,7 +28,7 @@ final class AbyssPlaces {
             case WHEEL -> name.equals("wheel");
             case STACKS -> name.equals("stacks");
             case CAMP -> name.equals(i.slab() == AbyssMap.BINAH ? "vigil" : i.slab() == AbyssMap.CHESED ? "campfire" : "camp");
-            case NIGHT, TARN, GRAVEYARD, WEEPING, BARROW, LOAM, RAIN, THUNDER, ICE, MEADOW, SCAR, SHRINE, HOSPICE -> name.equals(i.kind().name().toLowerCase(java.util.Locale.ROOT));
+            case NIGHT, TARN, GRAVEYARD, WEEPING, BARROW, LOAM, RAIN, THUNDER, ICE, MEADOW, SCAR, SHRINE, HOSPICE, DOUBT, DOUBT_CAMP, DOUBT_WOOD -> name.equals(i.kind().name().toLowerCase(java.util.Locale.ROOT));
             case DUST -> i.scorched() && name.equals("scorched");
             default -> false;
         };
@@ -55,6 +55,14 @@ final class AbyssPlaces {
         if (name.equals("star")) {
             AbyssMap.Star best = map.nearestStar(slab, x, y, z, REACH);
             return best == null ? null : look(slab, best.x(), best.y(), best.z(), 60, 4);
+        }
+        if (name.equals("landing") || name.equals("rock")) {
+            Daat.Landing l = Daat.nearest(map, slab, x, z, 6000);
+            return l == null ? null : new Place(l.real(Daat.BOAT, 1), l.real(1.5, 4), l.yaw(), 12);
+        }
+        if (name.equals("deep")) {
+            AbyssMap.Trunk t = map.trunk(slab, Daat.DEEP_Y + 2, x, z, 6000);
+            return t == null ? null : look(slab, t.x(), Daat.DEEP_Y + 3, t.z(), t.r() + 22, 5);
         }
         if (name.equals("storm")) {
             // The land under the nearest storm, since the storm itself is only cloud.

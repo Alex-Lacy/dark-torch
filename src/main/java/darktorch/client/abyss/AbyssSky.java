@@ -79,7 +79,16 @@ public final class AbyssSky {
             event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), GLOW, (pose, out) -> {
                 camps(pose, out, v, veil);
                 graves(pose, out, v, time, veil);
+                lantern(pose, out, map, slab, v, time, veil);
                 mist(pose, out, v, time, veil);
+            });
+            return;
+        }
+        if (slab == AbyssMap.DAAT) {
+            look(map, slab, v);
+            event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), GLOW, (pose, out) -> {
+                camps(pose, out, v, veil);
+                lantern(pose, out, map, slab, v, time, veil);
             });
             return;
         }
@@ -115,6 +124,19 @@ public final class AbyssSky {
             sprite(pose, out, l.x - v.x, l.y - v.y, l.z - v.z, Math.max(0.2, d * 0.0022), 255, 236, 180, a);
             halo(pose, out, l.x - v.x, l.y - v.y, l.z - v.z, Math.max(1.2, d * 0.016), 255, 206, 120, a * 0.45f);
         }
+    }
+
+    /** The Ferryman's lantern, which shows a long way over the water. In Da'at it swings, and no lamp that isn't there does. */
+    private static void lantern(PoseStack.Pose pose, VertexConsumer out, AbyssMap map, int slab, Vec3 v, double time, float veil) {
+        darktorch.abyss.Daat.Landing l = darktorch.abyss.Daat.nearest(map, slab, v.x, v.z, SEEN);
+        if (l == null) return;
+        Vec3 at = l.at(darktorch.abyss.Daat.BOAT + 2.6, 3.1);
+        double swing = slab == AbyssMap.DAAT ? Math.sin(time * 0.07) * 0.5 : 0, d = at.distanceTo(v);
+        float a = (float) (Math.clamp((d - 6) / 20, 0.25, 1) * Math.clamp((700 - d) / 300, 0, 1)) * veil;
+        if (a <= 0) return;
+        double x = at.x - v.x + l.dz() * swing, y = at.y - v.y, z = at.z - v.z + l.dx() * swing;
+        sprite(pose, out, x, y, z, Math.max(0.05, d * 0.0024), 214, 240, 226, a);
+        halo(pose, out, x, y, z, Math.max(1.6, d * 0.02), 130, 190, 168, a * 0.5f);
     }
 
     // ---- Binah ----
@@ -169,8 +191,8 @@ public final class AbyssSky {
         stars = map.stars(slab, v.x - r, v.y - r, v.z - r, v.x + r, v.y + r, v.z + r);
         var near = map.islands(slab, v.x - l, v.z - l, v.x + l, v.z + l, v.y - l, v.y + l);
         graves = near.stream().filter(i -> i.kind() == AbyssMap.Kind.GRAVEYARD).map(i -> new Vec3(i.x(), i.y(), i.z())).toList();
-        lamps = near.stream().filter(i -> i.kind() == AbyssMap.Kind.CAMP)
-                .map(i -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1.5, Math.floor(i.z()) + 0.5)).toList();
+        lamps = near.stream().filter(i -> i.kind() == AbyssMap.Kind.CAMP || i.kind() == AbyssMap.Kind.DOUBT_CAMP)
+                .map(i -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + (i.kind() == AbyssMap.Kind.CAMP ? 1.5 : 3.4), Math.floor(i.z()) + 0.5)).toList();
     }
 
     // ---- Stars ----

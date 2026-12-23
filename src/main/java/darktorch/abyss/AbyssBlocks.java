@@ -127,6 +127,19 @@ public final class AbyssBlocks {
     public static final DeferredBlock<Block> SEABED = bare("seabed", Block::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(-1f, 3600000f).noLootTable().sound(SoundType.SAND));
     static { HeavyWater.init(); }
 
+    // ---- Da'at ----
+
+    /** The floor of Da'at: black, still, and as solid as anything is. */
+    public static final DeferredBlock<Block> DEEP = bare("deep", Block::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(-1f, 3600000f).noLootTable().sound(SoundType.GLASS));
+    public static final DeferredBlock<HollowBlock> HOLLOW = bare("hollow", HollowBlock::new, p -> p.mapColor(MapColor.SNOW).strength(-1f, 3600000f).noLootTable().noCollision().noOcclusion().isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q, near) -> false));
+    public static final DeferredBlock<DoubtBlock> DOUBT_STONE = doubt("stone"), DOUBT_EARTH = doubt("earth"), DOUBT_LOG = doubt("log"), DOUBT_LEAVES = doubt("leaves"), DOUBT_PLANKS = doubt("planks"),
+            DOUBT_BUSH = doubt("bush"), DOUBT_LANTERN = doubt("lantern");
+    public static final DeferredBlock<DoubtBlock.Chest> DOUBT_CHEST = bare("doubt_chest", DoubtBlock.Chest::new, p -> p.mapColor(MapColor.WOOD).strength(-1f, 3600000f).noLootTable().noCollision().noOcclusion().replaceable());
+
+    private static DeferredBlock<DoubtBlock> doubt(String of) {
+        return bare("doubt_" + of, DoubtBlock::new, p -> p.mapColor(MapColor.STONE).strength(-1f, 3600000f).noLootTable().noCollision().noOcclusion().replaceable().isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q, near) -> false));
+    }
+
     // ---- Chesed ----
 
     public static final DeferredBlock<Block> MERCYSTONE = stone("mercystone", MapColor.COLOR_LIGHT_GRAY, 1.8f, SoundType.STONE), POLISHED_MERCYSTONE = stone("polished_mercystone", MapColor.COLOR_LIGHT_GRAY, 1.8f, SoundType.STONE),
@@ -182,11 +195,17 @@ public final class AbyssBlocks {
             .withTabsBefore(ResourceKey.create(Registries.CREATIVE_MODE_TAB, DarkTorchMod.id("darktorch")))
             .displayItems((params, out) -> TAB_ORDER.forEach(i -> out.accept(i.get()))).build());
 
+    /** The game's own chest entity stands for the chest that isn't there, so that the two are drawn alike. */
+    private static void chests(net.neoforged.neoforge.event.BlockEntityTypeAddBlocksEvent event) {
+        event.modify(net.minecraft.world.level.block.entity.BlockEntityTypes.CHEST, DOUBT_CHEST.get());
+    }
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         TABS.register(modBus);
+        modBus.addListener(AbyssBlocks::chests);
     }
 
     /** Adds an item from elsewhere (relics, spawn eggs) to the Abyss tab. */

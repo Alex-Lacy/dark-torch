@@ -74,8 +74,9 @@ public final class AbyssGenerator extends ChunkGenerator {
     static class Builder {
         private final ChunkAccess chunk;
         private final AbyssMap map;
-        private final int slab, x0, z0;
-        private final long vx, vz;
+        final int slab;
+        private final int x0, z0;
+        final long vx, vz;
         private final int[] top = new int[256];
         private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
@@ -143,10 +144,13 @@ public final class AbyssGenerator extends ChunkGenerator {
         void build() {
             List<Island> islands = map.islands(slab, vx, vz, vx + 15, vz + 15, Slabs.landMinY(slab) - 40, Slabs.LAND_MAX_Y + 40);
             if (slab == AbyssMap.BINAH) sea();
+            if (slab == AbyssMap.DAAT) deep();
             for (Island i : islands) land(i);
             for (Arc a : map.shards(slab, vx, vz, vx + 15, vz + 15, islands)) shard(a);
             for (AbyssMap.Wheel w : map.wheels(slab, vx, vz, vx + 15, vz + 15, islands)) wheel(w);
             for (AbyssMap.Wood w : map.wood(vx, vz, vx + 15, vz + 15, Slabs.depth(slab, Slabs.MAX_Y), Slabs.depth(slab, Math.max(Slabs.MIN_Y, Slabs.downAt(slab) - 40)))) wood(w);
+            if (slab == AbyssMap.BINAH || slab == AbyssMap.DAAT) AbyssSites.landing(this, map.trunk(slab, slab == AbyssMap.BINAH ? AbyssMap.SEA_Y : Daat.ROCK_Y, vx + 8, vz + 8, 80));
+            if (slab == AbyssMap.DAAT) feet();
             for (Island i : islands) AbyssSites.build(this, i);
             for (Island i : islands) growths(i);
             for (Island i : islands) lookout(i);
@@ -170,6 +174,37 @@ public final class AbyssGenerator extends ChunkGenerator {
         }
 
         // ---- The Great Sea ----
+
+        /** Da'at's two ends: the bed of the sea above it, and the Face of the Deep. */
+        private void deep() {
+            for (long x = vx; x < vx + 16; x++)
+                for (long z = vz; z < vz + 16; z++) {
+                    put(x, Daat.ROOF_Y, z, AbyssBlocks.SEABED.get().defaultBlockState());
+                    put(x, Daat.DEEP_Y, z, AbyssBlocks.DEEP.get().defaultBlockState());
+                }
+        }
+
+        /** Where a trunk meets the Deep its roots flare, and there's a way in on each side. */
+        private void feet() {
+            AbyssMap.Trunk t = map.trunk(slab, Daat.DEEP_Y + 2, vx + 8, vz + 8, 70);
+            if (t == null) return;
+            BlockState bark = AbyssBlocks.VEILBARK.get().defaultBlockState(), mist = AbyssBlocks.HOLLOW.get().defaultBlockState(), air = Blocks.AIR.defaultBlockState();
+            for (long x = vx; x < vx + 16; x++)
+                for (long z = vz; z < vz + 16; z++) {
+                    double dx = x + 0.5 - t.x(), dz = z + 0.5 - t.z(), d = Math.hypot(dx, dz), a = Math.atan2(dz, dx);
+                    if (d > t.r() + 16) continue;
+                    // Ridges run out along the ground between the arches.
+                    double ridge = 0.55 + 0.45 * Math.cos(a * 8 + Math.PI) * Math.cos(a * 3 + t.hash() % 7);
+                    for (int y = 0; y < 20; y++) {
+                        double k = 1 - y / 20.0;
+                        if (d <= t.r() + 9 * k * k * k * ridge) put(x, Daat.DEEP_Y + 1 + y, z, bark);
+                    }
+                    double along = Math.max(Math.abs(dx), Math.abs(dz)), across = Math.min(Math.abs(dx), Math.abs(dz)), back = Math.max(3, t.r() - 5);
+                    if (across > 2.5 || along < back) continue;
+                    int high = across < 1.5 ? 5 : 4;
+                    for (int y = 1; y <= high; y++) put(x, Daat.DEEP_Y + y, z, along < back + 1 ? mist : air);
+                }
+        }
 
         private void sea() {
             BlockState water = HeavyWater.BLOCK.get().defaultBlockState(), sand = AbyssBlocks.BLACK_SAND.get().defaultBlockState(), bed = AbyssBlocks.SEABED.get().defaultBlockState();
@@ -241,6 +276,12 @@ public final class AbyssGenerator extends ChunkGenerator {
                     }
                 });
             } else if (slab == AbyssMap.CHESED) chesed(i);
+            else if (slab == AbyssMap.DAAT) {
+                BlockState stone = AbyssBlocks.DOUBT_STONE.get().defaultBlockState(), earth = AbyssBlocks.DOUBT_EARTH.get().defaultBlockState();
+                columns(i, (x, z, hi, lo, n) -> {
+                    for (int y = lo; y <= hi; y++) put(x, y, z, y > hi - 1 - (int) (n * 2) ? earth : stone);
+                });
+            }
             else {
                 BlockState stone = (i.scorched() ? AbyssBlocks.SCORCHED_SAGESTONE : AbyssBlocks.SAGESTONE).get().defaultBlockState(), starry = AbyssBlocks.STARRY_SAGESTONE.get().defaultBlockState();
                 boolean field = i.kind() == Kind.STARFIELD;

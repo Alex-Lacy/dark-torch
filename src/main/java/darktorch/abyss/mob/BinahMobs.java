@@ -53,6 +53,10 @@ public final class BinahMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<ShroudedSkeleton>> SKELETON = type("shrouded_skeleton", ShroudedSkeleton::new, 0.6f, 1.99f, 1.74f);
     public static final DeferredHolder<EntityType<?>, EntityType<Shroud>> SHROUD = type("shroud", Shroud::new, 0.9f, 0.5f, 0.175f);
 
+    /** Not one of the dead, but he works here. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Ferryman>> FERRYMAN = TYPES.register("ferryman", key -> EntityType.Builder.of(Ferryman::new, MobCategory.MISC).sized(3.6f, 3.6f).eyeHeight(2.9f)
+            .clientTrackingRange(10).updateInterval(1).build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+
     static {
         for (var type : java.util.List.of(ZOMBIE, DROWNED, SKELETON, SHROUD))
             AbyssBlocks.addToTab(AbyssBlocks.ITEMS.registerItem(type.getId().getPath() + "_spawn_egg", SpawnEggItem::new, p -> p.spawnEgg(type.get())));
@@ -66,12 +70,14 @@ public final class BinahMobs {
     public static void register(IEventBus modBus) {
         TYPES.register(modBus);
         modBus.addListener(BinahMobs::attributes);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(Ferryman::mounts);
     }
 
     private static void attributes(EntityAttributeCreationEvent event) {
         event.put(ZOMBIE.get(), heavy(Zombie.createAttributes()).add(Attributes.ATTACK_DAMAGE, 8).build());
         event.put(DROWNED.get(), heavy(Zombie.createAttributes()).add(Attributes.ATTACK_DAMAGE, 8).build());
         event.put(SKELETON.get(), heavy(AbstractSkeleton.createAttributes()).build());
+        event.put(FERRYMAN.get(), Mob.createMobAttributes().build());
         event.put(SHROUD.get(), Mob.createMobAttributes().add(Attributes.ATTACK_DAMAGE, 6).add(Attributes.MAX_HEALTH, 24).build());
     }
 

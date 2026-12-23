@@ -18,7 +18,7 @@ public final class AbyssMap {
     /** The surface of Binah's Great Sea, and the floor of it, which can't be broken. */
     public static final int SEA_Y = Slabs.landMinY(BINAH) + 64, SEABED_Y = Slabs.landMinY(BINAH);
 
-    public enum Kind { ISLET, POOL, REMNANT, SHARD_ISLET, ARRIVAL, DUST, STARFIELD, WHEEL, STACKS, CAMP, NIGHT, TARN, GRAVEYARD, WEEPING, BARROW, LOAM, RAIN, THUNDER, ICE, MEADOW, SCAR, SHRINE, HOSPICE }
+    public enum Kind { ISLET, POOL, REMNANT, SHARD_ISLET, ARRIVAL, DUST, STARFIELD, WHEEL, STACKS, CAMP, NIGHT, TARN, GRAVEYARD, WEEPING, BARROW, LOAM, RAIN, THUNDER, ICE, MEADOW, SCAR, SHRINE, HOSPICE, DOUBT, DOUBT_CAMP, DOUBT_WOOD }
 
     /** An island: its middle (at ground level), its rough radius, how thick it is under the middle, and a hash for its details. */
     public record Island(int slab, double x, double y, double z, double r, double thick, Kind kind, boolean scorched, long hash) {}
@@ -133,11 +133,11 @@ public final class AbyssMap {
     // ---- Islands ----
 
     static int cell(int slab) {
-        return slab == KETER ? 84 : 104;
+        return slab == KETER ? 84 : slab == DAAT ? 190 : 104;
     }
 
     static int cellHeight(int slab) {
-        return slab == KETER ? 60 : 84;
+        return slab == KETER ? 60 : slab == DAAT ? 100 : 84;
     }
 
     /** How far an island's land can lie from its middle, sideways. */
@@ -148,7 +148,7 @@ public final class AbyssMap {
     /** Every island whose land could reach a box of virtual x and z, anywhere in the slab's height range. */
     public List<Island> islands(int slab, double x0, double z0, double x1, double z1, double y0, double y1) {
         List<Island> out = new ArrayList<>();
-        if (slab < 0 || slab >= FLOORS || slab == DAAT) return out;
+        if (slab < 0 || slab >= FLOORS) return out;
         int c = cell(slab), v = cellHeight(slab);
         double reach = maxReach(slab);
         int rows = Slabs.floorDepth(slab) / v;
@@ -185,6 +185,9 @@ public final class AbyssMap {
             if (kind == Kind.GRAVEYARD) r = 38 + 8 * k;
             if (kind == Kind.BARROW) r = 26 + 10 * k;
             if (kind == Kind.CAMP || kind == Kind.TARN) r = Math.max(r, 17);
+        } else if (slab == DAAT) {
+            r = 13 + 13 * k;
+            kind = pick < 0.52 ? Kind.DOUBT : pick < 0.83 ? Kind.DOUBT_CAMP : Kind.DOUBT_WOOD;
         } else if (slab == CHESED) {
             r = 12 + 28 * Math.pow(k, 1.2);
             kind = pick < 0.14 ? Kind.RAIN : pick < 0.168 ? Kind.THUNDER : pick < 0.25 ? Kind.ICE : pick < 0.285 ? Kind.MEADOW : pick < 0.345 ? Kind.SCAR : pick < 0.357 ? Kind.SHRINE
@@ -244,6 +247,7 @@ public final class AbyssMap {
             case BARROW -> 17;
             case TARN, ICE, SHRINE -> 9;
             case HOSPICE -> 15;
+            case DOUBT, DOUBT_CAMP, DOUBT_WOOD -> 6;
             default -> 0;
         };
     }
@@ -489,6 +493,32 @@ public final class AbyssMap {
         return null;
     }
 
+    /** A trunk where it passes a height: its middle, how thick it is there, and its tree's own hash. */
+    public record Trunk(double x, double z, double r, long hash) {}
+
+    private Trunk pass(long tx, long tz, double depth) {
+        for (Wood w : tree(tx, tz)) {
+            if (w.tier != TRUNK || depth < w.d0 || depth >= w.d1) continue;
+            double t = (depth - w.d0) / (w.d1 - w.d0);
+            return new Trunk(w.x0 + (w.x1 - w.x0) * t, w.z0 + (w.z1 - w.z0) * t, w.r0 + (w.r1 - w.r0) * t, mix(seed, tx, 0x5472756EL, tz));
+        }
+        return null;
+    }
+
+    /** The nearest trunk to a virtual position at a height in a slab, or null if none's within the distance. */
+    public Trunk trunk(int slab, double y, double x, double z, double within) {
+        Trunk best = null;
+        double least = within * within, depth = Slabs.exactDepth(slab, y);
+        for (long tx = (long) Math.floor((x - within - 200) / TREE_CELL); tx <= (long) Math.floor((x + within + 200) / TREE_CELL); tx++)
+            for (long tz = (long) Math.floor((z - within - 200) / TREE_CELL); tz <= (long) Math.floor((z + within + 200) / TREE_CELL); tz++) {
+                Trunk t = pass(tx, tz, depth);
+                if (t == null || sq(t.x - x) + sq(t.z - z) > least) continue;
+                least = sq(t.x - x) + sq(t.z - z);
+                best = t;
+            }
+        return best;
+    }
+
     /** The nearest crown to look towards, or somewhere due south where there's none about. */
     double[] nearestCrown(double x, double z) {
         double[] best = null;
@@ -511,18 +541,22 @@ public final class AbyssMap {
         double girth = first ? 13 : range(h, 3, 10, 22);
         double keterTop = Slabs.depth(0, Slabs.LAND_MAX_Y), keterEnd = keterTop + Slabs.floorDepth(0);
         double top = keterTop + (first ? 90 : range(h, 4, 40, 800));
-        double chokmahTop = Slabs.depth(1, Slabs.LAND_MAX_Y), end = Slabs.depth(BINAH, SEABED_Y) + 20;
+        double chokmahTop = Slabs.depth(1, Slabs.LAND_MAX_Y), end = Slabs.depth(CHESED, Slabs.downAt(CHESED) - 60);
         // The trunk: smooth in Keter, long straight runs with sharp corners in Chokmah.
         double d = top, r = girth * 0.8;
         int step = 0;
         while (d < end) {
             boolean angular = d > keterEnd + 150;
-            double len = angular ? range(h, 1000 + step, 90, 200) : 34;
+            // It's straight and square-cornered through Chokmah and Binah, and gnarled again below them.
+            boolean below = d > Slabs.seamDepth(BINAH);
+            boolean gulf = below && d < Slabs.seamDepth(DAAT);
+            if (below) angular = false;
+            double len = angular ? range(h, 1000 + step, 90, 200) : below ? range(h, 1000 + step, 36, 58) : 34;
             double swing = angular ? 26 : 7;
             double nx = x + range(h, 2000 + step, -swing, swing), nz = z + range(h, 3000 + step, -swing, swing);
             double nr = Math.min(girth, r + girth * 0.05);
             // Through a veil it runs dead straight, so whoever climbs its bark blind never meets a ledge.
-            for (int k = 0; k <= 1; k++) {
+            for (int k = 0; k <= 4; k++) {
                 double in = Slabs.seamDepth(k) - STRAIGHT, past = Slabs.seamDepth(k) + STRAIGHT;
                 if (d >= in && d < past) {
                     nx = x;
@@ -533,9 +567,9 @@ public final class AbyssMap {
             }
             out.add(new Wood(x, d, z, r, nx, d + len, nz, nr, TRUNK));
             boolean inVeil = Slabs.cloud(0, Slabs.yAt(0, (long) d)) > 0 && d < chokmahTop + 40;
-            inVeil |= Math.abs(d + len / 2 - Slabs.seamDepth(1)) < Slabs.VEIL_HALF + 40;
-            boolean weeps = d > Slabs.seamDepth(1), drowned = d + len > Slabs.depth(BINAH, SEA_Y) - 60;
-            if (step > 1 && !inVeil && !drowned && (angular || step % 3 == 0)) bough(out, mix(h, step, 1, 2), (x + nx) / 2, d + len / 2, (z + nz) / 2, girth, angular, weeps);
+            for (int k = 1; k <= 4; k++) inVeil |= Math.abs(d + len / 2 - Slabs.seamDepth(k)) < Slabs.VEIL_HALF + 40;
+            boolean weeps = d > Slabs.seamDepth(1) && !below, drowned = !below && d + len > Slabs.depth(BINAH, SEA_Y) - 60 || gulf && d + len > Slabs.depth(DAAT, Slabs.landMinY(DAAT)) - 30;
+            if (step > 1 && !inVeil && !drowned && (angular || gulf || below && step % 4 == 0 || !below && step % 3 == 0)) bough(out, mix(h, step, 1, 2), (x + nx) / 2, d + len / 2, (z + nz) / 2, girth, angular, weeps);
             x = nx;
             z = nz;
             r = nr;

@@ -794,6 +794,14 @@ def chesed():
     save('manna', wafer)
 
 
+def daat():
+    # still black water that isn't water: almost nothing on it, so that it reads as a mirror with nothing to show
+    deep = runs(ramp('08080a', '0b0b0e', '0e0e12', '121217'), 401, (30, 40, 24, 6), (6, 8, 9, 12), thick=4)
+    save('deep', deep)
+    mist = lay(ramp('8f9498', 'a4a9ac', 'b9bdc0', 'cfd3d5', 'e6e8e9'), field(402, ((3, 3, 1.0), (6, 5, 0.6))), (18, 24, 26, 20, 12))
+    save('hollow', mist)
+
+
 def items(folder):
     """The two of Chesed's things that are only ever held."""
     shard = pick(['............d...', '...........dbd..', '..........dcbd..', '.........dcbbd..', '........dcbbd...', '......ddccbad...', '.....dcccbbd....', '.....dccbbad....', '......dbbad.....', '.....dcbbd......', '....dcbbad......', '...dcbbad.......', '...dbbad........', '..dbbad.........', '..dbad..........', '...dd...........'],
@@ -804,7 +812,7 @@ def items(folder):
     bread.save(folder / 'manna.png')
 
 
-keter(); chokmah(); between(); binah(); chesed()
+keter(); chokmah(); between(); binah(); daat(); chesed()
 if len(sys.argv) < 2: items(OUT.parent.parent / 'item/abyss')
 OUT.mkdir(parents=True, exist_ok=True)
 for name, im in ART.items(): im.save(OUT / f'{name}.png')

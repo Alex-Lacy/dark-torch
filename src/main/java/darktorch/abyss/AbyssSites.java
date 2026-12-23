@@ -56,8 +56,69 @@ final class AbyssSites {
             case ICE -> frozen(s);
             case SHRINE -> shrine(s);
             case HOSPICE -> hospice(s);
+            case DOUBT, DOUBT_CAMP, DOUBT_WOOD -> doubt(s, i);
             default -> {}
         }
+    }
+
+    // ---- The Ferryman's piers ----
+
+    /** A stone deck round a trunk and a pier running out from it: over the water in Binah, off a bare rock in Da'at. */
+    static void landing(Builder b, AbyssMap.Trunk t) {
+        if (t == null) return;
+        Daat.Landing l = Daat.landing(t, b.slab);
+        boolean rock = b.slab == AbyssMap.DAAT;
+        BlockState deck = block("polished_nightstone"), edge = block("nightstone_bricks"), old = block("cracked_nightstone_bricks"), under = block("nightstone");
+        double r = t.r() * 1.15;
+        for (long x = b.vx; x < b.vx + 16; x++)
+            for (long z = b.vz; z < b.vz + 16; z++) {
+                double dx = x + 0.5 - t.x(), dz = z + 0.5 - t.z(), d = Math.hypot(dx, dz), along = dx * l.dx() + dz * l.dz(), across = Math.abs(dx * l.dz() + dz * l.dx());
+                double ragged = AbyssMap.noise(t.hash(), x / 5.0, z / 5.0);
+                boolean pier = along > 0 && along < r + 13 && across < 2;
+                if (!pier && d > r + (rock ? 5 + ragged * 5 : 4.4)) continue;
+                boolean rim = pier ? across > 1 : d > r + 3.4;
+                int deep = rock ? pier && d > r + 8 ? 1 : 2 + (int) (Math.max(0, 1 - (d - r) / 10) * 9 * ragged) : pier && d > r + 5 ? 1 : 4;
+                if (b.get(x, l.y() + 1, z).is(AbyssBlocks.VEILBARK.get()) || b.get(x, l.y() + 1, z).is(AbyssBlocks.EBONWOOD_LOG.get()) || b.get(x, l.y() + 1, z).is(AbyssBlocks.STRIPPED_EBONWOOD_LOG.get())) continue;
+                for (int k = 0; k <= deep; k++) b.put(x, l.y() + 1 - k, z, k > 0 ? under : rock && !pier ? under : rim ? b.hash(x, 0, z, 90) < 0.3 ? old : edge : deck);
+                for (int k = 2; k < 6; k++) b.put(x, l.y() + k, z, Blocks.AIR.defaultBlockState());
+                // Piles stand in the water under the pier, and a pair of lamps at its end.
+                if (pier && across > 1 && Math.floorMod((long) Math.floor(along - r), 5) == 1) {
+                    for (int k = 1; k < 9; k++) b.put(x, l.y() + 1 - k, z, edge);
+                    b.put(x, l.y() + 2, z, block("nightstone_brick_wall"));
+                    if (along > r + 9) b.put(x, l.y() + 3, z, block("marah_lamp"));
+                }
+            }
+    }
+
+    // ---- Doubts ----
+
+    private static void doubt(Site s, Island i) {
+        BlockState log = block("doubt_log"), leaf = block("doubt_leaves"), wood = block("doubt_planks");
+        for (int k = 0; k < 9; k++) {
+            int dx = (int) (s.roll(k, 0, 80) * 13) - 6, dz = (int) (s.roll(k, 1, 80) * 13) - 6;
+            if (Math.abs(dx) + Math.abs(dz) > 2 && s.roll(k, 2, 80) < 0.7) s.set(dx, 1, dz, block("doubt_bush"));
+        }
+        if (i.kind() == AbyssMap.Kind.DOUBT_CAMP) {
+            // A lean-to, open towards the chest, with a lamp hung in it.
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int k = 0; k < 4; k++) s.set(dx, 4 - k, -2 - k, wood);
+                s.set(dx, 4, -1, wood);
+            }
+            for (int side = -2; side <= 2; side += 4) s.fill(side, 1, -1, side, 3, -1, log);
+            s.set(0, 3, -1, block("doubt_lantern"));
+        } else if (i.kind() == AbyssMap.Kind.DOUBT_WOOD) for (int k = 0; k < 6; k++) {
+            double a = (k + s.roll(k, 3, 81) * 0.6) * Math.PI / 3, d = 4.5 + s.roll(k, 4, 81) * 3;
+            int dx = (int) Math.round(Math.cos(a) * d), dz = (int) Math.round(Math.sin(a) * d), high = 4 + (int) (s.roll(k, 5, 81) * 3);
+            for (int y = high - 2; y <= high + 1; y++) {
+                int w = y > high - 1 ? 1 : 2;
+                for (int ox = -w; ox <= w; ox++) for (int oz = -w; oz <= w; oz++) if (Math.abs(ox) + Math.abs(oz) < w * 2) s.set(dx + ox, y, dz + oz, leaf);
+            }
+            s.fill(dx, 0, dz, dx, high, dz, log);
+        }
+        if (s.roll(0, 0, 82) > 0.88) return;
+        // One in twelve is there.
+        if (s.roll(0, 1, 82) < 1 / 12.0) s.chest(0, 1, 1, S, "daat");
+        else s.b.put(s.wx(0, 1), s.y + 1, s.wz(0, 1), block("doubt_chest").setValue(net.minecraft.world.level.block.ChestBlock.FACING, s.face(S)), "minecraft:chest", t -> {});
     }
 
     static BlockState block(String id) {

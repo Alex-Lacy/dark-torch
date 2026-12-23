@@ -108,4 +108,24 @@ class AbyssMapTest {
         }
         assertTrue(yards > 10, "Only " + yards + " graveyards");
     }
+
+    /** The Ferryman's two piers stand at one trunk, and the same trunk goes on down into Chesed. */
+    @Test
+    void theFerryAndTheHollowsFollowOneTrunk() {
+        int seen = 0;
+        for (long seed : new long[] {1, 2, 3})
+            for (int x = -2000; x <= 2000; x += 1000)
+                for (int z = -2000; z <= 2000; z += 1000) {
+                    AbyssMap map = new AbyssMap(AbyssMap.abyssSeed(seed));
+                    AbyssMap.Trunk sea = map.trunk(AbyssMap.BINAH, AbyssMap.SEA_Y, x, z, 6000);
+                    if (sea == null) continue;
+                    seen++;
+                    AbyssMap.Trunk rock = map.trunk(AbyssMap.DAAT, Slabs.LAND_MAX_Y - 14, sea.x(), sea.z(), 6000);
+                    assertEquals(sea.hash(), rock.hash());
+                    AbyssMap.Trunk foot = map.trunk(AbyssMap.DAAT, Slabs.landMinY(AbyssMap.DAAT) + 2, rock.x(), rock.z(), 6000);
+                    AbyssMap.Trunk below = map.trunk(AbyssMap.CHESED, Slabs.ARRIVE_Y, foot.x(), foot.z(), 200);
+                    assertEquals(foot.hash(), below.hash());
+                }
+        assertTrue(seen > 60, "Only " + seen + " landings within reach of 75 starts");
+    }
 }
