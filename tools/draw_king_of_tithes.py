@@ -36,15 +36,26 @@ def pattern(m, x, y, w, h, front, side):
         return 'hijk'[min(3, edge + (y % 3 == 0) + (m in ('core', 'bolt')))]
     if m == 'face' and front:
         if 5 <= y <= 8 and 1 <= edge <= 6:
-            return 'jk'[(edge == 5)] if y == 8 and edge >= 3 else '0'
-        if y == 9 and edge == 4:
-            return 'h'
-        if y == 12 and edge >= 6:
+            return 'jk'[edge == 5] if y == 8 and edge >= 3 else '0'
+        if y in (9, 10, 11) and edge == 3:
+            return 'fed'[y-9]
+        if y == 11 and edge >= 6:
             return '0'
-    if m in ('face', 'skin', 'nose'):
+        return '12345543'[edge] if y < 11 else '2'
+    if m == 'nose':
+        return '345'[edge + (y == 1)] if y < 4 else '1'
+    if m == 'tithe':
+        if edge == 0 and rim == 0 and not side:
+            return ' '
+        return 'k' if abs(x - (2 + y % 2)) == 0 else 'fed'[min(2, edge)]
+    if m in ('skin', 'digits'):
+        if m == 'digits' and x % 2 and w == 7:
+            return '1'
         return str(3 + (y < h-2) + noise + (edge > 1))
+    if m == 'beard' and w == 12 and front and y < 2:
+        return '887610'[edge] if y == 0 else '678865'[edge]
     if m in ('beard', 'hair', 'brow'):
-        return str(4 + (x % 3 != 0) * 2 + (y % 4 == 1) + noise + (m == 'brow'))
+        return str(min(9, 6 + (x % 3 != 0) * 2 + (y % 4 == 1) + noise + (m == 'brow')))
     if m == 'pectoral':
         if not edge or not rim:
             return 'ed'[y > 6]
@@ -53,9 +64,38 @@ def pattern(m, x, y, w, h, front, side):
         return ('igh' if y % 3 == 1 else 'hg3')[x % 3]
     if m == 'rain':
         return ' ' if y > h - 1 - (x*3+w) % 4 or rng.random() < .14 else str(4 + noise + y*3//h)
-    if m in ('cloud', 'mist'):
-        roll = (x//2 + (x//4)**2) % 3
-        return str(max(1, min(9, (8 if m == 'mist' else 6) - 4*y//h + noise + (roll == y % 4))))
+    if m == 'flash':
+        if not side or w != 9:
+            return ' '
+        # A broken fork of lightning, bright at the trunk and cold at the tip.
+        if not front:
+            x = w-1-x
+        path = [2, 3, 3, 4, 5, 4, 3, 2, 3, 4, 5, 6, 5, 4, 4, 5, 6, 7, 7, 8]
+        if x == path[y]:
+            return 'j' if y < 12 else 'i'
+        if (4 <= y <= 8 and x == y) or (y < 6 and x == path[y]+1):
+            return 'i'
+        return ' '
+    if m in ('downpour', 'squall', 'shreds'):
+        if not side:
+            return ' '
+        run = (x*7 + w*3) % 11
+        if m == 'shreds' and y < 12 + run//2:
+            return str(2 + noise + (x % 4 == 1) + y//5)
+        if y > h-1-run//2 or (y + run) % 7 == 0 or x % 4 == 1:
+            return ' '
+        return '345678'[min(5, (x*5 % 4) + (y+run) % 3)]
+    if m == 'folds':
+        if y > 5 + edge:
+            return str(min(7, 2 + y//4 + noise))
+        return 'c' if edge == 1 and y < 7 else '12332'[x % 5]
+    if m in ('cloud', 'mist', 'vapor'):
+        roll = (x//3 + (x//5)**2) % 3
+        level = {'mist': 8, 'cloud': 6, 'vapor': 4}[m]
+        if not side:
+            return str(min(9, level + noise))
+        ridge = (y*5 + roll*2)//h
+        return str(max(1, min(9, level - ridge + (ridge == 1) + noise//2)))
     if m == 'stole':
         return 'd' if not edge else 'gfe3'[y % 4]
     if m == 'yoke':
@@ -71,8 +111,6 @@ def pattern(m, x, y, w, h, front, side):
             return 'd'
         if 4 <= y <= 10 and edge >= 10-abs(y-7)//2:
             return '7'
-    if m == 'skirt' and abs(y-8) + abs(edge-2) == 3:
-        return '6'
     return str(max(0, 2 + noise + (edge % 5 == 2) - (edge % 5 == 0)))
 
 
