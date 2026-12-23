@@ -379,11 +379,13 @@ def keter():
         '................', '..........aa....', '.........aab....', '........aabb....', '.......aaqbb....', '......aaaqbc....', '......aaqbbc....', '.....aaaqbc.....',
         '.....aaqbbc.....', '......aqbc......', '.....aaqbc......', '......qbc.......', '......qc........', '......q.........', '......q.........', '......q.........'],
         {'a': (247, 246, 243, 255), 'b': (222, 221, 216, 255), 'c': (187, 186, 181, 255), 'q': (166, 156, 134, 255)}))
-    # Ghost Grass: a brittle tuft, blades crossing, two of them snapped
-    grass = pick([
-        '................', '................', '................', '........a.......', '...a....a.......', '...b...b.....a..', '....b..b....a...', '....b..b.a..b...',
-        '.a..b.b..b..b...', '.b...bb..b.b..a.', '..b..b.c.b.b..b.', '..b..b.c..bb.b..', '...c.c.c..b..c..', '...c.cc.c.c.c...', '....ccc.c.cc....', '....dcc.cdcd....'],
-        {'a': ASHF[7], 'b': ASHF[5], 'c': ASHF[3], 'd': ASHF[1]})
+    # Ghost Grass: single dead blades, each bowing over at its own height, never joined above the root
+    grass = canvas()
+    for x, h, bow in ((1, 5, -1), (3, 9, 1), (5, 13, -1), (7, 7, 1), (8, 11, 1), (10, 15, 1), (12, 8, -1), (14, 6, 1)):
+        at = x
+        for k in range(h):
+            if h - k <= 3 and k % 2 or h - k == 1: at += bow
+            put(grass, at % S, 15 - k, ASHF[1] if k < 1 else ASHF[3] if k < h * .4 else ASHF[5] if k < h - 2 else ASHF[7])
     save('ghost_grass', grass)
     # Ash Lichen: round crusts with a pale rim, a few stray flecks between
     crust = canvas()
@@ -407,8 +409,8 @@ def chokmah():
     specks = shine(stars([(3, 2), (11, 4), (6, 8), (13, 11), (2, 13), (9, 14)]))
     save('starry_sagestone', over(rock, specks)); save('starry_sagestone_glow', specks)
     burnt = slate(SOOT, 64, splits=5)
-    for path in (((2, 0), (3, 1), (3, 2), (4, 3), (5, 3), (6, 4), (6, 5), (7, 6)), ((12, 7), (11, 8), (11, 9), (10, 10), (10, 11), (9, 12), (10, 13), (11, 14), (11, 15)), ((6, 5), (5, 6), (4, 7), (4, 8))):
-        for i, (x, y) in enumerate(path): put(burnt, x, y, SOOT[0]); put(burnt, x + 1, y, SOOT[5 if i % 3 == 1 else 4])
+    for path in (((3, 1), (3, 2), (4, 3), (5, 3)), ((12, 8), (11, 9), (11, 10), (12, 11), (12, 12)), ((6, 12), (5, 13))):
+        for i, (x, y) in enumerate(path): put(burnt, x, y, SOOT[0]); put(burnt, x + 1, y, SOOT[4 if i == 1 else 3])
     save('scorched_sagestone', burnt)
     # Star Dust: grit one pixel fine, with a few larger pale and dark grains
     grit = runs(GRIT[1:5], 65, (14, 38, 34, 14), (1, 1, 1, 2), thick=6)
@@ -416,7 +418,11 @@ def chokmah():
     for x, y in pale: put(grit, x, y, GRIT[5]); put(grit, x, y + 1, GRIT[1])
     for x, y in scatter(67, 5, 4, pale): put(grit, x, y, GRIT[0]); put(grit, x + 1, y, GRIT[0])
     save('star_dust', grit)
-    save('star_glass', glass(DUST, (196, 203, 208, 255), [(10, 4, STAR[2]), (5, 10, STAR[1]), (9, 9, STAR[1]), (12, 7, STAR[0])]))
+    # Star Glass lies in wide sheets where a star fell, so it has one bright corner and no frame, or every sheet would be a grid
+    pane = glass(DUST, (196, 203, 208, 255), [(10, 4, STAR[2]), (5, 10, STAR[1]), (9, 9, STAR[1]), (12, 7, STAR[0])])
+    for k in range(S):
+        for x, y in ((k, 15), (15, k)) + (((k, 0), (0, k)) if k > 2 else ()): put(pane, x, y, CLEAR)
+    save('star_glass', pane)
     # Ember Seed: a speck in the dust like any other, but orange, in a small dark hollow
     seed = shine([(7, 7, EMBER[3]), (8, 7, EMBER[2]), (7, 8, EMBER[2]), (8, 8, EMBER[1])])
     bed = grit.copy()
@@ -524,7 +530,41 @@ def chokmah():
     save('cinder_bloom_glow', shine([(7, 6, EMBER[1]), (8, 6, EMBER[1]), (6, 7, EMBER[1]), (7, 7, EMBER[2]), (8, 7, EMBER[2]), (9, 7, EMBER[1]), (7, 8, EMBER[1]), (8, 8, EMBER[1])]))
 
 
-keter(); chokmah()
+# ---- What joins the floors, and what others left on them ----
+
+VEIL = ramp('8f97c2', 'b9c2ea', 'e6ebff')
+FLAME = ramp('9a4a14', 'd9822b', 'f6b64c', 'ffdf8a', 'fff8dc')
+
+
+def between():
+    # Veilbark: Crownwood's pale grain, roped with ridges that wander as they climb and hold the light of both floors
+    trunk = grain(BONEW[1:5], 81, (1, 2, 2, 1, 1, 2, 2, 1, 1, 2, 1, 1, 2, 2, 1, 1))
+    lit = []
+    for base, sway, turn in ((2, 1.4, 0.0), (7, 1.7, 2.1), (12, 1.4, 4.2)):
+        for y in range(S):
+            at = lambda k: base + round(sway * math.sin(2 * math.pi * k / S + turn))
+            x = at(y)
+            put(trunk, x - 1, y, BONEW[5]); put(trunk, x + 1, y, BONEW[1]); put(trunk, x + 2, y, BONEW[0])
+            faint = (y * 5 + base) % 16 < 3  # the light thins and gathers along the ridge
+            lit.append((x, y, VEIL[0 if faint else 2 if (y * 5 + base) % 16 in (8, 9, 10) else 1]))
+    save('veilbark', over(trunk, shine(lit))); save('veilbark_glow', shine(lit))
+
+    # Vigil Lamp: only the middle 8 x 8 shows, on every side of the lamp: one steady tongue behind amber glass
+    lamp = canvas(FLAME[1])
+    for y, row in enumerate(('00122100', '01133110', '01234210', '12344321', '12444421', '12444421', '11344311', '01133110')):
+        for x, t in enumerate(row): put(lamp, 4 + x, 4 + y, FLAME[int(t)])
+    save('vigil_lamp', lamp)
+
+    # Ash Cast: ash baked to a shell. Folds where there was cloth, and cracks through to the hollow the body left
+    cast = runs(ASHF[1:5], 83, (20, 38, 30, 12), (3, 4, 5, 6), thick=8)
+    for x0, y0, n in ((0, 3, 7), (9, 6, 6), (2, 10, 6), (10, 13, 6)):
+        for d in range(n): put(cast, x0 + d, y0 + d // 3, ASHF[0]); put(cast, x0 + d, y0 + d // 3 - 1, ASHF[6])
+    for line in (((5, 5), (6, 6), (6, 7), (7, 8)), ((12, 10), (13, 11))):
+        for k, (x, y) in enumerate(line): put(cast, x, y, DUST[1] if k in (0, len(line) - 1) else CHAR[4]); nudge(cast, ASHF, x + 1, y, 1)
+    save('ash_cast', cast)
+
+
+keter(); chokmah(); between()
 OUT.mkdir(parents=True, exist_ok=True)
 for name, im in ART.items(): im.save(OUT / f'{name}.png')
 print(f'{len(ART)} textures in {OUT}')

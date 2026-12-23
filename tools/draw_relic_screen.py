@@ -46,14 +46,20 @@ def shapes():
 def worn():
     WORN.mkdir(parents=True, exist_ok=True)
     rng = random.Random(5)
-    # Dull old metal, rubbed bright along the top edge.
-    im = Image.new('RGBA', (32, 16))
-    for y in range(16):
-        for x in range(32):
-            base = rng.choice([(122, 112, 92), (108, 98, 82), (134, 122, 98), (96, 88, 74)])
-            if y in (0, 1, 4) and rng.random() < 0.5:
-                base = (164, 148, 112)
-            im.putpixel((x, y), base + (255,))
+    # Dull old metal: a rubbed, lit upper edge, a darker band below it, and shadow inside the ring.
+    im = Image.new('RGBA', (32, 16), (58, 51, 46, 255))
+    rim, band, nick = (196, 176, 128), (124, 110, 86), (88, 78, 64)
+    # Where the outer face of each side starts (WornRelics.crownShape): front, back, and both flanks.
+    for x0, x1, y in ((0, 11, 0), (10, 21, 2), (0, 9, 13)):
+        for x in range(x0, x1):
+            im.putpixel((x, y), rim + (255,) if rng.random() < 0.8 else band + (255,))
+            im.putpixel((x, y + 1), nick + (255,) if x % 4 == 1 else band + (255,))
+    for y in range(4, 14):
+        im.putpixel((9, y), rim + (255,))
+    # The points: bright at the tip, dull where they join the band.
+    for y, c in zip(range(4, 8), ((224, 206, 156), (196, 176, 128), (142, 126, 98), (100, 88, 72))):
+        for x in range(20, 24):
+            im.putpixel((x, y), c + (255,))
     im.save(WORN / 'hollow_crown.png')
     # The veil: thin black cloth, close-woven at the brow, thinner toward the hem, which is torn.
     im = Image.new('RGBA', (32, 32))
