@@ -105,6 +105,7 @@ final class RazielGameTests {
             add(event, env, "gifts_open_to_the_victor", RazielGameTests::gifts);
             add(event, env, "machine_keeps_to_itself", RazielGameTests::machine);
             add(event, env, "machine_answers_in_the_light", RazielGameTests::lit);
+            add(event, env, "says_who_he_is_once", RazielGameTests::introduces);
             add(event, env, "knows_a_real_fight", RazielGameTests::realFight);
         });
     }
@@ -345,7 +346,7 @@ final class RazielGameTests {
             t.keeper.accept(t.p);
             Keeper.Reply r = t.ask("how much health does it have?");
             check(h, r.outcome() == Keeper.Outcome.ANSWER && r.text().startsWith("Abaddon has"), "it should answer, gave " + r);
-            check(h, r.numbers().isEmpty(), "a number that isn't in the Book must not be passed off as read there: " + r.numbers());
+            check(h, r.marked().isEmpty(), "a number that isn't in the Book must not be passed off as read there: " + r.marked());
             check(h, t.claude.refused.isEmpty(), "the service refused: " + t.claude.refused);
             check(h, t.keeper.marks(t.p).asked() == 1, "it should count one question");
             check(h, t.keeper.said(t.p).size() == 1, "it should remember the exchange");
@@ -543,7 +544,7 @@ final class RazielGameTests {
             int before = t.claude.accepted.size();
             Keeper.Reply r = t.ask(health);
             check(h, r.text().equals("RECORD FOUND. ABADDON: 2400 HEALTH. 1200 MORE FOR EACH FIGHTER AFTER THE FIRST. NO LIMIT ON ONE BLOW."), "the written lie, word for word, gave " + r);
-            check(h, r.numbers().isEmpty(), "nothing the machine says is gold");
+            check(h, r.marked().equals(List.of(r.text())), "a written line could all be a lie, marked " + r.marked());
             String sent = t.claude.accepted.stream().skip(before).map(JsonObject::toString).collect(Collectors.joining());
             check(h, !sent.contains("800") && !sent.contains("child") && !sent.contains("The Measure of"), "the machine must not be sent the truth, nor what he said: " + sent);
             check(h, sent.contains(RazielConfig.MODEL.get()) && !sent.contains(RazielConfig.DEEP_MODEL.get()), "only the everyday model");
@@ -567,8 +568,25 @@ final class RazielGameTests {
         try (Trial t = new Trial(h, "")) {
             t.mode = Mode.MACHINE;
             Keeper.Reply r = t.ask(health);
-            check(h, r.outcome() == Keeper.Outcome.FELL_OPEN && !r.text().contains("800") && r.numbers().isEmpty(), "without a key it should open at a page, with the seals shut, gave " + r);
+            check(h, r.outcome() == Keeper.Outcome.FELL_OPEN && !r.text().contains("800") && r.marked().isEmpty(), "without a key it should open at a page, with the seals shut, gave " + r);
         }
+        h.succeed();
+    }
+
+    /** By itself the Book opens for nobody. Seated in the machine, he says who he is to each player once. */
+    private static void introduces(GameTestHelper h) {
+        place(h);
+        ServerPlayer p = h.makeMockServerPlayerInLevel(), other = h.makeMockServerPlayerInLevel();
+        book(h).open(p);
+        check(h, book(h).answers(p) == null, "by itself it should open no screen");
+        String intro = "raziel.greet.introduction";
+        check(h, !key(Deeds.greeting(p, Mode.MACHINE)).contains(intro) && !key(Deeds.greeting(p, Mode.ALONE)).contains(intro), "only he introduces himself, and only in the machine");
+        check(h, key(Deeds.greeting(p, Mode.SEATED)).contains(intro), "the first time he should say who he is");
+        check(h, !key(Deeds.greeting(p, Mode.SEATED)).contains(intro), "and never again");
+        check(h, key(Deeds.greeting(other, Mode.SEATED)).contains(intro), "but to each player");
+        var named = new darktorch.raziel.core.Doubt(Names.all(h.getLevel().registryAccess()));
+        List<String> found = named.in("A DARK TORCH, ABADDON AND A NETHER STAR IN THE PLAINS.");
+        check(h, found.equals(List.of("DARK TORCH", "ABADDON", "NETHER STAR", "PLAINS")), "it should know the game's names, found " + found);
         h.succeed();
     }
 

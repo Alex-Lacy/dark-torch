@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import darktorch.DarkTorchMod;
 import darktorch.raziel.core.Book;
 import darktorch.raziel.core.Claude;
+import darktorch.raziel.core.Doubt;
 import darktorch.raziel.core.Leaf;
 import darktorch.raziel.core.Oracle;
 import darktorch.raziel.core.Plea;
@@ -70,15 +71,15 @@ final class Keeper implements AutoCloseable {
     /** How a question came out. NO_BOOK is a plea to the machine, which can't hear one. FELL_OPEN is a page of the Book, word for word, with no model involved. OPENED and the four after it, and OPEN_ALREADY, are for pleas. The rest are short lines from him. */
     enum Outcome { ANSWER, FELL_OPEN, NO_MARKS, BLANK_LEAF, DECLINED, WAIT, BUSY, NOTICE, BLOCKED, DISTRESS, OPENED, UNMOVED, UNHEARD, NO_PLEAS, ASLEEP, OPEN_ALREADY, NO_BOOK }
 
-    /** {@code numbers}: those in the text that stand written in the Book. */
-    record Reply(Outcome outcome, String title, String text, List<String> numbers, int waitSeconds) {
+    /** {@code marked}: the pieces of the text to colour. From him, the numbers that stand written in the Book. From the machine, whatever could be a lie. */
+    record Reply(Outcome outcome, String title, String text, List<String> marked, int waitSeconds) {
         static Reply of(Outcome outcome, int waitSeconds) {
             return new Reply(outcome, "", "", List.of(), waitSeconds);
         }
     }
 
-    /** One exchange, with the numbers in his answer that he read in the Book. */
-    record Said(String question, String answer, List<String> numbers) {}
+    /** One exchange, with the pieces of the answer to colour, as in a {@link Reply}. */
+    record Said(String question, String answer, List<String> marked) {}
 
     private static final class Sitting {
         final Deque<Said> said = new ArrayDeque<>();
@@ -103,6 +104,8 @@ final class Keeper implements AutoCloseable {
     /** The machine's, kept apart so that neither is ever sent, or shown to have said, what the other told them. */
     private final Map<UUID, Sitting> machineSittings = new HashMap<>();
     private Mode trial = Mode.ALONE;
+    /** Made when the machine is first asked something. */
+    private Doubt doubt;
     /** For the machine's lies. Tests load them. */
     java.util.function.DoubleSupplier dice = () -> java.util.concurrent.ThreadLocalRandom.current().nextDouble();
     private final Map<UUID, Long> nextAt = new HashMap<>();
@@ -266,6 +269,11 @@ final class Keeper implements AutoCloseable {
         return s;
     }
 
+    private Doubt doubt() {
+        if (doubt == null) doubt = new Doubt(Names.all(server.registryAccess()));
+        return doubt;
+    }
+
     /** What this player and he have said in this sitting, oldest first. */
     List<Said> said(ServerPlayer p) {
         return said(p, Mode.ALONE);
@@ -306,10 +314,9 @@ final class Keeper implements AutoCloseable {
         return marks(p).accepted() ? null : Reply.of(Outcome.NOTICE, 0);
     }
 
-    private Oracle.Question question(ServerPlayer p, String text, Mode mode) {
-        boolean sums = mode == Mode.SEATED || RazielConfig.BOOK_ALONE.get() == RazielConfig.BookAlone.FULL;
+    private Oracle.Question question(ServerPlayer p, String text) {
         return new Oracle.Question(text, Deeds.record(p), book.seals().asOfNow(Deeds.life(p)), said(p).stream().map(s -> new Oracle.Exchange(s.question(), s.answer())).toList(),
-                sums && marks(p).deep() < RazielConfig.DEEP_A_DAY.get());
+                marks(p).deep() < RazielConfig.DEEP_A_DAY.get());
     }
 
     /**
@@ -323,15 +330,15 @@ final class Keeper implements AutoCloseable {
         if (now != null && now.outcome() == Outcome.ASLEEP) now = fallOpen(p, text, mode);
         else if (now == null && marks(p).asked() >= RazielConfig.QUESTIONS_A_DAY.get()) {
             Reply leaf = fallOpen(p, text, mode);
-            now = leaf.outcome() == Outcome.DISTRESS ? leaf : new Reply(Outcome.NO_MARKS, leaf.title(), leaf.text(), leaf.numbers(), leaf.waitSeconds());
+            now = leaf.outcome() == Outcome.DISTRESS ? leaf : new Reply(Outcome.NO_MARKS, leaf.title(), leaf.text(), leaf.marked(), leaf.waitSeconds());
         }
         if (now != null) {
             done.accept(now);
             return false;
         }
-        Oracle.Question q = question(p, text, mode);
+        Oracle.Question q = question(p, text);
         String name = p.getGameProfile().name(), model = RazielConfig.MODEL.get(), deepModel = RazielConfig.DEEP_MODEL.get();
-        Reckoner machine = mode == Mode.MACHINE ? new Reckoner(claude, book, machinePersona, model, RazielConfig.lies(), dice) : null;
+        Reckoner machine = mode == Mode.MACHINE ? new Reckoner(claude, book, machinePersona, model, RazielConfig.lies(), dice, doubt()) : null;
         return think(p.getUUID(), mode, done, (oracle, bill, dollars) -> {
             Oracle.Answer a = null;
             String roll = null;
@@ -339,7 +346,7 @@ final class Keeper implements AutoCloseable {
             try {
                 if (machine != null) {
                     Reckoner.Told told = machine.ask(q.text(), q.record(), bill);
-                    a = new Oracle.Answer(told.text(), false, told.passages(), List.of(), List.of());
+                    a = new Oracle.Answer(told.text(), false, told.passages(), told.doubtful(), List.of());
                     roll = told.roll();
                 } else a = oracle.ask(q, bill);
             } catch (Claude.Failure f) {
@@ -378,7 +385,7 @@ final class Keeper implements AutoCloseable {
             done.accept(now);
             return false;
         }
-        Oracle.Question q = question(p, text, mode);
+        Oracle.Question q = question(p, text);
         List<String> all = new ArrayList<>(sitting(id).typed);
         all.add(text);
         Annals annals = Annals.of(server);

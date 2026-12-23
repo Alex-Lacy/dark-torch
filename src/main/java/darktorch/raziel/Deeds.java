@@ -102,6 +102,15 @@ public final class Deeds {
         return n == 1 ? line("once") : n == 2 ? line("twice") : line("times", n);
     }
 
+    /** What the screen opens with. The first time someone finds him seated in the machine, he says who he is before he greets them. */
+    static Component greeting(ServerPlayer p, Mode mode) {
+        if (mode == Mode.MACHINE) return line("machine", p.getGameProfile().name());
+        Annals annals = Annals.of(p.level().getServer());
+        if (mode == Mode.ALONE || annals.times(p.getUUID(), "introduced", "raziel") > 0) return greeting(p);
+        annals.did(p.getUUID(), "introduced", "raziel");
+        return line("introduction").append("\n\n").append(greeting(p));
+    }
+
     /** He speaks first: their name, and the most telling true thing they have done. Written lines, so it costs nothing and works while he sleeps. */
     static Component greeting(ServerPlayer p) {
         int fell = slain(p, Endgame.ABADDON.get()), died = times(p, "died_to", Endgame.ABADDON.get());

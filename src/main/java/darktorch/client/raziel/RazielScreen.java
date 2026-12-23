@@ -99,10 +99,10 @@ final class RazielScreen extends Screen {
         left = (width - WIDTH) / 2;
         top = (height - HEIGHT - (framed ? KEYS : 0)) / 2;
         if (pages.isEmpty()) {
-            write(Page.Hand.HIS, opened.greeting().getString(), numbers(opened.greeting().getString()));
+            write(Page.Hand.HIS, opened.greeting().getString(), machine ? List.of() : numbers(opened.greeting().getString()));
             for (Letters.Said s : opened.said()) {
                 asked(s.question());
-                pages.add(new Page(font, Page.Hand.HIS, s.answer(), s.numbers(), COLUMN, 0, machine));
+                pages.add(new Page(font, Page.Hand.HIS, s.answer(), s.marked(), COLUMN, 0, machine));
             }
             writeSeals();
             follow();
@@ -201,8 +201,8 @@ final class RazielScreen extends Screen {
         return darktorch.raziel.core.Oracle.numbers(s);
     }
 
-    private void write(Page.Hand hand, String text, List<String> gold) {
-        pages.add(new Page(font, hand, text, gold, COLUMN, hand != Page.Hand.HIS || RazielConfig.PLAIN_TEXT.get() ? 0 : System.currentTimeMillis(), machine));
+    private void write(Page.Hand hand, String text, List<String> marked) {
+        pages.add(new Page(font, hand, text, marked, COLUMN, hand != Page.Hand.HIS || RazielConfig.PLAIN_TEXT.get() ? 0 : System.currentTimeMillis(), machine));
     }
 
     private void asked(String question) {
@@ -234,7 +234,7 @@ final class RazielScreen extends Screen {
         box.setEditable(!notice);
         if (!r.outcome().equals("answer")) write(Page.Hand.NOTE, Letters.words(r.outcome(), opened.mode(), r.outcome().equals("opened") ? r.title() : r.view().waitSeconds()).getString(), List.of());
         if (!r.title().isEmpty() && !r.outcome().equals("opened")) write(Page.Hand.NOTE, r.title(), List.of());
-        if (!r.text().isEmpty()) write(Page.Hand.HIS, r.text(), r.numbers());
+        if (!r.text().isEmpty()) write(Page.Hand.HIS, r.text(), r.marked());
         writeSeals();
         pleadFor(null);
         follow();

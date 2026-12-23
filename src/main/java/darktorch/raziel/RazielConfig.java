@@ -53,11 +53,11 @@ public final class RazielConfig {
             .defineListAllowEmpty("blockedPlayers", List.of(), () -> "", o -> o instanceof String);
 
     /** What the Book does by itself, outside the machine. */
-    enum BookAlone { PLAIN, FULL, SILENT }
+    enum BookAlone { SILENT, FULL }
 
     static final ModConfigSpec.EnumValue<BookAlone> BOOK_ALONE = BUILDER
-            .comment("The Book standing by itself, out of the machine: PLAIN answers but never uses the larger model for a question, FULL may, SILENT doesn't open.")
-            .defineEnum("bookAlone", BookAlone.PLAIN);
+            .comment("The Book standing by itself, out of the machine: SILENT only says that it needs an interface, FULL answers as it does in the machine. FULL is for testing until the machine can be built.")
+            .defineEnum("bookAlone", BookAlone.SILENT);
     static {
         BUILDER.comment("The machine with no Book in it gives some false answers on purpose. How often, from 0 (never) to 1 (always), by how secret the thing asked about is.").push("machineLies");
     }

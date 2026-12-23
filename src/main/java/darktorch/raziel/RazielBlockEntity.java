@@ -79,8 +79,9 @@ public class RazielBlockEntity extends BlockEntity {
         Keeper k = Keeper.current();
         if (k == null) return;
         Mode mode = k.mode(dark());
-        if (mode == Mode.ALONE && !(dark() && RazielConfig.BOOK_ALONE.get() != RazielConfig.BookAlone.SILENT)) {
-            p.sendOverlayMessage(Component.translatable(dark() ? "raziel.silent" : "raziel.lit"));
+        boolean silent = RazielConfig.BOOK_ALONE.get() == RazielConfig.BookAlone.SILENT;
+        if (mode == Mode.ALONE && (silent || !dark())) {
+            p.sendOverlayMessage(Component.translatable(silent ? "raziel.silent" : "raziel.lit"));
             return;
         }
         open(p, k, mode);
@@ -89,7 +90,7 @@ public class RazielBlockEntity extends BlockEntity {
     void open(ServerPlayer p, Keeper k, Mode mode) {
         listeners.put(p.getUUID(), mode);
         level.playSound(null, worldPosition, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 1f, 0.8f);
-        if (p.connection.hasChannel(Letters.Open.TYPE)) PacketDistributor.sendToPlayer(p, new Letters.Open(worldPosition, mode, mode == Mode.MACHINE ? Component.translatable("raziel.greet.machine", p.getGameProfile().name()) : Deeds.greeting(p),
+        if (p.connection.hasChannel(Letters.Open.TYPE)) PacketDistributor.sendToPlayer(p, new Letters.Open(worldPosition, mode, Deeds.greeting(p, mode),
                 Letters.said(k.said(p, mode)), k.thinking(p.getUUID(), mode), Letters.View.of(k, p, mode)));
     }
 

@@ -28,13 +28,13 @@ public final class Letters {
 
     private static final StreamCodec<ByteBuf, List<String>> TEXTS = TEXT.apply(ByteBufCodecs.list());
 
-    /** One question and its answer, with the numbers in it that stand written in the Book. */
-    public record Said(String question, String answer, List<String> numbers) {
-        static final StreamCodec<ByteBuf, Said> CODEC = StreamCodec.composite(TEXT, Said::question, TEXT, Said::answer, TEXTS, Said::numbers, Said::new);
+    /** One question and its answer, with the pieces of the answer to colour. */
+    public record Said(String question, String answer, List<String> marked) {
+        static final StreamCodec<ByteBuf, Said> CODEC = StreamCodec.composite(TEXT, Said::question, TEXT, Said::answer, TEXTS, Said::marked, Said::new);
     }
 
     static List<Said> said(List<Keeper.Said> said) {
-        return said.stream().map(s -> new Said(s.question(), s.answer(), s.numbers())).toList();
+        return said.stream().map(s -> new Said(s.question(), s.answer(), s.marked())).toList();
     }
 
     /** A seal as this player sees it. Its name and who first broke it are blank until they have met it. */
@@ -80,9 +80,9 @@ public final class Letters {
     }
 
     /** {@code outcome} is one of Keeper.Outcome in small letters: "answer", or the name of one of his short lines ("raziel.outcome.x"). */
-    public record Reply(String outcome, String title, String text, List<String> numbers, View view) implements CustomPacketPayload {
+    public record Reply(String outcome, String title, String text, List<String> marked, View view) implements CustomPacketPayload {
         public static final Type<Reply> TYPE = named("reply");
-        static final StreamCodec<RegistryFriendlyByteBuf, Reply> CODEC = StreamCodec.composite(TEXT, Reply::outcome, TEXT, Reply::title, TEXT, Reply::text, TEXTS, Reply::numbers, View.CODEC, Reply::view, Reply::new);
+        static final StreamCodec<RegistryFriendlyByteBuf, Reply> CODEC = StreamCodec.composite(TEXT, Reply::outcome, TEXT, Reply::title, TEXT, Reply::text, TEXTS, Reply::marked, View.CODEC, Reply::view, Reply::new);
 
         @Override
         public Type<Reply> type() {
@@ -135,7 +135,7 @@ public final class Letters {
 
     static void register(RegisterPayloadHandlersEvent event) {
         // Optional, so a player without the Book in their version can still join (they just can't open it).
-        PayloadRegistrar r = event.registrar("raziel3").optional();
+        PayloadRegistrar r = event.registrar("raziel4").optional();
         r.playToClient(Open.TYPE, Open.CODEC);
         r.playToClient(Reply.TYPE, Reply.CODEC);
         r.playToServer(Ask.TYPE, Ask.CODEC, (m, c) -> hearing(c, m.book, (k, p, b) -> {
@@ -168,7 +168,7 @@ public final class Letters {
     private static void reply(Keeper k, ServerPlayer p, RazielBlockEntity b, Mode asked, Keeper.Reply a) {
         // They may have died, or left and come back, while he was thinking. If they now face the other, it isn't its answer to give.
         ServerPlayer now = p.level().getServer().getPlayerList().getPlayer(p.getUUID());
-        if (now != null && asked == b.answers(now) && now.connection.hasChannel(Reply.TYPE)) PacketDistributor.sendToPlayer(now, new Reply(a.outcome().name().toLowerCase(java.util.Locale.ROOT), a.title(), a.text(), a.numbers(), View.of(k, now, asked)));
+        if (now != null && asked == b.answers(now) && now.connection.hasChannel(Reply.TYPE)) PacketDistributor.sendToPlayer(now, new Reply(a.outcome().name().toLowerCase(java.util.Locale.ROOT), a.title(), a.text(), a.marked(), View.of(k, now, asked)));
     }
 
     private interface Heard {

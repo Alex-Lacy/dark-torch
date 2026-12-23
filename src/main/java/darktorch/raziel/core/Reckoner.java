@@ -7,6 +7,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.DoubleSupplier;
+import java.util.regex.Pattern;
 
 /**
  * The machine with no Book in it. It searches the same pages as Raziel, but everything on the designer's list is shut to
@@ -32,12 +33,14 @@ public final class Reckoner {
         }
     }
 
-    /** {@code roll}: how the answer came to be true or false, for the log. */
-    public record Told(String text, List<String> passages, String roll) {}
+    /** {@code doubtful}: the pieces of it that could be a lie, whether they are or not. {@code roll}: how the answer came to be true or false, for the log. */
+    public record Told(String text, List<String> doubtful, List<String> passages, String roll) {}
 
     public static final String INCOMPLETE = "QUERY INCOMPLETE. NAME THE SUBJECT.", CORRUPT = "RECORD CORRUPT.", FOUND = "RECORD FOUND. ";
-    /** What the model may say when a line printed by code is the whole of the answer. */
-    private static final Set<String> SILENT = Set.of("NOTHING", "NO RECORD");
+    /** What the model says when it has nothing to say: the first as it is told to, the second with or without a jab. */
+    private static final String NOTHING = "NOTHING", NO_RECORD = "NO RECORD";
+    /** Words of the answer to someone in trouble, which is left just as it was written. */
+    private static final Pattern HELP = Pattern.compile("findahelpline|crisis|emergency services", Pattern.CASE_INSENSITIVE);
     private static final String STRUCK = "[CORRUPT]";
     /** How many of the best matches decide between ordinary and hidden. */
     private static final int LOOKED_AT = 3;
@@ -58,19 +61,21 @@ public final class Reckoner {
     private final Book book;
     private final Chances chances;
     private final DoubleSupplier dice;
+    private final Doubt doubt;
 
     /** {@code dice} gives a fresh number from 0 up to, but not including, 1. */
-    public Reckoner(Claude claude, Book book, String persona, String model, Chances chances, DoubleSupplier dice) {
+    public Reckoner(Claude claude, Book book, String persona, String model, Chances chances, DoubleSupplier dice, Doubt doubt) {
         oracle = new Oracle(claude, book, persona, "", model, model);
         this.book = book;
         this.chances = chances;
         this.dice = dice;
+        this.doubt = doubt;
     }
 
     /** Blocks until answered. */
     public Told ask(String text, String record, BiConsumer<String, Claude.Usage> bill) throws Claude.Failure, InterruptedException {
-        if (Leaf.distress(text)) return new Told(say(text, record, reading(Set.of()), CLEAN, bill), List.of(), "not rolled");
-        if (Book.words(text).isEmpty()) return new Told(INCOMPLETE, List.of(), "not rolled");
+        if (Leaf.distress(text)) return new Told(say(text, record, reading(Set.of()), CLEAN, bill), List.of(), List.of(), "not rolled");
+        if (Book.words(text).isEmpty()) return new Told(INCOMPLETE, List.of(), List.of(), "not rolled");
         Reading reading = reading(Set.of());
         reading.search(text);
         List<Seals.Entry> touched = reading.touched();
@@ -84,23 +89,31 @@ public final class Reckoner {
         if (tier != Tier.SEALED || !lies) {
             // If the seals are ever allowed to slip, this one question sees under them, and only under those it touched.
             Reading r = reading(new HashSet<>(sealed.stream().map(Seals.Entry::id).toList()));
-            return new Told(say(text, record, r, (hints + "\n\n" + (lies ? TWIST : CLEAN)).strip(), bill), r.passages(), roll);
+            return told(say(text, record, r, (hints + "\n\n" + (lies ? TWIST : CLEAN)).strip(), bill), List.of(), r, roll);
         }
         List<String> written = sealed.stream().map(Seals.Entry::machineSays).filter(s -> !s.isEmpty()).toList();
         Reading r = reading(Set.of());
         String said = say(text, record, r, (hints + "\n\n" + (written.isEmpty() ? BLIND : HUSH)).strip(), bill);
         // It never saw them, but it might guess.
-        if (sealed.stream().anyMatch(e -> e.givenAwayBy(said))) return new Told(printed(CORRUPT, written), r.passages(), roll + ", and it hit on the truth");
-        if (said.strip().equalsIgnoreCase(INCOMPLETE)) return new Told(INCOMPLETE, r.passages(), roll + ", but it named no subject");
-        return new Told(printed(SILENT.contains(said.replaceAll("\\W+", " ").strip().toUpperCase(Locale.ROOT)) ? "" : said, written), r.passages(), roll);
+        if (sealed.stream().anyMatch(e -> e.givenAwayBy(said))) return told(written.isEmpty() ? CORRUPT : "", written, r, roll + ", and it hit on the truth");
+        if (said.toUpperCase(Locale.ROOT).startsWith("QUERY INCOMPLETE")) return told(INCOMPLETE, List.of(), r, roll + ", but it named no subject");
+        boolean nothing = said.replaceAll("\\W", "").equalsIgnoreCase(NOTHING);
+        if (written.isEmpty()) return told(nothing ? CORRUPT : said, written, r, roll);
+        return told(nothing || said.toUpperCase(Locale.ROOT).startsWith(NO_RECORD) ? "" : said, written, r, roll);
     }
 
-    /** The designer's own lines go under the answer word for word. */
-    private static String printed(String said, List<String> written) {
-        List<String> lines = new ArrayList<>();
-        if (!said.isEmpty() && !(said.equals(CORRUPT) && !written.isEmpty())) lines.add(said);
-        for (String w : written) lines.add(FOUND + w);
-        return String.join("\n", lines);
+    /** All in capitals, which the model can't be relied on for, with the designer's own lines under it word for word. */
+    private Told told(String said, List<String> written, Reading reading, String roll) {
+        if (HELP.matcher(said).find()) return new Told(said, List.of(), reading.passages(), roll);
+        String text = said.toUpperCase(Locale.ROOT);
+        List<String> lines = new ArrayList<>(), doubtful = new ArrayList<>();
+        if (!text.isEmpty()) lines.add(text);
+        for (String w : written) {
+            lines.add(FOUND + w);
+            doubtful.add(FOUND + w);
+        }
+        doubtful.addAll(doubt.in(text));
+        return new Told(String.join("\n", lines), doubtful, reading.passages(), roll);
     }
 
     private Reading reading(Set<String> slipped) {

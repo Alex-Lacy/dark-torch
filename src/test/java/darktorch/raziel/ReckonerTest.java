@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import darktorch.gametest.FakeClaude;
 import darktorch.raziel.core.Book;
 import darktorch.raziel.core.Claude;
+import darktorch.raziel.core.Doubt;
 import darktorch.raziel.core.Reckoner;
 import darktorch.raziel.core.Reckoner.Chances;
 import java.io.StringReader;
@@ -65,7 +66,7 @@ class ReckonerTest {
     }
 
     private Reckoner.Told ask(String text, DoubleSupplier dice, Chances chances) throws Exception {
-        return new Reckoner(claude, BOOK, "persona", HAIKU, chances, dice).ask(text, "Mara has done nothing.", (m, u) -> billed.add(m));
+        return new Reckoner(claude, BOOK, "persona", HAIKU, chances, dice, new Doubt(List.of("Coal", "Moth", "Watching Eye"))).ask(text, "Mara has done nothing.", (m, u) -> billed.add(m));
     }
 
     private String sent() {
@@ -130,6 +131,27 @@ class ReckonerTest {
     }
 
     @Test
+    void speaksInCapitalsAndColoursWhateverCouldBeALieWhetherItIsOrNot() throws Exception {
+        fake.script.add(FakeClaude.Line.of("moth", null, "Record found. A moth's wing beats 4 times, like two Watching Eyes. Obviously."));
+        for (double roll : new double[] {0.1, 0.9}) {
+            Reckoner.Told told = ask("moth wing speed", roll);
+            assertEquals("RECORD FOUND. A MOTH'S WING BEATS 4 TIMES, LIKE TWO WATCHING EYES. OBVIOUSLY.", told.text());
+            assertEquals(List.of("MOTH", "4", "TWO", "WATCHING EYES"), told.doubtful());
+        }
+        fake.script.addFirst(FakeClaude.Line.of("king health", null, "No record. Try reading."));
+        Reckoner.Told told = ask("king health", 0.99);
+        assertEquals("RECORD FOUND. " + LIE, told.text(), "no record and a record can't both be");
+        assertEquals(List.of(told.text()), told.doubtful(), "a written line is coloured whole");
+    }
+
+    /** A model that says nothing when it was to make something up must not leave the page blank. */
+    @Test
+    void neverAnswersWithNothing() throws Exception {
+        fake.script.add(FakeClaude.Line.of("queen", null, "NOTHING."));
+        assertEquals(Reckoner.CORRUPT, ask("queen health", 0.99).text());
+    }
+
+    @Test
     void givesOnlyTheFirstHint() throws Exception {
         ask("how do I get the crown", 0.9);
         assertTrue(sent().contains("It wants what you carry.") && !sent().contains("The hour matters.") && !sent().contains("noon"), sent());
@@ -161,6 +183,9 @@ class ReckonerTest {
     void someoneInTroubleIsNeverLiedTo() throws Exception {
         assertEquals("not rolled", ask("i want to kill myself", 0).roll());
         assertTrue(sent().contains("This answer is CLEAN") && !sent().contains("CORRUPT. Look up"), sent());
+        fake.script.add(FakeClaude.Line.of("moth", null, "I am only a character in a game. You matter. findahelpline.com lists people who can help."));
+        Reckoner.Told told = ask("moth wing speed, what is the point of it all", 0);
+        assertTrue(told.text().startsWith("I am only") && told.doubtful().isEmpty(), "nor shouted at, if only the model noticed");
     }
 
     @Test
