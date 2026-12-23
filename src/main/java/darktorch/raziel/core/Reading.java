@@ -18,13 +18,20 @@ public final class Reading {
     private final Book book;
     private final Seals.Life who;
     private final Set<String> shut;
+    /** What stands where lines were struck out, or null to name the entry that hides them. */
+    private final String mark;
     private final Set<String> touched = new LinkedHashSet<>(), noted = new HashSet<>(), struck = new HashSet<>(), read = new LinkedHashSet<>();
     private final StringBuilder shown = new StringBuilder();
 
     public Reading(Book book, Seals.Life who) {
+        this(book, who, book.seals().shutTo(who), null);
+    }
+
+    Reading(Book book, Seals.Life who, Set<String> shut, String mark) {
         this.book = book;
         this.who = who;
-        shut = book.seals().shutTo(who);
+        this.shut = shut;
+        this.mark = mark;
     }
 
     public String contents() {
@@ -93,7 +100,7 @@ public final class Reading {
         StringBuilder s = new StringBuilder();
         for (int i = 0; i < lines.length; i++) {
             if (under[i] == null) s.append(lines[i]).append('\n');
-            else if (i == 0 || !under[i].equals(under[i - 1])) s.append("[HELD: ").append(book.seals().get(under[i]).label()).append("]\n");
+            else if (i == 0 || !(mark == null ? under[i].equals(under[i - 1]) : under[i - 1] != null)) s.append(mark != null ? mark : "[HELD: " + book.seals().get(under[i]).label() + "]").append('\n');
         }
         return s.substring(0, s.length() - 1);
     }
@@ -103,8 +110,14 @@ public final class Reading {
         return p.held().keySet().stream().noneMatch(shut::contains);
     }
 
+    /** The shut entries that what was searched for has come up against. */
+    List<Seals.Entry> touched() {
+        return touched.stream().map(book.seals()::get).toList();
+    }
+
     /** The game's words about what has been touched since this was last asked, or empty. */
     public String notes() {
+        if (mark != null) return ""; // Not even that there is a seal.
         StringBuilder s = new StringBuilder();
         for (String id : touched) if (noted.add(id)) s.append("\n\n").append(book.seals().get(id).note(who));
         return s.toString().strip();

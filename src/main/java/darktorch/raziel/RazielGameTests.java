@@ -103,6 +103,8 @@ final class RazielGameTests {
             add(event, env, "greets_with_true_deeds", RazielGameTests::greets);
             add(event, env, "seals_open_to_pleas", RazielGameTests::pleads);
             add(event, env, "gifts_open_to_the_victor", RazielGameTests::gifts);
+            add(event, env, "machine_keeps_to_itself", RazielGameTests::machine);
+            add(event, env, "machine_answers_in_the_light", RazielGameTests::lit);
             add(event, env, "knows_a_real_fight", RazielGameTests::realFight);
         });
     }
@@ -189,8 +191,8 @@ final class RazielGameTests {
         p.snapTo(beside.x + 1, beside.y, beside.z);
         other.snapTo(beside.x - 1, beside.y, beside.z);
         check(h, !book(h).hears(p), "it should hear nobody before it is opened");
-        book(h).open(p);
-        check(h, book(h).hears(p), "it should hear the player who opened it");
+        book(h).open(p, Keeper.current(), Mode.ALONE);
+        check(h, book(h).hears(p) && book(h).answers(p) == Mode.ALONE, "it should hear the player who opened it");
         check(h, !book(h).hears(other), "it should not hear someone who only stands there");
         p.snapTo(beside.x + 40, beside.y, beside.z);
         check(h, !book(h).hears(p), "it should not hear someone who has walked off");
@@ -289,6 +291,7 @@ final class RazielGameTests {
         final GameTestHelper h;
         final Keeper keeper;
         final ServerPlayer p;
+        Mode mode = Mode.SEATED;
 
         Trial(GameTestHelper h, String key) throws IOException {
             this.h = h;
@@ -300,7 +303,7 @@ final class RazielGameTests {
         /** Asks, and runs the server's own tasks until the answer is in. */
         Keeper.Reply ask(String text) {
             AtomicReference<Keeper.Reply> got = new AtomicReference<>();
-            keeper.ask(p, text, got::set);
+            keeper.ask(p, text, mode, got::set);
             long until = System.nanoTime() + 20_000_000_000L;
             h.getLevel().getServer().managedBlock(() -> got.get() != null || System.nanoTime() > until);
             check(h, got.get() != null, "no reply to: " + text);
@@ -368,7 +371,7 @@ final class RazielGameTests {
                 // The sorting of the question, then the answer.
                 t.claude.trouble.addAll(List.of("garbage", "garbage"));
                 AtomicReference<Keeper.Reply> got = new AtomicReference<>();
-                t.keeper.ask(p, "what is a dark torch?", got::set);
+                t.keeper.ask(p, "what is a dark torch?", Mode.SEATED, got::set);
                 long until = System.nanoTime() + 20_000_000_000L;
                 h.getLevel().getServer().managedBlock(() -> got.get() != null || System.nanoTime() > until);
                 check(h, got.get() != null && got.get().outcome() == Keeper.Outcome.FELL_OPEN, "a failed question should fall open at a page, gave " + got.get());
@@ -400,7 +403,7 @@ final class RazielGameTests {
     private static void leaves(GameTestHelper h) throws Exception {
         try (Trial t = new Trial(h, KEY)) {
             slowly(t);
-            check(h, t.keeper.ask(t.p, "how much health?", r -> {}), "he should go to think about it");
+            check(h, t.keeper.ask(t.p, "how much health?", Mode.SEATED, r -> {}), "he should go to think about it");
             until(h, () -> t.claude.accepted.size() >= 2, "the question should reach the answering model");
             h.getLevel().getServer().getPlayerList().remove(t.p);
             t.expect("how much health now?", Keeper.Outcome.BUSY);
@@ -415,7 +418,7 @@ final class RazielGameTests {
     private static void wakesMidQuestion(GameTestHelper h) throws Exception {
         try (Trial t = new Trial(h, KEY)) {
             slowly(t);
-            t.keeper.ask(t.p, "how much health?", r -> {});
+            t.keeper.ask(t.p, "how much health?", Mode.SEATED, r -> {});
             until(h, () -> t.claude.accepted.size() >= 2, "the question should reach the answering model");
             double sorting = t.keeper.spent();
             t.keeper.wake(t.claude.url(), KEY);
@@ -462,7 +465,7 @@ final class RazielGameTests {
 
     private static Keeper.Reply plead(Trial t, ServerPlayer p, String seal, String words) {
         AtomicReference<Keeper.Reply> got = new AtomicReference<>();
-        t.keeper.plead(p, seal, words, got::set);
+        t.keeper.plead(p, seal, words, t.mode, got::set);
         until(t.h, () -> got.get() != null, "no reply to the plea: " + words);
         return got.get();
     }
@@ -511,13 +514,71 @@ final class RazielGameTests {
             check(h, Annals.of(h.getLevel().getServer()).heard(measure).stream().anyMatch(s -> s.contains("mace")), "what won should be remembered");
             check(h, plead(t, hero, measure, "again").outcome() == Keeper.Outcome.OPEN_ALREADY, "an open seal needs no plea");
             AtomicReference<Keeper.Reply> got = new AtomicReference<>();
-            t.keeper.ask(hero, "How much health does Abaddon have?", got::set);
+            t.keeper.ask(hero, "How much health does Abaddon have?", Mode.SEATED, got::set);
             until(h, () -> got.get() != null, "no reply");
             check(h, t.claude.accepted.getLast().toString().contains("HEALTH = 800"), "now he should be given it");
             check(h, t.claude.refused.isEmpty(), "the service refused: " + t.claude.refused);
             for (int i = 0; i < Keeper.SILENCE; i++) t.keeper.tick();
         } finally {
             RazielConfig.SECONDS_BETWEEN.set(wait);
+        }
+        h.succeed();
+    }
+
+    /** The machine and Raziel at the same screen: neither hears what the other said, and only he can be moved. */
+    private static void machine(GameTestHelper h) throws Exception {
+        String measure = "abaddon_measure", health = "How much health does Abaddon have?";
+        int wait = RazielConfig.SECONDS_BETWEEN.get();
+        RazielConfig.SECONDS_BETWEEN.set(0);
+        try (Trial t = new Trial(h, KEY)) {
+            t.keeper.accept(t.p);
+            t.keeper.dice = () -> 0.99;
+            Annals.of(h.getLevel().getServer()).breaks(t.p.getUUID(), "someone", measure);
+            t.claude.script.add(new FakeClaude.Line(java.util.regex.Pattern.compile("health"), null, "It holds 800 health, child.", true, 0));
+            t.expect(health, Keeper.Outcome.ANSWER);
+            check(h, t.claude.accepted.getLast().toString().contains("HEALTH = 800"), "the seal is open to them, so he should be given it");
+
+            t.mode = Mode.MACHINE;
+            t.claude.script.set(0, FakeClaude.Line.of("health", null, "NOTHING"));
+            int before = t.claude.accepted.size();
+            Keeper.Reply r = t.ask(health);
+            check(h, r.text().equals("RECORD FOUND. ABADDON: 9000 HEALTH. 4500 MORE FOR EACH FIGHTER AFTER THE FIRST. ONE BLOW CAN TAKE ALL OF IT."), "the written lie, word for word, gave " + r);
+            check(h, r.numbers().isEmpty(), "nothing the machine says is gold");
+            String sent = t.claude.accepted.stream().skip(before).map(JsonObject::toString).collect(Collectors.joining());
+            check(h, !sent.contains("800") && !sent.contains("child") && !sent.contains("The Measure of"), "the machine must not be sent the truth, nor what he said: " + sent);
+            check(h, sent.contains(RazielConfig.MODEL.get()) && !sent.contains(RazielConfig.DEEP_MODEL.get()), "only the everyday model");
+            int calls = t.claude.accepted.size();
+            check(h, plead(t, t.p, measure, "please").outcome() == Keeper.Outcome.NO_BOOK && t.claude.accepted.size() == calls && t.keeper.marks(t.p).pleas() == 0, "the machine can't be pleaded with");
+            check(h, t.keeper.said(t.p, Mode.MACHINE).size() == 1 && t.keeper.said(t.p, Mode.SEATED).size() == 1, "each should have its own scroll");
+            check(h, t.keeper.marks(t.p).asked() == 2, "its questions count like his");
+            try (var files = Files.walk(t.folder.resolve("log"))) {
+                String log = Files.readString(files.filter(Files::isRegularFile).findFirst().orElseThrow());
+                check(h, log.contains("\"machine\":\"sealed, rolled 0.99 against 1.00: corrupt\""), "the log should have the roll: " + log);
+            }
+
+            t.mode = Mode.SEATED;
+            t.expect(health, Keeper.Outcome.ANSWER);
+            sent = t.claude.accepted.getLast().toString();
+            check(h, sent.contains("HEALTH = 800") && sent.contains("child") && !sent.contains("9000"), "back in his seat he should know it again, and nothing of the machine's");
+            check(h, t.claude.refused.isEmpty(), "the service refused: " + t.claude.refused);
+        } finally {
+            RazielConfig.SECONDS_BETWEEN.set(wait);
+        }
+        try (Trial t = new Trial(h, "")) {
+            t.mode = Mode.MACHINE;
+            Keeper.Reply r = t.ask(health);
+            check(h, r.outcome() == Keeper.Outcome.FELL_OPEN && !r.text().contains("800") && r.numbers().isEmpty(), "without a key it should open at a page, with the seals shut, gave " + r);
+        }
+        h.succeed();
+    }
+
+    private static void lit(GameTestHelper h) throws Exception {
+        try (Trial t = new Trial(h, "")) {
+            check(h, t.keeper.mode(true) == Mode.ALONE && t.keeper.mode(false) == Mode.ALONE, "a Book by itself is only itself");
+            t.keeper.pretend(Mode.SEATED);
+            check(h, t.keeper.mode(true) == Mode.SEATED && t.keeper.mode(false) == Mode.MACHINE, "a seated Book in the light leaves the machine to answer");
+            t.keeper.pretend(Mode.MACHINE);
+            check(h, t.keeper.mode(true) == Mode.MACHINE, "with no Book the dark changes nothing");
         }
         h.succeed();
     }

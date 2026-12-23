@@ -3,10 +3,12 @@ package darktorch.raziel;
 import darktorch.DarkTorchMod;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -54,9 +56,9 @@ public final class Letters {
         static final StreamCodec<ByteBuf, View> CODEC = StreamCodec.composite(ByteBufCodecs.BOOL, View::asleep, ByteBufCodecs.BOOL, View::notice,
                 ByteBufCodecs.VAR_INT, View::left, ByteBufCodecs.VAR_INT, View::pleas, ByteBufCodecs.VAR_INT, View::waitSeconds, Seal.CODEC.apply(ByteBufCodecs.list()), View::seals, View::new);
 
-        static View of(Keeper k, ServerPlayer p) {
+        static View of(Keeper k, ServerPlayer p, Mode mode) {
             return new View(k.sleep(p) != Keeper.Sleep.AWAKE, k.owesNotice(p), Math.max(0, RazielConfig.QUESTIONS_A_DAY.get() - k.marks(p).asked()),
-                    Math.max(0, RazielConfig.PLEAS_A_DAY.get() - k.marks(p).pleas()), k.waitSeconds(p), k.seals(p).stream().map(Seal::of).toList());
+                    Math.max(0, RazielConfig.PLEAS_A_DAY.get() - k.marks(p).pleas()), k.waitSeconds(p), mode == Mode.MACHINE ? List.of() : k.seals(p).stream().map(Seal::of).toList());
         }
     }
 
@@ -66,9 +68,9 @@ public final class Letters {
 
     // ---- To the player ----
 
-    public record Open(BlockPos book, Component greeting, List<Said> said, boolean thinking, View view) implements CustomPacketPayload {
+    public record Open(BlockPos book, Mode mode, Component greeting, List<Said> said, boolean thinking, View view) implements CustomPacketPayload {
         public static final Type<Open> TYPE = named("open");
-        static final StreamCodec<RegistryFriendlyByteBuf, Open> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, Open::book, ComponentSerialization.STREAM_CODEC, Open::greeting,
+        static final StreamCodec<RegistryFriendlyByteBuf, Open> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, Open::book, Mode.CODEC, Open::mode, ComponentSerialization.STREAM_CODEC, Open::greeting,
                 Said.CODEC.apply(ByteBufCodecs.list()), Open::said, ByteBufCodecs.BOOL, Open::thinking, View.CODEC, Open::view, Open::new);
 
         @Override
@@ -133,22 +135,40 @@ public final class Letters {
 
     static void register(RegisterPayloadHandlersEvent event) {
         // Optional, so a player without the Book in their version can still join (they just can't open it).
-        PayloadRegistrar r = event.registrar("raziel2").optional();
+        PayloadRegistrar r = event.registrar("raziel3").optional();
         r.playToClient(Open.TYPE, Open.CODEC);
         r.playToClient(Reply.TYPE, Reply.CODEC);
-        r.playToServer(Ask.TYPE, Ask.CODEC, (m, c) -> hearing(c, m.book, (k, p, b) -> k.ask(p, m.text, a -> reply(k, p, a))));
-        r.playToServer(Plead.TYPE, Plead.CODEC, (m, c) -> hearing(c, m.book, (k, p, b) -> k.plead(p, m.seal, m.text, a -> {
-            if (a.outcome() == Keeper.Outcome.OPENED) b.sealBreaks();
-            reply(k, p, a);
-        })));
+        r.playToServer(Ask.TYPE, Ask.CODEC, (m, c) -> hearing(c, m.book, (k, p, b) -> {
+            Mode mode = b.answers(p);
+            k.ask(p, m.text, mode, a -> reply(k, p, b, mode, a));
+        }));
+        r.playToServer(Plead.TYPE, Plead.CODEC, (m, c) -> hearing(c, m.book, (k, p, b) -> {
+            Mode mode = b.answers(p);
+            k.plead(p, m.seal, m.text, mode, a -> {
+                if (a.outcome() == Keeper.Outcome.OPENED) b.sealBreaks();
+                reply(k, p, b, mode, a);
+            });
+        }));
         r.playToServer(Accept.TYPE, Accept.CODEC, (m, c) -> hearing(c, m.book, (k, p, b) -> k.accept(p)));
         r.playToServer(Close.TYPE, Close.CODEC, (m, c) -> hearing(c, m.book, (k, p, b) -> b.leave(p)));
     }
 
-    private static void reply(Keeper k, ServerPlayer p, Keeper.Reply a) {
-        // They may have died, or left and come back, while he was thinking.
+    /**
+     * What to call an outcome on the screen or in chat, which the machine words its own way.
+     *
+     * @param arg the seconds to wait, or the seal that opened
+     */
+    public static MutableComponent words(String outcome, Mode mode, Object arg) {
+        String plain = "raziel.outcome." + outcome;
+        return Component.translatable(mode == Mode.MACHINE && MACHINE_WORDS.contains(outcome) ? plain + ".machine" : plain, arg);
+    }
+
+    private static final Set<String> MACHINE_WORDS = Set.of("fell_open", "blank_leaf", "no_marks", "declined", "wait", "busy");
+
+    private static void reply(Keeper k, ServerPlayer p, RazielBlockEntity b, Mode asked, Keeper.Reply a) {
+        // They may have died, or left and come back, while he was thinking. If they now face the other, it isn't its answer to give.
         ServerPlayer now = p.level().getServer().getPlayerList().getPlayer(p.getUUID());
-        if (now != null && now.connection.hasChannel(Reply.TYPE)) PacketDistributor.sendToPlayer(now, new Reply(a.outcome().name().toLowerCase(java.util.Locale.ROOT), a.title(), a.text(), a.numbers(), View.of(k, now)));
+        if (now != null && asked == b.answers(now) && now.connection.hasChannel(Reply.TYPE)) PacketDistributor.sendToPlayer(now, new Reply(a.outcome().name().toLowerCase(java.util.Locale.ROOT), a.title(), a.text(), a.numbers(), View.of(k, now, asked)));
     }
 
     private interface Heard {

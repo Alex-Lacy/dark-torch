@@ -1,6 +1,7 @@
 package darktorch.raziel;
 
 import darktorch.raziel.core.Plea;
+import darktorch.raziel.core.Reckoner;
 import java.util.List;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
@@ -50,6 +51,35 @@ public final class RazielConfig {
     static final ModConfigSpec.ConfigValue<List<? extends String>> BLOCKED = BUILDER
             .comment("Names of players he won't answer.")
             .defineListAllowEmpty("blockedPlayers", List.of(), () -> "", o -> o instanceof String);
+
+    /** What the Book does by itself, outside the machine. */
+    enum BookAlone { PLAIN, FULL, SILENT }
+
+    static final ModConfigSpec.EnumValue<BookAlone> BOOK_ALONE = BUILDER
+            .comment("The Book standing by itself, out of the machine: PLAIN answers but never uses the larger model for a question, FULL may, SILENT doesn't open.")
+            .defineEnum("bookAlone", BookAlone.PLAIN);
+    static {
+        BUILDER.comment("The machine with no Book in it gives some false answers on purpose. How often, from 0 (never) to 1 (always), by how secret the thing asked about is.").push("machineLies");
+    }
+    static final ModConfigSpec.DoubleValue LIES_ORDINARY = BUILDER
+            .comment("What the wiki, the recipes and the game's own text already say.")
+            .defineInRange("ordinary", 0.1, 0.0, 1.0);
+    static final ModConfigSpec.DoubleValue LIES_HIDDEN = BUILDER
+            .comment("What only the mod's code knows.")
+            .defineInRange("hidden", 0.33, 0.0, 1.0);
+    static final ModConfigSpec.DoubleValue LIES_HINTED = BUILDER
+            .comment("Ways players are meant to find for themselves. When it doesn't lie it gives the first hint.")
+            .defineInRange("hinted", 0.5, 0.0, 1.0);
+    static final ModConfigSpec.DoubleValue LIES_SEALED = BUILDER
+            .comment("What Raziel keeps under a seal or a lock. Below 1, asking the machine again and again will get past any seal in the end.")
+            .defineInRange("sealed", 1.0, 0.0, 1.0);
+    static {
+        BUILDER.pop();
+    }
+
+    static Reckoner.Chances lies() {
+        return new Reckoner.Chances(LIES_ORDINARY.get(), LIES_HIDDEN.get(), LIES_HINTED.get(), LIES_SEALED.get());
+    }
 
     static final ModConfigSpec SPEC = BUILDER.build();
 

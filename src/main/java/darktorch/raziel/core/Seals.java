@@ -47,6 +47,19 @@ public final class Seals {
         }
     }
 
+    /** Someone who has done nothing, to whom everything on the list is shut. */
+    public static final Life NOBODY = new Life() {
+        @Override
+        public int times(String deed, String thing) {
+            return 0;
+        }
+
+        @Override
+        public boolean broke(String seal) {
+            return false;
+        }
+    };
+
     private static final Pattern CONDITION = Pattern.compile("(summoned|fought|died_to|slain|reached|seen|carries|tried|done)\\(([\\w:./-]+)\\)(?: *>= *(\\d+))?");
 
     /** Such as "slain(darktorch:abaddon) >= 1". Without a number, once is enough. */
@@ -73,9 +86,11 @@ public final class Seals {
      * @param summary    for the judge: what lies under a seal
      * @param openFacts  for the judge: what anyone may know of the same thing
      * @param revelation what he reads out when a seal opens
+     * @param machineSays the false answer the machine gives with no Book in it, or empty to have one made up
+     * @param values     how the true answer may be worded, which must never be said while this is shut
      */
     public record Entry(String id, Kind kind, String label, boolean great, String about, List<List<Pattern>> keywords, List<Condition> opens, String refusal,
-                        List<Rung> rungs, String withSeal, String summary, String openFacts, String revelation) {
+                        List<Rung> rungs, String withSeal, String summary, String openFacts, String revelation, String machineSays, List<Pattern> values) {
         public boolean openTo(Life who) {
             return kind == Kind.SEAL && who.broke(id) || !withSeal.isEmpty() && who.broke(withSeal) || any(opens, who);
         }
@@ -94,6 +109,11 @@ public final class Seals {
         String hint(Life who) {
             for (int i = rungs.size() - 1; i > 0; i--) if (any(rungs.get(i).when, who)) return rungs.get(i).hint;
             return rungs.getFirst().hint;
+        }
+
+        /** Whether these words give the true answer. */
+        boolean givenAwayBy(String words) {
+            return values.stream().anyMatch(v -> v.matcher(words).find());
         }
 
         private boolean namedIn(String asked) {
@@ -117,12 +137,14 @@ public final class Seals {
             List<Rung> rungs = new ArrayList<>();
             if (o.has("rungs")) for (JsonElement r : o.getAsJsonArray("rungs")) rungs.add(new Rung(conditions(r.getAsJsonObject(), "when"), string(r.getAsJsonObject(), "hint")));
             Entry made = new Entry(string(o, "id"), kind, string(o, "label"), string(o, "size").equals("great"), string(o, "about"), keywords,
-                    conditions(o, kind == Kind.PATH ? "plain_when" : "opens_when"), string(o, "refusal"), rungs, string(o, "seal"), string(o, "summary"), string(o, "open_facts"), string(o, "revelation"));
+                    conditions(o, kind == Kind.PATH ? "plain_when" : "opens_when"), string(o, "refusal"), rungs, string(o, "seal"), string(o, "summary"), string(o, "open_facts"), string(o, "revelation"),
+                    string(o, "machine_says"), o.has("values") ? strings(o.get("values")).stream().map(v -> Pattern.compile(v, Pattern.CASE_INSENSITIVE)).toList() : List.of());
             String lacks = made.label.isEmpty() ? "label" : switch (kind) {
                 case SEAL -> made.about.isEmpty() ? "about" : made.summary.isEmpty() ? "summary" : made.revelation.isEmpty() ? "revelation" : "";
                 case LOCK -> made.opens.isEmpty() ? "opens_when" : made.refusal.isEmpty() ? "refusal" : "";
                 case PATH -> made.opens.isEmpty() ? "plain_when" : made.rungs.isEmpty() ? "rungs" : "";
             };
+            if (kind == Kind.PATH && !made.machineSays.isEmpty()) throw new IllegalArgumentException(made.id + " is a path, which the machine answers with its first hint");
             if (!lacks.isEmpty()) throw new IllegalArgumentException(made.id + " has no " + lacks);
             if (s.entries.put(made.id, made) != null) throw new IllegalArgumentException("two entries called " + made.id);
         }

@@ -1,7 +1,7 @@
 package darktorch.raziel;
 
-import java.util.HashSet;
-import java.util.Set;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -9,6 +9,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -35,7 +36,8 @@ public class RazielBlockEntity extends BlockEntity {
     private boolean dark;
     private int changing;
     private boolean looked;
-    private final Set<UUID> listeners = new HashSet<>();
+    /** Those with its screen open, and who has been answering each since they opened it. */
+    private final Map<UUID, Mode> listeners = new HashMap<>();
     /** Ticks the light of a breaking seal takes to spread and fade. */
     private static final int THROWN_FOR = 14;
     /** Ticks left of a seal breaking: a second of silence, then the crack of light. */
@@ -76,14 +78,29 @@ public class RazielBlockEntity extends BlockEntity {
     void open(ServerPlayer p) {
         Keeper k = Keeper.current();
         if (k == null) return;
-        listeners.add(p.getUUID());
+        Mode mode = k.mode(dark());
+        if (mode == Mode.ALONE && !(dark() && RazielConfig.BOOK_ALONE.get() != RazielConfig.BookAlone.SILENT)) {
+            p.sendOverlayMessage(Component.translatable(dark() ? "raziel.silent" : "raziel.lit"));
+            return;
+        }
+        open(p, k, mode);
+    }
+
+    void open(ServerPlayer p, Keeper k, Mode mode) {
+        listeners.put(p.getUUID(), mode);
         level.playSound(null, worldPosition, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 1f, 0.8f);
-        if (p.connection.hasChannel(Letters.Open.TYPE)) PacketDistributor.sendToPlayer(p, new Letters.Open(worldPosition, Deeds.greeting(p), Letters.said(k.said(p)), k.thinking(p.getUUID()), Letters.View.of(k, p)));
+        if (p.connection.hasChannel(Letters.Open.TYPE)) PacketDistributor.sendToPlayer(p, new Letters.Open(worldPosition, mode, mode == Mode.MACHINE ? Component.translatable("raziel.greet.machine", p.getGameProfile().name()) : Deeds.greeting(p),
+                Letters.said(k.said(p, mode)), k.thinking(p.getUUID(), mode), Letters.View.of(k, p, mode)));
     }
 
     /** Whether this player opened this Book (so the claim it stands in let them) and is still beside it. */
     boolean hears(ServerPlayer p) {
-        return listeners.contains(p.getUUID()) && p.isAlive() && p.level() == level && p.isWithinBlockInteractionRange(worldPosition, DRIFT);
+        return listeners.containsKey(p.getUUID()) && p.isAlive() && p.level() == level && p.isWithinBlockInteractionRange(worldPosition, DRIFT);
+    }
+
+    /** Who answers this player here, or null if they haven't opened it. */
+    Mode answers(ServerPlayer p) {
+        return listeners.get(p.getUUID());
     }
 
     void leave(ServerPlayer p) {
@@ -103,7 +120,7 @@ public class RazielBlockEntity extends BlockEntity {
         }
         Keeper k = Keeper.current();
         boolean answering = false;
-        for (var it = b.listeners.iterator(); it.hasNext(); ) {
+        for (var it = b.listeners.keySet().iterator(); it.hasNext(); ) {
             UUID id = it.next();
             if (!(level.getPlayerByUUID(id) instanceof ServerPlayer p) || !b.hears(p)) it.remove();
             else answering |= k != null && k.thinking(id);
