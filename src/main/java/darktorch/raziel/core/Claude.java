@@ -31,8 +31,10 @@ public final class Claude implements AutoCloseable {
     public enum Why {
         /** The key was refused, or may not use this model. */
         KEY,
-        /** The service was busy, failed, or could not be reached. */
+        /** The service failed, or could not be reached. */
         UNREACHED,
+        /** The account has asked as much as it may this minute, here or anywhere else its key is used. */
+        BUSY,
         /** It took too long. */
         SLOW,
         /** The model declined to answer (its own safeguards). */
@@ -43,16 +45,17 @@ public final class Claude implements AutoCloseable {
 
     public static final class Failure extends Exception {
         public final Why why;
-        private final boolean again;
+        /** How long to wait before it is worth trying once more, or 0 if it isn't. */
+        private final long againMs;
 
-        Failure(Why why, String detail, boolean again) {
+        Failure(Why why, String detail, long againMs) {
             super(detail);
             this.why = why;
-            this.again = again;
+            this.againMs = againMs;
         }
 
         Failure(Why why, String detail) {
-            this(why, detail, false);
+            this(why, detail, 0);
         }
     }
 
@@ -86,8 +89,8 @@ public final class Claude implements AutoCloseable {
         try {
             return once(body, deadline);
         } catch (Failure f) {
-            if (!f.again || deadline - System.nanoTime() < TimeUnit.MILLISECONDS.toNanos(RETRY_AFTER_MS * 2)) throw f;
-            Thread.sleep(RETRY_AFTER_MS);
+            if (f.againMs == 0 || deadline - System.nanoTime() < TimeUnit.MILLISECONDS.toNanos(f.againMs + RETRY_AFTER_MS)) throw f;
+            Thread.sleep(f.againMs);
             return once(body, deadline);
         }
     }
@@ -102,13 +105,13 @@ public final class Claude implements AutoCloseable {
         } catch (TimeoutException e) {
             throw new Failure(Why.SLOW, "no reply in time");
         } catch (ExecutionException e) {
-            throw new Failure(Why.UNREACHED, String.valueOf(e.getCause()), true);
+            throw new Failure(Why.UNREACHED, String.valueOf(e.getCause()), RETRY_AFTER_MS);
         } finally {
             call.cancel(true); // does nothing once it has finished
         }
         int status = response.statusCode();
-        if (status != 200) throw new Failure(status == 401 || status == 402 || status == 403 ? Why.KEY : status == 429 || status >= 500 ? Why.UNREACHED : Why.BROKEN,
-                "HTTP " + status + ": " + problem(response.body()), status == 429 || status >= 500);
+        if (status != 200) throw new Failure(status == 401 || status == 402 || status == 403 ? Why.KEY : status == 429 ? Why.BUSY : status >= 500 ? Why.UNREACHED : Why.BROKEN,
+                "HTTP " + status + ": " + problem(response.body()), status == 429 ? asked(response) : status >= 500 ? RETRY_AFTER_MS : 0);
         try {
             JsonObject r = JsonParser.parseString(response.body()).getAsJsonObject();
             JsonObject u = r.getAsJsonObject("usage");
@@ -116,6 +119,15 @@ public final class Claude implements AutoCloseable {
                     new Usage(count(u, "input_tokens"), count(u, "cache_creation_input_tokens"), count(u, "cache_read_input_tokens"), count(u, "output_tokens")));
         } catch (JsonParseException | IllegalStateException | NullPointerException | ClassCastException | UnsupportedOperationException e) {
             throw new Failure(Why.BROKEN, "the reply could not be read");
+        }
+    }
+
+    /** How long the service asks to be left alone for. */
+    private static long asked(HttpResponse<?> response) {
+        try {
+            return Math.max(RETRY_AFTER_MS, (long) (Double.parseDouble(response.headers().firstValue("retry-after").orElse("0")) * 1000));
+        } catch (NumberFormatException e) {
+            return RETRY_AFTER_MS;
         }
     }
 

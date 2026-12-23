@@ -475,6 +475,8 @@ final class Keeper implements AutoCloseable {
         if (f != null) DarkTorchMod.LOGGER.warn("Book of Raziel: no answer ({}): {}", f.why, f.getMessage());
         // If he has been woken since, perhaps with a new key, it says nothing about how he is now.
         if (asked != claude || f != null && f.why == Claude.Why.DECLINED) return;
+        // Too many at once says nothing is wrong, and passes by itself.
+        if (f != null && f.why == Claude.Why.BUSY) return;
         if (f != null && f.why == Claude.Why.KEY) badKey = true;
         else if (++failures >= FAILURES) {
             failures = 0;
@@ -499,6 +501,7 @@ final class Keeper implements AutoCloseable {
         // It takes no mark.
         failed(f, asked);
         if (f != null && f.why == Claude.Why.DECLINED) done.accept(Reply.of(Leaf.distress(text) ? Outcome.DISTRESS : Outcome.DECLINED, wait));
+        else if (f != null && f.why == Claude.Why.BUSY && !Leaf.distress(text)) done.accept(Reply.of(Outcome.BUSY, wait));
         else if (p != null) done.accept(fallOpen(p, text, mode));
     }
 
@@ -621,6 +624,10 @@ final class Keeper implements AutoCloseable {
 
     Traced last() {
         return last;
+    }
+
+    double spentBy(UUID player) {
+        return purse == null ? 0 : purse.by(player);
     }
 
     double spent() {

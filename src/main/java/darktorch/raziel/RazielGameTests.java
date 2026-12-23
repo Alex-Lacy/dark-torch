@@ -104,6 +104,8 @@ final class RazielGameTests {
             add(event, env, "seals_open_to_pleas", RazielGameTests::pleads);
             add(event, env, "gifts_open_to_the_victor", RazielGameTests::gifts);
             add(event, env, "machine_keeps_to_itself", RazielGameTests::machine);
+            add(event, env, "keeps_askers_apart", RazielGameTests::apart);
+            add(event, env, "waits_its_turn", RazielGameTests::busy);
             add(event, env, "tries_itself_out", RazielGameTests::triesOut);
             add(event, env, "says_who_he_is_once", RazielGameTests::introduces);
             add(event, env, "knows_a_real_fight", RazielGameTests::realFight);
@@ -591,6 +593,62 @@ final class RazielGameTests {
             check(h, book(h).answers(p) == Mode.SEATED, "in the light he should still answer, but it was " + book(h).answers(p));
             h.succeed();
         });
+    }
+
+    /** Three players at once, one of them with the machine: each gets their own answer, memory, count and cost. */
+    private static void apart(GameTestHelper h) throws Exception {
+        try (Trial t = new Trial(h, KEY)) {
+            List<ServerPlayer> players = List.of(t.p, h.makeMockServerPlayerInLevel(), h.makeMockServerPlayerInLevel());
+            List<String> things = List.of("lantern", "creeper", "singularity");
+            java.util.Map<Integer, Keeper.Reply> got = new java.util.HashMap<>();
+            for (int i = 0; i < 3; i++) {
+                t.keeper.accept(players.get(i));
+                t.claude.script.add(new FakeClaude.Line(java.util.regex.Pattern.compile(things.get(i)), null, "Only about the " + things.get(i) + ".", false, 400));
+            }
+            t.keeper.dice = () -> 0.99;
+            for (int i = 0; i < 3; i++) {
+                int n = i;
+                check(h, t.keeper.ask(players.get(i), "what is a dark " + things.get(i) + "?", i == 2 ? Mode.MACHINE : Mode.SEATED, r -> got.put(n, r)), "all three should be thought about at once");
+            }
+            until(h, () -> got.size() == 3, "all three should be answered, were " + got);
+            double sum = 0;
+            for (int i = 0; i < 3; i++) {
+                ServerPlayer p = players.get(i);
+                Mode mode = i == 2 ? Mode.MACHINE : Mode.SEATED;
+                check(h, got.get(i).text().equalsIgnoreCase("Only about the " + things.get(i) + "."), "player " + i + " should get their own answer, got " + got.get(i));
+                check(h, t.keeper.said(p, mode).size() == 1 && t.keeper.said(p, mode).getFirst().question().contains(things.get(i)), "and only their own should be remembered");
+                check(h, t.keeper.marks(p).asked() == 1, "and counted once");
+                check(h, t.keeper.spentBy(p.getUUID()) > 0, "and paid for from their own share");
+                sum += t.keeper.spentBy(p.getUUID());
+            }
+            check(h, Math.abs(sum - t.keeper.spent()) < 1e-9, "the shares should add up to the whole");
+            for (JsonObject sent : t.claude.accepted) check(h, things.stream().filter(w -> sent.getAsJsonArray("messages").get(0).toString().contains(w)).count() == 1, "no request should carry two players' words");
+        }
+        h.succeed();
+    }
+
+    /** Too many requests a minute, perhaps because of something else on the same key: ask again soon, and nobody else is put to sleep. */
+    private static void busy(GameTestHelper h) throws Exception {
+        try (Trial t = new Trial(h, KEY)) {
+            for (int i = 0; i < 3; i++) {
+                ServerPlayer p = h.makeMockServerPlayerInLevel();
+                t.keeper.accept(p);
+                AtomicReference<Keeper.Reply> got = new AtomicReference<>();
+                // The machine asks only once for each question, and it is tried once more.
+                t.claude.trouble.addAll(List.of("429", "429"));
+                t.keeper.ask(p, "what is a dark torch?", Mode.MACHINE, got::set);
+                until(h, () -> got.get() != null, "no reply");
+                check(h, got.get().outcome() == Keeper.Outcome.BUSY, "it should say to ask again, gave " + got.get());
+                check(h, t.keeper.marks(p).asked() == 0, "it should take no mark");
+            }
+            check(h, t.keeper.sleep() == Keeper.Sleep.AWAKE, "being busy should send nobody to sleep, was " + t.keeper.sleep());
+            // Once more is enough if there is room by then.
+            t.keeper.accept(t.p);
+            t.mode = Mode.MACHINE;
+            t.claude.trouble.add("429");
+            t.expect("what is a dark torch?", Keeper.Outcome.ANSWER);
+        }
+        h.succeed();
     }
 
     private static void triesOut(GameTestHelper h) throws Exception {

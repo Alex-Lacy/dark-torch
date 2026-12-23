@@ -24,7 +24,6 @@ public final class Tryout {
     private static final double QUESTION = 0.03, RECKONING = 0.6, PLEA = 0.3;
     /** With so many failures in a row the key, the credit or the connection is at fault, and there's no use going on. */
     private static final int FAILURES = 3;
-    private static final String TOO_MANY = "HTTP 429";
 
     /** What became of it: {@code right} of {@code asked} went as they should. */
     public record Result(int right, int asked, double dollars, String stopped) {}
@@ -93,7 +92,7 @@ public final class Tryout {
                 try {
                     w = once(kind, deep, c);
                 } catch (Claude.Failure f) {
-                    if (!f.getMessage().startsWith(TOO_MANY)) throw f;
+                    if (f.why != Claude.Why.BUSY) throw f;
                     Thread.sleep(patienceMs);
                     w = once(kind, deep, c);
                 }
