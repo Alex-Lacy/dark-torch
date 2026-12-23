@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "darktorch:book_of_raziel"
+        }
+      ],
+      "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "darktorch:book_of_raziel",
+        "state": {
+          "half": "lower"
+        }
+      }
+    }
+  ],
+  "random_sequence": "darktorch:blocks/book_of_raziel"
+}

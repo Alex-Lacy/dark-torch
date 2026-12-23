@@ -130,6 +130,7 @@ dependencies {
     testImplementation platform("org.junit:junit-bom:${junit_version}")
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testRuntimeOnly 'org.slf4j:slf4j-api:2.0.17' // the game brings its own
 
 
     // Example optional mod dependency with JEI
@@ -229,3 +230,5 @@ var generateDarkAssets = tasks.register('generateDarkAssets', Exec) {
     doFirst { outFile.deleteDir() }
 }
 sourceSets.main.resources.srcDir generateDarkAssets
+
+apply from: 'gradle/raziel.gradle'

@@ -605,6 +605,9 @@ def main(argv):
             if tj and f'minecraft:{v}' in tj.get('values', []) or (tj and v in tj.get('values', [])):
                 tags.setdefault(tag, []).append(f'{NS}:{d}')
     # Hand-made blocks that share these generated tags (a static file of the same name would clash).
+    for tag in ('mineable/pickaxe', 'needs_diamond_tool'):
+        tags.setdefault(tag, []).append(f'{NS}:book_of_raziel')
+    tags.setdefault('mineable/pickaxe', []).append(f'{NS}:angelic_interface_part')
     tags.setdefault('mineable/pickaxe', []).append(f'{NS}:essence_condenser')
     tags.setdefault('mineable/shovel', []).append(f'{NS}:blasphemous_soil')
     # The Abyss's blocks, listed by tools/abyss_assets.py.

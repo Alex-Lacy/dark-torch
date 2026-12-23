@@ -303,8 +303,14 @@ public class Abaddon extends Monster {
      */
     public void noteDamager(UUID player) {
         if (!damagers.add(player)) return;
+        if (level() instanceof ServerLevel level) darktorch.raziel.Deeds.note(level, player, "fought", getType());
         int now = Mth.clamp(damagers.size(), 1, MAX_FIGHTERS);
         if (now > fighters && phase() != AWAKENING) fighters = now;
+    }
+
+    /** Whether this player has hurt it in this fight. */
+    public boolean woundedBy(UUID player) {
+        return damagers.contains(player);
     }
 
     /** Phase gates: no single blow carries it past a phase it hasn't yet entered. */
@@ -1097,6 +1103,7 @@ public class Abaddon extends Monster {
     private void reward(ServerLevel level, Vec3 c) {
         AbaddonGifts.schedule(level, sanctum, rewardDrops(getRandom(), damagers.size()));
         ExperienceOrb.award(level, c, XP);
+        for (UUID id : damagers) darktorch.raziel.Deeds.note(level, id, "slain", getType());
         var advancement = level.getServer().getAdvancements().get(DarkTorchMod.id("wheels_within_wheels"));
         if (advancement == null) return;
         for (UUID id : damagers) {

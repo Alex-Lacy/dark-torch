@@ -1,0 +1,7 @@
+{
+ "parent": "darktorch:block/angelic_interface_upper",
+ "textures": {
+  "details": "darktorch:block/angelic_interface/details_seated",
+  "screen": "darktorch:block/angelic_interface/screen_seated"
+ }
+}
