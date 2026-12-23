@@ -52,6 +52,7 @@ final class CompanionMindGameTests {
         add(event, env, "keeps_no_skill_that_fails", 400, h -> dreams(h, new Learned("bring_logs", "", Study.EXAMPLE, Map.of("amount", 4.0)), LOGS, "tried to join nil"));
         add(event, env, "keeps_no_skill_that_goes_on_for_ever", 600, h -> dreams(h, new Learned("circle", "", "function run(args) while true do wait(5) end end", Map.of()), LOGS, "still going"));
         add(event, env, "own_skill_leaves_a_cabin_alone", 600, CompanionMindGameTests::cabin);
+        add(event, env, "own_skill_puts_things_in_a_chest", 600, CompanionMindGameTests::putsAway);
         add(event, event.registerEnvironment(DarkTorchMod.id("eleventh_thinks")), "thinks_with_claude_only_when_told_to", 1200, CompanionMindGameTests::thinks);
         add(event, event.registerEnvironment(DarkTorchMod.id("eleventh_learns")), "writes_itself_a_skill", 2400, CompanionMindGameTests::writes);
         add(event, event.registerEnvironment(DarkTorchMod.id("eleventh_spends")), "stops_at_what_it_may_spend", 400, CompanionMindGameTests::spends);
@@ -200,6 +201,22 @@ final class CompanionMindGameTests {
         soon(h, 590, () -> logs(h, -2, 8) == 0, () -> {
             check(h, logs(h, -2, 8) == 0, "a wild tree is there to be cut: " + strip.last + ", " + pet.doingNow());
             for (int y = 1; y <= 3; y++) check(h, h.getBlockState(new BlockPos(3, y, 4)).is(Blocks.OAK_LOG) && h.getBlockState(new BlockPos(4, y, 4)).is(Blocks.OAK_PLANKS), "a cabin isn't, whatever a skill says");
+            done(h, p);
+        });
+    }
+
+    private static void putsAway(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        Eleventh pet = out(h, p);
+        BlockPos at = new BlockPos(5, 1, 6);
+        h.setBlock(at, Blocks.CHEST);
+        p.getInventory().add(new net.minecraft.world.item.ItemStack(Items.COBBLESTONE, 64));
+        Learned away = new Learned("put_away", "", STORES, Map.of("item", "cobblestone"));
+        pet.uses(away, away.settings, true);
+        soon(h, 590, () -> away.used > 0, () -> {
+            var chest = (net.minecraft.world.Container) h.getLevel().getBlockEntity(h.absolutePos(at));
+            check(h, chest.countItem(Items.COBBLESTONE) == 64 && p.getInventory().countItem(Items.COBBLESTONE) == 0, "all of it goes in the chest: " + away.last);
+            check(h, pet.carried().isEmpty() && pet.carrying().isEmpty(), "and none stays in its hands");
             done(h, p);
         });
     }

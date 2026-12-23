@@ -2200,7 +2200,10 @@ public final class Eleventh extends Mob implements OwnableEntity {
         }
         if (going == null) looking = p.getEyePosition();
         boolean over = r.step();
-        if (running != r || !over) return;
+        if (running != r) return;
+        // What it has put down or away it isn't holding any more.
+        keeps(List.of());
+        if (!over) return;
         running = null;
         long now = level().getGameTime();
         Learned l = r.skill;
