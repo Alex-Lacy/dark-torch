@@ -301,6 +301,7 @@ final class RazielGameTests {
                 check(h, got.get() != null && got.get().outcome() == Keeper.Outcome.FELL_OPEN, "a failed question should fall open at a page, gave " + got.get());
                 check(h, t.keeper.marks(p).asked() == 0, "a failure should take no mark");
             }
+            check(h, t.claude.trouble.isEmpty(), "the questions should have reached the stand-in and failed there");
             check(h, t.keeper.sleep() == Keeper.Sleep.RESTING, "after three failures he should rest, was " + t.keeper.sleep());
             t.keeper.wake(t.claude.url(), KEY);
             check(h, t.keeper.sleep() == Keeper.Sleep.AWAKE, "waking should end the rest");

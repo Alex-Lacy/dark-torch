@@ -47,7 +47,7 @@ public final class FakeClaude implements AutoCloseable {
     public final List<String> trouble = new CopyOnWriteArrayList<>();
 
     public FakeClaude(int port) throws IOException {
-        server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), port), 0);
+        server = HttpServer.create(new InetSocketAddress(InetAddress.getByAddress(new byte[] {127, 0, 0, 1}), port), 0);
         server.setExecutor(Executors.newCachedThreadPool(r -> {
             Thread t = new Thread(r, "fake-claude");
             t.setDaemon(true);
