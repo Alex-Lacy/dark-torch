@@ -149,7 +149,7 @@ public class Ferryman extends Mob {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (level().isClientSide()) return InteractionResult.SUCCESS;
         if (player.isPassenger() || state() == State.ROW || getPassengers().size() >= SEATS) return InteractionResult.CONSUME;
-        boolean free = player.hasInfiniteMaterials() || Slabs.slabAt((long) Math.floor(getX()), (long) Math.floor(getZ())) != AbyssMap.BINAH;
+        boolean free = player.hasInfiniteMaterials() || level().dimension() != darktorch.abyss.Abyss.LEVEL || Slabs.slabAt((long) Math.floor(getX()), (long) Math.floor(getZ())) != AbyssMap.BINAH;
         if (!free) {
             ItemStack held = player.getMainHandItem();
             if (!held.is(AbyssBlocks.OBOL.get()) || held.getCount() < FARE) {
