@@ -58,6 +58,9 @@ public final class Mind {
     boolean sulking, refusedLast;
     /** Skills it has written for itself, what it has found out about its owner, and what it couldn't work out. */
     final List<Learned> learned = new ArrayList<>();
+    /** Whom it asked whether it may think with Claude, and what they said. */
+    private @Nullable UUID answeredBy;
+    private boolean agreed;
     final List<String> notes = new ArrayList<>(), stumped = new ArrayList<>();
     /** How it fights (close, never, or a skill of its own) and how near it keeps. */
     String fights = "close", keeps = "normal";
@@ -68,6 +71,20 @@ public final class Mind {
     boolean studyWished;
     /** What the one before it cared for most: the only thing the forgetting leaves behind. */
     Item before = Items.AIR;
+
+    /** Whether this owner has said yes or no to its thinking with Claude. */
+    boolean answered(UUID owner) {
+        return owner.equals(answeredBy);
+    }
+
+    boolean agreed(UUID owner) {
+        return agreed && answered(owner);
+    }
+
+    void answer(UUID owner, boolean yes) {
+        answeredBy = owner;
+        agreed = yes;
+    }
 
     int friendship(UUID who, UUID owner) {
         return friends.getOrDefault(who, who.equals(owner) ? OWNER_START : 0);
@@ -213,6 +230,7 @@ public final class Mind {
         t.putString("keeps", keeps);
         t.putLong("study_day", studyDay);
         t.putInt("studied", studied);
+        if (answeredBy != null) t.putString(agreed ? "agreed" : "declined", answeredBy.toString());
         return t;
     }
 
@@ -263,6 +281,11 @@ public final class Mind {
         m.keeps = t.getStringOr("keeps", "normal");
         m.studyDay = t.getLongOr("study_day", -1);
         m.studied = t.getIntOr("studied", 0);
+        for (String said : List.of("agreed", "declined")) try {
+            if (t.contains(said)) m.answer(UUID.fromString(t.getStringOr(said, "")), said.equals("agreed"));
+        } catch (IllegalArgumentException e) {
+            // Not a player id: it asks again.
+        }
         return m;
     }
 

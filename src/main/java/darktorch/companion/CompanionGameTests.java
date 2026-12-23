@@ -166,6 +166,8 @@ final class CompanionGameTests {
         pet.settle();
         // Never the same "no" twice, so after this it won't say no.
         pet.mind().refusedLast = true;
+        // Every owner here has agreed to that, but for the one that is asked.
+        pet.mind().answer(p.getUUID(), true);
         return pet;
     }
 

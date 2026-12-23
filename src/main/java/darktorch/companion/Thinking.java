@@ -4,7 +4,6 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import darktorch.DarkTorchMod;
-import darktorch.ModConfigs;
 import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -92,7 +91,7 @@ final class Thinking {
     private final ArrayDeque<String> happened = new ArrayDeque<>();
     private final Map<String, Integer> watched = new TreeMap<>();
     private final List<Runnable> otherwise = new ArrayList<>();
-    private boolean waiting;
+    private boolean waiting, noticed;
     private long next = 100, last = -1000, troubled, wishedAt = -10_000;
 
     Thinking(Eleventh pet) {
@@ -126,7 +125,7 @@ final class Thinking {
 
     /** Whether Claude is deciding, and not only its own simple rules. */
     boolean leads() {
-        return Claude.on() && !Claude.busy(ModConfigs.COMPANION_CLAUDE_MODEL.get()) && pet.level().getGameTime() >= troubled;
+        return Claude.on() && pet.agreed() && !Claude.busy(Claude.MODEL.get()) && pet.level().getGameTime() >= troubled;
     }
 
     boolean waiting() {
@@ -143,6 +142,10 @@ final class Thinking {
         long now = level.getGameTime();
         // A world's clock can be anywhere when it comes out.
         if (last > now || next > now + 2400) next = last = now;
+        if (!noticed && pet.tickCount > 200 && Claude.on() && !pet.mind().answered(p.getUUID())) {
+            noticed = true;
+            Agreeing.ask(p);
+        }
         studies(level, p, now);
         if (waiting) return;
         if (!leads()) {
@@ -153,7 +156,7 @@ final class Thinking {
         long nano = System.nanoTime();
         ArrayDeque<Long> thoughts = THOUGHTS.computeIfAbsent(p.getUUID(), k -> new ArrayDeque<>());
         while (!thoughts.isEmpty() && nano - thoughts.peekFirst() > HOUR) thoughts.removeFirst();
-        if (thoughts.size() < ModConfigs.COMPANION_CLAUDE_HOURLY.getAsInt() && ask(level, p)) {
+        if (thoughts.size() < Claude.HOURLY.getAsInt() && ask(level, p)) {
             thoughts.addLast(nano);
             waiting = true;
             last = now;
@@ -180,14 +183,14 @@ final class Thinking {
     private boolean ask(ServerLevel level, ServerPlayer p) {
         JsonArray messages = new JsonArray();
         messages.add(Claude.says("user", new JsonPrimitive(situation(level, p).toString())));
-        return Claude.ask(level.getServer(), ModConfigs.COMPANION_CLAUDE_MODEL.get(), "low", TOKENS, Duration.ofSeconds(25), WHO, messages, shape(), r -> {
+        return Claude.ask(level.getServer(), p.getUUID(), Claude.MODEL.get(), "low", TOKENS, Duration.ofSeconds(25), WHO, messages, shape(), r -> {
             waiting = false;
             long now = level.getGameTime();
             next = now + 1000 + level.getRandom().nextInt(800);
             if (pet.isRemoved() || p.hasDisconnected() || p.level() != level) return;
             if (r == null) {
                 // Told to come back later, it goes by its simple rules until then, and no longer.
-                trouble(now, Claude.busy(ModConfigs.COMPANION_CLAUDE_MODEL.get()) ? 0 : 1200);
+                trouble(now, Claude.busy(Claude.MODEL.get()) ? 0 : 1200);
                 return;
             }
             try {
@@ -399,7 +402,7 @@ final class Thinking {
             mind.studyDay = day;
             mind.studied = 0;
         }
-        if (mind.studied >= ModConfigs.COMPANION_CLAUDE_SKILLS.getAsInt()) {
+        if (mind.studied >= Claude.SKILLS.getAsInt()) {
             happens("it has puzzled over enough new things for one day");
             pet.reacts(Mood.SLEEPY, Bubble.SLEEP, "");
             return;

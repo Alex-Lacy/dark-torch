@@ -160,6 +160,8 @@ public final class Eleventh extends Mob implements OwnableEntity {
 
     Mind mind() { return mind; }
 
+    /** Whether its owner has said that it may think with Claude. */
+    boolean agreed() { return owner != null && mind.agreed(owner); }
     boolean isOwner(Entity e) { return e.getUUID().equals(owner); }
 
     @Override

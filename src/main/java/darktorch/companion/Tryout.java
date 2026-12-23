@@ -3,9 +3,8 @@ package darktorch.companion;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
-import com.mojang.brigadier.arguments.DoubleArgumentType;
 import darktorch.DarkTorchMod;
-import darktorch.ModConfigs;
+import darktorch.claude.Account;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -13,92 +12,63 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jspecify.annotations.Nullable;
 
 /**
- * /darktorch eleventh claude: turns its thinking with Claude on and off, says what it has cost, and tries the real Claude
- * out: eleven moments to decide about, and five things to learn, each practised in a dream and never in the world. What
- * came of it is written to eleventh/claude-test.txt in the game's folder.
+ * Tries the Eleventh out on the real Claude, for /darktorch claude test: eleven moments to decide about, and five things
+ * to learn, each practised in a dream and never in the world. What came of it is written to eleventh-test.txt, beside the key.
  */
-final class ClaudeCommand {
-    private ClaudeCommand() {}
+final class Tryout {
+    private Tryout() {}
 
     static void register(IEventBus bus) {
-        bus.addListener(ClaudeCommand::commands);
         bus.addListener((ServerTickEvent.Post e) -> {
             if (trial != null && trial.step()) end();
         });
-        bus.addListener((ServerStoppingEvent e) -> end());
+        bus.addListener((ServerStoppingEvent e) -> {
+            trial = null;
+            end();
+        });
     }
 
     private static @Nullable Trial trial;
 
     private static void end() {
+        Trial over = trial;
         trial = null;
         Claude.ceiling = Double.MAX_VALUE;
+        // Last of all, since the next one may begin at once.
+        if (over != null) over.done.accept(over.summary);
     }
 
-    static boolean testing() {
+    static boolean going() {
         return trial != null;
     }
 
-    private static void commands(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("darktorch").then(Commands.literal("eleventh").requires(Commands.hasPermission(Commands.LEVEL_ADMINS)).then(Commands.literal("claude")
-                .executes(c -> status(c.getSource()))
-                .then(Commands.literal("off").executes(c -> {
-                    ModConfigs.COMPANION_CLAUDE.set(false);
-                    ModConfigs.COMPANION_CLAUDE.save();
-                    return status(c.getSource());
-                }))
-                .then(Commands.literal("on").then(Commands.argument("dollars a month", DoubleArgumentType.doubleArg(0, 10_000)).executes(c -> {
-                    ModConfigs.COMPANION_CLAUDE_DOLLARS.set(DoubleArgumentType.getDouble(c, "dollars a month"));
-                    ModConfigs.COMPANION_CLAUDE.set(true);
-                    ModConfigs.COMPANION_CLAUDE.save();
-                    return status(c.getSource());
-                })))
-                .then(Commands.literal("test").executes(c -> test(c.getSource(), 0.5)).then(Commands.argument("dollars at most", DoubleArgumentType.doubleArg(0.01, 100)).executes(c -> test(c.getSource(), DoubleArgumentType.getDouble(c, "dollars at most"))))))));
+    /** Begins, or says no if one is still going on. */
+    static boolean begin(CommandSourceStack to, double dollars, Consumer<Component> done) {
+        if (trial != null || !Claude.on()) return false;
+        trial = new Trial(to, dollars, done);
+        return true;
     }
 
-    private static void say(CommandSourceStack to, String what, Object... with) {
-        to.sendSuccess(() -> Component.translatable("commands.darktorch.eleventh." + what, with), false);
+    private static Component text(String what, Object... with) {
+        return Component.translatable("commands.darktorch.eleventh." + what, with);
     }
 
     private static String money(double d) {
         return String.format(Locale.ROOT, "%.2f", d);
-    }
-
-    private static int status(CommandSourceStack to) {
-        try {
-            Files.createDirectories(Claude.folder);
-        } catch (IOException e) {
-            DarkTorchMod.LOGGER.warn("Can't make {}", Claude.folder);
-        }
-        if (!ModConfigs.COMPANION_CLAUDE.getAsBoolean()) say(to, "off");
-        else if (!Claude.on()) say(to, "no_key", Claude.folder.resolve("key.txt").toAbsolutePath().normalize().toString());
-        else say(to, "on", money(Claude.spent()), money(ModConfigs.COMPANION_CLAUDE_DOLLARS.getAsDouble()));
-        return 1;
-    }
-
-    private static int test(CommandSourceStack to, double dollars) {
-        if (!Claude.on()) return status(to);
-        if (trial != null) {
-            say(to, "testing");
-            return 0;
-        }
-        trial = new Trial(to, dollars);
-        say(to, "begins", money(dollars));
-        return 1;
     }
 
     /** A moment to decide about: what there is to know, and which decisions would do. */
@@ -137,6 +107,8 @@ final class ClaudeCommand {
     /** One try-out of the real thing: every moment at once, and then every wish at once, so that it's over in about a minute and a half. */
     private static final class Trial {
         private final CommandSourceStack to;
+        private final Consumer<Component> done;
+        private Component summary = Component.empty();
         private final ServerLevel level;
         private final double before;
         private final StringBuilder out = new StringBuilder();
@@ -146,16 +118,21 @@ final class ClaudeCommand {
         private int waiting, right, asked, learned, ended, putOff;
         private boolean refused;
 
-        Trial(CommandSourceStack to, double most) {
+        Trial(CommandSourceStack to, double most, Consumer<Component> done) {
             this.to = to;
+            this.done = done;
             level = to.getLevel();
             before = Claude.spent();
             Claude.ceiling = before + most;
-            line("The Eleventh with the real Claude. Quick: " + ModConfigs.COMPANION_CLAUDE_MODEL.get() + ", larger: " + ModConfigs.COMPANION_CLAUDE_WRITER.get() + "\n");
+            line("The Eleventh with the real Claude. Quick: " + Claude.MODEL.get() + ", larger: " + Claude.LARGER_MODEL.get() + "\n");
         }
 
         private void line(String s) {
             out.append(s).append('\n');
+        }
+
+        private void say(String what, Object... with) {
+            to.sendSuccess(() -> text(what, with), false);
         }
 
         private long seconds() {
@@ -165,11 +142,11 @@ final class ClaudeCommand {
         /** True once it's all over. */
         boolean step() {
             if (studies.isEmpty()) {
-                if (!refused && !Claude.busy(ModConfigs.COMPANION_CLAUDE_MODEL.get())) while (!ahead.isEmpty() && !refused) decide(ahead.removeFirst());
+                if (!refused && !Claude.busy(Claude.MODEL.get())) while (!ahead.isEmpty() && !refused) decide(ahead.removeFirst());
                 if (waiting > 0 || !ahead.isEmpty() && !refused) return false;
                 line("");
                 save();
-                say(to, "decided", right, asked, money(Claude.spent() - before));
+                say("decided", right, asked, money(Claude.spent() - before));
                 if (refused || right == 0) return end();
                 for (String w : WISHES) studies.add(new Study(w, List.of(), null));
             }
@@ -192,23 +169,28 @@ final class ClaudeCommand {
             line((well ? "LEARNED to " : "GAVE UP on how to ") + s.wish + "\n  in " + s.tries + " tries, for $" + String.format(Locale.ROOT, "%.4f", s.cost) + (s.wrong.isEmpty() ? "" : "\n  last trouble: " + s.wrong) + "\n" + s.diary);
             if (s.learned() != null) line("  " + s.learned().name + " " + s.learned().settings + "\n" + s.learned().code);
             save();
-            say(to, "learned", ++ended, WISHES.length, money(Claude.spent() - before), seconds());
+            say("learned", ++ended, WISHES.length, money(Claude.spent() - before), seconds());
         }
 
         private boolean end() {
             line("\nDecisions that would do: " + right + " of " + asked + ". Skills learned: " + learned + " of " + studies.size() + ". Cost: $" + String.format(Locale.ROOT, "%.4f", Claude.spent() - before) + (refused ? " (the limit kept it from asking more)" : right == 0 ? " (stopped, as no good answer came)" : "") + ". Took " + seconds() + " seconds.");
-            say(to, "ended", right, asked, learned, studies.size(), money(Claude.spent() - before), String.valueOf(save()));
+            save();
+            summary = text("ended", right, asked, learned, studies.size(), money(Claude.spent() - before));
             return true;
         }
 
-        private Path save() {
-            Path file = Claude.folder.resolve("claude-test.txt").toAbsolutePath().normalize();
+        private void save() {
+            Path file = Account.current().folder().resolve("eleventh-test.txt");
             try {
+                Files.createDirectories(file.getParent());
                 Files.writeString(file, out);
             } catch (IOException e) {
                 DarkTorchMod.LOGGER.warn("Can't write {}", file);
             }
-            return file;
+        }
+
+        private UUID who() {
+            return to.getEntity() == null ? Claude.NOBODY : to.getEntity().getUUID();
         }
 
         private void decide(Moment m) {
@@ -229,9 +211,9 @@ final class ClaudeCommand {
             messages.add(Claude.says("user", new JsonPrimitive(o.toString())));
             long from = System.nanoTime();
             asked++;
-            boolean sent = Claude.ask(level.getServer(), ModConfigs.COMPANION_CLAUDE_MODEL.get(), "low", Thinking.TOKENS, Duration.ofSeconds(30), Thinking.WHO, messages, Thinking.shape(), r -> {
+            boolean sent = Claude.ask(level.getServer(), who(), Claude.MODEL.get(), "low", Thinking.TOKENS, Duration.ofSeconds(30), Thinking.WHO, messages, Thinking.shape(), r -> {
                 waiting--;
-                if (r == null && Claude.busy(ModConfigs.COMPANION_CLAUDE_MODEL.get()) && ++putOff < 3 * MOMENTS.size()) {
+                if (r == null && Claude.busy(Claude.MODEL.get()) && ++putOff < 3 * MOMENTS.size()) {
                     // Asked too much for one minute. It is asked again when that's over.
                     asked--;
                     ahead.add(m);

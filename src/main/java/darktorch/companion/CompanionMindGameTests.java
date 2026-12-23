@@ -15,7 +15,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.sun.net.httpserver.HttpServer;
 import darktorch.DarkTorchMod;
-import darktorch.ModConfigs;
+import darktorch.claude.Account;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.URI;
@@ -307,14 +307,15 @@ final class CompanionMindGameTests {
         final List<JsonObject> asked = new CopyOnWriteArrayList<>();
         private final HttpServer server;
         private final java.util.concurrent.ExecutorService threads = java.util.concurrent.Executors.newCachedThreadPool();
-        private final URI real = Claude.endpoint;
-        private final Path folder = Claude.folder;
-        private final double dollars = ModConfigs.COMPANION_CLAUDE_DOLLARS.getAsDouble();
+        private final Account account, real;
+        private final double share = Claude.SHARE.getAsDouble();
+        /** What each has been set to, to put back. */
+        private final boolean enabled = Claude.ENABLED.getAsBoolean();
 
         StandIn(GameTestHelper h, Function<JsonObject, String> answer) {
             try {
                 server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-                Claude.folder = Files.createTempDirectory("eleventh");
+                account = new Account(Files.createTempDirectory("eleventh"));
             } catch (IOException e) {
                 throw h.assertionException(Component.literal("no local server: " + e));
             }
@@ -338,18 +339,15 @@ final class CompanionMindGameTests {
             });
             server.setExecutor(threads);
             server.start();
-            Claude.endpoint = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/");
-            Claude.testKey = "test";
-            Claude.forgetCount();
+            account.use(URI.create("http://127.0.0.1:" + server.getAddress().getPort()), "test");
+            Claude.ENABLED.set(false);
+            real = Account.swap(account);
         }
 
         void stop() {
-            ModConfigs.COMPANION_CLAUDE.set(false);
-            ModConfigs.COMPANION_CLAUDE_DOLLARS.set(dollars);
-            Claude.endpoint = real;
-            Claude.testKey = null;
-            Claude.folder = folder;
-            Claude.forgetCount();
+            Claude.ENABLED.set(enabled);
+            Claude.SHARE.set(share);
+            Account.swap(real);
             server.stop(0);
             threads.shutdownNow();
         }
@@ -388,7 +386,17 @@ final class CompanionMindGameTests {
         oak(h, 5, 8);
         say(pet, p, "I do wish somebody would deal with that brown stuff");
         check(h, claude.asked.isEmpty() && !pet.thinking().waiting(), "it must ask nobody until it is told to");
-        ModConfigs.COMPANION_CLAUDE.set(true);
+        Claude.ENABLED.set(true);
+        for (String said : new String[] {"", "eleventh simple"}) {
+            if (said.isEmpty()) pet.mind().answer(friend.getUUID(), true);
+            else h.getLevel().getServer().getCommands().performPrefixedCommand(p.createCommandSourceStack(), said);
+            say(pet, p, "I do wish somebody would deal with that brown stuff");
+            for (int i = 0; i < 40; i++) pet.thinking().tick(h.getLevel(), p);
+            check(h, claude.asked.isEmpty() && !pet.thinking().waiting() && !pet.thinking().leads(), "nor before its owner has agreed, whoever else has: " + said);
+        }
+        check(h, Mind.load(pet.mind().save()).answered(p.getUUID()) && !Mind.load(pet.mind().save()).agreed(p.getUUID()), "a no is kept");
+        h.getLevel().getServer().getCommands().performPrefixedCommand(p.createCommandSourceStack(), "eleventh think");
+        check(h, Mind.load(pet.mind().save()).agreed(p.getUUID()), "and so is a yes");
         say(pet, friend, "little one my grandmother went away");
         say(pet, p, "I do wish somebody would deal with that brown stuff");
         claude.when(h, 400, () -> !claude.asked.isEmpty() && !pet.thinking().waiting(), () -> {
@@ -432,8 +440,8 @@ final class CompanionMindGameTests {
             }
             return body.toString().contains("sandcastle") ? secondSays[0] : thought("carry_on", "", "", "", "likes snow");
         });
-        ModConfigs.COMPANION_CLAUDE.set(true);
-        ModConfigs.COMPANION_CLAUDE_HOURLY.set(2);
+        Claude.ENABLED.set(true);
+        Claude.HOURLY.set(2);
         // Each hears only its own owner's wish. They stand apart, so that neither is spoken to by both.
         say(first, a, "I dream of a snowman");
         say(second, b, "I dream of a sandcastle");
@@ -449,7 +457,7 @@ final class CompanionMindGameTests {
                 say(first, a, "another snowman please");
                 claude.when(h, 400, () -> claude.asked.size() == 4 && !first.thinking().waiting(), () -> {
                     check(h, claude.asked.size() == 4 && first.thinking().leads(), "nor does it use up the other's share of thoughts");
-                    ModConfigs.COMPANION_CLAUDE_HOURLY.set(120);
+                    Claude.HOURLY.set(120);
                     claude.stop();
                     h.getLevel().getServer().getPlayerList().remove(b);
                     done(h, a);
@@ -467,7 +475,7 @@ final class CompanionMindGameTests {
             if (writer(body)) return ++writes[0] <= 2 ? "429" : written(Study.EXAMPLE);
             return ++thoughts[0] == 1 ? "429" : thoughts[0] == 2 ? thought("learn", "", "", "fetch logs of just one kind of tree", "") : thought("carry_on", "", "", "", "");
         });
-        ModConfigs.COMPANION_CLAUDE.set(true);
+        Claude.ENABLED.set(true);
         say(pet, p, "I need logs, but only ever the one kind, you know?");
         claude.when(h, 400, () -> thoughts[0] == 1 && !pet.thinking().waiting(), () -> {
             check(h, !pet.thinking().leads(), "it goes by its simple rules meanwhile");
@@ -504,7 +512,7 @@ final class CompanionMindGameTests {
             }
             return written(Study.EXAMPLE);
         });
-        ModConfigs.COMPANION_CLAUDE.set(true);
+        Claude.ENABLED.set(true);
         Study.seconds = 10;
         long began = System.nanoTime();
         say(pet, p, "I need logs, but only ever the one kind, you know?");
@@ -539,7 +547,7 @@ final class CompanionMindGameTests {
             if (!writer(body)) return tries[0] == 0 ? thought("learn", "", "", "fetch logs of just one kind of tree", "") : thought("carry_on", "", "", "", "");
             return written(++tries[0] <= 2 ? Study.EXAMPLE.replace("mine(b.x, b.y, b.z)", "mine_it(b.x, b.y, b.z)") : Study.EXAMPLE);
         });
-        ModConfigs.COMPANION_CLAUDE.set(true);
+        Claude.ENABLED.set(true);
         say(pet, p, "I need logs, but only ever the one kind, you know?");
         claude.when(h, 1200, () -> pet.mind().skill("bring_logs") != null, () -> {
             check(h, pet.mind().skill("bring_logs") != null, "it should have worked it out by now: " + tries[0] + " tries, " + pet.doingNow());
@@ -565,21 +573,20 @@ final class CompanionMindGameTests {
     private static void triesOut(GameTestHelper h) {
         oak(h, 5, 8);
         StandIn claude = new StandIn(h, body -> !writer(body) ? thought("use_skill", "bring_wood", "{\"name\":\"kind\",\"value\":\"acacia\"}", "", "") : written(Study.EXAMPLE));
-        var commands = h.getLevel().getServer().getCommands();
         var source = h.getLevel().getServer().createCommandSourceStack().withSuppressedOutput();
-        // Not with the command: that writes the settings file, which is read again some time later, in the middle of another test.
-        ModConfigs.COMPANION_CLAUDE.set(true);
-        commands.performPrefixedCommand(source, "darktorch eleventh claude test");
-        check(h, ClaudeCommand.testing(), "it should have begun");
-        claude.when(h, 3000, () -> !ClaudeCommand.testing(), () -> {
+        Claude.ENABLED.set(true);
+        List<Component> told = new java.util.ArrayList<>();
+        check(h, Claude.RELIC.test(source, 0.5, told::add) && !Claude.RELIC.test(source, 0.5, told::add), "it should have begun, and once only");
+        claude.when(h, 3000, () -> !Tryout.going(), () -> {
             String all = report(h);
             check(h, all.contains("ok   a wish for acacia wood") && all.contains("BAD  talk of old times"), "it should tell good from bad: " + all);
             check(h, all.contains("Skills learned: 5 of 5") && all.contains("function run(args)"), "and show what was learned: " + all);
             check(h, logs(h, 5, 8) == 5, "nothing in the world is touched");
             check(h, all.contains("of 11."), "every moment is asked about");
             int before = claude.asked.size();
-            commands.performPrefixedCommand(source, "darktorch eleventh claude test 0.01");
-            claude.when(h, 1500, () -> !ClaudeCommand.testing(), () -> {
+            check(h, told.size() == 1, "whoever asked is told once: " + told);
+            Claude.RELIC.test(source, 0.01, told::add);
+            claude.when(h, 1500, () -> !Tryout.going(), () -> {
                 check(h, report(h).contains("the limit kept it from asking more"), "it should stop short of the limit: " + report(h));
                 check(h, claude.asked.size() < before + 11 && Claude.spent() < 0.02, "and ask no more: " + claude.asked.size());
                 claude.stop();
@@ -590,7 +597,7 @@ final class CompanionMindGameTests {
 
     private static String report(GameTestHelper h) {
         try {
-            return Files.readString(Claude.folder.resolve("claude-test.txt"));
+            return Files.readString(Account.current().folder().resolve("eleventh-test.txt"));
         } catch (IOException e) {
             throw h.assertionException(Component.literal("no report: " + e));
         }
@@ -600,8 +607,8 @@ final class CompanionMindGameTests {
         ServerPlayer p = player(h);
         Eleventh pet = out(h, p);
         StandIn claude = new StandIn(h, body -> thought("carry_on", "", "", "", ""));
-        ModConfigs.COMPANION_CLAUDE.set(true);
-        ModConfigs.COMPANION_CLAUDE_DOLLARS.set(0.0001);
+        Claude.ENABLED.set(true);
+        Claude.SHARE.set(0.00001);
         say(pet, p, "little one tell me of the sea");
         claude.when(h, 200, () -> pet.bubble() == Bubble.WHAT, () -> {
             check(h, claude.asked.isEmpty(), "nothing may be asked that could cost more than is left");

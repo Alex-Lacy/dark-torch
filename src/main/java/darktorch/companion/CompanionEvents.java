@@ -151,7 +151,7 @@ final class CompanionEvents {
         if (event.getEntity() instanceof ServerPlayer p && WAITING.containsKey(p.getUUID())) comeOut(p);
     }
 
-    private static Eleventh of(net.minecraft.world.entity.Entity player) {
+    static Eleventh of(net.minecraft.world.entity.Entity player) {
         for (Eleventh b : BODIES.values()) if (!b.isRemoved() && b.isOwner(player) && b.level() == player.level()) return b;
         return null;
     }
@@ -282,12 +282,9 @@ final class CompanionEvents {
         List<Eleventh> out = BODIES.values().stream().filter(b -> !b.isRemoved()).toList();
         // Somebody with one of their own out is talking to that one, unless they call another by a name only it has.
         List<Eleventh> theirs = out.stream().filter(b -> b.isOwner(who)).toList();
-        boolean own = theirs.stream().anyMatch(b -> b.calledIn(line));
-        return out.stream().filter(b -> {
-            boolean named = b.calledIn(line);
-            if (!theirs.isEmpty() && !b.isOwner(who) && (own || !named)) return false;
-            return named && b.isOwner(who) || b.level() == who.level() && b.distanceToSqr(who) <= HEARS * HEARS;
-        }).toList();
+        List<Eleventh> called = (theirs.stream().anyMatch(b -> b.calledIn(line)) ? theirs : out).stream().filter(b -> b.calledIn(line)).toList();
+        return (called.isEmpty() ? theirs.isEmpty() ? out : theirs : called).stream()
+                .filter(b -> b.isOwner(who) && called.contains(b) || b.level() == who.level() && b.distanceToSqr(who) <= HEARS * HEARS).toList();
     }
 
     /** For a few seconds after the burst, nothing it blinded can turn on its owner again. */

@@ -118,7 +118,9 @@ public final class Companion {
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(ELEVENTH.get(), Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, Eleventh.HEALTH).add(Attributes.FLYING_SPEED, 0.6).build()));
         CompanionEvents.register(gameBus);
-        ClaudeCommand.register(gameBus);
+        Claude.register();
+        Tryout.register(gameBus);
+        Agreeing.register(gameBus);
         Knocking.register(gameBus);
         CompanionGameTests.register(modBus);
     }

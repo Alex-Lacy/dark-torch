@@ -4,7 +4,6 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import darktorch.DarkTorchMod;
-import darktorch.ModConfigs;
 import darktorch.companion.script.ScriptError;
 import java.time.Duration;
 import java.util.List;
@@ -144,7 +143,7 @@ final class Study {
     }
 
     private String model() {
-        return tries < TRIES - 1 ? ModConfigs.COMPANION_CLAUDE_MODEL.get() : ModConfigs.COMPANION_CLAUDE_WRITER.get();
+        return tries < TRIES - 1 ? Claude.MODEL.get() : Claude.LARGER_MODEL.get();
     }
 
     /** What it asks: the wish, and if it has tried already, what it wrote and what came of that. Never more than one message, so it stays short. */
@@ -184,7 +183,7 @@ final class Study {
             // Told to come back later, it waits, as long as its time lasts.
             if (Claude.busy(model())) return stage;
             String model = model();
-            sent = Claude.ask(level.getServer(), model, "low", tries < TRIES - 1 ? TOKENS : TOKENS_LARGER, Duration.ofSeconds(left), rules(), question(), SHAPE, r -> answered(r, model));
+            sent = Claude.ask(level.getServer(), owner == null ? Claude.NOBODY : owner.getUUID(), model, "low", tries < TRIES - 1 ? TOKENS : TOKENS_LARGER, Duration.ofSeconds(left), rules(), question(), SHAPE, r -> answered(r, model));
             if (sent) tries++;
             else {
                 unasked = cost == 0;
