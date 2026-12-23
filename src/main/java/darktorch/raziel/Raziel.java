@@ -26,7 +26,6 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
@@ -64,9 +63,6 @@ public final class Raziel {
         IEventBus game = NeoForge.EVENT_BUS;
         game.addListener(ServerStartedEvent.class, e -> Keeper.open(e.getServer()));
         game.addListener(ServerStoppingEvent.class, e -> Keeper.shut());
-        game.addListener(PlayerEvent.PlayerLoggedOutEvent.class, e -> {
-            if (Keeper.current() != null) Keeper.current().left(e.getEntity().getUUID());
-        });
         game.addListener(Raziel::commands);
     }
 

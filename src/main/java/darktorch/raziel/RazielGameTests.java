@@ -96,6 +96,9 @@ final class RazielGameTests {
             add(event, env, "asks_and_counts", RazielGameTests::asks);
             add(event, env, "rests_after_failures", RazielGameTests::rests);
             add(event, env, "stops_at_its_budget", RazielGameTests::budget);
+            add(event, env, "counts_who_leaves_early", RazielGameTests::leaves);
+            add(event, env, "keeps_count_through_waking", RazielGameTests::wakesMidQuestion);
+            add(event, env, "both_halves_ask_leave", RazielGameTests::placing);
             add(event, env, "hears_only_who_opened_it", RazielGameTests::hears);
             add(event, env, "greets_with_true_deeds", RazielGameTests::greets);
         });
@@ -311,6 +314,76 @@ final class RazielGameTests {
         h.succeed();
     }
 
+    /** Pumps the server's own tasks until it is so. */
+    private static void until(GameTestHelper h, java.util.function.BooleanSupplier so, String otherwise) {
+        long until = System.nanoTime() + 20_000_000_000L;
+        h.getLevel().getServer().managedBlock(() -> so.getAsBoolean() || System.nanoTime() > until);
+        check(h, so.getAsBoolean(), otherwise);
+    }
+
+    private static void slowly(Trial t) {
+        t.claude.script.add(new FakeClaude.Line(java.util.regex.Pattern.compile("health"), null, "Later.", false, 700));
+        t.keeper.accept(t.p);
+    }
+
+    /** Leaving while he thinks must not make the question free, or the daily limit and the wait mean nothing. */
+    private static void leaves(GameTestHelper h) throws Exception {
+        try (Trial t = new Trial(h, KEY)) {
+            slowly(t);
+            check(h, t.keeper.ask(t.p, "how much health?", r -> {}), "he should go to think about it");
+            until(h, () -> t.claude.accepted.size() >= 2, "the question should reach the answering model");
+            h.getLevel().getServer().getPlayerList().remove(t.p);
+            t.expect("how much health now?", Keeper.Outcome.BUSY);
+            until(h, () -> !t.keeper.thinking(t.p.getUUID()), "he should finish the question");
+            check(h, t.keeper.marks(t.p).asked() == 1, "it should count, though they left");
+            check(h, t.keeper.waitSeconds(t.p) > 0, "the wait should stand, though they left");
+            check(h, t.keeper.said(t.p).size() == 1, "the answer should be there when they come back");
+        }
+        h.succeed();
+    }
+
+    private static void wakesMidQuestion(GameTestHelper h) throws Exception {
+        try (Trial t = new Trial(h, KEY)) {
+            slowly(t);
+            t.keeper.ask(t.p, "how much health?", r -> {});
+            until(h, () -> t.claude.accepted.size() >= 2, "the question should reach the answering model");
+            double sorting = t.keeper.spent();
+            t.keeper.wake(t.claude.url(), KEY);
+            until(h, () -> !t.keeper.thinking(t.p.getUUID()), "the question should end");
+            check(h, t.keeper.marks(t.p).asked() == 1, "waking him should not lose a question already asked");
+            check(h, t.keeper.spent() > sorting, "its cost should be in the count");
+            check(h, t.keeper.sleep() == Keeper.Sleep.AWAKE, "he should be awake");
+        }
+        h.succeed();
+    }
+
+    /** Claims (Dominion's too) judge every block in NeoForge's placing event, so the upper half has to be in it. */
+    private static void placing(GameTestHelper h) {
+        h.setBlock(FOOT.below(), Blocks.STONE);
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        BlockPos ground = h.absolutePos(FOOT.below());
+        java.util.Set<BlockPos> asked = new java.util.HashSet<>();
+        java.util.function.Consumer<net.neoforged.neoforge.event.level.BlockEvent.EntityMultiPlaceEvent> refuse = e -> {
+            if (e.getEntity() != p) return;
+            e.getReplacedBlockSnapshots().forEach(b -> asked.add(b.getPos()));
+            e.setCanceled(true);
+        };
+        var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+        bus.addListener(net.neoforged.neoforge.event.level.BlockEvent.EntityMultiPlaceEvent.class, refuse);
+        try {
+            ItemStack stack = new ItemStack(Raziel.ITEM.get());
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
+            stack.useOn(new net.minecraft.world.item.context.UseOnContext(p, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(ground).add(0, 0.5, 0), Direction.UP, ground, false)));
+        } finally {
+            bus.unregister(refuse);
+        }
+        BlockPos foot = h.absolutePos(FOOT);
+        check(h, asked.equals(java.util.Set.of(foot, foot.above())), "both halves should be asked about, was " + asked);
+        check(h, h.getLevel().getBlockState(foot).isAir() && h.getLevel().getBlockState(foot.above()).isAir(), "refused, neither half should stand");
+        h.succeed();
+    }
+
     private static void budget(GameTestHelper h) throws Exception {
         Path folder = Files.createTempDirectory("raziel");
         ServerPlayer p = h.makeMockServerPlayerInLevel(), other = h.makeMockServerPlayerInLevel();
@@ -320,10 +393,14 @@ final class RazielGameTests {
         try (FakeClaude claude = new FakeClaude(0); Keeper k = new Keeper(h.getLevel().getServer(), folder)) {
             k.wake(claude.url(), KEY);
             check(h, k.sleep(p) == Keeper.Sleep.SHARE_SPENT && k.sleep(other) == Keeper.Sleep.AWAKE, "one player's share should stop that player only");
-            purse.spend(other.getUUID(), all);
+        }
+        purse.spend(other.getUUID(), all);
+        try (FakeClaude claude = new FakeClaude(0); Keeper k = new Keeper(h.getLevel().getServer(), folder)) {
             k.wake(claude.url(), KEY);
             check(h, k.sleep() == Keeper.Sleep.SPENT, "a spent budget should put him to sleep, was " + k.sleep());
-            Files.writeString(folder.resolve("spent.json"), "{broken");
+        }
+        Files.writeString(folder.resolve("spent.json"), "{broken");
+        try (FakeClaude claude = new FakeClaude(0); Keeper k = new Keeper(h.getLevel().getServer(), folder)) {
             k.wake(claude.url(), KEY);
             check(h, k.sleep() == Keeper.Sleep.NO_COUNT, "if the count can't be read he should sleep and not spend, was " + k.sleep());
         }

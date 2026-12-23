@@ -112,7 +112,9 @@ public final class Letters {
         r.playToClient(Open.TYPE, Open.CODEC);
         r.playToClient(Reply.TYPE, Reply.CODEC);
         r.playToServer(Ask.TYPE, Ask.CODEC, (m, c) -> hearing(c, m.book, (k, p, b) -> k.ask(p, m.text, a -> {
-            if (!p.hasDisconnected() && p.connection.hasChannel(Reply.TYPE)) PacketDistributor.sendToPlayer(p, new Reply(a.outcome().name().toLowerCase(java.util.Locale.ROOT), a.title(), a.text(), a.numbers(), View.of(k, p)));
+            // They may have died, or left and come back, while he was thinking.
+            ServerPlayer now = p.level().getServer().getPlayerList().getPlayer(p.getUUID());
+            if (now != null && now.connection.hasChannel(Reply.TYPE)) PacketDistributor.sendToPlayer(now, new Reply(a.outcome().name().toLowerCase(java.util.Locale.ROOT), a.title(), a.text(), a.numbers(), View.of(k, now)));
         })));
         r.playToServer(Accept.TYPE, Accept.CODEC, (m, c) -> hearing(c, m.book, (k, p, b) -> k.accept(p)));
         r.playToServer(Close.TYPE, Close.CODEC, (m, c) -> hearing(c, m.book, (k, p, b) -> b.leave(p)));

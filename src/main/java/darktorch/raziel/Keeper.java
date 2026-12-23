@@ -24,11 +24,12 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ArrayBlockingQueue;
-import java.util.concurrent.Future;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -81,7 +82,7 @@ final class Keeper implements AutoCloseable {
     private final Book book;
     private final String persona;
     private final ThreadPoolExecutor threads;
-    private final Map<UUID, Future<?>> asking = new HashMap<>();
+    private final Set<UUID> asking = new HashSet<>();
     private final Map<UUID, Sitting> sittings = new HashMap<>();
     private final Map<UUID, Long> nextAt = new HashMap<>();
     private Purse purse;
@@ -161,15 +162,15 @@ final class Keeper implements AutoCloseable {
     }
 
     void wake(URI service, String key) {
-        if (claude != null) claude.close();
+        // A question already on its way keeps its old client, and is counted when it ends.
         claude = null;
         badKey = false;
         failures = 0;
         restUntil = 0;
-        try {
+        // Once read, the count stays the same one, or what is being spent meanwhile would be lost.
+        if (purse == null) try {
             purse = new Purse(folder.resolve("spent.json"), YearMonth::now);
         } catch (IOException e) {
-            purse = null;
             DarkTorchMod.LOGGER.error("Book of Raziel: asleep, because {}", e.getMessage());
         }
         if (key.isEmpty()) {
@@ -231,7 +232,10 @@ final class Keeper implements AutoCloseable {
         return (int) Math.max(0, (nextAt.getOrDefault(p.getUUID(), 0L) - System.currentTimeMillis() + 999) / 1000);
     }
 
-    /** Asks for a player. {@code done} is run once, on the server's thread, unless they leave first. True if he has gone to think about it. */
+    /**
+     * Asks for a player. {@code done} is run once, on the server's thread. True if he has gone to think about it. If they
+     * leave meanwhile he still finishes: it has been paid for, it counts as theirs, and the answer is there when they return.
+     */
     boolean ask(ServerPlayer p, String typed, Consumer<Reply> done) {
         UUID id = p.getUUID();
         String text = typed.strip().replaceAll("\\p{Cntrl}+", " ");
@@ -239,7 +243,7 @@ final class Keeper implements AutoCloseable {
         if (text.length() > LONGEST_QUESTION) text = text.substring(0, LONGEST_QUESTION);
         Reply now = null;
         if (RazielConfig.BLOCKED.get().stream().anyMatch(p.getGameProfile().name()::equalsIgnoreCase)) now = Reply.of(Outcome.BLOCKED, 0);
-        else if (asking.containsKey(id)) now = Reply.of(Outcome.BUSY, 1);
+        else if (asking.contains(id)) now = Reply.of(Outcome.BUSY, 1);
         else if (waitSeconds(p) > 0) now = Reply.of(Outcome.WAIT, waitSeconds(p));
         else if (sleep(p) != Sleep.AWAKE) now = fallOpen(p, text);
         else if (!marks(p).accepted()) now = Reply.of(Outcome.NOTICE, 0);
@@ -253,10 +257,11 @@ final class Keeper implements AutoCloseable {
         }
         Oracle.Question q = new Oracle.Question(text, Deeds.record(p), said(p).stream().map(s -> new Oracle.Exchange(s.question(), s.answer())).toList(), marks(p).deep() < RazielConfig.DEEP_A_DAY.get());
         String name = p.getGameProfile().name(), model = RazielConfig.MODEL.get(), deepModel = RazielConfig.DEEP_MODEL.get();
+        Claude claude = this.claude;
         Oracle oracle = new Oracle(claude, book, persona, model, deepModel);
         Purse purse = this.purse;
         try {
-            asking.put(id, threads.submit(() -> {
+            threads.execute(() -> {
                 double[] dollars = {0};
                 Oracle.Answer answer = null;
                 Claude.Failure failure = null;
@@ -273,15 +278,16 @@ final class Keeper implements AutoCloseable {
                 } catch (Claude.Failure f) {
                     failure = f;
                 } catch (InterruptedException e) {
-                    return; // They left, or the server is stopping.
+                    return; // The server is stopping.
                 } catch (RuntimeException e) {
                     DarkTorchMod.LOGGER.error("Book of Raziel: a question failed", e);
                 }
                 log(name, q.text(), answer, failure, dollars[0], answer != null && answer.deep() ? deepModel : model);
                 Oracle.Answer a = answer;
                 Claude.Failure f = failure;
-                server.execute(() -> settle(id, q.text(), a, f, dollars[0], a != null && a.deep() ? deepModel : model, done));
-            }));
+                server.execute(() -> settle(id, q.text(), a, f, dollars[0], a != null && a.deep() ? deepModel : model, claude, done));
+            });
+            asking.add(id);
             return true;
         } catch (RejectedExecutionException e) {
             done.accept(Reply.of(Outcome.BUSY, 3));
@@ -289,8 +295,8 @@ final class Keeper implements AutoCloseable {
         }
     }
 
-    private void settle(UUID id, String text, Oracle.Answer a, Claude.Failure f, double dollars, String model, Consumer<Reply> done) {
-        if (asking.remove(id) == null) return; // They left while it was on its way.
+    private void settle(UUID id, String text, Oracle.Answer a, Claude.Failure f, double dollars, String model, Claude asked, Consumer<Reply> done) {
+        asking.remove(id);
         ServerPlayer p = server.getPlayerList().getPlayer(id);
         int wait = RazielConfig.SECONDS_BETWEEN.get();
         nextAt.put(id, System.currentTimeMillis() + wait * 1000L);
@@ -311,7 +317,9 @@ final class Keeper implements AutoCloseable {
             done.accept(Leaf.distress(text) ? Reply.of(Outcome.DISTRESS, wait) : Reply.of(Outcome.DECLINED, wait));
             return;
         }
-        if (f != null && f.why == Claude.Why.KEY) badKey = true;
+        if (asked != claude) {
+            // He has been woken since, perhaps with a new key, so this says nothing about how he is now.
+        } else if (f != null && f.why == Claude.Why.KEY) badKey = true;
         else if (++failures >= FAILURES) {
             failures = 0;
             restUntil = System.currentTimeMillis() + REST_MS;
@@ -327,12 +335,7 @@ final class Keeper implements AutoCloseable {
     }
 
     boolean thinking(UUID player) {
-        return asking.containsKey(player);
-    }
-
-    void left(UUID player) {
-        Future<?> f = asking.remove(player);
-        if (f != null) f.cancel(true);
+        return asking.contains(player);
     }
 
     Traced last() {
