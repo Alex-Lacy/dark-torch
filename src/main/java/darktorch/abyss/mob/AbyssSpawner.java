@@ -21,11 +21,11 @@ import net.minecraft.world.phys.Vec3;
  * The Abyss's own spawning, which starts in Chokmah: on any ground, in any light, with none of the usual checks. Only a
  * camp's lamp and a star's fire keep a place clear.
  */
-public final class ChokmahSpawner {
-    private ChokmahSpawner() {}
+public final class AbyssSpawner {
+    private AbyssSpawner() {}
 
-    /** Hostile creatures kept round each player and how many of those may be Ophanim, how often one more may come (so clearing the ground buys a rest, but the first few find a new arrival SOON), how far out they're counted, and the ring they appear in. */
-    private static final int MOST = 9, FEW = 3, OPHANIM = 3, EVERY = 100, SOON = 25, COUNTED = 72, NEAR = 22, FAR = 46;
+    /** Hostile creatures kept round each player (fewer in Binah, where each is much harder to kill) and how many of those may be Ophanim, how often one more may come (so clearing the ground buys a rest, but the first few find a new arrival SOON), how far out they're counted, and the ring they appear in. */
+    private static final int MOST = 9, MOST_IN_BINAH = 5, FEW = 3, OPHANIM = 3, EVERY = 100, SOON = 25, COUNTED = 72, NEAR = 22, FAR = 46;
     /** No creature appears this near a lamp, and none walks in closer than HELD. */
     public static final double LAMP_CLEAR = 16, HELD = 12;
 
@@ -34,8 +34,9 @@ public final class ChokmahSpawner {
         if ((level.getGameTime() + player.getId()) % SOON != 0) return;
         Vec3 at = player.position();
         var near = level.getEntitiesOfClass(Mob.class, new AABB(at, at).inflate(COUNTED), m -> m instanceof Enemy);
-        int room = MOST - near.size();
-        if (room <= 0 || room <= MOST - FEW && (level.getGameTime() + player.getId()) % EVERY != 0) return;
+        boolean binah = Slabs.slabAt((long) Math.floor(at.x), (long) Math.floor(at.z)) == AbyssMap.BINAH;
+        int most = binah ? MOST_IN_BINAH : MOST, room = most - near.size();
+        if (room <= 0 || room <= most - FEW && (level.getGameTime() + player.getId()) % EVERY != 0) return;
         boolean wheels = near.stream().filter(m -> m instanceof LesserOphan).count() < OPHANIM;
         RandomSource r = level.getRandom();
         for (int tries = 0; tries < 8; tries++) {
@@ -45,6 +46,10 @@ public final class ChokmahSpawner {
             int floor = pos.getY() - 34;
             while (pos.getY() > floor && !(open(level, pos) && open(level, pos.above()) && !open(level, pos.below()))) pos.move(0, -1, 0);
             if (pos.getY() <= floor || !clear(map, pos)) continue;
+            if (binah) {
+                if (BinahMobs.spawn(level, pos.immutable(), r, room)) return;
+                continue;
+            }
             EntityType<? extends Mob> type = pick(r);
             if (type == ChokmahMobs.LESSER_OPHAN.get() && !wheels) type = ChokmahMobs.ZOMBIE.get();
             int n = type == ChokmahMobs.ZOMBIE.get() ? Math.min(room, 1 + r.nextInt(3)) : 1;
@@ -69,18 +74,19 @@ public final class ChokmahSpawner {
 
     private static boolean clear(AbyssMap map, BlockPos pos) {
         double x = Slabs.virtualX(pos.getX()), z = Slabs.virtualZ(pos.getZ());
-        return lamp(map, x, pos.getY(), z, LAMP_CLEAR) == null && map.nearestStar(AbyssMap.CHOKMAH, x, pos.getY(), z, AbyssMap.BURN + 4) == null;
+        int slab = Slabs.slabAt(pos.getX(), pos.getZ());
+        return lamp(map, slab, x, pos.getY(), z, LAMP_CLEAR) == null && (slab != AbyssMap.CHOKMAH || map.nearestStar(AbyssMap.CHOKMAH, x, pos.getY(), z, AbyssMap.BURN + 4) == null);
     }
 
     /** The camp lamp within a distance of a virtual position, or null. */
-    public static Vec3 lamp(AbyssMap map, double x, double y, double z, double within) {
-        return AbyssLight.lamp(map, x, y, z, within);
+    public static Vec3 lamp(AbyssMap map, int slab, double x, double y, double z, double within) {
+        return AbyssLight.lamp(map, slab, x, y, z, within);
     }
 
     /** Creatures stop at the edge of a camp's light and wait. */
     public static void hold(ServerLevel level, AbyssMap map, Mob mob) {
         double vx = Slabs.virtualX((long) Math.floor(mob.getX())), vz = Slabs.virtualZ((long) Math.floor(mob.getZ()));
-        Vec3 lamp = lamp(map, vx, mob.getY(), vz, HELD);
+        Vec3 lamp = lamp(map, Slabs.slabAt((long) Math.floor(mob.getX()), (long) Math.floor(mob.getZ())), vx, mob.getY(), vz, HELD);
         if (lamp == null) return;
         Vec3 out = new Vec3(vx - lamp.x, 0, vz - lamp.z);
         double d = Math.max(0.1, out.length());

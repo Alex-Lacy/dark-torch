@@ -8,6 +8,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SlabBlock;
@@ -22,7 +23,7 @@ final class AbyssSites {
 
     static void build(Builder b, Island i) {
         double reach = AbyssMap.flat(i.kind()) + 4;
-        if (reach == 4) return;
+        if (reach == 4 && i.kind() != AbyssMap.Kind.WEEPING) return;
         Site s = new Site(b, i);
         switch (i.kind()) {
             case ARRIVAL -> arrival(s);
@@ -39,6 +40,10 @@ final class AbyssSites {
             }
             case STACKS -> stacks(s);
             case CAMP -> camp(s);
+            case TARN -> tarn(s);
+            case GRAVEYARD -> graveyard(s);
+            case WEEPING -> spires(s);
+            case BARROW -> barrow(s);
             default -> {}
         }
     }
@@ -277,30 +282,171 @@ final class AbyssSites {
 
     /** Someone's camp: a low ring of wall, a sloped roof against one side, and a lamp that truly shines. */
     private static void camp(Site s) {
+        boolean binah = s.i.slab() == AbyssMap.BINAH;
+        String wood = binah ? "ebonwood" : "starwood", stone = binah ? "nightstone" : "sagestone", floor = binah ? "binah" : "chokmah";
         for (int dx = -7; dx <= 7; dx++)
             for (int dz = -7; dz <= 7; dz++) {
                 double d = Math.hypot(dx, dz);
                 if (d > 7.2 || d < 6.1 || dz > 5 && Math.abs(dx) < 2) continue;
                 int high = 1 + (int) (AbyssMap.noise(s.i.hash() + 80, dx / 2.5, dz / 2.5) * 3.2);
-                s.fill(dx, 0, dz, dx, high, dz, block("sagestone_bricks"));
+                s.fill(dx, 0, dz, dx, high, dz, block(stone + "_bricks"));
             }
         // The lean-to.
         for (int dx = -3; dx <= 3; dx++) {
-            for (int k = 0; k < 4; k++) s.stairs(dx, 4 - k, -5 + k, "starwood_stairs", N);
-            s.set(dx, 1, -5, block("starwood_planks"));
-            s.set(dx, 2, -5, block("starwood_planks"));
-            s.set(dx, 3, -5, block("starwood_planks"));
+            for (int k = 0; k < 4; k++) s.stairs(dx, 4 - k, -5 + k, wood + "_stairs", N);
+            s.set(dx, 1, -5, block(wood + "_planks"));
+            s.set(dx, 2, -5, block(wood + "_planks"));
+            s.set(dx, 3, -5, block(wood + "_planks"));
         }
-        s.fill(-3, 1, -4, -3, 2, -4, block("starwood_fence"));
-        s.fill(3, 1, -4, 3, 2, -4, block("starwood_fence"));
+        s.fill(-3, 1, -4, -3, 2, -4, block(wood + "_fence"));
+        s.fill(3, 1, -4, 3, 2, -4, block(wood + "_fence"));
         s.set(-1, 1, -4, Blocks.CARPET.gray().defaultBlockState());
         s.set(-1, 1, -3, Blocks.CARPET.gray().defaultBlockState());
-        s.chest(1, 1, -4, S, "chokmah_camp");
+        s.chest(1, 1, -4, S, floor + "_camp");
         s.b.put(s.wx(2, -4), s.y + 1, s.wz(2, -4), Blocks.BARREL.defaultBlockState().setValue(net.minecraft.world.level.block.BarrelBlock.FACING, Direction.UP), "minecraft:barrel",
-                t -> t.putString("LootTable", "darktorch:chests/chokmah_camp_barrel"));
-        s.set(0, 0, 0, block("polished_sagestone"));
+                t -> t.putString("LootTable", "darktorch:chests/" + floor + "_camp_barrel"));
+        s.set(0, 0, 0, block("polished_" + stone));
         s.set(0, 1, 0, block("vigil_lamp"));
-        s.set(-2, 1, 1, block("stripped_starwood_log").setValue(RotatedPillarBlock.AXIS, s.face(E).getAxis()));
-        s.set(2, 1, 1, block("stripped_starwood_log").setValue(RotatedPillarBlock.AXIS, s.face(S).getAxis()));
+        s.set(-2, 1, 1, block("stripped_" + wood + "_log").setValue(RotatedPillarBlock.AXIS, s.face(E).getAxis()));
+        s.set(2, 1, 1, block("stripped_" + wood + "_log").setValue(RotatedPillarBlock.AXIS, s.face(S).getAxis()));
+    }
+
+    // ---- Binah ----
+
+    /** A small still pool of heavy water, shelving down to its middle so that whatever walks in can walk out. */
+    private static void tarn(Site s) {
+        for (int dx = -9; dx <= 9; dx++)
+            for (int dz = -9; dz <= 9; dz++) {
+                double d = Math.hypot(dx, dz) + (AbyssMap.noise(s.i.hash() + 63, dx / 3.0, dz / 3.0) - 0.5) * 3;
+                if (d > 8.5) continue;
+                int deep = d > 7 ? 0 : (int) Math.min(4, (7 - d) * 0.8 + 1);
+                for (int k = -deep - 2; k <= 0; k++) s.set(dx, k, dz, k <= -deep ? k == -deep ? block("black_sand") : block("nightstone") : HeavyWater.BLOCK.get().defaultBlockState());
+            }
+    }
+
+    /** Spires of plain obsidian, with the violet veins of the island running round their feet. */
+    private static void spires(Site s) {
+        int n = 3 + (int) (AbyssMap.unit(s.i.hash(), 62) * 4);
+        for (int k = 0; k < n; k++) {
+            double a = (k + s.roll(k, 0, 5)) / n * Math.PI * 2, d = s.i.r() * 0.55 * Math.sqrt(s.roll(k, 1, 5));
+            int cx = (int) (Math.cos(a) * d), cz = (int) (Math.sin(a) * d), high = 6 + (int) (s.roll(k, 2, 5) * 15);
+            double wide = 1.4 + high * 0.09;
+            for (int dx = -4; dx <= 4; dx++)
+                for (int dz = -4; dz <= 4; dz++) {
+                    int tall = (int) (high * (1 - Math.hypot(dx, dz) / (wide + 0.6)) + s.roll(cx + dx, cz + dz, 9) * 2);
+                    for (int y = -5; y <= tall; y++) s.set(cx + dx, y, cz + dz, s.roll(cx + dx + 37 * y, cz + dz, 10) < 0.06 ? Blocks.CRYING_OBSIDIAN.defaultBlockState() : Blocks.OBSIDIAN.defaultBlockState());
+                }
+        }
+    }
+
+    private static void graveyard(Site s) {
+        int r = GravePlan.YARD;
+        BlockState brick = block("nightstone_bricks"), cracked = block("cracked_nightstone_bricks"), soil = block("gravesoil"), bones = block("buried_bones"), stone = block("headstone"), iron = block("mourning_iron_fence");
+        s.clear(-r, -r, r, r, 9);
+        // The fence, on a low kerb, with a pillar each corner and one gate.
+        for (int k = -r; k <= r; k++) {
+            boolean pillar = Math.abs(k) == r, gate = Math.abs(k) < 2;
+            for (int side = -1; side <= 1; side += 2) {
+                rail(s, k, side * r, E, W, pillar, side < 0 && gate, brick, iron);
+                rail(s, side * r, k, N, S, pillar, false, brick, iron);
+            }
+        }
+        for (int side = -2; side <= 2; side += 4) {
+            s.fill(side, 0, -r, side, 4, -r, block("nightstone_pillar"));
+            s.set(side, 5, -r, block("marah_lamp"));
+        }
+        s.fill(-1, 4, -r, 1, 4, -r, iron.setValue(IronBarsBlock.EAST, true).setValue(IronBarsBlock.WEST, true));
+        // Paths of worn brick: up from the gate, and one across.
+        for (int dz = -r + 1; dz <= 9; dz++) for (int dx = -1; dx <= 1; dx++) if (s.roll(dx, dz, 1) < 0.86) s.set(dx, 0, dz, s.roll(dx, dz, 2) < 0.25 ? cracked : brick);
+        for (int dx = -r + 1; dx < r; dx++) if (s.roll(dx, 50, 1) < 0.7) s.set(dx, 0, -2 + 4, s.roll(dx, 50, 2) < 0.3 ? cracked : brick);
+        for (GravePlan.Plot p : GravePlan.plots(s.i)) {
+            s.set(p.dx(), 0, p.dz(), block("nightstone"));
+            s.set(p.dx(), 1, p.dz(), stone.setValue(HeadstoneBlock.FACING, s.face(Graves.FRONT)).setValue(HeadstoneBlock.SHAPE, p.shape()).setValue(HeadstoneBlock.BLANK, p.open()));
+            int gz = p.dz() - 1;
+            s.set(p.dx(), -2, gz, block("nightstone"));
+            if (p.open()) {
+                s.fill(p.dx(), -1, gz, p.dx(), 1, gz, Blocks.AIR.defaultBlockState());
+                // The earth from it, heaped to one side.
+                s.set(p.dx() + 1, 1, gz, block("gravesoil"));
+                continue;
+            }
+            s.set(p.dx(), -1, gz, bones);
+            s.set(p.dx(), 0, gz, soil);
+            s.set(p.dx(), 1, gz, block("asphodel"));
+            if (p.mourned()) s.b.put(s.wx(p.dx(), gz - 1), s.y + 1, s.wz(p.dx(), gz - 1), block("mourner").setValue(MournerBlock.FACING, s.face(S)), "darktorch:mourner", t -> {});
+        }
+        mausoleum(s);
+    }
+
+    private static void rail(Site s, int dx, int dz, Direction a, Direction b, boolean pillar, boolean gate, BlockState brick, BlockState iron) {
+        s.set(dx, 0, dz, brick);
+        if (gate) return;
+        if (pillar) {
+            s.fill(dx, 1, dz, dx, 3, dz, brick);
+            s.set(dx, 4, dz, block("nightstone_slab"));
+            return;
+        }
+        BlockState bar = iron;
+        for (Direction d : new Direction[] {a, b}) bar = bar.setValue(net.minecraft.world.level.block.PipeBlock.PROPERTY_BY_DIRECTION.get(s.face(d)), true);
+        s.set(dx, 1, dz, bar);
+        // A length of it has come down here and there.
+        if (s.roll(dx / 3, dz / 3, 21) > 0.12) s.set(dx, 2, dz, bar);
+    }
+
+    /** A small house of the dead across the end of the path: its own dead in the walls, and a chest. */
+    private static void mausoleum(Site s) {
+        BlockState brick = block("nightstone_bricks"), polished = block("polished_nightstone"), pillar = block("nightstone_pillar");
+        s.fill(-4, 0, 10, 4, 0, 16, polished);
+        for (int dx = -4; dx <= 4; dx++)
+            for (int dz = 10; dz <= 16; dz++) {
+                boolean wall = Math.abs(dx) == 4 || dz == 10 || dz == 16;
+                for (int y = 1; y <= 5; y++) s.set(dx, y, dz, wall ? s.roll(dx * 7 + y, dz, 31) < 0.15 ? block("cracked_nightstone_bricks") : brick : Blocks.AIR.defaultBlockState());
+            }
+        s.fill(0, 1, 10, 0, 3, 10, Blocks.AIR.defaultBlockState());
+        for (int side = -2; side <= 2; side += 4) s.fill(side, 1, 9, side, 5, 9, pillar);
+        s.fill(-4, 6, 9, 4, 6, 9, block("nightstone_brick_slab"));
+        // A pitched roof, its ridge running front to back.
+        for (int dz = 9; dz <= 17; dz++)
+            for (int k = 0; k < 5; k++) {
+                s.stairs(-5 + k, 5 + k, dz, "nightstone_stairs", E);
+                s.stairs(5 - k, 5 + k, dz, "nightstone_stairs", W);
+                if (dz == 10 || dz == 16) s.fill(-4 + k, 5 + k, dz, 4 - k, 5 + k, dz, brick);
+            }
+        for (int dz = 9; dz <= 17; dz++) s.set(0, 10, dz, block("nightstone_slab"));
+        for (int side = -4; side <= 4; side += 8)
+            for (int dz = 12; dz <= 14; dz += 2)
+                for (int y = 1; y <= 3; y += 2) if (s.roll(side + y, dz, 32) < 0.75) s.set(side, y, dz, block("buried_bones"));
+        s.set(0, 1, 15, polished);
+        s.chest(0, 2, 15, N, "binah_mausoleum");
+        s.set(-3, 1, 15, block("marah_lamp"));
+        s.set(3, 1, 15, block("marah_lamp"));
+    }
+
+    /** One great burial mound. A short passage, sealed with brick, leads to a single chamber and a stone coffin. */
+    private static void barrow(Site s) {
+        double wide = 15.5;
+        for (int dx = -17; dx <= 17; dx++)
+            for (int dz = -17; dz <= 17; dz++) {
+                double d = Math.hypot(dx, dz) / wide;
+                int high = d >= 1 ? 0 : (int) Math.round(9 * Math.sqrt(1 - d * d) + (AbyssMap.noise(s.i.hash() + 64, dx / 4.0, dz / 4.0) - 0.5) * 1.6);
+                for (int y = 1; y <= high; y++) s.set(dx, y, dz, y > high - 2 ? block("gravesoil") : block("nightstone"));
+            }
+        BlockState brick = block("nightstone_bricks"), air = Blocks.AIR.defaultBlockState();
+        s.fill(-4, 0, -4, 4, 5, 4, brick);
+        s.fill(-3, 1, -3, 3, 4, 3, air);
+        for (int x = -3; x <= 3; x += 6) for (int z = -3; z <= 3; z += 6) s.fill(x, 1, z, x, 4, z, block("nightstone_pillar"));
+        // The passage, and the stones across it.
+        s.fill(-2, 0, -16, 2, 4, -4, brick);
+        s.fill(-1, 1, -17, 1, 3, -4, air);
+        s.fill(-1, 1, -13, 1, 3, -12, block("cracked_nightstone_bricks"));
+        s.fill(-2, 5, -16, 2, 5, -15, block("nightstone_brick_slab"));
+        // The coffin.
+        s.fill(-1, 1, 1, 1, 1, 2, block("polished_nightstone"));
+        s.fill(-1, 1, 1, 0, 1, 1, block("buried_bones"));
+        s.fill(0, 1, 2, 1, 1, 2, block("buried_bones"));
+        s.fill(-1, 2, 1, 1, 2, 2, block("nightstone_slab"));
+        s.chest(0, 1, 3, N, "binah_barrow");
+        s.set(-2, 1, 3, block("marah_lamp"));
+        s.set(2, 1, 3, block("marah_lamp"));
     }
 }

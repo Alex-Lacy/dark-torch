@@ -1,0 +1,42 @@
+{
+ "ambientocclusion": false,
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "particle": "darktorch:block/abyss/mourning_iron_fence",
+  "bars": "darktorch:block/abyss/mourning_iron_fence"
+ },
+ "elements": [
+  {
+   "from": [
+    8,
+    0,
+    8
+   ],
+   "to": [
+    8,
+    16,
+    16
+   ],
+   "faces": {
+    "west": {
+     "uv": [
+      8,
+      0,
+      16,
+      16
+     ],
+     "texture": "#bars"
+    },
+    "east": {
+     "uv": [
+      16,
+      0,
+      8,
+      16
+     ],
+     "texture": "#bars"
+    }
+   }
+  }
+ ]
+}

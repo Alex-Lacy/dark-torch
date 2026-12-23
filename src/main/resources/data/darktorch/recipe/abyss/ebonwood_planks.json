@@ -1,0 +1,11 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "building",
+ "ingredients": [
+  "#darktorch:ebonwood_logs"
+ ],
+ "result": {
+  "id": "darktorch:ebonwood_planks",
+  "count": 4
+ }
+}

@@ -91,4 +91,21 @@ class AbyssMapTest {
         }
         assertTrue(seen > 0);
     }
+
+    /** Every graveyard has graves to rob, one or more standing open, and no two on the same spot. */
+    @Test
+    void graveyardsAreLaidOut() {
+        AbyssMap map = new AbyssMap(5);
+        int yards = 0;
+        for (AbyssMap.Island i : map.islands(AbyssMap.BINAH, -1500, -1500, 1500, 1500, Slabs.MIN_Y, Slabs.MAX_Y)) {
+            if (i.kind() != AbyssMap.Kind.GRAVEYARD) continue;
+            yards++;
+            var plots = GravePlan.plots(i);
+            assertTrue(plots.size() >= 20, "Only " + plots.size() + " graves");
+            assertTrue(plots.stream().anyMatch(GravePlan.Plot::open), "No open grave");
+            assertEquals(plots.size(), plots.stream().map(p -> p.dx() * 100 + p.dz()).distinct().count());
+            assertTrue(plots.stream().allMatch(p -> Math.abs(p.dx()) < GravePlan.YARD - 1 && Math.abs(p.dz()) < GravePlan.YARD - 1), "A grave under the fence");
+        }
+        assertTrue(yards > 10, "Only " + yards + " graveyards");
+    }
 }

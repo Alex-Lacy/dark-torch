@@ -1,0 +1,213 @@
+{
+ "type": "minecraft:block",
+ "random_sequence": "darktorch:blocks/buried_bones",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:bone",
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 1,
+       "max": 4
+      }
+     }
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "condition": {
+    "type": "minecraft:random_chance",
+    "chance": 0.3
+   },
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:obol",
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 1,
+       "max": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "condition": {
+    "type": "minecraft:random_chance",
+    "chance": 0.2
+   },
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:leather_helmet",
+     "weight": 3,
+     "modifier": {
+      "type": "minecraft:set_damage",
+      "damage": {
+       "type": "minecraft:uniform",
+       "min": 0.05,
+       "max": 0.45
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:leather_chestplate",
+     "weight": 3,
+     "modifier": {
+      "type": "minecraft:set_damage",
+      "damage": {
+       "type": "minecraft:uniform",
+       "min": 0.05,
+       "max": 0.45
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:leather_leggings",
+     "weight": 3,
+     "modifier": {
+      "type": "minecraft:set_damage",
+      "damage": {
+       "type": "minecraft:uniform",
+       "min": 0.05,
+       "max": 0.45
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:leather_boots",
+     "weight": 3,
+     "modifier": {
+      "type": "minecraft:set_damage",
+      "damage": {
+       "type": "minecraft:uniform",
+       "min": 0.05,
+       "max": 0.45
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:iron_helmet",
+     "weight": 2,
+     "modifier": {
+      "type": "minecraft:set_damage",
+      "damage": {
+       "type": "minecraft:uniform",
+       "min": 0.05,
+       "max": 0.45
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:iron_chestplate",
+     "weight": 1,
+     "modifier": {
+      "type": "minecraft:set_damage",
+      "damage": {
+       "type": "minecraft:uniform",
+       "min": 0.05,
+       "max": 0.45
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:iron_leggings",
+     "weight": 1,
+     "modifier": {
+      "type": "minecraft:set_damage",
+      "damage": {
+       "type": "minecraft:uniform",
+       "min": 0.05,
+       "max": 0.45
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:iron_boots",
+     "weight": 2,
+     "modifier": {
+      "type": "minecraft:set_damage",
+      "damage": {
+       "type": "minecraft:uniform",
+       "min": 0.05,
+       "max": 0.45
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:iron_sword",
+     "weight": 3,
+     "modifier": {
+      "type": "minecraft:set_damage",
+      "damage": {
+       "type": "minecraft:uniform",
+       "min": 0.05,
+       "max": 0.45
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:iron_shovel",
+     "weight": 2,
+     "modifier": {
+      "type": "minecraft:set_damage",
+      "damage": {
+       "type": "minecraft:uniform",
+       "min": 0.05,
+       "max": 0.45
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:bow",
+     "weight": 2,
+     "modifier": {
+      "type": "minecraft:set_damage",
+      "damage": {
+       "type": "minecraft:uniform",
+       "min": 0.05,
+       "max": 0.45
+      }
+     }
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "condition": {
+    "type": "minecraft:random_chance",
+    "chance": 0.02
+   },
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:heart_scarab"
+    },
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:mourners_veil"
+    }
+   ]
+  }
+ ]
+}

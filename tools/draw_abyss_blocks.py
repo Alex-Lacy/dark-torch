@@ -1,5 +1,5 @@
 """
-Draws the block textures of the Abyss's first two floors, Keter and Chokmah (16x16).
+Draws the block textures of the Abyss's first three floors, Keter, Chokmah and Binah (16x16).
 Run from the repository: python3 tools/draw_abyss_blocks.py [output folder]
 
 Ground and stone are built the way vanilla's are: a narrow ramp laid in short runs of even density, so that a field
@@ -564,7 +564,108 @@ def between():
     save('ash_cast', cast)
 
 
-keter(); chokmah(); between()
+# ---- Binah: near-black, cold and wet, with bone and brass the only pale things ----
+
+NIGHT = ramp('1d2027', '2e343e', '3c4350', '4a5361', '5e6878')
+NIGHTF = ramp('1b1f26', '2d323b', '373c47', '424957', '4e5765', '6c7889')
+JET = ramp('1a1b22', '21242b', '282c35', '31353f', '3c424e', '515866')
+EARTH = ramp('161313', '282121', '362d2b', '443938', '554946', '706052')
+MARAH = ramp('142928', '20403c', '2c564f', '3b6e65', '528f81')
+MARAHF = ramp('112423', '1d3836', '254843', '2f5b53', '3c7166', '63a897')
+EBON = ramp('131318', '202026', '2b2b33', '3a3a43', '535362')
+EBONIN = ramp('24242a', '323239', '3e3e47', '4b4b56', '5d5d69')
+WROUGHT = ramp('0f1014', '1c1f24', '2b2f35', '414650', '606774')
+PALE = ramp('7f8a86', 'a9b4ae', 'd0d9d2', 'eef4ee')
+WISP = ramp('4d8f83', '86cdbd', 'd2fff2')
+
+
+def binah():
+    save('nightstone', slate(NIGHTF, 201, splits=7))
+    save('polished_nightstone', polished(NIGHT, 202))
+    brick = bricks(NIGHT, 203)
+    save('nightstone_bricks', brick)
+    cracked = brick.copy()
+    for path in (((3, 1), (4, 2), (4, 3), (5, 4), (6, 4), (6, 5)), ((12, 9), (11, 10), (11, 11), (10, 12), (10, 13)), ((1, 11), (2, 12), (2, 13))):
+        for x, y in path: put(cracked, x, y, NIGHT[0]); nudge(cracked, NIGHT, x + 1, y, 1)
+    save('cracked_nightstone_bricks', cracked)
+    # a fluted column: three sunk channels, worn at the edges
+    col = runs(NIGHT[1:4], 204, (20, 60, 20), (4, 5, 6, 8), upright=True)
+    for y in range(S):
+        for x in (3, 7, 8, 12): put(col, x, y, NIGHT[0])
+        for x in (1, 5, 10, 14): nudge(col, NIGHT, x, y, 1)
+        put(col, 0, y, NIGHT[4]); put(col, 15, y, NIGHT[1])
+    save('nightstone_pillar', col)
+    end = polished(NIGHT, 205)
+    for i in range(4, 12):
+        for x, y in ((i, 4), (4, i), (i, 11), (11, i)): put(end, x, y, NIGHT[0])
+    save('nightstone_pillar_top', end)
+
+    sand = runs(JET[1:5], 206, (18, 40, 30, 12), (1, 2, 2, 3), thick=6)
+    for x, y in scatter(207, 5, 5): put(sand, x, y, JET[5])
+    save('black_sand', sand); save('seabed', sand)
+    save('dark_glass', glass(NIGHT, (74, 82, 94, 255), [(9, 9, (54, 60, 70, 255)), (6, 12, (54, 60, 70, 255))]))
+    earth = runs(EARTH[1:5], 208, (20, 40, 28, 12), (1, 2, 3, 3), thick=8)
+    for x, y in scatter(209, 6, 4.5): put(earth, x, y, EARTH[0]); put(earth, x + 1, y, EARTH[5])
+    save('gravesoil', earth)
+    buried = earth.copy()
+    # a skull on its side, ribs, and a long bone, showing through the earth
+    for y, row in enumerate(['................', '..wwww..........', '.wbbbbw....b....', '.bbdbdb...bw....', '.bbbbbb..bw.....', '..bbdb..bw......', '..wdbdw.b.......', '................',
+                             '......w.b.b.b...', '.....bw.b.b.b.w.', '....b..b.b.b.b..', '.....bw.b.b.b.w.', '......w.b.b.b...', '................', '.wbbbbbbbbbw....', '.w........w.....']):
+        for x, ch in enumerate(row):
+            if ch in 'bwd': put(buried, x, y, {'b': BONE[2], 'w': BONE[4], 'd': EARTH[0]}[ch])
+    save('buried_bones', buried)
+    head = runs(NIGHT[1:4], 210, (22, 56, 22), (3, 4, 5, 6), thick=5)
+    for x, y in ((5, 5), (6, 5), (7, 5), (9, 5), (10, 5), (5, 8), (6, 8), (8, 8), (9, 8), (10, 8), (6, 10), (7, 10), (9, 10)): put(head, x, y, NIGHT[0]); nudge(head, NIGHT, x, y + 1, 1)
+    for i in range(S): nudge(head, NIGHT, i, 0, 1); nudge(head, NIGHT, 0, i, 1)
+    moss = (47, 58, 48, 255)
+    for x, y in ((1, 14), (2, 15), (3, 14), (12, 15), (13, 14), (14, 13), (15, 14), (0, 12), (7, 15)): put(head, x, y, moss)
+    save('headstone', head)
+
+    save('marahstone', stone(MARAHF, 211))
+    save('marahstone_bricks', bricks(MARAH, 212))
+    save('dark_marahstone', polished(ramp('0e1d1c', '162d2c', '1e3c39', '274b46', '39655d'), 213))
+    lamp = polished(MARAH, 214)
+    for y in range(3, 13):
+        for x in range(3, 13): put(lamp, x, y, WISP[0] if (x + y) % 5 else MARAH[4])
+    core = [(x, y, WISP[2 if 6 <= x <= 9 and 6 <= y <= 9 else 1 if 5 <= x <= 10 and 5 <= y <= 10 else 0]) for x in range(3, 13) for y in range(3, 13) if (x * 3 + y * 5) % 7]
+    save('marah_lamp', over(lamp, shine(core))); save('marah_lamp_glow', shine(core))
+
+    # wrought iron: spear-headed uprights between two rails
+    rail = canvas()
+    for x in (1, 5, 9, 13):
+        for y in range(3, 16): put(rail, x, y, WROUGHT[2]); put(rail, x + 1, y, WROUGHT[1])
+        put(rail, x, 1, WROUGHT[4]); put(rail, x, 2, WROUGHT[3]); put(rail, x + 1, 2, WROUGHT[2]); put(rail, x - 1, 3, WROUGHT[3]); put(rail, x + 2, 3, WROUGHT[1])
+    for y in (5, 13):
+        for x in range(S): put(rail, x, y, WROUGHT[3]); put(rail, x, y + 1, WROUGHT[0])
+    save('mourning_iron_fence', rail)
+
+    bark = grain(EBON[1:5], 215, (0, 1, 1, 0, 2, 1, 0, 1, 1, 2, 0, 1, 0, 1, 2, 1))
+    for x, y, n in ((2, 1, 6), (7, 5, 7), (11, 0, 5), (14, 8, 6), (5, 11, 4)): check(bark, EBON, x, y, n, EBON[4])
+    for x, y in ((4, 4), (4, 5), (9, 12), (9, 13), (13, 3)): put(bark, x, y, (92, 96, 112, 255))  # wet
+    save('ebonwood_log', bark)
+    rings = (0, 3, 1, 3, 1, 2, 1)
+    save('ebonwood_log_top', log_top(EBONIN, rings, (EBON[1], EBON[2], EBON[0], EBON[3]), [(4, 5, SILVER[1]), (11, 9, SILVER[1]), (6, 12, SILVER[1])]))
+    inner = grain(EBONIN[1:5], 216, (1, 1, 2, 1, 0, 1, 2, 1, 1, 0, 1, 2, 1, 1, 0, 1))
+    for x, y, n in ((3, 2, 5), (10, 7, 6), (13, 0, 4)):
+        for d in range(n): put(inner, x, y + d, SILVER[0])
+    save('stripped_ebonwood_log', inner); save('stripped_ebonwood_log_top', log_top(EBONIN, rings, (EBONIN[2], EBONIN[1], EBONIN[2], EBONIN[3]), [(4, 5, SILVER[1]), (11, 9, SILVER[1])]))
+    board = planks(EBONIN, 217)
+    for x, y in ((3, 1), (4, 1), (5, 1), (10, 5), (11, 5), (6, 9), (7, 9), (8, 9), (12, 13), (13, 13)): put(board, x, y, SILVER[0])
+    save('ebonwood_planks', board)
+    strands = canvas()
+    for x, lean, c in ((2, 0, 1), (4, 1, 3), (7, 0, 2), (9, -1, 4), (12, 0, 1), (14, 1, 2)):
+        for y in range(S): put(strands, x + (lean if y % 8 in (3, 4, 5) else 0), y, EBON[c] if (y + x) % 5 else EBON[min(4, c + 1)])
+    for x, y in ((4, 6), (9, 11), (2, 13)): put(strands, x, y, (96, 100, 118, 255))
+    save('weeping_strands', strands)
+    flower = pick(['................', '................', '......p.........', '.....pwp...p....', '....pwgwp.pwp...', '.....pwp.pwgwp..', '......p...pwp...', '......s....p....',
+                    '...p..s...s.....', '..pwp.s..s......', '.pwgwps.s.......', '..pwp.ss........', '...p.ss.........', '.....ls..l......', '....l.s.l.......', '.....lsl........'],
+                  {'p': PALE[1], 'w': PALE[2], 'g': PALE[3], 's': (52, 62, 58, 255), 'l': (64, 76, 70, 255)})
+    save('asphodel', flower)
+    save('asphodel_glow', pick(['', '', '......p.........', '.....pwp...p....', '....pwgwp.pwp...', '.....pwp.pwgwp..', '......p...pwp...', '...........p....', '...p............', '..pwp...........', '.pwgwp..........', '..pwp...........', '...p............'],
+                               {'p': PALE[0], 'w': PALE[1], 'g': PALE[2]}))
+
+
+keter(); chokmah(); between(); binah()
 OUT.mkdir(parents=True, exist_ok=True)
 for name, im in ART.items(): im.save(OUT / f'{name}.png')
 print(f'{len(ART)} textures in {OUT}')

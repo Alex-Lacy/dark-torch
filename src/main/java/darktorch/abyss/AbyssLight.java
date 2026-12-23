@@ -62,7 +62,7 @@ public final class AbyssLight {
     public static int at(AbyssMap map, BlockPos pos) {
         if (map == null) return 0;
         int slab = Slabs.slabAt(pos.getX(), pos.getZ());
-        if (slab != AbyssMap.CHOKMAH) return 0;
+        if (slab != AbyssMap.CHOKMAH && slab != AbyssMap.BINAH) return 0;
         Key key = new Key(map.seed(), net.minecraft.core.SectionPos.asLong(pos));
         Sources s = SOURCES.get(key);
         if (s == null) {
@@ -87,8 +87,8 @@ public final class AbyssLight {
     }
 
     /** The camp lamp within a distance of a virtual position, or null. */
-    public static net.minecraft.world.phys.Vec3 lamp(AbyssMap map, double x, double y, double z, double within) {
-        for (AbyssMap.Island i : map.islands(AbyssMap.CHOKMAH, x - within, z - within, x + within, z + within, y - within, y + within)) {
+    public static net.minecraft.world.phys.Vec3 lamp(AbyssMap map, int slab, double x, double y, double z, double within) {
+        for (AbyssMap.Island i : map.islands(slab, x - within, z - within, x + within, z + within, y - within, y + within)) {
             if (i.kind() != AbyssMap.Kind.CAMP) continue;
             var at = new net.minecraft.world.phys.Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1.5, Math.floor(i.z()) + 0.5);
             if (at.distanceToSqr(x, y, z) <= within * within) return at;

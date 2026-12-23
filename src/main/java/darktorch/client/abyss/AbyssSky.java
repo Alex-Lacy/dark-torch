@@ -69,6 +69,15 @@ public final class AbyssSky {
             });
             return;
         }
+        if (slab == AbyssMap.BINAH) {
+            look(map, slab, v);
+            event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), GLOW, (pose, out) -> {
+                camps(pose, out, v, veil);
+                graves(pose, out, v, time, veil);
+                mist(pose, out, v, time, veil);
+            });
+            return;
+        }
         if (slab != AbyssMap.CHOKMAH) return;
         look(map, slab, v);
         event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), SOLID, (pose, out) -> {
@@ -76,13 +85,7 @@ public final class AbyssSky {
         });
         event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), GLOW, (pose, out) -> {
             for (AbyssMap.Star s : stars) corona(pose, out, s, s.x() - v.x, s.y() - v.y, s.z() - v.z, time, veil);
-            for (Vec3 l : lamps) {
-                double d = l.distanceTo(v);
-                float a = (float) (Math.clamp((d - 24) / 40, 0, 1) * Math.clamp((LAMP - d) / 60, 0, 1)) * veil;
-                if (a <= 0) continue;
-                sprite(pose, out, l.x - v.x, l.y - v.y, l.z - v.z, Math.max(0.2, d * 0.0022), 255, 236, 180, a);
-                halo(pose, out, l.x - v.x, l.y - v.y, l.z - v.z, Math.max(1.2, d * 0.016), 255, 206, 120, a * 0.45f);
-            }
+            camps(pose, out, v, veil);
             float part = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
             for (var e : mc.level.entitiesForRendering()) {
                 if (!(e instanceof darktorch.abyss.mob.LesserOphan o) || !o.isAlive()) continue;
@@ -94,6 +97,53 @@ public final class AbyssSky {
         });
     }
 
+    private static void camps(PoseStack.Pose pose, VertexConsumer out, Vec3 v, float veil) {
+        for (Vec3 l : lamps) {
+            double d = l.distanceTo(v);
+            float a = (float) (Math.clamp((d - 24) / 40, 0, 1) * Math.clamp((LAMP - d) / 60, 0, 1)) * veil;
+            if (a <= 0) continue;
+            sprite(pose, out, l.x - v.x, l.y - v.y, l.z - v.z, Math.max(0.2, d * 0.0022), 255, 236, 180, a);
+            halo(pose, out, l.x - v.x, l.y - v.y, l.z - v.z, Math.max(1.2, d * 0.016), 255, 206, 120, a * 0.45f);
+        }
+    }
+
+    // ---- Binah ----
+
+    /** The asphodels of a graveyard, too far off to make out: a low patch of cold points, so that the dead can be found from across the sea. */
+    private static void graves(PoseStack.Pose pose, VertexConsumer out, Vec3 v, double time, float veil) {
+        for (Vec3 g : graves) {
+            double d = g.distanceTo(v);
+            float a = (float) (Math.clamp((d - 34) / 40, 0, 1) * Math.clamp((LAMP - d) / 80, 0, 1)) * veil;
+            if (a <= 0) continue;
+            long h = Double.doubleToLongBits(g.x * 31 + g.z) * 0x9E3779B97F4A7C15L;
+            for (int k = 0; k < 14; k++) {
+                double t = k * 2.4 + (h >>> 20 & 63), r = 3 + k * 0.95;
+                double x = g.x + Math.cos(t) * r - v.x, y = g.y + 0.6 - v.y, z = g.z + Math.sin(t) * r - v.z;
+                float own = (float) (a * (0.55 + 0.25 * Math.sin(time * 0.03 + k * 1.9)));
+                sprite(pose, out, x, y, z, Math.max(0.12, d * 0.0014), 196, 226, 214, own);
+                halo(pose, out, x, y, z, Math.max(0.8, d * 0.01), 120, 170, 156, own * 0.22f);
+            }
+        }
+    }
+
+    /** Slow banks of mist lying on the Great Sea. They thin out as you walk into them. */
+    private static void mist(PoseStack.Pose pose, VertexConsumer out, Vec3 v, double time, float veil) {
+        double drift = time * 0.012;
+        double above = v.y - AbyssMap.SEA_Y;
+        if (above < 0 || above > 130) return;
+        int cell = 26, cx = (int) Math.floor((v.x - drift) / cell), cz = (int) Math.floor(v.z / cell);
+        for (int i = -5; i <= 5; i++)
+            for (int j = -5; j <= 5; j++) {
+                long h = ((cx + i) * 73856093L ^ (cz + j) * 19349663L) * 0x9E3779B97F4A7C15L;
+                if ((h >>> 60) < 5) continue;
+                double x = (cx + i + (h >>> 8 & 255) / 255.0) * cell + drift - v.x, z = (cz + j + (h >>> 16 & 255) / 255.0) * cell - v.z, y = AbyssMap.SEA_Y + 1.5 + (h >>> 24 & 3) - v.y;
+                double d = Math.sqrt(x * x + y * y + z * z);
+                float a = (float) (Math.clamp((d - 16) / 30, 0, 1) * Math.clamp((cell * 5 - d) / 50, 0, 1) * (0.05 + 0.02 * Math.sin(time * 0.01 + (h >>> 32 & 63)))) * veil;
+                if (a > 0.003) halo(pose, out, x, y, z, 14 + (h >>> 40 & 7), 118, 134, 146, a);
+            }
+    }
+
+    private static List<Vec3> graves = List.of();
     private static List<AbyssMap.Star> stars = List.of();
     private static List<Vec3> lamps = List.of();
     private static AbyssMap lookedOn;
@@ -107,7 +157,9 @@ public final class AbyssSky {
         lookedAt = cell;
         double r = SEEN + 32, l = LAMP + 32;
         stars = map.stars(slab, v.x - r, v.y - r, v.z - r, v.x + r, v.y + r, v.z + r);
-        lamps = map.islands(slab, v.x - l, v.z - l, v.x + l, v.z + l, v.y - l, v.y + l).stream().filter(i -> i.kind() == AbyssMap.Kind.CAMP)
+        var near = map.islands(slab, v.x - l, v.z - l, v.x + l, v.z + l, v.y - l, v.y + l);
+        graves = near.stream().filter(i -> i.kind() == AbyssMap.Kind.GRAVEYARD).map(i -> new Vec3(i.x(), i.y(), i.z())).toList();
+        lamps = near.stream().filter(i -> i.kind() == AbyssMap.Kind.CAMP)
                 .map(i -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1.5, Math.floor(i.z()) + 0.5)).toList();
     }
 

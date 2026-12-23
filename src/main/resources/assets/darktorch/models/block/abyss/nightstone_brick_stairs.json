@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/stairs",
+ "textures": {
+  "bottom": "darktorch:block/abyss/nightstone_bricks",
+  "top": "darktorch:block/abyss/nightstone_bricks",
+  "side": "darktorch:block/abyss/nightstone_bricks"
+ }
+}

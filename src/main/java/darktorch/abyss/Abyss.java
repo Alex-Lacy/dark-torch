@@ -56,6 +56,7 @@ public final class Abyss {
         GENERATORS.register(modBus);
         BIOMES.register(modBus);
         darktorch.abyss.mob.ChokmahMobs.register(modBus);
+        darktorch.abyss.mob.BinahMobs.register(modBus);
         AbyssBlocks.register(modBus);
         modBus.addListener(AbyssNet::payloads);
         gameBus.addListener(AbyssNet::login);
@@ -63,6 +64,10 @@ public final class Abyss {
         gameBus.addListener(Abyss::tick);
         gameBus.addListener(Abyss::commands);
         gameBus.addListener(GateBlock::use);
+        gameBus.addListener((net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) -> Graves.died(e.getEntity()));
+        gameBus.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Load e) -> {
+            if (e.getLevel() instanceof ServerLevel level && level.dimension() == LEVEL) Graves.loaded(level, e.getChunk().getPos());
+        });
         gameBus.addListener(Abyss::noBreaking);
         gameBus.addListener(Abyss::noPlacing);
         gameBus.addListener(Abyss::levelLoad);
@@ -155,7 +160,7 @@ public final class Abyss {
         int slab = Slabs.slabAt(fx, fz);
         int to = Slabs.crossesDown(slab, e.getY()) ? slab + 1 : slab - 1;
         if (to >= AbyssMap.FLOORS) {
-            // Nothing is built below here yet: the cloud under the last floor is the cloud above it.
+            // Nothing is built below the last floor yet, so whatever gets through the seabed comes round again.
             ticket(level, e, slab);
             e.teleport(new TeleportTransition(level, e.position().add(0, Slabs.period(slab), 0), Vec3.ZERO, 0, 0, KEEP, TeleportTransition.DO_NOTHING));
             AbyssRules.turnedBack(e);

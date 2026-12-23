@@ -13,6 +13,7 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.ColoredFallingBlock;
 import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.IronBarsBlock;
@@ -94,6 +95,38 @@ public final class AbyssBlocks {
     public static final DeferredBlock<CometThistleBlock> COMET_THISTLE = block("comet_thistle", CometThistleBlock::new, p -> plant(p, MapColor.STONE).sound(SoundType.AZALEA).offsetType(BlockBehaviour.OffsetType.XZ));
     public static final DeferredBlock<AbyssPlantBlock> CINDER_BLOOM = block("cinder_bloom", AbyssPlantBlock::new, p -> plant(p, MapColor.COLOR_BLACK).sound(SoundType.GLASS));
 
+    // ---- Binah ----
+
+    public static final DeferredBlock<Block> NIGHTSTONE = stone("nightstone", MapColor.COLOR_BLACK, 1.8f, SoundType.DEEPSLATE), POLISHED_NIGHTSTONE = stone("polished_nightstone", MapColor.COLOR_BLACK, 1.8f, SoundType.DEEPSLATE),
+            NIGHTSTONE_BRICKS = stone("nightstone_bricks", MapColor.COLOR_BLACK, 1.8f, SoundType.DEEPSLATE_BRICKS), CRACKED_NIGHTSTONE_BRICKS = stone("cracked_nightstone_bricks", MapColor.COLOR_BLACK, 1.8f, SoundType.DEEPSLATE_BRICKS);
+    static {
+        family("nightstone", NIGHTSTONE, true);
+        family("nightstone_brick", NIGHTSTONE_BRICKS, true);
+    }
+    public static final DeferredBlock<RotatedPillarBlock> NIGHTSTONE_PILLAR = block("nightstone_pillar", RotatedPillarBlock::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(1.8f, 7.2f).requiresCorrectToolForDrops().sound(SoundType.DEEPSLATE));
+    public static final DeferredBlock<ColoredFallingBlock> BLACK_SAND = block("black_sand", p -> new ColoredFallingBlock(new net.minecraft.util.ColorRGBA(0xFF17181C), p), p -> p.mapColor(MapColor.COLOR_BLACK).strength(0.5f).sound(SoundType.SAND));
+    public static final DeferredBlock<TransparentBlock> DARK_GLASS = glass("dark_glass");
+    public static final DeferredBlock<Block> GRAVESOIL = block("gravesoil", Block::new, p -> p.mapColor(MapColor.TERRACOTTA_BLACK).strength(0.2f).sound(SoundType.ROOTED_DIRT));
+    public static final DeferredBlock<BuriedBonesBlock> BURIED_BONES = block("buried_bones", BuriedBonesBlock::new, p -> p.mapColor(MapColor.TERRACOTTA_BLACK).strength(0.7f).sound(SoundType.BONE_BLOCK));
+    public static final DeferredBlock<HeadstoneBlock> HEADSTONE = block("headstone", HeadstoneBlock::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(1.8f, 7.2f).requiresCorrectToolForDrops().sound(SoundType.DEEPSLATE).noOcclusion());
+    public static final DeferredItem<Item> OBOL = item("obol", p -> p.fireResistant());
+    public static final DeferredBlock<Block> MARAHSTONE = stone("marahstone", MapColor.WARPED_NYLIUM, 1.5f, SoundType.STONE), MARAHSTONE_BRICKS = stone("marahstone_bricks", MapColor.WARPED_NYLIUM, 1.5f, SoundType.STONE),
+            DARK_MARAHSTONE = stone("dark_marahstone", MapColor.WARPED_NYLIUM, 1.5f, SoundType.STONE);
+    static { family("marahstone", MARAHSTONE, true); }
+    /** It glows, and like everything that glows here it lights nothing. */
+    public static final DeferredBlock<Block> MARAH_LAMP = block("marah_lamp", Block::new, p -> p.mapColor(MapColor.WARPED_NYLIUM).strength(0.4f).sound(SoundType.GLASS));
+    public static final DeferredBlock<net.minecraft.world.level.block.IronBarsBlock> MOURNING_IRON_FENCE = block("mourning_iron_fence", net.minecraft.world.level.block.IronBarsBlock::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(5f, 6f).requiresCorrectToolForDrops().sound(SoundType.IRON).noOcclusion());
+    public static final DeferredBlock<RotatedPillarBlock> EBONWOOD_LOG = log("ebonwood_log", MapColor.COLOR_BLACK), STRIPPED_EBONWOOD_LOG = log("stripped_ebonwood_log", MapColor.COLOR_BLACK);
+    public static final DeferredBlock<Block> EBONWOOD_PLANKS = planks("ebonwood", MapColor.COLOR_BLACK);
+    public static final DeferredBlock<StrandsBlock> WEEPING_STRANDS = block("weeping_strands", StrandsBlock::new, p -> plant(p, MapColor.COLOR_BLACK).sound(SoundType.WEEPING_VINES));
+    /** The flower of the underworld's meadows. It grows only on graves. */
+    public static final DeferredBlock<AbyssPlantBlock> ASPHODEL = block("asphodel", AbyssPlantBlock::new, p -> plant(p, MapColor.SNOW).sound(SoundType.GRASS));
+    /** She never moves but to turn her head. Nothing hurts her. */
+    public static final DeferredBlock<MournerBlock> MOURNER = block("mourner", MournerBlock::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(-1f, 3600000f).noLootTable().noOcclusion().pushReaction(PushReaction.IMMOVEABLE).sound(SoundType.WOOL));
+    /** The floor of the Great Sea, which nothing goes through. */
+    public static final DeferredBlock<Block> SEABED = bare("seabed", Block::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(-1f, 3600000f).noLootTable().sound(SoundType.SAND));
+    static { HeavyWater.init(); }
+
     // ---- The veil, and camps ----
 
     /** Bark that can be climbed, where a trunk passes through a veil. Never mined, by anyone. */
@@ -108,6 +141,8 @@ public final class AbyssBlocks {
     public static final DeferredBlock<GateBlock.SetCore> SET_CORE = bare("set_angel_core", GateBlock.SetCore::new, p -> p.mapColor(MapColor.GOLD).strength(0.5f).noOcclusion().lightLevel(s -> 9).pushReaction(PushReaction.IMMOVEABLE).sound(SoundType.AMETHYST));
     public static final DeferredBlock<GateBlock> GATE = bare("abyss_gate", GateBlock::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(-1f, 3600000f).noLootTable().noCollision().noOcclusion().pushReaction(PushReaction.IMMOVEABLE));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GateBlock.Opening>> GATE_ENTITY = BLOCK_ENTITIES.register("abyss_gate", () -> new BlockEntityType<>(GateBlock.Opening::new, GATE.get()));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MournerBlock.Watcher>> MOURNER_ENTITY = BLOCK_ENTITIES.register("mourner", () -> new BlockEntityType<>(MournerBlock.Watcher::new, MOURNER.get()));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WheelEyeBlock.Eye>> WHEEL_EYE_ENTITY = BLOCK_ENTITIES.register("wheel_eye",
             () -> new BlockEntityType<>(WheelEyeBlock.Eye::new, WHEEL_EYE.get()));
@@ -130,6 +165,10 @@ public final class AbyssBlocks {
     }
 
     // ---- Shorthand ----
+
+    static DeferredBlock<HeavyWater.Pool> heavyWater(Function<BlockBehaviour.Properties, HeavyWater.Pool> make) {
+        return BLOCKS.register("heavy_water", key -> make.apply(BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.WATER).setId(ResourceKey.create(Registries.BLOCK, key)).lightLevel(s -> 0).mapColor(MapColor.COLOR_BLACK)));
+    }
 
     private static <B extends Block> DeferredBlock<B> bare(String id, Function<BlockBehaviour.Properties, B> make, UnaryOperator<BlockBehaviour.Properties> with) {
         return BLOCKS.register(id, key -> make.apply(with.apply(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, key)))));

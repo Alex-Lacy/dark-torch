@@ -302,7 +302,7 @@ for g in ('ashglass', 'star_glass'):
     cube(g)
     drops(g, {'type': 'minecraft:item', 'name': NS + g, 'condition': SILK}, False)
 
-for s in ('crownstone', 'sagestone'):
+for s in ('crownstone', 'sagestone', 'nightstone'):
     cube(s, tool=pickaxe)
     for made, frm in ((f'polished_{s}', s), (f'{s}_bricks', f'polished_{s}')):
         cube(made, tool=pickaxe)
@@ -429,6 +429,105 @@ named('vigil_lamp')
 for i in ('ash', 'star_speck'):
     flat(i, NS + 'item/abyss/' + i)
     names[f'item.darktorch.{i}'] = title(i)
+
+# ---- Binah ----
+
+cube('cracked_nightstone_bricks', tool=pickaxe)
+smelt('nightstone_bricks', 'cracked_nightstone_bricks')
+column('nightstone_pillar', 'nightstone_pillar', 'nightstone_pillar_top', tool=pickaxe)
+cut('nightstone', 'nightstone_pillar')
+cube('black_sand', tool=shovel)
+tag('block/sand', NS + 'black_sand')
+smelt('black_sand', 'dark_glass')
+cube('dark_glass')
+drops('dark_glass', {'type': 'minecraft:item', 'name': NS + 'dark_glass', 'condition': SILK}, False)
+cube('gravesoil', tool=shovel)
+cube('seabed', drop=False)
+(A / 'items/seabed.json').unlink()
+state('heavy_water', {'variants': {'': {'model': model('heavy_water', {'textures': {'particle': NS + 'block/heavy_water_still'}})}}})
+names['block.darktorch.heavy_water'] = 'Heavy Water'
+cube('buried_bones', drop=False, tool=shovel)
+GEAR = [{'type': 'minecraft:item', 'name': 'minecraft:' + g, 'weight': w, 'modifier': {'type': 'minecraft:set_damage', 'damage': {'type': 'minecraft:uniform', 'min': 0.05, 'max': 0.45}}}
+        for g, w in (('leather_helmet', 3), ('leather_chestplate', 3), ('leather_leggings', 3), ('leather_boots', 3), ('iron_helmet', 2), ('iron_chestplate', 1), ('iron_leggings', 1), ('iron_boots', 2), ('iron_sword', 3), ('iron_shovel', 2), ('bow', 2))]
+CHANCE = lambda c: {'type': 'minecraft:random_chance', 'chance': c}
+write(D / 'loot_table/blocks/buried_bones.json', {'type': 'minecraft:block', 'random_sequence': NS + 'blocks/buried_bones', 'pools': [
+    {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'minecraft:bone', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 1, 'max': 4}}}]},
+    {'rolls': 1, 'condition': CHANCE(0.3), 'entries': [{'type': 'minecraft:item', 'name': NS + 'obol', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 1, 'max': 2}}}]},
+    {'rolls': 1, 'condition': CHANCE(0.2), 'entries': GEAR},
+    {'rolls': 1, 'condition': CHANCE(0.02), 'entries': [{'type': 'minecraft:item', 'name': NS + 'heart_scarab'}, {'type': 'minecraft:item', 'name': NS + 'mourners_veil'}]}]})
+flat('obol', NS + 'item/abyss/obol')
+names['item.darktorch.obol'] = 'Obol'
+
+
+def slabs_of(boxes):
+    """Boxes cut from the headstone's face, each showing the part of the texture it covers."""
+    out = []
+    for frm, to in boxes:
+        uv = lambda a, b: [a, 16 - to[1] if to[1] <= 16 else 0, b, min(16, 16 - frm[1])]
+        out.append({'from': frm, 'to': to, 'faces': {f: {'texture': '#all', 'uv': uv(frm[0], to[0]) if f in ('north', 'south') else uv(frm[2], to[2]) if f in ('east', 'west') else [frm[0], frm[2], to[0], to[2]]} for f in FACES}})
+    return out
+
+
+SHAPES = [slabs_of([([2, 0, 6], [14, 12, 10]), ([3, 12, 6], [13, 14, 10]), ([5, 14, 6], [11, 15, 10])]),
+          slabs_of([([4, 0, 5], [12, 2, 11]), ([6.5, 2, 6.5], [9.5, 16, 9.5]), ([3, 9, 6.5], [13, 12, 9.5])]),
+          slabs_of([([4, 0, 4], [12, 3, 12]), ([5, 3, 5], [11, 13, 11]), ([6, 13, 6], [10, 15, 10]), ([7, 15, 7], [9, 16, 9])]),
+          slabs_of([([2, -1, 6], [14, 11, 10]), ([3, 11, 6], [13, 13, 10]), ([5, 13, 6], [11, 14, 10])])]
+for e in SHAPES[3]:
+    e['rotation'] = {'origin': [8, 0, 8], 'axis': 'z', 'angle': 22.5 / 2.5}
+stones = [model(f'headstone_{i}', {'parent': MC + 'block', 'textures': {'particle': TEX + 'headstone', 'all': TEX + 'headstone'}, 'elements': els}) for i, els in enumerate(SHAPES)]
+state('headstone', {'variants': {f'facing={f},shape={i}': {'model': m, **({'y': y} if y else {})} for i, m in enumerate(stones) for f, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270))}})
+item('headstone', stones[0])
+named('headstone', pickaxe)
+drops('headstone')
+cube('marahstone', tool=pickaxe)
+cube('marahstone_bricks', tool=pickaxe)
+shaped('marahstone_bricks', NS + 'marahstone_bricks', 4, ['##', '##'], {'#': NS + 'marahstone'})
+cut('marahstone', 'marahstone_bricks')
+cube('dark_marahstone', tool=pickaxe)
+cut('marahstone', 'dark_marahstone')
+family('marahstone', 'marahstone', pickaxe)
+cube('marah_lamp', glow='marah_lamp_glow')
+IRON = TEX + 'mourning_iron_fence'
+rail = lambda name, frm, to, faces: model(name, {'ambientocclusion': False, 'render_type': 'minecraft:cutout', 'textures': {'particle': IRON, 'bars': IRON}, 'elements': [{'from': frm, 'to': to, 'faces': {f: {'uv': uv, 'texture': '#bars'} for f, uv in faces.items()}}]})
+side = rail('mourning_iron_fence_side', [8, 0, 0], [8, 16, 8], {'west': [0, 0, 8, 16], 'east': [8, 0, 0, 16]})
+far = rail('mourning_iron_fence_far', [8, 0, 8], [8, 16, 16], {'west': [8, 0, 16, 16], 'east': [16, 0, 8, 16]})
+post = rail('mourning_iron_fence_post', [7, 0, 7], [9, 16, 9], {f: [5, 0, 7, 16] for f in ('north', 'south', 'east', 'west')})
+state('mourning_iron_fence', {'multipart': [{'when': {f: 'false' for f in ('north', 'south', 'east', 'west')}, 'apply': {'model': post}},
+      {'when': {'north': 'true'}, 'apply': {'model': side}}, {'when': {'east': 'true'}, 'apply': {'model': side, 'y': 90}}, {'when': {'south': 'true'}, 'apply': {'model': far}}, {'when': {'west': 'true'}, 'apply': {'model': far, 'y': 90}}]})
+flat('mourning_iron_fence', IRON)
+named('mourning_iron_fence', pickaxe)
+drops('mourning_iron_fence')
+column('ebonwood_log', 'ebonwood_log', 'ebonwood_log_top', tool=axe)
+column('stripped_ebonwood_log', 'stripped_ebonwood_log', 'stripped_ebonwood_log_top', tool=axe)
+tag('block/logs', NS + 'stripped_ebonwood_log')
+write(D / 'tags/item/ebonwood_logs.json', {'values': [NS + 'ebonwood_log', NS + 'stripped_ebonwood_log']})
+wood('ebonwood')
+plant('weeping_strands')
+drops('weeping_strands')
+plant('asphodel', 'asphodel_glow')
+drops('asphodel')
+state('mourner', {'variants': {'': {'model': model('mourner', {'textures': {'particle': TEX + 'black_sand'}})}}})
+item('mourner', stones[2])
+names['block.darktorch.mourner'] = 'Mourner'
+
+for mob, base in (('shrouded_zombie', 'zombie'), ('shrouded_drowned', 'drowned'), ('shrouded_skeleton', 'skeleton'), ('shroud', 'phantom')):
+    names[f'entity.darktorch.{mob}'] = title(mob)
+    names[f'item.darktorch.{mob}_spawn_egg'] = title(mob) + ' Spawn Egg'
+    item(mob + '_spawn_egg', f'minecraft:item/{base}_spawn_egg')
+    write(D / f'loot_table/entities/{mob}.json', {'type': 'minecraft:entity', 'random_sequence': f'{NS}entities/{mob}', 'pools': [
+        {'rolls': 1, 'entries': [{'type': 'minecraft:loot_table', 'value': f'minecraft:entities/{base}'}]},
+        {'rolls': 1, 'condition': {'type': 'minecraft:all_of', 'terms': [{'type': 'minecraft:killed_by_player'}, CHANCE(0.02)]}, 'entries': [{'type': 'minecraft:item', 'name': NS + 'mourners_veil'}]}]})
+
+EPITAPHS = ['Gone down.', 'She said she would be back by supper.', 'Here lies the lamp-bearer. The lamp was not found.', 'He counted the stars and lost count.', 'Rest. It is allowed here.',
+            'A mother. A daughter. A mother.', 'He asked what was at the bottom.', 'Two coins, paid.', 'Nobody knew his name, so we gave him this stone instead.', 'Loved. Late, but loved.',
+            'She went ahead to look.', 'The rope was long enough. The knot was not.', 'He would not take the wings off.', 'Do not wake him. He walked a long way.', 'Remembered by the one who cut this.',
+            'It was dark, and then it was not.', 'They fell together, so they lie together.', 'He told us it was only water.', 'The seventh to try.', 'Still here.', 'Her hands were always cold.',
+            'We dug this one for a stranger.', 'Out of his depth.', 'He heard someone weeping, and went to help.', 'Leave him his coins.', 'She sat down for a moment.', 'Unfinished', 'The rain never came, but the flowers did.']
+for n, text in enumerate(EPITAPHS):
+    names[f'epitaph.darktorch.{n}'] = text
+names['epitaph.darktorch.blank'] = 'Nothing is carved here yet.'
+names['epitaph.darktorch.player'] = '%s, who died in %s'
+
 
 # The vanilla mining tags are written by dark_assets.py, which takes these in.
 for tool, blocks in (('pickaxe', pickaxe), ('shovel', shovel), ('axe', axe)):
@@ -575,7 +674,17 @@ chest('chokmah_camp', pool((2, 4), loot('minecraft:bread', 6, 2, 5), loot('minec
       pool((1, 2), NOTHING | {'weight': 5}, loot(NS + 'grey_owls_pinion', 4, 1, 3), loot(NS + 'star_chart', 3), loot(NS + 'ariadnes_thread', 3), loot(NS + 'empedocles_sandal', 2)))
 chest('chokmah_camp_barrel', pool((1, 3), loot(NS + 'starwood_planks', 4, 4, 12), loot('minecraft:string', 3, 1, 4), loot('minecraft:rotten_flesh', 3, 1, 4), loot('minecraft:glass_bottle', 2, 1, 2)))
 
-names |= {'itemGroup.darktorch.abyss': 'Dark Torch: the Abyss', 'biome.darktorch.keter': 'Keter, the Broken Crown', 'biome.darktorch.chokmah': 'Chokmah, the Scattered Stars',
+# Binah's chests lean toward the enchantments of water.
+WET = {'type': 'minecraft:item', 'name': 'minecraft:book', 'weight': 5, 'modifier': {'type': 'minecraft:enchant_randomly', 'options': ['minecraft:' + e for e in ('respiration', 'aqua_affinity', 'depth_strider', 'luck_of_the_sea', 'lure', 'riptide', 'loyalty', 'channeling', 'impaling', 'frost_walker')]}}
+OLD = [loot('minecraft:bone', 5, 2, 6), loot(NS + 'obol', 5, 1, 3), loot('minecraft:gold_ingot', 3, 1, 4), loot('minecraft:saddle', 1), loot('minecraft:name_tag', 1), loot('minecraft:lead', 2), loot('minecraft:iron_ingot', 3, 2, 6)]
+chest('binah_mausoleum', pool((3, 5), *OLD), pool(1, WET, {**NOTHING, 'weight': 3}), {**pool(1, {'type': 'minecraft:item', 'name': NS + 'mourners_veil'}, {'type': 'minecraft:item', 'name': NS + 'heart_scarab'}), 'condition': CHANCE(0.2)})
+chest('binah_barrow', pool((4, 7), *OLD, loot(NS + 'obol', 6, 2, 5), loot('minecraft:diamond', 1)), pool((1, 2), WET), {**pool(1, {'type': 'minecraft:item', 'name': NS + 'mothers_tear', **CLAIM}), 'condition': CHANCE(0.12)},
+      {**pool(1, {'type': 'minecraft:item', 'name': NS + 'mourners_veil'}, {'type': 'minecraft:item', 'name': NS + 'heart_scarab'}), 'condition': CHANCE(0.35)})
+chest('binah_camp', pool((2, 4), loot('minecraft:bread', 6, 2, 5), loot('minecraft:dried_kelp', 4, 2, 6), loot('minecraft:cooked_cod', 4, 1, 4)), pool((1, 3), loot('minecraft:arrow', 5, 6, 16), loot('minecraft:bone', 3, 1, 4), loot('minecraft:string', 3, 1, 4)),
+      pool(1, loot(NS + 'obol', 2, 1, 2), {**WET, 'weight': 1}, loot(NS + 'page_of_raziel', 1), {**NOTHING, 'weight': 5}))
+chest('binah_camp_barrel', pool((1, 3), loot(NS + 'ebonwood_planks', 4, 4, 12), loot('minecraft:string', 3, 1, 4), loot('minecraft:rotten_flesh', 3, 1, 4), loot('minecraft:glass_bottle', 2, 1, 2)))
+names |= {'itemGroup.darktorch.abyss': 'Dark Torch: the Abyss', 'biome.darktorch.keter': 'Keter, the Broken Crown', 'biome.darktorch.chokmah': 'Chokmah, the Scattered Stars', 'biome.darktorch.binah': 'Binah, the Black Sea', 'relic.darktorch.floor.binah': 'Binah',
+          'advancement.darktorch.black_sea': 'The Black Sea', 'advancement.darktorch.black_sea.description': 'Fall through the second veil, to where the dead are',
           'message.darktorch.abyss.going_home': 'The ring is lifting you home.',
           'item.darktorch.divine_wings.worn': 'Worn on the back, over armour',
           'advancement.darktorch.broken_crown': 'The Broken Crown', 'advancement.darktorch.broken_crown.description': 'Fall into the Abyss. This is only the top of it',
@@ -594,7 +703,7 @@ print(len(names), 'names,', len(pickaxe) + len(shovel) + len(axe), 'minable bloc
 # ---- Reaching each floor ----
 
 above = 'wheels_within_wheels'
-for floor, icon in (('broken_crown', 'halo_stone'), ('scattered_stars', 'starry_sagestone')):
+for floor, icon in (('broken_crown', 'halo_stone'), ('scattered_stars', 'starry_sagestone'), ('black_sea', 'headstone')):
     write(D / f'advancement/{floor}.json', {'parent': NS + above, 'display': {'icon': {'id': NS + icon}, 'title': {'translate': 'advancement.darktorch.' + floor},
           'description': {'translate': 'advancement.darktorch.' + floor + '.description'}, 'frame': 'task', 'show_toast': True, 'announce_to_chat': True, 'hidden': True},
           'criteria': {'reached': {'trigger': 'minecraft:impossible'}}})

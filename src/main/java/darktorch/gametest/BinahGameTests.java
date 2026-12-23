@@ -1,0 +1,76 @@
+package darktorch.gametest;
+
+import darktorch.DarkTorchMod;
+import darktorch.abyss.AbyssBlocks;
+import darktorch.abyss.HeavyWater;
+import darktorch.abyss.mob.BinahMobs;
+import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.TestData;
+import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+import net.minecraft.network.chat.Component;
+import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+
+/** What Binah's water and its dead do. */
+@EventBusSubscriber(modid = DarkTorchMod.MODID)
+final class BinahGameTests {
+    private BinahGameTests() {}
+
+    @SubscribeEvent
+    static void onRegister(RegisterGameTestsEvent event) {
+        // A development client can't be sent these; see DarkTorchGameTests.
+        if (!System.getProperty("neoforge.enabledGameTestNamespaces", "").contains(DarkTorchMod.MODID)) return;
+        Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("binah"));
+        add(event, env, "heavy_water_sinks", BinahGameTests::sinks);
+        add(event, env, "headstones_stand", BinahGameTests::stands);
+    }
+
+    private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
+        String id = "binah_" + name;
+        event.registerTest(DarkTorchMod.id(id), new DarkTorchGameTests.Instance(new TestData<>(
+                env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 200, 0, true, Rotation.NONE, false, 1, 1, false, 8), id, body));
+    }
+
+    private static void check(GameTestHelper helper, boolean ok, String message) {
+        if (!ok) throw helper.assertionException(Component.literal(message));
+    }
+
+    /** A pig swims up in water. In this it goes to the bottom and stays there. */
+    private static void sinks(GameTestHelper helper) {
+        for (int y = 0; y <= 6; y++)
+            for (int x = 0; x <= 2; x++)
+                for (int z = 0; z <= 2; z++) helper.setBlock(new BlockPos(x, y, z), y > 0 && x == 1 && z == 1 ? HeavyWater.BLOCK.get() : Blocks.GLASS);
+        var pig = helper.spawn(EntityTypes.PIG, new BlockPos(1, 5, 1));
+        double top = pig.getY();
+        helper.runAfterDelay(60, () -> {
+            check(helper, top - pig.getY() > 3.5, "Heavy water held something up");
+            check(helper, pig.getAirSupply() < pig.getMaxAirSupply(), "Heavy water could be breathed");
+            helper.succeed();
+        });
+    }
+
+    /** The stones' blocks and the dead load whole: a drop for each, and the right side for Smite. */
+    private static void stands(GameTestHelper helper) {
+        check(helper, new net.minecraft.world.item.ItemStack(AbyssBlocks.HEADSTONE.get()).getItem() != net.minecraft.world.item.Items.AIR, "The headstone has no item");
+        for (var type : java.util.List.of(BinahMobs.ZOMBIE.get(), BinahMobs.DROWNED.get(), BinahMobs.SKELETON.get(), BinahMobs.SHROUD.get())) {
+            var mob = helper.spawn(type, new BlockPos(1, 1, 1));
+            check(helper, mob.is(EntityTypeTags.UNDEAD), type + " isn't undead");
+            var loot = mob.getLootTable();
+            check(helper, loot.isPresent() && helper.getLevel().getServer().reloadableRegistries().getLootTable(loot.get()) != net.minecraft.world.level.storage.loot.LootTable.EMPTY, type + " drops nothing");
+            mob.discard();
+        }
+        for (String id : new String[] {"chests/binah_mausoleum", "chests/binah_barrow", "chests/binah_camp", "chests/binah_camp_barrel", "blocks/buried_bones"})
+            check(helper, helper.getLevel().getServer().reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, DarkTorchMod.id(id)))
+                    != net.minecraft.world.level.storage.loot.LootTable.EMPTY, id + " is empty");
+        helper.succeed();
+    }
+}

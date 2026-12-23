@@ -12,11 +12,13 @@ import java.util.concurrent.ConcurrentHashMap;
  * Positions are virtual x and z (see {@link Slabs}) and the y inside a slab. One floor fills one slab.
  */
 public final class AbyssMap {
-    public static final int KETER = 0, CHOKMAH = 1;
-    /** Floors with terrain of their own. The cloud under the last of them leads nowhere yet. */
-    public static final int FLOORS = 2;
+    public static final int KETER = 0, CHOKMAH = 1, BINAH = 2;
+    /** Floors with terrain of their own. The last of them ends in a sea, and the way over it isn't built yet. */
+    public static final int FLOORS = 3;
+    /** The surface of Binah's Great Sea, and the floor of it, which can't be broken. */
+    public static final int SEA_Y = Slabs.landMinY(BINAH) + 64, SEABED_Y = Slabs.landMinY(BINAH);
 
-    public enum Kind { ISLET, POOL, REMNANT, SHARD_ISLET, ARRIVAL, DUST, STARFIELD, WHEEL, STACKS, CAMP }
+    public enum Kind { ISLET, POOL, REMNANT, SHARD_ISLET, ARRIVAL, DUST, STARFIELD, WHEEL, STACKS, CAMP, NIGHT, TARN, GRAVEYARD, WEEPING, BARROW }
 
     /** An island: its middle (at ground level), its rough radius, how thick it is under the middle, and a hash for its details. */
     public record Island(int slab, double x, double y, double z, double r, double thick, Kind kind, boolean scorched, long hash) {}
@@ -177,6 +179,12 @@ public final class AbyssMap {
             kind = pick < 0.083 ? Kind.SHARD_ISLET : pick < 0.143 ? Kind.REMNANT : pick < 0.183 ? Kind.POOL : Kind.ISLET;
             if (kind == Kind.REMNANT) r = Math.max(r, 14);
             if (kind == Kind.POOL) r = Math.max(r, 12);
+        } else if (slab == BINAH) {
+            r = 11 + 27 * Math.pow(k, 1.3);
+            kind = pick < 0.1 ? Kind.GRAVEYARD : pick < 0.167 ? Kind.WEEPING : pick < 0.192 ? Kind.BARROW : pick < 0.198 ? Kind.CAMP : pick < 0.4 ? Kind.TARN : Kind.NIGHT;
+            if (kind == Kind.GRAVEYARD) r = 38 + 8 * k;
+            if (kind == Kind.BARROW) r = 26 + 10 * k;
+            if (kind == Kind.CAMP || kind == Kind.TARN) r = Math.max(r, 17);
         } else {
             r = 11 + 27 * Math.pow(k, 1.3);
             kind = pick < 0.1 ? Kind.STARFIELD : pick < 0.125 ? Kind.WHEEL : pick < 0.132 ? Kind.STACKS : pick < 0.136 ? Kind.CAMP : Kind.DUST;
@@ -194,6 +202,11 @@ public final class AbyssMap {
         // The arrival island's own cell is centred on the origin's corner; keep its neighbours from burying it.
         if (slab == KETER && row <= 1 && !arrival && x * x + z * z < Math.pow(r + 26, 2)) return null;
         double y = Math.floor(Slabs.LAND_MAX_Y - 24 - row * (double) v - v * 0.5 + (arrival ? 0 : range(h, 5, -slackY, slackY)));
+        if (slab == BINAH && y < SEA_Y + 44) {
+            // The lowest islands stand in the sea like real ones, far enough apart that most of it is open water.
+            if (y < SEA_Y - 40 || kind != Kind.GRAVEYARD && unit(h, 7) > 0.45) return null;
+            y = SEA_Y + 3;
+        }
         double thick = kind == Kind.STARFIELD ? 8 + 7 * unit(h, 6) : r * 2 * range(h, 6, 0.4, 0.8);
         if (y - thick < Slabs.landMinY(slab)) thick = Math.max(4, y - Slabs.landMinY(slab));
         boolean scorched = false;
@@ -220,6 +233,9 @@ public final class AbyssMap {
             case POOL -> 7;
             case CAMP -> 9;
             case STACKS -> 24;
+            case GRAVEYARD -> 25;
+            case BARROW -> 17;
+            case TARN -> 9;
             default -> 0;
         };
     }
@@ -233,7 +249,7 @@ public final class AbyssMap {
         double edge = i.r * (0.74 + 0.5 * noise(i.hash, 40 + dx / i.r * 1.6, 40 + dz / i.r * 1.6)) + (noise(i.hash + 1, x / 5, z / 5) - 0.5) * 3;
         double k = d / Math.max(2, edge);
         if (k >= 1) return null;
-        double roll = i.kind == Kind.STARFIELD || i.kind == Kind.STACKS || i.kind == Kind.ARRIVAL || i.kind == Kind.CAMP ? 1.2 : Math.min(5, i.r * 0.2);
+        double roll = i.kind == Kind.STARFIELD || i.kind == Kind.STACKS || i.kind == Kind.ARRIVAL || i.kind == Kind.CAMP || i.kind == Kind.GRAVEYARD ? 1.2 : Math.min(5, i.r * 0.2);
         double top = i.y + (noise(i.hash + 2, x / 13, z / 13) - 0.5) * 2 * roll - Math.pow(k, 6) * 2;
         // Underneath, an inverted ragged cone: thin at the rim, with spurs hanging where the noise runs high.
         double cone = Math.pow(1 - k, 0.75);
@@ -422,7 +438,7 @@ public final class AbyssMap {
         double girth = first ? 13 : range(h, 3, 10, 22);
         double keterTop = Slabs.depth(0, Slabs.LAND_MAX_Y), keterEnd = keterTop + Slabs.floorDepth(0);
         double top = keterTop + (first ? 90 : range(h, 4, 40, 800));
-        double chokmahTop = Slabs.depth(1, Slabs.LAND_MAX_Y), end = chokmahTop + Slabs.floorDepth(1) + 600;
+        double chokmahTop = Slabs.depth(1, Slabs.LAND_MAX_Y), end = Slabs.depth(BINAH, SEABED_Y) + 20;
         // The trunk: smooth in Keter, long straight runs with sharp corners in Chokmah.
         double d = top, r = girth * 0.8;
         int step = 0;
@@ -444,7 +460,9 @@ public final class AbyssMap {
             }
             out.add(new Wood(x, d, z, r, nx, d + len, nz, nr, TRUNK));
             boolean inVeil = Slabs.cloud(0, Slabs.yAt(0, (long) d)) > 0 && d < chokmahTop + 40;
-            if (step > 1 && !inVeil && (angular || step % 3 == 0)) bough(out, mix(h, step, 1, 2), (x + nx) / 2, d + len / 2, (z + nz) / 2, girth, angular);
+            inVeil |= Math.abs(d + len / 2 - Slabs.seamDepth(1)) < Slabs.VEIL_HALF + 40;
+            boolean weeps = d > Slabs.seamDepth(1), drowned = d + len > Slabs.depth(BINAH, SEA_Y) - 60;
+            if (step > 1 && !inVeil && !drowned && (angular || step % 3 == 0)) bough(out, mix(h, step, 1, 2), (x + nx) / 2, d + len / 2, (z + nz) / 2, girth, angular, weeps);
             x = nx;
             z = nz;
             r = nr;
@@ -472,9 +490,11 @@ public final class AbyssMap {
         return out;
     }
 
-    private static void bough(List<Wood> out, long h, double x, double d, double z, double girth, boolean angular) {
+    private static void bough(List<Wood> out, long h, double x, double d, double z, double girth, boolean angular, boolean weeps) {
         double a = unit(h, 0) * Math.PI * 2, rise = range(h, 1, -0.45, 0.15), r = girth * range(h, 2, 0.2, 0.35);
         int runs = 3 + (int) (unit(h, 3) * 4);
+        // Binah's boughs go out a little way and then sag, further with every length.
+        if (weeps) rise = -0.15;
         for (int s = 0; s < runs; s++) {
             double len = angular ? range(h, 10 + s, 20, 42) : range(h, 10 + s, 12, 22);
             double nx = x + Math.cos(a) * len, nz = z + Math.sin(a) * len, nd = d + rise * len;
@@ -488,10 +508,32 @@ public final class AbyssMap {
             z = nz;
             d = nd;
             r = nr;
+            if (weeps) {
+                a += range(h, 70 + s, -0.4, 0.4);
+                rise += range(h, 80 + s, 0.2, 0.5);
+                continue;
+            }
             // Chokmah's boughs turn at sharp corners, like lines drawn between stars; Keter's only waver.
             a += angular ? (unit(h, 60 + s) < 0.5 ? 1 : -1) * range(h, 70 + s, 0.6, 1.4) : range(h, 70 + s, -0.5, 0.5);
             rise = angular ? range(h, 80 + s, -0.8, 0.5) : rise - 0.12;
         }
+    }
+
+    // ---- What stands in the Great Sea ----
+
+    /** A row of drowned columns: its middle, which way it runs, and how many are left. */
+    public record Colonnade(double x, double z, double angle, int columns, long hash) {}
+
+    private static final int COLONNADE_CELL = 210;
+
+    public List<Colonnade> colonnades(double x0, double z0, double x1, double z1) {
+        List<Colonnade> out = new ArrayList<>();
+        for (long ix = (long) Math.floor((x0 - 60) / COLONNADE_CELL); ix <= (long) Math.floor((x1 + 60) / COLONNADE_CELL); ix++)
+            for (long iz = (long) Math.floor((z0 - 60) / COLONNADE_CELL); iz <= (long) Math.floor((z1 + 60) / COLONNADE_CELL); iz++) {
+                long h = mix(seed, ix, 0x436F6C6FL, iz);
+                if (unit(h, 0) < 0.6) out.add(new Colonnade((ix + range(h, 1, 0.3, 0.7)) * COLONNADE_CELL, (iz + range(h, 2, 0.3, 0.7)) * COLONNADE_CELL, unit(h, 3) * Math.PI, 4 + (int) (unit(h, 4) * 5), h));
+            }
+        return out;
     }
 
     // ---- Vectors ----

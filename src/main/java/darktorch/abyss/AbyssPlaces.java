@@ -12,11 +12,11 @@ final class AbyssPlaces {
 
     /** Remnants in the order AbyssSites picks them by. */
     private static final List<String> REMNANTS = List.of("throne", "doorway", "stair", "table", "colonnade", "casts");
-    static final List<String> NAMES = List.of("throne", "doorway", "stair", "table", "colonnade", "casts", "pool", "shard", "crown", "thorns", "star", "starfield", "scorched", "wheel", "stacks", "camp");
+    static final List<String> NAMES = List.of("throne", "doorway", "stair", "table", "colonnade", "casts", "pool", "shard", "crown", "thorns", "star", "starfield", "scorched", "wheel", "stacks", "camp", "night", "tarn", "graveyard", "weeping", "barrow", "colonnade_drowned", "vigil");
     private static final int REACH = 1600;
 
     static int slabOf(String name) {
-        return NAMES.indexOf(name) <= NAMES.indexOf("thorns") ? AbyssMap.KETER : AbyssMap.CHOKMAH;
+        return NAMES.indexOf(name) <= NAMES.indexOf("thorns") ? AbyssMap.KETER : NAMES.indexOf(name) <= NAMES.indexOf("camp") ? AbyssMap.CHOKMAH : AbyssMap.BINAH;
     }
 
     private static boolean is(AbyssMap.Island i, String name) {
@@ -27,7 +27,8 @@ final class AbyssPlaces {
             case STARFIELD -> name.equals("starfield");
             case WHEEL -> name.equals("wheel");
             case STACKS -> name.equals("stacks");
-            case CAMP -> name.equals("camp");
+            case CAMP -> name.equals(i.slab() == AbyssMap.BINAH ? "vigil" : "camp");
+            case NIGHT, TARN, GRAVEYARD, WEEPING, BARROW -> name.equals(i.kind().name().toLowerCase(java.util.Locale.ROOT));
             case DUST -> i.scorched() && name.equals("scorched");
             default -> false;
         };
@@ -55,6 +56,11 @@ final class AbyssPlaces {
             AbyssMap.Star best = map.nearestStar(slab, x, y, z, REACH);
             return best == null ? null : look(slab, best.x(), best.y(), best.z(), 60, 4);
         }
+        if (name.equals("colonnade_drowned")) {
+            AbyssMap.Colonnade best = null;
+            for (AbyssMap.Colonnade c : map.colonnades(x - 500, z - 500, x + 500, z + 500)) if (best == null || Math.hypot(c.x() - x, c.z() - z) < Math.hypot(best.x() - x, best.z() - z)) best = c;
+            return best == null ? null : look(slab, best.x(), AbyssMap.SEA_Y + 3, best.z(), 34, 8);
+        }
         if (name.equals("crown")) {
             double[] best = null;
             for (AbyssMap.Arc a : map.shards(slab, x - 900, z - 900, x + 900, z + 900, map.islands(slab, x - 900, z - 900, x + 900, z + 900, Slabs.MIN_Y, Slabs.MAX_Y))) {
@@ -74,7 +80,7 @@ final class AbyssPlaces {
                 }
             }
         if (best == null) return null;
-        double back = best.kind() == AbyssMap.Kind.WHEEL ? 34 : best.kind() == AbyssMap.Kind.STACKS || best.kind() == AbyssMap.Kind.STARFIELD || best.kind() == AbyssMap.Kind.SHARD_ISLET ? best.r() : 12;
+        double back = best.kind() == AbyssMap.Kind.WHEEL ? 34 : best.kind() == AbyssMap.Kind.STACKS || best.kind() == AbyssMap.Kind.STARFIELD || best.kind() == AbyssMap.Kind.SHARD_ISLET || best.kind() == AbyssMap.Kind.GRAVEYARD || best.kind() == AbyssMap.Kind.BARROW ? best.r() : 12;
         return look(slab, best.x(), best.y() + 3, best.z(), back, back * 0.35 + 2);
     }
 

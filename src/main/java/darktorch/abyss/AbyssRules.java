@@ -1,6 +1,6 @@
 package darktorch.abyss;
 
-import darktorch.abyss.mob.ChokmahSpawner;
+import darktorch.abyss.mob.AbyssSpawner;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -49,7 +49,10 @@ public final class AbyssRules {
             if (slab == AbyssMap.KETER) ring(level, map, p);
             else if (slab == AbyssMap.CHOKMAH) {
                 if (!p.isCreative()) seeds(level, p);
-                ChokmahSpawner.tick(level, map, p);
+                AbyssSpawner.tick(level, map, p);
+            } else if (slab == AbyssMap.BINAH) {
+                if (level.getGameTime() % 8 == 0) Graves.read(level, p);
+                AbyssSpawner.tick(level, map, p);
             }
         }
         long time = level.getGameTime();
@@ -58,13 +61,13 @@ public final class AbyssRules {
             int slab = slab(e);
             if (slab == AbyssMap.KETER && e instanceof LivingEntity && e.onGround()) prints(level, e);
             else if (slab == AbyssMap.CHOKMAH && time % 10 == 0 && (e instanceof LivingEntity || e instanceof ItemEntity)) burning.add(e);
-            if (slab == AbyssMap.CHOKMAH && time % 5 == 0 && e instanceof Mob m && e instanceof Enemy) ChokmahSpawner.hold(level, map, m);
+            if ((slab == AbyssMap.CHOKMAH || slab == AbyssMap.BINAH) && time % 5 == 0 && e instanceof Mob m && e instanceof Enemy) AbyssSpawner.hold(level, map, m);
         }
         for (Entity e : burning) burn(level, map, e, time);
     }
 
     /** The advancement for reaching each floor. */
-    private static final String[] FLOOR = {"broken_crown", "scattered_stars"};
+    private static final String[] FLOOR = {"broken_crown", "scattered_stars", "black_sea"};
 
     private static void reached(ServerPlayer p, String floor) {
         var advancement = p.level().getServer().getAdvancements().get(darktorch.DarkTorchMod.id(floor));
