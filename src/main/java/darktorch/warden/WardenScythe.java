@@ -44,6 +44,7 @@ public class WardenScythe extends Entity {
     void launch(GraveWarden owner, Vec3 at) {
         this.owner = owner;
         setPos(owner.hand());
+        setYRot(owner.getYRot());
         Vec3 to = at.subtract(position());
         heading = to.lengthSqr() < 0.01 ? Vec3.directionFromRotation(0, owner.getYRot()) : to.normalize();
     }

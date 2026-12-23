@@ -12,6 +12,7 @@ import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.AbstractSkeletonRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -168,7 +169,9 @@ final class GraveWardenRenderer extends MobRenderer<GraveWarden, LivingEntityRen
     @Override protected AABB getBoundingBoxForCulling(GraveWarden warden, float partial) { return super.getBoundingBoxForCulling(warden, partial).inflate(4); }
 
     /** The same scythe, cut from the Warden's model, spinning flat. */
-    static final class Thrown extends EntityRenderer<WardenScythe, EntityRenderState> {
+    static final class Thrown extends EntityRenderer<WardenScythe, Thrown.State> {
+        static final class State extends EntityRenderState { float yaw; }
+
         private static final float TURN = 40;
         private final ModelPart scythe;
 
@@ -179,14 +182,29 @@ final class GraveWardenRenderer extends MobRenderer<GraveWarden, LivingEntityRen
             scythe.setRotation(0, 0, 0);
         }
 
-        @Override public EntityRenderState createRenderState() { return new EntityRenderState(); }
+        @Override public State createRenderState() { return new State(); }
+
+        @Override
+        public void extractRenderState(WardenScythe scythe, State state, float partial) {
+            super.extractRenderState(scythe, state, partial);
+            state.yaw = scythe.getYRot();
+        }
+
+        /** Not until it has left the hand: the hand's own scythe is still drawn for the tick this one appears in. */
+        @Override
+        public boolean shouldRender(WardenScythe scythe, Frustum culler, double x, double y, double z, float partial) {
+            return super.shouldRender(scythe, culler, x, y, z, partial)
+                    && scythe.level().getEntitiesOfClass(GraveWarden.class, scythe.getBoundingBox().inflate(4), w -> w.action() == GraveWarden.THROW && w.armed()).isEmpty();
+        }
+
         @Override protected AABB getBoundingBoxForCulling(WardenScythe scythe, float partial) { return super.getBoundingBoxForCulling(scythe, partial).inflate(2); }
 
         @Override
-        public void submit(EntityRenderState state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
             pose.pushPose();
             pose.translate(0, 0.25, 0);
-            pose.rotateDegrees(Axis.YP, state.ageInTicks * TURN);
+            // Blade first out of the hand.
+            pose.rotateDegrees(Axis.YP, 180 - state.yaw + state.ageInTicks * TURN);
             pose.rotateDegrees(Axis.ZP, 90);
             // Turns about the middle of the pole.
             pose.translate(0, 24 / 16f, 0);
