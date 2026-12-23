@@ -198,6 +198,13 @@ final class GraveWardenGameTests {
                 check(helper, !w.hurtServer(y.level, none, 10) && w.getHealth() == full, none.getMsgId() + " shouldn't hurt it");
             check(helper, w.hurtServer(y.level, s.mobAttack(inside), 10) && w.getHealth() < full, "a blow from inside the fence should land");
             check(helper, w.getDeltaMovement().horizontalDistance() < 0.01, "it can't be knocked back");
+            // Blows with nobody behind them: a dispenser's arrow (even as it lands), and blasts from nowhere or from beyond the fence.
+            var arrow = new net.minecraft.world.entity.projectile.arrow.Arrow(y.level, w.getX(), w.getY() + 1, w.getZ(), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
+            float left = w.getHealth();
+            for (DamageSource none : List.of(s.arrow(arrow, null), s.explosion(null, null), s.badRespawnPointExplosion(y.spot(HALF + 6, 0, 0)), s.explosion(outside, null))) {
+                check(helper, !w.hurtServer(y.level, none, 40) && w.getHealth() == left, none.getMsgId() + " from nobody inside shouldn't hurt it");
+            }
+            check(helper, w.hurtServer(y.level, s.badRespawnPointExplosion(y.spot(4, 0, 0)), 40), "a blast inside the fence should hurt it");
             // Pressed against the inside of a fence, whose middle is half a block past the yard's last whole block.
             inside.setPos(y.spot(HALF + 0.6, 0, 0));
             check(helper, w.inYard(inside), "someone pressed against the fence should still count as inside");

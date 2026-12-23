@@ -39,7 +39,9 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -317,7 +319,7 @@ public class GraveWarden extends Monster {
                     || source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.CRAMMING)) return false;
             Entity attacker = source.getEntity();
             if (attacker == this || attacker instanceof GraveSkeleton) return false;
-            if (attacker != null && !inYard(attacker)) {
+            if (fromOutside(source)) {
                 if (attacker instanceof Player) sound(level, WardenSounds.KNELL.get(), 0.6f, 1.6f);
                 return false;
             }
@@ -325,8 +327,22 @@ public class GraveWarden extends Monster {
         return super.hurtServer(level, source, amount);
     }
 
-    public boolean inYard(Entity e) {
-        return yard == null || AABB.of(yard).inflate(FENCE, 0, FENCE).contains(e.position());
+    /**
+     * Whether a blow came from beyond the fence, or can't be shown not to have: a shot nobody fired (a dispenser's)
+     * doesn't say where it began, nor does a blast with no source.
+     */
+    private boolean fromOutside(DamageSource source) {
+        Entity attacker = source.getEntity(), direct = source.getDirectEntity();
+        if (attacker != null && !inYard(attacker) || direct != null && !inYard(direct)) return true;
+        Vec3 at = source.getSourcePosition();
+        if (at != null && !inYard(at)) return true;
+        return attacker == null && (direct instanceof Projectile || at == null && source.is(DamageTypeTags.IS_EXPLOSION));
+    }
+
+    public boolean inYard(Entity e) { return inYard(e.position()); }
+
+    private boolean inYard(Vec3 p) {
+        return yard == null || AABB.of(yard).inflate(FENCE, 0, FENCE).contains(p);
     }
 
     /** Never outside the fence, whatever moves it. */
@@ -540,9 +556,9 @@ public class GraveWarden extends Monster {
         Vec3 along = forward(), side = new Vec3(-along.z, 0, along.x);
         for (LivingEntity e : victims(level, getBoundingBox().inflate(CHARGE_WIDTH, 0, CHARGE_WIDTH))) {
             if (!struck.add(e.getUUID())) continue;
-            e.hurtServer(level, damageSources().mobAttack(this), CHARGE_DAMAGE);
-            // Thrown aside, to whichever side of the line it stood on.
-            fling(e, side.scale(e.position().subtract(position()).dot(side) < 0 ? -1 : 1), 1.1, 0.45);
+            // Thrown aside, to whichever side of the line it stood on. A shield stops the hurt, not the horse.
+            boolean braced = e.isBlocking();
+            if (e.hurtServer(level, damageSources().mobAttack(this), CHARGE_DAMAGE) || braced) fling(e, side.scale(e.position().subtract(position()).dot(side) < 0 ? -1 : 1), 1.1, 0.45);
         }
         if (!done) return;
         rail = null;
@@ -614,8 +630,7 @@ public class GraveWarden extends Monster {
                 Vec3 to = flat(e.position().subtract(position()));
                 // The half circle in front: nothing beyond its reach, and nothing behind the rider.
                 if (to.length() - e.getBbWidth() / 2 > REAP_REACH || to.dot(along) < 0) continue;
-                e.hurtServer(level, damageSources().mobAttack(this), REAP_DAMAGE);
-                fling(e, to, 0.5, 0.2);
+                if (e.hurtServer(level, damageSources().mobAttack(this), REAP_DAMAGE)) fling(e, to, 0.5, 0.2);
             }
             for (int i = -6; i <= 6; i++) {
                 Vec3 p = position().add(along.yRot(i * Mth.PI / 13).scale(REAP_REACH - 0.3));
@@ -747,9 +762,9 @@ public class GraveWarden extends Monster {
 
     // ---------------------------------------------------------------- helpers
 
-    /** Everything its blows land on: anything alive but itself and its own skeletons. */
+    /** Everything its blows land on: anything alive but itself, its own skeletons and players in creative. Armour stands aren't alive. */
     List<LivingEntity> victims(ServerLevel level, AABB box) {
-        return level.getEntitiesOfClass(LivingEntity.class, box, e -> e != this && e.isAlive() && !e.isSpectator() && !(e instanceof GraveSkeleton));
+        return level.getEntitiesOfClass(LivingEntity.class, box, e -> e != this && e.isAlive() && !e.isSpectator() && !(e instanceof GraveSkeleton) && !(e instanceof ArmorStand) && !(e instanceof Player p && p.isCreative()));
     }
 
     private static void fling(LivingEntity e, Vec3 away, double out, double up) {
