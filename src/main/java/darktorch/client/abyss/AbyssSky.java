@@ -1,0 +1,322 @@
+package darktorch.client.abyss;
+
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import darktorch.DarkTorchMod;
+import darktorch.abyss.AbyssLight;
+import darktorch.abyss.AbyssMap;
+import darktorch.abyss.Slabs;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
+import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
+
+/**
+ * What hangs in the black, drawn rather than built: Chokmah's stars, which can be seen far past the last loaded chunk,
+ * with now and then one falling; and in Keter the broken Crown overhead and the motes that lead you to things.
+ */
+@EventBusSubscriber(modid = DarkTorchMod.MODID, value = Dist.CLIENT)
+public final class AbyssSky {
+    private AbyssSky() {}
+
+    /** Light added to whatever is behind it, with no fog, so a star burns through any distance. */
+    private static final RenderPipeline GLOW_PIPELINE = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET).withLocation(DarkTorchMod.id("pipeline/abyss_glow"))
+            .withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING)).withCull(false).build();
+    private static final RenderType GLOW = RenderType.create("darktorch_abyss_glow", RenderSetup.builder(GLOW_PIPELINE).createRenderSetup());
+    private static final RenderPipeline SOLID_PIPELINE = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET).withLocation(DarkTorchMod.id("pipeline/abyss_star"))
+            .withDepthStencilState(new com.mojang.renderpearl.api.pipeline.DepthStencilState(com.mojang.renderpearl.api.pipeline.CompareOp.GREATER_THAN_OR_EQUAL, true)).withCull(false).build();
+    static final RenderType SOLID = RenderType.create("darktorch_abyss_star", RenderSetup.builder(SOLID_PIPELINE).createRenderSetup());
+
+    /** How far off a star is still drawn, and the distance over which it fades in. */
+    private static final double SEEN = 470;
+
+    @SubscribeEvent
+    public static void pipelines(RegisterRenderPipelinesEvent event) {
+        event.registerPipeline(GLOW_PIPELINE);
+        event.registerPipeline(SOLID_PIPELINE);
+    }
+
+    @SubscribeEvent
+    public static void draw(SubmitCustomGeometryEvent event) {
+        int slab = AbyssSight.slab();
+        AbyssMap map = AbyssLight.client();
+        Minecraft mc = Minecraft.getInstance();
+        if (slab < 0 || map == null) return;
+        Vec3 cam = event.getLevelRenderState().cameraRenderState.pos;
+        float veil = 1 - Slabs.cloud(slab, cam.y);
+        if (veil <= 0) return;
+        double time = mc.level.getGameTime() + mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        Vec3 v = AbyssSight.virtual(cam);
+        if (slab == AbyssMap.KETER) {
+            event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), GLOW, (pose, out) -> {
+                crown(pose, out, veil);
+                motes(pose, out, map, v, time, veil);
+                edges(pose, out, v, time, veil);
+            });
+            return;
+        }
+        if (slab != AbyssMap.CHOKMAH) return;
+        List<AbyssMap.Star> stars = map.stars(slab, v.x - SEEN, v.y - SEEN, v.z - SEEN, v.x + SEEN, v.y + SEEN, v.z + SEEN);
+        event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), SOLID, (pose, out) -> {
+            for (AbyssMap.Star s : stars) ball(pose, out, s, s.x() - v.x, s.y() - v.y, s.z() - v.z, time, veil);
+        });
+        event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), GLOW, (pose, out) -> {
+            for (AbyssMap.Star s : stars) corona(pose, out, s, s.x() - v.x, s.y() - v.y, s.z() - v.z, time, veil);
+            falling(pose, out, time, veil);
+        });
+    }
+
+    // ---- Stars ----
+
+    private static float fade(double d) {
+        return (float) Math.clamp((SEEN - d) / 60, 0, 1);
+    }
+
+    /** The star itself: a slowly turning ball of fire in square cells, hot white in the middle of each and orange between. */
+    private static void ball(PoseStack.Pose pose, VertexConsumer out, AbyssMap.Star s, double x, double y, double z, double time, float veil) {
+        double d = Math.sqrt(x * x + y * y + z * z);
+        float a = fade(d) * veil;
+        if (a <= 0) return;
+        float flare = s.flare(time);
+        double r = s.r() * (1 + flare * 0.25 + Math.sin(time * 0.05 + s.hash() % 100) * 0.015), spin = time * 0.004;
+        int bands = 18, around = 32;
+        for (int i = 0; i < bands; i++) {
+            double p0 = Math.PI * i / bands, p1 = Math.PI * (i + 1) / bands;
+            for (int j = 0; j < around; j++) {
+                double t0 = Math.PI * 2 * j / around + spin, t1 = Math.PI * 2 * (j + 1) / around + spin;
+                // Cells of fire that churn: a different heat in each square, drifting through its neighbours'.
+                double heat = 0.5 + 0.25 * Math.sin(i * 1.7 + j * 0.9 + time * 0.031 + s.hash() % 7) + 0.25 * Math.sin(i * -0.8 + j * 2.3 - time * 0.047);
+                heat = Math.floor(Math.clamp(heat + flare * 0.5, 0, 1) * 5) / 5;
+                int cr = 255, cg = (int) (120 + 128 * heat), cb = (int) (24 + 176 * heat * heat);
+                quad(pose, out, cr, cg, cb, (int) (255 * a),
+                        x + r * Math.sin(p0) * Math.cos(t0), y + r * Math.cos(p0), z + r * Math.sin(p0) * Math.sin(t0),
+                        x + r * Math.sin(p0) * Math.cos(t1), y + r * Math.cos(p0), z + r * Math.sin(p0) * Math.sin(t1),
+                        x + r * Math.sin(p1) * Math.cos(t1), y + r * Math.cos(p1), z + r * Math.sin(p1) * Math.sin(t1),
+                        x + r * Math.sin(p1) * Math.cos(t0), y + r * Math.cos(p1), z + r * Math.sin(p1) * Math.sin(t0));
+            }
+        }
+    }
+
+    /** Its glow, facing you: a tight hot rim, then a wide soft fall-off with slow rays, all of it swelling in a flare. */
+    private static void corona(PoseStack.Pose pose, VertexConsumer out, AbyssMap.Star s, double x, double y, double z, double time, float veil) {
+        double d = Math.sqrt(x * x + y * y + z * z);
+        float a = fade(d) * veil;
+        if (a <= 0 || d < 0.01) return;
+        float flare = s.flare(time);
+        double[] n = {x / d, y / d, z / d}, u = side(n), w = cross(n, u);
+        double r = s.r();
+        // Far off, a star keeps a least size on screen, so it's a point of light and not a speck that flickers out.
+        double least = d * 0.006;
+        r = Math.max(r, least);
+        disc(pose, out, x, y, z, u, w, r * 0.9, r * (1.5 + flare * 0.6), time, s.hash(), 255, 190, 90, 0.75f * a, 0);
+        disc(pose, out, x, y, z, u, w, r * 0.9, r * (3.4 + flare * 5), time, s.hash() + 1, 255, 120, 40, (0.45f + flare * 0.4f) * a, 0.35);
+        disc(pose, out, x, y, z, u, w, r * 0.9, r * (7 + flare * 9), time, s.hash() + 2, 190, 60, 24, (0.2f + flare * 0.25f) * a, 0.2);
+    }
+
+    private static void disc(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, double[] u, double[] w, double r0, double r1, double time, long hash, int cr, int cg, int cb, float a, double rays) {
+        int n = 40;
+        for (int i = 0; i < n; i++) {
+            double t0 = Math.PI * 2 * i / n, t1 = Math.PI * 2 * (i + 1) / n;
+            double k0 = r0 + (r1 - r0) * (1 - rays * ray(i, time, hash)), k1 = r0 + (r1 - r0) * (1 - rays * ray((i + 1) % n, time, hash));
+            double c0 = Math.cos(t0), s0 = Math.sin(t0), c1 = Math.cos(t1), s1 = Math.sin(t1);
+            // Two rings of quads, so the light falls away on a curve and not in a straight line.
+            for (int step = 0; step < 2; step++) {
+                double in = step == 0 ? 0 : 0.35, to = step == 0 ? 0.35 : 1;
+                float ai = step == 0 ? a : a * 0.32f, ao = step == 0 ? a * 0.32f : 0;
+                double i0 = r0 + (k0 - r0) * in, o0 = r0 + (k0 - r0) * to, i1 = r0 + (k1 - r0) * in, o1 = r0 + (k1 - r0) * to;
+                point(pose, out, x, y, z, u, w, c0 * i0, s0 * i0, cr, cg, cb, ai);
+                point(pose, out, x, y, z, u, w, c0 * o0, s0 * o0, cr, cg, cb, ao);
+                point(pose, out, x, y, z, u, w, c1 * o1, s1 * o1, cr, cg, cb, ao);
+                point(pose, out, x, y, z, u, w, c1 * i1, s1 * i1, cr, cg, cb, ai);
+            }
+        }
+    }
+
+    private static double ray(int i, double time, long hash) {
+        return 0.5 + 0.5 * Math.sin(i * 2.4 + time * 0.013 + hash % 13) * Math.sin(i * 0.9 - time * 0.021);
+    }
+
+    /** Every ten seconds or so one falls, far off: a streak that starts bright and dies on the way down. */
+    private static void falling(PoseStack.Pose pose, VertexConsumer out, double time, float veil) {
+        long when = (long) Math.floor(time / 200);
+        double t = (time - when * 200) / 34;
+        if (t >= 1) return;
+        long h = when * 0x9E3779B97F4A7C15L;
+        double a = (h >>> 12 & 0xFFFF) / 65535.0 * Math.PI * 2, up = 60 + (h >>> 30 & 0xFF), across = ((h >>> 40 & 0xFF) / 255.0 - 0.5) * 1.2;
+        double[] at = {Math.cos(a) * 330, up - t * 190, Math.sin(a) * 330}, dir = {-Math.sin(a) * across, -1, Math.cos(a) * across};
+        at[0] += dir[0] * t * 190;
+        at[2] += dir[2] * t * 190;
+        double tail = 46, wide = 0.7;
+        double[] w = {-Math.sin(a) * wide, 0, Math.cos(a) * wide};
+        float k = (float) (Math.sin(Math.min(1, t * 4) * Math.PI / 2) * (1 - t)) * veil;
+        vertex(pose, out, at[0] - w[0], at[1], at[2] - w[2], 235, 240, 255, k);
+        vertex(pose, out, at[0] + w[0], at[1], at[2] + w[2], 235, 240, 255, k);
+        vertex(pose, out, at[0] - dir[0] * tail, at[1] + tail, at[2] - dir[2] * tail, 160, 180, 255, 0);
+        vertex(pose, out, at[0] - dir[0] * tail, at[1] + tail, at[2] - dir[2] * tail, 160, 180, 255, 0);
+    }
+
+    // ---- Keter ----
+
+    /** The Crown itself: one vast ring, tilted and broken, too far up to ever reach. */
+    private static void crown(PoseStack.Pose pose, VertexConsumer out, float veil) {
+        double r = 300, tilt = Math.toRadians(24);
+        int n = 180;
+        for (int band = 0; band < 3; band++) {
+            double in = r - 9 + band * 7, to = in + (band == 1 ? 6 : 1.4);
+            float a = (band == 1 ? 0.16f : 0.42f) * veil;
+            for (int i = 0; i < n; i++) {
+                // Three pieces are left of it, each with a crumbled end.
+                double g = i / (double) n;
+                double keep = g < 0.34 ? 1 : g < 0.42 ? 0 : g < 0.63 ? 1 : g < 0.72 ? 0 : g < 0.93 ? 1 : 0;
+                if (keep == 0 || band == 2 && Math.sin(i * 1.3) * Math.sin(i * 0.37) > 0.35) continue;
+                double t0 = Math.PI * 2 * i / n, t1 = Math.PI * 2 * (i + 1) / n;
+                sky(pose, out, in, t0, tilt, a);
+                sky(pose, out, to, t0, tilt, a);
+                sky(pose, out, to, t1, tilt, a);
+                sky(pose, out, in, t1, tilt, a);
+            }
+        }
+    }
+
+    private static void sky(PoseStack.Pose pose, VertexConsumer out, double r, double t, double tilt, float a) {
+        double x = Math.cos(t) * r, z = Math.sin(t) * r;
+        vertex(pose, out, x * Math.cos(tilt) + 60, 235 + x * Math.sin(tilt), z - 70, 246, 226, 178, a);
+    }
+
+    private static List<AbyssMap.Arc> shards = List.of();
+    private static long shardsAt = Long.MIN_VALUE;
+
+    /** Loose groups of dim points, each drifting toward the nearest halo shard. They part round you and close up again. */
+    private static void motes(PoseStack.Pose pose, VertexConsumer out, AbyssMap map, Vec3 v, double time, float veil) {
+        long cell = (long) Math.floor(v.x / 64) * 73856093L ^ (long) Math.floor(v.z / 64) * 19349663L;
+        if (cell != shardsAt) {
+            shardsAt = cell;
+            shards = map.shards(AbyssMap.KETER, v.x - 230, v.z - 230, v.x + 230, v.z + 230,
+                    map.islands(AbyssMap.KETER, v.x - 230, v.z - 230, v.x + 230, v.z + 230, v.y - 200, v.y + 200));
+        }
+        int size = 28;
+        for (long cx = (long) Math.floor(v.x / size) - 2; cx <= (long) Math.floor(v.x / size) + 2; cx++)
+            for (long cy = (long) Math.floor(v.y / size) - 1; cy <= (long) Math.floor(v.y / size) + 1; cy++)
+                for (long cz = (long) Math.floor(v.z / size) - 2; cz <= (long) Math.floor(v.z / size) + 2; cz++) {
+                    long h = (cx * 341873128712L + cy * 132897987541L + cz * 42317861L) * 0x9E3779B97F4A7C15L;
+                    h ^= h >>> 31;
+                    if ((h & 7) > 2) continue;
+                    // A group lives a minute: it gathers, drifts the way it's drawn, and thins out.
+                    double life = ((time + (h >>> 8 & 1023)) % 1200) / 1200, show = Math.sin(life * Math.PI);
+                    double gx = (cx + 0.5) * size, gy = (cy + 0.5) * size, gz = (cz + 0.5) * size;
+                    AbyssMap.Arc to = null;
+                    double least = 180 * 180;
+                    for (AbyssMap.Arc a : shards) {
+                        double mid = (a.from() + a.to()) / 2, ax = a.x() + a.r() * (a.u()[0] * Math.cos(mid) + a.v()[0] * Math.sin(mid)) - gx,
+                                ay = a.y() + a.r() * (a.u()[1] * Math.cos(mid) + a.v()[1] * Math.sin(mid)) - gy, az = a.z() + a.r() * (a.u()[2] * Math.cos(mid) + a.v()[2] * Math.sin(mid)) - gz;
+                        double d = ax * ax + ay * ay + az * az;
+                        if (d < least) {
+                            least = d;
+                            to = a;
+                        }
+                    }
+                    if (to != null) {
+                        double mid = (to.from() + to.to()) / 2, d = Math.sqrt(least) + 0.01, go = Math.min(d, 26) * life / d;
+                        gx += (to.x() + to.r() * (to.u()[0] * Math.cos(mid) + to.v()[0] * Math.sin(mid)) - gx) * go;
+                        gy += (to.y() + to.r() * (to.u()[1] * Math.cos(mid) + to.v()[1] * Math.sin(mid)) - gy) * go;
+                        gz += (to.z() + to.r() * (to.u()[2] * Math.cos(mid) + to.v()[2] * Math.sin(mid)) - gz) * go;
+                    }
+                    int count = 5 + (int) (h >>> 20 & 7);
+                    for (int k = 0; k < count; k++) {
+                        double p = k * 2.4 + (h >>> 24 & 63), sp = 0.012 + k % 3 * 0.004;
+                        double x = gx + Math.sin(time * sp + p) * (2 + k % 4) - v.x, y = gy + Math.sin(time * sp * 0.7 + p * 1.7) * 2.2 - v.y, z = gz + Math.cos(time * sp * 0.9 + p) * (2 + k % 5) - v.z;
+                        double d = Math.sqrt(x * x + y * y + z * z);
+                        if (d < 6) {
+                            double push = 1 + (6 - d) / Math.max(0.6, d);
+                            x *= push;
+                            y *= push;
+                            z *= push;
+                        }
+                        float a = (float) (show * (0.55 + 0.35 * Math.sin(time * 0.06 + p))) * veil;
+                        sprite(pose, out, x, y, z, 0.05, 250, 244, 225, a);
+                        halo(pose, out, x, y, z, 0.3, 230, 214, 170, a * 0.4f);
+                    }
+                }
+    }
+
+    /** A soft round glow facing you. */
+    private static void halo(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, double r, int cr, int cg, int cb, float a) {
+        double d = Math.sqrt(x * x + y * y + z * z) + 1e-6;
+        double[] n = {x / d, y / d, z / d}, u = side(n), w = cross(n, u);
+        for (int i = 0; i < 8; i += 2) {
+            double t0 = Math.PI * i / 4, t1 = t0 + Math.PI / 4, t2 = t1 + Math.PI / 4;
+            point(pose, out, x, y, z, u, w, 0, 0, cr, cg, cb, a);
+            point(pose, out, x, y, z, u, w, Math.cos(t0) * r, Math.sin(t0) * r, cr, cg, cb, 0);
+            point(pose, out, x, y, z, u, w, Math.cos(t1) * r, Math.sin(t1) * r, cr, cg, cb, 0);
+            point(pose, out, x, y, z, u, w, Math.cos(t2) * r, Math.sin(t2) * r, cr, cg, cb, 0);
+        }
+    }
+
+    /** The gold line along a halo shard's inner edge, which shows long before the shard does. */
+    private static void edges(PoseStack.Pose pose, VertexConsumer out, Vec3 v, double time, float veil) {
+        for (AbyssMap.Arc s : shards) {
+            double r = s.r() - (s.thick() * 0.75 + 0.6) / 2 - 0.12, from = s.from() + 3 / s.r(), to = s.to() - 3 / s.r();
+            int n = Math.max(6, (int) ((to - from) * s.r() / 3));
+            for (int i = 0; i < n; i++) {
+                double t0 = from + (to - from) * i / n, t1 = from + (to - from) * (i + 1) / n, mid = (t0 + t1) / 2;
+                double d = Math.sqrt(Math.pow(on(s, 0, r, mid) - v.x, 2) + Math.pow(on(s, 1, r, mid) - v.y, 2) + Math.pow(on(s, 2, r, mid) - v.z, 2));
+                // Close to, the script itself is enough.
+                float a = (float) (Math.clamp((d - 14) / 40, 0, 1) * Math.clamp((330 - d) / 120, 0, 1) * (0.5 + 0.12 * Math.sin(time * 0.02 + i * 0.35))) * veil;
+                if (a <= 0.004) continue;
+                double wide = Math.max(0.35, d * 0.0035);
+                for (int layer = 0; layer < 2; layer++) {
+                    double h = layer == 0 ? wide : wide * 4;
+                    float al = layer == 0 ? a : a * 0.12f;
+                    for (double[] c : new double[][] {{-h, t0}, {h, t0}, {h, t1}, {-h, t1}})
+                        vertex(pose, out, on(s, 0, r, c[1]) + s.n()[0] * c[0] - v.x, on(s, 1, r, c[1]) + s.n()[1] * c[0] - v.y, on(s, 2, r, c[1]) + s.n()[2] * c[0] - v.z, 255, 212, 120, al);
+                }
+            }
+        }
+    }
+
+    /** One coordinate of a point on an arc's circle. */
+    private static double on(AbyssMap.Arc s, int axis, double r, double t) {
+        return (axis == 0 ? s.x() : axis == 1 ? s.y() : s.z()) + r * (s.u()[axis] * Math.cos(t) + s.v()[axis] * Math.sin(t));
+    }
+
+    /** A small square facing you. */
+    private static void sprite(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, double r, int cr, int cg, int cb, float a) {
+        double d = Math.sqrt(x * x + y * y + z * z) + 1e-6;
+        double[] n = {x / d, y / d, z / d}, u = side(n), w = cross(n, u);
+        for (int[] c : new int[][] {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}}) point(pose, out, x, y, z, u, w, c[0] * r, c[1] * r, cr, cg, cb, a);
+    }
+
+    // ---- Vertices ----
+
+    private static double[] side(double[] n) {
+        double[] u = Math.abs(n[1]) < 0.95 ? new double[] {-n[2], 0, n[0]} : new double[] {0, n[2], -n[1]};
+        double l = Math.sqrt(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]);
+        return new double[] {u[0] / l, u[1] / l, u[2] / l};
+    }
+
+    private static double[] cross(double[] a, double[] b) {
+        return new double[] {a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]};
+    }
+
+    private static void point(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, double[] u, double[] w, double p, double q, int r, int g, int b, float a) {
+        vertex(pose, out, x + u[0] * p + w[0] * q, y + u[1] * p + w[1] * q, z + u[2] * p + w[2] * q, r, g, b, a);
+    }
+
+    private static void vertex(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, int r, int g, int b, float a) {
+        out.addVertex(pose, (float) x, (float) y, (float) z).setColor(r, g, b, Math.clamp((int) (a * 255), 0, 255));
+    }
+
+    private static void quad(PoseStack.Pose pose, VertexConsumer out, int r, int g, int b, int a, double... p) {
+        for (int i = 0; i < 12; i += 3) out.addVertex(pose, (float) p[i], (float) p[i + 1], (float) p[i + 2]).setColor(r, g, b, a);
+    }
+}

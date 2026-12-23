@@ -1,0 +1,30 @@
+{
+ "variants": {
+  "facing=up": {
+   "model": "darktorch:block/abyss/crownwood_thorn"
+  },
+  "facing=down": {
+   "model": "darktorch:block/abyss/crownwood_thorn",
+   "x": 180
+  },
+  "facing=north": {
+   "model": "darktorch:block/abyss/crownwood_thorn",
+   "x": 90
+  },
+  "facing=south": {
+   "model": "darktorch:block/abyss/crownwood_thorn",
+   "x": 90,
+   "y": 180
+  },
+  "facing=west": {
+   "model": "darktorch:block/abyss/crownwood_thorn",
+   "x": 90,
+   "y": 270
+  },
+  "facing=east": {
+   "model": "darktorch:block/abyss/crownwood_thorn",
+   "x": 90,
+   "y": 90
+  }
+ }
+}

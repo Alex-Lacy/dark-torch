@@ -1,0 +1,105 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "darktorch:block/abyss/packed_ash",
+  "all": "darktorch:block/abyss/ash_cast"
+ },
+ "elements": [
+  {
+   "from": [
+    4,
+    0,
+    3
+   ],
+   "to": [
+    7.6,
+    12,
+    7
+   ],
+   "faces": {
+    "down": {
+     "texture": "#all"
+    },
+    "up": {
+     "texture": "#all"
+    },
+    "north": {
+     "texture": "#all"
+    },
+    "south": {
+     "texture": "#all"
+    },
+    "west": {
+     "texture": "#all"
+    },
+    "east": {
+     "texture": "#all"
+    }
+   }
+  },
+  {
+   "from": [
+    8.4,
+    0,
+    8
+   ],
+   "to": [
+    12,
+    12,
+    12
+   ],
+   "faces": {
+    "down": {
+     "texture": "#all"
+    },
+    "up": {
+     "texture": "#all"
+    },
+    "north": {
+     "texture": "#all"
+    },
+    "south": {
+     "texture": "#all"
+    },
+    "west": {
+     "texture": "#all"
+    },
+    "east": {
+     "texture": "#all"
+    }
+   }
+  },
+  {
+   "from": [
+    4,
+    11,
+    5.5
+   ],
+   "to": [
+    12,
+    16,
+    10.5
+   ],
+   "faces": {
+    "down": {
+     "texture": "#all"
+    },
+    "up": {
+     "texture": "#all"
+    },
+    "north": {
+     "texture": "#all"
+    },
+    "south": {
+     "texture": "#all"
+    },
+    "west": {
+     "texture": "#all"
+    },
+    "east": {
+     "texture": "#all"
+    }
+   }
+  }
+ ]
+}

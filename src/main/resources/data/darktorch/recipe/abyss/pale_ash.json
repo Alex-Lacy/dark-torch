@@ -1,0 +1,15 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "##",
+  "##"
+ ],
+ "key": {
+  "#": "darktorch:ash"
+ },
+ "result": {
+  "id": "darktorch:pale_ash",
+  "count": 1
+ }
+}

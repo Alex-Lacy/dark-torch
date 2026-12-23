@@ -1,0 +1,13 @@
+{
+  "type": "darktorch:abyss",
+  "generator": {
+    "type": "darktorch:abyss",
+    "biome_source": {
+      "type": "darktorch:abyss",
+      "floors": [
+        "darktorch:keter",
+        "darktorch:chokmah"
+      ]
+    }
+  }
+}

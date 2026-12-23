@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": "darktorch:packed_ash_bricks",
+ "result": {
+  "id": "darktorch:packed_ash_brick_stairs",
+  "count": 1
+ }
+}

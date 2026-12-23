@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "#  ",
+  "## ",
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:wheelwork"
+ },
+ "result": {
+  "id": "darktorch:wheelwork_stairs",
+  "count": 4
+ }
+}

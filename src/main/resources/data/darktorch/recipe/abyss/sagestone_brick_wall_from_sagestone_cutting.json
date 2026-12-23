@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": "darktorch:sagestone",
+ "result": {
+  "id": "darktorch:sagestone_brick_wall",
+  "count": 1
+ }
+}

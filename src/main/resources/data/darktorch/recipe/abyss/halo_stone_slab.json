@@ -1,0 +1,14 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:halo_stone"
+ },
+ "result": {
+  "id": "darktorch:halo_stone_slab",
+  "count": 6
+ }
+}

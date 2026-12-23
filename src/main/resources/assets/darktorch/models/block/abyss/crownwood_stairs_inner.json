@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/inner_stairs",
+ "textures": {
+  "bottom": "darktorch:block/abyss/crownwood_planks",
+  "top": "darktorch:block/abyss/crownwood_planks",
+  "side": "darktorch:block/abyss/crownwood_planks"
+ }
+}

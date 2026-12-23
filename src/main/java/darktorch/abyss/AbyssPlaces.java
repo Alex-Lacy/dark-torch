@@ -1,0 +1,85 @@
+package darktorch.abyss;
+
+import java.util.List;
+import net.minecraft.world.phys.Vec3;
+
+/** Finds the nearest of something in the Abyss, for the /darktorch abyss goto command. */
+final class AbyssPlaces {
+    private AbyssPlaces() {}
+
+    /** The middle of a place, and somewhere to stand that looks at it (real coordinates). */
+    record Place(Vec3 middle, Vec3 stand, float yaw, float pitch) {}
+
+    /** Remnants in the order AbyssSites picks them by. */
+    private static final List<String> REMNANTS = List.of("throne", "doorway", "stair", "table", "colonnade", "casts");
+    static final List<String> NAMES = List.of("throne", "doorway", "stair", "table", "colonnade", "casts", "pool", "shard", "crown", "thorns", "star", "starfield", "scorched", "wheel", "stacks", "camp");
+    private static final int REACH = 1600;
+
+    static int slabOf(String name) {
+        return NAMES.indexOf(name) <= NAMES.indexOf("thorns") ? AbyssMap.KETER : AbyssMap.CHOKMAH;
+    }
+
+    private static boolean is(AbyssMap.Island i, String name) {
+        return switch (i.kind()) {
+            case REMNANT -> REMNANTS.indexOf(name) == remnant(i);
+            case POOL -> name.equals("pool");
+            case SHARD_ISLET -> name.equals("shard");
+            case STARFIELD -> name.equals("starfield");
+            case WHEEL -> name.equals("wheel");
+            case STACKS -> name.equals("stacks");
+            case CAMP -> name.equals("camp");
+            case DUST -> i.scorched() && name.equals("scorched");
+            default -> false;
+        };
+    }
+
+    /** Which remnant stands on a remnant island. */
+    static int remnant(AbyssMap.Island i) {
+        return (int) (AbyssMap.unit(i.hash(), 60) * REMNANTS.size());
+    }
+
+    static Place find(AbyssMap map, String name, Vec3 from) {
+        if (!NAMES.contains(name)) return null;
+        int slab = slabOf(name), at = Slabs.slabAt((long) Math.floor(from.x), (long) Math.floor(from.z));
+        double x = Slabs.virtualX((long) Math.floor(from.x)), z = Slabs.virtualZ((long) Math.floor(from.z)), y = at == slab ? from.y : Slabs.LAND_MAX_Y;
+        if (name.equals("thorns")) {
+            double[] best = null;
+            for (long tx = -2; tx <= 2; tx++)
+                for (long tz = -2; tz <= 2; tz++) {
+                    double[] c = map.crown((long) Math.floor(x / 1024) + tx, (long) Math.floor(z / 1024) + tz);
+                    if (c != null && (best == null || Math.hypot(c[0] - x, c[2] - z) < Math.hypot(best[0] - x, best[2] - z))) best = c;
+                }
+            return best == null ? null : look(slab, best[0], Slabs.exactDepth(slab, 0) - best[1] + 14, best[2], 52, 16);
+        }
+        if (name.equals("star")) {
+            AbyssMap.Star best = map.nearestStar(slab, x, y, z, REACH);
+            return best == null ? null : look(slab, best.x(), best.y(), best.z(), 60, 4);
+        }
+        if (name.equals("crown")) {
+            double[] best = null;
+            for (AbyssMap.Arc a : map.shards(slab, x - 900, z - 900, x + 900, z + 900, map.islands(slab, x - 900, z - 900, x + 900, z + 900, Slabs.MIN_Y, Slabs.MAX_Y))) {
+                double[] tip = a.upperTip();
+                if (a.crowned() && (best == null || Vec3.ZERO.add(tip[0], tip[1], tip[2]).distanceToSqr(x, y, z) < Vec3.ZERO.add(best[0], best[1], best[2]).distanceToSqr(x, y, z))) best = tip;
+            }
+            return best == null ? null : look(slab, best[0], best[1] + 1, best[2], 4, 2.5);
+        }
+        AbyssMap.Island best = null;
+        double least = Double.MAX_VALUE;
+        for (int reach = 300; reach <= REACH && best == null; reach *= 2)
+            for (AbyssMap.Island i : map.islands(slab, x - reach, z - reach, x + reach, z + reach, Slabs.MIN_Y, Slabs.MAX_Y)) {
+                double d = Math.pow(i.x() - x, 2) + Math.pow(i.y() - y, 2) + Math.pow(i.z() - z, 2);
+                if (is(i, name) && d < least) {
+                    least = d;
+                    best = i;
+                }
+            }
+        if (best == null) return null;
+        double back = best.kind() == AbyssMap.Kind.WHEEL ? 34 : best.kind() == AbyssMap.Kind.STACKS || best.kind() == AbyssMap.Kind.STARFIELD || best.kind() == AbyssMap.Kind.SHARD_ISLET ? best.r() : 12;
+        return look(slab, best.x(), best.y() + 3, best.z(), back, back * 0.35 + 2);
+    }
+
+    private static Place look(int slab, double x, double y, double z, double back, double up) {
+        double dx = Slabs.realX(slab, 0), dz = Slabs.realZ(slab, 0);
+        return new Place(new Vec3(x + dx, y, z + dz), new Vec3(x + dx, y + up, z + dz - back), 0, (float) Math.toDegrees(Math.atan2(up, back)));
+    }
+}

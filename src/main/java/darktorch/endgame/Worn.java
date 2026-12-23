@@ -6,7 +6,7 @@ import net.minecraft.world.item.Item;
 import net.neoforged.fml.ModList;
 
 /**
- * Where the angel gear can be worn: its own armor slot, or (with Curios installed) a Curios slot, the
+ * Where the angel gear can be worn: its own armor slot, or a relic slot (a Curios slot with Curios installed), the
  * halos in "head" and the Divine Wings in "back", which leaves the real helmet and chestplate free.
  */
 public final class Worn {
@@ -18,17 +18,16 @@ public final class Worn {
         return entity.getItemBySlot(slot).is(item) || inCurios(entity, item);
     }
 
-    /** True if the item sits in one of the entity's Curios slots (false without Curios). */
+    /** True if the item sits in one of the entity's Curios slots or, without Curios, one of the mod's own relic slots. */
     public static boolean inCurios(LivingEntity entity, Item item) {
-        return CURIOS && darktorch.compat.CuriosCompat.wears(entity, item);
+        return CURIOS ? darktorch.compat.CuriosCompat.wears(entity, item) : darktorch.relic.Relics.isWorn(entity, item);
     }
 
     /**
-     * One halo and one pair of wings at a time: if a Curios slot already holds one, the copy in the armor
+     * One halo and one pair of wings at a time: if a Curios or relic slot already holds one, the copy in the armor
      * slot comes off into the inventory (or drops at your feet when it's full).
      */
     public static void oneOfEach(net.minecraft.world.entity.player.Player player) {
-        if (!CURIOS) return;
         boolean curioHalo = inCurios(player, Endgame.HALO_OF_FLAME.get()) || inCurios(player, Endgame.ABYSSAL_HALO.get());
         var head = player.getItemBySlot(EquipmentSlot.HEAD);
         if (curioHalo && (head.is(Endgame.HALO_OF_FLAME.get()) || head.is(Endgame.ABYSSAL_HALO.get()))) takeOff(player, EquipmentSlot.HEAD);

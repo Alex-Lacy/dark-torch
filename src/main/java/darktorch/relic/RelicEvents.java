@@ -1,0 +1,162 @@
+package darktorch.relic;
+
+import darktorch.DarkTorchMod;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.item.ItemExpireEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+/** What worn and carried relics do, tick by tick and blow by blow. */
+final class RelicEvents {
+    private RelicEvents() {}
+
+    private static final Identifier SCARAB = DarkTorchMod.id("heart_scarab");
+    private static final double CHEST_SIGHT = 24;
+    private static final String STILL = "darktorch_still", STILL_X = "darktorch_still_x", STILL_Y = "darktorch_still_y", STILL_Z = "darktorch_still_z";
+
+    static void register(IEventBus bus) {
+        bus.addListener(RelicEvents::tick);
+        bus.addListener(RelicEvents::hurt);
+        bus.addListener(RelicEvents::noticed);
+        bus.addListener(RelicEvents::drops);
+        bus.addListener(RelicEvents::expired);
+    }
+
+    /** The relics a player's three keys work, in the order they're worn. */
+    static List<ItemStack> powers(List<ItemStack> worn) {
+        return worn.stream().filter(s -> s.getItem() instanceof RelicItem.Power).limit(3).toList();
+    }
+
+    static void use(ServerPlayer p, int key) {
+        if (!p.isAlive() || p.isSpectator()) return;
+        List<ItemStack> powers = powers(Relics.worn(p));
+        if (key < 0 || key >= powers.size()) return;
+        ItemStack was = powers.get(key);
+        if (!Relics.ours()) {
+            ((RelicItem.Power) was.getItem()).power(p, was);
+            return;
+        }
+        // What's worn is never changed in place, so everyone hears of it.
+        List<ItemStack> places = Relics.places(p);
+        for (int i = 0; i < places.size(); i++)
+            if (places.get(i) == was) {
+                ItemStack now = was.copy();
+                if (((RelicItem.Power) now.getItem()).power(p, now) && !ItemStack.matches(now, was)) Relics.put(p, i, now);
+                return;
+            }
+    }
+
+    private static void tick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || !p.isAlive()) return;
+        // Fire goes out twice as fast: this takes the second tick.
+        if (p.getRemainingFireTicks() > 1 && Relics.isWorn(p, Relics.EMPEDOCLES_SANDAL.get())) p.setRemainingFireTicks(p.getRemainingFireTicks() - 1);
+        tear(p);
+        if (p.tickCount % 10 != 0) return;
+        scarab(p);
+        if (p.tickCount % 20 != 0) return;
+        carried(p);
+        if (Relics.isWorn(p, Relics.GRAEAES_EYE.get())) RelicNet.send(p, new RelicNet.Chests(chests(p)));
+    }
+
+    private static void scarab(ServerPlayer p) {
+        var health = p.getAttribute(Attributes.MAX_HEALTH);
+        if (health == null) return;
+        double add = 2 * Math.min(2, Relics.count(p, Relics.HEART_SCARAB.get()));
+        AttributeModifier now = health.getModifier(SCARAB);
+        if ((now == null ? 0 : now.amount()) == add) return;
+        health.removeModifier(SCARAB);
+        if (add > 0) health.addTransientModifier(new AttributeModifier(SCARAB, add, AttributeModifier.Operation.ADD_VALUE));
+        if (p.getHealth() > p.getMaxHealth()) p.setHealth(p.getMaxHealth());
+    }
+
+    /** The Mother's Tear: five seconds still and unhurt, then half a heart every two seconds. */
+    private static void tear(ServerPlayer p) {
+        if (!Relics.isWorn(p, Relics.MOTHERS_TEAR.get())) return;
+        var data = p.getPersistentData();
+        Vec3 was = new Vec3(data.getDoubleOr(STILL_X, 0), data.getDoubleOr(STILL_Y, 0), data.getDoubleOr(STILL_Z, 0));
+        int still = data.getIntOr(STILL, 0);
+        if (was.distanceToSqr(p.position()) > 1e-4 || p.hurtTime > 0) {
+            still = 0;
+            data.putDouble(STILL_X, p.getX());
+            data.putDouble(STILL_Y, p.getY());
+            data.putDouble(STILL_Z, p.getZ());
+        }
+        data.putInt(STILL, ++still);
+        if (still < 100 || still % 40 != 0 || p.getHealth() >= p.getMaxHealth()) return;
+        p.heal(1);
+        p.level().sendParticles(net.minecraft.core.particles.ParticleTypes.FALLING_WATER, p.getX(), p.getY() + 1.4, p.getZ(), 6, 0.3, 0.2, 0.3, 0);
+    }
+
+    /** Counts Blind Eyes, and tells the server the first time a one-of-a-kind relic is found. */
+    private static void carried(ServerPlayer p) {
+        int eyes = 0;
+        for (ItemStack s : p.getInventory()) {
+            if (s.is(Relics.BLIND_EYE.get())) eyes += s.getCount();
+            if (s.getItem() instanceof RelicItem r && r.unique && !p.isCreative() && RelicRegister.of(p.level()).tell(r))
+                p.level().getServer().getPlayerList().broadcastSystemMessage(Component.translatable("message.darktorch.relic.found", p.getDisplayName(), s.getHoverName()), false);
+        }
+        eyes = Math.min(8, eyes);
+        if (eyes != Relics.eyes(p)) p.setData(Relics.EYES, eyes);
+    }
+
+    /** Containers near a player whose loot nobody has rolled yet. */
+    private static List<BlockPos> chests(ServerPlayer p) {
+        ServerLevel level = p.level();
+        List<BlockPos> out = new ArrayList<>();
+        Vec3 eye = p.getEyePosition();
+        int reach = (int) CHEST_SIGHT;
+        for (int cx = SectionPos.blockToSectionCoord(p.getBlockX() - reach); cx <= SectionPos.blockToSectionCoord(p.getBlockX() + reach); cx++)
+            for (int cz = SectionPos.blockToSectionCoord(p.getBlockZ() - reach); cz <= SectionPos.blockToSectionCoord(p.getBlockZ() + reach); cz++) {
+                LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
+                if (chunk == null) continue;
+                for (BlockEntity b : chunk.getBlockEntities().values())
+                    if (b instanceof RandomizableContainerBlockEntity c && c.getLootTable() != null && b.getBlockPos().closerToCenterThan(eye, CHEST_SIGHT) && out.size() < 256) out.add(b.getBlockPos());
+            }
+        return out;
+    }
+
+    private static void hurt(LivingIncomingDamageEvent event) {
+        if (event.getSource().is(DamageTypeTags.BURN_FROM_STEPPING) && Relics.isWorn(event.getEntity(), Relics.EMPEDOCLES_SANDAL.get())) event.setCanceled(true);
+    }
+
+    private static void noticed(LivingEvent.LivingVisibilityEvent event) {
+        if (event.getLookingEntity() instanceof LivingEntity by && by.is(EntityTypeTags.UNDEAD) && Relics.isWorn(event.getEntity(), Relics.MOURNERS_VEIL.get())) event.modifyVisibility(0.5);
+    }
+
+    private static void drops(LivingDropsEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || !Relics.ours() || p.level().getGameRules().get(GameRules.KEEP_INVENTORY)) return;
+        for (ItemStack s : Relics.places(p)) {
+            if (s.isEmpty()) continue;
+            ItemEntity drop = new ItemEntity(p.level(), p.getX(), p.getY() + 0.5, p.getZ(), s.copy());
+            drop.setDefaultPickUpDelay();
+            event.getDrops().add(drop);
+        }
+        Relics.clear(p);
+    }
+
+    private static void expired(ItemExpireEvent event) {
+        if (event.getEntity().getItem().getItem() instanceof RelicItem r && r.unique && event.getEntity().level() instanceof ServerLevel level) RelicRegister.of(level).lost(r);
+    }
+}

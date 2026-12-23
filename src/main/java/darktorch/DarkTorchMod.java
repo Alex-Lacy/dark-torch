@@ -44,6 +44,8 @@ public class DarkTorchMod {
         DarknessDrops.register(NeoForge.EVENT_BUS);
         darktorch.darkness.SingularityEvents.register(NeoForge.EVENT_BUS);
         darktorch.endgame.SoilHarvest.register(NeoForge.EVENT_BUS);
+        darktorch.abyss.Abyss.register(modBus, NeoForge.EVENT_BUS);
+        darktorch.relic.Relics.register(modBus, NeoForge.EVENT_BUS);
         darktorch.gametest.DarkTorchGameTests.register(modBus);
     }
 
