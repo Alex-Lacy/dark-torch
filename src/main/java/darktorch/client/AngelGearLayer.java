@@ -8,7 +8,6 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -16,8 +15,9 @@ import org.joml.Vector3f;
 /**
  * The halos and the Divine Wings, drawn as light rather than as armor. A halo is a ring of fire floating
  * a hand's width over the head, like Abaddon's own; the wings are two fans of glowing feathers hanging
- * in the air behind the shoulders, breathing slowly, swept out flat while gliding. The items' equipment
- * assets are left unset, so vanilla draws nothing for them (no helmet "crown", no elytra "cape").
+ * in the air behind the shoulders, breathing slowly, swept out flat while gliding. The items name
+ * equipment assets that don't exist: vanilla only passes a worn item on to be drawn if it names one, and draws
+ * nothing itself for a missing one (no helmet "crown", no elytra "cape").
  */
 final class AngelGearLayer<S extends HumanoidRenderState, M extends HumanoidModel<S>> extends RenderLayer<S, M> {
     AngelGearLayer(RenderLayerParent<S, M> parent) {
@@ -43,7 +43,7 @@ final class AngelGearLayer<S extends HumanoidRenderState, M extends HumanoidMode
         float flicker = 0.85f + 0.15f * Mth.sin(s.ageInTicks * 0.31f);
         // Core and glow colours, as Abaddon's halo: gold fire, or the Eclipse's violet.
         float[] c = abyssal ? new float[] {0.66f, 0.34f, 1.0f, 0.30f, 0.04f, 0.55f} : new float[] {1.0f, 0.80f, 0.32f, 1.0f, 0.42f, 0.06f};
-        collector.submitCustomGeometry(pose, RenderTypes.lightning(), (p, vc) -> {
+        Shaders.light(collector, pose, (p, vc) -> {
             AbaddonRenderer.band(p, vc, tilt, new Vector3f(), 0.29f, 0.028f, true, c[0], c[1], c[2], 0.95f * flicker);
             AbaddonRenderer.band(p, vc, tilt, new Vector3f(), 0.29f, 0.085f, true, c[3], c[4], c[5], 0.40f * flicker);
             AbaddonRenderer.band(p, vc, tilt, new Vector3f(), 0.29f, 0.035f, false, c[3], c[4], c[5], 0.35f * flicker);
@@ -64,7 +64,7 @@ final class AngelGearLayer<S extends HumanoidRenderState, M extends HumanoidMode
         float sweep = Mth.lerp(glide, 0.55f + 0.10f * Mth.sin(t * 0.09f), 0.12f);
         float lift = Mth.lerp(glide, 0.04f * Mth.sin(t * 0.09f + 0.6f), 0f);
         float hang = Mth.lerp(glide, 1f, 0.35f);
-        collector.submitCustomGeometry(pose, RenderTypes.lightning(), (p, vc) -> {
+        Shaders.light(collector, pose, (p, vc) -> {
             for (int side = -1; side <= 1; side += 2) wing(p, vc, side, sweep, lift, hang, t);
         });
         pose.popPose();
