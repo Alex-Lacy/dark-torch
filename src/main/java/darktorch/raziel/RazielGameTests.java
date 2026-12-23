@@ -1,0 +1,330 @@
+package darktorch.raziel;
+
+import com.google.gson.JsonObject;
+import com.mojang.serialization.MapCodec;
+import darktorch.DarkTorchMod;
+import darktorch.ModBlocks;
+import darktorch.gametest.FakeClaude;
+import java.io.IOException;
+import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestInstance;
+import net.minecraft.gametest.framework.TestData;
+import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.Stats;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/** Checks of the Book of Raziel inside a running server, against a stand-in for the Claude API. Part of runGameTestServer. */
+final class RazielGameTests {
+    private RazielGameTests() {}
+
+    private static final DeferredRegister<MapCodec<? extends GameTestInstance>> TYPES = DeferredRegister.create(Registries.TEST_INSTANCE_TYPE, DarkTorchMod.MODID);
+    private static final String KEY = "not-a-real-key";
+    private static final BlockPos FOOT = new BlockPos(1, 1, 1);
+
+    private interface Body {
+        void run(GameTestHelper helper) throws Exception;
+    }
+
+    private static final class Instance extends GameTestInstance {
+        static final MapCodec<Instance> CODEC = MapCodec.unit(() -> {
+            throw new UnsupportedOperationException("registered in code");
+        });
+        private final Body body;
+
+        Instance(TestData<Holder<TestEnvironmentDefinition<?>>> data, Body body) {
+            super(data);
+            this.body = body;
+        }
+
+        @Override
+        public void run(GameTestHelper helper) {
+            try {
+                body.run(helper);
+            } catch (RuntimeException e) {
+                throw e;
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        }
+
+        @Override
+        public MapCodec<? extends GameTestInstance> codec() {
+            return CODEC;
+        }
+
+        @Override
+        protected MutableComponent typeDescription() {
+            return Component.literal("Book of Raziel");
+        }
+    }
+
+    static void register(IEventBus modBus) {
+        if (!List.of(System.getProperty("neoforge.enabledGameTestNamespaces", "").split(",")).contains(DarkTorchMod.MODID)) return;
+        TYPES.register("raziel", () -> Instance.CODEC);
+        TYPES.register(modBus);
+        modBus.addListener(RegisterGameTestsEvent.class, event -> {
+            Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("raziel"));
+            add(event, env, "stands_and_falls_whole", RazielGameTests::whole);
+            add(event, env, "wakes_only_in_the_dark", RazielGameTests::wakes);
+            add(event, env, "asleep_opens_at_a_page", RazielGameTests::asleep);
+            add(event, env, "asks_and_counts", RazielGameTests::asks);
+            add(event, env, "rests_after_failures", RazielGameTests::rests);
+            add(event, env, "stops_at_its_budget", RazielGameTests::budget);
+            add(event, env, "hears_only_who_opened_it", RazielGameTests::hears);
+            add(event, env, "greets_with_true_deeds", RazielGameTests::greets);
+        });
+    }
+
+    private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Body body) {
+        event.registerTest(DarkTorchMod.id("raziel_" + name), new Instance(new TestData<>(env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 200, 0, true, Rotation.NONE, false, 1, 1, false, 0), body));
+    }
+
+    private static void check(GameTestHelper h, boolean ok, String message) {
+        if (!ok) throw h.assertionException(Component.literal(message));
+    }
+
+    // ---- The block ----
+
+    private static void place(GameTestHelper h) {
+        h.setBlock(FOOT.below(), Blocks.STONE);
+        BlockState s = Raziel.BLOCK.get().defaultBlockState();
+        h.setBlock(FOOT, s);
+        Raziel.BLOCK.get().setPlacedBy(h.getLevel(), h.absolutePos(FOOT), s, null, ItemStack.EMPTY);
+    }
+
+    private static RazielBlockEntity book(GameTestHelper h) {
+        return (RazielBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(FOOT));
+    }
+
+    private static int dropped(GameTestHelper h) {
+        List<ItemEntity> items = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(FOOT)).inflate(2.5), e -> e.getItem().is(Raziel.ITEM.get()));
+        int n = items.stream().mapToInt(e -> e.getItem().getCount()).sum();
+        items.forEach(ItemEntity::discard);
+        return n;
+    }
+
+    /** Broken from either half, with the right tool, it drops one Book; with the wrong tool, none. Never two. */
+    private static void whole(GameTestHelper h) {
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        for (ItemStack tool : List.of(new ItemStack(Items.DIAMOND_PICKAXE), new ItemStack(Items.IRON_PICKAXE))) {
+            for (DoubleBlockHalf half : DoubleBlockHalf.values()) {
+                place(h);
+                BlockPos foot = h.absolutePos(FOOT), at = half == DoubleBlockHalf.LOWER ? foot : foot.above();
+                BlockState s = h.getLevel().getBlockState(at);
+                check(h, s.is(Raziel.BLOCK.get()) && s.getValue(RazielBlock.HALF) == half, "both halves should stand, found " + s);
+                // The steps a survival player's digging takes. (The mock player is in creative.)
+                boolean right = tool.isCorrectToolForDrops(s);
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, tool.copy());
+                if (right) {
+                    h.getLevel().removeBlock(at, false);
+                    Block.dropResources(s, h.getLevel(), at, null, p, tool);
+                } else {
+                    s.getBlock().playerWillDestroy(h.getLevel(), at, s, p);
+                    h.getLevel().removeBlock(at, false);
+                }
+                check(h, h.getLevel().getBlockState(foot).isAir() && h.getLevel().getBlockState(foot.above()).isAir(), "breaking the " + half + " half should take both");
+                int n = dropped(h);
+                boolean diamond = tool.is(Items.DIAMOND_PICKAXE);
+                check(h, right == diamond, "it should need a diamond pickaxe");
+                check(h, n == (diamond ? 1 : 0), "breaking the " + half + " half with " + tool + " dropped " + n);
+            }
+        }
+        h.succeed();
+    }
+
+    private static void wakes(GameTestHelper h) {
+        place(h);
+        h.setBlock(new BlockPos(0, 1, 0), Blocks.GLOWSTONE);
+        h.runAfterDelay(50, () -> {
+            check(h, book(h).mood() == RazielBlockEntity.Mood.LIT, "beside glowstone the eye should be shut, was " + book(h).mood());
+            h.setBlock(new BlockPos(0, 1, 0), Blocks.AIR);
+            h.setBlock(new BlockPos(2, 2, 0), ModBlocks.ABYSSAL_LANTERN.get());
+            h.runAfterDelay(20, () -> check(h, book(h).mood() == RazielBlockEntity.Mood.LIT, "the eye should wait two seconds before it opens"));
+            h.runAfterDelay(60, () -> {
+                // The test server has no key, so in the dark he is there but asleep.
+                check(h, book(h).mood() == RazielBlockEntity.Mood.ASLEEP, "in the dark the eye should open, was " + book(h).mood());
+                // Its darkness would reach the next test's plot.
+                h.setBlock(new BlockPos(2, 2, 0), Blocks.AIR);
+                h.succeed();
+            });
+        });
+    }
+
+    private static void hears(GameTestHelper h) {
+        place(h);
+        ServerPlayer p = h.makeMockServerPlayerInLevel(), other = h.makeMockServerPlayerInLevel();
+        var beside = net.minecraft.world.phys.Vec3.atCenterOf(h.absolutePos(FOOT));
+        p.snapTo(beside.x + 1, beside.y, beside.z);
+        other.snapTo(beside.x - 1, beside.y, beside.z);
+        check(h, !book(h).hears(p), "it should hear nobody before it is opened");
+        book(h).open(p);
+        check(h, book(h).hears(p), "it should hear the player who opened it");
+        check(h, !book(h).hears(other), "it should not hear someone who only stands there");
+        p.snapTo(beside.x + 40, beside.y, beside.z);
+        check(h, !book(h).hears(p), "it should not hear someone who has walked off");
+        h.succeed();
+    }
+
+    private static void greets(GameTestHelper h) {
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        check(h, key(Deeds.greeting(p)).contains("raziel.greet.new"), "a newcomer's page is clean");
+        p.getStats().setValue(p, Stats.ENTITY_KILLED_BY.get(darktorch.endgame.Endgame.ABADDON.get()), 2);
+        check(h, key(Deeds.greeting(p)).contains("raziel.greet.died"), "he should name the two deaths to Abaddon");
+        String record = Deeds.record(p);
+        check(h, record.contains("Asker killed by Abaddon: 2 time(s)") && record.contains("Abaddon, last blow struck by the asker: never"), record);
+        check(h, record.contains("Settings of this world") && record.contains(" = "), "the world's settings should be in the record");
+        check(h, !record.toLowerCase().contains("budget"), "his own settings should not be");
+        h.succeed();
+    }
+
+    private static String key(Component c) {
+        return c.toString();
+    }
+
+    // ---- Asking ----
+
+    /** A keeper of its own, in a folder of its own, talking to the stand-in. */
+    private static final class Trial implements AutoCloseable {
+        final FakeClaude claude = new FakeClaude(0);
+        final Path folder = Files.createTempDirectory("raziel");
+        final GameTestHelper h;
+        final Keeper keeper;
+        final ServerPlayer p;
+
+        Trial(GameTestHelper h, String key) throws IOException {
+            this.h = h;
+            keeper = new Keeper(h.getLevel().getServer(), folder);
+            keeper.wake(claude.url(), key);
+            p = h.makeMockServerPlayerInLevel();
+        }
+
+        /** Asks, and runs the server's own tasks until the answer is in. */
+        Keeper.Reply ask(String text) {
+            AtomicReference<Keeper.Reply> got = new AtomicReference<>();
+            keeper.ask(p, text, got::set);
+            long until = System.nanoTime() + 20_000_000_000L;
+            h.getLevel().getServer().managedBlock(() -> got.get() != null || System.nanoTime() > until);
+            check(h, got.get() != null, "no reply to: " + text);
+            return got.get();
+        }
+
+        void expect(String text, Keeper.Outcome outcome) {
+            Keeper.Reply r = ask(text);
+            check(h, r.outcome() == outcome, "\"" + text + "\" should come out as " + outcome + ", was " + r);
+        }
+
+        @Override
+        public void close() {
+            keeper.close();
+            claude.close();
+        }
+    }
+
+    private static void asleep(GameTestHelper h) throws Exception {
+        try (Trial t = new Trial(h, "")) {
+            Keeper.Reply r = t.ask("how do I summon Abaddon?");
+            check(h, r.outcome() == Keeper.Outcome.FELL_OPEN && r.text().toLowerCase().contains("abaddon"), "asleep, it should open at a page about Abaddon, gave " + r);
+            check(h, !r.text().contains("**") && !r.text().contains("|--"), "the page should be plain words: " + r.text());
+            t.keeper.waitSeconds(t.p);
+            check(h, t.claude.accepted.isEmpty() && t.claude.refused.isEmpty(), "asleep, nothing should be sent");
+            check(h, t.keeper.marks(t.p).asked() == 0, "a page costs no mark");
+        }
+        try (Trial t = new Trial(h, "")) {
+            t.expect("i want to kill myself", Keeper.Outcome.DISTRESS);
+        }
+        h.succeed();
+    }
+
+    private static void asks(GameTestHelper h) throws Exception {
+        try (Trial t = new Trial(h, KEY)) {
+            t.claude.script.add(FakeClaude.Line.of("health", "Abaddon health", "Abaddon has 1,000,003 health, or so I say."));
+            t.expect("how much health does it have?", Keeper.Outcome.NOTICE);
+            check(h, t.claude.accepted.isEmpty(), "nothing may be sent before the notice is accepted");
+            t.keeper.accept(t.p);
+            Keeper.Reply r = t.ask("how much health does it have?");
+            check(h, r.outcome() == Keeper.Outcome.ANSWER && r.text().startsWith("Abaddon has"), "it should answer, gave " + r);
+            check(h, r.numbers().isEmpty(), "a number that isn't in the Book must not be passed off as read there: " + r.numbers());
+            check(h, t.claude.refused.isEmpty(), "the service refused: " + t.claude.refused);
+            check(h, t.keeper.marks(t.p).asked() == 1, "it should count one question");
+            check(h, t.keeper.said(t.p).size() == 1, "it should remember the exchange");
+            check(h, t.keeper.spent() > 0, "it should count the cost");
+            t.expect("and its armour?", Keeper.Outcome.WAIT);
+            String sent = t.claude.accepted.stream().map(JsonObject::toString).collect(Collectors.joining());
+            check(h, sent.contains("The asker's name is"), "the record should go with the question");
+            StringBuilder kept = new StringBuilder(sent);
+            try (var files = Files.walk(t.folder)) {
+                for (Path f : files.filter(Files::isRegularFile).toList()) kept.append(Files.readString(f));
+            }
+            check(h, kept.toString().contains("\"question\":\"how much health"), "the log should hold the question");
+            check(h, !kept.toString().contains(KEY), "the key must not be in the log or in what is sent as text");
+        }
+        h.succeed();
+    }
+
+    private static void rests(GameTestHelper h) throws Exception {
+        try (Trial t = new Trial(h, KEY)) {
+            for (int i = 0; i < 3; i++) {
+                ServerPlayer p = h.makeMockServerPlayerInLevel();
+                t.keeper.accept(p);
+                // The sorting of the question, then the answer.
+                t.claude.trouble.addAll(List.of("garbage", "garbage"));
+                AtomicReference<Keeper.Reply> got = new AtomicReference<>();
+                t.keeper.ask(p, "what is a dark torch?", got::set);
+                long until = System.nanoTime() + 20_000_000_000L;
+                h.getLevel().getServer().managedBlock(() -> got.get() != null || System.nanoTime() > until);
+                check(h, got.get() != null && got.get().outcome() == Keeper.Outcome.FELL_OPEN, "a failed question should fall open at a page, gave " + got.get());
+                check(h, t.keeper.marks(p).asked() == 0, "a failure should take no mark");
+            }
+            check(h, t.keeper.sleep() == Keeper.Sleep.RESTING, "after three failures he should rest, was " + t.keeper.sleep());
+            t.keeper.wake(t.claude.url(), KEY);
+            check(h, t.keeper.sleep() == Keeper.Sleep.AWAKE, "waking should end the rest");
+            t.keeper.wake(URI.create("http://127.0.0.1:9"), "two words");
+            check(h, t.keeper.sleep() == Keeper.Sleep.BAD_KEY, "a mangled key should not be used");
+        }
+        h.succeed();
+    }
+
+    private static void budget(GameTestHelper h) throws Exception {
+        Path folder = Files.createTempDirectory("raziel");
+        ServerPlayer p = h.makeMockServerPlayerInLevel(), other = h.makeMockServerPlayerInLevel();
+        double all = RazielConfig.MONTHLY_BUDGET.get(), share = all * RazielConfig.PLAYER_SHARE.get();
+        var purse = new darktorch.raziel.core.Purse(folder.resolve("spent.json"), java.time.YearMonth::now);
+        purse.spend(p.getUUID(), share);
+        try (FakeClaude claude = new FakeClaude(0); Keeper k = new Keeper(h.getLevel().getServer(), folder)) {
+            k.wake(claude.url(), KEY);
+            check(h, k.sleep(p) == Keeper.Sleep.SHARE_SPENT && k.sleep(other) == Keeper.Sleep.AWAKE, "one player's share should stop that player only");
+            purse.spend(other.getUUID(), all);
+            k.wake(claude.url(), KEY);
+            check(h, k.sleep() == Keeper.Sleep.SPENT, "a spent budget should put him to sleep, was " + k.sleep());
+            Files.writeString(folder.resolve("spent.json"), "{broken");
+            k.wake(claude.url(), KEY);
+            check(h, k.sleep() == Keeper.Sleep.NO_COUNT, "if the count can't be read he should sleep and not spend, was " + k.sleep());
+        }
+        h.succeed();
+    }
+}

@@ -1,0 +1,140 @@
+package darktorch.client.raziel;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
+import net.minecraft.network.chat.Style;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+
+/**
+ * One piece of writing on the screen. His words come in angelic glyphs that turn into words from left to right; numbers
+ * are left as blank cuts and struck in last, and those that stand written in the Book are gold.
+ */
+final class Page {
+    static final int LINE = 10;
+    /** The words are all there after this long at most, and the numbers within three seconds. */
+    private static final long WORDS_MS = 2300, NUMBERS_MS = 600;
+    private static final int MS_A_LETTER = 14;
+
+    private static final int HIS = 0xFFDCEBFF, YOURS = 0xFFA0A7B5, GOLD = 0xFFFFD36B, GLYPH = 0xFF5F93E0, CUT = 0xFF2A55A8, NOTE = 0xFF8FB4E8;
+    /** The enchanting table's alphabet. It has letters only, no digits. */
+    private static final Style GLYPHS = Style.EMPTY.withFont(new FontDescription.Resource(Identifier.withDefaultNamespace("alt")));
+    private static final Pattern NUMBER = Pattern.compile("\\d+(?:[.,]\\d+)*");
+
+    enum Hand { HIS, YOURS, NOTE }
+
+    /** A stretch of one colour: words, or one number. */
+    private record Run(int from, int to, int colour, int number) {}
+
+    private record Line(int from, int to) {}
+
+    private final Hand hand;
+    private final String text;
+    private final List<Line> lines = new ArrayList<>();
+    private final List<Run> runs = new ArrayList<>();
+    private int numbers;
+    /** When it began to appear, or 0 if it is all there. */
+    private long born;
+    private int struck;
+
+    /** {@code gold}: the numbers in it that stand written in the Book. */
+    Page(Font font, Hand hand, String text, List<String> gold, int width, long born) {
+        this.hand = hand;
+        this.text = text;
+        this.born = born;
+        int base = hand == Hand.HIS ? HIS : hand == Hand.YOURS ? YOURS : NOTE;
+        font.getSplitter().splitLines(text, width, Style.EMPTY, false, (style, from, to) -> lines.add(new Line(from, to)));
+        int at = 0;
+        Matcher m = NUMBER.matcher(text);
+        while (hand == Hand.HIS && m.find()) {
+            if (m.start() > at) runs.add(new Run(at, m.start(), base, -1));
+            runs.add(new Run(m.start(), m.end(), gold.contains(m.group()) ? GOLD : base, numbers++));
+            at = m.end();
+        }
+        if (at < text.length()) runs.add(new Run(at, text.length(), base, -1));
+    }
+
+    int height() {
+        return lines.size() * LINE;
+    }
+
+    private long words() {
+        return Math.min(WORDS_MS, (long) text.length() * MS_A_LETTER);
+    }
+
+    private long strikes(int number) {
+        return words() + (number + 1) * NUMBERS_MS / Math.max(1, numbers);
+    }
+
+    boolean settled(long now) {
+        return born == 0 || now - born > (numbers == 0 ? words() : strikes(numbers - 1));
+    }
+
+    void settle() {
+        born = 0;
+    }
+
+    /** How many gold numbers have been struck since this was last asked, for the sound. */
+    int newlyStruck(long now) {
+        if (born == 0) return 0;
+        int n = 0, all = 0;
+        for (Run r : runs) if (r.number >= 0 && now - born >= strikes(r.number) && ++all > struck && r.colour == GOLD) n++;
+        struck = Math.max(struck, all);
+        return n;
+    }
+
+    void draw(GuiGraphicsExtractor g, Font font, int x, int y, int top, int bottom, long now) {
+        int resolved = born == 0 || settled(now) ? text.length() : (int) (text.length() * Mth.clamp((now - born) / (double) Math.max(1, words()), 0, 1));
+        for (Line line : lines) {
+            if (y > top - LINE && y < bottom) {
+                for (Run r : runs) {
+                    int from = Math.max(r.from, line.from), to = Math.min(r.to, line.to);
+                    if (from < to) draw(g, font, line, r, from, to, x, y, resolved, now);
+                }
+            }
+            y += LINE;
+        }
+    }
+
+    private void draw(GuiGraphicsExtractor g, Font font, Line line, Run r, int from, int to, int x, int y, int resolved, long now) {
+        int left = x + font.width(text.substring(line.from, from));
+        if (r.number >= 0) {
+            long since = born == 0 ? Long.MAX_VALUE : now - born - strikes(r.number);
+            if (since < 0) {
+                g.fill(left, y + 7, left + font.width(text.substring(from, to)) - 1, y + 8, CUT);
+                return;
+            }
+            // A struck number flashes white and cools to its colour.
+            g.text(font, text.substring(from, to), left, y, since > 250 ? r.colour : lerp(0xFFFFFFFF, r.colour, since / 250f), false);
+            return;
+        }
+        int done = Mth.clamp(resolved, from, to);
+        if (done > from) g.text(font, text.substring(from, done), left, y, r.colour, false);
+        for (int i = done; i < to; i++) {
+            if (Character.isWhitespace(text.charAt(i))) continue;
+            // Any glyph will do: the alphabet is easy to read, so the true letters would give the words away.
+            char any = (char) ('a' + Math.floorMod((i * 31L + now / 90) * 2654435761L >> 8, 26));
+            g.text(font, glyph(any), x + font.width(text.substring(line.from, i)), y, GLYPH, false);
+        }
+    }
+
+    static Component glyph(char letter) {
+        return Component.literal(String.valueOf(letter)).withStyle(GLYPHS);
+    }
+
+    private static int lerp(int a, int b, float t) {
+        int out = 0;
+        for (int shift = 0; shift < 32; shift += 8) out |= Math.round(Mth.lerp(t, a >>> shift & 255, b >>> shift & 255)) << shift;
+        return out;
+    }
+
+    Hand hand() {
+        return hand;
+    }
+}

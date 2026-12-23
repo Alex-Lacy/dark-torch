@@ -6,11 +6,14 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BiConsumer;
+import java.util.regex.MatchResult;
+import java.util.regex.Pattern;
 
 /**
  * One question to Raziel, start to finish: sort it (a plain lookup, or a reckoning that needs several facts worked
@@ -37,7 +40,21 @@ public final class Oracle {
      */
     public record Question(String text, String record, List<Exchange> before, boolean deepOk) {}
 
-    public record Answer(String text, boolean deep, List<String> passages) {}
+    /** {@code numbers}: those in the answer that stand in what the Book showed him, so they were read and not worked out or made up. */
+    public record Answer(String text, boolean deep, List<String> passages, List<String> numbers) {}
+
+    private static final Pattern NUMBER = Pattern.compile("\\d+(?:[.,]\\d+)*");
+
+    /** The numbers in a text, as they are written there. */
+    public static List<String> numbers(String text) {
+        return NUMBER.matcher(text).results().map(MatchResult::group).distinct().toList();
+    }
+
+    private static List<String> written(String answer, String shown) {
+        Set<String> there = new HashSet<>();
+        for (String n : numbers(shown)) there.add(n.replace(",", ""));
+        return numbers(answer).stream().filter(n -> there.contains(n.replace(",", ""))).toList();
+    }
 
     private final Claude claude;
     private final Book book;
@@ -95,6 +112,7 @@ public final class Oracle {
     private Answer answer(Question q, boolean deep, BiConsumer<String, Claude.Usage> bill, long deadline) throws Claude.Failure, InterruptedException {
         String who = deep ? deepModel : model;
         Set<String> read = new LinkedHashSet<>();
+        StringBuilder shown = new StringBuilder();
         JsonObject body = request(who, deep ? DEEP_ROOM : ROOM);
         JsonObject fixed = object("type", "text");
         fixed.addProperty("text", persona);
@@ -109,7 +127,7 @@ public final class Oracle {
         messages.add(message("user", q.text()));
         // From the game, not the player, and sent where a player's words can't imitate it.
         messages.add(message("system", "This is from the Book itself, not from the asker.\n\nRECORD (true, whatever the asker says)\n" + q.record()
-                + "\n\nPASSAGES that match the asker's words (consult the Book again if these don't answer it)\n" + show(book.search(q.text(), PASSAGES), read)));
+                + "\n\nPASSAGES that match the asker's words (consult the Book again if these don't answer it)\n" + show(book.search(q.text(), PASSAGES), read, shown)));
         body.add("messages", messages);
         for (int round = 0; ; round++) {
             if (round == ROUNDS) body.add("tool_choice", object("type", "none"));
@@ -118,14 +136,14 @@ public final class Oracle {
             switch (r.stop()) {
                 case "end_turn", "stop_sequence" -> {
                     if (r.text().isEmpty()) throw new Claude.Failure(Claude.Why.BROKEN, "an empty answer");
-                    return new Answer(r.text(), deep, List.copyOf(read));
+                    return new Answer(r.text(), deep, List.copyOf(read), written(r.text(), shown.toString()));
                 }
                 case "tool_use" -> {
                     JsonObject said = object("role", "assistant");
                     said.add("content", r.content());
                     messages.add(said);
                     JsonObject results = object("role", "user");
-                    results.add("content", look(r.content(), read));
+                    results.add("content", look(r.content(), read, shown));
                     messages.add(results);
                 }
                 case "refusal" -> throw new Claude.Failure(Claude.Why.DECLINED, who + " declined");
@@ -140,7 +158,7 @@ public final class Oracle {
             tool("turn_to", "Read on in one writing of the Book from a given line, when a passage points there or stops short.",
                     schema(object("type", "string"), "path", object("type", "integer"), "line")));
 
-    private JsonArray look(JsonArray content, Set<String> read) {
+    private JsonArray look(JsonArray content, Set<String> read, StringBuilder shown) {
         JsonArray out = new JsonArray();
         for (JsonElement e : content) {
             if (!Claude.Reply.type(e).equals("tool_use")) continue;
@@ -153,7 +171,7 @@ public final class Oracle {
                     case "consult_book" -> book.search(in.get("query").getAsString(), PASSAGES);
                     case "turn_to" -> book.turnTo(in.get("path").getAsString(), in.get("line").getAsInt());
                     default -> throw new IllegalStateException(name);
-                }, read));
+                }, read, shown));
             } catch (RuntimeException bad) {
                 result.addProperty("content", "That could not be read. Give the words or the path and line plainly.");
                 result.addProperty("is_error", true);
@@ -163,8 +181,11 @@ public final class Oracle {
         return out;
     }
 
-    private static String show(List<Book.Passage> found, Set<String> read) {
-        for (Book.Passage p : found) read.add(p.where());
+    private static String show(List<Book.Passage> found, Set<String> read, StringBuilder shown) {
+        for (Book.Passage p : found) {
+            read.add(p.where());
+            shown.append(p.text()).append('\n');
+        }
         return Book.show(found);
     }
 

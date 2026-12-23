@@ -78,6 +78,13 @@ class OracleTest {
         assertEquals(List.of(HAIKU, HAIKU), billed);
     }
 
+    /** Gold on the screen means the number stands in the Book, so one he worked out or made up must not be among them. */
+    @Test
+    void knowsWhichNumbersHeRead() throws Exception {
+        fake.script.add(FakeClaude.Line.of("blows", "abaddon health", "It has 800 health. At 24 a blow, 34 blows."));
+        assertEquals(List.of("800"), ask("how many blows?", false).numbers());
+    }
+
     @Test
     void aReckoningGoesToTheLargerModelOnlyWhenAllowed() throws Exception {
         fake.script.add(new FakeClaude.Line(Pattern.compile("hits"), null, "358 blows.", true, 0));
