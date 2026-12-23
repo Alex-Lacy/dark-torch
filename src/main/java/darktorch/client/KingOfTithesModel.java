@@ -3,7 +3,6 @@ package darktorch.client;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
@@ -127,11 +126,10 @@ public class KingOfTithesModel extends EntityModel<LivingEntityRenderState> {
 
         PartDefinition right_thigh = king.addOrReplaceChild("right_thigh", CubeListBuilder.create()
                 .texOffs(210, 0).addBox(-5.5F, -1F, -6.1F, 11F, 18F, 12F), // folds
-                PartPose.offset(-6F, 0F, 0F));
+                PartPose.offset(-5.6F, 0F, 0F));
 
         right_thigh.addOrReplaceChild("right_hem", CubeListBuilder.create()
-                .texOffs(210, 0).addBox(-5.5F, 1F, -6F, 11F, 18F, 12F, new CubeDeformation(-2F, -0.7F, -1.4F)) // folds
-                .texOffs(12, 0).addBox(-5.45F, -2F, -7F, 11F, 23F, 14F, new CubeDeformation(-1.2F, 0F, -0.6F)) // shreds
+                .texOffs(12, 0).addBox(-5.45F, -2F, -7F, 11F, 23F, 14F) // shreds
                 .texOffs(76, 146).addBox(-4F, 18F, -8F, 8F, 8F, 12F), // boot
                 PartPose.offset(0F, 15F, 0F));
 
@@ -155,12 +153,11 @@ public class KingOfTithesModel extends EntityModel<LivingEntityRenderState> {
 
         PartDefinition left_thigh = king.addOrReplaceChild("left_thigh", CubeListBuilder.create()
                 .texOffs(210, 0).addBox(-5.5F, -1F, -6.1F, 11F, 18F, 12F), // folds
-                PartPose.offset(6F, 0F, 0F));
+                PartPose.offset(5.6F, 0F, 0F));
 
         left_thigh.addOrReplaceChild("left_hem", CubeListBuilder.create()
-                .texOffs(210, 0).addBox(-5.5F, 1F, -6F, 11F, 18F, 12F, new CubeDeformation(-2F, -0.7F, -1.4F)) // folds
-                .texOffs(12, 0).addBox(-5.45F, -2F, -7F, 11F, 23F, 14F, new CubeDeformation(-1.2F, 0F, -0.6F)) // shreds
-                .texOffs(76, 146).addBox(-4F, 18F, -8F, 8F, 8F, 12F), // boot
+                .texOffs(62, 0).addBox(-5.45F, -2F, -7F, 11F, 23F, 14F) // downpour
+                .texOffs(176, 0).addBox(-4F, 4F, -5F, 8F, 22F, 9F), // downpour
                 PartPose.offset(0F, 15F, 0F));
 
         right_wrist.addOrReplaceChild("sceptre", CubeListBuilder.create()
@@ -208,73 +205,125 @@ public class KingOfTithesModel extends EntityModel<LivingEntityRenderState> {
 
         PartDefinition storm = root.addOrReplaceChild("storm", CubeListBuilder.create(), PartPose.offset(0F, 0F, 0F));
 
-        PartDefinition cloud0 = storm.addOrReplaceChild("cloud0", CubeListBuilder.create()
-                .texOffs(0, 76).addBox(-6F, -3F, -9F, 12F, 9F, 17F) // cloud
-                .texOffs(148, 102).addBox(-6.97F, -8.97F, -4.97F, 8F, 10F, 12F) // mist
-                .texOffs(164, 146).addBox(-0.94F, -6.94F, -7.94F, 9F, 7F, 12F) // mist
-                .texOffs(204, 166).addBox(-7.91F, 3.09F, -4.91F, 14F, 5F, 12F) // vapor
-                .texOffs(206, 146).addBox(-4.88F, 6.12F, -4.88F, 3F, 17F, 2F) // squall
-                .texOffs(32, 201).addBox(-0.85F, 6.15F, -1.85F, 3F, 12F, 2F) // squall
-                .texOffs(78, 184).addBox(2.18F, 6.18F, -5.82F, 3F, 14F, 2F) // squall
-                .texOffs(216, 146).addBox(-4.79F, 6.21F, 3.21F, 8F, 17F, 2F) // squall
-                .texOffs(108, 201).addBox(4.24F, 6.24F, 1.24F, 3F, 11F, 2F), // squall
-                PartPose.offset(26.6F, 0F, 4.7F));
+        PartDefinition swirl0 = storm.addOrReplaceChild("swirl0", CubeListBuilder.create(), PartPose.offset(0F, 0F, 0F));
+        PartDefinition cloud0 = swirl0.addOrReplaceChild("cloud0", CubeListBuilder.create(), PartPose.offset(26.59F, 0F, 4.69F));
+        cloud0.addOrReplaceChild("puff0", CubeListBuilder.create()
+                .texOffs(0, 76).addBox(-6F, -4.5F, -8.5F, 12F, 9F, 17F), // cloud
+                PartPose.offset(0F, 1.5F, -0.5F));
+        cloud0.addOrReplaceChild("puff1", CubeListBuilder.create()
+                .texOffs(148, 102).addBox(-4F, -5F, -6F, 8F, 10F, 12F), // mist
+                PartPose.offset(-2.97F, -3.97F, 1.03F));
+        cloud0.addOrReplaceChild("puff2", CubeListBuilder.create()
+                .texOffs(164, 146).addBox(-4.5F, -3.5F, -6F, 9F, 7F, 12F), // mist
+                PartPose.offset(3.56F, -3.44F, -1.94F));
+        cloud0.addOrReplaceChild("puff3", CubeListBuilder.create()
+                .texOffs(204, 166).addBox(-7F, -2.5F, -6F, 14F, 5F, 12F), // vapor
+                PartPose.offset(-0.91F, 5.59F, 1.09F));
+        cloud0.addOrReplaceChild("rain", CubeListBuilder.create()
+                .texOffs(206, 146).addBox(-5F, 0F, -5F, 3F, 17F, 2F) // squall
+                .texOffs(32, 201).addBox(-0.97F, 0.03F, -1.97F, 3F, 12F, 2F) // squall
+                .texOffs(78, 184).addBox(2.06F, 0.06F, -5.94F, 3F, 14F, 2F) // squall
+                .texOffs(216, 146).addBox(-4.91F, 0.09F, 3.09F, 8F, 17F, 2F) // squall
+                .texOffs(108, 201).addBox(4.12F, 0.12F, 1.12F, 3F, 11F, 2F), // squall
+                PartPose.offset(0F, 6F, 0F));
         cloud0.addOrReplaceChild("bolt", CubeListBuilder.create()
-                .texOffs(166, 125).addBox(-4F, 4F, -1F, 9F, 20F, 1F), // flash
-                PartPose.offset(0F, 0F, 0F));
+                .texOffs(166, 125).addBox(-4F, 0F, -1F, 9F, 20F, 1F), // flash
+                PartPose.offset(0F, 4F, 0F));
 
-        PartDefinition cloud1 = storm.addOrReplaceChild("cloud1", CubeListBuilder.create()
-                .texOffs(60, 47).addBox(-7F, -3F, -9F, 13F, 9F, 18F) // cloud
-                .texOffs(80, 125).addBox(-1.97F, -6.97F, -6.97F, 9F, 8F, 13F) // mist
-                .texOffs(20, 184).addBox(-7.94F, -5.94F, -1.94F, 9F, 6F, 10F) // mist
-                .texOffs(168, 201).addBox(-4.91F, 5.09F, -5.91F, 3F, 10F, 2F) // squall
-                .texOffs(130, 215).addBox(-0.88F, 5.12F, -2.88F, 3F, 7F, 2F) // squall
-                .texOffs(198, 201).addBox(3.15F, 5.15F, -5.85F, 3F, 9F, 2F) // squall
-                .texOffs(178, 201).addBox(-3.82F, 5.18F, 4.18F, 8F, 10F, 2F), // squall
-                PartPose.offset(-26.7F, 6F, 3.8F));
+        PartDefinition swirl1 = storm.addOrReplaceChild("swirl1", CubeListBuilder.create(), PartPose.offset(0F, 0F, 0F));
+        PartDefinition cloud1 = swirl1.addOrReplaceChild("cloud1", CubeListBuilder.create(), PartPose.offset(-26.74F, 6F, 3.76F));
+        cloud1.addOrReplaceChild("puff0", CubeListBuilder.create()
+                .texOffs(60, 47).addBox(-6.5F, -4.5F, -9F, 13F, 9F, 18F), // cloud
+                PartPose.offset(-0.5F, 1.5F, 0F));
+        cloud1.addOrReplaceChild("puff1", CubeListBuilder.create()
+                .texOffs(80, 125).addBox(-4.5F, -4F, -6.5F, 9F, 8F, 13F), // mist
+                PartPose.offset(2.53F, -2.97F, -0.47F));
+        cloud1.addOrReplaceChild("puff2", CubeListBuilder.create()
+                .texOffs(20, 184).addBox(-4.5F, -3F, -5F, 9F, 6F, 10F), // mist
+                PartPose.offset(-3.44F, -2.94F, 3.06F));
+        cloud1.addOrReplaceChild("rain", CubeListBuilder.create()
+                .texOffs(168, 201).addBox(-5F, 0F, -6F, 3F, 10F, 2F) // squall
+                .texOffs(130, 215).addBox(-0.97F, 0.03F, -2.97F, 3F, 7F, 2F) // squall
+                .texOffs(198, 201).addBox(3.06F, 0.06F, -5.94F, 3F, 9F, 2F) // squall
+                .texOffs(178, 201).addBox(-3.91F, 0.09F, 4.09F, 8F, 10F, 2F), // squall
+                PartPose.offset(0F, 5F, 0F));
         cloud1.addOrReplaceChild("bolt", CubeListBuilder.create()
-                .texOffs(118, 184).addBox(-4F, 4F, 0F, 9F, 14F, 1F), // flash
-                PartPose.offset(0F, 0F, 0F));
+                .texOffs(118, 184).addBox(-4F, 0F, 0F, 9F, 14F, 1F), // flash
+                PartPose.offset(0F, 4F, 0F));
 
-        PartDefinition cloud2 = storm.addOrReplaceChild("cloud2", CubeListBuilder.create()
-                .texOffs(116, 146).addBox(-5F, -3F, -6F, 11F, 7F, 13F) // cloud
-                .texOffs(0, 201).addBox(-5.97F, -5.97F, -2.97F, 8F, 6F, 8F) // mist
-                .texOffs(0, 215).addBox(0.06F, -4.94F, -4.94F, 8F, 5F, 5F) // mist
-                .texOffs(108, 201).addBox(-2.91F, 3.09F, -2.91F, 3F, 11F, 2F) // squall
-                .texOffs(198, 201).addBox(2.12F, 3.12F, 1.12F, 3F, 9F, 2F), // squall
-                PartPose.offset(15.9F, 9F, 25.4F));
+        PartDefinition swirl2 = storm.addOrReplaceChild("swirl2", CubeListBuilder.create(), PartPose.offset(0F, 0F, 0F));
+        PartDefinition cloud2 = swirl2.addOrReplaceChild("cloud2", CubeListBuilder.create(), PartPose.offset(15.9F, 9F, 25.44F));
+        cloud2.addOrReplaceChild("puff0", CubeListBuilder.create()
+                .texOffs(116, 146).addBox(-5.5F, -3.5F, -6.5F, 11F, 7F, 13F), // cloud
+                PartPose.offset(0.5F, 0.5F, 0.5F));
+        cloud2.addOrReplaceChild("puff1", CubeListBuilder.create()
+                .texOffs(0, 201).addBox(-4F, -3F, -4F, 8F, 6F, 8F), // mist
+                PartPose.offset(-1.97F, -2.97F, 1.03F));
+        cloud2.addOrReplaceChild("puff2", CubeListBuilder.create()
+                .texOffs(0, 215).addBox(-4F, -2.5F, -2.5F, 8F, 5F, 5F), // mist
+                PartPose.offset(4.06F, -2.44F, -2.44F));
+        cloud2.addOrReplaceChild("rain", CubeListBuilder.create()
+                .texOffs(108, 201).addBox(-3F, 0F, -3F, 3F, 11F, 2F) // squall
+                .texOffs(198, 201).addBox(2.03F, 0.03F, 1.03F, 3F, 9F, 2F), // squall
+                PartPose.offset(0F, 3F, 0F));
         cloud2.addOrReplaceChild("bolt", CubeListBuilder.create()
-                .texOffs(58, 184).addBox(-4F, 2F, 2F, 9F, 15F, 1F), // flash
+                .texOffs(58, 184).addBox(-4F, 0F, 2F, 9F, 15F, 1F), // flash
+                PartPose.offset(0F, 2F, 0F));
+
+        PartDefinition swirl3 = storm.addOrReplaceChild("swirl3", CubeListBuilder.create(), PartPose.offset(0F, 0F, 0F));
+        PartDefinition cloud3 = swirl3.addOrReplaceChild("cloud3", CubeListBuilder.create(), PartPose.offset(-16.43F, 2F, 26.29F));
+        cloud3.addOrReplaceChild("puff0", CubeListBuilder.create()
+                .texOffs(46, 102).addBox(-5.5F, -4F, -7F, 11F, 8F, 14F), // cloud
+                PartPose.offset(0.5F, 1F, 0F));
+        cloud3.addOrReplaceChild("puff1", CubeListBuilder.create()
+                .texOffs(20, 184).addBox(-4.5F, -3F, -5F, 9F, 6F, 10F), // mist
+                PartPose.offset(1.53F, -2.97F, -0.97F));
+        cloud3.addOrReplaceChild("puff2", CubeListBuilder.create()
+                .texOffs(90, 215).addBox(-3.5F, -2.5F, -2.5F, 7F, 5F, 5F), // mist
+                PartPose.offset(-3.44F, 0.56F, 3.56F));
+        cloud3.addOrReplaceChild("rain", CubeListBuilder.create()
+                .texOffs(32, 201).addBox(-3F, 0F, -3F, 3F, 12F, 2F) // squall
+                .texOffs(168, 201).addBox(2.03F, 0.03F, 2.03F, 3F, 10F, 2F), // squall
+                PartPose.offset(0F, 4F, 0F));
+
+        PartDefinition swirl4 = storm.addOrReplaceChild("swirl4", CubeListBuilder.create(), PartPose.offset(0F, 0F, 0F));
+        PartDefinition cloud4 = swirl4.addOrReplaceChild("cloud4", CubeListBuilder.create(), PartPose.offset(38F, 10F, 0F));
+        cloud4.addOrReplaceChild("puff0", CubeListBuilder.create()
+                .texOffs(62, 215).addBox(-4F, -2F, -3F, 8F, 4F, 6F), // cloud
                 PartPose.offset(0F, 0F, 0F));
+        cloud4.addOrReplaceChild("puff1", CubeListBuilder.create()
+                .texOffs(90, 215).addBox(-3.5F, -2.5F, -2.5F, 7F, 5F, 5F), // mist
+                PartPose.offset(1.53F, -1.47F, -0.47F));
 
-        storm.addOrReplaceChild("cloud3", CubeListBuilder.create()
-                .texOffs(46, 102).addBox(-5F, -3F, -7F, 11F, 8F, 14F) // cloud
-                .texOffs(20, 184).addBox(-2.97F, -5.97F, -5.97F, 9F, 6F, 10F) // mist
-                .texOffs(90, 215).addBox(-6.94F, -1.94F, 1.06F, 7F, 5F, 5F) // mist
-                .texOffs(32, 201).addBox(-2.91F, 4.09F, -2.91F, 3F, 12F, 2F) // squall
-                .texOffs(168, 201).addBox(2.12F, 4.12F, 2.12F, 3F, 10F, 2F), // squall
-                PartPose.offset(-16.4F, 2F, 26.3F));
+        PartDefinition swirl5 = storm.addOrReplaceChild("swirl5", CubeListBuilder.create(), PartPose.offset(0F, 0F, 0F));
+        PartDefinition cloud5 = swirl5.addOrReplaceChild("cloud5", CubeListBuilder.create(), PartPose.offset(-27.58F, -10F, 23.14F));
+        cloud5.addOrReplaceChild("puff0", CubeListBuilder.create()
+                .texOffs(194, 184).addBox(-4.5F, -2.5F, -4.5F, 9F, 5F, 9F), // cloud
+                PartPose.offset(0.5F, 0.5F, 0.5F));
+        cloud5.addOrReplaceChild("puff1", CubeListBuilder.create()
+                .texOffs(0, 215).addBox(-4F, -2.5F, -2.5F, 8F, 5F, 5F), // mist
+                PartPose.offset(1.03F, -1.47F, -0.47F));
 
-        storm.addOrReplaceChild("cloud4", CubeListBuilder.create()
-                .texOffs(62, 215).addBox(-4F, -2F, -3F, 8F, 4F, 6F) // cloud
-                .texOffs(90, 215).addBox(-1.97F, -3.97F, -2.97F, 7F, 5F, 5F), // mist
-                PartPose.offset(38F, 10F, 0F));
+        PartDefinition swirl6 = storm.addOrReplaceChild("swirl6", CubeListBuilder.create(), PartPose.offset(0F, 0F, 0F));
+        PartDefinition cloud6 = swirl6.addOrReplaceChild("cloud6", CubeListBuilder.create(), PartPose.offset(-14.02F, 15F, -38.53F));
+        cloud6.addOrReplaceChild("puff0", CubeListBuilder.create()
+                .texOffs(0, 201).addBox(-4F, -3F, -4F, 8F, 6F, 8F), // mist
+                PartPose.offset(0F, 0F, 0F));
+        cloud6.addOrReplaceChild("puff1", CubeListBuilder.create()
+                .texOffs(62, 215).addBox(-4F, -2F, -3F, 8F, 4F, 6F), // cloud
+                PartPose.offset(-2.97F, 1.03F, 1.03F));
 
-        storm.addOrReplaceChild("cloud5", CubeListBuilder.create()
-                .texOffs(194, 184).addBox(-4F, -2F, -4F, 9F, 5F, 9F) // cloud
-                .texOffs(0, 215).addBox(-2.97F, -3.97F, -2.97F, 8F, 5F, 5F), // mist
-                PartPose.offset(-27.6F, -10F, 23.1F));
-
-        storm.addOrReplaceChild("cloud6", CubeListBuilder.create()
-                .texOffs(0, 201).addBox(-4F, -3F, -4F, 8F, 6F, 8F) // mist
-                .texOffs(62, 215).addBox(-6.97F, -0.97F, -1.97F, 8F, 4F, 6F), // cloud
-                PartPose.offset(-14F, 15F, -38.5F));
-
-        storm.addOrReplaceChild("cloud7", CubeListBuilder.create()
-                .texOffs(96, 102).addBox(-5F, -2F, -8F, 10F, 6F, 16F) // vapor
-                .texOffs(90, 215).addBox(-2.97F, -4.97F, -3.97F, 7F, 5F, 5F) // mist
-                .texOffs(62, 215).addBox(-5.94F, -2.94F, 2.06F, 8F, 4F, 6F), // cloud
-                PartPose.offset(5F, -24F, 28.6F));
+        PartDefinition swirl7 = storm.addOrReplaceChild("swirl7", CubeListBuilder.create(), PartPose.offset(0F, 0F, 0F));
+        PartDefinition cloud7 = swirl7.addOrReplaceChild("cloud7", CubeListBuilder.create(), PartPose.offset(5.04F, -24F, 28.56F));
+        cloud7.addOrReplaceChild("puff0", CubeListBuilder.create()
+                .texOffs(96, 102).addBox(-5F, -3F, -8F, 10F, 6F, 16F), // vapor
+                PartPose.offset(0F, 1F, 0F));
+        cloud7.addOrReplaceChild("puff1", CubeListBuilder.create()
+                .texOffs(90, 215).addBox(-3.5F, -2.5F, -2.5F, 7F, 5F, 5F), // mist
+                PartPose.offset(0.53F, -2.47F, -1.47F));
+        cloud7.addOrReplaceChild("puff2", CubeListBuilder.create()
+                .texOffs(62, 215).addBox(-4F, -2F, -3F, 8F, 4F, 6F), // cloud
+                PartPose.offset(-1.94F, -0.94F, 5.06F));
 
         return LayerDefinition.create(mesh, 256, 256);
     }
@@ -300,6 +349,7 @@ public class KingOfTithesModel extends EntityModel<LivingEntityRenderState> {
 
     /**
      * Moves the storm. It runs on its own clock, so it never starts over when he changes what he is doing.
+     * Call it after the pose is reset and before a movement plays: his attacks fling each cloud by its "swirl".
      *
      * @param walking   0 standing to 1 walking: the clouds fall behind him
      * @param enthroned 0 standing to 1 seated: the clouds spread to either side of the throne, clear of its arms and back
@@ -307,28 +357,44 @@ public class KingOfTithesModel extends EntityModel<LivingEntityRenderState> {
     public static void drift(ModelPart storm, float seconds, float walking, float enthroned) {
         for (int i = 0; i < CLOUDS.length; i++) {
             float[] c = CLOUDS[i];
-            ModelPart cloud = storm.getChild("cloud" + i);
+            ModelPart cloud = storm.getChild("swirl" + i).getChild("cloud" + i);
             float turn = seconds / c[4] * Mth.TWO_PI + i * 2.4F;
-            float angle = c[0] * Mth.DEG_TO_RAD + (c[1] == 0F ? turn : c[1] * Mth.DEG_TO_RAD * Mth.sin(turn));
-            float far = c[2] + 3.5F * Mth.sin(turn * 1.7F + i);
-            boolean small = i > 3;
+            // two waves that never line up, so no wander is the same as the last
+            float wander = 0.7F * Mth.sin(turn) + 0.3F * Mth.sin(turn * 2.37F + i);
+            float angle = c[0] * Mth.DEG_TO_RAD + (c[1] == 0F ? turn + 0.35F * Mth.sin(turn * 1.6F) : c[1] * Mth.DEG_TO_RAD * wander);
             if (c[1] != 0F) {
                 float side = angle < Mth.HALF_PI ? angle * 0.35F : Mth.PI - (Mth.PI - angle) * 0.35F;
                 angle = Mth.lerp(enthroned, angle, side);
             }
-            far += 15F * enthroned;
+            float far = c[2] + 4.5F * Mth.sin(turn * 1.7F + i) + 15F * enthroned;
+            boolean small = i > 3;
             // the light ones are left behind most when he walks
             float trail = Math.min(walking, 1F) * (small ? 16F : 9F);
             cloud.x = far * Mth.cos(angle);
-            cloud.y = c[3] + (small ? 4F : 2.5F) * Mth.sin(seconds * (0.9F + 0.13F * i) + i) - trail * 0.15F;
-            cloud.z = far * Mth.sin(angle) + trail;
-            cloud.yRot = 0.5F * Mth.sin(turn * 0.8F + i * 1.3F);
+            cloud.y = c[3] + (small ? 4F : 2.5F) * (Mth.sin(seconds * (0.9F + 0.13F * i) + i) + 0.4F * Mth.sin(seconds * 2.1F + i * 3F)) - trail * 0.15F;
+            cloud.z = far * Mth.sin(angle) + trail * (1F + 0.2F * Mth.sin(seconds * 2.3F + i));
+            cloud.yRot = 0.6F * Mth.sin(turn * 0.8F + i * 1.3F);
             cloud.xRot = trail * 0.012F;
-            cloud.zRot = 0.07F * Mth.sin(seconds * 0.7F + i * 2F);
-            float swell = 1F + 0.07F * Mth.sin(seconds * 1.1F + i * 1.9F);
-            cloud.xScale = swell;
-            cloud.yScale = 2F - swell;
-            cloud.zScale = swell;
+            cloud.zRot = 0.1F * Mth.sin(seconds * 0.7F + i * 2F);
+            // each cloud billows: its parts swell, sink and slide past one another
+            for (int j = 0; cloud.hasChild("puff" + j); j++) {
+                ModelPart puff = cloud.getChild("puff" + j);
+                float roll = seconds * (0.8F + 0.17F * j) + i * 1.9F + j * 2.1F;
+                puff.x += 1.6F * Mth.sin(roll);
+                puff.y += 1.1F * Mth.sin(roll * 1.31F + 1F);
+                puff.z += 1.6F * Mth.cos(roll * 0.87F);
+                puff.yRot += 0.16F * Mth.sin(roll * 0.7F);
+                float swell = 1F + 0.12F * Mth.sin(roll * 0.93F + j);
+                puff.xScale = swell;
+                puff.yScale = 2F - swell;
+                puff.zScale = 1F + 0.12F * Mth.sin(roll * 0.93F + j + 0.9F);
+            }
+            if (cloud.hasChild("rain")) {
+                ModelPart rain = cloud.getChild("rain");
+                rain.xRot = 0.05F * Mth.sin(seconds * 1.3F + i) + trail * 0.02F;
+                rain.zRot = 0.07F * Mth.sin(seconds * 1.7F + i * 2F);
+                rain.yScale = 1F + 0.14F * Mth.sin(seconds * 2.9F + i);
+            }
             if (cloud.hasChild("bolt")) {
                 // lightning inside a cloud: two or three quick flickers, then dark for a few seconds
                 float since = (seconds + i * 1.7F) % (3.1F + i * 0.9F);
