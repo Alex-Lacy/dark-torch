@@ -16,6 +16,10 @@ colors = dict(zip('0123456789abcdefghijk',
                   '543824 956337 c39350 e6bd74 f7da95 fff2c2 135778 239ec2 62deef b1faff ffffff'.split()))
 
 
+# how solid each part of the storm is, out of 255
+THIN = {'mist': 150, 'cloud': 190, 'vapor': 130, 'squall': 150, 'rain': 150}
+
+
 def pattern(m, x, y, w, h, front, side):
     edge = min(x, w-1-x)
     rim = min(y, h-1-y)
@@ -91,7 +95,11 @@ def pattern(m, x, y, w, h, front, side):
         return 'c' if edge == 1 and y < 7 else '12332'[x % 5]
     if m in ('cloud', 'mist', 'vapor'):
         roll = (x//3 + (x//5)**2) % 3
-        level = {'mist': 8, 'cloud': 6, 'vapor': 4}[m]
+        level = {'mist': 8, 'cloud': 6, 'vapor': 5}[m]
+        # torn edges, so that no cloud ends in a straight line
+        torn = min(edge, rim), max(edge, rim)
+        if rng.random() < (.9 if torn[1] < 2 and torn[0] == 0 else .4 if torn[0] == 0 else .06 if torn[0] == 1 else 0):
+            return ' '
         if not side:
             return str(min(9, level + noise))
         ridge = (y*5 + roll*2)//h
@@ -121,7 +129,7 @@ def face(m, u, v, w, h, front=False, side=True):
             if code == ' ':
                 continue
             rgb = bytes.fromhex(colors[code])
-            skin.putpixel((u+x, v+y), (*rgb, 255))
+            skin.putpixel((u+x, v+y), (*rgb, THIN.get(m, 255)))
             if code in 'ijk':
                 glow.putpixel((u+x, v+y), (*rgb, 255))
 
