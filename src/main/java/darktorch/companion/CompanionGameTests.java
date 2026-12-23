@@ -48,6 +48,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -67,6 +68,8 @@ final class CompanionGameTests {
     }
 
     private static void onRegister(RegisterGameTestsEvent event) {
+        // Never in a client: the instances can't be loaded there, and no world would open.
+        if (!FMLEnvironment.getDist().isDedicatedServer() || !System.getProperty("neoforge.enabledGameTestNamespaces", "").contains(DarkTorchMod.MODID)) return;
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("eleventh"));
         add(event, env, "hatches_at_the_third_crack", 100, CompanionGameTests::hatches);
         add(event, env, "learns_at_the_third_watch", 100, CompanionGameTests::learns);
