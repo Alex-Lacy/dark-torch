@@ -40,7 +40,8 @@ public final class Account {
             # 2. Paste it at the bottom of this file and save.
             # 3. In the game or the server's console, run: /darktorch claude reload
             #
-            # It is used for the Book of Raziel and its machine, which send players' questions, names and play records to Anthropic.
+            # It is used for the Book of Raziel and its machine, and for the Eleventh. They send what players say to them, players' names
+            # and how they have played to Anthropic, once each player has agreed to it.
             # Your account is charged for it, up to dollarsPerMonth in config/darktorch-claude.toml.
             # Don't share this file. Players never need it and are never sent it.
             # Without a key nothing is sent and nothing costs anything.

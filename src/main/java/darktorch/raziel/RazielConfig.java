@@ -16,8 +16,8 @@ public final class RazielConfig {
             .comment("Whether they may use Claude. Without it the Book only searches its own pages.")
             .define("enabled", true);
     static final ModConfigSpec.DoubleValue SHARE = BUILDER
-            .comment("The most of dollarsPerMonth they may use, from 0 to 1.")
-            .defineInRange("share", 1.0, 0.0, 1.0);
+            .comment("The most of dollarsPerMonth they may use, from 0 to 1. The rest is left for the Eleventh.")
+            .defineInRange("share", 0.7, 0.0, 1.0);
     static final ModConfigSpec.ConfigValue<String> MODEL = BUILDER
             .comment("The model that answers most questions (about a tenth of a cent each).")
             .define("model", "claude-haiku-5-5");
