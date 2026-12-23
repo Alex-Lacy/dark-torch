@@ -30,8 +30,7 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * The Abyss prototype: the dimension's chunk generator, the veil crossing between slabs, and the /darktorch abyss
- * debug command. Not for release.
+ * The Abyss: the dimension's chunk generator, the veil crossing between slabs, and the /darktorch abyss debug command.
  */
 public final class Abyss {
     private Abyss() {}
@@ -40,8 +39,11 @@ public final class Abyss {
 
     private static final DeferredRegister<MapCodec<? extends ChunkGenerator>> GENERATORS = DeferredRegister.create(Registries.CHUNK_GENERATOR, DarkTorchMod.MODID);
 
+    private static final DeferredRegister<MapCodec<? extends net.minecraft.world.level.biome.BiomeSource>> BIOMES = DeferredRegister.create(Registries.BIOME_SOURCE, DarkTorchMod.MODID);
+
     static {
         GENERATORS.register("abyss", () -> AbyssGenerator.CODEC);
+        BIOMES.register("abyss", () -> AbyssBiomes.CODEC);
     }
 
     /** The Abyss never sends or simulates more than this many chunks round a player: the fog hides anything further. */
@@ -52,16 +54,25 @@ public final class Abyss {
 
     public static void register(IEventBus modBus, IEventBus gameBus) {
         GENERATORS.register(modBus);
-        AbyssProbe.register(gameBus);
+        BIOMES.register(modBus);
+        AbyssBlocks.register(modBus);
+        modBus.addListener(AbyssNet::payloads);
+        gameBus.addListener(AbyssNet::login);
+        gameBus.addListener(AbyssRules::tick);
         gameBus.addListener(Abyss::tick);
         gameBus.addListener(Abyss::commands);
         gameBus.addListener(Abyss::noBreaking);
         gameBus.addListener(Abyss::noPlacing);
         gameBus.addListener(Abyss::levelLoad);
+        gameBus.addListener(Abyss::levelUnload);
     }
 
     private static void levelLoad(net.neoforged.neoforge.event.level.LevelEvent.Load event) {
         if (event.getLevel() instanceof ServerLevel level && level.dimension() == LEVEL) capView(level);
+    }
+
+    private static void levelUnload(net.neoforged.neoforge.event.level.LevelEvent.Unload event) {
+        if (event.getLevel() instanceof Level level && level.dimension() == LEVEL) AbyssLight.forget(level);
     }
 
     /** Called on load and each second, in case the server's own view distance is changed while it runs. */
@@ -114,7 +125,7 @@ public final class Abyss {
             if (Slabs.crossesDown(slab, y) || Slabs.crossesUp(slab, y)) crossing.add(e);
             else if (preload && e instanceof Player) {
                 // Approaching a veil: have the far side ready before we get there.
-                if (y < Slabs.DOWN_AT + PRELOAD && slab < Slabs.COUNT - 1) ticket(level, e, slab + 1);
+                if (y < Slabs.downAt(slab) + PRELOAD && slab < Slabs.COUNT - 1) ticket(level, e, slab + 1);
                 else if (y > Slabs.UP_AT - PRELOAD && slab > 0) ticket(level, e, slab - 1);
             }
         }
@@ -138,12 +149,22 @@ public final class Abyss {
         long fx = (long) Math.floor(e.getX()), fz = (long) Math.floor(e.getZ());
         int slab = Slabs.slabAt(fx, fz);
         int to = Slabs.crossesDown(slab, e.getY()) ? slab + 1 : slab - 1;
-        double dy = (to > slab ? 1 : -1) * Slabs.PERIOD;
+        if (to >= AbyssMap.FLOORS) {
+            // Nothing is built below here yet: the cloud under the last floor is the cloud above it.
+            ticket(level, e, slab);
+            e.teleport(new TeleportTransition(level, e.position().add(0, Slabs.period(slab), 0), Vec3.ZERO, 0, 0, KEEP, TeleportTransition.DO_NOTHING));
+            AbyssRules.turnedBack(e);
+            return;
+        }
+        double dy = to > slab ? Slabs.period(slab) : -Slabs.period(to);
         double dx = (Slabs.cellX(to) - Slabs.cellX(slab)) * (double) Slabs.SPACING, dz = (Slabs.cellZ(to) - Slabs.cellZ(slab)) * (double) Slabs.SPACING;
         Vec3 dest = new Vec3(e.getX() + dx, e.getY() + dy, e.getZ() + dz);
         ticket(level, e, to);
         e.teleport(new TeleportTransition(level, dest, Vec3.ZERO, 0, 0, KEEP, TeleportTransition.DO_NOTHING));
-        if (e instanceof ServerPlayer p) DarkTorchMod.LOGGER.debug("Abyss: {} crossed from slab {} to {}", p.getName().getString(), slab, to);
+        if (to < slab) {
+            if (e instanceof ServerPlayer p) AbyssRules.ascended(p, slab);
+            for (Entity r : e.getIndirectPassengers()) if (r instanceof ServerPlayer p) AbyssRules.ascended(p, slab);
+        }
     }
 
     // ---- /darktorch abyss ----
@@ -151,11 +172,24 @@ public final class Abyss {
     private static void commands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("darktorch").then(Commands.literal("abyss")
                 .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                .then(Commands.literal("enter").executes(c -> enter(c.getSource(), 0))
+                .then(Commands.literal("enter").executes(c -> arrive(c.getSource()))
                         .then(Commands.argument("slab", IntegerArgumentType.integer(0, Slabs.COUNT - 1)).executes(c -> enter(c.getSource(), IntegerArgumentType.getInteger(c, "slab")))))
                 .then(Commands.literal("veil").executes(c -> veil(c.getSource(), 0))
                         .then(Commands.argument("slab", IntegerArgumentType.integer(0, Slabs.COUNT - 2)).executes(c -> veil(c.getSource(), IntegerArgumentType.getInteger(c, "slab")))))
+                .then(Commands.literal("goto").then(Commands.argument("place", com.mojang.brigadier.arguments.StringArgumentType.word())
+                        .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(AbyssPlaces.NAMES, b))
+                        .executes(c -> go(c.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "place")))))
+                .then(Commands.literal("leave").executes(c -> {
+                    AbyssRules.leave(c.getSource().getPlayerOrException());
+                    return 1;
+                }))
                 .then(Commands.literal("where").executes(c -> where(c.getSource())))));
+    }
+
+    private static int arrive(CommandSourceStack source) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        if (AbyssRules.enter(source.getPlayerOrException())) return 1;
+        source.sendFailure(Component.literal("The Abyss dimension isn't loaded."));
+        return 0;
     }
 
     private static int enter(CommandSourceStack source, int slab) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
@@ -180,11 +214,24 @@ public final class Abyss {
             source.sendFailure(Component.literal("The Abyss dimension isn't loaded."));
             return 0;
         }
-        double y = Slabs.DOWN_AT + Slabs.VEIL_HALF + 14;
+        double y = Slabs.downAt(slab) + Slabs.VEIL_HALF + 14;
         Vec3 dest = new Vec3(Slabs.realX(slab, 0) + 0.5, y, Slabs.realZ(slab, 0) + 0.5);
         player.teleport(new TeleportTransition(abyss, dest, Vec3.ZERO, player.getYRot(), 30f, TeleportTransition.DO_NOTHING));
         source.sendSuccess(() -> Component.literal("Above the veil at the bottom of slab " + slab + ". The cloud starts 14 blocks down, the whiteout "
                 + (Slabs.RAMP + 14) + ", and you cross " + (Slabs.VEIL_HALF + 14) + " blocks down."), false);
+        return 1;
+    }
+
+    private static int go(CommandSourceStack source, String place) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        ServerLevel abyss = source.getServer().getLevel(LEVEL);
+        AbyssPlaces.Place at = abyss == null ? null : AbyssPlaces.find(AbyssLight.map(abyss), place, player.level() == abyss ? player.position() : Vec3.ZERO);
+        if (at == null) {
+            source.sendFailure(Component.literal("Nothing called " + place + ". Try one of: " + String.join(", ", AbyssPlaces.NAMES)));
+            return 0;
+        }
+        player.teleport(new TeleportTransition(abyss, at.stand(), Vec3.ZERO, at.yaw(), at.pitch(), TeleportTransition.DO_NOTHING));
+        source.sendSuccess(() -> Component.literal(String.format("The nearest %s: %.0f %.0f %.0f.", place, at.middle().x, at.middle().y, at.middle().z)), false);
         return 1;
     }
 
@@ -195,7 +242,7 @@ public final class Abyss {
         String text = slab < 0 ? "Off the slab grid."
                 : String.format("Slab %d of %d. Real %d %.1f %d, virtual %d %.1f %d, depth %d, %.0f blocks from a crossing, cloud %.0f%%. Crossing down below y %d, up above y %d.",
                         slab, Slabs.COUNT, x, p.y, z, Slabs.virtualX(x), p.y, Slabs.virtualZ(z), Slabs.depth(slab, p.y), Slabs.fromSeam(slab, p.y),
-                        Slabs.cloud(slab, p.y) * 100, Slabs.DOWN_AT, Slabs.UP_AT);
+                        Slabs.cloud(slab, p.y) * 100, Slabs.downAt(slab), Slabs.UP_AT);
         source.sendSuccess(() -> Component.literal(text), false);
         return 1;
     }

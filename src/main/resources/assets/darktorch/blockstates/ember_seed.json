@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "stage=0": {
+   "model": "darktorch:block/abyss/ember_seed"
+  },
+  "stage=1": {
+   "model": "darktorch:block/abyss/ember_seed_swelling"
+  },
+  "stage=2": {
+   "model": "darktorch:block/abyss/star_dust"
+  }
+ }
+}

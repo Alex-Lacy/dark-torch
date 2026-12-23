@@ -1,0 +1,52 @@
+{
+ "type": "minecraft:block",
+ "random_sequence": "darktorch:blocks/pale_ash",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:alternatives",
+     "children": [
+      {
+       "type": "minecraft:item",
+       "name": "darktorch:pale_ash",
+       "condition": {
+        "type": "minecraft:all_of",
+        "terms": [
+         "minecraft:tool/can_silk_touch",
+         {
+          "type": "minecraft:match_block",
+          "blocks": "darktorch:pale_ash",
+          "state": {
+           "layers": "8"
+          }
+         }
+        ]
+       }
+      },
+      {
+       "type": "minecraft:item",
+       "name": "darktorch:ash",
+       "modifier": {
+        "type": "minecraft:set_count",
+        "count": 4
+       },
+       "condition": {
+        "type": "minecraft:match_block",
+        "blocks": "darktorch:pale_ash",
+        "state": {
+         "layers": "8"
+        }
+       }
+      },
+      {
+       "type": "minecraft:item",
+       "name": "darktorch:ash"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

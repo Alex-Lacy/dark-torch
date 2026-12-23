@@ -1,0 +1,11 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "building",
+ "ingredients": [
+  "#darktorch:crownwood_logs"
+ ],
+ "result": {
+  "id": "darktorch:crownwood_planks",
+  "count": 4
+ }
+}

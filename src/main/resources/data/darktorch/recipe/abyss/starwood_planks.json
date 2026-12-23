@@ -1,0 +1,11 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "building",
+ "ingredients": [
+  "#darktorch:starwood_logs"
+ ],
+ "result": {
+  "id": "darktorch:starwood_planks",
+  "count": 4
+ }
+}

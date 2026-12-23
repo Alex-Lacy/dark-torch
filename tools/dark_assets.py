@@ -607,6 +607,9 @@ def main(argv):
     # Hand-made blocks that share these generated tags (a static file of the same name would clash).
     tags.setdefault('mineable/pickaxe', []).append(f'{NS}:essence_condenser')
     tags.setdefault('mineable/shovel', []).append(f'{NS}:blasphemous_soil')
+    # The Abyss's blocks, listed by tools/abyss_assets.py.
+    for tool in ('pickaxe', 'shovel', 'axe'):
+        tags.setdefault(f'mineable/{tool}', []).append(f'#{NS}:abyss/mineable_{tool}')
     # Fluids can flow into (and wash away) the liquids and fires too. Without this a flowing liquid can't see
     # past its own blocks while looking for the nearest drop, and spreads every way at once, across hillsides.
     for washed in ('dark_water', 'dark_lava', 'brightwater', 'dark_fire', 'abyssal_fire'):

@@ -72,15 +72,9 @@ jobs:
           java -jar installer.jar --install-server . > install.log 2>&1 || { tail -30 install.log; exit 1; }
           mkdir -p mods && cp "../$JAR" mods/
           echo 'eula=true' > eula.txt
-          printf 'online-mode=false\nmax-tick-time=-1\nlevel-seed=20261127\npause-when-empty-seconds=-1\n' > server.properties
-          # Abyss prototype branch: measure the Abyss once the server is up (see AbyssProbe), and wait for it to finish.
-          printf '\n-Ddarktorch.abyssprobe=true\n-Xmx4G\n' >> user_jvm_args.txt; tail -3 user_jvm_args.txt
+          printf 'online-mode=false\nmax-tick-time=-1\nlevel-seed=20261127\n' > server.properties
           # Start, wait for the world to finish loading, then stop cleanly.
-          (sleep 1; while ! grep -q 'Done (' logs/latest.log 2>/dev/null; do sleep 2; done
-           for i in $(seq 1 450); do grep -qE 'ABYSS probe (done|failed)' logs/latest.log 2>/dev/null && break; sleep 2; done; echo stop) | timeout -k 20s 20m ./run.sh nogui 2>&1 | tee server.log | grep --line-buffered 'ABYSS' || true
-          pkill -f 'neoforge' || true
-          grep -vE 'DEBUG|Masking' server.log | tail -25
-          if grep -q 'ABYSS probe failed' server.log; then exit 1; fi
+          (sleep 1; while ! grep -q 'Done (' logs/latest.log 2>/dev/null; do sleep 2; done; echo stop) | timeout 10m ./run.sh nogui > server.log 2>&1 || true
           grep -E 'Loading [0-9]+ mods|darktorch|Dark Torch' server.log | head -10
           if grep -qiE 'Mixin.*(fail|error)|InvalidInjectionException|Exception in server tick' server.log; then grep -iE -B2 -A20 'mixin|Exception' server.log | head -80; exit 1; fi
           grep -q 'Done (' server.log || { tail -80 server.log; exit 1; }

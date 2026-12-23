@@ -1,0 +1,187 @@
+package darktorch.abyss;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+
+/** What the Abyss does to whoever is in it: prints in the ash, waking seeds, burning stars, the way in and the way home. */
+public final class AbyssRules {
+    private AbyssRules() {}
+
+    /** How near an ember seed wakes. */
+    private static final double WAKE = 2;
+    /** How long you stand in the exit ring before it takes you, in ticks. */
+    private static final int LEAVE = 50;
+    private static final String FROM = "darktorch_abyss_from", STOOD = "darktorch_abyss_ring";
+
+    static void tick(LevelTickEvent.Post event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || level.dimension() != Abyss.LEVEL) return;
+        AbyssMap map = AbyssLight.map(level);
+        for (ServerPlayer p : new ArrayList<>(level.players())) {
+            if (p.isSpectator() || !p.isAlive()) continue;
+            int slab = slab(p);
+            if (slab == AbyssMap.KETER) ring(level, map, p);
+            else if (slab == AbyssMap.CHOKMAH && !p.isCreative()) seeds(level, p);
+        }
+        long time = level.getGameTime();
+        List<Entity> burning = new ArrayList<>();
+        for (Entity e : level.getAllEntities()) {
+            int slab = slab(e);
+            if (slab == AbyssMap.KETER && e instanceof LivingEntity && e.onGround()) prints(level, e);
+            else if (slab == AbyssMap.CHOKMAH && time % 10 == 0 && (e instanceof LivingEntity || e instanceof ItemEntity)) burning.add(e);
+        }
+        for (Entity e : burning) burn(level, map, e, time);
+    }
+
+    static int slab(Entity e) {
+        return Slabs.slabAt((long) Math.floor(e.getX()), (long) Math.floor(e.getZ()));
+    }
+
+    /** Thin ash is stood in, not on, so stepOn never hears of it. */
+    private static void prints(ServerLevel level, Entity e) {
+        BlockPos at = e.blockPosition();
+        BlockState state = level.getBlockState(at);
+        if (state.getBlock() instanceof PaleAshBlock) PaleAshBlock.trodden(level, at, state, e);
+    }
+
+    private static void seeds(ServerLevel level, ServerPlayer p) {
+        BlockPos at = p.blockPosition();
+        for (BlockPos q : BlockPos.betweenClosed(at.offset(-2, -2, -2), at.offset(2, 2, 2))) {
+            BlockState s = level.getBlockState(q);
+            if (s.getBlock() instanceof EmberSeedBlock && q.distToCenterSqr(p.position()) <= (WAKE + 0.5) * (WAKE + 0.5)) EmberSeedBlock.wake(level, q.immutable(), s);
+        }
+    }
+
+    // ---- Stars ----
+
+    /** Twice a second for everything near a star. Fire resistance (or being fireproof) keeps you safe, as it does in lava. */
+    private static void burn(ServerLevel level, AbyssMap map, Entity e, long time) {
+        double x = Slabs.virtualX((long) Math.floor(e.getX())) + e.getX() - Math.floor(e.getX()), z = Slabs.virtualZ((long) Math.floor(e.getZ())) + e.getZ() - Math.floor(e.getZ());
+        double y = e.getY() + e.getBbHeight() * 0.5;
+        AbyssMap.Star star = map.nearestStar(AbyssMap.CHOKMAH, x, y, z, AbyssMap.FLARE);
+        if (star == null || e.fireImmune()) return;
+        double d = Math.sqrt(Math.pow(star.x() - x, 2) + Math.pow(star.y() - y, 2) + Math.pow(star.z() - z, 2));
+        if (d > (star.flare(time) >= 1f ? AbyssMap.FLARE : AbyssMap.BURN)) return;
+        if (e instanceof ItemEntity item) {
+            if (item.getItem().canBeHurtBy(level.damageSources().inFire())) {
+                level.sendParticles(ParticleTypes.FLAME, e.getX(), e.getY() + 0.2, e.getZ(), 6, 0.1, 0.1, 0.1, 0.02);
+                e.discard();
+            }
+            return;
+        }
+        e.igniteForSeconds(4);
+        if (d <= star.r() + 1.5) e.hurtServer(level, level.damageSources().lava(), 4f);
+        else if (time % 20 == 0) e.hurtServer(level, level.damageSources().inFire(), 1f);
+    }
+
+    // ---- In and out ----
+
+    /** The arrival island's ground, in slab 0. */
+    static Vec3 arrival(AbyssMap map) {
+        AbyssMap.Island i = map.island(AbyssMap.KETER, 0, 0, 0);
+        return new Vec3(i.x(), i.y() + 1, i.z());
+    }
+
+    /**
+     * Sends a player to the arrival island in Keter, remembering where they came from. They land behind the ring, looking
+     * across it at the nearest crown of the Tree.
+     */
+    public static boolean enter(ServerPlayer player) {
+        ServerLevel abyss = player.level().getServer().getLevel(Abyss.LEVEL);
+        if (abyss == null) return false;
+        if (player.level() != abyss) {
+            CompoundTag from = new CompoundTag();
+            from.putString("dimension", player.level().dimension().identifier().toString());
+            from.putDouble("x", player.getX());
+            from.putDouble("y", player.getY());
+            from.putDouble("z", player.getZ());
+            player.getPersistentData().put(FROM, from);
+        }
+        Vec3 at = arrival(AbyssLight.map(abyss));
+        double[] crown = AbyssLight.map(abyss).crown(0, 0);
+        double dx = crown[0] - at.x, dz = crown[2] - at.z, d = Math.hypot(dx, dz);
+        float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        Vec3 dest = new Vec3(at.x - dx / d * 8.5, at.y + 2.2, at.z - dz / d * 8.5);
+        player.teleport(new TeleportTransition(abyss, dest, Vec3.ZERO, yaw, 4f, TeleportTransition.PLAY_PORTAL_SOUND));
+        return true;
+    }
+
+    /** Stand still in the fallen halo and it lifts you back to where you came in from. */
+    private static void ring(ServerLevel level, AbyssMap map, ServerPlayer p) {
+        Vec3 at = arrival(map);
+        CompoundTag data = p.getPersistentData();
+        int stood = data.getIntOr(STOOD, 0);
+        if (Math.hypot(p.getX() - at.x, p.getZ() - at.z) > 2.6 || Math.abs(p.getY() - at.y) > 1.5) {
+            if (stood != 0) data.remove(STOOD);
+            return;
+        }
+        data.putInt(STOOD, ++stood);
+        if (stood % 2 == 0) {
+            double a = stood * 0.5;
+            for (int k = 0; k < 4; k++) level.sendParticles(ParticleTypes.END_ROD, at.x + Math.cos(a + k * Math.PI / 2) * 3, at.y + stood * 0.05, at.z + Math.sin(a + k * Math.PI / 2) * 3, 1, 0, 0, 0, 0);
+        }
+        if (stood == 5) level.playSound(null, p.blockPosition(), SoundEvents.PORTAL_TRIGGER, SoundSource.BLOCKS, 0.4f, 1.6f);
+        if (stood < LEAVE) return;
+        data.remove(STOOD);
+        leave(p);
+    }
+
+    public static void leave(ServerPlayer p) {
+        CompoundTag from = p.getPersistentData().getCompoundOrEmpty(FROM);
+        Identifier id = Identifier.tryParse(from.getStringOr("dimension", ""));
+        ServerLevel to = id == null ? null : p.level().getServer().getLevel(ResourceKey.create(Registries.DIMENSION, id));
+        if (to == null || !from.contains("x")) {
+            p.teleport(p.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.PLAY_PORTAL_SOUND));
+            return;
+        }
+        Vec3 back = new Vec3(from.getDoubleOr("x", 0), from.getDoubleOr("y", 100), from.getDoubleOr("z", 0));
+        p.teleport(new TeleportTransition(to, back, Vec3.ZERO, p.getYRot(), 0, TeleportTransition.PLAY_PORTAL_SOUND));
+    }
+
+    // ---- Veils ----
+
+    /** What climbing out of a floor costs. Leaving Chokmah is the lightest of them: a heart, and a moment's sickness. */
+    static void ascended(ServerPlayer p, int from) {
+        if (from != AbyssMap.CHOKMAH || p.isCreative() || p.isSpectator()) return;
+        // Never the thing that kills you.
+        if (p.getHealth() > 2.5f) p.hurtServer(p.level(), p.level().damageSources().magic(), 2f);
+        p.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 120));
+        p.addEffect(new MobEffectInstance(MobEffects.HUNGER, 200));
+    }
+
+    static void turnedBack(Entity e) {
+        if (e instanceof ServerPlayer p) p.sendSystemMessage(Component.translatable("message.darktorch.abyss.no_deeper"), true);
+    }
+
+    /** Whether someone is against a trunk's veilbark, which is climbed like a ladder (LivingEntityMixin). */
+    public static boolean onVeilbark(LivingEntity e) {
+        Level level = e.level();
+        if (level.dimension() != Abyss.LEVEL || !(e instanceof Player) || e.isSpectator()) return false;
+        var box = e.getBoundingBox().inflate(0.08, 0, 0.08);
+        for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY + 0.1, box.minZ), BlockPos.containing(box.maxX, box.minY + 1, box.maxZ)))
+            if (level.getBlockState(p).is(AbyssBlocks.VEILBARK.get())) return true;
+        return false;
+    }
+}

@@ -1,7 +1,7 @@
 package darktorch.abyss;
 
 /**
- * The Abyss's stacked slabs (prototype). Minecraft can't make a dimension taller than 4,064 blocks, so the Abyss
+ * The Abyss's stacked slabs, one floor of the Abyss to each. Minecraft can't make a dimension taller than 4,064 blocks, so the Abyss
  * is many 4,064-tall slabs laid side by side, 4,000,000 blocks apart, on a 15 x 15 grid. Every slab shares the
  * same virtual x and z; slab 0 is the top, at the real origin, and the rest spiral outwards. Falling out of the
  * bottom of slab k (through its veil) carries you into the top of slab k + 1 at the same virtual x and z, and
@@ -21,17 +21,39 @@ public final class Slabs {
      * crossing) inside 100-block ramps, 450 blocks in all. Nothing but trunks is in it.
      */
     public static final int CORE_HALF = 125, RAMP = 100, VEIL_HALF = CORE_HALF + RAMP;
-    /** Below this y you cross down into the next slab; above UP_AT (in any slab but the first) you cross back up. */
-    public static final int DOWN_AT = MIN_Y + 64, UP_AT = MAX_Y - 48;
-    /** Blocks of depth per slab: crossing down at DOWN_AT lands you at MAX_Y - 64 in the next. */
-    public static final int PERIOD = (MAX_Y - 64) - DOWN_AT;
-    /** Islands only grow between the veils (with a little room to spare). */
-    public static final int LAND_MIN_Y = DOWN_AT + VEIL_HALF + 16, LAND_MAX_Y = MAX_Y - 64 - VEIL_HALF - 16;
+    /** Where you come out at the top of a slab, and (16 blocks higher) where you cross back up out of it. */
+    public static final int ARRIVE_Y = MAX_Y - 64, UP_AT = MAX_Y - 48;
+    /** The highest land in every slab, clear of the veil above it. */
+    public static final int LAND_MAX_Y = ARRIVE_Y - VEIL_HALF - 16;
+    /** How deep the land is in each slab: one floor of the Abyss to a slab. Floors not designed yet share the last figure. */
+    private static final int[] FLOOR_DEPTH = {1200, 3000, 3000, 3000};
+
+    public static int floorDepth(int slab) {
+        return FLOOR_DEPTH[Math.min(slab, FLOOR_DEPTH.length - 1)];
+    }
+
+    /** The lowest land in a slab. */
+    public static int landMinY(int slab) {
+        return LAND_MAX_Y - floorDepth(slab);
+    }
+
+    /** Below this y you cross down into the next slab. */
+    public static int downAt(int slab) {
+        return landMinY(slab) - VEIL_HALF - 16;
+    }
+
+    /** Blocks of depth in a slab: crossing down at downAt lands you at ARRIVE_Y in the next. */
+    public static int period(int slab) {
+        return ARRIVE_Y - downAt(slab);
+    }
 
     private static final int[] CELL_X = new int[COUNT], CELL_Z = new int[COUNT];
     private static final int[] INDEX = new int[COUNT];
+    /** The depth of y 0 in each slab. */
+    private static final long[] BASE = new long[COUNT];
 
     static {
+        for (int i = 1; i < COUNT; i++) BASE[i] = BASE[i - 1] + period(i - 1);
         // Slab 0 at the centre, then ring by ring outwards, so the first slabs keep small coordinates.
         int k = 0;
         for (int ring = 0; ring <= HALF; ring++)
@@ -83,22 +105,27 @@ public final class Slabs {
 
     /** Global depth: grows downwards, continuous across crossings (slab k's bottom is slab k + 1's top). */
     public static long depth(int slab, double y) {
-        return (long) slab * PERIOD - (long) Math.floor(y);
+        return BASE[slab] - (long) Math.floor(y);
+    }
+
+    /** The same, not rounded to a block. */
+    public static double exactDepth(int slab, double y) {
+        return BASE[slab] - y;
     }
 
     /** The y in a slab that a global depth falls at. */
     public static double yAt(int slab, long depth) {
-        return (long) slab * PERIOD - depth;
+        return BASE[slab] - depth;
     }
 
     /** The depth of the crossing between slab k and slab k + 1. */
     public static double seamDepth(int k) {
-        return (double) k * PERIOD - DOWN_AT;
+        return (double) BASE[k] - downAt(k);
     }
 
     /** Blocks of depth from a point (any y, not just a block) to the nearest crossing, or a large number if none. */
     public static double fromSeam(int slab, double y) {
-        double d = (double) slab * PERIOD - y, best = Double.MAX_VALUE;
+        double d = exactDepth(slab, y), best = Double.MAX_VALUE;
         for (int k = slab - 1; k <= slab; k++) if (k >= 0 && k < COUNT - 1) best = Math.min(best, Math.abs(d - seamDepth(k)));
         return best;
     }
@@ -118,7 +145,7 @@ public final class Slabs {
 
     /** True if something at this y in this slab has fallen through the bottom veil. */
     public static boolean crossesDown(int slab, double y) {
-        return slab >= 0 && slab < COUNT - 1 && y < DOWN_AT;
+        return slab >= 0 && slab < COUNT - 1 && y < downAt(slab);
     }
 
     /** True if something at this y in this slab has climbed through the top veil. */

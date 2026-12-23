@@ -1,0 +1,465 @@
+"""
+Writes the block states, models, item definitions, loot tables, recipes, tags and names of everything in the Abyss.
+Run from the repository: python3 tools/abyss_assets.py
+
+Only writes JSON; the textures come from draw_abyss_blocks.py. Names go in their own language file
+(assets/darktorch_abyss/lang), so that work on other parts of the mod never meets it.
+"""
+import json
+from pathlib import Path
+
+RES = Path('src/main/resources')
+A, D = RES / 'assets/darktorch', RES / 'data/darktorch'
+NS = 'darktorch:'
+TEX = NS + 'block/abyss/'
+MOD = NS + 'block/abyss/'
+ITEM = NS + 'item/abyss/'
+MC = 'minecraft:block/'
+names, pickaxe, shovel, axe, tags = {}, [], [], [], {}
+
+
+def write(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=1) + '\n')
+
+
+def model(name, data):
+    write(A / f'models/block/abyss/{name}.json', data)
+    return MOD + name
+
+
+def state(block, data):
+    write(A / f'blockstates/{block}.json', data)
+
+
+def item(name, ref):
+    write(A / f'items/{name}.json', {'model': {'type': 'minecraft:model', 'model': ref}})
+
+
+def flat(name, texture, parent='minecraft:item/generated'):
+    write(A / f'models/item/abyss/{name}.json', {'parent': parent, 'textures': {'layer0': texture}})
+    item(name, ITEM + name)
+
+
+def title(block):
+    small = {'of', 'the'}
+    return ' '.join(w if w in small else w.capitalize() for w in block.split('_'))
+
+
+def drops(block, entry=None, condition=True):
+    pool = {'rolls': 1, 'entries': [entry or {'type': 'minecraft:item', 'name': NS + block}]}
+    if condition:
+        pool['condition'] = {'type': 'minecraft:survives_explosion'}
+    write(D / f'loot_table/blocks/{block}.json', {'type': 'minecraft:block', 'pools': [pool], 'random_sequence': f'{NS}blocks/{block}'})
+
+
+SILK = 'minecraft:tool/can_silk_touch'
+
+
+def named(block, tool=None, name=None):
+    names[f'block.darktorch.{block}'] = name or title(block)
+    if tool is not None:
+        tool.append(NS + block)
+
+
+def shaped(name, result, count, pattern, key, category='building'):
+    write(D / f'recipe/abyss/{name}.json', {'type': 'minecraft:crafting_shaped', 'category': category, 'pattern': pattern, 'key': key, 'result': {'id': result, 'count': count}})
+
+
+def cut(of, result, count=1):
+    write(D / f'recipe/abyss/{result}_from_{of}_cutting.json', {'type': 'minecraft:stonecutting', 'ingredient': NS + of, 'result': {'id': NS + result, 'count': count}})
+
+
+def smelt(of, result):
+    write(D / f'recipe/abyss/{result}.json', {'type': 'minecraft:smelting', 'category': 'blocks', 'cookingtime': 200, 'experience': 0.1, 'ingredient': NS + of, 'result': {'id': NS + result}})
+
+
+def tag(where, *ids):
+    tags.setdefault(where, []).extend(ids)
+
+
+# ---- Shapes ----
+
+FACES = ('down', 'up', 'north', 'south', 'west', 'east')
+
+
+def box(texture, glow=False, faces=FACES, frm=(0, 0, 0), to=(16, 16, 16)):
+    e = {'from': list(frm), 'to': list(to), 'faces': {f: {'texture': texture if isinstance(texture, str) else texture[f], 'uv': [0, 0, 16, 16], 'cullface': f} for f in faces}}
+    if glow:
+        e['light_emission'] = 15
+    return e
+
+
+def cube(block, texture=None, glow=None, tool=None, drop=True, name=None):
+    texture = texture or block
+    if glow:
+        m = model(block, {'parent': MC + 'block', 'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + texture, 'all': TEX + texture, 'glow': TEX + glow},
+                          'elements': [box('#all'), box('#glow', True)]})
+    else:
+        m = model(block, {'parent': MC + 'cube_all', 'textures': {'all': TEX + texture}})
+    state(block, {'variants': {'': {'model': m}}})
+    item(block, m)
+    named(block, tool, name)
+    if drop:
+        drops(block)
+    return m
+
+
+AXES = {'axis=y': {}, 'axis=z': {'x': 90}, 'axis=x': {'x': 90, 'y': 90}}
+
+
+def column(block, side, end, glow=None, tool=None, drop=True):
+    if glow:
+        sides = ('north', 'south', 'west', 'east')
+        m = model(block, {'parent': MC + 'block', 'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + side, 'side': TEX + side, 'end': TEX + end, 'glow': TEX + glow},
+                          'elements': [box({f: '#side' if f in sides else '#end' for f in FACES}), box('#glow', True, sides)]})
+    else:
+        m = model(block, {'parent': MC + 'cube_column', 'textures': {'side': TEX + side, 'end': TEX + end}})
+    state(block, {'variants': {k: {'model': m, **v} for k, v in AXES.items()}})
+    item(block, m)
+    named(block, tool)
+    if drop:
+        drops(block)
+
+
+def stairs(block, texture, tool, of):
+    t = {k: TEX + texture for k in ('bottom', 'top', 'side')}
+    m = {s: model(block + x, {'parent': MC + p, 'textures': t}) for s, x, p in (('straight', '', 'stairs'), ('inner', '_inner', 'inner_stairs'), ('outer', '_outer', 'outer_stairs'))}
+    v = {}
+    for facing, y in (('east', 0), ('south', 90), ('west', 180), ('north', 270)):
+        for half in ('bottom', 'top'):
+            for shape in ('straight', 'inner_left', 'inner_right', 'outer_left', 'outer_right'):
+                turn = y
+                if half == 'bottom' and shape.endswith('left'):
+                    turn += 270
+                if half == 'top' and shape.endswith('right'):
+                    turn += 90
+                e = {'model': m[shape.split('_')[0]]}
+                if half == 'top':
+                    e['x'] = 180
+                if turn % 360:
+                    e['y'] = turn % 360
+                if len(e) > 1:
+                    e['uvlock'] = True
+                v[f'facing={facing},half={half},shape={shape}'] = e
+    state(block, {'variants': v})
+    item(block, m['straight'])
+    named(block, tool)
+    drops(block)
+    shaped(block, NS + block, 4, ['#  ', '## ', '###'], {'#': NS + of})
+    tag('block/stairs', NS + block)
+    tag('item/stairs', NS + block)
+
+
+def slab(block, texture, tool, of, full):
+    t = {k: TEX + texture for k in ('bottom', 'top', 'side')}
+    low, high = model(block, {'parent': MC + 'slab', 'textures': t}), model(block + '_top', {'parent': MC + 'slab_top', 'textures': t})
+    state(block, {'variants': {'type=bottom': {'model': low}, 'type=top': {'model': high}, 'type=double': {'model': MOD + full}}})
+    item(block, low)
+    named(block, tool)
+    drops(block, {'type': 'minecraft:item', 'name': NS + block, 'modifier': [{'type': 'minecraft:set_count', 'count': 2, 'condition': {
+        'type': 'minecraft:match_block', 'blocks': NS + block, 'state': {'type': 'double'}}}, {'type': 'minecraft:explosion_decay'}]}, False)
+    shaped(block, NS + block, 6, ['###'], {'#': NS + of})
+    tag('block/slabs', NS + block)
+    tag('item/slabs', NS + block)
+
+
+SIDES = (('north', 0), ('east', 90), ('south', 180), ('west', 270))
+
+
+def turned(ref, y):
+    return {'model': ref, 'uvlock': True, **({'y': y} if y else {})}
+
+
+def wall(block, texture, tool, of):
+    t = {'wall': TEX + texture}
+    post, side, tall = (model(f'{block}_{x}', {'parent': MC + 'template_wall_' + x, 'textures': t}) for x in ('post', 'side', 'side_tall'))
+    parts = [{'when': {'up': 'true'}, 'apply': {'model': post}}]
+    for f, y in SIDES:
+        parts.append({'when': {f: 'low'}, 'apply': turned(side, y)})
+        parts.append({'when': {f: 'tall'}, 'apply': turned(tall, y)})
+    state(block, {'multipart': parts})
+    item(block, model(block + '_inventory', {'parent': MC + 'wall_inventory', 'textures': t}))
+    named(block, tool)
+    drops(block)
+    shaped(block, NS + block, 6, ['###', '###'], {'#': NS + of})
+    tag('block/walls', NS + block)
+    tag('item/walls', NS + block)
+
+
+def fence(block, texture, planks):
+    t = {'texture': TEX + texture}
+    post, side = (model(f'{block}_{x}', {'parent': MC + 'fence_' + x, 'textures': t}) for x in ('post', 'side'))
+    state(block, {'multipart': [{'apply': {'model': post}}] + [{'when': {f: 'true'}, 'apply': turned(side, y)} for f, y in SIDES]})
+    item(block, model(block + '_inventory', {'parent': MC + 'fence_inventory', 'textures': t}))
+    named(block, axe)
+    drops(block)
+    shaped(block, NS + block, 3, ['#/#', '#/#'], {'#': NS + planks, '/': 'minecraft:stick'})
+    tag('block/wooden_fences', NS + block)
+    tag('item/wooden_fences', NS + block)
+
+
+def gate(block, texture, planks):
+    t = {'texture': TEX + texture}
+    m = {(w, o): model(block + w + o, {'parent': MC + 'template_fence_gate' + w + o, 'textures': t}) for w in ('', '_wall') for o in ('', '_open')}
+    v = {}
+    for f, y in (('south', 0), ('west', 90), ('north', 180), ('east', 270)):
+        for w in ('', '_wall'):
+            for o in ('', '_open'):
+                v[f'facing={f},in_wall={"true" if w else "false"},open={"true" if o else "false"}'] = turned(m[w, o], y)
+    state(block, {'variants': v})
+    item(block, m['', ''])
+    named(block, axe)
+    drops(block)
+    shaped(block, NS + block, 1, ['/#/', '/#/'], {'#': NS + planks, '/': 'minecraft:stick'}, 'redstone')
+    tag('block/fence_gates', NS + block)
+    tag('item/fence_gates', NS + block)
+
+
+def family(prefix, of, tool, walls=True, sources=()):
+    stairs(prefix + '_stairs', of, tool, of)
+    slab(prefix + '_slab', of, tool, of, of)
+    if walls:
+        wall(prefix + '_wall', of, tool, of)
+    if tool is pickaxe:
+        for s in (of, *sources):
+            cut(s, prefix + '_stairs')
+            cut(s, prefix + '_slab', 2)
+            if walls:
+                cut(s, prefix + '_wall')
+
+
+def wood(name, glow=None):
+    tag('block/logs', NS + name + '_log')
+    tag('item/logs', NS + name + '_log')
+    cube(name + '_planks', tool=axe)
+    p = name + '_planks'
+    write(D / f'recipe/abyss/{p}.json', {'type': 'minecraft:crafting_shapeless', 'category': 'building', 'ingredients': [f'#{NS}{name}_logs'], 'result': {'id': NS + p, 'count': 4}})
+    tag('block/planks', NS + p)
+    tag('item/planks', NS + p)
+    family(name, p, axe, False)
+    fence(name + '_fence', p, p)
+    gate(name + '_fence_gate', p, p)
+
+
+def cross(size=1.0, tall=1.0, glow=False, texture='#cross'):
+    """Two crossed sheets, size blocks wide and tall blocks high, standing on the ground."""
+    a, b, h = 8 - 7.2 * size, 8 + 7.2 * size, 16 * tall
+    rot = {'origin': [8, 8, 8], 'axis': 'y', 'angle': 45, 'rescale': size <= 1}
+    out = []
+    for frm, to, fs in (([a, 0, 8], [b, h, 8], ('north', 'south')), ([8, 0, a], [8, h, b], ('west', 'east'))):
+        e = {'from': frm, 'to': to, 'rotation': rot, 'shade_direction_override': 'up', 'faces': {f: {'uv': [0, 0, 16, 16], 'texture': texture} for f in fs}}
+        if glow:
+            e['light_emission'] = 15
+        out.append(e)
+    return out
+
+
+def plant(block, glow=None, extra=None, name=None):
+    els = cross()
+    t = {'particle': TEX + block, 'cross': TEX + block}
+    if glow:
+        els += cross(glow=True, texture='#glow')
+        t['glow'] = TEX + glow
+    m = model(block, {'ambientocclusion': False, 'render_type': 'minecraft:cutout', 'textures': t, 'elements': els})
+    state(block, extra(m) if extra else {'variants': {'': {'model': m}}})
+    flat(block, TEX + block)
+    named(block, name=name)
+
+
+# ---- Keter ----
+
+ash = {}
+for look, top in (('none', 'pale_ash'), ('fresh', 'trodden_ash'), ('faint', 'trodden_ash_faint'), ('old', 'trodden_ash_faint')):
+    if look == 'old':
+        for n in range(1, 9):
+            ash[f'layers={n},print=old'] = ash[f'layers={n},print=faint']
+        continue
+    for n in range(1, 9):
+        h = n * 2
+        e = {'from': [0, 0, 0], 'to': [16, h, 16], 'faces': {'down': {'uv': [0, 0, 16, 16], 'texture': '#ash', 'cullface': 'down'}, 'up': {'uv': [0, 0, 16, 16], 'texture': '#top', **({'cullface': 'up'} if n == 8 else {})},
+             **{f: {'uv': [0, 16 - h, 16, 16], 'texture': '#ash', 'cullface': f} for f in ('north', 'south', 'west', 'east')}}}
+        m = model(f'pale_ash_{look}_{n}', {'parent': MC + 'block', 'textures': {'particle': TEX + 'pale_ash', 'ash': TEX + 'pale_ash', 'top': TEX + top}, 'elements': [e]})
+        # Untrodden ash turns at random, so a drift shows no grid. Prints keep one heading.
+        ash[f'layers={n},print={look}'] = [{'model': m, **({'y': y} if y else {})} for y in (0, 90, 180, 270)] if look == 'none' else {'model': m}
+state('pale_ash', {'variants': ash})
+item('pale_ash', MOD + 'pale_ash_none_8')
+named('pale_ash', shovel)
+write(D / 'loot_table/blocks/pale_ash.json', {'type': 'minecraft:block', 'random_sequence': NS + 'blocks/pale_ash', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:alternatives', 'children': [
+    {'type': 'minecraft:item', 'name': NS + 'pale_ash', 'condition': {'type': 'minecraft:all_of', 'terms': [SILK, {'type': 'minecraft:match_block', 'blocks': NS + 'pale_ash', 'state': {'layers': '8'}}]}},
+    {'type': 'minecraft:item', 'name': NS + 'ash', 'modifier': {'type': 'minecraft:set_count', 'count': 4}, 'condition': {'type': 'minecraft:match_block', 'blocks': NS + 'pale_ash', 'state': {'layers': '8'}}},
+    {'type': 'minecraft:item', 'name': NS + 'ash'}]}]}]})
+shaped('pale_ash', NS + 'pale_ash', 1, ['##', '##'], {'#': NS + 'ash'})
+cube('packed_ash', tool=pickaxe)
+shaped('packed_ash', NS + 'packed_ash', 4, ['##', '##'], {'#': NS + 'pale_ash'})
+cube('packed_ash_bricks', tool=pickaxe)
+shaped('packed_ash_bricks', NS + 'packed_ash_bricks', 4, ['##', '##'], {'#': NS + 'packed_ash'})
+cut('packed_ash', 'packed_ash_bricks')
+family('packed_ash_brick', 'packed_ash_bricks', pickaxe, sources=('packed_ash',))
+smelt('pale_ash', 'ashglass')
+smelt('star_dust', 'star_glass')
+for g in ('ashglass', 'star_glass'):
+    cube(g)
+    drops(g, {'type': 'minecraft:item', 'name': NS + g, 'condition': SILK}, False)
+
+for s in ('crownstone', 'sagestone'):
+    cube(s, tool=pickaxe)
+    for made, frm in ((f'polished_{s}', s), (f'{s}_bricks', f'polished_{s}')):
+        cube(made, tool=pickaxe)
+        shaped(made, NS + made, 4, ['##', '##'], {'#': NS + frm})
+        cut(s, made)
+    cut(f'polished_{s}', f'{s}_bricks')
+    family(s, s, pickaxe)
+    family(f'{s}_brick', f'{s}_bricks', pickaxe, sources=(s,))
+
+column('crownwood_log', 'crownwood_log', 'crownwood_log_top', tool=axe)
+write(D / 'tags/item/crownwood_logs.json', {'values': [NS + 'crownwood_log']})
+wood('crownwood')
+m = model('crownwood_thorn', {'parent': MC + 'cross', 'render_type': 'minecraft:cutout', 'textures': {'cross': TEX + 'crownwood_thorn'}})
+TURNS = {'up': {}, 'down': {'x': 180}, 'north': {'x': 90}, 'south': {'x': 90, 'y': 180}, 'west': {'x': 90, 'y': 270}, 'east': {'x': 90, 'y': 90}}
+state('crownwood_thorn', {'variants': {f'facing={f}': {'model': m, **t} for f, t in TURNS.items()}})
+flat('crownwood_thorn', TEX + 'crownwood_thorn')
+named('crownwood_thorn', axe)
+drops('crownwood_thorn')
+cube('halo_stone', tool=pickaxe)
+cube('inscribed_halo_stone', glow='inscribed_halo_stone_glow', tool=pickaxe)
+cut('halo_stone', 'inscribed_halo_stone')
+family('halo_stone', 'halo_stone', pickaxe, False)
+great = model('pinion_great', {'ambientocclusion': False, 'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + 'pinion', 'cross': TEX + 'pinion'}, 'elements': cross(1.9, 2.0)})
+plant('pinion', extra=lambda m: {'variants': {f'great={g}': [{'model': r, **({'y': y} if y else {})} for y in (0, 90, 180, 270)] for g, r in (('false', m), ('true', great))}})
+drops('pinion', {'type': 'minecraft:item', 'name': 'minecraft:feather', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 1, 'max': 2}}})
+plant('ghost_grass')
+m = model('ash_lichen', {'ambientocclusion': False, 'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + 'ash_lichen', 'l': TEX + 'ash_lichen'}, 'elements': [
+    {'from': [0, 0, 0.1], 'to': [16, 16, 0.1], 'faces': {'north': {'uv': [16, 0, 0, 16], 'texture': '#l'}, 'south': {'uv': [0, 0, 16, 16], 'texture': '#l'}}}]})
+state('ash_lichen', {'multipart': [{'when': {f: 'true'}, 'apply': {'model': m, 'uvlock': True, **t}} for f, t in
+                                   (('north', {}), ('east', {'y': 90}), ('south', {'y': 180}), ('west', {'y': 270}), ('up', {'x': 270}), ('down', {'x': 90}))]})
+flat('ash_lichen', TEX + 'ash_lichen')
+named('ash_lichen')
+drops('ash_lichen')
+
+
+def part(frm, to):
+    return {'from': frm, 'to': to, 'faces': {f: {'texture': '#all'} for f in FACES}}
+
+
+t = {'particle': TEX + 'packed_ash', 'all': TEX + 'ash_cast'}
+low = model('ash_cast_lower', {'parent': MC + 'block', 'textures': t, 'elements': [part([4, 0, 3], [7.6, 12, 7]), part([8.4, 0, 8], [12, 12, 12]), part([4, 11, 5.5], [12, 16, 10.5])]})
+top = model('ash_cast_upper', {'parent': MC + 'block', 'textures': t, 'elements': [part([4, 0, 5], [12, 7, 10]), part([4.4, 6.5, 2.5], [11.6, 13.5, 9.5]), part([1, -3, 6], [4, 6.5, 10]), part([12, -2, 2], [15, 6.5, 6])]})
+state('ash_cast', {'variants': {f'facing={f},half={h}': {'model': m, **({'y': y} if y else {})} for f, y in SIDES for h, m in (('lower', low), ('upper', top))}})
+item('ash_cast', model('ash_cast_item', {'parent': MC + 'block', 'textures': t, 'elements': [part([6, 0, 6], [10, 6, 10]), part([6, 6, 6.5], [10, 12, 9.5]), part([6.2, 12, 6], [9.8, 15.6, 9.6])]}))
+named('ash_cast')
+write(D / 'loot_table/blocks/ash_cast.json', {'type': 'minecraft:block', 'random_sequence': NS + 'blocks/ash_cast', 'pools': [
+    {'rolls': 1, 'condition': {'type': 'minecraft:match_block', 'blocks': NS + 'ash_cast', 'state': {'half': 'lower'}}, 'entries': [{'type': 'minecraft:item', 'name': NS + 'ash', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 3, 'max': 6}}}]},
+    {'rolls': 1, 'condition': {'type': 'minecraft:match_block', 'blocks': NS + 'ash_cast', 'state': {'half': 'lower'}}, 'entries': [
+        {'type': 'minecraft:empty', 'weight': 10}, {'type': 'minecraft:item', 'name': 'minecraft:bone', 'weight': 5}, {'type': 'minecraft:item', 'name': 'minecraft:compass', 'weight': 1},
+        {'type': 'minecraft:item', 'name': 'minecraft:iron_pickaxe', 'weight': 1, 'modifier': {'type': 'minecraft:set_damage', 'damage': {'type': 'minecraft:uniform', 'min': 0.05, 'max': 0.3}}}]}]})
+
+# ---- Chokmah ----
+
+cube('starry_sagestone', glow='starry_sagestone_glow', tool=pickaxe)
+write(D / 'loot_table/blocks/starry_sagestone.json', {'type': 'minecraft:block', 'random_sequence': NS + 'blocks/starry_sagestone', 'pools': [
+    {'rolls': 1, 'entries': [{'type': 'minecraft:alternatives', 'children': [{'type': 'minecraft:item', 'name': NS + 'starry_sagestone', 'condition': SILK}, {'type': 'minecraft:item', 'name': NS + 'sagestone'}]}]},
+    {'rolls': 1, 'condition': {'type': 'minecraft:all_of', 'terms': [{'type': 'minecraft:inverted', 'term': SILK}, {'type': 'minecraft:random_chance', 'chance': 0.4}]}, 'entries': [{'type': 'minecraft:item', 'name': NS + 'star_speck'}]}]})
+shaped('starry_sagestone', NS + 'starry_sagestone', 4, [' # ', '#*#', ' # '], {'#': NS + 'sagestone', '*': NS + 'star_speck'})
+cube('scorched_sagestone', tool=pickaxe)
+cube('star_dust', tool=shovel)
+live = model('ember_seed', {'parent': MC + 'block', 'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + 'star_dust', 'all': TEX + 'star_dust', 'top': TEX + 'ember_seed', 'glow': TEX + 'ember_seed_glow'},
+                            'elements': [box({f: '#top' if f == 'up' else '#all' for f in FACES}), box('#glow', True, ('up',))]})
+swell = model('ember_seed_swelling', {'parent': MC + 'block', 'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + 'star_dust', 'all': TEX + 'star_dust', 'top': TEX + 'ember_seed', 'glow': TEX + 'ember_seed_glow'},
+                                      'elements': [box({f: '#top' if f == 'up' else '#all' for f in FACES}), {'from': [5, 13, 5], 'to': [11, 19, 11], 'light_emission': 15, 'faces': {f: {'uv': [7.2, 7.2, 8.8, 8.8], 'texture': '#top'} for f in FACES}}]})
+state('ember_seed', {'variants': {'stage=0': {'model': live}, 'stage=1': {'model': swell}, 'stage=2': {'model': MOD + 'star_dust'}}})
+item('ember_seed', live)
+named('ember_seed', shovel)
+drops('ember_seed', {'type': 'minecraft:item', 'name': 'minecraft:blaze_powder', 'condition': {'type': 'minecraft:all_of', 'terms': [
+    {'type': 'minecraft:match_block', 'blocks': NS + 'ember_seed', 'state': {'stage': '2'}}, {'type': 'minecraft:random_chance', 'chance': 0.2}]}}, False)
+column('starwood_log', 'starwood_log', 'starwood_log_top', 'starwood_log_glow', axe)
+column('stripped_starwood_log', 'stripped_starwood_log', 'stripped_starwood_log_top', tool=axe)
+tag('block/logs', NS + 'stripped_starwood_log')
+write(D / 'tags/item/starwood_logs.json', {'values': [NS + 'starwood_log', NS + 'stripped_starwood_log']})
+wood('starwood')
+cube('wheelwork', tool=pickaxe)
+family('wheelwork', 'wheelwork', pickaxe, False)
+eye = {f: '#front' if f == 'north' else '#side' for f in FACES}
+shut = model('wheel_eye_shut', {'parent': MC + 'block', 'textures': {'particle': TEX + 'wheelwork', 'side': TEX + 'wheelwork', 'front': TEX + 'wheel_eye_shut'}, 'elements': [box(eye)]})
+wide = model('wheel_eye_open', {'parent': MC + 'block', 'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + 'wheelwork', 'side': TEX + 'wheelwork', 'front': TEX + 'wheel_eye_open', 'glow': TEX + 'wheel_eye_open_glow'},
+                                'elements': [box(eye), box('#glow', True, ('north',))]})
+LOOK = {'north': {}, 'east': {'y': 90}, 'south': {'y': 180}, 'west': {'y': 270}, 'up': {'x': 270}, 'down': {'x': 90}}
+state('wheel_eye', {'variants': {f'facing={f},open={o}': {'model': m, **t} for f, t in LOOK.items() for o, m in (('true', wide), ('false', shut))}})
+item('wheel_eye', wide)
+named('wheel_eye', pickaxe)
+drops('wheel_eye')
+m = model('sage_shelf', {'parent': MC + 'cube_column', 'textures': {'side': TEX + 'sage_shelf', 'end': TEX + 'polished_sagestone'}})
+state('sage_shelf', {'variants': {'': {'model': m}}})
+item('sage_shelf', m)
+named('sage_shelf', pickaxe)
+drops('sage_shelf', {'type': 'minecraft:alternatives', 'children': [{'type': 'minecraft:item', 'name': NS + 'sage_shelf', 'condition': SILK},
+                                                                 {'type': 'minecraft:item', 'name': 'minecraft:book', 'modifier': [{'type': 'minecraft:set_count', 'count': 3}, {'type': 'minecraft:explosion_decay'}]}]}, False)
+column('armillary_ring', 'armillary_ring', 'armillary_ring', tool=pickaxe)
+plant('stargrass', 'stargrass_glow')
+plant('comet_thistle')
+drops('comet_thistle')
+plant('cinder_bloom', 'cinder_bloom_glow')
+drops('cinder_bloom')
+write(D / 'recipe/abyss/orange_dye_from_cinder_bloom.json', {'type': 'minecraft:crafting_shapeless', 'category': 'misc', 'ingredients': [NS + 'cinder_bloom'], 'result': {'id': 'minecraft:orange_dye', 'count': 1}})
+
+# ---- The veil, and camps ----
+
+column('veilbark', 'veilbark', 'crownwood_log_top', 'veilbark_glow', drop=False)
+m = model('vigil_lamp', {'parent': MC + 'block', 'textures': {'particle': TEX + 'halo_stone', 'stone': TEX + 'halo_stone', 'flame': TEX + 'vigil_lamp'}, 'elements': [
+    {'from': [4, 0, 4], 'to': [12, 2, 12], 'faces': {f: {'texture': '#stone'} for f in FACES}},
+    {'from': [5.5, 2, 5.5], 'to': [10.5, 9, 10.5], 'light_emission': 15, 'faces': {f: {'uv': [4, 4, 12, 12], 'texture': '#flame'} for f in FACES}},
+    *[{'from': [x, 2, z], 'to': [x + 1, 9, z + 1], 'faces': {f: {'texture': '#stone'} for f in FACES}} for x in (4.25, 10.75) for z in (4.25, 10.75)],
+    {'from': [4, 9, 4], 'to': [12, 10.5, 12], 'faces': {f: {'texture': '#stone'} for f in FACES}},
+    {'from': [6, 10.5, 6], 'to': [10, 12, 10], 'faces': {f: {'texture': '#stone'} for f in FACES}}]})
+state('vigil_lamp', {'variants': {'': {'model': m}}})
+item('vigil_lamp', m)
+named('vigil_lamp')
+
+# ---- Items, tags, loot, names ----
+
+for i in ('ash', 'star_speck'):
+    flat(i, NS + 'item/abyss/' + i)
+    names[f'item.darktorch.{i}'] = title(i)
+
+# The vanilla mining tags are written by dark_assets.py, which takes these in.
+for tool, blocks in (('pickaxe', pickaxe), ('shovel', shovel), ('axe', axe)):
+    write(D / f'tags/block/abyss/mineable_{tool}.json', {'values': sorted(blocks)})
+tag('block/needs_iron_tool', NS + 'wheelwork', NS + 'wheel_eye', NS + 'wheelwork_stairs', NS + 'wheelwork_slab')
+tag('block/enchantment_power_provider', NS + 'sage_shelf')
+for where, ids in tags.items():
+    write(RES / f'data/minecraft/tags/{where}.json', {'values': sorted(set(ids))})
+
+
+def pool(rolls, *entries):
+    return {'rolls': rolls if isinstance(rolls, (int, float)) else {'type': 'minecraft:uniform', 'min': rolls[0], 'max': rolls[1]}, 'entries': list(entries)}
+
+
+def loot(name, weight=1, lo=1, hi=1, **more):
+    e = {'type': 'minecraft:item', 'name': name, 'weight': weight, **more}
+    if hi > 1:
+        e['modifier'] = {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': lo, 'max': hi}}
+    return e
+
+
+NOTHING = {'type': 'minecraft:empty', 'weight': 1}
+BOOK = {'modifier': {'type': 'minecraft:enchant_randomly', 'options': '#minecraft:on_random_loot'}}
+
+
+def chest(name, *pools):
+    write(D / f'loot_table/chests/{name}.json', {'type': 'minecraft:chest', 'pools': list(pools), 'random_sequence': f'{NS}chests/{name}'})
+
+
+chest('chokmah_stacks', pool((1, 2), loot('minecraft:book', 3, **BOOK), loot('minecraft:paper', 4, 2, 5)), pool(1, NOTHING | {'weight': 12}, loot('minecraft:music_disc_otherside'), loot('minecraft:silence_armor_trim_smithing_template')),
+      pool((1, 3), loot(NS + 'star_speck', 3, 1, 4), loot('minecraft:candle', 2, 1, 3), loot('minecraft:ink_sac', 2, 1, 2)))
+chest('chokmah_wheel', pool((1, 3), loot(NS + 'star_speck', 5, 2, 6), loot('minecraft:gold_ingot', 4, 1, 4), loot('minecraft:blaze_powder', 3, 1, 3), loot('minecraft:ender_pearl', 2, 1, 2)))
+chest('chokmah_camp', pool((2, 4), loot('minecraft:bread', 6, 2, 5), loot('minecraft:cooked_beef', 4, 1, 4), loot('minecraft:arrow', 5, 6, 16), loot('minecraft:golden_apple', 1), loot('minecraft:torch', 3, 2, 8)),
+      pool(1, NOTHING | {'weight': 2}, loot('minecraft:compass'), loot('minecraft:spyglass'), loot('minecraft:recovery_compass')))
+chest('chokmah_camp_barrel', pool((1, 3), loot(NS + 'starwood_planks', 4, 4, 12), loot('minecraft:string', 3, 1, 4), loot('minecraft:rotten_flesh', 3, 1, 4), loot('minecraft:glass_bottle', 2, 1, 2)))
+
+names |= {'itemGroup.darktorch.abyss': 'Dark Torch: the Abyss', 'biome.darktorch.keter': 'Keter, the Broken Crown', 'biome.darktorch.chokmah': 'Chokmah, the Scattered Stars',
+          'message.darktorch.abyss.no_deeper': 'The cloud has no other side yet. It lets you out where you came in.'}
+extra = Path('tools/abyss_names.json')
+if extra.exists():
+    names |= json.loads(extra.read_text())
+write(RES / 'assets/darktorch_abyss/lang/en_us.json', dict(sorted(names.items())))
+print(len(names), 'names,', len(pickaxe) + len(shovel) + len(axe), 'minable blocks')

@@ -1,0 +1,479 @@
+package darktorch.abyss;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Where everything in the Abyss is, worked out from the seed alone: islands, halo shards, stars, broken wheels and
+ * the Tree. Nothing here touches a chunk, so the generator, the server's rules (burning stars), the light engine and
+ * the client (stars far past the view distance) all ask the same questions and get the same answers.
+ *
+ * Positions are virtual x and z (see {@link Slabs}) and the y inside a slab. One floor fills one slab.
+ */
+public final class AbyssMap {
+    public static final int KETER = 0, CHOKMAH = 1;
+    /** Floors with terrain of their own. The cloud under the last of them leads nowhere yet. */
+    public static final int FLOORS = 2;
+
+    public enum Kind { ISLET, POOL, REMNANT, SHARD_ISLET, ARRIVAL, DUST, STARFIELD, WHEEL, STACKS, CAMP }
+
+    /** An island: its middle (at ground level), its rough radius, how thick it is under the middle, and a hash for its details. */
+    public record Island(int slab, double x, double y, double z, double r, double thick, Kind kind, boolean scorched, long hash) {}
+
+    /** A piece of a great ring: centre, the ring's plane (u and v, both unit), its radius, band thickness, and the arc kept (radians from u). */
+    public record Arc(double x, double y, double z, double[] u, double[] v, double[] n, double r, double thick, double from, double to, long hash) {
+        public double reach() {
+            return r + thick;
+        }
+    }
+
+    public record Star(int slab, double x, double y, double z, double r, long hash) {
+        /** Every star keeps its own time: one flare each 2 to 4 minutes. */
+        public int cycle() {
+            return 2400 + (int) Math.floorMod(hash >>> 7, 2400L);
+        }
+
+        /** 0 at rest; swells to 1 over 2 seconds, holds for 3, fades over 2. */
+        public float flare(double gameTime) {
+            double t = (gameTime + Math.floorMod(hash >>> 21, 100_000L)) % cycle();
+            if (t < 40) return (float) (t / 40);
+            if (t < 100) return 1f;
+            return t < 140 ? (float) ((140 - t) / 40) : 0f;
+        }
+    }
+
+    /** A broken wheel: two interlocked rings round one hub. */
+    public record Wheel(int slab, double x, double y, double z, Arc a, Arc b, double[] axle, long hash) {}
+
+    /** A length of the Tree: a tapering round beam between two points, by depth rather than y so it runs through the veils. */
+    public record Wood(double x0, double d0, double z0, double r0, double x1, double d1, double z1, double r1, int tier) {}
+
+    public static final int TRUNK = 0, BOUGH = 1, SPIKE = 2;
+
+    /** Within this of a star's middle everything burns; light reaches LIT; a flare burns all of FLARE. */
+    public static final double BURN = 16, LIT = 32, FLARE = 48;
+
+    private static final int STAR_CELL = 500, WHEEL_CELL = 400, SHARD_CELL = 260, TREE_CELL = 1024;
+
+    private final long seed;
+    private final ConcurrentHashMap<Long, List<Star>> stars = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Long, List<Wood>> trees = new ConcurrentHashMap<>();
+
+    public AbyssMap(long seed) {
+        this.seed = seed;
+    }
+
+    /** The Abyss's own seed: safe to tell clients, since the world's seed can't be read back out of it. */
+    public static long abyssSeed(long worldSeed) {
+        return mix(worldSeed, 0x4B65746572L, 0x43686F6B6D6168L, 0x42696E6168L);
+    }
+
+    public long seed() {
+        return seed;
+    }
+
+    // ---- Hashing and noise ----
+
+    static long mix(long seed, long a, long b, long c) {
+        long h = seed ^ 0x9E3779B97F4A7C15L;
+        h = (h ^ a * 0xBF58476D1CE4E5B9L) * 0x94D049BB133111EBL;
+        h ^= h >>> 29;
+        h = (h ^ b * 0xC2B2AE3D27D4EB4FL) * 0xBF58476D1CE4E5B9L;
+        h ^= h >>> 32;
+        h = (h ^ c * 0x165667B19E3779F9L) * 0x94D049BB133111EBL;
+        return h ^ (h >>> 31);
+    }
+
+    /** The nth number in 0..1 out of a hash. */
+    static double unit(long h, int n) {
+        return (mix(h, n, 0x5bd1e995L, 7) >>> 11) * 0x1.0p-53;
+    }
+
+    static double range(long h, int n, double lo, double hi) {
+        return lo + (hi - lo) * unit(h, n);
+    }
+
+    /** Smooth value noise, 0..1. */
+    static double noise(long h, double x, double z) {
+        long ix = (long) Math.floor(x), iz = (long) Math.floor(z);
+        double fx = x - ix, fz = z - iz;
+        fx = fx * fx * (3 - 2 * fx);
+        fz = fz * fz * (3 - 2 * fz);
+        double a = point(h, ix, iz), b = point(h, ix + 1, iz), c = point(h, ix, iz + 1), d = point(h, ix + 1, iz + 1);
+        return (a + (b - a) * fx) + ((c + (d - c) * fx) - (a + (b - a) * fx)) * fz;
+    }
+
+    private static double point(long h, long x, long z) {
+        return (mix(h, x, 0x6E6F697365L, z) >>> 11) * 0x1.0p-53;
+    }
+
+    // ---- Islands ----
+
+    static int cell(int slab) {
+        return slab == KETER ? 84 : 104;
+    }
+
+    static int cellHeight(int slab) {
+        return slab == KETER ? 60 : 84;
+    }
+
+    /** How far an island's land can lie from its middle, sideways. */
+    static double maxReach(int slab) {
+        return cell(slab) * 0.5 + 6;
+    }
+
+    /** Every island whose land could reach a box of virtual x and z, anywhere in the slab's height range. */
+    public List<Island> islands(int slab, double x0, double z0, double x1, double z1, double y0, double y1) {
+        List<Island> out = new ArrayList<>();
+        if (slab < 0 || slab >= FLOORS) return out;
+        int c = cell(slab), v = cellHeight(slab);
+        double reach = maxReach(slab);
+        int rows = Slabs.floorDepth(slab) / v;
+        int top = Slabs.LAND_MAX_Y - 24;
+        for (int row = Math.max(0, (int) Math.floor((top - y1) / v) - 1); row < rows && top - row * v >= y0 - v; row++) {
+            double off = (row & 1) * c * 0.5;
+            for (long ix = (long) Math.floor((x0 - reach - off) / c); ix <= (long) Math.floor((x1 + reach - off) / c); ix++)
+                for (long iz = (long) Math.floor((z0 - reach - off) / c); iz <= (long) Math.floor((z1 + reach - off) / c); iz++) {
+                    Island i = island(slab, ix, row, iz);
+                    if (i != null) out.add(i);
+                }
+        }
+        return out;
+    }
+
+    /** The island of one cell, or null. Every other row is shifted half a cell, so land sits under the gaps above it. */
+    Island island(int slab, long ix, int row, long iz) {
+        int c = cell(slab), v = cellHeight(slab);
+        double off = (row & 1) * c * 0.5;
+        long h = mix(seed, ix * 31 + slab, row, iz);
+        boolean arrival = slab == KETER && row == 0 && ix == 0 && iz == 0;
+        if (!arrival && unit(h, 0) > (slab == KETER ? 0.62 : 0.74)) return null;
+        double r, k = unit(h, 1);
+        Kind kind;
+        double pick = unit(h, 2);
+        if (slab == KETER) {
+            r = 8 + 22 * Math.pow(k, 1.4);
+            kind = pick < 0.083 ? Kind.SHARD_ISLET : pick < 0.143 ? Kind.REMNANT : pick < 0.183 ? Kind.POOL : Kind.ISLET;
+            if (kind == Kind.REMNANT) r = Math.max(r, 14);
+            if (kind == Kind.POOL) r = Math.max(r, 12);
+        } else {
+            r = 11 + 27 * Math.pow(k, 1.3);
+            kind = pick < 0.1 ? Kind.STARFIELD : pick < 0.125 ? Kind.WHEEL : pick < 0.132 ? Kind.STACKS : pick < 0.136 ? Kind.CAMP : Kind.DUST;
+            if (kind == Kind.STARFIELD) r = 30 + 18 * k;
+            if (kind == Kind.STACKS) r = 30 + 14 * k;
+            if (kind == Kind.CAMP) r = Math.max(r, 16);
+        }
+        if (arrival) {
+            kind = Kind.ARRIVAL;
+            r = 22;
+        }
+        double slack = Math.max(0, c * 0.5 - r - 3), slackY = v * 0.32;
+        double x = arrival ? 0.5 : ix * (double) c + off + c * 0.5 + range(h, 3, -slack, slack);
+        double z = arrival ? 0.5 : iz * (double) c + off + c * 0.5 + range(h, 4, -slack, slack);
+        // The arrival island's own cell is centred on the origin's corner; keep its neighbours from burying it.
+        if (slab == KETER && row <= 1 && !arrival && x * x + z * z < Math.pow(r + 26, 2)) return null;
+        double y = Math.floor(Slabs.LAND_MAX_Y - 24 - row * (double) v - v * 0.5 + (arrival ? 0 : range(h, 5, -slackY, slackY)));
+        double thick = kind == Kind.STARFIELD ? 8 + 7 * unit(h, 6) : r * 2 * range(h, 6, 0.4, 0.8);
+        if (y - thick < Slabs.landMinY(slab)) thick = Math.max(4, y - Slabs.landMinY(slab));
+        boolean scorched = false;
+        if (slab == CHOKMAH) {
+            for (Star s : stars(slab, x - 90, y - 90, z - 90, x + 90, y + 90, z + 90)) {
+                double d = Math.sqrt(sq(s.x - x) + sq(s.y - (y - thick * 0.3)) + sq(s.z - z));
+                if (d < r + s.r + 7) return null;
+                if (d < r + BURN + 2) scorched = true;
+            }
+            if (scorched && kind != Kind.WHEEL) kind = Kind.DUST;
+        }
+        return new Island(slab, x, y, z, r, thick, kind, scorched, h);
+    }
+
+    private static double sq(double v) {
+        return v * v;
+    }
+
+    /** How far out from the middle an island's ground is level, for whatever is built there. */
+    static double flat(Kind kind) {
+        return switch (kind) {
+            case ARRIVAL -> 11;
+            case REMNANT -> 9;
+            case POOL -> 7;
+            case CAMP -> 9;
+            case STACKS -> 24;
+            default -> 0;
+        };
+    }
+
+    /** The land of an island in one column: {top, bottom} (both inclusive), or null where there's none. */
+    public static int[] column(Island i, double x, double z) {
+        double dx = x - i.x, dz = z - i.z;
+        double d = Math.sqrt(dx * dx + dz * dz);
+        if (d > i.r * 1.3 + 1) return null;
+        // A ragged outline: the radius wanders with the direction, more on bigger islands.
+        double edge = i.r * (0.74 + 0.5 * noise(i.hash, 40 + dx / i.r * 1.6, 40 + dz / i.r * 1.6)) + (noise(i.hash + 1, x / 5, z / 5) - 0.5) * 3;
+        double k = d / Math.max(2, edge);
+        if (k >= 1) return null;
+        double roll = i.kind == Kind.STARFIELD || i.kind == Kind.STACKS || i.kind == Kind.ARRIVAL || i.kind == Kind.CAMP ? 1.2 : Math.min(5, i.r * 0.2);
+        double top = i.y + (noise(i.hash + 2, x / 13, z / 13) - 0.5) * 2 * roll - Math.pow(k, 6) * 2;
+        // Underneath, an inverted ragged cone: thin at the rim, with spurs hanging where the noise runs high.
+        double cone = Math.pow(1 - k, 0.75);
+        double spur = noise(i.hash + 3, x / 6, z / 6);
+        double under = 1.5 + i.thick * cone * (0.55 + 0.6 * spur * spur) + (spur > 0.72 ? (spur - 0.72) * i.thick * 0.9 : 0);
+        double level = flat(i.kind);
+        if (d < level + 5 && level > 0) {
+            double blend = Math.clamp((d - level) / 5, 0, 1);
+            top = (i.y + 0.5) * (1 - blend) + top * blend;
+        }
+        int hi = (int) Math.floor(top), lo = (int) Math.floor(top - Math.max(i.kind == Kind.POOL && d < 8 ? 5 : 1, under));
+        return new int[] {hi, lo};
+    }
+
+    // ---- Halo shards (Keter) ----
+
+    public List<Arc> shards(int slab, double x0, double z0, double x1, double z1, List<Island> near) {
+        List<Arc> out = new ArrayList<>();
+        if (slab != KETER) return out;
+        for (Island i : near) if (i.kind == Kind.SHARD_ISLET) out.add(rib(i));
+        int rows = Slabs.floorDepth(slab) / SHARD_CELL;
+        for (long ix = (long) Math.floor((x0 - 110) / SHARD_CELL); ix <= (long) Math.floor((x1 + 110) / SHARD_CELL); ix++)
+            for (long iz = (long) Math.floor((z0 - 110) / SHARD_CELL); iz <= (long) Math.floor((z1 + 110) / SHARD_CELL); iz++)
+                for (int row = 0; row < rows; row++) {
+                    long h = mix(seed, ix, row + 0x48616C6FL, iz);
+                    if (unit(h, 0) > 0.55) continue;
+                    double[] n = direction(h, 1), u = across(n, unit(h, 3) * Math.PI * 2), v = cross(n, u);
+                    double r = range(h, 4, 30, 100), span = range(h, 5, 0.6, Math.PI / 2);
+                    double mx = (ix + range(h, 6, 0.2, 0.8)) * SHARD_CELL, mz = (iz + range(h, 7, 0.2, 0.8)) * SHARD_CELL;
+                    double my = Slabs.LAND_MAX_Y - 60 - (row + range(h, 8, 0.1, 0.9)) * SHARD_CELL;
+                    // The arc's own middle is the point placed, so a shard stays near its cell however big the ring was.
+                    double mid = span / 2;
+                    double cx = mx - r * (u[0] * Math.cos(mid) + v[0] * Math.sin(mid)), cy = my - r * (u[1] * Math.cos(mid) + v[1] * Math.sin(mid)),
+                            cz = mz - r * (u[2] * Math.cos(mid) + v[2] * Math.sin(mid));
+                    out.add(new Arc(cx, cy, cz, u, v, n, r, range(h, 9, 3, 7), 0, span, h));
+                }
+        return out;
+    }
+
+    /** A shard fused into an islet: it rises out of the ash like a rib and curls over. */
+    static Arc rib(Island i) {
+        long h = i.hash + 99;
+        double a = unit(h, 0) * Math.PI * 2, r = range(h, 1, 30, 62), lean = range(h, 2, -0.35, 0.35);
+        double[] u = {Math.cos(a), 0, Math.sin(a)};
+        double[] n0 = {-Math.sin(a), 0, Math.cos(a)};
+        double[] v = {n0[0] * Math.sin(lean), Math.cos(lean), n0[2] * Math.sin(lean)};
+        double[] n = cross(u, v);
+        double px = i.x + u[0] * i.r * 0.35, pz = i.z + u[2] * i.r * 0.35;
+        return new Arc(px - r * u[0], i.y - 2, pz - r * u[2], u, v, n, r, range(h, 3, 3.5, 6), -4 / r, range(h, 4, 0.9, 1.5), h);
+    }
+
+    // ---- Stars and wheels (Chokmah) ----
+
+    public List<Star> stars(int slab, double x0, double y0, double z0, double x1, double y1, double z1) {
+        List<Star> out = new ArrayList<>();
+        if (slab != CHOKMAH) return out;
+        for (long ix = (long) Math.floor(x0 / STAR_CELL); ix <= (long) Math.floor(x1 / STAR_CELL); ix++)
+            for (long iz = (long) Math.floor(z0 / STAR_CELL); iz <= (long) Math.floor(z1 / STAR_CELL); iz++)
+                for (Star s : starColumn(ix, iz))
+                    if (s.x >= x0 && s.x <= x1 && s.y >= y0 && s.y <= y1 && s.z >= z0 && s.z <= z1) out.add(s);
+        return out;
+    }
+
+    private List<Star> starColumn(long ix, long iz) {
+        long key = ix << 32 ^ (iz & 0xffffffffL);
+        List<Star> known = stars.get(key);
+        if (known != null) return known;
+        if (stars.size() > 4096) stars.clear();
+        List<Star> out = new ArrayList<>();
+        int rows = Slabs.floorDepth(CHOKMAH) / STAR_CELL;
+        for (int row = 0; row < rows; row++) {
+            long h = mix(seed, ix, row + 0x53746172L, iz);
+            out.add(new Star(CHOKMAH, (ix + range(h, 0, 0.2, 0.8)) * STAR_CELL, Slabs.LAND_MAX_Y - (row + range(h, 1, 0.2, 0.8)) * STAR_CELL,
+                    (iz + range(h, 2, 0.2, 0.8)) * STAR_CELL, range(h, 3, 2.5, 4.5), h));
+        }
+        stars.put(key, List.copyOf(out));
+        return out;
+    }
+
+    /** The star whose middle is nearest a point, within a distance, or null. */
+    public Star nearestStar(int slab, double x, double y, double z, double within) {
+        Star best = null;
+        double least = within * within;
+        for (Star s : stars(slab, x - within, y - within, z - within, x + within, y + within, z + within)) {
+            double d = sq(s.x - x) + sq(s.y - y) + sq(s.z - z);
+            if (d <= least) {
+                least = d;
+                best = s;
+            }
+        }
+        return best;
+    }
+
+    /** Block light (0..15) this far from a star's middle: full in the burn zone, easing out to nothing at the edge of a flare's reach. */
+    public static int falloff(double d) {
+        if (d <= BURN) return 15;
+        if (d <= LIT) return (int) Math.round(15 - 9 * (d - BURN) / (LIT - BURN));
+        return Math.max(0, (int) Math.round(6 * (FLARE - d) / (FLARE - LIT)));
+    }
+
+    public List<Wheel> wheels(int slab, double x0, double z0, double x1, double z1, List<Island> near) {
+        List<Wheel> out = new ArrayList<>();
+        if (slab != CHOKMAH) return out;
+        for (Island i : near) if (i.kind == Kind.WHEEL) out.add(wheel(slab, i.x, i.y + 6, i.z, i.hash + 5));
+        int rows = Slabs.floorDepth(slab) / WHEEL_CELL;
+        for (long ix = (long) Math.floor((x0 - 45) / WHEEL_CELL); ix <= (long) Math.floor((x1 + 45) / WHEEL_CELL); ix++)
+            for (long iz = (long) Math.floor((z0 - 45) / WHEEL_CELL); iz <= (long) Math.floor((z1 + 45) / WHEEL_CELL); iz++)
+                for (int row = 0; row < rows; row++) {
+                    long h = mix(seed, ix, row + 0x5768656CL, iz);
+                    double x = (ix + range(h, 0, 0.15, 0.85)) * WHEEL_CELL, y = Slabs.LAND_MAX_Y - (row + range(h, 1, 0.15, 0.85)) * WHEEL_CELL, z = (iz + range(h, 2, 0.15, 0.85)) * WHEEL_CELL;
+                    if (nearestStar(slab, x, y, z, 70) != null) continue;
+                    out.add(wheel(slab, x, y, z, h));
+                }
+        return out;
+    }
+
+    private static Wheel wheel(int slab, double x, double y, double z, long h) {
+        double r = range(h, 10, 15, 38);
+        double[] axle = direction(h, 11);
+        axle[1] *= 0.35;
+        normalise(axle);
+        double turn = unit(h, 13) * Math.PI * 2, gap = range(h, 14, 0.9, 1.6);
+        double[] n1 = across(axle, turn), n2 = across(axle, turn + gap);
+        // Both planes hold the axle, so the rings cross at its two ends: a wheel within a wheel.
+        double miss1 = range(h, 15, 0, 1.5), miss2 = range(h, 16, 0, 2.2);
+        double t = range(h, 17, 2, 4);
+        return new Wheel(slab, x, y, z, ring(x, y, z, n1, axle, r, t, miss1, h + 1), ring(x, y, z, n2, axle, r * 0.86, t, miss2, h + 2), axle, h);
+    }
+
+    private static Arc ring(double x, double y, double z, double[] n, double[] axle, double r, double t, double miss, long h) {
+        return new Arc(x, y, z, axle, cross(n, axle), n, r, t, 0.35 + miss * 0.5, 0.35 + Math.PI * 2 - miss * 0.5, h);
+    }
+
+    // ---- The Tree ----
+
+    /** The Tree's wood that could reach a box of virtual x and z. */
+    public List<Wood> wood(double x0, double z0, double x1, double z1, double depth0, double depth1) {
+        List<Wood> out = new ArrayList<>();
+        double reach = 260;
+        for (long tx = (long) Math.floor((x0 - reach) / TREE_CELL); tx <= (long) Math.floor((x1 + reach) / TREE_CELL); tx++)
+            for (long tz = (long) Math.floor((z0 - reach) / TREE_CELL); tz <= (long) Math.floor((z1 + reach) / TREE_CELL); tz++)
+                for (Wood w : tree(tx, tz)) {
+                    double r = Math.max(w.r0, w.r1) + 2;
+                    if (Math.max(w.x0, w.x1) + r < x0 || Math.min(w.x0, w.x1) - r > x1 || Math.max(w.z0, w.z1) + r < z0 || Math.min(w.z0, w.z1) - r > z1
+                            || Math.max(w.d0, w.d1) + r < depth0 || Math.min(w.d0, w.d1) - r > depth1) continue;
+                    out.add(w);
+                }
+        return out;
+    }
+
+    private List<Wood> tree(long tx, long tz) {
+        long key = tx << 32 ^ (tz & 0xffffffffL);
+        List<Wood> known = trees.get(key);
+        if (known != null) return known;
+        if (trees.size() > 512) trees.clear();
+        List<Wood> built = List.copyOf(grow(tx, tz));
+        trees.put(key, built);
+        return built;
+    }
+
+    /** Where the first trunk near a cell stands and how deep its crown is: {x, depth, z}, or null if the cell has none. */
+    public double[] crown(long tx, long tz) {
+        for (Wood w : tree(tx, tz)) if (w.tier == TRUNK) return new double[] {w.x0, w.d0, w.z0};
+        return null;
+    }
+
+    private List<Wood> grow(long tx, long tz) {
+        List<Wood> out = new ArrayList<>();
+        long h = mix(seed, tx, 0x54726565L, tz);
+        boolean first = tx == 0 && tz == 0;
+        if (!first && unit(h, 0) > 0.34) return out;
+        // The cell nearest the arrival island always has its trunk, a walk (and a few leaps) away.
+        double x = first ? 118 : (tx + range(h, 1, 0.15, 0.85)) * TREE_CELL, z = first ? 74 : (tz + range(h, 2, 0.15, 0.85)) * TREE_CELL;
+        double girth = first ? 13 : range(h, 3, 10, 22);
+        double keterTop = Slabs.depth(0, Slabs.LAND_MAX_Y), keterEnd = keterTop + Slabs.floorDepth(0);
+        double top = keterTop + (first ? 90 : range(h, 4, 40, 800));
+        double chokmahTop = Slabs.depth(1, Slabs.LAND_MAX_Y), end = chokmahTop + Slabs.floorDepth(1) + 600;
+        // The trunk: smooth in Keter, long straight runs with sharp corners in Chokmah.
+        double d = top, r = girth * 0.8;
+        int step = 0;
+        while (d < end) {
+            boolean angular = d > keterEnd + 150;
+            double len = angular ? range(h, 1000 + step, 90, 200) : 34;
+            double swing = angular ? 26 : 7;
+            double nx = x + range(h, 2000 + step, -swing, swing), nz = z + range(h, 3000 + step, -swing, swing);
+            double nr = Math.min(girth, r + girth * 0.05);
+            out.add(new Wood(x, d, z, r, nx, d + len, nz, nr, TRUNK));
+            boolean inVeil = Slabs.cloud(0, Slabs.yAt(0, (long) d)) > 0 && d < chokmahTop + 40;
+            if (step > 1 && !inVeil && (angular || step % 3 == 0)) bough(out, mix(h, step, 1, 2), (x + nx) / 2, d + len / 2, (z + nz) / 2, girth, angular);
+            x = nx;
+            z = nz;
+            r = nr;
+            d += len;
+            step++;
+        }
+        // The crown of thorns: the trunk's top breaks into a jagged splay of bare spikes.
+        Wood head = out.get(0);
+        int spikes = 9 + (int) (unit(h, 5) * 6);
+        for (int s = 0; s < spikes; s++) {
+            double a = (s + range(h, 100 + s, -0.3, 0.3)) / spikes * Math.PI * 2, out1 = range(h, 200 + s, 0.25, 1.1), len = girth * range(h, 300 + s, 1.6, 3.8);
+            double sx = head.x0 + Math.cos(a) * r * 0.45, sz = head.z0 + Math.sin(a) * r * 0.45, sd = head.d0 + 4;
+            double tipR = girth * 0.26;
+            for (int p = 0; p < 4; p++) {
+                double lean = out1 * (1 - p * 0.28);
+                double ex = sx + Math.cos(a) * len / 4 * lean, ez = sz + Math.sin(a) * len / 4 * lean, ed = sd - len / 4;
+                double er = girth * 0.26 * (1 - (p + 1) / 4.0) + 0.35;
+                out.add(new Wood(sx, sd, sz, tipR, ex, ed, ez, er, SPIKE));
+                sx = ex;
+                sz = ez;
+                sd = ed;
+                tipR = er;
+            }
+        }
+        return out;
+    }
+
+    private static void bough(List<Wood> out, long h, double x, double d, double z, double girth, boolean angular) {
+        double a = unit(h, 0) * Math.PI * 2, rise = range(h, 1, -0.45, 0.15), r = girth * range(h, 2, 0.2, 0.35);
+        int runs = 3 + (int) (unit(h, 3) * 4);
+        for (int s = 0; s < runs; s++) {
+            double len = angular ? range(h, 10 + s, 20, 42) : range(h, 10 + s, 12, 22);
+            double nx = x + Math.cos(a) * len, nz = z + Math.sin(a) * len, nd = d + rise * len;
+            double nr = Math.max(0.5, r * (1 - 1.0 / (runs - s + 0.6)));
+            out.add(new Wood(x, d, z, r, nx, nd, nz, nr, BOUGH));
+            if (s > 0) {
+                double b = a + (unit(h, 20 + s) < 0.5 ? 1 : -1) * range(h, 30 + s, 0.7, 1.3), bl = range(h, 40 + s, 8, 22);
+                out.add(new Wood(x, d, z, r * 0.55, x + Math.cos(b) * bl, d - range(h, 50 + s, -4, 12), z + Math.sin(b) * bl, 0.4, SPIKE));
+            }
+            x = nx;
+            z = nz;
+            d = nd;
+            r = nr;
+            // Chokmah's boughs turn at sharp corners, like lines drawn between stars; Keter's only waver.
+            a += angular ? (unit(h, 60 + s) < 0.5 ? 1 : -1) * range(h, 70 + s, 0.6, 1.4) : range(h, 70 + s, -0.5, 0.5);
+            rise = angular ? range(h, 80 + s, -0.8, 0.5) : rise - 0.12;
+        }
+    }
+
+    // ---- Vectors ----
+
+    private static double[] direction(long h, int n) {
+        double y = range(h, n, -1, 1), a = unit(h, n + 1) * Math.PI * 2, s = Math.sqrt(1 - y * y);
+        return new double[] {s * Math.cos(a), y, s * Math.sin(a)};
+    }
+
+    /** A unit vector at right angles to n, turned by an angle about it. */
+    private static double[] across(double[] n, double turn) {
+        double[] u = Math.abs(n[1]) < 0.9 ? cross(n, new double[] {0, 1, 0}) : cross(n, new double[] {1, 0, 0});
+        normalise(u);
+        double[] v = cross(n, u);
+        double c = Math.cos(turn), s = Math.sin(turn);
+        return new double[] {u[0] * c + v[0] * s, u[1] * c + v[1] * s, u[2] * c + v[2] * s};
+    }
+
+    private static double[] cross(double[] a, double[] b) {
+        return new double[] {a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]};
+    }
+
+    private static void normalise(double[] v) {
+        double l = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+        for (int i = 0; i < 3; i++) v[i] /= l;
+    }
+}

@@ -1,0 +1,69 @@
+{
+ "type": "minecraft:block",
+ "random_sequence": "darktorch:blocks/ash_cast",
+ "pools": [
+  {
+   "rolls": 1,
+   "condition": {
+    "type": "minecraft:match_block",
+    "blocks": "darktorch:ash_cast",
+    "state": {
+     "half": "lower"
+    }
+   },
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:ash",
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 3,
+       "max": 6
+      }
+     }
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "condition": {
+    "type": "minecraft:match_block",
+    "blocks": "darktorch:ash_cast",
+    "state": {
+     "half": "lower"
+    }
+   },
+   "entries": [
+    {
+     "type": "minecraft:empty",
+     "weight": 10
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:bone",
+     "weight": 5
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:compass",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:iron_pickaxe",
+     "weight": 1,
+     "modifier": {
+      "type": "minecraft:set_damage",
+      "damage": {
+       "type": "minecraft:uniform",
+       "min": 0.05,
+       "max": 0.3
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

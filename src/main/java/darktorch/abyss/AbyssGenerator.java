@@ -2,12 +2,19 @@ package darktorch.abyss;
 
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import darktorch.DarkFluids;
+import darktorch.DarkTorchMod;
+import darktorch.abyss.AbyssMap.Arc;
+import darktorch.abyss.AbyssMap.Island;
+import darktorch.abyss.AbyssMap.Kind;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.NoiseColumn;
@@ -15,7 +22,9 @@ import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -25,22 +34,16 @@ import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 
 /**
- * Placeholder terrain for the Abyss prototype: floating stone islands and basalt "trunks", made from virtual x,
- * global depth and virtual z (see {@link Slabs}), so they carry on across the veils between slabs. It never walks
- * the full 4,064-block height: it only visits the islands and trunks whose bounds reach the chunk.
+ * Builds the Abyss from its map (see {@link AbyssMap}). It never walks the full 4,064-block height: it only visits
+ * the islands, rings and wood whose bounds reach the chunk.
  */
 public final class AbyssGenerator extends ChunkGenerator {
     public static final MapCodec<AbyssGenerator> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             BiomeSource.CODEC.fieldOf("biome_source").forGetter(g -> g.biomeSource)).apply(i, AbyssGenerator::new));
 
-    /** Island cells (one island at most per cell) and their size limits. */
-    static final int CELL = 48, MAX_R = 14, MAX_TOP = 4, MAX_BOTTOM = 12;
-    static final float ISLAND_CHANCE = 0.35f;
-    /** Trunk grid: at most one trunk per cell, radius 2. */
-    static final int TRUNK_CELL = 320, TRUNK_R = 2;
-    static final float TRUNK_CHANCE = 0.5f;
+    private static final BlockState AIR = Blocks.AIR.defaultBlockState();
 
-    private static final BlockState ISLAND = Blocks.STONE.defaultBlockState(), TRUNK = Blocks.POLISHED_BASALT.defaultBlockState();
+    private volatile AbyssMap map;
 
     public AbyssGenerator(BiomeSource biomes) {
         super(biomes);
@@ -51,100 +54,337 @@ public final class AbyssGenerator extends ChunkGenerator {
         return CODEC;
     }
 
-    // ---- Terrain ----
-
-    private static long mix(long seed, long a, long b, long c) {
-        long h = seed ^ 0x9E3779B97F4A7C15L;
-        h = (h ^ a * 0xBF58476D1CE4E5B9L) * 0x94D049BB133111EBL;
-        h = (h ^ b * 0xC2B2AE3D27D4EB4FL) * 0xBF58476D1CE4E5B9L;
-        h = (h ^ c * 0x165667B19E3779F9L) * 0x94D049BB133111EBL;
-        return h ^ (h >>> 31);
-    }
-
-    private static int bits(long h, int shift, int bound) {
-        return (int) (((h >>> shift) & 0xffffL) * bound >>> 16);
-    }
-
-    private static float chance(long h, int shift) {
-        return ((h >>> shift) & 0xffffL) / 65536f;
-    }
-
-    /** The centre (virtual x, z) of the first trunk found in the trunk cells near the origin, or null. */
-    public static long[] firstTrunk(long seed) {
-        for (long tx = 0; tx < 8; tx++)
-            for (long tz = 0; tz < 8; tz++) {
-                long h = mix(seed, tx, 0x7475726EL, tz);
-                if (chance(h, 0) >= TRUNK_CHANCE) continue;
-                return new long[] {tx * TRUNK_CELL + bits(h, 16, TRUNK_CELL - 2 * TRUNK_R) + TRUNK_R, tz * TRUNK_CELL + bits(h, 32, TRUNK_CELL - 2 * TRUNK_R) + TRUNK_R};
-            }
-        return null;
+    private AbyssMap map(long worldSeed) {
+        long seed = AbyssMap.abyssSeed(worldSeed);
+        AbyssMap m = map;
+        if (m == null || m.seed() != seed) map = m = new AbyssMap(seed);
+        return m;
     }
 
     @Override
     public CompletableFuture<ChunkAccess> buildTerrain(ChunkAccess chunk, Blender blender, RandomState random, StructureManager structures,
             BiomeManager biomes, WorldGenRegion region, Set<Holder<Biome>> biomesInChunk) {
-        long seed = region.getSeed();
         int x0 = chunk.getPos().getMinBlockX(), z0 = chunk.getPos().getMinBlockZ();
         int slab = Slabs.slabAt(x0, z0);
-        if (slab < 0) return CompletableFuture.completedFuture(chunk);
-        long vx0 = Slabs.virtualX(x0), vz0 = Slabs.virtualZ(z0);
-        int[] top = new int[256];
-        Arrays.fill(top, Integer.MIN_VALUE);
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        if (slab >= 0 && slab < AbyssMap.FLOORS) new Builder(chunk, map(region.getSeed()), slab, x0, z0).build();
+        return CompletableFuture.completedFuture(chunk);
+    }
 
-        // Trunks: straight through the whole slab, veils included, so they show the seam lines up.
-        for (long tx = Math.floorDiv(vx0 - TRUNK_R - TRUNK_CELL, TRUNK_CELL); tx <= Math.floorDiv(vx0 + 15 + TRUNK_R, TRUNK_CELL); tx++)
-            for (long tz = Math.floorDiv(vz0 - TRUNK_R - TRUNK_CELL, TRUNK_CELL); tz <= Math.floorDiv(vz0 + 15 + TRUNK_R, TRUNK_CELL); tz++) {
-                long h = mix(seed, tx, 0x7475726EL, tz);
-                if (chance(h, 0) >= TRUNK_CHANCE) continue;
-                long cx = tx * TRUNK_CELL + bits(h, 16, TRUNK_CELL - 2 * TRUNK_R) + TRUNK_R, cz = tz * TRUNK_CELL + bits(h, 32, TRUNK_CELL - 2 * TRUNK_R) + TRUNK_R;
-                for (int lx = 0; lx < 16; lx++)
-                    for (int lz = 0; lz < 16; lz++) {
-                        long dx = vx0 + lx - cx, dz = vz0 + lz - cz;
-                        if (dx * dx + dz * dz > TRUNK_R * TRUNK_R) continue;
-                        for (int y = Slabs.MIN_Y; y <= Slabs.MAX_Y; y++) chunk.setBlockState(pos.set(x0 + lx, y, z0 + lz), TRUNK);
-                        top[lz * 16 + lx] = Slabs.MAX_Y;
+    /** Fills in one chunk. Positions are virtual x and z; anything outside the chunk is quietly left out. */
+    static final class Builder {
+        private final ChunkAccess chunk;
+        private final AbyssMap map;
+        private final int slab, x0, z0;
+        private final long vx, vz;
+        private final int[] top = new int[256];
+        private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+
+        Builder(ChunkAccess chunk, AbyssMap map, int slab, int x0, int z0) {
+            this.chunk = chunk;
+            this.map = map;
+            this.slab = slab;
+            this.x0 = x0;
+            this.z0 = z0;
+            this.vx = Slabs.virtualX(x0);
+            this.vz = Slabs.virtualZ(z0);
+            Arrays.fill(top, Integer.MIN_VALUE);
+        }
+
+        // ---- Reading and writing ----
+
+        void put(long x, int y, long z, BlockState state) {
+            int lx = (int) (x - vx), lz = (int) (z - vz);
+            if (lx < 0 || lx > 15 || lz < 0 || lz > 15 || y < Slabs.MIN_Y || y > Slabs.MAX_Y) return;
+            chunk.setBlockState(pos.set(x0 + lx, y, z0 + lz), state);
+            if (!state.isAir()) top[lz * 16 + lx] = Math.max(top[lz * 16 + lx], y);
+        }
+
+        BlockState get(long x, int y, long z) {
+            int lx = (int) (x - vx), lz = (int) (z - vz);
+            if (lx < 0 || lx > 15 || lz < 0 || lz > 15 || y < Slabs.MIN_Y || y > Slabs.MAX_Y) return AIR;
+            return chunk.getBlockState(pos.set(x0 + lx, y, z0 + lz));
+        }
+
+        boolean inside(long x, long z) {
+            return x >= vx && x < vx + 16 && z >= vz && z < vz + 16;
+        }
+
+        /** A block with something in it: a chest's loot table, a lectern's page. */
+        void put(long x, int y, long z, BlockState state, String type, java.util.function.Consumer<CompoundTag> with) {
+            if (!inside(x, z)) return;
+            put(x, y, z, state);
+            CompoundTag tag = new CompoundTag();
+            tag.putString("id", type);
+            tag.putInt("x", (int) (x - vx) + x0);
+            tag.putInt("y", y);
+            tag.putInt("z", (int) (z - vz) + z0);
+            with.accept(tag);
+            chunk.setBlockEntityNbt(tag);
+        }
+
+        void chest(long x, int y, long z, Direction facing, String table) {
+            put(x, y, z, Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, facing), "minecraft:chest",
+                    t -> {
+                        t.putString("LootTable", DarkTorchMod.MODID + ":chests/" + table);
+                        t.putLong("LootTableSeed", AbyssMap.mix(map.seed(), x, y, z));
+                    });
+        }
+
+        // ---- The whole chunk ----
+
+        void build() {
+            List<Island> islands = map.islands(slab, vx, vz, vx + 15, vz + 15, Slabs.landMinY(slab) - 40, Slabs.LAND_MAX_Y + 40);
+            for (Island i : islands) land(i);
+            for (Arc a : map.shards(slab, vx, vz, vx + 15, vz + 15, islands)) shard(a);
+            for (AbyssMap.Wheel w : map.wheels(slab, vx, vz, vx + 15, vz + 15, islands)) wheel(w);
+            for (AbyssMap.Wood w : map.wood(vx, vz, vx + 15, vz + 15, Slabs.depth(slab, Slabs.MAX_Y), Slabs.depth(slab, Math.max(Slabs.MIN_Y, Slabs.downAt(slab) - 40)))) wood(w);
+            for (Island i : islands) AbyssSites.build(this, i);
+            for (Island i : islands) growths(i);
+            Heightmap ocean = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG), surface = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
+            for (int lx = 0; lx < 16; lx++)
+                for (int lz = 0; lz < 16; lz++) {
+                    int y = top[lz * 16 + lx];
+                    if (y == Integer.MIN_VALUE) continue;
+                    BlockState s = chunk.getBlockState(pos.set(x0 + lx, y, z0 + lz));
+                    ocean.update(lx, y, lz, s);
+                    surface.update(lx, y, lz, s);
+                }
+        }
+
+        // ---- Islands ----
+
+        /** Every column of an island in this chunk. */
+        private interface Column {
+            void at(long x, long z, int hi, int lo, double noise);
+        }
+
+        private void columns(Island i, Column each) {
+            for (long x = vx; x < vx + 16; x++)
+                for (long z = vz; z < vz + 16; z++) {
+                    int[] c = AbyssMap.column(i, x + 0.5, z + 0.5);
+                    if (c != null) each.at(x, z, c[0], c[1], AbyssMap.noise(i.hash() + 7, x / 9.0, z / 9.0));
+                }
+        }
+
+        private void land(Island i) {
+            double dx = Math.max(0, Math.max(vx - i.x(), i.x() - vx - 16)), dz = Math.max(0, Math.max(vz - i.z(), i.z() - vz - 16));
+            if (dx * dx + dz * dz > Math.pow(i.r() * 1.3 + 3, 2)) return;
+            if (slab == AbyssMap.KETER) {
+                columns(i, (x, z, hi, lo, n) -> {
+                    for (int y = lo; y <= hi; y++) put(x, y, z, AbyssBlocks.CROWNSTONE.get().defaultBlockState());
+                    ash(i, x, z, hi, n);
+                });
+                cornices(i);
+            } else {
+                BlockState stone = (i.scorched() ? AbyssBlocks.SCORCHED_SAGESTONE : AbyssBlocks.SAGESTONE).get().defaultBlockState(), starry = AbyssBlocks.STARRY_SAGESTONE.get().defaultBlockState();
+                boolean field = i.kind() == Kind.STARFIELD;
+                columns(i, (x, z, hi, lo, n) -> {
+                    int dust = i.scorched() ? 0 : 1 + (int) (n * 2.99);
+                    for (int y = lo; y <= hi; y++) {
+                        BlockState s = stone;
+                        if (y > hi - dust && y > lo) s = AbyssBlocks.STAR_DUST.get().defaultBlockState();
+                        else if (!i.scorched()) {
+                            // Thin veins of specks; a starfield is full of them.
+                            double vein = AbyssMap.noise(i.hash() + 11, (x + y * 0.7) / 7.0, (z - y * 0.7) / 7.0);
+                            if (field ? hash(x, y, z, 3) < 0.4 : Math.abs(vein - 0.5) < 0.03 && hash(x, y, z, 3) < 0.6) s = starry;
+                        } else if (y == hi && AbyssMap.noise(i.hash() + 13, x / 5.0, z / 5.0) > 0.66) s = AbyssBlocks.STAR_GLASS.get().defaultBlockState();
+                        put(x, y, z, s);
                     }
+                    if (field && hash(x, hi, z, 4) < 0.12) put(x, hi, z, starry);
+                });
             }
+        }
 
-        // Islands: cells by virtual x, global depth and virtual z; only those that can reach this chunk.
-        long dMin = Slabs.depth(slab, Slabs.LAND_MAX_Y), dMax = Slabs.depth(slab, Slabs.LAND_MIN_Y);
-        for (long ix = Math.floorDiv(vx0 - MAX_R, CELL); ix <= Math.floorDiv(vx0 + 15 + MAX_R, CELL); ix++)
-            for (long iz = Math.floorDiv(vz0 - MAX_R, CELL); iz <= Math.floorDiv(vz0 + 15 + MAX_R, CELL); iz++)
-                for (long id = Math.floorDiv(dMin - MAX_BOTTOM, CELL); id <= Math.floorDiv(dMax + MAX_TOP, CELL); id++) {
-                    long h = mix(seed, ix, id, iz);
-                    if (chance(h, 0) >= ISLAND_CHANCE) continue;
-                    long cx = ix * CELL + bits(h, 16, CELL), cz = iz * CELL + bits(h, 32, CELL), cd = id * CELL + bits(h, 48, CELL);
-                    long h2 = mix(seed, ix ^ 0x51, id, iz ^ 0x37);
-                    int rx = 5 + bits(h2, 0, MAX_R - 4), rz = 5 + bits(h2, 16, MAX_R - 4);
-                    int up = 2 + bits(h2, 32, MAX_TOP - 1), down = 4 + bits(h2, 48, MAX_BOTTOM - 3);
-                    int cy = (int) Slabs.yAt(slab, cd);
-                    for (int lx = 0; lx < 16; lx++) {
-                        double fx = (double) (vx0 + lx - cx) / rx;
-                        if (fx * fx > 1) continue;
-                        for (int lz = 0; lz < 16; lz++) {
-                            double fz = (double) (vz0 + lz - cz) / rz;
-                            double d = fx * fx + fz * fz;
-                            if (d > 1) continue;
-                            int hi = cy + (int) Math.round(up * (1 - d)), lo = cy - (int) Math.round(down * (1 - Math.sqrt(d)));
-                            hi = Math.min(hi, Slabs.LAND_MAX_Y);
-                            lo = Math.max(lo, Slabs.LAND_MIN_Y);
-                            for (int y = lo; y <= hi; y++) chunk.setBlockState(pos.set(x0 + lx, y, z0 + lz), ISLAND);
-                            if (hi >= lo && hi > top[lz * 16 + lx]) top[lz * 16 + lx] = hi;
-                        }
+        double hash(long x, int y, long z, int n) {
+            return AbyssMap.unit(AbyssMap.mix(map.seed(), x, y, z), n);
+        }
+
+        /** How deep ash lies here, in eighths of a block. */
+        private int drift(Island i, long x, long z, double n) {
+            double d = Math.hypot(x + 0.5 - i.x(), z + 0.5 - i.z());
+            if (i.kind() == Kind.POOL && d < 8) return 0;
+            if (i.kind() == Kind.ARRIVAL && d < 5) return 0;
+            double deep = i.kind() == Kind.ARRIVAL || i.kind() == Kind.REMNANT ? 0.5 + n * 1.2 : n * n * 7 - 0.1;
+            return (int) Math.max(0, Math.round(deep * 8));
+        }
+
+        private void ash(Island i, long x, long z, int hi, double n) {
+            int deep = drift(i, x, z, n);
+            if (deep == 0) return;
+            int full = deep / 8, over = deep % 8;
+            BlockState ash = AbyssBlocks.PALE_ASH.get().defaultBlockState();
+            for (int k = 1; k <= full; k++) put(x, hi + k, z, full >= 3 && k <= full - 2 ? AbyssBlocks.PACKED_ASH.get().defaultBlockState() : ash);
+            int y = hi + full;
+            if (over > 0) put(x, ++y, z, ash = ash.setValue(PaleAshBlock.LAYERS, over));
+            if (y > hi && trail(i, x, z)) put(x, y, z, ash.setValue(PaleAshBlock.PRINT, PaleAshBlock.Print.OLD));
+        }
+
+        /** Trails that aren't yours: on some islets, one line of prints that wavers across the ash and stops at the edge. */
+        private static boolean trail(Island i, long x, long z) {
+            boolean arrival = i.kind() == Kind.ARRIVAL;
+            if (!arrival && AbyssMap.unit(i.hash(), 40) > 0.3) return false;
+            double a = AbyssMap.unit(i.hash(), 41) * Math.PI * 2, dx = x + 0.5 - i.x(), dz = z + 0.5 - i.z();
+            double along = dx * Math.cos(a) + dz * Math.sin(a), side = -dx * Math.sin(a) + dz * Math.cos(a);
+            if (arrival && along < 4) return false;
+            double line = (AbyssMap.noise(i.hash() + 21, along / 9, 0) - 0.5) * 7;
+            return Math.abs(side - line) < 0.75 && Math.floorMod((long) Math.floor(along * 0.9), 2) == 0;
+        }
+
+        /** Ash that drifted out past the rim and has nothing under it. */
+        private void cornices(Island i) {
+            if (i.kind() == Kind.ARRIVAL) return;
+            for (long x = vx; x < vx + 16; x++)
+                for (long z = vz; z < vz + 16; z++) {
+                    double dx = x + 0.5 - i.x(), dz = z + 0.5 - i.z(), d = Math.hypot(dx, dz);
+                    if (d < i.r() * 0.6 || d > i.r() * 1.3 + 3 || AbyssMap.noise(i.hash() + 31, dx / i.r() * 3 + 9, dz / i.r() * 3 + 9) < 0.62) continue;
+                    if (AbyssMap.column(i, x + 0.5, z + 0.5) != null) continue;
+                    double k = (d - 1.6) / d;
+                    int[] c = AbyssMap.column(i, i.x() + dx * k, i.z() + dz * k);
+                    if (c != null && get(x, c[0] + 1, z).isAir()) put(x, c[0] + 1, z, AbyssBlocks.PALE_ASH.get().defaultBlockState());
+                }
+        }
+
+        // ---- Halo shards and wheels ----
+
+        /** Visits every block of a ring's arc in this chunk: offset across the band, distance out from its middle line, and angle. */
+        private interface Ring {
+            void at(long x, int y, long z, double across, double out, double angle);
+        }
+
+        private void ring(Arc a, double width, double depth, Ring each) {
+            double reach = a.r() + depth + 1, half = Math.max(width, depth) / 2 + 1;
+            // The ring's own bounds on each axis, much tighter than a ball for a tilted ring.
+            double ey = reach * Math.hypot(a.u()[1], a.v()[1]) + half, ex = reach * Math.hypot(a.u()[0], a.v()[0]) + half, ez = reach * Math.hypot(a.u()[2], a.v()[2]) + half;
+            int y0 = (int) Math.max(Slabs.MIN_Y, Math.floor(a.y() - ey)), y1 = (int) Math.min(Slabs.MAX_Y, Math.ceil(a.y() + ey));
+            for (long x = Math.max(vx, (long) (a.x() - ex)); x < vx + 16 && x <= a.x() + ex; x++)
+                for (long z = Math.max(vz, (long) (a.z() - ez)); z < vz + 16 && z <= a.z() + ez; z++)
+                    for (int y = y0; y <= y1; y++) {
+                        double px = x + 0.5 - a.x(), py = y + 0.5 - a.y(), pz = z + 0.5 - a.z();
+                        double h = px * a.n()[0] + py * a.n()[1] + pz * a.n()[2];
+                        if (Math.abs(h) > width / 2) continue;
+                        double u = px * a.u()[0] + py * a.u()[1] + pz * a.u()[2], v = px * a.v()[0] + py * a.v()[1] + pz * a.v()[2];
+                        double out = Math.sqrt(u * u + v * v) - a.r();
+                        if (Math.abs(out) > depth / 2) continue;
+                        double angle = Math.atan2(v, u);
+                        if (angle < Math.min(0, a.from())) angle += Math.PI * 2;
+                        // Broken ends are jagged: the arc stops at a different place in each part of the band.
+                        double ragged = (AbyssMap.noise(a.hash() + 1, h * 0.7 + 50, out * 0.7 + 50) - 0.5) * 9 / a.r();
+                        if (angle < a.from() + ragged || angle > a.to() + ragged) continue;
+                        each.at(x, y, z, h, out, angle);
+                    }
+        }
+
+        private void shard(Arc a) {
+            BlockState stone = AbyssBlocks.HALO_STONE.get().defaultBlockState(), script = AbyssBlocks.INSCRIBED_HALO_STONE.get().defaultBlockState();
+            ring(a, a.thick(), a.thick() * 0.75 + 0.6, (x, y, z, h, out, angle) -> put(x, y, z, out < -(a.thick() * 0.75 + 0.6) / 2 + 1.05 ? script : stone));
+        }
+
+        private void wheel(AbyssMap.Wheel w) {
+            for (Arc a : new Arc[] {w.a(), w.b()}) {
+                ring(a, a.thick(), 2.2, (x, y, z, h, out, angle) -> {
+                    if (out > 0.1 && Math.abs(h) < 0.55 && Math.floorMod((long) Math.floor(angle * a.r()), 5) == 0) {
+                        double[] o = {x + 0.5 - a.x(), y + 0.5 - a.y(), z + 0.5 - a.z()};
+                        Direction facing = Direction.getApproximateNearest(o[0], o[1], o[2]);
+                        boolean open = AbyssMap.unit(AbyssMap.mix(a.hash(), (long) Math.floor(angle * a.r() / 5), 1, 1), 0) < 0.3;
+                        BlockState eye = AbyssBlocks.WHEEL_EYE.get().defaultBlockState().setValue(WheelEyeBlock.FACING, facing).setValue(WheelEyeBlock.OPEN, open);
+                        if (open) put(x, y, z, eye, "darktorch:wheel_eye", t -> {});
+                        else put(x, y, z, eye);
+                    } else put(x, y, z, AbyssBlocks.WHEELWORK.get().defaultBlockState());
+                });
+            }
+            // The hub: a small platform where the axle passes through the middle.
+            long hx = (long) Math.floor(w.x()), hz = (long) Math.floor(w.z());
+            int hy = (int) Math.floor(w.y());
+            if (Math.abs(hx - vx - 8) > 60 || Math.abs(hz - vz - 8) > 60) return;
+            for (double s = -w.a().r(); s <= w.a().r(); s += 0.4)
+                put((long) Math.floor(w.x() + w.axle()[0] * s), (int) Math.floor(w.y() + w.axle()[1] * s) - 1, (long) Math.floor(w.z() + w.axle()[2] * s), AbyssBlocks.WHEELWORK.get().defaultBlockState());
+            for (int dx = -3; dx <= 3; dx++)
+                for (int dz = -3; dz <= 3; dz++) {
+                    if (dx * dx + dz * dz > 11) continue;
+                    put(hx + dx, hy - 1, hz + dz, AbyssBlocks.WHEELWORK.get().defaultBlockState());
+                    for (int k = 0; k < 3; k++) put(hx + dx, hy + k, hz + dz, AIR);
+                }
+            chest(hx, hy, hz, Direction.NORTH, "chokmah_wheel");
+        }
+
+        // ---- The Tree ----
+
+        /** 1 at the heart of a veil, 0 more than 32 blocks into the ramps: where a trunk's bark can be climbed. */
+        private static boolean veilbark(int slab, int y) {
+            return Slabs.fromSeam(slab, y) <= Slabs.CORE_HALF + 32;
+        }
+
+        private void wood(AbyssMap.Wood w) {
+            double ya = Slabs.yAt(slab, 0) - w.d0(), yb = Slabs.yAt(slab, 0) - w.d1();
+            double grow = Math.max(w.r0(), w.r1()) * 1.12 + 1;
+            int y0 = (int) Math.max(Slabs.downAt(slab) - 40, Math.floor(Math.min(ya, yb) - grow)), y1 = (int) Math.min(Slabs.MAX_Y, Math.ceil(Math.max(ya, yb) + grow));
+            double ax = w.x1() - w.x0(), ay = yb - ya, az = w.z1() - w.z0(), len2 = ax * ax + ay * ay + az * az;
+            Direction.Axis axis = Math.abs(ay) >= Math.abs(ax) && Math.abs(ay) >= Math.abs(az) ? Direction.Axis.Y : Math.abs(ax) >= Math.abs(az) ? Direction.Axis.X : Direction.Axis.Z;
+            for (long x = Math.max(vx, (long) Math.floor(Math.min(w.x0(), w.x1()) - grow)); x < vx + 16 && x <= Math.max(w.x0(), w.x1()) + grow; x++)
+                for (long z = Math.max(vz, (long) Math.floor(Math.min(w.z0(), w.z1()) - grow)); z < vz + 16 && z <= Math.max(w.z0(), w.z1()) + grow; z++) {
+                    // The trunk's lumps run up and down it, so they're worked out once a column.
+                    double lump = w.tier() == AbyssMap.TRUNK ? 1 + (AbyssMap.noise(map.seed() + 77, x / 6.0, z / 6.0) - 0.5) * 0.24 : 1;
+                    for (int y = y0; y <= y1; y++) {
+                        double px = x + 0.5 - w.x0(), py = y + 0.5 - ya, pz = z + 0.5 - w.z0();
+                        double t = Math.clamp((px * ax + py * ay + pz * az) / len2, 0, 1);
+                        // A trunk is cut square at its ends, or its top would be a dome over the crown of thorns.
+                        double dx = px - ax * t, dy = py - ay * t, dz = pz - az * t;
+                        double r = (w.r0() + (w.r1() - w.r0()) * t) * lump, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                        if (d <= r) put(x, y, z, bark(x, y, z, d > r - 1.5, w.tier() == AbyssMap.TRUNK, axis));
+                        else if (slab == AbyssMap.KETER && d < r + 1 && w.tier() != AbyssMap.TRUNK && hash(x, y, z, 9) < 0.16 && get(x, y, z).isAir()) thorn(x, y, z, dx, dy, dz);
                     }
                 }
+        }
 
-        Heightmap ocean = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG), surface = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
-        for (int lx = 0; lx < 16; lx++)
-            for (int lz = 0; lz < 16; lz++) {
-                int y = top[lz * 16 + lx];
-                if (y == Integer.MIN_VALUE) continue;
-                BlockState s = chunk.getBlockState(pos.set(x0 + lx, y, z0 + lz));
-                ocean.update(lx, y, lz, s);
-                surface.update(lx, y, lz, s);
-            }
-        return CompletableFuture.completedFuture(chunk);
+        private void thorn(long x, int y, long z, double dx, double dy, double dz) {
+            Direction out = Direction.getApproximateNearest(dx, dy, dz);
+            if (inside(x - out.getStepX(), z - out.getStepZ()) && get(x - out.getStepX(), y - out.getStepY(), z - out.getStepZ()).getBlock() instanceof RotatedPillarBlock)
+                put(x, y, z, AbyssBlocks.CROWNWOOD_THORN.get().defaultBlockState().setValue(ThornBlock.FACING, out));
+        }
+
+        /** The wood here: Crownwood above, Starwood below, mixing block by block across the veil between them. */
+        private BlockState bark(long x, int y, long z, boolean skin, boolean trunk, Direction.Axis axis) {
+            if (skin && trunk && veilbark(slab, y)) return AbyssBlocks.VEILBARK.get().defaultBlockState();
+            double past = Slabs.exactDepth(slab, y) - Slabs.seamDepth(0);
+            boolean star = past / 200 + 0.5 > hash(x, y, z, 5);
+            Block log = star ? skin ? AbyssBlocks.STARWOOD_LOG.get() : AbyssBlocks.STRIPPED_STARWOOD_LOG.get() : AbyssBlocks.CROWNWOOD_LOG.get();
+            return log.defaultBlockState().setValue(RotatedPillarBlock.AXIS, axis);
+        }
+
+        // ---- What stands on the ground ----
+
+        private void growths(Island i) {
+            double level = AbyssMap.flat(i.kind());
+            boolean seeded = slab == AbyssMap.CHOKMAH && AbyssMap.unit(i.hash(), 50) < 0.17;
+            columns(i, (x, z, hi, lo, n) -> {
+                double d = Math.hypot(x + 0.5 - i.x(), z + 0.5 - i.z());
+                if (d < level) return;
+                int y = hi;
+                while (get(x, y + 1, z).getBlock() instanceof PaleAshBlock || get(x, y + 1, z).is(AbyssBlocks.PACKED_ASH.get())) y++;
+                BlockState ground = get(x, y, z);
+                double roll = hash(x, y, z, 1);
+                if (get(x, y + 1, z).isAir()) {
+                    if (slab == AbyssMap.KETER && ground.getBlock() instanceof PaleAshBlock && ground.getValue(PaleAshBlock.PRINT) == PaleAshBlock.Print.NONE) {
+                        double meadow = AbyssMap.noise(i.hash() + 41, x / 8.0, z / 8.0);
+                        if (ground.getValue(PaleAshBlock.LAYERS) < 7) {
+                            // Something standing in a shallow drift would float: it stands on full ash only.
+                        } else if (roll < 0.012) put(x, y + 1, z, AbyssBlocks.PINION.get().defaultBlockState().setValue(PinionBlock.GREAT, hash(x, y, z, 2) < 0.4));
+                        else if (meadow > 0.55 && roll < 0.35) put(x, y + 1, z, AbyssBlocks.GHOST_GRASS.get().defaultBlockState());
+                    } else if (slab == AbyssMap.CHOKMAH && i.scorched() && ground.is(AbyssBlocks.SCORCHED_SAGESTONE.get())) {
+                        if (roll < 0.03) put(x, y + 1, z, AbyssBlocks.CINDER_BLOOM.get().defaultBlockState());
+                        else if (roll < 0.06) put(x, y, z, AbyssBlocks.EMBER_SEED.get().defaultBlockState());
+                    } else if (slab == AbyssMap.CHOKMAH && ground.is(AbyssBlocks.STAR_DUST.get())) {
+                        if (i.kind() == Kind.STARFIELD) {
+                            if (roll < 0.5) put(x, y + 1, z, AbyssBlocks.STARGRASS.get().defaultBlockState());
+                        } else if (roll < 0.015) put(x, y + 1, z, AbyssBlocks.COMET_THISTLE.get().defaultBlockState());
+                        else if (roll < 0.032) put(x, y, z, AbyssBlocks.STARRY_SAGESTONE.get().defaultBlockState());
+                        else if (seeded && roll < 0.042) put(x, y, z, AbyssBlocks.EMBER_SEED.get().defaultBlockState());
+                    }
+                }
+                if (slab == AbyssMap.KETER && hash(x, lo, z, 6) < 0.1 && get(x, lo - 1, z).isAir() && get(x, lo, z).is(AbyssBlocks.CROWNSTONE.get()))
+                    put(x, lo - 1, z, AbyssBlocks.ASH_LICHEN.get().defaultBlockState().setValue(net.minecraft.world.level.block.MultifaceBlock.getFaceProperty(Direction.UP), true));
+            });
+        }
     }
 
     // ---- The rest of a chunk generator ----
@@ -175,7 +415,7 @@ public final class AbyssGenerator extends ChunkGenerator {
     @Override
     public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor level, RandomState random) {
         BlockState[] air = new BlockState[level.getHeight()];
-        Arrays.fill(air, Blocks.AIR.defaultBlockState());
+        Arrays.fill(air, AIR);
         return new NoiseColumn(level.getMinY(), air);
     }
 

@@ -2,8 +2,9 @@
 Draws the block textures of the Abyss's first two floors, Keter and Chokmah (16x16).
 Run from the repository: python3 tools/draw_abyss_blocks.py [output folder]
 
-Each texture is a ramp of a few colours laid out in soft tileable patches, the way vanilla's stone and wood are,
-with the drawn detail (mortar, grain, cracks, glyphs) on top. A name ending in _glow holds only what shines.
+Ground and stone are built the way vanilla's are: a narrow ramp laid in short runs of even density, so that a field
+of them shows no repeat, with a few evenly spaced marks on top. Wood is long runs along the grain. Everything with a
+shape (glyphs, knots, rivets, blades) is drawn by hand. A name ending in _glow holds only what shines.
 """
 import math, random, sys
 from pathlib import Path
@@ -30,9 +31,19 @@ CHAR = ramp('141417', '1e1d21', '29272b', '363337', '474246')
 BARK = ramp('6c7072', '82878a', '969b9d', 'a8adae', 'bbbfbf')
 SILVER = ramp('6f7477', '868b8d', '9a9fa0', 'acb0b0', 'c0c3c2')
 IRON = ramp('1f2226', '2c3035', '3a3f45', '4b5158', '646b72')
-BRONZE = ramp('4a2f18', '6e4824', '966535', 'bd8748', 'e0b26c')
+BRONZE = ramp('3f2c1a', '5e4424', '80602f', 'a68243', 'cdaa62')
 STAR = ramp('8fa6c8', 'c4d6ee', 'ffffff')
 GOLD = ramp('d9a441', 'ffd978', 'fff6cf')
+# narrow ramps for the blocks that fill whole fields, and the woods
+ASHF = ramp('a6a49f', 'b2b0ab', 'bdbbb6', 'c9c7c2', 'd3d1cc', 'dbd9d5', 'e4e2de', 'edece8')
+PACK = ramp('8f8d88', '9f9d97', 'aaa8a2', 'b4b2ac', 'bfbdb7', 'cbc9c3')
+CSTONE = ramp('948e7e', '9d9787', 'a8a292', 'b2ac9d', 'bcb7a8', 'c8c3b5')
+SLATE = ramp('3d4549', '485055', '535b60', '5d666b', '697276', '79827f')
+GRIT = ramp('5c6165', '666b6f', '71767a', '7c8184', '888c8e', '989c9e')
+SOOT = ramp('0f0f12', '17171a', '1f1e22', '28262a', '322f33', '4a4649')
+BONEW = ramp('a39a85', 'bdb49f', 'cfc7b4', 'dad3c2', 'e3ddcf', 'ece7db')
+IVORY = ramp('b09d6c', 'cdbd90', 'dfd2ad', 'e9dec0', 'f1e9d2', 'f9f4e4')
+INLAY = ramp('a87c2e', 'c79c44', 'e0bf6c')
 EMBER = ramp('7a2a10', 'c9531a', 'ff9a3c', 'ffe08a')
 
 
@@ -94,20 +105,73 @@ def save(name, im):
 
 # ---- patterns ----
 
-def stone(colours, seed):
-    return lay(colours, field(seed, [(4, 6, 1.0), (8, 12, .7), (16, 16, .25)]), (8, 24, 36, 24, 8))
-
-
-def polished(colours, seed):
-    im = lay(colours[1:4], field(seed, [(3, 4, 1.0), (8, 8, .35)]), (20, 60, 20))
-    for i in range(S):
-        put(im, i, 0, colours[4]); put(im, 0, i, colours[4] if i < 15 else colours[2])
-        put(im, i, 15, colours[0]); put(im, 15, i, colours[0] if i else colours[2])
+def runs(colours, seed, weights, lens, thick=0, upright=False):
+    """Vanilla's stone, sand and wood: every row is a chain of short runs, each one tone of a narrow ramp. Because the
+    density is the same everywhere there is no blotch for the eye to catch when the tile repeats."""
+    rnd = random.Random(seed)
+    g = [[0] * S for _ in range(S)]
+    for y in range(S):
+        x, done, last = rnd.randrange(S), 0, -1
+        while done < S:
+            n = min(rnd.choice(lens), S - done)
+            t = rnd.choices(range(len(colours)), weights)[0]
+            if t == last: t = rnd.choices(range(len(colours)), weights)[0]
+            for d in range(n): g[y][(x + done + d) % S] = t
+            done += n; last = t
+    for _ in range(thick):  # a few runs two pixels thick, so that it is not all hairlines
+        x, y, n = rnd.randrange(S), rnd.randrange(S), rnd.choice((2, 3))
+        for d in range(n): g[(y + 1) % S][(x + d + 1) % S] = g[y][(x + d) % S]
+    im = canvas()
+    for y in range(S):
+        for x in range(S): put(im, y if upright else x, x if upright else y, colours[g[y][x]])
     return im
 
 
-def bricks(colours, seed, rows=((0, 7), (8, 15)), shift=(0, 8), cracked=0):
-    im = lay(colours[1:4], field(seed, [(4, 4, 1.0), (8, 8, .5)]), (18, 60, 22))
+def scatter(seed, n, apart, taken=()):
+    """n points, none closer than `apart` to another (measured round the tile's edges), so marks never clump."""
+    rnd, out = random.Random(seed), list(taken)
+    tries = 0
+    while len(out) < n + len(taken) and tries < 4000:
+        tries += 1
+        x, y = rnd.randrange(S), rnd.randrange(S)
+        if all(math.hypot(min(abs(x - a), S - abs(x - a)), min(abs(y - b), S - abs(y - b))) >= apart for a, b in out):
+            out.append((x, y))
+    return out[len(taken):]
+
+
+def stone(colours, seed, lens=(2, 3, 3, 4, 5), weights=(12, 38, 36, 14), pits=4):
+    """colours: pit, four body tones, glint."""
+    im = runs(colours[1:5], seed, weights, lens, thick=10)
+    for x, y in scatter(seed + 1, pits, 5):
+        put(im, x, y, colours[0]); put(im, x + 1, y, colours[1])
+    return im
+
+
+def slate(colours, seed, splits=8, weights=(14, 40, 34, 12)):
+    """Grey slate: calm long runs, and short split lines where one leaf of the stone ends above the next."""
+    im = runs(colours[1:5], seed, weights, (3, 4, 5, 6, 8), thick=6)
+    rnd = random.Random(seed + 1)
+    for x, y in scatter(seed + 2, splits, 4.2):
+        n = rnd.choice((3, 4, 4, 5, 6))
+        for d in range(n): put(im, x + d, y, colours[0])
+        for d in range(1, n - 1 if n > 3 else n): put(im, x + d, y + 1, colours[4])
+        put(im, x + n, y, colours[1])
+    return im
+
+
+def polished(colours, seed, weights=(25, 55, 20)):
+    """colours: a ramp of five. One dressed slab to the block: a lit edge, a shaded edge, a quiet face."""
+    im = runs(colours[1:4], seed, weights, (4, 5, 6, 8), thick=4)
+    for i in range(S):
+        put(im, i, 0, colours[4]); put(im, 0, i, colours[4] if i < 15 else colours[2])
+        put(im, i, 15, colours[0]); put(im, 15, i, colours[0] if i else colours[2])
+    for i in range(2, 14): nudge(im, colours, i, 14, -1) if i % 5 else None
+    return im
+
+
+def bricks(colours, seed, rows=((0, 7), (8, 15)), shift=(0, 8), chips=3):
+    """colours: a ramp of five. Each brick has its own slight tone, a lit top and left, a shaded bottom, dark mortar."""
+    im = runs(colours[1:4], seed, (22, 56, 22), (2, 3, 4, 5), thick=6)
     rnd = random.Random(seed)
     for r, (top, bottom) in enumerate(rows):
         joint = (shift[r % 2] + 15) % S
@@ -118,45 +182,67 @@ def bricks(colours, seed, rows=((0, 7), (8, 15)), shift=(0, 8), cracked=0):
         for y in range(top, bottom):
             put(im, joint, y, colours[0])
             nudge(im, colours, joint + 1, y, 1); nudge(im, colours, joint - 1, y, -1)
-    for _ in range(cracked):
-        x, y = rnd.randrange(S), rnd.randrange(S)
-        for _ in range(7):
-            put(im, x, y, colours[0]); x += rnd.choice((-1, 0, 1)); y += 1
+    for _ in range(chips):  # a chipped corner here and there: the mortar's dark takes one pixel of the brick
+        r = rnd.randrange(len(rows)); top, bottom = rows[r]
+        joint = (shift[r % 2] + 15) % S
+        put(im, joint + rnd.choice((-1, 1)), rnd.choice((top, bottom - 1)), colours[0])
     return im
 
 
-def bark(colours, seed, share=(12, 26, 34, 20, 8)):
-    return lay(colours, field(seed, [(8, 2, 1.0), (16, 4, .8)]), share)
-
-
-def planks(colours, seed):
-    im = lay(colours[1:4], field(seed, [(2, 16, 1.0), (4, 16, .7)]), (24, 50, 26))
-    joints = (11, 3, 14, 6)
-    for r in range(4):
-        y = r * 4
-        for x in range(S):
-            put(im, x, y + 3, colours[0]); nudge(im, colours, x, y, 1)
-        for d in range(3):
-            put(im, joints[r], y + d, colours[0])
-        nudge(im, colours, joints[r] + 1, y + 1, 1)
-        put(im, joints[r] + 2, y + 1, colours[1]); put(im, joints[r] - 2, y + 1, colours[1])
-    return im
-
-
-def log_top(colours, edge, seed):
+def grain(colours, seed, columns, lens=(5, 6, 8, 9, 12)):
+    """Bare wood seen from the side: each column keeps a tone of its own, drifting one step for a long run."""
+    rnd = random.Random(seed)
     im = canvas()
-    f = field(seed, [(4, 4, 1.0)])
+    for x in range(S):
+        y, done = rnd.randrange(S), 0
+        while done < S:
+            n = min(rnd.choice(lens), S - done)
+            t = max(0, min(len(colours) - 1, columns[x] + rnd.choice((0, 0, 0, 1, -1))))
+            for d in range(n): put(im, x, y + done + d, colours[t])
+            done += n
+    return im
+
+
+def check(im, colours, x, y, n, lit=None):
+    """A drying crack down the grain: dark, with thinner ends."""
+    for d in range(n):
+        put(im, x, y + d, colours[1 if d in (0, n - 1) else 0])
+        if lit is not None and 0 < d < n - 1: put(im, x + 1, y + d, lit)
+
+
+def planks(colours, seed, tones=(2, 1, 2, 1), joints=(11, 3, 14, 6)):
+    """Four boards like vanilla's. colours: seam, then four face tones. Each board is one calm tone with long runs."""
+    rnd = random.Random(seed)
+    im = canvas()
+    for r in range(4):
+        top = r * 4
+        for y in range(top, top + 3):
+            x, done = rnd.randrange(S), 0
+            while done < S:
+                n = min(rnd.choice((4, 5, 6, 7, 9)), S - done)
+                t = tones[r] + rnd.choice((0, 0, 1, -1 if y > top else 1, 0)) + (1 if y == top else 0)
+                for d in range(n): put(im, x + done + d, y, colours[1 + max(0, min(3, t))])
+                done += n
+        for x in range(S): put(im, x, top + 3, colours[0])
+        for y in range(top, top + 3): put(im, joints[r], y, colours[0])
+        put(im, joints[r] + 1, top, colours[4])
+    return im
+
+
+def log_top(wood, rings, rim, marks=()):
+    """The cut end. rings: the tone of each square ring from the pith out (7 of them); rim: tones for the outer edge."""
+    im = canvas()
     for y in range(S):
         for x in range(S):
-            d = max(abs(x - 7.5), abs(y - 7.5))
-            if d > 7:
-                c = edge[1 if f[y][x] < .5 else 2]
+            dx, dy = abs(x - 7.5), abs(y - 7.5)
+            k = int(max(dx, dy))
+            if k == 7:
+                c = rim[(x * 3 + y * 5 + (x * y) % 3) % len(rim)]
             else:
-                ring = int(d + (f[y][x] - .5) * .9 + .5)
-                c = colours[3] if ring % 2 else colours[2]
-                if ring >= 7: c = colours[1]
-                if d < 1: c = colours[1]
+                if dx == dy and 3 <= k < 6: k += 1  # rings turn their corners a little, so they read as round
+                c = wood[rings[k]]
             put(im, x, y, c)
+    for x, y, c in marks: put(im, x, y, c)
     return im
 
 
@@ -199,120 +285,195 @@ def pick(rows, key):
     return im
 
 
+def blade(im, x, moves, tones):
+    """One blade of grass from the ground up. moves: u up, l up-left, r up-right, L left, R right, D down (a snapped
+    tip). tones run from root to tip. Returns the tip."""
+    y, n = 15, len(moves) + 1
+    put(im, x, y, tones[0])
+    for i, m in enumerate(moves):
+        x += {'l': -1, 'r': 1, 'L': -1, 'R': 1}.get(m, 0)
+        y += {'L': 0, 'R': 0, 'D': 1}.get(m, -1)
+        put(im, x, y, tones[min(len(tones) - 1, (i + 1) * len(tones) // n)])
+    return x, y
+
+
+GLYPHS = {'q': ('###', '#.#', '###', '.#.', '.#.'), 'l': ('.#.', '###', '.#.', '...', '###'),
+          'a': ('#.#', '.#.', '#.#', '...', '.#.'), 'c': ('..#', '.#.', '###', '.#.', '#..')}  # signs of our own, from no real alphabet
+
+
 # ---- Keter: ash, bleached stone, bone-white wood, and the last gold of the halos ----
 
 def keter():
-    ash = lay(ASH, field(11, [(4, 5, 1.0), (8, 8, .6), (16, 16, .45)]), (4, 16, 36, 32, 12))
+    # Pale Ash: fine as sand, nearly one tone, with a few dark flakes and pale drifts
+    ash = runs(ASHF[3:7], 11, (12, 40, 36, 12), (1, 1, 2, 2, 3), thick=8)
+    flakes = scatter(12, 3, 7)
+    for x, y in flakes: put(ash, x, y, ASHF[2]); put(ash, x + 1, y, ASHF[3])
+    for x, y in scatter(13, 3, 6, flakes):
+        for d in range(2): put(ash, x + d, y, ASHF[7])
     save('pale_ash', ash)
     sole = ['................', '......####......', '.....######.....', '.....######.....', '.....######.....', '.....#####......', '......####......', '......###.......',
             '................', '......###.......', '.....#####......', '.....#####......', '......###.......', '................', '................', '................']
-    for name, depth in (('trodden_ash', 2), ('trodden_ash_faint', 1)):
+    for name, depth in (('trodden_ash', 3), ('trodden_ash_faint', 2)):
         im = ash.copy()
         for y, row in enumerate(sole):
             for x, ch in enumerate(row):
                 if ch == '#':
                     lip = y and sole[y - 1][x] != '#'
-                    nudge(im, ASH, x, y, -depth - (1 if lip else 0))
+                    put(im, x, y, ASHF[(3 if lip else 4) - depth + (1 if (x + y) % 3 == 0 and not lip else 0)])
                 elif y and sole[y - 1][x] == '#':
-                    nudge(im, ASH, x, y, 1)
+                    put(im, x, y, ASHF[7 if depth == 3 else 6])
         save(name, im)
-    save('packed_ash', lay(PRESSED, field(12, [(3, 8, 1.0), (6, 16, .8)]), (8, 26, 36, 22, 8)))
-    save('packed_ash_bricks', bricks(PRESSED, 13, rows=((0, 3), (4, 7), (8, 11), (12, 15))))
+    # Packed Ash: the same ash pressed into thin level beds
+    packed = runs(PACK[1:5], 14, (14, 40, 34, 12), (4, 5, 6, 8, 10), thick=3)
+    for y, gaps in ((4, (3, 4, 11)), (10, (0, 7, 8, 13)), (15, (5, 6, 12))):
+        for x in range(S):
+            if x not in gaps: put(packed, x, y, PACK[0 if (x * 7 + y) % 5 == 0 else 1]); nudge(packed, PACK, x, y + 1, 1)
+    save('packed_ash', packed)
+    save('packed_ash_bricks', bricks(PRESSED, 13, rows=((0, 3), (4, 7), (8, 11), (12, 15)), chips=2))
     save('ashglass', glass(ASH, (236, 236, 232, 255), [(9, 7, ASH[3]), (6, 11, ASH[2]), (12, 5, ASH[2])]))
-    save('crownstone', stone(CROWN, 21))
+    save('crownstone', stone(CSTONE, 21))
     save('polished_crownstone', polished(CROWN, 22))
     save('crownstone_bricks', bricks(CROWN, 23))
-    trunk = bark(BONE, 31, (10, 22, 32, 26, 10))
-    for x, y, n in ((3, 2, 5), (10, 9, 6), (6, 13, 4), (13, 1, 4)):
-        for d in range(n): put(trunk, x, y + d, BONE[0]); nudge(trunk, BONE, x + 1, y + d, 1)
+
+    # Crownwood: no bark. Smooth bleached grain with a silver cast, a few drying cracks, one small eye
+    trunk = grain(BONEW[1:6], 31, (2, 2, 3, 3, 2, 1, 2, 3, 3, 2, 2, 3, 2, 1, 2, 3))
+    check(trunk, BONEW, 5, 2, 6, BONEW[5]); check(trunk, BONEW, 13, 10, 8, BONEW[5]); check(trunk, BONEW, 9, 7, 3)
+    for x, y, t in ((1, 10, 1), (2, 10, 1), (0, 11, 2), (1, 11, 0), (2, 11, 0), (3, 11, 2), (1, 12, 1), (2, 12, 1), (1, 13, 5)):  # the eye
+        put(trunk, x, y, BONEW[t])
     save('crownwood_log', trunk)
-    save('crownwood_log_top', log_top(BONE, BONE, 32))
-    save('crownwood_planks', planks(BONE, 33))
+    cracks = [(8, 7, 0), (7, 8, 0), (9, 6, 0), (10, 5, 0), (11, 5, 1), (12, 4, 1), (6, 8, 0), (5, 8, 0), (4, 9, 1), (3, 9, 1), (8, 9, 0), (8, 10, 0), (9, 11, 1), (9, 12, 1), (9, 13, 1)]
+    save('crownwood_log_top', log_top(BONEW, (1, 3, 4, 3, 4, 2, 4), (BONEW[2], BONEW[2], BONEW[1], BONEW[3]), [(x, y, BONEW[t]) for x, y, t in cracks]))
+    board = planks([BONEW[0]] + BONEW[2:6], 33)
+    for x, y, t in ((3, 1, 0), (4, 1, 0), (5, 1, 1), (8, 9, 0), (9, 9, 0), (10, 9, 0), (11, 9, 1), (1, 13, 0), (2, 13, 1)): put(board, x, y, BONEW[t])
+    save('crownwood_planks', board)
     save('crownwood_thorn', pick([
         '.......a........', '.......a........', '.......ab.......', '.......bb.......', '.......bc.......', '......abc.......', '......abc.......', '......abcd......',
         '......bbcd......', '.....abbcd......', '.....abbcd......', '.....abbccd.....', '.....abbccd.....', '....aabbccd.....', '....abbbccdd....', '....abbcccdd....'],
         {'a': BONE[4], 'b': BONE[3], 'c': BONE[2], 'd': BONE[1]}))
-    halo = lay(HALO, field(41, [(3, 5, 1.0), (8, 8, .4)]), (3, 14, 38, 34, 11))
+
+    # Halo Stone: smooth ivory, dressed flat, with a hairline of gold running through it from block to block
+    halo = runs(IVORY[2:5], 41, (14, 70, 16), (5, 6, 8, 10), thick=2)
+    for x in range(S):
+        put(halo, x, 0, IVORY[5]); put(halo, x, 15, IVORY[1])  # laid in level courses
+        put(halo, x, 11, IVORY[1]); put(halo, x, 12, INLAY[2 if x in (2, 10) else 1]); put(halo, x, 13, IVORY[5])  # the gold fillet
+    for x in (5, 6): put(halo, x, 12, IVORY[0 if x == 5 else 1])  # where the inlay has fallen out
+    for y in range(1, 11): put(halo, 15, y, IVORY[2]); nudge(halo, IVORY, 0, y, 1)  # a fine upright joint
+    for x, y in ((4, 6), (11, 3)): put(halo, x, y, IVORY[1]); put(halo, x + 1, y, IVORY[2])  # the pits of age
     save('halo_stone', halo)
-    glyphs = (((3, 2), (4, 2), (5, 2), (6, 3), (6, 4), (3, 4), (3, 5), (3, 6), (6, 5), (6, 6)),
-              ((10, 2), (12, 2), (10, 3), (12, 3), (13, 2), (10, 4), (11, 5), (12, 5), (13, 4), (13, 3), (12, 6)),
-              ((3, 9), (3, 10), (4, 11), (5, 10), (6, 9), (6, 10), (6, 11), (5, 12), (4, 13), (3, 13)),
-              ((10, 9), (11, 9), (12, 9), (13, 9), (13, 10), (12, 11), (11, 12), (10, 13), (11, 13), (13, 13)))
-    im = polished(HALO, 42)
+    # Inscribed: one sunk band of script across the block, which runs on into the next block
+    im = runs(IVORY[2:5], 42, (22, 58, 20), (5, 6, 8, 10), thick=4)
     marks = []
-    for g in glyphs:
-        for x, y in g:
-            put(im, x, y, HALO[0]); marks.append((x, y, GOLD[1 if (x + y) % 3 else 2]))
-            if (x, y + 1) not in g: nudge(im, HALO, x, y + 1, 1)
+    for x in range(S):
+        put(im, x, 0, IVORY[5]); put(im, x, 15, IVORY[1])
+        put(im, x, 3, IVORY[1]); put(im, x, 12, IVORY[5])
+        for y in range(4, 12): put(im, x, y, IVORY[2] if y > 4 else IVORY[1] if x % 5 else IVORY[2])
+    for k, ch in enumerate('qlac'):
+        for gy, row in enumerate(GLYPHS[ch]):
+            for gx, on in enumerate(row):
+                if on == '#':
+                    x, y = 1 + 4 * k + gx, 6 + gy
+                    put(im, x, y, INLAY[0]); marks.append((x, y, GOLD[2 if gy in (0, 1) and gx == 1 else 1]))
     save('inscribed_halo_stone', im)
     save('inscribed_halo_stone_glow', shine(marks))
     save('pinion', pick([
         '................', '..........aa....', '.........aab....', '........aabb....', '.......aaqbb....', '......aaaqbc....', '......aaqbbc....', '.....aaaqbc.....',
         '.....aaqbbc.....', '......aqbc......', '.....aaqbc......', '......qbc.......', '......qc........', '......q.........', '......q.........', '......q.........'],
         {'a': (247, 246, 243, 255), 'b': (222, 221, 216, 255), 'c': (187, 186, 181, 255), 'q': (166, 156, 134, 255)}))
-    grass = canvas()
-    for x, h, lean in ((2, 7, 0), (4, 10, 1), (6, 6, -1), (8, 12, 0), (10, 8, 1), (12, 11, -1), (14, 6, 0)):
-        for d in range(h):
-            put(grass, x + round(lean * (d / h) ** 2 * 2), 15 - d, ASH[min(4, 1 + d * 4 // h)])
+    # Ghost Grass: a brittle tuft, blades crossing, two of them snapped
+    grass = pick([
+        '................', '................', '................', '........a.......', '...a....a.......', '...b...b.....a..', '....b..b....a...', '....b..b.a..b...',
+        '.a..b.b..b..b...', '.b...bb..b.b..a.', '..b..b.c.b.b..b.', '..b..b.c..bb.b..', '...c.c.c..b..c..', '...c.cc.c.c.c...', '....ccc.c.cc....', '....dcc.cdcd....'],
+        {'a': ASHF[7], 'b': ASHF[5], 'c': ASHF[3], 'd': ASHF[1]})
     save('ghost_grass', grass)
-    crust = lay(ASH, field(51, [(4, 4, 1.0), (8, 8, .8)]), (10, 25, 30, 25, 10))
-    holes = field(52, [(4, 4, 1.0), (8, 8, .6)])
-    for y in range(S):
-        for x in range(S):
-            if holes[y][x] < .85: put(crust, x, y, CLEAR)
+    # Ash Lichen: round crusts with a pale rim, a few stray flecks between
+    crust = canvas()
+    rough = field(52, [(8, 8, 1.0)])
+    for cx, cy, r in ((3, 3, 2.7), (11, 2, 2.1), (7, 9, 3.1), (13, 12, 2.5), (2, 13, 1.9)):
+        for y in range(S):
+            for x in range(S):
+                d = math.hypot(min(abs(x - cx), S - abs(x - cx)), min(abs(y - cy), S - abs(y - cy))) + (rough[y][x] - .5) * 1.5
+                if d < r: put(crust, x, y, ASH[4] if d > r - 1 else ASH[2] if d > r - 2.1 or r < 3 else CLEAR)  # the biggest has died back in the middle
+    for x, y in ((8, 4), (15, 7), (10, 14), (5, 15)): put(crust, x, y, ASH[3])
     save('ash_lichen', crust)
 
 
 # ---- Chokmah: grey slate, star specks, straight pale wood, and the iron of the wheels ----
 
 def chokmah():
-    slate = lay(SAGE, field(61, [(2, 8, 1.0), (4, 16, .8), (16, 16, .2)]), (10, 24, 34, 24, 8))
-    save('sagestone', slate)
+    rock = slate(SLATE, 61)
+    save('sagestone', rock)
     save('polished_sagestone', polished(SAGE, 62))
     save('sagestone_bricks', bricks(SAGE, 63))
     specks = shine(stars([(3, 2), (11, 4), (6, 8), (13, 11), (2, 13), (9, 14)]))
-    save('starry_sagestone', over(slate, specks)); save('starry_sagestone_glow', specks)
-    burnt = lay(CHAR, field(64, [(4, 5, 1.0), (8, 10, .7), (16, 16, .2)]), (12, 28, 34, 20, 6))
+    save('starry_sagestone', over(rock, specks)); save('starry_sagestone_glow', specks)
+    burnt = slate(SOOT, 64, splits=5)
     for path in (((2, 0), (3, 1), (3, 2), (4, 3), (5, 3), (6, 4), (6, 5), (7, 6)), ((12, 7), (11, 8), (11, 9), (10, 10), (10, 11), (9, 12), (10, 13), (11, 14), (11, 15)), ((6, 5), (5, 6), (4, 7), (4, 8))):
-        for x, y in path: put(burnt, x, y, CHAR[0]); nudge(burnt, CHAR, x + 1, y, 1)
+        for i, (x, y) in enumerate(path): put(burnt, x, y, SOOT[0]); put(burnt, x + 1, y, SOOT[5 if i % 3 == 1 else 4])
     save('scorched_sagestone', burnt)
-    grit = lay(DUST, field(65, [(8, 8, .7), (16, 16, 1.0)]), (8, 24, 36, 24, 8))
+    # Star Dust: grit one pixel fine, with a few larger pale and dark grains
+    grit = runs(GRIT[1:5], 65, (14, 38, 34, 14), (1, 1, 1, 2), thick=6)
+    pale = scatter(66, 5, 5)
+    for x, y in pale: put(grit, x, y, GRIT[5]); put(grit, x, y + 1, GRIT[1])
+    for x, y in scatter(67, 5, 4, pale): put(grit, x, y, GRIT[0]); put(grit, x + 1, y, GRIT[0])
     save('star_dust', grit)
     save('star_glass', glass(DUST, (196, 203, 208, 255), [(10, 4, STAR[2]), (5, 10, STAR[1]), (9, 9, STAR[1]), (12, 7, STAR[0])]))
-    seed = shine([(7, 7, EMBER[3]), (8, 7, EMBER[2]), (7, 8, EMBER[2]), (8, 8, EMBER[1]), (6, 7, EMBER[1]), (7, 6, EMBER[1]), (9, 8, EMBER[0]), (8, 9, EMBER[0])])
+    # Ember Seed: a speck in the dust like any other, but orange, in a small dark hollow
+    seed = shine([(7, 7, EMBER[3]), (8, 7, EMBER[2]), (7, 8, EMBER[2]), (8, 8, EMBER[1])])
     bed = grit.copy()
-    for x in range(5, 11):
-        for y in range(5, 11):
-            if abs(x - 7.5) + abs(y - 7.5) < 4.5: put(bed, x, y, DUST[0])
+    for x, y in ((6, 6), (7, 6), (8, 6), (9, 6), (6, 7), (9, 7), (6, 8), (9, 8)): put(bed, x, y, GRIT[0])
+    for x, y in ((6, 9), (7, 9), (8, 9), (9, 9), (10, 7), (10, 8)): put(bed, x, y, GRIT[5 if x in (7, 8) else 4])
     save('ember_seed', over(bed, seed)); save('ember_seed_glow', seed)
-    trunk = bark(BARK, 71, (6, 18, 40, 26, 10))
-    for kx, ky in ((4, 4), (12, 11)):
-        for x, y, c in ((0, 0, 0), (1, 0, 0), (0, 1, 0), (1, 1, 1), (-1, 0, 1), (2, 0, 1), (0, -1, 1), (1, -1, 2), (0, 2, 3), (1, 2, 3)): put(trunk, kx + x, ky + y, BARK[c])
+
+    # Starwood: smooth pale bark, two dark eyes, and two fine cracks that hold a dotted line of light
+    trunk = grain(BARK[2:5], 71, (1, 1, 1, 2, 1, 1, 1, 1, 2, 2, 1, 1, 0, 1, 1, 1), lens=(7, 9, 12, 16))
+    for kx, ky in ((1, 5), (9, 13)):  # an eye: a dark lens under a brow, pale beneath
+        for x, y, t in ((0, 0, 1), (1, 0, 1), (2, 0, 1), (-1, 1, 1), (0, 1, 0), (1, 1, 0), (2, 1, 0), (3, 1, 1), (0, 2, 4), (1, 2, 4), (2, 2, 4)):
+            put(trunk, kx + x, ky + y, BARK[t])
     lights = []
-    for x, ys in ((8, (0, 2, 5, 7, 10, 13)), (1, (8, 11, 14))):
-        for y in range(min(ys), max(ys) + 1): put(trunk, x, y, BARK[0])
-        lights += [(x, y, STAR[1 if y % 2 else 2]) for y in ys]
+    for crack in (((6, 12), (6, 13), (6, 14), (6, 15), (6, 0), (7, 1), (7, 2), (7, 3), (6, 4), (6, 5), (6, 6)), ((13, 3), (13, 4), (13, 5), (13, 6), (13, 7), (14, 8), (14, 9), (14, 10))):
+        for i, (x, y) in enumerate(crack):
+            put(trunk, x, y, BARK[0])
+            if i % 2 == 0: lights.append((x, y, STAR[2 if i % 4 == 0 else 1]))
     save('starwood_log', over(trunk, shine(lights))); save('starwood_log_glow', shine(lights))
-    save('starwood_log_top', log_top(SILVER, BARK, 72))
-    save('stripped_starwood_log', bark(SILVER, 73, (4, 20, 44, 26, 6)))
-    save('stripped_starwood_log_top', log_top(SILVER, SILVER, 74))
-    board = planks(SILVER, 75)
-    for x, y in ((5, 1), (13, 5), (8, 9), (2, 14)): put(board, x, y, SILVER[4])
+    fleck = (214, 221, 226, 255)
+    pith = [(7, 7, SILVER[0]), (8, 8, SILVER[0]), (8, 7, SILVER[1]), (7, 8, SILVER[1])]
+    flecks = [(4, 5, fleck), (11, 3, fleck), (12, 10, fleck), (5, 12, fleck), (9, 9, fleck)]
+    save('starwood_log_top', log_top(SILVER, (0, 3, 4, 2, 3, 4, 2), (BARK[1], BARK[2], BARK[1], BARK[0], BARK[2]), pith + flecks))
+    stripped = grain(SILVER[1:5], 73, (2, 2, 1, 2, 2, 3, 2, 1, 2, 2, 2, 3, 2, 2, 1, 2))
+    for x, y in ((3, 3), (12, 6), (7, 11), (14, 14)): put(stripped, x, y, fleck)
+    save('stripped_starwood_log', stripped)
+    save('stripped_starwood_log_top', log_top(SILVER, (0, 3, 4, 2, 3, 4, 2), (SILVER[3], SILVER[2], SILVER[3], SILVER[2], SILVER[4]), pith + flecks))
+    board = planks([SILVER[0]] + SILVER[1:5], 75)
+    for x, y in ((5, 1), (13, 5), (8, 9), (2, 13)): put(board, x, y, fleck)
     save('starwood_planks', board)
-    plate = lay(IRON[1:4], field(81, [(3, 3, 1.0), (16, 4, .4)]), (25, 55, 20))
+
+    # Wheelwork: a thick cast frame round a sunk, hammered panel, held by eight rivets
+    plate = runs(IRON[0:3], 81, (12, 78, 10), (3, 4, 5, 6))
     for i in range(S):
-        put(plate, i, 0, IRON[4]); put(plate, i, 15, IRON[0]); put(plate, i, 1, IRON[3]); put(plate, i, 14, IRON[1])
-        put(plate, i, 7, IRON[0]); put(plate, i, 8, IRON[3])
-    for x in (2, 13):
-        for y in (3, 11): put(plate, x, y, IRON[4]); put(plate, x + 1, y, IRON[0]); put(plate, x, y + 1, IRON[0])
+        for d, c in ((0, IRON[3]), (1, IRON[2]), (2, IRON[2])):
+            for x, y in ((i, d), (d, i), (i, 15 - d), (15 - d, i)):
+                if d <= min(x, y, 15 - x, 15 - y): put(plate, x, y, c)
+    for i in range(S): put(plate, i, 15, IRON[0]); put(plate, 15, i, IRON[0])
+    for i in range(1, 15): put(plate, i, 14, IRON[1]); put(plate, 14, i, IRON[1])
+    for i in range(3, 13):
+        put(plate, i, 3, IRON[0]); put(plate, 3, i, IRON[0])
+    for i in range(3, 13): put(plate, i, 12, IRON[3]); put(plate, 12, i, IRON[3])
+    put(plate, 12, 3, IRON[1]); put(plate, 3, 12, IRON[1]); put(plate, 0, 0, IRON[4])
+    for x, y in ((1, 1), (13, 1), (1, 13), (13, 13), (7, 1), (1, 7), (13, 7), (7, 13)):
+        put(plate, x, y, (126, 134, 142, 255)); put(plate, x + 1, y, IRON[4]); put(plate, x, y + 1, IRON[4]); put(plate, x + 1, y + 1, IRON[0])
     save('wheelwork', plate)
     socket = ['................', '................', '.....oooooo.....', '...oorrrrrroo...', '..orrddddddrro..', '..orddddddddro..', '.orddddddddddro.', '.orddddddddddro.',
               '.orddddddddddro.', '.orddddddddddro.', '..orddddddddro..', '..orrddddddrro..', '...oorrrrrroo...', '.....oooooo.....', '................', '................']
-    base = over(plate, pick(socket, {'o': IRON[0], 'r': BRONZE[2], 'd': IRON[0]}))
+    rim = canvas()
+    for y, row in enumerate(socket):
+        for x, ch in enumerate(row):
+            if ch == 'r': put(rim, x, y, BRONZE[3 if x + y < 12 else 1 if x + y > 18 else 2])
+            elif ch in 'od': put(rim, x, y, IRON[0] if ch == 'o' else (12, 13, 16, 255))
+    base = over(plate, rim)
     lid = ['', '', '', '', '', '.....ssssss.....', '...ssssssssss...', '...llllllllll...', '...kkkkkkkkkk...', '...ssssssssss...', '.....ssssss.....']
     save('wheel_eye_shut', over(base, pick(lid, {'s': IRON[2], 'l': IRON[3], 'k': IRON[0]})))
-    eye = pick(['', '', '', '', '', '......wwww......', '....wwyyyyww....', '...wwyykkyyww...', '...wwyykkyyww...', '....wwyyyyww....', '......wwww......'],
-               {'w': (246, 236, 208, 255), 'y': (240, 160, 40, 255), 'k': (16, 10, 8, 255)})
+    eye = pick(['', '', '', '', '', '......wwww......', '....wwyyyyww....', '...wwyhkkyyww...', '...wvzykkzzvw...', '....vvzzzzvv....', '......vvvv......'],
+               {'w': (250, 242, 218, 255), 'v': (226, 210, 172, 255), 'y': (246, 172, 48, 255), 'z': (212, 122, 28, 255), 'h': (255, 232, 150, 255), 'k': (16, 10, 8, 255)})
     save('wheel_eye_open', over(base, eye)); save('wheel_eye_open_glow', eye)
     shelf = canvas(SAGE[1])
     rnd = random.Random(91)
@@ -331,14 +492,26 @@ def chokmah():
                 put(shelf, x + dx, r + 7 - h + 1, c[0])
             x += w
     save('sage_shelf', shelf)
-    ring = lay(BRONZE[1:4], field(92, [(4, 4, 1.0)]), (25, 50, 25))
-    for i in range(S): put(ring, i, 0, BRONZE[4]); put(ring, i, 15, BRONZE[0])
-    for i in range(1, S, 3): put(ring, i, 6, BRONZE[0]); put(ring, i, 7, BRONZE[0])
+    # Armillary Ring: a bronze band engraved like an instrument, with a scale of degrees along its upper edge
+    ring = runs(BRONZE[2:4], 92, (70, 30), (4, 6, 8, 10))
+    for x in range(S):
+        put(ring, x, 0, BRONZE[4]); put(ring, x, 1, BRONZE[3]); put(ring, x, 14, BRONZE[1]); put(ring, x, 15, BRONZE[0])
+        put(ring, x, 9, BRONZE[0]); put(ring, x, 10, BRONZE[4])
+        if x % 2: 
+            for y in range(2, 7 if x % 8 == 1 else 5 if x % 4 == 1 else 4): put(ring, x, y, BRONZE[0])
+    for x in (1, 9):
+        for dx, dy in ((0, 0), (-1, 1), (1, 1), (0, 2)): put(ring, x + dx + 3, 11 + dy, BRONZE[0])
+        put(ring, x + 3, 12, BRONZE[4])
     save('armillary_ring', ring)
+    # Stargrass: a few thin stalks that bow under the one speck each carries
     stalks, tips = canvas(), []
-    for x, h, lean in ((3, 9, -1), (6, 12, 0), (9, 8, 1), (12, 13, 1), (14, 7, 0)):
-        for d in range(h): put(stalks, x + round(lean * (d / h) ** 2 * 2), 15 - d, DUST[1 + min(3, d * 4 // h)])
-        tips.append((x + lean * 2 if lean else x, 15 - h, STAR[2]))
+    for stalk in (((2, 7), (2, 8), (2, 9), (3, 10), (3, 11), (3, 12), (4, 13), (4, 14), (4, 15)),
+                  ((5, 2), (5, 3), (4, 4), (4, 5), (4, 6), (4, 7), (5, 8), (5, 9), (5, 10), (5, 11), (6, 12), (6, 13), (6, 14), (6, 15)),
+                  ((7, 5), (8, 6), (8, 7), (8, 8), (8, 9), (7, 10), (7, 11), (7, 12)),
+                  ((12, 3), (12, 4), (12, 5), (12, 6), (11, 7), (11, 8), (11, 9), (11, 10), (10, 11), (10, 12), (10, 13), (9, 14), (9, 15)),
+                  ((14, 9), (14, 10), (14, 11), (13, 12), (13, 13), (13, 14), (12, 15)), ((8, 14), (8, 15)), ((1, 14), (2, 15)), ((15, 14), (14, 15))):
+        for x, y in stalk[1:] if len(stalk) > 2 else stalk: put(stalks, x, y, DUST[0 if y >= 12 else 1 if y >= 8 else 2 if y >= 5 else 3])
+        if len(stalk) > 2: tips.append(stalk[0] + (STAR[2],))
     save('stargrass', over(stalks, shine(tips))); save('stargrass_glow', shine(tips))
     save('comet_thistle', pick([
         '................', '.....s..s..s....', '......s.s.s.....', '....s.wwwww.s...', '.....wwbwbww....', '...sswbwwwbwss..', '.....wwbwbww....', '....s.wwwww.s...',

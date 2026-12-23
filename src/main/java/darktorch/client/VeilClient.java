@@ -7,7 +7,6 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
@@ -26,9 +25,6 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
  * alone (Slabs.cloud), never on time, so the frame before a crossing and the frame after look the same.
  * Through the ramps the fog closes in and cloud streams past; in the core you see nothing at all, not
  * even glowing things, and the crossing happens there.
- *
- * Prototype only: it also reports each crossing in chat (worst frame time, and how long until the
- * ground round you had arrived), so a playtest says whether the jump hitches.
  */
 @EventBusSubscriber(modid = DarkTorchMod.MODID, value = Dist.CLIENT)
 public final class VeilClient {
@@ -82,7 +78,6 @@ public final class VeilClient {
     @SubscribeEvent
     public static void overlay(RegisterGuiLayersEvent event) {
         event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, DarkTorchMod.id("veil"), (graphics, delta) -> {
-            frame();
             float c = cloud();
             if (c <= 0.001f) return;
             int w = graphics.guiWidth(), h = graphics.guiHeight();
@@ -118,7 +113,6 @@ public final class VeilClient {
     }
 
     private static Wind wind;
-    private static int lastSlab = Integer.MIN_VALUE;
     private static double lastY = Double.NaN;
 
     @SubscribeEvent
@@ -131,16 +125,13 @@ public final class VeilClient {
         int slab = abyss ? Slabs.slabAt((long) Math.floor(player.getX()), (long) Math.floor(player.getZ())) : -1;
 
         // Speed from depth, so a crossing (which jumps y by a whole slab) doesn't read as a burst of speed.
-        double depthNow = slab < 0 ? Double.NaN : (double) slab * Slabs.PERIOD - player.getY();
+        double depthNow = slab < 0 ? Double.NaN : Slabs.exactDepth(slab, player.getY());
         fallSpeed = Double.isNaN(lastY) || Double.isNaN(depthNow) ? 0 : depthNow - lastY;
         if (Math.abs(fallSpeed) > 20) fallSpeed = 0;
         lastY = depthNow;
         Vec3 d = player.getDeltaMovement();
         speed = Math.sqrt(d.x * d.x + fallSpeed * fallSpeed + d.z * d.z);
 
-        if (slab >= 0 && lastSlab >= 0 && slab != lastSlab) crossed(mc, lastSlab, slab);
-        lastSlab = slab;
-        watch(mc, level, player);
 
         float c = slab < 0 ? 0f : Slabs.cloud(slab, player.getEyeY());
         if (c > 0f) puffs(level, player, c);
@@ -198,67 +189,5 @@ public final class VeilClient {
             this.volume = Math.max(0.01f, c * (0.15f + 0.85f * rush));
             this.pitch = 0.6f + 0.6f * rush;
         }
-    }
-
-    // ---- Crossing report (prototype) ----
-
-    /** Frame times, measured from the GUI pass, which runs once per drawn frame. */
-    private static long lastFrame, worstBefore, worstAfter;
-    private static long crossedAt;
-    /** Nanos from the crossing until the 5x5 chunks round you had all arrived, -1 while waiting. */
-    private static long groundAt = -1, viewAt = -1;
-    private static int framesAfter;
-    private static final long[] recent = new long[120];
-    private static int recentAt;
-
-    private static void frame() {
-        long now = System.nanoTime();
-        if (lastFrame != 0) {
-            long dt = now - lastFrame;
-            if (crossedAt != 0) {
-                worstAfter = Math.max(worstAfter, dt);
-                framesAfter++;
-            } else {
-                recent[recentAt++ % recent.length] = dt;
-            }
-        }
-        lastFrame = now;
-    }
-
-    private static void crossed(Minecraft mc, int from, int to) {
-        worstBefore = 0;
-        for (long dt : recent) worstBefore = Math.max(worstBefore, dt);
-        java.util.Arrays.fill(recent, 0);
-        crossedAt = System.nanoTime();
-        worstAfter = 0;
-        framesAfter = 0;
-        groundAt = -1;
-        viewAt = -1;
-        mc.player.sendSystemMessage(Component.literal("[veil] crossed slab " + from + " -> " + to + ", measuring..."));
-    }
-
-    /** After a crossing: notes when the near and full view's chunks arrived, then reports after 3 seconds. */
-    private static void watch(Minecraft mc, ClientLevel level, LocalPlayer player) {
-        if (crossedAt == 0) return;
-        long since = System.nanoTime() - crossedAt;
-        int cx = player.chunkPosition().x(), cz = player.chunkPosition().z();
-        if (groundAt < 0 && allLoaded(level, cx, cz, 2)) groundAt = since;
-        int view = Math.min(8, mc.options.getEffectiveRenderDistance());
-        if (viewAt < 0 && allLoaded(level, cx, cz, view)) viewAt = since;
-        if (since < 3_000_000_000L && viewAt < 0) return;
-        if (since < 1_000_000_000L) return;
-        mc.player.sendSystemMessage(Component.literal(String.format(
-                "[veil] worst frame %.1f ms after the jump (%.1f ms in the 2 s before), %d frames in %.1f s; near chunks in %s, view (r%d) in %s",
-                worstAfter / 1e6, worstBefore / 1e6, framesAfter, since / 1e9,
-                groundAt < 0 ? "not yet" : String.format("%.2f s", groundAt / 1e9), view,
-                viewAt < 0 ? "not yet" : String.format("%.2f s", viewAt / 1e9))));
-        crossedAt = 0;
-    }
-
-    private static boolean allLoaded(ClientLevel level, int cx, int cz, int r) {
-        for (int x = -r; x <= r; x++)
-            for (int z = -r; z <= r; z++)
-                if (!level.hasChunk(cx + x, cz + z)) return false;
-        return true;
     }
 }

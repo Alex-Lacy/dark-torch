@@ -3,8 +3,11 @@
   "generator": {
     "type": "darktorch:abyss",
     "biome_source": {
-      "type": "minecraft:fixed",
-      "biome": "minecraft:the_void"
+      "type": "darktorch:abyss",
+      "floors": [
+        "darktorch:keter",
+        "darktorch:chokmah"
+      ]
     }
   }
 }

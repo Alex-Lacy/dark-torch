@@ -1,0 +1,176 @@
+package darktorch.abyss;
+
+import darktorch.DarkTorchMod;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Function;
+import java.util.function.UnaryOperator;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.IronBarsBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.TransparentBlock;
+import net.minecraft.world.level.block.WallBlock;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.properties.WoodType;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/** The ground, wood and growths of the Abyss's floors. Models and loot tables are written by tools/abyss_assets.py. */
+public final class AbyssBlocks {
+    private AbyssBlocks() {}
+
+    public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(DarkTorchMod.MODID);
+    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(DarkTorchMod.MODID);
+    private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, DarkTorchMod.MODID);
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, DarkTorchMod.MODID);
+
+    /** Everything in the Abyss creative tab, in order. */
+    private static final List<DeferredItem<? extends Item>> TAB_ORDER = new ArrayList<>();
+
+    // ---- Keter ----
+
+    public static final DeferredItem<Item> ASH = item("ash", UnaryOperator.identity());
+    public static final DeferredBlock<PaleAshBlock> PALE_ASH = block("pale_ash", PaleAshBlock::new, p -> p.mapColor(MapColor.SNOW).strength(0.1f).sound(SoundType.POWDER_SNOW)
+            .randomTicks().pushReaction(PushReaction.POPPED).isViewBlocking((s, l, q, near) -> s.getValue(PaleAshBlock.LAYERS) == 8));
+    public static final DeferredBlock<Block> PACKED_ASH = stone("packed_ash", MapColor.QUARTZ, 0.8f, SoundType.TUFF), PACKED_ASH_BRICKS = stone("packed_ash_bricks", MapColor.QUARTZ, 1.2f, SoundType.TUFF_BRICKS);
+    static { family("packed_ash_brick", PACKED_ASH_BRICKS, true); }
+    public static final DeferredBlock<TransparentBlock> ASHGLASS = glass("ashglass");
+    public static final DeferredBlock<Block> CROWNSTONE = stone("crownstone", MapColor.SAND, 1.5f, SoundType.CALCITE), POLISHED_CROWNSTONE = stone("polished_crownstone", MapColor.SAND, 1.5f, SoundType.CALCITE),
+            CROWNSTONE_BRICKS = stone("crownstone_bricks", MapColor.SAND, 1.5f, SoundType.CALCITE);
+    static {
+        family("crownstone", CROWNSTONE, true);
+        family("crownstone_brick", CROWNSTONE_BRICKS, true);
+    }
+    public static final DeferredBlock<RotatedPillarBlock> CROWNWOOD_LOG = log("crownwood_log", MapColor.SAND);
+    public static final DeferredBlock<Block> CROWNWOOD_PLANKS = planks("crownwood", MapColor.SAND);
+    public static final DeferredBlock<ThornBlock> CROWNWOOD_THORN = block("crownwood_thorn", ThornBlock::new, p -> p.mapColor(MapColor.SAND).strength(0.4f).noOcclusion().noCollision().sound(SoundType.BONE_BLOCK).pushReaction(PushReaction.POPPED));
+    public static final DeferredBlock<Block> HALO_STONE = stone("halo_stone", MapColor.GOLD, 2.5f, SoundType.COPPER), INSCRIBED_HALO_STONE = stone("inscribed_halo_stone", MapColor.GOLD, 2.5f, SoundType.COPPER);
+    static { family("halo_stone", HALO_STONE, false); }
+    public static final DeferredBlock<PinionBlock> PINION = block("pinion", PinionBlock::new, p -> plant(p, MapColor.SNOW).sound(SoundType.WOOL).offsetType(BlockBehaviour.OffsetType.XZ));
+    public static final DeferredBlock<GhostGrassBlock> GHOST_GRASS = block("ghost_grass", GhostGrassBlock::new, p -> plant(p, MapColor.SNOW).replaceable().sound(SoundType.HANGING_ROOTS).offsetType(BlockBehaviour.OffsetType.XZ));
+    public static final DeferredBlock<net.minecraft.world.level.block.GlowLichenBlock> ASH_LICHEN = block("ash_lichen", net.minecraft.world.level.block.GlowLichenBlock::new, p -> plant(p, MapColor.SNOW).replaceable().sound(SoundType.GLOW_LICHEN));
+    /** A figure of hardened ash, like the casts of Pompeii: collapses when broken, and sometimes there's something inside. */
+    public static final DeferredBlock<AshCastBlock> ASH_CAST = block("ash_cast", AshCastBlock::new, p -> p.mapColor(MapColor.SNOW).strength(0.3f).noOcclusion().sound(SoundType.POWDER_SNOW).pushReaction(PushReaction.POPPED));
+
+    // ---- Chokmah ----
+
+    public static final DeferredBlock<Block> SAGESTONE = stone("sagestone", MapColor.STONE, 1.5f, SoundType.DEEPSLATE), POLISHED_SAGESTONE = stone("polished_sagestone", MapColor.STONE, 1.5f, SoundType.DEEPSLATE),
+            SAGESTONE_BRICKS = stone("sagestone_bricks", MapColor.STONE, 1.5f, SoundType.DEEPSLATE_BRICKS);
+    static {
+        family("sagestone", SAGESTONE, true);
+        family("sagestone_brick", SAGESTONE_BRICKS, true);
+    }
+    public static final DeferredItem<Item> STAR_SPECK = item("star_speck", UnaryOperator.identity());
+    public static final DeferredBlock<Block> STARRY_SAGESTONE = stone("starry_sagestone", MapColor.STONE, 1.5f, SoundType.DEEPSLATE), SCORCHED_SAGESTONE = stone("scorched_sagestone", MapColor.COLOR_BLACK, 1.5f, SoundType.BASALT);
+    public static final DeferredBlock<Block> STAR_DUST = block("star_dust", Block::new, p -> p.mapColor(MapColor.STONE).strength(0.5f).sound(SoundType.GRAVEL));
+    public static final DeferredBlock<TransparentBlock> STAR_GLASS = glass("star_glass");
+    public static final DeferredBlock<EmberSeedBlock> EMBER_SEED = block("ember_seed", EmberSeedBlock::new, p -> p.mapColor(MapColor.STONE).strength(0.5f).sound(SoundType.GRAVEL));
+    public static final DeferredBlock<RotatedPillarBlock> STARWOOD_LOG = log("starwood_log", MapColor.STONE), STRIPPED_STARWOOD_LOG = log("stripped_starwood_log", MapColor.STONE);
+    public static final DeferredBlock<Block> STARWOOD_PLANKS = planks("starwood", MapColor.STONE);
+    public static final DeferredBlock<Block> WHEELWORK = block("wheelwork", Block::new, p -> p.mapColor(MapColor.METAL).strength(25f, 1200f).requiresCorrectToolForDrops().sound(SoundType.NETHERITE_BLOCK));
+    static { family("wheelwork", WHEELWORK, false); }
+    public static final DeferredBlock<WheelEyeBlock> WHEEL_EYE = block("wheel_eye", WheelEyeBlock::new, p -> p.mapColor(MapColor.METAL).strength(25f, 1200f).requiresCorrectToolForDrops().sound(SoundType.NETHERITE_BLOCK));
+    public static final DeferredBlock<Block> SAGE_SHELF = block("sage_shelf", Block::new, p -> p.mapColor(MapColor.STONE).strength(1.5f).sound(SoundType.CHISELED_BOOKSHELF));
+    public static final DeferredBlock<RotatedPillarBlock> ARMILLARY_RING = block("armillary_ring", RotatedPillarBlock::new, p -> p.mapColor(MapColor.COLOR_ORANGE).strength(2f).requiresCorrectToolForDrops().sound(SoundType.COPPER));
+    public static final DeferredBlock<AbyssPlantBlock> STARGRASS = block("stargrass", AbyssPlantBlock::new, p -> plant(p, MapColor.STONE).replaceable().sound(SoundType.GRASS).offsetType(BlockBehaviour.OffsetType.XZ));
+    public static final DeferredBlock<CometThistleBlock> COMET_THISTLE = block("comet_thistle", CometThistleBlock::new, p -> plant(p, MapColor.STONE).sound(SoundType.AZALEA).offsetType(BlockBehaviour.OffsetType.XZ));
+    public static final DeferredBlock<AbyssPlantBlock> CINDER_BLOOM = block("cinder_bloom", AbyssPlantBlock::new, p -> plant(p, MapColor.COLOR_BLACK).sound(SoundType.GLASS));
+
+    // ---- The veil, and camps ----
+
+    /** Bark that can be climbed, where a trunk passes through a veil. Never mined, by anyone. */
+    public static final DeferredBlock<RotatedPillarBlock> VEILBARK = block("veilbark", RotatedPillarBlock::new, p -> p.mapColor(MapColor.TERRACOTTA_WHITE).strength(-1f, 3600000f).noLootTable().sound(SoundType.WOOD));
+    /** The one lamp in the Abyss that truly shines, and keeps monsters from appearing near it. Never broken or moved. */
+    public static final DeferredBlock<VigilLampBlock> VIGIL_LAMP = block("vigil_lamp", VigilLampBlock::new, p -> p.mapColor(MapColor.GOLD).strength(-1f, 3600000f).noLootTable().noOcclusion().lightLevel(s -> 15)
+            .pushReaction(PushReaction.IMMOVEABLE).sound(SoundType.LANTERN));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WheelEyeBlock.Eye>> WHEEL_EYE_ENTITY = BLOCK_ENTITIES.register("wheel_eye",
+            () -> new BlockEntityType<>(WheelEyeBlock.Eye::new, WHEEL_EYE.get()));
+
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("abyss", () -> CreativeModeTab.builder()
+            .title(Component.translatable("itemGroup.darktorch.abyss")).icon(() -> new ItemStack(INSCRIBED_HALO_STONE.get()))
+            .withTabsBefore(ResourceKey.create(Registries.CREATIVE_MODE_TAB, DarkTorchMod.id("darktorch")))
+            .displayItems((params, out) -> TAB_ORDER.forEach(i -> out.accept(i.get()))).build());
+
+    public static void register(IEventBus modBus) {
+        BLOCKS.register(modBus);
+        ITEMS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
+        TABS.register(modBus);
+    }
+
+    /** Adds an item from elsewhere (relics, spawn eggs) to the Abyss tab. */
+    public static void addToTab(DeferredItem<? extends Item> item) {
+        TAB_ORDER.add(item);
+    }
+
+    // ---- Shorthand ----
+
+    private static <B extends Block> DeferredBlock<B> block(String id, Function<BlockBehaviour.Properties, B> make, UnaryOperator<BlockBehaviour.Properties> with) {
+        DeferredBlock<B> b = BLOCKS.register(id, key -> make.apply(with.apply(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, key)))));
+        TAB_ORDER.add(ITEMS.registerItem(id, p -> new BlockItem(b.get(), p), () -> new Item.Properties().useBlockDescriptionPrefix()));
+        return b;
+    }
+
+    private static DeferredItem<Item> item(String id, UnaryOperator<Item.Properties> with) {
+        DeferredItem<Item> i = ITEMS.registerItem(id, Item::new, with);
+        TAB_ORDER.add(i);
+        return i;
+    }
+
+    private static DeferredBlock<Block> stone(String id, MapColor colour, float hardness, SoundType sound) {
+        return block(id, Block::new, p -> p.mapColor(colour).strength(hardness, hardness * 4).requiresCorrectToolForDrops().sound(sound));
+    }
+
+    private static DeferredBlock<TransparentBlock> glass(String id) {
+        return block(id, TransparentBlock::new, p -> p.mapColor(MapColor.NONE).strength(0.3f).sound(SoundType.GLASS).noOcclusion()
+                .isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q, near) -> false));
+    }
+
+    private static DeferredBlock<RotatedPillarBlock> log(String id, MapColor colour) {
+        return block(id, RotatedPillarBlock::new, p -> p.mapColor(colour).strength(2f).sound(SoundType.WOOD));
+    }
+
+    private static DeferredBlock<Block> planks(String wood, MapColor colour) {
+        DeferredBlock<Block> b = block(wood + "_planks", Block::new, p -> p.mapColor(colour).strength(2f, 3f).sound(SoundType.WOOD));
+        family(wood, b, false);
+        block(wood + "_fence", FenceBlock::new, p -> p.mapColor(colour).strength(2f, 3f).sound(SoundType.WOOD));
+        block(wood + "_fence_gate", p -> new FenceGateBlock(WoodType.OAK, p), p -> p.mapColor(colour).strength(2f, 3f).sound(SoundType.WOOD));
+        return b;
+    }
+
+    private static void family(String id, DeferredBlock<Block> of, boolean wall) {
+        block(id + "_stairs", p -> new StairBlock(of.get().defaultBlockState(), p), p -> like(p, of));
+        block(id + "_slab", SlabBlock::new, p -> like(p, of));
+        if (wall) block(id + "_wall", WallBlock::new, p -> like(p, of));
+    }
+
+    /** The same toughness, sound and map colour as another block. */
+    private static BlockBehaviour.Properties like(BlockBehaviour.Properties p, DeferredBlock<Block> of) {
+        var s = of.get().defaultBlockState();
+        p.mapColor(of.get().defaultMapColor()).strength(s.getDestroySpeed(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO), of.get().getExplosionResistance()).sound(s.getSoundType());
+        return s.requiresCorrectToolForDrops() ? p.requiresCorrectToolForDrops() : p;
+    }
+
+    private static BlockBehaviour.Properties plant(BlockBehaviour.Properties p, MapColor colour) {
+        return p.mapColor(colour).noCollision().instabreak().noOcclusion().pushReaction(PushReaction.POPPED);
+    }
+}

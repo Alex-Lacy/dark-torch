@@ -1,0 +1,14 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:sagestone_bricks"
+ },
+ "result": {
+  "id": "darktorch:sagestone_brick_slab",
+  "count": 6
+ }
+}

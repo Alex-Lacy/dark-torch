@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_column",
+ "textures": {
+  "side": "darktorch:block/abyss/sage_shelf",
+  "end": "darktorch:block/abyss/polished_sagestone"
+ }
+}

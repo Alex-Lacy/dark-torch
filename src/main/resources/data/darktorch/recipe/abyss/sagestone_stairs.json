@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "#  ",
+  "## ",
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:sagestone"
+ },
+ "result": {
+  "id": "darktorch:sagestone_stairs",
+  "count": 4
+ }
+}

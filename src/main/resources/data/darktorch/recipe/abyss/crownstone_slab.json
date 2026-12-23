@@ -1,0 +1,14 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:crownstone"
+ },
+ "result": {
+  "id": "darktorch:crownstone_slab",
+  "count": 6
+ }
+}

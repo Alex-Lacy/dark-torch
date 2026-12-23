@@ -1,0 +1,15 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "###",
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:crownstone_bricks"
+ },
+ "result": {
+  "id": "darktorch:crownstone_brick_wall",
+  "count": 6
+ }
+}

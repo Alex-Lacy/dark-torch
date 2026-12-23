@@ -1,0 +1,38 @@
+{
+ "variants": {
+  "great=false": [
+   {
+    "model": "darktorch:block/abyss/pinion"
+   },
+   {
+    "model": "darktorch:block/abyss/pinion",
+    "y": 90
+   },
+   {
+    "model": "darktorch:block/abyss/pinion",
+    "y": 180
+   },
+   {
+    "model": "darktorch:block/abyss/pinion",
+    "y": 270
+   }
+  ],
+  "great=true": [
+   {
+    "model": "darktorch:block/abyss/pinion_great"
+   },
+   {
+    "model": "darktorch:block/abyss/pinion_great",
+    "y": 90
+   },
+   {
+    "model": "darktorch:block/abyss/pinion_great",
+    "y": 180
+   },
+   {
+    "model": "darktorch:block/abyss/pinion_great",
+    "y": 270
+   }
+  ]
+ }
+}
