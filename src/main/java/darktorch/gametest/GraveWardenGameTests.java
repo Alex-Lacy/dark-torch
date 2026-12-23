@@ -1,0 +1,378 @@
+package darktorch.gametest;
+
+import static darktorch.gametest.DarkTorchGameTests.check;
+
+import com.mojang.authlib.GameProfile;
+import darktorch.ModEntities;
+import darktorch.entity.GraveSkeleton;
+import darktorch.entity.GraveWarden;
+import darktorch.entity.Grounding;
+import darktorch.entity.WardenScythe;
+import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/** The Grave Warden's fight, rule by rule. Each test has its own graveyard floor in the sky, at its own height above every other test. */
+final class GraveWardenGameTests {
+    private GraveWardenGameTests() {}
+
+    private static final int HALF = 14;
+
+    /** A stone floor in the sky with a graveyard on it, cleared away by {@link #done}. */
+    private record Yard(GameTestHelper helper, ServerLevel level, BlockPos middle, List<ServerPlayer> players) {
+        /** Lays the floor and starts the test once everything on it will tick: it reaches past the chunks a test keeps loaded. */
+        static void at(GameTestHelper helper, int storey, Consumer<Yard> test) {
+            BlockPos m = helper.absolutePos(new BlockPos(1, 185 + storey * 14, 1));
+            Yard y = new Yard(helper, helper.getLevel(), m, new ArrayList<>());
+            ChunkPos low = ChunkPos.containing(m.offset(-HALF - 4, 0, -HALF - 4)), high = ChunkPos.containing(m.offset(HALF + 4, 0, HALF + 4));
+            ChunkPos.rangeClosed(low, high).forEach(c -> y.level.setChunkForced(c.x(), c.z(), true));
+            // A chunk only ticks once those two around it are loaded, and the test server doesn't wait for them on its own.
+            for (int x = low.x() - 2; x <= high.x() + 2; x++) for (int z = low.z() - 2; z <= high.z() + 2; z++) y.level.getChunk(x, z);
+            for (BlockPos p : BlockPos.betweenClosed(m.offset(-HALF, -1, -HALF), m.offset(HALF, -1, HALF))) y.level.setBlock(p, Blocks.STONE.defaultBlockState(), 2);
+            // A sequence, since scheduling from inside a scheduled step can lose it.
+            helper.startSequence().thenWaitUntil(() -> check(helper, y.ticking(), "its chunks should load")).thenExecute(() -> test.accept(y));
+        }
+
+        private boolean ticking() {
+            for (int x = -1; x <= 1; x++)
+                for (int z = -1; z <= 1; z++)
+                    if (!level.isPositionEntityTicking(middle.offset(x * (HALF + 4), 0, z * (HALF + 4)))) return false;
+            return true;
+        }
+
+        BoundingBox box() { return new BoundingBox(middle.getX() - HALF, middle.getY() - 2, middle.getZ() - HALF, middle.getX() + HALF, middle.getY() + 9, middle.getZ() + HALF); }
+        Vec3 spot(double x, double y, double z) { return Vec3.atBottomCenterOf(middle).add(x, y, z); }
+
+        /** A Warden standing in the middle, facing +z, that does only what the test tells it to. */
+        GraveWarden warden() {
+            GraveWarden w = ModEntities.GRAVE_WARDEN.get().create(level, EntitySpawnReason.TRIGGERED);
+            w.setYard(box(), List.of());
+            w.setPos(spot(0, 0, 0));
+            w.setYRot(0);
+            w.force(GraveWarden.IDLE);
+            w.pause(100000);
+            level.addFreshEntity(w);
+            return w;
+        }
+
+        /** A pig that stays where it is put: something for a blow to land on. */
+        Mob pig(double x, double z) {
+            var type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(net.minecraft.resources.Identifier.withDefaultNamespace("pig"));
+            Mob pig = (Mob) type.create(level, EntitySpawnReason.TRIGGERED);
+            pig.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
+            pig.setHealth(100);
+            pig.setNoAi(true);
+            pig.setPos(spot(x, 0, z));
+            level.addFreshEntity(pig);
+            return pig;
+        }
+
+        ServerPlayer player(double x, double y, double z) {
+            CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "robber"), false);
+            ServerPlayer p = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation()) {
+                @Override public GameType gameMode() { return GameType.SURVIVAL; }
+                @Override public boolean isInvulnerableTo(ServerLevel l, DamageSource s) { return false; }
+            };
+            Connection connection = new Connection(PacketFlow.SERVERBOUND);
+            new EmbeddedChannel(connection);
+            level.getServer().getPlayerList().placeNewPlayer(connection, p, cookie);
+            p.setGameMode(GameType.SURVIVAL);
+            GameType.SURVIVAL.updatePlayerAbilities(p.getAbilities());
+            p.getAttribute(Attributes.MAX_HEALTH).setBaseValue(500);
+            p.setHealth(500);
+            p.setPos(spot(x, y, z));
+            players.add(p);
+            return p;
+        }
+
+        void done() {
+            for (ServerPlayer p : players) level.getServer().getPlayerList().remove(p);
+            level.getEntities((net.minecraft.world.entity.Entity) null, AABB.of(box()).inflate(3), e -> !(e instanceof ServerPlayer)).forEach(net.minecraft.world.entity.Entity::discard);
+            for (BlockPos p : BlockPos.betweenClosed(middle.offset(-HALF, -1, -HALF), middle.offset(HALF, 4, HALF))) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+        }
+
+        /** Runs checks some ticks from now; the floor is cleared if they fail, too. */
+        void after(int ticks, boolean last, Runnable checks) {
+            helper.runAfterDelay(ticks, () -> {
+                boolean ok = false;
+                try {
+                    checks.run();
+                    ok = true;
+                } finally {
+                    if (last || !ok) done();
+                }
+                if (last) helper.succeed();
+            });
+        }
+    }
+
+    /** The bell tolls and nothing can touch it; after three seconds it rides in from the gate and the fight begins. */
+    static void arrives(GameTestHelper helper) {
+        Yard.at(helper, 0, GraveWardenGameTests::arrives);
+    }
+
+    private static void arrives(Yard y) {
+        GameTestHelper helper = y.helper;
+        GraveWarden w = GraveWarden.wake(y.level, y.box(), List.of(), y.spot(0, 0, -12), false);
+        y.after(50, false, () -> {
+            check(helper, w.unseen() && w.isInvisible(), "it shouldn't be seen for three seconds after the bell");
+            check(helper, !w.hurtServer(y.level, y.level.damageSources().generic(), 20), "it can't be hurt before it arrives");
+        });
+        y.after(70, false, () -> check(helper, w.action() == GraveWarden.RIDE_IN, "it should be riding in, was doing " + w.action()));
+        y.after(100, true, () -> {
+            check(helper, w.action() != GraveWarden.RIDE_IN && !w.unseen(), "it should have arrived");
+            check(helper, w.position().distanceTo(y.spot(0, 0, 0)) < 5, "it should have ridden to the middle, was at " + w.position().subtract(y.spot(0, 0, 0)));
+        });
+    }
+
+    /** Only blows from inside the fence count, and fire, water, falls and knockback do nothing. */
+    static void immunities(GameTestHelper helper) {
+        Yard.at(helper, 1, GraveWardenGameTests::immunities);
+    }
+
+    private static void immunities(Yard y) {
+        GameTestHelper helper = y.helper;
+        GraveWarden w = y.warden();
+        Mob inside = y.pig(3, 3), outside = y.pig(HALF + 3, 0);
+        y.after(2, true, () -> {
+            var s = y.level.damageSources();
+            float full = w.getHealth();
+            for (DamageSource none : List.of(s.mobAttack(outside), s.onFire(), s.lava(), s.drown(), s.fall(), s.inWall()))
+                check(helper, !w.hurtServer(y.level, none, 10) && w.getHealth() == full, none.getMsgId() + " shouldn't hurt it");
+            check(helper, w.hurtServer(y.level, s.mobAttack(inside), 10) && w.getHealth() < full, "a blow from inside the fence should land");
+            check(helper, w.getDeltaMovement().horizontalDistance() < 0.01, "it can't be knocked back");
+        });
+    }
+
+    /** The Reap covers the half circle in front, 4 blocks deep: not behind the horse, and not further out. */
+    static void reaps(GameTestHelper helper) {
+        Yard.at(helper, 2, GraveWardenGameTests::reaps);
+    }
+
+    private static void reaps(Yard y) {
+        GameTestHelper helper = y.helper;
+        GraveWarden w = y.warden();
+        Mob front = y.pig(0, 3.5), side = y.pig(3.5, 0.6), behind = y.pig(0, -2.5), far = y.pig(0, 5.5);
+        w.force(GraveWarden.REAP);
+        y.after(GraveWarden.REAP_CUT - 3, false, () -> check(helper, front.getHealth() == 100, "the wind-up shouldn't hurt"));
+        y.after(GraveWarden.REAP_CUT + 5, true, () -> {
+            check(helper, front.getHealth() < 100 && side.getHealth() < 100, "the Reap should cut what is in front and beside");
+            check(helper, behind.getHealth() == 100, "close in behind the horse is safe");
+            check(helper, far.getHealth() == 100, "backing out of its reach is safe");
+        });
+    }
+
+    /** The Charge runs its line and hurts only what is on it, once, and stops inside the fence. */
+    static void charges(GameTestHelper helper) {
+        Yard.at(helper, 3, GraveWardenGameTests::charges);
+    }
+
+    private static void charges(Yard y) {
+        GameTestHelper helper = y.helper;
+        GraveWarden w = y.warden();
+        w.setPos(y.spot(0, 0, -10));
+        // A headstone and a wall in the way: it goes through both.
+        y.level.setBlock(y.middle.offset(0, 0, -3), Blocks.STONE.defaultBlockState(), 2);
+        for (int h = 0; h < 3; h++) for (int x = -3; x <= 3; x++) y.level.setBlock(y.middle.offset(x, h, 5), Blocks.STONE.defaultBlockState(), 2);
+        Mob on = y.pig(0.5, 0), off = y.pig(3, 0);
+        w.force(GraveWarden.REAR);
+        y.after(GraveWarden.REAR_TICKS - 2, false, () -> check(helper, on.getHealth() == 100 && w.position().distanceTo(y.spot(0, 0, -10)) < 1, "it should still be rearing"));
+        y.after(GraveWarden.REAR_TICKS + 50, true, () -> {
+            check(helper, on.getHealth() < 100 && on.getHealth() >= 100 - GraveWarden.CHARGE_DAMAGE, "the charge should hit what is on the line, once: " + on.getHealth());
+            check(helper, off.getHealth() == 100, "off the line is safe");
+            double z = w.getZ() - y.spot(0, 0, 0).z;
+            check(helper, z > 9 && z <= HALF + 0.5, "it should end near the far fence and inside it, was at " + z);
+            check(helper, Math.abs(w.getY() - y.middle.getY()) < 0.1, "it should end on the ground, was " + (w.getY() - y.middle.getY()) + " up");
+            check(helper, !y.level.getBlockState(y.middle.offset(0, 0, 5)).isAir(), "it breaks nothing");
+        });
+    }
+
+    /** Two to four skeletons climb out, unhurt by the climb, and stand on the ground. */
+    static void summons(GameTestHelper helper) {
+        Yard.at(helper, 4, GraveWardenGameTests::summons);
+    }
+
+    private static void summons(Yard y) {
+        GameTestHelper helper = y.helper;
+        GraveWarden w = y.warden();
+        w.force(GraveWarden.SUMMON);
+        y.after(GraveWarden.SUMMON_RISE + 5, false, () -> {
+            var up = skeletons(y);
+            check(helper, up.size() >= 2 && up.size() <= 4, "2 to 4 skeletons should climb out, found " + up.size());
+            check(helper, up.stream().allMatch(s -> s.climbing() && s.getY() < y.middle.getY()), "they should still be climbing");
+        });
+        y.after(GraveWarden.SUMMON_RISE + GraveSkeleton.CLIMB_TICKS + 15, true, () -> {
+            check(helper, w.summonsUsed() == 1, "one summons should be used, was " + w.summonsUsed());
+            for (GraveSkeleton s : skeletons(y)) {
+                check(helper, !s.climbing() && Math.abs(s.getY() - y.middle.getY()) < 0.6, "a skeleton should be out and standing, was " + (s.getY() - y.middle.getY()));
+                check(helper, s.getHealth() == (float) GraveSkeleton.HEALTH, "climbing out shouldn't hurt it, had " + s.getHealth());
+                check(helper, s.getMainHandItem().is(net.minecraft.world.item.Items.BOW), "it should have its bow");
+            }
+        });
+    }
+
+    private static List<GraveSkeleton> skeletons(Yard y) {
+        return y.level.getEntitiesOfClass(GraveSkeleton.class, AABB.of(y.box()).inflate(2));
+    }
+
+    /** Below 40% the horse collapses: it is on foot, and smaller. */
+    static void collapses(GameTestHelper helper) {
+        Yard.at(helper, 5, GraveWardenGameTests::collapses);
+    }
+
+    private static void collapses(Yard y) {
+        GameTestHelper helper = y.helper;
+        GraveWarden w = y.warden();
+        w.setHealth(w.getMaxHealth() * 0.41f);
+        y.after(5, false, () -> {
+            check(helper, w.mounted(), "at 41% it should still ride");
+            w.setHealth(w.getMaxHealth() * 0.39f);
+        });
+        y.after(10, false, () -> check(helper, w.action() == GraveWarden.COLLAPSE && !w.mounted(), "below 40% the horse should collapse"));
+        y.after(10 + GraveWarden.COLLAPSE_TICKS, true, () -> {
+            check(helper, w.action() == GraveWarden.IDLE, "it should be on its feet, was doing " + w.action());
+            check(helper, w.getBbWidth() < 1.2f && w.getBbHeight() < 3.3f, "on foot it should be smaller");
+        });
+    }
+
+    /** The scythe goes 12 blocks and back, cuts once, and brings a flying player down for five seconds. */
+    static void throwsScythe(GameTestHelper helper) {
+        Yard.at(helper, 6, GraveWardenGameTests::throwsScythe);
+    }
+
+    private static void throwsScythe(Yard y) {
+        GameTestHelper helper = y.helper;
+        GraveWarden w = y.warden();
+        w.setHealth(w.getMaxHealth() * 0.3f);
+        ServerPlayer near = y.player(-3, 0, 0), flier = y.player(0, 3, 7);
+        double[] far = {0};
+        helper.onEachTick(() -> {
+            if (!flier.isRemoved() && !Grounding.grounded(flier) && flier.getHealth() == 500) {
+                flier.setPos(y.spot(0, 3, 7));
+                flier.getAbilities().mayfly = flier.getAbilities().flying = true;
+            }
+            for (WardenScythe s : y.level.getEntitiesOfClass(WardenScythe.class, AABB.of(y.box()).inflate(4))) far[0] = Math.max(far[0], s.flown());
+        });
+        y.after(50, false, () -> w.force(GraveWarden.THROW));
+        y.after(50 + GraveWarden.THROW_RELEASE + 4, false, () -> check(helper, !w.armed(), "the scythe should be in the air"));
+        y.after(50 + GraveWarden.THROW_RELEASE + 14, false, () -> {
+            check(helper, flier.getHealth() < 500, "it should aim at whoever is in the air, and hit");
+            check(helper, Grounding.grounded(flier) && !flier.getAbilities().flying, "a flying player it hits should be grounded");
+            check(helper, !Grounding.grounded(near), "someone it didn't hit shouldn't be");
+            flier.getAbilities().flying = true;
+        });
+        y.after(50 + GraveWarden.THROW_RELEASE + 17, false, () -> {
+            // A stand-in player isn't ticked by the server, so its tick is sent by hand.
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(flier));
+            check(helper, !flier.getAbilities().flying, "taking off again shouldn't work yet");
+        });
+        y.after(50 + GraveWarden.THROW_RELEASE + 50, false, () -> {
+            check(helper, w.armed(), "the scythe should be back in its hand");
+            check(helper, Math.abs(far[0] - WardenScythe.RANGE) < 0.01, "it should fly out 12 blocks, flew " + far[0]);
+        });
+        y.after(50 + GraveWarden.THROW_RELEASE + 14 + WardenScythe.GROUNDED_TICKS, true, () -> check(helper, !Grounding.grounded(flier), "the grounding should end after five seconds"));
+    }
+
+    /** Left alone it heals and fades after a minute; its skeletons go with it. */
+    static void fades(GameTestHelper helper) {
+        Yard.at(helper, 7, GraveWardenGameTests::fades);
+    }
+
+    private static void fades(Yard y) {
+        GameTestHelper helper = y.helper;
+        GraveWarden w = y.warden();
+        w.setHealth(100);
+        y.after(65, false, () -> {
+            check(helper, w.getHealth() > 100, "with no one in the graveyard it should heal, had " + w.getHealth());
+            check(helper, w.isAlive() && w.action() == GraveWarden.IDLE, "it shouldn't fade yet");
+            w.leaveFor(GraveWarden.FADE_AFTER - 2);
+        });
+        y.after(75, false, () -> check(helper, w.action() == GraveWarden.FADE, "after a minute it should fade"));
+        y.after(75 + GraveWarden.FADE_TICKS + 5, true, () -> check(helper, w.isRemoved(), "it should be gone"));
+    }
+
+    /** The whole fight, unscripted: it fights a robber in the yard, stays inside, keeps to three summons, and grows for a second robber. */
+    static void fightsByItself(GameTestHelper helper) {
+        Yard.at(helper, 8, GraveWardenGameTests::fightsByItself);
+    }
+
+    private static void fightsByItself(Yard y) {
+        GameTestHelper helper = y.helper;
+        GraveWarden w = y.warden();
+        w.pause(0);
+        ServerPlayer one = y.player(0, 0, 9);
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        int[] tick = {0};
+        boolean[] hurt = {false};
+        helper.onEachTick(() -> {
+            if (w.isRemoved()) return;
+            // Runs to another corner every few seconds, as a robber would.
+            if (++tick[0] % 90 == 0) one.setPos(y.spot(tick[0] / 90 % 2 == 0 ? 10 : -10, 0, tick[0] / 90 % 4 < 2 ? 10 : -10));
+            seen.add(w.action());
+            check(helper, AABB.of(y.box()).contains(w.position()), "it left its graveyard: " + w.position().subtract(y.spot(0, 0, 0)));
+            check(helper, w.summonsUsed() <= GraveWarden.MAX_SUMMONS, "at most three summons a fight");
+            if (one.getHealth() < 500) hurt[0] = true;
+            one.setHealth(500);
+        });
+        y.after(200, false, () -> {
+            check(helper, w.getMaxHealth() == (float) GraveWarden.HEALTH, "one robber: " + w.getMaxHealth());
+            w.setHealth(w.getMaxHealth() / 2);
+            y.player(5, 0, 5);
+        });
+        y.after(205, false, () -> {
+            check(helper, w.robberCount() == 2 && w.getMaxHealth() == (float) (GraveWarden.HEALTH + GraveWarden.HEALTH_PER_ROBBER), "it should grow for a second robber: " + w.getMaxHealth());
+            check(helper, Math.abs(w.getHealth() / w.getMaxHealth() - 0.5f) < 0.02f, "growing should keep its share of health: " + w.getHealth());
+        });
+        y.after(500, false, () -> {
+            check(helper, seen.contains(GraveWarden.REAR) && seen.contains(GraveWarden.REAP) && seen.contains(GraveWarden.SUMMON), "mounted it should charge, reap and summon, did " + seen);
+            check(helper, hurt[0], "it should have hurt the robber");
+            w.setHealth(w.getMaxHealth() * 0.3f);
+            y.players.get(1).setPos(y.spot(-10, 0, -10));
+        });
+        y.after(800, true, () -> check(helper, seen.contains(GraveWarden.COLLAPSE) && seen.contains(GraveWarden.THROW), "on foot it should throw its scythe, did " + seen));
+    }
+
+    /** What it has been through survives a save. */
+    static void remembers(GameTestHelper helper) {
+        Yard.at(helper, 9, GraveWardenGameTests::remembers);
+    }
+
+    private static void remembers(Yard y) {
+        GameTestHelper helper = y.helper;
+        GraveWarden w = y.warden();
+        w.setHealth(w.getMaxHealth() * 0.3f);
+        w.force(GraveWarden.SUMMON);
+        y.after(70, true, () -> {
+            TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, y.level.registryAccess());
+            w.saveWithoutId(out);
+            GraveWarden again = ModEntities.GRAVE_WARDEN.get().create(y.level, EntitySpawnReason.LOAD);
+            again.load(TagValueInput.create(ProblemReporter.DISCARDING, y.level.registryAccess(), out.buildResult()));
+            check(helper, !again.mounted() && again.summonsUsed() == w.summonsUsed(), "it should still be on foot with its summons counted");
+            check(helper, y.box().equals(again.yard()) && !again.unseen(), "it should know its graveyard, and that it has arrived");
+            check(helper, again.getHealth() == w.getHealth(), "it should keep its health");
+        });
+    }
+}

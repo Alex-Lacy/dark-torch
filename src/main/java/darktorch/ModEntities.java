@@ -4,6 +4,9 @@ import darktorch.entity.AbyssalCreeper;
 import darktorch.entity.AbyssalSheep;
 import darktorch.entity.DarkCreeper;
 import darktorch.entity.DarkSheep;
+import darktorch.entity.GraveSkeleton;
+import darktorch.entity.GraveWarden;
+import darktorch.entity.WardenScythe;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
@@ -17,7 +20,7 @@ import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** Dark and abyssal sheep (their own species) and dark and abyssal creepers. */
+/** Dark and abyssal sheep (their own species), dark and abyssal creepers, and Binah's Grave Warden. */
 public final class ModEntities {
     private ModEntities() {}
 
@@ -35,6 +38,16 @@ public final class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<AbyssalCreeper>> ABYSSAL_CREEPER = TYPES.register("abyssal_creeper",
             key -> EntityType.Builder.of(AbyssalCreeper::new, MobCategory.MONSTER).sized(0.6f, 1.7f).clientTrackingRange(8).notInPeaceful()
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    /** Sized as it rides; on foot it is narrower and shorter (see {@link GraveWarden}). */
+    public static final DeferredHolder<EntityType<?>, EntityType<GraveWarden>> GRAVE_WARDEN = TYPES.register("grave_warden",
+            key -> EntityType.Builder.of(GraveWarden::new, MobCategory.MONSTER).sized(1.6f, 3.8f).eyeHeight(3.3f).fireImmune().clientTrackingRange(10).updateInterval(1).notInPeaceful()
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    public static final DeferredHolder<EntityType<?>, EntityType<GraveSkeleton>> GRAVE_SKELETON = TYPES.register("grave_skeleton",
+            key -> EntityType.Builder.of(GraveSkeleton::new, MobCategory.MONSTER).sized(0.6f, 1.99f).eyeHeight(1.74f).clientTrackingRange(8).notInPeaceful()
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    public static final DeferredHolder<EntityType<?>, EntityType<WardenScythe>> WARDEN_SCYTHE = TYPES.register("warden_scythe",
+            key -> EntityType.Builder.<WardenScythe>of(WardenScythe::new, MobCategory.MISC).sized(2f, 0.5f).fireImmune().noSave().noSummon().clientTrackingRange(8).updateInterval(1)
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
 
     private static final java.util.List<net.neoforged.neoforge.registries.DeferredItem<SpawnEggItem>> EGGS = new java.util.ArrayList<>();
 
@@ -43,6 +56,7 @@ public final class ModEntities {
         egg("abyssal_sheep_spawn_egg", ABYSSAL_SHEEP);
         egg("dark_creeper_spawn_egg", DARK_CREEPER);
         egg("abyssal_creeper_spawn_egg", ABYSSAL_CREEPER);
+        egg("grave_warden_spawn_egg", GRAVE_WARDEN);
     }
 
     /** Vanilla creepers move at 0.25; dark ones are a touch quicker. */
@@ -71,6 +85,8 @@ public final class ModEntities {
         // They notice you from further off than a creeper (16 blocks): dark 24, abyssal 32.
         event.put(DARK_CREEPER.get(), Creeper.createAttributes().add(Attributes.MOVEMENT_SPEED, CREEPER_SPEED).add(Attributes.FOLLOW_RANGE, DARK_FOLLOW_RANGE).build());
         event.put(ABYSSAL_CREEPER.get(), Creeper.createAttributes().add(Attributes.MOVEMENT_SPEED, CREEPER_SPEED).add(Attributes.FOLLOW_RANGE, ABYSSAL_FOLLOW_RANGE).build());
+        event.put(GRAVE_WARDEN.get(), GraveWarden.createAttributes().build());
+        event.put(GRAVE_SKELETON.get(), GraveSkeleton.createAttributes().build());
     }
 
     private static void egg(String id, DeferredHolder<EntityType<?>, ? extends EntityType<?>> type) {

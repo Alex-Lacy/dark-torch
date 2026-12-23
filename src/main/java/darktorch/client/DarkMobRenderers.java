@@ -117,6 +117,9 @@ final class DarkMobRenderers {
     static void register(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(darktorch.endgame.Endgame.ABADDON.get(), AbaddonRenderer::new);
         event.registerEntityRenderer(darktorch.endgame.Endgame.WATCHING_EYE.get(), WatchingEyeRenderer::new);
+        event.registerEntityRenderer(ModEntities.GRAVE_WARDEN.get(), GraveWardenRenderer::new);
+        event.registerEntityRenderer(ModEntities.WARDEN_SCYTHE.get(), GraveWardenRenderer.Thrown::new);
+        event.registerEntityRenderer(ModEntities.GRAVE_SKELETON.get(), GraveWardenRenderer.Skeleton::new);
         event.registerEntityRenderer(ModEntities.DARK_SHEEP.get(), c -> new Sheep(c, "dark"));
         event.registerEntityRenderer(ModEntities.ABYSSAL_SHEEP.get(), c -> new Sheep(c, "abyssal"));
         event.registerEntityRenderer(ModEntities.DARK_CREEPER.get(), c -> new Creeper(c, "dark"));
