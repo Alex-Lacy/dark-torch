@@ -5,7 +5,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
 
-/** Loot function for a unique relic: nothing comes of the roll if that relic is already in the world. */
+/** Loot function for a unique relic: a Star Chart comes in its place if that relic is already in the world. */
 public record ClaimRelic() implements LootItemFunction {
     static final MapCodec<ClaimRelic> CODEC = MapCodec.unit(new ClaimRelic());
 
@@ -16,6 +16,6 @@ public record ClaimRelic() implements LootItemFunction {
 
     @Override
     public ItemStack apply(ItemStack stack, LootContext context) {
-        return RelicRegister.of(context.getLevel()).claim(stack.getItem()) ? stack : ItemStack.EMPTY;
+        return RelicRegister.of(context.getLevel()).claim(stack.getItem()) ? stack : new ItemStack(Relics.STAR_CHART.get());
     }
 }

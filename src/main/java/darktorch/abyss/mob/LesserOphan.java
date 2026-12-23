@@ -46,7 +46,7 @@ public class LesserOphan extends Monster {
 
     private static final double BURN = 1.5;
     private static final int GAZE_LOCK = 24, GAZE_FIRE = 32, RISE = 16, SUNS = 34, PULL = 60;
-    private static final float GAZE_DAMAGE = 6, SLAM_DAMAGE = 5, SUN_DAMAGE = 6;
+    private static final float GAZE_DAMAGE = 12, SLAM_DAMAGE = 10, SUN_DAMAGE = 12;
 
     /** Client only: the age at which its present attack was first seen, or -1. */
     public int actingSince = -1;
@@ -158,7 +158,19 @@ public class LesserOphan extends Monster {
         rest = Math.max(rest, pause);
     }
 
+    /** Each kind's own colour, for its attack and the glow round it. */
+    public int colour() {
+        return switch (kind()) { case GAZE -> 0xFF3C28; case EMBER -> 0xFF8A28; case GRACE -> 0x78C4FF; case SUNFALL -> 0xFFD048; case PULL -> 0x58F0A8; };
+    }
+
+    private DustParticleOptions dust(float size) {
+        return new DustParticleOptions(colour(), size);
+    }
+
+    /** Flight is all its own doing, so slowness has to be taken off here to count. */
     private void move(Vec3 wish, double ease) {
+        var slow = getEffect(net.minecraft.world.effect.MobEffects.SLOWNESS);
+        if (slow != null) wish = wish.scale(Math.max(0.1, 1 - 0.15 * (slow.getAmplifier() + 1)));
         setDeltaMovement(getDeltaMovement().lerp(wish, ease));
         needsSync = true;
     }
@@ -182,12 +194,13 @@ public class LesserOphan extends Monster {
         HitResult wall = level.clip(new ClipContext(from, from.add(dir.scale(30)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
         double reach = wall.getLocation().distanceTo(from);
         if (act < GAZE_FIRE) {
-            var dust = new DustParticleOptions(0xFF3020, act >= GAZE_LOCK ? 1.4f : 0.7f);
+            var dust = dust(act >= GAZE_LOCK ? 1.4f : 0.7f);
             if (act % 2 == 0) for (double d = 0.8; d < reach; d += 0.8) level.sendParticles(dust, from.x + dir.x * d, from.y + dir.y * d, from.z + dir.z * d, 1, 0, 0, 0, 0);
             if (act == GAZE_LOCK) playSound(SoundEvents.NOTE_BLOCK_CHIME.value(), 1f, 0.6f);
             return;
         }
-        for (double d = 0.6; d < reach; d += 0.35) level.sendParticles(ParticleTypes.FLAME, from.x + dir.x * d, from.y + dir.y * d, from.z + dir.z * d, 2, 0.05, 0.05, 0.05, 0.01);
+        for (double d = 0.6; d < reach; d += 0.3) level.sendParticles(dust(2.2f), from.x + dir.x * d, from.y + dir.y * d, from.z + dir.z * d, 2, 0.06, 0.06, 0.06, 0);
+        for (double d = 0.6; d < reach; d += 1.2) level.sendParticles(ParticleTypes.FLAME, from.x + dir.x * d, from.y + dir.y * d, from.z + dir.z * d, 1, 0.05, 0.05, 0.05, 0.01);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(from, from.add(dir.scale(reach))).inflate(1), e -> e instanceof Player && AbyssRules.canHurt(e)))
             if (e.getBoundingBox().inflate(0.35).clip(from, from.add(dir.scale(reach))).isPresent()) {
                 e.igniteForSeconds(3);
@@ -229,7 +242,7 @@ public class LesserOphan extends Monster {
         }
         if (act < RISE + 8) {
             move(Vec3.ZERO, 0.6);
-            level.sendParticles(ParticleTypes.FLAME, getX(), getY(), getZ(), 3, 0.4, 0.1, 0.4, 0.01);
+            level.sendParticles(dust(1.6f), getX(), getY(), getZ(), 6, 0.5, 0.1, 0.5, 0);
             return;
         }
         setDeltaMovement(0, -1.3, 0);
@@ -248,10 +261,10 @@ public class LesserOphan extends Monster {
         if (wave < 0) return;
         double before = wave;
         wave += 0.45;
-        int n = (int) (wave * 8);
+        int n = (int) (wave * 9);
         for (int i = 0; i < n; i++) {
             double a = Math.PI * 2 * i / n;
-            level.sendParticles(ParticleTypes.FLAME, waveFrom.x + Math.cos(a) * wave, waveFrom.y + 0.15, waveFrom.z + Math.sin(a) * wave, 1, 0, 0, 0, 0);
+            level.sendParticles(i % 3 == 0 ? ParticleTypes.ELECTRIC_SPARK : dust(0.9f), waveFrom.x + Math.cos(a) * wave, waveFrom.y + 0.15, waveFrom.z + Math.sin(a) * wave, 1, 0, 0, 0, 0);
         }
         for (Player p : level.getEntitiesOfClass(Player.class, new AABB(waveFrom, waveFrom).inflate(wave + 1, 1.5, wave + 1))) {
             double d = Math.hypot(p.getX() - waveFrom.x, p.getZ() - waveFrom.z);
@@ -276,10 +289,11 @@ public class LesserOphan extends Monster {
             if (act < SUNS) {
                 for (int k = 0; k < 6; k++) {
                     double a = k * Math.PI / 3 + act * 0.12;
-                    level.sendParticles(ParticleTypes.SMALL_FLAME, m.x + Math.cos(a) * 1.6, m.y + 0.1, m.z + Math.sin(a) * 1.6, 1, 0, 0, 0, 0);
+                    level.sendParticles(dust(1.1f), m.x + Math.cos(a) * 1.6, m.y + 0.1, m.z + Math.sin(a) * 1.6, 1, 0, 0, 0, 0);
                 }
                 double y = m.y + (SUNS - act) * 0.45;
-                level.sendParticles(ParticleTypes.FLAME, m.x, y, m.z, 8, 0.25, 0.25, 0.25, 0.005);
+                level.sendParticles(dust(2.4f), m.x, y, m.z, 7, 0.3, 0.3, 0.3, 0);
+                level.sendParticles(ParticleTypes.FLAME, m.x, y, m.z, 2, 0.2, 0.2, 0.2, 0.005);
                 continue;
             }
             level.sendParticles(ParticleTypes.LAVA, m.x, m.y + 0.2, m.z, 16, 0.8, 0.2, 0.8, 0);
@@ -306,8 +320,11 @@ public class LesserOphan extends Monster {
             p.push(tug.x, tug.y * 0.8 + (p.onGround() ? 0.04 : 0.02), tug.z);
             p.syncVelocity = true;
             Vec3 from = p.getBoundingBox().getCenter();
-            double k = random.nextDouble();
-            level.sendParticles(ParticleTypes.REVERSE_PORTAL, from.x + to.x * k, from.y + to.y * k, from.z + to.z * k, 2, 0.1, 0.1, 0.1, 0);
+            // A line of green sparks running from the player into the wheel, so it is plain what is pulling and which way.
+            for (int n = 0; n < 8; n++) {
+                double k = (act * 0.05 + n / 8.0) % 1;
+                level.sendParticles(dust((float) (1.5 - k * 0.7)), from.x + to.x * k, from.y + to.y * k, from.z + to.z * k, 1, 0.05, 0.05, 0.05, 0);
+            }
         }
         if (act % 15 == 0) playSound(SoundEvents.PORTAL_TRIGGER, 0.3f, 1.8f);
         if (act < PULL) return;

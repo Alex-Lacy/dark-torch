@@ -28,8 +28,8 @@ import net.minecraft.world.phys.Vec3;
 public final class CaughtStarItem extends RelicItem {
     public static final int MOST = 3;
     private static final int COOLDOWN = 400;
-    /** How far a flare reaches, how hard it burns (as lava does), and how near a star's face you must be to fill it. */
-    private static final double REACH = 8, FILL = 24;
+    /** How far a flare reaches, how hard it burns (as lava does), and how near a star's face you must be to fill it, which is well inside its fire. */
+    private static final double REACH = 8, FILL = 8;
     private static final float DAMAGE = 4;
 
     CaughtStarItem(Properties properties) {

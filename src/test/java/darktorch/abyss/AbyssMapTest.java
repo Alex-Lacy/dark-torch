@@ -76,4 +76,19 @@ class AbyssMapTest {
             assertEquals(1, full, "flares of " + s);
         }
     }
+
+    /** Someone climbing the bark can't see the next ledge, so there must not be one. */
+    @Test
+    void trunksRunStraightThroughTheVeil() {
+        int seen = 0;
+        double seam = Slabs.seamDepth(0);
+        for (AbyssMap.Wood w : MAP.wood(-3000, -3000, 3000, 3000, seam - Slabs.CORE_HALF, seam + Slabs.CORE_HALF)) {
+            if (w.tier() != AbyssMap.TRUNK || w.d1() <= seam - Slabs.CORE_HALF - 32 || w.d0() >= seam + Slabs.CORE_HALF + 32) continue;
+            seen++;
+            assertEquals(w.x0(), w.x1(), 1e-9);
+            assertEquals(w.z0(), w.z1(), 1e-9);
+            assertEquals(w.r0(), w.r1(), 1e-9);
+        }
+        assertTrue(seen > 0);
+    }
 }

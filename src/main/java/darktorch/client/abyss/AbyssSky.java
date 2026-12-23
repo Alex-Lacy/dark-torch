@@ -37,8 +37,12 @@ public final class AbyssSky {
             .withDepthStencilState(new com.mojang.renderpearl.api.pipeline.DepthStencilState(com.mojang.renderpearl.api.pipeline.CompareOp.GREATER_THAN_OR_EQUAL, true)).withCull(false).build();
     static final RenderType SOLID = RenderType.create("darktorch_abyss_star", RenderSetup.builder(SOLID_PIPELINE).createRenderSetup());
 
-    /** How far off a star is still drawn, and the distance over which it fades in. */
-    private static final double SEEN = 470;
+    /** How far off a star is still drawn, and how far off one is a ball of fire and not a point of light. */
+    private static final double SEEN = 1200, BALL = 300;
+    /** Nothing is drawn past the game's far plane, so what's further is drawn at this distance and scaled to match. */
+    private static final double REACH = 400;
+    /** How far off a camp's lamp shows. */
+    private static final double LAMP = 260;
 
     @SubscribeEvent
     public static void pipelines(RegisterRenderPipelinesEvent event) {
@@ -66,20 +70,51 @@ public final class AbyssSky {
             return;
         }
         if (slab != AbyssMap.CHOKMAH) return;
-        List<AbyssMap.Star> stars = map.stars(slab, v.x - SEEN, v.y - SEEN, v.z - SEEN, v.x + SEEN, v.y + SEEN, v.z + SEEN);
+        look(map, slab, v);
         event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), SOLID, (pose, out) -> {
-            for (AbyssMap.Star s : stars) ball(pose, out, s, s.x() - v.x, s.y() - v.y, s.z() - v.z, time, veil);
+            for (AbyssMap.Star s : stars) if (Vec3.ZERO.distanceTo(new Vec3(s.x() - v.x, s.y() - v.y, s.z() - v.z)) < BALL) ball(pose, out, s, s.x() - v.x, s.y() - v.y, s.z() - v.z, time, veil);
         });
         event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), GLOW, (pose, out) -> {
             for (AbyssMap.Star s : stars) corona(pose, out, s, s.x() - v.x, s.y() - v.y, s.z() - v.z, time, veil);
+            for (Vec3 l : lamps) {
+                double d = l.distanceTo(v);
+                float a = (float) (Math.clamp((d - 24) / 40, 0, 1) * Math.clamp((LAMP - d) / 60, 0, 1)) * veil;
+                if (a <= 0) continue;
+                sprite(pose, out, l.x - v.x, l.y - v.y, l.z - v.z, Math.max(0.2, d * 0.0022), 255, 236, 180, a);
+                halo(pose, out, l.x - v.x, l.y - v.y, l.z - v.z, Math.max(1.2, d * 0.016), 255, 206, 120, a * 0.45f);
+            }
+            float part = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+            for (var e : mc.level.entitiesForRendering()) {
+                if (!(e instanceof darktorch.abyss.mob.LesserOphan o) || !o.isAlive()) continue;
+                Vec3 p = o.getPosition(part).add(0, o.getBbHeight() / 2, 0).subtract(cam);
+                int c = o.colour();
+                halo(pose, out, p.x, p.y, p.z, o.acting() ? 2.6 : 1.8, c >> 16 & 255, c >> 8 & 255, c & 255, (o.acting() ? 0.5f : 0.28f) * veil);
+            }
             falling(pose, out, time, veil);
         });
+    }
+
+    private static List<AbyssMap.Star> stars = List.of();
+    private static List<Vec3> lamps = List.of();
+    private static AbyssMap lookedOn;
+    private static long lookedAt;
+
+    /** What's far off, looked up again only when the camera has moved a little way. */
+    private static void look(AbyssMap map, int slab, Vec3 v) {
+        long cell = net.minecraft.core.BlockPos.asLong((int) Math.floor(v.x / 32), (int) Math.floor(v.y / 32), (int) Math.floor(v.z / 32));
+        if (map == lookedOn && cell == lookedAt) return;
+        lookedOn = map;
+        lookedAt = cell;
+        double r = SEEN + 32, l = LAMP + 32;
+        stars = map.stars(slab, v.x - r, v.y - r, v.z - r, v.x + r, v.y + r, v.z + r);
+        lamps = map.islands(slab, v.x - l, v.z - l, v.x + l, v.z + l, v.y - l, v.y + l).stream().filter(i -> i.kind() == AbyssMap.Kind.CAMP)
+                .map(i -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1.5, Math.floor(i.z()) + 0.5)).toList();
     }
 
     // ---- Stars ----
 
     private static float fade(double d) {
-        return (float) Math.clamp((SEEN - d) / 60, 0, 1);
+        return (float) Math.clamp((SEEN - d) / 500, 0, 1);
     }
 
     /** The star itself: a slowly turning ball of fire in square cells, hot white in the middle of each and orange between. */
@@ -115,9 +150,26 @@ public final class AbyssSky {
         float flare = s.flare(time);
         double[] n = {x / d, y / d, z / d}, u = side(n), w = cross(n, u);
         double r = s.r();
+        if (d > REACH) {
+            double k = REACH / d;
+            x *= k;
+            y *= k;
+            z *= k;
+            r *= k;
+            d = REACH;
+        }
         // Far off, a star keeps a least size on screen, so it's a point of light and not a speck that flickers out.
-        double least = d * 0.006;
+        double least = d * 0.0045, far = Math.sqrt(x * x + y * y + z * z) >= REACH ? 1 : Math.clamp((d - 160) / (BALL - 160), 0, 1);
         r = Math.max(r, least);
+        if (far > 0) {
+            // Its heart is white from a long way off; the fire round it is only seen close to.
+            halo(pose, out, x, y, z, r * 2.4, 236, 240, 255, (float) (a * far));
+            sprite(pose, out, x, y, z, r * 0.7, 255, 252, 244, (float) (a * far));
+        }
+        if (d >= REACH) {
+            halo(pose, out, x, y, z, r * (5 + flare * 8), 255, 170, 90, (0.35f + flare * 0.5f) * a);
+            return;
+        }
         disc(pose, out, x, y, z, u, w, r * 0.9, r * (1.5 + flare * 0.6), time, s.hash(), 255, 190, 90, 0.75f * a, 0);
         disc(pose, out, x, y, z, u, w, r * 0.9, r * (3.4 + flare * 5), time, s.hash() + 1, 255, 120, 40, (0.45f + flare * 0.4f) * a, 0.35);
         disc(pose, out, x, y, z, u, w, r * 0.9, r * (7 + flare * 9), time, s.hash() + 2, 190, 60, 24, (0.2f + flare * 0.25f) * a, 0.2);

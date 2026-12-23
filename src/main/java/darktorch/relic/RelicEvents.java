@@ -3,6 +3,8 @@ package darktorch.relic;
 import darktorch.DarkTorchMod;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.item.ItemArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.network.chat.Component;
@@ -22,10 +24,12 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.item.ItemExpireEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /** What worn and carried relics do, tick by tick and blow by blow. */
@@ -42,6 +46,8 @@ final class RelicEvents {
         bus.addListener(RelicEvents::noticed);
         bus.addListener(RelicEvents::drops);
         bus.addListener(RelicEvents::expired);
+        bus.addListener(RelicEvents::joined);
+        bus.addListener(RelicEvents::commands);
     }
 
     /** The relics a player's three keys work, in the order they're worn. */
@@ -87,7 +93,7 @@ final class RelicEvents {
         AttributeModifier now = health.getModifier(SCARAB);
         if ((now == null ? 0 : now.amount()) == add) return;
         health.removeModifier(SCARAB);
-        if (add > 0) health.addTransientModifier(new AttributeModifier(SCARAB, add, AttributeModifier.Operation.ADD_VALUE));
+        if (add > 0) health.addPermanentModifier(new AttributeModifier(SCARAB, add, AttributeModifier.Operation.ADD_VALUE));
         if (p.getHealth() > p.getMaxHealth()) p.setHealth(p.getMaxHealth());
     }
 
@@ -154,6 +160,26 @@ final class RelicEvents {
             event.getDrops().add(drop);
         }
         Relics.clear(p);
+    }
+
+    /** Curios added to a world that had none: what was worn in the mod's own places goes into the inventory. */
+    private static void joined(PlayerEvent.PlayerLoggedInEvent event) {
+        if (Relics.ours() || !(event.getEntity() instanceof ServerPlayer p)) return;
+        List<ItemStack> places = Relics.places(p);
+        if (places.stream().allMatch(ItemStack::isEmpty)) return;
+        Relics.clear(p);
+        for (ItemStack s : places) if (!s.isEmpty()) p.getInventory().placeItemBackInInventory(s.copy(), net.minecraft.util.Prediction.SERVER_ONLY);
+    }
+
+    /** For a unique relic lost in a way the mod can't see, such as a mod being removed with the relic in its slots. */
+    private static void commands(RegisterCommandsEvent event) {
+        event.getDispatcher().register(Commands.literal("darktorch").then(Commands.literal("relic").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .then(Commands.literal("release").then(Commands.argument("relic", ItemArgument.item(event.getBuildContext())).executes(c -> {
+                    var item = ItemArgument.getItem(c, "relic").item().value();
+                    RelicRegister.of(c.getSource().getLevel()).lost(item);
+                    c.getSource().sendSuccess(() -> Component.translatable("message.darktorch.relic.released", item.getDefaultInstance().getHoverName()), true);
+                    return 1;
+                })))));
     }
 
     private static void expired(ItemExpireEvent event) {

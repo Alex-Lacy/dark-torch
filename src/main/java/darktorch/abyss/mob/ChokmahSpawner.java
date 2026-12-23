@@ -24,16 +24,19 @@ import net.minecraft.world.phys.Vec3;
 public final class ChokmahSpawner {
     private ChokmahSpawner() {}
 
-    /** Hostile creatures kept round each player, how far out they're counted, and the ring they appear in. */
-    private static final int MOST = 9, COUNTED = 72, NEAR = 22, FAR = 46;
+    /** Hostile creatures kept round each player and how many of those may be Ophanim, how often one more may come (so clearing the ground buys a rest), how far out they're counted, and the ring they appear in. */
+    private static final int MOST = 9, OPHANIM = 3, EVERY = 100, COUNTED = 72, NEAR = 22, FAR = 46;
     /** No creature appears this near a lamp, and none walks in closer than HELD. */
     public static final double LAMP_CLEAR = 16, HELD = 12;
 
     public static void tick(ServerLevel level, AbyssMap map, ServerPlayer player) {
         if (level.getDifficulty() == Difficulty.PEACEFUL || !level.getGameRules().get(GameRules.SPAWN_MONSTERS) || !level.getGameRules().get(GameRules.SPAWN_MOBS)) return;
-        if ((level.getGameTime() + player.getId()) % 20 != 0) return;
+        if ((level.getGameTime() + player.getId()) % EVERY != 0) return;
         Vec3 at = player.position();
-        if (level.getEntitiesOfClass(Mob.class, new AABB(at, at).inflate(COUNTED), m -> m instanceof Enemy).size() >= MOST) return;
+        var near = level.getEntitiesOfClass(Mob.class, new AABB(at, at).inflate(COUNTED), m -> m instanceof Enemy);
+        int room = MOST - near.size();
+        if (room <= 0) return;
+        boolean wheels = near.stream().filter(m -> m instanceof LesserOphan).count() < OPHANIM;
         RandomSource r = level.getRandom();
         for (int tries = 0; tries < 8; tries++) {
             double a = r.nextDouble() * Math.PI * 2, d = NEAR + r.nextDouble() * (FAR - NEAR);
@@ -43,7 +46,8 @@ public final class ChokmahSpawner {
             while (pos.getY() > floor && !(open(level, pos) && open(level, pos.above()) && !open(level, pos.below()))) pos.move(0, -1, 0);
             if (pos.getY() <= floor || !clear(map, pos)) continue;
             EntityType<? extends Mob> type = pick(r);
-            int n = type == ChokmahMobs.ZOMBIE.get() ? 1 + r.nextInt(3) : 1;
+            if (type == ChokmahMobs.LESSER_OPHAN.get() && !wheels) type = ChokmahMobs.ZOMBIE.get();
+            int n = type == ChokmahMobs.ZOMBIE.get() ? Math.min(room, 1 + r.nextInt(3)) : 1;
             for (int i = 0; i < n; i++) {
                 BlockPos p = pos.immutable();
                 if (type == ChokmahMobs.LESSER_OPHAN.get()) p = p.above(2);

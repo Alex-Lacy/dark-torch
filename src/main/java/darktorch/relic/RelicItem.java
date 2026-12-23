@@ -65,6 +65,17 @@ public class RelicItem extends Item {
         return InteractionResult.SUCCESS_SERVER;
     }
 
+    /** Fallen out of the bottom of a world, an item is only thrown away, so a one-of-a-kind relic is given back first. */
+    @Override
+    public boolean onEntityItemUpdate(ItemStack stack, ItemEntity entity) {
+        if (unique && entity.getY() < entity.level().getMinY() - 64) {
+            RelicRegister.vanished(entity);
+            entity.discard();
+            return true;
+        }
+        return super.onEntityItemUpdate(stack, entity);
+    }
+
     @Override
     public void onDestroyed(ItemEntity entity, DamageSource source) {
         super.onDestroyed(entity, source);

@@ -56,6 +56,15 @@ public final class ChokmahRenderers {
     private static final ModelLayerLocation OPHAN = new ModelLayerLocation(DarkTorchMod.id("lesser_ophan"), "main");
     private static final ContextKey<Long> HASH = new ContextKey<>(DarkTorchMod.id("ophan_eye"));
 
+    /** Render data is wiped after a renderer fills its state in, so which eye is whose is added here, once that's done. */
+    @SubscribeEvent
+    public static void states(net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent event) {
+        event.registerEntityModifier(GreyZombie.class, ChokmahRenderers::remember);
+        event.registerEntityModifier(GreySkeleton.class, ChokmahRenderers::remember);
+        event.registerEntityModifier(GreySpider.class, ChokmahRenderers::remember);
+        event.registerEntityModifier(GreyCreeper.class, ChokmahRenderers::remember);
+    }
+
     @SubscribeEvent
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(OPHAN, LesserOphanModel::createBodyLayer);
@@ -151,12 +160,6 @@ public final class ChokmahRenderers {
         public Identifier getTextureLocation(ZombieRenderState state) {
             return skin(state.isBaby ? "zombie_baby" : "zombie");
         }
-
-        @Override
-        public void extractRenderState(net.minecraft.world.entity.monster.zombie.Zombie e, ZombieRenderState state, float partial) {
-            super.extractRenderState(e, state, partial);
-            remember(e, state);
-        }
     }
 
     private static final class GreySkeleton extends SkeletonRenderer {
@@ -168,12 +171,6 @@ public final class ChokmahRenderers {
         @Override
         public Identifier getTextureLocation(SkeletonRenderState state) {
             return skin("skeleton");
-        }
-
-        @Override
-        public void extractRenderState(net.minecraft.world.entity.monster.skeleton.Skeleton e, SkeletonRenderState state, float partial) {
-            super.extractRenderState(e, state, partial);
-            remember(e, state);
         }
     }
 
@@ -188,12 +185,6 @@ public final class ChokmahRenderers {
         public Identifier getTextureLocation(LivingEntityRenderState state) {
             return skin("spider");
         }
-
-        @Override
-        public void extractRenderState(ChokmahMobs.GreySpider e, LivingEntityRenderState state, float partial) {
-            super.extractRenderState(e, state, partial);
-            remember(e, state);
-        }
     }
 
     private static final class GreyCreeper extends CreeperRenderer {
@@ -205,12 +196,6 @@ public final class ChokmahRenderers {
         @Override
         public Identifier getTextureLocation(CreeperRenderState state) {
             return skin("creeper");
-        }
-
-        @Override
-        public void extractRenderState(net.minecraft.world.entity.monster.Creeper e, CreeperRenderState state, float partial) {
-            super.extractRenderState(e, state, partial);
-            remember(e, state);
         }
     }
 

@@ -62,6 +62,8 @@ public final class AbyssMap {
     /** A length of the Tree: a tapering round beam between two points, by depth rather than y so it runs through the veils. */
     public record Wood(double x0, double d0, double z0, double r0, double x1, double d1, double z1, double r1, int tier) {}
 
+    /** Blocks either side of a crossing where the trunks don't lean: all of the climbable bark, and a little over. */
+    private static final int STRAIGHT = Slabs.CORE_HALF + 40;
     public static final int TRUNK = 0, BOUGH = 1, SPIKE = 2;
 
     /** Within this of a star's middle everything burns; light reaches LIT; a flare burns all of FLARE. */
@@ -77,9 +79,14 @@ public final class AbyssMap {
         this.seed = seed;
     }
 
-    /** The Abyss's own seed: safe to tell clients, since the world's seed can't be read back out of it. */
+    /** The Abyss's own seed: safe to tell clients, since it's a one-way hash of the world's. */
     public static long abyssSeed(long worldSeed) {
-        return mix(worldSeed, 0x4B65746572L, 0x43686F6B6D6168L, 0x42696E6168L);
+        try {
+            var sha = java.security.MessageDigest.getInstance("SHA-256").digest(java.nio.ByteBuffer.allocate(16).putLong(0x4162797373L).putLong(worldSeed).array());
+            return java.nio.ByteBuffer.wrap(sha).getLong();
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     public long seed() {
@@ -351,7 +358,7 @@ public final class AbyssMap {
         double turn = unit(h, 13) * Math.PI * 2, gap = range(h, 14, 0.9, 1.6);
         double[] n1 = across(axle, turn), n2 = across(axle, turn + gap);
         // Both planes hold the axle, so the rings cross at its two ends: a wheel within a wheel.
-        double miss1 = range(h, 15, 0, 1.5), miss2 = range(h, 16, 0, 2.2);
+        double miss1 = range(h, 15, 0, 1.2), miss2 = range(h, 16, 0, 2.2);
         double t = range(h, 17, 2, 4);
         return new Wheel(slab, x, y, z, ring(x, y, z, n1, axle, r, t, miss1, h + 1), ring(x, y, z, n2, axle, r * 0.86, t, miss2, h + 2), axle, h);
     }
@@ -413,6 +420,16 @@ public final class AbyssMap {
             double swing = angular ? 26 : 7;
             double nx = x + range(h, 2000 + step, -swing, swing), nz = z + range(h, 3000 + step, -swing, swing);
             double nr = Math.min(girth, r + girth * 0.05);
+            // Through a veil it runs dead straight, so whoever climbs its bark blind never meets a ledge.
+            for (int k = 0; k <= 1; k++) {
+                double in = Slabs.seamDepth(k) - STRAIGHT, past = Slabs.seamDepth(k) + STRAIGHT;
+                if (d >= in && d < past) {
+                    nx = x;
+                    nz = z;
+                    nr = r;
+                    len = past - d;
+                } else if (d < in && d + len > in) len = in - d;
+            }
             out.add(new Wood(x, d, z, r, nx, d + len, nz, nr, TRUNK));
             boolean inVeil = Slabs.cloud(0, Slabs.yAt(0, (long) d)) > 0 && d < chokmahTop + 40;
             if (step > 1 && !inVeil && (angular || step % 3 == 0)) bough(out, mix(h, step, 1, 2), (x + nx) / 2, d + len / 2, (z + nz) / 2, girth, angular);

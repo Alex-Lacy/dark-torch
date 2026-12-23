@@ -71,7 +71,8 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
                 @Override
                 public <T extends net.minecraft.world.entity.Avatar & net.minecraft.client.entity.ClientAvatarEntity> void accept(T avatar, net.minecraft.client.renderer.entity.state.AvatarRenderState state) {
                     if (!(avatar instanceof Player p)) return;
-                    if (Relics.ours()) state.setRenderData(WORN, Relics.places(p).stream().filter(s -> !s.isEmpty()).map(ItemStack::getItem).toList());
+                    // Curios draws the halos and wings in its slots itself (CuriosRenderers).
+                    state.setRenderData(WORN, Relics.worn(p).stream().filter(s -> Relics.ours() ? !s.isEmpty() : s.getItem() instanceof darktorch.relic.RelicItem).map(ItemStack::getItem).toList());
                     state.setRenderData(EYES, Relics.blindEyes(p));
                 }
             });
@@ -83,8 +84,8 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
         MeshDefinition mesh = new MeshDefinition();
         var root = mesh.getRoot();
         CubeListBuilder band = CubeListBuilder.create();
-        band.texOffs(0, 0).addBox(-4.9f, -7.6f, -4.9f, 9.8f, 1.4f, 0.4f).addBox(-4.9f, -7.6f, 4.5f, 9.8f, 1.4f, 0.4f);
-        band.texOffs(0, 4).addBox(-4.9f, -7.6f, -4.5f, 0.4f, 1.4f, 9f).addBox(4.5f, -7.6f, -4.5f, 0.4f, 1.4f, 9f);
+        band.texOffs(0, 0).addBox(-4.9f, -7.6f, -4.9f, 9.8f, 1.4f, 0.4f).texOffs(0, 2).addBox(-4.9f, -7.6f, 4.5f, 9.8f, 1.4f, 0.4f);
+        band.texOffs(0, 4).addBox(-4.9f, -7.6f, -4.5f, 0.4f, 1.4f, 9f).mirror().addBox(4.5f, -7.6f, -4.5f, 0.4f, 1.4f, 9f).mirror(false);
         float[] high = {2.6f, 1.5f, 2.1f, 0.7f, 2.4f, 1.8f, 1.1f, 2.2f};
         float[][] at = {{-0.3f, -5}, {-5, -5}, {4.4f, -5}, {-5, -0.3f}, {4.4f, -0.3f}, {-5, 4.4f}, {-0.3f, 4.4f}, {4.4f, 4.4f}};
         for (int i = 0; i < 8; i++) band.texOffs(20, 4).addBox(at[i][0], -7.6f - high[i], at[i][1], 0.6f, high[i], 0.6f);

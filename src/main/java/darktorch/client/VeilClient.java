@@ -6,9 +6,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -43,6 +45,21 @@ public final class VeilClient {
         return slab < 0 ? 0f : Slabs.cloud(slab, cam.y);
     }
 
+    /** 0 to 1: how far the whiteout opens round someone up against a trunk's veilbark, the one thing that shows in it. */
+    private static float bark, barkBefore;
+    private static final int BARK_SEEN = 4;
+
+    private static float bark() {
+        return Mth.lerp(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true), barkBefore, bark);
+    }
+
+    private static boolean nearBark(ClientLevel level, LocalPlayer player) {
+        BlockPos eye = BlockPos.containing(player.getEyePosition());
+        for (BlockPos p : BlockPos.betweenClosed(eye.offset(-BARK_SEEN, -2, -BARK_SEEN), eye.offset(BARK_SEEN, 2, BARK_SEEN)))
+            if (level.getBlockState(p).is(darktorch.abyss.AbyssBlocks.VEILBARK.get())) return true;
+        return false;
+    }
+
     private static float smooth(float t) {
         return t * t * (3f - 2f * t);
     }
@@ -52,9 +69,11 @@ public final class VeilClient {
         float c = cloud();
         if (c <= 0f) return;
         float k = smooth(c);
-        // Fog end runs from the Abyss's own distance down to under a block in the core; fog start to nothing.
-        event.setNearPlaneDistance(event.getNearPlaneDistance() * (1f - k));
-        event.setFarPlaneDistance(event.getFarPlaneDistance() + (0.8f - event.getFarPlaneDistance()) * k);
+        // Fog end runs from the Abyss's own distance down to under a block in the core; fog start to nothing. Beside
+        // veilbark it stops a few blocks out, so a climber sees the bark in front of them and nothing else.
+        float b = bark(), near = 1.2f * b, far = 0.8f + (BARK_SEEN + 1 - 0.8f) * b;
+        event.setNearPlaneDistance(event.getNearPlaneDistance() + (near - event.getNearPlaneDistance()) * k);
+        event.setFarPlaneDistance(event.getFarPlaneDistance() + (far - event.getFarPlaneDistance()) * k);
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)
@@ -83,7 +102,7 @@ public final class VeilClient {
             int w = graphics.guiWidth(), h = graphics.guiHeight();
             float k = smooth(c);
             // Thin at the outer edge of the ramp, a whiteout by the core.
-            float a = c >= 1f ? 1f : Math.min(1f, k * k * 1.05f);
+            float a = (c >= 1f ? 1f : Math.min(1f, k * k * 1.05f)) * (1 - bark());
             int rgb = ((int) (CR * 255) << 16) | ((int) (CG * 255) << 8) | (int) (CB * 255);
             graphics.fill(0, 0, w, h, ((int) (a * 255) << 24) | rgb);
 
@@ -134,6 +153,9 @@ public final class VeilClient {
 
 
         float c = slab < 0 ? 0f : Slabs.cloud(slab, player.getEyeY());
+        barkBefore = bark;
+        // Slow to close, so the bark doesn't blink out while the far side of a crossing arrives.
+        bark = c > 0f && nearBark(level, player) ? Math.min(1f, bark + 0.12f) : Math.max(0f, bark - 0.03f);
         if (c > 0f) puffs(level, player, c);
         if (c > 0f && (wind == null || wind.isStopped()) ) {
             wind = new Wind(player);

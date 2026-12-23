@@ -1,13 +1,22 @@
 {
  "variants": {
-  "stage=0": {
+  "scorched=false,stage=0": {
    "model": "darktorch:block/abyss/ember_seed"
   },
-  "stage=1": {
+  "scorched=false,stage=1": {
    "model": "darktorch:block/abyss/ember_seed_swelling"
   },
-  "stage=2": {
+  "scorched=false,stage=2": {
    "model": "darktorch:block/abyss/star_dust"
+  },
+  "scorched=true,stage=0": {
+   "model": "darktorch:block/abyss/ember_seed_scorched"
+  },
+  "scorched=true,stage=1": {
+   "model": "darktorch:block/abyss/ember_seed_scorched_swelling"
+  },
+  "scorched=true,stage=2": {
+   "model": "darktorch:block/abyss/scorched_sagestone"
   }
  }
 }

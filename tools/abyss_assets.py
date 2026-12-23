@@ -343,8 +343,10 @@ def part(frm, to):
 
 
 t = {'particle': TEX + 'packed_ash', 'all': TEX + 'ash_cast'}
-low = model('ash_cast_lower', {'parent': MC + 'block', 'textures': t, 'elements': [part([4, 0, 3], [7.6, 12, 7]), part([8.4, 0, 8], [12, 12, 12]), part([4, 11, 5.5], [12, 16, 10.5])]})
-top = model('ash_cast_upper', {'parent': MC + 'block', 'textures': t, 'elements': [part([4, 0, 5], [12, 7, 10]), part([4.4, 6.5, 2.5], [11.6, 13.5, 9.5]), part([1, -3, 6], [4, 6.5, 10]), part([12, -2, 2], [15, 6.5, 6])]})
+# Caught mid-step: legs well apart, head clear of the shoulders, one arm reaching ahead and the other left behind.
+low = model('ash_cast_lower', {'parent': MC + 'block', 'textures': t, 'elements': [part([4, 0, 0], [7.4, 2, 5]), part([4, 2, 1], [7.4, 13, 4.6]), part([8.6, 0, 11], [12, 2.5, 15.4]), part([8.6, 2.5, 10.6], [12, 13, 14]), part([4, 11.5, 4], [12, 16, 11])]})
+top = model('ash_cast_upper', {'parent': MC + 'block', 'textures': t, 'elements': [part([3.8, 0, 4], [12.2, 7.6, 9]), part([6.6, 7.6, 4.6], [9.4, 9, 7.4]), part([4.8, 9, 1.8], [11.2, 15.2, 8]),
+                                                                                   part([12.2, 3.8, -4], [14.8, 7, 7.6]), part([1.2, -4.4, 7], [3.8, 6.8, 10.4])]})
 state('ash_cast', {'variants': {f'facing={f},half={h}': {'model': m, **({'y': y} if y else {})} for f, y in SIDES for h, m in (('lower', low), ('upper', top))}})
 item('ash_cast', model('ash_cast_item', {'parent': MC + 'block', 'textures': t, 'elements': [part([6, 0, 6], [10, 6, 10]), part([6, 6, 6.5], [10, 12, 9.5]), part([6.2, 12, 6], [9.8, 15.6, 9.6])]}))
 named('ash_cast')
@@ -363,11 +365,18 @@ write(D / 'loot_table/blocks/starry_sagestone.json', {'type': 'minecraft:block',
 shaped('starry_sagestone', NS + 'starry_sagestone', 4, [' # ', '#*#', ' # '], {'#': NS + 'sagestone', '*': NS + 'star_speck'})
 cube('scorched_sagestone', tool=pickaxe)
 cube('star_dust', tool=shovel)
-live = model('ember_seed', {'parent': MC + 'block', 'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + 'star_dust', 'all': TEX + 'star_dust', 'top': TEX + 'ember_seed', 'glow': TEX + 'ember_seed_glow'},
-                            'elements': [box({f: '#top' if f == 'up' else '#all' for f in FACES}), box('#glow', True, ('up',))]})
-swell = model('ember_seed_swelling', {'parent': MC + 'block', 'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + 'star_dust', 'all': TEX + 'star_dust', 'top': TEX + 'ember_seed', 'glow': TEX + 'ember_seed_glow'},
-                                      'elements': [box({f: '#top' if f == 'up' else '#all' for f in FACES}), {'from': [5, 13, 5], 'to': [11, 19, 11], 'light_emission': 15, 'faces': {f: {'uv': [7.2, 7.2, 8.8, 8.8], 'texture': '#top'} for f in FACES}}]})
-state('ember_seed', {'variants': {'stage=0': {'model': live}, 'stage=1': {'model': swell}, 'stage=2': {'model': MOD + 'star_dust'}}})
+seeds = {}
+for burnt, ground, top in (('false', 'star_dust', 'ember_seed'), ('true', 'scorched_sagestone', 'ember_seed_scorched')):
+    t = {'particle': TEX + ground, 'all': TEX + ground, 'top': TEX + top, 'glow': TEX + 'ember_seed_glow'}
+    lying = box({f: '#top' if f == 'up' else '#all' for f in FACES})
+    armed = model(top, {'parent': MC + 'block', 'render_type': 'minecraft:cutout', 'textures': t, 'elements': [lying, box('#glow', True, ('up',))]})
+    swell = model(top + '_swelling', {'parent': MC + 'block', 'render_type': 'minecraft:cutout', 'textures': t,
+                                      'elements': [lying, {'from': [5, 13, 5], 'to': [11, 19, 11], 'light_emission': 15, 'faces': {f: {'uv': [7.2, 7.2, 8.8, 8.8], 'texture': '#top'} for f in FACES}}]})
+    for stage, m in enumerate((armed, swell, MOD + ground)):
+        seeds[f'scorched={burnt},stage={stage}'] = {'model': m}
+    if burnt == 'false':
+        live = armed
+state('ember_seed', {'variants': seeds})
 item('ember_seed', live)
 named('ember_seed', shovel)
 drops('ember_seed', {'type': 'minecraft:item', 'name': 'minecraft:blaze_powder', 'condition': {'type': 'minecraft:all_of', 'terms': [
@@ -476,17 +485,27 @@ def relic(name, title_, does, lore=None):
 
 
 relic('hollow_crown', 'The Hollow Crown', 'It does nothing at all.', 'Keter is in Malkuth, and Malkuth is in Keter.')
+# Lying in the world it's the crown itself, standing on its band; in a slot, its picture.
+RING = [([3, 8, 3], [13, 9.8, 3.6]), ([3, 8, 12.4], [13, 9.8, 13]), ([3, 8, 3.6], [3.6, 9.8, 12.4]), ([12.4, 8, 3.6], [13, 9.8, 12.4])]
+POINTS = [(7.7, 2.9, 2.6), (2.9, 2.9, 1.5), (12.3, 2.9, 2.1), (2.9, 7.7, 0.7), (12.3, 7.7, 2.4), (2.9, 12.3, 1.8), (7.7, 12.3, 1.1), (12.3, 12.3, 2.2)]
+write(RES / 'assets/darktorch/models/item/relic/hollow_crown_lying.json', {
+    'textures': {'all': NS + 'item/relic/hollow_crown_metal', 'particle': NS + 'item/relic/hollow_crown_metal'},
+    'elements': [part(a, b) for a, b in RING] + [{'from': [x, 9.8, z], 'to': [x + 0.8, 9.8 + h, z + 0.8], 'faces': {f: {'uv': [14, 0, 15, 4], 'texture': '#all'} for f in FACES}} for x, z, h in POINTS],
+    'display': {'fixed': {'rotation': [-90, 0, 0], 'translation': [0, 0, 0], 'scale': [1.9, 1.9, 1.9]}, 'ground': {'translation': [0, -2, 0], 'scale': [0.9, 0.9, 0.9]}}})
+write(A / 'items/hollow_crown.json', {'model': {'type': 'minecraft:select', 'property': 'minecraft:display_context',
+                                               'cases': [{'when': ['fixed', 'ground'], 'model': {'type': 'minecraft:model', 'model': NS + 'item/relic/hollow_crown_lying'}}],
+                                               'fallback': {'type': 'minecraft:model', 'model': NS + 'item/relic/hollow_crown'}}})
 relic('empedocles_sandal', "Empedocles' Sandal", "Hot ground doesn't burn you, and fire on you goes out in half the time.", 'He leapt into Etna. The mountain gave back one bronze sandal.')
-relic('blind_eye', 'The Blind Eye', 'Carried, it opens an eye somewhere on you. Each one opens another. They see nothing.', 'It used to be able to look away.')
+relic('blind_eye', 'The Blind Eye', 'Carried, it opens an eye somewhere on you. Each one opens another. They see nothing.', 'It went dark when the wheel fell.')
 relic('page_of_raziel', 'Page of Raziel', 'Use it to read it. Fire will not take it.')
 relic('star_chart', 'Star Chart', 'Read it in the Abyss and it draws what lies within 1,000 blocks on that floor.', 'The stars it was made for have moved.')
 relic('grey_owls_pinion', "Grey Owl's Pinion", 'Snap it, and you fall slowly for 15 seconds.', 'Dropped without a sound.')
-relic('ariadnes_thread', "Ariadne's Thread", 'Sneak and use it on a block to tie it off, or press its key where you stand. The thread leads back there from anywhere on the same floor.', 'It brought one man out of the labyrinth.')
+relic('ariadnes_thread', "Ariadne's Thread", 'Sneak and use it on a block to tie it off, or press its key where you stand. Once tied, sneak and press to move it. The thread leads back there from anywhere on the same floor.', 'It brought one man out of the labyrinth.')
 relic('graeaes_eye', "The Graeae's Eye", 'Unopened chests show through walls within 24 blocks.', 'Three grey sisters shared it, and one of them is still holding out her hand.')
 relic('caught_star', 'The Caught Star', 'Use it, and it flares: everything within 8 blocks burns as if in lava, except you. Three flares. Lava gives one back; a star gives all of them.', 'It still leans toward the others.')
-relic('mazzaroth_astrolabe', 'The Mazzaroth Astrolabe', "Use it in the Abyss, and for a minute its needle points across and up or down to the floor's nearest camp.", 'Canst thou bring forth Mazzaroth in his season?')
+relic('mazzaroth_astrolabe', 'The Mazzaroth Astrolabe', "Use it in the Abyss, and for five minutes its needle points across and up or down to the floor's nearest camp.", 'Canst thou bring forth Mazzaroth in his season?')
 relic('mourners_veil', "Mourner's Veil", 'The undead notice you from half as far.', 'They take you for one of the family.')
-relic('saturns_hourglass', "Saturn's Hourglass", 'Press its key: every mob within 16 blocks is slowed heavily for 10 seconds.', 'The sand falls when he says so.')
+relic('saturns_hourglass', "Saturn's Hourglass", 'Press its key: every mob within 16 blocks is slowed heavily for 10 seconds.', 'The sand falls as slowly as he likes.')
 relic('mothers_tear', "The Mother's Tear", 'Stand still and unhurt for 5 seconds, and you slowly heal.', 'Rachel weeping for her children.')
 relic('heart_scarab', 'The Heart Scarab', 'One more heart. Two can be worn, and both count.', 'O my heart, do not stand up as a witness against me.')
 
@@ -506,16 +525,16 @@ write(D / 'curios/entities/relics.json', {'entities': ['minecraft:player'], 'slo
 PAGES = [
     "In the fourth heaven, pay the king his tenth before you take your nine, and bring him nothing with eyes.",
     "The first crown you find is a husk. I wore it for a year and nothing came of it.\n\nThe true one is where the falling stops.",
-    "A star that swells is about to speak. Put stone between you and it, and count to three before you look again.",
+    "A star swells before it flares. You have two breaths. Stone will not hide you. Get well beyond its light, or be proof against fire.",
     "Among the lamps of the second floor I have never been hunted. Something in that light is still kept.",
-    "In the place of graves the ravens watch you.\n\nWhile they sit, dig if you must. When they rise all together, leave what is in your hands and run.",
+    "In the place of graves the ravens watch you.\n\nWhile they sit, dig if you must. When they rise all together, get outside the fence.",
     "Two coins for the eyes of the dead. Do not spend them on bread. The boatman will take nothing else, and he is the only road down.",
     "The kneeling women will not harm you. But count how many turn their heads.",
     "The wheels were not made cruel. Each was given one gift and told to guard it. Learn the gift by its colour and you will know where not to stand.",
     "There is a floor that is not counted.\n\nMost of what you see there is not there. A chest that will bear your weight is telling the truth.",
-    "He keeps an hourglass at his belt. Turned, it does not stop his enemies. It only makes them wait, as he does.",
-    "There is an eye further down, painted on the wall of a tomb, that sees everything that hides.\n\nWhat it sees, sees you.",
-    "If you find this one last, you have been reading them in the order I wrote them.\n\nGo back up. I did not.",
+    "The rider among the graves keeps an hourglass. Turned, it does not stop his enemies. It only makes them wait, as he does.",
+    "There is an eye further down that sees everything that hides.\n\nWhat it sees, sees you.",
+    "The angel wrote the first of this book. Those he gave it to wrote the rest, and so have I.\n\nGo back up. I did not.",
 ]
 for i, text in enumerate(PAGES):
     names[f'page.darktorch.raziel.{i + 1}'] = text
@@ -530,6 +549,7 @@ names |= {
     'relic.darktorch.chart.camp': 'Camp', 'relic.darktorch.chart.stacks': 'Stacks', 'relic.darktorch.chart.wheel': 'Broken wheel', 'relic.darktorch.chart.remnant': 'Remnant', 'relic.darktorch.chart.arrival': 'The way home',
     'message.darktorch.relic.astrolabe_still': 'The rings turn, and settle on nothing.', 'message.darktorch.relic.chart_blank': 'The chart is blank. It knows no stars here.',
     'message.darktorch.relic.thread_tied': 'The thread is tied off here.', 'message.darktorch.relic.found': '%s has found %s',
+    'message.darktorch.relic.thread_holds': 'The thread is already tied. Sneak to tie it here instead.', 'message.darktorch.relic.released': '%s can be found again',
     'key.category.darktorch.relics': 'Dark Torch: Relics', 'key.darktorch.relic_1': 'Relic power 1', 'key.darktorch.relic_2': 'Relic power 2', 'key.darktorch.relic_3': 'Relic power 3'}
 
 CLAIM = {'modifier': {'type': NS + 'claim_relic'}}
