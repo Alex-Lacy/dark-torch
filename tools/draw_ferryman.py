@@ -12,9 +12,9 @@ PALETTE = {
     "deck": "453f36", "rail": "565348", "hull": "282d2c", "rib": "524d40",
     "post": "514c3b", "strake": "454940", "shaft": "70654b",
     "binding": "887758", "brass": "ba9150", "metal": "453f31", "glass": "fffbd1",
-    "robe": "303939", "mantle": "505954", "hood": "414c4b", "shadow": "191d1c",
-    "wrap": "afa17e", "strip": "80755c", "skin": "ae8765", "blind": "dbc499",
-    "beard": "b8b39a",
+    "robe": "202b2b", "mantle": "394847", "hood": "293637", "shadow": "191d1c",
+    "wrap": "8e907b", "strip": "656d5f", "skin": "858b7b", "blind": "c4bfa3",
+    "veil": "454f48", "coin": "f8ce68",
 }
 skin = Image.new("RGBA", (256, 256))
 glow = Image.new("RGBA", skin.size)
@@ -42,7 +42,7 @@ def paint(material, u, v, w, h, face):
                     value += 12 if y == 0 else -14 if y % 4 == 3 else -y
                 elif x == 0 or y == 0:
                     value += 18
-            elif material in ("robe", "mantle", "hood", "strip", "beard"):
+            elif material in ("robe", "mantle", "hood", "strip", "veil"):
                 fold = (x + (y // 5 if x % 4 == 2 else 0)) % 5
                 value += [-12, -5, 9, 4, 1][fold] + 8 - 19 * y / h
                 if x in (0, w - 1):
@@ -51,16 +51,25 @@ def paint(material, u, v, w, h, face):
                     value += 28 if x % 3 else -11
                 if material == "strip":
                     value += 22 if x == 0 else -24 if y % 4 == 0 else 0
-                if material == "beard" and face == "front" and w == 6 and y == 0 and x in (2, 3):
-                    value = -112
+                # Uneven tide marks and dark seams in saturated linen.
+                if y + (x * 7 % 4) >= h - 2:
+                    value -= 18
+                if material == "veil":
+                    value -= 32 if x % 3 == 1 or y == 1 else 5
+                if material == "hood" and y == h - 1:
+                    value += 23 if x % 3 else -12
             elif material in ("wrap", "binding", "blind"):
-                value += (-34, 13, 0)[(y + x // 5) % 3]
+                value += (-39, 12, -5)[(y + x // 3) % 3]
+                if (x * 7 + y * 5) % 11 < 3:
+                    value -= 25
                 if x == 0:
                     value -= 20
             elif material in ("brass", "metal"):
                 value += 40 if y == 0 or x == 0 else -38 if y == h - 1 else -11
+            elif material == "coin":
+                value += 24 if x == y else -45
             elif material == "skin":
-                value += 18 if x % 2 else -16
+                value += 11 if x % 2 else -24
                 if y == h - 1:
                     value -= 24
             elif material == "glass":
