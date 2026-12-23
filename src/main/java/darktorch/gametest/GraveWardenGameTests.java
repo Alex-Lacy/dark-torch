@@ -41,6 +41,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 /** The Grave Warden's fight, rule by rule. Each test has its own graveyard floor in the sky, at its own height above every other test. */
@@ -50,6 +51,8 @@ final class GraveWardenGameTests {
 
     @SubscribeEvent
     static void onRegister(RegisterGameTestsEvent event) {
+        // Only for the test server: a client can't load tests that live in code, and with them registered it can't open a world.
+        if (!FMLEnvironment.getDist().isDedicatedServer() || !System.getProperty("neoforge.enabledGameTestNamespaces", "").contains(DarkTorchMod.MODID)) return;
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("grave_warden"));
         add(event, env, "arrives_after_the_bell", 1200, GraveWardenGameTests::arrives);
         add(event, env, "shrugs_off_outsiders", 1200, GraveWardenGameTests::immunities);
