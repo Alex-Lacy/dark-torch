@@ -284,7 +284,50 @@ public final class Eleventh extends Mob implements OwnableEntity {
         super.tick();
         noPhysics = false;
         setNoGravity(true);
-        if (level().isClientSide()) sparkle();
+        if (level().isClientSide()) {
+            sparkle();
+            ease();
+        }
+    }
+
+    // ---- the client's body language ----
+
+    /** Slots of the eased numbers the model is posed from. */
+    public static final int RING = 0, SHARD = 1, TIP = 2, LEAN = 3, DROOP = 4, RADIUS = 5, THINKING = 6;
+    private final float[] eased = {0, 0, 0, 0, 0, 9, 0}, easedBefore = eased.clone();
+    private Bubble lastBubble = Bubble.NONE;
+    private ItemStack lastPicture = ItemStack.EMPTY;
+
+    public float eased(int slot, float partial) {
+        return Mth.lerp(partial, easedBefore[slot], eased[slot]);
+    }
+
+    /** The bubble to draw: the last one stays while it shrinks away. */
+    public Bubble lastBubble() { return lastBubble; }
+    public ItemStack lastPicture() { return lastPicture; }
+
+    private void ease() {
+        System.arraycopy(eased, 0, easedBefore, 0, eased.length);
+        Mood m = mood();
+        eased[RING] += switch (m) { case HAPPY -> 0.16f; case SURPRISED, HUNTED -> 0.1f; case SLEEPY -> 0.015f; case ASLEEP, CROSS -> 0f; case SAD -> 0.02f; default -> 0.04f; };
+        if (act() == Act.COUNT) eased[RING] -= 0.04f;
+        towards(SHARD, switch (m) { case CROSS -> -1.75f; case SURPRISED -> 3f; case SAD -> -0.8f; case HAPPY -> 0.6f; default -> 0f; }, m == Mood.SURPRISED ? 0.6f : 0.25f);
+        Vec3 v = position().subtract(xo, yo, zo);
+        float yaw = getYRot() * Mth.DEG_TO_RAD;
+        double ahead = -Mth.sin(yaw) * v.x + Mth.cos(yaw) * v.z, side = -Mth.cos(yaw) * v.x - Mth.sin(yaw) * v.z;
+        towards(TIP, (m == Mood.ASLEEP ? 0.26f : act() == Act.LEAN ? 0.2f : 0f) + (float) Mth.clamp(side, -0.4, 0.4), 0.2f);
+        towards(LEAN, (act() == Act.LEAN ? 0.15f : 0f) + (float) Mth.clamp(ahead * 1.2, -0.4, 0.5), 0.2f);
+        towards(DROOP, switch (m) { case SAD -> 1.2f; case ASLEEP -> 1f; case SLEEPY -> 0.7f; default -> 0f; }, 0.2f);
+        towards(RADIUS, m == Mood.HUNTED ? 7f : 9f, 0.25f);
+        if (bubble() != Bubble.NONE) {
+            lastBubble = bubble();
+            lastPicture = picture();
+        }
+        towards(THINKING, bubble() != Bubble.NONE ? 1f : 0f, 0.45f);
+    }
+
+    private void towards(int slot, float to, float by) {
+        eased[slot] += (to - eased[slot]) * by;
     }
 
     /** Client: a mote of its own colour now and then, more when it is happy. */

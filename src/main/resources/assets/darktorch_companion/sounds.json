@@ -1,0 +1,126 @@
+{
+  "hello": {
+    "subtitle": "subtitles.darktorch.eleventh.hello",
+    "sounds": [
+      "darktorch_companion:hello1",
+      "darktorch_companion:hello2"
+    ]
+  },
+  "curious": {
+    "subtitle": "subtitles.darktorch.eleventh.curious",
+    "sounds": [
+      "darktorch_companion:curious1",
+      "darktorch_companion:curious2",
+      "darktorch_companion:curious3"
+    ]
+  },
+  "yes": {
+    "subtitle": "subtitles.darktorch.eleventh.yes",
+    "sounds": [
+      "darktorch_companion:yes1",
+      "darktorch_companion:yes2"
+    ]
+  },
+  "no": {
+    "subtitle": "subtitles.darktorch.eleventh.no",
+    "sounds": [
+      "darktorch_companion:no1",
+      "darktorch_companion:no2"
+    ]
+  },
+  "happy": {
+    "subtitle": "subtitles.darktorch.eleventh.happy",
+    "sounds": [
+      "darktorch_companion:happy1",
+      "darktorch_companion:happy2"
+    ]
+  },
+  "giggle": {
+    "subtitle": "subtitles.darktorch.eleventh.giggle",
+    "sounds": [
+      "darktorch_companion:giggle1",
+      "darktorch_companion:giggle2"
+    ]
+  },
+  "scared": {
+    "subtitle": "subtitles.darktorch.eleventh.scared",
+    "sounds": [
+      "darktorch_companion:scared1",
+      "darktorch_companion:scared2"
+    ]
+  },
+  "sad": {
+    "subtitle": "subtitles.darktorch.eleventh.sad",
+    "sounds": [
+      "darktorch_companion:sad1",
+      "darktorch_companion:sad2"
+    ]
+  },
+  "cross": {
+    "subtitle": "subtitles.darktorch.eleventh.cross",
+    "sounds": [
+      "darktorch_companion:cross1",
+      "darktorch_companion:cross2"
+    ]
+  },
+  "effort": {
+    "subtitle": "subtitles.darktorch.eleventh.effort",
+    "sounds": [
+      "darktorch_companion:effort1",
+      "darktorch_companion:effort2",
+      "darktorch_companion:effort3"
+    ]
+  },
+  "aha": {
+    "subtitle": "subtitles.darktorch.eleventh.aha",
+    "sounds": [
+      "darktorch_companion:aha1"
+    ]
+  },
+  "sleepy": {
+    "subtitle": "subtitles.darktorch.eleventh.sleepy",
+    "sounds": [
+      "darktorch_companion:sleepy1",
+      "darktorch_companion:sleepy2"
+    ]
+  },
+  "hurt": {
+    "subtitle": "subtitles.darktorch.eleventh.hurt",
+    "sounds": [
+      "darktorch_companion:hurt1",
+      "darktorch_companion:hurt2"
+    ]
+  },
+  "hum": {
+    "subtitle": "subtitles.darktorch.eleventh.hum",
+    "sounds": [
+      "darktorch_companion:hum1",
+      "darktorch_companion:hum2"
+    ]
+  },
+  "knock": {
+    "subtitle": "subtitles.darktorch.eleventh.knock",
+    "sounds": [
+      "darktorch_companion:knock1",
+      "darktorch_companion:knock2"
+    ]
+  },
+  "crack": {
+    "subtitle": "subtitles.darktorch.eleventh.crack",
+    "sounds": [
+      "darktorch_companion:crack1"
+    ]
+  },
+  "hatch": {
+    "subtitle": "subtitles.darktorch.eleventh.hatch",
+    "sounds": [
+      "darktorch_companion:hatch1"
+    ]
+  },
+  "burst": {
+    "subtitle": "subtitles.darktorch.eleventh.burst",
+    "sounds": [
+      "darktorch_companion:burst1"
+    ]
+  }
+}

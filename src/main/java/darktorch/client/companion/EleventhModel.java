@@ -1,0 +1,210 @@
+package darktorch.client.companion;
+
+import darktorch.companion.Eleventh.Act;
+import darktorch.companion.Mood;
+import darktorch.companion.Nature;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.util.Mth;
+
+/**
+ * A soft bright body sitting in the bowl of a broken clay vessel, with a piece of the lid for a hat and ten beads
+ * round it. The body and the lit beads are drawn at full brightness and the clay is not, so the same model is used
+ * twice over: once for each. The texture layout matches tools/draw_eleventh.py.
+ */
+final class EleventhModel extends EntityModel<EleventhRenderer.State> {
+    private static final int BEADS = 10;
+    /** The ring leaves room for one more. */
+    private static final float APART = 30 * Mth.DEG_TO_RAD, FIRST = 45 * Mth.DEG_TO_RAD;
+    private static final float FLOOR = 24;
+
+    private final boolean bright;
+    private final ModelPart all, bowl, body, upper, ring;
+    private final ModelPart[] shards = new ModelPart[Nature.values().length], tops = new ModelPart[Nature.values().length];
+    private final ModelPart[] eyes = new ModelPart[Mood.values().length];
+    private final ModelPart[] clay = new ModelPart[BEADS], lit = new ModelPart[BEADS];
+    private final ModelPart uncounted;
+
+    EleventhModel(ModelPart root, boolean bright) {
+        super(root, RenderTypes::entityCutout);
+        this.bright = bright;
+        all = root.getChild("all");
+        bowl = all.getChild("bowl");
+        body = all.getChild("body");
+        upper = body.getChild("upper");
+        ring = all.getChild("ring");
+        for (Nature n : Nature.values()) {
+            shards[n.ordinal()] = all.getChild("shard_" + n.ordinal());
+            tops[n.ordinal()] = body.getChild("top_" + n.ordinal());
+        }
+        for (Mood m : Mood.values()) eyes[m.ordinal()] = body.getChild("eyes_" + m.ordinal());
+        for (int i = 0; i < BEADS; i++) {
+            clay[i] = ring.getChild("clay_" + i);
+            lit[i] = ring.getChild("lit_" + i);
+        }
+        uncounted = ring.getChild("uncounted");
+    }
+
+    static LayerDefinition create() {
+        MeshDefinition mesh = new MeshDefinition();
+        // Everything hangs from the middle of the body, so it tips and squashes about its own centre.
+        PartDefinition all = mesh.getRoot().addOrReplaceChild("all", CubeListBuilder.create(), PartPose.offset(0, FLOOR - 5, 0));
+        all.addOrReplaceChild("bowl", CubeListBuilder.create()
+                .texOffs(32, 0).addBox(-4, 4, -4, 8, 1, 8)
+                .texOffs(32, 9).addBox(-5, 2, -5, 10, 2, 1)
+                .texOffs(32, 9).addBox(-5, 2, 4, 10, 2, 1)
+                .texOffs(54, 9).addBox(-5, 2, -4, 1, 2, 8)
+                .texOffs(54, 9).addBox(4, 2, -4, 1, 2, 8), PartPose.ZERO);
+
+        PartDefinition body = all.addOrReplaceChild("body", CubeListBuilder.create()
+                .texOffs(0, 0).addBox(-4, -3, -4, 8, 6, 8)
+                .texOffs(0, 14).addBox(-3, 3, -3, 6, 1, 6), PartPose.ZERO);
+        body.addOrReplaceChild("upper", CubeListBuilder.create().texOffs(0, 14).addBox(-3, -4, -3, 6, 1, 6), PartPose.ZERO);
+        // What each nature's light does where the vessel doesn't cover it.
+        for (Nature n : Nature.values()) {
+            CubeListBuilder b = CubeListBuilder.create();
+            switch (n) {
+                case FIERCE -> b.texOffs(88, 22).addBox(-3.5f, -7, 1, 2, 3, 2).texOffs(88, 22).addBox(1.5f, -7, 1, 2, 3, 2);
+                case SHOWOFF -> b.texOffs(96, 22).addBox(-1, -8.5f, 0, 2, 5, 4);
+                case DREAMY -> b.texOffs(88, 22).addBox(-5, -1, 1, 2, 3, 2);
+                default -> {}
+            }
+            body.addOrReplaceChild("top_" + n.ordinal(), b, PartPose.ZERO);
+        }
+        for (Mood m : Mood.values())
+            body.addOrReplaceChild("eyes_" + m.ordinal(), CubeListBuilder.create().texOffs(m.ordinal() * 16, 36).addBox(-4, -2, 0, 8, 4, 0), PartPose.offset(0, 0, -4.05f));
+
+        for (Nature n : Nature.values()) {
+            CubeListBuilder b = CubeListBuilder.create();
+            float tilt = 8, side = 0;
+            switch (n) {
+                case KIND -> b.texOffs(64, 0).addBox(-4, -5, -4, 8, 1, 8).texOffs(24, 14).addBox(-3, -6, -3, 6, 1, 6);
+                case FIERCE -> b.texOffs(64, 0).addBox(-4, -5, -4, 8, 1, 8).texOffs(40, 22).addBox(-5, -8, -4.5f, 2, 4, 2).texOffs(40, 22).mirror().addBox(3, -8, -4.5f, 2, 4, 2).mirror(false);
+                case STUBBORN -> {
+                    b.texOffs(0, 22).addBox(-5, -6, -5, 10, 2, 10);
+                    tilt = 3;
+                }
+                case SHOWOFF -> b.texOffs(64, 0).addBox(-4, -5, -4, 8, 1, 8).texOffs(48, 22).addBox(-1, -10, -3, 2, 5, 6);
+                case DREAMY -> {
+                    b.texOffs(64, 0).addBox(-3, -5, -4, 8, 1, 8).texOffs(24, 14).addBox(0, -6, -3, 6, 1, 6);
+                    side = 16;
+                }
+            }
+            b.texOffs(72, 9).addBox(-5, -5, -5, 10, 3, 1);
+            b.texOffs(94, 9).addBox(-5, -5, -4, 1, 3, 4);
+            b.texOffs(94, 9).addBox(4, -5, -4, 1, 3, 4);
+            all.addOrReplaceChild("shard_" + n.ordinal(), b, PartPose.rotation(-tilt * Mth.DEG_TO_RAD, 0, side * Mth.DEG_TO_RAD));
+        }
+
+        PartDefinition ring = all.addOrReplaceChild("ring", CubeListBuilder.create(), PartPose.offset(0, 1, 0));
+        CubeDeformation smaller = new CubeDeformation(-0.25f);
+        for (int i = 0; i < BEADS; i++) {
+            ring.addOrReplaceChild("clay_" + i, CubeListBuilder.create().texOffs(64, 22).addBox(-1, -1, -1, 2, 2, 2, smaller), PartPose.ZERO);
+            ring.addOrReplaceChild("lit_" + i, CubeListBuilder.create().texOffs(72, 22).addBox(-1, -1, -1, 2, 2, 2), PartPose.ZERO);
+        }
+        ring.addOrReplaceChild("uncounted", CubeListBuilder.create().texOffs(80, 22).addBox(-1, -1, -1, 2, 2, 2), PartPose.ZERO);
+        return LayerDefinition.create(mesh, 128, 64);
+    }
+
+    @Override
+    public void setupAnim(EleventhRenderer.State s) {
+        super.setupAnim(s);
+        float t = s.ageInTicks, act = s.actAge;
+        Mood face = s.mood;
+        // It blinks, like anything alive.
+        boolean blink = (face == Mood.CALM || face == Mood.HUNTED) && (int) (t + s.offset) % 83 < 4;
+        for (Mood m : Mood.values()) eyes[m.ordinal()].visible = bright && m == (blink ? Mood.ASLEEP : face);
+
+        bowl.visible = !bright;
+        body.visible = bright;
+        upper.visible = s.shard > -1;
+        for (int i = 0; i < shards.length; i++) {
+            shards[i].visible = !bright && i == s.nature.ordinal();
+            tops[i].visible = i == s.nature.ordinal();
+        }
+        ModelPart shard = shards[s.nature.ordinal()];
+        shard.y -= s.shard;
+
+        all.xRot += s.xRot * Mth.DEG_TO_RAD + s.lean;
+        all.zRot += s.tip;
+        body.y += s.droop;
+        float breathe = 1 + 0.02f * Mth.sin(t * 0.09f + s.offset);
+        body.yScale *= breathe;
+        body.xScale *= 2 - breathe;
+        body.zScale *= 2 - breathe;
+
+        float radius = s.radius, scale = 1;
+        switch (s.act) {
+            case SPIN -> {
+                float k = Mth.clamp(act / 16f, 0, 1);
+                all.yRot += Mth.TWO_PI * (k * k * (3 - 2 * k));
+                shard.y -= 1.5f * Mth.sin(k * Mth.PI);
+            }
+            case DANCE -> {
+                all.zRot += 0.35f * Mth.sin(act * 0.3f);
+                shard.y -= 1.6f * Math.abs(Mth.sin(act * 0.3f));
+            }
+            case YES -> all.xRot += 0.35f * Mth.sin(act * 0.7f) * Math.max(0, 1 - act / 18f);
+            case NO -> all.yRot += 0.6f * Mth.sin(act * 0.9f) * Math.max(0, 1 - act / 22f);
+            case WORK -> all.xRot += 0.25f * Math.abs(Mth.sin(act * 0.45f));
+            case HATCH -> {
+                // A light first, then the pieces close round it, then the beads.
+                scale = Mth.clamp(act / 14f, 0.05f, 1);
+                float pieces = 1 - Mth.clamp((act - 8) / 16f, 0, 1);
+                shard.y -= 9 * pieces;
+                bowl.y += 7 * pieces;
+                radius = Math.max(0.01f, radius * Mth.clamp((act - 44) / 14f, 0, 1));
+            }
+            case BURST -> {
+                float k = Mth.clamp(act / 8f, 0, 1);
+                scale = 1 + 0.7f * Mth.sin(k * Mth.PI);
+                shard.y -= 7 * Mth.sin(Mth.clamp(act / 20f, 0, 1) * Mth.PI);
+                radius *= 1 + 1.4f * Mth.sin(Mth.clamp(act / 20f, 0, 1) * Mth.PI);
+            }
+            case FADE -> {
+                float k = Mth.clamp((act - 60) / 30f, 0, 1);
+                scale = 1 - 0.85f * k;
+                radius *= 1 - 0.7f * k;
+            }
+            default -> {}
+        }
+        all.xScale *= scale;
+        all.yScale *= scale;
+        all.zScale *= scale;
+        if (s.mood == Mood.HUNTED) all.x += 0.25f * Mth.sin(t * 2.1f);
+
+        ring.xRot += 20 * Mth.DEG_TO_RAD;
+        // Fading, it loses them one at a time.
+        int gone = s.act == Act.FADE ? (int) Mth.clamp(act / 6f, 0, 10) : 0;
+        int counting = s.act == Act.COUNT ? (int) (act / 8f) : -1;
+        for (int i = 0; i < BEADS; i++) {
+            boolean on = i < s.beads - gone;
+            lit[i].visible = bright && on;
+            clay[i].visible = !bright && !on;
+            place(lit[i], i, s.ring, radius, s.mood == Mood.SAD);
+            place(clay[i], i, s.ring, radius, s.mood == Mood.SAD);
+            if (i == counting) {
+                lit[i].y -= 1.5f;
+                clay[i].y -= 1.5f;
+                lit[i].xScale = lit[i].yScale = lit[i].zScale = clay[i].xScale = clay[i].yScale = clay[i].zScale = 1.5f;
+            }
+        }
+        uncounted.visible = bright && s.beads > BEADS;
+        // Halfway across the gap.
+        float a = s.ring + FIRST + 10.5f * APART;
+        uncounted.setPos(radius * Mth.sin(a), 0.4f * Mth.sin(t * 0.05f), -radius * Mth.cos(a));
+    }
+
+    private void place(ModelPart bead, int i, float turn, float radius, boolean sag) {
+        float a = turn + FIRST + i * APART;
+        bead.setPos(radius * Mth.sin(a), sag ? 2 : 0, -radius * Mth.cos(a));
+        bead.yRot = -a;
+    }
+}
