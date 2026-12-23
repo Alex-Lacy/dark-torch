@@ -9,6 +9,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -204,10 +205,20 @@ final class RazielScreen extends Screen {
             showNotice(true);
             return true;
         }
-        if (super.mouseClicked(e, twice)) return true;
         // A click on the page skips the glyphs.
-        for (Page p : pages) p.settle();
+        if (!super.mouseClicked(e, twice)) for (Page p : pages) p.settle();
+        // Whatever was clicked, what you type next goes in the box.
+        if (!view.notice()) setFocused(box);
         return true;
+    }
+
+    @Override
+    public boolean charTyped(CharacterEvent e) {
+        if (view.notice() && !notice) {
+            showNotice(true);
+            return true;
+        }
+        return super.charTyped(e);
     }
 
     @Override

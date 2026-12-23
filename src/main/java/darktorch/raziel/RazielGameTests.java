@@ -84,7 +84,8 @@ final class RazielGameTests {
     }
 
     static void register(IEventBus modBus) {
-        if (!List.of(System.getProperty("neoforge.enabledGameTestNamespaces", "").split(",")).contains(DarkTorchMod.MODID)) return;
+        // A client that knows of tests registered in code can't join its own world, so only on a server.
+        if (!net.neoforged.fml.loading.FMLEnvironment.getDist().isDedicatedServer() || !List.of(System.getProperty("neoforge.enabledGameTestNamespaces", "").split(",")).contains(DarkTorchMod.MODID)) return;
         TYPES.register("raziel", () -> Instance.CODEC);
         TYPES.register(modBus);
         modBus.addListener(RegisterGameTestsEvent.class, event -> {

@@ -112,14 +112,14 @@ final class RazielRenderer implements BlockEntityRenderer<RazielBlockEntity, Raz
         var type = s.glow > 0.02f ? RenderTypes.entityTranslucentEmissive(EYE) : RenderTypes.entityCutout(EYE);
         collector.submitCustomGeometry(pose, type, (p, vc) -> {
             for (int side = 1; side >= -1; side -= 2) {
-                // The back of the eye looks the same, so it is an eye from everywhere.
+                // It narrows whole, so half shut it still has its lids. The back looks the same, so it is an eye from everywhere.
                 Quaternionf q = side == 1 ? look : new Quaternionf(look).rotateY(Mth.PI);
-                float h = EYE_HALF * open, cut = 0.5f - 0.5f * open;
+                float h = EYE_HALF * open;
                 quad(p, vc, q, new Vector3f(-EYE_HALF, -h, 0.01f), new Vector3f(EYE_HALF, -h, 0.01f), new Vector3f(EYE_HALF, h, 0.01f), new Vector3f(-EYE_HALF, h, 0.01f),
-                        0f, 0.5f, 1 - cut, cut, lid, light);
+                        0f, 0.5f, 1f, 0f, lid, light);
                 if (s.open < 0.2f) continue;
                 float w = EYE_HALF * s.pupil;
-                quad(p, vc, q, new Vector3f(-w, -h, 0.02f), new Vector3f(w, -h, 0.02f), new Vector3f(w, h, 0.02f), new Vector3f(-w, h, 0.02f), 0.5f, 1f, 1 - cut, cut, lid, light);
+                quad(p, vc, q, new Vector3f(-w, -h, 0.02f), new Vector3f(w, -h, 0.02f), new Vector3f(w, h, 0.02f), new Vector3f(-w, h, 0.02f), 0.5f, 1f, 1f, 0f, lid, light);
             }
         });
         pose.popPose();
