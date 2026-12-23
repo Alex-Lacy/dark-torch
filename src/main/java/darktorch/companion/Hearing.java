@@ -1,0 +1,120 @@
+package darktorch.companion;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Predicate;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.state.BlockState;
+
+/** What the Eleventh makes of a line of chat: the names of things, and about a dozen words. No AI, only a word list. */
+final class Hearing {
+    private Hearing() {}
+
+    enum Word { COME, STAY, STOP, GOOD, SORRY, BAD, DANCE, SLEEP, LOOK }
+
+    /** A thing somebody wants: the skill that gets it (null if none does), what to look for, and its picture. */
+    record Want(Skill skill, Predicate<BlockState> blocks, Item picture) {}
+
+    /** What was heard. {@code asked} is true when the line wants something, not only mentions it. */
+    record Heard(Set<Word> words, Want want, boolean asked, boolean empty) {}
+
+    private static final Map<String, Word> WORDS = new HashMap<>();
+    private static final Set<String> ASKING = Set.of("need", "want", "get", "some", "find", "fetch", "bring", "chop", "mine", "dig", "harvest", "grab", "collect", "gather",
+            "where", "please", "pls", "more", "light", "help");
+
+    private static void words(Word w, String... all) {
+        for (String s : all) WORDS.put(s, w);
+    }
+
+    static {
+        words(Word.COME, "come", "here", "follow", "heel");
+        words(Word.STAY, "stay", "wait");
+        words(Word.STOP, "stop", "enough", "leave", "drop");
+        words(Word.GOOD, "good", "thanks", "thank", "thx", "ty", "nice", "great", "love", "cute", "clever", "awesome", "yay", "bravo");
+        words(Word.SORRY, "sorry", "apologise", "apologize");
+        words(Word.BAD, "bad", "stupid", "dumb", "useless", "annoying", "idiot", "ugly", "hate");
+        words(Word.DANCE, "dance", "party", "spin");
+        words(Word.SLEEP, "sleep", "nap", "bed", "goodnight");
+        words(Word.LOOK, "look", "watch", "see");
+    }
+
+    private static Map<String, Want> things;
+
+    /** Every block and item by its plain name ("dark oak log"), worked out once from the registries. */
+    private static Map<String, Want> things() {
+        if (things != null) return things;
+        Map<String, Want> m = new HashMap<>();
+        for (Item item : BuiltInRegistries.ITEM) if (item != Items.AIR) m.put(BuiltInRegistries.ITEM.getKey(item).getPath().replace('_', ' '), new Want(null, null, item));
+        for (Block b : BuiltInRegistries.BLOCK) {
+            BlockState s = b.defaultBlockState();
+            String path = Work.path(b);
+            if (s.is(BlockTags.LOGS) && path.endsWith("_log") && !path.startsWith("stripped")) {
+                String kind = path.substring(0, path.length() - 4).replace('_', ' ');
+                Want w = new Want(Skill.CHOP, x -> x.is(b), b.asItem());
+                for (String tail : new String[] {"", " log", " wood", " tree"}) m.put(kind + tail, w);
+            } else if (Work.ore(s)) {
+                String kind = path.replace("deepslate_", "").replace("nether_", "").replace("_ore", "").replace('_', ' ');
+                Want w = new Want(Skill.DIG, x -> Work.ore(x) && Work.path(x.getBlock()).contains(kind.replace(' ', '_')), b.asItem());
+                m.put(kind + " ore", w);
+                if (!path.contains("deepslate")) m.put(kind, w);
+            } else if (b instanceof CropBlock) {
+                String kind = path.replace('_', ' ');
+                Want w = new Want(Skill.HARVEST, x -> x.is(b) && Work.ripe(x), b.asItem());
+                m.put(kind, w);
+                m.put(singular(kind), w);
+            }
+        }
+        Want wood = new Want(Skill.CHOP, x -> x.is(BlockTags.LOGS), Items.OAK_LOG);
+        for (String s : new String[] {"wood", "log", "tree"}) m.put(s, wood);
+        Want ore = new Want(Skill.DIG, Work::common, Items.RAW_IRON);
+        for (String s : new String[] {"ore", "metal"}) m.put(s, ore);
+        Want food = new Want(Skill.HARVEST, Work::ripe, Items.WHEAT);
+        for (String s : new String[] {"crop", "farm", "harvest"}) m.put(s, food);
+        Want light = new Want(Skill.LIGHT, BlockState::canBeReplaced, Items.TORCH);
+        for (String s : new String[] {"torch", "light", "dark"}) m.put(s, light);
+        // Plain words that happen to be item names, and would have it perk up at every other sentence.
+        for (String s : new String[] {"bow", "map", "lead", "book", "bed", "saddle", "stick", "bone", "string", "paper", "bowl", "clock", "brush"}) m.remove(s);
+        return things = m;
+    }
+
+    static String singular(String w) {
+        if (w.endsWith("oes")) return w.substring(0, w.length() - 2);
+        if (w.endsWith("ches")) return w.substring(0, w.length() - 2);
+        return w.length() > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.substring(0, w.length() - 1) : w;
+    }
+
+    static List<String> split(String line) {
+        String plain = line.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N} ]", " ").strip();
+        return plain.isEmpty() ? List.of() : List.of(plain.split("\\s+"));
+    }
+
+    static Heard hear(List<String> line) {
+        Set<Word> words = new HashSet<>();
+        boolean asked = false;
+        for (String w : line) {
+            if (WORDS.containsKey(w)) words.add(WORDS.get(w));
+            if (ASKING.contains(w)) asked = true;
+        }
+        // The longest name wins, so "dark oak wood" is not "oak wood", and that is not "wood".
+        Want want = null;
+        search:
+        for (int n = Math.min(4, line.size()); n > 0; n--) {
+            for (int i = 0; i + n <= line.size(); i++) {
+                String phrase = String.join(" ", line.subList(i, i + n));
+                want = things().get(phrase);
+                if (want == null) want = things().get(singular(phrase));
+                if (want != null) break search;
+            }
+        }
+        return new Heard(words, want, asked, words.isEmpty() && want == null);
+    }
+}

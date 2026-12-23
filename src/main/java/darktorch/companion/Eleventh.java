@@ -1,0 +1,1490 @@
+package darktorch.companion;
+
+import darktorch.companion.Companion.Vessel;
+import darktorch.companion.Companion.Voice;
+import darktorch.darkness.DarknessField;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityReference;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.NeutralMob;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.JukeboxBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * The Eleventh's body, and the plain code that decides what it does next. Its mind is kept elsewhere ({@link Mind});
+ * the body is never saved, and is called out again beside its owner whenever it is needed.
+ *
+ * <p>Each tick, in order: is its owner hunted, is it cross, is it in the middle of something, and only then, what
+ * does it feel like doing. Being cross stops work and play but never the first of those.
+ */
+public final class Eleventh extends Mob implements OwnableEntity {
+    public static final double HEALTH = 16;
+    static final int REST = 3600, BURST_COOLDOWN = 6000, BURST_LASTS = 120;
+    static final double BURST_REACH = 8, WATCHES_FROM = 12, SENSES = 24;
+    private static final int PRAISE_WINDOW = 200, SPEAKS_EVERY = 12000;
+
+    /** What its body is doing, for the client to act out. */
+    public enum Act { NONE, SPIN, LEAN, DANCE, COUNT, HATCH, YES, NO, BURST, TURNED, WORK, FADE }
+
+    private enum Doing { FOLLOW, HATCH, WATCH, JOB, DELIVER, CHASE, PEER, DANCE, NAP, COUNT, REMEMBER, HUNTED, FIGHT, BURST, SULK, STAY, VISIT, POINT, FADE, PAUSE }
+
+    private static final EntityDataAccessor<Integer> NATURE = SynchedEntityData.defineId(Eleventh.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> MOOD = SynchedEntityData.defineId(Eleventh.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> BUBBLE = SynchedEntityData.defineId(Eleventh.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<ItemStack> PICTURE = SynchedEntityData.defineId(Eleventh.class, EntityDataSerializers.ITEM_STACK);
+    private static final EntityDataAccessor<Integer> BEADS = SynchedEntityData.defineId(Eleventh.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> ACT = SynchedEntityData.defineId(Eleventh.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<ItemStack> CARRIED = SynchedEntityData.defineId(Eleventh.class, EntityDataSerializers.ITEM_STACK);
+
+    /** The tick the client first saw the present act, so it plays from its start. */
+    public int actSince;
+
+    private @Nullable UUID owner, vessel;
+    private Mind mind = new Mind();
+
+    private Doing doing = Doing.FOLLOW;
+    private int ticks, bubbleTicks, moodTicks, idleIn = 200, quietFor;
+    private Mood passing = Mood.CALM;
+    private @Nullable Vec3 going, looking;
+    private double speed = 0.3;
+    private int blockedFor;
+    private boolean ghost;
+
+    private Work.@Nullable Search search;
+    private boolean askedFor;
+    private List<BlockPos> job = List.of();
+    private int jobAt, jobWork, tiredness, noneFor;
+    private @Nullable Skill jobSkill;
+    private Item jobPicture = Items.AIR;
+    private final List<ItemStack> carrying = new ArrayList<>();
+    private @Nullable ItemEntity chasing;
+    private @Nullable Entity subject;
+    private @Nullable Vec3 spot;
+    private boolean placing;
+
+    private Skill lastDid;
+    private long lastDidAt = -PRAISE_WINDOW, pettedAt = -1200, ownerStillSince, struckAt = -200;
+    private Vec3 ownerWas = Vec3.ZERO;
+    private int forgets;
+    private long forgetAskedAt;
+    private final Set<UUID> blinded = new HashSet<>();
+    private long blindUntil;
+    private int hitIn, hunterSeen;
+
+    public Eleventh(EntityType<? extends Eleventh> type, Level level) {
+        super(type, level);
+        setNoGravity(true);
+        setPersistenceRequired();
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder b) {
+        super.defineSynchedData(b);
+        b.define(NATURE, 0);
+        b.define(MOOD, 0);
+        b.define(BUBBLE, 0);
+        b.define(PICTURE, ItemStack.EMPTY);
+        b.define(BEADS, 0);
+        b.define(ACT, 0);
+        b.define(CARRIED, ItemStack.EMPTY);
+    }
+
+    // ---- what the client reads ----
+
+    public Nature nature() { return Nature.byId(entityData.get(NATURE)); }
+    public Mood mood() { return Mood.byId(entityData.get(MOOD)); }
+    public Bubble bubble() { return Bubble.byId(entityData.get(BUBBLE)); }
+    public ItemStack picture() { return entityData.get(PICTURE); }
+    /** Lit beads, 0 to 10; 11 is the one nobody counted. */
+    public int beads() { return entityData.get(BEADS); }
+    public Act act() { return Act.values()[Mth.clamp(entityData.get(ACT), 0, Act.values().length - 1)]; }
+    public ItemStack carried() { return entityData.get(CARRIED); }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (ACT.equals(key)) actSince = tickCount;
+    }
+
+    // ---- who it belongs to ----
+
+    Mind mind() { return mind; }
+
+    boolean isOwner(Entity e) { return e.getUUID().equals(owner); }
+
+    @Override
+    public @Nullable EntityReference<LivingEntity> getOwnerReference() {
+        return owner == null ? null : EntityReference.of(owner);
+    }
+
+    private @Nullable ServerPlayer owner() {
+        return owner != null && level() instanceof ServerLevel l && l.getServer().getPlayerList().getPlayer(owner) instanceof ServerPlayer p && p.level() == l && p.isAlive() ? p : null;
+    }
+
+    void wake(ServerPlayer who, UUID relic, Mind m, boolean hatching) {
+        owner = who.getUUID();
+        vessel = relic;
+        mind = m;
+        entityData.set(NATURE, m.nature.ordinal());
+        beadsNow();
+        if (!m.name.isEmpty()) setCustomName(Component.literal(m.name));
+        ownerStillSince = level().getGameTime();
+        face(who.getEyePosition(), 360);
+        if (hatching) {
+            begin(Doing.HATCH);
+            act(Act.HATCH);
+            mood(Mood.ASLEEP);
+        } else {
+            begin(Doing.FOLLOW);
+            say(Voice.KNOCK);
+            feel(mind.sulking ? Mood.CROSS : Mood.HAPPY, 40);
+            burstOfLight(8);
+        }
+    }
+
+    /** Back into the relic. Whatever it was carrying is left with its owner, or where it was. */
+    void goHome() {
+        if (level() instanceof ServerLevel l && !isRemoved()) {
+            l.sendParticles(new DustParticleOptions(mind.nature.colour, 1f), getX(), getY() + 0.3, getZ(), 12, 0.15, 0.15, 0.15, 0.02);
+            discard();
+        }
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (level() instanceof ServerLevel l && !isRemoved()) {
+            ServerPlayer p = owner();
+            for (ItemStack s : carrying) {
+                Vec3 at = p != null ? p.position() : position();
+                if (!s.isEmpty()) l.addFreshEntity(new ItemEntity(l, at.x, at.y + 0.2, at.z, s));
+            }
+            carrying.clear();
+            if (jobSkill != null && jobAt < job.size()) l.destroyBlockProgress(getId(), job.get(jobAt), -1);
+            if (vessel != null) CompanionEvents.gone(vessel, this);
+        }
+        super.remove(reason);
+    }
+
+    // ---- showing things ----
+
+    private void mood(Mood m) {
+        if (entityData.get(MOOD) != m.ordinal()) entityData.set(MOOD, m.ordinal());
+    }
+
+    /** Wears a face for a while, whatever it is doing. */
+    private void feel(Mood m, int forTicks) {
+        passing = m;
+        moodTicks = forTicks;
+        mood(m);
+    }
+
+    private void act(Act a) {
+        if (entityData.get(ACT) != a.ordinal()) entityData.set(ACT, a.ordinal());
+    }
+
+    private void think(Bubble b, int forTicks) {
+        think(b, Items.AIR, forTicks);
+    }
+
+    private void think(Bubble b, Item picture, int forTicks) {
+        entityData.set(PICTURE, picture == Items.AIR ? ItemStack.EMPTY : new ItemStack(picture));
+        entityData.set(BUBBLE, b.ordinal());
+        bubbleTicks = forTicks;
+    }
+
+    private void say(Voice v) {
+        say(v, 0.7f);
+    }
+
+    private void say(Voice v, float volume) {
+        boolean own = v.ordinal() < Voice.KNOCK.ordinal();
+        float pitch = own ? mind.nature.pitch * (0.95f + random.nextFloat() * 0.1f) : 1f;
+        level().playSound(null, getX(), getY(), getZ(), Companion.sound(v), SoundSource.NEUTRAL, volume, pitch);
+        quietFor = 0;
+    }
+
+    private void burstOfLight(int n) {
+        if (level() instanceof ServerLevel l) l.sendParticles(new DustParticleOptions(mind.nature.colour, 0.9f), getX(), getY() + 0.3, getZ(), n, 0.25, 0.2, 0.25, 0.02);
+    }
+
+    private void beadsNow() {
+        int lit = owner == null ? 0 : Mth.clamp((mind.friendship(owner, owner) + 5) / 10, 0, 10);
+        // Asleep on its best friend's head, and only then, there is one more.
+        if (lit == 10 && doing == Doing.NAP && ticks > 60) lit = 11;
+        if (entityData.get(BEADS) != lit) entityData.set(BEADS, lit);
+    }
+
+    private void refresh() {
+        if (level() instanceof ServerLevel l) Minds.of(l.getServer()).setDirty();
+        beadsNow();
+    }
+
+    private void begin(Doing d) {
+        doing = d;
+        ticks = 0;
+        going = null;
+        looking = null;
+        spot = null;
+        if (d != Doing.HATCH) act(Act.NONE);
+    }
+
+    // ---- moving ----
+
+    @Override
+    public void travel(Vec3 input) {
+        move(MoverType.SELF, getDeltaMovement());
+        setDeltaMovement(getDeltaMovement().scale(0.82));
+    }
+
+    @Override
+    public void tick() {
+        // It slips through a wall only when it has been stuck behind one for a while.
+        noPhysics = ghost;
+        super.tick();
+        noPhysics = false;
+        setNoGravity(true);
+        if (level().isClientSide()) sparkle();
+    }
+
+    /** Client: a mote of its own colour now and then, more when it is happy. */
+    private void sparkle() {
+        if (random.nextInt(mood() == Mood.HAPPY ? 6 : 24) != 0 || mood() == Mood.ASLEEP) return;
+        level().addParticle(new DustParticleOptions(nature().colour, 0.5f), getX() + (random.nextDouble() - 0.5) * 0.7, getY() + random.nextDouble() * 0.6, getZ() + (random.nextDouble() - 0.5) * 0.7, 0, 0.01, 0);
+    }
+
+    private void steer() {
+        if (going == null) return;
+        Vec3 d = going.subtract(position());
+        double far = d.length();
+        if (far > 0.05) {
+            // Eases in over the last block and a half, so it arrives rather than stops.
+            double want = Math.min(speed, far * 0.22);
+            setDeltaMovement(getDeltaMovement().lerp(d.scale(want / far), 0.35));
+        }
+        if (ghost) {
+            if (far < 0.6 || level().noCollision(this) && blockedFor-- <= 0) ghost = false;
+        } else if (far > 1.2 && getDeltaMovement().length() < 0.06 || horizontalCollision && far > 1.2) {
+            if (++blockedFor > 15) {
+                ghost = true;
+                blockedFor = 10;
+            }
+        } else blockedFor = Math.max(0, blockedFor - 1);
+    }
+
+    private void face(Vec3 at, float most) {
+        double dx = at.x - getX(), dy = at.y - getEyeY(), dz = at.z - getZ();
+        float yaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90f;
+        float pitch = (float) -(Mth.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * Mth.RAD_TO_DEG);
+        setYRot(Mth.approachDegrees(getYRot(), yaw, most));
+        yBodyRot = yHeadRot = getYRot();
+        setXRot(Mth.approachDegrees(getXRot(), Mth.clamp(pitch, -50, 50), most));
+    }
+
+    /** Its place: ahead of the owner's shoulder and off to the side, in view but out of the crosshair. */
+    private Vec3 beside(ServerPlayer p, double ahead, double side, double up) {
+        float yaw = p.getYRot() * Mth.DEG_TO_RAD;
+        Vec3 f = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw)), r = new Vec3(-f.z, 0, f.x);
+        double bob = Math.sin(tickCount * 0.09) * 0.07;
+        return p.position().add(f.scale(ahead)).add(r.scale(side)).add(0, up + bob, 0);
+    }
+
+    // ---- each tick ----
+
+    @Override
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
+        ServerPlayer p = owner();
+        if (p == null || p.isSpectator() || tickCount % 20 == 0 && !stillWorn(p)) {
+            goHome();
+            return;
+        }
+        if (doing != Doing.FADE && distanceToSqr(p) > 48 * 48) {
+            // Left far behind: it is simply there again, as it would be if called out anew.
+            snapTo(beside(p, 0.6, 1.2, 1.3));
+            stopJob();
+            begin(Doing.FOLLOW);
+        }
+        ticks++;
+        quietFor++;
+        if (bubbleTicks > 0 && --bubbleTicks == 0) think(Bubble.NONE, 0);
+        if (moodTicks > 0) moodTicks--;
+        if (tickCount % 100 == 0) refresh();
+        if (p.position().distanceToSqr(ownerWas) > 0.04) {
+            ownerWas = p.position();
+            ownerStillSince = level.getGameTime();
+        }
+        renamed(p);
+        if (tickCount % 10 == 0) danger(level, p);
+        live(level, p);
+        if (moodTicks == 0) mood(face());
+        if (looking != null) face(looking, 18);
+        steer();
+    }
+
+    private boolean stillWorn(ServerPlayer p) {
+        Vessel v = Companion.equipped(p).get(Companion.VESSEL.get());
+        return v != null && v.id().equals(vessel) && CompanionEvents.body(vessel) == this;
+    }
+
+    /** The face that goes with what it is doing, when nothing else has just happened. */
+    private Mood face() {
+        return switch (doing) {
+            case HUNTED, FIGHT, BURST -> Mood.HUNTED;
+            case SULK -> Mood.CROSS;
+            case NAP -> ticks > 30 ? Mood.ASLEEP : Mood.SLEEPY;
+            case DANCE -> Mood.HAPPY;
+            case FADE -> Mood.SAD;
+            default -> tiredness > 0 && doing == Doing.FOLLOW && tiredness > 1200 ? Mood.SLEEPY : Mood.CALM;
+        };
+    }
+
+    private void live(ServerLevel level, ServerPlayer p) {
+        if (tiredness > 0) tiredness--;
+        speed = 0.34;
+        switch (doing) {
+            case HATCH -> hatch(p);
+            case HUNTED -> hunted(level, p);
+            case FIGHT -> fight(level, p);
+            case BURST -> spent(p);
+            case SULK -> sulk(p);
+            case WATCH -> watch(p);
+            case JOB -> work(level, p);
+            case DELIVER -> deliver(level, p);
+            case CHASE -> chase(level, p);
+            case PEER -> peer(p);
+            case POINT -> point(p);
+            case DANCE -> dance(p);
+            case NAP -> nap(p);
+            case COUNT -> count(p);
+            case REMEMBER -> remember(level, p);
+            case PAUSE -> pause(p);
+            case STAY -> stay(p);
+            case VISIT -> visit(p);
+            case FADE -> fading();
+            case FOLLOW -> follow(level, p);
+        }
+    }
+
+    // ---- hatching ----
+
+    private void hatch(ServerPlayer p) {
+        looking = p.getEyePosition();
+        going = p.getEyePosition().add(p.getLookAngle().multiply(1, 0, 1).normalize().scale(2.2)).add(0, -0.35, 0);
+        speed = 0.12;
+        switch (ticks) {
+            case 30 -> feel(Mood.SLEEPY, 14);
+            case 44 -> {
+                feel(Mood.SURPRISED, 34);
+                think(Bubble.BANG, 24);
+                say(Voice.AHA);
+            }
+            case 72 -> {
+                feel(Mood.HAPPY, 60);
+                think(Bubble.HEART, 40);
+                say(Voice.HELLO);
+                act(Act.SPIN);
+                burstOfLight(16);
+            }
+            case 110 -> {
+                if (mind.before != Items.AIR) begin(Doing.PAUSE);
+                else begin(Doing.FOLLOW);
+                idleIn = 160;
+            }
+            default -> {}
+        }
+    }
+
+    /** Something it never saw comes to mind, and it doesn't know why. */
+    private void pause(ServerPlayer p) {
+        going = beside(p, 1.6, 0.6, 1.2);
+        if (ticks == 20) {
+            feel(Mood.SAD, 60);
+            think(Bubble.ITEM_WHAT, mind.before, 60);
+            say(Voice.CURIOUS);
+        }
+        if (ticks > 90) {
+            mind.before = Items.AIR;
+            refresh();
+            begin(Doing.FOLLOW);
+        }
+    }
+
+    // ---- danger: its best use, and never a matter of mood ----
+
+    private @Nullable Mob hunter(ServerLevel level, ServerPlayer p, double reach) {
+        Mob best = null;
+        for (Mob m : level.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(reach), m -> m instanceof Enemy && m.isAlive() && m.getTarget() == p))
+            if (best == null || m.distanceToSqr(p) < best.distanceToSqr(p)) best = m;
+        return best;
+    }
+
+    private void danger(ServerLevel level, ServerPlayer p) {
+        if (doing == Doing.HATCH || doing == Doing.BURST || doing == Doing.FADE) return;
+        long now = level.getGameTime();
+        Mob near = hunter(level, p, SENSES);
+        if (near != null && p.getHealth() <= 6 && now >= mind.flashAt && near.distanceToSqr(p) <= BURST_REACH * BURST_REACH) {
+            burst(level, p);
+            return;
+        }
+        if (near == null) {
+            if ((doing == Doing.HUNTED || doing == Doing.FIGHT) && ++hunterSeen > 3) {
+                begin(Doing.FOLLOW);
+                feel(Mood.HAPPY, 30);
+                say(Voice.YES);
+            }
+            return;
+        }
+        hunterSeen = 0;
+        subject = near;
+        // Getting knocked out teaches it to keep its distance while its own health is low.
+        double brave = 4 + 3 * Math.min(3, mind.knockouts);
+        boolean fighting = p.getLastHurtMob() == near && p.tickCount - p.getLastHurtMobTimestamp() < 100 || p.getLastHurtByMob() == near;
+        boolean wants = mind.knows(Skill.FIGHT) && mind.liking[Skill.FIGHT.ordinal()] > -3 && fighting && getHealth() > brave;
+        Doing next = wants ? Doing.FIGHT : Doing.HUNTED;
+        if (doing != next) {
+            boolean fresh = doing != Doing.HUNTED && doing != Doing.FIGHT;
+            stopJob();
+            begin(next);
+            if (fresh) {
+                say(next == Doing.FIGHT ? Voice.CROSS : Voice.SCARED);
+                think(Bubble.BANG, 25);
+            }
+        }
+    }
+
+    private void hunted(ServerLevel level, ServerPlayer p) {
+        if (subject == null || !subject.isAlive()) return;
+        // Close in, in view, and staring at the thing itself, wherever that is.
+        going = beside(p, 0.75, 0.7, 1.35);
+        looking = subject.getEyePosition();
+        speed = 0.5;
+        if (ticks % 90 == 60) say(Voice.SCARED, 0.4f);
+    }
+
+    private void fight(ServerLevel level, ServerPlayer p) {
+        if (!(subject instanceof Mob foe) || !foe.isAlive()) return;
+        looking = foe.getEyePosition();
+        if (hitIn > 0) hitIn--;
+        if (hitIn > 0) {
+            going = beside(p, 0.9, 1.1, 1.8);
+            return;
+        }
+        going = foe.position().add(0, foe.getBbHeight() * 0.6, 0);
+        speed = 0.6;
+        if (distanceToSqr(foe.getX(), foe.getY() + foe.getBbHeight() * 0.6, foe.getZ()) < 1.7) {
+            foe.hurtServer(level, damageSources().mobAttack(this), 4f);
+            level.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 0.3, getZ(), 5, 0.1, 0.1, 0.1, 0.08);
+            say(Voice.EFFORT);
+            setDeltaMovement(position().subtract(foe.position()).normalize().scale(0.5).add(0, 0.2, 0));
+            hitIn = 60;
+            did(Skill.FIGHT, Items.IRON_SWORD);
+        }
+    }
+
+    boolean blinds(Mob m) {
+        return level().getGameTime() < blindUntil && blinded.contains(m.getUUID());
+    }
+
+    /** All its light at once. Everything near that hunts its owner loses them; then it is spent. */
+    private void burst(ServerLevel level, ServerPlayer p) {
+        stopJob();
+        begin(Doing.BURST);
+        act(Act.BURST);
+        long now = level.getGameTime();
+        mind.flashAt = now + BURST_COOLDOWN;
+        blinded.clear();
+        blindUntil = now + BURST_LASTS;
+        for (Mob m : level.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(BURST_REACH), m -> m instanceof Enemy && !boss(m))) {
+            blinded.add(m.getUUID());
+            if (m.getTarget() == p) m.setTarget(null);
+            m.getBrain().eraseMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.ATTACK_TARGET);
+            if (m instanceof NeutralMob n) n.stopBeingAngry();
+            if (m instanceof net.minecraft.world.entity.monster.warden.Warden w) w.clearAnger(p);
+            m.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, BURST_LASTS, 2), this);
+        }
+        Vec3 c = position().add(0, 0.3, 0);
+        level.sendParticles(ParticleTypes.END_ROD, c.x, c.y, c.z, 120, 0.1, 0.1, 0.1, 0.45);
+        level.sendParticles(new DustParticleOptions(mind.nature.colour, 2.5f), c.x, c.y, c.z, 80, 2, 1, 2, 0.1);
+        say(Voice.BURST, 1.4f);
+        mind.remember(Mind.Kind.SAVED_YOU, Items.TOTEM_OF_UNDYING);
+        mind.befriend(owner, owner, 3);
+        refresh();
+    }
+
+    private static boolean boss(Mob m) {
+        return m.is(net.neoforged.neoforge.common.Tags.EntityTypes.BOSSES) || m instanceof darktorch.endgame.Abaddon || m instanceof darktorch.endgame.WatchingEye;
+    }
+
+    private void spent(ServerPlayer p) {
+        if (ticks < 20) return;
+        act(Act.NONE);
+        going = p.position().add(0, p.getBbHeight() + 0.15, 0);
+        speed = 0.5;
+        if (ticks == 40) say(Voice.SLEEPY);
+        feel(Mood.SLEEPY, 5);
+        if (ticks > 200) {
+            begin(Doing.FOLLOW);
+            tiredness = Math.max(tiredness, 1200);
+        }
+    }
+
+    // ---- being cross ----
+
+    private void sulk(ServerPlayer p) {
+        going = beside(p, 1.4, 1.5, 0.35);
+        Vec3 away = position().subtract(p.position()).multiply(1, 0, 1);
+        looking = getEyePosition().add(away.lengthSqr() < 0.01 ? new Vec3(1, 0, 0) : away.normalize().scale(4));
+        act(Act.TURNED);
+        if (ticks % 160 == 10) {
+            think(Bubble.ANGER, 40);
+            say(Voice.CROSS, 0.5f);
+        }
+        // It always comes round in the end; being sorry only makes it sooner.
+        if (tickCount % 600 == 0) {
+            mind.befriend(owner, owner, mind.nature == Nature.KIND ? 3 : mind.nature == Nature.FIERCE ? 0 : 1);
+            if (mind.nature == Nature.FIERCE && ticks > 2400) mind.befriend(owner, owner, 2);
+        }
+        if (mind.friendship(owner, owner) >= Mind.FORGIVES_AT) {
+            mind.sulking = false;
+            refresh();
+            begin(Doing.FOLLOW);
+            feel(Mood.HAPPY, 60);
+            think(Bubble.HEART, 40);
+            say(Voice.HAPPY);
+        }
+    }
+
+    private void offended() {
+        if (mind.friendship(owner, owner) < Mind.SULKS_BELOW && !mind.sulking) {
+            mind.sulking = true;
+            stopJob();
+            begin(Doing.SULK);
+        }
+    }
+
+    // ---- learning ----
+
+    private boolean busy() {
+        return switch (doing) {
+            case HATCH, HUNTED, FIGHT, BURST, SULK, FADE, PAUSE -> true;
+            default -> false;
+        };
+    }
+
+    boolean placing() {
+        return placing;
+    }
+
+    /** Its owner just did something it could learn, or already has. */
+    void saw(Skill s, Item with, Vec3 where) {
+        if (doing == Doing.FADE || doing == Doing.HATCH || mind.sulking || where.distanceToSqr(position()) > WATCHES_FROM * WATCHES_FROM) return;
+        int i = s.ordinal();
+        if (!mind.knows(s)) {
+            mind.watched[i]++;
+            refresh();
+            if (mind.knows(s)) {
+                learned(s, with);
+                return;
+            }
+            think(mind.watched[i] == 1 ? Bubble.ONE : Bubble.TWO, 45);
+            if (busy()) return;
+            stopJob();
+            begin(Doing.WATCH);
+            spot = where;
+            say(Voice.CURIOUS);
+            return;
+        }
+        // It knows this one: more often than not it wants to do it too, beside you.
+        if (!busy() && doing != Doing.JOB && doing != Doing.DELIVER && search == null && tiredness < 1200 && s != Skill.FIGHT && s != Skill.FETCH && s != Skill.LIGHT
+                && random.nextFloat() < 0.5f + 0.15f * mind.liking[i] && level().getGameTime() > lastDidAt + 100) join(s, with);
+    }
+
+    private void join(Skill s, Item with) {
+        net.minecraft.world.level.block.Block kind = net.minecraft.world.level.block.Block.byItem(with);
+        java.util.function.Predicate<BlockState> wanted = switch (s) {
+            case CHOP -> x -> x.is(BlockTags.LOGS);
+            // Unasked, it only takes ore that a better pick would get no more from by much. The rest it points at.
+            case DIG -> Work::common;
+            default -> x -> x.is(kind) && Work.ripe(x);
+        };
+        look(s, wanted, with, false, 16);
+    }
+
+    private void learned(Skill s, Item with) {
+        stopJob();
+        if (!busy()) begin(Doing.FOLLOW);
+        feel(Mood.SURPRISED, 24);
+        act(Act.SPIN);
+        think(Bubble.ITEM, s == Skill.FIGHT || s == Skill.FETCH ? s.icon : with, 70);
+        say(Voice.AHA, 0.9f);
+        burstOfLight(20);
+        if (s != Skill.FIGHT) mind.remember(Mind.Kind.FIRST, with);
+        mind.befriend(owner, owner, 2);
+        refresh();
+        speak(with);
+        // And it wants to try, right away.
+        if (s == Skill.CHOP || s == Skill.DIG || s == Skill.HARVEST) join(s, with);
+    }
+
+    private void watch(ServerPlayer p) {
+        if (spot == null) {
+            begin(Doing.FOLLOW);
+            return;
+        }
+        Vec3 side = p.getEyePosition().subtract(spot);
+        Vec3 across = new Vec3(-side.z, 0, side.x);
+        if (across.lengthSqr() < 0.01) across = new Vec3(1, 0, 0);
+        going = spot.add(across.normalize().scale(1.3)).add(side.normalize().scale(0.8));
+        looking = spot;
+        act(Act.LEAN);
+        if (ticks > 80) begin(Doing.FOLLOW);
+    }
+
+    // ---- jobs ----
+
+    private void look(Skill s, java.util.function.Predicate<BlockState> wanted, Item picture, boolean asked, int reach) {
+        search = new Work.Search(s, wanted, blockPosition(), reach);
+        jobPicture = picture;
+        askedFor = asked;
+    }
+
+    private int most(Skill s) {
+        int stage = mind.stage(s);
+        int n = switch (s) {
+            case CHOP -> 4 + 2 * stage;
+            case DIG -> 2 + stage;
+            case HARVEST -> 5 + 3 * stage;
+            default -> 1;
+        };
+        return mind.nature == Nature.STUBBORN ? n * 2 : n;
+    }
+
+    private void searching(ServerLevel level, ServerPlayer p) {
+        if (search == null || !search.step(level, most(search.skill))) return;
+        Work.Search done = search;
+        search = null;
+        if (done.found.isEmpty()) {
+            noneFor = 600;
+            if (askedFor) {
+                feel(Mood.SAD, 50);
+                think(Bubble.ITEM_WHAT, jobPicture, 60);
+                say(Voice.SAD);
+            }
+            return;
+        }
+        BlockPos first = done.found.getFirst();
+        if (!Work.allowed(level, first, p)) {
+            noneFor = 600;
+            if (askedFor) barred();
+            return;
+        }
+        if (jobPicture == Items.AIR || done.skill != Skill.LIGHT) jobPicture = level.getBlockState(first).getBlock().asItem();
+        begin(Doing.JOB);
+        job = done.found;
+        jobSkill = done.skill;
+        jobAt = 0;
+        jobWork = 0;
+        say(Voice.YES);
+    }
+
+    private void barred() {
+        feel(Mood.SAD, 40);
+        think(Bubble.BARRED, 60);
+        say(Voice.NO);
+        act(Act.NO);
+    }
+
+    private void stopJob() {
+        if (jobSkill != null && jobAt < job.size() && level() instanceof ServerLevel l) l.destroyBlockProgress(getId(), job.get(jobAt), -1);
+        search = null;
+        job = List.of();
+        jobSkill = null;
+        chasing = null;
+    }
+
+    private void work(ServerLevel level, ServerPlayer p) {
+        if (jobSkill == null || jobAt >= job.size() || distanceToSqr(p) > 44 * 44) {
+            finished();
+            return;
+        }
+        BlockPos at = job.get(jobAt);
+        Vec3 centre = Vec3.atCenterOf(at);
+        looking = centre;
+        // It works from whichever side is open, a little off the block, dipping at it with each knock.
+        Vec3 off = position().subtract(centre);
+        if (off.lengthSqr() < 0.01) off = new Vec3(0, 0, 1);
+        double dip = jobWork > 0 ? 0.18 * Math.abs(Math.sin(jobWork * 0.45)) : 0;
+        going = centre.add(off.normalize().scale(1.05 - dip)).add(0, -0.3, 0);
+        if (jobWork == 0 && distanceToSqr(centre) > 2.4 && ticks < 200) return;
+        BlockState state = level.getBlockState(at);
+        boolean light = jobSkill == Skill.LIGHT;
+        if (!light && state.isAir()) {
+            next();
+            return;
+        }
+        act(Act.WORK);
+        int stage = mind.stage(jobSkill);
+        int needs = light ? 12 : jobSkill == Skill.HARVEST ? 16 - 4 * stage : 46 - 10 * stage;
+        jobWork++;
+        if (!light) level.destroyBlockProgress(getId(), at, jobWork * 9 / needs);
+        if (jobWork % 9 == 4 && !light) {
+            level.playSound(null, at, state.getSoundType(level, at, this).getHitSound(), SoundSource.NEUTRAL, 0.35f, 1.4f);
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), centre.x, centre.y, centre.z, 3, 0.3, 0.3, 0.3, 0);
+        }
+        // Early on it bumps its head once a job, and sees stars.
+        if (stage == 0 && jobAt == 0 && jobWork == needs - 6) {
+            feel(Mood.SURPRISED, 26);
+            say(Voice.HURT, 0.5f);
+            level.sendParticles(ParticleTypes.CRIT, getX(), getY() + 0.7, getZ(), 6, 0.15, 0.05, 0.15, 0.05);
+        }
+        if (jobWork < needs) return;
+        level.destroyBlockProgress(getId(), at, -1);
+        if (light) {
+            placing = true;
+            boolean lit = Work.light(level, at, p);
+            placing = false;
+            if (!lit) stopJob();
+        } else {
+            List<ItemStack> got = Work.take(level, at, p, this);
+            if (got == null) {
+                stopJob();
+                barred();
+                finished();
+                return;
+            }
+            carry(got);
+            if (random.nextInt(3) == 0) say(Voice.EFFORT, 0.5f);
+        }
+        next();
+    }
+
+    private void next() {
+        jobAt++;
+        jobWork = 0;
+        ticks = 0;
+        if (jobAt >= job.size()) finished();
+    }
+
+    private void finished() {
+        Skill s = jobSkill;
+        boolean lit = s == Skill.LIGHT && jobAt >= job.size() && !job.isEmpty();
+        stopJob();
+        tiredness += 500;
+        if (!carrying.isEmpty()) {
+            begin(Doing.DELIVER);
+            lastDid = s;
+        } else {
+            begin(Doing.FOLLOW);
+            if (lit) {
+                proud();
+                did(Skill.LIGHT, Items.TORCH);
+            }
+        }
+    }
+
+    private void carry(List<ItemStack> got) {
+        for (ItemStack g : got) {
+            for (ItemStack c : carrying) {
+                if (g.isEmpty() || !ItemStack.isSameItemSameComponents(g, c)) continue;
+                int n = Math.min(g.getCount(), c.getMaxStackSize() - c.getCount());
+                c.grow(n);
+                g.shrink(n);
+            }
+            if (!g.isEmpty()) carrying.add(g);
+        }
+        entityData.set(CARRIED, carrying.isEmpty() ? ItemStack.EMPTY : carrying.getFirst().copyWithCount(1));
+    }
+
+    private void deliver(ServerLevel level, ServerPlayer p) {
+        going = beside(p, 1.5, 0.3, 1.15);
+        looking = p.getEyePosition();
+        speed = 0.45;
+        if (distanceToSqr(going) > 1.2 && ticks < 300) return;
+        Item what = carrying.isEmpty() ? Items.AIR : carrying.getFirst().getItem();
+        // Its first few times it holds on a moment too long, to be sure you are looking.
+        Vec3 to = p.position().subtract(position()).multiply(1, 0, 1).normalize().scale(0.12);
+        for (ItemStack s : carrying) {
+            ItemEntity e = new ItemEntity(level, getX(), getY() + 0.1, getZ(), s, to.x, 0.1, to.z);
+            e.setPickUpDelay(8);
+            level.addFreshEntity(e);
+        }
+        carrying.clear();
+        entityData.set(CARRIED, ItemStack.EMPTY);
+        Skill s = lastDid == null ? Skill.FETCH : lastDid;
+        begin(Doing.FOLLOW);
+        proud();
+        if (what != Items.AIR) {
+            did(s, what);
+            if (askedFor) {
+                mind.remember(Mind.Kind.FETCHED, what);
+                speak(what);
+            }
+        }
+        askedFor = false;
+    }
+
+    /** Look what I did. */
+    private void proud() {
+        feel(Mood.HAPPY, 50);
+        say(Voice.HAPPY);
+        burstOfLight(10);
+        if (mind.nature == Nature.SHOWOFF || random.nextInt(3) == 0 || lastDid != null && mind.stage(lastDid) == 2) act(Act.SPIN);
+        if (mind.nature == Nature.KIND) think(Bubble.HEART, 40);
+    }
+
+    private void did(Skill s, Item with) {
+        mind.jobs[s.ordinal()]++;
+        lastDid = s;
+        lastDidAt = level().getGameTime();
+        // Doing things together is most of how it comes to love you.
+        if (mind.jobs[s.ordinal()] % 2 == 1) mind.befriend(owner, owner, 1);
+        refresh();
+    }
+
+    // ---- fetch ----
+
+    void thrown(ItemEntity item) {
+        if (busy() || doing == Doing.JOB || doing == Doing.DELIVER || distanceToSqr(item) > WATCHES_FROM * WATCHES_FROM) return;
+        boolean knew = mind.knows(Skill.FETCH);
+        saw(Skill.FETCH, item.getItem().getItem(), item.position());
+        if (!mind.knows(Skill.FETCH) || tiredness > 1200 || mind.liking[Skill.FETCH.ordinal()] <= -3) return;
+        begin(Doing.CHASE);
+        chasing = item;
+        askedFor = false;
+        if (knew) say(Voice.GIGGLE);
+    }
+
+    private void chase(ServerLevel level, ServerPlayer p) {
+        if (chasing == null || !chasing.isAlive() || chasing.distanceToSqr(p) > 40 * 40 || ticks > 300) {
+            chasing = null;
+            begin(Doing.FOLLOW);
+            return;
+        }
+        looking = chasing.position();
+        // Let it land first, or it is only being handed things.
+        if (ticks < 14) return;
+        if (ticks == 14 && chasing.distanceToSqr(p) < 9) {
+            chasing = null;
+            begin(Doing.FOLLOW);
+            return;
+        }
+        going = chasing.position().add(0, 0.1, 0);
+        speed = 0.55;
+        if (distanceToSqr(chasing) < 1.2 && !chasing.hasPickUpDelay()) {
+            carry(List.of(chasing.getItem().copy()));
+            chasing.discard();
+            chasing = null;
+            say(Voice.YES);
+            tiredness += 200;
+            lastDid = Skill.FETCH;
+            begin(Doing.DELIVER);
+        }
+    }
+
+    // ---- hearing ----
+
+    /** True if the line starts with its name, or with "little one" while it has none. */
+    boolean calledIn(List<String> line) {
+        List<String> name = Hearing.split(mind.name.isEmpty() ? "little one" : mind.name);
+        return !name.isEmpty() && line.size() >= name.size() && line.subList(0, name.size()).equals(name);
+    }
+
+    void heard(ServerPlayer who, List<String> line, boolean named) {
+        if (doing == Doing.HATCH || doing == Doing.FADE || doing == Doing.HUNTED || doing == Doing.FIGHT || doing == Doing.BURST) return;
+        boolean mine = isOwner(who);
+        Hearing.Heard h = Hearing.hear(named ? line.subList(Math.min(line.size(), Hearing.split(mind.name.isEmpty() ? "little one" : mind.name).size()), line.size()) : line);
+        if (h.empty() && !named) return;
+        if (doing != Doing.JOB && doing != Doing.NAP) looking = who.getEyePosition();
+        Set<Hearing.Word> w = h.words();
+        long now = level().getGameTime();
+        UUID id = who.getUUID();
+        if (w.contains(Hearing.Word.SORRY)) {
+            mind.easyFriendship(id, owner, 6, now / 24000);
+            think(Bubble.HEART, 30);
+            feel(mind.sulking ? Mood.SAD : Mood.HAPPY, 40);
+            say(Voice.YES);
+            refresh();
+            return;
+        }
+        if (w.contains(Hearing.Word.BAD)) {
+            scolded(id);
+            return;
+        }
+        if (mind.sulking && mine) {
+            // Cross, not deaf: it lets you know it heard.
+            think(Bubble.ANGER, 30);
+            say(Voice.CROSS, 0.5f);
+            return;
+        }
+        if (w.contains(Hearing.Word.STOP)) {
+            stopJob();
+            begin(carrying.isEmpty() ? Doing.FOLLOW : Doing.DELIVER);
+            think(Bubble.BANG, 20);
+            say(Voice.YES);
+            return;
+        }
+        if (h.want() != null && (h.asked() || named)) {
+            wanted(who, h.want());
+            return;
+        }
+        if (w.contains(Hearing.Word.GOOD)) {
+            praised(id);
+            return;
+        }
+        if (w.contains(Hearing.Word.COME)) {
+            if (mine) {
+                stopJob();
+                begin(carrying.isEmpty() ? Doing.FOLLOW : Doing.DELIVER);
+                say(Voice.YES);
+                feel(Mood.HAPPY, 30);
+            } else if (mind.friendship(id, owner) >= 20 && !busy()) {
+                // A friend can tempt it away for a while. Nobody else can.
+                stopJob();
+                begin(Doing.VISIT);
+                subject = who;
+                say(Voice.GIGGLE);
+            } else {
+                think(Bubble.WHAT, 30);
+                say(Voice.CURIOUS, 0.5f);
+            }
+            return;
+        }
+        if (busy() || !mine && mind.friendship(id, owner) < 20 && !named) return;
+        if (w.contains(Hearing.Word.STAY)) {
+            stopJob();
+            begin(Doing.STAY);
+            spot = position();
+            say(Voice.YES);
+        } else if (w.contains(Hearing.Word.DANCE)) {
+            stopJob();
+            begin(Doing.DANCE);
+            say(Voice.GIGGLE);
+        } else if (w.contains(Hearing.Word.SLEEP)) {
+            stopJob();
+            begin(Doing.NAP);
+        } else if (h.want() != null) {
+            // Only a mention, but it knows that word.
+            think(Bubble.ITEM, h.want().picture(), 40);
+            say(Voice.CURIOUS, 0.5f);
+            feel(Mood.SURPRISED, 14);
+        } else if (h.empty()) {
+            think(Bubble.WHAT, 40);
+            say(Voice.CURIOUS);
+        }
+    }
+
+    /** Somebody wants something. Always an answer within a tick, and never the same "no" twice running. */
+    private void wanted(ServerPlayer who, Hearing.Want want) {
+        if (doing == Doing.JOB || doing == Doing.DELIVER || search != null) {
+            think(Bubble.ITEM, jobPicture, 30);
+            say(Voice.EFFORT, 0.5f);
+            return;
+        }
+        if (busy()) return;
+        if (want.skill() == null || !mind.knows(want.skill())) {
+            think(Bubble.ITEM_WHAT, want.picture(), 70);
+            say(Voice.CURIOUS);
+            return;
+        }
+        boolean tired = tiredness > 1800;
+        float will = 0.55f + mind.friendship(who.getUUID(), owner) / 180f + 0.12f * mind.liking[want.skill().ordinal()]
+                + switch (mind.nature) { case STUBBORN -> -0.25f; case KIND -> 0.25f; default -> 0f; };
+        if (!mind.refusedLast && (tired || random.nextFloat() > will)) {
+            mind.refusedLast = true;
+            think(tired ? Bubble.SLEEP : Bubble.ITEM_NO, want.picture(), 50);
+            feel(tired ? Mood.SLEEPY : Mood.CROSS, 40);
+            act(Act.NO);
+            say(Voice.NO);
+            return;
+        }
+        boolean grudging = mind.refusedLast;
+        mind.refusedLast = false;
+        act(Act.YES);
+        think(Bubble.ITEM, want.picture(), 60);
+        say(grudging ? Voice.CROSS : Voice.YES);
+        feel(grudging ? Mood.CROSS : Mood.HAPPY, 30);
+        look(want.skill(), want.blocks(), want.picture(), true, want.skill() == Skill.LIGHT ? 12 : 32);
+        begin(Doing.FOLLOW);
+        act(Act.YES);
+    }
+
+    private void praised(UUID by) {
+        long now = level().getGameTime();
+        feel(Mood.HAPPY, 50);
+        think(Bubble.HEART, 40);
+        say(Voice.HAPPY);
+        mind.easyFriendship(by, owner, 2, now / 24000);
+        shape(by, 1);
+        refresh();
+    }
+
+    private void scolded(UUID by) {
+        feel(Mood.SAD, 60);
+        think(Bubble.TEAR, 50);
+        say(Voice.SAD);
+        shape(by, -1);
+        mind.befriend(by, owner, -2);
+        if (by.equals(owner)) offended();
+        refresh();
+    }
+
+    /** What it did in the last ten seconds, it will do more or less from now on. */
+    private void shape(UUID by, int way) {
+        if (!by.equals(owner) || lastDid == null || level().getGameTime() - lastDidAt > PRAISE_WINDOW) return;
+        int i = lastDid.ordinal();
+        mind.liking[i] = Mth.clamp(mind.liking[i] + way, -3, 3);
+        lastDidAt = level().getGameTime() - PRAISE_WINDOW - 1;
+    }
+
+    /** Rarely, one word to whoever is near: the name of a thing, never anything a player said. */
+    private void speak(Item thing) {
+        long now = level().getGameTime();
+        if (!(level() instanceof ServerLevel l) || !darktorch.ModConfigs.COMPANION_SPEAKS.getAsBoolean() || mind.spokeAt != 0 && now - mind.spokeAt < SPEAKS_EVERY) return;
+        mind.spokeAt = now;
+        Component line = Component.translatable("chat.type.text", getDisplayName().copy().withStyle(s -> s.withColor(mind.nature.colour)),
+                Component.translatable("message.darktorch.eleventh.word", new ItemStack(thing).getHoverName()));
+        for (ServerPlayer q : l.players()) if (q.distanceToSqr(this) < 32 * 32) q.sendSystemMessage(line);
+    }
+
+    // ---- hands ----
+
+    @Override
+    protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+        ItemStack held = player.getItemInHand(hand);
+        if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+        boolean treat = held.is(Companion.TREATS);
+        if (!held.isEmpty() && !treat) return InteractionResult.PASS;
+        if (!(level() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
+        if (doing == Doing.HATCH || doing == Doing.FADE) return InteractionResult.CONSUME;
+        UUID id = player.getUUID();
+        long now = level.getGameTime();
+        if (treat) {
+            boolean first = mind.moments.stream().noneMatch(m -> m.kind() == Mind.Kind.GIFT);
+            mind.easyFriendship(id, owner, 5, now / 24000);
+            if (first || mind.favourite() != held.getItem() && random.nextInt(4) == 0) mind.remember(Mind.Kind.GIFT, held.getItem());
+            level.sendParticles(new net.minecraft.core.particles.ItemParticleOption(ParticleTypes.ITEM, net.minecraft.world.item.ItemStackTemplate.fromNonEmptyStack(held)), getX(), getY() + 0.3, getZ(), 8, 0.1, 0.1, 0.1, 0.03);
+            think(Bubble.HEART, 40);
+            feel(Mood.HAPPY, 70);
+            act(Act.SPIN);
+            say(Voice.HAPPY);
+            heal(4);
+            held.consume(1, player);
+        } else {
+            feel(Mood.HAPPY, 50);
+            think(Bubble.HEART, 30);
+            say(Voice.GIGGLE);
+            level.sendParticles(ParticleTypes.HEART, getX(), getY() + 0.7, getZ(), 1, 0.2, 0.1, 0.2, 0);
+            if (now - pettedAt > 600 || mind.sulking) {
+                mind.easyFriendship(id, owner, 2, now / 24000);
+                pettedAt = now;
+            }
+            shape(id, 1);
+        }
+        refresh();
+        return InteractionResult.SUCCESS_SERVER;
+    }
+
+    private void renamed(ServerPlayer p) {
+        String now = hasCustomName() ? getCustomName().getString() : "";
+        if (now.equals(mind.name)) return;
+        mind.name = now;
+        if (!now.isEmpty()) {
+            mind.remember(Mind.Kind.NAMED, Items.NAME_TAG);
+            feel(Mood.HAPPY, 70);
+            think(Bubble.HEART, 50);
+            say(Voice.HELLO);
+            act(Act.SPIN);
+        }
+        refresh();
+    }
+
+    /** Knocked on from outside: it knocks back, and comes. */
+    void knockedFor() {
+        say(Voice.KNOCK);
+        if (busy()) return;
+        stopJob();
+        begin(carrying.isEmpty() ? Doing.FOLLOW : Doing.DELIVER);
+        feel(Mood.HAPPY, 30);
+    }
+
+    // ---- hurt ----
+
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            goHome();
+            return false;
+        }
+        Entity by = source.getEntity();
+        // Only what somebody means to do to it hurts it. The world itself doesn't.
+        if (doing == Doing.HATCH || doing == Doing.FADE || by == null || by == this || getInvulnerableTime() > 10) return false;
+        setInvulnerableTime(20);
+        level.broadcastDamageEvent(this, source);
+        say(Voice.HURT);
+        feel(Mood.SAD, 50);
+        if (by instanceof Player who) {
+            struckAt = level.getGameTime();
+            setDeltaMovement(position().subtract(who.position()).normalize().scale(0.45));
+            mind.befriend(who.getUUID(), owner, -12);
+            shape(who.getUUID(), -1);
+            stopJob();
+            think(Bubble.TEAR, 60);
+            if (isOwner(who)) {
+                mind.remember(Mind.Kind.UNKIND, Items.WITHER_ROSE);
+                // A slip of the hand is forgiven; it isn't knocked out by its own friend.
+                amount = 0;
+                offended();
+            } else if (!busy()) begin(Doing.FOLLOW);
+            refresh();
+        }
+        if (amount >= getHealth()) {
+            knockedOut(level);
+            return true;
+        }
+        setHealth(getHealth() - amount);
+        return true;
+    }
+
+    private void knockedOut(ServerLevel level) {
+        mind.restUntil = level.getGameTime() + REST;
+        mind.knockouts++;
+        mind.liking[Skill.FIGHT.ordinal()] = Math.max(-2, mind.liking[Skill.FIGHT.ordinal()] - 1);
+        mind.remember(Mind.Kind.KNOCKED_OUT, Items.BONE);
+        refresh();
+        say(Voice.SAD, 1f);
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, net.minecraft.world.level.block.Blocks.BONE_BLOCK.defaultBlockState()), getX(), getY() + 0.3, getZ(), 24, 0.2, 0.2, 0.2, 0.05);
+        ServerPlayer p = owner();
+        if (p != null) p.sendSystemMessage(Component.translatable("message.darktorch.eleventh.knocked_out").withStyle(ChatFormatting.GRAY), true);
+        goHome();
+    }
+
+    // ---- when nothing is wanted of it ----
+
+    private boolean still(int forTicks) {
+        return level().getGameTime() - ownerStillSince > forTicks;
+    }
+
+    private void follow(ServerLevel level, ServerPlayer p) {
+        if (mind.sulking) {
+            begin(Doing.SULK);
+            return;
+        }
+        searching(level, p);
+        if (doing != Doing.FOLLOW) return;
+        if (noneFor > 0) noneFor--;
+        // Abyssal dark: it holds on to you.
+        boolean abyss = DarknessField.of(level).abyssAt(getBlockX(), getBlockY(), getBlockZ()) > 0;
+        double sway = Math.sin(tickCount * 0.013) * 0.5;
+        going = abyss ? beside(p, 0.5, 0.55, 1.35) : beside(p, 1.5 + sway * 0.6, 1.5 + sway, 1.25);
+        speed = distanceToSqr(p) > 64 ? 0.75 : p.isSprinting() ? 0.5 : 0.32;
+        if (abyss) feel(Mood.HUNTED, 5);
+        Vec3 ahead = p.getEyePosition().add(p.getLookAngle().scale(12));
+        looking = level.getGameTime() - struckAt < 60 || abyss || tickCount / 60 % 3 == 0 ? p.getEyePosition() : ahead;
+        kin(level);
+        if (ticks > 30 && act() != Act.NONE && act() != Act.SPIN) act(Act.NONE);
+        if (ticks > 60) act(Act.NONE);
+        if (search != null || abyss || ticks < 60 || --idleIn > 0) return;
+        idleIn = 400 + random.nextInt(800);
+        idle(level, p);
+    }
+
+    private void idle(ServerLevel level, ServerPlayer p) {
+        BlockPos fire = near(level, p, 5, s -> s.getBlock() instanceof CampfireBlock && s.getValue(CampfireBlock.LIT));
+        if (near(level, p, 8, s -> s.getBlock() instanceof JukeboxBlock && s.getValue(JukeboxBlock.HAS_RECORD)) != null) {
+            begin(Doing.DANCE);
+            return;
+        }
+        if (fire != null && level.isDarkOutside() && mind.moments.size() > 1 && still(100)) {
+            begin(Doing.REMEMBER);
+            spot = Vec3.atCenterOf(fire);
+            return;
+        }
+        if (still(600) || mind.nature == Nature.DREAMY && still(200)) {
+            begin(Doing.NAP);
+            say(Voice.SLEEPY);
+            return;
+        }
+        // Alone with nothing on, it may do what it has come to like.
+        if (tiredness < 600 && noneFor == 0 && random.nextInt(3) == 0) {
+            if (mind.knows(Skill.LIGHT) && level.getMaxLocalRawBrightness(p.blockPosition()) < 6 && mind.liking[Skill.LIGHT.ordinal()] > -3 && has(p, Items.TORCH)) {
+                look(Skill.LIGHT, BlockState::canBeReplaced, Items.TORCH, false, 10);
+                return;
+            }
+            if (mind.knows(Skill.FETCH) && mind.liking[Skill.FETCH.ordinal()] > -3) {
+                for (ItemEntity e : level.getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(12), e -> e.getOwner() == null && e.distanceToSqr(p) > 9 && e.getAge() < 1200)) {
+                    begin(Doing.CHASE);
+                    chasing = e;
+                    return;
+                }
+            }
+        }
+        if (mind.knows(Skill.DIG) && points(level, p)) return;
+        int n = random.nextInt(4);
+        if (n == 0) {
+            begin(Doing.COUNT);
+            return;
+        }
+        List<Animal> animals = level.getEntitiesOfClass(Animal.class, getBoundingBox().inflate(10), LivingEntity::isAlive);
+        begin(Doing.PEER);
+        subject = n == 1 && !animals.isEmpty() ? animals.get(random.nextInt(animals.size())) : p;
+        if (n == 2) {
+            BlockPos flower = near(level, p, 6, s -> s.is(BlockTags.FLOWERS));
+            if (flower != null) {
+                subject = null;
+                spot = Vec3.atCenterOf(flower);
+            }
+        }
+    }
+
+    private static boolean has(Player p, Item item) {
+        return p.getInventory().hasAnyMatching(s -> s.is(item));
+    }
+
+    private static @Nullable BlockPos near(ServerLevel level, ServerPlayer p, int r, java.util.function.Predicate<BlockState> what) {
+        return Work.nearest(level, p.blockPosition(), r, b -> what.test(level.getBlockState(b)));
+    }
+
+    /** Ore it won't touch unasked because you would do better by it: it goes and points. */
+    private boolean points(ServerLevel level, ServerPlayer p) {
+        BlockPos ore = Work.nearest(level, p.blockPosition(), 8, b -> Work.ore(level.getBlockState(b)) && !Work.common(level.getBlockState(b)) && Work.open(level, b));
+        if (ore == null) return false;
+        begin(Doing.POINT);
+        spot = Vec3.atCenterOf(ore);
+        think(Bubble.ITEM, level.getBlockState(ore).getBlock().asItem(), 100);
+        say(Voice.AHA);
+        return true;
+    }
+
+    private void point(ServerPlayer p) {
+        if (spot == null) return;
+        Vec3 to = p.getEyePosition().subtract(spot).normalize();
+        going = spot.add(to.scale(1.4));
+        looking = ticks % 60 < 30 ? spot : p.getEyePosition();
+        act(Act.LEAN);
+        if (ticks % 60 == 30) say(Voice.CURIOUS);
+        if (ticks > 200) begin(Doing.FOLLOW);
+    }
+
+    /** Things of the Tree it knows for its own: it mourns some and loves others. */
+    private void kin(ServerLevel level) {
+        if (tickCount % 40 != 0) return;
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(24), e -> e.is(Companion.MOURNS))) {
+            feel(Mood.SAD, 45);
+            looking = e.getEyePosition();
+            if (tickCount % 200 == 0) think(Bubble.TEAR, 60);
+            return;
+        }
+        ServerPlayer p = owner();
+        if (p != null && p.getMainHandItem().is(Companion.LOVES)) {
+            feel(Mood.HAPPY, 45);
+            going = p.getEyePosition().add(p.getLookAngle().scale(1.2)).add(0, -0.5, 0);
+            if (tickCount % 120 == 0) say(Voice.HUM);
+        }
+    }
+
+    private void peer(ServerPlayer p) {
+        Vec3 at = subject != null ? subject.getEyePosition() : spot;
+        if (at == null || subject != null && !subject.isAlive()) {
+            begin(Doing.FOLLOW);
+            return;
+        }
+        Vec3 from = subject == p ? p.getLookAngle().multiply(1, 0, 1).normalize() : position().subtract(at).multiply(1, 0, 1).normalize();
+        going = at.add(from.scale(1.25)).add(0, -0.25, 0);
+        looking = at;
+        act(Act.LEAN);
+        if (ticks == 30) {
+            say(Voice.CURIOUS);
+            if (subject != p) think(Bubble.WHAT, 40);
+        }
+        if (ticks == 80 && subject == p) {
+            feel(Mood.HAPPY, 40);
+            say(Voice.GIGGLE);
+        }
+        if (ticks > 120 || subject == p && !still(5) && ticks > 40) begin(Doing.FOLLOW);
+    }
+
+    private void dance(ServerPlayer p) {
+        double a = tickCount * 0.12;
+        going = beside(p, 2.2, 0, 1.3).add(Math.cos(a) * 0.7, Math.abs(Math.sin(tickCount * 0.3)) * 0.35, Math.sin(a) * 0.7);
+        looking = p.getEyePosition();
+        act(Act.DANCE);
+        if (ticks % 50 == 1) think(Bubble.NOTE, 40);
+        if (ticks % 40 == 20) say(Voice.HUM, 0.6f);
+        if (ticks > 200) begin(Doing.FOLLOW);
+    }
+
+    private void nap(ServerPlayer p) {
+        // On top of your head, where you can't see it unless you look for it.
+        going = p.position().add(0, p.getBbHeight() + 0.1, 0);
+        looking = p.getEyePosition().add(p.getLookAngle().multiply(1, 0, 1).normalize().scale(8));
+        if (ticks % 80 == 40) think(Bubble.SLEEP, 50);
+        if (ticks % 20 == 0) beadsNow();
+        if (ticks > 40 && !still(5) || ticks > 2400) {
+            begin(Doing.FOLLOW);
+            beadsNow();
+            feel(Mood.SURPRISED, 20);
+            say(Voice.CURIOUS);
+        }
+    }
+
+    /** It counts its beads, one after another, and there is one short. The client turns the ring in time with this. */
+    static final int COUNT_STEP = 8, COUNT_LASTS = 11 * COUNT_STEP + 60;
+
+    private void count(ServerPlayer p) {
+        going = beside(p, 1.8, 0.7, 1.35);
+        looking = p.getEyePosition();
+        act(Act.COUNT);
+        if (ticks < 11 * COUNT_STEP && ticks % COUNT_STEP == 0) level().playSound(null, getX(), getY(), getZ(), Companion.sound(Voice.KNOCK), SoundSource.NEUTRAL, 0.25f, 1.2f + ticks * 0.006f);
+        if (ticks == 11 * COUNT_STEP) {
+            feel(Mood.SAD, 50);
+            think(Bubble.WHAT, 50);
+            say(Voice.CURIOUS);
+        }
+        if (ticks > COUNT_LASTS) begin(Doing.FOLLOW);
+    }
+
+    /** By a fire at night it goes back over its best and worst days, a picture at a time. */
+    private void remember(ServerLevel level, ServerPlayer p) {
+        if (spot == null || !still(5) || ticks / 55 >= mind.moments.size()) {
+            begin(Doing.FOLLOW);
+            return;
+        }
+        Vec3 to = p.position().subtract(spot).multiply(1, 0, 1).normalize();
+        going = spot.add(to.scale(1.3)).add(-to.z * 0.8, -0.1, to.x * 0.8);
+        looking = spot;
+        if (ticks % 55 == 1) {
+            Mind.Moment m = mind.moments.get(ticks / 55);
+            think(Bubble.ITEM, m.picture(), 50);
+            feel(m.kind().mood, 50);
+            say(m.kind().mood == Mood.SAD ? Voice.SAD : Voice.HUM, 0.4f);
+        }
+    }
+
+    private void stay(ServerPlayer p) {
+        going = spot;
+        looking = p.getEyePosition();
+        if (ticks % 400 == 399) think(Bubble.WHAT, 40);
+    }
+
+    private void visit(ServerPlayer p) {
+        if (subject == null || !subject.isAlive() || ticks > 500) {
+            begin(Doing.FOLLOW);
+            return;
+        }
+        double a = tickCount * 0.08;
+        going = subject.position().add(Math.cos(a) * 1.4, 1.3, Math.sin(a) * 1.4);
+        looking = subject.getEyePosition();
+        if (ticks % 90 == 45) {
+            say(Voice.GIGGLE);
+            feel(Mood.HAPPY, 40);
+        }
+    }
+
+    // ---- the forgetting ----
+
+    /** Asked at the dark water. The first two times it only looks at you; the third is the end. */
+    boolean askedToForget() {
+        long now = level().getGameTime();
+        if (now - forgetAskedAt > 400) forgets = 0;
+        forgetAskedAt = now;
+        forgets++;
+        stopJob();
+        begin(Doing.FOLLOW);
+        if (forgets == 1) {
+            think(Bubble.WHAT, 60);
+            feel(Mood.SURPRISED, 60);
+            say(Voice.CURIOUS);
+        } else if (forgets == 2) {
+            think(Bubble.TEAR, 80);
+            feel(Mood.SAD, 100);
+            say(Voice.SAD, 1f);
+        }
+        return forgets >= 3;
+    }
+
+    void fade() {
+        begin(Doing.FADE);
+        act(Act.FADE);
+        Mind.Moment last = mind.moments.isEmpty() ? null : mind.moments.getLast();
+        if (last != null) think(Bubble.ITEM, last.picture(), 60);
+        feel(Mood.SAD, 200);
+        // The relic no longer knows it; it only has these few seconds.
+        if (vessel != null) CompanionEvents.gone(vessel, this);
+    }
+
+    private void fading() {
+        ServerPlayer p = owner();
+        if (p != null) looking = p.getEyePosition();
+        if (ticks == 40) say(Voice.HELLO, 0.6f);
+        if (ticks == 70) mood(Mood.ASLEEP);
+        if (ticks > 90) {
+            say(Voice.KNOCK, 0.5f);
+            burstOfLight(40);
+            discard();
+        }
+    }
+
+    // ---- what it isn't ----
+
+    @Override public boolean isPushable() { return false; }
+    @Override protected void doPush(Entity e) {}
+    @Override public boolean removeWhenFarAway(double distance) { return false; }
+    @Override public void checkDespawn() {}
+    @Override public boolean causeFallDamage(double distance, float multiplier, DamageSource source) { return false; }
+    @Override public boolean canBeLeashed() { return false; }
+    @Override public boolean canUsePortal(boolean ignorePassenger) { return false; }
+    @Override public boolean canBeAffected(MobEffectInstance effect) { return false; }
+    @Override protected @Nullable SoundEvent getAmbientSound() { return null; }
+    @Override protected @Nullable SoundEvent getHurtSound(DamageSource source) { return null; }
+    @Override protected @Nullable SoundEvent getDeathSound() { return null; }
+
+    @Override
+    protected Component getTypeName() {
+        return Component.translatable("entity.darktorch.eleventh");
+    }
+
+    // ---- for the game tests ----
+
+    String doingNow() { return doing.name(); }
+}

@@ -1,0 +1,172 @@
+package darktorch.companion;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+
+/**
+ * Everything one Eleventh is, apart from its body: its nature, name, what it can do, who it likes and what it
+ * remembers. Kept with the world under the relic's own id (see Minds), so it outlives the body and the item.
+ */
+public final class Mind {
+    /** Friendship runs from -100 to 100. Its owner freed it, so it starts out fond of them. */
+    public static final int OWNER_START = 40, MOST = 100, SULKS_BELOW = 20, FORGIVES_AT = 26;
+    /** Friendship it will give for petting and treats in one day; the rest has to come from doing things together. */
+    static final int EASY_PER_DAY = 12;
+    static final int MOST_MOMENTS = 12;
+
+    /** The kinds of moment it keeps, with the face it wears when it thinks back. */
+    public enum Kind {
+        HATCHED(Mood.SURPRISED), FIRST(Mood.HAPPY), FETCHED(Mood.HAPPY), SAVED_YOU(Mood.HUNTED), KNOCKED_OUT(Mood.SAD), UNKIND(Mood.SAD), NAMED(Mood.HAPPY), GIFT(Mood.HAPPY);
+
+        final Mood mood;
+
+        Kind(Mood mood) {
+            this.mood = mood;
+        }
+    }
+
+    public record Moment(Kind kind, Item picture) {}
+
+    Nature nature = Nature.KIND;
+    String name = "";
+    private final Map<UUID, Integer> friends = new HashMap<>();
+    final int[] watched = new int[Skill.values().length], jobs = new int[Skill.values().length], liking = new int[Skill.values().length];
+    final List<Moment> moments = new ArrayList<>();
+    /** Game times, saved so that putting it away and calling it out again resets nothing. */
+    long flashAt, restUntil, spokeAt;
+    long easyDay = -1;
+    int easyToday, knockouts;
+    boolean sulking, refusedLast;
+    /** What the one before it cared for most: the only thing the forgetting leaves behind. */
+    Item before = Items.AIR;
+
+    int friendship(UUID who, UUID owner) {
+        return friends.getOrDefault(who, who.equals(owner) ? OWNER_START : 0);
+    }
+
+    void befriend(UUID who, UUID owner, int by) {
+        friends.put(who, Math.clamp(friendship(who, owner) + by, -MOST, MOST));
+    }
+
+    /** Petting, treats and kind words: worth something, but only so much in a day. Returns whether it counted. */
+    boolean easyFriendship(UUID who, UUID owner, int by, long day) {
+        if (day != easyDay) {
+            easyDay = day;
+            easyToday = 0;
+        }
+        int left = EASY_PER_DAY - easyToday;
+        // Making up after a quarrel is never refused.
+        if (friendship(who, owner) < FORGIVES_AT) left = by;
+        if (left <= 0) return false;
+        int take = Math.min(by, left);
+        easyToday += take;
+        befriend(who, owner, take);
+        return true;
+    }
+
+    boolean knows(Skill s) {
+        return watched[s.ordinal()] >= Skill.WATCHES || s == Skill.FIGHT && nature == Nature.FIERCE;
+    }
+
+    int stage(Skill s) {
+        return Skill.stage(jobs[s.ordinal()]);
+    }
+
+    void remember(Kind kind, Item picture) {
+        Moment m = new Moment(kind, picture);
+        if (moments.contains(m)) return;
+        // It never forgets the day it hatched; after that the oldest goes first.
+        if (moments.size() >= MOST_MOMENTS) moments.remove(1);
+        moments.add(m);
+    }
+
+    /** What it has cared for most: a gift first, else the thing it has fetched or learned last. */
+    Item favourite() {
+        for (int i = moments.size() - 1; i >= 0; i--) if (moments.get(i).kind == Kind.GIFT) return moments.get(i).picture;
+        for (int i = moments.size() - 1; i >= 0; i--) if (moments.get(i).kind == Kind.FETCHED || moments.get(i).kind == Kind.FIRST) return moments.get(i).picture;
+        return Items.AIR;
+    }
+
+    private static Item item(String id) {
+        Identifier key = Identifier.tryParse(id);
+        return key == null ? Items.AIR : BuiltInRegistries.ITEM.getValue(key);
+    }
+
+    private static String id(Item item) {
+        return BuiltInRegistries.ITEM.getKey(item).toString();
+    }
+
+    CompoundTag save() {
+        CompoundTag t = new CompoundTag();
+        t.putString("nature", nature.name());
+        t.putString("name", name);
+        CompoundTag f = new CompoundTag();
+        friends.forEach((who, n) -> f.putInt(who.toString(), n));
+        t.put("friends", f);
+        t.putIntArray("watched", watched);
+        t.putIntArray("jobs", jobs);
+        t.putIntArray("liking", liking);
+        ListTag list = new ListTag();
+        for (Moment m : moments) {
+            CompoundTag c = new CompoundTag();
+            c.putString("kind", m.kind.name());
+            c.putString("picture", id(m.picture));
+            list.add(c);
+        }
+        t.put("moments", list);
+        t.putLong("flash_at", flashAt);
+        t.putLong("rest_until", restUntil);
+        t.putLong("spoke_at", spokeAt);
+        t.putLong("easy_day", easyDay);
+        t.putInt("easy_today", easyToday);
+        t.putInt("knockouts", knockouts);
+        t.putInt("sulking", sulking ? 1 : 0);
+        t.putString("before", id(before));
+        return t;
+    }
+
+    static Mind load(CompoundTag t) {
+        Mind m = new Mind();
+        for (Nature n : Nature.values()) if (n.name().equals(t.getStringOr("nature", ""))) m.nature = n;
+        m.name = t.getStringOr("name", "");
+        CompoundTag f = t.getCompoundOrEmpty("friends");
+        for (String who : f.keySet()) {
+            try {
+                m.friends.put(UUID.fromString(who), f.getIntOr(who, 0));
+            } catch (IllegalArgumentException ignored) {
+                // Not a player id: leave it out.
+            }
+        }
+        copy(t, "watched", m.watched);
+        copy(t, "jobs", m.jobs);
+        copy(t, "liking", m.liking);
+        ListTag list = t.getListOrEmpty("moments");
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag c = list.getCompoundOrEmpty(i);
+            for (Kind k : Kind.values()) if (k.name().equals(c.getStringOr("kind", ""))) m.moments.add(new Moment(k, item(c.getStringOr("picture", ""))));
+        }
+        m.flashAt = t.getLongOr("flash_at", 0);
+        m.restUntil = t.getLongOr("rest_until", 0);
+        m.spokeAt = t.getLongOr("spoke_at", 0);
+        m.easyDay = t.getLongOr("easy_day", -1);
+        m.easyToday = t.getIntOr("easy_today", 0);
+        m.knockouts = t.getIntOr("knockouts", 0);
+        m.sulking = t.getIntOr("sulking", 0) != 0;
+        m.before = item(t.getStringOr("before", ""));
+        return m;
+    }
+
+    private static void copy(CompoundTag t, String key, int[] into) {
+        int[] from = t.getIntArray(key).orElse(new int[0]);
+        System.arraycopy(from, 0, into, 0, Math.min(from.length, into.length));
+    }
+}

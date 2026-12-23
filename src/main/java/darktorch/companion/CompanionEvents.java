@@ -1,0 +1,151 @@
+package darktorch.companion;
+
+import darktorch.companion.Companion.Vessel;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.BooleanSupplier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.TorchBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.ServerChatEvent;
+import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
+import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+/** Keeps one body per relic, and passes on what each Eleventh sees its owner do and hears said nearby. */
+final class CompanionEvents {
+    private CompanionEvents() {}
+
+    /** Whether Elevenths may break and place blocks at all. */
+    static final BooleanSupplier MAY_WORK = darktorch.ModConfigs.COMPANION_WORKS::getAsBoolean;
+
+    /** Relic id to the body that is out. The first holder of a copied relic has it; the copy does nothing. */
+    private static final Map<UUID, Eleventh> BODIES = new HashMap<>();
+
+    static final double HEARS = 16;
+
+    static void register(IEventBus bus) {
+        bus.addListener(CompanionEvents::holder);
+        bus.addListener(EventPriority.LOWEST, CompanionEvents::broke);
+        bus.addListener(EventPriority.LOWEST, CompanionEvents::placed);
+        bus.addListener(EventPriority.LOWEST, CompanionEvents::killed);
+        bus.addListener(EventPriority.LOWEST, CompanionEvents::tossed);
+        bus.addListener(EventPriority.LOWEST, CompanionEvents::said);
+        bus.addListener(CompanionEvents::retarget);
+        bus.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> List.copyOf(BODIES.values()).stream().filter(b -> b.isOwner(e.getEntity())).forEach(Eleventh::goHome));
+        bus.addListener((ServerStoppingEvent e) -> {
+            List.copyOf(BODIES.values()).forEach(Eleventh::goHome);
+            BODIES.clear();
+        });
+    }
+
+    static Eleventh body(UUID vessel) {
+        Eleventh b = BODIES.get(vessel);
+        if (b != null && b.isRemoved()) {
+            BODIES.remove(vessel);
+            return null;
+        }
+        return b;
+    }
+
+    static void gone(UUID vessel, Eleventh body) {
+        BODIES.remove(vessel, body);
+    }
+
+    static Eleventh callOut(ServerPlayer owner, UUID vessel, Vec3 at, boolean hatching) {
+        ServerLevel level = owner.level();
+        Mind mind = Minds.of(level.getServer()).get(vessel, Nature.KIND);
+        Eleventh body = Companion.ELEVENTH.get().create(level, EntitySpawnReason.TRIGGERED);
+        if (body == null) return null;
+        body.setPos(at);
+        body.wake(owner, vessel, mind, hatching);
+        BODIES.put(vessel, body);
+        level.addFreshEntity(body);
+        return body;
+    }
+
+    private static void holder(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || p.tickCount % 10 != 0 || !p.isAlive() || p.isSpectator()) return;
+        ItemStack relic = Companion.equipped(p);
+        if (relic.isEmpty()) return;
+        Vessel v = relic.get(Companion.VESSEL.get());
+        if (body(v.id()) != null) return;
+        Mind mind = Minds.of(p.level().getServer()).get(v.id(), Nature.byId(v.nature()));
+        if (mind.restUntil > p.level().getGameTime()) return;
+        callOut(p, v.id(), p.getEyePosition().add(p.getLookAngle().multiply(1.2, 0, 1.2)), false);
+    }
+
+    private static Eleventh of(net.minecraft.world.entity.Entity player) {
+        for (Eleventh b : BODIES.values()) if (!b.isRemoved() && b.isOwner(player) && b.level() == player.level()) return b;
+        return null;
+    }
+
+    private static void broke(BreakBlockEvent event) {
+        if (Work.itself || event.isCanceled()) return;
+        Eleventh b = of(event.getPlayer());
+        if (b == null) return;
+        BlockState s = event.getState();
+        Vec3 at = Vec3.atCenterOf(event.getPos());
+        if (s.is(BlockTags.LOGS)) b.saw(Skill.CHOP, s.getBlock().asItem(), at);
+        else if (Work.ore(s)) b.saw(Skill.DIG, s.getBlock().asItem(), at);
+        else if (Work.ripe(s)) b.saw(Skill.HARVEST, s.getBlock().asItem(), at);
+    }
+
+    private static void placed(BlockEvent.EntityPlaceEvent event) {
+        if (event.isCanceled() || event.getEntity() == null || !(event.getPlacedBlock().getBlock() instanceof TorchBlock)) return;
+        Eleventh b = of(event.getEntity());
+        if (b != null && !b.placing()) b.saw(Skill.LIGHT, event.getPlacedBlock().getBlock().asItem(), Vec3.atCenterOf(event.getPos()));
+    }
+
+    private static void killed(LivingDeathEvent event) {
+        if (event.isCanceled() || !(event.getEntity() instanceof Enemy) || event.getSource().getEntity() == null) return;
+        Eleventh b = of(event.getSource().getEntity());
+        if (b != null) b.saw(Skill.FIGHT, Items.IRON_SWORD, event.getEntity().position());
+    }
+
+    private static void tossed(ItemTossEvent event) {
+        // Sneaking means it: that is put down, not thrown.
+        if (event.isCanceled() || event.getPlayer().isShiftKeyDown() || event.getEntity().getItem().is(Companion.ITEM.get())) return;
+        Eleventh b = of(event.getPlayer());
+        if (b != null) b.thrown(event.getEntity());
+    }
+
+    private static void said(ServerChatEvent event) {
+        if (event.isCanceled() || !darktorch.ModConfigs.COMPANION_HEARS.getAsBoolean()) return;
+        ServerPlayer who = event.getPlayer();
+        List<String> line = Hearing.split(event.getRawText());
+        if (line.isEmpty()) return;
+        for (Eleventh b : List.copyOf(BODIES.values())) {
+            if (b.isRemoved()) continue;
+            boolean named = b.calledIn(line);
+            boolean near = b.level() == who.level() && b.distanceToSqr(who) <= HEARS * HEARS;
+            if (near || named && b.isOwner(who)) b.heard(who, line, named);
+        }
+    }
+
+    /** For a few seconds after the burst, nothing it blinded can turn on its owner again. */
+    private static void retarget(LivingChangeTargetEvent event) {
+        LivingEntity to = event.getNewAboutToBeSetTarget();
+        if (to == null || !(event.getEntity() instanceof Mob mob)) return;
+        Eleventh b = of(to);
+        if (b != null && b.blinds(mob)) event.setNewAboutToBeSetTarget(null);
+    }
+}

@@ -1,0 +1,261 @@
+package darktorch.companion;
+
+import darktorch.compat.Claims;
+import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.function.Predicate;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.common.CommonHooks;
+import net.neoforged.neoforge.common.Tags.BlockItems;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
+import net.neoforged.neoforge.event.EventHooks;
+import org.jspecify.annotations.Nullable;
+
+/** Finding things to work on, and touching the world in the owner's name. Every change asks claims first. */
+final class Work {
+    private Work() {}
+
+    /** Block look-ups all the companions on a server may make between them in a tick. */
+    private static final int READS_PER_TICK = 2000;
+    private static long readsTick = -1;
+    private static int reads;
+
+    private static boolean spend(ServerLevel level) {
+        long now = level.getServer().getTickCount();
+        if (now != readsTick) {
+            readsTick = now;
+            reads = 0;
+        }
+        return reads++ < READS_PER_TICK;
+    }
+
+    /** Every offset within reach, nearest first. */
+    private static final int REACH = 32, UP = 14, DOWN = 8;
+    private static final BlockPos[] OFFSETS;
+
+    static {
+        List<BlockPos> all = new ArrayList<>();
+        for (int x = -REACH; x <= REACH; x++) for (int z = -REACH; z <= REACH; z++) for (int y = -DOWN; y <= UP; y++)
+            if (x * x + z * z <= REACH * REACH) all.add(new BlockPos(x, y, z));
+        all.sort(Comparator.comparingInt(p -> p.getX() * p.getX() + p.getY() * p.getY() + p.getZ() * p.getZ()));
+        OFFSETS = all.toArray(new BlockPos[0]);
+    }
+
+    /** A search outward from a spot, a few blocks each tick, that never loads a chunk. */
+    static final class Search {
+        final Skill skill;
+        final Predicate<BlockState> wanted;
+        private final BlockPos centre;
+        private final int reach;
+        private int next;
+        /** Logs already looked at as part of a tree that wouldn't do. */
+        private final LongOpenHashSet dismissed = new LongOpenHashSet();
+        List<BlockPos> found = List.of();
+
+        Search(Skill skill, Predicate<BlockState> wanted, BlockPos centre, int reach) {
+            this.skill = skill;
+            this.wanted = wanted;
+            this.centre = centre;
+            this.reach = Math.min(reach, REACH);
+        }
+
+        /** Looks a little further. True once it is over, with whatever it found in {@link #found}. */
+        boolean step(ServerLevel level, int most) {
+            while (next < OFFSETS.length) {
+                if (!spend(level)) return false;
+                BlockPos off = OFFSETS[next++];
+                if (off.distSqr(BlockPos.ZERO) > reach * reach) return true;
+                BlockPos pos = centre.offset(off);
+                if (!level.isLoaded(pos) || level.isOutsideBuildHeight(pos)) continue;
+                BlockState state = level.getBlockState(pos);
+                if (state.isAir() && skill != Skill.LIGHT || !wanted.test(state)) continue;
+                found = switch (skill) {
+                    case CHOP -> dismissed.contains(pos.asLong()) ? List.of() : tree(level, pos, most, dismissed);
+                    case DIG -> vein(level, pos, most);
+                    case HARVEST -> field(level, pos, most);
+                    case LIGHT -> dark(level, pos) ? List.of(pos.immutable()) : List.of();
+                    default -> List.of();
+                };
+                if (!found.isEmpty()) return true;
+            }
+            return true;
+        }
+    }
+
+    /** The nearest loaded block that will do, within a few blocks, or null. */
+    static @Nullable BlockPos nearest(ServerLevel level, BlockPos centre, int reach, Predicate<BlockPos> wanted) {
+        for (BlockPos off : OFFSETS) {
+            if (off.distSqr(BlockPos.ZERO) > reach * reach) return null;
+            BlockPos pos = centre.offset(off);
+            if (level.isLoaded(pos) && wanted.test(pos)) return pos;
+        }
+        return null;
+    }
+
+    /** A log's neighbours in a tree may only be these; anything else might be somebody's house. */
+    private static boolean wild(ServerLevel level, BlockPos pos, BlockState s) {
+        if (s.is(BlockTags.LEAVES)) return s.hasProperty(LeavesBlock.PERSISTENT) && !s.getValue(LeavesBlock.PERSISTENT);
+        if (s.hasBlockEntity()) return false;
+        return s.isAir() || s.is(BlockTags.LOGS) || s.is(BlockTags.DIRT) || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.SAND)
+                || s.is(Blocks.GRAVEL) || s.is(BlockTags.SNOW) || s.getCollisionShape(level, pos).isEmpty();
+    }
+
+    private static final int BIGGEST_TREE = 128, LEAVES_NEEDED = 5;
+
+    /** The top logs of the tree this log belongs to, or nothing unless it is plainly a tree that grew. */
+    static List<BlockPos> tree(ServerLevel level, BlockPos start, int most, LongOpenHashSet seen) {
+        Block kind = level.getBlockState(start).getBlock();
+        List<BlockPos> logs = new ArrayList<>();
+        LongArrayFIFOQueue open = new LongArrayFIFOQueue();
+        open.enqueue(start.asLong());
+        seen.add(start.asLong());
+        LongOpenHashSet leaves = new LongOpenHashSet();
+        boolean good = true, rooted = false;
+        while (!open.isEmpty()) {
+            BlockPos at = BlockPos.of(open.dequeueLong());
+            logs.add(at);
+            if (logs.size() > BIGGEST_TREE) return List.of();
+            for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) {
+                if (dx == 0 && dy == 0 && dz == 0) continue;
+                BlockPos n = at.offset(dx, dy, dz);
+                if (!level.isLoaded(n)) return List.of();
+                BlockState s = level.getBlockState(n);
+                if (s.is(kind)) {
+                    if (seen.add(n.asLong())) open.enqueue(n.asLong());
+                    continue;
+                }
+                if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) != 1) continue;
+                if (!wild(level, n, s)) good = false;
+                if (s.is(BlockTags.LEAVES)) leaves.add(n.asLong());
+                if (dy == -1 && s.is(BlockTags.DIRT)) rooted = true;
+            }
+        }
+        if (!good || !rooted || leaves.size() < LEAVES_NEEDED) return List.of();
+        logs.sort(Comparator.comparingInt((BlockPos p) -> -p.getY()));
+        return List.copyOf(logs.subList(0, Math.min(most, logs.size())));
+    }
+
+    /** Ore that is already open to the air, and what joins it. */
+    private static List<BlockPos> vein(ServerLevel level, BlockPos start, int most) {
+        List<BlockPos> out = new ArrayList<>();
+        Block kind = level.getBlockState(start).getBlock();
+        for (BlockPos p : BlockPos.betweenClosed(start.offset(-2, -2, -2), start.offset(2, 2, 2)))
+            if (out.size() < most && level.isLoaded(p) && level.getBlockState(p).is(kind) && open(level, p)) out.add(p.immutable());
+        out.sort(Comparator.comparingDouble(p -> p.distSqr(start)));
+        return out;
+    }
+
+    static boolean open(ServerLevel level, BlockPos pos) {
+        for (Direction d : Direction.values()) {
+            BlockPos n = pos.relative(d);
+            if (level.isLoaded(n) && level.getBlockState(n).getCollisionShape(level, n).isEmpty() && level.getFluidState(n).isEmpty()) return true;
+        }
+        return false;
+    }
+
+    private static List<BlockPos> field(ServerLevel level, BlockPos start, int most) {
+        List<BlockPos> out = new ArrayList<>();
+        Block kind = level.getBlockState(start).getBlock();
+        for (BlockPos p : BlockPos.betweenClosed(start.offset(-3, 0, -3), start.offset(3, 0, 3)))
+            if (level.isLoaded(p) && level.getBlockState(p).is(kind) && ripe(level.getBlockState(p))) out.add(p.immutable());
+        out.sort(Comparator.comparingDouble(p -> p.distSqr(start)));
+        return List.copyOf(out.subList(0, Math.min(most, out.size())));
+    }
+
+    static boolean ripe(BlockState s) {
+        return s.getBlock() instanceof CropBlock crop && crop.isMaxAge(s);
+    }
+
+    private static boolean dark(ServerLevel level, BlockPos pos) {
+        return level.getBrightness(LightLayer.BLOCK, pos) == 0 && level.getBrightness(LightLayer.SKY, pos) < 4 && Blocks.TORCH.defaultBlockState().canSurvive(level, pos)
+                && level.getFluidState(pos).isEmpty();
+    }
+
+    /** True while the Eleventh itself is breaking something, so it doesn't learn from its own work. */
+    static boolean itself;
+
+    static boolean allowed(ServerLevel level, BlockPos pos, ServerPlayer owner) {
+        if (!CompanionEvents.MAY_WORK.getAsBoolean() || owner.isSpectator() || !owner.mayBuild() || owner.level() != level || !level.isLoaded(pos)) return false;
+        // Quietly first: Dominion tells the owner off for every refused break, and lets a creative owner in anywhere.
+        return !Claims.present() || Claims.summonerMayBreak(level, pos, owner.getUUID());
+    }
+
+    /** Breaks a block as the owner's guest. Returns its drops, or null if somebody's rules said no. */
+    static List<ItemStack> take(ServerLevel level, BlockPos pos, ServerPlayer owner, Entity by) {
+        if (!allowed(level, pos, owner)) return null;
+        BlockState state = level.getBlockState(pos);
+        itself = true;
+        try {
+            if (CommonHooks.fireBlockBreak(level, owner.gameMode.getGameModeForPlayer(), owner, pos, state).isCanceled()) return null;
+        } finally {
+            itself = false;
+        }
+        List<ItemStack> drops = new ArrayList<>(Block.getDrops(state, level, pos, level.getBlockEntity(pos), by, ItemStack.EMPTY));
+        level.destroyBlock(pos, false, by);
+        if (state.getBlock() instanceof CropBlock crop) replant(level, pos, owner, crop, drops);
+        return drops;
+    }
+
+    /** Puts one seed back where the crop stood. */
+    private static void replant(ServerLevel level, BlockPos pos, ServerPlayer owner, CropBlock crop, List<ItemStack> drops) {
+        BlockState young = crop.getStateForAge(0);
+        ItemStack seed = young.getCloneItemStack(level, pos, false);
+        for (ItemStack drop : drops) {
+            if (!drop.is(seed.getItem()) || drop.isEmpty()) continue;
+            if (place(level, pos, young, owner)) drop.shrink(1);
+            return;
+        }
+    }
+
+    static boolean place(ServerLevel level, BlockPos pos, BlockState state, ServerPlayer owner) {
+        if (!allowed(level, pos, owner) || !state.canSurvive(level, pos)) return false;
+        BlockSnapshot before = BlockSnapshot.create(level.dimension(), level, pos);
+        level.setBlockAndUpdate(pos, state);
+        if (EventHooks.onBlockPlace(owner, before, Direction.UP)) {
+            before.restore();
+            return false;
+        }
+        return true;
+    }
+
+    /** Takes a torch from the owner's pack and sets it down. */
+    static boolean light(ServerLevel level, BlockPos pos, ServerPlayer owner) {
+        var inv = owner.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            if (!inv.getItem(i).is(Items.TORCH)) continue;
+            if (!level.getBlockState(pos).canBeReplaced() || !place(level, pos, Blocks.TORCH.defaultBlockState(), owner)) return false;
+            if (!owner.hasInfiniteMaterials()) inv.getItem(i).shrink(1);
+            return true;
+        }
+        return false;
+    }
+
+    static boolean common(BlockState s) {
+        return s.is(BlockItems.ORES_COAL.block()) || s.is(BlockTags.IRON_ORES) || s.is(BlockTags.COPPER_ORES);
+    }
+
+    static boolean ore(BlockState s) {
+        return s.is(BlockItems.ORES.block());
+    }
+
+    static String path(Block b) {
+        return BuiltInRegistries.BLOCK.getKey(b).getPath();
+    }
+}
