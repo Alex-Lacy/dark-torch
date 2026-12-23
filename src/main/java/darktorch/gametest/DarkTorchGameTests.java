@@ -5,6 +5,7 @@ import darktorch.DarkTorchMod;
 import darktorch.ModBlocks;
 import darktorch.block.Absorption;
 import darktorch.darkness.DarknessField;
+import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
