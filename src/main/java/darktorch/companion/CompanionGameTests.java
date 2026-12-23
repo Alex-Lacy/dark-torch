@@ -97,7 +97,7 @@ final class CompanionGameTests {
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, int most, Consumer<GameTestHelper> body) {
-        event.registerTest(DarkTorchMod.id("eleventh_" + name), new Test(new TestData<>(env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), most, 0, true, Rotation.NONE, false, 1, 1, true, 24), name, body));
+        event.registerTest(DarkTorchMod.id("eleventh_" + name), new Test(new TestData<>(env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), most + WARMING, 0, true, Rotation.NONE, false, 1, 1, true, 24), name, body));
     }
 
     private static final class Test extends GameTestInstance {
@@ -115,7 +115,8 @@ final class CompanionGameTests {
 
         @Override
         public void run(GameTestHelper helper) {
-            body.accept(helper);
+            ground(helper);
+            soon(helper, WARMING, () -> awake(helper), () -> body.accept(helper));
         }
 
         @Override
@@ -135,6 +136,21 @@ final class CompanionGameTests {
         if (!ok) throw h.assertionException(Component.literal(otherwise));
     }
 
+    /** How long a slow machine may take to get the ground round a test ticking. */
+    private static final int WARMING = 200;
+
+    /** A test only keeps its own few blocks ticking, and this one flies out of them. */
+    private static void ground(GameTestHelper h) {
+        ChunkPos here = ChunkPos.containing(h.absolutePos(new BlockPos(1, 1, 1)));
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) h.getLevel().setChunkForced(here.x() + x, here.z() + z, true);
+    }
+
+    private static boolean awake(GameTestHelper h) {
+        ChunkPos here = ChunkPos.containing(h.absolutePos(new BlockPos(1, 1, 1)));
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) if (!h.getLevel().isPositionEntityTicking(new ChunkPos(here.x() + x, here.z() + z).getWorldPosition())) return false;
+        return true;
+    }
+
     /** A real survival player, on the server's list and standing in the test, who holds the relic. */
     private static ServerPlayer player(GameTestHelper h) {
         CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "Bartholomew"), false);
@@ -145,9 +161,6 @@ final class CompanionGameTests {
         p.setGameMode(GameType.SURVIVAL);
         for (int x = -4; x <= 6; x++) for (int z = -4; z <= 12; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.GRASS_BLOCK);
         Vec3 at = h.absoluteVec(new Vec3(1.5, 1, 1.5));
-        // A test only keeps its own few blocks ticking, and this one flies out of them.
-        ChunkPos here = ChunkPos.containing(BlockPos.containing(at));
-        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) h.getLevel().setChunkForced(here.x() + x, here.z() + z, true);
         p.snapTo(at.x, at.y, at.z, 0, 0);
         return p;
     }
