@@ -62,6 +62,7 @@ public final class Abyss {
         gameBus.addListener(AbyssRules::tick);
         gameBus.addListener(Abyss::tick);
         gameBus.addListener(Abyss::commands);
+        gameBus.addListener(GateBlock::use);
         gameBus.addListener(Abyss::noBreaking);
         gameBus.addListener(Abyss::noPlacing);
         gameBus.addListener(Abyss::levelLoad);

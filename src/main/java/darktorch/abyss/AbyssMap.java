@@ -400,6 +400,18 @@ public final class AbyssMap {
         return null;
     }
 
+    /** The nearest crown to look towards, or somewhere due south where there's none about. */
+    double[] nearestCrown(double x, double z) {
+        double[] best = null;
+        long cx = (long) Math.floor(x / TREE_CELL), cz = (long) Math.floor(z / TREE_CELL);
+        for (long tx = cx - 3; tx <= cx + 3; tx++)
+            for (long tz = cz - 3; tz <= cz + 3; tz++) {
+                double[] c = crown(tx, tz);
+                if (c != null && Math.hypot(c[0] - x, c[2] - z) > 30 && (best == null || Math.hypot(c[0] - x, c[2] - z) < Math.hypot(best[0] - x, best[2] - z))) best = c;
+            }
+        return best != null ? best : new double[] {x, 0, z + 100};
+    }
+
     private List<Wood> grow(long tx, long tz) {
         List<Wood> out = new ArrayList<>();
         long h = mix(seed, tx, 0x54726565L, tz);

@@ -132,8 +132,14 @@ public final class AbyssRules {
             from.putDouble("z", player.getZ());
             player.getPersistentData().put(FROM, from);
         }
-        Vec3 at = arrival(AbyssLight.map(abyss));
-        double[] crown = AbyssLight.map(abyss).crown(0, 0);
+        return enter(player, arrival(AbyssLight.map(abyss)));
+    }
+
+    /** Lands a player behind the exit ring whose middle this is. */
+    static boolean enter(ServerPlayer player, Vec3 at) {
+        ServerLevel abyss = player.level().getServer().getLevel(Abyss.LEVEL);
+        if (abyss == null) return false;
+        double[] crown = AbyssLight.map(abyss).nearestCrown(at.x, at.z);
         double dx = crown[0] - at.x, dz = crown[2] - at.z, d = Math.hypot(dx, dz);
         float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
         Vec3 dest = new Vec3(at.x - dx / d * 8.5, at.y + 2.2, at.z - dz / d * 8.5);
@@ -143,13 +149,15 @@ public final class AbyssRules {
 
     /** Stand still in the fallen halo and it lifts you back to where you came in from. */
     private static void ring(ServerLevel level, AbyssMap map, ServerPlayer p) {
-        Vec3 at = arrival(map);
+        Vec3 origin = arrival(map);
+        BlockPos exit = AbyssGates.inRing(p.position(), BlockPos.containing(origin).below()) ? BlockPos.containing(origin).below() : AbyssGates.of(level).ring(p.position());
         CompoundTag data = p.getPersistentData();
         int stood = data.getIntOr(STOOD, 0);
-        if (Math.hypot(p.getX() - at.x, p.getZ() - at.z) > 2.6 || Math.abs(p.getY() - at.y) > 1.5) {
+        if (exit == null) {
             if (stood != 0) data.remove(STOOD);
             return;
         }
+        Vec3 at = Vec3.atBottomCenterOf(exit.above());
         data.putInt(STOOD, ++stood);
         if (stood % 2 == 0) {
             double a = stood * 0.5;
@@ -158,7 +166,7 @@ public final class AbyssRules {
         if (stood == 5) level.playSound(null, p.blockPosition(), SoundEvents.PORTAL_TRIGGER, SoundSource.BLOCKS, 0.4f, 1.6f);
         if (stood < LEAVE) return;
         data.remove(STOOD);
-        leave(p);
+        if (!AbyssGates.of(level).leave(p, exit)) leave(p);
     }
 
     public static void leave(ServerPlayer p) {
@@ -170,7 +178,12 @@ public final class AbyssRules {
             return;
         }
         Vec3 back = new Vec3(from.getDoubleOr("x", 0), from.getDoubleOr("y", 100), from.getDoubleOr("z", 0));
-        p.teleport(new TeleportTransition(to, back, Vec3.ZERO, p.getYRot(), 0, TeleportTransition.PLAY_PORTAL_SOUND));
+        out(p, to, back);
+    }
+
+    static void out(ServerPlayer p, ServerLevel to, Vec3 at) {
+        p.setPortalCooldown();
+        p.teleport(new TeleportTransition(to, at, Vec3.ZERO, p.getYRot(), 0, TeleportTransition.PLAY_PORTAL_SOUND));
     }
 
     // ---- Veils ----

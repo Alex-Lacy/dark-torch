@@ -71,7 +71,7 @@ public final class AbyssGenerator extends ChunkGenerator {
     }
 
     /** Fills in one chunk. Positions are virtual x and z; anything outside the chunk is quietly left out. */
-    static final class Builder {
+    static class Builder {
         private final ChunkAccess chunk;
         private final AbyssMap map;
         private final int slab, x0, z0;
@@ -98,8 +98,13 @@ public final class AbyssGenerator extends ChunkGenerator {
             pos.set(x0 + lx, y, z0 + lz);
             // What's built over a chest or an open eye takes its place, contents and all.
             if (chunk.getBlockState(pos).hasBlockEntity()) chunk.removeBlockEntity(pos);
-            chunk.setBlockState(pos, state);
+            set(pos, state);
             if (!state.isAir()) top[lz * 16 + lx] = Math.max(top[lz * 16 + lx], y);
+        }
+
+        /** Where a block finally goes: overridden to build in a world that's already there. */
+        void set(BlockPos pos, BlockState state) {
+            chunk.setBlockState(pos, state);
         }
 
         BlockState get(long x, int y, long z) {
@@ -152,6 +157,13 @@ public final class AbyssGenerator extends ChunkGenerator {
                     ocean.update(lx, y, lz, s);
                     surface.update(lx, y, lz, s);
                 }
+        }
+
+        /** One island and what stands on it, and nothing else. */
+        void only(Island i) {
+            land(i);
+            AbyssSites.build(this, i);
+            growths(i);
         }
 
         // ---- Islands ----

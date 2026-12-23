@@ -102,6 +102,13 @@ public final class AbyssBlocks {
     public static final DeferredBlock<VigilLampBlock> VIGIL_LAMP = block("vigil_lamp", VigilLampBlock::new, p -> p.mapColor(MapColor.GOLD).strength(-1f, 3600000f).noLootTable().noOcclusion().lightLevel(s -> 15)
             .pushReaction(PushReaction.IMMOVEABLE).sound(SoundType.LANTERN));
 
+    // ---- The way in ----
+
+    /** An Angel Core set in the middle of a ring, and what the ring opens on. Neither is an item. */
+    public static final DeferredBlock<GateBlock.SetCore> SET_CORE = bare("set_angel_core", GateBlock.SetCore::new, p -> p.mapColor(MapColor.GOLD).strength(0.5f).noOcclusion().lightLevel(s -> 9).pushReaction(PushReaction.IMMOVEABLE).sound(SoundType.AMETHYST));
+    public static final DeferredBlock<GateBlock> GATE = bare("abyss_gate", GateBlock::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(-1f, 3600000f).noLootTable().noCollision().noOcclusion().pushReaction(PushReaction.IMMOVEABLE));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GateBlock.Opening>> GATE_ENTITY = BLOCK_ENTITIES.register("abyss_gate", () -> new BlockEntityType<>(GateBlock.Opening::new, GATE.get()));
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WheelEyeBlock.Eye>> WHEEL_EYE_ENTITY = BLOCK_ENTITIES.register("wheel_eye",
             () -> new BlockEntityType<>(WheelEyeBlock.Eye::new, WHEEL_EYE.get()));
 
@@ -123,6 +130,10 @@ public final class AbyssBlocks {
     }
 
     // ---- Shorthand ----
+
+    private static <B extends Block> DeferredBlock<B> bare(String id, Function<BlockBehaviour.Properties, B> make, UnaryOperator<BlockBehaviour.Properties> with) {
+        return BLOCKS.register(id, key -> make.apply(with.apply(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, key)))));
+    }
 
     private static <B extends Block> DeferredBlock<B> block(String id, Function<BlockBehaviour.Properties, B> make, UnaryOperator<BlockBehaviour.Properties> with) {
         DeferredBlock<B> b = BLOCKS.register(id, key -> make.apply(with.apply(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, key)))));

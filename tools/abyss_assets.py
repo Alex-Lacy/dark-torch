@@ -454,6 +454,16 @@ write(D / 'loot_table/entities/lesser_ophan.json', {'type': 'minecraft:entity', 
     {'rolls': 1, 'condition': {'type': 'minecraft:killed_by_player'}, 'entries': [{'type': 'minecraft:item', 'name': 'minecraft:blaze_powder', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 0, 'max': 2}}}]}]})
 
 
+# ---- The way in ----
+
+quad = {'from': [8, 0, 2], 'to': [8, 12, 14], 'shade': False, 'light_emission': 15, 'rotation': {'origin': [8, 8, 8], 'axis': 'y', 'angle': 45},
+        'faces': {f: {'uv': [0, 0, 16, 16], 'texture': '#core'} for f in ('west', 'east')}}
+state('set_angel_core', {'variants': {'': {'model': model('set_angel_core', {'ambientocclusion': False, 'render_type': 'minecraft:cutout', 'textures': {'particle': NS + 'block/abyss/set_angel_core', 'core': NS + 'block/abyss/set_angel_core'},
+      'elements': [quad, {**quad, 'from': [2, 0, 8], 'to': [14, 12, 8], 'faces': {f: {'uv': [0, 0, 16, 16], 'texture': '#core'} for f in ('north', 'south')}}]})}}})
+state('abyss_gate', {'variants': {'': {'model': model('abyss_gate', {'textures': {'particle': 'minecraft:block/crying_obsidian'}})}}})
+drops('set_angel_core', {'type': 'minecraft:item', 'name': NS + 'angel_core'})
+
+
 def pool(rolls, *entries):
     return {'rolls': rolls if isinstance(rolls, (int, float)) else {'type': 'minecraft:uniform', 'min': rolls[0], 'max': rolls[1]}, 'entries': list(entries)}
 
@@ -566,6 +576,10 @@ chest('chokmah_camp', pool((2, 4), loot('minecraft:bread', 6, 2, 5), loot('minec
 chest('chokmah_camp_barrel', pool((1, 3), loot(NS + 'starwood_planks', 4, 4, 12), loot('minecraft:string', 3, 1, 4), loot('minecraft:rotten_flesh', 3, 1, 4), loot('minecraft:glass_bottle', 2, 1, 2)))
 
 names |= {'itemGroup.darktorch.abyss': 'Dark Torch: the Abyss', 'biome.darktorch.keter': 'Keter, the Broken Crown', 'biome.darktorch.chokmah': 'Chokmah, the Scattered Stars',
+          'message.darktorch.abyss.ring_broken': "The ring isn't whole.", 'message.darktorch.abyss.ring_filled': 'Something is lying in the ring.',
+          'item.darktorch.angel_core.lore_1': 'Lay a fallen halo of weeping stone, five wide within.',
+          'item.darktorch.angel_core.lore_2': 'Set this in its heart, and strike it with abyssal fire.',
+          'block.darktorch.set_angel_core': 'Angel Core', 'block.darktorch.abyss_gate': 'Way Down',
           'message.darktorch.abyss.no_deeper': 'The cloud has no other side yet. It lets you out where you came in.'}
 extra = Path('tools/abyss_names.json')
 if extra.exists():
