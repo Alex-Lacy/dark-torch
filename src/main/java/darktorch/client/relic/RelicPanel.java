@@ -1,5 +1,6 @@
 package darktorch.client.relic;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import darktorch.DarkTorchMod;
 import darktorch.relic.RelicItem;
 import darktorch.relic.RelicNet;
@@ -225,16 +226,16 @@ public final class RelicPanel {
             event.setCanceled(true);
             return;
         }
-        boolean quick = Minecraft.getInstance().hasShiftDown();
+        boolean quick = event.getMouseButtonEvent().hasShiftDown();
         if (onPanel(s, mx, my)) {
             event.setCanceled(true);
             int place = at(s, mx, my);
-            if (place >= 0 && event.getButton() < 2) click(s, place, quick);
+            if (place >= 0 && (event.getButton() == InputConstants.MOUSE_BUTTON_LEFT || event.getButton() == InputConstants.MOUSE_BUTTON_RIGHT)) click(s, place, quick);
             return;
         }
         // Shift-click on a relic in the inventory puts it on.
         var slot = s.getHoveredSlot();
-        if (open && quick && event.getButton() == 0 && s instanceof InventoryScreen && slot != null && Relics.wearable(slot.getItem()) && slot.getItem().getCount() == 1
+        if (open && quick && event.getButton() == InputConstants.MOUSE_BUTTON_LEFT && s instanceof InventoryScreen && slot != null && Relics.wearable(slot.getItem()) && slot.getItem().getCount() == 1
                 && slot.container == Minecraft.getInstance().player.getInventory()) {
             ClientPacketDistributor.sendToServer(new RelicNet.Wear(slot.index));
             event.setCanceled(true);

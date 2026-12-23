@@ -306,8 +306,11 @@ public class LesserOphan extends Monster {
             p.push(tug.x, tug.y * 0.8 + (p.onGround() ? 0.04 : 0.02), tug.z);
             p.syncVelocity = true;
             Vec3 from = p.getBoundingBox().getCenter();
-            double k = random.nextDouble();
-            level.sendParticles(ParticleTypes.REVERSE_PORTAL, from.x + to.x * k, from.y + to.y * k, from.z + to.z * k, 2, 0.1, 0.1, 0.1, 0);
+            // A line of green sparks running from the player into the wheel, so it is plain what is pulling and which way.
+            for (int n = 0; n < 8; n++) {
+                double k = (act * 0.05 + n / 8.0) % 1;
+                level.sendParticles(new DustParticleOptions(0x58F0A8, (float) (1.5 - k * 0.7)), from.x + to.x * k, from.y + to.y * k, from.z + to.z * k, 1, 0.05, 0.05, 0.05, 0);
+            }
         }
         if (act % 15 == 0) playSound(SoundEvents.PORTAL_TRIGGER, 0.3f, 1.8f);
         if (act < PULL) return;
