@@ -33,7 +33,7 @@ public final class ClaudeCommand {
                 .then(Commands.literal("reload").executes(ClaudeCommand::reload))
                 .then(Commands.literal("on").executes(c -> turn(c, true)))
                 .then(Commands.literal("off").executes(c -> turn(c, false)))
-                .then(Commands.literal("test").then(Commands.argument("dollars at most", DoubleArgumentType.doubleArg(0.1, 100)).executes(ClaudeCommand::test)))));
+                .then(Commands.literal("test").then(Commands.argument("dollars at most", DoubleArgumentType.doubleArg(2, 100)).executes(ClaudeCommand::test)))));
     }
 
     private static void say(CommandSourceStack to, Component what) {
@@ -81,7 +81,7 @@ public final class ClaudeCommand {
 
     private static boolean testing;
 
-    /** One relic after another. Each may use its part of what is left of the limit, so the first can't take it all. */
+    /** One relic after another. It has cost about 40 cents, but begins nothing that could at worst go past the limit, so less than 2 dollars would stop it early. Each may use its part of what is left of the limit, so the first can't take it all. */
     private static int test(CommandContext<CommandSourceStack> c) {
         if (Account.current().state() != Account.State.READY) return status(c);
         if (testing) {

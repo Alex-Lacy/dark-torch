@@ -8,7 +8,7 @@ public final class ClaudeConfig {
 
     /** Each relic adds a section of its own to this before it is built. */
     public static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder().comment(
-            "Dark Torch's Book of Raziel and its machine answer through Claude, on the server owner's own Anthropic account.",
+            "Dark Torch's Book of Raziel and its machine, and the Eleventh, think with Claude, on the server owner's own Anthropic account.",
             "They do nothing with it, and cost nothing, until there is a key. THE KEY DOESN'T GO IN THIS FILE, which people share with their modpacks.",
             "Put it in darktorch-claude/key.txt, in the server's (or the game's) main folder, where it says how. Then run /darktorch claude reload.");
 
