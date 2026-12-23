@@ -4,6 +4,8 @@ import darktorch.DarkFluids;
 import darktorch.companion.Companion.Sealed;
 import darktorch.companion.Companion.Vessel;
 import darktorch.companion.Companion.Voice;
+import darktorch.relic.Grade;
+import darktorch.relic.RelicItem;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
@@ -36,12 +38,12 @@ import net.minecraft.world.phys.Vec3;
  * The relic itself. Sealed, something inside knocks; three uses crack it open. Hatched, use calls the Eleventh out
  * or in, sneak-use knocks on it (it knocks back and comes), and sneak-use on dark water is the forgetting.
  */
-public final class EleventhItem extends Item {
+public final class EleventhItem extends RelicItem implements RelicItem.Power {
     /** How long a forgotten relic stays silent before anything knocks in it again: one day. */
     static final int SILENT = 24000;
 
     public EleventhItem(Properties properties) {
-        super(properties);
+        super(properties, Grade.YETZIRAH, false);
     }
 
     @Override
@@ -49,29 +51,45 @@ public final class EleventhItem extends Item {
         if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer owner)) return InteractionResult.SUCCESS;
         ItemStack stack = player.getItemInHand(hand);
         Vessel vessel = stack.get(Companion.VESSEL.get());
-        if (vessel == null) return crack(server, owner, stack);
-        player.getCooldowns().addCooldown(stack, 10);
+        if (vessel == null) return crack(server, owner, stack, hand);
         if (player.isShiftKeyDown()) {
+            player.getCooldowns().addCooldown(stack, 10);
             var hit = getPlayerPOVHitResult(level, player, ClipContext.Fluid.SOURCE_ONLY);
             if (hit.getType() == HitResult.Type.BLOCK && level.getFluidState(hit.getBlockPos()).is(DarkFluids.DARK_WATER.get()))
                 return forgetting(server, owner, stack, vessel);
-            sound(server, player, Voice.KNOCK, 1f);
-            Eleventh body = CompanionEvents.body(vessel.id());
-            if (body != null) body.knockedFor();
+            knock(server, owner, vessel);
             return InteractionResult.SUCCESS;
         }
-        Mind mind = Minds.of(server.getServer()).get(vessel.id(), Nature.byId(vessel.nature()));
-        long rest = mind.restUntil - server.getGameTime();
-        if (!vessel.out() && rest > 0) {
-            owner.sendSystemMessage(Component.translatable("message.darktorch.eleventh.resting", Math.max(1, rest / 20)), true);
-            sound(server, player, Voice.SLEEPY, mind.nature.pitch);
-            return InteractionResult.SUCCESS;
-        }
-        stack.set(Companion.VESSEL.get(), vessel.out(!vessel.out()));
-        return InteractionResult.SUCCESS;
+        InteractionResult worn = super.use(level, player, hand);
+        if (worn.consumesAction()) resting(server, owner, vessel);
+        return worn;
     }
 
-    private static InteractionResult crack(ServerLevel level, ServerPlayer owner, ItemStack stack) {
+    /** Its relic key, while it's worn: a knock on the clay, wherever it has got to. */
+    @Override
+    public boolean power(ServerPlayer owner, ItemStack stack) {
+        Vessel vessel = stack.get(Companion.VESSEL.get());
+        if (vessel != null) knock(owner.level(), owner, vessel);
+        return vessel != null;
+    }
+
+    private static void knock(ServerLevel level, ServerPlayer owner, Vessel vessel) {
+        sound(level, owner, Voice.KNOCK, 1f);
+        Eleventh body = CompanionEvents.body(vessel.id());
+        if (body != null) body.knockedFor();
+        else resting(level, owner, vessel);
+    }
+
+    /** Says so if it was hurt and isn't ready to come out. */
+    private static void resting(ServerLevel level, ServerPlayer owner, Vessel vessel) {
+        Mind mind = Minds.of(level.getServer()).get(vessel.id(), Nature.byId(vessel.nature()));
+        long rest = mind.restUntil - level.getGameTime();
+        if (rest <= 0) return;
+        owner.sendSystemMessage(Component.translatable("message.darktorch.eleventh.resting", Math.max(1, rest / 20)), true);
+        sound(level, owner, Voice.SLEEPY, mind.nature.pitch);
+    }
+
+    private InteractionResult crack(ServerLevel level, ServerPlayer owner, ItemStack stack, InteractionHand hand) {
         Sealed sealed = stack.getOrDefault(Companion.SEALED.get(), Sealed.NEW);
         if (level.getGameTime() < sealed.silentUntil()) {
             owner.sendSystemMessage(Component.translatable("message.darktorch.eleventh.silent"), true);
@@ -96,14 +114,18 @@ public final class EleventhItem extends Item {
         if (before != null && !sealed.before().isEmpty()) mind.before = BuiltInRegistries.ITEM.getValue(before);
         mind.remember(Mind.Kind.HATCHED, Companion.ITEM.get());
         stack.remove(Companion.SEALED.get());
-        stack.set(Companion.VESSEL.get(), new Vessel(id, nature.ordinal(), true));
+        stack.set(Companion.VESSEL.get(), new Vessel(id, nature.ordinal()));
         owner.getCooldowns().addCooldown(stack, 60);
         sound(level, owner, Voice.HATCH, 1f);
         Vec3 out = at.add(owner.getLookAngle().multiply(1, 0, 1).normalize().scale(1.2));
         level.sendParticles(new DustParticleOptions(nature.colour, 0.8f), out.x, out.y, out.z, 30, 0.3, 0.3, 0.3, 0.05);
         level.sendParticles(ParticleTypes.END_ROD, out.x, out.y, out.z, 24, 0.05, 0.05, 0.05, 0.1);
         CompanionEvents.callOut(owner, id, at.add(owner.getLookAngle().multiply(1, 0, 1).normalize().scale(0.9)), true);
-        return InteractionResult.SUCCESS;
+        // On it goes, so that reaching for an axe doesn't put it away. If it can't, holding it does until it's worn.
+        InteractionResult worn = super.use(level, owner, hand);
+        if (!worn.consumesAction()) return InteractionResult.SUCCESS;
+        owner.sendSystemMessage(Component.translatable("message.darktorch.eleventh.worn"), true);
+        return worn;
     }
 
     /** Three times at the water: it asks, it pleads, and then it shows you the last thing it remembers and is gone. */
@@ -138,17 +160,15 @@ public final class EleventhItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag flag) {
+        super.appendHoverText(stack, context, display, lines, flag);
         Vessel vessel = stack.get(Companion.VESSEL.get());
-        lines.accept(Component.translatable("item.darktorch.the_eleventh.grade").withStyle(ChatFormatting.LIGHT_PURPLE));
         if (vessel == null) {
             boolean silent = stack.getOrDefault(Companion.SEALED.get(), Sealed.NEW).silentUntil() > 0;
             lines.accept(Component.translatable("item.darktorch.the_eleventh." + (silent ? "silent" : "sealed")).withStyle(ChatFormatting.GRAY));
         } else {
             Nature nature = Nature.byId(vessel.nature());
             lines.accept(Component.translatable(nature.key()).withStyle(s -> s.withColor(nature.colour)));
-            lines.accept(Component.translatable("item.darktorch.the_eleventh.use").withStyle(ChatFormatting.GRAY));
             lines.accept(Component.translatable("item.darktorch.the_eleventh.knock").withStyle(ChatFormatting.GRAY));
         }
-        lines.accept(Component.translatable("item.darktorch.the_eleventh.lore").withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.ITALIC));
     }
 }

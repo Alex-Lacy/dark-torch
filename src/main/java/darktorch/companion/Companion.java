@@ -7,6 +7,8 @@ import darktorch.ModBlocks;
 import darktorch.ModEntities;
 import darktorch.ModSounds;
 import io.netty.buffer.ByteBuf;
+import darktorch.relic.RelicSlot;
+import darktorch.relic.Relics;
 import java.util.EnumMap;
 import java.util.Locale;
 import java.util.Map;
@@ -24,9 +26,9 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Rarity;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -40,18 +42,13 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class Companion {
     private Companion() {}
 
-    /** Which Eleventh this relic holds, how it looks from outside, and whether it is out. Only a hatched one has this. */
-    public record Vessel(UUID id, int nature, boolean out) {
+    /** Which Eleventh this relic holds, and how it looks from outside. Only a hatched one has this. */
+    public record Vessel(UUID id, int nature) {
         public static final Codec<Vessel> CODEC = RecordCodecBuilder.create(i -> i.group(
                 UUIDUtil.CODEC.fieldOf("id").forGetter(Vessel::id),
-                Codec.intRange(0, Nature.values().length - 1).fieldOf("nature").forGetter(Vessel::nature),
-                Codec.BOOL.fieldOf("out").forGetter(Vessel::out)).apply(i, Vessel::new));
+                Codec.intRange(0, Nature.values().length - 1).fieldOf("nature").forGetter(Vessel::nature)).apply(i, Vessel::new));
         public static final StreamCodec<ByteBuf, Vessel> STREAM = StreamCodec.composite(UUIDUtil.STREAM_CODEC, Vessel::id,
-                ByteBufCodecs.VAR_INT, Vessel::nature, ByteBufCodecs.BOOL, Vessel::out, Vessel::new);
-
-        Vessel out(boolean now) {
-            return new Vessel(id, nature, now);
-        }
+                ByteBufCodecs.VAR_INT, Vessel::nature, Vessel::new);
     }
 
     /** A sealed relic: how far it is cracked, when it will knock again, and what the one before it cared for. */
@@ -76,7 +73,7 @@ public final class Companion {
                     .clientTrackingRange(8).updateInterval(1).build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
 
     public static final DeferredItem<EleventhItem> ITEM = ModBlocks.ITEMS.registerItem("the_eleventh", EleventhItem::new,
-            p -> p.stacksTo(1).fireResistant().rarity(Rarity.EPIC));
+            p -> p.stacksTo(1).fireResistant());
     static { ModBlocks.addToTab(ITEM); }
 
     /** Its voice, and the noises the relic makes. */
@@ -117,16 +114,10 @@ public final class Companion {
         CompanionGameTests.register(modBus);
     }
 
-    /**
-     * The relic a player is using, or empty. Until relic slots exist that is a hatched one anywhere in the inventory
-     * that has been called out; when they do, only this method changes.
-     */
-    static ItemStack equipped(net.minecraft.world.entity.player.Player player) {
-        var inv = player.getInventory();
-        for (int i = 0; i < inv.getContainerSize(); i++) {
-            Vessel v = inv.getItem(i).get(VESSEL.get());
-            if (v != null && v.out()) return inv.getItem(i);
-        }
-        return ItemStack.EMPTY;
+    /** The hatched relic a player is using, or empty: one that is worn, or else one held in a hand. */
+    static ItemStack equipped(Player player) {
+        for (ItemStack worn : Relics.worn(player, RelicSlot.CHARM)) if (worn.has(VESSEL.get())) return worn;
+        if (player.getMainHandItem().has(VESSEL.get())) return player.getMainHandItem();
+        return player.getOffhandItem().has(VESSEL.get()) ? player.getOffhandItem() : ItemStack.EMPTY;
     }
 }

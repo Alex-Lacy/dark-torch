@@ -14,6 +14,7 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import darktorch.relic.Relics;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
@@ -142,8 +143,8 @@ final class CompanionGameTests {
     private static Eleventh out(GameTestHelper h, ServerPlayer p) {
         UUID id = UUID.randomUUID();
         ItemStack relic = new ItemStack(Companion.ITEM.get());
-        relic.set(Companion.VESSEL.get(), new Vessel(id, 0, true));
-        p.getInventory().setItem(8, relic);
+        relic.set(Companion.VESSEL.get(), new Vessel(id, 0));
+        p.setItemInHand(InteractionHand.OFF_HAND, relic);
         Eleventh pet = CompanionEvents.callOut(p, id, p.getEyePosition().add(0, 0, 1), false);
         // Never the same "no" twice, so after this it won't say no.
         pet.mind().refusedLast = true;
@@ -188,8 +189,9 @@ final class CompanionGameTests {
         relic.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
         check(h, !relic.has(Companion.VESSEL.get()), "two cracks shouldn't open it");
         relic.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
-        Vessel v = relic.get(Companion.VESSEL.get());
-        check(h, v != null && v.out(), "the third crack should hatch it");
+        Vessel v = Companion.equipped(p).get(Companion.VESSEL.get());
+        check(h, v != null, "the third crack should hatch it");
+        check(h, Relics.isWorn(p, Companion.ITEM.get()) && p.getMainHandItem().isEmpty(), "and put it on, so it stays out when you take up a tool");
         Eleventh pet = CompanionEvents.body(v.id());
         check(h, pet != null && pet.isOwner(p), "it should be out, and its hatcher's");
         check(h, pet.nature().ordinal() == v.nature(), "the relic should show the nature it hatched with");
@@ -359,7 +361,7 @@ final class CompanionGameTests {
         teach(pet, Skill.CHOP);
         h.setBlock(new BlockPos(1, 0, 2), darktorch.DarkFluids.DARK_WATER_BLOCK.get());
         p.setItemInHand(InteractionHand.MAIN_HAND, relic);
-        p.getInventory().setItem(8, ItemStack.EMPTY);
+        p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
         p.setShiftKeyDown(true);
         Vec3 to = h.absoluteVec(new Vec3(1.5, 0.8, 2.5)).subtract(p.getEyePosition());
         p.setXRot((float) -Math.toDegrees(Math.atan2(to.y, to.horizontalDistance())));
