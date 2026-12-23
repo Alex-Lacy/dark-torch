@@ -66,6 +66,18 @@ public final class ModConfigs {
             .comment("The Eleventh may, at most once in ten minutes, say the name of a block or item in chat to players near it.")
             .define("eleventhSpeaks", true);
 
+    public static final ModConfigSpec.BooleanValue COMPANION_CLAUDE = BUILDER
+            .comment("Lets the Eleventh ask Claude what a line of chat meant, when it is said to it and its own word list can't tell.",
+                    "Costs money: it needs an Anthropic API key in the server's ANTHROPIC_API_KEY environment variable, and does nothing without one.",
+                    "That line of chat is then sent to Anthropic, without the player's name.")
+            .define("eleventhAsksClaude", false);
+    public static final ModConfigSpec.ConfigValue<String> COMPANION_CLAUDE_MODEL = BUILDER
+            .comment("Which Claude model eleventhAsksClaude uses.")
+            .define("eleventhClaudeModel", "claude-haiku-5-5");
+    public static final ModConfigSpec.IntValue COMPANION_CLAUDE_HOURLY = BUILDER
+            .comment("The most questions all Elevenths on the server may ask Claude between them in an hour.")
+            .defineInRange("eleventhClaudeQuestionsPerHour", 60, 0, 10000);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     /** Read on every light lookup, so cached here rather than asked of the config each time. */

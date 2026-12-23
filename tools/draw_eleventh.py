@@ -16,7 +16,7 @@ def rgb(h):
 
 CLAY, SHADE, DARK, GOLD, INK, GLINT, TEAR = (rgb(h) for h in ("C9B79C", "8E7A63", "5A4A3C", "FFD24A", "1A1020", "FFFFFF", "BFEFFF"))
 # The viewer's left eye, four rows of three; the other one is its mirror.
-EYES = ["...|.o#|.##|.##", "###|#o#|###|###", "...|.#.|#.#|...", "...|...|###|.##", "...|...|...|###", "#..|###|.##|...", "..#|.##|##.|T..", "###|#o#|#.#|###"]
+EYES = ["...|.o#|.##|.##", "###|#o#|###|###", "...|.#.|#.#|...", "...|###|.##|...", "...|...|###|...", "#..|###|.##|...", "..#|.##|##.|T..", "###|#o#|#.#|###"]
 SHARDS = {"kind": rgb("D3C3AA"), "fierce": rgb("B99F88"), "stubborn": rgb("BDB49C"), "showoff": rgb("D8BF92"), "dreamy": rgb("BBAEB0")}
 
 
@@ -123,9 +123,6 @@ ICONS = {
     "NOTE": ("K", ["..####", "..#..#", "..#..#", "..#..#", "###.##", "###.##"]),
     "ANGER": ("R", ["##.##.", ".#.#..", "......", "##.##.", ".#.#.."]),
     "BARRED": ("R", [".#####.", "##...##", "#.##..#", "#..##.#", "##...##", ".#####."]),
-    "ONE": ("G", ["......", ".##...", ".##...", "......"]),
-    "TWO": ("G", [".........", ".##.##...", ".##.##...", "........."]),
-    "THREE": ("G", ["........", "##.##.##", "##.##.##", "........"]),
 }
 INKS = {"R": rgb("D8324A"), "K": rgb("3A2E48"), "V": rgb("7A5CC8"), "B": rgb("4AA8E8"), "G": rgb("E0A020")}
 ORDER = ["NONE", "HEART", "BANG", "WHAT", "NO", "SLEEP", "TEAR", "NOTE", "ANGER", "BARRED", "ONE", "TWO", "THREE", "ITEM", "ITEM_WHAT", "ITEM_NO"]
@@ -149,18 +146,16 @@ def bubbles():
         cell[inside] = (*paper, 255)
         cell[edge] = (*rim, 255)
         if name == "ITEM_WHAT":
-            draw(cell, ["###", "..#", ".#.", "...", ".#."], INKS["K"], 11, 4)
+            draw(cell, ["###", "..#", ".#.", "...", ".#."], INKS["K"], 10, 4)
         elif name == "ITEM_NO":
-            draw(cell, ["#.#", ".#.", "#.#"], INKS["R"], 11, 5)
+            draw(cell, ["#.#", ".#.", "#.#"], INKS["R"], 10, 5)
         elif name in ICONS:
             ink, rows = ICONS[name]
-            draw(cell, rows, INKS[ink], 8 - (len(rows[0]) + 1) // 2 + (len(rows[0]) % 2 == 0) * 0, 7 - len(rows) // 2)
-            if name in ("ONE", "TWO"):
-                # The ones still to come, empty.
-                for k in range(1 if name == "ONE" else 2, 3):
-                    draw(cell, ["##", "##"], rgb("D9D2C4"), 4 + 3 * k, 6)
-                for k in range(0, 1 if name == "ONE" else 2):
-                    draw(cell, ["##", "##"], INKS["G"], 4 + 3 * k, 6)
+            draw(cell, rows, INKS[ink], 8 - (len(rows[0]) + 1) // 2, 7 - len(rows) // 2)
+        elif name in ("ONE", "TWO", "THREE"):
+            # How many times it has watched, out of three.
+            for k in range(3):
+                draw(cell, ["###"] * 3, INKS["G"] if k <= ("ONE", "TWO", "THREE").index(name) else rgb("D9D2C4"), 2 + 4 * k + (k > 0), 5)
     return px
 
 

@@ -99,8 +99,9 @@ public final class EleventhItem extends Item {
         stack.set(Companion.VESSEL.get(), new Vessel(id, nature.ordinal(), true));
         owner.getCooldowns().addCooldown(stack, 60);
         sound(level, owner, Voice.HATCH, 1f);
-        level.sendParticles(new DustParticleOptions(nature.colour, 1.4f), at.x, at.y, at.z, 40, 0.25, 0.25, 0.25, 0.1);
-        level.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 24, 0.05, 0.05, 0.05, 0.12);
+        Vec3 out = at.add(owner.getLookAngle().multiply(1, 0, 1).normalize().scale(1.2));
+        level.sendParticles(new DustParticleOptions(nature.colour, 0.8f), out.x, out.y, out.z, 30, 0.3, 0.3, 0.3, 0.05);
+        level.sendParticles(ParticleTypes.END_ROD, out.x, out.y, out.z, 24, 0.05, 0.05, 0.05, 0.1);
         CompanionEvents.callOut(owner, id, at.add(owner.getLookAngle().multiply(1, 0, 1).normalize().scale(0.9)), true);
         return InteractionResult.SUCCESS;
     }

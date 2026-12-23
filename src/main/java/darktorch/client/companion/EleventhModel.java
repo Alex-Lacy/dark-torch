@@ -107,7 +107,7 @@ final class EleventhModel extends EntityModel<EleventhRenderer.State> {
         CubeDeformation smaller = new CubeDeformation(-0.25f);
         for (int i = 0; i < BEADS; i++) {
             ring.addOrReplaceChild("clay_" + i, CubeListBuilder.create().texOffs(64, 22).addBox(-1, -1, -1, 2, 2, 2, smaller), PartPose.ZERO);
-            ring.addOrReplaceChild("lit_" + i, CubeListBuilder.create().texOffs(72, 22).addBox(-1, -1, -1, 2, 2, 2), PartPose.ZERO);
+            ring.addOrReplaceChild("lit_" + i, CubeListBuilder.create().texOffs(72, 22).addBox(-1, -1, -1, 2, 2, 2, new CubeDeformation(-0.12f)), PartPose.ZERO);
         }
         ring.addOrReplaceChild("uncounted", CubeListBuilder.create().texOffs(80, 22).addBox(-1, -1, -1, 2, 2, 2), PartPose.ZERO);
         return LayerDefinition.create(mesh, 128, 64);

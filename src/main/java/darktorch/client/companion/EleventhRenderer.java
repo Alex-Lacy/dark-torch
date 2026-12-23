@@ -111,6 +111,8 @@ public final class EleventhRenderer extends MobRenderer<Eleventh, EleventhRender
         public void submit(PoseStack pose, SubmitNodeCollector collector, int light, State s, float yRot, float xRot) {
             if (s.isInvisible) return;
             collector.order(1).submitModel(model, s, pose, RenderTypes.entityCutout(SKINS[s.nature.ordinal()]), LightCoordsUtil.FULL_BRIGHT, getOverlayCoords(s, 0), s.outlineColor);
+            // Once more without the sun's shading on its sides, because it is a light and lights have no dark side.
+            if (!s.hasRedOverlay) collector.order(2).submitModel(model, s, pose, RenderTypes.eyes(SKINS[s.nature.ordinal()]), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
         }
     }
 
@@ -171,14 +173,14 @@ public final class EleventhRenderer extends MobRenderer<Eleventh, EleventhRender
         }
         if (s.bubbleSize > 0.02f && s.bubble != Bubble.NONE && s.distanceToCameraSq < 32 * 32) {
             pose.pushPose();
-            pose.translate(0, 1.12 + 0.02 * Mth.sin(s.ageInTicks * 0.1f), 0);
+            pose.translate(0, (s.nature == Nature.SHOWOFF ? 1.42 : s.nature == Nature.FIERCE ? 1.28 : 1.16) + 0.02 * Mth.sin(s.ageInTicks * 0.1f) + 0.012 * Math.sqrt(s.distanceToCameraSq), 0);
             pose.rotate(camera.orientation);
             // A little to one side, so it can be read past the hat, and no smaller than it can be read from afar.
             float size = s.bubbleSize * (0.3f + 0.012f * (float) Math.sqrt(s.distanceToCameraSq));
             pose.scale(size, size, size);
             int cell = s.bubble.ordinal();
             float u = cell % 4 / 4f, v = cell / 4 / 4f;
-            collector.order(2).submitCustomGeometry(pose, RenderTypes.entityCutout(BUBBLES), (p, vc) -> card(p, vc, 1, u, v, u + 0.25f, v + 0.25f, 0xFFFFFFFF));
+            collector.order(3).submitCustomGeometry(pose, RenderTypes.entityCutout(BUBBLES), (p, vc) -> card(p, vc, 1, u, v, u + 0.25f, v + 0.25f, 0xFFFFFFFF));
             if (s.bubble.showsItem() && !s.picture.isEmpty()) {
                 pose.pushPose();
                 pose.translate(s.bubble == Bubble.ITEM ? 0 : -0.22, 0.12, 0.06);

@@ -137,7 +137,7 @@ final class CompanionEvents {
             if (b.isRemoved()) continue;
             boolean named = b.calledIn(line);
             boolean near = b.level() == who.level() && b.distanceToSqr(who) <= HEARS * HEARS;
-            if (near || named && b.isOwner(who)) b.heard(who, line, named);
+            if (near || named && b.isOwner(who)) b.heard(who, line, named, event.getRawText());
         }
     }
 
