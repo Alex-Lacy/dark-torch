@@ -78,5 +78,12 @@
   "message.darktorch.eleventh.unknown.harvest": "%s doesn't know how to harvest. Show it three times.",
   "message.darktorch.eleventh.unknown.light": "%s doesn't know how to put up torches. Show it three times.",
   "message.darktorch.eleventh.unknown.gather": "%s doesn't know how to dig. Show it three times.",
-  "message.darktorch.eleventh.unknown.fish": "%s doesn't know how to fish. Show it three times."
+  "message.darktorch.eleventh.unknown.fish": "%s doesn't know how to fish. Show it three times.",
+  "message.darktorch.eleventh.remembers": "%s remembers where your things are. Say \"get my things\".",
+  "message.darktorch.eleventh.way": "%s knows the way: %s blocks",
+  "message.darktorch.eleventh.things": "%s brought your things.",
+  "message.darktorch.eleventh.things_gone": "%s looked, but your things are gone.",
+  "message.darktorch.eleventh.things_elsewhere": "Your things are in another dimension. %s will look once you're there.",
+  "message.darktorch.eleventh.breath": "%s gave you its breath. Swim up!",
+  "message.darktorch.eleventh.unnamed": "%s would like a name. Say \"your name is\" and then one."
 }

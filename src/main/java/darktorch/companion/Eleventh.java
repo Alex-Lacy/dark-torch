@@ -50,6 +50,7 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.JukeboxBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -69,7 +70,7 @@ public final class Eleventh extends Mob implements OwnableEntity {
     /** What its body is doing, for the client to act out. */
     public enum Act { NONE, SPIN, LEAN, DANCE, COUNT, HATCH, YES, NO, BURST, TURNED, WORK, FADE, HIDE, GUARD }
 
-    private enum Doing { FOLLOW, HATCH, WATCH, JOB, DELIVER, CHASE, PEER, DANCE, NAP, COUNT, REMEMBER, HUNTED, FIGHT, BURST, SULK, STAY, VISIT, POINT, FADE, PAUSE, GROW, RUMMAGE, HIDE, CALLED }
+    private enum Doing { FOLLOW, HATCH, WATCH, JOB, DELIVER, CHASE, PEER, DANCE, NAP, COUNT, REMEMBER, HUNTED, FIGHT, BURST, SULK, STAY, VISIT, POINT, FADE, PAUSE, GROW, RUMMAGE, HIDE, CALLED, RECOVER }
 
     private static final EntityDataAccessor<Integer> NATURE = SynchedEntityData.defineId(Eleventh.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> MOOD = SynchedEntityData.defineId(Eleventh.class, EntityDataSerializers.INT);
@@ -422,7 +423,10 @@ public final class Eleventh extends Mob implements OwnableEntity {
             ownerStillSince = level.getGameTime();
         }
         renamed(p);
-        if (tickCount % 10 == 0) danger(level, p);
+        if (tickCount % 10 == 0) {
+            danger(level, p);
+            drowning(level, p);
+        }
         live(level, p);
         if (moodTicks == 0) mood(face());
         if (looking != null) face(looking, 18);
@@ -473,6 +477,7 @@ public final class Eleventh extends Mob implements OwnableEntity {
             case RUMMAGE -> rummage(level, p);
             case HIDE -> hide(level, p);
             case CALLED -> called(p);
+            case RECOVER -> recover(level, p);
             case FOLLOW -> follow(level, p);
         }
     }
@@ -523,6 +528,83 @@ public final class Eleventh extends Mob implements OwnableEntity {
         }
     }
 
+    // ---- when its owner is in trouble ----
+
+    private long breathAt = -6000;
+
+    /** Underwater it frets while there's still time, and then gives up its own breath. */
+    private void drowning(ServerLevel level, ServerPlayer p) {
+        if (!p.isUnderWater() || p.getAirSupply() > 150 || doing == Doing.HATCH || doing == Doing.FADE) return;
+        if (tickCount % 40 == 0) {
+            think(Bubble.BANG, 25);
+            feel(Mood.HUNTED, 40);
+            say(Voice.SCARED);
+        }
+        if (p.getAirSupply() > 20 || level.getGameTime() - breathAt < 6000) return;
+        breathAt = level.getGameTime();
+        p.setAirSupply(p.getMaxAirSupply());
+        level.sendParticles(ParticleTypes.BUBBLE, p.getX(), p.getEyeY(), p.getZ(), 40, 0.4, 0.4, 0.4, 0.1);
+        say(Voice.AHA);
+        tell("breath", called());
+    }
+
+    private boolean recovering;
+    private int sinceFound;
+
+    /** Back to where its owner fell, for whatever is still lying there. Too far to go alone, it leads the way. */
+    private void recover(ServerLevel level, ServerPlayer p) {
+        CompanionEvents.Fallen f = CompanionEvents.FALLEN.get(p.getUUID());
+        if (f == null || f.level() != level.dimension()) {
+            recovering = false;
+            if (f != null) tell("things_elsewhere", called());
+            begin(Doing.FOLLOW);
+            return;
+        }
+        Vec3 way = f.at().subtract(p.position());
+        if (way.horizontalDistance() > 36) {
+            Vec3 ahead = p.position().add(way.multiply(1, 0, 1).normalize().scale(4)).add(0, 1.7, 0);
+            going = ahead;
+            looking = ticks % 80 < 40 ? p.getEyePosition() : f.at();
+            speed = p.isSprinting() ? 0.7 : 0.5;
+            sinceFound = 0;
+            if (ticks % 40 == 1) tell("way", called(), (int) way.horizontalDistance());
+            if (ticks % 120 == 60) say(Voice.HELLO, 0.5f);
+            return;
+        }
+        ItemEntity next = null;
+        for (ItemEntity e : level.getEntitiesOfClass(ItemEntity.class, AABB.ofSize(f.at(), 48, 64, 48), e -> f.things().contains(e.getUUID())))
+            if (next == null || e.distanceToSqr(this) < next.distanceToSqr(this)) next = e;
+        if (next == null || sinceFound++ > 300) {
+            // What it left behind while the ground was still loading is worth a moment's wait.
+            if (carrying.isEmpty() && sinceFound < 60) return;
+            recovering = false;
+            sinceFound = 0;
+            CompanionEvents.FALLEN.remove(p.getUUID());
+            if (carrying.isEmpty()) {
+                feel(Mood.SAD, 60);
+                think(Bubble.TEAR, 50);
+                say(Voice.SAD);
+                tell("things_gone", called());
+                begin(Doing.FOLLOW);
+            } else {
+                things = true;
+                lastDid = null;
+                begin(Doing.DELIVER);
+            }
+            return;
+        }
+        going = next.position().add(0, 0.2, 0);
+        looking = next.position();
+        speed = 0.6;
+        if (distanceToSqr(next) > 2) return;
+        carry(List.of(next.getItem().copy()));
+        next.discard();
+        sinceFound = 0;
+        if (random.nextInt(3) == 0) say(Voice.EFFORT, 0.5f);
+    }
+
+    private boolean things;
+
     // ---- growing up ----
 
     /** A new gold bead, and with it something it never did before. */
@@ -560,9 +642,12 @@ public final class Eleventh extends Mob implements OwnableEntity {
         return mind.called();
     }
 
+    private static final Set<String> PASSING = Set.of("learning", "hiding", "found", "way");
+
     private void tell(String what, Object... with) {
         ServerPlayer p = owner();
-        if (p != null) p.sendSystemMessage(Component.translatable("message.darktorch.eleventh." + what, with), true);
+        // Passing things go over the hotbar. What it's worth reading twice goes in chat.
+        if (p != null) p.sendSystemMessage(Component.translatable("message.darktorch.eleventh." + what, with).withStyle(PASSING.contains(what) ? ChatFormatting.WHITE : ChatFormatting.GOLD), PASSING.contains(what));
     }
 
     private double ownerY;
@@ -949,6 +1034,7 @@ public final class Eleventh extends Mob implements OwnableEntity {
         mind.befriend(owner, owner, 2);
         refresh();
         speak(with);
+        if (owner() instanceof ServerPlayer p) p.sendSystemMessage(Component.empty(), true);
         if (owner() instanceof ServerPlayer p) p.sendSystemMessage(Component.translatable("message.darktorch.eleventh.learned." + s.name().toLowerCase(java.util.Locale.ROOT), called()).withStyle(ChatFormatting.GOLD));
         // And it wants to try, right away.
         if (s == Skill.CHOP || s == Skill.DIG || s == Skill.HARVEST || s == Skill.FISH) join(s, with);
@@ -1193,6 +1279,8 @@ public final class Eleventh extends Mob implements OwnableEntity {
         for (ItemStack s : carrying) {
             // Tossed over from half way, so that none of it falls short.
             Vec3 from = distanceToSqr(p) < 20 ? position().lerp(p.position().add(0, 0.8, 0), 0.5) : position();
+            // Your own things go straight back where they came from.
+            if (things && p.getInventory().add(s) && s.isEmpty()) continue;
             ItemEntity e = new ItemEntity(level, from.x, from.y + 0.1, from.z, s, to.x, 0.1, to.z);
             e.setPickUpDelay(8);
             level.addFreshEntity(e);
@@ -1202,7 +1290,13 @@ public final class Eleventh extends Mob implements OwnableEntity {
         Skill s = lastDid == null ? Skill.FETCH : lastDid;
         begin(Doing.FOLLOW);
         proud();
-        if (present) {
+        if (things) {
+            things = false;
+            think(Bubble.HEART, 50);
+            tell("things", called());
+            mind.befriend(owner, owner, 2);
+            refresh();
+        } else if (present) {
             think(Bubble.HEART, 50);
             tell("present", called(), new ItemStack(what).getHoverName());
         } else if (what != Items.AIR) {
@@ -1291,6 +1385,7 @@ public final class Eleventh extends Mob implements OwnableEntity {
     void heard(ServerPlayer who, List<String> line, boolean named, String raw) {
         if (doing == Doing.HATCH || doing == Doing.FADE) return;
         Hearing.Heard h = Hearing.hear(named ? line.subList(Math.min(line.size(), Hearing.split(mind.name.isEmpty() ? "little one" : mind.name).size()), line.size()) : line);
+        if (isOwner(who) && named(who, raw)) return;
         if (h.words().contains(Hearing.Word.SKILLS) && (named || isOwner(who))) {
             skills(who);
             return;
@@ -1315,6 +1410,31 @@ public final class Eleventh extends Mob implements OwnableEntity {
         }
         // Said to its face counts as said to it, for the puzzled look it gets.
         understood(who, h, named || isOwner(who) && distanceToSqr(who) < 36 && who.getLookAngle().dot(getEyePosition().subtract(who.getEyePosition()).normalize()) > 0.7);
+    }
+
+    private static final java.util.regex.Pattern NAMING = java.util.regex.Pattern.compile("(?i)\\b(?:your name is|your name's|i(?:'ll| will)? (?:call|name) you|you are called|you're called)\\s+([\\p{L}\\p{N}'-]{1,16})");
+
+    /** "Your name is Pip", and asking it what its name is. */
+    private boolean named(ServerPlayer who, String raw) {
+        var m = NAMING.matcher(raw);
+        if (m.find()) {
+            setCustomName(Component.literal(m.group(1)));
+            return true;
+        }
+        String plain = String.join(" ", Hearing.split(raw));
+        if (!plain.contains("your name")) return false;
+        looking = who.getEyePosition();
+        if (mind.name.isEmpty()) {
+            think(Bubble.WHAT, 50);
+            say(Voice.CURIOUS);
+            tell("unnamed", called());
+        } else {
+            think(Bubble.HEART, 40);
+            say(Voice.HELLO);
+            feel(Mood.HAPPY, 50);
+            who.sendSystemMessage(Component.translatable("chat.type.text", called(), Component.literal(mind.name + "!")));
+        }
+        return true;
     }
 
     /** What it can do and what it could still learn, for whoever asks. */
@@ -1376,6 +1496,27 @@ public final class Eleventh extends Mob implements OwnableEntity {
             say(Voice.CROSS, 0.5f);
             return;
         }
+        if (w.contains(Hearing.Word.THINGS) && h.want() == null && mine && (h.asked() || named)) {
+            if (busy()) return;
+            stopJob();
+            if (!CompanionEvents.FALLEN.containsKey(id)) {
+                think(Bubble.WHAT, 40);
+                say(Voice.CURIOUS);
+                return;
+            }
+            recovering = true;
+            sinceFound = 0;
+            say(Voice.YES);
+            begin(carrying.isEmpty() ? Doing.RECOVER : Doing.DELIVER);
+            return;
+        }
+        if (w.contains(Hearing.Word.HUNGRY) && (mine || named)) {
+            think(Bubble.ITEM, Items.GLOW_BERRIES, 60);
+            feel(Mood.HAPPY, 50);
+            say(Voice.GIGGLE);
+            return;
+        }
+        if (w.contains(Hearing.Word.STOP) || w.contains(Hearing.Word.STAY) || w.contains(Hearing.Word.COME) && mine) recovering = false;
         if (w.contains(Hearing.Word.STOP)) {
             stopJob();
             begin(carrying.isEmpty() ? Doing.FOLLOW : Doing.DELIVER);
@@ -1631,6 +1772,12 @@ public final class Eleventh extends Mob implements OwnableEntity {
     void knockedFor() {
         say(Voice.KNOCK);
         if (busy()) return;
+        if (askedFor && (doing == Doing.JOB || search != null)) {
+            // Still on what you asked for: it knocks back, and carries on.
+            think(Bubble.ITEM, jobPicture, 40);
+            return;
+        }
+        recovering = false;
         stopJob();
         begin(carrying.isEmpty() ? Doing.CALLED : Doing.DELIVER);
         feel(Mood.HAPPY, 60);
@@ -1744,13 +1891,17 @@ public final class Eleventh extends Mob implements OwnableEntity {
             begin(Doing.DELIVER);
             return;
         }
+        if (recovering) {
+            begin(Doing.RECOVER);
+            return;
+        }
         searching(level, p);
         if (doing != Doing.FOLLOW) return;
         if (noneFor > 0) noneFor--;
         // Abyssal dark: it holds on to you.
         boolean abyss = DarknessField.of(level).abyssAt(getBlockX(), getBlockY(), getBlockZ()) > 0;
         double sway = Math.sin(tickCount * 0.013) * 0.5;
-        going = abyss ? beside(p, 1.6, 1.0, 1.35) : beside(p, 2.3 + sway * 0.5, 1.45 + sway * 0.5, 1.3);
+        going = abyss ? beside(p, 1.6, 1.0, 1.35) : beside(p, 2.6 + sway * 0.5, 1.75 + sway * 0.5, 1.3);
         speed = distanceToSqr(p) > 64 ? 0.75 : p.isSprinting() ? 0.5 : 0.32;
         // Its place is measured from where you look, so without this it would slide away from every hand held out to it.
         if (heldFor < 160 && still(6) && lookedAt(p)) {

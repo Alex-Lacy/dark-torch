@@ -21,7 +21,7 @@ import net.minecraft.world.level.block.state.BlockState;
 final class Hearing {
     private Hearing() {}
 
-    enum Word { COME, STAY, STOP, GOOD, SORRY, BAD, DANCE, SLEEP, LOOK, PLAY, HELLO, ATTACK, SKILLS }
+    enum Word { COME, STAY, STOP, GOOD, SORRY, BAD, DANCE, SLEEP, LOOK, PLAY, HELLO, ATTACK, SKILLS, THINGS, HUNGRY }
 
     /** A thing somebody wants: the skill that gets it (null if none does), what to look for, and its picture. */
     record Want(Skill skill, Predicate<BlockState> blocks, Item picture) {}
@@ -44,13 +44,15 @@ final class Hearing {
         words(Word.COME, "come", "here", "follow", "heel");
         words(Word.STAY, "stay", "wait");
         words(Word.STOP, "stop", "enough", "leave", "drop");
-        words(Word.GOOD, "good", "thanks", "thank", "thx", "ty", "nice", "great", "love", "cute", "clever", "awesome", "yay", "bravo");
+        words(Word.GOOD, "good", "thanks", "thank", "thx", "ty", "nice", "great", "love", "cute", "clever", "awesome", "yay", "bravo", "miss");
         words(Word.SORRY, "sorry", "apologise", "apologize");
         words(Word.BAD, "bad", "stupid", "dumb", "useless", "annoying", "idiot", "ugly", "hate");
         words(Word.DANCE, "dance", "party", "spin");
         words(Word.SLEEP, "sleep", "nap", "bed", "goodnight");
         words(Word.HELLO, "hello", "hi", "hey", "hiya", "yo", "morning");
         words(Word.ATTACK, "attack", "protect", "kill", "fight", "defend", "save", "help");
+        words(Word.THINGS, "things", "stuff", "items", "belongings");
+        words(Word.HUNGRY, "hungry", "eat", "snack");
         words(Word.SKILLS, "skills", "abilities", "tricks");
         words(Word.PLAY, "play", "hide", "seek", "game", "boo");
         words(Word.LOOK, "look", "watch", "see");
@@ -87,14 +89,14 @@ final class Hearing {
         Want ore = new Want(Skill.DIG, Work::common, Items.RAW_IRON);
         for (String s : new String[] {"ore", "metal"}) m.put(s, ore);
         Want food = new Want(Skill.HARVEST, Work::ripe, Items.WHEAT);
-        for (String s : new String[] {"crop", "farm", "harvest"}) m.put(s, food);
+        for (String s : new String[] {"crop", "farm", "harvest", "food"}) m.put(s, food);
         Want light = new Want(Skill.LIGHT, BlockState::canBeReplaced, Items.TORCH);
         for (String s : new String[] {"torch", "light", "dark"}) m.put(s, light);
         for (Block b : new Block[] {Blocks.STONE, Blocks.GRANITE, Blocks.DIORITE, Blocks.ANDESITE, Blocks.DEEPSLATE, Blocks.TUFF, Blocks.SAND, Blocks.RED_SAND, Blocks.GRAVEL, Blocks.CLAY})
             m.put(Work.path(b).replace('_', ' '), new Want(Skill.GATHER, x -> x.is(b), b.asItem()));
         Want stone = new Want(Skill.GATHER, x -> x.is(Blocks.STONE), Items.COBBLESTONE), earth = new Want(Skill.GATHER, x -> x.is(BlockTags.SUBSTRATE_OVERWORLD), Items.DIRT), fish = new Want(Skill.FISH, Work::water, Items.COD);
         for (String s : new String[] {"stone", "cobblestone", "cobble", "rock"}) m.put(s, stone);
-        for (String s : new String[] {"dirt", "earth", "soil"}) m.put(s, earth);
+        for (String s : new String[] {"dirt", "earth", "soil", "hole"}) m.put(s, earth);
         for (String s : new String[] {"fish", "cod", "salmon", "fishing"}) m.put(s, fish);
         // Plain words that happen to be item names, and would have it perk up at every other sentence.
         for (String s : new String[] {"bow", "map", "lead", "book", "bed", "saddle", "stick", "bone", "string", "paper", "bowl", "clock", "brush"}) m.remove(s);
@@ -144,14 +146,16 @@ final class Hearing {
         boolean asked = false;
         int many = 0;
         for (String w : line) {
-            if (WORDS.containsKey(w)) words.add(WORDS.get(w));
+            Word word = WORDS.get(w);
+            // "Stuff" is anything at all, unless it's yours.
+            if (word != null && (word != Word.THINGS || line.contains("my"))) words.add(word);
             if (ASKING.contains(w)) asked = true;
             if (w.matches("\\d{1,3}")) many = Math.min(MOST_AT_ONCE, Integer.parseInt(w));
             else if (w.equals("stack")) many = MOST_AT_ONCE;
             else if (NUMBERS.containsKey(w)) many = NUMBERS.get(w);
         }
         // "What can you do?", "what do you know?"
-        if (line.contains("what") && (line.contains("do") || line.contains("know") || line.contains("learn")) && line.contains("you")) words.add(Word.SKILLS);
+        if (line.contains("what") && (line.contains("do") || line.contains("know") || line.contains("learn") || line.contains("learned")) && line.contains("you")) words.add(Word.SKILLS);
         // The longest name wins, so "dark oak wood" is not "oak wood", and that is not "wood".
         Want want = null;
         search:

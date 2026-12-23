@@ -73,7 +73,7 @@ final class CompanionGameTests {
         add(event, env, "brings_the_wood_it_was_asked_for", 700, CompanionGameTests::brings);
         add(event, env, "brings_as_many_as_it_was_asked_for", 900, CompanionGameTests::counts);
         add(event, env, "stays_and_lights_when_told", 300, CompanionGameTests::obeys);
-        add(event, env, "comes_back_with_its_owner", 100, CompanionGameTests::returns);
+        add(event, env, "comes_back_with_its_owner", 400, CompanionGameTests::returns);
         add(event, env, "asks_when_it_does_not_know_how", 100, CompanionGameTests::asks);
         add(event, env, "tells_a_tree_from_a_cabin", 100, CompanionGameTests::cabin);
         add(event, env, "breaks_nothing_it_is_refused", 300, CompanionGameTests::refused);
@@ -271,7 +271,15 @@ final class CompanionGameTests {
         check(h, h.getLevel().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(6), e -> e.getItem().is(Companion.ITEM.get())).isEmpty(), "it shouldn't lie about with the rest");
         ServerPlayer again = h.getLevel().getServer().getPlayerList().respawn(p, false, net.minecraft.world.entity.Entity.RemovalReason.KILLED);
         check(h, v.equals(Companion.equipped(again).get(Companion.VESSEL.get())), "it should be back with its owner");
-        done(h, again);
+        Vec3 near = h.absoluteVec(new Vec3(1.5, 1, 9.5));
+        again.snapTo(near.x, near.y, near.z, 0, 0);
+        Eleventh pet = CompanionEvents.callOut(again, v.id(), near.add(0, 1, 1), false);
+        say(pet, again, "your name is Pip");
+        say(pet, again, "please get my things");
+        h.succeedWhen(() -> {
+            check(h, pet.mind().name.equals("Pip"), "it should answer to a name it was given in chat");
+            check(h, again.getInventory().countItem(Items.DIRT) == 1 || !h.getLevel().getEntitiesOfClass(ItemEntity.class, again.getBoundingBox().inflate(3), e -> e.getItem().is(Items.DIRT)).isEmpty(), "and fetch what its owner dropped; it is at " + pet.doingNow());
+        });
     }
 
     static void asks(GameTestHelper h) {

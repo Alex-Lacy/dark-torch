@@ -2,8 +2,10 @@ package darktorch.companion;
 
 import darktorch.companion.Companion.Vessel;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import net.minecraft.ChatFormatting;
@@ -11,6 +13,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
@@ -22,6 +26,7 @@ import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.TorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -66,6 +71,7 @@ final class CompanionEvents {
         bus.addListener((ServerStoppingEvent e) -> {
             List.copyOf(BODIES.values()).forEach(Eleventh::goHome);
             BODIES.clear();
+            FALLEN.clear();
         });
     }
 
@@ -115,6 +121,7 @@ final class CompanionEvents {
     /** A hatched one doesn't stay behind with the rest of what its owner dropped. It waits, and goes with them. */
     private static void died(LivingDropsEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer p) || event.isCanceled()) return;
+        Set<UUID> dropped = new HashSet<>();
         ListTag kept = new ListTag();
         event.getDrops().removeIf(drop -> {
             Vessel v = drop.getItem().get(Companion.VESSEL.get());
@@ -123,12 +130,19 @@ final class CompanionEvents {
             return true;
         });
         if (kept.isEmpty()) return;
+        for (var drop : event.getDrops()) dropped.add(drop.getUUID());
+        if (!dropped.isEmpty()) FALLEN.put(p.getUUID(), new Fallen(p.level().dimension(), p.position(), dropped));
         CompoundTag all = p.getPersistentData().getCompoundOrEmpty(Player.PERSISTED_NBT_TAG);
         ListTag before = all.getListOrEmpty(KEPT);
         before.addAll(kept);
         all.put(KEPT, before);
         p.getPersistentData().put(Player.PERSISTED_NBT_TAG, all);
     }
+
+    /** Where somebody who has an Eleventh last died, and which of the things lying there were theirs. */
+    record Fallen(ResourceKey<Level> level, Vec3 at, Set<UUID> things) {}
+
+    static final Map<UUID, Fallen> FALLEN = new HashMap<>();
 
     private static void back(PlayerEvent.PlayerRespawnEvent event) {
         if (event.isEndConquered() || !(event.getEntity() instanceof ServerPlayer p)) return;
@@ -141,6 +155,7 @@ final class CompanionEvents {
             relic.set(Companion.VESSEL.get(), v);
             Mind mind = Minds.of(p.level().getServer()).get(v.id(), Nature.byId(v.nature()));
             p.sendSystemMessage(Component.translatable("message.darktorch.eleventh.came_back", mind.called()).withStyle(ChatFormatting.GOLD));
+            if (FALLEN.containsKey(p.getUUID())) p.sendSystemMessage(Component.translatable("message.darktorch.eleventh.remembers", mind.called()).withStyle(ChatFormatting.GOLD));
             if (p.getMainHandItem().isEmpty()) {
                 p.setItemInHand(InteractionHand.MAIN_HAND, relic);
                 relic.use(p.level(), p, InteractionHand.MAIN_HAND);
@@ -199,7 +214,12 @@ final class CompanionEvents {
             if (b.isRemoved()) continue;
             boolean named = b.calledIn(line);
             boolean near = b.level() == who.level() && b.distanceToSqr(who) <= HEARS * HEARS;
-            if (near || named && b.isOwner(who)) b.heard(who, line, named, event.getRawText());
+            if (!near && !(named && b.isOwner(who))) continue;
+            // A moment later, so that its answer comes after the question.
+            var server = who.level().getServer();
+            server.schedule(new TickTask(server.getTickCount() + 1, () -> {
+                if (!b.isRemoved() && !who.hasDisconnected()) b.heard(who, line, named, event.getRawText());
+            }));
         }
     }
 
