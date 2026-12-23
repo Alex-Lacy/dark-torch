@@ -98,6 +98,51 @@
      }
     }
    ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:empty",
+     "weight": 8
+    },
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:star_chart",
+     "weight": 4,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 1,
+       "max": 2
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:blind_eye",
+     "weight": 2
+    },
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:ariadnes_thread",
+     "weight": 2
+    },
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:grey_owls_pinion",
+     "weight": 3,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 1,
+       "max": 2
+      }
+     }
+    }
+   ]
   }
  ],
  "random_sequence": "darktorch:chests/chokmah_stacks"

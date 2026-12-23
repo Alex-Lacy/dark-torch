@@ -29,6 +29,6 @@ final class AbyssNet {
     }
 
     static void login(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer p) PacketDistributor.sendToPlayer(p, new MapSeed(AbyssMap.abyssSeed(p.level().getServer().overworld().getSeed())));
+        if (event.getEntity() instanceof ServerPlayer p && p.connection.hasChannel(MapSeed.TYPE)) PacketDistributor.sendToPlayer(p, new MapSeed(AbyssMap.abyssSeed(p.level().getServer().overworld().getSeed())));
     }
 }

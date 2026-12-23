@@ -52,6 +52,11 @@
     },
     {
      "type": "minecraft:item",
+     "name": "darktorch:empedocles_sandal",
+     "weight": 3
+    },
+    {
+     "type": "minecraft:item",
      "name": "minecraft:iron_pickaxe",
      "weight": 1,
      "modifier": {

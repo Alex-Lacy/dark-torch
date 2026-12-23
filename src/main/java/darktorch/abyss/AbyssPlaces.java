@@ -12,7 +12,7 @@ final class AbyssPlaces {
 
     /** Remnants in the order AbyssSites picks them by. */
     private static final List<String> REMNANTS = List.of("throne", "doorway", "stair", "table", "colonnade", "casts");
-    static final List<String> NAMES = List.of("throne", "doorway", "stair", "table", "colonnade", "casts", "pool", "shard", "thorns", "star", "starfield", "scorched", "wheel", "stacks", "camp");
+    static final List<String> NAMES = List.of("throne", "doorway", "stair", "table", "colonnade", "casts", "pool", "shard", "crown", "thorns", "star", "starfield", "scorched", "wheel", "stacks", "camp");
     private static final int REACH = 1600;
 
     static int slabOf(String name) {
@@ -54,6 +54,14 @@ final class AbyssPlaces {
         if (name.equals("star")) {
             AbyssMap.Star best = map.nearestStar(slab, x, y, z, REACH);
             return best == null ? null : look(slab, best.x(), best.y(), best.z(), 60, 4);
+        }
+        if (name.equals("crown")) {
+            double[] best = null;
+            for (AbyssMap.Arc a : map.shards(slab, x - 900, z - 900, x + 900, z + 900, map.islands(slab, x - 900, z - 900, x + 900, z + 900, Slabs.MIN_Y, Slabs.MAX_Y))) {
+                double[] tip = a.upperTip();
+                if (a.crowned() && (best == null || Vec3.ZERO.add(tip[0], tip[1], tip[2]).distanceToSqr(x, y, z) < Vec3.ZERO.add(best[0], best[1], best[2]).distanceToSqr(x, y, z))) best = tip;
+            }
+            return best == null ? null : look(slab, best[0], best[1] + 1, best[2], 4, 2.5);
         }
         AbyssMap.Island best = null;
         double least = Double.MAX_VALUE;

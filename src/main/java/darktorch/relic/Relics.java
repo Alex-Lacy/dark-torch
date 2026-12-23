@@ -1,0 +1,193 @@
+package darktorch.relic;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import darktorch.DarkTorchMod;
+import darktorch.abyss.AbyssBlocks;
+import darktorch.endgame.Worn;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
+
+/** The relics, and the fourteen places a player wears them. With Curios installed its slots are used and these stay shut. */
+public final class Relics {
+    private Relics() {}
+
+    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(DarkTorchMod.MODID);
+    private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, DarkTorchMod.MODID);
+    private static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, DarkTorchMod.MODID);
+    private static final DeferredRegister<MapCodec<? extends LootItemFunction>> LOOT = DeferredRegister.create(Registries.LOOT_FUNCTION_TYPE, DarkTorchMod.MODID);
+
+    // ---- What a relic remembers ----
+
+    /** Somewhere a relic points to, in one dimension, until a game time. */
+    public record Aim(Identifier dimension, BlockPos pos, long until) {
+        static final Codec<Aim> CODEC = RecordCodecBuilder.create(i -> i.group(Identifier.CODEC.fieldOf("dimension").forGetter(Aim::dimension),
+                BlockPos.CODEC.fieldOf("pos").forGetter(Aim::pos), Codec.LONG.fieldOf("until").forGetter(Aim::until)).apply(i, Aim::new));
+        static final StreamCodec<RegistryFriendlyByteBuf, Aim> STREAM = StreamCodec.composite(Identifier.STREAM_CODEC, Aim::dimension, BlockPos.STREAM_CODEC, Aim::pos, ByteBufCodecs.VAR_LONG, Aim::until, Aim::new);
+    }
+
+    /** What the Astrolabe's needle or Ariadne's Thread leads to. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Aim>> AIM = COMPONENTS.registerComponentType("aim", b -> b.persistent(Aim.CODEC).networkSynchronized(Aim.STREAM));
+    /** Flares left in the Caught Star. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> CHARGES = COMPONENTS.registerComponentType("charges", b -> b.persistent(Codec.intRange(0, CaughtStarItem.MOST)).networkSynchronized(ByteBufCodecs.VAR_INT));
+
+    static {
+        LOOT.register("claim_relic", () -> ClaimRelic.CODEC);
+    }
+
+    // ---- The relics ----
+
+    public static final DeferredItem<RelicItem> HOLLOW_CROWN = relic("hollow_crown", Grade.HUSK, false);
+    public static final DeferredItem<RelicItem> EMPEDOCLES_SANDAL = relic("empedocles_sandal", Grade.ASSIAH, false);
+    public static final DeferredItem<RelicItem> BLIND_EYE = relic("blind_eye", Grade.HUSK, false);
+    public static final DeferredItem<PageItem> PAGE_OF_RAZIEL = item("page_of_raziel", PageItem::new, p -> p.stacksTo(1).fireResistant());
+    public static final DeferredItem<StarChartItem> STAR_CHART = item("star_chart", StarChartItem::new, p -> p.stacksTo(16));
+    public static final DeferredItem<PinionItem> GREY_OWLS_PINION = item("grey_owls_pinion", PinionItem::new, p -> p.stacksTo(16));
+    public static final DeferredItem<ThreadItem> ARIADNES_THREAD = item("ariadnes_thread", ThreadItem::new, p -> p.stacksTo(1));
+    public static final DeferredItem<RelicItem> GRAEAES_EYE = relic("graeaes_eye", Grade.YETZIRAH, true);
+    public static final DeferredItem<CaughtStarItem> CAUGHT_STAR = item("caught_star", CaughtStarItem::new, p -> p.stacksTo(1).fireResistant().component(CHARGES, CaughtStarItem.MOST));
+    public static final DeferredItem<AstrolabeItem> MAZZAROTH_ASTROLABE = item("mazzaroth_astrolabe", AstrolabeItem::new, p -> p.stacksTo(1));
+    public static final DeferredItem<RelicItem> MOURNERS_VEIL = relic("mourners_veil", Grade.ASSIAH, false);
+    public static final DeferredItem<HourglassItem> SATURNS_HOURGLASS = item("saturns_hourglass", HourglassItem::new, p -> p.stacksTo(1));
+    public static final DeferredItem<RelicItem> MOTHERS_TEAR = relic("mothers_tear", Grade.YETZIRAH, true);
+    public static final DeferredItem<RelicItem> HEART_SCARAB = relic("heart_scarab", Grade.ASSIAH, false);
+
+    private static DeferredItem<RelicItem> relic(String id, Grade grade, boolean unique) {
+        return item(id, p -> new RelicItem(p, grade, unique), p -> p.stacksTo(1));
+    }
+
+    private static <I extends Item> DeferredItem<I> item(String id, Function<Item.Properties, I> make, UnaryOperator<Item.Properties> with) {
+        DeferredItem<I> item = ITEMS.registerItem(id, make, () -> with.apply(new Item.Properties()));
+        AbyssBlocks.addToTab(item);
+        return item;
+    }
+
+    // ---- The places ----
+
+    private static final int SIZE = RelicSlot.PLACES.size();
+
+    private static List<ItemStack> bare() {
+        return Collections.nCopies(SIZE, ItemStack.EMPTY);
+    }
+
+    /** A saved list from another version may be shorter or longer. */
+    private static List<ItemStack> sized(List<ItemStack> in) {
+        List<ItemStack> out = new ArrayList<>(bare());
+        for (int i = 0; i < Math.min(SIZE, in.size()); i++) out.set(i, in.get(i));
+        return List.copyOf(out);
+    }
+
+    private static final Supplier<AttachmentType<List<ItemStack>>> WORN = ATTACHMENTS.register("relics", () -> AttachmentType.builder(() -> bare())
+            .serialize(ItemStack.OPTIONAL_CODEC.listOf().xmap(Relics::sized, l -> l).fieldOf("worn"), l -> l.stream().anyMatch(s -> !s.isEmpty()))
+            .copyOnDeath().sync(ItemStack.OPTIONAL_STREAM_CODEC.apply(ByteBufCodecs.list()).map(Relics::sized, l -> l)).build());
+    /** How many Blind Eyes someone carries, for everyone who can see them. */
+    static final Supplier<AttachmentType<Integer>> EYES = ATTACHMENTS.register("blind_eyes", () -> AttachmentType.builder(() -> 0)
+            .sync(ByteBufCodecs.VAR_INT.cast()).build());
+
+    public static void register(IEventBus modBus, IEventBus gameBus) {
+        ITEMS.register(modBus);
+        ATTACHMENTS.register(modBus);
+        COMPONENTS.register(modBus);
+        LOOT.register(modBus);
+        modBus.addListener(RelicNet::payloads);
+        RelicEvents.register(gameBus);
+    }
+
+    /** Whether the mod's own places are in use. */
+    public static boolean ours() {
+        return !Worn.curiosLoaded();
+    }
+
+    /** What a player wears in all fourteen places, in the order of RelicSlot.PLACES. Not to be changed: use put. */
+    public static List<ItemStack> places(Player player) {
+        return player.getExistingData(WORN).orElseGet(Relics::bare);
+    }
+
+    static void put(Player player, int place, ItemStack stack) {
+        List<ItemStack> now = new ArrayList<>(places(player));
+        now.set(place, stack);
+        player.setData(WORN, List.copyOf(now));
+    }
+
+    static void clear(Player player) {
+        player.setData(WORN, bare());
+    }
+
+    static int eyes(Player player) {
+        return player.getExistingData(EYES).orElse(0);
+    }
+
+    public static int blindEyes(Player player) {
+        return eyes(player);
+    }
+
+    // ---- Asking ----
+
+    public static boolean isWorn(LivingEntity entity, Item item) {
+        return count(entity, item) > 0;
+    }
+
+    /** How many of a relic someone wears. */
+    public static int count(LivingEntity entity, Item item) {
+        if (!(entity instanceof Player player)) return 0;
+        int n = 0;
+        for (ItemStack s : worn(player)) if (s.is(item)) n++;
+        return n;
+    }
+
+    /** Everything worn, wherever it's worn. */
+    public static List<ItemStack> worn(Player player) {
+        return ours() ? places(player) : darktorch.compat.CuriosCompat.worn(player);
+    }
+
+    public static List<ItemStack> worn(Player player, RelicSlot slot) {
+        return worn(player).stream().filter(s -> !s.isEmpty() && slot.takes(s)).toList();
+    }
+
+    public static boolean wearable(ItemStack stack) {
+        for (RelicSlot s : RelicSlot.values()) if (s.takes(stack)) return true;
+        return false;
+    }
+
+    /** Puts one relic on in the first empty place it fits, or in the first that fits if all are full. Returns what came off, or null if it fits nowhere. */
+    static ItemStack putOn(ServerPlayer player, ItemStack stack) {
+        if (!ours()) return null;
+        List<ItemStack> now = places(player);
+        int full = -1;
+        for (int i = 0; i < SIZE; i++) {
+            if (!RelicSlot.PLACES.get(i).takes(stack)) continue;
+            if (now.get(i).isEmpty()) {
+                put(player, i, stack);
+                return ItemStack.EMPTY;
+            }
+            if (full < 0) full = i;
+        }
+        if (full < 0) return null;
+        put(player, full, stack);
+        return now.get(full);
+    }
+}

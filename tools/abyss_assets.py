@@ -351,7 +351,7 @@ named('ash_cast')
 write(D / 'loot_table/blocks/ash_cast.json', {'type': 'minecraft:block', 'random_sequence': NS + 'blocks/ash_cast', 'pools': [
     {'rolls': 1, 'condition': {'type': 'minecraft:match_block', 'blocks': NS + 'ash_cast', 'state': {'half': 'lower'}}, 'entries': [{'type': 'minecraft:item', 'name': NS + 'ash', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 3, 'max': 6}}}]},
     {'rolls': 1, 'condition': {'type': 'minecraft:match_block', 'blocks': NS + 'ash_cast', 'state': {'half': 'lower'}}, 'entries': [
-        {'type': 'minecraft:empty', 'weight': 10}, {'type': 'minecraft:item', 'name': 'minecraft:bone', 'weight': 5}, {'type': 'minecraft:item', 'name': 'minecraft:compass', 'weight': 1},
+        {'type': 'minecraft:empty', 'weight': 10}, {'type': 'minecraft:item', 'name': 'minecraft:bone', 'weight': 5}, {'type': 'minecraft:item', 'name': 'minecraft:compass', 'weight': 1}, {'type': 'minecraft:item', 'name': NS + 'empedocles_sandal', 'weight': 3},
         {'type': 'minecraft:item', 'name': 'minecraft:iron_pickaxe', 'weight': 1, 'modifier': {'type': 'minecraft:set_damage', 'damage': {'type': 'minecraft:uniform', 'min': 0.05, 'max': 0.3}}}]}]})
 
 # ---- Chokmah ----
@@ -464,11 +464,85 @@ def chest(name, *pools):
     write(D / f'loot_table/chests/{name}.json', {'type': 'minecraft:chest', 'pools': list(pools), 'random_sequence': f'{NS}chests/{name}'})
 
 
+# ---- Relics ----
+
+def relic(name, title_, does, lore=None):
+    write(RES / f'assets/darktorch/models/item/relic/{name}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': NS + 'item/relic/' + name}})
+    item(name, NS + 'item/relic/' + name)
+    names[f'item.darktorch.{name}'] = title_
+    names[f'item.darktorch.{name}.does'] = does
+    if lore:
+        names[f'item.darktorch.{name}.lore'] = lore
+
+
+relic('hollow_crown', 'The Hollow Crown', 'It does nothing at all.', 'Keter is in Malkuth, and Malkuth is in Keter.')
+relic('empedocles_sandal', "Empedocles' Sandal", "Hot ground doesn't burn you, and fire on you goes out in half the time.", 'He leapt into Etna. The mountain gave back one bronze sandal.')
+relic('blind_eye', 'The Blind Eye', 'Carried, it opens an eye somewhere on you. Each one opens another. They see nothing.', 'It used to be able to look away.')
+relic('page_of_raziel', 'Page of Raziel', 'Use it to read it. Fire will not take it.')
+relic('star_chart', 'Star Chart', 'Read it in the Abyss and it draws what lies within 1,000 blocks on that floor.', 'The stars it was made for have moved.')
+relic('grey_owls_pinion', "Grey Owl's Pinion", 'Snap it, and you fall slowly for 15 seconds.', 'Dropped without a sound.')
+relic('ariadnes_thread', "Ariadne's Thread", 'Sneak and use it on a block to tie it off, or press its key where you stand. The thread leads back there from anywhere on the same floor.', 'It brought one man out of the labyrinth.')
+relic('graeaes_eye', "The Graeae's Eye", 'Unopened chests show through walls within 24 blocks.', 'Three grey sisters shared it, and one of them is still holding out her hand.')
+relic('caught_star', 'The Caught Star', 'Use it, and it flares: everything within 8 blocks burns as if in lava, except you. Three flares. Lava gives one back; a star gives all of them.', 'It still leans toward the others.')
+relic('mazzaroth_astrolabe', 'The Mazzaroth Astrolabe', "Use it in the Abyss, and for a minute its needle points across and up or down to the floor's nearest camp.", 'Canst thou bring forth Mazzaroth in his season?')
+relic('mourners_veil', "Mourner's Veil", 'The undead notice you from half as far.', 'They take you for one of the family.')
+relic('saturns_hourglass', "Saturn's Hourglass", 'Press its key: every mob within 16 blocks is slowed heavily for 10 seconds.', 'The sand falls when he says so.')
+relic('mothers_tear', "The Mother's Tear", 'Stand still and unhurt for 5 seconds, and you slowly heal.', 'Rachel weeping for her children.')
+relic('heart_scarab', 'The Heart Scarab', 'One more heart. Two can be worn, and both count.', 'O my heart, do not stand up as a witness against me.')
+
+SLOTS = {'head': ['hollow_crown', 'halo_of_flame', 'abyssal_halo'], 'face': ['mourners_veil'], 'eye': ['graeaes_eye'], 'necklace': [], 'back': ['divine_wings'], 'belt': ['saturns_hourglass'],
+         'feet': ['empedocles_sandal'], 'bracelet': ['ariadnes_thread'], 'hands': [], 'ring': [], 'charm': ['mothers_tear', 'heart_scarab']}
+for slot, ids in SLOTS.items():
+    values = [NS + i for i in ids]
+    # The companion's relic is another branch's; it joins this tag when it's there.
+    write(D / f'tags/item/relic_slot/{slot}.json', {'values': values + ([{'id': NS + 'the_eleventh', 'required': False}] if slot == 'charm' else [])})
+    # With Curios installed, its slot of the same name takes the same relics.
+    if slot not in ('head', 'back'):
+        write(RES / f'data/curios/tags/item/{slot}.json', {'values': [{'id': '#' + NS + 'relic_slot/' + slot, 'required': False}]})
+for slot, size in {'face': 1, 'eye': 1, 'feet': 1, 'necklace': 1, 'belt': 1, 'hands': 1, 'bracelet': 2, 'ring': 2, 'charm': 2}.items():
+    write(D / f'curios/slots/{slot}.json', {'size': size})
+write(D / 'curios/entities/relics.json', {'entities': ['minecraft:player'], 'slots': [s for s in SLOTS if s not in ('head', 'back')]})
+
+PAGES = [
+    "In the fourth heaven, pay the king his tenth before you take your nine, and bring him nothing with eyes.",
+    "The first crown you find is a husk. I wore it for a year and nothing came of it.\n\nThe true one is where the falling stops.",
+    "A star that swells is about to speak. Put stone between you and it, and count to three before you look again.",
+    "Among the lamps of the second floor I have never been hunted. Something in that light is still kept.",
+    "In the place of graves the ravens watch you.\n\nWhile they sit, dig if you must. When they rise all together, leave what is in your hands and run.",
+    "Two coins for the eyes of the dead. Do not spend them on bread. The boatman will take nothing else, and he is the only road down.",
+    "The kneeling women will not harm you. But count how many turn their heads.",
+    "The wheels were not made cruel. Each was given one gift and told to guard it. Learn the gift by its colour and you will know where not to stand.",
+    "There is a floor that is not counted.\n\nMost of what you see there is not there. A chest that will bear your weight is telling the truth.",
+    "He keeps an hourglass at his belt. Turned, it does not stop his enemies. It only makes them wait, as he does.",
+    "There is an eye further down, painted on the wall of a tomb, that sees everything that hides.\n\nWhat it sees, sees you.",
+    "If you find this one last, you have been reading them in the order I wrote them.\n\nGo back up. I did not.",
+]
+for i, text in enumerate(PAGES):
+    names[f'page.darktorch.raziel.{i + 1}'] = text
+
+names |= {'relic.darktorch.grade.' + g: t for g, t in {'husk': 'Husk', 'assiah': 'Assiah', 'yetzirah': 'Yetzirah', 'briah': 'Briah', 'atziluth': 'Atziluth'}.items()}
+names |= {'relic.darktorch.slot.' + s: title(s) for s in SLOTS}
+names |= {
+    'relic.darktorch.unique': ', the only one', 'item.darktorch.star_chart.drawn': 'Star Chart of %s', 'relic.darktorch.floor.keter': 'Keter', 'relic.darktorch.floor.chokmah': 'Chokmah',
+    'relic.darktorch.panel.open': 'Relics', 'relic.darktorch.panel.close': 'Put the relics away', 'relic.darktorch.panel.key': 'Works the next relic you wear that has a power',
+    'relic.darktorch.panel.refused': "That doesn't go there", 'relic.darktorch.astrolabe.up': '%s blocks across, %s up', 'relic.darktorch.astrolabe.down': '%s blocks across, %s down',
+    'relic.darktorch.astrolabe.level': '%s blocks across', 'relic.darktorch.astrolabe.here': 'The needle goes still. It is here.',
+    'relic.darktorch.chart.camp': 'Camp', 'relic.darktorch.chart.stacks': 'Stacks', 'relic.darktorch.chart.wheel': 'Broken wheel', 'relic.darktorch.chart.remnant': 'Remnant', 'relic.darktorch.chart.arrival': 'The way home',
+    'message.darktorch.relic.astrolabe_still': 'The rings turn, and settle on nothing.', 'message.darktorch.relic.chart_blank': 'The chart is blank. It knows no stars here.',
+    'message.darktorch.relic.thread_tied': 'The thread is tied off here.', 'message.darktorch.relic.found': '%s has found %s',
+    'key.category.darktorch.relics': 'Dark Torch: Relics', 'key.darktorch.relic_1': 'Relic power 1', 'key.darktorch.relic_2': 'Relic power 2', 'key.darktorch.relic_3': 'Relic power 3'}
+
+CLAIM = {'modifier': {'type': NS + 'claim_relic'}}
+
 chest('chokmah_stacks', pool((1, 2), loot('minecraft:book', 3, **BOOK), loot('minecraft:paper', 4, 2, 5)), pool(1, NOTHING | {'weight': 12}, loot('minecraft:music_disc_otherside'), loot('minecraft:silence_armor_trim_smithing_template')),
-      pool((1, 3), loot(NS + 'star_speck', 3, 1, 4), loot('minecraft:candle', 2, 1, 3), loot('minecraft:ink_sac', 2, 1, 2)))
-chest('chokmah_wheel', pool((1, 3), loot(NS + 'star_speck', 5, 2, 6), loot('minecraft:gold_ingot', 4, 1, 4), loot('minecraft:blaze_powder', 3, 1, 3), loot('minecraft:ender_pearl', 2, 1, 2)))
+      pool((1, 3), loot(NS + 'star_speck', 3, 1, 4), loot('minecraft:candle', 2, 1, 3), loot('minecraft:ink_sac', 2, 1, 2)),
+      pool(1, NOTHING | {'weight': 8}, loot(NS + 'star_chart', 4, 1, 2), loot(NS + 'blind_eye', 2), loot(NS + 'ariadnes_thread', 2), loot(NS + 'grey_owls_pinion', 3, 1, 2)))
+chest('chokmah_wheel', pool((1, 3), loot(NS + 'star_speck', 5, 2, 6), loot('minecraft:gold_ingot', 4, 1, 4), loot('minecraft:blaze_powder', 3, 1, 3), loot('minecraft:ender_pearl', 2, 1, 2)),
+      pool(1, NOTHING | {'weight': 12}, loot(NS + 'caught_star', 4, **CLAIM), loot(NS + 'graeaes_eye', 3, **CLAIM), loot(NS + 'mazzaroth_astrolabe', 1, **CLAIM)),
+      pool(1, NOTHING | {'weight': 6}, loot(NS + 'star_chart', 2), loot(NS + 'empedocles_sandal', 3), loot(NS + 'blind_eye', 2), loot(NS + 'grey_owls_pinion', 3, 1, 3)))
 chest('chokmah_camp', pool((2, 4), loot('minecraft:bread', 6, 2, 5), loot('minecraft:cooked_beef', 4, 1, 4), loot('minecraft:arrow', 5, 6, 16), loot('minecraft:golden_apple', 1), loot('minecraft:torch', 3, 2, 8)),
-      pool(1, NOTHING | {'weight': 2}, loot('minecraft:compass'), loot('minecraft:spyglass'), loot('minecraft:recovery_compass')))
+      pool(1, NOTHING | {'weight': 2}, loot('minecraft:compass'), loot('minecraft:spyglass'), loot('minecraft:recovery_compass')),
+      pool((1, 2), NOTHING | {'weight': 5}, loot(NS + 'grey_owls_pinion', 4, 1, 3), loot(NS + 'star_chart', 3), loot(NS + 'ariadnes_thread', 3), loot(NS + 'empedocles_sandal', 2)))
 chest('chokmah_camp_barrel', pool((1, 3), loot(NS + 'starwood_planks', 4, 4, 12), loot('minecraft:string', 3, 1, 4), loot('minecraft:rotten_flesh', 3, 1, 4), loot('minecraft:glass_bottle', 2, 1, 2)))
 
 names |= {'itemGroup.darktorch.abyss': 'Dark Torch: the Abyss', 'biome.darktorch.keter': 'Keter, the Broken Crown', 'biome.darktorch.chokmah': 'Chokmah, the Scattered Stars',

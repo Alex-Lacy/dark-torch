@@ -95,6 +95,12 @@ public final class Slabs {
         return realZ - (long) cellOf(realZ) * SPACING;
     }
 
+    /** A real position moved to the shared coordinates. */
+    public static net.minecraft.world.phys.Vec3 virtual(net.minecraft.world.phys.Vec3 real) {
+        double fx = Math.floor(real.x), fz = Math.floor(real.z);
+        return new net.minecraft.world.phys.Vec3(virtualX((long) fx) + real.x - fx, real.y, virtualZ((long) fz) + real.z - fz);
+    }
+
     public static long realX(int slab, long virtualX) {
         return virtualX + (long) CELL_X[slab] * SPACING;
     }

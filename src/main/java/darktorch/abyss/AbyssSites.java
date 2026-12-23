@@ -260,10 +260,7 @@ final class AbyssSites {
         BlockState lectern = Blocks.LECTERN.defaultBlockState().setValue(LecternBlock.FACING, s.face(S)).setValue(LecternBlock.HAS_BOOK, page);
         s.b.put(s.wx(0, 0), s.y + 2, s.wz(0, 0), lectern, "minecraft:lectern", t -> {
             if (!page) return;
-            var book = new net.minecraft.nbt.CompoundTag();
-            book.putString("id", "darktorch:page_of_raziel");
-            book.putInt("count", 1);
-            t.put("Book", book);
+            t.store("Book", net.minecraft.world.item.ItemStack.CODEC, darktorch.relic.PageItem.page((int) Math.floorMod(s.i.hash() >>> 9, (long) darktorch.relic.PageItem.PAGES)));
         });
         s.fill(-1, 1, -1, 1, 1, 1, block("polished_sagestone"));
         for (int dx = -1; dx <= 1; dx++) s.stairs(dx, 1, 2, "sagestone_brick_stairs", N);

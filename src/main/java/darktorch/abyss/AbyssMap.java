@@ -23,6 +23,19 @@ public final class AbyssMap {
 
     /** A piece of a great ring: centre, the ring's plane (u and v, both unit), its radius, band thickness, and the arc kept (radians from u). */
     public record Arc(double x, double y, double z, double[] u, double[] v, double[] n, double r, double thick, double from, double to, long hash) {
+        /** One shard in eight has the Hollow Crown lying on it. */
+        public boolean crowned() {
+            return unit(hash, 40) < 0.125;
+        }
+
+        /** Just inside the higher of its two broken ends. */
+        public double[] upperTip() {
+            double in = 1.5 / r, a = from + in, b = to - in;
+            double t = u[1] * Math.cos(a) + v[1] * Math.sin(a) > u[1] * Math.cos(b) + v[1] * Math.sin(b) ? a : b;
+            double c = r * Math.cos(t), s = r * Math.sin(t);
+            return new double[] {x + u[0] * c + v[0] * s, y + u[1] * c + v[1] * s, z + u[2] * c + v[2] * s};
+        }
+
         public double reach() {
             return r + thick;
         }

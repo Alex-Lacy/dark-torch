@@ -77,8 +77,7 @@ public final class AbyssSight {
 
     /** A real position moved to the shared coordinates the map uses. */
     static Vec3 virtual(Vec3 real) {
-        double fx = Math.floor(real.x), fz = Math.floor(real.z);
-        return new Vec3(Slabs.virtualX((long) fx) + real.x - fx, real.y, Slabs.virtualZ((long) fz) + real.z - fz);
+        return Slabs.virtual(real);
     }
 
     @SubscribeEvent

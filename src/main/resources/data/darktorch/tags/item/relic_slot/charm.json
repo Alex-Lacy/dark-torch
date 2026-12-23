@@ -1,0 +1,10 @@
+{
+ "values": [
+  "darktorch:mothers_tear",
+  "darktorch:heart_scarab",
+  {
+   "id": "darktorch:the_eleventh",
+   "required": false
+  }
+ ]
+}

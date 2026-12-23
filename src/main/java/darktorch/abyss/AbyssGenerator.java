@@ -282,6 +282,26 @@ public final class AbyssGenerator extends ChunkGenerator {
         private void shard(Arc a) {
             BlockState stone = AbyssBlocks.HALO_STONE.get().defaultBlockState(), script = AbyssBlocks.INSCRIBED_HALO_STONE.get().defaultBlockState();
             ring(a, a.thick(), a.thick() * 0.75 + 0.6, (x, y, z, h, out, angle) -> put(x, y, z, out < -(a.thick() * 0.75 + 0.6) / 2 + 1.05 ? script : stone));
+            if (a.crowned()) crown(a);
+        }
+
+        /** The Hollow Crown, left on a shard's broken upper tip. */
+        private void crown(Arc a) {
+            double[] at = a.upperTip();
+            long x = (long) Math.floor(at[0]), z = (long) Math.floor(at[2]);
+            if (!inside(x, z)) return;
+            int y = (int) Math.floor(at[1]) + 12;
+            while (y > at[1] - 12 && get(x, y, z).isAir()) y--;
+            if (!get(x, y, z).isSolidRender()) return;
+            CompoundTag frame = new CompoundTag();
+            frame.putString("id", "minecraft:item_frame");
+            int rx = (int) (x - vx) + x0, rz = (int) (z - vz) + z0;
+            frame.store("Pos", net.minecraft.world.phys.Vec3.CODEC, new net.minecraft.world.phys.Vec3(rx + 0.5, y + 1.03, rz + 0.5));
+            frame.store("block_pos", net.minecraft.core.BlockPos.CODEC, new net.minecraft.core.BlockPos(rx, y + 1, rz));
+            frame.store("Facing", Direction.LEGACY_ID_CODEC, Direction.UP);
+            frame.putBoolean("Invisible", true);
+            frame.store("Item", net.minecraft.world.item.ItemStack.CODEC, new net.minecraft.world.item.ItemStack(darktorch.relic.Relics.HOLLOW_CROWN.get()));
+            ((net.minecraft.world.level.chunk.ProtoChunk) chunk).addEntity(frame);
         }
 
         private void wheel(AbyssMap.Wheel w) {
