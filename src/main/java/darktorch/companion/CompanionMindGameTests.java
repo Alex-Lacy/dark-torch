@@ -371,9 +371,10 @@ final class CompanionMindGameTests {
     private static void triesOut(GameTestHelper h) {
         oak(h, 5, 8);
         StandIn claude = new StandIn(h, body -> body.get("model").getAsString().contains("haiku") ? thought("use_skill", "bring_wood", "{\"name\":\"kind\",\"value\":\"acacia\"}", "", "") : written(Study.EXAMPLE));
-        ModConfigs.COMPANION_CLAUDE.set(true);
         var commands = h.getLevel().getServer().getCommands();
         var source = h.getLevel().getServer().createCommandSourceStack().withSuppressedOutput();
+        commands.performPrefixedCommand(source, "darktorch eleventh claude on 10");
+        check(h, Claude.on() && ModConfigs.COMPANION_CLAUDE_DOLLARS.getAsDouble() == 10, "the command turns it on");
         commands.performPrefixedCommand(source, "darktorch eleventh claude test 5");
         check(h, ClaudeCommand.testing(), "it should have begun");
         claude.when(h, 3000, () -> !ClaudeCommand.testing(), () -> {
@@ -387,6 +388,8 @@ final class CompanionMindGameTests {
             claude.when(h, 1500, () -> !ClaudeCommand.testing(), () -> {
                 check(h, report(h).contains("might have gone past the limit"), "it should stop short of the limit: " + report(h));
                 check(h, claude.asked.size() == before + 11, "with no question to the dear one");
+                commands.performPrefixedCommand(source, "darktorch eleventh claude off");
+                check(h, !Claude.on(), "and off");
                 claude.stop();
                 h.succeed();
             });

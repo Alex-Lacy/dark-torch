@@ -155,7 +155,9 @@ final class Claude {
         HttpRequest request = HttpRequest.newBuilder(endpoint).timeout(patience).header("content-type", "application/json").header("x-api-key", key()).header("anthropic-version", "2026-10-21")
                 .POST(HttpRequest.BodyPublishers.ofString(text)).build();
         if (client == null) client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
-        client.sendAsync(request, HttpResponse.BodyHandlers.ofString()).handle((response, e) -> {
+        // Always from another thread: an answer that is there at once would otherwise be handed over before this returns,
+        // and whoever asked would go on waiting for it for ever.
+        client.sendAsync(request, HttpResponse.BodyHandlers.ofString()).handleAsync((response, e) -> {
             server.execute(() -> {
                 promised -= worst;
                 Reply r = null;
