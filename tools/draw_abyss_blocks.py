@@ -564,6 +564,10 @@ def between():
     save('ash_cast', cast)
 
 
+keter(); chokmah(); between()
+OUT.mkdir(parents=True, exist_ok=True)
+
+
 # ---- Binah: near-black, cold and wet, with bone and brass the only pale things ----
 
 NIGHT = ramp('1d2027', '2e343e', '3c4350', '4a5361', '5e6878')
@@ -812,8 +816,7 @@ def items(folder):
     bread.save(folder / 'manna.png')
 
 
-keter(); chokmah(); between(); binah(); daat(); chesed()
+binah(); daat(); chesed()
 if len(sys.argv) < 2: items(OUT.parent.parent / 'item/abyss')
-OUT.mkdir(parents=True, exist_ok=True)
 for name, im in ART.items(): im.save(OUT / f'{name}.png')
 print(f'{len(ART)} textures in {OUT}')

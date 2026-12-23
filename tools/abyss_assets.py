@@ -452,8 +452,8 @@ GEAR = [{'type': 'minecraft:item', 'name': 'minecraft:' + g, 'weight': w, 'modif
 CHANCE = lambda c: {'type': 'minecraft:random_chance', 'chance': c}
 write(D / 'loot_table/blocks/buried_bones.json', {'type': 'minecraft:block', 'random_sequence': NS + 'blocks/buried_bones', 'pools': [
     {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'minecraft:bone', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 1, 'max': 4}}}]},
-    {'rolls': 1, 'condition': CHANCE(0.3), 'entries': [{'type': 'minecraft:item', 'name': NS + 'obol', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 1, 'max': 2}}}]},
-    {'rolls': 1, 'condition': CHANCE(0.2), 'entries': GEAR},
+    {'rolls': 1, 'condition': CHANCE(0.5), 'entries': [{'type': 'minecraft:item', 'name': NS + 'obol', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 1, 'max': 2}}}]},
+    {'rolls': 1, 'condition': CHANCE(0.3), 'entries': GEAR},
     {'rolls': 1, 'condition': CHANCE(0.02), 'entries': [{'type': 'minecraft:item', 'name': NS + 'heart_scarab'}, {'type': 'minecraft:item', 'name': NS + 'mourners_veil'}]}]})
 flat('obol', NS + 'item/abyss/obol')
 names['item.darktorch.obol'] = 'Obol'
@@ -615,6 +615,8 @@ EPITAPHS = ['Gone down.', 'She said she would be back by supper.', 'Here lies th
             'We dug this one for a stranger.', 'Out of his depth.', 'He heard someone weeping, and went to help.', 'Leave him his coins.', 'She sat down for a moment.', 'Unfinished', 'The rain never came, but the flowers did.']
 for n, text in enumerate(EPITAPHS):
     names[f'epitaph.darktorch.{n}'] = text
+names['message.darktorch.daat'] = 'The bark will hold you.'
+names['message.darktorch.mourner'] = 'She says nothing. She is watching your hands.'
 names['epitaph.darktorch.blank'] = 'Nothing is carved here yet.'
 names['epitaph.darktorch.player'] = '%s, who died in %s'
 
@@ -767,7 +769,7 @@ chest('chokmah_camp_barrel', pool((1, 3), loot(NS + 'starwood_planks', 4, 4, 12)
 # Binah's chests lean toward the enchantments of water.
 WET = {'type': 'minecraft:item', 'name': 'minecraft:book', 'weight': 5, 'modifier': {'type': 'minecraft:enchant_randomly', 'options': ['minecraft:' + e for e in ('respiration', 'aqua_affinity', 'depth_strider', 'luck_of_the_sea', 'lure', 'riptide', 'loyalty', 'channeling', 'impaling', 'frost_walker')]}}
 OLD = [loot('minecraft:bone', 5, 2, 6), loot(NS + 'obol', 5, 1, 3), loot('minecraft:gold_ingot', 3, 1, 4), loot('minecraft:saddle', 1), loot('minecraft:name_tag', 1), loot('minecraft:lead', 2), loot('minecraft:iron_ingot', 3, 2, 6)]
-chest('binah_mausoleum', pool((3, 5), *OLD), pool(1, WET, {**NOTHING, 'weight': 3}), {**pool(1, {'type': 'minecraft:item', 'name': NS + 'mourners_veil'}, {'type': 'minecraft:item', 'name': NS + 'heart_scarab'}), 'condition': CHANCE(0.2)})
+chest('binah_mausoleum', pool(1, loot(NS + 'obol', 1, 1, 2)), pool((3, 5), *OLD, loot('minecraft:diamond', 2, 1, 2), loot('minecraft:golden_apple', 2)), pool(1, WET), {**pool(1, {'type': 'minecraft:item', 'name': NS + 'mourners_veil'}, {'type': 'minecraft:item', 'name': NS + 'heart_scarab'}), 'condition': CHANCE(0.2)})
 chest('binah_barrow', pool((4, 7), *OLD, loot(NS + 'obol', 6, 2, 5), loot('minecraft:diamond', 1)), pool((1, 2), WET), {**pool(1, {'type': 'minecraft:item', 'name': NS + 'mothers_tear', **CLAIM}), 'condition': CHANCE(0.12)},
       {**pool(1, {'type': 'minecraft:item', 'name': NS + 'mourners_veil'}, {'type': 'minecraft:item', 'name': NS + 'heart_scarab'}), 'condition': CHANCE(0.35)})
 chest('binah_camp', pool((2, 4), loot('minecraft:bread', 6, 2, 5), loot('minecraft:dried_kelp', 4, 2, 6), loot('minecraft:cooked_cod', 4, 1, 4)), pool((1, 3), loot('minecraft:arrow', 5, 6, 16), loot('minecraft:bone', 3, 1, 4), loot('minecraft:string', 3, 1, 4)),

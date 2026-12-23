@@ -222,11 +222,31 @@ public final class AbyssRules {
         if (e instanceof ServerPlayer p) p.sendSystemMessage(Component.translatable("message.darktorch.abyss.no_deeper"), true);
     }
 
+    private static final double REACH = 1.3;
+
+    /** Which way the nearest of Da'at's bark lies from someone in the air who has hold of it, or null if they're against it already. */
+    public static net.minecraft.world.phys.@org.jspecify.annotations.Nullable Vec3 toBark(LivingEntity e) {
+        var box = e.getBoundingBox().inflate(REACH, 0, REACH);
+        net.minecraft.world.phys.Vec3 best = null;
+        double least = Double.MAX_VALUE;
+        for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY + 0.1, box.minZ), BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {
+            if (!e.level().getBlockState(p).is(AbyssBlocks.VEILBARK.get())) continue;
+            double dx = Math.clamp(e.getX(), p.getX(), p.getX() + 1) - e.getX(), dz = Math.clamp(e.getZ(), p.getZ(), p.getZ() + 1) - e.getZ(), d = dx * dx + dz * dz;
+            if (d < least) {
+                least = d;
+                best = new net.minecraft.world.phys.Vec3(dx, 0, dz);
+            }
+        }
+        return best == null || best.length() < e.getBbWidth() / 2 + 0.08 ? null : best.normalize();
+    }
+
     /** Whether someone is against a trunk's veilbark, which is climbed like a ladder (LivingEntityMixin). */
     public static boolean onVeilbark(LivingEntity e) {
         Level level = e.level();
         if (level.dimension() != Abyss.LEVEL || !(e instanceof Player) || e.isSpectator()) return false;
-        var box = e.getBoundingBox().inflate(0.08, 0, 0.08);
+        // In Da'at the trunk is the only road there is, so in the air you keep hold of it across a step in the bark.
+        double reach = !e.onGround() && slab(e) == AbyssMap.DAAT ? REACH : 0.08;
+        var box = e.getBoundingBox().inflate(reach, 0, reach);
         for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY + 0.1, box.minZ), BlockPos.containing(box.maxX, box.minY + 1, box.maxZ)))
             if (level.getBlockState(p).is(AbyssBlocks.VEILBARK.get())) return true;
         return false;

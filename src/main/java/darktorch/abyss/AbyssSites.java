@@ -74,13 +74,21 @@ final class AbyssSites {
             for (long z = b.vz; z < b.vz + 16; z++) {
                 double dx = x + 0.5 - t.x(), dz = z + 0.5 - t.z(), d = Math.hypot(dx, dz), along = dx * l.dx() + dz * l.dz(), across = Math.abs(dx * l.dz() + dz * l.dx());
                 double ragged = AbyssMap.noise(t.hash(), x / 5.0, z / 5.0);
+                // The way down starts where the path meets the trunk: a gap in the rock, a lamp either side of it, and more lamps in the bark below.
+                if (rock && along > 0 && along > t.r() - 1 && along < t.r() + 2.6) {
+                    if (across < 1) continue;
+                    if (across > 1 && across < 2 && along > t.r() + 1.6) b.put(x, l.y() + 2, z, block("marah_lamp"));
+                }
+                if (rock && along >= t.r() && along < t.r() + 1 && across > 1 && across < 2) for (int y = l.y() - 14; y > Daat.DEEP_Y + 40; y -= 26) b.put(x, y, z, block("marah_lamp"));
                 boolean pier = along > 0 && along < r + 13 && across < 2;
                 if (!pier && d > r + (rock ? 5 + ragged * 5 : 4.4)) continue;
                 boolean rim = pier ? across > 1 : d > r + 3.4;
                 int deep = rock ? pier && d > r + 8 ? 1 : 2 + (int) (Math.max(0, 1 - (d - r) / 10) * 9 * ragged) : pier && d > r + 5 ? 1 : 4;
                 if (b.get(x, l.y() + 1, z).is(AbyssBlocks.VEILBARK.get()) || b.get(x, l.y() + 1, z).is(AbyssBlocks.EBONWOOD_LOG.get()) || b.get(x, l.y() + 1, z).is(AbyssBlocks.STRIPPED_EBONWOOD_LOG.get())) continue;
                 for (int k = 0; k <= deep; k++) b.put(x, l.y() + 1 - k, z, k > 0 ? under : rock && !pier ? under : rim ? b.hash(x, 0, z, 90) < 0.3 ? old : edge : deck);
-                for (int k = 2; k < 6; k++) b.put(x, l.y() + k, z, Blocks.AIR.defaultBlockState());
+                for (int k = along > 0 && along < t.r() + 2.6 && across < 2 && rock ? 3 : 2; k < 6; k++) b.put(x, l.y() + k, z, Blocks.AIR.defaultBlockState());
+                // A low broken wall runs round the rock and down the pier: in the grey you wouldn't see the edge.
+                if (rock && (pier ? across > 1 && d > r + 4 && along < r + 12 : d > r + 4 + ragged * 5) && b.hash(x, 1, z, 90) < 0.86) b.put(x, l.y() + 2, z, block("nightstone_brick_wall"));
                 // Piles stand in the water under the pier, and a pair of lamps at its end.
                 if (pier && across > 1 && Math.floorMod((long) Math.floor(along - r), 5) == 1) {
                     for (int k = 1; k < 9; k++) b.put(x, l.y() + 1 - k, z, edge);

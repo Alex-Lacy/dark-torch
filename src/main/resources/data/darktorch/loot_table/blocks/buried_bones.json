@@ -23,7 +23,7 @@
    "rolls": 1,
    "condition": {
     "type": "minecraft:random_chance",
-    "chance": 0.3
+    "chance": 0.5
    },
    "entries": [
     {
@@ -44,7 +44,7 @@
    "rolls": 1,
    "condition": {
     "type": "minecraft:random_chance",
-    "chance": 0.2
+    "chance": 0.3
    },
    "entries": [
     {

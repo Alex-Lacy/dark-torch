@@ -45,6 +45,25 @@ public class MournerBlock extends Block implements EntityBlock {
         return SHAPE;
     }
 
+    /** She answers a touch or a blow the same way: a low sob, and she goes on watching. */
+    private static void sob(net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.world.entity.player.Player player) {
+        if (!(level instanceof net.minecraft.server.level.ServerLevel server)) return;
+        level.playSound(null, pos, net.minecraft.sounds.SoundEvents.GHAST_AMBIENT, net.minecraft.sounds.SoundSource.BLOCKS, 0.35f, 0.55f + level.getRandom().nextFloat() * 0.1f);
+        server.sendParticles(net.minecraft.core.particles.ParticleTypes.FALLING_WATER, pos.getX() + 0.5, pos.getY() + 0.85, pos.getZ() + 0.5, 6, 0.12, 0.05, 0.12, 0);
+        if (player instanceof net.minecraft.server.level.ServerPlayer p) p.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.darktorch.mourner"), true);
+    }
+
+    @Override
+    protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.BlockHitResult hit) {
+        sob(level, pos, player);
+        return net.minecraft.world.InteractionResult.SUCCESS;
+    }
+
+    @Override
+    protected void attack(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.world.entity.player.Player player) {
+        sob(level, pos, player);
+    }
+
     @Override
     protected RenderShape getRenderShape(BlockState state) {
         return RenderShape.INVISIBLE;

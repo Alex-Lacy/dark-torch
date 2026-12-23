@@ -563,7 +563,11 @@ public final class AbyssGenerator extends ChunkGenerator {
                     } else if (ground.is(AbyssBlocks.DEW_MOSS.get()) && roll < (i.kind() == Kind.MEADOW ? 0.16 : 0.06)) put(x, y + 1, z, AbyssBlocks.RAIN_REEDS.get().defaultBlockState());
                     else if (ground.is(AbyssBlocks.DARK_LOAM.get()) && roll < 0.2) put(x, y + 1, z, AbyssBlocks.DEW_MOSS_CARPET.get().defaultBlockState());
                 } else if (get(x, y + 1, z).isAir()) {
-                    if (slab == AbyssMap.KETER && ground.getBlock() instanceof PaleAshBlock && ground.getValue(PaleAshBlock.PRINT) == PaleAshBlock.Print.NONE) {
+                    // Asphodels run along a graveyard's brink: pale enough to see where the ground stops.
+                    if (i.kind() == Kind.GRAVEYARD) {
+                        double k = (d + 2.6) / d;
+                        if (roll < 0.4 && AbyssMap.column(i, i.x() + (x + 0.5 - i.x()) * k, i.z() + (z + 0.5 - i.z()) * k) == null) put(x, y + 1, z, AbyssBlocks.ASPHODEL.get().defaultBlockState());
+                    } else if (slab == AbyssMap.KETER && ground.getBlock() instanceof PaleAshBlock && ground.getValue(PaleAshBlock.PRINT) == PaleAshBlock.Print.NONE) {
                         double meadow = AbyssMap.noise(i.hash() + 41, x / 8.0, z / 8.0);
                         if (ground.getValue(PaleAshBlock.LAYERS) < 7) {
                             // Something standing in a shallow drift would float: it stands on full ash only.

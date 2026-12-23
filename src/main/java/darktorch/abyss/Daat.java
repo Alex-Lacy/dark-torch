@@ -109,6 +109,7 @@ public final class Daat {
 
     public static void putDown(ServerLevel level, Entity e, Landing to) {
         go(level, e, to.real(OFF, 2.05), to.yaw() + 180);
+        if (to.slab == AbyssMap.DAAT && e instanceof ServerPlayer p) p.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.darktorch.daat"), true);
     }
 
     /** Into a hollow, and out beside the same trunk in the cloud at the top of Chesed. */

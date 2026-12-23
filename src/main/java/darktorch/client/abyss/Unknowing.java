@@ -40,6 +40,11 @@ public final class Unknowing {
         if (here && on == null) mc.gameRenderer.setSpectatedEntityPostEffect(GREY);
         else if (!here && GREY.equals(on)) mc.gameRenderer.clearSpectatedEntityPostEffect();
         if (!here || mc.isPaused() || !mc.player.isAlive() || mc.player.isSpectator()) return;
+        // Holding on to the bark, you're drawn in against it, so a trunk that narrows doesn't leave you hanging.
+        if (!mc.player.onGround() && !mc.player.isCreative() && darktorch.abyss.AbyssRules.onVeilbark(mc.player)) {
+            var in = darktorch.abyss.AbyssRules.toBark(mc.player);
+            if (in != null) mc.player.setDeltaMovement(mc.player.getDeltaMovement().add(in.scale(0.06)));
+        }
         float left = Math.clamp(mc.player.getHealth() / mc.player.getMaxHealth(), 0, 1);
         if (--beat > 0) return;
         beat = 11 + (int) (34 * left);
