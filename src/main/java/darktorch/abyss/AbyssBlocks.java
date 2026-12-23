@@ -178,14 +178,28 @@ public final class AbyssBlocks {
         family("wrathstone", WRATHSTONE, true);
         family("wrathstone_brick", WRATHSTONE_BRICKS, true);
     }
+    /** Wrathstone split by heat, and what it wears down to. */
+    public static final DeferredBlock<Block> CRACKED_WRATHSTONE = stone("cracked_wrathstone", MapColor.COLOR_RED, 1.6f, SoundType.NETHER_BRICKS);
+    public static final DeferredBlock<Block> WRATH_GRIT = block("wrath_grit", Block::new, p -> p.mapColor(MapColor.TERRACOTTA_RED).strength(0.5f).sound(SoundType.GRAVEL));
     public static final DeferredBlock<Block> CINDERS = block("cinders", Block::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(0.5f).sound(SoundType.GRAVEL));
     /** The crust round lava. You can run across it; stand, and it burns. */
     public static final DeferredBlock<BrimstoneBlock> BRIMSTONE = block("brimstone", BrimstoneBlock::new, p -> p.mapColor(MapColor.CRIMSON_NYLIUM).strength(1.2f).requiresCorrectToolForDrops().sound(SoundType.BASALT));
     /** What a forge leaves. It digs fast and falls like gravel. */
     public static final DeferredBlock<ColoredFallingBlock> SLAG = block("slag", p -> new ColoredFallingBlock(new net.minecraft.util.ColorRGBA(0xFF1B1817), p), p -> p.mapColor(MapColor.COLOR_BLACK).strength(0.4f).sound(SoundType.GRAVEL));
-    public static final DeferredBlock<BladeBlock> BLADE = block("blade", BladeBlock::new, p -> p.mapColor(MapColor.METAL).strength(2f, 6f).requiresCorrectToolForDrops().sound(SoundType.IRON)),
-            HONED_BLADE = block("honed_blade", BladeBlock::new, p -> p.mapColor(MapColor.METAL).strength(2f, 6f).requiresCorrectToolForDrops().sound(SoundType.IRON)),
-            QUARTZ_BLADE = block("quartz_blade", BladeBlock::new, p -> p.mapColor(MapColor.METAL).strength(2.4f, 6f).requiresCorrectToolForDrops().sound(SoundType.IRON));
+    public static final DeferredBlock<BladeBlock> BLADE = block("blade", p -> new BladeBlock(p, true), p -> p.mapColor(MapColor.METAL).strength(2f, 6f).requiresCorrectToolForDrops().sound(SoundType.IRON)),
+            BLADE_GUARD = block("blade_guard", p -> new BladeBlock(p, false), p -> p.mapColor(MapColor.TERRACOTTA_YELLOW).strength(2f, 6f).requiresCorrectToolForDrops().sound(SoundType.COPPER)),
+            BLADE_GRIP = block("blade_grip", p -> new BladeBlock(p, false), p -> p.mapColor(MapColor.COLOR_BROWN).strength(1f, 3f).sound(SoundType.WOOD)),
+            QUARTZ_BLADE = block("quartz_blade", p -> new BladeBlock(p, true), p -> p.mapColor(MapColor.METAL).strength(2.4f, 6f).requiresCorrectToolForDrops().sound(SoundType.IRON));
+    /** A giant's sword where it stands. It's drawn whole from the one block that holds it, and these are what you touch. */
+    public static final DeferredBlock<GreatSwordBlock> GREAT_BLADE = bare("great_blade", p -> new GreatSwordBlock(p, true), p -> greatSword(p).sound(SoundType.IRON)), GREAT_HILT = bare("great_hilt", p -> new GreatSwordBlock(p, false), p -> greatSword(p).sound(SoundType.COPPER));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GreatSwordBlock.Root>> GREAT_SWORD = BLOCK_ENTITIES.register("great_sword", () -> new BlockEntityType<>(GreatSwordBlock.Root::new, GREAT_BLADE.get(), GREAT_HILT.get()));
+    /** The swords of ordinary soldiers, thick as grass. */
+    public static final DeferredBlock<SwordgrassBlock> SWORDGRASS = block("swordgrass", SwordgrassBlock::new, p -> p.mapColor(MapColor.METAL).instabreak().noCollision().noOcclusion().sound(SoundType.CHAIN).offsetType(BlockBehaviour.OffsetType.XZ).pushReaction(PushReaction.POPPED));
+
+    private static BlockBehaviour.Properties greatSword(BlockBehaviour.Properties p) {
+        return p.mapColor(MapColor.METAL).strength(2f, 6f).requiresCorrectToolForDrops().noLootTable().noOcclusion().isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q, near) -> false).pushReaction(PushReaction.IMMOVEABLE);
+    }
+
     public static final DeferredBlock<RotatedPillarBlock> EMBERWOOD_LOG = log("emberwood_log", MapColor.COLOR_BLACK), STRIPPED_EMBERWOOD_LOG = log("stripped_emberwood_log", MapColor.COLOR_RED);
     public static final DeferredBlock<Block> EMBERWOOD_PLANKS = planks("emberwood", MapColor.COLOR_RED);
     /** No lid and no key: a spike. Never broken, only paid. */

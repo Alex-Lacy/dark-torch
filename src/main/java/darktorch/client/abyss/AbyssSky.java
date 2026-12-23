@@ -6,13 +6,12 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import darktorch.DarkTorchMod;
+import darktorch.client.Shaders;
 import darktorch.abyss.AbyssLight;
 import darktorch.abyss.AbyssMap;
 import darktorch.abyss.Slabs;
 import java.util.List;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -30,16 +29,16 @@ public final class AbyssSky {
     private AbyssSky() {}
 
     /** Light added to whatever is behind it, with no fog, so a star burns through any distance. */
-    private static final RenderPipeline GLOW_PIPELINE = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET).withLocation(DarkTorchMod.id("pipeline/abyss_glow"))
-            .withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING)).withCull(false).build();
-    static final RenderType GLOW = RenderType.create("darktorch_abyss_glow", RenderSetup.builder(GLOW_PIPELINE).createRenderSetup());
-    private static final RenderPipeline SOLID_PIPELINE = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET).withLocation(DarkTorchMod.id("pipeline/abyss_star"))
-            .withDepthStencilState(new com.mojang.renderpearl.api.pipeline.DepthStencilState(com.mojang.renderpearl.api.pipeline.CompareOp.GREATER_THAN_OR_EQUAL, true)).withCull(false).build();
+    private static final RenderPipeline GLOW_PIPELINE = Shaders.plain("abyss_glow")
+            .withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING)).build();
+    static final RenderType GLOW = Shaders.type("darktorch_abyss_glow", GLOW_PIPELINE);
+    private static final RenderPipeline SOLID_PIPELINE = Shaders.plain("abyss_star")
+            .withDepthStencilState(new com.mojang.renderpearl.api.pipeline.DepthStencilState(com.mojang.renderpearl.api.pipeline.CompareOp.GREATER_THAN_OR_EQUAL, true)).build();
     /** Cloud: laid over what's behind it, so it can be darker than the sky it's in. */
-    private static final RenderPipeline CLOUD_PIPELINE = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET).withLocation(DarkTorchMod.id("pipeline/abyss_cloud"))
-            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT)).withCull(false).build();
-    static final RenderType CLOUD = RenderType.create("darktorch_abyss_cloud", RenderSetup.builder(CLOUD_PIPELINE).createRenderSetup());
-    static final RenderType SOLID = RenderType.create("darktorch_abyss_star", RenderSetup.builder(SOLID_PIPELINE).createRenderSetup());
+    private static final RenderPipeline CLOUD_PIPELINE = Shaders.plain("abyss_cloud")
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT)).build();
+    static final RenderType CLOUD = Shaders.type("darktorch_abyss_cloud", CLOUD_PIPELINE);
+    static final RenderType SOLID = Shaders.type("darktorch_abyss_star", SOLID_PIPELINE);
 
     /** How far off a star is still drawn, and how far off one is a ball of fire and not a point of light. */
     private static final double SEEN = 1200, BALL = 300;
@@ -53,6 +52,7 @@ public final class AbyssSky {
         event.registerPipeline(GLOW_PIPELINE);
         event.registerPipeline(SOLID_PIPELINE);
         event.registerPipeline(CLOUD_PIPELINE);
+        Shaders.glowing(GLOW_PIPELINE, SOLID_PIPELINE, CLOUD_PIPELINE);
     }
 
     @SubscribeEvent
@@ -489,10 +489,10 @@ public final class AbyssSky {
     }
 
     static void vertex(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, int r, int g, int b, float a) {
-        out.addVertex(pose, (float) x, (float) y, (float) z).setColor(r, g, b, Math.clamp((int) (a * 255), 0, 255));
+        Shaders.finish(out.addVertex(pose, (float) x, (float) y, (float) z).setColor(r, g, b, Math.clamp((int) (a * 255), 0, 255)));
     }
 
     private static void quad(PoseStack.Pose pose, VertexConsumer out, int r, int g, int b, int a, double... p) {
-        for (int i = 0; i < 12; i += 3) out.addVertex(pose, (float) p[i], (float) p[i + 1], (float) p[i + 2]).setColor(r, g, b, a);
+        for (int i = 0; i < 12; i += 3) Shaders.finish(out.addVertex(pose, (float) p[i], (float) p[i + 1], (float) p[i + 2]).setColor(r, g, b, a));
     }
 }

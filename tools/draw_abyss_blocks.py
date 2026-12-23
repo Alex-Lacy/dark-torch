@@ -821,6 +821,17 @@ EMBERIN = ramp('3b1512', '56201a', '6f2d23', '8a3d2e', 'a8543f')
 
 def gevurah():
     save('wrathstone', stone(WRATHF, 501))
+    # split by heat: a net of dark cracks with a lit lip under each
+    split = stone(WRATHF, 501)
+    for path in (((0, 5), (1, 5), (2, 6), (3, 6), (4, 7), (5, 7), (6, 6), (7, 6), (8, 5), (9, 4), (10, 4), (11, 3), (12, 3), (13, 4), (14, 4), (15, 5)), ((5, 8), (5, 9), (4, 10), (4, 11), (5, 12), (5, 13), (6, 14), (6, 15), (7, 0), (7, 1), (8, 2), (8, 3)), ((11, 4), (12, 5), (12, 6), (11, 7), (11, 8), (12, 9), (13, 10), (13, 11)), ((6, 13), (7, 12), (8, 12), (9, 11), (10, 11), (11, 10))):
+        for x, y in path: put(split, x, y + 1, WRATHF[5])
+        for x, y in path: put(split, x, y, (34, 9, 9, 255))
+    save('cracked_wrathstone', split)
+    # worn down to a coarse, duller grit with bits of iron and bone in it
+    grit = runs(ramp('4a2620', '5a3027', '69392e', '7a4638'), 519, (18, 36, 30, 16), (1, 1, 2, 2), thick=6)
+    for x, y in scatter(520, 7, 4): put(grit, x, y, (148, 104, 84, 255)); put(grit, x, y + 1, (58, 28, 24, 255))
+    for x, y in scatter(521, 3, 6): put(grit, x, y, STEEL[4]); put(grit, x + 1, y, STEEL[1])
+    save('wrath_grit', grit)
     save('polished_wrathstone', polished(WRATH, 502))
     save('wrathstone_bricks', bricks(WRATH, 503))
     cinders = runs(CINDERF[1:5], 504, (20, 38, 28, 14), (1, 1, 2, 2, 3), thick=8)
@@ -846,14 +857,28 @@ def gevurah():
     for x, y in scatter(511, 2, 7): put(heap, x, y, (150, 92, 58, 255))
     save('slag', heap)
 
-    # hammered iron with the grain running up it
-    flat = grain(STEEL[1:4], 512, (1, 1, 1, 0, 1, 1, 1, 1, 2, 1, 1, 0, 1, 1, 1, 2), (5, 7, 9, 16))
-    for x, y in scatter(513, 2, 7): put(flat, x, y, STEEL[1])
+    # drawn steel: smooth, with one soft band of light slanting across it and a few old scratches along the slant
+    def steel(tones, seed, nicks):
+        im, rnd = canvas(), random.Random(seed)
+        for y in range(S):
+            for x in range(S):
+                k = (x + y) % 16 / 16
+                put(im, x, y, tones[2 if 0.42 < k < 0.6 else 1 if 0.3 < k < 0.75 else 0])
+        for x, y in scatter(seed, nicks, 5):
+            for d in range(rnd.choice((2, 3, 4))): put(im, x + d, y - d, tones[3])
+        return im
+    flat = steel(ramp('343a44', '383f4a', '3e4651', '59636f'), 512, 3)
     save('blade', flat)
-    # where it was ground to an edge: the same metal, brighter
-    honed = grain(STEEL[2:5], 515, (1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 1, 2, 1, 1, 1, 1), (5, 7, 9, 16))
-    for x, y in scatter(516, 6, 4): put(honed, x, y, STEEL[1])
-    save('honed_blade', honed)
+    # where it was ground to an edge: nearly white
+    save('blade_edge', steel(ramp('828d99', '8b96a2', '98a3ae', 'c6ced5'), 516, 2))
+    brass = runs(ramp('3b2f1e', '4e3e27', '62502f', '80693c'), 517, (18, 44, 28, 10), (3, 4, 5, 7), thick=6)
+    for x, y in scatter(518, 4, 5): put(brass, x, y, (58, 76, 64, 255)); put(brass, x + 1, y, (70, 92, 76, 255))
+    save('blade_guard', brass)
+    # leather wound round and round the grip
+    wrap = canvas()
+    for y in range(S):
+        for x in range(S): put(wrap, x, y, ramp('1c1210', '2e1d19', '3a2520', '472e27')[(0, 1, 3, 2)[(y * 2 + x) // 2 % 4]])
+    save('blade_grip', wrap)
     vein = flat.copy()
     for path in (((4, 0), (4, 1), (5, 2), (5, 3), (6, 4), (6, 5), (6, 6), (7, 7), (8, 8), (8, 9), (8, 10), (9, 11), (9, 12), (10, 13), (10, 14), (4, 15)), ((9, 3), (9, 4), (8, 5), (8, 6)), ((5, 9), (5, 10), (6, 11), (6, 12), (7, 12)), ((11, 7), (11, 8), (12, 9))):
         for k, (x, y) in enumerate(path):
@@ -924,5 +949,7 @@ binah(); daat(); chesed(); gevurah()
 if len(sys.argv) < 2:
     items(OUT.parent.parent / 'item/abyss')
     effects(OUT.parent.parent / 'mob_effect')
+# These four are the throne's now: draw_palace_blocks.py draws them.
+for name in ('palace_marble', 'polished_palace_marble', 'palace_marble_pillar', 'palace_marble_pillar_top'): del ART[name]
 for name, im in ART.items(): im.save(OUT / f'{name}.png')
 print(f'{len(ART)} textures in {OUT}')

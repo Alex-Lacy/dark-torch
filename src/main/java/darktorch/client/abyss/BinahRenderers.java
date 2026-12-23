@@ -136,8 +136,12 @@ public final class BinahRenderers {
             switch (s.does) {
                 case WAIT -> wait.apply((long) (s.ageInTicks * 50), 1);
                 case FARE -> fare.apply((long) (s.since * 72), 1);
-                case CAST_OFF -> off.apply((long) (s.since * 33), 1);
-                case ROW -> row.apply((long) (s.since * 50), 1);
+                // He pushes off, then rows without a break from the turn on into the crossing.
+                case CAST_OFF -> {
+                    if (s.since < 60) off.apply((long) (s.since * 33), 1);
+                    else row.apply((long) ((s.since - 60) * 50), 1);
+                }
+                case ROW -> row.apply((long) ((s.since + Ferryman.CASTS - 60) * 50), 1);
             }
         }
     }

@@ -2,8 +2,8 @@
  "parent": "minecraft:block/block",
  "textures": {
   "particle": "darktorch:block/abyss/blade",
-  "blade": "darktorch:block/abyss/blade",
-  "honed": "darktorch:block/abyss/honed_blade"
+  "all": "darktorch:block/abyss/blade",
+  "edge": "darktorch:block/abyss/blade_edge"
  },
  "elements": [
   {
@@ -14,66 +14,34 @@
    ],
    "to": [
     13,
-    8,
+    10,
     9
    ],
    "faces": {
     "west": {
-     "texture": "#honed"
+     "texture": "#edge"
     },
     "east": {
-     "texture": "#honed"
+     "texture": "#edge"
     },
     "down": {
-     "texture": "#blade"
+     "texture": "#all"
     },
     "up": {
-     "texture": "#honed"
+     "texture": "#edge"
     },
     "north": {
-     "texture": "#blade"
+     "texture": "#all"
     },
     "south": {
-     "texture": "#blade"
+     "texture": "#all"
     }
    }
   },
   {
    "from": [
     5,
-    0,
-    6
-   ],
-   "to": [
-    11,
-    11,
-    10
-   ],
-   "faces": {
-    "west": {
-     "texture": "#honed"
-    },
-    "east": {
-     "texture": "#honed"
-    },
-    "down": {
-     "texture": "#blade"
-    },
-    "up": {
-     "texture": "#honed"
-    },
-    "north": {
-     "texture": "#blade"
-    },
-    "south": {
-     "texture": "#blade"
-    }
-   }
-  },
-  {
-   "from": [
-    5,
-    8,
+    10,
     7
    ],
    "to": [
@@ -83,54 +51,54 @@
    ],
    "faces": {
     "west": {
-     "texture": "#honed"
+     "texture": "#edge"
     },
     "east": {
-     "texture": "#honed"
+     "texture": "#edge"
     },
     "down": {
-     "texture": "#blade"
+     "texture": "#all"
     },
     "up": {
-     "texture": "#honed"
+     "texture": "#edge"
     },
     "north": {
-     "texture": "#blade"
+     "texture": "#all"
     },
     "south": {
-     "texture": "#blade"
+     "texture": "#all"
     }
    }
   },
   {
    "from": [
     7,
-    11,
-    6.5
+    13,
+    7
    ],
    "to": [
     9,
     16,
-    9.5
+    9
    ],
    "faces": {
     "west": {
-     "texture": "#honed"
+     "texture": "#edge"
     },
     "east": {
-     "texture": "#honed"
+     "texture": "#edge"
     },
     "down": {
-     "texture": "#blade"
+     "texture": "#all"
     },
     "up": {
-     "texture": "#honed"
+     "texture": "#edge"
     },
     "north": {
-     "texture": "#blade"
+     "texture": "#all"
     },
     "south": {
-     "texture": "#blade"
+     "texture": "#all"
     }
    }
   }

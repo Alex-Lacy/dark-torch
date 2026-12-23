@@ -6,7 +6,6 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
@@ -43,11 +42,11 @@ final class WatchingEyeRenderer extends EntityRenderer<WatchingEye, WatchingEyeR
         Vector3f up = camera.orientation.transform(new Vector3f(0, 1, 0));
         float t = s.ageInTicks;
         float size = 0.55f + (s.charging ? 0.12f : 0f) + 0.04f * Mth.sin(t * 0.3f);
-        collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(AbaddonRenderer.EYE),
+        Shaders.solid(collector, pose, AbaddonRenderer.EYE, 1f,
                 (p, vc) -> AbaddonRenderer.eye(p, vc, new Vector3f(), right, up, size, 1f, s.charging, 1f));
         Quaternionf plane = new Quaternionf().rotateY(t * 0.08f).rotateX(1.1f + 0.3f * Mth.sin(t * 0.05f));
         int r = (int) (150 + 105 * s.hurt), g = (int) (70 + 150 * s.hurt), b = 255;
-        collector.submitCustomGeometry(pose, RenderTypes.lightning(), (p, vc) -> {
+        Shaders.light(collector, pose, (p, vc) -> {
             for (int k = 0; k < 32; k++) {
                 float a0 = k * Mth.TWO_PI / 32, a1 = (k + 1) * Mth.TWO_PI / 32;
                 Vector3f i0 = rim(plane, 0.72f, a0), o0 = rim(plane, 0.86f, a0), i1 = rim(plane, 0.72f, a1), o1 = rim(plane, 0.86f, a1);

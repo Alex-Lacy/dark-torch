@@ -79,6 +79,7 @@ public final class ChokmahRenderers {
         event.registerEntityRenderer(ChokmahMobs.LESSER_OPHAN.get(), Ophan::new);
         event.registerBlockEntityRenderer(AbyssBlocks.GATE_ENTITY.get(), c -> new GateRenderer());
         event.registerBlockEntityRenderer(AbyssBlocks.WHEEL_EYE_ENTITY.get(), c -> new WheelEye());
+        event.registerBlockEntityRenderer(AbyssBlocks.GREAT_SWORD.get(), c -> new GreatSwordRenderer());
     }
 
     private static Identifier skin(String name) {
@@ -142,7 +143,7 @@ public final class ChokmahRenderers {
             // Models are built upside down.
             pose.rotate(Axis.ZP.rotationDegrees(180));
             double t = time(state);
-            collector.order(2).submitCustomGeometry(pose, AbyssSky.SOLID, (p, out) -> EyeArt.draw(p, out, EyeArt.Look.of(hash), spot.size / 16, t, hash, true));
+            collector.order(2).submitCustomGeometry(pose, AbyssSky.SOLID, (p, out) -> EyeArt.draw(p, out, EyeArt.Look.of(hash), spot.size / 16, t, hash, true, EyeArt.GREY, light));
             pose.popPose();
         }
     }
@@ -302,7 +303,13 @@ public final class ChokmahRenderers {
             if (f.getAxis().isVertical()) pose.rotate(Axis.XP.rotationDegrees(f == Direction.UP ? -90 : 90));
             else pose.rotate(Axis.YP.rotationDegrees(-f.toYRot()));
             pose.translate(0, 0, 0.503);
-            collector.submitCustomGeometry(pose, AbyssSky.SOLID, (p, out) -> EyeArt.draw(p, out, state.look, 0.47f, state.time, state.hash, state.follow));
+            // No two sit the same in their sockets: each is rolled over, and tipped to one side. The round ones tip further.
+            float tip = state.look == EyeArt.Look.ICON ? 0 : 1;
+            pose.rotate(Axis.ZP.rotationDegrees(((state.hash & 255) / 255f - 0.5f) * 80));
+            pose.rotate(Axis.XP.rotationDegrees(((state.hash >> 8 & 255) / 255f - 0.5f) * 36 * tip));
+            pose.rotate(Axis.YP.rotationDegrees(((state.hash >> 16 & 255) / 255f - 0.5f) * 36 * tip));
+            float size = 0.36f + 0.11f * (state.hash >> 24 & 255) / 255f;
+            collector.submitCustomGeometry(pose, AbyssSky.SOLID, (p, out) -> EyeArt.draw(p, out, state.look, size, state.time, state.hash, state.follow, EyeArt.WHEEL, state.lightCoords));
             pose.popPose();
         }
     }

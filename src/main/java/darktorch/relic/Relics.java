@@ -175,7 +175,7 @@ public final class Relics {
 
     /** Puts one relic on in the first empty place it fits, or in the first that fits if all are full. Returns what came off, or null if it fits nowhere. */
     static ItemStack putOn(ServerPlayer player, ItemStack stack) {
-        if (!ours()) return null;
+        if (!ours()) return darktorch.compat.CuriosCompat.putOn(player, stack);
         List<ItemStack> now = places(player);
         int full = -1;
         for (int i = 0; i < SIZE; i++) {
