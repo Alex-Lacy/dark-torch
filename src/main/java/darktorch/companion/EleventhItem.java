@@ -9,7 +9,6 @@ import darktorch.relic.RelicItem;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -30,7 +29,6 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -97,7 +95,7 @@ public final class EleventhItem extends RelicItem implements RelicItem.Power {
         }
         int cracks = sealed.cracks() + 1;
         Vec3 at = owner.getEyePosition().add(owner.getLookAngle().scale(0.8)).add(0, -0.3, 0);
-        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BONE_BLOCK.defaultBlockState()), at.x, at.y, at.z, 6 * cracks, 0.12, 0.1, 0.12, 0.02);
+        level.sendParticles(new DustParticleOptions(0xB5A98F, 0.45f), at.x, at.y, at.z, 6 * cracks, 0.12, 0.1, 0.12, 0.02);
         if (cracks < 3) {
             sound(level, owner, Voice.CRACK, 0.9f + 0.1f * cracks);
             sound(level, owner, cracks == 1 ? Voice.KNOCK : Voice.CURIOUS, 1f);
@@ -123,9 +121,7 @@ public final class EleventhItem extends RelicItem implements RelicItem.Power {
         CompanionEvents.callOut(owner, id, at.add(owner.getLookAngle().multiply(1, 0, 1).normalize().scale(0.9)), true);
         // On it goes, so that reaching for an axe doesn't put it away. If it can't, holding it does until it's worn.
         InteractionResult worn = super.use(level, owner, hand);
-        if (!worn.consumesAction()) return InteractionResult.SUCCESS;
-        owner.sendSystemMessage(Component.translatable("message.darktorch.eleventh.worn"), true);
-        return worn;
+        return worn.consumesAction() ? worn : InteractionResult.SUCCESS;
     }
 
     /** Three times at the water: it asks, it pleads, and then it shows you the last thing it remembers and is gone. */

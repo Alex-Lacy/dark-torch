@@ -65,11 +65,14 @@ final class Work {
         private final BlockPos centre;
         private final int reach;
         private int next;
+        /** Where its owner last cut a log: a tree left hanging there is theirs to finish together. */
+        private final @Nullable BlockPos begun;
         /** Logs already looked at as part of a tree that wouldn't do. */
         private final LongOpenHashSet dismissed = new LongOpenHashSet();
         List<BlockPos> found = List.of();
 
-        Search(Skill skill, Predicate<BlockState> wanted, BlockPos centre, int reach) {
+        Search(Skill skill, Predicate<BlockState> wanted, BlockPos centre, int reach, @Nullable BlockPos begun) {
+            this.begun = begun;
             this.skill = skill;
             this.wanted = wanted;
             this.centre = centre;
@@ -87,7 +90,7 @@ final class Work {
                 BlockState state = level.getBlockState(pos);
                 if (state.isAir() && skill != Skill.LIGHT || !wanted.test(state)) continue;
                 found = switch (skill) {
-                    case CHOP -> dismissed.contains(pos.asLong()) ? List.of() : tree(level, pos, most, dismissed);
+                    case CHOP -> dismissed.contains(pos.asLong()) ? List.of() : tree(level, pos, most, dismissed, begun);
                     case DIG -> vein(level, pos, most);
                     case HARVEST -> field(level, pos, most);
                     case LIGHT -> dark(level, pos) ? List.of(pos.immutable()) : List.of();
@@ -120,7 +123,7 @@ final class Work {
     private static final int BIGGEST_TREE = 128, LEAVES_NEEDED = 5;
 
     /** The top logs of the tree this log belongs to, or nothing unless it is plainly a tree that grew. */
-    static List<BlockPos> tree(ServerLevel level, BlockPos start, int most, LongOpenHashSet seen) {
+    static List<BlockPos> tree(ServerLevel level, BlockPos start, int most, LongOpenHashSet seen, @Nullable BlockPos begun) {
         Block kind = level.getBlockState(start).getBlock();
         List<BlockPos> logs = new ArrayList<>();
         LongArrayFIFOQueue open = new LongArrayFIFOQueue();
@@ -132,6 +135,7 @@ final class Work {
             BlockPos at = BlockPos.of(open.dequeueLong());
             logs.add(at);
             if (logs.size() > BIGGEST_TREE) return List.of();
+            if (begun != null && at.distSqr(begun) <= 3) rooted = true;
             for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) {
                 if (dx == 0 && dy == 0 && dz == 0) continue;
                 BlockPos n = at.offset(dx, dy, dz);
@@ -184,7 +188,7 @@ final class Work {
     }
 
     private static boolean dark(ServerLevel level, BlockPos pos) {
-        return level.getBrightness(LightLayer.BLOCK, pos) == 0 && level.getBrightness(LightLayer.SKY, pos) < 4 && Blocks.TORCH.defaultBlockState().canSurvive(level, pos)
+        return level.getBrightness(LightLayer.BLOCK, pos) == 0 && (level.getBrightness(LightLayer.SKY, pos) < 4 || level.isDarkOutside()) && Blocks.TORCH.defaultBlockState().canSurvive(level, pos)
                 && level.getFluidState(pos).isEmpty();
     }
 

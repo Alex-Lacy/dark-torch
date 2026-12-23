@@ -7,7 +7,7 @@
   "item.darktorch.the_eleventh.knock": "Its relic key, or sneak and use: knock for it",
   "item.darktorch.the_eleventh.lore": "\"Ten and not nine, ten and not eleven.\"",
   "message.darktorch.eleventh.resting": "It's resting. %s seconds",
-  "message.darktorch.eleventh.worn": "You're wearing it. Take the relic off to send it home.",
+  "message.darktorch.eleventh.listening": "It's listening. Talk to it in chat, or let it watch you work.",
   "message.darktorch.eleventh.silent": "Nothing answers. Give it a day.",
   "message.darktorch.eleventh.must_be_out": "It has to be out here with you for that.",
   "message.darktorch.eleventh.knocked_out": "It's back in its vessel, hurt. It needs three minutes.",

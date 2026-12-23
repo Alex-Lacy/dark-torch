@@ -241,14 +241,19 @@ final class CompanionGameTests {
 
     static void cabin(GameTestHelper h) {
         BlockPos tree = oak(h, 1, 8);
-        check(h, Work.tree(h.getLevel(), tree, 8, new LongOpenHashSet()).size() == 5, "a tree should be a tree");
+        check(h, Work.tree(h.getLevel(), tree, 8, new LongOpenHashSet(), null).size() == 5, "a tree should be a tree");
         // The same tree with a wall built against it.
         h.setBlock(new BlockPos(2, 1, 8), Blocks.OAK_PLANKS);
-        check(h, Work.tree(h.getLevel(), tree, 8, new LongOpenHashSet()).isEmpty(), "a trunk with a wall against it belongs to somebody");
+        check(h, Work.tree(h.getLevel(), tree, 8, new LongOpenHashSet(), null).isEmpty(), "a trunk with a wall against it belongs to somebody");
         h.setBlock(new BlockPos(2, 1, 8), Blocks.AIR);
         // A log wall under real leaves, standing on stone.
         h.setBlock(new BlockPos(1, 0, 8), Blocks.STONE);
-        check(h, Work.tree(h.getLevel(), tree, 8, new LongOpenHashSet()).isEmpty(), "logs that don't stand on earth weren't grown");
+        check(h, Work.tree(h.getLevel(), tree, 8, new LongOpenHashSet(), null).isEmpty(), "logs that don't stand on earth weren't grown");
+        // The rest of a tree, with the foot of it cut away: nobody's, unless its owner is the one who cut it.
+        h.setBlock(new BlockPos(1, 1, 8), Blocks.AIR);
+        BlockPos rest = tree.atY(h.absolutePos(new BlockPos(1, 2, 8)).getY());
+        check(h, Work.tree(h.getLevel(), rest, 8, new LongOpenHashSet(), null).isEmpty(), "a hanging trunk isn't plainly a tree");
+        check(h, Work.tree(h.getLevel(), rest, 8, new LongOpenHashSet(), h.absolutePos(new BlockPos(1, 1, 8))).size() == 4, "but its owner's own cutting is theirs to finish");
         h.succeed();
     }
 
