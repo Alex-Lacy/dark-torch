@@ -743,7 +743,8 @@ public final class DarkTorchGameTests {
         sheep.setNoAi(true);
         int max = darktorch.ModConfigs.SHEEP_SPAWNER_MAX_OFFSPRING.getAsInt();
         java.util.List<darktorch.entity.DarkCreeper> kids = new java.util.ArrayList<>();
-        BlockPos away = helper.absolutePos(new BlockPos(1, 1, 1)).above(40).east(12);
+        // Straight up: a step sideways can cross into a chunk that isn't loaded, where the sheep rightly can't count them.
+        BlockPos away = helper.absolutePos(new BlockPos(1, 1, 1)).above(40);
         for (int i = 0; i < 200 && kids.size() < max; i++) {
             var c = sheep.trySpawn(level);
             if (c == null) continue;
@@ -751,7 +752,7 @@ public final class DarkTorchGameTests {
             c.setNoAi(true);
             c.setNoGravity(true);
             // Wander off, out of the 8-block box: only the sheep's own memory should hold it back now.
-            c.teleportTo(away.getX() + 0.5 + kids.size() * 2, away.getY(), away.getZ() + 0.5);
+            c.teleportTo(away.getX() + 0.5, away.getY() + kids.size() * 3, away.getZ() + 0.5);
             kids.add(c);
         }
         check(helper, kids.size() == max, "the sheep should manage " + max + " creepers, managed " + kids.size());
