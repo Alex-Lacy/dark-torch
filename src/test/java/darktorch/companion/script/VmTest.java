@@ -26,7 +26,7 @@ class VmTest {
     }
 
     private static String finish(Vm vm) {
-        for (int i = 0; i < 2000; i++) if (vm.run(1000) != Vm.State.GOING) break;
+        for (int i = 0; i < 2000; i++) if (vm.run(20_000) != Vm.State.GOING) break;
         return vm.state() == Vm.State.DONE ? vm.result() : vm.state() + " " + vm.error();
     }
 
@@ -88,6 +88,18 @@ class VmTest {
         assertEquals("too hard", run("wait(1) local ok, why = dig(4) if not ok then return why end"));
         assertEquals(List.of("wait 1", "dig 4"), used);
         assertTrue(run("while true do dig(1) end").contains("more than 100 times"));
+    }
+
+    /** A tick's worth of it must stay far below what a tick has: this allows a slow machine many times over. */
+    @Test
+    void quickEnoughForATick() {
+        Vm vm = vm("function run(args) local n = 0 for i = 1, 100000 do n = n + math.abs(i - 5) end return n end");
+        long began = System.nanoTime();
+        int ticks = 1;
+        while (vm.run(20_000) == Vm.State.GOING) ticks++;
+        double each = (System.nanoTime() - began) / 1e6 / ticks;
+        assertEquals(Vm.State.DONE, vm.state());
+        assertTrue(each < 20, each + " ms a tick");
     }
 
     @Test

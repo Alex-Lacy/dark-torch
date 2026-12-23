@@ -49,13 +49,17 @@ final class CompanionMindGameTests {
         add(event, env, "dreams_a_bridge", 600, h -> dreams(h, new Learned("bridge_gap", "", BRIDGES, Map.of("block", "oak_planks")), GAP, ""));
         add(event, env, "dreams_a_fight", 900, h -> dreams(h, new Learned("shoot_and_hide", "", SHOOTS, Map.of()), FOES, ""));
         add(event, env, "dreams_of_a_full_chest", 400, h -> dreams(h, new Learned("put_away", "", STORES, Map.of("item", "cobblestone")), CHEST, ""));
+        add(event, env, "dreams_of_planting", 400, h -> dreams(h, new Learned("plant_saplings", "", PLANTS, Map.of("kind", "oak_sapling")), SAPLINGS, ""));
+        add(event, env, "dreams_of_weighing_many_places", 400, h -> dreams(h, new Learned("weigh", "", WEIGHS, Map.of()), DARK, ""));
         add(event, env, "keeps_no_skill_that_fails", 400, h -> dreams(h, new Learned("bring_logs", "", Study.EXAMPLE, Map.of("amount", 4.0)), LOGS, "tried to join nil"));
         add(event, env, "keeps_no_skill_that_goes_on_for_ever", 600, h -> dreams(h, new Learned("circle", "", "function run(args) while true do wait(5) end end", Map.of()), LOGS, "still going"));
         add(event, env, "own_skill_leaves_a_cabin_alone", 600, CompanionMindGameTests::cabin);
         add(event, env, "own_skill_puts_things_in_a_chest", 600, CompanionMindGameTests::putsAway);
+        add(event, env, "own_skill_plants_saplings", 600, CompanionMindGameTests::plants);
         add(event, event.registerEnvironment(DarkTorchMod.id("eleventh_thinks")), "thinks_with_claude_only_when_told_to", 1200, CompanionMindGameTests::thinks);
         add(event, event.registerEnvironment(DarkTorchMod.id("eleventh_two")), "two_ask_at_once", 1200, CompanionMindGameTests::twoAtOnce);
         add(event, event.registerEnvironment(DarkTorchMod.id("eleventh_busy")), "waits_when_claude_is_busy", 2400, CompanionMindGameTests::busy);
+        add(event, event.registerEnvironment(DarkTorchMod.id("eleventh_slow")), "gives_up_when_its_minute_is_over", 9000, CompanionMindGameTests::outOfTime);
         add(event, event.registerEnvironment(DarkTorchMod.id("eleventh_learns")), "writes_itself_a_skill", 2400, CompanionMindGameTests::writes);
         add(event, event.registerEnvironment(DarkTorchMod.id("eleventh_spends")), "stops_at_what_it_may_spend", 400, CompanionMindGameTests::spends);
         add(event, event.registerEnvironment(DarkTorchMod.id("eleventh_tries_out")), "tries_the_real_claude_out", 4000, CompanionMindGameTests::triesOut);
@@ -81,8 +85,55 @@ final class CompanionMindGameTests {
     private static final String GAP = test("", expect("placed", "oak_planks", 5, 8), thing("box", "air", 4, -1, -12, 8, -4, 12, 0), thing("owner_has", "oak_planks", 0, 0, 0, 0, 0, 0, 40));
     private static final String FOES = test("", expect("killed", "any", 3, -1), thing("monster", "zombie", 9, 0, 4, 0, 0, 0, 0), thing("monster", "zombie", -10, 0, 2, 0, 0, 0, 0), thing("monster", "skeleton", 3, 0, 12, 0, 0, 0, 0), thing("box", "stone", -4, 0, -6, 4, 3, -6, 0));
     private static final String CHEST = test("", expect("stored", "any", 64, 64), thing("chest", "dirt", 5, 0, 5, 0, 0, 0, 26 * 64), thing("owner_has", "cobblestone", 0, 0, 0, 0, 0, 0, 128));
+    private static final String SAPLINGS = test("", expect("placed", "oak_sapling", 4, 4), thing("owner_has", "oak_sapling", 0, 0, 0, 0, 0, 0, 4));
 
     // ---- skills of the kinds that were wished for ----
+
+    private static final String PLANTS = """
+            function run(args)
+              local o = owner()
+              local n, why = 0, "no saplings"
+              for i = 1, borrow(args.kind, 4) do
+                local x, z = math.floor(o.x) + (i % 2) * 8 - 4, math.floor(o.z) + (i // 3) * 8 - 4
+                local y = ground(x, z)
+                if y and fly_to(x + 0.5, y + 1.5, z + 0.5, 2) then
+                  local ok, no = place(args.kind, x, y, z)
+                  if ok then n = n + 1 else why = no end
+                end
+              end
+              if n < 4 then return n .. " planted, then: " .. why end
+              return "planted " .. n
+            end
+            """;
+    /** As Claude likes to write it: many a dark place against every other. */
+    private static final String WEIGHS = """
+            function run(args)
+              local o, dark = owner(), {}
+              for dx = -10, 10 do
+                for dz = -10, 10 do
+                  local x, z = math.floor(o.x) + dx, math.floor(o.z) + dz
+                  local y = ground(x, z)
+                  if y and light_at(x, y, z) < 4 then dark[#dark + 1] = {x = x, y = y, z = z} end
+                end
+              end
+              borrow("torch", 12)
+              for turn = 1, 5 do
+                local best, most = nil, -1
+                for i = 1, #dark, 6 do
+                  local a, n = dark[i], 0
+                  for _, b in ipairs(dark) do
+                    if math.abs(a.x - b.x) + math.abs(a.y - b.y) + math.abs(a.z - b.z) <= 10 then n = n + 1 end
+                  end
+                  if n > most and not a.done then best, most = a, n end
+                end
+                if not best then break end
+                best.done = true
+                fly_to(best.x + 0.5, best.y + 1.5, best.z + 0.5, 2)
+                place("torch", best.x, best.y, best.z)
+              end
+              return "done"
+            end
+            """;
 
     private static final String LIGHTS = """
             function run(args)
@@ -170,7 +221,7 @@ final class CompanionMindGameTests {
 
     /** Has it practise a skill it is handed, and checks that it comes through, or why it doesn't. */
     private static void dreams(GameTestHelper h, Learned skill, String test, String wrong) {
-        Study s = new Study("a test", List.of(), null, "none");
+        Study s = new Study("a test", List.of(), null);
         s.practise(skill, JsonParser.parseString(test).getAsJsonObject());
         soon(h, 390, () -> s.step(h.getLevel(), null, h.absoluteVec(net.minecraft.world.phys.Vec3.ZERO)) != Study.Stage.DREAMING, () -> {
             if (wrong.isEmpty()) check(h, s.stage() == Study.Stage.DONE, s.stage() + ": " + s.wrong + " " + s.report);
@@ -219,6 +270,19 @@ final class CompanionMindGameTests {
             var chest = (net.minecraft.world.Container) h.getLevel().getBlockEntity(h.absolutePos(at));
             check(h, chest.countItem(Items.COBBLESTONE) == 64 && p.getInventory().countItem(Items.COBBLESTONE) == 0, "all of it goes in the chest: " + away.last);
             check(h, pet.carried().isEmpty() && pet.carrying().isEmpty(), "and none stays in its hands");
+            done(h, p);
+        });
+    }
+
+    private static void plants(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        Eleventh pet = out(h, p);
+        p.getInventory().add(new net.minecraft.world.item.ItemStack(Items.OAK_SAPLING, 4));
+        Learned plant = new Learned("plant_saplings", "", PLANTS, Map.of("kind", "oak_sapling"));
+        pet.uses(plant, plant.settings, true);
+        soon(h, 590, () -> plant.used > 0, () -> {
+            check(h, plant.last.contains("planted 4"), "all four go in the grass: " + plant.last);
+            check(h, p.getInventory().countItem(Items.OAK_SAPLING) == 0, "and they were its owner's");
             done(h, p);
         });
     }
@@ -385,7 +449,7 @@ final class CompanionMindGameTests {
         Eleventh pet = out(h, p);
         int[] thoughts = {0}, writes = {0};
         StandIn claude = new StandIn(h, body -> {
-            if (body.get("model").getAsString().contains("opus")) return ++writes[0] <= 2 ? "429" : written(Study.EXAMPLE);
+            if (writer(body)) return ++writes[0] <= 2 ? "429" : written(Study.EXAMPLE);
             return ++thoughts[0] == 1 ? "429" : thoughts[0] == 2 ? thought("learn", "", "", "fetch logs of just one kind of tree", "") : thought("carry_on", "", "", "", "");
         });
         ModConfigs.COMPANION_CLAUDE.set(true);
@@ -406,6 +470,39 @@ final class CompanionMindGameTests {
         });
     }
 
+    private static boolean writer(JsonObject body) {
+        return body.get("system").getAsString().startsWith("You write skills");
+    }
+
+    /** However slow Claude is, it gives up when its time is over. */
+    private static void outOfTime(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        Eleventh pet = out(h, p);
+        int[] writes = {0};
+        StandIn claude = new StandIn(h, body -> {
+            if (!writer(body)) return writes[0] == 0 ? thought("learn", "", "", "fetch logs of just one kind of tree", "") : thought("carry_on", "", "", "", "");
+            writes[0]++;
+            try {
+                Thread.sleep(20000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return written(Study.EXAMPLE);
+        });
+        ModConfigs.COMPANION_CLAUDE.set(true);
+        Study.seconds = 10;
+        long began = System.nanoTime();
+        say(pet, p, "I need logs, but only ever the one kind, you know?");
+        claude.when(h, 1500, () -> writes[0] > 0, () -> claude.when(h, 6000, () -> pet.mind().study == null, () -> {
+            Study.seconds = Study.SECONDS;
+            check(h, writes[0] == 1 && pet.mind().study == null && System.nanoTime() - began < 14e9, "it should have given up in time");
+            check(h, pet.mind().skill("bring_logs") == null && pet.mind().stumped.size() == 1, "and be stumped, or it would only ask again");
+            check(h, Claude.spent() > 0.001, "and count the most it may have cost, since nobody can tell: " + Claude.spent());
+            claude.stop();
+            done(h, p);
+        }));
+    }
+
     private static String written(String code) {
         JsonObject o = new JsonObject();
         o.addProperty("name", "Bring Logs!");
@@ -424,18 +521,20 @@ final class CompanionMindGameTests {
         oak(h, 5, 8);
         int[] tries = {0};
         StandIn claude = new StandIn(h, body -> {
-            if (!body.get("model").getAsString().contains("opus")) return tries[0] == 0 ? thought("learn", "", "", "fetch logs of just one kind of tree", "") : thought("carry_on", "", "", "", "");
-            return written(++tries[0] == 1 ? Study.EXAMPLE.replace("mine(b.x, b.y, b.z)", "mine_it(b.x, b.y, b.z)") : Study.EXAMPLE);
+            if (!writer(body)) return tries[0] == 0 ? thought("learn", "", "", "fetch logs of just one kind of tree", "") : thought("carry_on", "", "", "", "");
+            return written(++tries[0] <= 2 ? Study.EXAMPLE.replace("mine(b.x, b.y, b.z)", "mine_it(b.x, b.y, b.z)") : Study.EXAMPLE);
         });
         ModConfigs.COMPANION_CLAUDE.set(true);
         say(pet, p, "I need logs, but only ever the one kind, you know?");
         claude.when(h, 1200, () -> pet.mind().skill("bring_logs") != null, () -> {
             check(h, pet.mind().skill("bring_logs") != null, "it should have worked it out by now: " + tries[0] + " tries, " + pet.doingNow());
-            List<JsonObject> written = claude.asked.stream().filter(b -> b.get("model").getAsString().contains("opus")).toList();
-            check(h, written.size() == 2, "at the second try, not " + written.size());
+            List<JsonObject> written = claude.asked.stream().filter(CompanionMindGameTests::writer).toList();
+            check(h, written.size() == 3, "at the third try, not " + written.size());
             JsonArray talk = written.getLast().getAsJsonArray("messages");
-            check(h, talk.size() == 3 && talk.get(2).toString().contains("there is nothing called 'mine_it' here"), "having been told what was wrong with the first");
-            check(h, talk.get(1).toString().contains("\"thinking\""), "and with its own thinking handed back untouched");
+            check(h, talk.size() == 1 && talk.get(0).toString().contains("there is nothing called 'mine_it' here"), "having been told what was wrong with the first");
+            check(h, talk.get(0).toString().contains("mine_it(b.x"), "and shown it");
+            check(h, written.stream().map(b -> b.get("model").getAsString()).toList().equals(List.of("claude-haiku-5-5", "claude-haiku-5-5", "claude-sonnet-5-6")), "the quick one twice, and then the larger one");
+            for (JsonObject b : written) check(h, b.get("max_tokens").getAsInt() <= (b.get("model").getAsString().contains("haiku") ? 6000 : 4000), "none may go on for long");
             claude.when(h, 900, () -> pet.mind().skill("bring_logs").used > 0, () -> {
                 Learned l = pet.mind().skill("bring_logs");
                 check(h, l.used == 1 && l.last.equals("brought 3 logs"), "and done it for real: " + l.last + ", " + pet.doingNow());
@@ -450,24 +549,24 @@ final class CompanionMindGameTests {
     /** The command that tries the real Claude out: all of it is asked and practised, nothing in the world is touched, and it stops at the limit. */
     private static void triesOut(GameTestHelper h) {
         oak(h, 5, 8);
-        StandIn claude = new StandIn(h, body -> body.get("model").getAsString().contains("haiku") ? thought("use_skill", "bring_wood", "{\"name\":\"kind\",\"value\":\"acacia\"}", "", "") : written(Study.EXAMPLE));
+        StandIn claude = new StandIn(h, body -> !writer(body) ? thought("use_skill", "bring_wood", "{\"name\":\"kind\",\"value\":\"acacia\"}", "", "") : written(Study.EXAMPLE));
         var commands = h.getLevel().getServer().getCommands();
         var source = h.getLevel().getServer().createCommandSourceStack().withSuppressedOutput();
         // Not with the command: that writes the settings file, which is read again some time later, in the middle of another test.
         ModConfigs.COMPANION_CLAUDE.set(true);
-        commands.performPrefixedCommand(source, "darktorch eleventh claude test 5");
+        commands.performPrefixedCommand(source, "darktorch eleventh claude test");
         check(h, ClaudeCommand.testing(), "it should have begun");
         claude.when(h, 3000, () -> !ClaudeCommand.testing(), () -> {
             String all = report(h);
             check(h, all.contains("ok   a wish for acacia wood") && all.contains("BAD  talk of old times"), "it should tell good from bad: " + all);
-            check(h, all.contains("Skills learned: 10 of 10") && all.contains("function run(args)"), "and show what was learned: " + all);
+            check(h, all.contains("Skills learned: 5 of 5") && all.contains("function run(args)"), "and show what was learned: " + all);
             check(h, logs(h, 5, 8) == 5, "nothing in the world is touched");
             check(h, all.contains("of 11."), "every moment is asked about");
             int before = claude.asked.size();
-            commands.performPrefixedCommand(source, "darktorch eleventh claude test 0.05");
+            commands.performPrefixedCommand(source, "darktorch eleventh claude test 0.01");
             claude.when(h, 1500, () -> !ClaudeCommand.testing(), () -> {
-                check(h, report(h).contains("might have gone past the limit"), "it should stop short of the limit: " + report(h));
-                check(h, claude.asked.size() == before + 11, "with no question to the dear one");
+                check(h, report(h).contains("the limit kept it from asking more"), "it should stop short of the limit: " + report(h));
+                check(h, claude.asked.size() < before + 11 && Claude.spent() < 0.02, "and ask no more: " + claude.asked.size());
                 claude.stop();
                 h.succeed();
             });

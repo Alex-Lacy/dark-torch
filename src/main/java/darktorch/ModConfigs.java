@@ -80,8 +80,8 @@ public final class ModConfigs {
             .comment("The quick model that decides what it does next.")
             .define("eleventhThinkingModel", "claude-haiku-5-5");
     public static final ModConfigSpec.ConfigValue<String> COMPANION_CLAUDE_WRITER = BUILDER
-            .comment("The larger model that writes it new skills. claude-sonnet-5-6 costs about half as much.")
-            .define("eleventhWritingModel", "claude-opus-5-6");
+            .comment("The larger model that writes it a new skill when the quick one has failed at it twice. It gets one go, of at most about 5 cents with this one.")
+            .define("eleventhLargerModel", "claude-sonnet-5-6");
     public static final ModConfigSpec.IntValue COMPANION_CLAUDE_HOURLY = BUILDER
             .comment("The most times one player's Eleventh may stop and think with Claude in an hour. Each has a count of its own.")
             .defineInRange("eleventhThoughtsPerHour", 120, 0, 10000);

@@ -35,7 +35,9 @@ import darktorch.companion.script.Vm;
 /** The Eleventh using a skill it wrote, for real. Everything it does goes through the same doors as its other work. */
 final class Skilled implements Body {
     /** Ticks a skill may go on for, and steps of its script in each. */
-    private static final int LONGEST = 6000, STEPS = 4000;
+    private static final int LONGEST = 6000;
+    /** How far a script gets in one tick, at most; well under half a millisecond. */
+    static final int STEPS = 20_000;
 
     final Learned skill;
     /** Whether its owner had wished for something, rather than it having thought of this by itself. */

@@ -21,8 +21,15 @@ import org.jspecify.annotations.Nullable;
  * wrong goes back to be mended, a couple of times, before it gives up.
  */
 final class Study {
-    static final int TRIES = 3, MOST_PUT_OFF = 5;
-    private static final int TOKENS = 16_000;
+    /** Twice the quick model, which costs next to nothing, and then the larger one, once. */
+    static final int TRIES = 3;
+    /** All it may take, from the wish to a skill that works. Nobody waits longer than this for a toddler. */
+    static final int SECONDS = 60;
+    /** The same, but tests are less patient still. */
+    static int seconds = SECONDS;
+    /** With less left than this there's no use in asking again. */
+    private static final int TOO_LATE = 8;
+    private static final int TOKENS = 6000, TOKENS_LARGER = 4000;
     /** How long it may dream in each tick of the server. */
     private static final long EACH_TICK = 2_000_000;
 
@@ -68,9 +75,11 @@ final class Study {
         return b.append("""
 
                 How to write one:
+                - Be quick and brief: think little, and write the shortest script that does it. You have well under a minute.
                 - Abilities return false and a reason instead of raising an error. Check them. Never ask again and again for something that was refused.
                 - Keep every loop bounded. A skill must finish within three minutes, and it may use abilities 4000 times.
                 - Anything particular in the wish becomes a setting with a sensible default, so that the skill can be used again for other things: a kind, an amount, a distance.
+                - Working things out takes time too. Going through a few hundred places once is fine; comparing each of them with every other is not: look at a sample, or sort them.
                 - Put all the work inside run(args). Outside it, only define functions.
                 - Things to bring go to the owner with give_owner, near them, at the end. What is still in the pack when it ends is handed over anyway.
                 - Return a few words saying what happened, honestly: "brought 6 logs", "found no birch trees".
@@ -102,34 +111,60 @@ final class Study {
     static final String CANT_ASK = "it can't ask just now";
 
     final String wish;
-    private final String model;
-    private final JsonArray talk = new JsonArray();
+    private final String brief;
     private Stage stage = Stage.ASKING;
     private boolean sent;
-    private int putOff;
+    private long began;
     /** Whether it was Claude that couldn't be reached, and nothing to do with how hard the thing is. */
     boolean unasked;
     int tries;
     double cost;
     /** What went wrong the last time. */
     String wrong = "", report = "";
+    /** Each step it took and how long that was, for whoever is trying it out. */
+    final StringBuilder diary = new StringBuilder();
+    private long since;
     private @Nullable Learned learned;
     private Map<String, Object> now = Map.of();
     private Dream.@Nullable Scene scene;
+    private @Nullable JsonObject answer;
     private @Nullable Dream dream;
     private int turn;
 
     /** {@code like} is a skill it has that comes close, if there is one. */
-    Study(String wish, List<Learned> known, @Nullable Learned like, String model) {
+    Study(String wish, List<Learned> known, @Nullable Learned like) {
         this.wish = wish;
-        this.model = model;
         StringBuilder b = new StringBuilder("What it wants to be able to do: ").append(wish);
         if (!known.isEmpty()) {
             b.append("\n\nSkills it has written before (give this one another name, unless it is meant to replace one):");
             for (Learned l : known) b.append("\n- ").append(l.name).append(": ").append(l.what);
         }
         if (like != null) b.append("\n\nThe closest of them, to start from").append(like.last.isEmpty() ? "" : " (the last time: " + like.last + ")").append(":\n").append(like.code);
+        brief = b.toString();
+    }
+
+    private String model() {
+        return tries < TRIES - 1 ? ModConfigs.COMPANION_CLAUDE_MODEL.get() : ModConfigs.COMPANION_CLAUDE_WRITER.get();
+    }
+
+    /** What it asks: the wish, and if it has tried already, what it wrote and what came of that. Never more than one message, so it stays short. */
+    private JsonArray question() {
+        StringBuilder b = new StringBuilder(brief);
+        if (answer != null) b.append("\n\nThis was written for it already:\n").append(answer).append("\n\n").append(wrong).append('\n').append(report)
+                .append("\nFind what caused it, mend the script (or the test, if that was what was wrong), and give the whole answer again.");
+        JsonArray talk = new JsonArray();
         talk.add(Claude.says("user", new JsonPrimitive(b.toString())));
+        return talk;
+    }
+
+    private long secondsLeft() {
+        return seconds - (System.nanoTime() - began) / 1_000_000_000L;
+    }
+
+    private void note(String what) {
+        long now = System.nanoTime();
+        diary.append(String.format(java.util.Locale.ROOT, "  %.1fs %s\n", (now - since) / 1e9, what));
+        since = now;
     }
 
     Stage stage() { return stage; }
@@ -139,12 +174,20 @@ final class Study {
 
     /** A tick's worth. The owner is only looked at, to dream of where they are; without one that part is left out. */
     Stage step(ServerLevel level, @Nullable ServerPlayer owner, Vec3 me) {
-        if (stage == Stage.ASKING && !sent) {
-            if (Claude.busy(model)) return stage;
-            tries++;
-            sent = Claude.ask(level.getServer(), model, "medium", TOKENS, Duration.ofMinutes(6), rules(), talk, SHAPE, this::answered);
-            if (!sent) {
-                unasked = true;
+        if (stage == Stage.DONE || stage == Stage.GAVE_UP) return stage;
+        if (began == 0) began = since = System.nanoTime();
+        long left = secondsLeft();
+        if (!sent && left <= (stage == Stage.ASKING ? TOO_LATE : 0)) {
+            unasked = tries == 0;
+            giveUp("it ran out of time" + (wrong.isEmpty() ? "" : "; the last trouble: " + wrong));
+        } else if (stage == Stage.ASKING && !sent) {
+            // Told to come back later, it waits, as long as its time lasts.
+            if (Claude.busy(model())) return stage;
+            String model = model();
+            sent = Claude.ask(level.getServer(), model, "low", tries < TRIES - 1 ? TOKENS : TOKENS_LARGER, Duration.ofSeconds(left), rules(), question(), SHAPE, r -> answered(r, model));
+            if (sent) tries++;
+            else {
+                unasked = cost == 0;
                 giveUp(CANT_ASK);
             }
         } else if (stage == Stage.DREAMING) dream(level, owner, me);
@@ -157,21 +200,20 @@ final class Study {
         learned = null;
     }
 
-    private void answered(Claude.@Nullable Reply r) {
+    private void answered(Claude.@Nullable Reply r, String model) {
         sent = false;
-        if (r == null && Claude.busy(model) && ++putOff <= MOST_PUT_OFF) {
-            // It only has to wait its turn: that wasn't a try.
-            tries--;
-            return;
-        }
+        note(model + (r == null ? " gave no answer: " + Claude.trouble : " wrote " + r.written() + " tokens for $" + String.format(java.util.Locale.ROOT, "%.4f", r.cost())));
         if (r == null) {
-            unasked = true;
-            giveUp("no answer came" + (Claude.trouble.isEmpty() ? "" : ": " + Claude.trouble));
+            if (Claude.busy(model)) tries--; // It only has to wait its turn: that wasn't a try.
+            else if (Claude.trouble.startsWith(Claude.UNFINISHED) && tries < TRIES) wrong = "The answer was too long and broke off. Write a shorter one.";
+            else {
+                unasked = cost == 0 && !Claude.trouble.startsWith(Claude.UNFINISHED) && !Claude.trouble.contains("Timeout");
+                giveUp("no answer came" + (Claude.trouble.isEmpty() ? "" : ": " + Claude.trouble));
+            }
             return;
         }
         cost += r.cost();
-        // Handed back whole, thinking and all, or the talk can't go on.
-        talk.add(Claude.says("assistant", r.content()));
+        answer = r.answer();
         try {
             JsonObject a = r.answer();
             String name = Learned.plain(a.get("name").getAsString()), does = a.get("does").getAsString();
@@ -211,6 +253,7 @@ final class Study {
         if (!dream.step(EACH_TICK)) return;
         String why = dream.failure(here ? null : scene), report = dream.report();
         dream = null;
+        note("practice " + (here ? "where they are" : String.valueOf(turn + 1)) + (why.isEmpty() ? " passed" : " failed: " + why));
         if (!why.isEmpty()) {
             failed((here ? "It passed on the practice ground, but not on the copy of the real surroundings: " : "It failed the practice (turned " + turn * 90 + " degrees): ") + why, report);
             return;
@@ -228,11 +271,6 @@ final class Study {
             giveUp(why);
             return;
         }
-        talk.add(Claude.says("user", new JsonPrimitive(why + "\n" + report + "\nFind what caused it, mend the script (or the test, if that was what was wrong), and give the whole answer again.")));
         stage = Stage.ASKING;
-    }
-
-    static String model() {
-        return ModConfigs.COMPANION_CLAUDE_WRITER.get();
     }
 }

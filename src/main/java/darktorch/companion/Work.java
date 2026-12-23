@@ -177,7 +177,7 @@ final class Work {
                 if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) != 1) continue;
                 if (!wild(level, n, s)) good = false;
                 if (s.is(BlockTags.LEAVES)) leaves.add(n.asLong());
-                if (dy == -1 && s.is(BlockTags.DIRT)) rooted = true;
+                if (dy == -1 && s.is(BlockTags.SUBSTRATE_OVERWORLD)) rooted = true;
             }
         }
         if (!good || !ours && (!rooted || leaves.size() < LEAVES_NEEDED)) return List.of();

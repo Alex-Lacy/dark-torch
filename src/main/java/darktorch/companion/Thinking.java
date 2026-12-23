@@ -405,7 +405,7 @@ final class Thinking {
             return;
         }
         mind.studied++;
-        mind.study = new Study(wish.length() > 400 ? wish.substring(0, 400) : wish, mind.learned, like, Study.model());
+        mind.study = new Study(wish.length() > 400 ? wish.substring(0, 400) : wish, mind.learned, like);
         mind.studyWished = wished();
         pet.beginsToPuzzle();
     }

@@ -48,7 +48,7 @@ import org.jspecify.annotations.Nullable;
  */
 final class Dream implements Body, BlockGetter {
     /** What it may lay out, and how long a skill may take. */
-    private static final int MOST_THINGS = 40, BIGGEST_BOX = 6000, WIDE = 28, LONGEST = 3600, STEPS = 3000;
+    private static final int MOST_THINGS = 40, BIGGEST_BOX = 6000, WIDE = 28, LONGEST = 3600, STEPS = Skilled.STEPS;
     private static final double FLIES = 0.34;
 
     /** Something to be there when it begins, by its place from the owner's feet (y 0 is the space they stand in). */
@@ -420,7 +420,7 @@ final class Dream implements Body, BlockGetter {
     private boolean stands(BlockPos p, BlockState s) {
         BlockState under = getBlockState(p.below());
         if (s.getBlock() instanceof CropBlock) return under.is(Blocks.FARMLAND);
-        if (s.getBlock() instanceof SaplingBlock) return under.is(net.minecraft.tags.BlockTags.DIRT);
+        if (s.getBlock() instanceof SaplingBlock) return under.is(net.minecraft.tags.BlockTags.SUPPORTS_VEGETATION);
         if (s.getBlock() instanceof TorchBlock) return under.isFaceSturdy(this, p.below(), Direction.UP);
         return true;
     }

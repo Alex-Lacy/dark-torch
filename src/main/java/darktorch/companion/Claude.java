@@ -60,9 +60,11 @@ final class Claude {
     static double ceiling = Double.MAX_VALUE;
     /** Why there was no answer the last time there was none, for whoever is trying it out. */
     static String trouble = "";
+    /** How that begins if there was an answer, and it was charged for, but it broke off. */
+    static final String UNFINISHED = "it stopped with ";
 
-    /** What came back: its words, and everything as it was sent, to be handed back if the talk goes on. */
-    record Reply(JsonObject answer, JsonArray content, double cost) {}
+    /** What came back, how many tokens it wrote for it, thinking and all, and what that cost. */
+    record Reply(JsonObject answer, int written, double cost) {}
 
     static double[] price(String model) {
         return PRICES.getOrDefault(model, UNKNOWN);
@@ -216,7 +218,7 @@ final class Claude {
             spend(cost);
             String stop = reply.get("stop_reason").getAsString();
             if (!"end_turn".equals(stop)) {
-                trouble = "it stopped with " + stop;
+                trouble = UNFINISHED + stop;
                 DarkTorchMod.LOGGER.warn("The Eleventh got no finished answer from Claude: {}", stop);
                 return null;
             }
@@ -227,7 +229,7 @@ final class Claude {
                 JsonObject b = block.getAsJsonObject();
                 if ("text".equals(b.get("type").getAsString())) answer = JsonParser.parseString(b.get("text").getAsString()).getAsJsonObject();
             }
-            return answer == null ? null : new Reply(answer, content, cost);
+            return answer == null ? null : new Reply(answer, u == null ? 0 : u.get("output_tokens").getAsInt(), cost);
         } catch (RuntimeException e) {
             trouble = "its answer couldn't be read: " + e;
             DarkTorchMod.LOGGER.warn("The Eleventh couldn't make out Claude's answer: {}", e.toString());

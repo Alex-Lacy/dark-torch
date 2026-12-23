@@ -13,7 +13,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class Vm {
     /** Steps it may take between one ability and the next, and how much it may keep. */
-    static final int MOST_STEPS = 300_000, MOST_KEPT = 50_000, LONGEST_STRING = 10_000, DEEPEST = 80, MOST_STACK = 5_000;
+    static final int MOST_STEPS = 3_000_000, MOST_KEPT = 50_000, LONGEST_STRING = 10_000, DEEPEST = 80, MOST_STACK = 5_000;
 
     /** Something built in that answers at once. */
     interface Native {
@@ -135,7 +135,7 @@ public final class Vm {
                     return state = State.DONE;
                 }
                 line = line();
-                if (++steps > MOST_STEPS) throw new ScriptError("stopped: it looped too long without doing anything");
+                if (++steps > MOST_STEPS) throw new ScriptError("stopped: it looped too long without doing anything; go through fewer things, or compare each with only a sample of the others");
                 step();
             }
         } catch (ScriptError e) {
