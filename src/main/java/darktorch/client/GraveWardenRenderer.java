@@ -29,6 +29,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
 /** Draws the Grave Warden, playing the movement that goes with what it is doing, and its scythe in the air. */
@@ -38,6 +40,8 @@ final class GraveWardenRenderer extends MobRenderer<GraveWarden, LivingEntityRen
     private static final Identifier GLOW = DarkTorchMod.id("textures/entity/binah/grave_warden_glow.png");
     /** Ticks to blend from one movement into the next. */
     private static final float BLEND = 4;
+    /** The blade turns this far about its pole in the Reap's sweep: lying flat, it was too thin to see from eye height. */
+    private static final float TILT = 40 * Mth.DEG_TO_RAD;
 
     static final class State extends LivingEntityRenderState {
         int action, last;
@@ -78,6 +82,17 @@ final class GraveWardenRenderer extends MobRenderer<GraveWarden, LivingEntityRen
             float k = Mth.clamp(s.age / BLEND, 0, 1);
             if (k < 1) play(s, s.last, s.lastAge + s.age, 1 - k, s.mounted || s.action == GraveWarden.COLLAPSE);
             play(s, s.action, s.age, k, s.mounted);
+            if (s.action == GraveWarden.REAP) {
+                float cut = s.age - (s.mounted ? GraveWarden.REAP_CUT : GraveWarden.REAP_FOOT_CUT);
+                roll(scythe, TILT * Mth.smoothstep(Mth.clamp((cut + 6) / 3, 0, 1)) * (1 - Mth.smoothstep(Mth.clamp((cut - 7) / 6, 0, 1))));
+            }
+        }
+
+        /** Turns the scythe about its own pole, wherever that points: the pole itself doesn't move. */
+        private static void roll(ModelPart scythe, float angle) {
+            if (angle == 0) return;
+            Vector3f turned = new Quaternionf().rotationZYX(scythe.zRot, scythe.yRot, scythe.xRot).rotateY(angle).getEulerAnglesZYX(new Vector3f());
+            scythe.setRotation(turned.x, turned.y, turned.z);
         }
 
         /** Every movement is a set of offsets from the same pose, so two at part strength make a blend. */
@@ -190,11 +205,11 @@ final class GraveWardenRenderer extends MobRenderer<GraveWarden, LivingEntityRen
             state.yaw = scythe.getYRot();
         }
 
-        /** Not until it has left the hand: the hand's own scythe is still drawn for the tick this one appears in. */
+        /** Never while the hand's own scythe is drawn: they share the tick this one appears in, and the one it goes in. */
         @Override
         public boolean shouldRender(WardenScythe scythe, Frustum culler, double x, double y, double z, float partial) {
             return super.shouldRender(scythe, culler, x, y, z, partial)
-                    && scythe.level().getEntitiesOfClass(GraveWarden.class, scythe.getBoundingBox().inflate(4), w -> w.action() == GraveWarden.THROW && w.armed()).isEmpty();
+                    && scythe.level().getEntitiesOfClass(GraveWarden.class, scythe.getBoundingBox().inflate(4), GraveWarden::armed).isEmpty();
         }
 
         @Override protected AABB getBoundingBoxForCulling(WardenScythe scythe, float partial) { return super.getBoundingBoxForCulling(scythe, partial).inflate(2); }

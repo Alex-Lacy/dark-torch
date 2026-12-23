@@ -28,11 +28,15 @@ import net.minecraft.world.phys.Vec3;
 public class WardenScythe extends Entity {
     public static final double RANGE = 12, SPEED = 0.8;
     public static final int GROUNDED_TICKS = 100;
+    /** Clients see it a little late: it waits in the hand this long, so that they see it arrive. */
+    private static final int SETTLE_TICKS = 2;
 
     private GraveWarden owner;
     private Vec3 heading = Vec3.ZERO;
     private double flown;
     private boolean back;
+    /** Ticks it has been in the hand. */
+    private int home;
     private final Set<UUID> struck = new HashSet<>();
 
     public WardenScythe(EntityType<? extends WardenScythe> type, Level level) {
@@ -75,13 +79,14 @@ public class WardenScythe extends Entity {
                 level.playSound(null, getX(), getY(), getZ(), WardenSounds.CLANG.get(), SoundSource.HOSTILE, 0.8f, 1.6f);
             } else if (flown >= RANGE) back = true;
         } else {
-            Vec3 home = owner.hand().subtract(from);
-            if (home.length() <= SPEED) {
-                owner.catchScythe();
-                discard();
+            Vec3 left = owner.hand().subtract(from);
+            if (home > 0 || left.length() <= SPEED) {
+                setPos(owner.hand());
+                // Goes on the next tick, once clients know the hand holds it again: otherwise neither would be drawn for a moment.
+                if (++home > SETTLE_TICKS) owner.catchScythe();
                 return;
             }
-            to = from.add(home.normalize().scale(SPEED));
+            to = from.add(left.normalize().scale(SPEED));
         }
         setPos(to);
         if (tickCount % 4 == 0) level.playSound(null, getX(), getY(), getZ(), WardenSounds.SWEEP.get(), SoundSource.HOSTILE, 1.2f, 0.7f);
