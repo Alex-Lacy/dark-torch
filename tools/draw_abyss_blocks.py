@@ -379,11 +379,13 @@ def keter():
         '................', '..........aa....', '.........aab....', '........aabb....', '.......aaqbb....', '......aaaqbc....', '......aaqbbc....', '.....aaaqbc.....',
         '.....aaqbbc.....', '......aqbc......', '.....aaqbc......', '......qbc.......', '......qc........', '......q.........', '......q.........', '......q.........'],
         {'a': (247, 246, 243, 255), 'b': (222, 221, 216, 255), 'c': (187, 186, 181, 255), 'q': (166, 156, 134, 255)}))
-    # Ghost Grass: a brittle tuft, blades crossing, two of them snapped
-    grass = pick([
-        '................', '................', '................', '........a.......', '...a....a.......', '...b...b.....a..', '....b..b....a...', '....b..b.a..b...',
-        '.a..b.b..b..b...', '.b...bb..b.b..a.', '..b..b.c.b.b..b.', '..b..b.c..bb.b..', '...c.c.c..b..c..', '...c.cc.c.c.c...', '....ccc.c.cc....', '....dcc.cdcd....'],
-        {'a': ASHF[7], 'b': ASHF[5], 'c': ASHF[3], 'd': ASHF[1]})
+    # Ghost Grass: single dead blades, each bowing over at its own height, never joined above the root
+    grass = canvas()
+    for x, h, bow in ((1, 5, -1), (3, 9, 1), (5, 13, -1), (7, 7, 1), (8, 11, 1), (10, 15, 1), (12, 8, -1), (14, 6, 1)):
+        at = x
+        for k in range(h):
+            if h - k <= 3 and k % 2 or h - k == 1: at += bow
+            put(grass, at % S, 15 - k, ASHF[1] if k < 1 else ASHF[3] if k < h * .4 else ASHF[5] if k < h - 2 else ASHF[7])
     save('ghost_grass', grass)
     # Ash Lichen: round crusts with a pale rim, a few stray flecks between
     crust = canvas()
@@ -416,7 +418,11 @@ def chokmah():
     for x, y in pale: put(grit, x, y, GRIT[5]); put(grit, x, y + 1, GRIT[1])
     for x, y in scatter(67, 5, 4, pale): put(grit, x, y, GRIT[0]); put(grit, x + 1, y, GRIT[0])
     save('star_dust', grit)
-    save('star_glass', glass(DUST, (196, 203, 208, 255), [(10, 4, STAR[2]), (5, 10, STAR[1]), (9, 9, STAR[1]), (12, 7, STAR[0])]))
+    # Star Glass lies in wide sheets where a star fell, so it has one bright corner and no frame, or every sheet would be a grid
+    pane = glass(DUST, (196, 203, 208, 255), [(10, 4, STAR[2]), (5, 10, STAR[1]), (9, 9, STAR[1]), (12, 7, STAR[0])])
+    for k in range(S):
+        for x, y in ((k, 15), (15, k)) + (((k, 0), (0, k)) if k > 2 else ()): put(pane, x, y, CLEAR)
+    save('star_glass', pane)
     # Ember Seed: a speck in the dust like any other, but orange, in a small dark hollow
     seed = shine([(7, 7, EMBER[3]), (8, 7, EMBER[2]), (7, 8, EMBER[2]), (8, 8, EMBER[1])])
     bed = grit.copy()
