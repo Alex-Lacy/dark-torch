@@ -183,6 +183,22 @@ public class Ferryman extends Mob {
         return new Vec3(seat % 2 == 0 ? 0.35 : -0.35, 0.15, 1.1 - (seat / 2) * 1.1).yRot(-getYRot() * (float) Math.PI / 180);
     }
 
+    /** The boat's heading when its passengers were last placed. */
+    private float headed = Float.NaN;
+
+    /** He stands behind you as he rows, so when the boat comes about you turn with it and go on facing him. */
+    @Override
+    protected void positionRider(Entity passenger, MoveFunction move) {
+        super.positionRider(passenger, move);
+        if (passenger != getFirstPassenger()) return;
+        float by = Float.isNaN(headed) ? 0 : net.minecraft.util.Mth.wrapDegrees(getYRot() - headed);
+        headed = getYRot();
+        if (by != 0) for (Entity e : getPassengers()) {
+            e.setYRot(e.getYRot() + by);
+            e.setYHeadRot(e.getYHeadRot() + by);
+        }
+    }
+
     @Override
     public net.minecraft.world.entity.LivingEntity getControllingPassenger() {
         return null;

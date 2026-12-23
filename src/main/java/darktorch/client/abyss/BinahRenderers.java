@@ -135,8 +135,8 @@ public final class BinahRenderers {
             if (!(state instanceof BoatState s)) return;
             switch (s.does) {
                 case WAIT -> wait.apply((long) (s.ageInTicks * 50), 1);
-                case FARE -> fare.apply((long) (s.since * 80), 1);
-                case CAST_OFF -> off.apply((long) (s.since * 50), 1);
+                case FARE -> fare.apply((long) (s.since * 72), 1);
+                case CAST_OFF -> off.apply((long) (s.since * 33), 1);
                 case ROW -> row.apply((long) (s.since * 50), 1);
             }
         }
