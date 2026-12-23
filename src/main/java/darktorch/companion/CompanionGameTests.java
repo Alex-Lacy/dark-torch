@@ -72,6 +72,8 @@ final class CompanionGameTests {
         add(event, env, "learns_at_the_third_watch", 100, CompanionGameTests::learns);
         add(event, env, "brings_the_wood_it_was_asked_for", 700, CompanionGameTests::brings);
         add(event, env, "brings_as_many_as_it_was_asked_for", 900, CompanionGameTests::counts);
+        add(event, env, "stays_and_lights_when_told", 300, CompanionGameTests::obeys);
+        add(event, env, "comes_back_with_its_owner", 100, CompanionGameTests::returns);
         add(event, env, "asks_when_it_does_not_know_how", 100, CompanionGameTests::asks);
         add(event, env, "tells_a_tree_from_a_cabin", 100, CompanionGameTests::cabin);
         add(event, env, "breaks_nothing_it_is_refused", 300, CompanionGameTests::refused);
@@ -243,6 +245,33 @@ final class CompanionGameTests {
             check(h, pet.mind().jobs[Skill.CHOP.ordinal()] == 1, "it should finish; it is at " + pet.doingNow());
             check(h, logs(h, -2, 9) + logs(h, 4, 9) == 3, "seven of the ten, and it has left " + (logs(h, -2, 9) + logs(h, 4, 9)));
         });
+    }
+
+    static void obeys(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        Eleventh pet = out(h, p);
+        Hearing.Heard two = Hearing.hear(Hearing.split("get 3 wood and 4 stone, please"));
+        check(h, two.many() == 3 && two.want().skill() == Skill.CHOP && two.then().size() == 1 && two.then().getFirst().many() == 4 && two.then().getFirst().want().skill() == Skill.GATHER, "that is two orders");
+        say(pet, p, "stay here");
+        check(h, pet.doingNow().startsWith("STAY"), "it should stay, not " + pet.doingNow());
+        teach(pet, Skill.LIGHT);
+        p.getInventory().add(new ItemStack(Items.TORCH, 2));
+        say(pet, p, "come");
+        say(pet, p, "place a torch");
+        h.succeedWhen(() -> check(h, p.getInventory().countItem(Items.TORCH) == 1 && pet.mind().jobs[Skill.LIGHT.ordinal()] == 1, "asked for a torch, it should put one up by day too"));
+    }
+
+    static void returns(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        out(h, p);
+        Vessel v = Companion.equipped(p).get(Companion.VESSEL.get());
+        p.getInventory().setItem(3, new ItemStack(Items.DIRT));
+        p.setHealth(0);
+        p.die(p.damageSources().fellOutOfWorld());
+        check(h, h.getLevel().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(6), e -> e.getItem().is(Companion.ITEM.get())).isEmpty(), "it shouldn't lie about with the rest");
+        ServerPlayer again = h.getLevel().getServer().getPlayerList().respawn(p, false, net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+        check(h, v.equals(Companion.equipped(again).get(Companion.VESSEL.get())), "it should be back with its owner");
+        done(h, again);
     }
 
     static void asks(GameTestHelper h) {

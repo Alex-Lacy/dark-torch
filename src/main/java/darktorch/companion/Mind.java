@@ -82,6 +82,12 @@ public final class Mind {
         return true;
     }
 
+    /** Its name in its own colour, for telling its owner about it. */
+    net.minecraft.network.chat.Component called() {
+        var plain = name.isEmpty() ? net.minecraft.network.chat.Component.translatable("entity.darktorch.eleventh") : net.minecraft.network.chat.Component.literal(name);
+        return plain.withStyle(s -> s.withColor(nature.colour));
+    }
+
     void askedFor(Item picture) {
         wants.merge(picture, 1, Integer::sum);
     }

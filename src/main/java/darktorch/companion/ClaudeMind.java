@@ -13,6 +13,7 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -172,7 +173,7 @@ final class ClaudeMind {
 
     private static void take(Eleventh pet, ServerPlayer who, @Nullable Answer a) {
         if (a == null) {
-            pet.understood(who, new Hearing.Heard(Set.of(), null, 0, false, true), true);
+            pet.understood(who, new Hearing.Heard(Set.of(), null, 0, List.of(), false, true), true);
             return;
         }
         Hearing.Word word = switch (a.act) {
@@ -185,7 +186,7 @@ final class ClaudeMind {
         };
         Hearing.Want want = a.act == Do.GET ? Hearing.hear(Hearing.split(a.thing)).want() : null;
         // Asking for something goes the way it always does, so it can still say no, and still needs to know how.
-        if (word != null || want != null) pet.understood(who, new Hearing.Heard(word == null ? Set.of() : Set.of(word), want, 0, want != null, false), true);
+        if (word != null || want != null) pet.understood(who, new Hearing.Heard(word == null ? Set.of() : Set.of(word), want, 0, List.of(), want != null, false), true);
         else pet.reacts(a.mood, a.bubble, a.word);
     }
 }

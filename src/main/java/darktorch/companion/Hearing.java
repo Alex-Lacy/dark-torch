@@ -21,13 +21,13 @@ import net.minecraft.world.level.block.state.BlockState;
 final class Hearing {
     private Hearing() {}
 
-    enum Word { COME, STAY, STOP, GOOD, SORRY, BAD, DANCE, SLEEP, LOOK, PLAY, HELLO, ATTACK }
+    enum Word { COME, STAY, STOP, GOOD, SORRY, BAD, DANCE, SLEEP, LOOK, PLAY, HELLO, ATTACK, SKILLS }
 
     /** A thing somebody wants: the skill that gets it (null if none does), what to look for, and its picture. */
     record Want(Skill skill, Predicate<BlockState> blocks, Item picture) {}
 
-    /** What was heard. {@code many} is how many they said, or 0. {@code asked} is true when the line wants something, not only mentions it. */
-    record Heard(Set<Word> words, Want want, int many, boolean asked, boolean empty) {}
+    /** What was heard. {@code many} is how many they said, or 0, and {@code then} the orders after this one. {@code asked} is true when the line wants something, not only mentions it. */
+    record Heard(Set<Word> words, Want want, int many, List<Heard> then, boolean asked, boolean empty) {}
 
     static final int MOST_AT_ONCE = 64;
     private static final Map<String, Integer> NUMBERS = Map.ofEntries(Map.entry("two", 2), Map.entry("three", 3), Map.entry("four", 4), Map.entry("five", 5), Map.entry("six", 6), Map.entry("eight", 8), Map.entry("ten", 10),
@@ -51,6 +51,7 @@ final class Hearing {
         words(Word.SLEEP, "sleep", "nap", "bed", "goodnight");
         words(Word.HELLO, "hello", "hi", "hey", "hiya", "yo", "morning");
         words(Word.ATTACK, "attack", "protect", "kill", "fight", "defend", "save", "help");
+        words(Word.SKILLS, "skills", "abilities", "tricks");
         words(Word.PLAY, "play", "hide", "seek", "game", "boo");
         words(Word.LOOK, "look", "watch", "see");
     }
@@ -128,6 +129,17 @@ final class Hearing {
     }
 
     static Heard hear(List<String> line) {
+        // "Three wood and some stone" is two orders, one after the other.
+        int and = line.indexOf("and");
+        if (and > 0 && and < line.size() - 1) {
+            Heard first = hear(line.subList(0, and)), rest = hear(line.subList(and + 1, line.size()));
+            if (first.want != null && rest.want != null) {
+                List<Heard> then = new java.util.ArrayList<>(List.of(rest));
+                then.addAll(rest.then);
+                return new Heard(first.words, first.want, first.many, then, first.asked || rest.asked, false);
+            }
+        }
+        List<Heard> then = List.of();
         Set<Word> words = new HashSet<>();
         boolean asked = false;
         int many = 0;
@@ -138,6 +150,8 @@ final class Hearing {
             else if (w.equals("stack")) many = MOST_AT_ONCE;
             else if (NUMBERS.containsKey(w)) many = NUMBERS.get(w);
         }
+        // "What can you do?", "what do you know?"
+        if (line.contains("what") && (line.contains("do") || line.contains("know") || line.contains("learn")) && line.contains("you")) words.add(Word.SKILLS);
         // The longest name wins, so "dark oak wood" is not "oak wood", and that is not "wood".
         Want want = null;
         search:
@@ -149,6 +163,6 @@ final class Hearing {
                 if (want != null) break search;
             }
         }
-        return new Heard(words, want, many, asked || many > 0, words.isEmpty() && want == null);
+        return new Heard(words, want, many, then, asked || many > 0, words.isEmpty() && want == null);
     }
 }

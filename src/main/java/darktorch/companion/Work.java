@@ -71,13 +71,16 @@ final class Work {
         private final BlockPos centre;
         private final int reach;
         private int next;
-        /** Where its owner last cut a log: a tree left hanging there is theirs to finish together. */
+        /** Asked for a torch, it puts one up whether or not it's dark. */
+        private final boolean asked;
+        /** Where it or its owner last cut a log: a tree left hanging there is theirs to finish together. */
         private final @Nullable BlockPos begun;
         /** Logs already looked at as part of a tree that wouldn't do. */
         private final LongOpenHashSet dismissed = new LongOpenHashSet();
         List<BlockPos> found = List.of();
 
-        Search(Skill skill, Predicate<BlockState> wanted, BlockPos centre, int reach, @Nullable BlockPos begun) {
+        Search(Skill skill, Predicate<BlockState> wanted, BlockPos centre, int reach, @Nullable BlockPos begun, boolean asked) {
+            this.asked = asked;
             this.begun = begun;
             this.skill = skill;
             this.wanted = wanted;
@@ -103,7 +106,7 @@ final class Work {
                     case HARVEST -> field(level, pos, most);
                     case GATHER -> patch(level, pos, most);
                     case FISH -> pond(level, pos) ? Collections.nCopies(most, pos.immutable()) : List.of();
-                    case LIGHT -> dark(level, pos) ? List.of(pos.immutable()) : List.of();
+                    case LIGHT -> asked && off.distSqr(BlockPos.ZERO) >= 4 && stands(level, pos) || dark(level, pos) ? List.of(pos.immutable()) : List.of();
                     default -> List.of();
                 };
                 if (!found.isEmpty()) return true;
@@ -140,12 +143,12 @@ final class Work {
         open.enqueue(start.asLong());
         seen.add(start.asLong());
         LongOpenHashSet leaves = new LongOpenHashSet();
-        boolean good = true, rooted = false;
+        boolean good = true, rooted = false, ours = false;
         while (!open.isEmpty()) {
             BlockPos at = BlockPos.of(open.dequeueLong());
             logs.add(at);
             if (logs.size() > BIGGEST_TREE) return List.of();
-            if (begun != null && at.distSqr(begun) <= 3) rooted = true;
+            if (begun != null && at.distSqr(begun) <= 3) ours = true;
             for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) {
                 if (dx == 0 && dy == 0 && dz == 0) continue;
                 BlockPos n = at.offset(dx, dy, dz);
@@ -161,7 +164,7 @@ final class Work {
                 if (dy == -1 && s.is(BlockTags.DIRT)) rooted = true;
             }
         }
-        if (!good || !rooted || leaves.size() < LEAVES_NEEDED) return List.of();
+        if (!good || !ours && (!rooted || leaves.size() < LEAVES_NEEDED)) return List.of();
         logs.sort(Comparator.comparingInt((BlockPos p) -> -p.getY()));
         return List.copyOf(logs.subList(0, Math.min(most, logs.size())));
     }
@@ -242,8 +245,11 @@ final class Work {
     }
 
     private static boolean dark(ServerLevel level, BlockPos pos) {
-        return level.getBrightness(LightLayer.BLOCK, pos) == 0 && (level.getBrightness(LightLayer.SKY, pos) < 4 || level.isDarkOutside()) && Blocks.TORCH.defaultBlockState().canSurvive(level, pos)
-                && level.getFluidState(pos).isEmpty();
+        return level.getBrightness(LightLayer.BLOCK, pos) == 0 && (level.getBrightness(LightLayer.SKY, pos) < 4 || level.isDarkOutside()) && stands(level, pos);
+    }
+
+    private static boolean stands(ServerLevel level, BlockPos pos) {
+        return Blocks.TORCH.defaultBlockState().canSurvive(level, pos) && level.getFluidState(pos).isEmpty();
     }
 
     /** True while the Eleventh itself is breaking something, so it doesn't learn from its own work. */

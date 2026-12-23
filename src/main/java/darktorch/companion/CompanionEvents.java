@@ -6,13 +6,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
+import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.TorchBlock;
@@ -24,6 +31,7 @@ import net.neoforged.neoforge.event.ServerChatEvent;
 import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.player.ItemFishedEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -51,6 +59,8 @@ final class CompanionEvents {
         bus.addListener(EventPriority.LOWEST, CompanionEvents::killed);
         bus.addListener(EventPriority.LOWEST, CompanionEvents::tossed);
         bus.addListener(EventPriority.LOWEST, CompanionEvents::said);
+        bus.addListener(EventPriority.LOWEST, CompanionEvents::died);
+        bus.addListener(CompanionEvents::back);
         bus.addListener(CompanionEvents::retarget);
         bus.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> List.copyOf(BODIES.values()).stream().filter(b -> b.isOwner(e.getEntity())).forEach(Eleventh::goHome));
         bus.addListener((ServerStoppingEvent e) -> {
@@ -98,6 +108,44 @@ final class CompanionEvents {
     private static Eleventh of(net.minecraft.world.entity.Entity player) {
         for (Eleventh b : BODIES.values()) if (!b.isRemoved() && b.isOwner(player) && b.level() == player.level()) return b;
         return null;
+    }
+
+    private static final String KEPT = "darktorch_eleventh";
+
+    /** A hatched one doesn't stay behind with the rest of what its owner dropped. It waits, and goes with them. */
+    private static void died(LivingDropsEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || event.isCanceled()) return;
+        ListTag kept = new ListTag();
+        event.getDrops().removeIf(drop -> {
+            Vessel v = drop.getItem().get(Companion.VESSEL.get());
+            if (v == null) return false;
+            Vessel.CODEC.encodeStart(NbtOps.INSTANCE, v).ifSuccess(kept::add);
+            return true;
+        });
+        if (kept.isEmpty()) return;
+        CompoundTag all = p.getPersistentData().getCompoundOrEmpty(Player.PERSISTED_NBT_TAG);
+        ListTag before = all.getListOrEmpty(KEPT);
+        before.addAll(kept);
+        all.put(KEPT, before);
+        p.getPersistentData().put(Player.PERSISTED_NBT_TAG, all);
+    }
+
+    private static void back(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.isEndConquered() || !(event.getEntity() instanceof ServerPlayer p)) return;
+        CompoundTag all = p.getPersistentData().getCompoundOrEmpty(Player.PERSISTED_NBT_TAG);
+        ListTag kept = all.getListOrEmpty(KEPT);
+        if (kept.isEmpty()) return;
+        all.remove(KEPT);
+        for (int i = 0; i < kept.size(); i++) Vessel.CODEC.parse(NbtOps.INSTANCE, kept.get(i)).ifSuccess(v -> {
+            ItemStack relic = new ItemStack(Companion.ITEM.get());
+            relic.set(Companion.VESSEL.get(), v);
+            Mind mind = Minds.of(p.level().getServer()).get(v.id(), Nature.byId(v.nature()));
+            p.sendSystemMessage(Component.translatable("message.darktorch.eleventh.came_back", mind.called()).withStyle(ChatFormatting.GOLD));
+            if (p.getMainHandItem().isEmpty()) {
+                p.setItemInHand(InteractionHand.MAIN_HAND, relic);
+                relic.use(p.level(), p, InteractionHand.MAIN_HAND);
+            } else if (!p.addItem(relic)) p.drop(relic, false, net.minecraft.util.Prediction.SERVER_ONLY);
+        });
     }
 
     private static void broke(BreakBlockEvent event) {

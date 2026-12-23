@@ -557,7 +557,7 @@ public final class Eleventh extends Mob implements OwnableEntity {
 
     /** What to call it when telling its owner about it. */
     private Component called() {
-        return getDisplayName().copy().withStyle(s -> s.withColor(mind.nature.colour));
+        return mind.called();
     }
 
     private void tell(String what, Object... with) {
@@ -817,9 +817,11 @@ public final class Eleventh extends Mob implements OwnableEntity {
         mind.remember(Mind.Kind.SAVED_YOU, Items.TOTEM_OF_UNDYING);
         mind.befriend(owner, owner, 3);
         // Time to get away.
+        tell("burst", called());
+        p.heal(4);
         p.addEffect(new MobEffectInstance(MobEffects.SPEED, BURST_LASTS, 0), this);
         if (mind.grown >= Mind.HEALS) {
-            p.heal(8);
+            p.heal(6);
             level.sendParticles(ParticleTypes.HEART, p.getX(), p.getY() + 1.2, p.getZ(), 8, 0.5, 0.6, 0.5, 0);
         }
         refresh();
@@ -971,7 +973,7 @@ public final class Eleventh extends Mob implements OwnableEntity {
     private void look(Skill s, java.util.function.Predicate<BlockState> wanted, Item picture, boolean asked, int reach) {
         ServerPlayer p = owner();
         BlockPos begun = cutAt != null && level().getGameTime() - cutWhen < 2400 ? cutAt : null;
-        search = new Work.Search(s, wanted, p == null || p.level() != level() ? blockPosition() : p.blockPosition(), reach, begun);
+        search = new Work.Search(s, wanted, p == null || p.level() != level() ? blockPosition() : p.blockPosition(), reach, begun, asked);
         jobPicture = picture;
         askedFor = asked;
     }
@@ -1036,6 +1038,7 @@ public final class Eleventh extends Mob implements OwnableEntity {
     private void stopJob() {
         if (jobSkill != null && jobAt < job.size() && level() instanceof ServerLevel l) l.destroyBlockProgress(getId(), job.get(jobAt), -1);
         search = null;
+        if (doing != Doing.JOB) orders.clear();
         job = List.of();
         jobSkill = null;
         chasing = null;
@@ -1070,7 +1073,7 @@ public final class Eleventh extends Mob implements OwnableEntity {
         }
         act(Act.WORK);
         int stage = mind.stage(jobSkill);
-        int needs = light ? 12 : jobSkill == Skill.HARVEST ? 16 - 4 * stage : 46 - 10 * stage;
+        int needs = light ? 12 : jobSkill == Skill.HARVEST ? 16 - 4 * stage : jobSkill == Skill.GATHER ? 28 - 6 * stage : 38 - 8 * stage;
         jobWork++;
         if (!light) level.destroyBlockProgress(getId(), at, jobWork * 9 / needs);
         if (jobWork % 9 == 4 && !light) {
@@ -1080,7 +1083,7 @@ public final class Eleventh extends Mob implements OwnableEntity {
         // Early on it bumps its head once a job, and sees stars.
         if (stage == 0 && jobAt == 0 && jobWork == needs - 6) {
             feel(Mood.SURPRISED, 26);
-            say(Voice.HURT, 0.5f);
+            say(Voice.EFFORT, 0.6f);
             level.sendParticles(ParticleTypes.CRIT, getX(), getY() + 0.7, getZ(), 6, 0.15, 0.05, 0.15, 0.05);
         }
         if (jobWork < needs) return;
@@ -1099,6 +1102,11 @@ public final class Eleventh extends Mob implements OwnableEntity {
                 return;
             }
             carry(got);
+            if (jobSkill == Skill.CHOP) {
+                // A tree it has started on is its own to finish.
+                cutAt = at;
+                cutWhen = level.getGameTime();
+            }
             if (random.nextInt(3) == 0) say(Voice.EFFORT, 0.5f);
         }
         next();
@@ -1175,7 +1183,7 @@ public final class Eleventh extends Mob implements OwnableEntity {
     }
 
     private void deliver(ServerLevel level, ServerPlayer p) {
-        going = beside(p, 1.5, 0.3, 1.15);
+        going = beside(p, 1.9, 0.5, 1.15);
         looking = p.getEyePosition();
         speed = 0.45;
         if (distanceToSqr(going) > 1.2 && (ticks < 100 || distanceToSqr(p) > 16 && ticks < 300)) return;
@@ -1183,7 +1191,9 @@ public final class Eleventh extends Mob implements OwnableEntity {
         // Its first few times it holds on a moment too long, to be sure you are looking.
         Vec3 to = p.position().subtract(position()).multiply(1, 0, 1).scale(0.09);
         for (ItemStack s : carrying) {
-            ItemEntity e = new ItemEntity(level, getX(), getY() + 0.1, getZ(), s, to.x, 0.1, to.z);
+            // Tossed over from half way, so that none of it falls short.
+            Vec3 from = distanceToSqr(p) < 20 ? position().lerp(p.position().add(0, 0.8, 0), 0.5) : position();
+            ItemEntity e = new ItemEntity(level, from.x, from.y + 0.1, from.z, s, to.x, 0.1, to.z);
             e.setPickUpDelay(8);
             level.addFreshEntity(e);
         }
@@ -1202,7 +1212,12 @@ public final class Eleventh extends Mob implements OwnableEntity {
                 speak(what);
             }
         }
+        boolean more = askedFor && !orders.isEmpty();
         askedFor = present = false;
+        if (more && owner() instanceof ServerPlayer again) {
+            Hearing.Heard h = orders.poll();
+            wanted(again, h.want(), h.many());
+        }
     }
 
     /** Look what I did. */
@@ -1276,6 +1291,10 @@ public final class Eleventh extends Mob implements OwnableEntity {
     void heard(ServerPlayer who, List<String> line, boolean named, String raw) {
         if (doing == Doing.HATCH || doing == Doing.FADE) return;
         Hearing.Heard h = Hearing.hear(named ? line.subList(Math.min(line.size(), Hearing.split(mind.name.isEmpty() ? "little one" : mind.name).size()), line.size()) : line);
+        if (h.words().contains(Hearing.Word.SKILLS) && (named || isOwner(who))) {
+            skills(who);
+            return;
+        }
         if (h.words().contains(Hearing.Word.ATTACK) && isOwner(who) && !mind.sulking && h.want() == null && doing != Doing.BURST) {
             // Whatever it thinks of its chances, it goes.
             urgedUntil = level().getGameTime() + 300;
@@ -1296,6 +1315,22 @@ public final class Eleventh extends Mob implements OwnableEntity {
         }
         // Said to its face counts as said to it, for the puzzled look it gets.
         understood(who, h, named || isOwner(who) && distanceToSqr(who) < 36 && who.getLookAngle().dot(getEyePosition().subtract(who.getEyePosition()).normalize()) > 0.7);
+    }
+
+    /** What it can do and what it could still learn, for whoever asks. */
+    private void skills(ServerPlayer who) {
+        net.minecraft.network.chat.MutableComponent can = Component.empty(), not = Component.empty();
+        for (Skill s : Skill.values()) {
+            var list = mind.knows(s) ? can : not;
+            if (!list.getSiblings().isEmpty()) list.append(", ");
+            list.append(Component.translatable(s.key()));
+        }
+        if (!can.getSiblings().isEmpty()) who.sendSystemMessage(Component.translatable("message.darktorch.eleventh.can", called(), can).withStyle(ChatFormatting.GOLD));
+        if (!not.getSiblings().isEmpty()) who.sendSystemMessage(Component.translatable("message.darktorch.eleventh.could", called(), not).withStyle(ChatFormatting.GOLD));
+        looking = who.getEyePosition();
+        feel(Mood.HAPPY, 40);
+        say(Voice.YES);
+        act(Act.YES);
     }
 
     private long urgedUntil;
@@ -1361,13 +1396,17 @@ public final class Eleventh extends Mob implements OwnableEntity {
         }
         if (h.want() != null && (h.asked() || named)) {
             wanted(who, h.want(), h.many());
+            if (mine && search != null) {
+                orders.clear();
+                orders.addAll(h.then());
+            }
             return;
         }
         if (w.contains(Hearing.Word.GOOD)) {
             praised(id);
             return;
         }
-        if (w.contains(Hearing.Word.COME)) {
+        if (w.contains(Hearing.Word.COME) && !w.contains(Hearing.Word.STAY)) {
             if (mine) {
                 stopJob();
                 begin(carrying.isEmpty() ? Doing.FOLLOW : Doing.DELIVER);
@@ -1399,8 +1438,13 @@ public final class Eleventh extends Mob implements OwnableEntity {
             begin(Doing.DANCE);
             say(Voice.GIGGLE);
         } else if (w.contains(Hearing.Word.SLEEP)) {
+            // Told to, it curls up where it is.
             stopJob();
             begin(Doing.NAP);
+            BlockPos floor = blockPosition();
+            for (int k = 0; k < 4 && level().getBlockState(floor.below()).getCollisionShape(level(), floor.below()).isEmpty(); k++) floor = floor.below();
+            spot = Vec3.atBottomCenterOf(floor).add(0, 0.05, 0);
+            say(Voice.SLEEPY);
         } else if (h.want() != null) {
             // Only a mention, but it knows that word.
             think(Bubble.ITEM, h.want().picture(), 40);
@@ -1431,6 +1475,13 @@ public final class Eleventh extends Mob implements OwnableEntity {
         if (!mind.knows(want.skill())) {
             think(Bubble.ITEM_WHAT, want.picture(), 70);
             say(Voice.CURIOUS);
+            if (isOwner(who)) tell("unknown." + want.skill().name().toLowerCase(java.util.Locale.ROOT), called());
+            return;
+        }
+        if (want.skill() == Skill.LIGHT && isOwner(who) && !has(who, Items.TORCH)) {
+            think(Bubble.ITEM_WHAT, Items.TORCH, 60);
+            say(Voice.CURIOUS);
+            tell("no_torches", called());
             return;
         }
         if (isOwner(who)) mind.askedFor(want.picture());
@@ -1457,6 +1508,9 @@ public final class Eleventh extends Mob implements OwnableEntity {
         begin(Doing.FOLLOW);
         act(Act.YES);
     }
+
+    /** The rest of a longer order: "three wood and some stone". */
+    private final java.util.ArrayDeque<Hearing.Heard> orders = new java.util.ArrayDeque<>();
 
     /** How many it was asked for and hasn't got yet, and of what. */
     private int owed;
@@ -1812,7 +1866,7 @@ public final class Eleventh extends Mob implements OwnableEntity {
         if (treat || loved) {
             // Nose first, to within reach of your hand.
             feel(Mood.HAPPY, 5);
-            going = p.getEyePosition().add(p.getLookAngle().scale(1.6)).add(0, -0.35, 0);
+            going = p.getEyePosition().add(p.getLookAngle().scale(1.9)).add(0, -0.35, 0);
             looking = p.getEyePosition();
             if (tickCount % 120 == 0) {
                 if (treat) think(Bubble.ITEM, p.getMainHandItem().getItem(), 50);
@@ -1835,7 +1889,7 @@ public final class Eleventh extends Mob implements OwnableEntity {
             return;
         }
         Vec3 from = subject == p ? p.getLookAngle().multiply(1, 0, 1).normalize() : position().subtract(at).multiply(1, 0, 1).normalize();
-        going = at.add(from.scale(subject == p ? 1.7 : 1.25)).add(0, -0.3, 0);
+        going = at.add(from.scale(subject == p ? 2.1 : 1.25)).add(0, -0.3, 0);
         looking = at;
         act(Act.LEAN);
         if (ticks == 30) {
@@ -1861,11 +1915,12 @@ public final class Eleventh extends Mob implements OwnableEntity {
 
     private void nap(ServerPlayer p) {
         // On top of your head, where you can't see it unless you look for it.
-        going = p.position().add(0, p.getBbHeight() + 0.1, 0);
+        boolean onHead = spot == null;
+        going = onHead ? p.position().add(0, p.getBbHeight() + 0.1, 0) : spot;
         looking = p.getEyePosition().add(p.getLookAngle().multiply(1, 0, 1).normalize().scale(8));
         if (ticks % 80 == 40) think(Bubble.SLEEP, 50);
         if (ticks % 20 == 0) beadsNow();
-        if (ticks > 40 && (!still(5) || p.getXRot() < -35 || p.isSwinging()) || ticks > 2400) {
+        if (ticks > 40 && (onHead ? !still(5) || p.getXRot() < -35 || p.isSwinging() : distanceToSqr(p) > 100) || ticks > 2400) {
             begin(Doing.FOLLOW);
             beadsNow();
             feel(Mood.SURPRISED, 20);
