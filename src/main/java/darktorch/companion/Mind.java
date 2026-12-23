@@ -23,6 +23,9 @@ public final class Mind {
     static final int EASY_PER_DAY = 12;
     static final int MOST_MOMENTS = 12;
 
+    /** Gold beads it hatches with, and the ones that bring something new (see Eleventh.growUp). */
+    static final int FIRST_BEADS = 4, COPIES = 5, PRESENTS = 6, HIDES = 7, HEALS = 8, GUESSES = 9, COUNTED = 10;
+
     /** The kinds of moment it keeps, with the face it wears when it thinks back. */
     public enum Kind {
         HATCHED(Mood.SURPRISED), FIRST(Mood.HAPPY), FETCHED(Mood.HAPPY), SAVED_YOU(Mood.HUNTED), KNOCKED_OUT(Mood.SAD), UNKIND(Mood.SAD), NAMED(Mood.HAPPY), GIFT(Mood.HAPPY);
@@ -45,6 +48,12 @@ public final class Mind {
     long flashAt, restUntil, spokeAt;
     long easyDay = -1;
     int easyToday, knockouts;
+    /** The most gold beads it has ever had. What came with one stays, even if the bead goes dark again. */
+    int grown = FIRST_BEADS;
+    /** The last day it found a present, and when it last brought something it wasn't asked for. */
+    long presentDay = -1, guessedAt;
+    /** How often it has been asked for each thing, by the picture it thinks of it in. */
+    private final Map<Item, Integer> wants = new HashMap<>();
     boolean sulking, refusedLast;
     /** What the one before it cared for most: the only thing the forgetting leaves behind. */
     Item before = Items.AIR;
@@ -71,6 +80,21 @@ public final class Mind {
         easyToday += take;
         befriend(who, owner, take);
         return true;
+    }
+
+    void askedFor(Item picture) {
+        wants.merge(picture, 1, Integer::sum);
+    }
+
+    /** What its owner asks for most, once it's plain that they do. */
+    Item mostWanted() {
+        Item best = Items.AIR;
+        int n = 1;
+        for (var e : wants.entrySet()) if (e.getValue() > n) {
+            best = e.getKey();
+            n = e.getValue();
+        }
+        return best;
     }
 
     boolean knows(Skill s) {
@@ -129,6 +153,12 @@ public final class Mind {
         t.putLong("easy_day", easyDay);
         t.putInt("easy_today", easyToday);
         t.putInt("knockouts", knockouts);
+        t.putInt("grown", grown);
+        t.putLong("present_day", presentDay);
+        t.putLong("guessed_at", guessedAt);
+        CompoundTag w = new CompoundTag();
+        wants.forEach((item, n) -> w.putInt(id(item), n));
+        t.put("wants", w);
         t.putInt("sulking", sulking ? 1 : 0);
         t.putString("before", id(before));
         return t;
@@ -160,6 +190,11 @@ public final class Mind {
         m.easyDay = t.getLongOr("easy_day", -1);
         m.easyToday = t.getIntOr("easy_today", 0);
         m.knockouts = t.getIntOr("knockouts", 0);
+        m.grown = t.getIntOr("grown", FIRST_BEADS);
+        m.presentDay = t.getLongOr("present_day", -1);
+        m.guessedAt = t.getLongOr("guessed_at", 0);
+        CompoundTag w = t.getCompoundOrEmpty("wants");
+        for (String of : w.keySet()) if (item(of) != Items.AIR) m.wants.put(item(of), w.getIntOr(of, 0));
         m.sulking = t.getIntOr("sulking", 0) != 0;
         m.before = item(t.getStringOr("before", ""));
         return m;

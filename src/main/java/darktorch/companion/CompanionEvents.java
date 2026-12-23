@@ -24,6 +24,7 @@ import net.neoforged.neoforge.event.ServerChatEvent;
 import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.ItemFishedEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
@@ -46,6 +47,7 @@ final class CompanionEvents {
         bus.addListener(CompanionEvents::holder);
         bus.addListener(EventPriority.LOWEST, CompanionEvents::broke);
         bus.addListener(EventPriority.LOWEST, CompanionEvents::placed);
+        bus.addListener(EventPriority.LOWEST, CompanionEvents::fished);
         bus.addListener(EventPriority.LOWEST, CompanionEvents::killed);
         bus.addListener(EventPriority.LOWEST, CompanionEvents::tossed);
         bus.addListener(EventPriority.LOWEST, CompanionEvents::said);
@@ -106,7 +108,19 @@ final class CompanionEvents {
         Vec3 at = Vec3.atCenterOf(event.getPos());
         if (s.is(BlockTags.LOGS)) b.saw(Skill.CHOP, s.getBlock().asItem(), at);
         else if (Work.ore(s)) b.saw(Skill.DIG, s.getBlock().asItem(), at);
+        else if (plain(s)) b.saw(Skill.GATHER, s.getBlock().asItem(), at);
         else if (Work.ripe(s)) b.saw(Skill.HARVEST, s.getBlock().asItem(), at);
+    }
+
+    /** Ordinary ground: what it can be asked to dig up. */
+    private static boolean plain(BlockState s) {
+        return s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.DIRT) || s.is(BlockTags.SAND) || s.is(net.minecraft.world.level.block.Blocks.GRAVEL) || s.is(net.minecraft.world.level.block.Blocks.CLAY);
+    }
+
+    private static void fished(ItemFishedEvent event) {
+        if (event.isCanceled() || event.getDrops().isEmpty()) return;
+        Eleventh b = of(event.getEntity());
+        if (b != null) b.saw(Skill.FISH, event.getDrops().getFirst().getItem(), event.getHookEntity().position());
     }
 
     private static void placed(BlockEvent.EntityPlaceEvent event) {

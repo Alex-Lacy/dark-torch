@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "darktorch_companion:block/the_eleventh_vessel"
+      },
+      {
+        "model": "darktorch_companion:block/the_eleventh_vessel",
+        "y": 90
+      },
+      {
+        "model": "darktorch_companion:block/the_eleventh_vessel",
+        "y": 180
+      },
+      {
+        "model": "darktorch_companion:block/the_eleventh_vessel",
+        "y": 270
+      }
+    ]
+  }
+}

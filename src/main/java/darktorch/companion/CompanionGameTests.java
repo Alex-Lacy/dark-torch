@@ -80,6 +80,11 @@ final class CompanionGameTests {
         add(event, env, "fetches_what_is_thrown", 300, CompanionGameTests::fetches);
         add(event, env, "forgets_only_at_the_third_asking", 200, CompanionGameTests::forgets);
         add(event, env, "minds_are_separate_and_survive_saving", 100, CompanionGameTests::minds);
+        add(event, env, "grows_with_each_gold_bead", 400, CompanionGameTests::grows);
+        add(event, env, "digs_open_ground_and_not_a_wall", 400, CompanionGameTests::digs);
+        add(event, env, "catches_a_fish", 500, CompanionGameTests::catches);
+        add(event, env, "hides_and_is_found", 300, CompanionGameTests::hidden);
+        add(event, env, "is_picked_up_where_it_was_waiting", 100, CompanionGameTests::vessel);
         add(event, env, "asks_claude_only_when_told_to", 200, CompanionGameTests::claude);
     }
 
@@ -378,6 +383,82 @@ final class CompanionGameTests {
         check(h, after.silentUntil() > h.getLevel().getGameTime(), "nothing should knock for a day");
         check(h, after.before().equals("minecraft:glow_berries"), "what it loved should be left behind");
         check(h, !Minds.of(h.getLevel().getServer()).get(id, Nature.KIND).knows(Skill.CHOP), "what it knew shouldn't");
+        done(h, p);
+    }
+
+    static void grows(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        Eleventh pet = out(h, p);
+        check(h, pet.beads() == Mind.FIRST_BEADS, "it starts with four, not " + pet.beads());
+        pet.mind().befriend(p.getUUID(), p.getUUID(), 20);
+        h.runAfterDelay(50, () -> check(h, pet.beads() == Mind.FIRST_BEADS && pet.mind().grown == Mind.FIRST_BEADS, "a bead waits for its moment"));
+        h.runAfterDelay(380, () -> {
+            check(h, pet.mind().grown == 6 && pet.beads() == 6, "two new beads, one after the other, not " + pet.beads() + "; it is at " + pet.doingNow());
+            pet.mind().befriend(p.getUUID(), p.getUUID(), -30);
+            check(h, Mind.load(pet.mind().save()).grown == 6, "and what came with them stays");
+            done(h, p);
+        });
+    }
+
+    static void digs(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        Eleventh pet = out(h, p);
+        teach(pet, Skill.GATHER);
+        // A wall one thick, nearer than the bare rock.
+        for (int x = -1; x <= 3; x++) for (int y = 1; y <= 3; y++) h.setBlock(new BlockPos(x, y, 5), Blocks.STONE);
+        for (int x = -2; x <= 4; x++) for (int z = 7; z <= 11; z++) for (int y = -3; y <= 0; y++) h.setBlock(new BlockPos(x, y, z), Blocks.STONE);
+        say(pet, p, "bring me some stone");
+        h.succeedWhen(() -> {
+            check(h, pet.mind().jobs[Skill.GATHER.ordinal()] == 1, "it should finish; it is at " + pet.doingNow());
+            for (int x = -1; x <= 3; x++) for (int y = 1; y <= 3; y++) check(h, h.getBlockState(new BlockPos(x, y, 5)).is(Blocks.STONE), "it took part of a wall");
+            check(h, p.getInventory().countItem(Items.COBBLESTONE) + h.getLevel().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(4), e -> e.getItem().is(Items.COBBLESTONE)).stream().mapToInt(e -> e.getItem().getCount()).sum() == 6, "six cobblestone");
+        });
+    }
+
+    static void catches(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        Eleventh pet = out(h, p);
+        teach(pet, Skill.FISH);
+        for (int x = -2; x <= 4; x++) for (int z = 5; z <= 11; z++) for (int y = -3; y <= 0; y++)
+            h.setBlock(new BlockPos(x, y, z), y == -3 || x == -2 || x == 4 || z == 5 || z == 11 ? Blocks.STONE : Blocks.WATER);
+        say(pet, p, "can you catch a fish");
+        h.succeedWhen(() -> {
+            check(h, pet.mind().jobs[Skill.FISH.ordinal()] == 1, "it should come back with something; it is at " + pet.doingNow());
+            check(h, p.getInventory().hasAnyMatching(s -> s.is(net.minecraft.tags.ItemTags.FISHES))
+                    || !h.getLevel().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(4), e -> e.getItem().is(net.minecraft.tags.ItemTags.FISHES)).isEmpty(), "and it should be a fish");
+        });
+    }
+
+    static void hidden(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        Eleventh pet = out(h, p);
+        say(pet, p, "want to play hide and seek");
+        check(h, pet.act() != Eleventh.Act.HIDE, "it hasn't worked that out yet");
+        say(pet, p, "stop");
+        pet.mind().grown = Mind.HIDES;
+        for (int x = -1; x <= 3; x++) for (int y = 1; y <= 3; y++) h.setBlock(new BlockPos(x, y, 7), Blocks.STONE);
+        say(pet, p, "hide");
+        h.runAfterDelay(160, () -> {
+            check(h, pet.act() == Eleventh.Act.HIDE && !(p.hasLineOfSight(pet) && p.getLookAngle().dot(pet.position().subtract(p.getEyePosition()).normalize()) > 0.93), "it should be out of sight; it is at " + pet.doingNow());
+            int before = pet.mind().friendship(p.getUUID(), p.getUUID());
+            Vec3 at = pet.position();
+            p.snapTo(at.x, at.y, at.z - 2, 0, 0);
+            Vec3 to = pet.getBoundingBox().getCenter().subtract(p.getEyePosition());
+            p.snapTo(p.getX(), p.getY(), p.getZ(), 0, (float) -Math.toDegrees(Math.atan2(to.y, to.horizontalDistance())));
+            h.runAfterDelay(4, () -> {
+                if (pet.act() == Eleventh.Act.HIDE) return;
+                check(h, pet.mind().friendship(p.getUUID(), p.getUUID()) > before, "finding it should please it");
+            });
+            h.runAfterDelay(20, () -> done(h, p));
+        });
+    }
+
+    static void vessel(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        BlockPos at = new BlockPos(1, 1, 3);
+        h.setBlock(at, Companion.BLOCK.get());
+        h.useBlock(at, p);
+        check(h, h.getBlockState(at).isAir() && p.getMainHandItem().is(Companion.ITEM.get()), "it should be in hand, and off its spot");
         done(h, p);
     }
 

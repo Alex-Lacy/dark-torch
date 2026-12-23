@@ -194,6 +194,32 @@ LIGHT = ["................", "................", "................", "..........
 FACE = ["................"] * 7 + [".....k...k......", ".....k...k......"] + ["................"] * 7
 
 
+def vessel():
+    """The sealed pot as it stands in the world, 32 pixels to the block: clay above, and the light in its cracks below."""
+    rng = np.random.default_rng(5)
+    px = np.zeros((32, 32, 4), np.uint8)
+    for y in range(24):
+        for x in range(32):
+            c = CLAY + rng.normal(0, 5)
+            if x < 16 and y < 16:
+                c = c * (1.1 - 0.025 * y)
+                if y in (4, 5):
+                    c = SHADE * (1 if (x // 2 + y) % 2 else 1.25)
+            if rng.random() < 0.05:
+                c = SHADE + rng.normal(0, 4)
+            px[y, x] = (*np.clip(c, 0, 255).astype(int), 255)
+    glow, hot = rgb("FFD76A"), rgb("FFF6D8")
+    cracks = ["........", "...#....", "...##...", "....#...", "..###...", "..#.##..", ".##......"[:8], "........"]
+    for at, rows in ((0, cracks), (8, [r[::-1] for r in cracks[1:]] + ["........"])):
+        for y, row in enumerate(rows[:6]):
+            for x, ch in enumerate(row):
+                if ch == "#":
+                    px[24 + y, at + x] = (*(hot if (x + y) % 2 else glow).astype(int), 255)
+    px[24:, 16:] = 0
+    px[30:32, 0:14] = (*glow.astype(int), 255)
+    return px
+
+
 def save(px, path):
     path = OUT / path
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -206,6 +232,7 @@ def main():
     save(bubbles(), "entity/bubbles.png")
     save(halo(), "entity/halo.png")
     save(icon(SEALED, PALETTE), "item/the_eleventh_sealed.png")
+    save(vessel(), "block/the_eleventh_vessel.png")
     save(icon(SHELL, PALETTE), "item/the_eleventh_shell.png")
     save(icon(LIGHT, PALETTE), "item/the_eleventh_light.png")
     save(icon(FACE, PALETTE), "item/the_eleventh_face.png")

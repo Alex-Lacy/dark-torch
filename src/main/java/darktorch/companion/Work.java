@@ -4,6 +4,7 @@ import darktorch.compat.Claims;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.Predicate;
@@ -22,6 +23,11 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.Tags.BlockItems;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
@@ -93,6 +99,8 @@ final class Work {
                     case CHOP -> dismissed.contains(pos.asLong()) ? List.of() : tree(level, pos, most, dismissed, begun);
                     case DIG -> vein(level, pos, most);
                     case HARVEST -> field(level, pos, most);
+                    case GATHER -> patch(level, pos, most);
+                    case FISH -> pond(level, pos) ? Collections.nCopies(most, pos.immutable()) : List.of();
                     case LIGHT -> dark(level, pos) ? List.of(pos.immutable()) : List.of();
                     default -> List.of();
                 };
@@ -164,6 +172,50 @@ final class Work {
             if (out.size() < most && level.isLoaded(p) && level.getBlockState(p).is(kind) && open(level, p)) out.add(p.immutable());
         out.sort(Comparator.comparingDouble(p -> p.distSqr(start)));
         return out;
+    }
+
+    /** The top of open ground, and what lies level with it: never a wall, a floor over a room, or the edge of a pool. */
+    private static List<BlockPos> patch(ServerLevel level, BlockPos start, int most) {
+        List<BlockPos> out = new ArrayList<>();
+        Block kind = level.getBlockState(start).getBlock();
+        for (BlockPos p : BlockPos.betweenClosed(start.offset(-3, 0, -3), start.offset(3, 0, 3)))
+            if (level.isLoaded(p) && level.getBlockState(p).is(kind) && ground(level, p)) out.add(p.immutable());
+        out.sort(Comparator.comparingDouble(p -> p.distSqr(start)));
+        return List.copyOf(out.subList(0, Math.min(most, out.size())));
+    }
+
+    private static boolean ground(ServerLevel level, BlockPos pos) {
+        BlockState over = level.getBlockState(pos.above());
+        if (!over.getCollisionShape(level, pos.above()).isEmpty() || over.hasBlockEntity() || !over.isAir() && !over.canBeReplaced()) return false;
+        int firm = 0;
+        for (Direction d : Direction.values()) {
+            BlockPos n = pos.relative(d);
+            if (!level.isLoaded(n) || !level.getFluidState(n).isEmpty() || !wild(level, n, level.getBlockState(n))) return false;
+            if (d.getAxis().isHorizontal() && !level.getBlockState(n).getCollisionShape(level, n).isEmpty()) firm++;
+        }
+        for (int k = 1; k <= 3; k++) {
+            BlockState s = level.getBlockState(pos.below(k));
+            if (s.getCollisionShape(level, pos.below(k)).isEmpty() || !wild(level, pos.below(k), s)) return false;
+        }
+        return firm >= 3;
+    }
+
+    static boolean water(BlockState s) {
+        return s.is(Blocks.WATER) && s.getFluidState().isSource();
+    }
+
+    /** Open water, two deep, with room round it to dive. */
+    private static boolean pond(ServerLevel level, BlockPos pos) {
+        if (!level.isLoaded(pos.offset(-1, 0, -1)) || !level.isLoaded(pos.offset(1, 0, 1)) || !level.getBlockState(pos.above()).isAir() || !water(level.getBlockState(pos.below()))) return false;
+        for (Direction d : Direction.Plane.HORIZONTAL) if (!water(level.getBlockState(pos.relative(d)))) return false;
+        return true;
+    }
+
+    /** One fish, of whatever kind lives in that water. */
+    static List<ItemStack> fish(ServerLevel level, BlockPos pos, Entity by) {
+        LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos))
+                .withParameter(LootContextParams.TOOL, new ItemStack(Items.FISHING_ROD)).withParameter(LootContextParams.THIS_ENTITY, by).create(LootContextParamSets.FISHING);
+        return level.getServer().reloadableRegistries().getLootTable(BuiltInLootTables.FISHING_FISH).getRandomItems(params);
     }
 
     static boolean open(ServerLevel level, BlockPos pos) {

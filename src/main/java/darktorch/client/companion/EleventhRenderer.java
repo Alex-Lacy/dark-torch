@@ -129,7 +129,7 @@ public final class EleventhRenderer extends MobRenderer<Eleventh, EleventhRender
     /** Its thought goes where its name would, so the name waits. */
     @Override
     protected boolean shouldShowName(Eleventh e, double distanceSq) {
-        return e.eased(Eleventh.THINKING, 1) < 0.02f && super.shouldShowName(e, distanceSq);
+        return e.act() != Eleventh.Act.HIDE && e.eased(Eleventh.THINKING, 1) < 0.02f && super.shouldShowName(e, distanceSq);
     }
 
     @Override

@@ -5,13 +5,18 @@ import net.minecraft.world.item.Items;
 
 /** What the Eleventh can learn by watching its owner do it. */
 public enum Skill {
-    CHOP(Items.OAK_LOG), DIG(Items.COAL), HARVEST(Items.WHEAT), LIGHT(Items.TORCH), FETCH(Items.STICK), FIGHT(Items.IRON_SWORD);
+    CHOP(Items.OAK_LOG), DIG(Items.COAL), HARVEST(Items.WHEAT), LIGHT(Items.TORCH), FETCH(Items.STICK), FIGHT(Items.IRON_SWORD), GATHER(Items.COBBLESTONE), FISH(Items.COD);
 
     /** The picture that stands for it in a thought bubble. */
     public final Item icon;
 
     Skill(Item icon) {
         this.icon = icon;
+    }
+
+    /** Lang key of what this is called, as in "is learning ...". */
+    String key() {
+        return "companion.darktorch.skill." + name().toLowerCase(java.util.Locale.ROOT);
     }
 
     /** How many times it has to see a thing done before it understands. */

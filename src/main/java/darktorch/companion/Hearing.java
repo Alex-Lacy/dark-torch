@@ -13,6 +13,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -20,7 +21,7 @@ import net.minecraft.world.level.block.state.BlockState;
 final class Hearing {
     private Hearing() {}
 
-    enum Word { COME, STAY, STOP, GOOD, SORRY, BAD, DANCE, SLEEP, LOOK }
+    enum Word { COME, STAY, STOP, GOOD, SORRY, BAD, DANCE, SLEEP, LOOK, PLAY }
 
     /** A thing somebody wants: the skill that gets it (null if none does), what to look for, and its picture. */
     record Want(Skill skill, Predicate<BlockState> blocks, Item picture) {}
@@ -29,7 +30,7 @@ final class Hearing {
     record Heard(Set<Word> words, Want want, boolean asked, boolean empty) {}
 
     private static final Map<String, Word> WORDS = new HashMap<>();
-    private static final Set<String> ASKING = Set.of("need", "want", "get", "some", "find", "fetch", "bring", "chop", "mine", "dig", "harvest", "grab", "collect", "gather",
+    private static final Set<String> ASKING = Set.of("need", "want", "get", "some", "find", "fetch", "bring", "chop", "mine", "dig", "harvest", "grab", "collect", "gather", "catch",
             "where", "please", "pls", "more", "light", "help");
 
     private static void words(Word w, String... all) {
@@ -45,6 +46,7 @@ final class Hearing {
         words(Word.BAD, "bad", "stupid", "dumb", "useless", "annoying", "idiot", "ugly", "hate");
         words(Word.DANCE, "dance", "party", "spin");
         words(Word.SLEEP, "sleep", "nap", "bed", "goodnight");
+        words(Word.PLAY, "play", "hide", "seek", "game", "boo");
         words(Word.LOOK, "look", "watch", "see");
     }
 
@@ -82,9 +84,21 @@ final class Hearing {
         for (String s : new String[] {"crop", "farm", "harvest"}) m.put(s, food);
         Want light = new Want(Skill.LIGHT, BlockState::canBeReplaced, Items.TORCH);
         for (String s : new String[] {"torch", "light", "dark"}) m.put(s, light);
+        for (Block b : new Block[] {Blocks.STONE, Blocks.GRANITE, Blocks.DIORITE, Blocks.ANDESITE, Blocks.DEEPSLATE, Blocks.TUFF, Blocks.SAND, Blocks.RED_SAND, Blocks.GRAVEL, Blocks.CLAY})
+            m.put(Work.path(b).replace('_', ' '), new Want(Skill.GATHER, x -> x.is(b), b.asItem()));
+        Want stone = new Want(Skill.GATHER, x -> x.is(Blocks.STONE), Items.COBBLESTONE), earth = new Want(Skill.GATHER, x -> x.is(BlockTags.DIRT), Items.DIRT), fish = new Want(Skill.FISH, Work::water, Items.COD);
+        for (String s : new String[] {"stone", "cobblestone", "cobble", "rock"}) m.put(s, stone);
+        for (String s : new String[] {"dirt", "earth", "soil"}) m.put(s, earth);
+        for (String s : new String[] {"fish", "cod", "salmon", "fishing"}) m.put(s, fish);
         // Plain words that happen to be item names, and would have it perk up at every other sentence.
         for (String s : new String[] {"bow", "map", "lead", "book", "bed", "saddle", "stick", "bone", "string", "paper", "bowl", "clock", "brush"}) m.remove(s);
         return things = m;
+    }
+
+    /** The want behind a picture it has been asked for before, or null if it can't get one. */
+    static Want of(Item picture) {
+        for (Want w : things().values()) if (w.skill() != null && w.picture() == picture) return w;
+        return null;
     }
 
     /** The crop itself, not the seeds that a block of it counts as: wheat, a carrot, a beetroot. */

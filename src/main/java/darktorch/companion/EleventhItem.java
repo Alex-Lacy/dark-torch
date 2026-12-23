@@ -118,6 +118,7 @@ public final class EleventhItem extends RelicItem implements RelicItem.Power {
         Vec3 out = at.add(owner.getLookAngle().multiply(1, 0, 1).normalize().scale(1.2));
         level.sendParticles(new DustParticleOptions(nature.colour, 0.8f), out.x, out.y, out.z, 30, 0.3, 0.3, 0.3, 0.05);
         level.sendParticles(ParticleTypes.END_ROD, out.x, out.y, out.z, 24, 0.05, 0.05, 0.05, 0.1);
+        Knocking.met(owner);
         CompanionEvents.callOut(owner, id, at.add(owner.getLookAngle().multiply(1, 0, 1).normalize().scale(0.9)), true);
         // On it goes, so that reaching for an axe doesn't put it away. If it can't, holding it does until it's worn.
         InteractionResult worn = super.use(level, owner, hand);
@@ -164,6 +165,7 @@ public final class EleventhItem extends RelicItem implements RelicItem.Power {
         } else {
             Nature nature = Nature.byId(vessel.nature());
             lines.accept(Component.translatable(nature.key()).withStyle(s -> s.withColor(nature.colour)));
+            lines.accept(Component.translatable("item.darktorch.the_eleventh.beads").withStyle(ChatFormatting.GRAY));
             lines.accept(Component.translatable("item.darktorch.the_eleventh.knock").withStyle(ChatFormatting.GRAY));
         }
     }

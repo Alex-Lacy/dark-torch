@@ -29,8 +29,12 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -76,6 +80,10 @@ public final class Companion {
             p -> p.stacksTo(1).fireResistant());
     static { ModBlocks.addToTab(ITEM); }
 
+    /** The sealed relic as it's found, sitting in the open. */
+    public static final DeferredBlock<VesselBlock> BLOCK = ModBlocks.BLOCKS.registerBlock("the_eleventh_vessel", VesselBlock::new,
+            p -> p.mapColor(MapColor.TERRACOTTA_WHITE).strength(0.4f, 1200).sound(SoundType.DECORATED_POT).lightLevel(s -> 5).noOcclusion().pushReaction(PushReaction.IMMOVEABLE));
+
     /** Its voice, and the noises the relic makes. */
     public enum Voice {
         HELLO, CURIOUS, YES, NO, HAPPY, GIGGLE, SCARED, SAD, CROSS, EFFORT, AHA, SLEEPY, HURT, HUM, KNOCK, CRACK, HATCH, BURST;
@@ -101,9 +109,10 @@ public final class Companion {
         return VOICES.get(v).get();
     }
 
-    /** What it mourns, loves and will eat, by tag, so each floor can add its own. */
+    /** What it mourns, loves, digs up for you and will eat, by tag, so each floor can add its own. */
     public static final TagKey<EntityType<?>> MOURNS = TagKey.create(Registries.ENTITY_TYPE, DarkTorchMod.id("eleventh/mourns"));
     public static final TagKey<Item> LOVES = TagKey.create(Registries.ITEM, DarkTorchMod.id("eleventh/loves"));
+    public static final TagKey<Item> GIFTS = TagKey.create(Registries.ITEM, DarkTorchMod.id("eleventh/gifts"));
     public static final TagKey<Item> TREATS = TagKey.create(Registries.ITEM, DarkTorchMod.id("eleventh/treats"));
 
     public static void register(IEventBus modBus, IEventBus gameBus) {
@@ -111,6 +120,7 @@ public final class Companion {
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(ELEVENTH.get(), Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, Eleventh.HEALTH).add(Attributes.FLYING_SPEED, 0.6).build()));
         CompanionEvents.register(gameBus);
+        Knocking.register(gameBus);
         CompanionGameTests.register(modBus);
     }
 

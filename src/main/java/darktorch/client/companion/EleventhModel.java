@@ -168,6 +168,11 @@ final class EleventhModel extends EntityModel<EleventhRenderer.State> {
                 shard.y -= 7 * Mth.sin(Mth.clamp(act / 20f, 0, 1) * Mth.PI);
                 radius *= 1 + 1.4f * Mth.sin(Mth.clamp(act / 20f, 0, 1) * Mth.PI);
             }
+            case HIDE -> {
+                // Small, with its beads held in.
+                scale = 0.8f;
+                radius *= 0.75f;
+            }
             case FADE -> {
                 float k = Mth.clamp((act - 60) / 30f, 0, 1);
                 scale = 1 - 0.85f * k;
