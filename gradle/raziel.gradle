@@ -1,0 +1,20 @@
+// The Book of Raziel's knowledge: the mod's own code, data, game text and wiki, packed into one searchable file in the
+// jar (tools/pack_raziel.py). It runs after the asset generator, because most recipes are made by that.
+var packRaziel = tasks.register('packRaziel', Exec) {
+    dependsOn 'generateDarkAssets'
+    var assets = layout.buildDirectory.dir('generated/dark-assets').get().asFile
+    var outDir = layout.buildDirectory.dir('generated/raziel')
+    inputs.files('tools/pack_raziel.py')
+    inputs.files(fileTree('src/main/java') { include '**/*.java' }, fileTree('src/main/resources') { include 'data/**/*.json', 'assets/*/lang/en_us.json' },
+            fileTree('wiki/pages') { include '**/*.md' }).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir(new File(assets, 'data')).withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.dir outDir
+    outputs.cacheIf { true }
+    commandLine 'python3', 'tools/pack_raziel.py', outDir.get().asFile.absolutePath, assets.absolutePath
+}
+sourceSets.main.resources.srcDir packRaziel
+
+dependencies {
+    // The Book's core is plain Java plus Gson (which Minecraft ships), so its unit tests need Gson too.
+    testImplementation 'com.google.code.gson:gson:2.14.0'
+}
