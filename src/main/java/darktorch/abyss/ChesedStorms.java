@@ -162,6 +162,8 @@ public final class ChesedStorms {
     private static int landing(ServerLevel level, Strike s) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(s.x, s.top, s.z);
         if (!level.isLoaded(pos)) return (int) s.top - 160;
+        // A storm that was called comes in under the circle's roof.
+        for (BlockPos rod : CALLERS.values()) if (Math.hypot(rod.getX() + 0.5 - s.x, rod.getZ() + 0.5 - s.z) < 5 && s.top > rod.getY() + 4) pos.setY(rod.getY() + 3);
         for (int k = 0; k < 160; k++, pos.move(0, -1, 0)) {
             BlockState b = level.getBlockState(pos);
             if (!b.isAir() && (!b.getCollisionShape(level, pos).isEmpty() || !b.getFluidState().isEmpty())) return pos.getY();

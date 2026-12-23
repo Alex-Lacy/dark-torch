@@ -392,7 +392,7 @@ final class AbyssSites {
         // The one thing that works on lightning.
         if (slab == AbyssMap.CHESED) {
             s.fill(5, 1, 0, 5, 3, 0, block("mercywood_fence"));
-            s.set(5, 4, 0, Blocks.LIGHTNING_ROD.weathering().unaffected().defaultBlockState());
+            s.set(5, 4, 0, Blocks.LIGHTNING_ROD.waxed().unaffected().defaultBlockState());
         }
         s.set(-2, 1, 1, block("stripped_" + wood + "_log").setValue(RotatedPillarBlock.AXIS, s.face(E).getAxis()));
         s.set(2, 1, 1, block("stripped_" + wood + "_log").setValue(RotatedPillarBlock.AXIS, s.face(S).getAxis()));
@@ -501,7 +501,7 @@ final class AbyssSites {
             s.fill(dx, 1, dz, dx, 5, dz, block("palace_marble_pillar"));
         }
         s.set(0, 1, 0, block("chiseled_palace_marble"));
-        s.set(0, 2, 0, Blocks.LIGHTNING_ROD.weathering().unaffected().defaultBlockState());
+        s.set(0, 2, 0, Blocks.LIGHTNING_ROD.waxed().unaffected().defaultBlockState());
     }
 
     /** A long ruined hall of empty cots. Whoever ran it left the medicine. */

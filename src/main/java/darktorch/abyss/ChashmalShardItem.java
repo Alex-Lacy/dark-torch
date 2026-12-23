@@ -29,7 +29,7 @@ public class ChashmalShardItem extends Item {
     @Override
     public InteractionResult useOn(net.minecraft.world.item.context.UseOnContext context) {
         if (!context.getLevel().getBlockState(context.getClickedPos()).is(net.minecraft.tags.BlockTags.LIGHTNING_RODS)) return InteractionResult.PASS;
-        if (!(context.getPlayer() instanceof net.minecraft.server.level.ServerPlayer p)) return InteractionResult.PASS;
+        if (!(context.getPlayer() instanceof net.minecraft.server.level.ServerPlayer p)) return context.getLevel().isClientSide() ? InteractionResult.SUCCESS : InteractionResult.PASS;
         InteractionResult called = ChesedStorms.call(p, context.getClickedPos());
         if (called == InteractionResult.SUCCESS) context.getItemInHand().consume(1, p);
         return called;
