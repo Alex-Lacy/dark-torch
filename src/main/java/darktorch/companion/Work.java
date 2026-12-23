@@ -92,6 +92,8 @@ final class Work {
                 BlockPos off = OFFSETS[next++];
                 if (off.distSqr(BlockPos.ZERO) > reach * reach) return true;
                 BlockPos pos = centre.offset(off);
+                // Never the ground its owner is standing on.
+                if (skill == Skill.GATHER && off.getX() * off.getX() + off.getZ() * off.getZ() < 36) continue;
                 if (!level.isLoaded(pos) || level.isOutsideBuildHeight(pos)) continue;
                 BlockState state = level.getBlockState(pos);
                 if (state.isAir() && skill != Skill.LIGHT || !wanted.test(state)) continue;
@@ -124,7 +126,7 @@ final class Work {
     private static boolean wild(ServerLevel level, BlockPos pos, BlockState s) {
         if (s.is(BlockTags.LEAVES)) return s.hasProperty(LeavesBlock.PERSISTENT) && !s.getValue(LeavesBlock.PERSISTENT);
         if (s.hasBlockEntity()) return false;
-        return s.isAir() || s.is(BlockTags.LOGS) || s.is(BlockTags.DIRT) || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.SAND)
+        return s.isAir() || s.is(BlockTags.LOGS) || s.is(BlockTags.SUBSTRATE_OVERWORLD) || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.SAND)
                 || s.is(Blocks.GRAVEL) || s.is(BlockTags.SNOW) || s.getCollisionShape(level, pos).isEmpty();
     }
 

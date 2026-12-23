@@ -81,7 +81,7 @@ final class CompanionGameTests {
         add(event, env, "forgets_only_at_the_third_asking", 200, CompanionGameTests::forgets);
         add(event, env, "minds_are_separate_and_survive_saving", 100, CompanionGameTests::minds);
         add(event, env, "grows_with_each_gold_bead", 400, CompanionGameTests::grows);
-        add(event, env, "digs_open_ground_and_not_a_wall", 400, CompanionGameTests::digs);
+        add(event, env, "digs_open_ground_and_not_a_wall", 600, CompanionGameTests::digs);
         add(event, env, "catches_a_fish", 500, CompanionGameTests::catches);
         add(event, env, "hides_and_is_found", 300, CompanionGameTests::hidden);
         add(event, env, "is_picked_up_where_it_was_waiting", 100, CompanionGameTests::vessel);

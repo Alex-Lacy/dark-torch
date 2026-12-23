@@ -86,7 +86,7 @@ final class Hearing {
         for (String s : new String[] {"torch", "light", "dark"}) m.put(s, light);
         for (Block b : new Block[] {Blocks.STONE, Blocks.GRANITE, Blocks.DIORITE, Blocks.ANDESITE, Blocks.DEEPSLATE, Blocks.TUFF, Blocks.SAND, Blocks.RED_SAND, Blocks.GRAVEL, Blocks.CLAY})
             m.put(Work.path(b).replace('_', ' '), new Want(Skill.GATHER, x -> x.is(b), b.asItem()));
-        Want stone = new Want(Skill.GATHER, x -> x.is(Blocks.STONE), Items.COBBLESTONE), earth = new Want(Skill.GATHER, x -> x.is(BlockTags.DIRT), Items.DIRT), fish = new Want(Skill.FISH, Work::water, Items.COD);
+        Want stone = new Want(Skill.GATHER, x -> x.is(Blocks.STONE), Items.COBBLESTONE), earth = new Want(Skill.GATHER, x -> x.is(BlockTags.SUBSTRATE_OVERWORLD), Items.DIRT), fish = new Want(Skill.FISH, Work::water, Items.COD);
         for (String s : new String[] {"stone", "cobblestone", "cobble", "rock"}) m.put(s, stone);
         for (String s : new String[] {"dirt", "earth", "soil"}) m.put(s, earth);
         for (String s : new String[] {"fish", "cod", "salmon", "fishing"}) m.put(s, fish);

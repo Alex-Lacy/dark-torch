@@ -15,7 +15,7 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.UUIDUtil;
-import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.MinecraftServer;
@@ -126,7 +126,7 @@ final class Knocking extends SavedData {
         float loud = far < 12 ? 1 : (float) (0.9 - 0.65 * Math.min(1, far / CARRIES));
         p.connection.send(new ClientboundSoundPacket(Holder.direct(Companion.sound(Companion.Voice.KNOCK)), SoundSource.NEUTRAL, heard.x, heard.y, heard.z, loud, 0.95f + level.getRandom().nextFloat() * 0.1f, level.getRandom().nextLong()));
         if (far < 48 && level.getBlockState(BlockPos.containing(at)).is(Companion.BLOCK.get()))
-            level.sendParticles(new DustParticleOptions(0xFFE9A8, 0.7f), at.x, at.y + 0.3, at.z, 5, 0.15, 0.1, 0.15, 0.02);
+            level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 0.2, at.z, 3, 0.1, 0.05, 0.1, 0.02);
     }
 
     /** For the game tests. */
