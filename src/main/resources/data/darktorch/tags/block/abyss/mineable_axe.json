@@ -13,6 +13,12 @@
   "darktorch:ebonwood_planks",
   "darktorch:ebonwood_slab",
   "darktorch:ebonwood_stairs",
+  "darktorch:emberwood_fence",
+  "darktorch:emberwood_fence_gate",
+  "darktorch:emberwood_log",
+  "darktorch:emberwood_planks",
+  "darktorch:emberwood_slab",
+  "darktorch:emberwood_stairs",
   "darktorch:mercywood_fence",
   "darktorch:mercywood_fence_gate",
   "darktorch:mercywood_log",
@@ -26,6 +32,7 @@
   "darktorch:starwood_slab",
   "darktorch:starwood_stairs",
   "darktorch:stripped_ebonwood_log",
+  "darktorch:stripped_emberwood_log",
   "darktorch:stripped_mercywood_log",
   "darktorch:stripped_starwood_log"
  ]

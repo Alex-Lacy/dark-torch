@@ -170,6 +170,26 @@ public final class AbyssBlocks {
     public static final DeferredItem<Item> MANNA = item("manna", p -> p.stacksTo(16).food(new net.minecraft.world.food.FoodProperties(20, 20, true)));
     public static final DeferredBlock<MannaBlock> MANNA_BLOCK = bare("manna", MannaBlock::new, p -> plant(p, MapColor.SNOW).sound(SoundType.POWDER_SNOW).noLootTable());
 
+    // ---- Gevurah ----
+
+    public static final DeferredBlock<Block> WRATHSTONE = stone("wrathstone", MapColor.COLOR_RED, 1.8f, SoundType.NETHER_BRICKS), POLISHED_WRATHSTONE = stone("polished_wrathstone", MapColor.COLOR_RED, 1.8f, SoundType.NETHER_BRICKS),
+            WRATHSTONE_BRICKS = stone("wrathstone_bricks", MapColor.COLOR_RED, 1.8f, SoundType.NETHER_BRICKS);
+    static {
+        family("wrathstone", WRATHSTONE, true);
+        family("wrathstone_brick", WRATHSTONE_BRICKS, true);
+    }
+    public static final DeferredBlock<Block> CINDERS = block("cinders", Block::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(0.5f).sound(SoundType.GRAVEL));
+    /** The crust round lava. You can run across it; stand, and it burns. */
+    public static final DeferredBlock<BrimstoneBlock> BRIMSTONE = block("brimstone", BrimstoneBlock::new, p -> p.mapColor(MapColor.CRIMSON_NYLIUM).strength(1.2f).requiresCorrectToolForDrops().sound(SoundType.BASALT));
+    /** What a forge leaves. It digs fast and falls like gravel. */
+    public static final DeferredBlock<ColoredFallingBlock> SLAG = block("slag", p -> new ColoredFallingBlock(new net.minecraft.util.ColorRGBA(0xFF1B1817), p), p -> p.mapColor(MapColor.COLOR_BLACK).strength(0.4f).sound(SoundType.GRAVEL));
+    public static final DeferredBlock<BladeBlock> BLADE = block("blade", BladeBlock::new, p -> p.mapColor(MapColor.METAL).strength(2f, 6f).requiresCorrectToolForDrops().noOcclusion().sound(SoundType.IRON)),
+            QUARTZ_BLADE = block("quartz_blade", BladeBlock::new, p -> p.mapColor(MapColor.METAL).strength(2.4f, 6f).requiresCorrectToolForDrops().noOcclusion().sound(SoundType.IRON));
+    public static final DeferredBlock<RotatedPillarBlock> EMBERWOOD_LOG = log("emberwood_log", MapColor.COLOR_BLACK), STRIPPED_EMBERWOOD_LOG = log("stripped_emberwood_log", MapColor.COLOR_RED);
+    public static final DeferredBlock<Block> EMBERWOOD_PLANKS = planks("emberwood", MapColor.COLOR_RED);
+    /** No lid and no key: a spike. Never broken, only paid. */
+    public static final DeferredBlock<BloodChestBlock> BLOOD_CHEST = block("blood_chest", BloodChestBlock::new, p -> p.mapColor(MapColor.COLOR_RED).strength(-1f, 3600000f).noLootTable().noOcclusion().pushReaction(PushReaction.IMMOVEABLE).sound(SoundType.IRON));
+
     // ---- The veil, and camps ----
 
     /** Bark that can be climbed, where a trunk passes through a veil. Never mined, by anyone. */
@@ -189,6 +209,8 @@ public final class AbyssBlocks {
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WheelEyeBlock.Eye>> WHEEL_EYE_ENTITY = BLOCK_ENTITIES.register("wheel_eye",
             () -> new BlockEntityType<>(WheelEyeBlock.Eye::new, WHEEL_EYE.get()));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BloodChestBlock.Chest>> BLOOD_CHEST_ENTITY = BLOCK_ENTITIES.register("blood_chest", () -> new BlockEntityType<>(BloodChestBlock.Chest::new, BLOOD_CHEST.get()));
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("abyss", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.darktorch.abyss")).icon(() -> new ItemStack(INSCRIBED_HALO_STONE.get()))

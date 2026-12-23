@@ -1,6 +1,8 @@
 {
  "values": [
   "darktorch:armillary_ring",
+  "darktorch:blade",
+  "darktorch:brimstone",
   "darktorch:chiseled_palace_marble",
   "darktorch:cracked_nightstone_bricks",
   "darktorch:crownstone",
@@ -55,6 +57,8 @@
   "darktorch:polished_nightstone",
   "darktorch:polished_palace_marble",
   "darktorch:polished_sagestone",
+  "darktorch:polished_wrathstone",
+  "darktorch:quartz_blade",
   "darktorch:sage_shelf",
   "darktorch:sagestone",
   "darktorch:sagestone_brick_slab",
@@ -69,6 +73,14 @@
   "darktorch:wheel_eye",
   "darktorch:wheelwork",
   "darktorch:wheelwork_slab",
-  "darktorch:wheelwork_stairs"
+  "darktorch:wheelwork_stairs",
+  "darktorch:wrathstone",
+  "darktorch:wrathstone_brick_slab",
+  "darktorch:wrathstone_brick_stairs",
+  "darktorch:wrathstone_brick_wall",
+  "darktorch:wrathstone_bricks",
+  "darktorch:wrathstone_slab",
+  "darktorch:wrathstone_stairs",
+  "darktorch:wrathstone_wall"
  ]
 }

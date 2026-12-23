@@ -1,0 +1,14 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:wrathstone"
+ },
+ "result": {
+  "id": "darktorch:wrathstone_slab",
+  "count": 6
+ }
+}

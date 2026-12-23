@@ -400,7 +400,7 @@ public final class DarknessField {
         long key = pos.asLong();
         BlockState state = level.getBlockState(pos);
         if (zoneChange(key, pos.getX(), pos.getY(), pos.getZ(), state)) return;
-        int strength = Absorption.of(state);
+        int strength = strength(state);
         boolean abyssal = Absorption.isAbyssal(state);
         DarkCube existing = sources.get(key);
         if (strength > 0 && (existing == null || existing.strength != strength || existing.abyssal != abyssal)) {
@@ -457,18 +457,29 @@ public final class DarknessField {
         return c;
     }
 
+    /**
+     * How strong a block's darkness is here. The Abyss is black already, and whole lakes of dark lava stand in it: its
+     * pools and fires have nothing to drink, and working them out would hold the game up for seconds at a time.
+     */
+    private int strength(BlockState state) {
+        int s = Absorption.of(state);
+        if (s > 0 && level.dimension() == darktorch.abyss.Abyss.LEVEL && !Absorption.isAbyssal(state)
+                && (state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlock || state.getBlock() instanceof net.minecraft.world.level.block.BaseFireBlock)) return 0;
+        return s;
+    }
+
     private void scan(LevelChunk chunk) {
         int baseX = chunk.getPos().getMinBlockX(), baseZ = chunk.getPos().getMinBlockZ();
         LevelChunkSection[] secs = chunk.getSections();
         for (int i = 0; i < secs.length; i++) {
             LevelChunkSection s = secs[i];
-            if (s == null || s.hasOnlyAir() || !s.maybeHas(st -> Absorption.of(st) > 0)) continue;
+            if (s == null || s.hasOnlyAir() || !s.maybeHas(st -> strength(st) > 0)) continue;
             int baseY = SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(i));
             for (int y = 0; y < 16; y++) {
                 for (int z = 0; z < 16; z++) {
                     for (int x = 0; x < 16; x++) {
                         BlockState state = s.getBlockState(x, y, z);
-                        int strength = Absorption.of(state);
+                        int strength = strength(state);
                         if (strength <= 0) continue;
                         int wx = baseX + x, wy = baseY + y, wz = baseZ + z;
                         if (zoneChange(BlockPos.asLong(wx, wy, wz), wx, wy, wz, state)) continue;

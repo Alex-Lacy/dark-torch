@@ -1,5 +1,5 @@
 """
-Draws the block textures of the Abyss's first floors, Keter, Chokmah, Binah and Chesed (16x16).
+Draws the block textures of the Abyss's first floors, Keter, Chokmah, Binah, Chesed and Gevurah (16x16).
 Run from the repository: python3 tools/draw_abyss_blocks.py [output folder]
 
 Ground and stone are built the way vanilla's are: a narrow ramp laid in short runs of even density, so that a field
@@ -806,6 +806,107 @@ def daat():
     save('hollow', mist)
 
 
+# ---- Gevurah: dark red and black, iron, and whatever is still alight ----
+
+WRATH = ramp('3a100e', '541a16', '6e241e', '86332a', 'a4493b')
+WRATHF = ramp('3f1311', '561c18', '63211c', '702822', '81322a', '9c4a3e')
+CINDERF = ramp('100d0d', '1a1615', '231d1c', '2d2523', '3a2f2c', '52423d')
+BRIM = ramp('140c0b', '241411', '35201a', '4a2c22', '61402f')
+MOLTEN = ramp('7a1c0a', 'c43a10', 'f27a22', 'ffc860')
+STEEL = ramp('16171b', '24262c', '343840', '484e58', '68707c', 'a2abb6')
+QUARTZ = ramp('a79b93', 'd3c9c1', 'ece6e0', 'fffdfa')
+CHARRED = ramp('0d0a0a', '171212', '211a19', '2d2423', '3c302e')
+EMBERIN = ramp('3b1512', '56201a', '6f2d23', '8a3d2e', 'a8543f')
+
+
+def gevurah():
+    save('wrathstone', stone(WRATHF, 501))
+    save('polished_wrathstone', polished(WRATH, 502))
+    save('wrathstone_bricks', bricks(WRATH, 503))
+    cinders = runs(CINDERF[1:5], 504, (20, 38, 28, 14), (1, 1, 2, 2, 3), thick=8)
+    for x, y in scatter(505, 8, 3.8): put(cinders, x, y, CINDERF[5]); put(cinders, x, y + 1, CINDERF[0])
+    for x, y in scatter(506, 3, 6): put(cinders, x, y, MOLTEN[0])
+    save('cinders', cinders)
+
+    # a crust broken into plates, still molten in the cracks between them
+    seeds = scatter(507, 8, 4.4)
+    crust, cracks = runs(BRIM[1:5], 508, (26, 40, 24, 10), (2, 3, 4), thick=6), canvas()
+    for y in range(S):
+        for x in range(S):
+            near = sorted(math.hypot(min(abs(x - a), S - abs(x - a)), min(abs(y - b), S - abs(y - b))) for a, b in seeds)
+            gap = near[1] - near[0]
+            if gap < 0.75:
+                c = MOLTEN[2 if gap < 0.22 else 1]
+                put(crust, x, y, c); put(cracks, x, y, c)
+            elif gap < 1.5: put(crust, x, y, BRIM[0])
+    save('brimstone', crust); save('brimstone_glow', cracks)
+
+    heap = runs(CINDERF[:4], 509, (22, 36, 28, 14), (1, 2, 2, 3), thick=12)
+    for x, y in scatter(510, 7, 4.4): put(heap, x, y, STEEL[4]); put(heap, x + 1, y, STEEL[2]); put(heap, x, y + 1, CINDERF[0])
+    for x, y in scatter(511, 2, 7): put(heap, x, y, (150, 92, 58, 255))
+    save('slag', heap)
+
+    # hammered iron with the grain running up it
+    flat = grain(STEEL[1:5], 512, (3, 1, 1, 2, 1, 0, 1, 1, 2, 1, 0, 1, 1, 2, 1, 3), (3, 4, 5, 7))
+    for y in range(S): put(flat, 0, y, STEEL[4 if y % 5 == 0 else 2]); put(flat, 15, y, STEEL[4 if y % 7 == 3 else 2])
+    for x, y in scatter(513, 5, 5): put(flat, x, y, STEEL[0])
+    save('blade', flat)
+    vein = flat.copy()
+    for path in (((4, 0), (4, 1), (5, 2), (5, 3), (6, 4), (6, 5), (6, 6), (7, 7), (8, 8), (8, 9), (8, 10), (9, 11), (9, 12), (10, 13), (10, 14), (4, 15)), ((9, 3), (9, 4), (8, 5), (8, 6)), ((5, 9), (5, 10), (6, 11), (6, 12), (7, 12)), ((11, 7), (11, 8), (12, 9))):
+        for k, (x, y) in enumerate(path):
+            put(vein, x, y, QUARTZ[2 + k % 2]); put(vein, x + 1, y, QUARTZ[1]); put(vein, x + 1, y + 1, QUARTZ[0])
+    save('quartz_blade', vein)
+
+    bark = grain(CHARRED[1:5], 514, (1, 2, 0, 1, 2, 1, 0, 1, 2, 3, 0, 1, 2, 0, 1, 2))
+    veins = canvas()
+    for path in (((2, 0), (2, 1), (2, 2), (3, 3), (3, 4), (3, 5), (2, 6), (2, 7)), ((10, 5), (10, 6), (11, 7), (11, 8), (11, 9), (10, 10), (10, 11), (10, 12), (11, 13)), ((6, 11), (6, 12), (5, 13), (5, 14), (5, 15)), ((14, 1), (14, 2), (13, 3))):
+        for k, (x, y) in enumerate(path):
+            c = MOLTEN[0 if k in (0, len(path) - 1) else 1 + (k % 3 == 1)]
+            put(bark, x, y, c); put(veins, x, y, c); put(bark, x - 1, y, CHARRED[0])
+    save('emberwood_log', bark); save('emberwood_log_glow', veins)
+    rings = (1, 3, 2, 3, 2, 3, 1)
+    save('emberwood_log_top', log_top(EMBERIN, rings, (CHARRED[1], CHARRED[2], CHARRED[0], CHARRED[3])))
+    save('stripped_emberwood_log', grain(EMBERIN[1:5], 515, (1, 1, 2, 1, 0, 1, 2, 1, 1, 0, 1, 2, 1, 1, 0, 1)))
+    save('stripped_emberwood_log_top', log_top(EMBERIN, rings, (EMBERIN[2], EMBERIN[1], EMBERIN[2], EMBERIN[3])))
+    save('emberwood_planks', planks(EMBERIN, 516))
+
+    # the blood chest: iron plates, riveted; the top is a hand with its fingers spread round the hole the spike comes through
+    side = polished(STEEL[1:], 517)
+    for x in range(S): put(side, x, 9, STEEL[0]); put(side, x, 10, STEEL[4])
+    for x in (2, 13):
+        for y in (3, 13): put(side, x, y, STEEL[5]); put(side, x + 1, y + 1, STEEL[0])
+    save('blood_chest_side', side)
+    front = side.copy()
+    for x, y in ((7, 4), (8, 4), (7, 5), (8, 5), (7, 6), (8, 6), (7, 7), (8, 7), (7, 8), (7, 9), (8, 10), (7, 11), (7, 12)): put(front, x, y, WRATH[1 + (x + y) % 2])
+    save('blood_chest_front', front)
+    top = polished(STEEL[1:], 518)
+    palm = ['', '...#..#..#......', '...#..#..#..#...', '...#..#..#..#...', '...##.#.##..#...', '...##.#.##.##...', '...#########....', '.#..########....', '.##.########....', '..##########....', '..#########.....', '...########.....', '....######......', '....######......']
+    for y, row in enumerate(palm):
+        for x, ch in enumerate(row):
+            if ch == '#': put(top, x + 1, y, STEEL[0 if (x + y) % 5 else 1])
+    for x, y in ((8, 8), (8, 9), (7, 9), (9, 8), (9, 10), (10, 11), (6, 10), (8, 11), (5, 12)): put(top, x, y, WRATH[2 if x % 2 else 1])
+    save('blood_chest_top', top)
+    spike = runs(STEEL[3:6], 519, (30, 40, 30), (2, 3), upright=True)
+    for x in range(S): put(spike, x, 0, WRATH[3]); put(spike, x, 1, WRATH[2]); put(spike, x, 2, WRATH[1]) if x % 3 else None
+    save('blood_spike', spike)
+
+
+def effects(folder):
+    """The two things Gevurah does to whoever is in it, as they show beside the inventory (18x18)."""
+    def icon(name, rows, key):
+        im = Image.new('RGBA', (18, 18), CLEAR)
+        for y, row in enumerate(rows):
+            for x, ch in enumerate(row):
+                if ch in key: im.putpixel((x, y), key[ch])
+        im.save(folder / f'{name}.png')
+    icon('open_wounds', ['', '', '...oooo...oooo....', '..orrrro.orrrro...', '.orhhrrrorrrrrro..', '.orhrrrrkrrrrrro..', '.orrrrrkkrrrrrro..', '.orrrrkbkkrrrrro..', '.orrrkbbkrrrrrro..', '..orrrkbbkrrrro...', '...orrrkbbkrro....', '....orrkkbkro.....',
+                         '.....orrkkro......', '......orkro.......', '.......obo........', '........b.........', '........b.........'],
+         {'o': (52, 10, 12, 255), 'r': (176, 34, 34, 255), 'h': (240, 132, 118, 255), 'k': (28, 6, 8, 255), 'b': (232, 74, 52, 255)})
+    icon('wrath', ['', '.........y........', '........yy........', '.......yoy........', '...y...yooy...y...', '...yy.yooooy.yy...', '...yoyooooooyoy...', '...yooorrrroooy...', '...yoorrrrrrooy...', '..yoorrkrrkrrooy..', '..yorrrkkkkrrroy..', '..yorrrrkkrrrroy..',
+                   '..yorrrkkkkrrroy..', '...yorrkrrkrroy...', '...yoorrrrrrooy...', '....yyoorrooyy....', '......yyyyyy......'],
+         {'y': (255, 200, 96, 255), 'o': (242, 122, 34, 255), 'r': (176, 40, 16, 255), 'k': (40, 8, 6, 255)})
+
+
 def items(folder):
     """The two of Chesed's things that are only ever held."""
     shard = pick(['............d...', '...........dbd..', '..........dcbd..', '.........dcbbd..', '........dcbbd...', '......ddccbad...', '.....dcccbbd....', '.....dccbbad....', '......dbbad.....', '.....dcbbd......', '....dcbbad......', '...dcbbad.......', '...dbbad........', '..dbbad.........', '..dbad..........', '...dd...........'],
@@ -816,7 +917,9 @@ def items(folder):
     bread.save(folder / 'manna.png')
 
 
-binah(); daat(); chesed()
-if len(sys.argv) < 2: items(OUT.parent.parent / 'item/abyss')
+binah(); daat(); chesed(); gevurah()
+if len(sys.argv) < 2:
+    items(OUT.parent.parent / 'item/abyss')
+    effects(OUT.parent.parent / 'mob_effect')
 for name, im in ART.items(): im.save(OUT / f'{name}.png')
 print(f'{len(ART)} textures in {OUT}')

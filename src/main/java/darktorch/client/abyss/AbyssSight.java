@@ -31,6 +31,7 @@ public final class AbyssSight {
 
     private static final Look BINAH = new Look(new Vector3f(0.92f, 0.95f, 1), 0.038f, 0.048f, 0.056f, 10, 84);
     private static final Look CHESED = new Look(new Vector3f(0.86f, 0.93f, 1), 0.06f, 0.09f, 0.135f, 14, 112);
+    private static final Look GEVURAH = new Look(new Vector3f(1, 0.84f, 0.78f), 0.115f, 0.03f, 0.022f, 12, 118);
     private static final Look DAAT = new Look(new Vector3f(1, 1, 1), 0.085f, 0.085f, 0.085f, 14, 124);
     /** Under heavy water, and with a Shroud's cloth over your head. */
     private static final Look UNDER = new Look(BINAH.light, 0.008f, 0.014f, 0.017f, 1, 13), BLIND = new Look(BINAH.light, 0, 0, 0, 0, 4);
@@ -55,7 +56,7 @@ public final class AbyssSight {
         var p = Minecraft.getInstance().player;
         if (p.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)) return BLIND;
         if (p.isEyeInFluidType(darktorch.abyss.HeavyWater.TYPE.get())) return UNDER;
-        return slab == AbyssMap.KETER ? KETER : slab == AbyssMap.CHOKMAH ? CHOKMAH : slab == AbyssMap.CHESED ? CHESED : slab == AbyssMap.DAAT ? DAAT : BINAH;
+        return slab == AbyssMap.KETER ? KETER : slab == AbyssMap.CHOKMAH ? CHOKMAH : slab == AbyssMap.CHESED ? CHESED : slab == AbyssMap.DAAT ? DAAT : slab == AbyssMap.GEVURAH ? GEVURAH : BINAH;
     }
 
     /** The slab the camera is in, or -1 if it isn't in the Abyss. */

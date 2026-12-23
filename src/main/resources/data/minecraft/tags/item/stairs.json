@@ -4,6 +4,7 @@
   "darktorch:crownstone_stairs",
   "darktorch:crownwood_stairs",
   "darktorch:ebonwood_stairs",
+  "darktorch:emberwood_stairs",
   "darktorch:halo_stone_stairs",
   "darktorch:marahstone_stairs",
   "darktorch:mercystone_brick_stairs",
@@ -16,6 +17,8 @@
   "darktorch:sagestone_brick_stairs",
   "darktorch:sagestone_stairs",
   "darktorch:starwood_stairs",
-  "darktorch:wheelwork_stairs"
+  "darktorch:wheelwork_stairs",
+  "darktorch:wrathstone_brick_stairs",
+  "darktorch:wrathstone_stairs"
  ]
 }

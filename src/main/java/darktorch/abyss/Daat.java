@@ -78,7 +78,7 @@ public final class Daat {
         Landing l = nearest(map, slab, v.x, v.z, 130);
         if (l == null || Math.abs(v.y - l.y) > 130) return;
         Vec3 at = l.real(BOAT, 0.95);
-        if (!level.isLoaded(net.minecraft.core.BlockPos.containing(at)) || !level.getEntitiesOfClass(Ferryman.class, new AABB(at, at).inflate(60)).isEmpty()) return;
+        if (!AbyssRules.ready(level, net.minecraft.core.BlockPos.containing(at)) || !level.getEntitiesOfClass(Ferryman.class, new AABB(at, at).inflate(60)).isEmpty()) return;
         Ferryman f = BinahMobs.FERRYMAN.get().create(level, EntitySpawnReason.STRUCTURE);
         if (f == null) return;
         f.snapTo(at.x, at.y, at.z, l.yaw(), 0);

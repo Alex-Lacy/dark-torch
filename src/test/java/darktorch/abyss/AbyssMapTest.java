@@ -128,4 +128,45 @@ class AbyssMapTest {
                 }
         assertTrue(seen > 60, "Only " + seen + " landings within reach of 75 starts");
     }
+
+    /** Hot ground always bubbles before it goes off, and goes off no oftener than it should. */
+    @Test
+    void nothingGoesOffWithoutWarning() {
+        int vents = 0, spits = 0;
+        for (AbyssMap.Island i : all(MAP, AbyssMap.GEVURAH, 700)) {
+            for (AbyssMap.Thermal t : MAP.thermals(AbyssMap.GEVURAH, i.x(), i.y(), i.z(), 40)) {
+                if (!t.vent()) continue;
+                vents++;
+                warned(t::heat, 60, 80, 800, 1800 + 140);
+            }
+            for (AbyssMap.Fumarole f : AbyssMap.fumaroles(i)) {
+                spits++;
+                warned(f::heat, 30, 40, 160, 400 + 70);
+            }
+        }
+        assertTrue(vents > 3, "Only " + vents + " vents");
+        assertTrue(spits > 30, "Only " + spits + " fumaroles");
+    }
+
+    private static void warned(java.util.function.DoubleFunction<AbyssMap.Heat> heat, int warning, int jet, int least, int most) {
+        AbyssMap.Heat was = heat.apply(0);
+        int since = 0, last = -1, fired = 0;
+        for (int time = 1; time < 12000; time++) {
+            AbyssMap.Heat is = heat.apply(time);
+            since++;
+            if (is == was) continue;
+            if (last >= 0) {
+                if (is == AbyssMap.Heat.JET) {
+                    assertEquals(AbyssMap.Heat.WARN, was);
+                    assertEquals(warning, since, 1);
+                    fired++;
+                } else if (was == AbyssMap.Heat.JET) assertEquals(jet, since, 1);
+                else assertTrue(since >= least - warning - jet - 2 && since <= most, "Rested " + since);
+            }
+            last = time;
+            since = 0;
+            was = is;
+        }
+        assertTrue(fired > 3, "Went off " + fired + " times in ten minutes");
+    }
 }

@@ -12,13 +12,13 @@ import java.util.concurrent.ConcurrentHashMap;
  * Positions are virtual x and z (see {@link Slabs}) and the y inside a slab. One floor fills one slab.
  */
 public final class AbyssMap {
-    public static final int KETER = 0, CHOKMAH = 1, BINAH = 2, DAAT = 3, CHESED = 4;
+    public static final int KETER = 0, CHOKMAH = 1, BINAH = 2, DAAT = 3, CHESED = 4, GEVURAH = 5;
     /** Floors built so far. */
-    public static final int FLOORS = 5;
+    public static final int FLOORS = 6;
     /** The surface of Binah's Great Sea, and the floor of it, which can't be broken. */
     public static final int SEA_Y = Slabs.landMinY(BINAH) + 64, SEABED_Y = Slabs.landMinY(BINAH);
 
-    public enum Kind { ISLET, POOL, REMNANT, SHARD_ISLET, ARRIVAL, DUST, STARFIELD, WHEEL, STACKS, CAMP, NIGHT, TARN, GRAVEYARD, WEEPING, BARROW, LOAM, RAIN, THUNDER, ICE, MEADOW, SCAR, SHRINE, HOSPICE, DOUBT, DOUBT_CAMP, DOUBT_WOOD }
+    public enum Kind { ISLET, POOL, REMNANT, SHARD_ISLET, ARRIVAL, DUST, STARFIELD, WHEEL, STACKS, CAMP, NIGHT, TARN, GRAVEYARD, WEEPING, BARROW, LOAM, RAIN, THUNDER, ICE, MEADOW, SCAR, SHRINE, HOSPICE, DOUBT, DOUBT_CAMP, DOUBT_WOOD, SCORCHED, CINDER, VENT, BLADES, SOUL, SLAG }
 
     /** An island: its middle (at ground level), its rough radius, how thick it is under the middle, and a hash for its details. */
     public record Island(int slab, double x, double y, double z, double r, double thick, Kind kind, boolean scorched, long hash) {}
@@ -195,6 +195,13 @@ public final class AbyssMap {
             if (kind == Kind.MEADOW) r = 32 + 10 * k;
             if (kind == Kind.HOSPICE) r = Math.max(r, 24);
             if (kind == Kind.ICE || kind == Kind.CAMP || kind == Kind.SHRINE || kind == Kind.RAIN) r = Math.max(r, 17);
+        } else if (slab == GEVURAH) {
+            r = 12 + 27 * Math.pow(k, 1.25);
+            kind = pick < 0.16 ? Kind.CINDER : pick < 0.2 ? Kind.VENT : pick < 0.3 ? Kind.BLADES : pick < 0.367 ? Kind.SOUL : pick < 0.407 ? Kind.SLAG : pick < 0.413 ? Kind.CAMP : Kind.SCORCHED;
+            if (kind == Kind.CINDER || kind == Kind.VENT) r = Math.max(r, 18);
+            if (kind == Kind.BLADES) r = 27 + 14 * k;
+            if (kind == Kind.SLAG) r = 34 + 8 * k;
+            if (kind == Kind.CAMP) r = Math.max(r, 17);
         } else {
             r = 11 + 27 * Math.pow(k, 1.3);
             kind = pick < 0.1 ? Kind.STARFIELD : pick < 0.125 ? Kind.WHEEL : pick < 0.132 ? Kind.STACKS : pick < 0.136 ? Kind.CAMP : Kind.DUST;
@@ -245,7 +252,8 @@ public final class AbyssMap {
             case STACKS -> 24;
             case GRAVEYARD -> 25;
             case BARROW -> 17;
-            case TARN, ICE, SHRINE -> 9;
+            case TARN, ICE, SHRINE, CINDER, VENT -> 9;
+            case SLAG -> 21;
             case HOSPICE -> 15;
             case DOUBT, DOUBT_CAMP, DOUBT_WOOD -> 6;
             default -> 0;
@@ -261,7 +269,7 @@ public final class AbyssMap {
         double edge = i.r * (0.74 + 0.5 * noise(i.hash, 40 + dx / i.r * 1.6, 40 + dz / i.r * 1.6)) + (noise(i.hash + 1, x / 5, z / 5) - 0.5) * 3;
         double k = d / Math.max(2, edge);
         if (k >= 1) return null;
-        double roll = i.kind == Kind.STARFIELD || i.kind == Kind.STACKS || i.kind == Kind.ARRIVAL || i.kind == Kind.CAMP || i.kind == Kind.GRAVEYARD || i.kind == Kind.MEADOW ? 1.2 : Math.min(5, i.r * 0.2);
+        double roll = i.kind == Kind.STARFIELD || i.kind == Kind.STACKS || i.kind == Kind.ARRIVAL || i.kind == Kind.CAMP || i.kind == Kind.GRAVEYARD || i.kind == Kind.MEADOW || i.kind == Kind.BLADES || i.kind == Kind.SLAG ? 1.2 : Math.min(5, i.r * 0.2);
         double top = i.y + (noise(i.hash + 2, x / 13, z / 13) - 0.5) * 2 * roll - Math.pow(k, 6) * 2;
         // Underneath, an inverted ragged cone: thin at the rim, with spurs hanging where the noise runs high.
         double cone = Math.pow(1 - k, 0.75);
@@ -272,7 +280,7 @@ public final class AbyssMap {
             double blend = Math.clamp((d - level) / 5, 0, 1);
             top = (i.y + 0.5) * (1 - blend) + top * blend;
         }
-        int hi = (int) Math.floor(top), lo = (int) Math.floor(top - Math.max(i.kind == Kind.POOL && d < 8 ? 5 : 1, under));
+        int hi = (int) Math.floor(top), lo = (int) Math.floor(top - Math.max((i.kind == Kind.POOL || i.kind == Kind.CINDER || i.kind == Kind.VENT) && d < 8 || i.kind == Kind.SLAG && d < 22 ? 6 : 1, under));
         return new int[] {hi, lo};
     }
 
@@ -460,6 +468,87 @@ public final class AbyssMap {
         return out;
     }
 
+    // ---- Hot air (Gevurah) ----
+
+    /** How high the air over a lava pool carries you, how high a vent's jet and a fumarole's reach, and how wide a vent's jet is. */
+    public static final double LIFT = 48, JET = 30, SPIT = 4, JET_R = 1.5;
+
+    /** Which part of its round something that erupts is in. */
+    public enum Heat { REST, WARN, JET }
+
+    private static Heat heat(long hash, double time, int least, int spread, int warn, int jet) {
+        double t = (time + Math.floorMod(hash >>> 21, 100_000L)) % (least + Math.floorMod(hash >>> 7, (long) spread));
+        return t < warn ? Heat.WARN : t < warn + jet ? Heat.JET : Heat.REST;
+    }
+
+    /** The column of hot air over a lava pool: the middle of the pool's surface, and how wide the column is. */
+    public record Thermal(double x, double y, double z, double r, boolean vent, long hash) {
+        public boolean lifts(double px, double py, double pz) {
+            return py > y - 0.5 && py < y + LIFT && sq(px - x) + sq(pz - z) < r * r;
+        }
+
+        /** A vent bubbles hard for 3 seconds, then throws a jet for 4, once every 40 to 90 seconds. */
+        public Heat heat(double time) {
+            return vent ? AbyssMap.heat(hash, time, 800, 1000, 60, 80) : Heat.REST;
+        }
+    }
+
+    /** One block of dark lava set flush in the ground, which spits. */
+    public record Fumarole(int x, int y, int z, long hash) {
+        /** It bubbles for a second and a half and spits for two, once every 8 to 20 seconds. */
+        public Heat heat(double time) {
+            return AbyssMap.heat(hash, time, 160, 240, 30, 40);
+        }
+    }
+
+    /** How wide the lava is in the middle of an island that has some, or 0. */
+    static double lava(Island i) {
+        return i.kind == Kind.CINDER || i.kind == Kind.VENT ? range(i.hash, 70, 3.5, 6) : i.kind == Kind.SLAG ? 17 : 0;
+    }
+
+    /** The thermals whose columns come within a distance of a point. */
+    public List<Thermal> thermals(int slab, double x, double y, double z, double within) {
+        List<Thermal> out = new ArrayList<>();
+        if (slab != GEVURAH) return out;
+        for (Island i : islands(slab, x - within, z - within, x + within, z + within, y - LIFT - within, y + within + 4)) {
+            double r = lava(i);
+            // A lake's thermal is broad, but it leaves the shore alone.
+            if (r > 0) out.add(new Thermal(Math.floor(i.x) + 0.5, Math.floor(i.y) + 1, Math.floor(i.z) + 0.5, Math.min(r, 12), i.kind == Kind.VENT, i.hash));
+        }
+        return out;
+    }
+
+    /** An island's fumaroles, in loose clusters. */
+    public static List<Fumarole> fumaroles(Island i) {
+        List<Fumarole> out = new ArrayList<>();
+        if (i.kind != Kind.SCORCHED && i.kind != Kind.CINDER && i.kind != Kind.BLADES && i.kind != Kind.SLAG) return out;
+        int clusters = i.kind == Kind.SCORCHED ? unit(i.hash, 71) < 0.45 ? 1 : 0 : i.kind == Kind.BLADES ? 2 : 1;
+        for (int c = 0; c < clusters; c++) {
+            double a = unit(i.hash, 80 + c) * Math.PI * 2, d = i.kind == Kind.SLAG ? 23 : i.kind == Kind.CINDER ? 12 : i.r * range(i.hash, 90 + c, 0.1, 0.6);
+            int n = 2 + (int) (unit(i.hash, 100 + c) * 4);
+            for (int k = 0; k < n; k++) {
+                long h = mix(i.hash, c, k, 0x66756DL);
+                int x = (int) Math.floor(i.x + Math.cos(a) * d + range(h, 0, -4.5, 4.5)), z = (int) Math.floor(i.z + Math.sin(a) * d + range(h, 1, -4.5, 4.5));
+                int low = Integer.MAX_VALUE;
+                // Set level with the lowest ground beside it, so that it never runs.
+                for (int dx = -1; dx <= 1 && low != Integer.MIN_VALUE; dx++)
+                    for (int dz = -1; dz <= 1; dz++) {
+                        int[] at = column(i, x + dx + 0.5, z + dz + 0.5);
+                        if (at == null || at[1] > at[0] - 3) {
+                            low = Integer.MIN_VALUE;
+                            break;
+                        }
+                        low = Math.min(low, at[0]);
+                    }
+                double level = flat(i.kind);
+                if (low == Integer.MIN_VALUE || level > 0 && Math.hypot(x + 0.5 - i.x, z + 0.5 - i.z) < level + 1.5) continue;
+                if (out.stream().anyMatch(f -> Math.abs(f.x - x) < 2 && Math.abs(f.z - z) < 2)) continue;
+                out.add(new Fumarole(x, low, z, h));
+            }
+        }
+        return out;
+    }
+
     // ---- The Tree ----
 
     /** The Tree's wood that could reach a box of virtual x and z. */
@@ -541,7 +630,7 @@ public final class AbyssMap {
         double girth = first ? 13 : range(h, 3, 10, 22);
         double keterTop = Slabs.depth(0, Slabs.LAND_MAX_Y), keterEnd = keterTop + Slabs.floorDepth(0);
         double top = keterTop + (first ? 90 : range(h, 4, 40, 800));
-        double chokmahTop = Slabs.depth(1, Slabs.LAND_MAX_Y), end = Slabs.depth(CHESED, Slabs.downAt(CHESED) - 60);
+        double chokmahTop = Slabs.depth(1, Slabs.LAND_MAX_Y), end = Slabs.depth(GEVURAH, Slabs.downAt(GEVURAH) - 60);
         // The trunk: smooth in Keter, long straight runs with sharp corners in Chokmah.
         double d = top, r = girth * 0.8;
         int step = 0;
@@ -556,7 +645,7 @@ public final class AbyssMap {
             double nx = x + range(h, 2000 + step, -swing, swing), nz = z + range(h, 3000 + step, -swing, swing);
             double nr = Math.min(girth, r + girth * 0.05);
             // Through a veil it runs dead straight, so whoever climbs its bark blind never meets a ledge.
-            for (int k = 0; k <= 4; k++) {
+            for (int k = 0; k <= 5; k++) {
                 double in = Slabs.seamDepth(k) - STRAIGHT, past = Slabs.seamDepth(k) + STRAIGHT;
                 if (d >= in && d < past) {
                     nx = x;
@@ -567,7 +656,7 @@ public final class AbyssMap {
             }
             out.add(new Wood(x, d, z, r, nx, d + len, nz, nr, TRUNK));
             boolean inVeil = Slabs.cloud(0, Slabs.yAt(0, (long) d)) > 0 && d < chokmahTop + 40;
-            for (int k = 1; k <= 4; k++) inVeil |= Math.abs(d + len / 2 - Slabs.seamDepth(k)) < Slabs.VEIL_HALF + 40;
+            for (int k = 1; k <= 5; k++) inVeil |= Math.abs(d + len / 2 - Slabs.seamDepth(k)) < Slabs.VEIL_HALF + 40;
             boolean weeps = d > Slabs.seamDepth(1) && !below, drowned = !below && d + len > Slabs.depth(BINAH, SEA_Y) - 60 || gulf && d + len > Slabs.depth(DAAT, Slabs.landMinY(DAAT)) - 30;
             if (step > 1 && !inVeil && !drowned && (angular || gulf || below && step % 4 == 0 || !below && step % 3 == 0)) bough(out, mix(h, step, 1, 2), (x + nx) / 2, d + len / 2, (z + nz) / 2, girth, angular, weeps);
             x = nx;

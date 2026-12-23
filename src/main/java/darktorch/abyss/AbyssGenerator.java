@@ -276,6 +276,7 @@ public final class AbyssGenerator extends ChunkGenerator {
                     }
                 });
             } else if (slab == AbyssMap.CHESED) chesed(i);
+            else if (slab == AbyssMap.GEVURAH) gevurah(i);
             else if (slab == AbyssMap.DAAT) {
                 BlockState stone = AbyssBlocks.DOUBT_STONE.get().defaultBlockState(), earth = AbyssBlocks.DOUBT_EARTH.get().defaultBlockState();
                 columns(i, (x, z, hi, lo, n) -> {
@@ -318,6 +319,26 @@ public final class AbyssGenerator extends ChunkGenerator {
                 }
                 // The underside drips: moss and stone hang from it, and the rain starts there.
                 if (weeps && hi - lo > 3 && hash(x, 0, z, 14) < 0.16) for (int k = 1, m = 1 + (int) (hash(x, 1, z, 14) * 4); k <= m; k++) put(x, lo - k, z, stone);
+            });
+        }
+
+        /** Gevurah's ground: red wrathstone under cinders; netherrack where there's lava, soul sand on the flats, bare iron-dark stone under the blades. */
+        private void gevurah(Island i) {
+            BlockState stone = AbyssBlocks.WRATHSTONE.get().defaultBlockState(), cinders = AbyssBlocks.CINDERS.get().defaultBlockState(), rack = Blocks.NETHERRACK.defaultBlockState(),
+                    crust = AbyssBlocks.BRIMSTONE.get().defaultBlockState(), sand = Blocks.SOUL_SAND.defaultBlockState(), soil = Blocks.SOUL_SOIL.defaultBlockState(), slag = AbyssBlocks.SLAG.get().defaultBlockState();
+            double pool = AbyssMap.lava(i);
+            boolean hot = i.kind() == Kind.CINDER || i.kind() == Kind.VENT;
+            columns(i, (x, z, hi, lo, n) -> {
+                double patch = AbyssMap.noise(i.hash() + 17, x / 6.0, z / 6.0), d = Math.hypot(x + 0.5 - i.x(), z + 0.5 - i.z());
+                int deep = i.kind() == Kind.SOUL ? 3 : i.kind() == Kind.BLADES ? 0 : 1 + (int) (n * 2);
+                boolean burnt = pool > 0 && d < pool + 2.2 + patch * 3.4;
+                for (int y = lo; y <= hi; y++) {
+                    BlockState s = stone;
+                    if (y > hi - deep && y > lo + 1) s = i.kind() == Kind.SOUL ? patch > 0.5 ? sand : soil : hot ? rack : i.kind() == Kind.SLAG ? slag : patch > 0.36 ? cinders : stone;
+                    if (burnt && y >= hi - 1 && y > lo) s = crust;
+                    put(x, y, z, s);
+                }
+                if (hi - lo > 4 && AbyssMap.noise(i.hash() + 23, x / 3.0, z / 3.0) > 0.84) for (int k = 1; k <= 1 + (int) (hash(x, 1, z, 14) * 3); k++) put(x, lo - k, z, Blocks.GLOWSTONE.defaultBlockState());
             });
         }
 
@@ -533,6 +554,8 @@ public final class AbyssGenerator extends ChunkGenerator {
             if (skin && trunk && veilbark(slab, y)) return AbyssBlocks.VEILBARK.get().defaultBlockState();
             // Nobody cuts the Tree in Da'at, and all of it can be climbed.
             if (slab == AbyssMap.DAAT) return (skin ? AbyssBlocks.VEILBARK : AbyssBlocks.STRIPPED_EBONWOOD_LOG).get().defaultBlockState();
+            if ((Slabs.exactDepth(slab, y) - Slabs.seamDepth(AbyssMap.CHESED)) / 200 + 0.5 > hash(x, y, z, 5))
+                return (skin ? AbyssBlocks.EMBERWOOD_LOG : AbyssBlocks.STRIPPED_EMBERWOOD_LOG).get().defaultBlockState().setValue(RotatedPillarBlock.AXIS, axis);
             if ((Slabs.exactDepth(slab, y) - Slabs.seamDepth(AbyssMap.DAAT)) / 200 + 0.5 > hash(x, y, z, 5))
                 return (skin ? AbyssBlocks.MERCYWOOD_LOG : AbyssBlocks.STRIPPED_MERCYWOOD_LOG).get().defaultBlockState().setValue(RotatedPillarBlock.AXIS, axis);
             if ((Slabs.exactDepth(slab, y) - Slabs.seamDepth(1)) / 200 + 0.5 > hash(x, y, z, 5))
@@ -562,6 +585,9 @@ public final class AbyssGenerator extends ChunkGenerator {
                         if (roll < 0.022) put(x, y + 1, z, AbyssBlocks.CHASHMAL_CLUSTER.get().defaultBlockState());
                     } else if (ground.is(AbyssBlocks.DEW_MOSS.get()) && roll < (i.kind() == Kind.MEADOW ? 0.16 : 0.06)) put(x, y + 1, z, AbyssBlocks.RAIN_REEDS.get().defaultBlockState());
                     else if (ground.is(AbyssBlocks.DARK_LOAM.get()) && roll < 0.2) put(x, y + 1, z, AbyssBlocks.DEW_MOSS_CARPET.get().defaultBlockState());
+                } else if (slab == AbyssMap.GEVURAH && get(x, y + 1, z).isAir()) {
+                    if (ground.is(Blocks.NETHERRACK) && roll < 0.02) put(x, y + 1, z, darktorch.ModBlocks.DARK_FIRE.get().defaultBlockState());
+                    else if (ground.is(Blocks.SOUL_SOIL) && roll < 0.035) put(x, y + 1, z, Blocks.SOUL_FIRE.defaultBlockState());
                 } else if (get(x, y + 1, z).isAir()) {
                     // Asphodels run along a graveyard's brink: pale enough to see where the ground stops.
                     if (i.kind() == Kind.GRAVEYARD) {

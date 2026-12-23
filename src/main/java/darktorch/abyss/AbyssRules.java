@@ -59,23 +59,33 @@ public final class AbyssRules {
                 ChesedStorms.around(level, map, p);
                 AbyssSpawner.tick(level, map, p);
             }
+            if (slab == AbyssMap.GEVURAH) {
+                Gevurah.around(level, map, p);
+                AbyssSpawner.tick(level, map, p);
+            } else Gevurah.left(p);
             if (slab != AbyssMap.CHESED) ChesedStorms.leftChesed(p);
             ChesedStorms.grounded(p);
         }
         ChesedStorms.tick(level);
+        Gevurah.tick(level);
         long time = level.getGameTime();
-        List<Entity> burning = new ArrayList<>();
+        List<Entity> burning = new ArrayList<>(), hot = new ArrayList<>();
         for (Entity e : level.getAllEntities()) {
             int slab = slab(e);
             if (slab == AbyssMap.KETER && e instanceof LivingEntity && e.onGround()) prints(level, e);
             else if (slab == AbyssMap.CHOKMAH && time % 10 == 0 && (e instanceof LivingEntity || e instanceof ItemEntity)) burning.add(e);
+            else if (slab == AbyssMap.GEVURAH) hot.add(e);
             if (slab > AbyssMap.KETER && slab < AbyssMap.FLOORS && time % 5 == 0 && e instanceof Mob m && e instanceof Enemy) AbyssSpawner.hold(level, map, m);
         }
         for (Entity e : burning) burn(level, map, e, time);
+        for (Entity e : hot) {
+            Gevurah.touch(level, map, e);
+            if (e instanceof Mob m && time % 2 == 0) Gevurah.wreathe(level, m);
+        }
     }
 
     /** The advancement for reaching each floor. */
-    private static final String[] FLOOR = {"broken_crown", "scattered_stars", "black_sea", "unknowing", "drowned_mercy"};
+    private static final String[] FLOOR = {"broken_crown", "scattered_stars", "black_sea", "unknowing", "drowned_mercy", "furnace"};
 
     private static void reached(ServerPlayer p, String floor) {
         var advancement = p.level().getServer().getAdvancements().get(darktorch.DarkTorchMod.id(floor));
@@ -250,5 +260,13 @@ public final class AbyssRules {
         for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY + 0.1, box.minZ), BlockPos.containing(box.maxX, box.minY + 1, box.maxZ)))
             if (level.getBlockState(p).is(AbyssBlocks.VEILBARK.get())) return true;
         return false;
+    }
+
+    /**
+     * Whether the land here has been made. Level.isLoaded says yes to a chunk that is only on its way, and looking at a
+     * block in one of those stops the whole game until it arrives.
+     */
+    public static boolean ready(ServerLevel level, BlockPos pos) {
+        return level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) != null;
     }
 }

@@ -2,6 +2,7 @@ package darktorch.abyss.mob;
 
 import darktorch.abyss.AbyssLight;
 import darktorch.abyss.AbyssMap;
+import darktorch.abyss.AbyssRules;
 import darktorch.abyss.Slabs;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -25,7 +26,7 @@ public final class AbyssSpawner {
     private AbyssSpawner() {}
 
     /** Hostile creatures kept round each player (fewer in Binah, where each is much harder to kill) and how many of those may be Ophanim, how often one more may come (so clearing the ground buys a rest, but the first few find a new arrival SOON), how far out they're counted, and the ring they appear in. */
-    private static final int MOST = 9, MOST_IN_BINAH = 4, MOST_IN_CHESED = 6, FEW = 3, OPHANIM = 3, EVERY = 100, SOON = 25, COUNTED = 72, NEAR = 22, FAR = 46;
+    private static final int MOST = 9, MOST_IN_BINAH = 4, MOST_IN_CHESED = 6, MOST_IN_GEVURAH = 6, FEW = 3, OPHANIM = 3, EVERY = 100, SOON = 25, COUNTED = 72, NEAR = 22, FAR = 46;
     /** No creature appears this near a lamp, and none walks in closer than HELD. */
     public static final double LAMP_CLEAR = 16, HELD = 12;
 
@@ -36,19 +37,26 @@ public final class AbyssSpawner {
         var near = level.getEntitiesOfClass(Mob.class, new AABB(at, at).inflate(COUNTED), m -> m instanceof Enemy);
         int slab = Slabs.slabAt((long) Math.floor(at.x), (long) Math.floor(at.z));
         boolean binah = slab == AbyssMap.BINAH;
-        int most = binah ? MOST_IN_BINAH : slab == AbyssMap.CHESED ? MOST_IN_CHESED : MOST, room = most - near.size();
+        int most = binah ? MOST_IN_BINAH : slab == AbyssMap.CHESED ? MOST_IN_CHESED : slab == AbyssMap.GEVURAH ? MOST_IN_GEVURAH : MOST, room = most - near.size();
         if (room <= 0 || room <= most - FEW && (level.getGameTime() + player.getId()) % EVERY != 0) return;
         boolean wheels = near.stream().filter(m -> m instanceof LesserOphan).count() < OPHANIM;
         RandomSource r = level.getRandom();
         for (int tries = 0; tries < 8; tries++) {
             double a = r.nextDouble() * Math.PI * 2, d = NEAR + r.nextDouble() * (FAR - NEAR);
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(at.x + Math.cos(a) * d, at.y + 14, at.z + Math.sin(a) * d);
-            if (!level.isLoaded(pos)) continue;
+            if (!AbyssRules.ready(level, pos)) continue;
             int floor = pos.getY() - 34;
             while (pos.getY() > floor && !(open(level, pos) && open(level, pos.above()) && !open(level, pos.below()))) pos.move(0, -1, 0);
             if (pos.getY() <= floor || !clear(map, pos)) continue;
             if (binah) {
                 if (BinahMobs.spawn(level, pos.immutable(), r, room)) return;
+                continue;
+            }
+            if (slab == AbyssMap.GEVURAH) {
+                double x = Slabs.virtualX(pos.getX()), z = Slabs.virtualZ(pos.getZ());
+                if (map.thermals(slab, x, pos.getY(), z, 2).stream().anyMatch(t -> t.lifts(x, pos.getY(), z))) continue;
+                AbyssMap.Kind on = map.islands(slab, x, z, x, z, pos.getY() - 8, pos.getY() + 8).stream().filter(i -> AbyssMap.column(i, x, z) != null).map(AbyssMap.Island::kind).findFirst().orElse(AbyssMap.Kind.SCORCHED);
+                if (GevurahMobs.spawn(level, pos.immutable(), r, room, on)) return;
                 continue;
             }
             if (slab == AbyssMap.CHESED) {

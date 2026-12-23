@@ -161,7 +161,7 @@ public final class ChesedStorms {
     /** The height of the block a bolt lands on, or well below everything if there's none. */
     private static int landing(ServerLevel level, Strike s) {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(s.x, s.top, s.z);
-        if (!level.isLoaded(pos)) return (int) s.top - 160;
+        if (!AbyssRules.ready(level, pos)) return (int) s.top - 160;
         // A storm that was called comes in under the circle's roof.
         for (BlockPos rod : CALLERS.values()) if (Math.hypot(rod.getX() + 0.5 - s.x, rod.getZ() + 0.5 - s.z) < 5 && s.top > rod.getY() + 4) pos.setY(rod.getY() + 3);
         for (int k = 0; k < 160; k++, pos.move(0, -1, 0)) {
@@ -174,6 +174,7 @@ public final class ChesedStorms {
     // ---- Where one lands ----
 
     private static void strike(ServerLevel level, Strike s) {
+        if (!AbyssRules.ready(level, BlockPos.containing(s.x, s.top, s.z))) return;
         int ground = landing(level, s);
         BlockPos on = BlockPos.containing(s.x, ground, s.z);
         // In a circle someone has called a storm to, no rod works, and bread falls twice as often.
@@ -254,7 +255,7 @@ public final class ChesedStorms {
         double least = Double.MAX_VALUE;
         for (BlockPos q : BlockPos.betweenClosed(on.offset(-ROD, -ROD, -ROD), on.offset(ROD, ROD, ROD))) {
             double d = q.distSqr(on);
-            if (d > ROD * ROD || d >= least || !level.isLoaded(q) || !level.getBlockState(q).is(BlockTags.LIGHTNING_RODS)) continue;
+            if (d > ROD * ROD || d >= least || !AbyssRules.ready(level, q) || !level.getBlockState(q).is(BlockTags.LIGHTNING_RODS)) continue;
             least = d;
             best = q.immutable();
         }

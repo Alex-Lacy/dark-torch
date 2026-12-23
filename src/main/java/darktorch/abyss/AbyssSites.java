@@ -24,7 +24,7 @@ final class AbyssSites {
     static void build(Builder b, Island i) {
         double reach = AbyssMap.flat(i.kind()) + 4;
         if (reach == 4) switch (i.kind()) {
-            case WEEPING, LOAM, RAIN, SCAR, MEADOW -> {}
+            case WEEPING, LOAM, RAIN, SCAR, MEADOW, BLADES, SCORCHED -> {}
             default -> { return; }
         }
         Site s = new Site(b, i);
@@ -56,6 +56,21 @@ final class AbyssSites {
             case ICE -> frozen(s);
             case SHRINE -> shrine(s);
             case HOSPICE -> hospice(s);
+            case SCORCHED -> fumaroles(s);
+            case CINDER, VENT -> {
+                lava(s);
+                fumaroles(s);
+            }
+            case BLADES -> {
+                blades(s);
+                fumaroles(s);
+            }
+            case SLAG -> {
+                lava(s);
+                heaps(s);
+                forge(s);
+                fumaroles(s);
+            }
             case DOUBT, DOUBT_CAMP, DOUBT_WOOD -> doubt(s, i);
             default -> {}
         }
@@ -364,8 +379,9 @@ final class AbyssSites {
     /** Someone's camp: a low ring of wall, a sloped roof against one side, and a lamp that truly shines. */
     private static void camp(Site s) {
         int slab = s.i.slab();
-        String wood = slab == AbyssMap.BINAH ? "ebonwood" : slab == AbyssMap.CHESED ? "mercywood" : "starwood", stone = slab == AbyssMap.BINAH ? "nightstone" : slab == AbyssMap.CHESED ? "mercystone" : "sagestone",
-                floor = slab == AbyssMap.BINAH ? "binah" : slab == AbyssMap.CHESED ? "chesed" : "chokmah";
+        boolean cell = slab == AbyssMap.GEVURAH;
+        String wood = cell ? "emberwood" : slab == AbyssMap.BINAH ? "ebonwood" : slab == AbyssMap.CHESED ? "mercywood" : "starwood", stone = cell ? "wrathstone" : slab == AbyssMap.BINAH ? "nightstone" : slab == AbyssMap.CHESED ? "mercystone" : "sagestone",
+                floor = cell ? "gevurah" : slab == AbyssMap.BINAH ? "binah" : slab == AbyssMap.CHESED ? "chesed" : "chokmah";
         for (int dx = -7; dx <= 7; dx++)
             for (int dz = -7; dz <= 7; dz++) {
                 double d = Math.hypot(dx, dz);
@@ -373,6 +389,10 @@ final class AbyssSites {
                 int high = 1 + (int) (AbyssMap.noise(s.i.hash() + 80, dx / 2.5, dz / 2.5) * 3.2);
                 s.fill(dx, 0, dz, dx, high, dz, block(stone + "_bricks"));
             }
+        if (cell) {
+            cell(s);
+            return;
+        }
         // The lean-to.
         for (int dx = -3; dx <= 3; dx++) {
             for (int k = 0; k < 4; k++) s.stairs(dx, 4 - k, -5 + k, wood + "_stairs", N);
@@ -396,6 +416,154 @@ final class AbyssSites {
         }
         s.set(-2, 1, 1, block("stripped_" + wood + "_log").setValue(RotatedPillarBlock.AXIS, s.face(E).getAxis()));
         s.set(2, 1, 1, block("stripped_" + wood + "_log").setValue(RotatedPillarBlock.AXIS, s.face(S).getAxis()));
+    }
+
+    // ---- Gevurah ----
+
+    /** A cage with its door hanging open, and the lamp inside it: whoever this was built to hold, it keeps you safe now. */
+    private static void cell(Site s) {
+        BlockState bars = Blocks.IRON_BARS.defaultBlockState(), post = block("wrathstone_brick_wall");
+        for (int dx = -3; dx <= 3; dx++)
+            for (int dz = -3; dz <= 3; dz++) {
+                boolean x = Math.abs(dx) == 3, z = Math.abs(dz) == 3;
+                s.set(dx, 0, dz, block("wrathstone_bricks"));
+                if (x || z) s.set(dx, 4, dz, block("wrathstone_brick_slab"));
+                if (!x && !z) {
+                    // Bars overhead, most of them.
+                    if (s.roll(dx, dz, 90) < 0.8) s.set(dx, 4, dz, bars.setValue(IronBarsBlock.EAST, true).setValue(IronBarsBlock.WEST, true).setValue(IronBarsBlock.NORTH, true).setValue(IronBarsBlock.SOUTH, true));
+                    continue;
+                }
+                if (dz == 3 && dx == 0) continue;
+                for (int y = 1; y <= 3; y++) {
+                    BlockState b = bars;
+                    for (Direction d : x ? new Direction[] {N, S} : new Direction[] {E, W}) b = b.setValue(net.minecraft.world.level.block.PipeBlock.PROPERTY_BY_DIRECTION.get(s.face(d)), true);
+                    s.set(dx, y, dz, x && z ? post : b);
+                }
+            }
+        s.set(0, 3, 3, bars.setValue(net.minecraft.world.level.block.PipeBlock.PROPERTY_BY_DIRECTION.get(s.face(E)), true).setValue(net.minecraft.world.level.block.PipeBlock.PROPERTY_BY_DIRECTION.get(s.face(W)), true));
+        // The door, swung back outside.
+        for (int y = 1; y <= 2; y++) s.set(1, y, 4, bars.setValue(net.minecraft.world.level.block.PipeBlock.PROPERTY_BY_DIRECTION.get(s.face(N)), true).setValue(net.minecraft.world.level.block.PipeBlock.PROPERTY_BY_DIRECTION.get(s.face(S)), true));
+        s.set(-2, 1, -2, Blocks.WOOL.gray().defaultBlockState());
+        s.set(-2, 1, -1, Blocks.WOOL.red().defaultBlockState());
+        s.set(0, 0, 0, block("polished_wrathstone"));
+        s.set(0, 1, 0, block("vigil_lamp"));
+        s.chest(2, 1, -2, W, "gevurah_camp");
+        s.b.put(s.wx(2, -1), s.y + 1, s.wz(2, -1), Blocks.BARREL.defaultBlockState().setValue(net.minecraft.world.level.block.BarrelBlock.FACING, Direction.UP), "minecraft:barrel",
+                t -> t.putString("LootTable", "darktorch:chests/gevurah_camp_barrel"));
+        s.set(-5, 1, 1, Blocks.ANVIL.defaultBlockState().setValue(net.minecraft.world.level.block.AnvilBlock.FACING, s.face(E)));
+        s.set(-5, 1, -1, Blocks.CAULDRON.defaultBlockState());
+        s.set(5, 1, 1, block("stripped_emberwood_log").setValue(RotatedPillarBlock.AXIS, s.face(S).getAxis()));
+    }
+
+    /** A pool of dark lava let into the level middle of an island. */
+    private static void lava(Site s) {
+        double wide = AbyssMap.lava(s.i);
+        int n = (int) wide + 1;
+        for (int dx = -n; dx <= n; dx++)
+            for (int dz = -n; dz <= n; dz++) {
+                double d = Math.hypot(dx, dz) + (AbyssMap.noise(s.i.hash() + 63, dx / 3.0, dz / 3.0) - 0.5) * 2;
+                if (d > wide) continue;
+                int deep = d > wide - 1.5 ? 1 : 3;
+                for (int k = 0; k <= 4; k++) s.b.put(s.x + dx, s.y - k, s.z + dz, k < deep ? DarkFluids.DARK_LAVA_BLOCK.get().defaultBlockState() : block("brimstone"));
+                for (int k = 1; k <= 3; k++) s.b.put(s.x + dx, s.y + k, s.z + dz, Blocks.AIR.defaultBlockState());
+            }
+    }
+
+    private static void fumaroles(Site s) {
+        for (AbyssMap.Fumarole f : AbyssMap.fumaroles(s.i)) {
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dz = -1; dz <= 1; dz++) {
+                    boolean mouth = dx == 0 && dz == 0;
+                    s.b.put(f.x() + dx, f.y() - 1, f.z() + dz, block("wrathstone"));
+                    if (mouth || dx == 0 || dz == 0) s.b.put(f.x() + dx, f.y(), f.z() + dz, mouth ? DarkFluids.DARK_LAVA_BLOCK.get().defaultBlockState() : block("brimstone"));
+                }
+            for (int k = 1; k <= 14; k++) s.b.put(f.x(), f.y() + k, f.z(), Blocks.AIR.defaultBlockState());
+        }
+    }
+
+    /** The Nether's ores among the rest, as they are from Gevurah down. */
+    private static BlockState deepOre(double roll) {
+        if (roll < 0.3) return Blocks.NETHER_QUARTZ_ORE.defaultBlockState();
+        if (roll < 0.4) return Blocks.NETHER_GOLD_ORE.defaultBlockState();
+        return roll > 0.994 ? Blocks.ANCIENT_DEBRIS.defaultBlockState() : ore((roll - 0.4) / 0.594);
+    }
+
+    /** Ranks of great dark blades driven point-up into the ground, all leaning the one way, with lanes between. */
+    private static void blades(Site s) {
+        boolean alongX = AbyssMap.unit(s.i.hash(), 60) < 0.5;
+        int lean = AbyssMap.unit(s.i.hash(), 61) < 0.5 ? 1 : -1, far = (int) (s.i.r() * 1.25);
+        BlockState blade = block("blade").setValue(BladeBlock.AXIS, alongX ? Direction.Axis.X : Direction.Axis.Z), veined = block("quartz_blade").setValue(BladeBlock.AXIS, alongX ? Direction.Axis.X : Direction.Axis.Z);
+        for (int rank = -far / 3; rank <= far / 3; rank++) {
+            int along = -far;
+            for (int k = 0; along < far; k++) {
+                int wide = 2 + (int) (s.roll(rank, k, 62) * 3), gap = 1 + (int) (s.roll(rank, k, 63) * 2.6), high = 4 + (int) (Math.pow(s.roll(rank, k, 64), 1.5) * 9);
+                int from = along, across = rank * 3 + (s.roll(rank, k, 65) < 0.3 ? 1 : 0);
+                along += wide + gap;
+                if (s.roll(rank, k, 66) < 0.16) continue;
+                boolean rich = s.roll(rank, k, 67) < 0.45;
+                int foot = Integer.MAX_VALUE;
+                for (int w = -1; w <= wide; w++) {
+                    int[] c = AbyssMap.column(s.i, s.x + (alongX ? from + w : across) + 0.5, s.z + (alongX ? across : from + w) + 0.5);
+                    if (c == null || c[1] > c[0] - 2) foot = Integer.MIN_VALUE;
+                    else if (foot != Integer.MIN_VALUE) foot = Math.min(foot, c[0]);
+                }
+                if (foot == Integer.MIN_VALUE) continue;
+                for (int w = 0; w < wide; w++) {
+                    // The point is off to the side the blade leans to.
+                    int tall = Math.max(2, high - (lean > 0 ? wide - 1 - w : w) * 2);
+                    for (int y = 1; y <= tall; y++) {
+                        int shift = from + w + lean * (y / 5), px = alongX ? shift : across, pz = alongX ? across : shift;
+                        s.b.put(s.x + px, foot + y, s.z + pz, (rich && s.roll(px * 7 + y, pz, 68) < 0.34 ? veined : blade).setValue(BladeBlock.TIP, y == tall));
+                    }
+                    int px = alongX ? from + w : across, pz = alongX ? across : from + w;
+                    double o = s.roll(px, pz, 69);
+                    if (rich && o < 0.5) s.b.put(s.x + px, foot, s.z + pz, deepOre(o * 2));
+                }
+            }
+        }
+    }
+
+    /** What some vast forge tipped out: black heaps standing in the lava, loose from top to bottom, with metal all through them. */
+    private static void heaps(Site s) {
+        int n = 3 + (int) (AbyssMap.unit(s.i.hash(), 64) * 4);
+        for (int k = 0; k < n; k++) {
+            double a = (k + s.roll(k, 0, 70) * 0.5) / n * Math.PI * 2, d = 8 + 7 * s.roll(k, 1, 70), wide = 4 + 4.5 * s.roll(k, 2, 70), high = 5 + 7 * s.roll(k, 3, 70);
+            int cx = (int) (Math.cos(a) * d), cz = (int) (Math.sin(a) * d), reach = (int) wide + 1;
+            for (int dx = -reach; dx <= reach; dx++)
+                for (int dz = -reach; dz <= reach; dz++) {
+                    double q = (Math.hypot(dx, dz) + (AbyssMap.noise(s.i.hash() + 65 + k, dx / 3.0, dz / 3.0) - 0.5) * 2) / wide;
+                    if (q >= 1) continue;
+                    int top = (int) Math.round(high * (1 - q));
+                    for (int y = -3; y <= top; y++) {
+                        double o = s.roll(cx + dx + 53 * y, cz + dz, 71);
+                        s.b.put(s.x + cx + dx, s.y + y, s.z + cz + dz, o < 0.004 ? Blocks.IRON_BLOCK.defaultBlockState() : o < 0.085 ? deepOre((o - 0.004) / 0.081) : block("slag"));
+                    }
+                }
+        }
+    }
+
+    /** What's left of the smithy, up on the shore: two walls, a cold hearth, an anvil, and a chest that wants paying. */
+    private static void forge(Site s) {
+        double a = AbyssMap.unit(s.i.hash(), 66) * Math.PI * 2;
+        int cx = (int) (Math.cos(a) * 22), cz = (int) (Math.sin(a) * 22);
+        if (AbyssMap.column(s.i, s.x + cx + Math.cos(a) * 5, s.z + cz + Math.sin(a) * 5) == null) return;
+        BlockState brick = block("wrathstone_bricks");
+        for (int dx = -4; dx <= 4; dx++)
+            for (int dz = -4; dz <= 4; dz++) {
+                for (int y = -4; y <= 0; y++) s.b.put(s.x + cx + dx, s.y + y, s.z + cz + dz, y == 0 && s.roll(dx, dz, 72) < 0.8 ? brick : block("wrathstone"));
+                for (int y = 1; y <= 6; y++) s.b.put(s.x + cx + dx, s.y + y, s.z + cz + dz, Blocks.AIR.defaultBlockState());
+                if (dx != -4 && dz != -4) continue;
+                int high = 1 + (int) (AbyssMap.noise(s.i.hash() + 74, dx / 2.5, dz / 2.5) * 5);
+                for (int y = 1; y <= high; y++) s.b.put(s.x + cx + dx, s.y + y, s.z + cz + dz, brick);
+            }
+        long x = s.x + cx, z = s.z + cz;
+        for (int dx = -3; dx <= -1; dx++) s.b.put(x + dx, s.y + 1, z - 3, block("polished_wrathstone"));
+        s.b.put(x - 2, s.y + 2, z - 3, Blocks.CAULDRON.defaultBlockState());
+        s.b.put(x + 1, s.y + 1, z - 1, Blocks.DAMAGED_ANVIL.defaultBlockState().setValue(net.minecraft.world.level.block.AnvilBlock.FACING, Direction.EAST));
+        s.b.put(x - 3, s.y + 1, z + 1, block("blood_chest").setValue(BloodChestBlock.FACING, Direction.EAST), "darktorch:blood_chest", t -> {
+            t.putString("LootTable", "darktorch:chests/gevurah_forge");
+            t.putLong("LootTableSeed", s.i.hash());
+        });
     }
 
     // ---- Chesed ----

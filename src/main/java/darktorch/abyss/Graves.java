@@ -183,7 +183,7 @@ public final class Graves extends SavedData {
         int slab = AbyssRules.slab(p);
         buried.put(best, new Buried(best, p.getGameProfile().name(), slab == AbyssMap.KETER ? "keter" : slab == AbyssMap.CHOKMAH ? "chokmah" : "binah", ResolvableProfile.createResolved(p.getGameProfile()), false));
         setDirty();
-        if (level.isLoaded(best)) fill(level, best);
+        if (AbyssRules.ready(level, best)) fill(level, best);
     }
 
     /** Fills in the graves of a chunk whose dead arrived while it was away. */
@@ -191,7 +191,7 @@ public final class Graves extends SavedData {
         if (Slabs.slabAt(chunk.getMinBlockX(), chunk.getMinBlockZ()) != AbyssMap.BINAH) return;
         for (BlockPos stone : of(level).buried.keySet())
             if (stone.getX() >> 4 == chunk.x() && stone.getZ() >> 4 == chunk.z()) level.getServer().schedule(level.getServer().wrapRunnable(() -> {
-                if (level.isLoaded(stone)) fill(level, stone);
+                if (AbyssRules.ready(level, stone)) fill(level, stone);
             }));
     }
 

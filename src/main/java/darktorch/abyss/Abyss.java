@@ -58,6 +58,8 @@ public final class Abyss {
         darktorch.abyss.mob.ChokmahMobs.register(modBus);
         darktorch.abyss.mob.BinahMobs.register(modBus);
         darktorch.abyss.mob.ChesedMobs.register(modBus);
+        darktorch.abyss.mob.GevurahMobs.register(modBus);
+        Gevurah.EFFECTS.register(modBus);
         ChesedStorms.EFFECTS.register(modBus);
         AbyssBlocks.register(modBus);
         modBus.addListener(AbyssNet::payloads);
@@ -68,6 +70,12 @@ public final class Abyss {
         gameBus.addListener(GateBlock::use);
         gameBus.addListener(ChesedStorms::mercy);
         gameBus.addListener(ChesedStorms::exploded);
+        gameBus.addListener(Gevurah::exploded);
+        gameBus.addListener(Gevurah::hit);
+        gameBus.addListener(Gevurah::burnt);
+        gameBus.addListener(Gevurah::died);
+        gameBus.addListener(Gevurah::drops);
+        gameBus.addListener(Gevurah::experience);
         gameBus.addListener((net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) -> Graves.died(e.getEntity()));
         gameBus.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Load e) -> {
             if (e.getLevel() instanceof ServerLevel level && level.dimension() == LEVEL) Graves.loaded(level, e.getChunk().getPos());

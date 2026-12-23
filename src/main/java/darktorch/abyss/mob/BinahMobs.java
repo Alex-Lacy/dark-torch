@@ -2,6 +2,7 @@ package darktorch.abyss.mob;
 
 import darktorch.DarkTorchMod;
 import darktorch.abyss.AbyssBlocks;
+import darktorch.abyss.AbyssRules;
 import darktorch.abyss.HeavyWater;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -91,7 +92,7 @@ public final class BinahMobs {
         if (k < 22) return SHROUD.get().spawn(level, at.above(14), EntitySpawnReason.NATURAL) != null;
         if (k < 48) return SKELETON.get().spawn(level, at, EntitySpawnReason.NATURAL) != null;
         boolean shore = false;
-        for (BlockPos p : BlockPos.betweenClosed(at.offset(-6, -5, -6), at.offset(6, 0, 6))) if (level.isLoaded(p) && level.getFluidState(p).getFluidType() == HeavyWater.TYPE.get()) shore = true;
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-6, -5, -6), at.offset(6, 0, 6))) if (AbyssRules.ready(level, p) && level.getFluidState(p).getFluidType() == HeavyWater.TYPE.get()) shore = true;
         EntityType<ShroudedZombie> type = (shore ? DROWNED : ZOMBIE).get();
         for (int i = 0, n = Math.min(room, 1 + r.nextInt(2)); i < n; i++) type.spawn(level, at, EntitySpawnReason.NATURAL);
         return true;

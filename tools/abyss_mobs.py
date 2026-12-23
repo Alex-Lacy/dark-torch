@@ -27,6 +27,22 @@ DROWNED = [(24, 32, 46), (48, 62, 82), (78, 96, 118), (116, 137, 158), (172, 192
 RAINED = {'rain_zombie': 'zombie/zombie', 'rain_zombie_baby': 'zombie/zombie_baby', 'rain_skeleton': 'skeleton/skeleton', 'rain_stray': 'skeleton/stray', 'rain_spider': 'spider/spider', 'rain_creeper': 'creeper/creeper'}
 
 
+# Gevurah's: burnt dark, with the red of the stone in it, and a brand on the chest that never went out.
+SCORCHED = [(20, 13, 13), (42, 25, 23), (70, 40, 35), (104, 62, 52), (150, 98, 82)]
+BURNT = {'war_husk': 'zombie/husk', 'war_husk_baby': 'zombie/husk_baby', 'war_creeper': 'creeper/creeper', 'wither_archer': 'skeleton/wither_skeleton'}
+BRAND = ('#..#..#.', '.#.##.#.', '..####..', '...##...', '..#..#..', '...##...')
+
+
+def brand():
+    """The mark, over the front of the body: 8 wide from (20, 20) on every one of these skins."""
+    im = Image.new('RGBA', (64, 64))
+    for y, row in enumerate(BRAND):
+        for x, ch in enumerate(row):
+            if ch == '#':
+                im.putpixel((20 + x, 22 + y), (255, 122, 44, 255) if 2 <= x <= 5 and 1 <= y <= 3 else (214, 48, 22, 255))
+    return im
+
+
 def soaked(skin, seed):
     """Runs of water down a skin: a bright drop with a darker wet streak above it."""
     r, out = random.Random(seed), skin.copy()
@@ -105,3 +121,11 @@ def build(b, src):
         if raw is None:
             raise SystemExit(f'missing vanilla skin {path}')
         b.write(f'assets/{NS}/textures/entity/chesed/{name}.png', png(soaked(grey(Image.open(io.BytesIO(raw)).convert('RGBA'), name, DROWNED), zlib.crc32(name.encode()))))
+    for name, path in BURNT.items():
+        raw = src.read(f'assets/minecraft/textures/entity/{path}.png')
+        if raw is None:
+            raise SystemExit(f'missing vanilla skin {path}')
+        skin = grey(Image.open(io.BytesIO(raw)).convert('RGBA'), name, SCORCHED)
+        b.write(f'assets/{NS}/textures/entity/gevurah/{name}.png', png(skin))
+        if 'baby' not in name:
+            b.write(f'assets/{NS}/textures/entity/gevurah/{name}_brand.png', png(brand().crop((0, 0, *skin.size))))

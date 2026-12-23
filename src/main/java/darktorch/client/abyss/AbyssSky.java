@@ -97,6 +97,11 @@ public final class AbyssSky {
             ChesedSky.weather(event, map, v, time, veil);
             return;
         }
+        if (slab == AbyssMap.GEVURAH) {
+            look(map, slab, v);
+            GevurahSky.air(event, map, v, time, veil);
+            return;
+        }
         if (slab != AbyssMap.CHOKMAH) return;
         look(map, slab, v);
         event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), SOLID, (pose, out) -> {

@@ -4,6 +4,7 @@
   "darktorch:crownstone_slab",
   "darktorch:crownwood_slab",
   "darktorch:ebonwood_slab",
+  "darktorch:emberwood_slab",
   "darktorch:halo_stone_slab",
   "darktorch:marahstone_slab",
   "darktorch:mercystone_brick_slab",
@@ -16,6 +17,8 @@
   "darktorch:sagestone_brick_slab",
   "darktorch:sagestone_slab",
   "darktorch:starwood_slab",
-  "darktorch:wheelwork_slab"
+  "darktorch:wheelwork_slab",
+  "darktorch:wrathstone_brick_slab",
+  "darktorch:wrathstone_slab"
  ]
 }

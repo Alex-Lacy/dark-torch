@@ -1,0 +1,18 @@
+{
+ "variants": {
+  "axis=x,tip=false": {
+   "model": "darktorch:block/abyss/blade"
+  },
+  "axis=x,tip=true": {
+   "model": "darktorch:block/abyss/blade_tip"
+  },
+  "axis=z,tip=false": {
+   "model": "darktorch:block/abyss/blade",
+   "y": 90
+  },
+  "axis=z,tip=true": {
+   "model": "darktorch:block/abyss/blade_tip",
+   "y": 90
+  }
+ }
+}

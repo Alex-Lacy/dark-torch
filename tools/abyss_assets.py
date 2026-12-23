@@ -608,6 +608,60 @@ for mob, base in (('rain_zombie', 'zombie'), ('rain_skeleton', 'skeleton'), ('ra
                  SHARD({'type': 'minecraft:all_of', 'terms': [{'type': 'minecraft:killed_by_player'}, CHANCE(0.25), {'type': 'minecraft:entity_properties', 'entity': 'this', 'predicate': {'minecraft:nbt': '{Charged:1b}'}}]}, 1, 1)]
     write(D / f'loot_table/entities/{mob}.json', {'type': 'minecraft:entity', 'random_sequence': f'{NS}entities/{mob}', 'pools': pools})
 
+# ---- Gevurah ----
+
+for b in ('wrathstone', 'polished_wrathstone', 'wrathstone_bricks'):
+    cube(b, tool=pickaxe)
+shaped('polished_wrathstone', NS + 'polished_wrathstone', 4, ['##', '##'], {'#': NS + 'wrathstone'})
+shaped('wrathstone_bricks', NS + 'wrathstone_bricks', 4, ['##', '##'], {'#': NS + 'polished_wrathstone'})
+cut('wrathstone', 'polished_wrathstone')
+cut('wrathstone', 'wrathstone_bricks')
+cut('polished_wrathstone', 'wrathstone_bricks')
+family('wrathstone', 'wrathstone', pickaxe)
+family('wrathstone_brick', 'wrathstone_bricks', pickaxe, sources=('wrathstone',))
+cube('cinders', tool=shovel)
+cube('slag', tool=shovel)
+cube('brimstone', glow='brimstone_glow', tool=pickaxe)
+column('emberwood_log', 'emberwood_log', 'emberwood_log_top', glow='emberwood_log_glow', tool=axe)
+column('stripped_emberwood_log', 'stripped_emberwood_log', 'stripped_emberwood_log_top', tool=axe)
+tag('block/logs', NS + 'stripped_emberwood_log')
+write(D / 'tags/item/emberwood_logs.json', {'values': [NS + 'emberwood_log', NS + 'stripped_emberwood_log']})
+wood('emberwood')
+
+
+def slip(x0, y0, x1, y1):
+    """A piece of a blade, two pixels thick, with its texture where it would be on a whole one."""
+    faces = {f: {'uv': [x0, 16 - y1, x1, 16 - y0], 'texture': '#blade'} for f in ('north', 'south')}
+    faces |= {f: {'uv': [0, 16 - y1, 2, 16 - y0], 'texture': '#blade'} for f in ('west', 'east')} | {f: {'uv': [x0, 0, x1, 2], 'texture': '#blade'} for f in ('up', 'down')}
+    return {'from': [x0, y0, 7], 'to': [x1, y1, 9], 'faces': faces}
+
+
+for b in ('blade', 'quartz_blade'):
+    tex = {'textures': {'particle': TEX + b, 'blade': TEX + b}}
+    whole = model(b, {'parent': MC + 'block', **tex, 'elements': [slip(0, 0, 16, 16)]})
+    point = model(b + '_tip', {'parent': MC + 'block', **tex, 'elements': [slip(k, k * 2 - (2 if k else 0), 16 - k, k * 2 + 2 if k < 7 else 16) for k in range(8)]})
+    state(b, {'variants': {f'axis={a},tip={t}': {'model': m, **({'y': 90} if a == 'z' else {})} for a in 'xz' for t, m in (('false', whole), ('true', point))}})
+    item(b, point)
+    named(b, pickaxe)
+drops('blade', {'type': 'minecraft:item', 'name': 'minecraft:iron_nugget', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 0, 'max': 2}}})
+drops('quartz_blade', {'type': 'minecraft:item', 'name': 'minecraft:quartz', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 1, 'max': 3}}})
+side = {f: {'uv': [1, 5, 15, 16], 'texture': '#front' if f == 'north' else '#side'} for f in ('north', 'south', 'west', 'east')}
+m = model('blood_chest', {'parent': MC + 'block', 'textures': {'particle': TEX + 'blood_chest_side', 'side': TEX + 'blood_chest_side', 'front': TEX + 'blood_chest_front', 'top': TEX + 'blood_chest_top', 'spike': TEX + 'blood_spike'}, 'elements': [
+    {'from': [1, 0, 1], 'to': [15, 11, 15], 'faces': side | {f: {'uv': [1, 1, 15, 15], 'texture': '#top' if f == 'up' else '#side'} for f in ('up', 'down')}}] +
+    [{'from': [8 - w, lo, 8 - w], 'to': [8 + w, hi, 8 + w], 'faces': {f: {'uv': [8 - w, 16 - hi, 8 + w, 16 - lo], 'texture': '#spike'} for f in FACES if f != 'down'}} for w, lo, hi in ((1.5, 11, 12.5), (1, 12.5, 14.5), (0.5, 14.5, 16))]})
+state('blood_chest', {'variants': {f'facing={f}': {'model': m, **({'y': y} if y else {})} for f, y in SIDES}})
+item('blood_chest', m)
+named('blood_chest')
+names |= {'biome.darktorch.gevurah': 'Gevurah, the Furnace', 'relic.darktorch.floor.gevurah': 'Gevurah', 'effect.darktorch.open_wounds': 'Open Wounds', 'effect.darktorch.wrath': 'Wrath', 'entity.darktorch.golachab': 'Golachab',
+          'message.darktorch.blood.look': 'Place your hand on the spike.', 'message.darktorch.blood.too_little': 'You have too little left to give.', 'message.darktorch.gevurah.boils': 'The water has boiled away.',
+          'message.darktorch.gevurah.golachab': 'That one is getting up again.',
+          'advancement.darktorch.furnace': 'The Furnace', 'advancement.darktorch.furnace.description': 'Reach the floor where wounds stay open'}
+for mob, base in (('war_husk', 'husk'), ('war_creeper', 'creeper'), ('wither_archer', 'wither_skeleton')):
+    names[f'entity.darktorch.{mob}'] = title(mob)
+    names[f'item.darktorch.{mob}_spawn_egg'] = title(mob) + ' Spawn Egg'
+    item(mob + '_spawn_egg', f'minecraft:item/{base}_spawn_egg')
+    write(D / f'loot_table/entities/{mob}.json', {'type': 'minecraft:entity', 'random_sequence': f'{NS}entities/{mob}', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:loot_table', 'value': f'minecraft:entities/{base}'}]}]})
+
 EPITAPHS = ['Gone down.', 'She said she would be back by supper.', 'Here lies the lamp-bearer. The lamp was not found.', 'He counted the stars and lost count.', 'Rest. It is allowed here.',
             'A mother. A daughter. A mother.', 'He asked what was at the bottom.', 'Two coins, paid.', 'Nobody knew his name, so we gave him this stone instead.', 'Loved. Late, but loved.',
             'She went ahead to look.', 'The rope was long enough. The knot was not.', 'He would not take the wings off.', 'Do not wake him. He walked a long way.', 'Remembered by the one who cut this.',
@@ -786,6 +840,13 @@ chest('chesed_hospice', pool((2, 4), *HEAL, loot('minecraft:golden_apple', 5, 1,
 chest('chesed_camp', pool((2, 4), loot('minecraft:bread', 5, 2, 5), loot('minecraft:honey_bottle', 3, 1, 3), loot('minecraft:cooked_cod', 4, 1, 4), HEAL[0]), pool((1, 3), loot('minecraft:arrow', 5, 6, 16), loot('minecraft:copper_ingot', 4, 2, 7), loot('minecraft:lightning_rod', 2)),
       pool(1, loot(NS + 'chashmal_shard', 4, 1, 4), STORM, loot(NS + 'grey_owls_pinion', 2, 1, 2), {**NOTHING, 'weight': 5}))
 chest('chesed_camp_barrel', pool((1, 3), loot(NS + 'mercywood_planks', 4, 4, 12), loot('minecraft:string', 3, 1, 4), loot('minecraft:copper_ingot', 3, 1, 4), loot('minecraft:glass_bottle', 2, 1, 2)))
+# Gevurah's give what fire and iron give. The forge's you pay for.
+FIRE = {**WET, 'modifier': {'type': 'minecraft:enchant_randomly', 'options': ['minecraft:' + e for e in ('fire_aspect', 'flame', 'fire_protection', 'sharpness', 'power', 'unbreaking', 'mending', 'thorns')]}}
+chest('gevurah_forge', pool((4, 6), loot('minecraft:iron_ingot', 6, 4, 12), loot('minecraft:gold_ingot', 4, 3, 9), loot('minecraft:quartz', 4, 6, 18), loot('minecraft:blaze_rod', 3, 1, 4), loot('minecraft:iron_chain', 3, 3, 8), loot('minecraft:diamond', 3, 1, 4), loot('minecraft:magma_cream', 2, 1, 4)),
+      pool(1, loot('minecraft:golden_apple', 5, 1, 2), HEAL[0]), pool(1, FIRE, {**NOTHING, 'weight': 2}), pool(1, loot('minecraft:netherite_scrap', 3, 1, 2), loot('minecraft:netherite_upgrade_smithing_template', 1), {**NOTHING, 'weight': 8}))
+chest('gevurah_camp', pool((2, 4), loot('minecraft:bread', 5, 2, 5), loot('minecraft:cooked_porkchop', 4, 1, 4), loot('minecraft:golden_carrot', 2, 1, 4)), pool(1, HEAL[0], loot('minecraft:golden_apple', 3)), pool((1, 3), loot('minecraft:arrow', 5, 6, 16), loot('minecraft:iron_ingot', 4, 2, 6), loot('minecraft:iron_chain', 3, 1, 4)),
+      pool(1, {'type': 'minecraft:item', 'name': 'minecraft:potion', 'weight': 3, 'modifier': {'type': 'minecraft:set_potion', 'id': 'minecraft:fire_resistance'}}, FIRE, loot(NS + 'grey_owls_pinion', 2, 1, 2), {**NOTHING, 'weight': 4}))
+chest('gevurah_camp_barrel', pool((1, 3), loot(NS + 'emberwood_planks', 4, 4, 12), loot('minecraft:string', 3, 1, 4), loot('minecraft:coal', 3, 1, 6), loot('minecraft:iron_nugget', 3, 3, 12)))
 names |= {'itemGroup.darktorch.abyss': 'Dark Torch: the Abyss', 'biome.darktorch.keter': 'Keter, the Broken Crown', 'biome.darktorch.chokmah': 'Chokmah, the Scattered Stars', 'biome.darktorch.binah': 'Binah, the Black Sea', 'relic.darktorch.floor.binah': 'Binah',
           'advancement.darktorch.black_sea': 'The Black Sea', 'advancement.darktorch.black_sea.description': 'Fall through the second veil, to where the dead are',
           'message.darktorch.abyss.going_home': 'The ring is lifting you home.',
@@ -806,7 +867,7 @@ print(len(names), 'names,', len(pickaxe) + len(shovel) + len(axe), 'minable bloc
 # ---- Reaching each floor ----
 
 above = 'wheels_within_wheels'
-for floor, icon in (('broken_crown', 'halo_stone'), ('scattered_stars', 'starry_sagestone'), ('black_sea', 'headstone'), ('unknowing', 'veilbark'), ('drowned_mercy', 'chashmal_shard')):
+for floor, icon in (('broken_crown', 'halo_stone'), ('scattered_stars', 'starry_sagestone'), ('black_sea', 'headstone'), ('unknowing', 'veilbark'), ('drowned_mercy', 'chashmal_shard'), ('furnace', 'brimstone')):
     write(D / f'advancement/{floor}.json', {'parent': NS + above, 'display': {'icon': {'id': NS + icon}, 'title': {'translate': 'advancement.darktorch.' + floor},
           'description': {'translate': 'advancement.darktorch.' + floor + '.description'}, 'frame': 'task', 'show_toast': True, 'announce_to_chat': True, 'hidden': True},
           'criteria': {'reached': {'trigger': 'minecraft:impossible'}}})
