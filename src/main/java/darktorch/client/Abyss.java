@@ -88,7 +88,71 @@ public final class Abyss {
         return KEEP_ALL;
     }
 
+    /** The least of a face's colour the sun paint leaves, however dark: about what Minecraft shows with no light at all. */
+    private static final float SUN_FLOOR = 0.08f;
+
+    /**
+     * How much of its colour a corner of a block face keeps while a shader pack is on (1 away from darkness). Darkness
+     * takes light levels away, but packs add sunlight from their own shadow map, which knows nothing of light levels, so
+     * dark places in the sun would hardly darken. There the face itself is painted down too, to about how dark its light
+     * level looks without a pack. Out of the sky's reach the light levels do it all, and this leaves the face alone.
+     *
+     * @param x the corner within the block (0 to 1), as are y and z
+     */
+    public static float sunKeep(BlockState state, BlockPos pos, net.minecraft.core.Direction face, float x, float y, float z) {
+        DarknessField field = DarknessField.client();
+        if (field == null || field.isEmpty() || !Shaders.on()) return 1f;
+        // Lanterns glow, and so do dark blocks' own flames and rims.
+        if (state.getLightEmission() > 0 || Absorption.of(state) > 0 || state.getBlock() instanceof darktorch.block.MicroSunBlock) return 1f;
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        if (level == null) return 1f;
+        if (face == null) return sunKeep(level, field, pos);
+        // Eased across the face like smooth lighting: the mean of the four cells that meet at this corner in front of it.
+        BlockPos front = pos.relative(face);
+        var axis = face.getAxis();
+        int dx = axis == net.minecraft.core.Direction.Axis.X ? 0 : x < 0.5f ? -1 : 1;
+        int dy = axis == net.minecraft.core.Direction.Axis.Y ? 0 : y < 0.5f ? -1 : 1;
+        int dz = axis == net.minecraft.core.Direction.Axis.Z ? 0 : z < 0.5f ? -1 : 1;
+        BlockPos a = axis == net.minecraft.core.Direction.Axis.X ? front.offset(0, dy, 0) : front.offset(dx, 0, 0);
+        BlockPos b = axis == net.minecraft.core.Direction.Axis.Z ? front.offset(0, dy, 0) : front.offset(0, 0, dz);
+        float own = sunKeep(level, field, front), sum = own;
+        for (BlockPos p : new BlockPos[] {a, b, front.offset(dx, dy, dz)})
+            sum += level.getBlockState(p).canOcclude() ? own : sunKeep(level, field, p);
+        return sum / 4;
+    }
+
+    private static float sunKeep(net.minecraft.client.multiplayer.ClientLevel level, DarknessField field, BlockPos pos) {
+        if (field.at(pos) == 0) return 1f;
+        if (immune >= 1 && field.inAbyssalRange(pos)) return 1f;
+        int open = openSky(level, pos);
+        int left = Math.max(level.getBrightness(net.minecraft.world.level.LightLayer.SKY, pos), level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, pos));
+        // The square root, because the pack still dims its own share of the light by the level.
+        return left >= open ? 1f : Math.max(SUN_FLOOR, (float) Math.sqrt(shown(left) / shown(open)));
+    }
+
+    /** The sky light at a position before darkness takes its share. */
+    private static int openSky(net.minecraft.client.multiplayer.ClientLevel level, BlockPos pos) {
+        var sky = level.getLightEngine().getLayerListener(net.minecraft.world.level.LightLayer.SKY);
+        int y = pos.getY();
+        // A section with no light stored takes it from the bottom of the next one up that has some; above them all is open sky.
+        for (int sy = y >> 4; sy <= level.getMaxSectionY() + 1; sy++, y = sy << 4) {
+            var stored = sky.getDataLayerData(net.minecraft.core.SectionPos.of(pos.getX() >> 4, sy, pos.getZ() >> 4));
+            if (stored != null) return stored.get(pos.getX() & 15, y & 15, pos.getZ() & 15);
+        }
+        return level.dimensionType().hasSkyLight() ? 15 : 0;
+    }
+
+    /** How bright Minecraft shows a light level (0 to 1). */
+    private static float shown(int light) {
+        float f = light / 15f;
+        return f / (4 - 3 * f);
+    }
+
     /** Scales the colour channels of a packed colour with alpha in the top byte, leaving alpha alone. */
+    public static int scale(int colour, float keep) {
+        return keep >= 1f ? colour : scale(colour, new float[] {keep, keep, keep});
+    }
+
     public static int scale(int colour, float[] keep) {
         if (keep == KEEP_ALL) return colour;
         int a = Math.round(((colour >> 16) & 255) * keep[0]), b = Math.round(((colour >> 8) & 255) * keep[1]), c = Math.round((colour & 255) * keep[2]);
