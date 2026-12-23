@@ -2,6 +2,10 @@
   "values": [
     "minecraft:glow_berries",
     "minecraft:amethyst_shard",
-    "minecraft:glowstone_dust"
+    "minecraft:glowstone_dust",
+    "minecraft:sweet_berries",
+    "minecraft:cookie",
+    "minecraft:bread",
+    "minecraft:apple"
   ]
 }

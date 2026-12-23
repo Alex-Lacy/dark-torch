@@ -825,7 +825,7 @@ public final class Eleventh extends Mob implements OwnableEntity {
         if (doing == Doing.HATCH || doing == Doing.BURST || doing == Doing.FADE) return;
         long now = level.getGameTime();
         Mob near = hunter(level, p, SENSES);
-        if (near != null && p.getHealth() <= 6 && now >= mind.flashAt && near.distanceToSqr(p) <= BURST_REACH * BURST_REACH) {
+        if (near != null && p.getHealth() <= 8 && now >= mind.flashAt && near.distanceToSqr(p) <= BURST_REACH * BURST_REACH) {
             burst(level, p);
             return;
         }
@@ -1573,6 +1573,14 @@ public final class Eleventh extends Mob implements OwnableEntity {
             // Cross, not deaf: it lets you know it heard.
             think(Bubble.ANGER, 30);
             say(Voice.CROSS, 0.5f);
+            tell("cross", called());
+            return;
+        }
+        if (w.contains(Hearing.Word.FEEL) && h.want() == null && (mine || named)) {
+            boolean fond = mind.friendship(id, owner) >= 20;
+            think(tiredness > 1200 ? Bubble.SLEEP : fond ? Bubble.HEART : Bubble.NOTE, 50);
+            feel(tiredness > 1200 ? Mood.SLEEPY : Mood.HAPPY, 50);
+            say(tiredness > 1200 ? Voice.SLEEPY : Voice.HAPPY);
             return;
         }
         if (w.contains(Hearing.Word.THINGS) && h.want() == null && mine && (h.asked() || named)) {
@@ -1899,10 +1907,18 @@ public final class Eleventh extends Mob implements OwnableEntity {
         return super.skipAttackInteraction(by);
     }
 
-    /** While something is after its owner it is never in the way of their aim. */
+    /**
+     * It is never in the way of anybody's aim: not while something hunts its owner, not right up against your face, and not
+     * while you hold a tool, a weapon or a block. An empty hand, a treat or a name tag is what reaches it.
+     */
     @Override
     public boolean isPickable() {
-        return act() != Act.GUARD && super.isPickable();
+        if (act() == Act.GUARD || !super.isPickable()) return false;
+        if (level().isClientSide()) for (Player q : level().players()) if (q.isLocalPlayer()) {
+            ItemStack held = q.getMainHandItem();
+            return (held.isEmpty() || held.is(Companion.TREATS) || held.is(Items.NAME_TAG)) && getBoundingBox().getCenter().distanceToSqr(q.getEyePosition()) > 1.7 * 1.7;
+        }
+        return true;
     }
 
     @Override

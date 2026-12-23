@@ -95,5 +95,8 @@
   "message.darktorch.eleventh.eleven": "%s counted eleven. It's the eleventh.",
   "message.darktorch.eleventh.beads": "%s has %s of 10 gold beads. Pats, treats, kind words and working side by side light the next.",
   "message.darktorch.eleventh.unknown.fight": "%s doesn't know how to fight. Beat three monsters where it can see.",
-  "subtitles.darktorch.eleventh.alarm": "Little one screams a warning"
+  "subtitles.darktorch.eleventh.alarm": "Little one screams a warning",
+  "message.darktorch.eleventh.cross": "%s is cross with you. Say sorry, or hold out an empty hand and pat it.",
+  "message.darktorch.eleventh.crack.1": "The clay cracks. Something inside knocks back.",
+  "message.darktorch.eleventh.crack.2": "One more knock and it's out."
 }

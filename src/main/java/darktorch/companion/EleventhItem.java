@@ -100,6 +100,7 @@ public final class EleventhItem extends RelicItem implements RelicItem.Power {
             sound(level, owner, Voice.CRACK, 0.9f + 0.1f * cracks);
             sound(level, owner, cracks == 1 ? Voice.KNOCK : Voice.CURIOUS, 1f);
             if (cracks == 2) level.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 4, 0.05, 0.05, 0.05, 0.02);
+            owner.sendSystemMessage(Component.translatable("message.darktorch.eleventh.crack." + cracks), true);
             stack.set(Companion.SEALED.get(), new Sealed(cracks, sealed.silentUntil(), sealed.before()));
             owner.getCooldowns().addCooldown(stack, 24);
             return InteractionResult.SUCCESS;

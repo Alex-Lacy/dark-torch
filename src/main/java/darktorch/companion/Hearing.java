@@ -21,7 +21,7 @@ import net.minecraft.world.level.block.state.BlockState;
 final class Hearing {
     private Hearing() {}
 
-    enum Word { COME, STAY, STOP, GOOD, SORRY, BAD, DANCE, SLEEP, LOOK, PLAY, HELLO, ATTACK, SKILLS, THINGS, HUNGRY, SING }
+    enum Word { COME, STAY, STOP, GOOD, SORRY, BAD, DANCE, SLEEP, LOOK, PLAY, HELLO, ATTACK, SKILLS, THINGS, HUNGRY, SING, FEEL }
 
     /** A thing somebody wants: the skill that gets it (null if none does), what to look for, and its picture. */
     record Want(Skill skill, Predicate<BlockState> blocks, Item picture) {}
@@ -48,6 +48,7 @@ final class Hearing {
         words(Word.SORRY, "sorry", "apologise", "apologize");
         words(Word.BAD, "bad", "stupid", "dumb", "useless", "annoying", "idiot", "ugly", "hate");
         words(Word.DANCE, "dance", "party", "spin", "trick");
+        words(Word.FEEL, "feel", "feeling", "ok", "okay");
         words(Word.SING, "sing", "song", "hum");
         words(Word.SLEEP, "sleep", "nap", "bed", "goodnight");
         words(Word.HELLO, "hello", "hi", "hey", "hiya", "yo", "morning");
