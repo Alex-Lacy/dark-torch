@@ -352,7 +352,7 @@ public class GraveWardenModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(30, 150).addBox(-1.5F, -39F, -1.5F, 3F, 2F, 3F)
                 .texOffs(30, 150).addBox(-1.5F, -10F, -1.5F, 3F, 2F, 3F)
                 .texOffs(30, 150).addBox(-1.5F, 5.2F, -1.5F, 3F, 2F, 3F),
-                PartPose.offsetAndRotation(14.33042F, 11.78302F, -1.34534F, 0.30188F, -1.95744F, -0.4349F));
+                PartPose.offsetAndRotation(14.71176F, 14.23782F, -1.62562F, 0.30188F, -1.95744F, -0.4349F));
 
         scythe.addOrReplaceChild("blade", CubeListBuilder.create()
                 .texOffs(48, 93).addBox(-2F, -3F, -4F, 4F, 7F, 7F)
