@@ -8,6 +8,7 @@ import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import darktorch.DarkTorchMod;
+import darktorch.client.Shaders;
 import darktorch.abyss.Abyss;
 import darktorch.abyss.Slabs;
 import darktorch.relic.RelicNet;
@@ -17,8 +18,6 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -39,12 +38,12 @@ public final class RelicSight {
     private RelicSight() {}
 
     /** Light laid over everything, walls and all. */
-    private static final RenderPipeline OVER_PIPELINE = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET).withLocation(DarkTorchMod.id("pipeline/relic_over"))
-            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT)).withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false)).withCull(false).build();
-    private static final RenderType OVER = RenderType.create("darktorch_relic_over", RenderSetup.builder(OVER_PIPELINE).createRenderSetup());
-    private static final RenderPipeline GLOW_PIPELINE = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET).withLocation(DarkTorchMod.id("pipeline/relic_glow"))
-            .withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING)).withCull(false).build();
-    private static final RenderType GLOW = RenderType.create("darktorch_relic_glow", RenderSetup.builder(GLOW_PIPELINE).createRenderSetup());
+    private static final RenderPipeline OVER_PIPELINE = Shaders.plain("relic_over")
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT)).withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false)).build();
+    private static final RenderType OVER = Shaders.type("darktorch_relic_over", OVER_PIPELINE);
+    private static final RenderPipeline GLOW_PIPELINE = Shaders.plain("relic_glow")
+            .withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING)).build();
+    private static final RenderType GLOW = Shaders.type("darktorch_relic_glow", GLOW_PIPELINE);
 
     private record Flare(Vec3 at, int kind, double from) {}
 
@@ -56,6 +55,7 @@ public final class RelicSight {
     public static void pipelines(RegisterRenderPipelinesEvent event) {
         event.registerPipeline(OVER_PIPELINE);
         event.registerPipeline(GLOW_PIPELINE);
+        Shaders.glowing(OVER_PIPELINE, GLOW_PIPELINE);
     }
 
     @SubscribeEvent
@@ -285,7 +285,7 @@ public final class RelicSight {
     }
 
     private static void vertex(PoseStack.Pose pose, VertexConsumer out, Vec3 p, int colour) {
-        out.addVertex(pose, (float) p.x, (float) p.y, (float) p.z).setColor(colour);
+        Shaders.finish(out.addVertex(pose, (float) p.x, (float) p.y, (float) p.z).setColor(colour));
     }
 
     // ---- How far ----

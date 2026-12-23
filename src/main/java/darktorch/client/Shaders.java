@@ -1,25 +1,31 @@
 package darktorch.client;
 
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import darktorch.DarkTorchMod;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
+import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.SubmitNodeCollection;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.feature.CustomFeatureRenderer;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 
 /** Draws the mod's glowing shapes so that they look the same with and without an Iris shader pack. */
-final class Shaders {
+public final class Shaders {
     private Shaders() {}
 
-    static final Identifier WHITE = DarkTorchMod.id("textures/entity/abaddon/white.png");
+    public static final Identifier WHITE = DarkTorchMod.id("textures/entity/abaddon/white.png");
 
     /** Iris's "is a pack in use" check, or null without Iris (the mod doesn't compile against it). */
     private static final MethodHandle PACK_IN_USE = find();
@@ -36,7 +42,7 @@ final class Shaders {
     }
 
     /** Whether a shader pack is on. Safe from any thread. */
-    static boolean on() {
+    public static boolean on() {
         if (PACK_IN_USE == null) return false;
         try {
             return (boolean) PACK_IN_USE.invokeExact();
@@ -80,10 +86,44 @@ final class Shaders {
         if (!on()) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(texture), shape);
     }
 
+    /**
+     * Starts a pipeline of the mod's own for plain coloured, full-bright quads. Iris skips a pipeline it doesn't know, so
+     * hand the finished one to {@link #glowing}. It is given a plain white texture to read, which the packs' glowing
+     * program needs and Minecraft's own ignores; end each vertex with {@link #finish}.
+     */
+    public static RenderPipeline.Builder plain(String name) {
+        return RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET).withLocation(DarkTorchMod.id("pipeline/" + name))
+                .withBindGroupLayout(BindGroupLayouts.SAMPLER0).withVertexBinding(0, DefaultVertexFormat.ENTITY).withCull(false);
+    }
+
+    /** The render type for a pipeline from {@link #plain}. */
+    public static RenderType type(String name, RenderPipeline pipeline) {
+        return RenderType.create(name, RenderSetup.builder(pipeline).withTexture("Sampler0", WHITE).createRenderSetup());
+    }
+
+    /** Has packs draw these pipelines as they draw glowing eyes: unlit, in their own colours. Call it once for each. */
+    public static void glowing(RenderPipeline... pipelines) {
+        try {
+            Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi"), program = Class.forName("net.irisshaders.iris.api.v0.IrisProgram");
+            Object iris = api.getMethod("getInstance").invoke(null), eyes = program.getField("EMISSIVE_ENTITIES").get(null);
+            var assign = api.getMethod("assignPipeline", RenderPipeline.class, program);
+            for (RenderPipeline p : pipelines) assign.invoke(iris, p, eyes);
+        } catch (ClassNotFoundException e) {
+            // No Iris, no packs.
+        } catch (ReflectiveOperationException | LinkageError e) {
+            DarkTorchMod.LOGGER.warn("Some of Dark Torch's glows won't show under shader packs", e);
+        }
+    }
+
+    /** Fills in what a vertex needs besides its place and colour, for {@link #plain} pipelines. */
+    public static void finish(VertexConsumer out) {
+        out.setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(0, 1, 0);
+    }
+
     /** Fills in the rest of an eye vertex (plain white texture, full light) once its colour is set. */
     private record EyeVertices(VertexConsumer out) implements VertexConsumer {
         private EyeVertices finish() {
-            out.setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(0, 1, 0);
+            Shaders.finish(out);
             return this;
         }
 
