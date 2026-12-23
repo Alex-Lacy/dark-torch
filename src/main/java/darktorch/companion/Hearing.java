@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -68,7 +69,7 @@ final class Hearing {
                 if (!path.contains("deepslate")) m.put(kind, w);
             } else if (b instanceof CropBlock) {
                 String kind = path.replace('_', ' ');
-                Want w = new Want(Skill.HARVEST, x -> x.is(b) && Work.ripe(x), b.asItem());
+                Want w = new Want(Skill.HARVEST, x -> x.is(b) && Work.ripe(x), grown(b));
                 m.put(kind, w);
                 m.put(singular(kind), w);
             }
@@ -84,6 +85,16 @@ final class Hearing {
         // Plain words that happen to be item names, and would have it perk up at every other sentence.
         for (String s : new String[] {"bow", "map", "lead", "book", "bed", "saddle", "stick", "bone", "string", "paper", "bowl", "clock", "brush"}) m.remove(s);
         return things = m;
+    }
+
+    /** The crop itself, not the seeds that a block of it counts as: wheat, a carrot, a beetroot. */
+    static Item grown(Block b) {
+        String kind = Work.path(b).replace('_', ' ');
+        for (String name : new String[] {kind, singular(kind)}) {
+            Item item = BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(name.replace(' ', '_')));
+            if (item != Items.AIR) return item;
+        }
+        return b.asItem();
     }
 
     static String singular(String w) {

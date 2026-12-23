@@ -337,8 +337,14 @@ public final class Eleventh extends Mob implements OwnableEntity {
         level().addParticle(new DustParticleOptions(nature().colour, 0.5f), getX() + (random.nextDouble() - 0.5) * 0.7, getY() + random.nextDouble() * 0.6, getZ() + (random.nextDouble() - 0.5) * 0.7, 0, 0.01, 0);
     }
 
+    private Vec3 was = Vec3.ZERO;
+
     private void steer() {
-        if (going == null) return;
+        if (going != null) steer(going);
+        was = position();
+    }
+
+    private void steer(Vec3 going) {
         Vec3 d = going.subtract(position());
         double far = d.length();
         if (far > 0.05) {
@@ -349,7 +355,8 @@ public final class Eleventh extends Mob implements OwnableEntity {
         if (ghost) {
             // Once it is slipping through a treetop to its work it keeps going until it is there.
             if (far < 0.6 || doing != Doing.JOB && level().noCollision(this) && blockedFor-- <= 0) ghost = false;
-        } else if (far > 1.2 && getDeltaMovement().length() < 0.06 || horizontalCollision && far > 1.2) {
+        } else if (far > 1.2 && position().distanceToSqr(was) < 0.05 * 0.05) {
+            // Pushing at something and getting nowhere, whichever way it is pushing.
             if (++blockedFor > 15) {
                 ghost = true;
                 blockedFor = 10;
@@ -764,7 +771,7 @@ public final class Eleventh extends Mob implements OwnableEntity {
             if (askedFor) barred();
             return;
         }
-        if (jobPicture == Items.AIR || done.skill != Skill.LIGHT) jobPicture = level.getBlockState(first).getBlock().asItem();
+        if (jobPicture == Items.AIR || done.skill != Skill.LIGHT) jobPicture = done.skill == Skill.HARVEST ? Hearing.grown(level.getBlockState(first).getBlock()) : level.getBlockState(first).getBlock().asItem();
         begin(Doing.JOB);
         job = done.found;
         jobSkill = done.skill;
@@ -1181,6 +1188,14 @@ public final class Eleventh extends Mob implements OwnableEntity {
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+        if (held.is(Items.NAME_TAG) && held.getCustomName() != null) {
+            // The tag itself refuses anything the world doesn't save, and this is kept in its vessel instead.
+            if (level().isClientSide()) return InteractionResult.SUCCESS;
+            if (!player.getUUID().equals(owner) || doing == Doing.HATCH || doing == Doing.FADE) return InteractionResult.CONSUME;
+            setCustomName(held.getCustomName());
+            held.consume(1, player);
+            return InteractionResult.SUCCESS_SERVER;
+        }
         boolean treat = held.is(Companion.TREATS);
         if (!held.isEmpty() && !treat) return InteractionResult.PASS;
         if (!(level() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
@@ -1293,6 +1308,16 @@ public final class Eleventh extends Mob implements OwnableEntity {
         return level().getGameTime() - ownerStillSince > forTicks;
     }
 
+    private @Nullable Vec3 heldAt;
+    private int heldFor;
+
+    /** Whether its owner has turned to it, close enough to touch it. A little harder to lose than to win. */
+    private boolean lookedAt(ServerPlayer p) {
+        Vec3 to = getBoundingBox().getCenter().subtract(p.getEyePosition());
+        double far = to.length();
+        return far < 4 && far > 1.7 && p.getLookAngle().dot(to) / far > (heldAt == null ? 0.94 : 0.87);
+    }
+
     private void follow(ServerLevel level, ServerPlayer p) {
         if (mind.sulking) {
             begin(Doing.SULK);
@@ -1311,9 +1336,20 @@ public final class Eleventh extends Mob implements OwnableEntity {
         double sway = Math.sin(tickCount * 0.013) * 0.5;
         going = abyss ? beside(p, 1.6, 1.0, 1.35) : beside(p, 2.3 + sway * 0.5, 1.45 + sway * 0.5, 1.3);
         speed = distanceToSqr(p) > 64 ? 0.75 : p.isSprinting() ? 0.5 : 0.32;
+        // Its place is measured from where you look, so without this it would slide away from every hand held out to it.
+        if (heldFor < 160 && still(6) && lookedAt(p)) {
+            if (heldAt == null) heldAt = position();
+            heldFor++;
+            going = heldAt.add(0, Math.sin(tickCount * 0.09) * 0.04, 0);
+        } else {
+            heldAt = null;
+            if (!lookedAt(p)) heldFor = 0;
+        }
         if (abyss) feel(Mood.HUNTED, 5);
         Vec3 ahead = p.getEyePosition().add(p.getLookAngle().scale(12));
-        looking = level.getGameTime() - struckAt < 60 || abyss || tickCount / 60 % 3 == 0 ? p.getEyePosition() : ahead;
+        // It watches where you're both going, but anything it has to show is shown to your face, and so is most of standing about.
+        boolean atYou = level.getGameTime() - struckAt < 60 || abyss || bubbleTicks > 0 || moodTicks > 0 || ticks < 60 || tickCount / 50 % 4 < (still(10) ? 3 : 1);
+        looking = atYou ? p.getEyePosition() : ahead;
         kin(level);
         if (ticks > 30 && act() != Act.NONE && act() != Act.SPIN) act(Act.NONE);
         if (ticks > 60) act(Act.NONE);
@@ -1484,7 +1520,8 @@ public final class Eleventh extends Mob implements OwnableEntity {
             return;
         }
         Vec3 to = p.position().subtract(spot).multiply(1, 0, 1).normalize();
-        going = spot.add(to.scale(1.3)).add(-to.z * 0.8, -0.1, to.x * 0.8);
+        // Across the fire from you, so you watch its face while it watches the flames.
+        going = spot.add(to.scale(-1.3)).add(-to.z * 0.5, 0.25, to.x * 0.5);
         looking = spot;
         if (ticks % 55 == 1) {
             Mind.Moment m = mind.moments.get(ticks / 55);
