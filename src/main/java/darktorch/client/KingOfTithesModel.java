@@ -3,6 +3,7 @@ package darktorch.client;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
@@ -124,32 +125,33 @@ public class KingOfTithesModel extends EntityModel<LivingEntityRenderState> {
 
         PartDefinition right_thigh = king.addOrReplaceChild("right_thigh", CubeListBuilder.create()
                 .texOffs(210, 0).addBox(-5.5F, -1F, -6.1F, 11F, 18F, 12F), // folds
-                PartPose.offset(-5.6F, 0F, 0F));
+                PartPose.offset(-6F, 0F, 0F));
 
-        PartDefinition right_hem = right_thigh.addOrReplaceChild("right_hem", CubeListBuilder.create()
-                .texOffs(12, 0).addBox(-5.45F, -2F, -7F, 11F, 23F, 14F) // shreds
+        right_thigh.addOrReplaceChild("right_hem", CubeListBuilder.create()
+                .texOffs(210, 0).addBox(-5.5F, 1F, -6F, 11F, 18F, 12F, new CubeDeformation(-2F, -0.7F, -1.4F)) // folds
+                .texOffs(12, 0).addBox(-5.45F, -2F, -7F, 11F, 23F, 14F, new CubeDeformation(-1.2F, 0F, -0.6F)) // shreds
                 .texOffs(76, 146).addBox(-4F, 18F, -8F, 8F, 8F, 12F), // boot
                 PartPose.offset(0F, 15F, 0F));
 
-        right_hem.addOrReplaceChild("right_bank", CubeListBuilder.create()
-                .texOffs(60, 47).addBox(-7.48F, 4.98F, -9.98F, 13F, 9F, 18F) // cloud
-                .texOffs(80, 125).addBox(-8.47F, 0.97F, -8.37F, 9F, 8F, 13F) // mist
-                .texOffs(46, 102).addBox(-13.45F, 6.95F, -6.75F, 11F, 8F, 14F) // cloud
-                .texOffs(20, 184).addBox(-14.43F, 4.93F, -5.43F, 9F, 6F, 10F) // mist
-                .texOffs(194, 184).addBox(-19.41F, 9.91F, -3.92F, 9F, 5F, 9F) // cloud
-                .texOffs(96, 102).addBox(-1.9F, 9.9F, -8.9F, 10F, 6F, 16F) // vapor
-                .texOffs(0, 215).addBox(-3.88F, 3.88F, -10.88F, 8F, 5F, 5F) // mist
-                .texOffs(168, 201).addBox(-0.36F, 12.86F, -9.56F, 3F, 10F, 2F) // squall
-                .texOffs(36, 225).addBox(-3.35F, 12.85F, -8.61F, 3F, 5F, 2F) // squall
-                .texOffs(130, 215).addBox(-6.33F, 12.83F, -7.65F, 3F, 7F, 2F) // squall
-                .texOffs(198, 201).addBox(-9.31F, 12.81F, -6.69F, 3F, 9F, 2F) // squall
-                .texOffs(72, 225).addBox(-12.3F, 12.8F, -5.74F, 3F, 4F, 2F) // squall
-                .texOffs(230, 215).addBox(-15.28F, 12.78F, -4.78F, 3F, 6F, 2F) // squall
-                .texOffs(26, 215).addBox(-18.26F, 12.76F, -3.82F, 3F, 8F, 2F) // squall
-                .texOffs(178, 201).addBox(-11.74F, 12.74F, 3.65F, 8F, 10F, 2F) // squall
-                .texOffs(118, 184).addBox(-14.23F, 9.73F, -7.83F, 9F, 14F, 1F) // flash
-                .texOffs(58, 184).addBox(-9.21F, 6.71F, 7.69F, 9F, 15F, 1F), // flash
-                PartPose.offset(0F, 0F, 0F));
+        king.addOrReplaceChild("right_bank", CubeListBuilder.create()
+                .texOffs(60, 47).addBox(-23.48F, 4.98F, -9.98F, 13F, 9F, 18F) // cloud
+                .texOffs(80, 125).addBox(-24.47F, 0.97F, -8.37F, 9F, 8F, 13F) // mist
+                .texOffs(46, 102).addBox(-25.45F, 5.95F, 6.25F, 11F, 8F, 14F) // cloud
+                .texOffs(20, 184).addBox(-30.43F, 4.93F, -5.43F, 9F, 6F, 10F) // mist
+                .texOffs(194, 184).addBox(-35.41F, 9.91F, -3.92F, 9F, 5F, 9F) // cloud
+                .texOffs(96, 102).addBox(-16.9F, 9.9F, 8.6F, 10F, 6F, 16F) // vapor
+                .texOffs(0, 215).addBox(-19.88F, 3.88F, -10.88F, 8F, 5F, 5F) // mist
+                .texOffs(168, 201).addBox(-16.36F, 12.86F, -9.56F, 3F, 10F, 2F) // squall
+                .texOffs(36, 225).addBox(-19.35F, 12.85F, -8.61F, 3F, 5F, 2F) // squall
+                .texOffs(130, 215).addBox(-22.33F, 12.83F, -7.65F, 3F, 7F, 2F) // squall
+                .texOffs(198, 201).addBox(-25.31F, 12.81F, -6.69F, 3F, 9F, 2F) // squall
+                .texOffs(72, 225).addBox(-28.3F, 12.8F, -5.74F, 3F, 4F, 2F) // squall
+                .texOffs(230, 215).addBox(-31.28F, 12.78F, -4.78F, 3F, 6F, 2F) // squall
+                .texOffs(26, 215).addBox(-34.26F, 12.76F, -3.82F, 3F, 8F, 2F) // squall
+                .texOffs(178, 201).addBox(-27.74F, 12.74F, 3.65F, 8F, 10F, 2F) // squall
+                .texOffs(118, 184).addBox(-30.23F, 9.73F, -7.83F, 9F, 14F, 1F) // flash
+                .texOffs(58, 184).addBox(-25.21F, 6.71F, 7.69F, 9F, 15F, 1F), // flash
+                PartPose.offset(0F, 15F, 0F));
 
         PartDefinition left_arm = body.addOrReplaceChild("left_arm", CubeListBuilder.create()
                 .texOffs(178, 47).addBox(-5F, -3F, -5F, 10F, 16F, 10F) // robe
@@ -171,34 +173,35 @@ public class KingOfTithesModel extends EntityModel<LivingEntityRenderState> {
 
         PartDefinition left_thigh = king.addOrReplaceChild("left_thigh", CubeListBuilder.create()
                 .texOffs(210, 0).addBox(-5.5F, -1F, -6.1F, 11F, 18F, 12F), // folds
-                PartPose.offset(5.6F, 0F, 0F));
+                PartPose.offset(6F, 0F, 0F));
 
-        PartDefinition left_hem = left_thigh.addOrReplaceChild("left_hem", CubeListBuilder.create()
-                .texOffs(62, 0).addBox(-5.45F, -2F, -7F, 11F, 23F, 14F) // downpour
-                .texOffs(176, 0).addBox(-4F, 4F, -5F, 8F, 22F, 9F), // downpour
+        left_thigh.addOrReplaceChild("left_hem", CubeListBuilder.create()
+                .texOffs(210, 0).addBox(-5.5F, 1F, -6F, 11F, 18F, 12F, new CubeDeformation(-2F, -0.7F, -1.4F)) // folds
+                .texOffs(12, 0).addBox(-5.45F, -2F, -7F, 11F, 23F, 14F, new CubeDeformation(-1.2F, 0F, -0.6F)) // shreds
+                .texOffs(76, 146).addBox(-4F, 18F, -8F, 8F, 8F, 12F), // boot
                 PartPose.offset(0F, 15F, 0F));
 
-        left_hem.addOrReplaceChild("left_bank", CubeListBuilder.create()
-                .texOffs(148, 102).addBox(0.02F, -11.02F, -7.28F, 8F, 10F, 12F) // mist
-                .texOffs(0, 76).addBox(-3.97F, -5.03F, -8.97F, 12F, 9F, 17F) // cloud
-                .texOffs(164, 146).addBox(2.55F, -7.05F, -7.35F, 9F, 7F, 12F) // mist
-                .texOffs(116, 146).addBox(5.57F, -2.07F, -5.33F, 11F, 7F, 13F) // cloud
-                .texOffs(0, 201).addBox(10.09F, -5.08F, -3.92F, 8F, 6F, 8F) // mist
-                .texOffs(62, 215).addBox(14.1F, 0.9F, -2.5F, 8F, 4F, 6F) // cloud
-                .texOffs(134, 76).addBox(-6.88F, 0.88F, -10.18F, 10F, 6F, 18F) // cloud
-                .texOffs(204, 166).addBox(0.14F, 3.86F, -7.86F, 14F, 5F, 12F) // vapor
-                .texOffs(90, 215).addBox(-2.35F, -4.15F, -9.85F, 7F, 5F, 5F) // mist
-                .texOffs(206, 146).addBox(-2.33F, 5.83F, -9.53F, 3F, 17F, 2F) // squall
-                .texOffs(32, 201).addBox(0.69F, 5.81F, -8.57F, 3F, 12F, 2F) // squall
-                .texOffs(78, 184).addBox(3.7F, 5.8F, -7.62F, 3F, 14F, 2F) // squall
-                .texOffs(88, 166).addBox(6.72F, 5.78F, -6.66F, 3F, 16F, 2F) // squall
-                .texOffs(108, 201).addBox(9.74F, 5.76F, -5.7F, 3F, 11F, 2F) // squall
-                .texOffs(0, 184).addBox(12.76F, 3.75F, -4.75F, 3F, 15F, 2F) // squall
-                .texOffs(206, 146).addBox(15.77F, 3.73F, -3.79F, 3F, 17F, 2F) // squall
-                .texOffs(216, 146).addBox(4.29F, 3.71F, 3.69F, 8F, 17F, 2F) // squall
-                .texOffs(166, 125).addBox(1.81F, 1.69F, -10.29F, 9F, 20F, 1F) // flash
-                .texOffs(58, 184).addBox(9.82F, 0.68F, 7.72F, 9F, 15F, 1F), // flash
-                PartPose.offset(0F, 0F, 0F));
+        king.addOrReplaceChild("left_bank", CubeListBuilder.create()
+                .texOffs(148, 102).addBox(17.02F, -11.02F, -7.28F, 8F, 10F, 12F) // mist
+                .texOffs(0, 76).addBox(13.03F, -5.03F, -8.97F, 12F, 9F, 17F) // cloud
+                .texOffs(164, 146).addBox(19.55F, -6.05F, 1.65F, 9F, 7F, 12F) // mist
+                .texOffs(116, 146).addBox(22.57F, -2.07F, -5.33F, 11F, 7F, 13F) // cloud
+                .texOffs(0, 201).addBox(27.09F, -5.08F, -3.92F, 8F, 6F, 8F) // mist
+                .texOffs(62, 215).addBox(31.1F, 0.9F, -2.5F, 8F, 4F, 6F) // cloud
+                .texOffs(134, 76).addBox(4.12F, 3.88F, 8.32F, 10F, 6F, 18F) // cloud
+                .texOffs(204, 166).addBox(17.14F, 3.86F, -7.86F, 14F, 5F, 12F) // vapor
+                .texOffs(90, 215).addBox(14.65F, -4.15F, -9.85F, 7F, 5F, 5F) // mist
+                .texOffs(206, 146).addBox(14.67F, 5.83F, -9.53F, 3F, 17F, 2F) // squall
+                .texOffs(32, 201).addBox(17.69F, 5.81F, -8.57F, 3F, 12F, 2F) // squall
+                .texOffs(78, 184).addBox(20.7F, 5.8F, -7.62F, 3F, 14F, 2F) // squall
+                .texOffs(88, 166).addBox(23.72F, 5.78F, -6.66F, 3F, 16F, 2F) // squall
+                .texOffs(108, 201).addBox(26.74F, 5.76F, -5.7F, 3F, 11F, 2F) // squall
+                .texOffs(0, 184).addBox(29.76F, 3.75F, -4.75F, 3F, 15F, 2F) // squall
+                .texOffs(206, 146).addBox(32.77F, 3.73F, -3.79F, 3F, 17F, 2F) // squall
+                .texOffs(216, 146).addBox(21.29F, 3.71F, 3.69F, 8F, 17F, 2F) // squall
+                .texOffs(166, 125).addBox(18.81F, 1.69F, -10.29F, 9F, 20F, 1F) // flash
+                .texOffs(58, 184).addBox(26.82F, 0.68F, 7.72F, 9F, 15F, 1F), // flash
+                PartPose.offset(0F, 15F, 0F));
 
         right_wrist.addOrReplaceChild("sceptre", CubeListBuilder.create()
                 .texOffs(0, 0).addBox(-1.5F, -23F, -1.5F, 3F, 44F, 3F) // shaft

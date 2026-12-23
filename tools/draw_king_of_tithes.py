@@ -132,7 +132,7 @@ for u, v, args, material in re.findall(r'texOffs\((\d+), (\d+)\).addBox\((.*?)\)
     if (u, v) in seen:
         continue
     seen.add((u, v))
-    w, h, d = [int(n.strip(' F')) for n in args.split(',')[3:]]
+    w, h, d = [int(n.strip(' F')) for n in args.split(',')[3:6]]
     for i in range(2):
         face(material, u+d+i*w, v, w, d, side=False)
     for i, width in enumerate((d, w, d, w)):
