@@ -228,8 +228,11 @@ def faults(entries, covers, passages, contents):
     for id_, kind, p in sorted(covers.unused):
         yield f"{id_}: nothing matches {kind} \"{p}\" any more, so whatever it hid may be readable"
     for e in entries:
+        # Only where the thing itself is spoken of: a bare number is a leak there and means nothing elsewhere.
+        thing = e.get("about", "").split(":")[-1].replace("_", " ")
+        speaking = [p for p in passages if thing in f"{p['path']} {p['text']}".replace("_", " ").lower()]
         for value in e.get("values", []):
-            for p in passages:
+            for p in speaking:
                 for t in without(p):
                     if re.search(value, t, re.I):
                         yield f"{e['id']}: \"{value}\" can be read in {p['path']} ({p['kind']}, lines {p['from']}-{p['to']}): {t.strip()[:160]}"
