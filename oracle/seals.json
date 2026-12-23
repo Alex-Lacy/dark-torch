@@ -1,0 +1,37 @@
+[
+  {
+    "id": "abaddon_measure",
+    "kind": "seal",
+    "size": "small",
+    "label": "The Measure of Abaddon",
+    "about": "darktorch:abaddon",
+    "covers": {
+      "in": "endgame/(Abaddon|Endgame)\\.java",
+      "lines": ["MAX_HIT", "HEALTH_PER_FIGHTER", "healthWorth", "\\btoll\\b", "\\bHEALTH\\b *=", "\\{@link #HEALTH", "Abaddon\\.HEALTH", "800/2000", "Health scales with the fighters", "ABADDON\\.get\\(\\).*Attributes", "ARMOR_TOUGHNESS, 8\\.0"],
+      "ids": ["entity darktorch:abaddon max_health", "entity darktorch:abaddon armor", "entity darktorch:abaddon armor_toughness"]
+    },
+    "values": ["\\b800\\b(?! C\\b)", "\\b400\\b.{0,40}fighter", "(blow|hit).{0,40}\\b40\\b|\\b40\\b.{0,40}(blow|hit)", "armou?r.{0,12}\\b12\\b", "toughness.{0,12}\\b8\\b"],
+    "keywords": [["abaddon", "health"], ["abaddon", "hp"], ["abaddon", "hit points"], ["abaddon", "armor"], ["abaddon", "armour"], ["abaddon", "most", "blow"], ["abaddon", "most", "hit"], ["abaddon", "cap"], ["abaddon", "how many hits"], ["abaddon", "share", "blow"]],
+    "summary": "How much Abaddon can take. Its health is 800, worth 400 more for each fighter after the first, up to four fighters (the bar does not grow; each blow takes a smaller share instead: all of it for one fighter, half for three, two fifths for four). No single blow counts for more than 40, measured before armour. It has 12 armour and 8 armour toughness, so an ordinary blow lands for noticeably less than the weapon's listed damage (a 10-damage hit lands for about 6). Ordinary swords, axes and critical hits do NOT reach the cap of 40; only very heavy blows do.",
+    "open_facts": "It is called down by pressing a Micro Sun into a Corrupted Singularity. While it is waking nothing hurts it. Nothing hurts it from more than 40 blocks away, and fire, lava and falling do nothing to it. It changes at 65% and at 30% of its health, and a blow cannot carry it past one of those marks in one go. In the second part Watching Eyes come off the wheels and while any live it takes a quarter of each blow; a second set comes at 45%. Lying Grounded or Exhausted it takes half again as much. Left untouched for ten seconds it slowly mends. After ten minutes it enrages. If every fighter is gone for a minute it leaves and gives the Micro Sun back.",
+    "revelation": "It is written that Abaddon holds 800 health, and is worth 400 more for each fighter after the first, to four. Its bar does not grow: each blow simply takes a smaller share, half with three of you, two fifths with four. No single blow counts for more than 40, and its armour of 12 and toughness of 8 take their part after that. So an ordinary sword wastes nothing, and one great hammer-blow wastes all it has above forty. Bring steady hands, not one mighty one."
+  },
+  {
+    "id": "abaddon_gifts",
+    "kind": "seal",
+    "size": "small",
+    "label": "The Gifts of Abaddon",
+    "about": "darktorch:abaddon",
+    "opens_when": ["slain(darktorch:abaddon) >= 1"],
+    "covers": {
+      "in": "endgame/Abaddon\\.java",
+      "lines": ["CORES_BASE", "BONUS_CORE_CHANCES", "CORE_CHANCE_PER_FIGHTER", "STARS_BASE", "EXTRA_STAR_CHANCE", "EYE_OF_THE_OPHANIM_CHANCE", "ENDER_EYES_M", "ENDER_PEARLS_M", "BLAZE_RODS_M", "rewardDrops"],
+      "ids": []
+    },
+    "values": ["(chance|odds|core|ophanim|star|gift|chest).{0,60}(\\b0\\.(75|3)f?\\b|\\b(three|3) (times )?(in|out of) (four|ten|4|10)\\b|\\b(75|30) ?%)", "(\\b0\\.(75|3)f?\\b|\\b(three|3) (times )?(in|out of) (four|ten|4|10)\\b|\\b(75|30) ?%).{0,60}(chance|odds|angel core|ophanim|nether star|gift)"],
+    "keywords": [["abaddon", "drop"], ["abaddon", "chance"], ["abaddon", "odds"], ["angel core", "how many"], ["angel core", "chance"], ["eye of the ophanim", "chance"], ["eye of the ophanim", "often"], ["abaddon", "chest"]],
+    "summary": "Exactly what Abaddon's chest holds. One Angel Core always; one more at 75%; one more at 50%; and one more at 50% for each player who hurt it, with no upper limit. Two nether stars and a 50% chance of a third. The Eye of the Ophanim at 30%. Ender eyes 3 to 10, ender pearls 5 to 15, blaze rods 3 to 7.",
+    "open_facts": "The wiki tells everyone that a chest of gifts appears at the Sanctum with Angel Cores (a bigger group tends to get more), two or three nether stars, ender eyes, ender pearls, blaze rods, experience and sometimes a strange eye, and that everyone who hit it gets the challenge Wheels Within Wheels.",
+    "revelation": "It is written that its chest always holds one Angel Core. A second comes three times in four, a third one time in two, and one more at even odds for each of you who wounded it. Two nether stars, and an even chance of a third. The Eye of the Ophanim comes three times in ten. So bring every hand you trust: each one that wounds it is another coin tossed for a Core."
+  }
+]

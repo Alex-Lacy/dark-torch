@@ -5,6 +5,7 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,17 +29,21 @@ public class RazielBlockEntity extends BlockEntity {
     private static final double DRIFT = 4;
 
     /** What everyone nearby can see of it. */
-    public enum Mood { LIT, ASLEEP, WATCHING, LISTENING, ANSWERING }
+    public enum Mood { LIT, ASLEEP, WATCHING, LISTENING, ANSWERING, BREAKING }
 
     private Mood mood = Mood.LIT;
     private boolean dark;
     private int changing;
     private boolean looked;
     private final Set<UUID> listeners = new HashSet<>();
+    /** Ticks left of a seal breaking: a second of silence, then the crack of light. */
+    private int breaking;
+    private static final int BREAKS_FOR = 2 * Keeper.SILENCE;
 
     // Client only, eased each tick: how far the eye is open (0 to 1), how fast and how far the rings have turned, and how brightly it glows.
     public float open, openO, turn, turnO, glow, glowO, pupil = 1f, pupilO = 1f;
     private float speed;
+    private int still;
 
     public RazielBlockEntity(BlockPos pos, BlockState state) {
         super(Raziel.TYPE.get(), pos, state);
@@ -83,6 +88,10 @@ public class RazielBlockEntity extends BlockEntity {
         listeners.remove(p.getUUID());
     }
 
+    void sealBreaks() {
+        breaking = BREAKS_FOR;
+    }
+
     static void serverTick(Level level, BlockPos pos, BlockState state, RazielBlockEntity b) {
         b.look();
         if (b.isDark() == b.dark) b.changing = 0;
@@ -97,7 +106,8 @@ public class RazielBlockEntity extends BlockEntity {
             if (!(level.getPlayerByUUID(id) instanceof ServerPlayer p) || !b.hears(p)) it.remove();
             else answering |= k != null && k.thinking(id);
         }
-        Mood now = !b.dark && b.listeners.isEmpty() ? Mood.LIT : answering ? Mood.ANSWERING : k == null || k.sleep() != Keeper.Sleep.AWAKE ? Mood.ASLEEP
+        if (b.breaking > 0) b.breaking--;
+        Mood now = b.breaking > 0 ? Mood.BREAKING : !b.dark && b.listeners.isEmpty() ? Mood.LIT : answering ? Mood.ANSWERING : k == null || k.sleep() != Keeper.Sleep.AWAKE ? Mood.ASLEEP
                 : b.listeners.isEmpty() ? Mood.WATCHING : Mood.LISTENING;
         if (now == b.mood) return;
         b.mood = now;
@@ -143,7 +153,7 @@ public class RazielBlockEntity extends BlockEntity {
             case LIT -> 0f;
             case ASLEEP -> near ? 0.35f + 0.1f * Mth.sin(level.getGameTime() * 0.05f) : 0.06f;
             case WATCHING -> near ? 1f : 0.06f;
-            case LISTENING, ANSWERING -> 1f;
+            case LISTENING, ANSWERING, BREAKING -> 1f;
         };
         b.open = Mth.approach(b.open, open, 0.1f);
         b.glow = Mth.approach(b.glow, b.mood == Mood.LIT ? 0f : b.mood == Mood.ASLEEP ? 0.45f : near || b.mood != Mood.WATCHING ? 1f : 0.3f, 0.06f);
@@ -155,6 +165,7 @@ public class RazielBlockEntity extends BlockEntity {
             case WATCHING -> near ? 1.5f : 0f;
             case LISTENING -> 3f;
             case ANSWERING -> 12f;
+            case BREAKING -> 0f;
         };
         b.speed += (speed - b.speed) * 0.1f;
         b.turn += b.speed;
@@ -162,10 +173,28 @@ public class RazielBlockEntity extends BlockEntity {
             b.turn -= 360000f;
             b.turnO -= 360000f;
         }
+        b.still = b.mood == Mood.BREAKING ? b.still + 1 : 0;
+        if (b.still > 0) {
+            // The rings stop dead. After a second of silence the light cracks out of them.
+            b.speed = 0;
+            b.glow = b.still < Keeper.SILENCE ? 0.35f : 1f;
+            if (b.still == Keeper.SILENCE) crack(level, pos);
+        }
         if (b.mood != Mood.ANSWERING) return;
         long t = level.getGameTime();
         if (t % 40 == 0) level.playLocalSound(pos, SoundEvents.BEACON_AMBIENT, SoundSource.BLOCKS, 0.6f, 0.6f, false);
         if (t % 17 == 0) level.playLocalSound(pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 0.5f, 1.2f, false);
+    }
+
+    /** A ring of light and a scatter of glyphs. The bell is the Keeper's, for the whole server. */
+    private static void crack(Level level, BlockPos pos) {
+        double x = pos.getX() + 0.5, y = pos.getY() + 1.63, z = pos.getZ() + 0.5;
+        for (int i = 0; i < 48; i++) {
+            double a = i * Math.PI * 2 / 48;
+            level.addParticle(ParticleTypes.END_ROD, x, y, z, Math.cos(a) * 0.22, 0.01, Math.sin(a) * 0.22);
+            level.addParticle(ParticleTypes.ENCHANT, x, y + 0.6, z, Math.cos(a) * 2.2, -0.5, Math.sin(a) * 2.2);
+        }
+        level.playLocalSound(pos, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.BLOCKS, 1.5f, 0.6f, false);
     }
 
     /** Within this many blocks the eye follows you. */

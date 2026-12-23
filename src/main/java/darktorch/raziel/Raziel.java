@@ -8,6 +8,7 @@ import darktorch.ModBlocks;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -21,13 +22,16 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -63,6 +67,11 @@ public final class Raziel {
         IEventBus game = NeoForge.EVENT_BUS;
         game.addListener(ServerStartedEvent.class, e -> Keeper.open(e.getServer()));
         game.addListener(ServerStoppingEvent.class, e -> Keeper.shut());
+        game.addListener(ServerTickEvent.Post.class, e -> {
+            if (Keeper.current() != null) Keeper.current().tick();
+        });
+        // Last, so that a death something else prevents isn't written down.
+        game.addListener(EventPriority.LOWEST, LivingDeathEvent.class, Deeds::died);
         game.addListener(Raziel::commands);
     }
 
@@ -71,6 +80,9 @@ public final class Raziel {
     private static void commands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("raziel").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("ask").then(Commands.argument("question", StringArgumentType.greedyString()).executes(Raziel::ask)))
+                .then(Commands.literal("plead").then(Commands.argument("seal", StringArgumentType.word())
+                        .suggests((c, b) -> SharedSuggestionProvider.suggest(keeper().seals(c.getSource().getPlayerOrException()).stream().filter(m -> !m.open()).map(m -> m.seal().id()), b))
+                        .then(Commands.argument("plea", StringArgumentType.greedyString()).executes(Raziel::plead))))
                 .then(Commands.literal("accept").executes(c -> {
                     keeper().accept(c.getSource().getPlayerOrException());
                     return say(c, Component.translatable("raziel.command.accepted"));
@@ -104,12 +116,19 @@ public final class Raziel {
         return 1;
     }
 
+    private static int plead(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        if (keeper().plead(p, StringArgumentType.getString(c, "seal"), StringArgumentType.getString(c, "plea"), r -> p.sendSystemMessage(told(r))))
+            p.sendSystemMessage(Component.translatable("raziel.thinking").withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.ITALIC));
+        return 1;
+    }
+
     /** A reply as chat text. */
     private static Component told(Keeper.Reply r) {
         if (r.outcome() == Keeper.Outcome.ANSWER) return Component.literal(r.text()).withStyle(ChatFormatting.AQUA);
-        MutableComponent s = Component.translatable("raziel.outcome." + r.outcome().name().toLowerCase(java.util.Locale.ROOT), r.waitSeconds()).withStyle(ChatFormatting.BLUE);
+        MutableComponent s = Component.translatable("raziel.outcome." + r.outcome().name().toLowerCase(java.util.Locale.ROOT), r.outcome() == Keeper.Outcome.OPENED ? r.title() : r.waitSeconds()).withStyle(ChatFormatting.BLUE);
         if (r.outcome() == Keeper.Outcome.NOTICE) s.append("\n").append(Component.translatable("raziel.notice")).append("\n").append(Component.translatable("raziel.command.how_to_accept"));
-        if (!r.text().isEmpty()) s.append("\n" + (r.title().isEmpty() ? "" : r.title() + "\n") + r.text());
+        if (!r.text().isEmpty()) s.append("\n" + (r.title().isEmpty() || r.outcome() == Keeper.Outcome.OPENED ? "" : r.title() + "\n") + r.text());
         return s;
     }
 

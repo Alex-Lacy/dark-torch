@@ -30,9 +30,9 @@ class OracleTest {
     private static final String HAIKU = "claude-haiku-5-5", OPUS = "claude-opus-5-6";
     private static final Book BOOK = Book.read(new StringReader("""
             {"passages": [
-              {"kind": "ledger", "mod": "darktorch", "path": "Abaddon.java", "from": 1, "to": 1, "text": "Abaddon HEALTH = 800", "about": "Abaddon"},
-              {"kind": "code", "mod": "darktorch", "path": "Eye.java", "from": 1, "to": 9, "text": "watching eye health is 30", "about": ""}],
-             "contents": {"darktorch": "Abaddon, Eye"}}"""), m -> true);
+              {"kind": "ledger", "mod": "darktorch", "path": "Abaddon.java", "from": 1, "to": 1, "text": "Abaddon HEALTH = 800", "about": "Abaddon", "held": {}},
+              {"kind": "code", "mod": "darktorch", "path": "Eye.java", "from": 1, "to": 9, "text": "watching eye health is 30", "about": "", "held": {}}],
+             "contents": {"darktorch": [["Abaddon, Eye", []]]}, "list": []}"""), m -> true);
     private FakeClaude fake;
     private Claude claude;
     private final List<String> billed = new ArrayList<>();
@@ -51,7 +51,7 @@ class OracleTest {
     }
 
     private Oracle.Answer ask(String text, boolean deepOk, Oracle.Exchange... before) throws Exception {
-        return new Oracle(claude, BOOK, "persona", HAIKU, OPUS).ask(new Oracle.Question(text, "Mara has never met Abaddon.", List.of(before), deepOk), (m, u) -> billed.add(m));
+        return new Oracle(claude, BOOK, "persona", "judge", HAIKU, OPUS).ask(new Oracle.Question(text, "Mara has never met Abaddon.", Lives.NEW, List.of(before), deepOk), (m, u) -> billed.add(m));
     }
 
     private Claude.Why fails(String text) {

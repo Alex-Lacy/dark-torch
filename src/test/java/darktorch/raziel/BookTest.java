@@ -5,11 +5,14 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import darktorch.raziel.core.Book;
+import darktorch.raziel.core.Reading;
+import darktorch.raziel.core.Seals;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
@@ -25,8 +28,11 @@ class BookTest {
         }
     }
 
+    /** Someone every seal in the mod is open to. */
+    private static final Seals.Life VETERAN = Lives.of("slain darktorch:abaddon", 1).having("abaddon_measure");
+
     /**
-     * Questions from the design prototype. The passages handed over with the player's own words must already hold the fact,
+     * Questions from the design prototype, for someone nothing is shut to. The passages handed over with the player's own words must already hold the fact,
      * so he can answer even if he never thinks to search.
      */
     @TestFactory
@@ -57,15 +63,57 @@ class BookTest {
                 {"How much armour does Abaddon have?", "armor = 12"},
         };
         return java.util.Arrays.stream(asked).map(q -> DynamicTest.dynamicTest(q[0], () -> {
-            String shown = Book.show(all.search(q[0], 5));
+            String shown = new Reading(all, VETERAN).search(q[0]);
             for (int i = 1; i < q.length; i++) assertTrue(Pattern.compile(q[i]).matcher(shown).find(), q[i] + " not in\n" + shown);
         })).toList();
+    }
+
+    /** Shut, a seal hides its facts from the search, from reading on and from the cards, and nothing else about the same thing. */
+    @Test
+    void aShutSealHidesItsFactsAndNothingElse() {
+        Reading r = new Reading(book("darktorch"), Lives.NEW);
+        String all = r.search("How much health and armour does Abaddon have, and what is the most one blow can do?") + r.search("Abaddon attributes health armor toughness")
+                + r.search("Eye of the Ophanim chance when Abaddon falls") + r.turnTo("Abaddon.java", 1) + r.turnTo("Abaddon.java", 90) + r.turnTo("Endgame.java", 100);
+        for (String secret : new String[] {"HEALTH = 800", "MAX_HIT = 40", "armor = 12", "toughness = 8", "0.75f, 0.5f", "OPHANIM_CHANCE = 0.3"}) assertFalse(all.contains(secret), secret);
+        assertTrue(all.contains("[HELD: The Measure of Abaddon]") && all.contains("[HELD: The Gifts of Abaddon]") && all.contains("ENRAGE_AT = 12000"), all);
+        assertEquals(Set.of("abaddon_measure", "abaddon_gifts"), Set.copyOf(r.seals("")));
+    }
+
+    /** A plain question must not run into a seal, or he would talk of seals at every turn. */
+    @TestFactory
+    List<DynamicTest> onlyQuestionsAboutASealTouchIt() {
+        Book all = book("darktorch", "dominion");
+        String[][] asked = {{"How do I summon Abaddon?"}, {"What does the Eye of the Ophanim do?"}, {"How do I craft a dark torch?"}, {"How is a Micro Sun made?"},
+                {"How often is a creeper a dark creeper?"}, {"How much health does a Watching Eye have?"}, {"What is Brightwater for?"}, {"How long does a siege take in Dominion?"},
+                {"How much health does Abaddon have?", "abaddon_measure"}, {"whats the most damage one hit does to abaddon", "abaddon_measure"},
+                {"What are the odds Abaddon drops the Eye of the Ophanim?", "abaddon_gifts"}, {"how many angel cores do i get", "abaddon_gifts"}};
+        return java.util.Arrays.stream(asked).map(q -> DynamicTest.dynamicTest(q[0], () -> {
+            Reading r = new Reading(all, Lives.NEW);
+            String shown = r.search(q[0]);
+            if (q.length == 1) assertEquals(List.of(), r.seals(""), shown);
+            else assertTrue(r.seals("").contains(q[1]) && r.notes().contains(all.seals().get(q[1]).label()), r.seals("") + shown);
+        })).toList();
+    }
+
+    /** However it was asked, a seal he names in his answer can be pleaded for. */
+    @Test
+    void aSealHeNamesIsTouched() {
+        Reading r = new Reading(book("darktorch"), Lives.NEW);
+        r.search("How do I summon Abaddon?");
+        assertEquals(List.of("abaddon_measure"), r.seals("That lies under the seal of the Measure of Abaddon."));
+    }
+
+    @Test
+    void theGiftsOpenOfThemselvesAfterAVictory() {
+        Seals seals = book("darktorch").seals();
+        assertEquals(Set.of("abaddon_measure", "abaddon_gifts"), seals.shutTo(Lives.of("fought darktorch:abaddon", 5)));
+        assertEquals(Set.of("abaddon_measure"), seals.shutTo(Lives.of("slain darktorch:abaddon", 1)));
     }
 
     @Test
     void anAbsentModIsNotInTheBook() {
         Book alone = book("darktorch");
-        assertFalse(alone.contents().contains("Pages on dominion"));
+        assertFalse(alone.contents(Set.of()).contains("Pages on dominion"));
         assertTrue(alone.search("siege camp cell deed", 20).stream().allMatch(p -> p.mod().equals("darktorch")));
         assertTrue(book("darktorch", "dominion").size() > alone.size());
     }
