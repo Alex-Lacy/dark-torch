@@ -106,7 +106,8 @@ final class Page {
     void draw(GuiGraphicsExtractor g, Font font, int x, int y, int top, int bottom, long now) {
         int resolved = sealed ? 0 : settled(now) ? text.length() : (int) (text.length() * Mth.clamp((now - born) / (double) Math.max(1, words()), 0, 1));
         for (Line line : lines) {
-            if (y > top - LINE && y < bottom) {
+            // Whole lines only: one cut through by the edge of the page looks like a fault.
+            if (y >= top && y + LINE <= bottom + 1) {
                 for (Run r : runs) {
                     int from = Math.max(r.from, line.from), to = Math.min(r.to, line.to);
                     if (from < to) draw(g, font, line, r, from, to, x, y, resolved, now);
@@ -133,7 +134,9 @@ final class Page {
         for (int i = done; i < to; i++) {
             if (Character.isWhitespace(text.charAt(i))) continue;
             // Any glyph will do: the alphabet is easy to read, so the true letters would give the words away.
-            char any = (char) ('a' + Math.floorMod((i * 31L + now / 90) * 2654435761L >> 8, 26));
+            // A sealed line only stirs, a glyph here and a glyph there. One that is turning into words races.
+            long turn = sealed ? (now + i * 7919L) / 4000 : now / 90;
+            char any = (char) ('a' + Math.floorMod((i * 31L + turn) * 2654435761L >> 8, 26));
             g.text(font, glyph(any), x + font.width(text.substring(line.from, i)), y, GLYPH, false);
         }
     }

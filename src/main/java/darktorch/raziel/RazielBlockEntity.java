@@ -36,6 +36,8 @@ public class RazielBlockEntity extends BlockEntity {
     private int changing;
     private boolean looked;
     private final Set<UUID> listeners = new HashSet<>();
+    /** Ticks the light of a breaking seal takes to spread and fade. */
+    private static final int THROWN_FOR = 14;
     /** Ticks left of a seal breaking: a second of silence, then the crack of light. */
     private int breaking;
     private static final int BREAKS_FOR = 2 * Keeper.SILENCE;
@@ -186,15 +188,19 @@ public class RazielBlockEntity extends BlockEntity {
         if (t % 17 == 0) level.playLocalSound(pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 0.5f, 1.2f, false);
     }
 
-    /** A ring of light and a scatter of glyphs. The bell is the Keeper's, for the whole server. */
+    /** Light is thrown off the rings, which the renderer draws, with a scatter of glyphs. The bell is the Keeper's, for the whole server. */
     private static void crack(Level level, BlockPos pos) {
         double x = pos.getX() + 0.5, y = pos.getY() + 1.63, z = pos.getZ() + 0.5;
-        for (int i = 0; i < 48; i++) {
-            double a = i * Math.PI * 2 / 48;
-            level.addParticle(ParticleTypes.END_ROD, x, y, z, Math.cos(a) * 0.22, 0.01, Math.sin(a) * 0.22);
-            level.addParticle(ParticleTypes.ENCHANT, x, y + 0.6, z, Math.cos(a) * 2.2, -0.5, Math.sin(a) * 2.2);
+        for (int i = 0; i < 32; i++) {
+            double a = i * Math.PI * 2 / 32;
+            level.addParticle(ParticleTypes.ENCHANT, x, y + 0.6, z, Math.cos(a) * 1.4, -0.5, Math.sin(a) * 1.4);
         }
         level.playLocalSound(pos, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.BLOCKS, 1.5f, 0.6f, false);
+    }
+
+    /** How far the light thrown off by a breaking seal has gone, from 0 to 1, or 0 if there is none. */
+    public float thrown(float partial) {
+        return still < Keeper.SILENCE ? 0f : Math.min(1f, (still - Keeper.SILENCE + partial) / THROWN_FOR);
     }
 
     /** Within this many blocks the eye follows you. */

@@ -94,7 +94,7 @@ final class RazielScreen extends Screen {
             writeSeals();
             follow();
         }
-        box = new EditBox(font, left + MARGIN + 10, top + HEIGHT - FOOT + 8, COLUMN - 52, 12, box, Component.translatable("raziel.box"));
+        box = new EditBox(font, left + MARGIN + 10, top + HEIGHT - FOOT + 8, COLUMN - 62, 12, box, Component.translatable("raziel.box"));
         box.setMaxLength(LONGEST);
         box.setBordered(false);
         box.setTextColor(LETTERS);
