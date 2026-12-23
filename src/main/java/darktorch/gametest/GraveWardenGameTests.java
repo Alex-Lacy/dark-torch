@@ -61,6 +61,7 @@ final class GraveWardenGameTests {
         add(event, env, "heals_and_fades", 1200, GraveWardenGameTests::fades);
         add(event, env, "fights_by_itself", 2000, GraveWardenGameTests::fightsByItself);
         add(event, env, "remembers", 1200, GraveWardenGameTests::remembers);
+        add(event, env, "ends_cleanly", 1200, GraveWardenGameTests::ends);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, int maxTicks, Consumer<GameTestHelper> body) {
@@ -401,6 +402,48 @@ final class GraveWardenGameTests {
             y.players.get(1).setPos(y.spot(-10, 0, -10));
         });
         y.after(800, true, () -> check(helper, seen.contains(GraveWarden.COLLAPSE) && seen.contains(GraveWarden.THROW), "on foot it should throw its scythe, did " + seen));
+    }
+
+    /** On foot it throws at someone close too; its skeletons fall when it does; its bar never outstays it. */
+    static void ends(GameTestHelper helper) {
+        Yard.at(helper, -1, GraveWardenGameTests::ends);
+    }
+
+    private static void ends(Yard y) {
+        GameTestHelper helper = y.helper;
+        GraveWarden w = y.warden();
+        ServerPlayer one = y.player(0, 0, 3);
+        boolean[] threw = {false};
+        GraveWarden[] other = {null};
+        helper.onEachTick(() -> threw[0] |= w.action() == GraveWarden.THROW);
+        w.force(GraveWarden.SUMMON);
+        y.after(70, false, () -> {
+            check(helper, w.showsBarTo(one), "someone in the graveyard should see its bar");
+            check(helper, !skeletons(y).isEmpty(), "it should have skeletons");
+            w.setHealth(w.getMaxHealth() * 0.39f);
+        });
+        y.after(70 + GraveWarden.COLLAPSE_TICKS + 40, false, () -> {
+            check(helper, threw[0], "on foot it should throw its scythe at someone close by, too");
+            one.setPos(y.spot(0, 0, 80));
+        });
+        y.after(130 + GraveWarden.COLLAPSE_TICKS, false, () -> {
+            check(helper, !w.showsBarTo(one), "far from the graveyard its bar should go");
+            one.setPos(y.spot(0, 0, 3));
+        });
+        y.after(150 + GraveWarden.COLLAPSE_TICKS, false, () -> {
+            check(helper, w.showsBarTo(one), "and come back with them");
+            w.kill(y.level);
+        });
+        y.after(165 + GraveWarden.COLLAPSE_TICKS, false, () -> check(helper, skeletons(y).stream().noneMatch(GraveSkeleton::isAlive), "its skeletons should fall with it"));
+        y.after(155 + GraveWarden.COLLAPSE_TICKS + GraveWarden.DEATH_TICKS, false, () -> {
+            check(helper, w.isRemoved() && !w.showsBarTo(one), "once it is gone its bar should be, too");
+            other[0] = y.warden();
+        });
+        y.after(170 + GraveWarden.COLLAPSE_TICKS + GraveWarden.DEATH_TICKS, true, () -> {
+            check(helper, other[0].showsBarTo(one), "another Warden should show its bar");
+            other[0].setRemoved(net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK);
+            check(helper, !other[0].showsBarTo(one), "its bar should go when its chunk unloads");
+        });
     }
 
     /** What it has been through survives a save. */

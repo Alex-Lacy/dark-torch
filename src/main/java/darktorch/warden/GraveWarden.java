@@ -89,6 +89,8 @@ public class GraveWarden extends Monster {
     private static final double FENCE = 0.6;
     /** Its bar still shows this far outside the fence, so anyone who runs sees it heal. */
     private static final double BAR_REACH = 24;
+    /** The bar never looks empty while it is still standing. */
+    private static final float BAR_SLIVER = 0.02f;
 
     // ---- Set by the spec ----
     public static final int TOLL_TICKS = 60, FADE_AFTER = 1200;
@@ -422,10 +424,7 @@ public class GraveWarden extends Monster {
         double far = flat(near.position().subtract(position())).length() - near.getBbWidth() / 2;
         if (actionTicks >= (mounted() ? MOUNTED_GAP : FOOT_GAP)) {
             if (summons < MAX_SUMMONS && summonCd <= 0) { begin(SUMMON); return; }
-            if (!mounted() && throwCd <= 0) {
-                ServerPlayer mark = scytheMark(here);
-                if (airborne(mark) || distanceTo(mark) > REAP_REACH + 1) { begin(THROW); return; }
-            }
+            if (!mounted() && throwCd <= 0) { begin(THROW); return; }
             if (reapCd <= 0 && far <= REAP_REACH - 0.5 && Math.abs(near.getY() - getY()) < 3) { begin(REAP); return; }
             if (mounted() && chargeCd <= 0 && far >= CHARGE_MIN) { begin(REAR); return; }
         }
@@ -510,8 +509,13 @@ public class GraveWarden extends Monster {
     private void fade(ServerLevel level) {
         if (actionTicks % 2 == 0) level.sendParticles(ParticleTypes.SOUL, getX(), getY() + 1.5, getZ(), 3, 0.6, 1, 0.6, 0.02);
         if (actionTicks < FADE_TICKS) return;
-        for (UUID id : skeletons) if (level.getEntity(id) instanceof GraveSkeleton s) s.kill(level);
+        layToRest(level);
         discard();
+    }
+
+    /** Its skeletons go when it goes. */
+    private void layToRest(ServerLevel level) {
+        for (UUID id : skeletons) if (level.getEntity(id) instanceof GraveSkeleton s && s.isAlive()) s.kill(level);
     }
 
     // ---------------------------------------------------------------- the Charge
@@ -793,19 +797,22 @@ public class GraveWarden extends Monster {
     // ---------------------------------------------------------------- the boss bar
 
     private void bar(ServerLevel level) {
-        bar.setProgress(getHealth() / getMaxHealth());
+        bar.setProgress(Math.max(getHealth() / getMaxHealth(), BAR_SLIVER));
         bar.setVisible(!unseen());
         if (tickCount % 10 != 0) return;
         AABB near = AABB.of(yard).inflate(BAR_REACH);
-        for (ServerPlayer p : level.players()) {
-            if (near.contains(p.position())) bar.addPlayer(p);
-            else bar.removePlayer(p);
-        }
+        // Level first: someone who left for another dimension is no longer among this one's players.
+        for (ServerPlayer p : List.copyOf(bar.getPlayers())) if (p.level() != level || !near.contains(p.position())) bar.removePlayer(p);
+        for (ServerPlayer p : level.players()) if (near.contains(p.position())) bar.addPlayer(p);
     }
 
+    /** Whether this player is being shown its bar. */
+    public boolean showsBarTo(ServerPlayer player) { return bar.getPlayers().contains(player); }
+
+    /** However it goes: killed, faded, or its chunk unloaded behind someone who died and woke up far away. */
     @Override
-    public void remove(RemovalReason reason) {
-        super.remove(reason);
+    public void onRemoval(RemovalReason reason) {
+        super.onRemoval(reason);
         bar.removeAllPlayers();
     }
 
@@ -817,6 +824,7 @@ public class GraveWarden extends Monster {
         rail = null;
         bar.setProgress(0);
         if (level() instanceof ServerLevel level) {
+            layToRest(level);
             sound(level, WardenSounds.TOLL.get(), 5f, 0.4f);
             level.sendParticles(ParticleTypes.SOUL, getX(), getY() + 1.5, getZ(), 40, 0.5, 1, 0.5, 0.06);
         }
