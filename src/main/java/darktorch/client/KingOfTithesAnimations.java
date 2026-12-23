@@ -16,6 +16,10 @@ public final class KingOfTithesAnimations {
         return new Keyframe(t, KeyframeAnimations.posVec(x, y, z), AnimationChannel.Interpolations.CATMULLROM);
     }
 
+    private static Keyframe size(float t, float x, float y, float z) {
+        return new Keyframe(t, KeyframeAnimations.scaleVec(x, y, z), AnimationChannel.Interpolations.CATMULLROM);
+    }
+
     public static final AnimationDefinition SIT = AnimationDefinition.Builder.withLength(7F).looping()
         .addAnimation("king", new AnimationChannel(AnimationChannel.Targets.POSITION,
             move(0F, 0F, -3F, 0F),
@@ -74,23 +78,14 @@ public final class KingOfTithesAnimations {
             turn(3.5F, 0F, 180F, 0F),
             turn(5F, 0F, 270F, 0F),
             turn(7F, 0F, 360F, 0F)))
-        .addAnimation("left_bank", new AnimationChannel(AnimationChannel.Targets.POSITION,
-            move(0F, 0F, 7F, -15F),
-            move(1.6F, 0F, 8F, -15F),
-            move(3.5F, 0F, 7F, -15F),
-            move(5F, 0F, 6F, -15F),
-            move(7F, 0F, 7F, -15F)))
-        .addAnimation("left_bank", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+        .addAnimation("storm", new AnimationChannel(AnimationChannel.Targets.POSITION,
+            move(0F, 0F, 0F, -12F),
+            move(7F, 0F, 0F, -12F)))
+        .addAnimation("storm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
             turn(0F, 0F, 0F, 0F),
             turn(1.6F, 0F, 6F, 0F),
             turn(3.5F, 0F, 1F, 0F),
             turn(5F, 0F, -5F, 0F),
-            turn(7F, 0F, 0F, 0F)))
-        .addAnimation("right_bank", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-            turn(0F, 0F, 0F, 0F),
-            turn(1.6F, 0F, -4F, 0F),
-            turn(3.5F, 0F, -1F, 0F),
-            turn(5F, 0F, 4F, 0F),
             turn(7F, 0F, 0F, 0F)))
         .addAnimation("fingers", new AnimationChannel(AnimationChannel.Targets.ROTATION,
             turn(0F, 0F, 0F, 0F),
@@ -98,9 +93,9 @@ public final class KingOfTithesAnimations {
             turn(3.5F, -28F, 0F, 0F),
             turn(5F, -7F, 0F, 0F),
             turn(7F, 0F, 0F, 0F)))
-        .addAnimation("right_bank", new AnimationChannel(AnimationChannel.Targets.POSITION,
-            move(0F, 0F, 15F, -15F),
-            move(7F, 0F, 15F, -15F)))
+        .addAnimation("storm", new AnimationChannel(AnimationChannel.Targets.SCALE,
+            size(0F, 1.3F, 1.15F, 1.3F),
+            size(7F, 1.3F, 1.15F, 1.3F)))
         .build();
 
     public static final AnimationDefinition RISE = AnimationDefinition.Builder.withLength(3F)
@@ -202,34 +197,25 @@ public final class KingOfTithesAnimations {
             turn(1.8F, -10F, 0F, 0F),
             turn(2.4F, 6F, 0F, 0F),
             turn(3F, 0F, 0F, 0F)))
-        .addAnimation("left_bank", new AnimationChannel(AnimationChannel.Targets.POSITION,
-            move(0F, 0F, 7F, -15F),
-            move(0.6F, 0F, 7F, -15F),
-            move(1.15F, 0F, 4F, -14.4F),
-            move(1.8F, 0F, 0F, -9.4F),
-            move(2.4F, 0F, -1F, -2F),
+        .addAnimation("storm", new AnimationChannel(AnimationChannel.Targets.POSITION,
+            move(0F, 0F, 0F, -12F),
+            move(0.6F, 0F, 0F, -12F),
+            move(1.15F, 0F, 9F, -9F),
+            move(1.8F, 0F, 5F, -4F),
+            move(2.4F, 0F, 1F, -1F),
             move(3F, 0F, 0F, 0F)))
-        .addAnimation("left_bank", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+        .addAnimation("storm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
             turn(0F, 0F, 0F, 0F),
             turn(0.6F, 0F, 2F, 0F),
             turn(1.15F, 0F, -7F, 0F),
             turn(1.8F, 0F, -11F, 0F),
             turn(2.4F, 0F, 5F, 0F),
             turn(3F, 0F, 0F, 0F)))
-        .addAnimation("right_bank", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-            turn(0F, 0F, 0F, 0F),
-            turn(0.6F, 0F, -3F, 0F),
-            turn(1.15F, 0F, 5F, 0F),
-            turn(1.8F, 0F, 11F, 0F),
-            turn(2.4F, 0F, -3F, 0F),
-            turn(3F, 0F, 0F, 0F)))
-        .addAnimation("right_bank", new AnimationChannel(AnimationChannel.Targets.POSITION,
-            move(0F, 0F, 15F, -15F),
-            move(0.6F, 0F, 15F, -15F),
-            move(1.15F, 0F, 11F, -14.4F),
-            move(1.8F, 0F, 3.3F, -9.4F),
-            move(2.4F, 0F, 0F, -2F),
-            move(3F, 0F, 0F, 0F)))
+        .addAnimation("storm", new AnimationChannel(AnimationChannel.Targets.SCALE,
+            size(0F, 1.3F, 1.15F, 1.3F),
+            size(0.6F, 1.3F, 1.15F, 1.3F),
+            size(1.8F, 1.2F, 1.15F, 1.2F),
+            size(3F, 1F, 1F, 1F)))
         .build();
 
     public static final AnimationDefinition IDLE = AnimationDefinition.Builder.withLength(6F).looping()
@@ -275,24 +261,6 @@ public final class KingOfTithesAnimations {
             turn(2.8F, 0F, 180F, 0F),
             turn(4.3F, 0F, 270F, 0F),
             turn(6F, 0F, 360F, 0F)))
-        .addAnimation("left_bank", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-            turn(0F, 0F, 0F, 0F),
-            turn(1.4F, 0F, 9F, 0F),
-            turn(2.8F, 0F, 2F, 0F),
-            turn(4.3F, 0F, -9F, 0F),
-            turn(6F, 0F, 0F, 0F)))
-        .addAnimation("right_bank", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-            turn(0F, 0F, 0F, 0F),
-            turn(1.4F, 0F, -4F, 0F),
-            turn(2.8F, 0F, -7F, 0F),
-            turn(4.3F, 0F, 7F, 0F),
-            turn(6F, 0F, 0F, 0F)))
-        .addAnimation("left_bank", new AnimationChannel(AnimationChannel.Targets.POSITION,
-            move(0F, 0F, 0F, 0F),
-            move(1.4F, 1F, 2F, 0F),
-            move(2.8F, 0F, 1F, 0F),
-            move(4.3F, -1F, -1F, 0F),
-            move(6F, 0F, 0F, 0F)))
         .addAnimation("fingers", new AnimationChannel(AnimationChannel.Targets.ROTATION,
             turn(0F, 0F, 0F, 0F),
             turn(1.4F, -8F, 0F, 0F),
@@ -412,18 +380,6 @@ public final class KingOfTithesAnimations {
             turn(1.2F, 12F, 0F, 0F),
             turn(1.4F, 7F, 0F, 0F),
             turn(1.6F, 6F, 0F, 0F)))
-        .addAnimation("left_bank", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-            turn(0F, 0F, 4F, 0F),
-            turn(0.4F, 0F, 9F, 0F),
-            turn(0.8F, 0F, -4F, 0F),
-            turn(1.2F, 0F, -10F, 0F),
-            turn(1.6F, 0F, 4F, 0F)))
-        .addAnimation("right_bank", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-            turn(0F, 0F, -5F, 0F),
-            turn(0.4F, 0F, -10F, 0F),
-            turn(0.8F, 0F, 4F, 0F),
-            turn(1.2F, 0F, 7F, 0F),
-            turn(1.6F, 0F, -5F, 0F)))
         .build();
 
     public static final AnimationDefinition CALL = AnimationDefinition.Builder.withLength(2.8F)
@@ -553,7 +509,7 @@ public final class KingOfTithesAnimations {
             turn(1.68F, 10F, 0F, 0F),
             turn(2.25F, 5F, 0F, 0F),
             turn(2.8F, 0F, 0F, 0F)))
-        .addAnimation("left_bank", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+        .addAnimation("storm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
             turn(0F, 0F, 0F, 0F),
             turn(0.4F, 0F, 4F, 0F),
             turn(0.94F, 0F, 13F, 0F),
@@ -562,22 +518,12 @@ public final class KingOfTithesAnimations {
             turn(1.68F, 0F, -11F, 0F),
             turn(2.25F, 0F, -6F, 0F),
             turn(2.8F, 0F, 0F, 0F)))
-        .addAnimation("right_bank", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-            turn(0F, 0F, 0F, 0F),
-            turn(0.4F, 0F, 3F, 0F),
-            turn(0.94F, 0F, 7F, 0F),
-            turn(1.31F, 0F, 14F, 0F),
-            turn(1.5F, 0F, 17F, 0F),
-            turn(1.68F, 0F, -5F, 0F),
-            turn(2.25F, 0F, -10F, 0F),
-            turn(2.8F, 0F, 0F, 0F)))
-        .addAnimation("left_bank", new AnimationChannel(AnimationChannel.Targets.POSITION,
+        .addAnimation("storm", new AnimationChannel(AnimationChannel.Targets.POSITION,
             move(0F, 0F, 0F, 0F),
-            move(0.4F, 0F, 0F, 0F),
-            move(0.94F, 0F, 3F, 0F),
-            move(1.31F, 0F, 6F, 0F),
-            move(1.5F, 0F, 7F, 0F),
-            move(1.68F, 0F, -1F, 0F),
+            move(0.94F, 0F, 5F, 0F),
+            move(1.31F, 0F, 11F, 0F),
+            move(1.5F, 0F, 12F, 0F),
+            move(1.68F, 0F, -2F, -2F),
             move(2.25F, 0F, 0F, 0F),
             move(2.8F, 0F, 0F, 0F)))
         .build();
@@ -703,7 +649,7 @@ public final class KingOfTithesAnimations {
             turn(1.43F, -9F, 0F, 0F),
             turn(1.8F, -6F, 0F, 0F),
             turn(2.2F, 0F, 0F, 0F)))
-        .addAnimation("left_bank", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+        .addAnimation("storm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
             turn(0F, 0F, 0F, 0F),
             turn(0.4F, 0F, 3F, 0F),
             turn(0.73F, 0F, 9F, 0F),
@@ -712,16 +658,6 @@ public final class KingOfTithesAnimations {
             turn(1.14F, 0F, 5F, 0F),
             turn(1.43F, 0F, -22F, 0F),
             turn(1.8F, 0F, -10F, 0F),
-            turn(2.2F, 0F, 0F, 0F)))
-        .addAnimation("right_bank", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-            turn(0F, 0F, 0F, 0F),
-            turn(0.4F, 0F, 1F, 0F),
-            turn(0.73F, 0F, 7F, 0F),
-            turn(0.89F, 0F, 15F, 0F),
-            turn(1F, 0F, 18F, 0F),
-            turn(1.14F, 0F, 14F, 0F),
-            turn(1.43F, 0F, -14F, 0F),
-            turn(1.8F, 0F, -14F, 0F),
             turn(2.2F, 0F, 0F, 0F)))
         .build();
 
@@ -866,7 +802,7 @@ public final class KingOfTithesAnimations {
             turn(3.1F, -2F, 0F, 0F),
             turn(3.7F, 4F, 0F, 0F),
             turn(4.4F, 0F, 0F, 0F)))
-        .addAnimation("left_bank", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+        .addAnimation("storm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
             turn(0F, 0F, 0F, 0F),
             turn(0.5F, 0F, 19F, 0F),
             turn(1.1F, 0F, 47F, 0F),
@@ -876,35 +812,22 @@ public final class KingOfTithesAnimations {
             turn(3.1F, 0F, 295F, 0F),
             turn(3.7F, 0F, 348F, 0F),
             turn(4.4F, 0F, 360F, 0F)))
-        .addAnimation("right_bank", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-            turn(0F, 0F, 0F, 0F),
-            turn(0.5F, 0F, 9F, 0F),
-            turn(1.1F, 0F, 38F, 0F),
-            turn(1.68F, 0F, 66F, 0F),
-            turn(2F, 0F, 95F, 0F),
-            turn(2.4F, 0F, 171F, 0F),
-            turn(3.1F, 0F, 268F, 0F),
-            turn(3.7F, 0F, 334F, 0F),
-            turn(4.4F, 0F, 360F, 0F)))
-        .addAnimation("left_bank", new AnimationChannel(AnimationChannel.Targets.POSITION,
+        .addAnimation("storm", new AnimationChannel(AnimationChannel.Targets.POSITION,
             move(0F, 0F, 0F, 0F),
-            move(0.5F, 0F, 0F, 0F),
-            move(1.1F, 0F, 2F, 0F),
-            move(1.68F, 0F, 3F, 0F),
-            move(2F, 0F, 5F, 0F),
-            move(2.4F, 0F, 11F, 0F),
-            move(3.1F, 0F, 8F, 0F),
-            move(3.7F, 0F, 2F, 0F),
-            move(4.4F, 0F, 0F, 0F)))
-        .addAnimation("right_bank", new AnimationChannel(AnimationChannel.Targets.POSITION,
-            move(0F, 0F, 0F, 0F),
-            move(0.5F, 0F, 0F, 0F),
-            move(1.1F, 0F, 1F, 0F),
-            move(1.68F, 0F, 2F, 0F),
-            move(2F, 0F, 3F, 0F),
-            move(2.4F, 0F, 9F, 0F),
-            move(3.1F, 0F, 9F, 0F),
+            move(1.1F, 0F, 3F, 0F),
+            move(1.68F, 0F, 6F, 0F),
+            move(2F, 0F, 10F, 0F),
+            move(2.4F, 0F, 20F, 0F),
+            move(3.1F, 0F, 13F, 0F),
             move(3.7F, 0F, 4F, 0F),
             move(4.4F, 0F, 0F, 0F)))
+        .addAnimation("storm", new AnimationChannel(AnimationChannel.Targets.SCALE,
+            size(0F, 1F, 1F, 1F),
+            size(1.1F, 0.9F, 1F, 0.9F),
+            size(1.68F, 0.72F, 1.1F, 0.72F),
+            size(2F, 0.85F, 1.1F, 0.85F),
+            size(2.4F, 1.35F, 1.2F, 1.35F),
+            size(3.1F, 1.3F, 1.1F, 1.3F),
+            size(4.4F, 1F, 1F, 1F)))
         .build();
 }
