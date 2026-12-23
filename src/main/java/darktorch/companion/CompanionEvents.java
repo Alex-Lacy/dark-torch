@@ -1,6 +1,7 @@
 package darktorch.companion;
 
 import darktorch.companion.Companion.Vessel;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -170,7 +171,7 @@ final class CompanionEvents {
         });
         if (kept.isEmpty()) return;
         for (var drop : event.getDrops()) dropped.add(drop.getUUID());
-        if (!dropped.isEmpty()) FALLEN.put(p.getUUID(), new Fallen(p.level().dimension(), p.position(), dropped, PLACES.getOrDefault(p.getUUID(), Map.of())));
+        if (!dropped.isEmpty()) FALLEN.computeIfAbsent(p.getUUID(), id -> new ArrayList<>()).add(new Fallen(p.level().dimension(), p.position(), dropped, PLACES.getOrDefault(p.getUUID(), Map.of())));
         PLACES.remove(p.getUUID());
         CompoundTag all = p.getPersistentData().getCompoundOrEmpty(Player.PERSISTED_NBT_TAG);
         ListTag before = all.getListOrEmpty(KEPT);
@@ -192,7 +193,19 @@ final class CompanionEvents {
         PLACES.put(p.getUUID(), places);
     }
 
-    static final Map<UUID, Fallen> FALLEN = new HashMap<>();
+    /** Every place they have fallen and not been back to since. */
+    static final Map<UUID, List<Fallen>> FALLEN = new HashMap<>();
+
+    /** The nearest of them in the level somebody is in, else any. */
+    static Fallen fallen(ServerPlayer p) {
+        return FALLEN.getOrDefault(p.getUUID(), List.of()).stream()
+                .min(java.util.Comparator.<Fallen>comparingDouble(f -> f.level() == p.level().dimension() ? f.at().distanceToSqr(p.position()) : Double.MAX_VALUE)).orElse(null);
+    }
+
+    static void fetched(ServerPlayer p, Fallen f) {
+        List<Fallen> all = FALLEN.get(p.getUUID());
+        if (all != null && all.remove(f) && all.isEmpty()) FALLEN.remove(p.getUUID());
+    }
 
     private static void back(PlayerEvent.PlayerRespawnEvent event) {
         if (event.isEndConquered() || !(event.getEntity() instanceof ServerPlayer p)) return;

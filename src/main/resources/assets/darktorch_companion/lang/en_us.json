@@ -62,7 +62,7 @@
   "message.darktorch.eleventh.can": "%s has worked out: %s",
   "message.darktorch.eleventh.could": "Ask %s for anything else, and it will have a go.",
   "message.darktorch.eleventh.no_torches": "%s needs torches from your pack.",
-  "message.darktorch.eleventh.burst": "%s blinded everything after you. Run!",
+  "message.darktorch.eleventh.burst": "%s blinded everything after you. Run! It can't do that again for %s minutes.",
   "message.darktorch.eleventh.remembers": "%s remembers where your things are. Say \"get my things\".",
   "message.darktorch.eleventh.way": "%s knows the way: %s blocks",
   "message.darktorch.eleventh.things": "%s brought your things.",
@@ -83,7 +83,7 @@
   "message.darktorch.eleventh.tired": "%s is tired, and would rather not. Ask again if you mean it.",
   "message.darktorch.eleventh.wont": "%s doesn't feel like it. Ask again if you mean it.",
   "message.darktorch.eleventh.fine": "%s grumbles, but goes.",
-  "message.darktorch.eleventh.cant": "%s has no idea where to find that: %s",
+  "message.darktorch.eleventh.cant": "%s can find things, but not make them: %s",
   "subtitles.darktorch.eleventh.whoosh": "Something whirls through the air",
   "message.darktorch.eleventh.worked_out.chop": "%s worked out how to chop wood, all by itself.",
   "message.darktorch.eleventh.worked_out.dig": "%s worked out how to mine ore, all by itself.",
@@ -92,5 +92,8 @@
   "message.darktorch.eleventh.worked_out.fetch": "%s worked out how to fetch, all by itself.",
   "message.darktorch.eleventh.worked_out.fight": "%s worked out how to fight, all by itself.",
   "message.darktorch.eleventh.worked_out.gather": "%s worked out how to dig, all by itself.",
-  "message.darktorch.eleventh.worked_out.fish": "%s worked out how to fish, all by itself."
+  "message.darktorch.eleventh.worked_out.fish": "%s worked out how to fish, all by itself.",
+  "message.darktorch.eleventh.ready": "%s is ready, but nothing is after you.",
+  "message.darktorch.eleventh.puzzled": "%s doesn't understand.",
+  "message.darktorch.eleventh.lit": "%s put up one of your torches."
 }
