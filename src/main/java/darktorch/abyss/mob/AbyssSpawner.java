@@ -25,7 +25,7 @@ public final class AbyssSpawner {
     private AbyssSpawner() {}
 
     /** Hostile creatures kept round each player (fewer in Binah, where each is much harder to kill) and how many of those may be Ophanim, how often one more may come (so clearing the ground buys a rest, but the first few find a new arrival SOON), how far out they're counted, and the ring they appear in. */
-    private static final int MOST = 9, MOST_IN_BINAH = 5, FEW = 3, OPHANIM = 3, EVERY = 100, SOON = 25, COUNTED = 72, NEAR = 22, FAR = 46;
+    private static final int MOST = 9, MOST_IN_BINAH = 5, MOST_IN_CHESED = 8, FEW = 3, OPHANIM = 3, EVERY = 100, SOON = 25, COUNTED = 72, NEAR = 22, FAR = 46;
     /** No creature appears this near a lamp, and none walks in closer than HELD. */
     public static final double LAMP_CLEAR = 16, HELD = 12;
 
@@ -34,8 +34,9 @@ public final class AbyssSpawner {
         if ((level.getGameTime() + player.getId()) % SOON != 0) return;
         Vec3 at = player.position();
         var near = level.getEntitiesOfClass(Mob.class, new AABB(at, at).inflate(COUNTED), m -> m instanceof Enemy);
-        boolean binah = Slabs.slabAt((long) Math.floor(at.x), (long) Math.floor(at.z)) == AbyssMap.BINAH;
-        int most = binah ? MOST_IN_BINAH : MOST, room = most - near.size();
+        int slab = Slabs.slabAt((long) Math.floor(at.x), (long) Math.floor(at.z));
+        boolean binah = slab == AbyssMap.BINAH;
+        int most = binah ? MOST_IN_BINAH : slab == AbyssMap.CHESED ? MOST_IN_CHESED : MOST, room = most - near.size();
         if (room <= 0 || room <= most - FEW && (level.getGameTime() + player.getId()) % EVERY != 0) return;
         boolean wheels = near.stream().filter(m -> m instanceof LesserOphan).count() < OPHANIM;
         RandomSource r = level.getRandom();
@@ -48,6 +49,13 @@ public final class AbyssSpawner {
             if (pos.getY() <= floor || !clear(map, pos)) continue;
             if (binah) {
                 if (BinahMobs.spawn(level, pos.immutable(), r, room)) return;
+                continue;
+            }
+            if (slab == AbyssMap.CHESED) {
+                double x = Slabs.virtualX(pos.getX()), z = Slabs.virtualZ(pos.getZ());
+                AbyssMap.Kind on = map.islands(slab, x, z, x, z, pos.getY() - 8, pos.getY() + 8).stream().filter(i -> AbyssMap.column(i, x, z) != null).map(AbyssMap.Island::kind).findFirst().orElse(AbyssMap.Kind.LOAM);
+                boolean storm = map.storms(slab, level.getGameTime(), x, pos.getY(), z, 1).stream().anyMatch(s -> s.over(x, pos.getY(), z));
+                if (ChesedMobs.spawn(level, pos.immutable(), r, room, storm, on == AbyssMap.Kind.ICE, on == AbyssMap.Kind.SCAR)) return;
                 continue;
             }
             EntityType<? extends Mob> type = pick(r);

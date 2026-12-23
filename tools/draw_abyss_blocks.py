@@ -1,5 +1,5 @@
 """
-Draws the block textures of the Abyss's first three floors, Keter, Chokmah and Binah (16x16).
+Draws the block textures of the Abyss's first floors, Keter, Chokmah, Binah and Chesed (16x16).
 Run from the repository: python3 tools/draw_abyss_blocks.py [output folder]
 
 Ground and stone are built the way vanilla's are: a narrow ramp laid in short runs of even density, so that a field
@@ -665,7 +665,147 @@ def binah():
                                {'p': PALE[0], 'w': PALE[1], 'g': PALE[2]}))
 
 
-keter(); chokmah(); between(); binah()
+# ---- Chesed: blue and soaking, with white marble, and gold only where the lightning is ----
+
+RAIN = ramp('3a4654', '4c5a69', '5f6e7e', '748494', '91a2b1')
+RAINF = ramp('394552', '4b5967', '586775', '667684', '758694', '9db0bf')
+LOAM = ramp('151b26', '1f2734', '2a3341', '364150', '455263', '6b8298')
+DEW = ramp('173b3f', '20524f', '2c6b63', '3f877a', '5fa996', 'c9f2e8')
+MARBLE = ramp('9aa9bb', 'b6c2cf', 'cfd8e0', 'e1e7ec', 'f1f5f8')
+MARBLEF = ramp('a9b6c6', 'c3cdd8', 'd2dae2', 'dee5ea', 'e8edf1', 'f7fafc')
+FULG = ramp('181d29', '252d3d', '354057', '4a5a78', '7288ac')
+FULGF = ramp('171c28', '222a39', '2c3649', '39455d', '495874', '86a4cf')
+AMBER = ramp('8a4d12', 'd18a24', 'ffc648', 'fff0a8', 'ffffff')
+MERCY = ramp('4e6272', '637888', '788e9d', '90a5b2', 'b0c3cd')
+MERCYIN = ramp('8299a8', '99afbc', 'adc1cc', 'bfd0d8', 'd3e0e5')
+PETAL = ramp('5b86b8', '86b0d8', 'b4d5ee', 'e4f4fc')
+LOTUS = ramp('1c3f9c', '3266d2', '669cf2', 'b6d8ff')
+PAD = ramp('123a3c', '1b504e', '296a62', '3f8a7a')
+
+
+def chesed():
+    save('mercystone', stone(RAINF, 301))
+    save('polished_mercystone', polished(RAIN, 302))
+    brick = bricks(RAIN, 303)
+    save('mercystone_bricks', brick)
+    mossy = brick.copy()
+    for x, y in ((0, 6), (1, 6), (2, 6), (2, 5), (3, 7), (4, 7), (5, 7), (6, 6), (12, 7), (13, 7), (14, 6), (15, 7), (15, 6), (7, 14), (8, 14), (8, 13), (9, 14), (9, 15), (10, 15), (11, 14), (12, 15), (7, 9), (7, 10), (6, 11), (1, 15), (2, 15), (2, 14)):
+        put(mossy, x, y, DEW[1 + (x * 3 + y) % 3])
+    for x, y in ((2, 5), (14, 6), (8, 13)): put(mossy, x, y, DEW[5])
+    save('mossy_mercystone_bricks', mossy)
+    loam = runs(LOAM[1:5], 304, (24, 40, 26, 10), (1, 2, 3, 3), thick=8)
+    for x, y in scatter(305, 7, 4.2): put(loam, x, y, LOAM[5]); put(loam, x, y + 1, LOAM[0])
+    save('dark_loam', loam)
+    moss = runs(DEW[:4], 306, (16, 34, 34, 16), (1, 1, 2, 2), thick=10)
+    for x, y in scatter(307, 9, 3.4): put(moss, x, y, DEW[4])
+    for x, y in scatter(308, 5, 5): put(moss, x, y, DEW[5])
+    save('dew_moss', moss)
+
+    white = runs(MARBLEF[1:5], 309, (8, 30, 40, 22), (4, 5, 6, 8), thick=8)
+    # long veins of lapis, wandering down across the tile and back to where they began
+    for x, y in ((3, 0), (3, 1), (4, 2), (5, 3), (5, 4), (6, 5), (7, 6), (7, 7), (6, 8), (6, 9), (5, 10), (4, 11), (4, 12), (3, 13), (3, 14), (3, 15)): put(white, x, y, MARBLE[0])
+    for x, y in ((8, 6), (9, 6), (10, 7), (11, 7), (12, 8), (13, 8), (14, 7), (15, 7)): put(white, x, y, MARBLE[1])
+    for x, y in ((4, 3), (6, 6), (5, 9), (11, 8)): put(white, x, y, (104, 132, 184, 255))
+    save('palace_marble', white)
+    dressed = polished(MARBLE, 310)
+    for x, y in ((4, 4), (5, 5), (6, 5), (7, 6), (8, 7), (9, 7), (10, 8)): put(dressed, x, y, MARBLE[1])
+    save('polished_palace_marble', dressed)
+    cut = polished(MARBLE, 311)
+    # a drop of rain in a ring
+    for y in range(S):
+        for x in range(S):
+            d = math.hypot(x - 7.5, y - 7.5)
+            if 5 <= d < 6: put(cut, x, y, MARBLE[0])
+            elif 6 <= d < 6.7 and x + y > 15: put(cut, x, y, MARBLE[4])
+    for y, w in ((4, 0), (5, 0), (6, 1), (7, 1), (8, 2), (9, 2), (10, 1)):
+        for x in range(7 - w, 9 + w): put(cut, x, y, (86, 118, 178, 255) if x < 8 else (120, 154, 208, 255))
+    save('chiseled_palace_marble', cut)
+    col = runs(MARBLE[2:5], 312, (20, 50, 30), (4, 5, 6, 8), upright=True)
+    for y in range(S):
+        for x in (2, 6, 9, 13): put(col, x, y, MARBLE[0])
+        for x in (3, 7, 10, 14): put(col, x, y, MARBLE[1])
+        put(col, 0, y, MARBLE[4]); put(col, 15, y, MARBLE[1])
+    save('palace_marble_pillar', col)
+    end = polished(MARBLE, 313)
+    for i in range(4, 12):
+        for x, y in ((i, 4), (4, i), (i, 11), (11, i)): put(end, x, y, MARBLE[0])
+    save('palace_marble_pillar_top', end)
+
+    # glass that lightning made of the ground: dark, and branching the way it did
+    glassy = runs(FULGF[1:5], 314, (20, 40, 28, 12), (2, 3, 4), thick=8)
+    for path in (((8, 0), (8, 1), (7, 2), (7, 3), (8, 4), (9, 5), (9, 6), (8, 7), (8, 8), (7, 9), (6, 10), (6, 11), (7, 12), (8, 13), (8, 14), (8, 15)), ((10, 6), (11, 7), (12, 7), (13, 8), (14, 9), (15, 9), (0, 9), (1, 10)), ((5, 10), (4, 9), (3, 9), (2, 8)), ((7, 3), (6, 4), (5, 4), (4, 5))):
+        for k, (x, y) in enumerate(path): put(glassy, x, y, FULG[4] if k % 3 else FULGF[5])
+    save('fulgurite', glassy)
+    crystal = pick(['................', '.......a........', '......abc.......', '......abc...a...', '..a...bbc..abc..', '.abc..bbca.abc..', '.abc.abbca.bbc..', '.bbc.abbcabbca..', '.bbcaabdcabbca..', '..bbabbdcbbdca..', '..bbabddcbdca...',
+                     '...bbbddcbdc....', '...abbddbddc....', '....bbddbdc.....', '....abdddbc.....', '.....eeeee......'], {'a': AMBER[4], 'b': AMBER[2], 'c': AMBER[1], 'd': AMBER[3], 'e': FULG[2]})
+    save('chashmal_cluster', crystal)
+    lit = crystal.copy()
+    for x in range(S): put(lit, x, 15, CLEAR)
+    save('chashmal_cluster_glow', lit)
+
+    bark = grain(MERCY[1:5], 315, (1, 2, 1, 0, 2, 1, 1, 2, 1, 0, 1, 2, 1, 1, 0, 2))
+    for x, y, n in ((3, 2, 6), (8, 7, 6), (12, 0, 5), (14, 9, 5)): check(bark, MERCY, x, y, n, MERCY[4])
+    for x, y in ((5, 3), (5, 4), (10, 12), (10, 13), (1, 9)): put(bark, x, y, PETAL[3])  # running with water
+    save('mercywood_log', bark)
+    rings = (1, 3, 2, 3, 2, 3, 1)
+    save('mercywood_log_top', log_top(MERCYIN, rings, (MERCY[1], MERCY[2], MERCY[0], MERCY[3])))
+    inner = grain(MERCYIN[1:5], 316, (1, 1, 2, 1, 0, 1, 2, 1, 1, 0, 1, 2, 1, 1, 0, 1))
+    save('stripped_mercywood_log', inner); save('stripped_mercywood_log_top', log_top(MERCYIN, rings, (MERCYIN[2], MERCYIN[1], MERCYIN[2], MERCYIN[3])))
+    save('mercywood_planks', planks(MERCYIN, 317))
+
+    # hanging clusters of small flowers, thick at the top and trailing to points
+    fall = canvas()
+    rnd = random.Random(318)
+    for x0, long, lean in ((2, 13, 0), (5, 16, 1), (8, 11, 0), (11, 16, -1), (14, 12, 0)):
+        for y in range(long):
+            wide = 1 if y < long * 0.65 else 0
+            for dx in range(-wide, wide + 1):
+                if rnd.random() < 0.86: put(fall, x0 + dx + (lean if y > 9 else 0), y, PETAL[rnd.choices((0, 1, 2, 3), (18, 34, 32, 16))[0]])
+    save('mercy_blossom', fall)
+    glint = canvas()
+    for y in range(S):
+        for x in range(S):
+            c = fall.getpixel((x, y))
+            if c == PETAL[3]: put(glint, x, y, c)
+    save('mercy_blossom_glow', glint)
+    pad = canvas()
+    for y in range(S):
+        for x in range(S):
+            d, a = math.hypot(x - 7.5, y - 7.5), math.degrees(math.atan2(y - 7.5, x - 7.5))
+            if d < 7.6 and not (30 < a < 55 and d > 2): put(pad, x, y, PAD[0 if d > 6.7 else 3 if (int(a + 180) // 30) % 3 == 0 and d > 2.5 else 1 + (x * 5 + y * 3) % 2])
+    save('blue_lotus_pad', pad)
+    save('blue_lotus', pick(['', '', '', '.......c........', '......cdc.......', '..b...cdc...b...', '..bc..cdc..cb...', '..bcc.cdc.ccb...', '...bccbdbccb....', '...abcbybcba....', '....abbybba.....', '.....aayaa......', '..pp..aaa..pp...', '.pPPppppppppPPp.', '..ppPPPpPPPPpp..', '....pppppppp....'],
+                            {'a': LOTUS[0], 'b': LOTUS[1], 'c': LOTUS[2], 'd': LOTUS[3], 'y': AMBER[3], 'p': PAD[1], 'P': PAD[3]}))
+    reeds = canvas()
+    for x, moves in ((3, 'uuuuuuluuuu'), (5, 'uuuruuuuuuuuuu'), (8, 'uuuuuuuuluuuu'), (10, 'uuuuuruuuuuuuur'), (13, 'uuuuuuruuu')):
+        tx, ty = blade(reeds, x, moves, [PAD[0], PAD[1], PAD[2], DEW[3], DEW[4]])
+        for d in range(3): put(reeds, tx, ty + d, LOAM[4])
+        put(reeds, tx + 1, ty + 1, DEW[5])
+    save('rain_reeds', reeds)
+    ice = pick(['................', '................', '.......d........', '......cdc.......', '...d...c...d....', '..cdc..c..cdc...', '...cc.bcb.cc....', '....cb.c.bc.....', '..d..cbcbc..d...', '.cdcc.bcb.ccdc..', '...cbb.c.bbc....', '.....bbcbb......', '..c...bcb...c...',
+                '...cbb.b.bbc....', '.....bbbbb......', '.......b........'], {'b': (110, 150, 184, 255), 'c': (168, 204, 228, 255), 'd': (236, 248, 255, 255)})
+    save('frost_fern', ice)
+    wafer = canvas()
+    for y in range(S):
+        for x in range(S):
+            d = math.hypot(x - 7.5, y - 7.5) + (0.7 if (x * 7 + y * 11) % 5 == 0 else 0)
+            if d < 6.4: put(wafer, x, y, [(255, 253, 244, 255), (247, 243, 228, 255), (232, 226, 206, 255)][0 if d < 3 else 1 if d < 5.6 else 2])
+    for x, y in ((5, 6), (9, 5), (7, 10), (10, 9), (6, 8)): put(wafer, x, y, (219, 208, 180, 255))
+    save('manna', wafer)
+
+
+def items(folder):
+    """The two of Chesed's things that are only ever held."""
+    shard = pick(['............d...', '...........dbd..', '..........dcbd..', '.........dcbbd..', '........dcbbd...', '......ddccbad...', '.....dcccbbd....', '.....dccbbad....', '......dbbad.....', '.....dcbbd......', '....dcbbad......', '...dcbbad.......', '...dbbad........', '..dbbad.........', '..dbad..........', '...dd...........'],
+                 {'a': AMBER[1], 'b': AMBER[2], 'c': AMBER[4], 'd': AMBER[0]})
+    shard.save(folder / 'chashmal_shard.png')
+    bread = pick(['', '', '', '....hhhhhh......', '..hhwwwwwwhh....', '.hwwwwwwwwwwh...', '.hwwswwwwswwwh..', 'hwwwwwwwwwwwwsh.', 'hwwwwwswwwwwssh.', 'hwwwwwwwwswwssh.', '.hwwswwwwwwsssh.', '.dhwwwwwwwssshd.', '..dhhssssshhhd..', '....dddddddd....'],
+                 {'h': (214, 203, 176, 255), 'w': (253, 250, 240, 255), 's': (233, 226, 206, 255), 'd': (160, 148, 122, 255)})
+    bread.save(folder / 'manna.png')
+
+
+keter(); chokmah(); between(); binah(); chesed()
+if len(sys.argv) < 2: items(OUT.parent.parent / 'item/abyss')
 OUT.mkdir(parents=True, exist_ok=True)
 for name, im in ART.items(): im.save(OUT / f'{name}.png')
 print(f'{len(ART)} textures in {OUT}')

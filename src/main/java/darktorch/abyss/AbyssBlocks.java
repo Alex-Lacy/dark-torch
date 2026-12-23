@@ -127,6 +127,36 @@ public final class AbyssBlocks {
     public static final DeferredBlock<Block> SEABED = bare("seabed", Block::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(-1f, 3600000f).noLootTable().sound(SoundType.SAND));
     static { HeavyWater.init(); }
 
+    // ---- Chesed ----
+
+    public static final DeferredBlock<Block> MERCYSTONE = stone("mercystone", MapColor.COLOR_LIGHT_GRAY, 1.8f, SoundType.STONE), POLISHED_MERCYSTONE = stone("polished_mercystone", MapColor.COLOR_LIGHT_GRAY, 1.8f, SoundType.STONE),
+            MERCYSTONE_BRICKS = stone("mercystone_bricks", MapColor.COLOR_LIGHT_GRAY, 1.8f, SoundType.STONE), MOSSY_MERCYSTONE_BRICKS = stone("mossy_mercystone_bricks", MapColor.COLOR_LIGHT_GRAY, 1.8f, SoundType.STONE);
+    static {
+        family("mercystone", MERCYSTONE, true);
+        family("mercystone_brick", MERCYSTONE_BRICKS, true);
+    }
+    public static final DeferredBlock<Block> DARK_LOAM = block("dark_loam", Block::new, p -> p.mapColor(MapColor.TERRACOTTA_BLUE).strength(0.5f).sound(SoundType.MUD));
+    public static final DeferredBlock<Block> DEW_MOSS = block("dew_moss", Block::new, p -> p.mapColor(MapColor.COLOR_CYAN).strength(0.1f).sound(SoundType.MOSS));
+    public static final DeferredBlock<net.minecraft.world.level.block.CarpetBlock> DEW_MOSS_CARPET = block("dew_moss_carpet", net.minecraft.world.level.block.CarpetBlock::new, p -> p.mapColor(MapColor.COLOR_CYAN).strength(0.1f).sound(SoundType.MOSS_CARPET).pushReaction(PushReaction.POPPED));
+    public static final DeferredBlock<Block> PALACE_MARBLE = stone("palace_marble", MapColor.QUARTZ, 1.8f, SoundType.CALCITE), POLISHED_PALACE_MARBLE = stone("polished_palace_marble", MapColor.QUARTZ, 1.8f, SoundType.CALCITE),
+            CHISELED_PALACE_MARBLE = stone("chiseled_palace_marble", MapColor.QUARTZ, 1.8f, SoundType.CALCITE);
+    static { family("palace_marble", PALACE_MARBLE, false); }
+    public static final DeferredBlock<RotatedPillarBlock> PALACE_MARBLE_PILLAR = block("palace_marble_pillar", RotatedPillarBlock::new, p -> p.mapColor(MapColor.QUARTZ).strength(1.8f, 7.2f).requiresCorrectToolForDrops().sound(SoundType.CALCITE));
+    public static final DeferredBlock<Block> FULGURITE = block("fulgurite", Block::new, p -> p.mapColor(MapColor.TERRACOTTA_CYAN).strength(0.4f).sound(SoundType.GLASS));
+    /** Lightning you can hold, and the crystal it comes from. */
+    public static final DeferredItem<ChashmalShardItem> CHASHMAL_SHARD = ITEMS.registerItem("chashmal_shard", ChashmalShardItem::new);
+    static { TAB_ORDER.add(CHASHMAL_SHARD); }
+    public static final DeferredBlock<AbyssPlantBlock> CHASHMAL_CLUSTER = block("chashmal_cluster", AbyssPlantBlock::new, p -> p.mapColor(MapColor.GOLD).strength(0.6f).noCollision().noOcclusion().sound(SoundType.AMETHYST_CLUSTER).pushReaction(PushReaction.POPPED));
+    public static final DeferredBlock<RotatedPillarBlock> MERCYWOOD_LOG = log("mercywood_log", MapColor.COLOR_LIGHT_BLUE), STRIPPED_MERCYWOOD_LOG = log("stripped_mercywood_log", MapColor.COLOR_LIGHT_BLUE);
+    public static final DeferredBlock<Block> MERCYWOOD_PLANKS = planks("mercywood", MapColor.COLOR_LIGHT_BLUE);
+    public static final DeferredBlock<BlossomBlock> MERCY_BLOSSOM = block("mercy_blossom", BlossomBlock::new, p -> plant(p, MapColor.COLOR_LIGHT_BLUE).sound(SoundType.CHERRY_LEAVES));
+    public static final DeferredBlock<net.minecraft.world.level.block.LilyPadBlock> BLUE_LOTUS = block("blue_lotus", net.minecraft.world.level.block.LilyPadBlock::new, p -> p.mapColor(MapColor.COLOR_BLUE).instabreak().sound(SoundType.LILY_PAD).noOcclusion().pushReaction(PushReaction.POPPED));
+    public static final DeferredBlock<AbyssPlantBlock> RAIN_REEDS = block("rain_reeds", AbyssPlantBlock::new, p -> plant(p, MapColor.COLOR_CYAN).sound(SoundType.WET_GRASS).offsetType(BlockBehaviour.OffsetType.XZ));
+    public static final DeferredBlock<AbyssPlantBlock> FROST_FERN = block("frost_fern", AbyssPlantBlock::new, p -> plant(p, MapColor.ICE).sound(SoundType.GLASS).offsetType(BlockBehaviour.OffsetType.XZ));
+    /** The bread from heaven: fills you completely, and can always be eaten. */
+    public static final DeferredItem<Item> MANNA = item("manna", p -> p.stacksTo(16).food(new net.minecraft.world.food.FoodProperties(20, 20, true)));
+    public static final DeferredBlock<MannaBlock> MANNA_BLOCK = bare("manna", MannaBlock::new, p -> plant(p, MapColor.SNOW).sound(SoundType.POWDER_SNOW).noLootTable());
+
     // ---- The veil, and camps ----
 
     /** Bark that can be climbed, where a trunk passes through a veil. Never mined, by anyone. */

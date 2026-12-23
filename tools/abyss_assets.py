@@ -518,6 +518,78 @@ for mob, base in (('shrouded_zombie', 'zombie'), ('shrouded_drowned', 'drowned')
         {'rolls': 1, 'entries': [{'type': 'minecraft:loot_table', 'value': f'minecraft:entities/{base}'}]},
         {'rolls': 1, 'condition': {'type': 'minecraft:all_of', 'terms': [{'type': 'minecraft:killed_by_player'}, CHANCE(0.02)]}, 'entries': [{'type': 'minecraft:item', 'name': NS + 'mourners_veil'}]}]})
 
+# ---- Chesed ----
+
+for b in ('mercystone', 'polished_mercystone', 'mercystone_bricks', 'mossy_mercystone_bricks', 'palace_marble', 'polished_palace_marble', 'chiseled_palace_marble'):
+    cube(b, tool=pickaxe)
+shaped('polished_mercystone', NS + 'polished_mercystone', 4, ['##', '##'], {'#': NS + 'mercystone'})
+shaped('mercystone_bricks', NS + 'mercystone_bricks', 4, ['##', '##'], {'#': NS + 'polished_mercystone'})
+shaped('polished_palace_marble', NS + 'polished_palace_marble', 4, ['##', '##'], {'#': NS + 'palace_marble'})
+shaped('chashmal_cluster', NS + 'chashmal_cluster', 1, ['##', '##'], {'#': NS + 'chashmal_shard'})
+write(D / 'recipe/abyss/mossy_mercystone_bricks.json', {'type': 'minecraft:crafting_shapeless', 'category': 'building', 'ingredients': [NS + 'mercystone_bricks', NS + 'dew_moss'], 'result': {'id': NS + 'mossy_mercystone_bricks'}})
+for of, to in (('mercystone', 'polished_mercystone'), ('mercystone', 'mercystone_bricks'), ('palace_marble', 'polished_palace_marble'), ('palace_marble', 'chiseled_palace_marble'), ('palace_marble', 'palace_marble_pillar')):
+    cut(of, to)
+family('mercystone', 'mercystone', pickaxe)
+family('mercystone_brick', 'mercystone_bricks', pickaxe, sources=('mercystone',))
+family('palace_marble', 'palace_marble', pickaxe, False)
+column('palace_marble_pillar', 'palace_marble_pillar', 'palace_marble_pillar_top', tool=pickaxe)
+cube('dark_loam', tool=shovel)
+tag('block/dirt', NS + 'blasphemous_soil', NS + 'dark_loam')  # this file is shared with the other soil
+cube('dew_moss')
+m = model('dew_moss_carpet', {'parent': MC + 'carpet', 'textures': {'wool': TEX + 'dew_moss'}})
+state('dew_moss_carpet', {'variants': {'': {'model': m}}})
+item('dew_moss_carpet', m)
+named('dew_moss_carpet')
+drops('dew_moss_carpet')
+shaped('dew_moss_carpet', NS + 'dew_moss_carpet', 3, ['##'], {'#': NS + 'dew_moss'})
+cube('fulgurite')
+column('mercywood_log', 'mercywood_log', 'mercywood_log_top', tool=axe)
+column('stripped_mercywood_log', 'stripped_mercywood_log', 'stripped_mercywood_log_top', tool=axe)
+tag('block/logs', NS + 'stripped_mercywood_log')
+write(D / 'tags/item/mercywood_logs.json', {'values': [NS + 'mercywood_log', NS + 'stripped_mercywood_log']})
+wood('mercywood')
+plant('mercy_blossom', 'mercy_blossom_glow')
+drops('mercy_blossom')
+plant('rain_reeds')
+drops('rain_reeds')
+plant('frost_fern')
+drops('frost_fern')
+plant('chashmal_cluster', 'chashmal_cluster_glow')
+drops('chashmal_cluster', {'type': 'minecraft:item', 'name': NS + 'chashmal_shard', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 1, 'max': 3}}}, False)
+# The pad lies on the water, and the flower stands in it.
+els = [{'from': [0, 0.25, 0], 'to': [16, 0.25, 16], 'faces': {f: {'uv': [0, 0, 16, 16] if f == 'up' else [0, 16, 16, 0], 'texture': '#pad'} for f in ('up', 'down')}}]
+for angle in (22.5, 67.5):
+    els.append({'from': [3, 0.3, 8], 'to': [13, 9.3, 8], 'rotation': {'origin': [8, 0, 8], 'axis': 'y', 'angle': angle if angle < 46 else angle - 90}, 'faces': {f: {'uv': [2, 3, 13, 12], 'texture': '#flower'} for f in ('north', 'south')}})
+els.append({'from': [8, 0.3, 3], 'to': [8, 9.3, 13], 'rotation': {'origin': [8, 0, 8], 'axis': 'y', 'angle': 0}, 'faces': {f: {'uv': [2, 3, 13, 12], 'texture': '#flower'} for f in ('west', 'east')}})
+state('blue_lotus', {'variants': {'': [{'model': model('blue_lotus', {'ambientocclusion': False, 'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + 'blue_lotus_pad', 'pad': TEX + 'blue_lotus_pad', 'flower': TEX + 'blue_lotus'}, 'elements': els}), **({'y': y} if y else {})} for y in (0, 90, 180, 270)]}})
+flat('blue_lotus', TEX + 'blue_lotus')
+named('blue_lotus')
+drops('blue_lotus')
+flat('manna', NS + 'item/abyss/manna')
+flat('chashmal_shard', NS + 'item/abyss/chashmal_shard')
+state('manna', {'variants': {'': [{'model': model('manna', {'ambientocclusion': False, 'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + 'manna', 'all': TEX + 'manna'}, 'elements': [
+    {'from': [0, h, 0], 'to': [16, h, 16], 'faces': {f: {'uv': [0, 0, 16, 16], 'texture': '#all'} for f in ('up', 'down')}} for h in (0.4, 0.8, 1.2)]}), **({'y': y} if y else {})} for y in (0, 90, 180, 270)]}})
+names |= {'item.darktorch.manna': 'Manna', 'block.darktorch.manna': 'Manna', 'item.darktorch.chashmal_shard': 'Chashmal Shard', 'effect.darktorch.shocked': 'Shocked', 'effect.darktorch.mercy_spent': 'Mercy Spent',
+          'message.darktorch.chesed.mercy': 'You should have died. The floor has let you off, once.', 'message.darktorch.chesed.sister': 'She had done nothing to you. There is no mercy left here for you now.',
+          'message.darktorch.chesed.honi': 'You stand in the circle, and it begins to rain.', 'message.darktorch.chesed.honi_still': 'The sky has not forgotten the last time. Wait a while.',
+          'biome.darktorch.daat': 'Da\'at, the Unknowing', 'biome.darktorch.chesed': 'Chesed, the Drowned Mercy', 'relic.darktorch.floor.daat': 'Da\'at', 'relic.darktorch.floor.chesed': 'Chesed',
+          'advancement.darktorch.drowned_mercy': 'The Drowned Mercy', 'advancement.darktorch.drowned_mercy.description': 'Reach the floor where it always rains',
+          'advancement.darktorch.unknowing': 'The Unknowing', 'advancement.darktorch.unknowing.description': 'Set foot on the floor that is not counted'}
+SHARD = lambda c, lo, hi: {'rolls': 1, 'condition': c, 'entries': [{'type': 'minecraft:item', 'name': NS + 'chashmal_shard', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': lo, 'max': hi}}}]}
+for mob, base in (('rain_zombie', 'zombie'), ('rain_skeleton', 'skeleton'), ('rain_stray', 'stray'), ('rain_spider', 'spider'), ('rain_creeper', 'creeper'), ('chashmal', 'blaze'), ('sister_of_mercy', 'witch')):
+    names[f'entity.darktorch.{mob}'] = title(mob)
+    names[f'item.darktorch.{mob}_spawn_egg'] = title(mob) + ' Spawn Egg'
+    item(mob + '_spawn_egg', f'minecraft:item/{base}_spawn_egg')
+    if mob == 'chashmal':
+        pools = [SHARD({'type': 'minecraft:killed_by_player'}, 1, 3)]
+    elif mob == 'sister_of_mercy':
+        pools = [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'minecraft:glass_bottle'}]}]
+    else:
+        # The charge in a charged one is a line of data on it, which the last pool looks for.
+        pools = [{'rolls': 1, 'entries': [{'type': 'minecraft:loot_table', 'value': f'minecraft:entities/{base}'}]},
+                 SHARD({'type': 'minecraft:all_of', 'terms': [{'type': 'minecraft:killed_by_player'}, CHANCE(0.25), {'type': 'minecraft:entity_properties', 'entity': 'this', 'predicate': {'minecraft:nbt': '{Charged:1b}'}}]}, 1, 1)]
+    write(D / f'loot_table/entities/{mob}.json', {'type': 'minecraft:entity', 'random_sequence': f'{NS}entities/{mob}', 'pools': pools})
+
 EPITAPHS = ['Gone down.', 'She said she would be back by supper.', 'Here lies the lamp-bearer. The lamp was not found.', 'He counted the stars and lost count.', 'Rest. It is allowed here.',
             'A mother. A daughter. A mother.', 'He asked what was at the bottom.', 'Two coins, paid.', 'Nobody knew his name, so we gave him this stone instead.', 'Loved. Late, but loved.',
             'She went ahead to look.', 'The rope was long enough. The knot was not.', 'He would not take the wings off.', 'Do not wake him. He walked a long way.', 'Remembered by the one who cut this.',
@@ -683,6 +755,14 @@ chest('binah_barrow', pool((4, 7), *OLD, loot(NS + 'obol', 6, 2, 5), loot('minec
 chest('binah_camp', pool((2, 4), loot('minecraft:bread', 6, 2, 5), loot('minecraft:dried_kelp', 4, 2, 6), loot('minecraft:cooked_cod', 4, 1, 4)), pool((1, 3), loot('minecraft:arrow', 5, 6, 16), loot('minecraft:bone', 3, 1, 4), loot('minecraft:string', 3, 1, 4)),
       pool(1, loot(NS + 'obol', 2, 1, 2), {**WET, 'weight': 1}, loot(NS + 'page_of_raziel', 1), {**NOTHING, 'weight': 5}))
 chest('binah_camp_barrel', pool((1, 3), loot(NS + 'ebonwood_planks', 4, 4, 12), loot('minecraft:string', 3, 1, 4), loot('minecraft:rotten_flesh', 3, 1, 4), loot('minecraft:glass_bottle', 2, 1, 2)))
+# Chesed's lean toward healing, and lightning.
+HEAL = [{'type': 'minecraft:item', 'name': 'minecraft:potion', 'weight': 5, 'modifier': {'type': 'minecraft:set_potion', 'id': 'minecraft:' + p}} for p in ('strong_healing', 'long_regeneration', 'regeneration')]
+STORM = {**WET, 'modifier': {'type': 'minecraft:enchant_randomly', 'options': ['minecraft:' + e for e in ('channeling', 'riptide', 'impaling', 'loyalty', 'mending', 'unbreaking', 'protection')]}}
+chest('chesed_hospice', pool((2, 4), *HEAL, loot('minecraft:golden_apple', 5, 1, 2), loot('minecraft:glistering_melon_slice', 4, 1, 4), loot('minecraft:honey_bottle', 4, 1, 3), loot('minecraft:ghast_tear', 2)),
+      pool((1, 2), loot('minecraft:white_wool', 3, 2, 6), loot('minecraft:candle', 3, 1, 4), loot('minecraft:glass_bottle', 3, 1, 3)), pool(1, STORM, loot(NS + 'manna', 3, 1, 2), {**NOTHING, 'weight': 6}))
+chest('chesed_camp', pool((2, 4), loot('minecraft:bread', 5, 2, 5), loot('minecraft:honey_bottle', 3, 1, 3), loot('minecraft:cooked_cod', 4, 1, 4), HEAL[0]), pool((1, 3), loot('minecraft:arrow', 5, 6, 16), loot('minecraft:copper_ingot', 4, 2, 7), loot('minecraft:lightning_rod', 2)),
+      pool(1, loot(NS + 'chashmal_shard', 4, 1, 4), STORM, loot(NS + 'grey_owls_pinion', 2, 1, 2), {**NOTHING, 'weight': 5}))
+chest('chesed_camp_barrel', pool((1, 3), loot(NS + 'mercywood_planks', 4, 4, 12), loot('minecraft:string', 3, 1, 4), loot('minecraft:copper_ingot', 3, 1, 4), loot('minecraft:glass_bottle', 2, 1, 2)))
 names |= {'itemGroup.darktorch.abyss': 'Dark Torch: the Abyss', 'biome.darktorch.keter': 'Keter, the Broken Crown', 'biome.darktorch.chokmah': 'Chokmah, the Scattered Stars', 'biome.darktorch.binah': 'Binah, the Black Sea', 'relic.darktorch.floor.binah': 'Binah',
           'advancement.darktorch.black_sea': 'The Black Sea', 'advancement.darktorch.black_sea.description': 'Fall through the second veil, to where the dead are',
           'message.darktorch.abyss.going_home': 'The ring is lifting you home.',
@@ -703,7 +783,7 @@ print(len(names), 'names,', len(pickaxe) + len(shovel) + len(axe), 'minable bloc
 # ---- Reaching each floor ----
 
 above = 'wheels_within_wheels'
-for floor, icon in (('broken_crown', 'halo_stone'), ('scattered_stars', 'starry_sagestone'), ('black_sea', 'headstone')):
+for floor, icon in (('broken_crown', 'halo_stone'), ('scattered_stars', 'starry_sagestone'), ('black_sea', 'headstone'), ('unknowing', 'veilbark'), ('drowned_mercy', 'chashmal_shard')):
     write(D / f'advancement/{floor}.json', {'parent': NS + above, 'display': {'icon': {'id': NS + icon}, 'title': {'translate': 'advancement.darktorch.' + floor},
           'description': {'translate': 'advancement.darktorch.' + floor + '.description'}, 'frame': 'task', 'show_toast': True, 'announce_to_chat': True, 'hidden': True},
           'criteria': {'reached': {'trigger': 'minecraft:impossible'}}})

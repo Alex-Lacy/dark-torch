@@ -12,13 +12,13 @@ import java.util.concurrent.ConcurrentHashMap;
  * Positions are virtual x and z (see {@link Slabs}) and the y inside a slab. One floor fills one slab.
  */
 public final class AbyssMap {
-    public static final int KETER = 0, CHOKMAH = 1, BINAH = 2;
-    /** Floors with terrain of their own. The last of them ends in a sea, and the way over it isn't built yet. */
-    public static final int FLOORS = 3;
+    public static final int KETER = 0, CHOKMAH = 1, BINAH = 2, DAAT = 3, CHESED = 4;
+    /** Floors built so far. */
+    public static final int FLOORS = 5;
     /** The surface of Binah's Great Sea, and the floor of it, which can't be broken. */
     public static final int SEA_Y = Slabs.landMinY(BINAH) + 64, SEABED_Y = Slabs.landMinY(BINAH);
 
-    public enum Kind { ISLET, POOL, REMNANT, SHARD_ISLET, ARRIVAL, DUST, STARFIELD, WHEEL, STACKS, CAMP, NIGHT, TARN, GRAVEYARD, WEEPING, BARROW }
+    public enum Kind { ISLET, POOL, REMNANT, SHARD_ISLET, ARRIVAL, DUST, STARFIELD, WHEEL, STACKS, CAMP, NIGHT, TARN, GRAVEYARD, WEEPING, BARROW, LOAM, RAIN, THUNDER, ICE, MEADOW, SCAR, SHRINE, HOSPICE }
 
     /** An island: its middle (at ground level), its rough radius, how thick it is under the middle, and a hash for its details. */
     public record Island(int slab, double x, double y, double z, double r, double thick, Kind kind, boolean scorched, long hash) {}
@@ -148,7 +148,7 @@ public final class AbyssMap {
     /** Every island whose land could reach a box of virtual x and z, anywhere in the slab's height range. */
     public List<Island> islands(int slab, double x0, double z0, double x1, double z1, double y0, double y1) {
         List<Island> out = new ArrayList<>();
-        if (slab < 0 || slab >= FLOORS) return out;
+        if (slab < 0 || slab >= FLOORS || slab == DAAT) return out;
         int c = cell(slab), v = cellHeight(slab);
         double reach = maxReach(slab);
         int rows = Slabs.floorDepth(slab) / v;
@@ -185,6 +185,13 @@ public final class AbyssMap {
             if (kind == Kind.GRAVEYARD) r = 38 + 8 * k;
             if (kind == Kind.BARROW) r = 26 + 10 * k;
             if (kind == Kind.CAMP || kind == Kind.TARN) r = Math.max(r, 17);
+        } else if (slab == CHESED) {
+            r = 12 + 28 * Math.pow(k, 1.2);
+            kind = pick < 0.14 ? Kind.RAIN : pick < 0.168 ? Kind.THUNDER : pick < 0.25 ? Kind.ICE : pick < 0.285 ? Kind.MEADOW : pick < 0.345 ? Kind.SCAR : pick < 0.357 ? Kind.SHRINE
+                    : pick < 0.375 ? Kind.HOSPICE : pick < 0.387 ? Kind.CAMP : Kind.LOAM;
+            if (kind == Kind.MEADOW) r = 32 + 10 * k;
+            if (kind == Kind.HOSPICE) r = Math.max(r, 24);
+            if (kind == Kind.ICE || kind == Kind.CAMP || kind == Kind.SHRINE || kind == Kind.RAIN) r = Math.max(r, 17);
         } else {
             r = 11 + 27 * Math.pow(k, 1.3);
             kind = pick < 0.1 ? Kind.STARFIELD : pick < 0.125 ? Kind.WHEEL : pick < 0.132 ? Kind.STACKS : pick < 0.136 ? Kind.CAMP : Kind.DUST;
@@ -235,7 +242,8 @@ public final class AbyssMap {
             case STACKS -> 24;
             case GRAVEYARD -> 25;
             case BARROW -> 17;
-            case TARN -> 9;
+            case TARN, ICE, SHRINE -> 9;
+            case HOSPICE -> 15;
             default -> 0;
         };
     }
@@ -249,7 +257,7 @@ public final class AbyssMap {
         double edge = i.r * (0.74 + 0.5 * noise(i.hash, 40 + dx / i.r * 1.6, 40 + dz / i.r * 1.6)) + (noise(i.hash + 1, x / 5, z / 5) - 0.5) * 3;
         double k = d / Math.max(2, edge);
         if (k >= 1) return null;
-        double roll = i.kind == Kind.STARFIELD || i.kind == Kind.STACKS || i.kind == Kind.ARRIVAL || i.kind == Kind.CAMP || i.kind == Kind.GRAVEYARD ? 1.2 : Math.min(5, i.r * 0.2);
+        double roll = i.kind == Kind.STARFIELD || i.kind == Kind.STACKS || i.kind == Kind.ARRIVAL || i.kind == Kind.CAMP || i.kind == Kind.GRAVEYARD || i.kind == Kind.MEADOW ? 1.2 : Math.min(5, i.r * 0.2);
         double top = i.y + (noise(i.hash + 2, x / 13, z / 13) - 0.5) * 2 * roll - Math.pow(k, 6) * 2;
         // Underneath, an inverted ragged cone: thin at the rim, with spurs hanging where the noise runs high.
         double cone = Math.pow(1 - k, 0.75);
@@ -381,6 +389,71 @@ public final class AbyssMap {
 
     private static Arc ring(double x, double y, double z, double[] n, double[] axle, double r, double t, double miss, long h) {
         return new Arc(x, y, z, axle, cross(n, axle), n, r, t, 0.35 + miss * 0.5, 0.35 + Math.PI * 2 - miss * 0.5, h);
+    }
+
+    // ---- Storms (Chesed) ----
+
+    /** A thunderhead: the middle of its cloud, how far out it reaches, and its hash. It rains and strikes from the cloud down. */
+    public record Storm(double x, double y, double z, double r, long hash) {
+        /** Whether a point is in its rain, or up in the cloud itself. */
+        public boolean over(double px, double py, double pz) {
+            return py < y + 24 && py > y - STORM_DEEP && sq(px - x) + sq(pz - z) < r * r;
+        }
+    }
+
+    /** Storms someone has called, and when each is over. They stay where they were called. */
+    private final List<Called> called = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    private record Called(Storm storm, long until) {}
+
+    public static final double CALLED_R = 20;
+
+    /** Calls a storm down over a circle's rod, at a virtual position, or sends one already there away by giving it a time that's past. */
+    public void call(double x, double y, double z, long until) {
+        called.removeIf(c -> c.storm.x == x && c.storm.z == z);
+        called.add(new Called(new Storm(x, y + 34, z, CALLED_R, mix(seed, (long) x, (long) y, (long) z)), until));
+    }
+
+    /** Whether a storm called here is still going. */
+    public boolean raging(double time, double x, double y, double z) {
+        for (Called c : called) if (c.until > time && c.storm.over(x, y, z)) return true;
+        return false;
+    }
+
+    /** How far below its cloud a storm still rains and strikes. */
+    public static final double STORM_DEEP = 100;
+    /** How fast storms drift, in blocks a tick, and how far apart they are. */
+    private static final double DRIFT = 0.025;
+    private static final int STORM_CELL = 170, STORM_ROW = 160;
+
+    /**
+     * Every storm whose rain could reach within a distance of a point, at a moment. Each layer of the floor has its own
+     * slow wind, and its storms are fixed in the air that moves with it, so they come on, cross over and go.
+     */
+    public List<Storm> storms(int slab, double time, double x, double y, double z, double within) {
+        List<Storm> out = new ArrayList<>();
+        if (slab != CHESED) return out;
+        called.removeIf(c -> c.until <= time - 1200);
+        for (Called c : called) if (c.until > time && sq(c.storm.x - x) + sq(c.storm.z - z) <= sq(c.storm.r + within) && y < c.storm.y + 24 + within && y > c.storm.y - STORM_DEEP - within) out.add(c.storm);
+        double reach = within + 84;
+        for (int row = 0; row < Slabs.floorDepth(slab) / STORM_ROW; row++) {
+            long wind = mix(seed, row, 0x77696E64L, 1);
+            double a = unit(wind, 0) * Math.PI * 2, go = time * DRIFT;
+            double ox = Math.cos(a) * go, oz = Math.sin(a) * go;
+            double base = Slabs.LAND_MAX_Y - (row + 0.5) * STORM_ROW;
+            if (y > base + 100 + within + 24 || y < base - 100 - within - STORM_DEEP) continue;
+            for (long ix = (long) Math.floor((x - ox - reach) / STORM_CELL); ix <= (long) Math.floor((x - ox + reach) / STORM_CELL); ix++)
+                for (long iz = (long) Math.floor((z - oz - reach) / STORM_CELL); iz <= (long) Math.floor((z - oz + reach) / STORM_CELL); iz++) {
+                    long h = mix(seed, ix, row + 0x53746F72L, iz);
+                    if (unit(h, 0) > 0.55) continue;
+                    double r = range(h, 1, 32, 58);
+                    double sx = (ix + range(h, 2, 0.2, 0.8)) * STORM_CELL + ox + Math.sin(time * 0.0011 + h % 100) * 24, sz = (iz + range(h, 3, 0.2, 0.8)) * STORM_CELL + oz + Math.cos(time * 0.0009 + h % 77) * 24;
+                    double sy = base + range(h, 4, -70, 70);
+                    if (sq(sx - x) + sq(sz - z) > sq(r + within) || y > sy + 24 + within || y < sy - STORM_DEEP - within) continue;
+                    out.add(new Storm(sx, sy, sz, r, h));
+                }
+        }
+        return out;
     }
 
     // ---- The Tree ----

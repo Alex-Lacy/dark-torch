@@ -32,9 +32,13 @@ public final class AbyssSky {
     /** Light added to whatever is behind it, with no fog, so a star burns through any distance. */
     private static final RenderPipeline GLOW_PIPELINE = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET).withLocation(DarkTorchMod.id("pipeline/abyss_glow"))
             .withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING)).withCull(false).build();
-    private static final RenderType GLOW = RenderType.create("darktorch_abyss_glow", RenderSetup.builder(GLOW_PIPELINE).createRenderSetup());
+    static final RenderType GLOW = RenderType.create("darktorch_abyss_glow", RenderSetup.builder(GLOW_PIPELINE).createRenderSetup());
     private static final RenderPipeline SOLID_PIPELINE = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET).withLocation(DarkTorchMod.id("pipeline/abyss_star"))
             .withDepthStencilState(new com.mojang.renderpearl.api.pipeline.DepthStencilState(com.mojang.renderpearl.api.pipeline.CompareOp.GREATER_THAN_OR_EQUAL, true)).withCull(false).build();
+    /** Cloud: laid over what's behind it, so it can be darker than the sky it's in. */
+    private static final RenderPipeline CLOUD_PIPELINE = RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET).withLocation(DarkTorchMod.id("pipeline/abyss_cloud"))
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT)).withCull(false).build();
+    static final RenderType CLOUD = RenderType.create("darktorch_abyss_cloud", RenderSetup.builder(CLOUD_PIPELINE).createRenderSetup());
     static final RenderType SOLID = RenderType.create("darktorch_abyss_star", RenderSetup.builder(SOLID_PIPELINE).createRenderSetup());
 
     /** How far off a star is still drawn, and how far off one is a ball of fire and not a point of light. */
@@ -48,6 +52,7 @@ public final class AbyssSky {
     public static void pipelines(RegisterRenderPipelinesEvent event) {
         event.registerPipeline(GLOW_PIPELINE);
         event.registerPipeline(SOLID_PIPELINE);
+        event.registerPipeline(CLOUD_PIPELINE);
     }
 
     @SubscribeEvent
@@ -78,6 +83,11 @@ public final class AbyssSky {
             });
             return;
         }
+        if (slab == AbyssMap.CHESED) {
+            look(map, slab, v);
+            ChesedSky.weather(event, map, v, time, veil);
+            return;
+        }
         if (slab != AbyssMap.CHOKMAH) return;
         look(map, slab, v);
         event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), SOLID, (pose, out) -> {
@@ -97,7 +107,7 @@ public final class AbyssSky {
         });
     }
 
-    private static void camps(PoseStack.Pose pose, VertexConsumer out, Vec3 v, float veil) {
+    static void camps(PoseStack.Pose pose, VertexConsumer out, Vec3 v, float veil) {
         for (Vec3 l : lamps) {
             double d = l.distanceTo(v);
             float a = (float) (Math.clamp((d - 24) / 40, 0, 1) * Math.clamp((LAMP - d) / 60, 0, 1)) * veil;
@@ -150,7 +160,7 @@ public final class AbyssSky {
     private static long lookedAt;
 
     /** What's far off, looked up again only when the camera has moved a little way. */
-    private static void look(AbyssMap map, int slab, Vec3 v) {
+    static void look(AbyssMap map, int slab, Vec3 v) {
         long cell = net.minecraft.core.BlockPos.asLong((int) Math.floor(v.x / 32), (int) Math.floor(v.y / 32), (int) Math.floor(v.z / 32));
         if (map == lookedOn && cell == lookedAt) return;
         lookedOn = map;
@@ -354,7 +364,7 @@ public final class AbyssSky {
     }
 
     /** A soft round glow facing you. */
-    private static void halo(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, double r, int cr, int cg, int cb, float a) {
+    static void halo(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, double r, int cr, int cg, int cb, float a) {
         double d = Math.sqrt(x * x + y * y + z * z) + 1e-6;
         double[] n = {x / d, y / d, z / d}, u = side(n), w = cross(n, u);
         for (int i = 0; i < 8; i += 2) {
@@ -394,7 +404,7 @@ public final class AbyssSky {
     }
 
     /** A small square facing you. */
-    private static void sprite(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, double r, int cr, int cg, int cb, float a) {
+    static void sprite(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, double r, int cr, int cg, int cb, float a) {
         double d = Math.sqrt(x * x + y * y + z * z) + 1e-6;
         double[] n = {x / d, y / d, z / d}, u = side(n), w = cross(n, u);
         for (int[] c : new int[][] {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}}) point(pose, out, x, y, z, u, w, c[0] * r, c[1] * r, cr, cg, cb, a);
@@ -402,21 +412,21 @@ public final class AbyssSky {
 
     // ---- Vertices ----
 
-    private static double[] side(double[] n) {
+    static double[] side(double[] n) {
         double[] u = Math.abs(n[1]) < 0.95 ? new double[] {-n[2], 0, n[0]} : new double[] {0, n[2], -n[1]};
         double l = Math.sqrt(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]);
         return new double[] {u[0] / l, u[1] / l, u[2] / l};
     }
 
-    private static double[] cross(double[] a, double[] b) {
+    static double[] cross(double[] a, double[] b) {
         return new double[] {a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]};
     }
 
-    private static void point(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, double[] u, double[] w, double p, double q, int r, int g, int b, float a) {
+    static void point(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, double[] u, double[] w, double p, double q, int r, int g, int b, float a) {
         vertex(pose, out, x + u[0] * p + w[0] * q, y + u[1] * p + w[1] * q, z + u[2] * p + w[2] * q, r, g, b, a);
     }
 
-    private static void vertex(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, int r, int g, int b, float a) {
+    static void vertex(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, int r, int g, int b, float a) {
         out.addVertex(pose, (float) x, (float) y, (float) z).setColor(r, g, b, Math.clamp((int) (a * 255), 0, 255));
     }
 

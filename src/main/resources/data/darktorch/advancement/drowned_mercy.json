@@ -1,0 +1,23 @@
+{
+ "parent": "darktorch:unknowing",
+ "display": {
+  "icon": {
+   "id": "darktorch:chashmal_shard"
+  },
+  "title": {
+   "translate": "advancement.darktorch.drowned_mercy"
+  },
+  "description": {
+   "translate": "advancement.darktorch.drowned_mercy.description"
+  },
+  "frame": "task",
+  "show_toast": true,
+  "announce_to_chat": true,
+  "hidden": true
+ },
+ "criteria": {
+  "reached": {
+   "trigger": "minecraft:impossible"
+  }
+ }
+}

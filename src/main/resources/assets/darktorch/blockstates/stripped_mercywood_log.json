@@ -1,0 +1,16 @@
+{
+ "variants": {
+  "axis=y": {
+   "model": "darktorch:block/abyss/stripped_mercywood_log"
+  },
+  "axis=z": {
+   "model": "darktorch:block/abyss/stripped_mercywood_log",
+   "x": 90
+  },
+  "axis=x": {
+   "model": "darktorch:block/abyss/stripped_mercywood_log",
+   "x": 90,
+   "y": 90
+  }
+ }
+}

@@ -22,6 +22,22 @@ BLACK = [(9, 10, 13), (22, 25, 30), (38, 43, 50), (58, 65, 73), (92, 101, 108)]
 CLOTH = [(44, 45, 45), (68, 68, 65), (94, 93, 87), (124, 122, 114)]
 SHROUDED = {'zombie': 'zombie/zombie', 'drowned': 'zombie/drowned', 'skeleton': 'skeleton/skeleton'}
 
+# Chesed's: drained to a cold blue-grey and soaked through, with water still running off them.
+DROWNED = [(24, 32, 46), (48, 62, 82), (78, 96, 118), (116, 137, 158), (172, 192, 208)]
+RAINED = {'rain_zombie': 'zombie/zombie', 'rain_zombie_baby': 'zombie/zombie_baby', 'rain_skeleton': 'skeleton/skeleton', 'rain_stray': 'skeleton/stray', 'rain_spider': 'spider/spider', 'rain_creeper': 'creeper/creeper'}
+
+
+def soaked(skin, seed):
+    """Runs of water down a skin: a bright drop with a darker wet streak above it."""
+    r, out = random.Random(seed), skin.copy()
+    for _ in range(skin.width * skin.height // 60):
+        x, y, n = r.randrange(skin.width), r.randrange(skin.height), r.randrange(2, 5)
+        for d in range(n):
+            if y + d < skin.height and skin.getpixel((x, y + d))[3] > 200:
+                c = skin.getpixel((x, y + d))
+                out.putpixel((x, y + d), (206, 228, 244, 255) if d == n - 1 else tuple(int(v * 0.72) for v in c[:3]) + (255,))
+    return out
+
 
 def wrapped(skin, seed):
     """Winds burial cloth round a skin in uneven bands, leaving gaps, a torn edge and the eyes."""
@@ -84,3 +100,8 @@ def build(b, src):
     if raw is None:
         raise SystemExit('missing vanilla skin phantom/phantom')
     b.write(f'assets/{NS}/textures/entity/binah/shroud.png', png(grey(Image.open(io.BytesIO(raw)).convert('RGBA'), 'shroud', [(30, 30, 30)] + CLOTH)))
+    for name, path in RAINED.items():
+        raw = src.read(f'assets/minecraft/textures/entity/{path}.png')
+        if raw is None:
+            raise SystemExit(f'missing vanilla skin {path}')
+        b.write(f'assets/{NS}/textures/entity/chesed/{name}.png', png(soaked(grey(Image.open(io.BytesIO(raw)).convert('RGBA'), name, DROWNED), zlib.crc32(name.encode()))))

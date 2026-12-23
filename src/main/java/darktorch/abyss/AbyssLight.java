@@ -62,7 +62,7 @@ public final class AbyssLight {
     public static int at(AbyssMap map, BlockPos pos) {
         if (map == null) return 0;
         int slab = Slabs.slabAt(pos.getX(), pos.getZ());
-        if (slab != AbyssMap.CHOKMAH && slab != AbyssMap.BINAH) return 0;
+        if (slab <= AbyssMap.KETER || slab >= AbyssMap.FLOORS || slab == AbyssMap.DAAT) return 0;
         Key key = new Key(map.seed(), net.minecraft.core.SectionPos.asLong(pos));
         Sources s = SOURCES.get(key);
         if (s == null) {

@@ -30,6 +30,8 @@ public final class AbyssSight {
     private static final Look CHOKMAH = new Look(new Vector3f(0.7f, 0.74f, 0.84f), 0.032f, 0.036f, 0.055f, 16, 112);
 
     private static final Look BINAH = new Look(new Vector3f(0.92f, 0.95f, 1), 0.038f, 0.048f, 0.056f, 10, 84);
+    private static final Look CHESED = new Look(new Vector3f(0.86f, 0.93f, 1), 0.06f, 0.09f, 0.135f, 14, 112);
+    private static final Look DAAT = new Look(new Vector3f(0.62f, 0.62f, 0.62f), 0.05f, 0.05f, 0.05f, 6, 60);
     /** Under heavy water, and with a Shroud's cloth over your head. */
     private static final Look UNDER = new Look(BINAH.light, 0.008f, 0.014f, 0.017f, 1, 13), BLIND = new Look(BINAH.light, 0, 0, 0, 0, 4);
 
@@ -37,7 +39,7 @@ public final class AbyssSight {
         var p = Minecraft.getInstance().player;
         if (p.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)) return BLIND;
         if (p.isEyeInFluidType(darktorch.abyss.HeavyWater.TYPE.get())) return UNDER;
-        return slab == AbyssMap.KETER ? KETER : slab == AbyssMap.CHOKMAH ? CHOKMAH : BINAH;
+        return slab == AbyssMap.KETER ? KETER : slab == AbyssMap.CHOKMAH ? CHOKMAH : slab == AbyssMap.CHESED ? CHESED : slab == AbyssMap.DAAT ? DAAT : BINAH;
     }
 
     /** The slab the camera is in, or -1 if it isn't in the Abyss. */
@@ -49,7 +51,7 @@ public final class AbyssSight {
     }
 
     /** Eases between seeing and not, so gear going on or off doesn't snap. */
-    private static float sight;
+    static float sight;
     private static long last;
 
     private static float sight() {
@@ -65,6 +67,9 @@ public final class AbyssSight {
         if (slab < 0) return;
         float s = sight();
         state.ambientColor = new Vector3f(look(slab).light).mul(s);
+        // Lightning shows the land to anyone, for as long as it lasts.
+        float flash = ChesedSky.flash();
+        if (flash > 0) state.ambientColor = new Vector3f(state.ambientColor).add(0.55f * flash, 0.62f * flash, 0.8f * flash);
         state.skyFactor = 0;
         state.nightVisionEffectIntensity = 0;
         // Brightness lifts shadows, which would undo the dark; keep it where it does nothing.
@@ -101,8 +106,9 @@ public final class AbyssSight {
         int slab = slab();
         if (slab < 0) return;
         Look look = look(slab);
-        event.setRed(look.r * sight);
-        event.setGreen(look.g * sight);
-        event.setBlue(look.b * sight);
+        float flash = ChesedSky.flash();
+        event.setRed(look.r * sight + 0.09f * flash);
+        event.setGreen(look.g * sight + 0.13f * flash);
+        event.setBlue(look.b * sight + 0.2f * flash);
     }
 }

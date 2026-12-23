@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "darktorch:block/abyss/mercywood_slab"
+  },
+  "type=top": {
+   "model": "darktorch:block/abyss/mercywood_slab_top"
+  },
+  "type=double": {
+   "model": "darktorch:block/abyss/mercywood_planks"
+  }
+ }
+}

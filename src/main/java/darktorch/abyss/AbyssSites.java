@@ -23,7 +23,10 @@ final class AbyssSites {
 
     static void build(Builder b, Island i) {
         double reach = AbyssMap.flat(i.kind()) + 4;
-        if (reach == 4 && i.kind() != AbyssMap.Kind.WEEPING) return;
+        if (reach == 4) switch (i.kind()) {
+            case WEEPING, LOAM, RAIN, SCAR, MEADOW -> {}
+            default -> { return; }
+        }
         Site s = new Site(b, i);
         switch (i.kind()) {
             case ARRIVAL -> arrival(s);
@@ -44,6 +47,15 @@ final class AbyssSites {
             case GRAVEYARD -> graveyard(s);
             case WEEPING -> spires(s);
             case BARROW -> barrow(s);
+            case LOAM, RAIN -> {
+                puddles(s);
+                needles(s);
+            }
+            case MEADOW -> puddles(s);
+            case SCAR -> needles(s);
+            case ICE -> frozen(s);
+            case SHRINE -> shrine(s);
+            case HOSPICE -> hospice(s);
             default -> {}
         }
     }
@@ -282,8 +294,9 @@ final class AbyssSites {
 
     /** Someone's camp: a low ring of wall, a sloped roof against one side, and a lamp that truly shines. */
     private static void camp(Site s) {
-        boolean binah = s.i.slab() == AbyssMap.BINAH;
-        String wood = binah ? "ebonwood" : "starwood", stone = binah ? "nightstone" : "sagestone", floor = binah ? "binah" : "chokmah";
+        int slab = s.i.slab();
+        String wood = slab == AbyssMap.BINAH ? "ebonwood" : slab == AbyssMap.CHESED ? "mercywood" : "starwood", stone = slab == AbyssMap.BINAH ? "nightstone" : slab == AbyssMap.CHESED ? "mercystone" : "sagestone",
+                floor = slab == AbyssMap.BINAH ? "binah" : slab == AbyssMap.CHESED ? "chesed" : "chokmah";
         for (int dx = -7; dx <= 7; dx++)
             for (int dz = -7; dz <= 7; dz++) {
                 double d = Math.hypot(dx, dz);
@@ -307,8 +320,146 @@ final class AbyssSites {
                 t -> t.putString("LootTable", "darktorch:chests/" + floor + "_camp_barrel"));
         s.set(0, 0, 0, block("polished_" + stone));
         s.set(0, 1, 0, block("vigil_lamp"));
+        // The one thing that works on lightning.
+        if (slab == AbyssMap.CHESED) {
+            s.fill(5, 1, 0, 5, 3, 0, block("mercywood_fence"));
+            s.set(5, 4, 0, Blocks.LIGHTNING_ROD.weathering().unaffected().defaultBlockState());
+        }
         s.set(-2, 1, 1, block("stripped_" + wood + "_log").setValue(RotatedPillarBlock.AXIS, s.face(E).getAxis()));
         s.set(2, 1, 1, block("stripped_" + wood + "_log").setValue(RotatedPillarBlock.AXIS, s.face(S).getAxis()));
+    }
+
+    // ---- Chesed ----
+
+    /** Every ore the game has, at about the rarity it has at home. Tin too, where another mod brings it. */
+    private static BlockState ore(double roll) {
+        if (roll < 0.34) return Blocks.DEEPSLATE_COAL_ORE.defaultBlockState();
+        if (roll < 0.58) return Blocks.DEEPSLATE_IRON_ORE.defaultBlockState();
+        if (roll < 0.76) return tin(roll).orElse(Blocks.DEEPSLATE_COPPER_ORE.defaultBlockState());
+        if (roll < 0.86) return Blocks.DEEPSLATE_REDSTONE_ORE.defaultBlockState();
+        if (roll < 0.92) return Blocks.DEEPSLATE_GOLD_ORE.defaultBlockState();
+        if (roll < 0.96) return Blocks.DEEPSLATE_LAPIS_ORE.defaultBlockState();
+        return roll < 0.992 ? Blocks.DEEPSLATE_DIAMOND_ORE.defaultBlockState() : Blocks.DEEPSLATE_EMERALD_ORE.defaultBlockState();
+    }
+
+    private static java.util.Optional<BlockState> tin(double roll) {
+        if (roll < 0.67) return java.util.Optional.empty();
+        var tag = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, Identifier.fromNamespaceAndPath("c", "ores/tin"));
+        for (var h : BuiltInRegistries.BLOCK.getTagOrEmpty(tag)) return java.util.Optional.of(h.value().defaultBlockState());
+        return java.util.Optional.empty();
+    }
+
+    /** Pools of dark water sunk in the loam, with lotus on them. Some have ore glinting on the bottom. */
+    private static void puddles(Site s) {
+        int n = s.i.kind() == AbyssMap.Kind.MEADOW ? 4 : 1 + (int) (s.roll(0, 0, 60) * 2);
+        for (int k = 0; k < n; k++) {
+            double a = (k + s.roll(k, 0, 61)) / n * Math.PI * 2, d = s.i.r() * 0.5 * Math.sqrt(s.roll(k, 1, 61)), wide = 2 + 2.6 * s.roll(k, 2, 61);
+            int cx = (int) (Math.cos(a) * d), cz = (int) (Math.sin(a) * d);
+            int[] middle = AbyssMap.column(s.i, s.x + cx + 0.5, s.z + cz + 0.5);
+            if (middle == null) continue;
+            int low = middle[0];
+            // The lowest ground round the pool is where its water stands.
+            for (int dx = -6; dx <= 6; dx++) for (int dz = -6; dz <= 6; dz++) {
+                if (Math.hypot(dx, dz) > wide + 1.6) continue;
+                int[] c = AbyssMap.column(s.i, s.x + cx + dx + 0.5, s.z + cz + dz + 0.5);
+                if (c == null || c[1] > middle[0] - 4) low = Integer.MIN_VALUE;
+                else if (low != Integer.MIN_VALUE) low = Math.min(low, c[0]);
+            }
+            if (low == Integer.MIN_VALUE) continue;
+            boolean ore = s.roll(k, 3, 61) < 0.3;
+            for (int dx = -6; dx <= 6; dx++) for (int dz = -6; dz <= 6; dz++) {
+                double q = Math.hypot(dx, dz) + (AbyssMap.noise(s.i.hash() + 64 + k, dx / 2.5, dz / 2.5) - 0.5) * 1.6;
+                if (q > wide) continue;
+                long x = s.x + cx + dx, z = s.z + cz + dz;
+                int deep = q < wide - 1.5 ? 2 : 1;
+                for (int y = low + 1; y <= low + 5; y++) s.b.put(x, y, z, Blocks.AIR.defaultBlockState());
+                for (int y = low; y > low - deep; y--) s.b.put(x, y, z, DarkFluids.DARK_WATER_BLOCK.get().defaultBlockState());
+                double o = s.roll(cx + dx, cz + dz, 65);
+                s.b.put(x, low - deep, z, ore && o < 0.22 ? ore(o / 0.22) : block("dark_loam"));
+                if (s.roll(cx + dx, cz + dz, 66) < (s.i.kind() == AbyssMap.Kind.MEADOW ? 0.3 : 0.14)) s.b.put(x, low + 1, z, block("blue_lotus"));
+            }
+        }
+    }
+
+    /** Storm spires: thin needles of stone veined with ore, which are the first thing lightning finds. */
+    private static void needles(Site s) {
+        if (s.roll(0, 0, 67) > (s.i.kind() == AbyssMap.Kind.SCAR ? 0.8 : 0.3)) return;
+        for (int k = 0, n = 1 + (int) (s.roll(0, 1, 67) * 3); k < n; k++) {
+            double a = (k + s.roll(k, 0, 68)) / n * Math.PI * 2, d = s.i.r() * (0.2 + 0.4 * s.roll(k, 1, 68));
+            int cx = (int) (Math.cos(a) * d), cz = (int) (Math.sin(a) * d), high = 6 + (int) (s.roll(k, 2, 68) * 9);
+            int[] c = AbyssMap.column(s.i, s.x + cx + 0.5, s.z + cz + 0.5);
+            if (c == null) continue;
+            for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+                int tall = (int) (high * (1 - Math.hypot(dx, dz) / 2.4) + s.roll(cx + dx, cz + dz, 69) * 1.5);
+                for (int y = -2; y <= tall; y++) {
+                    double o = s.roll(cx + dx + 41 * y, cz + dz, 70);
+                    s.b.put(s.x + cx + dx, c[0] + y, s.z + cz + dz, o < 0.13 ? ore(o / 0.13) : block("mercystone"));
+                }
+            }
+        }
+    }
+
+    /** A frozen lake, clear enough to see what's under it. */
+    private static void frozen(Site s) {
+        double wide = 6 + 2.5 * AbyssMap.unit(s.i.hash(), 62);
+        for (int dx = -9; dx <= 9; dx++)
+            for (int dz = -9; dz <= 9; dz++) {
+                double d = Math.hypot(dx, dz) + (AbyssMap.noise(s.i.hash() + 63, dx / 3.0, dz / 3.0) - 0.5) * 3;
+                if (d > wide) continue;
+                double o = s.roll(dx, dz, 71);
+                s.set(dx, 0, dz, Blocks.ICE.defaultBlockState());
+                for (int y = -1; y >= -3; y--) s.set(dx, y, dz, d > wide - 1.5 ? Blocks.PACKED_ICE.defaultBlockState() : Blocks.ICE.defaultBlockState());
+                s.set(dx, -2 - (int) (o * 40) % 2, dz, o < 0.12 ? ore(o / 0.12) : Blocks.BLUE_ICE.defaultBlockState());
+                s.fill(dx, 1, dz, dx, 4, dz, Blocks.AIR.defaultBlockState());
+            }
+    }
+
+    /** Honi's Circle: a small round pavilion, a circle cut in its floor, and a lightning rod standing indoors. */
+    private static void shrine(Site s) {
+        for (int dx = -6; dx <= 6; dx++)
+            for (int dz = -6; dz <= 6; dz++) {
+                double d = Math.hypot(dx, dz);
+                if (d > 6.4) continue;
+                s.fill(dx, 1, dz, dx, 10, dz, Blocks.AIR.defaultBlockState());
+                s.set(dx, 0, dz, block(d > 5.4 ? "palace_marble" : d > 3.4 && d < 4.5 ? "chiseled_palace_marble" : "polished_palace_marble"));
+                // A shallow dome, stepped, with an eye left open over nothing.
+                if (d > 5.4) s.set(dx, 6, dz, block("palace_marble"));
+                else if (d > 3.6) s.set(dx, 7, dz, block("palace_marble"));
+                else s.set(dx, 8, dz, block("palace_marble_slab"));
+            }
+        for (int k = 0; k < 8; k++) {
+            int dx = (int) Math.round(Math.cos(k * Math.PI / 4) * 5.6), dz = (int) Math.round(Math.sin(k * Math.PI / 4) * 5.6);
+            s.fill(dx, 1, dz, dx, 5, dz, block("palace_marble_pillar"));
+        }
+        s.set(0, 1, 0, block("chiseled_palace_marble"));
+        s.set(0, 2, 0, Blocks.LIGHTNING_ROD.weathering().unaffected().defaultBlockState());
+    }
+
+    /** A long ruined hall of empty cots. Whoever ran it left the medicine. */
+    private static void hospice(Site s) {
+        for (int dx = -5; dx <= 5; dx++)
+            for (int dz = -11; dz <= 11; dz++) {
+                boolean wall = Math.abs(dx) == 5 || Math.abs(dz) == 11, door = dz == 11 && Math.abs(dx) < 2;
+                s.fill(dx, 1, dz, dx, 9, dz, Blocks.AIR.defaultBlockState());
+                s.set(dx, 0, dz, block(s.roll(dx, dz, 72) < 0.3 ? "mossy_mercystone_bricks" : "mercystone_bricks"));
+                if (wall && !door) {
+                    int high = 2 + (int) (AbyssMap.noise(s.i.hash() + 73, dx / 3.0, dz / 3.0) * 4.5);
+                    for (int y = 1; y <= high; y++) if (!(y == 2 && Math.abs(dx) == 5 && Math.floorMod(dz, 4) == 2)) s.set(dx, y, dz, block(s.roll(dx * 9 + y, dz, 74) < 0.35 ? "mossy_mercystone_bricks" : "mercystone_bricks"));
+                }
+                // What's left of the roof.
+                if (!wall && dz % 5 == 0) s.set(dx, 6, dz, block("mercywood_log").setValue(RotatedPillarBlock.AXIS, s.face(E).getAxis()));
+                else if (AbyssMap.noise(s.i.hash() + 75, dx / 4.0, dz / 4.0) > 0.58) s.set(dx, 7, dz, block("mercywood_slab"));
+            }
+        for (int dz = -8; dz <= 8; dz += 4)
+            for (int side = -1; side <= 1; side += 2) {
+                if (s.roll(side, dz, 76) < 0.2) continue;
+                s.set(side * 4, 1, dz, Blocks.WOOL.white().defaultBlockState());
+                s.set(side * 3, 1, dz, Blocks.WOOL.lightBlue().defaultBlockState());
+                s.fill(side * 4, 2, dz, side * 4, 2, dz, Blocks.CARPET.white().defaultBlockState());
+            }
+        s.chest(-2, 1, -10, S, "chesed_hospice");
+        s.chest(2, 1, -10, S, "chesed_hospice");
+        if (s.roll(0, 0, 77) < 0.5) s.chest(4, 1, 10, W, "chesed_hospice");
     }
 
     // ---- Binah ----

@@ -53,21 +53,27 @@ public final class AbyssRules {
             } else if (slab == AbyssMap.BINAH) {
                 if (level.getGameTime() % 8 == 0) Graves.read(level, p);
                 AbyssSpawner.tick(level, map, p);
+            } else if (slab == AbyssMap.CHESED) {
+                ChesedStorms.around(level, map, p);
+                AbyssSpawner.tick(level, map, p);
             }
+            if (slab != AbyssMap.CHESED) ChesedStorms.leftChesed(p);
+            ChesedStorms.grounded(p);
         }
+        ChesedStorms.tick(level);
         long time = level.getGameTime();
         List<Entity> burning = new ArrayList<>();
         for (Entity e : level.getAllEntities()) {
             int slab = slab(e);
             if (slab == AbyssMap.KETER && e instanceof LivingEntity && e.onGround()) prints(level, e);
             else if (slab == AbyssMap.CHOKMAH && time % 10 == 0 && (e instanceof LivingEntity || e instanceof ItemEntity)) burning.add(e);
-            if ((slab == AbyssMap.CHOKMAH || slab == AbyssMap.BINAH) && time % 5 == 0 && e instanceof Mob m && e instanceof Enemy) AbyssSpawner.hold(level, map, m);
+            if (slab > AbyssMap.KETER && slab < AbyssMap.FLOORS && time % 5 == 0 && e instanceof Mob m && e instanceof Enemy) AbyssSpawner.hold(level, map, m);
         }
         for (Entity e : burning) burn(level, map, e, time);
     }
 
     /** The advancement for reaching each floor. */
-    private static final String[] FLOOR = {"broken_crown", "scattered_stars", "black_sea"};
+    private static final String[] FLOOR = {"broken_crown", "scattered_stars", "black_sea", "unknowing", "drowned_mercy"};
 
     private static void reached(ServerPlayer p, String floor) {
         var advancement = p.level().getServer().getAdvancements().get(darktorch.DarkTorchMod.id(floor));

@@ -1,0 +1,21 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "darktorch:block/abyss/blue_lotus"
+   },
+   {
+    "model": "darktorch:block/abyss/blue_lotus",
+    "y": 90
+   },
+   {
+    "model": "darktorch:block/abyss/blue_lotus",
+    "y": 180
+   },
+   {
+    "model": "darktorch:block/abyss/blue_lotus",
+    "y": 270
+   }
+  ]
+ }
+}

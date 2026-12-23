@@ -57,6 +57,8 @@ public final class Abyss {
         BIOMES.register(modBus);
         darktorch.abyss.mob.ChokmahMobs.register(modBus);
         darktorch.abyss.mob.BinahMobs.register(modBus);
+        darktorch.abyss.mob.ChesedMobs.register(modBus);
+        ChesedStorms.EFFECTS.register(modBus);
         AbyssBlocks.register(modBus);
         modBus.addListener(AbyssNet::payloads);
         gameBus.addListener(AbyssNet::login);
@@ -64,6 +66,8 @@ public final class Abyss {
         gameBus.addListener(Abyss::tick);
         gameBus.addListener(Abyss::commands);
         gameBus.addListener(GateBlock::use);
+        gameBus.addListener(ChesedStorms::mercy);
+        gameBus.addListener(ChesedStorms::exploded);
         gameBus.addListener((net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) -> Graves.died(e.getEntity()));
         gameBus.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Load e) -> {
             if (e.getLevel() instanceof ServerLevel level && level.dimension() == LEVEL) Graves.loaded(level, e.getChunk().getPos());
@@ -79,7 +83,10 @@ public final class Abyss {
     }
 
     private static void levelUnload(net.neoforged.neoforge.event.level.LevelEvent.Unload event) {
-        if (event.getLevel() instanceof Level level && level.dimension() == LEVEL) AbyssLight.forget(level);
+        if (event.getLevel() instanceof Level level && level.dimension() == LEVEL) {
+            AbyssLight.forget(level);
+            if (level instanceof ServerLevel s) ChesedStorms.clear(s);
+        }
     }
 
     /** Called on load and each second, in case the server's own view distance is changed while it runs. */
@@ -235,7 +242,7 @@ public final class Abyss {
     private static int go(CommandSourceStack source, String place) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
         ServerLevel abyss = source.getServer().getLevel(LEVEL);
-        AbyssPlaces.Place at = abyss == null ? null : AbyssPlaces.find(AbyssLight.map(abyss), place, player.level() == abyss ? player.position() : Vec3.ZERO);
+        AbyssPlaces.Place at = abyss == null ? null : AbyssPlaces.find(AbyssLight.map(abyss), abyss.getGameTime(), place, player.level() == abyss ? player.position() : Vec3.ZERO);
         if (at == null) {
             source.sendFailure(Component.literal("Nothing called " + place + ". Try one of: " + String.join(", ", AbyssPlaces.NAMES)));
             return 0;

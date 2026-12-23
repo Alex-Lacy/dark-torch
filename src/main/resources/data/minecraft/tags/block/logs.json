@@ -2,8 +2,10 @@
  "values": [
   "darktorch:crownwood_log",
   "darktorch:ebonwood_log",
+  "darktorch:mercywood_log",
   "darktorch:starwood_log",
   "darktorch:stripped_ebonwood_log",
+  "darktorch:stripped_mercywood_log",
   "darktorch:stripped_starwood_log"
  ]
 }

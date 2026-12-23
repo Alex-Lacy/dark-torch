@@ -1,0 +1,11 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "building",
+ "ingredients": [
+  "#darktorch:mercywood_logs"
+ ],
+ "result": {
+  "id": "darktorch:mercywood_planks",
+  "count": 4
+ }
+}

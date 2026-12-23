@@ -7,7 +7,9 @@
       "floors": [
         "darktorch:keter",
         "darktorch:chokmah",
-        "darktorch:binah"
+        "darktorch:binah",
+        "darktorch:daat",
+        "darktorch:chesed"
       ]
     }
   }
