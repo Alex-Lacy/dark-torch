@@ -9,6 +9,6 @@ public final class OpenEye {
 
     /** Draws an eye flat in the pose's own space, facing +z, with half-width r. */
     public static void submit(OrderedSubmitNodeCollector out, PoseStack pose, float r, double time, long hash) {
-        out.submitCustomGeometry(pose, AbyssSky.SOLID, (p, v) -> EyeArt.draw(p, v, r, time, hash, true));
+        out.submitCustomGeometry(pose, AbyssSky.SOLID, (p, v) -> EyeArt.draw(p, v, EyeArt.Look.of(hash), r, time, hash, true));
     }
 }

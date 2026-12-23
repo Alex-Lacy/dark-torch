@@ -190,7 +190,8 @@ public final class ChesedStorms {
             return;
         }
         AbyssNet.bolt(level, new Vec3(s.x, s.top, s.z), ground + 1);
-        noise(level, new Vec3(s.x, ground + 1, s.z));
+        // When it's pouring down, not every bolt has its own thunder.
+        if (s.storm || !called || level.getRandom().nextInt(3) == 0) noise(level, new Vec3(s.x, ground + 1, s.z));
         level.sendParticles(net.minecraft.core.particles.ColorParticleOption.create(ParticleTypes.FLASH, 0xFFBFD8FF), s.x, ground + 1.5, s.z, 1, 0, 0, 0, 0);
         boolean water = !level.getFluidState(on).isEmpty(), land = !level.getBlockState(on).isAir() && !water, hit = false;
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(s.x - 3, ground - 0.5, s.z - 3, s.x + 3, s.top, s.z + 3), LivingEntity::isAlive)) {
@@ -290,7 +291,7 @@ public final class ChesedStorms {
     /** How long a called storm lasts, and how long before the same circle will call another. */
     private static final int RAGES = 2400, HOUR = 72_000;
     /** The chance each tick, at its height, of a bolt round the circle and of one inside it. */
-    private static final double ROUND = 0.13, WITHIN = 0.035;
+    private static final double ROUND = 0.2, WITHIN = 0.05;
 
     /** Someone touches a circle's rod with a shard. Whether it was a circle's rod, and whether anything came of it. */
     static net.minecraft.world.InteractionResult call(ServerPlayer p, BlockPos rod) {
@@ -346,7 +347,7 @@ public final class ChesedStorms {
         RandomSource r = level.getRandom();
         double x = rod.getX() + 0.5, z = rod.getZ() + 0.5, top = rod.getY() + 34, swell = Math.clamp((level.getGameTime() - RESTS.getOrDefault(rod, 0L) + HOUR) / 200.0, 0.3, 1);
         if (r.nextDouble() < swell * ROUND) {
-            double a = r.nextDouble() * Math.PI * 2, d = 8 + 10 * Math.sqrt(r.nextDouble());
+            double a = r.nextDouble() * Math.PI * 2, d = 7.5 + 9 * r.nextDouble();
             COMING.computeIfAbsent(level, l -> new ArrayList<>()).add(new Strike(x + Math.cos(a) * d, top, z + Math.sin(a) * d, level.getGameTime() + WARNING, false));
         }
         if (r.nextDouble() < swell * WITHIN) {

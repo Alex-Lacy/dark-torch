@@ -40,7 +40,7 @@ PACK = ramp('8f8d88', '9f9d97', 'aaa8a2', 'b4b2ac', 'bfbdb7', 'cbc9c3')
 CSTONE = ramp('948e7e', '9d9787', 'a8a292', 'b2ac9d', 'bcb7a8', 'c8c3b5')
 SLATE = ramp('3d4549', '485055', '535b60', '5d666b', '697276', '79827f')
 GRIT = ramp('5c6165', '666b6f', '71767a', '7c8184', '888c8e', '989c9e')
-SOOT = ramp('0f0f12', '17171a', '1f1e22', '28262a', '322f33', '4a4649')
+SOOT = ramp('241e1e', '3a3130', '4b403e', '5c4f4b', '6d5f59', 'c9bbae')
 BONEW = ramp('a39a85', 'bdb49f', 'cfc7b4', 'dad3c2', 'e3ddcf', 'ece7db')
 IVORY = ramp('b09d6c', 'cdbd90', 'dfd2ad', 'e9dec0', 'f1e9d2', 'f9f4e4')
 INLAY = ramp('a87c2e', 'c79c44', 'e0bf6c')
@@ -410,7 +410,7 @@ def chokmah():
     save('starry_sagestone', over(rock, specks)); save('starry_sagestone_glow', specks)
     burnt = slate(SOOT, 64, splits=5)
     for path in (((3, 1), (3, 2), (4, 3), (5, 3)), ((12, 8), (11, 9), (11, 10), (12, 11), (12, 12)), ((6, 12), (5, 13))):
-        for i, (x, y) in enumerate(path): put(burnt, x, y, SOOT[0]); put(burnt, x + 1, y, SOOT[4 if i == 1 else 3])
+        for i, (x, y) in enumerate(path): put(burnt, x, y, SOOT[0]); put(burnt, x + 1, y, SOOT[5 if i % 2 else 4])
     save('scorched_sagestone', burnt)
     # Star Dust: grit one pixel fine, with a few larger pale and dark grains
     grit = runs(GRIT[1:5], 65, (14, 38, 34, 14), (1, 1, 1, 2), thick=6)
@@ -480,7 +480,7 @@ def chokmah():
     save('wheel_eye_shut', over(base, pick(lid, {'s': IRON[2], 'l': IRON[3], 'k': IRON[0]})))
     eye = pick(['', '', '', '', '', '......wwww......', '....wwyyyyww....', '...wwyhkkyyww...', '...wvzykkzzvw...', '....vvzzzzvv....', '......vvvv......'],
                {'w': (250, 242, 218, 255), 'v': (226, 210, 172, 255), 'y': (246, 172, 48, 255), 'z': (212, 122, 28, 255), 'h': (255, 232, 150, 255), 'k': (16, 10, 8, 255)})
-    save('wheel_eye_open', over(base, eye)); save('wheel_eye_open_glow', eye)
+    save('wheel_eye_open', base); save('wheel_eye_item', over(base, eye))
     shelf = canvas(SAGE[1])
     rnd = random.Random(91)
     leather = [ramp('4a3a2c', '6b5540', '866c52'), ramp('30404a', '475c68', '5d7480'), ramp('4b4640', '69635a', '878074'), ramp('3b3444', '544b60', '6d637a'), ramp('43312f', '63483f', '7f5f52')]

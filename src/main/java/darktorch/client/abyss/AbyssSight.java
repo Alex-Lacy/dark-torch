@@ -26,8 +26,9 @@ public final class AbyssSight {
     /** How the land looks to someone who sees: the light on an unlit block, the haze, and where it starts and ends. */
     private record Look(Vector3f light, float r, float g, float b, float near, float far) {}
 
-    private static final Look KETER = new Look(new Vector3f(0.78f, 0.77f, 0.82f), 0.085f, 0.082f, 0.098f, 20, 126);
-    private static final Look CHOKMAH = new Look(new Vector3f(0.7f, 0.74f, 0.84f), 0.032f, 0.036f, 0.055f, 16, 112);
+    /** Keter is white, the ground and the nothing round it; Chokmah is the night. They mustn't be taken for each other. */
+    private static final Look KETER = new Look(new Vector3f(1.02f, 1.01f, 1), 0.71f, 0.7f, 0.7f, 4, 122);
+    private static final Look CHOKMAH = new Look(new Vector3f(0.66f, 0.76f, 0.98f), 0.016f, 0.026f, 0.075f, 16, 116);
 
     private static final Look BINAH = new Look(new Vector3f(0.92f, 0.95f, 1), 0.038f, 0.048f, 0.056f, 10, 84);
     private static final Look CHESED = new Look(new Vector3f(0.86f, 0.93f, 1), 0.06f, 0.09f, 0.135f, 14, 112);

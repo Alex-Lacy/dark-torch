@@ -1,6 +1,6 @@
 {
  "model": {
   "type": "minecraft:model",
-  "model": "darktorch:block/abyss/wheel_eye_open"
+  "model": "darktorch:block/abyss/wheel_eye_item"
  }
 }

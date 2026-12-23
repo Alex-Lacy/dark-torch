@@ -117,6 +117,7 @@ public final class AbyssSky {
                 int c = o.colour();
                 halo(pose, out, p.x, p.y, p.z, o.acting() ? 2.6 : 1.8, c >> 16 & 255, c >> 8 & 255, c & 255, (o.acting() ? 0.5f : 0.28f) * veil);
             }
+            firmament(pose, out, veil);
             falling(pose, out, time, veil);
         });
     }
@@ -285,6 +286,40 @@ public final class AbyssSky {
 
     private static double ray(int i, double time, long hash) {
         return 0.5 + 0.5 * Math.sin(i * 2.4 + time * 0.013 + hash % 13) * Math.sin(i * 0.9 - time * 0.021);
+    }
+
+    /** The fixed stars, too far off to burn: small, cold and steady, with a pale river of them across the sky and lines drawn between a few. */
+    private static void firmament(PoseStack.Pose pose, VertexConsumer out, float veil) {
+        var r = net.minecraft.util.RandomSource.create(7);
+        double far = REACH * 0.95;
+        for (int k = 0; k < 900; k++) {
+            boolean river = k < 520;
+            double a = r.nextDouble() * Math.PI * 2, up = river ? r.nextGaussian() * 0.1 : Math.asin(r.nextDouble() * 2 - 1), c = Math.cos(up);
+            double x = Math.cos(a) * c, y = Math.sin(up), z = Math.sin(a) * c, big = 0.35 + 0.75 * Math.pow(r.nextDouble(), 6);
+            if (river) {
+                double t = y * 0.55 + x * 0.83;
+                x = x * 0.55 - y * 0.83;
+                y = t;
+            }
+            sprite(pose, out, x * far, y * far, z * far, big, 190 + r.nextInt(60), 208 + r.nextInt(40), 255, (float) (0.25 + 0.6 * r.nextDouble()) * veil);
+            if (river && k % 6 == 0) halo(pose, out, x * far, y * far, z * far, 34 + r.nextInt(30), 70, 96, 190, 0.075f * veil);
+        }
+        // Constellations: long straight lines that turn at sharp corners, as the Tree does here.
+        for (int k = 0; k < 9; k++) {
+            double a = k * 2.4 + r.nextDouble(), up = 0.15 + r.nextDouble() * 0.9, turn = r.nextDouble() * 6.28;
+            double[] was = null;
+            for (int n = 0; n < 6; n++) {
+                double[] at = {Math.cos(a) * Math.cos(up) * far, Math.sin(up) * far, Math.sin(a) * Math.cos(up) * far};
+                sprite(pose, out, at[0], at[1], at[2], 1.5, 226, 236, 255, 0.95f * veil);
+                halo(pose, out, at[0], at[1], at[2], 7, 120, 160, 255, 0.4f * veil);
+                if (was != null) ChesedSky.line(pose, out, new Vec3(was[0], was[1], was[2]), new Vec3(at[0], at[1], at[2]), 0.22, 130, 160, 235, 0.38f * veil);
+                was = at;
+                turn += (r.nextDouble() - 0.5) * 3.4;
+                double go = 0.08 + r.nextDouble() * 0.1;
+                a += Math.cos(turn) * go / Math.max(0.4, Math.cos(up));
+                up = Math.clamp(up + Math.sin(turn) * go, -0.2, 1.3);
+            }
+        }
     }
 
     /** Every ten seconds or so one falls, far off: a streak that starts bright and dies on the way down. */

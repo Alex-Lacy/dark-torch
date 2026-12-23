@@ -390,11 +390,10 @@ cube('wheelwork', tool=pickaxe)
 family('wheelwork', 'wheelwork', pickaxe, False)
 eye = {f: '#front' if f == 'north' else '#side' for f in FACES}
 shut = model('wheel_eye_shut', {'parent': MC + 'block', 'textures': {'particle': TEX + 'wheelwork', 'side': TEX + 'wheelwork', 'front': TEX + 'wheel_eye_shut'}, 'elements': [box(eye)]})
-wide = model('wheel_eye_open', {'parent': MC + 'block', 'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + 'wheelwork', 'side': TEX + 'wheelwork', 'front': TEX + 'wheel_eye_open', 'glow': TEX + 'wheel_eye_open_glow'},
-                                'elements': [box(eye), box('#glow', True, ('north',))]})
+wide = model('wheel_eye_open', {'parent': MC + 'block', 'textures': {'particle': TEX + 'wheelwork', 'side': TEX + 'wheelwork', 'front': TEX + 'wheel_eye_open'}, 'elements': [box(eye)]})
 LOOK = {'north': {}, 'east': {'y': 90}, 'south': {'y': 180}, 'west': {'y': 270}, 'up': {'x': 270}, 'down': {'x': 90}}
 state('wheel_eye', {'variants': {f'facing={f},open={o}': {'model': m, **t} for f, t in LOOK.items() for o, m in (('true', wide), ('false', shut))}})
-item('wheel_eye', wide)
+item('wheel_eye', model('wheel_eye_item', {'parent': MOD + 'wheel_eye_open', 'textures': {'front': TEX + 'wheel_eye_item'}}))
 named('wheel_eye', pickaxe)
 drops('wheel_eye')
 m = model('sage_shelf', {'parent': MC + 'cube_column', 'textures': {'side': TEX + 'sage_shelf', 'end': TEX + 'polished_sagestone'}})

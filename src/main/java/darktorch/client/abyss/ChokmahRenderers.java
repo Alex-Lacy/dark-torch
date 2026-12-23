@@ -142,7 +142,7 @@ public final class ChokmahRenderers {
             // Models are built upside down.
             pose.rotate(Axis.ZP.rotationDegrees(180));
             double t = time(state);
-            collector.order(2).submitCustomGeometry(pose, AbyssSky.SOLID, (p, out) -> EyeArt.draw(p, out, spot.size / 16, t, hash, true));
+            collector.order(2).submitCustomGeometry(pose, AbyssSky.SOLID, (p, out) -> EyeArt.draw(p, out, EyeArt.Look.of(hash), spot.size / 16, t, hash, true));
             pose.popPose();
         }
     }
@@ -272,6 +272,7 @@ public final class ChokmahRenderers {
 
     private static final class EyeState extends BlockEntityRenderState {
         Direction facing = Direction.NORTH;
+        EyeArt.Look look;
         boolean follow;
         long hash;
         double time;
@@ -287,6 +288,7 @@ public final class ChokmahRenderers {
         public void extractRenderState(WheelEyeBlock.Eye eye, EyeState state, float partial, Vec3 camera, ModelFeatureRenderer.@Nullable CrumblingOverlay breaking) {
             BlockEntityRenderer.super.extractRenderState(eye, state, partial, camera, breaking);
             state.facing = eye.getBlockState().getValue(WheelEyeBlock.FACING);
+            state.look = EyeArt.Look.of(eye.getBlockPos().getX());
             state.follow = Vec3.atCenterOf(eye.getBlockPos()).closerThan(camera, 32);
             state.hash = eye.getBlockPos().asLong() * 0x9E3779B97F4A7C15L >>> 17;
             state.time = Minecraft.getInstance().level.getGameTime() + partial;
@@ -300,7 +302,7 @@ public final class ChokmahRenderers {
             if (f.getAxis().isVertical()) pose.rotate(Axis.XP.rotationDegrees(f == Direction.UP ? -90 : 90));
             else pose.rotate(Axis.YP.rotationDegrees(-f.toYRot()));
             pose.translate(0, 0, 0.503);
-            collector.submitCustomGeometry(pose, AbyssSky.SOLID, (p, out) -> EyeArt.draw(p, out, 0.34f, state.time, state.hash, state.follow));
+            collector.submitCustomGeometry(pose, AbyssSky.SOLID, (p, out) -> EyeArt.draw(p, out, state.look, 0.47f, state.time, state.hash, state.follow));
             pose.popPose();
         }
     }
