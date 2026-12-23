@@ -53,6 +53,7 @@ final class CompanionMindGameTests {
         add(event, env, "dreams_of_weighing_many_places", 400, h -> dreams(h, new Learned("weigh", "", WEIGHS, Map.of()), DARK, ""));
         add(event, env, "keeps_no_skill_that_fails", 400, h -> dreams(h, new Learned("bring_logs", "", Study.EXAMPLE, Map.of("amount", 4.0)), LOGS, "tried to join nil"));
         add(event, env, "keeps_no_skill_that_goes_on_for_ever", 600, h -> dreams(h, new Learned("circle", "", "function run(args) while true do wait(5) end end", Map.of()), LOGS, "still going"));
+        add(event, env, "knows_who_is_spoken_to", 200, CompanionMindGameTests::spokenTo);
         add(event, env, "own_skill_leaves_a_cabin_alone", 600, CompanionMindGameTests::cabin);
         add(event, env, "own_skill_puts_things_in_a_chest", 600, CompanionMindGameTests::putsAway);
         add(event, env, "own_skill_plants_saplings", 600, CompanionMindGameTests::plants);
@@ -272,6 +273,20 @@ final class CompanionMindGameTests {
             check(h, pet.carried().isEmpty() && pet.carrying().isEmpty(), "and none stays in its hands");
             done(h, p);
         });
+    }
+
+    private static void spokenTo(GameTestHelper h) {
+        ServerPlayer a = player(h), b = player(h), c = player(h);
+        Eleventh first = out(h, a), second = out(h, b);
+        second.mind().name = "Pip";
+        java.util.function.BiFunction<ServerPlayer, String, List<Eleventh>> hear = (p, line) -> CompanionEvents.hearing(p, Hearing.split(line)).stream().filter(e -> e == first || e == second).toList();
+        check(h, hear.apply(a, "get me some wood").equals(List.of(first)), "what somebody says is for their own");
+        check(h, hear.apply(a, "little one, get me some wood").equals(List.of(first)), "the more so by name");
+        check(h, hear.apply(a, "Pip, get me some wood").equals(List.of(second)), "unless they call another's");
+        check(h, hear.apply(c, "hello there").size() == 2, "and both hear somebody who has none");
+        h.getLevel().getServer().getPlayerList().remove(b);
+        h.getLevel().getServer().getPlayerList().remove(c);
+        done(h, a);
     }
 
     private static void plants(GameTestHelper h) {

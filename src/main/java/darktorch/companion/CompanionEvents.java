@@ -273,14 +273,21 @@ final class CompanionEvents {
         ServerPlayer who = event.getPlayer();
         List<String> line = Hearing.split(event.getRawText());
         if (line.isEmpty()) return;
-        for (Eleventh b : List.copyOf(BODIES.values())) {
-            if (b.isRemoved()) continue;
+        // A moment later, so that its answer comes after the question.
+        for (Eleventh b : hearing(who, line)) b.hearSoon(who, line, b.calledIn(line), event.getRawText());
+    }
+
+    /** Those who take what somebody says as meant for them. An owner is heard from anywhere when they call it by its name. */
+    static List<Eleventh> hearing(ServerPlayer who, List<String> line) {
+        List<Eleventh> out = BODIES.values().stream().filter(b -> !b.isRemoved()).toList();
+        // Somebody with one of their own out is talking to that one, unless they call another by a name only it has.
+        List<Eleventh> theirs = out.stream().filter(b -> b.isOwner(who)).toList();
+        boolean own = theirs.stream().anyMatch(b -> b.calledIn(line));
+        return out.stream().filter(b -> {
             boolean named = b.calledIn(line);
-            boolean near = b.level() == who.level() && b.distanceToSqr(who) <= HEARS * HEARS;
-            if (!near && !(named && b.isOwner(who))) continue;
-            // A moment later, so that its answer comes after the question.
-            b.hearSoon(who, line, named, event.getRawText());
-        }
+            if (!theirs.isEmpty() && !b.isOwner(who) && (own || !named)) return false;
+            return named && b.isOwner(who) || b.level() == who.level() && b.distanceToSqr(who) <= HEARS * HEARS;
+        }).toList();
     }
 
     /** For a few seconds after the burst, nothing it blinded can turn on its owner again. */
