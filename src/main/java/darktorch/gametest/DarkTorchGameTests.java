@@ -96,16 +96,6 @@ public final class DarkTorchGameTests {
         add(event, env, "sheep_remember_their_creepers", DarkTorchGameTests::sheepOffspring);
         add(event, env, "soil_bamboo_shoot_sprouts_in_the_dark", DarkTorchGameTests::soilBambooShoot);
         add(event, env, "soil_harvests_dead_chorus", 200, DarkTorchGameTests::soilChorus);
-        add(event, env, "grave_warden_arrives_after_the_bell", 1200, GraveWardenGameTests::arrives);
-        add(event, env, "grave_warden_shrugs_off_outsiders", 1200, GraveWardenGameTests::immunities);
-        add(event, env, "grave_warden_reaps_in_front", 1200, GraveWardenGameTests::reaps);
-        add(event, env, "grave_warden_charges_down_its_line", 1200, GraveWardenGameTests::charges);
-        add(event, env, "grave_warden_summons_skeletons", 1200, GraveWardenGameTests::summons);
-        add(event, env, "grave_warden_loses_its_horse", 1200, GraveWardenGameTests::collapses);
-        add(event, env, "grave_warden_throws_its_scythe", 1200, GraveWardenGameTests::throwsScythe);
-        add(event, env, "grave_warden_heals_and_fades", 1200, GraveWardenGameTests::fades);
-        add(event, env, "grave_warden_fights_by_itself", 2000, GraveWardenGameTests::fightsByItself);
-        add(event, env, "grave_warden_remembers", 1200, GraveWardenGameTests::remembers);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -1285,7 +1275,7 @@ public final class DarkTorchGameTests {
         return layer == null ? -1 : layer.get(p.getX() & 15, p.getY() & 15, p.getZ() & 15);
     }
 
-    static void check(GameTestHelper helper, boolean ok, String message) {
+    private static void check(GameTestHelper helper, boolean ok, String message) {
         if (!ok) throw helper.assertionException(Component.literal(message));
     }
 

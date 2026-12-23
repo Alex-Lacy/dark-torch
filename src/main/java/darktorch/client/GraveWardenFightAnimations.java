@@ -71,15 +71,16 @@ public final class GraveWardenFightAnimations {
             .addAnimation("train", spin(rotate(0F, 0F, 0F, 0F), rotate(0.65F, -4F, 0F, -8F), rotate(0.95F, 12F, 0F, 12F), rotate(1.5F, 0F, 0F, 0F)))
             .build();
 
-    /** On the horse: the free hand goes up, and is held while the bell tolls. */
-    public static final AnimationDefinition SUMMON = summon(-128F, 8F, 26F, 62F, 12F);
+    /** On the horse: the free arm swings out and up beside the hood, and is held while the bell tolls. */
+    public static final AnimationDefinition SUMMON = summon(18F, 119F, 30F, 65F, 44F);
     /** The same on foot, from the lower hand. */
-    public static final AnimationDefinition SUMMON_FOOT = summon(-104F, -4F, -14F, 6F, 12F);
+    public static final AnimationDefinition SUMMON_FOOT = summon(90F, 98F, -13F, 7F, 44F);
 
-    private static AnimationDefinition summon(float raise, float out, float elbowX, float elbowY, float elbowZ) {
+    private static AnimationDefinition summon(float sleeveX, float sleeveZ, float elbowX, float elbowY, float elbowZ) {
         return AnimationDefinition.Builder.withLength(2.5F)
-                .addAnimation("rightSleeve", spin(rotate(0F, 0F, 0F, 0F), rotate(0.2F, 14F, 0F, 0F), rotate(0.7F, raise, 0F, out), rotate(1.2F, raise - 5F, 0F, out + 3F),
-                        rotate(1.9F, raise, 0F, out), rotate(2.5F, 0F, 0F, 0F)))
+                .addAnimation("rightSleeve", spin(rotate(0F, 0F, 0F, 0F), rotate(0.2F, 6F, 0F, -8F), rotate(0.7F, sleeveX, 0F, sleeveZ),
+                        rotate(1.2F, sleeveX, 0F, sleeveZ + 5F), rotate(1.9F, sleeveX, 0F, sleeveZ), rotate(2.5F, 0F, 0F, 0F)))
+                .addAnimation("rightSleeve", new AnimationChannel(AnimationChannel.Targets.POSITION, move(0.2F, 0F, 0F, 0F), move(0.7F, -2F, 5F, 0F), move(1.9F, -2F, 5F, 0F), move(2.4F, 0F, 0F, 0F)))
                 .addAnimation("elbow", spin(rotate(0F, 0F, 0F, 0F), rotate(0.7F, elbowX, elbowY, elbowZ), rotate(1.9F, elbowX, elbowY, elbowZ), rotate(2.5F, 0F, 0F, 0F)))
                 .addAnimation("body", spin(rotate(0F, 0F, 0F, 0F), rotate(0.7F, -8F, 0F, 0F), rotate(1.9F, -9F, 0F, 0F), rotate(2.5F, 0F, 0F, 0F)))
                 .addAnimation("head", spin(rotate(0F, 0F, 0F, 0F), rotate(0.7F, -8F, 0F, 0F), rotate(1.9F, -8F, 0F, 0F), rotate(2.5F, 0F, 0F, 0F)))

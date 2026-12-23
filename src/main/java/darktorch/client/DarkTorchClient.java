@@ -70,11 +70,6 @@ public final class DarkTorchClient {
         DarkMobRenderers.register(event);
     }
 
-    @SubscribeEvent
-    public static void models(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions event) {
-        event.registerLayerDefinition(GraveWardenRenderer.LAYER, GraveWardenModel::createBodyLayer);
-    }
-
     /** Halos and wings on every player (and mannequin) model. */
     @SubscribeEvent
     public static void layers(net.neoforged.neoforge.client.event.EntityRenderersEvent.AddLayers event) {

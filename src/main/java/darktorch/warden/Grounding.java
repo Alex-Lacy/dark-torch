@@ -1,4 +1,4 @@
-package darktorch.entity;
+package darktorch.warden;
 
 import java.util.HashMap;
 import java.util.Map;

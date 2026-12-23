@@ -1,21 +1,24 @@
 package darktorch.gametest;
 
-import static darktorch.gametest.DarkTorchGameTests.check;
-
 import com.mojang.authlib.GameProfile;
-import darktorch.ModEntities;
-import darktorch.entity.GraveSkeleton;
-import darktorch.entity.GraveWarden;
-import darktorch.entity.Grounding;
-import darktorch.entity.WardenScythe;
+import darktorch.DarkTorchMod;
+import darktorch.warden.GraveSkeleton;
+import darktorch.warden.GraveWarden;
+import darktorch.warden.GraveWardens;
+import darktorch.warden.Grounding;
+import darktorch.warden.WardenScythe;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.TestData;
+import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -28,16 +31,47 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 /** The Grave Warden's fight, rule by rule. Each test has its own graveyard floor in the sky, at its own height above every other test. */
+@EventBusSubscriber(modid = DarkTorchMod.MODID)
 final class GraveWardenGameTests {
     private GraveWardenGameTests() {}
+
+    @SubscribeEvent
+    static void onRegister(RegisterGameTestsEvent event) {
+        Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("grave_warden"));
+        add(event, env, "arrives_after_the_bell", 1200, GraveWardenGameTests::arrives);
+        add(event, env, "shrugs_off_outsiders", 1200, GraveWardenGameTests::immunities);
+        add(event, env, "reaps_in_front", 1200, GraveWardenGameTests::reaps);
+        add(event, env, "charges_down_its_line", 1200, GraveWardenGameTests::charges);
+        add(event, env, "summons_skeletons", 1200, GraveWardenGameTests::summons);
+        add(event, env, "loses_its_horse", 1200, GraveWardenGameTests::collapses);
+        add(event, env, "throws_its_scythe", 1200, GraveWardenGameTests::throwsScythe);
+        add(event, env, "heals_and_fades", 1200, GraveWardenGameTests::fades);
+        add(event, env, "fights_by_itself", 2000, GraveWardenGameTests::fightsByItself);
+        add(event, env, "remembers", 1200, GraveWardenGameTests::remembers);
+    }
+
+    private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, int maxTicks, Consumer<GameTestHelper> body) {
+        String id = "grave_warden_" + name;
+        event.registerTest(DarkTorchMod.id(id), new DarkTorchGameTests.Instance(new TestData<>(
+                env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), maxTicks, 0, true, Rotation.NONE, false, 1, 1, false, 0), id, body));
+    }
+
+    private static void check(GameTestHelper helper, boolean ok, String message) {
+        if (!ok) throw helper.assertionException(Component.literal(message));
+    }
 
     private static final int HALF = 14;
 
@@ -68,7 +102,7 @@ final class GraveWardenGameTests {
 
         /** A Warden standing in the middle, facing +z, that does only what the test tells it to. */
         GraveWarden warden() {
-            GraveWarden w = ModEntities.GRAVE_WARDEN.get().create(level, EntitySpawnReason.TRIGGERED);
+            GraveWarden w = GraveWardens.GRAVE_WARDEN.get().create(level, EntitySpawnReason.TRIGGERED);
             w.setYard(box(), List.of());
             w.setPos(spot(0, 0, 0));
             w.setYRot(0);
@@ -368,7 +402,7 @@ final class GraveWardenGameTests {
         y.after(70, true, () -> {
             TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, y.level.registryAccess());
             w.saveWithoutId(out);
-            GraveWarden again = ModEntities.GRAVE_WARDEN.get().create(y.level, EntitySpawnReason.LOAD);
+            GraveWarden again = GraveWardens.GRAVE_WARDEN.get().create(y.level, EntitySpawnReason.LOAD);
             again.load(TagValueInput.create(ProblemReporter.DISCARDING, y.level.registryAccess(), out.buildResult()));
             check(helper, !again.mounted() && again.summonsUsed() == w.summonsUsed(), "it should still be on foot with its summons counted");
             check(helper, y.box().equals(again.yard()) && !again.unseen(), "it should know its graveyard, and that it has arrived");

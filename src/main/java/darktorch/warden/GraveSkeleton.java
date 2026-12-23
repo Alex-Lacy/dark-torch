@@ -1,4 +1,4 @@
-package darktorch.entity;
+package darktorch.warden;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;

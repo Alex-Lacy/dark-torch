@@ -31,7 +31,6 @@ public final class MobEvents {
         gameBus.addListener(net.neoforged.bus.api.EventPriority.LOW, MobEvents::finalizeSpawn);
         gameBus.addListener(MobEvents::detonate);
         gameBus.addListener(MobEvents::tick);
-        Grounding.register(gameBus);
     }
 
     private static final net.minecraft.resources.Identifier VANILLA_SHEEP = net.minecraft.resources.Identifier.withDefaultNamespace("sheep"),

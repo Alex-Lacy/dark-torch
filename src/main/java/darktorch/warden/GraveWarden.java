@@ -1,6 +1,5 @@
-package darktorch.entity;
+package darktorch.warden;
 
-import darktorch.ModEntities;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -154,7 +153,7 @@ public class GraveWarden extends Monster {
      * @param again  true when it has been here before and faded: it comes back at once
      */
     public static @Nullable GraveWarden wake(ServerLevel level, BoundingBox yard, List<BlockPos> graves, Vec3 gate, boolean again) {
-        GraveWarden warden = ModEntities.GRAVE_WARDEN.get().create(level, EntitySpawnReason.TRIGGERED);
+        GraveWarden warden = GraveWardens.GRAVE_WARDEN.get().create(level, EntitySpawnReason.TRIGGERED);
         if (warden == null) return null;
         warden.setYard(yard, graves);
         warden.setPos(gate);
@@ -610,7 +609,7 @@ public class GraveWarden extends Monster {
         if (actionTicks == SUMMON_RISE) {
             int n = SUMMON_MIN + getRandom().nextInt(SUMMON_MAX - SUMMON_MIN + 1);
             for (Vec3 at : openGraves(level, n)) {
-                GraveSkeleton s = ModEntities.GRAVE_SKELETON.get().create(level, EntitySpawnReason.MOB_SUMMONED);
+                GraveSkeleton s = GraveWardens.GRAVE_SKELETON.get().create(level, EntitySpawnReason.MOB_SUMMONED);
                 if (s == null) continue;
                 s.climbOut(level, at);
                 level.addFreshEntity(s);
@@ -677,7 +676,7 @@ public class GraveWarden extends Monster {
             ServerPlayer mark = scytheMark(here);
             face(mark.position(), 20);
             if (actionTicks < THROW_RELEASE) return;
-            WardenScythe scythe = ModEntities.WARDEN_SCYTHE.get().create(level, EntitySpawnReason.TRIGGERED);
+            WardenScythe scythe = GraveWardens.WARDEN_SCYTHE.get().create(level, EntitySpawnReason.TRIGGERED);
             if (scythe == null) { setAction(IDLE); return; }
             scythe.launch(this, mark.getBoundingBox().getCenter());
             level.addFreshEntity(scythe);
