@@ -17,6 +17,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.time.YearMonth;
 import java.time.ZoneOffset;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.server.MinecraftServer;
@@ -52,6 +53,8 @@ final class Claude {
     private static long keyLookedFor = Long.MIN_VALUE;
     private static @Nullable YearMonth month;
     private static double spent, promised;
+    /** Until when each model is to be left alone, because the account has asked it too much or it has too much to do. */
+    private static final Map<String, Long> BUSY = new HashMap<>();
     private static boolean told;
     /** While it's being tried out, the count may not go past this either. */
     static double ceiling = Double.MAX_VALUE;
@@ -87,6 +90,26 @@ final class Claude {
         return ModConfigs.COMPANION_CLAUDE.getAsBoolean() && key() != null;
     }
 
+    /** Whether this model said to come back later. That goes for the whole account, so for every Eleventh alike. */
+    static boolean busy(String model) {
+        Long until = BUSY.get(model);
+        if (until == null) return false;
+        if (System.nanoTime() - until < 0) return true;
+        BUSY.remove(model);
+        return false;
+    }
+
+    /** Too many questions (429), or too much to do (529): both say when to come back, or it is half a minute. */
+    private static void busy(String model, HttpResponse<String> response) {
+        double seconds = 30;
+        try {
+            seconds = Double.parseDouble(response.headers().firstValue("retry-after").orElse("30"));
+        } catch (NumberFormatException e) {
+            // It may also be a date; half a minute will do.
+        }
+        BUSY.put(model, System.nanoTime() + (long) (Math.clamp(seconds, 1, 600) * 1e9));
+    }
+
     static double spent() {
         YearMonth now = YearMonth.now(ZoneOffset.UTC);
         if (now.equals(month)) return spent;
@@ -110,6 +133,7 @@ final class Claude {
     static void forgetCount() {
         month = null;
         spent = promised = 0;
+        BUSY.clear();
     }
 
     private static void spend(double dollars) {
@@ -130,7 +154,7 @@ final class Claude {
      * the shape asked for. False if it can't be asked at all just now.
      */
     static boolean ask(MinecraftServer server, String model, String effort, int mostTokens, Duration patience, String system, JsonArray messages, JsonObject shape, Consumer<@Nullable Reply> then) {
-        if (!on()) return false;
+        if (!on() || busy(model)) return false;
         JsonObject format = new JsonObject(), output = new JsonObject(), body = new JsonObject();
         format.addProperty("type", "json_schema");
         format.add("schema", shape);
@@ -167,7 +191,10 @@ final class Claude {
                     DarkTorchMod.LOGGER.warn("The Eleventh couldn't reach Claude: {}", trouble);
                     // It may have been answered, and charged for, after all; nobody can tell how much, so count the most.
                     if (e instanceof HttpTimeoutException || e.getCause() instanceof HttpTimeoutException) spend(worst);
-                } else r = read(response, price);
+                } else {
+                    if (response.statusCode() == 429 || response.statusCode() == 529) busy(model, response);
+                    r = read(response, price);
+                }
                 then.accept(r);
             });
             return null;

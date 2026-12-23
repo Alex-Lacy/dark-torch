@@ -83,7 +83,7 @@ public final class ModConfigs {
             .comment("The larger model that writes it new skills. claude-sonnet-5-6 costs about half as much.")
             .define("eleventhWritingModel", "claude-opus-5-6");
     public static final ModConfigSpec.IntValue COMPANION_CLAUDE_HOURLY = BUILDER
-            .comment("The most times all Elevenths on the server may stop and think with Claude between them in an hour.")
+            .comment("The most times one player's Eleventh may stop and think with Claude in an hour. Each has a count of its own.")
             .defineInRange("eleventhThoughtsPerHour", 120, 0, 10000);
     public static final ModConfigSpec.IntValue COMPANION_CLAUDE_SKILLS = BUILDER
             .comment("How many new skills one Eleventh may try to work out in a Minecraft day.")

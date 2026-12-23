@@ -54,6 +54,8 @@ final class CompanionMindGameTests {
         add(event, env, "own_skill_leaves_a_cabin_alone", 600, CompanionMindGameTests::cabin);
         add(event, env, "own_skill_puts_things_in_a_chest", 600, CompanionMindGameTests::putsAway);
         add(event, event.registerEnvironment(DarkTorchMod.id("eleventh_thinks")), "thinks_with_claude_only_when_told_to", 1200, CompanionMindGameTests::thinks);
+        add(event, event.registerEnvironment(DarkTorchMod.id("eleventh_two")), "two_ask_at_once", 1200, CompanionMindGameTests::twoAtOnce);
+        add(event, event.registerEnvironment(DarkTorchMod.id("eleventh_busy")), "waits_when_claude_is_busy", 2400, CompanionMindGameTests::busy);
         add(event, event.registerEnvironment(DarkTorchMod.id("eleventh_learns")), "writes_itself_a_skill", 2400, CompanionMindGameTests::writes);
         add(event, event.registerEnvironment(DarkTorchMod.id("eleventh_spends")), "stops_at_what_it_may_spend", 400, CompanionMindGameTests::spends);
         add(event, event.registerEnvironment(DarkTorchMod.id("eleventh_tries_out")), "tries_the_real_claude_out", 4000, CompanionMindGameTests::triesOut);
@@ -225,6 +227,7 @@ final class CompanionMindGameTests {
     private static final class StandIn {
         final List<JsonObject> asked = new CopyOnWriteArrayList<>();
         private final HttpServer server;
+        private final java.util.concurrent.ExecutorService threads = java.util.concurrent.Executors.newCachedThreadPool();
         private final URI real = Claude.endpoint;
         private final Path folder = Claude.folder;
         private final double dollars = ModConfigs.COMPANION_CLAUDE_DOLLARS.getAsDouble();
@@ -241,12 +244,20 @@ final class CompanionMindGameTests {
                 asked.add(body);
                 JsonObject text = new JsonObject();
                 text.addProperty("type", "text");
-                text.addProperty("text", answer.apply(body));
+                String said = answer.apply(body);
+                if (said.equals("429")) {
+                    x.getResponseHeaders().add("retry-after", "1");
+                    x.sendResponseHeaders(429, -1);
+                    x.close();
+                    return;
+                }
+                text.addProperty("text", said);
                 byte[] out = ("{\"stop_reason\":\"end_turn\",\"usage\":{\"input_tokens\":1000,\"output_tokens\":200},\"content\":[{\"type\":\"thinking\",\"thinking\":\"\",\"signature\":\"x\"}," + text + "]}").getBytes(StandardCharsets.UTF_8);
                 x.sendResponseHeaders(200, out.length);
                 x.getResponseBody().write(out);
                 x.close();
             });
+            server.setExecutor(threads);
             server.start();
             Claude.endpoint = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/");
             Claude.testKey = "test";
@@ -261,6 +272,7 @@ final class CompanionMindGameTests {
             Claude.folder = folder;
             Claude.forgetCount();
             server.stop(0);
+            threads.shutdownNow();
         }
 
         /** Waits for something, and carries on with the test. Ticks here go by faster than real time and answers don't, so each is held up a little. */
@@ -320,6 +332,74 @@ final class CompanionMindGameTests {
                     check(h, Thinking.word("obey me now").isEmpty() && Thinking.word("Moon!").equals("Moon"), "one word at most");
                     claude.stop();
                     h.getLevel().getServer().getPlayerList().remove(friend);
+                    done(h, p);
+                });
+            });
+        });
+    }
+
+    /** Two players, each with their own, asking in the same moment. Neither is answered until both have asked. */
+    private static void twoAtOnce(GameTestHelper h) {
+        ServerPlayer a = player(h), b = player(h);
+        Eleventh first = out(h, a), second = out(h, b);
+        var both = new java.util.concurrent.CountDownLatch(2);
+        String[] secondSays = {thought("carry_on", "", "", "", "likes sand")};
+        StandIn claude = new StandIn(h, body -> {
+            both.countDown();
+            try {
+                both.await(5, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return body.toString().contains("sandcastle") ? secondSays[0] : thought("carry_on", "", "", "", "likes snow");
+        });
+        ModConfigs.COMPANION_CLAUDE.set(true);
+        ModConfigs.COMPANION_CLAUDE_HOURLY.set(2);
+        // Each hears only its own owner's wish. They stand apart, so that neither is spoken to by both.
+        say(first, a, "I dream of a snowman");
+        say(second, b, "I dream of a sandcastle");
+        claude.when(h, 400, () -> claude.asked.size() == 2 && !first.thinking().waiting() && !second.thinking().waiting(), () -> {
+            check(h, both.getCount() == 0 && claude.asked.size() == 2, "both should have been asking at once: " + claude.asked.size());
+            check(h, first.mind().notes.equals(List.of("likes snow")) && second.mind().notes.equals(List.of("likes sand")), "each gets its own answer: " + first.mind().notes + " " + second.mind().notes);
+            for (JsonObject o : claude.asked) check(h, o.toString().contains("snowman") != o.toString().contains("sandcastle"), "and is told only its own owner's words");
+            check(h, Math.abs(Claude.spent() - 2 * (1000 * 0.1 + 200 * 0.5) / 1e6) < 1e-12, "both are counted: " + Claude.spent());
+            secondSays[0] = "nonsense";
+            say(second, b, "another sandcastle please");
+            claude.when(h, 400, () -> claude.asked.size() == 3 && !second.thinking().waiting(), () -> {
+                check(h, !second.thinking().leads() && first.thinking().leads(), "one that got nonsense leaves the other alone");
+                say(first, a, "another snowman please");
+                claude.when(h, 400, () -> claude.asked.size() == 4 && !first.thinking().waiting(), () -> {
+                    check(h, claude.asked.size() == 4 && first.thinking().leads(), "nor does it use up the other's share of thoughts");
+                    ModConfigs.COMPANION_CLAUDE_HOURLY.set(120);
+                    claude.stop();
+                    h.getLevel().getServer().getPlayerList().remove(b);
+                    done(h, a);
+                });
+            });
+        });
+    }
+
+    /** Too many questions in one minute, whoever asked them: it waits as long as it's told, and loses nothing by it. */
+    private static void busy(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        Eleventh pet = out(h, p);
+        int[] thoughts = {0}, writes = {0};
+        StandIn claude = new StandIn(h, body -> {
+            if (body.get("model").getAsString().contains("opus")) return ++writes[0] <= 2 ? "429" : written(Study.EXAMPLE);
+            return ++thoughts[0] == 1 ? "429" : thoughts[0] == 2 ? thought("learn", "", "", "fetch logs of just one kind of tree", "") : thought("carry_on", "", "", "", "");
+        });
+        ModConfigs.COMPANION_CLAUDE.set(true);
+        say(pet, p, "I need logs, but only ever the one kind, you know?");
+        claude.when(h, 400, () -> thoughts[0] == 1 && !pet.thinking().waiting(), () -> {
+            check(h, !pet.thinking().leads(), "it goes by its simple rules meanwhile");
+            claude.when(h, 700, () -> pet.thinking().leads(), () -> {
+                check(h, pet.thinking().leads(), "and only for as long as it was told");
+                pet.settle();
+                say(pet, p, "I need logs, but only ever the one kind, you know?");
+                claude.when(h, 1500, () -> pet.mind().skill("bring_logs") != null, () -> {
+                    check(h, pet.mind().skill("bring_logs") != null && writes[0] == 3, "it still learns it, on the third asking: " + writes[0] + " " + pet.doingNow());
+                    check(h, pet.mind().stumped.isEmpty(), "and wasn't stumped by it");
+                    claude.stop();
                     done(h, p);
                 });
             });

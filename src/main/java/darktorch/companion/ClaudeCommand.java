@@ -165,7 +165,7 @@ final class ClaudeCommand {
 
         /** True once it's all over. */
         boolean step() {
-            if (waiting) return false;
+            if (waiting || study == null && Claude.busy(ModConfigs.COMPANION_CLAUDE_MODEL.get())) return false;
             if (study != null) {
                 ServerPlayer p = to.getPlayer();
                 Study.Stage is = study.step(level, p != null && p.level() == level ? p : null, p == null ? Vec3.ZERO : p.position().add(0, 1, 0));
@@ -220,6 +220,12 @@ final class ClaudeCommand {
             asked++;
             waiting = Claude.ask(level.getServer(), ModConfigs.COMPANION_CLAUDE_MODEL.get(), "low", Thinking.TOKENS, Duration.ofSeconds(30), Thinking.WHO, messages, Thinking.shape(), r -> {
                 waiting = false;
+                if (r == null && Claude.busy(ModConfigs.COMPANION_CLAUDE_MODEL.get()) && ++unanswered < 3) {
+                    // Asked too much for one minute. It is asked again when that's over.
+                    asked--;
+                    steps.addFirst(t -> t.decide(m));
+                    return;
+                }
                 boolean good = false;
                 try {
                     good = r != null && m.good.test(r.answer());

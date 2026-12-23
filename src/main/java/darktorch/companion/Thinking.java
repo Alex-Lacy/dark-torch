@@ -9,9 +9,11 @@ import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -82,7 +84,8 @@ final class Thinking {
         };
     }
 
-    private static final ArrayDeque<Long> THOUGHTS = new ArrayDeque<>();
+    /** When each player's has thought in the last hour, so that one can't use up another's share. */
+    private static final Map<UUID, ArrayDeque<Long>> THOUGHTS = new HashMap<>();
 
     private final Eleventh pet;
     private final List<String> heard = new ArrayList<>();
@@ -123,7 +126,7 @@ final class Thinking {
 
     /** Whether Claude is deciding, and not only its own simple rules. */
     boolean leads() {
-        return Claude.on() && pet.level().getGameTime() >= troubled;
+        return Claude.on() && !Claude.busy(ModConfigs.COMPANION_CLAUDE_MODEL.get()) && pet.level().getGameTime() >= troubled;
     }
 
     boolean waiting() {
@@ -148,9 +151,10 @@ final class Thinking {
         }
         if (heard.isEmpty() && (now < next || !pet.atLeisure()) || now - last < AT_LEAST || !pet.mayThink()) return;
         long nano = System.nanoTime();
-        while (!THOUGHTS.isEmpty() && nano - THOUGHTS.peekFirst() > HOUR) THOUGHTS.removeFirst();
-        if (THOUGHTS.size() < ModConfigs.COMPANION_CLAUDE_HOURLY.getAsInt() && ask(level, p)) {
-            THOUGHTS.addLast(nano);
+        ArrayDeque<Long> thoughts = THOUGHTS.computeIfAbsent(p.getUUID(), k -> new ArrayDeque<>());
+        while (!thoughts.isEmpty() && nano - thoughts.peekFirst() > HOUR) thoughts.removeFirst();
+        if (thoughts.size() < ModConfigs.COMPANION_CLAUDE_HOURLY.getAsInt() && ask(level, p)) {
+            thoughts.addLast(nano);
             waiting = true;
             last = now;
             if (!heard.isEmpty()) pet.wonders(p);
@@ -182,7 +186,8 @@ final class Thinking {
             next = now + 1000 + level.getRandom().nextInt(800);
             if (pet.isRemoved() || p.hasDisconnected() || p.level() != level) return;
             if (r == null) {
-                trouble(now, 1200);
+                // Told to come back later, it goes by its simple rules until then, and no longer.
+                trouble(now, Claude.busy(ModConfigs.COMPANION_CLAUDE_MODEL.get()) ? 0 : 1200);
                 return;
             }
             try {
@@ -414,9 +419,10 @@ final class Thinking {
         else if (is == Study.Stage.ASKING && now % 400 == 0) pet.puzzles();
         if (is == Study.Stage.GAVE_UP) {
             mind.study = null;
-            mind.stumps(s.wish);
+            if (s.unasked) mind.studied = Math.max(0, mind.studied - 1);
+            else mind.stumps(s.wish);
             DarkTorchMod.LOGGER.info("The Eleventh couldn't work out '{}' in {} tries: {}", s.wish, s.tries, s.wrong);
-            happens("it gave up on working out: " + s.wish);
+            happens((s.unasked ? "it was interrupted working out, and could try again: " : "it gave up on working out: ") + s.wish);
             pet.stumped();
         } else if (is == Study.Stage.DONE) {
             mind.study = null;

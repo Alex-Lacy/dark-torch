@@ -21,7 +21,7 @@ import org.jspecify.annotations.Nullable;
  * wrong goes back to be mended, a couple of times, before it gives up.
  */
 final class Study {
-    static final int TRIES = 3;
+    static final int TRIES = 3, MOST_PUT_OFF = 5;
     private static final int TOKENS = 16_000;
     /** How long it may dream in each tick of the server. */
     private static final long EACH_TICK = 2_000_000;
@@ -106,6 +106,9 @@ final class Study {
     private final JsonArray talk = new JsonArray();
     private Stage stage = Stage.ASKING;
     private boolean sent;
+    private int putOff;
+    /** Whether it was Claude that couldn't be reached, and nothing to do with how hard the thing is. */
+    boolean unasked;
     int tries;
     double cost;
     /** What went wrong the last time. */
@@ -137,9 +140,13 @@ final class Study {
     /** A tick's worth. The owner is only looked at, to dream of where they are; without one that part is left out. */
     Stage step(ServerLevel level, @Nullable ServerPlayer owner, Vec3 me) {
         if (stage == Stage.ASKING && !sent) {
+            if (Claude.busy(model)) return stage;
             tries++;
             sent = Claude.ask(level.getServer(), model, "medium", TOKENS, Duration.ofMinutes(6), rules(), talk, SHAPE, this::answered);
-            if (!sent) giveUp(CANT_ASK);
+            if (!sent) {
+                unasked = true;
+                giveUp(CANT_ASK);
+            }
         } else if (stage == Stage.DREAMING) dream(level, owner, me);
         return stage;
     }
@@ -152,7 +159,13 @@ final class Study {
 
     private void answered(Claude.@Nullable Reply r) {
         sent = false;
+        if (r == null && Claude.busy(model) && ++putOff <= MOST_PUT_OFF) {
+            // It only has to wait its turn: that wasn't a try.
+            tries--;
+            return;
+        }
         if (r == null) {
+            unasked = true;
             giveUp("no answer came" + (Claude.trouble.isEmpty() ? "" : ": " + Claude.trouble));
             return;
         }
