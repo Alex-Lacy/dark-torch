@@ -66,7 +66,7 @@ final class Thinking {
             - carry_on: go on with what it is doing, or do nothing in particular.
             - use_skill: "skill" is one of its skills by name, with "settings" for it.
             - change_setting: change for good how a skill is done. "skill" and "settings".
-            - learn: there is no skill for this, and it is worth a few minutes of working out. "learn" says in plain words what the skill should do, with anything particular to this wish named. If a skill of its own is close, put it in "skill". Use learn when a wish fits no skill it has, or when a way of doing something keeps going wrong (being knocked out again and again in fights, a skill that fails). Never for what a skill with other settings can do already.
+            - learn: there is no skill for this, and it is worth a minute of working out. "learn" says in plain words what the skill should do, with anything particular to this wish named. If a skill of its own is close, put it in "skill". Use learn when a wish fits no skill it has, or when a way of doing something keeps going wrong (being knocked out again and again in fights, a skill that fails). Nobody has to ask: it also learns by itself, when it sees its owner doing the same chore over and over that it has no skill to help with, or when it notices something it would like to be able to do. Unasked it may use what it finds or gathers, but takes nothing but torches out of its owner's pockets. Never learn what a skill with other settings can do already.
             - stop: leave off what it is doing.
             "remember": a short note for later, in its own simple words, only when it has found out something lasting about its owner. Otherwise empty.
             "face" and "picture": how it looks while it decides. "word": empty nearly always; once in a long while one short word, as a toddler blurts one out.
@@ -90,6 +90,9 @@ final class Thinking {
     private final List<String> heard = new ArrayList<>();
     private final ArrayDeque<String> happened = new ArrayDeque<>();
     private final Map<String, Integer> watched = new TreeMap<>();
+    /** The same since it came out. What its owner does over and over is worth learning to help with. */
+    private final Map<String, Integer> habits = new TreeMap<>();
+    private static final int OFTEN = 24;
     private final List<Runnable> otherwise = new ArrayList<>();
     private boolean waiting, noticed;
     private long next = 100, last = -1000, troubled, wishedAt = -10_000;
@@ -116,6 +119,7 @@ final class Thinking {
     /** Its owner was seen at something. */
     void sees(String what) {
         watched.merge(what, 1, Integer::sum);
+        if (habits.size() < 40 || habits.containsKey(what)) habits.merge(what, 1, Integer::sum);
     }
 
     /** Something has come to an end, so it's worth thinking again before long. */
@@ -241,6 +245,9 @@ final class Thinking {
         owner.addProperty("carries", carries.toString());
         owner.addProperty("empty_pockets", free);
         if (!watched.isEmpty()) owner.addProperty("has_been", watched.toString());
+        Map<String, Integer> often = new LinkedHashMap<>();
+        habits.entrySet().stream().filter(e -> e.getValue() >= OFTEN).sorted(Map.Entry.<String, Integer>comparingByValue().reversed()).limit(6).forEach(e -> often.put(e.getKey(), e.getValue()));
+        if (!often.isEmpty()) owner.addProperty("does_over_and_over", often.toString());
         o.add("owner", owner);
 
         round.addProperty("time", level.isDarkOutside() ? "night" : "day");

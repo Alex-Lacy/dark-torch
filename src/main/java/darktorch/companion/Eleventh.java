@@ -1194,6 +1194,11 @@ public final class Eleventh extends Mob implements OwnableEntity {
     private @Nullable Skill wondering;
     private Item wonderingAt = Items.AIR;
 
+    /** Its owner just did something it was born with no idea of. It may work out how to help with that too. */
+    void notices(String doing, Item with, Vec3 where) {
+        if (!passing() && with != Items.AIR && where.distanceToSqr(position()) <= WATCHES_FROM * WATCHES_FROM) thinking.sees(doing + Abilities.name(with));
+    }
+
     /** Its owner just did something. Once is enough to give it the idea; after that it may well come and help. */
     void saw(Skill s, Item with, Vec3 where) {
         if (passing() || mind.sulking || where.distanceToSqr(position()) > WATCHES_FROM * WATCHES_FROM) return;

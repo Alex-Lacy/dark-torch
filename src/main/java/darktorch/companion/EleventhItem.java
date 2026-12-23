@@ -17,8 +17,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -38,7 +40,7 @@ public final class EleventhItem extends RelicItem implements RelicItem.Power {
     static final int SILENT = 24000;
 
     public EleventhItem(Properties properties) {
-        super(properties, Grade.YETZIRAH, false);
+        super(properties, Grade.YETZIRAH, true);
     }
 
     @Override
@@ -95,19 +97,39 @@ public final class EleventhItem extends RelicItem implements RelicItem.Power {
         sound(level, owner, Voice.SLEEPY, mind.nature.pitch);
     }
 
+    @Override
+    public void onDestroyed(ItemEntity entity, DamageSource source) {
+        super.onDestroyed(entity, source);
+        if (entity.level() instanceof ServerLevel level) Knocking.lost(level.getServer(), entity.getItem());
+    }
+
+    @Override
+    public boolean onEntityItemUpdate(ItemStack stack, ItemEntity entity) {
+        ItemStack was = stack.copy();
+        boolean gone = super.onEntityItemUpdate(stack, entity);
+        if (gone && entity.isRemoved() && entity.level() instanceof ServerLevel level) Knocking.lost(level.getServer(), was);
+        return gone;
+    }
+
     /** The first time it's worn, somebody is in there. Who it is gets decided here, on the server, once. */
     static Vessel hatch(ServerPlayer owner, ItemStack stack) {
+        // Only the forgetting ends one. Lost with its relic and found again, it's still itself.
+        Vessel before = Knocking.returning(owner.level().getServer());
+        if (before != null) {
+            stack.remove(Companion.SEALED.get());
+            stack.set(Companion.VESSEL.get(), before);
+            return before;
+        }
         Nature nature = Nature.byId(owner.getRandom().nextInt(Nature.values().length));
         UUID id = UUID.randomUUID();
         Mind mind = Minds.of(owner.level().getServer()).get(id, nature);
         String loved = stack.getOrDefault(Companion.SEALED.get(), Sealed.NEW).before();
-        Identifier before = Identifier.tryParse(loved);
-        if (before != null && !loved.isEmpty()) mind.before = BuiltInRegistries.ITEM.getValue(before);
+        Identifier favourite = Identifier.tryParse(loved);
+        if (favourite != null && !loved.isEmpty()) mind.before = BuiltInRegistries.ITEM.getValue(favourite);
         mind.remember(Mind.Kind.HATCHED, Companion.ITEM.get());
         Vessel vessel = new Vessel(id, nature.ordinal());
         stack.remove(Companion.SEALED.get());
         stack.set(Companion.VESSEL.get(), vessel);
-        Knocking.met(owner);
         return vessel;
     }
 

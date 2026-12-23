@@ -16,6 +16,7 @@ import com.google.gson.JsonParser;
 import com.sun.net.httpserver.HttpServer;
 import darktorch.DarkTorchMod;
 import darktorch.claude.Account;
+import darktorch.companion.Companion.Vessel;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.URI;
@@ -32,6 +33,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
@@ -54,6 +56,8 @@ final class CompanionMindGameTests {
         add(event, env, "keeps_no_skill_that_fails", 2000, h -> dreams(h, new Learned("bring_logs", "", Study.EXAMPLE, Map.of("amount", 4.0)), LOGS, "tried to join nil"));
         add(event, env, "keeps_no_skill_that_goes_on_for_ever", 2000, h -> dreams(h, new Learned("circle", "", "function run(args) while true do wait(5) end end", Map.of()), LOGS, "still going"));
         add(event, env, "knows_who_is_spoken_to", 200, CompanionMindGameTests::spokenTo);
+        add(event, event.registerEnvironment(DarkTorchMod.id("eleventh_unique")), "is_the_only_one", 200, CompanionMindGameTests::onlyOne);
+        add(event, event.registerEnvironment(DarkTorchMod.id("eleventh_unasked")), "learns_with_nobody_asking", 2400, CompanionMindGameTests::unasked);
         add(event, env, "own_skill_leaves_a_cabin_alone", 600, CompanionMindGameTests::cabin);
         add(event, env, "own_skill_puts_things_in_a_chest", 600, CompanionMindGameTests::putsAway);
         add(event, env, "own_skill_plants_saplings", 600, CompanionMindGameTests::plants);
@@ -271,6 +275,59 @@ final class CompanionMindGameTests {
             var chest = (net.minecraft.world.Container) h.getLevel().getBlockEntity(h.absolutePos(at));
             check(h, chest.countItem(Items.COBBLESTONE) == 64 && p.getInventory().countItem(Items.COBBLESTONE) == 0, "all of it goes in the chest: " + away.last);
             check(h, pet.carried().isEmpty() && pet.carrying().isEmpty(), "and none stays in its hands");
+            done(h, p);
+        });
+    }
+
+    private static void onlyOne(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        var level = h.getLevel();
+        var register = darktorch.relic.RelicRegister.of(level);
+        Knocking k = new Knocking();
+        BlockPos[] tables = new BlockPos[3];
+        for (int i = 0; i < 3; i++) {
+            h.setBlock(new BlockPos(4 + i, 1, 6), Blocks.OAK_SLAB);
+            tables[i] = h.absolutePos(new BlockPos(4 + i, 2, 6));
+        }
+        register.lost(Companion.ITEM.get());
+        check(h, k.serve(level, tables[0]) && level.getBlockState(tables[0]).is(Companion.BLOCK.get()), "the first table has it");
+        check(h, register.isOut(Companion.ITEM.get()) && !k.serve(level, tables[1]), "and no other");
+        level.removeBlock(tables[0], false);
+        k.taken();
+        check(h, !k.serve(level, tables[1]) && level.getBlockState(tables[1]).isAir(), "nor is there one once it's taken");
+        // Worn, and then lost with its relic.
+        Eleventh pet = out(h, p);
+        ItemStack relic = p.getOffhandItem();
+        Vessel who = relic.get(Companion.VESSEL.get());
+        pet.mind().note("likes snow");
+        var item = new net.minecraft.world.entity.item.ItemEntity(level, p.getX(), p.getY(), p.getZ(), relic.copy());
+        Companion.ITEM.get().onDestroyed(item, level.damageSources().fellOutOfWorld());
+        p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        check(h, !register.isOut(Companion.ITEM.get()), "destroyed, it can be found again");
+        k.loses(who);
+        Knocking saved = Knocking.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, Knocking.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, k).getOrThrow()).getOrThrow();
+        check(h, saved.returns().equals(who) && saved.returns() == null, "and it is known who was in it");
+        check(h, k.serve(level, tables[2]), "at another table");
+        ItemStack found = new ItemStack(Companion.ITEM.get());
+        check(h, EleventhItem.hatch(p, found).equals(who) && who.equals(found.get(Companion.VESSEL.get())), "whoever puts it on meets the same one");
+        check(h, Minds.of(level.getServer()).get(who.id(), Nature.KIND).notes.contains("likes snow"), "which remembers");
+        check(h, !EleventhItem.hatch(p, new ItemStack(Companion.ITEM.get())).equals(who), "once");
+        done(h, p);
+    }
+
+    /** Its owner says nothing at all, and does the same thing over and over. */
+    private static void unasked(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        Eleventh pet = out(h, p);
+        StandIn claude = new StandIn(h, body -> writer(body) ? written(Study.EXAMPLE)
+                : body.getAsJsonArray("messages").toString().contains("does_over_and_over") && body.getAsJsonArray("messages").toString().contains("breaking sugar_cane=30") && pet.mind().learned.isEmpty() ? thought("learn", "", "", "bring sugar cane", "") : thought("carry_on", "", "", "", ""));
+        Claude.ENABLED.set(true);
+        for (int i = 0; i < 30; i++) pet.notices("breaking ", Items.SUGAR_CANE, pet.position());
+        pet.thinking().soon(0);
+        claude.when(h, 2000, () -> !pet.mind().learned.isEmpty(), () -> {
+            check(h, pet.mind().skill("bring_logs") != null, "it should have made up its own mind to learn: " + claude.asked.size() + " questions, " + pet.doingNow());
+            check(h, claude.asked.getFirst().toString().contains("\\\"overheard\\\":[]"), "with nobody having said a word");
+            claude.stop();
             done(h, p);
         });
     }
@@ -582,13 +639,13 @@ final class CompanionMindGameTests {
             check(h, all.contains("ok   a wish for acacia wood") && all.contains("BAD  talk of old times"), "it should tell good from bad: " + all);
             check(h, all.contains("Skills learned: 5 of 5") && all.contains("function run(args)"), "and show what was learned: " + all);
             check(h, logs(h, 5, 8) == 5, "nothing in the world is touched");
-            check(h, all.contains("of 11."), "every moment is asked about");
+            check(h, all.contains("of 12."), "every moment is asked about");
             int before = claude.asked.size();
             check(h, told.size() == 1, "whoever asked is told once: " + told);
             Claude.RELIC.test(source, 0.01, told::add);
             claude.when(h, 1500, () -> !Tryout.going(), () -> {
                 check(h, report(h).contains("the limit kept it from asking more"), "it should stop short of the limit: " + report(h));
-                check(h, claude.asked.size() < before + 11 && Claude.spent() < 0.02, "and ask no more: " + claude.asked.size());
+                check(h, claude.asked.size() < before + 12 && Claude.spent() < 0.02, "and ask no more: " + claude.asked.size());
                 claude.stop();
                 h.succeed();
             });

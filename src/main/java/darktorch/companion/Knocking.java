@@ -6,16 +6,17 @@ import darktorch.DarkTorchMod;
 import darktorch.abyss.Abyss;
 import darktorch.abyss.AbyssBlocks;
 import darktorch.abyss.LongTable;
+import darktorch.relic.RelicRegister;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
@@ -23,6 +24,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
@@ -33,29 +35,30 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import org.jspecify.annotations.Nullable;
 
 /**
- * How the Eleventh is found (provisional). On the first floor of the Abyss, whoever has never had one hears knocking
- * from the nearest of the long tables: ten chairs, and a sealed vessel standing where the eleventh would be. The
- * knocking comes from the way the table lies, louder and quicker the nearer it is, so it can be followed by ear, or by
- * the arrow beside its caption.
+ * How the Eleventh is found (provisional). There is one in a world. While it hasn't been found, whoever is on the first
+ * floor of the Abyss hears knocking from the nearest of the long tables: ten chairs, and room for an eleventh. The first
+ * to come near one finds the sealed vessel standing there, and from then on nothing knocks from any other. If it is ever
+ * destroyed or lost, it knocks again from another table, and whoever finds it meets the same one.
  */
 final class Knocking extends SavedData {
     static final double CARRIES = 400;
     private static final double SETS_DOWN = 72;
 
-    private final Set<UUID> met = new HashSet<>();
-    /** Tables that have already had a vessel on them. */
-    private final Set<Long> served = new HashSet<>();
-    /** The ones whose vessel is gone. */
-    private final Set<Long> empty = new HashSet<>();
+    /** Tables it has stood on, or can't stand on any more. */
+    private final Set<Long> used = new HashSet<>();
+    /** Where it stands, waiting to be taken. */
+    private @Nullable BlockPos standing;
+    /** Who was in the relic that was lost, to come back when it is found again. */
+    private Companion.@Nullable Vessel lost;
 
-    private static final Codec<Knocking> CODEC = RecordCodecBuilder.create(i -> i.group(
-            UUIDUtil.CODEC.listOf().fieldOf("met").forGetter(k -> List.copyOf(k.met)),
-            Codec.LONG.listOf().fieldOf("served").forGetter(k -> List.copyOf(k.served)),
-            Codec.LONG.listOf().fieldOf("empty").forGetter(k -> List.copyOf(k.empty))).apply(i, (met, served, empty) -> {
+    static final Codec<Knocking> CODEC = RecordCodecBuilder.create(i -> i.group(
+            Codec.LONG.listOf().optionalFieldOf("served", List.of()).forGetter(k -> List.copyOf(k.used)),
+            BlockPos.CODEC.optionalFieldOf("standing").forGetter(k -> Optional.ofNullable(k.standing)),
+            Companion.Vessel.CODEC.optionalFieldOf("lost").forGetter(k -> Optional.ofNullable(k.lost))).apply(i, (used, standing, lost) -> {
         Knocking k = new Knocking();
-        k.met.addAll(met);
-        k.served.addAll(served);
-        k.empty.addAll(empty);
+        k.used.addAll(used);
+        k.standing = standing.orElse(null);
+        k.lost = lost.orElse(null);
         return k;
     }));
     private static final SavedDataType<Knocking> TYPE = new SavedDataType<>(DarkTorchMod.id("eleventh_knocking"), Knocking::new, CODEC);
@@ -82,37 +85,54 @@ final class Knocking extends SavedData {
     /** Somebody took the vessel from here, wherever anyone else who hears it may be. */
     static void emptied(ServerLevel level, BlockPos at) {
         Knocking k = of(level.getServer());
-        if (level.dimension() == Abyss.LEVEL && k.served.contains(at.asLong()) && k.empty.add(at.asLong())) k.setDirty();
+        if (level.dimension() == Abyss.LEVEL && at.equals(k.standing)) k.taken();
     }
 
-    /** This player has one now, or has had. Nothing knocks for them again. */
-    static void met(ServerPlayer p) {
-        Knocking k = of(p.level().getServer());
-        if (k.met.add(p.getUUID())) k.setDirty();
-        EARS.remove(p.getUUID());
+    void taken() {
+        standing = null;
+        setDirty();
+    }
+
+    /** The relic is gone from the world. The register has let go of it already; this keeps who was in it. */
+    static void lost(MinecraftServer server, ItemStack relic) {
+        Companion.Vessel who = relic.get(Companion.VESSEL.get());
+        // One that was found again and never put on still has the same one to come.
+        if (who != null) of(server).loses(who);
+    }
+
+    void loses(Companion.@Nullable Vessel who) {
+        lost = who;
+        setDirty();
+    }
+
+    /** Whoever is to come out of a newly found one: the one that was lost, or null for somebody new. */
+    static Companion.@Nullable Vessel returning(MinecraftServer server) {
+        return of(server).returns();
+    }
+
+    Companion.@Nullable Vessel returns() {
+        Companion.Vessel who = lost;
+        if (who != null) loses(null);
+        return who;
     }
 
     private static void tick(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer p) || p.tickCount % 10 != 0 || p.level().dimension() != Abyss.LEVEL || p.isSpectator() || !p.isAlive()) return;
-        Knocking k = of(p.level().getServer());
-        if (!k.met.contains(p.getUUID())) k.listen(p.level(), p);
+        of(p.level().getServer()).listen(p.level(), p);
     }
 
     private void listen(ServerLevel level, ServerPlayer p) {
         long now = level.getGameTime();
         Ear ear = EARS.computeIfAbsent(p.getUUID(), id -> new Ear());
-        // With one in the pack there's nothing left out there to listen for.
-        if (now < ear.next || p.getInventory().hasAnyMatching(s -> s.is(Companion.ITEM.get()))) return;
+        if (now < ear.next) return;
         Vec3 from = p.getEyePosition();
-        if (ear.place == null || Vec3.atCenterOf(ear.place).distanceToSqr(from) > CARRIES * CARRIES || taken(level, ear.place)) {
-            ear.place = LongTable.nearest(level, from, CARRIES, at -> !taken(level, at));
-            if (ear.place == null) {
-                ear.next = now + 100;
-                return;
-            }
+        ear.place = from(level, from, ear.place);
+        if (ear.place == null) {
+            ear.next = now + 100;
+            return;
         }
         double far = Math.sqrt(Vec3.atCenterOf(ear.place).distanceToSqr(from));
-        if (far < SETS_DOWN) serve(level, ear.place);
+        if (far < SETS_DOWN && standing == null && !serve(level, ear.place)) return;
         // From every second and a half beside it to every ten at the edge of hearing.
         ear.next = now + 30 + (long) (170 * Math.min(1, far / CARRIES));
         knock(level, p, Vec3.atCenterOf(ear.place), far);
@@ -122,18 +142,31 @@ final class Knocking extends SavedData {
         }
     }
 
-    private boolean taken(ServerLevel level, BlockPos at) {
-        if (served.contains(at.asLong()) && level.isLoaded(at) && !level.getBlockState(at).is(Companion.BLOCK.get()) && empty.add(at.asLong())) setDirty();
-        return empty.contains(at.asLong());
+    /** Where the knocking comes from for somebody here, or null if there is none to be heard. {@code before} is where it came from the last time. */
+    private @Nullable BlockPos from(ServerLevel level, Vec3 ear, @Nullable BlockPos before) {
+        if (standing != null) {
+            if (level.isLoaded(standing) && !level.getBlockState(standing).is(Companion.BLOCK.get())) taken();
+            else return near(ear, standing) ? standing : null;
+        }
+        if (RelicRegister.of(level).isOut(Companion.ITEM.get())) return null;
+        return before != null && !used.contains(before.asLong()) && near(ear, before) ? before : LongTable.nearest(level, ear, CARRIES, at -> !used.contains(at.asLong()));
     }
 
-    private void serve(ServerLevel level, BlockPos at) {
-        if (!level.isLoaded(at) || !served.add(at.asLong())) return;
-        // A candle or some ash gives way to it. If somebody has built here since, or broken the table, there is none.
-        var there = level.getBlockState(at);
-        if (level.getBlockState(at.below()).isAir() || !there.isAir() && !there.is(Blocks.CANDLE) && !there.is(Blocks.FLOWER_POT) && !there.is(AbyssBlocks.PALE_ASH.get())) empty.add(at.asLong());
-        else level.setBlockAndUpdate(at, Companion.BLOCK.get().defaultBlockState());
+    private static boolean near(Vec3 ear, BlockPos at) {
+        return Vec3.atCenterOf(at).distanceToSqr(ear) < CARRIES * CARRIES;
+    }
+
+    /** Sets it down at this table, if it can stand there and there is still one to be found. */
+    boolean serve(ServerLevel level, BlockPos at) {
+        if (standing != null || !level.isLoaded(at) || !used.add(at.asLong())) return false;
         setDirty();
+        // A candle or some ash gives way to it. If somebody has built here since, or broken the table, it knocks from another.
+        var there = level.getBlockState(at);
+        if (level.getBlockState(at.below()).isAir() || !there.isAir() && !there.is(Blocks.CANDLE) && !there.is(Blocks.FLOWER_POT) && !there.is(AbyssBlocks.PALE_ASH.get())) return false;
+        if (!RelicRegister.of(level).claim(Companion.ITEM.get())) return false;
+        level.setBlockAndUpdate(at, Companion.BLOCK.get().defaultBlockState());
+        standing = at.immutable();
+        return true;
     }
 
     /** Only they hear it. Far off it comes from nearer than it is, the right way but faint, or it wouldn't carry at all. */

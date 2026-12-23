@@ -33,6 +33,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.ServerChatEvent;
+import net.neoforged.neoforge.event.entity.item.ItemExpireEvent;
 import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
@@ -70,6 +71,9 @@ final class CompanionEvents {
         bus.addListener(CompanionEvents::back);
         bus.addListener(CompanionEvents::retarget);
         bus.addListener(CompanionEvents::shut);
+        bus.addListener(EventPriority.LOWEST, (ItemExpireEvent e) -> {
+            if (e.getEntity().getItem().is(Companion.ITEM.get()) && e.getEntity().level() instanceof ServerLevel level) Knocking.lost(level.getServer(), e.getEntity().getItem());
+        });
         bus.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> List.copyOf(BODIES.values()).stream().filter(b -> b.isOwner(e.getEntity())).forEach(Eleventh::goHome));
         bus.addListener((ServerStoppingEvent e) -> {
             List.copyOf(BODIES.values()).forEach(Eleventh::goHome);
@@ -138,6 +142,8 @@ final class CompanionEvents {
         if (!due(p)) return;
         ItemStack relic = Companion.worn(p);
         Vessel v = relic.get(Companion.VESSEL.get());
+        // However it came into the world, there is one now.
+        darktorch.relic.RelicRegister.of(p.level()).claim(Companion.ITEM.get());
         boolean first = v == null;
         if (first) {
             v = EleventhItem.hatch(p, relic);
@@ -236,6 +242,7 @@ final class CompanionEvents {
         else if (Work.ore(s)) b.saw(Skill.DIG, s.getBlock().asItem(), at);
         else if (plain(s)) b.saw(Skill.GATHER, s.getBlock().asItem(), at);
         else if (Work.ripe(s)) b.saw(Skill.HARVEST, s.getBlock().asItem(), at);
+        else b.notices("breaking ", s.getBlock().asItem(), at);
     }
 
     /** Ordinary ground: what it can be asked to dig up. */
@@ -250,9 +257,12 @@ final class CompanionEvents {
     }
 
     private static void placed(BlockEvent.EntityPlaceEvent event) {
-        if (event.isCanceled() || event.getEntity() == null || !(event.getPlacedBlock().getBlock() instanceof TorchBlock)) return;
+        if (event.isCanceled() || event.getEntity() == null) return;
         Eleventh b = of(event.getEntity());
-        if (b != null && !b.placing()) b.saw(Skill.LIGHT, event.getPlacedBlock().getBlock().asItem(), Vec3.atCenterOf(event.getPos()));
+        if (b == null || b.placing()) return;
+        var what = event.getPlacedBlock().getBlock();
+        if (what instanceof TorchBlock) b.saw(Skill.LIGHT, what.asItem(), Vec3.atCenterOf(event.getPos()));
+        else b.notices("placing ", what.asItem(), Vec3.atCenterOf(event.getPos()));
     }
 
     private static void killed(LivingDeathEvent event) {

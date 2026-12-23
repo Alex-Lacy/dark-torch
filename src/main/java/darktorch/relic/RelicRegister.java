@@ -41,6 +41,11 @@ public final class RelicRegister extends SavedData {
         return true;
     }
 
+    /** Whether it's already out in the world somewhere. */
+    public synchronized boolean isOut(Item item) {
+        return held.contains(id(item));
+    }
+
     /** Destroyed or gone: it goes back to where it's first found, and is told of again when it turns up. */
     public synchronized void lost(Item item) {
         if (held.remove(id(item)) | told.remove(id(item))) setDirty();
