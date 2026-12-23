@@ -1,5 +1,6 @@
 package darktorch.raziel;
 
+import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -91,6 +92,7 @@ public final class Raziel {
                         .suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.Arrays.stream(Mode.values()).map(m -> m.name().toLowerCase(java.util.Locale.ROOT)), b)).executes(Raziel::pretend)))
                 .then(Commands.literal("why").executes(Raziel::why))
                 .then(Commands.literal("budget").executes(c -> say(c, budget())))
+                .then(Commands.literal("test").then(Commands.argument("dollars at most", DoubleArgumentType.doubleArg(0.05, 100)).executes(Raziel::test)))
                 .then(Commands.literal("wake").executes(c -> {
                     keeper().wake();
                     return say(c, Component.translatable("raziel.command.state." + keeper().sleep().name().toLowerCase(java.util.Locale.ROOT)));
@@ -113,7 +115,7 @@ public final class Raziel {
 
     private static int ask(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
-        Mode mode = keeper().mode(true);
+        Mode mode = keeper().mode();
         if (keeper().ask(p, StringArgumentType.getString(c, "question"), mode, r -> p.sendSystemMessage(told(r, mode))))
             p.sendSystemMessage(Component.translatable("raziel.thinking").withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.ITALIC));
         return 1;
@@ -121,10 +123,23 @@ public final class Raziel {
 
     private static int plead(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
-        Mode mode = keeper().mode(true);
+        Mode mode = keeper().mode();
         if (keeper().plead(p, StringArgumentType.getString(c, "seal"), StringArgumentType.getString(c, "plea"), mode, r -> p.sendSystemMessage(told(r, mode))))
             p.sendSystemMessage(Component.translatable("raziel.thinking").withStyle(ChatFormatting.DARK_AQUA, ChatFormatting.ITALIC));
         return 1;
+    }
+
+    /** Tries him and the machine on the real Claude. Nothing in the world is changed. */
+    private static int test(CommandContext<CommandSourceStack> c) {
+        double most = DoubleArgumentType.getDouble(c, "dollars at most");
+        CommandSourceStack to = c.getSource();
+        // So that a new key is found without having to wake him first.
+        if (keeper().sleep() == Keeper.Sleep.NO_KEY) keeper().wake();
+        if (keeper().tryingOut()) return say(c, Component.translatable("raziel.command.test.already"));
+        boolean begun = keeper().tryOut(most, r -> to.sendSuccess(() -> r == null ? Component.translatable("raziel.command.test.broke")
+                : Component.translatable(r.stopped().isEmpty() ? "raziel.command.test.ended" : "raziel.command.test.stopped", r.right(), r.asked(), String.format("%.2f", r.dollars()),
+                        keeper().tryoutFile().toString(), r.stopped()), false));
+        return say(c, begun ? Component.translatable("raziel.command.test.begins", String.format("%.2f", most)) : budget());
     }
 
     private static int pretend(CommandContext<CommandSourceStack> c) {

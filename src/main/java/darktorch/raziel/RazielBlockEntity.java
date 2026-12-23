@@ -23,19 +23,14 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Who is consulting this Book, and what its eye is doing. */
 public class RazielBlockEntity extends BlockEntity {
-    /** Seconds of steady light or dark before the eye changes, so it never flickers. */
-    private static final int STEADY = 2 * 20;
     private static final double NEAR = 12, FOLLOWS = 6;
     /** How far past ordinary reach you may drift with the screen open. */
     private static final double DRIFT = 4;
 
     /** What everyone nearby can see of it. */
-    public enum Mood { LIT, ASLEEP, WATCHING, LISTENING, ANSWERING, BREAKING }
+    public enum Mood { ASLEEP, WATCHING, LISTENING, ANSWERING, BREAKING }
 
-    private Mood mood = Mood.LIT;
-    private boolean dark;
-    private int changing;
-    private boolean looked;
+    private Mood mood = Mood.ASLEEP;
     /** Those with its screen open, and who has been answering each since they opened it. */
     private final Map<UUID, Mode> listeners = new HashMap<>();
     /** Ticks the light of a breaking seal takes to spread and fade. */
@@ -57,31 +52,14 @@ public class RazielBlockEntity extends BlockEntity {
         return mood;
     }
 
-    boolean dark() {
-        look();
-        return dark;
-    }
-
-    /** On loading or placing, take the light as it is rather than wait two seconds to find out. */
-    private void look() {
-        if (looked || level == null) return;
-        looked = true;
-        dark = isDark();
-    }
-
-    private boolean isDark() {
-        return level.getMaxLocalRawBrightness(worldPosition.above()) <= RazielConfig.WAKES_AT_LIGHT.get();
-    }
-
     // ---- Server ----
 
     void open(ServerPlayer p) {
         Keeper k = Keeper.current();
         if (k == null) return;
-        Mode mode = k.mode(dark());
-        boolean silent = RazielConfig.BOOK_ALONE.get() == RazielConfig.BookAlone.SILENT;
-        if (mode == Mode.ALONE && (silent || !dark())) {
-            p.sendOverlayMessage(Component.translatable(silent ? "raziel.silent" : "raziel.lit"));
+        Mode mode = k.mode();
+        if (mode == Mode.ALONE && RazielConfig.BOOK_ALONE.get() == RazielConfig.BookAlone.SILENT) {
+            p.sendOverlayMessage(Component.translatable("raziel.silent"));
             return;
         }
         open(p, k, mode);
@@ -113,12 +91,6 @@ public class RazielBlockEntity extends BlockEntity {
     }
 
     static void serverTick(Level level, BlockPos pos, BlockState state, RazielBlockEntity b) {
-        b.look();
-        if (b.isDark() == b.dark) b.changing = 0;
-        else if (++b.changing >= STEADY) {
-            b.dark = !b.dark;
-            b.changing = 0;
-        }
         Keeper k = Keeper.current();
         boolean answering = false;
         for (var it = b.listeners.keySet().iterator(); it.hasNext(); ) {
@@ -127,7 +99,7 @@ public class RazielBlockEntity extends BlockEntity {
             else answering |= k != null && k.thinking(id);
         }
         if (b.breaking > 0) b.breaking--;
-        Mood now = b.breaking > 0 ? Mood.BREAKING : !b.dark && b.listeners.isEmpty() ? Mood.LIT : answering ? Mood.ANSWERING : k == null || k.sleep() != Keeper.Sleep.AWAKE ? Mood.ASLEEP
+        Mood now = b.breaking > 0 ? Mood.BREAKING : answering ? Mood.ANSWERING : k == null || k.sleep() != Keeper.Sleep.AWAKE ? Mood.ASLEEP
                 : b.listeners.isEmpty() ? Mood.WATCHING : Mood.LISTENING;
         if (now == b.mood) return;
         b.mood = now;
@@ -170,17 +142,15 @@ public class RazielBlockEntity extends BlockEntity {
         b.pupilO = b.pupil;
         // The eye opens over half a second. Asleep, it hangs half shut and drifts.
         float open = switch (b.mood) {
-            case LIT -> 0f;
             case ASLEEP -> near ? 0.35f + 0.1f * Mth.sin(level.getGameTime() * 0.05f) : 0.06f;
             case WATCHING -> near ? 1f : 0.06f;
             case LISTENING, ANSWERING, BREAKING -> 1f;
         };
         b.open = Mth.approach(b.open, open, 0.1f);
-        b.glow = Mth.approach(b.glow, b.mood == Mood.LIT ? 0f : b.mood == Mood.ASLEEP ? 0.45f : near || b.mood != Mood.WATCHING ? 1f : 0.3f, 0.06f);
+        b.glow = Mth.approach(b.glow, b.mood == Mood.ASLEEP ? 0.45f : near || b.mood != Mood.WATCHING ? 1f : 0.3f, 0.06f);
         b.pupil = Mth.approach(b.pupil, b.mood == Mood.ANSWERING ? 0.55f : 1f, 0.08f);
         // Degrees a tick: once in 12 seconds awake, 6 listening, 1.5 answering.
         float speed = switch (b.mood) {
-            case LIT -> 0f;
             case ASLEEP -> 0.4f;
             case WATCHING -> near ? 1.5f : 0f;
             case LISTENING -> 3f;

@@ -91,7 +91,7 @@ final class RazielGameTests {
         modBus.addListener(RegisterGameTestsEvent.class, event -> {
             Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("raziel"));
             add(event, env, "stands_and_falls_whole", RazielGameTests::whole);
-            add(event, env, "wakes_only_in_the_dark", RazielGameTests::wakes);
+            add(event, env, "light_changes_nothing", RazielGameTests::lit);
             add(event, env, "asleep_opens_at_a_page", RazielGameTests::asleep);
             add(event, env, "asks_and_counts", RazielGameTests::asks);
             add(event, env, "rests_after_failures", RazielGameTests::rests);
@@ -104,7 +104,7 @@ final class RazielGameTests {
             add(event, env, "seals_open_to_pleas", RazielGameTests::pleads);
             add(event, env, "gifts_open_to_the_victor", RazielGameTests::gifts);
             add(event, env, "machine_keeps_to_itself", RazielGameTests::machine);
-            add(event, env, "machine_answers_in_the_light", RazielGameTests::lit);
+            add(event, env, "tries_itself_out", RazielGameTests::triesOut);
             add(event, env, "says_who_he_is_once", RazielGameTests::introduces);
             add(event, env, "knows_a_real_fight", RazielGameTests::realFight);
         });
@@ -165,24 +165,6 @@ final class RazielGameTests {
             }
         }
         h.succeed();
-    }
-
-    private static void wakes(GameTestHelper h) {
-        place(h);
-        h.setBlock(new BlockPos(0, 1, 0), Blocks.GLOWSTONE);
-        h.runAfterDelay(50, () -> {
-            check(h, book(h).mood() == RazielBlockEntity.Mood.LIT, "beside glowstone the eye should be shut, was " + book(h).mood());
-            h.setBlock(new BlockPos(0, 1, 0), Blocks.AIR);
-            h.setBlock(new BlockPos(2, 2, 0), ModBlocks.ABYSSAL_LANTERN.get());
-            h.runAfterDelay(20, () -> check(h, book(h).mood() == RazielBlockEntity.Mood.LIT, "the eye should wait two seconds before it opens"));
-            h.runAfterDelay(60, () -> {
-                // The test server has no key, so in the dark he is there but asleep.
-                check(h, book(h).mood() == RazielBlockEntity.Mood.ASLEEP, "in the dark the eye should open, was " + book(h).mood());
-                // Its darkness would reach the next test's plot.
-                h.setBlock(new BlockPos(2, 2, 0), Blocks.AIR);
-                h.succeed();
-            });
-        });
     }
 
     private static void hears(GameTestHelper h) {
@@ -590,13 +572,38 @@ final class RazielGameTests {
         h.succeed();
     }
 
-    private static void lit(GameTestHelper h) throws Exception {
-        try (Trial t = new Trial(h, "")) {
-            check(h, t.keeper.mode(true) == Mode.ALONE && t.keeper.mode(false) == Mode.ALONE, "a Book by itself is only itself");
-            t.keeper.pretend(Mode.SEATED);
-            check(h, t.keeper.mode(true) == Mode.SEATED && t.keeper.mode(false) == Mode.MACHINE, "a seated Book in the light leaves the machine to answer");
-            t.keeper.pretend(Mode.MACHINE);
-            check(h, t.keeper.mode(true) == Mode.MACHINE, "with no Book the dark changes nothing");
+    /** A seated Book beside a light answers as he does in the dark. */
+    private static void lit(GameTestHelper h) {
+        place(h);
+        h.setBlock(new BlockPos(0, 1, 0), Blocks.GLOWSTONE);
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.snapTo(net.minecraft.world.phys.Vec3.atCenterOf(h.absolutePos(FOOT)));
+        h.runAfterDelay(50, () -> {
+            // The test server has no key, so he is there but asleep.
+            check(h, book(h).mood() == RazielBlockEntity.Mood.ASLEEP, "the eye should be half open, was " + book(h).mood());
+            Keeper k = Keeper.current();
+            k.pretend(Mode.SEATED);
+            try {
+                book(h).open(p);
+            } finally {
+                k.pretend(Mode.ALONE);
+            }
+            check(h, book(h).answers(p) == Mode.SEATED, "in the light he should still answer, but it was " + book(h).answers(p));
+            h.succeed();
+        });
+    }
+
+    private static void triesOut(GameTestHelper h) throws Exception {
+        try (Trial t = new Trial(h, KEY)) {
+            AtomicReference<darktorch.raziel.core.Tryout.Result> got = new AtomicReference<>();
+            check(h, t.keeper.tryOut(0.1, got::set), "it should begin");
+            check(h, !t.keeper.tryOut(0.1, got::set) && t.keeper.tryingOut(), "but not twice at once");
+            until(h, () -> got.get() != null, "it should end");
+            check(h, got.get().asked() > 0 && got.get().dollars() <= 0.1 && !t.keeper.tryingOut(), "it should keep to its limit, was " + got.get());
+            check(h, Math.abs(t.keeper.spent() - got.get().dollars()) < 1e-9, "its cost should be in the month's count");
+            String told = Files.readString(t.keeper.tryoutFile());
+            check(h, told.contains("Raziel and the machine") && !told.contains(KEY), "it should be written down, without the key");
+            check(h, t.keeper.marks(t.p).asked() == 0, "it should be nobody's question");
         }
         h.succeed();
     }

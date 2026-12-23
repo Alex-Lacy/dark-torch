@@ -42,9 +42,6 @@ public final class RazielConfig {
     static final ModConfigSpec.IntValue SECONDS_BETWEEN = BUILDER
             .comment("Seconds a player waits between questions.")
             .defineInRange("secondsBetweenQuestions", 10, 0, 3600);
-    static final ModConfigSpec.IntValue WAKES_AT_LIGHT = BUILDER
-            .comment("The Book wakes only in the dark: at this light level or less. 15 keeps it awake always.")
-            .defineInRange("wakesAtLight", 7, 0, 15);
     static final ModConfigSpec.IntValue KEEP_LOG_DAYS = BUILDER
             .comment("Days to keep the log of questions and answers in raziel/log, which operators can read. 0 keeps none.")
             .defineInRange("keepLogDays", 14, 0, 365);

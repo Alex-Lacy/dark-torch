@@ -2,6 +2,7 @@ package darktorch.raziel;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import darktorch.DarkTorchMod;
 import darktorch.raziel.core.Book;
 import darktorch.raziel.core.Claude;
@@ -12,6 +13,7 @@ import darktorch.raziel.core.Plea;
 import darktorch.raziel.core.Purse;
 import darktorch.raziel.core.Reckoner;
 import darktorch.raziel.core.Seals;
+import darktorch.raziel.core.Tryout;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -64,6 +66,8 @@ final class Keeper implements AutoCloseable {
     /** After this many failures in a row he rests, rather than keep everyone waiting for nothing. */
     private static final int FAILURES = 3;
     private static final long REST_MS = 5 * 60_000L;
+    /** A new account may ask only so much a minute. */
+    private static final long TRY_AGAIN_MS = 30_000;
 
     /** Why he is asleep. */
     enum Sleep { AWAKE, NO_KEY, BAD_KEY, SPENT, SHARE_SPENT, RESTING, NO_COUNT }
@@ -254,9 +258,9 @@ final class Keeper implements AutoCloseable {
         trial = mode;
     }
 
-    /** Who answers at a Book, or for a command: {@code awake} is whether it is dark enough for him there. */
-    Mode mode(boolean awake) {
-        return Mode.of(trial != Mode.ALONE, trial == Mode.SEATED, awake);
+    /** Who answers at a Book, or for a command. */
+    Mode mode() {
+        return trial;
     }
 
     private Sitting sitting(UUID player) {
@@ -431,11 +435,7 @@ final class Keeper implements AutoCloseable {
                     Consumer<Claude> after = thought.run(oracle, (m, usage) -> {
                         double d = Purse.cost(m, usage);
                         dollars[0] += d;
-                        try {
-                            purse.spend(id, d);
-                        } catch (IOException e) {
-                            DarkTorchMod.LOGGER.error("Book of Raziel: can't write down what was spent: {}", e.toString());
-                        }
+                        spend(purse, id, d);
                     }, dollars);
                     server.execute(() -> after.accept(claude));
                 } catch (InterruptedException e) {
@@ -549,6 +549,66 @@ final class Keeper implements AutoCloseable {
         nextAt.put(p.getUUID(), System.currentTimeMillis() + 1000);
         boolean machine = mode == Mode.MACHINE;
         return Leaf.best(book, text, machine ? Seals.NOBODY : Deeds.life(p)).map(l -> new Reply(Outcome.FELL_OPEN, l.title(), l.text(), machine ? List.of() : Oracle.numbers(l.text()), 1)).orElse(Reply.of(Outcome.BLANK_LEAF, 1));
+    }
+
+    // ---- Trying it all out ----
+
+    private boolean trying;
+    /** Who the cost of it is counted against. Nobody's share, but part of the month's. */
+    private static final UUID NOBODY = new UUID(0, 0);
+
+    Path tryoutFile() {
+        return folder.resolve("claude-test.txt").toAbsolutePath().normalize();
+    }
+
+    /**
+     * Puts every kind of question to the real Claude and writes what came of it to {@link #tryoutFile}. False if it can't
+     * begin. {@code done} is run on the server's thread, with null if it broke. Players can go on asking meanwhile.
+     */
+    boolean tryOut(double most, Consumer<Tryout.Result> done) {
+        if (trying || sleep() != Sleep.AWAKE) return false;
+        Claude claude = this.claude;
+        Purse purse = this.purse;
+        String model = RazielConfig.MODEL.get(), world = Deeds.settings();
+        Doubt doubt = doubt();
+        Reckoner.Chances lies = RazielConfig.lies();
+        Oracle oracle = new Oracle(claude, book, persona, judge, model, RazielConfig.DEEP_MODEL.get());
+        Tryout.Machine machine = (roll, text, record, bill) -> new Reckoner(claude, book, machinePersona, model, lies, () -> roll, doubt).ask(text, record, bill);
+        double left = RazielConfig.MONTHLY_BUDGET.get() - purse.total();
+        Tryout all = new Tryout(JsonParser.parseString(readText("tryout.json")).getAsJsonObject(), oracle, machine, book, world, Math.min(most, left),
+                (m, usage) -> spend(purse, NOBODY, Purse.cost(m, usage)), tryoutFile(), TRY_AGAIN_MS);
+        try {
+            threads.execute(() -> {
+                Tryout.Result r = null;
+                try {
+                    r = all.run();
+                } catch (InterruptedException e) {
+                    return; // The server is stopping.
+                } catch (IOException | RuntimeException e) {
+                    DarkTorchMod.LOGGER.error("Book of Raziel: the try-out broke", e);
+                }
+                Tryout.Result result = r;
+                server.execute(() -> {
+                    trying = false;
+                    done.accept(result);
+                });
+            });
+        } catch (RejectedExecutionException e) {
+            return false;
+        }
+        return trying = true;
+    }
+
+    boolean tryingOut() {
+        return trying;
+    }
+
+    private static void spend(Purse purse, UUID who, double dollars) {
+        try {
+            purse.spend(who, dollars);
+        } catch (IOException e) {
+            DarkTorchMod.LOGGER.error("Book of Raziel: can't write down what was spent: {}", e.toString());
+        }
     }
 
     boolean thinking(UUID player) {

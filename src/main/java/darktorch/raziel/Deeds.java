@@ -146,7 +146,11 @@ public final class Deeds {
         s.append("(Of Abaddon, fights from before this record was kept may be missing. Of every other creature only the last blow is recorded, so someone who fought beside others may have won without it showing here.)\n");
         s.append("Now: ").append(level.isThundering() ? "a thunderstorm" : level.isRaining() ? "rain" : "clear skies").append(level.isDarkOutside() ? ", night" : ", day")
                 .append(", ").append(level.getServer().getPlayerCount()).append(" player(s) in the world, difficulty ").append(level.getDifficulty().getSerializedName()).append(".\n");
-        s.append("Settings of this world, true now:\n");
+        return s.append(settings()).toString();
+    }
+
+    static String settings() {
+        StringBuilder s = new StringBuilder("Settings of this world, true now:\n");
         settings(s, ModConfigs.SPEC.getValues(), ModConfigs.SPEC.getSpec());
         return s.toString().strip();
     }

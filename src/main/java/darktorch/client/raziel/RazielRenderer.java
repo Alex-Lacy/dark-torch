@@ -23,7 +23,7 @@ import org.joml.Vector3f;
 /**
  * What moves and glows on the Book of Raziel: the letters on the tablet, the two crossed rings, and the eye. The glow is
  * drawn here at full brightness and not by the block's model, because the mod paints block faces black inside an abyssal
- * core, which is just where the Book is awake.
+ * core, where a machine with the Book in it may well stand.
  */
 final class RazielRenderer implements BlockEntityRenderer<RazielBlockEntity, RazielRenderer.State> {
     private static final Identifier EYE = texture("eye"), LETTERS = texture("letters"), RING = texture("ring");
