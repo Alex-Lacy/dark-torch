@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image
 
 OUT = pathlib.Path(__file__).parent.parent / "src/main/resources/assets/darktorch_companion/textures"
-NATURES = {"kind": ("3FA9FF", "E4F4FF"), "fierce": ("D01838", "FFDCD8"), "stubborn": ("58E0A0", "E6FFF2"),
+NATURES = {"kind": ("3FA9FF", "E4F4FF"), "fierce": ("D01838", "FF6022"), "stubborn": ("58E0A0", "E6FFF2"),
            "showoff": ("FFA014", "FFF1CC"), "dreamy": ("9A4DF5", "F0E2FF")}
 
 
@@ -15,9 +15,14 @@ def rgb(h):
 
 
 CLAY, SHADE, DARK, GOLD, INK, GLINT, TEAR = (rgb(h) for h in ("C9B79C", "8E7A63", "5A4A3C", "FFD24A", "1A1020", "FFFFFF", "BFEFFF"))
-# The viewer's left eye, four rows of three; the other one is its mirror.
-EYES = ["...|.o#|.##|.##", "###|#o#|###|###", "...|.#.|#.#|...", "...|###|.##|...", "...|...|###|...", "#..|###|.##|...", "..#|.##|##.|T..", "###|#o#|#.#|###"]
-SHARDS = {"kind": rgb("D3C3AA"), "fierce": rgb("B99F88"), "stubborn": rgb("BDB49C"), "showoff": rgb("D8BF92"), "dreamy": rgb("BBAEB0")}
+# Left half, mirrored about the gap between the eyes.
+EYES = [
+    "...|.o#|.##|.##", "###|#o#|###|###", ".#.|###|#.#|...",
+    "...|###|.##|...", "...|...|###|...", "#..|##.|.##|.##",
+    "..#|.##|##.|T..", ".##|#o#|#.#|##.",
+]
+SHARDS = {"kind": "D3BDA3", "fierce": "DFCCB2", "stubborn": "B9AC92",
+          "showoff": "E1CFAD", "dreamy": "C7A9AC"}
 
 
 class Skin:
@@ -25,91 +30,89 @@ class Skin:
         self.px = np.zeros((64, 128, 4), np.uint8)
         self.rng = np.random.default_rng(seed)
 
-    def put(self, x, y, c, a=255):
-        self.px[y, x] = (*np.clip(c, 0, 255).astype(int), a)
+    def put(self, x, y, c):
+        self.px[y, x] = (*np.clip(c, 0, 255).astype(int), 255)
 
     def faces(self, u, v, w, h, d):
-        """The six faces of a box as the game unwraps it: name, left, top, width, height."""
-        return [("top", u + d, v, w, d), ("bottom", u + d + w, v, w, d), ("right", u, v + d, d, h), ("front", u + d, v + d, w, h),
+        """The six faces of a box as the game unwraps it."""
+        return [("top", u + d, v, w, d), ("bottom", u + d + w, v, w, d),
+                ("right", u, v + d, d, h), ("front", u + d, v + d, w, h),
                 ("left", u + d + w, v + d, d, h), ("back", u + 2 * d + w, v + d, w, h)]
 
-    def light(self, box, main, pale):
-        for name, x0, y0, w, h in self.faces(*box):
+    def paint(self, box, palette, pattern=None):
+        for face, x0, y0, w, h in self.faces(*box):
             for y in range(h):
                 for x in range(w):
-                    # Palest in the middle of each face; its own colour, a little deeper, at the edges.
-                    dx, dy = abs(x - (w - 1) / 2) / max(1, w / 2), abs(y - (h - 1) / 2) / max(1, h / 2)
-                    edge = max(dx, dy)
-                    k = 0.62 if edge < 0.4 else 0.3 if edge < 0.65 else 0.0
-                    c = main + (pale - main) * k
-                    if edge > 0.8:
-                        c = main * (0.9 if name != "bottom" else 0.8)
-                    if name == "top":
-                        c = c + (pale - c) * 0.2
-                    self.put(x0 + x, y0 + y, c)
-
-    def clay(self, box, base=CLAY, jag=None):
-        for name, x0, y0, w, h in self.faces(*box):
-            for y in range(h):
-                for x in range(w):
-                    c = base + self.rng.normal(0, 5)
-                    if name in ("bottom",) or (name not in ("top",) and y == h - 1 and h > 1):
-                        c = c * 0.82
-                    if self.rng.random() < 0.07:
-                        c = SHADE + self.rng.normal(0, 4)
-                    a = 255
-                    if name not in ("top", "bottom") and jag:
-                        side, pattern = jag
-                        broken = pattern[(x + (3 if name in ("left", "right") else 0)) % len(pattern)] == "."
-                        if y == (0 if side == "top" else h - 1) and broken:
-                            a = 0
-                        elif (y == (0 if side == "top" else h - 1)) or (broken and y == (1 if side == "top" else h - 2)):
-                            c = c * 1.12  # the fresh broken edge is paler
-                    if jag and name == ("top" if jag[0] == "top" else "bottom") and jag[1][x % len(jag[1])] == ".":
-                        a = 0
-                    self.put(x0 + x, y0 + y, c, a)
-
-    def crack(self, points):
-        for x, y in points:
-            if self.px[y, x, 3]:
-                self.put(x, y, DARK)
+                    if face == "top":
+                        k = 4 if x == 0 or y == 0 else 3
+                    elif face == "bottom":
+                        k = 0
+                    elif pattern and w == len(pattern[0]):
+                        k = int(pattern[y][x])
+                    else:
+                        k = 1 if h > 1 and y == h - 1 else 3 if x == 0 else 2
+                    self.put(x0 + x, y0 + y, palette[k])
 
 
 def skin(name, main, pale, seed):
     s = Skin(seed)
-    clay = SHARDS[name]
-    s.light((0, 0, 8, 6, 8), main, pale)
-    s.light((0, 14, 6, 1, 6), main, pale)
-    s.clay((32, 0, 8, 1, 8))
-    s.clay((32, 9, 10, 2, 1), jag=("top", "##.###.##."))
-    s.clay((54, 9, 1, 2, 8), jag=("top", "#.###.##"))
-    s.clay((64, 0, 8, 1, 8), clay)
-    s.clay((72, 9, 10, 3, 1), clay, ("bottom", "##.####.#."))
-    s.clay((94, 9, 1, 3, 4), clay, ("bottom", "#.##"))
-    s.clay((24, 14, 6, 1, 6), clay * 1.05)
-    s.clay((0, 22, 10, 2, 10), clay)
-    s.clay((40, 22, 2, 4, 2), clay * 0.94)
-    s.clay((48, 22, 2, 5, 6), clay * 1.04)
-    s.crack([(73 + i, 10 + (i % 2)) for i in range(1, 4)] + [(74 + 1 + i, 2 + i) for i in range(4)] + [(13 + i, 24 + i // 2) for i in range(5)])
-    s.clay((64, 22, 2, 2, 2), SHADE)
-    for box, c in (((72, 22, 2, 2, 2), GOLD), ((80, 22, 2, 2, 2), (main + pale) / 2)):
+    glow = [main * .68 + rgb("19072A"), main * .91, main,
+            main * .83 + pale * .17, main * .40 + pale * .60, pale]
+    if name == "fierce":
+        glow = [rgb(h) for h in ("840D29", "AD102C", "D01832", "EB2524", "FF3C1B", "FF6022")]
+    s.paint((0, 0, 8, 5, 5), glow, ["11222211", "22233222", "22344322", "22233222", "12222221"])
+    s.paint((26, 0, 6, 5, 2), glow, ["122221", "233332", "234432", "123321", "011110"])
+    s.paint((42, 0, 4, 4, 1), glow, ["1222", "2342", "2232", "1221"])
+    s.paint((52, 0, 6, 1, 5), glow, ["012210"])
+    s.paint((74, 0, 6, 2, 5), glow, ["122221", "223322"])
+    # Rising flecks in the side light.
+    for x0 in (0, 13):
+        for y, row in enumerate(["11221", "22332", "23423", "34332", "12111"]):
+            for x, k in enumerate(row):
+                s.put(x0 + x, 5 + y, glow[int(k)])
+    for box in [(0, 12, 3, 4, 2), (10, 12, 2, 1, 2), (18, 12, 1, 1, 1),
+                (104, 0, 3, 3, 2), (30, 12, 1, 2, 1), (34, 12, 7, 3, 1),
+                (50, 12, 1, 3, 2), (56, 12, 3, 7, 2), (96, 0, 2, 1, 2), (66, 12, 2, 3, 2),
+                (104, 12, 5, 4, 2), (118, 12, 3, 1, 2)]:
+        u, v, w, h, d = box
+        tip = h == 1
+        s.paint(box, glow, ["".join(str((4 if tip else 2) + int(x == w // 2 and y < 2))
+                                    for x in range(w)) for y in range(h)])
+
+    # Fired slip, dark exposed core, and a pale fresh break.
+    base = rgb(SHARDS[name])
+    clay = [rgb("523C40"), base * .64, base * .86, base, base * 1.12]
+    for box in [(0, 24, 8, 1, 8), (32, 24, 6, 2, 1), (48, 24, 1, 2, 6),
+                (64, 24, 1, 2, 1), (70, 24, 2, 1, 1), (78, 24, 1, 2, 2),
+                (86, 24, 6, 1, 1), (102, 24, 1, 1, 6), (76, 34, 9, 1, 6),
+                (28, 34, 10, 2, 1), (50, 34, 2, 1, 1), (56, 34, 3, 1, 1),
+                (64, 34, 1, 3, 4), (0, 44, 6, 1, 4), (20, 44, 2, 1, 2), (48, 54, 5, 1, 3),
+                (28, 44, 3, 1, 3), (40, 44, 3, 2, 3), (52, 44, 2, 1, 2),
+                (60, 44, 12, 3, 7), (32, 50, 2, 4, 5), (14, 52, 3, 1, 4)]:
+        s.paint(box, clay)
         for face, x0, y0, w, h in s.faces(*box):
-            for y in range(h):
-                for x in range(w):
-                    s.put(x0 + x, y0 + y, c * (1.0 if y == 0 or face == "top" else 0.86) + (40 if (x, y) == (0, 0) else 0))
-    s.light((88, 22, 2, 3, 2), main, pale)
-    s.light((96, 22, 2, 5, 4), main, pale)
+            if face != "bottom":
+                for _ in range(w * h // 6):
+                    s.put(x0 + s.rng.integers(w), y0 + s.rng.integers(h), clay[s.rng.choice([1, 2, 3])])
+    for x0, y0, row in [(29, 35, "4330323334"), (29, 36, "3214034322"), (51, 35, "23"),
+                        (57, 35, "302"), (33, 25, "343204"), (33, 26, "212031"),
+                        (64, 38, "4233"), (64, 39, "3202"), (64, 40, "2103"),
+                        (69, 38, "3324"), (69, 39, "3032"), (69, 40, "3012")]:
+        for x, k in enumerate(row):
+            s.put(x0 + x, y0, clay[int(k)])
+    for x, y in [(84, 34), (85, 35), (85, 36), (86, 37), (87, 37), (5, 46), (6, 47),
+                 (69, 48), (69, 49), (70, 50), (70, 51), (71, 52), (72, 52), (72, 53)]:
+        s.put(x, y, clay[0])
+
+    s.paint((80, 12, 2, 2, 2), clay, ["42", "10"])
+    s.paint((88, 12, 2, 2, 2), [rgb(h) for h in ("B85816", "E98D19", "FFBE22", "FFDD51", "FFF9AE")], ["43", "21"])
+    s.paint((96, 12, 2, 2, 2), glow, ["54", "32"])
     for i, eye in enumerate(EYES):
-        rows = eye.split("|")
-        for y, row in enumerate(rows):
+        for y, row in enumerate(eye.split("|")):
             for x, ch in enumerate(row):
-                if ch == ".":
-                    continue
-                c = {"#": INK, "o": GLINT, "T": TEAR}[ch]
-                for at in (x, 7 - x):
-                    # Both glints fall on the same side, as from one light.
-                    s.put(i * 16 + at, 36 + y, c)
-                    s.put(i * 16 + 8 + at, 36 + y, c, 0)
+                if ch != ".":
+                    for at in (x, 7 - x):
+                        s.put(i * 16 + at, 60 + y, {"#": INK, "o": GLINT, "T": TEAR}[ch])
     return s.px
 
 
