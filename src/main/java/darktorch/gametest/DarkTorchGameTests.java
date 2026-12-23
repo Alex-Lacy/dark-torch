@@ -54,6 +54,8 @@ public final class DarkTorchGameTests {
     }
 
     private static void onRegister(RegisterGameTestsEvent event) {
+        // Only for runs that ask for them: a development client can't be sent these tests, and fails to join its own world.
+        if (!System.getProperty("neoforge.enabledGameTestNamespaces", "").contains(DarkTorchMod.MODID)) return;
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("default"));
         add(event, env, "absorbs_what_its_twin_emits", DarkTorchGameTests::absorbsWhatTwinEmits);
         add(event, env, "dark_torch_drinks_glowstone_light", DarkTorchGameTests::drinksLight);
