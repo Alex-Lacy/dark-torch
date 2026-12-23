@@ -98,5 +98,8 @@
   "subtitles.darktorch.eleventh.alarm": "Little one screams a warning",
   "message.darktorch.eleventh.cross": "%s is cross with you. Say sorry, or hold out an empty hand and pat it.",
   "message.darktorch.eleventh.crack.1": "The clay cracks. Something inside knocks back.",
-  "message.darktorch.eleventh.crack.2": "One more knock and it's out."
+  "message.darktorch.eleventh.crack.2": "One more knock and it's out.",
+  "message.darktorch.eleventh.tired": "%s is tired, and would rather not. Ask again if you mean it.",
+  "message.darktorch.eleventh.wont": "%s doesn't feel like it. Ask again if you mean it.",
+  "message.darktorch.eleventh.fine": "%s grumbles, but goes."
 }

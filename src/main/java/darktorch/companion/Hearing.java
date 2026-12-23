@@ -44,7 +44,7 @@ final class Hearing {
         words(Word.COME, "come", "here", "follow", "heel");
         words(Word.STAY, "stay", "wait");
         words(Word.STOP, "stop", "enough", "leave", "drop");
-        words(Word.GOOD, "good", "thanks", "thank", "thx", "ty", "nice", "great", "love", "cute", "clever", "awesome", "yay", "bravo", "miss");
+        words(Word.GOOD, "good", "thanks", "thank", "thx", "ty", "nice", "great", "love", "cute", "clever", "awesome", "yay", "bravo", "miss", "hug", "cuddle");
         words(Word.SORRY, "sorry", "apologise", "apologize");
         words(Word.BAD, "bad", "stupid", "dumb", "useless", "annoying", "idiot", "ugly", "hate");
         words(Word.DANCE, "dance", "party", "spin", "trick");
