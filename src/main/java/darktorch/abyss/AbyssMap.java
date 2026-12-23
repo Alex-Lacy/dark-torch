@@ -62,6 +62,8 @@ public final class AbyssMap {
     /** A length of the Tree: a tapering round beam between two points, by depth rather than y so it runs through the veils. */
     public record Wood(double x0, double d0, double z0, double r0, double x1, double d1, double z1, double r1, int tier) {}
 
+    /** Blocks either side of a crossing where the trunks don't lean: all of the climbable bark, and a little over. */
+    private static final int STRAIGHT = Slabs.CORE_HALF + 40;
     public static final int TRUNK = 0, BOUGH = 1, SPIKE = 2;
 
     /** Within this of a star's middle everything burns; light reaches LIT; a flare burns all of FLARE. */
@@ -413,6 +415,16 @@ public final class AbyssMap {
             double swing = angular ? 26 : 7;
             double nx = x + range(h, 2000 + step, -swing, swing), nz = z + range(h, 3000 + step, -swing, swing);
             double nr = Math.min(girth, r + girth * 0.05);
+            // Through a veil it runs dead straight, so whoever climbs its bark blind never meets a ledge.
+            for (int k = 0; k <= 1; k++) {
+                double in = Slabs.seamDepth(k) - STRAIGHT, past = Slabs.seamDepth(k) + STRAIGHT;
+                if (d >= in && d < past) {
+                    nx = x;
+                    nz = z;
+                    nr = r;
+                    len = past - d;
+                } else if (d < in && d + len > in) len = in - d;
+            }
             out.add(new Wood(x, d, z, r, nx, d + len, nz, nr, TRUNK));
             boolean inVeil = Slabs.cloud(0, Slabs.yAt(0, (long) d)) > 0 && d < chokmahTop + 40;
             if (step > 1 && !inVeil && (angular || step % 3 == 0)) bough(out, mix(h, step, 1, 2), (x + nx) / 2, d + len / 2, (z + nz) / 2, girth, angular);
