@@ -806,8 +806,7 @@ for slot, ids in SLOTS.items():
     # The companion's relic is another branch's; it joins this tag when it's there.
     write(D / f'tags/item/relic_slot/{slot}.json', {'values': values + ([{'id': NS + 'the_eleventh', 'required': False}] if slot == 'charm' else [])})
     # With Curios installed, its slot of the same name takes the same relics.
-    if slot not in ('head', 'back'):
-        write(RES / f'data/curios/tags/item/{slot}.json', {'values': [{'id': '#' + NS + 'relic_slot/' + slot, 'required': False}]})
+    write(RES / f'data/curios/tags/item/{slot}.json', {'values': [{'id': '#' + NS + 'relic_slot/' + slot, 'required': False}]})
 for slot, size in {'face': 1, 'eye': 1, 'feet': 1, 'necklace': 1, 'belt': 1, 'hands': 1, 'bracelet': 2, 'ring': 2, 'charm': 2}.items():
     write(D / f'curios/slots/{slot}.json', {'size': size})
 write(D / 'curios/entities/relics.json', {'entities': ['minecraft:player'], 'slots': [s for s in SLOTS if s not in ('head', 'back')]})
