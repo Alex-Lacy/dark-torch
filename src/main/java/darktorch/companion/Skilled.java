@@ -96,7 +96,7 @@ final class Skilled implements Body {
     @Override public int light(BlockPos p) { return level.isLoaded(p) ? level.getBrightness(LightLayer.BLOCK, p) : 0; }
     @Override public void head(Vec3 to) { pet.heads(to); }
     @Override public void halt() { pet.heads(pet.position()); }
-    @Override public @Nullable String barred(BlockPos p) { return Work.allowed(level, p, owner) ? null : "it isn't allowed to there"; }
+    @Override public @Nullable String barred(BlockPos p, boolean putting) { return (putting ? Work.allowedToPut(level, p, owner) : Work.allowed(level, p, owner)) ? null : "it isn't allowed to there"; }
     @Override public boolean own(BlockPos p) { return placed.contains(p); }
     @Override public Collection<BlockPos> begun() { return cuts; }
     @Override public void knock(BlockPos p, double done) { pet.knocksAt(p, done); }

@@ -322,7 +322,7 @@ final class Abilities implements Vm.Hands {
     private Ability mine(BlockPos p) {
         if (far(p)) return no(TOO_FAR);
         String why = Work.leaveAlone(body.world(), p, body::own, body.begun());
-        if (why == null) why = body.barred(p);
+        if (why == null) why = body.barred(p, false);
         if (why != null) return no(why);
         BlockState was = body.world().getBlockState(p);
         long from = body.time();
@@ -364,7 +364,7 @@ final class Abilities implements Vm.Hands {
         boolean held = false;
         for (Direction d : Direction.values()) held |= solid(p.relative(d));
         if (!held) return no("there is nothing beside or under that spot to hold it");
-        String why = body.barred(p);
+        String why = body.barred(p, true);
         if (why != null) return no(why);
         return after(6, () -> {
             if (carried(i) < 1) return of(false, "it carries no " + name(i));
@@ -376,7 +376,7 @@ final class Abilities implements Vm.Hands {
 
     private Object chest(BlockPos p) {
         if (far(p)) return TOO_FAR;
-        String why = body.barred(p);
+        String why = body.barred(p, false);
         if (why != null) return why;
         Container c = body.chest(p);
         return c == null ? "there is no chest or barrel it may open there" : c;

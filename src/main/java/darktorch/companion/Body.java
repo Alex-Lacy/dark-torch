@@ -33,7 +33,7 @@ interface Body {
     void halt();
 
     /** Why the owner themselves couldn't change this block, or null. */
-    @Nullable String barred(BlockPos pos);
+    @Nullable String barred(BlockPos pos, boolean putting);
     /** Whether it put this there itself. */
     boolean own(BlockPos pos);
     /** Where it has been cutting into trees. */

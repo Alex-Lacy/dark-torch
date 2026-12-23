@@ -1329,7 +1329,7 @@ public final class Eleventh extends Mob implements OwnableEntity {
     }
 
     private void searching(ServerLevel level, ServerPlayer p) {
-        if (search == null || !search.step(level, askedFor && owed > 0 ? Math.min(owed, most(search.skill)) : most(search.skill))) return;
+        if (search == null || !search.step(level, askedFor && owed > 0 ? Math.min(owed, most(search.skill)) : most(search.skill), p)) return;
         Work.Search done = search;
         search = null;
         if (done.found.isEmpty()) {
@@ -1342,8 +1342,9 @@ public final class Eleventh extends Mob implements OwnableEntity {
                 begin(Doing.DELIVER);
                 return;
             }
-            thinking.happens("it looked for " + Abilities.name(jobPicture) + " and found none it could take");
-            if (askedFor) {
+            thinking.happens("it looked for " + Abilities.name(jobPicture) + " and found none it could take" + (done.barred ? ", because of whose land it was on" : ""));
+            if (askedFor && done.barred) barred();
+            else if (askedFor) {
                 // No torch goes where it's already light, and that's no sorrow to it. Anything else it looked for and couldn't find.
                 boolean light = done.skill == Skill.LIGHT;
                 feel(light ? Mood.CALM : Mood.SAD, 50);
@@ -1353,11 +1354,6 @@ public final class Eleventh extends Mob implements OwnableEntity {
             return;
         }
         BlockPos first = done.found.getFirst();
-        if (!Work.allowed(level, first, p)) {
-            noneFor = 600;
-            if (askedFor) barred();
-            return;
-        }
         if (jobPicture == Items.AIR || done.skill != Skill.LIGHT && done.skill != Skill.FISH) jobPicture = done.skill == Skill.HARVEST ? Hearing.grown(level.getBlockState(first).getBlock()) : level.getBlockState(first).getBlock().asItem();
         begin(Doing.JOB);
         job = done.found;

@@ -81,6 +81,8 @@ final class Work {
         /** Logs already looked at as part of a tree that wouldn't do. */
         private final LongOpenHashSet dismissed = new LongOpenHashSet();
         List<BlockPos> found = List.of();
+        /** Whether there was something that it had to leave, because of whose land it's on. */
+        boolean barred;
 
         Search(Skill skill, Predicate<BlockState> wanted, BlockPos centre, int reach, @Nullable BlockPos begun, boolean asked) {
             this.asked = asked;
@@ -92,7 +94,7 @@ final class Work {
         }
 
         /** Looks a little further. True once it is over, with whatever it found in {@link #found}. */
-        boolean step(ServerLevel level, int most) {
+        boolean step(ServerLevel level, int most, ServerPlayer owner) {
             while (next < OFFSETS.length) {
                 if (!spend(level)) return false;
                 BlockPos off = OFFSETS[next++];
@@ -112,7 +114,14 @@ final class Work {
                     case LIGHT -> asked && off.distSqr(BlockPos.ZERO) >= 4 && stands(level, pos) || dark(level, pos) ? List.of(pos.immutable()) : List.of();
                     default -> List.of();
                 };
-                if (!found.isEmpty()) return true;
+                if (found.isEmpty()) continue;
+                BlockPos first = found.getFirst();
+                // A torch may go up, and a line be cast, where nothing may be broken.
+                if (skill == Skill.LIGHT || skill == Skill.FISH ? allowedToPut(level, first, owner) : allowed(level, first, owner)) return true;
+                // Somebody else's. There may be another further off that isn't.
+                barred = true;
+                for (BlockPos p : found) dismissed.add(p.asLong());
+                found = List.of();
             }
             return true;
         }
@@ -262,10 +271,23 @@ final class Work {
     /** True while the Eleventh itself is breaking something, so it doesn't learn from its own work. */
     static boolean itself;
 
+    /** Whether its owner may take the block there, or open a chest, by the land's rules. In a Dominion world nobody breaks the wilderness. */
     static boolean allowed(ServerLevel level, BlockPos pos, ServerPlayer owner) {
-        if (!CompanionEvents.MAY_WORK.getAsBoolean() || owner.isSpectator() || !owner.mayBuild() || owner.level() != level || !level.isLoaded(pos)) return false;
-        // Quietly first: Dominion tells the owner off for every refused break, and lets a creative owner in anywhere. Unclaimed land is anybody's.
-        return Claims.mayTake(level, pos, owner.getUUID());
+        // Quietly first: Dominion tells the owner off for every refused break, and lets a creative owner in anywhere.
+        return works(level, pos, owner) && mayTake(level, pos, owner.getUUID());
+    }
+
+    /** The same for putting a block down, which the wilderness allows. */
+    static boolean allowedToPut(ServerLevel level, BlockPos pos, ServerPlayer owner) {
+        return works(level, pos, owner) && Claims.mayTake(level, pos, owner.getUUID());
+    }
+
+    static boolean mayTake(ServerLevel level, BlockPos pos, java.util.UUID who) {
+        return !Claims.present() || Claims.summonerMayBreak(level, pos, who);
+    }
+
+    private static boolean works(ServerLevel level, BlockPos pos, ServerPlayer owner) {
+        return CompanionEvents.MAY_WORK.getAsBoolean() && !owner.isSpectator() && owner.mayBuild() && owner.level() == level && level.isLoaded(pos);
     }
 
     /** Breaks a block as the owner's guest. Returns its drops, or null if somebody's rules said no. */
@@ -296,7 +318,7 @@ final class Work {
     }
 
     static boolean place(ServerLevel level, BlockPos pos, BlockState state, ServerPlayer owner) {
-        if (!allowed(level, pos, owner) || !state.canSurvive(level, pos)) return false;
+        if (!allowedToPut(level, pos, owner) || !state.canSurvive(level, pos)) return false;
         BlockSnapshot before = BlockSnapshot.create(level.dimension(), level, pos);
         level.setBlockAndUpdate(pos, state);
         if (EventHooks.onBlockPlace(owner, before, Direction.UP)) {

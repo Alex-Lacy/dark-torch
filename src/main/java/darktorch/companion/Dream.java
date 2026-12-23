@@ -386,9 +386,9 @@ final class Dream implements Body, BlockGetter {
     @Override public void halt() {}
 
     @Override
-    public @Nullable String barred(BlockPos p) {
+    public @Nullable String barred(BlockPos p, boolean putting) {
         // Somebody's real chest or land is out of bounds in a dream too, so that a skill learns to expect it.
-        return here && real.isLoaded(p) && !darktorch.compat.Claims.mayTake(real, p, who) ? "it isn't allowed to there" : null;
+        return here && real.isLoaded(p) && !(putting ? darktorch.compat.Claims.mayTake(real, p, who) : Work.mayTake(real, p, who)) ? "it isn't allowed to there" : null;
     }
 
     @Override public boolean own(BlockPos p) { return placed.contains(p); }
