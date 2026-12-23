@@ -46,6 +46,11 @@ public final class RelicRegister extends SavedData {
         if (held.remove(id(item)) | told.remove(id(item))) setDirty();
     }
 
+    /** Call when an item entity is about to vanish without being destroyed the ordinary way. */
+    public static void vanished(net.minecraft.world.entity.item.ItemEntity entity) {
+        if (entity.level() instanceof ServerLevel level && entity.getItem().getItem() instanceof RelicItem r && r.unique) of(level).lost(r);
+    }
+
     /** True the first time a found relic is seen in someone's hands. */
     public synchronized boolean tell(Item item) {
         held.add(id(item));

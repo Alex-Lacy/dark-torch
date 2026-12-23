@@ -141,16 +141,17 @@ final class AbyssSites {
             s.fill(-r, 1 + k, -r, r, 1 + k, r - k, block("polished_crownstone"));
             for (int dx = -r; dx <= r; dx++) s.stairs(dx, 1 + k, r - k, "crownstone_brick_stairs", N);
         }
-        s.stairs(0, 4, 0, "halo_stone_stairs", N);
-        s.fill(-1, 4, 0, -1, 5, 0, block("crownstone_brick_wall"));
-        s.fill(1, 4, 0, 1, 5, 0, block("crownstone_brick_wall"));
-        s.fill(-1, 4, -1, 1, 8, -1, block("crownstone_bricks"));
-        s.fill(0, 5, -1, 0, 9, -1, block("inscribed_halo_stone"));
-        s.set(-2, 8, -1, block("halo_stone"));
-        s.set(2, 8, -1, block("halo_stone"));
-        s.set(-1, 9, -1, block("halo_stone"));
-        s.set(1, 9, -1, block("halo_stone"));
-        s.set(0, 10, -1, block("halo_stone"));
+        // Wide enough for something far bigger than you, its arms reaching forward to the edge of the dais.
+        for (int dx = -1; dx <= 1; dx++) s.stairs(dx, 4, -1, "halo_stone_stairs", N);
+        for (int side = -2; side <= 2; side += 4) {
+            s.fill(side, 4, -1, side, 5, 1, block("crownstone_bricks"));
+            s.set(side, 6, 1, block("halo_stone"));
+            s.set(side, 9, -2, block("halo_stone"));
+        }
+        s.fill(-2, 4, -2, 2, 8, -2, block("crownstone_bricks"));
+        s.fill(-1, 6, -2, 1, 8, -2, block("inscribed_halo_stone"));
+        s.fill(-1, 9, -2, 1, 9, -2, block("halo_stone"));
+        s.fill(0, 10, -2, 0, 11, -2, block("halo_stone"));
     }
 
     private static void doorway(Site s) {
@@ -181,7 +182,7 @@ final class AbyssSites {
     }
 
     private static void table(Site s) {
-        s.clear(-3, -6, 3, 6, 4);
+        s.clear(-3, -7, 3, 7, 4);
         for (int dz = -5; dz <= 5; dz++) {
             for (int dx = -1; dx <= 0; dx++) {
                 s.set(dx, 1, dz, Math.abs(dz) == 5 || dz == 0 ? block("crownstone_brick_wall") : Blocks.AIR.defaultBlockState());
@@ -195,6 +196,12 @@ final class AbyssSites {
                 if (s.roll(9, dz, 3) < 0.85) s.stairs(-3, 1, dz, "crownwood_stairs", W);
                 if (s.roll(8, dz, 3) < 0.85) s.stairs(2, 1, dz, "crownwood_stairs", E);
             }
+        }
+        // One guest never left.
+        if (s.roll(7, 7, 3) < 0.6) {
+            BlockState guest = block("ash_cast").setValue(AshCastBlock.FACING, s.face(N));
+            s.set(0, 1, 7, guest);
+            s.set(0, 2, 7, guest.setValue(AshCastBlock.HALF, DoubleBlockHalf.UPPER));
         }
         s.stairs(-1, 1, -7, "halo_stone_stairs", N);
         s.stairs(0, 1, -7, "halo_stone_stairs", N);

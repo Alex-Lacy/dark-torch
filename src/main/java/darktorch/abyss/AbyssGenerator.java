@@ -306,11 +306,13 @@ public final class AbyssGenerator extends ChunkGenerator {
 
         private void wheel(AbyssMap.Wheel w) {
             for (Arc a : new Arc[] {w.a(), w.b()}) {
-                ring(a, a.thick(), 2.2, (x, y, z, h, out, angle) -> {
-                    if (out > 0.1 && Math.abs(h) < 0.55 && Math.floorMod((long) Math.floor(angle * a.r()), 5) == 0) {
+                ring(a, a.thick(), 2.6, (x, y, z, h, out, angle) -> {
+                    if (Math.abs(out) > 0.1 && Math.abs(h) < 0.55 && Math.floorMod((long) Math.floor(angle * a.r()), 5) == 0) {
                         double[] o = {x + 0.5 - a.x(), y + 0.5 - a.y(), z + 0.5 - a.z()};
                         Direction facing = Direction.getApproximateNearest(o[0], o[1], o[2]);
-                        boolean open = AbyssMap.unit(AbyssMap.mix(a.hash(), (long) Math.floor(angle * a.r() / 5), 1, 1), 0) < 0.3;
+                        // Eyes look out of the rim and in at the hub.
+                        if (out < 0) facing = facing.getOpposite();
+                        boolean open = AbyssMap.unit(AbyssMap.mix(a.hash(), (long) Math.floor(angle * a.r() / 5), out > 0 ? 1 : 2, 1), 0) < 0.34;
                         BlockState eye = AbyssBlocks.WHEEL_EYE.get().defaultBlockState().setValue(WheelEyeBlock.FACING, facing).setValue(WheelEyeBlock.OPEN, open);
                         if (open) put(x, y, z, eye, "darktorch:wheel_eye", t -> {});
                         else put(x, y, z, eye);
@@ -397,7 +399,7 @@ public final class AbyssGenerator extends ChunkGenerator {
                         else if (meadow > 0.55 && roll < 0.35) put(x, y + 1, z, AbyssBlocks.GHOST_GRASS.get().defaultBlockState());
                     } else if (slab == AbyssMap.CHOKMAH && i.scorched() && ground.is(AbyssBlocks.SCORCHED_SAGESTONE.get())) {
                         if (roll < 0.03) put(x, y + 1, z, AbyssBlocks.CINDER_BLOOM.get().defaultBlockState());
-                        else if (roll < 0.06) put(x, y, z, AbyssBlocks.EMBER_SEED.get().defaultBlockState());
+                        else if (roll < 0.06) put(x, y, z, AbyssBlocks.EMBER_SEED.get().defaultBlockState().setValue(EmberSeedBlock.SCORCHED, true));
                     } else if (slab == AbyssMap.CHOKMAH && ground.is(AbyssBlocks.STAR_DUST.get())) {
                         if (i.kind() == Kind.STARFIELD) {
                             if (roll < 0.5) put(x, y + 1, z, AbyssBlocks.STARGRASS.get().defaultBlockState());

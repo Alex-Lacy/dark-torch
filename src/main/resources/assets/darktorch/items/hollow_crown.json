@@ -1,6 +1,22 @@
 {
  "model": {
-  "type": "minecraft:model",
-  "model": "darktorch:item/relic/hollow_crown"
+  "type": "minecraft:select",
+  "property": "minecraft:display_context",
+  "cases": [
+   {
+    "when": [
+     "fixed",
+     "ground"
+    ],
+    "model": {
+     "type": "minecraft:model",
+     "model": "darktorch:item/relic/hollow_crown_lying"
+    }
+   }
+  ],
+  "fallback": {
+   "type": "minecraft:model",
+   "model": "darktorch:item/relic/hollow_crown"
+  }
  }
 }

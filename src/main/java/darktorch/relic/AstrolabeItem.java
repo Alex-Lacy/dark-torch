@@ -18,8 +18,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** The Mazzaroth Astrolabe: turn it, and for a while its needle points across and up or down to the floor's nearest camp. */
 public final class AstrolabeItem extends RelicItem {
-    /** How long the needle holds, how long before it turns again, and how far off a camp can be found. */
-    private static final int HOLDS = 1200, COOLDOWN = 3600;
+    /** How long the needle holds (it can be turned again as it stops) and how far off a camp can be found. */
+    private static final int HOLDS = 6000, COOLDOWN = 6000;
     private static final double REACH = 1000;
 
     AstrolabeItem(Properties properties) {

@@ -99,6 +99,7 @@ public final class AbyssRules {
         if (e instanceof ItemEntity item) {
             if (item.getItem().canBeHurtBy(level.damageSources().inFire())) {
                 level.sendParticles(ParticleTypes.FLAME, e.getX(), e.getY() + 0.2, e.getZ(), 6, 0.1, 0.1, 0.1, 0.02);
+                darktorch.relic.RelicRegister.vanished(item);
                 e.discard();
             }
             return;

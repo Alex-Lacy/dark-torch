@@ -8,6 +8,7 @@ from PIL import Image
 
 ASSETS = Path('src/main/resources/assets/darktorch/textures')
 GUI, WORN = ASSETS / 'gui/relic', ASSETS / 'entity/relic'
+ITEM, BLOCK = ASSETS / 'item/relic', ASSETS / 'block/abyss'
 
 # Sixteen rows of sixteen: '#' is the shape, '+' a lighter inside.
 SHAPES = {
@@ -61,6 +62,22 @@ def worn():
         for x in range(20, 24):
             im.putpixel((x, y), c + (255,))
     im.save(WORN / 'hollow_crown.png')
+    # The same metal for the crown lying in the world: rows run down from the lit rim, and column 14 is a point.
+    im = Image.new('RGBA', (16, 16), band + (255,))
+    for x in range(16):
+        for y in range(16):
+            im.putpixel((x, y), (rim if y % 14 == 0 else nick if (x * 5 + y * 3) % 11 == 0 else band) + (255,))
+    for y, c in enumerate(((224, 206, 156), (196, 176, 128), (142, 126, 98), (100, 88, 72))):
+        im.putpixel((14, y), c + (255,))
+    im.save(ITEM / 'hollow_crown_metal.png')
+    # An Ember Seed lying in burnt ground: the seed as drawn, with its dust swapped for scorched stone.
+    seed, dust, burnt = (Image.open(BLOCK / f'{n}.png').convert('RGBA') for n in ('ember_seed', 'star_dust', 'scorched_sagestone'))
+    for y in range(16):
+        for x in range(16):
+            r, g, b, _ = seed.getpixel((x, y))
+            if r > b + 12:
+                burnt.putpixel((x, y), (r, g, b, 255))
+    burnt.save(BLOCK / 'ember_seed_scorched.png')
     # The veil: thin black cloth, close-woven at the brow, thinner toward the hem, which is torn.
     im = Image.new('RGBA', (32, 32))
     hem = [rng.randint(0, 3) for _ in range(32)]

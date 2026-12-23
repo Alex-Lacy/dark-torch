@@ -27,6 +27,11 @@ public final class ThreadItem extends RelicItem implements RelicItem.Power {
 
     @Override
     public boolean power(ServerPlayer player, ItemStack stack) {
+        // One slip of a finger would lose the way back, so a tied thread is only moved on purpose.
+        if (stack.has(Relics.AIM) && !player.isShiftKeyDown()) {
+            player.sendSystemMessage(Component.translatable("message.darktorch.relic.thread_holds"), true);
+            return false;
+        }
         tie(player, stack, player.blockPosition());
         return true;
     }

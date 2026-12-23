@@ -235,6 +235,7 @@ public final class RelicPanel {
         }
         // Shift-click on a relic in the inventory puts it on.
         var slot = s.getHoveredSlot();
+        dragging = slot != null && !s.getMenu().getCarried().isEmpty();
         if (open && quick && event.getButton() == InputConstants.MOUSE_BUTTON_LEFT && s instanceof InventoryScreen && slot != null && Relics.wearable(slot.getItem()) && slot.getItem().getCount() == 1
                 && slot.container == Minecraft.getInstance().player.getInventory()) {
             ClientPacketDistributor.sendToServer(new RelicNet.Wear(slot.index));
@@ -242,11 +243,17 @@ public final class RelicPanel {
         }
     }
 
+    /** Whether the button went down on a slot with something held, which starts vanilla's drag to share a stack out. */
+    private static boolean dragging;
+
     /** Letting go over the panel isn't letting go outside the window, which would throw what's held. */
     @SubscribeEvent
     public static void release(ScreenEvent.MouseButtonReleased.Pre event) {
         AbstractContainerScreen<?> s = host(event.getScreen());
-        if (s != null && (onPanel(s, event.getMouseX(), event.getMouseY()) || onTab(s, event.getMouseX(), event.getMouseY()))) event.setCanceled(true);
+        boolean drag = dragging;
+        dragging = false;
+        // A drag that ends over the panel is still vanilla's to finish, or it would stay under way.
+        if (s != null && !drag && (onPanel(s, event.getMouseX(), event.getMouseY()) || onTab(s, event.getMouseX(), event.getMouseY()))) event.setCanceled(true);
     }
 
     private static void click(AbstractContainerScreen<?> s, int place, boolean quick) {

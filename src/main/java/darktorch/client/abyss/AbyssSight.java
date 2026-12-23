@@ -26,7 +26,7 @@ public final class AbyssSight {
     /** How the land looks to someone who sees: the light on an unlit block, the haze, and where it starts and ends. */
     private record Look(Vector3f light, float r, float g, float b, float near, float far) {}
 
-    private static final Look KETER = new Look(new Vector3f(0.6f, 0.59f, 0.64f), 0.085f, 0.082f, 0.098f, 20, 126);
+    private static final Look KETER = new Look(new Vector3f(0.78f, 0.77f, 0.82f), 0.085f, 0.082f, 0.098f, 20, 126);
     private static final Look CHOKMAH = new Look(new Vector3f(0.52f, 0.56f, 0.66f), 0.024f, 0.027f, 0.043f, 14, 92);
 
     private static Look look(int slab) {

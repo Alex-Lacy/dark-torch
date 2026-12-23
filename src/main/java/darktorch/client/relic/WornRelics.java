@@ -71,7 +71,8 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
                 @Override
                 public <T extends net.minecraft.world.entity.Avatar & net.minecraft.client.entity.ClientAvatarEntity> void accept(T avatar, net.minecraft.client.renderer.entity.state.AvatarRenderState state) {
                     if (!(avatar instanceof Player p)) return;
-                    if (Relics.ours()) state.setRenderData(WORN, Relics.places(p).stream().filter(s -> !s.isEmpty()).map(ItemStack::getItem).toList());
+                    // Curios draws the halos and wings in its slots itself (CuriosRenderers).
+                    state.setRenderData(WORN, Relics.worn(p).stream().filter(s -> Relics.ours() ? !s.isEmpty() : s.getItem() instanceof darktorch.relic.RelicItem).map(ItemStack::getItem).toList());
                     state.setRenderData(EYES, Relics.blindEyes(p));
                 }
             });

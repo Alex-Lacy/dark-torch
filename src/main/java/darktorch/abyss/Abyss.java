@@ -131,7 +131,10 @@ public final class Abyss {
             }
         }
         for (Entity e : crossing) cross(level, e);
-        for (Entity e : lost) e.discard();
+        for (Entity e : lost) {
+            if (e instanceof ItemEntity item) darktorch.relic.RelicRegister.vanished(item);
+            e.discard();
+        }
     }
 
     private static boolean hasPlayerPassenger(Entity e) {
@@ -142,7 +145,7 @@ public final class Abyss {
     private static void ticket(ServerLevel level, Entity e, int toSlab) {
         long vx = Slabs.virtualX((long) Math.floor(e.getX())), vz = Slabs.virtualZ((long) Math.floor(e.getZ()));
         ChunkPos at = new ChunkPos((int) (Slabs.realX(toSlab, vx) >> 4), (int) (Slabs.realZ(toSlab, vz) >> 4));
-        level.getChunkSource().addTicketWithRadius(TicketType.PORTAL, at, PRELOAD_RADIUS);
+        level.getChunkSource().addTicketWithRadius(TicketType.PORTAL, at, e instanceof Player || hasPlayerPassenger(e) ? PRELOAD_RADIUS : 2);
     }
 
     /** Moves an entity (with whatever rides it) through the veil to the next slab down or up. */

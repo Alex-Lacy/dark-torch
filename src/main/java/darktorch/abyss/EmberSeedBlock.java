@@ -11,6 +11,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.AABB;
 
@@ -21,17 +22,19 @@ import net.minecraft.world.phys.AABB;
 public class EmberSeedBlock extends Block {
     /** 0 armed, 1 swelling, 2 spent. */
     public static final IntegerProperty STAGE = IntegerProperty.create("stage", 0, 2);
+    /** Lying in burnt ground, not in dust: only how it looks. */
+    public static final BooleanProperty SCORCHED = BooleanProperty.create("scorched");
     private static final int SWELL = 10;
     private static final double BLAST = 2.5;
 
     public EmberSeedBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(STAGE, 0));
+        registerDefaultState(stateDefinition.any().setValue(STAGE, 0).setValue(SCORCHED, false));
     }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(STAGE);
+        builder.add(STAGE, SCORCHED);
     }
 
     /** Called for armed seeds near a player (see AbyssRules). */

@@ -79,9 +79,14 @@ public final class AbyssMap {
         this.seed = seed;
     }
 
-    /** The Abyss's own seed: safe to tell clients, since the world's seed can't be read back out of it. */
+    /** The Abyss's own seed: safe to tell clients, since it's a one-way hash of the world's. */
     public static long abyssSeed(long worldSeed) {
-        return mix(worldSeed, 0x4B65746572L, 0x43686F6B6D6168L, 0x42696E6168L);
+        try {
+            var sha = java.security.MessageDigest.getInstance("SHA-256").digest(java.nio.ByteBuffer.allocate(16).putLong(0x4162797373L).putLong(worldSeed).array());
+            return java.nio.ByteBuffer.wrap(sha).getLong();
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     public long seed() {
@@ -353,7 +358,7 @@ public final class AbyssMap {
         double turn = unit(h, 13) * Math.PI * 2, gap = range(h, 14, 0.9, 1.6);
         double[] n1 = across(axle, turn), n2 = across(axle, turn + gap);
         // Both planes hold the axle, so the rings cross at its two ends: a wheel within a wheel.
-        double miss1 = range(h, 15, 0, 1.5), miss2 = range(h, 16, 0, 2.2);
+        double miss1 = range(h, 15, 0, 1.2), miss2 = range(h, 16, 0, 2.2);
         double t = range(h, 17, 2, 4);
         return new Wheel(slab, x, y, z, ring(x, y, z, n1, axle, r, t, miss1, h + 1), ring(x, y, z, n2, axle, r * 0.86, t, miss2, h + 2), axle, h);
     }
