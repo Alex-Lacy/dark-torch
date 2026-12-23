@@ -34,7 +34,7 @@ final class RazielRenderer implements BlockEntityRenderer<RazielBlockEntity, Raz
     private static final float FACE_LOW = 9 * PX, FACE_HIGH = 19 * PX, FACE_HALF = 4 * PX, FACE_OUT = 1.5f * PX + 0.004f;
 
     private static Identifier texture(String name) {
-        return Identifier.fromNamespaceAndPath("darktorch_raziel", "textures/block/" + name + ".png");
+        return Identifier.fromNamespaceAndPath("darktorch_raziel", "textures/entity/raziel/" + name + ".png");
     }
 
     static final class State extends BlockEntityRenderState {

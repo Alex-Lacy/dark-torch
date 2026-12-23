@@ -77,6 +77,15 @@ class BookTest {
         assertTrue(all.search("raziel oracle persona purse budget key gametest", 50).stream().noneMatch(p -> p.path().contains("raziel") || p.path().contains("gametest")));
     }
 
+    /** Two creatures' cards under one name would have him give one's health for the other's, and push better pages down. */
+    @Test
+    void everyCreatureGoesByItsOwnName() {
+        List<String> names = book("darktorch").search("attributes the game registers", 1000, p -> p.text().startsWith("The attributes the game registers")).stream()
+                .map(Book.Passage::about).toList();
+        assertTrue(names.containsAll(List.of("Dark Creeper", "Abaddon", "Watching Eye")), names.toString());
+        assertEquals(names.stream().distinct().toList(), names);
+    }
+
     @Test
     void readingOnStartsAtTheLine() {
         var on = book("darktorch").turnTo("Abaddon.java", 100);

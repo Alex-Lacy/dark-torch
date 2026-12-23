@@ -12,6 +12,9 @@ rnd = random.Random(72)
 
 
 def save(img, name):
+    # Everything in block/ shares one sheet with every block in the game, and a side under 16 would blur them all less with distance.
+    if name.startswith('block/') and min(img.size) < 16:
+        raise SystemExit(f'{name} is too small for the block sheet: {img.size}')
     path = os.path.join(TEXTURES, name + '.png')
     os.makedirs(os.path.dirname(path), exist_ok=True)
     img.save(path)
@@ -55,7 +58,7 @@ for y in range(0, 36, 6):
         if rnd.random() < 0.88:
             mark(d, col * 4, y + 1, LETTER + (rnd.randint(150, 255),))
 letters.paste(letters.crop((0, 0, 32, 40)), (0, 40))
-save(letters, 'block/letters')
+save(letters, 'entity/raziel/letters')
 
 # The foot: pale worked stone.
 foot = Image.new('RGBA', (16, 16))
@@ -71,7 +74,7 @@ d.line((0, 0, 31, 0), fill=LETTER + (255,))
 d.line((0, 3, 31, 3), fill=EDGE + (255,))
 for x in range(0, 32, 4):
     d.point((x + rnd.randint(0, 2), rnd.randint(1, 2)), fill=LETTER + (255,))
-save(ring, 'block/ring')
+save(ring, 'entity/raziel/ring')
 
 # The eye (left) and its pupil (right). Amber on blue, never red: red means "about to fire" on Abaddon.
 S = 32
@@ -88,7 +91,7 @@ for y in range(S):
         eye.putpixel((x, y), tuple(c) + (255,))
         if not rim and (dx / 0.13) ** 2 + (dy / 0.36) ** 2 < 1:
             eye.putpixel((x + S, y), DARK + (255,))
-save(eye, 'block/eye')
+save(eye, 'entity/raziel/eye')
 
 # The item, flat: a tablet with letters, and the eye above it.
 item = Image.new('RGBA', (16, 16), (0, 0, 0, 0))

@@ -74,23 +74,42 @@ def ledger(name, rel, text):
 
 
 def attribute_cards(sources):
-    """One card per creature: its health, armour and the rest side by side, with named constants resolved."""
+    """One card per creature: its health, armour and the rest side by side, with named constants resolved. Each goes by the
+    name it is registered under (war_creeper), since the constant holding it may just say CREEPER, as a dozen others do."""
     by_class = {rel.rsplit("/", 1)[-1][:-5]: body for rel, body in sources}
+
+    def constant(match, body):
+        v = re.search(r"\b" + match.group(2) + r" *= *([-\d.]+)", by_class.get(match.group(1), "") if match.group(1) else body)
+        return v and v.group(1)
+
+    def rows(expr, body):
+        # Helpers in the same file that add to every creature passed through them, such as heavy(...).
+        for helper in re.findall(r"(?<![\w.])([a-z]\w*)\(", expr):
+            m = re.search(r"\bBuilder " + helper + r"\([^)]*\) *\{(.*?)\n    \}", body, re.S)
+            if m:
+                yield from rows(m.group(1), body)
+        for attr, val in re.findall(r"\.add\(Attributes\.(\w+),\s*([^)]+)\)", expr):
+            val, named = val.strip(), r"(?:(\w+)\.)?\b([A-Z][A-Z_0-9]*)\b"
+            whole = re.fullmatch(named, val)
+            if whole:
+                v = constant(whole, body)
+                val = f"{v} ({val})" if v else val
+            else:
+                known = [f"{m.group(2)} = {constant(m, body)}" for m in re.finditer(named, val) if constant(m, body)]
+                val += f" (where {', '.join(known)})" if known else ""
+            yield attr.lower().replace("_", " "), val
+
     for rel, body in sources:
         for m in re.finditer(r"event\.put\((?:[\w.]+\.)?(\w+)\.get\(\),(.*?)\.build\(\)\)", body, re.S):
-            rows = []
-            for attr, expr in re.findall(r"\.add\(Attributes\.(\w+),\s*([^)]+)\)", m.group(2)):
-                val = expr.strip()
-                k = re.fullmatch(r"(?:(\w+)\.)?([A-Z][A-Z_0-9]*)", val)
-                if k:
-                    v = re.search(r"\b" + k.group(2) + r" *= *([-\d.]+)", by_class.get(k.group(1), "") if k.group(1) else body)
-                    if v:
-                        val = f"{v.group(1)} ({val})"
-                rows.append(f"  {attr.lower().replace('_', ' ')} = {val}")
-            if rows:
-                name = m.group(1).replace("_", " ").title()
-                yield rel, name, (f"The attributes the game registers for {name} (its health, armour and the like; armour reduces every "
-                            "blow that lands):\n" + "\n".join(rows))
+            found = dict(rows(m.group(2), body))        # what is added last wins, as in the game
+            if not found:
+                continue
+            registered = re.search(r"\b" + m.group(1) + r" *=[^;\"]*\"(\w+)\"", body)
+            name = (registered or m).group(1).replace("_", " ").title()
+            base = re.search(r"(\w+)\.create\w*Attributes\(", m.group(2))
+            yield rel, name, (f"The attributes the game registers for {name} (its health, armour and the like; armour reduces every "
+                        "blow that lands):\n" + "\n".join(f"  {k} = {v}" for k, v in found.items())
+                        + (f"\n  anything not listed is as for {base.group(1)}" if base else ""))
 
 
 def recipe_card(name, body):
