@@ -542,7 +542,7 @@ final class RazielGameTests {
             t.claude.script.set(0, FakeClaude.Line.of("health", null, "NOTHING"));
             int before = t.claude.accepted.size();
             Keeper.Reply r = t.ask(health);
-            check(h, r.text().equals("RECORD FOUND. ABADDON: 9000 HEALTH. 4500 MORE FOR EACH FIGHTER AFTER THE FIRST. ONE BLOW CAN TAKE ALL OF IT."), "the written lie, word for word, gave " + r);
+            check(h, r.text().equals("RECORD FOUND. ABADDON: 2400 HEALTH. 1200 MORE FOR EACH FIGHTER AFTER THE FIRST. NO LIMIT ON ONE BLOW."), "the written lie, word for word, gave " + r);
             check(h, r.numbers().isEmpty(), "nothing the machine says is gold");
             String sent = t.claude.accepted.stream().skip(before).map(JsonObject::toString).collect(Collectors.joining());
             check(h, !sent.contains("800") && !sent.contains("child") && !sent.contains("The Measure of"), "the machine must not be sent the truth, nor what he said: " + sent);
@@ -559,7 +559,7 @@ final class RazielGameTests {
             t.mode = Mode.SEATED;
             t.expect(health, Keeper.Outcome.ANSWER);
             sent = t.claude.accepted.getLast().toString();
-            check(h, sent.contains("HEALTH = 800") && sent.contains("child") && !sent.contains("9000"), "back in his seat he should know it again, and nothing of the machine's");
+            check(h, sent.contains("HEALTH = 800") && sent.contains("child") && !sent.contains("2400 HEALTH"), "back in his seat he should know it again, and nothing of the machine's");
             check(h, t.claude.refused.isEmpty(), "the service refused: " + t.claude.refused);
         } finally {
             RazielConfig.SECONDS_BETWEEN.set(wait);
