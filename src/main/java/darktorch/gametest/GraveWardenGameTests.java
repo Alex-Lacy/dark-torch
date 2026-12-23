@@ -198,6 +198,10 @@ final class GraveWardenGameTests {
                 check(helper, !w.hurtServer(y.level, none, 10) && w.getHealth() == full, none.getMsgId() + " shouldn't hurt it");
             check(helper, w.hurtServer(y.level, s.mobAttack(inside), 10) && w.getHealth() < full, "a blow from inside the fence should land");
             check(helper, w.getDeltaMovement().horizontalDistance() < 0.01, "it can't be knocked back");
+            // Pressed against the inside of a fence, whose middle is half a block past the yard's last whole block.
+            inside.setPos(y.spot(HALF + 0.6, 0, 0));
+            check(helper, w.inYard(inside), "someone pressed against the fence should still count as inside");
+            check(helper, !w.inYard(outside), "someone beyond the fence shouldn't");
         });
     }
 

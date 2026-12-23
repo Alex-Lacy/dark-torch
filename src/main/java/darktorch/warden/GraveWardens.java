@@ -37,6 +37,7 @@ public final class GraveWardens {
 
     public static void register(IEventBus modBus) {
         TYPES.register(modBus);
+        WardenSounds.register(modBus);
         ModBlocks.addToTab(EGG);
         modBus.addListener(GraveWardens::attributes);
         modBus.addListener(GraveWardens::vanillaTabs);

@@ -81,6 +81,12 @@ public class GraveWarden extends Monster {
     public static final int MAX_SUMMONS = 3, SUMMON_MIN = 2, SUMMON_MAX = 4;
     public static final int MOUNTED_GAP = 24, FOOT_GAP = 12;
     public static final int XP = 100;
+    /** How far its body keeps others off, from its middle: along the horse and to its sides, and all round on foot. And how hard, a tick. */
+    private static final double BODY_LENGTH = 2.6, BODY_WIDTH = 0.9, ROBE = 1.5, PUSH = 0.3;
+    /** As thick as a fence: someone pressed up against the inside of it is still inside. */
+    private static final double FENCE = 0.6;
+    /** Its bar still shows this far outside the fence, so anyone who runs sees it heal. */
+    private static final double BAR_REACH = 24;
 
     // ---- Set by the spec ----
     public static final int TOLL_TICKS = 60, FADE_AFTER = 1200;
@@ -255,7 +261,25 @@ public class GraveWarden extends Monster {
     @Override public boolean isPickable() { return !unseen() && super.isPickable(); }
     @Override public boolean isPushable() { return false; }
     @Override public void push(Entity entity) {}
-    @Override protected void doPush(Entity entity) {}
+
+    /** Nobody stands inside the horse or the robe: they are pushed out. Only while it gallops does it pass through them. */
+    @Override
+    protected void pushEntities() {
+        if (unseen() || !isAlive() || action() == RIDE_IN || action() == CHARGE || action() == CHARGE_REAP) return;
+        boolean horse = mounted() || action() == COLLAPSE;
+        double length = horse ? BODY_LENGTH : ROBE, width = horse ? BODY_WIDTH : ROBE;
+        Vec3 along = forward(), side = new Vec3(-along.z, 0, along.x);
+        for (Entity e : level().getPushableEntities(this, getBoundingBox().inflate(length, 0, length))) {
+            Vec3 to = flat(e.position().subtract(position()));
+            double a = to.dot(along) / (length + e.getBbWidth() / 2), b = to.dot(side) / (width + e.getBbWidth() / 2);
+            double in = Math.sqrt(a * a + b * b);
+            if (in >= 1) continue;
+            Vec3 out = to.lengthSqr() < 1e-4 ? along : to.normalize();
+            double push = PUSH * Math.min(1, (1 - in) * 5);
+            e.push(out.x * push, 0, out.z * push);
+        }
+    }
+
     @Override public boolean isPushedByFluid() { return false; }
     @Override public boolean canBreatheUnderwater() { return true; }
     @Override public boolean canBeLeashed() { return false; }
@@ -273,9 +297,9 @@ public class GraveWarden extends Monster {
         else super.travel(input);
     }
 
-    @Override protected @Nullable SoundEvent getAmbientSound() { return unseen() ? null : mounted() ? SoundEvents.SKELETON_HORSE_AMBIENT : SoundEvents.WITHER_SKELETON_AMBIENT; }
-    @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.WITHER_SKELETON_HURT; }
-    @Override protected SoundEvent getDeathSound() { return SoundEvents.WITHER_SKELETON_DEATH; }
+    @Override protected @Nullable SoundEvent getAmbientSound() { return unseen() ? null : mounted() ? WardenSounds.AMBIENT.get() : WardenSounds.FOOT.get(); }
+    @Override protected SoundEvent getHurtSound(DamageSource source) { return WardenSounds.HURT.get(); }
+    @Override protected SoundEvent getDeathSound() { return WardenSounds.DEATH.get(); }
     @Override public float getVoicePitch() { return 0.6f; }
     @Override protected float getSoundVolume() { return 2f; }
 
@@ -294,7 +318,7 @@ public class GraveWarden extends Monster {
             Entity attacker = source.getEntity();
             if (attacker == this || attacker instanceof GraveSkeleton) return false;
             if (attacker != null && !inYard(attacker)) {
-                if (attacker instanceof Player) sound(level, SoundEvents.BELL_RESONATE, 0.6f, 1.6f);
+                if (attacker instanceof Player) sound(level, WardenSounds.KNELL.get(), 0.6f, 1.6f);
                 return false;
             }
         }
@@ -302,7 +326,7 @@ public class GraveWarden extends Monster {
     }
 
     public boolean inYard(Entity e) {
-        return yard == null || AABB.of(yard).contains(e.position());
+        return yard == null || AABB.of(yard).inflate(FENCE, 0, FENCE).contains(e.position());
     }
 
     /** Never outside the fence, whatever moves it. */
@@ -389,7 +413,7 @@ public class GraveWarden extends Monster {
             if (reapCd <= 0 && far <= REAP_REACH - 0.5 && Math.abs(near.getY() - getY()) < 3) { begin(REAP); return; }
             if (mounted() && chargeCd <= 0 && far >= CHARGE_MIN) { begin(REAR); return; }
         }
-        if (far > 2.4) {
+        if (far > (mounted() ? BODY_LENGTH : 2.4)) {
             if (tickCount % 8 == 0 || getNavigation().isDone()) getNavigation().moveTo(near, mounted() ? 1 : FOOT_SPEED);
         } else {
             getNavigation().stop();
@@ -422,8 +446,8 @@ public class GraveWarden extends Monster {
     private void toll(ServerLevel level) {
         if (actionTicks == 1) {
             BlockPos c = yard.getCenter();
-            level.playSound(null, c.getX(), getY() + 4, c.getZ(), SoundEvents.BELL_BLOCK, SoundSource.HOSTILE, 6f, 0.5f);
-            level.playSound(null, c.getX(), getY() + 4, c.getZ(), SoundEvents.BELL_RESONATE, SoundSource.HOSTILE, 6f, 0.5f);
+            level.playSound(null, c.getX(), getY() + 4, c.getZ(), WardenSounds.TOLL.get(), SoundSource.HOSTILE, 6f, 0.5f);
+            level.playSound(null, c.getX(), getY() + 4, c.getZ(), WardenSounds.KNELL.get(), SoundSource.HOSTILE, 6f, 0.5f);
         }
         if (actionTicks < TOLL_TICKS) return;
         BlockPos c = yard.getCenter();
@@ -434,7 +458,7 @@ public class GraveWarden extends Monster {
             faceAlong(in);
         }
         setAction(RIDE_IN);
-        sound(level, SoundEvents.SKELETON_HORSE_AMBIENT, 4f, 0.6f);
+        sound(level, WardenSounds.AMBIENT.get(), 4f, 0.6f);
         level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, getX(), getY() + 1.5, getZ(), 60, 0.6, 1.2, 0.6, 0.05);
     }
 
@@ -456,7 +480,11 @@ public class GraveWarden extends Monster {
             } else getNavigation().stop();
             if (getNavigation().isDone()) face(look, 6);
         }
-        if (leftTicks % 20 == 0) heal(getMaxHealth() * 0.02f);
+        if (leftTicks % 20 == 0 && getHealth() < getMaxHealth()) {
+            heal(getMaxHealth() * 0.02f);
+            sound(level, WardenSounds.MEND.get(), 6f, 0.8f);
+            level.sendParticles(ParticleTypes.SOUL, getX(), getY() + 1.6, getZ(), 12, 0.7, 0.9, 0.7, 0.02);
+        }
         if (leftTicks >= FADE_AFTER) {
             begin(FADE);
             sound(level, SoundEvents.SOUL_ESCAPE.value(), 4f, 0.5f);
@@ -473,7 +501,7 @@ public class GraveWarden extends Monster {
     // ---------------------------------------------------------------- the Charge
 
     private void rear(ServerLevel level) {
-        if (actionTicks == 1) sound(level, SoundEvents.SKELETON_HORSE_HURT, 3f, 0.6f);
+        if (actionTicks == 1) sound(level, WardenSounds.REAR.get(), 3f, 0.6f);
         if (actionTicks < REAR_LOCK) {
             ServerPlayer mark = nearestOf(this, robbers(level));
             if (mark != null) face(mark.position(), 20);
@@ -503,7 +531,7 @@ public class GraveWarden extends Monster {
         }
         if (actionTicks < REAR_TICKS) return;
         begin((rail.size() - 1) / CHARGE_SPEED >= CHARGE_SWEEP_TICKS ? CHARGE_REAP : CHARGE);
-        sound(level, SoundEvents.SKELETON_HORSE_AMBIENT, 3f, 0.5f);
+        sound(level, WardenSounds.AMBIENT.get(), 3f, 0.5f);
     }
 
     private void charge(ServerLevel level) {
@@ -528,7 +556,7 @@ public class GraveWarden extends Monster {
         int i = Math.min((int) railed, rail.size() - 2);
         setPos(i < 0 ? rail.get(0) : rail.get(i).lerp(rail.get(i + 1), railed - i));
         fallDistance = 0;
-        if (tickCount % 5 == 0) sound(level, SoundEvents.HORSE_GALLOP, 2.5f, 0.6f);
+        if (tickCount % 5 == 0) sound(level, WardenSounds.GALLOP.get(), 2.5f, 0.6f);
         return railed >= rail.size() - 1;
     }
 
@@ -574,12 +602,13 @@ public class GraveWarden extends Monster {
 
     private void reap(ServerLevel level, List<ServerPlayer> here) {
         boolean foot = !mounted();
+        if (actionTicks == 1) sound(level, WardenSounds.RAISE.get(), 3f, 0.5f);
         if (actionTicks <= (foot ? REAP_FOOT_LOCK : REAP_LOCK)) {
             ServerPlayer mark = nearestOf(this, here);
             if (mark != null) face(mark.position(), foot ? 12 : 7);
         }
         if (actionTicks == (foot ? REAP_FOOT_CUT : REAP_CUT)) {
-            sound(level, SoundEvents.PLAYER_ATTACK_SWEEP, 3f, 0.5f);
+            sound(level, WardenSounds.SWEEP.get(), 3f, 0.5f);
             Vec3 along = forward();
             for (LivingEntity e : victims(level, getBoundingBox().inflate(REAP_REACH, 0.5, REAP_REACH))) {
                 Vec3 to = flat(e.position().subtract(position()));
@@ -603,8 +632,8 @@ public class GraveWarden extends Monster {
     private void summon(ServerLevel level) {
         if (actionTicks == 1) summons++;
         if (actionTicks == SUMMON_TOLL) {
-            sound(level, SoundEvents.BELL_BLOCK, 5f, 0.5f);
-            sound(level, SoundEvents.BELL_RESONATE, 5f, 0.5f);
+            sound(level, WardenSounds.TOLL.get(), 5f, 0.5f);
+            sound(level, WardenSounds.KNELL.get(), 5f, 0.5f);
         }
         if (actionTicks == SUMMON_RISE) {
             int n = SUMMON_MIN + getRandom().nextInt(SUMMON_MAX - SUMMON_MIN + 1);
@@ -642,12 +671,12 @@ public class GraveWarden extends Monster {
     private void collapseBegins(ServerLevel level) {
         begin(COLLAPSE);
         entityData.set(DATA_MOUNTED, false);
-        sound(level, SoundEvents.SKELETON_HORSE_DEATH, 4f, 0.6f);
+        sound(level, WardenSounds.COLLAPSE.get(), 4f, 0.6f);
     }
 
     private void collapse(ServerLevel level) {
         if (actionTicks == 14 || actionTicks == 22 || actionTicks == 30) {
-            sound(level, SoundEvents.BONE_BLOCK_BREAK, 3f, 0.6f);
+            sound(level, WardenSounds.BONES.get(), 3f, 0.6f);
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BONE_BLOCK.defaultBlockState()), getX(), getY() + 0.5, getZ(), 40, 0.8, 0.3, 0.8, 0.1);
             level.sendParticles(ParticleTypes.SOUL, getX(), getY() + 0.5, getZ(), 8, 0.7, 0.3, 0.7, 0.04);
         }
@@ -681,7 +710,7 @@ public class GraveWarden extends Monster {
             scythe.launch(this, aim(mark));
             level.addFreshEntity(scythe);
             entityData.set(DATA_ARMED, false);
-            sound(level, SoundEvents.TRIDENT_THROW.value(), 3f, 0.5f);
+            sound(level, WardenSounds.THROW.get(), 3f, 0.5f);
             return;
         }
         // It stands empty-handed until the scythe comes back.
@@ -694,9 +723,13 @@ public class GraveWarden extends Monster {
 
     /** At someone on the ground: straight at them, so stepping aside works. At someone in the air: at where they'll be when it gets there. */
     private Vec3 aim(ServerPlayer mark) {
-        Vec3 at = mark.getBoundingBox().getCenter();
-        if (!airborne(mark)) return at;
-        Vec3 moving = mark.getKnownMovement(), hand = hand(), ahead = at;
+        Vec3 at = mark.getBoundingBox().getCenter(), hand = hand();
+        if (!airborne(mark)) {
+            // On level ground it stays at chest height all the way out, rather than digging in just past them.
+            Vec3 to = flat(at.subtract(hand));
+            return Math.abs(mark.getY() - getY()) > 1 || to.lengthSqr() < 1 ? at : hand.add(to.normalize().scale(WardenScythe.RANGE)).add(0, -0.7, 0);
+        }
+        Vec3 moving = mark.getKnownMovement(), ahead = at;
         for (int i = 0; i < 4; i++) ahead = at.add(moving.scale(Math.min(ahead.distanceTo(hand), WardenScythe.RANGE) / WardenScythe.SPEED));
         return ahead;
     }
@@ -709,7 +742,7 @@ public class GraveWarden extends Monster {
 
     void catchScythe() {
         entityData.set(DATA_ARMED, true);
-        if (level() instanceof ServerLevel level) sound(level, SoundEvents.TRIDENT_RETURN, 2f, 0.6f);
+        if (level() instanceof ServerLevel level) sound(level, WardenSounds.CATCH.get(), 2f, 0.6f);
     }
 
     // ---------------------------------------------------------------- helpers
@@ -748,7 +781,7 @@ public class GraveWarden extends Monster {
         bar.setProgress(getHealth() / getMaxHealth());
         bar.setVisible(!unseen());
         if (tickCount % 10 != 0) return;
-        AABB near = AABB.of(yard).inflate(8);
+        AABB near = AABB.of(yard).inflate(BAR_REACH);
         for (ServerPlayer p : level.players()) {
             if (near.contains(p.position())) bar.addPlayer(p);
             else bar.removePlayer(p);
@@ -769,7 +802,7 @@ public class GraveWarden extends Monster {
         rail = null;
         bar.setProgress(0);
         if (level() instanceof ServerLevel level) {
-            sound(level, SoundEvents.BELL_BLOCK, 5f, 0.4f);
+            sound(level, WardenSounds.TOLL.get(), 5f, 0.4f);
             level.sendParticles(ParticleTypes.SOUL, getX(), getY() + 1.5, getZ(), 40, 0.5, 1, 0.5, 0.06);
         }
     }

@@ -1,0 +1,146 @@
+{
+  "toll": {
+    "subtitle": "subtitles.darktorch.grave_warden.toll",
+    "sounds": [
+      {
+        "name": "minecraft:block.bell.use",
+        "type": "event"
+      }
+    ]
+  },
+  "knell": {
+    "subtitle": "subtitles.darktorch.grave_warden.knell",
+    "sounds": [
+      {
+        "name": "minecraft:block.bell.resonate",
+        "type": "event"
+      }
+    ]
+  },
+  "ambient": {
+    "subtitle": "subtitles.darktorch.grave_warden.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton_horse.ambient",
+        "type": "event"
+      }
+    ]
+  },
+  "foot": {
+    "subtitle": "subtitles.darktorch.grave_warden.foot",
+    "sounds": [
+      {
+        "name": "minecraft:entity.wither_skeleton.ambient",
+        "type": "event"
+      }
+    ]
+  },
+  "hurt": {
+    "subtitle": "subtitles.darktorch.grave_warden.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.wither_skeleton.hurt",
+        "type": "event"
+      }
+    ]
+  },
+  "death": {
+    "subtitle": "subtitles.darktorch.grave_warden.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.wither_skeleton.death",
+        "type": "event"
+      }
+    ]
+  },
+  "gallop": {
+    "subtitle": "subtitles.darktorch.grave_warden.gallop",
+    "sounds": [
+      {
+        "name": "minecraft:entity.horse.gallop",
+        "type": "event"
+      }
+    ]
+  },
+  "rear": {
+    "subtitle": "subtitles.darktorch.grave_warden.rear",
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton_horse.hurt",
+        "type": "event"
+      }
+    ]
+  },
+  "collapse": {
+    "subtitle": "subtitles.darktorch.grave_warden.collapse",
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton_horse.death",
+        "type": "event"
+      }
+    ]
+  },
+  "raise": {
+    "subtitle": "subtitles.darktorch.grave_warden.raise",
+    "sounds": [
+      {
+        "name": "minecraft:item.armor.equip_netherite",
+        "type": "event"
+      }
+    ]
+  },
+  "sweep": {
+    "subtitle": "subtitles.darktorch.grave_warden.sweep",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.sweep",
+        "type": "event"
+      }
+    ]
+  },
+  "throw": {
+    "subtitle": "subtitles.darktorch.grave_warden.throw",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.throw",
+        "type": "event"
+      }
+    ]
+  },
+  "catch": {
+    "subtitle": "subtitles.darktorch.grave_warden.catch",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.return",
+        "type": "event"
+      }
+    ]
+  },
+  "mend": {
+    "subtitle": "subtitles.darktorch.grave_warden.mend",
+    "sounds": [
+      {
+        "name": "minecraft:particle.soul_escape",
+        "type": "event"
+      }
+    ]
+  },
+  "bones": {
+    "subtitle": "subtitles.darktorch.grave_warden.bones",
+    "sounds": [
+      {
+        "name": "minecraft:block.bone_block.break",
+        "type": "event"
+      }
+    ]
+  },
+  "clang": {
+    "subtitle": "subtitles.darktorch.grave_warden.clang",
+    "sounds": [
+      {
+        "name": "minecraft:block.anvil.land",
+        "type": "event"
+      }
+    ]
+  }
+}

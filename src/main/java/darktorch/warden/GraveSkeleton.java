@@ -88,6 +88,8 @@ public class GraveSkeleton extends AbstractSkeleton {
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         if (climbing > 0 && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+        // Its fellows' stray arrows don't hurt it.
+        if (source.getEntity() instanceof GraveSkeleton && source.getEntity() != this) return false;
         return super.hurtServer(level, source, amount);
     }
 
@@ -98,7 +100,7 @@ public class GraveSkeleton extends AbstractSkeleton {
     protected AbstractArrow getArrow(ItemStack projectile, float power, @Nullable ItemStack weapon) {
         AbstractArrow arrow = super.getArrow(projectile, power, weapon);
         arrow.setBaseDamage(ARROW_DAMAGE);
-        if (arrow instanceof Arrow a) a.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, SLOW_TICKS));
+        if (arrow instanceof Arrow a) a.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, SLOW_TICKS, 0, false, false, true));
         return arrow;
     }
 

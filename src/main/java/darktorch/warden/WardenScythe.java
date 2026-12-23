@@ -7,7 +7,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -72,7 +71,7 @@ public class WardenScythe extends Entity {
             if (wall.getType() != HitResult.Type.MISS) {
                 to = from;
                 back = true;
-                level.playSound(null, getX(), getY(), getZ(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.8f, 1.6f);
+                level.playSound(null, getX(), getY(), getZ(), WardenSounds.CLANG.get(), SoundSource.HOSTILE, 0.8f, 1.6f);
             } else if (flown >= RANGE) back = true;
         } else {
             Vec3 home = owner.hand().subtract(from);
@@ -84,7 +83,7 @@ public class WardenScythe extends Entity {
             to = from.add(home.normalize().scale(SPEED));
         }
         setPos(to);
-        if (tickCount % 4 == 0) level.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.2f, 0.7f);
+        if (tickCount % 4 == 0) level.playSound(null, getX(), getY(), getZ(), WardenSounds.SWEEP.get(), SoundSource.HOSTILE, 1.2f, 0.7f);
         level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, getX(), getY() + 0.25, getZ(), 1, 0.5, 0.1, 0.5, 0);
         for (LivingEntity e : owner.victims(level, getBoundingBox().inflate(0.3))) {
             if (!struck.add(e.getUUID())) continue;
