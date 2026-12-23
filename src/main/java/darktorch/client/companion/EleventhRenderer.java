@@ -126,6 +126,12 @@ public final class EleventhRenderer extends MobRenderer<Eleventh, EleventhRender
         return SKINS[s.nature.ordinal()];
     }
 
+    /** Asleep on your own head it is out of sight, and never a wall of clay across your view. */
+    @Override
+    public boolean shouldRender(Eleventh e, net.minecraft.client.renderer.culling.Frustum culler, double x, double y, double z, float partial) {
+        return !e.getBoundingBox().inflate(0.12, 0.7, 0.12).contains(x, y, z) && super.shouldRender(e, culler, x, y, z, partial);
+    }
+
     /** Its thought goes where its name would, so the name waits. */
     @Override
     protected boolean shouldShowName(Eleventh e, double distanceSq) {

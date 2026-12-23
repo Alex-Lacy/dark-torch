@@ -60,16 +60,17 @@ public final class ModConfigs {
             .comment("The Eleventh may break and place blocks (trees, exposed ore, ripe crops, torches), only where its owner could.")
             .define("eleventhWorks", true);
     public static final ModConfigSpec.BooleanValue COMPANION_HEARS = BUILDER
-            .comment("The Eleventh listens to chat within 16 blocks of it. Nothing it hears is kept or sent anywhere.")
+            .comment("The Eleventh listens to chat within 16 blocks of it. Nothing it hears is kept, and nothing is sent anywhere",
+                    "unless eleventhAsksClaude is on.")
             .define("eleventhHearsChat", true);
     public static final ModConfigSpec.BooleanValue COMPANION_SPEAKS = BUILDER
             .comment("The Eleventh may, at most once in ten minutes, say the name of a block or item in chat to players near it.")
             .define("eleventhSpeaks", true);
 
     public static final ModConfigSpec.BooleanValue COMPANION_CLAUDE = BUILDER
-            .comment("Lets the Eleventh ask Claude what a line of chat meant, when it is said to it and its own word list can't tell.",
+            .comment("Lets the Eleventh ask Claude what its owner meant, when a line starts with its name (or \"little one\") and its own word list can't tell.",
                     "Costs money: it needs an Anthropic API key in the server's ANTHROPIC_API_KEY environment variable, and does nothing without one.",
-                    "That line of chat is then sent to Anthropic, without the player's name.")
+                    "That line of chat is then sent to Anthropic, without the player's name. No other chat is, and never anybody else's.")
             .define("eleventhAsksClaude", false);
     public static final ModConfigSpec.ConfigValue<String> COMPANION_CLAUDE_MODEL = BUILDER
             .comment("Which Claude model eleventhAsksClaude uses.")

@@ -1,6 +1,7 @@
 package darktorch.companion;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -27,8 +28,14 @@ public final class VesselBlock extends Block {
     }
 
     @Override
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean moved) {
+        super.affectNeighborsAfterRemoval(state, level, pos, moved);
+        Knocking.emptied(level, pos);
+    }
+
+    @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (level.isClientSide()) return InteractionResult.SUCCESS;
+        if (!(level instanceof ServerLevel server)) return InteractionResult.SUCCESS;
         level.removeBlock(pos, false);
         level.playSound(null, pos, Companion.sound(Companion.Voice.CURIOUS), SoundSource.NEUTRAL, 0.8f, 1f);
         ItemStack relic = new ItemStack(Companion.ITEM.get());

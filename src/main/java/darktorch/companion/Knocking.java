@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import darktorch.DarkTorchMod;
 import darktorch.abyss.Abyss;
+import darktorch.abyss.AbyssBlocks;
 import darktorch.abyss.LongTable;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -22,6 +23,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.phys.Vec3;
@@ -43,13 +45,17 @@ final class Knocking extends SavedData {
     private final Set<UUID> met = new HashSet<>();
     /** Tables that have already had a vessel on them. */
     private final Set<Long> served = new HashSet<>();
+    /** The ones whose vessel is gone. */
+    private final Set<Long> empty = new HashSet<>();
 
     private static final Codec<Knocking> CODEC = RecordCodecBuilder.create(i -> i.group(
             UUIDUtil.CODEC.listOf().fieldOf("met").forGetter(k -> List.copyOf(k.met)),
-            Codec.LONG.listOf().fieldOf("served").forGetter(k -> List.copyOf(k.served))).apply(i, (met, served) -> {
+            Codec.LONG.listOf().fieldOf("served").forGetter(k -> List.copyOf(k.served)),
+            Codec.LONG.listOf().fieldOf("empty").forGetter(k -> List.copyOf(k.empty))).apply(i, (met, served, empty) -> {
         Knocking k = new Knocking();
         k.met.addAll(met);
         k.served.addAll(served);
+        k.empty.addAll(empty);
         return k;
     }));
     private static final SavedDataType<Knocking> TYPE = new SavedDataType<>(DarkTorchMod.id("eleventh_knocking"), Knocking::new, CODEC);
@@ -71,6 +77,12 @@ final class Knocking extends SavedData {
         bus.addListener(Knocking::tick);
         bus.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> EARS.remove(e.getEntity().getUUID()));
         bus.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> EARS.remove(e.getEntity().getUUID()));
+    }
+
+    /** Somebody took the vessel from here, wherever anyone else who hears it may be. */
+    static void emptied(ServerLevel level, BlockPos at) {
+        Knocking k = of(level.getServer());
+        if (level.dimension() == Abyss.LEVEL && k.served.contains(at.asLong()) && k.empty.add(at.asLong())) k.setDirty();
     }
 
     /** This player has one now, or has had. Nothing knocks for them again. */
@@ -111,12 +123,16 @@ final class Knocking extends SavedData {
     }
 
     private boolean taken(ServerLevel level, BlockPos at) {
-        return served.contains(at.asLong()) && level.isLoaded(at) && !level.getBlockState(at).is(Companion.BLOCK.get());
+        if (served.contains(at.asLong()) && level.isLoaded(at) && !level.getBlockState(at).is(Companion.BLOCK.get()) && empty.add(at.asLong())) setDirty();
+        return empty.contains(at.asLong());
     }
 
     private void serve(ServerLevel level, BlockPos at) {
         if (!level.isLoaded(at) || !served.add(at.asLong())) return;
-        level.setBlockAndUpdate(at, Companion.BLOCK.get().defaultBlockState());
+        // A candle or some ash gives way to it. If somebody has built here since, or broken the table, there is none.
+        var there = level.getBlockState(at);
+        if (level.getBlockState(at.below()).isAir() || !there.isAir() && !there.is(Blocks.CANDLE) && !there.is(Blocks.FLOWER_POT) && !there.is(AbyssBlocks.PALE_ASH.get())) empty.add(at.asLong());
+        else level.setBlockAndUpdate(at, Companion.BLOCK.get().defaultBlockState());
         setDirty();
     }
 
@@ -127,10 +143,5 @@ final class Knocking extends SavedData {
         p.connection.send(new ClientboundSoundPacket(Holder.direct(Companion.sound(Companion.Voice.KNOCK)), SoundSource.NEUTRAL, heard.x, heard.y, heard.z, loud, 0.95f + level.getRandom().nextFloat() * 0.1f, level.getRandom().nextLong()));
         if (far < 48 && level.getBlockState(BlockPos.containing(at)).is(Companion.BLOCK.get()))
             level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 0.2, at.z, 3, 0.1, 0.05, 0.1, 0.02);
-    }
-
-    /** For the game tests. */
-    static boolean hasMet(ServerPlayer p) {
-        return of(p.level().getServer()).met.contains(p.getUUID());
     }
 }

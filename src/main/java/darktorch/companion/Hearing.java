@@ -21,16 +21,19 @@ import net.minecraft.world.level.block.state.BlockState;
 final class Hearing {
     private Hearing() {}
 
-    enum Word { COME, STAY, STOP, GOOD, SORRY, BAD, DANCE, SLEEP, LOOK, PLAY }
+    enum Word { COME, STAY, STOP, GOOD, SORRY, BAD, DANCE, SLEEP, LOOK, PLAY, HELLO, ATTACK }
 
     /** A thing somebody wants: the skill that gets it (null if none does), what to look for, and its picture. */
     record Want(Skill skill, Predicate<BlockState> blocks, Item picture) {}
 
-    /** What was heard. {@code asked} is true when the line wants something, not only mentions it. */
-    record Heard(Set<Word> words, Want want, boolean asked, boolean empty) {}
+    /** What was heard. {@code many} is how many they said, or 0. {@code asked} is true when the line wants something, not only mentions it. */
+    record Heard(Set<Word> words, Want want, int many, boolean asked, boolean empty) {}
 
+    static final int MOST_AT_ONCE = 64;
+    private static final Map<String, Integer> NUMBERS = Map.ofEntries(Map.entry("two", 2), Map.entry("three", 3), Map.entry("four", 4), Map.entry("five", 5), Map.entry("six", 6), Map.entry("eight", 8), Map.entry("ten", 10),
+            Map.entry("dozen", 12), Map.entry("twelve", 12), Map.entry("sixteen", 16), Map.entry("twenty", 20));
     private static final Map<String, Word> WORDS = new HashMap<>();
-    private static final Set<String> ASKING = Set.of("need", "want", "get", "some", "find", "fetch", "bring", "chop", "mine", "dig", "harvest", "grab", "collect", "gather", "catch",
+    private static final Set<String> ASKING = Set.of("need", "want", "get", "some", "find", "fetch", "bring", "chop", "mine", "dig", "harvest", "grab", "collect", "gather", "catch", "place", "put", "set", "make", "build", "give", "pick",
             "where", "please", "pls", "more", "light", "help");
 
     private static void words(Word w, String... all) {
@@ -46,6 +49,8 @@ final class Hearing {
         words(Word.BAD, "bad", "stupid", "dumb", "useless", "annoying", "idiot", "ugly", "hate");
         words(Word.DANCE, "dance", "party", "spin");
         words(Word.SLEEP, "sleep", "nap", "bed", "goodnight");
+        words(Word.HELLO, "hello", "hi", "hey", "hiya", "yo", "morning");
+        words(Word.ATTACK, "attack", "protect", "kill", "fight", "defend", "save", "help");
         words(Word.PLAY, "play", "hide", "seek", "game", "boo");
         words(Word.LOOK, "look", "watch", "see");
     }
@@ -125,9 +130,13 @@ final class Hearing {
     static Heard hear(List<String> line) {
         Set<Word> words = new HashSet<>();
         boolean asked = false;
+        int many = 0;
         for (String w : line) {
             if (WORDS.containsKey(w)) words.add(WORDS.get(w));
             if (ASKING.contains(w)) asked = true;
+            if (w.matches("\\d{1,3}")) many = Math.min(MOST_AT_ONCE, Integer.parseInt(w));
+            else if (w.equals("stack")) many = MOST_AT_ONCE;
+            else if (NUMBERS.containsKey(w)) many = NUMBERS.get(w);
         }
         // The longest name wins, so "dark oak wood" is not "oak wood", and that is not "wood".
         Want want = null;
@@ -140,6 +149,6 @@ final class Hearing {
                 if (want != null) break search;
             }
         }
-        return new Heard(words, want, asked, words.isEmpty() && want == null);
+        return new Heard(words, want, many, asked || many > 0, words.isEmpty() && want == null);
     }
 }

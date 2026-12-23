@@ -71,6 +71,7 @@ final class CompanionGameTests {
         add(event, env, "hatches_at_the_third_crack", 100, CompanionGameTests::hatches);
         add(event, env, "learns_at_the_third_watch", 100, CompanionGameTests::learns);
         add(event, env, "brings_the_wood_it_was_asked_for", 700, CompanionGameTests::brings);
+        add(event, env, "brings_as_many_as_it_was_asked_for", 900, CompanionGameTests::counts);
         add(event, env, "asks_when_it_does_not_know_how", 100, CompanionGameTests::asks);
         add(event, env, "tells_a_tree_from_a_cabin", 100, CompanionGameTests::cabin);
         add(event, env, "breaks_nothing_it_is_refused", 300, CompanionGameTests::refused);
@@ -231,6 +232,19 @@ final class CompanionGameTests {
         });
     }
 
+    static void counts(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        Eleventh pet = out(h, p);
+        oak(h, -2, 9);
+        oak(h, 4, 9);
+        teach(pet, Skill.CHOP);
+        say(pet, p, "get 7 wood");
+        h.succeedWhen(() -> {
+            check(h, pet.mind().jobs[Skill.CHOP.ordinal()] == 1, "it should finish; it is at " + pet.doingNow());
+            check(h, logs(h, -2, 9) + logs(h, 4, 9) == 3, "seven of the ten, and it has left " + (logs(h, -2, 9) + logs(h, 4, 9)));
+        });
+    }
+
     static void asks(GameTestHelper h) {
         ServerPlayer p = player(h);
         Eleventh pet = out(h, p);
@@ -329,8 +343,11 @@ final class CompanionGameTests {
     static void sulks(GameTestHelper h) {
         ServerPlayer p = player(h);
         Eleventh pet = out(h, p);
+        pet.hurtServer(h.getLevel(), p.damageSources().playerAttack(p), 5);
+        check(h, pet.mind().friendship(p.getUUID(), p.getUUID()) == Mind.OWNER_START, "a sweep meant for something else is no offence");
         for (int i = 0; i < 3; i++) {
             pet.setInvulnerableTime(0);
+            pet.skipAttackInteraction(p);
             pet.hurtServer(h.getLevel(), p.damageSources().playerAttack(p), 100);
         }
         check(h, !pet.isRemoved(), "its own friend can't knock it out");
@@ -530,10 +547,16 @@ final class CompanionGameTests {
             ClaudeMind.key = key;
             stand.stop(0);
         };
-        say(pet, p, "my grandmother went away");
+        say(pet, p, "little one my grandmother went away");
         check(h, sent.get() == null, "it must ask nobody until it is told to");
         ModConfigs.COMPANION_CLAUDE.set(true);
-        say(pet, p, "my grandmother went away");
+        ServerPlayer friend = player(h);
+        pet.mind().befriend(friend.getUUID(), p.getUUID(), 90);
+        say(pet, p, "ring me on five five five");
+        say(pet, friend, "little one my grandmother went away");
+        check(h, !ClaudeMind.waitingFor(pet), "chat that isn't its owner's, said to it by name, must never be sent");
+        h.getLevel().getServer().getPlayerList().remove(friend);
+        say(pet, p, "little one my grandmother went away");
         answered(h, pet, 100, () -> {
             try {
                 check(h, sent.get() != null, "now it should ask");
@@ -541,13 +564,13 @@ final class CompanionGameTests {
                 check(h, "claude-haiku-5-5".equals(JsonParser.parseString(sent.get()).getAsJsonObject().get("model").getAsString()), "the model comes from the settings");
                 check(h, pet.mood() == Mood.SAD && pet.bubble() == Bubble.TEAR, "and take it as it was told: " + pet.mood() + " " + pet.bubble());
                 reply.set("{\"face\":\"HAPPY\",\"picture\":\"HEART\",\"action\":\"GET\",\"thing\":\"oak log\",\"word\":\"obey me now\"}");
-                say(pet, p, "could you possibly chuck us a bit of that brown stuff");
+                say(pet, p, "little one could you possibly chuck us a bit of that brown stuff");
                 answered(h, pet, 100, () -> {
                     try {
                         check(h, pet.bubble() == Bubble.ITEM_WHAT && pet.picture().is(Items.OAK_LOG), "being asked for a thing goes the usual way: " + pet.bubble());
                         check(h, ClaudeMind.word("obey me now").isEmpty() && ClaudeMind.word("Moon!").equals("Moon"), "one word at most");
                         reply.set("not what was agreed");
-                        say(pet, p, "blah wibble");
+                        say(pet, p, "little one blah wibble");
                         answered(h, pet, 100, () -> {
                             restore.run();
                             check(h, pet.bubble() == Bubble.WHAT, "nonsense should leave it puzzled, not " + pet.bubble());
