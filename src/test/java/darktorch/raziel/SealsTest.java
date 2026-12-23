@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonObject;
 import darktorch.gametest.FakeClaude;
 import darktorch.raziel.core.Book;
-import darktorch.raziel.core.Claude;
+import darktorch.claude.Claude;
 import darktorch.raziel.core.Oracle;
 import darktorch.raziel.core.Plea;
 import darktorch.raziel.core.Plea.Newcomers;

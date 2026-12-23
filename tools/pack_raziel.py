@@ -21,7 +21,7 @@ the wiki. Searching happens in darktorch.raziel.core.Book.
 import fnmatch, json, os, pathlib, re, sys
 
 # Not in the Book: tests, and the Book's own workings (he is never given his own instructions, limits or costs).
-SKIP_CODE = re.compile(r"/(gametest|raziel|sweep)/|(GameTests|SelfTest)\.java$")
+SKIP_CODE = re.compile(r"/(gametest|raziel|claude|sweep)/|(GameTests|SelfTest)\.java$")
 MAX_TEXT = 2600                       # the longest passage, in characters
 CODE_LINES = 30
 

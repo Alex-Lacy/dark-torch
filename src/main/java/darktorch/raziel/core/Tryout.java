@@ -3,6 +3,8 @@ package darktorch.raziel.core;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import darktorch.claude.Claude;
+import darktorch.claude.Purse;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

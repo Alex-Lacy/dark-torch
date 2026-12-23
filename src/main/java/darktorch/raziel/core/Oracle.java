@@ -6,6 +6,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
+import darktorch.claude.Claude;
+import darktorch.claude.Purse;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -83,8 +85,8 @@ public final class Oracle {
             try {
                 return answer(q, true, bill, deadline);
             } catch (Claude.Failure f) {
-                // The larger model's safeguards are touchier. The everyday one may still answer.
-                if (f.why != Claude.Why.DECLINED) throw f;
+                // The larger model's safeguards are touchier, and it costs more. The everyday one may still answer.
+                if (f.why != Claude.Why.DECLINED && f.why != Claude.Why.SPENT && f.why != Claude.Why.MODEL) throw f;
             }
         }
         return answer(q, false, bill, deadline);
@@ -109,8 +111,7 @@ public final class Oracle {
         body.addProperty("system", SORTING);
         body.add("messages", Book.array(message("user", q.text())));
         try {
-            Claude.Reply r = claude.send(body, soon(SORTING_SECONDS));
-            bill.accept(model, r.usage());
+            Claude.Reply r = send(body, soon(SORTING_SECONDS), bill);
             return r.stop().equals("end_turn") && JsonParser.parseString(r.text()).getAsJsonObject().get("kind").getAsString().equals("reckoning");
         } catch (Claude.Failure | JsonParseException | IllegalStateException | NullPointerException e) {
             return false; // Sorting is a nicety. The everyday model takes it.
@@ -142,8 +143,7 @@ public final class Oracle {
         body.addProperty("system", judge.replace("{label}", p.seal().label()).replace("{summary}", p.seal().summary()).replace("{open_facts}", p.seal().openFacts()));
         body.add("messages", Book.array(message("user", String.join("\n", p.typed())), message("system", "This is from the game itself, not from the asker.\n\nRECORD\n" + q.record()
                 + "\n\nPLEAS THAT HAVE ALREADY OPENED this seal\n" + (p.heard().isEmpty() ? "None." : "- " + String.join("\n- ", p.heard())))));
-        Claude.Reply r = claude.send(body, soon(LONGEST_SECONDS));
-        bill.accept(deepModel, r.usage());
+        Claude.Reply r = send(body, soon(LONGEST_SECONDS), bill);
         if (r.stop().equals("refusal")) throw new Claude.Failure(Claude.Why.DECLINED, deepModel + " would not judge it");
         if (!r.stop().equals("end_turn")) throw new Claude.Failure(Claude.Why.BROKEN, "the ruling stopped early: " + r.stop());
         try {
@@ -185,11 +185,23 @@ public final class Oracle {
         body.addProperty("system", GIST);
         body.add("messages", Book.array(message("user", plea)));
         try {
-            Claude.Reply r = claude.send(body, soon(SORTING_SECONDS));
-            bill.accept(model, r.usage());
+            Claude.Reply r = send(body, soon(SORTING_SECONDS), bill);
             return r.stop().equals("end_turn") ? r.text().replaceAll("\\s+", " ") : "";
         } catch (Claude.Failure e) {
             return ""; // It has opened all the same. The next to try it may be let through too.
+        }
+    }
+
+    private Claude.Reply send(JsonObject body, long deadline, BiConsumer<String, Claude.Usage> bill) throws Claude.Failure, InterruptedException {
+        String who = body.get("model").getAsString();
+        try {
+            Claude.Reply r = claude.send(body, deadline);
+            bill.accept(who, r.usage());
+            return r;
+        } catch (Claude.Failure f) {
+            // It may have been answered, and charged for, after all.
+            if (f.why == Claude.Why.SLOW) bill.accept(who, Purse.most(body));
+            throw f;
         }
     }
 
@@ -222,8 +234,7 @@ public final class Oracle {
         boolean again = false;
         for (int round = 0; ; round++) {
             if (round == rounds) body.add("tool_choice", object("type", "none"));
-            Claude.Reply r = claude.send(body, deadline);
-            bill.accept(who, r.usage());
+            Claude.Reply r = send(body, deadline, bill);
             switch (r.stop()) {
                 case "end_turn", "stop_sequence" -> {
                     // Now and then a reply is nothing but thought. The same words asked again get an answer.

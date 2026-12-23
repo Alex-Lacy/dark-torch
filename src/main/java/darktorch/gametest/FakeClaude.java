@@ -26,7 +26,7 @@ import java.util.regex.Pattern;
  * answers, or reads back the first passage it was handed.
  *
  * <p>To play against it: run {@code java -cp <classes and gson> darktorch.gametest.FakeClaude 8123 [script.json]}, then
- * start the game with {@code -Ddarktorch.raziel.url=http://127.0.0.1:8123} and any text as the key.
+ * start the game with {@code -Ddarktorch.claude.url=http://127.0.0.1:8123} and any text as the key.
  */
 public final class FakeClaude implements AutoCloseable {
     /** What to say to a question that matches: search first if {@code search} is set, wait, then answer. */

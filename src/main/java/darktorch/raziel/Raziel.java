@@ -1,11 +1,13 @@
 package darktorch.raziel;
 
-import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import darktorch.DarkTorchMod;
 import darktorch.ModBlocks;
+import darktorch.claude.Account;
+import darktorch.claude.Relic;
+import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -74,13 +76,16 @@ public final class Raziel {
         ModBlocks.addToTab(ITEM);
         ModBlocks.addToTab(INTERFACE_ITEM);
         TYPES.register(modBus);
-        // Not SYNCED: a server's budget and limits are its owner's business.
-        container.registerConfig(ModConfig.Type.LOCAL, RazielConfig.SPEC, "darktorch-raziel.toml");
+        RazielConfig.define();
+        Account.add(RELIC);
         container.registerConfig(ModConfig.Type.CLIENT, RazielConfig.CLIENT_SPEC, "darktorch-raziel-client.toml");
         modBus.addListener(Letters::register);
         RazielGameTests.register(modBus);
         IEventBus game = NeoForge.EVENT_BUS;
-        game.addListener(ServerStartedEvent.class, e -> Keeper.open(e.getServer()));
+        game.addListener(ServerStartedEvent.class, e -> {
+            Account.current().load();
+            Keeper.open(e.getServer());
+        });
         game.addListener(ServerStoppingEvent.class, e -> Keeper.shut());
         game.addListener(ServerTickEvent.Post.class, e -> {
             if (Keeper.current() != null) Keeper.current().tick();
@@ -104,13 +109,7 @@ public final class Raziel {
                 }))
                 .then(Commands.literal("pretend").then(Commands.argument("who", StringArgumentType.word())
                         .suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.Arrays.stream(Mode.values()).map(m -> m.name().toLowerCase(java.util.Locale.ROOT)), b)).executes(Raziel::pretend)))
-                .then(Commands.literal("why").executes(Raziel::why))
-                .then(Commands.literal("budget").executes(c -> say(c, budget())))
-                .then(Commands.literal("test").then(Commands.argument("dollars at most", DoubleArgumentType.doubleArg(0.05, 100)).executes(Raziel::test)))
-                .then(Commands.literal("wake").executes(c -> {
-                    keeper().wake();
-                    return say(c, Component.translatable("raziel.command.state." + keeper().sleep().name().toLowerCase(java.util.Locale.ROOT)));
-                })));
+                .then(Commands.literal("why").executes(Raziel::why)));
     }
 
     private static Keeper keeper() {
@@ -120,11 +119,6 @@ public final class Raziel {
     private static int say(CommandContext<CommandSourceStack> c, Component text) {
         c.getSource().sendSuccess(() -> text, false);
         return 1;
-    }
-
-    private static Component budget() {
-        return Component.translatable("raziel.command.budget", String.format("%.2f", keeper().spent()), String.format("%.2f", RazielConfig.MONTHLY_BUDGET.get()),
-                Component.translatable("raziel.command.state." + keeper().sleep().name().toLowerCase(java.util.Locale.ROOT)));
     }
 
     private static int ask(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
@@ -143,18 +137,40 @@ public final class Raziel {
         return 1;
     }
 
-    /** Tries him and the machine on the real Claude. Nothing in the world is changed. */
-    private static int test(CommandContext<CommandSourceStack> c) {
-        double most = DoubleArgumentType.getDouble(c, "dollars at most");
-        CommandSourceStack to = c.getSource();
-        // So that a new key is found without having to wake him first.
-        if (keeper().sleep() == Keeper.Sleep.NO_KEY) keeper().wake();
-        if (keeper().tryingOut()) return say(c, Component.translatable("raziel.command.test.already"));
-        boolean begun = keeper().tryOut(most, r -> to.sendSuccess(() -> r == null ? Component.translatable("raziel.command.test.broke")
-                : Component.translatable(r.stopped().isEmpty() ? "raziel.command.test.ended" : "raziel.command.test.stopped", r.right(), r.asked(), String.format("%.2f", r.dollars()),
-                        keeper().tryoutFile().toString(), r.stopped()), false));
-        return say(c, begun ? Component.translatable("raziel.command.test.begins", String.format("%.2f", most)) : budget());
-    }
+    /** Him and the machine, as something that uses Claude. */
+    static final Relic RELIC = new Relic() {
+        @Override
+        public String id() {
+            return "raziel";
+        }
+
+        @Override
+        public boolean enabled() {
+            return RazielConfig.ENABLED.get();
+        }
+
+        @Override
+        public double share() {
+            return RazielConfig.SHARE.get();
+        }
+
+        @Override
+        public Component state() {
+            return Component.translatable("raziel.command.state." + keeper().sleep().name().toLowerCase(java.util.Locale.ROOT));
+        }
+
+        @Override
+        public void reload() {
+            keeper().wake();
+        }
+
+        @Override
+        public boolean test(CommandSourceStack asker, double most, Consumer<Component> done) {
+            return keeper().tryOut(most, r -> done.accept(r == null ? Component.translatable("raziel.command.test.broke")
+                    : Component.translatable(r.stopped().isEmpty() ? "raziel.command.test.ended" : "raziel.command.test.stopped", r.right(), r.asked(), String.format("%.2f", r.dollars()),
+                            keeper().tryoutFile().toString(), r.stopped())));
+        }
+    };
 
     private static int pretend(CommandContext<CommandSourceStack> c) {
         String who = StringArgumentType.getString(c, "who");
