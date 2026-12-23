@@ -409,8 +409,8 @@ def chokmah():
     specks = shine(stars([(3, 2), (11, 4), (6, 8), (13, 11), (2, 13), (9, 14)]))
     save('starry_sagestone', over(rock, specks)); save('starry_sagestone_glow', specks)
     burnt = slate(SOOT, 64, splits=5)
-    for path in (((2, 0), (3, 1), (3, 2), (4, 3), (5, 3), (6, 4), (6, 5), (7, 6)), ((12, 7), (11, 8), (11, 9), (10, 10), (10, 11), (9, 12), (10, 13), (11, 14), (11, 15)), ((6, 5), (5, 6), (4, 7), (4, 8))):
-        for i, (x, y) in enumerate(path): put(burnt, x, y, SOOT[0]); put(burnt, x + 1, y, SOOT[5 if i % 3 == 1 else 4])
+    for path in (((3, 1), (3, 2), (4, 3), (5, 3)), ((12, 8), (11, 9), (11, 10), (12, 11), (12, 12)), ((6, 12), (5, 13))):
+        for i, (x, y) in enumerate(path): put(burnt, x, y, SOOT[0]); put(burnt, x + 1, y, SOOT[4 if i == 1 else 3])
     save('scorched_sagestone', burnt)
     # Star Dust: grit one pixel fine, with a few larger pale and dark grains
     grit = runs(GRIT[1:5], 65, (14, 38, 34, 14), (1, 1, 1, 2), thick=6)
@@ -559,8 +559,8 @@ def between():
     cast = runs(ASHF[1:5], 83, (20, 38, 30, 12), (3, 4, 5, 6), thick=8)
     for x0, y0, n in ((0, 3, 7), (9, 6, 6), (2, 10, 6), (10, 13, 6)):
         for d in range(n): put(cast, x0 + d, y0 + d // 3, ASHF[0]); put(cast, x0 + d, y0 + d // 3 - 1, ASHF[6])
-    for line in (((5, 5), (6, 6), (6, 7), (7, 8), (8, 8)), ((12, 9), (12, 10), (13, 11)), ((3, 13), (4, 14), (4, 15), (5, 0))):
-        for k, (x, y) in enumerate(line): put(cast, x, y, CHAR[4] if k in (0, len(line) - 1) else CHAR[2]); nudge(cast, ASHF, x + 1, y, 1)
+    for line in (((5, 5), (6, 6), (6, 7), (7, 8)), ((12, 10), (13, 11))):
+        for k, (x, y) in enumerate(line): put(cast, x, y, DUST[1] if k in (0, len(line) - 1) else CHAR[4]); nudge(cast, ASHF, x + 1, y, 1)
     save('ash_cast', cast)
 
 
