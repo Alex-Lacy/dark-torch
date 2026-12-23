@@ -85,5 +85,15 @@
   "message.darktorch.eleventh.things_gone": "%s looked, but your things are gone.",
   "message.darktorch.eleventh.things_elsewhere": "Your things are in another dimension. %s will look once you're there.",
   "message.darktorch.eleventh.breath": "%s gave you its breath. Swim up!",
-  "message.darktorch.eleventh.unnamed": "%s would like a name. Say \"your name is\" and then one."
+  "message.darktorch.eleventh.unnamed": "%s would like a name. Say \"your name is\" and then one.",
+  "message.darktorch.eleventh.danger.ahead": "%2$s, straight ahead!",
+  "message.darktorch.eleventh.danger.behind": "%2$s, behind you!",
+  "message.darktorch.eleventh.danger.left": "%2$s, on your left!",
+  "message.darktorch.eleventh.danger.right": "%2$s, on your right!",
+  "message.darktorch.eleventh.next": "%s will do that next: %s",
+  "message.darktorch.eleventh.one_short": "%s counted ten, and looked for one more.",
+  "message.darktorch.eleventh.eleven": "%s counted eleven. It's the eleventh.",
+  "message.darktorch.eleventh.beads": "%s has %s of 10 gold beads. Pats, treats, kind words and working side by side light the next.",
+  "message.darktorch.eleventh.unknown.fight": "%s doesn't know how to fight. Beat three monsters where it can see.",
+  "subtitles.darktorch.eleventh.alarm": "Little one screams a warning"
 }

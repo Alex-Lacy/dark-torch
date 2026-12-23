@@ -86,7 +86,7 @@ public final class Companion {
 
     /** Its voice, and the noises the relic makes. */
     public enum Voice {
-        HELLO, CURIOUS, YES, NO, HAPPY, GIGGLE, SCARED, SAD, CROSS, EFFORT, AHA, SLEEPY, HURT, HUM, KNOCK, CRACK, HATCH, BURST;
+        HELLO, CURIOUS, YES, NO, HAPPY, GIGGLE, SCARED, ALARM, SAD, CROSS, EFFORT, AHA, SLEEPY, HURT, HUM, KNOCK, CRACK, HATCH, BURST;
 
         String id() {
             return name().toLowerCase(Locale.ROOT);

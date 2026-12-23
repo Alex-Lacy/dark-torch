@@ -122,5 +122,18 @@
     "sounds": [
       "darktorch_companion:burst1"
     ]
+  },
+  "alarm": {
+    "subtitle": "subtitles.darktorch.eleventh.alarm",
+    "sounds": [
+      {
+        "name": "darktorch_companion:scared1",
+        "pitch": 1.35
+      },
+      {
+        "name": "darktorch_companion:scared2",
+        "pitch": 1.35
+      }
+    ]
   }
 }

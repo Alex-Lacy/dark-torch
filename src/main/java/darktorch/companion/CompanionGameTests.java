@@ -72,6 +72,7 @@ final class CompanionGameTests {
         add(event, env, "learns_at_the_third_watch", 100, CompanionGameTests::learns);
         add(event, env, "brings_the_wood_it_was_asked_for", 700, CompanionGameTests::brings);
         add(event, env, "brings_as_many_as_it_was_asked_for", 900, CompanionGameTests::counts);
+        add(event, env, "remembers_a_second_order_through_a_fright", 900, CompanionGameTests::remembers);
         add(event, env, "stays_and_lights_when_told", 300, CompanionGameTests::obeys);
         add(event, env, "comes_back_with_its_owner", 400, CompanionGameTests::returns);
         add(event, env, "asks_when_it_does_not_know_how", 100, CompanionGameTests::asks);
@@ -247,6 +248,27 @@ final class CompanionGameTests {
         });
     }
 
+    static void remembers(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        Eleventh pet = out(h, p);
+        oak(h, 1, 8);
+        for (int x = 3; x <= 9; x++) for (int z = 7; z <= 11; z++) for (int y = -3; y <= 0; y++) h.setBlock(new BlockPos(x, y, z), Blocks.DIRT);
+        teach(pet, Skill.CHOP);
+        teach(pet, Skill.GATHER);
+        say(pet, p, "get 2 wood");
+        h.runAfterDelay(20, () -> say(pet, p, "get 2 dirt"));
+        // And a fright half way, which used to lose the lot.
+        h.runAfterDelay(30, () -> {
+            var zombie = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(1, 1, 14));
+            zombie.setTarget(p);
+            h.runAfterDelay(25, () -> {
+                check(h, pet.doingNow().startsWith("HUNTED"), "it should see the zombie, not " + pet.doingNow());
+                zombie.discard();
+            });
+        });
+        h.succeedWhen(() -> check(h, pet.mind().jobs[Skill.CHOP.ordinal()] == 1 && pet.mind().jobs[Skill.GATHER.ordinal()] == 1, "both orders should get done, in the end: wood " + pet.mind().jobs[Skill.CHOP.ordinal()] + ", dirt " + pet.mind().jobs[Skill.GATHER.ordinal()] + ", now " + pet.doingNow()));
+    }
+
     static void obeys(GameTestHelper h) {
         ServerPlayer p = player(h);
         Eleventh pet = out(h, p);
@@ -278,7 +300,7 @@ final class CompanionGameTests {
         say(pet, again, "please get my things");
         h.succeedWhen(() -> {
             check(h, pet.mind().name.equals("Pip"), "it should answer to a name it was given in chat");
-            check(h, again.getInventory().countItem(Items.DIRT) == 1 || !h.getLevel().getEntitiesOfClass(ItemEntity.class, again.getBoundingBox().inflate(3), e -> e.getItem().is(Items.DIRT)).isEmpty(), "and fetch what its owner dropped; it is at " + pet.doingNow());
+            check(h, again.getInventory().getItem(3).is(Items.DIRT), "and put back what its owner dropped; it is at " + pet.doingNow());
         });
     }
 

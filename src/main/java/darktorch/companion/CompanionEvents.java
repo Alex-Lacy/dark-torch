@@ -14,7 +14,6 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
@@ -64,6 +63,7 @@ final class CompanionEvents {
         bus.addListener(EventPriority.LOWEST, CompanionEvents::killed);
         bus.addListener(EventPriority.LOWEST, CompanionEvents::tossed);
         bus.addListener(EventPriority.LOWEST, CompanionEvents::said);
+        bus.addListener(CompanionEvents::dying);
         bus.addListener(EventPriority.LOWEST, CompanionEvents::died);
         bus.addListener(CompanionEvents::back);
         bus.addListener(CompanionEvents::retarget);
@@ -72,6 +72,7 @@ final class CompanionEvents {
             List.copyOf(BODIES.values()).forEach(Eleventh::goHome);
             BODIES.clear();
             FALLEN.clear();
+            PLACES.clear();
         });
     }
 
@@ -131,7 +132,8 @@ final class CompanionEvents {
         });
         if (kept.isEmpty()) return;
         for (var drop : event.getDrops()) dropped.add(drop.getUUID());
-        if (!dropped.isEmpty()) FALLEN.put(p.getUUID(), new Fallen(p.level().dimension(), p.position(), dropped));
+        if (!dropped.isEmpty()) FALLEN.put(p.getUUID(), new Fallen(p.level().dimension(), p.position(), dropped, PLACES.getOrDefault(p.getUUID(), Map.of())));
+        PLACES.remove(p.getUUID());
         CompoundTag all = p.getPersistentData().getCompoundOrEmpty(Player.PERSISTED_NBT_TAG);
         ListTag before = all.getListOrEmpty(KEPT);
         before.addAll(kept);
@@ -140,7 +142,17 @@ final class CompanionEvents {
     }
 
     /** Where somebody who has an Eleventh last died, and which of the things lying there were theirs. */
-    record Fallen(ResourceKey<Level> level, Vec3 at, Set<UUID> things) {}
+    record Fallen(ResourceKey<Level> level, Vec3 at, Set<UUID> things, Map<Integer, ItemStack> places) {}
+
+    private static final Map<UUID, Map<Integer, ItemStack>> PLACES = new HashMap<>();
+
+    /** Where everything was, a moment before it all falls. */
+    private static void dying(LivingDeathEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || Companion.equipped(p).isEmpty()) return;
+        Map<Integer, ItemStack> places = new HashMap<>();
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (!p.getInventory().getItem(i).isEmpty()) places.put(i, p.getInventory().getItem(i).copy());
+        PLACES.put(p.getUUID(), places);
+    }
 
     static final Map<UUID, Fallen> FALLEN = new HashMap<>();
 
@@ -216,10 +228,7 @@ final class CompanionEvents {
             boolean near = b.level() == who.level() && b.distanceToSqr(who) <= HEARS * HEARS;
             if (!near && !(named && b.isOwner(who))) continue;
             // A moment later, so that its answer comes after the question.
-            var server = who.level().getServer();
-            server.schedule(new TickTask(server.getTickCount() + 1, () -> {
-                if (!b.isRemoved() && !who.hasDisconnected()) b.heard(who, line, named, event.getRawText());
-            }));
+            b.hearSoon(who, line, named, event.getRawText());
         }
     }
 
