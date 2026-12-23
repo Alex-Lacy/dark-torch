@@ -41,17 +41,22 @@ public final class Reading {
     /**
      * The passages that best match some words, whether the player's own or those he searches with. They touch a shut entry
      * that speaks of the same thing by name, and one whose hidden lines are what they ask for. A seal that merely stands
-     * in a passage about something else is left alone, or he would talk of seals at every turn.
+     * in a passage about something else is left alone, or one that a better match may answer from the open, or he would
+     * talk of seals at every turn.
      */
     public String search(String words) {
         touched.addAll(book.seals().namedIn(words, shut));
         List<Book.Passage> found = book.search(words, PASSAGES);
         List<String> asked = Book.words(words);
-        for (Book.Passage p : found) for (var h : p.held().entrySet()) {
-            Seals.Entry e = book.seals().get(h.getKey());
-            if (!shut.contains(e.id())) continue;
-            List<String> named = Book.words(e.label() + " " + e.about()), hidden = Book.words(lines(p, h.getValue()));
-            if (e.kind() != Seals.Kind.SEAL || asked.stream().allMatch(w -> named.contains(w) || hidden.contains(w)) && !named.containsAll(asked)) touched.add(e.id());
+        boolean answered = false;
+        for (Book.Passage p : found) {
+            for (var h : p.held().entrySet()) {
+                Seals.Entry e = book.seals().get(h.getKey());
+                if (!shut.contains(e.id())) continue;
+                List<String> named = Book.words(e.label() + " " + e.about()), hidden = Book.words(lines(p, h.getValue()));
+                if (e.kind() != Seals.Kind.SEAL || !answered && asked.stream().allMatch(w -> named.contains(w) || hidden.contains(w)) && !named.containsAll(asked)) touched.add(e.id());
+            }
+            answered |= whole(p, shut) && Book.words(p.text()).containsAll(asked);
         }
         return show(found);
     }

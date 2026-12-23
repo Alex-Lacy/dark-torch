@@ -161,6 +161,8 @@ public final class Deeds {
 
     private static void settings(StringBuilder s, UnmodifiableConfig values, UnmodifiableConfig spec) {
         for (UnmodifiableConfig.Entry e : values.entrySet()) {
+            // What the owner spends on Claude for the Eleventh is no fact of the world.
+            if (e.getKey().matches("eleventh.*(Claude|Dollars|Model|PerHour).*")) continue;
             Object v = e.getRawValue(), rule = spec.valueMap().get(e.getKey());
             if (v instanceof UnmodifiableConfig inner && rule instanceof UnmodifiableConfig innerSpec) settings(s, inner, innerSpec);
             else if (v instanceof ModConfigSpec.ConfigValue<?> set && rule instanceof ModConfigSpec.ValueSpec r)

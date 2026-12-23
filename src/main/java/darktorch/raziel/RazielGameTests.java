@@ -529,7 +529,7 @@ final class RazielGameTests {
             check(h, r.marked().equals(List.of(r.text())), "a written line could all be a lie, marked " + r.marked());
             String sent = t.claude.accepted.stream().skip(before).map(JsonObject::toString).collect(Collectors.joining());
             check(h, !sent.contains("800") && !sent.contains("child") && !sent.contains("The Measure of"), "the machine must not be sent the truth, nor what he said: " + sent);
-            check(h, sent.contains(RazielConfig.MODEL.get()) && !sent.contains(RazielConfig.DEEP_MODEL.get()), "only the everyday model");
+            check(h, t.claude.accepted.stream().skip(before).allMatch(b -> b.get("model").getAsString().equals(RazielConfig.MODEL.get())), "only the everyday model");
             int calls = t.claude.accepted.size();
             check(h, plead(t, t.p, measure, "please").outcome() == Keeper.Outcome.NO_BOOK && t.claude.accepted.size() == calls && t.keeper.marks(t.p).pleas() == 0, "the machine can't be pleaded with");
             check(h, t.keeper.said(t.p, Mode.MACHINE).size() == 1 && t.keeper.said(t.p, Mode.SEATED).size() == 1, "each should have its own scroll");
