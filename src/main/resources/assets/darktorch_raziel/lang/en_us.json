@@ -94,7 +94,7 @@
   "darktorch.claude.no_count": "Claude is stopped, because the count of what was spent can't be read: %s. Delete that file to start this month's count again.",
   "darktorch.claude.relic": "%s $%s of at most $%s this month.",
   "darktorch.claude.spent": "All together: $%s of $%s this month, by the mod's own count.",
-  "darktorch.claude.test.begins": "Trying it all on the real Claude, for $%s at most. It takes several minutes and changes nothing in the world. You will be told here when it is over.",
+  "darktorch.claude.test.begins": "Trying it all on the real Claude, for $%s at most. It takes several minutes usually costs far less, and changes nothing in the world. You will be told here when it is over.",
   "darktorch.claude.test.already": "Already trying. You will be told here when it is over.",
   "darktorch.claude.test.over": "All tests are over, for $%s. The results are in %s"
 }
