@@ -87,7 +87,8 @@ public final class WingGauge {
             float sent = data.getFloatOr(KEY + "_sent", 1f);
             if (Math.abs(g - sent) >= STEP || g == 0f || g == 1f) {
                 data.putFloat(KEY + "_sent", g);
-                PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new Gauge(p.getId(), g));
+                // (A game test's player has no client to tell.)
+                if (p.connection.hasChannel(Gauge.TYPE)) PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, new Gauge(p.getId(), g));
             }
         }
         return g;
