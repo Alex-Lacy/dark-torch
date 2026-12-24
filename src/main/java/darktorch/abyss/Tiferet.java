@@ -151,6 +151,7 @@ public final class Tiferet {
         Trials.tick(level);
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator() || !p.isAlive() || AbyssRules.slab(p) != AbyssMap.TIFERET) continue;
+            darktorch.abyss.mob.AbyssSpawner.tick(level, AbyssLight.map(level), p);
             hold(level, p);
             if (level.getGameTime() % 20 == 0) {
                 var advancement = level.getServer().getAdvancements().get(DarkTorchMod.id("heart"));

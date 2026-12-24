@@ -63,6 +63,7 @@ public final class Abyss {
         darktorch.abyss.mob.ChesedBeasts.register(modBus);
         ChesedOil.TYPES.register(modBus);
         darktorch.abyss.mob.TiferetMobs.register(modBus);
+        darktorch.abyss.mob.NetzachMobs.register(modBus);
         Gevurah.EFFECTS.register(modBus);
         ChesedStorms.EFFECTS.register(modBus);
         Netzach.EFFECTS.register(modBus);
@@ -72,6 +73,11 @@ public final class Abyss {
         gameBus.addListener(AbyssNet::login);
         gameBus.addListener(AbyssRules::tick);
         gameBus.addListener(Tiferet::tick);
+        gameBus.addListener(Netzach::tick);
+        gameBus.addListener(Netzach::held);
+        gameBus.addListener(Netzach::grows);
+        gameBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, Netzach::taken);
+        Bodies.register(modBus, gameBus);
         gameBus.addListener(Tiferet::broken);
         gameBus.addListener(Tiferet::opened);
         gameBus.addListener(Abyss::tick);
@@ -102,7 +108,10 @@ public final class Abyss {
     private static void levelUnload(net.neoforged.neoforge.event.level.LevelEvent.Unload event) {
         if (event.getLevel() instanceof Level level && level.dimension() == LEVEL) {
             AbyssLight.forget(level);
-            if (level instanceof ServerLevel s) ChesedStorms.clear(s);
+            if (level instanceof ServerLevel s) {
+                ChesedStorms.clear(s);
+                Netzach.clear();
+            }
         }
     }
 

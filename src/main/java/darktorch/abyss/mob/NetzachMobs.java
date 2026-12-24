@@ -1,0 +1,385 @@
+package darktorch.abyss.mob;
+
+import darktorch.DarkTorchMod;
+import darktorch.abyss.AbyssBlocks;
+import darktorch.abyss.AbyssMap;
+import darktorch.abyss.AbyssRules;
+import darktorch.abyss.Netzach;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.LeapAtTargetGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.monster.skeleton.Bogged;
+import net.minecraft.world.entity.monster.spider.Spider;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import org.jspecify.annotations.Nullable;
+
+/** Netzach's own creatures. What they do once they're dead is in {@link darktorch.abyss.Bodies}. */
+public final class NetzachMobs {
+    private NetzachMobs() {}
+
+    private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, DarkTorchMod.MODID);
+
+    public static final DeferredHolder<EntityType<?>, EntityType<BrambleHusk>> HUSK = monster("bramble_husk", BrambleHusk::new, 0.6f, 1.95f, 1.74f);
+    public static final DeferredHolder<EntityType<?>, EntityType<Bogged>> BLOSSOM = monster("blossom_skull", Bogged::new, 0.6f, 1.99f, 1.74f);
+    public static final DeferredHolder<EntityType<?>, EntityType<Hollow>> HOLLOW = monster("hollow", Hollow::new, 0.6f, 1.95f, 1.74f);
+    public static final DeferredHolder<EntityType<?>, EntityType<Weaver>> WEAVER = monster("canopy_weaver", Weaver::new, 1.5f, 1, 0.7f);
+    public static final DeferredHolder<EntityType<?>, EntityType<Serpent>> SERPENT = monster("fiery_serpent", Serpent::new, 0.7f, 0.4f, 0.3f);
+    public static final DeferredHolder<EntityType<?>, EntityType<Mimic>> MIMIC = monster("hedge_mimic", Mimic::new, 1.9f, 1.95f, 1.2f);
+    public static final DeferredHolder<EntityType<?>, EntityType<Raven>> RAVEN = TYPES.register("raven", key -> EntityType.Builder.of(Raven::new, MobCategory.CREATURE).sized(0.6f, 0.7f).eyeHeight(0.55f).clientTrackingRange(8).build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    public static final DeferredHolder<EntityType<?>, EntityType<GardenQueen>> QUEEN = TYPES.register("garden_queen", key -> EntityType.Builder.of(GardenQueen::new, MobCategory.MISC).sized(0.8f, 2.4f).eyeHeight(2.1f).clientTrackingRange(8).fireImmune().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    /** Somebody who died here. It carries what they dropped, so Peaceful mustn't take it away. */
+    public static final DeferredHolder<EntityType<?>, EntityType<RisenPlayer>> RISEN = TYPES.register("risen_player", key -> EntityType.Builder.of(RisenPlayer::new, MobCategory.MISC).sized(0.6f, 1.8f).eyeHeight(1.62f).clientTrackingRange(10).build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    public static final DeferredHolder<EntityType<?>, EntityType<WeaverWeb>> WEB = TYPES.register("weaver_web", key -> EntityType.Builder.of(WeaverWeb::new, MobCategory.MISC).sized(1, 1).clientTrackingRange(6).updateInterval(20).build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    public static final DeferredHolder<EntityType<?>, EntityType<LocustSwarm>> SWARM = TYPES.register("locust_swarm", key -> EntityType.Builder.of(LocustSwarm::new, MobCategory.MISC).sized(4, 4).clientTrackingRange(16).updateInterval(5).noSave().noSummon().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+
+    static {
+        for (var type : List.of(HUSK, BLOSSOM, HOLLOW, WEAVER, SERPENT, MIMIC, RAVEN))
+            AbyssBlocks.addToTab(AbyssBlocks.ITEMS.registerItem(type.getId().getPath() + "_spawn_egg", SpawnEggItem::new, p -> p.spawnEgg(type.get())));
+    }
+
+    private static <T extends Mob> DeferredHolder<EntityType<?>, EntityType<T>> monster(String id, EntityType.EntityFactory<T> make, float w, float h, float eye) {
+        return TYPES.register(id, key -> EntityType.Builder.of(make, MobCategory.MONSTER).sized(w, h).eyeHeight(eye).clientTrackingRange(8).notInPeaceful().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    }
+
+    public static void register(IEventBus modBus) {
+        TYPES.register(modBus);
+        modBus.addListener(NetzachMobs::attributes);
+    }
+
+    private static void attributes(EntityAttributeCreationEvent event) {
+        event.put(HUSK.get(), Zombie.createAttributes().add(Attributes.MAX_HEALTH, 38).add(Attributes.ATTACK_DAMAGE, 8).add(Attributes.ARMOR, 6).add(Attributes.MOVEMENT_SPEED, 0.22).add(Attributes.FOLLOW_RANGE, 32).build());
+        event.put(BLOSSOM.get(), Bogged.createAttributes().add(Attributes.MAX_HEALTH, 28).add(Attributes.FOLLOW_RANGE, 32).build());
+        event.put(HOLLOW.get(), Zombie.createAttributes().add(Attributes.MAX_HEALTH, 14).add(Attributes.ATTACK_DAMAGE, 6).add(Attributes.ARMOR, 0).add(Attributes.MOVEMENT_SPEED, 0.34).add(Attributes.FOLLOW_RANGE, 32).build());
+        event.put(WEAVER.get(), Spider.createAttributes().add(Attributes.MAX_HEALTH, 40).add(Attributes.ATTACK_DAMAGE, 8).add(Attributes.MOVEMENT_SPEED, 0.32).add(Attributes.FOLLOW_RANGE, 32).build());
+        event.put(SERPENT.get(), Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 16).add(Attributes.ATTACK_DAMAGE, 4).add(Attributes.MOVEMENT_SPEED, 0.33).add(Attributes.STEP_HEIGHT, 1).build());
+        event.put(MIMIC.get(), Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 50).add(Attributes.ATTACK_DAMAGE, 7).add(Attributes.ARMOR, 6).add(Attributes.MOVEMENT_SPEED, 0.36).add(Attributes.KNOCKBACK_RESISTANCE, 0.8).add(Attributes.STEP_HEIGHT, 1).build());
+        event.put(RAVEN.get(), net.minecraft.world.entity.animal.Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 8).build());
+        event.put(QUEEN.get(), Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 100).add(Attributes.KNOCKBACK_RESISTANCE, 1).build());
+        event.put(RISEN.get(), Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 20).add(Attributes.ATTACK_DAMAGE, 2).add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.FOLLOW_RANGE, 48).build());
+    }
+
+    /** Puts something on the ground there. The dry beds have the serpents, and the glasshouses the most of what still grows. */
+    static boolean spawn(ServerLevel level, BlockPos at, RandomSource r, int room, AbyssMap.Kind on) {
+        int k = r.nextInt(100);
+        if (k < (on == AbyssMap.Kind.FOUNTAIN || on == AbyssMap.Kind.SERPENT ? 70 : 12)) {
+            for (int i = 0, n = Math.min(room, 1 + r.nextInt(3)); i < n; i++) SERPENT.get().spawn(level, at, EntitySpawnReason.NATURAL);
+            return true;
+        }
+        boolean hedges = on == AbyssMap.Kind.HEDGES || on == AbyssMap.Kind.GARDEN || on == AbyssMap.Kind.ROOTFALL;
+        if (hedges && r.nextInt(on == AbyssMap.Kind.HEDGES ? 12 : 30) == 0 && Mimic.among(level, at)) return true;
+        if (k < 26) return Weaver.string(level, at);
+        if (k < 46) return BLOSSOM.get().spawn(level, at, EntitySpawnReason.NATURAL) != null;
+        if (k < 68) {
+            for (int i = 0, n = Math.min(room, 2); i < n; i++) HOLLOW.get().spawn(level, at, EntitySpawnReason.NATURAL);
+            return true;
+        }
+        return HUSK.get().spawn(level, at, EntitySpawnReason.NATURAL) != null;
+    }
+
+    // ---- The plain ones ----
+
+    /** A zombie the hedge has grown through. Slow, and it hurts to hit it with your hand. */
+    public static class BrambleHusk extends Zombie {
+        public BrambleHusk(EntityType<? extends Zombie> type, Level level) {
+            super(type, level);
+        }
+
+        @Override
+        protected boolean isSunSensitive() {
+            return false;
+        }
+
+        @Override
+        protected boolean convertsInWater() {
+            return false;
+        }
+
+        @Override
+        public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+            boolean hurt = super.hurtServer(level, source, damage);
+            if (hurt && source.isDirect() && source.getEntity() instanceof Player p && p.getMainHandItem().isEmpty()) p.hurtServer(level, level.damageSources().thorns(this), 2);
+            return hurt;
+        }
+
+        @Override
+        protected SoundEvent getAmbientSound() {
+            return SoundEvents.HUSK_AMBIENT;
+        }
+
+        @Override
+        protected SoundEvent getHurtSound(DamageSource source) {
+            return SoundEvents.HUSK_HURT;
+        }
+
+        @Override
+        protected SoundEvent getDeathSound() {
+            return SoundEvents.HUSK_DEATH;
+        }
+    }
+
+    /** One that's been eaten right through. There's hardly anything of it, so it's quick, and two blows end it. */
+    public static class Hollow extends Zombie {
+        public Hollow(EntityType<? extends Zombie> type, Level level) {
+            super(type, level);
+        }
+
+        @Override
+        protected boolean isSunSensitive() {
+            return false;
+        }
+
+        @Override
+        public float getVoicePitch() {
+            return 1.5f;
+        }
+    }
+
+    // ---- The Canopy Weaver ----
+
+    /** Waits over its web. Whoever flies into it is held there, and it comes down the line. */
+    public static class Weaver extends Spider {
+        public Weaver(EntityType<? extends Spider> type, Level level) {
+            super(type, level);
+        }
+
+        /** One on its own, with a web across the nearest gap that will take one. */
+        static boolean string(ServerLevel level, BlockPos at) {
+            Weaver w = WEAVER.get().spawn(level, at, EntitySpawnReason.NATURAL);
+            if (w == null) return false;
+            for (int up = 4; up <= 12; up += 2) for (Direction.Axis axis : new Direction.Axis[] {Direction.Axis.X, Direction.Axis.Z}) if (WeaverWeb.string(level, w, at.above(up), axis)) return true;
+            return true;
+        }
+
+        @Override
+        protected void customServerAiStep(ServerLevel level) {
+            super.customServerAiStep(level);
+            if (!(getTarget() instanceof Player p) || !p.hasEffect(Netzach.WEBBED) || distanceTo(p) < 2.2) return;
+            // Down the line, whatever's between.
+            Vec3 way = p.position().subtract(position());
+            setDeltaMovement(way.normalize().scale(Math.min(0.6, way.length() * 0.25)));
+            needsSync = true;
+            fallDistance = 0;
+        }
+    }
+
+    // ---- The serpents ----
+
+    /** Copper-red and quick, in the dry beds. The bite burns from the inside, and water doesn't put it out. */
+    public static class Serpent extends Monster {
+        public Serpent(EntityType<? extends Monster> type, Level level) {
+            super(type, level);
+        }
+
+        @Override
+        protected void registerGoals() {
+            goalSelector.addGoal(0, new FloatGoal(this));
+            goalSelector.addGoal(2, new LeapAtTargetGoal(this, 0.3f));
+            goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.1, false));
+            goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.6));
+            goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+            targetSelector.addGoal(1, new HurtByTargetGoal(this));
+            targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        }
+
+        @Override
+        public boolean doHurtTarget(ServerLevel level, Entity target) {
+            boolean hit = super.doHurtTarget(level, target);
+            if (hit && target instanceof LivingEntity l) l.addEffect(new MobEffectInstance(Netzach.BITTEN, Netzach.BITE, 0, false, true, true), this);
+            return hit;
+        }
+
+        @Override
+        protected SoundEvent getAmbientSound() {
+            return SoundEvents.SILVERFISH_AMBIENT;
+        }
+
+        @Override
+        protected SoundEvent getHurtSound(DamageSource source) {
+            return SoundEvents.SILVERFISH_HURT;
+        }
+
+        @Override
+        protected SoundEvent getDeathSound() {
+            return SoundEvents.SILVERFISH_DEATH;
+        }
+
+        @Override
+        public float getVoicePitch() {
+            return 0.6f;
+        }
+    }
+
+    // ---- The hedge that isn't ----
+
+    /** Two blocks of hedge by two, a little too clean, that blink now and then. It does nothing at all until it's struck or stood on. */
+    public static class Mimic extends Monster {
+        private static final EntityDataAccessor<Boolean> AWAKE = SynchedEntityData.defineId(Mimic.class, EntityDataSerializers.BOOLEAN);
+        private int holding;
+        private @Nullable LivingEntity held;
+
+        public Mimic(EntityType<? extends Monster> type, Level level) {
+            super(type, level);
+        }
+
+        /** Puts one down against a real hedge near there, squared up to the blocks, if there's a hedge and room for it. */
+        static boolean among(ServerLevel level, BlockPos near) {
+            var hedge = AbyssBlocks.BRAMBLE_HEDGE.get();
+            for (BlockPos p : BlockPos.withinManhattan(near, 6)) {
+                if (!level.getBlockState(p).is(hedge) || !level.getBlockState(p.above()).is(hedge)) continue;
+                for (Direction d : Direction.Plane.HORIZONTAL) {
+                    // Its middle is on the corner of four blocks.
+                    BlockPos a = p.relative(d);
+                    Vec3 at = new Vec3(a.getX() + (d == Direction.WEST ? 0 : 1), a.getY(), a.getZ() + (d == Direction.NORTH ? 0 : 1));
+                    if (!level.noCollision(MIMIC.get().getSpawnAABB(at.x, at.y, at.z)) || level.isEmptyBlock(BlockPos.containing(at.x - 0.5, at.y - 1, at.z - 0.5)) || level.isEmptyBlock(BlockPos.containing(at.x + 0.5, at.y - 1, at.z + 0.5))) continue;
+                    Mimic m = MIMIC.get().create(level, EntitySpawnReason.NATURAL);
+                    if (m == null) return false;
+                    m.snapTo(at.x, at.y, at.z, 0, 0);
+                    m.yBodyRot = m.yHeadRot = 0;
+                    level.addFreshEntity(m);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        @Override
+        protected void defineSynchedData(SynchedEntityData.Builder builder) {
+            super.defineSynchedData(builder);
+            builder.define(AWAKE, false);
+        }
+
+        public boolean awake() {
+            return entityData.get(AWAKE);
+        }
+
+        @Override
+        protected void registerGoals() {
+            goalSelector.addGoal(0, new FloatGoal(this));
+            goalSelector.addGoal(3, new MeleeAttackGoal(this, 1, true));
+            targetSelector.addGoal(1, new HurtByTargetGoal(this));
+            targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, false));
+        }
+
+        @Override
+        protected boolean isImmobile() {
+            return super.isImmobile() || !awake();
+        }
+
+        @Override
+        public boolean isPushable() {
+            return awake() && super.isPushable();
+        }
+
+        /** While it's a hedge you walk into it like a hedge. */
+        @Override
+        public boolean canBeCollidedWith(@Nullable Entity by) {
+            return !awake() && isAlive();
+        }
+
+        @Override
+        public void tick() {
+            super.tick();
+            if (!(level() instanceof ServerLevel level)) return;
+            if (!awake()) {
+                setYRot(0);
+                yBodyRot = yHeadRot = 0;
+                for (Player p : level.getEntitiesOfClass(Player.class, getBoundingBox().move(0, 0.3, 0), AbyssRules::canHurt)) if (p.getY() > getY() + 1.7) {
+                    bite(level, p);
+                    return;
+                }
+                return;
+            }
+            if (holding <= 0 || held == null) return;
+            holding--;
+            if (!held.isAlive() || held.distanceTo(this) > 6) {
+                held = null;
+                return;
+            }
+            held.setDeltaMovement(getBoundingBox().getCenter().subtract(held.position()).normalize().scale(0.12).multiply(1, 0, 1));
+            held.syncVelocity = true;
+            if (holding % 10 == 0) held.hurtServer(level, level.damageSources().mobAttack(this), 1.5f);
+        }
+
+        @Override
+        public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+            boolean asleep = !awake(), hurt = super.hurtServer(level, source, damage);
+            if (asleep && hurt) bite(level, source.getEntity() instanceof LivingEntity l ? l : null);
+            return hurt;
+        }
+
+        /** Once, hard, and it doesn't let go for two seconds. */
+        private void bite(ServerLevel level, @Nullable LivingEntity who) {
+            entityData.set(AWAKE, true);
+            playSound(SoundEvents.CREAKING_ACTIVATE, 1.6f, 0.7f);
+            setTarget(who);
+            if (who == null || who.distanceTo(this) > 4) return;
+            who.hurtServer(level, level.damageSources().mobAttack(this), 10);
+            held = who;
+            holding = 40;
+            playSound(SoundEvents.EVOKER_FANGS_ATTACK, 1.2f, 0.7f);
+        }
+
+        @Override
+        protected void addAdditionalSaveData(ValueOutput output) {
+            super.addAdditionalSaveData(output);
+            output.putBoolean("awake", awake());
+        }
+
+        @Override
+        protected void readAdditionalSaveData(ValueInput input) {
+            super.readAdditionalSaveData(input);
+            entityData.set(AWAKE, input.getBooleanOr("awake", false));
+        }
+
+        @Override
+        protected @Nullable SoundEvent getAmbientSound() {
+            return awake() ? SoundEvents.CREAKING_AMBIENT : null;
+        }
+
+        @Override
+        protected SoundEvent getHurtSound(DamageSource source) {
+            return SoundEvents.SWEET_BERRY_BUSH_BREAK;
+        }
+
+        @Override
+        protected SoundEvent getDeathSound() {
+            return SoundEvents.CREAKING_DEATH;
+        }
+    }
+}

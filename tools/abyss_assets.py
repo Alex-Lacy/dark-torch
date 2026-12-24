@@ -937,6 +937,19 @@ flat('pomegranate', NS + 'item/abyss/pomegranate')
 names |= {'item.darktorch.pomegranate': 'Pomegranate', 'biome.darktorch.netzach': 'Netzach, the Dead Garden', 'relic.darktorch.floor.netzach': 'Netzach',
           'advancement.darktorch.dead_garden': 'The Dead Garden', 'advancement.darktorch.dead_garden.description': 'Come down inside the root, to where nothing stays dead'}
 
+names |= {'effect.darktorch.bound_below': 'Bound Below', 'effect.darktorch.webbed': 'Webbed', 'effect.darktorch.fiery_bite': 'Fiery Bite', 'entity.darktorch.garden_queen': 'The Queen in the Garden', 'entity.darktorch.risen_player': 'Risen',
+          'entity.darktorch.weaver_web': 'Web', 'entity.darktorch.locust_swarm': 'Locusts', 'message.darktorch.netzach.swarm': 'Something is droning, a long way off.', 'message.darktorch.netzach.unkindness': 'You have left too many lying. Something has come for them.',
+          'message.darktorch.queen.sit': 'Sit. They will not cross my hedge.', 'message.darktorch.queen.nobody': 'Nobody is following you. How strange that must feel.', 'message.darktorch.queen.one': 'One came with you. It is patient. So am I.',
+          'message.darktorch.queen.came': '%s came with you. They are patient. So am I.', 'message.darktorch.queen.walking': "%1$s is walking, %2$s of here, or something is with %1$s's face.", 'message.darktorch.queen.only': 'It carries something there is only one of. It will not give it back.',
+          'message.darktorch.queen.dies': 'Nothing here dies. I did try.', 'message.darktorch.queen.half': 'Half of me is always somewhere else. Forgive the half that is here.', 'message.darktorch.queen.planted': 'Plant something, if you like. It will not last, but good.',
+          'message.darktorch.queen.eat': 'Eat, if you like. You know what it costs.', 'message.darktorch.queen.again': 'One a day. The tree is as tired as I am.', 'message.darktorch.queen.leaving': 'They are getting up.'}
+for n, word in enumerate(('None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve')):
+    names['message.darktorch.queen.number.' + word.lower()] = word
+for way in ('north', 'north_east', 'east', 'south_east', 'south', 'south_west', 'west', 'north_west'):
+    names['message.darktorch.queen.way.' + way] = way.replace('_', ' and ')
+write(D / 'tags/item/burns_bodies.json', {'values': ['minecraft:flint_and_steel', 'minecraft:fire_charge', 'minecraft:torch', 'minecraft:soul_torch', 'minecraft:copper_torch']})
+write(D / 'tags/entity_type/stays_dead.json', {'values': [NS + e for e in ('raven', 'garden_queen', 'risen_player')]})
+
 EPITAPHS = ['Gone down.', 'She said she would be back by supper.', 'Here lies the lamp-bearer. The lamp was not found.', 'He counted the stars and lost count.', 'Rest. It is allowed here.',
             'A mother. A daughter. A mother.', 'He asked what was at the bottom.', 'Two coins, paid.', 'Nobody knew his name, so we gave him this stone instead.', 'Loved. Late, but loved.',
             'She went ahead to look.', 'The rope was long enough. The knot was not.', 'He would not take the wings off.', 'Do not wake him. He walked a long way.', 'Remembered by the one who cut this.',
@@ -1126,6 +1139,19 @@ for mob, base, drop in (('dioscurus', 'iron_golem', 'gold_ingot'), ('hunter', 's
     names[f'item.darktorch.{mob}_spawn_egg'] = title(mob) + ' Spawn Egg'
     spawn_egg(mob, f'minecraft:item/{base}_spawn_egg')
     write(D / f'loot_table/entities/{mob}.json', {'type': 'minecraft:entity', 'random_sequence': f'{NS}entities/{mob}', 'pools': [pool(1, loot('minecraft:' + drop, 3, 1, 3), {**NOTHING, 'weight': 2}), pool(1, loot('minecraft:gold_nugget', 1, 1, 4), {**NOTHING, 'weight': 1})]})
+for mob, base, rolls in (('bramble_husk', 'husk', [loot('minecraft:rotten_flesh', 3, 1, 2), loot('minecraft:stick', 2, 1, 3)]), ('hollow', 'zombie', [loot('minecraft:rotten_flesh', 3), {**NOTHING, 'weight': 2}]),
+                         ('blossom_skull', 'bogged', [loot('minecraft:bone', 3, 1, 2), loot('minecraft:arrow', 3, 1, 3)]), ('canopy_weaver', 'cave_spider', [loot('minecraft:string', 5, 2, 5), loot('minecraft:spider_eye', 2)]),
+                         ('fiery_serpent', 'silverfish', [loot('minecraft:raw_copper', 3, 1, 3), loot('minecraft:blaze_powder', 1), {**NOTHING, 'weight': 2}]), ('raven', 'parrot', [loot('minecraft:feather', 2, 1, 2), {**NOTHING, 'weight': 1}]),
+                         ('hedge_mimic', 'creaking', [loot(NS + 'bramble_hedge', 1, 2, 6)])):
+    names[f'entity.darktorch.{mob}'] = title(mob)
+    names[f'item.darktorch.{mob}_spawn_egg'] = title(mob) + ' Spawn Egg'
+    spawn_egg(mob, f'minecraft:item/{base}_spawn_egg')
+    pools = [pool(1, *rolls)]
+    if mob == 'hedge_mimic':
+        pools.append(pool((1, 2), loot('minecraft:emerald', 4, 2, 6), loot('minecraft:copper_ingot', 3, 3, 9), loot('minecraft:diamond', 1, 1, 2), loot('minecraft:golden_apple', 1)))
+    write(D / f'loot_table/entities/{mob}.json', {'type': 'minecraft:entity', 'random_sequence': f'{NS}entities/{mob}', 'pools': pools})
+chest('netzach_raven', pool(1, loot('minecraft:bread', 5, 1, 3), loot('minecraft:gold_nugget', 4, 2, 8), loot('minecraft:emerald', 4), loot('minecraft:cooked_mutton', 3, 1, 2), loot('minecraft:glow_berries', 2, 2, 5), loot('minecraft:ender_pearl', 2), loot('minecraft:diamond', 1)))
+chest('netzach_unkindness', pool(1, loot('minecraft:feather', 1, 6, 14)), pool((2, 3), loot('minecraft:emerald', 5, 4, 10), loot('minecraft:diamond', 4, 1, 4), loot('minecraft:golden_apple', 3, 1, 2), loot('minecraft:ender_pearl', 3, 2, 4)))
 # Tiferet's: gold, light to carry, and books. A living city's houses have torches and lanterns in them.
 LIGHTS = [loot('minecraft:torch', 6, 4, 12), loot('minecraft:lantern', 4, 1, 3), loot('minecraft:candle', 3, 1, 4)]
 RICH = [loot('minecraft:gold_ingot', 6, 3, 9), loot('minecraft:gold_nugget', 4, 6, 20), loot('minecraft:golden_carrot', 3, 2, 6), loot('minecraft:diamond', 2, 1, 3), loot('minecraft:emerald', 2, 1, 4)]

@@ -374,8 +374,8 @@ final class NetzachSites {
     /** A face as big as a house, with its mouth open. There's a table inside, as there is in the one at Bomarzo. In a camp there's also a lamp out in front. */
     private static void mouth(Site s, boolean camp) {
         for (int x = -11; x <= 11; x++) for (int z = -15; z <= -1; z++) for (int y = 0; y <= 16; y++) {
-            double skull = q(x / 9.5, (y - 6) / 8.5, (z + 9) / 6.8), brow = q(x / 8.5, (y - 12) / 2.2, (z + 4) / 2.6), nose = q(x / 1.9, (y - 9) / 3, (z + 2.6) / 2.2), jaw = q(x / 6.5, (y - 0.5) / 2.2, (z + 3.5) / 3),
-                    cheek = q((Math.abs(x) - 6) / 3, (y - 6) / 3, (z + 4.4) / 2.4), hair = q(x / 11, (y - 13) / 3.6, (z + 10) / 6);
+            double skull = q(x / 9.5, (y - 6) / 8.5, (z + 9) / 6.8), brow = q(x / 8.5, (y - 12) / 2.2, (z + 4) / 2.6), nose = q(x / 1.9, (y - 9) / 3.0, (z + 2.6) / 2.2), jaw = q(x / 6.5, (y - 0.5) / 2.2, (z + 3.5) / 3.0),
+                    cheek = q((Math.abs(x) - 6) / 3.0, (y - 6) / 3.0, (z + 4.4) / 2.4), hair = q(x / 11.0, (y - 13) / 3.6, (z + 10) / 6.0);
             boolean stone = Math.min(Math.min(Math.min(skull, brow), Math.min(nose, jaw)), Math.min(cheek, hair)) < 1;
             boolean throat = q(x / 4.8, (y - 2.6) / 3.6, (z + 3) / 5.5) < 1, room = q(x / 6.4, (y - 3) / 4.4, (z + 9.5) / 4.8) < 1, eye = q((Math.abs(x) - 3.9) / 1.7, (y - 9.7) / 1.5, (z + 2.6) / 2.6) < 1;
             if (y == 0) {
@@ -422,9 +422,9 @@ final class NetzachSites {
     /** A giant that fell on its side, half in the ground, one arm still up. */
     private static void giant(Site s) {
         for (int x = -15; x <= 15; x++) for (int y = -2; y <= 13; y++) for (int z = -9; z <= 9; z++) {
-            double head = q((x + 11.5) / 3.6, (y - 1.5) / 3.6, z / 3.2), neck = q((x + 8.5) / 2.5, (y - 1) / 2, z / 2), chest = q((x + 4) / 5.6, (y - 1) / 4.6, z / 5.6), hip = q((x - 2.5) / 4, y / 3.6, z / 4.6),
-                    leg = q((x - 9) / 7.5, y / 2.2, (z - 2.4) / 2.1), knee = q((x - 7) / 2.4, (y - 3 + Math.abs(x - 7) * 0.8) / 3.4, (z + 2.6) / 2), shin = q((x - 11.5) / 4.5, (y - 0.5) / 2, (z + 2.6) / 1.9),
-                    lying = q((x + 3) / 6, y / 1.7, (z + 6.6) / 1.7), beard = q((x + 9) / 2.4, (y - 0.5) / 2.2, (z - 1.8) / 2.2);
+            double head = q((x + 11.5) / 3.6, (y - 1.5) / 3.6, z / 3.2), neck = q((x + 8.5) / 2.5, (y - 1) / 2.0, z / 2.0), chest = q((x + 4) / 5.6, (y - 1) / 4.6, z / 5.6), hip = q((x - 2.5) / 4.0, y / 3.6, z / 4.6),
+                    leg = q((x - 9) / 7.5, y / 2.2, (z - 2.4) / 2.1), knee = q((x - 7) / 2.4, (y - 3 + Math.abs(x - 7) * 0.8) / 3.4, (z + 2.6) / 2.0), shin = q((x - 11.5) / 4.5, (y - 0.5) / 2.0, (z + 2.6) / 1.9),
+                    lying = q((x + 3) / 6.0, y / 1.7, (z + 6.6) / 1.7), beard = q((x + 9) / 2.4, (y - 0.5) / 2.2, (z - 1.8) / 2.2);
             double all = Math.min(Math.min(Math.min(head, neck), Math.min(chest, hip)), Math.min(Math.min(Math.min(leg, knee), Math.min(shin, lying)), beard));
             if (all < 1) s.set(x, y, z, carved(s, x, y, z));
         }
@@ -513,10 +513,11 @@ final class NetzachSites {
         for (int x = -8; x <= 8; x++) for (int z = -8; z <= 8; z++) {
             double d = Math.hypot(x, z);
             if (d < 7.6) s.set(x, 0, z, d > 6.6 || (int) d == 3 ? block("polished_travertine") : brick(s, x, z, 2));
+            if (d > 5.7 && d < 7.6) s.set(x, 8, z, block("polished_travertine"));
             if (d < 7.6 && d > 4 || d < 7.4 && s.roll(x, z, 76) < 0.6) {
                 // The dome, less than half of it left.
                 double y = Math.sqrt(Math.max(0, 7.6 * 7.6 - d * d)) * 0.72;
-                if (AbyssMap.noise(s.i.hash() + 77, x / 4.0 + 9, z / 4.0) > 0.47) s.set(x, 8 + (int) Math.round(y), z, d < 3 ? PLATE : VERDIGRIS);
+                if (AbyssMap.noise(s.i.hash() + 77, x / 4.0 + 9, z / 4.0) > 0.47) s.set(x, 9 + (int) Math.round(y), z, d < 3 ? PLATE : VERDIGRIS);
             }
         }
         for (int k = 0; k < 8; k++) {
