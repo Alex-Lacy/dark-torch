@@ -194,7 +194,9 @@ public final class ChesedSky {
     private static void oil(PoseStack.Pose pose, VertexConsumer out, AbyssMap.Island i, List<AbyssMap.Storm> storms, Vec3 v, double time, float seen) {
         double flat = Math.hypot(i.x() - v.x, i.z() - v.z);
         if (flat > STORMS + i.r()) return;
-        if (AbyssWeather.dry(i, storms)) return;
+        // It thins as a storm comes up to the island, and comes back as slowly once it's gone: a few seconds either way.
+        seen *= (float) Math.clamp(AbyssWeather.clear(i, storms) / 4, 0, 1);
+        if (seen < 0.01f) return;
         Random random = new Random(i.hash() ^ 77);
         for (int k = 0, n = (int) (i.r() * 1.8); k < n; k++) {
             double t = random.nextDouble() * Math.PI * 2, q = Math.sqrt(random.nextDouble()) * i.r() * 0.82, long_ = 34 + random.nextDouble() * 46, slow = random.nextDouble(), wide = 0.06 + random.nextDouble() * random.nextDouble() * 0.3;

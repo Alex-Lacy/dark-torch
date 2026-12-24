@@ -48,8 +48,14 @@ public final class AbyssWeather {
 
     /** The oil stops for as long as there's a storm over any of its island. */
     public static boolean dry(AbyssMap.Island i, List<AbyssMap.Storm> storms) {
-        for (AbyssMap.Storm s : storms) if (Math.hypot(s.x() - i.x(), s.z() - i.z()) < s.r() + i.r() && Math.abs(s.y() - i.y()) < 160) return true;
-        return false;
+        return clear(i, storms) < 0;
+    }
+
+    /** How far the nearest storm is from being over any of an island. Less than nothing if it is. */
+    public static double clear(AbyssMap.Island i, List<AbyssMap.Storm> storms) {
+        double clear = Double.MAX_VALUE;
+        for (AbyssMap.Storm s : storms) if (Math.abs(s.y() - i.y()) < 160) clear = Math.min(clear, Math.hypot(s.x() - i.x(), s.z() - i.z()) - s.r() - i.r());
+        return clear;
     }
 
     /** Far enough out to know of any storm over any island that's overhead here. */
