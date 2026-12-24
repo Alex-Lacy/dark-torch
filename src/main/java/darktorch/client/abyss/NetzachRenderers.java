@@ -412,7 +412,7 @@ public final class NetzachRenderers {
     }
 
     /** What shines on something however dark it is: a sheet for the state it's in, or none. */
-    private static <S extends LivingEntityRenderState, M extends EntityModel<? super S>> RenderLayer<S, M> glow(RenderLayerParent<S, M> of, Function<S, @Nullable Identifier> sheet) {
+    static <S extends LivingEntityRenderState, M extends EntityModel<? super S>> RenderLayer<S, M> glow(RenderLayerParent<S, M> of, Function<S, @Nullable Identifier> sheet) {
         return new RenderLayer<>(of) {
             @Override
             public void submit(PoseStack pose, SubmitNodeCollector collector, int light, S state, float yRot, float xRot) {

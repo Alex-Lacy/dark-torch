@@ -1,39 +1,11 @@
 """
-Working skins for Yesod's own creatures, until their real models come: each is one 64 by 64 cloth of fur, stone or
-scale that any box can be cut from. Also moondew in its bottle, and the dew lantern. Run from the repository's root.
+Moondew in its bottle, and the dew lantern. The creatures have scripts of their own. Run from the repository's root.
 """
 import math, random
 from pathlib import Path
 from PIL import Image
 
 TEX = Path('src/main/resources/assets/darktorch/textures')
-OUT = TEX / 'entity/yesod'
-OUT.mkdir(parents=True, exist_ok=True)
-
-
-def cloth(name, ramp, seed, grain, streak=0.0, size=64):
-    """Lumps of noise in four tones, drawn out along v by the streak."""
-    r = random.Random(seed)
-    n = size // grain
-    field = [[r.random() for _ in range(n)] for _ in range(n)]
-    im = Image.new('RGBA', (size, size))
-    for y in range(size):
-        for x in range(size):
-            u, v = x / grain, y / (grain * (1 + streak))
-            iu, iv = int(u), int(v)
-            fu, fv = u - iu, v - iv
-            a, b, c, d = field[iv % n][iu % n], field[iv % n][(iu + 1) % n], field[(iv + 1) % n][iu % n], field[(iv + 1) % n][(iu + 1) % n]
-            t = (a + (b - a) * fu) * (1 - fv) + (c + (d - c) * fu) * fv
-            t = t * 0.72 + r.random() * 0.28
-            im.putpixel((x, y), ramp[max(0, min(len(ramp) - 1, int(t * len(ramp))))] + (255,))
-    im.save(OUT / f'{name}.png')
-
-
-cloth('hermit_crab', [(48, 36, 92), (62, 48, 116), (78, 62, 140), (96, 78, 162), (118, 100, 186)], 1, 8)
-cloth('moon_hare', [(176, 178, 204), (200, 202, 224), (220, 222, 240), (236, 238, 250), (250, 250, 255)], 2, 4, 1.5)
-cloth('selenite', [(150, 152, 186), (178, 180, 210), (204, 206, 230), (226, 228, 244), (246, 247, 255)], 3, 8, 1)
-cloth('tide_eel', [(12, 12, 24), (20, 20, 38), (30, 30, 54), (44, 44, 76), (66, 68, 108)], 4, 4)
-cloth('mare', [(16, 12, 24), (26, 20, 38), (38, 28, 54), (54, 40, 74), (74, 56, 98)], 5, 4, 2)
 
 
 def bottle():

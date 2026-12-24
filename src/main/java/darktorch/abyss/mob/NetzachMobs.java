@@ -301,11 +301,7 @@ public final class NetzachMobs {
             goalSelector.addGoal(0, new FloatGoal(this));
             goalSelector.addGoal(1, new Strike(this, 2, 2.6, 9, 21, 6, SoundEvents.SPIDER_AMBIENT, 1.3f));
             goalSelector.addGoal(2, new Hang());
-            goalSelector.addGoal(3, new MeleeAttackGoal(this, 1, true) {
-                /** It only comes close enough: the biting is the strike's. */
-                @Override
-                protected void checkAndPerformAttack(LivingEntity target) {}
-            });
+            goalSelector.addGoal(3, new Strike.Chase(this, 1, true));
             goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.6));
             goalSelector.addGoal(7, new RandomLookAroundGoal(this));
             targetSelector.addGoal(1, new HurtByTargetGoal(this));
@@ -403,11 +399,7 @@ public final class NetzachMobs {
         protected void registerGoals() {
             goalSelector.addGoal(0, new FloatGoal(this));
             goalSelector.addGoal(2, new Strike(this, 2.5, 3, 7, 22, 10, SoundEvents.CAT_HISS_BABY.value(), 0.7f));
-            goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.1, false) {
-                /** It only comes close enough: the biting is the strike's. */
-                @Override
-                protected void checkAndPerformAttack(LivingEntity target) {}
-            });
+            goalSelector.addGoal(3, new Strike.Chase(this, 1.1, false));
             goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.6));
             goalSelector.addGoal(7, new RandomLookAroundGoal(this));
             targetSelector.addGoal(1, new HurtByTargetGoal(this));

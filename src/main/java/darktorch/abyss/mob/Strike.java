@@ -5,7 +5,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 
 /** A blow you can see coming: the whole body draws back first, and whoever sees that has time to step away. */
 final class Strike extends Goal {
@@ -74,5 +76,15 @@ final class Strike extends Goal {
             by.yBodyRot = by.getYRot();
         }
         if (++at == lands && to != null && by.level() instanceof ServerLevel level && gap(to) < stillReaches && by.getSensing().hasLineOfSight(to)) by.doHurtTarget(level, to);
+    }
+
+    /** Goes after its target, and leaves the hitting to the strike. */
+    static final class Chase extends MeleeAttackGoal {
+        Chase(PathfinderMob by, double speed, boolean longMemory) {
+            super(by, speed, longMemory);
+        }
+
+        @Override
+        protected void checkAndPerformAttack(LivingEntity target) {}
     }
 }

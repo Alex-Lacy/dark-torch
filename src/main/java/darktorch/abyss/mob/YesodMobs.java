@@ -20,6 +20,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -29,10 +30,10 @@ import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.LeapAtTargetGoal;
-import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
@@ -42,6 +43,7 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -59,11 +61,11 @@ public final class YesodMobs {
 
     private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, DarkTorchMod.MODID);
 
-    public static final DeferredHolder<EntityType<?>, EntityType<Crab>> CRAB = type("hermit_crab", Crab::new, MobCategory.MISC, 0.98f, 1.1f, 0.4f);
-    public static final DeferredHolder<EntityType<?>, EntityType<Hare>> HARE = type("moon_hare", Hare::new, MobCategory.MONSTER, 0.7f, 1.1f, 0.9f);
-    public static final DeferredHolder<EntityType<?>, EntityType<Selenite>> SELENITE = type("selenite", Selenite::new, MobCategory.MONSTER, 0.7f, 2.5f, 2.2f);
+    public static final DeferredHolder<EntityType<?>, EntityType<Crab>> CRAB = type("hermit_crab", Crab::new, MobCategory.MISC, 0.98f, 1.44f, 0.4f);
+    public static final DeferredHolder<EntityType<?>, EntityType<Hare>> HARE = type("moon_hare", Hare::new, MobCategory.MONSTER, 0.7f, 1.6f, 1.35f);
+    public static final DeferredHolder<EntityType<?>, EntityType<Selenite>> SELENITE = type("selenite", Selenite::new, MobCategory.MONSTER, 1.2f, 1.5f, 1.1f);
     public static final DeferredHolder<EntityType<?>, EntityType<Eel>> EEL = type("tide_eel", Eel::new, MobCategory.MISC, 0.8f, 0.6f, 0.3f);
-    public static final DeferredHolder<EntityType<?>, EntityType<Mare>> MARE = type("mare", Mare::new, MobCategory.MONSTER, 0.8f, 1.1f, 0.8f);
+    public static final DeferredHolder<EntityType<?>, EntityType<Mare>> MARE = type("mare", Mare::new, MobCategory.MONSTER, 1.1f, 2.6f, 2.3f);
     public static final DeferredHolder<EntityType<?>, EntityType<Pale>> ENDERMAN = type("pale_enderman", Pale::new, MobCategory.MONSTER, 0.6f, 2.9f, 2.55f);
 
     static {
@@ -130,12 +132,19 @@ public final class YesodMobs {
      * and where the ground stops it draws itself in and is a stone again, with the next one walking over its back.
      */
     public static class Crab extends Monster {
-        private static final EntityDataAccessor<Boolean> MARCHING = SynchedEntityData.defineId(Crab.class, EntityDataSerializers.BOOLEAN);
+        /** What it's about: loose, still down among the stones, still a stone on top of them, getting up from either, on its way, or drawing itself in. */
+        public enum Does { ROAMS, LIES_UNDER, LIES, CLIMBS, RISES, MARCHES, SETTLES }
+
+        private static final EntityDataAccessor<Integer> DOES = SynchedEntityData.defineId(Crab.class, EntityDataSerializers.INT);
+        public static final int GETS_UP = 24;
         private static final double PACE = 0.11;
         private static final int FARTHEST = 45;
         private Direction way = Direction.NORTH;
         private @Nullable BlockPos under;
-        private int gone, wait;
+        private @Nullable BlockPos into;
+        private int gone, wait, drawn;
+        /** On the client, the tick it last pinched, and the tick it began what it's doing. */
+        public int struck = -1000, since = -1000;
 
         public Crab(EntityType<? extends Monster> type, Level level) {
             super(type, level);
@@ -150,12 +159,11 @@ public final class YesodMobs {
             boolean sunk = !level.getBlockState(shell).isAir();
             c.under = sunk ? shell : shell.below();
             c.way = way;
-            c.wait = wait;
+            c.wait = wait + GETS_UP;
             c.snapTo(shell.getX() + 0.5, shell.getY() + (sunk ? 1 : 0), shell.getZ() + 0.5, way.toYRot(), 0);
             c.yBodyRot = c.yHeadRot = way.toYRot();
-            c.entityData.set(MARCHING, true);
+            c.entityData.set(DOES, (sunk ? Does.LIES_UNDER : Does.LIES).ordinal());
             level.addFreshEntity(c);
-            c.playSound(SoundEvents.DRIPSTONE_BLOCK_BREAK, 0.7f, 0.7f);
             return c;
         }
 
@@ -171,11 +179,31 @@ public final class YesodMobs {
         @Override
         protected void defineSynchedData(SynchedEntityData.Builder builder) {
             super.defineSynchedData(builder);
-            builder.define(MARCHING, false);
+            builder.define(DOES, 0);
+        }
+
+        @Override
+        public void onSyncedDataUpdated(EntityDataAccessor<?> data) {
+            super.onSyncedDataUpdated(data);
+            if (data == DOES && level().isClientSide()) since = tickCount;
+        }
+
+        @Override
+        public void handleEntityEvent(byte id) {
+            if (id == Strike.EVENT) struck = tickCount;
+            else super.handleEntityEvent(id);
+        }
+
+        public Does does() {
+            return Does.values()[entityData.get(DOES)];
+        }
+
+        private void set(Does does) {
+            entityData.set(DOES, does.ordinal());
         }
 
         public boolean marching() {
-            return entityData.get(MARCHING);
+            return does() != Does.ROAMS;
         }
 
         @Override
@@ -185,7 +213,8 @@ public final class YesodMobs {
 
         @Override
         protected void registerGoals() {
-            goalSelector.addGoal(3, new MeleeAttackGoal(this, 1, false));
+            goalSelector.addGoal(2, new Strike(this, 1.4, 1.9, 5, 15, 8, SoundEvents.SPIDER_STEP, 0.5f));
+            goalSelector.addGoal(3, new Strike.Chase(this, 1, false));
             goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7));
             targetSelector.addGoal(1, new HurtByTargetGoal(this));
         }
@@ -197,7 +226,17 @@ public final class YesodMobs {
 
         @Override
         public boolean canBeCollidedWith(@Nullable Entity by) {
-            return marching() && isAlive();
+            return marching() && does() != Does.LIES_UNDER && isAlive();
+        }
+
+        @Override
+        public boolean isPickable() {
+            return does() != Does.LIES_UNDER && super.isPickable();
+        }
+
+        @Override
+        public boolean isPushable() {
+            return !marching() && super.isPushable();
         }
 
         @Override
@@ -211,13 +250,21 @@ public final class YesodMobs {
         private void march(ServerLevel level) {
             setDeltaMovement(Vec3.ZERO);
             if (wait > 0) {
-                wait--;
+                if (wait-- == GETS_UP) {
+                    set(does() == Does.LIES_UNDER ? Does.CLIMBS : Does.RISES);
+                    playSound(SoundEvents.DRIPSTONE_BLOCK_BREAK, 0.7f, 0.7f);
+                }
+                return;
+            }
+            if (into != null) {
+                draw(level, into);
                 return;
             }
             if (under == null) {
-                entityData.set(MARCHING, false);
+                set(Does.ROAMS);
                 return;
             }
+            if (does() != Does.MARCHES) set(Does.MARCHES);
             Vec3 to = new Vec3(under.getX() + 0.5, under.getY() + 1, under.getZ() + 0.5), left = to.subtract(position());
             if (left.length() > PACE) {
                 Vec3 at = position().add(left.normalize().scale(PACE));
@@ -248,10 +295,33 @@ public final class YesodMobs {
             return !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
         }
 
+        private boolean taken(ServerLevel level, BlockPos at) {
+            return stands(level, at) || !level.getEntitiesOfClass(LivingEntity.class, new AABB(at).deflate(0.01), e -> e != this).isEmpty();
+        }
+
         private void settle(ServerLevel level, BlockPos at) {
-            if (stands(level, at) || !level.getEntitiesOfClass(LivingEntity.class, new AABB(at), e -> e != this).isEmpty()) {
+            if (taken(level, at)) {
                 wait = 20;
-                if (gone > FARTHEST + 5) entityData.set(MARCHING, false);
+                if (gone > FARTHEST + 5) set(Does.ROAMS);
+                return;
+            }
+            into = at;
+            drawn = 0;
+            set(Does.SETTLES);
+        }
+
+        /** Out over the edge if that's where it's going, then down, with its legs in under it. */
+        private void draw(ServerLevel level, BlockPos at) {
+            Vec3 to = Vec3.atBottomCenterOf(at), left = to.subtract(position()), flat = new Vec3(left.x, 0, left.z);
+            if (flat.length() > 0.01) left = flat;
+            if (left.length() > PACE) setPos(position().add(left.normalize().scale(PACE)));
+            else setPos(position().add(left));
+            if (++drawn < GETS_UP || position().distanceToSqr(to) > 1e-4 && drawn < 60) return;
+            into = null;
+            if (taken(level, at)) {
+                under = at.below();
+                set(Does.MARCHES);
+                wait = 20;
                 return;
             }
             level.setBlock(at, AbyssBlocks.HERMIT_CRAB_SHELL.get().defaultBlockState(), 3);
@@ -262,7 +332,10 @@ public final class YesodMobs {
         @Override
         public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
             boolean hurt = super.hurtServer(level, source, damage);
-            if (hurt) entityData.set(MARCHING, false);
+            if (hurt) {
+                into = null;
+                set(Does.ROAMS);
+            }
             return hurt;
         }
 
@@ -291,11 +364,28 @@ public final class YesodMobs {
 
     /** Shy while the Moon is new. When it's full they come at you together and kick. */
     public static class Hare extends Monster {
+        /** On the client, the tick it last kicked, and the tick it last left the ground. */
+        public int struck = -1000, left = -1000;
+        private boolean stood = true;
+
         public Hare(EntityType<? extends Monster> type, Level level) {
             super(type, level);
         }
 
-        private boolean wild() {
+        @Override
+        public void handleEntityEvent(byte id) {
+            if (id == Strike.EVENT) struck = tickCount;
+            else super.handleEntityEvent(id);
+        }
+
+        @Override
+        public void tick() {
+            super.tick();
+            if (stood && !onGround()) left = tickCount;
+            stood = onGround();
+        }
+
+        public boolean wild() {
             int p = phase(this);
             return p == Moon.FULL || p == 1 || p == 7;
         }
@@ -308,8 +398,9 @@ public final class YesodMobs {
                     return !wild() && Hare.this.getTarget() == null && super.canUse();
                 }
             });
-            goalSelector.addGoal(2, new LeapAtTargetGoal(this, 0.5f));
-            goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.15, false));
+            goalSelector.addGoal(2, new Strike(this, 1.6, 2.1, 8, 19, 8, SoundEvents.RABBIT_ATTACK, 0.6f));
+            goalSelector.addGoal(3, new LeapAtTargetGoal(this, 0.5f));
+            goalSelector.addGoal(4, new Strike.Chase(this, 1.15, false));
             goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8));
             goalSelector.addGoal(7, new RandomLookAroundGoal(this));
             targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers());
@@ -351,13 +442,77 @@ public final class YesodMobs {
 
     /** They live in the Moon's stone, and come out when it's gone. When it comes back they go back in, and are no trouble to anyone. */
     public static class Selenite extends Monster {
+        private static final EntityDataAccessor<Integer> DOES = SynchedEntityData.defineId(Selenite.class, EntityDataSerializers.INT);
+        public static final int OUT = 36;
+
+        public enum Does { ROAMS, EMERGES, RETURNS }
+
+        /** On the client, the tick it last struck, and the tick it began to come out or go in. */
+        public int struck = -1000, since = -1000;
+        private int moving;
+
         public Selenite(EntityType<? extends Monster> type, Level level) {
             super(type, level);
         }
 
         @Override
+        protected void defineSynchedData(SynchedEntityData.Builder builder) {
+            super.defineSynchedData(builder);
+            builder.define(DOES, 0);
+        }
+
+        @Override
+        public void onSyncedDataUpdated(EntityDataAccessor<?> data) {
+            super.onSyncedDataUpdated(data);
+            if (data == DOES && level().isClientSide()) since = tickCount;
+        }
+
+        @Override
+        public void handleEntityEvent(byte id) {
+            if (id == Strike.EVENT) struck = tickCount;
+            else super.handleEntityEvent(id);
+        }
+
+        public Does does() {
+            return Does.values()[entityData.get(DOES)];
+        }
+
+        private void set(Does does) {
+            entityData.set(DOES, does.ordinal());
+            moving = 0;
+        }
+
+        /** Whatever puts it there, it comes up out of the stone. */
+        @Override
+        public @Nullable SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason reason, @Nullable SpawnGroupData group) {
+            set(Does.EMERGES);
+            return super.finalizeSpawn(level, difficulty, reason, group);
+        }
+
+        @Override
+        protected boolean isImmobile() {
+            return super.isImmobile() || does() != Does.ROAMS;
+        }
+
+        @Override
+        public void tick() {
+            super.tick();
+            if (!(level() instanceof ServerLevel level) || does() == Does.ROAMS || !isAlive()) return;
+            if (moving % 4 == 0 && (does() == Does.EMERGES ? moving < 20 : moving > 16)) {
+                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, AbyssBlocks.MOONSTONE.get().defaultBlockState()), getX(), getY() + 0.1, getZ(), 12, 0.3, 0.05, 0.3, 0.05);
+                playSound(SoundEvents.CALCITE_BREAK, 0.8f, 0.6f);
+            }
+            if (++moving < OUT) return;
+            if (does() == Does.RETURNS) {
+                playSound(SoundEvents.CALCITE_PLACE, 1.2f, 0.6f);
+                discard();
+            } else set(Does.ROAMS);
+        }
+
+        @Override
         protected void registerGoals() {
-            goalSelector.addGoal(3, new MeleeAttackGoal(this, 1, true));
+            goalSelector.addGoal(2, new Strike(this, 2, 2.5, 7, 20, 8, SoundEvents.AMETHYST_BLOCK_CHIME, 0.6f));
+            goalSelector.addGoal(3, new Strike.Chase(this, 1, true));
             goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7));
             goalSelector.addGoal(7, new RandomLookAroundGoal(this));
             targetSelector.addGoal(1, new HurtByTargetGoal(this));
@@ -369,9 +524,7 @@ public final class YesodMobs {
             super.customServerAiStep(level);
             int p = phase(this);
             if (p != Moon.FULL && p != 1 && p != 7 || tickCount % 10 != 0 || !onGround() || getRandom().nextInt(6) != 0) return;
-            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, AbyssBlocks.MOONSTONE.get().defaultBlockState()), getX(), getY() + 1.1, getZ(), 60, 0.3, 0.9, 0.3, 0.02);
-            playSound(SoundEvents.CALCITE_PLACE, 1.2f, 0.6f);
-            discard();
+            set(Does.RETURNS);
         }
 
         /** What it hits goes a long way, and there's often nothing there. */
@@ -408,9 +561,25 @@ public final class YesodMobs {
 
     // ---- Tide eels ----
 
-    /** Long, black, and only under the tide. They come to whoever stays down there, and nobody's seen one start. */
+    /** Long, silver, and only under the tide. They come to whoever stays down there, and nobody's seen one start. */
     public static class Eel extends Mob {
-        private int alone, bit;
+        /** How far its mouth is in front of the middle of it, and how long after it opens that it shuts. */
+        private static final double MOUTH = 1.6;
+        private static final int BITES = 7;
+        private int alone, bit, opening;
+        /** On the client, the tick it last struck. */
+        public int struck = -1000;
+
+        @Override
+        public void handleEntityEvent(byte id) {
+            if (id == Strike.EVENT) struck = tickCount;
+            else super.handleEntityEvent(id);
+        }
+
+        /** Whether that's within so far of its mouth. */
+        private boolean reaches(Entity prey, double far) {
+            return prey.getBoundingBox().distanceToSqr(getBoundingBox().getCenter().add(Vec3.directionFromRotation(getXRot(), getYRot()).scale(MOUTH))) < far * far;
+        }
 
         public Eel(EntityType<? extends Mob> type, Level level) {
             super(type, level);
@@ -441,11 +610,15 @@ public final class YesodMobs {
                 alone = 0;
                 Vec3 c = prey.getBoundingBox().getCenter();
                 // Round and round, and in, and away again.
-                to = bit > 0 || (tickCount / 60 + getId()) % 3 != 0 ? c.add(Math.cos(t) * 6, Math.sin(t * 1.7) * 2.5, Math.sin(t) * 6) : c;
-                if (bit == 0 && getBoundingBox().inflate(0.4).intersects(prey.getBoundingBox())) {
-                    prey.hurtServer(level, level.damageSources().mobAttack(this), (float) getAttributeValue(Attributes.ATTACK_DAMAGE));
-                    playSound(SoundEvents.PHANTOM_BITE, 1, 0.7f);
+                to = bit > 0 && opening == 0 || opening == 0 && (tickCount / 60 + getId()) % 3 != 0 ? c.add(Math.cos(t) * 6, Math.sin(t * 1.7) * 2.5, Math.sin(t) * 6) : c;
+                if (bit == 0 && reaches(prey, 1.4)) {
+                    level.broadcastEntityEvent(this, Strike.EVENT);
+                    opening = BITES;
                     bit = 50;
+                }
+                if (opening > 0 && --opening == 0) {
+                    playSound(SoundEvents.PHANTOM_BITE, 1, 0.7f);
+                    if (reaches(prey, 1)) prey.hurtServer(level, level.damageSources().mobAttack(this), (float) getAttributeValue(Attributes.ATTACK_DAMAGE));
                 }
             } else to = position().add(Math.cos(t) * 5, Math.sin(t) * 0.6, Math.sin(t) * 5);
             to = new Vec3(to.x, Math.min(to.y, top()), to.z);
@@ -481,7 +654,40 @@ public final class YesodMobs {
 
     /** What sits on a sleeper's chest. It has some of what you'd learnt, and it means to keep it. */
     public static class Mare extends Monster {
+        /** How long it takes to get off whoever it was on. */
+        public static final int OFF = 28;
+        private static final EntityDataAccessor<Boolean> SITS = SynchedEntityData.defineId(Mare.class, EntityDataSerializers.BOOLEAN);
         private int took;
+        /** On the client, the tick it last struck, and the tick it was first seen. */
+        public int struck = -1000;
+
+        @Override
+        protected void defineSynchedData(SynchedEntityData.Builder builder) {
+            super.defineSynchedData(builder);
+            builder.define(SITS, false);
+        }
+
+        @Override
+        public void handleEntityEvent(byte id) {
+            if (id == Strike.EVENT) struck = tickCount;
+            else super.handleEntityEvent(id);
+        }
+
+        /** Whether it's still getting off them. */
+        public boolean sits() {
+            return entityData.get(SITS);
+        }
+
+        @Override
+        protected boolean isImmobile() {
+            return super.isImmobile() || sits();
+        }
+
+        @Override
+        public void tick() {
+            super.tick();
+            if (!level().isClientSide() && sits() && tickCount >= OFF) entityData.set(SITS, false);
+        }
 
         public Mare(EntityType<? extends Monster> type, Level level) {
             super(type, level);
@@ -496,6 +702,7 @@ public final class YesodMobs {
             if (!level.noCollision(m)) m.snapTo(p.getX(), p.getY(), p.getZ(), p.getYRot() + 180, 0);
             m.took = Math.min(p.totalExperience, 20 + p.experienceLevel * 12);
             p.giveExperiencePoints(-m.took);
+            m.entityData.set(SITS, true);
             m.setPersistenceRequired();
             level.addFreshEntity(m);
             m.setTarget(p);
@@ -504,8 +711,8 @@ public final class YesodMobs {
 
         @Override
         protected void registerGoals() {
-            goalSelector.addGoal(2, new LeapAtTargetGoal(this, 0.4f));
-            goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.1, false));
+            goalSelector.addGoal(2, new Strike(this, 2.2, 2.7, 9, 24, 6, SoundEvents.VEX_CHARGE, 0.4f));
+            goalSelector.addGoal(3, new Strike.Chase(this, 1.1, false));
             goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7));
             targetSelector.addGoal(1, new HurtByTargetGoal(this));
             targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
