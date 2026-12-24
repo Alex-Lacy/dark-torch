@@ -156,14 +156,22 @@ public final class Letters {
     /**
      * What to call an outcome on the screen or in chat, which the machine words its own way.
      *
-     * @param arg the seconds to wait, or the seal that opened
+     * @param title    the page it fell open at, or the seal that opened, for an outcome that says so in its own line
+     * @param seconds  how long to wait, for the rest
      */
-    public static MutableComponent words(String outcome, Mode mode, Object arg) {
+    public static MutableComponent words(String outcome, Mode mode, String title, int seconds) {
+        return words(outcome, mode, NAMED.contains(outcome) ? title : seconds);
+    }
+
+    private static final Set<String> NAMED = Set.of("opened", "fell_open", "no_marks");
+
+
+    private static MutableComponent words(String outcome, Mode mode, Object arg) {
         String plain = "raziel.outcome." + outcome;
         return Component.translatable(mode == Mode.MACHINE && MACHINE_WORDS.contains(outcome) ? plain + ".machine" : plain, arg);
     }
 
-    private static final Set<String> MACHINE_WORDS = Set.of("fell_open", "blank_leaf", "no_marks", "declined", "wait", "busy");
+    private static final Set<String> MACHINE_WORDS = Set.of("fell_open", "blank_leaf", "no_marks", "declined", "wait", "busy", "hello", "who", "help", "thanks");
 
     private static void reply(Keeper k, ServerPlayer p, Desk b, Mode asked, Keeper.Reply a) {
         // They may have died, or left and come back, while he was thinking. If they now face the other, it isn't its answer to give.

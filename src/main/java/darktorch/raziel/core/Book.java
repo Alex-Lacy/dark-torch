@@ -120,6 +120,15 @@ public final class Book {
         return out;
     }
 
+    List<Passage> passages() {
+        return passages;
+    }
+
+    /** How telling a word is, as {@link #words} gives it: the fewer passages have it, the more. One no passage has tells the most. */
+    double rarity(String word) {
+        return rarity.getOrDefault(word, Math.log(1 + (passages.size() + 0.5) / 0.5));
+    }
+
     public int size() {
         return passages.size();
     }
