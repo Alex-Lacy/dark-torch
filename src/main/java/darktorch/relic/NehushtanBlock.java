@@ -38,7 +38,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public final class NehushtanBlock extends BaseEntityBlock {
     /** How far it draws bolts and is seen, in blocks. */
     public static final int REACH = 16;
-    private static final VoxelShape SHAPE = Block.box(6, 0, 6, 10, 16, 10);
+    private static final VoxelShape SHAPE = Block.box(5, 0, 5, 11, 30, 11);
 
     /** Where the Nehushtans stand in loaded ground, by level. */
     private static final Map<Level, Set<BlockPos>> STANDING = Collections.synchronizedMap(new WeakHashMap<>());
@@ -61,6 +61,12 @@ public final class NehushtanBlock extends BaseEntityBlock {
 
     static void stand(Level level, BlockPos pos) {
         if (!level.isClientSide()) STANDING.computeIfAbsent(level, l -> ConcurrentHashMap.newKeySet()).add(pos.immutable());
+    }
+
+    /** The serpent stands just under two blocks tall, so it needs a free block above it. */
+    @Override
+    public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext context) {
+        return context.getLevel().getBlockState(context.getClickedPos().above()).canBeReplaced() ? defaultBlockState() : null;
     }
 
     @Override

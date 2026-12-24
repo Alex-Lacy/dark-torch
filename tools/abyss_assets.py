@@ -849,7 +849,7 @@ write(A / 'items/alicorn.json', {'model': {'type': 'minecraft:select', 'property
                                            'fallback': {'type': 'minecraft:model', 'model': NS + 'item/relic/alicorn_held'}}})
 # Nehushtan stands where it's set: a bronze serpent on a pole (tools/draw_held_relics.py).
 names['block.darktorch.nehushtan'] = 'Nehushtan'
-names['item.darktorch.nehushtan.does'] = 'Set it down to stand it up. It draws bolts from 16 blocks, and anyone within 16 blocks who looks at it is cleared of Shocked and poison. Take it up again with an empty hand.'
+names['item.darktorch.nehushtan.does'] = 'Set it down to stand it up (it needs two blocks of room). It draws bolts from 16 blocks, and anyone within 16 blocks who looks at it is cleared of Shocked and poison. Take it up again with an empty hand.'
 names['item.darktorch.nehushtan.lore'] = 'Every one that is bitten, when he looketh upon it, shall live.'
 state('nehushtan', {'variants': {'': {'model': NS + 'block/relic/nehushtan'}}})
 write(RES / 'assets/darktorch/models/item/relic/nehushtan.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': NS + 'item/relic/nehushtan'}})

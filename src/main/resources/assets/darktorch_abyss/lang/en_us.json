@@ -297,7 +297,7 @@
  "item.darktorch.mourners_veil": "Mourner's Veil",
  "item.darktorch.mourners_veil.does": "The undead notice you from half as far.",
  "item.darktorch.mourners_veil.lore": "They take you for one of the family.",
- "item.darktorch.nehushtan.does": "Set it down to stand it up. It draws bolts from 16 blocks, and anyone within 16 blocks who looks at it is cleared of Shocked and poison. Take it up again with an empty hand.",
+ "item.darktorch.nehushtan.does": "Set it down to stand it up (it needs two blocks of room). It draws bolts from 16 blocks, and anyone within 16 blocks who looks at it is cleared of Shocked and poison. Take it up again with an empty hand.",
  "item.darktorch.nehushtan.lore": "Every one that is bitten, when he looketh upon it, shall live.",
  "item.darktorch.obol": "Obol",
  "item.darktorch.omer": "The Omer",
