@@ -242,13 +242,14 @@ final class GraveWardenRenderer extends MobRenderer<GraveWarden, LivingEntityRen
         }
     }
 
-    /** Vanilla's skeleton, until Binah's shrouded one is drawn. */
+    /** The same shrouded dead that walk Binah. */
     static final class Skeleton extends AbstractSkeletonRenderer<GraveSkeleton, SkeletonRenderState> {
-        private static final Identifier BONES = Identifier.withDefaultNamespace("textures/entity/skeleton/skeleton.png");
+        private static final ModelLayerLocation BODY = new ModelLayerLocation(DarkTorchMod.id("shrouded_skeleton"), "main");
+        private static final Identifier SKIN = DarkTorchMod.id("textures/entity/binah/shrouded_skeleton.png");
 
-        Skeleton(EntityRendererProvider.Context context) { super(context, ModelLayers.SKELETON, ModelLayers.SKELETON_ARMOR); }
+        Skeleton(EntityRendererProvider.Context context) { super(context, BODY, ModelLayers.SKELETON_ARMOR); }
 
-        @Override public Identifier getTextureLocation(SkeletonRenderState state) { return BONES; }
+        @Override public Identifier getTextureLocation(SkeletonRenderState state) { return SKIN; }
         @Override public SkeletonRenderState createRenderState() { return new SkeletonRenderState(); }
     }
 }
