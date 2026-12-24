@@ -3,7 +3,6 @@ package darktorch.abyss.mob;
 import darktorch.abyss.AbyssRules;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -17,7 +16,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -63,8 +61,10 @@ public class Twin extends Monster {
     /** Drawing a bow, raising a shield, lifting its hands. */
     private static final EntityDataAccessor<Boolean> BUSY = SynchedEntityData.defineId(Twin.class, EntityDataSerializers.BOOLEAN);
 
-    /** What the client is told when one begins to change places. */
-    private static final byte TRADES = 91;
+    /** Holding a ward over its twin. */
+    private static final EntityDataAccessor<Boolean> WARDS = SynchedEntityData.defineId(Twin.class, EntityDataSerializers.BOOLEAN);
+    /** What the client is told when one begins to change places, and when a ward is broken. */
+    private static final byte TRADES = 91, BREAKS = 92;
     /** How far into its movement each thing happens: the Dioscurus's sword, the Hound's jaws, a shield, a spear, a putto's fists, and the turn from stone. */
     private static final int SWORD = 8, JAWS = 6, SHIELD = 8, SPEAR = 7, FISTS = 6, TURN = 8;
 
@@ -78,8 +78,8 @@ public class Twin extends Monster {
     /** The first of the two: it takes the first turn, and does whatever only one of them does. */
     private boolean first = true;
     private int rest = 30, draw, broken, landing;
-    /** On the client, the ticks it last struck, began to change places, and began or stopped whatever it's busy with. */
-    public int struck = -1000, trades = -1000, busied = -1000, freed = -1000;
+    /** On the client, the ticks it last struck, began to change places, had its ward broken, and began or stopped whatever it's busy with. */
+    public int struck = -1000, trades = -1000, brokeAt = -1000, busied = -1000, freed = -1000;
     /** On the client, whether a putto is inside a wall, and the tick it went in or came out. */
     public boolean within;
     public int passed = -1000;
@@ -92,21 +92,11 @@ public class Twin extends Monster {
             setNoGravity(true);
             noPhysics = true;
         }
-        if (level instanceof ServerLevel) arm();
     }
 
     static AttributeSupplier.Builder attributes(Role r) {
         return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, r.health).add(Attributes.ARMOR, r.armour).add(Attributes.ATTACK_DAMAGE, r.damage).add(Attributes.MOVEMENT_SPEED, r.speed).add(Attributes.FOLLOW_RANGE, 32)
                 .add(Attributes.KNOCKBACK_RESISTANCE, r == Role.SHIELD ? 0.8 : 0.1).add(Attributes.STEP_HEIGHT, 1.1);
-    }
-
-    private void arm() {
-        ItemStack held = switch (role) {
-            case ACOLYTE -> new ItemStack(Items.BOW);
-            default -> ItemStack.EMPTY;
-        };
-        setItemSlot(EquipmentSlot.MAINHAND, held);
-        for (EquipmentSlot slot : EquipmentSlot.values()) setDropChance(slot, 0);
     }
 
     public void with(Twin twin) {
@@ -126,6 +116,10 @@ public class Twin extends Monster {
 
     public boolean busy() {
         return entityData.get(BUSY);
+    }
+
+    public boolean wards() {
+        return entityData.get(WARDS);
     }
 
     @Override
@@ -149,6 +143,7 @@ public class Twin extends Monster {
     public void handleEntityEvent(byte id) {
         if (id == Strike.EVENT) struck = tickCount;
         else if (id == TRADES) trades = tickCount;
+        else if (id == BREAKS) brokeAt = tickCount;
         else super.handleEntityEvent(id);
     }
 
@@ -157,6 +152,7 @@ public class Twin extends Monster {
         super.defineSynchedData(builder);
         builder.define(SAFE, false);
         builder.define(BUSY, false);
+        builder.define(WARDS, false);
     }
 
     @Override
@@ -193,7 +189,7 @@ public class Twin extends Monster {
             return;
         }
         getLookControl().setLookAt(target, 30, 30);
-        if (landing > 0 || busy() && (role == Role.HOUND || role == Role.HUNTER || role == Role.SPEAR)) {
+        if (landing > 0 || busy() && (role == Role.HOUND || role == Role.HUNTER || role == Role.ACOLYTE || role == Role.SPEAR)) {
             lookAt(target, 40, 40);
             setYBodyRot(getYRot());
         }
@@ -338,8 +334,9 @@ public class Twin extends Monster {
     private void ward(ServerLevel level, @Nullable Twin twin) {
         boolean warded = first && twin != null && twin.broken <= 0 && distanceToSqr(twin) < 400;
         entityData.set(SAFE, warded);
+        if (first || twin == null) entityData.set(WARDS, false);
+        if (first && twin != null) twin.entityData.set(WARDS, warded);
         if (!warded) return;
-        twin.entityData.set(BUSY, true);
         if (tickCount % 3 == 0) {
             Vec3 at = twin.getEyePosition().lerp(getBoundingBox().getCenter(), (tickCount % 30) / 30.0);
             level.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 1, 0, 0, 0, 0);
@@ -347,9 +344,9 @@ public class Twin extends Monster {
     }
 
     private void fangs(ServerLevel level, LivingEntity target) {
-        if (!first && twin() != null && broken <= 0) return;
-        if (rest > 0) {
+        if (rest > 0 || !first && twin() != null && broken <= 0) {
             entityData.set(BUSY, false);
+            draw = 0;
             return;
         }
         entityData.set(BUSY, true);
@@ -415,6 +412,9 @@ public class Twin extends Monster {
         if (source.getEntity() instanceof Twin || source.getEntity() instanceof Malach) return false;
         if (role == Role.HIEROPHANT && !first && broken <= 0 && source.getEntity() instanceof Player) {
             broken = BROKEN;
+            level.broadcastEntityEvent(this, BREAKS);
+            draw = 0;
+            rest = Math.max(rest, 20);
             playSound(SoundEvents.SHIELD_BREAK.value(), 1.2f, 1.2f);
         }
         if (safe()) {
