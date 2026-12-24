@@ -58,6 +58,8 @@ final class RelicGameTests {
         add(event, env, "balm_heals_five_hearts", RelicGameTests::balm);
         add(event, env, "talion_strikes_back", RelicGameTests::talion);
         add(event, env, "quality_of_mercy_spares_once", RelicGameTests::mercy);
+        add(event, env, "thunder_band_takes_the_shock", RelicGameTests::band);
+        add(event, env, "alicorn_clears_harm", RelicGameTests::alicorn);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, BiConsumer<GameTestHelper, ServerPlayer> body) {
@@ -217,6 +219,27 @@ final class RelicGameTests {
         p.hurtServer(p.level(), p.level().damageSources().generic(), 100);
         check(helper, p.isAlive() && p.getHealth() == 1, "the first killing blow should leave half a heart, health " + p.getHealth());
         check(helper, p.getPersistentData().getLongOr("darktorch_mercy_until", 0L) > p.level().getGameTime(), "and the mercy should be spent for ten minutes");
+    }
+
+    /** The Thunder Band: a bolt doesn't shock you, and a blow spends a charge as lightning on the next enemy. */
+    static void band(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.THUNDER_BAND.get());
+        darktorch.abyss.ChesedStorms.jolt(p.level(), p, 1);
+        check(helper, !p.hasEffect(darktorch.abyss.ChesedStorms.SHOCKED), "the band should take the Shock");
+        check(helper, darktorch.relic.ThunderBand.charges(p) == 3, "it should come with 3 charges");
+        Zombie a = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(1, 1, 2)), b = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(2, 1, 2));
+        float was = b.getHealth();
+        a.hurtServer(p.level(), p.damageSources().playerAttack(p), 2);
+        check(helper, darktorch.relic.ThunderBand.charges(p) == 2, "a blow should spend one, left " + darktorch.relic.ThunderBand.charges(p));
+        check(helper, b.getHealth() < was, "and the lightning should jump to the next zombie");
+    }
+
+    /** The Alicorn clears your own harm when used. */
+    static void alicorn(GameTestHelper helper, ServerPlayer p) {
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.POISON, 200));
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.SPEED, 200));
+        use(p, new ItemStack(Relics.ALICORN.get()));
+        check(helper, !p.hasEffect(MobEffects.POISON) && p.hasEffect(MobEffects.SPEED), "the Alicorn should clear poison and leave speed");
     }
 
     static void sandal(GameTestHelper helper, ServerPlayer p) {
