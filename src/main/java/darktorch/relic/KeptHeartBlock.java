@@ -134,7 +134,14 @@ public final class KeptHeartBlock extends BaseEntityBlock {
             UUID was = owner;
             owner = null;
             ServerPlayer o = level.getServer().getPlayerList().getPlayer(was);
-            if (!by.getUUID().equals(was) && o != null && held > 0) o.hurtServer(o.level(), o.damageSources().magic(), held);
+            if (!by.getUUID().equals(was) && o != null && held > 0) {
+                BreastplateItem.paying = true;
+                try {
+                    o.hurtServer(o.level(), o.damageSources().magic(), held);
+                } finally {
+                    BreastplateItem.paying = false;
+                }
+            }
             forget(level.getServer(), was);
         }
 

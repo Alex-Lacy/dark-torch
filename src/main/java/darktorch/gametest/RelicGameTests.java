@@ -69,6 +69,9 @@ final class RelicGameTests {
         add(event, env, "gauntlet_seals_and_restores", RelicGameTests::gauntlet);
         add(event, env, "soot_jar_shapes_spend_and_return", RelicGameTests::sootJar);
         add(event, env, "pareidolia_learns_a_desire", RelicGameTests::pareidolia);
+        add(event, env, "red_death_marks_and_bleeds", RelicGameTests::redDeath);
+        add(event, env, "breastplate_caps_a_blow_then_dulls", RelicGameTests::breastplate);
+        add(event, env, "clarent_wants_a_death", RelicGameTests::clarentWants);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, BiConsumer<GameTestHelper, ServerPlayer> body) {
@@ -392,6 +395,50 @@ final class RelicGameTests {
         z.hurtServer(p.level(), p.damageSources().playerAttack(p), 5);
         check(helper, was - z.getHealth() > 6, "at full boon a blow should be 40% harder, took " + (was - z.getHealth()));
         p.getPersistentData().remove("darktorch_pareidolia");
+    }
+
+    /** The Red Death: a hit marks the target, which can't mend and bleeds; the wearer can't mend either. */
+    static void redDeath(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.RED_DEATH.get());
+        Zombie z = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(1, 1, 3));
+        z.hurtServer(p.level(), p.damageSources().playerAttack(p), 2);
+        check(helper, darktorch.relic.RedDeath.marked(z), "a landed hit should mark the zombie");
+        float was = z.getHealth();
+        z.heal(1);
+        check(helper, z.getHealth() == was, "a marked zombie shouldn't mend");
+        darktorch.relic.RedDeath.bleed(p.level(), z);
+        check(helper, z.getHealth() < was, "and it should bleed");
+        p.setHealth(10);
+        p.heal(1);
+        check(helper, p.getHealth() == 10, "the wearer shouldn't mend by themselves");
+        p.heal(4);
+        check(helper, p.getHealth() == 14, "but an instant heal still works, health " + p.getHealth());
+    }
+
+    /** The Breastplate: a blow is capped at 4 hearts, then it is dull and caps nothing. */
+    static void breastplate(GameTestHelper helper, ServerPlayer p) {
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(Relics.BREASTPLATE_OF_JUDGMENT.get()));
+        p.getPersistentData().remove("darktorch_breastplate_dull");
+        p.setHealth(20);
+        p.hurtServer(p.level(), p.level().damageSources().generic(), 15);
+        check(helper, p.getHealth() == 12, "the blow should be capped at 4 hearts, health " + p.getHealth());
+        check(helper, darktorch.relic.BreastplateItem.dull(p), "and the plate should then be dull");
+        p.setHealth(20);
+        p.setInvulnerableTime(0);
+        p.hurtServer(p.level(), p.level().damageSources().generic(), 15);
+        check(helper, p.getHealth() < 12, "dull, it caps nothing, health " + p.getHealth());
+    }
+
+    /** Clarent names a death, and that death feeds it ten times over. */
+    static void clarentWants(GameTestHelper helper, ServerPlayer p) {
+        ItemStack sword = new ItemStack(Relics.CLARENT.get());
+        darktorch.relic.ClarentItem.feed(p, sword, 0);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, sword);
+        Zombie z = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(1, 1, 3));
+        darktorch.relic.ClarentItem.name(p, z);
+        z.hurtServer(p.level(), p.damageSources().playerAttack(p), 1000);
+        check(helper, darktorch.relic.ClarentItem.souls(p.getMainHandItem()) == 10, "the wanted death should give ten souls, souls " + darktorch.relic.ClarentItem.souls(p.getMainHandItem()));
+        check(helper, darktorch.relic.GauntletItem.mayChallenge(p, helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(2, 1, 3))), "the Gauntlet may be thrown at a zombie on open ground");
     }
 
     static void sandal(GameTestHelper helper, ServerPlayer p) {

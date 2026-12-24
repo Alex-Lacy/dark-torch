@@ -883,6 +883,15 @@ for k, v in (('wings', 'Wings'), ('shell', 'Shell'), ('hand', 'Hand'), ('cloud',
 relic('pareidolia', 'Pareidolia', 'Pick it up and it is gone from your hand. For your first 3 hours it learns what you want most: killing, gathering, hoarding, fleeing or exploring. Then it pays for that desire, more the longer you follow it, and itches at the rest. It leaves only when you die.', 'Two pits and a crack, and it is looking at you.')
 for k, v in (('killing', 'Killing.'), ('gathering', 'Gathering.'), ('hoarding', 'Hoarding.'), ('fleeing', 'Fleeing.'), ('exploring', 'Exploring.')):
     names[f'message.darktorch.pareidolia.{k}'] = v
+# abyss-relics.md section 30 and the Raven's Token: details PROVISIONAL until Balance confirms.
+relic('red_death', 'The Red Death', 'Every hit you land marks its target for 30 seconds: it cannot heal by itself, and it bleeds half a heart every 2 seconds for 6. While you wear it, you cannot heal by yourself either. Potions and the Balm still work.', 'And Darkness and Decay and the Red Death held illimitable dominion over all.')
+relic('breastplate_of_judgment', 'The Breastplate of Judgment', 'No single blow takes more than 4 hearts from you. After it stops one, it is dull for 20 seconds.', 'Twelve stones, one for each name, over the heart.')
+relic('ravens_token', "The Raven's Token", 'Carried, the ravens follow you and settle near you wherever you stop. Near you they clean the dead, and they leave what you drop alone.', 'Jet, carved into a bird that is watching you.')
+names['message.darktorch.clarent.wants'] = '"%s."'
+names['message.darktorch.clarent.given'] = '"Good."'
+names['message.darktorch.clarent.fed'] = '"More."'
+names['message.darktorch.clarent.refused'] = '"You will regret your mercy."'
+names['message.darktorch.clarent.lessened'] = '"Then I will sleep."'
 # The Kept Heart is set down; a placeholder caged heart until its art comes.
 names['block.darktorch.kept_heart'] = 'The Kept Heart'
 names['item.darktorch.kept_heart.does'] = 'Set it down and it takes one of your hearts. It drinks from everything that dies within 16 blocks, up to 20 hearts. On the same floor (within 256 blocks outside the Abyss), a blow that would kill you is paid from it if it holds enough. Broken by anyone else while it keeps your heart, all it holds lands on you. Break it yourself to take your heart back.'
@@ -907,7 +916,7 @@ write(RES / 'data/minecraft/tags/item/enchantable/trident.json', {'replace': Fal
 write(D / 'recipe/abyss/the_week.json', {'type': 'minecraft:crafting_shapeless', 'category': 'misc', 'result': {'id': NS + 'the_week'},
                                    'ingredients': [NS + r for r in ('ring_of_saturn', 'ring_of_jupiter', 'ring_of_mars', 'ring_of_the_sun', 'ring_of_venus', 'ring_of_mercury', 'ring_of_the_moon')]})
 
-SLOTS = {'head': ['hollow_crown', 'halo_of_flame', 'abyssal_halo'], 'face': ['mourners_veil'], 'eye': ['graeaes_eye'], 'necklace': ['quality_of_mercy'], 'back': ['divine_wings'], 'belt': ['saturns_hourglass', 'soot_jar'],
+SLOTS = {'head': ['hollow_crown', 'halo_of_flame', 'abyssal_halo'], 'face': ['mourners_veil', 'red_death'], 'eye': ['graeaes_eye'], 'necklace': ['quality_of_mercy'], 'back': ['divine_wings'], 'belt': ['saturns_hourglass', 'soot_jar'],
          'feet': ['empedocles_sandal'], 'bracelet': ['ariadnes_thread', 'thunder_band'], 'hands': [],
          'ring': ['ring_of_saturn', 'ring_of_jupiter', 'ring_of_mars', 'ring_of_the_sun', 'ring_of_venus', 'ring_of_mercury', 'ring_of_the_moon', 'the_week', 'ring_of_polycrates'],
          'charm': ['mothers_tear', 'heart_scarab', 'talion']}

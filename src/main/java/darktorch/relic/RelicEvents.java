@@ -56,6 +56,10 @@ final class RelicEvents {
         bus.addListener(KeptHeartBlock::died);
         bus.addListener(KeptHeartBlock::pay);
         bus.addListener(SootJarItem::hurt);
+        bus.addListener(net.neoforged.bus.api.EventPriority.HIGH, BreastplateItem::cap);
+        bus.addListener(RedDeath::hit);
+        bus.addListener(RedDeath::heal);
+        bus.addListener(RedDeath::tick);
         bus.addListener(PareidoliaItem::killed);
         bus.addListener(PareidoliaItem::mined);
         bus.addListener(PareidoliaItem::hurt);

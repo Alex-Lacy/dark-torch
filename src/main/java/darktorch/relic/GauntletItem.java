@@ -39,7 +39,9 @@ import org.jspecify.annotations.Nullable;
  * of you dies. Everything already inside stays inside. 10 minutes before it can be thrown again; a boss can't be
  * challenged.
  *
- * <p>Not built yet: the claims rule for Dominion land. Fluids that flow and fire that spreads inside aren't put back.
+ * <p>Claimed land: it can't be thrown where the fight itself would be refused ({@link #mayChallenge}). A claims mod that
+ * doesn't refuse attacks through NeoForge's events isn't seen; Dominion's own rule waits on AL's OK for Dominion code.
+ * Fluids that flow and fire that spreads inside aren't put back.
  *
  * <p>PROVISIONAL numbers, not yet confirmed by AL or Balance: 24 blocks, 90 seconds, 10 minutes, a 16-block throw.
  */
@@ -91,13 +93,24 @@ public final class GauntletItem extends RelicItem {
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (!(player instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
         LivingEntity foe = aimed(p);
-        if (foe == null || ClarentItem.great(foe) || foe instanceof Player other && !p.canHarmPlayer(other) || of(p) != null || of(foe) != null) {
+        if (foe == null || ClarentItem.great(foe) || !mayChallenge(p, foe) || of(p) != null || of(foe) != null) {
             p.sendSystemMessage(Component.translatable("message.darktorch.gauntlet_no"), true);
             return InteractionResult.FAIL;
         }
         challenge(p, foe);
         p.getCooldowns().addCooldown(p.getItemInHand(hand), LASTS + COOLDOWN);
         return InteractionResult.SUCCESS_SERVER;
+    }
+
+    /**
+     * Whether the thrower could already fight this foe where it stands. A player must be one they can harm, and the
+     * ground must be ground they may act on. The attack is asked of every mod through NeoForge's attack event, so a
+     * claims mod that forbids the fight there forbids the challenge too.
+     */
+    public static boolean mayChallenge(ServerPlayer p, LivingEntity foe) {
+        if (foe instanceof Player other && !p.canHarmPlayer(other)) return false;
+        if (!p.level().mayInteract(p, foe.blockPosition())) return false;
+        return !net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.AttackEntityEvent(p, foe)).isCanceled();
     }
 
     @Nullable

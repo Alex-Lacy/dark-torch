@@ -30,14 +30,21 @@ import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
  * someone its new holder killed, it keeps every soul; come by any other way, it is asleep at nothing. A real day without
  * a kill costs it a tenth of its souls.
  *
- * <p>Not built yet: the deaths it asks for (treason), and its voice beyond a few fixed lines.
+ * <p>It wants treason: every 20 minutes it is held, it names a death (the nearest boss, else the nearest crowned head,
+ * else the player who has stood longest beside its holder), and gives that holder 10 minutes. Given that death it gains
+ * ten times the souls; refused three times, it loses a stage. It never names a player its holder could not harm. It
+ * speaks in fixed lines, in the hotbar; speaking through Raziel's code is a later, optional step.
  *
  * <p>PROVISIONAL numbers, not yet confirmed by AL or Balance: 50 souls a player or boss, 100 and 1,000, +30%, 8 blocks,
- * a minute, a tenth a day.
+ * a minute, a tenth a day, a want every 20 minutes, 10 minutes to give it, 64 blocks to look, three refusals.
  */
 public final class ClarentItem extends RelicItem {
     public static final int STIRRING = 100, AWAKE = 1000, GREAT = 50, SWEEP = 8, SWEEP_EVERY = 1200;
     public static final float CROWNED = 1.3f;
+    public static final int WANT_EVERY = 24_000, WANT_FOR = 12_000, LOOK = 64, REFUSALS = 3;
+    static final String WANT = "darktorch_clarent_want", WANT_UNTIL = "darktorch_clarent_want_until", NEXT_WANT = "darktorch_clarent_next_want", REFUSED = "darktorch_clarent_refused";
+    /** How long each other player has stood beside each holder, in seconds. */
+    private static final java.util.Map<UUID, java.util.Map<UUID, Integer>> BESIDE = new java.util.HashMap<>();
     static final String SWEPT = "darktorch_clarent_swept";
 
     ClarentItem(Properties properties) {
@@ -85,6 +92,67 @@ public final class ClarentItem extends RelicItem {
             stack.set(Relics.SOULS.get(), souls);
             stack.set(Relics.HOLD.get(), new Hold(hold.holder(), hold.murderer(), hold.fed() + days * 86_400_000L));
         }
+        if (p.getMainHandItem() == stack || p.getOffhandItem() == stack) want(p, stack);
+    }
+
+    // ---- Treason ----
+
+    /** Once a second while held: count who stands beside, name a death when it's time, and count a refusal when it lapses. */
+    static void want(ServerPlayer p, ItemStack stack) {
+        ServerLevel level = p.level();
+        long now = level.getGameTime();
+        var beside = BESIDE.computeIfAbsent(p.getUUID(), u -> new java.util.HashMap<>());
+        for (ServerPlayer o : level.players()) if (o != p && o.distanceTo(p) <= 16) beside.merge(o.getUUID(), 1, Integer::sum);
+        var data = p.getPersistentData();
+        if (data.contains(WANT)) {
+            if (data.getLongOr(WANT_UNTIL, 0L) > now) return;
+            data.remove(WANT);
+            int refused = data.getIntOr(REFUSED, 0) + 1;
+            if (refused >= REFUSALS) {
+                refused = 0;
+                int souls = souls(stack);
+                stack.set(Relics.SOULS.get(), souls >= AWAKE ? STIRRING : 0);
+                say(p, "lessened");
+            } else say(p, "refused");
+            data.putInt(REFUSED, refused);
+            data.putLong(NEXT_WANT, now + WANT_EVERY);
+            return;
+        }
+        if (data.getLongOr(NEXT_WANT, 0L) == 0L) data.putLong(NEXT_WANT, now + WANT_EVERY);
+        if (data.getLongOr(NEXT_WANT, 0L) > now) return;
+        LivingEntity mark = choose(p, beside);
+        data.putLong(NEXT_WANT, now + WANT_EVERY);
+        if (mark == null) return;
+        name(p, mark);
+    }
+
+    /** Names a death and gives the holder 10 minutes. */
+    public static void name(ServerPlayer p, LivingEntity mark) {
+        p.getPersistentData().putString(WANT, mark.getUUID().toString());
+        p.getPersistentData().putLong(WANT_UNTIL, p.level().getGameTime() + WANT_FOR);
+        p.sendSystemMessage(Component.translatable("message.darktorch.clarent.wants", mark.getDisplayName()).withStyle(ChatFormatting.DARK_RED, ChatFormatting.ITALIC), true);
+        mark.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, 100, 0, false, false), p);
+    }
+
+    /** The floor's boss, else the nearest crowned head, else whoever has stood beside you longest. */
+    @org.jspecify.annotations.Nullable
+    static LivingEntity choose(ServerPlayer p, java.util.Map<UUID, Integer> beside) {
+        var near = p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(LOOK), e -> e != p && e.isAlive() && (!(e instanceof Player o) || p.canHarmPlayer(o)));
+        near.sort(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(p)));
+        for (LivingEntity e : near) if (great(e)) return e;
+        for (LivingEntity e : near) if (crowned(e)) return e;
+        UUID longest = null;
+        int most = 0;
+        for (var en : beside.entrySet()) if (en.getValue() > most) {
+            most = en.getValue();
+            longest = en.getKey();
+        }
+        if (longest != null && p.level().getPlayerByUUID(longest) instanceof ServerPlayer o && o.isAlive() && p.canHarmPlayer(o)) return o;
+        return null;
+    }
+
+    static void say(ServerPlayer p, String line) {
+        p.sendSystemMessage(Component.translatable("message.darktorch.clarent." + line).withStyle(ChatFormatting.DARK_RED, ChatFormatting.ITALIC), true);
     }
 
     /** Fed by each kill of its blade. */
@@ -93,7 +161,15 @@ public final class ClarentItem extends RelicItem {
         ItemStack stack = p.getMainHandItem();
         if (!stack.is(Relics.CLARENT.get())) return;
         LivingEntity dead = event.getEntity();
-        int was = souls(stack), now = was + (dead instanceof Player || great(dead) ? GREAT : 1);
+        int gain = dead instanceof Player || great(dead) ? GREAT : 1;
+        boolean wanted = dead.getUUID().toString().equals(p.getPersistentData().getStringOr(WANT, ""));
+        if (wanted) {
+            gain *= 10;
+            p.getPersistentData().remove(WANT);
+            p.getPersistentData().putInt(REFUSED, 0);
+            say(p, "given");
+        } else if (p.getRandom().nextInt(8) == 0) say(p, "fed");
+        int was = souls(stack), now = was + gain;
         feed(p, stack, now);
         if (stage(now) > stage(was)) {
             p.sendSystemMessage(Component.translatable("message.darktorch.clarent.stage." + stage(now)).withStyle(ChatFormatting.DARK_RED, ChatFormatting.ITALIC), true);
