@@ -44,6 +44,7 @@ public class DarkTorchMod {
         darktorch.darkness.SingularityEvents.register(NeoForge.EVENT_BUS);
         darktorch.endgame.SoilHarvest.register(NeoForge.EVENT_BUS);
         darktorch.gametest.DarkTorchGameTests.register(modBus);
+        darktorch.raziel.Raziel.register(modBus, container);
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {
