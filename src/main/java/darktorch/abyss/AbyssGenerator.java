@@ -475,11 +475,11 @@ public final class AbyssGenerator extends ChunkGenerator {
                 }
         }
 
-        /** The Queen of a bower, standing where she always is. */
-        void queen(long x, int y, long z, float yaw) {
+        /** Somebody who is always in the same place: the Queen of a bower, or the girl in the wheat. */
+        void someone(String who, long x, int y, long z, float yaw) {
             if (!inside(x, z)) return;
             CompoundTag tag = new CompoundTag();
-            tag.putString("id", DarkTorchMod.MODID + ":garden_queen");
+            tag.putString("id", DarkTorchMod.MODID + ":" + who);
             tag.store("Pos", net.minecraft.world.phys.Vec3.CODEC, new net.minecraft.world.phys.Vec3(x - vx + x0 + 0.5, y, z - vz + z0 + 0.5));
             tag.store("Rotation", net.minecraft.world.phys.Vec2.CODEC, new net.minecraft.world.phys.Vec2(yaw, 0));
             entity(tag);

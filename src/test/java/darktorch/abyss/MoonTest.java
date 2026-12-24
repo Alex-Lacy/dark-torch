@@ -77,4 +77,14 @@ class MoonTest {
         for (int k = 0; k < 400; k++) Moon.moonstone(k * 16, 1600, 77, Moon.BODY, 9L * Moon.CYCLE + 3L * Moon.PHASE);
         System.out.println("a section takes " + (System.nanoTime() - was) / 400 / 1000 + " microseconds");
     }
+
+    /** A vault's two doors are open together at the halves and at no other time, and never both shut on whoever's between them for long. */
+    @Test
+    void vaultsOpenAtTheHalf() {
+        for (int phase = 0; phase < 8; phase++) {
+            long now = (long) phase * Moon.PHASE + 100;
+            boolean open = !Moon.door(40, -70, now).solid() && !Moon.pit(40, -70, now).solid();
+            assertEquals(phase == 2 || phase == 6, open, "phase " + phase);
+        }
+    }
 }

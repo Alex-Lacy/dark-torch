@@ -708,7 +708,7 @@ final class NetzachSites {
         s.table(-3, 2, 4, Tables.CAMP_TABLE);
         s.set(0, 0, 0, block("polished_travertine"));
         s.set(0, 1, 0, block("vigil_lamp"));
-        s.b.queen(s.wx(0, -3), s.y + 1, s.wz(0, -3), s.face(S).toYRot());
+        s.b.someone("garden_queen", s.wx(0, -3), s.y + 1, s.wz(0, -3), s.face(S).toYRot());
     }
 
     // ---- The root's own foot ----

@@ -373,7 +373,7 @@ public final class AbyssMap {
     }
 
     static double flat(Island i) {
-        return court(i) ? 12 : flat(i.kind);
+        return vault(i) ? 11 : court(i) ? 12 : flat(i.kind);
     }
 
     static double flat(Kind kind) {
@@ -402,6 +402,12 @@ public final class AbyssMap {
             case DOUBT, DOUBT_CAMP, DOUBT_WOOD -> 6;
             default -> 0;
         };
+    }
+
+    /** Whether one of Yesod's plain islands has a vault on it, that opens at the half Moon. Never where the tide would be over it then. */
+    static boolean vault(Island i) {
+        double k = unit(i.hash, 270);
+        return i.kind == Kind.MOONROCK && k >= 0.72 && k < 0.88 && i.y > (Moon.LOW_TIDE + Moon.HIGH_TIDE) / 2 + 6;
     }
 
     /** The land of an island in one column: {top, bottom} (both inclusive), or null where there's none. */

@@ -32,6 +32,7 @@ public final class AbyssNet {
                 .playToClient(Bolt.TYPE, Bolt.CODEC, (payload, context) -> draw.accept(payload))
                 .playToClient(MoonSet.TYPE, MoonSet.CODEC, (payload, context) -> Yesod.setClient(payload.on()))
                 .playToClient(Lamps.TYPE, Lamps.CODEC, (payload, context) -> Yesod.setClientLamps(payload.lit().toArray(Yesod.Lamp[]::new)))
+                .playToClient(Taken.TYPE, Taken.CODEC, (payload, context) -> Lashes.mine = payload.lashes())
                 .playToClient(Dream.TYPE, Dream.CODEC, (payload, context) -> dream.accept(payload))
                 .playToClient(Blank.TYPE, Blank.CODEC, (payload, context) -> clientBlankUntil = payload.until());
     }
@@ -56,6 +57,21 @@ public final class AbyssNet {
         public Type<Lamps> type() {
             return TYPE;
         }
+    }
+
+    /** How many lashes this player has taken for Dulcinea. */
+    record Taken(int lashes) implements CustomPacketPayload {
+        static final Type<Taken> TYPE = new Type<>(DarkTorchMod.id("lashes"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Taken> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Taken::lashes, Taken::new);
+
+        @Override
+        public Type<Taken> type() {
+            return TYPE;
+        }
+    }
+
+    static void lashes(ServerPlayer p, int taken) {
+        if (p.connection.hasChannel(Taken.TYPE)) PacketDistributor.sendToPlayer(p, new Taken(taken));
     }
 
     /** A dream: which picture, and which gate it came through. */
@@ -147,6 +163,7 @@ public final class AbyssNet {
     static void login(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer p && p.connection.hasChannel(MapSeed.TYPE)) PacketDistributor.sendToPlayer(p, new MapSeed(AbyssMap.abyssSeed(p.level().getServer().overworld().getSeed())));
         if (event.getEntity() instanceof ServerPlayer p) {
+            lashes(p, Lashes.suit(p).lashes());
             blank(p, AbyssRules.blankUntil(p));
             moon(p);
         }

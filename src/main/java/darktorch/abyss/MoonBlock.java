@@ -31,7 +31,7 @@ import org.jspecify.annotations.Nullable;
  */
 public class MoonBlock extends Block {
     /** How it lies in its island: at the rim, in the body, or in a knot that is among the last to go. */
-    public static final IntegerProperty LIES = IntegerProperty.create("lies", Moon.RIM, Moon.KNOT);
+    public static final IntegerProperty LIES = IntegerProperty.create("lies", Moon.RIM, Moon.DOOR);
 
     private final boolean dark;
 
@@ -102,6 +102,7 @@ public class MoonBlock extends Block {
     /** The same, for a time and the lit dew lanterns already known. */
     public final State state(BlockState state, BlockPos pos, long time, Yesod.Lamp[] lamps) {
         if (dark) return state.getValue(Dark.WHOLE) ? Moon.pit(pos.getX(), pos.getZ(), time) : Moon.shadowstone(pos.getX(), pos.getY(), pos.getZ(), time);
+        if (state.getValue(LIES) == Moon.DOOR) return Moon.door(pos.getX(), pos.getZ(), time);
         State s = Moon.moonstone(pos.getX(), pos.getY(), pos.getZ(), state.getValue(LIES), time);
         if (s != State.SOLID) for (Yesod.Lamp l : lamps) if (l.holds(pos)) return l.until() - time < 100 && !s.solid() ? State.GOING : State.SOLID;
         return s;
@@ -142,6 +143,17 @@ public class MoonBlock extends Block {
     @Override
     protected float getShadeBrightness(BlockState state, BlockGetter level, BlockPos pos) {
         return solid(state, level, pos) ? 0.45f : 1;
+    }
+
+    /** What's about to go sheds dust, and hums if it's bright, or lets a falling note go if it's dark. */
+    @Override
+    public void animateTick(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, RandomSource random) {
+        if (!Yesod.here(level, pos) || state(state, level, pos) != State.GOING) return;
+        if (level.getBlockState(pos.below()).isAir()) for (int k = 0; k < 8; k++) level.addParticle(dark ? net.minecraft.core.particles.ParticleTypes.ASH : new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.FALLING_DUST, state), pos.getX() + random.nextDouble(), pos.getY() - 0.05, pos.getZ() + random.nextDouble(), 0, 0, 0);
+        if (random.nextInt(28) != 0) return;
+        float left = Math.clamp((Moon.left(Yesod.time(level)) + 60) / (float) Moon.TURNING, 0, 1);
+        if (dark) level.playLocalSound(pos, net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, net.minecraft.sounds.SoundSource.BLOCKS, 1, 0.5f + left * 0.7f, false);
+        else level.playLocalSound(pos, net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_RESONATE, net.minecraft.sounds.SoundSource.BLOCKS, 0.8f, 0.5f, false);
     }
 
     /** A face is hidden by stone that's there, and by a neighbour that is as gone as it is. */

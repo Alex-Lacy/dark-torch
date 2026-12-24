@@ -2,7 +2,9 @@ package darktorch.gametest;
 
 import darktorch.DarkTorchMod;
 import darktorch.abyss.AbyssBlocks;
+import darktorch.abyss.Lashes;
 import darktorch.abyss.MoonBlock;
+import darktorch.abyss.mob.Dulcinea;
 import darktorch.abyss.mob.YesodMobs;
 import java.util.List;
 import java.util.function.Consumer;
@@ -43,6 +45,7 @@ final class YesodGameTests {
         add(event, env, "broken_shell_has_a_crab_in_it", YesodGameTests::broken);
         add(event, env, "dew_is_scraped_off_with_a_bottle", YesodGameTests::dew);
         add(event, env, "mare_gives_back_what_it_took", YesodGameTests::mare);
+        add(event, env, "dulcinea_borrows_and_pays_back", YesodGameTests::dulcinea);
         add(event, env, "moonstone_is_ordinary_elsewhere", YesodGameTests::elsewhere);
     }
 
@@ -67,6 +70,31 @@ final class YesodGameTests {
 
     private static List<YesodMobs.Crab> crabs(GameTestHelper helper) {
         return helper.getLevel().getEntitiesOfClass(YesodMobs.Crab.class, helper.getBounds().inflate(4));
+    }
+
+    /** Six obols against an apron, once. Nothing back until the last lash, and then all of it, once. */
+    private static void dulcinea(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        Dulcinea d = helper.spawn(YesodMobs.DULCINEA.get(), new BlockPos(1, 1, 1));
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AbyssBlocks.OBOL.get(), 5));
+        Lashes.asked(p, d);
+        check(helper, has(p, AbyssBlocks.OBOL.get()) == 5 && has(p, AbyssBlocks.APRON.get()) == 0, "five obols aren't six");
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AbyssBlocks.OBOL.get(), 14));
+        for (int k = 0; k < 2; k++) Lashes.asked(p, d);
+        check(helper, has(p, AbyssBlocks.OBOL.get()) == 8 && has(p, AbyssBlocks.APRON.get()) == 1, "she should have six obols and I her apron, not " + has(p, AbyssBlocks.OBOL.get()) + " and " + has(p, AbyssBlocks.APRON.get()));
+        // One huge blow is only worth so much.
+        Lashes.take(p, 1000);
+        Lashes.asked(p, d);
+        check(helper, has(p, AbyssBlocks.DULCINEAS_FAVOUR.get()) == 0, "one blow shouldn't free her");
+        for (int k = 0; k < Lashes.ALL / Lashes.WORTH; k++) Lashes.take(p, 1);
+        for (int k = 0; k < 2; k++) Lashes.asked(p, d);
+        check(helper, has(p, AbyssBlocks.OBOL.get()) == 14 && has(p, AbyssBlocks.APRON.get()) == 0 && has(p, AbyssBlocks.DULCINEAS_FAVOUR.get()) == 1, "she should have paid me back, once");
+        p.discard();
+        helper.succeed();
+    }
+
+    private static int has(ServerPlayer p, net.minecraft.world.item.Item what) {
+        return p.getInventory().countItem(what);
     }
 
     /** Only the test's own chunk is sure to be ticking, so whatever is long goes the way that stays inside it. */

@@ -260,6 +260,7 @@ final class YesodSites {
             s.set(x, 0, z, block("violet_silt"));
             if (Math.floorMod(z, 5) != 0 && s.roll(x, z, 240) < 0.86) s.set(x, 1, z, block("moon_wheat"));
         }
+        s.b.someone("dulcinea", s.wx(1, 0), s.y + 1, s.wz(1, 0), s.face(S).toYRot());
         mill(s, -6, -5, 0);
         if (s.roll(0, 0, 241) < 0.75) mill(s, 7, 4, 1);
     }
@@ -414,7 +415,8 @@ final class YesodSites {
 
     private static void plain(Site s) {
         double k = AbyssMap.unit(s.i.hash(), 270);
-        if (k < 0.3) colony(s, 0);
+        if (AbyssMap.vault(s.i)) vault(s);
+        else if (k < 0.3) colony(s, 0);
         else if (k < 0.5) {
             // A ring of standing stones, each with the crescent cut in it.
             int n = 7;
@@ -432,6 +434,34 @@ final class YesodSites {
                 if (at.isAir()) s.set(x, up + 1, z, (s.roll(j, 3, 272) < 0.4 ? Blocks.AMETHYST_CLUSTER : s.roll(j, 3, 272) < 0.7 ? Blocks.LARGE_AMETHYST_BUD : Blocks.AMETHYST_BLOCK).defaultBlockState());
             }
         }
+    }
+
+    /** Two doors, one behind the other: moonstone, shut while the Moon is bright, and shadowstone, shut while it's dark. Only at the half are both open. */
+    private static void vault(Site s) {
+        BlockState sealed = AbyssBlocks.SEALED_VIOLET_ROCK.get().defaultBlockState(), moon = AbyssBlocks.MOONSTONE.get().defaultBlockState().setValue(MoonBlock.LIES, Moon.DOOR), dark = AbyssBlocks.SHADOWSTONE.get().defaultBlockState().setValue(MoonBlock.Dark.WHOLE, true);
+        for (int x = -5; x <= 5; x++) for (int z = -5; z <= 9; z++) {
+            boolean room = Math.abs(x) <= 2 && z >= -2 && z <= 2, way = Math.abs(x) <= 1 && z > 2 && z <= 7;
+            for (int y = -1; y <= 6; y++) {
+                boolean skin = Math.abs(x) == 4 || z == -4 || z == 7 || y == 5, body = Math.abs(x) <= 4 && z >= -4 && z <= 7;
+                if (y == 0) s.set(x, y, z, Math.abs(x) == 5 || z == -5 || z == 9 ? block("violet_bricks") : room || way ? block("polished_violet_rock") : sealed);
+                else if (y < 0) s.set(x, y, z, sealed);
+                else if (!body || y == 6) s.set(x, y, z, y == 6 && body && (Math.abs(x) == 4 || z == -4 || z == 7) && (x + z & 1) == 0 ? block("violet_brick_slab") : AIR);
+                else if (way && y <= 3) s.set(x, y, z, z == 6 ? moon : z == 4 ? dark : AIR);
+                else if (room && y <= 4) s.set(x, y, z, AIR);
+                else s.set(x, y, z, !skin ? sealed : y == 4 && Math.floorMod(x + z, 3) == 0 ? block("crescent_violet_rock") : sealed);
+            }
+        }
+        // Buttresses, and the half Moon rising out of the roof.
+        for (int z : new int[] {-4, 0, 3, 7}) for (int side = -5; side <= 5; side += 10) for (int y = 1; y <= 5; y++) s.set(side, y, z, y == 5 ? block("violet_brick_slab") : block("violet_bricks"));
+        for (int x = -3; x <= 3; x += 6) for (int y = 1; y <= 4; y++) s.set(x, y, -5, y == 4 ? block("violet_brick_slab") : block("violet_bricks"));
+        for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) for (int y = 0; y <= 3; y++) if (Math.sqrt(x * x + z * z + y * y) < 3.4) s.set(x, 6 + y, z, block(z < 0 ? "polished_violet_rock" : "whitewash"));
+        // Beside the way in, the hours it opens: a dial stopped at each of the halves.
+        for (int side = -1; side <= 1; side += 2) {
+            s.set(side * 3, 1, 8, AbyssBlocks.MOON_DIAL.get().defaultBlockState().setValue(MoonDialBlock.PHASE, side < 0 ? 2 : 6));
+            s.set(side * 2, 1, -2, block("ivory"));
+            s.set(side * 2, 2, -2, Blocks.CANDLE.defaultBlockState().setValue(net.minecraft.world.level.block.CandleBlock.LIT, true));
+        }
+        s.chest(0, 1, -2, S, "yesod_vault");
     }
 
     /** Hermit crabs, drawn into their stones and level with the ground. */

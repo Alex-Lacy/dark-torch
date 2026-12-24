@@ -68,6 +68,8 @@ public final class YesodMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<Mare>> MARE = type("mare", Mare::new, MobCategory.MONSTER, 1.1f, 2.6f, 2.3f);
     public static final DeferredHolder<EntityType<?>, EntityType<Pale>> ENDERMAN = type("pale_enderman", Pale::new, MobCategory.MONSTER, 0.6f, 2.9f, 2.55f);
 
+    public static final DeferredHolder<EntityType<?>, EntityType<Dulcinea>> DULCINEA = type("dulcinea", Dulcinea::new, MobCategory.MISC, 0.7f, 1.95f, 1.7f);
+
     static {
         for (var t : List.of(CRAB, HARE, SELENITE, EEL, MARE, ENDERMAN)) AbyssBlocks.addToTab(AbyssBlocks.ITEMS.registerItem(t.getId().getPath() + "_spawn_egg", SpawnEggItem::new, p -> p.spawnEgg(t.get())));
     }
@@ -90,6 +92,7 @@ public final class YesodMobs {
         event.put(SELENITE.get(), Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 36).add(Attributes.ATTACK_DAMAGE, 9).add(Attributes.ARMOR, 8).add(Attributes.MOVEMENT_SPEED, 0.25).add(Attributes.STEP_HEIGHT, 1.2).add(Attributes.FOLLOW_RANGE, 36).add(Attributes.KNOCKBACK_RESISTANCE, 0.5).build());
         event.put(EEL.get(), Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 14).add(Attributes.ATTACK_DAMAGE, 3).build());
         event.put(MARE.get(), Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 26).add(Attributes.ATTACK_DAMAGE, 4).add(Attributes.MOVEMENT_SPEED, 0.33).add(Attributes.STEP_HEIGHT, 1).build());
+        event.put(DULCINEA.get(), Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 20).add(Attributes.KNOCKBACK_RESISTANCE, 1).build());
         event.put(ENDERMAN.get(), Enderman.createAttributes().add(Attributes.MAX_HEALTH, 46).build());
     }
 
@@ -571,14 +574,52 @@ public final class YesodMobs {
         /** How far its mouth is in front of the middle of it, and how long after it opens that it shuts. */
         private static final double MOUTH = 1.6;
         private static final int BITES = 7;
-        private int alone, bit, opening;
-        /** On the client, the tick it last struck. */
-        public int struck = -1000;
+        private int alone, bit, opening, leaping;
+        /** How long a leap takes to come to where someone will be, and how fast it falls back. */
+        private static final int LEAP = 14;
+        private static final double FALLS = 0.05;
+        private static final byte LEAPS = 91;
+        /** On the client, the ticks it last struck and leapt. */
+        public int struck = -1000, leapt = -1000;
 
         @Override
         public void handleEntityEvent(byte id) {
             if (id == Strike.EVENT) struck = tickCount;
+            else if (id == LEAPS) leapt = tickCount;
             else super.handleEntityEvent(id);
+        }
+
+        /** Out of the water at someone going low over it. */
+        private boolean leaps(ServerLevel level, Player prey) {
+            double over = prey.getY() - top();
+            if (leaping > 0 || bit > 0 || over < 0 || over > 8 || prey.onGround() || getY() < top() - 4) return false;
+            Vec3 v = prey.getBoundingBox().getCenter().add(prey.getKnownMovement().scale(LEAP)).subtract(position()).scale(1.0 / LEAP).add(0, FALLS * LEAP / 2, 0);
+            if (v.lengthSqr() > 1.44) return false;
+            setDeltaMovement(v);
+            leaping = 60;
+            level.broadcastEntityEvent(this, LEAPS);
+            playSound(SoundEvents.DOLPHIN_JUMP, 1.5f, 0.6f);
+            level.sendParticles(ParticleTypes.CLOUD, getX(), top() + 1, getZ(), 14, 0.5, 0.1, 0.5, 0.05);
+            return true;
+        }
+
+        private void inTheAir(ServerLevel level, @Nullable Player prey) {
+            setDeltaMovement(getDeltaMovement().add(0, -FALLS, 0));
+            if (bit == 0 && prey != null && reaches(prey, 1.2)) {
+                bit = 50;
+                playSound(SoundEvents.PHANTOM_BITE, 1, 0.7f);
+                prey.hurtServer(level, level.damageSources().mobAttack(this), (float) getAttributeValue(Attributes.ATTACK_DAMAGE) * 2);
+            }
+            if (--leaping == 0 || getY() < top() - 1 && getDeltaMovement().y < 0) {
+                leaping = 0;
+                bit = Math.max(bit, 40);
+            }
+        }
+
+        private void point(Vec3 v) {
+            setYRot((float) (Mth.atan2(v.z, v.x) * Mth.RAD_TO_DEG) - 90);
+            setXRot((float) -(Mth.atan2(v.y, v.horizontalDistance()) * Mth.RAD_TO_DEG));
+            yBodyRot = yHeadRot = getYRot();
         }
 
         /** Whether that's within so far of its mouth. */
@@ -603,6 +644,11 @@ public final class YesodMobs {
         protected void customServerAiStep(ServerLevel level) {
             super.customServerAiStep(level);
             Player prey = level.getNearestPlayer(this, 40);
+            if (leaping > 0 || prey != null && AbyssRules.canHurt(prey) && Yesod.here(level, blockPosition()) && leaps(level, prey)) {
+                inTheAir(level, prey);
+                point(getDeltaMovement());
+                return;
+            }
             boolean on = prey != null && AbyssRules.canHurt(prey) && (Yesod.under(prey) > 0 || !Yesod.here(level, blockPosition()));
             if (!on && ++alone > 300 && Yesod.here(level, blockPosition())) {
                 discard();
@@ -629,9 +675,7 @@ public final class YesodMobs {
             to = new Vec3(to.x, Math.min(to.y, top()), to.z);
             Vec3 v = getDeltaMovement().scale(0.86).add(to.subtract(position()).normalize().scale(0.055));
             setDeltaMovement(v);
-            setYRot((float) (Mth.atan2(v.z, v.x) * Mth.RAD_TO_DEG) - 90);
-            setXRot((float) -(Mth.atan2(v.y, v.horizontalDistance()) * Mth.RAD_TO_DEG));
-            yBodyRot = yHeadRot = getYRot();
+            point(v);
         }
 
         @Override

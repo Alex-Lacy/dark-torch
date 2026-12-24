@@ -21,6 +21,37 @@ def bottle():
     im.save(TEX / 'item/abyss/moondew.png')
 
 
+def apron():
+    """Folded once over a string: unbleached linen, with a darned pocket."""
+    im = Image.new('RGBA', (16, 16))
+    edge, cloth = (92, 72, 58), [(176, 152, 120), (200, 178, 144), (220, 202, 170)]
+    for y in range(3, 15):
+        a, b = (5, 10) if y < 6 else (3, 12) if y < 13 else (4, 11)
+        for x in range(a, b + 1):
+            rim = x in (a, b) or y in (3, 14)
+            fold = (x + y // 5) % 4 == 0
+            c = edge if rim else cloth[0 if fold else 2 if (x + y // 5) % 4 == 2 else 1]
+            im.putpixel((x, y), c + (255,))
+    for x, y in ((6, 9), (7, 9), (8, 9), (9, 9), (6, 10), (9, 10), (6, 11), (9, 11), (7, 12), (8, 12)):
+        im.putpixel((x, y), (112, 74, 92, 255))
+    for x, y in ((4, 2), (5, 1), (6, 1), (9, 1), (10, 1), (11, 2), (2, 6), (1, 7), (1, 8), (13, 6), (14, 7), (14, 8)):
+        im.putpixel((x, y), (134, 98, 82, 255))
+    im.save(TEX / 'item/abyss/country_apron.png')
+
+
+def favour():
+    """A ribbon tied in a bow, as a knight wore one, with the Moon's light in it."""
+    im = Image.new('RGBA', (16, 16))
+    art = ['................', '..dd......dd....', '.dmmd....dmmd...', '.dllmd..dmllmd..', '.dlwlmddmlwlld..', '.dmllmkkmllmd...', '..dmmkwlkmmd....', '...ddklmkdd.....', '....dmkkmd......', '....dlmdlmd.....', '...dmld.dlmd....',
+           '...dlmd..dlmd...', '..dmld...dmlmd..', '..dlmd....dlwd..', '..dwd......dd...', '...d............']
+    hue = {'d': (66, 70, 128), 'm': (136, 148, 214), 'l': (190, 202, 248), 'w': (244, 248, 255), 'k': (92, 98, 166)}
+    for y, row in enumerate(art):
+        for x, k in enumerate(row):
+            if k in hue:
+                im.putpixel((x, y), hue[k] + (255,))
+    im.save(TEX / 'item/abyss/dulcineas_favour.png')
+
+
 def lantern(lit):
     r = random.Random(8)
     im = Image.new('RGBA', (16, 16))
@@ -39,5 +70,7 @@ def lantern(lit):
 
 
 bottle()
+apron()
+favour()
 lantern(False)
 lantern(True)

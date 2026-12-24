@@ -42,6 +42,8 @@ public final class Moon {
 
     /** How a piece of moonstone lies in its island: near the edge it's the first to go, and a knot is the last. */
     public static final int RIM = 0, BODY = 1, KNOT = 2;
+    /** Not part of the ground at all: a door, which comes and goes in one piece. */
+    public static final int DOOR = 3;
     private static final double[] LEAN = {-1.6, 0, 3.1};
 
     /** The phase at a time by the Moon's clock, 0 (full) to 7. */
@@ -201,6 +203,11 @@ public final class Moon {
     public static boolean changes(long time, int cx, int cz) {
         int since = PHASE - left(time);
         return since >= PHASE - TURNING * 2 && moments(time, cx, cz).contains(since);
+    }
+
+    /** A door of moonstone is shut round the full Moon and open from the one half to the other. One of shadowstone, which goes as the Pit does, is open only outside that, and at the halves. */
+    public static State door(int x, int z, long time) {
+        return state(1.5, time, x, z, 0);
     }
 
     /** The Pit is all there or not at all: through both crescents and the new Moon between them. */
