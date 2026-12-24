@@ -32,18 +32,25 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent;
 
-/** Relics on the body, for everyone to see: the Hollow Crown, the Mourner's Veil, halos and wings, and the eyes the Blind Eye grows. */
+/** Relics on the body, for everyone to see: the Hollow Crown, the Mourner's Veil, the Sandal, the Thread, the Graeae's Eye, the Tear, the scarabs, halos and wings, and the eyes the Blind Eye grows. */
 public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidModel<S>> extends RenderLayer<S, M> {
     private static final ModelLayerLocation CROWN = new ModelLayerLocation(DarkTorchMod.id("hollow_crown"), "main"), VEIL = new ModelLayerLocation(DarkTorchMod.id("mourners_veil"), "main");
+    /** The worn looks added after AL's review of 24 December (placeholder textures from tools/draw_worn_relics.py). */
+    private static final ModelLayerLocation SANDAL = new ModelLayerLocation(DarkTorchMod.id("empedocles_sandal"), "main"), THREAD = new ModelLayerLocation(DarkTorchMod.id("ariadnes_thread"), "main"),
+            GRAEAE = new ModelLayerLocation(DarkTorchMod.id("graeaes_eye"), "main"), TEAR = new ModelLayerLocation(DarkTorchMod.id("mothers_tear"), "main"),
+            SCARAB = new ModelLayerLocation(DarkTorchMod.id("heart_scarab"), "main"), SCARABS = new ModelLayerLocation(DarkTorchMod.id("heart_scarabs"), "main");
     private static final ContextKey<List<Item>> WORN = new ContextKey<>(DarkTorchMod.id("worn_relics"));
     private static final ContextKey<Integer> EYES = new ContextKey<>(DarkTorchMod.id("blind_eyes"));
 
     private final ModelPart crown, veil;
+    /** The Sandal, the Thread, the Graeae's Eye, the Tear, one scarab and two. */
+    private final ModelPart[] more;
 
-    private WornRelics(RenderLayerParent<S, M> parent, ModelPart crown, ModelPart veil) {
+    private WornRelics(RenderLayerParent<S, M> parent, ModelPart crown, ModelPart veil, ModelPart[] more) {
         super(parent);
         this.crown = crown;
         this.veil = veil;
+        this.more = more;
     }
 
     @EventBusSubscriber(modid = DarkTorchMod.MODID, value = Dist.CLIENT)
@@ -54,14 +61,25 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
         public static void shapes(EntityRenderersEvent.RegisterLayerDefinitions event) {
             event.registerLayerDefinition(CROWN, WornRelics::crownShape);
             event.registerLayerDefinition(VEIL, WornRelics::veilShape);
+            event.registerLayerDefinition(SANDAL, () -> shape("sandal", c -> c.addBox(-2.3f, 11.4f, -2.7f, 4.6f, 0.6f, 5f)
+                    .addBox(-2, 9.6f, -2, 4, 0.5f, 4, new CubeDeformation(0.3f)).addBox(-2, 7.8f, -2, 4, 0.4f, 4, new CubeDeformation(0.3f))));
+            event.registerLayerDefinition(THREAD, () -> shape("thread", c -> c.addBox(-1, 7.6f, -2, 4, 0.4f, 4, new CubeDeformation(0.25f))
+                    .addBox(-1, 8.4f, -2, 4, 0.4f, 4, new CubeDeformation(0.28f))));
+            event.registerLayerDefinition(GRAEAE, () -> shape("eye", c -> c.addBox(-3.3f, -4.5f, -4.12f, 2.4f, 1.8f, 0.1f)));
+            event.registerLayerDefinition(TEAR, () -> shape("tear", c -> c.addBox(-4, 0, -2, 8, 0.4f, 4, new CubeDeformation(0.12f))
+                    .addBox(-0.7f, 1.2f, -2.6f, 1.4f, 2, 0.6f)));
+            event.registerLayerDefinition(SCARAB, () -> shape("scarab", c -> c.addBox(1, 2, -2.6f, 1.6f, 2.2f, 0.6f)));
+            event.registerLayerDefinition(SCARABS, () -> shape("scarab", c -> c.addBox(0.6f, 2, -2.6f, 1.6f, 2.2f, 0.6f).addBox(2.5f, 2, -2.6f, 1.6f, 2.2f, 0.6f)));
         }
 
         @SubscribeEvent
         public static void layers(EntityRenderersEvent.AddLayers event) {
             ModelPart crown = event.getContext().bakeLayer(CROWN), veil = event.getContext().bakeLayer(VEIL);
+            ModelPart[] more = {event.getContext().bakeLayer(SANDAL), event.getContext().bakeLayer(THREAD), event.getContext().bakeLayer(GRAEAE),
+                    event.getContext().bakeLayer(TEAR), event.getContext().bakeLayer(SCARAB), event.getContext().bakeLayer(SCARABS)};
             for (var skin : event.getSkins()) {
                 net.minecraft.client.renderer.entity.player.AvatarRenderer<net.minecraft.client.player.AbstractClientPlayer> player = event.getPlayerRenderer(skin);
-                if (player != null) player.addLayer(new WornRelics<>(player, crown, veil));
+                if (player != null) player.addLayer(new WornRelics<>(player, crown, veil, more));
             }
         }
 
@@ -96,6 +114,13 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
         return LayerDefinition.create(mesh, 32, 16);
     }
 
+    /** One small shape, from boxes in the coordinates of the body part it's drawn on. */
+    private static LayerDefinition shape(String name, java.util.function.UnaryOperator<CubeListBuilder> boxes) {
+        MeshDefinition mesh = new MeshDefinition();
+        mesh.getRoot().addOrReplaceChild(name, boxes.apply(CubeListBuilder.create().texOffs(0, 0)), PartPose.ZERO);
+        return LayerDefinition.create(mesh, 16, 16);
+    }
+
     /** A black veil: over the brow, down the face to the breast, and a little way round the sides. */
     private static LayerDefinition veilShape() {
         MeshDefinition mesh = new MeshDefinition();
@@ -116,6 +141,14 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
         List<Item> worn = s.getRenderDataOrDefault(WORN, List.of());
         if (worn.contains(Relics.HOLLOW_CROWN.get())) onHead(pose, collector, model, crown, "hollow_crown", light);
         if (worn.contains(Relics.MOURNERS_VEIL.get())) onHead(pose, collector, model, veil, "mourners_veil", light);
+        // One bronze sandal, on the right foot only; the Thread twice round the left wrist (the hand it's drawn from);
+        // one of the eyes put out for the Graeae's; the Tear at the throat; scarabs over the heart.
+        if (worn.contains(Relics.EMPEDOCLES_SANDAL.get())) on(pose, collector, model.rightLeg, more[0], "empedocles_sandal", light);
+        if (worn.contains(Relics.ARIADNES_THREAD.get())) on(pose, collector, model.leftArm, more[1], "ariadnes_thread", light);
+        if (worn.contains(Relics.GRAEAES_EYE.get())) on(pose, collector, model.head, more[2], "graeaes_eye", light);
+        if (worn.contains(Relics.MOTHERS_TEAR.get())) on(pose, collector, model.body, more[3], "mothers_tear", light);
+        long scarabs = worn.stream().filter(i -> i == Relics.HEART_SCARAB.get()).count();
+        if (scarabs > 0) on(pose, collector, model.body, more[scarabs > 1 ? 5 : 4], "heart_scarab", light);
         if (worn.contains(Endgame.HALO_OF_FLAME.get())) WornGear.halo(pose, collector, model, s, false);
         else if (worn.contains(Endgame.ABYSSAL_HALO.get())) WornGear.halo(pose, collector, model, s, true);
         if (worn.contains(Endgame.DIVINE_WINGS.get())) WornGear.wings(pose, collector, model, s);
@@ -132,6 +165,13 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
             OpenEye.submit(collector.order(2), pose, spot.size / 16, s.ageInTicks, i * 37L, light);
             pose.popPose();
         }
+    }
+
+    private static void on(PoseStack pose, SubmitNodeCollector collector, ModelPart body, ModelPart part, String name, int light) {
+        pose.pushPose();
+        body.translateAndRotate(pose);
+        collector.order(1).submitModelPart(part, pose, RenderTypes.entityCutout(DarkTorchMod.id("textures/entity/relic/" + name + ".png")), light, OverlayTexture.NO_OVERLAY, null);
+        pose.popPose();
     }
 
     private static void onHead(PoseStack pose, SubmitNodeCollector collector, HumanoidModel<?> model, ModelPart part, String name, int light) {
