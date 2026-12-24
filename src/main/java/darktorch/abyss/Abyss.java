@@ -78,6 +78,7 @@ public final class Abyss {
         gameBus.addListener(Netzach::tick);
         gameBus.addListener(Yesod::tick);
         gameBus.addListener(Yesod::held);
+        gameBus.addListener(Lashes::hurt);
         gameBus.addListener(Yesod::placed);
         gameBus.addListener(Netzach::held);
         gameBus.addListener(Netzach::grows);
@@ -254,6 +255,7 @@ public final class Abyss {
                         .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(AbyssPlaces.NAMES, b))
                         .executes(c -> go(c.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "place")))))
                 .then(Commands.literal("moon").then(Commands.argument("phase", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0, 7.999)).executes(c -> Yesod.moon(c.getSource(), com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(c, "phase")))))
+                .then(Commands.literal("lashes").then(Commands.argument("taken", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, Lashes.ALL)).executes(c -> Lashes.set(c.getSource(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "taken")))))
                 .then(Commands.literal("leave").executes(c -> {
                     AbyssRules.leave(c.getSource().getPlayerOrException());
                     return 1;

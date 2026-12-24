@@ -125,6 +125,7 @@ public final class Yesod {
         THREADS.clear();
         MARES.clear();
         DREAMT.clear();
+        Lashes.clear();
     }
 
     /** Sets the Moon on to a phase, for whoever is testing: 0 is full, 4 new, and 1.5 halfway through the second. */
@@ -164,6 +165,7 @@ public final class Yesod {
             darktorch.abyss.mob.AbyssSpawner.tick(level, AbyssLight.map(level), p);
             if (was >= 0 && was != phase) wake(level, p);
             drowning(level, p);
+            if ((now + p.getId()) % 40 == 0) skimming(level, p);
             thread(level, p, now);
             if (phase == Moon.NEW && (now + p.getId()) % 300 == 0) phantoms(level, p);
         }
@@ -315,6 +317,16 @@ public final class Yesod {
             level.playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.RAVAGER_ROAR, net.minecraft.sounds.SoundSource.HOSTILE, 4, 0.4f);
             p.hurtServer(level, new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(LEVIATHAN)), 1000);
         }
+    }
+
+    /** Whoever goes low over the tide on wings has eels come up under where they're going. */
+    private static void skimming(ServerLevel level, ServerPlayer p) {
+        double over = p.getY() - Moon.tide(time(level));
+        if (!p.isFallFlying() || over < 0 || over > 8 || !AbyssRules.canHurt(p) || level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return;
+        if (level.getRandom().nextInt(3) != 0 || level.getEntitiesOfClass(YesodMobs.Eel.class, p.getBoundingBox().inflate(48)).size() >= 3) return;
+        Vec3 ahead = p.position().add(p.getKnownMovement().scale(30));
+        BlockPos at = BlockPos.containing(ahead.x, Moon.tide(time(level)) - 3, ahead.z);
+        if (AbyssRules.ready(level, at) && level.isEmptyBlock(at)) YesodMobs.EEL.get().spawn(level, at, net.minecraft.world.entity.EntitySpawnReason.EVENT);
     }
 
     // ---- The tide ----

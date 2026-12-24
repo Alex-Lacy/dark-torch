@@ -4,7 +4,11 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import darktorch.DarkTorchMod;
 import darktorch.abyss.AbyssNet;
+import darktorch.abyss.Lashes;
+import darktorch.abyss.mob.Dulcinea;
 import darktorch.abyss.mob.YesodMobs;
+import darktorch.client.DulcineaAnimations;
+import darktorch.client.DulcineaModel;
 import darktorch.client.HermitCrabAnimations;
 import darktorch.client.HermitCrabModel;
 import darktorch.client.MareAnimations;
@@ -21,11 +25,15 @@ import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EndermanRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.EndermanRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
@@ -41,7 +49,7 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 public final class YesodRenderers {
     private YesodRenderers() {}
 
-    private static final ModelLayerLocation CRAB = layer("hermit_crab"), HARE = layer("moon_hare"), SELENITE = layer("selenite"), EEL = layer("tide_eel"), MARE = layer("mare");
+    private static final ModelLayerLocation CRAB = layer("hermit_crab"), HARE = layer("moon_hare"), SELENITE = layer("selenite"), EEL = layer("tide_eel"), MARE = layer("mare"), DULCINEA = layer("dulcinea");
 
     private static ModelLayerLocation layer(String name) {
         return new ModelLayerLocation(DarkTorchMod.id(name), "main");
@@ -54,6 +62,7 @@ public final class YesodRenderers {
         event.registerLayerDefinition(SELENITE, SeleniteModel::createBodyLayer);
         event.registerLayerDefinition(EEL, TideEelModel::createBodyLayer);
         event.registerLayerDefinition(MARE, MareModel::createBodyLayer);
+        event.registerLayerDefinition(DULCINEA, DulcineaModel::createBodyLayer);
     }
 
     @SubscribeEvent
@@ -63,6 +72,7 @@ public final class YesodRenderers {
         event.registerEntityRenderer(YesodMobs.SELENITE.get(), c -> new Beast<>(c, new SeleniteBody(c.bakeLayer(SELENITE)), "selenite", 0.8f, YesodRenderers::selenite));
         event.registerEntityRenderer(YesodMobs.EEL.get(), c -> new Beast<>(c, new EelBody(c.bakeLayer(EEL)), "tide_eel", 0, YesodRenderers::eel));
         event.registerEntityRenderer(YesodMobs.MARE.get(), c -> new Beast<>(c, new MareBody(c.bakeLayer(MARE)), "mare", 0.7f, YesodRenderers::mare));
+        event.registerEntityRenderer(YesodMobs.DULCINEA.get(), Lady::new);
         event.registerEntityRenderer(YesodMobs.ENDERMAN.get(), c -> new EndermanRenderer(c) {
             private static final Identifier SKIN = skin("pale_enderman");
 
@@ -177,6 +187,7 @@ public final class YesodRenderers {
 
     private static void eel(YesodMobs.Eel e, Doing s) {
         s.striking = into(s, e.struck, 20);
+        s.changing = into(s, e.leapt, 36);
         s.up = e.getBbHeight() / 2 - EEL_MIDDLE;
         s.pitch = s.xRot;
     }
@@ -276,19 +287,21 @@ public final class YesodRenderers {
     }
 
     private static final class EelBody extends TideEelModel {
-        private final KeyframeAnimation swim, strike;
+        private final KeyframeAnimation swim, strike, leap;
 
         EelBody(ModelPart root) {
             super(root);
             swim = TideEelAnimations.SWIM.bake(root);
             strike = TideEelAnimations.STRIKE.bake(root);
+            leap = TideEelAnimations.LEAP.bake(root);
         }
 
         @Override
         public void setupAnim(LivingEntityRenderState state) {
             super.setupAnim(state);
             if (!(state instanceof Doing s)) return;
-            if (s.striking >= 0) strike.apply(s.striking, 1);
+            if (s.changing >= 0) leap.apply(s.changing, 1);
+            else if (s.striking >= 0) strike.apply(s.striking, 1);
             else swim.apply((long) (s.ageInTicks * 50), 1);
         }
     }
@@ -322,6 +335,73 @@ public final class YesodRenderers {
             idle.apply(now, 1 - going(s));
             move.apply(now, going(s));
             head.yRot += Mth.clamp(s.yRot, -40, 40) * Mth.DEG_TO_RAD * 0.5f;
+        }
+    }
+
+    // ---- The girl in the wheat ----
+
+    /** Which of the two this player sees, and how far she is into saying something. */
+    private static final class LadyState extends LivingEntityRenderState {
+        boolean lady;
+        long speaking;
+    }
+
+    private static final class LadyBody extends DulcineaModel {
+        private final KeyframeAnimation winnow, speak, still;
+        private final ModelPart girl, lady;
+
+        LadyBody(ModelPart root) {
+            super(root);
+            winnow = DulcineaAnimations.WINNOW.bake(root);
+            speak = DulcineaAnimations.SPEAK.bake(root);
+            still = DulcineaAnimations.LADY.bake(root);
+            girl = root.getChild("girl");
+            lady = root.getChild("lady");
+        }
+
+        @Override
+        public void setupAnim(LivingEntityRenderState state) {
+            super.setupAnim(state);
+            if (!(state instanceof LadyState s)) return;
+            girl.visible = !s.lady;
+            lady.visible = s.lady;
+            long now = (long) (s.ageInTicks * 50);
+            if (s.lady) still.apply(now, 1);
+            else if (s.speaking >= 0) speak.apply(s.speaking, 1);
+            else winnow.apply(now, 1);
+        }
+    }
+
+    private static final class Lady extends MobRenderer<Dulcinea, LadyState, LadyBody> {
+        private static final Identifier SKIN = skin("dulcinea"), GLOW = skin("dulcinea_glow");
+
+        Lady(EntityRendererProvider.Context context) {
+            super(context, new LadyBody(context.bakeLayer(DULCINEA)), 0.4f);
+            // Lit by nothing but herself, or half her face would be in shadow.
+            addLayer(new RenderLayer<>(this) {
+                @Override
+                public void submit(PoseStack pose, SubmitNodeCollector collector, int light, LadyState state, float yRot, float xRot) {
+                    if (state.lady && !state.isInvisible) collector.order(1).submitModel(getParentModel(), state, pose, RenderTypes.eyes(GLOW), light, OverlayTexture.NO_OVERLAY, state.outlineColor);
+                }
+            });
+        }
+
+        @Override
+        public LadyState createRenderState() {
+            return new LadyState();
+        }
+
+        @Override
+        public void extractRenderState(Dulcinea e, LadyState state, float partial) {
+            super.extractRenderState(e, state, partial);
+            state.lady = Lashes.lady(Lashes.mine, e.level(), e.blockPosition());
+            float t = state.ageInTicks - e.spoke;
+            state.speaking = t >= 0 && t < Dulcinea.SPEAKS ? (long) (t * 50) : -1;
+        }
+
+        @Override
+        public Identifier getTextureLocation(LadyState state) {
+            return SKIN;
         }
     }
 

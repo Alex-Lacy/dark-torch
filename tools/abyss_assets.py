@@ -1024,6 +1024,11 @@ named('dew_lantern', pickaxe)
 drops('dew_lantern')
 shaped('dew_lantern', NS + 'dew_lantern', 1, ['aga', 'gbg', 'aaa'], {'a': NS + 'violet_rock', 'g': 'minecraft:glass_pane', 'b': 'minecraft:glass_bottle'})
 flat('moondew', NS + 'item/abyss/moondew')
+flat('country_apron', NS + 'item/abyss/country_apron')
+flat('dulcineas_favour', NS + 'item/abyss/dulcineas_favour')
+names |= {'entity.darktorch.dulcinea': 'Country Girl', 'item.darktorch.country_apron': 'A Good Apron', 'item.darktorch.country_apron.stitches': '%s stitches in it, and room for %s', 'item.darktorch.dulcineas_favour': "Dulcinea's Favour",
+          'message.darktorch.dulcinea.sieve': 'Mind the sieve.', 'message.darktorch.dulcinea.obols': "Six obols. I'll give you my apron for them, and it's a good apron.", 'message.darktorch.dulcinea.terrible': "You look terrible. Someone's been at you.",
+          'message.darktorch.dulcinea.still': "Still here? I've work.", 'message.darktorch.dulcinea.count': 'You kept count. Nobody keeps count.', 'message.darktorch.dulcinea.last': 'Somewhere, somebody has put down a sieve.'}
 write(D / 'damage_type/leviathan.json', {'exhaustion': 0, 'message_id': 'darktorch.leviathan', 'scaling': 'never'})
 names |= {'item.darktorch.moondew': 'Moondew', 'death.attack.darktorch.leviathan': '%1$s stayed too long under the tide', 'death.attack.darktorch.leviathan.player': '%1$s stayed too long under the tide',
           'message.darktorch.cot.nothing': 'You close your eyes, and nothing comes.', 'message.darktorch.cot.dreamt': "You won't dream again until the Moon turns."}
@@ -1273,6 +1278,7 @@ chest('yesod_ivory', pool((1, 3), loot('minecraft:bone', 5, 2, 7), loot(NS + 'fo
 chest('yesod_observatory', pool((2, 4), *PALE), pool((1, 2), loot('minecraft:spyglass', 3), loot('minecraft:clock', 3), loot('minecraft:compass', 2), loot('minecraft:map', 3)), pool(1, MOONED), pool(1, loot(NS + 'page_of_raziel', 3), {**NOTHING, 'weight': 5}))
 chest('yesod_mount', pool((5, 7), *PALE, loot('minecraft:lapis_block', 2, 1, 3)), pool(2, MOONED), pool(1, HEAL[0], loot('minecraft:golden_apple', 4, 1, 3)), pool(1, loot('minecraft:netherite_scrap', 2, 1, 2), {**NOTHING, 'weight': 2}))
 chest('yesod_house', pool((1, 3), loot('minecraft:bread', 4, 2, 5), loot('minecraft:cooked_cod', 4, 1, 4), loot('minecraft:string', 3, 1, 4), loot('minecraft:lapis_lazuli', 3, 2, 6)), pool(1, *BOTTLE))
+chest('yesod_vault', pool((6, 8), *PALE, loot('minecraft:diamond', 4, 2, 5)), pool(2, MOONED), pool(1, loot('minecraft:netherite_scrap', 2, 1, 2), loot('minecraft:golden_apple', 3, 2, 3), loot('minecraft:totem_of_undying', 1)), pool(1, loot(NS + 'dew_lantern', 1), loot(NS + 'moondew', 2, 3, 6)))
 chest('yesod_terrace', pool((3, 5), *PALE, loot('minecraft:obsidian', 3, 2, 6)), pool((1, 2), loot('minecraft:shulker_shell', 3), loot('minecraft:ender_pearl', 4, 2, 4)), pool(1, MOONED))
 chest('yesod_wreck', pool((2, 4), *PALE, loot('minecraft:gold_ingot', 4, 2, 8), loot('minecraft:emerald', 3, 2, 6)), pool(1, MOONED, {**NOTHING, 'weight': 3}), pool((1, 2), loot('minecraft:lead', 2), loot('minecraft:prismarine_shard', 4, 2, 8), loot('minecraft:nautilus_shell', 2)))
 chest('yesod_ribs', pool((3, 5), *PALE), pool(1, loot('minecraft:trident', 1), loot('minecraft:heart_of_the_sea', 2), loot('minecraft:nautilus_shell', 3, 2, 4)), pool(1, MOONED))

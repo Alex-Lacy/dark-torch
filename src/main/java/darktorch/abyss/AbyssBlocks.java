@@ -323,6 +323,10 @@ public final class AbyssBlocks {
     public static final DeferredBlock<DewLanternBlock> DEW_LANTERN = block("dew_lantern", DewLanternBlock::new, p -> p.mapColor(MapColor.METAL).strength(1f).sound(SoundType.LANTERN).noOcclusion().lightLevel(s -> s.getValue(DewLanternBlock.LIT) ? 14 : 0));
     /** Scraped off moonstone with a bottle, while the Moon is full or near it. */
     public static final DeferredItem<Item> MOONDEW = item("moondew", p -> p.stacksTo(16));
+    /** What the girl in the wheat gives against six obols, and what she gives at the end. */
+    public static final DeferredItem<Lashes.Apron> APRON = ITEMS.registerItem("country_apron", Lashes.Apron::new, p -> p.stacksTo(1));
+    public static final DeferredItem<Item> DULCINEAS_FAVOUR = item("dulcineas_favour", p -> p.stacksTo(1).fireResistant());
+    static { addToTab(APRON); }
 
     // ---- The veil, and camps ----
 
