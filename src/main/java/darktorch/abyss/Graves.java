@@ -181,7 +181,7 @@ public final class Graves extends SavedData {
             }
         if (best == null) return;
         int slab = AbyssRules.slab(p);
-        buried.put(best, new Buried(best, p.getGameProfile().name(), slab == AbyssMap.KETER ? "keter" : slab == AbyssMap.CHOKMAH ? "chokmah" : "binah", ResolvableProfile.createResolved(p.getGameProfile()), false));
+        buried.put(best, new Buried(best, p.getGameProfile().name(), AbyssMap.floorKey(slab), ResolvableProfile.createResolved(p.getGameProfile()), false));
         setDirty();
         if (AbyssRules.ready(level, best)) fill(level, best);
     }

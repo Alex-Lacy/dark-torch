@@ -46,6 +46,7 @@ public final class AbyssRules {
             if (p.isSpectator() || !p.isAlive()) continue;
             int slab = slab(p);
             if (level.getGameTime() % 20 == 0 && slab < FLOOR.length) reached(p, FLOOR[slab]);
+            if (level.getGameTime() % 10 == 0) keepCurse(p);
             if (slab == AbyssMap.KETER) ring(level, map, p);
             else if (slab == AbyssMap.CHOKMAH) {
                 if (!p.isCreative()) seeds(level, p);
@@ -220,13 +221,81 @@ public final class AbyssRules {
 
     // ---- Veils ----
 
-    /** What climbing out of a floor costs. Leaving Chokmah is the lightest of them: a heart, and a moment's sickness. */
-    static void ascended(ServerPlayer p, int from) {
-        if (from != AbyssMap.CHOKMAH || p.isCreative() || p.isSpectator()) return;
-        // Never the thing that kills you.
-        if (p.getHealth() > 2.5f) p.hurtServer(p.level(), p.level().damageSources().magic(), 2f);
-        p.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 120));
-        p.addEffect(new MobEffectInstance(MobEffects.HUNGER, 200));
+    /** How long the ascent curse lasts, in ticks. Builder's guesses for Balance. */
+    private static final int NAUSEA = 120, HUNGER = 200, WEAK = 200;
+
+    /**
+     * What climbing out of a floor costs (abyss-dimension-design.md, "The ascent curse" and "Every ascent also
+     * costs a heart", AL 2026-12-21). Every veil crossed upward takes a heart, through armour, absorption,
+     * resistance and totems, but never kills: it leaves half a heart at worst. Then the curse of the floor left,
+     * worse the deeper it is, which milk can't cure (keepCurse puts it back). Da'at's curse is its own: the interface
+     * stays gone for 3 minutes after coming up into Binah (AL, 24 December, "Two obols and a lingering blank").
+     */
+    public static void ascended(ServerPlayer p, int from) {
+        if (!p.isCreative() && !p.isSpectator()) charge(p, from);
+    }
+
+    /** The price itself, whatever the game mode (game tests' players always count as creative). */
+    public static void charge(ServerPlayer p, int from) {
+        if (from <= AbyssMap.KETER) return;
+        float health = p.getHealth();
+        if (health > 1f) {
+            p.setHealth(Math.max(1f, health - 2f));
+            p.level().playSound(null, p, net.minecraft.sounds.SoundEvents.PLAYER_HURT, net.minecraft.sounds.SoundSource.PLAYERS, 1f, 0.8f);
+        }
+        if (from == AbyssMap.DAAT) {
+            blank(p);
+            return;
+        }
+        curse(p, MobEffects.NAUSEA, NAUSEA);
+        curse(p, MobEffects.HUNGER, HUNGER);
+        if (from >= AbyssMap.CHESED) {
+            curse(p, MobEffects.WEAKNESS, WEAK);
+            curse(p, MobEffects.SLOWNESS, WEAK);
+        }
+    }
+
+    /** The curse's effects, kept by the time each wears off, so that drinking milk only lifts them for a moment. */
+    private static final List<net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect>> CURSES = List.of(MobEffects.NAUSEA, MobEffects.HUNGER, MobEffects.WEAKNESS, MobEffects.SLOWNESS);
+    private static final String CURSED = "darktorch_ascent_curse";
+
+    private static void curse(ServerPlayer p, net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect, int ticks) {
+        p.addEffect(new MobEffectInstance(effect, ticks));
+        CompoundTag until = p.getPersistentData().getCompoundOrEmpty(CURSED);
+        until.putLong(String.valueOf(CURSES.indexOf(effect)), p.level().getGameTime() + ticks);
+        p.getPersistentData().put(CURSED, until);
+    }
+
+    /** How long Da'at's blank follows a player up, in ticks. */
+    public static final int BLANK = 3600;
+    private static final String BLANKED = "darktorch_daat_blank";
+
+    /** Da'at's curse: no hotbar, health or names (as inside Da'at) for 3 minutes. Lost on death, like the other curses. */
+    public static void blank(ServerPlayer p) {
+        long until = p.level().getGameTime() + BLANK;
+        p.getPersistentData().putLong(BLANKED, until);
+        AbyssNet.blank(p, until);
+    }
+
+    /** The game time Da'at's blank lasts until for this player, or 0. */
+    public static long blankUntil(ServerPlayer p) {
+        long until = p.getPersistentData().getLongOr(BLANKED, 0L);
+        return until > p.level().getGameTime() ? until : 0L;
+    }
+
+    /** Puts back any of the ascent curse that was cured (milk) before its time was up. */
+    public static void keepCurse(ServerPlayer p) {
+        CompoundTag until = p.getPersistentData().getCompoundOrEmpty(CURSED);
+        if (until.isEmpty()) return;
+        long now = p.level().getGameTime();
+        boolean left = false;
+        for (int i = 0; i < CURSES.size(); i++) {
+            long end = until.getLongOr(String.valueOf(i), 0L);
+            if (end <= now) continue;
+            left = true;
+            if (!p.hasEffect(CURSES.get(i))) p.addEffect(new MobEffectInstance(CURSES.get(i), (int) (end - now)));
+        }
+        if (!left) p.getPersistentData().remove(CURSED);
     }
 
     static void turnedBack(Entity e) {

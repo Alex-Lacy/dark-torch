@@ -15,6 +15,12 @@ public final class AbyssMap {
     public static final int KETER = 0, CHOKMAH = 1, BINAH = 2, DAAT = 3, CHESED = 4, GEVURAH = 5, TIFERET = 6, NETZACH = 7;
     /** Floors built so far. */
     public static final int FLOORS = 8;
+    private static final String[] FLOOR_KEYS = {"keter", "chokmah", "binah", "daat", "chesed", "gevurah", "tiferet", "netzach"};
+
+    /** The floor's name key, as in "relic.darktorch.floor.<key>". */
+    public static String floorKey(int slab) {
+        return FLOOR_KEYS[Math.clamp(slab, 0, FLOOR_KEYS.length - 1)];
+    }
     /** The surface of Binah's Great Sea, and the floor of it, which can't be broken. */
     public static final int SEA_Y = Slabs.landMinY(BINAH) + 64, SEABED_Y = Slabs.landMinY(BINAH);
 

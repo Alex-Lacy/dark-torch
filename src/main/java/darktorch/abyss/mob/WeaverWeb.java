@@ -111,6 +111,7 @@ public class WeaverWeb extends Entity {
                 return;
             }
             torn = Netzach.CAUGHT;
+            darktorch.endgame.WingGauge.set(p, 0);
             p.addEffect(new MobEffectInstance(Netzach.WEBBED, Netzach.CAUGHT, 0, false, false, true));
             Vec3 at = getBoundingBox().getCenter();
             p.teleportTo(alongX() ? p.getX() : at.x, Math.clamp(p.getY(), getY(), getBoundingBox().maxY - 1.8), alongX() ? at.z : p.getZ());
