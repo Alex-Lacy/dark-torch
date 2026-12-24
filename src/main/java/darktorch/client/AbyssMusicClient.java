@@ -24,6 +24,7 @@ import net.minecraft.sounds.SoundSource;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.client.event.SelectMusicEvent;
@@ -120,7 +121,9 @@ public final class AbyssMusicClient {
             int s = Slabs.slabAt((long) Math.floor(mc.player.getX()), (long) Math.floor(mc.player.getZ()));
             if (s >= 0 && s < FLOORS.length) floor = s;
         }
-        MusicNet.Boss fight = nearer(mc);
+        // Dead, or just back from death: no fight's music, whatever the boss still says (it may count the player for a moment).
+        if (!mc.player.isAlive()) respawnedAt = MusicNet.clientTicks;
+        MusicNet.Boss fight = MusicNet.clientTicks - respawnedAt < AFTER_DEATH ? null : nearer(mc);
         var options = mc.options;
         boolean on = options.getSoundSourceVolume(SoundSource.MASTER) > 0 && options.getSoundSourceVolume(SoundSource.MUSIC) > 0;
         float frequency = switch (options.musicFrequency().get()) {
@@ -130,6 +133,18 @@ public final class AbyssMusicClient {
         };
         DIRECTOR.tick(new MusicDirector.Scene(floor, floor < 0 ? null : FLOORS[floor], fight == null ? null : fight.boss(), fight != null && fight.underWay(),
                 fight == null ? 0 : fight.phase(), mc.player.isAlive(), on, frequency));
+    }
+
+    /** For this long after dying or respawning, in ticks, no fight's music starts. */
+    private static final int AFTER_DEATH = 100;
+    private static long respawnedAt = Long.MIN_VALUE / 2;
+
+    /** A respawn (immediate respawn included, which may never show the player dead on the client). */
+    @SubscribeEvent
+    public static void respawned(ClientPlayerNetworkEvent.Clone event) {
+        respawnedAt = MusicNet.clientTicks;
+        MusicNet.clientBosses.clear();
+        chosen = null;
     }
 
     /** Abaddon's music reaches this far, in blocks. */
