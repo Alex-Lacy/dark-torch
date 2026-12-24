@@ -1,0 +1,915 @@
+package darktorch.warden;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * The Grave Warden: Death as a rider, a miniboss that guards a graveyard in Binah from grave robbers. The spec is
+ * floor 3 (Binah) of the Abyss design.
+ *
+ * <ul>
+ * <li><b>Arrival:</b> a bell tolls once, and three seconds later it rides in from the gate.</li>
+ * <li><b>Mounted</b> (above 40% health): the Charge down a marked line, the Reap (a half circle in front, 4 blocks
+ *     deep), and the Summons (2 to 4 heavy skeletons, at most three times a fight).</li>
+ * <li><b>On foot</b> (below 40%): the horse collapses. It is faster, and gains the Thrown Scythe.</li>
+ * </ul>
+ * It never leaves its graveyard and can't be hurt from outside it. If every robber leaves, it watches from the
+ * fence, heals, and fades after a minute.
+ *
+ * <p>Graveyards aren't in the mod yet. Whatever builds them calls {@link #wake}; until then the spawn egg makes a
+ * plain square of ground round itself the graveyard.
+ */
+public class GraveWarden extends Monster {
+    // ---- Tuning: first guesses, for the Balance pass ----
+    public static final double HEALTH = 300, HEALTH_PER_ROBBER = 150, ARMOR = 10;
+    /** The game caps max health at 1024, so it stops growing at four robbers (750). */
+    public static final int MAX_ROBBERS = 4;
+    public static final double WALK_SPEED = 0.26, FOOT_SPEED = 1.35;
+    public static final float ON_FOOT_BELOW = 0.4f;
+    public static final float CHARGE_DAMAGE = 18f, REAP_DAMAGE = 16f, SCYTHE_DAMAGE = 10f;
+    public static final double REAP_REACH = 4, CHARGE_SPEED = 0.6, CHARGE_WIDTH = 0.6;
+    public static final int CHARGE_LENGTH = 26, CHARGE_MIN = 6;
+    public static final int CHARGE_COOLDOWN = 140, REAP_COOLDOWN = 30, SUMMON_COOLDOWN = 440, THROW_COOLDOWN = 120;
+    public static final int MAX_SUMMONS = 3, SUMMON_MIN = 2, SUMMON_MAX = 4;
+    public static final int MOUNTED_GAP = 24, FOOT_GAP = 12;
+    public static final int XP = 100;
+    /** How far its body keeps others off, from its middle: along the horse and to its sides, and all round on foot. And how hard, a tick. */
+    private static final double BODY_LENGTH = 2.6, BODY_WIDTH = 0.9, ROBE = 1.5, PUSH = 0.3;
+    /** As thick as a fence: someone pressed up against the inside of it is still inside. */
+    private static final double FENCE = 0.6;
+    /** Its bar still shows this far outside the fence, so anyone who runs sees it heal. */
+    private static final double BAR_REACH = 24;
+    /** The bar never looks empty while it is still standing. */
+    private static final float BAR_SLIVER = 0.02f;
+
+    // ---- Set by the spec ----
+    public static final int TOLL_TICKS = 60, FADE_AFTER = 1200;
+
+    // ---- Timed to the movements ----
+    public static final int REAR_TICKS = 40, REAR_LOCK = 8;
+    public static final int REAP_TICKS = 42, REAP_LOCK = 19, REAP_CUT = 25;
+    public static final int REAP_FOOT_TICKS = 34, REAP_FOOT_LOCK = 13, REAP_FOOT_CUT = 19;
+    /** The charging sweep ends its cut on this tick; a shorter charge leaves the sweep out. */
+    public static final int CHARGE_SWEEP_TICKS = 37;
+    public static final int SUMMON_TICKS = 50, SUMMON_TOLL = 14, SUMMON_RISE = 24;
+    public static final int COLLAPSE_TICKS = 40, THROW_RELEASE = 16, THROW_LIMIT = 100, FADE_TICKS = 40, DEATH_TICKS = 40;
+
+    /** Half the width of the graveyard a spawn egg makes. */
+    public static final int EGG_YARD = 14;
+
+    // ---- Actions (synced, so the renderer can play each movement) ----
+    public static final int IDLE = 0, TOLL = 1, RIDE_IN = 2, REAR = 3, CHARGE = 4, CHARGE_REAP = 5, REAP = 6, SUMMON = 7, COLLAPSE = 8, THROW = 9, FADE = 10;
+
+    private static final EntityDataAccessor<Integer> DATA_ACTION = SynchedEntityData.defineId(GraveWarden.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_MOUNTED = SynchedEntityData.defineId(GraveWarden.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DATA_ARMED = SynchedEntityData.defineId(GraveWarden.class, EntityDataSerializers.BOOLEAN);
+
+    private static final EntityDimensions MOUNTED_SIZE = EntityDimensions.scalable(1.6f, 3.8f).withEyeHeight(3.3f);
+    private static final EntityDimensions FOOT_SIZE = EntityDimensions.scalable(1.0f, 3.1f).withEyeHeight(2.6f);
+
+    private static final DustParticleOptions PALE = new DustParticleOptions(0xBBFBE7, 1.5f);
+
+    // ---- Server state ----
+    private @Nullable BoundingBox yard;
+    private List<BlockPos> graves = List.of();
+    private boolean arrived;
+    private int actionTicks, robbers = 1, summons, leftTicks;
+    private int chargeCd = 60, reapCd, summonCd = 240, throwCd = 40;
+    private @Nullable Vec3 lastSeen;
+    /** Where it is riding, one point a block, while it gallops in or charges. */
+    private @Nullable List<Vec3> rail;
+    private double railed;
+    private final Set<UUID> struck = new HashSet<>();
+    private final Set<UUID> skeletons = new HashSet<>();
+    private final List<Hoofprint> prints = new ArrayList<>();
+    private final ServerBossEvent bar = new ServerBossEvent(UUID.randomUUID(), Component.translatable("entity.darktorch.grave_warden"),
+            BossEvent.BossBarColor.WHITE, BossEvent.BossBarOverlay.PROGRESS);
+
+    private record Hoofprint(Vec3 at, int until) {}
+
+    // ---- Client state, for the renderer ----
+    private int actionStart, seenAction, lastAction;
+    private float lastActionAge;
+
+    public GraveWarden(EntityType<? extends GraveWarden> type, Level level) {
+        super(type, level);
+        xpReward = XP;
+        setPersistenceRequired();
+        bar.setVisible(false);
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, HEALTH).add(Attributes.ARMOR, ARMOR)
+                .add(Attributes.MOVEMENT_SPEED, WALK_SPEED).add(Attributes.FOLLOW_RANGE, 48).add(Attributes.STEP_HEIGHT, 1.1)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.EXPLOSION_KNOCKBACK_RESISTANCE, 1);
+    }
+
+    /**
+     * Calls the Warden of a graveyard: the bell tolls, and it rides in from the gate three seconds later.
+     *
+     * @param yard   everything inside the fence, and as high as the fight reaches
+     * @param graves where its skeletons climb out (the ground on top of each grave); empty picks open ground
+     * @param gate   where it rides in, just inside the fence
+     * @param again  true when it has been here before and faded: it comes back at once
+     */
+    public static @Nullable GraveWarden wake(ServerLevel level, BoundingBox yard, List<BlockPos> graves, Vec3 gate, boolean again) {
+        GraveWarden warden = GraveWardens.GRAVE_WARDEN.get().create(level, EntitySpawnReason.TRIGGERED);
+        if (warden == null) return null;
+        warden.setYard(yard, graves);
+        warden.setPos(gate);
+        warden.setAction(TOLL);
+        if (again) warden.actionTicks = TOLL_TICKS;
+        level.addFreshEntity(warden);
+        return warden;
+    }
+
+    /** Gives it a graveyard to guard. */
+    public void setYard(BoundingBox yard, List<BlockPos> graves) {
+        this.yard = yard;
+        this.graves = List.copyOf(graves);
+    }
+
+    @Override
+    public @Nullable SpawnGroupData finalizeSpawn(ServerLevelAccessor accessor, DifficultyInstance difficulty, EntitySpawnReason reason, @Nullable SpawnGroupData group) {
+        SpawnGroupData data = super.finalizeSpawn(accessor, difficulty, reason, group);
+        if (yard != null) return data;
+        ServerLevel level = accessor.getLevel();
+        Vec3 middle = position();
+        setYard(yardRound(blockPosition()), List.of());
+        // It rides in from the side away from whoever called it.
+        Player near = level.getNearestPlayer(this, 64);
+        Vec3 away = near == null ? new Vec3(0, 0, -1) : middle.subtract(near.position()).multiply(1, 0, 1);
+        away = away.lengthSqr() < 0.01 ? new Vec3(0, 0, -1) : away.normalize();
+        List<Vec3> path = path(level, middle, away, EGG_YARD - 2);
+        setPos(path.get(path.size() - 1));
+        setAction(TOLL);
+        return data;
+    }
+
+    private static BoundingBox yardRound(BlockPos c) {
+        return new BoundingBox(c.getX() - EGG_YARD, c.getY() - 8, c.getZ() - EGG_YARD, c.getX() + EGG_YARD, c.getY() + 20, c.getZ() + EGG_YARD);
+    }
+
+    // ---------------------------------------------------------------- synced data
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_ACTION, IDLE);
+        builder.define(DATA_MOUNTED, true);
+        builder.define(DATA_ARMED, true);
+    }
+
+    public int action() { return entityData.get(DATA_ACTION); }
+    public boolean mounted() { return entityData.get(DATA_MOUNTED); }
+    /** False while its scythe is in the air. */
+    public boolean armed() { return entityData.get(DATA_ARMED); }
+    public int robberCount() { return robbers; }
+    public int summonsUsed() { return summons; }
+    public @Nullable BoundingBox yard() { return yard; }
+
+    /** Ticks into the current action, as the client counts them. */
+    public float actionAge(float partial) { return tickCount - actionStart + partial; }
+    /** The action before this one, and how far into it it was: the renderer blends out of it. */
+    public int lastAction() { return lastAction; }
+    public float lastActionAge() { return lastActionAge; }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_MOUNTED.equals(key)) refreshDimensions();
+        if (DATA_ACTION.equals(key)) {
+            lastAction = seenAction;
+            lastActionAge = actionAge(0);
+            seenAction = action();
+            actionStart = tickCount;
+        }
+    }
+
+    private void setAction(int action) {
+        entityData.set(DATA_ACTION, action);
+        actionTicks = 0;
+    }
+
+    // ---------------------------------------------------------------- body
+
+    @Override
+    protected EntityDimensions getDefaultDimensions(Pose pose) { return mounted() ? MOUNTED_SIZE : FOOT_SIZE; }
+
+    /** Its body always faces where it is facing: there is no head to turn on its own. */
+    @Override
+    protected BodyRotationControl createBodyControl() {
+        return new BodyRotationControl(this) {
+            @Override
+            public void clientTick() {
+                yBodyRot = getYRot();
+                yHeadRot = getYRot();
+            }
+        };
+    }
+
+    /** Not yet ridden in: only the bell has been heard. */
+    public boolean unseen() { return action() == TOLL; }
+
+    @Override public boolean isInvisible() { return unseen() || super.isInvisible(); }
+    @Override public boolean isPickable() { return !unseen() && super.isPickable(); }
+    @Override public boolean isPushable() { return false; }
+    @Override public void push(Entity entity) {}
+
+    /** Nobody stands inside the horse or the robe: they are pushed out. Only while it gallops does it pass through them. */
+    @Override
+    protected void pushEntities() {
+        if (unseen() || !isAlive() || action() == RIDE_IN || action() == CHARGE || action() == CHARGE_REAP) return;
+        boolean horse = mounted() || action() == COLLAPSE;
+        double length = horse ? BODY_LENGTH : ROBE, width = horse ? BODY_WIDTH : ROBE;
+        Vec3 along = forward(), side = new Vec3(-along.z, 0, along.x);
+        for (Entity e : level().getPushableEntities(this, getBoundingBox().inflate(length, 0, length))) {
+            Vec3 to = flat(e.position().subtract(position()));
+            double a = to.dot(along) / (length + e.getBbWidth() / 2), b = to.dot(side) / (width + e.getBbWidth() / 2);
+            double in = Math.sqrt(a * a + b * b);
+            if (in >= 1) continue;
+            Vec3 out = to.lengthSqr() < 1e-4 ? along : to.normalize();
+            double push = PUSH * Math.min(1, (1 - in) * 5);
+            e.push(out.x * push, 0, out.z * push);
+        }
+    }
+
+    @Override public boolean isPushedByFluid() { return false; }
+    @Override public boolean canBreatheUnderwater() { return true; }
+    @Override public boolean canBeLeashed() { return false; }
+    @Override public boolean startRiding(Entity entity, boolean force, boolean events) { return false; }
+    @Override public boolean canUsePortal(boolean ignorePassenger) { return false; }
+    @Override public boolean removeWhenFarAway(double distance) { return false; }
+    @Override public void knockback(double power, double x, double z, DamageSource source, float damage, boolean fromEffect) {}
+    @Override public boolean causeFallDamage(double distance, float multiplier, DamageSource source) { return false; }
+    /** It is at home in the dark and doesn't mind the light: no path is better than another. */
+    @Override public float getWalkTargetValue(BlockPos pos, LevelReader level) { return 0; }
+
+    @Override
+    public void travel(Vec3 input) {
+        if (rail != null || unseen()) setDeltaMovement(Vec3.ZERO);
+        else super.travel(input);
+    }
+
+    @Override protected @Nullable SoundEvent getAmbientSound() { return unseen() ? null : mounted() ? WardenSounds.AMBIENT.get() : WardenSounds.FOOT.get(); }
+    @Override protected SoundEvent getHurtSound(DamageSource source) { return WardenSounds.HURT.get(); }
+    @Override protected SoundEvent getDeathSound() { return WardenSounds.DEATH.get(); }
+    @Override public float getVoicePitch() { return 0.6f; }
+    @Override protected float getSoundVolume() { return 2f; }
+
+    private void sound(ServerLevel level, SoundEvent sound, float volume, float pitch) {
+        level.playSound(null, getX(), getY() + 1.5, getZ(), sound, SoundSource.HOSTILE, volume, pitch);
+    }
+
+    /** One of our own sounds, at its own pitch, heard as far as the Minecraft sound it goes with. */
+    private void layer(ServerLevel level, SoundEvent sound, float volume) {
+        sound(level, sound, volume, 1f);
+    }
+
+    /** How long before the cut the swing's rush starts, so that it peaks on the cut (0.35 seconds). */
+    private static final int SWING_LEAD = 7;
+    /** When the rear's hooves land: 1.25 seconds in. */
+    private static final int REAR_STAMP = 25;
+
+    // ---------------------------------------------------------------- damage
+
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            if (unseen() || action() == FADE) return false;
+            if (source.is(DamageTypeTags.IS_FIRE) || source.is(DamageTypeTags.IS_DROWNING) || source.is(DamageTypeTags.IS_FALL)
+                    || source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.CRAMMING)) return false;
+            Entity attacker = source.getEntity();
+            if (attacker == this || attacker instanceof GraveSkeleton) return false;
+            if (fromOutside(source)) {
+                if (attacker instanceof Player) sound(level, WardenSounds.KNELL.get(), 0.6f, 1.6f);
+                return false;
+            }
+        }
+        return super.hurtServer(level, source, amount);
+    }
+
+    /**
+     * Whether a blow came from beyond the fence, or can't be shown not to have: a shot nobody fired (a dispenser's)
+     * doesn't say where it began, nor does a blast with no source.
+     */
+    private boolean fromOutside(DamageSource source) {
+        Entity attacker = source.getEntity(), direct = source.getDirectEntity();
+        if (attacker != null && !inYard(attacker) || direct != null && !inYard(direct)) return true;
+        Vec3 at = source.getSourcePosition();
+        if (at != null && !inYard(at)) return true;
+        return attacker == null && (direct instanceof Projectile || at == null && source.is(DamageTypeTags.IS_EXPLOSION));
+    }
+
+    public boolean inYard(Entity e) { return inYard(e.position()); }
+
+    private boolean inYard(Vec3 p) {
+        return yard == null || AABB.of(yard).inflate(FENCE, 0, FENCE).contains(p);
+    }
+
+    /** Never outside the fence, whatever moves it. */
+    private boolean inBounds(Vec3 p) {
+        return yard == null || p.x >= yard.minX() + 1 && p.x <= yard.maxX() && p.z >= yard.minZ() + 1 && p.z <= yard.maxZ();
+    }
+
+    private Vec3 bounded(Vec3 p) {
+        if (yard == null) return p;
+        return new Vec3(Mth.clamp(p.x, yard.minX() + 1, yard.maxX()), p.y, Mth.clamp(p.z, yard.minZ() + 1, yard.maxZ()));
+    }
+
+    // ---------------------------------------------------------------- brain
+
+    private List<ServerPlayer> robbers(ServerLevel level) {
+        return level.getPlayers(p -> p.isAlive() && !p.isSpectator() && !p.isCreative() && inYard(p));
+    }
+
+    @Override
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
+        if (yard == null) setYard(yardRound(blockPosition()), graves);
+        if (!arrived && action() != TOLL && action() != RIDE_IN) setAction(TOLL);
+        if (!inBounds(position())) {
+            setPos(bounded(position()));
+            getNavigation().stop();
+        }
+        actionTicks++;
+        glow(level);
+        bar(level);
+        List<ServerPlayer> here = robbers(level);
+        switch (action()) {
+            case TOLL -> { toll(level); return; }
+            case RIDE_IN -> { rideIn(level); return; }
+            case FADE -> { fade(level); return; }
+            default -> {}
+        }
+
+        grow(here.size());
+        chargeCd--;
+        reapCd--;
+        summonCd--;
+        throwCd--;
+        if (here.isEmpty()) leftTicks++;
+        else {
+            leftTicks = 0;
+            lastSeen = here.get(0).position();
+        }
+        if (mounted() && getHealth() < ON_FOOT_BELOW * getMaxHealth() && rail == null) collapseBegins(level);
+
+        switch (action()) {
+            case REAR -> rear(level);
+            case CHARGE, CHARGE_REAP -> charge(level);
+            case REAP -> reap(level, here);
+            case SUMMON -> summon(level);
+            case COLLAPSE -> collapse(level);
+            case THROW -> hurl(level, here);
+            default -> {
+                if (here.isEmpty()) watch(level);
+                else choose(level, here);
+            }
+        }
+    }
+
+    /** Its health grows with the robbers in the graveyard, keeping the share it has left. It never shrinks. */
+    private void grow(int here) {
+        int now = Mth.clamp(here, 1, MAX_ROBBERS);
+        if (now <= robbers) return;
+        float share = getHealth() / getMaxHealth();
+        robbers = now;
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(HEALTH + HEALTH_PER_ROBBER * (now - 1));
+        setHealth(share * getMaxHealth());
+    }
+
+    private void choose(ServerLevel level, List<ServerPlayer> here) {
+        ServerPlayer near = here.stream().min(Comparator.comparingDouble(this::distanceToSqr)).orElseThrow();
+        double far = flat(near.position().subtract(position())).length() - near.getBbWidth() / 2;
+        if (actionTicks >= (mounted() ? MOUNTED_GAP : FOOT_GAP)) {
+            if (summons < MAX_SUMMONS && summonCd <= 0) { begin(SUMMON); return; }
+            if (!mounted() && throwCd <= 0) { begin(THROW); return; }
+            if (reapCd <= 0 && far <= REAP_REACH - 0.5 && Math.abs(near.getY() - getY()) < 3) { begin(REAP); return; }
+            if (mounted() && chargeCd <= 0 && far >= CHARGE_MIN) { begin(REAR); return; }
+        }
+        if (far > (mounted() ? BODY_LENGTH : 2.4)) {
+            if (tickCount % 8 == 0 || getNavigation().isDone()) getNavigation().moveTo(near, mounted() ? 1 : FOOT_SPEED);
+        } else {
+            getNavigation().stop();
+            face(near.position(), 6);
+        }
+    }
+
+    private void begin(int action) {
+        getNavigation().stop();
+        struck.clear();
+        setAction(action);
+    }
+
+    private void face(Vec3 at, float most) {
+        float want = (float) (Mth.atan2(at.z - getZ(), at.x - getX()) * Mth.RAD_TO_DEG) - 90f;
+        setYRot(Mth.approachDegrees(getYRot(), want, most));
+        yBodyRot = yHeadRot = getYRot();
+    }
+
+    private Vec3 forward() { return Vec3.directionFromRotation(0, getYRot()); }
+
+    private static Vec3 flat(Vec3 v) { return new Vec3(v.x, 0, v.z); }
+
+    private static @Nullable ServerPlayer nearestOf(Entity to, List<ServerPlayer> players) {
+        return players.stream().min(Comparator.comparingDouble(to::distanceToSqr)).orElse(null);
+    }
+
+    // ---------------------------------------------------------------- arrival, watching, fading
+
+    private void toll(ServerLevel level) {
+        if (actionTicks == 1) {
+            BlockPos c = yard.getCenter();
+            level.playSound(null, c.getX(), getY() + 4, c.getZ(), WardenSounds.TOLL.get(), SoundSource.HOSTILE, 6f, 0.5f);
+            level.playSound(null, c.getX(), getY() + 4, c.getZ(), WardenSounds.KNELL.get(), SoundSource.HOSTILE, 6f, 0.5f);
+            level.playSound(null, c.getX(), getY() + 4, c.getZ(), WardenSounds.BELL.get(), SoundSource.HOSTILE, 6f, 1f);
+        }
+        if (actionTicks < TOLL_TICKS) return;
+        BlockPos c = yard.getCenter();
+        Vec3 in = flat(new Vec3(c.getX() + 0.5 - getX(), 0, c.getZ() + 0.5 - getZ()));
+        if (in.length() > 5) {
+            rail = path(level, position(), in.normalize(), (int) in.length() - 3);
+            railed = 0;
+            faceAlong(in);
+        }
+        setAction(RIDE_IN);
+        sound(level, WardenSounds.AMBIENT.get(), 4f, 0.6f);
+        layer(level, WardenSounds.APPEAR.get(), 4f);
+        level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, getX(), getY() + 1.5, getZ(), 60, 0.6, 1.2, 0.6, 0.05);
+    }
+
+    private void rideIn(ServerLevel level) {
+        if (rail != null && !gallop(level)) return;
+        rail = null;
+        arrived = true;
+        setAction(IDLE);
+    }
+
+    /** No robbers left inside: it stops at the fence and watches them go, heals, and fades after a minute. */
+    private void watch(ServerLevel level) {
+        Player outside = level.getNearestPlayer(this, 64);
+        Vec3 look = outside != null ? outside.position() : lastSeen;
+        if (look != null) {
+            Vec3 post = bounded(look);
+            if (flat(post.subtract(position())).length() > 2 && leftTicks < 300) {
+                if (tickCount % 10 == 0) getNavigation().moveTo(post.x, getY(), post.z, 1);
+            } else getNavigation().stop();
+            if (getNavigation().isDone()) face(look, 6);
+        }
+        if (leftTicks % 20 == 0 && getHealth() < getMaxHealth()) {
+            heal(getMaxHealth() * 0.02f);
+            sound(level, WardenSounds.MEND.get(), 6f, 0.8f);
+            level.sendParticles(ParticleTypes.SOUL, getX(), getY() + 1.6, getZ(), 12, 0.7, 0.9, 0.7, 0.02);
+        }
+        if (leftTicks >= FADE_AFTER) {
+            begin(FADE);
+            sound(level, SoundEvents.SOUL_ESCAPE.value(), 4f, 0.5f);
+        }
+    }
+
+    private void fade(ServerLevel level) {
+        if (actionTicks % 2 == 0) level.sendParticles(ParticleTypes.SOUL, getX(), getY() + 1.5, getZ(), 3, 0.6, 1, 0.6, 0.02);
+        if (actionTicks < FADE_TICKS) return;
+        layToRest(level);
+        discard();
+    }
+
+    /** Its skeletons go when it goes. */
+    private void layToRest(ServerLevel level) {
+        for (UUID id : skeletons) if (level.getEntity(id) instanceof GraveSkeleton s && s.isAlive()) s.kill(level);
+    }
+
+    // ---------------------------------------------------------------- the Charge
+
+    private void rear(ServerLevel level) {
+        if (actionTicks == 1) {
+            sound(level, WardenSounds.REAR.get(), 3f, 0.6f);
+            layer(level, WardenSounds.REAR_CRY.get(), 3f);
+        }
+        if (actionTicks == REAR_STAMP) layer(level, WardenSounds.REAR_STAMP.get(), 3f);
+        if (actionTicks < REAR_LOCK) {
+            ServerPlayer mark = nearestOf(this, robbers(level));
+            if (mark != null) face(mark.position(), 20);
+            return;
+        }
+        if (actionTicks == REAR_LOCK) {
+            rail = null;
+            List<Vec3> line = path(level, position(), forward(), CHARGE_LENGTH);
+            if (line.size() < 4) {
+                // Nowhere to run from here.
+                chargeCd = 40;
+                setAction(IDLE);
+                return;
+            }
+            rail = line;
+            railed = 0;
+            // The swell runs while the line shows and ends as the charge starts.
+            layer(level, WardenSounds.CHARGE_SWELL.get(), 3f);
+        }
+        // The line it will run down: nothing outside it is in danger.
+        if (actionTicks % 3 == 0) {
+            Vec3 side = new Vec3(-forward().z, 0, forward().x).scale(0.8 + CHARGE_WIDTH);
+            for (int i = 1; i < rail.size(); i++) {
+                Vec3 p = rail.get(i);
+                level.sendParticles(PALE, p.x, p.y + 0.12, p.z, 2, 0.12, 0, 0.12, 0);
+                level.sendParticles(PALE, p.x + side.x, p.y + 0.12, p.z + side.z, 1, 0, 0, 0, 0);
+                level.sendParticles(PALE, p.x - side.x, p.y + 0.12, p.z - side.z, 1, 0, 0, 0, 0);
+            }
+        }
+        if (actionTicks < REAR_TICKS) return;
+        begin((rail.size() - 1) / CHARGE_SPEED >= CHARGE_SWEEP_TICKS ? CHARGE_REAP : CHARGE);
+        sound(level, WardenSounds.AMBIENT.get(), 3f, 0.5f);
+    }
+
+    private void charge(ServerLevel level) {
+        if (rail == null) { setAction(IDLE); return; }
+        boolean done = gallop(level);
+        Vec3 along = forward(), side = new Vec3(-along.z, 0, along.x);
+        for (LivingEntity e : victims(level, getBoundingBox().inflate(CHARGE_WIDTH, 0, CHARGE_WIDTH))) {
+            if (!struck.add(e.getUUID())) continue;
+            // Thrown aside, to whichever side of the line it stood on. A shield stops the hurt, not the horse.
+            boolean braced = e.isBlocking();
+            if (e.hurtServer(level, damageSources().mobAttack(this), CHARGE_DAMAGE) || braced) {
+                fling(e, side.scale(e.position().subtract(position()).dot(side) < 0 ? -1 : 1), 1.1, 0.45);
+                layer(level, WardenSounds.CHARGE_HIT.get(), 3f);
+            }
+        }
+        if (!done) return;
+        rail = null;
+        chargeCd = CHARGE_COOLDOWN;
+        setAction(IDLE);
+    }
+
+    /** One tick further along the rail. True at its end. */
+    private boolean gallop(ServerLevel level) {
+        railed = Math.min(railed + CHARGE_SPEED, rail.size() - 1);
+        int i = Math.min((int) railed, rail.size() - 2);
+        setPos(i < 0 ? rail.get(0) : rail.get(i).lerp(rail.get(i + 1), railed - i));
+        fallDistance = 0;
+        if (tickCount % 5 == 0) sound(level, WardenSounds.GALLOP.get(), 2.5f, 0.6f);
+        // Three hooves to each gallop, a moment apart.
+        if (tickCount % 5 == 0 || tickCount % 5 == 1 || tickCount % 5 == 3) layer(level, WardenSounds.HOOF.get(), 2.5f);
+        return railed >= rail.size() - 1;
+    }
+
+    private void faceAlong(Vec3 dir) { face(position().add(dir), 360); }
+
+    /**
+     * A straight run over the ground, one point a block: through whatever stands in the way, but never past the fence
+     * or over an edge, and always ending somewhere it can stand.
+     */
+    private List<Vec3> path(ServerLevel level, Vec3 from, Vec3 dir, int length) {
+        List<Vec3> points = new ArrayList<>();
+        points.add(from);
+        double y = from.y;
+        for (int i = 1; i <= length; i++) {
+            Vec3 p = new Vec3(from.x + dir.x * i, y, from.z + dir.z * i);
+            if (!inBounds(p)) break;
+            BlockPos at = BlockPos.containing(p.x, y + 0.01, p.z);
+            double ground = ground(level, at, 1, 3);
+            if (!Double.isNaN(ground)) y = ground;
+            else if (!solid(level, at) || !solid(level, at.above())) break; // a drop, not a wall
+            points.add(new Vec3(p.x, y, p.z));
+        }
+        while (points.size() > 1 && !level.noCollision(this, MOUNTED_SIZE.makeBoundingBox(points.get(points.size() - 1).add(0, 0.05, 0)).deflate(0.2, 0, 0.2)))
+            points.remove(points.size() - 1);
+        return points;
+    }
+
+    private static boolean solid(ServerLevel level, BlockPos at) {
+        return !level.getBlockState(at).getCollisionShape(level, at).isEmpty();
+    }
+
+    /** The height of the ground at a column, from so many blocks up to so many down (NaN if there is none). */
+    static double ground(ServerLevel level, BlockPos at, int up, int down) {
+        for (int dy = up; dy >= -down; dy--) {
+            BlockPos feet = at.above(dy), below = feet.below();
+            if (!solid(level, feet) && solid(level, below))
+                return below.getY() + level.getBlockState(below).getCollisionShape(level, below).max(net.minecraft.core.Direction.Axis.Y);
+        }
+        return Double.NaN;
+    }
+
+    // ---------------------------------------------------------------- the Reap
+
+    private void reap(ServerLevel level, List<ServerPlayer> here) {
+        boolean foot = !mounted();
+        if (actionTicks == 1) {
+            sound(level, WardenSounds.RAISE.get(), 3f, 0.5f);
+            layer(level, WardenSounds.SCYTHE_RAISE.get(), 3f);
+        }
+        if (actionTicks == (foot ? REAP_FOOT_CUT : REAP_CUT) - SWING_LEAD) layer(level, WardenSounds.SCYTHE_SWING.get(), 3f);
+        if (actionTicks <= (foot ? REAP_FOOT_LOCK : REAP_LOCK)) {
+            ServerPlayer mark = nearestOf(this, here);
+            if (mark != null) face(mark.position(), foot ? 12 : 7);
+        }
+        if (actionTicks == (foot ? REAP_FOOT_CUT : REAP_CUT)) {
+            sound(level, WardenSounds.SWEEP.get(), 3f, 0.5f);
+            Vec3 along = forward();
+            for (LivingEntity e : victims(level, getBoundingBox().inflate(REAP_REACH, 0.5, REAP_REACH))) {
+                Vec3 to = flat(e.position().subtract(position()));
+                // The half circle in front: nothing beyond its reach, and nothing behind the rider.
+                if (to.length() - e.getBbWidth() / 2 > REAP_REACH || to.dot(along) < 0) continue;
+                if (e.hurtServer(level, damageSources().mobAttack(this), REAP_DAMAGE)) fling(e, to, 0.5, 0.2);
+            }
+            for (int i = -6; i <= 6; i++) {
+                Vec3 p = position().add(along.yRot(i * Mth.PI / 13).scale(REAP_REACH - 0.3));
+                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, p.x, p.y + 1, p.z, 1, 0.1, 0.1, 0.1, 0.01);
+            }
+        }
+        if (actionTicks < (foot ? REAP_FOOT_TICKS : REAP_TICKS)) return;
+        reapCd = REAP_COOLDOWN;
+        setAction(IDLE);
+    }
+
+    // ---------------------------------------------------------------- the Summons
+
+    private void summon(ServerLevel level) {
+        if (actionTicks == 1) summons++;
+        if (actionTicks == SUMMON_TOLL) {
+            sound(level, WardenSounds.TOLL.get(), 5f, 0.5f);
+            sound(level, WardenSounds.KNELL.get(), 5f, 0.5f);
+            layer(level, WardenSounds.BELL.get(), 5f);
+        }
+        if (actionTicks == SUMMON_RISE) {
+            int n = SUMMON_MIN + getRandom().nextInt(SUMMON_MAX - SUMMON_MIN + 1);
+            for (Vec3 at : openGraves(level, n)) {
+                GraveSkeleton s = GraveWardens.GRAVE_SKELETON.get().create(level, EntitySpawnReason.MOB_SUMMONED);
+                if (s == null) continue;
+                s.climbOut(level, at);
+                level.addFreshEntity(s);
+                skeletons.add(s.getUUID());
+            }
+        }
+        if (actionTicks < SUMMON_TICKS) return;
+        summonCd = SUMMON_COOLDOWN;
+        setAction(IDLE);
+    }
+
+    /** The nearest graves with standing room, or open ground a few blocks off where there aren't enough. */
+    private List<Vec3> openGraves(ServerLevel level, int n) {
+        List<Vec3> spots = new ArrayList<>();
+        graves.stream().filter(g -> g.distToCenterSqr(position()) < 20 * 20 && level.noCollision(GraveSkeleton.room(Vec3.atBottomCenterOf(g))))
+                .sorted(Comparator.comparingDouble(g -> g.distToCenterSqr(position()))).limit(n).forEach(g -> spots.add(Vec3.atBottomCenterOf(g)));
+        for (int tries = 0; spots.size() < n && tries < 80; tries++) {
+            double a = getRandom().nextDouble() * Mth.TWO_PI, r = 3 + getRandom().nextDouble() * 5;
+            Vec3 p = position().add(Math.cos(a) * r, 0, Math.sin(a) * r);
+            BlockPos at = BlockPos.containing(p.x, p.y + 0.01, p.z);
+            double y = ground(level, at, 2, 3);
+            Vec3 spot = new Vec3(at.getX() + 0.5, y, at.getZ() + 0.5);
+            if (!Double.isNaN(y) && inBounds(spot) && level.noCollision(GraveSkeleton.room(spot)) && spots.stream().noneMatch(s -> s.distanceToSqr(spot) < 2)) spots.add(spot);
+        }
+        return spots;
+    }
+
+    // ---------------------------------------------------------------- on foot: the horse collapses, the Thrown Scythe
+
+    private void collapseBegins(ServerLevel level) {
+        begin(COLLAPSE);
+        entityData.set(DATA_MOUNTED, false);
+        sound(level, WardenSounds.COLLAPSE.get(), 4f, 0.6f);
+        layer(level, WardenSounds.HORSE_FALL.get(), 4f);
+    }
+
+    private void collapse(ServerLevel level) {
+        if (actionTicks == 14 || actionTicks == 22 || actionTicks == 30) {
+            sound(level, WardenSounds.BONES.get(), 3f, 0.6f);
+            layer(level, WardenSounds.BONES_BREAK.get(), 3f);
+            layer(level, WardenSounds.BONES_THUD.get(), 3f);
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BONE_BLOCK.defaultBlockState()), getX(), getY() + 0.5, getZ(), 40, 0.8, 0.3, 0.8, 0.1);
+            level.sendParticles(ParticleTypes.SOUL, getX(), getY() + 0.5, getZ(), 8, 0.7, 0.3, 0.7, 0.04);
+        }
+        if (actionTicks < COLLAPSE_TICKS) return;
+        throwCd = 20;
+        setAction(IDLE);
+    }
+
+    /** Whoever is in the air, or else whoever is furthest away. */
+    ServerPlayer scytheMark(List<ServerPlayer> here) {
+        Comparator<ServerPlayer> byDistance = Comparator.comparingDouble(this::distanceToSqr);
+        return here.stream().filter(this::airborne).max(byDistance).orElseGet(() -> here.stream().max(byDistance).orElseThrow());
+    }
+
+    /** Flying, or a jump's height off the ground. */
+    private boolean airborne(ServerPlayer p) {
+        return Grounding.flying(p) || !p.onGround() && level().noCollision(p, p.getBoundingBox().expandTowards(0, -2, 0));
+    }
+
+    private void hurl(ServerLevel level, List<ServerPlayer> here) {
+        if (actionTicks <= THROW_RELEASE) {
+            if (here.isEmpty()) {
+                if (actionTicks == THROW_RELEASE) setAction(IDLE);
+                return;
+            }
+            ServerPlayer mark = scytheMark(here);
+            face(mark.position(), 20);
+            if (actionTicks < THROW_RELEASE) return;
+            WardenScythe scythe = GraveWardens.WARDEN_SCYTHE.get().create(level, EntitySpawnReason.TRIGGERED);
+            if (scythe == null) { setAction(IDLE); return; }
+            scythe.launch(this, aim(mark));
+            level.addFreshEntity(scythe);
+            entityData.set(DATA_ARMED, false);
+            sound(level, WardenSounds.THROW.get(), 3f, 0.5f);
+            return;
+        }
+        // It stands empty-handed until the scythe comes back.
+        if (!armed() && actionTicks >= THROW_LIMIT) catchScythe();
+        if (armed() && actionTicks >= THROW_RELEASE + 12) {
+            throwCd = THROW_COOLDOWN;
+            setAction(IDLE);
+        }
+    }
+
+    /** At someone on the ground: straight at them, so stepping aside works. At someone in the air: at where they'll be when it gets there. */
+    private Vec3 aim(ServerPlayer mark) {
+        Vec3 at = mark.getBoundingBox().getCenter(), hand = hand();
+        if (!airborne(mark)) {
+            // On level ground it stays at chest height all the way out, rather than digging in just past them.
+            Vec3 to = flat(at.subtract(hand));
+            return Math.abs(mark.getY() - getY()) > 1 || to.lengthSqr() < 1 ? at : hand.add(to.normalize().scale(WardenScythe.RANGE)).add(0, -0.7, 0);
+        }
+        Vec3 moving = mark.getKnownMovement(), ahead = at;
+        for (int i = 0; i < 4; i++) ahead = at.add(moving.scale(Math.min(ahead.distanceTo(hand), WardenScythe.RANGE) / WardenScythe.SPEED));
+        return ahead;
+    }
+
+    /** The hand the scythe leaves from and comes back to. */
+    Vec3 hand() {
+        Vec3 f = forward();
+        return position().add(f.x * 0.6 + f.z * 0.7, 1.7, f.z * 0.6 - f.x * 0.7);
+    }
+
+    void catchScythe() {
+        entityData.set(DATA_ARMED, true);
+        if (level() instanceof ServerLevel level) sound(level, WardenSounds.CATCH.get(), 2f, 0.6f);
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    /** Everything its blows land on: anything alive but itself, its own skeletons and players in creative. Armour stands aren't alive. */
+    List<LivingEntity> victims(ServerLevel level, AABB box) {
+        return level.getEntitiesOfClass(LivingEntity.class, box, e -> e != this && e.isAlive() && !e.isSpectator() && !(e instanceof GraveSkeleton) && !(e instanceof ArmorStand) && !(e instanceof Player p && p.isCreative()));
+    }
+
+    private static void fling(LivingEntity e, Vec3 away, double out, double up) {
+        Vec3 h = flat(away);
+        h = h.lengthSqr() < 1e-4 ? Vec3.ZERO : h.normalize().scale(out);
+        e.setDeltaMovement(h.x, up, h.z);
+        if (e instanceof ServerPlayer p && p.connection != null) p.connection.send(new ClientboundSetEntityMotionPacket(p));
+    }
+
+    /** The horse's burning hoofprints: they light nothing, and go out after four seconds. */
+    private void glow(ServerLevel level) {
+        if (mounted() && !unseen() && onOrRiding() && tickCount % 4 == 0) {
+            Vec3 f = forward();
+            double side = tickCount % 8 == 0 ? 0.36 : -0.36;
+            prints.add(new Hoofprint(new Vec3(getX() - f.x * 0.8 - f.z * side, getY() + 0.06, getZ() - f.z * 0.8 + f.x * side), tickCount + 80));
+        }
+        if (tickCount % 5 != 0) return;
+        prints.removeIf(p -> p.until < tickCount);
+        for (Hoofprint p : prints) level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, p.at.x, p.at.y, p.at.z, 1, 0.06, 0, 0.06, 0);
+    }
+
+    private boolean onOrRiding() {
+        return rail != null && action() != REAR || flat(position().subtract(xo, yo, zo)).lengthSqr() > 0.002;
+    }
+
+    // ---------------------------------------------------------------- the boss bar
+
+    private void bar(ServerLevel level) {
+        bar.setProgress(Math.max(getHealth() / getMaxHealth(), BAR_SLIVER));
+        bar.setVisible(!unseen());
+        if (tickCount % 10 != 0) return;
+        AABB near = AABB.of(yard).inflate(BAR_REACH);
+        // Level first: someone who left for another dimension is no longer among this one's players.
+        for (ServerPlayer p : List.copyOf(bar.getPlayers())) if (p.level() != level || !near.contains(p.position())) bar.removePlayer(p);
+        for (ServerPlayer p : level.players()) if (near.contains(p.position())) bar.addPlayer(p);
+    }
+
+    /** Whether this player is being shown its bar. */
+    public boolean showsBarTo(ServerPlayer player) { return bar.getPlayers().contains(player); }
+
+    /** However it goes: killed, faded, or its chunk unloaded behind someone who died and woke up far away. */
+    @Override
+    public void onRemoval(RemovalReason reason) {
+        super.onRemoval(reason);
+        bar.removeAllPlayers();
+    }
+
+    // ---------------------------------------------------------------- death
+
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        rail = null;
+        bar.setProgress(0);
+        if (level() instanceof ServerLevel level) {
+            layToRest(level);
+            sound(level, WardenSounds.TOLL.get(), 5f, 0.4f);
+            level.sendParticles(ParticleTypes.SOUL, getX(), getY() + 1.5, getZ(), 40, 0.5, 1, 0.5, 0.06);
+        }
+    }
+
+    @Override
+    protected void tickDeath() {
+        deathTime++;
+        if (deathTime < DEATH_TICKS || level().isClientSide() || isRemoved()) return;
+        level().broadcastEntityEvent(this, (byte) 60);
+        remove(RemovalReason.KILLED);
+    }
+
+    // ---------------------------------------------------------------- saving
+
+    @Override
+    protected void addAdditionalSaveData(ValueOutput out) {
+        super.addAdditionalSaveData(out);
+        if (yard != null) out.store("Yard", BoundingBox.CODEC, yard);
+        out.store("Graves", BlockPos.CODEC.listOf(), graves);
+        out.putBoolean("Arrived", arrived);
+        out.putBoolean("Mounted", mounted());
+        out.putInt("Robbers", robbers);
+        out.putInt("Summons", summons);
+        out.putInt("LeftTicks", leftTicks);
+        out.store("Skeletons", UUIDUtil.CODEC.listOf(), new ArrayList<>(skeletons));
+    }
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput in) {
+        super.readAdditionalSaveData(in);
+        in.read("Yard", BoundingBox.CODEC).ifPresent(b -> yard = b);
+        graves = in.read("Graves", BlockPos.CODEC.listOf()).orElse(List.of());
+        arrived = in.getBooleanOr("Arrived", false);
+        entityData.set(DATA_MOUNTED, in.getBooleanOr("Mounted", true));
+        robbers = in.getIntOr("Robbers", 1);
+        summons = in.getIntOr("Summons", 0);
+        leftTicks = in.getIntOr("LeftTicks", 0);
+        in.read("Skeletons", UUIDUtil.CODEC.listOf()).ifPresent(skeletons::addAll);
+    }
+
+    // ---------------------------------------------------------------- for the game tests
+
+    /** Skips the arrival and starts one action now, as if the fight had chosen it. */
+    public void force(int action) {
+        arrived = true;
+        rail = null;
+        begin(action);
+    }
+
+    /** Holds the next choice back, so a test sees only the action it asked for. */
+    public void pause(int ticks) {
+        chargeCd = reapCd = summonCd = throwCd = ticks;
+    }
+
+    public void leaveFor(int ticks) { leftTicks = ticks; }
+}
