@@ -130,7 +130,10 @@ public final class ChesedStorms {
         Vec3 on = go.normalize(), side = new Vec3(-on.z, 0, on.x);
         double pace = Math.max(0.2, go.length()) * WARNING;
         aim(level, p.getX(), s.y(), p.getZ(), true);
-        for (int k = 0, n = 2 + r.nextInt(3); k < n; k++) {
+        // The King's Favour, at its second strength, halves what is aimed at you.
+        int more = 2 + r.nextInt(3);
+        if (darktorch.king.KingsDue.favour(p) >= 2) more = (more + 1) / 2 - 1;
+        for (int k = 0, n = more; k < n; k++) {
             double ahead = pace * (0.8 + k * 0.7), out = (k % 2 == 0 ? 1 : -1) * (k == 0 ? 0.4 : 2.5 + r.nextDouble() * 3);
             aim(level, p.getX() + on.x * ahead + side.x * out, s.y(), p.getZ() + on.z * ahead + side.z * out, true);
         }
@@ -143,7 +146,7 @@ public final class ChesedStorms {
     }
 
     /** Marks a column; the bolt lands a second later. */
-    static void aim(ServerLevel level, double x, double top, double z, boolean storm) {
+    public static void aim(ServerLevel level, double x, double top, double z, boolean storm) {
         Strike s = new Strike(x, top, z, level.getGameTime() + WARNING, storm);
         COMING.computeIfAbsent(level, l -> new ArrayList<>()).add(s);
         mark(level, s);
@@ -417,6 +420,8 @@ public final class ChesedStorms {
         boolean here = p.level().dimension() == Abyss.LEVEL && AbyssRules.slab(p) == AbyssMap.CHESED;
         if (!here && !darktorch.relic.Relics.isWorn(p, darktorch.relic.Relics.QUALITY_OF_MERCY.get())) return;
         if (event.getNewDamage() < p.getHealth() || event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+        // The King's smiting for an insult: his floor's mercy doesn't answer it.
+        if (darktorch.king.Tithes.smiting(p)) return;
         long now = p.level().getGameTime();
         if (p.getPersistentData().getLongOr(SPENT, 0) > now) return;
         spend(p);
@@ -433,8 +438,10 @@ public final class ChesedStorms {
 
     /** Uses up someone's mercy, as if it had just saved them. */
     public static void spend(ServerPlayer p) {
-        p.getPersistentData().putLong(SPENT, p.level().getGameTime() + MERCY);
-        p.addEffect(new MobEffectInstance(MERCY_SPENT, MERCY, 0, false, false, true));
+        // The King's Favour brings it back in half the time.
+        int wait = darktorch.king.KingsDue.favour(p) >= 1 ? MERCY / 2 : MERCY;
+        p.getPersistentData().putLong(SPENT, p.level().getGameTime() + wait);
+        p.addEffect(new MobEffectInstance(MERCY_SPENT, wait, 0, false, false, true));
     }
 
     static void leftChesed(ServerPlayer p) {
