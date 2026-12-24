@@ -75,4 +75,14 @@ public final class ThunderBand {
         }
         level.playSound(null, first.blockPosition(), SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.PLAYERS, 0.8f, 1.5f);
     }
+
+    /** PROVISIONAL, not yet approved by AL (abyss-relics.md section 28): a killed Chashmal drops the Band about 1 in 4 while no Band is out in the world. */
+    static void chashmal(net.neoforged.neoforge.event.entity.living.LivingDropsEvent event) {
+        var e = event.getEntity();
+        if (!e.is(darktorch.abyss.mob.ChesedMobs.CHASHMAL.get()) || !(event.getSource().getEntity() instanceof ServerPlayer) || !(e.level() instanceof ServerLevel level)) return;
+        if (level.getRandom().nextFloat() >= 0.25f || !RelicRegister.of(level).claim(Relics.THUNDER_BAND.get())) return;
+        var drop = new net.minecraft.world.entity.item.ItemEntity(level, e.getX(), e.getY() + 0.5, e.getZ(), new net.minecraft.world.item.ItemStack(Relics.THUNDER_BAND.get()));
+        drop.setDefaultPickUpDelay();
+        event.getDrops().add(drop);
+    }
 }

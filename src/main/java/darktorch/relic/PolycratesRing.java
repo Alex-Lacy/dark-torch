@@ -181,10 +181,25 @@ public final class PolycratesRing extends RelicItem {
 
     /** Or the next thing they fish up is the ring, in place of the catch. */
     static void caught(ItemFishedEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer p) || !away(p)) return;
+        if (!(event.getEntity() instanceof ServerPlayer p)) return;
+        if (!away(p)) {
+            if (found(p)) {
+                event.setCanceled(true);
+                p.getInventory().placeItemBackInInventory(new ItemStack(Relics.RING_OF_POLYCRATES.get()), net.minecraft.util.Prediction.SERVER_ONLY);
+                p.level().playSound(null, p.blockPosition(), SoundEvents.FISHING_BOBBER_SPLASH, SoundSource.PLAYERS, 1f, 1.2f);
+            }
+            return;
+        }
         event.setCanceled(true);
         p.getInventory().placeItemBackInInventory(returned(p), net.minecraft.util.Prediction.SERVER_ONLY);
         p.level().playSound(null, p.blockPosition(), SoundEvents.FISHING_BOBBER_SPLASH, SoundSource.PLAYERS, 1f, 1.2f);
+    }
+
+    /** PROVISIONAL, not yet approved by AL (abyss-relics.md section 28): fished up in Chesed's waters, about 1 catch in 150, while no ring is out. */
+    static boolean found(ServerPlayer p) {
+        ServerLevel level = p.level();
+        if (level.dimension() != darktorch.abyss.Abyss.LEVEL || darktorch.abyss.Slabs.slabAt((long) Math.floor(p.getX()), (long) Math.floor(p.getZ())) != darktorch.abyss.AbyssMap.CHESED) return false;
+        return p.getRandom().nextInt(150) == 0 && RelicRegister.of(level).claim(Relics.RING_OF_POLYCRATES.get());
     }
 
     /** About one ore block in four that its wearer mines drops twice. */

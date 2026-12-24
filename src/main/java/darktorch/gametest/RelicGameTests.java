@@ -294,7 +294,7 @@ final class RelicGameTests {
         darktorch.relic.KeraunosItem.strikeNearest(p);
         check(helper, z.getHealth() < was, "a volley should strike the zombie");
         check(helper, !darktorch.relic.KeraunosItem.safe(p), "bare-handed it isn't safe to hold");
-        p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.LIGHTNING_ROD));
+        p.getInventory().add(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.withDefaultNamespace("lightning_rod"))));
         check(helper, darktorch.relic.KeraunosItem.safe(p), "a carried lightning rod should make it safe");
     }
 

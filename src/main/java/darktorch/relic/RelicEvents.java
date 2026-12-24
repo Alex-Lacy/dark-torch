@@ -50,6 +50,7 @@ final class RelicEvents {
         bus.addListener(ThunderBand::hit);
         bus.addListener(AlicornItem::hit);
         bus.addListener(PolycratesRing::kill);
+        bus.addListener(ThunderBand::chashmal);
         bus.addListener(PolycratesRing::caught);
         bus.addListener(PolycratesRing::mined);
         bus.addListener(RelicEvents::noticed);

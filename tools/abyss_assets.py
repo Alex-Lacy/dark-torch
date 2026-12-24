@@ -934,18 +934,25 @@ chest('daat', pool(1, loot(NS + 'obol', 1, 2, 4)), pool((1, 3), loot('minecraft:
 HEAL = [{'type': 'minecraft:item', 'name': 'minecraft:potion', 'weight': 5, 'modifier': {'type': 'minecraft:set_potion', 'id': 'minecraft:' + p}} for p in ('strong_healing', 'long_regeneration', 'regeneration')]
 STORM = {**WET, 'modifier': {'type': 'minecraft:enchant_randomly', 'options': ['minecraft:' + e for e in ('channeling', 'riptide', 'impaling', 'loyalty', 'mending', 'unbreaking', 'protection')]}}
 chest('chesed_hospice', pool((2, 4), *HEAL, loot('minecraft:golden_apple', 5, 1, 2), loot('minecraft:glistering_melon_slice', 4, 1, 4), loot('minecraft:honey_bottle', 4, 1, 3), loot('minecraft:ghast_tear', 2)),
-      pool((1, 2), loot('minecraft:white_wool', 3, 2, 6), loot('minecraft:candle', 3, 1, 4), loot('minecraft:glass_bottle', 3, 1, 3)), pool(1, STORM, loot(NS + 'manna', 3, 1, 2), loot(NS + 'ring_of_jupiter', 1), {**NOTHING, 'weight': 6}))
+      pool((1, 2), loot('minecraft:white_wool', 3, 2, 6), loot('minecraft:candle', 3, 1, 4), loot('minecraft:glass_bottle', 3, 1, 3)), pool(1, STORM, loot(NS + 'manna', 3, 1, 2), loot(NS + 'ring_of_jupiter', 1), {**NOTHING, 'weight': 6}),
+      # PROVISIONAL, not yet approved by AL (abyss-relics.md section 28): the Omer in the hospice's pantry chests.
+      pool(1, loot(NS + 'omer', 1), {**NOTHING, 'weight': 9}))
 chest('chesed_camp', pool((2, 4), loot('minecraft:bread', 5, 2, 5), loot('minecraft:honey_bottle', 3, 1, 3), loot('minecraft:cooked_cod', 4, 1, 4), HEAL[0]), pool((1, 3), loot('minecraft:arrow', 5, 6, 16), loot('minecraft:copper_ingot', 4, 2, 7), loot('minecraft:lightning_rod', 2)),
       pool(1, loot(NS + 'chashmal_shard', 4, 1, 4), STORM, loot(NS + 'grey_owls_pinion', 2, 1, 2), loot(NS + 'ring_of_jupiter', 1), {**NOTHING, 'weight': 5}))
 chest('chesed_camp_barrel', pool((1, 3), loot(NS + 'mercywood_planks', 4, 4, 12), loot('minecraft:string', 3, 1, 4), loot('minecraft:copper_ingot', 3, 1, 4), loot('minecraft:glass_bottle', 2, 1, 2)))
 # Gevurah's give what fire and iron give. The forge's you pay for.
 FIRE = {**WET, 'modifier': {'type': 'minecraft:enchant_randomly', 'options': ['minecraft:' + e for e in ('fire_aspect', 'flame', 'fire_protection', 'sharpness', 'power', 'unbreaking', 'mending', 'thorns')]}}
+# PROVISIONAL, not yet approved by AL: the rings of the four floors not built yet roll rarely here, so the Week can be
+# tested. Take each out as its floor arrives (the Sun to Tiferet, Venus to Netzach, Mercury to Hod, the Moon to Yesod).
+UNBUILT_RINGS = {**pool(1, *(loot(NS + r, 1) for r in ('ring_of_the_sun', 'ring_of_venus', 'ring_of_mercury', 'ring_of_the_moon'))), 'condition': CHANCE(0.08)}
 chest('gevurah_forge', pool((4, 6), loot('minecraft:iron_ingot', 6, 4, 12), loot('minecraft:gold_ingot', 4, 3, 9), loot('minecraft:quartz', 4, 6, 18), loot('minecraft:blaze_rod', 3, 1, 4), loot('minecraft:iron_chain', 3, 3, 8), loot('minecraft:diamond', 3, 1, 4), loot('minecraft:magma_cream', 2, 1, 4)),
       pool(1, loot('minecraft:golden_apple', 5, 1, 2), HEAL[0]), pool(1, FIRE, {**NOTHING, 'weight': 2}), pool(1, loot('minecraft:netherite_scrap', 3, 1, 2), loot('minecraft:netherite_upgrade_smithing_template', 1), {**NOTHING, 'weight': 8}),
-      pool(1, loot(NS + 'balm_of_gilead', 3), loot(NS + 'ring_of_mars', 1), {**NOTHING, 'weight': 8}))
+      pool(1, loot(NS + 'balm_of_gilead', 3), loot(NS + 'ring_of_mars', 1), {**NOTHING, 'weight': 8}),
+      # PROVISIONAL, not yet approved by AL (abyss-relics.md section 28): the Talion pays blood back until the trials exist,
+      pool(1, loot(NS + 'talion', 1), {**NOTHING, 'weight': 11}), UNBUILT_RINGS)
 chest('gevurah_camp', pool((2, 4), loot('minecraft:bread', 5, 2, 5), loot('minecraft:cooked_porkchop', 4, 1, 4), loot('minecraft:golden_carrot', 2, 1, 4)), pool(1, HEAL[0], loot('minecraft:golden_apple', 3)), pool((1, 3), loot('minecraft:arrow', 5, 6, 16), loot('minecraft:iron_ingot', 4, 2, 6), loot('minecraft:iron_chain', 3, 1, 4)),
       pool(1, {'type': 'minecraft:item', 'name': 'minecraft:potion', 'weight': 3, 'modifier': {'type': 'minecraft:set_potion', 'id': 'minecraft:fire_resistance'}}, FIRE, loot(NS + 'grey_owls_pinion', 2, 1, 2), {**NOTHING, 'weight': 4}),
-      pool(1, loot(NS + 'balm_of_gilead', 3), loot(NS + 'ring_of_mars', 1), {**NOTHING, 'weight': 10}))
+      pool(1, loot(NS + 'balm_of_gilead', 3), loot(NS + 'ring_of_mars', 1), {**NOTHING, 'weight': 10}), UNBUILT_RINGS)
 chest('gevurah_camp_barrel', pool((1, 3), loot(NS + 'emberwood_planks', 4, 4, 12), loot('minecraft:string', 3, 1, 4), loot('minecraft:coal', 3, 1, 6), loot('minecraft:iron_nugget', 3, 3, 12)))
 names |= {'itemGroup.darktorch.abyss': 'Dark Torch: the Abyss', 'biome.darktorch.keter': 'Keter, the Broken Crown', 'biome.darktorch.chokmah': 'Chokmah, the Scattered Stars', 'biome.darktorch.binah': 'Binah, the Black Sea', 'relic.darktorch.floor.binah': 'Binah',
           'advancement.darktorch.black_sea': 'The Black Sea', 'advancement.darktorch.black_sea.description': 'Fall through the second veil, to where the dead are',

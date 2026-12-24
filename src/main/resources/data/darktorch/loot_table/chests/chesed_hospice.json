@@ -172,6 +172,20 @@
      "weight": 6
     }
    ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:omer",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:empty",
+     "weight": 9
+    }
+   ]
   }
  ],
  "random_sequence": "darktorch:chests/chesed_hospice"
