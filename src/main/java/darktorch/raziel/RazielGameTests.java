@@ -473,9 +473,8 @@ final class RazielGameTests {
     /** From meeting a seal to breaking it, with everything that is counted on the way. */
     private static void pleads(GameTestHelper h) throws Exception {
         String measure = "abaddon_measure";
-        int wait = RazielConfig.SECONDS_BETWEEN.get();
-        RazielConfig.SECONDS_BETWEEN.set(0);
         try (Trial t = new Trial(h, KEY)) {
+            t.keeper.between = () -> 0;
             ServerPlayer p = t.p;
             t.keeper.accept(p);
             t.expect("How do I summon Abaddon?", Keeper.Outcome.ANSWER);
@@ -515,8 +514,6 @@ final class RazielGameTests {
             check(h, t.claude.accepted.getLast().toString().contains("HEALTH = 800"), "now he should be given it");
             check(h, t.claude.refused.isEmpty(), "the service refused: " + t.claude.refused);
             for (int i = 0; i < Keeper.SILENCE; i++) t.keeper.tick();
-        } finally {
-            RazielConfig.SECONDS_BETWEEN.set(wait);
         }
         h.succeed();
     }
@@ -524,9 +521,8 @@ final class RazielGameTests {
     /** The machine and Raziel at the same screen: neither hears what the other said, and only he can be moved. */
     private static void machine(GameTestHelper h) throws Exception {
         String measure = "abaddon_measure", health = "How much health does Abaddon have?";
-        int wait = RazielConfig.SECONDS_BETWEEN.get();
-        RazielConfig.SECONDS_BETWEEN.set(0);
         try (Trial t = new Trial(h, KEY)) {
+            t.keeper.between = () -> 0;
             t.keeper.accept(t.p);
             t.keeper.dice = () -> 0.99;
             // Every made-up player has the same name, and another test looks for it as the first to break this.
@@ -558,8 +554,6 @@ final class RazielGameTests {
             sent = t.claude.accepted.getLast().toString();
             check(h, sent.contains("HEALTH = 800") && sent.contains("child") && !sent.contains("2400 HEALTH"), "back in his seat he should know it again, and nothing of the machine's");
             check(h, t.claude.refused.isEmpty(), "the service refused: " + t.claude.refused);
-        } finally {
-            RazielConfig.SECONDS_BETWEEN.set(wait);
         }
         try (Trial t = new Trial(h, "")) {
             t.mode = Mode.MACHINE;
