@@ -101,6 +101,8 @@ public final class TitheCofferBlock extends BaseEntityBlock {
         public boolean dead;
         /** Its throne was broken: it dies when the fight ends. */
         boolean doomed;
+        /** He has fought here before: he comes quicker the next time. */
+        boolean fought;
 
         public Coffer(BlockPos pos, BlockState state) {
             super(King.COFFER_ENTITY.get(), pos, state);
@@ -117,6 +119,7 @@ public final class TitheCofferBlock extends BaseEntityBlock {
             out.store("offered", OFFERS, Map.copyOf(offered));
             out.putBoolean("dead", dead);
             out.putBoolean("doomed", doomed);
+            out.putBoolean("fought", fought);
         }
 
         @Override
@@ -126,6 +129,7 @@ public final class TitheCofferBlock extends BaseEntityBlock {
             in.read("offered", OFFERS).ifPresent(offered::putAll);
             dead = in.getBooleanOr("dead", false);
             doomed = in.getBooleanOr("doomed", false);
+            fought = in.getBooleanOr("fought", false);
         }
     }
 }

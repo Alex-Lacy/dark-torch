@@ -1,0 +1,140 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "minecraft:block/white_wool",
+  "cloth": "minecraft:block/white_wool",
+  "bread": "minecraft:block/hay_block_side",
+  "cup": "minecraft:block/gold_block",
+  "wine": "minecraft:block/red_wool"
+ },
+ "elements": [
+  {
+   "from": [
+    1,
+    0,
+    1
+   ],
+   "to": [
+    15,
+    0.5,
+    15
+   ],
+   "faces": {
+    "down": {
+     "texture": "#cloth"
+    },
+    "up": {
+     "texture": "#cloth"
+    },
+    "north": {
+     "texture": "#cloth"
+    },
+    "south": {
+     "texture": "#cloth"
+    },
+    "west": {
+     "texture": "#cloth"
+    },
+    "east": {
+     "texture": "#cloth"
+    }
+   }
+  },
+  {
+   "from": [
+    3,
+    0.5,
+    5
+   ],
+   "to": [
+    9,
+    3.5,
+    11
+   ],
+   "faces": {
+    "down": {
+     "texture": "#bread"
+    },
+    "up": {
+     "texture": "#bread"
+    },
+    "north": {
+     "texture": "#bread"
+    },
+    "south": {
+     "texture": "#bread"
+    },
+    "west": {
+     "texture": "#bread"
+    },
+    "east": {
+     "texture": "#bread"
+    }
+   }
+  },
+  {
+   "from": [
+    10.5,
+    0.5,
+    6.5
+   ],
+   "to": [
+    11.5,
+    3.5,
+    7.5
+   ],
+   "faces": {
+    "down": {
+     "texture": "#cup"
+    },
+    "up": {
+     "texture": "#cup"
+    },
+    "north": {
+     "texture": "#cup"
+    },
+    "south": {
+     "texture": "#cup"
+    },
+    "west": {
+     "texture": "#cup"
+    },
+    "east": {
+     "texture": "#cup"
+    }
+   }
+  },
+  {
+   "from": [
+    9.5,
+    3.5,
+    5.5
+   ],
+   "to": [
+    12.5,
+    7,
+    8.5
+   ],
+   "faces": {
+    "down": {
+     "texture": "#cup"
+    },
+    "north": {
+     "texture": "#cup"
+    },
+    "south": {
+     "texture": "#cup"
+    },
+    "west": {
+     "texture": "#cup"
+    },
+    "east": {
+     "texture": "#cup"
+    },
+    "up": {
+     "texture": "#wine"
+    }
+   }
+  }
+ ]
+}

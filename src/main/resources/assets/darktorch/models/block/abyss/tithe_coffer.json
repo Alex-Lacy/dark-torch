@@ -1,0 +1,106 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "minecraft:block/gold_block",
+  "gold": "minecraft:block/gold_block",
+  "marble": "darktorch:block/abyss/polished_palace_marble"
+ },
+ "elements": [
+  {
+   "from": [
+    1,
+    0,
+    2
+   ],
+   "to": [
+    15,
+    10,
+    14
+   ],
+   "faces": {
+    "down": {
+     "texture": "#marble"
+    },
+    "up": {
+     "texture": "#marble"
+    },
+    "north": {
+     "texture": "#marble"
+    },
+    "south": {
+     "texture": "#marble"
+    },
+    "west": {
+     "texture": "#marble"
+    },
+    "east": {
+     "texture": "#marble"
+    }
+   }
+  },
+  {
+   "from": [
+    0.5,
+    10,
+    1.5
+   ],
+   "to": [
+    15.5,
+    13,
+    14.5
+   ],
+   "faces": {
+    "down": {
+     "texture": "#gold"
+    },
+    "up": {
+     "texture": "#gold"
+    },
+    "north": {
+     "texture": "#gold"
+    },
+    "south": {
+     "texture": "#gold"
+    },
+    "west": {
+     "texture": "#gold"
+    },
+    "east": {
+     "texture": "#gold"
+    }
+   }
+  },
+  {
+   "from": [
+    6.5,
+    6,
+    1.5
+   ],
+   "to": [
+    9.5,
+    10,
+    2
+   ],
+   "faces": {
+    "down": {
+     "texture": "#gold"
+    },
+    "up": {
+     "texture": "#gold"
+    },
+    "north": {
+     "texture": "#gold"
+    },
+    "south": {
+     "texture": "#gold"
+    },
+    "west": {
+     "texture": "#gold"
+    },
+    "east": {
+     "texture": "#gold"
+    }
+   }
+  }
+ ]
+}

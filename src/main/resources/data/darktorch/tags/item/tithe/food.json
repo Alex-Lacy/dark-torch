@@ -1,0 +1,29 @@
+{
+ "values": [
+  "minecraft:bread",
+  "minecraft:apple",
+  "minecraft:carrot",
+  "minecraft:potato",
+  "minecraft:baked_potato",
+  "minecraft:beetroot",
+  "minecraft:wheat",
+  "minecraft:melon_slice",
+  "minecraft:sweet_berries",
+  "minecraft:cooked_beef",
+  "minecraft:cooked_porkchop",
+  "minecraft:cooked_chicken",
+  "minecraft:cooked_mutton",
+  "minecraft:cooked_cod",
+  "minecraft:cooked_salmon",
+  "minecraft:cookie",
+  "minecraft:pumpkin_pie",
+  "minecraft:cake",
+  "minecraft:honey_bottle",
+  "minecraft:mushroom_stew",
+  "minecraft:rabbit_stew",
+  "minecraft:beetroot_soup",
+  "minecraft:milk_bucket",
+  "minecraft:egg",
+  "minecraft:sugar"
+ ]
+}

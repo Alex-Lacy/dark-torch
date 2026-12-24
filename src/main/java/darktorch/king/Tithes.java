@@ -35,7 +35,7 @@ public final class Tithes {
     public static final ResourceKey<LootTable> HOARD = ResourceKey.create(Registries.LOOT_TABLE, DarkTorchMod.id("chests/king_hoard"));
 
     /** Presses Offer: everything in the Coffer's screen goes, and the King answers by its worth. */
-    static void offer(ServerPlayer p, BlockPos pos, Container offering) {
+    public static void offer(ServerPlayer p, BlockPos pos, Container offering) {
         ServerLevel level = p.level();
         if (!(level.getBlockEntity(pos) instanceof TitheCofferBlock.Coffer coffer) || coffer.dead || KingFight.at(level, pos) != null) {
             p.sendOverlayMessage(Component.translatable("message.darktorch.king.dead"));
