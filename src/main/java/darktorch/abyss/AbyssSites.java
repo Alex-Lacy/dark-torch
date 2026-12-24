@@ -28,6 +28,10 @@ final class AbyssSites {
     private AbyssSites() {}
 
     static void build(Builder b, Island i) {
+        if (i.slab() == AbyssMap.NETZACH) {
+            NetzachSites.build(new Site(b, i));
+            return;
+        }
         double reach = AbyssMap.flat(i) + 4;
         if (reach == 4) switch (i.kind()) {
             case WEEPING, LOAM, RAIN, THUNDER, SCAR, MEADOW, BLADES, SCORCHED -> {}

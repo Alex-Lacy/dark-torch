@@ -1,0 +1,14 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:travertine"
+ },
+ "result": {
+  "id": "darktorch:travertine_slab",
+  "count": 6
+ }
+}

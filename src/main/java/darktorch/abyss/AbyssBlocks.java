@@ -267,6 +267,33 @@ public final class AbyssBlocks {
     public static final DeferredBlock<TransparentBlock> WRESTLING_LIGHT = bare("wrestling_light", TransparentBlock::new, p -> p.mapColor(MapColor.NONE).strength(-1f, 3600000f).noLootTable().noOcclusion().lightLevel(s -> 7)
             .isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q, near) -> false).sound(SoundType.AMETHYST));
 
+    // ---- Netzach ----
+
+    public static final DeferredBlock<Block> TRAVERTINE = stone("travertine", MapColor.GLOW_LICHEN, 1.6f, SoundType.STONE), POLISHED_TRAVERTINE = stone("polished_travertine", MapColor.GLOW_LICHEN, 1.6f, SoundType.STONE),
+            TRAVERTINE_BRICKS = stone("travertine_bricks", MapColor.GLOW_LICHEN, 1.6f, SoundType.STONE), CHISELED_TRAVERTINE = stone("chiseled_travertine", MapColor.GLOW_LICHEN, 1.6f, SoundType.STONE);
+    static {
+        family("travertine", TRAVERTINE, true);
+        family("polished_travertine", POLISHED_TRAVERTINE, false);
+        family("travertine_brick", TRAVERTINE_BRICKS, true);
+    }
+    public static final DeferredBlock<Block> TRAVERTINE_COPPER_ORE = stone("travertine_copper_ore", MapColor.GLOW_LICHEN, 3f, SoundType.STONE), TRAVERTINE_EMERALD_ORE = stone("travertine_emerald_ore", MapColor.GLOW_LICHEN, 3f, SoundType.STONE);
+    public static final DeferredBlock<Block> DRY_MOSS = block("dry_moss", Block::new, p -> p.mapColor(MapColor.COLOR_LIGHT_GREEN).strength(0.3f).sound(SoundType.MOSS)),
+            WITHERED_SOIL = block("withered_soil", Block::new, p -> p.mapColor(MapColor.TERRACOTTA_GRAY).strength(0.5f).sound(SoundType.ROOTED_DIRT));
+    /** A clipped hedge a very long time after anyone clipped it. */
+    public static final DeferredBlock<Block> BRAMBLE_HEDGE = block("bramble_hedge", Block::new, p -> p.mapColor(MapColor.TERRACOTTA_GREEN).strength(0.8f).sound(SoundType.AZALEA_LEAVES).noOcclusion().isSuffocating((s, l, q) -> false));
+    /** Hangs off everything here, and holds anyone who takes hold of it. */
+    public static final DeferredBlock<DeadVineBlock> DEAD_VINE = block("dead_vine", DeadVineBlock::new, p -> plant(p, MapColor.TERRACOTTA_GREEN).sound(SoundType.VINE));
+    public static final DeferredBlock<AbyssPlantBlock> BRIAR = block("briar", AbyssPlantBlock::new, p -> plant(p, MapColor.TERRACOTTA_GREEN).sound(SoundType.SWEET_BERRY_BUSH).offsetType(BlockBehaviour.OffsetType.XZ)),
+            DEAD_ROSE = block("dead_rose", AbyssPlantBlock::new, p -> plant(p, MapColor.TERRACOTTA_GREEN).sound(SoundType.GRASS).offsetType(BlockBehaviour.OffsetType.XZ));
+    public static final DeferredBlock<RotatedPillarBlock> LAURELWOOD_LOG = log("laurelwood_log", MapColor.TERRACOTTA_GREEN), STRIPPED_LAURELWOOD_LOG = log("stripped_laurelwood_log", MapColor.GLOW_LICHEN);
+    public static final DeferredBlock<Block> LAURELWOOD_PLANKS = planks("laurelwood", MapColor.GLOW_LICHEN);
+    /** "And it came to pass, that if a serpent had bitten any man, when he beheld the serpent of brass, he lived." */
+    public static final DeferredBlock<BronzeSerpentBlock> BRONZE_SERPENT = block("bronze_serpent", BronzeSerpentBlock::new, p -> p.mapColor(MapColor.TERRACOTTA_ORANGE).strength(2f, 6f).requiresCorrectToolForDrops().noOcclusion().sound(SoundType.COPPER));
+    /** The Queen's fruit, on her one tree. She gives it; nobody picks it. */
+    public static final DeferredBlock<Block> HANGING_POMEGRANATE = bare("hanging_pomegranate", Block::new, p -> p.mapColor(MapColor.COLOR_RED).strength(-1f, 3600000f).noLootTable().noCollision().noOcclusion().sound(SoundType.AZALEA_LEAVES));
+    public static final DeferredItem<PomegranateItem> POMEGRANATE = ITEMS.registerItem("pomegranate", PomegranateItem::new, p -> p.stacksTo(16).food(new net.minecraft.world.food.FoodProperties(20, 12, true)));
+    static { TAB_ORDER.add(POMEGRANATE); }
+
     // ---- The veil, and camps ----
 
     /** Bark that can be climbed, where a trunk passes through a veil. Never mined, by anyone. */

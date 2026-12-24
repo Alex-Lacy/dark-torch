@@ -33,6 +33,7 @@ public final class AbyssSight {
     private static final Look BINAH = new Look(new Vector3f(0.92f, 0.95f, 1), 0.038f, 0.048f, 0.056f, 10, 84);
     private static final Look CHESED = new Look(new Vector3f(0.86f, 0.93f, 1), 0.06f, 0.09f, 0.135f, 14, 112);
     private static final Look GEVURAH = new Look(new Vector3f(1, 0.84f, 0.78f), 0.115f, 0.03f, 0.022f, 12, 118);
+    private static final Look NETZACH = new Look(new Vector3f(0.9f, 1, 0.86f), 0.062f, 0.08f, 0.055f, 14, 120);
     private static final Look DAAT = new Look(new Vector3f(1, 1, 1), 0.085f, 0.085f, 0.085f, 14, 124);
     /** Between Hearts it's dusk. {@link #tiferet} makes the lit country and the black one out of these. */
     private static final Look DUSK = new Look(new Vector3f(0.98f, 0.9f, 0.78f), 0.2f, 0.135f, 0.08f, 12, 120), DAY = new Look(new Vector3f(1, 0.94f, 0.82f), 0.76f, 0.6f, 0.37f, 62, 128);
@@ -72,7 +73,7 @@ public final class AbyssSight {
         var p = Minecraft.getInstance().player;
         if (p.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)) return BLIND;
         if (p.isEyeInFluidType(darktorch.abyss.HeavyWater.TYPE.get())) return UNDER;
-        return slab == AbyssMap.KETER ? KETER : slab == AbyssMap.CHOKMAH ? CHOKMAH : slab == AbyssMap.CHESED ? CHESED : slab == AbyssMap.DAAT ? DAAT : slab == AbyssMap.GEVURAH ? GEVURAH : slab == AbyssMap.TIFERET ? tiferet() : BINAH;
+        return slab == AbyssMap.KETER ? KETER : slab == AbyssMap.CHOKMAH ? CHOKMAH : slab == AbyssMap.CHESED ? CHESED : slab == AbyssMap.DAAT ? DAAT : slab == AbyssMap.GEVURAH ? GEVURAH : slab == AbyssMap.TIFERET ? tiferet() : slab == AbyssMap.NETZACH ? NETZACH : BINAH;
     }
 
     /** The slab the camera is in, or -1 if it isn't in the Abyss. */

@@ -159,14 +159,6 @@ public final class Tiferet {
         }
     }
 
-    /** For whatever has come out of the bottom of a Heart's root: the road before its city's gate. Otherwise null. */
-    static @Nullable Vec3 above(ServerLevel level, Entity e) {
-        if (AbyssRules.slab(e) != AbyssMap.TIFERET) return null;
-        double x = Slabs.virtualX((long) Math.floor(e.getX())), z = Slabs.virtualZ((long) Math.floor(e.getZ()));
-        Heart h = AbyssLight.map(level).hearts.at((long) Math.floor(x / Hearts.CELL), (long) Math.floor(z / Hearts.CELL));
-        return Math.hypot(x - h.x(), z - h.z()) > Hearts.HOLLOW + 2 ? null : real(h, 0, h.ground(0) + 1, h.ring(0) + 40).add(0.5, 0.1, 0.5);
-    }
-
     /** A living Heart holds up whoever falls through its chamber: the door in the crypt opens forty blocks above the nearest root. */
     private static void hold(ServerLevel level, ServerPlayer p) {
         if (p.fallDistance < 2) return;

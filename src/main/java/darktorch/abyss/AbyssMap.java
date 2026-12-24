@@ -12,13 +12,13 @@ import java.util.concurrent.ConcurrentHashMap;
  * Positions are virtual x and z (see {@link Slabs}) and the y inside a slab. One floor fills one slab.
  */
 public final class AbyssMap {
-    public static final int KETER = 0, CHOKMAH = 1, BINAH = 2, DAAT = 3, CHESED = 4, GEVURAH = 5, TIFERET = 6;
+    public static final int KETER = 0, CHOKMAH = 1, BINAH = 2, DAAT = 3, CHESED = 4, GEVURAH = 5, TIFERET = 6, NETZACH = 7;
     /** Floors built so far. */
-    public static final int FLOORS = 7;
+    public static final int FLOORS = 8;
     /** The surface of Binah's Great Sea, and the floor of it, which can't be broken. */
     public static final int SEA_Y = Slabs.landMinY(BINAH) + 64, SEABED_Y = Slabs.landMinY(BINAH);
 
-    public enum Kind { ISLET, POOL, REMNANT, SHARD_ISLET, ARRIVAL, DUST, STARFIELD, WHEEL, STACKS, CAMP, NIGHT, TARN, GRAVEYARD, WEEPING, BARROW, LOAM, RAIN, THUNDER, ICE, MEADOW, SCAR, SHRINE, HOSPICE, DOUBT, DOUBT_CAMP, DOUBT_WOOD, SCORCHED, CINDER, VENT, BLADES, SOUL, SLAG, MARBLE, STATUES, GROVE }
+    public enum Kind { ISLET, POOL, REMNANT, SHARD_ISLET, ARRIVAL, DUST, STARFIELD, WHEEL, STACKS, CAMP, NIGHT, TARN, GRAVEYARD, WEEPING, BARROW, LOAM, RAIN, THUNDER, ICE, MEADOW, SCAR, SHRINE, HOSPICE, DOUBT, DOUBT_CAMP, DOUBT_WOOD, SCORCHED, CINDER, VENT, BLADES, SOUL, SLAG, MARBLE, STATUES, GROVE, GARDEN, HEDGES, FOUNTAIN, GLASSHOUSE, MONSTER, FALLEN, ROOST, TOWER, SERPENT, ROOTFALL }
 
     /** An island: its middle (at ground level), its rough radius, how thick it is under the middle, and a hash for its details. */
     public record Island(int slab, double x, double y, double z, double r, double thick, Kind kind, boolean scorched, long hash) {}
@@ -175,6 +175,7 @@ public final class AbyssMap {
         double reach = maxReach(slab);
         int rows = Slabs.floorDepth(slab) / v;
         int top = Slabs.LAND_MAX_Y - 24;
+        if (slab == NETZACH) for (Hearts.Heart h : hearts.touching(x0, z0, x1, z1)) if (y1 > Hearts.LANDING - 80) out.add(rootfall(h));
         for (int row = Math.max(0, (int) Math.floor((top - y1) / v) - 1); row < rows && top - row * v >= y0 - v; row++) {
             double off = shiftX(slab, row), offZ = shiftZ(slab, row);
             for (long ix = (long) Math.floor((x0 - reach - off) / c); ix <= (long) Math.floor((x1 + reach - off) / c); ix++)
@@ -233,6 +234,13 @@ public final class AbyssMap {
             r = 12 + 27 * Math.pow(k, 1.3);
             kind = pick < 0.13 ? Kind.STATUES : pick < 0.21 ? Kind.GROVE : pick < 0.216 ? Kind.CAMP : Kind.MARBLE;
             if (kind != Kind.MARBLE) r = Math.max(r, 19);
+        } else if (slab == NETZACH) {
+            r = 13 + 27 * Math.pow(k, 1.2);
+            kind = pick < 0.075 ? Kind.HEDGES : pick < 0.155 ? Kind.FOUNTAIN : pick < 0.205 ? Kind.GLASSHOUSE : pick < 0.27 ? Kind.MONSTER : pick < 0.345 ? Kind.FALLEN : pick < 0.395 ? Kind.ROOST
+                    : pick < 0.415 ? Kind.TOWER : pick < 0.45 ? Kind.SERPENT : pick < 0.462 ? Kind.CAMP : Kind.GARDEN;
+            if (kind == Kind.HEDGES) r = 34 + 6 * k;
+            if (kind == Kind.GLASSHOUSE || kind == Kind.FOUNTAIN || kind == Kind.MONSTER || kind == Kind.TOWER || kind == Kind.FALLEN) r = 27 + 10 * k;
+            if (kind == Kind.ROOST || kind == Kind.SERPENT || kind == Kind.CAMP) r = Math.max(r, 20);
         } else {
             r = 11 + 27 * Math.pow(k, 1.3);
             kind = pick < 0.1 ? Kind.STARFIELD : pick < 0.125 ? Kind.WHEEL : pick < 0.132 ? Kind.STACKS : pick < 0.136 ? Kind.CAMP : Kind.DUST;
@@ -265,6 +273,12 @@ public final class AbyssMap {
             // Nobody camps in sight of a Heart, living or dead.
             if (kind == Kind.CAMP && h1.distance(x, y, z) < Hearts.COUNTRY + 60) kind = Kind.MARBLE;
         }
+        // The root comes down through the whole floor, and nothing grows into it.
+        if (slab == NETZACH) {
+            Hearts.Heart h1 = hearts.at((long) Math.floor(x / Hearts.CELL), (long) Math.floor(z / Hearts.CELL));
+            double out = Math.hypot(h1.x() - x, h1.z() - z);
+            if (out < r * 1.3 + 34 || out < ROOTFALL * 1.3 + r * 1.3 && y > Hearts.LANDING - 90) return null;
+        }
         boolean scorched = false;
         if (slab == CHOKMAH) {
             for (Star s : stars(slab, x - 90, y - 90, z - 90, x + 90, y + 90, z + 90)) {
@@ -275,6 +289,13 @@ public final class AbyssMap {
             if (scorched && kind != Kind.WHEEL) kind = Kind.DUST;
         }
         return new Island(slab, x, y, z, r, thick, kind, scorched, h);
+    }
+
+    static final double ROOTFALL = 38;
+
+    /** The ground round the foot of a hollow root, where whoever comes down from Tiferet steps out into Netzach. */
+    static Island rootfall(Hearts.Heart h) {
+        return new Island(NETZACH, h.x(), Hearts.LANDING, h.z(), ROOTFALL, 34, Kind.ROOTFALL, false, mix(h.hash(), 7, 0x526F6F74L, 1));
     }
 
     /** What each region of a floor is mostly made of, and what stands among it. */
@@ -333,7 +354,12 @@ public final class AbyssMap {
             case BARROW -> 17;
             case TARN, ICE, SHRINE, CINDER, VENT, STATUES, GROVE -> 9;
             case SLAG -> 21;
-            case HOSPICE -> 15;
+            case HOSPICE, GLASSHOUSE, FOUNTAIN, MONSTER, FALLEN -> 15;
+            case HEDGES -> 23;
+            case ROOTFALL -> 22;
+            case TOWER -> 14;
+            case SERPENT -> 9;
+            case ROOST -> 5;
             case DOUBT, DOUBT_CAMP, DOUBT_WOOD -> 6;
             default -> 0;
         };
@@ -642,7 +668,8 @@ public final class AbyssMap {
                             || Math.max(w.d0, w.d1) + r < depth0 || Math.min(w.d0, w.d1) - r > depth1) continue;
                     out.add(w);
                 }
-        if (depth1 > Slabs.seamDepth(GEVURAH) + STRAIGHT) hearts.wood(out, x0, z0, x1, z1);
+        if (depth1 > Slabs.seamDepth(GEVURAH) + STRAIGHT && depth0 < Slabs.seamDepth(TIFERET)) hearts.wood(out, x0, z0, x1, z1);
+        if (depth1 > Slabs.seamDepth(TIFERET)) hearts.roots(out, x0, z0, x1, z1);
         return out;
     }
 
@@ -773,7 +800,7 @@ public final class AbyssMap {
         return out;
     }
 
-    private static void bough(List<Wood> out, long h, double x, double d, double z, double girth, boolean angular, boolean weeps) {
+    static void bough(List<Wood> out, long h, double x, double d, double z, double girth, boolean angular, boolean weeps) {
         double a = unit(h, 0) * Math.PI * 2, rise = range(h, 1, -0.45, 0.15), r = girth * range(h, 2, 0.2, 0.35);
         int runs = 3 + (int) (unit(h, 3) * 4);
         // Binah's boughs go out a little way and then sag, further with every length.

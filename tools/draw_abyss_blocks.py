@@ -1103,6 +1103,97 @@ def gevurah():
     save('blood_spike', spike)
 
 
+# ---- Netzach: a garden's greens with all the life gone out of them. Working textures; the Visual side draws the last ones ----
+
+TRAV = ramp('5d6557', '727a69', '838b79', '929a87', 'a5ac98', 'bcc2ae')
+TRAVF = ramp('6a7262', '7b8371', '868e7b', '909884', '9ca490', 'b2b8a4')
+DRYMOSS = ramp('4b5138', '5a6143', '69704d', '788059', '8b9269', 'a3a87f')
+SOILN = ramp('26261f', '333329', '403f33', '4d4b3d', '5c594a')
+HEDGE = ramp('1d2318', '2a3222', '38422d', '48533a', '5c684a', '7c8763')
+THORNY = ramp('2c2a20', '47432f', '665f44', '8b8362')
+LAUREL = ramp('3a3f35', '4a5044', '5b6154', '6b7263', '7e8575')
+LAURELIN = ramp('5c6353', '767d69', '8a917b', '9da38c', 'b1b69f')
+SNAKE = ramp('5a2c16', '8a4522', 'b8642f', 'dc8a48', 'f6bd80')
+POMSKIN = ramp('5a1016', '8a1c22', 'b32c2c', 'd2503f', 'ef8a66')
+
+
+def netzach():
+    rock = runs(TRAVF[1:5], 701, (14, 38, 34, 14), (3, 4, 5, 6, 7), thick=8)
+    # travertine is full of small holes, in lines
+    for y in (3, 9, 13):
+        rnd = random.Random(700 + y)
+        for x in range(0, 16, 3):
+            if rnd.random() < 0.7: put(rock, x + rnd.randrange(2), y + rnd.randrange(2), TRAV[0])
+    save('travertine', rock)
+    save('polished_travertine', polished(TRAV[:5], 702))
+    save('travertine_bricks', bricks(TRAV[:5], 703, chips=4))
+    leaf = polished(TRAV[:5], 704)
+    for x, y in ((8, 13), (8, 12), (8, 11), (8, 10), (8, 9), (8, 8), (8, 7), (8, 6), (8, 5), (8, 4), (7, 3)): put(leaf, x, y, TRAV[0])
+    for k in range(4):
+        for side in (-1, 1):
+            for d in (1, 2, 3): put(leaf, 8 + side * d, 11 - k * 2 - d + 1, TRAV[1 if d == 2 else 0]); put(leaf, 8 + side * d, 12 - k * 2 - d + 1, TRAV[5])
+    save('chiseled_travertine', leaf)
+    for name, tones, seed in (('travertine_copper_ore', ramp('2f6a58', '4f9a7e', 'c0703e', 'f0a068'), 706), ('travertine_emerald_ore', ramp('0c5a2c', '149c48', '2fdc72', 'b4ffd2'), 707)):
+        ore = rock.copy()
+        for x, y in ((3, 4), (11, 3), (6, 10), (13, 12)):
+            for dx, dy, t in ((0, 0, 2), (1, 0, 1), (0, 1, 1), (-1, 0, 2), (0, -1, 3), (1, 1, 0), (-1, 1, 0)): put(ore, x + dx, y + dy, tones[t])
+        save(name, ore)
+    moss = runs(DRYMOSS[:4], 710, (18, 34, 32, 16), (1, 1, 2, 2), thick=10)
+    for x, y in scatter(711, 12, 3): put(moss, x, y, DRYMOSS[4]); put(moss, x, y + 1, DRYMOSS[0])
+    for x, y in scatter(712, 4, 5): put(moss, x, y, DRYMOSS[5])
+    save('dry_moss', moss)
+    soil = runs(SOILN[:4], 713, (22, 38, 28, 12), (1, 2, 3, 3), thick=8)
+    for x, y in scatter(714, 6, 4.2): put(soil, x, y, SOILN[4])
+    save('withered_soil', soil)
+    # clipped once; now more thorn than leaf
+    hedge, rnd = canvas(), random.Random(715)
+    for y in range(S):
+        for x in range(S):
+            if rnd.random() < 0.88: put(hedge, x, y, HEDGE[rnd.choices(range(5), (18, 30, 28, 16, 8))[0]])
+    for x, y in scatter(716, 7, 4):
+        for d in range(5): put(hedge, x + d, y - d // 2 + (d % 2), THORNY[1 + d % 2])
+        put(hedge, x + 2, y - 2, THORNY[3])
+    save('bramble_hedge', hedge)
+    vine, rnd = canvas(), random.Random(717)
+    for x0, tone in ((3, 1), (7, 2), (10, 1), (13, 2)):
+        x = x0
+        for y in range(S):
+            if y in (5, 11): x += rnd.choice((-1, 1))
+            if y == 15 or y == 14: x = x0
+            put(vine, x, y, THORNY[tone])
+            if (y + x0) % 5 == 0: put(vine, x + 1, y, HEDGE[4]); put(vine, x + 1, y + 1, HEDGE[3])
+            if (y + x0) % 7 == 3: put(vine, x - 1, y, HEDGE[3])
+    save('dead_vine', vine)
+    briar = canvas()
+    for x, moves, tones in ((4, 'uulluuurrrDr', THORNY), (8, 'uuuruuululuL', THORNY), (11, 'uruurruuulL', THORNY), (7, 'uluLluluu', THORNY)):
+        blade(briar, x, moves, tones[1:3])
+    for x, y in scatter(718, 14, 2.6):
+        if briar.getpixel((x, y))[3]: put(briar, x + 1, y - 1, THORNY[3])
+    save('briar', briar)
+    rose = canvas()
+    for x, moves in ((8, 'uuluuruuu'), (8, 'uurruu'), (8, 'ulluu')): blade(rose, x, moves, (HEDGE[2], HEDGE[3]))
+    for cx, cy in ((8, 5), (10, 9), (5, 10)):
+        for dx, dy, t in ((0, 0, 0), (1, 0, 1), (-1, 0, 1), (0, -1, 2), (0, 1, 0), (1, -1, 1)): put(rose, cx + dx, cy + dy, ramp('3a2422', '5a3a34', '7b584c')[t])
+    save('dead_rose', rose)
+    # stone more than wood: grey, split, long dead
+    bark = grain(LAUREL, 720, (1, 2, 3, 2, 0, 2, 3, 3, 1, 2, 3, 1, 0, 2, 3, 2))
+    check(bark, LAUREL, 4, 2, 6, LAUREL[4]); check(bark, LAUREL, 12, 9, 5, LAUREL[4])
+    for x, y in ((2, 6), (9, 12), (14, 3)): put(bark, x, y, HEDGE[4]); put(bark, x + 1, y, HEDGE[3])
+    save('laurelwood_log', bark)
+    rings = (1, 3, 2, 3, 2, 3, 1)
+    save('laurelwood_log_top', log_top(LAURELIN, rings, (LAUREL[1], LAUREL[2], LAUREL[0], LAUREL[3])))
+    save('stripped_laurelwood_log', grain(LAURELIN[1:5], 721, (1, 1, 2, 1, 0, 1, 2, 1, 1, 0, 1, 2, 1, 1, 0, 1)))
+    save('stripped_laurelwood_log_top', log_top(LAURELIN, rings, (LAURELIN[2], LAURELIN[1], LAURELIN[2], LAURELIN[3])))
+    save('laurelwood_planks', planks(LAURELIN, 722))
+    snake = canvas()
+    for y in range(S):
+        for x in range(S): put(snake, x, y, SNAKE[4 if (x + y) % 4 == 0 and (x - y) % 4 == 0 else 2 + ((x + y) % 4 < 2) - ((x - y) % 4 == 1)])
+    save('bronze_serpent', snake)
+    skin = lay(POMSKIN, field(724, ((4, 4, 1.0), (8, 8, 0.5))), (14, 26, 32, 20, 8))
+    for y in range(3): put(skin, 14, y, THORNY[1])
+    save('pomegranate_skin', skin)
+
+
 def effects(folder):
     """The two things Gevurah does to whoever is in it, as they show beside the inventory (18x18)."""
     def icon(name, rows, key):
@@ -1127,12 +1218,15 @@ def items(folder):
     bread = pick(['', '', '', '....hhhhhh......', '..hhwwwwwwhh....', '.hwwwwwwwwwwh...', '.hwwswwwwswwwh..', 'hwwwwwwwwwwwwsh.', 'hwwwwwswwwwwssh.', 'hwwwwwwwwswwssh.', '.hwwswwwwwwsssh.', '.dhwwwwwwwssshd.', '..dhhssssshhhd..', '....dddddddd....'],
                  {'h': (214, 203, 176, 255), 'w': (253, 250, 240, 255), 's': (233, 226, 206, 255), 'd': (160, 148, 122, 255)})
     bread.save(folder / 'manna.png')
+    fruit = pick(['', '........o.o.....', '.......oroo.....', '......oorro.....', '.....orrrrroo...', '....orhrrrrrro..', '...orhhrrrrrrdo.', '...orhrrrccrrdo.', '...orrrrcswcrdo.', '...orrrcswscrdo.', '...odrrrcscrddo.', '....odrrrcrddo..', '.....oddddddo...', '......oooooo....'],
+                 {'o': (64, 12, 18, 255), 'r': (178, 44, 44, 255), 'h': (238, 138, 106, 255), 'd': (128, 26, 32, 255), 'c': (232, 206, 164, 255), 's': (214, 20, 52, 255), 'w': (255, 128, 140, 255)})
+    fruit.save(folder / 'pomegranate.png')
     nugget = pick(['', '', '', '......dddd......', '....ddhhbbd.....', '...dhhbbbabd....', '...dhbbabbbad...', '..dbbbhbbabad...', '..dbabbbbaacd...', '...dbbabaaccd...', '....dbaaaccd....', '.....dddddd.....'],
                   {'h': (252, 246, 190, 255), 'b': (214, 190, 86, 255), 'a': (166, 142, 56, 255), 'c': (122, 104, 44, 255), 'd': (78, 66, 32, 255)})
     nugget.save(folder / 'fools_gold.png')
 
 
-binah(); daat(); chesed(); gevurah(); tiferet()
+binah(); daat(); chesed(); gevurah(); tiferet(); netzach()
 if len(sys.argv) < 2:
     items(OUT.parent.parent / 'item/abyss')
     effects(OUT.parent.parent / 'mob_effect')

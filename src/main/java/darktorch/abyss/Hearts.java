@@ -23,6 +23,9 @@ public final class Hearts {
     /** The curtain of woven cloud under the whole floor. */
     public static final int VEIL_Y = Slabs.landMinY(AbyssMap.TIFERET) - 13;
 
+    /** Where the hollow root ends in Netzach, and the ground you step out on. */
+    public static final int LANDING = Slabs.LAND_MAX_Y - 34;
+
     private static final String[] NAMES = {"bethel", "peniel", "mahanaim", "succoth", "shechem", "luz", "gilead", "mizpah", "beersheba", "haran"};
 
     /** A Heart: its middle, its size, whether it still beats, and which way its city faces (quarter turns). */
@@ -149,6 +152,38 @@ public final class Hearts {
                     if (Math.max(w.x0(), w.x1()) + r >= x0 && Math.min(w.x0(), w.x1()) - r <= x1 && Math.max(w.z0(), w.z1()) + r >= z0 && Math.min(w.z0(), w.z1()) - r <= z1) out.add(w);
                 }
             }
+    }
+
+    private final ConcurrentHashMap<Long, List<Wood>> below = new ConcurrentHashMap<>();
+
+    /** The roots that could reach a box, from where they stop being hollow in Netzach down through the rest of it. */
+    void roots(List<Wood> out, double x0, double z0, double x1, double z1) {
+        for (long hx = (long) Math.floor((x0 - 300) / CELL); hx <= (long) Math.floor((x1 + 300) / CELL); hx++)
+            for (long hz = (long) Math.floor((z0 - 300) / CELL); hz <= (long) Math.floor((z1 + 300) / CELL); hz++) {
+                Heart h = at(hx, hz);
+                if (below.size() > 256) below.clear();
+                for (Wood w : below.computeIfAbsent(h.key(), k -> List.copyOf(root(h)))) {
+                    double r = Math.max(w.r0(), w.r1()) + 8;
+                    if (Math.max(w.x0(), w.x1()) + r >= x0 && Math.min(w.x0(), w.x1()) - r <= x1 && Math.max(w.z0(), w.z1()) + r >= z0 && Math.min(w.z0(), w.z1()) - r <= z1) out.add(w);
+                }
+            }
+    }
+
+    /** Below its landing the root is solid: one trunk again, a little crooked, with boughs that sag and are hung with dead vine. */
+    private static List<Wood> root(Heart h) {
+        List<Wood> out = new ArrayList<>();
+        double d = Slabs.exactDepth(AbyssMap.NETZACH, LANDING - 4), end = Slabs.seamDepth(AbyssMap.NETZACH) + AbyssMap.STRAIGHT, seam = Slabs.seamDepth(AbyssMap.NETZACH) - AbyssMap.STRAIGHT, x = h.x, z = h.z;
+        for (int k = 0; d < end; k++) {
+            double len = Math.min(range(h.hash, 3000 + k, 34, 56), d < seam ? seam - d : end - d), swing = d >= seam ? 0 : Math.min(5, Math.min(d - Slabs.exactDepth(AbyssMap.NETZACH, LANDING), seam - d) / 40);
+            // It never wanders further from where it started than the islands leave room for.
+            double nx = Math.clamp(x + range(h.hash, 4000 + k, -swing, swing), h.x - 12, h.x + 12), nz = Math.clamp(z + range(h.hash, 5000 + k, -swing, swing), h.z - 12, h.z + 12);
+            out.add(new Wood(x, d, z, ROOT, nx, d + len, nz, ROOT, AbyssMap.TRUNK));
+            if (k > 2 && k % 3 == 0 && d < seam - 200) AbyssMap.bough(out, mix(h.hash, k, 76, 2), (x + nx) / 2, d + len / 2, (z + nz) / 2, ROOT, false, true);
+            x = nx;
+            z = nz;
+            d += len;
+        }
+        return out;
     }
 
     private static double[] point(double[][] p, double t) {

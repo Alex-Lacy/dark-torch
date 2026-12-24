@@ -877,6 +877,58 @@ names |= {'block.darktorch.temple_veil': 'Veil of the Temple', 'block.darktorch.
 for city in ('Bethel', 'Peniel', 'Mahanaim', 'Succoth', 'Shechem', 'Luz', 'Gilead', 'Mizpah', 'Beersheba', 'Haran'): names['city.darktorch.' + city.lower()] = city.upper()
 write(D / 'loot_table/entities/malach.json', {'type': 'minecraft:entity', 'pools': [], 'random_sequence': NS + 'entities/malach'})
 
+# ---- Netzach ----
+
+for b in ('travertine', 'polished_travertine', 'travertine_bricks', 'chiseled_travertine'):
+    cube(b, tool=pickaxe)
+shaped('polished_travertine', NS + 'polished_travertine', 4, ['##', '##'], {'#': NS + 'travertine'})
+shaped('travertine_bricks', NS + 'travertine_bricks', 4, ['##', '##'], {'#': NS + 'polished_travertine'})
+for to in ('polished_travertine', 'travertine_bricks', 'chiseled_travertine'):
+    cut('travertine', to)
+family('travertine', 'travertine', pickaxe)
+family('polished_travertine', 'polished_travertine', pickaxe, False, sources=('travertine',))
+family('travertine_brick', 'travertine_bricks', pickaxe, sources=('travertine',))
+for b, gives, n in (('travertine_copper_ore', 'minecraft:raw_copper', (3, 7)), ('travertine_emerald_ore', 'minecraft:emerald', (1, 2))):
+    cube(b, tool=pickaxe)
+    drops(b, {'type': 'minecraft:alternatives', 'children': [{'type': 'minecraft:item', 'name': NS + b, 'condition': SILK},
+              {'type': 'minecraft:item', 'name': gives, 'modifier': [{'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': n[0], 'max': n[1]}}, *FORTUNE]}]}, False)
+tag('block/needs_stone_tool', NS + 'travertine_copper_ore')
+tag('block/needs_iron_tool', NS + 'travertine_emerald_ore')
+cube('dry_moss')
+cube('withered_soil', tool=shovel)
+cube('bramble_hedge', tool=axe)
+model('bramble_hedge', {'parent': MC + 'cube_all', 'render_type': 'minecraft:cutout', 'textures': {'all': TEX + 'bramble_hedge'}})
+plant('dead_vine')
+drops('dead_vine')
+tag('block/climbable', NS + 'dead_vine')
+plant('briar')
+drops('briar', {'type': 'minecraft:item', 'name': 'minecraft:stick'})
+plant('dead_rose')
+drops('dead_rose')
+column('laurelwood_log', 'laurelwood_log', 'laurelwood_log_top', tool=axe)
+column('stripped_laurelwood_log', 'stripped_laurelwood_log', 'stripped_laurelwood_log_top', tool=axe)
+tag('block/logs', NS + 'stripped_laurelwood_log')
+write(D / 'tags/item/laurelwood_logs.json', {'values': [NS + 'laurelwood_log', NS + 'stripped_laurelwood_log']})
+wood('laurelwood')
+BRONZE = lambda frm, to: {'from': frm, 'to': to, 'faces': {f: {'texture': '#snake' if frm[1] > 0 or to[1] < 16 else '#pole'} for f in FACES}}
+m = model('bronze_serpent', {'parent': MC + 'block', 'textures': {'particle': TEX + 'bronze_serpent', 'snake': TEX + 'bronze_serpent', 'pole': TEX + 'laurelwood_log'}, 'elements': [
+    BRONZE([7, 0, 7], [9, 16, 9]), {'from': [3, 11, 7.2], 'to': [13, 12.6, 8.8], 'faces': {f: {'texture': '#pole'} for f in FACES}},
+    BRONZE([5, 1, 5], [11, 3, 7]), BRONZE([9, 3, 5], [11, 5, 11]), BRONZE([5, 5, 9], [11, 7, 11]), BRONZE([5, 7, 5], [7, 9, 11]), BRONZE([5, 9, 5], [11, 11, 7]), BRONZE([9, 11, 5], [11, 14, 7]),
+    BRONZE([8.4, 13.4, 1.6], [11.6, 15.6, 6]), BRONZE([9.6, 14, 0.2], [10.4, 14.4, 1.6])]})
+state('bronze_serpent', {'variants': {'': {'model': m}}})
+item('bronze_serpent', m)
+named('bronze_serpent', pickaxe)
+drops('bronze_serpent')
+shaped('bronze_serpent', NS + 'bronze_serpent', 1, ['CC', '/C', '/C'], {'C': 'minecraft:copper_ingot', '/': 'minecraft:stick'})
+m = model('hanging_pomegranate', {'parent': MC + 'block', 'textures': {'particle': TEX + 'pomegranate_skin', 'skin': TEX + 'pomegranate_skin'}, 'elements': [
+    {'from': [5, 7, 5], 'to': [11, 13, 11], 'faces': {f: {'uv': [2, 2, 8, 8], 'texture': '#skin'} for f in FACES}}, {'from': [6.5, 5.6, 6.5], 'to': [9.5, 7, 9.5], 'faces': {f: {'uv': [10, 10, 13, 12], 'texture': '#skin'} for f in FACES}},
+    {'from': [7.6, 13, 7.6], 'to': [8.4, 16, 8.4], 'faces': {f: {'uv': [14, 0, 15, 3], 'texture': '#skin'} for f in FACES}}]})
+state('hanging_pomegranate', {'variants': {'': {'model': m}}})
+named('hanging_pomegranate', name='Pomegranate')
+flat('pomegranate', NS + 'item/abyss/pomegranate')
+names |= {'item.darktorch.pomegranate': 'Pomegranate', 'biome.darktorch.netzach': 'Netzach, the Dead Garden', 'relic.darktorch.floor.netzach': 'Netzach',
+          'advancement.darktorch.dead_garden': 'The Dead Garden', 'advancement.darktorch.dead_garden.description': 'Come down inside the root, to where nothing stays dead'}
+
 EPITAPHS = ['Gone down.', 'She said she would be back by supper.', 'Here lies the lamp-bearer. The lamp was not found.', 'He counted the stars and lost count.', 'Rest. It is allowed here.',
             'A mother. A daughter. A mother.', 'He asked what was at the bottom.', 'Two coins, paid.', 'Nobody knew his name, so we gave him this stone instead.', 'Loved. Late, but loved.',
             'She went ahead to look.', 'The rope was long enough. The knot was not.', 'He would not take the wings off.', 'Do not wake him. He walked a long way.', 'Remembered by the one who cut this.',
@@ -1078,6 +1130,17 @@ chest('tiferet_court', pool((3, 5), *RICH), pool(1, SUN), pool(1, *HEAL))
 chest('tiferet_scriptorium', pool((2, 4), loot('minecraft:book', 5, 2, 6), loot('minecraft:paper', 4, 3, 9), loot('minecraft:ink_sac', 2, 1, 4), loot('minecraft:map', 2)), pool(2, SUN), pool(1, loot(NS + 'page_of_raziel', 3), {**NOTHING, 'weight': 5}))
 chest('tiferet_camp', pool((2, 4), loot('minecraft:bread', 5, 2, 5), loot('minecraft:golden_carrot', 4, 1, 4), HEAL[0]), pool((1, 3), loot('minecraft:arrow', 5, 6, 16), *LIGHTS), pool(1, SUN, loot(NS + 'grey_owls_pinion', 2, 1, 2), {**NOTHING, 'weight': 5}))
 chest('tiferet_camp_barrel', pool((1, 3), loot(NS + 'heartwood_planks', 4, 4, 12), loot('minecraft:string', 3, 1, 4), loot('minecraft:gold_nugget', 3, 2, 8), loot('minecraft:glass_bottle', 2, 1, 2)))
+# Netzach's: what a garden gives, and copper and emerald. The glasshouses keep the best of it.
+GROWN = [loot('minecraft:apple', 4, 2, 6), loot('minecraft:sweet_berries', 4, 3, 9), loot('minecraft:honeycomb', 3, 2, 5), loot('minecraft:bone_meal', 4, 4, 12), loot('minecraft:melon_slice', 3, 3, 8)]
+GREEN = [loot('minecraft:copper_ingot', 6, 4, 14), loot('minecraft:emerald', 5, 2, 8), loot('minecraft:gold_ingot', 2, 1, 5), loot('minecraft:diamond', 1, 1, 2)]
+THORN = {**WET, 'modifier': {'type': 'minecraft:enchant_randomly', 'options': ['minecraft:' + e for e in ('thorns', 'looting', 'sweeping_edge', 'mending', 'unbreaking', 'fortune', 'protection', 'piercing')]}}
+LIGHTERS = [loot('minecraft:flint_and_steel', 3), loot('minecraft:fire_charge', 4, 2, 6), loot('minecraft:torch', 4, 3, 9)]
+chest('netzach_glasshouse', pool((3, 5), *GREEN), pool((2, 4), *GROWN), pool(1, THORN), pool(1, HEAL[0], loot('minecraft:golden_apple', 5, 1, 2)), pool(1, loot('minecraft:netherite_scrap', 1), loot(NS + 'grey_owls_pinion', 3, 1, 2), {**NOTHING, 'weight': 6}))
+chest('netzach_maze', pool((3, 5), *GREEN), pool(2, THORN), pool(1, loot('minecraft:golden_apple', 5, 1, 3), loot('minecraft:totem_of_undying', 1)), pool(1, *LIGHTERS))
+chest('netzach_mouth', pool((2, 4), *GREEN, loot('minecraft:bone', 4, 2, 6)), pool(1, *LIGHTERS), pool(1, THORN, {**NOTHING, 'weight': 8}))
+chest('netzach_tower', pool((2, 3), *GREEN), pool(1, *HEAL, loot('minecraft:golden_apple', 5)), pool(1, THORN, loot(NS + 'heart_scarab', 1), loot(NS + 'mourners_veil', 1), {**NOTHING, 'weight': 4}))
+chest('netzach_camp', pool((2, 4), loot('minecraft:bread', 5, 2, 5), *GROWN), pool(1, *LIGHTERS), pool((1, 3), loot('minecraft:arrow', 5, 6, 16), loot('minecraft:rotten_flesh', 5, 3, 9), loot('minecraft:copper_ingot', 3, 2, 6)), pool(1, THORN, loot(NS + 'grey_owls_pinion', 3, 1, 2), {**NOTHING, 'weight': 5}))
+chest('netzach_camp_barrel', pool((1, 3), loot(NS + 'laurelwood_planks', 4, 4, 12), loot('minecraft:string', 3, 1, 4), loot('minecraft:rotten_flesh', 4, 2, 6), loot('minecraft:wheat_seeds', 3, 1, 4)))
 names |= {'itemGroup.darktorch.abyss': 'Dark Torch: the Abyss', 'biome.darktorch.keter': 'Keter, the Broken Crown', 'biome.darktorch.chokmah': 'Chokmah, the Scattered Stars', 'biome.darktorch.binah': 'Binah, the Black Sea', 'relic.darktorch.floor.binah': 'Binah',
           'advancement.darktorch.black_sea': 'The Black Sea', 'advancement.darktorch.black_sea.description': 'Fall through the second veil, to where the dead are',
           'message.darktorch.abyss.going_home': 'The ring is lifting you home.',
@@ -1098,7 +1161,7 @@ print(len(names), 'names,', len(pickaxe) + len(shovel) + len(axe), 'minable bloc
 # ---- Reaching each floor ----
 
 above = 'wheels_within_wheels'
-for floor, icon in (('broken_crown', 'halo_stone'), ('scattered_stars', 'starry_sagestone'), ('black_sea', 'headstone'), ('unknowing', 'veilbark'), ('drowned_mercy', 'chashmal_shard'), ('furnace', 'brimstone'), ('heart', 'heart_gold')):
+for floor, icon in (('broken_crown', 'halo_stone'), ('scattered_stars', 'starry_sagestone'), ('black_sea', 'headstone'), ('unknowing', 'veilbark'), ('drowned_mercy', 'chashmal_shard'), ('furnace', 'brimstone'), ('heart', 'heart_gold'), ('dead_garden', 'briar')):
     write(D / f'advancement/{floor}.json', {'parent': NS + above, 'display': {'icon': {'id': NS + icon}, 'title': {'translate': 'advancement.darktorch.' + floor},
           'description': {'translate': 'advancement.darktorch.' + floor + '.description'}, 'frame': 'task', 'show_toast': True, 'announce_to_chat': True, 'hidden': True},
           'criteria': {'reached': {'trigger': 'minecraft:impossible'}}})
