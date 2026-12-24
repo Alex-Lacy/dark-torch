@@ -34,8 +34,12 @@ public final class AstrolabeItem extends RelicItem {
         Relics.Aim was = stack.get(Relics.AIM);
         if (camp == null) {
             if (was != null) stack.remove(Relics.AIM);
+            if (stack.has(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER)) stack.remove(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER);
         } else if (was == null || !was.pos().equals(camp) || !was.dimension().equals(level.dimension().identifier())) {
             stack.set(Relics.AIM, new Relics.Aim(level.dimension().identifier(), camp, Long.MAX_VALUE));
+            // The same camp as a lodestone target, so the inventory picture can turn like a compass's (minecraft:compass, target lodestone).
+            stack.set(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER,
+                    new net.minecraft.world.item.component.LodestoneTracker(java.util.Optional.of(net.minecraft.core.GlobalPos.of(level.dimension(), camp)), false));
         }
     }
 

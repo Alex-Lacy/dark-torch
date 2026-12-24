@@ -170,7 +170,7 @@ final class RelicEvents {
 
     /** The Talion: a mob that hurts you hand to hand takes a heart back. */
     private static void talion(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer p) || event.getNewDamage() <= 0 || !Relics.isWorn(p, Relics.TALION.get())) return;
+        if (!(event.getEntity() instanceof ServerPlayer p) || event.getInflictedDamage() <= 0 || !Relics.isWorn(p, Relics.TALION.get())) return;
         var source = event.getSource();
         if (source.getDirectEntity() instanceof net.minecraft.world.entity.Mob mob && source.getEntity() == mob && mob.isAlive())
             mob.hurtServer(p.level(), p.damageSources().thorns(p), 2f);

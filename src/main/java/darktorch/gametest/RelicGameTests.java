@@ -185,7 +185,7 @@ final class RelicGameTests {
         check(helper, p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) == damage + 1, "the Week should carry Mars's point of damage");
         check(helper, p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE) > 0, "and Saturn's footing");
         float fire = 10;
-        var burn = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(p, new net.minecraft.world.damagesource.DamageContainer(p.level().damageSources().inFire(), fire));
+        var burn = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(p, new net.neoforged.neoforge.common.damagesource.DamageContainer(p.level().damageSources().inFire(), fire));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(burn);
         check(helper, burn.getAmount() < fire, "and the Sun's ring should take some of the fire, " + burn.getAmount());
     }
@@ -204,7 +204,7 @@ final class RelicGameTests {
     /** The Talion: a zombie that hits you takes a heart back. */
     static void talion(GameTestHelper helper, ServerPlayer p) {
         wear(helper, p, Relics.TALION.get());
-        var zombie = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.ZOMBIE, new net.minecraft.core.BlockPos(1, 1, 1));
+        var zombie = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new net.minecraft.core.BlockPos(1, 1, 1));
         float before = zombie.getHealth();
         zombie.doHurtTarget(p.level(), p);
         check(helper, zombie.getHealth() <= before - 2, "the zombie should take a heart back, health " + zombie.getHealth() + " of " + before);
@@ -217,7 +217,7 @@ final class RelicGameTests {
         p.hurtServer(p.level(), p.level().damageSources().generic(), 100);
         check(helper, p.isAlive() && p.getHealth() == 1, "the first killing blow should leave half a heart, health " + p.getHealth());
         p.setHealth(20);
-        p.invulnerableTime = 0;
+        p.setInvulnerableTime(0);
         p.hurtServer(p.level(), p.level().damageSources().generic(), 100);
         check(helper, !p.isAlive() || p.getHealth() <= 0, "the second, within ten minutes, should kill");
     }
