@@ -179,7 +179,7 @@ public final class Oracle {
         String found = "PASSAGES that lay under the seal\n" + reading.under(seal.id());
         reading.show(seal.revelation());
         return converse(q, reading, found + "\n\nThe seal " + seal.label() + " is open to this asker, because: " + Plea.because(j.ruling(), j.standing())
-                + ". Answer what they said first, in one sentence. Then read this: " + seal.revelation(), false, ROUNDS, bill, deadline);
+                + ". Answer what they said first, in one sentence. Then read this, and work out no further figures from it: " + seal.revelation(), false, ROUNDS, bill, deadline);
     }
 
     private static final String GIST = """
