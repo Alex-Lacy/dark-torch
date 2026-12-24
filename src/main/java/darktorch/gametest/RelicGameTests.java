@@ -54,6 +54,10 @@ final class RelicGameTests {
         add(event, env, "veil_halves_the_deads_sight", RelicGameTests::veil);
         add(event, env, "unique_relics_come_back_when_destroyed", RelicGameTests::unique);
         add(event, env, "halo_of_flame_runs_on_heat", RelicGameTests::heat);
+        add(event, env, "rings_of_iarchas_and_the_week", RelicGameTests::rings);
+        add(event, env, "balm_heals_five_hearts", RelicGameTests::balm);
+        add(event, env, "talion_strikes_back", RelicGameTests::talion);
+        add(event, env, "quality_of_mercy_spares_once", RelicGameTests::mercy);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, BiConsumer<GameTestHelper, ServerPlayer> body) {
@@ -167,6 +171,55 @@ final class RelicGameTests {
         use(p, new ItemStack(Relics.HEART_SCARAB.get()));
         ticks(p, 20);
         check(helper, p.getMaxHealth() == 24, "two should give 12, max health " + p.getMaxHealth());
+    }
+
+    /** Jupiter's ring gives a heart and Mars's a point of damage; the Week gives both, and a ring with the Week counts once. */
+    static void rings(GameTestHelper helper, ServerPlayer p) {
+        double damage = p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+        wear(helper, p, Relics.RING_OF_JUPITER.get());
+        ticks(p, 20);
+        check(helper, p.getMaxHealth() == 22, "Jupiter's ring should give 11 hearts, max health " + p.getMaxHealth());
+        wear(helper, p, Relics.THE_WEEK.get());
+        ticks(p, 20);
+        check(helper, p.getMaxHealth() == 22, "Jupiter's ring and the Week together should still give one heart, max health " + p.getMaxHealth());
+        check(helper, p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) == damage + 1, "the Week should carry Mars's point of damage");
+        check(helper, p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE) > 0, "and Saturn's footing");
+        float fire = 10;
+        var burn = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(p, new net.minecraft.world.damagesource.DamageContainer(p.level().damageSources().inFire(), fire));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(burn);
+        check(helper, burn.getAmount() < fire, "and the Sun's ring should take some of the fire, " + burn.getAmount());
+    }
+
+    /** The Balm of Gilead heals 5 hearts over 10 seconds, and is used up. */
+    static void balm(GameTestHelper helper, ServerPlayer p) {
+        p.setHealth(4);
+        ItemStack left = use(p, new ItemStack(Relics.BALM_OF_GILEAD.get(), 2));
+        check(helper, left.getCount() == 1, "using the Balm should use one up, left " + left.getCount());
+        ticks(p, 100);
+        check(helper, p.getHealth() == 9, "halfway it should have healed 5 points, health " + p.getHealth());
+        ticks(p, 140);
+        check(helper, p.getHealth() == 14, "and 10 in all, health " + p.getHealth());
+    }
+
+    /** The Talion: a zombie that hits you takes a heart back. */
+    static void talion(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.TALION.get());
+        var zombie = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityType.ZOMBIE, new net.minecraft.core.BlockPos(1, 1, 1));
+        float before = zombie.getHealth();
+        zombie.doHurtTarget(p.level(), p);
+        check(helper, zombie.getHealth() <= before - 2, "the zombie should take a heart back, health " + zombie.getHealth() + " of " + before);
+    }
+
+    /** The Quality of Mercy: outside Chesed, a killing blow leaves half a heart, once. */
+    static void mercy(GameTestHelper helper, ServerPlayer p) {
+        p.getPersistentData().remove("darktorch_mercy_until");
+        wear(helper, p, Relics.QUALITY_OF_MERCY.get());
+        p.hurtServer(p.level(), p.level().damageSources().generic(), 100);
+        check(helper, p.isAlive() && p.getHealth() == 1, "the first killing blow should leave half a heart, health " + p.getHealth());
+        p.setHealth(20);
+        p.invulnerableTime = 0;
+        p.hurtServer(p.level(), p.level().damageSources().generic(), 100);
+        check(helper, !p.isAlive() || p.getHealth() <= 0, "the second, within ten minutes, should kill");
     }
 
     static void sandal(GameTestHelper helper, ServerPlayer p) {

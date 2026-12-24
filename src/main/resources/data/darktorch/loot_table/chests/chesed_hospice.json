@@ -163,6 +163,11 @@
      }
     },
     {
+     "type": "minecraft:item",
+     "name": "darktorch:ring_of_jupiter",
+     "weight": 1
+    },
+    {
      "type": "minecraft:empty",
      "weight": 6
     }

@@ -203,7 +203,8 @@ public final class ChesedStorms {
         if (water) for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(on).inflate(8), LivingEntity::isAlive))
             if (!level.getFluidState(e.blockPosition()).isEmpty()) jolt(level, e, 5);
         if (land) through(level, on);
-        if (s.storm && land && !hit && level.getRandom().nextInt(60) == 0) manna(level, on.above());
+        // The Omer, carried near where it lands, makes manna twice as likely.
+        if (s.storm && land && !hit && level.getRandom().nextInt(omer(level, on) ? 30 : 60) == 0) manna(level, on.above());
     }
 
     /** The charge runs down through wet stone and off the island's underside, and jumps from any ore it meets on the way. */
@@ -261,6 +262,13 @@ public final class ChesedStorms {
             best = q.immutable();
         }
         return best;
+    }
+
+    /** Whether anyone within 24 blocks of where a bolt struck carries the Omer. */
+    private static boolean omer(ServerLevel level, BlockPos at) {
+        for (ServerPlayer p : level.players())
+            if (p.distanceToSqr(Vec3.atCenterOf(at)) < 24 * 24 && darktorch.relic.Relics.carries(p, darktorch.relic.Relics.OMER.get())) return true;
+        return false;
     }
 
     private static void manna(ServerLevel level, BlockPos at) {
@@ -400,7 +408,10 @@ public final class ChesedStorms {
 
     /** The first blow that would kill you in Chesed doesn't. It never answers the void or a command. */
     static void mercy(LivingDamageEvent.Pre event) {
-        if (!(event.getEntity() instanceof ServerPlayer p) || p.level().dimension() != Abyss.LEVEL || AbyssRules.slab(p) != AbyssMap.CHESED) return;
+        // The Quality of Mercy carries Chesed's mercy anywhere, on the same ten minutes.
+        if (!(event.getEntity() instanceof ServerPlayer p)) return;
+        boolean here = p.level().dimension() == Abyss.LEVEL && AbyssRules.slab(p) == AbyssMap.CHESED;
+        if (!here && !darktorch.relic.Relics.isWorn(p, darktorch.relic.Relics.QUALITY_OF_MERCY.get())) return;
         if (event.getNewDamage() < p.getHealth() || event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         long now = p.level().getGameTime();
         if (p.getPersistentData().getLongOr(SPENT, 0) > now) return;
@@ -423,7 +434,7 @@ public final class ChesedStorms {
     }
 
     static void leftChesed(ServerPlayer p) {
-        if (p.hasEffect(MERCY_SPENT)) p.removeEffect(MERCY_SPENT);
+        if (p.hasEffect(MERCY_SPENT) && !darktorch.relic.Relics.isWorn(p, darktorch.relic.Relics.QUALITY_OF_MERCY.get())) p.removeEffect(MERCY_SPENT);
     }
 
     /** Whether water of any kind stands at a spot. */

@@ -799,9 +799,27 @@ relic('mourners_veil', "Mourner's Veil", 'The undead notice you from half as far
 relic('saturns_hourglass', "Saturn's Hourglass", 'Press its key: every mob within 16 blocks is slowed heavily for 10 seconds.', 'The sand falls as slowly as he likes.')
 relic('mothers_tear', "The Mother's Tear", 'Stand still and unhurt for 5 seconds, and you slowly heal.', 'Rachel weeping for her children.')
 relic('heart_scarab', 'The Heart Scarab', 'One more heart. Two can be worn, and both count.', 'O my heart, do not stand up as a witness against me.')
+# The queue after AL's review of 24 December. The Seven Rings of Iarchas: a planet and a floor each, double on their own floor.
+for ring, title_, does in (('ring_of_saturn', 'The Ring of Saturn', 'Knockback moves you less. Twice as much in Binah.'),
+                           ('ring_of_jupiter', 'The Ring of Jupiter', 'One more heart. Two in Chesed.'),
+                           ('ring_of_mars', 'The Ring of Mars', 'Your blows hit a little harder. Twice as hard again in Gevurah.'),
+                           ('ring_of_the_sun', 'The Ring of the Sun', 'Fire and lava hurt you less. Less still in Tiferet.'),
+                           ('ring_of_venus', 'The Ring of Venus', 'Healing does more for you. More still in Netzach.'),
+                           ('ring_of_mercury', 'The Ring of Mercury', 'You move a little faster. Faster still in Hod.'),
+                           ('ring_of_the_moon', 'The Ring of the Moon', 'You sneak faster, and mobs notice you from a little less far. More so in Yesod.')):
+    relic(ring, title_, does, 'One of the seven Iarchas gave Apollonius, one for each day.')
+relic('the_week', 'The Week', 'All seven rings in one: each works as its own ring does, and twice on its own floor.', 'He wore each on its own day, and never grew old.')
+relic('balm_of_gilead', 'Balm of Gilead', 'Use it to heal 5 hearts over 10 seconds, even where wounds do not close. Used up.', 'Is there no balm in Gilead?')
+relic('talion', 'The Talion', 'A mob that hurts you hand to hand takes a heart back.', 'Eye for eye.')
+relic('quality_of_mercy', 'The Quality of Mercy', "Chesed's mercy, anywhere: once every 10 minutes, a blow that would kill you leaves you on half a heart.", 'It is twice blest.')
+relic('omer', 'The Omer', 'Carried, bolts that strike the ground near you are twice as likely to leave manna.', 'He that gathered much had nothing over.')
+write(D / 'recipe/abyss/the_week.json', {'type': 'minecraft:crafting_shapeless', 'category': 'misc', 'result': {'id': NS + 'the_week'},
+                                   'ingredients': [NS + r for r in ('ring_of_saturn', 'ring_of_jupiter', 'ring_of_mars', 'ring_of_the_sun', 'ring_of_venus', 'ring_of_mercury', 'ring_of_the_moon')]})
 
-SLOTS = {'head': ['hollow_crown', 'halo_of_flame', 'abyssal_halo'], 'face': ['mourners_veil'], 'eye': ['graeaes_eye'], 'necklace': [], 'back': ['divine_wings'], 'belt': ['saturns_hourglass'],
-         'feet': ['empedocles_sandal'], 'bracelet': ['ariadnes_thread'], 'hands': [], 'ring': [], 'charm': ['mothers_tear', 'heart_scarab']}
+SLOTS = {'head': ['hollow_crown', 'halo_of_flame', 'abyssal_halo'], 'face': ['mourners_veil'], 'eye': ['graeaes_eye'], 'necklace': ['quality_of_mercy'], 'back': ['divine_wings'], 'belt': ['saturns_hourglass'],
+         'feet': ['empedocles_sandal'], 'bracelet': ['ariadnes_thread'], 'hands': [],
+         'ring': ['ring_of_saturn', 'ring_of_jupiter', 'ring_of_mars', 'ring_of_the_sun', 'ring_of_venus', 'ring_of_mercury', 'ring_of_the_moon', 'the_week'],
+         'charm': ['mothers_tear', 'heart_scarab', 'talion']}
 for slot, ids in SLOTS.items():
     values = [NS + i for i in ids]
     # The companion's relic is another branch's; it joins this tag when it's there.
@@ -860,7 +878,7 @@ WET = {'type': 'minecraft:item', 'name': 'minecraft:book', 'weight': 5, 'modifie
 OLD = [loot('minecraft:bone', 5, 2, 6), loot(NS + 'obol', 5, 1, 3), loot('minecraft:gold_ingot', 3, 1, 4), loot('minecraft:saddle', 1), loot('minecraft:name_tag', 1), loot('minecraft:lead', 2), loot('minecraft:iron_ingot', 3, 2, 6)]
 chest('binah_mausoleum', pool(1, loot(NS + 'obol', 1, 1, 2)), pool((3, 5), *OLD, loot('minecraft:diamond', 2, 1, 2), loot('minecraft:golden_apple', 2)), pool(1, WET), {**pool(1, {'type': 'minecraft:item', 'name': NS + 'mourners_veil'}, {'type': 'minecraft:item', 'name': NS + 'heart_scarab'}), 'condition': CHANCE(0.2)})
 chest('binah_barrow', pool((4, 7), *OLD, loot(NS + 'obol', 6, 2, 5), loot('minecraft:diamond', 1)), pool((1, 2), WET), {**pool(1, {'type': 'minecraft:item', 'name': NS + 'mothers_tear', **CLAIM}), 'condition': CHANCE(0.12)},
-      {**pool(1, {'type': 'minecraft:item', 'name': NS + 'mourners_veil'}, {'type': 'minecraft:item', 'name': NS + 'heart_scarab'}), 'condition': CHANCE(0.35)})
+      {**pool(1, {'type': 'minecraft:item', 'name': NS + 'mourners_veil'}, {'type': 'minecraft:item', 'name': NS + 'heart_scarab'}, {'type': 'minecraft:item', 'name': NS + 'ring_of_saturn'}), 'condition': CHANCE(0.35)})
 chest('binah_camp', pool((2, 4), loot('minecraft:bread', 6, 2, 5), loot('minecraft:dried_kelp', 4, 2, 6), loot('minecraft:cooked_cod', 4, 1, 4)), pool((1, 3), loot('minecraft:arrow', 5, 6, 16), loot('minecraft:bone', 3, 1, 4), loot('minecraft:string', 3, 1, 4)),
       pool(1, loot(NS + 'obol', 2, 1, 2), {**WET, 'weight': 1}, loot(NS + 'page_of_raziel', 1), {**NOTHING, 'weight': 5}))
 chest('binah_camp_barrel', pool((1, 3), loot(NS + 'ebonwood_planks', 4, 4, 12), loot('minecraft:string', 3, 1, 4), loot('minecraft:rotten_flesh', 3, 1, 4), loot('minecraft:glass_bottle', 2, 1, 2)))
@@ -871,16 +889,18 @@ chest('daat', pool(1, loot(NS + 'obol', 1, 2, 4)), pool((1, 3), loot('minecraft:
 HEAL = [{'type': 'minecraft:item', 'name': 'minecraft:potion', 'weight': 5, 'modifier': {'type': 'minecraft:set_potion', 'id': 'minecraft:' + p}} for p in ('strong_healing', 'long_regeneration', 'regeneration')]
 STORM = {**WET, 'modifier': {'type': 'minecraft:enchant_randomly', 'options': ['minecraft:' + e for e in ('channeling', 'riptide', 'impaling', 'loyalty', 'mending', 'unbreaking', 'protection')]}}
 chest('chesed_hospice', pool((2, 4), *HEAL, loot('minecraft:golden_apple', 5, 1, 2), loot('minecraft:glistering_melon_slice', 4, 1, 4), loot('minecraft:honey_bottle', 4, 1, 3), loot('minecraft:ghast_tear', 2)),
-      pool((1, 2), loot('minecraft:white_wool', 3, 2, 6), loot('minecraft:candle', 3, 1, 4), loot('minecraft:glass_bottle', 3, 1, 3)), pool(1, STORM, loot(NS + 'manna', 3, 1, 2), {**NOTHING, 'weight': 6}))
+      pool((1, 2), loot('minecraft:white_wool', 3, 2, 6), loot('minecraft:candle', 3, 1, 4), loot('minecraft:glass_bottle', 3, 1, 3)), pool(1, STORM, loot(NS + 'manna', 3, 1, 2), loot(NS + 'ring_of_jupiter', 1), {**NOTHING, 'weight': 6}))
 chest('chesed_camp', pool((2, 4), loot('minecraft:bread', 5, 2, 5), loot('minecraft:honey_bottle', 3, 1, 3), loot('minecraft:cooked_cod', 4, 1, 4), HEAL[0]), pool((1, 3), loot('minecraft:arrow', 5, 6, 16), loot('minecraft:copper_ingot', 4, 2, 7), loot('minecraft:lightning_rod', 2)),
-      pool(1, loot(NS + 'chashmal_shard', 4, 1, 4), STORM, loot(NS + 'grey_owls_pinion', 2, 1, 2), {**NOTHING, 'weight': 5}))
+      pool(1, loot(NS + 'chashmal_shard', 4, 1, 4), STORM, loot(NS + 'grey_owls_pinion', 2, 1, 2), loot(NS + 'ring_of_jupiter', 1), {**NOTHING, 'weight': 5}))
 chest('chesed_camp_barrel', pool((1, 3), loot(NS + 'mercywood_planks', 4, 4, 12), loot('minecraft:string', 3, 1, 4), loot('minecraft:copper_ingot', 3, 1, 4), loot('minecraft:glass_bottle', 2, 1, 2)))
 # Gevurah's give what fire and iron give. The forge's you pay for.
 FIRE = {**WET, 'modifier': {'type': 'minecraft:enchant_randomly', 'options': ['minecraft:' + e for e in ('fire_aspect', 'flame', 'fire_protection', 'sharpness', 'power', 'unbreaking', 'mending', 'thorns')]}}
 chest('gevurah_forge', pool((4, 6), loot('minecraft:iron_ingot', 6, 4, 12), loot('minecraft:gold_ingot', 4, 3, 9), loot('minecraft:quartz', 4, 6, 18), loot('minecraft:blaze_rod', 3, 1, 4), loot('minecraft:iron_chain', 3, 3, 8), loot('minecraft:diamond', 3, 1, 4), loot('minecraft:magma_cream', 2, 1, 4)),
-      pool(1, loot('minecraft:golden_apple', 5, 1, 2), HEAL[0]), pool(1, FIRE, {**NOTHING, 'weight': 2}), pool(1, loot('minecraft:netherite_scrap', 3, 1, 2), loot('minecraft:netherite_upgrade_smithing_template', 1), {**NOTHING, 'weight': 8}))
+      pool(1, loot('minecraft:golden_apple', 5, 1, 2), HEAL[0]), pool(1, FIRE, {**NOTHING, 'weight': 2}), pool(1, loot('minecraft:netherite_scrap', 3, 1, 2), loot('minecraft:netherite_upgrade_smithing_template', 1), {**NOTHING, 'weight': 8}),
+      pool(1, loot(NS + 'balm_of_gilead', 3), loot(NS + 'ring_of_mars', 1), {**NOTHING, 'weight': 8}))
 chest('gevurah_camp', pool((2, 4), loot('minecraft:bread', 5, 2, 5), loot('minecraft:cooked_porkchop', 4, 1, 4), loot('minecraft:golden_carrot', 2, 1, 4)), pool(1, HEAL[0], loot('minecraft:golden_apple', 3)), pool((1, 3), loot('minecraft:arrow', 5, 6, 16), loot('minecraft:iron_ingot', 4, 2, 6), loot('minecraft:iron_chain', 3, 1, 4)),
-      pool(1, {'type': 'minecraft:item', 'name': 'minecraft:potion', 'weight': 3, 'modifier': {'type': 'minecraft:set_potion', 'id': 'minecraft:fire_resistance'}}, FIRE, loot(NS + 'grey_owls_pinion', 2, 1, 2), {**NOTHING, 'weight': 4}))
+      pool(1, {'type': 'minecraft:item', 'name': 'minecraft:potion', 'weight': 3, 'modifier': {'type': 'minecraft:set_potion', 'id': 'minecraft:fire_resistance'}}, FIRE, loot(NS + 'grey_owls_pinion', 2, 1, 2), {**NOTHING, 'weight': 4}),
+      pool(1, loot(NS + 'balm_of_gilead', 3), loot(NS + 'ring_of_mars', 1), {**NOTHING, 'weight': 10}))
 chest('gevurah_camp_barrel', pool((1, 3), loot(NS + 'emberwood_planks', 4, 4, 12), loot('minecraft:string', 3, 1, 4), loot('minecraft:coal', 3, 1, 6), loot('minecraft:iron_nugget', 3, 3, 12)))
 names |= {'itemGroup.darktorch.abyss': 'Dark Torch: the Abyss', 'biome.darktorch.keter': 'Keter, the Broken Crown', 'biome.darktorch.chokmah': 'Chokmah, the Scattered Stars', 'biome.darktorch.binah': 'Binah, the Black Sea', 'relic.darktorch.floor.binah': 'Binah',
           'advancement.darktorch.black_sea': 'The Black Sea', 'advancement.darktorch.black_sea.description': 'Fall through the second veil, to where the dead are',

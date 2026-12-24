@@ -44,6 +44,9 @@ final class RelicEvents {
         bus.addListener(RelicEvents::wings);
         bus.addListener(RelicEvents::tick);
         bus.addListener(RelicEvents::hurt);
+        bus.addListener(Rings::hurt);
+        bus.addListener(Rings::healed);
+        bus.addListener(RelicEvents::talion);
         bus.addListener(RelicEvents::noticed);
         bus.addListener(RelicEvents::drops);
         bus.addListener(RelicEvents::expired);
@@ -89,8 +92,10 @@ final class RelicEvents {
         // Fire goes out twice as fast: this takes the second tick.
         if (p.getRemainingFireTicks() > 1 && Relics.isWorn(p, Relics.EMPEDOCLES_SANDAL.get())) p.setRemainingFireTicks(p.getRemainingFireTicks() - 1);
         tear(p);
+        BalmItem.tick(p);
         if (p.tickCount % 10 != 0) return;
         scarab(p);
+        Rings.tick(p);
         if (p.tickCount % 20 != 0) return;
         carried(p);
         if (Relics.isWorn(p, Relics.GRAEAES_EYE.get())) RelicNet.send(p, new RelicNet.Chests(chests(p)));
@@ -159,6 +164,16 @@ final class RelicEvents {
 
     private static void noticed(LivingEvent.LivingVisibilityEvent event) {
         if (event.getLookingEntity() instanceof LivingEntity by && by.is(EntityTypeTags.UNDEAD) && Relics.isWorn(event.getEntity(), Relics.MOURNERS_VEIL.get())) event.modifyVisibility(0.5);
+        double moon = Rings.seen(event.getEntity());
+        if (moon != 1) event.modifyVisibility(moon);
+    }
+
+    /** The Talion: a mob that hurts you hand to hand takes a heart back. */
+    private static void talion(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || event.getNewDamage() <= 0 || !Relics.isWorn(p, Relics.TALION.get())) return;
+        var source = event.getSource();
+        if (source.getDirectEntity() instanceof net.minecraft.world.entity.Mob mob && source.getEntity() == mob && mob.isAlive())
+            mob.hurtServer(p.level(), p.damageSources().thorns(p), 2f);
     }
 
     private static void drops(LivingDropsEvent event) {

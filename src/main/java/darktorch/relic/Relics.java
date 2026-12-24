@@ -76,6 +76,35 @@ public final class Relics {
     public static final DeferredItem<RelicItem> MOTHERS_TEAR = relic("mothers_tear", Grade.YETZIRAH, true);
     public static final DeferredItem<RelicItem> HEART_SCARAB = relic("heart_scarab", Grade.ASSIAH, false);
 
+    // The queue after AL's review of 24 December (relics-code-handoff-2026-12-24.md section 3).
+    public static final DeferredItem<RelicItem> RING_OF_SATURN = relic("ring_of_saturn", Grade.ASSIAH, false), RING_OF_JUPITER = relic("ring_of_jupiter", Grade.ASSIAH, false),
+            RING_OF_MARS = relic("ring_of_mars", Grade.ASSIAH, false), RING_OF_THE_SUN = relic("ring_of_the_sun", Grade.ASSIAH, false),
+            RING_OF_VENUS = relic("ring_of_venus", Grade.ASSIAH, false), RING_OF_MERCURY = relic("ring_of_mercury", Grade.ASSIAH, false),
+            RING_OF_THE_MOON = relic("ring_of_the_moon", Grade.ASSIAH, false), THE_WEEK = relic("the_week", Grade.YETZIRAH, false);
+    public static final DeferredItem<BalmItem> BALM_OF_GILEAD = item("balm_of_gilead", BalmItem::new, p -> p.stacksTo(16));
+    public static final DeferredItem<RelicItem> TALION = relic("talion", Grade.ASSIAH, false);
+    public static final DeferredItem<RelicItem> QUALITY_OF_MERCY = relic("quality_of_mercy", Grade.BRIAH, true);
+    public static final DeferredItem<RelicItem> OMER = relic("omer", Grade.ASSIAH, false);
+
+    /** A planet's ring. */
+    public static Item ring(Rings.Planet planet) {
+        return switch (planet) {
+            case SATURN -> RING_OF_SATURN.get();
+            case JUPITER -> RING_OF_JUPITER.get();
+            case MARS -> RING_OF_MARS.get();
+            case SUN -> RING_OF_THE_SUN.get();
+            case VENUS -> RING_OF_VENUS.get();
+            case MERCURY -> RING_OF_MERCURY.get();
+            case MOON -> RING_OF_THE_MOON.get();
+        };
+    }
+
+    /** Whether someone has one of these anywhere in their inventory (a carried relic). */
+    public static boolean carries(Player player, Item item) {
+        for (ItemStack s : player.getInventory()) if (s.is(item)) return true;
+        return false;
+    }
+
     private static DeferredItem<RelicItem> relic(String id, Grade grade, boolean unique) {
         return item(id, p -> new RelicItem(p, grade, unique), p -> p.stacksTo(1));
     }
