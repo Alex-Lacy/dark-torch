@@ -47,7 +47,7 @@ public final class Claude implements AutoCloseable {
         BROKEN
     }
 
-    public static final class Failure extends Exception {
+    public static class Failure extends Exception {
         public final Why why;
         /** How long to wait before it is worth trying once more, or 0 if it isn't. */
         private final long againMs;
