@@ -32,6 +32,7 @@ public class DarkTorchMod {
         darktorch.endgame.CondensingRecipe.register(modBus);
         darktorch.endgame.CondenserBlockEntity.register(modBus);
         ModEntities.register(modBus);
+        darktorch.warden.GraveWardens.register(modBus);
         DarkFluids.register(modBus);
         darktorch.endgame.Endgame.register(modBus, NeoForge.EVENT_BUS);
         darktorch.armor.DarkArmor.register(modBus, NeoForge.EVENT_BUS);
