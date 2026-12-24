@@ -64,6 +64,7 @@ public final class Abyss {
         AbyssBlocks.register(modBus);
         modBus.addListener(AbyssNet::payloads);
         gameBus.addListener(AbyssNet::login);
+        gameBus.addListener(AbyssNet::respawn);
         gameBus.addListener(AbyssRules::tick);
         gameBus.addListener(Abyss::tick);
         gameBus.addListener(Abyss::commands);
@@ -189,7 +190,7 @@ public final class Abyss {
             Daat.Landing far = Daat.across(level, e.position());
             if (far == null) return;
             Daat.putDown(level, e, far);
-            // Up out of Da'at through its veil (the Ferryman's crossing is his own, and charges nothing here).
+            // Up out of Da'at through its veil (the Ferryman's crossing takes his fare instead of a heart, and leaves the same blank).
             if (slab == AbyssMap.DAAT) ascended(e, slab);
             return;
         }

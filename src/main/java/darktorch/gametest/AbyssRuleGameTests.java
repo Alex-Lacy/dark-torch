@@ -112,7 +112,8 @@ final class AbyssRuleGameTests {
             p.removeAllEffects();
             p.getPersistentData().remove("darktorch_ascent_curse");
             AbyssRules.charge(p, AbyssMap.DAAT);
-            check(helper, p.getHealth() == 14f && !p.hasEffect(MobEffects.NAUSEA), "leaving Da'at should cost a heart only, for now");
+            check(helper, p.getHealth() == 14f && !p.hasEffect(MobEffects.NAUSEA), "leaving Da'at should cost a heart and no effects");
+            check(helper, AbyssRules.blankUntil(p) >= p.level().getGameTime() + AbyssRules.BLANK - 1, "leaving Da'at should leave the interface blank for 3 minutes");
             // It never kills.
             p.setHealth(1.5f);
             AbyssRules.charge(p, AbyssMap.CHESED);
