@@ -101,7 +101,7 @@ public final class Seals {
             return switch (kind) {
                 case SEAL -> "A sealed measure bears on this: " + label + (hides.isEmpty() ? "" : ", which hides only " + hides) + ". If the asker wants something else, answer it in full from the open lines, "
                         + "and leave the seal out of it. If they want what it hides, say so, and answer the rest of what they asked. Give no total, most, least or sum that depends on the sealed part, "
-                        + "and say nothing about whether a thing is or is not written there. Then name the seal once. If you have not yet told this asker how a seal opens, say it in one sentence.";
+                        + "and say nothing about whether a thing is or is not written there. Then name the seal once. Do not explain how a seal opens unless they ask: the page tells them.";
                 case LOCK -> "This lies behind a lock: " + label + ". Say exactly this and nothing more about it: " + refusal;
                 case PATH -> "This is a way the asker must find. Give this hint in your own voice: " + hint(who) + " Add no fact, name nothing it does not name, and give no step it does not give.";
             };
