@@ -34,9 +34,10 @@ class MoonTest {
         for (long time = 0; time < Moon.CYCLE; time += 97)
             for (int k = 0; k < 40; k++) {
                 int x = k * 13 - 200, y = 1500 + k * 3, z = k * 29 - 400;
-                assertTrue(Moon.moonstone(x, y, z, Moon.BODY, time).solid() != Moon.shadowstone(x, y, z, time).solid());
+                assertTrue(Moon.moonstone(x, y, z, Moon.BODY, time).solid() != Moon.shadowstone(x, y, z, Moon.BODY, time).solid());
             }
     }
+
 
     /** Nothing goes without having been about to for twenty seconds, and nothing changes outside the moments the client is told to look again. */
     @Test

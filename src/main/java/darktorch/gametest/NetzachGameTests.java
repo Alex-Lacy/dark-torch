@@ -177,14 +177,20 @@ final class NetzachGameTests {
     private static void keeps(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         ServerPlayer p = player(helper);
+        // Stronger than most, for good, and in a chestplate that isn't theirs in the same way.
+        var health = net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH;
+        p.getAttribute(health).addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(darktorch.DarkTorchMod.id("test_stronger"), 14, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE));
+        p.getAttribute(health).addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(darktorch.DarkTorchMod.id("test_worn"), 6, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE));
         List<ItemEntity> pile = new ArrayList<>();
         for (ItemStack s : List.of(new ItemStack(Items.DIAMOND_SWORD), new ItemStack(Items.IRON_SWORD), new ItemStack(Items.IRON_CHESTPLATE), new ItemStack(Items.DIAMOND_CHESTPLATE), new ItemStack(Items.SHIELD), new ItemStack(Items.COBBLESTONE, 64), new ItemStack(Items.ELYTRA)))
             pile.add(new ItemEntity(level, p.getX(), p.getY(), p.getZ(), s));
         check(helper, RisenPlayer.lay(level, p, pile) && pile.isEmpty(), "the pile should have been taken");
         RisenPlayer r = level.getEntitiesOfClass(RisenPlayer.class, helper.getBounds().inflate(3)).getFirst();
+        check(helper, r.getMaxHealth() == 34 && r.getHealth() == 34, "it should have their own health and no more: " + r.getMaxHealth());
         check(helper, r.all().size() == 7 && r.getMainHandItem().is(Items.DIAMOND_SWORD) && r.getItemBySlot(EquipmentSlot.CHEST).is(Items.DIAMOND_CHESTPLATE), "it should have all seven and wear the best: " + r.all());
         p.discard();
         helper.runAfterDelay(Bodies.LIES + Bodies.RISES + 10, () -> {
+            check(helper, r.getHealth() == 34, "it should get up whole");
             check(helper, Bodies.of(r) == null && !r.isNoAi(), "it should be up, and its own");
             r.hurtServer(level, level.damageSources().generic(), 1000);
         });

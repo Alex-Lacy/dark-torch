@@ -117,10 +117,8 @@ public final class YesodMobs {
             for (int i = 0, n = Math.min(room, bright ? 3 + r.nextInt(2) : 1); i < n; i++) HARE.get().spawn(level, at, EntitySpawnReason.NATURAL);
             return true;
         }
-        if (!bright && k < 72) {
-            for (int i = 0, n = Math.min(room, phase == Moon.NEW ? 2 : 1); i < n; i++) SELENITE.get().spawn(level, at, EntitySpawnReason.NATURAL);
-            return true;
-        }
+        // Selenites don't come like the rest. See Yesod.nests.
+        if (!bright && k < 72) return false;
         return ENDERMAN.get().spawn(level, at, EntitySpawnReason.NATURAL) != null;
     }
 
@@ -531,7 +529,7 @@ public final class YesodMobs {
         protected void customServerAiStep(ServerLevel level) {
             super.customServerAiStep(level);
             int p = phase(this);
-            if (p != Moon.FULL && p != 1 && p != 7 || tickCount % 10 != 0 || !onGround() || getRandom().nextInt(6) != 0) return;
+            if (p != Moon.FULL && p != 7 && (p != 1 || Moon.left(Yesod.time(level)) < Moon.TURNING * 2) || tickCount % 10 != 0 || !onGround() || getRandom().nextInt(6) != 0) return;
             set(Does.RETURNS);
         }
 
@@ -811,6 +809,15 @@ public final class YesodMobs {
     public static class Pale extends Enderman {
         public Pale(EntityType<? extends Enderman> type, Level level) {
             super(type, level);
+        }
+
+        /** Never onto ground that's about to go, or that isn't there. */
+        @Override
+        public boolean teleport(double x, double y, double z) {
+            BlockPos.MutableBlockPos at = BlockPos.containing(x, y, z).mutable();
+            while (at.getY() > level().getMinY() && level().getBlockState(at).getCollisionShape(level(), at).isEmpty()) at.move(0, -1, 0);
+            BlockState on = level().getBlockState(at);
+            return !(on.getBlock() instanceof darktorch.abyss.MoonBlock b && b.state(on, level(), at) != Moon.State.SOLID) && super.teleport(x, y, z);
         }
 
         @Override

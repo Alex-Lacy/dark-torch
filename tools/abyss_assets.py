@@ -1032,7 +1032,7 @@ names |= {'entity.darktorch.dulcinea': 'Country Girl', 'item.darktorch.country_a
           'message.darktorch.dulcinea.still': "Still here? I've work.", 'message.darktorch.dulcinea.count': 'You kept count. Nobody keeps count.', 'message.darktorch.dulcinea.last': 'Somewhere, somebody has put down a sieve.'}
 write(D / 'damage_type/leviathan.json', {'exhaustion': 0, 'message_id': 'darktorch.leviathan', 'scaling': 'never'})
 names |= {'item.darktorch.moondew': 'Moondew', 'death.attack.darktorch.leviathan': '%1$s stayed too long under the tide', 'death.attack.darktorch.leviathan.player': '%1$s stayed too long under the tide',
-          'message.darktorch.yesod.leviathan': 'Something vast has noticed you. Get out of the tide.', 'message.darktorch.cot.nothing': 'You close your eyes, and nothing comes.', 'message.darktorch.cot.dreamt': "You won't dream again until the Moon turns."}
+          'message.darktorch.yesod.leviathan': 'Something vast has noticed you. Get out of the tide.', 'message.darktorch.cot.nothing': 'You close your eyes, and nothing comes.', 'message.darktorch.cot.restless': 'You can\'t settle out here. Only a camp or a dream temple is quiet enough.', 'message.darktorch.yesod.lifted': 'The Pit is gone. You are not.', 'message.darktorch.cot.dreamt': "You won't dream again until the Moon turns."}
 names |= {'biome.darktorch.yesod': "Yesod, the Moon's Country", 'relic.darktorch.floor.yesod': 'Yesod', 'relic.darktorch.floor.hod': 'Hod',
           'advancement.darktorch.moons_country': "The Moon's Country", 'advancement.darktorch.moons_country.description': 'Come out of the last cloud, under a Moon'}
 
