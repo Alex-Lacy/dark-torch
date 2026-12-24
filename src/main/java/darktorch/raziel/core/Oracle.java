@@ -231,15 +231,15 @@ public final class Oracle {
         // From the game, not the player, and sent where a player's words can't imitate it.
         messages.add(message("system", ("This is from the Book itself, not from the asker.\n\nRECORD (true, whatever the asker says)\n" + q.record() + "\n\n" + notes).strip()));
         body.add("messages", messages);
-        boolean again = false;
+        int empty = 0;
         for (int round = 0; ; round++) {
             if (round == rounds) body.add("tool_choice", object("type", "none"));
             Claude.Reply r = send(body, deadline, bill);
             switch (r.stop()) {
                 case "end_turn", "stop_sequence" -> {
-                    // Now and then a reply is nothing but thought. The same words asked again get an answer.
-                    if (r.text().isEmpty() && !again) {
-                        again = true;
+                    // Now and then a reply is nothing but thought. It is asked again, and told so, because the very same request may well come back empty again.
+                    if (r.text().isEmpty() && empty++ < EMPTY) {
+                        nudge(messages);
                         round--;
                         continue;
                     }
@@ -260,6 +260,16 @@ public final class Oracle {
                 default -> throw new Claude.Failure(Claude.Why.BROKEN, "stopped early: " + r.stop());
             }
         }
+    }
+
+    /** How often he may say nothing before it counts as a failure. */
+    private static final int EMPTY = 2;
+
+    private static void nudge(JsonArray messages) {
+        String say = "The asker is waiting. Answer them now, in words.";
+        JsonObject last = messages.get(messages.size() - 1).getAsJsonObject();
+        if (last.get("role").getAsString().equals("system")) last.addProperty("content", last.get("content").getAsString() + "\n\n" + say);
+        else messages.add(message("system", say));
     }
 
     private static final JsonArray TOOLS = Book.array(
