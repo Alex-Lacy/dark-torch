@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "darktorch:angelic_interface_part"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "darktorch:blocks/angelic_interface_part"
+}
