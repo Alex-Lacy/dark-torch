@@ -334,10 +334,11 @@ final class CompanionMindGameTests {
         ServerPlayer p = player(h);
         Eleventh pet = out(h, p);
         StandIn claude = new StandIn(h, body -> writer(body) ? written(Study.EXAMPLE)
-                : body.getAsJsonArray("messages").toString().contains("does_over_and_over") && body.getAsJsonArray("messages").toString().contains("breaking sugar_cane=30") && pet.mind().learned.isEmpty() ? thought("learn", "", "", "bring sugar cane", "") : thought("carry_on", "", "", "", ""));
+                : body.getAsJsonArray("messages").toString().contains("does_over_and_over") && body.getAsJsonArray("messages").toString().contains("breaking sugar_cane=30") && pet.mind().learned.isEmpty() ? (body.getAsJsonArray("messages").toString().contains("harvest can't do sugar cane") ? thought("learn", "", "", "bring sugar cane", "") : thought("use_skill", "harvest", "kind=sugar_cane", "", "")) : thought("carry_on", "", "", "", ""));
         Claude.ENABLED.set(true);
         for (int i = 0; i < 30; i++) pet.notices("breaking ", Items.SUGAR_CANE, pet.position());
         pet.thinking().soon(0);
+        h.onEachTick(() -> pet.thinking().soon(20));
         claude.when(h, 2000, () -> !pet.mind().learned.isEmpty(), () -> {
             check(h, pet.mind().skill("bring_logs") != null, "it should have made up its own mind to learn: " + claude.asked.size() + " questions, " + pet.doingNow());
             check(h, claude.asked.getFirst().toString().contains("\\\"overheard\\\":[]"), "with nobody having said a word");

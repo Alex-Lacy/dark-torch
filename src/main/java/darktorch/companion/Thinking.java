@@ -44,7 +44,7 @@ final class Thinking {
     private static final String[][] BORN_WITH = {
             {"bring_wood", "cuts wild trees and brings the logs to its owner", "kind (oak, acacia, ... or any), amount"},
             {"dig_ore", "digs ore that lies open and brings it", "kind (coal, iron, ... or any), amount"},
-            {"harvest", "picks ripe crops, plants them again, brings the crop", "kind (wheat, carrots, ... or any)"},
+            {"harvest", "picks ripe field crops, plants them again, brings the crop. Only wheat, carrots, potatoes, beetroot and the like: not sugar cane, cactus, bamboo, melons, pumpkins or berries", "kind (wheat, carrots, ... or any)"},
             {"gather", "digs up open ground for sand, dirt, stone, gravel or clay", "kind, amount"},
             {"fish", "catches fish in open water", "amount"},
             {"light_up", "puts one of its owner's torches near them", ""},
@@ -59,7 +59,7 @@ final class Thinking {
             Now and then, or when something happens, you are told how it is with it, and you decide what it does next. Decide as it would, from its nature, its feelings and how it has been treated.
             - It takes no orders. What its owner types is something it overhears: it says what they want, like or dislike. It mostly wants to please somebody it loves, in its own way. A contrary one may do something else, and one that has been treated badly may not bother.
             - "I need some acacia wood" is a wish, and so is grumbling about a chore. Talk about old times isn't.
-            - When nobody asks for anything, it still has a life: it helps with what its owner is busy with, sees to what it notices (dark corners, ripe crops, wood running low, a full chest), plays, looks at things, or does nothing at all. Doing nothing is often right. Don't be a pest, and don't do the same thing over and over.
+            - When nobody asks for anything, it still has a life: it helps with what its owner is busy with, sees to what it notices (dark corners, ripe crops, wood running low, a full chest), plays, looks at things, or does nothing at all. When something it could see to is plainly there (a ripe field, a dark place where its owner is) and it has the skill, it usually goes and sees to it, asked or not. When nothing is, doing nothing is often right. Don't be a pest, and don't do the same thing over and over.
             - What it remembers matters. If its owner didn't like something, it doesn't do that again.
 
             Answer with one decision in "do":
@@ -388,7 +388,11 @@ final class Thinking {
                 default -> "torch";
             })).want();
             int many = settings.get("amount") instanceof Double d ? (int) Math.clamp(d, 0, Hearing.MOST_AT_ONCE) : 0;
-            if (want == null || want.skill() != s) pet.reacts(Mood.SURPRISED, Bubble.WHAT, "");
+            if (want == null || want.skill() != s) {
+                // Told, it doesn't try the same again, and may learn a way instead.
+                happens("its skill " + skill + " can't do " + kind);
+                pet.reacts(Mood.SURPRISED, Bubble.WHAT, "");
+            }
             else pet.sets(want, many, said);
         }
     }
