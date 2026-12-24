@@ -49,6 +49,8 @@ final class NetzachGameTests {
         add(event, env, "unkindness_moves_on", NetzachGameTests::moves);
         add(event, env, "risen_player_keeps_every_item", NetzachGameTests::keeps);
         add(event, env, "pomegranate_holds_you_down", NetzachGameTests::bound);
+        add(event, env, "queen_gives_one_pomegranate", NetzachGameTests::gives);
+        add(event, env, "serpent_warns_and_then_bites", NetzachGameTests::bites);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -181,5 +183,40 @@ final class NetzachGameTests {
         check(helper, was > 0 && p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH) == 0, "it should be impossible to jump");
         p.discard();
         helper.succeed();
+    }
+
+    /** It's yours when it leaves her hand and not before, and there's only the one. */
+    private static void gives(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        Mob queen = helper.spawn(NetzachMobs.QUEEN.get(), new BlockPos(1, 1, 1));
+        var fruit = darktorch.abyss.AbyssBlocks.POMEGRANATE.get();
+        helper.runAfterDelay(5, () -> p.interactOn(queen, InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO));
+        helper.runAfterDelay(15, () -> {
+            check(helper, p.getInventory().countItem(fruit) == 0, "she should still be holding it");
+            p.interactOn(queen, InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO);
+        });
+        helper.runAfterDelay(40, () -> {
+            check(helper, p.getInventory().countItem(fruit) == 1, "she should have given it");
+            p.interactOn(queen, InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO);
+        });
+        helper.runAfterDelay(80, () -> {
+            check(helper, p.getInventory().countItem(fruit) == 1, "she gives one, not " + p.getInventory().countItem(fruit));
+            p.discard();
+            helper.succeed();
+        });
+    }
+
+    /** Its head goes back for a third of a second before it bites. */
+    private static void bites(GameTestHelper helper) {
+        Mob pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, new BlockPos(0, 1, 1));
+        NetzachMobs.Serpent snake = helper.spawn(NetzachMobs.SERPENT.get(), new BlockPos(2, 1, 1));
+        snake.setTarget(pig);
+        int[] at = {-1};
+        helper.onEachTick(() -> {
+            if (at[0] < 0 && snake.goalSelector.getAvailableGoals().stream().anyMatch(g -> g.isRunning() && g.getGoal().getClass().getSimpleName().equals("Strike"))) at[0] = snake.tickCount;
+            if (!pig.hasEffect(Netzach.BITTEN)) return;
+            check(helper, at[0] >= 0 && snake.tickCount - at[0] >= 5, "it bit without a warning");
+            helper.succeed();
+        });
     }
 }

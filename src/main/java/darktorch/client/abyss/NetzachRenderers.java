@@ -14,6 +14,8 @@ import darktorch.abyss.mob.RisenPlayer;
 import darktorch.abyss.mob.WeaverWeb;
 import darktorch.client.FierySerpentAnimations;
 import darktorch.client.FierySerpentModel;
+import darktorch.client.GardenQueenAnimations;
+import darktorch.client.GardenQueenModel;
 import darktorch.client.RavenAnimations;
 import darktorch.client.RavenModel;
 import java.util.function.Function;
@@ -23,11 +25,6 @@ import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.CubeListBuilder;
-import net.minecraft.client.model.geom.builders.LayerDefinition;
-import net.minecraft.client.model.geom.builders.MeshDefinition;
-import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -81,7 +78,7 @@ public final class NetzachRenderers {
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(SERPENT, FierySerpentModel::createBodyLayer);
         event.registerLayerDefinition(RAVEN, RavenModel::createBodyLayer);
-        event.registerLayerDefinition(QUEEN, QueenModel::create);
+        event.registerLayerDefinition(QUEEN, GardenQueenModel::createBodyLayer);
         GardenDead.layers(event);
     }
 
@@ -484,81 +481,60 @@ public final class NetzachRenderers {
 
     // ---- The Queen ----
 
-    /** Bare bramble below, in leaf and in flower above. */
-    private static final class QueenModel extends EntityModel<LivingEntityRenderState> {
-        private final ModelPart torso, head, left, right, leftLow, rightLow;
-        private final ModelPart[] vines = new ModelPart[8];
+    private static final class QueenState extends LivingEntityRenderState {
+        GardenQueen.@Nullable Act act;
+        long since;
+    }
 
-        QueenModel(ModelPart root) {
+    private static final class QueenBody extends GardenQueenModel {
+        private final KeyframeAnimation idle, speak, give, still;
+        private final ModelPart head;
+
+        QueenBody(ModelPart root) {
             super(root);
-            torso = root.getChild("torso");
-            head = torso.getChild("head");
-            left = torso.getChild("left");
-            right = torso.getChild("right");
-            leftLow = left.getChild("low");
-            rightLow = right.getChild("low");
-            for (int k = 0; k < 8; k++) vines[k] = root.getChild("vine" + k);
-        }
-
-        static LayerDefinition create() {
-            MeshDefinition mesh = new MeshDefinition();
-            PartDefinition root = mesh.getRoot();
-            root.addOrReplaceChild("skirt", CubeListBuilder.create().texOffs(0, 32).addBox(-3.5f, 0, -2.5f, 7, 7, 5).texOffs(0, 45).addBox(-5, 6, -4, 10, 9, 8).texOffs(36, 40).addBox(-6.5f, 14, -5.5f, 13, 6, 11), PartPose.offset(0, 4, 0));
-            for (int k = 0; k < 8; k++) {
-                double a = k * Math.PI / 4 + 0.3;
-                root.addOrReplaceChild("vine" + k, CubeListBuilder.create().texOffs(88, 32).addBox(-0.8f, 0, -0.8f, 1.6f, 16, 1.6f), PartPose.offsetAndRotation((float) Math.cos(a) * 3.4f, 7, (float) Math.sin(a) * 2.8f, (float) Math.sin(a) * 0.42f, 0, (float) -Math.cos(a) * 0.42f));
-            }
-            var torso = root.addOrReplaceChild("torso", CubeListBuilder.create().texOffs(0, 0).addBox(-3, -5, -1.8f, 6, 6, 3.6f).texOffs(0, 10).addBox(-3.8f, -12, -2.2f, 7.6f, 7, 4.4f), PartPose.offset(0, 4, 0));
-            var head = torso.addOrReplaceChild("head", CubeListBuilder.create().texOffs(28, 0).addBox(-3.5f, -8, -3.5f, 7, 8, 7).texOffs(56, 0).addBox(-4, -8.4f, -2.8f, 8, 15, 7.2f), PartPose.offset(0, -13, 0));
-            head.addOrReplaceChild("neck", CubeListBuilder.create().texOffs(28, 16).addBox(-1.4f, 0, -1.4f, 2.8f, 2, 2.8f), PartPose.ZERO);
-            for (int k = 0; k < 9; k++) {
-                double a = k * Math.PI * 2 / 9;
-                head.addOrReplaceChild("crown" + k, CubeListBuilder.create().texOffs(88, 0).addBox(-1, -3.6f - (k % 2) * 1.2f, -0.9f, 2, 3.6f + (k % 2) * 1.2f, 1.8f).texOffs(98, 0).addBox(-1.5f, -1.4f, -1.4f, 3, 2, 2.8f), PartPose.offsetAndRotation((float) Math.sin(a) * 4, -7.8f, (float) Math.cos(a) * 4, (float) -Math.cos(a) * 0.35f, 0, (float) Math.sin(a) * 0.35f));
-            }
-            for (int side = -1; side <= 1; side += 2) {
-                var arm = torso.addOrReplaceChild(side > 0 ? "left" : "right", CubeListBuilder.create().texOffs(28, 22).addBox(-1.1f, -1, -1.1f, 2.2f, 8, 2.2f), PartPose.offset(side * 4.6f, -11, 0));
-                arm.addOrReplaceChild("low", CubeListBuilder.create().texOffs(40, 22).addBox(-0.9f, 0, -0.9f, 1.8f, 8.5f, 1.8f).texOffs(50, 22).addBox(-1.3f, 7.6f, -1.3f, 2.6f, 2.4f, 2.6f), PartPose.offset(0, 6.6f, 0));
-            }
-            return LayerDefinition.create(mesh, 128, 64);
+            idle = GardenQueenAnimations.IDLE.bake(root);
+            speak = GardenQueenAnimations.SPEAK.bake(root);
+            give = GardenQueenAnimations.GIVE.bake(root);
+            still = GardenQueenAnimations.STILL.bake(root);
+            head = root.getChild("heart").getChild("head");
         }
 
         @Override
         public void setupAnim(LivingEntityRenderState state) {
             super.setupAnim(state);
-            float t = state.ageInTicks;
-            torso.zRot = Mth.sin(t * 0.021f) * 0.03f;
-            head.yRot = state.yRot * Mth.DEG_TO_RAD * 0.7f;
-            head.xRot = 0.08f + state.xRot * Mth.DEG_TO_RAD * 0.5f;
-            head.zRot = Mth.sin(t * 0.017f) * 0.05f;
-            // One hand held out, palm up, and the other over her middle.
-            right.xRot = -0.75f + Mth.sin(t * 0.03f) * 0.04f;
-            right.zRot = 0.18f;
-            rightLow.xRot = -0.55f;
-            left.xRot = -0.3f;
-            left.zRot = -0.12f;
-            leftLow.xRot = -1.15f;
-            leftLow.zRot = 0.7f + Mth.sin(t * 0.03f) * 0.03f;
-            for (int k = 0; k < 8; k++) vines[k].yRot = Mth.sin(t * 0.02f + k) * 0.08f;
+            if (!(state instanceof QueenState s)) return;
+            switch (s.act) {
+                case SPEAK -> speak.apply(s.since, 1);
+                case GIVE -> give.apply(s.since, 1);
+                case STILL -> still.apply(s.since, 1);
+                case null -> idle.apply((long) (s.ageInTicks * 50), 1);
+            }
+            head.yRot += Mth.clamp(s.yRot, -60, 60) * Mth.DEG_TO_RAD * 0.7f;
+            head.xRot += s.xRot * Mth.DEG_TO_RAD * 0.5f;
         }
     }
 
-    private static final class Queen extends MobRenderer<GardenQueen, LivingEntityRenderState, QueenModel> {
+    private static final class Queen extends MobRenderer<GardenQueen, QueenState, QueenBody> {
         Queen(EntityRendererProvider.Context context) {
-            super(context, new QueenModel(context.bakeLayer(QUEEN)), 0.6f);
+            super(context, new QueenBody(context.bakeLayer(QUEEN)), 0.9f);
+            addLayer(glow(this, state -> skin("garden_queen_glow")));
         }
 
         @Override
-        protected void scale(LivingEntityRenderState state, PoseStack pose) {
-            pose.scale(1.12f, 1.12f, 1.12f);
+        public QueenState createRenderState() {
+            return new QueenState();
         }
 
         @Override
-        public LivingEntityRenderState createRenderState() {
-            return new LivingEntityRenderState();
+        public void extractRenderState(GardenQueen e, QueenState state, float partial) {
+            super.extractRenderState(e, state, partial);
+            float since = state.ageInTicks - e.began;
+            state.act = e.act != null && since >= 0 && since < e.act.lasts ? e.act : null;
+            state.since = (long) (since * 50);
         }
 
         @Override
-        public Identifier getTextureLocation(LivingEntityRenderState state) {
+        public Identifier getTextureLocation(QueenState state) {
             return skin("garden_queen");
         }
     }
