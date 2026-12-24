@@ -19,7 +19,7 @@ import org.joml.Vector3f;
  * equipment assets that don't exist: vanilla only passes a worn item on to be drawn if it names one, and draws
  * nothing itself for a missing one (no helmet "crown", no elytra "cape").
  */
-final class AngelGearLayer<S extends HumanoidRenderState, M extends HumanoidModel<S>> extends RenderLayer<S, M> {
+public final class AngelGearLayer<S extends HumanoidRenderState, M extends HumanoidModel<S>> extends RenderLayer<S, M> {
     AngelGearLayer(RenderLayerParent<S, M> parent) {
         super(parent);
     }
@@ -55,6 +55,9 @@ final class AngelGearLayer<S extends HumanoidRenderState, M extends HumanoidMode
 
     private static final int FEATHERS = 11;
 
+    /** What's left of the wearer's flight gauge (WingGauge), set by WornRelics: the wings dim as it empties. */
+    public static final net.minecraft.util.context.ContextKey<Float> GAUGE = new net.minecraft.util.context.ContextKey<>(darktorch.DarkTorchMod.id("wing_gauge"));
+
     static void wings(PoseStack pose, SubmitNodeCollector collector, HumanoidModel<?> model, HumanoidRenderState s) {
         pose.pushPose();
         model.body.translateAndRotate(pose);
@@ -64,8 +67,9 @@ final class AngelGearLayer<S extends HumanoidRenderState, M extends HumanoidMode
         float sweep = Mth.lerp(glide, 0.55f + 0.10f * Mth.sin(t * 0.09f), 0.12f);
         float lift = Mth.lerp(glide, 0.04f * Mth.sin(t * 0.09f + 0.6f), 0f);
         float hang = Mth.lerp(glide, 1f, 0.35f);
+        float dim = 0.35f + 0.65f * s.getRenderDataOrDefault(GAUGE, 1f);
         Shaders.light(collector, pose, (p, vc) -> {
-            for (int side = -1; side <= 1; side += 2) wing(p, vc, side, sweep, lift, hang, t);
+            for (int side = -1; side <= 1; side += 2) wing(p, vc, side, sweep, lift, hang, t, 0f, dim);
         });
         pose.popPose();
     }
@@ -80,6 +84,11 @@ final class AngelGearLayer<S extends HumanoidRenderState, M extends HumanoidMode
      * in a dull bronze at that share of their opacity, for a textured render type on a plain white texture.
      */
     static void wing(PoseStack.Pose p, VertexConsumer vc, int side, float sweep, float lift, float hang, float t, float under) {
+        wing(p, vc, side, sweep, lift, hang, t, under, 1f);
+    }
+
+    /** {@code dim} scales the light's opacity: the Divine Wings fade as their flight gauge empties. */
+    static void wing(PoseStack.Pose p, VertexConsumer vc, int side, float sweep, float lift, float hang, float t, float under, float dim) {
         // Wing-plane coordinates: u outward from the spine, v upward. The plane floats a little off the back.
         for (int layer = 0; layer < 2; layer++) {
             boolean covert = layer == 1;
@@ -106,7 +115,7 @@ final class AngelGearLayer<S extends HumanoidRenderState, M extends HumanoidMode
                         for (Vector3f v : q) AbaddonRenderer.vertex(p, vc, v, 0.5f, 0.5f, v == a || v == b ? base : tipC);
                     }
                 } else {
-                    feather(p, vc, a, b, c, d, ar, ag, ab, aa, tr, tg, tb, ta);
+                    feather(p, vc, a, b, c, d, ar, ag, ab, (int) (aa * dim), tr, tg, tb, (int) (ta * dim));
                 }
             }
         }

@@ -79,6 +79,7 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
                     // The game leaves chest items without an armor texture out of the state, and the wings have none: they draw themselves.
                     ItemStack chest = avatar.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
                     if (chest.is(Endgame.DIVINE_WINGS.get())) state.chestEquipment = chest.copy();
+                    state.setRenderData(darktorch.client.AngelGearLayer.GAUGE, darktorch.endgame.WingGauge.CLIENT.get(avatar.getId()));
                     if (!(avatar instanceof Player p)) return;
                     // Curios draws the halos and wings in its slots itself (CuriosRenderers).
                     state.setRenderData(WORN, Relics.worn(p).stream().filter(s -> Relics.ours() ? !s.isEmpty() : s.getItem() instanceof darktorch.relic.RelicItem).map(ItemStack::getItem).toList());

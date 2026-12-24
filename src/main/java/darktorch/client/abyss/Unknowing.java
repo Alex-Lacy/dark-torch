@@ -51,19 +51,25 @@ public final class Unknowing {
         mc.level.playLocalSound(mc.player, SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.1f - 0.5f * left, 0.85f + 0.35f * (1 - left));
     }
 
+    /** Da'at's curse, after climbing out: the interface stays gone a while (hotbar, health, names, tooltips), without the grey or the heartbeat. */
+    private static boolean blank() {
+        Minecraft mc = Minecraft.getInstance();
+        return here() || (mc.level != null && mc.level.getGameTime() < darktorch.abyss.AbyssNet.clientBlankUntil);
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void gui(RenderGuiLayerEvent.Pre event) {
-        if (here() && !Minecraft.getInstance().player.isSpectator() && !KEPT.contains(event.getName())) event.setCanceled(true);
+        if (blank() && !Minecraft.getInstance().player.isSpectator() && !KEPT.contains(event.getName())) event.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void names(RenderNameTagEvent.CanRender event) {
-        if (here()) event.setCanRender(TriState.FALSE);
+        if (blank()) event.setCanRender(TriState.FALSE);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void tooltip(ItemTooltipEvent event) {
-        if (!here()) return;
+        if (!blank()) return;
         event.getToolTip().clear();
         event.getToolTip().add(Component.literal("?"));
     }

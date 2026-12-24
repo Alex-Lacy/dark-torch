@@ -27,7 +27,7 @@ public final class StarChartItem extends RelicItem {
         Relics.Aim drawn = stack.get(Relics.AIM);
         if (drawn == null) return super.getName(stack);
         int slab = Slabs.slabAt(drawn.pos().getX(), drawn.pos().getZ());
-        return Component.translatable("item.darktorch.star_chart.drawn", Component.translatable("relic.darktorch.floor." + (slab == 0 ? "keter" : slab == 1 ? "chokmah" : "binah"))).withColor(grade.colour);
+        return Component.translatable("item.darktorch.star_chart.drawn", Component.translatable("relic.darktorch.floor." + darktorch.abyss.AbyssMap.floorKey(slab))).withColor(grade.colour);
     }
 
     @Override
