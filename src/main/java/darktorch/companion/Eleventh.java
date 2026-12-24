@@ -471,6 +471,8 @@ public final class Eleventh extends Mob implements OwnableEntity {
     static final double FARTHEST = 150;
     /** When it last had a tick of its own. Where nothing moves, neither does it. */
     private int livedAt;
+    /** For how long its owner has looked straight at it. */
+    private int gazed;
 
     int livedAt() { return livedAt; }
 
@@ -2907,7 +2909,9 @@ public final class Eleventh extends Mob implements OwnableEntity {
         speed = way.speed();
         looking = way.look();
         // Somebody who has come up to it with a hand held out is waited for.
-        if (heldFor < HOLDS && still(6) && lookedAt(p)) {
+        // Somebody who only looks about, and past it now and then, isn't waiting for it.
+        gazed = still(6) && lookedAt(p) ? gazed + 1 : 0;
+        if (heldFor < HOLDS && gazed > 8) {
             if (heldAt == null) {
                 // And near enough to touch, if it was a little too far off.
                 Vec3 from = p.getEyePosition(), to = getBoundingBox().getCenter().subtract(from);
@@ -2918,7 +2922,7 @@ public final class Eleventh extends Mob implements OwnableEntity {
             looking = p.getEyePosition();
         } else {
             heldAt = null;
-            if (!lookedAt(p)) heldFor = 0;
+            if (gazed == 0 && heldFor > 0 && tickCount % 3 == 0) heldFor--;
         }
         boolean close = distanceToSqr(p) < 7 * 7;
         if (mind.grown >= Mind.COPIES && close) copy(p);

@@ -31,7 +31,7 @@ final class Errands {
             Blocks.BELL, Blocks.CAMPFIRE, Blocks.LANTERN, Blocks.BEE_NEST, Blocks.BEEHIVE, Blocks.ENCHANTING_TABLE, Blocks.ANVIL, Blocks.BREWING_STAND, Blocks.FLOWER_POT, Blocks.PUMPKIN, Blocks.MELON, Blocks.DECORATED_POT, Blocks.LODESTONE);
     /** How near its owner's face it goes, unless it comes to see them. */
     private static final double ROOM = 4;
-    private static final int GIVES_UP = 240;
+    private static final int GIVES_UP = 240, STUCK = 30;
 
     /** Where to go this tick, what to look at, and how fast. */
     record Way(Vec3 to, Vec3 look, double speed) {}
@@ -40,6 +40,9 @@ final class Errands {
     private @Nullable Vec3 at, sight, beside;
     private @Nullable Entity watching;
     private int stays, going, turnIn;
+    /** The nearest it has been to where it is going, and when it last got nearer. */
+    private double nearest;
+    private int nearer;
     private double pace = 0.2;
     private boolean behind, seeing, through;
 
@@ -82,7 +85,13 @@ final class Errands {
         if (at == null) return new Way(pet.position(), p.getEyePosition(), 0.2);
         Vec3 look = watching != null && watching.isAlive() ? watching.getEyePosition() : sight == null ? at : sight;
         if (pet.position().distanceToSqr(at) > 0.8 * 0.8 && stays > 0) {
-            if (++going > GIVES_UP) at = null;
+            double left = pet.position().distanceTo(at);
+            if (left < nearest - 0.15) {
+                nearest = left;
+                nearer = going;
+            }
+            // Something is in its way, or it doesn't fit in there. It doesn't hang about pushing at it, least of all in somebody's face.
+            if (++going > GIVES_UP || going - nearer > (through ? 2 * STUCK : STUCK)) drop();
             Vec3 to = at == null ? pet.position() : at;
             return new Way(to, pet.position().distanceToSqr(to) > 9 ? to : look, pace);
         }
@@ -105,7 +114,8 @@ final class Errands {
 
     private void choose(ServerLevel level, ServerPlayer p, double range) {
         RandomSource random = pet.getRandom();
-        going = 0;
+        going = nearer = 0;
+        nearest = 1e9;
         pace = 0.14 + random.nextDouble() * 0.16;
         stays = 40 + random.nextInt(pet.nature() == Nature.DREAMY ? 260 : 130);
         int fond = pet.mind().friendship(p.getUUID(), p.getUUID());
@@ -193,9 +203,10 @@ final class Errands {
         return far < ROOM || far < 8 && p.getLookAngle().dot(way) / far > 0.9;
     }
 
-    private static boolean free(ServerLevel level, Vec3 to) {
+    /** Whether there is room for all of it there, in a part of the world where things move. Beyond that it would stop dead. */
+    private boolean free(ServerLevel level, Vec3 to) {
         BlockPos b = BlockPos.containing(to);
-        return level.isLoaded(b) && level.getBlockState(b).getCollisionShape(level, b).isEmpty() && level.getFluidState(b).isEmpty();
+        return level.isLoaded(b) && level.isPositionEntityTicking(b) && level.getFluidState(b).isEmpty() && level.noCollision(pet, pet.getBoundingBox().move(to.subtract(pet.position())));
     }
 
     private boolean clearWay(ServerLevel level, Vec3 to) {
