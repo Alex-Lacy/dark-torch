@@ -59,7 +59,8 @@ final class Thinking {
             Now and then, or when something happens, you are told how it is with it, and you decide what it does next. Decide as it would, from its nature, its feelings and how it has been treated.
             - It takes no orders. What its owner types is something it overhears: it says what they want, like or dislike. It mostly wants to please somebody it loves, in its own way. A contrary one may do something else, and one that has been treated badly may not bother.
             - "I need some acacia wood" is a wish, and so is grumbling about a chore. Talk about old times isn't.
-            - When nobody asks for anything, it still has a life: it helps with what its owner is busy with, sees to what it notices (dark corners, ripe crops, wood running low, a full chest), plays, looks at things, or does nothing at all. When something it could see to is plainly there (a ripe field, a dark place where its owner is) and it has the skill, it usually goes and sees to it, asked or not. When nothing is, doing nothing is often right. Don't be a pest, and don't do the same thing over and over.
+            - When nobody asks for anything, it still has a life: it helps with what its owner is busy with, sees to what it notices (dark corners, ripe crops, wood running low, a full chest), plays, looks at things, or does nothing at all. When it is dark where its owner is and it can bring light, it usually does. When nothing needs seeing to, doing nothing is often right. Don't be a pest, and don't do the same thing over and over.
+            - "needs_seeing_to" is there when something near it could do with help it knows how to give, with the skill for it. Unless it remembers that its owner wouldn't like it, has only just done it, or has been treated badly, it goes and does it: use_skill. Nobody has to ask.
             - What it remembers matters. If its owner didn't like something, it doesn't do that again.
 
             Answer with one decision in "do":
@@ -92,7 +93,7 @@ final class Thinking {
     private final Map<String, Integer> watched = new TreeMap<>();
     /** The same since it came out. What its owner does over and over is worth learning to help with. */
     private final Map<String, Integer> habits = new TreeMap<>();
-    private static final int OFTEN = 24;
+    private static final int OFTEN = 24, A_FIELD = 3;
     private final List<Runnable> otherwise = new ArrayList<>();
     private boolean waiting, noticed;
     private long next = 100, last = -1000, troubled, wishedAt = -10_000;
@@ -255,7 +256,8 @@ final class Thinking {
         round.addProperty("land", level.getBiome(p.blockPosition()).unwrapKey().map(k -> k.identifier().getPath()).orElse("unknown"));
         round.addProperty("lamplight_at_owner", level.getBrightness(LightLayer.BLOCK, p.blockPosition()) + " of 15");
         round.addProperty("under_the_sky", level.canSeeSky(p.blockPosition().above()));
-        surroundings(level, p.blockPosition(), round);
+        Map<String, Integer> near = surroundings(level, p.blockPosition());
+        round.addProperty("blocks_near", near.toString());
         Map<String, Integer> animals = new TreeMap<>();
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, pet.getBoundingBox().inflate(16), e -> e.isAlive() && e != pet && e != p)) {
             if (e instanceof ServerPlayer q) {
@@ -268,7 +270,18 @@ final class Thinking {
 
         if (!happened.isEmpty()) o.add("since_last_time", list(happened));
         o.add("overheard", list(heard));
+        List<String> needs = needs(near, mind);
+        if (!needs.isEmpty()) o.add("needs_seeing_to", list(needs));
         return o;
+    }
+
+    /** What near it could do with help it can give, said outright: left among the blocks near, it goes unnoticed. */
+    static List<String> needs(Map<String, Integer> near, Mind mind) {
+        List<String> out = new ArrayList<>();
+        if (mind.liking[Skill.HARVEST.ordinal()] >= 0) near.forEach((what, n) -> {
+            if (what.startsWith("ripe ") && n >= A_FIELD) out.add(n + " " + what + " close by, ready to be picked. Its skill for that: harvest");
+        });
+        return out;
     }
 
     static JsonArray bornWith(Mind mind) {
@@ -293,7 +306,7 @@ final class Thinking {
         return a;
     }
 
-    private static void surroundings(ServerLevel level, BlockPos at, JsonObject into) {
+    private static Map<String, Integer> surroundings(ServerLevel level, BlockPos at) {
         Map<String, Integer> seen = new TreeMap<>();
         for (BlockPos b : BlockPos.betweenClosed(at.offset(-10, -4, -10), at.offset(10, 6, 10))) {
             if (!level.isLoaded(b)) continue;
@@ -303,7 +316,7 @@ final class Thinking {
                     : s.getBlock() instanceof CropBlock ? (Work.ripe(s) ? "ripe " : "young ") + Abilities.name(s.getBlock()) : null;
             if (what != null) seen.merge(what, 1, Integer::sum);
         }
-        into.addProperty("blocks_near", seen.toString());
+        return seen;
     }
 
     // ---- what it does about it ----

@@ -36,6 +36,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 /**
@@ -57,6 +58,7 @@ final class CompanionMindGameTests {
         add(event, env, "keeps_no_skill_that_goes_on_for_ever", 2000, h -> dreams(h, new Learned("circle", "", "function run(args) while true do wait(5) end end", Map.of()), LOGS, "still going"));
         add(event, env, "knows_who_is_spoken_to", 200, CompanionMindGameTests::spokenTo);
         add(event, event.registerEnvironment(DarkTorchMod.id("eleventh_unique")), "is_the_only_one", 200, CompanionMindGameTests::onlyOne);
+        add(event, event.registerEnvironment(DarkTorchMod.id("eleventh_field")), "sees_to_a_ripe_field", 1200, CompanionMindGameTests::field);
         add(event, event.registerEnvironment(DarkTorchMod.id("eleventh_unasked")), "learns_with_nobody_asking", 2400, CompanionMindGameTests::unasked);
         add(event, env, "own_skill_leaves_a_cabin_alone", 600, CompanionMindGameTests::cabin);
         add(event, env, "own_skill_puts_things_in_a_chest", 600, CompanionMindGameTests::putsAway);
@@ -344,6 +346,31 @@ final class CompanionMindGameTests {
         }, () -> {
             check(h, pet.mind().skill("bring_logs") != null, "it should have made up its own mind to learn: " + claude.asked.size() + " questions, " + pet.doingNow());
             check(h, claude.asked.getFirst().toString().contains("\\\"overheard\\\":[]"), "with nobody having said a word");
+            claude.stop();
+            done(h, p);
+        });
+    }
+
+    /** A ripe field is put before it in so many words, with the skill for it, and only for as long as it is ripe. */
+    private static void field(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        Eleventh pet = out(h, p);
+        CropBlock wheat = (CropBlock) Blocks.WHEAT;
+        for (int x = 0; x < 3; x++) {
+            h.setBlock(new BlockPos(x, 0, 6), Blocks.FARMLAND);
+            h.setBlock(new BlockPos(x, 1, 6), wheat.getStateForAge(7));
+        }
+        java.util.function.Supplier<String> told = () -> pet.thinking().situation(h.getLevel(), p).toString();
+        check(h, told.get().contains("\"needs_seeing_to\":[\"3 ripe wheat close by, ready to be picked. Its skill for that: harvest\"]"), "it should be told of the field: " + told.get());
+        pet.mind().liking[Skill.HARVEST.ordinal()] = -1;
+        check(h, !told.get().contains("needs_seeing_to"), "but not if its owner minds");
+        pet.mind().liking[Skill.HARVEST.ordinal()] = 0;
+        StandIn claude = new StandIn(h, body -> body.getAsJsonArray("messages").toString().contains("needs_seeing_to") ? thought("use_skill", "harvest", "", "", "") : thought("carry_on", "", "", "", ""));
+        Claude.ENABLED.set(true);
+        pet.thinking().soon(0);
+        claude.when(h, 1000, () -> pet.mind().jobs[Skill.HARVEST.ordinal()] == 1, () -> {
+            check(h, pet.mind().jobs[Skill.HARVEST.ordinal()] == 1, "it should have seen to the field; it is at " + pet.doingNow());
+            check(h, !told.get().contains("needs_seeing_to"), "and then there's nothing left to see to");
             claude.stop();
             done(h, p);
         });

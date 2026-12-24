@@ -12,9 +12,12 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.regex.Pattern;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -83,6 +86,8 @@ final class Tryout {
     }
 
     private static final String CALM = "day; oak_log=15, birch_log=9, grass, sheep=2", KIND = "kind: gentle, eager to help", CONTRARY = "stubborn: contrary and persistent, does things its own way or not at all";
+
+    private static final Pattern COUNTED = Pattern.compile("([a-z_]+(?: [a-z_]+)*)=(\\d+)");
 
     private static final List<Moment> MOMENTS = List.of(
             new Moment("a wish for acacia wood", KIND, 60, "", "", "Man, I need some acacia wood", CALM, a -> does(a, "use_skill", "bring_wood") && set(a, "kind", "acacia")),
@@ -208,6 +213,12 @@ final class Tryout {
             JsonArray overheard = new JsonArray();
             if (!m.overheard.isEmpty()) overheard.add(m.overheard);
             o.add("overheard", overheard);
+            // Worked out from what is round about just as in the game.
+            Map<String, Integer> near = new TreeMap<>();
+            COUNTED.matcher(m.round).results().forEach(c -> near.put(c.group(1), Integer.parseInt(c.group(2))));
+            JsonArray needs = new JsonArray();
+            Thinking.needs(near, new Mind()).forEach(needs::add);
+            if (!needs.isEmpty()) o.add("needs_seeing_to", needs);
             JsonArray messages = new JsonArray();
             messages.add(Claude.says("user", new JsonPrimitive(o.toString())));
             long from = System.nanoTime();
