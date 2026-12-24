@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": "darktorch:halo_stone",
+ "result": {
+  "id": "darktorch:inscribed_halo_stone",
+  "count": 1
+ }
+}

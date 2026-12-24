@@ -1,0 +1,134 @@
+package darktorch.client.abyss;
+
+import darktorch.DarkTorchMod;
+import darktorch.abyss.Abyss;
+import darktorch.abyss.AbyssLight;
+import darktorch.abyss.AbyssMap;
+import darktorch.abyss.Slabs;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.state.LightmapRenderState;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+import org.joml.Vector3f;
+
+/**
+ * Seeing in the Abyss. Without the sight of a full abyssal set or the Abyssal Halo, only what glows (or what a star
+ * lights) shows. With it you see the land itself, as far as the floor allows, in the floor's own colour.
+ */
+@EventBusSubscriber(modid = DarkTorchMod.MODID, value = Dist.CLIENT)
+public final class AbyssSight {
+    private AbyssSight() {}
+
+    /** How the land looks to someone who sees: the light on an unlit block, the haze, and where it starts and ends. */
+    private record Look(Vector3f light, float r, float g, float b, float near, float far) {}
+
+    /** Keter is white, the ground and the nothing round it; Chokmah is the night. They mustn't be taken for each other. */
+    private static final Look KETER = new Look(new Vector3f(1.02f, 1.01f, 1), 0.71f, 0.7f, 0.7f, 4, 122);
+    private static final Look CHOKMAH = new Look(new Vector3f(0.66f, 0.76f, 0.98f), 0.016f, 0.026f, 0.075f, 16, 116);
+
+    private static final Look BINAH = new Look(new Vector3f(0.92f, 0.95f, 1), 0.038f, 0.048f, 0.056f, 10, 84);
+    private static final Look CHESED = new Look(new Vector3f(0.86f, 0.93f, 1), 0.06f, 0.09f, 0.135f, 14, 112);
+    private static final Look GEVURAH = new Look(new Vector3f(1, 0.84f, 0.78f), 0.115f, 0.03f, 0.022f, 12, 118);
+    private static final Look DAAT = new Look(new Vector3f(1, 1, 1), 0.085f, 0.085f, 0.085f, 14, 124);
+    /** Under heavy water, and with a Shroud's cloth over your head. */
+    private static final Look UNDER = new Look(BINAH.light, 0.008f, 0.014f, 0.017f, 1, 13), BLIND = new Look(BINAH.light, 0, 0, 0, 0, 4);
+
+    /** Out on the Ferryman's boat, the world goes white, and comes back on the other side. */
+    private static final float WR = 0.5f, WG = 0.51f, WB = 0.53f;
+    private static long ashore = -1000;
+
+    private static float white() {
+        Minecraft mc = Minecraft.getInstance();
+        long now = mc.level.getGameTime();
+        float part = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        if (mc.player.getVehicle() instanceof darktorch.abyss.mob.Ferryman f && f.state() == darktorch.abyss.mob.Ferryman.State.ROW) {
+            float t = Math.clamp((f.since + part - 60) / (darktorch.abyss.mob.Ferryman.ROWS - 90), 0, 1);
+            if (t > 0.5f) ashore = now;
+            return t;
+        }
+        return now < ashore ? 0 : Math.clamp(1 - (now - ashore + part - 10) / 60f, 0, 1);
+    }
+
+    private static Look look(int slab) {
+        var p = Minecraft.getInstance().player;
+        if (p.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)) return BLIND;
+        if (p.isEyeInFluidType(darktorch.abyss.HeavyWater.TYPE.get())) return UNDER;
+        return slab == AbyssMap.KETER ? KETER : slab == AbyssMap.CHOKMAH ? CHOKMAH : slab == AbyssMap.CHESED ? CHESED : slab == AbyssMap.DAAT ? DAAT : slab == AbyssMap.GEVURAH ? GEVURAH : BINAH;
+    }
+
+    /** The slab the camera is in, or -1 if it isn't in the Abyss. */
+    static int slab() {
+        Minecraft mc = Minecraft.getInstance();
+        ClientLevel level = mc.level;
+        if (level == null || mc.player == null || level.dimension() != Abyss.LEVEL) return -1;
+        return Slabs.slabAt((long) Math.floor(mc.player.getX()), (long) Math.floor(mc.player.getZ()));
+    }
+
+    /** Eases between seeing and not, so gear going on or off doesn't snap. */
+    static float sight;
+    private static long last;
+
+    private static float sight() {
+        long now = System.nanoTime();
+        float dt = Math.min(0.25f, (now - last) / 1e9f), target = darktorch.client.Abyss.seesThrough() ? 1 : 0;
+        last = now;
+        sight += Math.clamp(target - sight, -dt * 1.5f, dt * 1.5f);
+        return sight;
+    }
+
+    public static void lightmap(LightmapRenderState state) {
+        int slab = slab();
+        if (slab < 0) return;
+        float s = sight();
+        state.ambientColor = new Vector3f(look(slab).light).mul(s);
+        // Lightning shows the land to anyone, for as long as it lasts.
+        float flash = ChesedSky.flash();
+        if (flash > 0) state.ambientColor = new Vector3f(state.ambientColor).add(0.55f * flash, 0.62f * flash, 0.8f * flash);
+        state.skyFactor = 0;
+        state.nightVisionEffectIntensity = 0;
+        // Brightness lifts shadows, which would undo the dark; keep it where it does nothing.
+        state.brightness = 0;
+        state.blockFactor += flare() * 1.2f;
+    }
+
+    /** How bright the nearest star's flare is here, 0 to 1. */
+    static float flare() {
+        Minecraft mc = Minecraft.getInstance();
+        AbyssMap map = AbyssLight.client();
+        if (map == null || mc.player == null || slab() != AbyssMap.CHOKMAH) return 0;
+        Vec3 p = virtual(mc.player.getEyePosition());
+        AbyssMap.Star star = map.nearestStar(AbyssMap.CHOKMAH, p.x, p.y, p.z, 90);
+        return star == null ? 0 : star.flare(mc.level.getGameTime() + mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+    }
+
+    /** A real position moved to the shared coordinates the map uses. */
+    static Vec3 virtual(Vec3 real) {
+        return Slabs.virtual(real);
+    }
+
+    @SubscribeEvent
+    public static void fog(ViewportEvent.RenderFog event) {
+        int slab = slab();
+        if (slab < 0) return;
+        Look look = look(slab);
+        float w = (float) Math.sqrt(white());
+        event.setNearPlaneDistance(look.near * (1 - w));
+        event.setFarPlaneDistance(look.far + (3 - look.far) * w);
+    }
+
+    @SubscribeEvent
+    public static void fogColour(ViewportEvent.ComputeFogColor event) {
+        int slab = slab();
+        if (slab < 0) return;
+        Look look = look(slab);
+        float flash = ChesedSky.flash();
+        float w = white();
+        event.setRed((look.r * sight + 0.09f * flash) * (1 - w) + WR * w);
+        event.setGreen((look.g * sight + 0.13f * flash) * (1 - w) + WG * w);
+        event.setBlue((look.b * sight + 0.2f * flash) * (1 - w) + WB * w);
+    }
+}

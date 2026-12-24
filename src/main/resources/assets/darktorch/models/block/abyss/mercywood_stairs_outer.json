@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/outer_stairs",
+ "textures": {
+  "bottom": "darktorch:block/abyss/mercywood_planks",
+  "top": "darktorch:block/abyss/mercywood_planks",
+  "side": "darktorch:block/abyss/mercywood_planks"
+ }
+}

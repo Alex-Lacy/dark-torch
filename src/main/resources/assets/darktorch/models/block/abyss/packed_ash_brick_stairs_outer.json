@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/outer_stairs",
+ "textures": {
+  "bottom": "darktorch:block/abyss/packed_ash_bricks",
+  "top": "darktorch:block/abyss/packed_ash_bricks",
+  "side": "darktorch:block/abyss/packed_ash_bricks"
+ }
+}

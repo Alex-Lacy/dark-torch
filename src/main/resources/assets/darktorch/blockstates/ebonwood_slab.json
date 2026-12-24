@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "darktorch:block/abyss/ebonwood_slab"
+  },
+  "type=top": {
+   "model": "darktorch:block/abyss/ebonwood_slab_top"
+  },
+  "type=double": {
+   "model": "darktorch:block/abyss/ebonwood_planks"
+  }
+ }
+}

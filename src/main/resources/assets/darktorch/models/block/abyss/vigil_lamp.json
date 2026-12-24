@@ -1,0 +1,303 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "darktorch:block/abyss/halo_stone",
+  "stone": "darktorch:block/abyss/halo_stone",
+  "flame": "darktorch:block/abyss/vigil_lamp"
+ },
+ "elements": [
+  {
+   "from": [
+    4,
+    0,
+    4
+   ],
+   "to": [
+    12,
+    2,
+    12
+   ],
+   "faces": {
+    "down": {
+     "texture": "#stone"
+    },
+    "up": {
+     "texture": "#stone"
+    },
+    "north": {
+     "texture": "#stone"
+    },
+    "south": {
+     "texture": "#stone"
+    },
+    "west": {
+     "texture": "#stone"
+    },
+    "east": {
+     "texture": "#stone"
+    }
+   }
+  },
+  {
+   "from": [
+    5.5,
+    2,
+    5.5
+   ],
+   "to": [
+    10.5,
+    9,
+    10.5
+   ],
+   "light_emission": 15,
+   "faces": {
+    "down": {
+     "uv": [
+      4,
+      4,
+      12,
+      12
+     ],
+     "texture": "#flame"
+    },
+    "up": {
+     "uv": [
+      4,
+      4,
+      12,
+      12
+     ],
+     "texture": "#flame"
+    },
+    "north": {
+     "uv": [
+      4,
+      4,
+      12,
+      12
+     ],
+     "texture": "#flame"
+    },
+    "south": {
+     "uv": [
+      4,
+      4,
+      12,
+      12
+     ],
+     "texture": "#flame"
+    },
+    "west": {
+     "uv": [
+      4,
+      4,
+      12,
+      12
+     ],
+     "texture": "#flame"
+    },
+    "east": {
+     "uv": [
+      4,
+      4,
+      12,
+      12
+     ],
+     "texture": "#flame"
+    }
+   }
+  },
+  {
+   "from": [
+    4.25,
+    2,
+    4.25
+   ],
+   "to": [
+    5.25,
+    9,
+    5.25
+   ],
+   "faces": {
+    "down": {
+     "texture": "#stone"
+    },
+    "up": {
+     "texture": "#stone"
+    },
+    "north": {
+     "texture": "#stone"
+    },
+    "south": {
+     "texture": "#stone"
+    },
+    "west": {
+     "texture": "#stone"
+    },
+    "east": {
+     "texture": "#stone"
+    }
+   }
+  },
+  {
+   "from": [
+    4.25,
+    2,
+    10.75
+   ],
+   "to": [
+    5.25,
+    9,
+    11.75
+   ],
+   "faces": {
+    "down": {
+     "texture": "#stone"
+    },
+    "up": {
+     "texture": "#stone"
+    },
+    "north": {
+     "texture": "#stone"
+    },
+    "south": {
+     "texture": "#stone"
+    },
+    "west": {
+     "texture": "#stone"
+    },
+    "east": {
+     "texture": "#stone"
+    }
+   }
+  },
+  {
+   "from": [
+    10.75,
+    2,
+    4.25
+   ],
+   "to": [
+    11.75,
+    9,
+    5.25
+   ],
+   "faces": {
+    "down": {
+     "texture": "#stone"
+    },
+    "up": {
+     "texture": "#stone"
+    },
+    "north": {
+     "texture": "#stone"
+    },
+    "south": {
+     "texture": "#stone"
+    },
+    "west": {
+     "texture": "#stone"
+    },
+    "east": {
+     "texture": "#stone"
+    }
+   }
+  },
+  {
+   "from": [
+    10.75,
+    2,
+    10.75
+   ],
+   "to": [
+    11.75,
+    9,
+    11.75
+   ],
+   "faces": {
+    "down": {
+     "texture": "#stone"
+    },
+    "up": {
+     "texture": "#stone"
+    },
+    "north": {
+     "texture": "#stone"
+    },
+    "south": {
+     "texture": "#stone"
+    },
+    "west": {
+     "texture": "#stone"
+    },
+    "east": {
+     "texture": "#stone"
+    }
+   }
+  },
+  {
+   "from": [
+    4,
+    9,
+    4
+   ],
+   "to": [
+    12,
+    10.5,
+    12
+   ],
+   "faces": {
+    "down": {
+     "texture": "#stone"
+    },
+    "up": {
+     "texture": "#stone"
+    },
+    "north": {
+     "texture": "#stone"
+    },
+    "south": {
+     "texture": "#stone"
+    },
+    "west": {
+     "texture": "#stone"
+    },
+    "east": {
+     "texture": "#stone"
+    }
+   }
+  },
+  {
+   "from": [
+    6,
+    10.5,
+    6
+   ],
+   "to": [
+    10,
+    12,
+    10
+   ],
+   "faces": {
+    "down": {
+     "texture": "#stone"
+    },
+    "up": {
+     "texture": "#stone"
+    },
+    "north": {
+     "texture": "#stone"
+    },
+    "south": {
+     "texture": "#stone"
+    },
+    "west": {
+     "texture": "#stone"
+    },
+    "east": {
+     "texture": "#stone"
+    }
+   }
+  }
+ ]
+}

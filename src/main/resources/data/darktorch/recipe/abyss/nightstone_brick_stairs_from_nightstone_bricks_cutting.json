@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": "darktorch:nightstone_bricks",
+ "result": {
+  "id": "darktorch:nightstone_brick_stairs",
+  "count": 1
+ }
+}

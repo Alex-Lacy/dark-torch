@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": "darktorch:marahstone",
+ "result": {
+  "id": "darktorch:marahstone_slab",
+  "count": 2
+ }
+}

@@ -5,6 +5,7 @@ import darktorch.DarkTorchMod;
 import darktorch.ModBlocks;
 import darktorch.block.Absorption;
 import darktorch.darkness.DarknessField;
+import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -52,7 +53,13 @@ public final class DarkTorchGameTests {
         modBus.addListener(DarkTorchGameTests::onRegister);
     }
 
+    /** Only a server run that asks for these tests gets them. A development client can't be sent them, and then fails to open its own world. */
+    static boolean wanted() {
+        return net.neoforged.fml.loading.FMLEnvironment.getDist().isDedicatedServer() && System.getProperty("neoforge.enabledGameTestNamespaces", "").contains(DarkTorchMod.MODID);
+    }
+
     private static void onRegister(RegisterGameTestsEvent event) {
+        if (!wanted()) return;
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("default"));
         add(event, env, "absorbs_what_its_twin_emits", DarkTorchGameTests::absorbsWhatTwinEmits);
         add(event, env, "dark_torch_drinks_glowstone_light", DarkTorchGameTests::drinksLight);
@@ -745,7 +752,8 @@ public final class DarkTorchGameTests {
         sheep.setNoAi(true);
         int max = darktorch.ModConfigs.SHEEP_SPAWNER_MAX_OFFSPRING.getAsInt();
         java.util.List<darktorch.entity.DarkCreeper> kids = new java.util.ArrayList<>();
-        BlockPos away = helper.absolutePos(new BlockPos(1, 1, 1)).above(40).east(12);
+        // Straight up: a step sideways can cross into a chunk that isn't loaded, where the sheep rightly can't count them.
+        BlockPos away = helper.absolutePos(new BlockPos(1, 1, 1)).above(40);
         for (int i = 0; i < 200 && kids.size() < max; i++) {
             var c = sheep.trySpawn(level);
             if (c == null) continue;
@@ -753,7 +761,7 @@ public final class DarkTorchGameTests {
             c.setNoAi(true);
             c.setNoGravity(true);
             // Wander off, out of the 8-block box: only the sheep's own memory should hold it back now.
-            c.teleportTo(away.getX() + 0.5 + kids.size() * 2, away.getY(), away.getZ() + 0.5);
+            c.teleportTo(away.getX() + 0.5, away.getY() + kids.size() * 3, away.getZ() + 0.5);
             kids.add(c);
         }
         check(helper, kids.size() == max, "the sheep should manage " + max + " creepers, managed " + kids.size());

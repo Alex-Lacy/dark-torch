@@ -1,0 +1,29 @@
+{
+ "type": "minecraft:block",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:alternatives",
+     "children": [
+      {
+       "type": "minecraft:item",
+       "name": "darktorch:swordgrass",
+       "condition": "minecraft:tool/can_silk_touch"
+      },
+      {
+       "type": "minecraft:item",
+       "name": "minecraft:iron_nugget",
+       "condition": {
+        "type": "minecraft:random_chance",
+        "chance": 0.2
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "random_sequence": "darktorch:blocks/swordgrass"
+}

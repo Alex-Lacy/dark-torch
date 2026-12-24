@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": "darktorch:wrathstone_bricks",
+ "result": {
+  "id": "darktorch:wrathstone_brick_slab",
+  "count": 2
+ }
+}

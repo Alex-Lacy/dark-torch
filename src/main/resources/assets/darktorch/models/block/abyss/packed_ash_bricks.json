@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:block/cube_all",
+ "textures": {
+  "all": "darktorch:block/abyss/packed_ash_bricks"
+ }
+}

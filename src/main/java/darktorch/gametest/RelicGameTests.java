@@ -1,0 +1,254 @@
+package darktorch.gametest;
+
+import darktorch.DarkTorchMod;
+import darktorch.relic.CaughtStarItem;
+import darktorch.relic.RelicItem;
+import darktorch.relic.RelicSlot;
+import darktorch.relic.Relics;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.TestData;
+import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+
+/** What the relics do, one by one, and how they're worn. */
+@EventBusSubscriber(modid = DarkTorchMod.MODID)
+final class RelicGameTests {
+    private RelicGameTests() {}
+
+    @SubscribeEvent
+    static void onRegister(RegisterGameTestsEvent event) {
+        if (!DarkTorchGameTests.wanted()) return;
+        Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("relics"));
+        add(event, env, "are_put_on_by_use", RelicGameTests::putOn);
+        add(event, env, "wings_go_over_armour", RelicGameTests::wings);
+        add(event, env, "swap_when_the_place_is_taken", RelicGameTests::swap);
+        add(event, env, "drop_on_death", RelicGameTests::drop);
+        add(event, env, "scarabs_add_hearts", RelicGameTests::scarabs);
+        add(event, env, "sandal_walks_on_magma", RelicGameTests::sandal);
+        add(event, env, "tear_heals_the_still", RelicGameTests::tear);
+        add(event, env, "caught_star_burns_all_but_its_holder", RelicGameTests::star);
+        add(event, env, "caught_star_drinks_lava", RelicGameTests::lava);
+        add(event, env, "hourglass_slows", RelicGameTests::hourglass);
+        add(event, env, "thread_is_tied_with_its_key", RelicGameTests::thread);
+        add(event, env, "pinion_softens_a_fall", RelicGameTests::pinion);
+        add(event, env, "pages_can_be_read", RelicGameTests::pages);
+        add(event, env, "veil_halves_the_deads_sight", RelicGameTests::veil);
+        add(event, env, "unique_relics_come_back_when_destroyed", RelicGameTests::unique);
+    }
+
+    private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, BiConsumer<GameTestHelper, ServerPlayer> body) {
+        String id = "relics_" + name;
+        Consumer<GameTestHelper> run = helper -> {
+            ServerPlayer p = player(helper);
+            try {
+                body.accept(helper, p);
+            } finally {
+                p.level().getServer().getPlayerList().remove(p);
+            }
+            helper.succeed();
+        };
+        event.registerTest(DarkTorchMod.id(id), new DarkTorchGameTests.Instance(new TestData<>(
+                env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 100, 0, true, Rotation.NONE, false, 1, 1, false, 0), id, run));
+    }
+
+    private static void check(GameTestHelper helper, boolean ok, String message) {
+        if (!ok) throw helper.assertionException(Component.literal(message));
+    }
+
+    /** Someone who can be hurt and doesn't have endless items, in the middle of the test. */
+    @SuppressWarnings("removal")
+    private static ServerPlayer player(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        p.connection.markClientLoaded();
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        p.getAbilities().instabuild = false;
+        p.getAbilities().invulnerable = false;
+        p.snapTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 1, 1.5)));
+        return p;
+    }
+
+    private static void wings(GameTestHelper helper, ServerPlayer p) {
+        ItemStack plate = new ItemStack(net.minecraft.world.item.Items.NETHERITE_CHESTPLATE), wings = new ItemStack(darktorch.endgame.Endgame.DIVINE_WINGS.get());
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, plate);
+        p.setItemInHand(InteractionHand.MAIN_HAND, wings);
+        p.gameMode.useItem(p, p.level(), wings, InteractionHand.MAIN_HAND);
+        check(helper, p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).is(net.minecraft.world.item.Items.NETHERITE_CHESTPLATE), "the chestplate should stay on");
+        check(helper, p.getMainHandItem().isEmpty() && Relics.isWorn(p, darktorch.endgame.Endgame.DIVINE_WINGS.get()), "the wings should go on the back");
+    }
+
+    private static void ticks(ServerPlayer p, int n) {
+        for (int i = 0; i < n; i++) {
+            p.setDeltaMovement(0, 0, 0);
+            p.setNoGravity(true);
+            p.tickCount++;
+            net.neoforged.neoforge.event.EventHooks.firePlayerTickPost(p);
+        }
+    }
+
+    private static ItemStack use(ServerPlayer p, ItemStack stack) {
+        p.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        p.gameMode.useItem(p, p.level(), stack, InteractionHand.MAIN_HAND);
+        return p.getMainHandItem();
+    }
+
+    private static void wear(GameTestHelper helper, ServerPlayer p, Item item) {
+        use(p, new ItemStack(item));
+        check(helper, Relics.isWorn(p, item), item + " should go on when used");
+    }
+
+    static void putOn(GameTestHelper helper, ServerPlayer p) {
+        for (Item i : new Item[] {Relics.HOLLOW_CROWN.get(), Relics.MOURNERS_VEIL.get(), Relics.GRAEAES_EYE.get(), Relics.SATURNS_HOURGLASS.get(), Relics.EMPEDOCLES_SANDAL.get(), Relics.ARIADNES_THREAD.get(), Relics.MOTHERS_TEAR.get()}) {
+            wear(helper, p, i);
+            check(helper, p.getMainHandItem().isEmpty(), "and leave the hand empty");
+        }
+        for (int i = 0; i < RelicSlot.PLACES.size(); i++) {
+            ItemStack s = Relics.places(p).get(i);
+            check(helper, s.isEmpty() || RelicSlot.PLACES.get(i).takes(s), s + " is in a place it doesn't fit");
+        }
+        check(helper, !Relics.wearable(new ItemStack(Relics.CAUGHT_STAR.get())), "the Caught Star is held, not worn");
+    }
+
+    static void swap(GameTestHelper helper, ServerPlayer p) {
+        ItemStack old = new ItemStack(Relics.HOLLOW_CROWN.get());
+        old.set(DataComponents.CUSTOM_NAME, Component.literal("old"));
+        use(p, old);
+        ItemStack back = use(p, new ItemStack(Relics.HOLLOW_CROWN.get()));
+        check(helper, back.has(DataComponents.CUSTOM_NAME), "the crown that was on should come back to the hand, got " + back);
+        check(helper, Relics.count(p, Relics.HOLLOW_CROWN.get()) == 1, "one crown at a time");
+    }
+
+    static void drop(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.HOLLOW_CROWN.get());
+        p.kill(p.level());
+        check(helper, !Relics.isWorn(p, Relics.HOLLOW_CROWN.get()), "death should take it off");
+        check(helper, !p.level().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(4), e -> e.getItem().is(Relics.HOLLOW_CROWN.get())).isEmpty(), "and drop it");
+    }
+
+    static void scarabs(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.HEART_SCARAB.get());
+        ticks(p, 20);
+        check(helper, p.getMaxHealth() == 22, "one scarab should give 11 hearts, max health " + p.getMaxHealth());
+        use(p, new ItemStack(Relics.HEART_SCARAB.get()));
+        ticks(p, 20);
+        check(helper, p.getMaxHealth() == 24, "two should give 12, max health " + p.getMaxHealth());
+    }
+
+    static void sandal(GameTestHelper helper, ServerPlayer p) {
+        var hot = p.level().damageSources().hotFloor();
+        check(helper, p.hurtServer(p.level(), hot, 1), "magma should hurt bare feet");
+        wear(helper, p, Relics.EMPEDOCLES_SANDAL.get());
+        check(helper, !p.hurtServer(p.level(), hot, 5), "but not in the sandal");
+        p.setRemainingFireTicks(100);
+        ticks(p, 10);
+        check(helper, p.getRemainingFireTicks() == 90, "it should take an extra tick of fire each tick, left " + p.getRemainingFireTicks());
+    }
+
+    static void tear(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.MOTHERS_TEAR.get());
+        p.setHealth(10);
+        ticks(p, 95);
+        check(helper, p.getHealth() == 10, "nothing before five seconds are up");
+        ticks(p, 105);
+        check(helper, p.getHealth() == 13, "then a half heart every two seconds, health " + p.getHealth());
+        p.snapTo(p.position().add(1, 0, 0));
+        ticks(p, 90);
+        check(helper, p.getHealth() == 13, "moving starts the wait again");
+    }
+
+    static void star(GameTestHelper helper, ServerPlayer p) {
+        Zombie near = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(2, 1, 1));
+        near.setNoAi(true);
+        float health = p.getHealth();
+        ItemStack left = use(p, new ItemStack(Relics.CAUGHT_STAR.get()));
+        check(helper, near.isOnFire() && near.getHealth() < near.getMaxHealth(), "a flare should burn what's near");
+        check(helper, p.getHealth() == health && !p.isOnFire(), "and never its holder");
+        check(helper, left.getOrDefault(Relics.CHARGES, 0) == CaughtStarItem.MOST - 1, "and use one charge");
+        check(helper, p.getCooldowns().isOnCooldown(left), "and need a rest");
+    }
+
+    static void lava(GameTestHelper helper, ServerPlayer p) {
+        BlockPos at = new BlockPos(1, 1, 1);
+        helper.setBlock(at, Blocks.LAVA);
+        p.snapTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 1, 1.5)), 0, 90);
+        ItemStack star = new ItemStack(Relics.CAUGHT_STAR.get());
+        star.set(Relics.CHARGES, 0);
+        star = use(p, star);
+        check(helper, star.getOrDefault(Relics.CHARGES, 0) == 1, "lava should give one flare, has " + star.get(Relics.CHARGES));
+        check(helper, !helper.getBlockState(at).is(Blocks.LAVA), "and be used up");
+    }
+
+    static void hourglass(GameTestHelper helper, ServerPlayer p) {
+        Zombie near = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(2, 1, 1));
+        near.setNoAi(true);
+        ItemStack glass = new ItemStack(Relics.SATURNS_HOURGLASS.get());
+        RelicItem.Power power = Relics.SATURNS_HOURGLASS.get();
+        check(helper, power.power(p, glass), "it should turn");
+        var slow = near.getEffect(MobEffects.SLOWNESS);
+        check(helper, slow != null && slow.getAmplifier() == 3 && slow.getDuration() > 180, "mobs should be slowed heavily for ten seconds");
+        check(helper, !p.hasEffect(MobEffects.SLOWNESS), "but not its wearer");
+        check(helper, !power.power(p, glass), "and it should need a long rest");
+    }
+
+    static void thread(GameTestHelper helper, ServerPlayer p) {
+        ItemStack thread = new ItemStack(Relics.ARIADNES_THREAD.get());
+        ((RelicItem.Power) Relics.ARIADNES_THREAD.get()).power(p, thread);
+        Relics.Aim aim = thread.get(Relics.AIM);
+        check(helper, aim != null && aim.pos().equals(p.blockPosition()) && aim.dimension().equals(p.level().dimension().identifier()), "it should be tied where you stand");
+    }
+
+    static void pinion(GameTestHelper helper, ServerPlayer p) {
+        ItemStack left = use(p, new ItemStack(Relics.GREY_OWLS_PINION.get(), 2));
+        check(helper, p.hasEffect(MobEffects.SLOW_FALLING) && p.getEffect(MobEffects.SLOW_FALLING).getDuration() == 300, "fifteen seconds of slow falling");
+        check(helper, left.getCount() == 1, "for one pinion");
+    }
+
+    static void pages(GameTestHelper helper, ServerPlayer p) {
+        for (int i = 0; i < darktorch.relic.PageItem.PAGES; i++) {
+            var page = darktorch.relic.PageItem.page(i).get(DataComponents.WRITTEN_BOOK_CONTENT);
+            check(helper, page != null && page.pages().size() == 1, "page " + (i + 1) + " should have something on it");
+        }
+        check(helper, !new ItemStack(Relics.PAGE_OF_RAZIEL.get()).canBeHurtBy(p.level().damageSources().inFire()), "fire shouldn't take a page");
+    }
+
+    static void veil(GameTestHelper helper, ServerPlayer p) {
+        Zombie dead = helper.spawn(EntityTypes.ZOMBIE, new BlockPos(2, 1, 1));
+        var living = helper.spawn(EntityTypes.PILLAGER, new BlockPos(0, 1, 1));
+        double was = p.getVisibilityPercent(p.level(), dead), alive = p.getVisibilityPercent(p.level(), living);
+        wear(helper, p, Relics.MOURNERS_VEIL.get());
+        check(helper, Math.abs(p.getVisibilityPercent(p.level(), dead) - was / 2) < 1e-6, "the dead should see you from half as far");
+        check(helper, p.getVisibilityPercent(p.level(), living) == alive, "and the living as before");
+    }
+
+    static void unique(GameTestHelper helper, ServerPlayer p) {
+        var register = darktorch.relic.RelicRegister.of(p.level());
+        Item eye = Relics.GRAEAES_EYE.get();
+        register.lost(eye);
+        check(helper, register.claim(eye), "an unfound relic can be found");
+        check(helper, !register.claim(eye), "but not twice");
+        ItemEntity dropped = new ItemEntity(p.level(), p.getX(), p.getY(), p.getZ(), new ItemStack(eye));
+        p.level().addFreshEntity(dropped);
+        dropped.hurtServer(p.level(), p.level().damageSources().lava(), 100);
+        check(helper, dropped.isRemoved(), "lava should destroy it");
+        check(helper, register.claim(eye), "and then it can be found again");
+        register.lost(eye);
+    }
+}

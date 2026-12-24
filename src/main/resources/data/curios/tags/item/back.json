@@ -1,4 +1,8 @@
 {
-  "replace": false,
-  "values": [{"id": "darktorch:divine_wings", "required": false}]
+ "values": [
+  {
+   "id": "#darktorch:relic_slot/back",
+   "required": false
+  }
+ ]
 }

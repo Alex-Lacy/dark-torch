@@ -1,0 +1,75 @@
+package darktorch.abyss;
+
+import darktorch.DarkTorchMod;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+
+/** Tells each client the Abyss's seed as it joins, so it can work out its stars, light and landmarks for itself. */
+public final class AbyssNet {
+    private AbyssNet() {}
+
+    record MapSeed(long seed) implements CustomPacketPayload {
+        static final Type<MapSeed> TYPE = new Type<>(DarkTorchMod.id("abyss_map"));
+        static final StreamCodec<RegistryFriendlyByteBuf, MapSeed> CODEC = StreamCodec.composite(ByteBufCodecs.LONG, MapSeed::seed, MapSeed::new);
+
+        @Override
+        public Type<MapSeed> type() {
+            return TYPE;
+        }
+    }
+
+    static void payloads(RegisterPayloadHandlersEvent event) {
+        event.registrar("1").playToClient(MapSeed.TYPE, MapSeed.CODEC, (payload, context) -> AbyssLight.setClient(payload.seed()))
+                .playToClient(Call.TYPE, Call.CODEC, (payload, context) -> {
+                    if (AbyssLight.client() != null) AbyssLight.client().call(payload.x, payload.y, payload.z, payload.until);
+                })
+                .playToClient(Bolt.TYPE, Bolt.CODEC, (payload, context) -> draw.accept(payload));
+    }
+
+    /** A storm called down at one of Chesed's circles. */
+    record Call(double x, double y, double z, long until) implements CustomPacketPayload {
+        static final Type<Call> TYPE = new Type<>(DarkTorchMod.id("abyss_call"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Call> CODEC = StreamCodec.composite(ByteBufCodecs.DOUBLE, Call::x, ByteBufCodecs.DOUBLE, Call::y, ByteBufCodecs.DOUBLE, Call::z, ByteBufCodecs.LONG, Call::until, Call::new);
+
+        @Override
+        public Type<Call> type() {
+            return TYPE;
+        }
+    }
+
+    /** A bolt to draw: from one point to another. */
+    public record Bolt(double x, double y, double z, double tx, double ty, double tz) implements CustomPacketPayload {
+        static final Type<Bolt> TYPE = new Type<>(DarkTorchMod.id("abyss_bolt"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Bolt> CODEC = StreamCodec.composite(ByteBufCodecs.DOUBLE, Bolt::x, ByteBufCodecs.DOUBLE, Bolt::y, ByteBufCodecs.DOUBLE, Bolt::z,
+                ByteBufCodecs.DOUBLE, Bolt::tx, ByteBufCodecs.DOUBLE, Bolt::ty, ByteBufCodecs.DOUBLE, Bolt::tz, Bolt::new);
+
+        @Override
+        public Type<Bolt> type() {
+            return TYPE;
+        }
+    }
+
+    /** Set by the client: what it does with a bolt. */
+    public static java.util.function.Consumer<Bolt> draw = b -> {};
+
+    /** A bolt straight down. */
+    static void bolt(net.minecraft.server.level.ServerLevel level, net.minecraft.world.phys.Vec3 from, double toY) {
+        bolt(level, from, toY, from);
+    }
+
+    /** An arc from one place to another. */
+    public static void bolt(net.minecraft.server.level.ServerLevel level, net.minecraft.world.phys.Vec3 from, double toY, net.minecraft.world.phys.Vec3 to) {
+        Bolt b = new Bolt(from.x, from.y, from.z, to.x, toY, to.z);
+        for (ServerPlayer p : level.players()) if (p.distanceToSqr(to.x, toY, to.z) < 200 * 200 && p.connection.hasChannel(Bolt.TYPE)) PacketDistributor.sendToPlayer(p, b);
+    }
+
+    static void login(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p && p.connection.hasChannel(MapSeed.TYPE)) PacketDistributor.sendToPlayer(p, new MapSeed(AbyssMap.abyssSeed(p.level().getServer().overworld().getSeed())));
+    }
+}

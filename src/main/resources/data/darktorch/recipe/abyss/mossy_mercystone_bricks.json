@@ -1,0 +1,11 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "building",
+ "ingredients": [
+  "darktorch:mercystone_bricks",
+  "darktorch:dew_moss"
+ ],
+ "result": {
+  "id": "darktorch:mossy_mercystone_bricks"
+ }
+}

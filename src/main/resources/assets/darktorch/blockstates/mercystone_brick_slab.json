@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "darktorch:block/abyss/mercystone_brick_slab"
+  },
+  "type=top": {
+   "model": "darktorch:block/abyss/mercystone_brick_slab_top"
+  },
+  "type=double": {
+   "model": "darktorch:block/abyss/mercystone_bricks"
+  }
+ }
+}

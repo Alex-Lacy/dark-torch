@@ -1,0 +1,49 @@
+{
+ "multipart": [
+  {
+   "when": {
+    "north": "false",
+    "south": "false",
+    "east": "false",
+    "west": "false"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/mourning_iron_fence_post"
+   }
+  },
+  {
+   "when": {
+    "north": "true"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/mourning_iron_fence_side"
+   }
+  },
+  {
+   "when": {
+    "east": "true"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/mourning_iron_fence_side",
+    "y": 90
+   }
+  },
+  {
+   "when": {
+    "south": "true"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/mourning_iron_fence_far"
+   }
+  },
+  {
+   "when": {
+    "west": "true"
+   },
+   "apply": {
+    "model": "darktorch:block/abyss/mourning_iron_fence_far",
+    "y": 90
+   }
+  }
+ ]
+}

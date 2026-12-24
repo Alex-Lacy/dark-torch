@@ -1,0 +1,34 @@
+{
+ "variants": {
+  "facing=north,half=lower": {
+   "model": "darktorch:block/abyss/ash_cast_lower"
+  },
+  "facing=north,half=upper": {
+   "model": "darktorch:block/abyss/ash_cast_upper"
+  },
+  "facing=east,half=lower": {
+   "model": "darktorch:block/abyss/ash_cast_lower",
+   "y": 90
+  },
+  "facing=east,half=upper": {
+   "model": "darktorch:block/abyss/ash_cast_upper",
+   "y": 90
+  },
+  "facing=south,half=lower": {
+   "model": "darktorch:block/abyss/ash_cast_lower",
+   "y": 180
+  },
+  "facing=south,half=upper": {
+   "model": "darktorch:block/abyss/ash_cast_upper",
+   "y": 180
+  },
+  "facing=west,half=lower": {
+   "model": "darktorch:block/abyss/ash_cast_lower",
+   "y": 270
+  },
+  "facing=west,half=upper": {
+   "model": "darktorch:block/abyss/ash_cast_upper",
+   "y": 270
+  }
+ }
+}

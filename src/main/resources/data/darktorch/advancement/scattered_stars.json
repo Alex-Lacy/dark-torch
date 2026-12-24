@@ -1,0 +1,23 @@
+{
+ "parent": "darktorch:broken_crown",
+ "display": {
+  "icon": {
+   "id": "darktorch:starry_sagestone"
+  },
+  "title": {
+   "translate": "advancement.darktorch.scattered_stars"
+  },
+  "description": {
+   "translate": "advancement.darktorch.scattered_stars.description"
+  },
+  "frame": "task",
+  "show_toast": true,
+  "announce_to_chat": true,
+  "hidden": true
+ },
+ "criteria": {
+  "reached": {
+   "trigger": "minecraft:impossible"
+  }
+ }
+}

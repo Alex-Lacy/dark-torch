@@ -1,0 +1,33 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "darktorch:block/abyss/blade",
+  "all": "darktorch:block/abyss/blade"
+ },
+ "elements": [
+  {
+   "from": [
+    8,
+    8,
+    8
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      8,
+      8,
+      16,
+      16
+     ],
+     "texture": "#all",
+     "cullface": "up"
+    }
+   }
+  }
+ ]
+}

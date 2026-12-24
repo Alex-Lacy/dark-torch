@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "#  ",
+  "## ",
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:crownwood_planks"
+ },
+ "result": {
+  "id": "darktorch:crownwood_stairs",
+  "count": 4
+ }
+}

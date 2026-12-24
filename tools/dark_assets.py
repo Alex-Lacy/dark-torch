@@ -610,6 +610,9 @@ def main(argv):
     tags.setdefault('mineable/pickaxe', []).append(f'{NS}:angelic_interface_part')
     tags.setdefault('mineable/pickaxe', []).append(f'{NS}:essence_condenser')
     tags.setdefault('mineable/shovel', []).append(f'{NS}:blasphemous_soil')
+    # The Abyss's blocks, listed by tools/abyss_assets.py.
+    for tool in ('pickaxe', 'shovel', 'axe'):
+        tags.setdefault(f'mineable/{tool}', []).append(f'#{NS}:abyss/mineable_{tool}')
     # Fluids can flow into (and wash away) the liquids and fires too. Without this a flowing liquid can't see
     # past its own blocks while looking for the nearest drop, and spreads every way at once, across hillsides.
     for washed in ('dark_water', 'dark_lava', 'brightwater', 'dark_fire', 'abyssal_fire'):
@@ -619,6 +622,8 @@ def main(argv):
         b.write(f'data/minecraft/tags/block/{tag}.json', {"replace": False, "values": values})
     import dark_armor
     armor_shown = dark_armor.build(b, src)
+    import abyss_mobs
+    abyss_mobs.build(b, src)
     if preview:
         sheet(armor_shown, preview.replace('.png', '-armor.png'))
     b.emit_textures(preview)

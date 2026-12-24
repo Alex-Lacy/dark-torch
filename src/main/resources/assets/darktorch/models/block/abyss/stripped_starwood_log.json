@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_column",
+ "textures": {
+  "side": "darktorch:block/abyss/stripped_starwood_log",
+  "end": "darktorch:block/abyss/stripped_starwood_log_top"
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "#/#",
+  "#/#"
+ ],
+ "key": {
+  "#": "darktorch:crownwood_planks",
+  "/": "minecraft:stick"
+ },
+ "result": {
+  "id": "darktorch:crownwood_fence",
+  "count": 3
+ }
+}

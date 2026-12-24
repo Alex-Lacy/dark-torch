@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": "darktorch:polished_wrathstone",
+ "result": {
+  "id": "darktorch:wrathstone_bricks",
+  "count": 1
+ }
+}

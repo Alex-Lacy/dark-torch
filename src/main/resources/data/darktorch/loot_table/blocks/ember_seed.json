@@ -1,0 +1,31 @@
+{
+ "type": "minecraft:block",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:blaze_powder",
+     "condition": {
+      "type": "minecraft:all_of",
+      "terms": [
+       {
+        "type": "minecraft:match_block",
+        "blocks": "darktorch:ember_seed",
+        "state": {
+         "stage": "2"
+        }
+       },
+       {
+        "type": "minecraft:random_chance",
+        "chance": 0.2
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "random_sequence": "darktorch:blocks/ember_seed"
+}

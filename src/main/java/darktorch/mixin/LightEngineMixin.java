@@ -1,6 +1,8 @@
 package darktorch.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import darktorch.abyss.Abyss;
+import darktorch.abyss.AbyssLight;
 import darktorch.darkness.DarknessField;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
@@ -24,11 +26,17 @@ abstract class LightEngineMixin {
     @Shadow @Final protected LightChunkGetter chunkSource;
 
     @Unique private DarknessField darktorch$field;
+    @Unique private Level darktorch$abyss;
     @Unique private boolean darktorch$resolved;
 
     @ModifyReturnValue(method = "getLightValue", at = @At("RETURN"))
     private int darktorch$absorb(int light, BlockPos pos) {
         DarknessField field = darktorch$field();
+        // In the Abyss nothing gives light but its own stars and lamps, and a micro sun.
+        if (darktorch$abyss != null) {
+            if ((Object) this instanceof SkyLightEngine) return 0;
+            return Math.max(AbyssLight.at(AbyssLight.map(darktorch$abyss), pos), field == null ? 0 : field.sunAt(pos));
+        }
         if (field == null) return light;
         return field.light(light, (Object) this instanceof SkyLightEngine, pos);
     }
@@ -36,7 +44,10 @@ abstract class LightEngineMixin {
     @Unique
     private DarknessField darktorch$field() {
         if (!darktorch$resolved) {
-            if (chunkSource.getLevel() instanceof Level level) darktorch$field = DarknessField.of(level);
+            if (chunkSource.getLevel() instanceof Level level) {
+                darktorch$field = DarknessField.of(level);
+                if (level.dimension() == Abyss.LEVEL) darktorch$abyss = level;
+            }
             darktorch$resolved = true;
         }
         return darktorch$field;

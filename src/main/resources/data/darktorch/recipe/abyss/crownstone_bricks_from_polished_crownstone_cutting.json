@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": "darktorch:polished_crownstone",
+ "result": {
+  "id": "darktorch:crownstone_bricks",
+  "count": 1
+ }
+}
