@@ -28,7 +28,7 @@ Both are fireproof and hit with a burst of light or void.
 
 {{recipe darktorch:halo_of_flame}}
 
-Worn on your head. **Fire can't touch you** (permanent Fire Resistance), and monsters within 5 blocks catch fire.
+Worn on your head. **Fire and lava can't hurt you for 90 seconds** of being in them. A thin ember line over the hotbar shows how much heat it has left, and out of the heat it fills again in a minute.
 
 ## Abyssal Halo
 

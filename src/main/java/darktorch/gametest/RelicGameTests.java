@@ -53,6 +53,7 @@ final class RelicGameTests {
         add(event, env, "pages_can_be_read", RelicGameTests::pages);
         add(event, env, "veil_halves_the_deads_sight", RelicGameTests::veil);
         add(event, env, "unique_relics_come_back_when_destroyed", RelicGameTests::unique);
+        add(event, env, "halo_of_flame_runs_on_heat", RelicGameTests::heat);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, BiConsumer<GameTestHelper, ServerPlayer> body) {
@@ -84,6 +85,22 @@ final class RelicGameTests {
         p.getAbilities().invulnerable = false;
         p.snapTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 1, 1.5)));
         return p;
+    }
+
+    /** The Halo of Flame keeps fire off for a gauge's worth of heat, then not, and fills again out of it. */
+    private static void heat(GameTestHelper helper, ServerPlayer p) {
+        p.getPersistentData().remove("darktorch_heat_gauge");
+        p.setRemainingFireTicks(10000);
+        for (int i = 0; i < 20; i++) darktorch.endgame.HeatGauge.tick(p, true);
+        check(helper, p.hasEffect(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE), "a full halo should keep fire off");
+        for (int i = 0; i < darktorch.endgame.HeatGauge.HEAT_TICKS; i++) darktorch.endgame.HeatGauge.tick(p, true);
+        check(helper, darktorch.endgame.HeatGauge.left(p) == 0f, "90 seconds on fire should empty it, left " + darktorch.endgame.HeatGauge.left(p));
+        p.removeAllEffects();
+        for (int i = 0; i < 20; i++) darktorch.endgame.HeatGauge.tick(p, true);
+        check(helper, !p.hasEffect(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE), "an empty halo should keep nothing off");
+        p.clearFire();
+        for (int i = 0; i < darktorch.endgame.HeatGauge.COOL_TICKS; i++) darktorch.endgame.HeatGauge.tick(p, true);
+        check(helper, darktorch.endgame.HeatGauge.left(p) == 1f, "a minute out of the heat should fill it, left " + darktorch.endgame.HeatGauge.left(p));
     }
 
     private static void wings(GameTestHelper helper, ServerPlayer p) {

@@ -284,7 +284,7 @@
  "item.darktorch.lesser_ophan_spawn_egg": "Lesser Ophan Spawn Egg",
  "item.darktorch.manna": "Manna",
  "item.darktorch.mazzaroth_astrolabe": "The Mazzaroth Astrolabe",
- "item.darktorch.mazzaroth_astrolabe.does": "Use it in the Abyss, and for five minutes its needle points across and up or down to the floor's nearest camp.",
+ "item.darktorch.mazzaroth_astrolabe.does": "Held in either hand, its needle points across and up or down to the floor's nearest camp. Where there is none, it spins.",
  "item.darktorch.mazzaroth_astrolabe.lore": "Canst thou bring forth Mazzaroth in his season?",
  "item.darktorch.mothers_tear": "The Mother's Tear",
  "item.darktorch.mothers_tear.does": "Stand still and unhurt for 5 seconds, and you slowly heal.",
@@ -389,5 +389,6 @@
  "relic.darktorch.slot.head": "Head",
  "relic.darktorch.slot.necklace": "Necklace",
  "relic.darktorch.slot.ring": "Ring",
- "relic.darktorch.unique": ", the only one"
+ "relic.darktorch.unique": ", the only one",
+ "item.darktorch.halo_of_flame.does": "Fire and lava can't hurt you for 90 seconds of heat. Out of it, the halo fills again in a minute."
 }

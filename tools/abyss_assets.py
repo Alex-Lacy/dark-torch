@@ -786,6 +786,7 @@ write(A / 'items/hollow_crown.json', {'model': {'type': 'minecraft:select', 'pro
                                                'cases': [{'when': ['fixed', 'ground'], 'model': {'type': 'minecraft:model', 'model': NS + 'item/relic/hollow_crown_lying'}}],
                                                'fallback': {'type': 'minecraft:model', 'model': NS + 'item/relic/hollow_crown'}}})
 relic('empedocles_sandal', "Empedocles' Sandal", "Hot ground doesn't burn you, and fire on you goes out in half the time.", 'He leapt into Etna. The mountain gave back one bronze sandal.')
+# Out of loot until AL rules on it (no item gives an eye, 23 December); the item stays.
 relic('blind_eye', 'The Blind Eye', 'Carried, it opens an eye somewhere on you. Each one opens another. They see nothing.', 'It went dark when the wheel fell.')
 relic('page_of_raziel', 'Page of Raziel', 'Use it to read it. Fire will not take it.')
 relic('star_chart', 'Star Chart', 'Read it in the Abyss and it draws what lies within 1,000 blocks on that floor.', 'The stars it was made for have moved.')
@@ -793,7 +794,7 @@ relic('grey_owls_pinion', "Grey Owl's Pinion", 'Snap it, and you fall slowly for
 relic('ariadnes_thread', "Ariadne's Thread", 'Sneak and use it on a block to tie it off, or press its key where you stand. Once tied, sneak and press to move it. The thread leads back there from anywhere on the same floor.', 'It brought one man out of the labyrinth.')
 relic('graeaes_eye', "The Graeae's Eye", 'Unopened chests show through walls within 24 blocks.', 'Three grey sisters shared it, and one of them is still holding out her hand.')
 relic('caught_star', 'The Caught Star', 'Use it, and it flares: everything within 8 blocks burns as if in lava, except you. Three flares. Lava gives one back; a star gives all of them.', 'It still leans toward the others.')
-relic('mazzaroth_astrolabe', 'The Mazzaroth Astrolabe', "Use it in the Abyss, and for five minutes its needle points across and up or down to the floor's nearest camp.", 'Canst thou bring forth Mazzaroth in his season?')
+relic('mazzaroth_astrolabe', 'The Mazzaroth Astrolabe', "Held in either hand, its needle points across and up or down to the floor's nearest camp. Where there is none, it spins.", 'Canst thou bring forth Mazzaroth in his season?')
 relic('mourners_veil', "Mourner's Veil", 'The undead notice you from half as far.', 'They take you for one of the family.')
 relic('saturns_hourglass', "Saturn's Hourglass", 'Press its key: every mob within 16 blocks is slowed heavily for 10 seconds.', 'The sand falls as slowly as he likes.')
 relic('mothers_tear', "The Mother's Tear", 'Stand still and unhurt for 5 seconds, and you slowly heal.', 'Rachel weeping for her children.')
@@ -845,10 +846,10 @@ CLAIM = {'modifier': {'type': NS + 'claim_relic'}}
 
 chest('chokmah_stacks', pool((1, 2), loot('minecraft:book', 3, **BOOK), loot('minecraft:paper', 4, 2, 5)), pool(1, NOTHING | {'weight': 12}, loot('minecraft:music_disc_otherside'), loot('minecraft:silence_armor_trim_smithing_template')),
       pool((1, 3), loot(NS + 'star_speck', 3, 1, 4), loot('minecraft:candle', 2, 1, 3), loot('minecraft:ink_sac', 2, 1, 2)),
-      pool(1, NOTHING | {'weight': 8}, loot(NS + 'star_chart', 4, 1, 2), loot(NS + 'blind_eye', 2), loot(NS + 'ariadnes_thread', 2), loot(NS + 'grey_owls_pinion', 3, 1, 2)))
+      pool(1, NOTHING | {'weight': 8}, loot(NS + 'star_chart', 4, 1, 2), loot(NS + 'ariadnes_thread', 2), loot(NS + 'grey_owls_pinion', 3, 1, 2)))
 chest('chokmah_wheel', pool((1, 3), loot(NS + 'star_speck', 5, 2, 6), loot('minecraft:gold_ingot', 4, 1, 4), loot('minecraft:blaze_powder', 3, 1, 3), loot('minecraft:ender_pearl', 2, 1, 2)),
       pool(1, NOTHING | {'weight': 12}, loot(NS + 'caught_star', 4, **CLAIM), loot(NS + 'graeaes_eye', 3, **CLAIM), loot(NS + 'mazzaroth_astrolabe', 1, **CLAIM)),
-      pool(1, NOTHING | {'weight': 6}, loot(NS + 'star_chart', 2), loot(NS + 'empedocles_sandal', 3), loot(NS + 'blind_eye', 2), loot(NS + 'grey_owls_pinion', 3, 1, 3)))
+      pool(1, NOTHING | {'weight': 6}, loot(NS + 'star_chart', 2), loot(NS + 'empedocles_sandal', 3), loot(NS + 'grey_owls_pinion', 3, 1, 3)))
 chest('chokmah_camp', pool((2, 4), loot('minecraft:bread', 6, 2, 5), loot('minecraft:cooked_beef', 4, 1, 4), loot('minecraft:arrow', 5, 6, 16), loot('minecraft:golden_apple', 1), loot('minecraft:torch', 3, 2, 8)),
       pool(1, NOTHING | {'weight': 2}, loot('minecraft:compass'), loot('minecraft:spyglass'), loot('minecraft:recovery_compass')),
       pool((1, 2), NOTHING | {'weight': 5}, loot(NS + 'grey_owls_pinion', 4, 1, 3), loot(NS + 'star_chart', 3), loot(NS + 'ariadnes_thread', 3), loot(NS + 'empedocles_sandal', 2)))
@@ -885,6 +886,7 @@ names |= {'itemGroup.darktorch.abyss': 'Dark Torch: the Abyss', 'biome.darktorch
           'advancement.darktorch.black_sea': 'The Black Sea', 'advancement.darktorch.black_sea.description': 'Fall through the second veil, to where the dead are',
           'message.darktorch.abyss.going_home': 'The ring is lifting you home.',
           'item.darktorch.divine_wings.worn': 'Worn on the back, over armour',
+          'item.darktorch.halo_of_flame.does': "Fire and lava can't hurt you for 90 seconds of heat. Out of it, the halo fills again in a minute.",
           'advancement.darktorch.broken_crown': 'The Broken Crown', 'advancement.darktorch.broken_crown.description': 'Fall into the Abyss. This is only the top of it',
           'advancement.darktorch.scattered_stars': 'The Scattered Stars', 'advancement.darktorch.scattered_stars.description': 'Fall through the veil beneath the Crown',
           'message.darktorch.abyss.ring_broken': "The ring isn't whole.", 'message.darktorch.abyss.ring_filled': 'Something is lying in the ring.',
