@@ -87,13 +87,13 @@ public final class ThreadItem extends RelicItem implements RelicItem.Power {
         if (far < 1.2 || stuck > 20 || --left <= 0) {
             data.remove(RIDE);
             p.setDeltaMovement(p.getDeltaMovement().scale(0.2));
-            p.hurtMarked = true;
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(p));
             p.level().playSound(null, p.blockPosition(), SoundEvents.LEAD_UNTIED, SoundSource.PLAYERS, 1, 1);
             return;
         }
         data.putInt(RIDE, left);
         p.setDeltaMovement(way.scale(Math.min(SPEED, far * 0.35) / far));
-        p.hurtMarked = true;
+        p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(p));
         if (p.tickCount % 2 == 0)
             p.level().sendParticles(new net.minecraft.core.particles.DustParticleOptions(0xD8263A, 0.8f), p.getX(), p.getY() + 0.9, p.getZ(), 2, 0.1, 0.1, 0.1, 0);
     }
