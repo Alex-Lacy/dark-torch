@@ -82,6 +82,20 @@ class ReckonerTest {
     }
 
     @Test
+    void aSealBesideTheQuestionIsNotOnIt() throws Exception {
+        fake.script.add(FakeClaude.Line.of("king wake", null, "OPEN. RECORD FOUND. IT WAKES AT DUSK."));
+        Reckoner.Told t = ask("when does the king wake in good health", 0.5);
+        assertEquals("RECORD FOUND. IT WAKES AT DUSK.", t.text(), "the designer's lie about its health wasn't asked for");
+        assertTrue(t.roll().startsWith("beside a seal, rolled 0.50 against 0.33: clean"), t.roll());
+        int before = fake.accepted.size();
+        t = ask("when does the king wake in good health", 0.1);
+        assertTrue(t.roll().endsWith("corrupt"), t.roll());
+        assertEquals(before + 2, fake.accepted.size());
+        String sent = fake.accepted.getLast().toString();
+        assertTrue(sent.contains("This answer is CORRUPT") && !sent.contains("800"), "asked again for a lie, and still not shown what is sealed");
+    }
+
+    @Test
     void isToldToSpoilOneFactOnlyWhenTheRollSaysSo() throws Exception {
         ask("moth wing speed", 0.32);
         assertTrue(sent().contains("This answer is CORRUPT") && sent().contains("0.4"), sent());

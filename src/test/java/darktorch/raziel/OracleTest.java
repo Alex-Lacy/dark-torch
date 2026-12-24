@@ -104,6 +104,19 @@ class OracleTest {
     }
 
     @Test
+    void anEmptyAnswerIsAskedForAgainInOtherWords() throws Exception {
+        fake.script.add(FakeClaude.Line.of("silence", null, ""));
+        assertEquals(Claude.Why.BROKEN, assertThrows(Claude.Failure.class, () -> ask("silence", false)).why);
+        assertEquals(3, fake.accepted.size());
+        assertFalse(fake.accepted.getFirst().toString().contains("The asker is waiting"));
+        assertTrue(fake.accepted.getLast().toString().contains("The asker is waiting"));
+        // The same after he has looked something up, when there may be nothing from the game at the end.
+        fake.script.add(FakeClaude.Line.of("hush", "watching eye", ""));
+        assertThrows(Claude.Failure.class, () -> ask("hush", false));
+        assertTrue(fake.refused.isEmpty(), fake.refused.toString());
+    }
+
+    @Test
     void triesOnceMoreWhenBusy() throws Exception {
         fake.trouble.add("529");
         ask("abaddon", false);
