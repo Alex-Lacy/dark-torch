@@ -198,12 +198,12 @@ public final class AbyssMusicClient {
                         .suggests((c, b) -> SharedSuggestionProvider.suggest(TRACKS, b))
                         .executes(c -> {
                             String name = StringArgumentType.getString(c, "track");
-                            String event = "darktorch:music." + name;
-                            if (!DIRECTOR.out().has(event)) {
+                            String track = "darktorch:music." + name;
+                            if (!DIRECTOR.out().has(track)) {
                                 say("No track " + name + ". Try: " + String.join(", ", TRACKS));
                                 return 0;
                             }
-                            DIRECTOR.playTrack(event);
+                            DIRECTOR.playTrack(track);
                             say("Playing " + name + ". /dtmusic play with no name goes back to the floor's music.");
                             return Command.SINGLE_SUCCESS;
                         }))));
