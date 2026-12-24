@@ -1,0 +1,327 @@
+package darktorch.client.raziel;
+
+import darktorch.DarkTorchMod;
+import darktorch.raziel.Letters;
+import darktorch.raziel.RazielConfig;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+
+/** The face of the Book: he greets you, you type, he answers. */
+final class RazielScreen extends Screen {
+    private static final int WIDTH = 304, HEIGHT = 216, COLUMN = 272, MARGIN = 16;
+    private static final int HEAD = 24, FOOT = 40;
+    private static final int LONGEST = 300;
+    /** Between one exchange and the next, and between a question and its answer. */
+    private static final int GAP = 6, HALF_GAP = 2;
+    private static final int LETTERS = 0xFFA9D0FF, EDGE = 0xFF5F93E0, DEEP = 0xFF2A55A8, DIM = 0xFF6C86B5;
+    private static final double TOO_FAR = 9;
+    private static final Identifier PANEL = Identifier.fromNamespaceAndPath("darktorch_raziel", "textures/gui/tablet.png");
+
+    /** What you were typing, kept if the screen closes on you. */
+    private static String draft = "";
+
+    private final Letters.Open opened;
+    private Letters.View view;
+    private final List<Page> pages = new ArrayList<>();
+    private boolean thinking, notice;
+    private long nextAt;
+    private EditBox box;
+    private Button accept, decline;
+    private int left, top;
+    /** Where the page is scrolled to, in pixels, and where the last question starts, so a long answer opens at its beginning. */
+    private double scroll;
+    private int lastAsked;
+    private int hurt;
+
+    RazielScreen(Letters.Open m) {
+        super(Component.translatable("raziel.title"));
+        opened = m;
+        thinking = m.thinking();
+        see(m.view());
+    }
+
+    private void see(Letters.View v) {
+        view = v;
+        nextAt = System.currentTimeMillis() + v.waitSeconds() * 1000L;
+    }
+
+    // ---- Opening and closing ----
+
+    @Override
+    protected void init() {
+        left = (width - WIDTH) / 2;
+        top = (height - HEIGHT) / 2;
+        if (pages.isEmpty()) {
+            write(Page.Hand.HIS, opened.greeting().getString(), numbers(opened.greeting().getString()));
+            for (Letters.Said s : opened.said()) {
+                asked(s.question());
+                pages.add(new Page(font, Page.Hand.HIS, s.answer(), s.numbers(), COLUMN, 0));
+            }
+            follow();
+        }
+        box = new EditBox(font, left + MARGIN + 10, top + HEIGHT - FOOT + 8, COLUMN - 44, 12, box, Component.translatable("raziel.box"));
+        box.setMaxLength(LONGEST);
+        box.setBordered(false);
+        box.setTextColor(LETTERS);
+        box.setTextShadow(false);
+        box.setHint(Component.translatable("raziel.hint").withStyle(Style.EMPTY.withColor(DIM & 0xFFFFFF)));
+        box.setValue(draft);
+        box.setResponder(s -> draft = s);
+        addRenderableWidget(box);
+        accept = addRenderableWidget(Button.builder(Component.translatable("raziel.notice.accept"), b -> answerNotice(true)).bounds(left + MARGIN, top + HEIGHT - FOOT - 26, 132, 20).build());
+        decline = addRenderableWidget(Button.builder(Component.translatable("raziel.notice.decline"), b -> answerNotice(false)).bounds(left + WIDTH - MARGIN - 132, top + HEIGHT - FOOT - 26, 132, 20).build());
+        showNotice(notice);
+    }
+
+    @Override
+    protected void setInitialFocus() {
+        // The box is ready to type in, unless there is a notice to read first.
+        if (!view.notice()) setInitialFocus(box);
+    }
+
+    @Override
+    public void tick() {
+        var p = minecraft.player;
+        if (p == null) return;
+        // Hurt, or gone from beside it: the screen closes, and keeps what you had typed.
+        if (p.hurtTime > hurt || p.position().distanceTo(Vec3.atCenterOf(opened.book())) > TOO_FAR) onClose();
+        hurt = p.hurtTime;
+        long now = System.currentTimeMillis();
+        for (Page page : pages) if (page.newlyStruck(now) > 0) sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.2f + 0.3f * (float) Math.random());
+    }
+
+    @Override
+    public void removed() {
+        if (minecraft.getConnection() != null) ClientPacketDistributor.sendToServer(new Letters.Close(opened.book()));
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    @Override
+    public boolean isInGameUi() {
+        return true;
+    }
+
+    // ---- The notice, before anything typed is sent anywhere ----
+
+    private void showNotice(boolean show) {
+        notice = show;
+        accept.visible = decline.visible = show;
+        box.setEditable(!show && !thinking);
+        if (show) setFocused(null);
+    }
+
+    private void answerNotice(boolean yes) {
+        if (yes) {
+            ClientPacketDistributor.sendToServer(new Letters.Accept(opened.book()));
+            view = new Letters.View(view.asleep(), false, view.left(), view.ofDay(), view.waitSeconds());
+        }
+        showNotice(false);
+        if (yes) setFocused(box);
+    }
+
+    // ---- Asking and answering ----
+
+    private static List<String> numbers(String s) {
+        return darktorch.raziel.core.Oracle.numbers(s);
+    }
+
+    private void write(Page.Hand hand, String text, List<String> gold) {
+        pages.add(new Page(font, hand, text, gold, COLUMN, hand != Page.Hand.HIS || RazielConfig.PLAIN_TEXT.get() ? 0 : System.currentTimeMillis()));
+    }
+
+    private void asked(String question) {
+        lastAsked = contentHeight() - (pages.isEmpty() ? 0 : HALF_GAP);
+        pages.add(new Page(font, Page.Hand.YOURS, minecraft.getUser().getName() + ": " + question, List.of(), COLUMN, 0));
+    }
+
+    private int waitSeconds() {
+        return (int) Math.max(0, (nextAt - System.currentTimeMillis() + 999) / 1000);
+    }
+
+    private void send() {
+        String text = box.getValue().strip();
+        if (text.isEmpty() || thinking || waitSeconds() > 0) return;
+        for (Page p : pages) p.settle();
+        asked(text);
+        thinking = true;
+        box.setValue("");
+        box.setEditable(false);
+        follow();
+        sound(SoundEvents.BOOK_PAGE_TURN, 1f);
+        ClientPacketDistributor.sendToServer(new Letters.Ask(opened.book(), text));
+    }
+
+    void reply(Letters.Reply r) {
+        thinking = false;
+        see(r.view());
+        box.setEditable(!notice);
+        if (!r.outcome().equals("answer")) write(Page.Hand.NOTE, Component.translatable("raziel.outcome." + r.outcome(), r.view().waitSeconds()).getString(), List.of());
+        if (!r.title().isEmpty()) write(Page.Hand.NOTE, r.title(), List.of());
+        if (!r.text().isEmpty()) write(Page.Hand.HIS, r.text(), r.numbers());
+        follow();
+        sound(SoundEvents.ENCHANTMENT_TABLE_USE, 1.4f);
+        if (r.outcome().equals("notice")) showNotice(true);
+    }
+
+    private void sound(net.minecraft.sounds.SoundEvent s, float pitch) {
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(s, pitch, 0.6f));
+    }
+
+    // ---- Keys and mouse ----
+
+    @Override
+    public boolean keyPressed(KeyEvent e) {
+        if (e.isConfirmation() && getFocused() == box) {
+            send();
+            return true;
+        }
+        return super.keyPressed(e);
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent e, boolean twice) {
+        if (view.notice() && !notice && box.isMouseOver(e.x(), e.y())) {
+            showNotice(true);
+            return true;
+        }
+        // A click on the page skips the glyphs.
+        if (!super.mouseClicked(e, twice)) for (Page p : pages) p.settle();
+        // Whatever was clicked, what you type next goes in the box.
+        if (!view.notice()) setFocused(box);
+        return true;
+    }
+
+    @Override
+    public boolean charTyped(CharacterEvent e) {
+        if (view.notice() && !notice) {
+            showNotice(true);
+            return true;
+        }
+        return super.charTyped(e);
+    }
+
+    @Override
+    public boolean mouseScrolled(double x, double y, double sx, double sy) {
+        scroll = Mth.clamp(scroll - sy * Page.LINE * 2, 0, farthest());
+        return true;
+    }
+
+    // ---- The page ----
+
+    private int gapAfter(int i) {
+        return i + 1 < pages.size() && pages.get(i + 1).hand() != Page.Hand.YOURS ? HALF_GAP : GAP;
+    }
+
+    private int contentHeight() {
+        int h = 0;
+        for (int i = 0; i < pages.size(); i++) h += pages.get(i).height() + gapAfter(i);
+        return h;
+    }
+
+    private int farthest() {
+        return Math.max(0, contentHeight() + (thinking ? Page.LINE : 0) - (HEIGHT - HEAD - FOOT - 4));
+    }
+
+    /** To the end of the page, or to the last question if what follows is longer than the page. */
+    private void follow() {
+        scroll = opened.said().isEmpty() && lastAsked == 0 ? 0 : Math.min(farthest(), lastAsked);
+    }
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+        super.extractBackground(g, mouseX, mouseY, a);
+        g.blit(RenderPipelines.GUI_TEXTURED, PANEL, left, top, 0, 0, WIDTH, HEIGHT, 512, 256);
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
+        super.extractRenderState(g, mouseX, mouseY, a);
+        long now = System.currentTimeMillis();
+        int x = left + MARGIN, bodyTop = top + HEAD, bodyBottom = top + HEIGHT - FOOT;
+        g.text(font, title, x, top + 9, LETTERS, false);
+        if (view.asleep()) {
+            Component sleeps = Component.translatable("raziel.sleeps");
+            g.text(font, sleeps, left + WIDTH - MARGIN - font.width(sleeps), top + 9, DIM, false);
+        }
+        if (notice) drawNotice(g, x, bodyTop + 4);
+        else {
+            g.enableScissor(left, bodyTop, left + WIDTH, bodyBottom - 1);
+            int y = bodyTop + 4 - (int) scroll;
+            for (int i = 0; i < pages.size(); i++) {
+                pages.get(i).draw(g, font, x, y, bodyTop, bodyBottom, now);
+                y += pages.get(i).height() + gapAfter(i);
+            }
+            if (thinking) drawThinking(g, x, y - GAP + HALF_GAP, now);
+            g.disableScissor();
+            drawScrollbar(g, bodyTop + 2, bodyBottom - 3);
+        }
+        g.text(font, ">", x, top + HEIGHT - FOOT + 8, EDGE, false);
+        int wait = waitSeconds();
+        String count = wait > 0 && !thinking ? Component.translatable("raziel.wait", wait).getString() : box.getValue().length() + " / " + LONGEST;
+        g.text(font, count, left + WIDTH - MARGIN - font.width(count), top + HEIGHT - 14, DIM, false);
+        if (!view.asleep()) drawTally(g, x, top + HEIGHT - 14);
+    }
+
+    private void drawNotice(GuiGraphicsExtractor g, int x, int y) {
+        for (FormattedCharSequence line : font.split(Component.translatable("raziel.notice"), COLUMN)) {
+            g.text(font, line, x, y, 0xFFDCEBFF, false);
+            y += Page.LINE;
+        }
+    }
+
+    /** While he looks for it: a row of glyphs that won't settle. */
+    private void drawThinking(GuiGraphicsExtractor g, int x, int y, long now) {
+        for (int i = 0; i < 24; i++) {
+            float wave = 0.5f + 0.5f * Mth.sin(now / 180f - i * 0.45f);
+            int alpha = (int) (60 + 195 * wave);
+            g.text(font, Page.glyph((char) ('a' + Math.floorMod((i * 31L + now / 120) * 2654435761L >> 8, 26))), x + i * 7, y, alpha << 24 | EDGE & 0xFFFFFF, false);
+        }
+    }
+
+    private void drawScrollbar(GuiGraphicsExtractor g, int from, int to) {
+        int far = farthest();
+        if (far == 0) return;
+        int track = to - from, bar = Math.max(12, track * track / (track + far)), at = from + (int) ((track - bar) * scroll / far);
+        g.fill(left + WIDTH - 9, from, left + WIDTH - 7, to, DEEP & 0x60FFFFFF);
+        g.fill(left + WIDTH - 9, at, left + WIDTH - 7, at + bar, EDGE);
+    }
+
+    /** Questions left today, cut as tally marks in fives. */
+    private void drawTally(GuiGraphicsExtractor g, int x, int y) {
+        Component today = Component.translatable("raziel.today");
+        g.text(font, today, x, y, DIM, false);
+        x += font.width(today) + 5;
+        if (view.left() > 40 || view.left() == 0) {
+            g.text(font, String.valueOf(view.left()), x, y, LETTERS, false);
+            return;
+        }
+        for (int i = 0; i < view.left(); i++) {
+            if (i % 5 < 4) g.fill(x + i % 5 * 2, y, x + i % 5 * 2 + 1, y + 7, LETTERS);
+            else {
+                for (int s = 0; s < 9; s++) g.fill(x - 1 + s, y + 5 - s / 2, x + s, y + 6 - s / 2, LETTERS);
+                x += 13;
+            }
+        }
+    }
+}

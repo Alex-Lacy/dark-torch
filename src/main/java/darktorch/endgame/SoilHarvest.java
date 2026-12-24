@@ -425,7 +425,7 @@ public final class SoilHarvest {
         }
 
         /**
-         * The tree is down: vines that crept on from the tree's own while it stood go too, then every cleared
+         * The tree is down: vines (and weeping vines) that crept on from the tree's own while it stood go too, then every cleared
          * spot tells its neighbours, so water flows back in and anything hung on the tree drops.
          */
         private void done() {
@@ -436,7 +436,7 @@ public final class SoilHarvest {
                 BlockPos p = todo.poll();
                 for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
                     BlockPos n = p.relative(d);
-                    if (!seen.add(n) || !level.isLoaded(n) || !level.getBlockState(n).is(Blocks.VINE)) continue;
+                    if (!seen.add(n) || !level.isLoaded(n) || !isVine(level.getBlockState(n))) continue;
                     vines.add(n);
                     todo.add(n);
                 }
@@ -452,6 +452,14 @@ public final class SoilHarvest {
         void finish() {
             while (!layer()) {}
         }
+    }
+
+    /**
+     * Vines that may have grown on from a tree's own while it stood: vines, and a huge crimson fungus's weeping
+     * vines, whose tip grows down on its own and turns the old tip into vine plant, so neither matches what was placed.
+     */
+    private static boolean isVine(BlockState s) {
+        return s.is(Blocks.VINE) || s.is(Blocks.WEEPING_VINES) || s.is(Blocks.WEEPING_VINES_PLANT);
     }
 
     /** Most vines swept up after a tree, as a guard against walking a whole jungle's worth. */

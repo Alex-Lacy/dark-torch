@@ -1,0 +1,31 @@
+{
+  "variants": {
+    "facing=north,half=lower": {
+      "model": "darktorch:block/book_of_raziel"
+    },
+    "facing=north,half=upper": {
+      "model": "darktorch:block/book_of_raziel_top"
+    },
+    "facing=east,half=lower": {
+      "model": "darktorch:block/book_of_raziel",
+      "y": 90
+    },
+    "facing=east,half=upper": {
+      "model": "darktorch:block/book_of_raziel_top"
+    },
+    "facing=south,half=lower": {
+      "model": "darktorch:block/book_of_raziel",
+      "y": 180
+    },
+    "facing=south,half=upper": {
+      "model": "darktorch:block/book_of_raziel_top"
+    },
+    "facing=west,half=lower": {
+      "model": "darktorch:block/book_of_raziel",
+      "y": 270
+    },
+    "facing=west,half=upper": {
+      "model": "darktorch:block/book_of_raziel_top"
+    }
+  }
+}

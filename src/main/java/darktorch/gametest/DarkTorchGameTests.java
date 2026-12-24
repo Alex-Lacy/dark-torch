@@ -640,6 +640,15 @@ public final class DarkTorchGameTests {
                     "the soil should count as crimson nylium for bone meal");
         check(helper, level.getBlockState(at).is(Blocks.CRIMSON_STEM), "bone meal should grow a huge fungus, found " + level.getBlockState(at));
         check(helper, level.getBlockState(soilAt).is(soilBlock()), "the huge fungus shouldn't change the soil");
+        // A weeping vine growing on before the harvest (as random ticks sometimes do) turns its old tip into vine
+        // plant and adds a new tip; both should still come down with the fungus.
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-7, 0, -7), at.offset(8, 30, 8))) {
+            BlockPos tip = p.immutable();
+            if (!level.getBlockState(tip).is(Blocks.WEEPING_VINES) || !level.getBlockState(tip.below()).isAir()) continue;
+            for (int i = 0; i < 200 && level.getBlockState(tip).is(Blocks.WEEPING_VINES); i++)
+                level.getBlockState(tip).randomTick(level, tip, level.getRandom());
+            if (level.getBlockState(tip).is(Blocks.WEEPING_VINES_PLANT)) break;   // grown on; a tip at full age can't, so try the next
+        }
         helper.runAfterDelay(200, () -> {
             try {
                 int left = 0;
