@@ -82,6 +82,8 @@ public final class Reading {
 
     private String show(List<Book.Passage> found) {
         StringBuilder s = new StringBuilder();
+        Set<String> before = Set.copyOf(struck);
+        struck.clear();
         for (Book.Passage p : found) {
             String text = open(p);
             if (text == null) continue;
@@ -89,7 +91,16 @@ public final class Reading {
             shown.append(text).append('\n');
             s.append("--- ").append(p.where()).append(" ---\n").append(text).append("\n\n");
         }
+        if (mark == null && !struck.isEmpty()) s.append(only());
+        struck.addAll(before);
         return s.isEmpty() ? "The Book holds nothing under those words." : s.toString().strip();
+    }
+
+    /** How little is held. Without this he takes one struck line to mean that everything near it is a secret. */
+    private String only() {
+        StringBuilder s = new StringBuilder("--- What is HELD above ---\n");
+        for (Seals.Entry e : book.seals().seals()) if (struck.contains(e.id()) && !e.hides().isEmpty()) s.append(e.label()).append(" hides only ").append(e.hides()).append(".\n");
+        return s.append("Every other line above is open to this asker, with its numbers. If one of them answers the question, give it, and do not call it held or sealed.").toString();
     }
 
     /** What may be read of a passage, or null if even its name is hidden. */

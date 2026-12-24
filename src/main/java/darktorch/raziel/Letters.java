@@ -165,20 +165,20 @@ public final class Letters {
 
     private static final Set<String> MACHINE_WORDS = Set.of("fell_open", "blank_leaf", "no_marks", "declined", "wait", "busy");
 
-    private static void reply(Keeper k, ServerPlayer p, RazielBlockEntity b, Mode asked, Keeper.Reply a) {
+    private static void reply(Keeper k, ServerPlayer p, Desk b, Mode asked, Keeper.Reply a) {
         // They may have died, or left and come back, while he was thinking. If they now face the other, it isn't its answer to give.
         ServerPlayer now = p.level().getServer().getPlayerList().getPlayer(p.getUUID());
         if (now != null && asked == b.answers(now) && now.connection.hasChannel(Reply.TYPE)) PacketDistributor.sendToPlayer(now, new Reply(a.outcome().name().toLowerCase(java.util.Locale.ROOT), a.title(), a.text(), a.marked(), View.of(k, now, asked)));
     }
 
     private interface Heard {
-        void by(Keeper keeper, ServerPlayer player, RazielBlockEntity book);
+        void by(Keeper keeper, ServerPlayer player, Desk book);
     }
 
     /** Only from someone with that Book open and beside it. */
     private static void hearing(IPayloadContext c, BlockPos at, Heard then) {
         ServerPlayer p = (ServerPlayer) c.player();
         Keeper k = Keeper.current();
-        if (k != null && p.level().isLoaded(at) && p.level().getBlockEntity(at) instanceof RazielBlockEntity b && b.hears(p)) then.by(k, p, b);
+        if (k != null && p.level().isLoaded(at) && p.level().getBlockEntity(at) instanceof Desk b && b.hears(p)) then.by(k, p, b);
     }
 }

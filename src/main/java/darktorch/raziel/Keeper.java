@@ -251,14 +251,14 @@ final class Keeper implements AutoCloseable {
     }
 
     /**
-     * Has every Book answer as if it stood in the machine, or were the machine without one, until the server stops. The
-     * machine can't be built yet, so this is how to try it.
+     * Has every Book that stands by itself answer as if it sat in the machine, or were the machine without one, until the
+     * server stops. For trying it out without building one.
      */
     void pretend(Mode mode) {
         trial = mode;
     }
 
-    /** Who answers at a Book, or for a command. */
+    /** Who answers at a Book that stands by itself, or for a command. */
     Mode mode() {
         return trial;
     }

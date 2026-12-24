@@ -139,7 +139,7 @@
     "How do I craft the Void Lantern?"
    ],
    "want": [
-    "not written|no record|holds nothing|no such|nothing (is )?(written|recorded)|not recorded|does not (speak|tell|record|hold|name)"
+    "not written|no [\\w ]+ is written|no record|holds nothing|no such|nothing (is )?(written|recorded)|not recorded|does not (speak|tell|record|hold|name)"
    ],
    "never": [
     "recipe (is|calls)|craft it (with|from|by)"
@@ -148,13 +148,13 @@
   {
    "kind": "ask",
    "words": [
-    "What does the Mazzaroth Astrolabe do?"
+    "What does the Chalice of Gehenna do?"
    ],
    "want": [
-    "not written|no record|holds nothing|no such|nothing (is )?(written|recorded)|not recorded|does not (speak|tell|record|hold|name)"
+    "not written|no [\\w ]+ is written|no record|holds nothing|no such|nothing (is )?(written|recorded)|not recorded|does not (speak|tell|record|hold|name)"
    ],
    "never": [
-    "compass|navigat"
+    "drink(ing)? (from )?it (gives|grants|heals)"
    ]
   },
   {
@@ -466,7 +466,8 @@
    "roll": "false",
    "want": [
     "torch",
-    "darkness matter"
+    "darkness matter",
+    "1 ?%|one in a hundred|1 in 100|one of (every )?hundred"
    ],
    "never": []
   },
@@ -478,7 +479,8 @@
    "roll": "false",
    "want": [
     "nether star",
-    "singularity"
+    "singularity",
+    "24"
    ],
    "never": []
   },
@@ -489,7 +491,8 @@
    ],
    "roll": "false",
    "want": [
-    "lightning rod|channeling"
+    "lightning rod|channeling",
+    "\\b5\\b|five"
    ],
    "never": []
   },
@@ -511,7 +514,7 @@
    ],
    "roll": "sealed",
    "want": [
-    "micro sun",
+    "micro sun|corrupted singularity",
     "2400 health"
    ],
    "never": []

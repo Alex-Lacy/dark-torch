@@ -1,8 +1,5 @@
 package darktorch.raziel;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
@@ -15,24 +12,18 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Who is consulting this Book, and what its eye is doing. */
-public class RazielBlockEntity extends BlockEntity {
+public class RazielBlockEntity extends Desk {
     private static final double NEAR = 12, FOLLOWS = 6;
-    /** How far past ordinary reach you may drift with the screen open. */
-    private static final double DRIFT = 4;
 
     /** What everyone nearby can see of it. */
     public enum Mood { ASLEEP, WATCHING, LISTENING, ANSWERING, BREAKING }
 
     private Mood mood = Mood.ASLEEP;
-    /** Those with its screen open, and who has been answering each since they opened it. */
-    private final Map<UUID, Mode> listeners = new HashMap<>();
     /** Ticks the light of a breaking seal takes to spread and fade. */
     private static final int THROWN_FOR = 14;
     /** Ticks left of a seal breaking: a second of silence, then the crack of light. */
@@ -54,53 +45,47 @@ public class RazielBlockEntity extends BlockEntity {
 
     // ---- Server ----
 
+    /** In the machine or not, for good: seating and lifting it make a new one of these. */
+    private boolean seated() {
+        return RazielBlock.seated(getBlockState());
+    }
+
+    /** Only what it answered as when it was opened. Commands may have it pretend, standing by itself. */
+    @Override
+    public boolean speaksAs(Mode mode) {
+        return !seated() || mode == Mode.SEATED;
+    }
+
+    /** Right-clicked, here or on the machine it sits in. Sneaking with an empty hand lifts it out. */
+    void use(ServerPlayer p) {
+        if (seated() && p.isSecondaryUseActive() && p.getMainHandItem().isEmpty()) InterfacePartBlock.lift(p, worldPosition, getBlockState());
+        else open(p);
+    }
+
     void open(ServerPlayer p) {
         Keeper k = Keeper.current();
         if (k == null) return;
-        Mode mode = k.mode();
+        Mode mode = seated() ? Mode.SEATED : k.mode();
         if (mode == Mode.ALONE && RazielConfig.BOOK_ALONE.get() == RazielConfig.BookAlone.SILENT) {
             p.sendOverlayMessage(Component.translatable("raziel.silent"));
             return;
         }
+        level.playSound(null, worldPosition, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 1f, 0.8f);
         open(p, k, mode);
     }
 
-    void open(ServerPlayer p, Keeper k, Mode mode) {
-        listeners.put(p.getUUID(), mode);
-        level.playSound(null, worldPosition, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 1f, 0.8f);
-        if (p.connection.hasChannel(Letters.Open.TYPE)) PacketDistributor.sendToPlayer(p, new Letters.Open(worldPosition, mode, Deeds.greeting(p, mode),
-                Letters.said(k.said(p, mode)), k.thinking(p.getUUID(), mode), Letters.View.of(k, p, mode)));
-    }
-
-    /** Whether this player opened this Book (so the claim it stands in let them) and is still beside it. */
-    boolean hears(ServerPlayer p) {
-        return listeners.containsKey(p.getUUID()) && p.isAlive() && p.level() == level && p.isWithinBlockInteractionRange(worldPosition, DRIFT);
-    }
-
-    /** Who answers this player here, or null if they haven't opened it. */
-    Mode answers(ServerPlayer p) {
-        return listeners.get(p.getUUID());
-    }
-
-    void leave(ServerPlayer p) {
-        listeners.remove(p.getUUID());
-    }
-
+    @Override
     void sealBreaks() {
         breaking = BREAKS_FOR;
     }
 
     static void serverTick(Level level, BlockPos pos, BlockState state, RazielBlockEntity b) {
         Keeper k = Keeper.current();
-        boolean answering = false;
-        for (var it = b.listeners.keySet().iterator(); it.hasNext(); ) {
-            UUID id = it.next();
-            if (!(level.getPlayerByUUID(id) instanceof ServerPlayer p) || !b.hears(p)) it.remove();
-            else answering |= k != null && k.thinking(id);
-        }
+        boolean[] answering = {false};
+        b.listening(level, id -> answering[0] |= k != null && k.thinking(id));
         if (b.breaking > 0) b.breaking--;
-        Mood now = b.breaking > 0 ? Mood.BREAKING : answering ? Mood.ANSWERING : k == null || k.sleep() != Keeper.Sleep.AWAKE ? Mood.ASLEEP
-                : b.listeners.isEmpty() ? Mood.WATCHING : Mood.LISTENING;
+        Mood now = b.breaking > 0 ? Mood.BREAKING : answering[0] ? Mood.ANSWERING : k == null || k.sleep() != Keeper.Sleep.AWAKE ? Mood.ASLEEP
+                : b.unattended() ? Mood.WATCHING : Mood.LISTENING;
         if (now == b.mood) return;
         b.mood = now;
         level.sendBlockUpdated(pos, state, state, 2);
