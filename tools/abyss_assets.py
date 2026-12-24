@@ -881,7 +881,7 @@ names |= {'block.darktorch.temple_veil': 'Veil of the Temple', 'block.darktorch.
           'message.darktorch.tiferet.won_1': 'They let you go, and bless you. Somewhere below, a lamp is lit. Two are dark.', 'message.darktorch.tiferet.won_2': 'They let you go, and bless you. A second lamp is lit. One is dark.',
           'message.darktorch.tiferet.won_3': 'They let you go, and bless you. All three lamps are lit over the door.', 'message.darktorch.tiferet.door_0': 'Shut. Three lamps hang over it, all of them dark.', 'message.darktorch.tiferet.door_1': 'Shut. One of the three lamps is lit.',
           'message.darktorch.tiferet.door_2': 'Shut. Two of the three lamps are lit.', 'message.darktorch.tiferet.door_dead': 'Shut, and cold. Nothing answers.', 'message.darktorch.tiferet.door_open': 'The door is open. It will not stay open long.',
-          'message.darktorch.tiferet.thief': 'Every statue in the city has turned its head. Thief.', 'message.darktorch.tiferet.court_chest': 'The angels are watching it. Wrestle them first.', 'entity.darktorch.malach': 'Malach'}
+          'message.darktorch.tiferet.thief': 'Every statue in the city has turned its head. Thief.', 'message.darktorch.tiferet.court_chest': 'The angels are watching it. Wrestle them first.', 'entity.darktorch.malach': 'Malach', 'entity.darktorch.javelin': 'Javelin'}
 for city in ('Bethel', 'Peniel', 'Mahanaim', 'Succoth', 'Shechem', 'Luz', 'Gilead', 'Mizpah', 'Beersheba', 'Haran'): names['city.darktorch.' + city.lower()] = city.upper()
 write(D / 'loot_table/entities/malach.json', {'type': 'minecraft:entity', 'pools': [], 'random_sequence': NS + 'entities/malach'})
 

@@ -32,12 +32,15 @@ public final class TiferetMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<Malach>> MALACH = TYPES.register("malach", key -> EntityType.Builder.of(Malach::new, MobCategory.MISC).sized(1.3f, 4.8f).eyeHeight(4.2f)
             .clientTrackingRange(8).fireImmune().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<Javelin>> JAVELIN = TYPES.register("javelin", key -> EntityType.Builder.<Javelin>of(Javelin::new, MobCategory.MISC).noLootTable().sized(0.5f, 0.5f)
+            .clientTrackingRange(4).updateInterval(20).build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+
     /** The pairs, one type for each of the two where they differ. */
     public static final Map<Twin.Role, DeferredHolder<EntityType<?>, EntityType<Twin>>> TWINS = new EnumMap<>(Twin.Role.class);
 
     static {
         for (Twin.Role role : Twin.Role.values()) {
-            float w = role == Twin.Role.PUTTO ? 0.5f : role == Twin.Role.HOUND ? 0.8f : 0.65f, h = role == Twin.Role.PUTTO ? 0.95f : role == Twin.Role.HOUND ? 1.05f : 2.1f;
+            float w = role == Twin.Role.PUTTO ? 0.5f : role == Twin.Role.HOUND ? 0.8f : 0.65f, h = role == Twin.Role.PUTTO ? 0.95f : role == Twin.Role.HOUND ? 1.2f : 2.1f;
             var type = TYPES.<EntityType<Twin>>register(role.name().toLowerCase(Locale.ROOT).replace("shield", "shield_bearer").replace("spear", "spear_bearer"), key -> EntityType.Builder.<Twin>of((t, level) -> new Twin(t, level, role), MobCategory.MONSTER)
                     .sized(w, h).eyeHeight(h * 0.88f).clientTrackingRange(8).notInPeaceful().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
             TWINS.put(role, type);

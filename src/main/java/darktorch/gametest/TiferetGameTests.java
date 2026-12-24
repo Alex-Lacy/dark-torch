@@ -32,6 +32,7 @@ final class TiferetGameTests {
         add(event, env, "stone_angel_is_stone", TiferetGameTests::stone);
         add(event, env, "wrestled_angel_kneels", TiferetGameTests::kneels);
         add(event, env, "dioscuri_trade_places", TiferetGameTests::dioscuri);
+        add(event, env, "hound_holds_on", TiferetGameTests::hound);
         add(event, env, "hierophant_wards_its_twin", TiferetGameTests::ward);
     }
 
@@ -104,6 +105,24 @@ final class TiferetGameTests {
             stone.hurtServer(helper.getLevel(), stone.damageSources().generic(), 10);
             check(helper, stone.getHealth() == stone.getMaxHealth(), "the stone one was hurt");
             helper.succeed();
+        });
+    }
+
+    /** It draws back, bites and hangs on, and then it lets go. */
+    private static void hound(GameTestHelper helper) {
+        Twin hound = helper.spawn(TiferetMobs.TWINS.get(Twin.Role.HOUND).get(), new BlockPos(0, 1, 1));
+        var held = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ARMADILLO, new BlockPos(2, 1, 1));
+        hound.setTarget(held);
+        boolean[] was = new boolean[1];
+        helper.onEachTick(() -> {
+            if (!hound.busy() || was[0]) return;
+            was[0] = true;
+            check(helper, held.hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS) && held.getHealth() < held.getMaxHealth(), "it has hold of nobody");
+            helper.runAfterDelay(Twin.GRIP - 4, () -> check(helper, hound.busy(), "it let go early"));
+            helper.runAfterDelay(Twin.GRIP + 4, () -> {
+                check(helper, !hound.busy(), "it never let go");
+                helper.succeed();
+            });
         });
     }
 
