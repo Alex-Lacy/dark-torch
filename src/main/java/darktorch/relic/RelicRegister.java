@@ -49,6 +49,8 @@ public final class RelicRegister extends SavedData {
     /** Destroyed or gone: it goes back to where it's first found, and is told of again when it turns up. */
     public synchronized void lost(Item item) {
         if (held.remove(id(item)) | told.remove(id(item))) setDirty();
+        // Anyone inside the Lamp's room comes out at their own spawn.
+        if (item == Relics.LAMP.get()) LampRoom.lost(net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer());
     }
 
     /** Call when an item entity is about to vanish without being destroyed the ordinary way. */

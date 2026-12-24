@@ -67,6 +67,7 @@ final class RelicGameTests {
         add(event, env, "kept_heart_pays_for_a_death", RelicGameTests::keptHeart);
         add(event, env, "clarent_eats_what_it_kills", RelicGameTests::clarent);
         add(event, env, "gauntlet_seals_and_restores", RelicGameTests::gauntlet);
+        add(event, env, "lamp_room_in_and_out", RelicGameTests::lamp);
         add(event, env, "soot_jar_shapes_spend_and_return", RelicGameTests::sootJar);
         add(event, env, "pareidolia_learns_a_desire", RelicGameTests::pareidolia);
         add(event, env, "red_death_marks_and_bleeds", RelicGameTests::redDeath);
@@ -557,5 +558,45 @@ final class RelicGameTests {
         check(helper, dropped.isRemoved(), "lava should destroy it");
         check(helper, register.claim(eye), "and then it can be found again");
         register.lost(eye);
+    }
+
+    /** The Lamp: rubbed and kept still, in you go and it's left behind; its twin brings you out beside it; Briah relics come out too; lost, you come out at spawn. */
+    private static void lamp(GameTestHelper helper, ServerPlayer p) {
+        var room = helper.getLevel().getServer().getLevel(darktorch.relic.LampRoom.LEVEL);
+        check(helper, room != null, "the lamp's room should be a dimension");
+        var register = darktorch.relic.RelicRegister.of(helper.getLevel());
+        var lamp = Relics.LAMP.get();
+        register.lost(lamp);
+        BlockPos stood = p.blockPosition();
+        use(p, new ItemStack(lamp));
+        check(helper, darktorch.relic.LampRoom.waiting(p), "rubbing it should start the wait");
+        ticks(p, 30);
+        check(helper, !darktorch.relic.LampRoom.isInside(p), "not yet in after 1.5 seconds");
+        ticks(p, 40);
+        check(helper, darktorch.relic.LampRoom.isInside(p), "in after 3 seconds still, but in " + p.level().dimension().identifier());
+        check(helper, !Relics.carries(p, lamp), "the lamp should be left behind");
+        boolean standing = helper.getLevel().getBlockState(stood).is(Relics.LAMP_BLOCK.get());
+        boolean lying = !helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(stood).inflate(2), e -> e.getItem().is(lamp)).isEmpty();
+        check(helper, standing || lying, "the lamp should stand or lie where they stood");
+        check(helper, room.getBlockState(darktorch.relic.LampRoom.TWIN).is(Relics.LAMP_TWIN.get()), "the twin should stand in the middle");
+        check(helper, room.getBlockState(darktorch.relic.LampRoom.TWIN.below()).is(Relics.LAMP_WALL.get()), "the floor should be built");
+        // Something built inside stays.
+        BlockPos mark = darktorch.relic.LampRoom.TWIN.east(5);
+        room.setBlock(mark, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+        if (room.getBlockEntity(mark) instanceof net.minecraft.world.Container c) c.setItem(0, new ItemStack(Relics.RED_DEATH.get()));
+        var cobble = new ItemStack(net.minecraft.world.item.Items.COBBLESTONE);
+        if (room.getBlockEntity(mark) instanceof net.minecraft.world.Container c) c.setItem(1, cobble);
+        darktorch.relic.LampRoom.leave(p);
+        check(helper, p.level() == helper.getLevel() && p.blockPosition().distManhattan(stood) <= 3, "out beside the lamp, but at " + p.blockPosition() + " in " + p.level().dimension().identifier());
+        check(helper, Relics.carries(p, Relics.RED_DEATH.get()), "the Red Death left in a chest should come out with them");
+        check(helper, room.getBlockEntity(mark) instanceof net.minecraft.world.Container c && c.getItem(1).is(net.minecraft.world.item.Items.COBBLESTONE), "ordinary things stay inside");
+        // In again by the standing lamp (or after picking it up), then the lamp is lost: out at spawn.
+        darktorch.relic.LampRoom.enter(p);
+        check(helper, darktorch.relic.LampRoom.isInside(p), "in again");
+        register.lost(lamp);
+        check(helper, !darktorch.relic.LampRoom.isInside(p), "the lamp lost, they should be turned out");
+        check(helper, room.getBlockState(mark).is(net.minecraft.world.level.block.Blocks.CHEST), "the room stays as it was");
+        helper.getLevel().setBlock(stood, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+        room.setBlock(mark, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
     }
 }

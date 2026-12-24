@@ -920,6 +920,17 @@ names['item.darktorch.kept_heart.lore'] = 'His death was kept in a needle, in an
 state('kept_heart', {'variants': {f'full={n}': {'model': NS + f'block/relic/kept_heart_{n}'} for n in range(5)}})
 write(A / 'items/kept_heart.json', {'model': shown('kept_heart', 'block/relic/kept_heart_0')})
 drops('kept_heart', condition=False)
+# The Lamp (LampItem, LampBlock, LampRoom). Stand-in looks until its art comes: vanilla's lantern.
+relic('lamp', 'The Lamp', 'Rub it (use it) and keep still for 3 seconds, and you go into its room: 64 blocks each way, yours to build in, and kept as you leave it. The lamp is left where you stood. Sneak and use it on a block to set it down; anyone who uses it there goes in too, and sneaking with an empty hand takes it up. Use its twin in the middle of the room to come out beside wherever the lamp is now. Holding it while others are inside, rub it to turn them all out at your feet. No relic of Briah or above can be left inside.', 'Rub the lamp, and the room is there.')
+write(A / 'items/lamp.json', {'model': {'type': 'minecraft:model', 'model': 'minecraft:item/lantern'}})
+state('lamp', {'variants': {f'lit={l}': {'model': 'minecraft:block/lantern'} for l in ('false', 'true')}})
+state('lamp_twin', {'variants': {'': {'model': 'minecraft:block/lantern'}}})
+state('lamp_wall', {'variants': {'': {'model': 'minecraft:block/smooth_sandstone'}}})
+names['block.darktorch.lamp'] = 'The Lamp'
+names['block.darktorch.lamp_twin'] = "The Lamp's Twin"
+names['block.darktorch.lamp_wall'] = "The Lamp's Wall"
+names['message.darktorch.lamp.still'] = 'Keep still...'
+names['message.darktorch.lamp.broken'] = 'You moved, and the room is gone.'
 # Salt-stone, raised by the Spear. Mined, it drops nothing.
 for n, title_ in (('salt_stone', 'Salt-Stone'), ('brief_salt_stone', 'Brief Salt-Stone')):
     write(RES / f'assets/darktorch/models/block/relic/{n}.json', {'parent': 'minecraft:block/cube_all', 'textures': {'all': NS + 'block/relic/' + n}})

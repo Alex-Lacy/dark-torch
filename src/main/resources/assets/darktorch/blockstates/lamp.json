@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "lit=false": {
+   "model": "minecraft:block/lantern"
+  },
+  "lit=true": {
+   "model": "minecraft:block/lantern"
+  }
+ }
+}

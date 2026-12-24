@@ -60,6 +60,8 @@ public final class Relics {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> DULL = COMPONENTS.registerComponentType("dull", b -> b.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
     /** The Soot Jar's shapes that are up, as bits: 1 Wings, 2 Shell, 4 Hand, 8 Cloud. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SOOT_SHAPES = COMPONENTS.registerComponentType("soot_shapes", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+    /** On the Lamp while anyone is inside its room. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> LIT = COMPONENTS.registerComponentType("lit", b -> b.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SOULS = COMPONENTS.registerComponentType("clarent_souls", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<ClarentItem.Hold>> HOLD = COMPONENTS.registerComponentType("clarent_hold", b -> b.persistent(ClarentItem.Hold.CODEC));
     /** Flares left in the Caught Star. */
@@ -122,6 +124,21 @@ public final class Relics {
     public static final DeferredItem<NehushtanItem> NEHUSHTAN = item("nehushtan", p -> new NehushtanItem(NEHUSHTAN_BLOCK.get(), p), p -> p.stacksTo(1).useBlockDescriptionPrefix());
     public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<NehushtanBlock.Pole>> NEHUSHTAN_POLE =
             BLOCK_ENTITIES.register("nehushtan", () -> new net.minecraft.world.level.block.entity.BlockEntityType<>(NehushtanBlock.Pole::new, NEHUSHTAN_BLOCK.get()));
+
+    public static final net.neoforged.neoforge.registries.DeferredBlock<LampBlock> LAMP_BLOCK = darktorch.ModBlocks.BLOCKS.register("lamp", key -> new LampBlock(
+            net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, key))
+                    .mapColor(net.minecraft.world.level.material.MapColor.GOLD).strength(-1f, 3600000f).sound(net.minecraft.world.level.block.SoundType.LANTERN).noOcclusion().noLootTable()
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK).lightLevel(s -> s.getValue(LampBlock.LIT) ? 7 : 0)));
+    public static final net.neoforged.neoforge.registries.DeferredBlock<LampTwinBlock> LAMP_TWIN = darktorch.ModBlocks.BLOCKS.register("lamp_twin", key -> new LampTwinBlock(
+            net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, key))
+                    .mapColor(net.minecraft.world.level.material.MapColor.GOLD).strength(-1f, 3600000f).sound(net.minecraft.world.level.block.SoundType.LANTERN).noOcclusion().noLootTable()
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK).lightLevel(s -> 12)));
+    /** The room's walls, floor and ceiling: they cannot be broken, and they give the room its light. */
+    public static final net.neoforged.neoforge.registries.DeferredBlock<net.minecraft.world.level.block.Block> LAMP_WALL = darktorch.ModBlocks.BLOCKS.register("lamp_wall", key -> new net.minecraft.world.level.block.Block(
+            net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, key))
+                    .mapColor(net.minecraft.world.level.material.MapColor.SAND).strength(-1f, 3600000f).sound(net.minecraft.world.level.block.SoundType.STONE).noLootTable()
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK).isValidSpawn((st, l, pos, type) -> false).lightLevel(s -> 12)));
+    public static final DeferredItem<LampItem> LAMP = item("lamp", LampItem::new, p -> p.stacksTo(1).fireResistant());
 
     /** A planet's ring. */
     public static Item ring(Rings.Planet planet) {
@@ -207,6 +224,7 @@ public final class Relics {
         LOOT.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         modBus.addListener(RelicNet::payloads);
+        modBus.addListener(LampRoom::tickets);
         RelicEvents.register(gameBus);
     }
 
