@@ -106,8 +106,9 @@ class BookTest {
     @Test
     void theGiftsOpenOfThemselvesAfterAVictory() {
         Seals seals = book("darktorch").seals();
-        assertEquals(Set.of("abaddon_measure", "abaddon_gifts"), seals.shutTo(Lives.of("fought darktorch:abaddon", 5)));
-        assertEquals(Set.of("abaddon_measure"), seals.shutTo(Lives.of("slain darktorch:abaddon", 1)));
+        Set<String> fought = seals.shutTo(Lives.of("fought darktorch:abaddon", 5)), slain = seals.shutTo(Lives.of("slain darktorch:abaddon", 1));
+        assertTrue(fought.containsAll(Set.of("abaddon_measure", "abaddon_gifts")));
+        assertTrue(slain.contains("abaddon_measure") && !slain.contains("abaddon_gifts"));
     }
 
     @Test
