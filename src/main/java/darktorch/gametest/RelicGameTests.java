@@ -63,6 +63,15 @@ final class RelicGameTests {
         add(event, env, "nehushtan_heals_the_looker", RelicGameTests::nehushtan);
         add(event, env, "polycrates_ring_comes_back", RelicGameTests::polycrates);
         add(event, env, "keraunos_strikes_enemies_and_feeds_mobs", RelicGameTests::keraunos);
+        add(event, env, "spear_raises_one_lasting_island_a_day", RelicGameTests::spear);
+        add(event, env, "kept_heart_pays_for_a_death", RelicGameTests::keptHeart);
+        add(event, env, "clarent_eats_what_it_kills", RelicGameTests::clarent);
+        add(event, env, "gauntlet_seals_and_restores", RelicGameTests::gauntlet);
+        add(event, env, "soot_jar_shapes_spend_and_return", RelicGameTests::sootJar);
+        add(event, env, "pareidolia_learns_a_desire", RelicGameTests::pareidolia);
+        add(event, env, "red_death_marks_and_bleeds", RelicGameTests::redDeath);
+        add(event, env, "breastplate_caps_a_blow_then_dulls", RelicGameTests::breastplate);
+        add(event, env, "clarent_wants_a_death", RelicGameTests::clarentWants);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, BiConsumer<GameTestHelper, ServerPlayer> body) {
@@ -296,6 +305,149 @@ final class RelicGameTests {
         check(helper, !darktorch.relic.KeraunosItem.safe(p), "bare-handed it isn't safe to hold");
         p.getInventory().add(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.withDefaultNamespace("lightning_rod"))));
         check(helper, darktorch.relic.KeraunosItem.safe(p), "a carried lightning rod should make it safe");
+    }
+
+    /** The Spear: an island in open air, lasting the first time in a day and brief after. */
+    static void spear(GameTestHelper helper, ServerPlayer p) {
+        p.getPersistentData().remove("darktorch_spear_day");
+        BlockPos top = helper.absolutePos(new BlockPos(1, 60, 1)), next = top.offset(0, 30, 0);
+        check(helper, darktorch.relic.SpearItem.raise(p.level(), p, top), "it should raise an island in open air");
+        check(helper, p.level().getBlockState(top).is(Relics.SALT_STONE.get()), "the first of the day should be lasting salt-stone");
+        check(helper, !darktorch.relic.SpearItem.raise(p.level(), p, top.offset(5, 0, 0)), "but not within 8 blocks of other ground");
+        check(helper, darktorch.relic.SpearItem.raise(p.level(), p, next), "a second, far enough away, should rise");
+        check(helper, p.level().getBlockState(next).is(Relics.BRIEF_SALT_STONE.get()), "and be the brief kind");
+        for (BlockPos q : BlockPos.betweenClosed(top.offset(-4, -3, -4), next.offset(4, 1, 4))) if (!p.level().getBlockState(q).isAir()) p.level().removeBlock(q, false);
+    }
+
+    /** The Kept Heart: takes a heart, and pays for a killing blow from what it holds. */
+    static void keptHeart(GameTestHelper helper, ServerPlayer p) {
+        BlockPos rel = new BlockPos(1, 1, 3), at = helper.absolutePos(rel);
+        helper.setBlock(rel, Relics.KEPT_HEART_BLOCK.get().defaultBlockState());
+        var cage = (darktorch.relic.KeptHeartBlock.Cage) p.level().getBlockEntity(at);
+        cage.bind(p);
+        check(helper, p.getMaxHealth() == 18, "it should take a heart, max " + p.getMaxHealth());
+        cage.fill(40);
+        p.setHealth(18);
+        p.hurtServer(p.level(), p.level().damageSources().generic(), 30);
+        check(helper, p.isAlive() && p.getHealth() == 2, "it should pay for the blow and leave one heart, health " + p.getHealth());
+        check(helper, cage.held() == 10, "and lose what the blow was worth, held " + cage.held());
+        cage.broken(p.level(), p);
+        check(helper, p.getMaxHealth() == 20 && !darktorch.relic.KeptHeartBlock.keeps(p), "broken by its owner, the heart should come back, max " + p.getMaxHealth());
+    }
+
+    /** Clarent: a kill by its blade is a soul, and at 100 it stirs. */
+    static void clarent(GameTestHelper helper, ServerPlayer p) {
+        ItemStack sword = new ItemStack(Relics.CLARENT.get());
+        darktorch.relic.ClarentItem.feed(p, sword, 99);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, sword);
+        Zombie z = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(1, 1, 2));
+        z.hurtServer(p.level(), p.damageSources().playerAttack(p), 1000);
+        check(helper, darktorch.relic.ClarentItem.souls(p.getMainHandItem()) == 100, "the kill should feed it, souls " + darktorch.relic.ClarentItem.souls(p.getMainHandItem()));
+    }
+
+    /** The Gauntlet: a duel holds both, ends when one dies, and puts back what was broken. */
+    static void gauntlet(GameTestHelper helper, ServerPlayer p) {
+        Zombie z = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(1, 1, 3));
+        var duel = darktorch.relic.GauntletItem.challenge(p, z);
+        check(helper, darktorch.relic.GauntletItem.of(p) == duel && darktorch.relic.GauntletItem.of(z) == duel, "both should be sealed in");
+        BlockPos rel = new BlockPos(2, 1, 2), at = helper.absolutePos(rel);
+        helper.setBlock(rel, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        duel.remember(at, p.level().getBlockState(at));
+        helper.setBlock(rel, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        z.hurtServer(p.level(), p.damageSources().playerAttack(p), 1000);
+        darktorch.relic.GauntletItem.step();
+        check(helper, !duel.on(), "it should end when one of them dies");
+        check(helper, helper.getLevel().getBlockState(at).is(net.minecraft.world.level.block.Blocks.STONE), "and put back the broken block");
+        helper.setBlock(rel, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+    }
+
+    /** The Soot Jar: a Shell takes its soot from the jar, takes a blow from the front, and gives back what's left. */
+    static void sootJar(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.SOOT_JAR.get());
+        var shell = darktorch.relic.SootJarItem.Shape.SHELL;
+        check(helper, darktorch.relic.SootJarItem.toggle(p, shell), "it should make a Shell");
+        check(helper, darktorch.relic.SootJarItem.held(p, shell) == 40, "holding 40 soot");
+        Zombie z = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(1, 1, 3));
+        p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, z.getEyePosition());
+        float before = p.getHealth();
+        p.hurtServer(p.level(), p.damageSources().mobAttack(z), 4);
+        check(helper, p.getHealth() == before, "the Shell should take a blow from the front, health " + p.getHealth());
+        check(helper, darktorch.relic.SootJarItem.held(p, shell) == 32, "and lose that much soot, held " + darktorch.relic.SootJarItem.held(p, shell));
+        darktorch.relic.SootJarItem.toggle(p, shell);
+        int left = 0;
+        for (ItemStack s : Relics.worn(p)) if (s.is(Relics.SOOT_JAR.get())) left = darktorch.relic.SootJarItem.soot(s);
+        check(helper, left == 92, "unmade, it should give back what's left, jar " + left);
+    }
+
+    /** Pareidolia: it counts kills toward killing, names that desire, and its boon strengthens blows. */
+    static void pareidolia(GameTestHelper helper, ServerPlayer p) {
+        darktorch.relic.PareidoliaItem.take(p);
+        for (int i = 0; i < 3; i++) {
+            Zombie z = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(1, 1, 2));
+            z.hurtServer(p.level(), p.damageSources().playerAttack(p), 1000);
+        }
+        check(helper, darktorch.relic.PareidoliaItem.counted(p, darktorch.relic.PareidoliaItem.Desire.KILLING) == 3, "it should count three kills");
+        check(helper, darktorch.relic.PareidoliaItem.read(p) == darktorch.relic.PareidoliaItem.Desire.KILLING, "and name killing as the desire");
+        darktorch.relic.PareidoliaItem.grow(p, darktorch.relic.PareidoliaItem.GROW);
+        Zombie z = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(1, 1, 2));
+        z.setInvulnerableTime(0);
+        float was = z.getHealth();
+        z.hurtServer(p.level(), p.damageSources().playerAttack(p), 5);
+        check(helper, was - z.getHealth() > 6, "at full boon a blow should be 40% harder, took " + (was - z.getHealth()));
+        p.getPersistentData().remove("darktorch_pareidolia");
+    }
+
+    /** The Red Death: a hit marks the target, which can't mend and bleeds; the wearer can't mend either. */
+    static void redDeath(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.RED_DEATH.get());
+        Zombie z = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(1, 1, 3));
+        z.hurtServer(p.level(), p.damageSources().playerAttack(p), 2);
+        check(helper, darktorch.relic.RedDeath.marked(z), "a landed hit should mark the zombie");
+        float was = z.getHealth();
+        z.heal(1);
+        check(helper, z.getHealth() == was, "a marked zombie shouldn't mend");
+        Zombie fresh = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(2, 1, 3));
+        darktorch.relic.RedDeath.mark(p.level(), fresh);
+        float full = fresh.getHealth();
+        darktorch.relic.RedDeath.bleed(p.level(), fresh);
+        check(helper, fresh.getHealth() < full, "and a marked one should bleed");
+        p.setHealth(10);
+        p.heal(1);
+        check(helper, p.getHealth() == 10, "the wearer shouldn't mend by themselves");
+        p.heal(4);
+        check(helper, p.getHealth() == 14, "but an instant heal still works, health " + p.getHealth());
+    }
+
+    /** The Breastplate: a blow is capped at 4 hearts, then it is dull and caps nothing. */
+    static void breastplate(GameTestHelper helper, ServerPlayer p) {
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(Relics.BREASTPLATE_OF_JUDGMENT.get()));
+        p.getPersistentData().remove("darktorch_breastplate_dull");
+        p.setHealth(20);
+        p.hurtServer(p.level(), p.level().damageSources().generic(), 15);
+        check(helper, p.getHealth() == 12, "the blow should be capped at 4 hearts, health " + p.getHealth());
+        check(helper, darktorch.relic.BreastplateItem.dull(p), "and the plate should then be dull");
+        ServerPlayer q = player(helper);
+        try {
+            q.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(Relics.BREASTPLATE_OF_JUDGMENT.get()));
+            q.getPersistentData().putLong("darktorch_breastplate_dull", q.level().getGameTime() + 100);
+            q.setHealth(20);
+            q.hurtServer(q.level(), q.level().damageSources().generic(), 15);
+            check(helper, q.getHealth() < 12, "dull, it caps nothing, health " + q.getHealth());
+        } finally {
+            q.level().getServer().getPlayerList().remove(q);
+        }
+    }
+
+    /** Clarent names a death, and that death feeds it ten times over. */
+    static void clarentWants(GameTestHelper helper, ServerPlayer p) {
+        ItemStack sword = new ItemStack(Relics.CLARENT.get());
+        darktorch.relic.ClarentItem.feed(p, sword, 0);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, sword);
+        Zombie z = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(1, 1, 3));
+        darktorch.relic.ClarentItem.name(p, z);
+        z.hurtServer(p.level(), p.damageSources().playerAttack(p), 1000);
+        check(helper, darktorch.relic.ClarentItem.souls(p.getMainHandItem()) == 10, "the wanted death should give ten souls, souls " + darktorch.relic.ClarentItem.souls(p.getMainHandItem()));
+        check(helper, darktorch.relic.GauntletItem.mayChallenge(p, helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(2, 1, 3))), "the Gauntlet may be thrown at a zombie on open ground");
     }
 
     static void sandal(GameTestHelper helper, ServerPlayer p) {

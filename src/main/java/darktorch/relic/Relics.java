@@ -53,8 +53,11 @@ public final class Relics {
     /** What the Astrolabe's needle or Ariadne's Thread leads to. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Aim>> AIM = COMPONENTS.registerComponentType("aim", b -> b.persistent(Aim.CODEC).networkSynchronized(Aim.STREAM));
     /** Until when a thread that was ridden back on is gone (game time). */
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<PolycratesRing.Bond>> BOND = COMPONENTS.registerComponentType("polycrates_bond", b -> b.persistent(PolycratesRing.Bond.CODEC));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Long>> SPENT = COMPONENTS.registerComponentType("spent_until", b -> b.persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<PolycratesRing.Bond>> BOND = COMPONENTS.registerComponentType("polycrates_bond", b -> b.persistent(PolycratesRing.Bond.CODEC));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SOOT = COMPONENTS.registerComponentType("soot", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SOULS = COMPONENTS.registerComponentType("clarent_souls", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ClarentItem.Hold>> HOLD = COMPONENTS.registerComponentType("clarent_hold", b -> b.persistent(ClarentItem.Hold.CODEC));
     /** Flares left in the Caught Star. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> CHARGES = COMPONENTS.registerComponentType("charges", b -> b.persistent(Codec.intRange(0, CaughtStarItem.MOST)).networkSynchronized(ByteBufCodecs.VAR_INT));
 
@@ -64,6 +67,7 @@ public final class Relics {
 
     // ---- The relics ----
 
+    private static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, DarkTorchMod.MODID);
     public static final DeferredItem<RelicItem> HOLLOW_CROWN = relic("hollow_crown", Grade.HUSK, false);
     public static final DeferredItem<RelicItem> EMPEDOCLES_SANDAL = relic("empedocles_sandal", Grade.ASSIAH, false);
     public static final DeferredItem<PageItem> PAGE_OF_RAZIEL = item("page_of_raziel", PageItem::new, p -> p.stacksTo(1).fireResistant());
@@ -90,12 +94,28 @@ public final class Relics {
     public static final DeferredItem<RelicItem> THUNDER_BAND = item("thunder_band", p -> new RelicItem(p, Grade.YETZIRAH, true), p -> p.stacksTo(1).component(CHARGES, CaughtStarItem.MOST));
     public static final DeferredItem<PolycratesRing> RING_OF_POLYCRATES = item("ring_of_polycrates", PolycratesRing::new, p -> p.stacksTo(1));
     public static final DeferredItem<KeraunosItem> KERAUNOS = item("keraunos", KeraunosItem::new, p -> p.stacksTo(1).fireResistant());
+    public static final DeferredItem<SpearItem> SPEAR_THAT_STIRRED_THE_SEA = item("spear_that_stirred_the_sea", SpearItem::new, p -> p.stacksTo(1).durability(250));
+    public static final net.neoforged.neoforge.registries.DeferredBlock<SaltStoneBlock> SALT_STONE = saltStone("salt_stone", false);
+    public static final net.neoforged.neoforge.registries.DeferredBlock<SaltStoneBlock> BRIEF_SALT_STONE = saltStone("brief_salt_stone", true);
+    public static final DeferredItem<ClarentItem> CLARENT = item("clarent", ClarentItem::new, p -> p.sword(net.minecraft.world.item.ToolMaterial.NETHERITE, 4.0f, -2.4f).fireResistant());
+    public static final DeferredItem<SootJarItem> SOOT_JAR = item("soot_jar", SootJarItem::new, p -> p.stacksTo(1).component(SOOT, SootJarItem.MOST));
+    public static final DeferredItem<PareidoliaItem> PAREIDOLIA = item("pareidolia", PareidoliaItem::new, p -> p.stacksTo(1).fireResistant());
+    public static final DeferredItem<RelicItem> RED_DEATH = relic("red_death", Grade.BRIAH, true);
+    public static final DeferredItem<BreastplateItem> BREASTPLATE_OF_JUDGMENT = item("breastplate_of_judgment", BreastplateItem::new,
+            p -> p.humanoidArmor(BreastplateItem.JUDGMENT, net.minecraft.world.item.equipment.ArmorType.CHESTPLATE).fireResistant());
+    public static final DeferredItem<RelicItem> RAVENS_TOKEN = relic("ravens_token", Grade.HUSK, false);
+    public static final DeferredItem<GauntletItem> GAUNTLET_THROWN = item("gauntlet_thrown", GauntletItem::new, p -> p.stacksTo(1));
+    public static final net.neoforged.neoforge.registries.DeferredBlock<KeptHeartBlock> KEPT_HEART_BLOCK = darktorch.ModBlocks.BLOCKS.register("kept_heart", key -> new KeptHeartBlock(
+            net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, key))
+                    .mapColor(net.minecraft.world.level.material.MapColor.COLOR_RED).strength(5f, 1200f).requiresCorrectToolForDrops().sound(net.minecraft.world.level.block.SoundType.ANVIL).noOcclusion()));
+    public static final DeferredItem<PlacedRelicItem> KEPT_HEART = item("kept_heart", p -> new PlacedRelicItem(KEPT_HEART_BLOCK.get(), p, Grade.BRIAH), p -> p.stacksTo(1).useBlockDescriptionPrefix());
+    public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<KeptHeartBlock.Cage>> KEPT_HEART_CAGE =
+            BLOCK_ENTITIES.register("kept_heart", () -> new net.minecraft.world.level.block.entity.BlockEntityType<>(KeptHeartBlock.Cage::new, KEPT_HEART_BLOCK.get()));
     public static final DeferredItem<AlicornItem> ALICORN = item("alicorn", AlicornItem::new, p -> p.stacksTo(1));
     public static final net.neoforged.neoforge.registries.DeferredBlock<NehushtanBlock> NEHUSHTAN_BLOCK = darktorch.ModBlocks.BLOCKS.register("nehushtan", key -> new NehushtanBlock(
             net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, key))
                     .mapColor(net.minecraft.world.level.material.MapColor.COLOR_ORANGE).strength(-1f, 3600000f).sound(net.minecraft.world.level.block.SoundType.COPPER).noOcclusion()));
     public static final DeferredItem<NehushtanItem> NEHUSHTAN = item("nehushtan", p -> new NehushtanItem(NEHUSHTAN_BLOCK.get(), p), p -> p.stacksTo(1).useBlockDescriptionPrefix());
-    private static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, DarkTorchMod.MODID);
     public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<NehushtanBlock.Pole>> NEHUSHTAN_POLE =
             BLOCK_ENTITIES.register("nehushtan", () -> new net.minecraft.world.level.block.entity.BlockEntityType<>(NehushtanBlock.Pole::new, NEHUSHTAN_BLOCK.get()));
 
@@ -136,6 +156,12 @@ public final class Relics {
     public static boolean carries(Player player, Item item) {
         for (ItemStack s : player.getInventory()) if (s.is(item)) return true;
         return false;
+    }
+
+    private static net.neoforged.neoforge.registries.DeferredBlock<SaltStoneBlock> saltStone(String id, boolean brief) {
+        return darktorch.ModBlocks.BLOCKS.register(id, key -> new SaltStoneBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                .setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, key)).mapColor(net.minecraft.world.level.material.MapColor.QUARTZ)
+                .strength(1.2f, 4f).sound(net.minecraft.world.level.block.SoundType.CALCITE).noLootTable(), brief));
     }
 
     private static DeferredItem<RelicItem> relic(String id, Grade grade, boolean unique) {

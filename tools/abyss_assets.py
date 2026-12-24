@@ -860,10 +860,74 @@ write(RES / 'assets/darktorch/models/item/relic/nehushtan.json', {'parent': 'min
 write(A / 'items/nehushtan.json', {'model': {'type': 'minecraft:select', 'property': 'minecraft:display_context',
                                              'cases': [{'when': 'gui', 'model': {'type': 'minecraft:model', 'model': NS + 'item/relic/nehushtan'}}],
                                              'fallback': {'type': 'minecraft:model', 'model': NS + 'block/relic/nehushtan'}}})
+# ---- abyss-relics.md section 27: approved ideas, details and numbers PROVISIONAL until AL and Balance confirm ----
+relic('spear_that_stirred_the_sea', 'The Spear That Stirred the Sea', 'Point it down into empty air and hold. The drops from its point gather into an island up to 24 blocks away. The first island of each day stays; any more that day crumble after 2 minutes. It will not form within 8 blocks of other ground, or where it would trap something.', 'The brine that fell from its point became the first island.')
+relic('clarent', 'Clarent', 'It eats what it kills. At 100 souls it stirs and strikes harder at bosses and crowned heads. At 1,000 it wakes, and once a minute one blow sweeps out to 8 blocks. Taken from someone you killed, it keeps every soul; come by any other way, it sleeps. A day without a kill costs it a tenth.', 'The sword of peace, stolen to give a king his death.')
+
+
+def shown(picture, thing):
+    """A picture in the pack and in a frame, and the thing itself anywhere else (tools/draw_held_relics.py)."""
+    plain = lambda n: {'type': 'minecraft:model', 'model': NS + n}
+    return {'type': 'minecraft:select', 'property': 'minecraft:display_context', 'cases': [{'when': ['gui', 'fixed'], 'model': plain('item/relic/' + picture)}], 'fallback': plain(thing)}
+
+
+write(A / 'items/spear_that_stirred_the_sea.json', {'model': shown('spear_that_stirred_the_sea', 'item/relic/spear_held')})
+for n in ('clarent_stirring', 'clarent_awake', 'kept_heart'):
+    write(RES / f'assets/darktorch/models/item/relic/{n}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': NS + 'item/relic/' + n}})
+# How awake Clarent is, from the souls in it (client/relic/ClarentLook.java): the same steps as ClarentItem's.
+write(A / 'items/clarent.json', {'model': {'type': 'minecraft:range_dispatch', 'property': NS + 'clarent_souls', 'fallback': shown('clarent', 'item/relic/clarent_held'),
+                                           'entries': [{'threshold': 100, 'model': shown('clarent_stirring', 'item/relic/clarent_stirring_held')}, {'threshold': 1000, 'model': shown('clarent_awake', 'item/relic/clarent_awake_held')}]}})
+names['item.darktorch.clarent.stage.0'] = 'Asleep: %s souls'
+names['item.darktorch.clarent.stage.1'] = 'Stirring: %s souls'
+names['item.darktorch.clarent.stage.2'] = 'Awake: %s souls'
+names['message.darktorch.clarent.stage.1'] = '"I am awake enough to want."'
+names['message.darktorch.clarent.stage.2'] = '"Now. Show me a crown."'
+names['message.darktorch.clarent.murder'] = '"Yes."'
+names['message.darktorch.spear_no'] = 'The drops will not gather there.'
+relic('gauntlet_thrown', 'The Gauntlet Thrown', 'Throw it at a player or a mob within 16 blocks. A sealed ring 24 blocks across closes round the two of you for 90 seconds: nothing gets in or out, and every block broken or placed inside is put back when it ends. It ends early when one of you dies. Once every 10 minutes after.', 'Pick it up, or be called coward.')
+write(A / 'items/gauntlet_thrown.json', {'model': shown('gauntlet_thrown', 'item/relic/gauntlet_held')})
+names['message.darktorch.gauntlet_no'] = 'There is no one there to challenge.'
+names['message.darktorch.gauntlet_left'] = '%s'
+relic('soot_jar', 'The Soot Jar', 'Holds 100 measures of soot. Tap its key to pick a shape, hold it to make or unmake it: Wings (60) glide, and flap when you crouch in the air; a Shell (40) takes harm from the front; a Hand (30) reaches 16 blocks to hold a mob still, fetch an item or work a door; a Cloud (30) is darkness 8 blocks across. Harm to a shape destroys its soot. Refill near anything burning. Water and rain wash every shape away.', 'Dust and ashes, and a black thread rising.')
+names['message.darktorch.soot.pick'] = '%s (%s) of %s soot'
+names['message.darktorch.soot.empty'] = 'Not enough soot.'
+for k, v in (('wings', 'Wings'), ('shell', 'Shell'), ('hand', 'Hand'), ('cloud', 'Cloud')):
+    names[f'message.darktorch.soot.{k}'] = v
+relic('pareidolia', 'Pareidolia', 'Pick it up and it is gone from your hand. For your first 3 hours it learns what you want most: killing, gathering, hoarding, fleeing or exploring. Then it pays for that desire, more the longer you follow it, and itches at the rest. It leaves only when you die.', 'Two pits and a crack, and it is looking at you.')
+for k, v in (('killing', 'Killing.'), ('gathering', 'Gathering.'), ('hoarding', 'Hoarding.'), ('fleeing', 'Fleeing.'), ('exploring', 'Exploring.')):
+    names[f'message.darktorch.pareidolia.{k}'] = v
+# abyss-relics.md section 30 and the Raven's Token: details PROVISIONAL until Balance confirms.
+relic('red_death', 'The Red Death', 'Every hit you land marks its target for 30 seconds: it cannot heal by itself, and it bleeds half a heart every 2 seconds for 6. While you wear it, you cannot heal by yourself either. Potions and the Balm still work.', 'And Darkness and Decay and the Red Death held illimitable dominion over all.')
+relic('breastplate_of_judgment', 'The Breastplate of Judgment', 'No single blow takes more than 4 hearts from you. After it stops one, it is dull for 20 seconds.', 'Twelve stones, one for each name, over the heart.')
+relic('ravens_token', "The Raven's Token", 'Carried, the ravens follow you and settle near you wherever you stop. Near you they clean the dead, and they leave what you drop alone.', 'Jet, carved into a bird that is watching you.')
+# The ephod under its plate (tools/draw_worn_relics.py).
+write(A / 'equipment/judgment.json', {'layers': {'humanoid': [{'texture': NS + 'judgment'}]}})
+names['message.darktorch.clarent.wants'] = '"%s."'
+names['message.darktorch.clarent.given'] = '"Good."'
+names['message.darktorch.clarent.fed'] = '"More."'
+names['message.darktorch.clarent.refused'] = '"You will regret your mercy."'
+names['message.darktorch.clarent.lessened'] = '"Then I will sleep."'
+# The Kept Heart is set down. Its cage is in tools/draw_held_relics.py.
+names['block.darktorch.kept_heart'] = 'The Kept Heart'
+names['item.darktorch.kept_heart.does'] = 'Set it down and it takes one of your hearts. It drinks from everything that dies within 16 blocks, up to 20 hearts. On the same floor (within 256 blocks outside the Abyss), a blow that would kill you is paid from it if it holds enough. Broken by anyone else while it keeps your heart, all it holds lands on you. Break it yourself to take your heart back.'
+names['item.darktorch.kept_heart.lore'] = 'His death was kept in a needle, in an egg, in a duck, in a hare, in a chest.'
+state('kept_heart', {'variants': {'': {'model': NS + 'block/relic/kept_heart'}}})
+write(A / 'items/kept_heart.json', {'model': shown('kept_heart', 'block/relic/kept_heart')})
+drops('kept_heart', condition=False)
+# Salt-stone, raised by the Spear. Mined, it drops nothing.
+for n, title_ in (('salt_stone', 'Salt-Stone'), ('brief_salt_stone', 'Brief Salt-Stone')):
+    write(RES / f'assets/darktorch/models/block/relic/{n}.json', {'parent': 'minecraft:block/cube_all', 'textures': {'all': NS + 'block/relic/' + n}})
+    state(n, {'variants': {'': {'model': NS + 'block/relic/' + n}}})
+    names[f'block.darktorch.{n}'] = title_
+# Clarent enchants as a sword, the Spear as a trident.
+for t in ('sword', 'sharp_weapon', 'weapon', 'melee_weapon', 'fire_aspect', 'durability', 'sweeping'):
+    write(RES / f'data/minecraft/tags/item/enchantable/{t}.json', {'replace': False, 'values': [NS + 'clarent']})
+write(RES / 'data/minecraft/tags/item/enchantable/trident.json', {'replace': False, 'values': [NS + 'spear_that_stirred_the_sea']})
+# (Mined with a pickaxe: listed in tools/dark_assets.py, which owns minecraft's mineable tags.)
 write(D / 'recipe/abyss/the_week.json', {'type': 'minecraft:crafting_shapeless', 'category': 'misc', 'result': {'id': NS + 'the_week'},
                                    'ingredients': [NS + r for r in ('ring_of_saturn', 'ring_of_jupiter', 'ring_of_mars', 'ring_of_the_sun', 'ring_of_venus', 'ring_of_mercury', 'ring_of_the_moon')]})
 
-SLOTS = {'head': ['hollow_crown', 'halo_of_flame', 'abyssal_halo'], 'face': ['mourners_veil'], 'eye': ['graeaes_eye'], 'necklace': ['quality_of_mercy'], 'back': ['divine_wings'], 'belt': ['saturns_hourglass'],
+SLOTS = {'head': ['hollow_crown', 'halo_of_flame', 'abyssal_halo'], 'face': ['mourners_veil', 'red_death'], 'eye': ['graeaes_eye'], 'necklace': ['quality_of_mercy'], 'back': ['divine_wings'], 'belt': ['saturns_hourglass', 'soot_jar'],
          'feet': ['empedocles_sandal'], 'bracelet': ['ariadnes_thread', 'thunder_band'], 'hands': [],
          'ring': ['ring_of_saturn', 'ring_of_jupiter', 'ring_of_mars', 'ring_of_the_sun', 'ring_of_venus', 'ring_of_mercury', 'ring_of_the_moon', 'the_week', 'ring_of_polycrates'],
          'charm': ['mothers_tear', 'heart_scarab', 'talion']}

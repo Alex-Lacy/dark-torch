@@ -1,0 +1,74 @@
+{
+ "model": {
+  "type": "minecraft:range_dispatch",
+  "property": "darktorch:clarent_souls",
+  "fallback": {
+   "type": "minecraft:select",
+   "property": "minecraft:display_context",
+   "cases": [
+    {
+     "when": [
+      "gui",
+      "fixed"
+     ],
+     "model": {
+      "type": "minecraft:model",
+      "model": "darktorch:item/relic/clarent"
+     }
+    }
+   ],
+   "fallback": {
+    "type": "minecraft:model",
+    "model": "darktorch:item/relic/clarent_held"
+   }
+  },
+  "entries": [
+   {
+    "threshold": 100,
+    "model": {
+     "type": "minecraft:select",
+     "property": "minecraft:display_context",
+     "cases": [
+      {
+       "when": [
+        "gui",
+        "fixed"
+       ],
+       "model": {
+        "type": "minecraft:model",
+        "model": "darktorch:item/relic/clarent_stirring"
+       }
+      }
+     ],
+     "fallback": {
+      "type": "minecraft:model",
+      "model": "darktorch:item/relic/clarent_stirring_held"
+     }
+    }
+   },
+   {
+    "threshold": 1000,
+    "model": {
+     "type": "minecraft:select",
+     "property": "minecraft:display_context",
+     "cases": [
+      {
+       "when": [
+        "gui",
+        "fixed"
+       ],
+       "model": {
+        "type": "minecraft:model",
+        "model": "darktorch:item/relic/clarent_awake"
+       }
+      }
+     ],
+     "fallback": {
+      "type": "minecraft:model",
+      "model": "darktorch:item/relic/clarent_awake_held"
+     }
+    }
+   }
+  ]
+ }
+}
