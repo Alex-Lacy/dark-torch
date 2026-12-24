@@ -287,17 +287,26 @@ final class CompanionMindGameTests {
         var level = h.getLevel();
         var register = darktorch.relic.RelicRegister.of(level);
         Knocking k = new Knocking();
-        BlockPos[] tables = new BlockPos[3];
+        var tables = new darktorch.abyss.Tables.Place[3];
         for (int i = 0; i < 3; i++) {
             h.setBlock(new BlockPos(4 + i, 1, 6), Blocks.OAK_SLAB);
-            tables[i] = h.absolutePos(new BlockPos(4 + i, 2, 6));
+            tables[i] = new darktorch.abyss.Tables.Place(h.absolutePos(new BlockPos(4 + i, 2, 6)), 1);
         }
         register.lost(Companion.ITEM.get());
-        check(h, k.serve(level, tables[0]) && level.getBlockState(tables[0]).is(Companion.BLOCK.get()), "the first table has it");
+        check(h, k.serve(level, tables[0]) && level.getBlockState(tables[0].at()).is(Companion.BLOCK.get()), "the first table has it");
         check(h, register.isOut(Companion.ITEM.get()) && !k.serve(level, tables[1]), "and no other");
-        level.removeBlock(tables[0], false);
+        // Everybody went past it, so it is somewhere else the next time.
+        k.goesAgain(level);
+        check(h, level.getBlockState(tables[0].at()).isAir() && !register.isOut(Companion.ITEM.get()), "left behind, it goes again");
+        k.comesBy(level, net.minecraft.world.phys.Vec3.atCenterOf(tables[0].at()));
+        check(h, level.getBlockState(tables[0].at()).is(Companion.BLOCK.get()), "and its table can have it again");
         k.taken();
-        check(h, !k.serve(level, tables[1]) && level.getBlockState(tables[1]).isAir(), "nor is there one once it's taken");
+        level.removeBlock(tables[0].at(), false);
+        var never = new darktorch.abyss.Tables.Place(tables[2].at(), Integer.MAX_VALUE);
+        darktorch.abyss.Tables.add(level.getChunkAt(never.at()), never);
+        k.comesBy(level, net.minecraft.world.phys.Vec3.atCenterOf(never.at()));
+        check(h, darktorch.abyss.Tables.take(level, net.minecraft.world.phys.Vec3.atCenterOf(never.at()), 1, t -> true).size() == 1, "while it is out, no table is used up");
+        check(h, !k.serve(level, tables[1]) && level.getBlockState(tables[1].at()).isAir(), "nor is there one once it's taken");
         // Worn, and then lost with its relic.
         Eleventh pet = out(h, p);
         ItemStack relic = p.getOffhandItem();

@@ -5,15 +5,11 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import darktorch.DarkTorchMod;
 import darktorch.abyss.Abyss;
 import darktorch.abyss.AbyssBlocks;
-import darktorch.abyss.LongTable;
+import darktorch.abyss.Tables;
 import darktorch.relic.RelicRegister;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -34,29 +30,29 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import org.jspecify.annotations.Nullable;
 
 /**
- * How the Eleventh is found (provisional: where, and how rarely, is still to be chosen). There is one in a world. Until
- * it has been found, it stands on whichever of the long tables on the first floor of the Abyss somebody comes to first,
- * and what is in it can be heard knocking from close by. If it is ever destroyed or lost, it stands on another, and
- * somebody new hatches from it, who can do what the last one could.
+ * How the Eleventh is found. There is one in a world, and until somebody has it, its jar may stand on any table the Abyss
+ * made, on any floor (see Tables). A table is tried once, when somebody first comes by, and mostly there is nothing on it.
+ * What is in the jar can be heard knocking from close by, and that is all that is said about it. A jar everybody went past
+ * is gone again after a while, so that it can turn up elsewhere. If the relic is ever destroyed or lost, tables nobody has
+ * been to may hold it again, and somebody new hatches from it, who can do what the last one could.
  */
 final class Knocking extends SavedData {
-    /** How far off it can be heard, and how near somebody has to be for it to be put there: well before they could see it. */
+    /** How far off it can be heard, and how near somebody has to be for a table to be tried: well before they could see it. */
     static final double CARRIES = 20;
-    private static final double SETS_DOWN = 72;
+    private static final double SETS_DOWN = 72, LEFT_BEHIND = 110;
+    private static final int WAITS = 6000;
 
-    /** Tables it has stood on, or can't stand on any more. */
-    private final Set<Long> used = new HashSet<>();
     /** Where it stands, waiting to be taken. */
-    private @Nullable BlockPos standing;
+    private Tables.@Nullable Place standing;
+    /** When somebody was last near it. */
+    private long passed;
     /** Who was in the relic that was lost, whose skills come back when it is found again. */
     private Companion.@Nullable Vessel lost;
 
     static final Codec<Knocking> CODEC = RecordCodecBuilder.create(i -> i.group(
-            Codec.LONG.listOf().optionalFieldOf("served", List.of()).forGetter(k -> List.copyOf(k.used)),
-            BlockPos.CODEC.optionalFieldOf("standing").forGetter(k -> Optional.ofNullable(k.standing)),
-            Companion.Vessel.CODEC.optionalFieldOf("lost").forGetter(k -> Optional.ofNullable(k.lost))).apply(i, (used, standing, lost) -> {
+            Tables.Place.CODEC.optionalFieldOf("on").forGetter(k -> Optional.ofNullable(k.standing)),
+            Companion.Vessel.CODEC.optionalFieldOf("lost").forGetter(k -> Optional.ofNullable(k.lost))).apply(i, (standing, lost) -> {
         Knocking k = new Knocking();
-        k.used.addAll(used);
         k.standing = standing.orElse(null);
         k.lost = lost.orElse(null);
         return k;
@@ -67,24 +63,19 @@ final class Knocking extends SavedData {
         return server.getDataStorage().computeIfAbsent(TYPE);
     }
 
-    /** Which table each player hears, and when the next knock is due. */
-    private static final class Ear {
-        BlockPos place;
-        long next;
-    }
-
-    private static final Map<UUID, Ear> EARS = new HashMap<>();
+    /** When each player is next to hear something, or to come by a table. */
+    private static final Map<UUID, Long> NEXT = new HashMap<>();
 
     static void register(IEventBus bus) {
         bus.addListener(Knocking::tick);
-        bus.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> EARS.remove(e.getEntity().getUUID()));
-        bus.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> EARS.remove(e.getEntity().getUUID()));
+        bus.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> NEXT.remove(e.getEntity().getUUID()));
+        bus.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> NEXT.remove(e.getEntity().getUUID()));
     }
 
     /** Somebody took the vessel from here, wherever anyone else who hears it may be. */
     static void emptied(ServerLevel level, BlockPos at) {
         Knocking k = of(level.getServer());
-        if (level.dimension() == Abyss.LEVEL && at.equals(k.standing)) k.taken();
+        if (level.dimension() == Abyss.LEVEL && k.standing != null && at.equals(k.standing.at())) k.taken();
     }
 
     void taken() {
@@ -122,48 +113,59 @@ final class Knocking extends SavedData {
 
     private void listen(ServerLevel level, ServerPlayer p) {
         long now = level.getGameTime();
-        Ear ear = EARS.computeIfAbsent(p.getUUID(), id -> new Ear());
-        if (now < ear.next) return;
+        if (now < NEXT.getOrDefault(p.getUUID(), 0L)) return;
+        NEXT.put(p.getUUID(), now + 20);
         Vec3 from = p.getEyePosition();
-        ear.place = from(level, from, ear.place);
-        if (ear.place == null) {
-            ear.next = now + 100;
+        if (standing == null) {
+            comesBy(level, from);
             return;
         }
-        double far = Math.sqrt(Vec3.atCenterOf(ear.place).distanceToSqr(from));
-        if (standing == null && !serve(level, ear.place)) return;
-        ear.next = now + 20;
+        BlockPos at = standing.at();
+        if (level.isLoaded(at) && !level.getBlockState(at).is(Companion.BLOCK.get())) {
+            taken();
+            return;
+        }
+        double far = Math.sqrt(Vec3.atCenterOf(at).distanceToSqr(from));
+        if (far < LEFT_BEHIND || passed == 0 || passed > now) passed = now;
+        else if (now - passed > WAITS) goesAgain(level);
         if (far > CARRIES) return;
         // From every second and a half beside it to every five at the edge of hearing.
-        ear.next = now + 30 + (long) (70 * far / CARRIES);
-        knock(level, p, Vec3.atCenterOf(ear.place), far);
+        NEXT.put(p.getUUID(), now + 30 + (long) (70 * far / CARRIES));
+        knock(level, p, Vec3.atCenterOf(at), far);
     }
 
-    /** Where the knocking comes from for somebody here, or null if there is none to be heard. {@code before} is where it came from the last time. */
-    private @Nullable BlockPos from(ServerLevel level, Vec3 ear, @Nullable BlockPos before) {
-        if (standing != null) {
-            if (level.isLoaded(standing) && !level.getBlockState(standing).is(Companion.BLOCK.get())) taken();
-            else return near(ear, standing) ? standing : null;
-        }
-        if (RelicRegister.of(level).isOut(Companion.ITEM.get())) return null;
-        return before != null && !used.contains(before.asLong()) && near(ear, before) ? before : LongTable.nearest(level, ear, SETS_DOWN, at -> !used.contains(at.asLong()));
+    /** Somebody is here. Every table round them that nobody has been to is tried, unless the jar is somewhere already. */
+    void comesBy(ServerLevel level, Vec3 from) {
+        if (standing != null || RelicRegister.of(level).isOut(Companion.ITEM.get())) return;
+        for (Tables.Place t : Tables.take(level, from, SETS_DOWN, t -> true)) if (level.getRandom().nextInt(Math.max(1, t.oneIn())) == 0 && serve(level, t)) return;
     }
 
-    private static boolean near(Vec3 ear, BlockPos at) {
-        return Vec3.atCenterOf(at).distanceToSqr(ear) < SETS_DOWN * SETS_DOWN;
-    }
-
-    /** Sets it down at this table, if it can stand there and there is still one to be found. */
-    boolean serve(ServerLevel level, BlockPos at) {
-        if (standing != null || !level.isLoaded(at) || !used.add(at.asLong())) return false;
-        setDirty();
-        // A candle or some ash gives way to it. If somebody has built here since, or broken the table, it knocks from another.
+    /** Sets it down on this table, if it can stand there and there is still one to be found. */
+    boolean serve(ServerLevel level, Tables.Place table) {
+        BlockPos at = table.at();
+        if (standing != null || !level.isLoaded(at)) return false;
+        // A candle or some ash gives way to it. If somebody has built here since, or broken the table, it isn't here.
         var there = level.getBlockState(at);
         if (level.getBlockState(at.below()).isAir() || !there.isAir() && !there.is(Blocks.CANDLE) && !there.is(Blocks.FLOWER_POT) && !there.is(AbyssBlocks.PALE_ASH.get())) return false;
         if (!RelicRegister.of(level).claim(Companion.ITEM.get())) return false;
         level.setBlockAndUpdate(at, Companion.BLOCK.get().defaultBlockState());
-        standing = at.immutable();
+        standing = table;
+        passed = level.getGameTime();
+        setDirty();
         return true;
+    }
+
+    /** Everybody went past it. This table may be tried again, like any nobody has been to. */
+    void goesAgain(ServerLevel level) {
+        Tables.Place table = standing;
+        if (table == null) return;
+        // Before the block goes, so that it doesn't count as somebody taking it.
+        taken();
+        var chunk = level.getChunkAt(table.at());
+        if (!level.getBlockState(table.at()).is(Companion.BLOCK.get())) return;
+        level.removeBlock(table.at(), false);
+        Tables.add(chunk, table);
+        RelicRegister.of(level).lost(Companion.ITEM.get());
     }
 
     /** Only they hear it. */
