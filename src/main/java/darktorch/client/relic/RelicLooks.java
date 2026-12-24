@@ -26,13 +26,16 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 /**
  * The small relics worn on the body: one bronze sandal, the Thread round the left wrist, the Graeae's Eye in place of
  * the right one, the Mother's Tear or the Quality of Mercy at the throat, scarabs over the heart,
- * the Talion across from them, and rings on the hands. What sits where armor goes has a second,
+ * the Talion across from them, the Soot Jar at the hip, the Red Death over
+ * the face, the Breastplate of Judgment's plate and stones, and rings on the hands. What sits where armor goes has a second,
  * wider shape for when there's armor under it. The skins are painted by tools/draw_worn_relics.py.
  */
 final class RelicLooks {
     private static final ModelLayerLocation LAYER = new ModelLayerLocation(DarkTorchMod.id("small_relics"), "main");
     /** How far off the skin: clear of the second skin layer, or of armor. */
     private static final float BARE = 0.32f, OVER = 1.12f;
+    /** How far along the belt the Soot Jar hangs, in half pixels. */
+    private static final float JAR_X = 3.6f;
     private static final CubeDeformation NONE = CubeDeformation.NONE;
 
     private final ModelPart root;
@@ -67,6 +70,12 @@ final class RelicLooks {
         mercy(root, "mercy_over", OVER);
         talion(root, "talion", BARE);
         talion(root, "talion_over", OVER);
+        jar(root, "jar", BARE);
+        jar(root, "jar_over", OVER);
+        small(root, "mote", 0, 0, 0, CubeListBuilder.create().texOffs(60, 0).addBox(-0.5f, -0.5f, -0.5f, 1, 1, 1));
+        mask(root, "mask", 0.62f);
+        mask(root, "mask_over", 1.16f);
+        judgment(root);
         for (boolean slim : new boolean[] {false, true}) {
             ring(root, slim ? "ring_right_slim" : "ring_right", slim ? 6 : 8, false);
             ring(root, slim ? "ring_left_slim" : "ring_left", slim ? 6 : 8, true);
@@ -135,6 +144,32 @@ final class RelicLooks {
                 .texOffs(0, 0).addBox(-2, -5, 0, 4, 5, 0)
                 .texOffs(28, 0).addBox(-1.5f, -0.6f, -2.2f, 3, 1, 2)
                 .texOffs(10, 0).addBox(-2.5f, 0, -2.6f, 5, 5, 3), PartPose.offset(-2.4f, 3.6f, -2.1f - off).withScale(0.5f));
+    }
+
+    /** A shell over the front of the head, a ridge of brow and a sunken nose. */
+    private static void mask(PartDefinition root, String name, float off) {
+        root.addOrReplaceChild(name, CubeListBuilder.create()
+                .texOffs(0, 0).addBox(-8, 0, 0, 16, 17, 4, new CubeDeformation(off * 2, 0.3f, off * 2))
+                .texOffs(0, 24).addBox(-6, 3.4f, -0.7f - off * 2, 12, 2, 1)
+                .texOffs(44, 0).addBox(-1, 5.5f, -0.6f - off * 2, 2, 4, 1), PartPose.offset(0, -8, -4).withScale(0.5f));
+    }
+
+    /** The square plate on two gold links, and twelve stones standing out of it in four rows. It lies on the armor it is. */
+    private static void judgment(PartDefinition root) {
+        CubeListBuilder boxes = CubeListBuilder.create().texOffs(0, 0).addBox(-6, 0, 0, 12, 14, 1)
+                .texOffs(30, 0).addBox(-6, -2.4f, 0, 2, 3, 1).texOffs(30, 0).addBox(4, -2.4f, 0, 2, 3, 1);
+        for (int i = 0; i < 12; i++) boxes.texOffs(i % 6 * 8, 18 + i / 6 * 5).addBox(-4 + i % 3 * 3, 2 + i / 3 * 3, -0.6f, 2, 2, 1);
+        root.addOrReplaceChild("judgment", boxes, PartPose.offset(0, 2.4f, -2.5f - OVER).withScale(0.5f));
+    }
+
+    /** A strap round the waist, and the jar on it at the left hip, clear of the arm: belly, neck and stopper. */
+    private static void jar(PartDefinition root, String name, float off) {
+        PartDefinition strap = root.addOrReplaceChild(name, CubeListBuilder.create()
+                .texOffs(0, 14).addBox(-8, 0, -4, 16, 2, 8, new CubeDeformation(off * 2 + 0.1f, 0, off * 2 + 0.1f)), PartPose.offset(0, 9.6f, 0).withScale(0.5f));
+        strap.addOrReplaceChild("jar", CubeListBuilder.create()
+                .texOffs(0, 0).addBox(-3.5f, 0, -3, 7, 7, 6)
+                .texOffs(28, 0).addBox(-2, -1, -2, 4, 1, 4)
+                .texOffs(46, 0).addBox(-1.5f, -2.6f, -1.5f, 3, 2, 3), PartPose.offsetAndRotation(JAR_X, 1.6f, -6.6f - off * 2, 0, 0, 0.1f));
     }
 
     /** A copper band round the right wrist, painted on a sleeve, and three studs along its outer side. */
@@ -213,6 +248,32 @@ final class RelicLooks {
 
     void talion(PoseStack pose, SubmitNodeCollector out, HumanoidModel<?> model, HumanoidRenderState s, int light) {
         on(pose, out, model.body, over("talion", s.chestEquipment, EquipmentSlot.CHEST), "talion", light, s);
+    }
+
+    void mask(PoseStack pose, SubmitNodeCollector out, HumanoidModel<?> model, HumanoidRenderState s, int light) {
+        on(pose, out, model.head, over("mask", s.headEquipment, EquipmentSlot.HEAD), "red_death", light, s);
+    }
+
+    void judgment(PoseStack pose, SubmitNodeCollector out, HumanoidModel<?> model, HumanoidRenderState s, int light) {
+        on(pose, out, model.body, "judgment", "breastplate_of_judgment", light, s);
+    }
+
+    /** A thread of soot is always going up from the stopper, and is gone below the heart. */
+    void jar(PoseStack pose, SubmitNodeCollector out, HumanoidModel<?> model, HumanoidRenderState s, int light) {
+        String shape = over("jar", s.legsEquipment, EquipmentSlot.LEGS);
+        on(pose, out, model.body, shape, "soot_jar", light, s);
+        float off = shape.equals("jar") ? BARE : OVER;
+        pose.pushPose();
+        model.body.translateAndRotate(pose);
+        for (int i = 0; i < 7; i++) {
+            float up = Mth.frac(s.ageInTicks / 50 + i / 7f), size = (1 - up) * 1.1f + 0.35f;
+            pose.pushPose();
+            pose.translate((JAR_X / 2 + Mth.sin(up * 7 + s.ageInTicks * 0.05f) * up * 0.8f) / 16, (9 - up * 3.6f) / 16, (-3.3f - off - up * 0.5f) / 16);
+            pose.scale(size, size, size);
+            draw(pose, out, "mote", texture("soot_jar"), light, s);
+            pose.popPose();
+        }
+        pose.popPose();
     }
 
     /** With a stud alight for each of the {@code sparks} it holds. */

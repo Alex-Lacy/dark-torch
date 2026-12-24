@@ -1,6 +1,22 @@
 {
  "model": {
-  "type": "minecraft:model",
-  "model": "darktorch:block/relic/kept_heart"
+  "type": "minecraft:select",
+  "property": "minecraft:display_context",
+  "cases": [
+   {
+    "when": [
+     "gui",
+     "fixed"
+    ],
+    "model": {
+     "type": "minecraft:model",
+     "model": "darktorch:item/relic/kept_heart"
+    }
+   }
+  ],
+  "fallback": {
+   "type": "minecraft:model",
+   "model": "darktorch:block/relic/kept_heart"
+  }
  }
 }

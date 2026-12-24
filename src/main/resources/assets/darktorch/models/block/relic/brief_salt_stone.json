@@ -1,6 +1,6 @@
 {
  "parent": "minecraft:block/cube_all",
  "textures": {
-  "all": "minecraft:block/calcite"
+  "all": "darktorch:block/relic/brief_salt_stone"
  }
 }

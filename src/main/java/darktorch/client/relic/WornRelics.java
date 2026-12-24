@@ -33,7 +33,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent;
 
-/** Relics on the body, for everyone to see: the Hollow Crown, the Mourner's Veil, the Sandal, the Thread, the Graeae's Eye, the Tear, the scarabs, halos and wings, and the eyes the Blind Eye grows. */
+/** Relics on the body, for everyone to see: the Hollow Crown, the Mourner's Veil, the Sandal, the Thread, the Graeae's Eye, the Tear, the scarabs, the Soot Jar, the Red Death, the Breastplate of Judgment, halos and wings, and the eyes the Blind Eye grows. */
 public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidModel<S>> extends RenderLayer<S, M> {
     private static final ModelLayerLocation CROWN = new ModelLayerLocation(DarkTorchMod.id("hollow_crown"), "main"), VEIL = new ModelLayerLocation(DarkTorchMod.id("mourners_veil"), "main");
     private static final ContextKey<List<Item>> WORN = new ContextKey<>(DarkTorchMod.id("worn_relics"));
@@ -132,6 +132,9 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
         if (worn.contains(Relics.MOTHERS_TEAR.get())) looks.tear(pose, collector, model, s, light);
         if (worn.contains(Relics.QUALITY_OF_MERCY.get())) looks.mercy(pose, collector, model, s, light);
         if (worn.contains(Relics.TALION.get())) looks.talion(pose, collector, model, s, light);
+        if (worn.contains(Relics.RED_DEATH.get())) looks.mask(pose, collector, model, s, light);
+        if (s.chestEquipment.is(Relics.BREASTPLATE_OF_JUDGMENT.get())) looks.judgment(pose, collector, model, s, light);
+        if (worn.contains(Relics.SOOT_JAR.get())) looks.jar(pose, collector, model, s, light);
         if (worn.contains(Relics.THUNDER_BAND.get())) looks.thunder(pose, collector, model, s, light, s.getRenderDataOrDefault(SPARKS, 0));
         boolean second = false;
         for (Item i : worn) {

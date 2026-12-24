@@ -619,3 +619,189 @@ def keraunos():
 
 
 keraunos()
+
+
+def outlined(name, cells, dark):
+    """A picture from a dictionary of pixels, with an outline round it wherever there's room. {@code dark} gives the outline's colour from its neighbour's."""
+    im = Image.new('RGBA', (16, 16))
+    for (x, y), c in cells.items():
+        for at in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if at not in cells and 0 <= at[0] < 16 and 0 <= at[1] < 16 and im.getpixel(at)[3] == 0:
+                im.putpixel(at, (*bytes.fromhex(dark(c)), 255))
+    for at, c in cells.items():
+        im.putpixel(at, (*bytes.fromhex(c), 255))
+    im.save(OUTPUT / (name + '.png'))
+
+
+# Clarent: a sword of ceremony, gilt at the guard. Asleep the blade is dull; stirring, a line runs down it; awake, the line burns.
+def clarent():
+    gold, grip = ('ffe28c', 'e0a93a', 'a86f1f'), ('8a2430', '5c1420')
+    for name, light, shade, line, far in (('clarent', 'c9c8c4', '94959c', 'b0b0b2', 'b0b0b2'), ('clarent_stirring', 'e2dfd6', 'a4a3a8', 'b8404a', 'c4bdba'), ('clarent_awake', 'fffaf0', 'd8c8c4', 'ff3a3a', 'ffb0a0')):
+        cells = {}
+        for i in range(10):
+            x, y = 5 + i, 10 - i
+            cells[x, y] = line if i < 6 else far if i < 8 else light
+            if i < 9:
+                cells[x, y - 1], cells[x + 1, y] = light, shade
+        cells |= {(2, 7): gold[0], (3, 8): gold[0], (4, 9): gold[1], (4, 10): gold[0], (5, 11): gold[1], (6, 11): gold[1], (7, 12): gold[1], (8, 13): gold[2], (2, 6): gold[1], (9, 13): gold[2]}
+        cells |= {(3, 12): grip[0], (4, 11): grip[0], (3, 11): grip[1], (4, 12): grip[1], (1, 14): gold[1], (2, 13): gold[0], (1, 13): gold[0], (2, 14): gold[2]}
+        outlined(name, cells, lambda c: '4a2408' if c in gold else '2e0a12' if c in grip else '6e1a26' if name == 'clarent_awake' else '3a3c4c')
+
+
+# The Spear That Stirred the Sea: a sea-green shaft wound with pearl, a leaf of pearl for its point, and the drop that never stops falling.
+def spear():
+    sea, pearl = ('8fe0c8', '3f9f8c', '236a66'), ('ffffff', 'dff2ee', 'a8c8d0')
+    cells = {}
+    for i in range(10):
+        x, y = 1 + i, 14 - i
+        cells[x, y] = pearl[1] if i in (2, 5, 8) else sea[0] if i % 3 == 1 else sea[1]
+    cells |= {(8, 6): 'f2c65c', (9, 7): 'c98f35', (10, 5): 'e85a6a', (9, 6): 'f2c65c'}
+    for x, y, c in ((11, 4, 1), (12, 3, 0), (13, 2, 0), (14, 1, 0), (10, 4, 0), (11, 3, 0), (12, 2, 0), (11, 5, 2), (12, 4, 2), (13, 3, 2), (10, 3, 1), (12, 5, 2)):
+        cells[x, y] = pearl[c]
+    outlined('spear_that_stirred_the_sea', cells, lambda c: '4a2408' if c in ('f2c65c', 'c98f35') else '3d5c74' if c in pearl else '103a40')
+    im = Image.open(OUTPUT / 'spear_that_stirred_the_sea.png')
+    for at, c in {(14, 6): '6cd0f0', (14, 7): '2f8fc0', (13, 7): 'c8f4ff', (13, 8): '2f8fc0', (14, 8): '1f5f94'}.items():
+        im.putpixel(at, (*bytes.fromhex(c), 255))
+    im.save(OUTPUT / 'spear_that_stirred_the_sea.png')
+
+
+clarent()
+spear()
+
+sprite("gauntlet_thrown", "1a1c26 3a4152 5d6880 8b98ae bcc8d6 eef4f8 14100e 4a1c10 c2481c ffae3c 8a5a1c e0a93a", """
+....000.00
+...0430430.0
+..00420430430
+.0430420420420
+.0420430430430
+.0430410410410
+.0420333333320
+..034336667310
+000332678876210
+0430326799862100
+0342326788762100
+.0332332667321
+..0033322222100
+...0babababab0
+...03444333210
+....000000000
+""")
+
+
+# The Soot Jar: clay, black to the shoulder with old soot, a stopper, and a thread of soot always rising from it.
+def soot_jar():
+    clay, soot, cells = ('5e2a18', '8a4426', 'b0623a', 'd68c5e'), ('0d0b0e', '1c191f', '302b34', '4a434e'), {}
+    rows = {6: (5, 11), 7: (4, 12), 8: (3, 13), 9: (2, 14), 10: (2, 14), 11: (2, 14), 12: (3, 13), 13: (3, 13), 14: (5, 11)}
+    low = [10, 10, 11, 11, 10, 10, 11, 12, 12, 11, 10, 10, 11, 11, 10, 10]
+    for y, (a, b) in rows.items():
+        for x in range(a, b):
+            k = 3 if x - a in (1, 2) and y < 12 else 2 if x < 7 else 1 if x < b - 2 else 0
+            cells[x, y] = (soot if y < low[x] else clay)[k]
+    cells |= {(x, 5): c for x, c in zip(range(6, 10), ('4a434e', '302b34', '1c191f', '0d0b0e'))}
+    cells |= {(x, y): c for y in (3, 4) for x, c in zip(range(6, 10), ('b08a58', 'a07a4a', '7a5a38', '5c4228'))}
+    outlined('soot_jar', cells, lambda c: '2c1208' if c in clay else '060508')
+    im = Image.open(OUTPUT / 'soot_jar.png')
+    for x, y in ((8, 1), (9, 0), (9, 1), (10, 0)):
+        im.putpixel((x, y), (*bytes.fromhex('1c191f' if x < 10 else '302b34'), 255))
+    im.save(OUTPUT / 'soot_jar.png')
+
+
+soot_jar()
+
+# Pareidolia: a smooth grey stone. Two pits and a crack, and it could be nothing at all.
+def pareidolia():
+    grey, cells = ('54565c', '6f7277', '8b8e92', 'a7a9aa', 'c2c3bf'), {}
+    for y in range(16):
+        for x in range(16):
+            u, v = (x - 7.6 + (y - 8) * 0.12) / 6.3, (y - 8.2) / 5.4
+            r = u * u + v * v
+            if r < 1:
+                cells[x, y] = grey[max(0, min(4, round(2.4 - 1.5 * u - 1.7 * v - 0.9 * r)))]
+    for at in ((4, 6), (4, 7), (5, 7), (10, 6), (10, 7), (9, 6)):
+        cells[at] = '26272c'
+    for at in ((5, 6), (9, 7)):
+        cells[at] = '46484e'
+    for at in ((5, 11), (6, 10), (7, 10), (8, 11), (9, 10), (10, 10)):
+        cells[at] = '35373c'
+    outlined('pareidolia', cells, lambda c: '2c2e33')
+
+
+# The Kept Heart: a fist of red in a cage of black iron on four short legs.
+def kept_heart():
+    heart = """
+.67..56.
+68765665
+67766655
+67666554
+.6665554
+..66554.
+...554..
+....4...
+""".strip().splitlines()
+    red, iron = {'4': '4a0810', '5': '7c101e', '6': 'b81e2c', '7': 'e8444a', '8': 'ffa08c'}, ('16151c', '34323e', '5a5866', '8c8a9a')
+    im = Image.new('RGBA', (16, 16))
+    def put(x, y, c):
+        im.putpixel((x, y), (*bytes.fromhex(c), 255))
+    for x in range(1, 15):
+        for y, c in ((1, 0), (2, 3 if x < 8 else 2), (3, 1), (12, 2), (13, 1), (14, 0)):
+            if 1 < x < 14 or y in (2, 3, 12, 13):
+                put(x, y, iron[0] if x in (1, 14) else iron[c])
+    for x in (2, 3, 12, 13):
+        put(x, 14, iron[1 if x in (2, 12) else 0]), put(x, 15, iron[0])
+    for x in range(4, 12):
+        im.putpixel((x, 14), (0, 0, 0, 0))
+    for y, row in enumerate(heart):
+        for x, k in enumerate(row):
+            if k != '.':
+                put(4 + x, 4 + y, red[k])
+    for y in range(4, 12):
+        for x, c in ((1, 0), (2, 3), (3, 0), (12, 0), (13, 2), (14, 0)):
+            put(x, y, iron[c])
+    # The chains it hangs by.
+    for x, y in ((4, 4), (5, 5), (11, 4), (10, 5), (4, 11), (5, 10), (11, 11), (10, 10)):
+        if im.getpixel((x, y))[3] == 0:
+            put(x, y, iron[2])
+    # The bars are wet.
+    for x, y in ((2, 9), (2, 10), (13, 7), (13, 8), (10, 12), (10, 13)):
+        put(x, y, red['5' if y % 2 else '6'])
+    im.save(OUTPUT / 'kept_heart.png')
+
+
+pareidolia()
+kept_heart()
+
+
+# The Breastplate of Judgment: a square of gold on two chains, and the twelve stones of Exodus in four rows.
+STONES = 'c8402c f0c040 3cb878 1f8f4c 2f58c8 e8f4ff f08a3a a89078 9450d0 4cc8c0 2a2838 6a9a4a'.split()
+
+
+def breastplate():
+    gold = ('6b4312', 'b87a24', 'e8b444', 'ffe690')
+    cells = {(x, y): gold[3 if y == 3 or x == 2 else 1 if y == 15 or x == 13 else 2] for y in range(3, 16) for x in range(2, 14)}
+    for i, stone in enumerate(STONES):
+        x, y = 4 + i % 3 * 3, 4 + i // 3 * 3
+        r, g, b = bytes.fromhex(stone)
+        for dx, dy, k in ((0, 0, 1.35), (1, 0, 1), (0, 1, 0.9), (1, 1, 0.62)):
+            cells[x + dx, y + dy] = '%02x%02x%02x' % tuple(min(255, int(c * k + (20 if k > 1 else 0))) for c in (r, g, b))
+    cells |= {(3, 0): gold[3], (3, 1): gold[1], (3, 2): gold[2], (12, 0): gold[2], (12, 1): gold[1], (12, 2): gold[1]}
+    outlined('breastplate_of_judgment', cells, lambda c: '3c2208')
+
+
+# The Red Death: the face of a stiffened corpse, and the brow besprinkled with scarlet.
+def red_death():
+    bone, cells = ('5c564c', '8a8272', 'b4ab96', 'd6cdb6', 'eee7d4'), {}
+    wide = {1: 4, 2: 5, 3: 6, 4: 6, 5: 6, 6: 6, 7: 6, 8: 6, 9: 5, 10: 5, 11: 5, 12: 4, 13: 4, 14: 3}
+    for y, w in wide.items():
+        for x in range(8 - w, 8 + w):
+            cells[x, y] = bone[max(0, min(4, round(3.9 - (x - 3) * 0.24 - y * 0.08 - (abs(x - 7.5) > w - 1.2) * 0.8)))]
+    for x, y in ((3, 6), (4, 6), (5, 6), (3, 7), (4, 7), (5, 7), (4, 8), (10, 6), (11, 6), (12, 6), (10, 7), (11, 7), (12, 7), (11, 8), (7, 10), (8, 10), (6, 12), (7, 12), (8, 12), (9, 12), (7, 13), (8, 13)):
+        cells[x, y] = '17100f'
+    for x, y in ((3, 5), (4, 5), (12, 5), (11, 5), (4, 10), (4, 11), (11, 10), (11, 11), (6, 11), (9, 11)):
+        cells[x, y] = bone[0 if x > 7 else 1]
+    for x, y, c in ((5, 2, 1), (6, 2, 0), (7, 3, 1), (6, 3, 1), (9, 1, 1), (10, 2, 0), (10, 3, 0), (3, 4, 0), (8, 4, 1), (10, 4, 1), (5, 8, 0), (5, 9, 1), (5, 10, 0), (12, 8, 1), (12, 9, 0), (9, 13, 0), (6, 14, 0)):
+        cells[x, y] = ('8c0f18', 'd4202a')[c]
+    outlined('red_death', cells, lambda c: '2a0c0e')
+
+
+breastplate()
+red_death()

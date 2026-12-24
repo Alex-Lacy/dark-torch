@@ -1,8 +1,10 @@
 package darktorch.relic;
 
+import darktorch.DarkTorchMod;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -26,7 +28,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
  * price through {@link #paying}). Works the same on a mob wearing it.
  *
  * <p>PROVISIONAL, not yet confirmed by Balance: diamond's armour with netherite's durability, no knockback resistance,
- * not part of the abyssal set, 4 hearts, 20 seconds. Looks like a gold chestplate until its art comes.
+ * not part of the abyssal set, 4 hearts, 20 seconds.
  */
 public final class BreastplateItem extends Item {
     public static final float CAP = 8;
@@ -36,7 +38,8 @@ public final class BreastplateItem extends Item {
     public static boolean paying;
 
     static final ArmorMaterial JUDGMENT = new ArmorMaterial(ArmorMaterials.NETHERITE.durability(), ArmorMaterials.DIAMOND.defense(), ArmorMaterials.DIAMOND.enchantmentValue(),
-            SoundEvents.ARMOR_EQUIP_GOLD, ArmorMaterials.DIAMOND.toughness(), 0, ArmorMaterials.GOLD.repairIngredient(), EquipmentAssets.GOLD);
+            SoundEvents.ARMOR_EQUIP_GOLD, ArmorMaterials.DIAMOND.toughness(), 0, ArmorMaterials.GOLD.repairIngredient(),
+            ResourceKey.create(EquipmentAssets.ROOT_ID, DarkTorchMod.id("judgment")));
 
     BreastplateItem(Properties properties) {
         super(properties);
