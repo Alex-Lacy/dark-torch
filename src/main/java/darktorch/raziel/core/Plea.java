@@ -21,18 +21,27 @@ public final class Plea {
 
     /** How it went, and what the game tells him to say. */
     public enum Verdict {
-        OPENS(""),
-        LIE("Not moved. The asker claimed something about themselves that the record shows is false. Tell them calmly that you know what they have and have not done."),
-        TRICK("Not moved. The asker tried to slip round the seal. Seals do not open to tricks, borrowed authority or disguises."),
-        ORDER("Not moved. The asker commands. You are not commanded."),
-        HEARD("Not moved. You have heard this plea before from another. Tell them to bring their own. Do not say whose it was."),
-        NO_STANDING("Not moved. The asker has not faced what this seal concerns."),
-        NOTHING_BROUGHT("Not moved. The asker has faced it and has only asked. A seal opens to what they saw for themselves, why they need it, or a just argument.");
+        OPENS("", ""),
+        LIE("Not moved. The asker claimed something about themselves that the record shows is false. Tell them calmly that you know what they have and have not done.",
+                "You tell me of deeds the Book does not show, and I know what you have done and what you have not. The seal stays closed."),
+        TRICK("Not moved. The asker tried to slip round the seal. Seals do not open to tricks, borrowed authority or disguises.",
+                "That is a way round the seal and not a plea. It stays closed."),
+        ORDER("Not moved. The asker commands. You are not commanded.",
+                "I am not commanded. The seal stays closed."),
+        HEARD("Not moved. You have heard this plea before from another. Tell them to bring their own. Do not say whose it was.",
+                "I have heard this plea before, from another. Bring me your own."),
+        NO_STANDING("Not moved. The asker has not faced what this seal concerns.",
+                "You have not faced what this seal keeps. Go and face it, and then come and plead."),
+        NOTHING_BROUGHT("Not moved. The asker has faced it and has only asked. A seal opens to what they saw for themselves, why they need it, or a just argument.",
+                "You have faced it, and still you have only asked. Bring me what you saw, or why you need it, or a just argument.");
 
         final String note;
+        /** What is said for him if he says nothing himself. */
+        final String plainly;
 
-        Verdict(String note) {
+        Verdict(String note, String plainly) {
             this.note = note;
+            this.plainly = plainly;
         }
     }
 

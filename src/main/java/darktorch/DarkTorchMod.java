@@ -45,6 +45,7 @@ public class DarkTorchMod {
         darktorch.endgame.SoilHarvest.register(NeoForge.EVENT_BUS);
         darktorch.gametest.DarkTorchGameTests.register(modBus);
         darktorch.raziel.Raziel.register(modBus, container);
+        darktorch.claude.ClaudeCommand.register(container); // after everything that uses Claude
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {

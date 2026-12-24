@@ -21,7 +21,7 @@ the wiki. Searching happens in darktorch.raziel.core.Book.
 import fnmatch, json, os, pathlib, re, sys
 
 # Not in the Book: tests, and the Book's own workings (he is never given his own instructions, limits or costs).
-SKIP_CODE = re.compile(r"/(gametest|raziel|sweep)/|(GameTests|SelfTest)\.java$")
+SKIP_CODE = re.compile(r"/(gametest|raziel|claude|sweep)/|(GameTests|SelfTest)\.java$")
 MAX_TEXT = 2600                       # the longest passage, in characters
 CODE_LINES = 30
 
@@ -171,7 +171,7 @@ def attribute_cards(sources):
             registered = re.search(r"\b" + m.group(1) + r" *=[^;\"]*\"(\w+)\"", body)
             name = (registered or m).group(1).replace("_", " ").title()
             base = re.search(r"(\w+)\.create\w*Attributes\(", m.group(2))
-            yield (rel, name, [f"The attributes the game registers for {name} (its health, armour and the like; armour reduces every blow that lands):"]
+            yield (rel, name, [f"The attributes the game registers for {name} (its health, armour and the like; its armour reduces every blow that lands on it, and none that it deals):"]
                    + [f"  {k} = {v}" for k, v in found.items()] + ([f"  anything not listed is as for {base.group(1)}"] if base else []),
                    [None] + [f"entity darktorch:{(registered or m).group(1).lower()} {k.replace(' ', '_')}" for k in found])
 

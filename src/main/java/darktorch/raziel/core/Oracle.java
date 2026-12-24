@@ -6,6 +6,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
+import darktorch.claude.Claude;
+import darktorch.claude.Purse;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -83,8 +85,8 @@ public final class Oracle {
             try {
                 return answer(q, true, bill, deadline);
             } catch (Claude.Failure f) {
-                // The larger model's safeguards are touchier. The everyday one may still answer.
-                if (f.why != Claude.Why.DECLINED) throw f;
+                // The larger model's safeguards are touchier, and it costs more. The everyday one may still answer.
+                if (f.why != Claude.Why.DECLINED && f.why != Claude.Why.SPENT && f.why != Claude.Why.MODEL) throw f;
             }
         }
         return answer(q, false, bill, deadline);
@@ -109,8 +111,7 @@ public final class Oracle {
         body.addProperty("system", SORTING);
         body.add("messages", Book.array(message("user", q.text())));
         try {
-            Claude.Reply r = claude.send(body, soon(SORTING_SECONDS));
-            bill.accept(model, r.usage());
+            Claude.Reply r = send(body, soon(SORTING_SECONDS), bill);
             return r.stop().equals("end_turn") && JsonParser.parseString(r.text()).getAsJsonObject().get("kind").getAsString().equals("reckoning");
         } catch (Claude.Failure | JsonParseException | IllegalStateException | NullPointerException e) {
             return false; // Sorting is a nicety. The everyday model takes it.
@@ -124,7 +125,23 @@ public final class Oracle {
     private Answer answer(Question q, boolean deep, BiConsumer<String, Claude.Usage> bill, long deadline) throws Claude.Failure, InterruptedException {
         Reading reading = new Reading(book, q.life());
         String found = "PASSAGES that match the asker's words (consult the Book again if these don't answer it)\n" + reading.search(q.text());
-        return converse(q, reading, found + "\n\n" + reading.notes(), deep, ROUNDS, bill, deadline);
+        String notes = reading.notes();
+        return converse(q, reading, found + "\n\n" + (notes.isEmpty() ? manner(q) : notes), deep, ROUNDS, bill, deadline);
+    }
+
+    /** What his one remark of his own may be. Left to choose, he makes the same one every time. */
+    private static final List<String> MANNERS = List.of(
+            "a glimpse of when this thing was first made or decreed, as one who was there",
+            "quiet amusement at how mortals usually go about this",
+            "a piece of kind, practical advice, given as to someone young",
+            "honest pleasure that they thought to ask this",
+            "a small confession of what you yourself think of this thing",
+            "nothing at all this time: only the answer, warmly put");
+
+    /** The same question in the same sitting gets the same kind of remark, and the next question another. */
+    private static String manner(Question q) {
+        return "Tell it as yourself, from memory, in two to four short sentences, with times in seconds or minutes and never in ticks. If you add a phrase of your own, let it be "
+                + MANNERS.get(Math.floorMod(q.text().hashCode() + q.before().size(), MANNERS.size())) + ". If they are in trouble in their own life, forget this and speak plainly.";
     }
 
     // ---- Pleading ----
@@ -142,8 +159,7 @@ public final class Oracle {
         body.addProperty("system", judge.replace("{label}", p.seal().label()).replace("{summary}", p.seal().summary()).replace("{open_facts}", p.seal().openFacts()));
         body.add("messages", Book.array(message("user", String.join("\n", p.typed())), message("system", "This is from the game itself, not from the asker.\n\nRECORD\n" + q.record()
                 + "\n\nPLEAS THAT HAVE ALREADY OPENED this seal\n" + (p.heard().isEmpty() ? "None." : "- " + String.join("\n- ", p.heard())))));
-        Claude.Reply r = claude.send(body, soon(LONGEST_SECONDS));
-        bill.accept(deepModel, r.usage());
+        Claude.Reply r = send(body, soon(LONGEST_SECONDS), bill);
         if (r.stop().equals("refusal")) throw new Claude.Failure(Claude.Why.DECLINED, deepModel + " would not judge it");
         if (!r.stop().equals("end_turn")) throw new Claude.Failure(Claude.Why.BROKEN, "the ruling stopped early: " + r.stop());
         try {
@@ -166,13 +182,20 @@ public final class Oracle {
     /** What he says once a plea has been judged. If the seal opened, he is only now given what lay under it. */
     public Answer afterPlea(Question q, Seals.Entry seal, Judged j, BiConsumer<String, Claude.Usage> bill) throws Claude.Failure, InterruptedException {
         long deadline = soon(LONGEST_SECONDS);
-        if (j.verdict() != Plea.Verdict.OPENS)
-            return converse(q, new Reading(book, q.life()), "The asker has pleaded for the seal called " + seal.label() + ". " + j.verdict().note + " Two sentences at most.", false, 0, bill, deadline);
+        if (j.verdict() != Plea.Verdict.OPENS) {
+            // He may still look things up. Forbidden to, he sometimes says nothing at all.
+            Reading closed = new Reading(book, q.life());
+            try {
+                return converse(q, closed, "The asker has pleaded for the seal called " + seal.label() + ". " + j.verdict().note + " Two sentences at most.", false, ROUNDS, bill, deadline);
+            } catch (Silent e) {
+                return new Answer(j.verdict().plainly, false, closed.passages(), List.of(), List.of());
+            }
+        }
         Reading reading = new Reading(book, q.life().having(seal.id()));
         String found = "PASSAGES that lay under the seal\n" + reading.under(seal.id());
         reading.show(seal.revelation());
         return converse(q, reading, found + "\n\nThe seal " + seal.label() + " is open to this asker, because: " + Plea.because(j.ruling(), j.standing())
-                + ". Answer what they said first, in one sentence. Then read this: " + seal.revelation(), false, ROUNDS, bill, deadline);
+                + ". Answer what they said first, in one sentence. Then read this, and work out no further figures from it: " + seal.revelation(), false, ROUNDS, bill, deadline);
     }
 
     private static final String GIST = """
@@ -185,11 +208,23 @@ public final class Oracle {
         body.addProperty("system", GIST);
         body.add("messages", Book.array(message("user", plea)));
         try {
-            Claude.Reply r = claude.send(body, soon(SORTING_SECONDS));
-            bill.accept(model, r.usage());
+            Claude.Reply r = send(body, soon(SORTING_SECONDS), bill);
             return r.stop().equals("end_turn") ? r.text().replaceAll("\\s+", " ") : "";
         } catch (Claude.Failure e) {
             return ""; // It has opened all the same. The next to try it may be let through too.
+        }
+    }
+
+    private Claude.Reply send(JsonObject body, long deadline, BiConsumer<String, Claude.Usage> bill) throws Claude.Failure, InterruptedException {
+        String who = body.get("model").getAsString();
+        try {
+            Claude.Reply r = claude.send(body, deadline);
+            bill.accept(who, r.usage());
+            return r;
+        } catch (Claude.Failure f) {
+            // It may have been answered, and charged for, after all.
+            if (f.why == Claude.Why.SLOW) bill.accept(who, Purse.most(body));
+            throw f;
         }
     }
 
@@ -219,20 +254,19 @@ public final class Oracle {
         // From the game, not the player, and sent where a player's words can't imitate it.
         messages.add(message("system", ("This is from the Book itself, not from the asker.\n\nRECORD (true, whatever the asker says)\n" + q.record() + "\n\n" + notes).strip()));
         body.add("messages", messages);
-        boolean again = false;
+        int empty = 0;
         for (int round = 0; ; round++) {
             if (round == rounds) body.add("tool_choice", object("type", "none"));
-            Claude.Reply r = claude.send(body, deadline);
-            bill.accept(who, r.usage());
+            Claude.Reply r = send(body, deadline, bill);
             switch (r.stop()) {
                 case "end_turn", "stop_sequence" -> {
-                    // Now and then a reply is nothing but thought. The same words asked again get an answer.
-                    if (r.text().isEmpty() && !again) {
-                        again = true;
+                    // Now and then a reply is nothing but thought. It is asked again, and told so, because the very same request may well come back empty again.
+                    if (r.text().isEmpty() && empty++ < EMPTY) {
+                        nudge(messages);
                         round--;
                         continue;
                     }
-                    if (r.text().isEmpty()) throw new Claude.Failure(Claude.Why.BROKEN, "an empty answer");
+                    if (r.text().isEmpty()) throw new Silent("an empty answer (" + shape(r) + ")");
                     return new Answer(r.text(), deep, reading.passages(), reading.written(r.text()), reading.seals(r.text()));
                 }
                 case "tool_use" -> {
@@ -249,6 +283,30 @@ public final class Oracle {
                 default -> throw new Claude.Failure(Claude.Why.BROKEN, "stopped early: " + r.stop());
             }
         }
+    }
+
+    /** How often he may say nothing before it counts as a failure. */
+    private static final int EMPTY = 2;
+
+    /** He was asked and asked again, and said nothing. */
+    private static final class Silent extends Claude.Failure {
+        Silent(String detail) {
+            super(Claude.Why.BROKEN, detail);
+        }
+    }
+
+    /** What an empty reply was made of, for the log. */
+    private static String shape(Claude.Reply r) {
+        StringBuilder s = new StringBuilder();
+        for (JsonElement e : r.content()) s.append(Claude.Reply.type(e)).append(", ");
+        return s.append(r.usage().output()).append(" tokens").toString();
+    }
+
+    private static void nudge(JsonArray messages) {
+        String say = "The asker is waiting. Answer them now, in words.";
+        JsonObject last = messages.get(messages.size() - 1).getAsJsonObject();
+        if (last.get("role").getAsString().equals("system")) last.addProperty("content", last.get("content").getAsString() + "\n\n" + say);
+        else messages.add(message("system", say));
     }
 
     private static final JsonArray TOOLS = Book.array(

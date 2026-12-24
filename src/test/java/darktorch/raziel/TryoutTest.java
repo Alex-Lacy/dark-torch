@@ -8,7 +8,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import darktorch.gametest.FakeClaude;
 import darktorch.raziel.core.Book;
-import darktorch.raziel.core.Claude;
+import darktorch.claude.Claude;
 import darktorch.raziel.core.Doubt;
 import darktorch.raziel.core.Oracle;
 import darktorch.raziel.core.Reckoner;

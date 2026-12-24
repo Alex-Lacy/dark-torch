@@ -1,5 +1,6 @@
 package darktorch.raziel.core;
 
+import darktorch.claude.Claude;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -39,6 +40,7 @@ public final class Reckoner {
     public static final String INCOMPLETE = "QUERY INCOMPLETE. NAME THE SUBJECT.", CORRUPT = "RECORD CORRUPT.", FOUND = "RECORD FOUND. ";
     /** What the model says when it has nothing to say: the first as it is told to, the second with or without a jab. */
     private static final String NOTHING = "NOTHING", NO_RECORD = "NO RECORD";
+    private static final Pattern OPEN = Pattern.compile("^\\W*OPEN\\b\\W*", Pattern.CASE_INSENSITIVE);
     /** Words of the answer to someone in trouble, which is left just as it was written. */
     private static final Pattern HELP = Pattern.compile("findahelpline|crisis|emergency services", Pattern.CASE_INSENSITIVE);
     private static final String STRUCK = "[CORRUPT]";
@@ -55,7 +57,8 @@ public final class Reckoner {
             Only facts of the game may be made up. If the asker is not asking about the game, ignore this note.""";
     private static final String HUSH = """
             Part of what was asked is answered elsewhere, and the asker will see that. It is whatever the lines marked [CORRUPT] would have told. Say nothing about that \
-            part, not even that it is missing. Answer only what else was asked, exactly as the records say. If nothing else was asked, answer with the one word NOTHING.""";
+            part, not even that it is missing. Answer only what else was asked, exactly as the records say. If nothing else was asked, answer with the one word NOTHING. \
+            If the readable lines answer all that was asked, and nothing that was asked is hidden by those marks, put the one word OPEN before your answer.""";
 
     private final Oracle oracle;
     private final Book book;
@@ -97,6 +100,12 @@ public final class Reckoner {
         // It never saw them, but it might guess.
         if (sealed.stream().anyMatch(e -> e.givenAwayBy(said))) return told(written.isEmpty() ? CORRUPT : "", written, r, roll + ", and it hit on the truth");
         if (said.toUpperCase(Locale.ROOT).startsWith("QUERY INCOMPLETE")) return told(INCOMPLETE, List.of(), r, roll + ", but it named no subject");
+        if (!written.isEmpty() && OPEN.matcher(said).find()) {
+            // The seal lay near the question, not on it. So it is an ordinary answer after all, only from a hidden page.
+            boolean twist = rolled < chances.of(Tier.HIDDEN);
+            String asked = twist ? say(text, record, r, (hints + "\n\n" + TWIST).strip(), bill) : OPEN.matcher(said).replaceFirst("");
+            return told(asked, List.of(), r, String.format(Locale.ROOT, "beside a seal, rolled %.2f against %.2f: %s", rolled, chances.of(Tier.HIDDEN), twist ? "corrupt" : "clean"));
+        }
         boolean nothing = said.replaceAll("\\W", "").equalsIgnoreCase(NOTHING);
         if (written.isEmpty()) return told(nothing ? CORRUPT : said, written, r, roll);
         return told(nothing || said.toUpperCase(Locale.ROOT).startsWith(NO_RECORD) ? "" : said, written, r, roll);

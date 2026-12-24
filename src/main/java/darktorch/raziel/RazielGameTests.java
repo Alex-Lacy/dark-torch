@@ -3,6 +3,7 @@ package darktorch.raziel;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.MapCodec;
 import darktorch.DarkTorchMod;
+import darktorch.claude.Account;
 import darktorch.ModBlocks;
 import darktorch.gametest.FakeClaude;
 import java.io.IOException;
@@ -108,6 +109,7 @@ final class RazielGameTests {
             add(event, env, "waits_its_turn", RazielGameTests::busy);
             add(event, env, "tries_itself_out", RazielGameTests::triesOut);
             add(event, env, "says_who_he_is_once", RazielGameTests::introduces);
+            add(event, env, "the_key_goes_in_a_file", RazielGameTests::setUp);
             add(event, env, "seventeen_parts_make_a_machine", RazielGameTests::forms);
             add(event, env, "machine_takes_the_book", RazielGameTests::seats);
             add(event, env, "seating_asks_leave", RazielGameTests::seatingAsks);
@@ -277,14 +279,17 @@ final class RazielGameTests {
         final FakeClaude claude = new FakeClaude(0);
         final Path folder = Files.createTempDirectory("raziel");
         final GameTestHelper h;
+        final Account account;
         final Keeper keeper;
         final ServerPlayer p;
         Mode mode = Mode.SEATED;
 
         Trial(GameTestHelper h, String key) throws IOException {
             this.h = h;
-            keeper = new Keeper(h.getLevel().getServer(), folder);
-            keeper.wake(claude.url(), key);
+            account = new Account(folder);
+            account.use(claude.url(), key);
+            keeper = new Keeper(h.getLevel().getServer(), account);
+            keeper.wake();
             p = h.makeMockServerPlayerInLevel();
         }
 
@@ -367,9 +372,11 @@ final class RazielGameTests {
             }
             check(h, t.claude.trouble.isEmpty(), "the questions should have reached the stand-in and failed there");
             check(h, t.keeper.sleep() == Keeper.Sleep.RESTING, "after three failures he should rest, was " + t.keeper.sleep());
-            t.keeper.wake(t.claude.url(), KEY);
+            t.account.use(t.claude.url(), KEY);
+            t.keeper.wake();
             check(h, t.keeper.sleep() == Keeper.Sleep.AWAKE, "waking should end the rest");
-            t.keeper.wake(URI.create("http://127.0.0.1:9"), "two words");
+            t.account.use(URI.create("http://127.0.0.1:9"), "two words");
+            t.keeper.wake();
             check(h, t.keeper.sleep() == Keeper.Sleep.BAD_KEY, "a mangled key should not be used");
         }
         h.succeed();
@@ -409,7 +416,8 @@ final class RazielGameTests {
             t.keeper.ask(t.p, "how much health?", Mode.SEATED, r -> {});
             until(h, () -> t.claude.accepted.size() >= 2, "the question should reach the answering model");
             double sorting = t.keeper.spent();
-            t.keeper.wake(t.claude.url(), KEY);
+            t.account.use(t.claude.url(), KEY);
+            t.keeper.wake();
             until(h, () -> !t.keeper.thinking(t.p.getUUID()), "the question should end");
             check(h, t.keeper.marks(t.p).asked() == 1, "waking him should not lose a question already asked");
             check(h, t.keeper.spent() > sorting, "its cost should be in the count");
@@ -521,7 +529,8 @@ final class RazielGameTests {
         try (Trial t = new Trial(h, KEY)) {
             t.keeper.accept(t.p);
             t.keeper.dice = () -> 0.99;
-            Annals.of(h.getLevel().getServer()).breaks(t.p.getUUID(), "someone", measure);
+            // Every made-up player has the same name, and another test looks for it as the first to break this.
+            Annals.of(h.getLevel().getServer()).breaks(t.p.getUUID(), t.p.getGameProfile().name(), measure);
             t.claude.script.add(new FakeClaude.Line(java.util.regex.Pattern.compile("health"), null, "It holds 800 health, child.", true, 0));
             t.expect(health, Keeper.Outcome.ANSWER);
             check(h, t.claude.accepted.getLast().toString().contains("HEALTH = 800"), "the seal is open to them, so he should be given it");
@@ -539,7 +548,7 @@ final class RazielGameTests {
             check(h, plead(t, t.p, measure, "please").outcome() == Keeper.Outcome.NO_BOOK && t.claude.accepted.size() == calls && t.keeper.marks(t.p).pleas() == 0, "the machine can't be pleaded with");
             check(h, t.keeper.said(t.p, Mode.MACHINE).size() == 1 && t.keeper.said(t.p, Mode.SEATED).size() == 1, "each should have its own scroll");
             check(h, t.keeper.marks(t.p).asked() == 2, "its questions count like his");
-            try (var files = Files.walk(t.folder.resolve("log"))) {
+            try (var files = Files.walk(t.folder.resolve("raziel-log"))) {
                 String log = Files.readString(files.filter(Files::isRegularFile).findFirst().orElseThrow());
                 check(h, log.contains("\"machine\":\"sealed, rolled 0.99 against 1.00: corrupt\""), "the log should have the roll: " + log);
             }
@@ -556,6 +565,76 @@ final class RazielGameTests {
             t.mode = Mode.MACHINE;
             Keeper.Reply r = t.ask(health);
             check(h, r.outcome() == Keeper.Outcome.FELL_OPEN && !r.text().contains("800") && r.marked().isEmpty(), "without a key it should open at a page, with the seals shut, gave " + r);
+        }
+        h.succeed();
+    }
+
+    /** What a new server's owner goes through, with the game's own account swapped for one that asks the stand-in. */
+    private static void setUp(GameTestHelper h) throws Exception {
+        Path folder = Files.createTempDirectory("game").resolve("darktorch-claude");
+        List<String> told = new java.util.ArrayList<>();
+        var console = h.getLevel().getServer().createCommandSourceStack().withSource(new net.minecraft.commands.CommandSource() {
+            @Override
+            public void sendSystemMessage(Component message) {
+                told.add(message.toString());
+            }
+
+            @Override
+            public boolean acceptsSuccess() {
+                return true;
+            }
+
+            @Override
+            public boolean acceptsFailure() {
+                return true;
+            }
+
+            @Override
+            public boolean shouldInformAdmins() {
+                return false;
+            }
+        });
+        java.util.function.Function<String, String> run = command -> {
+            told.clear();
+            h.getLevel().getServer().getCommands().performPrefixedCommand(console, command);
+            return String.join("\n", told);
+        };
+        Account was = Account.swap(new Account(folder));
+        String url = System.getProperty("darktorch.claude.url");
+        try (FakeClaude claude = new FakeClaude(0)) {
+            System.setProperty("darktorch.claude.url", claude.url().toString());
+            String s = run.apply("darktorch claude reload");
+            check(h, s.contains("darktorch.claude.no_key") && s.contains("key.txt") && Files.exists(folder.resolve("key.txt")), "it should say where the key goes, and make the file: " + s);
+            Files.writeString(folder.resolve("key.txt"), Files.readString(folder.resolve("key.txt")) + "bad\n");
+            s = run.apply("darktorch claude reload");
+            check(h, s.contains("darktorch.claude.ready"), "it can't know yet that the key is bad: " + s);
+            // It keeps its own account, so this Keeper is one more, on the same one.
+            try (Keeper k = new Keeper(h.getLevel().getServer(), Account.current())) {
+                k.wake();
+                ServerPlayer p = h.makeMockServerPlayerInLevel();
+                k.accept(p);
+                AtomicReference<Keeper.Reply> got = new AtomicReference<>();
+                k.ask(p, "what is a dark torch?", Mode.SEATED, got::set);
+                until(h, () -> got.get() != null, "no reply");
+                s = run.apply("darktorch claude");
+                check(h, k.sleep() == Keeper.Sleep.BAD_KEY && s.contains("darktorch.claude.bad_key") && s.contains("401"), "once refused it should say so, and why: " + s);
+                Files.writeString(folder.resolve("key.txt"), KEY);
+                s = run.apply("darktorch claude reload");
+                check(h, s.contains("darktorch.claude.ready") && s.contains("raziel.command.state") && !s.contains(KEY), "a new key should do without a restart: " + s);
+                k.wake();
+                p = h.makeMockServerPlayerInLevel();
+                k.accept(p);
+                got.set(null);
+                k.ask(p, "what is a dark torch?", Mode.SEATED, got::set);
+                until(h, () -> got.get() != null, "no reply");
+                check(h, got.get().outcome() == Keeper.Outcome.ANSWER && Account.current().spent() > 0, "and answer, gave " + got.get());
+            }
+            check(h, run.apply("darktorch claude off").contains("darktorch.claude.off") && Account.current().state() == Account.State.OFF, "off should be off");
+            check(h, run.apply("darktorch claude on").contains("darktorch.claude.ready"), "and on should be on");
+        } finally {
+            if (url == null) System.clearProperty("darktorch.claude.url");
+            else System.setProperty("darktorch.claude.url", url);
+            Account.swap(was);
         }
         h.succeed();
     }
@@ -821,24 +900,29 @@ final class RazielGameTests {
         h.succeed();
     }
 
+    private static Keeper keeper(GameTestHelper h, Path folder, FakeClaude claude) {
+        Account a = new Account(folder);
+        a.use(claude.url(), KEY);
+        Keeper k = new Keeper(h.getLevel().getServer(), a);
+        k.wake();
+        return k;
+    }
+
     private static void budget(GameTestHelper h) throws Exception {
         Path folder = Files.createTempDirectory("raziel");
         ServerPlayer p = h.makeMockServerPlayerInLevel(), other = h.makeMockServerPlayerInLevel();
-        double all = RazielConfig.MONTHLY_BUDGET.get(), share = all * RazielConfig.PLAYER_SHARE.get();
-        var purse = new darktorch.raziel.core.Purse(folder.resolve("spent.json"), java.time.YearMonth::now);
-        purse.spend(p.getUUID(), share);
-        try (FakeClaude claude = new FakeClaude(0); Keeper k = new Keeper(h.getLevel().getServer(), folder)) {
-            k.wake(claude.url(), KEY);
+        double all = Account.budget(), share = all * RazielConfig.PLAYER_SHARE.get();
+        var purse = new darktorch.claude.Purse(folder.resolve("spent.json"), java.time.YearMonth::now);
+        purse.spend("raziel", p.getUUID(), share);
+        try (FakeClaude claude = new FakeClaude(0); Keeper k = keeper(h, folder, claude)) {
             check(h, k.sleep(p) == Keeper.Sleep.SHARE_SPENT && k.sleep(other) == Keeper.Sleep.AWAKE, "one player's share should stop that player only");
         }
-        purse.spend(other.getUUID(), all);
-        try (FakeClaude claude = new FakeClaude(0); Keeper k = new Keeper(h.getLevel().getServer(), folder)) {
-            k.wake(claude.url(), KEY);
+        purse.spend("raziel", other.getUUID(), all);
+        try (FakeClaude claude = new FakeClaude(0); Keeper k = keeper(h, folder, claude)) {
             check(h, k.sleep() == Keeper.Sleep.SPENT, "a spent budget should put him to sleep, was " + k.sleep());
         }
         Files.writeString(folder.resolve("spent.json"), "{broken");
-        try (FakeClaude claude = new FakeClaude(0); Keeper k = new Keeper(h.getLevel().getServer(), folder)) {
-            k.wake(claude.url(), KEY);
+        try (FakeClaude claude = new FakeClaude(0); Keeper k = keeper(h, folder, claude)) {
             check(h, k.sleep() == Keeper.Sleep.NO_COUNT, "if the count can't be read he should sleep and not spend, was " + k.sleep());
         }
         h.succeed();

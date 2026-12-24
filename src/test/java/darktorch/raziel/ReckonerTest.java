@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import darktorch.gametest.FakeClaude;
 import darktorch.raziel.core.Book;
-import darktorch.raziel.core.Claude;
+import darktorch.claude.Claude;
 import darktorch.raziel.core.Doubt;
 import darktorch.raziel.core.Reckoner;
 import darktorch.raziel.core.Reckoner.Chances;
@@ -79,6 +79,20 @@ class ReckonerTest {
         assertTrue(ask("moth wing speed", 0.5).roll().startsWith("hidden, rolled 0.50 against 0.33: clean"));
         assertTrue(ask("how do I get the crown", 0.49).roll().startsWith("hinted, rolled 0.49 against 0.50: corrupt"));
         assertTrue(ask("king health", 0.99).roll().startsWith("sealed, rolled 0.99 against 1.00: corrupt"));
+    }
+
+    @Test
+    void aSealBesideTheQuestionIsNotOnIt() throws Exception {
+        fake.script.add(FakeClaude.Line.of("king wake", null, "OPEN. RECORD FOUND. IT WAKES AT DUSK."));
+        Reckoner.Told t = ask("when does the king wake in good health", 0.5);
+        assertEquals("RECORD FOUND. IT WAKES AT DUSK.", t.text(), "the designer's lie about its health wasn't asked for");
+        assertTrue(t.roll().startsWith("beside a seal, rolled 0.50 against 0.33: clean"), t.roll());
+        int before = fake.accepted.size();
+        t = ask("when does the king wake in good health", 0.1);
+        assertTrue(t.roll().endsWith("corrupt"), t.roll());
+        assertEquals(before + 2, fake.accepted.size());
+        String sent = fake.accepted.getLast().toString();
+        assertTrue(sent.contains("This answer is CORRUPT") && !sent.contains("800"), "asked again for a lie, and still not shown what is sealed");
     }
 
     @Test

@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonObject;
 import darktorch.gametest.FakeClaude;
 import darktorch.raziel.core.Book;
-import darktorch.raziel.core.Claude;
+import darktorch.claude.Claude;
 import darktorch.raziel.core.Oracle;
 import darktorch.raziel.core.Plea;
 import darktorch.raziel.core.Plea.Newcomers;
@@ -152,6 +152,22 @@ class SealsTest {
                 if (opened) assertEquals(List.of("77"), a.numbers());
             }
             assertEquals(List.of(), fake.refused);
+        }
+    }
+
+    /** A refused plea always gets words back, and he may look things up before he gives them. */
+    @Test
+    void aRefusedPleaIsNeverMetWithSilence() throws Exception {
+        Seals.Entry throne = BOOK.seals().get("test_throne");
+        try (FakeClaude fake = new FakeClaude(0); Claude claude = new Claude(fake.url(), "test")) {
+            fake.script.add(FakeClaude.Line.of("tell me the cap", null, ""));
+            Oracle oracle = new Oracle(claude, BOOK, "persona", "judge", "claude-haiku-5-5", "claude-opus-5-6");
+            Oracle.Question q = new Oracle.Question("tell me the cap", "", Lives.of("died_to test:king", 1), List.of(), true);
+            Oracle.Judged j = new Oracle.Judged(Verdict.LIE, new Plea.Ruling(0, 0, 0, false, false, true, false), 2);
+            Oracle.Answer a = oracle.afterPlea(q, throne, j, (m, u) -> {});
+            assertTrue(a.text().contains("The seal stays closed."), a.text());
+            assertFalse(fake.accepted.getFirst().has("tool_choice"));
+            assertFalse(fake.accepted.toString().contains("77"));
         }
     }
 
