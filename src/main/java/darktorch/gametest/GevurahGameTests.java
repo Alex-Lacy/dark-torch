@@ -3,7 +3,11 @@ package darktorch.gametest;
 import darktorch.DarkTorchMod;
 import darktorch.abyss.AbyssBlocks;
 import darktorch.abyss.BladeBlock;
+import darktorch.abyss.CrucibleBlock;
 import darktorch.abyss.Gevurah;
+import darktorch.abyss.MaidenBlock;
+import darktorch.abyss.PetardBlock;
+import darktorch.abyss.mob.GevurahBeasts;
 import darktorch.abyss.mob.GevurahMobs;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
@@ -38,6 +42,11 @@ final class GevurahGameTests {
         add(event, env, "great_sword_keeps_its_shape", GevurahGameTests::swordSaves);
         add(event, env, "blood_chest_shuts_out_hoppers", GevurahGameTests::hopper);
         add(event, env, "golachab_drops_nothing", GevurahGameTests::golachab);
+        add(event, env, "petards_go_off_together", GevurahGameTests::petards);
+        add(event, env, "shears_cut_the_match", GevurahGameTests::shears);
+        add(event, env, "maiden_shuts_and_lets_go", GevurahGameTests::maiden);
+        add(event, env, "crucible_pours_once", GevurahGameTests::crucible);
+        add(event, env, "ash_ram_butts_once", GevurahGameTests::ram);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -155,6 +164,88 @@ final class GevurahGameTests {
         m.kill(level);
         helper.runAfterDelay(25, () -> {
             helper.assertEntityNotPresent(EntityTypes.ITEM);
+            helper.succeed();
+        });
+    }
+
+    private static net.minecraft.world.level.block.state.BlockState livePetard() {
+        return AbyssBlocks.PETARD.get().defaultBlockState().setValue(PetardBlock.LIVE, true);
+    }
+
+    /** One goes off, and so does the one five blocks from it, though nobody went near that. */
+    private static void petards(GameTestHelper helper) {
+        BlockPos a = new BlockPos(0, 4, 0), b = new BlockPos(0, 9, 0);
+        helper.setBlock(a, livePetard());
+        helper.setBlock(b, livePetard());
+        PetardBlock.light(helper.getLevel(), helper.absolutePos(a), PetardBlock.HISS);
+        helper.runAfterDelay(20, () -> check(helper, helper.getBlockState(a).is(AbyssBlocks.PETARD.get()), "it went off without hissing"));
+        helper.runAfterDelay(60, () -> {
+            check(helper, helper.getBlockState(a).isAir(), "it never went off");
+            check(helper, helper.getBlockState(b).isAir(), "the second never went off");
+            helper.succeed();
+        });
+    }
+
+    private static void shears(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1, 1, 1);
+        helper.setBlock(at, livePetard());
+        PetardBlock.light(helper.getLevel(), helper.absolutePos(at), PetardBlock.HISS);
+        var p = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SHEARS));
+        helper.useBlock(at, p);
+        helper.runAfterDelay(50, () -> {
+            check(helper, helper.getBlockState(at).is(AbyssBlocks.PETARD.get()) && !helper.getBlockState(at).getValue(PetardBlock.LIVE), "a cut petard went off");
+            helper.assertItemEntityPresent(net.minecraft.world.item.Items.GUNPOWDER, at, 3);
+            helper.succeed();
+        });
+    }
+
+    /** Someone who stands still and can take it. */
+    private static net.minecraft.world.entity.Mob sturdy(GameTestHelper helper, BlockPos at) {
+        var v = helper.spawnWithNoFreeWill(EntityTypes.VILLAGER, at);
+        v.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(100);
+        v.setHealth(100);
+        return v;
+    }
+
+    private static void maiden(GameTestHelper helper) {
+        helper.setBlock(new BlockPos(1, 0, 1), AbyssBlocks.MAIDEN.get());
+        var dummy = sturdy(helper, new BlockPos(1, 1, 1));
+        helper.runAfterDelay(20, () -> {
+            check(helper, dummy.getHealth() == dummy.getMaxHealth() - MaidenBlock.HURTS, "she did " + (dummy.getMaxHealth() - dummy.getHealth()));
+            check(helper, dummy.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) == 0, "she isn't holding on");
+        });
+        helper.runAfterDelay(80, () -> {
+            check(helper, dummy.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) > 0, "she never let go");
+            check(helper, dummy.getHealth() == dummy.getMaxHealth() - MaidenBlock.HURTS, "she shut twice");
+            helper.succeed();
+        });
+    }
+
+    /** The lava is there, then it isn't, and nothing is left running. */
+    private static void crucible(GameTestHelper helper) {
+        for (int x = 0; x < 3; x++) for (int z = 0; z < 3; z++) helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+        BlockPos pot = new BlockPos(1, 3, 1), under = new BlockPos(1, 1, 1);
+        helper.setBlock(pot, AbyssBlocks.CRUCIBLE.get());
+        CrucibleBlock.under(helper.getLevel(), helper.absolutePos(under));
+        helper.runAfterDelay(30, () -> check(helper, helper.getBlockState(under).is(AbyssBlocks.POURED_LAVA.get()), "nothing came down"));
+        helper.runAfterDelay(150, () -> {
+            check(helper, helper.getBlockState(under).isAir(), "it never went");
+            CrucibleBlock.under(helper.getLevel(), helper.absolutePos(under));
+            check(helper, helper.getBlockState(pot).getValue(CrucibleBlock.EMPTY), "it filled again");
+            helper.succeed();
+        });
+    }
+
+    private static void ram(GameTestHelper helper) {
+        for (int x = 0; x < 3; x++) for (int z = 0; z < 3; z++) helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+        var ram = helper.spawn(GevurahBeasts.RAM.get(), new BlockPos(0, 1, 1));
+        var dummy = sturdy(helper, new BlockPos(2, 1, 1));
+        helper.runAfterDelay(10, () -> ram.hurtServer(helper.getLevel(), helper.getLevel().damageSources().mobAttack(dummy), 1));
+        helper.runAfterDelay(150, () -> {
+            check(helper, dummy.getHealth() < dummy.getMaxHealth(), "it never butted back");
+            check(helper, dummy.getHealth() >= dummy.getMaxHealth() - 5, "it went on butting: " + dummy.getHealth());
+            check(helper, ram.getTarget() == null, "it's still angry");
             helper.succeed();
         });
     }

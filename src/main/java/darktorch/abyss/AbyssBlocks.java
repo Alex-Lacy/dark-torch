@@ -204,6 +204,21 @@ public final class AbyssBlocks {
     public static final DeferredBlock<Block> EMBERWOOD_PLANKS = planks("emberwood", MapColor.COLOR_RED);
     /** No lid and no key: a spike. Never broken, only paid. */
     public static final DeferredBlock<BloodChestBlock> BLOOD_CHEST = block("blood_chest", BloodChestBlock::new, p -> p.mapColor(MapColor.COLOR_RED).strength(-1f, 3600000f).noLootTable().noOcclusion().pushReaction(PushReaction.IMMOVEABLE).sound(SoundType.IRON));
+    /** A keg with a match in it. See PetardBlock. */
+    public static final DeferredBlock<PetardBlock> PETARD = block("petard", PetardBlock::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(2f, 0f).noOcclusion().sound(SoundType.WOOD).pushReaction(PushReaction.IMMOVEABLE));
+    /** The stone that springs the Maiden, and the two rows of holes her walls come up through. */
+    public static final DeferredBlock<MaidenBlock> MAIDEN = block("maiden", MaidenBlock::new, p -> trap(p).pushReaction(PushReaction.IMMOVEABLE));
+    public static final DeferredBlock<Block> MAIDEN_HOLES = block("maiden_holes", Block::new, AbyssBlocks::trap);
+    public static final DeferredBlock<CrucibleBlock> CRUCIBLE = block("crucible", CrucibleBlock::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(5f, 12f).requiresCorrectToolForDrops().noLootTable().noOcclusion().sound(SoundType.ANVIL).pushReaction(PushReaction.IMMOVEABLE));
+    public static final DeferredBlock<CrucibleBlock.Plate> CRUCIBLE_PLATE = block("crucible_plate", CrucibleBlock.Plate::new, AbyssBlocks::trap);
+    public static final DeferredBlock<PouredLavaBlock> POURED_LAVA = bare("poured_lava", PouredLavaBlock::new, p -> p.mapColor(MapColor.COLOR_RED).strength(-1f, 3600000f).noLootTable().noCollision().noOcclusion().replaceable().sound(SoundType.HONEY_BLOCK).pushReaction(PushReaction.POPPED));
+    /** Empty, all of them. */
+    public static final DeferredBlock<PilloryBlock> PILLORY = block("pillory", p -> new PilloryBlock(p, 16, 6, 0, 24), p -> p.mapColor(MapColor.COLOR_RED).strength(2f, 3f).noOcclusion().sound(SoundType.WOOD));
+    public static final DeferredBlock<PilloryBlock> GIBBET_CAGE = block("gibbet_cage", p -> new PilloryBlock(p, 14, 14, 0, 24), p -> p.mapColor(MapColor.METAL).strength(4f, 6f).requiresCorrectToolForDrops().noOcclusion().sound(SoundType.IRON));
+
+    private static BlockBehaviour.Properties trap(BlockBehaviour.Properties p) {
+        return p.mapColor(MapColor.COLOR_RED).strength(1.8f, 7.2f).requiresCorrectToolForDrops().noLootTable().sound(SoundType.NETHER_BRICKS);
+    }
 
     // ---- Tiferet ----
 
@@ -265,6 +280,9 @@ public final class AbyssBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WheelEyeBlock.Eye>> WHEEL_EYE_ENTITY = BLOCK_ENTITIES.register("wheel_eye",
             () -> new BlockEntityType<>(WheelEyeBlock.Eye::new, WHEEL_EYE.get()));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PetardBlock.Keg>> PETARD_ENTITY = BLOCK_ENTITIES.register("petard", () -> new BlockEntityType<>(PetardBlock.Keg::new, PETARD.get()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MaidenBlock.Jaws>> MAIDEN_ENTITY = BLOCK_ENTITIES.register("maiden", () -> new BlockEntityType<>(MaidenBlock.Jaws::new, MAIDEN.get()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CrucibleBlock.Pot>> CRUCIBLE_ENTITY = BLOCK_ENTITIES.register("crucible", () -> new BlockEntityType<>(CrucibleBlock.Pot::new, CRUCIBLE.get()));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BloodChestBlock.Chest>> BLOOD_CHEST_ENTITY = BLOCK_ENTITIES.register("blood_chest", () -> new BlockEntityType<>(BloodChestBlock.Chest::new, BLOOD_CHEST.get()));
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("abyss", () -> CreativeModeTab.builder()

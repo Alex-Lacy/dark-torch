@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "darktorch:block/abyss/gibbet_cage"
+  },
+  "facing=east": {
+   "model": "darktorch:block/abyss/gibbet_cage",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "darktorch:block/abyss/gibbet_cage",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "darktorch:block/abyss/gibbet_cage",
+   "y": 270
+  }
+ }
+}

@@ -572,7 +572,7 @@ public final class AbyssMap {
     }
 
     /** How wide the lava is in the middle of an island that has some, or 0. */
-    static double lava(Island i) {
+    public static double lava(Island i) {
         return i.kind == Kind.CINDER || i.kind == Kind.VENT ? range(i.hash, 70, 3.5, 6) : i.kind == Kind.SLAG ? 17 : 0;
     }
 

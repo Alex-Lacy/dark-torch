@@ -697,6 +697,67 @@ for mob, base in (('war_husk', 'husk'), ('war_creeper', 'creeper'), ('wither_arc
     item(mob + '_spawn_egg', f'minecraft:item/{base}_spawn_egg')
     write(D / f'loot_table/entities/{mob}.json', {'type': 'minecraft:entity', 'random_sequence': f'{NS}entities/{mob}', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:loot_table', 'value': f'minecraft:entities/{base}'}]}]})
 
+# Gevurah's traps and its pillory row. Textures: draw_gevurah_traps.py.
+
+
+def bar(frm, to, texture, glow=False):
+    """A box that takes its picture from where it stands."""
+    (x0, y0, z0), (x1, y1, z1) = frm, to
+    f = lambda v: max(0, min(16, v % 16 if v > 16 else v))
+    side = lambda a, b: [f(a), max(0, 16 - (y1 - y0)), f(a) + min(16 - f(a), b - a), 16]
+    e = {'from': list(frm), 'to': list(to), 'faces': {'north': {'uv': side(x0, x1), 'texture': texture}, 'south': {'uv': side(x0, x1), 'texture': texture}, 'west': {'uv': side(z0, z1), 'texture': texture},
+         'east': {'uv': side(z0, z1), 'texture': texture}, 'up': {'uv': [x0, z0, x1, z1], 'texture': texture}, 'down': {'uv': [x0, z0, x1, z1], 'texture': texture}}}
+    return e | ({'light_emission': 15} if glow else {})
+
+
+keg = [bar((3, 0, 3), (13, 10, 13), '#side')]
+keg[0]['faces'] |= {f: {'uv': [3, 3, 13, 13], 'texture': '#top'} for f in ('up', 'down')}
+textures = {'particle': TEX + 'petard_side', 'side': TEX + 'petard_side', 'top': TEX + 'petard_top', 'match': TEX + 'petard_match'}
+rope = {f: {'uv': [0, 0, 2, 4], 'texture': '#match'} for f in FACES}
+cut_ = model('petard', {'parent': MC + 'block', 'textures': textures, 'elements': keg})
+live = model('petard_live', {'parent': MC + 'block', 'textures': textures, 'elements': keg + [{'from': [7, 10, 7], 'to': [9, 13, 9], 'faces': {f: {'uv': [0, 6, 2, 9], 'texture': '#match'} for f in FACES}},
+                                                                                         {'from': [7, 13, 7], 'to': [9, 14.5, 9], 'light_emission': 15, 'faces': {f: {'uv': [0, 0, 2, 2], 'texture': '#match'} for f in FACES}}]})
+state('petard', {'variants': {'live=false': {'model': cut_}, 'live=true': {'model': live}}})
+item('petard', live)
+named('petard', axe)
+drops('petard')
+cube('maiden_holes', tool=pickaxe, drop=False, name='Wrathstone Bricks')
+cube('crucible_plate', tool=pickaxe, drop=False, name='Loose Wrathstone Bricks')
+m = model('maiden', {'parent': MC + 'cube_bottom_top', 'textures': {'top': TEX + 'maiden', 'side': TEX + 'wrathstone_bricks', 'bottom': TEX + 'wrathstone_bricks'}})
+turned_ = model('maiden_x', {'parent': MC + 'cube_bottom_top', 'textures': {'top': TEX + 'maiden', 'side': TEX + 'wrathstone_bricks', 'bottom': TEX + 'wrathstone_bricks'}})
+state('maiden', {'variants': {'axis=z': {'model': m}, 'axis=x': {'model': turned_, 'y': 90}}})
+item('maiden', m)
+named('maiden', pickaxe, 'The Maiden')
+m = model('crucible', {'parent': MC + 'block', 'textures': {'particle': TEX + 'gibbet_iron', 'iron': TEX + 'gibbet_iron', 'lava': TEX + 'poured_lava'}, 'elements':
+          [bar((1, 0, 1), (15, 2, 15), '#iron'), bar((1, 2, 1), (3, 11, 15), '#iron'), bar((13, 2, 1), (15, 11, 15), '#iron'), bar((3, 2, 1), (13, 11, 3), '#iron'), bar((3, 2, 13), (13, 11, 15), '#iron'), bar((3, 2, 3), (13, 9, 13), '#lava', True)]})
+state('crucible', {'variants': {'': {'model': m}}})
+item('crucible', m)
+named('crucible', pickaxe)
+state('poured_lava', {'variants': {'': {'model': model('poured_lava', {'textures': {'particle': TEX + 'poured_lava', 'all': TEX + 'poured_lava'}, 'elements': [{'from': [0, 0, 0], 'to': [16, 3, 16], 'light_emission': 15, 'faces': {f: {'uv': [0, 0, 16, 16] if f in ('up', 'down') else [0, 13, 16, 16], 'texture': '#all'} for f in FACES}}]})}}})
+named('poured_lava', name='Dark Lava')
+wood_, iron = TEX + 'emberwood_planks', TEX + 'gibbet_iron'
+# A post, and two boards on it with a hole for the neck and one for each hand.
+stocks = [bar((6.5, 0, 6.5), (9.5, 13, 9.5), '#post'), bar((0, 13, 7), (16, 16, 9), '#wood'), bar((0, 19, 7), (16, 23, 9), '#wood')]
+stocks += [bar((a, 16, 7), (b, 19, 9), '#wood') for a, b in ((0, 1.5), (4, 5.5), (10.5, 12), (14.5, 16))] + [bar((0, 12.5, 6.7), (1, 23.4, 9.3), '#iron'), bar((15, 12.5, 6.7), (16, 23.4, 9.3), '#iron')]
+cage = [bar((2, 1, 2), (14, 2, 14), '#iron'), bar((2, 23, 2), (14, 24, 14), '#iron'), bar((2, 13, 2), (14, 14, 3), '#iron'), bar((2, 13, 13), (14, 14, 14), '#iron'), bar((13, 13, 3), (14, 14, 13), '#iron'), bar((7, 24, 7), (9, 32, 9), '#iron')]
+cage += [bar((x, 2, z), (x + 1, 23, z + 1), '#iron') for x in (2, 5.7, 9.3, 13) for z in (2, 13)] + [bar((13, 2, z), (14, 23, z + 1), '#iron') for z in (5.7, 9.3)]
+# Its door, hanging open to the west.
+cage += [bar((-8, 3, 2), (2, 4, 3), '#iron'), bar((-8, 21, 2), (2, 22, 3), '#iron')] + [bar((x, 4, 2), (x + 1, 21, 3), '#iron') for x in (-8, -4.5, -1)]
+for b, parts, tool in (('pillory', stocks, axe), ('gibbet_cage', cage, pickaxe)):
+    m = model(b, {'parent': MC + 'block', 'textures': {'particle': wood_ if b == 'pillory' else iron, 'wood': wood_, 'post': TEX + 'stripped_emberwood_log', 'iron': iron}, 'elements': parts,
+                  'display': {'gui': {'rotation': [30, 225, 0], 'translation': [0, -2, 0], 'scale': [0.42, 0.42, 0.42]}}})
+    state(b, {'variants': {f'facing={f}': {'model': m, **({'y': y} if y else {})} for f, y in SIDES}})
+    item(b, m)
+    named(b, tool)
+    drops(b)
+write(D / 'damage_type/maiden.json', {'exhaustion': 0.1, 'message_id': 'darktorch.maiden', 'scaling': 'never'})
+names |= {'effect.darktorch.held': 'Held', 'death.attack.darktorch.maiden': '%1$s was embraced by the Maiden', 'death.attack.darktorch.maiden.player': '%1$s was embraced by the Maiden while running from %2$s'}
+for mob, egg, pools in (('ash_ram', 'goat', [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'minecraft:mutton', 'modifier': [{'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 1, 'max': 2}}]}]}]), ('salamander', 'axolotl', [])):
+    names[f'entity.darktorch.{mob}'] = title(mob)
+    names[f'item.darktorch.{mob}_spawn_egg'] = title(mob) + ' Spawn Egg'
+    item(mob + '_spawn_egg', f'minecraft:item/{egg}_spawn_egg')
+    write(D / f'loot_table/entities/{mob}.json', {'type': 'minecraft:entity', 'random_sequence': f'{NS}entities/{mob}', 'pools': pools})
+
 # ---- Tiferet ----
 
 cube('gilt_marble', tool=pickaxe)

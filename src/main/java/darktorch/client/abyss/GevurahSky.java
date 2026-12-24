@@ -40,6 +40,7 @@ public final class GevurahSky {
         List<AbyssMap.Fumarole> all = new ArrayList<>();
         for (AbyssMap.Island i : map.islands(AbyssMap.GEVURAH, v.x - NEAR, v.z - NEAR, v.x + NEAR, v.z + NEAR, v.y - NEAR, v.y + NEAR)) all.addAll(AbyssMap.fumaroles(i));
         fumaroles = all;
+        hatch(map, v);
     }
 
     static void air(SubmitCustomGeometryEvent event, AbyssMap map, Vec3 v, double time, float veil) {
@@ -52,6 +53,7 @@ public final class GevurahSky {
                 jet(pose, out, f.x() + 0.5 - v.x, f.y() + 0.9 - v.y, f.z() + 0.5 - v.z, 0.34, AbyssMap.SPIT, time, f.hash(), veil);
             }
             cinders(pose, out, v, time, veil);
+            for (Moth m : moths) moth(pose, out, m, v, time, veil);
         });
     }
 
@@ -106,6 +108,69 @@ public final class GevurahSky {
         }
     }
 
+    /** A moth over the ground, or going up in a thermal (rise more than 0): where it keeps to, and how far from it it strays. */
+    private record Moth(double x, double y, double z, double stray, double rise, double p) {}
+
+    private static List<Moth> moths = List.of();
+    /** Where there are petards nearby. Moths keep off. */
+    private static List<Vec3> kegs = List.of();
+    private static final double MOTHS = 36, SHY = 7;
+
+    private static void hatch(AbyssMap map, Vec3 v) {
+        List<Moth> all = new ArrayList<>();
+        for (AbyssMap.Thermal t : thermals) if (Math.hypot(t.x() - v.x, t.z() - v.z) < MOTHS * 2) {
+            Random r = new Random(t.hash() ^ 91);
+            for (int k = 0; k < 14; k++) all.add(new Moth(t.x(), t.y(), t.z(), t.r() * (0.3 + 0.6 * r.nextDouble()), 34 + r.nextDouble() * 20, r.nextDouble() * 6.28));
+        }
+        for (AbyssMap.Island i : map.islands(AbyssMap.GEVURAH, v.x - MOTHS, v.z - MOTHS, v.x + MOTHS, v.z + MOTHS, v.y - MOTHS, v.y + MOTHS)) {
+            if (i.kind() != AbyssMap.Kind.SCORCHED && i.kind() != AbyssMap.Kind.SLAG && i.kind() != AbyssMap.Kind.CINDER) continue;
+            Random r = new Random(i.hash() ^ 92);
+            // A slag island's shore has the most, so that a bare stretch of it shows.
+            for (int k = 0, n = (int) (i.r() * (i.kind() == AbyssMap.Kind.SLAG ? 2.2 : 0.8)); k < n; k++) {
+                double a = r.nextDouble() * Math.PI * 2, d = i.r() * 1.1 * Math.sqrt(r.nextDouble()), high = 0.7 + r.nextDouble() * 2, p = r.nextDouble() * 6.28, x = i.x() + Math.cos(a) * d, z = i.z() + Math.sin(a) * d;
+                int[] g = AbyssMap.column(i, x, z);
+                if (g != null) all.add(new Moth(x, g[0] + 1 + high, z, 1.4, 0, p));
+            }
+        }
+        moths = all;
+    }
+
+    /** Two wings going, and the ember of its body. */
+    private static void moth(PoseStack.Pose pose, VertexConsumer out, Moth m, Vec3 v, double time, float veil) {
+        double t = time * 0.045 + m.p, x = m.x + (Math.sin(t) + 0.4 * Math.sin(t * 2.7 + m.p)) * m.stray, y = m.y + Math.sin(t * 1.9 + m.p) * 0.45, z = m.z + (Math.cos(t * 0.9 + m.p) + 0.4 * Math.sin(t * 3.1)) * m.stray, own = 1;
+        if (m.rise > 0) {
+            double up = (time * 0.0016 + m.p) % 1;
+            y += up * m.rise;
+            own = Math.sin(up * Math.PI);
+        }
+        x -= v.x;
+        y -= v.y;
+        z -= v.z;
+        double d = Math.sqrt(x * x + y * y + z * z);
+        float a = (float) (own * Math.clamp((MOTHS * (m.rise > 0 ? 2 : 1) - d) / 8, 0, 1) * Math.clamp((d - 1.4) / 1.6, 0, 1)) * veil;
+        if (a <= 0.01) return;
+        for (Vec3 k : kegs) a *= (float) Math.clamp((Math.hypot(x + v.x - k.x, z + v.z - k.z) - SHY) / 2, 0, 1);
+        if (a <= 0.01) return;
+        double flap = 0.02 + 0.075 * Math.abs(Math.sin(time * 0.75 + m.p * 7)) * 0.8, sx = -z / Math.max(0.1, Math.hypot(x, z)), sz = x / Math.max(0.1, Math.hypot(x, z));
+        for (int side = -1; side <= 1; side += 2) AbyssSky.sprite(pose, out, x + sx * flap * side, y + 0.02, z + sz * flap * side, 0.03, 255, 150, 60, a);
+        AbyssSky.sprite(pose, out, x, y, z, 0.018, 255, 226, 150, a);
+        AbyssSky.halo(pose, out, x, y, z, 0.34, 240, 96, 30, a * 0.4f);
+    }
+
+    /** Looks for petards in the chunks round the player. */
+    private static void sniff(Minecraft mc, Vec3 v) {
+        List<Vec3> all = new ArrayList<>();
+        int cx = mc.player.chunkPosition().x(), cz = mc.player.chunkPosition().z();
+        double dx = mc.player.getX() - v.x, dz = mc.player.getZ() - v.z;
+        for (int x = cx - 3; x <= cx + 3; x++)
+            for (int z = cz - 3; z <= cz + 3; z++) {
+                if (!mc.level.hasChunk(x, z)) continue;
+                for (var e : mc.level.getChunk(x, z).getBlockEntities().values())
+                    if (e instanceof darktorch.abyss.PetardBlock.Keg && e.getBlockState().getValue(darktorch.abyss.PetardBlock.LIVE)) all.add(new Vec3(e.getBlockPos().getX() + 0.5 - dx, e.getBlockPos().getY(), e.getBlockPos().getZ() + 0.5 - dz));
+            }
+        kegs = all;
+    }
+
     private static double wrap(double at, double box) {
         return at - Math.floor(at / box + 0.5) * box;
     }
@@ -122,6 +187,7 @@ public final class GevurahSky {
                 Gevurah.lift(mc.player);
                 break;
             }
+        if (mc.level.getGameTime() % 20 == 0) sniff(mc, v);
         // Whatever's about to go off boils first.
         double time = mc.level.getGameTime(), dx = mc.player.getX() - v.x, dz = mc.player.getZ() - v.z;
         var r = mc.level.getRandom();

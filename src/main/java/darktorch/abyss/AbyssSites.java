@@ -62,7 +62,10 @@ final class AbyssSites {
             case ICE -> frozen(s);
             case SHRINE -> shrine(s);
             case HOSPICE -> hospice(s);
-            case SCORCHED -> fumaroles(s);
+            case SCORCHED -> {
+                fumaroles(s);
+                pillories(s);
+            }
             case CINDER, VENT -> {
                 lava(s);
                 fumaroles(s);
@@ -76,6 +79,7 @@ final class AbyssSites {
                 heaps(s);
                 forge(s);
                 fumaroles(s);
+                petards(s);
             }
             case STATUES -> statues(s);
             case GROVE -> grove(s);
@@ -650,11 +654,38 @@ final class AbyssSites {
         }
     }
 
+    /** Where the smithy stands from the middle of a slag island, or null if the shore's too thin for it. */
+    static int[] forgeAt(Island i) {
+        double a = AbyssMap.unit(i.hash(), 66) * Math.PI * 2;
+        int cx = (int) (Math.cos(a) * 22), cz = (int) (Math.sin(a) * 22);
+        return AbyssMap.column(i, Math.floor(i.x()) + cx + Math.cos(a) * 5, Math.floor(i.z()) + cz + Math.sin(a) * 5) == null ? null : new int[] {cx, cz};
+    }
+
+    /** What guards the forge's chest. In TIPPED a loose stone tips the pot as well as the lid. */
+    enum ForgeTrap { TIPPED, POT, MAIDEN, NONE }
+
+    static ForgeTrap forgeTrap(Island i) {
+        double pick = AbyssMap.unit(i.hash(), 68);
+        return pick < 0.25 ? ForgeTrap.TIPPED : pick < 0.6 ? ForgeTrap.POT : pick < 0.85 ? ForgeTrap.MAIDEN : ForgeTrap.NONE;
+    }
+
+    /** The middle of a slag island's minefield, from the island's own, or null. */
+    static double[] minefield(Island i) {
+        if (AbyssMap.unit(i.hash(), 67) >= 0.6) return null;
+        double a = AbyssMap.unit(i.hash(), 66) * Math.PI * 2 + Math.PI + (AbyssMap.unit(i.hash(), 72) - 0.5) * 1.6;
+        return new double[] {Math.cos(a) * 23, Math.sin(a) * 23};
+    }
+
+    /** Which way from the middle of an island its pillory row stands, or NaN. */
+    static double pilloryRow(Island i) {
+        return i.r() < 18 || AbyssMap.unit(i.hash(), 73) >= 0.16 ? Double.NaN : AbyssMap.unit(i.hash(), 74) * Math.PI * 2;
+    }
+
     /** What's left of the smithy, up on the shore: two walls, a cold hearth, an anvil, and a chest that wants paying. */
     private static void forge(Site s) {
-        double a = AbyssMap.unit(s.i.hash(), 66) * Math.PI * 2;
-        int cx = (int) (Math.cos(a) * 22), cz = (int) (Math.sin(a) * 22);
-        if (AbyssMap.column(s.i, s.x + cx + Math.cos(a) * 5, s.z + cz + Math.sin(a) * 5) == null) return;
+        int[] c = forgeAt(s.i);
+        if (c == null) return;
+        int cx = c[0], cz = c[1];
         BlockState brick = block("wrathstone_bricks");
         for (int dx = -4; dx <= 4; dx++)
             for (int dz = -4; dz <= 4; dz++) {
@@ -672,6 +703,69 @@ final class AbyssSites {
             t.putString("LootTable", "darktorch:chests/gevurah_forge");
             t.putLong("LootTableSeed", s.i.hash());
         });
+        // Whoever left it didn't mean it to be opened by anyone else.
+        ForgeTrap trap = forgeTrap(s.i);
+        if (trap == ForgeTrap.TIPPED || trap == ForgeTrap.POT) {
+            for (int y = 1; y <= 8; y++) s.b.put(x - 4, s.y + y, z + 1, block("stripped_emberwood_log"));
+            for (int dx = -4; dx <= -1; dx++) s.b.put(x + dx, s.y + 9, z + 1, block("stripped_emberwood_log").setValue(RotatedPillarBlock.AXIS, Direction.Axis.X));
+            s.b.put(x - 2, s.y + 5, z + 1, block("crucible").setValue(CrucibleBlock.FACING, Direction.EAST), "darktorch:crucible", t -> {});
+            // The chest's own lid tips it. In some there's a loose stone on the way there that does it too.
+            if (trap == ForgeTrap.TIPPED) s.b.put(x - 1, s.y, z + 1, block("crucible_plate"));
+        } else if (trap == ForgeTrap.MAIDEN) {
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dz = 0; dz <= 2; dz++)
+                    if (dx == 0 && dz == 1) s.b.put(x, s.y, z + 1, block("maiden").setValue(MaidenBlock.AXIS, Direction.Axis.X), "darktorch:maiden", t -> {});
+                    else s.b.put(x + dx, s.y, z + dz, block(dz == 1 ? "wrathstone_bricks" : "maiden_holes"));
+        }
+    }
+
+    /** A minefield on the shore, across the lava from the forge: kegs sunk in slag, and ore lying between them to bring you in. */
+    private static void petards(Site s) {
+        double[] m = minefield(s.i);
+        if (m == null) return;
+        double mx = s.x + 0.5 + m[0], mz = s.z + 0.5 + m[1];
+        for (int k = 0, n = 11 + (int) (s.roll(1, 0, 79) * 6); k < n; k++) {
+            double t = s.roll(k, 1, 79) * Math.PI * 2, d = 6.5 * Math.sqrt(s.roll(k, 2, 79));
+            long x = (long) Math.floor(mx + Math.cos(t) * d), z = (long) Math.floor(mz + Math.sin(t) * d);
+            for (int[] o : new int[][] {{0, 0}, {1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                int[] g = AbyssMap.column(s.i, x + o[0] + 0.5, z + o[1] + 0.5);
+                if (g == null || g[1] > g[0] - 2 || !s.b.inside(x + o[0], z + o[1])) continue;
+                BlockState ground = s.b.get(x + o[0], g[0], z + o[1]);
+                if (ground.isAir() || !ground.getFluidState().isEmpty() || ground.is(block("brimstone").getBlock()) || !s.b.get(x + o[0], g[0] + 1, z + o[1]).isAir()) continue;
+                s.b.put(x + o[0], g[0], z + o[1], block("slag"));
+                if (o[0] == 0 && o[1] == 0) s.b.put(x, g[0] + 1, z, block("petard").setValue(PetardBlock.LIVE, true), "darktorch:petard", tag -> {});
+                else if (o[0] == 1 && k % 2 == 0) s.b.put(x + 1, g[0] + 1, z, deepOre(s.roll(k, 3, 79)));
+            }
+        }
+    }
+
+    /** A line of stocks and cages along an island's edge, all of them empty. */
+    private static void pillories(Site s) {
+        double middle = pilloryRow(s.i);
+        if (Double.isNaN(middle)) return;
+        int n = 5 + (int) (AbyssMap.unit(s.i.hash(), 75) * 4);
+        for (int k = 0; k < n; k++) {
+            double a = middle + (k - (n - 1) / 2.0) * 4 / s.i.r(), c = Math.cos(a), t = Math.sin(a), d = s.i.r() * 1.5;
+            int[] g = null;
+            while (d > 6 && ((g = AbyssMap.column(s.i, s.x + 0.5 + c * d, s.z + 0.5 + t * d)) == null || g[0] - g[1] < 2)) d -= 0.5;
+            if (g == null || d <= 6) continue;
+            d -= 1.2;
+            long x = (long) Math.floor(s.x + 0.5 + c * d), z = (long) Math.floor(s.z + 0.5 + t * d);
+            g = AbyssMap.column(s.i, x + 0.5, z + 0.5);
+            if (g == null || g[0] - g[1] < 2) continue;
+            int y = g[0];
+            Direction out = Direction.getApproximateNearest(c, 0, t), in = out.getOpposite();
+            if (s.roll(k, 0, 81) < 0.6) {
+                s.b.put(x, y + 1, z, block("pillory").setValue(PilloryBlock.FACING, in));
+                continue;
+            }
+            // A gallows arm held out over the edge, with the cage on a chain under it.
+            for (int h = 1; h <= 5; h++) s.b.put(x, y + h, z, block("stripped_emberwood_log"));
+            for (int h = 1; h <= 2; h++) s.b.put(x + out.getStepX() * h, y + 5, z + out.getStepZ() * h, block("stripped_emberwood_log").setValue(RotatedPillarBlock.AXIS, out.getAxis()));
+            long cx = x + out.getStepX() * 2, cz = z + out.getStepZ() * 2;
+            s.b.put(cx, y + 4, cz, Blocks.IRON_CHAIN.defaultBlockState());
+            s.b.put(cx, y + 2, cz, block("gibbet_cage").setValue(PilloryBlock.FACING, s.roll(k, 1, 81) < 0.5 ? in : in.getClockWise()));
+        }
     }
 
     // ---- Chesed ----

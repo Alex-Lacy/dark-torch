@@ -12,7 +12,7 @@ final class AbyssPlaces {
 
     /** Remnants in the order AbyssSites picks them by. */
     private static final List<String> REMNANTS = List.of("throne", "doorway", "stair", "table", "colonnade", "casts");
-    static final List<String> NAMES = List.of("throne", "doorway", "stair", "table", "colonnade", "casts", "pool", "shard", "crown", "thorns", "star", "starfield", "scorched", "wheel", "stacks", "camp", "night", "tarn", "graveyard", "weeping", "barrow", "colonnade_drowned", "vigil", "loam", "rain", "thunder", "ice", "meadow", "scar", "shrine", "hospice", "campfire", "storm", "landing", "rock", "doubt", "doubt_camp", "doubt_wood", "deep", "scorched_island", "cinder", "vent", "blades", "soul", "slag", "cell", "city", "dead_city", "gate", "court1", "court2", "court3", "cathedral", "crypt", "heart", "root", "curtain", "marble", "statues", "grove", "chapel");
+    static final List<String> NAMES = List.of("throne", "doorway", "stair", "table", "colonnade", "casts", "pool", "shard", "crown", "thorns", "star", "starfield", "scorched", "wheel", "stacks", "camp", "night", "tarn", "graveyard", "weeping", "barrow", "colonnade_drowned", "vigil", "loam", "rain", "thunder", "ice", "meadow", "scar", "shrine", "hospice", "campfire", "storm", "landing", "rock", "doubt", "doubt_camp", "doubt_wood", "deep", "scorched_island", "cinder", "vent", "blades", "soul", "slag", "petards", "maiden", "crucible", "pillories", "cell", "city", "dead_city", "gate", "court1", "court2", "court3", "cathedral", "crypt", "heart", "root", "curtain", "marble", "statues", "grove", "chapel");
     private static final int REACH = 1600;
 
     static int slabOf(String name) {
@@ -21,6 +21,13 @@ final class AbyssPlaces {
     }
 
     private static boolean is(AbyssMap.Island i, String name) {
+        boolean slag = i.kind() == AbyssMap.Kind.SLAG;
+        switch (name) {
+            case "petards" -> { return slag && AbyssSites.minefield(i) != null; }
+            case "maiden", "crucible" -> { return slag && AbyssSites.forgeAt(i) != null && AbyssSites.forgeTrap(i) == (name.equals("maiden") ? AbyssSites.ForgeTrap.MAIDEN : AbyssSites.ForgeTrap.POT); }
+            case "pillories" -> { return i.kind() == AbyssMap.Kind.SCORCHED && !Double.isNaN(AbyssSites.pilloryRow(i)); }
+            default -> {}
+        }
         return switch (i.kind()) {
             case REMNANT -> REMNANTS.indexOf(name) == remnant(i);
             case POOL -> name.equals("pool");
@@ -96,6 +103,22 @@ final class AbyssPlaces {
                 }
             }
         if (best == null) return null;
+        long mx = (long) Math.floor(best.x()), mz = (long) Math.floor(best.z());
+        if (name.equals("maiden") || name.equals("crucible")) {
+            // Inside the forge, looking along the way to its chest.
+            int[] c = AbyssSites.forgeAt(best);
+            Vec3 stand = new Vec3(mx + c[0] + 4 + Slabs.realX(slab, 0), Math.floor(best.y()) + 1, mz + c[1] + 1.5 + Slabs.realZ(slab, 0));
+            return new Place(stand.add(-3.5, 0, 0), stand, 90, 12);
+        }
+        if (name.equals("petards")) {
+            double[] m = AbyssSites.minefield(best);
+            return look(slab, mx + m[0], best.y() + 1, mz + m[1], 15, 8);
+        }
+        if (name.equals("pillories")) {
+            double a = AbyssSites.pilloryRow(best), c = Math.cos(a), s = Math.sin(a);
+            Vec3 edge = new Vec3(mx + c * best.r() + Slabs.realX(slab, 0), best.y() + 1, mz + s * best.r() + Slabs.realZ(slab, 0));
+            return new Place(edge, edge.add(-c * 13, 5, -s * 13), (float) Math.toDegrees(Math.atan2(-c, s)), 14);
+        }
         double back = best.kind() == AbyssMap.Kind.WHEEL ? 34 : best.kind() == AbyssMap.Kind.STACKS || best.kind() == AbyssMap.Kind.STARFIELD || best.kind() == AbyssMap.Kind.SHARD_ISLET || best.kind() == AbyssMap.Kind.GRAVEYARD || best.kind() == AbyssMap.Kind.BARROW || slab == AbyssMap.CHESED || slab == AbyssMap.GEVURAH ? best.r() * 1.2 : 12;
         return look(slab, best.x(), best.y() + 3, best.z(), back, back * 0.35 + 2);
     }

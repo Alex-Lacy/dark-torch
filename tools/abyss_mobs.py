@@ -29,7 +29,9 @@ RAINED = {'rain_zombie': 'zombie/zombie', 'rain_zombie_baby': 'zombie/zombie_bab
 
 # Gevurah's: burnt dark, with the red of the stone in it, and a brand on the chest that never went out.
 SCORCHED = [(20, 13, 13), (42, 25, 23), (70, 40, 35), (104, 62, 52), (150, 98, 82)]
-BURNT = {'war_husk': 'zombie/husk', 'war_husk_baby': 'zombie/husk_baby', 'war_creeper': 'creeper/creeper', 'wither_archer': 'skeleton/wither_skeleton'}
+BURNT = {'war_husk': 'zombie/husk', 'war_husk_baby': 'zombie/husk_baby', 'war_creeper': 'creeper/creeper', 'wither_archer': 'skeleton/wither_skeleton', 'ash_ram': 'goat/goat'}
+# The rams are the grey of what's left after a fire.
+ASHEN = [(17, 15, 15), (34, 31, 30), (56, 52, 50), (80, 75, 72), (112, 105, 100)]
 BRAND = ('#..#..#.', '.#.##.#.', '..####..', '...##...', '..#..#..', '...##...')
 
 
@@ -125,7 +127,7 @@ def build(b, src):
         raw = src.read(f'assets/minecraft/textures/entity/{path}.png')
         if raw is None:
             raise SystemExit(f'missing vanilla skin {path}')
-        skin = grey(Image.open(io.BytesIO(raw)).convert('RGBA'), name, SCORCHED)
+        skin = grey(Image.open(io.BytesIO(raw)).convert('RGBA'), name, ASHEN if name == 'ash_ram' else SCORCHED)
         b.write(f'assets/{NS}/textures/entity/gevurah/{name}.png', png(skin))
-        if 'baby' not in name:
+        if 'baby' not in name and name != 'ash_ram':
             b.write(f'assets/{NS}/textures/entity/gevurah/{name}_brand.png', png(brand().crop((0, 0, *skin.size))))
