@@ -178,7 +178,7 @@ public final class Abyss {
         int to = Slabs.crossesDown(slab, e.getY()) ? slab + 1 : slab - 1;
         // Da'at isn't fallen into or out of: the sea has a bed, and the Deep has a floor.
         if (slab == AbyssMap.CHESED && to < slab) {
-            Daat.rise(level, e);
+            if (Daat.rise(level, e)) ascended(e, slab);
             return;
         }
         if (slab == AbyssMap.DAAT && to > slab) {
@@ -187,7 +187,10 @@ public final class Abyss {
         }
         if (slab == AbyssMap.DAAT || slab == AbyssMap.BINAH && to > slab) {
             Daat.Landing far = Daat.across(level, e.position());
-            if (far != null) Daat.putDown(level, e, far);
+            if (far == null) return;
+            Daat.putDown(level, e, far);
+            // Up out of Da'at through its veil (the Ferryman's crossing is his own, and charges nothing here).
+            if (slab == AbyssMap.DAAT) ascended(e, slab);
             return;
         }
         if (to >= AbyssMap.FLOORS) {
@@ -202,10 +205,13 @@ public final class Abyss {
         Vec3 dest = new Vec3(e.getX() + dx, e.getY() + dy, e.getZ() + dz);
         ticket(level, e, to);
         e.teleport(new TeleportTransition(level, dest, Vec3.ZERO, 0, 0, KEEP, TeleportTransition.DO_NOTHING));
-        if (to < slab) {
-            if (e instanceof ServerPlayer p) AbyssRules.ascended(p, slab);
-            for (Entity r : e.getIndirectPassengers()) if (r instanceof ServerPlayer p) AbyssRules.ascended(p, slab);
-        }
+        if (to < slab) ascended(e, slab);
+    }
+
+    /** Charges whoever came up through a veil, riding or ridden, the price of the floor they left. */
+    private static void ascended(Entity e, int from) {
+        if (e instanceof ServerPlayer p) AbyssRules.ascended(p, from);
+        for (Entity r : e.getIndirectPassengers()) if (r instanceof ServerPlayer p) AbyssRules.ascended(p, from);
     }
 
     // ---- /darktorch abyss ----

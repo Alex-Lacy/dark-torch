@@ -219,13 +219,35 @@ public final class AbyssRules {
 
     // ---- Veils ----
 
-    /** What climbing out of a floor costs. Leaving Chokmah is the lightest of them: a heart, and a moment's sickness. */
-    static void ascended(ServerPlayer p, int from) {
-        if (from != AbyssMap.CHOKMAH || p.isCreative() || p.isSpectator()) return;
-        // Never the thing that kills you.
-        if (p.getHealth() > 2.5f) p.hurtServer(p.level(), p.level().damageSources().magic(), 2f);
-        p.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 120));
-        p.addEffect(new MobEffectInstance(MobEffects.HUNGER, 200));
+    /** How long the ascent curse lasts, in ticks. Builder's guesses for Balance. */
+    private static final int NAUSEA = 120, HUNGER = 200, WEAK = 200;
+
+    /**
+     * What climbing out of a floor costs (abyss-dimension-design.md, "The ascent curse" and "Every ascent also
+     * costs a heart", AL 2026-12-21). Every veil crossed upward takes a heart, through armour, absorption,
+     * resistance and totems, but never kills: it leaves half a heart at worst. Then the curse of the floor left,
+     * worse the deeper it is, which milk can't cure. Da'at's own curse isn't designed yet, so it costs the heart only.
+     */
+    public static void ascended(ServerPlayer p, int from) {
+        if (from <= AbyssMap.KETER || p.isCreative() || p.isSpectator()) return;
+        float health = p.getHealth();
+        if (health > 1f) {
+            p.setHealth(Math.max(1f, health - 2f));
+            p.level().playSound(null, p, net.minecraft.sounds.SoundEvents.PLAYER_HURT, net.minecraft.sounds.SoundSource.PLAYERS, 1f, 0.8f);
+        }
+        if (from == AbyssMap.DAAT) return;
+        curse(p, MobEffects.NAUSEA, NAUSEA);
+        curse(p, MobEffects.HUNGER, HUNGER);
+        if (from >= AbyssMap.CHESED) {
+            curse(p, MobEffects.WEAKNESS, WEAK);
+            curse(p, MobEffects.SLOWNESS, WEAK);
+        }
+    }
+
+    private static void curse(ServerPlayer p, net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect, int ticks) {
+        MobEffectInstance curse = new MobEffectInstance(effect, ticks);
+        curse.getCures().clear();   // milk doesn't lift it
+        p.addEffect(curse);
     }
 
     static void turnedBack(Entity e) {
