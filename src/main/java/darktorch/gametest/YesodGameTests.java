@@ -69,20 +69,30 @@ final class YesodGameTests {
         return helper.getLevel().getEntitiesOfClass(YesodMobs.Crab.class, helper.getBounds().inflate(4));
     }
 
+    /** Only the test's own chunk is sure to be ticking, so whatever is long goes the way that stays inside it. */
+    private static Direction way(GameTestHelper helper) {
+        return (helper.absolutePos(BlockPos.ZERO).getX() & 15) < 8 ? Direction.EAST : Direction.WEST;
+    }
+
+    /** A place so far along that way, counted from -3. */
+    private static BlockPos at(GameTestHelper helper, int along, int y) {
+        return new BlockPos((along + 3) * way(helper).getStepX(), y, 1);
+    }
+
     /** Two crabs one behind the other, and a gap of two: each fills a block of it, and the way over is whole. */
     private static void bridge(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         // High up, clear of the test's own floor.
         int y = 8;
-        for (int x = -3; x <= 6; x++) if (x < 1 || x > 2) helper.setBlock(new BlockPos(x, y, 1), Blocks.STONE);
+        for (int x = -3; x <= 4; x++) if (x < 1 || x > 2) helper.setBlock(at(helper, x, y), Blocks.STONE);
         for (int x = -2; x <= -1; x++) {
-            helper.setBlock(new BlockPos(x, y + 1, 1), AbyssBlocks.HERMIT_CRAB_SHELL.get());
-            YesodMobs.Crab.rise(level, helper.absolutePos(new BlockPos(x, y + 1, 1)), Direction.EAST, x == -1 ? 0 : 5);
+            helper.setBlock(at(helper, x, y + 1), AbyssBlocks.HERMIT_CRAB_SHELL.get());
+            YesodMobs.Crab.rise(level, helper.absolutePos(at(helper, x, y + 1)), way(helper), x == -1 ? 0 : 5);
         }
-        check(helper, helper.getBlockState(new BlockPos(-1, y + 1, 1)).isAir(), "the stone should have got up");
+        check(helper, helper.getBlockState(at(helper, -1, y + 1)).isAir(), "the stone should have got up");
         helper.succeedWhen(() -> {
-            for (int x = 1; x <= 2; x++) check(helper, helper.getBlockState(new BlockPos(x, y, 1)).is(AbyssBlocks.HERMIT_CRAB_SHELL.get()), "no crab in the gap at " + x + ": " + crabs(helper).stream().map(c -> c.position().subtract(Vec3.atLowerCornerOf(helper.absolutePos(BlockPos.ZERO))) + " " + c.marching() + " " + c.getHealth()).toList());
-            for (int x = -3; x <= 6; x++) helper.setBlock(new BlockPos(x, y, 1), Blocks.AIR);
+            for (int x = 1; x <= 2; x++) check(helper, helper.getBlockState(at(helper, x, y)).is(AbyssBlocks.HERMIT_CRAB_SHELL.get()), "no crab in the gap at " + x + ": " + crabs(helper).stream().map(c -> c.position().subtract(Vec3.atLowerCornerOf(helper.absolutePos(BlockPos.ZERO))) + " " + c.marching() + " " + c.getHealth()).toList());
+            for (int x = -3; x <= 4; x++) helper.setBlock(at(helper, x, y), Blocks.AIR);
         });
     }
 
@@ -90,16 +100,16 @@ final class YesodGameTests {
     private static void queue(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         int y = 8;
-        for (int x = -3; x <= 2; x++) helper.setBlock(new BlockPos(x, y, 1), Blocks.STONE);
-        for (int up = 1; up <= 3; up++) helper.setBlock(new BlockPos(2, y + up, 1), Blocks.STONE);
+        for (int x = -3; x <= 2; x++) helper.setBlock(at(helper, x, y), Blocks.STONE);
+        for (int up = 1; up <= 3; up++) helper.setBlock(at(helper, 2, y + up), Blocks.STONE);
         for (int x = -2; x <= -1; x++) {
-            helper.setBlock(new BlockPos(x, y + 1, 1), AbyssBlocks.HERMIT_CRAB_SHELL.get());
-            YesodMobs.Crab.rise(level, helper.absolutePos(new BlockPos(x, y + 1, 1)), Direction.EAST, 0);
+            helper.setBlock(at(helper, x, y + 1), AbyssBlocks.HERMIT_CRAB_SHELL.get());
+            YesodMobs.Crab.rise(level, helper.absolutePos(at(helper, x, y + 1)), way(helper), 0);
         }
         helper.succeedWhen(() -> {
             check(helper, crabs(helper).isEmpty(), "still about: " + crabs(helper).stream().map(c -> c.position().subtract(Vec3.atLowerCornerOf(helper.absolutePos(BlockPos.ZERO))) + " " + c.does()).toList());
-            check(helper, helper.getBlockState(new BlockPos(1, y + 1, 1)).is(AbyssBlocks.HERMIT_CRAB_SHELL.get()), "no crab at the foot of the wall");
-            for (int x = -3; x <= 2; x++) for (int up = 0; up <= 3; up++) helper.setBlock(new BlockPos(x, y + up, 1), Blocks.AIR);
+            check(helper, helper.getBlockState(at(helper, 1, y + 1)).is(AbyssBlocks.HERMIT_CRAB_SHELL.get()), "no crab at the foot of the wall");
+            for (int x = -3; x <= 2; x++) for (int up = 0; up <= 3; up++) helper.setBlock(at(helper, x, y + up), Blocks.AIR);
         });
     }
 
