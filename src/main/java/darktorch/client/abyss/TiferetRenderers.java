@@ -81,8 +81,12 @@ public final class TiferetRenderers {
         private final KeyframeAnimation wake, idle, glide, strike, sweep, kneel;
         private final ModelPart head, light, sword, leftArm, leftElbow, rightArm, rightElbow;
 
-        MalachBody(ModelPart root) {
+        /** The one drawn over the other, for what shines. The wings of light are only in this one, so nothing shades them. */
+        private final boolean shines;
+
+        MalachBody(ModelPart root, boolean shines) {
             super(root);
+            this.shines = shines;
             poses = new KeyframeAnimation[] {MalachAnimations.POSE_1.bake(root), MalachAnimations.POSE_2.bake(root), MalachAnimations.POSE_3.bake(root), MalachAnimations.POSE_4.bake(root)};
             wake = MalachAnimations.WAKE.bake(root);
             idle = MalachAnimations.IDLE.bake(root);
@@ -105,7 +109,7 @@ public final class TiferetRenderers {
             super.setupAnim(state);
             if (!(state instanceof MalachState s)) return;
             head.visible = s.wear < 2;
-            light.visible = s.living && s.does != Malach.State.STONE && s.does != Malach.State.STIRRING;
+            light.visible = shines && s.living && s.does != Malach.State.STONE && s.does != Malach.State.STIRRING;
             sword.visible = s.arms == Arms.SWORD;
             long now = (long) (s.ageInTicks * 50), since = (long) (s.since * 50);
             switch (s.does) {
@@ -148,14 +152,15 @@ public final class TiferetRenderers {
         private static final Identifier STONE = skin("malach"), CHIPPED = skin("malach_chipped"), SEAMS = skin("malach_glow");
 
         Angel(EntityRendererProvider.Context context) {
-            super(context, new MalachBody(context.bakeLayer(MALACH)), 0.9f);
+            super(context, new MalachBody(context.bakeLayer(MALACH), false), 0.9f);
+            MalachBody over = new MalachBody(context.bakeLayer(MALACH), true);
             addLayer(new MalachArms(this, context.bakeLayer(MALACH_ARMS)));
             addLayer(new RenderLayer<MalachState, MalachBody>(this) {
                 @Override
                 public void submit(PoseStack pose, SubmitNodeCollector collector, int light, MalachState state, float yRot, float xRot) {
                     if (state.warm <= 0.01f) return;
                     float beat = state.warm * (0.85f + 0.15f * (float) Math.sin(state.ageInTicks * 0.08f));
-                    collector.order(1).submitModel(getParentModel(), state, pose, RenderTypes.entityTranslucentEmissive(SEAMS), light, OverlayTexture.NO_OVERLAY, ARGB.white(beat), null, state.outlineColor);
+                    collector.order(1).submitModel(over, state, pose, RenderTypes.entityTranslucentEmissive(SEAMS), light, OverlayTexture.NO_OVERLAY, ARGB.white(beat), null, state.outlineColor);
                 }
             });
         }
