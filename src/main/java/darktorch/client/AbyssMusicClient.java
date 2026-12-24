@@ -6,13 +6,19 @@ import darktorch.abyss.Abyss;
 import darktorch.abyss.Slabs;
 import darktorch.music.MusicDirector;
 import darktorch.music.MusicNet;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import darktorch.endgame.Abaddon;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.Music;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.neoforged.api.distmarker.Dist;
@@ -27,7 +33,7 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
  * The Abyss's music on the client (darktorch.music.MusicDirector decides). In the Abyss, Minecraft's music manager is
  * told to hold, so it never starts anything of its own; the director starts our tracks through it (so the Music
  * slider, the frequency setting and the "now playing" note all still work) and fades them with the music volume.
- * {@code /dtmusic} shows what's playing and the next wait; {@code /dtmusic play} plays this floor's music now.
+ * {@code /dtmusic} shows what's playing and the next wait; {@code /dtmusic play} plays this floor's music now, and {@code /dtmusic play <name>} any one track.
  */
 @EventBusSubscriber(modid = DarkTorchMod.MODID, value = Dist.CLIENT)
 public final class AbyssMusicClient {
@@ -98,7 +104,8 @@ public final class AbyssMusicClient {
             // Left the world: nothing is left playing.
             if (live) {
                 DIRECTOR.reset();
-                MusicNet.clientBoss = null;
+                MusicNet.clientBosses.clear();
+                chosen = null;
                 live = false;
             }
             return;
@@ -113,7 +120,7 @@ public final class AbyssMusicClient {
             int s = Slabs.slabAt((long) Math.floor(mc.player.getX()), (long) Math.floor(mc.player.getZ()));
             if (s >= 0 && s < FLOORS.length) floor = s;
         }
-        MusicNet.Boss fight = MusicNet.fight();
+        MusicNet.Boss fight = nearer(mc);
         var options = mc.options;
         boolean on = options.getSoundSourceVolume(SoundSource.MASTER) > 0 && options.getSoundSourceVolume(SoundSource.MUSIC) > 0;
         float frequency = switch (options.musicFrequency().get()) {
@@ -125,13 +132,56 @@ public final class AbyssMusicClient {
                 fight == null ? 0 : fight.phase(), mc.player.isAlive(), on, frequency));
     }
 
-    /** In the Abyss the music manager starts nothing of its own: it keeps to our track, or holds. */
+    /** Abaddon's music reaches this far, in blocks. */
+    private static final double ABADDON_RANGE = 64;
+    /** Another boss has to be this much nearer, in blocks, before the music changes to it, so it doesn't swap back and forth. */
+    private static final double SWAP_NEARER = 16;
+    /** The boss whose music we're following. */
+    private static MusicNet.Boss chosen;
+
+    /**
+     * The fight to play for: the nearer boss when there are two, keeping to the one already chosen unless another is
+     * well nearer. Abaddon counts while it's alive within 64 blocks, with no wait for a first attack (as its hymn always did).
+     */
+    private static MusicNet.Boss nearer(Minecraft mc) {
+        List<MusicNet.Boss> all = new ArrayList<>(MusicNet.fights());
+        for (Abaddon a : mc.level.getEntitiesOfClass(Abaddon.class, mc.player.getBoundingBox().inflate(ABADDON_RANGE),
+                e -> e.isAlive() && e.distanceToSqr(mc.player) < ABADDON_RANGE * ABADDON_RANGE))
+            all.add(new MusicNet.Boss("abaddon", a.getId(), true, 1));
+        MusicNet.Boss keep = null, best = null;
+        double keepAt = Double.MAX_VALUE, bestAt = Double.MAX_VALUE;
+        for (MusicNet.Boss b : all) {
+            Entity e = mc.level.getEntity(b.id());
+            double at = e == null ? 1e6 : Math.sqrt(e.distanceToSqr(mc.player));
+            if (chosen != null && b.id() == chosen.id()) {
+                keep = b;
+                keepAt = at;
+            }
+            if (at < bestAt) {
+                best = b;
+                bestAt = at;
+            }
+        }
+        chosen = keep != null && bestAt > keepAt - SWAP_NEARER ? keep : best;
+        return chosen;
+    }
+
+    /**
+     * In the Abyss, in a fight anywhere, or while one of our tracks plays, the music manager starts nothing of its own:
+     * it keeps to our track, or holds.
+     */
     @SubscribeEvent
     public static void select(SelectMusicEvent event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.level.dimension() != Abyss.LEVEL) return;
+        if (mc.level == null) return;
+        if (mc.level.dimension() != Abyss.LEVEL && ours == null && DIRECTOR.fight() == null) return;
         event.setMusic(ours != null ? ours : HOLD);
     }
+
+    /** Every track, for {@code /dtmusic play <name>}. */
+    private static final String[] TRACKS = {"abyss.chokmah", "abyss.chokmah.2", "abyss.chokmah.3", "abyss.binah", "abyss.chesed", "abyss.gevurah",
+            "abyss.tiferet", "boss.grave_warden", "boss.grave_warden.2", "boss.king_of_tithes", "boss.king_of_tithes.2", "boss.disputers",
+            "boss.disputers.2", "boss.abaddon"};
 
     @SubscribeEvent
     public static void commands(RegisterClientCommandsEvent event) {
@@ -144,7 +194,19 @@ public final class AbyssMusicClient {
                     DIRECTOR.playNow();
                     say("Playing this floor's music now (or the fight's).");
                     return Command.SINGLE_SUCCESS;
-                })));
+                }).then(Commands.argument("track", StringArgumentType.greedyString())
+                        .suggests((c, b) -> SharedSuggestionProvider.suggest(TRACKS, b))
+                        .executes(c -> {
+                            String name = StringArgumentType.getString(c, "track");
+                            String event = "darktorch:music." + name;
+                            if (!DIRECTOR.out().has(event)) {
+                                say("No track " + name + ". Try: " + String.join(", ", TRACKS));
+                                return 0;
+                            }
+                            DIRECTOR.playTrack(event);
+                            say("Playing " + name + ". /dtmusic play with no name goes back to the floor's music.");
+                            return Command.SINGLE_SUCCESS;
+                        }))));
     }
 
     private static void say(String text) {

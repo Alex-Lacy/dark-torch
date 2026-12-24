@@ -278,33 +278,6 @@ public final class DarkTorchClient {
         darktorch.endgame.CondensingRecipe.received = java.util.List.copyOf(list);
     }
 
-    /** How near Abaddon its music takes over from the game's, in blocks. */
-    private static final double MUSIC_RANGE = 64;
-    private static net.minecraft.sounds.Music abaddonMusic;
-
-    /**
-     * While Abaddon is about (alive, within 64 blocks), its hymn plays instead of the game's music, on
-     * repeat. Once it dies or you leave, whatever the game would play takes over at once, cutting the hymn off.
-     */
-    @SubscribeEvent
-    public static void abaddonMusic(net.neoforged.neoforge.client.event.SelectMusicEvent event) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null) return;
-        boolean near = !mc.level.getEntitiesOfClass(darktorch.endgame.Abaddon.class, mc.player.getBoundingBox().inflate(MUSIC_RANGE),
-                e -> e.isAlive() && e.distanceToSqr(mc.player) < MUSIC_RANGE * MUSIC_RANGE).isEmpty();
-        if (near) {
-            if (abaddonMusic == null) abaddonMusic = new net.minecraft.sounds.Music(darktorch.ModSounds.ABADDON_MUSIC, 0, 0, true);
-            event.setMusic(abaddonMusic);
-            return;
-        }
-        var playing = event.getPlayingMusic();
-        if (playing == null || !playing.getIdentifier().equals(darktorch.ModSounds.ABADDON_MUSIC.getId())) return;
-        // The hymn is still going but Abaddon isn't: hand back to the game's music, told to replace what's playing.
-        var normal = event.getMusic();
-        if (normal != null) event.setMusic(new net.minecraft.sounds.Music(normal.sound(), normal.minDelay(), normal.maxDelay(), true));
-        else mc.getSoundManager().stop(playing);
-    }
-
     @SubscribeEvent
     public static void heldDarkness(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();

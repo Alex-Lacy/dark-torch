@@ -98,6 +98,8 @@ public final class MusicDirector {
     private int fightPhase;
     private final Map<String, Long> lastFightEnd = new HashMap<>();
 
+    public Out out() { return out; }
+
     public MusicDirector(Out out, Random random, IntConsumer heardNow) {
         this.out = out;
         this.random = random;
@@ -313,6 +315,12 @@ public final class MusicDirector {
         quietUntil = now;
         fightStart = Long.MIN_VALUE / 2;
         if (current != null) halt("asked to play now");
+    }
+
+    /** Plays one track by its event name now, whatever the floor or fight (for hearing them all). */
+    public void playTrack(String event) {
+        if (current != null || fadeLeft > 0) halt("asked for " + event);
+        start(event, false);
     }
 
     public String current() { return current; }

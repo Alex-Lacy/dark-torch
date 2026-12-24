@@ -14,39 +14,111 @@
   "music.abyss.chokmah": {
     "sounds": [
       {
-        "name": "minecraft:music.end",
-        "type": "event"
+        "name": "darktorch:music/abyss/abyss_chokmah",
+        "stream": true
       }
     ]
   },
   "music.abyss.binah": {
     "sounds": [
       {
-        "name": "minecraft:music.under_water",
-        "type": "event"
+        "name": "darktorch:music/abyss/abyss_binah",
+        "stream": true
       }
     ]
   },
   "music.abyss.chesed": {
     "sounds": [
       {
-        "name": "minecraft:music.game",
-        "type": "event"
+        "name": "darktorch:music/abyss/abyss_chesed",
+        "stream": true
       }
     ]
   },
   "music.abyss.gevurah": {
     "sounds": [
       {
-        "name": "minecraft:music.nether.basalt_deltas",
-        "type": "event"
+        "name": "darktorch:music/abyss/abyss_gevurah",
+        "stream": true
       }
     ]
   },
   "music.boss.grave_warden": {
     "sounds": [
       {
-        "name": "minecraft:music.dragon",
+        "name": "darktorch:music/abyss/boss_grave_warden",
+        "stream": true
+      }
+    ]
+  },
+  "music.abyss.chokmah.2": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_chokmah_2",
+        "stream": true
+      }
+    ]
+  },
+  "music.abyss.chokmah.3": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_chokmah_3",
+        "stream": true
+      }
+    ]
+  },
+  "music.abyss.tiferet": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_tiferet",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.disputers.2": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/boss_disputers_2",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.disputers": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/boss_disputers",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.grave_warden.2": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/boss_grave_warden_2",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.king_of_tithes.2": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/boss_king_of_tithes_2",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.king_of_tithes": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/boss_king_of_tithes",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.abaddon": {
+    "sounds": [
+      {
+        "name": "darktorch:music.abaddon",
         "type": "event"
       }
     ]

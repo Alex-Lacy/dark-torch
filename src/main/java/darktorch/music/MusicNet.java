@@ -1,8 +1,12 @@
 package darktorch.music;
 
 import darktorch.DarkTorchMod;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -63,9 +67,9 @@ public final class MusicNet {
 
     // ---- the client's copy (plain data, read by the client's music) ----
 
-    /** The last boss message and the client tick it came on. */
-    public static volatile Boss clientBoss;
-    public static volatile long clientBossAt;
+    /** The last message from each boss fight the client is in, by the boss's entity, with the client tick it came on. */
+    public record Seen(Boss boss, long at) {}
+    public static final Map<Integer, Seen> clientBosses = new ConcurrentHashMap<>();
     public static volatile int clientHeard;
     /** Set by the client: counts its own ticks, so boss messages can go stale. */
     public static volatile long clientTicks;
@@ -73,13 +77,8 @@ public final class MusicNet {
     static void payloads(RegisterPayloadHandlersEvent event) {
         event.registrar("1")
                 .playToClient(Boss.TYPE, Boss.CODEC, (payload, context) -> {
-                    // Two bosses at once: keep to the one already playing until it goes quiet.
-                    Boss was = clientBoss;
-                    boolean stale = clientTicks - clientBossAt > STALE;
-                    if (was == null || stale || was.boss().isEmpty() || was.id() == payload.id()) {
-                        clientBoss = payload;
-                        clientBossAt = clientTicks;
-                    }
+                    if (payload.boss().isEmpty()) clientBosses.remove(payload.id());
+                    else clientBosses.put(payload.id(), new Seen(payload, clientTicks));
                 })
                 .playToClient(Heard.TYPE, Heard.CODEC, (payload, context) -> clientHeard = payload.floors())
                 .playToServer(Hear.TYPE, Hear.CODEC, (payload, context) -> {
@@ -91,11 +90,12 @@ public final class MusicNet {
     /** A fight's message is refreshed every half second; one not heard of for two seconds is over. */
     public static final int STALE = 40;
 
-    /** The boss fight the client is in now, or null. */
-    public static Boss fight() {
-        Boss b = clientBoss;
-        if (b == null || b.boss().isEmpty() || clientTicks - clientBossAt > STALE) return null;
-        return b;
+    /** The boss fights the client is in now (the client picks the nearer). */
+    public static List<Boss> fights() {
+        clientBosses.values().removeIf(seen -> clientTicks - seen.at() > STALE);
+        List<Boss> all = new ArrayList<>();
+        for (Seen seen : clientBosses.values()) all.add(seen.boss());
+        return all;
     }
 
     public static Set<Integer> heardFloors() {

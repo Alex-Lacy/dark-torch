@@ -2,6 +2,11 @@
 
 ## Music
 
+**The Abyss's music** (`assets/darktorch/sounds/music/abyss/`): drafts made for Dark Torch on tunes published before 1900
+("O Holy Night", "Star in the East", "Michael, Row the Boat Ashore", "There Shall Be Showers of Blessing", *Dies irae*,
+"Bethany", "Wayfaring Stranger", "Old Hundredth", Tallis's Canon). Instruments from the MuseScore General sound font
+(MIT licence, with public domain and CC0 parts); the second Chokmah track and the Tiferet harps are synthesised in code.
+
 **Abaddon's music** (`assets/darktorch/sounds/music/abaddon.ogg`): "Holy, Holy, Holy! Lord God Almighty!", tune *Nicea*
 (John B. Dykes, 1861; words by Reginald Heber, 1826), piano and organ, performed and recorded by Rev. Clyde McLennan
 for SmallChurchMusic (scm.worthyofpraise.org, song page SID=64). Converted from the site's MP3 to Ogg Vorbis.
