@@ -946,6 +946,90 @@ for way in ('north', 'north_east', 'east', 'south_east', 'south', 'south_west', 
 write(D / 'tags/item/burns_bodies.json', {'values': ['minecraft:flint_and_steel', 'minecraft:fire_charge', 'minecraft:torch', 'minecraft:soul_torch', 'minecraft:copper_torch']})
 write(D / 'tags/entity_type/stays_dead.json', {'values': [NS + e for e in ('raven', 'garden_queen', 'risen_player')]})
 
+# ---- Yesod ----
+
+for b in ('violet_rock', 'polished_violet_rock', 'violet_bricks', 'crescent_violet_rock'):
+    cube(b, tool=pickaxe)
+shaped('polished_violet_rock', NS + 'polished_violet_rock', 4, ['##', '##'], {'#': NS + 'violet_rock'})
+shaped('violet_bricks', NS + 'violet_bricks', 4, ['##', '##'], {'#': NS + 'polished_violet_rock'})
+for to in ('polished_violet_rock', 'violet_bricks', 'crescent_violet_rock'):
+    cut('violet_rock', to)
+family('violet_rock', 'violet_rock', pickaxe)
+family('polished_violet_rock', 'polished_violet_rock', pickaxe, False, sources=('violet_rock',))
+family('violet_brick', 'violet_bricks', pickaxe, sources=('violet_rock',))
+state('sealed_violet_rock', {'variants': {'': {'model': TEX + 'violet_rock'}}})
+named('sealed_violet_rock', name='Violet Rock')
+cube('violet_silt', tool=shovel)
+cube('moon_salt', tool=shovel)
+cube('whitewash', tool=pickaxe)
+family('whitewash', 'whitewash', pickaxe, False)
+shaped('whitewash', NS + 'whitewash', 8, ['###', '#S#', '###'], {'#': NS + 'violet_rock', 'S': NS + 'moon_salt'})
+for b in ('horn', 'ivory'):
+    column(b, b, b + '_top', tool=axe)
+MOON = lambda **looks: {'type': NS + 'moon', **{k: {'model': m} for k, m in looks.items()}}
+CUT = 'minecraft:cutout'
+for stone, tops in (('moonstone', False), ('shadowstone', True)):
+    looks = {}
+    for look in ('solid', 'going', 'coming', 'gone'):
+        name = stone if look == 'solid' else f'{stone}_{look}'
+        t = {'particle': TEX + stone, 'all': TEX + name}
+        els = [box('#all' if not (tops and look == 'solid') else {**{f: '#all' for f in FACES}, 'up': '#top'})]
+        if tops and look == 'solid': t['top'] = TEX + 'shadowstone_top'
+        if stone == 'moonstone' and look == 'going':
+            t['glow'] = TEX + 'moonstone_going_glow'
+            els.append(box('#glow', True))
+        looks[look] = model(name, {'parent': MC + 'block', **({} if look == 'solid' else {'render_type': CUT}), 'textures': t, 'elements': els})
+    if stone == 'moonstone':
+        wet = model('moonstone_dew', {'parent': MC + 'block', 'render_type': CUT, 'textures': {'particle': TEX + stone, 'all': TEX + stone, 'glow': TEX + 'moondew_beads'}, 'elements': [box('#all'), box('#glow', True, ('up',))]})
+        state(stone, {'variants': {'dew=false': MOON(**looks), 'dew=true': MOON(**{**looks, 'solid': wet})}})
+    else:
+        state(stone, {'variants': {'': MOON(**looks)}})
+    item(stone, looks['solid'])
+    named(stone, pickaxe)
+    drops(stone)
+for b, gives, n in (('moonstone_lapis_ore', 'minecraft:lapis_lazuli', (6, 12)), ('moonstone_diamond_ore', 'minecraft:diamond', (1, 2))):
+    cube(b, tool=pickaxe)
+    drops(b, {'type': 'minecraft:alternatives', 'children': [{'type': 'minecraft:item', 'name': NS + b, 'condition': SILK},
+              {'type': 'minecraft:item', 'name': gives, 'modifier': [{'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': n[0], 'max': n[1]}}, *FORTUNE]}]}, False)
+tag('block/needs_stone_tool', NS + 'moonstone_lapis_ore')
+tag('block/needs_iron_tool', NS + 'moonstone_diamond_ore')
+plant('moon_wheat')
+drops('moon_wheat', {'type': 'minecraft:item', 'name': 'minecraft:wheat'})
+dials = {}
+for phase in range(8):
+    dials[f'phase={phase}'] = {'model': model(f'moon_dial_{phase}', {'parent': MC + 'block', 'textures': {'particle': TEX + 'polished_violet_rock', 'side': TEX + 'polished_violet_rock', 'top': TEX + f'moon_dial_{phase}'}, 'elements': [
+        {'from': [3, 0, 3], 'to': [13, 10, 13], 'faces': {f: {'texture': '#side'} for f in FACES if f != 'up'}}, {'from': [0, 10, 0], 'to': [16, 14, 16], 'faces': {f: {'texture': '#top' if f == 'up' else '#side'} for f in FACES}}]})}
+state('moon_dial', {'variants': dials})
+item('moon_dial', MOD + 'moon_dial_0')
+named('moon_dial', pickaxe)
+drops('moon_dial')
+m = model('dream_cot', {'parent': MC + 'block', 'textures': {'particle': TEX + 'dream_cot', 'cloth': TEX + 'dream_cot', 'leg': TEX + 'horn'}, 'elements': [
+    {'from': [1, 5, 0], 'to': [15, 8, 16], 'faces': {f: {'texture': '#cloth'} for f in FACES}},
+    *({'from': [x, 0, z], 'to': [x + 2, 8.6, z + 2], 'faces': {f: {'texture': '#leg'} for f in FACES}} for x in (0, 14) for z in (0, 14))]})
+state('dream_cot', {'variants': {'axis=z': {'model': m}, 'axis=x': {'model': m, 'y': 90}}})
+item('dream_cot', m)
+named('dream_cot', axe)
+drops('dream_cot')
+cube('hermit_crab_shell', tool=pickaxe, name='Hermit Crab')
+drops('hermit_crab_shell', {'type': 'minecraft:item', 'name': NS + 'violet_rock'})
+for lit in ('', '_lit'):
+    faces = lambda uv: {f: {'texture': '#all', 'uv': uv} for f in FACES}
+    model('dew_lantern' + lit, {'parent': MC + 'block', 'textures': {'particle': TEX + 'dew_lantern', 'all': TEX + 'dew_lantern' + lit}, 'elements': [
+        {'from': [4, 0, 4], 'to': [12, 8, 12], 'faces': faces([0, 0, 16, 16])},
+        {'from': [5.5, 8, 5.5], 'to': [10.5, 9.5, 10.5], 'faces': faces([0, 0, 16, 1.5])},
+        {'from': [7, 9.5, 7], 'to': [9, 11, 9], 'faces': faces([0, 0, 2, 2])}]})
+state('dew_lantern', {'variants': {'lit=false': {'model': NS + 'block/abyss/dew_lantern'}, 'lit=true': {'model': NS + 'block/abyss/dew_lantern_lit'}}})
+item('dew_lantern', NS + 'block/abyss/dew_lantern')
+named('dew_lantern', pickaxe)
+drops('dew_lantern')
+shaped('dew_lantern', NS + 'dew_lantern', 1, ['aga', 'gbg', 'aaa'], {'a': NS + 'violet_rock', 'g': 'minecraft:glass_pane', 'b': 'minecraft:glass_bottle'})
+flat('moondew', NS + 'item/abyss/moondew')
+write(D / 'damage_type/leviathan.json', {'exhaustion': 0, 'message_id': 'darktorch.leviathan', 'scaling': 'never'})
+names |= {'item.darktorch.moondew': 'Moondew', 'death.attack.darktorch.leviathan': '%1$s stayed too long under the tide', 'death.attack.darktorch.leviathan.player': '%1$s stayed too long under the tide',
+          'message.darktorch.cot.nothing': 'You close your eyes, and nothing comes.', 'message.darktorch.cot.dreamt': "You won't dream again until the Moon turns."}
+names |= {'biome.darktorch.yesod': "Yesod, the Moon's Country", 'relic.darktorch.floor.yesod': 'Yesod', 'relic.darktorch.floor.hod': 'Hod',
+          'advancement.darktorch.moons_country': "The Moon's Country", 'advancement.darktorch.moons_country.description': 'Come out of the last cloud, under a Moon'}
+
 EPITAPHS = ['Gone down.', 'She said she would be back by supper.', 'Here lies the lamp-bearer. The lamp was not found.', 'He counted the stars and lost count.', 'Rest. It is allowed here.',
             'A mother. A daughter. A mother.', 'He asked what was at the bottom.', 'Two coins, paid.', 'Nobody knew his name, so we gave him this stone instead.', 'Loved. Late, but loved.',
             'She went ahead to look.', 'The rope was long enough. The knot was not.', 'He would not take the wings off.', 'Do not wake him. He walked a long way.', 'Remembered by the one who cut this.',
@@ -1146,6 +1230,13 @@ for mob, base, rolls in (('bramble_husk', 'husk', [loot('minecraft:rotten_flesh'
     if mob == 'hedge_mimic':
         pools.append(pool((1, 2), loot('minecraft:emerald', 4, 2, 6), loot('minecraft:copper_ingot', 3, 3, 9), loot('minecraft:diamond', 1, 1, 2), loot('minecraft:golden_apple', 1)))
     write(D / f'loot_table/entities/{mob}.json', {'type': 'minecraft:entity', 'random_sequence': f'{NS}entities/{mob}', 'pools': pools})
+for mob, base, rolls in (('hermit_crab', 'turtle', [loot(NS + 'violet_rock', 1)]), ('moon_hare', 'rabbit', [loot('minecraft:rabbit_hide', 3, 1, 2), loot('minecraft:rabbit_foot', 1), loot(NS + 'moondew', 3, 1, 2)]),
+                         ('selenite', 'snow_golem', [loot(NS + 'moonstone', 3, 1, 3), loot('minecraft:quartz', 3, 1, 4), loot('minecraft:diamond', 1)]), ('tide_eel', 'squid', [loot('minecraft:prismarine_shard', 2, 1, 2), {**NOTHING, 'weight': 2}]),
+                         ('mare', 'warden', [loot('minecraft:string', 2, 1, 3), loot('minecraft:leather', 2, 1, 2)]), ('pale_enderman', 'enderman', [loot('minecraft:ender_pearl', 2), {**NOTHING, 'weight': 1}])):
+    names[f'entity.darktorch.{mob}'] = title(mob)
+    names[f'item.darktorch.{mob}_spawn_egg'] = title(mob) + ' Spawn Egg'
+    spawn_egg(mob, f'minecraft:item/{base}_spawn_egg')
+    write(D / f'loot_table/entities/{mob}.json', {'type': 'minecraft:entity', 'random_sequence': f'{NS}entities/{mob}', 'pools': [pool(1, *rolls)]})
 chest('netzach_raven', pool(1, loot('minecraft:bread', 5, 1, 3), loot('minecraft:gold_nugget', 4, 2, 8), loot('minecraft:emerald', 4), loot('minecraft:cooked_mutton', 3, 1, 2), loot('minecraft:glow_berries', 2, 2, 5), loot('minecraft:ender_pearl', 2), loot('minecraft:diamond', 1)))
 chest('netzach_unkindness', pool(1, loot('minecraft:feather', 1, 6, 14)), pool((2, 3), loot('minecraft:emerald', 5, 4, 10), loot('minecraft:diamond', 4, 1, 4), loot('minecraft:golden_apple', 3, 1, 2), loot('minecraft:ender_pearl', 3, 2, 4)))
 # Tiferet's: gold, light to carry, and books. A living city's houses have torches and lanterns in them.
@@ -1171,6 +1262,23 @@ chest('netzach_mouth', pool((2, 4), *GREEN, loot('minecraft:bone', 4, 2, 6)), po
 chest('netzach_tower', pool((2, 3), *GREEN), pool(1, *HEAL, loot('minecraft:golden_apple', 5)), pool(1, THORN, loot(NS + 'heart_scarab', 1), loot(NS + 'mourners_veil', 1), {**NOTHING, 'weight': 4}))
 chest('netzach_camp', pool((2, 4), loot('minecraft:bread', 5, 2, 5), *GROWN), pool(1, *LIGHTERS), pool((1, 3), loot('minecraft:arrow', 5, 6, 16), loot('minecraft:rotten_flesh', 5, 3, 9), loot('minecraft:copper_ingot', 3, 2, 6)), pool(1, THORN, loot(NS + 'grey_owls_pinion', 3, 1, 2), {**NOTHING, 'weight': 5}))
 chest('netzach_camp_barrel', pool((1, 3), loot(NS + 'laurelwood_planks', 4, 4, 12), loot('minecraft:string', 3, 1, 4), loot('minecraft:rotten_flesh', 4, 2, 6), loot('minecraft:wheat_seeds', 3, 1, 4)))
+# Yesod's: glass bottles for the dew everywhere, silver-blue things, and what sleepers carried.
+BOTTLE = [loot('minecraft:glass_bottle', 6, 2, 5), loot('minecraft:candle', 2, 1, 4)]
+PALE = [loot('minecraft:lapis_lazuli', 6, 5, 16), loot('minecraft:amethyst_shard', 5, 3, 9), loot('minecraft:quartz', 4, 4, 12), loot('minecraft:ender_pearl', 3, 1, 3), loot('minecraft:diamond', 2, 1, 3)]
+MOONED = {**WET, 'modifier': {'type': 'minecraft:enchant_randomly', 'options': ['minecraft:' + e for e in ('feather_falling', 'soul_speed', 'respiration', 'aqua_affinity', 'depth_strider', 'mending', 'unbreaking', 'silk_touch', 'protection')]}}
+chest('yesod_granary', pool((2, 4), loot('minecraft:bread', 6, 3, 8), loot('minecraft:wheat', 5, 4, 12), loot('minecraft:hay_block', 2, 1, 3)), pool((1, 3), *PALE), pool(1, *BOTTLE))
+chest('yesod_stepwell', pool((3, 5), *PALE, loot('minecraft:lapis_block', 1, 1, 2)), pool(1, MOONED), pool(1, *HEAL, loot('minecraft:golden_apple', 5)), pool(1, *BOTTLE))
+chest('yesod_temple', pool((3, 5), *PALE), pool(1, MOONED), pool(1, loot('minecraft:golden_apple', 4, 1, 2), loot('minecraft:experience_bottle', 4, 4, 10)), pool(1, *BOTTLE))
+chest('yesod_ivory', pool((1, 3), loot('minecraft:bone', 5, 2, 7), loot(NS + 'fools_gold', 4, 2, 9), loot('minecraft:cobweb', 2, 1, 3)), pool((0, 1), *PALE))
+chest('yesod_observatory', pool((2, 4), *PALE), pool((1, 2), loot('minecraft:spyglass', 3), loot('minecraft:clock', 3), loot('minecraft:compass', 2), loot('minecraft:map', 3)), pool(1, MOONED), pool(1, loot(NS + 'page_of_raziel', 3), {**NOTHING, 'weight': 5}))
+chest('yesod_mount', pool((5, 7), *PALE, loot('minecraft:lapis_block', 2, 1, 3)), pool(2, MOONED), pool(1, HEAL[0], loot('minecraft:golden_apple', 4, 1, 3)), pool(1, loot('minecraft:netherite_scrap', 2, 1, 2), {**NOTHING, 'weight': 2}))
+chest('yesod_house', pool((1, 3), loot('minecraft:bread', 4, 2, 5), loot('minecraft:cooked_cod', 4, 1, 4), loot('minecraft:string', 3, 1, 4), loot('minecraft:lapis_lazuli', 3, 2, 6)), pool(1, *BOTTLE))
+chest('yesod_terrace', pool((3, 5), *PALE, loot('minecraft:obsidian', 3, 2, 6)), pool((1, 2), loot('minecraft:shulker_shell', 3), loot('minecraft:ender_pearl', 4, 2, 4)), pool(1, MOONED))
+chest('yesod_wreck', pool((2, 4), *PALE, loot('minecraft:gold_ingot', 4, 2, 8), loot('minecraft:emerald', 3, 2, 6)), pool(1, MOONED, {**NOTHING, 'weight': 3}), pool((1, 2), loot('minecraft:lead', 2), loot('minecraft:prismarine_shard', 4, 2, 8), loot('minecraft:nautilus_shell', 2)))
+chest('yesod_ribs', pool((3, 5), *PALE), pool(1, loot('minecraft:trident', 1), loot('minecraft:heart_of_the_sea', 2), loot('minecraft:nautilus_shell', 3, 2, 4)), pool(1, MOONED))
+chest('yesod_pit', pool((6, 9), *PALE, loot('minecraft:diamond', 4, 2, 5)), pool(2, MOONED), pool(1, loot('minecraft:enchanted_golden_apple', 1), loot('minecraft:totem_of_undying', 1), loot('minecraft:golden_apple', 4, 2, 4)), pool(1, loot('minecraft:netherite_scrap', 1, 1, 3)))
+chest('yesod_camp', pool(1, loot(NS + 'dew_lantern', 1), {**NOTHING, 'weight': 1}), pool((2, 4), loot('minecraft:bread', 5, 2, 5), loot('minecraft:cooked_rabbit', 4, 1, 4), HEAL[0]), pool((1, 3), loot('minecraft:arrow', 5, 6, 16), *PALE), pool(1, *BOTTLE), pool(1, MOONED, loot(NS + 'grey_owls_pinion', 2, 1, 2), {**NOTHING, 'weight': 5}))
+chest('yesod_camp_barrel', pool((1, 3), *BOTTLE, loot(NS + 'laurelwood_planks', 4, 4, 12), loot('minecraft:string', 3, 1, 4), loot('minecraft:lapis_lazuli', 3, 2, 6)))
 names |= {'itemGroup.darktorch.abyss': 'Dark Torch: the Abyss', 'biome.darktorch.keter': 'Keter, the Broken Crown', 'biome.darktorch.chokmah': 'Chokmah, the Scattered Stars', 'biome.darktorch.binah': 'Binah, the Black Sea', 'relic.darktorch.floor.binah': 'Binah',
           'advancement.darktorch.black_sea': 'The Black Sea', 'advancement.darktorch.black_sea.description': 'Fall through the second veil, to where the dead are',
           'message.darktorch.abyss.going_home': 'The ring is lifting you home.',

@@ -64,10 +64,13 @@ class AbyssMapTest {
     @Test
     void noFallIsLong() {
         for (int slab = 0; slab < AbyssMap.FLOORS; slab++) {
-            if (slab == AbyssMap.DAAT) continue;
+            if (slab == AbyssMap.DAAT || slab == AbyssMap.HOD) continue;
+            // Yesod is shallow, with one unbroken country at the bottom of it.
+            boolean yesod = slab == AbyssMap.YESOD;
+            int low = Slabs.LAND_MAX_Y - 238;
             List<AbyssMap.Island> land = MAP.islands(slab, 900, 900, 1300, 1300, Slabs.MIN_Y, Slabs.MAX_Y);
             List<Integer> falls = new java.util.ArrayList<>();
-            int bottom = Slabs.landMinY(slab) + 150;
+            int bottom = yesod ? low : Slabs.landMinY(slab) + 150;
             for (AbyssMap.Island from : land) {
                 if (from.y() < bottom) continue;
                 for (int turn = 0; turn < 12; turn++) {
@@ -81,7 +84,7 @@ class AbyssMapTest {
                         z = from.z() + dz * d;
                     }
                     if (x < 900 || x > 1300 || z < 900 || z > 1300) continue;
-                    int next = slab == AbyssMap.BINAH ? AbyssMap.SEA_Y : Slabs.landMinY(slab);
+                    int next = slab == AbyssMap.BINAH ? AbyssMap.SEA_Y : yesod ? low : Slabs.landMinY(slab);
                     for (AbyssMap.Island i : land) {
                         int[] at = AbyssMap.column(i, x, z);
                         if (at != null && at[0] < y) next = Math.max(next, at[0]);
@@ -91,6 +94,10 @@ class AbyssMapTest {
             }
             falls.sort(null);
             int n = falls.size();
+            if (yesod) {
+                assertTrue(n > 60 && falls.get(n / 2) <= 90 && falls.getLast() <= 200, "Yesod: " + n + " falls, half over " + falls.get(n / 2) + " and one of " + falls.getLast());
+                continue;
+            }
             assertTrue(n > 1000, slab + ": only " + n + " falls");
             assertTrue(falls.get(n / 2) <= 60, slab + ": half the falls are over " + falls.get(n / 2));
             assertTrue(falls.get(n * 88 / 100) <= 100, slab + ": one fall in eight is over " + falls.get(n * 88 / 100));

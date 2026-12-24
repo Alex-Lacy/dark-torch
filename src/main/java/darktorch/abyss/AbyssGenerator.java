@@ -66,14 +66,14 @@ public final class AbyssGenerator extends ChunkGenerator {
             BiomeManager biomes, WorldGenRegion region, Set<Holder<Biome>> biomesInChunk) {
         int x0 = chunk.getPos().getMinBlockX(), z0 = chunk.getPos().getMinBlockZ();
         int slab = Slabs.slabAt(x0, z0);
-        if (slab >= 0 && slab < AbyssMap.FLOORS) new Builder(chunk, map(region.getSeed()), slab, x0, z0).build();
+        if (AbyssMap.built(slab)) new Builder(chunk, map(region.getSeed()), slab, x0, z0).build();
         return CompletableFuture.completedFuture(chunk);
     }
 
     /** Fills in one chunk. Positions are virtual x and z; anything outside the chunk is quietly left out. */
     static class Builder {
         private final ChunkAccess chunk;
-        private final AbyssMap map;
+        final AbyssMap map;
         final int slab;
         private final int x0, z0;
         final long vx, vz;
@@ -204,6 +204,11 @@ public final class AbyssGenerator extends ChunkGenerator {
                 dead = h.alive() ? null : h;
                 curtain();
             }
+            if (slab == AbyssMap.YESOD) {
+                YesodLand.lowland(this);
+                YesodSites.lows(this);
+                YesodSites.pits(this);
+            }
             for (Island i : islands) land(i);
             for (Arc a : map.shards(slab, vx, vz, vx + 15, vz + 15, islands)) shard(a);
             for (AbyssMap.Wheel w : map.wheels(slab, vx, vz, vx + 15, vz + 15, islands)) wheel(w);
@@ -213,9 +218,10 @@ public final class AbyssGenerator extends ChunkGenerator {
             if (slab == AbyssMap.TIFERET) for (Hearts.Heart h : map.hearts.touching(vx, vz, vx + 15, vz + 15)) CityBuilder.build(this, h);
             if (slab == AbyssMap.NETZACH) for (Hearts.Heart h : map.hearts.touching(vx, vz, vx + 15, vz + 15)) NetzachSites.root(this, h);
             // A great sword can lean out a long way over the edge.
-            for (Island i : islands) if (near(i, i.kind() == Kind.BLADES ? 40 : 16)) AbyssSites.build(this, i);
+            for (Island i : islands) if (near(i, i.kind() == Kind.BLADES || i.kind() == Kind.MOUNT ? 40 : 16)) AbyssSites.build(this, i);
             for (Island i : islands) if (near(i, 3)) growths(i);
             if (slab == AbyssMap.NETZACH) for (Island i : islands) if (near(i, 6)) curtains(i);
+            if (slab == AbyssMap.YESOD) for (Hearts.Heart h : map.hearts.touching(vx, vz, vx + 15, vz + 15)) YesodLand.trunk(this, h);
             for (Island i : islands) lookout(i);
             Heightmap ocean = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG), surface = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
             for (int lx = 0; lx < 16; lx++)
@@ -357,6 +363,7 @@ public final class AbyssGenerator extends ChunkGenerator {
             else if (slab == AbyssMap.GEVURAH) gevurah(i);
             else if (slab == AbyssMap.TIFERET) tiferet(i);
             else if (slab == AbyssMap.NETZACH) netzach(i);
+            else if (slab == AbyssMap.YESOD) YesodLand.island(this, i);
             else if (slab == AbyssMap.DAAT) {
                 BlockState stone = AbyssBlocks.DOUBT_STONE.get().defaultBlockState(), earth = AbyssBlocks.DOUBT_EARTH.get().defaultBlockState();
                 columns(i, (x, z, hi, lo, n) -> {
@@ -475,6 +482,17 @@ public final class AbyssGenerator extends ChunkGenerator {
             tag.putString("id", DarkTorchMod.MODID + ":garden_queen");
             tag.store("Pos", net.minecraft.world.phys.Vec3.CODEC, new net.minecraft.world.phys.Vec3(x - vx + x0 + 0.5, y, z - vz + z0 + 0.5));
             tag.store("Rotation", net.minecraft.world.phys.Vec2.CODEC, new net.minecraft.world.phys.Vec2(yaw, 0));
+            entity(tag);
+        }
+
+        /** Something that lives in a wall, on top of the block under it. */
+        void shulker(long x, int y, long z, boolean black) {
+            if (!inside(x, z)) return;
+            CompoundTag tag = new CompoundTag();
+            tag.putString("id", "minecraft:shulker");
+            tag.store("Pos", net.minecraft.world.phys.Vec3.CODEC, new net.minecraft.world.phys.Vec3(x - vx + x0 + 0.5, y, z - vz + z0 + 0.5));
+            tag.putByte("Color", (byte) (black ? net.minecraft.world.item.DyeColor.BLACK : net.minecraft.world.item.DyeColor.WHITE).getId());
+            tag.putBoolean("PersistenceRequired", true);
             entity(tag);
         }
 

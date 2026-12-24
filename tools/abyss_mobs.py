@@ -32,6 +32,7 @@ BURNT = {'war_husk': 'zombie/husk', 'war_husk_baby': 'zombie/husk_baby', 'war_cr
 ASHEN = [(17, 15, 15), (34, 31, 30), (56, 52, 50), (80, 75, 72), (112, 105, 100)]
 # Netzach's: dry wood and moss, with the green gone out of it.
 WOODEN = [(30, 32, 22), (54, 57, 38), (84, 86, 58), (118, 118, 84), (160, 158, 118)]
+MOONLIT = [(118, 116, 150), (150, 150, 184), (184, 186, 214), (214, 216, 238), (238, 240, 252)]
 GARDEN = {'bramble_husk': ('zombie/husk', WOODEN), 'zombie_baby': ('zombie/zombie_baby', WOODEN)}
 BRAND = ('#..#..#.', '.#.##.#.', '..####..', '...##...', '..#..#..', '...##...')
 
@@ -105,6 +106,10 @@ def build(b, src):
         b.write(f'assets/{NS}/textures/entity/gevurah/{name}.png', png(skin))
         if 'baby' not in name and name != 'ash_ram':
             b.write(f'assets/{NS}/textures/entity/gevurah/{name}_brand.png', png(brand().crop((0, 0, *skin.size))))
+    raw = src.read('assets/minecraft/textures/entity/enderman/enderman.png')
+    if raw is None:
+        raise SystemExit('missing vanilla skin enderman/enderman')
+    b.write(f'assets/{NS}/textures/entity/yesod/pale_enderman.png', png(grey(Image.open(io.BytesIO(raw)).convert('RGBA'), 'pale_enderman', MOONLIT)))
     for name, (path, ramp) in GARDEN.items():
         raw = src.read(f'assets/minecraft/textures/entity/{path}.png')
         if raw is None:

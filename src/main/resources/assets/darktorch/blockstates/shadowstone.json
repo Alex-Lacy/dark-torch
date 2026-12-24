@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "": {
+   "type": "darktorch:moon",
+   "solid": {
+    "model": "darktorch:block/abyss/shadowstone"
+   },
+   "going": {
+    "model": "darktorch:block/abyss/shadowstone_going"
+   },
+   "coming": {
+    "model": "darktorch:block/abyss/shadowstone_coming"
+   },
+   "gone": {
+    "model": "darktorch:block/abyss/shadowstone_gone"
+   }
+  }
+ }
+}

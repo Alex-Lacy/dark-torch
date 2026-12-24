@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": "darktorch:whitewash",
+ "result": {
+  "id": "darktorch:whitewash_slab",
+  "count": 2
+ }
+}

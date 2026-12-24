@@ -1,5 +1,5 @@
 """
-Draws the block textures of the Abyss's first floors, Keter to Tiferet (16x16).
+Draws the block textures of the Abyss's first floors, Keter to Yesod (16x16).
 Run from the repository: python3 tools/draw_abyss_blocks.py [output folder]
 
 Ground and stone are built the way vanilla's are: a narrow ramp laid in short runs of even density, so that a field
@@ -1189,6 +1189,132 @@ def netzach():
     save('pomegranate_skin', skin)
 
 
+VIOLET = ramp('2b2342', '392f55', '463a66', '534677', '64568a', '8374ab')
+VIOLF = ramp('3f3560', '473c69', '4f4372', '574a7b', '615385', '6f6195')
+SILT = ramp('4d4568', '5b5277', '6a6086', '797096', '8e85a9')
+MOONW = ramp('a4aec6', 'bcc5d9', 'cdd5e5', 'dbe1ee', 'e8edf6', 'f7faff')
+MOONF = ramp('c3cbde', 'ced5e5', 'd6dceb', 'dfe4f0', 'e8ecf5', 'f1f4fa')
+MOONLINE = ramp('5d6fa8', '86a0e0', 'b9d0ff', 'ffffff')
+DARKS = ramp('07060d', '0c0a16', '120f20', '1a162c', '272142')
+SALT = ramp('c9c6d6', 'd7d5e2', 'e3e1ec', 'edecf4', 'f8f8fc')
+HORN = ramp('3f2614', '5d3b1f', '7d5530', 'a07547', 'c49a68')
+TUSK = ramp('b3a88f', 'cdc3aa', 'e0d8c2', 'efe9d8', 'fbf8ee')
+LIME = ramp('c8c6cf', 'd8d6de', 'e4e3e9', 'eeedf2', 'f8f7fa')
+WHEATM = ramp('6d7596', '98a2c2', 'c6cee4', 'eef2fc')
+CRABS = ramp('3a2b2f', '5e4448', '87646a', 'b28d92', 'd8bcbf')
+
+
+def crescent(im, cx, cy, r, tones, dx=2.4):
+    """The one mark all of Yesod's builders used."""
+    for y in range(S):
+        for x in range(S):
+            a, b = math.hypot(x - cx, y - cy), math.hypot(x - cx - dx, y - cy)
+            if a <= r and b > r - 0.6: put(im, x, y, tones[1 if a > r - 1 else 2])
+            elif a <= r + 0.8 and b > r + 0.2: put(im, x, y, tones[0])
+
+
+def moon_disc(im, cx, cy, r, phase, bright, dim):
+    """The Moon as it stands in a phase, 0 full to 7, the way the game draws it: lit from the left as it wanes."""
+    for y in range(S):
+        for x in range(S):
+            dx, dy = x + 0.5 - cx, y + 0.5 - cy
+            if math.hypot(dx, dy) > r: continue
+            edge = math.sqrt(max(0, r * r - dy * dy)) * math.cos(phase * math.pi / 4)
+            lit = True if phase == 0 else False if phase == 4 else -dx > -edge if phase < 4 else dx > -edge
+            put(im, x, y, bright if lit else dim)
+
+
+def yesod():
+    rock = runs(VIOLF[1:5], 801, (16, 36, 34, 14), (3, 4, 5, 6), thick=8)
+    for x, y in scatter(802, 6, 4.4): put(rock, x, y, VIOLF[5]); put(rock, x + 1, y + 1, VIOLF[0])
+    save('violet_rock', rock)
+    save('polished_violet_rock', polished(VIOLET[1:6], 803))
+    save('violet_bricks', bricks(VIOLET[1:6], 804, chips=3))
+    cut = polished(VIOLET[1:6], 805)
+    crescent(cut, 7.2, 7.5, 5, (VIOLET[0], MOONW[1], MOONW[3]))
+    save('crescent_violet_rock', cut)
+    save('violet_silt', runs(SILT[:4], 806, (18, 36, 32, 14), (1, 2, 2, 3), thick=8))
+    pan = runs(SALT[1:], 807, (18, 34, 32, 16), (2, 3, 4), thick=8)
+    for x, y in scatter(808, 9, 3.6): put(pan, x, y, SALT[0]); put(pan, x + 1, y, SALT[1])
+    save('moon_salt', pan)
+    # Moonstone: smooth and cool. Its cracks only show when it is about to go.
+    stone = runs(MOONF[1:5], 810, (16, 34, 34, 16), (3, 4, 5, 6, 7), thick=9)
+    for x, y in scatter(811, 5, 4.6): put(stone, x, y, MOONF[0]); put(stone, x + 1, y, MOONF[1])
+    save('moonstone', stone)
+    going = stone.copy()
+    for x, y, moves in ((2, 0, 'ddrddrrdrddrdrddrr'), (9, 6, 'rrurruurr'), (6, 9, 'lddlldldd')):
+        for m in moves:
+            put(going, x, y, MOONLINE[0]); put(going, x + 1, y, MOONLINE[1])
+            x, y = x + {'r': 1, 'l': -1}.get(m, 0), y + {'d': 1, 'u': -1}.get(m, 0)
+    save('moonstone_going', going)
+    glow, base = canvas(), going.load()
+    for y in range(S):
+        for x in range(S):
+            if base[x, y] in (MOONLINE[0], MOONLINE[1]): put(glow, x, y, MOONLINE[1 if base[x, y] == MOONLINE[0] else 2])
+    save('moonstone_going_glow', glow)
+    # What's left when it has gone: a few flecks of the light it had.
+    for name, n, seed in (('moonstone_gone', 5, 812), ('moonstone_coming', 26, 813)):
+        ghost = canvas()
+        for x, y in scatter(seed, n, 1.6 if n > 9 else 4): put(ghost, x, y, MOONW[2])
+        save(name, ghost)
+    dew = canvas()
+    for x, y in ((3, 4), (11, 3), (7, 8), (13, 11), (4, 12), (9, 13)):
+        put(dew, x, y, (232, 246, 255, 255)); put(dew, x + 1, y, (170, 208, 246, 255)); put(dew, x, y + 1, (150, 190, 236, 255)); put(dew, x + 1, y + 1, (108, 148, 204, 255))
+    save('moondew_beads', dew)
+    for name, tones, seed in (('moonstone_lapis_ore', ramp('1a2c86', '2c4cc0', '5078ec', '9cb8ff'), 815), ('moonstone_diamond_ore', ramp('14838c', '2cc0c4', '78ecec', 'dcffff'), 816)):
+        ore = stone.copy()
+        for x, y in ((3, 4), (11, 3), (6, 10), (13, 12)):
+            for dx, dy, t in ((0, 0, 2), (1, 0, 1), (0, 1, 1), (-1, 0, 2), (0, -1, 3), (1, 1, 0), (-1, 1, 0)): put(ore, x + dx, y + dy, tones[t])
+        save(name, ore)
+    # Shadowstone: black on black, and only the dust that has come down on it to say it's there.
+    dark = runs(DARKS[:4], 820, (30, 36, 24, 10), (3, 4, 5, 6), thick=8)
+    save('shadowstone_going', dark.copy())
+    for x, y in scatter(821, 4, 5): put(dark, x, y, (122, 118, 190, 255))
+    save('shadowstone', dark)
+    top = dark.copy()
+    rnd = random.Random(822)
+    drift = field(823, ((4, 4, 1.0), (8, 8, 0.7)))
+    for y in range(S):
+        for x in range(S):
+            if drift[y][x] + rnd.random() * 0.7 > 1.32: put(top, x, y, MOONF[rnd.randrange(3)])
+            elif drift[y][x] + rnd.random() * 0.7 > 1.18: put(top, x, y, SILT[1])
+    save('shadowstone_top', top)
+    for name, n, seed in (('shadowstone_gone', 3, 824), ('shadowstone_coming', 16, 825)):
+        ghost = canvas()
+        for x, y in scatter(seed, n, 2 if n > 9 else 5): put(ghost, x, y, DARKS[4])
+        save(name, ghost)
+    # The two gates true and false dreams come through.
+    save('horn', grain(HORN, 830, (1, 2, 3, 2, 1, 2, 3, 4, 3, 2, 1, 2, 3, 2, 1, 0)))
+    save('horn_top', log_top(HORN, (2, 3, 2, 1, 2, 3, 1), (HORN[1], HORN[2], HORN[0], HORN[3])))
+    save('ivory', grain(TUSK, 831, (3, 3, 4, 3, 2, 3, 4, 4, 3, 3, 2, 3, 4, 3, 3, 1)))
+    save('ivory_top', log_top(TUSK, (3, 2, 3, 4, 3, 2, 3), (TUSK[1], TUSK[2], TUSK[0], TUSK[3])))
+    save('whitewash', runs(LIME[1:5], 832, (8, 28, 44, 20), (4, 5, 6, 7), thick=6))
+    wheat = canvas()
+    for x, moves in ((2, 'uuuuuuuuruu'), (5, 'uuuuuluuuuuu'), (8, 'uuuuuuuuuuu'), (11, 'uuuuuruuuuu'), (14, 'uuuuuuuluu')):
+        blade(wheat, x, moves, WHEATM[0:2])
+    for x, y in ((3, 4), (4, 3), (8, 4), (12, 4), (13, 5)):
+        for d in range(4): put(wheat, x, y + d, WHEATM[3 if d % 2 else 2]); put(wheat, x - 1, y + d, WHEATM[2 if d % 2 else 1])
+    save('moon_wheat', wheat)
+    for phase in range(8):
+        dial = polished(VIOLET[1:6], 803)
+        for k in range(8):
+            a = k * math.pi / 4 - math.pi / 2
+            put(dial, int(8 + math.cos(a) * 7), int(8 + math.sin(a) * 7), MOONLINE[3] if k == phase else VIOLET[0])
+        moon_disc(dial, 8, 8, 5, phase, MOONW[4], VIOLET[0])
+        if phase < 3 or phase > 5:
+            for x, y in ((7, 6), (9, 9), (6, 9)):
+                if dial.getpixel((x, y)) == MOONW[4]: put(dial, x, y, MOONW[1])
+        save(f'moon_dial_{phase}', dial)
+    shell = runs(VIOLF[1:5], 840, (16, 36, 34, 14), (3, 4, 5, 6), thick=8)
+    for x, y in ((3, 7), (11, 7)):
+        put(shell, x, y, DARKS[0]); put(shell, x + 1, y, DARKS[0]); put(shell, x, y - 1, CRABS[3])
+    for x in range(1, 15): put(shell, x, 14, CRABS[1 + (x % 3 == 0)]); put(shell, x, 15, CRABS[0])
+    save('hermit_crab_shell', shell)
+    cloth = runs(ramp('8f8bb4', 'a5a2c6', 'b9b7d6', 'cccbe4'), 841, (20, 34, 32, 14), (2, 3, 4), thick=6)
+    for x in range(S): put(cloth, x, 11, HORN[2]); put(cloth, x, 12, HORN[3])
+    save('dream_cot', cloth)
+
+
 def effects(folder):
     """The two things Gevurah does to whoever is in it, as they show beside the inventory (18x18)."""
     def icon(name, rows, key):
@@ -1221,7 +1347,7 @@ def items(folder):
     nugget.save(folder / 'fools_gold.png')
 
 
-binah(); daat(); chesed(); gevurah(); tiferet(); netzach()
+binah(); daat(); chesed(); gevurah(); tiferet(); netzach(); yesod()
 if len(sys.argv) < 2:
     items(OUT.parent.parent / 'item/abyss')
     effects(OUT.parent.parent / 'mob_effect')

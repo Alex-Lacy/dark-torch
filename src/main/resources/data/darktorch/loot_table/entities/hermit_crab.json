@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:entity",
+ "random_sequence": "darktorch:entities/hermit_crab",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:violet_rock",
+     "weight": 1
+    }
+   ]
+  }
+ ]
+}

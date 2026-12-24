@@ -453,8 +453,9 @@ public final class NetzachRenderers {
                 MovingBlockRenderState b = new MovingBlockRenderState();
                 BlockPos at = BlockPos.containing(e.getX() + (k & 1) - 1 + 0.01, e.getY() + (k >> 1 & 1) + 0.01, e.getZ() + (k >> 2) - 1 + 0.01);
                 b.randomSeedPos = at;
-                b.blockPos = at;
-                b.blockState = AbyssBlocks.BRAMBLE_HEDGE.get().defaultBlockState();
+                // Moonstone is asked about where the Moon has no say, or it'd come and go like the rest.
+                b.blockPos = e.look().getBlock() instanceof darktorch.abyss.MoonBlock ? new BlockPos(0, at.getY(), 0) : at;
+                b.blockState = e.look();
                 b.biome = level.getBiome(at);
                 b.cardinalLighting = level.cardinalLighting();
                 b.lightEngine = level.getLightEngine();

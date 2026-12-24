@@ -447,6 +447,7 @@ public final class NetzachMobs {
     /** Two blocks of hedge by two, a little too clean, that blink now and then. It does nothing at all until it's struck or stood on. */
     public static class Mimic extends Monster {
         private static final EntityDataAccessor<Boolean> AWAKE = SynchedEntityData.defineId(Mimic.class, EntityDataSerializers.BOOLEAN);
+        private static final EntityDataAccessor<net.minecraft.world.level.block.state.BlockState> LOOK = SynchedEntityData.defineId(Mimic.class, EntityDataSerializers.BLOCK_STATE);
         private int holding;
         private @Nullable LivingEntity held;
 
@@ -479,10 +480,29 @@ public final class NetzachMobs {
         protected void defineSynchedData(SynchedEntityData.Builder builder) {
             super.defineSynchedData(builder);
             builder.define(AWAKE, false);
+            builder.define(LOOK, AbyssBlocks.BRAMBLE_HEDGE.get().defaultBlockState());
         }
 
         public boolean awake() {
             return entityData.get(AWAKE);
+        }
+
+        /** What it's passing for. */
+        public net.minecraft.world.level.block.state.BlockState look() {
+            return entityData.get(LOOK);
+        }
+
+        /** Puts one down on open ground, as a lump of what the ground is. It doesn't come and go with the Moon, which is how you can tell. */
+        static boolean lump(ServerLevel level, BlockPos on, net.minecraft.world.level.block.state.BlockState of) {
+            Vec3 at = new Vec3(on.getX(), on.getY(), on.getZ());
+            for (int k = 0; k < 4; k++) if (!level.getBlockState(on.offset(-(k & 1), -1, -(k >> 1))).isSolidRender() && level.getBlockState(on.offset(-(k & 1), -1, -(k >> 1))).getCollisionShape(level, on.offset(-(k & 1), -1, -(k >> 1))).isEmpty()) return false;
+            if (!level.noCollision(MIMIC.get().getSpawnAABB(at.x, at.y, at.z))) return false;
+            Mimic m = MIMIC.get().create(level, EntitySpawnReason.NATURAL);
+            if (m == null) return false;
+            m.snapTo(at.x, at.y, at.z, 0, 0);
+            m.yBodyRot = m.yHeadRot = 0;
+            m.entityData.set(LOOK, of);
+            return level.addFreshEntity(m);
         }
 
         @Override
@@ -556,12 +576,14 @@ public final class NetzachMobs {
         protected void addAdditionalSaveData(ValueOutput output) {
             super.addAdditionalSaveData(output);
             output.putBoolean("awake", awake());
+            output.store("look", net.minecraft.world.level.block.state.BlockState.CODEC, look());
         }
 
         @Override
         protected void readAdditionalSaveData(ValueInput input) {
             super.readAdditionalSaveData(input);
             entityData.set(AWAKE, input.getBooleanOr("awake", false));
+            input.read("look", net.minecraft.world.level.block.state.BlockState.CODEC).ifPresent(b -> entityData.set(LOOK, b));
         }
 
         @Override

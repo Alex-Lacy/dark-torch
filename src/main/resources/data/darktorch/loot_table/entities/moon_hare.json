@@ -1,0 +1,42 @@
+{
+ "type": "minecraft:entity",
+ "random_sequence": "darktorch:entities/moon_hare",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:rabbit_hide",
+     "weight": 3,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 1,
+       "max": 2
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:rabbit_foot",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:moondew",
+     "weight": 3,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 1,
+       "max": 2
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

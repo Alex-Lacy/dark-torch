@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/inner_stairs",
+ "textures": {
+  "bottom": "darktorch:block/abyss/violet_bricks",
+  "top": "darktorch:block/abyss/violet_bricks",
+  "side": "darktorch:block/abyss/violet_bricks"
+ }
+}
