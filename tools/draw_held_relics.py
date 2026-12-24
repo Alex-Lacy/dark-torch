@@ -267,13 +267,22 @@ def gauntlet():
 
 
 def kept_heart():
-    """A fist of a heart, hung on chains in a cage of black iron on four short legs. It beats twice and rests, on the sheet and not in the model."""
+    """A fist of a heart, hung on chains in a cage of black iron on four short legs. It beats twice and rests, on the sheet and not in the model. There
+    are five of it, from empty to full: the heart swells and brightens, beats harder, and drips into a tray that fills."""
     iron, wet = ramp('0e0d12 1c1b22 2e2d38 474553'), ramp('4a0810 8c1420')
     sheet('block/relic/kept_heart', 32, {
         (0, 0): lambda x, y, r: iron[r.choice((1, 1, 2, 2)) + (y == 0)], (1, 0): lambda x, y, r: wet[r.random() < 0.4] if y > 4 + (x * 5 % 4) and x % 3 != 1 else iron[r.choice((1, 2, 3))],
         (0, 1): lambda x, y, r: iron[3 if x in (0, 7) or y in (0, 7) else 1 if (x + y) % 2 else 0], (1, 1): lambda x, y, r: iron[(3, 1)[y // 2 % 2]]}, 51)
-    r, flesh = random.Random(52), ramp('3a0610 5c0c18 841420 ac1e2a d23a3c f06a5c ffb49c')
+    r = random.Random(52)
     grain = [[r.choice((0, 0, 0, 1, -1)) for _ in range(16)] for _ in range(16)]
+    for full in range(5):
+        kept_heart_at(full, grain)
+
+
+def kept_heart_at(full, grain):
+    life = full / 4
+    # Empty, it's nearly grey; full, it's almost too bright to look at.
+    flesh = [tuple(round(a + (b - a) * min(1, 0.25 + life)) for a, b in zip(p, q)) for p, q in zip(ramp('1e1013 2e181c 422428 583237 6e4348 86585a 9c7270'), ramp('3a0610 5c0c18 841420 ac1e2a d23a3c f06a5c ffb49c'))]
     # How far lit each frame is: a strong beat, a weaker one after it, and a rest.
     beats = (0, 1.6, 0.9, 0.2, 1.1, 0.5, 0, 0, 0, 0)
     im = Image.new('RGBA', (16, 16 * len(beats)))
@@ -281,9 +290,9 @@ def kept_heart():
         for y in range(16):
             for x in range(16):
                 vein = (x + (y * 3 + 1) % 7) % 8 == 0
-                im.putpixel((x, n * 16 + y), (*flesh[max(0, min(6, round(2.6 - y * 0.12 + b + grain[y][x] * 0.7 - vein * 1.3)))], 255))
-    im.save(RES / 'textures/block/relic/kept_heart_flesh.png')
-    (RES / 'textures/block/relic/kept_heart_flesh.png.mcmeta').write_text(json.dumps({'animation': {'interpolate': True, 'frametime': 3}}, indent=1) + '\n')
+                im.putpixel((x, n * 16 + y), (*flesh[max(0, min(6, round(2.2 + life * 1.1 - y * 0.12 + b * (0.6 + life * 0.7) + grain[y][x] * 0.7 - vein * 1.3)))], 255))
+    im.save(RES / f'textures/block/relic/kept_heart_flesh_{full}.png')
+    (RES / f'textures/block/relic/kept_heart_flesh_{full}.png.mcmeta').write_text(json.dumps({'animation': {'interpolate': True, 'frametime': 4 if full < 2 else 3 if full < 4 else 2}}, indent=1) + '\n')
     flat, out = about('y', 0), []
     def put(at, size, uv, turn=flat, **more):
         out.append({**turned(at, size, turn, uv), **more})
@@ -301,12 +310,19 @@ def kept_heart():
         for t in (0.25, 0.5, 0.75, 1):
             put((8 + x * (1.2 + t * 2.4), 6.4 + t * 2.7, 8 + z * (1.2 + t * 2.4)), (0.4, 1.1, 0.4), patch(4, 4, 1, 1), facing((x * 0.7, 0.8, z * 0.7), t * 180))
     lean = mul(about('z', 14), about('x', -6))
+    big = 0.72 + 0.4 * life
     def meat(at, size, turn=lean, v=0):
-        put(at, size, lambda f: [1, v, 1 + size[0] * 2, v + size[1] * 1.6], turn, light_emission=7)
+        at, size = [8 + (at[0] - 8) * big, 6.2 + (at[1] - 6.2) * big, 8 + (at[2] - 8) * big], [n * big for n in size]
+        put(at, size, lambda f: [1, v, 1 + size[0] * 2, v + size[1] * 1.6], turn, light_emission=2 + round(life * 10))
         out[-1]['faces'] = {f: {**q, 'texture': '#heart'} for f, q in out[-1]['faces'].items()}
+    if full:
+        # What it has drunk, standing in the tray, with the tray's own floor under it.
+        deep = 0.25 + 0.55 * full
+        put((8, 2.1 + deep / 2, 8), (7.6, deep, 7.6), lambda f: [1, 9, 8, 9 + (7 if f in ('up', 'down') else 1)], light_emission=1 + full)
+        out[-1]['faces'] = {f: {**q, 'texture': '#heart'} for f, q in out[-1]['faces'].items() if f != 'down'}
     meat((8.1, 6, 8), (4, 3.6, 3.6)), meat((8.5, 4, 8.1), (2.8, 1.4, 2.6), v=7), meat((8.9, 3.1, 8.2), (1.5, 0.9, 1.4), v=10)
     meat((6.6, 7.6, 7.9), (2.4, 2, 2.8)), meat((9.2, 7.9, 8.3), (2.3, 1.7, 2.6)), meat((7.7, 9, 8), (1, 1.6, 1.1), v=4), meat((8.8, 8.9, 7.6), (0.8, 1.2, 0.8), mul(lean, about('z', -24)), v=4)
-    write('block/relic/kept_heart', {'parent': 'minecraft:block/block', 'ambientocclusion': False, 'textures': {'all': 'darktorch:block/relic/kept_heart', 'heart': 'darktorch:block/relic/kept_heart_flesh', 'particle': 'darktorch:block/relic/kept_heart'}, 'elements': out})
+    write(f'block/relic/kept_heart_{full}', {'parent': 'minecraft:block/block', 'ambientocclusion': False, 'textures': {'all': 'darktorch:block/relic/kept_heart', 'heart': f'darktorch:block/relic/kept_heart_flesh_{full}', 'particle': 'darktorch:block/relic/kept_heart'}, 'elements': out})
 
 
 def salt_stone():

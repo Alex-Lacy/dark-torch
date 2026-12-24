@@ -38,7 +38,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
  * trail anyone can follow.
  *
  * <p>Stand-in controls until the four-way choice is drawn: tap its key to pick a shape, hold it for 2 seconds to make or
- * unmake the picked shape. Wings flap when you crouch in the air. The shapes are drawn with particles until their art comes.
+ * unmake the picked shape. Wings flap when you crouch in the air. The shapes are drawn by client/relic/SootShapes.
  *
  * <p>PROVISIONAL numbers, not yet confirmed by AL or Balance: 100, 60/40/30/30, 10 hearts, 16 blocks, 6 and 20 seconds,
  * 8 blocks, 2 a second within 6 blocks, 30 seconds of trail, 2 soot a point of harm.
@@ -177,7 +177,6 @@ public final class SootJarItem extends RelicItem implements RelicItem.Power {
             m.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, HAND_TICKS, 9), p);
             m.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, HAND_TICKS, 9), p);
             m.setTarget(null);
-            line(level, eye, m.position().add(0, m.getBbHeight() / 2, 0));
         } else {
             BlockHitResult hit = level.clip(new ClipContext(eye, eye.add(look.scale(HAND_REACH)), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, p));
             if (hit.getType() != HitResult.Type.BLOCK) return false;
@@ -186,16 +185,8 @@ public final class SootJarItem extends RelicItem implements RelicItem.Power {
             if (!(b.is(BlockTags.DOORS) || b.is(BlockTags.TRAPDOORS) || b.is(BlockTags.FENCE_GATES) || b.getBlock() instanceof net.minecraft.world.level.block.LeverBlock || b.is(BlockTags.BUTTONS))) return false;
             if (!level.mayInteract(p, at)) return false;
             b.useWithoutItem(level, p, hit);
-            line(level, eye, hit.getLocation());
         }
         return true;
-    }
-
-    static void line(ServerLevel level, Vec3 from, Vec3 to) {
-        for (int k = 0; k <= 16; k++) {
-            Vec3 v = from.lerp(to, k / 16.0);
-            level.sendParticles(ParticleTypes.SQUID_INK, v.x, v.y, v.z, 1, 0.05, 0.05, 0.05, 0);
-        }
     }
 
     // ---- Each tick ----
@@ -225,7 +216,6 @@ public final class SootJarItem extends RelicItem implements RelicItem.Power {
             if (have < MOST) setSoot(p, have + 2);
         }
         trail(p, any, now);
-        if (p.tickCount % 5 == 0) draw(p);
     }
 
     static boolean washed(ServerPlayer p) {
@@ -269,7 +259,6 @@ public final class SootJarItem extends RelicItem implements RelicItem.Power {
             if (e instanceof Mob m && m.getTarget() != null) m.setTarget(null);
             if (e instanceof Player && p.tickCount % 20 == 0) e.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 40, 0, false, false), p);
         }
-        if (p.tickCount % 3 == 0) level.sendParticles(ParticleTypes.LARGE_SMOKE, p.getX(), p.getY() + 1, p.getZ(), 25, CLOUD * 0.5, 1.5, CLOUD * 0.5, 0.005);
     }
 
     /** A black trail left on the ground for 30 seconds while any shape is up. */
@@ -279,20 +268,6 @@ public final class SootJarItem extends RelicItem implements RelicItem.Power {
         while (t.size() > TRAIL / 10) t.removeFirst();
         if (!any && p.tickCount % 10 == 0 && !t.isEmpty()) t.removeFirst();
         if (p.tickCount % 20 == 0) for (Vec3 v : t) p.level().sendParticles(ParticleTypes.SQUID_INK, v.x, v.y, v.z, 1, 0.15, 0, 0.15, 0);
-    }
-
-    static void draw(ServerPlayer p) {
-        ServerLevel level = p.level();
-        if (held(p, Shape.WINGS) > 0) {
-            Vec3 side = p.getViewVector(1).multiply(1, 0, 1).yRot((float) Math.PI / 2).normalize();
-            for (int k = 1; k <= 4; k++) for (int sgn = -1; sgn <= 1; sgn += 2)
-                level.sendParticles(ParticleTypes.SMOKE, p.getX() + side.x * k * 0.4 * sgn, p.getY() + 1.4 + k * 0.08, p.getZ() + side.z * k * 0.4 * sgn, 1, 0.05, 0.05, 0.05, 0);
-        }
-        if (held(p, Shape.SHELL) > 0) {
-            Vec3 f = p.getViewVector(1).multiply(1, 0, 1).normalize(), side = f.yRot((float) Math.PI / 2);
-            for (int a = -1; a <= 1; a++) for (int h = 0; h < 3; h++)
-                level.sendParticles(ParticleTypes.SQUID_INK, p.getX() + f.x * 1.2 + side.x * a, p.getY() + 0.3 + h, p.getZ() + f.z * 1.2 + side.z * a, 1, 0.1, 0.1, 0.1, 0);
-        }
     }
 
     // ---- Harm ----

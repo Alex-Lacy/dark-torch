@@ -2,6 +2,10 @@ package darktorch.client.relic;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import darktorch.DarkTorchMod;
+import darktorch.relic.BreastplateItem;
+import darktorch.relic.Relics;
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
@@ -21,6 +25,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
 /**
@@ -36,6 +42,9 @@ final class RelicLooks {
     private static final float BARE = 0.32f, OVER = 1.12f;
     /** How far along the belt the Soot Jar hangs, in half pixels. */
     private static final float JAR_X = 3.6f;
+    /** How long the stones flash as they stop a blow, in ticks. */
+    private static final float BLOW = 5;
+    private static final Map<Integer, Long> DULLED = new HashMap<>();
     private static final CubeDeformation NONE = CubeDeformation.NONE;
 
     private final ModelPart root;
@@ -158,8 +167,11 @@ final class RelicLooks {
     private static void judgment(PartDefinition root) {
         CubeListBuilder boxes = CubeListBuilder.create().texOffs(0, 0).addBox(-6, 0, 0, 12, 14, 1)
                 .texOffs(30, 0).addBox(-6, -2.4f, 0, 2, 3, 1).texOffs(30, 0).addBox(4, -2.4f, 0, 2, 3, 1);
-        for (int i = 0; i < 12; i++) boxes.texOffs(i % 6 * 8, 18 + i / 6 * 5).addBox(-4 + i % 3 * 3, 2 + i / 3 * 3, -0.6f, 2, 2, 1);
-        root.addOrReplaceChild("judgment", boxes, PartPose.offset(0, 2.4f, -2.5f - OVER).withScale(0.5f));
+        PartPose at = PartPose.offset(0, 2.4f, -2.5f - OVER).withScale(0.5f);
+        root.addOrReplaceChild("judgment", boxes, at);
+        // Each stone by itself, since they come alight one at a time.
+        for (int i = 0; i < 12; i++)
+            root.addOrReplaceChild("stone" + i, CubeListBuilder.create().texOffs(i % 6 * 8, 18 + i / 6 * 5).addBox(-4 + i % 3 * 3, 2 + i / 3 * 3, -0.6f, 2, 2, 1), at);
     }
 
     /** A strap round the waist, and the jar on it at the left hip, clear of the arm: belly, neck and stopper. */
@@ -254,8 +266,32 @@ final class RelicLooks {
         on(pose, out, model.head, over("mask", s.headEquipment, EquipmentSlot.HEAD), "red_death", light, s);
     }
 
-    void judgment(PoseStack pose, SubmitNodeCollector out, HumanoidModel<?> model, HumanoidRenderState s, int light) {
+    void judgment(PoseStack pose, SubmitNodeCollector out, HumanoidModel<?> model, HumanoidRenderState s, int light, float dull) {
         on(pose, out, model.body, "judgment", "breastplate_of_judgment", light, s);
+        // The blow lights every stone at once and puts them all out. Then they come back in the order of the names, each with a flash.
+        float each = BreastplateItem.DULL / 12f;
+        for (int i = 0; i < 12; i++) {
+            float since = dull - each * (i + 1);
+            boolean dark = dull >= BLOW && since < 0, flash = dull >= 0 && (dull < BLOW || since >= 0 && since < 8);
+            on(pose, out, model.body, "stone" + i, dark ? "breastplate_of_judgment_dull" : "breastplate_of_judgment", light, s);
+            if (!flash) continue;
+            int bright = Mth.floor(255 * (dull < BLOW ? 1 - dull / BLOW * 0.5f : 1 - since / 8));
+            pose.pushPose();
+            model.body.translateAndRotate(pose);
+            out.order(2).submitModelPart(root.getChild("stone" + i), pose, RenderTypes.entityTranslucentEmissive(texture("breastplate_of_judgment_glow")), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null, bright << 24 | 0xFFFFFF);
+            pose.popPose();
+        }
+    }
+
+    /** How long this one's Breastplate has been dull, counted from when it was first seen so: the server only says that it is. */
+    static float dull(LivingEntity e, ItemStack plate, float partial) {
+        if (!plate.getOrDefault(Relics.DULL.get(), false)) {
+            DULLED.remove(e.getId());
+            return -1;
+        }
+        long now = e.level().getGameTime(), since = DULLED.computeIfAbsent(e.getId(), id -> now);
+        if (now < since || now > since + BreastplateItem.DULL + 40) DULLED.put(e.getId(), since = now);
+        return Math.min(now - since + partial, BreastplateItem.DULL - 1);
     }
 
     /** A thread of soot is always going up from the stopper, and is gone below the heart. */
