@@ -726,9 +726,11 @@ cube('gold_mosaic', tool=pickaxe)
 cube('street_lamp', glow='street_lamp_glow', tool=pickaxe)
 cube('dead_street_lamp', tool=pickaxe)
 column('heartwood_log', 'heartwood_log', 'heartwood_log_top', glow='heartwood_log_glow', tool=axe)
+column('dead_heartwood_log', 'dead_heartwood_log', 'dead_heartwood_log_top', tool=axe)
+tag('block/logs', NS + 'dead_heartwood_log')
 column('stripped_heartwood_log', 'stripped_heartwood_log', 'stripped_heartwood_log_top', tool=axe)
 tag('block/logs', NS + 'stripped_heartwood_log')
-write(D / 'tags/item/heartwood_logs.json', {'values': [NS + 'heartwood_log', NS + 'stripped_heartwood_log']})
+write(D / 'tags/item/heartwood_logs.json', {'values': [NS + 'heartwood_log', NS + 'dead_heartwood_log', NS + 'stripped_heartwood_log']})
 wood('heartwood')
 cube('heartwood_leaves')
 model('heartwood_leaves', {'parent': MC + 'cube_all', 'render_type': 'minecraft:cutout', 'textures': {'all': TEX + 'heartwood_leaves'}})
@@ -742,6 +744,7 @@ def unmade(b):
 
 
 column('sealed_heartwood', 'heartwood_log', 'heartwood_log_top', glow='heartwood_log_glow', drop=False)
+column('sealed_dead_heartwood', 'dead_heartwood_log', 'dead_heartwood_log_top', drop=False)
 cube('temple_veil', drop=False)
 cube('crypt_door', drop=False)
 m = model('wrestling_light', {'parent': MC + 'cube_all', 'render_type': 'minecraft:translucent', 'textures': {'all': TEX + 'wrestling_light'}})
@@ -765,7 +768,7 @@ def bowl(name, inside, glow):
 
 state('brazen_bowl', {'variants': {'lit=false': {'model': bowl('brazen_bowl', 'brazen_bowl_coals', False)}, 'lit=true': {'model': bowl('brazen_bowl_lit', 'brazen_bowl_fire', True)}}})
 named('brazen_bowl')
-for b in ('sealed_heartwood', 'temple_veil', 'crypt_door', 'trial_lamp'): unmade(b)
+for b in ('sealed_heartwood', 'sealed_dead_heartwood', 'temple_veil', 'crypt_door', 'trial_lamp'): unmade(b)
 names |= {'block.darktorch.temple_veil': 'Veil of the Temple', 'block.darktorch.trial_lamp': 'Lamp of the Door', 'biome.darktorch.tiferet': 'Tiferet, the Heart', 'relic.darktorch.floor.tiferet': 'Tiferet',
           'advancement.darktorch.heart': 'The Heart', 'advancement.darktorch.heart.description': 'Reach the middle of the Tree, where there is still a light on',
           'message.darktorch.tiferet.bowl': 'A bowl of cold coals. It wants a real flame.', 'message.darktorch.tiferet.bowl_dead': "The coals won't catch.", 'message.darktorch.tiferet.bowl_done': 'You have wrestled here already.',

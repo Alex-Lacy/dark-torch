@@ -35,7 +35,7 @@ public final class AbyssSight {
     private static final Look GEVURAH = new Look(new Vector3f(1, 0.84f, 0.78f), 0.115f, 0.03f, 0.022f, 12, 118);
     private static final Look DAAT = new Look(new Vector3f(1, 1, 1), 0.085f, 0.085f, 0.085f, 14, 124);
     /** Between Hearts it's dusk. {@link #tiferet} makes the lit country and the black one out of these. */
-    private static final Look DUSK = new Look(new Vector3f(0.98f, 0.9f, 0.78f), 0.085f, 0.06f, 0.034f, 12, 116), DAY = new Look(new Vector3f(1, 0.94f, 0.82f), 0.42f, 0.305f, 0.15f, 26, 126);
+    private static final Look DUSK = new Look(new Vector3f(0.98f, 0.9f, 0.78f), 0.2f, 0.135f, 0.08f, 12, 120), DAY = new Look(new Vector3f(1, 0.94f, 0.82f), 0.76f, 0.6f, 0.37f, 62, 128);
     /** Under heavy water, and with a Shroud's cloth over your head. */
     private static final Look UNDER = new Look(BINAH.light, 0.008f, 0.014f, 0.017f, 1, 13), BLIND = new Look(BINAH.light, 0, 0, 0, 0, 4);
 

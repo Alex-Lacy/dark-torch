@@ -59,12 +59,12 @@ public final class TiferetSky {
         look(map, v);
         event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), AbyssSky.GLOW, (pose, out) -> {
             AbyssSky.camps(pose, out, v, veil);
-            float haze = veil * (1 - black);
+            float haze = veil * (1 - black) * (1 - 0.85f * lit);
             for (Heart h : hearts) if (h.alive()) glow(pose, out, h, v, time, haze);
             if (lit > 0.02f) dust(pose, out, v, time, veil * lit);
         });
         event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), AbyssSky.CLOUD, (pose, out) -> {
-            for (Heart h : hearts) if (!h.alive()) hole(pose, out, h, v, veil * (1 - black));
+            for (Heart h : hearts) if (!h.alive()) hole(pose, out, h, v, veil * (1 - black) * (1 - lit));
         });
     }
 
@@ -75,15 +75,33 @@ public final class TiferetSky {
         if (a <= 0.005f) return;
         // Drawn within the game's far plane and scaled to look the right size.
         double k = Math.min(1, 400 / d);
-        AbyssSky.halo(pose, out, x * k, y * k, z * k, (h.r() * 3.4 + d * 0.1) * k, 190, 112, 34, a * 0.42f);
-        AbyssSky.halo(pose, out, x * k, y * k, z * k, (h.r() * 1.5 + d * 0.03) * k, 255, 196, 96, a * 0.55f);
+        soft(pose, out, x * k, y * k, z * k, (h.r() * 5 + d * 0.16) * k, 200, 122, 44, a * 0.5f);
+        soft(pose, out, x * k, y * k, z * k, (h.r() * 1.8 + d * 0.03) * k, 255, 190, 96, a * 0.5f);
     }
 
     /** A dead one: a place where the haze stops. */
     private static void hole(PoseStack.Pose pose, VertexConsumer out, Heart h, Vec3 v, float veil) {
         double x = h.x() - v.x, y = h.y() - v.y, z = h.z() - v.z, d = Math.sqrt(x * x + y * y + z * z), k = Math.min(1, 400 / d);
         float a = (float) (Math.clamp((SEEN - d) / 1200, 0, 1) * Math.clamp((d - 330) / 120, 0, 1)) * veil * AbyssSight.sight;
-        if (a > 0.005f) AbyssSky.halo(pose, out, x * k, y * k, z * k, 330 * k, 3, 2, 2, a * 0.95f);
+        if (a > 0.005f) soft(pose, out, x * k, y * k, z * k, 420 * k, 3, 2, 2, a);
+    }
+
+    /** A wide round glow with a soft shoulder, which the plain halo is too coarse for at this size. */
+    private static void soft(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, double r, int cr, int cg, int cb, float a) {
+        double d = Math.sqrt(x * x + y * y + z * z) + 1e-6, flat = Math.hypot(x, z) + 1e-6;
+        double[] u = {-z / flat, 0, x / flat}, w = {-x * y / d / flat, flat / d, -z * y / d / flat};
+        int rings = 7, sides = 28;
+        for (int k = 0; k < rings; k++) {
+            double q0 = (double) k / rings, q1 = (k + 1.0) / rings;
+            float a0 = (float) (a * Math.pow(1 - q0, 2.2)), a1 = (float) (a * Math.pow(1 - q1, 2.2));
+            for (int i = 0; i < sides; i++) {
+                double t0 = Math.PI * 2 * i / sides, t1 = Math.PI * 2 * (i + 1) / sides;
+                AbyssSky.point(pose, out, x, y, z, u, w, Math.cos(t0) * q0 * r, Math.sin(t0) * q0 * r, cr, cg, cb, a0);
+                AbyssSky.point(pose, out, x, y, z, u, w, Math.cos(t0) * q1 * r, Math.sin(t0) * q1 * r, cr, cg, cb, a1);
+                AbyssSky.point(pose, out, x, y, z, u, w, Math.cos(t1) * q1 * r, Math.sin(t1) * q1 * r, cr, cg, cb, a1);
+                AbyssSky.point(pose, out, x, y, z, u, w, Math.cos(t1) * q0 * r, Math.sin(t1) * q0 * r, cr, cg, cb, a0);
+            }
+        }
     }
 
     /** Gold dust hanging in the light. */

@@ -228,13 +228,14 @@ public final class AbyssBlocks {
     public static final DeferredBlock<CityBlock> GOLD_MOSAIC = block("gold_mosaic", CityBlock::new, p -> p.mapColor(MapColor.GOLD).strength(1.5f, 6f).requiresCorrectToolForDrops().sound(SoundType.DEEPSLATE_TILES)),
             STREET_LAMP = block("street_lamp", CityBlock::new, p -> p.mapColor(MapColor.GOLD).strength(1.5f).lightLevel(s -> 15).sound(SoundType.LANTERN));
     public static final DeferredBlock<Block> DEAD_STREET_LAMP = block("dead_street_lamp", Block::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(1.5f).sound(SoundType.LANTERN));
-    public static final DeferredBlock<RotatedPillarBlock> HEARTWOOD_LOG = log("heartwood_log", MapColor.COLOR_BROWN), STRIPPED_HEARTWOOD_LOG = log("stripped_heartwood_log", MapColor.GOLD);
+    public static final DeferredBlock<RotatedPillarBlock> HEARTWOOD_LOG = log("heartwood_log", MapColor.COLOR_BROWN), STRIPPED_HEARTWOOD_LOG = log("stripped_heartwood_log", MapColor.GOLD), DEAD_HEARTWOOD_LOG = log("dead_heartwood_log", MapColor.COLOR_BLACK);
     public static final DeferredBlock<Block> HEARTWOOD_PLANKS = planks("heartwood", MapColor.GOLD);
     public static final DeferredBlock<Block> HEARTWOOD_LEAVES = block("heartwood_leaves", Block::new, p -> p.mapColor(MapColor.GOLD).strength(0.2f).sound(SoundType.AZALEA_LEAVES).noOcclusion().isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q, near) -> false));
     /** What runs in a living Heart, and what's left in a dead one. */
     public static final DeferredBlock<Block> HEART_GOLD = block("heart_gold", Block::new, p -> p.mapColor(MapColor.GOLD).strength(2f).sound(SoundType.SHROOMLIGHT)), DEAD_HEART_GOLD = block("dead_heart_gold", Block::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(2f).sound(SoundType.SHROOMLIGHT));
     /** The way down runs inside these, and nobody cuts a way in. */
-    public static final DeferredBlock<RotatedPillarBlock> SEALED_HEARTWOOD = bare("sealed_heartwood", RotatedPillarBlock::new, p -> p.mapColor(MapColor.COLOR_BROWN).strength(-1f, 3600000f).noLootTable().sound(SoundType.WOOD));
+    public static final DeferredBlock<RotatedPillarBlock> SEALED_HEARTWOOD = bare("sealed_heartwood", RotatedPillarBlock::new, p -> p.mapColor(MapColor.COLOR_BROWN).strength(-1f, 3600000f).noLootTable().sound(SoundType.WOOD)),
+            SEALED_DEAD_HEARTWOOD = bare("sealed_dead_heartwood", RotatedPillarBlock::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(-1f, 3600000f).noLootTable().sound(SoundType.WOOD));
     public static final DeferredBlock<Block> TEMPLE_VEIL = bare("temple_veil", Block::new, p -> p.mapColor(MapColor.SNOW).strength(-1f, 3600000f).noLootTable().sound(SoundType.WOOL)),
             CRYPT_DOOR = bare("crypt_door", CryptDoorBlock::new, p -> p.mapColor(MapColor.GOLD).strength(-1f, 3600000f).noLootTable().sound(SoundType.COPPER));
     public static final DeferredBlock<CryptDoorBlock.Lamp> TRIAL_LAMP = bare("trial_lamp", CryptDoorBlock.Lamp::new, p -> p.mapColor(MapColor.SAND).strength(-1f, 3600000f).noLootTable().lightLevel(s -> s.getValue(CryptDoorBlock.Lamp.LIT) ? 6 : 0).sound(SoundType.STONE));

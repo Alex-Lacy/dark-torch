@@ -15,7 +15,11 @@ import java.util.concurrent.ConcurrentHashMap;
  * turns of a building whose front is towards its own +z.
  */
 public final class CityPlan {
-    public enum Type { HOUSE, TOWER_HOUSE, COURT, MARKET, CLOISTER, FOUNTAIN, SCRIPTORIUM, BELFRY, THEATRE, GARDEN, TOMBS, TREASURY, WHEEL, LIGHTHOUSE, HAND, SHIP }
+    public enum Type { HOUSE, TOWER_HOUSE, COURT, MARKET, CLOISTER, FOUNTAIN, SCRIPTORIUM, BELFRY, THEATRE, GARDEN, TOMBS, TREASURY, WHEEL, LIGHTHOUSE, HAND, SHIP;
+
+        /** Whether it can stand on a terrace outside the walls. */
+        final boolean outside = !List.of("HOUSE", "TOWER_HOUSE", "TREASURY", "SCRIPTORIUM", "MARKET").contains(name());
+    }
 
     /** A building and the ground it takes: its middle, its half width and half depth as built, which way it faces, and its tier. */
     public record Lot(Type type, int u, int v, int hw, int hd, int turn, int tier, int number, long hash) {
@@ -107,13 +111,22 @@ public final class CityPlan {
         streets();
     }
 
+    /** How far past the wall a terrace can carry a corner of a building, and what's allowed for the one being placed. */
+    private static final int OVER = 24;
+    private int over;
+
     private void place(Type type, int hw, int hd, double angle, int tier, int number) {
-        for (int k = 0; k < 500; k++) {
+        for (int k = 0; k < 1500; k++) {
             long own = mix(heart.hash(), type.ordinal() * 16 + number, k, 0x6C6F74L);
-            double a = Math.toRadians(angle + range(own, 0, -1, 1) * Math.min(180, 12 + k * 0.5)), in = heart.ring(tier + 1), out = heart.ring(tier), d = in + (out - in) * unit(own, 1);
-            if (fit(type, (int) Math.round(Math.cos(a) * d), (int) Math.round(Math.sin(a) * d), hw, hd, tier, number, own, 3)) return;
+            // Where there's no room inside the walls it goes on a terrace that stands out past them.
+            if (k == 90 && type.outside) tier = 0;
+            over = k > 90 && tier == 0 && type.outside ? OVER + k / 100 : 0;
+            double a = Math.toRadians(angle + range(own, 0, -1, 1) * Math.min(180, 12 + k * 0.5)), in = heart.ring(tier + 1), out = heart.ring(tier) + over, d = in + (out - in) * unit(own, 1);
+            boolean fits = fit(type, (int) Math.round(Math.cos(a) * d), (int) Math.round(Math.sin(a) * d), hw, hd, tier, number, own, 3);
+            over = 0;
+            if (fits) return;
             // Nowhere there: a big building will do on another tier.
-            if (k == 250 && heart.tiers() > 2) tier = 1 - tier;
+            if (k > 90 && k % 250 == 0 && heart.tiers() > 2 && !type.outside) tier = 1 - tier;
         }
     }
 
@@ -128,7 +141,7 @@ public final class CityPlan {
     }
 
     private boolean clear(int u, int v, int hu, int hv, int tier, int street) {
-        double out = heart.ring(tier) - (tier == 0 ? 7 : 4), in = tier + 1 < heart.tiers() ? heart.ring(tier + 1) + 4 : 0;
+        double out = heart.ring(tier) - (tier == 0 ? 7 : 4) + over, in = tier + 1 < heart.tiers() ? heart.ring(tier + 1) + 4 : 0;
         if (Math.hypot(Math.abs(u) + hu, Math.abs(v) + hv) > out) return false;
         double nu = Math.max(0, Math.abs(u) - hu), nv = Math.max(0, Math.abs(v) - hv);
         if (Math.hypot(nu, nv) < in) return false;
@@ -136,7 +149,7 @@ public final class CityPlan {
         if (nu < (v + hv > 0 ? 11 : 6)) return false;
         for (int k = 0; k < 6; k++) {
             double a = k * Math.PI / 3, x = Math.cos(a) * heart.r() * 0.97, z = Math.sin(a) * heart.r() * 0.97;
-            if (Math.hypot(Math.max(0, Math.abs(u - x) - hu), Math.max(0, Math.abs(v - z) - hv)) < 15) return false;
+            if (Math.hypot(Math.max(0, Math.abs(u - x) - hu), Math.max(0, Math.abs(v - z) - hv)) < (over > 0 ? 17 : 15)) return false;
         }
         for (Lot l : lots) if (l.tier == tier && Math.abs(l.u - u) <= l.hu() + hu + street && Math.abs(l.v - v) <= l.hv() + hv + street) return false;
         return true;

@@ -154,6 +154,36 @@ public final class Trials {
         return out;
     }
 
+    private static @Nullable Trial of(ServerLevel level, Malach m) {
+        for (Trial t : running(level).values()) if (t.angels.contains(m)) return t;
+        return null;
+    }
+
+    /** How many come at once. The list of angels is also the order they come in. */
+    private static final int AT_ONCE = 2;
+
+    static boolean turn(ServerLevel level, Malach m) {
+        Trial t = of(level, m);
+        if (t == null) return true;
+        int before = 0;
+        for (Malach a : t.angels) {
+            if (a == m) return true;
+            boolean near = a.arms() == CityPlan.Arms.SWORD || a.arms() == CityPlan.Arms.SHIELD || a.arms() == CityPlan.Arms.SPEAR;
+            if (near && !a.beaten() && ++before == AT_ONCE) return false;
+        }
+        return true;
+    }
+
+    static void struck(ServerLevel level, Malach m) {
+        Trial t = of(level, m);
+        if (t != null && t.angels.remove(m)) t.angels.add(m);
+    }
+
+    static @Nullable Vec3 middle(ServerLevel level, Malach m) {
+        Trial t = of(level, m);
+        return t == null ? null : Vec3.atBottomCenterOf(t.bowl);
+    }
+
     static @Nullable Player wrestler(ServerLevel level, Malach m) {
         for (Trial t : running(level).values()) {
             if (!t.angels.contains(m)) continue;

@@ -124,7 +124,7 @@ final class AbyssPlaces {
             case "heart" -> new Place(middle, Tiferet.real(best, 0, best.y() - 4, 14).add(0.5, 0, 0.5), north, -10);
             case "root" -> new Place(middle, Tiferet.real(best, 0, best.y() - best.r() - 90, 60).add(0.5, 0, 0.5), north, 0);
             case "curtain" -> new Place(middle, Tiferet.real(best, 0, Hearts.VEIL_Y + 6, 60).add(0.5, 0, 0.5), north, 5);
-            default -> new Place(middle, Tiferet.real(best, best.r() * 0.6, best.ground(0) + 75, best.r() * 1.35), net.minecraft.util.Mth.wrapDegrees(north - 24), 30);
+            default -> new Place(middle, Tiferet.real(best, best.r() * 0.45, best.ground(0) + 48, best.r() * 1.05), net.minecraft.util.Mth.wrapDegrees(north - 22), 24);
         };
     }
 

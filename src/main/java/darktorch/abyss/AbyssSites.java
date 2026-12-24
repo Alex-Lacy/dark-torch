@@ -443,7 +443,7 @@ final class AbyssSites {
                 double d = Math.hypot(dx, dz);
                 if (d > 7.2 || d < 6.1 || dz > 5 && Math.abs(dx) < 2) continue;
                 int high = 1 + (int) (AbyssMap.noise(s.i.hash() + 80, dx / 2.5, dz / 2.5) * 3.2);
-                s.fill(dx, 0, dz, dx, high, dz, block(stone + "_bricks"));
+                s.fill(dx, 0, dz, dx, high, dz, block(stone.replace("_stone", "") + "_bricks"));
             }
         if (cell) {
             cell(s);

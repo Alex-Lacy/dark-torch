@@ -180,13 +180,20 @@ public final class AbyssGenerator extends ChunkGenerator {
                     });
         }
 
+        /** The dead Heart whose country this chunk is in, if any: the wood is grey there. */
+        private Hearts.Heart dead;
+
         // ---- The whole chunk ----
 
         void build() {
             List<Island> islands = map.islands(slab, vx, vz, vx + 15, vz + 15, Slabs.landMinY(slab) - 40, Slabs.LAND_MAX_Y + 40);
             if (slab == AbyssMap.BINAH) sea();
             if (slab == AbyssMap.DAAT) deep();
-            if (slab == AbyssMap.TIFERET) curtain();
+            if (slab == AbyssMap.TIFERET) {
+                Hearts.Heart h = map.hearts.at(Math.floorDiv(vx, Hearts.CELL), Math.floorDiv(vz, Hearts.CELL));
+                dead = h.alive() ? null : h;
+                curtain();
+            }
             for (Island i : islands) land(i);
             for (Arc a : map.shards(slab, vx, vz, vx + 15, vz + 15, islands)) shard(a);
             for (AbyssMap.Wheel w : map.wheels(slab, vx, vz, vx + 15, vz + 15, islands)) wheel(w);
@@ -634,7 +641,7 @@ public final class AbyssGenerator extends ChunkGenerator {
             // Nobody cuts the Tree in Da'at, and all of it can be climbed.
             if (slab == AbyssMap.DAAT) return (skin ? AbyssBlocks.VEILBARK : AbyssBlocks.STRIPPED_EBONWOOD_LOG).get().defaultBlockState();
             if ((Slabs.exactDepth(slab, y) - Slabs.seamDepth(AbyssMap.GEVURAH)) / 200 + 0.5 > hash(x, y, z, 5))
-                return (skin ? AbyssBlocks.HEARTWOOD_LOG : AbyssBlocks.STRIPPED_HEARTWOOD_LOG).get().defaultBlockState().setValue(RotatedPillarBlock.AXIS, axis);
+                return (skin ? dead != null && dead.distance(x, y, z) < 300 + hash(x, y, z, 6) * 60 ? AbyssBlocks.DEAD_HEARTWOOD_LOG : AbyssBlocks.HEARTWOOD_LOG : AbyssBlocks.STRIPPED_HEARTWOOD_LOG).get().defaultBlockState().setValue(RotatedPillarBlock.AXIS, axis);
             if ((Slabs.exactDepth(slab, y) - Slabs.seamDepth(AbyssMap.CHESED)) / 200 + 0.5 > hash(x, y, z, 5))
                 return (skin ? AbyssBlocks.EMBERWOOD_LOG : AbyssBlocks.STRIPPED_EMBERWOOD_LOG).get().defaultBlockState().setValue(RotatedPillarBlock.AXIS, axis);
             if ((Slabs.exactDepth(slab, y) - Slabs.seamDepth(AbyssMap.DAAT)) / 200 + 0.5 > hash(x, y, z, 5))

@@ -898,7 +898,15 @@ def tiferet():
             c = VEIN[0 if k in (0, len(path) - 1) else 1 + (k % 4 == 2)]
             put(bark, x, y, c); put(seams, x, y, c); put(bark, x - 1, y, HEART[0])
     save('heartwood_log', bark); save('heartwood_log_glow', seams)
+    # the Tree's wood where a Heart has died: grey-black, and nothing running in the seams
+    DEAD = ramp('100e0d', '1a1715', '26221f', '332e2a', '443e39')
+    bark = grain(DEAD, 620, (1, 2, 3, 1, 0, 2, 3, 2, 1, 2, 3, 1, 0, 2, 2, 3))
+    for x in range(S):
+        for y in range(S):
+            if seams.getpixel((x, y))[3]: put(bark, x, y, DEAD[0]); put(bark, x + 1, y, DEAD[4])
+    save('dead_heartwood_log', bark)
     rings = (1, 3, 2, 3, 2, 3, 1)
+    save('dead_heartwood_log_top', log_top(DEAD, rings, (DEAD[1], DEAD[2], DEAD[0], DEAD[3])))
     save('heartwood_log_top', log_top(HEARTIN, rings, (HEART[1], HEART[2], HEART[0], HEART[3])))
     save('stripped_heartwood_log', grain(HEARTIN[1:5], 621, (1, 1, 2, 1, 0, 1, 2, 1, 1, 0, 1, 2, 1, 1, 0, 1)))
     save('stripped_heartwood_log_top', log_top(HEARTIN, rings, (HEARTIN[2], HEARTIN[1], HEARTIN[2], HEARTIN[3])))

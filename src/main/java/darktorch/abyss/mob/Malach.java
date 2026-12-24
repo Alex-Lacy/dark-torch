@@ -48,7 +48,7 @@ public class Malach extends Monster {
     /** How far through its blow it is, in ticks, or 0. */
     private static final EntityDataAccessor<Integer> BLOW = SynchedEntityData.defineId(Malach.class, EntityDataSerializers.INT);
 
-    public static final int STIR = 60, WIND = 16, SWING = 22, LIT_FOR = 200;
+    public static final int STIR = 60, WIND = 16, SWING = 22, LIT_FOR = 200, WRESTLING = 80;
     /** How near someone carrying a light has to be, and how bright a block's light has to be. */
     private static final double CARRIED = 12;
     private static final int BRIGHT = 8;
@@ -149,6 +149,8 @@ public class Malach extends Monster {
     /** Steps down to wrestle. It wakes faster than one that's been surprised. */
     public void wrestle() {
         trial = true;
+        // There are four of them, and they aren't trying to kill anybody.
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(WRESTLING);
         setHealth(getMaxHealth());
         to(State.STIRRING);
         since = STIR / 3;
@@ -158,6 +160,7 @@ public class Malach extends Monster {
     /** The trial is over, one way or the other. */
     public void rest(boolean healed) {
         trial = false;
+        living(living());
         setTarget(null);
         if (healed) setHealth(getMaxHealth());
         if (state() != State.STONE) to(State.HOME);
@@ -271,6 +274,12 @@ public class Malach extends Monster {
             blow(level, target, d);
             return;
         }
+        // In a court they come two at a time, and the rest go round the edge until one of those has had its turn.
+        if (trial && (arms() == Arms.SWORD || arms() == Arms.SHIELD || arms() == Arms.SPEAR) && !Tiferet.turn(level, this)) {
+            double a = Math.atan2(home.z - middle().z, home.x - middle().x) + since * 0.012;
+            glide(middle().add(Math.cos(a) * 7.4, 0.8, Math.sin(a) * 7.4), 0.3);
+            return;
+        }
         switch (arms()) {
             case SWORD -> close(target, d, up, 2.9, 0.36);
             // The shield walks in front, and the spear keeps behind it if it can.
@@ -280,7 +289,12 @@ public class Malach extends Monster {
                 close(target, d, up, 4.6, 0.3);
             }
             case BOW -> {
-                hold();
+                // Lets nobody stand next to it: it goes round the court to the far side of them.
+                Vec3 m = middle();
+                double away = Math.atan2(m.z - target.getZ(), m.x - target.getX()), at = Math.atan2(getZ() - m.z, getX() - m.x), turn = Math.toRadians(net.minecraft.util.Mth.wrapDegrees(Math.toDegrees(away - at)));
+                if (trial && d < 5.5) glide(m.add(Math.cos(at + Math.clamp(turn, -0.9, 0.9)) * 7.4, 0.6, Math.sin(at + Math.clamp(turn, -0.9, 0.9)) * 7.4), 0.27);
+                else if (trial) setDeltaMovement(getDeltaMovement().scale(0.8));
+                else hold();
                 shoot(level, target, false, 38);
             }
             case TRUMPET -> {
@@ -304,12 +318,22 @@ public class Malach extends Monster {
         else setDeltaMovement(Vec3.ZERO);
     }
 
+    private Vec3 middle() {
+        Vec3 m = Tiferet.middle((ServerLevel) level(), this);
+        return m == null ? home : m;
+    }
+
     /** Flies in short heavy glides: a push of the wings, a long settle, and another. */
     private void glide(Vec3 to, double speed) {
         Vec3 way = to.subtract(position());
         double beat = 0.55 + 0.45 * Math.max(0, Math.sin((tickCount + getId() * 7) * 0.2));
         Vec3 wish = way.length() < 0.6 ? way.scale(0.4) : way.normalize().scale(speed * beat);
         if (horizontalCollision) wish = wish.add(0, 0.22, 0);
+        // Never two in one place, or nobody could tell whose blow is coming.
+        if (state() == State.AWAKE) for (Malach m : level().getEntitiesOfClass(Malach.class, getBoundingBox().inflate(2.2), m -> m != this && m.state() == State.AWAKE)) {
+            Vec3 off = position().subtract(m.position()).multiply(1, 0, 1);
+            wish = wish.add(off.lengthSqr() < 0.01 ? new Vec3(getId() % 2 - 0.5, 0, 0.5) : off.normalize().scale(0.3 * Math.max(0, 3.4 - off.length()) / 3.4));
+        }
         setDeltaMovement(getDeltaMovement().lerp(wish, 0.22));
         needsSync = true;
     }
@@ -361,6 +385,7 @@ public class Malach extends Monster {
         if (k > SWING + 12) {
             entityData.set(BLOW, 0);
             rest = living() ? 18 : 30;
+            if (trial) Tiferet.struck(level, this);
         } else entityData.set(BLOW, k);
     }
 
@@ -392,7 +417,7 @@ public class Malach extends Monster {
         AbstractArrow shot = new Arrow(level, this, new ItemStack(Items.ARROW), null);
         shot.setPos(from);
         shot.pickup = AbstractArrow.Pickup.DISALLOWED;
-        shot.setBaseDamage(javelin ? living() ? 4.5 : 3 : living() ? 3.4 : 2.2);
+        shot.setBaseDamage(javelin ? living() ? 4.5 : 3 : living() ? 4.2 : 2.4);
         shot.setNoGravity(true);
         shot.shoot(aim.x, aim.y, aim.z, 2.1f, living() ? 1 : 3);
         level.addFreshEntity(shot);

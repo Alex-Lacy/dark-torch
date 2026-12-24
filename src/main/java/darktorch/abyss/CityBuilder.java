@@ -31,14 +31,16 @@ final class CityBuilder {
     final CityPlan plan;
     final boolean alive;
     private final BlockState stone = block("bethel_stone"), polished = block("polished_bethel_stone"), brick = block("bethel_bricks"), carved = block("chiseled_bethel_stone"), pillar = block("bethel_pillar"),
-            tile = block("gilded_tiles"), glass = block("amber_glass"), plank = block("heartwood_planks"), beam = block("stripped_heartwood_log"), bark = block("heartwood_log"), sealed = block("sealed_heartwood"),
-            leaf = block("heartwood_leaves"), moss = block("sun_moss"), rail = block("bethel_brick_wall"), fence = block("heartwood_fence"), mosaic, lamp, gold;
+            tile = block("gilded_tiles"), glass = block("amber_glass"), plank = block("heartwood_planks"), beam = block("stripped_heartwood_log"), 
+            leaf = block("heartwood_leaves"), moss = block("sun_moss"), rail = block("bethel_brick_wall"), fence = block("heartwood_fence"), bark, sealed, mosaic, lamp, gold;
 
     CityBuilder(Builder b, Heart h) {
         this.b = b;
         this.h = h;
         plan = CityPlan.of(h);
         alive = h.alive();
+        bark = block(alive ? "heartwood_log" : "dead_heartwood_log");
+        sealed = block(alive ? "sealed_heartwood" : "sealed_dead_heartwood");
         gold = block(alive ? "heart_gold" : "dead_heart_gold");
         lamp = alive ? block("street_lamp").setValue(CityBlock.CITY, true) : block("dead_street_lamp");
         mosaic = block("gold_mosaic").setValue(CityBlock.CITY, true);
@@ -159,7 +161,7 @@ final class CityBuilder {
     }
 
     private static boolean wood(BlockState s) {
-        return s.is(AbyssBlocks.HEARTWOOD_LOG.get()) || s.is(AbyssBlocks.STRIPPED_HEARTWOOD_LOG.get());
+        return s.is(AbyssBlocks.HEARTWOOD_LOG.get()) || s.is(AbyssBlocks.DEAD_HEARTWOOD_LOG.get()) || s.is(AbyssBlocks.STRIPPED_HEARTWOOD_LOG.get());
     }
 
     /** Puts something whose shape depends on what's beside it, to be joined up when the chunk is finished. */
@@ -439,7 +441,7 @@ final class CityBuilder {
         for (int a : new int[] {30, 150, 210, 270, 330}) {
             double q = Math.toRadians(a), d = h.ring(0) - 2;
             int u = (int) Math.round(Math.cos(q) * d), v = (int) Math.round(Math.sin(q) * d);
-            if (near(u, v, 8)) turret(new Frame(u, h.ground(0), v, 0, 24, h.hash() + a), 5, 16);
+            if (near(u, v, 8) && plan.lots.stream().noneMatch(l -> l.tier() == 0 && Math.abs(l.u() - u) < l.hu() + 6 && Math.abs(l.v() - v) < l.hv() + 6)) turret(new Frame(u, h.ground(0), v, 0, 24, h.hash() + a), 5, 16);
         }
         for (Lot l : plan.lots) if (near(l.u(), l.v(), Math.max(l.hw(), l.hd()) + 5)) lot(l);
         for (int[] t : plan.trees) if (near(t[0], t[1], 5)) new Frame(t[0], h.ground(t[2]), t[1], 0, 0, h.hash() + t[0] * 77L + t[1]).tree(0, 0);
@@ -583,6 +585,28 @@ final class CityBuilder {
         end.lantern(0, 1, 0, false);
     }
 
+    /** Ground for a building that stands out past the ring wall: the wall opened, a floor laid, and stone drawn in under it to the wood. */
+    private void terrace(Lot l) {
+        double ring = h.ring(0);
+        int hu = l.hu() + 2, hv = l.hv() + 2, g = h.ground(0);
+        if (l.tier() > 0 || Math.hypot(Math.abs(l.u()) + l.hu(), Math.abs(l.v()) + l.hv()) < ring - 6) return;
+        for (int u = l.u() - hu; u <= l.u() + hu; u++)
+            for (int v = l.v() - hv; v <= l.v() + hv; v++) {
+                double d = Math.hypot(u, v);
+                if (d < ring - 3.6) continue;
+                int edge = Math.min(hu - Math.abs(u - l.u()), hv - Math.abs(v - l.v()));
+                double[] at = h.out(u, v);
+                long x = (long) at[0], z = (long) at[1];
+                for (int up = 1; up <= 9; up++) b.put(x, g + up, z, AIR);
+                boolean rim = edge == 0 && d > ring;
+                b.put(x, g, z, rim || edge == 1 ? polished : brick);
+                if (rim && (alive || wear(x, g, z) > 0.35)) soft(x, g + 1, z, rail);
+                // Arches under it: thick at the piers, and thinner the further out it gets.
+                double out = d - ring, deep = 3 + Math.max(0, 13 - out * 0.7) + (Math.floorMod(u + v, 7) < 2 ? 5 : 0) - (edge == 0 ? 2 : 0);
+                for (int down = 1; down <= deep; down++) if (!wood(b.get(x, g - down, z))) b.put(x, g - down, z, down == 1 && rim ? carved : down > deep - 1 ? stone : brick);
+            }
+    }
+
     private void lot(Lot l) {
         double tall = switch (l.type()) {
             case HOUSE -> 13;
@@ -592,6 +616,7 @@ final class CityBuilder {
             case WHEEL, HAND, SHIP -> 60;
             default -> 14;
         };
+        terrace(l);
         Frame f = new Frame(l.u(), h.ground(l.tier()), l.v(), l.turn(), tall, l.hash());
         switch (l.type()) {
             case HOUSE -> Buildings.house(this, f, l.hw(), l.hd());
@@ -628,7 +653,7 @@ final class CityBuilder {
         chapel(f.moved(0, 0, 17, 0));
         chapel(f.moved(-15, 0, 9, 1));
         chapel(f.moved(15, 0, 9, 3));
-        for (int x = -9; x <= 9; x += 6) for (int z = -15; z <= 11; z += 5) if (Math.abs(x) == 9 ? z != 10 : Math.abs(z + SHAFT) > 4) {
+        for (int x = -9; x <= 9; x += 6) for (int z = -15; z <= 11; z += 5) if (Math.abs(x) == 9 ? z != 10 : Math.abs(z + SHAFT) > 4 && z > -15) {
             f.column(x, z, 1, 8);
             if (Math.abs(x) == 9 && z % 2 == 0) f.lantern(x > 0 ? 8 : -8, 6, z, true);
         }
