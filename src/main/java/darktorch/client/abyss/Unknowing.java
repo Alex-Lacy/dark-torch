@@ -2,6 +2,7 @@ package darktorch.client.abyss;
 
 import darktorch.DarkTorchMod;
 import darktorch.abyss.AbyssMap;
+import darktorch.abyss.Daat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -31,6 +32,12 @@ public final class Unknowing {
         return AbyssSight.slab() == AbyssMap.DAAT;
     }
 
+    /** Nothing on the screen and no names: there, and for a while after coming up. */
+    private static boolean blank() {
+        var p = Minecraft.getInstance().player;
+        return here() || p != null && p.hasEffect(Daat.UNKNOWING);
+    }
+
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
@@ -39,9 +46,9 @@ public final class Unknowing {
         Identifier on = mc.gameRenderer.spectatedEntityPostEffect();
         if (here && on == null) mc.gameRenderer.setSpectatedEntityPostEffect(GREY);
         else if (!here && GREY.equals(on)) mc.gameRenderer.clearSpectatedEntityPostEffect();
-        if (!here || mc.isPaused() || !mc.player.isAlive() || mc.player.isSpectator()) return;
+        if (!blank() || mc.isPaused() || !mc.player.isAlive() || mc.player.isSpectator()) return;
         // Holding on to the bark, you're drawn in against it, so a trunk that narrows doesn't leave you hanging.
-        if (!mc.player.onGround() && !mc.player.isCreative() && darktorch.abyss.AbyssRules.onVeilbark(mc.player)) {
+        if (here && !mc.player.onGround() && !mc.player.isCreative() && darktorch.abyss.AbyssRules.onVeilbark(mc.player)) {
             var in = darktorch.abyss.AbyssRules.toBark(mc.player);
             if (in != null) mc.player.setDeltaMovement(mc.player.getDeltaMovement().add(in.scale(0.06)));
         }
@@ -53,17 +60,17 @@ public final class Unknowing {
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void gui(RenderGuiLayerEvent.Pre event) {
-        if (here() && !Minecraft.getInstance().player.isSpectator() && !KEPT.contains(event.getName())) event.setCanceled(true);
+        if (blank() && !Minecraft.getInstance().player.isSpectator() && !KEPT.contains(event.getName())) event.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void names(RenderNameTagEvent.CanRender event) {
-        if (here()) event.setCanRender(TriState.FALSE);
+        if (blank()) event.setCanRender(TriState.FALSE);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void tooltip(ItemTooltipEvent event) {
-        if (!here()) return;
+        if (!blank()) return;
         event.getToolTip().clear();
         event.getToolTip().add(Component.literal("?"));
     }

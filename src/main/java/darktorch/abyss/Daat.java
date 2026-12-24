@@ -1,15 +1,22 @@
 package darktorch.abyss;
 
+import darktorch.DarkTorchMod;
 import darktorch.abyss.mob.BinahMobs;
 import darktorch.abyss.mob.Ferryman;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * Da'at, the floor that isn't counted, and the two ways out of it: the Ferryman's rock at the top, across from a landing
@@ -20,6 +27,12 @@ public final class Daat {
 
     /** The Face of the Deep: the floor of it all. */
     public static final int DEEP_Y = Slabs.landMinY(AbyssMap.DAAT);
+    static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, DarkTorchMod.MODID);
+    /** Nothing on your screen and no names, as in Da'at. */
+    public static final DeferredHolder<MobEffect, MobEffect> UNKNOWING = EFFECTS.register("unknowing", () -> new Gevurah.Plain(MobEffectCategory.HARMFUL, 0x8A8A8A));
+    /** How long it follows you up. */
+    public static final int LINGERS = 3600;
+
     /** The height of the Ferryman's rock, and of the sea's bed seen from below. */
     public static final int ROCK_Y = Slabs.LAND_MAX_Y - 14, ROOF_Y = Slabs.LAND_MAX_Y + 14;
     /** One level of experience goes this often. */
@@ -113,7 +126,9 @@ public final class Daat {
         ticket(level, to.real(OFF, 2.05), 4);
     }
 
+    /** Up out of Da'at, it's a while before you know anything again. */
     public static void putDown(ServerLevel level, Entity e, Landing to) {
+        if (to.slab == AbyssMap.BINAH && e instanceof ServerPlayer p && !p.isCreative() && !p.isSpectator() && AbyssRules.slab(p) == AbyssMap.DAAT) p.addEffect(new MobEffectInstance(UNKNOWING, LINGERS, 0, false, false, true));
         go(level, e, to.real(OFF, 2.05), to.yaw() + 180);
         if (to.slab == AbyssMap.DAAT && e instanceof ServerPlayer p) p.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.darktorch.daat"), true);
     }

@@ -88,6 +88,9 @@ icon('oiled', ['', '.........d........', '........dod.......', '........dod.....
      {'d': OIL[0], 'o': OIL[2], 'h': OIL[4], 'b': OIL[1]})
 icon('heavy_air', ['', '', '........p.........', '.......php........', '..p....php....p...', '..php..php..php...', '..phhp.php.phhp...', '...phhpphpphhp....', '...pphhphphhpp....', '.....pphyhpp......', '......ppypp.......', '', '...ddddd...ddd....', '.dd.....ddd...dd..', '', '....ddd...ddddd...', '..dd...ddd.....d..'],
      {'p': (62, 96, 168), 'h': (142, 184, 240), 'y': (250, 220, 130), 'd': (110, 146, 178)})
+# Da'at's: a face with nothing on it.
+icon('unknowing', ['', '', '.....dddddddd.....', '....dhhggggggd....', '...dhhggggggggd...', '...dhgggggggggd...', '...dhgggggggggd...', '...dhgggggggggd...', '...dgggggggggbd...', '...dgggggggggbd...', '...dgggggggggbd...', '....dgggggggbd....', '....dgggggggbd....', '.....dgggggbd.....', '......dggbbd......', '.......dddd.......'],
+     {'d': (52, 52, 56), 'g': (150, 150, 154), 'h': (204, 204, 206), 'b': (110, 110, 116)})
 
 # ---- The heron (64 x 64) ----
 
