@@ -65,6 +65,16 @@ public final class LampRoom {
     /** How long you keep still to go in. */
     public static final int ENTER_TICKS = 60;
 
+    /** For the game tests, whose server has no lamp dimension: the room is built in this level instead, at the same place. */
+    public static ServerLevel standIn;
+
+    /** The level the room is in, or null if there is none. */
+    public static ServerLevel room(MinecraftServer server) {
+        return standIn != null ? standIn : server.getLevel(LEVEL);
+    }
+
+    private static final AABB INSIDE = new AABB(LOW - 1, FLOOR, LOW - 1, HIGH + 2, CEILING + 1, HIGH + 2);
+
     static final TicketController TICKETS = new TicketController(DarkTorchMod.id("lamp"));
     private static final BlockPos OWNER = BlockPos.ZERO;
     private static Boolean forced;
@@ -100,7 +110,7 @@ public final class LampRoom {
 
     /** The lamp was seen here: in someone's pack, lying, or standing. */
     public static void seen(Level level, BlockPos pos) {
-        if (!(level instanceof ServerLevel sl) || level.dimension() == LEVEL) return;
+        if (!(level instanceof ServerLevel sl) || level.dimension() == LEVEL || level == standIn && INSIDE.contains(Vec3.atCenterOf(pos))) return;
         State s = state(sl.getServer());
         String dim = level.dimension().identifier().toString();
         long at = pos.asLong();
@@ -131,12 +141,13 @@ public final class LampRoom {
     }
 
     public static List<ServerPlayer> inside(MinecraftServer server) {
-        ServerLevel room = server.getLevel(LEVEL);
-        return room == null ? List.of() : List.copyOf(room.players());
+        ServerLevel room = room(server);
+        return room == null ? List.of() : room.players().stream().filter(LampRoom::isInside).toList();
     }
 
     public static boolean isInside(Player p) {
-        return p.level().dimension() == LEVEL;
+        if (p.level().dimension() == LEVEL) return true;
+        return standIn != null && p.level() == standIn && INSIDE.contains(p.position());
     }
 
     // ---- Going in ----
@@ -203,7 +214,7 @@ public final class LampRoom {
     }
 
     public static void enter(ServerPlayer p) {
-        ServerLevel room = p.level().getServer().getLevel(LEVEL);
+        ServerLevel room = room(p.level().getServer());
         if (room == null) return;
         build(room);
         p.level().playSound(null, p.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 0.8f, 1.4f);
@@ -236,6 +247,7 @@ public final class LampRoom {
     public static void leave(ServerPlayer p) {
         WAITING.remove(p.getUUID());
         ServerLevel room = p.level();
+        boolean wasInside = isInside(p);
         Where w = where(p.level().getServer());
         if (w == null) {
             p.teleport(p.findRespawnPositionAndUseSpawnBlock(false, TeleportTransition.DO_NOTHING));
@@ -248,7 +260,7 @@ public final class LampRoom {
             p.teleport(new TeleportTransition(w.level(), Vec3.atBottomCenterOf(out), Vec3.ZERO, p.getYRot(), p.getXRot(), TeleportTransition.DO_NOTHING));
         }
         p.level().playSound(null, p.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, 0.6f, 1.2f);
-        if (room.dimension() == LEVEL) sweep(room, p);
+        if (wasInside) sweep(room, p);
     }
 
     /** Everyone inside comes out at the feet of whoever holds the lamp. */
@@ -260,8 +272,7 @@ public final class LampRoom {
     /** The room is not a vault: relics of Briah and above, lying or in containers, go out with whoever leaves. */
     static void sweep(ServerLevel room, ServerPlayer with) {
         List<ItemStack> out = new ArrayList<>();
-        AABB all = new AABB(LOW - 1, FLOOR, LOW - 1, HIGH + 2, CEILING + 1, HIGH + 2);
-        for (ItemEntity e : room.getEntitiesOfClass(ItemEntity.class, all, e -> high(e.getItem()))) {
+        for (ItemEntity e : room.getEntitiesOfClass(ItemEntity.class, INSIDE, e -> high(e.getItem()))) {
             out.add(e.getItem().copy());
             e.discard();
         }
@@ -300,7 +311,7 @@ public final class LampRoom {
         ServerLevel room = server.getLevel(LEVEL);
         if (room == null) return;
         Where w = where(server);
-        boolean someone = !room.players().isEmpty();
+        boolean someone = !inside(server).isEmpty();
         boolean want = someone || w != null && w.level().isLoaded(w.pos());
         if (w != null && w.level().isLoaded(w.pos())) {
             BlockState b = w.level().getBlockState(w.pos());

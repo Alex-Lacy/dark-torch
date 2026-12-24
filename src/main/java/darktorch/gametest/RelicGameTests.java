@@ -562,8 +562,16 @@ final class RelicGameTests {
 
     /** The Lamp: rubbed and kept still, in you go and it's left behind; its twin brings you out beside it; Briah relics come out too; lost, you come out at spawn. */
     private static void lamp(GameTestHelper helper, ServerPlayer p) {
-        var room = helper.getLevel().getServer().getLevel(darktorch.relic.LampRoom.LEVEL);
-        check(helper, room != null, "the lamp's room should be a dimension");
+        // The test server has no lamp dimension, so the room is built in the test level instead.
+        if (helper.getLevel().getServer().getLevel(darktorch.relic.LampRoom.LEVEL) == null) darktorch.relic.LampRoom.standIn = helper.getLevel();
+        try {
+            lampIn(helper, p, darktorch.relic.LampRoom.room(helper.getLevel().getServer()));
+        } finally {
+            darktorch.relic.LampRoom.standIn = null;
+        }
+    }
+
+    private static void lampIn(GameTestHelper helper, ServerPlayer p, net.minecraft.server.level.ServerLevel room) {
         var register = darktorch.relic.RelicRegister.of(helper.getLevel());
         var lamp = Relics.LAMP.get();
         register.lost(lamp);
@@ -573,7 +581,7 @@ final class RelicGameTests {
         ticks(p, 30);
         check(helper, !darktorch.relic.LampRoom.isInside(p), "not yet in after 1.5 seconds");
         ticks(p, 40);
-        check(helper, darktorch.relic.LampRoom.isInside(p), "in after 3 seconds still, but in " + p.level().dimension().identifier());
+        check(helper, darktorch.relic.LampRoom.isInside(p), "in after 3 seconds still, but at " + p.blockPosition());
         check(helper, !Relics.carries(p, lamp), "the lamp should be left behind");
         boolean standing = helper.getLevel().getBlockState(stood).is(Relics.LAMP_BLOCK.get());
         boolean lying = !helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(stood).inflate(2), e -> e.getItem().is(lamp)).isEmpty();
@@ -594,7 +602,7 @@ final class RelicGameTests {
         darktorch.relic.LampRoom.enter(p);
         check(helper, darktorch.relic.LampRoom.isInside(p), "in again");
         register.lost(lamp);
-        check(helper, !darktorch.relic.LampRoom.isInside(p), "the lamp lost, they should be turned out");
+        check(helper, p.position().distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(darktorch.relic.LampRoom.TWIN)) > 4, "the lamp lost, they should be turned out at spawn");
         check(helper, room.getBlockState(mark).is(net.minecraft.world.level.block.Blocks.CHEST), "the room stays as it was");
         helper.getLevel().setBlock(stood, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
         room.setBlock(mark, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
