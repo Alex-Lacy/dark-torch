@@ -599,3 +599,23 @@ sprite("nehushtan", "2b160c 6b4220 9a6530 c98c46 efbf74 4a3226 6a4a36 ffb03c", "
 ......056.000
 ....000560000
 """)
+
+# The Keraunos: a grip, a bud of golden tongues at either end, and the bolt running out of both. One end is the other turned round.
+def keraunos():
+    im = Image.new('RGBA', (16, 16))
+    gold, bolt = ('fff0a8', 'f8cc50', 'f8cc50', 'e09c2c', 'e09c2c', 'c07a20'), ('ffffff', 'b4e4ff')
+    tongue = [(11, 1), (10, 1), (9, 2), (8, 3), (8, 4), (8, 5)]
+    shape = {p: gold[i] for i, p in enumerate(tongue)} | {(15 - y, 15 - x): gold[min(5, i + 1)] for i, (x, y) in enumerate(tongue)}
+    shape |= {p: bolt[i % 2] for i, p in enumerate([(15, 0), (14, 1), (13, 2), (13, 3), (12, 3), (11, 4), (10, 4), (10, 5), (10, 6), (9, 6)])}
+    shape |= {(8, 7): '8a78a0', (7, 7): '5c4a66', (8, 8): '5c4a66'}
+    whole = {(15 - x, 15 - y): c for (x, y), c in shape.items()} | shape
+    for (x, y), c in whole.items():
+        for at in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if at not in whole and 0 <= at[0] < 16 and 0 <= at[1] < 16 and im.getpixel(at)[3] == 0:
+                im.putpixel(at, (*bytes.fromhex('2c62b8' if c in bolt else '4a2408'), 255))
+    for at, c in whole.items():
+        im.putpixel(at, (*bytes.fromhex(c), 255))
+    im.save(OUTPUT / 'keraunos.png')
+
+
+keraunos()

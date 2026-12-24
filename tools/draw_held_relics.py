@@ -1,4 +1,4 @@
-"""Relics that are things rather than pictures: the Alicorn in the hand, and Nehushtan, the bronze serpent on its pole. Writes
+"""Relics that are things rather than pictures: the Alicorn and the Keraunos in the hand, and Nehushtan, the bronze serpent on its pole. Writes
 their models and the sheets they're cut from. Run from the repository root: python3 tools/draw_held_relics.py
 """
 import json
@@ -80,6 +80,38 @@ def alicorn():
                                       'display': {'firstperson_righthand': {'rotation': [0, -90, 25], 'translation': [0.6, 2.6, 0.4], 'scale': [0.62, 0.62, 0.62]}, 'firstperson_lefthand': {'rotation': [0, 90, -25], 'translation': [0.6, 2.6, 0.4], 'scale': [0.62, 0.62, 0.62]}}})
 
 
+def keraunos():
+    """Zeus's bolt as the Greeks drew it: a grip, and at either end a crooked fork of lightning in a bud of golden tongues."""
+    fire, light = ramp('b8741c dc9a2a f6c545 ffe890'), ramp('8fd4ff cdefff ffffff')
+    sheet('item/relic/keraunos_held', 16, {
+        (0, 0): lambda x, y, r: fire[min(3, max(0, y // 2 + r.choice((-1, 0, 0))))], (1, 0): lambda x, y, r: light[r.choice((1, 2, 2) if 1 < x < 6 else (0, 1, 1))],
+        (0, 1): lambda x, y, r: ramp('2a2030 443650 66506e')[(x + y) % 3], (1, 1): lambda x, y, r: fire[r.choice((1, 2, 2, 3))]}, 9)
+    tilt = about('z', -45)
+
+    def put(at):
+        return [8 - 8.2 * math.sin(math.radians(45)) + tilt[0][0] * at[0] + tilt[0][1] * at[1], 8 - 8.2 * math.cos(math.radians(45)) + tilt[1][0] * at[0] + tilt[1][1] * at[1], 8 + at[2]]
+
+    def limb(a, b, wide, uv, lit=0):
+        way = [q - p for p, q in zip(a, b)]
+        box = turned(put([(p + q) / 2 for p, q in zip(a, b)]), (wide, wide, math.hypot(*way) + wide * 0.35), mul(tilt, facing(way)), uv)
+        return {**box, 'light_emission': lit} if lit else box
+    out = [turned(put((0, 0, 0)), (1.4, 3.6, 1.4), tilt, patch(0, 8, 4, 8))]
+    for end in (1, -1):
+        out.append(turned(put((0, end * 2, 0)), (2.5, 0.9, 2.5), mul(tilt, about('y', 45)), patch(8, 8, 6, 3)))
+        out.append(turned(put((0, end * 2.7, 0)), (1.7, 0.8, 1.7), tilt, patch(8, 8, 4, 2)))
+        crook = [(0, 2.6), (1.0, 4.6), (-0.9, 6.0), (0.75, 7.9), (-0.35, 9.0), (0.1, 11.4)]
+        for i, (a, b) in enumerate(zip(crook, crook[1:])):
+            out.append(limb((a[0] * end, a[1] * end, 0), (b[0] * end, b[1] * end, 0), 1.15 - i * 0.17, patch(8, 0, 8, 8), 15))
+        for k in range(4):
+            c, n = math.cos(math.radians(45 + k * 90)), math.sin(math.radians(45 + k * 90))
+            bud = [(0.7, 2.4), (2.2, 3.5), (2.7, 5.0), (2.0, 6.4), (2.3, 7.6)]
+            for i, (a, b) in enumerate(zip(bud, bud[1:])):
+                out.append(limb((a[0] * c, a[1] * end, a[0] * n), (b[0] * c, b[1] * end, b[0] * n), 0.95 - i * 0.18, patch(0, i * 2, 8, 2), 7))
+    write('item/relic/keraunos_held', {'parent': 'minecraft:item/handheld', 'gui_light': 'front', 'textures': {'all': 'darktorch:item/relic/keraunos_held', 'particle': 'darktorch:item/relic/keraunos_held'}, 'elements': out,
+                                       'display': {'thirdperson_righthand': {'rotation': [0, -90, 55], 'translation': [0, 5.6, 1.4], 'scale': [1.15, 1.15, 1.15]}, 'thirdperson_lefthand': {'rotation': [0, 90, -55], 'translation': [0, 5.6, 1.4], 'scale': [1.15, 1.15, 1.15]},
+                                                   'firstperson_righthand': {'rotation': [0, -90, 25], 'translation': [0.6, 5.6, 0.4], 'scale': [0.66, 0.66, 0.66]}, 'firstperson_lefthand': {'rotation': [0, 90, -25], 'translation': [0.6, 5.6, 0.4], 'scale': [0.66, 0.66, 0.66]}}})
+
+
 BRONZE = ramp('3c2414 6b4220 9a6530 c98c46 efbf74')
 VERDIGRIS, WOOD = ramp('2f5a4c 4c8570'), ramp('2b1e18 3e2c22 543d2e')
 
@@ -123,4 +155,5 @@ def nehushtan():
 
 
 alicorn()
+keraunos()
 nehushtan()
