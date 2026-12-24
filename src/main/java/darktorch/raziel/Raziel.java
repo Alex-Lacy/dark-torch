@@ -185,9 +185,9 @@ public final class Raziel {
     /** A reply as chat text. */
     private static Component told(Keeper.Reply r, Mode mode) {
         if (r.outcome() == Keeper.Outcome.ANSWER) return Component.literal(r.text()).withStyle(ChatFormatting.AQUA);
-        MutableComponent s = Letters.words(r.outcome().name().toLowerCase(java.util.Locale.ROOT), mode, r.outcome() == Keeper.Outcome.OPENED ? r.title() : r.waitSeconds()).withStyle(ChatFormatting.BLUE);
+        MutableComponent s = Letters.words(r.outcome().name().toLowerCase(java.util.Locale.ROOT), mode, r.title(), r.waitSeconds()).withStyle(ChatFormatting.BLUE);
         if (r.outcome() == Keeper.Outcome.NOTICE) s.append("\n").append(Component.translatable("raziel.notice")).append("\n").append(Component.translatable("raziel.command.how_to_accept"));
-        if (!r.text().isEmpty()) s.append("\n" + (r.title().isEmpty() || r.outcome() == Keeper.Outcome.OPENED ? "" : r.title() + "\n") + r.text());
+        if (!r.text().isEmpty()) s.append("\n" + r.text());
         return s;
     }
 

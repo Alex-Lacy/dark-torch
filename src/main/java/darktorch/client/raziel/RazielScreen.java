@@ -88,6 +88,7 @@ final class RazielScreen extends Screen {
                 Page p = new Page(font, Page.Hand.SEALED, Component.translatable("raziel.seal.line", s.label()).getString(), List.of(), COLUMN, 0);
                 sealed.put(s.id(), p);
                 pages.add(p);
+                write(Page.Hand.NOTE, Component.translatable("raziel.seal.how", s.label()).getString(), List.of());
             } else if (s.open() && sealed.containsKey(s.id()) && sealed.get(s.id()).sealed()) sealed.get(s.id()).breaks(System.currentTimeMillis());
         }
     }
@@ -131,7 +132,7 @@ final class RazielScreen extends Screen {
     /** What is typed next is for this seal, or an ordinary question if there is none. */
     private void pleadFor(Letters.Seal seal) {
         pleading = seal;
-        Component hint = seal == null ? Component.translatable("raziel.hint") : Component.translatable("raziel.plead.hint", seal.label());
+        Component hint = seal == null ? Component.translatable("raziel.hint") : Component.translatable("raziel.plead.hint");
         box.setHint(hint.copy().withStyle(Style.EMPTY.withColor(DIM & 0xFFFFFF)));
         box.setTextColor(seal == null ? LETTERS : GOLD);
         plead.visible = !pleadable().isEmpty() && !view.asleep();
@@ -143,6 +144,9 @@ final class RazielScreen extends Screen {
         List<Letters.Seal> all = pleadable();
         int next = pleading == null ? 0 : all.stream().map(Letters.Seal::id).toList().indexOf(pleading.id()) + 1;
         pleadFor(next < all.size() ? all.get(next) : null);
+        if (pleading == null) return;
+        write(Page.Hand.NOTE, Component.translatable("raziel.plead.for", pleading.label()).getString(), List.of());
+        scroll = farthest();
     }
 
     @Override
@@ -232,8 +236,7 @@ final class RazielScreen extends Screen {
         thinking = false;
         see(r.view());
         box.setEditable(!notice);
-        if (!r.outcome().equals("answer")) write(Page.Hand.NOTE, Letters.words(r.outcome(), opened.mode(), r.outcome().equals("opened") ? r.title() : r.view().waitSeconds()).getString(), List.of());
-        if (!r.title().isEmpty() && !r.outcome().equals("opened")) write(Page.Hand.NOTE, r.title(), List.of());
+        if (!r.outcome().equals("answer")) write(Page.Hand.NOTE, Letters.words(r.outcome(), opened.mode(), r.title(), r.view().waitSeconds()).getString(), List.of());
         if (!r.text().isEmpty()) write(Page.Hand.HIS, r.text(), r.marked());
         writeSeals();
         pleadFor(null);
@@ -351,14 +354,14 @@ final class RazielScreen extends Screen {
 
     private void drawLamps(GuiGraphicsExtractor g) {
         int x = left + MARGIN, y = top + HEIGHT + 13;
-        x = lamp(g, x, y, "raziel.lamp.book", !machine);
-        x = lamp(g, x, y, "raziel.lamp.power", !view.asleep());
-        lamp(g, x, y, "raziel.lamp.seal", !pleadable().isEmpty());
+        x = lamp(g, x, y, Component.translatable("raziel.lamp.power"), !view.asleep());
+        x = lamp(g, x, y, Component.translatable("raziel.lamp.book"), !machine);
+        long open = view.seals().stream().filter(Letters.Seal::open).count();
+        lamp(g, x, y, machine ? Component.translatable("raziel.lamp.seal") : Component.translatable("raziel.lamp.seals", open, view.seals().size()), open > 0);
     }
 
-    private int lamp(GuiGraphicsExtractor g, int x, int y, String name, boolean lit) {
+    private int lamp(GuiGraphicsExtractor g, int x, int y, Component label, boolean lit) {
         disc(g, x, y - 1, 2, lit ? LAMP : UNLIT);
-        Component label = Component.translatable(name);
         g.text(font, label, x + 11, y, LABEL, false);
         return x + 11 + font.width(label) + 10;
     }
@@ -398,7 +401,8 @@ final class RazielScreen extends Screen {
             if (mouseX < x || mouseX >= x + 9 || mouseY < y || mouseY >= y + 9) continue;
             List<Component> about = new ArrayList<>();
             about.add(s.met() ? Component.literal(s.label()) : Component.translatable("raziel.seal.unmet"));
-            if (s.met()) about.add(Component.translatable(s.open() ? "raziel.seal.open" : "raziel.seal.shut").withStyle(Style.EMPTY.withColor(DIM & 0xFFFFFF)));
+            for (String line : Component.translatable(!s.met() ? "raziel.seal.unmet.how" : s.open() ? "raziel.seal.open" : s.canPlead() ? "raziel.seal.shut.plead" : "raziel.seal.shut").getString().split("\n"))
+                about.add(Component.literal(line).withStyle(Style.EMPTY.withColor(DIM & 0xFFFFFF)));
             if (!s.first().isEmpty()) about.add(Component.translatable("raziel.seal.first", s.first()).withStyle(Style.EMPTY.withColor(DIM & 0xFFFFFF)));
             g.setTooltipForNextFrame(font, about, java.util.Optional.empty(), mouseX, mouseY);
         }

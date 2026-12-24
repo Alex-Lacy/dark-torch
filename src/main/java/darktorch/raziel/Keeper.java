@@ -31,6 +31,7 @@ import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -70,8 +71,8 @@ final class Keeper implements AutoCloseable {
     /** Why he is asleep. */
     enum Sleep { AWAKE, OFF, NO_KEY, BAD_KEY, SPENT, SHARE_SPENT, RESTING, NO_COUNT }
 
-    /** How a question came out. NO_BOOK is a plea to the machine, which can't hear one. FELL_OPEN is a page of the Book, word for word, with no model involved. OPENED and the four after it, and OPEN_ALREADY, are for pleas. The rest are short lines from him. */
-    enum Outcome { ANSWER, FELL_OPEN, NO_MARKS, BLANK_LEAF, DECLINED, WAIT, BUSY, NOTICE, BLOCKED, DISTRESS, OPENED, UNMOVED, UNHEARD, NO_PLEAS, ASLEEP, OPEN_ALREADY, NO_BOOK }
+    /** How a question came out. NO_BOOK is a plea to the machine, which can't hear one. FELL_OPEN is an answer out of the written pages, with no model involved, BLANK_LEAF is none, with some things to ask of instead, and HELLO to THANKS answer small talk the same way. OPENED and the four after it, and OPEN_ALREADY, are for pleas. The rest are short lines from him. */
+    enum Outcome { ANSWER, FELL_OPEN, NO_MARKS, BLANK_LEAF, DECLINED, WAIT, BUSY, NOTICE, BLOCKED, DISTRESS, OPENED, UNMOVED, UNHEARD, NO_PLEAS, ASLEEP, OPEN_ALREADY, NO_BOOK, HELLO, WHO, HELP, THANKS }
 
     /** {@code marked}: the pieces of the text to colour. From him, the numbers that stand written in the Book. From the machine, whatever could be a lie. */
     record Reply(Outcome outcome, String title, String text, List<String> marked, int waitSeconds) {
@@ -309,7 +310,7 @@ final class Keeper implements AutoCloseable {
         if (now != null && now.outcome() == Outcome.ASLEEP) now = fallOpen(p, text, mode);
         else if (now == null && marks(p).asked() >= RazielConfig.QUESTIONS_A_DAY.get()) {
             Reply leaf = fallOpen(p, text, mode);
-            now = leaf.outcome() == Outcome.DISTRESS ? leaf : new Reply(Outcome.NO_MARKS, leaf.title(), leaf.text(), leaf.marked(), leaf.waitSeconds());
+            now = leaf.outcome() != Outcome.FELL_OPEN ? leaf : new Reply(Outcome.NO_MARKS, leaf.title(), leaf.text(), leaf.marked(), leaf.waitSeconds());
         }
         if (now != null) {
             done.accept(now);
@@ -520,12 +521,19 @@ final class Keeper implements AutoCloseable {
         });
     }
 
-    /** With no model at all: the written page that best matches, word for word. */
+    /** With no model at all: what the written pages say of it, in whole sentences. */
     private Reply fallOpen(ServerPlayer p, String text, Mode mode) {
         if (Leaf.distress(text)) return Reply.of(Outcome.DISTRESS, 1);
         nextAt.put(p.getUUID(), System.currentTimeMillis() + 1000);
         boolean machine = mode == Mode.MACHINE;
-        return Leaf.best(book, text, machine ? Seals.NOBODY : Deeds.life(p)).map(l -> new Reply(Outcome.FELL_OPEN, l.title(), l.text(), machine ? List.of() : Oracle.numbers(l.text()), 1)).orElse(Reply.of(Outcome.BLANK_LEAF, 1));
+        String talk = Leaf.talk(text);
+        if (!talk.isEmpty()) return Reply.of(Outcome.valueOf(talk.toUpperCase(Locale.ROOT)), 1);
+        Seals.Life life = machine ? Seals.NOBODY : Deeds.life(p);
+        return Leaf.best(book, text, life).map(l -> machine ? new Reply(Outcome.FELL_OPEN, l.title().toUpperCase(Locale.ROOT), l.text().toUpperCase(Locale.ROOT), List.of(), 1)
+                : new Reply(Outcome.FELL_OPEN, l.title(), l.text(), Oracle.numbers(l.text()), 1)).orElseGet(() -> {
+            String topics = String.join(", ", Leaf.topics(book, life, 4, text.hashCode())) + ".";
+            return new Reply(Outcome.BLANK_LEAF, "", machine ? topics.toUpperCase(Locale.ROOT) : topics, List.of(), 1);
+        });
     }
 
     // ---- Trying it all out ----
