@@ -16,7 +16,7 @@
   ],
   "fallback": {
    "type": "minecraft:model",
-   "model": "darktorch:block/relic/kept_heart"
+   "model": "darktorch:block/relic/kept_heart_0"
   }
  }
 }

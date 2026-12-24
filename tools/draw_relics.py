@@ -775,16 +775,19 @@ kept_heart()
 STONES = 'c8402c f0c040 3cb878 1f8f4c 2f58c8 e8f4ff f08a3a a89078 9450d0 4cc8c0 2a2838 6a9a4a'.split()
 
 
-def breastplate():
+def breastplate(name='breastplate_of_judgment', dull=False):
     gold = ('6b4312', 'b87a24', 'e8b444', 'ffe690')
     cells = {(x, y): gold[3 if y == 3 or x == 2 else 1 if y == 15 or x == 13 else 2] for y in range(3, 16) for x in range(2, 14)}
     for i, stone in enumerate(STONES):
         x, y = 4 + i % 3 * 3, 4 + i // 3 * 3
         r, g, b = bytes.fromhex(stone)
+        if dull:
+            # Out, a stone is nearly black, with only a breath of its colour.
+            r, g, b = (int(22 + (sum((r, g, b)) / 3) * 0.1 + c * 0.1) for c in (r, g, b))
         for dx, dy, k in ((0, 0, 1.35), (1, 0, 1), (0, 1, 0.9), (1, 1, 0.62)):
             cells[x + dx, y + dy] = '%02x%02x%02x' % tuple(min(255, int(c * k + (20 if k > 1 else 0))) for c in (r, g, b))
     cells |= {(3, 0): gold[3], (3, 1): gold[1], (3, 2): gold[2], (12, 0): gold[2], (12, 1): gold[1], (12, 2): gold[1]}
-    outlined('breastplate_of_judgment', cells, lambda c: '3c2208')
+    outlined(name, cells, lambda c: '3c2208')
 
 
 # The Red Death: the face of a stiffened corpse, and the brow besprinkled with scarlet.
@@ -804,4 +807,5 @@ def red_death():
 
 
 breastplate()
+breastplate('breastplate_of_judgment_dull', True)
 red_death()

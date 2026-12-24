@@ -900,6 +900,11 @@ for k, v in (('killing', 'Killing.'), ('gathering', 'Gathering.'), ('hoarding', 
 relic('red_death', 'The Red Death', 'Every hit you land marks its target for 30 seconds: it cannot heal by itself, and it bleeds half a heart every 2 seconds for 6. While you wear it, you cannot heal by yourself either. Potions and the Balm still work.', 'And Darkness and Decay and the Red Death held illimitable dominion over all.')
 relic('breastplate_of_judgment', 'The Breastplate of Judgment', 'No single blow takes more than 4 hearts from you. After it stops one, it is dull for 20 seconds.', 'Twelve stones, one for each name, over the heart.')
 relic('ravens_token', "The Raven's Token", 'Carried, the ravens follow you and settle near you wherever you stop. Near you they clean the dead, and they leave what you drop alone.', 'Jet, carved into a bird that is watching you.')
+# Its stones are dark while it's dull.
+write(RES / 'assets/darktorch/models/item/relic/breastplate_of_judgment_dull.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': NS + 'item/relic/breastplate_of_judgment_dull'}})
+write(A / 'items/breastplate_of_judgment.json', {'model': {'type': 'minecraft:select', 'property': 'minecraft:component', 'component': NS + 'dull',
+                                                           'cases': [{'when': True, 'model': {'type': 'minecraft:model', 'model': NS + 'item/relic/breastplate_of_judgment_dull'}}],
+                                                           'fallback': {'type': 'minecraft:model', 'model': NS + 'item/relic/breastplate_of_judgment'}}})
 # The ephod under its plate (tools/draw_worn_relics.py).
 write(A / 'equipment/judgment.json', {'layers': {'humanoid': [{'texture': NS + 'judgment'}]}})
 names['message.darktorch.clarent.wants'] = '"%s."'
@@ -911,8 +916,9 @@ names['message.darktorch.clarent.lessened'] = '"Then I will sleep."'
 names['block.darktorch.kept_heart'] = 'The Kept Heart'
 names['item.darktorch.kept_heart.does'] = 'Set it down and it takes one of your hearts. It drinks from everything that dies within 16 blocks, up to 20 hearts. On the same floor (within 256 blocks outside the Abyss), a blow that would kill you is paid from it if it holds enough. Broken by anyone else while it keeps your heart, all it holds lands on you. Break it yourself to take your heart back.'
 names['item.darktorch.kept_heart.lore'] = 'His death was kept in a needle, in an egg, in a duck, in a hare, in a chest.'
-state('kept_heart', {'variants': {'': {'model': NS + 'block/relic/kept_heart'}}})
-write(A / 'items/kept_heart.json', {'model': shown('kept_heart', 'block/relic/kept_heart')})
+# full=0..4 is how full it is, and each has a model: the heart swells, brightens and beats harder, and blood rises in the tray.
+state('kept_heart', {'variants': {f'full={n}': {'model': NS + f'block/relic/kept_heart_{n}'} for n in range(5)}})
+write(A / 'items/kept_heart.json', {'model': shown('kept_heart', 'block/relic/kept_heart_0')})
 drops('kept_heart', condition=False)
 # Salt-stone, raised by the Spear. Mined, it drops nothing.
 for n, title_ in (('salt_stone', 'Salt-Stone'), ('brief_salt_stone', 'Brief Salt-Stone')):

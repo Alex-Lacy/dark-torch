@@ -184,7 +184,7 @@ public final class ClarentItem extends RelicItem {
     }
 
     /** A boss, near enough: something with a great deal of health. */
-    static boolean great(LivingEntity e) {
+    public static boolean great(LivingEntity e) {
         return e.getMaxHealth() >= 100;
     }
 
