@@ -11,7 +11,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class AbyssMapTest {
-    private static final AbyssMap MAP = new AbyssMap(AbyssMap.abyssSeed(1));
+    private static final AbyssMap MAP = new AbyssMap(AbyssMap.abyssSeed(1)), CLOSE = new AbyssMap(AbyssMap.abyssSeed(1), true);
 
     private static List<AbyssMap.Island> all(AbyssMap map, int slab, int reach) {
         return map.islands(slab, -reach, -reach, reach, reach, Slabs.MIN_Y, Slabs.MAX_Y);
@@ -28,20 +28,20 @@ class AbyssMapTest {
     /** Each chunk asks only for the islands near it: none may be missing there that a wider look finds. */
     @Test
     void everyChunkSeesEveryIslandThatReachesIt() {
-        for (int slab = 0; slab < AbyssMap.FLOORS; slab++)
-            for (AbyssMap.Island i : all(MAP, slab, 200)) {
+        for (AbyssMap map : new AbyssMap[] {MAP, CLOSE}) for (int slab = 0; slab < AbyssMap.FLOORS; slab++)
+            for (AbyssMap.Island i : all(map, slab, 200)) {
                 double r = i.r();
                 for (double[] at : new double[][] {{i.x() - r, i.z()}, {i.x() + r, i.z()}, {i.x(), i.z() - r}, {i.x(), i.z() + r}}) {
                     double x = Math.floor(at[0] / 16) * 16, z = Math.floor(at[1] / 16) * 16;
-                    assertTrue(MAP.islands(slab, x, z, x + 15, z + 15, Slabs.MIN_Y, Slabs.MAX_Y).contains(i), "chunk " + x + ", " + z + " doesn't know of " + i);
+                    assertTrue(map.islands(slab, x, z, x + 15, z + 15, Slabs.MIN_Y, Slabs.MAX_Y).contains(i), "chunk " + x + ", " + z + " doesn't know of " + i);
                 }
             }
     }
 
     @Test
     void landStaysClearOfTheVeils() {
-        for (int slab = 0; slab < AbyssMap.FLOORS; slab++)
-            for (AbyssMap.Island i : all(MAP, slab, 600)) {
+        for (AbyssMap map : new AbyssMap[] {MAP, CLOSE}) for (int slab = 0; slab < AbyssMap.FLOORS; slab++)
+            for (AbyssMap.Island i : all(map, slab, 600)) {
                 assertTrue(i.y() <= Slabs.LAND_MAX_Y, "too high: " + i);
                 assertTrue(i.y() - i.thick() >= Slabs.landMinY(slab) - 40, "too low: " + i);
             }
@@ -53,6 +53,20 @@ class AbyssMapTest {
         for (int slab = 0; slab < AbyssMap.FLOORS; slab++) for (AbyssMap.Island i : all(MAP, slab, 700)) found.merge(i.kind(), 1, Integer::sum);
         assertEquals(1, found.get(AbyssMap.Kind.ARRIVAL));
         for (AbyssMap.Kind k : AbyssMap.Kind.values()) if (k != AbyssMap.Kind.ARRIVAL) assertTrue(found.getOrDefault(k, 0) >= 3, k + ": " + found.get(k));
+    }
+
+    /** The closer rows: more to land on, and less of it plain. */
+    @Test
+    void closeIslandsAreMoreAndLessPlain() {
+        for (int slab : new int[] {AbyssMap.KETER, AbyssMap.CHOKMAH, AbyssMap.BINAH, AbyssMap.CHESED, AbyssMap.GEVURAH, AbyssMap.TIFERET}) {
+            double more = (double) all(CLOSE, slab, 700).size() / all(MAP, slab, 700).size();
+            assertTrue(more > 1.35 && more < 1.9, slab + ": " + more);
+        }
+        for (int slab : new int[] {AbyssMap.BINAH, AbyssMap.CHESED, AbyssMap.GEVURAH}) assertTrue(plain(CLOSE, slab) < plain(MAP, slab) * 0.75, slab + ": " + plain(CLOSE, slab) + " and was " + plain(MAP, slab));
+    }
+
+    private static double plain(AbyssMap map, int slab) {
+        return all(map, slab, 700).stream().filter(i -> switch (i.kind()) { case NIGHT, TARN, LOAM, RAIN, SCORCHED -> true; default -> false; }).count() / (double) all(map, slab, 700).size();
     }
 
     @Test

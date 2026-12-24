@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import darktorch.DarkFluids;
 import darktorch.DarkTorchMod;
+import darktorch.ModConfigs;
 import darktorch.abyss.AbyssMap.Arc;
 import darktorch.abyss.AbyssMap.Island;
 import darktorch.abyss.AbyssMap.Kind;
@@ -57,7 +58,7 @@ public final class AbyssGenerator extends ChunkGenerator {
     private AbyssMap map(long worldSeed) {
         long seed = AbyssMap.abyssSeed(worldSeed);
         AbyssMap m = map;
-        if (m == null || m.seed() != seed) map = m = new AbyssMap(seed);
+        if (m == null || m.seed() != seed) map = m = new AbyssMap(seed, ModConfigs.CLOSE_ISLANDS.getAsBoolean());
         return m;
     }
 

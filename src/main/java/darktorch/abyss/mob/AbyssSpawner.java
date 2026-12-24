@@ -26,7 +26,9 @@ public final class AbyssSpawner {
     private AbyssSpawner() {}
 
     /** Hostile creatures kept round each player (fewer in Binah, where each is much harder to kill) and how many of those may be Ophanim, how often one more may come (so clearing the ground buys a rest, but the first few find a new arrival SOON), how far out they're counted, and the ring they appear in. */
-    private static final int MOST = 9, MOST_IN_BINAH = 4, MOST_IN_CHESED = 6, MOST_IN_GEVURAH = 6, MOST_IN_TIFERET = 4, MOST_IN_BLACK = 8, FEW = 3, OPHANIM = 3, EVERY = 100, SOON = 25, COUNTED = 72, NEAR = 22, FAR = 46;
+    private static final int MOST = 9, MOST_IN_BINAH = 4, MOST_IN_CHESED = 6, MOST_IN_GEVURAH = 6, MOST_IN_TIFERET = 4, MOST_IN_BLACK = 8, FEW = 3, OPHANIM = 3, EVERY = 100, SOON = 25, COUNTED = 72, NEAR = 22, FAR = 46, NEAR_SMALL = 12, FAR_SMALL = 24;
+    /** An island smaller than this has no ground in the usual ring. */
+    private static final double SMALL = 20;
     /** No creature appears this near a lamp, and none walks in closer than HELD. */
     public static final double LAMP_CLEAR = 16, HELD = 12;
 
@@ -44,8 +46,9 @@ public final class AbyssSpawner {
         if (room <= 0 || room <= most - FEW && (level.getGameTime() + player.getId()) % EVERY != 0) return;
         boolean wheels = near.stream().filter(m -> m instanceof LesserOphan).count() < OPHANIM;
         RandomSource r = level.getRandom();
+        boolean small = map.close && closeBy(map, slab, at);
         for (int tries = 0; tries < 8; tries++) {
-            double a = r.nextDouble() * Math.PI * 2, d = NEAR + r.nextDouble() * (FAR - NEAR);
+            double a = r.nextDouble() * Math.PI * 2, d = small ? NEAR_SMALL + r.nextDouble() * (FAR_SMALL - NEAR_SMALL) : NEAR + r.nextDouble() * (FAR - NEAR);
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(at.x + Math.cos(a) * d, at.y + 14, at.z + Math.sin(a) * d);
             if (!AbyssRules.ready(level, pos)) continue;
             int floor = pos.getY() - 34;
@@ -84,6 +87,13 @@ public final class AbyssSpawner {
             }
             return;
         }
+    }
+
+    /** Half the small islands get their creatures close by. The other half are somewhere to rest. */
+    private static boolean closeBy(AbyssMap map, int slab, Vec3 at) {
+        double x = Slabs.virtualX((long) Math.floor(at.x)), z = Slabs.virtualZ((long) Math.floor(at.z));
+        for (AbyssMap.Island i : map.islands(slab, x, z, x, z, at.y - 10, at.y + 10)) if (AbyssMap.column(i, x, z) != null && Math.abs(i.y() - at.y) < 10) return i.r() < SMALL && (i.hash() & 1) == 0;
+        return false;
     }
 
     private static boolean open(ServerLevel level, BlockPos pos) {

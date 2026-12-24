@@ -73,14 +73,26 @@ public final class AbyssMap {
 
     private static final int STAR_CELL = 500, WHEEL_CELL = 400, SHARD_CELL = 260, TREE_CELL = 1024;
 
+    /** Where four rows running stand in their cells, as parts of a cell, so no shaft stays open all the way down. */
+    private static final double[][] SHIFT = {{0, 0}, {0.5, 0.5}, {0.5, 0}, {0, 0.5}};
+    /** How wide and how deep a region of like islands is. */
+    private static final int REGION = 380, REGION_DEEP = 330;
+
     private final long seed;
+    /** The closer rows and the regions of {@link darktorch.ModConfigs#CLOSE_ISLANDS}. */
+    public final boolean close;
     private final ConcurrentHashMap<Long, List<Star>> stars = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<Long, List<Wood>> trees = new ConcurrentHashMap<>();
     /** Tiferet's Hearts, and the limbs that go into them. */
     public final Hearts hearts = new Hearts(this);
 
     public AbyssMap(long seed) {
+        this(seed, false);
+    }
+
+    public AbyssMap(long seed, boolean close) {
         this.seed = seed;
+        this.close = close;
     }
 
     /** The Abyss's own seed: safe to tell clients, since it's a one-way hash of the world's. */
@@ -138,8 +150,16 @@ public final class AbyssMap {
         return slab == KETER ? 84 : slab == DAAT ? 190 : 104;
     }
 
-    static int cellHeight(int slab) {
-        return slab == KETER ? 60 : slab == DAAT ? 100 : 84;
+    int cellHeight(int slab) {
+        return slab == DAAT ? 100 : close ? slab == KETER ? 40 : 56 : slab == KETER ? 60 : 84;
+    }
+
+    private double shiftX(int slab, int row) {
+        return (close && slab != DAAT ? SHIFT[row & 3][0] : (row & 1) * 0.5) * cell(slab);
+    }
+
+    private double shiftZ(int slab, int row) {
+        return (close && slab != DAAT ? SHIFT[row & 3][1] : (row & 1) * 0.5) * cell(slab);
     }
 
     /** How far an island's land can lie from its middle, sideways. */
@@ -156,9 +176,9 @@ public final class AbyssMap {
         int rows = Slabs.floorDepth(slab) / v;
         int top = Slabs.LAND_MAX_Y - 24;
         for (int row = Math.max(0, (int) Math.floor((top - y1) / v) - 1); row < rows && top - row * v >= y0 - v; row++) {
-            double off = (row & 1) * c * 0.5;
+            double off = shiftX(slab, row), offZ = shiftZ(slab, row);
             for (long ix = (long) Math.floor((x0 - reach - off) / c); ix <= (long) Math.floor((x1 + reach - off) / c); ix++)
-                for (long iz = (long) Math.floor((z0 - reach - off) / c); iz <= (long) Math.floor((z1 + reach - off) / c); iz++) {
+                for (long iz = (long) Math.floor((z0 - reach - offZ) / c); iz <= (long) Math.floor((z1 + reach - offZ) / c); iz++) {
                     Island i = island(slab, ix, row, iz);
                     if (i != null) out.add(i);
                 }
@@ -169,10 +189,12 @@ public final class AbyssMap {
     /** The island of one cell, or null. Every other row is shifted half a cell, so land sits under the gaps above it. */
     Island island(int slab, long ix, int row, long iz) {
         int c = cell(slab), v = cellHeight(slab);
-        double off = (row & 1) * c * 0.5;
+        double off = shiftX(slab, row), offZ = shiftZ(slab, row);
         long h = mix(seed, ix * 31 + slab, row, iz);
         boolean arrival = slab == KETER && row == 0 && ix == 0 && iz == 0;
-        if (!arrival && unit(h, 0) > (slab == KETER ? 0.62 : 0.74)) return null;
+        double full = slab == KETER ? 0.62 : 0.74;
+        // In the closer rows there are never two empty cells one over the other.
+        if (!arrival && unit(h, 0) > full && !(close && slab != DAAT && row >= 4 && unit(mix(seed, ix * 31 + slab, row - 4, iz), 0) > full)) return null;
         double r, k = unit(h, 1);
         Kind kind;
         double pick = unit(h, 2);
@@ -184,6 +206,7 @@ public final class AbyssMap {
         } else if (slab == BINAH) {
             r = 11 + 27 * Math.pow(k, 1.3);
             kind = pick < 0.1 ? Kind.GRAVEYARD : pick < 0.167 ? Kind.WEEPING : pick < 0.192 ? Kind.BARROW : pick < 0.198 ? Kind.CAMP : pick < 0.4 ? Kind.TARN : Kind.NIGHT;
+            if (close) kind = local(slab, ix, row, iz, h, kind);
             if (kind == Kind.GRAVEYARD) r = 38 + 8 * k;
             if (kind == Kind.BARROW) r = 26 + 10 * k;
             if (kind == Kind.CAMP || kind == Kind.TARN) r = Math.max(r, 17);
@@ -194,12 +217,14 @@ public final class AbyssMap {
             r = 12 + 28 * Math.pow(k, 1.2);
             kind = pick < 0.14 ? Kind.RAIN : pick < 0.168 ? Kind.THUNDER : pick < 0.25 ? Kind.ICE : pick < 0.285 ? Kind.MEADOW : pick < 0.345 ? Kind.SCAR : pick < 0.357 ? Kind.SHRINE
                     : pick < 0.375 ? Kind.HOSPICE : pick < 0.387 ? Kind.CAMP : Kind.LOAM;
+            if (close) kind = local(slab, ix, row, iz, h, kind);
             if (kind == Kind.MEADOW) r = 32 + 10 * k;
             if (kind == Kind.HOSPICE) r = Math.max(r, 24);
             if (kind == Kind.ICE || kind == Kind.CAMP || kind == Kind.SHRINE || kind == Kind.RAIN) r = Math.max(r, 17);
         } else if (slab == GEVURAH) {
             r = 12 + 27 * Math.pow(k, 1.25);
             kind = pick < 0.16 ? Kind.CINDER : pick < 0.2 ? Kind.VENT : pick < 0.3 ? Kind.BLADES : pick < 0.367 ? Kind.SOUL : pick < 0.407 ? Kind.SLAG : pick < 0.413 ? Kind.CAMP : Kind.SCORCHED;
+            if (close) kind = local(slab, ix, row, iz, h, kind);
             if (kind == Kind.CINDER || kind == Kind.VENT) r = Math.max(r, 18);
             if (kind == Kind.BLADES) r = 27 + 14 * k;
             if (kind == Kind.SLAG) r = 34 + 8 * k;
@@ -221,16 +246,16 @@ public final class AbyssMap {
         }
         double slack = Math.max(0, c * 0.5 - r - 3), slackY = v * 0.32;
         double x = arrival ? 0.5 : ix * (double) c + off + c * 0.5 + range(h, 3, -slack, slack);
-        double z = arrival ? 0.5 : iz * (double) c + off + c * 0.5 + range(h, 4, -slack, slack);
+        double z = arrival ? 0.5 : iz * (double) c + offZ + c * 0.5 + range(h, 4, -slack, slack);
         // The arrival island's own cell is centred on the origin's corner; keep its neighbours from burying it.
-        if (slab == KETER && row <= 1 && !arrival && x * x + z * z < Math.pow(r + 26, 2)) return null;
+        if (slab == KETER && row <= (close ? 2 : 1) && !arrival && x * x + z * z < Math.pow(r + 26, 2)) return null;
         double y = Math.floor(Slabs.LAND_MAX_Y - 24 - row * (double) v - v * 0.5 + (arrival ? 0 : range(h, 5, -slackY, slackY)));
         if (slab == BINAH && y < SEA_Y + 44) {
             // The lowest islands stand in the sea like real ones, far enough apart that most of it is open water.
             if (y < SEA_Y - 40 || kind != Kind.GRAVEYARD && unit(h, 7) > 0.45) return null;
             y = SEA_Y + 3;
         }
-        double thick = kind == Kind.STARFIELD ? 8 + 7 * unit(h, 6) : r * 2 * range(h, 6, 0.4, 0.8);
+        double thick = kind == Kind.STARFIELD ? 8 + 7 * unit(h, 6) : Math.min(close && slab != DAAT ? 44 : 999, r * 2 * range(h, 6, 0.4, 0.8));
         if (y - thick < Slabs.landMinY(slab)) thick = Math.max(4, y - Slabs.landMinY(slab));
         if (slab == TIFERET) {
             // The Hearts stand clear of everything, and so do their roots.
@@ -250,6 +275,37 @@ public final class AbyssMap {
             if (scorched && kind != Kind.WHEEL) kind = Kind.DUST;
         }
         return new Island(slab, x, y, z, r, thick, kind, scorched, h);
+    }
+
+    /** What each region of a floor is mostly made of, and what stands among it. */
+    private static final Kind[][] BINAH_REGIONS = {{Kind.NIGHT, Kind.TARN}, {Kind.GRAVEYARD, Kind.NIGHT}, {Kind.WEEPING, Kind.WEEPING}, {Kind.TARN, Kind.NIGHT}},
+            CHESED_REGIONS = {{Kind.LOAM, Kind.MEADOW}, {Kind.RAIN, Kind.THUNDER}, {Kind.ICE, Kind.ICE}, {Kind.SCAR, Kind.LOAM}},
+            GEVURAH_REGIONS = {{Kind.SCORCHED, Kind.SLAG}, {Kind.CINDER, Kind.VENT}, {Kind.BLADES, Kind.SCORCHED}, {Kind.SOUL, Kind.SOUL}};
+
+    /** Turns about two thirds of a floor's plain islands into whatever its region is made of. */
+    private Kind local(int slab, long ix, int row, long iz, long h, Kind kind) {
+        if (kind != Kind.LOAM && kind != Kind.SCORCHED && kind != Kind.NIGHT && kind != Kind.TARN && kind != Kind.RAIN) return kind;
+        if (Math.floorMod(ix + iz + row, 2) == 1 && unit(h, 8) >= 0.35) return kind;
+        Kind[][] regions = slab == BINAH ? BINAH_REGIONS : slab == CHESED ? CHESED_REGIONS : GEVURAH_REGIONS;
+        return regions[region(slab, ix * (double) cell(slab), -row * (double) cellHeight(slab), iz * (double) cell(slab))][unit(h, 9) < 0.7 ? 0 : 1];
+    }
+
+    /** Which of four regions a place is in: that of the nearest of a scatter of points. */
+    private int region(int slab, double x, double y, double z) {
+        long a = (long) Math.floor(x / REGION), b = (long) Math.floor(y / REGION_DEEP), c = (long) Math.floor(z / REGION);
+        double best = Double.MAX_VALUE;
+        int found = 0;
+        for (long i = a - 1; i <= a + 1; i++)
+            for (long j = b - 1; j <= b + 1; j++)
+                for (long k = c - 1; k <= c + 1; k++) {
+                    long h = mix(seed ^ 0x524547L, i * 31 + slab, j, k);
+                    double d = sq((i + unit(h, 0)) * REGION - x) + sq((j + unit(h, 1)) * REGION_DEEP - y) + sq((k + unit(h, 2)) * REGION - z);
+                    if (d < best) {
+                        best = d;
+                        found = (int) (unit(h, 3) * 4);
+                    }
+                }
+        return found;
     }
 
     private static double sq(double v) {

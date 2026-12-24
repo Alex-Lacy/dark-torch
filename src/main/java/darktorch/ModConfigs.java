@@ -56,6 +56,11 @@ public final class ModConfigs {
             .comment("Radius, in blocks, for sheepSpawnerAreaCap.")
             .defineInRange("sheepSpawnerAreaRadius", 32, 1, 128);
 
+    public static final ModConfigSpec.BooleanValue CLOSE_ISLANDS = BUILDER
+            .comment("On trial. The Abyss's islands lie in closer rows, so falls are shorter, and like islands gather in regions with less plain ground between them.",
+                    "Set it before a world's Abyss is first entered: land made before and after a change doesn't fit together.")
+            .define("closeIslands", false);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     /** Read on every light lookup, so cached here rather than asked of the config each time. */
