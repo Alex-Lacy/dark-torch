@@ -119,10 +119,7 @@ public class RazielBlock extends BaseEntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (player instanceof ServerPlayer p && level.getBlockEntity(foot(state, pos)) instanceof RazielBlockEntity book) {
-            if (book.dark()) book.open(p);
-            else p.sendOverlayMessage(Component.translatable("raziel.lit"));
-        }
+        if (player instanceof ServerPlayer p && level.getBlockEntity(foot(state, pos)) instanceof RazielBlockEntity book) book.open(p);
         return InteractionResult.SUCCESS;
     }
 }

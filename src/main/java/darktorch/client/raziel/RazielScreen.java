@@ -2,6 +2,7 @@ package darktorch.client.raziel;
 
 import darktorch.DarkTorchMod;
 import darktorch.raziel.Letters;
+import darktorch.raziel.Mode;
 import darktorch.raziel.RazielConfig;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -34,12 +35,21 @@ final class RazielScreen extends Screen {
     private static final int GAP = 6, HALF_GAP = 2;
     private static final int LETTERS = 0xFFA9D0FF, EDGE = 0xFF5F93E0, DEEP = 0xFF2A55A8, DIM = 0xFF6C86B5, GOLD = 0xFFFFD36B;
     private static final double TOO_FAR = 9;
-    private static final Identifier PANEL = Identifier.fromNamespaceAndPath("darktorch_raziel", "textures/gui/tablet.png");
+    private static final Identifier TABLET = panel("tablet"), TERMINAL = panel("terminal");
+    /** The machine's case is this much taller: keys and lamps, under the same page. */
+    private static final int KEYS = 24;
+    private static final int LAMP = 0xFFFFD36B, UNLIT = 0xFF3A3222, LABEL = 0xFF8A7742;
+
+    private static Identifier panel(String name) {
+        return Identifier.fromNamespaceAndPath("darktorch_raziel", "textures/gui/" + name + ".png");
+    }
 
     /** What you were typing, kept if the screen closes on you. */
     private static String draft = "";
 
     private final Letters.Open opened;
+    /** Whether the machine frames it, and whether the machine itself answers. */
+    private final boolean framed, machine;
     private Letters.View view;
     private final List<Page> pages = new ArrayList<>();
     private boolean thinking, notice;
@@ -57,8 +67,11 @@ final class RazielScreen extends Screen {
     private int hurt;
 
     RazielScreen(Letters.Open m) {
-        super(Component.translatable("raziel.title"));
+        super(m.mode() == Mode.ALONE ? Component.translatable("raziel.title") : Component.translatable(m.mode() == Mode.MACHINE ? "raziel.title.machine" : "raziel.title.seated")
+                .append(" // ").append(Component.translatable(m.mode() == Mode.MACHINE ? "raziel.socket.empty" : "raziel.socket.seated")));
         opened = m;
+        framed = m.mode() != Mode.ALONE;
+        machine = m.mode() == Mode.MACHINE;
         thinking = m.thinking();
         see(m.view());
     }
@@ -84,12 +97,12 @@ final class RazielScreen extends Screen {
     @Override
     protected void init() {
         left = (width - WIDTH) / 2;
-        top = (height - HEIGHT) / 2;
+        top = (height - HEIGHT - (framed ? KEYS : 0)) / 2;
         if (pages.isEmpty()) {
-            write(Page.Hand.HIS, opened.greeting().getString(), numbers(opened.greeting().getString()));
+            write(Page.Hand.HIS, opened.greeting().getString(), machine ? List.of() : numbers(opened.greeting().getString()));
             for (Letters.Said s : opened.said()) {
                 asked(s.question());
-                pages.add(new Page(font, Page.Hand.HIS, s.answer(), s.numbers(), COLUMN, 0));
+                pages.add(new Page(font, Page.Hand.HIS, s.answer(), s.marked(), COLUMN, 0, machine));
             }
             writeSeals();
             follow();
@@ -188,13 +201,13 @@ final class RazielScreen extends Screen {
         return darktorch.raziel.core.Oracle.numbers(s);
     }
 
-    private void write(Page.Hand hand, String text, List<String> gold) {
-        pages.add(new Page(font, hand, text, gold, COLUMN, hand != Page.Hand.HIS || RazielConfig.PLAIN_TEXT.get() ? 0 : System.currentTimeMillis()));
+    private void write(Page.Hand hand, String text, List<String> marked) {
+        pages.add(new Page(font, hand, text, marked, COLUMN, hand != Page.Hand.HIS || RazielConfig.PLAIN_TEXT.get() ? 0 : System.currentTimeMillis(), machine));
     }
 
     private void asked(String question) {
         lastAsked = contentHeight() - (pages.isEmpty() ? 0 : HALF_GAP);
-        pages.add(new Page(font, Page.Hand.YOURS, minecraft.getUser().getName() + ": " + question, List.of(), COLUMN, 0));
+        pages.add(new Page(font, Page.Hand.YOURS, minecraft.getUser().getName() + (framed ? "> " : ": ") + question, List.of(), COLUMN, 0));
     }
 
     private int waitSeconds() {
@@ -210,7 +223,7 @@ final class RazielScreen extends Screen {
         box.setValue("");
         box.setEditable(false);
         follow();
-        sound(SoundEvents.BOOK_PAGE_TURN, 1f);
+        sound(machine ? SoundEvents.STONE_BUTTON_CLICK_ON : SoundEvents.BOOK_PAGE_TURN, 1f);
         ClientPacketDistributor.sendToServer(pleading == null ? new Letters.Ask(opened.book(), text) : new Letters.Plead(opened.book(), pleading.id(), text));
         if (pleading != null) pleadFor(null);
     }
@@ -219,13 +232,13 @@ final class RazielScreen extends Screen {
         thinking = false;
         see(r.view());
         box.setEditable(!notice);
-        if (!r.outcome().equals("answer")) write(Page.Hand.NOTE, Component.translatable("raziel.outcome." + r.outcome(), r.outcome().equals("opened") ? r.title() : r.view().waitSeconds()).getString(), List.of());
+        if (!r.outcome().equals("answer")) write(Page.Hand.NOTE, Letters.words(r.outcome(), opened.mode(), r.outcome().equals("opened") ? r.title() : r.view().waitSeconds()).getString(), List.of());
         if (!r.title().isEmpty() && !r.outcome().equals("opened")) write(Page.Hand.NOTE, r.title(), List.of());
-        if (!r.text().isEmpty()) write(Page.Hand.HIS, r.text(), r.numbers());
+        if (!r.text().isEmpty()) write(Page.Hand.HIS, r.text(), r.marked());
         writeSeals();
         pleadFor(null);
         follow();
-        sound(SoundEvents.ENCHANTMENT_TABLE_USE, 1.4f);
+        sound(machine ? SoundEvents.NOTE_BLOCK_BIT.value() : SoundEvents.ENCHANTMENT_TABLE_USE, machine ? 0.7f : 1.4f);
         if (r.outcome().equals("notice")) showNotice(true);
     }
 
@@ -296,7 +309,8 @@ final class RazielScreen extends Screen {
     @Override
     public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
         super.extractBackground(g, mouseX, mouseY, a);
-        g.blit(RenderPipelines.GUI_TEXTURED, PANEL, left, top, 0, 0, WIDTH, HEIGHT, 512, 256);
+        g.blit(RenderPipelines.GUI_TEXTURED, framed ? TERMINAL : TABLET, left, top, 0, 0, WIDTH, HEIGHT + (framed ? KEYS : 0), 512, 256);
+        if (framed) drawLamps(g);
     }
 
     @Override
@@ -306,7 +320,7 @@ final class RazielScreen extends Screen {
         int x = left + MARGIN, bodyTop = top + HEAD, bodyBottom = top + HEIGHT - FOOT;
         g.text(font, title, x, top + 9, LETTERS, false);
         if (view.asleep()) {
-            Component sleeps = Component.translatable("raziel.sleeps");
+            Component sleeps = Component.translatable(machine ? "raziel.sleeps.machine" : "raziel.sleeps");
             g.text(font, sleeps, left + WIDTH - MARGIN - font.width(sleeps), top + 9, DIM, false);
         } else drawSeals(g, mouseX, mouseY);
         if (notice) drawNotice(g, x, bodyTop + 4);
@@ -335,8 +349,24 @@ final class RazielScreen extends Screen {
         }
     }
 
-    /** While he looks for it: a row of glyphs that won't settle. */
+    private void drawLamps(GuiGraphicsExtractor g) {
+        int x = left + MARGIN, y = top + HEIGHT + 13;
+        x = lamp(g, x, y, "raziel.lamp.book", !machine);
+        x = lamp(g, x, y, "raziel.lamp.power", !view.asleep());
+        lamp(g, x, y, "raziel.lamp.seal", !pleadable().isEmpty());
+    }
+
+    private int lamp(GuiGraphicsExtractor g, int x, int y, String name, boolean lit) {
+        disc(g, x, y - 1, 2, lit ? LAMP : UNLIT);
+        Component label = Component.translatable(name);
+        g.text(font, label, x + 11, y, LABEL, false);
+        return x + 11 + font.width(label) + 10;
+    }
+
+    /** While he looks for it: a row of glyphs that won't settle. The machine runs a light along a row of cells. */
     private void drawThinking(GuiGraphicsExtractor g, int x, int y, long now) {
+        for (int i = 0; machine && i < 16; i++) g.fill(x + i * 6, y, x + i * 6 + 4, y + 7, Math.floorMod(now / 70 - i, 16) < 5 ? EDGE : DEEP & 0x60FFFFFF);
+        if (machine) return;
         for (int i = 0; i < 24; i++) {
             float wave = 0.5f + 0.5f * Mth.sin(now / 180f - i * 0.45f);
             int alpha = (int) (60 + 195 * wave);

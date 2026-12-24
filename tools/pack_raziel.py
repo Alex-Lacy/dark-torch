@@ -12,7 +12,7 @@ Reads the mod's own Java, data files, game text and the wiki, and writes OUT_DIR
 
 oracle/seals.json is the designer's list of what he keeps back (locks, hints and seals). Lines are marked here, and struck
 out for each player in darktorch.raziel.core.Reading. The build fails if a listed value can still be read with everything
-shut, or if a pattern on the list no longer matches anything. oracle/scope.json names the packages whose things have to be
+shut, or is in what the machine says instead (machine_says), or if a pattern on the list no longer matches anything. oracle/scope.json names the packages whose things have to be
 marked, on the list or in oracle/free.json: unmarked ones are printed, and stop a release (--release).
 
 Because the build that makes the jar makes this, it can't drift from the code. Nothing in it is written by hand except
@@ -240,6 +240,9 @@ def faults(entries, covers, passages, contents):
                 for t, held in pieces:
                     if not held and re.search(value, t, re.I):
                         yield f"{e['id']}: \"{value}\" can be read in the table of contents: {t.strip()[:160]}"
+        for value in e.get("values", []):
+            if re.search(value, e.get("machine_says", ""), re.I):
+                yield f"{e['id']}: its machine_says gives the truth away: \"{value}\""
         covered = "\n".join(t for p in passages if e["id"] in p["held"] for i, t in enumerate(p["text"].split("\n")) if not p["held"][e["id"]] or i in p["held"][e["id"]])
         for n in re.findall(r"\d+(?:\.\d+)?", e.get("revelation", "")):
             if not re.search(rf"(?<![\d.]){re.escape(n)}(?![\d]|\.[1-9])", covered):
@@ -341,7 +344,7 @@ def main(out_dir, generated, release=False):
 
     out = pathlib.Path(out_dir) / "darktorch_raziel"
     out.mkdir(parents=True, exist_ok=True)
-    (out / "book.json").write_text(json.dumps({"passages": passages, "contents": contents, "list": [{k: v for k, v in e.items() if k not in ("covers", "values")} for e in entries]}, ensure_ascii=False, sort_keys=True), encoding="utf-8")
+    (out / "book.json").write_text(json.dumps({"passages": passages, "contents": contents, "list": [{k: v for k, v in e.items() if k != "covers"} for e in entries]}, ensure_ascii=False, sort_keys=True), encoding="utf-8")
     print(f"Book of Raziel: {len(passages)} passages, {sum(len(p['text']) for p in passages) // 1000} KB of text, {sum(1 for p in passages if p['held'])} of them touched by the list")
 
 

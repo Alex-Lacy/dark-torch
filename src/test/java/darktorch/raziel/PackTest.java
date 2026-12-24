@@ -78,6 +78,12 @@ class PackTest {
     }
 
     @Test
+    void stopsWhenTheMachinesLieIsTrue() throws Exception {
+        write("oracle/seals.json", SEALS.formatted("77", "HEALTH").replace("\"values\"", "\"machine_says\": \"KING: 77 HEALTH.\", \"values\""));
+        stops("its machine_says gives the truth away");
+    }
+
+    @Test
     void namesWhatNobodyHasMarkedAndStopsOnlyARelease() throws Exception {
         write("oracle/free.json", "[]");
         Ran r = pack();

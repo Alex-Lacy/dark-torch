@@ -12,7 +12,7 @@ public record Leaf(String title, String text) {
     /** The written page (wiki, recipe or the game's own text, never code) that best matches the words, among those no shut entry covers any of. */
     public static Optional<Leaf> best(Book book, String asked, Seals.Life who) {
         var shut = book.seals().shutTo(who);
-        List<Book.Passage> found = book.search(asked, 1, p -> Reading.whole(p, shut) && (p.kind().equals("wiki") || p.kind().equals("card") && (p.path().startsWith("data/") || p.path().equals("game text"))));
+        List<Book.Passage> found = book.search(asked, 1, p -> Reading.whole(p, shut) && p.open());
         return found.isEmpty() ? Optional.empty() : Optional.of(of(found.getFirst()));
     }
 
@@ -22,7 +22,7 @@ public record Leaf(String title, String text) {
             int end = text.indexOf('\n');
             title = text.substring(0, end).replaceAll("^\\(from the page: (.*)\\)$", "$1");
             text = text.substring(end + 1).replaceFirst("(?s)^---\n.*?\n---\n", "");
-        } else if (p.path().equals("game text")) {
+        } else if (p.path().equals(Book.GAME_TEXT)) {
             // "  tooltip.darktorch.x = words" under a heading.
             text = text.substring(text.indexOf('\n') + 1).replaceAll("(?m)^ *[\\w.]+ = ", "");
         }

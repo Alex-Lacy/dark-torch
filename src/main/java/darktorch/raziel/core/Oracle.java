@@ -195,6 +195,11 @@ public final class Oracle {
 
     // ---- The conversation ----
 
+    /** One question on the everyday model, with nothing said before it. For the machine, whose notes and reading are its own. */
+    Answer alone(String text, String record, Reading reading, String notes, BiConsumer<String, Claude.Usage> bill) throws Claude.Failure, InterruptedException {
+        return converse(new Question(text, record, Seals.NOBODY, List.of(), false), reading, notes, false, ROUNDS, bill, soon(LONGEST_SECONDS));
+    }
+
     /** Hands him the question and what the game has to say with it, lets him read further up to {@code rounds} times, and returns what he answers. */
     private Answer converse(Question q, Reading reading, String notes, boolean deep, int rounds, BiConsumer<String, Claude.Usage> bill, long deadline)
             throws Claude.Failure, InterruptedException {

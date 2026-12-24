@@ -1,7 +1,7 @@
 package darktorch.raziel;
 
-import java.util.HashSet;
-import java.util.Set;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -9,6 +9,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -22,20 +23,16 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Who is consulting this Book, and what its eye is doing. */
 public class RazielBlockEntity extends BlockEntity {
-    /** Seconds of steady light or dark before the eye changes, so it never flickers. */
-    private static final int STEADY = 2 * 20;
     private static final double NEAR = 12, FOLLOWS = 6;
     /** How far past ordinary reach you may drift with the screen open. */
     private static final double DRIFT = 4;
 
     /** What everyone nearby can see of it. */
-    public enum Mood { LIT, ASLEEP, WATCHING, LISTENING, ANSWERING, BREAKING }
+    public enum Mood { ASLEEP, WATCHING, LISTENING, ANSWERING, BREAKING }
 
-    private Mood mood = Mood.LIT;
-    private boolean dark;
-    private int changing;
-    private boolean looked;
-    private final Set<UUID> listeners = new HashSet<>();
+    private Mood mood = Mood.ASLEEP;
+    /** Those with its screen open, and who has been answering each since they opened it. */
+    private final Map<UUID, Mode> listeners = new HashMap<>();
     /** Ticks the light of a breaking seal takes to spread and fade. */
     private static final int THROWN_FOR = 14;
     /** Ticks left of a seal breaking: a second of silence, then the crack of light. */
@@ -55,35 +52,34 @@ public class RazielBlockEntity extends BlockEntity {
         return mood;
     }
 
-    boolean dark() {
-        look();
-        return dark;
-    }
-
-    /** On loading or placing, take the light as it is rather than wait two seconds to find out. */
-    private void look() {
-        if (looked || level == null) return;
-        looked = true;
-        dark = isDark();
-    }
-
-    private boolean isDark() {
-        return level.getMaxLocalRawBrightness(worldPosition.above()) <= RazielConfig.WAKES_AT_LIGHT.get();
-    }
-
     // ---- Server ----
 
     void open(ServerPlayer p) {
         Keeper k = Keeper.current();
         if (k == null) return;
-        listeners.add(p.getUUID());
+        Mode mode = k.mode();
+        if (mode == Mode.ALONE && RazielConfig.BOOK_ALONE.get() == RazielConfig.BookAlone.SILENT) {
+            p.sendOverlayMessage(Component.translatable("raziel.silent"));
+            return;
+        }
+        open(p, k, mode);
+    }
+
+    void open(ServerPlayer p, Keeper k, Mode mode) {
+        listeners.put(p.getUUID(), mode);
         level.playSound(null, worldPosition, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 1f, 0.8f);
-        if (p.connection.hasChannel(Letters.Open.TYPE)) PacketDistributor.sendToPlayer(p, new Letters.Open(worldPosition, Deeds.greeting(p), Letters.said(k.said(p)), k.thinking(p.getUUID()), Letters.View.of(k, p)));
+        if (p.connection.hasChannel(Letters.Open.TYPE)) PacketDistributor.sendToPlayer(p, new Letters.Open(worldPosition, mode, Deeds.greeting(p, mode),
+                Letters.said(k.said(p, mode)), k.thinking(p.getUUID(), mode), Letters.View.of(k, p, mode)));
     }
 
     /** Whether this player opened this Book (so the claim it stands in let them) and is still beside it. */
     boolean hears(ServerPlayer p) {
-        return listeners.contains(p.getUUID()) && p.isAlive() && p.level() == level && p.isWithinBlockInteractionRange(worldPosition, DRIFT);
+        return listeners.containsKey(p.getUUID()) && p.isAlive() && p.level() == level && p.isWithinBlockInteractionRange(worldPosition, DRIFT);
+    }
+
+    /** Who answers this player here, or null if they haven't opened it. */
+    Mode answers(ServerPlayer p) {
+        return listeners.get(p.getUUID());
     }
 
     void leave(ServerPlayer p) {
@@ -95,21 +91,15 @@ public class RazielBlockEntity extends BlockEntity {
     }
 
     static void serverTick(Level level, BlockPos pos, BlockState state, RazielBlockEntity b) {
-        b.look();
-        if (b.isDark() == b.dark) b.changing = 0;
-        else if (++b.changing >= STEADY) {
-            b.dark = !b.dark;
-            b.changing = 0;
-        }
         Keeper k = Keeper.current();
         boolean answering = false;
-        for (var it = b.listeners.iterator(); it.hasNext(); ) {
+        for (var it = b.listeners.keySet().iterator(); it.hasNext(); ) {
             UUID id = it.next();
             if (!(level.getPlayerByUUID(id) instanceof ServerPlayer p) || !b.hears(p)) it.remove();
             else answering |= k != null && k.thinking(id);
         }
         if (b.breaking > 0) b.breaking--;
-        Mood now = b.breaking > 0 ? Mood.BREAKING : !b.dark && b.listeners.isEmpty() ? Mood.LIT : answering ? Mood.ANSWERING : k == null || k.sleep() != Keeper.Sleep.AWAKE ? Mood.ASLEEP
+        Mood now = b.breaking > 0 ? Mood.BREAKING : answering ? Mood.ANSWERING : k == null || k.sleep() != Keeper.Sleep.AWAKE ? Mood.ASLEEP
                 : b.listeners.isEmpty() ? Mood.WATCHING : Mood.LISTENING;
         if (now == b.mood) return;
         b.mood = now;
@@ -152,17 +142,15 @@ public class RazielBlockEntity extends BlockEntity {
         b.pupilO = b.pupil;
         // The eye opens over half a second. Asleep, it hangs half shut and drifts.
         float open = switch (b.mood) {
-            case LIT -> 0f;
             case ASLEEP -> near ? 0.35f + 0.1f * Mth.sin(level.getGameTime() * 0.05f) : 0.06f;
             case WATCHING -> near ? 1f : 0.06f;
             case LISTENING, ANSWERING, BREAKING -> 1f;
         };
         b.open = Mth.approach(b.open, open, 0.1f);
-        b.glow = Mth.approach(b.glow, b.mood == Mood.LIT ? 0f : b.mood == Mood.ASLEEP ? 0.45f : near || b.mood != Mood.WATCHING ? 1f : 0.3f, 0.06f);
+        b.glow = Mth.approach(b.glow, b.mood == Mood.ASLEEP ? 0.45f : near || b.mood != Mood.WATCHING ? 1f : 0.3f, 0.06f);
         b.pupil = Mth.approach(b.pupil, b.mood == Mood.ANSWERING ? 0.55f : 1f, 0.08f);
         // Degrees a tick: once in 12 seconds awake, 6 listening, 1.5 answering.
         float speed = switch (b.mood) {
-            case LIT -> 0f;
             case ASLEEP -> 0.4f;
             case WATCHING -> near ? 1.5f : 0f;
             case LISTENING -> 3f;

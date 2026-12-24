@@ -18,13 +18,20 @@ public final class Reading {
     private final Book book;
     private final Seals.Life who;
     private final Set<String> shut;
+    /** What stands where lines were struck out, or null to name the entry that hides them. */
+    private final String mark;
     private final Set<String> touched = new LinkedHashSet<>(), noted = new HashSet<>(), struck = new HashSet<>(), read = new LinkedHashSet<>();
     private final StringBuilder shown = new StringBuilder();
 
     public Reading(Book book, Seals.Life who) {
+        this(book, who, book.seals().shutTo(who), null);
+    }
+
+    Reading(Book book, Seals.Life who, Set<String> shut, String mark) {
         this.book = book;
         this.who = who;
-        shut = book.seals().shutTo(who);
+        this.shut = shut;
+        this.mark = mark;
     }
 
     public String contents() {
@@ -34,17 +41,22 @@ public final class Reading {
     /**
      * The passages that best match some words, whether the player's own or those he searches with. They touch a shut entry
      * that speaks of the same thing by name, and one whose hidden lines are what they ask for. A seal that merely stands
-     * in a passage about something else is left alone, or he would talk of seals at every turn.
+     * in a passage about something else is left alone, or one that a better match may answer from the open, or he would
+     * talk of seals at every turn.
      */
     public String search(String words) {
         touched.addAll(book.seals().namedIn(words, shut));
         List<Book.Passage> found = book.search(words, PASSAGES);
         List<String> asked = Book.words(words);
-        for (Book.Passage p : found) for (var h : p.held().entrySet()) {
-            Seals.Entry e = book.seals().get(h.getKey());
-            if (!shut.contains(e.id())) continue;
-            List<String> named = Book.words(e.label() + " " + e.about()), hidden = Book.words(lines(p, h.getValue()));
-            if (e.kind() != Seals.Kind.SEAL || asked.stream().allMatch(w -> named.contains(w) || hidden.contains(w)) && !named.containsAll(asked)) touched.add(e.id());
+        boolean answered = false;
+        for (Book.Passage p : found) {
+            for (var h : p.held().entrySet()) {
+                Seals.Entry e = book.seals().get(h.getKey());
+                if (!shut.contains(e.id())) continue;
+                List<String> named = Book.words(e.label() + " " + e.about()), hidden = Book.words(lines(p, h.getValue()));
+                if (e.kind() != Seals.Kind.SEAL || !answered && asked.stream().allMatch(w -> named.contains(w) || hidden.contains(w)) && !named.containsAll(asked)) touched.add(e.id());
+            }
+            answered |= whole(p, shut) && Book.words(p.text()).containsAll(asked);
         }
         return show(found);
     }
@@ -93,7 +105,7 @@ public final class Reading {
         StringBuilder s = new StringBuilder();
         for (int i = 0; i < lines.length; i++) {
             if (under[i] == null) s.append(lines[i]).append('\n');
-            else if (i == 0 || !under[i].equals(under[i - 1])) s.append("[HELD: ").append(book.seals().get(under[i]).label()).append("]\n");
+            else if (i == 0 || !(mark == null ? under[i].equals(under[i - 1]) : under[i - 1] != null)) s.append(mark != null ? mark : "[HELD: " + book.seals().get(under[i]).label() + "]").append('\n');
         }
         return s.substring(0, s.length() - 1);
     }
@@ -103,8 +115,14 @@ public final class Reading {
         return p.held().keySet().stream().noneMatch(shut::contains);
     }
 
+    /** The shut entries that what was searched for has come up against. */
+    List<Seals.Entry> touched() {
+        return touched.stream().map(book.seals()::get).toList();
+    }
+
     /** The game's words about what has been touched since this was last asked, or empty. */
     public String notes() {
+        if (mark != null) return ""; // Not even that there is a seal.
         StringBuilder s = new StringBuilder();
         for (String id : touched) if (noted.add(id)) s.append("\n\n").append(book.seals().get(id).note(who));
         return s.toString().strip();

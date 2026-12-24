@@ -32,8 +32,21 @@ public final class Book {
         public String where() {
             return kind.equals("card") || kind.equals("ledger") ? path + " (" + kind + ")" : path + " lines " + from + "-" + to;
         }
+
+        /** Whether players can read this for themselves: the wiki, a recipe or the game's own text. Never code. */
+        boolean open() {
+            return kind.equals("wiki") || kind.equals("card") && (path.startsWith("data/") || path.equals(GAME_TEXT));
+        }
+
+        /** The game's text for a thing, when it is no more than what the thing is called. */
+        boolean onlyNames() {
+            return path.equals(GAME_TEXT) && text.lines().skip(1).noneMatch(l -> l.substring(l.indexOf(" = ") + 3).split(" ").length > LONGEST_NAME);
+        }
     }
 
+    static final String GAME_TEXT = "game text";
+    /** In words. */
+    private static final int LONGEST_NAME = 5;
     private static final Pattern WORD = Pattern.compile("[A-Za-z]+|\\d+(?:\\.\\d+)?");
     private static final Set<String> COMMON = Set.of(("the a an of to in is it and or for on at by be as with that this from are was not if its into can "
             + "do does how what which who when where why i you me my").split(" "));

@@ -102,6 +102,15 @@ public final class Deeds {
         return n == 1 ? line("once") : n == 2 ? line("twice") : line("times", n);
     }
 
+    /** What the screen opens with. The first time someone finds him seated in the machine, he says who he is before he greets them. */
+    static Component greeting(ServerPlayer p, Mode mode) {
+        if (mode == Mode.MACHINE) return line("machine", p.getGameProfile().name());
+        Annals annals = Annals.of(p.level().getServer());
+        if (mode == Mode.ALONE || annals.times(p.getUUID(), "introduced", "raziel") > 0) return greeting(p);
+        annals.did(p.getUUID(), "introduced", "raziel");
+        return line("introduction").append("\n\n").append(greeting(p));
+    }
+
     /** He speaks first: their name, and the most telling true thing they have done. Written lines, so it costs nothing and works while he sleeps. */
     static Component greeting(ServerPlayer p) {
         int fell = slain(p, Endgame.ABADDON.get()), died = times(p, "died_to", Endgame.ABADDON.get());
@@ -137,7 +146,11 @@ public final class Deeds {
         s.append("(Of Abaddon, fights from before this record was kept may be missing. Of every other creature only the last blow is recorded, so someone who fought beside others may have won without it showing here.)\n");
         s.append("Now: ").append(level.isThundering() ? "a thunderstorm" : level.isRaining() ? "rain" : "clear skies").append(level.isDarkOutside() ? ", night" : ", day")
                 .append(", ").append(level.getServer().getPlayerCount()).append(" player(s) in the world, difficulty ").append(level.getDifficulty().getSerializedName()).append(".\n");
-        s.append("Settings of this world, true now:\n");
+        return s.append(settings()).toString();
+    }
+
+    static String settings() {
+        StringBuilder s = new StringBuilder("Settings of this world, true now:\n");
         settings(s, ModConfigs.SPEC.getValues(), ModConfigs.SPEC.getSpec());
         return s.toString().strip();
     }
@@ -148,6 +161,8 @@ public final class Deeds {
 
     private static void settings(StringBuilder s, UnmodifiableConfig values, UnmodifiableConfig spec) {
         for (UnmodifiableConfig.Entry e : values.entrySet()) {
+            // What the owner spends on Claude for the Eleventh is no fact of the world.
+            if (e.getKey().matches("eleventh.*(Claude|Dollars|Model|PerHour).*")) continue;
             Object v = e.getRawValue(), rule = spec.valueMap().get(e.getKey());
             if (v instanceof UnmodifiableConfig inner && rule instanceof UnmodifiableConfig innerSpec) settings(s, inner, innerSpec);
             else if (v instanceof ModConfigSpec.ConfigValue<?> set && rule instanceof ModConfigSpec.ValueSpec r)

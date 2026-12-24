@@ -1,9 +1,11 @@
 package darktorch.client.raziel;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
@@ -14,7 +16,8 @@ import net.minecraft.util.Mth;
 
 /**
  * One piece of writing on the screen. His words come in angelic glyphs that turn into words from left to right; numbers
- * are left as blank cuts and struck in last, and those that stand written in the Book are gold.
+ * are left as blank cuts and struck in last, and those that stand written in the Book are gold. The machine's are typed out, and
+ * whatever in them could be a lie is in the colour of doubt.
  */
 final class Page {
     static final int LINE = 10;
@@ -22,7 +25,7 @@ final class Page {
     private static final long WORDS_MS = 2300, NUMBERS_MS = 600;
     private static final int MS_A_LETTER = 14;
 
-    private static final int HIS = 0xFFDCEBFF, YOURS = 0xFFA0A7B5, GOLD = 0xFFFFD36B, GLYPH = 0xFF5F93E0, CUT = 0xFF2A55A8, NOTE = 0xFF8FB4E8;
+    private static final int HIS = 0xFFDCEBFF, YOURS = 0xFFA0A7B5, GOLD = 0xFFFFD36B, GLYPH = 0xFF5F93E0, CUT = 0xFF2A55A8, NOTE = 0xFF8FB4E8, TYPED = 0xFF9CD0FF, DOUBT = 0xFFFF7A6B;
     /** The enchanting table's alphabet. It has letters only, no digits. */
     private static final Style GLYPHS = Style.EMPTY.withFont(new FontDescription.Resource(Identifier.withDefaultNamespace("alt")));
     private static final Pattern NUMBER = Pattern.compile("\\d+(?:[.,]\\d+)*");
@@ -45,23 +48,36 @@ final class Page {
     private int struck;
 
     private boolean sealed;
+    /** The machine's way: its letters come one after another behind a block, with no glyphs. */
+    private final boolean typed;
 
-    /** {@code gold}: the numbers in it that stand written in the Book. */
-    Page(Font font, Hand hand, String text, List<String> gold, int width, long born) {
+    /** {@code marked}: the pieces in another colour. In his hand, the numbers that stand written in the Book. In the machine's, what could be a lie. */
+    Page(Font font, Hand hand, String text, List<String> marked, int width, long born) {
+        this(font, hand, text, marked, width, born, false);
+    }
+
+    Page(Font font, Hand hand, String text, List<String> marked, int width, long born, boolean typed) {
+        this.typed = typed;
         this.hand = hand;
         this.text = text;
         this.born = born;
         sealed = hand == Hand.SEALED;
-        int base = hand == Hand.HIS ? HIS : hand == Hand.YOURS ? YOURS : NOTE;
+        int base = hand == Hand.HIS ? typed ? TYPED : HIS : hand == Hand.YOURS ? YOURS : NOTE;
         font.getSplitter().splitLines(text, width, Style.EMPTY, false, (style, from, to) -> lines.add(new Line(from, to)));
         int at = 0;
-        Matcher m = NUMBER.matcher(text);
+        Matcher m = (typed ? anyOf(marked) : NUMBER).matcher(text);
         while (hand == Hand.HIS && m.find()) {
             if (m.start() > at) runs.add(new Run(at, m.start(), base, -1));
-            runs.add(new Run(m.start(), m.end(), gold.contains(m.group()) ? GOLD : base, numbers++));
+            runs.add(typed ? new Run(m.start(), m.end(), DOUBT, -1) : new Run(m.start(), m.end(), marked.contains(m.group()) ? GOLD : base, numbers++));
             at = m.end();
         }
         if (at < text.length()) runs.add(new Run(at, text.length(), base, -1));
+    }
+
+    /** Any of these as whole words, the longest first. Nothing at all if there are none. */
+    private static Pattern anyOf(List<String> pieces) {
+        if (pieces.isEmpty()) return Pattern.compile("(?!)");
+        return Pattern.compile(pieces.stream().sorted(Comparator.comparingInt(String::length).reversed()).map(Pattern::quote).collect(Collectors.joining("|", "(?<![\\p{L}\\d])(?:", ")(?![\\p{L}\\d])")));
     }
 
     int height() {
@@ -131,6 +147,10 @@ final class Page {
         }
         int done = Mth.clamp(resolved, from, to);
         if (done > from) g.text(font, text.substring(from, done), left, y, r.colour, false);
+        if (typed) {
+            if (done < to && done == resolved) g.fill(x + font.width(text.substring(line.from, done)), y, x + font.width(text.substring(line.from, done)) + 5, y + 8, TYPED);
+            return;
+        }
         for (int i = done; i < to; i++) {
             if (Character.isWhitespace(text.charAt(i))) continue;
             // Any glyph will do: the alphabet is easy to read, so the true letters would give the words away.
