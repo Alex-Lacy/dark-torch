@@ -39,6 +39,7 @@ final class YesodGameTests {
         if (!DarkTorchGameTests.wanted()) return;
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("yesod"));
         add(event, env, "crabs_make_a_bridge", YesodGameTests::bridge);
+        add(event, env, "crabs_queue", YesodGameTests::queue);
         add(event, env, "broken_shell_has_a_crab_in_it", YesodGameTests::broken);
         add(event, env, "dew_is_scraped_off_with_a_bottle", YesodGameTests::dew);
         add(event, env, "mare_gives_back_what_it_took", YesodGameTests::mare);
@@ -82,6 +83,23 @@ final class YesodGameTests {
         helper.succeedWhen(() -> {
             for (int x = 1; x <= 2; x++) check(helper, helper.getBlockState(new BlockPos(x, y, 1)).is(AbyssBlocks.HERMIT_CRAB_SHELL.get()), "no crab in the gap at " + x + ": " + crabs(helper).stream().map(c -> c.position().subtract(Vec3.atLowerCornerOf(helper.absolutePos(BlockPos.ZERO))) + " " + c.marching() + " " + c.getHealth()).toList());
             for (int x = -3; x <= 6; x++) helper.setBlock(new BlockPos(x, y, 1), Blocks.AIR);
+        });
+    }
+
+    /** Two crabs and a wall: the one behind waits for the one in front to become a stone, and nobody is left standing about. */
+    private static void queue(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        int y = 8;
+        for (int x = -3; x <= 2; x++) helper.setBlock(new BlockPos(x, y, 1), Blocks.STONE);
+        for (int up = 1; up <= 3; up++) helper.setBlock(new BlockPos(2, y + up, 1), Blocks.STONE);
+        for (int x = -2; x <= -1; x++) {
+            helper.setBlock(new BlockPos(x, y + 1, 1), AbyssBlocks.HERMIT_CRAB_SHELL.get());
+            YesodMobs.Crab.rise(level, helper.absolutePos(new BlockPos(x, y + 1, 1)), Direction.EAST, 0);
+        }
+        helper.succeedWhen(() -> {
+            check(helper, crabs(helper).isEmpty(), "still about: " + crabs(helper).stream().map(c -> c.position().subtract(Vec3.atLowerCornerOf(helper.absolutePos(BlockPos.ZERO))) + " " + c.does()).toList());
+            check(helper, helper.getBlockState(new BlockPos(1, y + 1, 1)).is(AbyssBlocks.HERMIT_CRAB_SHELL.get()), "no crab at the foot of the wall");
+            for (int x = -3; x <= 2; x++) for (int up = 0; up <= 3; up++) helper.setBlock(new BlockPos(x, y + up, 1), Blocks.AIR);
         });
     }
 

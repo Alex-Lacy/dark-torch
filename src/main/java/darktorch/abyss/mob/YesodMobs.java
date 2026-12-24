@@ -279,6 +279,11 @@ public final class YesodMobs {
                 return;
             }
             for (int up : new int[] {0, 1, -1}) if (stands(level, next.above(up)) && !stands(level, next.above(up + 1))) {
+                // Two on one spot could neither of them settle there.
+                if (!level.getEntitiesOfClass(Crab.class, new AABB(next.above(up + 1)).deflate(0.01), e -> e != this).isEmpty()) {
+                    wait = 10;
+                    return;
+                }
                 under = next.above(up);
                 return;
             }
