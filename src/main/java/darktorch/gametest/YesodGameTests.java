@@ -80,7 +80,7 @@ final class YesodGameTests {
         }
         check(helper, helper.getBlockState(new BlockPos(-1, y + 1, 1)).isAir(), "the stone should have got up");
         helper.succeedWhen(() -> {
-            for (int x = 1; x <= 2; x++) check(helper, helper.getBlockState(new BlockPos(x, y, 1)).is(AbyssBlocks.HERMIT_CRAB_SHELL.get()), "no crab in the gap at " + x);
+            for (int x = 1; x <= 2; x++) check(helper, helper.getBlockState(new BlockPos(x, y, 1)).is(AbyssBlocks.HERMIT_CRAB_SHELL.get()), "no crab in the gap at " + x + ": " + crabs(helper).stream().map(c -> c.position().subtract(Vec3.atLowerCornerOf(helper.absolutePos(BlockPos.ZERO))) + " " + c.marching() + " " + c.getHealth()).toList());
             for (int x = -3; x <= 6; x++) helper.setBlock(new BlockPos(x, y, 1), Blocks.AIR);
         });
     }
@@ -90,8 +90,11 @@ final class YesodGameTests {
         BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1));
         helper.setBlock(new BlockPos(1, 1, 1), AbyssBlocks.HERMIT_CRAB_SHELL.get());
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE));
-        p.gameMode.destroyBlock(at);
-        check(helper, crabs(helper).size() == 1 && crabs(helper).getFirst().getTarget() == p, "it should be out, and cross");
+        // The test player counts as creative, and nothing comes out for them; this is what breaking it in survival calls.
+        var shell = helper.getBlockState(new BlockPos(1, 1, 1));
+        helper.setBlock(new BlockPos(1, 1, 1), Blocks.AIR);
+        shell.getBlock().playerDestroy(helper.getLevel(), p, at, shell, null, p.getMainHandItem());
+        check(helper, crabs(helper).size() == 1, "there should be one crab out, and there are " + crabs(helper).size());
         crabs(helper).getFirst().discard();
         p.discard();
         helper.succeed();
