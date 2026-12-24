@@ -51,6 +51,9 @@ final class AbyssRuleGameTests {
         ServerPlayer p = helper.makeMockServerPlayerInLevel();
         p.connection.markClientLoaded();
         p.setGameMode(GameType.SURVIVAL);
+        p.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+        p.getAbilities().instabuild = false;
+        p.getAbilities().invulnerable = false;
         p.snapTo(helper.absoluteVec(new Vec3(1.5, 2, 1.5)));
         return p;
     }
@@ -62,6 +65,7 @@ final class AbyssRuleGameTests {
             WingGauge.set(p, 1f);
             WingGauge.wings(p, true);
             check(helper, p.getAbilities().mayfly, "full wings should let you fly");
+            check(helper, !p.isCreative() && !p.isSpectator(), "the test player should be in survival, is " + p.gameMode.getGameModeForPlayer());
             // Twenty seconds of powered flight: a second of it takes a twentieth.
             p.setOnGround(false);
             p.getAbilities().flying = true;
