@@ -63,10 +63,12 @@ public record Leaf(String title, String text) {
         return best == null ? Optional.empty() : Optional.of(best.answer(book, subject, words));
     }
 
-    /** Some things there are pages about, to ask of instead. The same ones for the same {@code pick}. */
+    /** Some things there are pages about, to ask of instead: the ones with a heading of their own. The same ones for the same {@code pick}. */
     public static List<String> topics(Book book, Seals.Life who, int most, long pick) {
         var shut = book.seals().shutTo(who);
-        List<String> all = new ArrayList<>(book.passages().stream().filter(p -> p.text().startsWith("Recipe for ") && Reading.whole(p, shut)).map(p -> name(p.about())).filter(n -> !n.matches("(Dark|Abyssal) .*")).distinct().toList());
+        List<Book.Passage> open = book.passages().stream().filter(p -> Reading.whole(p, shut) && p.open()).toList();
+        Set<String> headings = open.stream().filter(p -> p.kind().equals("wiki")).map(p -> Page.of(p, List.of()).title).collect(Collectors.toSet());
+        List<String> all = new ArrayList<>(open.stream().filter(p -> !p.about().isEmpty()).map(p -> name(p.about())).filter(headings::contains).distinct().toList());
         java.util.Collections.shuffle(all, new java.util.Random(pick));
         return List.copyOf(all.subList(0, Math.min(most, all.size())));
     }
