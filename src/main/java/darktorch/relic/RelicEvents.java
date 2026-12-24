@@ -56,6 +56,12 @@ final class RelicEvents {
         bus.addListener(KeptHeartBlock::died);
         bus.addListener(KeptHeartBlock::pay);
         bus.addListener(SootJarItem::hurt);
+        bus.addListener(PareidoliaItem::killed);
+        bus.addListener(PareidoliaItem::mined);
+        bus.addListener(PareidoliaItem::hurt);
+        bus.addListener(PareidoliaItem::tossed);
+        bus.addListener(PareidoliaItem::died);
+        bus.addListener(PareidoliaItem::cloned);
         bus.addListener(ClarentItem::killed);
         bus.addListener(ClarentItem::hit);
         bus.addListener(ClarentItem::dropped);
@@ -117,6 +123,7 @@ final class RelicEvents {
         ThreadItem.ride(p);
         KeraunosItem.tick(p);
         SootJarItem.tick(p);
+        PareidoliaItem.tick(p);
         if (p.tickCount % 10 != 0) return;
         scarab(p);
         Rings.tick(p);

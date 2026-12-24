@@ -68,6 +68,7 @@ final class RelicGameTests {
         add(event, env, "clarent_eats_what_it_kills", RelicGameTests::clarent);
         add(event, env, "gauntlet_seals_and_restores", RelicGameTests::gauntlet);
         add(event, env, "soot_jar_shapes_spend_and_return", RelicGameTests::sootJar);
+        add(event, env, "pareidolia_learns_a_desire", RelicGameTests::pareidolia);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, BiConsumer<GameTestHelper, ServerPlayer> body) {
@@ -373,6 +374,24 @@ final class RelicGameTests {
         int left = 0;
         for (ItemStack s : Relics.worn(p)) if (s.is(Relics.SOOT_JAR.get())) left = darktorch.relic.SootJarItem.soot(s);
         check(helper, left == 92, "unmade, it should give back what's left, jar " + left);
+    }
+
+    /** Pareidolia: it counts kills toward killing, names that desire, and its boon strengthens blows. */
+    static void pareidolia(GameTestHelper helper, ServerPlayer p) {
+        darktorch.relic.PareidoliaItem.take(p);
+        for (int i = 0; i < 3; i++) {
+            Zombie z = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(1, 1, 2));
+            z.hurtServer(p.level(), p.damageSources().playerAttack(p), 1000);
+        }
+        check(helper, darktorch.relic.PareidoliaItem.counted(p, darktorch.relic.PareidoliaItem.Desire.KILLING) == 3, "it should count three kills");
+        check(helper, darktorch.relic.PareidoliaItem.read(p) == darktorch.relic.PareidoliaItem.Desire.KILLING, "and name killing as the desire");
+        darktorch.relic.PareidoliaItem.grow(p, darktorch.relic.PareidoliaItem.GROW);
+        Zombie z = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(1, 1, 2));
+        z.setInvulnerableTime(0);
+        float was = z.getHealth();
+        z.hurtServer(p.level(), p.damageSources().playerAttack(p), 5);
+        check(helper, was - z.getHealth() > 6, "at full boon a blow should be 40% harder, took " + (was - z.getHealth()));
+        p.getPersistentData().remove("darktorch_pareidolia");
     }
 
     static void sandal(GameTestHelper helper, ServerPlayer p) {

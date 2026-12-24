@@ -880,6 +880,9 @@ names['message.darktorch.soot.pick'] = '%s (%s) of %s soot'
 names['message.darktorch.soot.empty'] = 'Not enough soot.'
 for k, v in (('wings', 'Wings'), ('shell', 'Shell'), ('hand', 'Hand'), ('cloud', 'Cloud')):
     names[f'message.darktorch.soot.{k}'] = v
+relic('pareidolia', 'Pareidolia', 'Pick it up and it is gone from your hand. For your first 3 hours it learns what you want most: killing, gathering, hoarding, fleeing or exploring. Then it pays for that desire, more the longer you follow it, and itches at the rest. It leaves only when you die.', 'Two pits and a crack, and it is looking at you.')
+for k, v in (('killing', 'Killing.'), ('gathering', 'Gathering.'), ('hoarding', 'Hoarding.'), ('fleeing', 'Fleeing.'), ('exploring', 'Exploring.')):
+    names[f'message.darktorch.pareidolia.{k}'] = v
 # The Kept Heart is set down; a placeholder caged heart until its art comes.
 names['block.darktorch.kept_heart'] = 'The Kept Heart'
 names['item.darktorch.kept_heart.does'] = 'Set it down and it takes one of your hearts. It drinks from everything that dies within 16 blocks, up to 20 hearts. On the same floor (within 256 blocks outside the Abyss), a blow that would kill you is paid from it if it holds enough. Broken by anyone else while it keeps your heart, all it holds lands on you. Break it yourself to take your heart back.'
