@@ -719,7 +719,7 @@ for b in ('great_blade', 'great_hilt'):
     state(b, {'variants': {'': {'model': model(b, {'textures': {'particle': TEX + ('blade' if b == 'great_blade' else 'blade_guard')}})}}})
     named(b, pickaxe, "Giant's Sword")
 from swordgrass import swordgrass
-swordgrass(model, state, TEX)
+swordgrass(state, NS + 'block/abyss/swordgrass')
 flat('swordgrass', NS + 'item/abyss/swordgrass', 'minecraft:item/handheld')
 named('swordgrass')
 drops('swordgrass', {'type': 'minecraft:alternatives', 'children': [{'type': 'minecraft:item', 'name': NS + 'swordgrass', 'condition': SILK},
