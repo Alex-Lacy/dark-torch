@@ -160,6 +160,8 @@ public final class Yesod {
                 var advancement = level.getServer().getAdvancements().get(DarkTorchMod.id("moons_country"));
                 if (advancement != null) p.getAdvancements().award(advancement, "reached");
             }
+            if (p.isSpectator() || !p.isAlive()) continue;
+            darktorch.abyss.mob.AbyssSpawner.tick(level, AbyssLight.map(level), p);
             if (was >= 0 && was != phase) wake(level, p);
             drowning(level, p);
             thread(level, p, now);
@@ -322,7 +324,7 @@ public final class Yesod {
 
     /** How far something's middle is under the face of the tide, or less than nothing above it. */
     public static double under(net.minecraft.world.entity.Entity e) {
-        return e.level().dimension() == Abyss.LEVEL && Slabs.slabAt((long) Math.floor(e.getX()), (long) Math.floor(e.getZ())) == AbyssMap.YESOD ? Moon.tide(time(e.level())) - e.getY() - e.getBbHeight() * 0.5 : -1;
+        return e.level().dimension() == Abyss.LEVEL && e.getY() > Moon.SEA_BED && Slabs.slabAt((long) Math.floor(e.getX()), (long) Math.floor(e.getZ())) == AbyssMap.YESOD ? Moon.tide(time(e.level())) - e.getY() - e.getBbHeight() * 0.5 : -1;
     }
 
     /** Both sides: it's felt where the moving is done. */

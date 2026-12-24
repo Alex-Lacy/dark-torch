@@ -71,6 +71,9 @@ public final class Moon {
 
     public static final double LOW_TIDE = Slabs.LAND_MAX_Y - 247, HIGH_TIDE = Slabs.LAND_MAX_Y - 171;
 
+    /** The tide is on the lowland, and not in the cloud beneath it. */
+    public static final int SEA_BED = Slabs.LAND_MAX_Y - 288;
+
     // ---- The turn of a phase ----
 
     /** How wide a piece of country turns together, and in how many steps. */

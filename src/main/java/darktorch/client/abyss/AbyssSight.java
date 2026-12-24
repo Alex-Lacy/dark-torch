@@ -4,6 +4,7 @@ import darktorch.DarkTorchMod;
 import darktorch.abyss.Abyss;
 import darktorch.abyss.AbyssLight;
 import darktorch.abyss.AbyssMap;
+import darktorch.abyss.Moon;
 import darktorch.abyss.Slabs;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -67,7 +68,8 @@ public final class AbyssSight {
     /** By the Moon's light, and with the head under the tide. */
     private static Look yesod() {
         float m = YesodSky.light();
-        if (Minecraft.getInstance().gameRenderer.mainCamera().position().y < YesodSky.tide()) return new Look(new Vector3f(0.62f, 0.64f, 0.8f).mul(0.6f + 0.4f * m), 0.27f + 0.17f * m, 0.28f + 0.18f * m, 0.36f + 0.2f * m, 0, 8);
+        double eye = Minecraft.getInstance().gameRenderer.mainCamera().position().y;
+        if (eye < YesodSky.tide() && eye > Moon.SEA_BED) return new Look(new Vector3f(0.62f, 0.64f, 0.8f).mul(0.6f + 0.4f * m), 0.27f + 0.17f * m, 0.28f + 0.18f * m, 0.36f + 0.2f * m, 0, 8);
         return new Look(new Vector3f(0.4f, 0.37f, 0.6f).lerp(new Vector3f(0.86f, 0.87f, 1), m), 0.035f + 0.1f * m, 0.028f + 0.095f * m, 0.075f + 0.15f * m, 18, 126);
     }
 
