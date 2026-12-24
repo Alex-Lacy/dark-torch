@@ -3,6 +3,7 @@ package darktorch.abyss.mob;
 import darktorch.abyss.AbyssNet;
 import darktorch.abyss.AbyssRules;
 import darktorch.abyss.ChesedStorms;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -29,8 +30,18 @@ public class Chashmal extends Monster implements ChesedMobs.Charged {
     private static final EntityDataAccessor<Boolean> SPEAKING = SynchedEntityData.defineId(Chashmal.class, EntityDataSerializers.BOOLEAN);
     private static final int SPEAKS = 160, SILENT = 80, LOUD = 240, AIMS = 20, RESTS = 30;
 
+    /** The tether: how near it takes hold, how far you must get, and how long it lasts. The fence: how near two must be, how long it sweeps, and how far to either side. */
+    private static final double HOLDS = 10, BREAKS = 12, PAIR = 16, SWEEP = 8, STRETCH = 6.5;
+    private static final int TETHER = 100, FENCE = 120, GATHER = 25;
+
     /** Ticks left of this turn, and of the bolt it's aiming. */
     private int turn, aiming = -RESTS;
+    /** Ticks left of a tether, of a fence, and until it may start another of either. */
+    private int tether, fence, idle = 60;
+    private Chashmal other;
+    private Vec3 post;
+    private double line;
+    private boolean leads;
 
     public Chashmal(EntityType<? extends Chashmal> type, Level level) {
         super(type, level);
@@ -80,8 +91,19 @@ public class Chashmal extends Monster implements ChesedMobs.Charged {
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
         LivingEntity target = getTarget();
-        if (--turn <= 0) {
+        // With oil on it, it's only a stone.
+        if (hasEffect(ChesedStorms.OILED)) {
+            letGo();
+            if (speaking()) entityData.set(SPEAKING, false);
+            turn = Math.max(turn, SILENT / 2);
+            aiming = -RESTS;
+            setDeltaMovement(getDeltaMovement().multiply(0.7, 1, 0.7).add(0, onGround() ? 0 : -0.07, 0));
+            needsSync = true;
+            return;
+        }
+        if (--turn <= 0 && fence <= 0) {
             if (speaking()) {
+                tether = 0;
                 entityData.set(SPEAKING, false);
                 turn = SILENT;
                 playSound(SoundEvents.BEACON_DEACTIVATE, 0.9f, 1.8f);
@@ -91,6 +113,9 @@ public class Chashmal extends Monster implements ChesedMobs.Charged {
         if (target == null || !target.isAlive()) {
             wish = new Vec3(Math.sin(tickCount * 0.02 + getId()), Math.sin(tickCount * 0.05) * 0.4, Math.cos(tickCount * 0.017 + getId())).scale(0.05);
             aiming = -RESTS;
+            letGo();
+        } else if (fence > 0) {
+            wish = fence(level);
         } else {
             // It keeps off while it speaks. Silent, it only drifts, and can be caught.
             double a = tickCount * 0.02 + getId() * 1.7, r = speaking() ? 9 : 5;
@@ -98,11 +123,97 @@ public class Chashmal extends Monster implements ChesedMobs.Charged {
             wish = to.normalize().scale(Math.min(speaking() ? 0.3 : 0.1, to.length() * 0.1));
             if (horizontalCollision) wish = wish.add(0, 0.25, 0);
             lookAt(target, 30, 30);
-            bolt(level, target);
+            if (tether > 0) hold(level, target);
+            else if (speaking() && --idle <= 0 && begin(level, target)) aiming = -RESTS;
+            else bolt(level, target);
         }
         setDeltaMovement(getDeltaMovement().lerp(wish, 0.15));
         needsSync = true;
         if (speaking() && tickCount % 12 == 0) playSound(SoundEvents.BEE_LOOP_AGGRESSIVE, 0.5f, 0.6f + random.nextFloat() * 0.9f);
+    }
+
+    // ---- The tether, and the fence ----
+
+    private void letGo() {
+        tether = 0;
+        if (fence > 0 && other != null) other.fence = 0;
+        fence = 0;
+        other = null;
+        idle = Math.max(idle, 100);
+    }
+
+    /** Strings a fence with another if there's one near, or takes hold of whoever's close. */
+    private boolean begin(ServerLevel level, LivingEntity target) {
+        for (Chashmal c : level.getEntitiesOfClass(Chashmal.class, getBoundingBox().inflate(PAIR), c -> c != this && c.isAlive() && c.fence <= 0 && c.idle <= 40 && c.distanceTo(this) < PAIR && c.getTarget() == target && !c.hasEffect(ChesedStorms.OILED))) {
+            post = target.position();
+            line = random.nextDouble() * Math.PI;
+            fence = FENCE;
+            other = c;
+            leads = true;
+            c.letGo();
+            if (!c.speaking()) c.speak(FENCE + 20);
+            c.post = post;
+            c.line = line;
+            c.fence = FENCE;
+            c.other = this;
+            c.leads = false;
+            turn = Math.max(turn, FENCE + 20);
+            playSound(SoundEvents.BEACON_ACTIVATE, 1.2f, 1.8f);
+            return true;
+        }
+        if (distanceTo(target) > HOLDS || !hasLineOfSight(target) || !(target instanceof Player p) || !AbyssRules.canHurt(p)) {
+            idle = 10;
+            return false;
+        }
+        tether = TETHER;
+        playSound(SoundEvents.BEACON_POWER_SELECT, 1, 2);
+        return true;
+    }
+
+    /** An arc that stays on you. Get clear of it, get behind something, or let a rod have it. */
+    private void hold(ServerLevel level, LivingEntity target) {
+        BlockPos rod = tether % 5 == 0 ? ChesedStorms.rod(level, target.blockPosition()) : null;
+        boolean stolen = rod != null && rod.distToCenterSqr(target.position()) < 16;
+        if (stolen) ChesedStorms.grounds(level, position().add(0, 0.45, 0), rod);
+        if (--tether <= 0 || stolen || distanceTo(target) > BREAKS || !hasLineOfSight(target)) {
+            tether = 0;
+            idle = 160;
+            return;
+        }
+        Vec3 on = target.getBoundingBox().getCenter();
+        if (tether % 5 == 0) AbyssNet.bolt(level, position().add(0, 0.45, 0), on.y, on);
+        if (target instanceof Player p) ChesedStorms.tether(p, 10);
+        if (tether % 20 == 0) {
+            target.hurtServer(level, damageSources().mobAttack(this), 1.5f);
+            playSound(SoundEvents.BEE_LOOP_AGGRESSIVE, 0.7f, 1.8f);
+        }
+    }
+
+    /** Two of them stand off to either side of where you were, and draw the arc between them back and forth across it. */
+    private Vec3 fence(ServerLevel level) {
+        if (--fence <= 0 || other == null || !other.isAlive() || other.distanceTo(this) > PAIR * 1.6) {
+            letGo();
+            idle = 200;
+            return Vec3.ZERO;
+        }
+        int into = FENCE - fence;
+        double across = into < GATHER ? -SWEEP : -SWEEP * Math.cos((into - GATHER) / (double) (FENCE - GATHER) * Math.PI * 2), side = leads ? STRETCH : -STRETCH;
+        Vec3 along = new Vec3(Math.cos(line), 0, Math.sin(line)), out = new Vec3(-along.z, 0, along.x);
+        Vec3 to = post.add(along.scale(side)).add(out.scale(across)).add(0, 0.9, 0).subtract(position());
+        if (leads && into >= GATHER) {
+            Vec3 a = position().add(0, 0.45, 0), b = other.position().add(0, 0.45, 0);
+            boolean clear = level.clip(new net.minecraft.world.level.ClipContext(a, b, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this)).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+            if (into % 2 == 0 && clear) AbyssNet.bolt(level, a, b.y, b);
+            if (clear) for (Player p : level.getEntitiesOfClass(Player.class, new AABB(a, b).inflate(1), AbyssRules::canHurt)) {
+                if (p.getBoundingBox().inflate(0.2).clip(a, b).isEmpty() || p.hasEffect(ChesedStorms.SHOCKED)) continue;
+                p.addEffect(new net.minecraft.world.effect.MobEffectInstance(ChesedStorms.SHOCKED, 60, 0, false, false, true));
+                p.hurtServer(level, damageSources().mobAttack(this), 5);
+                playSound(SoundEvents.LIGHTNING_BOLT_IMPACT, 1, 1.6f);
+            }
+        }
+        // It has to keep pace with the line, so it goes there directly, and over whatever's in the way.
+        setDeltaMovement(to.normalize().scale(Math.min(0.7, to.length() * 0.35)).add(0, horizontalCollision ? 0.35 : 0, 0));
+        return getDeltaMovement();
     }
 
     /** A second's aiming, then a bolt that jumps on to two more players near the first. */
@@ -126,6 +237,11 @@ public class Chashmal extends Monster implements ChesedMobs.Charged {
         }
         aiming = -RESTS;
         playSound(SoundEvents.LIGHTNING_BOLT_IMPACT, 1.2f, 1.5f);
+        BlockPos rod = ChesedStorms.rod(level, BlockPos.containing(at));
+        if (rod != null) {
+            ChesedStorms.grounds(level, from, rod);
+            return;
+        }
         Vec3 link = from;
         LivingEntity next = target;
         java.util.Set<LivingEntity> had = new java.util.HashSet<>();
@@ -158,6 +274,7 @@ public class Chashmal extends Monster implements ChesedMobs.Charged {
     @Override
     public void die(DamageSource source) {
         super.die(source);
+        letGo();
         if (!(level() instanceof ServerLevel level) || !speaking()) return;
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 0.5, getZ(), 60, 0.4, 0.4, 0.4, 0.8);
         for (Player p : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(3), AbyssRules::canHurt)) ChesedStorms.jolt(level, p, 5);

@@ -160,6 +160,13 @@ public final class AbyssBlocks {
     public static final DeferredItem<ChashmalShardItem> CHASHMAL_SHARD = ITEMS.registerItem("chashmal_shard", ChashmalShardItem::new);
     static { TAB_ORDER.add(CHASHMAL_SHARD); }
     public static final DeferredBlock<AbyssPlantBlock> CHASHMAL_CLUSTER = block("chashmal_cluster", AbyssPlantBlock::new, p -> p.mapColor(MapColor.GOLD).strength(0.6f).noCollision().noOcclusion().sound(SoundType.AMETHYST_CLUSTER).pushReaction(PushReaction.POPPED));
+    /** Chesed's traps, and what a frog leaves. See each one's own class. */
+    public static final DeferredBlock<ChashmalNodeBlock> CHASHMAL_NODE = block("chashmal_node", ChashmalNodeBlock::new, p -> p.mapColor(MapColor.GOLD).strength(0.8f).noOcclusion().sound(SoundType.AMETHYST_CLUSTER).lightLevel(s -> s.getValue(ChashmalNodeBlock.AWAKE) ? 10 : 0).pushReaction(PushReaction.POPPED));
+    public static final DeferredBlock<LiveOreBlock> LIVE_ORE = block("live_ore", LiveOreBlock::new, p -> p.mapColor(MapColor.DEEPSLATE).strength(4.5f, 3).requiresCorrectToolForDrops().noLootTable().sound(SoundType.DEEPSLATE));
+    public static final DeferredBlock<LotusHeartBlock> LOTUS_HEART = block("lotus_heart", LotusHeartBlock::new, p -> p.mapColor(MapColor.COLOR_BLUE).strength(0.6f).sound(SoundType.ROOTS));
+    public static final DeferredBlock<StormlightBlock> STORMLIGHT = block("stormlight", StormlightBlock::new, p -> p.mapColor(MapColor.COLOR_LIGHT_BLUE).strength(0.3f).noCollision().noOcclusion().sound(SoundType.FROGLIGHT).pushReaction(PushReaction.POPPED));
+    public static final DeferredItem<ChesedOil.FlaskItem> ANOINTING_OIL = ITEMS.registerItem("anointing_oil", ChesedOil.FlaskItem::new, p -> p.stacksTo(16));
+    static { TAB_ORDER.add(ANOINTING_OIL); }
     public static final DeferredBlock<RotatedPillarBlock> MERCYWOOD_LOG = log("mercywood_log", MapColor.COLOR_LIGHT_BLUE), STRIPPED_MERCYWOOD_LOG = log("stripped_mercywood_log", MapColor.COLOR_LIGHT_BLUE);
     public static final DeferredBlock<Block> MERCYWOOD_PLANKS = planks("mercywood", MapColor.COLOR_LIGHT_BLUE);
     public static final DeferredBlock<BlossomBlock> MERCY_BLOSSOM = block("mercy_blossom", BlossomBlock::new, p -> plant(p, MapColor.COLOR_LIGHT_BLUE).sound(SoundType.CHERRY_LEAVES));
@@ -280,6 +287,8 @@ public final class AbyssBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WheelEyeBlock.Eye>> WHEEL_EYE_ENTITY = BLOCK_ENTITIES.register("wheel_eye",
             () -> new BlockEntityType<>(WheelEyeBlock.Eye::new, WHEEL_EYE.get()));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ChashmalNodeBlock.Node>> CHASHMAL_NODE_ENTITY = BLOCK_ENTITIES.register("chashmal_node", () -> new BlockEntityType<>(ChashmalNodeBlock.Node::new, CHASHMAL_NODE.get()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<LotusHeartBlock.Heart>> LOTUS_HEART_ENTITY = BLOCK_ENTITIES.register("lotus_heart", () -> new BlockEntityType<>(LotusHeartBlock.Heart::new, LOTUS_HEART.get()));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PetardBlock.Keg>> PETARD_ENTITY = BLOCK_ENTITIES.register("petard", () -> new BlockEntityType<>(PetardBlock.Keg::new, PETARD.get()));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MaidenBlock.Jaws>> MAIDEN_ENTITY = BLOCK_ENTITIES.register("maiden", () -> new BlockEntityType<>(MaidenBlock.Jaws::new, MAIDEN.get()));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CrucibleBlock.Pot>> CRUCIBLE_ENTITY = BLOCK_ENTITIES.register("crucible", () -> new BlockEntityType<>(CrucibleBlock.Pot::new, CRUCIBLE.get()));

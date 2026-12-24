@@ -600,11 +600,47 @@ for mob, base in (('rain_zombie', 'zombie'), ('rain_skeleton', 'skeleton'), ('ra
     if mob == 'chashmal':
         pools = [SHARD({'type': 'minecraft:killed_by_player'}, 1, 3)]
     elif mob == 'sister_of_mercy':
-        pools = [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'minecraft:glass_bottle'}]}]
+        pools = [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': NS + 'anointing_oil', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 0, 'max': 2}}}]},
+                 {'rolls': 1, 'condition': CHANCE(0.3), 'entries': [{'type': 'minecraft:item', 'name': 'minecraft:potion', 'modifier': {'type': 'minecraft:set_potion', 'id': 'minecraft:healing'}}]}]
     else:
         # The charge in a charged one is a line of data on it, which the last pool looks for.
         pools = [{'rolls': 1, 'entries': [{'type': 'minecraft:loot_table', 'value': f'minecraft:entities/{base}'}]},
                  SHARD({'type': 'minecraft:all_of', 'terms': [{'type': 'minecraft:killed_by_player'}, CHANCE(0.25), {'type': 'minecraft:entity_properties', 'entity': 'this', 'predicate': {'minecraft:nbt': '{Charged:1b}'}}]}, 1, 1)]
+    write(D / f'loot_table/entities/{mob}.json', {'type': 'minecraft:entity', 'random_sequence': f'{NS}entities/{mob}', 'pools': pools})
+
+# Its traps, its oil, and its animals. Textures: draw_chesed_life.py.
+crystal = [([6, 0, 6], [10, 11, 10], None), ([3, 0, 7], [6, 7, 10], ('z', 22.5, [4.5, 0, 8.5])), ([10, 0, 6], [13, 8, 9], ('z', -22.5, [11.5, 0, 7.5])), ([7, 0, 3], [10, 6, 6], ('x', -22.5, [8.5, 0, 4.5])), ([6, 0, 10], [9, 7, 13], ('x', 22.5, [7.5, 0, 11.5]))]
+def crystals(bright):
+    out = []
+    for lo, hi, turn in crystal:
+        e = {'from': lo, 'to': hi, 'faces': {f: {'texture': '#all'} for f in FACES}}
+        g = {'from': lo, 'to': hi, 'neoforge_data': {'block_light': 15, 'sky_light': 15}, 'light_emission': 15, 'faces': {f: {'texture': '#all' if bright else '#glow'} for f in FACES}}
+        if turn: e['rotation'] = g['rotation'] = {'axis': turn[0], 'angle': turn[1], 'origin': turn[2]}
+        out += [g] if bright else [e, g]
+    return out
+for awake in (False, True):
+    model('chashmal_node' + ('_awake' if awake else ''), {'parent': MC + 'block', 'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + 'chashmal_node', 'all': TEX + 'chashmal_node', 'glow': TEX + 'chashmal_node_glow'}, 'elements': crystals(awake)})
+state('chashmal_node', {'variants': {f'awake={str(a).lower()},hanging={str(h).lower()}': {'model': MOD + 'chashmal_node' + ('_awake' if a else ''), **({'x': 180} if h else {})} for a in (False, True) for h in (False, True)}})
+item('chashmal_node', MOD + 'chashmal_node')
+named('chashmal_node', pickaxe)
+drops('chashmal_node', {'type': 'minecraft:item', 'name': NS + 'chashmal_shard', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 2, 'max': 4}}}, False)
+LIVE = ('coal', 'iron', 'copper', 'redstone', 'gold', 'lapis', 'diamond', 'emerald')
+state('live_ore', {'variants': {f'ore={o}': {'model': f'minecraft:block/deepslate_{o}_ore'} for o in LIVE}})
+item('live_ore', 'minecraft:block/deepslate_iron_ore')
+named('live_ore', pickaxe)
+write(D.parent / 'c/tags/block/ores.json', {'values': [NS + 'live_ore']})
+cube('lotus_heart')
+state('stormlight', {'variants': {'': {'model': model('stormlight', {'parent': MC + 'block', 'textures': {'particle': TEX + 'stormlight', 'all': TEX + 'stormlight'}, 'elements': [{'from': lo, 'to': hi, 'light_emission': 12, 'faces': {f: {'texture': '#all'} for f in FACES}} for lo, hi in (([4, 0, 5], [10, 5, 11]), ([9, 0, 4], [12, 3, 8]), ([8, 0, 9], [12, 4, 12]), ([5, 5, 6], [8, 7, 9]))]})}}})
+item('stormlight', MOD + 'stormlight')
+named('stormlight')
+drops('stormlight')
+flat('anointing_oil', NS + 'item/abyss/anointing_oil')
+names |= {'item.darktorch.anointing_oil': 'Flask of Anointing Oil', 'entity.darktorch.anointing_oil': 'Flask of Anointing Oil', 'effect.darktorch.oiled': 'Oiled', 'effect.darktorch.heavy_air': 'Heavy Air'}
+for mob, egg, pools in (('dew_frog', 'frog', []), ('heron', 'parrot', [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'minecraft:feather', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 0, 'max': 2}}}]}]),
+                        ('rain_jelly', 'glow_squid', [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'minecraft:slime_ball', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 0, 'max': 2}}}]}, {'rolls': 1, 'condition': CHANCE(0.2), 'entries': [{'type': 'minecraft:item', 'name': 'minecraft:cod'}]}])):
+    names[f'entity.darktorch.{mob}'] = title(mob)
+    names[f'item.darktorch.{mob}_spawn_egg'] = title(mob) + ' Spawn Egg'
+    item(mob + '_spawn_egg', f'minecraft:item/{egg}_spawn_egg')
     write(D / f'loot_table/entities/{mob}.json', {'type': 'minecraft:entity', 'random_sequence': f'{NS}entities/{mob}', 'pools': pools})
 
 # ---- Gevurah ----

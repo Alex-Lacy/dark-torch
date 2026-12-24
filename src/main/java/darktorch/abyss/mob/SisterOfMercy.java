@@ -35,7 +35,7 @@ public class SisterOfMercy extends Monster {
     private static final EntityDataAccessor<Boolean> KNEELING = SynchedEntityData.defineId(SisterOfMercy.class, EntityDataSerializers.BOOLEAN);
     /** Marks a creature she has already raised once. */
     private static final String RISEN = "darktorch_risen";
-    private static final int KNEELS = 40, MINISTERS = 60;
+    private static final int KNEELS = 40, MINISTERS = 60, ANOINTS = 100;
     private static final double NEAR = 16, RITES = 12;
 
     private EntityType<?> dead;
@@ -76,6 +76,7 @@ public class SisterOfMercy extends Monster {
             return;
         }
         if (tickCount % MINISTERS == 0) minister(level);
+        if (tickCount % ANOINTS == 0) anoint(level);
         if (tickCount % 100 == 0 && getHealth() < getMaxHealth()) {
             heal(6);
             playSound(SoundEvents.WITCH_DRINK, 1, 1.2f);
@@ -104,6 +105,29 @@ public class SisterOfMercy extends Monster {
         }
         level.sendParticles(ParticleTypes.HEART, to.x, to.y + 0.6, to.z, 3, 0.3, 0.3, 0.3, 0);
         playSound(SoundEvents.BOTTLE_EMPTY, 1, 1.3f);
+    }
+
+    /** Lobs a flask of oil, slowly, at someone in the air. It heals nobody and it's meant kindly. */
+    private void anoint(ServerLevel level) {
+        Player flier = level.getNearestPlayer(getX(), getY(), getZ(), NEAR, e -> e instanceof Player q && darktorch.abyss.AbyssRules.canHurt(q) && !q.onGround() && (q.getAbilities().flying || q.isFallFlying()) && !q.hasEffect(ChesedStorms.OILED) && hasLineOfSight(q));
+        if (flier != null) lob(level, flier);
+    }
+
+    public void lob(ServerLevel level, LivingEntity p) {
+        lookAt(p, 60, 60);
+        var flask = new darktorch.abyss.ChesedOil.Flask(level, this, new net.minecraft.world.item.ItemStack(darktorch.abyss.AbyssBlocks.ANOINTING_OIL.get()));
+        // Worked back from where it should be in a second or so, with the weight and drag every thrown thing has.
+        Vec3 to = p.getBoundingBox().getCenter().subtract(flask.position());
+        int flight = 8 + (int) (to.horizontalDistance() * 1.1);
+        double carry = 0, drop = 0, falling = 0;
+        for (int t = 0; t < flight; t++) {
+            carry += Math.pow(0.99, t + 1);
+            falling = (falling + darktorch.abyss.ChesedOil.Flask.WEIGHT) * 0.99;
+            drop += falling;
+        }
+        flask.setDeltaMovement(to.x / carry, (to.y + drop) / carry, to.z / carry);
+        level.addFreshEntity(flask);
+        playSound(SoundEvents.WITCH_THROW, 1, 0.8f);
     }
 
     /** Goes to whatever fell and kneels over it; if nobody stops her, it gets up again. */

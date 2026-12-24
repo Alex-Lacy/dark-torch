@@ -1,0 +1,18 @@
+{
+ "variants": {
+  "awake=false,hanging=false": {
+   "model": "darktorch:block/abyss/chashmal_node"
+  },
+  "awake=false,hanging=true": {
+   "model": "darktorch:block/abyss/chashmal_node",
+   "x": 180
+  },
+  "awake=true,hanging=false": {
+   "model": "darktorch:block/abyss/chashmal_node_awake"
+  },
+  "awake=true,hanging=true": {
+   "model": "darktorch:block/abyss/chashmal_node_awake",
+   "x": 180
+  }
+ }
+}

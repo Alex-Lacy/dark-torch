@@ -28,9 +28,9 @@ final class AbyssSites {
     private AbyssSites() {}
 
     static void build(Builder b, Island i) {
-        double reach = AbyssMap.flat(i.kind()) + 4;
+        double reach = AbyssMap.flat(i) + 4;
         if (reach == 4) switch (i.kind()) {
-            case WEEPING, LOAM, RAIN, SCAR, MEADOW, BLADES, SCORCHED -> {}
+            case WEEPING, LOAM, RAIN, THUNDER, SCAR, MEADOW, BLADES, SCORCHED -> {}
             default -> { return; }
         }
         Site s = new Site(b, i);
@@ -54,11 +54,20 @@ final class AbyssSites {
             case WEEPING -> spires(s);
             case BARROW -> barrow(s);
             case LOAM, RAIN -> {
+                if (AbyssMap.court(s.i)) {
+                    fountain(s);
+                    return;
+                }
                 puddles(s);
                 needles(s);
+                crystals(s);
             }
             case MEADOW -> puddles(s);
-            case SCAR -> needles(s);
+            case THUNDER -> crystals(s);
+            case SCAR -> {
+                needles(s);
+                crystals(s);
+            }
             case ICE -> frozen(s);
             case SHRINE -> shrine(s);
             case HOSPICE -> hospice(s);
@@ -459,17 +468,22 @@ final class AbyssSites {
             cell(s);
             return;
         }
-        // The lean-to.
-        for (int dx = -3; dx <= 3; dx++) {
+        if (slab == AbyssMap.CHESED) {
+            if (tent(s.i)) tent(s);
+            else shelter(s);
+        } else for (int dx = -3; dx <= 3; dx++) {
+            // The lean-to.
             for (int k = 0; k < 4; k++) s.stairs(dx, 4 - k, -5 + k, wood + "_stairs", N);
             s.set(dx, 1, -5, block(wood + "_planks"));
             s.set(dx, 2, -5, block(wood + "_planks"));
             s.set(dx, 3, -5, block(wood + "_planks"));
         }
-        s.fill(-3, 1, -4, -3, 2, -4, block(wood + "_fence"));
-        s.fill(3, 1, -4, 3, 2, -4, block(wood + "_fence"));
-        s.set(-1, 1, -4, Blocks.CARPET.gray().defaultBlockState());
-        s.set(-1, 1, -3, Blocks.CARPET.gray().defaultBlockState());
+        if (slab != AbyssMap.CHESED) {
+            s.fill(-3, 1, -4, -3, 2, -4, block(wood + "_fence"));
+            s.fill(3, 1, -4, 3, 2, -4, block(wood + "_fence"));
+            s.set(-1, 1, -4, Blocks.CARPET.gray().defaultBlockState());
+            s.set(-1, 1, -3, Blocks.CARPET.gray().defaultBlockState());
+        }
         s.chest(1, 1, -4, S, floor + "_camp");
         s.b.put(s.wx(2, -4), s.y + 1, s.wz(2, -4), Blocks.BARREL.defaultBlockState().setValue(net.minecraft.world.level.block.BarrelBlock.FACING, Direction.UP), "minecraft:barrel",
                 t -> t.putString("LootTable", "darktorch:chests/" + floor + "_camp_barrel"));
@@ -484,6 +498,83 @@ final class AbyssSites {
         s.set(2, 1, 1, block("stripped_" + wood + "_log").setValue(RotatedPillarBlock.AXIS, s.face(S).getAxis()));
         // One log to sit on, and one to eat off.
         s.table(2, 2, 1, Tables.CAMP_TABLE);
+    }
+
+    /** Whether a camp in Chesed is a tent for the sick, or only a roof to keep the rain off. */
+    static boolean tent(AbyssMap.Island i) {
+        return AbyssMap.unit(i.hash(), 99) < 0.5;
+    }
+
+    /** Four posts and a wide roof. */
+    private static void shelter(Site s) {
+        for (int dx = -3; dx <= 3; dx++) for (int dz = -5; dz <= -1; dz++) {
+            boolean rim = Math.abs(dx) == 3 || dz == -5 || dz == -1;
+            if (rim) s.set(dx, 4, dz, block("mercywood_slab"));
+            else s.set(dx, 5, dz, block("mercywood_slab"));
+        }
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -4; dz <= -2; dz++) if (Math.abs(dx) == 2 && dz != -3) {
+            s.fill(dx, 1, dz, dx, 3, dz, block("mercywood_fence"));
+            s.set(dx, 4, dz, block("mercywood_planks"));
+        }
+        for (int dx = -2; dx <= 1; dx++) s.set(dx, 0, -3, block("mercywood_planks"));
+        s.set(-1, 1, -4, Blocks.CARPET.lightBlue().defaultBlockState());
+        s.set(-1, 1, -3, Blocks.CARPET.lightBlue().defaultBlockState());
+    }
+
+    /** Canvas over two cots, shut at the back. */
+    private static void tent(Site s) {
+        BlockState canvas = Blocks.WOOL.white().defaultBlockState(), stripe = Blocks.WOOL.lightBlue().defaultBlockState();
+        for (int dz = -5; dz <= -2; dz++) {
+            BlockState cloth = dz == -4 ? stripe : canvas;
+            for (int side = -1; side <= 1; side += 2) {
+                s.fill(side * 3, 1, dz, side * 3, 2, dz, cloth);
+                s.set(side * 2, 3, dz, cloth);
+                s.set(side, 4, dz, cloth);
+            }
+            s.set(0, 5, dz, block("mercywood_log").setValue(RotatedPillarBlock.AXIS, s.face(S).getAxis()));
+            s.set(0, 4, dz, Blocks.AIR.defaultBlockState());
+        }
+        s.fill(-2, 1, -6, 2, 2, -6, canvas);
+        s.fill(-1, 3, -6, 1, 3, -6, canvas);
+        s.set(0, 4, -6, canvas);
+        for (int side = -1; side <= 1; side += 2) {
+            s.set(side * 2, 1, -4 + (side < 0 ? 0 : 1), Blocks.WOOL.white().defaultBlockState());
+            s.set(side * 2, 1, -3 + (side < 0 ? 0 : 1), Blocks.WOOL.lightGray().defaultBlockState());
+        }
+    }
+
+    /** A paved court, open to the sky, with a fountain of brightwater still running in the middle of it. */
+    private static void fountain(Site s) {
+        BlockState water = DarkFluids.BRIGHTWATER_BLOCK.get().defaultBlockState(), falls = water.setValue(net.minecraft.world.level.block.LiquidBlock.LEVEL, 8), runs = water.setValue(net.minecraft.world.level.block.LiquidBlock.LEVEL, 1);
+        for (int dx = -9; dx <= 9; dx++)
+            for (int dz = -9; dz <= 9; dz++) {
+                double d = Math.hypot(dx, dz);
+                int most = Math.max(Math.abs(dx), Math.abs(dz));
+                s.fill(dx, 1, dz, dx, 7, dz, Blocks.AIR.defaultBlockState());
+                s.fill(dx, -2, dz, dx, -1, dz, block("palace_marble"));
+                s.set(dx, 0, dz, block(most == 9 || (dx == 0 || dz == 0) && d > 5 ? "chiseled_palace_marble" : s.roll(dx, dz, 72) < 0.12 ? "dew_moss" : (dx + dz & 1) == 0 ? "polished_palace_marble" : "palace_marble"));
+                if (most == 9 && (Math.abs(dx) > 1 && Math.abs(dz) > 1) && s.roll(dx, dz, 73) < 0.75) s.set(dx, 1, dz, block("palace_marble_slab"));
+                // The basin: a rim to sit on, and two deep inside it.
+                if (d < 4.6 && d >= 3.5) s.set(dx, 1, dz, block("polished_palace_marble"));
+                else if (d < 3.5) {
+                    s.set(dx, 0, dz, water);
+                    s.set(dx, -1, dz, block("chiseled_palace_marble"));
+                    s.set(dx, 1, dz, water);
+                }
+            }
+        s.fill(0, 0, 0, 0, 3, 0, block("palace_marble_pillar"));
+        s.set(0, 4, 0, water);
+        for (Direction d : new Direction[] {N, S, E, W}) {
+            s.set(d.getStepX(), 4, d.getStepZ(), runs);
+            s.set(d.getStepX(), 3, d.getStepZ(), falls);
+            s.set(d.getStepX(), 2, d.getStepZ(), falls);
+        }
+        for (int k = 0; k < 4; k++) {
+            int dx = k < 2 ? -7 : 7, dz = k % 2 == 0 ? -7 : 7, high = 2 + (int) (s.roll(k, 0, 74) * 5);
+            s.fill(dx, 1, dz, dx, high, dz, block("palace_marble_pillar"));
+            if (high > 5) s.set(dx, high + 1, dz, block("chiseled_palace_marble"));
+        }
+        s.chest(0, 1, -7, S, "chesed_hospice");
     }
 
     // ---- Gevurah ----
@@ -788,6 +879,64 @@ final class AbyssSites {
         return java.util.Optional.empty();
     }
 
+    /** One vein in eight still has a storm's charge in it. */
+    private static BlockState ore(double roll, boolean live) {
+        return live ? LiveOreBlock.of(ore(roll)) : ore(roll);
+    }
+
+    private static boolean live(Site s, int vein, int kind) {
+        return s.roll(vein, kind, 91) < 0.125;
+    }
+
+    /** Where the first of an island's spires with a live vein in it stands, from its middle, or nothing. */
+    static int @org.jspecify.annotations.Nullable [] liveSpire(AbyssMap.Island i) {
+        if (i.kind() != AbyssMap.Kind.SCAR && i.kind() != AbyssMap.Kind.LOAM && i.kind() != AbyssMap.Kind.RAIN || AbyssMap.court(i) || roll(i, 0, 0, 67) > (i.kind() == AbyssMap.Kind.SCAR ? 0.8 : 0.3)) return null;
+        for (int k = 0, n = 1 + (int) (roll(i, 0, 1, 67) * 3); k < n; k++) {
+            if (roll(i, k, 1, 91) >= 0.125) continue;
+            double a = (k + roll(i, k, 0, 68)) / n * Math.PI * 2, d = i.r() * (0.2 + 0.4 * roll(i, k, 1, 68));
+            return new int[] {(int) (Math.cos(a) * d), (int) (Math.sin(a) * d)};
+        }
+        return null;
+    }
+
+    private static double roll(AbyssMap.Island i, int a, int c, int n) {
+        return AbyssMap.unit(AbyssMap.mix(i.hash(), a, c, n), 0);
+    }
+
+    /** Which of an island's pools has the lotus heart in it, or -1. */
+    static int heart(AbyssMap.Island i) {
+        double roll = AbyssMap.unit(i.hash(), 92);
+        return i.kind() == AbyssMap.Kind.MEADOW ? roll < 0.5 ? (int) (roll * 8) : -1 : i.kind() == AbyssMap.Kind.LOAM && roll < 0.07 ? 0 : -1;
+    }
+
+    /** Where that pool is, from the island's middle. */
+    static int[] lotus(AbyssMap.Island i) {
+        int k = heart(i), n = i.kind() == AbyssMap.Kind.MEADOW ? 4 : 1 + (int) (roll(i, 0, 0, 60) * 2);
+        double a = (k + roll(i, k, 0, 61)) / n * Math.PI * 2, d = i.r() * 0.5 * Math.sqrt(roll(i, k, 1, 61));
+        return new int[] {(int) (Math.cos(a) * d), (int) (Math.sin(a) * d)};
+    }
+
+    /** Nodes: on scarred ground mostly, and as often under an island as on it. Whether each is there, and which way up. */
+    static java.util.List<int[]> nodes(AbyssMap.Island i) {
+        double some = i.kind() == AbyssMap.Kind.SCAR ? 0.75 : i.kind() == AbyssMap.Kind.LOAM || i.kind() == AbyssMap.Kind.THUNDER ? 0.12 : 0;
+        java.util.List<int[]> all = new java.util.ArrayList<>();
+        for (int k = 0; k < 2; k++) {
+            if (AbyssMap.unit(i.hash(), 93 + k * 4) >= (k == 0 ? some : some * 0.5)) continue;
+            double a = AbyssMap.unit(i.hash(), 94 + k * 4) * Math.PI * 2, d = i.r() * (0.3 + 0.4 * AbyssMap.unit(i.hash(), 95 + k * 4));
+            all.add(new int[] {(int) Math.round(Math.cos(a) * d), (int) Math.round(Math.sin(a) * d), AbyssMap.unit(i.hash(), 96 + k * 4) < 0.5 ? 1 : 0});
+        }
+        return all;
+    }
+
+    private static void crystals(Site s) {
+        for (int[] n : nodes(s.i)) {
+            int[] c = AbyssMap.column(s.i, s.x + n[0] + 0.5, s.z + n[1] + 0.5);
+            if (c == null) continue;
+            boolean hung = n[2] == 1;
+            s.b.put(s.x + n[0], hung ? c[1] - 1 : c[0] + 1, s.z + n[1], AbyssBlocks.CHASHMAL_NODE.get().defaultBlockState().setValue(ChashmalNodeBlock.HANGING, hung), "darktorch:chashmal_node", t -> {});
+        }
+    }
+
     /** Pools of dark water sunk in the loam, with lotus on them. Some have ore glinting on the bottom. */
     private static void puddles(Site s) {
         int n = s.i.kind() == AbyssMap.Kind.MEADOW ? 4 : 1 + (int) (s.roll(0, 0, 60) * 2);
@@ -805,7 +954,7 @@ final class AbyssSites {
                 else if (low != Integer.MIN_VALUE) low = Math.min(low, c[0]);
             }
             if (low == Integer.MIN_VALUE) continue;
-            boolean ore = s.roll(k, 3, 61) < 0.3;
+            boolean ore = s.roll(k, 3, 61) < 0.3, live = live(s, k, 0), heart = heart(s.i) == k;
             for (int dx = -6; dx <= 6; dx++) for (int dz = -6; dz <= 6; dz++) {
                 double q = Math.hypot(dx, dz) + (AbyssMap.noise(s.i.hash() + 64 + k, dx / 2.5, dz / 2.5) - 0.5) * 1.6;
                 if (q > wide) continue;
@@ -814,8 +963,9 @@ final class AbyssSites {
                 for (int y = low + 1; y <= low + 5; y++) s.b.put(x, y, z, Blocks.AIR.defaultBlockState());
                 for (int y = low; y > low - deep; y--) s.b.put(x, y, z, DarkFluids.DARK_WATER_BLOCK.get().defaultBlockState());
                 double o = s.roll(cx + dx, cz + dz, 65);
-                s.b.put(x, low - deep, z, ore && o < 0.22 ? ore(o / 0.22) : block("dark_loam"));
-                if (s.roll(cx + dx, cz + dz, 66) < (s.i.kind() == AbyssMap.Kind.MEADOW ? 0.3 : 0.14)) s.b.put(x, low + 1, z, block("blue_lotus"));
+                s.b.put(x, low - deep, z, ore && o < 0.22 ? ore(o / 0.22, live) : block("dark_loam"));
+                if (heart && dx == 0 && dz == 0) s.b.put(x, low - deep, z, AbyssBlocks.LOTUS_HEART.get().defaultBlockState(), "darktorch:lotus_heart", t -> {});
+                if (s.roll(cx + dx, cz + dz, 66) < (heart ? 0.62 : s.i.kind() == AbyssMap.Kind.MEADOW ? 0.3 : 0.14)) s.b.put(x, low + 1, z, block("blue_lotus"));
             }
         }
     }
@@ -828,11 +978,12 @@ final class AbyssSites {
             int cx = (int) (Math.cos(a) * d), cz = (int) (Math.sin(a) * d), high = 6 + (int) (s.roll(k, 2, 68) * 9);
             int[] c = AbyssMap.column(s.i, s.x + cx + 0.5, s.z + cz + 0.5);
             if (c == null) continue;
+            boolean live = live(s, k, 1);
             for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
                 int tall = (int) (high * (1 - Math.hypot(dx, dz) / 2.4) + s.roll(cx + dx, cz + dz, 69) * 1.5);
                 for (int y = -2; y <= tall; y++) {
                     double o = s.roll(cx + dx + 41 * y, cz + dz, 70);
-                    s.b.put(s.x + cx + dx, c[0] + y, s.z + cz + dz, o < 0.13 ? ore(o / 0.13) : block("mercystone"));
+                    s.b.put(s.x + cx + dx, c[0] + y, s.z + cz + dz, o < 0.13 ? ore(o / 0.13, live) : block("mercystone"));
                 }
             }
         }
@@ -841,6 +992,7 @@ final class AbyssSites {
     /** A frozen lake, clear enough to see what's under it. */
     private static void frozen(Site s) {
         double wide = 6 + 2.5 * AbyssMap.unit(s.i.hash(), 62);
+        boolean live = live(s, 0, 2);
         for (int dx = -9; dx <= 9; dx++)
             for (int dz = -9; dz <= 9; dz++) {
                 double d = Math.hypot(dx, dz) + (AbyssMap.noise(s.i.hash() + 63, dx / 3.0, dz / 3.0) - 0.5) * 3;
@@ -848,7 +1000,7 @@ final class AbyssSites {
                 double o = s.roll(dx, dz, 71);
                 s.set(dx, 0, dz, Blocks.ICE.defaultBlockState());
                 for (int y = -1; y >= -3; y--) s.set(dx, y, dz, d > wide - 1.5 ? Blocks.PACKED_ICE.defaultBlockState() : Blocks.ICE.defaultBlockState());
-                s.set(dx, -2 - (int) (o * 40) % 2, dz, o < 0.12 ? ore(o / 0.12) : Blocks.BLUE_ICE.defaultBlockState());
+                s.set(dx, -2 - (int) (o * 40) % 2, dz, o < 0.12 ? ore(o / 0.12, live) : Blocks.BLUE_ICE.defaultBlockState());
                 s.fill(dx, 1, dz, dx, 4, dz, Blocks.AIR.defaultBlockState());
             }
     }

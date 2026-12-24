@@ -2,6 +2,7 @@ package darktorch.abyss;
 
 import darktorch.DarkFluids;
 import darktorch.DarkTorchMod;
+import darktorch.abyss.mob.ChesedBeasts;
 import darktorch.abyss.mob.ChesedMobs;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -49,6 +50,11 @@ public final class ChesedStorms {
     /** Shown while Chesed has no second mercy for you yet. */
     public static final DeferredHolder<MobEffect, MobEffect> MERCY_SPENT = EFFECTS.register("mercy_spent", () -> new Plain(MobEffectCategory.NEUTRAL, 0x4C6C9A));
 
+    /** Oil on your wings: they can't lift you till it's gone, or washed off. */
+    public static final DeferredHolder<MobEffect, MobEffect> OILED = EFFECTS.register("oiled", ChesedOil.Slick::new);
+    /** The sweet air over a lotus pool: slow, and no use to wings. */
+    public static final DeferredHolder<MobEffect, MobEffect> HEAVY_AIR = EFFECTS.register("heavy_air", LotusHeartBlock.Heavy::new);
+
     private static final class Plain extends MobEffect {
         Plain(MobEffectCategory category, int colour) {
             super(category, colour);
@@ -73,11 +79,14 @@ public final class ChesedStorms {
         NEXT.clear();
         RESTS.clear();
         CALLERS.clear();
+        TETHERED.clear();
+        SPARKS.clear();
     }
 
     // ---- Each tick ----
 
     static void tick(ServerLevel level) {
+        skitter(level);
         List<Strike> coming = COMING.get(level);
         if (coming == null || coming.isEmpty()) return;
         long now = level.getGameTime();
@@ -99,6 +108,7 @@ public final class ChesedStorms {
         if ((now + p.getId()) % 20 == 0) rain(level, map, p);
         if ((now + p.getId()) % 45 == 0) frogs(level, map, p, x, z);
         stands(level, map, p);
+        ChesedBeasts.tick(level, map, p);
         if (p.isCreative()) return;
         long next = NEXT.getOrDefault(p.getUUID(), 0L);
         if (now < next) return;
@@ -130,7 +140,14 @@ public final class ChesedStorms {
         Vec3 on = go.normalize(), side = new Vec3(-on.z, 0, on.x);
         double pace = Math.max(0.2, go.length()) * WARNING;
         aim(level, p.getX(), s.y(), p.getZ(), true);
+        // A Chashmal's tether brings the whole volley down on whoever's on the end of it.
+        boolean held = TETHERED.getOrDefault(p.getUUID(), 0L) > level.getGameTime();
+        BlockPos lure = held ? null : near(level, p.blockPosition(), StormlightBlock.LURES, b -> b.is(AbyssBlocks.STORMLIGHT.get()));
         for (int k = 0, n = 2 + r.nextInt(3); k < n; k++) {
+            if (held || lure != null && k == 0) {
+                aim(level, held ? p.getX() : lure.getX() + 0.5, s.y(), held ? p.getZ() : lure.getZ() + 0.5, true);
+                continue;
+            }
             double ahead = pace * (0.8 + k * 0.7), out = (k % 2 == 0 ? 1 : -1) * (k == 0 ? 0.4 : 2.5 + r.nextDouble() * 3);
             aim(level, p.getX() + on.x * ahead + side.x * out, s.y(), p.getZ() + on.z * ahead + side.z * out, true);
         }
@@ -179,8 +196,9 @@ public final class ChesedStorms {
         BlockPos on = BlockPos.containing(s.x, ground, s.z);
         // In a circle someone has called a storm to, no rod works.
         Vec3 v = Slabs.virtual(new Vec3(s.x, ground + 1, s.z));
-        boolean called = AbyssLight.map(level).raging(level.getGameTime(), v.x, v.y, v.z);
-        BlockPos rod = called ? null : rod(level, on, s.top);
+        AbyssMap map = AbyssLight.map(level);
+        boolean called = map != null && map.raging(level.getGameTime(), v.x, v.y, v.z);
+        BlockPos rod = called ? null : rod(level, on);
         if (rod != null) {
             BlockState b = level.getBlockState(rod);
             AbyssNet.bolt(level, new Vec3(rod.getX() + 0.5, s.top, rod.getZ() + 0.5), rod.getY() + 1);
@@ -202,7 +220,10 @@ public final class ChesedStorms {
         }
         if (water) for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(on).inflate(8), LivingEntity::isAlive))
             if (!level.getFluidState(e.blockPosition()).isEmpty()) jolt(level, e, 5);
-        if (land) through(level, on);
+        if (land) {
+            through(level, on);
+            if (s.storm) for (int k = 0, n = 1 + level.getRandom().nextInt(3); k < n; k++) SPARKS.computeIfAbsent(level, l -> new ArrayList<>()).add(new Spark(new Vec3(s.x, ground + 1.1, s.z), level.getGameTime() + 100 + level.getRandom().nextInt(80)));
+        }
         if (s.storm && land && !hit && level.getRandom().nextInt(60) == 0) manna(level, on.above());
     }
 
@@ -233,6 +254,65 @@ public final class ChesedStorms {
         }
     }
 
+    /** Brings one bolt straight down with no mark, for whatever gives its own warning. */
+    static void call(ServerLevel level, double x, double top, double z) {
+        strike(level, new Strike(x, top, z, level.getGameTime(), false));
+    }
+
+    /** Who a Chashmal has hold of, and until when. */
+    private static final Map<UUID, Long> TETHERED = new HashMap<>();
+
+    public static void tether(Player p, int ticks) {
+        TETHERED.put(p.getUUID(), p.level().getGameTime() + ticks);
+    }
+
+    // ---- What's left where one landed ----
+
+    /** A mote of charge, running about where a bolt landed until it goes out or a frog has it. */
+    private static final class Spark {
+        private Vec3 at;
+        private final long until;
+
+        Spark(Vec3 at, long until) {
+            this.at = at;
+            this.until = until;
+        }
+    }
+
+    private static final Map<ServerLevel, List<Spark>> SPARKS = new java.util.WeakHashMap<>();
+
+    private static void skitter(ServerLevel level) {
+        List<Spark> all = SPARKS.get(level);
+        if (all == null || all.isEmpty() || level.getGameTime() % 2 != 0) return;
+        RandomSource r = level.getRandom();
+        all.removeIf(s -> s.until < level.getGameTime());
+        for (Spark s : all) {
+            Vec3 to = s.at.add(r.nextGaussian() * 0.28, 0, r.nextGaussian() * 0.28);
+            BlockPos p = BlockPos.containing(to);
+            if (!AbyssRules.ready(level, p)) continue;
+            // It keeps to the ground, up and down a step, and turns back at a wall or an edge.
+            for (int up = 1; up >= -1; up--) if (level.getBlockState(p.above(up)).getCollisionShape(level, p.above(up)).isEmpty() && !level.getBlockState(p.above(up - 1)).getCollisionShape(level, p.above(up - 1)).isEmpty()) {
+                s.at = new Vec3(to.x, p.getY() + up + 0.1, to.z);
+                break;
+            }
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, s.at.x, s.at.y, s.at.z, 2, 0.05, 0.05, 0.05, 0.01);
+        }
+    }
+
+    /** The nearest spark to a frog, and whether it's near enough to be eaten, in which case it is. */
+    public static Vec3 spark(ServerLevel level, Vec3 from, double reach, double mouth) {
+        List<Spark> all = SPARKS.getOrDefault(level, List.of());
+        Spark best = null;
+        for (Spark s : all) if (s.at.distanceTo(from) < reach && (best == null || s.at.distanceToSqr(from) < best.at.distanceToSqr(from))) best = s;
+        if (best == null) return null;
+        if (best.at.distanceTo(from) < mouth) all.remove(best);
+        return best.at;
+    }
+
+    public static void spark(ServerLevel level, Vec3 at) {
+        SPARKS.computeIfAbsent(level, l -> new ArrayList<>()).add(new Spark(at, level.getGameTime() + 180));
+    }
+
     /** What a bolt does to something: hurts and locks a player's wings, charges one of Chesed's own. */
     public static void jolt(ServerLevel level, LivingEntity e, float damage) {
         if (e instanceof ChesedMobs.Charged c) {
@@ -251,12 +331,24 @@ public final class ChesedStorms {
     }
 
     /** The nearest rod to where a bolt would land. */
-    private static BlockPos rod(ServerLevel level, BlockPos on, double top) {
+    public static BlockPos rod(ServerLevel level, BlockPos on) {
+        return near(level, on, ROD, b -> b.is(BlockTags.LIGHTNING_RODS));
+    }
+
+    /** A bolt from one place to a rod, which takes it and is none the worse. */
+    public static void grounds(ServerLevel level, Vec3 from, BlockPos rod) {
+        BlockState b = level.getBlockState(rod);
+        AbyssNet.bolt(level, from, rod.getY() + 1, Vec3.atCenterOf(rod));
+        level.playSound(null, rod, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.BLOCKS, 0.8f, 1.6f);
+        if (b.getBlock() instanceof LightningRodBlock l) l.onLightningStrike(b, level, rod);
+    }
+
+    static BlockPos near(ServerLevel level, BlockPos on, int reach, java.util.function.Predicate<BlockState> is) {
         BlockPos best = null;
         double least = Double.MAX_VALUE;
-        for (BlockPos q : BlockPos.betweenClosed(on.offset(-ROD, -ROD, -ROD), on.offset(ROD, ROD, ROD))) {
+        for (BlockPos q : BlockPos.betweenClosed(on.offset(-reach, -reach, -reach), on.offset(reach, reach, reach))) {
             double d = q.distSqr(on);
-            if (d > ROD * ROD || d >= least || !AbyssRules.ready(level, q) || !level.getBlockState(q).is(BlockTags.LIGHTNING_RODS)) continue;
+            if (d > reach * reach || d >= least || !AbyssRules.ready(level, q) || !is.test(level.getBlockState(q))) continue;
             least = d;
             best = q.immutable();
         }
@@ -359,14 +451,20 @@ public final class ChesedStorms {
 
     // ---- Rain ----
 
-    /** Drizzle heals only creatures, slowly. A downpour heals everyone. Both put out fire. */
+    /** Drizzle heals only creatures, slowly. A downpour heals everyone. Both put out fire and wash off oil. Oil heals as a downpour does, and sticks. */
     private static void rain(ServerLevel level, AbyssMap map, ServerPlayer p) {
         long now = level.getGameTime();
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(40), LivingEntity::isAlive)) {
             Vec3 v = Slabs.virtual(e.position());
             AbyssWeather.Rain rain = AbyssWeather.on(map, now, v.x, e.getY() + 1, v.z);
             if (rain == AbyssWeather.Rain.NONE) continue;
+            if (rain == AbyssWeather.Rain.OIL) {
+                e.heal(1);
+                ChesedOil.anoint(e, ChesedOil.COLUMN);
+                continue;
+            }
             e.clearFire();
+            ChesedOil.wash(e);
             if (rain == AbyssWeather.Rain.DOWNPOUR) e.heal(1);
             else if (!(e instanceof Player) && now / 20 % 4 == 0) e.heal(1);
         }
@@ -390,12 +488,17 @@ public final class ChesedStorms {
     /** While you're shocked nothing holds you up. */
     static void grounded(ServerPlayer p) {
         if (!p.hasEffect(SHOCKED) || p.isCreative()) return;
+        drop(p);
+        if (p.tickCount % 3 == 0) p.level().sendParticles(ParticleTypes.ELECTRIC_SPARK, p.getX(), p.getY() + 1, p.getZ(), 2, 0.4, 0.5, 0.4, 0.05);
+    }
+
+    /** Shuts whatever is holding someone up. */
+    static void drop(Player p) {
         if (p.isFallFlying()) p.stopFallFlying();
         if (p.getAbilities().flying) {
             p.getAbilities().flying = false;
             p.onUpdateAbilities();
         }
-        if (p.tickCount % 3 == 0) p.level().sendParticles(ParticleTypes.ELECTRIC_SPARK, p.getX(), p.getY() + 1, p.getZ(), 2, 0.4, 0.5, 0.4, 0.05);
     }
 
     /** The first blow that would kill you in Chesed doesn't. It never answers the void or a command. */

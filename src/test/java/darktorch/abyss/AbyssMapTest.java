@@ -183,4 +183,27 @@ class AbyssMapTest {
         }
         assertTrue(fired > 3, "Went off " + fired + " times in ten minutes");
     }
+
+    /** About one weeping island in four weeps oil, all of it at once, and none of it while a storm's over the island. */
+    @Test
+    void oilStopsForStorms() {
+        int oily = 0, weeping = 0, fell = 0, stopped = 0;
+        for (AbyssMap.Island i : all(MAP, AbyssMap.CHESED, 1500)) {
+            if (i.kind() != AbyssMap.Kind.RAIN && i.kind() != AbyssMap.Kind.THUNDER) continue;
+            weeping++;
+            if (!AbyssWeather.oily(i)) continue;
+            oily++;
+            double y = i.y() - 60;
+            for (double time = 0; time < 40000; time += 4000) {
+                boolean storm = AbyssWeather.dry(i, MAP.storms(AbyssMap.CHESED, time, i.x(), y, i.z(), 90));
+                AbyssWeather.Rain rain = AbyssWeather.on(MAP, time, i.x(), y, i.z());
+                if (storm) assertTrue(rain != AbyssWeather.Rain.OIL, "Oil under a storm");
+                if (storm) stopped++;
+                else if (rain == AbyssWeather.Rain.OIL) fell++;
+            }
+        }
+        double share = oily / (double) weeping;
+        assertTrue(share > 0.17 && share < 0.33, "Oil on " + share + " of " + weeping + " weeping islands");
+        assertTrue(fell > 20 && stopped > 0, "Oil fell " + fell + " times and stopped " + stopped);
+    }
 }

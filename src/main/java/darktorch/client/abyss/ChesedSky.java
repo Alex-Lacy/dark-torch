@@ -78,7 +78,7 @@ public final class ChesedSky {
                 double length = from.distanceTo(to), wide = length > 12 ? 0.16 : 0.045;
                 Random r = new Random(f.seed);
                 fork(pose, out, r, from, to, wide, a, length > 12 ? 2 : 0);
-                if (length > 12) AbyssSky.halo(pose, out, to.x, to.y + 0.5, to.z, 6, 150, 190, 255, a * 0.7f);
+                if (length > 12 && from.y - to.y > 8) AbyssSky.halo(pose, out, to.x, to.y + 0.5, to.z, 6, 150, 190, 255, a * 0.7f);
             }
         });
     }
@@ -130,7 +130,10 @@ public final class ChesedSky {
                 flicker(pose, out, s, v, time, veil);
                 curtain(pose, out, v, s.x(), s.y() - 6, s.z(), s.r() * 0.92, 74, 34, s.hash(), time, seen * 0.75f);
             }
-            for (AbyssMap.Island i : weeping) curtain(pose, out, v, i.x(), i.y() - 5, i.z(), i.r() * 0.8, 60, 16, i.hash(), time, seen * 0.5f);
+            for (AbyssMap.Island i : weeping) {
+                if (AbyssWeather.oily(i)) oil(pose, out, i, storms, v, time, seen);
+                else curtain(pose, out, v, i.x(), i.y() - 5, i.z(), i.r() * 0.8, 60, 16, i.hash(), time, seen * 0.5f);
+            }
             drops(pose, out, v, time, seen);
         });
     }
@@ -187,6 +190,54 @@ public final class ChesedSky {
         }
     }
 
+    /** Oil, seen from a way off: slow gold ropes that swing a little, each with a bright bead going down it. Nothing like rain. */
+    private static void oil(PoseStack.Pose pose, VertexConsumer out, AbyssMap.Island i, List<AbyssMap.Storm> storms, Vec3 v, double time, float seen) {
+        double flat = Math.hypot(i.x() - v.x, i.z() - v.z);
+        if (flat > STORMS + i.r()) return;
+        if (AbyssWeather.dry(i, storms)) return;
+        Random random = new Random(i.hash() ^ 77);
+        for (int k = 0, n = (int) (i.r() * 1.8); k < n; k++) {
+            double t = random.nextDouble() * Math.PI * 2, q = Math.sqrt(random.nextDouble()) * i.r() * 0.82, long_ = 34 + random.nextDouble() * 46, slow = random.nextDouble(), wide = 0.06 + random.nextDouble() * random.nextDouble() * 0.3;
+            double x = i.x() + Math.cos(t) * q, z = i.z() + Math.sin(t) * q;
+            int[] c = AbyssMap.column(i, x, z);
+            if (c == null) continue;
+            x -= v.x;
+            z -= v.z;
+            double d = Math.hypot(x, z), y = c[1] - v.y;
+            float a = (float) (Math.clamp((d - 1.5) / 3, 0, 1) * Math.clamp((STORMS - d) / 100, 0, 1)) * seen;
+            if (a < 0.01) continue;
+            Vec3 was = new Vec3(x, y, z);
+            double thickWas = wide * 1.6;
+            for (int step = 1; step <= 14; step++) {
+                // Thick where it leaves the stone, thin and swinging by the end, with slow swellings going down it.
+                double down = step / 14.0, thick = (wide * (1.6 - down * 1.2) * (0.7 + 0.3 * Math.sin(down * 11 - time * 0.03 + slow * 30))) + 0.015;
+                Vec3 at = new Vec3(x + swing(time, slow, down), y - long_ * down, z + swing(time, slow + 0.37, down));
+                float up = a * (float) (1 - (step - 1) / 14.0), low = a * (float) (1 - down);
+                rope(pose, out, was, at, thickWas * 2.2, thick * 2.2, 120, 66, 10, up * 0.6f, low * 0.6f);
+                rope(pose, out, was, at, thickWas * 0.8, thick * 0.8, 216, 150, 44, up * 0.6f, low * 0.6f);
+                was = at;
+                thickWas = thick;
+            }
+            double run = (time * 0.004 + slow) % 1, fell = run * run;
+            AbyssSky.halo(pose, out, x + swing(time, slow, fell), y - long_ * fell, z + swing(time, slow + 0.37, fell), 0.3 + d * 0.002, 246, 196, 90, a * 0.45f * (float) (1 - fell));
+        }
+    }
+
+    /** Like a line, but its width and brightness run on from one piece to the next. */
+    private static void rope(PoseStack.Pose pose, VertexConsumer out, Vec3 a, Vec3 b, double wa, double wb, int cr, int cg, int cb, float fa, float fb) {
+        Vec3 side = b.subtract(a).cross(a.add(b)).normalize();
+        for (int k = -1; k <= 1; k += 2) {
+            AbyssSky.vertex(pose, out, a.x, a.y, a.z, cr, cg, cb, fa);
+            AbyssSky.vertex(pose, out, b.x, b.y, b.z, cr, cg, cb, fb);
+            AbyssSky.vertex(pose, out, b.x + side.x * wb * k, b.y + side.y * wb * k, b.z + side.z * wb * k, cr, cg, cb, 0);
+            AbyssSky.vertex(pose, out, a.x + side.x * wa * k, a.y + side.y * wa * k, a.z + side.z * wa * k, cr, cg, cb, 0);
+        }
+    }
+
+    private static double swing(double time, double own, double down) {
+        return (Math.sin(time * 0.017 + own * 20 + down * 4) + 0.5 * Math.sin(time * 0.041 + own * 47 + down * 9)) * 0.7 * down * down;
+    }
+
     /** One column near you that rain is falling in, in virtual coordinates. */
     private record Column(double x, double z, AbyssWeather.Fall fall) {}
 
@@ -217,6 +268,10 @@ public final class ChesedSky {
 
     private static void drops(PoseStack.Pose pose, VertexConsumer out, Vec3 v, double time, float seen) {
         for (Column c : columns) {
+            if (c.fall.rain() == AbyssWeather.Rain.OIL) {
+                gold(pose, out, c, v, time, seen);
+                continue;
+            }
             boolean hard = c.fall.rain() == AbyssWeather.Rain.DOWNPOUR;
             long h = ((long) c.x * 341873128712L + (long) c.z * 132897987541L) * 0x9E3779B97F4A7C15L;
             double speed = hard ? 1.25 : 0.7, span = hard ? 7 : 11, long_ = hard ? 1.5 : 0.8;
@@ -238,6 +293,21 @@ public final class ChesedSky {
         }
     }
 
+    /** Fat drops, a long way apart and in no hurry. */
+    private static void gold(PoseStack.Pose pose, VertexConsumer out, Column c, Vec3 v, double time, float seen) {
+        long h = ((long) c.x * 341873128712L + (long) c.z * 132897987541L) * 0x9E3779B97F4A7C15L;
+        double x = c.x + ((h & 255) / 255.0 - 0.5) * 1.6 - v.x, z = c.z + ((h >>> 20 & 255) / 255.0 - 0.5) * 1.6 - v.z, d = Math.hypot(x, z);
+        if (d < 1) return;
+        float a = (float) (Math.clamp((NEAR - d) / 5, 0, 1) * 0.9) * seen;
+        double span = 9, phase = Math.floorMod(h >>> 11 & 1023, 100) / 100.0 * span - time * 0.32;
+        for (double y = Math.floor((v.y - 10 - phase) / span) * span + phase; y < v.y + 12; y += span) {
+            if (y < c.fall.to() || y + 0.6 > c.fall.from()) continue;
+            AbyssSky.sprite(pose, out, x, y - v.y, z, 0.05, 255, 204, 92, a);
+            line(pose, out, new Vec3(x, y - v.y, z), new Vec3(x, y - v.y + 0.55, z), 0.022, 226, 160, 44, a * 0.7f);
+            AbyssSky.halo(pose, out, x, y - v.y, z, 0.24, 214, 140, 30, a * 0.35f);
+        }
+    }
+
     /** Splashes on the ground, and the sound of it. */
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
@@ -247,9 +317,17 @@ public final class ChesedSky {
         for (int k = 0; k < 7 && !columns.isEmpty(); k++) {
             Column c = columns.get(r.nextInt(columns.size()));
             if (Math.abs(c.fall.to() - columnsAt.y) > 12) continue;
-            mc.level.addParticle(ParticleTypes.RAIN, c.x + r.nextDouble() - 0.5 + Slabs.realX(AbyssMap.CHESED, 0), c.fall.to() + 0.05, c.z + r.nextDouble() - 0.5 + Slabs.realZ(AbyssMap.CHESED, 0), 0, 0, 0);
+            boolean oil = c.fall.rain() == AbyssWeather.Rain.OIL;
+            if (oil && k > 1) continue;
+            mc.level.addParticle(oil ? ParticleTypes.LANDING_HONEY : ParticleTypes.RAIN, c.x + r.nextDouble() - 0.5 + Slabs.realX(AbyssMap.CHESED, 0), c.fall.to() + 0.05, c.z + r.nextDouble() - 0.5 + Slabs.realZ(AbyssMap.CHESED, 0), 0, 0, 0);
         }
         long t = mc.level.getGameTime();
+        // Running is done by a player's own game, so it's stopped here.
+        if (mc.player.hasEffect(darktorch.abyss.ChesedStorms.HEAVY_AIR) && !mc.player.isCreative()) mc.player.setSprinting(false);
+        if (here.rain() == AbyssWeather.Rain.OIL) {
+            if (t % 9 == 0) mc.level.playLocalSound(mc.player.getX() + r.nextInt(7) - 3, mc.player.getY(), mc.player.getZ() + r.nextInt(7) - 3, SoundEvents.HONEY_BLOCK_STEP, SoundSource.WEATHER, 0.22f, 0.5f + r.nextFloat() * 0.3f, false);
+            return;
+        }
         if (here.rain() != AbyssWeather.Rain.NONE && t % 6 == 0) {
             boolean hard = here.rain() == AbyssWeather.Rain.DOWNPOUR;
             var p = mc.player.blockPosition().offset(r.nextInt(9) - 4, 1, r.nextInt(9) - 4);

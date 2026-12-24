@@ -1,0 +1,28 @@
+{
+ "variants": {
+  "ore=coal": {
+   "model": "minecraft:block/deepslate_coal_ore"
+  },
+  "ore=iron": {
+   "model": "minecraft:block/deepslate_iron_ore"
+  },
+  "ore=copper": {
+   "model": "minecraft:block/deepslate_copper_ore"
+  },
+  "ore=redstone": {
+   "model": "minecraft:block/deepslate_redstone_ore"
+  },
+  "ore=gold": {
+   "model": "minecraft:block/deepslate_gold_ore"
+  },
+  "ore=lapis": {
+   "model": "minecraft:block/deepslate_lapis_ore"
+  },
+  "ore=diamond": {
+   "model": "minecraft:block/deepslate_diamond_ore"
+  },
+  "ore=emerald": {
+   "model": "minecraft:block/deepslate_emerald_ore"
+  }
+ }
+}

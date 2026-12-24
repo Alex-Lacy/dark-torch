@@ -120,7 +120,7 @@ public final class GevurahBeasts {
         return map.islands(AbyssMap.GEVURAH, x, z, x, z, at.getY() - 8, at.getY() + 8).stream().anyMatch(i -> i.kind() == AbyssMap.Kind.SCORCHED && i.r() >= 14 && AbyssMap.column(i, x, z) != null);
     }
 
-    private static @Nullable BlockPos floor(ServerLevel level, BlockPos from, int down) {
+    static @Nullable BlockPos floor(ServerLevel level, BlockPos from, int down) {
         if (!AbyssRules.ready(level, from)) return null;
         BlockPos.MutableBlockPos p = from.mutable();
         for (int k = 0; k < down; k++, p.move(0, -1, 0)) if (open(level, p) && open(level, p.above()) && !open(level, p.below())) return level.getFluidState(p.below()).isEmpty() ? p.immutable() : null;
@@ -131,8 +131,8 @@ public final class GevurahBeasts {
         return level.getBlockState(p).getCollisionShape(level, p).isEmpty() && level.getFluidState(p).isEmpty();
     }
 
-    /** Neither is bred or fed, and neither is kept once you've gone. */
-    private abstract static class Beast extends Animal {
+    /** What the Abyss's harmless animals share: they're not bred or fed, and none is kept once you've gone. */
+    abstract static class Beast extends Animal {
         Beast(EntityType<? extends Animal> type, Level level) {
             super(type, level);
         }

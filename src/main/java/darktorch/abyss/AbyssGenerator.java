@@ -442,7 +442,7 @@ public final class AbyssGenerator extends ChunkGenerator {
             double d = Math.hypot(x + 0.5 - i.x(), z + 0.5 - i.z());
             if (i.kind() == Kind.POOL && d < 8) return 0;
             if (i.kind() == Kind.ARRIVAL && d < 5) return 0;
-            double deep = n * n * 7 - 0.1, level = AbyssMap.flat(i.kind());
+            double deep = n * n * 7 - 0.1, level = AbyssMap.flat(i);
             // Round anything built, only a dusting: enough to half bury a step.
             if (level > 0) deep = 0.15 + n * 0.5 + Math.max(0, deep - 0.6) * Math.clamp((d - level) / 6, 0, 1);
             return (int) Math.max(0, Math.round(deep * 8));
@@ -662,7 +662,7 @@ public final class AbyssGenerator extends ChunkGenerator {
         // ---- What stands on the ground ----
 
         private void growths(Island i) {
-            double level = AbyssMap.flat(i.kind());
+            double level = AbyssMap.flat(i);
             boolean seeded = slab == AbyssMap.CHOKMAH && AbyssMap.unit(i.hash(), 50) < 0.17;
             columns(i, (x, z, hi, lo, n) -> {
                 double d = Math.hypot(x + 0.5 - i.x(), z + 0.5 - i.z());

@@ -12,7 +12,7 @@ final class AbyssPlaces {
 
     /** Remnants in the order AbyssSites picks them by. */
     private static final List<String> REMNANTS = List.of("throne", "doorway", "stair", "table", "colonnade", "casts");
-    static final List<String> NAMES = List.of("throne", "doorway", "stair", "table", "colonnade", "casts", "pool", "shard", "crown", "thorns", "star", "starfield", "scorched", "wheel", "stacks", "camp", "night", "tarn", "graveyard", "weeping", "barrow", "colonnade_drowned", "vigil", "loam", "rain", "thunder", "ice", "meadow", "scar", "shrine", "hospice", "campfire", "storm", "landing", "rock", "doubt", "doubt_camp", "doubt_wood", "deep", "scorched_island", "cinder", "vent", "blades", "soul", "slag", "petards", "maiden", "crucible", "pillories", "cell", "city", "dead_city", "gate", "court1", "court2", "court3", "cathedral", "crypt", "heart", "root", "curtain", "marble", "statues", "grove", "chapel");
+    static final List<String> NAMES = List.of("throne", "doorway", "stair", "table", "colonnade", "casts", "pool", "shard", "crown", "thorns", "star", "starfield", "scorched", "wheel", "stacks", "camp", "night", "tarn", "graveyard", "weeping", "barrow", "colonnade_drowned", "vigil", "loam", "rain", "thunder", "ice", "meadow", "scar", "shrine", "hospice", "campfire", "oil", "lotus", "node", "live_ore", "court", "tent", "shelter", "storm", "landing", "rock", "doubt", "doubt_camp", "doubt_wood", "deep", "scorched_island", "cinder", "vent", "blades", "soul", "slag", "petards", "maiden", "crucible", "pillories", "cell", "city", "dead_city", "gate", "court1", "court2", "court3", "cathedral", "crypt", "heart", "root", "curtain", "marble", "statues", "grove", "chapel");
     private static final int REACH = 1600;
 
     static int slabOf(String name) {
@@ -25,6 +25,12 @@ final class AbyssPlaces {
         switch (name) {
             case "petards" -> { return slag && AbyssSites.minefield(i) != null; }
             case "maiden", "crucible" -> { return slag && AbyssSites.forgeAt(i) != null && AbyssSites.forgeTrap(i) == (name.equals("maiden") ? AbyssSites.ForgeTrap.MAIDEN : AbyssSites.ForgeTrap.POT); }
+            case "oil" -> { return AbyssWeather.oily(i); }
+            case "lotus" -> { return AbyssSites.heart(i) >= 0 && !AbyssMap.court(i); }
+            case "node" -> { return !AbyssSites.nodes(i).isEmpty() && AbyssSites.nodes(i).getFirst()[2] == 0 && !AbyssMap.court(i); }
+            case "live_ore" -> { return AbyssSites.liveSpire(i) != null; }
+            case "court" -> { return AbyssMap.court(i); }
+            case "tent", "shelter" -> { return i.slab() == AbyssMap.CHESED && i.kind() == AbyssMap.Kind.CAMP && AbyssSites.tent(i) == name.equals("tent"); }
             case "pillories" -> { return i.kind() == AbyssMap.Kind.SCORCHED && !Double.isNaN(AbyssSites.pilloryRow(i)); }
             default -> {}
         }
@@ -110,6 +116,11 @@ final class AbyssPlaces {
             Vec3 stand = new Vec3(mx + c[0] + 4 + Slabs.realX(slab, 0), Math.floor(best.y()) + 1, mz + c[1] + 1.5 + Slabs.realZ(slab, 0));
             return new Place(stand.add(-3.5, 0, 0), stand, 90, 12);
         }
+        if (name.equals("node") || name.equals("live_ore") || name.equals("lotus")) {
+            int[] n = name.equals("lotus") ? AbyssSites.lotus(best) : name.equals("node") ? AbyssSites.nodes(best).getFirst() : AbyssSites.liveSpire(best), c = AbyssMap.column(best, mx + n[0] + 0.5, mz + n[1] + 0.5);
+            return look(slab, mx + n[0] + 0.5, (c == null ? best.y() : c[0]) + 1, mz + n[1] + 0.5, 12, 4);
+        }
+        if (name.equals("oil")) return look(slab, best.x(), best.y() - 24, best.z(), best.r() * 1.9, 2);
         if (name.equals("petards")) {
             double[] m = AbyssSites.minefield(best);
             return look(slab, mx + m[0], best.y() + 1, mz + m[1], 15, 8);

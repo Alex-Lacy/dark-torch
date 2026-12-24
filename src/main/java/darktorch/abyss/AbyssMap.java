@@ -122,7 +122,7 @@ public final class AbyssMap {
     }
 
     /** The nth number in 0..1 out of a hash. */
-    static double unit(long h, int n) {
+    public static double unit(long h, int n) {
         return (mix(h, n, 0x5bd1e995L, 7) >>> 11) * 0x1.0p-53;
     }
 
@@ -313,6 +313,15 @@ public final class AbyssMap {
     }
 
     /** How far out from the middle an island's ground is level, for whatever is built there. */
+    /** Whether a fountain court stands alone on an island. Most are in palaces. */
+    static boolean court(Island i) {
+        return i.kind() == Kind.LOAM && i.r() >= 17 && unit(i.hash(), 98) < 0.03;
+    }
+
+    static double flat(Island i) {
+        return court(i) ? 12 : flat(i.kind);
+    }
+
     static double flat(Kind kind) {
         return switch (kind) {
             case ARRIVAL -> 11;
@@ -345,7 +354,7 @@ public final class AbyssMap {
         double cone = Math.pow(1 - k, 0.75);
         double spur = noise(i.hash + 3, x / 6, z / 6);
         double under = 1.5 + i.thick * cone * (0.55 + 0.6 * spur * spur) + (spur > 0.72 ? (spur - 0.72) * i.thick * 0.9 : 0);
-        double level = flat(i.kind);
+        double level = flat(i);
         if (d < level + 5 && level > 0) {
             double blend = Math.clamp((d - level) / 5, 0, 1);
             top = (i.y + 0.5) * (1 - blend) + top * blend;
@@ -610,7 +619,7 @@ public final class AbyssMap {
                         }
                         low = Math.min(low, at[0]);
                     }
-                double level = flat(i.kind);
+                double level = flat(i);
                 if (low == Integer.MIN_VALUE || level > 0 && Math.hypot(x + 0.5 - i.x, z + 0.5 - i.z) < level + 1.5) continue;
                 if (out.stream().anyMatch(f -> Math.abs(f.x - x) < 2 && Math.abs(f.z - z) < 2)) continue;
                 out.add(new Fumarole(x, low, z, h));

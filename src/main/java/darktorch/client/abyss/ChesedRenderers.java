@@ -73,6 +73,7 @@ public final class ChesedRenderers {
         event.registerEntityRenderer(ChesedMobs.CREEPER.get(), Fused::new);
         event.registerEntityRenderer(ChesedMobs.CHASHMAL.get(), Knot::new);
         event.registerEntityRenderer(ChesedMobs.SISTER.get(), Sister::new);
+        event.registerEntityRenderer(darktorch.abyss.ChesedOil.FLASK.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
     }
 
     private static Identifier skin(String name) {

@@ -5,12 +5,12 @@ import java.util.List;
 /**
  * Chesed's rain, worked out from the map like everything else, so the server and every screen agree on where it falls.
  * None of it is the game's own weather. Drizzle falls from the underside of a weeping island as far as the next land;
- * a downpour falls from a storm's cloud.
+ * some of those weep oil instead. A downpour falls from a storm's cloud.
  */
 public final class AbyssWeather {
     private AbyssWeather() {}
 
-    public enum Rain { NONE, DRIZZLE, DOWNPOUR }
+    public enum Rain { NONE, DRIZZLE, DOWNPOUR, OIL }
 
     /** What falls in one column at a height: the kind, and the heights it falls between. */
     public record Fall(Rain rain, double from, double to) {
@@ -36,9 +36,24 @@ public final class AbyssWeather {
             if (c[0] + 1 <= y + 0.5) floor = Math.max(floor, c[0] + 1);
         }
         for (AbyssMap.Storm s : storms) if (s.over(x, y, z) && roof > s.y() - 8) return new Fall(Rain.DOWNPOUR, Math.min(roof, s.y() + 10), Math.max(floor, s.y() - AbyssMap.STORM_DEEP));
-        if (over != null && over.kind() == AbyssMap.Kind.RAIN && y > roof - FALLS) return new Fall(Rain.DRIZZLE, roof, Math.max(floor, roof - FALLS));
+        if (over != null && oily(over) && dry(over, storms)) return Fall.DRY;
+        if (over != null && over.kind() == AbyssMap.Kind.RAIN && y > roof - FALLS) return new Fall(oily(over) ? Rain.OIL : Rain.DRIZZLE, roof, Math.max(floor, roof - FALLS));
         return Fall.DRY;
     }
+
+    /** Whether a weeping island weeps oil: about one in four of all the kinds. */
+    public static boolean oily(AbyssMap.Island i) {
+        return i.kind() == AbyssMap.Kind.RAIN && AbyssMap.unit(i.hash(), 90) < 0.3;
+    }
+
+    /** The oil stops for as long as there's a storm over any of its island. */
+    public static boolean dry(AbyssMap.Island i, List<AbyssMap.Storm> storms) {
+        for (AbyssMap.Storm s : storms) if (Math.hypot(s.x() - i.x(), s.z() - i.z()) < s.r() + i.r() && Math.abs(s.y() - i.y()) < 160) return true;
+        return false;
+    }
+
+    /** Far enough out to know of any storm over any island that's overhead here. */
+    private static final double ISLAND = 90;
 
     static List<AbyssMap.Island> islands(AbyssMap map, double x, double y, double z, double wide) {
         return map.islands(AbyssMap.CHESED, x - wide, z - wide, x + wide, z + wide, y - 120, y + 160);
@@ -46,6 +61,6 @@ public final class AbyssWeather {
 
     /** The rain on one virtual position now. */
     public static Rain on(AbyssMap map, double time, double x, double y, double z) {
-        return at(islands(map, x, y, z, 1), map.storms(AbyssMap.CHESED, time, x, y, z, 1), x, y, z).rain;
+        return at(islands(map, x, y, z, 1), map.storms(AbyssMap.CHESED, time, x, y, z, ISLAND), x, y, z).rain;
     }
 }
