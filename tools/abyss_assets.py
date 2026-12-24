@@ -964,6 +964,11 @@ chest('gevurah_forge', pool((4, 6), loot('minecraft:iron_ingot', 6, 4, 12), loot
 chest('gevurah_camp', pool((2, 4), loot('minecraft:bread', 5, 2, 5), loot('minecraft:cooked_porkchop', 4, 1, 4), loot('minecraft:golden_carrot', 2, 1, 4)), pool(1, HEAL[0], loot('minecraft:golden_apple', 3)), pool((1, 3), loot('minecraft:arrow', 5, 6, 16), loot('minecraft:iron_ingot', 4, 2, 6), loot('minecraft:iron_chain', 3, 1, 4)),
       pool(1, {'type': 'minecraft:item', 'name': 'minecraft:potion', 'weight': 3, 'modifier': {'type': 'minecraft:set_potion', 'id': 'minecraft:fire_resistance'}}, FIRE, loot(NS + 'grey_owls_pinion', 2, 1, 2), {**NOTHING, 'weight': 4}))
 chest('gevurah_camp_barrel', pool((1, 3), loot(NS + 'emberwood_planks', 4, 4, 12), loot('minecraft:string', 3, 1, 4), loot('minecraft:coal', 3, 1, 6), loot('minecraft:iron_nugget', 3, 3, 12)))
+for mob, base, drop in (('dioscurus', 'iron_golem', 'gold_ingot'), ('hunter', 'stray', 'arrow'), ('hound', 'wolf', 'bone'), ('shield_bearer', 'iron_golem', 'gold_nugget'), ('spear_bearer', 'skeleton', 'gold_nugget'), ('putto', 'vex', 'gold_nugget'), ('hierophant', 'evoker', 'candle'), ('acolyte', 'skeleton', 'arrow')):
+    names[f'entity.darktorch.{mob}'] = title(mob)
+    names[f'item.darktorch.{mob}_spawn_egg'] = title(mob) + ' Spawn Egg'
+    item(mob + '_spawn_egg', f'minecraft:item/{base}_spawn_egg')
+    write(D / f'loot_table/entities/{mob}.json', {'type': 'minecraft:entity', 'random_sequence': f'{NS}entities/{mob}', 'pools': [pool(1, loot('minecraft:' + drop, 3, 1, 3), {**NOTHING, 'weight': 2}), pool(1, loot('minecraft:gold_nugget', 1, 1, 4), {**NOTHING, 'weight': 1})]})
 # Tiferet's: gold, light to carry, and books. A living city's houses have torches and lanterns in them.
 LIGHTS = [loot('minecraft:torch', 6, 4, 12), loot('minecraft:lantern', 4, 1, 3), loot('minecraft:candle', 3, 1, 4)]
 RICH = [loot('minecraft:gold_ingot', 6, 3, 9), loot('minecraft:gold_nugget', 4, 6, 20), loot('minecraft:golden_carrot', 3, 2, 6), loot('minecraft:diamond', 2, 1, 3), loot('minecraft:emerald', 2, 1, 4)]

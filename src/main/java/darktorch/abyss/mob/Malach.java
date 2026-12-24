@@ -48,7 +48,7 @@ public class Malach extends Monster {
     /** How far through its blow it is, in ticks, or 0. */
     private static final EntityDataAccessor<Integer> BLOW = SynchedEntityData.defineId(Malach.class, EntityDataSerializers.INT);
 
-    public static final int STIR = 60, WIND = 16, SWING = 22, LIT_FOR = 200, WRESTLING = 80;
+    public static final int STIR = 60, WIND = 14, SWING = 22, LIT_FOR = 200, WRESTLING = 80;
     /** How near someone carrying a light has to be, and how bright a block's light has to be. */
     private static final double CARRIED = 12;
     private static final int BRIGHT = 8;
@@ -59,7 +59,10 @@ public class Malach extends Monster {
     /** In a court's trial. It can't be killed there, only put on its knees. */
     private boolean trial;
     /** Client only: how far the stone has gone from it, 0 to 1. */
-    public float warm, warmBefore;
+    public float warm, warmBefore, fast, fastBefore;
+    /** Client only: when it last changed what it was doing. */
+    public int changed;
+    private State was = State.STONE;
 
     public Malach(EntityType<? extends Malach> type, Level level) {
         super(type, level);
@@ -146,14 +149,13 @@ public class Malach extends Monster {
         playSound(SoundEvents.GRINDSTONE_USE, 1.6f, 0.5f);
     }
 
-    /** Steps down to wrestle. It wakes faster than one that's been surprised. */
+    /** Steps down to wrestle. */
     public void wrestle() {
         trial = true;
         // There are four of them, and they aren't trying to kill anybody.
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(WRESTLING);
         setHealth(getMaxHealth());
         to(State.STIRRING);
-        since = STIR / 3;
         playSound(SoundEvents.GRINDSTONE_USE, 1.6f, 0.5f);
     }
 
@@ -184,6 +186,12 @@ public class Malach extends Monster {
         if (level().isClientSide()) {
             warmBefore = warm;
             State s = state();
+            if (s != was) {
+                was = s;
+                changed = tickCount;
+            }
+            fastBefore = fast;
+            fast += Math.clamp((Math.hypot(getX() - xo, getZ() - zo) > 0.07 ? 1 : 0) - fast, -0.12f, 0.12f);
             float to = s == State.STONE ? living() ? 0.3f : 0 : s == State.STIRRING ? 0.7f : 1;
             warm += Math.clamp(to - warm, -0.03f, 0.03f);
             if (s == State.STIRRING && random.nextInt(2) == 0)
