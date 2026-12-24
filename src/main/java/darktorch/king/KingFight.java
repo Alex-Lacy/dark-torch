@@ -143,7 +143,7 @@ public final class KingFight {
         if (e instanceof net.minecraft.world.entity.player.Player p && (p.isCreative() || p.isSpectator())) return;
         if (shock > 0 && e instanceof net.minecraft.world.entity.player.Player && !darktorch.relic.ThunderBand.shields(e))
             e.addEffect(new MobEffectInstance(ChesedStorms.SHOCKED, shock, 0, false, false, true));
-        e.setInvulnerableTime(0);
+        e.damageCooldownTime = 0;
         e.hurtServer(level, level.damageSources().lightningBolt(), damage);
     }
 

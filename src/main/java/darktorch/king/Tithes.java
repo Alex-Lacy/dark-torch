@@ -123,7 +123,7 @@ public final class Tithes {
         level.playSound(null, p.blockPosition(), SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.WEATHER, 2f, 0.6f);
         SMITING.add(p.getUUID());
         try {
-            p.setInvulnerableTime(0);
+            p.damageCooldownTime = 0;
             p.hurtServer(level, level.damageSources().lightningBolt(), 10_000f);
         } finally {
             SMITING.remove(p.getUUID());

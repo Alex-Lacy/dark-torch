@@ -227,13 +227,13 @@ final class KingGameTests {
             ServerPlayer p = c.player(1);
             c.call(p, k -> {
                 for (int i = 0; i < 9; i++) {
-                    k.setInvulnerableTime(0);
+                    k.damageCooldownTime = 0;
                     k.hurtServer(c.level, c.level.damageSources().playerAttack(p), 5);
                 }
                 check(helper, k.points() == 9, "nine blows should light nine points, lit " + k.points());
                 c.helper.runAfterDelay(40, () -> {
                     float hp = k.getHealth();
-                    k.setInvulnerableTime(0);
+                    k.damageCooldownTime = 0;
                     k.hurtServer(c.level, c.level.damageSources().playerAttack(p), 5);
                     check(helper, k.getHealth() == hp, "a blow struck unpaid should do nothing");
                     check(helper, k.heartsTaken(p) == 1 && p.getMaxHealth() == 498, "an unpaid blow should take one heart, max health " + p.getMaxHealth());
@@ -251,15 +251,15 @@ final class KingGameTests {
         Court.at(helper, 4, c -> {
             ServerPlayer p = c.player(3);
             c.call(p, k -> {
-                k.setInvulnerableTime(0);
+                k.damageCooldownTime = 0;
                 k.hurtServer(c.level, c.level.damageSources().playerAttack(p), 5);
                 k.force(3);
                 k.setHealth(2);
-                k.setInvulnerableTime(0);
+                k.damageCooldownTime = 0;
                 k.hurtServer(c.level, c.level.damageSources().playerAttack(p), 40);
                 check(helper, k.isAlive() && k.kneeling(), "the first killing blow should leave him kneeling");
                 check(helper, c.level.getBlockState(c.hall.at(KingOfTithes.BREAD_AT)).is(King.BREAD.get()), "he should set out bread and wine");
-                k.setInvulnerableTime(0);
+                k.damageCooldownTime = 0;
                 k.hurtServer(c.level, c.level.damageSources().playerAttack(p), 40);
                 check(helper, k.isAlive(), "for three seconds nothing should hurt him on his knee");
                 k.eaten(c.level, p);
