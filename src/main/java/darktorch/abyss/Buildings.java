@@ -143,25 +143,25 @@ final class Buildings {
 
     /** A trial court: a sunk ring round a brazen bowl, two rows of seats, and the four angels it belongs to. */
     static void court(CityBuilder c, Frame f, CityPlan.Lot l) {
-        for (int x = -10; x <= 10; x++)
-            for (int z = -10; z <= 10; z++) {
+        for (int x = -14; x <= 14; x++)
+            for (int z = -14; z <= 14; z++) {
                 double d = Math.hypot(x, z), a = Math.atan2(z, x);
-                if (d > 10.4) continue;
-                BlockState s = d < 1.5 ? c.mosaic() : d > 8.5 && d < 9.6 ? block("chiseled_bethel_stone") : d < 9 && Math.abs(Math.sin(a * 3)) < 0.9 / Math.max(1, d) ? c.mosaic() : d < 4.6 && d > 3.5 ? block("polished_bethel_stone") : (x + z & 1) == 0 ? block("bethel_stone") : block("bethel_bricks");
+                if (d > 14.4) continue;
+                BlockState s = d < 1.5 ? c.mosaic() : d > 12.5 && d < 13.6 ? block("chiseled_bethel_stone") : d < 13 && Math.abs(Math.sin(a * 3)) < 0.9 / Math.max(1, d) ? c.mosaic() : d < 4.6 && d > 3.5 || d < 9.1 && d > 8 ? block("polished_bethel_stone") : (x + z & 1) == 0 ? block("bethel_stone") : block("bethel_bricks");
                 f.set(x, 0, z, s);
                 for (int up = 1; up < 7; up++) f.set(x, up, z, AIR);
                 // Low seats at the corners between the angels, leaving a way in on each side.
-                if (d > 9.4 && Math.abs(Math.abs(x) - Math.abs(z)) < 6) f.stairs(x, 1, z, "bethel_brick_stairs", Math.abs(x) > Math.abs(z) ? x > 0 ? E : W : z > 0 ? S : N, false);
+                if (d > 13.4 && Math.abs(Math.abs(x) - Math.abs(z)) < 9) f.stairs(x, 1, z, "bethel_brick_stairs", Math.abs(x) > Math.abs(z) ? x > 0 ? E : W : z > 0 ? S : N, false);
             }
         for (int sx = -1; sx <= 1; sx += 2) for (int sz = -1; sz <= 1; sz += 2) {
-            f.column(sx * 7, sz * 7, 1, 7);
-            f.set(sx * 7, 8, sz * 7, c.lamp());
+            f.column(sx * 10, sz * 10, 1, 7);
+            f.set(sx * 10, 8, sz * 10, c.lamp());
         }
         int[] at = f.at(0, 0);
         double[] w = c.h.out(at[0], at[1]);
         c.b.put((long) w[0], f.y + 1, (long) w[1], block("brazen_bowl"));
         f.set(0, 0, 0, block("chiseled_bethel_stone"));
-        if (c.alive) f.chest(0, 1, -10, S, "tiferet_court");
+        if (c.alive) f.chest(0, 1, -14, S, "tiferet_court");
     }
 
     /** Two rows of arches with a street between them, and stalls under both. */

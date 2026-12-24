@@ -39,7 +39,7 @@ public final class Trials {
     /** How long a lamp stays lit, how long the door stands open, and how long until a court will have you again. */
     private static final int LAMP_FOR = 72000, OPEN_FOR = 1200, LONGEST = 6000;
     private static final long AGAIN = 3L * 24 * 60 * 60 * 1000;
-    private static final double RING = 10;
+    private static final double RING = 14;
     private static final int RING_HIGH = 6;
 
     private static final class Trial {
@@ -106,7 +106,7 @@ public final class Trials {
     static int court(Heart h, BlockPos pos) {
         Vec3 v = Slabs.virtual(Vec3.atCenterOf(pos));
         double[] in = h.in(v.x - 0.5, v.z - 0.5);
-        for (CityPlan.Lot l : CityPlan.of(h).lots) if (l.type() == CityPlan.Type.COURT && Math.hypot(l.u() - in[0], l.v() - in[1]) < 14) return l.number();
+        for (CityPlan.Lot l : CityPlan.of(h).lots) if (l.type() == CityPlan.Type.COURT && Math.hypot(l.u() - in[0], l.v() - in[1]) < 18) return l.number();
         return -1;
     }
 
@@ -133,7 +133,7 @@ public final class Trials {
             say(player, "bowl_done");
             return;
         }
-        List<Malach> angels = new ArrayList<>(level.getEntitiesOfClass(Malach.class, new net.minecraft.world.phys.AABB(bowl).inflate(14, 8, 14), m -> m.court() == court && m.wear() < 2));
+        List<Malach> angels = new ArrayList<>(level.getEntitiesOfClass(Malach.class, new net.minecraft.world.phys.AABB(bowl).inflate(18, 8, 18), m -> m.court() == court && m.wear() < 2));
         if (angels.isEmpty() || Tiferet.isThief(player, h)) {
             say(player, angels.isEmpty() ? "bowl_dead" : "bowl_thief");
             return;
@@ -159,7 +159,7 @@ public final class Trials {
         return null;
     }
 
-    /** How many come at once. The list of angels is also the order they come in. */
+    /** How many come at once, in the order they're listed. The rest keep to their plinths until one of those is on its knees. */
     private static final int AT_ONCE = 2;
 
     static boolean turn(ServerLevel level, Malach m) {
@@ -168,15 +168,9 @@ public final class Trials {
         int before = 0;
         for (Malach a : t.angels) {
             if (a == m) return true;
-            boolean near = a.arms() == CityPlan.Arms.SWORD || a.arms() == CityPlan.Arms.SHIELD || a.arms() == CityPlan.Arms.SPEAR;
-            if (near && !a.beaten() && ++before == AT_ONCE) return false;
+            if (a.arms() != CityPlan.Arms.TRUMPET && !a.beaten() && ++before == AT_ONCE) return false;
         }
         return true;
-    }
-
-    static void struck(ServerLevel level, Malach m) {
-        Trial t = of(level, m);
-        if (t != null && t.angels.remove(m)) t.angels.add(m);
     }
 
     static @Nullable Vec3 middle(ServerLevel level, Malach m) {

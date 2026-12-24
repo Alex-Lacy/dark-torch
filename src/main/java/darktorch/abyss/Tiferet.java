@@ -110,13 +110,9 @@ public final class Tiferet {
         return Trials.wrestler(level, m);
     }
 
-    /** Whether it's a statue's turn to come at someone in its trial, and the end of that turn. */
+    /** Whether it's a statue's turn to come at someone in its trial. */
     public static boolean turn(ServerLevel level, Malach m) {
         return Trials.turn(level, m);
-    }
-
-    public static void struck(ServerLevel level, Malach m) {
-        Trials.struck(level, m);
     }
 
     /** The middle of the court a statue is wrestling in. */

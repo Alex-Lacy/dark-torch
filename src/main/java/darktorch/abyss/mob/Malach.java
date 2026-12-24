@@ -282,10 +282,9 @@ public class Malach extends Monster {
             blow(level, target, d);
             return;
         }
-        // In a court they come two at a time, and the rest go round the edge until one of those has had its turn.
-        if (trial && (arms() == Arms.SWORD || arms() == Arms.SHIELD || arms() == Arms.SPEAR) && !Tiferet.turn(level, this)) {
-            double a = Math.atan2(home.z - middle().z, home.x - middle().x) + since * 0.012;
-            glide(middle().add(Math.cos(a) * 7.4, 0.8, Math.sin(a) * 7.4), 0.3);
+        // In a court they come two at a time, and the rest watch from their plinths until one of those is beaten.
+        if (trial && arms() != Arms.TRUMPET && !Tiferet.turn(level, this)) {
+            hold();
             return;
         }
         switch (arms()) {
@@ -300,7 +299,7 @@ public class Malach extends Monster {
                 // Lets nobody stand next to it: it goes round the court to the far side of them.
                 Vec3 m = middle();
                 double away = Math.atan2(m.z - target.getZ(), m.x - target.getX()), at = Math.atan2(getZ() - m.z, getX() - m.x), turn = Math.toRadians(net.minecraft.util.Mth.wrapDegrees(Math.toDegrees(away - at)));
-                if (trial && d < 5.5) glide(m.add(Math.cos(at + Math.clamp(turn, -0.9, 0.9)) * 7.4, 0.6, Math.sin(at + Math.clamp(turn, -0.9, 0.9)) * 7.4), 0.27);
+                if (trial && d < 5.5) glide(m.add(Math.cos(at + Math.clamp(turn, -0.9, 0.9)) * 10.4, 0.6, Math.sin(at + Math.clamp(turn, -0.9, 0.9)) * 10.4), 0.27);
                 else if (trial) setDeltaMovement(getDeltaMovement().scale(0.8));
                 else hold();
                 shoot(level, target, false, 38);
@@ -393,7 +392,6 @@ public class Malach extends Monster {
         if (k > SWING + 12) {
             entityData.set(BLOW, 0);
             rest = living() ? 18 : 30;
-            if (trial) Tiferet.struck(level, this);
         } else entityData.set(BLOW, k);
     }
 

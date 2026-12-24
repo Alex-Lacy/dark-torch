@@ -75,7 +75,7 @@ public final class CityPlan {
         int top = h.tiers() - 1;
         // The three courts first, in three different quarters, so there's always room for them.
         double[] quarter = unit(h.hash(), 200) < 0.5 ? new double[] {30, 210, 330} : new double[] {150, 330, 210};
-        for (int n = 0; n < 3; n++) place(Type.COURT, 10, 10, quarter[n], n == 1 && top > 1 ? 1 : 0, n);
+        for (int n = 0; n < 3; n++) place(Type.COURT, 14, 14, quarter[n], n == 1 && top > 1 ? 1 : 0, n);
         Type mark = new Type[] {Type.WHEEL, Type.LIGHTHOUSE, Type.HAND, Type.SHIP}[(int) (unit(h.hash(), 201) * 4)];
         place(mark, mark == Type.SHIP ? 6 : 8, mark == Type.SHIP ? 13 : 8, range(h.hash(), 202, 0, 360), 0, 0);
         place(Type.TREASURY, 6, 7, range(h.hash(), 203, 0, 360), top > 1 ? 1 : 0, 0);
@@ -201,9 +201,9 @@ public final class CityPlan {
             case COURT -> {
                 // Each court has angels of its own: swords; shields with spears; bows, and one trumpet to rouse them.
                 Arms one = l.number == 0 ? Arms.SWORD : l.number == 1 ? Arms.SHIELD : Arms.BOW, two = l.number == 0 ? Arms.SWORD : l.number == 1 ? Arms.SPEAR : Arms.BOW;
-                across(l, -7, 0, 7, 0, one, two, l.number, 0);
-                if (l.number == 2) across(l, 0, -7, 0, 7, Arms.TRUMPET, Arms.SWORD, l.number, 1);
-                else across(l, 0, -7, 0, 7, one, two, l.number, 1);
+                across(l, -11, 0, 11, 0, one, two, l.number, 0);
+                if (l.number == 2) across(l, 0, -11, 0, 11, Arms.TRUMPET, Arms.SWORD, l.number, 1);
+                else across(l, 0, -11, 0, 11, one, two, l.number, 1);
             }
             case GARDEN -> {
                 across(l, -6, -3, -6, 3, Arms.SWORD, Arms.SWORD, -1, 0);
