@@ -17,11 +17,6 @@ def png(im):
     return out.getvalue()
 
 
-# Binah's: black and waterlogged. The burial cloth over it is the only pale thing.
-BLACK = [(9, 10, 13), (22, 25, 30), (38, 43, 50), (58, 65, 73), (92, 101, 108)]
-CLOTH = [(44, 45, 45), (68, 68, 65), (94, 93, 87), (124, 122, 114)]
-SHROUDED = {'zombie': 'zombie/zombie', 'drowned': 'zombie/drowned', 'skeleton': 'skeleton/skeleton'}
-
 # Chesed's: drained to a cold blue-grey and soaked through, with water still running off them.
 DROWNED = [(24, 32, 46), (48, 62, 82), (78, 96, 118), (116, 137, 158), (172, 192, 208)]
 RAINED = {'rain_zombie': 'zombie/zombie', 'rain_zombie_baby': 'zombie/zombie_baby', 'rain_skeleton': 'skeleton/skeleton', 'rain_stray': 'skeleton/stray', 'rain_spider': 'spider/spider', 'rain_creeper': 'creeper/creeper'}
@@ -66,27 +61,6 @@ def soaked(skin, seed):
     return out
 
 
-def wrapped(skin, seed):
-    """Winds burial cloth round a skin in uneven bands, leaving gaps, a torn edge and the eyes."""
-    r, out = random.Random(seed), skin.copy()
-    y = 0
-    while y < skin.height:
-        band, gap, dark = r.choice((2, 3, 3, 4)), r.choice((0, 0, 1, 1, 3)), r.randrange(3)
-        for x in range(skin.width):
-            lean = (x // 6 + y) % 2
-            for d in range(band):
-                yy = y + d + lean
-                if yy >= skin.height or skin.getpixel((x, yy))[3] < 200 or r.random() < 0.06:
-                    continue
-                # the face stays bare, so that it still looks at you
-                if 8 <= x < 16 and 11 <= yy < 14:
-                    continue
-                shade = 3 - dark if d == 0 else 1 if d == band - 1 else 2
-                out.putpixel((x, yy), CLOTH[max(0, min(3, shade - (r.random() < 0.18)))] + (255,))
-        y += band + gap
-    return out
-
-
 def grey(px, seed, RAMP=RAMP):
     """Vanilla's shading kept, its colour gone; stretched to the ramp so dark mobs still show their shapes."""
     out = Image.new('RGBA', px.size)
@@ -117,16 +91,6 @@ def build(b, src):
                 if skin.getpixel((x, y))[3] > 200 and r.random() < 0.028:
                     specks.putpixel((x, y), r.choice([(255, 255, 255, 255), (196, 214, 238, 255), (143, 166, 200, 230)]))
         b.write(f'assets/{NS}/textures/entity/chokmah/{name}_specks.png', png(specks))
-    for name, path in SHROUDED.items():
-        raw = src.read(f'assets/minecraft/textures/entity/{path}.png')
-        if raw is None:
-            raise SystemExit(f'missing vanilla skin {path}')
-        b.write(f'assets/{NS}/textures/entity/binah/shrouded_{name}.png', png(wrapped(grey(Image.open(io.BytesIO(raw)).convert('RGBA'), name, BLACK), zlib.crc32(name.encode()))))
-    # The Shroud is a phantom that's all cloth.
-    raw = src.read('assets/minecraft/textures/entity/phantom/phantom.png')
-    if raw is None:
-        raise SystemExit('missing vanilla skin phantom/phantom')
-    b.write(f'assets/{NS}/textures/entity/binah/shroud.png', png(grey(Image.open(io.BytesIO(raw)).convert('RGBA'), 'shroud', [(30, 30, 30)] + CLOTH)))
     for name, path in RAINED.items():
         raw = src.read(f'assets/minecraft/textures/entity/{path}.png')
         if raw is None:
