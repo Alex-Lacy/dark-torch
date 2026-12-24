@@ -1,6 +1,5 @@
 package darktorch.abyss;
 
-import darktorch.ModConfigs;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
@@ -25,9 +24,8 @@ public final class AbyssLight {
 
     public static void setClient(long abyssSeed) {
         AbyssMap now = client;
-        boolean close = ModConfigs.CLOSE_ISLANDS.getAsBoolean();
-        if (now != null && now.seed() == abyssSeed && now.close == close) return;
-        client = new AbyssMap(abyssSeed, close);
+        if (now != null && now.seed() == abyssSeed) return;
+        client = new AbyssMap(abyssSeed);
         SOURCES.clear();
     }
 
@@ -40,7 +38,7 @@ public final class AbyssLight {
         if (level.dimension() != Abyss.LEVEL) return null;
         if (!(level instanceof ServerLevel s)) return client;
         ServerMap known = server;
-        if (known == null || known.level != s) server = known = new ServerMap(s, new AbyssMap(AbyssMap.abyssSeed(s.getSeed()), ModConfigs.CLOSE_ISLANDS.getAsBoolean()));
+        if (known == null || known.level != s) server = known = new ServerMap(s, new AbyssMap(AbyssMap.abyssSeed(s.getSeed())));
         return known.map;
     }
 

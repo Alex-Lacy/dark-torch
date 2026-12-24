@@ -213,7 +213,16 @@ final class AbyssSites {
         else s.b.put(s.wx(0, 1), s.y + 1, s.wz(0, 1), block("doubt_chest").setValue(net.minecraft.world.level.block.ChestBlock.FACING, s.face(S)), "minecraft:chest", t -> {});
     }
 
+    /** Our blocks by name. Building asks for them thousands of times a chunk. */
+    private static final java.util.concurrent.ConcurrentHashMap<String, BlockState> BLOCKS = new java.util.concurrent.ConcurrentHashMap<>();
+
     static BlockState block(String id) {
+        BlockState known = BLOCKS.get(id);
+        if (known == null) BLOCKS.put(id, known = find(id));
+        return known;
+    }
+
+    private static BlockState find(String id) {
         return BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath("darktorch", id)).defaultBlockState();
     }
 
@@ -653,17 +662,9 @@ final class AbyssSites {
      * stand, lean, lie or stick up broken. Between them everything smaller grows as thick as grass, with ways to walk winding through it.
      */
     private static void blades(Site s) {
-        List<double[]> stood = new ArrayList<>();
-        for (int k = 0, n = 2 + (int) (AbyssMap.unit(s.i.hash(), 60) * 2); k < n; k++) {
-            double a = (k + 0.6 * s.roll(k, 0, 60)) / n * Math.PI * 2, d = s.i.r() * (0.2 + 0.4 * s.roll(k, 1, 60));
-            greatSword(s, stood, k, 1, s.x + 0.5 + Math.cos(a) * d, s.z + 0.5 + Math.sin(a) * d, 17 + 8 * s.roll(k, 2, 60));
-        }
-        // Then the rest, the big ones first, each where there's room for it.
-        for (int pass = 0; pass < 3; pass++)
-            for (int k = 0, n = (int) (s.i.r() * s.i.r() * (pass == 0 ? 0.012 : pass == 1 ? 0.05 : 0.14)); k < n; k++) {
-                double a = s.roll(k, pass, 61) * Math.PI * 2, d = s.i.r() * 1.2 * Math.sqrt(s.roll(k, pass, 62)), size = s.roll(k, pass, 64);
-                greatSword(s, stood, k, 10 + pass, s.x + 0.5 + Math.cos(a) * d, s.z + 0.5 + Math.sin(a) * d, pass == 0 ? 10 + 6 * size : pass == 1 ? 5 + 5 * size : 2.4 + 2.6 * size);
-            }
+        for (Stood o : stood(s)) greatSword(s, o.a, o.c, o.x, o.z, o.shows);
+        net.minecraft.world.level.block.Block brimstone = block("brimstone").getBlock();
+        BlockState grass = block("swordgrass");
         for (long x = s.b.vx; x < s.b.vx + 16; x++)
             for (long z = s.b.vz; z < s.b.vz + 16; z++) {
                 int[] g = AbyssMap.column(s.i, x + 0.5, z + 0.5);
@@ -671,22 +672,52 @@ final class AbyssSites {
                 double way = Math.abs(AbyssMap.noise(s.i.hash() + 63, x / 13.0, z / 13.0) - 0.5), thick = AbyssMap.noise(s.i.hash() + 64, x / 6.0, z / 6.0), roll = s.roll((int) (x - s.x), (int) (z - s.z), 65), tall = s.roll((int) (x - s.x), (int) (z - s.z), 66);
                 if (way < 0.035 || roll > 0.14 + 0.8 * thick || !s.b.get(x, g[0] + 1, z).isAir()) continue;
                 BlockState ground = s.b.get(x, g[0], z);
-                if (ground.isAir() || !ground.getFluidState().isEmpty() || ground.is(block("brimstone").getBlock())) continue;
+                if (ground.isAir() || !ground.getFluidState().isEmpty() || ground.is(brimstone)) continue;
                 // Low at the sides of a path, and tallest in the thick of it.
                 double most = Math.min(1, (way - 0.035) * 14 + 0.3);
-                s.b.put(x, g[0] + 1, z, block("swordgrass").setValue(SwordgrassBlock.SIZE, tall < 0.34 || most < 0.4 ? 1 : tall < 0.64 || most < 0.6 ? 2 : tall < 0.86 || most < 0.8 ? 3 : 4));
+                s.b.put(x, g[0] + 1, z, grass.setValue(SwordgrassBlock.SIZE, tall < 0.34 || most < 0.4 ? 1 : tall < 0.64 || most < 0.6 ? 2 : tall < 0.86 || most < 0.8 ? 3 : 4));
             }
     }
 
-    /** One of the giants' at x, z, showing about this much steel, if there's room for it. What it is and how it stands come from its two numbers. */
-    private static void greatSword(Site s, List<double[]> stood, int a, int c, double x, double z, double shows) {
+    /** Where one of an island's great swords stands, how much of it shows, how much room it takes, and its two numbers. */
+    private record Stood(int a, int c, double x, double z, double shows, double room) {}
+
+    /** The swords of islands lately built on: every chunk of an island needs the lot, and finding room for hundreds is slow. */
+    private static final com.google.common.cache.Cache<Island, List<Stood>> STOOD = com.google.common.cache.CacheBuilder.newBuilder().maximumSize(1000).expireAfterAccess(java.time.Duration.ofMinutes(1)).build();
+
+    private static List<Stood> stood(Site s) {
+        List<Stood> known = STOOD.getIfPresent(s.i);
+        if (known == null) STOOD.put(s.i, known = stand(s, s.i));
+        return known;
+    }
+
+    private static List<Stood> stand(Site s, Island i) {
+        List<Stood> out = new ArrayList<>();
+        for (int k = 0, n = 2 + (int) (AbyssMap.unit(i.hash(), 60) * 2); k < n; k++) {
+            double a = (k + 0.6 * s.roll(k, 0, 60)) / n * Math.PI * 2, d = i.r() * (0.2 + 0.4 * s.roll(k, 1, 60));
+            stand(out, i, k, 1, s.x + 0.5 + Math.cos(a) * d, s.z + 0.5 + Math.sin(a) * d, 17 + 8 * s.roll(k, 2, 60));
+        }
+        // Then the rest, the big ones first, each where there's room for it.
+        for (int pass = 0; pass < 3; pass++)
+            for (int k = 0, n = (int) (i.r() * i.r() * (pass == 0 ? 0.012 : pass == 1 ? 0.05 : 0.14)); k < n; k++) {
+                double a = s.roll(k, pass, 61) * Math.PI * 2, d = i.r() * 1.2 * Math.sqrt(s.roll(k, pass, 62)), size = s.roll(k, pass, 64);
+                stand(out, i, k, 10 + pass, s.x + 0.5 + Math.cos(a) * d, s.z + 0.5 + Math.sin(a) * d, pass == 0 ? 10 + 6 * size : pass == 1 ? 5 + 5 * size : 2.4 + 2.6 * size);
+            }
+        return out;
+    }
+
+    private static void stand(List<Stood> stood, Island i, int a, int c, double x, double z, double shows) {
         double room = 1.1 + shows * 0.16;
-        for (double[] o : stood) if (Math.hypot(o[0] - x, o[1] - z) < room + o[2]) return;
-        int[] foot = AbyssMap.column(s.i, x, z);
-        if (foot == null || foot[1] > foot[0] - 2) return;
-        stood.add(new double[] {x, z, room});
+        for (Stood o : stood) if ((o.x - x) * (o.x - x) + (o.z - z) * (o.z - z) < (room + o.room) * (room + o.room)) return;
+        int[] foot = AbyssMap.column(i, x, z);
+        if (foot != null && foot[1] <= foot[0] - 2) stood.add(new Stood(a, c, x, z, shows, room));
+    }
+
+    /** One of the giants' at x, z, showing about this much steel. What it is and how it stands come from its two numbers. */
+    private static void greatSword(Site s, int a, int c, double x, double z, double shows) {
         double reach = shows * 1.4 + 4;
         if (x < s.b.vx - reach || x > s.b.vx + 16 + reach || z < s.b.vz - reach || z > s.b.vz + 16 + reach) return;
+        int[] foot = AbyssMap.column(s.i, x, z);
         long rx = (long) Math.floor(x), rz = (long) Math.floor(z);
         double how = shows > 16 ? 0 : s.roll(a, c, 70), pick = s.roll(a, c, 71), lean = (shows > 16 ? 0.08 : 0.42) * s.roll(a, c, 72) + (shows > 16 ? 0.04 : 0), to = s.roll(a, c, 73) * Math.PI * 2, turn = s.roll(a, c, 74) * Math.PI * 2, old = s.roll(a, c, 75);
         GreatSword.Style style = pick < 0.28 ? GreatSword.Style.LONG : pick < 0.46 ? GreatSword.Style.BROAD : pick < 0.6 ? GreatSword.Style.FLAME : pick < 0.72 ? GreatSword.Style.FALCHION : pick < 0.82 ? GreatSword.Style.SAW : pick < 0.91 ? GreatSword.Style.NEEDLE : GreatSword.Style.LEAF;

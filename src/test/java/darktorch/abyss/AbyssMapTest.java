@@ -11,7 +11,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class AbyssMapTest {
-    private static final AbyssMap MAP = new AbyssMap(AbyssMap.abyssSeed(1)), CLOSE = new AbyssMap(AbyssMap.abyssSeed(1), true);
+    private static final AbyssMap MAP = new AbyssMap(AbyssMap.abyssSeed(1));
 
     private static List<AbyssMap.Island> all(AbyssMap map, int slab, int reach) {
         return map.islands(slab, -reach, -reach, reach, reach, Slabs.MIN_Y, Slabs.MAX_Y);
@@ -28,20 +28,20 @@ class AbyssMapTest {
     /** Each chunk asks only for the islands near it: none may be missing there that a wider look finds. */
     @Test
     void everyChunkSeesEveryIslandThatReachesIt() {
-        for (AbyssMap map : new AbyssMap[] {MAP, CLOSE}) for (int slab = 0; slab < AbyssMap.FLOORS; slab++)
-            for (AbyssMap.Island i : all(map, slab, 200)) {
+        for (int slab = 0; slab < AbyssMap.FLOORS; slab++)
+            for (AbyssMap.Island i : all(MAP, slab, 200)) {
                 double r = i.r();
                 for (double[] at : new double[][] {{i.x() - r, i.z()}, {i.x() + r, i.z()}, {i.x(), i.z() - r}, {i.x(), i.z() + r}}) {
                     double x = Math.floor(at[0] / 16) * 16, z = Math.floor(at[1] / 16) * 16;
-                    assertTrue(map.islands(slab, x, z, x + 15, z + 15, Slabs.MIN_Y, Slabs.MAX_Y).contains(i), "chunk " + x + ", " + z + " doesn't know of " + i);
+                    assertTrue(MAP.islands(slab, x, z, x + 15, z + 15, Slabs.MIN_Y, Slabs.MAX_Y).contains(i), "chunk " + x + ", " + z + " doesn't know of " + i);
                 }
             }
     }
 
     @Test
     void landStaysClearOfTheVeils() {
-        for (AbyssMap map : new AbyssMap[] {MAP, CLOSE}) for (int slab = 0; slab < AbyssMap.FLOORS; slab++)
-            for (AbyssMap.Island i : all(map, slab, 600)) {
+        for (int slab = 0; slab < AbyssMap.FLOORS; slab++)
+            for (AbyssMap.Island i : all(MAP, slab, 600)) {
                 assertTrue(i.y() <= Slabs.LAND_MAX_Y, "too high: " + i);
                 assertTrue(i.y() - i.thick() >= Slabs.landMinY(slab) - 40, "too low: " + i);
             }
@@ -55,14 +55,51 @@ class AbyssMapTest {
         for (AbyssMap.Kind k : AbyssMap.Kind.values()) if (k != AbyssMap.Kind.ARRIVAL) assertTrue(found.getOrDefault(k, 0) >= 3, k + ": " + found.get(k));
     }
 
-    /** The closer rows: more to land on, and less of it plain. */
+    /**
+     * AL's rule: whoever steps off an island meets land within about 100 blocks, wherever they step off. Half of all falls are far shorter,
+     * and what is over 128, the widest gap the design allows, is a crack in a broken island or the clear air round a star or a Heart.
+     */
     @Test
-    void closeIslandsAreMoreAndLessPlain() {
-        for (int slab : new int[] {AbyssMap.KETER, AbyssMap.CHOKMAH, AbyssMap.BINAH, AbyssMap.CHESED, AbyssMap.GEVURAH, AbyssMap.TIFERET}) {
-            double more = (double) all(CLOSE, slab, 700).size() / all(MAP, slab, 700).size();
-            assertTrue(more > 1.35 && more < 1.9, slab + ": " + more);
+    void noFallIsLong() {
+        for (int slab = 0; slab < AbyssMap.FLOORS; slab++) {
+            if (slab == AbyssMap.DAAT) continue;
+            List<AbyssMap.Island> land = MAP.islands(slab, 900, 900, 1300, 1300, Slabs.MIN_Y, Slabs.MAX_Y);
+            List<Integer> falls = new java.util.ArrayList<>();
+            int bottom = Slabs.landMinY(slab) + 150;
+            for (AbyssMap.Island from : land) {
+                if (from.y() < bottom) continue;
+                for (int turn = 0; turn < 12; turn++) {
+                    // Walk out from the middle until the ground ends.
+                    double dx = Math.cos(turn * Math.PI / 6), dz = Math.sin(turn * Math.PI / 6), x = from.x(), z = from.z();
+                    int y = (int) from.y();
+                    for (double d = 0; d < from.r() * 1.3 + 2; d++) {
+                        int[] at = AbyssMap.column(from, from.x() + dx * d, from.z() + dz * d);
+                        if (at != null) y = at[0];
+                        x = from.x() + dx * d;
+                        z = from.z() + dz * d;
+                    }
+                    if (x < 900 || x > 1300 || z < 900 || z > 1300) continue;
+                    int next = slab == AbyssMap.BINAH ? AbyssMap.SEA_Y : Slabs.landMinY(slab);
+                    for (AbyssMap.Island i : land) {
+                        int[] at = AbyssMap.column(i, x, z);
+                        if (at != null && at[0] < y) next = Math.max(next, at[0]);
+                    }
+                    falls.add(y - next);
+                }
+            }
+            falls.sort(null);
+            int n = falls.size();
+            assertTrue(n > 1000, slab + ": only " + n + " falls");
+            assertTrue(falls.get(n / 2) <= 60, slab + ": half the falls are over " + falls.get(n / 2));
+            assertTrue(falls.get(n * 88 / 100) <= 100, slab + ": one fall in eight is over " + falls.get(n * 88 / 100));
+            assertTrue(falls.get(n * 96 / 100) <= 128, slab + ": one fall in twenty-five is over " + falls.get(n * 96 / 100));
         }
-        for (int slab : new int[] {AbyssMap.BINAH, AbyssMap.CHESED, AbyssMap.GEVURAH}) assertTrue(plain(CLOSE, slab) < plain(MAP, slab) * 0.75, slab + ": " + plain(CLOSE, slab) + " and was " + plain(MAP, slab));
+    }
+
+    /** Regions of like islands leave less plain ground than there would be without them. */
+    @Test
+    void mostIslandsHaveSomethingOfTheirOwn() {
+        for (int slab : new int[] {AbyssMap.BINAH, AbyssMap.CHESED, AbyssMap.GEVURAH}) assertTrue(plain(MAP, slab) < 0.62, slab + ": " + plain(MAP, slab));
     }
 
     private static double plain(AbyssMap map, int slab) {
@@ -193,7 +230,10 @@ class AbyssMapTest {
             weeping++;
             if (!AbyssWeather.oily(i)) continue;
             oily++;
-            double y = i.y() - 60;
+            // Just under it, before there's any other land in the way.
+            int[] at = AbyssMap.column(i, i.x(), i.z());
+            if (at == null) continue;
+            double y = at[1] - 2;
             for (double time = 0; time < 40000; time += 4000) {
                 boolean storm = AbyssWeather.dry(i, MAP.storms(AbyssMap.CHESED, time, i.x(), y, i.z(), 90));
                 AbyssWeather.Rain rain = AbyssWeather.on(MAP, time, i.x(), y, i.z());
