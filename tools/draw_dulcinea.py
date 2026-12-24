@@ -50,39 +50,42 @@ BOXES = [
     ('grain4', 'grain', 198, 28, 1, 1, 1),
     ('grain5', 'grain', 202, 28, 1, 1, 1),
     ('grain6', 'grain', 206, 28, 1, 1, 1),
-    ('lady', 'moon', 210, 28, 10, 9, 7),
-    ('lady', 'gown', 0, 44, 12, 8, 9),
-    ('lady', 'border', 42, 44, 14, 3, 10),
-    ('lady', 'panel', 90, 44, 6, 17, 1),
-    ('bodice', 'moon', 104, 44, 9, 13, 6),
-    ('bodice', 'gold', 134, 44, 10, 2, 7),
-    ('veil', 'white', 168, 44, 8, 9, 8),
-    ('veil', 'gold', 200, 44, 9, 2, 7),
-    ('mantle', 'mist', 232, 44, 10, 22, 2),
-    ('ray0', 'gold', 0, 68, 1, 4, 1),
-    ('ray1', 'gold', 4, 68, 1, 2, 1),
-    ('ray2', 'gold', 8, 68, 1, 3, 1),
-    ('ray3', 'gold', 12, 68, 1, 2, 1),
-    ('ray4', 'gold', 16, 68, 1, 4, 1),
-    ('ray5', 'gold', 20, 68, 1, 2, 1),
-    ('ray6', 'gold', 24, 68, 1, 3, 1),
-    ('ray7', 'gold', 28, 68, 1, 2, 1),
-    ('ray8', 'gold', 32, 68, 1, 4, 1),
-    ('ray9', 'gold', 36, 68, 1, 2, 1),
-    ('ray10', 'gold', 40, 68, 1, 3, 1),
-    ('ray11', 'gold', 44, 68, 1, 2, 1),
-    ('ray12', 'gold', 48, 68, 1, 4, 1),
-    ('ray13', 'gold', 52, 68, 1, 2, 1),
-    ('ray14', 'gold', 56, 68, 1, 3, 1),
-    ('ray15', 'gold', 60, 68, 1, 2, 1),
-    ('armL', 'moon', 64, 68, 3, 9, 4),
-    ('armL', 'gold', 78, 68, 4, 2, 5),
-    ('palmL', 'white', 96, 68, 2, 3, 10),
-    ('silkL', 'mist', 120, 68, 2, 16, 1),
-    ('armR', 'moon', 126, 68, 3, 9, 4),
-    ('armR', 'gold', 140, 68, 4, 2, 5),
-    ('palmR', 'white', 158, 68, 2, 3, 10),
-    ('silkR', 'mist', 182, 68, 2, 16, 1),
+    ('lady', 'fold', 0, 42, 8, 14, 6),
+    ('lady', 'sash', 28, 42, 9, 2, 7),
+    ('stepL', 'shoe', 60, 42, 3, 4, 6),
+    ('pleatL', 'fold', 78, 42, 3, 14, 7),
+    ('stepR', 'shoe', 98, 42, 3, 4, 6),
+    ('pleatR', 'fold', 116, 42, 3, 14, 7),
+    ('bib', 'sprig', 136, 42, 6, 13, 1),
+    ('bodice', 'stays', 150, 42, 7, 11, 5),
+    ('bodice', 'shine', 174, 42, 4, 3, 3),
+    ('brow', 'dawn', 188, 42, 7, 7, 7),
+    ('brow', 'wrap', 216, 42, 8, 2, 7),
+    ('brow', 'wrap', 0, 63, 9, 3, 6),
+    ('tie', 'honey', 30, 63, 3, 2, 2),
+    ('ribbon', 'stream', 40, 63, 3, 7, 1),
+    ('fringe', 'stream', 48, 63, 2, 8, 1),
+    ('end', 'stream', 54, 63, 2, 8, 1),
+    ('braid', 'plaitLight', 60, 63, 2, 11, 2),
+    ('puffL', 'cloud', 68, 63, 4, 5, 4),
+    ('puffL', 'cuff', 84, 63, 5, 2, 5),
+    ('puffL', 'shine', 104, 63, 3, 4, 3),
+    ('gripL', 'shine', 116, 63, 2, 2, 10),
+    ('puffR', 'cloud', 140, 63, 4, 5, 4),
+    ('puffR', 'cuff', 156, 63, 5, 2, 5),
+    ('puffR', 'shine', 176, 63, 3, 4, 3),
+    ('gripR', 'shine', 188, 63, 2, 2, 10),
+    ('basket', 'lace', 212, 63, 8, 1, 8),
+    ('basket', 'wicker', 0, 76, 10, 3, 1),
+    ('basket', 'wicker', 22, 76, 10, 3, 1),
+    ('basket', 'wicker', 44, 76, 1, 3, 8),
+    ('basket', 'wicker', 62, 76, 1, 3, 8),
+    ('seed0', 'spark', 80, 76, 1, 1, 1),
+    ('seed1', 'spark', 84, 76, 1, 1, 1),
+    ('seed2', 'spark', 88, 76, 1, 1, 1),
+    ('seed3', 'spark', 92, 76, 1, 1, 1),
+    ('seed4', 'spark', 96, 76, 1, 1, 1),
+    ('seed5', 'spark', 100, 76, 1, 1, 1),
 ]
 
 skin = Image.new("RGBA", (256, 128))
@@ -101,11 +104,72 @@ RAMPS = {
     'rim': '5a2c18 8b4a22 bb7538 e8ab5b',
     'mesh': '844c21 b87833 e0a440 ffd471',
     'grain': 'ab6d2e e3a334 ffd77a fff2b4',
-    'moon': 'add7da cde9e8 e9faf6 fffff7',
-    'gold': 'e5ad54 fbd073 ffe89c fff6ce',
-    'white': 'fffef0 fffff9 ffffff ffffff',
-    'mist': '84babf b1dade d6eeec e5fbff',
 }
+
+# Cool shadows keep the folds visible even at full brightness.
+ICE = '477981 91c7ca c3ece7 e8fff9 fffff4'.split()
+SUN = 'ac602d e59c43 ffd875 fff2b0 fffff4'.split()
+
+
+def light_pixel(mat, side, x, y, w, h):
+    edge = min(x, w-1-x)
+    palette = ICE
+    tone = 4
+    if mat == 'fold':
+        tone = [0, 3, 4, 2][edge % 4]
+        if y >= h-3:
+            tone = 4 if y == h-2 else 1
+        elif y > 5 and rng.randrange(9) == 0:
+            tone = 4
+    elif mat == 'sprig':
+        tone = 2 if edge == 0 else 4
+        if y == 11 or (y == 9 and x % 2) or (2 <= y <= 7 and edge == 1 + y % 2):
+            palette, tone = SUN, 1 if y == 11 else 2
+    elif mat == 'stays':
+        tone = [1, 2, 1, 3][edge]
+        if side == 'front':
+            if y + edge < 5 and edge >= y:
+                tone = 4
+            elif edge == 2 and y % 2:
+                palette, tone = SUN, 2
+    elif mat == 'dawn':
+        if side == 'front':
+            tone = 3 if edge == 0 and y >= 4 else 4
+            if y < [4, 2, 1, 2, 1, 1, 3][x]:
+                palette, tone = SUN, 2 + y % 2
+        else:
+            palette, tone = SUN, 2 if side == 'back' else 3
+    elif mat in ('wrap', 'stream', 'sash', 'cuff'):
+        palette = SUN
+        tone = 2 if y == 0 else 1
+        if y == 1 and x % 3 == 1:
+            tone = 4
+        if mat == 'stream':
+            if w <= 2 and h == 8 and y >= h-3 and (x + y) % 3 == 0:
+                return None
+            tone = min(4, 1 + edge + y // 3)
+    elif mat == 'plaitLight':
+        palette, tone = SUN, 1 + (x + y // 2) % 2
+        if y == 8:
+            palette, tone = ICE, 1
+    elif mat == 'shoe':
+        tone = 0 if y == h-1 else 2
+        if side == 'top' or y == 1:
+            palette, tone = SUN, 2
+    elif mat == 'cloud':
+        tone = 4 if y < 2 or edge else 2
+    elif mat == 'shine':
+        tone = 3 if side == 'bottom' or y > 1 else 4
+    elif mat == 'wicker':
+        palette = SUN
+        tone = 1 if x % 4 == 0 else [4, 2, 1][y % 3]
+    elif mat == 'lace':
+        if side in ('top', 'bottom') and x % 2 and y % 2:
+            return None
+        palette, tone = SUN, 3
+    elif mat in ('honey', 'spark'):
+        palette, tone = SUN, 4 if side == 'top' else 2 + (side == 'front')
+    return tuple(bytes.fromhex(palette[tone]))
 
 
 def pixel(mat, side, x, y, w, h):
@@ -127,7 +191,7 @@ def pixel(mat, side, x, y, w, h):
             colors = {'H': '382220', 'h': '55302a', 's': 'df905e',
                       't': 'bd6847', 'b': '613226', 'B': '2b2121',
                       'w': 'ffefd6', 'm': '863e30', 'f': 'b55338'}
-            return tuple(bytes.fromhex(colors[mark])), False
+            return tuple(bytes.fromhex(colors[mark]))
         mat = 'skin' if side in ('left', 'right') and y >= 4 and edge < 2 else 'hair'
     elif mat in ('scarf', 'roll'):
         if y == 1 and x % 3 == 1:
@@ -139,24 +203,24 @@ def pixel(mat, side, x, y, w, h):
             mat = 'linen' if y < 2 else 'leather'
         if edge == 2 and y % 2:
             mat = 'grain'
-    elif mat in ('skirt', 'hem', 'apron', 'gown', 'panel', 'border'):
+    elif mat in ('skirt', 'hem', 'apron'):
         tone = [1, 2, 3, 2][edge % 4]
         if mat == 'apron':
             mat = 'red' if y == 8 or (y == 6 and x % 2) else 'linen'
         elif mat == 'hem':
             mat = 'red' if y in (3, 4) else 'skirt'
-        elif mat != 'skirt':
-            mat = 'gold' if mat == 'border' or (mat == 'panel' and edge == 0) else 'moon'
     elif mat == 'band':
         mat = 'red'
     elif mat == 'rim':
         tone = 1 if x % 4 == 0 else [3, 2, 1][y % 3]
-    elif mat == 'mist':
-        tone = min(3, edge + (y % 6 == 1))
     color = RAMPS[mat].split()[max(0, min(3, tone))]
-    return tuple(bytes.fromhex(color)), mat in ('moon', 'gold', 'white', 'mist')
+    return tuple(bytes.fromhex(color))
 
+lit = False
 for part, material, u, v, w, h, d in BOXES:
+    if part == "lady":
+        lit = True
+    paint = light_pixel if lit else pixel
     for side, left, top, width, height in [
         ("top", d, 0, w, d), ("bottom", d+w, 0, w, d),
         ("right", 0, d, d, h), ("front", d, d, w, h),
@@ -164,7 +228,9 @@ for part, material, u, v, w, h, d in BOXES:
     ]:
         for y in range(height):
             for x in range(width):
-                color, lit = pixel(material, side, x, y, width, height)
+                color = paint(material, side, x, y, width, height)
+                if color is None:
+                    continue
                 point = u+left+x, v+top+y
                 skin.putpixel(point, color)
                 if lit:
