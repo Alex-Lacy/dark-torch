@@ -65,6 +65,31 @@ final class GraveWardenGameTests {
         add(event, env, "fights_by_itself", 2000, GraveWardenGameTests::fightsByItself);
         add(event, env, "remembers", 1200, GraveWardenGameTests::remembers);
         add(event, env, "ends_cleanly", 1200, GraveWardenGameTests::ends);
+        add(event, env, "drops_its_reward", 100, GraveWardenGameTests::drops);
+    }
+
+    /** Bones, 4 to 8 obols and a saddle, and sometimes Saturn's Hourglass (or a Star Chart, if someone has it). */
+    static void drops(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var table = level.getServer().reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, DarkTorchMod.id("entities/grave_warden")));
+        GraveWarden w = darktorch.warden.GraveWardens.GRAVE_WARDEN.get().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+        w.setPos(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 2, 1.5)));
+        var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, w)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, w.position())
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.DAMAGE_SOURCE, level.damageSources().generic())
+                .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.ENTITY);
+        int bones = 0, obols = 0, saddles = 0, glasses = 0;
+        for (var stack : table.getRandomItems(params)) {
+            if (stack.is(net.minecraft.world.item.Items.BONE)) bones += stack.getCount();
+            else if (stack.is(darktorch.abyss.AbyssBlocks.OBOL.get())) obols += stack.getCount();
+            else if (stack.is(net.minecraft.world.item.Items.SADDLE)) saddles++;
+            else if (stack.is(darktorch.relic.Relics.SATURNS_HOURGLASS.get())) glasses++;
+        }
+        // Leave the Hourglass unfound for the rest of the tests.
+        if (glasses > 0) darktorch.relic.RelicRegister.of(level).lost(darktorch.relic.Relics.SATURNS_HOURGLASS.get());
+        check(helper, bones >= 6 && obols >= 4 && obols <= 8 && saddles == 1, "the Warden should drop bones, 4 to 8 obols and a saddle, got " + bones + " bones, " + obols + " obols, " + saddles + " saddles");
+        helper.succeed();
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, int maxTicks, Consumer<GameTestHelper> body) {

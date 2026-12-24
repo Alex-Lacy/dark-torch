@@ -10,7 +10,6 @@ import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -130,19 +129,11 @@ public final class Graves extends SavedData {
     }
 
     private static boolean isWarden(net.minecraft.world.entity.EntityType<?> type) {
-        return BuiltInRegistries.ENTITY_TYPE.getKey(type).equals(DarkTorchMod.id("grave_warden"));
+        return type == darktorch.warden.GraveWardens.GRAVE_WARDEN.get();
     }
 
-    /** The Warden is another piece of work; until the two are one, it's called by name. */
     private static boolean wake(ServerLevel level, BoundingBox yard, List<BlockPos> graves, Vec3 gate, boolean again) {
-        try {
-            return Class.forName("darktorch.warden.GraveWarden").getMethod("wake", ServerLevel.class, BoundingBox.class, List.class, Vec3.class, boolean.class).invoke(null, level, yard, graves, gate, again) != null;
-        } catch (ClassNotFoundException e) {
-            return false;
-        } catch (ReflectiveOperationException e) {
-            DarkTorchMod.LOGGER.error("A graveyard couldn't wake its Warden", e);
-            return false;
-        }
+        return darktorch.warden.GraveWarden.wake(level, yard, graves, gate, again) != null;
     }
 
     /** A Warden killed in its own graveyard lays the place to rest for good. */

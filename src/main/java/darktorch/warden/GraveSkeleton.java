@@ -73,7 +73,12 @@ public class GraveSkeleton extends AbstractSkeleton {
             setPos(getX(), surface - DEPTH * climbing / CLIMB_TICKS, getZ());
             BlockState earth = level.getBlockState(BlockPos.containing(getX(), surface - 0.5, getZ()));
             if (climbing % 3 == 0 && !earth.isAir()) level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, earth), getX(), surface + 0.1, getZ(), 8, 0.3, 0.05, 0.3, 0.05);
-            if (climbing % 10 == 5) level.playSound(null, getX(), surface, getZ(), SoundEvents.ROOTED_DIRT_BREAK, SoundSource.HOSTILE, 1.5f, 0.6f);
+            if (climbing % 10 == 5) {
+                level.playSound(null, getX(), surface, getZ(), SoundEvents.ROOTED_DIRT_BREAK, SoundSource.HOSTILE, 1.5f, 0.6f);
+                level.playSound(null, getX(), surface, getZ(), WardenSounds.CLIMB.get(), SoundSource.HOSTILE, 1.5f, 1f);
+            }
+            // The bones 0.3 seconds after the earth.
+            if ((climbing + 6) % 10 == 5 && climbing + 6 < CLIMB_TICKS) level.playSound(null, getX(), surface, getZ(), WardenSounds.CLIMB_BONES.get(), SoundSource.HOSTILE, 1.5f, 1f);
         }
         super.tick();
     }

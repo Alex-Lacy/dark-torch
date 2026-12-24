@@ -311,6 +311,16 @@ public class GraveWarden extends Monster {
         level.playSound(null, getX(), getY() + 1.5, getZ(), sound, SoundSource.HOSTILE, volume, pitch);
     }
 
+    /** One of our own sounds, at its own pitch, heard as far as the Minecraft sound it goes with. */
+    private void layer(ServerLevel level, SoundEvent sound, float volume) {
+        sound(level, sound, volume, 1f);
+    }
+
+    /** How long before the cut the swing's rush starts, so that it peaks on the cut (0.35 seconds). */
+    private static final int SWING_LEAD = 7;
+    /** When the rear's hooves land: 1.25 seconds in. */
+    private static final int REAR_STAMP = 25;
+
     // ---------------------------------------------------------------- damage
 
     @Override
@@ -463,6 +473,7 @@ public class GraveWarden extends Monster {
             BlockPos c = yard.getCenter();
             level.playSound(null, c.getX(), getY() + 4, c.getZ(), WardenSounds.TOLL.get(), SoundSource.HOSTILE, 6f, 0.5f);
             level.playSound(null, c.getX(), getY() + 4, c.getZ(), WardenSounds.KNELL.get(), SoundSource.HOSTILE, 6f, 0.5f);
+            level.playSound(null, c.getX(), getY() + 4, c.getZ(), WardenSounds.BELL.get(), SoundSource.HOSTILE, 6f, 1f);
         }
         if (actionTicks < TOLL_TICKS) return;
         BlockPos c = yard.getCenter();
@@ -474,6 +485,7 @@ public class GraveWarden extends Monster {
         }
         setAction(RIDE_IN);
         sound(level, WardenSounds.AMBIENT.get(), 4f, 0.6f);
+        layer(level, WardenSounds.APPEAR.get(), 4f);
         level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, getX(), getY() + 1.5, getZ(), 60, 0.6, 1.2, 0.6, 0.05);
     }
 
@@ -521,7 +533,11 @@ public class GraveWarden extends Monster {
     // ---------------------------------------------------------------- the Charge
 
     private void rear(ServerLevel level) {
-        if (actionTicks == 1) sound(level, WardenSounds.REAR.get(), 3f, 0.6f);
+        if (actionTicks == 1) {
+            sound(level, WardenSounds.REAR.get(), 3f, 0.6f);
+            layer(level, WardenSounds.REAR_CRY.get(), 3f);
+        }
+        if (actionTicks == REAR_STAMP) layer(level, WardenSounds.REAR_STAMP.get(), 3f);
         if (actionTicks < REAR_LOCK) {
             ServerPlayer mark = nearestOf(this, robbers(level));
             if (mark != null) face(mark.position(), 20);
@@ -538,6 +554,8 @@ public class GraveWarden extends Monster {
             }
             rail = line;
             railed = 0;
+            // The swell runs while the line shows and ends as the charge starts.
+            layer(level, WardenSounds.CHARGE_SWELL.get(), 3f);
         }
         // The line it will run down: nothing outside it is in danger.
         if (actionTicks % 3 == 0) {
@@ -562,7 +580,10 @@ public class GraveWarden extends Monster {
             if (!struck.add(e.getUUID())) continue;
             // Thrown aside, to whichever side of the line it stood on. A shield stops the hurt, not the horse.
             boolean braced = e.isBlocking();
-            if (e.hurtServer(level, damageSources().mobAttack(this), CHARGE_DAMAGE) || braced) fling(e, side.scale(e.position().subtract(position()).dot(side) < 0 ? -1 : 1), 1.1, 0.45);
+            if (e.hurtServer(level, damageSources().mobAttack(this), CHARGE_DAMAGE) || braced) {
+                fling(e, side.scale(e.position().subtract(position()).dot(side) < 0 ? -1 : 1), 1.1, 0.45);
+                layer(level, WardenSounds.CHARGE_HIT.get(), 3f);
+            }
         }
         if (!done) return;
         rail = null;
@@ -577,6 +598,8 @@ public class GraveWarden extends Monster {
         setPos(i < 0 ? rail.get(0) : rail.get(i).lerp(rail.get(i + 1), railed - i));
         fallDistance = 0;
         if (tickCount % 5 == 0) sound(level, WardenSounds.GALLOP.get(), 2.5f, 0.6f);
+        // Three hooves to each gallop, a moment apart.
+        if (tickCount % 5 == 0 || tickCount % 5 == 1 || tickCount % 5 == 3) layer(level, WardenSounds.HOOF.get(), 2.5f);
         return railed >= rail.size() - 1;
     }
 
@@ -622,7 +645,11 @@ public class GraveWarden extends Monster {
 
     private void reap(ServerLevel level, List<ServerPlayer> here) {
         boolean foot = !mounted();
-        if (actionTicks == 1) sound(level, WardenSounds.RAISE.get(), 3f, 0.5f);
+        if (actionTicks == 1) {
+            sound(level, WardenSounds.RAISE.get(), 3f, 0.5f);
+            layer(level, WardenSounds.SCYTHE_RAISE.get(), 3f);
+        }
+        if (actionTicks == (foot ? REAP_FOOT_CUT : REAP_CUT) - SWING_LEAD) layer(level, WardenSounds.SCYTHE_SWING.get(), 3f);
         if (actionTicks <= (foot ? REAP_FOOT_LOCK : REAP_LOCK)) {
             ServerPlayer mark = nearestOf(this, here);
             if (mark != null) face(mark.position(), foot ? 12 : 7);
@@ -653,6 +680,7 @@ public class GraveWarden extends Monster {
         if (actionTicks == SUMMON_TOLL) {
             sound(level, WardenSounds.TOLL.get(), 5f, 0.5f);
             sound(level, WardenSounds.KNELL.get(), 5f, 0.5f);
+            layer(level, WardenSounds.BELL.get(), 5f);
         }
         if (actionTicks == SUMMON_RISE) {
             int n = SUMMON_MIN + getRandom().nextInt(SUMMON_MAX - SUMMON_MIN + 1);
@@ -691,11 +719,14 @@ public class GraveWarden extends Monster {
         begin(COLLAPSE);
         entityData.set(DATA_MOUNTED, false);
         sound(level, WardenSounds.COLLAPSE.get(), 4f, 0.6f);
+        layer(level, WardenSounds.HORSE_FALL.get(), 4f);
     }
 
     private void collapse(ServerLevel level) {
         if (actionTicks == 14 || actionTicks == 22 || actionTicks == 30) {
             sound(level, WardenSounds.BONES.get(), 3f, 0.6f);
+            layer(level, WardenSounds.BONES_BREAK.get(), 3f);
+            layer(level, WardenSounds.BONES_THUD.get(), 3f);
             level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BONE_BLOCK.defaultBlockState()), getX(), getY() + 0.5, getZ(), 40, 0.8, 0.3, 0.8, 0.1);
             level.sendParticles(ParticleTypes.SOUL, getX(), getY() + 0.5, getZ(), 8, 0.7, 0.3, 0.7, 0.04);
         }
