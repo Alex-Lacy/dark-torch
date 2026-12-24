@@ -406,8 +406,11 @@ final class RelicGameTests {
         float was = z.getHealth();
         z.heal(1);
         check(helper, z.getHealth() == was, "a marked zombie shouldn't mend");
-        darktorch.relic.RedDeath.bleed(p.level(), z);
-        check(helper, z.getHealth() < was, "and it should bleed");
+        Zombie fresh = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(2, 1, 3));
+        darktorch.relic.RedDeath.mark(p.level(), fresh);
+        float full = fresh.getHealth();
+        darktorch.relic.RedDeath.bleed(p.level(), fresh);
+        check(helper, fresh.getHealth() < full, "and a marked one should bleed");
         p.setHealth(10);
         p.heal(1);
         check(helper, p.getHealth() == 10, "the wearer shouldn't mend by themselves");
@@ -423,10 +426,16 @@ final class RelicGameTests {
         p.hurtServer(p.level(), p.level().damageSources().generic(), 15);
         check(helper, p.getHealth() == 12, "the blow should be capped at 4 hearts, health " + p.getHealth());
         check(helper, darktorch.relic.BreastplateItem.dull(p), "and the plate should then be dull");
-        p.setHealth(20);
-        p.setInvulnerableTime(0);
-        p.hurtServer(p.level(), p.level().damageSources().generic(), 15);
-        check(helper, p.getHealth() < 12, "dull, it caps nothing, health " + p.getHealth());
+        ServerPlayer q = player(helper);
+        try {
+            q.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(Relics.BREASTPLATE_OF_JUDGMENT.get()));
+            q.getPersistentData().putLong("darktorch_breastplate_dull", q.level().getGameTime() + 100);
+            q.setHealth(20);
+            q.hurtServer(q.level(), q.level().damageSources().generic(), 15);
+            check(helper, q.getHealth() < 12, "dull, it caps nothing, health " + q.getHealth());
+        } finally {
+            q.level().getServer().getPlayerList().remove(q);
+        }
     }
 
     /** Clarent names a death, and that death feeds it ten times over. */
