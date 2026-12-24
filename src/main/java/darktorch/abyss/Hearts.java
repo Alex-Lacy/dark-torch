@@ -76,7 +76,7 @@ public final class Hearts {
 
         /** Whether a point is in the city itself: over the Heart's upper half, or on its bridge. */
         public boolean city(double px, double py, double pz) {
-            return py > y && py < y + r * 0.39 + 90 && Math.hypot(px - x, pz - z) < r * 1.05;
+            return py > y && py < y + r * 0.39 + 90 && AbyssMap.hypot(px - x, pz - z) < r * 1.05;
         }
 
         public long key() {

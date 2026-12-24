@@ -112,7 +112,7 @@ final class AbyssSites {
         double r = t.r() * 1.15;
         for (long x = b.vx; x < b.vx + 16; x++)
             for (long z = b.vz; z < b.vz + 16; z++) {
-                double dx = x + 0.5 - t.x(), dz = z + 0.5 - t.z(), d = Math.hypot(dx, dz), along = dx * l.dx() + dz * l.dz(), across = Math.abs(dx * l.dz() + dz * l.dx());
+                double dx = x + 0.5 - t.x(), dz = z + 0.5 - t.z(), d = AbyssMap.hypot(dx, dz), along = dx * l.dx() + dz * l.dz(), across = Math.abs(dx * l.dz() + dz * l.dx());
                 double ragged = AbyssMap.noise(t.hash(), x / 5.0, z / 5.0);
                 // The way down starts where the path meets the trunk: a gap in the rock, a lamp either side of it, and more lamps in the bark below.
                 if (rock && along > 0 && along > t.r() - 1 && along < t.r() + 2.6) {
@@ -167,7 +167,7 @@ final class AbyssSites {
     /** Golden trees round a still pool. */
     private static void grove(Site s) {
         for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) {
-            double d = Math.hypot(x, z) + s.roll(x, z, 91) * 0.8;
+            double d = AbyssMap.hypot(x, z) + s.roll(x, z, 91) * 0.8;
             if (d > 4.6) continue;
             s.set(x, -1, z, block("gilt_marble"));
             s.set(x, 0, z, d < 3.7 ? DarkFluids.BRIGHTWATER_BLOCK.get().defaultBlockState() : block("gilt_marble"));
@@ -296,7 +296,7 @@ final class AbyssSites {
     private static void arrival(Site s) {
         for (int dx = -5; dx <= 5; dx++)
             for (int dz = -5; dz <= 5; dz++) {
-                double d = Math.hypot(dx, dz);
+                double d = AbyssMap.hypot(dx, dz);
                 if (d > 4.6) continue;
                 s.set(dx, 0, dz, d > 3.4 ? Blocks.CRYING_OBSIDIAN.defaultBlockState() : d > 2.4 ? block("inscribed_halo_stone") : block("polished_crownstone"));
                 for (int k = 1; k < 4; k++) s.set(dx, k, dz, Blocks.AIR.defaultBlockState());
@@ -307,7 +307,7 @@ final class AbyssSites {
         double wide = 2.6 + 2 * AbyssMap.unit(s.i.hash(), 62);
         for (int dx = -7; dx <= 7; dx++)
             for (int dz = -7; dz <= 7; dz++) {
-                double d = Math.hypot(dx, dz) + (AbyssMap.noise(s.i.hash() + 63, dx / 2.5, dz / 2.5) - 0.5) * 1.8;
+                double d = AbyssMap.hypot(dx, dz) + (AbyssMap.noise(s.i.hash() + 63, dx / 2.5, dz / 2.5) - 0.5) * 1.8;
                 if (d > wide + 1.8) continue;
                 s.set(dx, -3, dz, block("crownstone"));
                 s.set(dx, -2, dz, block("crownstone"));
@@ -433,7 +433,7 @@ final class AbyssSites {
         BlockState shelf = block("sage_shelf"), brick = block("sagestone_bricks");
         for (int dx = -22; dx <= 22; dx++)
             for (int dz = -20; dz <= 20; dz++)
-                if (Math.hypot(dx, dz) < 23 && s.roll(dx, dz, 1) < 0.86) s.set(dx, 0, dz, block((dx + dz & 3) == 0 ? "sagestone_bricks" : "polished_sagestone"));
+                if (AbyssMap.hypot(dx, dz) < 23 && s.roll(dx, dz, 1) < 0.86) s.set(dx, 0, dz, block((dx + dz & 3) == 0 ? "sagestone_bricks" : "polished_sagestone"));
         for (int a = -3; a <= 3; a++) {
             int cx = a * 6;
             int half = (int) Math.sqrt(Math.max(0, 20 * 20 - cx * cx)) - 2;
@@ -472,7 +472,7 @@ final class AbyssSites {
                 floor = cell ? "gevurah" : slab == AbyssMap.TIFERET ? "tiferet" : slab == AbyssMap.BINAH ? "binah" : slab == AbyssMap.CHESED ? "chesed" : "chokmah";
         for (int dx = -7; dx <= 7; dx++)
             for (int dz = -7; dz <= 7; dz++) {
-                double d = Math.hypot(dx, dz);
+                double d = AbyssMap.hypot(dx, dz);
                 if (d > 7.2 || d < 6.1 || dz > 5 && Math.abs(dx) < 2) continue;
                 int high = 1 + (int) (AbyssMap.noise(s.i.hash() + 80, dx / 2.5, dz / 2.5) * 3.2);
                 s.fill(dx, 0, dz, dx, high, dz, block(stone.replace("_stone", "") + "_bricks"));
@@ -561,7 +561,7 @@ final class AbyssSites {
         BlockState water = DarkFluids.BRIGHTWATER_BLOCK.get().defaultBlockState(), falls = water.setValue(net.minecraft.world.level.block.LiquidBlock.LEVEL, 8), runs = water.setValue(net.minecraft.world.level.block.LiquidBlock.LEVEL, 1);
         for (int dx = -9; dx <= 9; dx++)
             for (int dz = -9; dz <= 9; dz++) {
-                double d = Math.hypot(dx, dz);
+                double d = AbyssMap.hypot(dx, dz);
                 int most = Math.max(Math.abs(dx), Math.abs(dz));
                 s.fill(dx, 1, dz, dx, 7, dz, Blocks.AIR.defaultBlockState());
                 s.fill(dx, -2, dz, dx, -1, dz, block("palace_marble"));
@@ -634,7 +634,7 @@ final class AbyssSites {
         int n = (int) wide + 1;
         for (int dx = -n; dx <= n; dx++)
             for (int dz = -n; dz <= n; dz++) {
-                double d = Math.hypot(dx, dz) + (AbyssMap.noise(s.i.hash() + 63, dx / 3.0, dz / 3.0) - 0.5) * 2;
+                double d = AbyssMap.hypot(dx, dz) + (AbyssMap.noise(s.i.hash() + 63, dx / 3.0, dz / 3.0) - 0.5) * 2;
                 if (d > wide) continue;
                 int deep = d > wide - 1.5 ? 1 : 3;
                 for (int k = 0; k <= 4; k++) s.b.put(s.x + dx, s.y - k, s.z + dz, k < deep ? DarkFluids.DARK_LAVA_BLOCK.get().defaultBlockState() : block("brimstone"));
@@ -757,7 +757,7 @@ final class AbyssSites {
             for (int dz = -2; dz <= 2; dz++) {
                 int[] g = AbyssMap.column(s.i, rx + dx + 0.5, rz + dz + 0.5);
                 double o = s.roll((int) (rx - s.x) + dx, (int) (rz - s.z) + dz, 78);
-                if (g != null && Math.hypot(dx, dz) < 1.2 + wide * 0.6 && o < 0.4) s.b.put(rx + dx, g[0], rz + dz, deepOre(o / 0.4));
+                if (g != null && AbyssMap.hypot(dx, dz) < 1.2 + wide * 0.6 && o < 0.4) s.b.put(rx + dx, g[0], rz + dz, deepOre(o / 0.4));
             }
     }
 
@@ -769,7 +769,7 @@ final class AbyssSites {
             int cx = (int) (Math.cos(a) * d), cz = (int) (Math.sin(a) * d), reach = (int) wide + 1;
             for (int dx = -reach; dx <= reach; dx++)
                 for (int dz = -reach; dz <= reach; dz++) {
-                    double q = (Math.hypot(dx, dz) + (AbyssMap.noise(s.i.hash() + 65 + k, dx / 3.0, dz / 3.0) - 0.5) * 2) / wide;
+                    double q = (AbyssMap.hypot(dx, dz) + (AbyssMap.noise(s.i.hash() + 65 + k, dx / 3.0, dz / 3.0) - 0.5) * 2) / wide;
                     if (q >= 1) continue;
                     int top = (int) Math.round(high * (1 - q));
                     for (int y = -3; y <= top; y++) {
@@ -983,7 +983,7 @@ final class AbyssSites {
             int low = middle[0];
             // The lowest ground round the pool is where its water stands.
             for (int dx = -6; dx <= 6; dx++) for (int dz = -6; dz <= 6; dz++) {
-                if (Math.hypot(dx, dz) > wide + 1.6) continue;
+                if (AbyssMap.hypot(dx, dz) > wide + 1.6) continue;
                 int[] c = AbyssMap.column(s.i, s.x + cx + dx + 0.5, s.z + cz + dz + 0.5);
                 if (c == null || c[1] > middle[0] - 4) low = Integer.MIN_VALUE;
                 else if (low != Integer.MIN_VALUE) low = Math.min(low, c[0]);
@@ -991,7 +991,7 @@ final class AbyssSites {
             if (low == Integer.MIN_VALUE) continue;
             boolean ore = s.roll(k, 3, 61) < 0.3, live = live(s, k, 0), heart = heart(s.i) == k;
             for (int dx = -6; dx <= 6; dx++) for (int dz = -6; dz <= 6; dz++) {
-                double q = Math.hypot(dx, dz) + (AbyssMap.noise(s.i.hash() + 64 + k, dx / 2.5, dz / 2.5) - 0.5) * 1.6;
+                double q = AbyssMap.hypot(dx, dz) + (AbyssMap.noise(s.i.hash() + 64 + k, dx / 2.5, dz / 2.5) - 0.5) * 1.6;
                 if (q > wide) continue;
                 long x = s.x + cx + dx, z = s.z + cz + dz;
                 int deep = q < wide - 1.5 ? 2 : 1;
@@ -1015,7 +1015,7 @@ final class AbyssSites {
             if (c == null) continue;
             boolean live = live(s, k, 1);
             for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
-                int tall = (int) (high * (1 - Math.hypot(dx, dz) / 2.4) + s.roll(cx + dx, cz + dz, 69) * 1.5);
+                int tall = (int) (high * (1 - AbyssMap.hypot(dx, dz) / 2.4) + s.roll(cx + dx, cz + dz, 69) * 1.5);
                 for (int y = -2; y <= tall; y++) {
                     double o = s.roll(cx + dx + 41 * y, cz + dz, 70);
                     s.b.put(s.x + cx + dx, c[0] + y, s.z + cz + dz, o < 0.13 ? ore(o / 0.13, live) : block("mercystone"));
@@ -1030,7 +1030,7 @@ final class AbyssSites {
         boolean live = live(s, 0, 2);
         for (int dx = -9; dx <= 9; dx++)
             for (int dz = -9; dz <= 9; dz++) {
-                double d = Math.hypot(dx, dz) + (AbyssMap.noise(s.i.hash() + 63, dx / 3.0, dz / 3.0) - 0.5) * 3;
+                double d = AbyssMap.hypot(dx, dz) + (AbyssMap.noise(s.i.hash() + 63, dx / 3.0, dz / 3.0) - 0.5) * 3;
                 if (d > wide) continue;
                 double o = s.roll(dx, dz, 71);
                 s.set(dx, 0, dz, Blocks.ICE.defaultBlockState());
@@ -1044,7 +1044,7 @@ final class AbyssSites {
     private static void shrine(Site s) {
         for (int dx = -6; dx <= 6; dx++)
             for (int dz = -6; dz <= 6; dz++) {
-                double d = Math.hypot(dx, dz);
+                double d = AbyssMap.hypot(dx, dz);
                 if (d > 6.4) continue;
                 s.fill(dx, 1, dz, dx, 10, dz, Blocks.AIR.defaultBlockState());
                 s.set(dx, 0, dz, block(d > 5.4 ? "palace_marble" : d > 3.4 && d < 4.5 ? "chiseled_palace_marble" : "polished_palace_marble"));
@@ -1094,7 +1094,7 @@ final class AbyssSites {
     private static void tarn(Site s) {
         for (int dx = -9; dx <= 9; dx++)
             for (int dz = -9; dz <= 9; dz++) {
-                double d = Math.hypot(dx, dz) + (AbyssMap.noise(s.i.hash() + 63, dx / 3.0, dz / 3.0) - 0.5) * 3;
+                double d = AbyssMap.hypot(dx, dz) + (AbyssMap.noise(s.i.hash() + 63, dx / 3.0, dz / 3.0) - 0.5) * 3;
                 if (d > 8.5) continue;
                 int deep = d > 7 ? 0 : (int) Math.min(4, (7 - d) * 0.8 + 1);
                 for (int k = -deep - 2; k <= 0; k++) s.set(dx, k, dz, k <= -deep ? k == -deep ? block("black_sand") : block("nightstone") : HeavyWater.BLOCK.get().defaultBlockState());
@@ -1110,7 +1110,7 @@ final class AbyssSites {
             double wide = 1.4 + high * 0.09;
             for (int dx = -4; dx <= 4; dx++)
                 for (int dz = -4; dz <= 4; dz++) {
-                    int tall = (int) (high * (1 - Math.hypot(dx, dz) / (wide + 0.6)) + s.roll(cx + dx, cz + dz, 9) * 2);
+                    int tall = (int) (high * (1 - AbyssMap.hypot(dx, dz) / (wide + 0.6)) + s.roll(cx + dx, cz + dz, 9) * 2);
                     for (int y = -5; y <= tall; y++) s.set(cx + dx, y, cz + dz, s.roll(cx + dx + 37 * y, cz + dz, 10) < 0.06 ? Blocks.CRYING_OBSIDIAN.defaultBlockState() : Blocks.OBSIDIAN.defaultBlockState());
                 }
         }
@@ -1204,7 +1204,7 @@ final class AbyssSites {
         double wide = 15.5;
         for (int dx = -17; dx <= 17; dx++)
             for (int dz = -17; dz <= 17; dz++) {
-                double d = Math.hypot(dx, dz) / wide;
+                double d = AbyssMap.hypot(dx, dz) / wide;
                 int high = d >= 1 ? 0 : (int) Math.round(9 * Math.sqrt(1 - d * d) + (AbyssMap.noise(s.i.hash() + 64, dx / 4.0, dz / 4.0) - 0.5) * 1.6);
                 for (int y = 1; y <= high; y++) s.set(dx, y, dz, y > high - 2 ? block("gravesoil") : block("nightstone"));
             }

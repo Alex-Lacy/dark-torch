@@ -67,7 +67,7 @@ final class CityBuilder {
         double ring0 = h.ring(0), reach = h.r() + 16;
         for (long x = b.vx; x < b.vx + 16; x++)
             for (long z = b.vz; z < b.vz + 16; z++) {
-                double dx = x - h.x(), dz = z - h.z(), d = Math.hypot(dx, dz);
+                double dx = x - h.x(), dz = z - h.z(), d = AbyssMap.hypot(dx, dz);
                 if (d > reach) continue;
                 double[] in = h.in(x, z);
                 int u = (int) Math.round(in[0]), v = (int) Math.round(in[1]);
@@ -201,13 +201,13 @@ final class CityBuilder {
     private void root() {
         double r = CHAMBER;
         double[] c = h.in(b.vx + 8, b.vz + 8);
-        if (Math.hypot(c[0], c[1]) > 60) return;
+        if (AbyssMap.hypot(c[0], c[1]) > 60) return;
         int bottom = Math.max(Slabs.MIN_Y, Slabs.downAt(AbyssMap.TIFERET) - 40), floor = crypt();
         for (long x = b.vx; x < b.vx + 16; x++)
             for (long z = b.vz; z < b.vz + 16; z++) {
-                double dx = x - h.x(), dz = z - h.z(), d = Math.hypot(dx, dz), a = Math.atan2(dz, dx);
+                double dx = x - h.x(), dz = z - h.z(), d = AbyssMap.hypot(dx, dz), a = Math.atan2(dz, dx);
                 double[] in = h.in(x, z);
-                double shaft = Math.hypot(in[0], in[1] + SHAFT);
+                double shaft = AbyssMap.hypot(in[0], in[1] + SHAFT);
                 if (d > 34) continue;
                 for (int y = bottom; y < floor; y++) {
                     double dy = y - h.y(), far = Math.sqrt(d * d + dy * dy);
@@ -391,7 +391,7 @@ final class CityBuilder {
                 double at = r * (1 - k / (double) high), next = r * (1 - (k + 1.6) / high);
                 for (int x = (int) -r - 1; x <= r + 1; x++)
                     for (int z = (int) -r - 1; z <= r + 1; z++) {
-                        double d = Math.hypot(x, z);
+                        double d = AbyssMap.hypot(x, z);
                         if (d <= at && d > next) set(x, up + k, z, tile);
                     }
             }
@@ -416,13 +416,13 @@ final class CityBuilder {
 
         void ring(double r, int y0, int y1, BlockState s) {
             for (int x = (int) -r - 1; x <= r + 1; x++) for (int z = (int) -r - 1; z <= r + 1; z++) {
-                double d = Math.hypot(x, z);
+                double d = AbyssMap.hypot(x, z);
                 if (d <= r + 0.3 && d > r - 0.8) for (int k = y0; k <= y1; k++) set(x, k, z, s);
             }
         }
 
         void disc(double r, int up, BlockState s) {
-            for (int x = (int) -r - 1; x <= r + 1; x++) for (int z = (int) -r - 1; z <= r + 1; z++) if (Math.hypot(x, z) <= r + 0.3) set(x, up, z, s);
+            for (int x = (int) -r - 1; x <= r + 1; x++) for (int z = (int) -r - 1; z <= r + 1; z++) if (AbyssMap.hypot(x, z) <= r + 0.3) set(x, up, z, s);
         }
 
         /** A tree with golden leaves in a round bed. */
@@ -482,7 +482,7 @@ final class CityBuilder {
         for (long x = b.vx; x < b.vx + 16; x++)
             for (long z = b.vz; z < b.vz + 16; z++) {
                 double[] in = h.in(x, z);
-                double d = Math.hypot(in[0], in[1]);
+                double d = AbyssMap.hypot(in[0], in[1]);
                 if (d > h.ring(0) - 4) continue;
                 int g = h.ground(plan.tier(d));
                 double roll = b.hash(x, 5, z, 34);
@@ -516,7 +516,7 @@ final class CityBuilder {
 
     private void turret(Frame f, int r, int high) {
         for (int x = -r - 1; x <= r + 1; x++) for (int z = -r - 1; z <= r + 1; z++) {
-            double d = Math.hypot(x, z);
+            double d = AbyssMap.hypot(x, z);
             if (d > r + 0.4) continue;
             for (int up = 1; up <= high; up++) {
                 BlockState s = d > r - 0.9 ? up % 6 == 0 ? polished : brick : up == 1 || up % 6 == 0 ? plank : AIR;
@@ -586,7 +586,7 @@ final class CityBuilder {
         Frame end = f.moved(0, 0, length + 11, 0);
         for (int x = -13; x <= 13; x++)
             for (int z = -13; z <= 13; z++) {
-                double d = Math.hypot(x, z);
+                double d = AbyssMap.hypot(x, z);
                 if (d > 12.4) continue;
                 for (int k = 0; k <= Math.pow(1 - d / 13, 0.7) * 17 + 1; k++) end.set(x, -k, z, k == 0 ? d < 3 ? mosaic : d > 11 ? carved : polished : k < 3 ? brick : block("gilt_marble"));
                 if (d > 11.4 && !(z < 0 && Math.abs(x) < 6) && !(z > 0 && Math.abs(x) < 4)) end.set(x, 1, z, rail);
@@ -598,10 +598,10 @@ final class CityBuilder {
     private void terrace(Lot l) {
         double ring = h.ring(0);
         int hu = l.hu() + 2, hv = l.hv() + 2, g = h.ground(0);
-        if (l.tier() > 0 || Math.hypot(Math.abs(l.u()) + l.hu(), Math.abs(l.v()) + l.hv()) < ring - 6) return;
+        if (l.tier() > 0 || AbyssMap.hypot(Math.abs(l.u()) + l.hu(), Math.abs(l.v()) + l.hv()) < ring - 6) return;
         for (int u = l.u() - hu; u <= l.u() + hu; u++)
             for (int v = l.v() - hv; v <= l.v() + hv; v++) {
-                double d = Math.hypot(u, v);
+                double d = AbyssMap.hypot(u, v);
                 if (d < ring - 3.6) continue;
                 int edge = Math.min(hu - Math.abs(u - l.u()), hv - Math.abs(v - l.v()));
                 double[] at = h.out(u, v);

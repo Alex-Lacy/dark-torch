@@ -93,6 +93,11 @@ public final class AbyssMap {
     /** Tiferet's Hearts, and the limbs that go into them. */
     public final Hearts hearts = new Hearts(this);
 
+    /** The game's own is careful about numbers far bigger than any of these, and takes a sixth of the time it takes to make a chunk. */
+    static double hypot(double x, double z) {
+        return Math.sqrt(x * x + z * z);
+    }
+
     public AbyssMap(long seed) {
         this.seed = seed;
     }
@@ -245,7 +250,7 @@ public final class AbyssMap {
         if (slab == TIFERET) {
             // The Hearts stand clear of everything, and so do their roots.
             Hearts.Heart h1 = hearts.at((long) Math.floor(x / Hearts.CELL), (long) Math.floor(z / Hearts.CELL));
-            double out = Math.hypot(h1.x() - x, h1.z() - z);
+            double out = hypot(h1.x() - x, h1.z() - z);
             if (out < h1.r() + r + 46 && y > h1.y() - h1.r() - 60 && y - thick < h1.y() + h1.r() + 150 || out < r * 1.3 + 40 && y < h1.y()) return null;
             // Nobody camps in sight of a Heart, living or dead.
             if (kind == Kind.CAMP && h1.distance(x, y, z) < Hearts.COUNTRY + 60) kind = Kind.MARBLE;
@@ -253,7 +258,7 @@ public final class AbyssMap {
         // The root comes down through the whole floor, and nothing grows into it.
         if (slab == NETZACH) {
             Hearts.Heart h1 = hearts.at((long) Math.floor(x / Hearts.CELL), (long) Math.floor(z / Hearts.CELL));
-            double out = Math.hypot(h1.x() - x, h1.z() - z);
+            double out = hypot(h1.x() - x, h1.z() - z);
             if (out < r * 1.3 + 34 || out < ROOTFALL * 1.3 + r * 1.3 && y > Hearts.LANDING - 90) return null;
         }
         boolean scorched = false;
@@ -366,7 +371,7 @@ public final class AbyssMap {
             int n = 3 + (int) (unit(i.hash, 41) * 3), piece = 0;
             for (int j = 0; j < n; j++) {
                 double a = (j + 0.7 * unit(i.hash, 50 + j)) / n * Math.PI * 2, out = i.r * range(i.hash, 60 + j, 0.35, 0.7);
-                double to = Math.hypot(dx - Math.cos(a) * out, dz - Math.sin(a) * out);
+                double to = hypot(dx - Math.cos(a) * out, dz - Math.sin(a) * out);
                 if (to < near) {
                     next = near;
                     near = to;
@@ -650,7 +655,7 @@ public final class AbyssMap {
                         low = Math.min(low, at[0]);
                     }
                 double level = flat(i);
-                if (low == Integer.MIN_VALUE || level > 0 && Math.hypot(x + 0.5 - i.x, z + 0.5 - i.z) < level + 1.5) continue;
+                if (low == Integer.MIN_VALUE || level > 0 && hypot(x + 0.5 - i.x, z + 0.5 - i.z) < level + 1.5) continue;
                 if (out.stream().anyMatch(f -> Math.abs(f.x - x) < 2 && Math.abs(f.z - z) < 2)) continue;
                 out.add(new Fumarole(x, low, z, h));
             }
@@ -733,7 +738,7 @@ public final class AbyssMap {
         for (long tx = cx - 3; tx <= cx + 3; tx++)
             for (long tz = cz - 3; tz <= cz + 3; tz++) {
                 double[] c = crown(tx, tz);
-                if (c != null && Math.hypot(c[0] - x, c[2] - z) > 30 && (best == null || Math.hypot(c[0] - x, c[2] - z) < Math.hypot(best[0] - x, best[2] - z))) best = c;
+                if (c != null && hypot(c[0] - x, c[2] - z) > 30 && (best == null || hypot(c[0] - x, c[2] - z) < hypot(best[0] - x, best[2] - z))) best = c;
             }
         return best != null ? best : new double[] {x, 0, z + 100};
     }

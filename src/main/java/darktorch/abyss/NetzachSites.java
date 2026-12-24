@@ -37,6 +37,7 @@ final class NetzachSites {
     }
 
     static void build(Site s) {
+        grounds(s);
         switch (s.i.kind()) {
             case HEDGES -> hedges(s);
             case FOUNTAIN -> fountain(s);
@@ -149,7 +150,7 @@ final class NetzachSites {
         double k = AbyssMap.unit(s.i.hash(), 97), r = s.i.r();
         if (k < 0.45 && r > 17) {
             // Box hedges in a pattern, cut low.
-            int reach = (int) Math.min(13, r * 0.6);
+            int reach = 13;
             boolean diamond = k < 0.2;
             for (int x = -reach; x <= reach; x++) for (int z = -reach; z <= reach; z++) {
                 int d = diamond ? Math.abs(x) + Math.abs(z) : Math.max(Math.abs(x), Math.abs(z));
@@ -162,13 +163,88 @@ final class NetzachSites {
         }
         int trees = r < 16 ? 1 : 2 + (int) (s.roll(0, 1, 43) * 3);
         for (int t = 0; t < trees; t++) {
-            double a = (t + s.roll(t, 2, 43) * 0.6) / trees * Math.PI * 2, d = r * (0.4 + s.roll(t, 3, 43) * 0.3);
+            double a = (t + s.roll(t, 2, 43) * 0.6) / trees * Math.PI * 2, d = 9 + s.roll(t, 3, 43) * 8;
             int x = (int) Math.round(Math.cos(a) * d), z = (int) Math.round(Math.sin(a) * d), up = ground(s, x, z);
             if (up > -50) tree(s, x, z, up, 7 + (int) (s.roll(t, 4, 43) * 7), 1, false);
         }
         if (k > 0.8) {
             int x = 5, z = 3, up = ground(s, x, z);
             if (up > -50) for (int e = -1; e <= 1; e++) s.stairs(x + e, up + 1, z, "polished_travertine_stairs", N);
+        }
+    }
+
+    /** How far apart the pieces of an island's grounds are, and how far off one can reach. */
+    private static final int PLOT = 15, PLOT_REACH = 15;
+
+    /** What the rest of the island has on it, out past whatever stands in the middle. The whole floor was one garden once. */
+    private static void grounds(Site s) {
+        double clear = switch (s.i.kind()) {
+            case HEDGES -> 30;
+            case GARDEN -> 15;
+            case GLASSHOUSE, FOUNTAIN, FALLEN, MONSTER -> 26;
+            case ROOTFALL -> 99;
+            default -> 19;
+        }, r = s.i.r() * 0.86;
+        int n = (int) (r / PLOT);
+        for (int px = -n; px <= n; px++) for (int pz = -n; pz <= n; pz++) {
+            int x = px * PLOT + (int) (s.roll(px, pz, 101) * 9) - 4, z = pz * PLOT + (int) (s.roll(px, pz, 102) * 9) - 4;
+            double d = AbyssMap.hypot(x, z);
+            if (d < clear || d > r) continue;
+            long wx = s.wx(x, z), wz = s.wz(x, z);
+            if (wx < s.b.vx - PLOT_REACH || wx > s.b.vx + 16 + PLOT_REACH || wz < s.b.vz - PLOT_REACH || wz > s.b.vz + 16 + PLOT_REACH) continue;
+            int up = ground(s, x, z);
+            if (up < -50) continue;
+            double k = s.roll(px, pz, 103);
+            if (k < 0.3) tree(s, x, z, up, 7 + (int) (s.roll(px, pz, 104) * 9), 1, false);
+            else if (k < 0.52) walk(s, x, z, s.roll(px, pz, 105) < 0.5);
+            else if (k < 0.6) figure(s, x, up, z);
+            else if (k < 0.68) basin(s, x, up, z);
+            else if (k < 0.76) pergola(s, x, up, z, s.roll(px, pz, 105) < 0.5);
+            else if (k < 0.86) thicket(s, x, z);
+        }
+    }
+
+    /** Two rows of hedge with a way between them, gone wild, and gaps where something has pushed through. */
+    private static void walk(Site s, int x, int z, boolean along) {
+        for (int k = -6; k <= 6; k++) for (int side = -2; side <= 2; side += 4) {
+            int a = along ? x + k : x + side, b = along ? z + side : z + k, up = ground(s, a, b);
+            double wild = AbyssMap.noise(s.i.hash() + 106, a / 3.0, b / 3.0);
+            if (up > -50 && wild > 0.24) s.fill(a, up + 1, b, a, up + 1 + (int) (wild * 3.4), b, block("bramble_hedge"));
+        }
+    }
+
+    /** A small dry fountain. */
+    private static void basin(Site s, int x, int up, int z) {
+        for (int a = -3; a <= 3; a++) for (int b = -3; b <= 3; b++) {
+            double d = AbyssMap.hypot(a, b);
+            if (d > 3.3) continue;
+            s.set(x + a, up, z + b, d > 2.4 ? block("travertine_bricks") : s.roll(x + a, z + b, 107) < 0.4 ? block("dry_moss") : block("polished_travertine"));
+            s.set(x + a, up + 1, z + b, d > 2.4 && s.roll(x + a, z + b, 108) < 0.85 ? half("travertine_brick_slab", false) : AIR);
+        }
+        s.set(x, up + 1, z, block("polished_travertine"));
+        s.set(x, up + 2, z, block("travertine_wall"));
+        s.set(x, up + 3, z, VERDIGRIS);
+    }
+
+    /** Posts and what's left of the beams over them, with dead vine hanging where there were roses. */
+    private static void pergola(Site s, int x, int up, int z, boolean along) {
+        for (int k = -6; k <= 6; k += 3) for (int side = -2; side <= 2; side += 4) {
+            int a = along ? x + k : x + side, b = along ? z + side : z + k, floor = ground(s, a, b);
+            if (floor > -50 && floor <= up + 3) s.fill(a, floor + 1, b, a, up + 4, b, block("polished_travertine"));
+        }
+        for (int k = -7; k <= 7; k++) for (int side = -2; side <= 2; side++) {
+            int a = along ? x + k : x + side, b = along ? z + side : z + k;
+            if (Math.abs(side) == 2 ? s.roll(a, b, 109) < 0.86 : k % 3 == 0 && s.roll(a, b, 109) < 0.7) s.set(a, up + 5, b, s.i.hash() % 2 == 0 ? VERDIGRIS : block("stripped_laurelwood_log").setValue(RotatedPillarBlock.AXIS, (Math.abs(side) == 2) == along ? s.face(E).getAxis() : s.face(S).getAxis()));
+            else if (Math.abs(side) == 1 && s.roll(a, b, 110) < 0.35) vine(s, a, up + 5, b, 1 + (int) (s.roll(a, b, 111) * 4));
+        }
+    }
+
+    /** Where a bed was, and the brambles have it now. */
+    private static void thicket(Site s, int x, int z) {
+        for (int a = -5; a <= 5; a++) for (int b = -5; b <= 5; b++) {
+            double d = AbyssMap.hypot(a, b) / 5.2 + (AbyssMap.noise(s.i.hash() + 112, (x + a) / 2.5, (z + b) / 2.5) - 0.5) * 1.1;
+            int up = ground(s, x + a, z + b);
+            if (d < 0.8 && up > -50) s.fill(x + a, up + 1, z + b, x + a, up + 1 + (int) ((0.8 - d) * 3.2), z + b, block("bramble_hedge"));
         }
     }
 
@@ -193,7 +269,7 @@ final class NetzachSites {
     /** Which walls of a maze are open: [cell x][cell z][0 east, 1 south]. Null cells are outside its round edge. */
     static boolean[][][] maze(Island i) {
         boolean[][][] open = new boolean[CELLS][CELLS][];
-        for (int x = 0; x < CELLS; x++) for (int z = 0; z < CELLS; z++) if (Math.hypot(x - 5, z - 5) < 5.3) open[x][z] = new boolean[2];
+        for (int x = 0; x < CELLS; x++) for (int z = 0; z < CELLS; z++) if (AbyssMap.hypot(x - 5, z - 5) < 5.3) open[x][z] = new boolean[2];
         Random r = new Random(i.hash());
         boolean[][] seen = new boolean[CELLS][CELLS];
         // The middle nine cells are one room.
@@ -262,7 +338,7 @@ final class NetzachSites {
             s.fill(-1, 4, side * 22, 1, 4, side * 22, VERDIGRIS);
         }
         // The middle: what somebody hid there.
-        for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) if (Math.hypot(x, z) < 4.4) s.set(x, 0, z, s.roll(x, z, 48) < 0.25 ? block("dry_moss") : block("travertine_bricks"));
+        for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) if (AbyssMap.hypot(x, z) < 4.4) s.set(x, 0, z, s.roll(x, z, 48) < 0.25 ? block("dry_moss") : block("travertine_bricks"));
         s.fill(-1, 1, -1, 1, 1, 1, block("polished_travertine"));
         for (int k = 0; k < 4; k++) s.fill(k < 2 ? 3 : -3, 1, k % 2 == 0 ? 3 : -3, k < 2 ? 3 : -3, 2 + k, k % 2 == 0 ? 3 : -3, block("travertine_brick_wall"));
         s.chest(0, 2, 0, S, "netzach_maze");
@@ -287,7 +363,7 @@ final class NetzachSites {
             }
         }
         for (int x = -10; x <= 10; x++) for (int z = -10; z <= 10; z++) {
-            double d = Math.hypot(x, z);
+            double d = AbyssMap.hypot(x, z);
             if (d > 10.2) continue;
             if (d > 8.6) {
                 s.set(x, 0, z, bricks);
@@ -445,7 +521,7 @@ final class NetzachSites {
         for (int x = -11; x <= 24; x++) {
             double r = 4.6 - (x + 11) * 0.055, hollow = x > 14 ? 9 : r - 1.6;
             for (int y = -1; y <= 9; y++) for (int z = -5; z <= 5; z++) {
-                double d = Math.hypot(y - 4, z);
+                double d = AbyssMap.hypot(y - 4, z);
                 if (d > r - s.roll(x * 3 + y, z, 69) * 0.5) continue;
                 if (x > 14 && d < r - 1.2) {
                     s.set(x, y, z, AIR);
@@ -459,7 +535,7 @@ final class NetzachSites {
         for (int z = 3; z <= 5; z++) for (int x = 3; x <= 5; x++) s.fill(x, 2, z, x, 4, z, AIR);
         // The plate of roots stands on edge, with the pit it came out of behind it.
         for (int y = -4; y <= 15; y++) for (int z = -11; z <= 11; z++) {
-            double d = Math.hypot(y - 4, z), a = Math.atan2(y - 4, z), root = Math.cos(a * 7 + AbyssMap.noise(s.i.hash() + 71, a * 2 + 9, 1) * 5);
+            double d = AbyssMap.hypot(y - 4, z), a = Math.atan2(y - 4, z), root = Math.cos(a * 7 + AbyssMap.noise(s.i.hash() + 71, a * 2 + 9, 1) * 5);
             if (d > 6 + root * 2.5 + AbyssMap.noise(s.i.hash() + 72, a * 3 + 9, 2) * 4) continue;
             for (int x = -14; x <= -11; x++) {
                 if (x == -14 && (d > 6 || root < 0.2) || x == -13 && d > 7.5 && root < 0) continue;
@@ -481,7 +557,7 @@ final class NetzachSites {
     /** The dead were laid out on top, in rings, for the birds. A stair winds up round the outside. */
     private static void tower(Site s) {
         for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++) {
-            double d = Math.hypot(x, z);
+            double d = AbyssMap.hypot(x, z);
             if (d <= 9.4) {
                 for (int y = -1; y <= TOWER; y++) s.set(x, y, z, d > 8 ? brick(s, x, z, y) : block("travertine"));
                 boolean pit = d < 2.4;
@@ -511,7 +587,7 @@ final class NetzachSites {
 
     private static void shrine(Site s) {
         for (int x = -8; x <= 8; x++) for (int z = -8; z <= 8; z++) {
-            double d = Math.hypot(x, z);
+            double d = AbyssMap.hypot(x, z);
             if (d < 7.6) s.set(x, 0, z, d > 6.6 || (int) d == 3 ? block("polished_travertine") : brick(s, x, z, 2));
             if (d > 5.7 && d < 7.6) s.set(x, 8, z, block("polished_travertine"));
             if (d < 7.6 && d > 4 || d < 7.4 && s.roll(x, z, 76) < 0.6) {
@@ -538,7 +614,7 @@ final class NetzachSites {
     /** The foot of the root and the garden's own beginning: four walks out from four arches. */
     private static void rootfall(Site s) {
         for (int x = -36; x <= 36; x++) for (int z = -36; z <= 36; z++) {
-            double d = Math.hypot(x, z);
+            double d = AbyssMap.hypot(x, z);
             if (d < 15 || d > 36) continue;
             int up = ground(s, x, z), along = Math.min(Math.abs(x), Math.abs(z));
             if (up < -50) continue;
@@ -591,7 +667,7 @@ final class NetzachSites {
     private static void bower(Site s) {
         BlockState green = leaf(Blocks.AZALEA_LEAVES), bloom = leaf(Blocks.FLOWERING_AZALEA_LEAVES);
         for (int x = -10; x <= 10; x++) for (int z = -10; z <= 10; z++) {
-            double d = Math.hypot(x, z);
+            double d = AbyssMap.hypot(x, z);
             if (d > HEDGE + 0.9) continue;
             s.set(x, -1, z, block("withered_soil"));
             s.set(x, 0, z, Blocks.MOSS_BLOCK.defaultBlockState());
@@ -640,11 +716,11 @@ final class NetzachSites {
     /** The hollow end of a root, over its landing, and dead vine that takes whoever falls down it. */
     static void root(Builder b, Hearts.Heart h) {
         double fx = Math.max(0, Math.max(b.vx - h.x(), h.x() - b.vx - 16)), fz = Math.max(0, Math.max(b.vz - h.z(), h.z() - b.vz - 16));
-        if (Math.hypot(fx, fz) > 36) return;
+        if (AbyssMap.hypot(fx, fz) > 36) return;
         BlockState wood = AbyssBlocks.SEALED_HEARTWOOD.get().defaultBlockState(), dead = AbyssBlocks.SEALED_DEAD_HEARTWOOD.get().defaultBlockState(), bark = AbyssBlocks.VEILBARK.get().defaultBlockState(), vine = block("dead_vine");
         int floor = Hearts.LANDING;
         for (long x = b.vx; x < b.vx + 16; x++) for (long z = b.vz; z < b.vz + 16; z++) {
-            double dx = x - h.x(), dz = z - h.z(), d = Math.hypot(dx, dz), a = Math.atan2(dz, dx);
+            double dx = x - h.x(), dz = z - h.z(), d = AbyssMap.hypot(dx, dz), a = Math.atan2(dz, dx);
             if (d > 34) continue;
             for (int y = floor - 12; y <= Slabs.MAX_Y; y++) {
                 double foot = Math.exp((floor - y) / 9.0) * 9 * (0.45 + 0.55 * Math.cos(a * 4 + Math.PI) * Math.cos(a * 4 + Math.PI)), thick = Hearts.ROOT + 1.6 * Math.sin(a * 5 + y * 0.045) + Math.sin(a * 9 - y * 0.07) + Math.min(foot, 18);

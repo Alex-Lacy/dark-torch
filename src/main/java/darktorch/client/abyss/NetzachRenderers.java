@@ -8,7 +8,6 @@ import darktorch.DarkTorchMod;
 import darktorch.abyss.AbyssBlocks;
 import darktorch.abyss.Bodies;
 import darktorch.abyss.mob.GardenQueen;
-import darktorch.abyss.mob.LocustSwarm;
 import darktorch.abyss.mob.NetzachMobs;
 import darktorch.abyss.mob.Raven;
 import darktorch.abyss.mob.RisenPlayer;
@@ -25,7 +24,6 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.model.player.PlayerModel;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.MovingBlockRenderState;
 import net.minecraft.client.renderer.entity.ArmorModelSet;
@@ -604,13 +602,5 @@ public final class NetzachRenderers {
             });
             super.submit(state, pose, collector, camera);
         }
-    }
-
-    /** Whether the camera is in a swarm, 0 to 1, for the fog. */
-    static float swarmed(@Nullable ClientLevel level, Vec3 eye) {
-        if (level == null) return 0;
-        double most = 0;
-        for (var e : level.entitiesForRendering()) if (e instanceof LocustSwarm s) most = Math.max(most, s.in(eye, s.position()));
-        return (float) most;
     }
 }

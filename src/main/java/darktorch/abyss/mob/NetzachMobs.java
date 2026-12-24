@@ -66,7 +66,7 @@ public final class NetzachMobs {
     /** Somebody who died here. It carries what they dropped, so Peaceful mustn't take it away. */
     public static final DeferredHolder<EntityType<?>, EntityType<RisenPlayer>> RISEN = TYPES.register("risen_player", key -> EntityType.Builder.of(RisenPlayer::new, MobCategory.MISC).sized(0.6f, 1.8f).eyeHeight(1.62f).clientTrackingRange(10).build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
     public static final DeferredHolder<EntityType<?>, EntityType<WeaverWeb>> WEB = TYPES.register("weaver_web", key -> EntityType.Builder.of(WeaverWeb::new, MobCategory.MISC).sized(1, 1).clientTrackingRange(6).updateInterval(20).build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
-    public static final DeferredHolder<EntityType<?>, EntityType<LocustSwarm>> SWARM = TYPES.register("locust_swarm", key -> EntityType.Builder.of(LocustSwarm::new, MobCategory.MISC).sized(4, 4).clientTrackingRange(16).updateInterval(5).noSave().noSummon().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    public static final DeferredHolder<EntityType<?>, EntityType<LocustSwarm>> SWARM = TYPES.register("locust_swarm", key -> EntityType.Builder.of(LocustSwarm::new, MobCategory.MISC).sized(4, 4).clientTrackingRange(16).updateInterval(5).noSave().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
 
     static {
         for (var type : List.of(HUSK, BLOSSOM, HOLLOW, WEAVER, SERPENT, MIMIC, RAVEN))

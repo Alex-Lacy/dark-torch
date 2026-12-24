@@ -194,6 +194,8 @@ public final class AbyssGenerator extends ChunkGenerator {
         // ---- The whole chunk ----
 
         void build() {
+            // Made while there's nothing here, they're right already. Made by the first block set, the game reads all four thousand blocks of every column to find that out.
+            for (Heightmap.Types t : new Heightmap.Types[] {Heightmap.Types.OCEAN_FLOOR_WG, Heightmap.Types.WORLD_SURFACE_WG}) chunk.getOrCreateHeightmapUnprimed(t);
             List<Island> islands = map.islands(slab, vx, vz, vx + 15, vz + 15, Slabs.landMinY(slab) - 40, Slabs.LAND_MAX_Y + 40);
             if (slab == AbyssMap.BINAH) sea();
             if (slab == AbyssMap.DAAT) deep();
@@ -252,7 +254,7 @@ public final class AbyssGenerator extends ChunkGenerator {
             BlockState bark = AbyssBlocks.VEILBARK.get().defaultBlockState(), mist = AbyssBlocks.HOLLOW.get().defaultBlockState(), air = Blocks.AIR.defaultBlockState();
             for (long x = vx; x < vx + 16; x++)
                 for (long z = vz; z < vz + 16; z++) {
-                    double dx = x + 0.5 - t.x(), dz = z + 0.5 - t.z(), d = Math.hypot(dx, dz), a = Math.atan2(dz, dx);
+                    double dx = x + 0.5 - t.x(), dz = z + 0.5 - t.z(), d = AbyssMap.hypot(dx, dz), a = Math.atan2(dz, dx);
                     if (d > t.r() + 16) continue;
                     // Ridges run out along the ground between the arches.
                     double ridge = 0.55 + 0.45 * Math.cos(a * 8 + Math.PI) * Math.cos(a * 3 + t.hash() % 7);
@@ -444,7 +446,7 @@ public final class AbyssGenerator extends ChunkGenerator {
             BlockState vine = AbyssBlocks.DEAD_VINE.get().defaultBlockState();
             for (long x = vx; x < vx + 16; x++)
                 for (long z = vz; z < vz + 16; z++) {
-                    double dx = x + 0.5 - i.x(), dz = z + 0.5 - i.z(), d = Math.hypot(dx, dz);
+                    double dx = x + 0.5 - i.x(), dz = z + 0.5 - i.z(), d = AbyssMap.hypot(dx, dz);
                     if (d > i.r() * 1.3 + 3) continue;
                     int[] own = AbyssMap.column(i, x + 0.5, z + 0.5);
                     if (own != null) {
@@ -484,7 +486,7 @@ public final class AbyssGenerator extends ChunkGenerator {
             double pool = AbyssMap.lava(i);
             boolean hot = i.kind() == Kind.CINDER || i.kind() == Kind.VENT;
             columns(i, (x, z, hi, lo, n) -> {
-                double patch = AbyssMap.noise(i.hash() + 17, x / 6.0, z / 6.0), d = Math.hypot(x + 0.5 - i.x(), z + 0.5 - i.z());
+                double patch = AbyssMap.noise(i.hash() + 17, x / 6.0, z / 6.0), d = AbyssMap.hypot(x + 0.5 - i.x(), z + 0.5 - i.z());
                 int deep = i.kind() == Kind.SOUL ? 3 : 1 + (int) (n * 2);
                 // Broad drifts of grit and cinders, with cracked ground showing between them. The edges of each are ragged.
                 double broad = AbyssMap.noise(i.hash() + 18, x / 15.0, z / 15.0) + (hash(x, 2, z, 14) - 0.5) * 0.12, fine = AbyssMap.noise(i.hash() + 19, x / 4.0, z / 4.0);
@@ -508,7 +510,7 @@ public final class AbyssGenerator extends ChunkGenerator {
 
         /** How deep ash lies here, in eighths of a block. */
         private int drift(Island i, long x, long z, double n) {
-            double d = Math.hypot(x + 0.5 - i.x(), z + 0.5 - i.z());
+            double d = AbyssMap.hypot(x + 0.5 - i.x(), z + 0.5 - i.z());
             if (i.kind() == Kind.POOL && d < 8) return 0;
             if (i.kind() == Kind.ARRIVAL && d < 5) return 0;
             double deep = n * n * 7 - 0.1, level = AbyssMap.flat(i);
@@ -572,7 +574,7 @@ public final class AbyssGenerator extends ChunkGenerator {
             if (i.kind() == Kind.ARRIVAL) return;
             for (long x = vx; x < vx + 16; x++)
                 for (long z = vz; z < vz + 16; z++) {
-                    double dx = x + 0.5 - i.x(), dz = z + 0.5 - i.z(), d = Math.hypot(dx, dz);
+                    double dx = x + 0.5 - i.x(), dz = z + 0.5 - i.z(), d = AbyssMap.hypot(dx, dz);
                     if (d < i.r() * 0.6 || d > i.r() * 1.3 + 3 || AbyssMap.noise(i.hash() + 31, dx / i.r() * 3 + 9, dz / i.r() * 3 + 9) < 0.62) continue;
                     if (AbyssMap.column(i, x + 0.5, z + 0.5) != null) continue;
                     double k = (d - 1.6) / d;
@@ -591,7 +593,7 @@ public final class AbyssGenerator extends ChunkGenerator {
         private void ring(Arc a, double width, double depth, Ring each) {
             double reach = a.r() + depth + 1, half = Math.max(width, depth) / 2 + 1;
             // The ring's own bounds on each axis, much tighter than a ball for a tilted ring.
-            double ey = reach * Math.hypot(a.u()[1], a.v()[1]) + half, ex = reach * Math.hypot(a.u()[0], a.v()[0]) + half, ez = reach * Math.hypot(a.u()[2], a.v()[2]) + half;
+            double ey = reach * AbyssMap.hypot(a.u()[1], a.v()[1]) + half, ex = reach * AbyssMap.hypot(a.u()[0], a.v()[0]) + half, ez = reach * AbyssMap.hypot(a.u()[2], a.v()[2]) + half;
             int y0 = (int) Math.max(Slabs.MIN_Y, Math.floor(a.y() - ey)), y1 = (int) Math.min(Slabs.MAX_Y, Math.ceil(a.y() + ey));
             for (long x = Math.max(vx, (long) (a.x() - ex)); x < vx + 16 && x <= a.x() + ex; x++)
                 for (long z = Math.max(vz, (long) (a.z() - ez)); z < vz + 16 && z <= a.z() + ez; z++)
@@ -738,7 +740,7 @@ public final class AbyssGenerator extends ChunkGenerator {
             double level = AbyssMap.flat(i);
             boolean seeded = slab == AbyssMap.CHOKMAH && AbyssMap.unit(i.hash(), 50) < 0.17;
             columns(i, (x, z, hi, lo, n) -> {
-                double d = Math.hypot(x + 0.5 - i.x(), z + 0.5 - i.z());
+                double d = AbyssMap.hypot(x + 0.5 - i.x(), z + 0.5 - i.z());
                 if (d < level) return;
                 int y = hi;
                 while (get(x, y + 1, z).getBlock() instanceof PaleAshBlock || get(x, y + 1, z).is(AbyssBlocks.PACKED_ASH.get())) y++;
