@@ -87,6 +87,10 @@ public final class RelicSight {
         return null;
     }
 
+    private static boolean holdsAstrolabe(LocalPlayer p) {
+        return p.getMainHandItem().is(Relics.MAZZAROTH_ASTROLABE.get()) || p.getOffhandItem().is(Relics.MAZZAROTH_ASTROLABE.get());
+    }
+
     private static Vec3 thread(LocalPlayer p) {
         for (ItemStack s : Relics.worn(p)) if (s.is(Relics.ARIADNES_THREAD.get()) && aim(p, s) != null) return aim(p, s);
         for (ItemStack s : new ItemStack[] {p.getMainHandItem(), p.getOffhandItem()}) if (s.is(Relics.ARIADNES_THREAD.get()) && aim(p, s) != null) return aim(p, s);
@@ -105,9 +109,13 @@ public final class RelicSight {
         boolean first = mc.options.getCameraType().isFirstPerson();
         Vec3 look = p.getViewVector(1), right = Vec3.directionFromRotation(0, p.getViewYRot(1) + 90), up = right.cross(look);
         var out = event.getSubmitNodeCollector();
-        Vec3 needle = astrolabe(p);
-        if (needle != null && first && !p.isSpectator())
-            out.submitCustomGeometry(event.getPoseStack(), OVER, (pose, v) -> needle(pose, v, look.scale(0.85).add(up.scale(-0.17)), needle.subtract(cam), time));
+        if (holdsAstrolabe(p) && first && !p.isSpectator()) {
+            Vec3 at = look.scale(0.85).add(up.scale(-0.17));
+            Vec3 camp = astrolabe(p);
+            // With nothing to find (outside the Abyss, or no camp in reach) the needle spins, like a compass in the Nether.
+            Vec3 to = camp != null ? camp.subtract(cam) : at.add(Math.cos(time * 0.37), Math.sin(time * 0.11) * 0.6, Math.sin(time * 0.37));
+            out.submitCustomGeometry(event.getPoseStack(), OVER, (pose, v) -> needle(pose, v, at, to, time));
+        }
         Vec3 tied = thread(p);
         if (tied != null) {
             Vec3 wrist = first ? look.scale(0.55).add(right.scale(-0.42)).add(up.scale(-0.36)) : p.position().add(0, 0.85, 0).add(right.scale(-0.35)).subtract(cam);
@@ -292,6 +300,16 @@ public final class RelicSight {
 
     @SubscribeEvent
     public static void layer(RegisterGuiLayersEvent event) {
+        // The Halo of Flame's heat gauge: a thin ember line over the hotbar while it's worn and not full.
+        event.registerAbove(VanillaGuiLayers.HOTBAR, DarkTorchMod.id("heat_gauge"), (g, delta) -> {
+            Minecraft mc = Minecraft.getInstance();
+            LocalPlayer p = mc.player;
+            float left = darktorch.endgame.HeatGauge.client;
+            if (p == null || p.isSpectator() || left >= 1f || !darktorch.endgame.Worn.has(p, darktorch.endgame.Endgame.HALO_OF_FLAME.get(), net.minecraft.world.entity.EquipmentSlot.HEAD)) return;
+            int x = g.guiWidth() / 2 - 91, y = g.guiHeight() - 33;
+            g.fill(x, y, x + 182, y + 1, 0x80301008);
+            g.fill(x, y, x + Math.round(182 * left), y + 1, left < 0.2f && (p.tickCount / 4) % 2 == 0 ? 0xFFFFF0B0 : 0xFFFF8A1E);
+        });
         event.registerAbove(VanillaGuiLayers.HOTBAR, DarkTorchMod.id("astrolabe"), (g, delta) -> {
             Minecraft mc = Minecraft.getInstance();
             LocalPlayer p = mc.player;

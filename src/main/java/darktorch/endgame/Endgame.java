@@ -95,6 +95,7 @@ public final class Endgame {
 
     public static void register(IEventBus modBus, IEventBus gameBus) {
         modBus.addListener(Endgame::attributes);
+        modBus.addListener(HeatGauge::payloads);
         EndgameEvents.register(gameBus);
         AbaddonGifts.register(gameBus);
     }
@@ -125,6 +126,9 @@ public final class Endgame {
         DeferredItem<Item> i = ModBlocks.ITEMS.registerItem(id, Item::new, p -> {
             if (slot == EquipmentSlot.CHEST) p.component(DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(java.util.List.of(
                     net.minecraft.network.chat.Component.translatable("item.darktorch.divine_wings.worn").withStyle(net.minecraft.ChatFormatting.GRAY))));
+            if (id.equals("halo_of_flame")) p.component(DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(java.util.List.of(
+                    darktorch.relic.Grade.YETZIRAH.title().withStyle(s -> s.withItalic(false)),
+                    net.minecraft.network.chat.Component.translatable("item.darktorch.halo_of_flame.does").withStyle(net.minecraft.ChatFormatting.GRAY))));
             p.stacksTo(1).fireResistant().rarity(Rarity.EPIC).component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
                     .component(DataComponents.EQUIPPABLE, Equippable.builder(slot).setEquipSound(SoundEvents.ARMOR_EQUIP_NETHERITE).setAsset(asset(id)).build());
             if (slot == EquipmentSlot.CHEST) p.component(DataComponents.GLIDER, Unit.INSTANCE);
