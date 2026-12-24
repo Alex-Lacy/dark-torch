@@ -89,6 +89,7 @@ public final class Relics {
     public static final DeferredItem<RelicItem> OMER = relic("omer", Grade.ASSIAH, false);
     public static final DeferredItem<RelicItem> THUNDER_BAND = item("thunder_band", p -> new RelicItem(p, Grade.YETZIRAH, true), p -> p.stacksTo(1).component(CHARGES, CaughtStarItem.MOST));
     public static final DeferredItem<PolycratesRing> RING_OF_POLYCRATES = item("ring_of_polycrates", PolycratesRing::new, p -> p.stacksTo(1));
+    public static final DeferredItem<KeraunosItem> KERAUNOS = item("keraunos", KeraunosItem::new, p -> p.stacksTo(1).fireResistant());
     public static final DeferredItem<AlicornItem> ALICORN = item("alicorn", AlicornItem::new, p -> p.stacksTo(1));
     public static final net.neoforged.neoforge.registries.DeferredBlock<NehushtanBlock> NEHUSHTAN_BLOCK = darktorch.ModBlocks.BLOCKS.register("nehushtan", key -> new NehushtanBlock(
             net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, key))

@@ -102,6 +102,7 @@ final class RelicEvents {
         tear(p);
         BalmItem.tick(p);
         ThreadItem.ride(p);
+        KeraunosItem.tick(p);
         if (p.tickCount % 10 != 0) return;
         scarab(p);
         Rings.tick(p);

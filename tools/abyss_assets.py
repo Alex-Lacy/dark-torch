@@ -842,6 +842,7 @@ write(A / 'items/thunder_band.json', {'model': {'type': 'minecraft:select', 'pro
                                                 'cases': [{'when': n, 'model': {'type': 'minecraft:model', 'model': NS + f'item/relic/thunder_band_{n}'}} for n in range(3)],
                                                 'fallback': {'type': 'minecraft:model', 'model': NS + 'item/relic/thunder_band'}}})
 relic('ring_of_polycrates', 'The Ring of Polycrates', 'About one ore block in four you mine drops twice. Mobs notice you from half as far again. It binds to whoever finds it first: lose it anywhere, and the next thing they kill drops it, or the next thing they fish up is it.', 'He threw it in the sea to pay for his luck. It came back in a fish.')
+relic('keraunos', 'The Keraunos', 'Raise it and a storm gathers over you for 60 seconds and follows you, striking your nearest enemies. It is a true storm: its rain heals and charges every mob under it, and its bolts strike you too unless you carry a lightning rod or wear the Thunder Band. Once every 5 minutes after it clears.', "The King's sceptre. It was never his to give.")
 relic('alicorn', 'The Alicorn', 'Strike anything with it to strip every effect from it. Use it to clear your own harmful effects, every 2 minutes.', 'Cut from the brow of what would not be ridden.')
 # A picture in the inventory, a horn in the hand (tools/draw_held_relics.py).
 write(A / 'items/alicorn.json', {'model': {'type': 'minecraft:select', 'property': 'minecraft:display_context',

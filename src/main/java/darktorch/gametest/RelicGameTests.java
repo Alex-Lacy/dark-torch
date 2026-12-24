@@ -62,6 +62,7 @@ final class RelicGameTests {
         add(event, env, "alicorn_clears_harm", RelicGameTests::alicorn);
         add(event, env, "nehushtan_heals_the_looker", RelicGameTests::nehushtan);
         add(event, env, "polycrates_ring_comes_back", RelicGameTests::polycrates);
+        add(event, env, "keraunos_strikes_enemies_and_feeds_mobs", RelicGameTests::keraunos);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, BiConsumer<GameTestHelper, ServerPlayer> body) {
@@ -279,6 +280,22 @@ final class RelicGameTests {
         check(helper, darktorch.relic.PolycratesRing.stale(p.level(), ring), "and the copy left behind should now be stale");
         check(helper, !darktorch.relic.PolycratesRing.stale(p.level(), back.get(0).getItem()), "but not the one that came back");
         back.forEach(e -> e.discard());
+    }
+
+    /** The Keraunos: a raised storm strikes the nearest enemy, its rain heals mobs, and a carried rod keeps its bolts off you. */
+    static void keraunos(GameTestHelper helper, ServerPlayer p) {
+        use(p, new ItemStack(Relics.KERAUNOS.get()));
+        check(helper, darktorch.relic.KeraunosItem.raging(p), "using it should raise the storm");
+        Zombie z = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(1, 1, 3));
+        z.setHealth(10);
+        darktorch.relic.KeraunosItem.rainOn(p);
+        check(helper, z.getHealth() > 10 && z.hasEffect(MobEffects.STRENGTH), "its rain should heal and charge the zombie, health " + z.getHealth());
+        float was = z.getHealth();
+        darktorch.relic.KeraunosItem.strikeNearest(p);
+        check(helper, z.getHealth() < was, "a volley should strike the zombie");
+        check(helper, !darktorch.relic.KeraunosItem.safe(p), "bare-handed it isn't safe to hold");
+        p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.LIGHTNING_ROD));
+        check(helper, darktorch.relic.KeraunosItem.safe(p), "a carried lightning rod should make it safe");
     }
 
     static void sandal(GameTestHelper helper, ServerPlayer p) {
