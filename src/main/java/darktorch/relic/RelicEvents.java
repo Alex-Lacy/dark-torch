@@ -47,6 +47,8 @@ final class RelicEvents {
         bus.addListener(Rings::hurt);
         bus.addListener(Rings::healed);
         bus.addListener(RelicEvents::talion);
+        bus.addListener(ThunderBand::hit);
+        bus.addListener(AlicornItem::hit);
         bus.addListener(RelicEvents::noticed);
         bus.addListener(RelicEvents::drops);
         bus.addListener(RelicEvents::expired);

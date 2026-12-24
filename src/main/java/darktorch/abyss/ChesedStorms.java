@@ -187,6 +187,7 @@ public final class ChesedStorms {
             noise(level, Vec3.atCenterOf(rod));
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, rod.getX() + 0.5, rod.getY() + 0.9, rod.getZ() + 0.5, 24, 0.2, 0.3, 0.2, 0.3);
             if (b.getBlock() instanceof LightningRodBlock l) l.onLightningStrike(b, level, rod);
+            darktorch.relic.ThunderBand.struck(level, rod);
             return;
         }
         AbyssNet.bolt(level, new Vec3(s.x, s.top, s.z), ground + 1);
@@ -241,7 +242,8 @@ public final class ChesedStorms {
             return;
         }
         if (!AbyssRules.canHurt(e)) return;
-        if (e instanceof Player) e.addEffect(new MobEffectInstance(SHOCKED, SHOCK, 0, false, false, true));
+        // The Thunder Band takes the Shock, and the wings stay open.
+        if (e instanceof Player && !darktorch.relic.ThunderBand.shields(e)) e.addEffect(new MobEffectInstance(SHOCKED, SHOCK, 0, false, false, true));
         e.hurtServer(level, level.damageSources().lightningBolt(), damage);
     }
 

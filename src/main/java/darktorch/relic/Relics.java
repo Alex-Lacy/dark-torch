@@ -86,6 +86,8 @@ public final class Relics {
     public static final DeferredItem<RelicItem> TALION = relic("talion", Grade.ASSIAH, false);
     public static final DeferredItem<RelicItem> QUALITY_OF_MERCY = relic("quality_of_mercy", Grade.BRIAH, true);
     public static final DeferredItem<RelicItem> OMER = relic("omer", Grade.ASSIAH, false);
+    public static final DeferredItem<RelicItem> THUNDER_BAND = item("thunder_band", p -> new RelicItem(p, Grade.YETZIRAH, true), p -> p.stacksTo(1).component(CHARGES, CaughtStarItem.MOST));
+    public static final DeferredItem<AlicornItem> ALICORN = item("alicorn", AlicornItem::new, p -> p.stacksTo(1));
 
     /** A planet's ring. */
     public static Item ring(Rings.Planet planet) {
@@ -98,6 +100,26 @@ public final class Relics {
             case MERCURY -> RING_OF_MERCURY.get();
             case MOON -> RING_OF_THE_MOON.get();
         };
+    }
+
+    /** Changes a worn relic (the first of its kind), so that everyone hears of it. */
+    public static void change(Player player, Item item, java.util.function.Consumer<ItemStack> how) {
+        if (!ours()) {
+            for (ItemStack s : worn(player))
+                if (s.is(item)) {
+                    how.accept(s);
+                    return;
+                }
+            return;
+        }
+        List<ItemStack> places = places(player);
+        for (int i = 0; i < places.size(); i++)
+            if (places.get(i).is(item)) {
+                ItemStack now = places.get(i).copy();
+                how.accept(now);
+                put(player, i, now);
+                return;
+            }
     }
 
     /** Whether someone has one of these anywhere in their inventory (a carried relic). */
