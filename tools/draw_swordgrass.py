@@ -24,26 +24,42 @@ def atlas():
             im.putpixel((x+i, y), tuple(bytes.fromhex(color)) + (255,))
 
     for y in range(32):
-        # Three full blade widths. A reflection travels diagonally across the grind.
-        for skin in range(3):
+        # Each four-pixel grind runs from the cutting edge to the fuller.
+        # Marks follow individual columns, with different starts and ends.
+        for skin in range(6):
             strip = []
-            for x in range(8):
-                d = min(x, 7-x)
-                light = (y + x//2) % 15
-                flash = int(light < 3) - int(light in (8, 9))
-                edge = EDGE[2 if light < 4 else 0 if light > 10 else 1]
-                c = [edge, STEEL[3 if flash >= 0 else 2],
-                     STEEL[1+flash], GROOVE[1+flash]][d]
+            for d in range(4):
+                gleam = (y + d*3 + skin*5) % 32
+                edge = EDGE[2 if gleam < 7 else 0 if gleam > 17 else 1]
+                c = [edge, STEEL[2 + (gleam < 16)], STEEL[1 + (gleam < 8)],
+                     GROOVE[1 + (gleam < 11)]][d]
                 if skin == 1:
-                    # A pooled stain at the buried end, drawn up along one edge.
-                    start = [13, 9, 14, 22, 20, 25, 23, 26][x]
-                    if y >= start or (x, y) in ((2, 10), (4, 17), (5, 21)):
-                        c = BLOOD[3-d if y < start+3 or d == 0 else max(0, 2-d)]
-                if skin == 2 and d and (y > [0, 21, 17, 19, 15, 12, 18, 0][x]
-                                         or (x-2)**2 + (y-7)**2 < 8):
-                    c = RUST[(3 if d == 1 else 2 if d == 2 else 1) - int(light > 9)]
+                    # A gilt lozenge and a wire inlaid down blued steel.
+                    c = [edge, "8294a5", "475769", "293545"][d]
+                    if (d == 3 and y in (3, 7, 8, 9, 11, 12, 13, 14)) or (
+                            d == 2 and 4 <= y <= 6):
+                        c = BRASS[4 if y < 9 else 3]
+                elif skin == 2:
+                    # A bite across one edge, with a narrow trailing drip.
+                    if [8, 10, 13, 17][d] <= y <= [18, 26, 20, 18][d] or (
+                            (d, y) in ((0, 6), (2, 11), (1, 28))):
+                        c = BLOOD[[3, 2, 1, 0][d] - int(d == 1 and y > 20)]
+                elif skin == 3:
+                    # Blood caught in the channel, leaving the edge clean.
+                    if [32, 9, 6, 4][d] <= y <= [31, 12, 17, 29][d] or (
+                            d == 2 and 21 <= y <= 24):
+                        c = BLOOD[3 if d == 1 or y < 8 else 2 if d == 2 else 1]
+                elif skin == 4:
+                    # Oxidation climbing out of the soil and an older pit.
+                    if y >= [22, 15, 11, 19][d] or (d == 1 and 6 <= y <= 8):
+                        c = RUST[[3, 2, 1, 0][d] + int(d in (1, 2) and y < 20)]
+                elif skin == 5:
+                    # Bright rubbed steel with a nick exposing dark iron.
+                    c = [edge, "9aa6af", STEEL[2], GROOVE[3]][d]
+                    if (d == 0 and 12 <= y <= 13) or (d == 1 and y == 14):
+                        c = STEEL[0]
                 strip.append(c)
-            row(8*skin, y, strip)
+            row(4*skin, y, strip)
 
         if y < 8:
             # Cast rims, recessed panels and a central rivet.
@@ -53,10 +69,9 @@ def atlas():
                 row(24, y+offset, [ramp[int(i)] for i in pattern])
         elif y >= 16:
             row(24, y, [HIDE[(0, 3, 2, 1)[(y+x//2) % 4]] for x in range(8)])
-            # Bright lips along the two exposed sides of each fracture.
-            if y < 22:
-                row(28, y, [EDGE[0]]*3+[EDGE[2]] if y == 16 else
-                    [GROOVE[2], STEEL[1], STEEL[3], EDGE[1]])
+            wrap = ["18282b", "305056", "487077", "638b89"] if y < 24 else [
+                "351818", "562023", "773336", "95463e"]
+            row(28, y, [wrap[(0, 3, 2, 1)[(y-x//2) % 4]] for x in range(4)])
     im.save(ROOT / "textures/block/abyss/swordgrass.png")
 
 
@@ -68,7 +83,8 @@ class Blade:
     def __init__(self, x, spin, lean, pitch, skin):
         self.foot = (8+x, 0, 8)
         self.matrix = mul(about("y", spin), mul(about("x", pitch), about("z", lean)))
-        self.u = skin*8
+        self.grinds = skin
+        self.wrap = 16 if 1 in skin else 24 if 2 in skin else None
         self.elements = []
         self.high = 0
 
@@ -89,7 +105,10 @@ class Blade:
             if side in omit:
                 continue
             if metal == "wrap":
-                rect = (24, 16, 28, 16+min(16, round(h*2.6)))
+                if self.wrap:
+                    rect = (28, self.wrap, 32, self.wrap+8)
+                else:
+                    rect = (24, 16, 28, 16+min(16, round(h*2.6)))
             elif side in ("up", "down"):
                 rect = (25, metal+1, 31, metal+3)
             elif w > 2*h:
@@ -98,6 +117,12 @@ class Blade:
                 rect = (24, metal, 32, metal+8)
             faces[side] = face(rect)
         self.part((x, y, 0), (w/2, h/2, depth/2), about("z", tilt), faces)
+
+    def barb(self, x, y, reach, sign):
+        # A knife-thin spur seen from either side, rooted in the blade.
+        uv = (3, 3, 0, 10) if sign > 0 else (0, 3, 3, 10)
+        faces = {"north": face((uv[2], 3, uv[0], 10)), "south": face(uv)}
+        self.part((x, y, 0), (reach, .16*reach, 0), about("z", sign*53), faces)
 
     def whole(self, height, style, *, original_height=None):
         # Four facets meet at two knife edges. UVs run from edge to fuller.
@@ -123,11 +148,18 @@ class Blade:
             width = w*(.54 if style == 5 and sign == -1 else 1)
             for front, side in ((1, "south"), (-1, "north")):
                 a = math.degrees(math.atan2(ridge, width))*sign*front
-                u = self.u + (4 if sign > 0 else 0)
-                uv = (u, 1, u+4, 32) if front == 1 else (u+4, 1, u, 32)
+                u = 4*self.grinds[sign > 0]
+                uv = (u, 1, u+4, 32) if front*sign < 0 else (u+4, 1, u, 32)
                 self.part((sign*width/2, (y-2.9)/2, front*ridge/2),
                           (math.hypot(width, ridge)/2, (y+3.1)/2, 0),
                           about("y", a), {side: face(uv)})
+
+        if style == 5 and height > 19:
+            for fraction in (.36, .68):
+                self.barb(w*.72, y*fraction, w*1.38, 1)
+        if style == 3 and height > 26:
+            for sign in (-1, 1):
+                self.barb(sign*w*.58, y*.74, 2.7, sign)
 
         mid = y + guard/2
         depth = 1.65*scale
@@ -141,11 +173,12 @@ class Blade:
             self.fitting(0, mid, (1.78 if style == 4 else 2)*span, guard, 2*span if style == 3 else depth, metal)
             if style == 4:
                 for sign in (-1, 1):
-                    self.fitting(sign*span, mid+sign*.57*scale, 2.35*scale, .8*scale,
-                                 depth*.81, metal, 46)
+                    self.fitting(sign*span, mid+sign*.83*scale, 3.1*scale, .8*scale,
+                                 depth*.81, metal, 56)
             if style in (0, 6):
                 for sign in (-1, 1):
-                    self.fitting(sign*span, mid-.27*scale, .85*scale, 1.65*scale,
+                    self.fitting(sign*span, mid-.27*scale, .85*scale,
+                                 (1.65 if style == 0 else 3.25)*scale,
                                  depth*1.1, metal, -sign*(12 if style == 0 else 45))
             if style == 2:
                 angle = math.atan2(span*.8, grip)
@@ -153,8 +186,13 @@ class Blade:
                              .77*scale, metal, math.degrees(angle))
         self.fitting(0, y+guard+grip/2, 1.18*scale, grip, 1.18*scale, "wrap",
                      omit=("up", "down"))
-        self.fitting(0, height-cap/2, (2.55 if style == 5 else 1.92)*scale,
-                     cap, 1.72*scale, metal if style != 1 else 0)
+        if style in (1, 6):
+            # A lozenge pommel sits over the end of the grip.
+            self.fitting(0, height-cap*.74, 1.75*scale, 1.75*scale,
+                         1.72*scale, metal if style == 6 else 0, 45)
+        else:
+            self.fitting(0, height-cap/2, (2.55 if style == 5 else 1.92)*scale,
+                         cap, 1.72*scale, metal)
 
     def broken(self, height, width, run, simple=False):
         """A sheared blade. Negative widths mirror the fracture."""
@@ -197,11 +235,21 @@ class Blade:
         cuts = [0, .2, .4, .6, .8, 1] if simple else [0, .05, .10, .15, .2, .4, .6, .8, 1]
         for a, b in zip(cuts, cuts[1:]):
             top = height-max(b*run, lip*length)
-            faces = broad(self.u+8*a, 1+29*(height-top)/(height+4), self.u+8*b, 30)
+            split = .4 if simple else .6
+            if b <= split:
+                u = 4*self.grinds[0]
+                start, end = u+4*a/split, u+4*b/split
+            else:
+                u = 4*self.grinds[1]
+                start, end = u+4*(1-a)/(1-split), u+4*(1-b)/(1-split)
+            v = 1+29*(height-top)/(height+4)
+            faces = broad(start, v, end, 30)
             if a == 0:
-                faces[left] = edge
+                side = 4*self.grinds[0]
+                faces[left] = face((side, v, side+1, 30))
             if b == 1:
-                faces[right] = edge
+                side = 4*self.grinds[1]
+                faces[right] = face((side, v, side+1, 30))
             self.part((sign*(a+b-1)*w/2, (top-4)/2, 0),
                       ((b-a)*w/2, (top+4)/2, depth), about("z", 0), faces)
 
@@ -246,6 +294,19 @@ PAIRS = {
 }
 
 
+# The two grinds are picked independently.
+# 0 plain, 1 gilt, 2 bloody edge, 3 bloody fuller, 4 rust, 5 nicked.
+FINISHES = [
+    [(0, 5), (4, 0), (2, 0), (5, 0), (3, 5), (0, 1), (2, 3), (5, 4), (0, 5)],
+    [(4, 5), (1, 0), (0, 5), (5, 2), (0, 1), (4, 0),
+     (5, 0), (0, 3), (0, 5), (2, 3), (1, 0), (5, 0)],
+    [(1, 0), (0, 4), (5, 0), (4, 5), (3, 0), (0, 5),
+     (5, 0), (0, 1), (2, 0), (0, 5), (5, 4), (0, 5)],
+    [(0, 1), (5, 0), (4, 5), (0, 5), (2, 3),
+     (0, 1), (5, 0), (0, 4), (5, 3), (0, 5)],
+]
+
+
 def generate():
     atlas()
     folder = ROOT / "models/block/abyss/swordgrass"
@@ -260,8 +321,7 @@ def generate():
                 spin = -12
             lean = (i*13+size*7) % 35 - 17
             pitch = (i*9+size*4) % 19 - 9
-            skin = {(1, 6): 1, (2, 5): 2, (2, 9): 1, (3, 3): 2,
-                    (3, 8): 1, (4, 4): 1, (4, 7): 2}.get((size, i), 0)
+            skin = FINISHES[size-1][i]
             key = size, i
             if key == (1, 7):
                 # Only the hilt and the last few inches of a cleaver remain.
@@ -271,13 +331,15 @@ def generate():
                 width, fraction, spin, lean = BREAKS[key]
                 blade = Blade(-2 if key in PAIRS else 0, spin, lean, pitch, skin)
                 blade.broken(target, width, target*fraction, key in PAIRS)
+                if key in ((1, 2), (2, 11), (3, 1), (4, 2)):
+                    blade.barb(-width*.4, target*.37, abs(width)*.84, -1 if width > 0 else 1)
             else:
                 blade = Blade(0, spin, lean, pitch, skin)
                 blade.whole(target, int(style))
             elements = blade.finish(target)
             if key in PAIRS:
                 width, ratio, yaw, tilt = PAIRS[key]
-                shard = Blade(2.2, yaw, tilt, -pitch, 0)
+                shard = Blade(2.2, yaw, tilt, -pitch, (5, 0))
                 shard.broken(target*ratio, width, target*ratio*.85, True)
                 elements.extend(shard.finish(target*ratio))
             model = {"ambientocclusion": False,
