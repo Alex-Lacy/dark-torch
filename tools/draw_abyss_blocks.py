@@ -911,6 +911,29 @@ def tiferet():
     save('stripped_heartwood_log', grain(HEARTIN[1:5], 621, (1, 1, 2, 1, 0, 1, 2, 1, 1, 0, 1, 2, 1, 1, 0, 1)))
     save('stripped_heartwood_log_top', log_top(HEARTIN, rings, (HEARTIN[2], HEARTIN[1], HEARTIN[2], HEARTIN[3])))
     save('heartwood_planks', planks(HEARTIN, 622))
+    # A door that people went in and out of: five boards in a dark frame, gold straps, and a small sun to look out by.
+    board = grain(HEARTIN[1:5], 640, (1, 2, 1, 0, 1, 2, 1, 2, 1, 0, 1, 2, 1, 2, 1, 1))
+    gold = ramp('7a4a10', 'b87a1e', 'ecb03c', 'ffe28a')
+    for half in ('top', 'bottom'):
+        door = board.copy()
+        for y in range(S):
+            for x in range(S):
+                if x in (0, 15) or half == 'top' and y == 0 or half == 'bottom' and y == 15: put(door, x, y, HEARTIN[0])
+                elif x in (1, 14) or half == 'top' and y == 1 or half == 'bottom' and y == 14: put(door, x, y, HEARTIN[2] if x == 1 or y == 1 else HEARTIN[1])
+                elif x in (4, 7, 10): put(door, x, y, HEARTIN[0])
+        for y in ((12,) if half == 'top' else (3, 11)):
+            for x in range(1, 13):
+                put(door, x, y, gold[3 if x in (2, 6, 10) else 2]); put(door, x, y + 1, gold[0])
+            put(door, 13, y, gold[1])
+        if half == 'top':
+            for y in range(3, 11):
+                for x in range(4, 12):
+                    d = math.hypot(x - 7.5, y - 6.5)
+                    if d < 2.9: door.putpixel((x, y), CLEAR if x not in (7, 8) and y not in (6, 7) else (*gold[2 if (x + y) % 2 else 1][:3], 255))
+                    elif d < 4.1: put(door, x, y, gold[3 if y < 6 else 1 if y > 8 else 2])
+        else:
+            for x, y, c in ((12, 0, 3), (13, 0, 1), (12, 1, 2), (13, 1, 0), (12, 2, 0)): put(door, x, y, gold[c])
+        save(f'heartwood_door_{half}', door)
     # what runs in the Heart: warm gold, moving slowly
     save('heart_gold', lay(ramp('c9851f', 'e3a633', 'f6c550', 'ffdf83', 'fff3c0'), field(623, ((3, 3, 1.0), (6, 6, 0.6), (4, 9, 0.4))), (18, 26, 28, 20, 8)))
     # the same with nobody home
@@ -1323,6 +1346,10 @@ def effects(folder):
             for x, ch in enumerate(row):
                 if ch in key: im.putpixel((x, y), key[ch])
         im.save(folder / f'{name}.png')
+    # A lantern's flash, and everything ringing.
+    icon('lit', ['........yy........', '...y....yy....y...', '....y........y....', '.....y.oooo.y.....', '......ohhhho......', '.....ohhwwhho.....', '.y..ohhwwwwhho..y.', '..y.ohwwwwwwho.y..', 'yy..ohwwwwwwho..yy', 'yy..ohwwwwwwho..yy', '..y.ohhwwwwhho.y..',
+                 '.y...ohhwwhho...y.', '......ohhhho......', '.....y.oooo.y.....', '....y........y....', '...y....yy....y...', '........yy........'],
+         {'y': (255, 200, 92, 255), 'o': (176, 104, 24, 255), 'h': (255, 214, 110, 255), 'w': (255, 250, 226, 255)})
     icon('open_wounds', ['', '', '...oooo...oooo....', '..orrrro.orrrro...', '.orhhrrrorrrrrro..', '.orhrrrrkrrrrrro..', '.orrrrrkkrrrrrro..', '.orrrrkbkkrrrrro..', '.orrrkbbkrrrrrro..', '..orrrkbbkrrrro...', '...orrrkbbkrro....', '....orrkkbkro.....',
                          '.....orrkkro......', '......orkro.......', '.......obo........', '........b.........', '........b.........'],
          {'o': (52, 10, 12, 255), 'r': (176, 34, 34, 255), 'h': (240, 132, 118, 255), 'k': (28, 6, 8, 255), 'b': (232, 74, 52, 255)})
@@ -1345,6 +1372,10 @@ def items(folder):
     nugget = pick(['', '', '', '......dddd......', '....ddhhbbd.....', '...dhhbbbabd....', '...dhbbabbbad...', '..dbbbhbbabad...', '..dbabbbbaacd...', '...dbbabaaccd...', '....dbaaaccd....', '.....dddddd.....'],
                   {'h': (252, 246, 190, 255), 'b': (214, 190, 86, 255), 'a': (166, 142, 56, 255), 'c': (122, 104, 44, 255), 'd': (78, 66, 32, 255)})
     nugget.save(folder / 'fools_gold.png')
+    # The way down from one crypt: a long key with a sun for a bow and a scrap of red cord on it.
+    key = pick(['..oooo..........', '.ohhhbo.........', 'ohboobbo........', 'ohoccobo........', 'obocrobo........', 'obboobbo........', '.obbbboro.......', '..ooooboro......', '......obbo......', '.......obbo.....', '........obboo...', '.........obbbo..', '........ohobbo..', '.......ohbobobo.', '........oo.o.oo.'],
+               {'o': (84, 46, 12, 255), 'h': (255, 240, 176, 255), 'b': (232, 170, 58, 255), 'c': (255, 226, 130, 255), 'r': (168, 38, 34, 255)})
+    key.save(folder / 'crypt_key.png')
 
 
 binah(); daat(); chesed(); gevurah(); tiferet(); netzach(); yesod()

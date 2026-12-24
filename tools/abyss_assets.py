@@ -795,6 +795,10 @@ for b, parts, tool in (('pillory', stocks, axe), ('gibbet_cage', cage, pickaxe))
     named(b, tool)
     drops(b)
 write(D / 'damage_type/maiden.json', {'exhaustion': 0.1, 'message_id': 'darktorch.maiden', 'scaling': 'never'})
+spawn_egg('doorkeeper', 'minecraft:item/iron_golem_spawn_egg')
+names |= {'entity.darktorch.doorkeeper': 'Doorkeeper', 'item.darktorch.doorkeeper_spawn_egg': 'Doorkeeper Spawn Egg', 'entity.darktorch.light_door': 'Door', 'item.darktorch.crypt_key': 'Crypt Key', 'item.darktorch.crypt_key.lore': 'It fits one lock, and turns once.', 'effect.darktorch.lit': 'Lit',
+          'message.darktorch.tiferet.bell_1': 'A bell. The Doorkeeper is looking for you.', 'message.darktorch.tiferet.bell_2': 'A second bell. Its light burns white.', 'message.darktorch.tiferet.bell_3': 'A third bell. It knows where you are.',
+          'message.darktorch.tiferet.nobody': 'Nobody comes to the door.', 'message.darktorch.tiferet.knocked': 'Your knock goes on for a long time. Something answers it.'}
 names |= {'effect.darktorch.held': 'Held', 'death.attack.darktorch.maiden': '%1$s was embraced by the Maiden', 'death.attack.darktorch.maiden.player': '%1$s was embraced by the Maiden while running from %2$s'}
 for mob, egg, pools in (('ash_ram', 'goat', [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'minecraft:mutton', 'modifier': [{'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 1, 'max': 2}}]}]}]), ('salamander', 'axolotl', [])):
     names[f'entity.darktorch.{mob}'] = title(mob)
@@ -837,6 +841,26 @@ column('stripped_heartwood_log', 'stripped_heartwood_log', 'stripped_heartwood_l
 tag('block/logs', NS + 'stripped_heartwood_log')
 write(D / 'tags/item/heartwood_logs.json', {'values': [NS + 'heartwood_log', NS + 'dead_heartwood_log', NS + 'stripped_heartwood_log']})
 wood('heartwood')
+
+
+def door(block, planks):
+    """A door, with vanilla's shapes for it."""
+    t = {'bottom': f'{TEX}{block}_bottom', 'top': f'{TEX}{block}_top'}
+    kinds = [f'{h}_{side}{o}' for h in ('bottom', 'top') for side in ('left', 'right') for o in ('', '_open')]
+    m = {k: model(f'{block}_{k}', {'parent': f'{MC}door_{k}', 'render_type': 'minecraft:cutout', 'textures': t}) for k in kinds}
+    turn = {'east': 0, 'south': 90, 'west': 180, 'north': 270}
+    state(block, {'variants': {f'facing={f},half={half},hinge={hinge},open={str(o).lower()}': turned(m[f"{'top' if half == 'upper' else 'bottom'}_{hinge}{'_open' if o else ''}"], (y + (0 if not o else 90 if hinge == 'left' else 270)) % 360)
+          for f, y in turn.items() for half in ('lower', 'upper') for hinge in ('left', 'right') for o in (False, True)}})
+    flat(block, f'{NS}item/abyss/{block}')
+    named(block, axe)
+    write(D / f'loot_table/blocks/{block}.json', {'type': 'minecraft:block', 'random_sequence': f'{NS}blocks/{block}', 'pools': [{'rolls': 1, 'condition': {'type': 'minecraft:survives_explosion'},
+          'entries': [{'type': 'minecraft:item', 'name': NS + block, 'condition': {'type': 'minecraft:match_block', 'blocks': NS + block, 'state': {'half': 'lower'}}}]}]})
+    shaped(block, NS + block, 3, ['##', '##', '##'], {'#': NS + planks}, 'redstone')
+    for kind in ('block', 'item'): tag(kind + '/wooden_doors', NS + block)
+
+
+door('heartwood_door', 'heartwood_planks')
+flat('crypt_key', NS + 'item/abyss/crypt_key')
 cube('heartwood_leaves')
 model('heartwood_leaves', {'parent': MC + 'cube_all', 'render_type': 'minecraft:cutout', 'textures': {'all': TEX + 'heartwood_leaves'}})
 cube('heart_gold', glow='heart_gold', tool=axe)
@@ -1096,6 +1120,27 @@ VOICES = {
     'pale_enderman.death': ('entity.enderman.death', 'Pale Enderman dies'),
     'leviathan.near': ('entity.elder_guardian.ambient', 'Something vast moves below'),
     'leviathan.strike': ('entity.ravager.roar', 'Leviathan roars'),
+    'heart.beats': ('entity.warden.heartbeat', 'A great heart beats'),
+    'doorkeeper.bell': ('block.bell.use', 'Bell tolls'),
+    'doorkeeper.keys': ('block.chain.step', 'Keys chink'),
+    'doorkeeper.hiss': ('block.fire.ambient', 'Lantern hisses'),
+    'doorkeeper.found': ('block.bell.resonate', 'Doorkeeper has found somebody'),
+    'doorkeeper.moths': ('block.amethyst_block.chime', 'Moths ring'),
+    'doorkeeper.chain': ('block.chain.fall', 'Lantern swings down'),
+    'doorkeeper.blow': ('item.mace.smash_ground', 'Staff strikes'),
+    'doorkeeper.shutter': ('block.iron_trapdoor.close', 'Shutter clicks'),
+    'doorkeeper.flash': ('block.beacon.activate', 'Lantern flashes'),
+    'doorkeeper.ring': ('block.bell.resonate', 'Ears ring'),
+    'doorkeeper.lamp': ('block.candle.extinguish', 'Lamp goes out'),
+    'doorkeeper.lamps': ('block.fire.extinguish', 'Lamps go out'),
+    'doorkeeper.latch': ('block.iron_door.open', 'Latch lifts'),
+    'doorkeeper.hinge': ('block.wooden_door.open', 'Door opens'),
+    'doorkeeper.unfold': ('entity.iron_golem.step', 'Doorkeeper unfolds'),
+    'doorkeeper.door_blow': ('item.mace.smash_ground_heavy', 'Staff comes down'),
+    'doorkeeper.turns': ('block.anvil.land', 'Light turns a blow'),
+    'doorkeeper.breaks': ('block.glass.break', 'Lantern shatters'),
+    'doorkeeper.hurt': ('entity.iron_golem.hurt', 'Doorkeeper hurts'),
+    'doorkeeper.death': ('entity.iron_golem.death', 'Doorkeeper dies'),
 }
 write(RES / 'assets/darktorch_abyss/sounds.json', {i: {'subtitle': f'subtitles.darktorch.{i}', 'sounds': [{'name': 'minecraft:' + of, 'type': 'event'}]} for i, (of, _) in VOICES.items()})
 names |= {f'subtitles.darktorch.{i}': text for i, (_, text) in VOICES.items()}
@@ -1447,6 +1492,8 @@ LIGHTS = [loot('minecraft:torch', 6, 4, 12), loot('minecraft:lantern', 4, 1, 3),
 RICH = [loot('minecraft:gold_ingot', 6, 3, 9), loot('minecraft:gold_nugget', 4, 6, 20), loot('minecraft:golden_carrot', 3, 2, 6), loot('minecraft:diamond', 2, 1, 3), loot('minecraft:emerald', 2, 1, 4)]
 SUN = {**WET, 'modifier': {'type': 'minecraft:enchant_randomly', 'options': ['minecraft:' + e for e in ('smite', 'mending', 'protection', 'projectile_protection', 'unbreaking', 'power', 'feather_falling', 'looting')]}}
 chest('tiferet_house', pool((1, 3), *LIGHTS), pool((1, 3), loot('minecraft:bread', 4, 2, 5), loot('minecraft:paper', 3, 1, 5), loot('minecraft:honey_bottle', 2, 1, 2), loot('minecraft:gold_nugget', 4, 3, 12), loot('minecraft:gold_ingot', 3, 1, 3), loot(NS + 'fools_gold', 2, 1, 5)))
+# The Doorkeeper's own. The key is the first thing out.
+chest('tiferet_doorkeeper', pool(1, loot(NS + 'crypt_key')), pool((4, 6), *RICH), pool(1, SUN, loot('minecraft:golden_apple', 3, 1, 3)), pool(1, loot('minecraft:netherite_scrap', 2, 1, 2), loot('minecraft:diamond', 3, 2, 5)), pool(1, loot('minecraft:lantern', 1), loot('minecraft:soul_lantern', 1)))
 chest('tiferet_dead', pool((3, 5), *RICH, loot('minecraft:bone', 4, 1, 5)), pool(1, SUN, loot('minecraft:golden_apple', 3), {**NOTHING, 'weight': 4}), pool((0, 1), *LIGHTS))
 chest('tiferet_treasury', pool((4, 6), *RICH, loot('minecraft:gold_block', 1)), pool(1, SUN), pool(1, loot('minecraft:golden_apple', 4, 1, 2), HEAL[0]))
 chest('tiferet_reliquary', pool((6, 9), *RICH, loot('minecraft:gold_block', 3, 1, 3)), pool(2, SUN), pool(1, loot('minecraft:enchanted_golden_apple', 1), loot('minecraft:golden_apple', 5, 2, 4)), pool(1, loot('minecraft:netherite_scrap', 3, 1, 3), {**NOTHING, 'weight': 2}))

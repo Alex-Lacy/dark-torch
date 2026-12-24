@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "redstone",
+ "pattern": [
+  "##",
+  "##",
+  "##"
+ ],
+ "key": {
+  "#": "darktorch:heartwood_planks"
+ },
+ "result": {
+  "id": "darktorch:heartwood_door",
+  "count": 3
+ }
+}

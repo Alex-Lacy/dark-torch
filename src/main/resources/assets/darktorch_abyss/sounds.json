@@ -385,5 +385,194 @@
     "type": "event"
    }
   ]
+ },
+ "heart.beats": {
+  "subtitle": "subtitles.darktorch.heart.beats",
+  "sounds": [
+   {
+    "name": "minecraft:entity.warden.heartbeat",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.bell": {
+  "subtitle": "subtitles.darktorch.doorkeeper.bell",
+  "sounds": [
+   {
+    "name": "minecraft:block.bell.use",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.keys": {
+  "subtitle": "subtitles.darktorch.doorkeeper.keys",
+  "sounds": [
+   {
+    "name": "minecraft:block.chain.step",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.hiss": {
+  "subtitle": "subtitles.darktorch.doorkeeper.hiss",
+  "sounds": [
+   {
+    "name": "minecraft:block.fire.ambient",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.found": {
+  "subtitle": "subtitles.darktorch.doorkeeper.found",
+  "sounds": [
+   {
+    "name": "minecraft:block.bell.resonate",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.moths": {
+  "subtitle": "subtitles.darktorch.doorkeeper.moths",
+  "sounds": [
+   {
+    "name": "minecraft:block.amethyst_block.chime",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.chain": {
+  "subtitle": "subtitles.darktorch.doorkeeper.chain",
+  "sounds": [
+   {
+    "name": "minecraft:block.chain.fall",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.blow": {
+  "subtitle": "subtitles.darktorch.doorkeeper.blow",
+  "sounds": [
+   {
+    "name": "minecraft:item.mace.smash_ground",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.shutter": {
+  "subtitle": "subtitles.darktorch.doorkeeper.shutter",
+  "sounds": [
+   {
+    "name": "minecraft:block.iron_trapdoor.close",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.flash": {
+  "subtitle": "subtitles.darktorch.doorkeeper.flash",
+  "sounds": [
+   {
+    "name": "minecraft:block.beacon.activate",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.ring": {
+  "subtitle": "subtitles.darktorch.doorkeeper.ring",
+  "sounds": [
+   {
+    "name": "minecraft:block.bell.resonate",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.lamp": {
+  "subtitle": "subtitles.darktorch.doorkeeper.lamp",
+  "sounds": [
+   {
+    "name": "minecraft:block.candle.extinguish",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.lamps": {
+  "subtitle": "subtitles.darktorch.doorkeeper.lamps",
+  "sounds": [
+   {
+    "name": "minecraft:block.fire.extinguish",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.latch": {
+  "subtitle": "subtitles.darktorch.doorkeeper.latch",
+  "sounds": [
+   {
+    "name": "minecraft:block.iron_door.open",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.hinge": {
+  "subtitle": "subtitles.darktorch.doorkeeper.hinge",
+  "sounds": [
+   {
+    "name": "minecraft:block.wooden_door.open",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.unfold": {
+  "subtitle": "subtitles.darktorch.doorkeeper.unfold",
+  "sounds": [
+   {
+    "name": "minecraft:entity.iron_golem.step",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.door_blow": {
+  "subtitle": "subtitles.darktorch.doorkeeper.door_blow",
+  "sounds": [
+   {
+    "name": "minecraft:item.mace.smash_ground_heavy",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.turns": {
+  "subtitle": "subtitles.darktorch.doorkeeper.turns",
+  "sounds": [
+   {
+    "name": "minecraft:block.anvil.land",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.breaks": {
+  "subtitle": "subtitles.darktorch.doorkeeper.breaks",
+  "sounds": [
+   {
+    "name": "minecraft:block.glass.break",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.hurt": {
+  "subtitle": "subtitles.darktorch.doorkeeper.hurt",
+  "sounds": [
+   {
+    "name": "minecraft:entity.iron_golem.hurt",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.death": {
+  "subtitle": "subtitles.darktorch.doorkeeper.death",
+  "sounds": [
+   {
+    "name": "minecraft:entity.iron_golem.death",
+    "type": "event"
+   }
+  ]
  }
 }

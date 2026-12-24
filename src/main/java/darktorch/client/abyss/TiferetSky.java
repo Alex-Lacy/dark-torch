@@ -35,6 +35,8 @@ public final class TiferetSky {
     private static AbyssMap lookedOn;
     /** How far into a living Heart's light the player is, how deep in a dead one's country, and how much a light in the hand helps there; all 0 to 1 and eased. */
     static float lit, black, torch;
+    /** How much of the light the Doorkeeper has put out here, 0 to 1. */
+    static float out;
 
     private static void look(AbyssMap map, Vec3 v) {
         if (map == lookedOn && v.distanceToSqr(lookedAt) < 1024) return;
@@ -126,7 +128,7 @@ public final class TiferetSky {
         AbyssMap map = AbyssLight.client();
         if (mc.isPaused()) return;
         if (mc.level == null || map == null || AbyssSight.slab() != AbyssMap.TIFERET) {
-            lit = black = torch = 0;
+            lit = black = torch = out = 0;
             return;
         }
         Vec3 v = Slabs.virtual(mc.player.getEyePosition());
@@ -135,12 +137,13 @@ public final class TiferetSky {
         float in = near == null ? 0 : (float) Math.clamp((Hearts.COUNTRY - d) / 60, 0, 1), light = near != null && near.alive() ? in * (float) (0.62 + 0.38 * Math.clamp((Hearts.COUNTRY - d) / 250, 0, 1)) : 0;
         lit += Math.clamp(light - lit, -0.03f, 0.03f);
         black += Math.clamp((near != null && !near.alive() ? in : 0) - black, -0.03f, 0.03f);
+        out += Math.clamp(Tiferet.gone(mc.level.getGameTime(), mc.player.getEyePosition()) - out, -0.05f, 0.14f);
         torch += Math.clamp((Tiferet.carriesLight(mc.player) ? 1 : 0) - torch, -0.08f, 0.08f);
         if (near == null || !near.alive()) return;
         double t = (mc.level.getGameTime() + Math.floorMod(near.hash(), 60)) % BEAT;
         if (t == 7 || t == 22) {
             float loud = (float) Math.pow(Math.clamp(1 - d / HEARD, 0, 1), 1.4) * 0.55f;
-            if (loud > 0.01f) mc.level.playLocalSound(mc.player.getX(), mc.player.getY(), mc.player.getZ(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.AMBIENT, loud * (t == 7 ? 1 : 0.7f), 0.55f, false);
+            if (loud > 0.01f) mc.level.playLocalSound(mc.player.getX(), mc.player.getY(), mc.player.getZ(), darktorch.abyss.mob.Voices.HEART_BEATS.get(), SoundSource.AMBIENT, loud * (t == 7 ? 1 : 0.7f), 0.55f, false);
         }
     }
 }

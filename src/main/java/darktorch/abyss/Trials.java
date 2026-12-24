@@ -148,6 +148,12 @@ public final class Trials {
         for (Player p : inside(level, bowl)) say(p, "begins");
     }
 
+    /** Whether a place is in a court while its bowl burns. */
+    public static boolean burning(ServerLevel level, Vec3 at) {
+        for (Trial t : running(level).values()) if (Math.hypot(at.x - t.bowl.getX() - 0.5, at.z - t.bowl.getZ() - 0.5) < RING + 1.2 && Math.abs(at.y - t.bowl.getY()) < 16) return true;
+        return false;
+    }
+
     private static List<ServerPlayer> inside(ServerLevel level, BlockPos bowl) {
         List<ServerPlayer> out = new ArrayList<>();
         for (ServerPlayer p : level.players()) if (!p.isSpectator() && p.isAlive() && Math.hypot(p.getX() - bowl.getX() - 0.5, p.getZ() - bowl.getZ() - 0.5) < RING + 1.2 && p.getY() > bowl.getY() - 3 && p.getY() < bowl.getY() + 16) out.add(p);
@@ -246,10 +252,13 @@ public final class Trials {
         int lamps = 0;
         for (int k = 0; k < 3; k++) if (lit(level, h, k)) lamps++;
         level.playSound(null, pos, SoundEvents.ANVIL_PLACE, SoundSource.BLOCKS, 0.8f, 0.5f);
+        boolean key = h.alive() && lamps < 3 && Keepers.turnKey(player);
         if (!h.alive()) say(player, "door_dead");
-        else if (lamps < 3) say(player, "door_" + lamps);
-        else {
-            for (int k = 0; k < 3; k++) Ledger.of(level).put(lamp(h, k), 0);
+        else if (lamps < 3 && !key) {
+            say(player, "door_" + lamps);
+            Keepers.knocked(level, h, player);
+        } else {
+            if (!key) for (int k = 0; k < 3; k++) Ledger.of(level).put(lamp(h, k), 0);
             OPEN.computeIfAbsent(level, l -> new HashMap<>()).put(h, level.getGameTime() + OPEN_FOR);
             swing(level, h, true);
             level.playSound(null, pos, SoundEvents.END_PORTAL_SPAWN, SoundSource.BLOCKS, 1.2f, 0.7f);

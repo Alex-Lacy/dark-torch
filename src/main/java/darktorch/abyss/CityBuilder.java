@@ -307,7 +307,7 @@ final class CityBuilder {
             if (s == glass) return roll < 0.72 ? null : s;
             if (s == leaf || s.getBlock() instanceof LanternBlock || s.is(Blocks.CANDLE)) return null;
             if (s == lamp && roll < 0.4) return null;
-            if (roll < 0.05) return null;
+            if (roll < 0.05 && !(s.getBlock() instanceof net.minecraft.world.level.block.DoorBlock)) return null;
             return s == brick && roll < 0.25 ? stone : s;
         }
 
@@ -317,6 +317,13 @@ final class CityBuilder {
 
         void stairs(int x, int up, int z, String id, Direction rise, boolean upside) {
             set(x, up, z, block(id).setValue(StairBlock.FACING, rise).setValue(StairBlock.HALF, upside ? Half.TOP : Half.BOTTOM));
+        }
+
+        /** A shut door that somebody walking {@code in} would push. */
+        void door(int x, int up, int z, Direction in) {
+            BlockState s = block("heartwood_door").setValue(net.minecraft.world.level.block.DoorBlock.FACING, in);
+            set(x, up, z, s);
+            set(x, up + 1, z, s.setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
         }
 
         void slab(int x, int up, int z, String id, boolean top) {
@@ -695,6 +702,9 @@ final class CityBuilder {
                     boolean wall = Math.abs(x) == 4 || Math.abs(z) == 4, door = z == -4 && Math.abs(x) <= 1 && up > 0 && up < (x == 0 ? 5 : 4);
                     f.set(x, up, z, up == 0 ? polished : door ? AIR : wall || up == 6 ? brick : AIR);
                 }
+        // Shut behind whoever's in there. The Doorkeeper uses these.
+        for (int up = 1; up <= 4; up++) for (int x = -1; x <= 1; x++) if (x != 0 || up > 2) f.set(x, up, -4, x == 0 && up == 3 ? polished : brick);
+        f.door(0, 1, -4, S);
         f.fill(-1, 1, 0, 1, 1, 2, polished);
         for (int x = -1; x <= 1; x++) for (int z = 0; z <= 2; z++) f.slab(x, 2, z, "polished_bethel_stone_slab", false);
         f.lantern(0, 5, -1, true);

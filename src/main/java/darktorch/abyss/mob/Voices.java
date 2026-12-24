@@ -5,7 +5,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
-/** What Netzach's and Yesod's creatures sound like. They borrow the game's own recordings, but the subtitles name them. Written up in tools/abyss_assets.py. */
+/** What the lower floors' creatures sound like. They borrow the game's own recordings, but the subtitles name them. Written up in tools/abyss_assets.py. */
 public final class Voices {
     private Voices() {}
 
@@ -52,7 +52,28 @@ public final class Voices {
             PALE_ENDERMAN_HURT = voice("pale_enderman.hurt"),
             PALE_ENDERMAN_DEATH = voice("pale_enderman.death"),
             LEVIATHAN_NEAR = voice("leviathan.near"),
-            LEVIATHAN_STRIKE = voice("leviathan.strike");
+            LEVIATHAN_STRIKE = voice("leviathan.strike"),
+            HEART_BEATS = voice("heart.beats"),
+            KEEPER_BELL = voice("doorkeeper.bell"),
+            KEEPER_KEYS = voice("doorkeeper.keys"),
+            KEEPER_HISS = voice("doorkeeper.hiss"),
+            KEEPER_FOUND = voice("doorkeeper.found"),
+            KEEPER_MOTHS = voice("doorkeeper.moths"),
+            KEEPER_CHAIN = voice("doorkeeper.chain"),
+            KEEPER_BLOW = voice("doorkeeper.blow"),
+            KEEPER_SHUTTER = voice("doorkeeper.shutter"),
+            KEEPER_FLASH = voice("doorkeeper.flash"),
+            KEEPER_RING = voice("doorkeeper.ring"),
+            KEEPER_LAMP = voice("doorkeeper.lamp"),
+            KEEPER_LAMPS = voice("doorkeeper.lamps"),
+            KEEPER_LATCH = voice("doorkeeper.latch"),
+            KEEPER_HINGE = voice("doorkeeper.hinge"),
+            KEEPER_UNFOLD = voice("doorkeeper.unfold"),
+            KEEPER_DOOR_BLOW = voice("doorkeeper.door_blow"),
+            KEEPER_TURNS = voice("doorkeeper.turns"),
+            KEEPER_BREAKS = voice("doorkeeper.breaks"),
+            KEEPER_HURT = voice("doorkeeper.hurt"),
+            KEEPER_DEATH = voice("doorkeeper.death");
 
     private static DeferredHolder<SoundEvent, SoundEvent> voice(String id) {
         return ModSounds.SOUNDS.register(id, () -> SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("darktorch_abyss", id)));

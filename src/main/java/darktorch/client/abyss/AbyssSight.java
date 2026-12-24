@@ -59,7 +59,7 @@ public final class AbyssSight {
 
     /** A living Heart lights its country for anyone. Round a dead one, dark sight only reaches 8 blocks, and a light in the hand a few more. */
     private static Look tiferet() {
-        float day = TiferetSky.lit, black = TiferetSky.black * sight;
+        float day = TiferetSky.lit, black = Math.max(TiferetSky.black * sight, TiferetSky.out);
         float far = DUSK.far + (DAY.far - DUSK.far) * day, near = DUSK.near + (DAY.near - DUSK.near) * day, reach = 8 + 16 * TiferetSky.torch;
         return new Look(new Vector3f(DUSK.light).lerp(DAY.light, day), (DUSK.r + (DAY.r - DUSK.r) * day) * (1 - black), (DUSK.g + (DAY.g - DUSK.g) * day) * (1 - black), (DUSK.b + (DAY.b - DUSK.b) * day) * (1 - black),
                 near + (1 - near) * black, far + (reach - far) * black);
@@ -127,6 +127,7 @@ public final class AbyssSight {
         // Brightness lifts shadows, which would undo the dark; keep it where it does nothing.
         state.brightness = 0;
         state.blockFactor += flare() * 1.2f;
+        if (slab == AbyssMap.TIFERET) state.blockFactor *= 1 - 0.8f * TiferetSky.out;
     }
 
     /** How bright the nearest star's flare is here, 0 to 1. */

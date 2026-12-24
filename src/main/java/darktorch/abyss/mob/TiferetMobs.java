@@ -35,10 +35,16 @@ public final class TiferetMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<Javelin>> JAVELIN = TYPES.register("javelin", key -> EntityType.Builder.<Javelin>of(Javelin::new, MobCategory.MISC).noLootTable().sized(0.5f, 0.5f)
             .clientTrackingRange(4).updateInterval(20).build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<Doorkeeper>> DOORKEEPER = TYPES.register("doorkeeper", key -> EntityType.Builder.of(Doorkeeper::new, MobCategory.MONSTER).noLootTable().sized(1.5f, 5.6f).eyeHeight(5)
+            .clientTrackingRange(8).fireImmune().notInPeaceful().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    public static final DeferredHolder<EntityType<?>, EntityType<LightDoor>> LIGHT_DOOR = TYPES.register("light_door", key -> EntityType.Builder.<LightDoor>of(LightDoor::new, MobCategory.MISC).noLootTable().sized(1.6f, 2.8f)
+            .clientTrackingRange(6).fireImmune().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+
     /** The pairs, one type for each of the two where they differ. */
     public static final Map<Twin.Role, DeferredHolder<EntityType<?>, EntityType<Twin>>> TWINS = new EnumMap<>(Twin.Role.class);
 
     static {
+        AbyssBlocks.addToTab(AbyssBlocks.ITEMS.registerItem("doorkeeper_spawn_egg", SpawnEggItem::new, p -> p.spawnEgg(DOORKEEPER.get())));
         for (Twin.Role role : Twin.Role.values()) {
             float w = role == Twin.Role.PUTTO ? 0.5f : role == Twin.Role.HOUND ? 0.8f : 0.65f, h = role == Twin.Role.PUTTO ? 0.95f : role == Twin.Role.HOUND ? 1.2f : 2.1f;
             var type = TYPES.<EntityType<Twin>>register(role.name().toLowerCase(Locale.ROOT).replace("shield", "shield_bearer").replace("spear", "spear_bearer"), key -> EntityType.Builder.<Twin>of((t, level) -> new Twin(t, level, role), MobCategory.MONSTER)
@@ -52,6 +58,7 @@ public final class TiferetMobs {
         TYPES.register(modBus);
         modBus.addListener((EntityAttributeCreationEvent e) -> {
             e.put(MALACH.get(), Malach.createAttributes().build());
+            e.put(DOORKEEPER.get(), Doorkeeper.createAttributes().build());
             TWINS.forEach((role, type) -> e.put(type.get(), Twin.attributes(role).build()));
         });
         NeoForge.EVENT_BUS.addListener(Twin::corded);

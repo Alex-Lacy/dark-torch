@@ -1,0 +1,25 @@
+{
+ "type": "minecraft:block",
+ "random_sequence": "darktorch:blocks/heartwood_door",
+ "pools": [
+  {
+   "rolls": 1,
+   "condition": {
+    "type": "minecraft:survives_explosion"
+   },
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:heartwood_door",
+     "condition": {
+      "type": "minecraft:match_block",
+      "blocks": "darktorch:heartwood_door",
+      "state": {
+       "half": "lower"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

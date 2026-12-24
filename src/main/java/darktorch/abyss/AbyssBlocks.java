@@ -234,6 +234,9 @@ public final class AbyssBlocks {
     /** Two veins that look alike. Only one of them is worth having. */
     public static final DeferredBlock<Block> GILT_MARBLE_GOLD_ORE = stone("gilt_marble_gold_ore", MapColor.GOLD, 3f, SoundType.CALCITE), FOOLS_GOLD_ORE = stone("fools_gold_ore", MapColor.GOLD, 3f, SoundType.CALCITE);
     public static final DeferredItem<Item> FOOLS_GOLD = item("fools_gold", p -> p);
+    /** The Doorkeeper's. It opens the door in one crypt, once. */
+    public static final DeferredItem<Item> CRYPT_KEY = item("crypt_key", p -> p.stacksTo(1).rarity(net.minecraft.world.item.Rarity.UNCOMMON)
+            .component(net.minecraft.core.component.DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(java.util.List.of(net.minecraft.network.chat.Component.translatable("item.darktorch.crypt_key.lore")))));
     public static final DeferredBlock<Block> SUN_MOSS = block("sun_moss", Block::new, p -> p.mapColor(MapColor.TERRACOTTA_YELLOW).strength(0.4f).sound(SoundType.MOSS));
     /** What the cities are built of, named for the stone Jacob slept on. */
     public static final DeferredBlock<Block> BETHEL_STONE = stone("bethel_stone", MapColor.SAND, 1.8f, SoundType.STONE), POLISHED_BETHEL_STONE = stone("polished_bethel_stone", MapColor.SAND, 1.8f, SoundType.STONE),
@@ -253,6 +256,8 @@ public final class AbyssBlocks {
     public static final DeferredBlock<RotatedPillarBlock> HEARTWOOD_LOG = log("heartwood_log", MapColor.COLOR_BROWN), STRIPPED_HEARTWOOD_LOG = log("stripped_heartwood_log", MapColor.GOLD), DEAD_HEARTWOOD_LOG = log("dead_heartwood_log", MapColor.COLOR_BLACK);
     public static final DeferredBlock<Block> HEARTWOOD_PLANKS = planks("heartwood", MapColor.GOLD);
     public static final DeferredBlock<Block> HEARTWOOD_LEAVES = block("heartwood_leaves", Block::new, p -> p.mapColor(MapColor.GOLD).strength(0.2f).sound(SoundType.AZALEA_LEAVES).noOcclusion().isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q, near) -> false));
+    /** A real door, which matters in a country whose keeper comes in by them. */
+    public static final DeferredBlock<net.minecraft.world.level.block.DoorBlock> HEARTWOOD_DOOR = block("heartwood_door", p -> new net.minecraft.world.level.block.DoorBlock(net.minecraft.world.level.block.state.properties.BlockSetType.OAK, p), p -> p.mapColor(MapColor.GOLD).strength(3f).noOcclusion().sound(SoundType.WOOD).pushReaction(PushReaction.POPPED));
     /** What runs in a living Heart, and what's left in a dead one. */
     public static final DeferredBlock<Block> HEART_GOLD = block("heart_gold", Block::new, p -> p.mapColor(MapColor.GOLD).strength(2f).sound(SoundType.SHROOMLIGHT)), DEAD_HEART_GOLD = block("dead_heart_gold", Block::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(2f).sound(SoundType.SHROOMLIGHT));
     /** The way down runs inside these, and nobody cuts a way in. */

@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/door_top_left_open",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "bottom": "darktorch:block/abyss/heartwood_door_bottom",
+  "top": "darktorch:block/abyss/heartwood_door_top"
+ }
+}

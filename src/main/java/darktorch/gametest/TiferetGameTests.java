@@ -1,21 +1,31 @@
 package darktorch.gametest;
 
 import darktorch.DarkTorchMod;
+import darktorch.abyss.AbyssBlocks;
 import darktorch.abyss.CityPlan;
+import darktorch.abyss.mob.Doorkeeper;
 import darktorch.abyss.mob.Malach;
 import darktorch.abyss.mob.TiferetMobs;
 import darktorch.abyss.mob.Twin;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestData;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
@@ -34,12 +44,20 @@ final class TiferetGameTests {
         add(event, env, "dioscuri_trade_places", TiferetGameTests::dioscuri);
         add(event, env, "hound_holds_on", TiferetGameTests::hound);
         add(event, env, "hierophant_wards_its_twin", TiferetGameTests::ward);
+        add(event, env, "doorkeeper_light_turns_blows", TiferetGameTests::beam);
+        add(event, env, "doorkeeper_door_can_be_shut", 420, TiferetGameTests::shut);
+        add(event, env, "doorkeeper_comes_up_behind", 420, TiferetGameTests::behind);
+        add(event, env, "doorkeeper_leaves_its_key", TiferetGameTests::key);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
+        add(event, env, name, 200, body);
+    }
+
+    private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, int ticks, Consumer<GameTestHelper> body) {
         String id = "tiferet_" + name;
         event.registerTest(DarkTorchMod.id(id), new DarkTorchGameTests.Instance(new TestData<>(
-                env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 200, 0, true, Rotation.NONE, false, 1, 1, false, 8), id, body));
+                env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), ticks, 0, true, Rotation.NONE, false, 1, 1, false, 8), id, body));
     }
 
     private static void check(GameTestHelper helper, boolean ok, String message) {
@@ -137,6 +155,105 @@ final class TiferetGameTests {
         helper.runAfterDelay(15, () -> {
             check(helper, !two[0].safe(), "the ward should have broken");
             helper.succeed();
+        });
+    }
+
+    // ---- The Doorkeeper ----
+
+    /** A floor to fight on, and somebody on it, looking north. */
+    @SuppressWarnings("removal")
+    private static ServerPlayer hall(GameTestHelper helper) {
+        for (int x = -2; x <= 4; x++) for (int z = -5; z <= 8; z++) for (int y = 0; y <= 7; y++) helper.setBlock(new BlockPos(x, y, z), y == 0 ? Blocks.STONE : Blocks.AIR);
+        // It goes further than the test's own chunk.
+        var here = net.minecraft.world.level.ChunkPos.containing(helper.absolutePos(BlockPos.ZERO));
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) helper.getLevel().setChunkForced(here.x() + x, here.z() + z, true);
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        Vec3 at = helper.absoluteVec(new Vec3(1.5, 1, 1.5));
+        p.snapTo(at.x, at.y, at.z, 180, 0);
+        return p;
+    }
+
+    private static Doorkeeper keeper(GameTestHelper helper, int z, float yaw) {
+        Doorkeeper k = helper.spawn(TiferetMobs.DOORKEEPER.get(), new BlockPos(1, 1, z));
+        k.snapTo(k.getX(), k.getY(), k.getZ(), yaw, 35);
+        return k;
+    }
+
+    /** A blow from inside its light does a third of what the same blow does from outside it. */
+    private static void beam(GameTestHelper helper) {
+        ServerPlayer p = hall(helper);
+        Doorkeeper lit = keeper(helper, -3, 0), turned = keeper(helper, -3, 180);
+        lit.setNoAi(true);
+        turned.setNoAi(true);
+        helper.runAfterDelay(2, () -> {
+            var by = helper.getLevel().damageSources().playerAttack(p);
+            lit.hurtServer(helper.getLevel(), by, 30);
+            turned.hurtServer(helper.getLevel(), by, 30);
+            double front = lit.getMaxHealth() - lit.getHealth(), back = turned.getMaxHealth() - turned.getHealth();
+            check(helper, Math.abs(back - 30) < 0.5 && Math.abs(front - 10) < 0.5, "from in the light it took " + front + ", and from outside " + back);
+            turned.hurtServer(helper.getLevel(), by, 5000);
+            check(helper, turned.getHealth() > turned.getMaxHealth() * 0.7, "one blow took more than its share: " + turned.getHealth());
+            p.discard();
+            helper.succeed();
+        });
+    }
+
+    /** With its light out it means to come through the door behind you. Shut it in time, and it has to find the key, and doesn't strike. */
+    private static void shut(GameTestHelper helper) {
+        ServerPlayer p = hall(helper);
+        BlockPos door = new BlockPos(1, 1, 7);
+        for (int x = 0; x <= 2; x++) for (int y = 1; y <= 3; y++) helper.setBlock(new BlockPos(x, y, 7), Blocks.STONE);
+        BlockState wood = Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING, helper.getAbsoluteDirection(Direction.SOUTH));
+        helper.getLevel().setBlock(helper.absolutePos(door), wood, 2);
+        helper.getLevel().setBlock(helper.absolutePos(door.above()), wood.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), 2);
+        Doorkeeper k = keeper(helper, -4, 0);
+        k.find(p);
+        k.tire();
+        float[] health = {-1};
+        helper.onEachTick(() -> {
+            BlockPos at = helper.absolutePos(door);
+            BlockState s = helper.getLevel().getBlockState(at);
+            if (health[0] < 0 && k.act() == Doorkeeper.Act.LATCHED && s.getValueOrElse(DoorBlock.OPEN, false)) {
+                ((DoorBlock) s.getBlock()).setOpen(null, helper.getLevel(), s, at, false);
+                health[0] = p.getHealth();
+            }
+            check(helper, health[0] < 0 || k.act() != Doorkeeper.Act.BLOW, "it struck through a shut door");
+        });
+        helper.succeedWhen(() -> {
+            check(helper, health[0] > 0, "it hasn't opened the door: " + k.act());
+            check(helper, k.act() == Doorkeeper.Act.FIGHT && k.dark(), "it should be through, with its lantern shut: " + k.act());
+            check(helper, p.getHealth() >= health[0], "it struck");
+            p.discard();
+        });
+    }
+
+    /** With no door near, it draws one of its own behind you, and strikes from it. */
+    private static void behind(GameTestHelper helper) {
+        ServerPlayer p = hall(helper);
+        Doorkeeper k = keeper(helper, -4, 0);
+        k.find(p);
+        k.tire();
+        boolean[] came = new boolean[1];
+        helper.onEachTick(() -> {
+            if (k.act() != Doorkeeper.Act.BLOW || came[0]) return;
+            came[0] = true;
+            p.setHealth(20);
+            check(helper, k.position().subtract(p.position()).dot(p.getLookAngle()) < 0, "it should come from behind");
+        });
+        helper.succeedWhen(() -> {
+            check(helper, came[0], "it hasn't come: " + k.act());
+            check(helper, p.getHealth() < 20 || !p.isAlive(), "the blow missed somebody standing still");
+            p.discard();
+        });
+    }
+
+    private static void key(GameTestHelper helper) {
+        Doorkeeper k = keeper(helper, 1, 0);
+        helper.runAfterDelay(2, () -> k.hurtServer(helper.getLevel(), helper.getLevel().damageSources().genericKill(), 1e9f));
+        helper.succeedWhen(() -> {
+            check(helper, k.isRemoved(), "it's still falling");
+            check(helper, helper.getLevel().getEntitiesOfClass(ItemEntity.class, helper.getBounds().inflate(3), i -> i.getItem().is(AbyssBlocks.CRYPT_KEY.get())).size() == 1, "it should leave one key");
         });
     }
 }

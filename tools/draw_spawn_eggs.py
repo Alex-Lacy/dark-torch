@@ -372,3 +372,21 @@ egg("wither_archer", CINDER, """
 .....0111gffe0..
 ........0e00....
 """, "302730 4b4148 65595a 887773 75351e d88b44 ffc96a")
+
+# A shuttered lantern over folded keys.
+egg("doorkeeper", "1a1512 2e2620 463b30 635441 837055 a68f6c c8b38b ead9b2", """
+      1111
+     145431
+    15aaaa31
+   16abccba31
+   15acddca31
+  156acddca321
+  135abccba321
+  1345aaaa4321
+  145533555321
+  134e3e53e321
+  013e2e32e210
+   0fe1ef1f10
+    0f111f10
+     000000
+""", "6b4212 c07c1e ffc95c fff4cc f0b844 a06a1c")

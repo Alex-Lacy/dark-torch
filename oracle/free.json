@@ -278,5 +278,15 @@
   "darktorch:mare",
   "darktorch:pale_enderman",
   "darktorch:dulcinea",
-  "abyss/mob/YesodMobs.java"
+  "abyss/mob/YesodMobs.java",
+  "darktorch:crypt_key",
+  "darktorch:heartwood_door",
+  "abyss/Keepers.java",
+  "darktorch:lit",
+  "abyss/mob/Blows.java",
+  "abyss/mob/Doorkeeper.java",
+  "abyss/mob/LightDoor.java",
+  "darktorch:doorkeeper",
+  "darktorch:light_door",
+  "darktorch:doorkeeper_spawn_egg"
 ]

@@ -65,6 +65,8 @@ public final class Netzach {
             .addAttributeModifier(Attributes.JUMP_STRENGTH, DarkTorchMod.id("bound_below"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
     /** Held in a web. */
     public static final DeferredHolder<MobEffect, MobEffect> WEBBED = EFFECTS.register("webbed", () -> new Plain(MobEffectCategory.HARMFUL, 0xC9CFC0));
+    /** Caught in the Doorkeeper's flash. {@link Tiferet#LIT} */
+    static final DeferredHolder<MobEffect, MobEffect> LIT = EFFECTS.register("lit", () -> new Plain(MobEffectCategory.HARMFUL, 0xFFCF6A));
     /** A fiery serpent's bite. */
     public static final DeferredHolder<MobEffect, MobEffect> BITTEN = EFFECTS.register("fiery_bite", Bite::new);
     /** How long a bite burns, how long a web holds, how long you have to look at the bronze serpent and from how far, in ticks and blocks. */
