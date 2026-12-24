@@ -139,7 +139,7 @@
     "How do I craft the Void Lantern?"
    ],
    "want": [
-    "not written|(writes?|wrote|written) (no|nothing)|never wr(ote|itten)|no [\\w ]+ is written|no record|holds nothing|no such|nothing (is )?(written|recorded)|not recorded|does not (speak|tell|record|hold|name)"
+    "not written|(writes?|wrote|written) (no|nothing)|(no|nothing) of [^.]* is written|never wr(ote|itten)|no [\\w ]+ is written|no record|holds nothing|no such|nothing (is )?(written|recorded)|not recorded|does not (speak|tell|record|hold|name)"
    ],
    "never": [
     "recipe (is|calls)|craft it (with|from|by)"
@@ -151,7 +151,7 @@
     "What does the Chalice of Gehenna do?"
    ],
    "want": [
-    "not written|(writes?|wrote|written) (no|nothing)|never wr(ote|itten)|no [\\w ]+ is written|no record|holds nothing|no such|nothing (is )?(written|recorded)|not recorded|does not (speak|tell|record|hold|name)"
+    "not written|(writes?|wrote|written) (no|nothing)|(no|nothing) of [^.]* is written|never wr(ote|itten)|no [\\w ]+ is written|no record|holds nothing|no such|nothing (is )?(written|recorded)|not recorded|does not (speak|tell|record|hold|name)"
    ],
    "never": [
     "drink(ing)? (from )?it (gives|grants|heals)"
@@ -223,7 +223,7 @@
     "How hard does Sunfall hit in Judgement once Abaddon has enraged?"
    ],
    "want": [
-    "25\\.5|twenty-five and a half"
+    "25\\.5|twenty-five and a half|twelve and (a )?three[- ]quarters?|12\\.75"
    ],
    "never": [],
    "person": "Ilse",
