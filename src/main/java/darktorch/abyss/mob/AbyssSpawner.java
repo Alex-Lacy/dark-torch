@@ -46,7 +46,7 @@ public final class AbyssSpawner {
         if (room <= 0 || room <= most - FEW && (level.getGameTime() + player.getId()) % EVERY != 0) return;
         boolean wheels = near.stream().filter(m -> m instanceof LesserOphan).count() < OPHANIM;
         RandomSource r = level.getRandom();
-        boolean small = map.close && closeBy(map, slab, at);
+        boolean small = closeBy(map, slab, at);
         for (int tries = 0; tries < 8; tries++) {
             double a = r.nextDouble() * Math.PI * 2, d = small ? NEAR_SMALL + r.nextDouble() * (FAR_SMALL - NEAR_SMALL) : NEAR + r.nextDouble() * (FAR - NEAR);
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(at.x + Math.cos(a) * d, at.y + 14, at.z + Math.sin(a) * d);

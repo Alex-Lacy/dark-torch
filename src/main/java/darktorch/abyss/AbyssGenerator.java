@@ -4,7 +4,6 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import darktorch.DarkFluids;
 import darktorch.DarkTorchMod;
-import darktorch.ModConfigs;
 import darktorch.abyss.AbyssMap.Arc;
 import darktorch.abyss.AbyssMap.Island;
 import darktorch.abyss.AbyssMap.Kind;
@@ -58,7 +57,7 @@ public final class AbyssGenerator extends ChunkGenerator {
     private AbyssMap map(long worldSeed) {
         long seed = AbyssMap.abyssSeed(worldSeed);
         AbyssMap m = map;
-        if (m == null || m.seed() != seed) map = m = new AbyssMap(seed, ModConfigs.CLOSE_ISLANDS.getAsBoolean());
+        if (m == null || m.seed() != seed) map = m = new AbyssMap(seed);
         return m;
     }
 
@@ -79,10 +78,13 @@ public final class AbyssGenerator extends ChunkGenerator {
         private final int x0, z0;
         final long vx, vz;
         private final int[] top = new int[256];
+        /** Whether anything in this chunk has something in it yet. */
+        private boolean holding;
         private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
         Builder(ChunkAccess chunk, AbyssMap map, int slab, int x0, int z0) {
             this.chunk = chunk;
+            this.holding = !(chunk instanceof net.minecraft.world.level.chunk.ProtoChunk);
             this.map = map;
             this.slab = slab;
             this.x0 = x0;
@@ -99,7 +101,7 @@ public final class AbyssGenerator extends ChunkGenerator {
             if (lx < 0 || lx > 15 || lz < 0 || lz > 15 || y < Slabs.MIN_Y || y > Slabs.MAX_Y) return;
             pos.set(x0 + lx, y, z0 + lz);
             // What's built over a chest or an open eye takes its place, contents and all.
-            if (chunk.getBlockState(pos).hasBlockEntity()) chunk.removeBlockEntity(pos);
+            if (holding && chunk.getBlockState(pos).hasBlockEntity()) chunk.removeBlockEntity(pos);
             set(pos, state);
             if (!state.isAir()) top[lz * 16 + lx] = Math.max(top[lz * 16 + lx], y);
         }
@@ -124,6 +126,7 @@ public final class AbyssGenerator extends ChunkGenerator {
             if (!inside(x, z)) return;
             put(x, y, z, state);
             CompoundTag tag = new CompoundTag();
+            holding = true;
             tag.putString("id", type);
             tag.putInt("x", (int) (x - vx) + x0);
             tag.putInt("y", y);
@@ -207,9 +210,10 @@ public final class AbyssGenerator extends ChunkGenerator {
             if (slab == AbyssMap.DAAT) feet();
             if (slab == AbyssMap.TIFERET) for (Hearts.Heart h : map.hearts.touching(vx, vz, vx + 15, vz + 15)) CityBuilder.build(this, h);
             if (slab == AbyssMap.NETZACH) for (Hearts.Heart h : map.hearts.touching(vx, vz, vx + 15, vz + 15)) NetzachSites.root(this, h);
-            for (Island i : islands) AbyssSites.build(this, i);
-            for (Island i : islands) growths(i);
-            if (slab == AbyssMap.NETZACH) for (Island i : islands) curtains(i);
+            // A great sword can lean out a long way over the edge.
+            for (Island i : islands) if (near(i, i.kind() == Kind.BLADES ? 40 : 16)) AbyssSites.build(this, i);
+            for (Island i : islands) if (near(i, 3)) growths(i);
+            if (slab == AbyssMap.NETZACH) for (Island i : islands) if (near(i, 6)) curtains(i);
             for (Island i : islands) lookout(i);
             Heightmap ocean = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG), surface = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
             for (int lx = 0; lx < 16; lx++)
@@ -319,9 +323,14 @@ public final class AbyssGenerator extends ChunkGenerator {
                 }
         }
 
+        /** Whether an island's land, and so far past the end of it, comes into this chunk. */
+        private boolean near(Island i, double past) {
+            double dx = Math.max(0, Math.max(vx - i.x(), i.x() - vx - 16)), dz = Math.max(0, Math.max(vz - i.z(), i.z() - vz - 16)), r = i.r() * 1.3 + past;
+            return dx * dx + dz * dz <= r * r;
+        }
+
         private void land(Island i) {
-            double dx = Math.max(0, Math.max(vx - i.x(), i.x() - vx - 16)), dz = Math.max(0, Math.max(vz - i.z(), i.z() - vz - 16));
-            if (dx * dx + dz * dz > Math.pow(i.r() * 1.3 + 3, 2)) return;
+            if (!near(i, 3)) return;
             if (slab == AbyssMap.KETER) {
                 columns(i, (x, z, hi, lo, n) -> {
                     for (int y = lo; y <= hi; y++) put(x, y, z, AbyssBlocks.CROWNSTONE.get().defaultBlockState());
