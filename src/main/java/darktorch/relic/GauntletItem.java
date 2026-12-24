@@ -207,7 +207,7 @@ public final class GauntletItem extends RelicItem {
 
     // ---- What happens inside ----
 
-    static void broke(BlockEvent.BreakEvent event) {
+    static void broke(net.neoforged.neoforge.event.level.block.BreakBlockEvent event) {
         if (event.getLevel() instanceof Level level && at(level, event.getPos()) instanceof Duel d) d.was.putIfAbsent(event.getPos().immutable(), event.getState());
     }
 
