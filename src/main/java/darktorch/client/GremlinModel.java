@@ -9,8 +9,8 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 
-public class PloughmanModel extends EntityModel<LivingEntityRenderState> {
-    public PloughmanModel(ModelPart root) {
+public class GremlinModel extends EntityModel<LivingEntityRenderState> {
+    public GremlinModel(ModelPart root) {
         super(root);
     }
 

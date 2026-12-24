@@ -47,7 +47,7 @@ final class GevurahGameTests {
         add(event, env, "maiden_shuts_and_lets_go", GevurahGameTests::maiden);
         add(event, env, "crucible_pours_once", GevurahGameTests::crucible);
         add(event, env, "ash_ram_butts_once", GevurahGameTests::ram);
-        add(event, env, "ploughman_warns_first", GevurahGameTests::ploughman);
+        add(event, env, "gremlin_warns_first", GevurahGameTests::gremlin);
         add(event, env, "sister_pours_before_it_heals", GevurahGameTests::sister);
     }
 
@@ -171,19 +171,19 @@ final class GevurahGameTests {
     }
 
     /** Its blades take a moment to come round, and it lies still while it's getting up. */
-    private static void ploughman(GameTestHelper helper) {
+    private static void gremlin(GameTestHelper helper) {
         var level = helper.getLevel();
         var at = net.minecraft.world.phys.Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1, 1, 1)));
-        var m = (darktorch.abyss.mob.GevurahMobs.Ploughman) Gevurah.rise(level, GevurahMobs.PLOUGHMAN.get(), at, 0);
-        check(helper, m.act() == darktorch.abyss.mob.GevurahMobs.Ploughman.Act.RISE, "it was on its feet at once");
+        var m = (darktorch.abyss.mob.GevurahMobs.Gremlin) Gevurah.rise(level, GevurahMobs.GREMLIN.get(), at, 0);
+        check(helper, m.act() == darktorch.abyss.mob.GevurahMobs.Gremlin.Act.RISE, "it was on its feet at once");
         // Players in other tests are far enough off for it to vanish.
         m.setPersistenceRequired();
         m.goalSelector.removeAllGoals(g -> true);
         m.targetSelector.removeAllGoals(g -> true);
         var pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, 1, 1, 1);
-        check(helper, !m.doHurtTarget(level, pig) && m.act() == darktorch.abyss.mob.GevurahMobs.Ploughman.Act.RISE, "it struck lying down");
+        check(helper, !m.doHurtTarget(level, pig) && m.act() == darktorch.abyss.mob.GevurahMobs.Gremlin.Act.RISE, "it struck lying down");
         helper.runAfterDelay(60, () -> {
-            check(helper, m.act() == darktorch.abyss.mob.GevurahMobs.Ploughman.Act.NONE, "it never finished getting up");
+            check(helper, m.act() == darktorch.abyss.mob.GevurahMobs.Gremlin.Act.NONE, "it never finished getting up");
             m.doHurtTarget(level, pig);
             check(helper, pig.getHealth() == pig.getMaxHealth(), "the blow landed before the blades came round");
         });

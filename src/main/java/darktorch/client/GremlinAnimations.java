@@ -5,8 +5,8 @@ import net.minecraft.client.animation.AnimationDefinition;
 import net.minecraft.client.animation.Keyframe;
 import net.minecraft.client.animation.KeyframeAnimations;
 
-public final class PloughmanAnimations {
-    private PloughmanAnimations() {}
+public final class GremlinAnimations {
+    private GremlinAnimations() {}
 
     private static Keyframe rotate(float time, float x, float y, float z) {
         return new Keyframe(time, KeyframeAnimations.degreeVec(x, y, z), AnimationChannel.Interpolations.CATMULLROM);
