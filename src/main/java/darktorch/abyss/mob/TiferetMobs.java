@@ -37,7 +37,7 @@ public final class TiferetMobs {
 
     static {
         for (Twin.Role role : Twin.Role.values()) {
-            float w = role == Twin.Role.PUTTO ? 0.5f : role == Twin.Role.HOUND ? 0.8f : 0.65f, h = role == Twin.Role.PUTTO ? 0.95f : role == Twin.Role.HOUND ? 1.05f : 2.1f;
+            float w = role == Twin.Role.PUTTO ? 0.5f : role == Twin.Role.HOUND ? 0.8f : 0.65f, h = role == Twin.Role.PUTTO ? 0.95f : role == Twin.Role.HOUND ? 1.2f : 2.1f;
             var type = TYPES.<EntityType<Twin>>register(role.name().toLowerCase(Locale.ROOT).replace("shield", "shield_bearer").replace("spear", "spear_bearer"), key -> EntityType.Builder.<Twin>of((t, level) -> new Twin(t, level, role), MobCategory.MONSTER)
                     .sized(w, h).eyeHeight(h * 0.88f).clientTrackingRange(8).notInPeaceful().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
             TWINS.put(role, type);

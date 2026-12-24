@@ -6,13 +6,18 @@ import darktorch.abyss.mob.Malach;
 import darktorch.abyss.mob.TiferetMobs;
 import darktorch.abyss.CityPlan.Arms;
 import darktorch.abyss.mob.Twin;
+import darktorch.client.DioscurusAnimations;
+import darktorch.client.DioscurusModel;
+import darktorch.client.HoundAnimations;
+import darktorch.client.HoundModel;
+import darktorch.client.HunterAnimations;
+import darktorch.client.HunterModel;
 import darktorch.client.MalachAnimations;
 import darktorch.client.MalachModel;
 import java.util.Locale;
 import net.minecraft.client.animation.KeyframeAnimation;
+import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.model.animal.wolf.AdultWolfModel;
-import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
@@ -22,7 +27,6 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import net.minecraft.client.renderer.entity.state.WolfRenderState;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -33,6 +37,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
+import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -44,12 +49,16 @@ public final class TiferetRenderers {
     private TiferetRenderers() {}
 
     private static final ModelLayerLocation MALACH = new ModelLayerLocation(DarkTorchMod.id("malach"), "main"), MALACH_ARMS = new ModelLayerLocation(DarkTorchMod.id("malach"), "arms"),
-            PLAIN = new ModelLayerLocation(DarkTorchMod.id("twin"), "main"), ROBED = new ModelLayerLocation(DarkTorchMod.id("twin"), "robed"), WINGED = new ModelLayerLocation(DarkTorchMod.id("twin"), "winged");
+            PLAIN = new ModelLayerLocation(DarkTorchMod.id("twin"), "main"), ROBED = new ModelLayerLocation(DarkTorchMod.id("twin"), "robed"), WINGED = new ModelLayerLocation(DarkTorchMod.id("twin"), "winged"),
+            DIOSCURUS = new ModelLayerLocation(DarkTorchMod.id("dioscurus"), "main"), HUNTER = new ModelLayerLocation(DarkTorchMod.id("hunter"), "main"), HOUND = new ModelLayerLocation(DarkTorchMod.id("hound"), "main");
 
     @SubscribeEvent
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(MALACH, MalachModel::createBodyLayer);
         event.registerLayerDefinition(MALACH_ARMS, MalachArms::layer);
+        event.registerLayerDefinition(DIOSCURUS, DioscurusModel::createBodyLayer);
+        event.registerLayerDefinition(HUNTER, HunterModel::createBodyLayer);
+        event.registerLayerDefinition(HOUND, HoundModel::createBodyLayer);
         event.registerLayerDefinition(PLAIN, () -> TwinBody.layer(false, false));
         event.registerLayerDefinition(ROBED, () -> TwinBody.layer(false, true));
         event.registerLayerDefinition(WINGED, () -> TwinBody.layer(true, false));
@@ -58,7 +67,12 @@ public final class TiferetRenderers {
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(TiferetMobs.MALACH.get(), Angel::new);
-        TiferetMobs.TWINS.forEach((role, type) -> event.registerEntityRenderer(type.get(), context -> role == Twin.Role.HOUND ? new Hound(context) : new Porcelain(context, role)));
+        TiferetMobs.TWINS.forEach((role, type) -> event.registerEntityRenderer(type.get(), context -> switch (role) {
+            case DIOSCURUS -> new Finished(context, new DioscurusBody(context.bakeLayer(DIOSCURUS)), role, 0.45f);
+            case HUNTER -> new Finished(context, new HunterBody(context.bakeLayer(HUNTER)), role, 0.45f);
+            case HOUND -> new Finished(context, new HoundBody(context.bakeLayer(HOUND)), role, 0.5f);
+            default -> new Porcelain(context, role);
+        }));
     }
 
     private static Identifier skin(String name) {
@@ -195,7 +209,7 @@ public final class TiferetRenderers {
 
     static final class TwinState extends HumanoidRenderState {
         Twin.Role role = Twin.Role.ACOLYTE;
-        boolean safe, busy;
+        boolean busy;
     }
 
     private static final class TwinBody extends HumanoidModel<TwinState> {
@@ -239,7 +253,7 @@ public final class TiferetRenderers {
             addLayer(new RenderLayer<TwinState, TwinBody>(this) {
                 @Override
                 public void submit(PoseStack pose, SubmitNodeCollector collector, int light, TwinState state, float yRot, float xRot) {
-                    if (state.isInvisible || state.role == Twin.Role.DIOSCURUS && state.safe) return;
+                    if (state.isInvisible) return;
                     collector.order(1).submitModel(getParentModel(), state, pose, RenderTypes.entityTranslucentEmissive(seams), light, OverlayTexture.NO_OVERLAY, state.outlineColor);
                 }
             });
@@ -254,14 +268,13 @@ public final class TiferetRenderers {
         public void extractRenderState(Twin e, TwinState state, float partial) {
             super.extractRenderState(e, state, partial);
             state.role = e.role;
-            state.safe = e.safe();
             state.busy = e.busy();
         }
 
         @Override
         protected HumanoidModel.ArmPose getArmPose(Twin mob, HumanoidArm arm) {
             boolean right = arm == HumanoidArm.RIGHT;
-            if (mob.role == Twin.Role.HUNTER || mob.role == Twin.Role.ACOLYTE) return right && mob.busy() ? HumanoidModel.ArmPose.BOW_AND_ARROW : right ? HumanoidModel.ArmPose.ITEM : HumanoidModel.ArmPose.EMPTY;
+            if (mob.role == Twin.Role.ACOLYTE) return right && mob.busy() ? HumanoidModel.ArmPose.BOW_AND_ARROW : right ? HumanoidModel.ArmPose.ITEM : HumanoidModel.ArmPose.EMPTY;
             if (mob.role == Twin.Role.SHIELD) return !right && mob.busy() ? HumanoidModel.ArmPose.BLOCK : HumanoidModel.ArmPose.EMPTY;
             if (mob.role == Twin.Role.SPEAR && right && mob.busy()) return HumanoidModel.ArmPose.THROW_TRIDENT;
             return super.getArmPose(mob, arm);
@@ -273,49 +286,149 @@ public final class TiferetRenderers {
             pose.scale(s, s, s);
         }
 
-        /** The one that can't be hurt is flat grey. */
-        @Override
-        protected int getModelTint(TwinState state) {
-            return state.role == Twin.Role.DIOSCURUS && state.safe ? 0xFF6E6C69 : -1;
-        }
-
         @Override
         public Identifier getTextureLocation(TwinState state) {
             return skin(name(role));
         }
     }
 
-    private static final class Hound extends MobRenderer<Twin, WolfRenderState, AdultWolfModel> {
-        Hound(EntityRendererProvider.Context context) {
-            super(context, new AdultWolfModel(context.bakeLayer(ModelLayers.WOLF)), 0.5f);
-            addLayer(new RenderLayer<WolfRenderState, AdultWolfModel>(this) {
-                @Override
-                public void submit(PoseStack pose, SubmitNodeCollector collector, int light, WolfRenderState state, float yRot, float xRot) {
-                    if (!state.isInvisible) collector.order(1).submitModel(getParentModel(), state, pose, RenderTypes.entityTranslucentEmissive(skin("hound_glow")), light, OverlayTexture.NO_OVERLAY, state.outlineColor);
-                }
-            });
+    // ---- The pairs in their own bodies ----
+
+    /** What one of them is doing. The times are milliseconds into it, or less than 0 if it isn't. */
+    private static final class Doing extends LivingEntityRenderState {
+        long striking, trading, busy;
+        boolean stone;
+    }
+
+    private static final class Finished extends MobRenderer<Twin, Doing, EntityModel<LivingEntityRenderState>> {
+        private final Identifier skin, stone;
+
+        Finished(EntityRendererProvider.Context context, EntityModel<LivingEntityRenderState> model, Twin.Role role, float shadow) {
+            super(context, model, shadow);
+            skin = skin(name(role));
+            stone = skin(name(role) + "_stone");
+            Identifier seams = skin(name(role) + "_glow");
+            addLayer(NetzachRenderers.glow(this, s -> s.deathTime > 0 || s.stone ? null : seams));
         }
 
         @Override
-        public WolfRenderState createRenderState() {
-            return new WolfRenderState();
+        public Doing createRenderState() {
+            return new Doing();
         }
 
         @Override
-        public void extractRenderState(Twin e, WolfRenderState state, float partial) {
+        public void extractRenderState(Twin e, Doing state, float partial) {
             super.extractRenderState(e, state, partial);
-            state.isAngry = e.isAggressive();
-            state.tailAngle = 1.54f;
+            state.stone = e.role == Twin.Role.DIOSCURUS && e.safe();
+            state.striking = into(state, e.struck, e.role == Twin.Role.HOUND ? 16 : 21);
+            state.trading = into(state, e.trades, 20);
+            // An arrow that's been let go is followed through, and one that hasn't been isn't.
+            boolean loosed = e.role == Twin.Role.HUNTER && e.freed - e.busied >= 18 && e.freed > e.busied;
+            state.busy = e.busy() || loosed ? into(state, e.busied, e.role == Twin.Role.HUNTER ? 33 : Integer.MAX_VALUE) : -1;
         }
 
         @Override
-        protected void scale(WolfRenderState state, PoseStack pose) {
-            pose.scale(1.25f, 1.25f, 1.25f);
+        public Identifier getTextureLocation(Doing state) {
+            return state.stone ? stone : skin;
+        }
+    }
+
+    /** Milliseconds since a tick, or -1 if that's longer ago than it lasts. */
+    private static long into(Doing state, int began, int lasts) {
+        float t = state.ageInTicks - began;
+        return t >= 0 && t < lasts ? (long) (t * 50) : -1;
+    }
+
+    private static float going(LivingEntityRenderState s) {
+        return Mth.clamp(s.walkAnimationSpeed * 2.5f, 0, 1);
+    }
+
+    private static final class DioscurusBody extends DioscurusModel {
+        private final KeyframeAnimation idle, move, strike, trade;
+        private final ModelPart head;
+
+        DioscurusBody(ModelPart root) {
+            super(root);
+            idle = DioscurusAnimations.IDLE.bake(root);
+            move = DioscurusAnimations.MOVE.bake(root);
+            strike = DioscurusAnimations.STRIKE.bake(root);
+            trade = DioscurusAnimations.TRADE.bake(root);
+            head = root.createPartLookup().apply("head");
         }
 
         @Override
-        public Identifier getTextureLocation(WolfRenderState state) {
-            return skin("hound");
+        public void setupAnim(LivingEntityRenderState state) {
+            super.setupAnim(state);
+            if (!(state instanceof Doing s)) return;
+            if (s.striking >= 0) strike.apply(s.striking, 1);
+            else if (s.trading >= 0) trade.apply(s.trading, 1);
+            else {
+                long now = (long) (s.ageInTicks * 50);
+                idle.apply(now, 1 - going(s));
+                move.apply(now, going(s));
+                head.yRot += Mth.clamp(s.yRot, -50, 50) * Mth.DEG_TO_RAD;
+                head.xRot += s.xRot * Mth.DEG_TO_RAD * 0.7f;
+            }
+        }
+    }
+
+    private static final class HunterBody extends HunterModel {
+        private final KeyframeAnimation idle, move, shoot;
+        private final ModelPart head, aim;
+
+        HunterBody(ModelPart root) {
+            super(root);
+            idle = HunterAnimations.IDLE.bake(root);
+            move = HunterAnimations.MOVE.bake(root);
+            shoot = HunterAnimations.SHOOT.bake(root);
+            head = root.createPartLookup().apply("head");
+            aim = root.createPartLookup().apply("aim");
+        }
+
+        @Override
+        public void setupAnim(LivingEntityRenderState state) {
+            super.setupAnim(state);
+            if (!(state instanceof Doing s)) return;
+            float pitch = s.xRot * Mth.DEG_TO_RAD;
+            head.xRot += pitch * 0.7f;
+            if (s.busy >= 0) {
+                shoot.apply(s.busy, 1);
+                // The bow comes up to whoever's flying, and down again after.
+                aim.xRot += pitch * Mth.clamp(Math.min(s.busy / 300f, (1650 - s.busy) / 400f), 0, 1);
+                return;
+            }
+            long now = (long) (s.ageInTicks * 50);
+            idle.apply(now, 1 - going(s));
+            move.apply(now, going(s));
+            head.yRot += Mth.clamp(s.yRot, -50, 50) * Mth.DEG_TO_RAD;
+        }
+    }
+
+    private static final class HoundBody extends HoundModel {
+        private final KeyframeAnimation idle, run, seize, hold;
+        private final ModelPart head;
+
+        HoundBody(ModelPart root) {
+            super(root);
+            idle = HoundAnimations.IDLE.bake(root);
+            run = HoundAnimations.MOVE.bake(root);
+            seize = HoundAnimations.SEIZE.bake(root);
+            hold = HoundAnimations.HOLD.bake(root);
+            head = root.createPartLookup().apply("head");
+        }
+
+        @Override
+        public void setupAnim(LivingEntityRenderState state) {
+            super.setupAnim(state);
+            if (!(state instanceof Doing s)) return;
+            if (s.striking >= 0) seize.apply(s.striking, 1);
+            else if (s.busy >= 0) hold.apply(s.busy, 1);
+            else {
+                long now = (long) (s.ageInTicks * 50);
+                idle.apply(now, 1 - going(s));
+                run.apply(now, going(s));
+                head.yRot += Mth.clamp(s.yRot, -40, 40) * Mth.DEG_TO_RAD * 0.7f;
+            }
         }
     }
 

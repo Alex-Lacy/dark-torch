@@ -1,4 +1,4 @@
-"""Stand-in looks for Tiferet's pairs: porcelain people (and a hound) that have been broken and mended with gold."""
+"""Stand-in looks for those of Tiferet's pairs that have no body of their own yet: porcelain people that have been broken and mended with gold."""
 from pathlib import Path
 from random import Random
 from PIL import Image
@@ -11,7 +11,7 @@ def ramp(*c): return [tuple(bytes.fromhex(x)) + (255,) for x in c]
 
 WHITE = ramp('8d8a90', 'aeabb0', 'cdcace', 'e2e0e2', 'f1f0f0', 'fcfbfa')
 GOLD = ramp('8a5a16', 'c08a28', 'e8b746', 'ffe08a')
-CLOTH = {'dioscurus': ramp('5d1f1c', '7c2b25', '9c3a30', 'b94d3e'), 'hunter': ramp('2c3a24', '3c4e30', '50663f', '678052'), 'shield': ramp('26344f', '33466a', '445b86', '5a74a2'), 'spear': ramp('26344f', '33466a', '445b86', '5a74a2'),
+CLOTH = {'shield': ramp('26344f', '33466a', '445b86', '5a74a2'), 'spear': ramp('26344f', '33466a', '445b86', '5a74a2'),
          'putto': None, 'hierophant': ramp('43265a', '593577', '724892', '8d61ad'), 'acolyte': ramp('6e6250', '8a7c66', 'a5977e', 'beb198')}
 
 
@@ -54,7 +54,7 @@ for who, cloth in CLOTH.items():
     for x in (3, 4): im.putpixel((8 + x, 14), WHITE[1])
     cracks(im, glow, rnd, faces, 0.6)
     # A hood for the priests, a band for the soldiers.
-    if who in ('hierophant', 'acolyte', 'hunter'):
+    if who in ('hierophant', 'acolyte'):
         for _, name, x0, y0, fw, fh in boxes([('hat', 32, 0, 8, 8, 8)]):
             for y in range(fh):
                 for x in range(fw):
@@ -65,13 +65,3 @@ for who, cloth in CLOTH.items():
             if name not in ('top', 'under'):
                 for x in range(fw): im.putpixel((x0 + x, y0 + 2), GOLD[1 + x % 2])
     im.save(OUT / f'{who}.png'); glow.save(OUT / f'{who}_glow.png')
-
-rnd = Random('hound')
-im, glow = Image.new('RGBA', (64, 32)), Image.new('RGBA', (64, 32))
-faces = list(boxes([('head', 0, 0, 6, 6, 4), ('ear', 16, 14, 2, 2, 1), ('nose', 0, 10, 3, 3, 4), ('body', 18, 14, 6, 9, 6), ('mane', 21, 0, 8, 6, 7), ('leg', 0, 18, 2, 8, 2), ('tail', 9, 18, 2, 8, 2)]))
-for kind, name, x0, y0, fw, fh in faces:
-    for y in range(fh):
-        for x in range(fw): im.putpixel((x0 + x, y0 + y), WHITE[max(0, {'top': 4, 'under': 2, 'front': 4, 'back': 3}.get(name, 3) - (rnd.random() < 0.25) - (kind == 'mane' and (x + y) % 3 == 0))])
-cracks(im, glow, rnd, faces, 0.9)
-for x in (1, 4): im.putpixel((4 + x, 6), GOLD[3]); glow.putpixel((4 + x, 6), GOLD[3])
-im.save(OUT / 'hound.png'); glow.save(OUT / 'hound_glow.png')
