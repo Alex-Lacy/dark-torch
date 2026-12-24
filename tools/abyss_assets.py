@@ -786,22 +786,87 @@ write(A / 'items/hollow_crown.json', {'model': {'type': 'minecraft:select', 'pro
                                                'cases': [{'when': ['fixed', 'ground'], 'model': {'type': 'minecraft:model', 'model': NS + 'item/relic/hollow_crown_lying'}}],
                                                'fallback': {'type': 'minecraft:model', 'model': NS + 'item/relic/hollow_crown'}}})
 relic('empedocles_sandal', "Empedocles' Sandal", "Hot ground doesn't burn you, and fire on you goes out in half the time.", 'He leapt into Etna. The mountain gave back one bronze sandal.')
-# Out of loot until AL rules on it (no item gives an eye, 23 December); the item stays.
-relic('blind_eye', 'The Blind Eye', 'Carried, it opens an eye somewhere on you. Each one opens another. They see nothing.', 'It went dark when the wheel fell.')
 relic('page_of_raziel', 'Page of Raziel', 'Use it to read it. Fire will not take it.')
 relic('star_chart', 'Star Chart', 'Read it in the Abyss and it draws what lies within 1,000 blocks on that floor.', 'The stars it was made for have moved.')
 relic('grey_owls_pinion', "Grey Owl's Pinion", 'Snap it, and you fall slowly for 15 seconds.', 'Dropped without a sound.')
-relic('ariadnes_thread', "Ariadne's Thread", 'Sneak and use it on a block to tie it off, or press its key where you stand. Once tied, sneak and press to move it. The thread leads back there from anywhere on the same floor.', 'It brought one man out of the labyrinth.')
+relic('ariadnes_thread', "Ariadne's Thread", 'Sneak and use it on a block to tie it off, or press its key where you stand. Once tied, sneak and press to move it. The thread leads back there from anywhere on the same floor, and holding its key for 2 seconds pulls you back to the knot from up to 300 blocks. Then it is spent for 10 minutes.', 'It brought one man out of the labyrinth.')
 relic('graeaes_eye', "The Graeae's Eye", 'Unopened chests show through walls within 24 blocks.', 'Three grey sisters shared it, and one of them is still holding out her hand.')
 relic('caught_star', 'The Caught Star', 'Use it, and it flares: everything within 8 blocks burns as if in lava, except you. Three flares. Lava gives one back; a star gives all of them.', 'It still leans toward the others.')
-relic('mazzaroth_astrolabe', 'The Mazzaroth Astrolabe', "Held in either hand, its needle points across and up or down to the floor's nearest camp. Where there is none, it spins.", 'Canst thou bring forth Mazzaroth in his season?')
+relic('mazzaroth_astrolabe', 'The Mazzaroth Astrolabe', "Its needle points across and up or down to the floor's nearest camp. Hold it, and it tells you how far. Where there is none, it spins.", 'Canst thou bring forth Mazzaroth in his season?')
+# A working dial wherever it's a flat picture, and a real thing everywhere else (client/relic/AstrolabeLook, tools/draw_astrolabe.py).
+FLAT = [f'needle_{i:02d}' for i in range(32)] + ['up', 'down']
+for n in ['dial'] + FLAT:
+    write(RES / f'assets/darktorch/models/item/relic/astrolabe/{n}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': NS + 'item/relic/astrolabe/' + n}})
+write(RES / 'assets/darktorch/models/item/relic/astrolabe/held.json', {
+    'gui_light': 'side', 'textures': {'particle': NS + 'item/relic/mazzaroth_astrolabe'},
+    'display': {'thirdperson_righthand': {'rotation': [-75, 0, 0], 'translation': [0, 4.6, 3.6], 'scale': [0.4, 0.4, 0.4]}, 'firstperson_righthand': {'rotation': [0, 0, 0], 'translation': [-2, 4.4, -1], 'scale': [0.34, 0.34, 0.34]},
+                'ground': {'translation': [0, 4, 0], 'scale': [0.5, 0.5, 0.5]}, 'head': {'translation': [0, 14, 0]}}})
+
+
+def flat(name):
+    return {'type': 'minecraft:model', 'model': NS + 'item/relic/astrolabe/' + name}
+
+
+write(A / 'items/mazzaroth_astrolabe.json', {'model': {
+    'type': 'minecraft:select', 'property': 'minecraft:display_context',
+    'cases': [{'when': ['gui', 'fixed'], 'model': {'type': 'minecraft:composite', 'models': [
+        flat('dial'),
+        {'type': 'minecraft:range_dispatch', 'property': 'minecraft:compass', 'target': 'lodestone', 'scale': 32,
+         'entries': [{'threshold': max(0, i - 0.5), 'model': flat(f'needle_{i % 32:02d}')} for i in range(33)]},
+        {'type': 'minecraft:range_dispatch', 'property': NS + 'astrolabe_height',
+         'entries': [{'threshold': -1, 'model': flat('down')}, {'threshold': -0.5, 'model': {'type': 'minecraft:empty'}}, {'threshold': 0.5, 'model': flat('up')}]}]}}],
+    'fallback': {'type': 'minecraft:special', 'base': NS + 'item/relic/astrolabe/held', 'model': {'type': NS + 'mazzaroth_astrolabe'}}}})
 relic('mourners_veil', "Mourner's Veil", 'The undead notice you from half as far.', 'They take you for one of the family.')
 relic('saturns_hourglass', "Saturn's Hourglass", 'Press its key: every mob within 16 blocks is slowed heavily for 10 seconds.', 'The sand falls as slowly as he likes.')
 relic('mothers_tear', "The Mother's Tear", 'Stand still and unhurt for 5 seconds, and you slowly heal.', 'Rachel weeping for her children.')
 relic('heart_scarab', 'The Heart Scarab', 'One more heart. Two can be worn, and both count.', 'O my heart, do not stand up as a witness against me.')
+# The queue after AL's review of 24 December. The Seven Rings of Iarchas: a planet and a floor each, double on their own floor.
+for ring, title_, does in (('ring_of_saturn', 'The Ring of Saturn', 'Knockback moves you less. Twice as much in Binah.'),
+                           ('ring_of_jupiter', 'The Ring of Jupiter', 'One more heart. Two in Chesed.'),
+                           ('ring_of_mars', 'The Ring of Mars', 'Your blows hit a little harder. Twice as hard again in Gevurah.'),
+                           ('ring_of_the_sun', 'The Ring of the Sun', 'Fire and lava hurt you less. Less still in Tiferet.'),
+                           ('ring_of_venus', 'The Ring of Venus', 'Healing does more for you. More still in Netzach.'),
+                           ('ring_of_mercury', 'The Ring of Mercury', 'You move a little faster. Faster still in Hod.'),
+                           ('ring_of_the_moon', 'The Ring of the Moon', 'You sneak faster, and mobs notice you from a little less far. More so in Yesod.')):
+    relic(ring, title_, does, 'One of the seven Iarchas gave Apollonius, one for each day.')
+relic('the_week', 'The Week', 'All seven rings in one: each works as its own ring does, and twice on its own floor.', 'He wore each on its own day, and never grew old.')
+relic('balm_of_gilead', 'Balm of Gilead', 'Use it to heal 5 hearts over 10 seconds, even where wounds do not close. Used up.', 'Is there no balm in Gilead?')
+relic('talion', 'The Talion', 'A mob that hurts you hand to hand takes a heart back.', 'Eye for eye.')
+relic('quality_of_mercy', 'The Quality of Mercy', "Chesed's mercy, anywhere: once every 10 minutes, a blow that would kill you leaves you on half a heart.", 'It is twice blest.')
+relic('omer', 'The Omer', 'Carried, bolts that strike the ground near you are twice as likely to leave manna.', 'He that gathered much had nothing over.')
+relic('thunder_band', 'The Thunder Band', 'It takes a Shock for you, so your wings stay open. It holds 3 charges: your next blow hand to hand spends one as lightning that jumps to the nearest enemies. Stand by a rod as it is struck to fill it.', 'Bound from what the storm left in the rod.')
+# A stud goes out for every spark spent.
+for n in range(3):
+    write(RES / f'assets/darktorch/models/item/relic/thunder_band_{n}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': NS + f'item/relic/thunder_band_{n}'}})
+write(A / 'items/thunder_band.json', {'model': {'type': 'minecraft:select', 'property': 'minecraft:component', 'component': NS + 'charges',
+                                                'cases': [{'when': n, 'model': {'type': 'minecraft:model', 'model': NS + f'item/relic/thunder_band_{n}'}} for n in range(3)],
+                                                'fallback': {'type': 'minecraft:model', 'model': NS + 'item/relic/thunder_band'}}})
+relic('ring_of_polycrates', 'The Ring of Polycrates', 'About one ore block in four you mine drops twice. Mobs notice you from half as far again. It binds to whoever finds it first: lose it anywhere, and the next thing they kill drops it, or the next thing they fish up is it.', 'He threw it in the sea to pay for his luck. It came back in a fish.')
+relic('keraunos', 'The Keraunos', 'Raise it and a storm gathers over you for 60 seconds and follows you, striking your nearest enemies. It is a true storm: its rain heals and charges every mob under it, and its bolts strike you too unless you carry a lightning rod or wear the Thunder Band. Once every 5 minutes after it clears.', "The King's sceptre. It was never his to give.")
+write(A / 'items/keraunos.json', {'model': {'type': 'minecraft:select', 'property': 'minecraft:display_context',
+                                            'cases': [{'when': ['gui', 'fixed', 'ground'], 'model': {'type': 'minecraft:model', 'model': NS + 'item/relic/keraunos'}}],
+                                            'fallback': {'type': 'minecraft:model', 'model': NS + 'item/relic/keraunos_held'}}})
+relic('alicorn', 'The Alicorn', 'Strike anything with it to strip every effect from it. Use it to clear your own harmful effects, every 2 minutes.', 'Cut from the brow of what would not be ridden.')
+# A picture in the inventory, a horn in the hand (tools/draw_held_relics.py).
+write(A / 'items/alicorn.json', {'model': {'type': 'minecraft:select', 'property': 'minecraft:display_context',
+                                           'cases': [{'when': ['gui', 'fixed', 'ground'], 'model': {'type': 'minecraft:model', 'model': NS + 'item/relic/alicorn'}}],
+                                           'fallback': {'type': 'minecraft:model', 'model': NS + 'item/relic/alicorn_held'}}})
+# Nehushtan stands where it's set: a bronze serpent on a pole (tools/draw_held_relics.py).
+names['block.darktorch.nehushtan'] = 'Nehushtan'
+names['item.darktorch.nehushtan.does'] = 'Set it down to stand it up (it needs two blocks of room). It draws bolts from 16 blocks, and anyone within 16 blocks who looks at it is cleared of Shocked and poison. Take it up again with an empty hand.'
+names['item.darktorch.nehushtan.lore'] = 'Every one that is bitten, when he looketh upon it, shall live.'
+state('nehushtan', {'variants': {'': {'model': NS + 'block/relic/nehushtan'}}})
+write(RES / 'assets/darktorch/models/item/relic/nehushtan.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': NS + 'item/relic/nehushtan'}})
+write(A / 'items/nehushtan.json', {'model': {'type': 'minecraft:select', 'property': 'minecraft:display_context',
+                                             'cases': [{'when': 'gui', 'model': {'type': 'minecraft:model', 'model': NS + 'item/relic/nehushtan'}}],
+                                             'fallback': {'type': 'minecraft:model', 'model': NS + 'block/relic/nehushtan'}}})
+write(D / 'recipe/abyss/the_week.json', {'type': 'minecraft:crafting_shapeless', 'category': 'misc', 'result': {'id': NS + 'the_week'},
+                                   'ingredients': [NS + r for r in ('ring_of_saturn', 'ring_of_jupiter', 'ring_of_mars', 'ring_of_the_sun', 'ring_of_venus', 'ring_of_mercury', 'ring_of_the_moon')]})
 
-SLOTS = {'head': ['hollow_crown', 'halo_of_flame', 'abyssal_halo'], 'face': ['mourners_veil'], 'eye': ['graeaes_eye'], 'necklace': [], 'back': ['divine_wings'], 'belt': ['saturns_hourglass'],
-         'feet': ['empedocles_sandal'], 'bracelet': ['ariadnes_thread'], 'hands': [], 'ring': [], 'charm': ['mothers_tear', 'heart_scarab']}
+SLOTS = {'head': ['hollow_crown', 'halo_of_flame', 'abyssal_halo'], 'face': ['mourners_veil'], 'eye': ['graeaes_eye'], 'necklace': ['quality_of_mercy'], 'back': ['divine_wings'], 'belt': ['saturns_hourglass'],
+         'feet': ['empedocles_sandal'], 'bracelet': ['ariadnes_thread', 'thunder_band'], 'hands': [],
+         'ring': ['ring_of_saturn', 'ring_of_jupiter', 'ring_of_mars', 'ring_of_the_sun', 'ring_of_venus', 'ring_of_mercury', 'ring_of_the_moon', 'the_week', 'ring_of_polycrates'],
+         'charm': ['mothers_tear', 'heart_scarab', 'talion']}
 for slot, ids in SLOTS.items():
     values = [NS + i for i in ids]
     # The companion's relic is another branch's; it joins this tag when it's there.
@@ -839,7 +904,8 @@ names |= {
     'relic.darktorch.chart.camp': 'Camp', 'relic.darktorch.chart.stacks': 'Stacks', 'relic.darktorch.chart.wheel': 'Broken wheel', 'relic.darktorch.chart.remnant': 'Remnant', 'relic.darktorch.chart.arrival': 'The way home',
     'message.darktorch.relic.astrolabe_still': 'The rings turn, and settle on nothing.', 'message.darktorch.relic.chart_blank': 'The chart is blank. It knows no stars here.',
     'message.darktorch.relic.thread_tied': 'The thread is tied off here.', 'message.darktorch.relic.found': '%s has found %s',
-    'message.darktorch.relic.thread_holds': 'The thread is already tied. Sneak to tie it here instead.', 'message.darktorch.relic.released': '%s can be found again',
+    'message.darktorch.relic.thread_holds': 'The thread is already tied. Hold its key to ride back to the knot, or sneak to tie it here instead.',
+    'message.darktorch.relic.thread_gone': 'The thread is spent. It will come back to you.', 'message.darktorch.relic.thread_too_far': 'The thread does not reach that far.', 'message.darktorch.relic.released': '%s can be found again',
     'key.category.darktorch.relics': 'Dark Torch: Relics', 'key.darktorch.relic_1': 'Relic power 1', 'key.darktorch.relic_2': 'Relic power 2', 'key.darktorch.relic_3': 'Relic power 3'}
 
 CLAIM = {'modifier': {'type': NS + 'claim_relic'}}
@@ -860,7 +926,7 @@ WET = {'type': 'minecraft:item', 'name': 'minecraft:book', 'weight': 5, 'modifie
 OLD = [loot('minecraft:bone', 5, 2, 6), loot(NS + 'obol', 5, 1, 3), loot('minecraft:gold_ingot', 3, 1, 4), loot('minecraft:saddle', 1), loot('minecraft:name_tag', 1), loot('minecraft:lead', 2), loot('minecraft:iron_ingot', 3, 2, 6)]
 chest('binah_mausoleum', pool(1, loot(NS + 'obol', 1, 1, 2)), pool((3, 5), *OLD, loot('minecraft:diamond', 2, 1, 2), loot('minecraft:golden_apple', 2)), pool(1, WET), {**pool(1, {'type': 'minecraft:item', 'name': NS + 'mourners_veil'}, {'type': 'minecraft:item', 'name': NS + 'heart_scarab'}), 'condition': CHANCE(0.2)})
 chest('binah_barrow', pool((4, 7), *OLD, loot(NS + 'obol', 6, 2, 5), loot('minecraft:diamond', 1)), pool((1, 2), WET), {**pool(1, {'type': 'minecraft:item', 'name': NS + 'mothers_tear', **CLAIM}), 'condition': CHANCE(0.12)},
-      {**pool(1, {'type': 'minecraft:item', 'name': NS + 'mourners_veil'}, {'type': 'minecraft:item', 'name': NS + 'heart_scarab'}), 'condition': CHANCE(0.35)})
+      {**pool(1, {'type': 'minecraft:item', 'name': NS + 'mourners_veil'}, {'type': 'minecraft:item', 'name': NS + 'heart_scarab'}, {'type': 'minecraft:item', 'name': NS + 'ring_of_saturn'}), 'condition': CHANCE(0.35)})
 chest('binah_camp', pool((2, 4), loot('minecraft:bread', 6, 2, 5), loot('minecraft:dried_kelp', 4, 2, 6), loot('minecraft:cooked_cod', 4, 1, 4)), pool((1, 3), loot('minecraft:arrow', 5, 6, 16), loot('minecraft:bone', 3, 1, 4), loot('minecraft:string', 3, 1, 4)),
       pool(1, loot(NS + 'obol', 2, 1, 2), {**WET, 'weight': 1}, loot(NS + 'page_of_raziel', 1), {**NOTHING, 'weight': 5}))
 chest('binah_camp_barrel', pool((1, 3), loot(NS + 'ebonwood_planks', 4, 4, 12), loot('minecraft:string', 3, 1, 4), loot('minecraft:rotten_flesh', 3, 1, 4), loot('minecraft:glass_bottle', 2, 1, 2)))
@@ -871,16 +937,25 @@ chest('daat', pool(1, loot(NS + 'obol', 1, 2, 4)), pool((1, 3), loot('minecraft:
 HEAL = [{'type': 'minecraft:item', 'name': 'minecraft:potion', 'weight': 5, 'modifier': {'type': 'minecraft:set_potion', 'id': 'minecraft:' + p}} for p in ('strong_healing', 'long_regeneration', 'regeneration')]
 STORM = {**WET, 'modifier': {'type': 'minecraft:enchant_randomly', 'options': ['minecraft:' + e for e in ('channeling', 'riptide', 'impaling', 'loyalty', 'mending', 'unbreaking', 'protection')]}}
 chest('chesed_hospice', pool((2, 4), *HEAL, loot('minecraft:golden_apple', 5, 1, 2), loot('minecraft:glistering_melon_slice', 4, 1, 4), loot('minecraft:honey_bottle', 4, 1, 3), loot('minecraft:ghast_tear', 2)),
-      pool((1, 2), loot('minecraft:white_wool', 3, 2, 6), loot('minecraft:candle', 3, 1, 4), loot('minecraft:glass_bottle', 3, 1, 3)), pool(1, STORM, loot(NS + 'manna', 3, 1, 2), {**NOTHING, 'weight': 6}))
+      pool((1, 2), loot('minecraft:white_wool', 3, 2, 6), loot('minecraft:candle', 3, 1, 4), loot('minecraft:glass_bottle', 3, 1, 3)), pool(1, STORM, loot(NS + 'manna', 3, 1, 2), loot(NS + 'ring_of_jupiter', 1), {**NOTHING, 'weight': 6}),
+      # PROVISIONAL, not yet approved by AL (abyss-relics.md section 28): the Omer in the hospice's pantry chests.
+      pool(1, loot(NS + 'omer', 1), {**NOTHING, 'weight': 9}))
 chest('chesed_camp', pool((2, 4), loot('minecraft:bread', 5, 2, 5), loot('minecraft:honey_bottle', 3, 1, 3), loot('minecraft:cooked_cod', 4, 1, 4), HEAL[0]), pool((1, 3), loot('minecraft:arrow', 5, 6, 16), loot('minecraft:copper_ingot', 4, 2, 7), loot('minecraft:lightning_rod', 2)),
-      pool(1, loot(NS + 'chashmal_shard', 4, 1, 4), STORM, loot(NS + 'grey_owls_pinion', 2, 1, 2), {**NOTHING, 'weight': 5}))
+      pool(1, loot(NS + 'chashmal_shard', 4, 1, 4), STORM, loot(NS + 'grey_owls_pinion', 2, 1, 2), loot(NS + 'ring_of_jupiter', 1), {**NOTHING, 'weight': 5}))
 chest('chesed_camp_barrel', pool((1, 3), loot(NS + 'mercywood_planks', 4, 4, 12), loot('minecraft:string', 3, 1, 4), loot('minecraft:copper_ingot', 3, 1, 4), loot('minecraft:glass_bottle', 2, 1, 2)))
 # Gevurah's give what fire and iron give. The forge's you pay for.
 FIRE = {**WET, 'modifier': {'type': 'minecraft:enchant_randomly', 'options': ['minecraft:' + e for e in ('fire_aspect', 'flame', 'fire_protection', 'sharpness', 'power', 'unbreaking', 'mending', 'thorns')]}}
+# PROVISIONAL, not yet approved by AL: the rings of the four floors not built yet roll rarely here, so the Week can be
+# tested. Take each out as its floor arrives (the Sun to Tiferet, Venus to Netzach, Mercury to Hod, the Moon to Yesod).
+UNBUILT_RINGS = {**pool(1, *(loot(NS + r, 1) for r in ('ring_of_the_sun', 'ring_of_venus', 'ring_of_mercury', 'ring_of_the_moon'))), 'condition': CHANCE(0.08)}
 chest('gevurah_forge', pool((4, 6), loot('minecraft:iron_ingot', 6, 4, 12), loot('minecraft:gold_ingot', 4, 3, 9), loot('minecraft:quartz', 4, 6, 18), loot('minecraft:blaze_rod', 3, 1, 4), loot('minecraft:iron_chain', 3, 3, 8), loot('minecraft:diamond', 3, 1, 4), loot('minecraft:magma_cream', 2, 1, 4)),
-      pool(1, loot('minecraft:golden_apple', 5, 1, 2), HEAL[0]), pool(1, FIRE, {**NOTHING, 'weight': 2}), pool(1, loot('minecraft:netherite_scrap', 3, 1, 2), loot('minecraft:netherite_upgrade_smithing_template', 1), {**NOTHING, 'weight': 8}))
+      pool(1, loot('minecraft:golden_apple', 5, 1, 2), HEAL[0]), pool(1, FIRE, {**NOTHING, 'weight': 2}), pool(1, loot('minecraft:netherite_scrap', 3, 1, 2), loot('minecraft:netherite_upgrade_smithing_template', 1), {**NOTHING, 'weight': 8}),
+      pool(1, loot(NS + 'balm_of_gilead', 3), loot(NS + 'ring_of_mars', 1), {**NOTHING, 'weight': 8}),
+      # PROVISIONAL, not yet approved by AL (abyss-relics.md section 28): the Talion pays blood back until the trials exist,
+      pool(1, loot(NS + 'talion', 1), {**NOTHING, 'weight': 11}), UNBUILT_RINGS)
 chest('gevurah_camp', pool((2, 4), loot('minecraft:bread', 5, 2, 5), loot('minecraft:cooked_porkchop', 4, 1, 4), loot('minecraft:golden_carrot', 2, 1, 4)), pool(1, HEAL[0], loot('minecraft:golden_apple', 3)), pool((1, 3), loot('minecraft:arrow', 5, 6, 16), loot('minecraft:iron_ingot', 4, 2, 6), loot('minecraft:iron_chain', 3, 1, 4)),
-      pool(1, {'type': 'minecraft:item', 'name': 'minecraft:potion', 'weight': 3, 'modifier': {'type': 'minecraft:set_potion', 'id': 'minecraft:fire_resistance'}}, FIRE, loot(NS + 'grey_owls_pinion', 2, 1, 2), {**NOTHING, 'weight': 4}))
+      pool(1, {'type': 'minecraft:item', 'name': 'minecraft:potion', 'weight': 3, 'modifier': {'type': 'minecraft:set_potion', 'id': 'minecraft:fire_resistance'}}, FIRE, loot(NS + 'grey_owls_pinion', 2, 1, 2), {**NOTHING, 'weight': 4}),
+      pool(1, loot(NS + 'balm_of_gilead', 3), loot(NS + 'ring_of_mars', 1), {**NOTHING, 'weight': 10}), UNBUILT_RINGS)
 chest('gevurah_camp_barrel', pool((1, 3), loot(NS + 'emberwood_planks', 4, 4, 12), loot('minecraft:string', 3, 1, 4), loot('minecraft:coal', 3, 1, 6), loot('minecraft:iron_nugget', 3, 3, 12)))
 names |= {'itemGroup.darktorch.abyss': 'Dark Torch: the Abyss', 'biome.darktorch.keter': 'Keter, the Broken Crown', 'biome.darktorch.chokmah': 'Chokmah, the Scattered Stars', 'biome.darktorch.binah': 'Binah, the Black Sea', 'relic.darktorch.floor.binah': 'Binah',
           'advancement.darktorch.black_sea': 'The Black Sea', 'advancement.darktorch.black_sea.description': 'Fall through the second veil, to where the dead are',

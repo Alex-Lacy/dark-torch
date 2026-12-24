@@ -43,11 +43,17 @@ public final class RelicKeys {
         return worn.stream().filter(s -> s.getItem() instanceof RelicItem.Power).limit(3).toList();
     }
 
+    /** How long each key has been held, in ticks. Held for two seconds, it's a second kind of use (Ariadne's Thread rides back). */
+    private static final int[] HELD = new int[3];
+
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
-        for (int i = 0; i < KEYS.length; i++)
+        for (int i = 0; i < KEYS.length; i++) {
             while (KEYS[i].consumeClick())
                 if (Minecraft.getInstance().player != null) ClientPacketDistributor.sendToServer(new RelicNet.Use(i));
+            HELD[i] = KEYS[i].isDown() ? HELD[i] + 1 : 0;
+            if (HELD[i] == RelicNet.HOLD && Minecraft.getInstance().player != null) ClientPacketDistributor.sendToServer(new RelicNet.Use(i + KEYS.length));
+        }
     }
 
     @SubscribeEvent

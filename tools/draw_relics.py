@@ -450,3 +450,172 @@ ring("the_moon", "2c344e 535f84 8695b6 b3c0db d5e0f3 f3f6fc", """
 .....033330
 ......0000
 """)
+
+# A red glass eye set in a gold hoop, on a cord.
+sprite("talion", "2a0a10 6e101c a81c28 d8343a ff7a66 ffe3d4 120608 5a3a12 b0782a f0c050 4a3326 7a5a40", """
+......aaaa
+....ab....ba
+....a......a
+.....a9999a
+....99900888
+...9903333088
+..990343332088
+..903546692207
+..903496688207
+..903996688107
+..903996688107
+..803286681107
+..880222111077
+...8802111077
+....88700777
+......7777
+""")
+
+
+# A silver cloud on a chain, with three drops falling from it.
+sprite("quality_of_mercy", "2c3450 5f6b96 94a2cc c9d4f0 ffffff 2a6f9c 6cc0e6 d2f4ff 7a7f92 d5dbe8", """
+..9..........9
+..8..........8
+...9........9
+....8......8
+.....900009
+....00344300
+...0344333320
+..034433333210
+.03343333222110
+.01222222111110
+..000000000000
+....6...0...6
+...576..6..576
+...566.576.566
+....5..566..5
+........5
+""")
+
+# A clay measure heaped with manna.
+sprite("omer", "3e2216 6e3f26 9c5f3a c68350 e6ad78 8d8468 d4ccae f6f1da ffffff", """
+.
+......5665
+....56787665
+...5787678765
+..567876787675
+.00000000000000
+.04433333332210
+.00000000000000
+..034333322210
+..034333322210
+..024142412110
+..033333322210
+...0333222110
+...0222221110
+....00000000
+""")
+
+# A copper band with three studs on its face, one lit for every spark it holds.
+for sparks in range(4):
+    lit = [("3b4f6e", "22304a"), ("e8faff", "58c4ff")]
+    studs = " ".join(" ".join(lit[n < sparks]) for n in range(3))
+    sprite("thunder_band" if sparks == 3 else f"thunder_band_{sparks}", "2e1410 6b3020 a4532e d67f46 f6b27a 3e6f64 " + studs, """
+.
+....00000000
+..003444433300
+.03443333322220
+0344300000022210
+0343.......02210
+0343........0210
+0344........0210
+0344300000022210
+0444433332222110
+0346733893ab2210
+0336633882aa1110
+.03322222222110
+..001122221100
+....00000000
+""")
+
+# Plain gold, and a sea-green stone with a seal cut in it.
+sprite("ring_of_polycrates", "4a2a08 8a5a14 d39a2c f7cd5c fff0b0 0f3d34 1f7a5e 4fc095 bff2d4", """
+.....000000
+....05677650
+...0567877650
+...0578776650
+....05666650
+..000055550000
+.03430000003420
+0344300000023210
+0342........0210
+0332........0210
+0332........0210
+0133200000022110
+.01332233222110
+..001222221100
+....00000000
+""")
+
+
+def horn():
+    """The Alicorn, corner to corner: a wrapped grip, a gold collar and the spiral to its point."""
+    pearl, dark, hide, gold = ("ffffff", "ece4ea", "b8adbd"), "5a4a66", ("2a1a18", "65483b", "46302a"), ("c98f35", "f2c65c")
+    rgb = ImageColor.getrgb
+    image = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            along, off = ((x + 0.5) + (15.5 - y + 0.5)) / 2, (x + 0.5) - (15.5 - y + 0.5)
+            if along < 0.6 or along > 15.4:
+                continue
+            if along < 4:
+                wide, c = 1.3, hide[int(along * 1.6) % 3]
+            elif along < 5.2:
+                wide, c = 2.7, gold[off < 0]
+            else:
+                wide = 2.3 * (1 - (along - 5.2) / 10.4) + 0.35
+                turn = (along * 1.0 + off * 0.32) % 2
+                c = pearl[2] if turn < 0.7 else pearl[0] if off < 0.4 else pearl[1]
+            if abs(off) <= wide:
+                image.putpixel((x, y), rgb("#" + c))
+            elif abs(off) <= wide + 1.05:
+                image.putpixel((x, y), rgb("#" + (dark if along >= 5.2 else "2a1410")))
+    image.save(OUTPUT / "alicorn.png")
+
+
+horn()
+
+# The bronze serpent on its pole.
+sprite("nehushtan", "2b160c 6b4220 9a6530 c98c46 efbf74 4a3226 6a4a36 ffb03c", """
+......00000
+.....0344430
+....077403430
+....0333.0340
+.....00..0340
+.00000000330000
+0566666330666650
+.00000343000000
+......03430
+....0034630
+...0344560
+...0330563300
+....0005603430
+......05600330
+......056.000
+....000560000
+""")
+
+# The Keraunos: a grip, a bud of golden tongues at either end, and the bolt running out of both. One end is the other turned round.
+def keraunos():
+    im = Image.new('RGBA', (16, 16))
+    gold, bolt = ('fff0a8', 'f8cc50', 'f8cc50', 'e09c2c', 'e09c2c', 'c07a20'), ('ffffff', 'b4e4ff')
+    tongue = [(11, 1), (10, 1), (9, 2), (8, 3), (8, 4), (8, 5)]
+    shape = {p: gold[i] for i, p in enumerate(tongue)} | {(15 - y, 15 - x): gold[min(5, i + 1)] for i, (x, y) in enumerate(tongue)}
+    shape |= {p: bolt[i % 2] for i, p in enumerate([(15, 0), (14, 1), (13, 2), (13, 3), (12, 3), (11, 4), (10, 4), (10, 5), (10, 6), (9, 6)])}
+    shape |= {(8, 7): '8a78a0', (7, 7): '5c4a66', (8, 8): '5c4a66'}
+    whole = {(15 - x, 15 - y): c for (x, y), c in shape.items()} | shape
+    for (x, y), c in whole.items():
+        for at in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if at not in whole and 0 <= at[0] < 16 and 0 <= at[1] < 16 and im.getpixel(at)[3] == 0:
+                im.putpixel(at, (*bytes.fromhex('2c62b8' if c in bolt else '4a2408'), 255))
+    for at, c in whole.items():
+        im.putpixel(at, (*bytes.fromhex(c), 255))
+    im.save(OUTPUT / 'keraunos.png')
+
+
+keraunos()

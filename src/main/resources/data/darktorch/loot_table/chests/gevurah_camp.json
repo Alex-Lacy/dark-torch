@@ -164,6 +164,54 @@
      "weight": 4
     }
    ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:balm_of_gilead",
+     "weight": 3
+    },
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:ring_of_mars",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:empty",
+     "weight": 10
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:ring_of_the_sun",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:ring_of_venus",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:ring_of_mercury",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:ring_of_the_moon",
+     "weight": 1
+    }
+   ],
+   "condition": {
+    "type": "minecraft:random_chance",
+    "chance": 0.08
+   }
   }
  ],
  "random_sequence": "darktorch:chests/gevurah_camp"

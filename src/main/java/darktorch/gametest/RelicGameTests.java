@@ -54,6 +54,15 @@ final class RelicGameTests {
         add(event, env, "veil_halves_the_deads_sight", RelicGameTests::veil);
         add(event, env, "unique_relics_come_back_when_destroyed", RelicGameTests::unique);
         add(event, env, "halo_of_flame_runs_on_heat", RelicGameTests::heat);
+        add(event, env, "rings_of_iarchas_and_the_week", RelicGameTests::rings);
+        add(event, env, "balm_heals_five_hearts", RelicGameTests::balm);
+        add(event, env, "talion_strikes_back", RelicGameTests::talion);
+        add(event, env, "quality_of_mercy_spares_once", RelicGameTests::mercy);
+        add(event, env, "thunder_band_takes_the_shock", RelicGameTests::band);
+        add(event, env, "alicorn_clears_harm", RelicGameTests::alicorn);
+        add(event, env, "nehushtan_heals_the_looker", RelicGameTests::nehushtan);
+        add(event, env, "polycrates_ring_comes_back", RelicGameTests::polycrates);
+        add(event, env, "keraunos_strikes_enemies_and_feeds_mobs", RelicGameTests::keraunos);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, BiConsumer<GameTestHelper, ServerPlayer> body) {
@@ -169,6 +178,126 @@ final class RelicGameTests {
         check(helper, p.getMaxHealth() == 24, "two should give 12, max health " + p.getMaxHealth());
     }
 
+    /** Jupiter's ring gives a heart and Mars's a point of damage; the Week gives both, and a ring with the Week counts once. */
+    static void rings(GameTestHelper helper, ServerPlayer p) {
+        double damage = p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+        wear(helper, p, Relics.RING_OF_JUPITER.get());
+        ticks(p, 20);
+        check(helper, p.getMaxHealth() == 22, "Jupiter's ring should give 11 hearts, max health " + p.getMaxHealth());
+        wear(helper, p, Relics.THE_WEEK.get());
+        ticks(p, 20);
+        check(helper, p.getMaxHealth() == 22, "Jupiter's ring and the Week together should still give one heart, max health " + p.getMaxHealth());
+        check(helper, p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) == damage + 1, "the Week should carry Mars's point of damage");
+        check(helper, p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE) > 0, "and Saturn's footing");
+        float fire = 10;
+        var burn = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(p, new net.neoforged.neoforge.common.damagesource.DamageContainer(p.level().damageSources().inFire(), fire));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(burn);
+        check(helper, burn.getAmount() < fire, "and the Sun's ring should take some of the fire, " + burn.getAmount());
+    }
+
+    /** The Balm of Gilead heals 5 hearts over 10 seconds, and is used up. */
+    static void balm(GameTestHelper helper, ServerPlayer p) {
+        p.setHealth(4);
+        ItemStack left = use(p, new ItemStack(Relics.BALM_OF_GILEAD.get(), 2));
+        check(helper, left.getCount() == 1, "using the Balm should use one up, left " + left.getCount());
+        ticks(p, 100);
+        check(helper, p.getHealth() == 9, "halfway it should have healed 5 points, health " + p.getHealth());
+        ticks(p, 140);
+        check(helper, p.getHealth() == 14, "and 10 in all, health " + p.getHealth());
+    }
+
+    /** The Talion: a zombie that hits you takes a heart back. */
+    static void talion(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.TALION.get());
+        var zombie = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new net.minecraft.core.BlockPos(1, 1, 1));
+        float before = zombie.getHealth();
+        zombie.doHurtTarget(p.level(), p);
+        check(helper, zombie.getHealth() <= before - 1.5f, "the zombie should take a heart back (less its armour), health " + zombie.getHealth() + " of " + before);
+    }
+
+    /** The Quality of Mercy: outside Chesed, a killing blow leaves half a heart, once. */
+    static void mercy(GameTestHelper helper, ServerPlayer p) {
+        p.getPersistentData().remove("darktorch_mercy_until");
+        wear(helper, p, Relics.QUALITY_OF_MERCY.get());
+        p.hurtServer(p.level(), p.level().damageSources().generic(), 100);
+        check(helper, p.isAlive() && p.getHealth() == 1, "the first killing blow should leave half a heart, health " + p.getHealth());
+        check(helper, p.getPersistentData().getLongOr("darktorch_mercy_until", 0L) > p.level().getGameTime(), "and the mercy should be spent for ten minutes");
+    }
+
+    /** The Thunder Band: a bolt doesn't shock you, and a blow spends a charge as lightning on the next enemy. */
+    static void band(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.THUNDER_BAND.get());
+        darktorch.abyss.ChesedStorms.jolt(p.level(), p, 1);
+        check(helper, !p.hasEffect(darktorch.abyss.ChesedStorms.SHOCKED), "the band should take the Shock");
+        check(helper, darktorch.relic.ThunderBand.charges(p) == 3, "it should come with 3 charges");
+        Zombie a = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(1, 1, 2)), b = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(2, 1, 2));
+        float was = b.getHealth();
+        a.hurtServer(p.level(), p.damageSources().playerAttack(p), 2);
+        check(helper, darktorch.relic.ThunderBand.charges(p) == 2, "a blow should spend one, left " + darktorch.relic.ThunderBand.charges(p));
+        check(helper, b.getHealth() < was, "and the lightning should jump to the next zombie");
+    }
+
+    /** The Alicorn clears your own harm when used. */
+    static void alicorn(GameTestHelper helper, ServerPlayer p) {
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.POISON, 200));
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.SPEED, 200));
+        use(p, new ItemStack(Relics.ALICORN.get()));
+        check(helper, !p.hasEffect(MobEffects.POISON) && p.hasEffect(MobEffects.SPEED), "the Alicorn should clear poison and leave speed");
+    }
+
+    /** Nehushtan: looking at it clears Shocked and poison, it draws bolts from 16 blocks, and an empty hand takes it up. */
+    static void nehushtan(GameTestHelper helper, ServerPlayer p) {
+        BlockPos rel = new BlockPos(1, 1, 3), at = helper.absolutePos(rel);
+        helper.setBlock(rel, Relics.NEHUSHTAN_BLOCK.get().defaultBlockState());
+        check(helper, darktorch.relic.NehushtanBlock.nearest(p.level(), at.offset(10, 0, 0)).equals(at), "it should draw a bolt from 10 blocks");
+        check(helper, darktorch.relic.NehushtanBlock.nearest(p.level(), at.offset(20, 0, 0)) == null, "but not from 20");
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(darktorch.abyss.ChesedStorms.SHOCKED, 200));
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.POISON, 200));
+        p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, net.minecraft.world.phys.Vec3.atCenterOf(at).add(0, 0.3, 0));
+        darktorch.relic.NehushtanBlock.Pole.watch(p.level(), at);
+        check(helper, !p.hasEffect(darktorch.abyss.ChesedStorms.SHOCKED) && !p.hasEffect(MobEffects.POISON), "looking at it should clear Shocked and poison");
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.POISON, 200));
+        p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, p.getEyePosition().add(0, 0, -5));
+        darktorch.relic.NehushtanBlock.Pole.watch(p.level(), at);
+        check(helper, p.hasEffect(MobEffects.POISON), "but not looking away from it");
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        p.gameMode.useItemOn(p, p.level(), ItemStack.EMPTY, net.minecraft.world.InteractionHand.MAIN_HAND,
+                new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), net.minecraft.core.Direction.SOUTH, at, false));
+        check(helper, p.getMainHandItem().is(Relics.NEHUSHTAN.get()) && helper.getLevel().getBlockState(at).isAir(), "an empty hand should take it up");
+        check(helper, darktorch.relic.NehushtanBlock.nearest(p.level(), at) == null, "and then it draws nothing");
+    }
+
+    /** The Ring of Polycrates binds to its finder, and away from them it comes back with their next kill; the old copy vanishes. */
+    static void polycrates(GameTestHelper helper, ServerPlayer p) {
+        ItemStack ring = new ItemStack(Relics.RING_OF_POLYCRATES.get());
+        darktorch.relic.PolycratesRing.bind(p, ring);
+        check(helper, ring.has(Relics.BOND.get()), "the first to hold it should be bound");
+        check(helper, darktorch.relic.PolycratesRing.away(p), "with it nowhere on them, it should be away");
+        Zombie z = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(1, 1, 2));
+        z.hurtServer(p.level(), p.damageSources().playerAttack(p), 1000);
+        var back = p.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, z.getBoundingBox().inflate(3), e -> e.getItem().is(Relics.RING_OF_POLYCRATES.get()));
+        check(helper, back.size() == 1, "their kill should drop it, found " + back.size());
+        check(helper, darktorch.relic.PolycratesRing.stale(p.level(), ring), "and the copy left behind should now be stale");
+        check(helper, !darktorch.relic.PolycratesRing.stale(p.level(), back.get(0).getItem()), "but not the one that came back");
+        back.forEach(e -> e.discard());
+    }
+
+    /** The Keraunos: a raised storm strikes the nearest enemy, its rain heals mobs, and a carried rod keeps its bolts off you. */
+    static void keraunos(GameTestHelper helper, ServerPlayer p) {
+        use(p, new ItemStack(Relics.KERAUNOS.get()));
+        check(helper, darktorch.relic.KeraunosItem.raging(p), "using it should raise the storm");
+        Zombie z = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(1, 1, 3));
+        z.setHealth(10);
+        darktorch.relic.KeraunosItem.rainOn(p);
+        check(helper, z.getHealth() > 10 && z.hasEffect(MobEffects.STRENGTH), "its rain should heal and charge the zombie, health " + z.getHealth());
+        float was = z.getHealth();
+        darktorch.relic.KeraunosItem.strikeNearest(p);
+        check(helper, z.getHealth() < was, "a volley should strike the zombie");
+        check(helper, !darktorch.relic.KeraunosItem.safe(p), "bare-handed it isn't safe to hold");
+        p.getInventory().add(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.withDefaultNamespace("lightning_rod"))));
+        check(helper, darktorch.relic.KeraunosItem.safe(p), "a carried lightning rod should make it safe");
+    }
+
     static void sandal(GameTestHelper helper, ServerPlayer p) {
         var hot = p.level().damageSources().hotFloor();
         check(helper, p.hurtServer(p.level(), hot, 1), "magma should hurt bare feet");
@@ -230,6 +359,11 @@ final class RelicGameTests {
         ((RelicItem.Power) Relics.ARIADNES_THREAD.get()).power(p, thread);
         Relics.Aim aim = thread.get(Relics.AIM);
         check(helper, aim != null && aim.pos().equals(p.blockPosition()) && aim.dimension().equals(p.level().dimension().identifier()), "it should be tied where you stand");
+        // Held, it pulls you back: used up, untied, and gone for ten minutes.
+        check(helper, ((RelicItem.Power) Relics.ARIADNES_THREAD.get()).hold(p, thread), "holding its key should ride the thread back");
+        check(helper, !thread.has(Relics.AIM) && thread.get(Relics.SPENT) != null && thread.get(Relics.SPENT) > p.level().getGameTime(), "and leave it spent and untied");
+        check(helper, !((RelicItem.Power) Relics.ARIADNES_THREAD.get()).power(p, thread), "a spent thread can't be tied");
+        check(helper, p.getPersistentData().getIntOr("darktorch_thread_ride", 0) > 0, "the ride should have begun");
     }
 
     static void pinion(GameTestHelper helper, ServerPlayer p) {
