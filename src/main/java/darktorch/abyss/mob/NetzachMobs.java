@@ -5,6 +5,7 @@ import darktorch.abyss.AbyssBlocks;
 import darktorch.abyss.AbyssMap;
 import darktorch.abyss.AbyssRules;
 import darktorch.abyss.Netzach;
+import java.util.EnumSet;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -29,7 +30,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
-import net.minecraft.world.entity.ai.goal.LeapAtTargetGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
@@ -223,15 +224,85 @@ public final class NetzachMobs {
 
     /** Copper-red and quick, in the dry beds. The bite burns from the inside, and water doesn't put it out. */
     public static class Serpent extends Monster {
+        /** It strikes from two and a half blocks. The head goes back first, and whoever sees that has time to step away. */
+        private static final double REACH = 2.5, STILL_REACHES = 3;
+        private static final int BITES = 7, DONE = 22, AGAIN = 10;
+        private static final byte STRIKES = 90;
+        /** On the client, the tick it last struck. */
+        public int struck = -1000;
+
         public Serpent(EntityType<? extends Monster> type, Level level) {
             super(type, level);
         }
 
         @Override
+        public void handleEntityEvent(byte id) {
+            if (id == STRIKES) struck = tickCount;
+            else super.handleEntityEvent(id);
+        }
+
+        /** How far its mouth has to go to reach someone. */
+        private double gap(LivingEntity to) {
+            return Math.sqrt(to.getBoundingBox().distanceToSqr(getEyePosition()));
+        }
+
+        private final class Strike extends Goal {
+            private int at, next;
+
+            Strike() {
+                setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+            }
+
+            @Override
+            public boolean canUse() {
+                LivingEntity to = getTarget();
+                return to != null && to.isAlive() && tickCount >= next && gap(to) < REACH && getSensing().hasLineOfSight(to);
+            }
+
+            @Override
+            public boolean canContinueToUse() {
+                return at < DONE;
+            }
+
+            @Override
+            public boolean requiresUpdateEveryTick() {
+                return true;
+            }
+
+            @Override
+            public void start() {
+                at = 0;
+                getNavigation().stop();
+                level().broadcastEntityEvent(Serpent.this, STRIKES);
+                playSound(SoundEvents.CAT_HISS_BABY.value(), 0.8f, 0.7f);
+            }
+
+            @Override
+            public void stop() {
+                next = tickCount + AGAIN;
+            }
+
+            @Override
+            public void tick() {
+                LivingEntity to = getTarget();
+                if (to != null && at < BITES) {
+                    getLookControl().setLookAt(to, 60, 60);
+                    lookAt(to, 40, 40);
+                    yBodyRot = getYRot();
+                }
+                if (++at == BITES && to != null && level() instanceof ServerLevel level && gap(to) < STILL_REACHES && getSensing().hasLineOfSight(to)) doHurtTarget(level, to);
+            }
+        }
+
+        @Override
         protected void registerGoals() {
             goalSelector.addGoal(0, new FloatGoal(this));
-            goalSelector.addGoal(2, new LeapAtTargetGoal(this, 0.3f));
-            goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.1, false));
+            goalSelector.addGoal(2, new Strike());
+            goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.1, false) {
+                /** It only comes close enough: the biting is the strike's. */
+                @Override
+                protected void checkAndPerformAttack(LivingEntity target) {}
+            });
             goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.6));
             goalSelector.addGoal(7, new RandomLookAroundGoal(this));
             targetSelector.addGoal(1, new HurtByTargetGoal(this));

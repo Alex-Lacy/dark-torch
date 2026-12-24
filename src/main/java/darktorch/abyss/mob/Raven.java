@@ -28,8 +28,12 @@ import org.jspecify.annotations.Nullable;
  * Unkindness look the same but for the eyes. They don't eat the dead: they get into them.
  */
 public class Raven extends GevurahBeasts.Beast {
-    private static final EntityDataAccessor<Boolean> FLYING = SynchedEntityData.defineId(Raven.class, EntityDataSerializers.BOOLEAN), UNKIND = SynchedEntityData.defineId(Raven.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> FLYING = SynchedEntityData.defineId(Raven.class, EntityDataSerializers.BOOLEAN), UNKIND = SynchedEntityData.defineId(Raven.class, EntityDataSerializers.BOOLEAN),
+            FEEDING = SynchedEntityData.defineId(Raven.class, EntityDataSerializers.BOOLEAN);
     private static final int MEAL = 60;
+    private static final byte CALLS = 90;
+    /** On the client, the tick it last called. */
+    public int called = -1000;
     private @Nullable Vec3 home, perch;
     private @Nullable UUID body;
     /** For one of a flock: whether it's the one the others go with, and the body they've just come out of. */
@@ -46,6 +50,7 @@ public class Raven extends GevurahBeasts.Beast {
         super.defineSynchedData(builder);
         builder.define(FLYING, false);
         builder.define(UNKIND, false);
+        builder.define(FEEDING, false);
     }
 
     public boolean flying() {
@@ -54,6 +59,11 @@ public class Raven extends GevurahBeasts.Beast {
 
     public boolean unkind() {
         return entityData.get(UNKIND);
+    }
+
+    /** Standing on a body, tearing at it. */
+    public boolean feeding() {
+        return entityData.get(FEEDING);
     }
 
     public boolean busy() {
@@ -100,12 +110,14 @@ public class Raven extends GevurahBeasts.Beast {
             return;
         }
         if (gift > 0 && --gift == 0) give(level);
+        if (body == null) entityData.set(FEEDING, false);
         if (body != null) {
             if (!(level.getEntity(body) instanceof Mob m) || !Bodies.fair(m)) {
                 body = null;
                 return;
             }
             double d = to(m.position().add(Math.cos(getId()) * 0.5, 0.35, Math.sin(getId()) * 0.5), 0.62);
+            entityData.set(FEEDING, d <= 0.5);
             if (d > 1.1) return;
             if (ate++ % 8 == 0) {
                 level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, Items.ROTTEN_FLESH), m.getX(), m.getY() + 0.3, m.getZ(), 4, 0.2, 0.1, 0.2, 0.05);
@@ -209,6 +221,18 @@ public class Raven extends GevurahBeasts.Beast {
     @Override
     protected SoundEvent getAmbientSound() {
         return cry();
+    }
+
+    @Override
+    public void playAmbientSound() {
+        super.playAmbientSound();
+        if (!level().isClientSide()) level().broadcastEntityEvent(this, CALLS);
+    }
+
+    @Override
+    public void handleEntityEvent(byte id) {
+        if (id == CALLS) called = tickCount;
+        else super.handleEntityEvent(id);
     }
 
     @Override

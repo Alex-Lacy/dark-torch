@@ -33,8 +33,7 @@ ASHEN = [(17, 15, 15), (34, 31, 30), (56, 52, 50), (80, 75, 72), (112, 105, 100)
 # Netzach's: dry wood and moss, with the green gone out of it.
 WOODEN = [(30, 32, 22), (54, 57, 38), (84, 86, 58), (118, 118, 84), (160, 158, 118)]
 PALE = [(40, 48, 38), (74, 86, 66), (112, 126, 98), (154, 166, 132), (200, 208, 174)]
-FEATHERS = [(8, 8, 12), (16, 17, 24), (27, 29, 40), (42, 46, 62), (74, 82, 104)]
-GARDEN = {'bramble_husk': ('zombie/husk', WOODEN), 'zombie_baby': ('zombie/zombie_baby', WOODEN), 'canopy_weaver': ('spider/spider', PALE), 'raven': ('parrot/parrot_grey', FEATHERS)}
+GARDEN = {'bramble_husk': ('zombie/husk', WOODEN), 'zombie_baby': ('zombie/zombie_baby', WOODEN), 'canopy_weaver': ('spider/spider', PALE)}
 BRAND = ('#..#..#.', '.#.##.#.', '..####..', '...##...', '..#..#..', '...##...')
 
 
@@ -116,11 +115,6 @@ def build(b, src):
         if name == 'bramble_husk':
             skin = overgrown(skin, r)
         b.write(f'assets/{NS}/textures/entity/netzach/{name}.png', png(skin))
-        if name == 'raven':
-            # The ones that get into the dead: their eyes have a light in them.
-            for x, y in ((2, 4), (5, 4), (8, 4), (3, 5), (6, 5)):
-                skin.putpixel((x, y), (255, 226, 150, 255))
-            b.write(f'assets/{NS}/textures/entity/netzach/raven_unkind.png', png(skin))
 
 
 def overgrown(skin, r):

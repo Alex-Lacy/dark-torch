@@ -71,27 +71,6 @@ def web():
     im.save(OUT / 'web.png')
 
 
-def serpent():
-    im, r = Image.new('RGBA', (64, 32)), random.Random(3)
-    ramp = [(72, 22, 14), (120, 40, 20), (172, 68, 30), (214, 106, 48), (246, 164, 88)]
-    for y in range(32):
-        for x in range(64):
-            # Scales in offset rows, with a dark diamond down the back.
-            scale = (x + (y // 2 % 2)) % 2
-            back = abs((x % 7) - 3) + abs((y % 8) - 4) < 3
-            im.putpixel((x, y), shade(ramp, 0.5 + scale * 0.16 - (0.32 if back else 0) + r.uniform(-0.05, 0.08)))
-    # The hood's own mark, on its front.
-    for x, y in ((31, 2), (32, 2), (35, 2), (36, 2), (31, 3), (36, 3), (33, 4), (34, 4)):
-        im.putpixel((x, y), (252, 206, 120, 255))
-    # The eyes, either side of the head and in front.
-    for x, y in ((19, 19), (28, 19), (22, 19), (25, 19)):
-        im.putpixel((x, y), (255, 232, 110, 255))
-    for x in range(38, 48):
-        for y in range(12, 18):
-            im.putpixel((x, y), (206, 40, 48, 255))
-    im.save(OUT / 'fiery_serpent.png')
-
-
 def cube(im, u, v, w, h, d, paint):
     """Paints the unwrapped faces of a box: paint(face, x 0-1, y 0-1, px, py) gives a colour or None."""
     faces = {'top': (u + d, v, w, d), 'bottom': (u + d + w, v, w, d), 'right': (u, v + d, d, h), 'front': (u + d, v + d, w, h), 'left': (u + d + w, v + d, d, h), 'back': (u + 2 * d + w, v + d, w, h)}
@@ -165,7 +144,6 @@ def icon(name, rows, key):
 
 bramble()
 web()
-serpent()
 queen()
 icon('bound_below', ['', '.......o.o........', '......orooo.......', '.....orrrrro......', '....orhrrrrro.....', '....orhrrrrro.....', '....orrrrrrdo.....', '.....orrrrdo......', '......ooooo.......', '........b.........', '........b.........', '.....b..b..b......', '......b.b.b.......', '...b...bbb...b....', '....b...b...b.....', '.....bbbbbbb......', '........b.........'],
      {'o': (58, 10, 16), 'r': (184, 40, 42), 'h': (244, 142, 110), 'd': (128, 24, 32), 'b': (112, 100, 76)})
