@@ -944,6 +944,7 @@ for n, word in enumerate(('None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 
 for way in ('north', 'north_east', 'east', 'south_east', 'south', 'south_west', 'west', 'north_west'):
     names['message.darktorch.queen.way.' + way] = way.replace('_', ' and ')
 write(D / 'tags/item/burns_bodies.json', {'values': ['minecraft:flint_and_steel', 'minecraft:fire_charge', 'minecraft:torch', 'minecraft:soul_torch', 'minecraft:copper_torch']})
+write(D / 'tags/item/ravens_follow.json', {'values': [{'id': NS + 'ravens_token', 'required': False}]})
 write(D / 'tags/entity_type/stays_dead.json', {'values': [NS + e for e in ('raven', 'garden_queen', 'risen_player')]})
 
 # ---- Yesod ----

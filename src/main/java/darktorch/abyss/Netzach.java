@@ -382,8 +382,8 @@ public final class Netzach {
             long have = near.stream().filter(r -> r.distanceToSqr(home) < 40 * 40).count();
             if (have < FLOCK && level.getGameRules().get(GameRules.SPAWN_MOBS) && AbyssRules.ready(level, BlockPos.containing(home))) bird(level, home, home.add(0, 14, 0), -1);
         }
-        // Rotten flesh on the ground brings them, roost or no roost.
-        for (ItemEntity meat : level.getEntitiesOfClass(ItemEntity.class, Bodies.round(p.position(), CALLED), e -> e.getItem().is(Items.ROTTEN_FLESH) && e.onGround() && e.getOwner() instanceof Player)) {
+        // Rotten flesh on the ground brings them, roost or no roost. They take nothing from whoever carries their token.
+        for (ItemEntity meat : level.getEntitiesOfClass(ItemEntity.class, Bodies.round(p.position(), CALLED), e -> e.getItem().is(Items.ROTTEN_FLESH) && e.onGround() && e.getOwner() instanceof Player o && !o.getInventory().contains(Raven.FOLLOW))) {
             meat.getItem().shrink(1);
             if (meat.getItem().isEmpty()) meat.discard();
             List<Raven> come = near.stream().filter(r -> !r.busy() && r.distanceToSqr(meat) < CALLED * CALLED).limit(4).toList();

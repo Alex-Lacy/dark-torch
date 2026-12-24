@@ -6,17 +6,20 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -31,6 +34,12 @@ public class Raven extends GevurahBeasts.Beast {
     private static final EntityDataAccessor<Boolean> FLYING = SynchedEntityData.defineId(Raven.class, EntityDataSerializers.BOOLEAN), UNKIND = SynchedEntityData.defineId(Raven.class, EntityDataSerializers.BOOLEAN),
             FEEDING = SynchedEntityData.defineId(Raven.class, EntityDataSerializers.BOOLEAN);
     private static final int MEAL = 60;
+    /** Carried by somebody, it has ravens for company: the Raven's Token. */
+    public static final TagKey<Item> FOLLOW = TagKey.create(Registries.ITEM, darktorch.DarkTorchMod.id("ravens_follow"));
+    /** How far off a raven notices who carries that, how close it keeps, and how far they can go before it gets up again. */
+    private static final double NOTICE = 48, NEAR = 6, FOLLOWS = 12;
+    /** How many go with one player. */
+    private static final int MOST = 5;
     private static final byte CALLS = 90;
     /** On the client, the tick it last called. */
     public int called = -1000;
@@ -39,7 +48,8 @@ public class Raven extends GevurahBeasts.Beast {
     /** For one of a flock: whether it's the one the others go with, and the body they've just come out of. */
     private boolean leads;
     private @Nullable UUID left;
-    private int ate, leaves = -1, gift = -1, restless;
+    private @Nullable Player friend;
+    private int ate, leaves = -1, gift = -1, restless, stuck;
 
     public Raven(EntityType<? extends Animal> type, Level level) {
         super(type, level);
@@ -133,21 +143,52 @@ public class Raven extends GevurahBeasts.Beast {
             setDropChance(net.minecraft.world.entity.EquipmentSlot.MAINHAND, 0);
             return;
         }
+        if (follow(level)) return;
         if (leaves == 0) {
             if (to(home.add(Math.cos(getId()) * 60, 50, Math.sin(getId()) * 60), 0.6) < 4 || random.nextInt(200) == 0) discard();
             return;
         }
         if (perch == null || --restless < 0) {
             restless = 200 + random.nextInt(900);
-            perch = somewhere(level);
+            perch = somewhere(level, home, 8, 26);
         }
-        if (perch != null && to(perch, 0.4) < 0.15) {
-            entityData.set(FLYING, false);
-            setDeltaMovement(Vec3.ZERO);
-            setPos(perch);
-            Player p = level.getNearestPlayer(this, 24);
-            if (p != null) getLookControl().setLookAt(p, 30, 30);
+        if (perch != null) sit(level, perch, 0.4);
+    }
+
+    private void sit(ServerLevel level, Vec3 at, double fast) {
+        if (to(at, fast) >= 0.15) return;
+        entityData.set(FLYING, false);
+        setDeltaMovement(Vec3.ZERO);
+        setPos(at);
+        Player p = level.getNearestPlayer(this, 24);
+        if (p != null) getLookControl().setLookAt(p, 30, 30);
+    }
+
+    /** Goes along with whoever carries its token, and sits down near them when they stop. */
+    private boolean follow(ServerLevel level) {
+        if (tickCount % 20 == 0 || friend != null && (!friend.isAlive() || friend.isRemoved())) {
+            Player was = friend;
+            friend = level.getNearestPlayer(getX(), getY(), getZ(), NOTICE, e -> e instanceof Player p && p.isAlive() && !p.isSpectator() && p.getInventory().contains(FOLLOW));
+            if (friend != null && friend != was && level.getEntitiesOfClass(Raven.class, friend.getBoundingBox().inflate(NOTICE), r -> r.friend == friend).size() > MOST) friend = null;
+            if (friend != was) perch = null;
+            // Too far from its tree to go back, it stays about for a while and then it's off.
+            if (friend == null && was != null && home.distanceToSqr(position()) > NOTICE * NOTICE) at(position(), 1200);
         }
+        if (friend == null) return false;
+        if (leaves >= 0) leaves = 200;
+        if (perch != null && perch.distanceToSqr(friend.position()) > FOLLOWS * FOLLOWS) perch = null;
+        boolean still = friend.getKnownMovement().horizontalDistanceSqr() < 0.0025;
+        if (perch == null && still && tickCount % 10 == 0) perch = somewhere(level, friend.position(), (int) NEAR, 4);
+        // With an island in between, it finds its own way round, as a pet does.
+        stuck = flying() && position().distanceToSqr(xo, yo, zo) < 0.0025 ? stuck + 1 : 0;
+        if (stuck > 60) {
+            stuck = 0;
+            Vec3 by = friend.position().add(Math.cos(getId() * 2.4) * NEAR, 4, Math.sin(getId() * 2.4) * NEAR);
+            if (level.noCollision(this, getBoundingBox().move(by.subtract(position())))) snapTo(by);
+        }
+        if (perch != null) sit(level, perch, 0.6);
+        else to(friend.position().add(Math.cos(getId() * 2.4) * NEAR, 3.5, Math.sin(getId() * 2.4) * NEAR), 0.8);
+        return true;
     }
 
     /** Flies towards a point and says how far off it still is. */
@@ -169,12 +210,12 @@ public class Raven extends GevurahBeasts.Beast {
         return d;
     }
 
-    /** On top of something near home, the higher the better. */
-    private @Nullable Vec3 somewhere(ServerLevel level) {
+    /** On top of something near a place, the higher the better. */
+    private @Nullable Vec3 somewhere(ServerLevel level, Vec3 near, int wide, int up) {
         Vec3 best = null;
         for (int k = 0; k < 14; k++) {
-            BlockPos.MutableBlockPos p = BlockPos.containing(home.x + random.nextInt(17) - 8, home.y + 26, home.z + random.nextInt(17) - 8).mutable();
-            for (int down = 0; down < 40; down++, p.move(0, -1, 0)) {
+            BlockPos.MutableBlockPos p = BlockPos.containing(near.x + random.nextInt(wide * 2 + 1) - wide, near.y + up, near.z + random.nextInt(wide * 2 + 1) - wide).mutable();
+            for (int down = 0; down < up + 14; down++, p.move(0, -1, 0)) {
                 var shape = level.getBlockState(p).getCollisionShape(level, p);
                 if (shape.isEmpty()) continue;
                 if (down == 0 || !level.isEmptyBlock(p.above())) break;

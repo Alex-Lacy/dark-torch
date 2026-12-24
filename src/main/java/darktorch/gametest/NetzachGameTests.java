@@ -48,6 +48,7 @@ final class NetzachGameTests {
         add(event, env, "dead_get_up_and_give_once", NetzachGameTests::rises);
         add(event, env, "burning_ends_it", NetzachGameTests::burns);
         add(event, env, "ravens_end_it", NetzachGameTests::ravens);
+        add(event, env, "ravens_follow_their_token", NetzachGameTests::token);
         add(event, env, "unkindness_moves_on", NetzachGameTests::moves);
         add(event, env, "risen_player_keeps_every_item", NetzachGameTests::keeps);
         add(event, env, "pomegranate_holds_you_down", NetzachGameTests::bound);
@@ -144,6 +145,21 @@ final class NetzachGameTests {
         Raven r = helper.spawn(NetzachMobs.RAVEN.get(), new BlockPos(1, 3, 1));
         r.feed(m);
         helper.succeedWhen(() -> check(helper, m.isRemoved(), "the raven left it"));
+    }
+
+    /** The nearest it can be to who carries the token, it sits. The relic comes from another branch: without it there's nothing to test. */
+    private static void token(GameTestHelper helper) {
+        var token = net.minecraft.core.registries.BuiltInRegistries.ITEM.getTagOrEmpty(Raven.FOLLOW).iterator();
+        if (!token.hasNext()) {
+            helper.succeed();
+            return;
+        }
+        ServerPlayer p = player(helper);
+        p.snapTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 1, 1.5)));
+        p.getInventory().add(new ItemStack(token.next()));
+        Raven r = helper.spawn(NetzachMobs.RAVEN.get(), new BlockPos(1, 26, 1));
+        r.at(r.position().add(0, 30, 0), -1);
+        helper.succeedWhen(() -> check(helper, r.distanceTo(p) < 14 && !r.flying(), "it should have come down and sat"));
     }
 
     /** With somewhere to go, the flock goes there. */
