@@ -177,3 +177,9 @@ net/minecraft/sounds/Music
 net/minecraft/client/sounds/MusicManager$MusicFrequency
 grep:net/minecraft/client/sounds/SoundManager:public
 grep:net/minecraft/client/resources/sounds/AbstractTickableSoundInstance:.*
+grep:net/minecraft/client/Options:usic
+grep:net/minecraft/client/Minecraft:usic
+mfull:net/minecraft/client/sounds/MusicManager$MusicFrequency:getNextSongDelay
+mfull:net/minecraft/client/sounds/MusicManager:stopPlaying
+grep:net/neoforged/neoforge/client/event/RegisterClientCommandsEvent:public
+grep:net/minecraft/client/resources/sounds/SimpleSoundInstance:forMusic
