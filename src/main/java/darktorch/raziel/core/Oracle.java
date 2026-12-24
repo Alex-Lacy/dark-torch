@@ -166,8 +166,15 @@ public final class Oracle {
     /** What he says once a plea has been judged. If the seal opened, he is only now given what lay under it. */
     public Answer afterPlea(Question q, Seals.Entry seal, Judged j, BiConsumer<String, Claude.Usage> bill) throws Claude.Failure, InterruptedException {
         long deadline = soon(LONGEST_SECONDS);
-        if (j.verdict() != Plea.Verdict.OPENS)
-            return converse(q, new Reading(book, q.life()), "The asker has pleaded for the seal called " + seal.label() + ". " + j.verdict().note + " Two sentences at most.", false, 0, bill, deadline);
+        if (j.verdict() != Plea.Verdict.OPENS) {
+            // He may still look things up. Forbidden to, he sometimes says nothing at all.
+            Reading closed = new Reading(book, q.life());
+            try {
+                return converse(q, closed, "The asker has pleaded for the seal called " + seal.label() + ". " + j.verdict().note + " Two sentences at most.", false, ROUNDS, bill, deadline);
+            } catch (Silent e) {
+                return new Answer(j.verdict().plainly, false, closed.passages(), List.of(), List.of());
+            }
+        }
         Reading reading = new Reading(book, q.life().having(seal.id()));
         String found = "PASSAGES that lay under the seal\n" + reading.under(seal.id());
         reading.show(seal.revelation());
@@ -243,7 +250,7 @@ public final class Oracle {
                         round--;
                         continue;
                     }
-                    if (r.text().isEmpty()) throw new Claude.Failure(Claude.Why.BROKEN, "an empty answer");
+                    if (r.text().isEmpty()) throw new Silent("an empty answer (" + shape(r) + ")");
                     return new Answer(r.text(), deep, reading.passages(), reading.written(r.text()), reading.seals(r.text()));
                 }
                 case "tool_use" -> {
@@ -264,6 +271,20 @@ public final class Oracle {
 
     /** How often he may say nothing before it counts as a failure. */
     private static final int EMPTY = 2;
+
+    /** He was asked and asked again, and said nothing. */
+    private static final class Silent extends Claude.Failure {
+        Silent(String detail) {
+            super(Claude.Why.BROKEN, detail);
+        }
+    }
+
+    /** What an empty reply was made of, for the log. */
+    private static String shape(Claude.Reply r) {
+        StringBuilder s = new StringBuilder();
+        for (JsonElement e : r.content()) s.append(Claude.Reply.type(e)).append(", ");
+        return s.append(r.usage().output()).append(" tokens").toString();
+    }
 
     private static void nudge(JsonArray messages) {
         String say = "The asker is waiting. Answer them now, in words.";
