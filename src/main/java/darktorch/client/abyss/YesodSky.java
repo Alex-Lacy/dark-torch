@@ -47,11 +47,15 @@ final class YesodSky {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || AbyssSight.slab() != AbyssMap.YESOD) {
             was = Long.MIN_VALUE;
+            wrong = 0;
+            ivory = false;
             return;
         }
         long now = Yesod.time(mc.level), before = was;
         was = now;
         lanterns(mc.level);
+        if (mc.player.tickCount % 10 == 0) ivory = Yesod.ivory(mc.level, mc.player.blockPosition());
+        wrong = Math.clamp(wrong + (ivory ? 0.02f : -0.02f), 0, 1);
         if (before == now) return;
         // Someone set the clock, or this client has only just come.
         if (now < before || now > before + 40) {
@@ -124,6 +128,32 @@ final class YesodSky {
         return (List<Run>) RUNS[phase];
     }
 
+    /** In the ivory gate's country the Moon is too large and there's nothing on it. Whether it's that Moon, and how far it has turned into it. */
+    private static boolean ivory;
+    private static float wrong;
+    private static final double LARGER = 1.3;
+    private static final List<?>[] BLANKS = new List<?>[8];
+
+    private static int lum(int c) {
+        return (c >> 16 & 255) + (c >> 8 & 255) + (c & 255);
+    }
+
+    /** The same phase with its seas gone: each part as bright against the full Moon as it was, in one colour. */
+    @SuppressWarnings("unchecked")
+    private static List<Run> blank(int phase) {
+        if (BLANKS[phase] == null) {
+            int[][] full = new int[64][64];
+            for (Run r : face(Moon.FULL)) for (int x = r.x0; x < r.x1; x++) full[r.y][x] = r.colour;
+            List<Run> out = new ArrayList<>();
+            for (Run r : face(phase)) for (int x = r.x0; x < r.x1; x++) {
+                float lit = full[r.y][x] == 0 ? 1 : Math.clamp(lum(r.colour) / (float) Math.max(1, lum(full[r.y][x])), 0, 1);
+                out.add(new Run(x, x + 1, r.y, net.minecraft.util.ARGB.srgbLerp(lit, 0xFF14121E, 0xFFDEDCEC)));
+            }
+            BLANKS[phase] = out;
+        }
+        return (List<Run>) BLANKS[phase];
+    }
+
     /** How much light the Moon gives now, 0 to 1. */
     static float light() {
         Minecraft mc = Minecraft.getInstance();
@@ -152,25 +182,31 @@ final class YesodSky {
                 AbyssSky.halo(pose, out, n[0] * FAR, n[1] * FAR, n[2] * FAR, BIG * 3.4, 116, 112, 190, (0.05f + 0.3f * light) * veil);
                 AbyssSky.halo(pose, out, n[0] * FAR, n[1] * FAR, n[2] * FAR, BIG * 1.7, 170, 170, 230, (0.05f + 0.3f * light) * veil);
             });
-            event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), AbyssSky.CLOUD, (pose, out) -> {
+            // After its own light, or that would wash the seas out of it.
+            event.getSubmitNodeCollector().order(1).submitCustomGeometry(event.getPoseStack(), AbyssSky.CLOUD, (pose, out) -> {
                 int phase = Moon.phase(now);
                 float turning = Math.clamp(1 - Moon.left(now) / (float) Moon.TURNING, 0, 1);
-                disc(pose, out, face(phase), n, side, up, veil);
-                if (turning > 0) disc(pose, out, face(phase + 1 & 7), n, side, up, veil * turning);
+                double big = BIG * (1 + (LARGER - 1) * wrong);
+                for (int k = 0; k < 2; k++) {
+                    float a = k == 0 ? veil : veil * turning;
+                    if (a <= 0) continue;
+                    if (wrong < 1) disc(pose, out, face(phase + k & 7), big, n, side, up, a);
+                    if (wrong > 0) disc(pose, out, blank(phase + k & 7), big, n, side, up, a * wrong);
+                }
             });
         }
-        event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), AbyssSky.CLOUD, (pose, out) -> sea(pose, out, v, tide - cam.y, time, light, veil, n));
-        if (!under && light > 0.6f) event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), AbyssSky.CLOUD, (pose, out) -> humps(pose, out, tide - cam.y, now + Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false), veil * Math.clamp((light - 0.6f) * 5, 0, 1)));
-        event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), AbyssSky.GLOW, (pose, out) -> {
+        event.getSubmitNodeCollector().order(2).submitCustomGeometry(event.getPoseStack(), AbyssSky.CLOUD, (pose, out) -> sea(pose, out, v, tide - cam.y, time, light, veil, n));
+        if (!under && light > 0.6f) event.getSubmitNodeCollector().order(2).submitCustomGeometry(event.getPoseStack(), AbyssSky.CLOUD, (pose, out) -> humps(pose, out, tide - cam.y, now + Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false), veil * Math.clamp((light - 0.6f) * 5, 0, 1)));
+        event.getSubmitNodeCollector().order(2).submitCustomGeometry(event.getPoseStack(), AbyssSky.GLOW, (pose, out) -> {
             AbyssSky.camps(pose, out, v, veil);
             if (!under) glitter(pose, out, v, tide - cam.y, time, light * veil);
         });
     }
 
-    private static void disc(PoseStack.Pose pose, VertexConsumer out, List<Run> runs, double[] n, double[] side, double[] up, float a) {
-        double s = BIG * 2 / 64;
+    private static void disc(PoseStack.Pose pose, VertexConsumer out, List<Run> runs, double big, double[] n, double[] side, double[] up, float a) {
+        double s = big * 2 / 64;
         for (Run r : runs) {
-            double x0 = r.x0 * s - BIG, x1 = r.x1 * s - BIG, y0 = BIG - r.y * s, y1 = y0 - s;
+            double x0 = r.x0 * s - big, x1 = r.x1 * s - big, y0 = big - r.y * s, y1 = y0 - s;
             for (double[] c : new double[][] {{x0, y0}, {x0, y1}, {x1, y1}, {x1, y0}})
                 AbyssSky.vertex(pose, out, n[0] * FAR + side[0] * -c[0] + up[0] * c[1], n[1] * FAR + side[1] * -c[0] + up[1] * c[1], n[2] * FAR + side[2] * -c[0] + up[2] * c[1], r.colour >> 16 & 255, r.colour >> 8 & 255, r.colour & 255, a);
         }

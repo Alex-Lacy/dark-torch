@@ -199,12 +199,15 @@ public final class ChesedStorms {
         AbyssMap map = AbyssLight.map(level);
         boolean called = map != null && map.raging(level.getGameTime(), v.x, v.y, v.z);
         BlockPos rod = called ? null : rod(level, on);
+        // Nehushtan draws bolts from twice as far as a rod.
+        if (rod == null && !called) rod = darktorch.relic.NehushtanBlock.nearest(level, on);
         if (rod != null) {
             BlockState b = level.getBlockState(rod);
             AbyssNet.bolt(level, new Vec3(rod.getX() + 0.5, s.top, rod.getZ() + 0.5), rod.getY() + 1);
             noise(level, Vec3.atCenterOf(rod));
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, rod.getX() + 0.5, rod.getY() + 0.9, rod.getZ() + 0.5, 24, 0.2, 0.3, 0.2, 0.3);
             if (b.getBlock() instanceof LightningRodBlock l) l.onLightningStrike(b, level, rod);
+            darktorch.relic.ThunderBand.struck(level, rod);
             return;
         }
         AbyssNet.bolt(level, new Vec3(s.x, s.top, s.z), ground + 1);
@@ -224,7 +227,8 @@ public final class ChesedStorms {
             through(level, on);
             if (s.storm) for (int k = 0, n = 1 + level.getRandom().nextInt(3); k < n; k++) SPARKS.computeIfAbsent(level, l -> new ArrayList<>()).add(new Spark(new Vec3(s.x, ground + 1.1, s.z), level.getGameTime() + 100 + level.getRandom().nextInt(80)));
         }
-        if (s.storm && land && !hit && level.getRandom().nextInt(60) == 0) manna(level, on.above());
+        // The Omer, carried near where it lands, makes manna twice as likely.
+        if (s.storm && land && !hit && level.getRandom().nextInt(omer(level, on) ? 30 : 60) == 0) manna(level, on.above());
     }
 
     /** The charge runs down through wet stone and off the island's underside, and jumps from any ore it meets on the way. */
@@ -320,7 +324,8 @@ public final class ChesedStorms {
             return;
         }
         if (!AbyssRules.canHurt(e)) return;
-        if (e instanceof Player) e.addEffect(new MobEffectInstance(SHOCKED, SHOCK, 0, false, false, true));
+        // The Thunder Band takes the Shock, and the wings stay open.
+        if (e instanceof Player && !darktorch.relic.ThunderBand.shields(e)) e.addEffect(new MobEffectInstance(SHOCKED, SHOCK, 0, false, false, true));
         e.hurtServer(level, level.damageSources().lightningBolt(), damage);
     }
 
@@ -353,6 +358,13 @@ public final class ChesedStorms {
             best = q.immutable();
         }
         return best;
+    }
+
+    /** Whether anyone within 24 blocks of where a bolt struck carries the Omer. */
+    private static boolean omer(ServerLevel level, BlockPos at) {
+        for (ServerPlayer p : level.players())
+            if (p.distanceToSqr(Vec3.atCenterOf(at)) < 24 * 24 && darktorch.relic.Relics.carries(p, darktorch.relic.Relics.OMER.get())) return true;
+        return false;
     }
 
     private static void manna(ServerLevel level, BlockPos at) {
@@ -503,7 +515,10 @@ public final class ChesedStorms {
 
     /** The first blow that would kill you in Chesed doesn't. It never answers the void or a command. */
     static void mercy(LivingDamageEvent.Pre event) {
-        if (!(event.getEntity() instanceof ServerPlayer p) || p.level().dimension() != Abyss.LEVEL || AbyssRules.slab(p) != AbyssMap.CHESED) return;
+        // The Quality of Mercy carries Chesed's mercy anywhere, on the same ten minutes.
+        if (!(event.getEntity() instanceof ServerPlayer p)) return;
+        boolean here = p.level().dimension() == Abyss.LEVEL && AbyssRules.slab(p) == AbyssMap.CHESED;
+        if (!here && !darktorch.relic.Relics.isWorn(p, darktorch.relic.Relics.QUALITY_OF_MERCY.get())) return;
         if (event.getNewDamage() < p.getHealth() || event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         long now = p.level().getGameTime();
         if (p.getPersistentData().getLongOr(SPENT, 0) > now) return;
@@ -526,7 +541,7 @@ public final class ChesedStorms {
     }
 
     static void leftChesed(ServerPlayer p) {
-        if (p.hasEffect(MERCY_SPENT)) p.removeEffect(MERCY_SPENT);
+        if (p.hasEffect(MERCY_SPENT) && !darktorch.relic.Relics.isWorn(p, darktorch.relic.Relics.QUALITY_OF_MERCY.get())) p.removeEffect(MERCY_SPENT);
     }
 
     /** Whether water of any kind stands at a spot. */

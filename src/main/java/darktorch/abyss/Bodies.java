@@ -343,7 +343,14 @@ public final class Bodies {
     }
 
     private static void hurt(LivingIncomingDamageEvent event) {
-        if (of(event.getEntity()) instanceof Body b && b.down() && !event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) event.setCanceled(true);
+        if (of(event.getEntity()) instanceof Body b && b.down() && !event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            event.setCanceled(true);
+            // Dead already. It has to be plain that the blow landed, and what would work instead.
+            if (!(event.getSource().getEntity() instanceof ServerPlayer p) || !(event.getEntity() instanceof Mob m)) return;
+            bramble(p.level(), m, 14);
+            p.level().playSound(null, m.blockPosition(), SoundEvents.SWEET_BERRY_BUSH_BREAK, SoundSource.HOSTILE, 1, 0.8f);
+            p.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("message.darktorch.netzach.already_dead"));
+        }
     }
 
     // ---- Ending it ----

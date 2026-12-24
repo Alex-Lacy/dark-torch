@@ -122,6 +122,7 @@ public final class Yesod {
         lamps = new Lamp[0];
         phase = -1;
         DOWN.clear();
+        HEARD.clear();
         THREADS.clear();
         MARES.clear();
         DREAMT.clear();
@@ -167,9 +168,68 @@ public final class Yesod {
             drowning(level, p);
             if ((now + p.getId()) % 40 == 0) skimming(level, p);
             thread(level, p, now);
+            if (now % 5 == 0) nests(level, p, now);
+            lift(level, p, now);
             if (phase == Moon.NEW && (now + p.getId()) % 300 == 0) phantoms(level, p);
         }
         if (phase == Moon.NEW && now % 40 == 0) crumble(level);
+    }
+
+    /** What lived in the rock comes out of it when the rock goes: onto the nearest ground that's still there. */
+    private static void nests(ServerLevel level, ServerPlayer p, long now) {
+        int next = phase + 1;
+        if (next < 2 || next > 4 || Moon.left(now) > Moon.TURNING || level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL || !level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.SPAWN_MONSTERS)) return;
+        var r = level.getRandom();
+        for (int k = 0; k < 150; k++) {
+            BlockPos at = p.blockPosition().offset(r.nextInt(49) - 24, r.nextInt(21) - 12, r.nextInt(49) - 24);
+            if (!AbyssRules.ready(level, at)) continue;
+            BlockState s = level.getBlockState(at);
+            if (!(s.getBlock() instanceof MoonBlock.Bright b) || s.getValue(MoonBlock.LIES) == Moon.DOOR || b.state(s, at, now, lamps).solid() || !b.state(s, at, now - 10, lamps).solid()) continue;
+            if (level.getEntitiesOfClass(YesodMobs.Selenite.class, p.getBoundingBox().inflate(48)).size() >= 4) return;
+            BlockPos on = ledge(level, at, now);
+            if (on == null || on.distSqr(p.blockPosition()) < 25) continue;
+            YesodMobs.SELENITE.get().spawn(level, on, net.minecraft.world.entity.EntitySpawnReason.EVENT);
+            return;
+        }
+    }
+
+    /** Somewhere to stand within a few blocks, on stone that's staying. */
+    private static @org.jspecify.annotations.Nullable BlockPos ledge(ServerLevel level, BlockPos near, long now) {
+        for (BlockPos at : BlockPos.withinManhattan(near, 5)) {
+            BlockState s = level.getBlockState(at);
+            if (s.getBlock() instanceof MoonBlock.Bright b && b.state(s, at, now, lamps) == Moon.State.SOLID && level.noCollision(YesodMobs.SELENITE.get().getSpawnAABB(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5))) return at.above();
+        }
+        return null;
+    }
+
+    /** Whoever is in the Pit when it goes is put out on the nearest island. */
+    private static void lift(ServerLevel level, ServerPlayer p, long now) {
+        if (p.getY() > YesodSites.PIT + 3 || p.getY() < YesodSites.PIT - 20) return;
+        BlockPos at = p.blockPosition();
+        if (Moon.pit(at.getX(), at.getZ(), now).solid() || !Moon.pit(at.getX(), at.getZ(), now - 5).solid()) return;
+        AbyssMap map = AbyssLight.map(level);
+        double x = Slabs.virtualX(at.getX()), z = Slabs.virtualZ(at.getZ());
+        long[] pit = AbyssMap.pit(map.hearts.at((long) Math.floor(x / Hearts.CELL), (long) Math.floor(z / Hearts.CELL)));
+        if (Math.max(Math.abs(pit[0] - x), Math.abs(pit[1] - z)) > 28) return;
+        for (AbyssMap.Island i : map.islands(AbyssMap.YESOD, x - 220, z - 220, x + 220, z + 220, p.getY() - 60, p.getY() + 90).stream().sorted(java.util.Comparator.comparingDouble(i -> AbyssMap.hypot(i.x() - x, i.z() - z) + Math.abs(i.y() - p.getY()))).toList()) {
+            // The middle of every island is rock that never goes.
+            for (int k = 0; k < 24; k++) {
+                double a = k * 2.4, d = Math.sqrt(k) * 0.8, ix = i.x() + Math.cos(a) * d, iz = i.z() + Math.sin(a) * d;
+                int[] c = AbyssMap.column(i, ix, iz);
+                if (c == null) continue;
+                BlockPos to = BlockPos.containing(ix + Slabs.realX(AbyssMap.YESOD, 0), c[0] + 1, iz + Slabs.realZ(AbyssMap.YESOD, 0));
+                for (int up = 0; up < 40; up++, to = to.above()) {
+                    BlockState on = level.getBlockState(to.below());
+                    if (on.getBlock() instanceof MoonBlock || !on.isFaceSturdy(level, to.below(), net.minecraft.core.Direction.UP) || !level.noCollision(p.getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(Vec3.atBottomCenterOf(to)))) continue;
+                    p.stopRiding();
+                    p.teleportTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5);
+                    p.resetFallDistance();
+                    p.sendOverlayMessage(Component.translatable("message.darktorch.yesod.lifted"));
+                    level.playSound(null, to, net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, net.minecraft.sounds.SoundSource.BLOCKS, 1.5f, 0.5f);
+                    return;
+                }
+            }
+        }
     }
 
     /** They're up while there's no Moon at all, and only then. */
@@ -291,12 +351,15 @@ public final class Yesod {
     private static final ResourceKey<DamageType> LEVIATHAN = ResourceKey.create(Registries.DAMAGE_TYPE, DarkTorchMod.id("leviathan"));
     /** How long each player has been under, in ticks. It runs back twice as fast as it runs on. */
     private static final Map<UUID, Integer> DOWN = new HashMap<>();
-    /** When the eels come, when you first hear the other thing, and when it's there. */
-    private static final int EELS = 600, HEARD = 840, TAKEN = 1200;
+    /** When the eels come, when the other thing is there, how often it's heard on its way, and how long it leaves you over and above the swim up. */
+    private static final int EELS = 600, TAKEN = 1200, HEARD_EVERY = 120, SPARE = 240;
+    /** Who has heard it. */
+    private static final Set<UUID> HEARD = new HashSet<>();
 
     private static void drowning(ServerLevel level, ServerPlayer p) {
         int down = DOWN.getOrDefault(p.getUUID(), 0);
         if (!AbyssRules.canHurt(p) || under(p) <= 0) {
+            HEARD.remove(p.getUUID());
             if (down > 0) DOWN.put(p.getUUID(), Math.max(0, AbyssRules.canHurt(p) ? down - 2 : 0));
             return;
         }
@@ -307,14 +370,18 @@ public final class Yesod {
             BlockPos at = BlockPos.containing(p.getX() + Math.cos(a) * 16, Math.min(p.getY() + 2, Moon.tide(time(level)) - 3), p.getZ() + Math.sin(a) * 16);
             if (level.isEmptyBlock(at)) YesodMobs.EEL.get().spawn(level, at, net.minecraft.world.entity.EntitySpawnReason.EVENT);
         }
-        if (down == HEARD || down == HEARD + 150 || down == HEARD + 260) {
+        // First while there's still time to swim up from however deep they are.
+        boolean first = TAKEN - down <= under(p) / SWIM + SPARE && HEARD.add(p.getUUID());
+        if (first || HEARD.contains(p.getUUID()) && down % HEARD_EVERY == 0) {
+            p.sendOverlayMessage(Component.translatable("message.darktorch.yesod.leviathan"));
             p.playSound(net.minecraft.sounds.SoundEvents.WARDEN_HEARTBEAT, 2, 0.5f);
-            level.playSound(null, p.getX(), p.getY() - 12, p.getZ(), net.minecraft.sounds.SoundEvents.ELDER_GUARDIAN_AMBIENT, net.minecraft.sounds.SoundSource.HOSTILE, 4, 0.5f);
+            level.playSound(null, p.getX(), p.getY() - 12, p.getZ(), darktorch.abyss.mob.Voices.LEVIATHAN_NEAR.get(), net.minecraft.sounds.SoundSource.HOSTILE, 4, 0.5f);
             p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DARKNESS, 160, 0, false, false));
         }
         if (down >= TAKEN) {
             DOWN.remove(p.getUUID());
-            level.playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.RAVAGER_ROAR, net.minecraft.sounds.SoundSource.HOSTILE, 4, 0.4f);
+            HEARD.remove(p.getUUID());
+            level.playSound(null, p.blockPosition(), darktorch.abyss.mob.Voices.LEVIATHAN_STRIKE.get(), net.minecraft.sounds.SoundSource.HOSTILE, 4, 0.4f);
             p.hurtServer(level, new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(LEVIATHAN)), 1000);
         }
     }
@@ -399,7 +466,7 @@ public final class Yesod {
         long h = AbyssMap.mix(map.seed() ^ turn, (long) x, (long) y, (long) z);
         // Near the new Moon, sometimes it's the Pit.
         int phase = (int) Math.floorMod(turn, 8L);
-        if ((phase == 2 || phase == 3 || phase == 4) && AbyssMap.unit(h, 1) < 0.35) {
+        if ((phase == 3 || phase == 4) && AbyssMap.unit(h, 1) < 0.35) {
             long[] p = AbyssMap.pit(map.hearts.at((long) Math.floor(x / Hearts.CELL), (long) Math.floor(z / Hearts.CELL)));
             return new Place("pit", new Vec3(p[0] + Slabs.realX(AbyssMap.YESOD, 0) + 0.5, YesodSites.PIT + 1, p[1] + Slabs.realZ(AbyssMap.YESOD, 0) + 0.5));
         }
@@ -408,11 +475,23 @@ public final class Yesod {
         return new Place(i.kind().name().toLowerCase(java.util.Locale.ROOT), new Vec3(i.x() + Slabs.realX(AbyssMap.YESOD, 0), i.y() + 2, i.z() + Slabs.realZ(AbyssMap.YESOD, 0)));
     }
 
+    /** You can only sleep in a camp, or in the temples that were built for it. */
+    private static boolean bed(AbyssMap map, BlockPos cot) {
+        double x = Slabs.virtualX(cot.getX()) + 0.5, z = Slabs.virtualZ(cot.getZ()) + 0.5;
+        for (AbyssMap.Island i : map.islands(AbyssMap.YESOD, x - 24, z - 24, x + 24, z + 24, cot.getY() - 24, cot.getY() + 24))
+            if ((i.kind() == AbyssMap.Kind.CAMP || i.kind() == AbyssMap.Kind.DREAMING || i.kind() == AbyssMap.Kind.IVORY) && AbyssMap.hypot(i.x() - x, i.z() - z) < AbyssMap.flat(i) + 4) return true;
+        return false;
+    }
+
     static void sleep(ServerPlayer p, BlockPos cot) {
         ServerLevel level = p.level();
         AbyssMap map = AbyssLight.map(level);
         if (map == null || !here(level, cot)) {
             p.sendOverlayMessage(Component.translatable("message.darktorch.cot.nothing"));
+            return;
+        }
+        if (!bed(map, cot)) {
+            p.sendOverlayMessage(Component.translatable("message.darktorch.cot.restless"));
             return;
         }
         long turn = Math.floorDiv(time(level), (long) Moon.PHASE);

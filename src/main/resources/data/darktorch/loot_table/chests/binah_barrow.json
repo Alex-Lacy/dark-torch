@@ -150,6 +150,10 @@
     {
      "type": "minecraft:item",
      "name": "darktorch:heart_scarab"
+    },
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:ring_of_saturn"
     }
    ],
    "condition": {

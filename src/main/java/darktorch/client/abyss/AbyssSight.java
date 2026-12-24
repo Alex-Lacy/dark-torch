@@ -82,6 +82,15 @@ public final class AbyssSight {
         var p = Minecraft.getInstance().player;
         if (p.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)) return BLIND;
         if (p.isEyeInFluidType(darktorch.abyss.HeavyWater.TYPE.get())) return UNDER;
+        Look usual = of(slab);
+        // The game's own Darkness does nothing here, because the light and the fog are the floor's.
+        var dark = p.getEffect(net.minecraft.world.effect.MobEffects.DARKNESS);
+        if (dark == null || slab != AbyssMap.YESOD) return usual;
+        float beat = 0.55f + 0.3f * (float) Math.sin((p.tickCount + Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false)) * 0.16f), k = 1 - beat * Math.min(1, dark.getDuration() / 40f);
+        return new Look(new Vector3f(usual.light).mul(k), usual.r * k, usual.g * k, usual.b * k, usual.near, usual.far * (0.5f + 0.5f * k));
+    }
+
+    private static Look of(int slab) {
         return slab == AbyssMap.KETER ? KETER : slab == AbyssMap.CHOKMAH ? CHOKMAH : slab == AbyssMap.CHESED ? CHESED : slab == AbyssMap.DAAT ? DAAT : slab == AbyssMap.GEVURAH ? GEVURAH : slab == AbyssMap.TIFERET ? tiferet() : slab == AbyssMap.NETZACH ? NETZACH : slab == AbyssMap.YESOD ? yesod() : BINAH;
     }
 

@@ -71,13 +71,18 @@ public class RisenPlayer extends Monster implements RangedAttackMob {
      * be made the pile is left as it was.
      */
     public static boolean lay(ServerLevel level, ServerPlayer p, java.util.Collection<ItemEntity> pile) {
+        return lay(level, p, p.position(), pile);
+    }
+
+    public static boolean lay(ServerLevel level, ServerPlayer p, net.minecraft.world.phys.Vec3 at, java.util.Collection<ItemEntity> pile) {
         RisenPlayer r = NetzachMobs.RISEN.get().create(level, EntitySpawnReason.CONVERSION);
         if (r == null) return false;
-        r.snapTo(p.getX(), p.getY(), p.getZ(), p.getYRot(), 0);
+        r.snapTo(at.x, at.y, at.z, p.getYRot(), 0);
+        r.takeAfter(p);
         r.yBodyRot = r.yHeadRot = p.getYRot();
         r.owner = p.getUUID();
         r.name = p.getGameProfile().name();
-        r.rose = p.blockPosition();
+        r.rose = r.blockPosition();
         r.entityData.set(WHO, ResolvableProfile.createResolved(p.getGameProfile()));
         r.setCustomName(p.getName().copy());
         List<ItemStack> took = pile.stream().map(i -> i.getItem().copy()).filter(s -> !s.isEmpty()).toList();
@@ -87,6 +92,19 @@ public class RisenPlayer extends Monster implements RangedAttackMob {
         Bodies.fell(level, r, p.getUUID());
         Netzach.rose(level, r);
         return true;
+    }
+
+    /** It's as strong as they were in themselves. What they wore and held adds to that again, since it has it on. */
+    private void takeAfter(ServerPlayer p) {
+        for (var what : List.of(Attributes.MAX_HEALTH, Attributes.ATTACK_DAMAGE, Attributes.ARMOR, Attributes.ARMOR_TOUGHNESS, Attributes.KNOCKBACK_RESISTANCE, Attributes.ATTACK_KNOCKBACK, Attributes.MOVEMENT_SPEED, Attributes.SCALE)) {
+            var theirs = p.getAttribute(what);
+            var own = getAttribute(what);
+            if (theirs == null || own == null) continue;
+            // A player's speed and a creature's aren't counted alike.
+            own.setBaseValue(what == Attributes.MOVEMENT_SPEED ? own.getBaseValue() * theirs.getBaseValue() / 0.1 : theirs.getBaseValue());
+            for (var m : theirs.getPermanentModifiers()) own.addOrReplacePermanentModifier(m);
+        }
+        setHealth(getMaxHealth());
     }
 
     /** Puts on the best of it. What there's no place for stays in the pack. */

@@ -95,9 +95,10 @@ final class YesodLand {
                     if (AbyssMap.hypot(dx - leanX * t * high, dz - leanZ * t * high) < r) b.put(x, y, z, rock);
                 }
             }
-            // The shelf under it, wider than the island is.
+            // The shelf under it, wider than the island is, and under every last bit of it.
             double edge = i.r() * (1.02 + 0.5 * AbyssMap.noise(i.hash() + 81, 40 + dx / i.r() * 2, 40 + dz / i.r() * 2)), sag = AbyssMap.noise(i.hash() + 82, x / 17.0, z / 17.0) * 5;
-            if (d < edge) for (int y = (int) (shelf - sag) - (d < edge * 0.7 ? 2 : 1); y <= shelf - sag; y++) if (b.get(x, y, z).isAir()) b.put(x, y, z, dark);
+            if (d < edge || c != null) for (int y = (int) (shelf - sag) - (d < edge * 0.7 ? 2 : 1); y <= shelf - sag; y++) if (b.get(x, y, z).isAir())
+                b.put(x, y, z, c == null || c[0] - y > 63 ? dark : dark.setValue(MoonBlock.Dark.UNDER, c[0] - y).setValue(MoonBlock.Dark.EDGE, c[0] - c[1] < 5));
         }
     }
 
@@ -106,6 +107,8 @@ final class YesodLand {
     /** How far out a Well's top step is, and how far out its open bottom. */
     static final int WELL = 24, SHAFT = 6;
     private static final double GIRTH = 14;
+    /** Far enough from the middle of a trunk to fall past it. */
+    static final double CLEAR = GIRTH + 12;
 
     static void trunk(Builder b, Hearts.Heart h) {
         long cx = (long) Math.floor(h.x()), cz = (long) Math.floor(h.z());

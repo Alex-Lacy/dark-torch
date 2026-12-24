@@ -48,6 +48,7 @@ final class NetzachGameTests {
         add(event, env, "dead_get_up_and_give_once", NetzachGameTests::rises);
         add(event, env, "burning_ends_it", NetzachGameTests::burns);
         add(event, env, "ravens_end_it", NetzachGameTests::ravens);
+        add(event, env, "ravens_follow_their_token", NetzachGameTests::token);
         add(event, env, "unkindness_moves_on", NetzachGameTests::moves);
         add(event, env, "risen_player_keeps_every_item", NetzachGameTests::keeps);
         add(event, env, "pomegranate_holds_you_down", NetzachGameTests::bound);
@@ -146,6 +147,21 @@ final class NetzachGameTests {
         helper.succeedWhen(() -> check(helper, m.isRemoved(), "the raven left it"));
     }
 
+    /** The nearest it can be to who carries the token, it sits. The relic comes from another branch: without it there's nothing to test. */
+    private static void token(GameTestHelper helper) {
+        var token = net.minecraft.core.registries.BuiltInRegistries.ITEM.getTagOrEmpty(Raven.FOLLOW).iterator();
+        if (!token.hasNext()) {
+            helper.succeed();
+            return;
+        }
+        ServerPlayer p = player(helper);
+        p.snapTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 1, 1.5)));
+        p.getInventory().add(new ItemStack(token.next()));
+        Raven r = helper.spawn(NetzachMobs.RAVEN.get(), new BlockPos(1, 26, 1));
+        r.at(r.position().add(0, 30, 0), -1);
+        helper.succeedWhen(() -> check(helper, r.distanceTo(p) < 14 && !r.flying(), "it should have come down and sat"));
+    }
+
     /** With somewhere to go, the flock goes there. */
     private static void moves(GameTestHelper helper) {
         Mob from = body(helper, new BlockPos(0, 1, 0)), to = body(helper, new BlockPos(2, 1, 2));
@@ -161,14 +177,20 @@ final class NetzachGameTests {
     private static void keeps(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         ServerPlayer p = player(helper);
+        // Stronger than most, for good, and in a chestplate that isn't theirs in the same way.
+        var health = net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH;
+        p.getAttribute(health).addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(darktorch.DarkTorchMod.id("test_stronger"), 14, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE));
+        p.getAttribute(health).addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(darktorch.DarkTorchMod.id("test_worn"), 6, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE));
         List<ItemEntity> pile = new ArrayList<>();
         for (ItemStack s : List.of(new ItemStack(Items.DIAMOND_SWORD), new ItemStack(Items.IRON_SWORD), new ItemStack(Items.IRON_CHESTPLATE), new ItemStack(Items.DIAMOND_CHESTPLATE), new ItemStack(Items.SHIELD), new ItemStack(Items.COBBLESTONE, 64), new ItemStack(Items.ELYTRA)))
             pile.add(new ItemEntity(level, p.getX(), p.getY(), p.getZ(), s));
         check(helper, RisenPlayer.lay(level, p, pile) && pile.isEmpty(), "the pile should have been taken");
         RisenPlayer r = level.getEntitiesOfClass(RisenPlayer.class, helper.getBounds().inflate(3)).getFirst();
+        check(helper, r.getMaxHealth() == 34 && r.getHealth() == 34, "it should have their own health and no more: " + r.getMaxHealth());
         check(helper, r.all().size() == 7 && r.getMainHandItem().is(Items.DIAMOND_SWORD) && r.getItemBySlot(EquipmentSlot.CHEST).is(Items.DIAMOND_CHESTPLATE), "it should have all seven and wear the best: " + r.all());
         p.discard();
         helper.runAfterDelay(Bodies.LIES + Bodies.RISES + 10, () -> {
+            check(helper, r.getHealth() == 34, "it should get up whole");
             check(helper, Bodies.of(r) == null && !r.isNoAi(), "it should be up, and its own");
             r.hurtServer(level, level.damageSources().generic(), 1000);
         });

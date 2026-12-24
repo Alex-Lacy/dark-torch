@@ -52,6 +52,16 @@ public final class Relics {
 
     /** What the Astrolabe's needle or Ariadne's Thread leads to. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Aim>> AIM = COMPONENTS.registerComponentType("aim", b -> b.persistent(Aim.CODEC).networkSynchronized(Aim.STREAM));
+    /** Until when a thread that was ridden back on is gone (game time). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Long>> SPENT = COMPONENTS.registerComponentType("spent_until", b -> b.persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<PolycratesRing.Bond>> BOND = COMPONENTS.registerComponentType("polycrates_bond", b -> b.persistent(PolycratesRing.Bond.CODEC));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SOOT = COMPONENTS.registerComponentType("soot", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+    /** The Breastplate of Judgment's stones are dark. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> DULL = COMPONENTS.registerComponentType("dull", b -> b.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
+    /** The Soot Jar's shapes that are up, as bits: 1 Wings, 2 Shell, 4 Hand, 8 Cloud. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SOOT_SHAPES = COMPONENTS.registerComponentType("soot_shapes", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SOULS = COMPONENTS.registerComponentType("clarent_souls", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ClarentItem.Hold>> HOLD = COMPONENTS.registerComponentType("clarent_hold", b -> b.persistent(ClarentItem.Hold.CODEC));
     /** Flares left in the Caught Star. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> CHARGES = COMPONENTS.registerComponentType("charges", b -> b.persistent(Codec.intRange(0, CaughtStarItem.MOST)).networkSynchronized(ByteBufCodecs.VAR_INT));
 
@@ -61,9 +71,9 @@ public final class Relics {
 
     // ---- The relics ----
 
+    private static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, DarkTorchMod.MODID);
     public static final DeferredItem<RelicItem> HOLLOW_CROWN = relic("hollow_crown", Grade.HUSK, false);
     public static final DeferredItem<RelicItem> EMPEDOCLES_SANDAL = relic("empedocles_sandal", Grade.ASSIAH, false);
-    public static final DeferredItem<RelicItem> BLIND_EYE = relic("blind_eye", Grade.HUSK, false);
     public static final DeferredItem<PageItem> PAGE_OF_RAZIEL = item("page_of_raziel", PageItem::new, p -> p.stacksTo(1).fireResistant());
     public static final DeferredItem<StarChartItem> STAR_CHART = item("star_chart", StarChartItem::new, p -> p.stacksTo(16));
     public static final DeferredItem<PinionItem> GREY_OWLS_PINION = item("grey_owls_pinion", PinionItem::new, p -> p.stacksTo(16));
@@ -75,6 +85,88 @@ public final class Relics {
     public static final DeferredItem<HourglassItem> SATURNS_HOURGLASS = item("saturns_hourglass", HourglassItem::new, p -> p.stacksTo(1));
     public static final DeferredItem<RelicItem> MOTHERS_TEAR = relic("mothers_tear", Grade.YETZIRAH, true);
     public static final DeferredItem<RelicItem> HEART_SCARAB = relic("heart_scarab", Grade.ASSIAH, false);
+
+    // The queue after AL's review of 24 December (relics-code-handoff-2026-12-24.md section 3).
+    public static final DeferredItem<RelicItem> RING_OF_SATURN = relic("ring_of_saturn", Grade.ASSIAH, false), RING_OF_JUPITER = relic("ring_of_jupiter", Grade.ASSIAH, false),
+            RING_OF_MARS = relic("ring_of_mars", Grade.ASSIAH, false), RING_OF_THE_SUN = relic("ring_of_the_sun", Grade.ASSIAH, false),
+            RING_OF_VENUS = relic("ring_of_venus", Grade.ASSIAH, false), RING_OF_MERCURY = relic("ring_of_mercury", Grade.ASSIAH, false),
+            RING_OF_THE_MOON = relic("ring_of_the_moon", Grade.ASSIAH, false), THE_WEEK = relic("the_week", Grade.YETZIRAH, false);
+    public static final DeferredItem<BalmItem> BALM_OF_GILEAD = item("balm_of_gilead", BalmItem::new, p -> p.stacksTo(16));
+    public static final DeferredItem<RelicItem> TALION = relic("talion", Grade.ASSIAH, false);
+    public static final DeferredItem<RelicItem> QUALITY_OF_MERCY = relic("quality_of_mercy", Grade.BRIAH, true);
+    public static final DeferredItem<RelicItem> OMER = relic("omer", Grade.ASSIAH, false);
+    public static final DeferredItem<RelicItem> THUNDER_BAND = item("thunder_band", p -> new RelicItem(p, Grade.YETZIRAH, true), p -> p.stacksTo(1).component(CHARGES, CaughtStarItem.MOST));
+    public static final DeferredItem<PolycratesRing> RING_OF_POLYCRATES = item("ring_of_polycrates", PolycratesRing::new, p -> p.stacksTo(1));
+    public static final DeferredItem<KeraunosItem> KERAUNOS = item("keraunos", KeraunosItem::new, p -> p.stacksTo(1).fireResistant());
+    public static final DeferredItem<SpearItem> SPEAR_THAT_STIRRED_THE_SEA = item("spear_that_stirred_the_sea", SpearItem::new, p -> p.stacksTo(1).durability(250));
+    public static final net.neoforged.neoforge.registries.DeferredBlock<SaltStoneBlock> SALT_STONE = saltStone("salt_stone", false);
+    public static final net.neoforged.neoforge.registries.DeferredBlock<SaltStoneBlock> BRIEF_SALT_STONE = saltStone("brief_salt_stone", true);
+    public static final DeferredItem<ClarentItem> CLARENT = item("clarent", ClarentItem::new, p -> p.sword(net.minecraft.world.item.ToolMaterial.NETHERITE, 4.0f, -2.4f).fireResistant());
+    public static final DeferredItem<SootJarItem> SOOT_JAR = item("soot_jar", SootJarItem::new, p -> p.stacksTo(1).component(SOOT, SootJarItem.MOST));
+    public static final DeferredItem<PareidoliaItem> PAREIDOLIA = item("pareidolia", PareidoliaItem::new, p -> p.stacksTo(1).fireResistant());
+    public static final DeferredItem<RelicItem> RED_DEATH = relic("red_death", Grade.BRIAH, true);
+    public static final DeferredItem<BreastplateItem> BREASTPLATE_OF_JUDGMENT = item("breastplate_of_judgment", BreastplateItem::new,
+            p -> p.humanoidArmor(BreastplateItem.JUDGMENT, net.minecraft.world.item.equipment.ArmorType.CHESTPLATE).fireResistant());
+    public static final DeferredItem<RelicItem> RAVENS_TOKEN = relic("ravens_token", Grade.HUSK, false);
+    public static final DeferredItem<GauntletItem> GAUNTLET_THROWN = item("gauntlet_thrown", GauntletItem::new, p -> p.stacksTo(1));
+    public static final net.neoforged.neoforge.registries.DeferredBlock<KeptHeartBlock> KEPT_HEART_BLOCK = darktorch.ModBlocks.BLOCKS.register("kept_heart", key -> new KeptHeartBlock(
+            net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, key))
+                    .mapColor(net.minecraft.world.level.material.MapColor.COLOR_RED).strength(5f, 1200f).requiresCorrectToolForDrops().sound(net.minecraft.world.level.block.SoundType.ANVIL).noOcclusion()));
+    public static final DeferredItem<PlacedRelicItem> KEPT_HEART = item("kept_heart", p -> new PlacedRelicItem(KEPT_HEART_BLOCK.get(), p, Grade.BRIAH), p -> p.stacksTo(1).useBlockDescriptionPrefix());
+    public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<KeptHeartBlock.Cage>> KEPT_HEART_CAGE =
+            BLOCK_ENTITIES.register("kept_heart", () -> new net.minecraft.world.level.block.entity.BlockEntityType<>(KeptHeartBlock.Cage::new, KEPT_HEART_BLOCK.get()));
+    public static final DeferredItem<AlicornItem> ALICORN = item("alicorn", AlicornItem::new, p -> p.stacksTo(1));
+    public static final net.neoforged.neoforge.registries.DeferredBlock<NehushtanBlock> NEHUSHTAN_BLOCK = darktorch.ModBlocks.BLOCKS.register("nehushtan", key -> new NehushtanBlock(
+            net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, key))
+                    .mapColor(net.minecraft.world.level.material.MapColor.COLOR_ORANGE).strength(-1f, 3600000f).sound(net.minecraft.world.level.block.SoundType.COPPER).noOcclusion()));
+    public static final DeferredItem<NehushtanItem> NEHUSHTAN = item("nehushtan", p -> new NehushtanItem(NEHUSHTAN_BLOCK.get(), p), p -> p.stacksTo(1).useBlockDescriptionPrefix());
+    public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<NehushtanBlock.Pole>> NEHUSHTAN_POLE =
+            BLOCK_ENTITIES.register("nehushtan", () -> new net.minecraft.world.level.block.entity.BlockEntityType<>(NehushtanBlock.Pole::new, NEHUSHTAN_BLOCK.get()));
+
+    /** A planet's ring. */
+    public static Item ring(Rings.Planet planet) {
+        return switch (planet) {
+            case SATURN -> RING_OF_SATURN.get();
+            case JUPITER -> RING_OF_JUPITER.get();
+            case MARS -> RING_OF_MARS.get();
+            case SUN -> RING_OF_THE_SUN.get();
+            case VENUS -> RING_OF_VENUS.get();
+            case MERCURY -> RING_OF_MERCURY.get();
+            case MOON -> RING_OF_THE_MOON.get();
+        };
+    }
+
+    /** Changes a worn relic (the first of its kind), so that everyone hears of it. */
+    public static void change(Player player, Item item, java.util.function.Consumer<ItemStack> how) {
+        if (!ours()) {
+            for (ItemStack s : worn(player))
+                if (s.is(item)) {
+                    how.accept(s);
+                    return;
+                }
+            return;
+        }
+        List<ItemStack> places = places(player);
+        for (int i = 0; i < places.size(); i++)
+            if (places.get(i).is(item)) {
+                ItemStack now = places.get(i).copy();
+                how.accept(now);
+                put(player, i, now);
+                return;
+            }
+    }
+
+    /** Whether someone has one of these anywhere in their inventory (a carried relic). */
+    public static boolean carries(Player player, Item item) {
+        for (ItemStack s : player.getInventory()) if (s.is(item)) return true;
+        return false;
+    }
+
+    private static net.neoforged.neoforge.registries.DeferredBlock<SaltStoneBlock> saltStone(String id, boolean brief) {
+        return darktorch.ModBlocks.BLOCKS.register(id, key -> new SaltStoneBlock(net.minecraft.world.level.block.state.BlockBehaviour.Properties.of()
+                .setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, key)).mapColor(net.minecraft.world.level.material.MapColor.QUARTZ)
+                .strength(1.2f, 4f).sound(net.minecraft.world.level.block.SoundType.CALCITE).noLootTable(), brief));
+    }
 
     private static DeferredItem<RelicItem> relic(String id, Grade grade, boolean unique) {
         return item(id, p -> new RelicItem(p, grade, unique), p -> p.stacksTo(1));
@@ -104,7 +196,7 @@ public final class Relics {
     private static final Supplier<AttachmentType<List<ItemStack>>> WORN = ATTACHMENTS.register("relics", () -> AttachmentType.builder(() -> bare())
             .serialize(ItemStack.OPTIONAL_CODEC.listOf().xmap(Relics::sized, l -> l).fieldOf("worn"), l -> l.stream().anyMatch(s -> !s.isEmpty()))
             .copyOnDeath().sync(ItemStack.OPTIONAL_STREAM_CODEC.apply(ByteBufCodecs.list()).map(Relics::sized, l -> l)).build());
-    /** How many Blind Eyes someone carries, for everyone who can see them. */
+    /** How many eyes have opened on someone, for everyone who can see them. The Blind Eye that opened them is gone (AL, 24 December); the eyes affliction (abyss-eyes-spec.md) is to set this. */
     static final Supplier<AttachmentType<Integer>> EYES = ATTACHMENTS.register("blind_eyes", () -> AttachmentType.builder(() -> 0)
             .sync(ByteBufCodecs.VAR_INT.cast()).build());
 
@@ -113,6 +205,7 @@ public final class Relics {
         ATTACHMENTS.register(modBus);
         COMPONENTS.register(modBus);
         LOOT.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
         modBus.addListener(RelicNet::payloads);
         RelicEvents.register(gameBus);
     }

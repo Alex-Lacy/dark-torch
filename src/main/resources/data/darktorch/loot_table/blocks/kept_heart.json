@@ -1,0 +1,15 @@
+{
+ "type": "minecraft:block",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:kept_heart"
+    }
+   ]
+  }
+ ],
+ "random_sequence": "darktorch:blocks/kept_heart"
+}

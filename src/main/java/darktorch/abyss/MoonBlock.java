@@ -82,15 +82,18 @@ public class MoonBlock extends Block {
     public static class Dark extends MoonBlock {
         public Dark(BlockBehaviour.Properties p) {
             super(p, true);
-            registerDefaultState(defaultBlockState().setValue(WHOLE, false));
+            registerDefaultState(defaultBlockState().setValue(WHOLE, false).setValue(UNDER, 0).setValue(EDGE, false));
         }
 
         /** Part of the Pit, which comes and goes in one piece. */
         public static final BooleanProperty WHOLE = BooleanProperty.create("whole");
+        /** How far over it the top of the island is that it's under, 0 if there isn't one, and whether that's the island's rim. */
+        public static final net.minecraft.world.level.block.state.properties.IntegerProperty UNDER = net.minecraft.world.level.block.state.properties.IntegerProperty.create("under", 0, 63);
+        public static final BooleanProperty EDGE = BooleanProperty.create("edge");
 
         @Override
         protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-            builder.add(WHOLE);
+            builder.add(WHOLE, UNDER, EDGE);
         }
     }
 
@@ -101,7 +104,7 @@ public class MoonBlock extends Block {
 
     /** The same, for a time and the lit dew lanterns already known. */
     public final State state(BlockState state, BlockPos pos, long time, Yesod.Lamp[] lamps) {
-        if (dark) return state.getValue(Dark.WHOLE) ? Moon.pit(pos.getX(), pos.getZ(), time) : Moon.shadowstone(pos.getX(), pos.getY(), pos.getZ(), time);
+        if (dark) return state.getValue(Dark.WHOLE) ? Moon.pit(pos.getX(), pos.getZ(), time) : Moon.shadowstone(pos.getX(), pos.getY() + state.getValue(Dark.UNDER), pos.getZ(), state.getValue(Dark.EDGE) ? Moon.RIM : Moon.BODY, time);
         if (state.getValue(LIES) == Moon.DOOR) return Moon.door(pos.getX(), pos.getZ(), time);
         State s = Moon.moonstone(pos.getX(), pos.getY(), pos.getZ(), state.getValue(LIES), time);
         if (s != State.SOLID) for (Yesod.Lamp l : lamps) if (l.holds(pos)) return l.until() - time < 100 && !s.solid() ? State.GOING : State.SOLID;

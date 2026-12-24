@@ -189,9 +189,9 @@ public final class Moon {
         return state((a >> 3) / 16.0 + LEAN[lies], time, x, z, a & 7);
     }
 
-    /** Shadowstone is what moonstone isn't. */
-    public static State shadowstone(int x, int y, int z, long time) {
-        return switch (moonstone(x, y, z, BODY, time)) {
+    /** Shadowstone is there when the moonstone at a place isn't: the top of the island over it, so that a hole in the one is never over a hole in the other. */
+    public static State shadowstone(int x, int y, int z, int lies, long time) {
+        return switch (moonstone(x, y, z, lies, time)) {
             case GONE -> State.SOLID;
             case COMING -> State.GOING;
             case SOLID -> State.GONE;

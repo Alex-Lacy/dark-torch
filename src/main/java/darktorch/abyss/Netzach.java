@@ -307,6 +307,8 @@ public final class Netzach {
 
     /** One pomegranate each, every real day. */
     public static void asked(ServerPlayer p, GardenQueen q) {
+        // Holding use asks five times a second. She answers once.
+        if (q.act != null && q.tickCount - q.began < q.act.lasts) return;
         if (had(Ledger.of(p.level()), p)) {
             p.sendOverlayMessage(line("again"));
             q.does(GardenQueen.Act.SPEAK);
@@ -380,8 +382,8 @@ public final class Netzach {
             long have = near.stream().filter(r -> r.distanceToSqr(home) < 40 * 40).count();
             if (have < FLOCK && level.getGameRules().get(GameRules.SPAWN_MOBS) && AbyssRules.ready(level, BlockPos.containing(home))) bird(level, home, home.add(0, 14, 0), -1);
         }
-        // Rotten flesh on the ground brings them, roost or no roost.
-        for (ItemEntity meat : level.getEntitiesOfClass(ItemEntity.class, Bodies.round(p.position(), CALLED), e -> e.getItem().is(Items.ROTTEN_FLESH) && e.onGround() && e.getOwner() instanceof Player)) {
+        // Rotten flesh on the ground brings them, roost or no roost. They take nothing from whoever carries their token.
+        for (ItemEntity meat : level.getEntitiesOfClass(ItemEntity.class, Bodies.round(p.position(), CALLED), e -> e.getItem().is(Items.ROTTEN_FLESH) && e.onGround() && e.getOwner() instanceof Player o && !o.getInventory().contains(Raven.FOLLOW))) {
             meat.getItem().shrink(1);
             if (meat.getItem().isEmpty()) meat.discard();
             List<Raven> come = near.stream().filter(r -> !r.busy() && r.distanceToSqr(meat) < CALLED * CALLED).limit(4).toList();
@@ -472,13 +474,29 @@ public final class Netzach {
     /** Takes the pile that fell from a dead player. Last of all, so that whatever else wanted some of it has had it. */
     static void taken(LivingDropsEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer p) || event.isCanceled() || p.level().dimension() != Abyss.LEVEL || AbyssRules.slab(p) != AbyssMap.NETZACH) return;
-        // Somebody who fell out of the garden left nothing in it to get up.
-        if (p.getY() < Slabs.downAt(AbyssMap.NETZACH) + 40 || !ground(p.level(), p.blockPosition())) return;
-        RisenPlayer.lay(p.level(), p, event.getDrops());
+        Vec3 at = ground(p.level(), p.position());
+        if (at != null) RisenPlayer.lay(p.level(), p, at, event.getDrops());
     }
 
-    private static boolean ground(ServerLevel level, BlockPos at) {
-        for (int k = 0; k < 24; k++) if (!level.getBlockState(at.below(k)).getCollisionShape(level, at.below(k)).isEmpty()) return true;
-        return false;
+    /** Where somebody comes to rest: where they are, or below that, or if there's nothing below then on the nearest land. */
+    static @org.jspecify.annotations.Nullable Vec3 ground(ServerLevel level, Vec3 from) {
+        int lowest = (int) Slabs.downAt(AbyssMap.NETZACH) + 40;
+        for (int ring = 0; ring <= 12; ring++) for (int k = 0, n = Math.max(1, ring * 6); k < n; k++) {
+            double a = Math.PI * 2 * k / n;
+            BlockPos.MutableBlockPos at = BlockPos.containing(from.x + Math.cos(a) * ring * 8, from.y + 0.01, from.z + Math.sin(a) * ring * 8).mutable();
+            if (!AbyssRules.ready(level, at)) continue;
+            // Off to one side, what's a little higher will do as well.
+            if (ring > 0) at.move(0, 24, 0);
+            boolean open = ring == 0;
+            for (; at.getY() > lowest; at.move(0, -1, 0)) {
+                boolean empty = level.getBlockState(at).getCollisionShape(level, at).isEmpty();
+                if (!empty && open) {
+                    if (ring > 0) return new Vec3(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
+                    return from.y - at.getY() <= 24 ? from : new Vec3(from.x, at.getY() + 1, from.z);
+                }
+                open = empty || ring == 0;
+            }
+        }
+        return null;
     }
 }
