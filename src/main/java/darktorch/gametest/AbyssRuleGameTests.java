@@ -63,30 +63,29 @@ final class AbyssRuleGameTests {
         try {
             p.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Endgame.DIVINE_WINGS.get()));
             WingGauge.set(p, 1f);
-            WingGauge.wings(p, true);
+            WingGauge.wings(p, true, false);
             check(helper, p.getAbilities().mayfly, "full wings should let you fly");
-            check(helper, !p.isCreative() && !p.isSpectator(), "the test player should be in survival, is " + p.gameMode.getGameModeForPlayer());
             // Twenty seconds of powered flight: a second of it takes a twentieth.
             p.setOnGround(false);
             p.getAbilities().flying = true;
-            for (int i = 0; i < 20; i++) WingGauge.wings(p, true);
+            for (int i = 0; i < 20; i++) WingGauge.wings(p, true, false);
             check(helper, Math.abs(WingGauge.left(p) - (1f - 20f / WingGauge.FLIGHT_TICKS)) < 1e-3f, "a second's flight should take a twentieth of the gauge, left " + WingGauge.left(p));
             // Empty in the air: no more powered flight.
             WingGauge.set(p, 1f / WingGauge.FLIGHT_TICKS);
-            WingGauge.wings(p, true);
+            WingGauge.wings(p, true, false);
             check(helper, WingGauge.left(p) == 0f && !p.getAbilities().mayfly && !p.getAbilities().flying, "empty wings shouldn't fly, left " + WingGauge.left(p) + " mayfly " + p.getAbilities().mayfly);
             // Not refilled in the air.
-            for (int i = 0; i < 20; i++) WingGauge.wings(p, true);
+            for (int i = 0; i < 20; i++) WingGauge.wings(p, true, false);
             check(helper, WingGauge.left(p) == 0f, "the gauge shouldn't refill in the air, left " + WingGauge.left(p));
             // Refilled on the ground, empty to full in 15 seconds, and flight comes back with the first of it.
             p.setOnGround(true);
-            WingGauge.wings(p, true);
+            WingGauge.wings(p, true, false);
             check(helper, WingGauge.left(p) > 0f && p.getAbilities().mayfly, "on the ground the gauge should refill and the wings fly again");
-            for (int i = 0; i < WingGauge.REFILL_TICKS; i++) WingGauge.wings(p, true);
+            for (int i = 0; i < WingGauge.REFILL_TICKS; i++) WingGauge.wings(p, true, false);
             check(helper, WingGauge.left(p) == 1f, "15 seconds on the ground should fill the gauge, left " + WingGauge.left(p));
             // Taken off, the flight goes with them.
             p.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
-            WingGauge.wings(p, false);
+            WingGauge.wings(p, false, false);
             check(helper, !p.getAbilities().mayfly, "without the wings there should be no flight");
             helper.succeed();
         } finally {
@@ -100,7 +99,7 @@ final class AbyssRuleGameTests {
             // A heart for every floor, through absorption, with the curse of the floor left.
             p.setHealth(20f);
             p.setAbsorptionAmount(8f);
-            AbyssRules.ascended(p, AbyssMap.GEVURAH);
+            AbyssRules.charge(p, AbyssMap.GEVURAH);
             check(helper, p.getHealth() == 18f, "climbing out of Gevurah should cost a heart through absorption, health " + p.getHealth());
             check(helper, p.hasEffect(MobEffects.NAUSEA) && p.hasEffect(MobEffects.WEAKNESS) && p.hasEffect(MobEffects.SLOWNESS), "leaving Gevurah should bring nausea, weakness and slowness");
             p.removeAllEffects();
@@ -108,17 +107,17 @@ final class AbyssRuleGameTests {
             check(helper, p.hasEffect(MobEffects.WEAKNESS) && p.hasEffect(MobEffects.NAUSEA), "milk shouldn't cure the ascent curse for long");
             p.removeAllEffects();
             p.getPersistentData().remove("darktorch_ascent_curse");
-            AbyssRules.ascended(p, AbyssMap.BINAH);
+            AbyssRules.charge(p, AbyssMap.BINAH);
             check(helper, p.getHealth() == 16f && p.hasEffect(MobEffects.NAUSEA) && !p.hasEffect(MobEffects.WEAKNESS), "leaving Binah should cost a heart and a lighter curse");
             p.removeAllEffects();
             p.getPersistentData().remove("darktorch_ascent_curse");
-            AbyssRules.ascended(p, AbyssMap.DAAT);
+            AbyssRules.charge(p, AbyssMap.DAAT);
             check(helper, p.getHealth() == 14f && !p.hasEffect(MobEffects.NAUSEA), "leaving Da'at should cost a heart only, for now");
             // It never kills.
             p.setHealth(1.5f);
-            AbyssRules.ascended(p, AbyssMap.CHESED);
+            AbyssRules.charge(p, AbyssMap.CHESED);
             check(helper, p.getHealth() == 1f && p.isAlive(), "the heart should leave half a heart at worst, health " + p.getHealth());
-            AbyssRules.ascended(p, AbyssMap.CHESED);
+            AbyssRules.charge(p, AbyssMap.CHESED);
             check(helper, p.getHealth() == 1f && p.isAlive(), "at half a heart the climb should take nothing more");
             // The headstone of someone who died deep says where.
             check(helper, AbyssMap.floorKey(AbyssMap.GEVURAH).equals("gevurah") && AbyssMap.floorKey(AbyssMap.DAAT).equals("daat"), "floor names should match their floors");

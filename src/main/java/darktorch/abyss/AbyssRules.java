@@ -230,7 +230,12 @@ public final class AbyssRules {
      * worse the deeper it is, which milk can't cure (keepCurse puts it back). Da'at's own curse isn't designed yet, so it costs the heart only.
      */
     public static void ascended(ServerPlayer p, int from) {
-        if (from <= AbyssMap.KETER || p.isCreative() || p.isSpectator()) return;
+        if (!p.isCreative() && !p.isSpectator()) charge(p, from);
+    }
+
+    /** The price itself, whatever the game mode (game tests' players always count as creative). */
+    public static void charge(ServerPlayer p, int from) {
+        if (from <= AbyssMap.KETER) return;
         float health = p.getHealth();
         if (health > 1f) {
             p.setHealth(Math.max(1f, health - 2f));

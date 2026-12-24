@@ -46,9 +46,13 @@ public final class WingGauge {
      * else gave it). When the gauge runs dry in the air the wings lock open and you glide down.
      */
     public static void wings(Player player, boolean wearing) {
+        wings(player, wearing, player.isCreative() || player.isSpectator());
+    }
+
+    /** {@code free}: creative or spectator, flying without the gauge. (Game tests' players always count as creative.) */
+    public static void wings(Player player, boolean wearing, boolean free) {
         var abilities = player.getAbilities();
         boolean granted = player.getPersistentData().contains(WING_FLIGHT);
-        boolean free = player.isCreative() || player.isSpectator();
         boolean charged = !wearing || free || tick((net.minecraft.server.level.ServerPlayer) player, granted && abilities.flying) > 0f;
         if (wearing && charged && !abilities.mayfly) {
             abilities.mayfly = true;
