@@ -846,7 +846,7 @@ public final class KingOfTithes extends Monster {
         if (actionTicks == 33) {
             Vec3 at = position().add(Vec3.directionFromRotation(0, getYRot()).scale(2.5));
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(2.2, 2, 2.2), x -> x != this && x.isAlive())) {
-                e.invulnerableTime = 0;
+                e.setInvulnerableTime(0);
                 e.hurtServer(level, damageSources().mobAttack(this), STRIDE);
             }
             level.playSound(null, BlockPos.containing(at), SoundEvents.MACE_SMASH_GROUND_HEAVY, SoundSource.HOSTILE, 1.5f, 0.7f);

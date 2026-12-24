@@ -53,7 +53,10 @@ public final class KingClient {
 
     @SubscribeEvent
     static void screens(RegisterMenuScreensEvent event) {
-        event.register(King.COFFER_MENU.get(), CofferScreen::new);
+        // The Coffer's screen is a chest's screen, which only knows the chest's menu.
+        @SuppressWarnings("unchecked")
+        net.minecraft.world.inventory.MenuType<net.minecraft.world.inventory.ChestMenu> type = (net.minecraft.world.inventory.MenuType<net.minecraft.world.inventory.ChestMenu>) (net.minecraft.world.inventory.MenuType<?>) King.COFFER_MENU.get();
+        event.register(type, (net.minecraft.world.inventory.ChestMenu menu, Inventory inventory, Component title) -> new CofferScreen((CofferMenu) menu, inventory, title));
     }
 
     static final class State extends LivingEntityRenderState {

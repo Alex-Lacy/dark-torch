@@ -115,12 +115,12 @@ public final class KingFight {
         BlockPos rod = rod(level, at);
         double top = at.y + 14;
         if (rod != null) {
-            AbyssNet.bolt(level, new Vec3(rod.getX() + 0.5, top, rod.getZ() + 0.5), rod.getY() + 1);
+            AbyssNet.bolt(level, new Vec3(rod.getX() + 0.5, top, rod.getZ() + 0.5), rod.getY() + 1, new Vec3(rod.getX() + 0.5, rod.getY() + 1, rod.getZ() + 0.5));
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, rod.getX() + 0.5, rod.getY() + 0.9, rod.getZ() + 0.5, 24, 0.2, 0.3, 0.2, 0.3);
             level.playSound(null, rod, SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.WEATHER, 1.4f, 1.1f);
             return true;
         }
-        AbyssNet.bolt(level, new Vec3(at.x, top, at.z), at.y);
+        AbyssNet.bolt(level, new Vec3(at.x, top, at.z), at.y, at);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.WEATHER, 1.8f, 0.8f + level.getRandom().nextFloat() * 0.3f);
         level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y + 0.2, at.z, 30, 0.8, 0.1, 0.8, 0.2);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(2.5, 4, 2.5), LivingEntity::isAlive)) {
@@ -143,7 +143,7 @@ public final class KingFight {
         if (e instanceof net.minecraft.world.entity.player.Player p && (p.isCreative() || p.isSpectator())) return;
         if (shock > 0 && e instanceof net.minecraft.world.entity.player.Player && !darktorch.relic.ThunderBand.shields(e))
             e.addEffect(new MobEffectInstance(ChesedStorms.SHOCKED, shock, 0, false, false, true));
-        e.invulnerableTime = 0;
+        e.setInvulnerableTime(0);
         e.hurtServer(level, level.damageSources().lightningBolt(), damage);
     }
 
