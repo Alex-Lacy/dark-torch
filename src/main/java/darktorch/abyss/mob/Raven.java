@@ -49,7 +49,7 @@ public class Raven extends GevurahBeasts.Beast {
     private boolean leads;
     private @Nullable UUID left;
     private @Nullable Player friend;
-    private int ate, leaves = -1, gift = -1, restless, stuck;
+    private int ate, leaves = -1, gift = -1, restless, stuck, settling;
 
     public Raven(EntityType<? extends Animal> type, Level level) {
         super(type, level);
@@ -178,11 +178,17 @@ public class Raven extends GevurahBeasts.Beast {
         if (leaves >= 0) leaves = 200;
         if (perch != null && perch.distanceToSqr(friend.position()) > FOLLOWS * FOLLOWS) perch = null;
         boolean still = friend.getKnownMovement().horizontalDistanceSqr() < 0.0025;
-        if (perch == null && still && tickCount % 10 == 0) perch = somewhere(level, friend.position(), (int) NEAR, 4);
+        if (perch == null && still && tickCount % 10 == 0) {
+            perch = somewhere(level, friend.position(), (int) NEAR, 4);
+            settling = 0;
+        }
+        // A perch it can't get to in seven seconds isn't one.
+        if (perch != null && flying() && ++settling > 140) perch = null;
         // With an island in between, it finds its own way round, as a pet does.
         stuck = flying() && position().distanceToSqr(xo, yo, zo) < 0.0025 ? stuck + 1 : 0;
         if (stuck > 60) {
             stuck = 0;
+            perch = null;
             Vec3 by = friend.position().add(Math.cos(getId() * 2.4) * NEAR, 4, Math.sin(getId() * 2.4) * NEAR);
             if (level.noCollision(this, getBoundingBox().move(by.subtract(position())))) snapTo(by);
         }
