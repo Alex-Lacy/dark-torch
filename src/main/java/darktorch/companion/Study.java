@@ -84,12 +84,13 @@ final class Study {
                 - Things to bring go to the owner with give_owner, near them, at the end. What is still in the pack when it ends is handed over anyway.
                 - Return a few words saying what happened, honestly: "brought 6 logs", "found no birch trees".
                 - Never damage what somebody may have built, and don't hoard: do what was wished for and stop.
+                - Fighting: the creature has 16 health and gets 1 back every 3 seconds once nothing has hurt it for 5. Zombies and the like only hit what is within 2 blocks of them and can't climb, so 4 to 8 blocks above them it is safe, and can still shoot. Skeletons shoot about 15 blocks at what they can see: against them only cover or distance helps, so go for them one at a time, and hide while there is still health left. A monster has about 20 health, so shooting one dead takes 10 shots and 20 seconds. Fly up before the first shot, not after, and look again with monsters() between shots, since they walk.
 
                 You also set the practice the skill has to pass before it is used. test.scene lays things out on level grass, in open country. Places are counted from the space the owner's feet are in: x and z sideways, y 0 the space above the grass, y -1 the grass itself. Each thing has every field; put 0 (or "") in those that don't matter.
                 - box: fills from x,y,z to x2,y2,z2 with the block "kind". "air" digs a hole. A crop comes out ripe, and needs a box of farmland at y -1 below it.
                 - tree: a small wild tree of "kind" (oak, acacia, ...) standing at x, z, with y 0. Its five logs are at y 0 to 4, with leaves round the top.
                 - chest: a chest at x,y,z holding "amount" of the item "kind", or empty with amount 0.
-                - monster: a zombie or skeleton ("kind") at x,y,z, hunting the owner. One the creature has hurt turns on it for ten seconds.
+                - monster: a zombie or skeleton ("kind") at x,y,z, hunting the owner. One the creature has hurt turns on it for ten seconds. Two or three are plenty.
                 - animal: a cow, pig, sheep, chicken or rabbit ("kind") at x,y,z, standing still. Killed, it leaves its raw meat lying there.
                 - owner_has: the owner carries "amount" of the item "kind", for borrow().
                 Keep everything within 28 blocks. Put in things that should be left alone as well as the ones that are wanted, so that the test shows the difference.
