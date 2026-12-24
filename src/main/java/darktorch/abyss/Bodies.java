@@ -135,9 +135,16 @@ public final class Bodies {
     private static final List<Fallen> FALLEN = new ArrayList<>();
     private static final String FROM = "darktorch_fell_from";
 
+    /** A tag that puts a creature under Netzach's rule wherever it is, for commands and tests. */
+    public static final String ANYWHERE = "darktorch_rises";
+
+    private static boolean here(LivingEntity e) {
+        return e.level().dimension() == Abyss.LEVEL && AbyssRules.slab(e) == AbyssMap.NETZACH;
+    }
+
     /** Whether something dying here is the floor's business. */
     static boolean rises(LivingEntity e) {
-        return e instanceof Mob m && e.level() instanceof ServerLevel level && level.dimension() == Abyss.LEVEL && AbyssRules.slab(e) == AbyssMap.NETZACH && !m.getType().builtInRegistryHolder().is(STAYS_DEAD)
+        return e instanceof Mob m && e.level() instanceof ServerLevel && (here(e) || e.entityTags().contains(ANYWHERE)) && !m.getType().builtInRegistryHolder().is(STAYS_DEAD)
                 && !m.getType().builtInRegistryHolder().is(net.neoforged.neoforge.common.Tags.EntityTypes.BOSSES);
     }
 
@@ -217,7 +224,7 @@ public final class Bodies {
                 continue;
             }
             it.remove();
-            if (f.mob.getRemovalReason() == Entity.RemovalReason.KILLED && f.mob.getY() > Slabs.downAt(AbyssMap.NETZACH)) lay(level, f);
+            if (f.mob.getRemovalReason() == Entity.RemovalReason.KILLED && (!here(f.mob) || f.mob.getY() > Slabs.downAt(AbyssMap.NETZACH))) lay(level, f);
         }
         BURNING.values().removeIf(b -> level.getGameTime() - b.last > 8);
     }

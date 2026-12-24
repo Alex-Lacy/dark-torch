@@ -1,0 +1,185 @@
+package darktorch.gametest;
+
+import darktorch.DarkTorchMod;
+import darktorch.abyss.Bodies;
+import darktorch.abyss.Netzach;
+import darktorch.abyss.mob.NetzachMobs;
+import darktorch.abyss.mob.Raven;
+import darktorch.abyss.mob.RisenPlayer;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.TestData;
+import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Rotation;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+
+/** What Netzach does with the dead. There's no Abyss on the test server, so each creature is put under the rule by its tag. */
+@EventBusSubscriber(modid = DarkTorchMod.MODID)
+final class NetzachGameTests {
+    private NetzachGameTests() {}
+
+    @SubscribeEvent
+    static void onRegister(RegisterGameTestsEvent event) {
+        if (!DarkTorchGameTests.wanted()) return;
+        Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("netzach"));
+        add(event, env, "dead_get_up_and_give_once", NetzachGameTests::rises);
+        add(event, env, "burning_ends_it", NetzachGameTests::burns);
+        add(event, env, "ravens_end_it", NetzachGameTests::ravens);
+        add(event, env, "unkindness_moves_on", NetzachGameTests::moves);
+        add(event, env, "risen_player_keeps_every_item", NetzachGameTests::keeps);
+        add(event, env, "pomegranate_holds_you_down", NetzachGameTests::bound);
+    }
+
+    private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
+        String id = "netzach_" + name;
+        event.registerTest(DarkTorchMod.id(id), new DarkTorchGameTests.Instance(new TestData<>(
+                env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 600, 0, true, Rotation.NONE, false, 1, 1, false, 8), id, body));
+    }
+
+    private static void check(GameTestHelper helper, boolean ok, String message) {
+        if (!ok) throw helper.assertionException(Component.literal(message));
+    }
+
+    private static List<Mob> bodies(GameTestHelper helper) {
+        return helper.getLevel().getEntitiesOfClass(Mob.class, helper.getBounds().inflate(2), m -> m.isAlive() && Bodies.of(m) != null);
+    }
+
+    private static List<ItemEntity> items(GameTestHelper helper) {
+        return helper.getLevel().getEntitiesOfClass(ItemEntity.class, helper.getBounds().inflate(3));
+    }
+
+    @SuppressWarnings("removal")
+    private static ServerPlayer player(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        BlockPos at = helper.absolutePos(new BlockPos(0, 1, 0));
+        p.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        return p;
+    }
+
+    /** Killed, it lies for its time, gets up, and gives nothing the second time. */
+    private static void rises(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = player(helper);
+        Mob m = helper.spawnWithNoFreeWill(EntityTypes.SKELETON, new BlockPos(1, 1, 1));
+        m.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+        m.setDropChance(EquipmentSlot.MAINHAND, 2);
+        m.addTag(Bodies.ANYWHERE);
+        m.hurtServer(level, level.damageSources().playerAttack(p), 1000);
+        helper.runAfterDelay(30, () -> {
+            check(helper, bodies(helper).size() == 1, "there should be one body and there are " + bodies(helper).size());
+            check(helper, Bodies.of(bodies(helper).getFirst()).does() == Bodies.Does.LIES, "it should be lying down");
+            check(helper, items(helper).stream().filter(i -> i.getItem().is(Items.IRON_SWORD)).count() == 1, "it should have dropped its sword once");
+            bodies(helper).getFirst().hurtServer(level, level.damageSources().playerAttack(p), 1000);
+            check(helper, bodies(helper).size() == 1, "a body lying down was killed");
+        });
+        helper.runAfterDelay(30 + Bodies.LIES + Bodies.RISES + 10, () -> {
+            Mob up = bodies(helper).getFirst();
+            check(helper, Bodies.of(up).does() == Bodies.Does.WALKS && !up.isNoAi(), "it should be up and about: " + Bodies.of(up));
+            for (ItemEntity i : items(helper)) i.discard();
+            up.hurtServer(level, level.damageSources().playerAttack(p), 1000);
+        });
+        helper.runAfterDelay(70 + Bodies.LIES + Bodies.RISES, () -> {
+            check(helper, bodies(helper).size() == 1 && Bodies.of(bodies(helper).getFirst()).does() == Bodies.Does.LIES, "it should be lying down again");
+            check(helper, items(helper).isEmpty(), "it dropped something the second time: " + items(helper));
+            p.discard();
+            helper.succeed();
+        });
+    }
+
+    private static Mob body(GameTestHelper helper, BlockPos at) {
+        Mob m = helper.spawn(EntityTypes.PIG, at);
+        Bodies.fell(helper.getLevel(), m, UUID.randomUUID());
+        return m;
+    }
+
+    /** Three seconds of a flame held to it. Two aren't enough. */
+    private static void burns(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.FLINT_AND_STEEL));
+        Mob m = body(helper, new BlockPos(1, 1, 1));
+        for (int t = 4; t <= 8 + Bodies.BURNS; t += 4) {
+            int now = t;
+            helper.runAfterDelay(t, () -> {
+                check(helper, now > Bodies.BURNS || m.isAlive() && !m.isRemoved(), "it burned too soon");
+                if (!m.isRemoved()) p.interactOn(m, InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO);
+            });
+        }
+        helper.runAfterDelay(Bodies.BURNS + 14, () -> {
+            check(helper, m.isRemoved(), "it should have burned");
+            check(helper, p.getMainHandItem().getDamageValue() == 1, "the flint and steel should be a little worn");
+            p.discard();
+            helper.succeed();
+        });
+    }
+
+    private static void ravens(GameTestHelper helper) {
+        Mob m = body(helper, new BlockPos(1, 1, 1));
+        Raven r = helper.spawn(NetzachMobs.RAVEN.get(), new BlockPos(1, 3, 1));
+        r.feed(m);
+        helper.succeedWhen(() -> check(helper, m.isRemoved(), "the raven left it"));
+    }
+
+    /** With somewhere to go, the flock goes there. */
+    private static void moves(GameTestHelper helper) {
+        Mob from = body(helper, new BlockPos(0, 1, 0)), to = body(helper, new BlockPos(2, 1, 2));
+        Raven r = helper.spawn(NetzachMobs.RAVEN.get(), new BlockPos(0, 2, 0));
+        r.unkind(true, from.getUUID(), null);
+        helper.succeedWhen(() -> {
+            check(helper, r.isRemoved() && Bodies.of(to).ridden() && !Bodies.of(from).ridden(), "it should be in the other one");
+            check(helper, to.getMaxHealth() > from.getMaxHealth(), "it should be stronger for it");
+        });
+    }
+
+    /** Everything that fell is on the body and nowhere else, and all of it falls again. */
+    private static void keeps(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = player(helper);
+        List<ItemEntity> pile = new ArrayList<>();
+        for (ItemStack s : List.of(new ItemStack(Items.DIAMOND_SWORD), new ItemStack(Items.IRON_SWORD), new ItemStack(Items.IRON_CHESTPLATE), new ItemStack(Items.DIAMOND_CHESTPLATE), new ItemStack(Items.SHIELD), new ItemStack(Items.COBBLESTONE, 64), new ItemStack(Items.ELYTRA)))
+            pile.add(new ItemEntity(level, p.getX(), p.getY(), p.getZ(), s));
+        check(helper, RisenPlayer.lay(level, p, pile) && pile.isEmpty(), "the pile should have been taken");
+        RisenPlayer r = level.getEntitiesOfClass(RisenPlayer.class, helper.getBounds().inflate(3)).getFirst();
+        check(helper, r.all().size() == 7 && r.getMainHandItem().is(Items.DIAMOND_SWORD) && r.getItemBySlot(EquipmentSlot.CHEST).is(Items.DIAMOND_CHESTPLATE), "it should have all seven and wear the best: " + r.all());
+        p.discard();
+        helper.runAfterDelay(Bodies.LIES + Bodies.RISES + 10, () -> {
+            check(helper, Bodies.of(r) == null && !r.isNoAi(), "it should be up, and its own");
+            r.hurtServer(level, level.damageSources().generic(), 1000);
+        });
+        helper.runAfterDelay(Bodies.LIES + Bodies.RISES + 40, () -> {
+            List<ItemStack> out = items(helper).stream().map(ItemEntity::getItem).toList();
+            check(helper, r.isRemoved() && out.size() == 7 && out.stream().mapToInt(ItemStack::getCount).sum() == 70, "all of it should have fallen, once: " + out);
+            helper.succeed();
+        });
+    }
+
+    private static void bound(GameTestHelper helper) {
+        Player p = player(helper);
+        double was = p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH);
+        p.addEffect(new MobEffectInstance(Netzach.BOUND, 200));
+        check(helper, was > 0 && p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH) == 0, "it should be impossible to jump");
+        p.discard();
+        helper.succeed();
+    }
+}

@@ -154,8 +154,9 @@ public final class Netzach {
     }
 
     static void tick(LevelTickEvent.Post event) {
-        if (!(event.getLevel() instanceof ServerLevel level) || level.dimension() != Abyss.LEVEL) return;
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
         Bodies.tick(level);
+        if (level.dimension() != Abyss.LEVEL) return;
         long now = level.getGameTime();
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator() || !p.isAlive() || AbyssRules.slab(p) != AbyssMap.NETZACH) continue;

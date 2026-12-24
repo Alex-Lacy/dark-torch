@@ -139,11 +139,12 @@ public final class NetzachRenderers {
         float tall = s.entityType.getHeight() * s.scale, r = w.wide * 0.5f + 0.12f;
         if (w.down > 0.4f) {
             // Lying down, it creeps over from the edges.
+            boolean fell = tall > 1.2f;
             float along = Math.max(tall, w.wide), reach = 0.35f + w.grown * 0.75f;
             event.getSubmitNodeCollector().submitCustomGeometry(pose, RenderTypes.entityCutout(BRAMBLE), (p, out) -> {
                 for (int k = 0; k < 6; k++) {
                     // Across the body, which falls to one side of where it stood.
-                    float x = -along * (0.1f + 0.15f * k), lean = (k * 37 % 10 - 5) * 0.03f, up = (0.28f + (k * 53 % 7) * 0.03f) * reach;
+                    float x = along * (fell ? -0.1f - 0.15f * k : 0.4f - 0.16f * k), lean = (k * 37 % 10 - 5) * 0.03f, up = (0.28f + (k * 53 % 7) * 0.03f) * reach;
                     arch(p, out, x, lean, r * reach + 0.1f, up, light);
                 }
             });
@@ -228,6 +229,13 @@ public final class NetzachRenderers {
     private static final class Spinner extends SpiderRenderer<NetzachMobs.Weaver> {
         Spinner(EntityRendererProvider.Context context) {
             super(context);
+        }
+
+        /** On its back, and on the ground, not under it. */
+        @Override
+        protected void setupRotations(LivingEntityRenderState state, PoseStack pose, float bodyRot, float scale) {
+            if (state.deathTime > 0) pose.translate(0, 0.95f * Math.min(1, Mth.sqrt(Math.max(0, state.deathTime - 1) / 12.5f)), 0);
+            super.setupRotations(state, pose, bodyRot, scale);
         }
 
         /** Longer in the leg than it's wide. */
