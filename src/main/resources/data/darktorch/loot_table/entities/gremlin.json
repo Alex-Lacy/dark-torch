@@ -1,6 +1,6 @@
 {
  "type": "minecraft:entity",
- "random_sequence": "darktorch:entities/ploughman",
+ "random_sequence": "darktorch:entities/gremlin",
  "pools": [
   {
    "rolls": 1,

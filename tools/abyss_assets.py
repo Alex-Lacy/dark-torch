@@ -735,7 +735,7 @@ names |= {'biome.darktorch.gevurah': 'Gevurah, the Furnace', 'relic.darktorch.fl
           'message.darktorch.blood.look': 'Place your hand on the spike.', 'message.darktorch.blood.too_little': 'You have too little left to give.', 'message.darktorch.gevurah.boils': 'The water has boiled away.',
           'message.darktorch.gevurah.golachab': 'That one is getting up again.',
           'advancement.darktorch.furnace': 'The Furnace', 'advancement.darktorch.furnace.description': 'Reach the floor where wounds stay open'}
-for mob, base in (('war_husk', 'husk'), ('ploughman', 'husk'), ('war_creeper', 'creeper'), ('wither_archer', 'wither_skeleton')):
+for mob, base in (('war_husk', 'husk'), ('gremlin', 'husk'), ('war_creeper', 'creeper'), ('wither_archer', 'wither_skeleton')):
     names[f'entity.darktorch.{mob}'] = title(mob)
     names[f'item.darktorch.{mob}_spawn_egg'] = title(mob) + ' Spawn Egg'
     spawn_egg(mob, f'minecraft:item/{base}_spawn_egg')

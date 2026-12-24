@@ -4,8 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import darktorch.DarkTorchMod;
 import darktorch.abyss.mob.GevurahBeasts;
 import darktorch.abyss.mob.GevurahMobs;
-import darktorch.client.PloughmanAnimations;
-import darktorch.client.PloughmanModel;
+import darktorch.client.GremlinAnimations;
+import darktorch.client.GremlinModel;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -49,7 +49,7 @@ public final class GevurahRenderers {
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(GevurahMobs.HUSK.get(), Husk::new);
-        event.registerEntityRenderer(GevurahMobs.PLOUGHMAN.get(), Ploughman::new);
+        event.registerEntityRenderer(GevurahMobs.GREMLIN.get(), Gremlin::new);
         event.registerEntityRenderer(GevurahMobs.CREEPER.get(), Fused::new);
         event.registerEntityRenderer(GevurahMobs.ARCHER.get(), Archer::new);
         event.registerEntityRenderer(GevurahBeasts.RAM.get(), Ram::new);
@@ -57,12 +57,12 @@ public final class GevurahRenderers {
     }
 
     private static final ModelLayerLocation LIZARD = new ModelLayerLocation(DarkTorchMod.id("salamander"), "main");
-    private static final ModelLayerLocation PLOUGHMAN = new ModelLayerLocation(DarkTorchMod.id("ploughman"), "main");
+    private static final ModelLayerLocation GREMLIN = new ModelLayerLocation(DarkTorchMod.id("gremlin"), "main");
 
     @SubscribeEvent
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(LIZARD, LizardModel::create);
-        event.registerLayerDefinition(PLOUGHMAN, PloughmanModel::createBodyLayer);
+        event.registerLayerDefinition(GREMLIN, GremlinModel::createBodyLayer);
     }
 
     /** A goat, for now, burnt black. */
@@ -181,24 +181,24 @@ public final class GevurahRenderers {
         }
     }
 
-    private static final class PloughmanState extends LivingEntityRenderState {
-        GevurahMobs.Ploughman.Act act = GevurahMobs.Ploughman.Act.NONE;
+    private static final class GremlinState extends LivingEntityRenderState {
+        GevurahMobs.Gremlin.Act act = GevurahMobs.Gremlin.Act.NONE;
         float since;
     }
 
-    private static final class PloughmanBody extends PloughmanModel {
+    private static final class GremlinBody extends GremlinModel {
         private static final List<String> MIDDLE = List.of("waist", "body", "head", "jaw", "crest"), PAIRS = List.of("Sword", "Arm", "Blade", "Leg", "Shin", "Foot");
         private final KeyframeAnimation idle, run, circle, strike, rise;
         private final ModelPart head;
         private final Map<String, ModelPart> parts = new HashMap<>();
 
-        PloughmanBody(ModelPart root) {
+        GremlinBody(ModelPart root) {
             super(root);
-            idle = PloughmanAnimations.IDLE.bake(root);
-            run = PloughmanAnimations.RUN.bake(root);
-            circle = PloughmanAnimations.CIRCLE.bake(root);
-            strike = PloughmanAnimations.STRIKE.bake(root);
-            rise = PloughmanAnimations.RISE.bake(root);
+            idle = GremlinAnimations.IDLE.bake(root);
+            run = GremlinAnimations.RUN.bake(root);
+            circle = GremlinAnimations.CIRCLE.bake(root);
+            strike = GremlinAnimations.STRIKE.bake(root);
+            rise = GremlinAnimations.RISE.bake(root);
             find(root);
             head = parts.get("head");
         }
@@ -216,7 +216,7 @@ public final class GevurahRenderers {
         @Override
         public void setupAnim(LivingEntityRenderState state) {
             super.setupAnim(state);
-            if (!(state instanceof PloughmanState s)) return;
+            if (!(state instanceof GremlinState s)) return;
             long now = (long) (s.ageInTicks * 50), since = (long) (s.since * 50);
             float going = Mth.clamp(s.walkAnimationSpeed * 1.6f, 0, 1);
             switch (s.act) {
@@ -225,7 +225,7 @@ public final class GevurahRenderers {
                 case LEFT, RIGHT -> {
                     idle.apply(now, 1 - going);
                     circle.apply(now, going);
-                    if (s.act == GevurahMobs.Ploughman.Act.RIGHT) mirror();
+                    if (s.act == GevurahMobs.Gremlin.Act.RIGHT) mirror();
                 }
                 case NONE -> {
                     idle.apply(now, 1 - going);
@@ -257,33 +257,33 @@ public final class GevurahRenderers {
         }
     }
 
-    private static final class Ploughman extends MobRenderer<GevurahMobs.Ploughman, PloughmanState, PloughmanBody> {
-        Ploughman(EntityRendererProvider.Context context) {
-            super(context, new PloughmanBody(context.bakeLayer(PLOUGHMAN)), 0.55f);
-            Identifier glow = skin("ploughman_glow");
-            addLayer(new RenderLayer<PloughmanState, PloughmanBody>(this) {
+    private static final class Gremlin extends MobRenderer<GevurahMobs.Gremlin, GremlinState, GremlinBody> {
+        Gremlin(EntityRendererProvider.Context context) {
+            super(context, new GremlinBody(context.bakeLayer(GREMLIN)), 0.55f);
+            Identifier glow = skin("gremlin_glow");
+            addLayer(new RenderLayer<GremlinState, GremlinBody>(this) {
                 @Override
-                public void submit(PoseStack pose, SubmitNodeCollector collector, int light, PloughmanState state, float yRot, float xRot) {
+                public void submit(PoseStack pose, SubmitNodeCollector collector, int light, GremlinState state, float yRot, float xRot) {
                     if (!state.isInvisible) collector.order(1).submitModel(getParentModel(), state, pose, RenderTypes.entityTranslucentEmissive(glow), light, OverlayTexture.NO_OVERLAY, state.outlineColor);
                 }
             });
         }
 
         @Override
-        public PloughmanState createRenderState() {
-            return new PloughmanState();
+        public GremlinState createRenderState() {
+            return new GremlinState();
         }
 
         @Override
-        public void extractRenderState(GevurahMobs.Ploughman e, PloughmanState state, float partial) {
+        public void extractRenderState(GevurahMobs.Gremlin e, GremlinState state, float partial) {
             super.extractRenderState(e, state, partial);
             state.act = e.act();
             state.since = e.tickCount - e.changed + partial;
         }
 
         @Override
-        public Identifier getTextureLocation(PloughmanState state) {
-            return skin("ploughman");
+        public Identifier getTextureLocation(GremlinState state) {
+            return skin("gremlin");
         }
     }
 

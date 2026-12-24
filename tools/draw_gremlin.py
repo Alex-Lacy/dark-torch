@@ -1,4 +1,4 @@
-"""Paint the Ploughman skin and its emissive details. Run from the repository root."""
+"""Paint the Gremlin skin and its emissive details. Run from the repository root."""
 from pathlib import Path
 from random import Random
 
@@ -156,5 +156,5 @@ for key, (u, v, width, height, depth) in BOXES.items():
 
 folder = Path("src/main/resources/assets/darktorch/textures/entity/gevurah")
 folder.mkdir(parents=True, exist_ok=True)
-skin.save(folder / "ploughman.png")
-glow.save(folder / "ploughman_glow.png")
+skin.save(folder / "gremlin.png")
+glow.save(folder / "gremlin_glow.png")

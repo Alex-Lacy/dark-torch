@@ -55,12 +55,12 @@ public final class GevurahMobs {
     private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, DarkTorchMod.MODID);
 
     public static final DeferredHolder<EntityType<?>, EntityType<WarHusk>> HUSK = type("war_husk", WarHusk::new, 0.6f, 1.95f, 1.74f, false);
-    public static final DeferredHolder<EntityType<?>, EntityType<Ploughman>> PLOUGHMAN = type("ploughman", Ploughman::new, 0.7f, 1.8f, 1.35f, false);
+    public static final DeferredHolder<EntityType<?>, EntityType<Gremlin>> GREMLIN = type("gremlin", Gremlin::new, 0.7f, 1.8f, 1.35f, false);
     public static final DeferredHolder<EntityType<?>, EntityType<WarCreeper>> CREEPER = type("war_creeper", WarCreeper::new, 0.6f, 1.7f, 1.445f, false);
     public static final DeferredHolder<EntityType<?>, EntityType<WitherArcher>> ARCHER = type("wither_archer", WitherArcher::new, 0.84f, 2.88f, 2.52f, true);
 
     static {
-        for (var type : java.util.List.of(HUSK, PLOUGHMAN, CREEPER, ARCHER))
+        for (var type : java.util.List.of(HUSK, GREMLIN, CREEPER, ARCHER))
             AbyssBlocks.addToTab(AbyssBlocks.ITEMS.registerItem(type.getId().getPath() + "_spawn_egg", SpawnEggItem::new, p -> p.spawnEgg(type.get())));
     }
 
@@ -78,7 +78,7 @@ public final class GevurahMobs {
 
     private static void attributes(EntityAttributeCreationEvent event) {
         event.put(HUSK.get(), Zombie.createAttributes().add(Attributes.MAX_HEALTH, 42).add(Attributes.ATTACK_DAMAGE, 7).add(Attributes.ARMOR, 6).add(Attributes.MOVEMENT_SPEED, 0.27).add(Attributes.FOLLOW_RANGE, 32).build());
-        event.put(PLOUGHMAN.get(), Zombie.createAttributes().add(Attributes.MAX_HEALTH, 42).add(Attributes.ATTACK_DAMAGE, 7).add(Attributes.ARMOR, 6).add(Attributes.MOVEMENT_SPEED, 0.27).add(Attributes.FOLLOW_RANGE, 32).build());
+        event.put(GREMLIN.get(), Zombie.createAttributes().add(Attributes.MAX_HEALTH, 42).add(Attributes.ATTACK_DAMAGE, 7).add(Attributes.ARMOR, 6).add(Attributes.MOVEMENT_SPEED, 0.27).add(Attributes.FOLLOW_RANGE, 32).build());
         event.put(CREEPER.get(), Creeper.createAttributes().add(Attributes.MAX_HEALTH, 28).build());
         event.put(ARCHER.get(), AbstractSkeleton.createAttributes().add(Attributes.MAX_HEALTH, 40).add(Attributes.FOLLOW_RANGE, 28).build());
     }
@@ -99,7 +99,7 @@ public final class GevurahMobs {
             return level.noCollision(EntityTypes.GHAST.getSpawnAABB(up.getX() + 0.5, up.getY(), up.getZ() + 0.5).inflate(2)) && tough(EntityTypes.GHAST.spawn(level, up, EntitySpawnReason.NATURAL), 16);
         }
         if (k >= 78) return CREEPER.get().spawn(level, at, EntitySpawnReason.NATURAL) != null;
-        for (int i = 0, n = Math.min(room, 2); i < n; i++) (r.nextBoolean() ? HUSK : PLOUGHMAN).get().spawn(level, at, EntitySpawnReason.NATURAL);
+        for (int i = 0, n = Math.min(room, 2); i < n; i++) (r.nextBoolean() ? HUSK : GREMLIN).get().spawn(level, at, EntitySpawnReason.NATURAL);
         return true;
     }
 
@@ -164,10 +164,10 @@ public final class GevurahMobs {
     }
 
     /** Someone who beat a ploughshare into two swords. It fights like a husk, but crouched, and with everything it wears grown into it. */
-    public static class Ploughman extends WarHusk {
+    public static class Gremlin extends WarHusk {
         public enum Act { NONE, STRIKE, LEFT, RIGHT, RISE }
 
-        private static final EntityDataAccessor<Integer> ACT = SynchedEntityData.defineId(Ploughman.class, EntityDataSerializers.INT);
+        private static final EntityDataAccessor<Integer> ACT = SynchedEntityData.defineId(Gremlin.class, EntityDataSerializers.INT);
         /** How long a strike and getting up take, and when in a strike the blades come round. */
         private static final int STRIKES = 18, RISES = 49, LANDS = 8;
 
@@ -176,7 +176,7 @@ public final class GevurahMobs {
         private int left;
         private @Nullable Entity struck;
 
-        public Ploughman(EntityType<? extends Zombie> type, Level level) {
+        public Gremlin(EntityType<? extends Zombie> type, Level level) {
             super(type, level);
         }
 

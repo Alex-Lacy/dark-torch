@@ -321,7 +321,7 @@ egg("war_husk", CINDER, """
 """, "2a1a14 493023 6d4a33 8f6847 b08a60 cbab7d")
 
 # Red horsehair crest, iron cheek guards and brass brow.
-egg("ploughman", CINDER, """
+egg("gremlin", CINDER, """
       1111
      135431
     14554321
