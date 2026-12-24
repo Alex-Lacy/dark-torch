@@ -61,11 +61,14 @@ final class RelicEvents {
 
     static void use(ServerPlayer p, int key) {
         if (!p.isAlive() || p.isSpectator()) return;
+        boolean held = key >= 3;
+        if (held) key -= 3;
         List<ItemStack> powers = powers(Relics.worn(p));
         if (key < 0 || key >= powers.size()) return;
         ItemStack was = powers.get(key);
+        java.util.function.BiPredicate<RelicItem.Power, ItemStack> act = held ? (power, s) -> power.hold(p, s) : (power, s) -> power.power(p, s);
         if (!Relics.ours()) {
-            ((RelicItem.Power) was.getItem()).power(p, was);
+            act.test((RelicItem.Power) was.getItem(), was);
             return;
         }
         // What's worn is never changed in place, so everyone hears of it.
@@ -73,7 +76,7 @@ final class RelicEvents {
         for (int i = 0; i < places.size(); i++)
             if (places.get(i) == was) {
                 ItemStack now = was.copy();
-                if (((RelicItem.Power) now.getItem()).power(p, now) && !ItemStack.matches(now, was)) Relics.put(p, i, now);
+                if (act.test((RelicItem.Power) now.getItem(), now) && !ItemStack.matches(now, was)) Relics.put(p, i, now);
                 return;
             }
     }
@@ -93,6 +96,7 @@ final class RelicEvents {
         if (p.getRemainingFireTicks() > 1 && Relics.isWorn(p, Relics.EMPEDOCLES_SANDAL.get())) p.setRemainingFireTicks(p.getRemainingFireTicks() - 1);
         tear(p);
         BalmItem.tick(p);
+        ThreadItem.ride(p);
         if (p.tickCount % 10 != 0) return;
         scarab(p);
         Rings.tick(p);
@@ -130,16 +134,14 @@ final class RelicEvents {
         p.level().sendParticles(net.minecraft.core.particles.ParticleTypes.FALLING_WATER, p.getX(), p.getY() + 1.4, p.getZ(), 6, 0.3, 0.2, 0.3, 0);
     }
 
-    /** Counts Blind Eyes, and tells the server the first time a one-of-a-kind relic is found. */
+    /** Tells the server the first time a one-of-a-kind relic is found. */
     private static void carried(ServerPlayer p) {
-        int eyes = 0;
+        // Eyes the Blind Eye opened close again, until the eyes affliction is built and sets them.
+        if (Relics.eyes(p) != 0) p.setData(Relics.EYES, 0);
         for (ItemStack s : p.getInventory()) {
-            if (s.is(Relics.BLIND_EYE.get())) eyes += s.getCount();
             if (s.getItem() instanceof RelicItem r && r.unique && !p.isCreative() && RelicRegister.of(p.level()).tell(r))
                 p.level().getServer().getPlayerList().broadcastSystemMessage(Component.translatable("message.darktorch.relic.found", p.getDisplayName(), s.getHoverName()), false);
         }
-        eyes = Math.min(8, eyes);
-        if (eyes != Relics.eyes(p)) p.setData(Relics.EYES, eyes);
     }
 
     /** Containers near a player whose loot nobody has rolled yet. */

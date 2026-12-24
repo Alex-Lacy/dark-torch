@@ -52,6 +52,8 @@ public final class Relics {
 
     /** What the Astrolabe's needle or Ariadne's Thread leads to. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Aim>> AIM = COMPONENTS.registerComponentType("aim", b -> b.persistent(Aim.CODEC).networkSynchronized(Aim.STREAM));
+    /** Until when a thread that was ridden back on is gone (game time). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Long>> SPENT = COMPONENTS.registerComponentType("spent_until", b -> b.persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG));
     /** Flares left in the Caught Star. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> CHARGES = COMPONENTS.registerComponentType("charges", b -> b.persistent(Codec.intRange(0, CaughtStarItem.MOST)).networkSynchronized(ByteBufCodecs.VAR_INT));
 
@@ -63,7 +65,6 @@ public final class Relics {
 
     public static final DeferredItem<RelicItem> HOLLOW_CROWN = relic("hollow_crown", Grade.HUSK, false);
     public static final DeferredItem<RelicItem> EMPEDOCLES_SANDAL = relic("empedocles_sandal", Grade.ASSIAH, false);
-    public static final DeferredItem<RelicItem> BLIND_EYE = relic("blind_eye", Grade.HUSK, false);
     public static final DeferredItem<PageItem> PAGE_OF_RAZIEL = item("page_of_raziel", PageItem::new, p -> p.stacksTo(1).fireResistant());
     public static final DeferredItem<StarChartItem> STAR_CHART = item("star_chart", StarChartItem::new, p -> p.stacksTo(16));
     public static final DeferredItem<PinionItem> GREY_OWLS_PINION = item("grey_owls_pinion", PinionItem::new, p -> p.stacksTo(16));
@@ -133,7 +134,7 @@ public final class Relics {
     private static final Supplier<AttachmentType<List<ItemStack>>> WORN = ATTACHMENTS.register("relics", () -> AttachmentType.builder(() -> bare())
             .serialize(ItemStack.OPTIONAL_CODEC.listOf().xmap(Relics::sized, l -> l).fieldOf("worn"), l -> l.stream().anyMatch(s -> !s.isEmpty()))
             .copyOnDeath().sync(ItemStack.OPTIONAL_STREAM_CODEC.apply(ByteBufCodecs.list()).map(Relics::sized, l -> l)).build());
-    /** How many Blind Eyes someone carries, for everyone who can see them. */
+    /** How many eyes have opened on someone, for everyone who can see them. The Blind Eye that opened them is gone (AL, 24 December); the eyes affliction (abyss-eyes-spec.md) is to set this. */
     static final Supplier<AttachmentType<Integer>> EYES = ATTACHMENTS.register("blind_eyes", () -> AttachmentType.builder(() -> 0)
             .sync(ByteBufCodecs.VAR_INT.cast()).build());
 

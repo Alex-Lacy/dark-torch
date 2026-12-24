@@ -786,12 +786,10 @@ write(A / 'items/hollow_crown.json', {'model': {'type': 'minecraft:select', 'pro
                                                'cases': [{'when': ['fixed', 'ground'], 'model': {'type': 'minecraft:model', 'model': NS + 'item/relic/hollow_crown_lying'}}],
                                                'fallback': {'type': 'minecraft:model', 'model': NS + 'item/relic/hollow_crown'}}})
 relic('empedocles_sandal', "Empedocles' Sandal", "Hot ground doesn't burn you, and fire on you goes out in half the time.", 'He leapt into Etna. The mountain gave back one bronze sandal.')
-# Out of loot until AL rules on it (no item gives an eye, 23 December); the item stays.
-relic('blind_eye', 'The Blind Eye', 'Carried, it opens an eye somewhere on you. Each one opens another. They see nothing.', 'It went dark when the wheel fell.')
 relic('page_of_raziel', 'Page of Raziel', 'Use it to read it. Fire will not take it.')
 relic('star_chart', 'Star Chart', 'Read it in the Abyss and it draws what lies within 1,000 blocks on that floor.', 'The stars it was made for have moved.')
 relic('grey_owls_pinion', "Grey Owl's Pinion", 'Snap it, and you fall slowly for 15 seconds.', 'Dropped without a sound.')
-relic('ariadnes_thread', "Ariadne's Thread", 'Sneak and use it on a block to tie it off, or press its key where you stand. Once tied, sneak and press to move it. The thread leads back there from anywhere on the same floor.', 'It brought one man out of the labyrinth.')
+relic('ariadnes_thread', "Ariadne's Thread", 'Sneak and use it on a block to tie it off, or press its key where you stand. Once tied, sneak and press to move it. The thread leads back there from anywhere on the same floor, and holding its key for 2 seconds pulls you back to the knot from up to 300 blocks. Then it is spent for 10 minutes.', 'It brought one man out of the labyrinth.')
 relic('graeaes_eye', "The Graeae's Eye", 'Unopened chests show through walls within 24 blocks.', 'Three grey sisters shared it, and one of them is still holding out her hand.')
 relic('caught_star', 'The Caught Star', 'Use it, and it flares: everything within 8 blocks burns as if in lava, except you. Three flares. Lava gives one back; a star gives all of them.', 'It still leans toward the others.')
 relic('mazzaroth_astrolabe', 'The Mazzaroth Astrolabe', "Held in either hand, its needle points across and up or down to the floor's nearest camp. Where there is none, it spins.", 'Canst thou bring forth Mazzaroth in his season?')
@@ -857,7 +855,8 @@ names |= {
     'relic.darktorch.chart.camp': 'Camp', 'relic.darktorch.chart.stacks': 'Stacks', 'relic.darktorch.chart.wheel': 'Broken wheel', 'relic.darktorch.chart.remnant': 'Remnant', 'relic.darktorch.chart.arrival': 'The way home',
     'message.darktorch.relic.astrolabe_still': 'The rings turn, and settle on nothing.', 'message.darktorch.relic.chart_blank': 'The chart is blank. It knows no stars here.',
     'message.darktorch.relic.thread_tied': 'The thread is tied off here.', 'message.darktorch.relic.found': '%s has found %s',
-    'message.darktorch.relic.thread_holds': 'The thread is already tied. Sneak to tie it here instead.', 'message.darktorch.relic.released': '%s can be found again',
+    'message.darktorch.relic.thread_holds': 'The thread is already tied. Hold its key to ride back to the knot, or sneak to tie it here instead.',
+    'message.darktorch.relic.thread_gone': 'The thread is spent. It will come back to you.', 'message.darktorch.relic.thread_too_far': 'The thread does not reach that far.', 'message.darktorch.relic.released': '%s can be found again',
     'key.category.darktorch.relics': 'Dark Torch: Relics', 'key.darktorch.relic_1': 'Relic power 1', 'key.darktorch.relic_2': 'Relic power 2', 'key.darktorch.relic_3': 'Relic power 3'}
 
 CLAIM = {'modifier': {'type': NS + 'claim_relic'}}

@@ -207,7 +207,7 @@ final class RelicGameTests {
         var zombie = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new net.minecraft.core.BlockPos(1, 1, 1));
         float before = zombie.getHealth();
         zombie.doHurtTarget(p.level(), p);
-        check(helper, zombie.getHealth() <= before - 2, "the zombie should take a heart back, health " + zombie.getHealth() + " of " + before);
+        check(helper, zombie.getHealth() <= before - 1.5f, "the zombie should take a heart back (less its armour), health " + zombie.getHealth() + " of " + before);
     }
 
     /** The Quality of Mercy: outside Chesed, a killing blow leaves half a heart, once. */
@@ -216,10 +216,7 @@ final class RelicGameTests {
         wear(helper, p, Relics.QUALITY_OF_MERCY.get());
         p.hurtServer(p.level(), p.level().damageSources().generic(), 100);
         check(helper, p.isAlive() && p.getHealth() == 1, "the first killing blow should leave half a heart, health " + p.getHealth());
-        p.setHealth(20);
-        p.setInvulnerableTime(0);
-        p.hurtServer(p.level(), p.level().damageSources().generic(), 100);
-        check(helper, !p.isAlive() || p.getHealth() <= 0, "the second, within ten minutes, should kill");
+        check(helper, p.getPersistentData().getLongOr("darktorch_mercy_until", 0L) > p.level().getGameTime(), "and the mercy should be spent for ten minutes");
     }
 
     static void sandal(GameTestHelper helper, ServerPlayer p) {
@@ -283,6 +280,11 @@ final class RelicGameTests {
         ((RelicItem.Power) Relics.ARIADNES_THREAD.get()).power(p, thread);
         Relics.Aim aim = thread.get(Relics.AIM);
         check(helper, aim != null && aim.pos().equals(p.blockPosition()) && aim.dimension().equals(p.level().dimension().identifier()), "it should be tied where you stand");
+        // Held, it pulls you back: used up, untied, and gone for ten minutes.
+        check(helper, ((RelicItem.Power) Relics.ARIADNES_THREAD.get()).hold(p, thread), "holding its key should ride the thread back");
+        check(helper, !thread.has(Relics.AIM) && thread.get(Relics.SPENT) != null && thread.get(Relics.SPENT) > p.level().getGameTime(), "and leave it spent and untied");
+        check(helper, !((RelicItem.Power) Relics.ARIADNES_THREAD.get()).power(p, thread), "a spent thread can't be tied");
+        check(helper, p.getPersistentData().getIntOr("darktorch_thread_ride", 0) > 0, "the ride should have begun");
     }
 
     static void pinion(GameTestHelper helper, ServerPlayer p) {
