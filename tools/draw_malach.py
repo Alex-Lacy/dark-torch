@@ -2,7 +2,7 @@
 from pathlib import Path
 from random import Random
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 # Width, height, depth, atlas origin. Opposite limbs share their carving.
 ATLAS = {
@@ -58,19 +58,70 @@ ATLAS = {
     "blade_5_2_31": (5, 2, 31, 0, 61),
     "edge_3_2_4": (3, 2, 4, 168, 153),
     "gold_1_2_2": (1, 2, 2, 200, 153),
-    "ray_3_52_1": (3, 52, 1, 36, 0),
-    "ray_3_49_1": (3, 49, 1, 62, 0),
-    "ray_3_46_1": (3, 46, 1, 70, 0),
-    "ray_3_43_1": (3, 43, 1, 124, 0),
+    "chin_6_4_2": (6, 4, 2, 0, 230),
+    "wave_7_3_12": (7, 3, 12, 16, 230),
+    "brow_4_1_2": (4, 1, 2, 54, 230),
+    "drape_4_20_3": (4, 20, 3, 66, 230),
 }
 
 OUT = Path(__file__).resolve().parents[1] / "src/main/resources/assets/darktorch/textures/entity/tiferet"
-STONE = ["736454", "978675", "baaa91", "d1c2a7", "e2d6bd", "f0e7d2", "fff9e8"]
+STONE = ["736454", "978675", "bfb5a1", "dad2bc", "eee6d6", "f7f3e8", "fffef6"]
 GOLD = ["613514", "90531a", "bb7921", "db9a29", "efb83c", "ffda66", "fff5ad"]
 
 
 def rgb(code):
     return tuple(bytes.fromhex(code))
+
+
+def aureole():
+    """Radiant feathers around a sun eye. Each vane has a hollow central lancet."""
+    wing = Image.new("RGBA", (54, 64))
+    pen = ImageDraw.Draw(wing)
+    amber, honey, ivory = "#ffae22", "#ffdb54", "#ffffcf"
+    clear = (0, 0, 0, 0)
+    for tip, elbow, root in [
+        ((44, 0), (39, 14), (23, 24)),
+        ((53, 10), (47, 23), (33, 28)),
+        ((53, 27), (48, 35), (36, 38)),
+        ((49, 43), (41, 48), (31, 44)),
+        ((39, 56), (30, 54), (24, 46)),
+        ((27, 63), (19, 56), (16, 45)),
+    ]:
+        tx, ty = tip
+        ex, ey = elbow
+        rx, ry = root
+        # Offset the inner edge towards the next vane.
+        dx, dy = round((ry-ty)*.32), round((tx-rx)*.32)
+        pen.polygon([(6, 36), root, elbow, tip, (ex-dx, ey-dy),
+                     (rx-dx, ry-dy)], honey, amber)
+        pen.line([(6, 36), (rx-dx//2, ry-dy//2), (ex-dx//2, ey-dy//2), tip], ivory, 2)
+        pen.line([(rx, ry), (ex-dx//3, ey-dy//3), tip], ivory)
+    pen.polygon([(4, 36), (22, 22), (31, 13), (32, 25), (45, 31),
+                 (33, 41), (23, 51)], honey, ivory)
+    pen.polygon([(10, 36), (31, 24), (44, 31), (31, 42)], clear)
+    pen.polygon([(12, 36), (31, 27), (42, 31), (31, 39)], ivory)
+    pen.ellipse((27, 28, 35, 37), amber)
+    pen.polygon([(31, 29), (33, 33), (31, 36), (29, 33)], ivory)
+    return wing
+
+
+def repaired(kind, w, h, side, x, y):
+    """Continue fractures round the side faces, using the front edge as datum."""
+    if side < 2:
+        return False
+    # Unwrap the four upright faces. The back runs in the opposite direction.
+    across = [0, 0, 0, x, w-1, w-1-x][side]
+    if kind == "feather" and w == 5:
+        # The five feather roots step up 2.4 pixels at a time. Trace a single
+        # descending break across the exposed shafts below their coverts.
+        i = (57-h)//5
+        line = [33, 32, 31, 31, 30][i] - (0, 1, 1, 2, 3)[across]
+        return y == line or (i == 2 and y in (30, 31, 32, 33) and across == y-29)
+    if kind == "stone" and h == 14:
+        return y == (5, 5, 4, 3, 3, 2)[across]
+    if kind == "mantle" and w == 18:
+        return y == (2, 3, 3, 4, 5, 5, 6, 7, 7, 8, 9, 8, 8, 7, 6, 6, 5, 4)[across]
+    return False
 
 
 def draw(worn):
@@ -83,30 +134,42 @@ def draw(worn):
         faces = [(d, 0, w, d), (d+w, 0, w, d), (0, d, d, h),
                  (d, d, w, h), (d+w, d, d, h), (2*d+w, d, w, h)]
         for side, (ox, oy, width, height) in enumerate(faces):
-            seam = rng.randrange(width)
             crack = damage.randrange(width)
             for y in range(height):
-                seam += rng.choice([-1, 0, 0, 1, 1])
                 crack += damage.choice([-1, -1, 0, 1])
                 for x in range(width):
                     pos = u+ox+x, v+oy+y
                     a, b = min(x, width-1-x), min(y, height-1-y)
                     tone = [6, 2, 4, 5, 4, 4][side]
-                    gold = kind in ("gold", "grip", "sun", "ray")
-                    lit = kind == "ray"
+                    gold = kind in ("gold", "grip", "sun")
+                    lit = False
                     if kind in ("fold", "hem", "sleeve", "pleat", "veil", "mantle"):
-                        tone += [-2, -1, 1, 0, 0][(x+y//13) % 5]
-                        if kind == "hem" and y >= height-3:
+                        tone += (-1, 0, 0, 1, 0, 0, 0)[(x+y//10) % 7]
+                        if kind == "veil":
+                            strand = abs(2*x-width+1)//2
+                            tone = (2, 4, 5, 4, 3)[(strand+y//4) % 5]
+                        if kind == "mantle":
+                            tone -= int(y < 3 or a == 0)
+                        if kind == "hem" and side >= 2 and y >= height-3:
                             gold = True
                             tone = 2 if b == 0 else 5
                     elif kind in ("feather", "quill", "ridge"):
-                        tone += min(0, a-2) + int(a == 2)
-                        if (y-a) % 7 == 0:
+                        tone = 4 if a == 0 else 5
+                        if b < 2 or (kind == "quill" and y > height-4+a):
                             tone -= 1
-                        if b == 0:
-                            tone -= 2
-                        if kind == "quill" and y+a == height-3:
-                            gold = True
+                        if kind == "ridge":
+                            tone += int(a == 2)
+                    elif kind == "wave":
+                        tone = (3, 5, 5, 4, 3, 4)[(x+y//2) % 6] if side < 2 else (5, 4, 3)[y%3]
+                    elif kind == "drape":
+                        tone = 6 if a else 3
+                    elif kind == "chin" and side == 3:
+                        tone = [4, 2, 6, 4][y] if a else 5
+                    elif key == "gold_3_4_2":
+                        gold = y == 3 or (x == 1 and y == 2)
+                        tone = 4 if a else 3
+                    elif kind == "brow":
+                        tone = 3 if side == 1 else 5
                     elif kind == "sun":
                         r = abs(2*x-width+1)+abs(2*y-height+1)
                         tone = 6 if r <= width//2 else 1 if r <= width else 4
@@ -115,11 +178,11 @@ def draw(worn):
                         tone = 5 - int(a == 0) - int(y < 5)
                         if y == 5 and 1 <= a <= 3:
                             tone = 0
-                            lit = a == 2
-                        if y == 6 and a == 2:
-                            gold = True
-                        if y == 9 and a >= 3:
-                            tone = 2
+                            gold = lit = a == 2
+                        if y == 6 and a in (1, 2, 3):
+                            tone = 3
+                        if y == 7 and a in (1, 2):
+                            tone = 6
                     elif kind == "rock":
                         tone = rng.randrange(4)
                     elif kind in ("blade", "edge"):
@@ -132,19 +195,26 @@ def draw(worn):
                         tone -= 2 * (x % 2 == 0 and b > 0)
                     elif gold:
                         tone = 3 + (x//2+y) % 3
-                    if height >= 9 and kind not in ("face", "ray", "blade"):
-                        if x == seam % width and (y+ox) % 21 < 12:
-                            gold = lit = True
-                            tone = 5
-                    tone += rng.choice([0, 0, 0, 0, -1, 1])
+                    if repaired(kind, w, h, side, x, y):
+                        gold = lit = True
+                        tone = 3
+                    elif kind not in ("face", "chin", "brow"):
+                        tone -= int(rng.randrange(12) == 0)
                     if worn and not gold and height >= 4:
-                        if x == crack % width and y % 14 < 9:
+                        if x == crack and y % 19 < 10:
                             tone = damage.choice([-1, 0, 1])
-                        elif damage.random() < .09:
+                        elif damage.random() < .025:
                             tone -= 2
                     skin.putpixel(pos, rgb((GOLD if gold else STONE)[max(0, min(6, tone))]))
                     if lit:
-                        glow.putpixel(pos, rgb("fffac2" if (x+y) % 4 else "ffcb42"))
+                        glow.putpixel(pos, rgb("ffda50" if kind != "face" else "fffbc0"))
+    wing = aureole()
+    mirror = wing.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+    for layer in (skin, glow):
+        layer.paste(mirror, (1, 165))
+        layer.paste(wing, (56, 165))
+        layer.paste(wing, (111, 165))
+        layer.paste(mirror, (166, 165))
     return skin, glow
 
 
