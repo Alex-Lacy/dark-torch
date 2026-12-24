@@ -166,3 +166,14 @@ find:BreakBlockEvent
 grep:net/minecraft/client/gui/Gui:Chat|chat
 grep:net/minecraft/client/player/LocalPlayer:Message|message
 grep:net/neoforged/neoforge/event/level/block/BreakBlockEvent:public|extends
+net/minecraft/client/sounds/MusicManager
+mfull:net/minecraft/client/sounds/MusicManager:tick
+mfull:net/minecraft/client/sounds/MusicManager:fadePlaying
+mfull:net/minecraft/client/sounds/MusicManager:startPlaying
+net/minecraft/client/sounds/MusicInfo
+net/neoforged/neoforge/client/event/SelectMusicEvent
+mfull:net/minecraft/client/Minecraft:getSituationalMusic
+net/minecraft/sounds/Music
+net/minecraft/client/sounds/MusicManager$MusicFrequency
+grep:net/minecraft/client/sounds/SoundManager:public
+grep:net/minecraft/client/resources/sounds/AbstractTickableSoundInstance:.*
