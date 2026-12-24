@@ -23,7 +23,7 @@ public final class WingBar {
         event.registerAbove(VanillaGuiLayers.HOTBAR, DarkTorchMod.id("wing_gauge"), (g, delta) -> {
             Minecraft mc = Minecraft.getInstance();
             LocalPlayer p = mc.player;
-            if (p == null || p.isCreative() || p.isSpectator() || mc.options.hideGui) return;
+            if (p == null || p.isCreative() || p.isSpectator()) return;
             if (!Worn.has(p, Endgame.DIVINE_WINGS.get(), EquipmentSlot.CHEST)) return;
             float left = WingGauge.CLIENT.get(p.getId());
             if (left >= 1f && !p.getAbilities().flying) return;

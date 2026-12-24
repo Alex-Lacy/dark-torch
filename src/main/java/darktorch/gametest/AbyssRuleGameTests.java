@@ -99,11 +99,15 @@ final class AbyssRuleGameTests {
             AbyssRules.ascended(p, AbyssMap.GEVURAH);
             check(helper, p.getHealth() == 18f, "climbing out of Gevurah should cost a heart through absorption, health " + p.getHealth());
             check(helper, p.hasEffect(MobEffects.NAUSEA) && p.hasEffect(MobEffects.WEAKNESS) && p.hasEffect(MobEffects.SLOWNESS), "leaving Gevurah should bring nausea, weakness and slowness");
-            check(helper, p.getEffect(MobEffects.WEAKNESS).getCures().isEmpty(), "milk shouldn't cure the ascent curse");
             p.removeAllEffects();
+            AbyssRules.keepCurse(p);
+            check(helper, p.hasEffect(MobEffects.WEAKNESS) && p.hasEffect(MobEffects.NAUSEA), "milk shouldn't cure the ascent curse for long");
+            p.removeAllEffects();
+            p.getPersistentData().remove("darktorch_ascent_curse");
             AbyssRules.ascended(p, AbyssMap.BINAH);
             check(helper, p.getHealth() == 16f && p.hasEffect(MobEffects.NAUSEA) && !p.hasEffect(MobEffects.WEAKNESS), "leaving Binah should cost a heart and a lighter curse");
             p.removeAllEffects();
+            p.getPersistentData().remove("darktorch_ascent_curse");
             AbyssRules.ascended(p, AbyssMap.DAAT);
             check(helper, p.getHealth() == 14f && !p.hasEffect(MobEffects.NAUSEA), "leaving Da'at should cost a heart only, for now");
             // It never kills.

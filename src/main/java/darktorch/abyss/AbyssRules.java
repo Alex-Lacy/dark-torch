@@ -46,6 +46,7 @@ public final class AbyssRules {
             if (p.isSpectator() || !p.isAlive()) continue;
             int slab = slab(p);
             if (level.getGameTime() % 20 == 0 && slab < FLOOR.length) reached(p, FLOOR[slab]);
+            if (level.getGameTime() % 10 == 0) keepCurse(p);
             if (slab == AbyssMap.KETER) ring(level, map, p);
             else if (slab == AbyssMap.CHOKMAH) {
                 if (!p.isCreative()) seeds(level, p);
@@ -226,7 +227,7 @@ public final class AbyssRules {
      * What climbing out of a floor costs (abyss-dimension-design.md, "The ascent curse" and "Every ascent also
      * costs a heart", AL 2026-12-21). Every veil crossed upward takes a heart, through armour, absorption,
      * resistance and totems, but never kills: it leaves half a heart at worst. Then the curse of the floor left,
-     * worse the deeper it is, which milk can't cure. Da'at's own curse isn't designed yet, so it costs the heart only.
+     * worse the deeper it is, which milk can't cure (keepCurse puts it back). Da'at's own curse isn't designed yet, so it costs the heart only.
      */
     public static void ascended(ServerPlayer p, int from) {
         if (from <= AbyssMap.KETER || p.isCreative() || p.isSpectator()) return;
@@ -244,10 +245,30 @@ public final class AbyssRules {
         }
     }
 
+    /** The curse's effects, kept by the time each wears off, so that drinking milk only lifts them for a moment. */
+    private static final List<net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect>> CURSES = List.of(MobEffects.NAUSEA, MobEffects.HUNGER, MobEffects.WEAKNESS, MobEffects.SLOWNESS);
+    private static final String CURSED = "darktorch_ascent_curse";
+
     private static void curse(ServerPlayer p, net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect, int ticks) {
-        MobEffectInstance curse = new MobEffectInstance(effect, ticks);
-        curse.getCures().clear();   // milk doesn't lift it
-        p.addEffect(curse);
+        p.addEffect(new MobEffectInstance(effect, ticks));
+        CompoundTag until = p.getPersistentData().getCompoundOrEmpty(CURSED);
+        until.putLong(String.valueOf(CURSES.indexOf(effect)), p.level().getGameTime() + ticks);
+        p.getPersistentData().put(CURSED, until);
+    }
+
+    /** Puts back any of the ascent curse that was cured (milk) before its time was up. */
+    public static void keepCurse(ServerPlayer p) {
+        CompoundTag until = p.getPersistentData().getCompoundOrEmpty(CURSED);
+        if (until.isEmpty()) return;
+        long now = p.level().getGameTime();
+        boolean left = false;
+        for (int i = 0; i < CURSES.size(); i++) {
+            long end = until.getLongOr(String.valueOf(i), 0L);
+            if (end <= now) continue;
+            left = true;
+            if (!p.hasEffect(CURSES.get(i))) p.addEffect(new MobEffectInstance(CURSES.get(i), (int) (end - now)));
+        }
+        if (!left) p.getPersistentData().remove(CURSED);
     }
 
     static void turnedBack(Entity e) {
