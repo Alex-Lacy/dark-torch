@@ -41,6 +41,14 @@ def flat(name, texture, parent='minecraft:item/generated'):
     item(name, ITEM + name)
 
 
+def spawn_egg(mob, otherwise):
+    """A spawn egg: its own picture from draw_spawn_eggs.py if it has one, or the vanilla one it stands in for."""
+    if (RES / f'assets/darktorch/textures/item/{mob}_spawn_egg.png').exists():
+        flat(mob + '_spawn_egg', f'{NS}item/{mob}_spawn_egg')
+    else:
+        item(mob + '_spawn_egg', otherwise)
+
+
 def title(block):
     small = {'of', 'the'}
     return ' '.join(w if w in small else w.capitalize() for w in block.split('_'))
@@ -512,7 +520,7 @@ names['block.darktorch.mourner'] = 'Mourner'
 for mob, base in (('shrouded_zombie', 'zombie'), ('shrouded_drowned', 'drowned'), ('shrouded_skeleton', 'skeleton'), ('shroud', 'phantom')):
     names[f'entity.darktorch.{mob}'] = title(mob)
     names[f'item.darktorch.{mob}_spawn_egg'] = title(mob) + ' Spawn Egg'
-    item(mob + '_spawn_egg', f'minecraft:item/{base}_spawn_egg')
+    spawn_egg(mob, f'minecraft:item/{base}_spawn_egg')
     write(D / f'loot_table/entities/{mob}.json', {'type': 'minecraft:entity', 'random_sequence': f'{NS}entities/{mob}', 'pools': [
         {'rolls': 1, 'entries': [{'type': 'minecraft:loot_table', 'value': f'minecraft:entities/{base}'}]},
         {'rolls': 1, 'condition': {'type': 'minecraft:all_of', 'terms': [{'type': 'minecraft:killed_by_player'}, CHANCE(0.02)]}, 'entries': [{'type': 'minecraft:item', 'name': NS + 'mourners_veil'}]}]})
@@ -596,7 +604,7 @@ SHARD = lambda c, lo, hi: {'rolls': 1, 'condition': c, 'entries': [{'type': 'min
 for mob, base in (('rain_zombie', 'zombie'), ('rain_skeleton', 'skeleton'), ('rain_stray', 'stray'), ('rain_spider', 'spider'), ('rain_creeper', 'creeper'), ('chashmal', 'blaze'), ('sister_of_mercy', 'witch')):
     names[f'entity.darktorch.{mob}'] = title(mob)
     names[f'item.darktorch.{mob}_spawn_egg'] = title(mob) + ' Spawn Egg'
-    item(mob + '_spawn_egg', f'minecraft:item/{base}_spawn_egg')
+    spawn_egg(mob, f'minecraft:item/{base}_spawn_egg')
     if mob == 'chashmal':
         pools = [SHARD({'type': 'minecraft:killed_by_player'}, 1, 3)]
     elif mob == 'sister_of_mercy':
@@ -727,10 +735,10 @@ names |= {'biome.darktorch.gevurah': 'Gevurah, the Furnace', 'relic.darktorch.fl
           'message.darktorch.blood.look': 'Place your hand on the spike.', 'message.darktorch.blood.too_little': 'You have too little left to give.', 'message.darktorch.gevurah.boils': 'The water has boiled away.',
           'message.darktorch.gevurah.golachab': 'That one is getting up again.',
           'advancement.darktorch.furnace': 'The Furnace', 'advancement.darktorch.furnace.description': 'Reach the floor where wounds stay open'}
-for mob, base in (('war_husk', 'husk'), ('war_creeper', 'creeper'), ('wither_archer', 'wither_skeleton')):
+for mob, base in (('war_husk', 'husk'), ('ploughman', 'husk'), ('war_creeper', 'creeper'), ('wither_archer', 'wither_skeleton')):
     names[f'entity.darktorch.{mob}'] = title(mob)
     names[f'item.darktorch.{mob}_spawn_egg'] = title(mob) + ' Spawn Egg'
-    item(mob + '_spawn_egg', f'minecraft:item/{base}_spawn_egg')
+    spawn_egg(mob, f'minecraft:item/{base}_spawn_egg')
     write(D / f'loot_table/entities/{mob}.json', {'type': 'minecraft:entity', 'random_sequence': f'{NS}entities/{mob}', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:loot_table', 'value': f'minecraft:entities/{base}'}]}]})
 
 # Gevurah's traps and its pillory row. Textures: draw_gevurah_traps.py.
@@ -956,7 +964,7 @@ for where, ids in tags.items():
 for mob, base in (('grey_zombie', 'zombie'), ('grey_skeleton', 'skeleton'), ('grey_spider', 'spider'), ('grey_creeper', 'creeper'), ('lesser_ophan', 'blaze')):
     names[f'entity.darktorch.{mob}'] = title(mob)
     names[f'item.darktorch.{mob}_spawn_egg'] = title(mob) + ' Spawn Egg'
-    item(mob + '_spawn_egg', f'minecraft:item/{base}_spawn_egg')
+    spawn_egg(mob, f'minecraft:item/{base}_spawn_egg')
     if mob != 'lesser_ophan':
         write(D / f'loot_table/entities/{mob}.json', {'type': 'minecraft:entity', 'random_sequence': f'{NS}entities/{mob}', 'pools': [
             {'rolls': 1, 'entries': [{'type': 'minecraft:loot_table', 'value': f'minecraft:entities/{base}'}]},
@@ -1116,7 +1124,7 @@ chest('gevurah_camp_barrel', pool((1, 3), loot(NS + 'emberwood_planks', 4, 4, 12
 for mob, base, drop in (('dioscurus', 'iron_golem', 'gold_ingot'), ('hunter', 'stray', 'arrow'), ('hound', 'wolf', 'bone'), ('shield_bearer', 'iron_golem', 'gold_nugget'), ('spear_bearer', 'skeleton', 'gold_nugget'), ('putto', 'vex', 'gold_nugget'), ('hierophant', 'evoker', 'candle'), ('acolyte', 'skeleton', 'arrow')):
     names[f'entity.darktorch.{mob}'] = title(mob)
     names[f'item.darktorch.{mob}_spawn_egg'] = title(mob) + ' Spawn Egg'
-    item(mob + '_spawn_egg', f'minecraft:item/{base}_spawn_egg')
+    spawn_egg(mob, f'minecraft:item/{base}_spawn_egg')
     write(D / f'loot_table/entities/{mob}.json', {'type': 'minecraft:entity', 'random_sequence': f'{NS}entities/{mob}', 'pools': [pool(1, loot('minecraft:' + drop, 3, 1, 3), {**NOTHING, 'weight': 2}), pool(1, loot('minecraft:gold_nugget', 1, 1, 4), {**NOTHING, 'weight': 1})]})
 # Tiferet's: gold, light to carry, and books. A living city's houses have torches and lanterns in them.
 LIGHTS = [loot('minecraft:torch', 6, 4, 12), loot('minecraft:lantern', 4, 1, 3), loot('minecraft:candle', 3, 1, 4)]

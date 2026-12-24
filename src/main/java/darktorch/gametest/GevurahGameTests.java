@@ -47,6 +47,8 @@ final class GevurahGameTests {
         add(event, env, "maiden_shuts_and_lets_go", GevurahGameTests::maiden);
         add(event, env, "crucible_pours_once", GevurahGameTests::crucible);
         add(event, env, "ash_ram_butts_once", GevurahGameTests::ram);
+        add(event, env, "ploughman_warns_first", GevurahGameTests::ploughman);
+        add(event, env, "sister_pours_before_it_heals", GevurahGameTests::sister);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -165,6 +167,44 @@ final class GevurahGameTests {
         helper.runAfterDelay(25, () -> {
             helper.assertEntityNotPresent(EntityTypes.ITEM);
             helper.succeed();
+        });
+    }
+
+    /** Its blades take a moment to come round, and it lies still while it's getting up. */
+    private static void ploughman(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var at = net.minecraft.world.phys.Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1, 1, 1)));
+        var m = (darktorch.abyss.mob.GevurahMobs.Ploughman) Gevurah.rise(level, GevurahMobs.PLOUGHMAN.get(), at, 0);
+        check(helper, m.act() == darktorch.abyss.mob.GevurahMobs.Ploughman.Act.RISE, "it was on its feet at once");
+        // Players in other tests are far enough off for it to vanish.
+        m.setPersistenceRequired();
+        m.goalSelector.removeAllGoals(g -> true);
+        m.targetSelector.removeAllGoals(g -> true);
+        var pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, 1, 1, 1);
+        check(helper, !m.doHurtTarget(level, pig) && m.act() == darktorch.abyss.mob.GevurahMobs.Ploughman.Act.RISE, "it struck lying down");
+        helper.runAfterDelay(60, () -> {
+            check(helper, m.act() == darktorch.abyss.mob.GevurahMobs.Ploughman.Act.NONE, "it never finished getting up");
+            m.doHurtTarget(level, pig);
+            check(helper, pig.getHealth() == pig.getMaxHealth(), "the blow landed before the blades came round");
+        });
+        helper.runAfterDelay(75, () -> {
+            check(helper, pig.getHealth() < pig.getMaxHealth(), "the blow never landed");
+            helper.succeed();
+        });
+    }
+
+    /** What she pours heals when it leaves her hands, not when she thinks of it. */
+    private static void sister(GameTestHelper helper) {
+        var she = helper.spawn(darktorch.abyss.mob.ChesedMobs.SISTER.get(), 1, 1, 1);
+        var pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, 1, 1, 1);
+        pig.setHealth(2);
+        boolean[] began = {false};
+        helper.onEachTick(() -> {
+            if (!began[0] && she.act() == darktorch.abyss.mob.SisterOfMercy.Act.MINISTER) {
+                began[0] = true;
+                check(helper, pig.getHealth() == 2, "it was healed before she poured");
+            }
+            if (began[0] && pig.getHealth() > 2) helper.succeed();
         });
     }
 
