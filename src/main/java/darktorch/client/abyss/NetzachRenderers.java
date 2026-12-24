@@ -28,7 +28,6 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.MovingBlockRenderState;
 import net.minecraft.client.renderer.entity.ArmorModelSet;
-import net.minecraft.client.renderer.entity.BoggedRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
@@ -39,7 +38,6 @@ import net.minecraft.client.renderer.entity.SpiderRenderer;
 import net.minecraft.client.renderer.entity.ZombieRenderer;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
-import net.minecraft.client.renderer.entity.state.BoggedRenderState;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.entity.state.ParrotRenderState;
@@ -68,22 +66,23 @@ public final class NetzachRenderers {
     private NetzachRenderers() {}
 
     private static final ModelLayerLocation SERPENT = new ModelLayerLocation(DarkTorchMod.id("fiery_serpent"), "main"), QUEEN = new ModelLayerLocation(DarkTorchMod.id("garden_queen"), "main");
-    private static final ContextKey<Wound> WOUND = new ContextKey<>(DarkTorchMod.id("bramble"));
+    static final ContextKey<Wound> WOUND = new ContextKey<>(DarkTorchMod.id("bramble"));
 
     /** How far down a body is, 1 lying and 0 up; how much bramble is on it; and whether there are birds in it. */
-    private record Wound(float down, float grown, boolean ridden, float tall, float wide) {}
+    record Wound(float down, float grown, boolean ridden, float tall, float wide) {}
 
     @SubscribeEvent
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(SERPENT, SerpentModel::create);
         event.registerLayerDefinition(QUEEN, QueenModel::create);
+        GardenDead.layers(event);
     }
 
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(NetzachMobs.HUSK.get(), c -> new Walker(c, "bramble_husk", 1.06f));
-        event.registerEntityRenderer(NetzachMobs.HOLLOW.get(), c -> new Walker(c, "hollow", 0.96f));
-        event.registerEntityRenderer(NetzachMobs.BLOSSOM.get(), Blossom::new);
+        event.registerEntityRenderer(NetzachMobs.HOLLOW.get(), GardenDead.Hollow::new);
+        event.registerEntityRenderer(NetzachMobs.BLOSSOM.get(), GardenDead.BlossomSkull::new);
         event.registerEntityRenderer(NetzachMobs.WEAVER.get(), Spinner::new);
         event.registerEntityRenderer(NetzachMobs.SERPENT.get(), Snake::new);
         event.registerEntityRenderer(NetzachMobs.MIMIC.get(), Hedge::new);
@@ -94,7 +93,7 @@ public final class NetzachRenderers {
         event.registerEntityRenderer(NetzachMobs.SWARM.get(), NoopRenderer::new);
     }
 
-    private static Identifier skin(String name) {
+    static Identifier skin(String name) {
         return DarkTorchMod.id("textures/entity/netzach/" + name + ".png");
     }
 
@@ -136,7 +135,10 @@ public final class NetzachRenderers {
         pose.rotate(Axis.YP.rotationDegrees(180 - s.bodyRot));
         int light = s.lightCoords;
         float tall = s.entityType.getHeight() * s.scale, r = w.wide * 0.5f + 0.12f;
-        if (w.down > 0.4f) {
+        // What stands like a person has real briars on it (GardenDead.Overgrown).
+        if (GardenDead.wears(event.getRenderer().getModel(), s)) {
+            // Nothing more.
+        } else if (w.down > 0.4f) {
             // Lying down, it creeps over from the edges.
             boolean fell = tall > 1.2f;
             float along = Math.max(tall, w.wide), reach = 0.35f + w.grown * 0.75f;
@@ -211,17 +213,6 @@ public final class NetzachRenderers {
         @Override
         public Identifier getTextureLocation(ZombieRenderState state) {
             return state.isBaby ? skin("zombie_baby") : skin;
-        }
-    }
-
-    private static final class Blossom extends BoggedRenderer {
-        Blossom(EntityRendererProvider.Context context) {
-            super(context);
-        }
-
-        @Override
-        public Identifier getTextureLocation(BoggedRenderState state) {
-            return skin("blossom_skull");
         }
     }
 

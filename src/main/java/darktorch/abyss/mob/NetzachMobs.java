@@ -17,11 +17,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
@@ -38,6 +40,8 @@ import net.minecraft.world.entity.monster.skeleton.Bogged;
 import net.minecraft.world.entity.monster.spider.Spider;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
@@ -56,7 +60,7 @@ public final class NetzachMobs {
     private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, DarkTorchMod.MODID);
 
     public static final DeferredHolder<EntityType<?>, EntityType<BrambleHusk>> HUSK = monster("bramble_husk", BrambleHusk::new, 0.6f, 1.95f, 1.74f);
-    public static final DeferredHolder<EntityType<?>, EntityType<Bogged>> BLOSSOM = monster("blossom_skull", Bogged::new, 0.6f, 1.99f, 1.74f);
+    public static final DeferredHolder<EntityType<?>, EntityType<BlossomSkull>> BLOSSOM = monster("blossom_skull", BlossomSkull::new, 0.6f, 1.99f, 1.74f);
     public static final DeferredHolder<EntityType<?>, EntityType<Hollow>> HOLLOW = monster("hollow", Hollow::new, 0.6f, 1.95f, 1.74f);
     public static final DeferredHolder<EntityType<?>, EntityType<Weaver>> WEAVER = monster("canopy_weaver", Weaver::new, 1.5f, 1, 0.7f);
     public static final DeferredHolder<EntityType<?>, EntityType<Serpent>> SERPENT = monster("fiery_serpent", Serpent::new, 0.7f, 0.4f, 0.3f);
@@ -167,6 +171,23 @@ public final class NetzachMobs {
         @Override
         public float getVoicePitch() {
             return 1.5f;
+        }
+
+        /** No armor would stay on it. */
+        @Override
+        protected void populateDefaultEquipmentSlots(RandomSource random, DifficultyInstance difficulty) {}
+    }
+
+    /** An archer with dead roses in its skull. */
+    public static class BlossomSkull extends Bogged {
+        public BlossomSkull(EntityType<? extends Bogged> type, Level level) {
+            super(type, level);
+        }
+
+        /** A bow, and nothing on it that would hide the roses. */
+        @Override
+        protected void populateDefaultEquipmentSlots(RandomSource random, DifficultyInstance difficulty) {
+            setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
         }
     }
 

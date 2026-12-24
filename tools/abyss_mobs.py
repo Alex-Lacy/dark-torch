@@ -32,10 +32,9 @@ BURNT = {'war_husk': 'zombie/husk', 'war_husk_baby': 'zombie/husk_baby', 'war_cr
 ASHEN = [(17, 15, 15), (34, 31, 30), (56, 52, 50), (80, 75, 72), (112, 105, 100)]
 # Netzach's: dry wood and moss, with the green gone out of it.
 WOODEN = [(30, 32, 22), (54, 57, 38), (84, 86, 58), (118, 118, 84), (160, 158, 118)]
-PETAL = [(48, 40, 38), (92, 80, 72), (142, 128, 112), (190, 176, 154), (228, 214, 194)]
 PALE = [(40, 48, 38), (74, 86, 66), (112, 126, 98), (154, 166, 132), (200, 208, 174)]
 FEATHERS = [(8, 8, 12), (16, 17, 24), (27, 29, 40), (42, 46, 62), (74, 82, 104)]
-GARDEN = {'bramble_husk': ('zombie/husk', WOODEN), 'zombie_baby': ('zombie/zombie_baby', WOODEN), 'hollow': ('zombie/zombie', PALE), 'blossom_skull': ('skeleton/bogged', PETAL), 'canopy_weaver': ('spider/spider', PALE), 'raven': ('parrot/parrot_grey', FEATHERS)}
+GARDEN = {'bramble_husk': ('zombie/husk', WOODEN), 'zombie_baby': ('zombie/zombie_baby', WOODEN), 'canopy_weaver': ('spider/spider', PALE), 'raven': ('parrot/parrot_grey', FEATHERS)}
 BRAND = ('#..#..#.', '.#.##.#.', '..####..', '...##...', '..#..#..', '...##...')
 
 
@@ -116,8 +115,6 @@ def build(b, src):
         r = random.Random(zlib.crc32(name.encode()))
         if name == 'bramble_husk':
             skin = overgrown(skin, r)
-        if name == 'hollow':
-            skin = eaten(skin, r)
         b.write(f'assets/{NS}/textures/entity/netzach/{name}.png', png(skin))
         if name == 'raven':
             # The ones that get into the dead: their eyes have a light in them.
@@ -137,18 +134,4 @@ def overgrown(skin, r):
                 if r.random() < 0.22 and x + 1 < skin.width and skin.getpixel((x + 1, y))[3] > 200:
                     out.putpixel((x + 1, y), r.choice([(92, 104, 48, 255), (118, 122, 60, 255), (140, 60, 52, 255)]))
             x, y = x + r.choice((-1, 0, 0, 1)), y - 1
-    return out
-
-
-def eaten(skin, r):
-    """Holes right through it, dark at the edges, but for the face."""
-    out = skin.copy()
-    for _ in range(40):
-        cx, cy, wide = r.randrange(skin.width), r.randrange(16, skin.height), r.choice((1, 1.6, 2.2))
-        for y in range(skin.height):
-            for x in range(skin.width):
-                d = math.hypot(x - cx, y - cy)
-                if y < 16 or d > wide + 1 or skin.getpixel((x, y))[3] < 200:
-                    continue
-                out.putpixel((x, y), (0, 0, 0, 0) if d <= wide else (34, 40, 30, 255) if out.getpixel((x, y))[3] else (0, 0, 0, 0))
     return out
