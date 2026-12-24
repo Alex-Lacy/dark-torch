@@ -52,6 +52,17 @@ public final class NehushtanBlock extends BaseEntityBlock {
         return SHAPE;
     }
 
+    /** Stood up: counted at once, not only when its chunk next loads. */
+    @Override
+    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
+        super.onPlace(state, level, pos, old, moved);
+        stand(level, pos);
+    }
+
+    static void stand(Level level, BlockPos pos) {
+        if (!level.isClientSide()) STANDING.computeIfAbsent(level, l -> ConcurrentHashMap.newKeySet()).add(pos.immutable());
+    }
+
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new Pole(pos, state);
@@ -97,7 +108,7 @@ public final class NehushtanBlock extends BaseEntityBlock {
         @Override
         public void onLoad() {
             super.onLoad();
-            if (level != null && !level.isClientSide()) STANDING.computeIfAbsent(level, l -> ConcurrentHashMap.newKeySet()).add(worldPosition.immutable());
+            if (level != null) stand(level, worldPosition);
         }
 
         @Override
