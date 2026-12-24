@@ -95,6 +95,7 @@ public final class Endgame {
 
     public static void register(IEventBus modBus, IEventBus gameBus) {
         modBus.addListener(Endgame::attributes);
+        modBus.addListener(WingGauge::payloads);
         EndgameEvents.register(gameBus);
         AbaddonGifts.register(gameBus);
     }

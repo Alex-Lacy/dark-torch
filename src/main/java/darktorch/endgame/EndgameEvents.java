@@ -34,7 +34,6 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 public final class EndgameEvents {
     private EndgameEvents() {}
 
-    private static final String WING_FLIGHT = "darktorch_wing_flight";
 
     static void register(IEventBus gameBus) {
         // Low priority: a claim or protection mod that refuses the click gets to cancel it first.
@@ -124,7 +123,7 @@ public final class EndgameEvents {
         if (!(player.level() instanceof ServerLevel level)) return;
         boolean flame = Worn.has(player, Endgame.HALO_OF_FLAME.get(), EquipmentSlot.HEAD), abyss = Worn.has(player, Endgame.ABYSSAL_HALO.get(), EquipmentSlot.HEAD);
         boolean wings = curioWings || player.getItemBySlot(EquipmentSlot.CHEST).is(Endgame.DIVINE_WINGS.get());
-        wings(player, wings);
+        WingGauge.wings(player, wings);
         int t = player.tickCount;
         if (wings && player.getAbilities().flying && t % 3 == 0)
             level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.1, player.getZ(), 1, 0.25, 0.1, 0.25, 0.0);
@@ -173,24 +172,5 @@ public final class EndgameEvents {
         if (on && !has) glide.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(CURIO_GLIDE, 1.0,
                 net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE));
         else if (!on && has) glide.removeModifier(CURIO_GLIDE);
-    }
-
-    /** Divine Wings let you fly; taking them off takes the flight away (unless something else gave it). */
-    private static void wings(Player player, boolean wearing) {
-        var abilities = player.getAbilities();
-        boolean granted = player.getPersistentData().contains(WING_FLIGHT);
-        if (wearing && !abilities.mayfly) {
-            abilities.mayfly = true;
-            player.getPersistentData().putBoolean(WING_FLIGHT, true);
-            player.onUpdateAbilities();
-            player.level().playSound(null, player, SoundEvents.ELYTRA_FLYING, SoundSource.PLAYERS, 0.4f, 1.6f);
-        } else if (!wearing && granted) {
-            player.getPersistentData().remove(WING_FLIGHT);
-            if (!player.isCreative() && !player.isSpectator()) {
-                abilities.mayfly = false;
-                abilities.flying = false;
-                player.onUpdateAbilities();
-            }
-        }
     }
 }

@@ -130,13 +130,15 @@ public final class Daat {
     }
 
     /** Up out of Chesed: you come out of a hollow, onto the Deep. */
-    static void rise(ServerLevel level, Entity e) {
+    /** Returns whether it went up: with no trunk near, nothing happens. */
+    static boolean rise(ServerLevel level, Entity e) {
         Vec3 v = Slabs.virtual(e.position());
         AbyssMap.Trunk t = AbyssLight.map(level).trunk(AbyssMap.DAAT, DEEP_Y + 2, v.x, v.z, SEARCH);
-        if (t == null) return;
+        if (t == null) return false;
         double[] d = out(v.x - t.x(), v.z - t.z());
         double r = t.r() * 1.2 + 12;
         go(level, e, new Vec3(t.x() + d[0] * r + Slabs.realX(AbyssMap.DAAT, 0), DEEP_Y + 1.05, t.z() + d[1] * r + Slabs.realZ(AbyssMap.DAAT, 0)), (float) Math.toDegrees(Math.atan2(-d[0], d[1])));
+        return true;
     }
 
     /** The compass direction nearest a way out from a trunk: hollows open on all four. */
