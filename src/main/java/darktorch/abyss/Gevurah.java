@@ -58,7 +58,7 @@ public final class Gevurah {
             .addAttributeModifier(Attributes.MOVEMENT_SPEED, DarkTorchMod.id("held"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
             .addAttributeModifier(Attributes.JUMP_STRENGTH, DarkTorchMod.id("held"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 
-    static final class Plain extends MobEffect {
+    private static final class Plain extends MobEffect {
         Plain(MobEffectCategory category, int colour) {
             super(category, colour);
         }

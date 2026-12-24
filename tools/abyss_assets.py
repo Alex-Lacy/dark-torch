@@ -533,7 +533,7 @@ state('doubt_bush', {'variants': {'': {'model': MC + 'dead_bush'}}})
 state('doubt_lantern', {'variants': {'': {'model': MC + 'lantern_hanging'}}})
 state('doubt_chest', {'variants': {'': {'model': MC + 'chest'}}})
 names |= {f'block.darktorch.doubt_{of}': 'Doubt' for of in (*FALSE, 'log', 'bush', 'lantern', 'chest')}
-names |= {'entity.darktorch.ferryman': 'The Ferryman', 'message.darktorch.ferryman.fare': 'He holds out his hand. Two obols: one for each eye.', 'effect.darktorch.unknowing': 'Unknowing'}
+names |= {'entity.darktorch.ferryman': 'The Ferryman', 'message.darktorch.ferryman.fare': 'He holds out his hand. Two obols: one for each eye.'}
 
 # ---- Chesed ----
 

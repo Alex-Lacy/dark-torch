@@ -63,7 +63,6 @@ public final class Abyss {
         darktorch.abyss.mob.ChesedBeasts.register(modBus);
         ChesedOil.TYPES.register(modBus);
         darktorch.abyss.mob.TiferetMobs.register(modBus);
-        Daat.EFFECTS.register(modBus);
         Gevurah.EFFECTS.register(modBus);
         ChesedStorms.EFFECTS.register(modBus);
         AbyssBlocks.register(modBus);

@@ -24,7 +24,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.EntityMountEvent;
 
-/** He stands in his boat at the end of a pier and says nothing. Two obols, one for each eye, and he takes you across, either way. */
+/** He stands in his boat at the end of a pier and says nothing. Two obols, one for each eye, and he takes you across. The way back is free. */
 public class Ferryman extends Mob {
     public enum State { WAIT, FARE, CAST_OFF, ROW }
 
@@ -153,7 +153,7 @@ public class Ferryman extends Mob {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (level().isClientSide()) return InteractionResult.SUCCESS;
         if (player.isPassenger() || state() == State.ROW || getPassengers().size() >= SEATS) return InteractionResult.CONSUME;
-        boolean free = player.hasInfiniteMaterials() || level().dimension() != darktorch.abyss.Abyss.LEVEL;
+        boolean free = player.hasInfiniteMaterials() || level().dimension() != darktorch.abyss.Abyss.LEVEL || Slabs.slabAt((long) Math.floor(getX()), (long) Math.floor(getZ())) != AbyssMap.BINAH;
         if (!free) {
             ItemStack held = player.getMainHandItem();
             if (!held.is(AbyssBlocks.OBOL.get()) || held.getCount() < FARE) {
