@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "#  ",
+  "## ",
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:gilded_tiles"
+ },
+ "result": {
+  "id": "darktorch:gilded_tile_stairs",
+  "count": 4
+ }
+}

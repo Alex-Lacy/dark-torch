@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:item/generated",
+ "textures": {
+  "layer0": "darktorch:item/lesser_ophan_spawn_egg"
+ }
+}

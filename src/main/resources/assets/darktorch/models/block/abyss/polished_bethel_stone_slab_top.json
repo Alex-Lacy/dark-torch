@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/slab_top",
+ "textures": {
+  "bottom": "darktorch:block/abyss/polished_bethel_stone",
+  "top": "darktorch:block/abyss/polished_bethel_stone",
+  "side": "darktorch:block/abyss/polished_bethel_stone"
+ }
+}

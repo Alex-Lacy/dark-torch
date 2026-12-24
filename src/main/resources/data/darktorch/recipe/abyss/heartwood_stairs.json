@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "#  ",
+  "## ",
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:heartwood_planks"
+ },
+ "result": {
+  "id": "darktorch:heartwood_stairs",
+  "count": 4
+ }
+}

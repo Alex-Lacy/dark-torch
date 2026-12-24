@@ -126,8 +126,11 @@ public final class EndgameEvents {
         WingGauge.wings(player, wings);
         if (player instanceof net.minecraft.server.level.ServerPlayer sp) HeatGauge.tick(sp, flame);
         int t = player.tickCount;
-        if (wings && player.getAbilities().flying && t % 3 == 0)
-            level.sendParticles(ParticleTypes.END_ROD, player.getX(), player.getY() + 1.1, player.getZ(), 1, 0.25, 0.1, 0.25, 0.0);
+        if (wings && player.getAbilities().flying && t % 3 == 0) {
+            // Behind the back, where the wings are, and out of the wearer's own view.
+            double yaw = Math.toRadians(player.getYRot());
+            level.sendParticles(ParticleTypes.END_ROD, player.getX() + Math.sin(yaw), player.getY() + 1.1, player.getZ() - Math.cos(yaw), 1, 0.25, 0.1, 0.25, 0.0);
+        }
         if (t % 10 != 0) return;
         if (t % 20 == 0 && player.getOffhandItem().is(Endgame.EYE_OF_THE_OPHANIM.get())) {
             // The Eye of the Ophanim sees every monster nearby, through walls and darkness.

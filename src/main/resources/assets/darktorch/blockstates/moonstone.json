@@ -1,0 +1,34 @@
+{
+ "variants": {
+  "dew=false": {
+   "type": "darktorch:moon",
+   "solid": {
+    "model": "darktorch:block/abyss/moonstone"
+   },
+   "going": {
+    "model": "darktorch:block/abyss/moonstone_going"
+   },
+   "coming": {
+    "model": "darktorch:block/abyss/moonstone_coming"
+   },
+   "gone": {
+    "model": "darktorch:block/abyss/moonstone_gone"
+   }
+  },
+  "dew=true": {
+   "type": "darktorch:moon",
+   "solid": {
+    "model": "darktorch:block/abyss/moonstone_dew"
+   },
+   "going": {
+    "model": "darktorch:block/abyss/moonstone_going"
+   },
+   "coming": {
+    "model": "darktorch:block/abyss/moonstone_coming"
+   },
+   "gone": {
+    "model": "darktorch:block/abyss/moonstone_gone"
+   }
+  }
+ }
+}

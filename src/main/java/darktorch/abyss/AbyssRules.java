@@ -62,6 +62,7 @@ public final class AbyssRules {
             }
             if (slab == AbyssMap.GEVURAH) {
                 Gevurah.around(level, map, p);
+                darktorch.abyss.mob.GevurahBeasts.tick(level, map, p);
                 AbyssSpawner.tick(level, map, p);
             } else Gevurah.left(p);
             if (slab != AbyssMap.CHESED) ChesedStorms.leftChesed(p);

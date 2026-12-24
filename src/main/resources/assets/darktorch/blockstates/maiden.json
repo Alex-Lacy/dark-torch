@@ -1,0 +1,11 @@
+{
+ "variants": {
+  "axis=z": {
+   "model": "darktorch:block/abyss/maiden"
+  },
+  "axis=x": {
+   "model": "darktorch:block/abyss/maiden_x",
+   "y": 90
+  }
+ }
+}

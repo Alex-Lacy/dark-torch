@@ -1,0 +1,20 @@
+{
+ "type": "minecraft:entity",
+ "random_sequence": "darktorch:entities/pale_enderman",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:ender_pearl",
+     "weight": 2
+    },
+    {
+     "type": "minecraft:empty",
+     "weight": 1
+    }
+   ]
+  }
+ ]
+}

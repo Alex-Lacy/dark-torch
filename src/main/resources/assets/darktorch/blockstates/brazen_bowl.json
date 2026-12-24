@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "lit=false": {
+   "model": "darktorch:block/abyss/brazen_bowl"
+  },
+  "lit=true": {
+   "model": "darktorch:block/abyss/brazen_bowl_lit"
+  }
+ }
+}

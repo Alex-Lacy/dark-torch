@@ -6,6 +6,9 @@ import darktorch.abyss.AbyssMap;
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -23,6 +26,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.monster.Creeper;
@@ -36,6 +40,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
@@ -50,11 +55,12 @@ public final class GevurahMobs {
     private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, DarkTorchMod.MODID);
 
     public static final DeferredHolder<EntityType<?>, EntityType<WarHusk>> HUSK = type("war_husk", WarHusk::new, 0.6f, 1.95f, 1.74f, false);
+    public static final DeferredHolder<EntityType<?>, EntityType<Gremlin>> GREMLIN = type("gremlin", Gremlin::new, 0.7f, 1.8f, 1.35f, false);
     public static final DeferredHolder<EntityType<?>, EntityType<WarCreeper>> CREEPER = type("war_creeper", WarCreeper::new, 0.6f, 1.7f, 1.445f, false);
     public static final DeferredHolder<EntityType<?>, EntityType<WitherArcher>> ARCHER = type("wither_archer", WitherArcher::new, 0.84f, 2.88f, 2.52f, true);
 
     static {
-        for (var type : java.util.List.of(HUSK, CREEPER, ARCHER))
+        for (var type : java.util.List.of(HUSK, GREMLIN, CREEPER, ARCHER))
             AbyssBlocks.addToTab(AbyssBlocks.ITEMS.registerItem(type.getId().getPath() + "_spawn_egg", SpawnEggItem::new, p -> p.spawnEgg(type.get())));
     }
 
@@ -72,6 +78,7 @@ public final class GevurahMobs {
 
     private static void attributes(EntityAttributeCreationEvent event) {
         event.put(HUSK.get(), Zombie.createAttributes().add(Attributes.MAX_HEALTH, 42).add(Attributes.ATTACK_DAMAGE, 7).add(Attributes.ARMOR, 6).add(Attributes.MOVEMENT_SPEED, 0.27).add(Attributes.FOLLOW_RANGE, 32).build());
+        event.put(GREMLIN.get(), Zombie.createAttributes().add(Attributes.MAX_HEALTH, 42).add(Attributes.ATTACK_DAMAGE, 7).add(Attributes.ARMOR, 6).add(Attributes.MOVEMENT_SPEED, 0.27).add(Attributes.FOLLOW_RANGE, 32).build());
         event.put(CREEPER.get(), Creeper.createAttributes().add(Attributes.MAX_HEALTH, 28).build());
         event.put(ARCHER.get(), AbstractSkeleton.createAttributes().add(Attributes.MAX_HEALTH, 40).add(Attributes.FOLLOW_RANGE, 28).build());
     }
@@ -92,7 +99,7 @@ public final class GevurahMobs {
             return level.noCollision(EntityTypes.GHAST.getSpawnAABB(up.getX() + 0.5, up.getY(), up.getZ() + 0.5).inflate(2)) && tough(EntityTypes.GHAST.spawn(level, up, EntitySpawnReason.NATURAL), 16);
         }
         if (k >= 78) return CREEPER.get().spawn(level, at, EntitySpawnReason.NATURAL) != null;
-        for (int i = 0, n = Math.min(room, 2); i < n; i++) HUSK.get().spawn(level, at, EntitySpawnReason.NATURAL);
+        for (int i = 0, n = Math.min(room, 2); i < n; i++) (r.nextBoolean() ? HUSK : GREMLIN).get().spawn(level, at, EntitySpawnReason.NATURAL);
         return true;
     }
 
@@ -114,6 +121,9 @@ public final class GevurahMobs {
             super.registerGoals();
             goalSelector.addGoal(1, new Flank(this));
         }
+
+        /** Told when it starts round somebody, 1 to its own left and -1 to its right, and 0 when it stops. */
+        void flanking(int side) {}
 
         @Override
         protected boolean isSunSensitive() {
@@ -153,6 +163,106 @@ public final class GevurahMobs {
         }
     }
 
+    /** Someone who beat a ploughshare into two swords. It fights like a husk, but crouched, and with everything it wears grown into it. */
+    public static class Gremlin extends WarHusk {
+        public enum Act { NONE, STRIKE, LEFT, RIGHT, RISE }
+
+        private static final EntityDataAccessor<Integer> ACT = SynchedEntityData.defineId(Gremlin.class, EntityDataSerializers.INT);
+        /** How long a strike and getting up take, and when in a strike the blades come round. */
+        private static final int STRIKES = 18, RISES = 49, LANDS = 8;
+
+        /** On the client, the tick that what it's doing last changed. */
+        public int changed;
+        private int left;
+        private @Nullable Entity struck;
+
+        public Gremlin(EntityType<? extends Zombie> type, Level level) {
+            super(type, level);
+        }
+
+        @Override
+        protected void defineSynchedData(SynchedEntityData.Builder builder) {
+            super.defineSynchedData(builder);
+            builder.define(ACT, 0);
+        }
+
+        @Override
+        public void onSyncedDataUpdated(EntityDataAccessor<?> data) {
+            super.onSyncedDataUpdated(data);
+            if (ACT.equals(data)) changed = tickCount;
+        }
+
+        public Act act() {
+            return Act.values()[entityData.get(ACT)];
+        }
+
+        private void act(Act act, int ticks) {
+            entityData.set(ACT, act.ordinal());
+            left = ticks;
+        }
+
+        /** Lies where it is for a moment, then gets up. */
+        public void getUp() {
+            act(Act.RISE, RISES);
+        }
+
+        @Override
+        void flanking(int side) {
+            if (side == 0) {
+                if (act() == Act.LEFT || act() == Act.RIGHT) act(Act.NONE, 0);
+            } else if (act() == Act.NONE) act(side > 0 ? Act.LEFT : Act.RIGHT, 0);
+        }
+
+        @Override
+        public void tick() {
+            super.tick();
+            if (!(level() instanceof ServerLevel level) || left <= 0) return;
+            left--;
+            if (act() == Act.STRIKE && left == STRIKES - LANDS && struck != null) {
+                if (isAlive() && struck.isAlive() && struck instanceof LivingEntity e && isWithinMeleeAttackRange(e)) super.doHurtTarget(level, struck);
+                struck = null;
+            }
+            if (left == 0) act(Act.NONE, 0);
+        }
+
+        /** Only starts the blow. It lands when the blades do, on whoever is still in reach. */
+        @Override
+        public boolean doHurtTarget(ServerLevel level, Entity target) {
+            if (act() == Act.STRIKE || act() == Act.RISE) return false;
+            struck = target;
+            act(Act.STRIKE, STRIKES);
+            return false;
+        }
+
+        @Override
+        protected boolean isImmobile() {
+            return super.isImmobile() || act() == Act.RISE;
+        }
+
+        // There are no small ones, and nothing fits over what it's wearing.
+
+        @Override
+        public boolean isBaby() {
+            return false;
+        }
+
+        @Override
+        public void setBaby(boolean baby) {}
+
+        @Override
+        public @Nullable SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason reason, @Nullable SpawnGroupData group) {
+            group = super.finalizeSpawn(level, difficulty, reason, new ZombieGroupData(false, false));
+            setCanPickUpLoot(false);
+            for (EquipmentSlot slot : EquipmentSlot.values()) setItemSlot(slot, ItemStack.EMPTY);
+            return group;
+        }
+
+        @Override
+        public float getVoicePitch() {
+            return super.getVoicePitch() * 0.8f;
+        }
+    }
+
     /** Runs for a point off to one side of whoever's facing it, half of them to the left and half to the right. */
     private static final class Flank extends Goal {
         private static final double FROM = 13, TO = 4.5;
@@ -187,11 +297,13 @@ public final class GevurahMobs {
         @Override
         public void start() {
             left = 50;
+            mob.flanking(side);
         }
 
         @Override
         public void stop() {
             rest = 30;
+            mob.flanking(0);
             mob.getNavigation().stop();
         }
 

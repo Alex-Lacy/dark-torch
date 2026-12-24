@@ -94,6 +94,7 @@ public class BloodChestBlock extends BaseEntityBlock {
     /** One press of the use key, which repeats for as long as it's held. */
     public static void press(ServerLevel level, ServerPlayer p, Chest chest) {
         if (chest.paid.contains(p.getUUID()) || p.isCreative()) {
+            CrucibleBlock.under(level, chest.getBlockPos());
             p.openMenu(chest);
             return;
         }
@@ -117,6 +118,7 @@ public class BloodChestBlock extends BaseEntityBlock {
         chest.setChanged();
         // It's a price and not a blow: armour doesn't lower it.
         p.setHealth(p.getHealth() - PRICE);
+        CrucibleBlock.under(level, pos);
         p.connection.send(new ClientboundHurtAnimationPacket(p));
         level.playSound(null, pos, SoundEvents.PLAYER_HURT_SWEET_BERRY_BUSH, SoundSource.PLAYERS, 1, 0.8f);
         level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.BLOCKS, 0.8f, 0.6f);

@@ -5,10 +5,16 @@ import darktorch.DarkTorchMod;
 import darktorch.abyss.mob.Chashmal;
 import darktorch.abyss.mob.ChesedMobs;
 import darktorch.abyss.mob.SisterOfMercy;
+import darktorch.client.SisterOfMercyAnimations;
 import darktorch.client.SisterOfMercyModel;
 import java.util.Random;
+import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.monster.creeper.CreeperModel;
+import net.minecraft.client.model.monster.skeleton.SkeletonModel;
+import net.minecraft.client.model.monster.spider.SpiderModel;
+import net.minecraft.client.model.monster.zombie.ZombieModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.CreeperRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -44,6 +50,7 @@ public final class ChesedRenderers {
     private ChesedRenderers() {}
 
     private static final ModelLayerLocation SISTER = new ModelLayerLocation(DarkTorchMod.id("sister_of_mercy"), "main");
+    private static final ModelLayerLocation ROD = part("rod"), REEDS = part("reeds"), RIME = part("rime"), BUBBLE = part("bubble"), INSULATORS = part("insulators");
     private static final ContextKey<Boolean> CHARGED = new ContextKey<>(DarkTorchMod.id("charged"));
     private static final Identifier LIGHT = Identifier.withDefaultNamespace("textures/entity/creeper/creeper_armor.png");
 
@@ -62,6 +69,11 @@ public final class ChesedRenderers {
     @SubscribeEvent
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(SISTER, SisterOfMercyModel::createBodyLayer);
+        event.registerLayerDefinition(ROD, AddedParts::rod);
+        event.registerLayerDefinition(REEDS, AddedParts::reeds);
+        event.registerLayerDefinition(RIME, AddedParts::rime);
+        event.registerLayerDefinition(BUBBLE, AddedParts::bubble);
+        event.registerLayerDefinition(INSULATORS, AddedParts::insulators);
     }
 
     @SubscribeEvent
@@ -73,6 +85,20 @@ public final class ChesedRenderers {
         event.registerEntityRenderer(ChesedMobs.CREEPER.get(), Fused::new);
         event.registerEntityRenderer(ChesedMobs.CHASHMAL.get(), Knot::new);
         event.registerEntityRenderer(ChesedMobs.SISTER.get(), Sister::new);
+        event.registerEntityRenderer(darktorch.abyss.ChesedOil.FLASK.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
+    }
+
+    private static ModelLayerLocation part(String name) {
+        return new ModelLayerLocation(DarkTorchMod.id("storm_mob"), name);
+    }
+
+    /** What each of them wears or carries. It shines when they're charged. */
+    private static <S extends LivingEntityRenderState, M extends EntityModel<S>> AddedParts<S, M> added(RenderLayerParent<S, M> parent, M model, java.util.function.Predicate<S> lit) {
+        return new AddedParts<>(parent, model, skin("storm_parts"), skin("storm_parts_glow"), lit);
+    }
+
+    private static boolean charged(LivingEntityRenderState state) {
+        return state.getRenderDataOrDefault(CHARGED, false);
     }
 
     private static Identifier skin(String name) {
@@ -86,7 +112,7 @@ public final class ChesedRenderers {
 
         @Override
         protected boolean isPowered(S state) {
-            return state.getRenderDataOrDefault(CHARGED, false);
+            return charged(state);
         }
 
         @Override
@@ -108,6 +134,7 @@ public final class ChesedRenderers {
     private static final class Walker extends ZombieRenderer {
         Walker(EntityRendererProvider.Context context) {
             super(context);
+            addLayer(added(this, new ZombieModel<>(context.bakeLayer(ROD)), ChesedRenderers::charged));
             addLayer(new Sheath<>(this));
         }
 
@@ -120,6 +147,7 @@ public final class ChesedRenderers {
     private static final class Archer extends SkeletonRenderer {
         Archer(EntityRendererProvider.Context context) {
             super(context);
+            addLayer(added(this, new SkeletonModel<>(context.bakeLayer(REEDS)), ChesedRenderers::charged));
             addLayer(new Sheath<>(this));
         }
 
@@ -132,6 +160,7 @@ public final class ChesedRenderers {
     private static final class Snowed extends StrayRenderer {
         Snowed(EntityRendererProvider.Context context) {
             super(context);
+            addLayer(added(this, new SkeletonModel<>(context.bakeLayer(RIME)), ChesedRenderers::charged));
             addLayer(new Sheath<>(this));
         }
 
@@ -144,6 +173,7 @@ public final class ChesedRenderers {
     private static final class Crawler extends SpiderRenderer<ChesedMobs.RainSpider> {
         Crawler(EntityRendererProvider.Context context) {
             super(context);
+            addLayer(added(this, new SpiderModel(context.bakeLayer(BUBBLE)), ChesedRenderers::charged));
             addLayer(new Sheath<>(this));
         }
 
@@ -157,6 +187,7 @@ public final class ChesedRenderers {
     private static final class Fused extends CreeperRenderer {
         Fused(EntityRendererProvider.Context context) {
             super(context);
+            addLayer(added(this, new CreeperModel(context.bakeLayer(INSULATORS)), s -> true));
         }
 
         @Override
@@ -168,30 +199,42 @@ public final class ChesedRenderers {
     // ---- The Sister of Mercy ----
 
     private static final class SisterState extends LivingEntityRenderState {
-        boolean kneeling;
+        SisterOfMercy.Act act = SisterOfMercy.Act.NONE;
+        float since;
     }
 
     private static final class SisterModel extends SisterOfMercyModel {
+        private final KeyframeAnimation idle, walk, minister, anoint, drink, rites;
+
         SisterModel(net.minecraft.client.model.geom.ModelPart root) {
             super(root);
+            idle = SisterOfMercyAnimations.IDLE.bake(root);
+            walk = SisterOfMercyAnimations.WALK.bake(root);
+            minister = SisterOfMercyAnimations.MINISTER.bake(root);
+            anoint = SisterOfMercyAnimations.ANOINT.bake(root);
+            drink = SisterOfMercyAnimations.DRINK.bake(root);
+            rites = SisterOfMercyAnimations.RITES.bake(root);
         }
 
         @Override
         public void setupAnim(LivingEntityRenderState state) {
             super.setupAnim(state);
-            float walk = (float) Math.sin(state.walkAnimationPos * 0.6f) * state.walkAnimationSpeed, breath = (float) Math.sin(state.ageInTicks * 0.06f);
-            var head = root().getChild("head");
-            head.yRot += state.yRot * Math.PI / 180 * 0.7f;
-            head.xRot += state.xRot * Math.PI / 180 * 0.5f + breath * 0.02f;
-            var skirt = root().getChild("skirt");
-            skirt.xRot += walk * 0.16f;
-            skirt.zRot += (float) Math.cos(state.walkAnimationPos * 0.6f) * state.walkAnimationSpeed * 0.07f;
-            root().getChild("left_arm").xRot += breath * 0.03f;
-            root().getChild("right_arm").xRot += breath * 0.03f;
-            if (state instanceof SisterState s && s.kneeling) {
-                head.xRot += 0.5f;
-                root().getChild("left_arm").xRot += 0.35f;
-                root().getChild("right_arm").xRot += 0.35f;
+            if (!(state instanceof SisterState s)) return;
+            long now = (long) (s.ageInTicks * 50), since = (long) (s.since * 50);
+            float going = Math.min(1, s.walkAnimationSpeed * 2.5f);
+            switch (s.act) {
+                case MINISTER -> minister.apply(Math.min(since, 1790), 1);
+                case ANOINT -> anoint.apply(Math.min(since, 1990), 1);
+                case DRINK -> drink.apply(Math.min(since, 1890), 1);
+                // The dead get up after two seconds, and that's when her head comes up.
+                case RITES -> rites.apply(Math.min((long) (since * 1.3f), 2600), 1);
+                case NONE -> {
+                    idle.apply(now, 1 - going);
+                    walk.apply(now, going);
+                    var head = root().getChild("head");
+                    head.yRot += state.yRot * Math.PI / 180 * 0.7f;
+                    head.xRot += state.xRot * Math.PI / 180 * 0.5f;
+                }
             }
         }
     }
@@ -216,14 +259,8 @@ public final class ChesedRenderers {
         @Override
         public void extractRenderState(SisterOfMercy e, LivingEntityRenderState state, float partial) {
             super.extractRenderState(e, state, partial);
-            ((SisterState) state).kneeling = e.kneeling();
-        }
-
-        @Override
-        protected void setupRotations(LivingEntityRenderState state, PoseStack pose, float bodyRot, float scale) {
-            super.setupRotations(state, pose, bodyRot, scale);
-            // On her knees she's lower, and the hem of her robe is on the ground.
-            if (((SisterState) state).kneeling) pose.translate(0, -0.35, 0);
+            ((SisterState) state).act = e.act();
+            ((SisterState) state).since = e.tickCount - e.changed + partial;
         }
 
         @Override

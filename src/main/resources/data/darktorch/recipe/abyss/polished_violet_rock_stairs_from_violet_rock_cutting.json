@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": "darktorch:violet_rock",
+ "result": {
+  "id": "darktorch:polished_violet_rock_stairs",
+  "count": 1
+ }
+}

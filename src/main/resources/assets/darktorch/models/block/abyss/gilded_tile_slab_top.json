@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/slab_top",
+ "textures": {
+  "bottom": "darktorch:block/abyss/gilded_tiles",
+  "top": "darktorch:block/abyss/gilded_tiles",
+  "side": "darktorch:block/abyss/gilded_tiles"
+ }
+}

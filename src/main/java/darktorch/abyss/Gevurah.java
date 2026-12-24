@@ -24,6 +24,8 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
@@ -50,6 +52,11 @@ public final class Gevurah {
     public static final DeferredHolder<MobEffect, MobEffect> OPEN_WOUNDS = EFFECTS.register("open_wounds", () -> new Plain(MobEffectCategory.HARMFUL, 0x8C1C1C));
     /** What a run of kills gives you, a level to a kill. */
     public static final DeferredHolder<MobEffect, MobEffect> WRATH = EFFECTS.register("wrath", () -> new Plain(MobEffectCategory.NEUTRAL, 0xE0451C));
+
+    /** Caught in the Maiden: no walking and no jumping until she lets go. */
+    public static final DeferredHolder<MobEffect, MobEffect> HELD = EFFECTS.register("held", () -> new Plain(MobEffectCategory.HARMFUL, 0x6A6A72)
+            .addAttributeModifier(Attributes.MOVEMENT_SPEED, DarkTorchMod.id("held"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
+            .addAttributeModifier(Attributes.JUMP_STRENGTH, DarkTorchMod.id("held"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
 
     private static final class Plain extends MobEffect {
         Plain(MobEffectCategory category, int colour) {
@@ -272,6 +279,7 @@ public final class Gevurah {
         m.finalizeSpawn(level, level.getCurrentDifficultyAt(m.blockPosition()), EntitySpawnReason.TRIGGERED, null);
         m.getPersistentData().putBoolean(BURNER, true);
         m.setCustomName(Component.translatable("entity.darktorch.golachab"));
+        if (m instanceof darktorch.abyss.mob.GevurahMobs.Gremlin p) p.getUp();
         m.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, MobEffectInstance.INFINITE_DURATION, 0, false, false));
         level.addFreshEntity(m);
         level.playSound(null, m.blockPosition(), SoundEvents.BLAZE_AMBIENT, SoundSource.HOSTILE, 1.4f, 0.5f);

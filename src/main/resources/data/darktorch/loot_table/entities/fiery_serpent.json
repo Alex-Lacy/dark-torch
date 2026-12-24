@@ -1,0 +1,33 @@
+{
+ "type": "minecraft:entity",
+ "random_sequence": "darktorch:entities/fiery_serpent",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:raw_copper",
+     "weight": 3,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 1,
+       "max": 3
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:blaze_powder",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:empty",
+     "weight": 2
+    }
+   ]
+  }
+ ]
+}

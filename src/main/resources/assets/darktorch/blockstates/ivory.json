@@ -1,0 +1,16 @@
+{
+ "variants": {
+  "axis=y": {
+   "model": "darktorch:block/abyss/ivory"
+  },
+  "axis=z": {
+   "model": "darktorch:block/abyss/ivory",
+   "x": 90
+  },
+  "axis=x": {
+   "model": "darktorch:block/abyss/ivory",
+   "x": 90,
+   "y": 90
+  }
+ }
+}

@@ -160,6 +160,13 @@ public final class AbyssBlocks {
     public static final DeferredItem<ChashmalShardItem> CHASHMAL_SHARD = ITEMS.registerItem("chashmal_shard", ChashmalShardItem::new);
     static { TAB_ORDER.add(CHASHMAL_SHARD); }
     public static final DeferredBlock<AbyssPlantBlock> CHASHMAL_CLUSTER = block("chashmal_cluster", AbyssPlantBlock::new, p -> p.mapColor(MapColor.GOLD).strength(0.6f).noCollision().noOcclusion().sound(SoundType.AMETHYST_CLUSTER).pushReaction(PushReaction.POPPED));
+    /** Chesed's traps, and what a frog leaves. See each one's own class. */
+    public static final DeferredBlock<ChashmalNodeBlock> CHASHMAL_NODE = block("chashmal_node", ChashmalNodeBlock::new, p -> p.mapColor(MapColor.GOLD).strength(0.8f).noOcclusion().sound(SoundType.AMETHYST_CLUSTER).lightLevel(s -> s.getValue(ChashmalNodeBlock.AWAKE) ? 10 : 0).pushReaction(PushReaction.POPPED));
+    public static final DeferredBlock<LiveOreBlock> LIVE_ORE = block("live_ore", LiveOreBlock::new, p -> p.mapColor(MapColor.DEEPSLATE).strength(4.5f, 3).requiresCorrectToolForDrops().noLootTable().sound(SoundType.DEEPSLATE));
+    public static final DeferredBlock<LotusHeartBlock> LOTUS_HEART = block("lotus_heart", LotusHeartBlock::new, p -> p.mapColor(MapColor.COLOR_BLUE).strength(0.6f).sound(SoundType.ROOTS));
+    public static final DeferredBlock<StormlightBlock> STORMLIGHT = block("stormlight", StormlightBlock::new, p -> p.mapColor(MapColor.COLOR_LIGHT_BLUE).strength(0.3f).noCollision().noOcclusion().sound(SoundType.FROGLIGHT).pushReaction(PushReaction.POPPED));
+    public static final DeferredItem<ChesedOil.FlaskItem> ANOINTING_OIL = ITEMS.registerItem("anointing_oil", ChesedOil.FlaskItem::new, p -> p.stacksTo(16));
+    static { TAB_ORDER.add(ANOINTING_OIL); }
     public static final DeferredBlock<RotatedPillarBlock> MERCYWOOD_LOG = log("mercywood_log", MapColor.COLOR_LIGHT_BLUE), STRIPPED_MERCYWOOD_LOG = log("stripped_mercywood_log", MapColor.COLOR_LIGHT_BLUE);
     public static final DeferredBlock<Block> MERCYWOOD_PLANKS = planks("mercywood", MapColor.COLOR_LIGHT_BLUE);
     public static final DeferredBlock<BlossomBlock> MERCY_BLOSSOM = block("mercy_blossom", BlossomBlock::new, p -> plant(p, MapColor.COLOR_LIGHT_BLUE).sound(SoundType.CHERRY_LEAVES));
@@ -204,6 +211,122 @@ public final class AbyssBlocks {
     public static final DeferredBlock<Block> EMBERWOOD_PLANKS = planks("emberwood", MapColor.COLOR_RED);
     /** No lid and no key: a spike. Never broken, only paid. */
     public static final DeferredBlock<BloodChestBlock> BLOOD_CHEST = block("blood_chest", BloodChestBlock::new, p -> p.mapColor(MapColor.COLOR_RED).strength(-1f, 3600000f).noLootTable().noOcclusion().pushReaction(PushReaction.IMMOVEABLE).sound(SoundType.IRON));
+    /** A keg with a match in it. See PetardBlock. */
+    public static final DeferredBlock<PetardBlock> PETARD = block("petard", PetardBlock::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(2f, 0f).noOcclusion().sound(SoundType.WOOD).pushReaction(PushReaction.IMMOVEABLE));
+    /** The stone that springs the Maiden, and the two rows of holes her walls come up through. */
+    public static final DeferredBlock<MaidenBlock> MAIDEN = block("maiden", MaidenBlock::new, p -> trap(p).pushReaction(PushReaction.IMMOVEABLE));
+    public static final DeferredBlock<Block> MAIDEN_HOLES = block("maiden_holes", Block::new, AbyssBlocks::trap);
+    public static final DeferredBlock<CrucibleBlock> CRUCIBLE = block("crucible", CrucibleBlock::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(5f, 12f).requiresCorrectToolForDrops().noLootTable().noOcclusion().sound(SoundType.ANVIL).pushReaction(PushReaction.IMMOVEABLE));
+    public static final DeferredBlock<CrucibleBlock.Plate> CRUCIBLE_PLATE = block("crucible_plate", CrucibleBlock.Plate::new, AbyssBlocks::trap);
+    public static final DeferredBlock<PouredLavaBlock> POURED_LAVA = bare("poured_lava", PouredLavaBlock::new, p -> p.mapColor(MapColor.COLOR_RED).strength(-1f, 3600000f).noLootTable().noCollision().noOcclusion().replaceable().sound(SoundType.HONEY_BLOCK).pushReaction(PushReaction.POPPED));
+    /** Empty, all of them. */
+    public static final DeferredBlock<PilloryBlock> PILLORY = block("pillory", p -> new PilloryBlock(p, 16, 6, 0, 24), p -> p.mapColor(MapColor.COLOR_RED).strength(2f, 3f).noOcclusion().sound(SoundType.WOOD));
+    public static final DeferredBlock<PilloryBlock> GIBBET_CAGE = block("gibbet_cage", p -> new PilloryBlock(p, 14, 14, 0, 24), p -> p.mapColor(MapColor.METAL).strength(4f, 6f).requiresCorrectToolForDrops().noOcclusion().sound(SoundType.IRON));
+
+    private static BlockBehaviour.Properties trap(BlockBehaviour.Properties p) {
+        return p.mapColor(MapColor.COLOR_RED).strength(1.8f, 7.2f).requiresCorrectToolForDrops().noLootTable().sound(SoundType.NETHER_BRICKS);
+    }
+
+    // ---- Tiferet ----
+
+    public static final DeferredBlock<Block> GILT_MARBLE = stone("gilt_marble", MapColor.QUARTZ, 1.8f, SoundType.CALCITE);
+    static { family("gilt_marble", GILT_MARBLE, false); }
+    /** Two veins that look alike. Only one of them is worth having. */
+    public static final DeferredBlock<Block> GILT_MARBLE_GOLD_ORE = stone("gilt_marble_gold_ore", MapColor.GOLD, 3f, SoundType.CALCITE), FOOLS_GOLD_ORE = stone("fools_gold_ore", MapColor.GOLD, 3f, SoundType.CALCITE);
+    public static final DeferredItem<Item> FOOLS_GOLD = item("fools_gold", p -> p);
+    public static final DeferredBlock<Block> SUN_MOSS = block("sun_moss", Block::new, p -> p.mapColor(MapColor.TERRACOTTA_YELLOW).strength(0.4f).sound(SoundType.MOSS));
+    /** What the cities are built of, named for the stone Jacob slept on. */
+    public static final DeferredBlock<Block> BETHEL_STONE = stone("bethel_stone", MapColor.SAND, 1.8f, SoundType.STONE), POLISHED_BETHEL_STONE = stone("polished_bethel_stone", MapColor.SAND, 1.8f, SoundType.STONE),
+            BETHEL_BRICKS = stone("bethel_bricks", MapColor.SAND, 1.8f, SoundType.STONE), CHISELED_BETHEL_STONE = stone("chiseled_bethel_stone", MapColor.SAND, 1.8f, SoundType.STONE),
+            GILDED_TILES = stone("gilded_tiles", MapColor.TERRACOTTA_ORANGE, 1.6f, SoundType.COPPER);
+    static {
+        family("polished_bethel_stone", POLISHED_BETHEL_STONE, false);
+        family("bethel_brick", BETHEL_BRICKS, true);
+        family("gilded_tile", GILDED_TILES, false);
+    }
+    public static final DeferredBlock<RotatedPillarBlock> BETHEL_PILLAR = block("bethel_pillar", RotatedPillarBlock::new, p -> p.mapColor(MapColor.SAND).strength(1.8f, 7.2f).requiresCorrectToolForDrops().sound(SoundType.STONE));
+    public static final DeferredBlock<TransparentBlock> AMBER_GLASS = glass("amber_glass");
+    /** The city's own treasures. What a player sets down again isn't the city's any more. */
+    public static final DeferredBlock<CityBlock> GOLD_MOSAIC = block("gold_mosaic", CityBlock::new, p -> p.mapColor(MapColor.GOLD).strength(1.5f, 6f).requiresCorrectToolForDrops().sound(SoundType.DEEPSLATE_TILES)),
+            STREET_LAMP = block("street_lamp", CityBlock::new, p -> p.mapColor(MapColor.GOLD).strength(1.5f).lightLevel(s -> 15).sound(SoundType.LANTERN));
+    public static final DeferredBlock<Block> DEAD_STREET_LAMP = block("dead_street_lamp", Block::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(1.5f).sound(SoundType.LANTERN));
+    public static final DeferredBlock<RotatedPillarBlock> HEARTWOOD_LOG = log("heartwood_log", MapColor.COLOR_BROWN), STRIPPED_HEARTWOOD_LOG = log("stripped_heartwood_log", MapColor.GOLD), DEAD_HEARTWOOD_LOG = log("dead_heartwood_log", MapColor.COLOR_BLACK);
+    public static final DeferredBlock<Block> HEARTWOOD_PLANKS = planks("heartwood", MapColor.GOLD);
+    public static final DeferredBlock<Block> HEARTWOOD_LEAVES = block("heartwood_leaves", Block::new, p -> p.mapColor(MapColor.GOLD).strength(0.2f).sound(SoundType.AZALEA_LEAVES).noOcclusion().isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q, near) -> false));
+    /** What runs in a living Heart, and what's left in a dead one. */
+    public static final DeferredBlock<Block> HEART_GOLD = block("heart_gold", Block::new, p -> p.mapColor(MapColor.GOLD).strength(2f).sound(SoundType.SHROOMLIGHT)), DEAD_HEART_GOLD = block("dead_heart_gold", Block::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(2f).sound(SoundType.SHROOMLIGHT));
+    /** The way down runs inside these, and nobody cuts a way in. */
+    public static final DeferredBlock<RotatedPillarBlock> SEALED_HEARTWOOD = bare("sealed_heartwood", RotatedPillarBlock::new, p -> p.mapColor(MapColor.COLOR_BROWN).strength(-1f, 3600000f).noLootTable().sound(SoundType.WOOD)),
+            SEALED_DEAD_HEARTWOOD = bare("sealed_dead_heartwood", RotatedPillarBlock::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(-1f, 3600000f).noLootTable().sound(SoundType.WOOD));
+    public static final DeferredBlock<Block> TEMPLE_VEIL = bare("temple_veil", Block::new, p -> p.mapColor(MapColor.SNOW).strength(-1f, 3600000f).noLootTable().sound(SoundType.WOOL)),
+            CRYPT_DOOR = bare("crypt_door", CryptDoorBlock::new, p -> p.mapColor(MapColor.GOLD).strength(-1f, 3600000f).noLootTable().sound(SoundType.COPPER));
+    public static final DeferredBlock<CryptDoorBlock.Lamp> TRIAL_LAMP = bare("trial_lamp", CryptDoorBlock.Lamp::new, p -> p.mapColor(MapColor.SAND).strength(-1f, 3600000f).noLootTable().lightLevel(s -> s.getValue(CryptDoorBlock.Lamp.LIT) ? 6 : 0).sound(SoundType.STONE));
+    /** Light it, and the angels of its court step down to wrestle with you. */
+    public static final DeferredBlock<BrazenBowlBlock> BRAZEN_BOWL = bare("brazen_bowl", BrazenBowlBlock::new, p -> p.mapColor(MapColor.TERRACOTTA_ORANGE).strength(-1f, 3600000f).noLootTable().noOcclusion().lightLevel(s -> s.getValue(BrazenBowlBlock.LIT) ? 15 : 0).sound(SoundType.COPPER));
+    /** "I will not let thee go": the wall round a court while its bowl burns. */
+    public static final DeferredBlock<TransparentBlock> WRESTLING_LIGHT = bare("wrestling_light", TransparentBlock::new, p -> p.mapColor(MapColor.NONE).strength(-1f, 3600000f).noLootTable().noOcclusion().lightLevel(s -> 7)
+            .isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q, near) -> false).sound(SoundType.AMETHYST));
+
+    // ---- Netzach ----
+
+    public static final DeferredBlock<Block> TRAVERTINE = stone("travertine", MapColor.GLOW_LICHEN, 1.6f, SoundType.STONE), POLISHED_TRAVERTINE = stone("polished_travertine", MapColor.GLOW_LICHEN, 1.6f, SoundType.STONE),
+            TRAVERTINE_BRICKS = stone("travertine_bricks", MapColor.GLOW_LICHEN, 1.6f, SoundType.STONE), CHISELED_TRAVERTINE = stone("chiseled_travertine", MapColor.GLOW_LICHEN, 1.6f, SoundType.STONE);
+    static {
+        family("travertine", TRAVERTINE, true);
+        family("polished_travertine", POLISHED_TRAVERTINE, false);
+        family("travertine_brick", TRAVERTINE_BRICKS, true);
+    }
+    public static final DeferredBlock<Block> TRAVERTINE_COPPER_ORE = stone("travertine_copper_ore", MapColor.GLOW_LICHEN, 3f, SoundType.STONE), TRAVERTINE_EMERALD_ORE = stone("travertine_emerald_ore", MapColor.GLOW_LICHEN, 3f, SoundType.STONE);
+    public static final DeferredBlock<Block> DRY_MOSS = block("dry_moss", Block::new, p -> p.mapColor(MapColor.COLOR_LIGHT_GREEN).strength(0.3f).sound(SoundType.MOSS)),
+            WITHERED_SOIL = block("withered_soil", Block::new, p -> p.mapColor(MapColor.TERRACOTTA_GRAY).strength(0.5f).sound(SoundType.ROOTED_DIRT));
+    /** A clipped hedge a very long time after anyone clipped it. */
+    public static final DeferredBlock<Block> BRAMBLE_HEDGE = block("bramble_hedge", Block::new, p -> p.mapColor(MapColor.TERRACOTTA_GREEN).strength(0.8f).sound(SoundType.AZALEA_LEAVES).noOcclusion().isSuffocating((s, l, q) -> false));
+    /** Hangs off everything here, and holds anyone who takes hold of it. */
+    public static final DeferredBlock<DeadVineBlock> DEAD_VINE = block("dead_vine", DeadVineBlock::new, p -> plant(p, MapColor.TERRACOTTA_GREEN).sound(SoundType.VINE));
+    public static final DeferredBlock<AbyssPlantBlock> BRIAR = block("briar", AbyssPlantBlock::new, p -> plant(p, MapColor.TERRACOTTA_GREEN).sound(SoundType.SWEET_BERRY_BUSH).offsetType(BlockBehaviour.OffsetType.XZ)),
+            DEAD_ROSE = block("dead_rose", AbyssPlantBlock::new, p -> plant(p, MapColor.TERRACOTTA_GREEN).sound(SoundType.GRASS).offsetType(BlockBehaviour.OffsetType.XZ));
+    public static final DeferredBlock<RotatedPillarBlock> LAURELWOOD_LOG = log("laurelwood_log", MapColor.TERRACOTTA_GREEN), STRIPPED_LAURELWOOD_LOG = log("stripped_laurelwood_log", MapColor.GLOW_LICHEN);
+    public static final DeferredBlock<Block> LAURELWOOD_PLANKS = planks("laurelwood", MapColor.GLOW_LICHEN);
+    /** "And it came to pass, that if a serpent had bitten any man, when he beheld the serpent of brass, he lived." */
+    public static final DeferredBlock<BronzeSerpentBlock> BRONZE_SERPENT = block("bronze_serpent", BronzeSerpentBlock::new, p -> p.mapColor(MapColor.TERRACOTTA_ORANGE).strength(2f, 6f).requiresCorrectToolForDrops().noOcclusion().sound(SoundType.COPPER));
+    /** The Queen's fruit, on her one tree. She gives it; nobody picks it. */
+    public static final DeferredBlock<Block> HANGING_POMEGRANATE = bare("hanging_pomegranate", Block::new, p -> p.mapColor(MapColor.COLOR_RED).strength(-1f, 3600000f).noLootTable().noCollision().noOcclusion().sound(SoundType.AZALEA_LEAVES));
+    public static final DeferredItem<PomegranateItem> POMEGRANATE = ITEMS.registerItem("pomegranate", PomegranateItem::new, p -> p.stacksTo(16).food(new net.minecraft.world.food.FoodProperties(20, 12, true)));
+    static { TAB_ORDER.add(POMEGRANATE); }
+
+    // ---- Yesod ----
+
+    public static final DeferredBlock<Block> VIOLET_ROCK = stone("violet_rock", MapColor.COLOR_PURPLE, 1.8f, SoundType.DEEPSLATE), POLISHED_VIOLET_ROCK = stone("polished_violet_rock", MapColor.COLOR_PURPLE, 1.8f, SoundType.DEEPSLATE),
+            VIOLET_BRICKS = stone("violet_bricks", MapColor.COLOR_PURPLE, 1.8f, SoundType.DEEPSLATE_BRICKS), CRESCENT_VIOLET_ROCK = stone("crescent_violet_rock", MapColor.COLOR_PURPLE, 1.8f, SoundType.DEEPSLATE);
+    static {
+        family("violet_rock", VIOLET_ROCK, true);
+        family("polished_violet_rock", POLISHED_VIOLET_ROCK, false);
+        family("violet_brick", VIOLET_BRICKS, true);
+    }
+    /** The bottom of the lowland, which nobody digs through: the ways down are the Wells. */
+    public static final DeferredBlock<Block> SEALED_VIOLET_ROCK = bare("sealed_violet_rock", Block::new, p -> p.mapColor(MapColor.COLOR_PURPLE).strength(-1f, 3600000f).noLootTable().sound(SoundType.DEEPSLATE));
+    public static final DeferredBlock<Block> VIOLET_SILT = block("violet_silt", Block::new, p -> p.mapColor(MapColor.TERRACOTTA_PURPLE).strength(0.5f).sound(SoundType.MUD)),
+            MOON_SALT = block("moon_salt", Block::new, p -> p.mapColor(MapColor.SNOW).strength(0.6f).sound(SoundType.CALCITE));
+    /** The Moon's two stones. See MoonBlock. */
+    public static final DeferredBlock<MoonBlock.Bright> MOONSTONE = block("moonstone", MoonBlock.Bright::new, p -> p.mapColor(MapColor.SNOW).strength(2f, 6f).requiresCorrectToolForDrops().sound(SoundType.CALCITE));
+    public static final DeferredBlock<MoonBlock.Dark> SHADOWSTONE = block("shadowstone", MoonBlock.Dark::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(2f, 6f).requiresCorrectToolForDrops().sound(SoundType.DEEPSLATE_TILES));
+    public static final DeferredBlock<Block> MOONSTONE_LAPIS_ORE = stone("moonstone_lapis_ore", MapColor.SNOW, 3f, SoundType.CALCITE), MOONSTONE_DIAMOND_ORE = stone("moonstone_diamond_ore", MapColor.SNOW, 3f, SoundType.CALCITE);
+    public static final DeferredBlock<Block> WHITEWASH = stone("whitewash", MapColor.SNOW, 1.2f, SoundType.TUFF);
+    static { family("whitewash", WHITEWASH, false); }
+    /** What the two gates of dreams are made of. */
+    public static final DeferredBlock<RotatedPillarBlock> HORN = log("horn", MapColor.TERRACOTTA_BROWN), IVORY = log("ivory", MapColor.QUARTZ);
+    public static final DeferredBlock<AbyssPlantBlock> MOON_WHEAT = block("moon_wheat", AbyssPlantBlock::new, p -> plant(p, MapColor.SNOW).sound(SoundType.CROP).offsetType(BlockBehaviour.OffsetType.XZ));
+    /** Every camp has one. It shows the Moon as it is, and which way it's going. */
+    public static final DeferredBlock<MoonDialBlock> MOON_DIAL = block("moon_dial", MoonDialBlock::new, p -> p.mapColor(MapColor.COLOR_PURPLE).strength(1.8f, 6f).requiresCorrectToolForDrops().sound(SoundType.DEEPSLATE).noOcclusion());
+    public static final DeferredBlock<DreamCotBlock> DREAM_COT = block("dream_cot", DreamCotBlock::new, p -> p.mapColor(MapColor.COLOR_LIGHT_GRAY).strength(0.8f).sound(SoundType.WOOL).noOcclusion());
+    public static final DeferredBlock<HermitShellBlock> HERMIT_CRAB_SHELL = block("hermit_crab_shell", HermitShellBlock::new, p -> p.mapColor(MapColor.COLOR_PURPLE).strength(1.8f, 6f).requiresCorrectToolForDrops().sound(SoundType.DEEPSLATE));
+    public static final DeferredBlock<DewLanternBlock> DEW_LANTERN = block("dew_lantern", DewLanternBlock::new, p -> p.mapColor(MapColor.METAL).strength(1f).sound(SoundType.LANTERN).noOcclusion().lightLevel(s -> s.getValue(DewLanternBlock.LIT) ? 14 : 0));
+    /** Scraped off moonstone with a bottle, while the Moon is full or near it. */
+    public static final DeferredItem<Item> MOONDEW = item("moondew", p -> p.stacksTo(16));
+    /** What the girl in the wheat gives against six obols, and what she gives at the end. */
+    public static final DeferredItem<Lashes.Apron> APRON = ITEMS.registerItem("country_apron", Lashes.Apron::new, p -> p.stacksTo(1));
+    public static final DeferredItem<Item> DULCINEAS_FAVOUR = item("dulcineas_favour", p -> p.stacksTo(1).fireResistant());
+    static { addToTab(APRON); }
 
     // ---- The veil, and camps ----
 
@@ -225,6 +348,11 @@ public final class AbyssBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<WheelEyeBlock.Eye>> WHEEL_EYE_ENTITY = BLOCK_ENTITIES.register("wheel_eye",
             () -> new BlockEntityType<>(WheelEyeBlock.Eye::new, WHEEL_EYE.get()));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ChashmalNodeBlock.Node>> CHASHMAL_NODE_ENTITY = BLOCK_ENTITIES.register("chashmal_node", () -> new BlockEntityType<>(ChashmalNodeBlock.Node::new, CHASHMAL_NODE.get()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<LotusHeartBlock.Heart>> LOTUS_HEART_ENTITY = BLOCK_ENTITIES.register("lotus_heart", () -> new BlockEntityType<>(LotusHeartBlock.Heart::new, LOTUS_HEART.get()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PetardBlock.Keg>> PETARD_ENTITY = BLOCK_ENTITIES.register("petard", () -> new BlockEntityType<>(PetardBlock.Keg::new, PETARD.get()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MaidenBlock.Jaws>> MAIDEN_ENTITY = BLOCK_ENTITIES.register("maiden", () -> new BlockEntityType<>(MaidenBlock.Jaws::new, MAIDEN.get()));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CrucibleBlock.Pot>> CRUCIBLE_ENTITY = BLOCK_ENTITIES.register("crucible", () -> new BlockEntityType<>(CrucibleBlock.Pot::new, CRUCIBLE.get()));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BloodChestBlock.Chest>> BLOOD_CHEST_ENTITY = BLOCK_ENTITIES.register("blood_chest", () -> new BlockEntityType<>(BloodChestBlock.Chest::new, BLOOD_CHEST.get()));
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("abyss", () -> CreativeModeTab.builder()

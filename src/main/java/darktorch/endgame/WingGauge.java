@@ -36,9 +36,12 @@ public final class WingGauge {
         return p.getPersistentData().getFloatOr(KEY, 1f);
     }
 
-    /** Sets what's left (for tests and commands). */
+    /** Sets what's left at once (a Weaver's web takes it all), and says so to whoever can see. */
     public static void set(Player p, float left) {
-        p.getPersistentData().putFloat(KEY, Math.clamp(left, 0f, 1f));
+        float g = Math.clamp(left, 0f, 1f);
+        p.getPersistentData().putFloat(KEY, g);
+        p.getPersistentData().putFloat(KEY + "_sent", g);
+        if (p instanceof ServerPlayer s && s.connection != null && s.connection.hasChannel(Gauge.TYPE)) PacketDistributor.sendToPlayersTrackingEntityAndSelf(s, new Gauge(s.getId(), g));
     }
 
     /**

@@ -2,7 +2,7 @@
 Chokmah's zombie, skeleton, spider and creeper: vanilla's skins at build time, drained to the floor's grey, and a few
 star specks for each that the game draws at full brightness. Called by dark_assets.py.
 """
-import io, random, zlib
+import io, math, random, zlib
 from PIL import Image
 
 NS = 'darktorch'
@@ -17,19 +17,23 @@ def png(im):
     return out.getvalue()
 
 
-# Binah's: black and waterlogged. The burial cloth over it is the only pale thing.
-BLACK = [(9, 10, 13), (22, 25, 30), (38, 43, 50), (58, 65, 73), (92, 101, 108)]
-CLOTH = [(44, 45, 45), (68, 68, 65), (94, 93, 87), (124, 122, 114)]
-SHROUDED = {'zombie': 'zombie/zombie', 'drowned': 'zombie/drowned', 'skeleton': 'skeleton/skeleton'}
-
 # Chesed's: drained to a cold blue-grey and soaked through, with water still running off them.
 DROWNED = [(24, 32, 46), (48, 62, 82), (78, 96, 118), (116, 137, 158), (172, 192, 208)]
 RAINED = {'rain_zombie': 'zombie/zombie', 'rain_zombie_baby': 'zombie/zombie_baby', 'rain_skeleton': 'skeleton/skeleton', 'rain_stray': 'skeleton/stray', 'rain_spider': 'spider/spider', 'rain_creeper': 'creeper/creeper'}
 
 
+# The dew frog is the one bright thing among them.
+DEWY = [(18, 46, 62), (34, 82, 98), (62, 126, 138), (108, 176, 180), (190, 230, 224)]
+
 # Gevurah's: burnt dark, with the red of the stone in it, and a brand on the chest that never went out.
 SCORCHED = [(20, 13, 13), (42, 25, 23), (70, 40, 35), (104, 62, 52), (150, 98, 82)]
-BURNT = {'war_husk': 'zombie/husk', 'war_husk_baby': 'zombie/husk_baby', 'war_creeper': 'creeper/creeper', 'wither_archer': 'skeleton/wither_skeleton'}
+BURNT = {'war_husk': 'zombie/husk', 'war_husk_baby': 'zombie/husk_baby', 'war_creeper': 'creeper/creeper', 'wither_archer': 'skeleton/wither_skeleton', 'ash_ram': 'goat/goat'}
+# The rams are the grey of what's left after a fire.
+ASHEN = [(17, 15, 15), (34, 31, 30), (56, 52, 50), (80, 75, 72), (112, 105, 100)]
+# Netzach's: dry wood and moss, with the green gone out of it.
+WOODEN = [(30, 32, 22), (54, 57, 38), (84, 86, 58), (118, 118, 84), (160, 158, 118)]
+MOONLIT = [(118, 116, 150), (150, 150, 184), (184, 186, 214), (214, 216, 238), (238, 240, 252)]
+GARDEN = {'bramble_husk': ('zombie/husk', WOODEN), 'zombie_baby': ('zombie/zombie_baby', WOODEN)}
 BRAND = ('#..#..#.', '.#.##.#.', '..####..', '...##...', '..#..#..', '...##...')
 
 
@@ -52,27 +56,6 @@ def soaked(skin, seed):
             if y + d < skin.height and skin.getpixel((x, y + d))[3] > 200:
                 c = skin.getpixel((x, y + d))
                 out.putpixel((x, y + d), (206, 228, 244, 255) if d == n - 1 else tuple(int(v * 0.72) for v in c[:3]) + (255,))
-    return out
-
-
-def wrapped(skin, seed):
-    """Winds burial cloth round a skin in uneven bands, leaving gaps, a torn edge and the eyes."""
-    r, out = random.Random(seed), skin.copy()
-    y = 0
-    while y < skin.height:
-        band, gap, dark = r.choice((2, 3, 3, 4)), r.choice((0, 0, 1, 1, 3)), r.randrange(3)
-        for x in range(skin.width):
-            lean = (x // 6 + y) % 2
-            for d in range(band):
-                yy = y + d + lean
-                if yy >= skin.height or skin.getpixel((x, yy))[3] < 200 or r.random() < 0.06:
-                    continue
-                # the face stays bare, so that it still looks at you
-                if 8 <= x < 16 and 11 <= yy < 14:
-                    continue
-                shade = 3 - dark if d == 0 else 1 if d == band - 1 else 2
-                out.putpixel((x, yy), CLOTH[max(0, min(3, shade - (r.random() < 0.18)))] + (255,))
-        y += band + gap
     return out
 
 
@@ -106,26 +89,47 @@ def build(b, src):
                 if skin.getpixel((x, y))[3] > 200 and r.random() < 0.028:
                     specks.putpixel((x, y), r.choice([(255, 255, 255, 255), (196, 214, 238, 255), (143, 166, 200, 230)]))
         b.write(f'assets/{NS}/textures/entity/chokmah/{name}_specks.png', png(specks))
-    for name, path in SHROUDED.items():
-        raw = src.read(f'assets/minecraft/textures/entity/{path}.png')
-        if raw is None:
-            raise SystemExit(f'missing vanilla skin {path}')
-        b.write(f'assets/{NS}/textures/entity/binah/shrouded_{name}.png', png(wrapped(grey(Image.open(io.BytesIO(raw)).convert('RGBA'), name, BLACK), zlib.crc32(name.encode()))))
-    # The Shroud is a phantom that's all cloth.
-    raw = src.read('assets/minecraft/textures/entity/phantom/phantom.png')
-    if raw is None:
-        raise SystemExit('missing vanilla skin phantom/phantom')
-    b.write(f'assets/{NS}/textures/entity/binah/shroud.png', png(grey(Image.open(io.BytesIO(raw)).convert('RGBA'), 'shroud', [(30, 30, 30)] + CLOTH)))
     for name, path in RAINED.items():
         raw = src.read(f'assets/minecraft/textures/entity/{path}.png')
         if raw is None:
             raise SystemExit(f'missing vanilla skin {path}')
         b.write(f'assets/{NS}/textures/entity/chesed/{name}.png', png(soaked(grey(Image.open(io.BytesIO(raw)).convert('RGBA'), name, DROWNED), zlib.crc32(name.encode()))))
+    raw = src.read('assets/minecraft/textures/entity/frog/frog_temperate.png')
+    if raw is None:
+        raise SystemExit('missing vanilla skin frog/frog_temperate')
+    b.write(f'assets/{NS}/textures/entity/chesed/dew_frog.png', png(grey(Image.open(io.BytesIO(raw)).convert('RGBA'), 'dew_frog', DEWY)))
     for name, path in BURNT.items():
         raw = src.read(f'assets/minecraft/textures/entity/{path}.png')
         if raw is None:
             raise SystemExit(f'missing vanilla skin {path}')
-        skin = grey(Image.open(io.BytesIO(raw)).convert('RGBA'), name, SCORCHED)
+        skin = grey(Image.open(io.BytesIO(raw)).convert('RGBA'), name, ASHEN if name == 'ash_ram' else SCORCHED)
         b.write(f'assets/{NS}/textures/entity/gevurah/{name}.png', png(skin))
-        if 'baby' not in name:
+        if 'baby' not in name and name != 'ash_ram':
             b.write(f'assets/{NS}/textures/entity/gevurah/{name}_brand.png', png(brand().crop((0, 0, *skin.size))))
+    raw = src.read('assets/minecraft/textures/entity/enderman/enderman.png')
+    if raw is None:
+        raise SystemExit('missing vanilla skin enderman/enderman')
+    b.write(f'assets/{NS}/textures/entity/yesod/pale_enderman.png', png(grey(Image.open(io.BytesIO(raw)).convert('RGBA'), 'pale_enderman', MOONLIT)))
+    for name, (path, ramp) in GARDEN.items():
+        raw = src.read(f'assets/minecraft/textures/entity/{path}.png')
+        if raw is None:
+            raise SystemExit(f'missing vanilla skin {path}')
+        skin = grey(Image.open(io.BytesIO(raw)).convert('RGBA'), name, ramp)
+        r = random.Random(zlib.crc32(name.encode()))
+        if name == 'bramble_husk':
+            skin = overgrown(skin, r)
+        b.write(f'assets/{NS}/textures/entity/netzach/{name}.png', png(skin))
+
+
+def overgrown(skin, r):
+    """Stems and a few dead leaves wandering up a skin."""
+    out = skin.copy()
+    for _ in range(26):
+        x, y = r.randrange(skin.width), r.randrange(16, skin.height)
+        for _ in range(r.randrange(5, 12)):
+            if 0 <= x < skin.width and 0 <= y < skin.height and skin.getpixel((x, y))[3] > 200:
+                out.putpixel((x, y), r.choice([(58, 44, 28, 255), (78, 60, 38, 255), (46, 36, 24, 255)]))
+                if r.random() < 0.22 and x + 1 < skin.width and skin.getpixel((x + 1, y))[3] > 200:
+                    out.putpixel((x + 1, y), r.choice([(92, 104, 48, 255), (118, 122, 60, 255), (140, 60, 52, 255)]))
+            x, y = x + r.choice((-1, 0, 0, 1)), y - 1
+    return out
