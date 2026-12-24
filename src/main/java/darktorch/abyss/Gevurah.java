@@ -279,6 +279,7 @@ public final class Gevurah {
         m.finalizeSpawn(level, level.getCurrentDifficultyAt(m.blockPosition()), EntitySpawnReason.TRIGGERED, null);
         m.getPersistentData().putBoolean(BURNER, true);
         m.setCustomName(Component.translatable("entity.darktorch.golachab"));
+        if (m instanceof darktorch.abyss.mob.GevurahMobs.Ploughman p) p.getUp();
         m.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, MobEffectInstance.INFINITE_DURATION, 0, false, false));
         level.addFreshEntity(m);
         level.playSound(null, m.blockPosition(), SoundEvents.BLAZE_AMBIENT, SoundSource.HOSTILE, 1.4f, 0.5f);
