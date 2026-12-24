@@ -32,8 +32,7 @@ BURNT = {'war_husk': 'zombie/husk', 'war_husk_baby': 'zombie/husk_baby', 'war_cr
 ASHEN = [(17, 15, 15), (34, 31, 30), (56, 52, 50), (80, 75, 72), (112, 105, 100)]
 # Netzach's: dry wood and moss, with the green gone out of it.
 WOODEN = [(30, 32, 22), (54, 57, 38), (84, 86, 58), (118, 118, 84), (160, 158, 118)]
-PALE = [(40, 48, 38), (74, 86, 66), (112, 126, 98), (154, 166, 132), (200, 208, 174)]
-GARDEN = {'bramble_husk': ('zombie/husk', WOODEN), 'zombie_baby': ('zombie/zombie_baby', WOODEN), 'canopy_weaver': ('spider/spider', PALE)}
+GARDEN = {'bramble_husk': ('zombie/husk', WOODEN), 'zombie_baby': ('zombie/zombie_baby', WOODEN)}
 BRAND = ('#..#..#.', '.#.##.#.', '..####..', '...##...', '..#..#..', '...##...')
 
 

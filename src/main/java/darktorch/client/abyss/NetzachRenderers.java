@@ -12,12 +12,16 @@ import darktorch.abyss.mob.NetzachMobs;
 import darktorch.abyss.mob.Raven;
 import darktorch.abyss.mob.RisenPlayer;
 import darktorch.abyss.mob.WeaverWeb;
+import darktorch.client.CanopyWeaverAnimations;
+import darktorch.client.CanopyWeaverModel;
 import darktorch.client.FierySerpentAnimations;
 import darktorch.client.FierySerpentModel;
 import darktorch.client.GardenQueenAnimations;
 import darktorch.client.GardenQueenModel;
 import darktorch.client.RavenAnimations;
 import darktorch.client.RavenModel;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.animation.KeyframeAnimation;
@@ -37,7 +41,6 @@ import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
-import net.minecraft.client.renderer.entity.SpiderRenderer;
 import net.minecraft.client.renderer.entity.ZombieRenderer;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
@@ -68,7 +71,7 @@ import org.jspecify.annotations.Nullable;
 public final class NetzachRenderers {
     private NetzachRenderers() {}
 
-    private static final ModelLayerLocation SERPENT = new ModelLayerLocation(DarkTorchMod.id("fiery_serpent"), "main"), RAVEN = new ModelLayerLocation(DarkTorchMod.id("raven"), "main"), QUEEN = new ModelLayerLocation(DarkTorchMod.id("garden_queen"), "main");
+    private static final ModelLayerLocation SERPENT = new ModelLayerLocation(DarkTorchMod.id("fiery_serpent"), "main"), RAVEN = new ModelLayerLocation(DarkTorchMod.id("raven"), "main"), QUEEN = new ModelLayerLocation(DarkTorchMod.id("garden_queen"), "main"), WEAVER = new ModelLayerLocation(DarkTorchMod.id("canopy_weaver"), "main");
     static final ContextKey<Wound> WOUND = new ContextKey<>(DarkTorchMod.id("bramble"));
 
     /** How far down a body is, 1 lying and 0 up; how much bramble is on it; and whether there are birds in it. */
@@ -79,6 +82,7 @@ public final class NetzachRenderers {
         event.registerLayerDefinition(SERPENT, FierySerpentModel::createBodyLayer);
         event.registerLayerDefinition(RAVEN, RavenModel::createBodyLayer);
         event.registerLayerDefinition(QUEEN, GardenQueenModel::createBodyLayer);
+        event.registerLayerDefinition(WEAVER, CanopyWeaverModel::createBodyLayer);
         GardenDead.layers(event);
     }
 
@@ -220,26 +224,108 @@ public final class NetzachRenderers {
         }
     }
 
-    private static final class Spinner extends SpiderRenderer<NetzachMobs.Weaver> {
+    private static final class WeaverState extends LivingEntityRenderState {
+        /** Milliseconds into each, or less than 0. */
+        long striking, tugging;
+        boolean comes;
+        /** How far into the plane of its web it is, which way it's heading there, and which way its back is. */
+        float hang, turn, back;
+    }
+
+    private static final class WeaverBody extends CanopyWeaverModel {
+        private final KeyframeAnimation wait, tug, descend, move, bite;
+        private final ModelPart head;
+        private final List<ModelPart> arms = new ArrayList<>(), shins = new ArrayList<>();
+
+        WeaverBody(ModelPart root) {
+            super(root);
+            wait = CanopyWeaverAnimations.WAIT.bake(root);
+            tug = CanopyWeaverAnimations.TUG.bake(root);
+            descend = CanopyWeaverAnimations.DESCEND.bake(root);
+            move = CanopyWeaverAnimations.MOVE.bake(root);
+            bite = CanopyWeaverAnimations.BITE.bake(root);
+            ModelPart rig = root.getChild("rig");
+            head = rig.getChild("body").getChild("head");
+            for (String side : List.of("left", "right")) for (String leg : List.of("Scout", "Hook", "Brace", "Anchor")) {
+                ModelPart arm = rig.getChild(side + leg).getChild(side + leg + "_arm");
+                arms.add(arm);
+                shins.add(arm.getChild(side + leg + "_shin"));
+            }
+        }
+
+        @Override
+        public void setupAnim(LivingEntityRenderState state) {
+            super.setupAnim(state);
+            if (!(state instanceof WeaverState s)) return;
+            if (s.deathTime > 0) {
+                // The legs fold in over it.
+                float in = Math.min(1, s.deathTime / 13);
+                for (int k = 0; k < arms.size(); k++) {
+                    arms.get(k).zRot = Mth.lerp(in, arms.get(k).zRot, -0.35f - 0.12f * (k % 3));
+                    shins.get(k).zRot = Mth.lerp(in, shins.get(k).zRot, 2.45f - 0.12f * (k % 4));
+                }
+                return;
+            }
+            if (s.striking >= 0) {
+                bite.apply(s.striking, 1);
+                return;
+            }
+            if (s.tugging >= 0) {
+                tug.apply(s.tugging, 1);
+                return;
+            }
+            long now = (long) (s.ageInTicks * 50);
+            if (s.comes) {
+                descend.apply(now, 1);
+                return;
+            }
+            float going = Mth.clamp(s.walkAnimationSpeed * 2, 0, 1) * (1 - s.hang);
+            wait.apply(now, 1 - going);
+            move.apply(now, going);
+            head.yRot += Mth.clamp(s.yRot, -40, 40) * Mth.DEG_TO_RAD * 0.5f * (1 - s.hang);
+        }
+    }
+
+    private static final class Spinner extends MobRenderer<NetzachMobs.Weaver, WeaverState, WeaverBody> {
         Spinner(EntityRendererProvider.Context context) {
-            super(context);
-        }
-
-        /** On its back, and on the ground, not under it. */
-        @Override
-        protected void setupRotations(LivingEntityRenderState state, PoseStack pose, float bodyRot, float scale) {
-            if (state.deathTime > 0) pose.translate(0, 0.95f * Math.min(1, Mth.sqrt(Math.max(0, state.deathTime - 1) / 12.5f)), 0);
-            super.setupRotations(state, pose, bodyRot, scale);
-        }
-
-        /** Longer in the leg than it's wide. */
-        @Override
-        protected void scale(LivingEntityRenderState state, PoseStack pose) {
-            pose.scale(1.15f, 1.35f, 1.15f);
+            super(context, new WeaverBody(context.bakeLayer(WEAVER)), 0.9f);
+            addLayer(glow(this, state -> state.deathTime > 0 ? null : skin("canopy_weaver_glow")));
         }
 
         @Override
-        public Identifier getTextureLocation(LivingEntityRenderState state) {
+        protected float getFlipDegrees() {
+            return 180;
+        }
+
+        @Override
+        public WeaverState createRenderState() {
+            return new WeaverState();
+        }
+
+        @Override
+        public void extractRenderState(NetzachMobs.Weaver e, WeaverState state, float partial) {
+            super.extractRenderState(e, state, partial);
+            float struck = state.ageInTicks - e.struck, tugged = state.ageInTicks - e.tugged;
+            state.striking = struck >= 0 && struck < 21 ? (long) (struck * 50) : -1;
+            state.tugging = tugged >= 0 && tugged < 18 ? (long) (tugged * 50) : -1;
+            state.comes = e.does() == NetzachMobs.Weaver.Does.COMES;
+            state.hang = Mth.lerp(partial, e.hangWas, e.hang);
+            state.turn = Mth.rotLerp(partial, e.turnWas, e.turn);
+            state.back = e.back().toYRot();
+        }
+
+        /** In its web, the web is the ground. Dead, it's on its back, and on the ground, not under it. */
+        @Override
+        protected void setupRotations(WeaverState state, PoseStack pose, float bodyRot, float scale) {
+            if (state.deathTime > 0) pose.translate(0, 1.55f * Math.min(1, Mth.sqrt(Math.max(0, state.deathTime - 1) / 12.5f)), 0);
+            pose.translate(0, state.hang * 0.5f, 0);
+            super.setupRotations(state, pose, Mth.rotLerp(state.hang, bodyRot, state.back), scale);
+            pose.rotate(Axis.XP.rotationDegrees(-90 * state.hang));
+            pose.rotate(Axis.YP.rotationDegrees(state.turn * state.hang));
+        }
+
+        @Override
+        public Identifier getTextureLocation(WeaverState state) {
             return skin("canopy_weaver");
         }
     }

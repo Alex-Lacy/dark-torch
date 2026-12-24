@@ -38,7 +38,7 @@ public class WeaverWeb extends Entity {
     }
 
     /** Strings one through a point if there's something either side to hang it from. */
-    static boolean string(ServerLevel level, NetzachMobs.Weaver by, BlockPos through, Direction.Axis axis) {
+    public static boolean string(ServerLevel level, NetzachMobs.Weaver by, BlockPos through, Direction.Axis axis) {
         Direction one = Direction.fromAxisAndDirection(axis, Direction.AxisDirection.POSITIVE), two = one.getOpposite();
         int a = reach(level, through, one), b = reach(level, through, two);
         if (a < 0 || b < 0 || a + b + 1 < LEAST || a + b + 1 > MOST) return false;
@@ -50,7 +50,9 @@ public class WeaverWeb extends Entity {
         web.size(wide, axis == Direction.Axis.X);
         if (!level.noCollision(web.getBoundingBox().deflate(1))) return false;
         web.weaver = by.getUUID();
-        return level.addFreshEntity(web);
+        if (!level.addFreshEntity(web)) return false;
+        by.hang(web);
+        return true;
     }
 
     /** How many open blocks there are that way before something solid, or -1 if there's nothing. */
@@ -116,7 +118,7 @@ public class WeaverWeb extends Entity {
             Vec3 at = getBoundingBox().getCenter();
             p.teleportTo(alongX() ? p.getX() : at.x, Math.clamp(p.getY(), getY(), getBoundingBox().maxY - 1.8), alongX() ? at.z : p.getZ());
             playSound(SoundEvents.COBWEB_PLACE, 1.6f, 0.6f);
-            if (weaver != null && level.getEntity(weaver) instanceof NetzachMobs.Weaver w) w.setTarget(p);
+            if (weaver != null && level.getEntity(weaver) instanceof NetzachMobs.Weaver w) w.feel(p, alongX());
             return;
         }
         // It lasts as long as somebody's looking after it, or there's nobody to see that nobody is.

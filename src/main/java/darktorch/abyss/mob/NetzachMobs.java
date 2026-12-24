@@ -40,11 +40,13 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.skeleton.Bogged;
 import net.minecraft.world.entity.monster.spider.Spider;
 import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
@@ -194,8 +196,22 @@ public final class NetzachMobs {
 
     // ---- The Canopy Weaver ----
 
-    /** Waits over its web. Whoever flies into it is held there, and it comes down the line. */
+    /** Hangs head down in its web, feeling for whoever flies into it. Then it comes along the threads. */
     public static class Weaver extends Spider {
+        private static final EntityDataAccessor<Integer> HANGS = SynchedEntityData.defineId(Weaver.class, EntityDataSerializers.INT);
+        private static final byte TUGS = 91;
+        /** How long it feels at the threads before it moves. */
+        private static final int FEELS = 18;
+        private static final double DOWN = 0.3;
+
+        public enum Does { HUNTS, WAITS, COMES }
+
+        /** On the client, the ticks it last struck and last felt something. */
+        public int struck = -1000, tugged = -1000;
+        /** On the client, how far it is out of the upright and into the plane of its web, and which way it's heading there, 0 being down. */
+        public float hang, hangWas, turn, turnWas;
+        private int feeling;
+
         public Weaver(EntityType<? extends Spider> type, Level level) {
             super(type, level);
         }
@@ -208,60 +224,46 @@ public final class NetzachMobs {
             return true;
         }
 
-        @Override
-        protected void customServerAiStep(ServerLevel level) {
-            super.customServerAiStep(level);
-            if (!(getTarget() instanceof Player p) || !p.hasEffect(Netzach.WEBBED) || distanceTo(p) < 2.2) return;
-            // Down the line, whatever's between.
-            Vec3 way = p.position().subtract(position());
-            setDeltaMovement(way.normalize().scale(Math.min(0.6, way.length() * 0.25)));
-            needsSync = true;
-            fallDistance = 0;
-        }
-    }
-
-    // ---- The serpents ----
-
-    /** Copper-red and quick, in the dry beds. The bite burns from the inside, and water doesn't put it out. */
-    public static class Serpent extends Monster {
-        /** It strikes from two and a half blocks. The head goes back first, and whoever sees that has time to step away. */
-        private static final double REACH = 2.5, STILL_REACHES = 3;
-        private static final int BITES = 7, DONE = 22, AGAIN = 10;
-        private static final byte STRIKES = 90;
-        /** On the client, the tick it last struck. */
-        public int struck = -1000;
-
-        public Serpent(EntityType<? extends Monster> type, Level level) {
-            super(type, level);
+        public Does does() {
+            return Does.values()[Math.floorMod(entityData.get(HANGS), 3)];
         }
 
-        @Override
-        public void handleEntityEvent(byte id) {
-            if (id == STRIKES) struck = tickCount;
-            else super.handleEntityEvent(id);
+        /** Which way its back is turned while it hangs. */
+        public Direction back() {
+            return Direction.from2DDataValue(entityData.get(HANGS) / 3);
         }
 
-        /** How far its mouth has to go to reach someone. */
-        private double gap(LivingEntity to) {
-            return Math.sqrt(to.getBoundingBox().distanceToSqr(getEyePosition()));
+        private void set(Does does, Direction back) {
+            entityData.set(HANGS, back.get2DDataValue() * 3 + does.ordinal());
+            setNoGravity(does != Does.HUNTS);
         }
 
-        private final class Strike extends Goal {
-            private int at, next;
+        /** Goes up into a web, if there's room for it there. */
+        void hang(WeaverWeb web) {
+            Vec3 at = web.position().add(0, web.wide() * 0.5, 0);
+            if (!level().noCollision(this, getDimensions(getPose()).makeBoundingBox(at))) return;
+            snapTo(at);
+            setDeltaMovement(Vec3.ZERO);
+            set(Does.WAITS, Direction.fromAxisAndDirection(web.alongX() ? Direction.Axis.Z : Direction.Axis.X, random.nextBoolean() ? Direction.AxisDirection.POSITIVE : Direction.AxisDirection.NEGATIVE));
+        }
 
-            Strike() {
-                setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        /** Somebody's in the web. */
+        void feel(Player p, boolean alongX) {
+            setTarget(p);
+            feeling = FEELS;
+            set(Does.COMES, does() != Does.HUNTS ? back() : alongX ? Direction.SOUTH : Direction.EAST);
+            level().broadcastEntityEvent(this, TUGS);
+            playSound(SoundEvents.SPIDER_AMBIENT, 1.2f, 0.5f);
+        }
+
+        private final class Hang extends Goal {
+            Hang() {
+                setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
             }
 
             @Override
             public boolean canUse() {
-                LivingEntity to = getTarget();
-                return to != null && to.isAlive() && tickCount >= next && gap(to) < REACH && getSensing().hasLineOfSight(to);
-            }
-
-            @Override
-            public boolean canContinueToUse() {
-                return at < DONE;
+                return does() != Does.HUNTS;
             }
 
             @Override
@@ -271,33 +273,136 @@ public final class NetzachMobs {
 
             @Override
             public void start() {
-                at = 0;
                 getNavigation().stop();
-                level().broadcastEntityEvent(Serpent.this, STRIKES);
-                playSound(SoundEvents.CAT_HISS_BABY.value(), 0.8f, 0.7f);
-            }
-
-            @Override
-            public void stop() {
-                next = tickCount + AGAIN;
             }
 
             @Override
             public void tick() {
+                setDeltaMovement(Vec3.ZERO);
                 LivingEntity to = getTarget();
-                if (to != null && at < BITES) {
-                    getLookControl().setLookAt(to, 60, 60);
-                    lookAt(to, 40, 40);
-                    yBodyRot = getYRot();
+                if (does() == Does.WAITS) {
+                    if (tickCount % 10 == 0 && level().getEntitiesOfClass(WeaverWeb.class, getBoundingBox()).isEmpty()) set(Does.HUNTS, back());
+                    return;
                 }
-                if (++at == BITES && to != null && level() instanceof ServerLevel level && gap(to) < STILL_REACHES && getSensing().hasLineOfSight(to)) doHurtTarget(level, to);
+                if (to == null || !to.hasEffect(Netzach.WEBBED)) {
+                    set(Does.HUNTS, back());
+                    return;
+                }
+                if (feeling > 0 && --feeling > 0) return;
+                Vec3 way = to.getBoundingBox().getCenter().subtract(getBoundingBox().getCenter());
+                if (way.length() < 1.5) return;
+                setDeltaMovement(way.normalize().scale(Math.min(DOWN, way.length() - 1.4)));
+                needsSync = true;
             }
         }
 
         @Override
         protected void registerGoals() {
             goalSelector.addGoal(0, new FloatGoal(this));
-            goalSelector.addGoal(2, new Strike());
+            goalSelector.addGoal(1, new Strike(this, 2, 2.6, 9, 21, 6, SoundEvents.SPIDER_AMBIENT, 1.3f));
+            goalSelector.addGoal(2, new Hang());
+            goalSelector.addGoal(3, new MeleeAttackGoal(this, 1, true) {
+                /** It only comes close enough: the biting is the strike's. */
+                @Override
+                protected void checkAndPerformAttack(LivingEntity target) {}
+            });
+            goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.6));
+            goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+            targetSelector.addGoal(1, new HurtByTargetGoal(this));
+            targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+        }
+
+        @Override
+        protected void defineSynchedData(SynchedEntityData.Builder builder) {
+            super.defineSynchedData(builder);
+            builder.define(HANGS, 0);
+        }
+
+        @Override
+        public void handleEntityEvent(byte id) {
+            if (id == Strike.EVENT) struck = tickCount;
+            else if (id == TUGS) tugged = tickCount;
+            else super.handleEntityEvent(id);
+        }
+
+        @Override
+        public void tick() {
+            super.tick();
+            if (!level().isClientSide()) {
+                if (does() != Does.HUNTS && (isNoAi() || isDeadOrDying())) set(Does.HUNTS, back());
+                return;
+            }
+            hangWas = hang;
+            turnWas = turn;
+            hang = Math.clamp(hang + (does() == Does.HUNTS ? -0.2f : 0.2f), 0, 1);
+            if (does() != Does.COMES) turn *= 0.8f;
+            Vec3 went = position().subtract(xo, yo, zo);
+            if (does() != Does.COMES || went.lengthSqr() < 1e-3) return;
+            Direction side = back().getCounterClockWise();
+            double across = went.x * side.getStepX() + went.z * side.getStepZ();
+            turn = (float) net.minecraft.util.Mth.rotLerp(0.35, turn, Math.toDegrees(Math.atan2(across, -went.y)));
+        }
+
+        @Override
+        public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+            boolean hurt = super.hurtServer(level, source, damage);
+            if (hurt && does() == Does.WAITS) set(Does.HUNTS, back());
+            return hurt;
+        }
+
+        /** It's at home up there. */
+        @Override
+        public boolean causeFallDamage(double distance, float by, DamageSource source) {
+            return false;
+        }
+
+        @Override
+        public boolean isPushable() {
+            return does() == Does.HUNTS && super.isPushable();
+        }
+
+        /** Nobody rides one. */
+        @Override
+        public @Nullable SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason reason, @Nullable SpawnGroupData group) {
+            SpawnGroupData out = super.finalizeSpawn(level, difficulty, reason, group);
+            for (Entity rider : List.copyOf(getPassengers())) rider.discard();
+            return out;
+        }
+
+        @Override
+        protected void addAdditionalSaveData(ValueOutput output) {
+            super.addAdditionalSaveData(output);
+            output.putInt("hangs", entityData.get(HANGS));
+        }
+
+        @Override
+        protected void readAdditionalSaveData(ValueInput input) {
+            super.readAdditionalSaveData(input);
+            entityData.set(HANGS, Math.floorMod(input.getIntOr("hangs", 0), 12));
+        }
+    }
+
+    // ---- The serpents ----
+
+    /** Copper-red and quick, in the dry beds. The bite burns from the inside, and water doesn't put it out. */
+    public static class Serpent extends Monster {
+        /** On the client, the tick it last struck. */
+        public int struck = -1000;
+
+        public Serpent(EntityType<? extends Monster> type, Level level) {
+            super(type, level);
+        }
+
+        @Override
+        public void handleEntityEvent(byte id) {
+            if (id == Strike.EVENT) struck = tickCount;
+            else super.handleEntityEvent(id);
+        }
+
+        @Override
+        protected void registerGoals() {
+            goalSelector.addGoal(0, new FloatGoal(this));
+            goalSelector.addGoal(2, new Strike(this, 2.5, 3, 7, 22, 10, SoundEvents.CAT_HISS_BABY.value(), 0.7f));
             goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.1, false) {
                 /** It only comes close enough: the biting is the strike's. */
                 @Override
