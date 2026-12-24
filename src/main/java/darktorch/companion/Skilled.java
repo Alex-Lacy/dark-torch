@@ -90,6 +90,7 @@ final class Skilled implements Body {
 
     @Override public BlockGetter world() { return level; }
     @Override public boolean loaded(BlockPos p) { return level.isLoaded(p) && !level.isOutsideBuildHeight(p); }
+    @Override public boolean lives(BlockPos p) { return loaded(p) && level.isPositionEntityTicking(p); }
     @Override public Vec3 me() { return pet.position(); }
     @Override public double health() { return pet.getHealth(); }
     @Override public Vec3 owner() { return owner.position(); }
@@ -185,7 +186,14 @@ final class Skilled implements Body {
         return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, pet)).getType() == HitResult.Type.MISS;
     }
 
-    @Override public boolean alive(int id) { return level.getEntity(id) instanceof Mob m && m instanceof Enemy && m.isAlive(); }
+    @Override public boolean alive(int id) { return level.getEntity(id) instanceof Mob m && m.isAlive(); }
+
+    @Override
+    public @Nullable String spared(int id) {
+        if (!wished) return "nobody asked it to hurt an animal";
+        if (!(level.getEntity(id) instanceof LivingEntity e) || !Quarry.fair(e, owner)) return "that is somebody's, or has a name";
+        return e.isBaby() ? "that is a young one" : null;
+    }
 
     @Override
     public void strike(int id, float much, boolean far) {

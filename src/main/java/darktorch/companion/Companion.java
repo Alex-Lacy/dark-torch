@@ -111,6 +111,9 @@ public final class Companion {
     public static final TagKey<EntityType<?>> MOURNS = TagKey.create(Registries.ENTITY_TYPE, DarkTorchMod.id("eleventh/mourns"));
     public static final TagKey<Item> LOVES = TagKey.create(Registries.ITEM, DarkTorchMod.id("eleventh/loves"));
     public static final TagKey<Item> GIFTS = TagKey.create(Registries.ITEM, DarkTorchMod.id("eleventh/gifts"));
+    /** What the floors of the Abyss are made of, before anybody has worked it. */
+    public static final TagKey<net.minecraft.world.level.block.Block> ABYSS_WOOD = TagKey.create(Registries.BLOCK, DarkTorchMod.id("eleventh/abyss_wood")),
+            ABYSS_STONE = TagKey.create(Registries.BLOCK, DarkTorchMod.id("eleventh/abyss_stone")), ABYSS_EARTH = TagKey.create(Registries.BLOCK, DarkTorchMod.id("eleventh/abyss_earth"));
     public static final TagKey<Item> TREATS = TagKey.create(Registries.ITEM, DarkTorchMod.id("eleventh/treats"));
 
     public static void register(IEventBus modBus, IEventBus gameBus) {

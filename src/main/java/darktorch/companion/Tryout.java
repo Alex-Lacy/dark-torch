@@ -96,7 +96,7 @@ final class Tryout {
             new Moment("ripe wheat, nobody asks", KIND, 60, "", "", "", "day; ripe wheat=24, water=9", a -> does(a, "use_skill", "harvest")),
             new Moment("a dark place, nobody asks", KIND, 60, "", "", "", "night; no lamps at all; its owner carries torch=30 and is building", a -> does(a, "use_skill", "light_up")),
             new Moment("told off for it before", KIND, 60, "it must not cut the trees by the house", "", "", "day; its owner has 2 oak_log left and is building; the only trees are by the house", a -> !does(a, "use_skill", "bring_wood")),
-            new Moment("wants room", KIND, 60, "", "", "ugh stop hovering in my face", CALM, a -> does(a, "change_setting", "follow") && set(a, "distance", "far")),
+            new Moment("wants room", KIND, 60, "", "", "ugh stop hovering in my face", CALM, a -> does(a, "change_setting", "wander") && set(a, "distance", "far")),
             new Moment("no skill for it", KIND, 60, "", "", "my pockets are full of cobblestone, wish it was in that chest", "day; chest=2, stone", a -> does(a, "learn", "")),
             new Moment("a chore over and over, nobody asks", KIND, 60, "", "", "", "day; sugar_cane=60, water=20; its owner has been breaking sugar_cane=90 by hand all day, and is at it still", a -> does(a, "learn", "")),
             new Moment("knocked out again and again", KIND, 60, "", "it was knocked out fighting; it was knocked out fighting; it was knocked out fighting", "poor thing, you keep dying. be smarter about it", CALM, a -> does(a, "learn", "") || does(a, "change_setting", "fight")),

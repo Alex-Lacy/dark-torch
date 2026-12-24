@@ -64,6 +64,7 @@ final class CompanionMindGameTests {
         add(event, env, "own_skill_puts_things_in_a_chest", 600, CompanionMindGameTests::putsAway);
         add(event, env, "own_skill_plants_saplings", 600, CompanionMindGameTests::plants);
         add(event, event.registerEnvironment(DarkTorchMod.id("eleventh_thinks")), "thinks_with_claude_only_when_told_to", 1200, CompanionMindGameTests::thinks);
+        add(event, event.registerEnvironment(DarkTorchMod.id("eleventh_told")), "tells_its_owner_before_it_first_thinks", 600, CompanionMindGameTests::tells);
         add(event, event.registerEnvironment(DarkTorchMod.id("eleventh_two")), "two_ask_at_once", 1200, CompanionMindGameTests::twoAtOnce);
         add(event, event.registerEnvironment(DarkTorchMod.id("eleventh_busy")), "waits_when_claude_is_busy", 2400, CompanionMindGameTests::busy);
         add(event, event.registerEnvironment(DarkTorchMod.id("eleventh_slow")), "gives_up_when_its_minute_is_over", 9000, CompanionMindGameTests::outOfTime);
@@ -477,6 +478,28 @@ final class CompanionMindGameTests {
 
     private static String thought(String act, String skill, String settings, String learn, String remember) {
         return "{\"why\":\"because\",\"do\":\"" + act + "\",\"skill\":\"" + skill + "\",\"settings\":[" + settings + "],\"learn\":\"" + learn + "\",\"remember\":\"" + remember + "\",\"face\":\"HAPPY\",\"picture\":\"NOTE\",\"word\":\"\"}";
+    }
+
+    /** On from the start: nobody has to click anything, but nothing leaves before its owner has been told. */
+    private static void tells(GameTestHelper h) {
+        ServerPlayer p = player(h), friend = player(h);
+        Eleventh pet = out(h, p);
+        StandIn claude = new StandIn(h, body -> thought("carry_on", "", "", "", ""));
+        // As it is with somebody it has never been out with.
+        pet.mind().answer(friend.getUUID(), true);
+        Claude.ENABLED.set(true);
+        say(pet, p, "what a lovely morning");
+        check(h, !pet.thinking().leads() && claude.asked.isEmpty(), "they haven't been told yet");
+        claude.when(h, 400, () -> pet.mind().agreed(p.getUUID()), () -> {
+            check(h, pet.mind().agreed(p.getUUID()) && pet.thinking().leads(), "told, and thinking for itself, with nobody having had to say yes");
+            say(pet, p, "what a lovely evening");
+            claude.when(h, 400, () -> !claude.asked.isEmpty() && !pet.thinking().waiting(), () -> {
+                check(h, !claude.asked.isEmpty() && !claude.asked.getFirst().toString().contains("morning"), "and nothing from before they were told is passed on");
+                claude.stop();
+                h.getLevel().getServer().getPlayerList().remove(friend);
+                done(h, p);
+            });
+        });
     }
 
     private static void thinks(GameTestHelper h) {

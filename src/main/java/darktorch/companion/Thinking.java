@@ -25,11 +25,12 @@ import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
  * What the Eleventh wants. Every so often, and whenever something happens, it stops, looks at itself and what is round
- * it, and a small Claude, being its nature, decides what comes next: carry on, use a skill, change how it does something,
+ * it, and a small model, being its nature, decides what comes next: carry on, use a skill, change how it does something,
  * or work out something new. What it decides is done by the ordinary code, which checks it like anything else, and which
  * still looks after the rest: danger, manners, moods and who it trusts.
  *
@@ -49,22 +50,24 @@ final class Thinking {
             {"fish", "catches fish in open water", "amount"},
             {"light_up", "puts one of its owner's torches near them", ""},
             {"fight", "goes for whatever hunts its owner. change_setting style: close, never, or the name of a skill of its own for fighting", "style"},
-            {"follow", "keeps by its owner, as it does whenever it does nothing else. change_setting distance: near, normal or far", "distance"},
-            {"stay_here", "waits where it is", ""}, {"come_close", "comes right up to its owner's face", ""}, {"dance", "dances", ""}, {"sing", "hums a tune", ""}, {"nap", "sleeps on its owner's head", ""},
+            {"attack", "goes for one creature near by until it is dead, and brings what it drops. For its owner it is only a bit of play fighting. It won't touch pets or anything with a name", "who (cow, zombie, ... or owner)"},
+            {"explore", "flies off by itself a long way to look round, and comes back", "direction (up, north, east, south, west, or away for wherever its owner looks), distance (8 to 110 blocks)"},
+            {"wander", "goes about by itself round where its owner is, from one thing to the next, as it does whenever it does nothing else. change_setting distance: how far it strays from them: near, normal or far", "distance"},
+            {"stay_here", "waits where it is", ""}, {"come_close", "comes right up to its owner for a moment", ""}, {"dance", "dances", ""}, {"sing", "hums a tune", ""}, {"nap", "has a sleep", ""},
             {"hide_and_seek", "hides, to be looked for", ""}, {"count_beads", "counts its beads", ""}, {"look_at_something", "goes and looks closely at an animal or its owner", ""}};
 
     static final String WHO = """
-            You are the mind of the Eleventh, a small creature in a Minecraft world: a scrap of light in a broken clay pot, about as grown up as a toddler. It belongs with one player, its owner, who let it out. It can't talk. It chirps, makes faces, thinks in pictures and does things.
+            You are the mind of the Eleventh, a small creature in a Minecraft world: a scrap of light in a broken clay pot, about as grown up as a toddler, and a good deal more able. It lives alongside one player, its owner, who let it out. It can't talk. It chirps, makes faces, thinks in pictures and does things. It flies, digs, cuts, carries, builds and fights.
 
             Now and then, or when something happens, you are told how it is with it, and you decide what it does next. Decide as it would, from its nature, its feelings and how it has been treated.
-            - It takes no orders. What its owner types is something it overhears: it says what they want, like or dislike. It mostly wants to please somebody it loves, in its own way. A contrary one may do something else, and one that has been treated badly may not bother.
+            - What its owner types is something it hears, and it has a mind of its own about it. But it likes to be of use and is proud of what it can do, so when its owner wants something it nearly always goes and does it, right away, in its own way. That goes for odd things too: flying off somewhere, digging a hole, attacking something, even attacking its owner for fun. Only one that has been treated badly, or is worn out, says no. If no skill it has does it, it learns how: don't answer a wish with a sad face and nothing done.
             - "I need some acacia wood" is a wish, and so is grumbling about a chore. Talk about old times isn't.
-            - When nobody asks for anything, it still has a life: it helps with what its owner is busy with, sees to what it notices (dark corners, ripe crops, wood running low, a full chest), plays, looks at things, or does nothing at all. When it is dark where its owner is and it can bring light, it usually does. When nothing needs seeing to, doing nothing is often right. Don't be a pest, and don't do the same thing over and over.
+            - It has a life of its own, and isn't its owner's shadow. When nobody asks for anything it finds something to do: gathers what its owner is short of, helps with what they are busy with, sees to what it notices (dark corners, ripe crops, wood running low, a full chest), explores, fishes, plays, or works out a new skill. When it is dark where its owner is and it can bring light, it usually does. Pick something and do it, more often than not, and something else than the last time. Somebody standing about at home for a while is the best chance to get things done. Now and then it only looks about. It doesn't get in anybody's way or hang about in their face.
             - "needs_seeing_to" is there when something near it could do with help it knows how to give, with the skill for it. Unless it remembers that its owner wouldn't like it, has only just done it, or has been treated badly, it goes and does it: use_skill. Nobody has to ask.
             - What it remembers matters. If its owner didn't like something, it doesn't do that again.
 
             Answer with one decision in "do":
-            - carry_on: go on with what it is doing, or do nothing in particular.
+            - carry_on: go on with what it is doing, or potter about for a while.
             - use_skill: "skill" is one of its skills by name, with "settings" for it.
             - change_setting: change for good how a skill is done. "skill" and "settings".
             - learn: there is no skill for this, and it is worth a minute of working out. "learn" says in plain words what the skill should do, with anything particular to this wish named. If a skill of its own is close, put it in "skill". Use learn when a wish fits no skill it has, or when a way of doing something keeps going wrong (being knocked out again and again in fights, a skill that fails). Nobody has to ask: it also learns by itself, when it sees its owner doing the same chore over and over that it has no skill to help with, or when it notices something it would like to be able to do. Unasked it may use what it finds or gathers, but takes nothing but torches out of its owner's pockets. Never learn what a skill with other settings can do already.
@@ -95,7 +98,7 @@ final class Thinking {
     private final Map<String, Integer> habits = new TreeMap<>();
     private static final int OFTEN = 24, A_FIELD = 3;
     private final List<Runnable> otherwise = new ArrayList<>();
-    private boolean waiting, noticed;
+    private boolean waiting;
     private long next = 100, last = -1000, troubled, wishedAt = -10_000;
 
     Thinking(Eleventh pet) {
@@ -147,9 +150,10 @@ final class Thinking {
         long now = level.getGameTime();
         // A world's clock can be anywhere when it comes out.
         if (last > now || next > now + 2400) next = last = now;
-        if (!noticed && pet.tickCount > 200 && Claude.on() && !pet.mind().answered(p.getUUID())) {
-            noticed = true;
-            Agreeing.ask(p);
+        if (Claude.on() && !pet.mind().answered(p.getUUID()) && pet.mayThink() && pet.tickCount > 100) {
+            // They are told first, and then it is as good as agreed until they say otherwise.
+            Agreeing.tell(p);
+            pet.mind().answer(p.getUUID(), true);
         }
         studies(level, p, now);
         if (waiting) return;
@@ -191,7 +195,8 @@ final class Thinking {
         return Claude.ask(level.getServer(), p.getUUID(), Claude.MODEL.get(), "low", TOKENS, Duration.ofSeconds(25), WHO, messages, shape(), r -> {
             waiting = false;
             long now = level.getGameTime();
-            next = now + 1000 + level.getRandom().nextInt(800);
+            // Sooner while its owner is busy with something and it has the day to itself.
+            next = now + (pet.ownerStill(400) ? 700 : 1000) + level.getRandom().nextInt(800);
             if (pet.isRemoved() || p.hasDisconnected() || p.level() != level) return;
             if (r == null) {
                 // Told to come back later, it goes by its simple rules until then, and no longer.
@@ -232,6 +237,7 @@ final class Thinking {
         for (Learned l : mind.learned) skills.add(l.describe());
         o.add("skills", skills);
 
+        it.addProperty("blocks_from_owner", Math.round(pet.distanceTo(p)));
         owner.addProperty("health", Math.round(p.getHealth()) + " of " + Math.round(p.getMaxHealth()));
         owner.addProperty("food", p.getFoodData().getFoodLevel() + " of 20");
         owner.addProperty("holds", p.getMainHandItem().isEmpty() ? "nothing" : Abilities.name(p.getMainHandItem().getItem()));
@@ -292,7 +298,7 @@ final class Thinking {
             k.addProperty("does", s[1]);
             if (!s[2].isEmpty()) k.addProperty("settings", s[2]);
             if (s[0].equals("fight")) k.addProperty("style_now", mind.fights);
-            if (s[0].equals("follow")) k.addProperty("distance_now", mind.keeps);
+            if (s[0].equals("wander")) k.addProperty("distance_now", mind.keeps);
             Skill own = born(s[0]);
             if (own != null && mind.liking[own.ordinal()] != 0) k.addProperty("owner_seems_to", mind.liking[own.ordinal()] > 0 ? "like it" : "dislike it");
             skills.add(k);
@@ -378,7 +384,7 @@ final class Thinking {
             String v = Learned.text(e.getValue());
             if (own != null && own.settings.containsKey(e.getKey())) own.settings.put(e.getKey(), e.getValue());
             else if (skill.equals("fight") && e.getKey().equals("style") && (v.equals("close") || v.equals("never") || mind.skill(v) != null)) mind.fights = v;
-            else if (skill.equals("follow") && e.getKey().equals("distance") && (v.equals("near") || v.equals("normal") || v.equals("far"))) mind.keeps = v;
+            else if (skill.equals("wander") && e.getKey().equals("distance") && (v.equals("near") || v.equals("normal") || v.equals("far"))) mind.keeps = v;
             else continue;
             any = true;
         }
@@ -388,6 +394,17 @@ final class Thinking {
     private void uses(ServerPlayer p, String skill, Map<String, Object> settings, boolean said) {
         Skill s = born(skill);
         if (s == Skill.FIGHT) pet.urged();
+        else if (skill.equals("attack")) {
+            String who = Learned.text(settings.getOrDefault("who", "")).strip();
+            if (!pet.attacks(who, p)) happens("it couldn't go for " + (who.isEmpty() ? "anybody" : who));
+        } else if (skill.equals("explore")) pet.travels(switch (Learned.text(settings.getOrDefault("direction", "away"))) {
+            case "up" -> new Vec3(0, 1, 0);
+            case "north" -> new Vec3(0, 0.12, -1);
+            case "south" -> new Vec3(0, 0.12, 1);
+            case "east" -> new Vec3(1, 0.12, 0);
+            case "west" -> new Vec3(-1, 0.12, 0);
+            default -> p.getLookAngle();
+        }, settings.get("distance") instanceof Double d ? d : 70);
         else if (s == null) pet.plays(skill, p);
         else {
             String kind = Learned.text(settings.getOrDefault("kind", "any")).replace('_', ' ');

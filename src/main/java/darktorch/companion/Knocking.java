@@ -18,7 +18,6 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -35,14 +34,14 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import org.jspecify.annotations.Nullable;
 
 /**
- * How the Eleventh is found (provisional). There is one in a world. While it hasn't been found, whoever is on the first
- * floor of the Abyss hears knocking from the nearest of the long tables: ten chairs, and room for an eleventh. The first
- * to come near one finds the sealed vessel standing there, and from then on nothing knocks from any other. If it is ever
- * destroyed or lost, it knocks again from another table, and somebody new hatches from it, who can do what
- * the last one could.
+ * How the Eleventh is found (provisional: where, and how rarely, is still to be chosen). There is one in a world. Until
+ * it has been found, it stands on whichever of the long tables on the first floor of the Abyss somebody comes to first,
+ * and what is in it can be heard knocking from close by. If it is ever destroyed or lost, it stands on another, and
+ * somebody new hatches from it, who can do what the last one could.
  */
 final class Knocking extends SavedData {
-    static final double CARRIES = 400;
+    /** How far off it can be heard, and how near somebody has to be for it to be put there: well before they could see it. */
+    static final double CARRIES = 20;
     private static final double SETS_DOWN = 72;
 
     /** Tables it has stood on, or can't stand on any more. */
@@ -72,7 +71,6 @@ final class Knocking extends SavedData {
     private static final class Ear {
         BlockPos place;
         long next;
-        boolean told;
     }
 
     private static final Map<UUID, Ear> EARS = new HashMap<>();
@@ -133,14 +131,12 @@ final class Knocking extends SavedData {
             return;
         }
         double far = Math.sqrt(Vec3.atCenterOf(ear.place).distanceToSqr(from));
-        if (far < SETS_DOWN && standing == null && !serve(level, ear.place)) return;
-        // From every second and a half beside it to every ten at the edge of hearing.
-        ear.next = now + 30 + (long) (170 * Math.min(1, far / CARRIES));
+        if (standing == null && !serve(level, ear.place)) return;
+        ear.next = now + 20;
+        if (far > CARRIES) return;
+        // From every second and a half beside it to every five at the edge of hearing.
+        ear.next = now + 30 + (long) (70 * far / CARRIES);
         knock(level, p, Vec3.atCenterOf(ear.place), far);
-        if (!ear.told) {
-            ear.told = true;
-            p.sendSystemMessage(Component.translatable("message.darktorch.eleventh.knocking"), true);
-        }
     }
 
     /** Where the knocking comes from for somebody here, or null if there is none to be heard. {@code before} is where it came from the last time. */
@@ -150,11 +146,11 @@ final class Knocking extends SavedData {
             else return near(ear, standing) ? standing : null;
         }
         if (RelicRegister.of(level).isOut(Companion.ITEM.get())) return null;
-        return before != null && !used.contains(before.asLong()) && near(ear, before) ? before : LongTable.nearest(level, ear, CARRIES, at -> !used.contains(at.asLong()));
+        return before != null && !used.contains(before.asLong()) && near(ear, before) ? before : LongTable.nearest(level, ear, SETS_DOWN, at -> !used.contains(at.asLong()));
     }
 
     private static boolean near(Vec3 ear, BlockPos at) {
-        return Vec3.atCenterOf(at).distanceToSqr(ear) < CARRIES * CARRIES;
+        return Vec3.atCenterOf(at).distanceToSqr(ear) < SETS_DOWN * SETS_DOWN;
     }
 
     /** Sets it down at this table, if it can stand there and there is still one to be found. */
@@ -170,12 +166,13 @@ final class Knocking extends SavedData {
         return true;
     }
 
-    /** Only they hear it. Far off it comes from nearer than it is, the right way but faint, or it wouldn't carry at all. */
+    /** Only they hear it. */
     private static void knock(ServerLevel level, ServerPlayer p, Vec3 at, double far) {
-        Vec3 from = p.getEyePosition(), heard = far < 12 ? at : from.add(at.subtract(from).scale(5 / far));
-        float loud = far < 12 ? 1 : (float) (0.9 - 0.65 * Math.min(1, far / CARRIES));
+        // Further off than a sound like this would carry by itself, it comes from a little nearer, and fainter.
+        Vec3 from = p.getEyePosition(), heard = far < 12 ? at : from.add(at.subtract(from).scale(10 / far));
+        float loud = far < 12 ? 1 : 0.5f;
         p.connection.send(new ClientboundSoundPacket(Holder.direct(Companion.sound(Companion.Voice.KNOCK)), SoundSource.NEUTRAL, heard.x, heard.y, heard.z, loud, 0.95f + level.getRandom().nextFloat() * 0.1f, level.getRandom().nextLong()));
-        if (far < 48 && level.getBlockState(BlockPos.containing(at)).is(Companion.BLOCK.get()))
+        if (level.getBlockState(BlockPos.containing(at)).is(Companion.BLOCK.get()))
             level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 0.2, at.z, 3, 0.1, 0.05, 0.1, 0.02);
     }
 }

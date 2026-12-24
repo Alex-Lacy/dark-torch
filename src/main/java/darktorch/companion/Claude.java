@@ -35,9 +35,10 @@ final class Claude {
     private static final ModConfigSpec.Builder BUILDER = ClaudeConfig.BUILDER.comment("The Eleventh, the companion.").push("eleventh");
 
     static final ModConfigSpec.BooleanValue ENABLED = BUILDER
-            .comment("Whether it may think with Claude: decide for itself what to do, and write itself new skills. Without it, it goes by its own simple rules.",
-                    "What it sees round it (blocks, animals, what its owner carries and does) and what its owner says near it are then sent to Anthropic, without names",
-                    "or places, once that owner has agreed to it in chat. Other players' words never are.")
+            .comment("Whether it may think with it: decide for itself what to do, and write itself new skills. Without it, it goes by its own simple rules.",
+                    "What it sees round it (blocks, animals, what its owner carries and does) and what its owner says near it are then sent to whoever answers,",
+                    "without names or places. Each owner is told so once, before anything is sent, and can turn it off for themselves with /eleventh simple.",
+                    "Other players' words never are.")
             .define("enabled", true);
     static final ModConfigSpec.DoubleValue SHARE = BUILDER
             .comment("The most of dollarsPerMonth all Elevenths together may use, from 0 to 1.")

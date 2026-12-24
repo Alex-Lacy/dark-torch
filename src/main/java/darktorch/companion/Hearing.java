@@ -21,7 +21,7 @@ import net.minecraft.world.level.block.state.BlockState;
 final class Hearing {
     private Hearing() {}
 
-    enum Word { COME, STAY, STOP, GOOD, SORRY, BAD, DANCE, SLEEP, LOOK, PLAY, HELLO, ATTACK, SKILLS, THINGS, HUNGRY, SING, FEEL }
+    enum Word { COME, STAY, STOP, GOOD, SORRY, BAD, DANCE, SLEEP, LOOK, PLAY, HELLO, ATTACK, GO, SKILLS, THINGS, HUNGRY, SING, FEEL }
 
     /** A thing somebody wants: the skill that gets it (null if none does), what to look for, and its picture. */
     record Want(Skill skill, Predicate<BlockState> blocks, Item picture) {}
@@ -52,7 +52,8 @@ final class Hearing {
         words(Word.SING, "sing", "song", "hum");
         words(Word.SLEEP, "sleep", "nap", "bed", "goodnight");
         words(Word.HELLO, "hello", "hi", "hey", "hiya", "yo", "morning");
-        words(Word.ATTACK, "attack", "protect", "kill", "fight", "defend", "save", "help");
+        words(Word.ATTACK, "attack", "protect", "kill", "fight", "hit", "bite", "hunt", "slay", "defend", "save", "help");
+        words(Word.GO, "away", "far", "explore", "fly", "shoo", "wander", "scout");
         words(Word.THINGS, "things", "stuff", "items", "belongings");
         words(Word.HUNGRY, "hungry", "eat", "snack");
         words(Word.SKILLS, "skills", "abilities", "tricks");
@@ -88,6 +89,10 @@ final class Hearing {
         }
         Want wood = new Want(Skill.CHOP, x -> x.is(BlockTags.LOGS), Items.OAK_LOG);
         for (String s : new String[] {"wood", "log", "tree"}) m.put(s, wood);
+        // The first floor of the Abyss goes by two names, and its wood grows in branches as thick as houses.
+        Want crownwood = m.get("crownwood");
+        if (crownwood != null) for (String s : new String[] {"keter wood", "keter log", "keter tree", "keter branch", "crown wood", "crownwood branch"}) m.put(s, crownwood);
+        m.put("branch", wood);
         Want ore = new Want(Skill.DIG, Work::common, Items.RAW_IRON);
         for (String s : new String[] {"ore", "metal"}) m.put(s, ore);
         Want food = new Want(Skill.HARVEST, Work::ripe, Items.WHEAT);
@@ -96,7 +101,8 @@ final class Hearing {
         for (String s : new String[] {"torch", "light", "dark"}) m.put(s, light);
         for (Block b : new Block[] {Blocks.STONE, Blocks.GRANITE, Blocks.DIORITE, Blocks.ANDESITE, Blocks.DEEPSLATE, Blocks.TUFF, Blocks.SAND, Blocks.RED_SAND, Blocks.GRAVEL, Blocks.CLAY})
             m.put(Work.path(b).replace('_', ' '), new Want(Skill.GATHER, x -> x.is(b), b.asItem()));
-        Want stone = new Want(Skill.GATHER, x -> x.is(Blocks.STONE), Items.COBBLESTONE), earth = new Want(Skill.GATHER, x -> x.is(BlockTags.SUBSTRATE_OVERWORLD), Items.DIRT), fish = new Want(Skill.FISH, Work::water, Items.COD);
+        Want stone = new Want(Skill.GATHER, x -> x.is(Blocks.STONE) || x.is(Companion.ABYSS_STONE), Items.COBBLESTONE), earth = new Want(Skill.GATHER, x -> x.is(BlockTags.SUBSTRATE_OVERWORLD) || x.is(Companion.ABYSS_EARTH), Items.DIRT), fish = new Want(Skill.FISH, Work::water, Items.COD);
+        for (Block b : BuiltInRegistries.BLOCK) if (Work.abyssal(b.defaultBlockState())) m.put(Work.path(b).replace('_', ' '), new Want(Skill.GATHER, x -> x.is(b), b.asItem()));
         for (String s : new String[] {"stone", "cobblestone", "cobble", "rock"}) m.put(s, stone);
         for (String s : new String[] {"dirt", "earth", "soil", "hole"}) m.put(s, earth);
         for (String s : new String[] {"fish", "cod", "salmon", "fishing"}) m.put(s, fish);

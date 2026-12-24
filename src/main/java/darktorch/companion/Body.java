@@ -21,6 +21,8 @@ interface Body {
 
     BlockGetter world();
     boolean loaded(BlockPos pos);
+    /** Whether it could be there and move. The world stands still a long way from everybody. */
+    default boolean lives(BlockPos pos) { return loaded(pos); }
     Vec3 me();
     double health();
     Vec3 owner();
@@ -55,6 +57,8 @@ interface Body {
 
     List<Seen> monsters(double reach);
     List<Seen> animals(double reach);
+    /** Why this animal isn't for it to hurt, or null. */
+    @Nullable String spared(int id);
     /** Clear sight between two places. */
     boolean clear(Vec3 from, Vec3 to);
     boolean alive(int id);

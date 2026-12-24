@@ -142,18 +142,30 @@ final class Work {
         if (s.is(BlockTags.LEAVES)) return s.hasProperty(LeavesBlock.PERSISTENT) && !s.getValue(LeavesBlock.PERSISTENT);
         if (s.hasBlockEntity()) return false;
         return s.isAir() || s.is(BlockTags.LOGS) || s.is(BlockTags.SUBSTRATE_OVERWORLD) || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.SAND)
-                || s.is(Blocks.GRAVEL) || s.is(BlockTags.SNOW) || s.getCollisionShape(level, pos).isEmpty();
+                || s.is(Blocks.GRAVEL) || s.is(BlockTags.SNOW) || abyssal(s) || s.getCollisionShape(level, pos).isEmpty();
+    }
+
+    /** Rock and soil of the Abyss, as it was made. */
+    static boolean abyssal(BlockState s) {
+        return s.is(Companion.ABYSS_STONE) || s.is(Companion.ABYSS_EARTH);
+    }
+
+    /** Rock and soil that nobody had to make. */
+    private static boolean natural(BlockState s) {
+        return s.is(BlockTags.SUBSTRATE_OVERWORLD) || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.BASE_STONE_NETHER) || s.is(BlockTags.SAND) || s.is(Blocks.GRAVEL) || s.is(Blocks.CLAY) || abyssal(s);
     }
 
     private static boolean loaded(BlockGetter level, BlockPos pos) {
         return !(level instanceof ServerLevel l) || l.isLoaded(pos);
     }
 
-    private static final int BIGGEST_TREE = 128, LEAVES_NEEDED = 5;
+    private static final int BIGGEST_TREE = 128, LEAVES_NEEDED = 5, GIANT = 40;
 
     /** The top logs of the tree this log belongs to, or nothing unless it is plainly a tree that grew. */
     static List<BlockPos> tree(BlockGetter level, BlockPos start, int most, LongOpenHashSet seen, Collection<BlockPos> begun) {
         Block kind = level.getBlockState(start).getBlock();
+        // What grows in the Abyss has no leaves, and boughs as thick as houses, hung in the air. Its own rule is below.
+        boolean giant = level.getBlockState(start).is(Companion.ABYSS_WOOD);
         List<BlockPos> logs = new ArrayList<>();
         LongArrayFIFOQueue open = new LongArrayFIFOQueue();
         open.enqueue(start.asLong());
@@ -163,7 +175,10 @@ final class Work {
         while (!open.isEmpty()) {
             BlockPos at = BlockPos.of(open.dequeueLong());
             logs.add(at);
-            if (logs.size() > BIGGEST_TREE) return List.of();
+            if (logs.size() > BIGGEST_TREE) {
+                if (giant) break;
+                return List.of();
+            }
             for (BlockPos b : begun) if (at.distSqr(b) <= 3) ours = true;
             for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) {
                 if (dx == 0 && dy == 0 && dz == 0) continue;
@@ -179,6 +194,13 @@ final class Work {
                 if (s.is(BlockTags.LEAVES)) leaves.add(n.asLong());
                 if (dy == -1 && s.is(BlockTags.SUBSTRATE_OVERWORLD)) rooted = true;
             }
+        }
+        if (giant) {
+            // So much of it grown together, with nothing made anywhere near, is no cabin. It's cut from the side it's open on.
+            if (!good || !ours && logs.size() < GIANT) return List.of();
+            logs.removeIf(p -> !open(level, p));
+            logs.sort(Comparator.comparingDouble(p -> p.distSqr(start)));
+            return List.copyOf(logs.subList(0, Math.min(most, logs.size())));
         }
         if (!good || !ours && (!rooted || leaves.size() < LEAVES_NEEDED)) return List.of();
         logs.sort(Comparator.comparingInt((BlockPos p) -> -p.getY()));
@@ -219,6 +241,24 @@ final class Work {
             if (s.getCollisionShape(level, pos.below(k)).isEmpty() || !wild(level, pos.below(k), s)) return false;
         }
         return firm >= 3;
+    }
+
+    /** How many of the 125 blocks about it have to be rock and soil for it to be the side of a hill, and not somebody's wall. */
+    private static final int HILLSIDE = 45;
+
+    /** Rock or soil with a side open, in the thick of more of the same. */
+    private static boolean hillside(BlockGetter level, BlockPos pos) {
+        for (Direction d : Direction.values()) {
+            BlockPos n = pos.relative(d);
+            if (!loaded(level, n) || !level.getFluidState(n).isEmpty() || !wild(level, n, level.getBlockState(n)) && !ore(level.getBlockState(n))) return false;
+        }
+        if (!open(level, pos)) return false;
+        int much = 0;
+        for (BlockPos n : BlockPos.betweenClosed(pos.offset(-2, -2, -2), pos.offset(2, 2, 2))) {
+            if (!loaded(level, n)) return false;
+            if (natural(level.getBlockState(n)) || ore(level.getBlockState(n))) much++;
+        }
+        return much >= HILLSIDE;
     }
 
     static boolean water(BlockState s) {
@@ -369,8 +409,7 @@ final class Work {
         if (s.getBlock() instanceof CropBlock) return ripe(s) ? null : "it isn't ripe";
         if (STALKS.contains(s.getBlock())) return level.getBlockState(pos.below()).is(s.getBlock()) ? null : "leave the lowest one, so it grows back";
         if (s.is(BlockTags.LEAVES) && s.hasProperty(LeavesBlock.PERSISTENT) && !s.getValue(LeavesBlock.PERSISTENT) || s.is(BlockTags.FLOWERS) || s.canBeReplaced() || PICKED.contains(s.getBlock())) return null;
-        if (s.is(BlockTags.SUBSTRATE_OVERWORLD) || s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.SAND) || s.is(Blocks.GRAVEL) || s.is(Blocks.CLAY))
-            return ground(level, pos) ? null : "only open ground from the top may be dug, away from water and buildings";
+        if (natural(s)) return ground(level, pos) || hillside(level, pos) ? null : !open(level, pos) ? "that is closed in on every side: dig what is in front of it first" : "only natural ground and hillsides may be dug, away from water and buildings";
         return "that may be somebody's, so leave it";
     }
 

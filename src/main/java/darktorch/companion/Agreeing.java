@@ -14,8 +14,9 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
- * What an owner says to go to Claude, or not. Where the server lets Elevenths think with it, each owner is asked once,
- * and nothing they say or do is sent to anybody before they have said yes. /eleventh think and /eleventh simple change it.
+ * What an owner is told, once, before theirs first thinks with help from outside the game: that it does, and to tell it
+ * nothing personal. Nothing is sent to anybody before that. /eleventh simple stops it for good, and /eleventh think
+ * lets it again.
  */
 final class Agreeing {
     private Agreeing() {}
@@ -26,12 +27,12 @@ final class Agreeing {
                 .then(Commands.literal("simple").executes(c -> answer(c, false)))));
     }
 
-    static void ask(ServerPlayer p) {
-        p.sendSystemMessage(text("ask").withStyle(ChatFormatting.GOLD).append(" ").append(button("think", ChatFormatting.GREEN)).append(" ").append(button("simple", ChatFormatting.GRAY)));
+    static void tell(ServerPlayer p) {
+        p.sendSystemMessage(text("told").withStyle(ChatFormatting.GOLD).append(" ").append(button("simple", ChatFormatting.GRAY)));
     }
 
     private static MutableComponent text(String what) {
-        return Component.translatable("message.darktorch.eleventh.claude." + what);
+        return Component.translatable("message.darktorch.eleventh.outside." + what);
     }
 
     private static Component button(String what, ChatFormatting color) {

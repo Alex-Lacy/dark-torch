@@ -111,6 +111,7 @@ final class CompanionEvents {
     /** Worn, it's out. It waits for its owner to look up from the inventory first, so that they see it come. */
     private static void holder(PlayerTickEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer p) || p.tickCount % 2 != 0 || !p.isAlive() || p.isSpectator()) return;
+        stray(p);
         if (!due(p)) {
             WAITING.remove(p.getUUID());
             return;
@@ -118,6 +119,13 @@ final class CompanionEvents {
         long now = p.level().getGameTime();
         Waiting w = WAITING.computeIfAbsent(p.getUUID(), id -> new Waiting(p.getYRot(), p.getXRot(), now + 120));
         if (now >= w.until || w.yaw != p.getYRot() || w.pitch != p.getXRot()) comeOut(p);
+    }
+
+    /** Left where the world stands still, it can't come after them by itself. It goes back in, to come out again. */
+    private static void stray(ServerPlayer p) {
+        Vessel v = Companion.worn(p).get(Companion.VESSEL.get());
+        Eleventh pet = v == null ? null : body(v.id());
+        if (pet != null && pet.isOwner(p) && pet.tickCount > 0 && p.level().getServer().getTickCount() - pet.livedAt() > 60) pet.goHome();
     }
 
     /** Whether they wear one that isn't out and could be. */

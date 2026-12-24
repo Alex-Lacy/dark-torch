@@ -86,6 +86,7 @@ final class CompanionGameTests {
         add(event, env, "hides_and_is_found", 300, CompanionGameTests::hidden);
         add(event, env, "is_picked_up_where_it_was_waiting", 100, CompanionGameTests::vessel);
         CompanionMindGameTests.onRegister(event, env);
+        CompanionLifeGameTests.onRegister(event, env);
     }
 
     static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, int most, Consumer<GameTestHelper> body) {
@@ -223,7 +224,7 @@ final class CompanionGameTests {
         check(h, pet != null && pet.isOwner(p), "who should be out, and its wearer's");
         check(h, pet.nature().ordinal() == v.nature(), "the relic should show the nature it hatched with");
         check(h, pet.doingNow().startsWith("ARRIVE"), "and come in a swirl");
-        h.succeedWhen(() -> check(h, pet.doingNow().startsWith("FOLLOW"), "it should wake and settle beside its owner; it is at " + pet.doingNow()));
+        h.succeedWhen(() -> check(h, pet.doingNow().startsWith("ABOUT"), "it should wake and settle by its owner; it is at " + pet.doingNow()));
     }
 
     /** Taken off, it whirls back in; put on again, it's the same one. */

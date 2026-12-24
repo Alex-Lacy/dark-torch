@@ -90,6 +90,7 @@ final class Study {
                 - tree: a small wild tree of "kind" (oak, acacia, ...) standing at x, z, with y 0. Its five logs are at y 0 to 4, with leaves round the top.
                 - chest: a chest at x,y,z holding "amount" of the item "kind", or empty with amount 0.
                 - monster: a zombie or skeleton ("kind") at x,y,z, hunting the owner. One the creature has hurt turns on it for ten seconds.
+                - animal: a cow, pig, sheep, chicken or rabbit ("kind") at x,y,z, standing still. Killed, it leaves its raw meat lying there.
                 - owner_has: the owner carries "amount" of the item "kind", for borrow().
                 Keep everything within 28 blocks. Put in things that should be left alone as well as the ones that are wanted, so that the test shows the difference.
                 test.expect says what must have happened by the end: "gave" (to the owner, by item), "mined" (by block), "placed" (by block), "stored" (in chests, kind "any") or "killed" (by kind), with a kind (or "any"), at_least, and at_most (-1 for no limit). At least one must have at_least 1 or more. The practice is run four times, each time turned a quarter round and in another place, and then once on a copy of the real surroundings, where it must not break even if there is nothing there to do.
@@ -102,7 +103,7 @@ final class Study {
 
     private static final JsonObject SHAPE = Claude.fields("name", Claude.text(), "does", Claude.text(), "settings", Claude.settings(), "code", Claude.text(),
             "test", Claude.fields(
-                    "scene", Claude.list(Claude.fields("what", Claude.choice(List.of("box", "tree", "chest", "monster", "owner_has")), "kind", Claude.text(), "x", Claude.whole(), "y", Claude.whole(), "z", Claude.whole(),
+                    "scene", Claude.list(Claude.fields("what", Claude.choice(List.of("box", "tree", "chest", "monster", "animal", "owner_has")), "kind", Claude.text(), "x", Claude.whole(), "y", Claude.whole(), "z", Claude.whole(),
                             "x2", Claude.whole(), "y2", Claude.whole(), "z2", Claude.whole(), "amount", Claude.whole())),
                     "expect", Claude.list(Claude.fields("what", Claude.choice(List.of("gave", "mined", "placed", "stored", "killed")), "kind", Claude.text(), "at_least", Claude.whole(), "at_most", Claude.whole())),
                     "settings", Claude.settings()),

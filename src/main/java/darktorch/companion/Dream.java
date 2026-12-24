@@ -24,6 +24,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.LightLayer;
@@ -77,6 +78,8 @@ final class Dream implements Body, BlockGetter {
         }
     }
 
+    private static final Map<String, Item> MEAT = Map.of("cow", Items.BEEF, "pig", Items.PORKCHOP, "sheep", Items.MUTTON, "chicken", Items.CHICKEN, "rabbit", Items.RABBIT);
+
     private static final class Foe {
         final int id;
         final String kind;
@@ -84,11 +87,15 @@ final class Dream implements Body, BlockGetter {
         double health = 20;
         int rest = 20;
         long struck = -1000;
+        /** What it leaves, if it is an animal and means nobody harm. */
+        final @Nullable Item meat;
 
         Foe(int id, String kind, Vec3 at) {
             this.id = id;
             this.kind = kind;
             this.at = at;
+            meat = MEAT.get(kind);
+            if (meat != null) health = 10;
         }
 
         boolean archer() {
@@ -106,6 +113,8 @@ final class Dream implements Body, BlockGetter {
     private final List<BlockPos> lamps = new ArrayList<>(), placed = new ArrayList<>(), cuts = new ArrayList<>();
     private final List<Foe> foes = new ArrayList<>();
     private final List<ItemStack> pack = new ArrayList<>();
+    /** What lies on the ground, and where. */
+    private final Map<Vec3, Item> left = new HashMap<>();
     private final Map<Item, Integer> pockets = new HashMap<>(), lent = new HashMap<>();
     private final Map<String, Integer> tally = new TreeMap<>();
     private final Random random = new Random(11);
@@ -210,6 +219,7 @@ final class Dream implements Body, BlockGetter {
                 for (ItemStack s : c) before.merge(at, s.getCount(), Integer::sum);
             }
             case "monster" -> foes.add(new Foe(foes.size() + 1, t.kind.equals("skeleton") ? "skeleton" : "zombie", Vec3.atBottomCenterOf(at)));
+            case "animal" -> foes.add(new Foe(foes.size() + 1, MEAT.containsKey(t.kind) ? t.kind : "cow", Vec3.atBottomCenterOf(at)));
             case "owner_has" -> pockets.merge(item(t.kind), Math.clamp(t.amount, 1, 640), Integer::sum);
             default -> throw new ScriptError("a scene has no '" + t.what + "'");
         }
@@ -308,7 +318,7 @@ final class Dream implements Body, BlockGetter {
 
     private void foes() {
         for (Foe f : foes) {
-            if (f.health <= 0) continue;
+            if (f.health <= 0 || f.meat != null) continue;
             boolean mine = time - f.struck < 200;
             Vec3 to = mine ? me : owner, eyes = f.at.add(0, 1.6, 0);
             double d = f.at.distanceTo(to), flat = to.subtract(f.at).horizontalDistance();
@@ -476,16 +486,29 @@ final class Dream implements Body, BlockGetter {
         return c;
     }
 
-    @Override public int gather(double reach) { return 0; }
-
     @Override
-    public List<Seen> monsters(double reach) {
+    public int gather(double reach) {
+        int n = 0;
+        for (var i = left.entrySet().iterator(); i.hasNext(); ) {
+            var lying = i.next();
+            if (lying.getKey().distanceTo(me) > reach + 0.5) continue;
+            pack.add(new ItemStack(lying.getValue()));
+            i.remove();
+            n++;
+        }
+        return n;
+    }
+
+    @Override public List<Seen> monsters(double reach) { return seen(reach, false); }
+
+    private List<Seen> seen(double reach, boolean animals) {
         List<Seen> out = new ArrayList<>();
-        for (Foe f : foes) if (f.health > 0 && f.at.distanceTo(me) <= reach) out.add(new Seen(f.id, f.kind, f.at, 1.95, f.health, clear(f.at.add(0, 1.6, 0), me)));
+        for (Foe f : foes) if (f.health > 0 && f.meat != null == animals && f.at.distanceTo(me) <= reach) out.add(new Seen(f.id, f.kind, f.at, 1.95, f.health, clear(f.at.add(0, 1.6, 0), me)));
         return out;
     }
 
-    @Override public List<Seen> animals(double reach) { return List.of(); }
+    @Override public List<Seen> animals(double reach) { return seen(reach, true); }
+    @Override public @Nullable String spared(int id) { return null; }
 
     @Override
     public boolean clear(Vec3 from, Vec3 to) {
@@ -503,7 +526,9 @@ final class Dream implements Body, BlockGetter {
         f.struck = time;
         // Armour takes the edge off.
         f.health = Mth.clamp(f.health - much * 0.95, 0, 20);
-        if (f.health <= 0) count("killed", f.kind, 1);
+        if (f.health > 0) return;
+        count("killed", f.kind, 1);
+        if (f.meat != null) left.put(f.at, f.meat);
     }
 
     @Override public void show(Item item) {}

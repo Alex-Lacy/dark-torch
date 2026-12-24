@@ -58,7 +58,7 @@ public final class Mind {
     boolean sulking, refusedLast;
     /** Skills it has written for itself, what it has found out about its owner, and what it couldn't work out. */
     final List<Learned> learned = new ArrayList<>();
-    /** Whom it asked whether it may think with Claude, and what they said. */
+    /** Whom it has told that it thinks with help from outside, and whether they are content with that. */
     private @Nullable UUID answeredBy;
     private boolean agreed;
     final List<String> notes = new ArrayList<>(), stumped = new ArrayList<>();
@@ -97,7 +97,7 @@ public final class Mind {
         return m;
     }
 
-    /** Whether this owner has said yes or no to its thinking with Claude. */
+    /** Whether this owner has been told that it thinks with help from outside. */
     boolean answered(UUID owner) {
         return owner.equals(answeredBy);
     }

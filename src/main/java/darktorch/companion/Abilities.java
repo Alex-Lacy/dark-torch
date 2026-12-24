@@ -29,7 +29,7 @@ import net.minecraft.world.phys.Vec3;
  */
 final class Abilities implements Vm.Hands {
     static final int MOST_USES = 4000;
-    private static final double ARM = 5, TETHER = 40, SHOT = 14, BLOW = 3;
+    private static final double ARM = 5, TETHER = 128, SHOT = 14, BLOW = 3;
 
     /** The names, and what each does, in the words its writer is given. */
     static final List<String[]> ALL = List.of(
@@ -42,8 +42,8 @@ final class Abilities implements Vm.Hands {
             d("is_night", "() -> true or false."),
             d("me", "() -> {x,y,z,health,max_health}. It mends 1 health every 3 seconds once nothing has hurt it for 5."),
             d("owner", "() -> {x,y,z}, where its owner stands."),
-            d("fly_to", "(x,y,z,within) -> true, or false and a reason. Waits until there. within is how near is near enough (default 2). It can go no further than 40 blocks from its owner."),
-            d("mine", "(x,y,z) -> true and what dropped as text, or false and a reason. Within 5 blocks. What drops goes in its pack, and a crop is planted again by itself. Only wild things: logs and leaves of trees that grew, ore with a side open, ripe crops, plants, and open ground from the top. Anything that may be somebody's building is refused. For cane, cactus and bamboo leave the lowest block."),
+            d("fly_to", "(x,y,z,within) -> true, or false and a reason. Waits until there. within is how near is near enough (default 2). It can go up to " + (int) TETHER + " blocks from its owner."),
+            d("mine", "(x,y,z) -> true and what dropped as text, or false and a reason. Within 5 blocks. What drops goes in its pack, and a crop is planted again by itself. Only wild things: logs and leaves of trees that grew, ore with a side open, ripe crops, plants, and natural ground, rock and hillsides with a side open, dug from the open side inwards. Anything that may be somebody's building is refused. For cane, cactus and bamboo leave the lowest block."),
             d("place", "(item,x,y,z) -> true, or false and a reason. Within 5 blocks, into an empty spot with something solid beside or under it, from its pack. wheat_seeds and other seeds need farmland below, torches something solid."),
             d("count", "(item) -> how many are in its pack."),
             d("pack", "() -> a list of {item,count}."),
@@ -53,8 +53,8 @@ final class Abilities implements Vm.Hands {
             d("store", "(x,y,z,item,amount) -> how many went in to that chest or barrel, and a reason if not all did, such as \"it is full\"."),
             d("pick_up", "(radius) -> how many things it picked up off the ground, radius up to 4."),
             d("monsters", "(radius) -> a list, nearest first, of {id,kind,x,y,z,distance,health,can_see_me}. Radius up to 24."),
-            d("animals", "(radius) -> the same, for animals. They can be found, not hurt."),
-            d("shoot", "(id) -> true, or false and a reason. A spark at a monster: range 14, needs a clear line, 2 damage, one each 2 seconds (it waits for it)."),
+            d("animals", "(radius) -> the same, for animals. They may be shot or hit only when its owner wished for that; never young ones, pets, or any with a name. What they drop lies on the ground: pick_up."),
+            d("shoot", "(id) -> true, or false and a reason. A spark at a monster or an animal: range 14, needs a clear line, 2 damage, one each 2 seconds (it waits for it)."),
             d("hit", "(id) -> true, or false and a reason. Range 3, 4 damage, one each 3 seconds (it waits for it)."),
             d("hide_spot", "(radius) -> {x,y,z} of the nearest place no monster can see, radius up to 16, or nil."),
             d("show", "(item) -> shows a picture of the item over its head, to say what it is thinking of."),
@@ -296,8 +296,8 @@ final class Abilities implements Vm.Hands {
     }
 
     private Ability fly(Vec3 to, double within) {
-        if (to.distanceTo(body.owner()) > TETHER) return no("that is more than 40 blocks from its owner");
-        if (!body.loaded(BlockPos.containing(to))) return no("too far away");
+        if (to.distanceTo(body.owner()) > TETHER) return no("that is more than " + (int) TETHER + " blocks from its owner");
+        if (!body.lives(BlockPos.containing(to))) return no("too far away");
         long[] since = {body.time()};
         double[] best = {1e9};
         return () -> {
@@ -418,7 +418,12 @@ final class Abilities implements Vm.Hands {
             if (!body.alive(id)) return of(false, "it is gone");
             if (body.time() < ready) return null;
             Body.Seen s = body.monsters(32).stream().filter(m -> m.id() == id).findFirst().orElse(null);
-            if (s == null) return of(false, "that isn't a monster near it");
+            if (s == null) {
+                s = body.animals(32).stream().filter(m -> m.id() == id).findFirst().orElse(null);
+                if (s == null) return of(false, "that isn't near it");
+                String why = body.spared(id);
+                if (why != null) return of(false, why);
+            }
             Vec3 me = body.me(), at = s.at().add(0, s.tall() / 2, 0);
             double d = Math.min(me.distanceTo(at), me.distanceTo(s.at()));
             if (d > reach) return of(false, "out of reach: " + Math.round(d) + " blocks away");
