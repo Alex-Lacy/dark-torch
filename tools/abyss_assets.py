@@ -895,7 +895,7 @@ for n, title_ in (('salt_stone', 'Salt-Stone'), ('brief_salt_stone', 'Brief Salt
 for t in ('sword', 'sharp_weapon', 'weapon', 'melee_weapon', 'fire_aspect', 'durability', 'sweeping'):
     write(RES / f'data/minecraft/tags/item/enchantable/{t}.json', {'replace': False, 'values': [NS + 'clarent']})
 write(RES / 'data/minecraft/tags/item/enchantable/trident.json', {'replace': False, 'values': [NS + 'spear_that_stirred_the_sea']})
-write(RES / 'data/minecraft/tags/block/mineable/pickaxe.json', {'replace': False, 'values': [NS + 'kept_heart', NS + 'salt_stone', NS + 'brief_salt_stone']})
+# (Mined with a pickaxe: listed in tools/dark_assets.py, which owns minecraft's mineable tags.)
 write(D / 'recipe/abyss/the_week.json', {'type': 'minecraft:crafting_shapeless', 'category': 'misc', 'result': {'id': NS + 'the_week'},
                                    'ingredients': [NS + r for r in ('ring_of_saturn', 'ring_of_jupiter', 'ring_of_mars', 'ring_of_the_sun', 'ring_of_venus', 'ring_of_mercury', 'ring_of_the_moon')]})
 

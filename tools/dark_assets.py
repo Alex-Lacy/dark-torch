@@ -609,6 +609,9 @@ def main(argv):
         tags.setdefault(tag, []).append(f'{NS}:book_of_raziel')
     tags.setdefault('mineable/pickaxe', []).append(f'{NS}:angelic_interface_part')
     tags.setdefault('mineable/pickaxe', []).append(f'{NS}:essence_condenser')
+    # The relics' own blocks (tools/abyss_assets.py makes their models).
+    for relic_block in ('kept_heart', 'salt_stone', 'brief_salt_stone'):
+        tags.setdefault('mineable/pickaxe', []).append(f'{NS}:{relic_block}')
     tags.setdefault('mineable/shovel', []).append(f'{NS}:blasphemous_soil')
     # The Abyss's blocks, listed by tools/abyss_assets.py.
     for tool in ('pickaxe', 'shovel', 'axe'):
