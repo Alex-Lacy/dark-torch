@@ -918,11 +918,7 @@ column('stripped_laurelwood_log', 'stripped_laurelwood_log', 'stripped_laurelwoo
 tag('block/logs', NS + 'stripped_laurelwood_log')
 write(D / 'tags/item/laurelwood_logs.json', {'values': [NS + 'laurelwood_log', NS + 'stripped_laurelwood_log']})
 wood('laurelwood')
-BRONZE = lambda frm, to: {'from': frm, 'to': to, 'faces': {f: {'texture': '#snake' if frm[1] > 0 or to[1] < 16 else '#pole'} for f in FACES}}
-m = model('bronze_serpent', {'parent': MC + 'block', 'textures': {'particle': TEX + 'bronze_serpent', 'snake': TEX + 'bronze_serpent', 'pole': TEX + 'laurelwood_log'}, 'elements': [
-    BRONZE([7, 0, 7], [9, 16, 9]), {'from': [3, 11, 7.2], 'to': [13, 12.6, 8.8], 'faces': {f: {'texture': '#pole'} for f in FACES}},
-    BRONZE([5, 1, 5], [11, 3, 7]), BRONZE([9, 3, 5], [11, 5, 11]), BRONZE([5, 5, 9], [11, 7, 11]), BRONZE([5, 7, 5], [7, 9, 11]), BRONZE([5, 9, 5], [11, 11, 7]), BRONZE([9, 11, 5], [11, 14, 7]),
-    BRONZE([8.4, 13.4, 1.6], [11.6, 15.6, 6]), BRONZE([9.6, 14, 0.2], [10.4, 14.4, 1.6])]})
+m = NS + 'block/abyss/bronze_serpent'  # tools/draw_bronze_serpent.py
 state('bronze_serpent', {'variants': {'': {'model': m}}})
 item('bronze_serpent', m)
 named('bronze_serpent', pickaxe)
