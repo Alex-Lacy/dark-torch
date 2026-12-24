@@ -39,16 +39,20 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
     private static final ContextKey<List<Item>> WORN = new ContextKey<>(DarkTorchMod.id("worn_relics"));
     /** What the Thunder Band holds. */
     private static final ContextKey<Integer> SPARKS = new ContextKey<>(DarkTorchMod.id("thunder_sparks"));
+    /** How long the Breastplate has been dull, in ticks; less than 0 if it isn't. */
+    private static final ContextKey<Float> DULL = new ContextKey<>(DarkTorchMod.id("breastplate_dull"));
     private static final ContextKey<Integer> EYES = new ContextKey<>(DarkTorchMod.id("blind_eyes"));
 
     private final ModelPart crown, veil;
     private final RelicLooks looks;
+    private final SootShapes soot;
 
-    private WornRelics(RenderLayerParent<S, M> parent, ModelPart crown, ModelPart veil, RelicLooks looks) {
+    private WornRelics(RenderLayerParent<S, M> parent, ModelPart crown, ModelPart veil, RelicLooks looks, SootShapes soot) {
         super(parent);
         this.crown = crown;
         this.veil = veil;
         this.looks = looks;
+        this.soot = soot;
     }
 
     @EventBusSubscriber(modid = DarkTorchMod.MODID, value = Dist.CLIENT)
@@ -60,6 +64,7 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
             event.registerLayerDefinition(CROWN, WornRelics::crownShape);
             event.registerLayerDefinition(VEIL, WornRelics::veilShape);
             RelicLooks.register(event);
+            SootShapes.register(event);
         }
 
         @SubscribeEvent
@@ -67,7 +72,7 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
             ModelPart crown = event.getContext().bakeLayer(CROWN), veil = event.getContext().bakeLayer(VEIL);
             for (var skin : event.getSkins()) {
                 net.minecraft.client.renderer.entity.player.AvatarRenderer<net.minecraft.client.player.AbstractClientPlayer> player = event.getPlayerRenderer(skin);
-                if (player != null) player.addLayer(new WornRelics<>(player, crown, veil, new RelicLooks(event.getContext().getModelSet(), skin == net.minecraft.world.entity.player.PlayerModelType.SLIM)));
+                if (player != null) player.addLayer(new WornRelics<>(player, crown, veil, new RelicLooks(event.getContext().getModelSet(), skin == net.minecraft.world.entity.player.PlayerModelType.SLIM), new SootShapes(event.getContext().getModelSet())));
             }
         }
 
@@ -79,6 +84,8 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
                     // The game leaves chest items without an armor texture out of the state, and the wings have none: they draw themselves.
                     ItemStack chest = avatar.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
                     if (chest.is(Endgame.DIVINE_WINGS.get())) state.chestEquipment = chest.copy();
+                    state.setRenderData(DULL, chest.is(Relics.BREASTPLATE_OF_JUDGMENT.get()) ? RelicLooks.dull(avatar, chest, state.partialTick) : -1);
+                    state.setRenderData(SootShapes.LOOK, SootShapes.look(avatar));
                     state.setRenderData(darktorch.client.AngelGearLayer.GAUGE, darktorch.endgame.WingGauge.CLIENT.get(avatar.getId()));
                     if (!(avatar instanceof Player p)) return;
                     // Curios draws the halos and wings in its slots itself (CuriosRenderers).
@@ -133,8 +140,10 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
         if (worn.contains(Relics.QUALITY_OF_MERCY.get())) looks.mercy(pose, collector, model, s, light);
         if (worn.contains(Relics.TALION.get())) looks.talion(pose, collector, model, s, light);
         if (worn.contains(Relics.RED_DEATH.get())) looks.mask(pose, collector, model, s, light);
-        if (s.chestEquipment.is(Relics.BREASTPLATE_OF_JUDGMENT.get())) looks.judgment(pose, collector, model, s, light);
+        if (s.chestEquipment.is(Relics.BREASTPLATE_OF_JUDGMENT.get())) looks.judgment(pose, collector, model, s, light, s.getRenderDataOrDefault(DULL, -1f));
         if (worn.contains(Relics.SOOT_JAR.get())) looks.jar(pose, collector, model, s, light);
+        SootShapes.Look shapes = s.getRenderData(SootShapes.LOOK);
+        if (shapes != null) soot.submit(pose, collector, model, s, shapes, light);
         if (worn.contains(Relics.THUNDER_BAND.get())) looks.thunder(pose, collector, model, s, light, s.getRenderDataOrDefault(SPARKS, 0));
         boolean second = false;
         for (Item i : worn) {

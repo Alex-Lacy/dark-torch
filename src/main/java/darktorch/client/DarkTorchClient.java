@@ -50,6 +50,7 @@ public final class DarkTorchClient {
         event.registerSpriteSet(ModParticles.VOID_MOTE.get(), VoidMoteParticle.Provider::new);
         event.registerSpriteSet(ModParticles.DARK_FLAME.get(), DarkFlameParticle.Provider::new);
         event.registerSpriteSet(ModParticles.VOID_FOG.get(), VoidFogParticle.Provider::new);
+        event.registerSpriteSet(ModParticles.SOOT.get(), SootParticle.Provider::new);
     }
 
     @SubscribeEvent

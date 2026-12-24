@@ -56,6 +56,10 @@ public final class Relics {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Long>> SPENT = COMPONENTS.registerComponentType("spent_until", b -> b.persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<PolycratesRing.Bond>> BOND = COMPONENTS.registerComponentType("polycrates_bond", b -> b.persistent(PolycratesRing.Bond.CODEC));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SOOT = COMPONENTS.registerComponentType("soot", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+    /** The Breastplate of Judgment's stones are dark. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> DULL = COMPONENTS.registerComponentType("dull", b -> b.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
+    /** The Soot Jar's shapes that are up, as bits: 1 Wings, 2 Shell, 4 Hand, 8 Cloud. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SOOT_SHAPES = COMPONENTS.registerComponentType("soot_shapes", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SOULS = COMPONENTS.registerComponentType("clarent_souls", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<ClarentItem.Hold>> HOLD = COMPONENTS.registerComponentType("clarent_hold", b -> b.persistent(ClarentItem.Hold.CODEC));
     /** Flares left in the Caught Star. */

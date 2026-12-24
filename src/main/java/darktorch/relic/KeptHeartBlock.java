@@ -54,8 +54,17 @@ public final class KeptHeartBlock extends BaseEntityBlock {
     /** Where each owner's heart is, while it's loaded. */
     private static final Map<UUID, GlobalPos> KEPT = new ConcurrentHashMap<>();
 
+    /** How full it is, in fifths, for its look: 0 empty to 4 nearly full or full. */
+    public static final net.minecraft.world.level.block.state.properties.IntegerProperty FULL = net.minecraft.world.level.block.state.properties.IntegerProperty.create("full", 0, 4);
+
     KeptHeartBlock(Properties properties) {
         super(properties);
+        registerDefaultState(stateDefinition.any().setValue(FULL, 0));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(FULL);
     }
 
     @Override
@@ -114,7 +123,16 @@ public final class KeptHeartBlock extends BaseEntityBlock {
 
         public void fill(float amount) {
             held = Math.min(MOST, held + amount);
+            show();
+        }
+
+        /** Saves, and sets how full it looks. */
+        void show() {
             setChanged();
+            if (level == null || level.isClientSide()) return;
+            int full = Math.min(4, (int) (held / MOST * 5));
+            BlockState s = getBlockState();
+            if (s.hasProperty(FULL) && s.getValue(FULL) != full) level.setBlock(worldPosition, s.setValue(FULL, full), 3);
         }
 
         public void bind(ServerPlayer p) {
@@ -217,7 +235,7 @@ public final class KeptHeartBlock extends BaseEntityBlock {
         Cage c = of(p);
         if (c == null || c.held < event.getNewDamage()) return;
         c.held -= event.getNewDamage();
-        c.setChanged();
+        c.show();
         event.setNewDamage(Math.max(0, p.getHealth() - 2));
         p.level().sendParticles(ParticleTypes.DAMAGE_INDICATOR, p.getX(), p.getY() + 1, p.getZ(), 12, 0.4, 0.5, 0.4, 0.1);
         p.level().playSound(null, p.blockPosition(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 2f, 0.5f);

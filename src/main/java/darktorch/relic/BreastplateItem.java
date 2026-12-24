@@ -57,6 +57,14 @@ public final class BreastplateItem extends Item {
         out.accept(Component.translatable(getDescriptionId() + ".lore").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
     }
 
+    /** Keeps the worn plate's DULL flag in step, so its stones can go dark for everyone who sees it. */
+    @Override
+    public void inventoryTick(ItemStack stack, ServerLevel level, net.minecraft.world.entity.Entity holder, EquipmentSlot slot) {
+        if (slot != EquipmentSlot.CHEST || !(holder instanceof LivingEntity e)) return;
+        boolean dull = dull(e);
+        if (stack.getOrDefault(Relics.DULL.get(), false) != dull) stack.set(Relics.DULL.get(), dull);
+    }
+
     public static boolean dull(LivingEntity e) {
         return e.getPersistentData().getLongOr(DULL_UNTIL, 0L) > e.level().getGameTime();
     }
@@ -70,6 +78,7 @@ public final class BreastplateItem extends Item {
         if (src.is(DamageTypes.FELL_OUT_OF_WORLD) || src.is(DamageTypes.GENERIC_KILL) || src.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         event.setNewDamage(CAP);
         e.getPersistentData().putLong(DULL_UNTIL, e.level().getGameTime() + DULL);
+        e.getItemBySlot(EquipmentSlot.CHEST).set(Relics.DULL.get(), true);
         if (e.level() instanceof ServerLevel level) {
             level.playSound(null, e.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.8f, 1.6f);
             level.sendParticles(net.minecraft.core.particles.ParticleTypes.WAX_ON, e.getX(), e.getY() + 1.2, e.getZ(), 12, 0.3, 0.3, 0.3, 0.05);

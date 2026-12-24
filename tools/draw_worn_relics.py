@@ -273,11 +273,18 @@ def judgment():
         for x in range(w):
             rim = x in (0, w - 1) or y in (0, h - 1)
             s.put(x0 + x, y0 + y, GOLD[(3 if x == 0 or y == 0 else 1) if rim else 0 if (x - 1) % 3 == 0 and x > 1 or (y - 1) % 3 == 0 and y > 1 else 1 if (x + y) % 2 else 2])
+    # The same stones out, and as bright as they go, for when they come alight.
+    dark, glow = Skin((64, 32), 16), Skin((64, 32), 16)
     for i, stone in enumerate(STONES):
+        at, grey = (i % 6 * 8, 18 + i // 6 * 5, 2, 2, 1), sum(stone) / 3
+        out = [tuple(int((16 + grey * 0.1 + c * 0.1) * k) for c in stone) for k in (0.6, 0.8, 1.1, 1.7)]
+        box(dark, at, out, (3, 0, 1, 2, 1, 0))
+        lit = [tuple(int(c + (255 - c) * k) for c in stone) for k in (0.1, 0.3, 0.55, 0.85)]
+        box(glow, at, lit, (3, 1, 2, 3, 2, 1))
         shades = [tuple(int(c * k) for c in stone) for k in (0.5, 0.72, 1)] + [tuple(min(255, int(c * 1.2 + 45)) for c in stone)]
         box(s, (i % 6 * 8, 18 + i // 6 * 5, 2, 2, 1), shades, (3, 0, 1, 2, 1, 0))
     box(s, (30, 0, 2, 3, 1), GOLD, (3, 1, 2, 3, 1, 1))
-    s.save(OUT / 'breastplate_of_judgment.png')
+    s.save(OUT / 'breastplate_of_judgment.png'), dark.save(OUT / 'breastplate_of_judgment_dull.png'), glow.save(OUT / 'breastplate_of_judgment_glow.png')
 
 
 def ephod():
