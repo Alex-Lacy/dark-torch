@@ -221,6 +221,12 @@ public final class AbyssMap {
         return out;
     }
 
+    /** Where Yesod's Pit is, in the country round a Heart. */
+    static long[] pit(Hearts.Heart h) {
+        double a = unit(h.hash(), 95) * Math.PI * 2, d = 330 + 200 * unit(h.hash(), 96);
+        return new long[] {(long) Math.floor(h.x() + Math.cos(a) * d), (long) Math.floor(h.z() + Math.sin(a) * d)};
+    }
+
     /** The island of one cell, or null. */
     Island island(int slab, long ix, int row, long iz) {
         int c = cell(slab), v = cellHeight(slab);
@@ -291,6 +297,11 @@ public final class AbyssMap {
         if (slab == YESOD) {
             Hearts.Heart h1 = hearts.at((long) Math.floor(x / Hearts.CELL), (long) Math.floor(z / Hearts.CELL));
             if (hypot(h1.x() - x, h1.z() - z) < r * 1.3 + 30) return null;
+            // Nor does anything hang in the Pit.
+            if (row == YESOD_DEEP - 1) for (Hearts.Heart h2 : hearts.touching(x - 700, z - 700, x + 700, z + 700)) {
+                long[] pit = pit(h2);
+                if (hypot(pit[0] - x, pit[1] - z) < r * 1.5 + 34) return null;
+            }
         }
         boolean scorched = false;
         if (slab == CHOKMAH) {

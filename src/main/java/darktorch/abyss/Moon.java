@@ -69,7 +69,7 @@ public final class Moon {
         return LOW_TIDE + (HIGH_TIDE - LOW_TIDE) * light(time);
     }
 
-    public static final double LOW_TIDE = Slabs.LAND_MAX_Y - 247, HIGH_TIDE = Slabs.LAND_MAX_Y - 160;
+    public static final double LOW_TIDE = Slabs.LAND_MAX_Y - 247, HIGH_TIDE = Slabs.LAND_MAX_Y - 171;
 
     // ---- The turn of a phase ----
 

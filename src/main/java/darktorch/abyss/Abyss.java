@@ -64,6 +64,7 @@ public final class Abyss {
         ChesedOil.TYPES.register(modBus);
         darktorch.abyss.mob.TiferetMobs.register(modBus);
         darktorch.abyss.mob.NetzachMobs.register(modBus);
+        darktorch.abyss.mob.YesodMobs.register(modBus);
         Gevurah.EFFECTS.register(modBus);
         ChesedStorms.EFFECTS.register(modBus);
         Netzach.EFFECTS.register(modBus);
@@ -77,6 +78,7 @@ public final class Abyss {
         gameBus.addListener(Netzach::tick);
         gameBus.addListener(Yesod::tick);
         gameBus.addListener(Yesod::held);
+        gameBus.addListener(Yesod::placed);
         gameBus.addListener(Netzach::held);
         gameBus.addListener(Netzach::grows);
         gameBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, Netzach::taken);
@@ -117,6 +119,7 @@ public final class Abyss {
             if (level instanceof ServerLevel s) {
                 ChesedStorms.clear(s);
                 Netzach.clear();
+                Yesod.clear();
             }
         }
     }

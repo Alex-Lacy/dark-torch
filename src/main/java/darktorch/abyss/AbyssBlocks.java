@@ -319,7 +319,10 @@ public final class AbyssBlocks {
     /** Every camp has one. It shows the Moon as it is, and which way it's going. */
     public static final DeferredBlock<MoonDialBlock> MOON_DIAL = block("moon_dial", MoonDialBlock::new, p -> p.mapColor(MapColor.COLOR_PURPLE).strength(1.8f, 6f).requiresCorrectToolForDrops().sound(SoundType.DEEPSLATE).noOcclusion());
     public static final DeferredBlock<DreamCotBlock> DREAM_COT = block("dream_cot", DreamCotBlock::new, p -> p.mapColor(MapColor.COLOR_LIGHT_GRAY).strength(0.8f).sound(SoundType.WOOL).noOcclusion());
-    public static final DeferredBlock<Block> HERMIT_CRAB_SHELL = stone("hermit_crab_shell", MapColor.COLOR_PURPLE, 1.8f, SoundType.DEEPSLATE);
+    public static final DeferredBlock<HermitShellBlock> HERMIT_CRAB_SHELL = block("hermit_crab_shell", HermitShellBlock::new, p -> p.mapColor(MapColor.COLOR_PURPLE).strength(1.8f, 6f).requiresCorrectToolForDrops().sound(SoundType.DEEPSLATE));
+    public static final DeferredBlock<DewLanternBlock> DEW_LANTERN = block("dew_lantern", DewLanternBlock::new, p -> p.mapColor(MapColor.METAL).strength(1f).sound(SoundType.LANTERN).noOcclusion().lightLevel(s -> s.getValue(DewLanternBlock.LIT) ? 14 : 0));
+    /** Scraped off moonstone with a bottle, while the Moon is full or near it. */
+    public static final DeferredItem<Item> MOONDEW = item("moondew", p -> p.stacksTo(16));
 
     // ---- The veil, and camps ----
 

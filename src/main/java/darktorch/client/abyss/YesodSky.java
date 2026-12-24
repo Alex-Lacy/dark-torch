@@ -51,6 +51,7 @@ final class YesodSky {
         }
         long now = Yesod.time(mc.level), before = was;
         was = now;
+        lanterns(mc.level);
         if (before == now) return;
         // Someone set the clock, or this client has only just come.
         if (now < before || now > before + 40) {
@@ -79,6 +80,15 @@ final class YesodSky {
     }
 
     /** Draws the ground round a point again, for a dew lantern that has moved, been lit or gone out. */
+    private static Yesod.Lamp[] lit = {};
+
+    private static void lanterns(ClientLevel level) {
+        Yesod.Lamp[] now = Yesod.lamps(level);
+        if (now == lit) return;
+        for (Yesod.Lamp[] all : new Yesod.Lamp[][] {lit, now}) for (Yesod.Lamp l : all) round(level, new Vec3(l.x(), l.y(), l.z()));
+        lit = now;
+    }
+
     static void round(ClientLevel level, Vec3 at) {
         int r = (int) Yesod.Lamp.REACH + 1;
         level.setSectionRangeDirty(SectionPos.blockToSectionCoord(at.x - r), SectionPos.blockToSectionCoord(at.y - r), SectionPos.blockToSectionCoord(at.z - r), SectionPos.blockToSectionCoord(at.x + r), SectionPos.blockToSectionCoord(at.y + r), SectionPos.blockToSectionCoord(at.z + r));
@@ -150,6 +160,7 @@ final class YesodSky {
             });
         }
         event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), AbyssSky.CLOUD, (pose, out) -> sea(pose, out, v, tide - cam.y, time, light, veil, n));
+        if (!under && light > 0.6f) event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), AbyssSky.CLOUD, (pose, out) -> humps(pose, out, tide - cam.y, now + Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false), veil * Math.clamp((light - 0.6f) * 5, 0, 1)));
         event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), AbyssSky.GLOW, (pose, out) -> {
             AbyssSky.camps(pose, out, v, veil);
             if (!under) glitter(pose, out, v, tide - cam.y, time, light * veil);
@@ -185,6 +196,33 @@ final class YesodSky {
                 float a = (float) Math.clamp((CELL * (REACH - 1) - d) / 60, 0, 1) * (under ? 0.5f : 0.9f) * veil;
                 double shade = 0.42 + 0.5 * light + swell(wx + 40, wz - 13, time * 1.3) * 0.07 + (AbyssNoise.at(wx / 34 + time * 0.0016, wz / 34) - 0.5) * 0.2;
                 AbyssSky.vertex(pose, out, x, y + swell(wx, wz, time), z, (int) Math.clamp(148 * shade, 0, 255), (int) Math.clamp(152 * shade, 0, 255), (int) Math.clamp(190 * shade, 0, 255), a);
+            }
+        }
+    }
+
+    /** How often it goes by, how long it takes, and how far off it always is. */
+    private static final double PASSES = 1500, TAKES = 620, OFF = 128;
+
+    /** Something out there, when the tide's up. It never comes nearer. */
+    private static void humps(PoseStack.Pose pose, VertexConsumer out, double y, double time, float a) {
+        long pass = (long) Math.floor(time / PASSES);
+        double t = (time - pass * PASSES) / TAKES;
+        if (t > 1.25 || a <= 0) return;
+        double turn = (pass * 2.399963) % (Math.PI * 2), dx = Math.cos(turn), dz = Math.sin(turn), along = (t - 0.5) * 150;
+        for (int k = 0; k < 6; k++) {
+            // Each comes up, goes over and goes under, where the one before it did.
+            double s = along - k * 17, rise = Math.sin(time * 0.02 - k * 1.1), high = (9 - k * 0.9) * rise, wide = 9.5 - k * 0.8, shown = Math.clamp(1.6 - Math.abs(s) / 60, 0, 1);
+            if (high <= 0 || shown <= 0) continue;
+            int n = 14;
+            for (int i = 0; i < n; i++) {
+                double p = i / (double) n * 2 - 1, q = (i + 1) / (double) n * 2 - 1, h0 = Math.sqrt(1 - p * p) * high, h1 = Math.sqrt(1 - q * q) * high, w0 = Math.sqrt(1 - p * p) * 3, w1 = Math.sqrt(1 - q * q) * 3;
+                for (int side = -1; side <= 1; side += 2) {
+                    double[][] c = {{s + p * wide, 0, OFF + side * w0}, {s + p * wide, h0, OFF}, {s + q * wide, h1, OFF}, {s + q * wide, 0, OFF + side * w1}};
+                    for (int f = 0; f < 2; f++) for (int m = 0; m < 4; m++) {
+                        double[] v = c[f == 0 ? m : 3 - m];
+                        AbyssSky.vertex(pose, out, dx * v[2] - dz * v[0], y - 0.5 + v[1], dz * v[2] + dx * v[0], v[1] > 0 ? 62 : 26, v[1] > 0 ? 60 : 24, v[1] > 0 ? 92 : 40, (float) (a * shown));
+                    }
+                }
             }
         }
     }

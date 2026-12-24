@@ -35,6 +35,7 @@ WOODEN = [(30, 32, 22), (54, 57, 38), (84, 86, 58), (118, 118, 84), (160, 158, 1
 PETAL = [(48, 40, 38), (92, 80, 72), (142, 128, 112), (190, 176, 154), (228, 214, 194)]
 PALE = [(40, 48, 38), (74, 86, 66), (112, 126, 98), (154, 166, 132), (200, 208, 174)]
 FEATHERS = [(8, 8, 12), (16, 17, 24), (27, 29, 40), (42, 46, 62), (74, 82, 104)]
+MOONLIT = [(118, 116, 150), (150, 150, 184), (184, 186, 214), (214, 216, 238), (238, 240, 252)]
 GARDEN = {'bramble_husk': ('zombie/husk', WOODEN), 'zombie_baby': ('zombie/zombie_baby', WOODEN), 'hollow': ('zombie/zombie', PALE), 'blossom_skull': ('skeleton/bogged', PETAL), 'canopy_weaver': ('spider/spider', PALE), 'raven': ('parrot/parrot_grey', FEATHERS)}
 BRAND = ('#..#..#.', '.#.##.#.', '..####..', '...##...', '..#..#..', '...##...')
 
@@ -108,6 +109,10 @@ def build(b, src):
         b.write(f'assets/{NS}/textures/entity/gevurah/{name}.png', png(skin))
         if 'baby' not in name and name != 'ash_ram':
             b.write(f'assets/{NS}/textures/entity/gevurah/{name}_brand.png', png(brand().crop((0, 0, *skin.size))))
+    raw = src.read('assets/minecraft/textures/entity/enderman/enderman.png')
+    if raw is None:
+        raise SystemExit('missing vanilla skin enderman/enderman')
+    b.write(f'assets/{NS}/textures/entity/yesod/pale_enderman.png', png(grey(Image.open(io.BytesIO(raw)).convert('RGBA'), 'pale_enderman', MOONLIT)))
     for name, (path, ramp) in GARDEN.items():
         raw = src.read(f'assets/minecraft/textures/entity/{path}.png')
         if raw is None:

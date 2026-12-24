@@ -447,7 +447,7 @@ final class YesodSites {
     // ---- The lowland ----
 
     /** How far apart what the tide covers lies. */
-    private static final int LOWS = 170, LOW_REACH = 46;
+    static final int LOWS = 170, LOW_REACH = 46;
 
     enum Low { WRECK, RIBS, COLONY, STONES }
 
@@ -552,15 +552,10 @@ final class YesodSites {
 
     static final int PIT = YesodLand.LOW + 44;
 
-    /** Joseph was thrown into one: "the pit was empty, there was no water in it." There's one to a Heart, and only for the three darkest phases. */
-    static long[] pit(Hearts.Heart h) {
-        double a = AbyssMap.unit(h.hash(), 95) * Math.PI * 2, d = 330 + 200 * AbyssMap.unit(h.hash(), 96);
-        return new long[] {(long) Math.floor(h.x() + Math.cos(a) * d), (long) Math.floor(h.z() + Math.sin(a) * d)};
-    }
-
+    /** Joseph was thrown into one: "the pit was empty, there was no water in it." It's there for the three darkest phases, and no others. */
     static void pits(Builder b) {
         for (long hx = Math.floorDiv(b.vx - 700, Hearts.CELL); hx <= Math.floorDiv(b.vx + 700, Hearts.CELL); hx++) for (long hz = Math.floorDiv(b.vz - 700, Hearts.CELL); hz <= Math.floorDiv(b.vz + 700, Hearts.CELL); hz++) {
-            long[] at = pit(b.map.hearts.at(hx, hz));
+            long[] at = AbyssMap.pit(b.map.hearts.at(hx, hz));
             if (at[0] + 30 < b.vx || at[0] - 30 > b.vx + 16 || at[1] + 30 < b.vz || at[1] - 30 > b.vz + 16) continue;
             BlockState dark = AbyssBlocks.SHADOWSTONE.get().defaultBlockState().setValue(MoonBlock.Dark.WHOLE, true);
             for (long x = b.vx; x < b.vx + 16; x++) for (long z = b.vz; z < b.vz + 16; z++) {

@@ -56,6 +56,18 @@ public class MoonBlock extends Block {
         }
 
         @Override
+        protected net.minecraft.world.InteractionResult useItemOn(net.minecraft.world.item.ItemStack held, BlockState state, net.minecraft.world.level.Level level, BlockPos pos, Player player, net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hit) {
+            if (!state.getValue(DEW) || !held.is(net.minecraft.world.item.Items.GLASS_BOTTLE)) return super.useItemOn(held, state, level, pos, player, hand, hit);
+            if (!level.isClientSide()) {
+                level.setBlock(pos, state.setValue(DEW, false), Block.UPDATE_CLIENTS);
+                held.consume(1, player);
+                player.getInventory().placeItemBackInInventory(new net.minecraft.world.item.ItemStack(AbyssBlocks.MOONDEW.get()), net.minecraft.util.Prediction.SERVER_ONLY);
+                level.playSound(null, pos, net.minecraft.sounds.SoundEvents.BOTTLE_FILL, net.minecraft.sounds.SoundSource.BLOCKS, 1, 1.3f);
+            }
+            return net.minecraft.world.InteractionResult.SUCCESS;
+        }
+
+        @Override
         protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
             if (!Yesod.here(level, pos)) return;
             int phase = Moon.phase(Yesod.time(level));
