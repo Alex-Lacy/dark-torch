@@ -12,37 +12,38 @@ import darktorch.abyss.mob.NetzachMobs;
 import darktorch.abyss.mob.Raven;
 import darktorch.abyss.mob.RisenPlayer;
 import darktorch.abyss.mob.WeaverWeb;
+import darktorch.client.FierySerpentAnimations;
+import darktorch.client.FierySerpentModel;
+import darktorch.client.GardenQueenAnimations;
+import darktorch.client.GardenQueenModel;
+import darktorch.client.RavenAnimations;
+import darktorch.client.RavenModel;
+import java.util.function.Function;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.model.animal.parrot.ParrotModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.CubeListBuilder;
-import net.minecraft.client.model.geom.builders.LayerDefinition;
-import net.minecraft.client.model.geom.builders.MeshDefinition;
-import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.block.MovingBlockRenderState;
 import net.minecraft.client.renderer.entity.ArmorModelSet;
-import net.minecraft.client.renderer.entity.BoggedRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.NoopRenderer;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.SpiderRenderer;
 import net.minecraft.client.renderer.entity.ZombieRenderer;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
-import net.minecraft.client.renderer.entity.state.BoggedRenderState;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import net.minecraft.client.renderer.entity.state.ParrotRenderState;
 import net.minecraft.client.renderer.entity.state.ZombieRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
@@ -67,23 +68,25 @@ import org.jspecify.annotations.Nullable;
 public final class NetzachRenderers {
     private NetzachRenderers() {}
 
-    private static final ModelLayerLocation SERPENT = new ModelLayerLocation(DarkTorchMod.id("fiery_serpent"), "main"), QUEEN = new ModelLayerLocation(DarkTorchMod.id("garden_queen"), "main");
-    private static final ContextKey<Wound> WOUND = new ContextKey<>(DarkTorchMod.id("bramble"));
+    private static final ModelLayerLocation SERPENT = new ModelLayerLocation(DarkTorchMod.id("fiery_serpent"), "main"), RAVEN = new ModelLayerLocation(DarkTorchMod.id("raven"), "main"), QUEEN = new ModelLayerLocation(DarkTorchMod.id("garden_queen"), "main");
+    static final ContextKey<Wound> WOUND = new ContextKey<>(DarkTorchMod.id("bramble"));
 
     /** How far down a body is, 1 lying and 0 up; how much bramble is on it; and whether there are birds in it. */
-    private record Wound(float down, float grown, boolean ridden, float tall, float wide) {}
+    record Wound(float down, float grown, boolean ridden, float tall, float wide) {}
 
     @SubscribeEvent
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
-        event.registerLayerDefinition(SERPENT, SerpentModel::create);
-        event.registerLayerDefinition(QUEEN, QueenModel::create);
+        event.registerLayerDefinition(SERPENT, FierySerpentModel::createBodyLayer);
+        event.registerLayerDefinition(RAVEN, RavenModel::createBodyLayer);
+        event.registerLayerDefinition(QUEEN, GardenQueenModel::createBodyLayer);
+        GardenDead.layers(event);
     }
 
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(NetzachMobs.HUSK.get(), c -> new Walker(c, "bramble_husk", 1.06f));
-        event.registerEntityRenderer(NetzachMobs.HOLLOW.get(), c -> new Walker(c, "hollow", 0.96f));
-        event.registerEntityRenderer(NetzachMobs.BLOSSOM.get(), Blossom::new);
+        event.registerEntityRenderer(NetzachMobs.HOLLOW.get(), GardenDead.Hollow::new);
+        event.registerEntityRenderer(NetzachMobs.BLOSSOM.get(), GardenDead.BlossomSkull::new);
         event.registerEntityRenderer(NetzachMobs.WEAVER.get(), Spinner::new);
         event.registerEntityRenderer(NetzachMobs.SERPENT.get(), Snake::new);
         event.registerEntityRenderer(NetzachMobs.MIMIC.get(), Hedge::new);
@@ -94,7 +97,7 @@ public final class NetzachRenderers {
         event.registerEntityRenderer(NetzachMobs.SWARM.get(), NoopRenderer::new);
     }
 
-    private static Identifier skin(String name) {
+    static Identifier skin(String name) {
         return DarkTorchMod.id("textures/entity/netzach/" + name + ".png");
     }
 
@@ -136,7 +139,10 @@ public final class NetzachRenderers {
         pose.rotate(Axis.YP.rotationDegrees(180 - s.bodyRot));
         int light = s.lightCoords;
         float tall = s.entityType.getHeight() * s.scale, r = w.wide * 0.5f + 0.12f;
-        if (w.down > 0.4f) {
+        // What stands like a person has real briars on it (GardenDead.Overgrown).
+        if (GardenDead.wears(event.getRenderer().getModel(), s)) {
+            // Nothing more.
+        } else if (w.down > 0.4f) {
             // Lying down, it creeps over from the edges.
             boolean fell = tall > 1.2f;
             float along = Math.max(tall, w.wide), reach = 0.35f + w.grown * 0.75f;
@@ -214,17 +220,6 @@ public final class NetzachRenderers {
         }
     }
 
-    private static final class Blossom extends BoggedRenderer {
-        Blossom(EntityRendererProvider.Context context) {
-            super(context);
-        }
-
-        @Override
-        public Identifier getTextureLocation(BoggedRenderState state) {
-            return skin("blossom_skull");
-        }
-    }
-
     private static final class Spinner extends SpiderRenderer<NetzachMobs.Weaver> {
         Spinner(EntityRendererProvider.Context context) {
             super(context);
@@ -251,53 +246,50 @@ public final class NetzachRenderers {
 
     // ---- The serpents ----
 
-    private static final int LINKS = 8;
+    private static final class SerpentState extends LivingEntityRenderState {
+        /** Milliseconds into its strike and its death, or less than 0. */
+        long striking, dying;
+    }
 
-    private static final class SerpentModel extends EntityModel<LivingEntityRenderState> {
-        private final ModelPart[] links = new ModelPart[LINKS];
-        private final ModelPart neck, head, tongue;
+    private static final class SerpentBody extends FierySerpentModel {
+        private final KeyframeAnimation idle, move, strike, die;
+        private final ModelPart head;
 
-        SerpentModel(ModelPart root) {
+        SerpentBody(ModelPart root) {
             super(root);
-            for (int k = 0; k < LINKS; k++) links[k] = root.getChild("link" + k);
-            neck = root.getChild("neck");
-            head = neck.getChild("head");
-            tongue = head.getChild("tongue");
-        }
-
-        static LayerDefinition create() {
-            MeshDefinition mesh = new MeshDefinition();
-            PartDefinition root = mesh.getRoot();
-            for (int k = 0; k < LINKS; k++) {
-                float w = k < 5 ? 1.5f : 1.5f - (k - 4) * 0.32f;
-                root.addOrReplaceChild("link" + k, CubeListBuilder.create().texOffs(0, k % 2 * 8).addBox(-w, -w * 2, -0.2f, w * 2, w * 2, 4.2f), PartPose.offset(0, 24, -4 + k * 3.6f));
-            }
-            var neck = root.addOrReplaceChild("neck", CubeListBuilder.create().texOffs(16, 0).addBox(-1.5f, -7, -1.5f, 3, 8, 3).texOffs(30, 0).addBox(-3.5f, -7, -0.4f, 7, 6, 1), PartPose.offset(0, 22, -4));
-            var head = neck.addOrReplaceChild("head", CubeListBuilder.create().texOffs(16, 12).addBox(-2, -2.6f, -5, 4, 3, 6), PartPose.offset(0, -6.6f, 0));
-            head.addOrReplaceChild("tongue", CubeListBuilder.create().texOffs(38, 12).addBox(-0.5f, -0.6f, -4, 1, 0.4f, 4), PartPose.offset(0, 0, -4));
-            return LayerDefinition.create(mesh, 64, 32);
+            idle = FierySerpentAnimations.IDLE.bake(root);
+            move = FierySerpentAnimations.MOVE.bake(root);
+            strike = FierySerpentAnimations.STRIKE.bake(root);
+            die = FierySerpentAnimations.DIE.bake(root);
+            ModelPart at = root;
+            for (int k = 0; at.hasChild("link" + k); k++) at = at.getChild("link" + k);
+            head = at.getChild("head");
         }
 
         @Override
         public void setupAnim(LivingEntityRenderState state) {
             super.setupAnim(state);
-            float at = state.walkAnimationPos * 1.5f + state.ageInTicks * 0.06f, much = 0.9f + 2 * Math.min(1, state.walkAnimationSpeed * 1.5f);
-            for (int k = 0; k < LINKS; k++) {
-                links[k].x = Mth.sin(at - k * 0.85f) * much * (0.35f + k * 0.12f);
-                links[k].yRot = Mth.cos(at - k * 0.85f) * 0.22f * much;
+            if (!(state instanceof SerpentState s)) return;
+            if (s.dying >= 0) {
+                die.apply(Math.min(s.dying, 1490), 1);
+                return;
             }
-            boolean down = state.deathTime > 0;
-            neck.x = links[0].x * 0.5f;
-            neck.xRot = down ? -1.5f : 0.12f + Mth.sin(state.ageInTicks * 0.08f) * 0.05f;
-            head.xRot = (down ? 1.5f : -0.1f) + state.xRot * Mth.DEG_TO_RAD * 0.6f;
-            head.yRot = state.yRot * Mth.DEG_TO_RAD * 0.7f;
-            tongue.visible = !down && state.ageInTicks % 50 < 9;
+            if (s.striking >= 0) {
+                strike.apply(s.striking, 1);
+                return;
+            }
+            long now = (long) (s.ageInTicks * 50);
+            float going = Mth.clamp(s.walkAnimationSpeed * 2, 0, 1);
+            idle.apply(now, 1 - going);
+            move.apply(now, going);
+            head.yRot += Mth.clamp(s.yRot, -50, 50) * Mth.DEG_TO_RAD * 0.6f;
         }
     }
 
-    private static final class Snake extends MobRenderer<NetzachMobs.Serpent, LivingEntityRenderState, SerpentModel> {
+    private static final class Snake extends MobRenderer<NetzachMobs.Serpent, SerpentState, SerpentBody> {
         Snake(EntityRendererProvider.Context context) {
-            super(context, new SerpentModel(context.bakeLayer(SERPENT)), 0.3f);
+            super(context, new SerpentBody(context.bakeLayer(SERPENT)), 0.3f);
+            addLayer(glow(this, state -> state.dying >= 0 ? null : skin("fiery_serpent_glow")));
         }
 
         /** A dead snake doesn't fall over: there's nowhere for it to fall. */
@@ -307,14 +299,41 @@ public final class NetzachRenderers {
         }
 
         @Override
-        public LivingEntityRenderState createRenderState() {
-            return new LivingEntityRenderState();
+        public SerpentState createRenderState() {
+            return new SerpentState();
         }
 
         @Override
-        public Identifier getTextureLocation(LivingEntityRenderState state) {
+        public void extractRenderState(NetzachMobs.Serpent e, SerpentState state, float partial) {
+            super.extractRenderState(e, state, partial);
+            float since = state.ageInTicks - e.struck;
+            state.striking = since >= 0 && since < 22 ? (long) (since * 50) : -1;
+            state.dying = state.deathTime > 0 ? (long) (state.deathTime * 50) : -1;
+        }
+
+        @Override
+        protected void setupRotations(SerpentState state, PoseStack pose, float bodyRot, float scale) {
+            // The garden's own reckoning of how far down it is comes in after its state is made.
+            Wound w = state.getRenderData(WOUND);
+            if (w != null) state.dying = w.down <= 0 ? -1 : w.down < 1 ? (long) (w.down * 1490) : 1000 + (long) (w.grown * Bodies.LIES * 50);
+            super.setupRotations(state, pose, bodyRot, scale);
+        }
+
+        @Override
+        public Identifier getTextureLocation(SerpentState state) {
             return skin("fiery_serpent");
         }
+    }
+
+    /** What shines on something however dark it is: a sheet for the state it's in, or none. */
+    private static <S extends LivingEntityRenderState, M extends EntityModel<? super S>> RenderLayer<S, M> glow(RenderLayerParent<S, M> of, Function<S, @Nullable Identifier> sheet) {
+        return new RenderLayer<>(of) {
+            @Override
+            public void submit(PoseStack pose, SubmitNodeCollector collector, int light, S state, float yRot, float xRot) {
+                Identifier with = sheet.apply(state);
+                if (!state.isInvisible && with != null) collector.order(1).submitModel(getParentModel(), state, pose, RenderTypes.entityTranslucentEmissive(with), light, OverlayTexture.NO_OVERLAY, state.outlineColor);
+            }
+        };
     }
 
     // ---- The hedge that isn't ----
@@ -397,13 +416,46 @@ public final class NetzachRenderers {
 
     // ---- The ravens ----
 
-    private static final class BirdState extends ParrotRenderState {
-        boolean unkind;
+    private static final class BirdState extends LivingEntityRenderState {
+        boolean unkind, flying, feeding;
+        /** So that a whole roost doesn't nod at once. */
+        int own;
+        long calling;
     }
 
-    private static final class Bird extends MobRenderer<Raven, BirdState, ParrotModel> {
+    private static final class BirdBody extends RavenModel {
+        private final KeyframeAnimation perch, fly, strip, call;
+        private final ModelPart head;
+
+        BirdBody(ModelPart root) {
+            super(root);
+            perch = RavenAnimations.PERCH.bake(root);
+            fly = RavenAnimations.FLY.bake(root);
+            strip = RavenAnimations.STRIP.bake(root);
+            call = RavenAnimations.CALL.bake(root);
+            head = root.getChild("body").getChild("head");
+        }
+
+        @Override
+        public void setupAnim(LivingEntityRenderState state) {
+            super.setupAnim(state);
+            if (!(state instanceof BirdState s)) return;
+            long now = (long) (s.ageInTicks * 50) + s.own;
+            if (s.feeding) strip.apply(now, 1);
+            else if (s.flying) fly.apply(now, 1);
+            else if (s.calling >= 0) call.apply(s.calling, 1);
+            else {
+                perch.apply(now, 1);
+                head.yRot += Mth.clamp(s.yRot, -70, 70) * Mth.DEG_TO_RAD * 0.7f;
+                head.xRot += s.xRot * Mth.DEG_TO_RAD * 0.5f;
+            }
+        }
+    }
+
+    private static final class Bird extends MobRenderer<Raven, BirdState, BirdBody> {
         Bird(EntityRendererProvider.Context context) {
-            super(context, new ParrotModel(context.bakeLayer(ModelLayers.PARROT)), 0.3f);
+            super(context, new BirdBody(context.bakeLayer(RAVEN)), 0.3f);
+            addLayer(glow(this, state -> state.deathTime > 0 ? null : skin(state.unkind ? "raven_unkind_glow" : "raven_glow")));
         }
 
         @Override
@@ -415,98 +467,75 @@ public final class NetzachRenderers {
         public void extractRenderState(Raven e, BirdState state, float partial) {
             super.extractRenderState(e, state, partial);
             state.unkind = e.unkind();
-            state.pose = e.flying() ? ParrotModel.Pose.FLYING : ParrotModel.Pose.STANDING;
-            state.flapAngle = e.flying() ? (Mth.sin(state.ageInTicks * 0.9f + e.getId()) + 1) * 0.9f : 0;
-        }
-
-        @Override
-        protected void scale(BirdState state, PoseStack pose) {
-            pose.scale(1.45f, 1.45f, 1.45f);
+            state.flying = e.flying();
+            state.feeding = e.feeding();
+            state.own = Math.floorMod(e.getId() * 977, 5000);
+            float since = state.ageInTicks - e.called;
+            state.calling = since >= 0 && since < 30 ? (long) (since * 50) : -1;
         }
 
         @Override
         public Identifier getTextureLocation(BirdState state) {
-            return skin(state.unkind ? "raven_unkind" : "raven");
+            return skin("raven");
         }
     }
 
     // ---- The Queen ----
 
-    /** Bare bramble below, in leaf and in flower above. */
-    private static final class QueenModel extends EntityModel<LivingEntityRenderState> {
-        private final ModelPart torso, head, left, right, leftLow, rightLow;
-        private final ModelPart[] vines = new ModelPart[8];
+    private static final class QueenState extends LivingEntityRenderState {
+        GardenQueen.@Nullable Act act;
+        long since;
+    }
 
-        QueenModel(ModelPart root) {
+    private static final class QueenBody extends GardenQueenModel {
+        private final KeyframeAnimation idle, speak, give, still;
+        private final ModelPart head;
+
+        QueenBody(ModelPart root) {
             super(root);
-            torso = root.getChild("torso");
-            head = torso.getChild("head");
-            left = torso.getChild("left");
-            right = torso.getChild("right");
-            leftLow = left.getChild("low");
-            rightLow = right.getChild("low");
-            for (int k = 0; k < 8; k++) vines[k] = root.getChild("vine" + k);
-        }
-
-        static LayerDefinition create() {
-            MeshDefinition mesh = new MeshDefinition();
-            PartDefinition root = mesh.getRoot();
-            root.addOrReplaceChild("skirt", CubeListBuilder.create().texOffs(0, 32).addBox(-3.5f, 0, -2.5f, 7, 7, 5).texOffs(0, 45).addBox(-5, 6, -4, 10, 9, 8).texOffs(36, 40).addBox(-6.5f, 14, -5.5f, 13, 6, 11), PartPose.offset(0, 4, 0));
-            for (int k = 0; k < 8; k++) {
-                double a = k * Math.PI / 4 + 0.3;
-                root.addOrReplaceChild("vine" + k, CubeListBuilder.create().texOffs(88, 32).addBox(-0.8f, 0, -0.8f, 1.6f, 16, 1.6f), PartPose.offsetAndRotation((float) Math.cos(a) * 3.4f, 7, (float) Math.sin(a) * 2.8f, (float) Math.sin(a) * 0.42f, 0, (float) -Math.cos(a) * 0.42f));
-            }
-            var torso = root.addOrReplaceChild("torso", CubeListBuilder.create().texOffs(0, 0).addBox(-3, -5, -1.8f, 6, 6, 3.6f).texOffs(0, 10).addBox(-3.8f, -12, -2.2f, 7.6f, 7, 4.4f), PartPose.offset(0, 4, 0));
-            var head = torso.addOrReplaceChild("head", CubeListBuilder.create().texOffs(28, 0).addBox(-3.5f, -8, -3.5f, 7, 8, 7).texOffs(56, 0).addBox(-4, -8.4f, -2.8f, 8, 15, 7.2f), PartPose.offset(0, -13, 0));
-            head.addOrReplaceChild("neck", CubeListBuilder.create().texOffs(28, 16).addBox(-1.4f, 0, -1.4f, 2.8f, 2, 2.8f), PartPose.ZERO);
-            for (int k = 0; k < 9; k++) {
-                double a = k * Math.PI * 2 / 9;
-                head.addOrReplaceChild("crown" + k, CubeListBuilder.create().texOffs(88, 0).addBox(-1, -3.6f - (k % 2) * 1.2f, -0.9f, 2, 3.6f + (k % 2) * 1.2f, 1.8f).texOffs(98, 0).addBox(-1.5f, -1.4f, -1.4f, 3, 2, 2.8f), PartPose.offsetAndRotation((float) Math.sin(a) * 4, -7.8f, (float) Math.cos(a) * 4, (float) -Math.cos(a) * 0.35f, 0, (float) Math.sin(a) * 0.35f));
-            }
-            for (int side = -1; side <= 1; side += 2) {
-                var arm = torso.addOrReplaceChild(side > 0 ? "left" : "right", CubeListBuilder.create().texOffs(28, 22).addBox(-1.1f, -1, -1.1f, 2.2f, 8, 2.2f), PartPose.offset(side * 4.6f, -11, 0));
-                arm.addOrReplaceChild("low", CubeListBuilder.create().texOffs(40, 22).addBox(-0.9f, 0, -0.9f, 1.8f, 8.5f, 1.8f).texOffs(50, 22).addBox(-1.3f, 7.6f, -1.3f, 2.6f, 2.4f, 2.6f), PartPose.offset(0, 6.6f, 0));
-            }
-            return LayerDefinition.create(mesh, 128, 64);
+            idle = GardenQueenAnimations.IDLE.bake(root);
+            speak = GardenQueenAnimations.SPEAK.bake(root);
+            give = GardenQueenAnimations.GIVE.bake(root);
+            still = GardenQueenAnimations.STILL.bake(root);
+            head = root.getChild("heart").getChild("head");
         }
 
         @Override
         public void setupAnim(LivingEntityRenderState state) {
             super.setupAnim(state);
-            float t = state.ageInTicks;
-            torso.zRot = Mth.sin(t * 0.021f) * 0.03f;
-            head.yRot = state.yRot * Mth.DEG_TO_RAD * 0.7f;
-            head.xRot = 0.08f + state.xRot * Mth.DEG_TO_RAD * 0.5f;
-            head.zRot = Mth.sin(t * 0.017f) * 0.05f;
-            // One hand held out, palm up, and the other over her middle.
-            right.xRot = -0.75f + Mth.sin(t * 0.03f) * 0.04f;
-            right.zRot = 0.18f;
-            rightLow.xRot = -0.55f;
-            left.xRot = -0.3f;
-            left.zRot = -0.12f;
-            leftLow.xRot = -1.15f;
-            leftLow.zRot = 0.7f + Mth.sin(t * 0.03f) * 0.03f;
-            for (int k = 0; k < 8; k++) vines[k].yRot = Mth.sin(t * 0.02f + k) * 0.08f;
+            if (!(state instanceof QueenState s)) return;
+            switch (s.act) {
+                case SPEAK -> speak.apply(s.since, 1);
+                case GIVE -> give.apply(s.since, 1);
+                case STILL -> still.apply(s.since, 1);
+                case null -> idle.apply((long) (s.ageInTicks * 50), 1);
+            }
+            head.yRot += Mth.clamp(s.yRot, -60, 60) * Mth.DEG_TO_RAD * 0.7f;
+            head.xRot += s.xRot * Mth.DEG_TO_RAD * 0.5f;
         }
     }
 
-    private static final class Queen extends MobRenderer<GardenQueen, LivingEntityRenderState, QueenModel> {
+    private static final class Queen extends MobRenderer<GardenQueen, QueenState, QueenBody> {
         Queen(EntityRendererProvider.Context context) {
-            super(context, new QueenModel(context.bakeLayer(QUEEN)), 0.6f);
+            super(context, new QueenBody(context.bakeLayer(QUEEN)), 0.9f);
+            addLayer(glow(this, state -> skin("garden_queen_glow")));
         }
 
         @Override
-        protected void scale(LivingEntityRenderState state, PoseStack pose) {
-            pose.scale(1.12f, 1.12f, 1.12f);
+        public QueenState createRenderState() {
+            return new QueenState();
         }
 
         @Override
-        public LivingEntityRenderState createRenderState() {
-            return new LivingEntityRenderState();
+        public void extractRenderState(GardenQueen e, QueenState state, float partial) {
+            super.extractRenderState(e, state, partial);
+            float since = state.ageInTicks - e.began;
+            state.act = e.act != null && since >= 0 && since < e.act.lasts ? e.act : null;
+            state.since = (long) (since * 50);
         }
 
         @Override
-        public Identifier getTextureLocation(LivingEntityRenderState state) {
+        public Identifier getTextureLocation(QueenState state) {
             return skin("garden_queen");
         }
     }

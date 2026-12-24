@@ -5,6 +5,7 @@ import darktorch.abyss.AbyssBlocks;
 import darktorch.abyss.AbyssMap;
 import darktorch.abyss.AbyssRules;
 import darktorch.abyss.Netzach;
+import java.util.EnumSet;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -17,17 +18,19 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
-import net.minecraft.world.entity.ai.goal.LeapAtTargetGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
@@ -38,6 +41,8 @@ import net.minecraft.world.entity.monster.skeleton.Bogged;
 import net.minecraft.world.entity.monster.spider.Spider;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
@@ -56,13 +61,13 @@ public final class NetzachMobs {
     private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, DarkTorchMod.MODID);
 
     public static final DeferredHolder<EntityType<?>, EntityType<BrambleHusk>> HUSK = monster("bramble_husk", BrambleHusk::new, 0.6f, 1.95f, 1.74f);
-    public static final DeferredHolder<EntityType<?>, EntityType<Bogged>> BLOSSOM = monster("blossom_skull", Bogged::new, 0.6f, 1.99f, 1.74f);
+    public static final DeferredHolder<EntityType<?>, EntityType<BlossomSkull>> BLOSSOM = monster("blossom_skull", BlossomSkull::new, 0.6f, 1.99f, 1.74f);
     public static final DeferredHolder<EntityType<?>, EntityType<Hollow>> HOLLOW = monster("hollow", Hollow::new, 0.6f, 1.95f, 1.74f);
     public static final DeferredHolder<EntityType<?>, EntityType<Weaver>> WEAVER = monster("canopy_weaver", Weaver::new, 1.5f, 1, 0.7f);
     public static final DeferredHolder<EntityType<?>, EntityType<Serpent>> SERPENT = monster("fiery_serpent", Serpent::new, 0.7f, 0.4f, 0.3f);
     public static final DeferredHolder<EntityType<?>, EntityType<Mimic>> MIMIC = monster("hedge_mimic", Mimic::new, 1.9f, 1.95f, 1.2f);
     public static final DeferredHolder<EntityType<?>, EntityType<Raven>> RAVEN = TYPES.register("raven", key -> EntityType.Builder.of(Raven::new, MobCategory.CREATURE).sized(0.6f, 0.7f).eyeHeight(0.55f).clientTrackingRange(8).build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
-    public static final DeferredHolder<EntityType<?>, EntityType<GardenQueen>> QUEEN = TYPES.register("garden_queen", key -> EntityType.Builder.of(GardenQueen::new, MobCategory.MISC).sized(0.8f, 2.4f).eyeHeight(2.1f).clientTrackingRange(8).fireImmune().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    public static final DeferredHolder<EntityType<?>, EntityType<GardenQueen>> QUEEN = TYPES.register("garden_queen", key -> EntityType.Builder.of(GardenQueen::new, MobCategory.MISC).sized(1, 3.2f).eyeHeight(2.5f).clientTrackingRange(8).fireImmune().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
     /** Somebody who died here. It carries what they dropped, so Peaceful mustn't take it away. */
     public static final DeferredHolder<EntityType<?>, EntityType<RisenPlayer>> RISEN = TYPES.register("risen_player", key -> EntityType.Builder.of(RisenPlayer::new, MobCategory.MISC).sized(0.6f, 1.8f).eyeHeight(1.62f).clientTrackingRange(10).build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
     public static final DeferredHolder<EntityType<?>, EntityType<WeaverWeb>> WEB = TYPES.register("weaver_web", key -> EntityType.Builder.of(WeaverWeb::new, MobCategory.MISC).sized(1, 1).clientTrackingRange(6).updateInterval(20).build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
@@ -168,6 +173,23 @@ public final class NetzachMobs {
         public float getVoicePitch() {
             return 1.5f;
         }
+
+        /** No armor would stay on it. */
+        @Override
+        protected void populateDefaultEquipmentSlots(RandomSource random, DifficultyInstance difficulty) {}
+    }
+
+    /** An archer with dead roses in its skull. */
+    public static class BlossomSkull extends Bogged {
+        public BlossomSkull(EntityType<? extends Bogged> type, Level level) {
+            super(type, level);
+        }
+
+        /** A bow, and nothing on it that would hide the roses. */
+        @Override
+        protected void populateDefaultEquipmentSlots(RandomSource random, DifficultyInstance difficulty) {
+            setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
+        }
     }
 
     // ---- The Canopy Weaver ----
@@ -202,15 +224,85 @@ public final class NetzachMobs {
 
     /** Copper-red and quick, in the dry beds. The bite burns from the inside, and water doesn't put it out. */
     public static class Serpent extends Monster {
+        /** It strikes from two and a half blocks. The head goes back first, and whoever sees that has time to step away. */
+        private static final double REACH = 2.5, STILL_REACHES = 3;
+        private static final int BITES = 7, DONE = 22, AGAIN = 10;
+        private static final byte STRIKES = 90;
+        /** On the client, the tick it last struck. */
+        public int struck = -1000;
+
         public Serpent(EntityType<? extends Monster> type, Level level) {
             super(type, level);
         }
 
         @Override
+        public void handleEntityEvent(byte id) {
+            if (id == STRIKES) struck = tickCount;
+            else super.handleEntityEvent(id);
+        }
+
+        /** How far its mouth has to go to reach someone. */
+        private double gap(LivingEntity to) {
+            return Math.sqrt(to.getBoundingBox().distanceToSqr(getEyePosition()));
+        }
+
+        private final class Strike extends Goal {
+            private int at, next;
+
+            Strike() {
+                setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+            }
+
+            @Override
+            public boolean canUse() {
+                LivingEntity to = getTarget();
+                return to != null && to.isAlive() && tickCount >= next && gap(to) < REACH && getSensing().hasLineOfSight(to);
+            }
+
+            @Override
+            public boolean canContinueToUse() {
+                return at < DONE;
+            }
+
+            @Override
+            public boolean requiresUpdateEveryTick() {
+                return true;
+            }
+
+            @Override
+            public void start() {
+                at = 0;
+                getNavigation().stop();
+                level().broadcastEntityEvent(Serpent.this, STRIKES);
+                playSound(SoundEvents.CAT_HISS_BABY.value(), 0.8f, 0.7f);
+            }
+
+            @Override
+            public void stop() {
+                next = tickCount + AGAIN;
+            }
+
+            @Override
+            public void tick() {
+                LivingEntity to = getTarget();
+                if (to != null && at < BITES) {
+                    getLookControl().setLookAt(to, 60, 60);
+                    lookAt(to, 40, 40);
+                    yBodyRot = getYRot();
+                }
+                if (++at == BITES && to != null && level() instanceof ServerLevel level && gap(to) < STILL_REACHES && getSensing().hasLineOfSight(to)) doHurtTarget(level, to);
+            }
+        }
+
+        @Override
         protected void registerGoals() {
             goalSelector.addGoal(0, new FloatGoal(this));
-            goalSelector.addGoal(2, new LeapAtTargetGoal(this, 0.3f));
-            goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.1, false));
+            goalSelector.addGoal(2, new Strike());
+            goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.1, false) {
+                /** It only comes close enough: the biting is the strike's. */
+                @Override
+                protected void checkAndPerformAttack(LivingEntity target) {}
+            });
             goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.6));
             goalSelector.addGoal(7, new RandomLookAroundGoal(this));
             targetSelector.addGoal(1, new HurtByTargetGoal(this));

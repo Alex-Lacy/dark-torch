@@ -292,19 +292,34 @@ public final class Netzach {
         Deque<Component> lines = LINES.get(p.getUUID());
         if (lines == null || lines.isEmpty()) return;
         p.sendOverlayMessage(lines.poll());
+        queen(p.level(), p.position(), GardenQueen.Act.SPEAK);
         p.level().playSound(null, p.blockPosition(), SoundEvents.AZALEA_LEAVES_STEP, SoundSource.NEUTRAL, 0.7f, 0.7f);
+    }
+
+    /** Has the Queen near there do something, if there is one. */
+    static void queen(ServerLevel level, Vec3 near, GardenQueen.Act what) {
+        for (GardenQueen q : level.getEntitiesOfClass(GardenQueen.class, new AABB(near, near).inflate(28))) q.does(what);
+    }
+
+    private static boolean had(Ledger l, ServerPlayer p) {
+        return System.currentTimeMillis() - l.counts.getOrDefault("pomegranate " + p.getStringUUID(), 0L) < 86_400_000L;
     }
 
     /** One pomegranate each, every real day. */
     public static void asked(ServerPlayer p, GardenQueen q) {
+        if (had(Ledger.of(p.level()), p)) {
+            p.sendOverlayMessage(line("again"));
+            q.does(GardenQueen.Act.SPEAK);
+        } else q.give(p);
+    }
+
+    /** It has left her hand. */
+    public static void handed(ServerPlayer p, GardenQueen q) {
         ServerLevel level = p.level();
         Ledger l = Ledger.of(level);
         long now = System.currentTimeMillis();
         String key = "pomegranate " + p.getStringUUID();
-        if (now - l.counts.getOrDefault(key, 0L) < 86_400_000L) {
-            p.sendOverlayMessage(line("again"));
-            return;
-        }
+        if (had(l, p)) return;
         l.counts.put(key, now);
         l.setDirty();
         p.sendOverlayMessage(line("eat"));

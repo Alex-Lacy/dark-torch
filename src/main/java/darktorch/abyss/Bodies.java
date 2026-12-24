@@ -3,6 +3,7 @@ package darktorch.abyss;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import darktorch.DarkTorchMod;
+import darktorch.abyss.mob.GardenQueen;
 import darktorch.abyss.mob.RisenPlayer;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -300,6 +301,7 @@ public final class Bodies {
     private static void follow(ServerLevel level, Mob m, Body b) {
         if (Netzach.quiet(level, m.position())) {
             lie(level, m, b.killer, 60);
+            Netzach.queen(level, m.position(), GardenQueen.Act.STILL);
             return;
         }
         ServerPlayer p = killer(level, b);
