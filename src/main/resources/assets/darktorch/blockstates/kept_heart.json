@@ -1,6 +1,18 @@
 {
  "variants": {
-  "": {
+  "full=0": {
+   "model": "darktorch:block/relic/kept_heart"
+  },
+  "full=1": {
+   "model": "darktorch:block/relic/kept_heart"
+  },
+  "full=2": {
+   "model": "darktorch:block/relic/kept_heart"
+  },
+  "full=3": {
+   "model": "darktorch:block/relic/kept_heart"
+  },
+  "full=4": {
    "model": "darktorch:block/relic/kept_heart"
   }
  }

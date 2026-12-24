@@ -327,6 +327,7 @@ final class RelicGameTests {
         cage.bind(p);
         check(helper, p.getMaxHealth() == 18, "it should take a heart, max " + p.getMaxHealth());
         cage.fill(40);
+        check(helper, p.level().getBlockState(at).getValue(darktorch.relic.KeptHeartBlock.FULL) == 4, "full, it should look full");
         p.setHealth(18);
         p.hurtServer(p.level(), p.level().damageSources().generic(), 30);
         check(helper, p.isAlive() && p.getHealth() == 2, "it should pay for the blow and leave one heart, health " + p.getHealth());
@@ -367,6 +368,9 @@ final class RelicGameTests {
         var shell = darktorch.relic.SootJarItem.Shape.SHELL;
         check(helper, darktorch.relic.SootJarItem.toggle(p, shell), "it should make a Shell");
         check(helper, darktorch.relic.SootJarItem.held(p, shell) == 40, "holding 40 soot");
+        int bits = 0;
+        for (ItemStack s : Relics.worn(p)) if (s.is(Relics.SOOT_JAR.get())) bits = s.getOrDefault(Relics.SOOT_SHAPES.get(), 0);
+        check(helper, bits == 2, "the worn jar should show the Shell is up, bits " + bits);
         Zombie z = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(1, 1, 3));
         p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, z.getEyePosition());
         float before = p.getHealth();

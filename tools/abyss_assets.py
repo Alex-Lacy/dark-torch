@@ -911,7 +911,8 @@ names['message.darktorch.clarent.lessened'] = '"Then I will sleep."'
 names['block.darktorch.kept_heart'] = 'The Kept Heart'
 names['item.darktorch.kept_heart.does'] = 'Set it down and it takes one of your hearts. It drinks from everything that dies within 16 blocks, up to 20 hearts. On the same floor (within 256 blocks outside the Abyss), a blow that would kill you is paid from it if it holds enough. Broken by anyone else while it keeps your heart, all it holds lands on you. Break it yourself to take your heart back.'
 names['item.darktorch.kept_heart.lore'] = 'His death was kept in a needle, in an egg, in a duck, in a hare, in a chest.'
-state('kept_heart', {'variants': {'': {'model': NS + 'block/relic/kept_heart'}}})
+# full=0..4 is how full it is, for a look that fills; all one model until it's drawn.
+state('kept_heart', {'variants': {f'full={n}': {'model': NS + 'block/relic/kept_heart'} for n in range(5)}})
 write(A / 'items/kept_heart.json', {'model': shown('kept_heart', 'block/relic/kept_heart')})
 drops('kept_heart', condition=False)
 # Salt-stone, raised by the Spear. Mined, it drops nothing.

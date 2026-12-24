@@ -89,6 +89,23 @@ public final class SootJarItem extends RelicItem implements RelicItem.Power {
     static void hold(Player p, Shape s, int soot) {
         if (soot <= 0) p.getPersistentData().remove(s.key());
         else p.getPersistentData().putInt(s.key(), soot);
+        if (p instanceof ServerPlayer sp) showShapes(sp);
+    }
+
+    /** The shapes that are up, as bits (1 Wings, 2 Shell, 4 Hand, 8 Cloud), on the worn jar for its look. */
+    public static int shapes(Player p) {
+        int bits = 0;
+        for (Shape s : Shape.values()) if (held(p, s) > 0) bits |= 1 << s.ordinal();
+        return bits;
+    }
+
+    static void showShapes(ServerPlayer p) {
+        int bits = shapes(p);
+        for (ItemStack s : Relics.worn(p))
+            if (s.is(Relics.SOOT_JAR.get()) && s.getOrDefault(Relics.SOOT_SHAPES.get(), 0) != bits) {
+                Relics.change(p, Relics.SOOT_JAR.get(), j -> j.set(Relics.SOOT_SHAPES.get(), bits));
+                return;
+            }
     }
 
     // ---- The key ----
