@@ -63,6 +63,7 @@ public final class Abyss {
         Gevurah.EFFECTS.register(modBus);
         ChesedStorms.EFFECTS.register(modBus);
         AbyssBlocks.register(modBus);
+        Tables.register(modBus);
         modBus.addListener(AbyssNet::payloads);
         gameBus.addListener(AbyssNet::login);
         gameBus.addListener(AbyssRules::tick);
@@ -195,7 +196,15 @@ public final class Abyss {
             return;
         }
         if (to >= AbyssMap.FLOORS) {
-            // Nothing is built below the last floor yet, so whatever gets through the seabed comes round again.
+            // Nothing is built below the last floor yet. Whoever went down a Heart's root is put back at its city's gate, and whatever else gets through comes round again.
+            Vec3 gate = Tiferet.above(level, e);
+            if (gate != null) {
+                level.getChunkSource().addTicketWithRadius(TicketType.PORTAL, new ChunkPos(net.minecraft.core.SectionPos.blockToSectionCoord(gate.x), net.minecraft.core.SectionPos.blockToSectionCoord(gate.z)), 2);
+                e.teleport(new TeleportTransition(level, gate, Vec3.ZERO, e.getYRot(), 0, TeleportTransition.DO_NOTHING));
+                e.resetFallDistance();
+                AbyssRules.turnedBack(e);
+                return;
+            }
             ticket(level, e, slab);
             e.teleport(new TeleportTransition(level, e.position().add(0, Slabs.period(slab), 0), Vec3.ZERO, 0, 0, KEEP, TeleportTransition.DO_NOTHING));
             AbyssRules.turnedBack(e);

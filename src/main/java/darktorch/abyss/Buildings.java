@@ -98,7 +98,12 @@ final class Buildings {
             f.set(left, y + 2, back + 1, Blocks.CARPET.pick(net.minecraft.world.item.DyeColor.YELLOW).defaultBlockState());
         } else if (kind < 0.65) {
             f.set(left + 1, y + 1, 0, block("heartwood_fence"));
-            f.set(left + 1, y + 2, 0, Blocks.CARPET.pick(net.minecraft.world.item.DyeColor.YELLOW).defaultBlockState());
+            // Some have a cloth on them. The bare ones have a wooden top, with room for something to stand there.
+            if (f.roll(n, 9, 5) < 0.6) f.set(left + 1, y + 2, 0, Blocks.CARPET.pick(net.minecraft.world.item.DyeColor.YELLOW).defaultBlockState());
+            else {
+                f.slab(left + 1, y + 1, 0, "heartwood_slab", true);
+                f.table(left + 1, y + 2, 0);
+            }
             f.stairs(left, y + 1, 0, "heartwood_stairs", W, false);
             f.set(left, y + 1, back, Blocks.SMOKER.defaultBlockState());
             f.set(left + 1, y + 1, back, Blocks.WATER_CAULDRON.defaultBlockState().setValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL, 2));
@@ -180,6 +185,7 @@ final class Buildings {
                     f.set(x + k, 4, side * 2, k % 2 == 0 ? cloth[own] : cloth[1]);
                     f.set(x + k, 5, side * 3, k % 2 == 0 ? cloth[own] : cloth[1]);
                     if (f.roll(x + k, side, 7) < 0.4) f.set(x + k, 2, side * 4, new BlockState[] {Blocks.DECORATED_POT.defaultBlockState(), Blocks.CAKE.defaultBlockState(), Blocks.CANDLE.defaultBlockState(), Blocks.FLOWER_POT.defaultBlockState()}[(int) (f.roll(x + k, side, 8) * 4)]);
+                    else if (k != 2) f.table(x + k, 2, side * 4);
                 }
                 if (f.roll(x, side, 9) < 0.45) f.chest(x + 3, 1, side * 5, side > 0 ? N : S, c.alive ? "tiferet_house" : "tiferet_dead");
                 f.lantern(x + 2, 6, side * 5, true);
@@ -251,6 +257,7 @@ final class Buildings {
         }
         f.set(0, 1, -4, Blocks.LECTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LecternBlock.FACING, S));
         f.set(0, 1, -1, Blocks.CARTOGRAPHY_TABLE.defaultBlockState());
+        f.table(0, 2, -1);
         f.set(0, 1, 2, Blocks.LECTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LecternBlock.FACING, S));
         for (int z = -4; z <= 4; z += 4) f.lantern(0, 8, z, true);
         f.chest(0, 1, -6, S, "tiferet_scriptorium");

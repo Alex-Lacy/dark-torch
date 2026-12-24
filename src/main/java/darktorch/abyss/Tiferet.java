@@ -12,6 +12,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
@@ -153,11 +155,29 @@ public final class Tiferet {
         Trials.tick(level);
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator() || !p.isAlive() || AbyssRules.slab(p) != AbyssMap.TIFERET) continue;
+            hold(level, p);
             if (level.getGameTime() % 20 == 0) {
                 var advancement = level.getServer().getAdvancements().get(DarkTorchMod.id("heart"));
                 if (advancement != null) p.getAdvancements().award(advancement, "reached");
             }
         }
+    }
+
+    /** For whatever has come out of the bottom of a Heart's root: the road before its city's gate. Otherwise null. */
+    static @Nullable Vec3 above(ServerLevel level, Entity e) {
+        if (AbyssRules.slab(e) != AbyssMap.TIFERET) return null;
+        double x = Slabs.virtualX((long) Math.floor(e.getX())), z = Slabs.virtualZ((long) Math.floor(e.getZ()));
+        Heart h = AbyssLight.map(level).hearts.at((long) Math.floor(x / Hearts.CELL), (long) Math.floor(z / Hearts.CELL));
+        return Math.hypot(x - h.x(), z - h.z()) > Hearts.HOLLOW + 2 ? null : real(h, 0, h.ground(0) + 1, h.ring(0) + 40).add(0.5, 0.1, 0.5);
+    }
+
+    /** A living Heart holds up whoever falls through its chamber: the door in the crypt opens forty blocks above the nearest root. */
+    private static void hold(ServerLevel level, ServerPlayer p) {
+        if (p.fallDistance < 2) return;
+        Heart h = country(level, p.position());
+        if (h == null || !h.alive() || p.getY() > CityBuilder.crypt(h) || p.getY() < h.y() - CityBuilder.CHAMBER) return;
+        double x = Slabs.virtualX((long) Math.floor(p.getX())), z = Slabs.virtualZ((long) Math.floor(p.getZ()));
+        if (Math.hypot(x - h.x(), z - h.z()) < CityBuilder.CHAMBER) p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 20, 0, true, false, false));
     }
 
     static @Nullable Entity find(ServerLevel level, UUID id) {

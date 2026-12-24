@@ -199,7 +199,7 @@ final class CityBuilder {
 
     /** The Heart's own chamber, and under it the hollow root, all the way to the crossing. */
     private void root() {
-        double r = 22;
+        double r = CHAMBER;
         double[] c = h.in(b.vx + 8, b.vz + 8);
         if (Math.hypot(c[0], c[1]) > 60) return;
         int bottom = Math.max(Slabs.MIN_Y, Slabs.downAt(AbyssMap.TIFERET) - 40), floor = crypt();
@@ -238,6 +238,8 @@ final class CityBuilder {
 
     /** How far behind the middle of the city the door in the crypt's floor is, and the crypt's floor. */
     static final int SHAFT = 8;
+    /** How far the Heart's chamber reaches from its middle. */
+    static final int CHAMBER = 22;
 
     static int crypt(Heart h) {
         return h.ground(h.tiers() - 1) - 13;
@@ -331,6 +333,13 @@ final class CityBuilder {
             Direction f = facing;
             for (int k = turn + h.turn() & 3; k > 0; k--) f = f.getClockWise();
             b.chest((long) w[0], y + up, (long) w[1], f, table);
+        }
+
+        /** Says there's a table under a place that is left empty. */
+        void table(int x, int up, int z) {
+            int[] c = at(x, z);
+            double[] w = h.out(c[0], c[1]);
+            b.table((long) w[0], y + up, (long) w[1], Tables.COMMON_TABLE);
         }
 
         /** A column with a foot and a head. */

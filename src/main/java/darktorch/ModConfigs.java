@@ -60,6 +60,16 @@ public final class ModConfigs {
             .comment("On trial. The Abyss's islands lie in closer rows, so falls are shorter, and like islands gather in regions with less plain ground between them.",
                     "Set it before a world's Abyss is first entered: land made before and after a change doesn't fit together.")
             .define("closeIslands", false);
+    public static final ModConfigSpec.BooleanValue COMPANION_WORKS = BUILDER
+            .comment("The Eleventh may break and place blocks (trees, exposed ore, ripe crops, torches), only where its owner could.")
+            .define("eleventhWorks", true);
+    public static final ModConfigSpec.BooleanValue COMPANION_HEARS = BUILDER
+            .comment("The Eleventh listens to chat within 16 blocks of it. Nothing it hears is kept, and nothing is sent anywhere",
+                    "unless eleventhThinksWithClaude is on.")
+            .define("eleventhHearsChat", true);
+    public static final ModConfigSpec.BooleanValue COMPANION_SPEAKS = BUILDER
+            .comment("The Eleventh may, at most once in ten minutes, say the name of a block or item in chat to players near it.")
+            .define("eleventhSpeaks", true);
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 
