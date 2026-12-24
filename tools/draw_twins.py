@@ -11,8 +11,7 @@ def ramp(*c): return [tuple(bytes.fromhex(x)) + (255,) for x in c]
 
 WHITE = ramp('8d8a90', 'aeabb0', 'cdcace', 'e2e0e2', 'f1f0f0', 'fcfbfa')
 GOLD = ramp('8a5a16', 'c08a28', 'e8b746', 'ffe08a')
-CLOTH = {'shield': ramp('26344f', '33466a', '445b86', '5a74a2'), 'spear': ramp('26344f', '33466a', '445b86', '5a74a2'),
-         'putto': None, 'hierophant': ramp('43265a', '593577', '724892', '8d61ad'), 'acolyte': ramp('6e6250', '8a7c66', 'a5977e', 'beb198')}
+CLOTH = {'hierophant': ramp('43265a', '593577', '724892', '8d61ad'), 'acolyte': ramp('6e6250', '8a7c66', 'a5977e', 'beb198')}
 
 
 def boxes(parts):
@@ -60,8 +59,4 @@ for who, cloth in CLOTH.items():
                 for x in range(fw):
                     if name == 'under' or name == 'front' and 0 < x < 7 and y > 1: continue
                     im.putpixel((x0 + x, y0 + y), cloth[1 + (x + y) % 2])
-    elif who != 'putto':
-        for _, name, x0, y0, fw, fh in boxes([('hat', 32, 0, 8, 8, 8)]):
-            if name not in ('top', 'under'):
-                for x in range(fw): im.putpixel((x0 + x, y0 + 2), GOLD[1 + x % 2])
     im.save(OUT / f'{who}.png'); glow.save(OUT / f'{who}_glow.png')

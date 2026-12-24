@@ -32,6 +32,9 @@ public final class TiferetMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<Malach>> MALACH = TYPES.register("malach", key -> EntityType.Builder.of(Malach::new, MobCategory.MISC).sized(1.3f, 4.8f).eyeHeight(4.2f)
             .clientTrackingRange(8).fireImmune().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<Javelin>> JAVELIN = TYPES.register("javelin", key -> EntityType.Builder.<Javelin>of(Javelin::new, MobCategory.MISC).noLootTable().sized(0.5f, 0.5f)
+            .clientTrackingRange(4).updateInterval(20).build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+
     /** The pairs, one type for each of the two where they differ. */
     public static final Map<Twin.Role, DeferredHolder<EntityType<?>, EntityType<Twin>>> TWINS = new EnumMap<>(Twin.Role.class);
 

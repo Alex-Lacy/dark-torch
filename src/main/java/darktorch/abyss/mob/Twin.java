@@ -65,8 +65,8 @@ public class Twin extends Monster {
 
     /** What the client is told when one begins to change places. */
     private static final byte TRADES = 91;
-    /** How far into its movement each thing happens: the Dioscurus's sword, the Hound's jaws, and the turn from stone. */
-    private static final int SWORD = 8, JAWS = 6, TURN = 8;
+    /** How far into its movement each thing happens: the Dioscurus's sword, the Hound's jaws, a shield, a spear, a putto's fists, and the turn from stone. */
+    private static final int SWORD = 8, JAWS = 6, SHIELD = 8, SPEAR = 7, FISTS = 6, TURN = 8;
 
     /** How long the Dioscuri hold their places, how long the Hound holds on, how long a struck priest can't ward. */
     public static final int TRADE = 160, GRIP = 40, BROKEN = 120;
@@ -80,6 +80,9 @@ public class Twin extends Monster {
     private int rest = 30, draw, broken, landing;
     /** On the client, the ticks it last struck, began to change places, and began or stopped whatever it's busy with. */
     public int struck = -1000, trades = -1000, busied = -1000, freed = -1000;
+    /** On the client, whether a putto is inside a wall, and the tick it went in or came out. */
+    public boolean within;
+    public int passed = -1000;
 
     public Twin(EntityType<? extends Twin> type, Level level, Role role) {
         super(type, level);
@@ -100,11 +103,9 @@ public class Twin extends Monster {
     private void arm() {
         ItemStack held = switch (role) {
             case ACOLYTE -> new ItemStack(Items.BOW);
-            case SPEAR -> new ItemStack(Items.GOLDEN_SPEAR);
             default -> ItemStack.EMPTY;
         };
         setItemSlot(EquipmentSlot.MAINHAND, held);
-        if (role == Role.SHIELD) setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
         for (EquipmentSlot slot : EquipmentSlot.values()) setDropChance(slot, 0);
     }
 
@@ -125,6 +126,15 @@ public class Twin extends Monster {
 
     public boolean busy() {
         return entityData.get(BUSY);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (role != Role.PUTTO || !level().isClientSide()) return;
+        boolean in = !level().noCollision(this, getBoundingBox().deflate(0.1));
+        if (in != within) passed = tickCount;
+        within = in;
     }
 
     @Override
@@ -183,7 +193,7 @@ public class Twin extends Monster {
             return;
         }
         getLookControl().setLookAt(target, 30, 30);
-        if (landing > 0 || busy() && (role == Role.HOUND || role == Role.HUNTER)) {
+        if (landing > 0 || busy() && (role == Role.HOUND || role == Role.HUNTER || role == Role.SPEAR)) {
             lookAt(target, 40, 40);
             setYBodyRot(getYRot());
         }
@@ -213,18 +223,19 @@ public class Twin extends Monster {
                 }
             }
             case SHIELD -> {
-                entityData.set(BUSY, rest <= 0 || rest > 14);
+                entityData.set(BUSY, landing == 0 && (rest <= 0 || rest < 27));
                 // Between its twin and whoever's coming for them.
                 Vec3 to = twin == null || d < 4 ? target.position() : twin.position().lerp(target.position(), 0.55);
                 getNavigation().moveTo(to.x, to.y, to.z, 1);
-                strike(level, target, 2.4, 40);
+                if (d - target.getBbWidth() / 2 < 1.2) getNavigation().stop();
+                if (blow(level, target, 2.4, 2.9, 48, SHIELD)) doHurtTarget(level, target);
             }
             case SPEAR -> {
                 Vec3 back = position().subtract(target.position()).multiply(1, 0, 1).normalize();
                 Vec3 to = twin != null ? twin.position().add(twin.position().subtract(target.position()).multiply(1, 0, 1).normalize().scale(1.8)) : target.position().add(back.scale(3.4));
                 getNavigation().moveTo(to.x, to.y, to.z, 1.1);
-                if (target.getY() - getY() > 3 || d > 9) shoot(level, target, 50, 5, false);
-                else strike(level, target, 4.6, 34);
+                if (landing == 0 && (draw > 0 || target.getY() - getY() > 3 || d > 9)) shoot(level, target, 50, 5, false);
+                else if (blow(level, target, 3.2, 3.8, 41, SPEAR)) doHurtTarget(level, target);
             }
             case HUNTER -> {
                 keep(target, d, 12);
@@ -251,13 +262,6 @@ public class Twin extends Monster {
         } else getNavigation().stop();
     }
 
-    private boolean strike(ServerLevel level, LivingEntity target, double reach, int every) {
-        if (rest > 0 || distanceTo(target) > reach + target.getBbWidth() / 2 || !hasLineOfSight(target)) return false;
-        rest = every;
-        swing(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
-        return doHurtTarget(level, target);
-    }
-
     /** Begins a blow when it's near enough, and says when it lands, if they're still there. */
     private boolean blow(ServerLevel level, LivingEntity target, double reach, double stillReaches, int every, int lands) {
         double gap = distanceTo(target) - target.getBbWidth() / 2;
@@ -281,7 +285,7 @@ public class Twin extends Monster {
         draw = 0;
         rest = every;
         entityData.set(BUSY, false);
-        AbstractArrow arrow = new Arrow(level, this, new ItemStack(Items.ARROW), null);
+        AbstractArrow arrow = role == Role.SPEAR ? new Javelin(level, this) : new Arrow(level, this, new ItemStack(Items.ARROW), null);
         double x = target.getX() - getX(), z = target.getZ() - getZ(), y = target.getY(0.4) - arrow.getY();
         arrow.shoot(x, y + Math.hypot(x, z) * 0.12, z, 1.9f, 4);
         arrow.setBaseDamage(damage);
@@ -392,9 +396,13 @@ public class Twin extends Monster {
         setYBodyRot(getYRot());
         setYHeadRot(getYRot());
         needsSync = true;
-        if (rest <= 0 && distanceToSqr(eye) < 3.2) {
+        if (rest <= 0 && landing == 0 && distanceToSqr(eye) < 3.2) {
+            landing = FISTS;
+            level.broadcastEntityEvent(this, Strike.EVENT);
+        }
+        if (landing > 0 && --landing == 0) {
             rest = face ? 44 : 60;
-            doHurtTarget(level, target);
+            if (distanceToSqr(eye) < 4.5) doHurtTarget(level, target);
             setDeltaMovement(way.normalize().scale(-0.5).add(0, 0.2, 0));
         }
     }
