@@ -89,7 +89,7 @@ public final class Endgame {
             key -> EntityType.Builder.<Abaddon>of(Abaddon::new, MobCategory.MONSTER).sized(1.68f, 3.84f).fireImmune().clientTrackingRange(16)
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
     public static final DeferredHolder<EntityType<?>, EntityType<WatchingEye>> WATCHING_EYE = darktorch.ModEntities.TYPES.register("watching_eye",
-            key -> EntityType.Builder.<WatchingEye>of(WatchingEye::new, MobCategory.MONSTER).sized(0.9f, 0.9f).fireImmune().clientTrackingRange(16)
+            key -> EntityType.Builder.<WatchingEye>of(WatchingEye::new, MobCategory.MONSTER).sized(1.5f, 1.5f).fireImmune().clientTrackingRange(16)
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
 
     public static void register(IEventBus modBus, IEventBus gameBus) {
