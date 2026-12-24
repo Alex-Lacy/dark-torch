@@ -53,6 +53,17 @@ final class RelicEvents {
         bus.addListener(ThunderBand::chashmal);
         bus.addListener(PolycratesRing::caught);
         bus.addListener(PolycratesRing::mined);
+        bus.addListener(KeptHeartBlock::died);
+        bus.addListener(KeptHeartBlock::pay);
+        bus.addListener(ClarentItem::killed);
+        bus.addListener(ClarentItem::hit);
+        bus.addListener(ClarentItem::dropped);
+        bus.addListener(GauntletItem::tick);
+        bus.addListener(GauntletItem::broke);
+        bus.addListener(GauntletItem::placed);
+        bus.addListener(GauntletItem::blown);
+        bus.addListener(GauntletItem::drops);
+        bus.addListener(GauntletItem::teleport);
         bus.addListener(RelicEvents::noticed);
         bus.addListener(RelicEvents::drops);
         bus.addListener(RelicEvents::expired);

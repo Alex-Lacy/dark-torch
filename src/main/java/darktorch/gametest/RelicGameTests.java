@@ -63,6 +63,10 @@ final class RelicGameTests {
         add(event, env, "nehushtan_heals_the_looker", RelicGameTests::nehushtan);
         add(event, env, "polycrates_ring_comes_back", RelicGameTests::polycrates);
         add(event, env, "keraunos_strikes_enemies_and_feeds_mobs", RelicGameTests::keraunos);
+        add(event, env, "spear_raises_one_lasting_island_a_day", RelicGameTests::spear);
+        add(event, env, "kept_heart_pays_for_a_death", RelicGameTests::keptHeart);
+        add(event, env, "clarent_eats_what_it_kills", RelicGameTests::clarent);
+        add(event, env, "gauntlet_seals_and_restores", RelicGameTests::gauntlet);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, BiConsumer<GameTestHelper, ServerPlayer> body) {
@@ -296,6 +300,60 @@ final class RelicGameTests {
         check(helper, !darktorch.relic.KeraunosItem.safe(p), "bare-handed it isn't safe to hold");
         p.getInventory().add(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.withDefaultNamespace("lightning_rod"))));
         check(helper, darktorch.relic.KeraunosItem.safe(p), "a carried lightning rod should make it safe");
+    }
+
+    /** The Spear: an island in open air, lasting the first time in a day and brief after. */
+    static void spear(GameTestHelper helper, ServerPlayer p) {
+        p.getPersistentData().remove("darktorch_spear_day");
+        BlockPos top = helper.absolutePos(new BlockPos(1, 60, 1)), next = top.offset(0, 30, 0);
+        check(helper, darktorch.relic.SpearItem.raise(p.level(), p, top), "it should raise an island in open air");
+        check(helper, p.level().getBlockState(top).is(Relics.SALT_STONE.get()), "the first of the day should be lasting salt-stone");
+        check(helper, !darktorch.relic.SpearItem.raise(p.level(), p, top.offset(5, 0, 0)), "but not within 8 blocks of other ground");
+        check(helper, darktorch.relic.SpearItem.raise(p.level(), p, next), "a second, far enough away, should rise");
+        check(helper, p.level().getBlockState(next).is(Relics.BRIEF_SALT_STONE.get()), "and be the brief kind");
+        for (BlockPos q : BlockPos.betweenClosed(top.offset(-4, -3, -4), next.offset(4, 1, 4))) if (!p.level().getBlockState(q).isAir()) p.level().removeBlock(q, false);
+    }
+
+    /** The Kept Heart: takes a heart, and pays for a killing blow from what it holds. */
+    static void keptHeart(GameTestHelper helper, ServerPlayer p) {
+        BlockPos rel = new BlockPos(1, 1, 3), at = helper.absolutePos(rel);
+        helper.setBlock(rel, Relics.KEPT_HEART_BLOCK.get().defaultBlockState());
+        var cage = (darktorch.relic.KeptHeartBlock.Cage) p.level().getBlockEntity(at);
+        cage.bind(p);
+        check(helper, p.getMaxHealth() == 18, "it should take a heart, max " + p.getMaxHealth());
+        cage.fill(40);
+        p.setHealth(18);
+        p.hurtServer(p.level(), p.level().damageSources().generic(), 30);
+        check(helper, p.isAlive() && p.getHealth() == 2, "it should pay for the blow and leave one heart, health " + p.getHealth());
+        check(helper, cage.held() == 10, "and lose what the blow was worth, held " + cage.held());
+        cage.broken(p.level(), p);
+        check(helper, p.getMaxHealth() == 20 && !darktorch.relic.KeptHeartBlock.keeps(p), "broken by its owner, the heart should come back, max " + p.getMaxHealth());
+    }
+
+    /** Clarent: a kill by its blade is a soul, and at 100 it stirs. */
+    static void clarent(GameTestHelper helper, ServerPlayer p) {
+        ItemStack sword = new ItemStack(Relics.CLARENT.get());
+        darktorch.relic.ClarentItem.feed(p, sword, 99);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, sword);
+        Zombie z = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(1, 1, 2));
+        z.hurtServer(p.level(), p.damageSources().playerAttack(p), 1000);
+        check(helper, darktorch.relic.ClarentItem.souls(p.getMainHandItem()) == 100, "the kill should feed it, souls " + darktorch.relic.ClarentItem.souls(p.getMainHandItem()));
+    }
+
+    /** The Gauntlet: a duel holds both, ends when one dies, and puts back what was broken. */
+    static void gauntlet(GameTestHelper helper, ServerPlayer p) {
+        Zombie z = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(1, 1, 3));
+        var duel = darktorch.relic.GauntletItem.challenge(p, z);
+        check(helper, darktorch.relic.GauntletItem.of(p) == duel && darktorch.relic.GauntletItem.of(z) == duel, "both should be sealed in");
+        BlockPos rel = new BlockPos(2, 1, 2), at = helper.absolutePos(rel);
+        helper.setBlock(rel, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        duel.remember(at, p.level().getBlockState(at));
+        helper.setBlock(rel, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        z.hurtServer(p.level(), p.damageSources().playerAttack(p), 1000);
+        darktorch.relic.GauntletItem.step();
+        check(helper, !duel.on(), "it should end when one of them dies");
+        check(helper, helper.getLevel().getBlockState(at).is(net.minecraft.world.level.block.Blocks.STONE), "and put back the broken block");
+        helper.setBlock(rel, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
     }
 
     static void sandal(GameTestHelper helper, ServerPlayer p) {

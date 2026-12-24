@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:item/handheld",
+ "textures": {
+  "layer0": "darktorch:item/relic/spear_that_stirred_the_sea"
+ }
+}
