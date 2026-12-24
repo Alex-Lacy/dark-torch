@@ -6,6 +6,7 @@ import darktorch.DarkTorchMod;
 import darktorch.client.WornGear;
 import darktorch.client.abyss.OpenEye;
 import darktorch.endgame.Endgame;
+import darktorch.relic.RelicSlot;
 import darktorch.relic.Relics;
 import java.util.List;
 import net.minecraft.client.model.HumanoidModel;
@@ -32,18 +33,22 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent;
 
-/** Relics on the body, for everyone to see: the Hollow Crown, the Mourner's Veil, halos and wings, and the eyes the Blind Eye grows. */
+/** Relics on the body, for everyone to see: the Hollow Crown, the Mourner's Veil, the Sandal, the Thread, the Graeae's Eye, the Tear, the scarabs, the Soot Jar, the Red Death, the Breastplate of Judgment, halos and wings, and the eyes the Blind Eye grows. */
 public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidModel<S>> extends RenderLayer<S, M> {
     private static final ModelLayerLocation CROWN = new ModelLayerLocation(DarkTorchMod.id("hollow_crown"), "main"), VEIL = new ModelLayerLocation(DarkTorchMod.id("mourners_veil"), "main");
     private static final ContextKey<List<Item>> WORN = new ContextKey<>(DarkTorchMod.id("worn_relics"));
+    /** What the Thunder Band holds. */
+    private static final ContextKey<Integer> SPARKS = new ContextKey<>(DarkTorchMod.id("thunder_sparks"));
     private static final ContextKey<Integer> EYES = new ContextKey<>(DarkTorchMod.id("blind_eyes"));
 
     private final ModelPart crown, veil;
+    private final RelicLooks looks;
 
-    private WornRelics(RenderLayerParent<S, M> parent, ModelPart crown, ModelPart veil) {
+    private WornRelics(RenderLayerParent<S, M> parent, ModelPart crown, ModelPart veil, RelicLooks looks) {
         super(parent);
         this.crown = crown;
         this.veil = veil;
+        this.looks = looks;
     }
 
     @EventBusSubscriber(modid = DarkTorchMod.MODID, value = Dist.CLIENT)
@@ -54,6 +59,7 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
         public static void shapes(EntityRenderersEvent.RegisterLayerDefinitions event) {
             event.registerLayerDefinition(CROWN, WornRelics::crownShape);
             event.registerLayerDefinition(VEIL, WornRelics::veilShape);
+            RelicLooks.register(event);
         }
 
         @SubscribeEvent
@@ -61,7 +67,7 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
             ModelPart crown = event.getContext().bakeLayer(CROWN), veil = event.getContext().bakeLayer(VEIL);
             for (var skin : event.getSkins()) {
                 net.minecraft.client.renderer.entity.player.AvatarRenderer<net.minecraft.client.player.AbstractClientPlayer> player = event.getPlayerRenderer(skin);
-                if (player != null) player.addLayer(new WornRelics<>(player, crown, veil));
+                if (player != null) player.addLayer(new WornRelics<>(player, crown, veil, new RelicLooks(event.getContext().getModelSet(), skin == net.minecraft.world.entity.player.PlayerModelType.SLIM)));
             }
         }
 
@@ -77,6 +83,7 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
                     if (!(avatar instanceof Player p)) return;
                     // Curios draws the halos and wings in its slots itself (CuriosRenderers).
                     state.setRenderData(WORN, Relics.worn(p).stream().filter(s -> Relics.ours() ? !s.isEmpty() : s.getItem() instanceof darktorch.relic.RelicItem).map(ItemStack::getItem).toList());
+                    state.setRenderData(SPARKS, darktorch.relic.ThunderBand.charges(p));
                     state.setRenderData(EYES, Relics.blindEyes(p));
                 }
             });
@@ -117,6 +124,26 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
         List<Item> worn = s.getRenderDataOrDefault(WORN, List.of());
         if (worn.contains(Relics.HOLLOW_CROWN.get())) onHead(pose, collector, model, crown, "hollow_crown", light);
         if (worn.contains(Relics.MOURNERS_VEIL.get())) onHead(pose, collector, model, veil, "mourners_veil", light);
+        // One bronze sandal, on the right foot only; the Thread twice round the left wrist (the hand it's drawn from);
+        // one of the eyes put out for the Graeae's; the Tear at the throat; scarabs over the heart.
+        if (worn.contains(Relics.EMPEDOCLES_SANDAL.get())) looks.sandal(pose, collector, model, s, light);
+        if (worn.contains(Relics.ARIADNES_THREAD.get())) looks.thread(pose, collector, model, s, light);
+        if (worn.contains(Relics.GRAEAES_EYE.get())) looks.eye(pose, collector, model, s, light);
+        if (worn.contains(Relics.MOTHERS_TEAR.get())) looks.tear(pose, collector, model, s, light);
+        if (worn.contains(Relics.QUALITY_OF_MERCY.get())) looks.mercy(pose, collector, model, s, light);
+        if (worn.contains(Relics.TALION.get())) looks.talion(pose, collector, model, s, light);
+        if (worn.contains(Relics.RED_DEATH.get())) looks.mask(pose, collector, model, s, light);
+        if (s.chestEquipment.is(Relics.BREASTPLATE_OF_JUDGMENT.get())) looks.judgment(pose, collector, model, s, light);
+        if (worn.contains(Relics.SOOT_JAR.get())) looks.jar(pose, collector, model, s, light);
+        if (worn.contains(Relics.THUNDER_BAND.get())) looks.thunder(pose, collector, model, s, light, s.getRenderDataOrDefault(SPARKS, 0));
+        boolean second = false;
+        for (Item i : worn) {
+            if (!i.builtInRegistryHolder().is(RelicSlot.RING.tag)) continue;
+            looks.ring(pose, collector, model, s, light, net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(i).getPath(), second);
+            second = true;
+        }
+        long scarabs = worn.stream().filter(i -> i == Relics.HEART_SCARAB.get()).count();
+        if (scarabs > 0) looks.scarabs(pose, collector, model, s, light, scarabs > 1);
         if (worn.contains(Endgame.HALO_OF_FLAME.get())) WornGear.halo(pose, collector, model, s, false);
         else if (worn.contains(Endgame.ABYSSAL_HALO.get())) WornGear.halo(pose, collector, model, s, true);
         if (worn.contains(Endgame.DIVINE_WINGS.get())) WornGear.wings(pose, collector, model, s);

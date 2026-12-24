@@ -124,6 +124,7 @@ public final class EndgameEvents {
         boolean flame = Worn.has(player, Endgame.HALO_OF_FLAME.get(), EquipmentSlot.HEAD), abyss = Worn.has(player, Endgame.ABYSSAL_HALO.get(), EquipmentSlot.HEAD);
         boolean wings = curioWings || player.getItemBySlot(EquipmentSlot.CHEST).is(Endgame.DIVINE_WINGS.get());
         WingGauge.wings(player, wings);
+        if (player instanceof net.minecraft.server.level.ServerPlayer sp) HeatGauge.tick(sp, flame);
         int t = player.tickCount;
         if (wings && player.getAbilities().flying && t % 3 == 0) {
             // Behind the back, where the wings are, and out of the wearer's own view.
@@ -138,19 +139,10 @@ public final class EndgameEvents {
         }
         double hx = player.getX(), hy = player.getY() + player.getBbHeight() + 0.35, hz = player.getZ();
         if (flame) {
-            player.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 260, 0, true, false, true));
+            // Fire resistance comes from the heat gauge now (HeatGauge); the fire aura went to the Seraph's Halo.
             for (int i = 0; i < 10; i++) {
                 double a = (t / 10 + i) * Math.PI * 2 / 10;
                 level.sendParticles(ParticleTypes.FLAME, hx + Math.cos(a) * 0.4, hy, hz + Math.sin(a) * 0.4, 1, 0, 0, 0, 0);
-            }
-            if (t % 20 == 0) {
-                // Monsters that come close catch fire.
-                for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(5), e -> e instanceof Enemy)) {
-                    if (e.getRemainingFireTicks() <= 0) {
-                        e.igniteForSeconds(4);
-                        level.sendParticles(ParticleTypes.FLAME, e.getX(), e.getY() + 1, e.getZ(), 10, 0.3, 0.5, 0.3, 0.05);
-                    }
-                }
             }
         }
         if (abyss) {

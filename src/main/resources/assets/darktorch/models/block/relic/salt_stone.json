@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:block/cube_all",
+ "textures": {
+  "all": "darktorch:block/relic/salt_stone"
+ }
+}

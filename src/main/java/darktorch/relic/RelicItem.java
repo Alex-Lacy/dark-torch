@@ -33,6 +33,11 @@ public class RelicItem extends Item {
     public interface Power {
         /** Returns whether it did anything. */
         boolean power(ServerPlayer player, ItemStack stack);
+
+        /** Its key held for two seconds. Returns whether it did anything. */
+        default boolean hold(ServerPlayer player, ItemStack stack) {
+            return false;
+        }
     }
 
     @Override

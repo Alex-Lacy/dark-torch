@@ -1087,6 +1087,9 @@ final class AbyssSites {
                 s.set(side * 3, 1, dz, Blocks.WOOL.lightBlue().defaultBlockState());
                 s.fill(side * 4, 2, dz, side * 4, 2, dz, Blocks.CARPET.white().defaultBlockState());
             }
+        // PROVISIONAL, not yet approved by AL (abyss-relics.md section 28): Nehushtan stands in the middle of the ward,
+        // working where it stands, and is anyone's who takes it up with an empty hand.
+        s.b.put(s.wx(0, 0), s.y + 1, s.wz(0, 0), darktorch.relic.Relics.NEHUSHTAN_BLOCK.get().defaultBlockState(), "darktorch:nehushtan", t -> {});
         s.chest(-2, 1, -10, S, "chesed_hospice");
         s.chest(2, 1, -10, S, "chesed_hospice");
         if (s.roll(0, 0, 77) < 0.5) s.chest(4, 1, 10, W, "chesed_hospice");
