@@ -14,7 +14,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The Mazzaroth Astrolabe: a compass in three dimensions. While it's in either hand its needle points across and up or
+ * The Mazzaroth Astrolabe: a compass in three dimensions. Anywhere on you, its needle points across and up or
  * down to the floor's nearest camp, with nothing to turn or wait for (AL, 24 December). Outside the Abyss, or with no
  * camp in reach, it spins.
  */
@@ -28,7 +28,7 @@ public final class AstrolabeItem extends RelicItem {
 
     @Override
     public void inventoryTick(ItemStack stack, ServerLevel level, Entity owner, EquipmentSlot slot) {
-        if (!(owner instanceof ServerPlayer p) || (p.getMainHandItem() != stack && p.getOffhandItem() != stack)) return;
+        if (!(owner instanceof ServerPlayer p)) return;
         if ((level.getGameTime() + p.getId()) % 20 != 0) return;
         BlockPos camp = level.dimension() == Abyss.LEVEL ? camp(level, p) : null;
         Relics.Aim was = stack.get(Relics.AIM);

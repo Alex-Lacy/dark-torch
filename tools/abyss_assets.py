@@ -792,7 +792,30 @@ relic('grey_owls_pinion', "Grey Owl's Pinion", 'Snap it, and you fall slowly for
 relic('ariadnes_thread', "Ariadne's Thread", 'Sneak and use it on a block to tie it off, or press its key where you stand. Once tied, sneak and press to move it. The thread leads back there from anywhere on the same floor, and holding its key for 2 seconds pulls you back to the knot from up to 300 blocks. Then it is spent for 10 minutes.', 'It brought one man out of the labyrinth.')
 relic('graeaes_eye', "The Graeae's Eye", 'Unopened chests show through walls within 24 blocks.', 'Three grey sisters shared it, and one of them is still holding out her hand.')
 relic('caught_star', 'The Caught Star', 'Use it, and it flares: everything within 8 blocks burns as if in lava, except you. Three flares. Lava gives one back; a star gives all of them.', 'It still leans toward the others.')
-relic('mazzaroth_astrolabe', 'The Mazzaroth Astrolabe', "Held in either hand, its needle points across and up or down to the floor's nearest camp. Where there is none, it spins.", 'Canst thou bring forth Mazzaroth in his season?')
+relic('mazzaroth_astrolabe', 'The Mazzaroth Astrolabe', "Its needle points across and up or down to the floor's nearest camp. Hold it, and it tells you how far. Where there is none, it spins.", 'Canst thou bring forth Mazzaroth in his season?')
+# A working dial wherever it's a flat picture, and a real thing everywhere else (client/relic/AstrolabeLook, tools/draw_astrolabe.py).
+FLAT = [f'needle_{i:02d}' for i in range(32)] + ['up', 'down']
+for n in ['dial'] + FLAT:
+    write(RES / f'assets/darktorch/models/item/relic/astrolabe/{n}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': NS + 'item/relic/astrolabe/' + n}})
+write(RES / 'assets/darktorch/models/item/relic/astrolabe/held.json', {
+    'gui_light': 'side', 'textures': {'particle': NS + 'item/relic/mazzaroth_astrolabe'},
+    'display': {'thirdperson_righthand': {'rotation': [-75, 0, 0], 'translation': [0, 4.6, 3.6], 'scale': [0.4, 0.4, 0.4]}, 'firstperson_righthand': {'rotation': [0, 0, 0], 'translation': [-2, 4.4, -1], 'scale': [0.34, 0.34, 0.34]},
+                'ground': {'translation': [0, 4, 0], 'scale': [0.5, 0.5, 0.5]}, 'head': {'translation': [0, 14, 0]}}})
+
+
+def flat(name):
+    return {'type': 'minecraft:model', 'model': NS + 'item/relic/astrolabe/' + name}
+
+
+write(A / 'items/mazzaroth_astrolabe.json', {'model': {
+    'type': 'minecraft:select', 'property': 'minecraft:display_context',
+    'cases': [{'when': ['gui', 'fixed'], 'model': {'type': 'minecraft:composite', 'models': [
+        flat('dial'),
+        {'type': 'minecraft:range_dispatch', 'property': 'minecraft:compass', 'target': 'lodestone', 'scale': 32,
+         'entries': [{'threshold': max(0, i - 0.5), 'model': flat(f'needle_{i % 32:02d}')} for i in range(33)]},
+        {'type': 'minecraft:range_dispatch', 'property': NS + 'astrolabe_height',
+         'entries': [{'threshold': -1, 'model': flat('down')}, {'threshold': -0.5, 'model': {'type': 'minecraft:empty'}}, {'threshold': 0.5, 'model': flat('up')}]}]}}],
+    'fallback': {'type': 'minecraft:special', 'base': NS + 'item/relic/astrolabe/held', 'model': {'type': NS + 'mazzaroth_astrolabe'}}}})
 relic('mourners_veil', "Mourner's Veil", 'The undead notice you from half as far.', 'They take you for one of the family.')
 relic('saturns_hourglass', "Saturn's Hourglass", 'Press its key: every mob within 16 blocks is slowed heavily for 10 seconds.', 'The sand falls as slowly as he likes.')
 relic('mothers_tear', "The Mother's Tear", 'Stand still and unhurt for 5 seconds, and you slowly heal.', 'Rachel weeping for her children.')

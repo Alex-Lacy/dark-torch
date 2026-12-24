@@ -32,7 +32,7 @@ import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
-/** What relics let you see: the Astrolabe's needle, Ariadne's Thread, chests through walls, and the flares they throw. */
+/** What relics let you see: how far the Astrolabe's camp is, Ariadne's Thread, chests through walls, and the flares they throw. */
 @EventBusSubscriber(modid = DarkTorchMod.MODID, value = Dist.CLIENT)
 public final class RelicSight {
     private RelicSight() {}
@@ -74,7 +74,7 @@ public final class RelicSight {
     }
 
     /** Where a relic points, if that's somewhere on this floor and it hasn't run out. */
-    private static Vec3 aim(LocalPlayer p, ItemStack stack) {
+    static Vec3 aim(LocalPlayer p, ItemStack stack) {
         Relics.Aim a = stack.get(Relics.AIM);
         if (a == null || !a.dimension().equals(p.level().dimension().identifier()) || a.until() < p.level().getGameTime()) return null;
         if (p.level().dimension() == Abyss.LEVEL && Slabs.slabAt(a.pos().getX(), a.pos().getZ()) != Slabs.slabAt(p.getBlockX(), p.getBlockZ())) return null;
@@ -85,10 +85,6 @@ public final class RelicSight {
         for (ItemStack s : new ItemStack[] {p.getMainHandItem(), p.getOffhandItem()})
             if (s.is(Relics.MAZZAROTH_ASTROLABE.get())) return aim(p, s);
         return null;
-    }
-
-    private static boolean holdsAstrolabe(LocalPlayer p) {
-        return p.getMainHandItem().is(Relics.MAZZAROTH_ASTROLABE.get()) || p.getOffhandItem().is(Relics.MAZZAROTH_ASTROLABE.get());
     }
 
     private static Vec3 thread(LocalPlayer p) {
@@ -109,13 +105,6 @@ public final class RelicSight {
         boolean first = mc.options.getCameraType().isFirstPerson();
         Vec3 look = p.getViewVector(1), right = Vec3.directionFromRotation(0, p.getViewYRot(1) + 90), up = right.cross(look);
         var out = event.getSubmitNodeCollector();
-        if (holdsAstrolabe(p) && first && !p.isSpectator()) {
-            Vec3 at = look.scale(0.85).add(up.scale(-0.17));
-            Vec3 camp = astrolabe(p);
-            // With nothing to find (outside the Abyss, or no camp in reach) the needle spins, like a compass in the Nether.
-            Vec3 to = camp != null ? camp.subtract(cam) : at.add(Math.cos(time * 0.37), Math.sin(time * 0.11) * 0.6, Math.sin(time * 0.37));
-            out.submitCustomGeometry(event.getPoseStack(), OVER, (pose, v) -> needle(pose, v, at, to, time));
-        }
         Vec3 tied = thread(p);
         if (tied != null) {
             Vec3 wrist = first ? look.scale(0.55).add(right.scale(-0.42)).add(up.scale(-0.36)) : p.position().add(0, 0.85, 0).add(right.scale(-0.35)).subtract(cam);
@@ -132,39 +121,6 @@ public final class RelicSight {
                     else sand(pose, v, f.at.subtract(cam), time - f.from);
                 }
             });
-    }
-
-    // ---- The Astrolabe ----
-
-    /** Two bronze rings, one level and one standing the way it points, and a gold needle through them aimed straight at the camp. */
-    private static void needle(PoseStack.Pose pose, VertexConsumer out, Vec3 at, Vec3 to, double time) {
-        Vec3 dir = to.subtract(at).normalize();
-        Vec3 flat = Math.abs(dir.y) > 0.999 ? new Vec3(1, 0, 0) : new Vec3(dir.x, 0, dir.z).normalize();
-        double r = 0.15;
-        ring(pose, out, at, new Vec3(1, 0, 0), new Vec3(0, 0, 1), r, 0.008, 0xFFA8793A, 12);
-        ring(pose, out, at, flat, new Vec3(0, 1, 0), r * 0.86, 0.007, 0xFFC99A4E, 0);
-        Vec3 tremble = new Vec3(Math.sin(time * 0.31), Math.sin(time * 0.23 + 1), Math.cos(time * 0.27)).scale(0.012);
-        Vec3 d = dir.add(tremble).normalize(), side = d.cross(new Vec3(0, 1, 0)).lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : d.cross(new Vec3(0, 1, 0)).normalize(), other = side.cross(d);
-        Vec3 tip = at.add(d.scale(r * 1.45)), mid = at.add(d.scale(r * 0.55)), tail = at.subtract(d.scale(r * 0.75));
-        for (Vec3 s : new Vec3[] {side, other}) {
-            quad(pose, out, 0xFFFFE9A6, tip, tip, mid.add(s.scale(0.026)), mid.subtract(s.scale(0.026)));
-            quad(pose, out, 0xFFE0A93A, mid.add(s.scale(0.012)), mid.subtract(s.scale(0.012)), at.subtract(s.scale(0.008)), at.add(s.scale(0.008)));
-            quad(pose, out, 0xFF6B4A20, at.add(s.scale(0.008)), at.subtract(s.scale(0.008)), tail.subtract(s.scale(0.016)), tail.add(s.scale(0.016)));
-        }
-    }
-
-    private static void ring(PoseStack.Pose pose, VertexConsumer out, Vec3 at, Vec3 u, Vec3 v, double r, double wide, int colour, int ticks) {
-        int n = 32;
-        for (int i = 0; i < n; i++) {
-            double a = Math.PI * 2 * i / n, b = Math.PI * 2 * (i + 1) / n;
-            Vec3 p = u.scale(Math.cos(a)).add(v.scale(Math.sin(a))), q = u.scale(Math.cos(b)).add(v.scale(Math.sin(b)));
-            strip(pose, out, at.add(p.scale(r)), at.add(q.scale(r)), wide, colour, colour);
-        }
-        for (int i = 0; i < ticks; i++) {
-            double a = Math.PI * 2 * i / ticks;
-            Vec3 p = u.scale(Math.cos(a)).add(v.scale(Math.sin(a)));
-            strip(pose, out, at.add(p.scale(r)), at.add(p.scale(r * (i % 3 == 0 ? 0.78 : 0.88))), wide * 0.7, colour, colour);
-        }
     }
 
     // ---- The Thread ----
