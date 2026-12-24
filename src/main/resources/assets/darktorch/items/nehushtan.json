@@ -1,6 +1,19 @@
 {
  "model": {
-  "type": "minecraft:model",
-  "model": "darktorch:block/nehushtan"
+  "type": "minecraft:select",
+  "property": "minecraft:display_context",
+  "cases": [
+   {
+    "when": "gui",
+    "model": {
+     "type": "minecraft:model",
+     "model": "darktorch:item/relic/nehushtan"
+    }
+   }
+  ],
+  "fallback": {
+   "type": "minecraft:model",
+   "model": "darktorch:block/relic/nehushtan"
+  }
  }
 }

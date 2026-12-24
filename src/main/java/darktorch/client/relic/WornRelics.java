@@ -37,6 +37,8 @@ import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEve
 public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidModel<S>> extends RenderLayer<S, M> {
     private static final ModelLayerLocation CROWN = new ModelLayerLocation(DarkTorchMod.id("hollow_crown"), "main"), VEIL = new ModelLayerLocation(DarkTorchMod.id("mourners_veil"), "main");
     private static final ContextKey<List<Item>> WORN = new ContextKey<>(DarkTorchMod.id("worn_relics"));
+    /** What the Thunder Band holds. */
+    private static final ContextKey<Integer> SPARKS = new ContextKey<>(DarkTorchMod.id("thunder_sparks"));
     private static final ContextKey<Integer> EYES = new ContextKey<>(DarkTorchMod.id("blind_eyes"));
 
     private final ModelPart crown, veil;
@@ -80,6 +82,7 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
                     if (!(avatar instanceof Player p)) return;
                     // Curios draws the halos and wings in its slots itself (CuriosRenderers).
                     state.setRenderData(WORN, Relics.worn(p).stream().filter(s -> Relics.ours() ? !s.isEmpty() : s.getItem() instanceof darktorch.relic.RelicItem).map(ItemStack::getItem).toList());
+                    state.setRenderData(SPARKS, darktorch.relic.ThunderBand.charges(p));
                     state.setRenderData(EYES, Relics.blindEyes(p));
                 }
             });
@@ -128,6 +131,7 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
         if (worn.contains(Relics.MOTHERS_TEAR.get())) looks.tear(pose, collector, model, s, light);
         if (worn.contains(Relics.QUALITY_OF_MERCY.get())) looks.mercy(pose, collector, model, s, light);
         if (worn.contains(Relics.TALION.get())) looks.talion(pose, collector, model, s, light);
+        if (worn.contains(Relics.THUNDER_BAND.get())) looks.thunder(pose, collector, model, s, light, s.getRenderDataOrDefault(SPARKS, 0));
         boolean second = false;
         for (Item i : worn) {
             if (!i.builtInRegistryHolder().is(RelicSlot.RING.tag)) continue;

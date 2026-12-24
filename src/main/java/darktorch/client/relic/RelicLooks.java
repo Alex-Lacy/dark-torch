@@ -70,6 +70,7 @@ final class RelicLooks {
         for (boolean slim : new boolean[] {false, true}) {
             ring(root, slim ? "ring_right_slim" : "ring_right", slim ? 6 : 8, false);
             ring(root, slim ? "ring_left_slim" : "ring_left", slim ? 6 : 8, true);
+            thunder(root, slim ? "thunder_slim" : "thunder", slim ? 6 : 8);
         }
         scarab(root, "scarab", 2.2f, BARE);
         scarab(root, "scarab_over", 2.2f, OVER);
@@ -134,6 +135,13 @@ final class RelicLooks {
                 .texOffs(0, 0).addBox(-2, -5, 0, 4, 5, 0)
                 .texOffs(28, 0).addBox(-1.5f, -0.6f, -2.2f, 3, 1, 2)
                 .texOffs(10, 0).addBox(-2.5f, 0, -2.6f, 5, 5, 3), PartPose.offset(-2.4f, 3.6f, -2.1f - off).withScale(0.5f));
+    }
+
+    /** A copper band round the right wrist, painted on a sleeve, and three studs along its outer side. */
+    private static void thunder(PartDefinition root, String name, int wide) {
+        CubeListBuilder boxes = CubeListBuilder.create().texOffs(0, 0).addBox(2 - wide, 0, -4, wide, 4, 8, new CubeDeformation(BARE * 2, 0, BARE * 2));
+        for (int i = 0; i < 3; i++) boxes.texOffs(34 + i * 8, 0).addBox(1.6f - wide - BARE * 2, 1, -3.6f + i * 2.6f, 1, 2, 2);
+        root.addOrReplaceChild(name, boxes, PartPose.offset(0, 5.6f, 0).withScale(0.5f));
     }
 
     /** A band painted on a sleeve round the end of the hand, showing at the outer front corner only, with its stone. */
@@ -205,6 +213,19 @@ final class RelicLooks {
 
     void talion(PoseStack pose, SubmitNodeCollector out, HumanoidModel<?> model, HumanoidRenderState s, int light) {
         on(pose, out, model.body, over("talion", s.chestEquipment, EquipmentSlot.CHEST), "talion", light, s);
+    }
+
+    /** With a stud alight for each of the {@code sparks} it holds. */
+    void thunder(PoseStack pose, SubmitNodeCollector out, HumanoidModel<?> model, HumanoidRenderState s, int light, int sparks) {
+        String shape = slim ? "thunder_slim" : "thunder";
+        on(pose, out, model.rightArm, shape, "thunder_band", light, s);
+        if (sparks < 1) return;
+        pose.pushPose();
+        model.rightArm.translateAndRotate(pose);
+        // A spark is never quite still.
+        int bright = 215 + Mth.floor(40 * Mth.sin(s.ageInTicks * 1.7f) * Mth.sin(s.ageInTicks * 0.9f));
+        out.order(2).submitModelPart(root.getChild(shape), pose, RenderTypes.entityTranslucentEmissive(texture("thunder_band_glow_" + Math.min(3, sparks))), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null, bright << 24 | 0xFFFFFF);
+        pose.popPose();
     }
 
     /** The first ring goes on the right hand, the second on the left. {@code name} is the ring's own. */

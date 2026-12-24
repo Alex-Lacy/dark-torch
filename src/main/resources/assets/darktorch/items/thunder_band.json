@@ -1,6 +1,34 @@
 {
  "model": {
-  "type": "minecraft:model",
-  "model": "darktorch:item/relic/thunder_band"
+  "type": "minecraft:select",
+  "property": "minecraft:component",
+  "component": "darktorch:charges",
+  "cases": [
+   {
+    "when": 0,
+    "model": {
+     "type": "minecraft:model",
+     "model": "darktorch:item/relic/thunder_band_0"
+    }
+   },
+   {
+    "when": 1,
+    "model": {
+     "type": "minecraft:model",
+     "model": "darktorch:item/relic/thunder_band_1"
+    }
+   },
+   {
+    "when": 2,
+    "model": {
+     "type": "minecraft:model",
+     "model": "darktorch:item/relic/thunder_band_2"
+    }
+   }
+  ],
+  "fallback": {
+   "type": "minecraft:model",
+   "model": "darktorch:item/relic/thunder_band"
+  }
  }
 }

@@ -510,3 +510,92 @@ sprite("omer", "3e2216 6e3f26 9c5f3a c68350 e6ad78 8d8468 d4ccae f6f1da ffffff",
 ...0222221110
 ....00000000
 """)
+
+# A copper band with three studs on its face, one lit for every spark it holds.
+for sparks in range(4):
+    lit = [("3b4f6e", "22304a"), ("e8faff", "58c4ff")]
+    studs = " ".join(" ".join(lit[n < sparks]) for n in range(3))
+    sprite("thunder_band" if sparks == 3 else f"thunder_band_{sparks}", "2e1410 6b3020 a4532e d67f46 f6b27a 3e6f64 " + studs, """
+.
+....00000000
+..003444433300
+.03443333322220
+0344300000022210
+0343.......02210
+0343........0210
+0344........0210
+0344300000022210
+0444433332222110
+0346733893ab2210
+0336633882aa1110
+.03322222222110
+..001122221100
+....00000000
+""")
+
+# Plain gold, and a sea-green stone with a seal cut in it.
+sprite("ring_of_polycrates", "4a2a08 8a5a14 d39a2c f7cd5c fff0b0 0f3d34 1f7a5e 4fc095 bff2d4", """
+.....000000
+....05677650
+...0567877650
+...0578776650
+....05666650
+..000055550000
+.03430000003420
+0344300000023210
+0342........0210
+0332........0210
+0332........0210
+0133200000022110
+.01332233222110
+..001222221100
+....00000000
+""")
+
+
+def horn():
+    """The Alicorn, corner to corner: a wrapped grip, a gold collar and the spiral to its point."""
+    pearl, dark, hide, gold = ("ffffff", "ece4ea", "b8adbd"), "5a4a66", ("2a1a18", "65483b", "46302a"), ("c98f35", "f2c65c")
+    rgb = ImageColor.getrgb
+    image = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            along, off = ((x + 0.5) + (15.5 - y + 0.5)) / 2, (x + 0.5) - (15.5 - y + 0.5)
+            if along < 0.6 or along > 15.4:
+                continue
+            if along < 4:
+                wide, c = 1.3, hide[int(along * 1.6) % 3]
+            elif along < 5.2:
+                wide, c = 2.7, gold[off < 0]
+            else:
+                wide = 2.3 * (1 - (along - 5.2) / 10.4) + 0.35
+                turn = (along * 1.0 + off * 0.32) % 2
+                c = pearl[2] if turn < 0.7 else pearl[0] if off < 0.4 else pearl[1]
+            if abs(off) <= wide:
+                image.putpixel((x, y), rgb("#" + c))
+            elif abs(off) <= wide + 1.05:
+                image.putpixel((x, y), rgb("#" + (dark if along >= 5.2 else "2a1410")))
+    image.save(OUTPUT / "alicorn.png")
+
+
+horn()
+
+# The bronze serpent on its pole.
+sprite("nehushtan", "2b160c 6b4220 9a6530 c98c46 efbf74 4a3226 6a4a36 ffb03c", """
+......00000
+.....0344430
+....077403430
+....0333.0340
+.....00..0340
+.00000000330000
+0566666330666650
+.00000343000000
+......03430
+....0034630
+...0344560
+...0330563300
+....0005603430
+......05600330
+......056.000
+....000560000
+""")

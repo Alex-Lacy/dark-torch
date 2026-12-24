@@ -178,7 +178,7 @@ def rings():
     for name, metal, stone in (('ring_of_the_sun', '6b3f04 e39d12 ffd84a', 'ffe978 fff8d0'), ('ring_of_the_moon', '4c5784 a8b6e2 e6ecff', 'd3ddff ffffff'),
                                ('ring_of_mars', '432b28 8b6257 c69a86', 'a8776a e0b8a4'), ('ring_of_mercury', '17434b 3f9aa4 9be8e4', '6fd0d0 d8fffa'),
                                ('ring_of_jupiter', '4a5147 98a390 dbe5cf', 'c3cfb8 f6ffe9'), ('ring_of_venus', '6d2a1b c5603a f3a07a', 'e07c52 ffc4a4'),
-                               ('ring_of_saturn', '1b2438 47557a 8593b8', '5b6c96 a9b8de'), ('the_week', '7a4a10 e0a030 ffdc70', 'ffe08a ffffff')):
+                               ('ring_of_saturn', '1b2438 47557a 8593b8', '5b6c96 a9b8de'), ('ring_of_polycrates', '8a5a14 d39a2c f7cd5c', '1f7a5e 8fe0c0'), ('the_week', '7a4a10 e0a030 ffdc70', 'ffe08a ffffff')):
         s = Skin((64, 32), 12)
         band, gem = ramp(metal), ramp(stone)
         week = name == 'the_week'
@@ -191,6 +191,22 @@ def rings():
         s.save(OUT / f'{name}.png')
 
 
+def thunder():
+    """A band two fingers wide round the wrist, three studs on its outer side; the light in each stud on a sheet of its own."""
+    s = Skin((64, 32), 13)
+    copper = ramp('2e1410 6b3020 a4532e d67f46 f6b27a')
+    for i in range(32):
+        for y, k in enumerate((4, 3, 2, 1)):
+            s.put(i, 8 + y, copper[max(0, k - (i % 8 == 7))])
+    for n in range(3):
+        box(s, (34 + n * 8, 0, 1, 2, 2), ramp('16202e 22304a 3b4f6e'), (2, 0, 1, 1, 1, 1))
+        glow = Skin((64, 32), 13)
+        for k in range(n + 1):
+            box(glow, (34 + k * 8, 0, 1, 2, 2), ramp('58c4ff a8e8ff f2fdff'), (2, 0, 1, 1, 1, 1))
+        glow.save(OUT / f'thunder_band_glow_{n + 1}.png')
+    s.save(OUT / 'thunder_band.png')
+
+
 OUT.mkdir(parents=True, exist_ok=True)
-for draw in (sandal, thread, eye, tear, scarab, talion, mercy, rings):
+for draw in (sandal, thread, eye, tear, scarab, talion, mercy, rings, thunder):
     draw()
