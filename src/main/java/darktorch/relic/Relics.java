@@ -128,16 +128,16 @@ public final class Relics {
     public static final net.neoforged.neoforge.registries.DeferredBlock<LampBlock> LAMP_BLOCK = darktorch.ModBlocks.BLOCKS.register("lamp", key -> new LampBlock(
             net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, key))
                     .mapColor(net.minecraft.world.level.material.MapColor.GOLD).strength(-1f, 3600000f).sound(net.minecraft.world.level.block.SoundType.LANTERN).noOcclusion().noLootTable()
-                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK).lightLevel(s -> s.getValue(LampBlock.LIT) ? 7 : 0)));
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE).lightLevel(s -> s.getValue(LampBlock.LIT) ? 7 : 0)));
     public static final net.neoforged.neoforge.registries.DeferredBlock<LampTwinBlock> LAMP_TWIN = darktorch.ModBlocks.BLOCKS.register("lamp_twin", key -> new LampTwinBlock(
             net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, key))
                     .mapColor(net.minecraft.world.level.material.MapColor.GOLD).strength(-1f, 3600000f).sound(net.minecraft.world.level.block.SoundType.LANTERN).noOcclusion().noLootTable()
-                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK).lightLevel(s -> 12)));
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE).lightLevel(s -> 12)));
     /** The room's walls, floor and ceiling: they cannot be broken, and they give the room its light. */
     public static final net.neoforged.neoforge.registries.DeferredBlock<net.minecraft.world.level.block.Block> LAMP_WALL = darktorch.ModBlocks.BLOCKS.register("lamp_wall", key -> new net.minecraft.world.level.block.Block(
             net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, key))
                     .mapColor(net.minecraft.world.level.material.MapColor.SAND).strength(-1f, 3600000f).sound(net.minecraft.world.level.block.SoundType.STONE).noLootTable()
-                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK).isValidSpawn((st, l, pos, type) -> false).lightLevel(s -> 12)));
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE).isValidSpawn((st, l, pos, type) -> false).lightLevel(s -> 12)));
     public static final DeferredItem<LampItem> LAMP = item("lamp", LampItem::new, p -> p.stacksTo(1).fireResistant());
 
     /** A planet's ring. */

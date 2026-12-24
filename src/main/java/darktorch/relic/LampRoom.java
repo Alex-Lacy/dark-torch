@@ -21,7 +21,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.TeleportTransition;
+import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -150,7 +150,7 @@ public final class LampRoom {
     static void begin(ServerPlayer p, BlockPos stand) {
         if (isInside(p) || WAITING.containsKey(p.getUUID())) return;
         WAITING.put(p.getUUID(), new Waiting(p.position(), p.tickCount, stand));
-        p.displayClientMessage(Component.translatable("message.darktorch.lamp.still"), true);
+        p.sendOverlayMessage(Component.translatable("message.darktorch.lamp.still"));
         p.level().playSound(null, p.blockPosition(), SoundEvents.BEACON_AMBIENT, SoundSource.PLAYERS, 0.6f, 1.6f);
     }
 
@@ -168,7 +168,7 @@ public final class LampRoom {
         if (w == null) return;
         if (p.position().distanceToSqr(w.at) > 0.01 || p.hurtTime > 0 || isInside(p)) {
             WAITING.remove(p.getUUID());
-            p.displayClientMessage(Component.translatable("message.darktorch.lamp.broken"), true);
+            p.sendOverlayMessage(Component.translatable("message.darktorch.lamp.broken"));
             return;
         }
         int held = p.tickCount - w.since;
@@ -202,7 +202,7 @@ public final class LampRoom {
         return true;
     }
 
-    static void enter(ServerPlayer p) {
+    public static void enter(ServerPlayer p) {
         ServerLevel room = p.level().getServer().getLevel(LEVEL);
         if (room == null) return;
         build(room);
