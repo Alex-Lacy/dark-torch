@@ -26,7 +26,7 @@ public final class AbyssSpawner {
     private AbyssSpawner() {}
 
     /** Hostile creatures kept round each player (fewer in Binah, where each is much harder to kill) and how many of those may be Ophanim, how often one more may come (so clearing the ground buys a rest, but the first few find a new arrival SOON), how far out they're counted, and the ring they appear in. */
-    private static final int MOST = 9, MOST_IN_BINAH = 4, MOST_IN_CHESED = 6, MOST_IN_GEVURAH = 6, FEW = 3, OPHANIM = 3, EVERY = 100, SOON = 25, COUNTED = 72, NEAR = 22, FAR = 46;
+    private static final int MOST = 9, MOST_IN_BINAH = 4, MOST_IN_CHESED = 6, MOST_IN_GEVURAH = 6, MOST_IN_TIFERET = 4, MOST_IN_BLACK = 8, FEW = 3, OPHANIM = 3, EVERY = 100, SOON = 25, COUNTED = 72, NEAR = 22, FAR = 46;
     /** No creature appears this near a lamp, and none walks in closer than HELD. */
     public static final double LAMP_CLEAR = 16, HELD = 12;
 
@@ -34,10 +34,13 @@ public final class AbyssSpawner {
         if (level.getDifficulty() == Difficulty.PEACEFUL || !level.getGameRules().get(GameRules.SPAWN_MONSTERS) || !level.getGameRules().get(GameRules.SPAWN_MOBS)) return;
         if ((level.getGameTime() + player.getId()) % SOON != 0) return;
         Vec3 at = player.position();
-        var near = level.getEntitiesOfClass(Mob.class, new AABB(at, at).inflate(COUNTED), m -> m instanceof Enemy);
+        var near = level.getEntitiesOfClass(Mob.class, new AABB(at, at).inflate(COUNTED), m -> m instanceof Enemy && !(m instanceof Malach));
         int slab = Slabs.slabAt((long) Math.floor(at.x), (long) Math.floor(at.z));
         boolean binah = slab == AbyssMap.BINAH;
-        int most = binah ? MOST_IN_BINAH : slab == AbyssMap.CHESED ? MOST_IN_CHESED : slab == AbyssMap.GEVURAH ? MOST_IN_GEVURAH : MOST, room = most - near.size();
+        // Nothing comes into a living Heart's light, and the most of all comes round a dead one.
+        darktorch.abyss.Hearts.Heart heart = slab == AbyssMap.TIFERET ? darktorch.abyss.Tiferet.country(level, at) : null;
+        if (heart != null && heart.alive()) return;
+        int most = slab == AbyssMap.TIFERET ? heart == null ? MOST_IN_TIFERET : MOST_IN_BLACK : binah ? MOST_IN_BINAH : slab == AbyssMap.CHESED ? MOST_IN_CHESED : slab == AbyssMap.GEVURAH ? MOST_IN_GEVURAH : MOST, room = most - near.size();
         if (room <= 0 || room <= most - FEW && (level.getGameTime() + player.getId()) % EVERY != 0) return;
         boolean wheels = near.stream().filter(m -> m instanceof LesserOphan).count() < OPHANIM;
         RandomSource r = level.getRandom();
@@ -50,6 +53,11 @@ public final class AbyssSpawner {
             if (pos.getY() <= floor || !clear(map, pos)) continue;
             if (binah) {
                 if (BinahMobs.spawn(level, pos.immutable(), r, room)) return;
+                continue;
+            }
+            if (slab == AbyssMap.TIFERET) {
+                darktorch.abyss.Hearts.Heart there = darktorch.abyss.Tiferet.country(level, Vec3.atCenterOf(pos));
+                if ((there == null || !there.alive()) && TiferetMobs.spawn(level, pos.immutable(), r, room)) return;
                 continue;
             }
             if (slab == AbyssMap.GEVURAH) {

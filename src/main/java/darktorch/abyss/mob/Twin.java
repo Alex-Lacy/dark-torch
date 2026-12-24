@@ -1,0 +1,427 @@
+package darktorch.abyss.mob;
+
+import darktorch.abyss.AbyssRules;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.EvokerFangs;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * One of a pair. Everything hostile on Tiferet's ordinary islands comes as two that were made to fight together, and
+ * the way to beat them is to get them apart. When one dies, the other carries on just as it was.
+ */
+public class Twin extends Monster {
+    /** What each one is, how tough it is, and how fast. */
+    public enum Role {
+        DIOSCURUS(44, 8, 9, 0.27), HUNTER(34, 4, 3, 0.25), HOUND(28, 3, 6, 0.36), SHIELD(50, 14, 5, 0.23), SPEAR(34, 6, 8, 0.26), PUTTO(16, 0, 5, 0.3), HIEROPHANT(36, 4, 6, 0.24), ACOLYTE(26, 2, 3, 0.25);
+
+        final double health, armour, damage, speed;
+
+        Role(double health, double armour, double damage, double speed) {
+            this.health = health;
+            this.armour = armour;
+            this.damage = damage;
+            this.speed = speed;
+        }
+    }
+
+    /** What shows on it: a stone twin that can't be hurt, or a priest whose twin is warding him. */
+    private static final EntityDataAccessor<Boolean> SAFE = SynchedEntityData.defineId(Twin.class, EntityDataSerializers.BOOLEAN);
+    /** Drawing a bow, raising a shield, lifting its hands. */
+    private static final EntityDataAccessor<Boolean> BUSY = SynchedEntityData.defineId(Twin.class, EntityDataSerializers.BOOLEAN);
+
+    /** How long the Dioscuri hold their places, how long the Hound holds on, how long a struck priest can't ward. */
+    public static final int TRADE = 160, GRIP = 40, BROKEN = 120;
+
+    public final Role role;
+    private @Nullable UUID other;
+    /** The first of the two: it takes the first turn, and does whatever only one of them does. */
+    private boolean first = true;
+    private int rest = 30, draw, broken, seen;
+
+    public Twin(EntityType<? extends Twin> type, Level level, Role role) {
+        super(type, level);
+        this.role = role;
+        xpReward = 10;
+        if (role == Role.PUTTO) {
+            setNoGravity(true);
+            noPhysics = true;
+        }
+        if (level instanceof ServerLevel) arm();
+    }
+
+    static AttributeSupplier.Builder attributes(Role r) {
+        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, r.health).add(Attributes.ARMOR, r.armour).add(Attributes.ATTACK_DAMAGE, r.damage).add(Attributes.MOVEMENT_SPEED, r.speed).add(Attributes.FOLLOW_RANGE, 32)
+                .add(Attributes.KNOCKBACK_RESISTANCE, r == Role.SHIELD ? 0.8 : 0.1).add(Attributes.STEP_HEIGHT, 1.1);
+    }
+
+    private void arm() {
+        ItemStack held = switch (role) {
+            case DIOSCURUS -> new ItemStack(Items.GOLDEN_SWORD);
+            case HUNTER, ACOLYTE -> new ItemStack(Items.BOW);
+            case SPEAR -> new ItemStack(Items.GOLDEN_SPEAR);
+            default -> ItemStack.EMPTY;
+        };
+        setItemSlot(EquipmentSlot.MAINHAND, held);
+        if (role == Role.SHIELD) setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+        for (EquipmentSlot slot : EquipmentSlot.values()) setDropChance(slot, 0);
+    }
+
+    public void with(Twin twin) {
+        other = twin.getUUID();
+        twin.other = getUUID();
+        first = true;
+        twin.first = false;
+    }
+
+    private @Nullable Twin twin() {
+        return other != null && level() instanceof ServerLevel s && s.getEntity(other) instanceof Twin t && t.isAlive() ? t : null;
+    }
+
+    public boolean safe() {
+        return entityData.get(SAFE);
+    }
+
+    public boolean busy() {
+        return entityData.get(BUSY);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(SAFE, false);
+        builder.define(BUSY, false);
+    }
+
+    @Override
+    protected void registerGoals() {
+        goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.7));
+        goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 10));
+        targetSelector.addGoal(1, new HurtByTargetGoal(this, Twin.class, Malach.class));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
+    }
+
+    // ---- What each does ----
+
+    @Override
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
+        if (rest > 0) rest--;
+        if (broken > 0) broken--;
+        Twin twin = twin();
+        if (role == Role.DIOSCURUS) trade(level);
+        if (role == Role.HIEROPHANT) ward(level, twin);
+        LivingEntity target = getTarget();
+        if (target != null && (!target.isAlive() || !AbyssRules.canHurt(target))) setTarget(target = null);
+        // What one of them sees, both know.
+        if (target == null && twin != null && twin.getTarget() != null) setTarget(target = twin.getTarget());
+        if (target == null) {
+            entityData.set(BUSY, false);
+            draw = 0;
+            if (twin != null && distanceToSqr(twin) > 64 && role != Role.PUTTO) getNavigation().moveTo(twin, 0.9);
+            if (role == Role.PUTTO) drift(twin);
+            return;
+        }
+        if (role == Role.PUTTO) {
+            harry(level, target);
+            return;
+        }
+        getLookControl().setLookAt(target, 30, 30);
+        double d = distanceTo(target);
+        switch (role) {
+            case DIOSCURUS -> {
+                // From both sides at once.
+                Vec3 side = twin == null || d < 3 ? target.position() : target.position().add(target.position().subtract(twin.position()).multiply(1, 0, 1).normalize().scale(1.6));
+                getNavigation().moveTo(side.x, side.y, side.z, 1.15);
+                strike(level, target, 2.6, 22);
+            }
+            case HOUND -> {
+                if (rest < 60) getNavigation().moveTo(target, 1.2);
+                else getNavigation().moveTo(getX() * 2 - target.getX(), getY(), getZ() * 2 - target.getZ(), 1);
+                if (rest <= 0 && strike(level, target, 2.2, 120)) {
+                    hold(target);
+                    getNavigation().stop();
+                }
+            }
+            case SHIELD -> {
+                entityData.set(BUSY, rest <= 0 || rest > 14);
+                // Between its twin and whoever's coming for them.
+                Vec3 to = twin == null || d < 4 ? target.position() : twin.position().lerp(target.position(), 0.55);
+                getNavigation().moveTo(to.x, to.y, to.z, 1);
+                strike(level, target, 2.4, 40);
+            }
+            case SPEAR -> {
+                Vec3 back = position().subtract(target.position()).multiply(1, 0, 1).normalize();
+                Vec3 to = twin != null ? twin.position().add(twin.position().subtract(target.position()).multiply(1, 0, 1).normalize().scale(1.8)) : target.position().add(back.scale(3.4));
+                getNavigation().moveTo(to.x, to.y, to.z, 1.1);
+                if (target.getY() - getY() > 3 || d > 9) shoot(level, target, 50, 5, false);
+                else strike(level, target, 4.6, 34);
+            }
+            case HUNTER -> {
+                keep(target, d, 12);
+                shoot(level, target, 70, 3, true);
+            }
+            case ACOLYTE -> {
+                keep(target, d, 10);
+                shoot(level, target, 44, 2.6, false);
+            }
+            case HIEROPHANT -> {
+                keep(target, d, 9);
+                fangs(level, target);
+            }
+            default -> {}
+        }
+    }
+
+    /** Walks to a comfortable distance from someone, and stays there. */
+    private void keep(LivingEntity target, double d, double want) {
+        if (d > want + 3) getNavigation().moveTo(target, 1);
+        else if (d < want - 4) {
+            Vec3 away = position().add(position().subtract(target.position()).multiply(1, 0, 1).normalize().scale(5));
+            getNavigation().moveTo(away.x, away.y, away.z, 1.15);
+        } else getNavigation().stop();
+    }
+
+    private boolean strike(ServerLevel level, LivingEntity target, double reach, int every) {
+        if (rest > 0 || distanceTo(target) > reach + target.getBbWidth() / 2 || !hasLineOfSight(target)) return false;
+        rest = every;
+        swing(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
+        return doHurtTarget(level, target);
+    }
+
+    /** Draws for a second, so that it can be seen coming, and lets go. */
+    private void shoot(ServerLevel level, LivingEntity target, int every, double damage, boolean corded) {
+        if (rest > 0 || !hasLineOfSight(target)) {
+            entityData.set(BUSY, false);
+            draw = 0;
+            return;
+        }
+        entityData.set(BUSY, true);
+        if (++draw < 20) return;
+        draw = 0;
+        rest = every;
+        entityData.set(BUSY, false);
+        AbstractArrow arrow = new Arrow(level, this, new ItemStack(Items.ARROW), null);
+        double x = target.getX() - getX(), z = target.getZ() - getZ(), y = target.getY(0.4) - arrow.getY();
+        arrow.shoot(x, y + Math.hypot(x, z) * 0.12, z, 1.9f, 4);
+        arrow.setBaseDamage(damage);
+        arrow.pickup = AbstractArrow.Pickup.DISALLOWED;
+        if (corded) arrow.addTag(CORD);
+        level.addFreshEntity(arrow);
+        playSound(role == Role.SPEAR ? SoundEvents.TRIDENT_THROW.value() : SoundEvents.ARROW_SHOOT, 1, corded ? 0.6f : 0.9f);
+    }
+
+    private static final String CORD = "darktorch_corded";
+
+    /** Held fast by the ankle, wings and all. */
+    private static void hold(LivingEntity target) {
+        target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, GRIP, 9, false, false, true));
+        if (target instanceof Player p && p.isFallFlying()) p.stopFallFlying();
+        target.setDeltaMovement(0, Math.min(0, target.getDeltaMovement().y), 0);
+        target.syncVelocity = true;
+        target.level().playSound(null, target.blockPosition(), SoundEvents.CHAIN_PLACE, net.minecraft.sounds.SoundSource.HOSTILE, 1.4f, 0.7f);
+    }
+
+    /** The Hunter's arrow has a cord on it: it drags whoever it hits down, and to the Hound. */
+    public static void corded(LivingDamageEvent.Post event) {
+        if (!(event.getSource().getDirectEntity() instanceof AbstractArrow a) || !a.entityTags().contains(CORD) || !(a.getOwner() instanceof Twin hunter) || !(event.getEntity().level() instanceof ServerLevel level)) return;
+        LivingEntity hit = event.getEntity();
+        Twin hound = hunter.twin();
+        Vec3 way = (hound == null ? hunter : hound).position().subtract(hit.position());
+        if (hit instanceof Player p && p.isFallFlying()) p.stopFallFlying();
+        hit.setDeltaMovement(way.normalize().scale(Math.min(1.5, way.length() * 0.16)).add(0, hit.onGround() ? 0.25 : -0.5, 0));
+        hit.syncVelocity = true;
+        for (int k = 1; k < 14; k++) {
+            Vec3 at = hunter.getEyePosition().lerp(hit.getBoundingBox().getCenter(), k / 14.0);
+            level.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+        }
+        if (hound != null) hound.rest = Math.min(hound.rest, 10);
+    }
+
+    /** One of the Dioscuri is stone and one is warm, and they change places with a chime. */
+    private void trade(ServerLevel level) {
+        boolean stone = (level.getGameTime() / TRADE + (first ? 0 : 1)) % 2 == 0;
+        if (stone == safe()) return;
+        entityData.set(SAFE, stone);
+        if (tickCount < 5) return;
+        playSound(SoundEvents.BELL_RESONATE, 0.9f, stone ? 0.8f : 1.4f);
+        playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.6f, stone ? 0.6f : 1.3f);
+        level.sendParticles(stone ? ParticleTypes.ASH : ParticleTypes.END_ROD, getX(), getY() + 1, getZ(), 18, 0.35, 0.7, 0.35, 0.03);
+    }
+
+    /** The second priest wards the first. Hit the one who's warding, and it stops for a while. */
+    private void ward(ServerLevel level, @Nullable Twin twin) {
+        boolean warded = first && twin != null && twin.broken <= 0 && distanceToSqr(twin) < 400;
+        entityData.set(SAFE, warded);
+        if (!warded) return;
+        twin.entityData.set(BUSY, true);
+        if (tickCount % 3 == 0) {
+            Vec3 at = twin.getEyePosition().lerp(getBoundingBox().getCenter(), (tickCount % 30) / 30.0);
+            level.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+        }
+    }
+
+    private void fangs(ServerLevel level, LivingEntity target) {
+        if (!first && twin() != null && broken <= 0) return;
+        if (rest > 0) {
+            entityData.set(BUSY, false);
+            return;
+        }
+        entityData.set(BUSY, true);
+        if (++draw == 1) playSound(SoundEvents.EVOKER_PREPARE_ATTACK, 1, 1.2f);
+        if (draw < 22) return;
+        draw = 0;
+        rest = 60;
+        // A ring under whoever it is, that closes: stand still and it has you.
+        for (int k = 0; k < 8; k++) {
+            double a = k * Math.PI / 4;
+            fang(level, target, target.getX() + Math.cos(a) * 1.9, target.getZ() + Math.sin(a) * 1.9, (float) a, 6);
+        }
+        fang(level, target, target.getX(), target.getZ(), 0, 14);
+    }
+
+    private void fang(ServerLevel level, LivingEntity target, double x, double z, float turn, int wait) {
+        BlockPos.MutableBlockPos at = BlockPos.containing(x, target.getY() + 1, z).mutable();
+        for (int k = 0; k < 5; k++, at.move(0, -1, 0)) if (level.getBlockState(at.below()).isFaceSturdy(level, at.below(), net.minecraft.core.Direction.UP)) {
+            level.addFreshEntity(new EvokerFangs(level, x, at.getY(), z, turn, wait, this));
+            return;
+        }
+    }
+
+    // ---- The small ones ----
+
+    private void drift(@Nullable Twin twin) {
+        Vec3 to = twin != null && !first ? twin.position().add(1.5, 0.5, 0) : position();
+        setDeltaMovement(getDeltaMovement().lerp(to.subtract(position()).scale(0.05).add(0, Math.sin(tickCount * 0.1) * 0.03, 0), 0.1));
+    }
+
+    /** One keeps in your face; the other waits behind you. Then they swap. */
+    private void harry(ServerLevel level, LivingEntity target) {
+        boolean face = (level.getGameTime() / 120 + (first ? 0 : 1)) % 2 == 0 || twin() == null;
+        Vec3 look = target.getViewVector(1).multiply(1, 0, 1).normalize(), eye = target.getEyePosition();
+        double sway = Math.sin((tickCount + getId() * 9) * 0.17);
+        Vec3 at = face ? eye.add(look.scale(1.9 + sway * 0.6)).add(look.z * sway * 1.3, 0.1, -look.x * sway * 1.3) : eye.add(look.scale(-3.2)).add(look.z * sway * 2, 0.8, -look.x * sway * 2);
+        // It darts in to strike, and then has to come round again.
+        boolean dart = rest <= 12;
+        Vec3 to = dart ? eye.add(0, -0.4, 0) : at;
+        Vec3 way = to.subtract(position().add(0, getBbHeight() / 2, 0));
+        double speed = dart ? face ? 0.3 : 0.42 : 0.3;
+        setDeltaMovement(getDeltaMovement().lerp(way.length() < speed ? way : way.normalize().scale(speed), 0.25));
+        setYRot((float) Math.toDegrees(Math.atan2(-(target.getX() - getX()), target.getZ() - getZ())));
+        setYBodyRot(getYRot());
+        setYHeadRot(getYRot());
+        needsSync = true;
+        if (rest <= 0 && distanceToSqr(eye) < 3.2) {
+            rest = face ? 44 : 60;
+            doHurtTarget(level, target);
+            setDeltaMovement(way.normalize().scale(-0.5).add(0, 0.2, 0));
+        }
+    }
+
+    // ---- What can be done to them ----
+
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        if (source.is(DamageTypes.FELL_OUT_OF_WORLD) || source.is(DamageTypes.GENERIC_KILL)) return super.hurtServer(level, source, amount);
+        if (source.getEntity() instanceof Twin || source.getEntity() instanceof Malach) return false;
+        if (role == Role.HIEROPHANT && !first && broken <= 0 && source.getEntity() instanceof Player) {
+            broken = BROKEN;
+            playSound(SoundEvents.SHIELD_BREAK.value(), 1.2f, 1.2f);
+        }
+        if (safe()) {
+            if (source.getEntity() instanceof Player && getInvulnerableTime() <= 0) {
+                playSound(role == Role.DIOSCURUS ? SoundEvents.ANVIL_LAND : SoundEvents.AMETHYST_BLOCK_HIT, 0.5f, 1.6f);
+                setInvulnerableTime(10);
+            }
+            return false;
+        }
+        Vec3 from = source.getSourcePosition();
+        if (role == Role.SHIELD && busy() && from != null && from.subtract(position()).multiply(1, 0, 1).normalize().dot(Vec3.directionFromRotation(0, getYHeadRot())) > 0.3) {
+            playSound(SoundEvents.SHIELD_BLOCK.value(), 1.2f, 0.8f);
+            amount *= 0.12f;
+        }
+        return super.hurtServer(level, source, amount);
+    }
+
+    @Override
+    public boolean isPushable() {
+        return role != Role.PUTTO && super.isPushable();
+    }
+
+    @Override
+    public boolean isInWall() {
+        return role != Role.PUTTO && super.isInWall();
+    }
+
+    @Override
+    public boolean causeFallDamage(double distance, float multiplier, DamageSource source) {
+        return role != Role.PUTTO && super.causeFallDamage(distance, multiplier, source);
+    }
+
+    @Override
+    protected void addAdditionalSaveData(ValueOutput out) {
+        super.addAdditionalSaveData(out);
+        out.putBoolean("First", first);
+        out.storeNullable("Twin", net.minecraft.core.UUIDUtil.CODEC, other);
+    }
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput in) {
+        super.readAdditionalSaveData(in);
+        first = in.getBooleanOr("First", true);
+        other = in.read("Twin", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) {
+        return SoundEvents.DECORATED_POT_HIT;
+    }
+
+    @Override
+    protected SoundEvent getDeathSound() {
+        return SoundEvents.DECORATED_POT_SHATTER;
+    }
+
+    @Override
+    protected @Nullable SoundEvent getAmbientSound() {
+        return role == Role.HOUND ? SoundEvents.WOLF_SOUNDS.get(net.minecraft.world.entity.animal.wolf.WolfSoundVariants.SoundSet.CLASSIC).adultSounds().growlSound().value() : SoundEvents.AMETHYST_BLOCK_RESONATE;
+    }
+
+    @Override
+    public float getVoicePitch() {
+        return role == Role.PUTTO ? 1.7f : super.getVoicePitch() * 0.8f;
+    }
+}
