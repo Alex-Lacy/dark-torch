@@ -68,7 +68,7 @@ public final class Eleventh extends Mob implements OwnableEntity {
     /** Left in peace it mends by itself, slowly. */
     static final int MENDS_AFTER = 100, MENDS_EVERY = 60;
     static final int REST = 3600, BURST_COOLDOWN = 6000, BURST_LASTS = 160;
-    static final double BURST_REACH = 8, WATCHES_FROM = 12, SENSES = 24;
+    static final double BURST_REACH = 8, WATCHES_FROM = 32, SENSES = 24;
     private static final int PRAISE_WINDOW = 200, SPEAKS_EVERY = 12000;
 
     /** What its body is doing, for the client to act out. */
@@ -2111,9 +2111,13 @@ public final class Eleventh extends Mob implements OwnableEntity {
     private long urgedUntil;
 
     /** What it is like just now, for its thinking. */
+    static String feeling(int f) {
+        return (f >= 70 ? "adores them" : f >= Mind.OWNER_START ? "loves them" : f >= 30 ? "is a little wary of them" : "is hurt: they have been unkind to it") + " (" + f + " of 100)";
+    }
+
     void describe(com.google.gson.JsonObject about, ServerPlayer who) {
         int f = mind.friendship(who.getUUID(), owner);
-        about.addProperty("feels_about_owner", (f >= 70 ? "adores them" : f >= 40 ? "loves them" : f >= Mind.SULKS_BELOW ? "is a little wary of them" : "is hurt by them") + " (" + f + " of 100)");
+        about.addProperty("feels_about_owner", feeling(f));
         about.addProperty("is_doing", running != null ? "using its skill " + running.skill.name : doing == Doing.JOB && jobSkill != null ? "working: " + jobSkill.name().toLowerCase(java.util.Locale.ROOT) : doing == Doing.ABOUT ? "going about by itself, nothing special" : doing.name().toLowerCase(java.util.Locale.ROOT));
         about.addProperty("tired", tiredness > 2400 ? "very" : tiredness > 1200 ? "yes" : tiredness > 500 ? "a little" : "no");
         about.addProperty("health", Math.round(getHealth()) + " of " + (int) HEALTH);

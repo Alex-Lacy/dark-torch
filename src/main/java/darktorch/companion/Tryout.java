@@ -204,8 +204,8 @@ final class Tryout {
         private void decide(Moment m) {
             JsonObject o = new JsonObject(), it = new JsonObject();
             it.addProperty("nature", m.nature);
-            it.addProperty("feels_about_owner", m.fond + " of 100");
-            it.addProperty("is_doing", "keeping its owner company");
+            it.addProperty("feels_about_owner", Eleventh.feeling(m.fond));
+            it.addProperty("is_doing", "going about by itself, nothing special");
             it.addProperty("tired", "no");
             it.addProperty("remembers", m.remembers);
             o.add("it", it);
