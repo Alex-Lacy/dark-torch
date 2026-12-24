@@ -142,5 +142,10 @@
   "abyss/mob/GevurahMobs.java",
   "abyss/mob/LesserOphan.java",
   "abyss/mob/SisterOfMercy.java",
-  "darktorch:abyss_tables"
+  "darktorch:abyss_tables",
+  "darktorch:ferryman",
+  "abyss/Daat.java",
+  "abyss/mob/Ferryman.java",
+  "abyss/Graves.java",
+  "abyss/GravePlan.java"
 ]
