@@ -141,5 +141,6 @@
   "darktorch:wither_archer",
   "abyss/mob/GevurahMobs.java",
   "abyss/mob/LesserOphan.java",
-  "abyss/mob/SisterOfMercy.java"
+  "abyss/mob/SisterOfMercy.java",
+  "darktorch:abyss_tables"
 ]
