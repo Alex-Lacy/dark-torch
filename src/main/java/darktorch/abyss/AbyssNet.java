@@ -29,7 +29,30 @@ public final class AbyssNet {
                 .playToClient(Call.TYPE, Call.CODEC, (payload, context) -> {
                     if (AbyssLight.client() != null) AbyssLight.client().call(payload.x, payload.y, payload.z, payload.until);
                 })
-                .playToClient(Bolt.TYPE, Bolt.CODEC, (payload, context) -> draw.accept(payload));
+                .playToClient(Bolt.TYPE, Bolt.CODEC, (payload, context) -> draw.accept(payload))
+                .playToClient(Blank.TYPE, Blank.CODEC, (payload, context) -> clientBlankUntil = payload.until());
+    }
+
+    /** Da'at's curse for climbing out of it: the interface stays gone until this game time (0: it isn't). */
+    record Blank(long until) implements CustomPacketPayload {
+        static final Type<Blank> TYPE = new Type<>(DarkTorchMod.id("abyss_blank"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Blank> CODEC = StreamCodec.composite(ByteBufCodecs.LONG, Blank::until, Blank::new);
+
+        @Override
+        public Type<Blank> type() {
+            return TYPE;
+        }
+    }
+
+    /** The client's copy: its interface stays gone until this game time. */
+    public static volatile long clientBlankUntil;
+
+    static void blank(ServerPlayer p, long until) {
+        if (p.connection.hasChannel(Blank.TYPE)) PacketDistributor.sendToPlayer(p, new Blank(until));
+    }
+
+    static void respawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p) blank(p, AbyssRules.blankUntil(p));
     }
 
     /** A storm called down at one of Chesed's circles. */
@@ -71,5 +94,6 @@ public final class AbyssNet {
 
     static void login(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer p && p.connection.hasChannel(MapSeed.TYPE)) PacketDistributor.sendToPlayer(p, new MapSeed(AbyssMap.abyssSeed(p.level().getServer().overworld().getSeed())));
+        if (event.getEntity() instanceof ServerPlayer p) blank(p, AbyssRules.blankUntil(p));
     }
 }
