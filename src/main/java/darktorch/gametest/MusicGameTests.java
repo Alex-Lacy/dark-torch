@@ -163,7 +163,7 @@ final class MusicGameTests {
         for (int i = 0; i < Tuning.BOSS_END_FADE + 1; i++) { p.tick(); d.tick(on(1, "chokmah")); }
         check(helper, p.now == null, "the boss's music should end quickly with the fight");
         d.heard(Set.of(1));
-        check(helper, run(d, p, on(1, "chokmah"), Tuning.BOSS_QUIET - 5) == -1, "no floor music for three minutes after a fight");
+        check(helper, run(d, p, on(1, "chokmah"), Tuning.BOSS_QUIET - Tuning.BOSS_END_FADE - 5) == -1, "no floor music for three minutes after a fight");
         // A rematch soon after: the music comes sooner, at most 2 seconds in.
         Player q = new Player(CHOKMAH, WARDEN);
         MusicDirector e = new MusicDirector(q, new Random(7), f -> {});
