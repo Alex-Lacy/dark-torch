@@ -1,0 +1,302 @@
+{
+  "toll": {
+    "subtitle": "subtitles.darktorch.grave_warden.toll",
+    "sounds": [
+      {
+        "name": "minecraft:block.bell.use",
+        "type": "event",
+        "volume": 0.41
+      }
+    ]
+  },
+  "knell": {
+    "subtitle": "subtitles.darktorch.grave_warden.knell",
+    "sounds": [
+      {
+        "name": "minecraft:block.bell.resonate",
+        "type": "event",
+        "volume": 0.41
+      }
+    ]
+  },
+  "ambient": {
+    "subtitle": "subtitles.darktorch.grave_warden.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton_horse.ambient",
+        "type": "event",
+        "volume": 0.41
+      }
+    ]
+  },
+  "foot": {
+    "subtitle": "subtitles.darktorch.grave_warden.foot",
+    "sounds": [
+      {
+        "name": "minecraft:entity.wither_skeleton.ambient",
+        "type": "event"
+      }
+    ]
+  },
+  "hurt": {
+    "subtitle": "subtitles.darktorch.grave_warden.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.wither_skeleton.hurt",
+        "type": "event"
+      }
+    ]
+  },
+  "death": {
+    "subtitle": "subtitles.darktorch.grave_warden.death",
+    "sounds": [
+      {
+        "name": "minecraft:entity.wither_skeleton.death",
+        "type": "event"
+      }
+    ]
+  },
+  "gallop": {
+    "subtitle": "subtitles.darktorch.grave_warden.gallop",
+    "sounds": [
+      {
+        "name": "minecraft:entity.horse.gallop",
+        "type": "event",
+        "volume": 0.41
+      }
+    ]
+  },
+  "rear": {
+    "subtitle": "subtitles.darktorch.grave_warden.rear",
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton_horse.hurt",
+        "type": "event",
+        "volume": 0.41
+      }
+    ]
+  },
+  "collapse": {
+    "subtitle": "subtitles.darktorch.grave_warden.collapse",
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton_horse.death",
+        "type": "event",
+        "volume": 0.41
+      }
+    ]
+  },
+  "raise": {
+    "subtitle": "subtitles.darktorch.grave_warden.raise",
+    "sounds": [
+      {
+        "name": "minecraft:item.armor.equip_netherite",
+        "type": "event",
+        "volume": 0.41
+      }
+    ]
+  },
+  "sweep": {
+    "subtitle": "subtitles.darktorch.grave_warden.sweep",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.sweep",
+        "type": "event",
+        "volume": 0.41
+      }
+    ]
+  },
+  "throw": {
+    "subtitle": "subtitles.darktorch.grave_warden.throw",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.throw",
+        "type": "event"
+      }
+    ]
+  },
+  "catch": {
+    "subtitle": "subtitles.darktorch.grave_warden.catch",
+    "sounds": [
+      {
+        "name": "minecraft:item.trident.return",
+        "type": "event"
+      }
+    ]
+  },
+  "mend": {
+    "subtitle": "subtitles.darktorch.grave_warden.mend",
+    "sounds": [
+      {
+        "name": "minecraft:particle.soul_escape",
+        "type": "event"
+      }
+    ]
+  },
+  "bones": {
+    "subtitle": "subtitles.darktorch.grave_warden.bones",
+    "sounds": [
+      {
+        "name": "minecraft:block.bone_block.break",
+        "type": "event",
+        "volume": 0.41
+      }
+    ]
+  },
+  "clang": {
+    "subtitle": "subtitles.darktorch.grave_warden.clang",
+    "sounds": [
+      {
+        "name": "minecraft:block.anvil.land",
+        "type": "event"
+      }
+    ]
+  },
+  "bell": {
+    "sounds": [
+      {
+        "name": "darktorch_warden:toll1"
+      }
+    ]
+  },
+  "appear": {
+    "sounds": [
+      {
+        "name": "darktorch_warden:appear1"
+      }
+    ]
+  },
+  "rear_cry": {
+    "sounds": [
+      {
+        "name": "darktorch_warden:rear1"
+      }
+    ]
+  },
+  "rear_stamp": {
+    "sounds": [
+      {
+        "name": "darktorch_warden:rear_stamp1"
+      }
+    ],
+    "subtitle": "subtitles.darktorch.grave_warden.stamp"
+  },
+  "charge_swell": {
+    "sounds": [
+      {
+        "name": "darktorch_warden:charge_swell1"
+      }
+    ],
+    "subtitle": "subtitles.darktorch.grave_warden.swell"
+  },
+  "hoof": {
+    "sounds": [
+      {
+        "name": "darktorch_warden:hoof1"
+      },
+      {
+        "name": "darktorch_warden:hoof2"
+      },
+      {
+        "name": "darktorch_warden:hoof3"
+      },
+      {
+        "name": "darktorch_warden:hoof4"
+      }
+    ]
+  },
+  "charge_hit": {
+    "sounds": [
+      {
+        "name": "darktorch_warden:charge_hit1"
+      }
+    ],
+    "subtitle": "subtitles.darktorch.grave_warden.charge_hit"
+  },
+  "scythe_raise": {
+    "sounds": [
+      {
+        "name": "darktorch_warden:raise1"
+      },
+      {
+        "name": "darktorch_warden:raise2"
+      },
+      {
+        "name": "darktorch_warden:raise3"
+      }
+    ]
+  },
+  "scythe_swing": {
+    "sounds": [
+      {
+        "name": "darktorch_warden:swing1"
+      },
+      {
+        "name": "darktorch_warden:swing2"
+      },
+      {
+        "name": "darktorch_warden:swing3"
+      }
+    ]
+  },
+  "climb": {
+    "sounds": [
+      {
+        "name": "darktorch_warden:climb1"
+      },
+      {
+        "name": "darktorch_warden:climb2"
+      },
+      {
+        "name": "darktorch_warden:climb3"
+      }
+    ],
+    "subtitle": "subtitles.darktorch.grave_warden.climb"
+  },
+  "climb_bones": {
+    "sounds": [
+      {
+        "name": "darktorch_warden:climb_bones1"
+      },
+      {
+        "name": "darktorch_warden:climb_bones2"
+      },
+      {
+        "name": "darktorch_warden:climb_bones3"
+      }
+    ]
+  },
+  "horse_fall": {
+    "sounds": [
+      {
+        "name": "darktorch_warden:collapse1"
+      }
+    ]
+  },
+  "bones_break": {
+    "sounds": [
+      {
+        "name": "darktorch_warden:bones1"
+      },
+      {
+        "name": "darktorch_warden:bones2"
+      },
+      {
+        "name": "darktorch_warden:bones3"
+      }
+    ]
+  },
+  "bones_thud": {
+    "sounds": [
+      {
+        "name": "darktorch_warden:bones_thud1"
+      },
+      {
+        "name": "darktorch_warden:bones_thud2"
+      },
+      {
+        "name": "darktorch_warden:bones_thud3"
+      }
+    ]
+  }
+}
