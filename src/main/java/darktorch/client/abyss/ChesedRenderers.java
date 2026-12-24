@@ -11,6 +11,10 @@ import java.util.Random;
 import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.monster.creeper.CreeperModel;
+import net.minecraft.client.model.monster.skeleton.SkeletonModel;
+import net.minecraft.client.model.monster.spider.SpiderModel;
+import net.minecraft.client.model.monster.zombie.ZombieModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.CreeperRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -46,6 +50,7 @@ public final class ChesedRenderers {
     private ChesedRenderers() {}
 
     private static final ModelLayerLocation SISTER = new ModelLayerLocation(DarkTorchMod.id("sister_of_mercy"), "main");
+    private static final ModelLayerLocation ROD = part("rod"), REEDS = part("reeds"), RIME = part("rime"), BUBBLE = part("bubble"), INSULATORS = part("insulators");
     private static final ContextKey<Boolean> CHARGED = new ContextKey<>(DarkTorchMod.id("charged"));
     private static final Identifier LIGHT = Identifier.withDefaultNamespace("textures/entity/creeper/creeper_armor.png");
 
@@ -64,6 +69,11 @@ public final class ChesedRenderers {
     @SubscribeEvent
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(SISTER, SisterOfMercyModel::createBodyLayer);
+        event.registerLayerDefinition(ROD, AddedParts::rod);
+        event.registerLayerDefinition(REEDS, AddedParts::reeds);
+        event.registerLayerDefinition(RIME, AddedParts::rime);
+        event.registerLayerDefinition(BUBBLE, AddedParts::bubble);
+        event.registerLayerDefinition(INSULATORS, AddedParts::insulators);
     }
 
     @SubscribeEvent
@@ -78,6 +88,19 @@ public final class ChesedRenderers {
         event.registerEntityRenderer(darktorch.abyss.ChesedOil.FLASK.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new);
     }
 
+    private static ModelLayerLocation part(String name) {
+        return new ModelLayerLocation(DarkTorchMod.id("storm_mob"), name);
+    }
+
+    /** What each of them wears or carries. It shines when they're charged. */
+    private static <S extends LivingEntityRenderState, M extends EntityModel<S>> AddedParts<S, M> added(RenderLayerParent<S, M> parent, M model, java.util.function.Predicate<S> lit) {
+        return new AddedParts<>(parent, model, skin("storm_parts"), skin("storm_parts_glow"), lit);
+    }
+
+    private static boolean charged(LivingEntityRenderState state) {
+        return state.getRenderDataOrDefault(CHARGED, false);
+    }
+
     private static Identifier skin(String name) {
         return DarkTorchMod.id("textures/entity/chesed/" + name + ".png");
     }
@@ -89,7 +112,7 @@ public final class ChesedRenderers {
 
         @Override
         protected boolean isPowered(S state) {
-            return state.getRenderDataOrDefault(CHARGED, false);
+            return charged(state);
         }
 
         @Override
@@ -111,6 +134,7 @@ public final class ChesedRenderers {
     private static final class Walker extends ZombieRenderer {
         Walker(EntityRendererProvider.Context context) {
             super(context);
+            addLayer(added(this, new ZombieModel<>(context.bakeLayer(ROD)), ChesedRenderers::charged));
             addLayer(new Sheath<>(this));
         }
 
@@ -123,6 +147,7 @@ public final class ChesedRenderers {
     private static final class Archer extends SkeletonRenderer {
         Archer(EntityRendererProvider.Context context) {
             super(context);
+            addLayer(added(this, new SkeletonModel<>(context.bakeLayer(REEDS)), ChesedRenderers::charged));
             addLayer(new Sheath<>(this));
         }
 
@@ -135,6 +160,7 @@ public final class ChesedRenderers {
     private static final class Snowed extends StrayRenderer {
         Snowed(EntityRendererProvider.Context context) {
             super(context);
+            addLayer(added(this, new SkeletonModel<>(context.bakeLayer(RIME)), ChesedRenderers::charged));
             addLayer(new Sheath<>(this));
         }
 
@@ -147,6 +173,7 @@ public final class ChesedRenderers {
     private static final class Crawler extends SpiderRenderer<ChesedMobs.RainSpider> {
         Crawler(EntityRendererProvider.Context context) {
             super(context);
+            addLayer(added(this, new SpiderModel(context.bakeLayer(BUBBLE)), ChesedRenderers::charged));
             addLayer(new Sheath<>(this));
         }
 
@@ -160,6 +187,7 @@ public final class ChesedRenderers {
     private static final class Fused extends CreeperRenderer {
         Fused(EntityRendererProvider.Context context) {
             super(context);
+            addLayer(added(this, new CreeperModel(context.bakeLayer(INSULATORS)), s -> true));
         }
 
         @Override
