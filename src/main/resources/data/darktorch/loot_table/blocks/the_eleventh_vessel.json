@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "darktorch:the_eleventh"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "darktorch:blocks/the_eleventh_vessel"
+}

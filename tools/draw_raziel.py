@@ -125,3 +125,30 @@ for y in (22, H - 40):
 for y in range(28, H - 48, 7):
     mark(d, 7, y, BLUE + (150,))
 save(panel, 'gui/tablet')
+
+# The machine's screen: dark glass in an old brass-edged case, with keys and sockets for three lamps under it. The writing
+# goes just where it does on the tablet; the case is 24 taller.
+TALL = H + 24
+METAL, BRASS, GLASS = (27, 29, 34), (107, 88, 40), (6, 14, 40)
+case = Image.new('RGBA', (512, 256), (0, 0, 0, 0))
+d = ImageDraw.Draw(case)
+d.rounded_rectangle((0, 0, W - 1, TALL - 1), 5, fill=METAL + (255,), outline=shade(BRASS, 0.6) + (255,))
+d.rounded_rectangle((1, 1, W - 2, TALL - 2), 4, outline=BRASS + (255,))
+for i in range(260):
+    x, y = rnd.randint(4, W - 5), rnd.randint(4, TALL - 5)
+    d.point((x, y), fill=shade(METAL, rnd.uniform(0.8, 1.25)) + (255,))
+d.rounded_rectangle((6, 6, W - 7, H - 1), 6, fill=(8, 9, 12, 255))
+for y in range(7, H - 1):
+    for x in range(7, W - 7):
+        if case.getpixel((x, y))[:3] != (8, 9, 12):
+            continue
+        # Lit from the middle, with a darker line every other row.
+        far = ((x - W / 2) / (W / 2)) ** 2 + ((y - H / 2) / (H / 2)) ** 2
+        case.putpixel((x, y), shade(GLASS, (1.9 - 0.8 * min(1, far)) * (0.88 if y % 2 else 1)) + (255,))
+for y in (22, H - 40):
+    d.line((14, y, W - 15, y), fill=BLUE + (255,))
+x = 62
+for w in (14, 14, 14, 14, 60, 14, 14, 14, 14):
+    d.rectangle((x, H + 3, x + w - 3, H + 8), fill=(38, 41, 48, 255), outline=shade(BRASS, 0.8) + (255,))
+    x += w + 1
+save(case, 'gui/terminal')

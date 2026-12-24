@@ -22,14 +22,31 @@ import java.util.regex.Pattern;
  * tools/pack_raziel.py, with a plain keyword search (BM25) over them. Plain Java, so it is unit tested without the game.
  */
 public final class Book {
-    /** One passage. {@code kind} is ledger, card, code, data or wiki; {@code about} is the thing a card or ledger describes, or empty. */
-    public record Passage(String kind, String mod, String path, int from, int to, String text, String about) {
+    /**
+     * One passage. {@code kind} is ledger, card, code, data or wiki; {@code about} is the thing a card or ledger describes,
+     * or empty. {@code held}: the lines of the text that an entry of the {@link Seals} covers, counted from 0, or none for
+     * the whole passage and its name. Nothing is struck out here: what someone may read of it comes from {@link Reading}.
+     */
+    public record Passage(String kind, String mod, String path, int from, int to, String text, String about, Map<String, List<Integer>> held) {
         /** Where it is from, as the model sees it and as /raziel why shows it. */
         public String where() {
             return kind.equals("card") || kind.equals("ledger") ? path + " (" + kind + ")" : path + " lines " + from + "-" + to;
         }
+
+        /** Whether players can read this for themselves: the wiki, a recipe or the game's own text. Never code. */
+        boolean open() {
+            return kind.equals("wiki") || kind.equals("card") && (path.startsWith("data/") || path.equals(GAME_TEXT));
+        }
+
+        /** The game's text for a thing, when it is no more than what the thing is called. */
+        boolean onlyNames() {
+            return path.equals(GAME_TEXT) && text.lines().skip(1).noneMatch(l -> l.substring(l.indexOf(" = ") + 3).split(" ").length > LONGEST_NAME);
+        }
     }
 
+    static final String GAME_TEXT = "game text";
+    /** In words. */
+    private static final int LONGEST_NAME = 5;
     private static final Pattern WORD = Pattern.compile("[A-Za-z]+|\\d+(?:\\.\\d+)?");
     private static final Set<String> COMMON = Set.of(("the a an of to in is it and or for on at by be as with that this from are was not if its into can "
             + "do does how what which who when where why i you me my").split(" "));
@@ -40,17 +57,22 @@ public final class Book {
     /** BM25's usual constants: how fast repeats stop counting, and how much long passages are marked down. */
     private static final double K = 1.2, B = 0.75;
 
+    /** A piece of the table of contents, and the entries that hide it. */
+    private record Title(String text, Set<String> held) {}
+
     private final List<Passage> passages;
     private final List<Map<String, Integer>> counts = new ArrayList<>();
     private final List<List<String>> about = new ArrayList<>();
     private final int[] lengths;
     private final double averageLength;
     private final Map<String, Double> rarity = new HashMap<>();
-    private final String contents;
+    private final List<Title> contents;
+    private final Seals seals;
 
-    private Book(List<Passage> passages, String contents) {
+    private Book(List<Passage> passages, List<Title> contents, Seals seals) {
         this.passages = List.copyOf(passages);
-        this.contents = contents;
+        this.contents = List.copyOf(contents);
+        this.seals = seals;
         lengths = new int[passages.size()];
         Map<String, Integer> seenIn = new HashMap<>();
         long total = 0;
@@ -77,21 +99,55 @@ public final class Book {
         for (JsonElement e : root.getAsJsonArray("passages")) {
             JsonObject o = e.getAsJsonObject();
             String mod = o.get("mod").getAsString();
-            if (modPresent.test(mod)) list.add(new Passage(o.get("kind").getAsString(), mod, o.get("path").getAsString(), o.get("from").getAsInt(), o.get("to").getAsInt(), o.get("text").getAsString(), o.get("about").getAsString()));
+            if (modPresent.test(mod)) list.add(new Passage(o.get("kind").getAsString(), mod, o.get("path").getAsString(), o.get("from").getAsInt(), o.get("to").getAsInt(), o.get("text").getAsString(), o.get("about").getAsString(), held(o.getAsJsonObject("held"))));
         }
-        StringBuilder contents = new StringBuilder();
+        List<Title> contents = new ArrayList<>();
         JsonObject byMod = root.getAsJsonObject("contents");
-        for (String mod : new TreeSet<>(byMod.keySet())) if (modPresent.test(mod)) contents.append(byMod.get(mod).getAsString()).append("\n\n");
-        return new Book(list, contents.toString().strip());
+        for (String mod : new TreeSet<>(byMod.keySet())) {
+            if (!modPresent.test(mod)) continue;
+            for (JsonElement e : byMod.getAsJsonArray(mod)) {
+                JsonArray piece = e.getAsJsonArray();
+                contents.add(new Title(piece.get(0).getAsString(), Set.copyOf(Seals.strings(piece.get(1)))));
+            }
+            contents.add(new Title("\n\n", Set.of()));
+        }
+        return new Book(list, contents, Seals.read(root.getAsJsonArray("list")));
+    }
+
+    private static Map<String, List<Integer>> held(JsonObject o) {
+        Map<String, List<Integer>> out = new HashMap<>();
+        for (String id : o.keySet()) out.put(id, o.getAsJsonArray(id).asList().stream().map(JsonElement::getAsInt).toList());
+        return out;
+    }
+
+    List<Passage> passages() {
+        return passages;
+    }
+
+    /** How telling a word is, as {@link #words} gives it: the fewer passages have it, the more. One no passage has tells the most. */
+    double rarity(String word) {
+        return rarity.getOrDefault(word, Math.log(1 + (passages.size() + 0.5) / 0.5));
     }
 
     public int size() {
         return passages.size();
     }
 
-    /** What the Book holds, by name, for the fixed part of the prompt. */
-    public String contents() {
-        return contents;
+    /** What the Book holds, by name, for the fixed part of the prompt, without the names these entries hide. */
+    public String contents(Set<String> shut) {
+        StringBuilder s = new StringBuilder();
+        for (Title t : contents) if (t.held.stream().noneMatch(shut::contains)) s.append(t.text);
+        return s.toString().strip();
+    }
+
+    /** What the designer chose to keep back. */
+    public Seals seals() {
+        return seals;
+    }
+
+    /** Every passage an entry covers any of. */
+    public List<Passage> under(String entry) {
+        return passages.stream().filter(p -> p.held().containsKey(entry)).toList();
     }
 
     static List<String> words(String text) {
@@ -143,14 +199,6 @@ public final class Book {
         if (path.isBlank()) return List.of();
         return passages.stream().filter(p -> !p.kind().equals("card") && !p.kind().equals("ledger") && p.path().endsWith(path) && p.to() >= line)
                 .limit(3).toList();
-    }
-
-    /** Passages as the model reads them. Everything he is shown goes through here. */
-    public static String show(List<Passage> found) {
-        if (found.isEmpty()) return "The Book holds nothing under those words.";
-        StringBuilder s = new StringBuilder();
-        for (Passage p : found) s.append("--- ").append(p.where()).append(" ---\n").append(p.text()).append("\n\n");
-        return s.toString().strip();
     }
 
     static JsonArray array(JsonElement... of) {

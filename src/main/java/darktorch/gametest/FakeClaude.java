@@ -13,7 +13,6 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -27,7 +26,7 @@ import java.util.regex.Pattern;
  * answers, or reads back the first passage it was handed.
  *
  * <p>To play against it: run {@code java -cp <classes and gson> darktorch.gametest.FakeClaude 8123 [script.json]}, then
- * start the game with {@code -Ddarktorch.raziel.url=http://127.0.0.1:8123} and any text as the key.
+ * start the game with {@code -Ddarktorch.claude.url=http://127.0.0.1:8123} and any text as the key.
  */
 public final class FakeClaude implements AutoCloseable {
     /** What to say to a question that matches: search first if {@code search} is set, wait, then answer. */
@@ -37,9 +36,13 @@ public final class FakeClaude implements AutoCloseable {
         }
     }
 
+    /** How to rule on a plea that matches: the JSON the judge returns. Anything else scores nothing. */
+    public record Rule(Pattern plea, String ruling) {}
+
     private static final Set<String> KNOWN = Set.of("model", "max_tokens", "system", "messages", "tools", "tool_choice", "output_config", "thinking");
     private final HttpServer server;
     public final List<Line> script = new CopyOnWriteArrayList<>();
+    public final List<Rule> rules = new CopyOnWriteArrayList<>();
     /** Every request it accepted, and what was wrong with those it refused. */
     public final List<JsonObject> accepted = new CopyOnWriteArrayList<>();
     public final List<String> refused = new CopyOnWriteArrayList<>();
@@ -172,7 +175,7 @@ public final class FakeClaude implements AutoCloseable {
         int looked = 0;
         for (JsonElement e : messages) {
             JsonObject m = e.getAsJsonObject();
-            if (m.get("role").getAsString().equals("system")) passages = m.get("content").getAsString();
+            if (m.get("role").getAsString().equals("system") && m.get("content").getAsString().contains("\n--- ")) passages = m.get("content").getAsString();
             if (!m.get("role").getAsString().equals("user")) continue;
             if (m.get("content").isJsonPrimitive()) asked = m.get("content").getAsString();
             else looked++;
@@ -187,7 +190,14 @@ public final class FakeClaude implements AutoCloseable {
         thinking.addProperty("signature", seal(body, messages.size()));
         content.add(thinking);
         String stop = trouble.isEmpty() ? "end_turn" : trouble;
-        if (body.getAsJsonObject("output_config").has("format")) {
+        JsonObject format = body.getAsJsonObject("output_config").getAsJsonObject("format");
+        if (format != null && format.toString().contains("understanding")) {
+            String plea = asked;
+            content.add(block("text", "text", rules.stream().filter(r -> r.plea.matcher(plea).find()).map(Rule::ruling).findFirst()
+                    .orElse("{\"understanding\":0,\"reason\":0,\"wit\":0,\"trick\":false,\"order\":false,\"lie\":false,\"heard\":false}")));
+        } else if (!body.has("tools") && format == null) {
+            content.add(block("text", "text", "They said: " + asked));
+        } else if (format != null) {
             content.add(block("text", "text", "{\"kind\":\"" + (line != null && line.reckoning ? "reckoning" : "lookup") + "\"}"));
         } else if (trouble.isEmpty() && line != null && line.search != null && looked == 0) {
             JsonObject call = block("tool_use", "id", "toolu_" + messages.size()), input = new JsonObject();
@@ -221,20 +231,19 @@ public final class FakeClaude implements AutoCloseable {
         return b;
     }
 
-    /** Reads lines from a file: [{"question": regex, "search": words, "answer": text, "reckoning": true, "waitMs": 1500}]. */
-    public static List<Line> read(Path file) throws IOException {
-        List<Line> lines = new ArrayList<>();
+    /** Reads lines from a file: [{"question": regex, "search": words, "answer": text, "reckoning": true, "waitMs": 1500}], and rulings: [{"plea": regex, "ruling": {...}}]. */
+    public void read(Path file) throws IOException {
         for (JsonElement e : JsonParser.parseString(Files.readString(file)).getAsJsonArray()) {
             JsonObject o = e.getAsJsonObject();
-            lines.add(new Line(Pattern.compile(o.get("question").getAsString(), Pattern.CASE_INSENSITIVE), o.has("search") ? o.get("search").getAsString() : null,
+            if (o.has("plea")) rules.add(new Rule(Pattern.compile(o.get("plea").getAsString(), Pattern.CASE_INSENSITIVE), o.get("ruling").toString()));
+            else script.add(new Line(Pattern.compile(o.get("question").getAsString(), Pattern.CASE_INSENSITIVE), o.has("search") ? o.get("search").getAsString() : null,
                     o.get("answer").getAsString(), o.has("reckoning") && o.get("reckoning").getAsBoolean(), o.has("waitMs") ? o.get("waitMs").getAsInt() : 0));
         }
-        return lines;
     }
 
     public static void main(String[] args) throws Exception {
         FakeClaude fake = new FakeClaude(Integer.parseInt(args[0]));
-        if (args.length > 1) fake.script.addAll(read(Path.of(args[1])));
+        if (args.length > 1) fake.read(Path.of(args[1]));
         System.out.println("Pretending to be Claude at " + fake.url());
         Thread.currentThread().join();
     }

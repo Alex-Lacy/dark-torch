@@ -207,6 +207,11 @@ final class AbyssSites {
         void chest(int dx, int dy, int dz, Direction facing, String table) {
             b.chest(wx(dx, dz), y + dy, wz(dx, dz), face(facing), table);
         }
+
+        /** The free place on top of a table. */
+        void table(int dx, int dy, int dz, int oneIn) {
+            b.table(wx(dx, dz), y + dy, wz(dx, dz), oneIn);
+        }
     }
 
     private static final Direction N = Direction.NORTH, S = Direction.SOUTH, E = Direction.EAST, W = Direction.WEST;
@@ -304,6 +309,7 @@ final class AbyssSites {
                 if (s.roll(8, dz, 3) < 0.85) s.stairs(2, 1, dz, "crownwood_stairs", E);
             }
         }
+        s.table(0, 3, 5, Tables.RARE_TABLE);
         // One guest never left.
         if (s.roll(7, 7, 3) < 0.6) {
             BlockState guest = block("ash_cast").setValue(AshCastBlock.FACING, s.face(N));
@@ -422,6 +428,8 @@ final class AbyssSites {
         }
         s.set(-2, 1, 1, block("stripped_" + wood + "_log").setValue(RotatedPillarBlock.AXIS, s.face(E).getAxis()));
         s.set(2, 1, 1, block("stripped_" + wood + "_log").setValue(RotatedPillarBlock.AXIS, s.face(S).getAxis()));
+        // One log to sit on, and one to eat off.
+        s.table(2, 2, 1, Tables.CAMP_TABLE);
     }
 
     // ---- Gevurah ----
@@ -456,6 +464,7 @@ final class AbyssSites {
         s.chest(2, 1, -2, W, "gevurah_camp");
         s.b.put(s.wx(2, -1), s.y + 1, s.wz(2, -1), Blocks.BARREL.defaultBlockState().setValue(net.minecraft.world.level.block.BarrelBlock.FACING, Direction.UP), "minecraft:barrel",
                 t -> t.putString("LootTable", "darktorch:chests/gevurah_camp_barrel"));
+        s.table(2, 2, -1, Tables.CAMP_TABLE);
         s.set(-5, 1, 1, Blocks.ANVIL.defaultBlockState().setValue(net.minecraft.world.level.block.AnvilBlock.FACING, s.face(E)));
         s.set(-5, 1, -1, Blocks.CAULDRON.defaultBlockState());
         s.set(5, 1, 1, block("stripped_emberwood_log").setValue(RotatedPillarBlock.AXIS, s.face(S).getAxis()));

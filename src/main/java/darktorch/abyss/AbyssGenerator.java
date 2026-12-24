@@ -139,6 +139,11 @@ public final class AbyssGenerator extends ChunkGenerator {
                     });
         }
 
+        /** Call this for every table that is built, with the free place on top of it: the Eleventh's jar may stand there, one time in {@code oneIn}. See Tables. */
+        void table(long x, int y, long z, int oneIn) {
+            if (inside(x, z)) Tables.add(chunk, new Tables.Place(new BlockPos((int) (x - vx) + x0, y, (int) (z - vz) + z0), oneIn));
+        }
+
         // ---- The whole chunk ----
 
         void build() {

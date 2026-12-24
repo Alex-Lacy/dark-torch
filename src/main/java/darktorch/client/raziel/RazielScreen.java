@@ -2,9 +2,12 @@ package darktorch.client.raziel;
 
 import darktorch.DarkTorchMod;
 import darktorch.raziel.Letters;
+import darktorch.raziel.Mode;
 import darktorch.raziel.RazielConfig;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -30,20 +33,33 @@ final class RazielScreen extends Screen {
     private static final int LONGEST = 300;
     /** Between one exchange and the next, and between a question and its answer. */
     private static final int GAP = 6, HALF_GAP = 2;
-    private static final int LETTERS = 0xFFA9D0FF, EDGE = 0xFF5F93E0, DEEP = 0xFF2A55A8, DIM = 0xFF6C86B5;
+    private static final int LETTERS = 0xFFA9D0FF, EDGE = 0xFF5F93E0, DEEP = 0xFF2A55A8, DIM = 0xFF6C86B5, GOLD = 0xFFFFD36B;
     private static final double TOO_FAR = 9;
-    private static final Identifier PANEL = Identifier.fromNamespaceAndPath("darktorch_raziel", "textures/gui/tablet.png");
+    private static final Identifier TABLET = panel("tablet"), TERMINAL = panel("terminal");
+    /** The machine's case is this much taller: keys and lamps, under the same page. */
+    private static final int KEYS = 24;
+    private static final int LAMP = 0xFFFFD36B, UNLIT = 0xFF3A3222, LABEL = 0xFF8A7742;
+
+    private static Identifier panel(String name) {
+        return Identifier.fromNamespaceAndPath("darktorch_raziel", "textures/gui/" + name + ".png");
+    }
 
     /** What you were typing, kept if the screen closes on you. */
     private static String draft = "";
 
     private final Letters.Open opened;
+    /** Whether the machine frames it, and whether the machine itself answers. */
+    private final boolean framed, machine;
     private Letters.View view;
     private final List<Page> pages = new ArrayList<>();
     private boolean thinking, notice;
     private long nextAt;
     private EditBox box;
-    private Button accept, decline;
+    private Button accept, decline, plead;
+    /** The seal that what is typed next is a plea for, or null for an ordinary question. */
+    private Letters.Seal pleading;
+    /** Lines on the page still in glyphs, by seal. */
+    private final Map<String, Page> sealed = new HashMap<>();
     private int left, top;
     /** Where the page is scrolled to, in pixels, and where the last question starts, so a long answer opens at its beginning. */
     private double scroll;
@@ -51,8 +67,11 @@ final class RazielScreen extends Screen {
     private int hurt;
 
     RazielScreen(Letters.Open m) {
-        super(Component.translatable("raziel.title"));
+        super(m.mode() == Mode.ALONE ? Component.translatable("raziel.title") : Component.translatable(m.mode() == Mode.MACHINE ? "raziel.title.machine" : "raziel.title.seated")
+                .append(" // ").append(Component.translatable(m.mode() == Mode.MACHINE ? "raziel.socket.empty" : "raziel.socket.seated")));
         opened = m;
+        framed = m.mode() != Mode.ALONE;
+        machine = m.mode() == Mode.MACHINE;
         thinking = m.thinking();
         see(m.view());
     }
@@ -62,32 +81,72 @@ final class RazielScreen extends Screen {
         nextAt = System.currentTimeMillis() + v.waitSeconds() * 1000L;
     }
 
+    /** A line of glyphs for each shut seal come up against, and the words of any that has opened since. */
+    private void writeSeals() {
+        for (Letters.Seal s : view.seals()) {
+            if (s.canPlead() && !sealed.containsKey(s.id())) {
+                Page p = new Page(font, Page.Hand.SEALED, Component.translatable("raziel.seal.line", s.label()).getString(), List.of(), COLUMN, 0);
+                sealed.put(s.id(), p);
+                pages.add(p);
+                write(Page.Hand.NOTE, Component.translatable("raziel.seal.how", s.label()).getString(), List.of());
+            } else if (s.open() && sealed.containsKey(s.id()) && sealed.get(s.id()).sealed()) sealed.get(s.id()).breaks(System.currentTimeMillis());
+        }
+    }
+
     // ---- Opening and closing ----
 
     @Override
     protected void init() {
         left = (width - WIDTH) / 2;
-        top = (height - HEIGHT) / 2;
+        top = (height - HEIGHT - (framed ? KEYS : 0)) / 2;
         if (pages.isEmpty()) {
-            write(Page.Hand.HIS, opened.greeting().getString(), numbers(opened.greeting().getString()));
+            write(Page.Hand.HIS, opened.greeting().getString(), machine ? List.of() : numbers(opened.greeting().getString()));
             for (Letters.Said s : opened.said()) {
                 asked(s.question());
-                pages.add(new Page(font, Page.Hand.HIS, s.answer(), s.numbers(), COLUMN, 0));
+                pages.add(new Page(font, Page.Hand.HIS, s.answer(), s.marked(), COLUMN, 0, machine));
             }
+            writeSeals();
             follow();
         }
-        box = new EditBox(font, left + MARGIN + 10, top + HEIGHT - FOOT + 8, COLUMN - 44, 12, box, Component.translatable("raziel.box"));
+        box = new EditBox(font, left + MARGIN + 10, top + HEIGHT - FOOT + 8, COLUMN - 62, 12, box, Component.translatable("raziel.box"));
         box.setMaxLength(LONGEST);
         box.setBordered(false);
         box.setTextColor(LETTERS);
         box.setTextShadow(false);
-        box.setHint(Component.translatable("raziel.hint").withStyle(Style.EMPTY.withColor(DIM & 0xFFFFFF)));
         box.setValue(draft);
         box.setResponder(s -> draft = s);
         addRenderableWidget(box);
         accept = addRenderableWidget(Button.builder(Component.translatable("raziel.notice.accept"), b -> answerNotice(true)).bounds(left + MARGIN, top + HEIGHT - FOOT - 26, 132, 20).build());
         decline = addRenderableWidget(Button.builder(Component.translatable("raziel.notice.decline"), b -> answerNotice(false)).bounds(left + WIDTH - MARGIN - 132, top + HEIGHT - FOOT - 26, 132, 20).build());
+        plead = addRenderableWidget(Button.builder(Component.translatable("raziel.plead"), b -> nextPlea()).bounds(left + WIDTH - MARGIN - 40, top + HEIGHT - FOOT + 4, 40, 16).build());
+        pleadFor(pleading);
         showNotice(notice);
+    }
+
+    // ---- Pleading ----
+
+    private List<Letters.Seal> pleadable() {
+        return view.seals().stream().filter(Letters.Seal::canPlead).toList();
+    }
+
+    /** What is typed next is for this seal, or an ordinary question if there is none. */
+    private void pleadFor(Letters.Seal seal) {
+        pleading = seal;
+        Component hint = seal == null ? Component.translatable("raziel.hint") : Component.translatable("raziel.plead.hint");
+        box.setHint(hint.copy().withStyle(Style.EMPTY.withColor(DIM & 0xFFFFFF)));
+        box.setTextColor(seal == null ? LETTERS : GOLD);
+        plead.visible = !pleadable().isEmpty() && !view.asleep();
+        plead.setMessage(Component.translatable(seal == null ? "raziel.plead" : "raziel.plead.back"));
+    }
+
+    /** Each press goes on to the next seal there is to plead for, then back to asking. */
+    private void nextPlea() {
+        List<Letters.Seal> all = pleadable();
+        int next = pleading == null ? 0 : all.stream().map(Letters.Seal::id).toList().indexOf(pleading.id()) + 1;
+        pleadFor(next < all.size() ? all.get(next) : null);
+        if (pleading == null) return;
+        write(Page.Hand.NOTE, Component.translatable("raziel.plead.for", pleading.label()).getString(), List.of());
+        scroll = farthest();
     }
 
     @Override
@@ -100,8 +159,8 @@ final class RazielScreen extends Screen {
     public void tick() {
         var p = minecraft.player;
         if (p == null) return;
-        // Hurt, or gone from beside it: the screen closes, and keeps what you had typed.
-        if (p.hurtTime > hurt || p.position().distanceTo(Vec3.atCenterOf(opened.book())) > TOO_FAR) onClose();
+        // Hurt, gone from beside it, or it was broken or had its Book taken out or put in: the screen closes, and keeps what you had typed.
+        if (!(p.level().getBlockEntity(opened.book()) instanceof darktorch.raziel.Desk d) || !d.speaksAs(opened.mode()) || p.hurtTime > hurt || p.position().distanceTo(Vec3.atCenterOf(opened.book())) > TOO_FAR) onClose();
         hurt = p.hurtTime;
         long now = System.currentTimeMillis();
         for (Page page : pages) if (page.newlyStruck(now) > 0) sound(SoundEvents.AMETHYST_BLOCK_CHIME, 1.2f + 0.3f * (float) Math.random());
@@ -134,7 +193,7 @@ final class RazielScreen extends Screen {
     private void answerNotice(boolean yes) {
         if (yes) {
             ClientPacketDistributor.sendToServer(new Letters.Accept(opened.book()));
-            view = new Letters.View(view.asleep(), false, view.left(), view.ofDay(), view.waitSeconds());
+            view = new Letters.View(view.asleep(), false, view.left(), view.pleas(), view.waitSeconds(), view.seals());
         }
         showNotice(false);
         if (yes) setFocused(box);
@@ -146,13 +205,13 @@ final class RazielScreen extends Screen {
         return darktorch.raziel.core.Oracle.numbers(s);
     }
 
-    private void write(Page.Hand hand, String text, List<String> gold) {
-        pages.add(new Page(font, hand, text, gold, COLUMN, hand != Page.Hand.HIS || RazielConfig.PLAIN_TEXT.get() ? 0 : System.currentTimeMillis()));
+    private void write(Page.Hand hand, String text, List<String> marked) {
+        pages.add(new Page(font, hand, text, marked, COLUMN, hand != Page.Hand.HIS || RazielConfig.PLAIN_TEXT.get() ? 0 : System.currentTimeMillis(), machine));
     }
 
     private void asked(String question) {
         lastAsked = contentHeight() - (pages.isEmpty() ? 0 : HALF_GAP);
-        pages.add(new Page(font, Page.Hand.YOURS, minecraft.getUser().getName() + ": " + question, List.of(), COLUMN, 0));
+        pages.add(new Page(font, Page.Hand.YOURS, minecraft.getUser().getName() + (framed ? "> " : ": ") + question, List.of(), COLUMN, 0));
     }
 
     private int waitSeconds() {
@@ -168,19 +227,21 @@ final class RazielScreen extends Screen {
         box.setValue("");
         box.setEditable(false);
         follow();
-        sound(SoundEvents.BOOK_PAGE_TURN, 1f);
-        ClientPacketDistributor.sendToServer(new Letters.Ask(opened.book(), text));
+        sound(machine ? SoundEvents.STONE_BUTTON_CLICK_ON : SoundEvents.BOOK_PAGE_TURN, 1f);
+        ClientPacketDistributor.sendToServer(pleading == null ? new Letters.Ask(opened.book(), text) : new Letters.Plead(opened.book(), pleading.id(), text));
+        if (pleading != null) pleadFor(null);
     }
 
     void reply(Letters.Reply r) {
         thinking = false;
         see(r.view());
         box.setEditable(!notice);
-        if (!r.outcome().equals("answer")) write(Page.Hand.NOTE, Component.translatable("raziel.outcome." + r.outcome(), r.view().waitSeconds()).getString(), List.of());
-        if (!r.title().isEmpty()) write(Page.Hand.NOTE, r.title(), List.of());
-        if (!r.text().isEmpty()) write(Page.Hand.HIS, r.text(), r.numbers());
+        if (!r.outcome().equals("answer")) write(Page.Hand.NOTE, Letters.words(r.outcome(), opened.mode(), r.title(), r.view().waitSeconds()).getString(), List.of());
+        if (!r.text().isEmpty()) write(Page.Hand.HIS, r.text(), r.marked());
+        writeSeals();
+        pleadFor(null);
         follow();
-        sound(SoundEvents.ENCHANTMENT_TABLE_USE, 1.4f);
+        sound(machine ? SoundEvents.NOTE_BLOCK_BIT.value() : SoundEvents.ENCHANTMENT_TABLE_USE, machine ? 0.7f : 1.4f);
         if (r.outcome().equals("notice")) showNotice(true);
     }
 
@@ -251,7 +312,8 @@ final class RazielScreen extends Screen {
     @Override
     public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
         super.extractBackground(g, mouseX, mouseY, a);
-        g.blit(RenderPipelines.GUI_TEXTURED, PANEL, left, top, 0, 0, WIDTH, HEIGHT, 512, 256);
+        g.blit(RenderPipelines.GUI_TEXTURED, framed ? TERMINAL : TABLET, left, top, 0, 0, WIDTH, HEIGHT + (framed ? KEYS : 0), 512, 256);
+        if (framed) drawLamps(g);
     }
 
     @Override
@@ -261,9 +323,9 @@ final class RazielScreen extends Screen {
         int x = left + MARGIN, bodyTop = top + HEAD, bodyBottom = top + HEIGHT - FOOT;
         g.text(font, title, x, top + 9, LETTERS, false);
         if (view.asleep()) {
-            Component sleeps = Component.translatable("raziel.sleeps");
+            Component sleeps = Component.translatable(machine ? "raziel.sleeps.machine" : "raziel.sleeps");
             g.text(font, sleeps, left + WIDTH - MARGIN - font.width(sleeps), top + 9, DIM, false);
-        }
+        } else drawSeals(g, mouseX, mouseY);
         if (notice) drawNotice(g, x, bodyTop + 4);
         else {
             g.enableScissor(left, bodyTop, left + WIDTH, bodyBottom - 1);
@@ -276,7 +338,7 @@ final class RazielScreen extends Screen {
             g.disableScissor();
             drawScrollbar(g, bodyTop + 2, bodyBottom - 3);
         }
-        g.text(font, ">", x, top + HEIGHT - FOOT + 8, EDGE, false);
+        g.text(font, ">", x, top + HEIGHT - FOOT + 8, pleading == null ? EDGE : GOLD, false);
         int wait = waitSeconds();
         String count = wait > 0 && !thinking ? Component.translatable("raziel.wait", wait).getString() : box.getValue().length() + " / " + LONGEST;
         g.text(font, count, left + WIDTH - MARGIN - font.width(count), top + HEIGHT - 14, DIM, false);
@@ -290,8 +352,24 @@ final class RazielScreen extends Screen {
         }
     }
 
-    /** While he looks for it: a row of glyphs that won't settle. */
+    private void drawLamps(GuiGraphicsExtractor g) {
+        int x = left + MARGIN, y = top + HEIGHT + 13;
+        x = lamp(g, x, y, Component.translatable("raziel.lamp.power"), !view.asleep());
+        x = lamp(g, x, y, Component.translatable("raziel.lamp.book"), !machine);
+        long open = view.seals().stream().filter(Letters.Seal::open).count();
+        lamp(g, x, y, machine ? Component.translatable("raziel.lamp.seal") : Component.translatable("raziel.lamp.seals", open, view.seals().size()), open > 0);
+    }
+
+    private int lamp(GuiGraphicsExtractor g, int x, int y, Component label, boolean lit) {
+        disc(g, x, y - 1, 2, lit ? LAMP : UNLIT);
+        g.text(font, label, x + 11, y, LABEL, false);
+        return x + 11 + font.width(label) + 10;
+    }
+
+    /** While he looks for it: a row of glyphs that won't settle. The machine runs a light along a row of cells. */
     private void drawThinking(GuiGraphicsExtractor g, int x, int y, long now) {
+        for (int i = 0; machine && i < 16; i++) g.fill(x + i * 6, y, x + i * 6 + 4, y + 7, Math.floorMod(now / 70 - i, 16) < 5 ? EDGE : DEEP & 0x60FFFFFF);
+        if (machine) return;
         for (int i = 0; i < 24; i++) {
             float wave = 0.5f + 0.5f * Mth.sin(now / 180f - i * 0.45f);
             int alpha = (int) (60 + 195 * wave);
@@ -307,16 +385,49 @@ final class RazielScreen extends Screen {
         g.fill(left + WIDTH - 9, at, left + WIDTH - 7, at + bar, EDGE);
     }
 
-    /** Questions left today, cut as tally marks in fives. */
+    /** A mark for each seal there is, from the right: a ring if shut, filled with light if open, a second ring if great, "?" if not yet met. */
+    private void drawSeals(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+        int x = left + WIDTH - MARGIN - 9, y = top + 8;
+        for (int i = view.seals().size() - 1; i >= 0; i--, x -= 13) {
+            Letters.Seal s = view.seals().get(i);
+            if (!s.met()) g.text(font, "?", x + 2, y + 1, DIM, false);
+            else {
+                int c = s.open() ? GOLD : EDGE;
+                disc(g, x, y, 0, c);
+                disc(g, x, y, 1, s.open() ? c : 0xFF0D1A3F);
+                if (s.great()) disc(g, x, y, 2, s.open() ? 0xFF0D1A3F : c);
+                if (s.great()) disc(g, x, y, 3, s.open() ? c : 0xFF0D1A3F);
+            }
+            if (mouseX < x || mouseX >= x + 9 || mouseY < y || mouseY >= y + 9) continue;
+            List<Component> about = new ArrayList<>();
+            about.add(s.met() ? Component.literal(s.label()) : Component.translatable("raziel.seal.unmet"));
+            for (String line : Component.translatable(!s.met() ? "raziel.seal.unmet.how" : s.open() ? "raziel.seal.open" : s.canPlead() ? "raziel.seal.shut.plead" : "raziel.seal.shut").getString().split("\n"))
+                about.add(Component.literal(line).withStyle(Style.EMPTY.withColor(DIM & 0xFFFFFF)));
+            if (!s.first().isEmpty()) about.add(Component.translatable("raziel.seal.first", s.first()).withStyle(Style.EMPTY.withColor(DIM & 0xFFFFFF)));
+            g.setTooltipForNextFrame(font, about, java.util.Optional.empty(), mouseX, mouseY);
+        }
+    }
+
+    /** A disc 9 across, less {@code in} from each side. */
+    private static void disc(GuiGraphicsExtractor g, int x, int y, int in, int colour) {
+        int size = 9 - 2 * in, cut = size > 5 ? 2 : 1;
+        for (int row = 0; row < size; row++) {
+            int gap = Math.max(0, cut - Math.min(row, size - 1 - row));
+            g.fill(x + in + gap, y + in + row, x + 9 - in - gap, y + in + row + 1, colour);
+        }
+    }
+
+    /** Questions left today, or pleas, cut as tally marks in fives. */
     private void drawTally(GuiGraphicsExtractor g, int x, int y) {
-        Component today = Component.translatable("raziel.today");
+        Component today = Component.translatable(pleading == null ? "raziel.today" : "raziel.pleas");
+        int left = pleading == null ? view.left() : view.pleas();
         g.text(font, today, x, y, DIM, false);
         x += font.width(today) + 5;
-        if (view.left() > 40 || view.left() == 0) {
-            g.text(font, String.valueOf(view.left()), x, y, LETTERS, false);
+        if (left > 40 || left == 0) {
+            g.text(font, String.valueOf(left), x, y, LETTERS, false);
             return;
         }
-        for (int i = 0; i < view.left(); i++) {
+        for (int i = 0; i < left; i++) {
             if (i % 5 < 4) g.fill(x + i % 5 * 2, y, x + i % 5 * 2 + 1, y + 7, LETTERS);
             else {
                 for (int s = 0; s < 9; s++) g.fill(x - 1 + s, y + 5 - s / 2, x + s, y + 6 - s / 2, LETTERS);

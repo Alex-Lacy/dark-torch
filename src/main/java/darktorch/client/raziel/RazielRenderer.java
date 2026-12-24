@@ -23,7 +23,7 @@ import org.joml.Vector3f;
 /**
  * What moves and glows on the Book of Raziel: the letters on the tablet, the two crossed rings, and the eye. The glow is
  * drawn here at full brightness and not by the block's model, because the mod paints block faces black inside an abyssal
- * core, which is just where the Book is awake.
+ * core, where a machine with the Book in it may well stand.
  */
 final class RazielRenderer implements BlockEntityRenderer<RazielBlockEntity, RazielRenderer.State> {
     private static final Identifier EYE = texture("eye"), LETTERS = texture("letters"), RING = texture("ring");
@@ -38,7 +38,7 @@ final class RazielRenderer implements BlockEntityRenderer<RazielBlockEntity, Raz
     }
 
     static final class State extends BlockEntityRenderState {
-        float facing, open, turn, glow, pupil, scroll;
+        float facing, open, turn, glow, pupil, scroll, thrown;
         /** How far the eye has turned from straight ahead to you. */
         float follow;
         Vec3 toCamera = Vec3.ZERO;
@@ -58,6 +58,7 @@ final class RazielRenderer implements BlockEntityRenderer<RazielBlockEntity, Raz
         s.open = Mth.lerp(partial, b.openO, b.open);
         s.turn = Mth.lerp(partial, b.turnO, b.turn);
         s.glow = Mth.lerp(partial, b.glowO, b.glow);
+        s.thrown = b.thrown(partial);
         s.pupil = Mth.lerp(partial, b.pupilO, b.pupil);
         // The letters run with the rings, and stand still when he is only watching.
         s.scroll = b.mood() == RazielBlockEntity.Mood.ANSWERING ? s.turn / 360f * 2f % 1f : 0f;
@@ -68,7 +69,7 @@ final class RazielRenderer implements BlockEntityRenderer<RazielBlockEntity, Raz
 
     @Override
     public AABB getRenderBoundingBox(RazielBlockEntity b) {
-        return new AABB(b.getBlockPos()).expandTowards(0, 1.2, 0);
+        return new AABB(b.getBlockPos()).expandTowards(0, 1.2, 0).inflate(1);
     }
 
     @Override
@@ -98,6 +99,18 @@ final class RazielRenderer implements BlockEntityRenderer<RazielBlockEntity, Raz
         if (glow > 2) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RING), (p, vc) -> {
             ring(p, vc, outer, 6 * PX, 0.53f * PX, glow << 24 | 0xFFFFFF, LightCoordsUtil.FULL_BRIGHT);
             ring(p, vc, inner, 4.5f * PX, 0.53f * PX, glow << 24 | 0xFFFFFF, LightCoordsUtil.FULL_BRIGHT);
+        });
+
+        // A seal breaking: each ring throws off rings of light that widen and fade.
+        if (s.thrown > 0 && s.thrown < 1) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(RING), (p, vc) -> {
+            for (int i = 0; i < 3; i++) {
+                float t = s.thrown * 1.3f - i * 0.15f;
+                if (t <= 0 || t >= 1) continue;
+                float out = (6 + 17 * (1 - (1 - t) * (1 - t))) * PX;
+                int light = (int) (230 * (1 - t)) << 24 | 0xBFDCFF;
+                ring(p, vc, outer, out, 0.35f * PX, light, LightCoordsUtil.FULL_BRIGHT);
+                ring(p, vc, inner, out * 0.8f, 0.35f * PX, light, LightCoordsUtil.FULL_BRIGHT);
+            }
         });
 
         // Straight ahead, or at you when you are near.

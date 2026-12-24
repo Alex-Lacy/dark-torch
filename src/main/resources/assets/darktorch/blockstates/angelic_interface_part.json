@@ -1,0 +1,115 @@
+{
+ "variants": {
+  "spot=0": {
+   "model": "darktorch:block/angelic_interface_part"
+  },
+  "spot=1": {
+   "model": "darktorch:block/angelic_interface_empty"
+  },
+  "spot=2": {
+   "model": "darktorch:block/angelic_interface_empty"
+  },
+  "spot=3": {
+   "model": "darktorch:block/angelic_interface_empty"
+  },
+  "spot=4": {
+   "model": "darktorch:block/angelic_interface_empty"
+  },
+  "facing=north,seated=false,spot=5": {
+   "model": "darktorch:block/angelic_interface_lower"
+  },
+  "facing=north,seated=true,spot=5": {
+   "model": "darktorch:block/angelic_interface_lower_seated"
+  },
+  "facing=east,seated=false,spot=5": {
+   "model": "darktorch:block/angelic_interface_lower",
+   "y": 90
+  },
+  "facing=east,seated=true,spot=5": {
+   "model": "darktorch:block/angelic_interface_lower_seated",
+   "y": 90
+  },
+  "facing=south,seated=false,spot=5": {
+   "model": "darktorch:block/angelic_interface_lower",
+   "y": 180
+  },
+  "facing=south,seated=true,spot=5": {
+   "model": "darktorch:block/angelic_interface_lower_seated",
+   "y": 180
+  },
+  "facing=west,seated=false,spot=5": {
+   "model": "darktorch:block/angelic_interface_lower",
+   "y": 270
+  },
+  "facing=west,seated=true,spot=5": {
+   "model": "darktorch:block/angelic_interface_lower_seated",
+   "y": 270
+  },
+  "spot=6": {
+   "model": "darktorch:block/angelic_interface_empty"
+  },
+  "spot=7": {
+   "model": "darktorch:block/angelic_interface_empty"
+  },
+  "spot=8": {
+   "model": "darktorch:block/angelic_interface_empty"
+  },
+  "spot=9": {
+   "model": "darktorch:block/angelic_interface_empty"
+  },
+  "spot=10": {
+   "model": "darktorch:block/angelic_interface_empty"
+  },
+  "spot=11": {
+   "model": "darktorch:block/angelic_interface_empty"
+  },
+  "spot=12": {
+   "model": "darktorch:block/angelic_interface_empty"
+  },
+  "spot=13": {
+   "model": "darktorch:block/angelic_interface_empty"
+  },
+  "facing=north,seated=false,spot=14": {
+   "model": "darktorch:block/angelic_interface_upper"
+  },
+  "facing=north,seated=true,spot=14": {
+   "model": "darktorch:block/angelic_interface_upper_seated"
+  },
+  "facing=east,seated=false,spot=14": {
+   "model": "darktorch:block/angelic_interface_upper",
+   "y": 90
+  },
+  "facing=east,seated=true,spot=14": {
+   "model": "darktorch:block/angelic_interface_upper_seated",
+   "y": 90
+  },
+  "facing=south,seated=false,spot=14": {
+   "model": "darktorch:block/angelic_interface_upper",
+   "y": 180
+  },
+  "facing=south,seated=true,spot=14": {
+   "model": "darktorch:block/angelic_interface_upper_seated",
+   "y": 180
+  },
+  "facing=west,seated=false,spot=14": {
+   "model": "darktorch:block/angelic_interface_upper",
+   "y": 270
+  },
+  "facing=west,seated=true,spot=14": {
+   "model": "darktorch:block/angelic_interface_upper_seated",
+   "y": 270
+  },
+  "spot=15": {
+   "model": "darktorch:block/angelic_interface_empty"
+  },
+  "spot=16": {
+   "model": "darktorch:block/angelic_interface_empty"
+  },
+  "spot=17": {
+   "model": "darktorch:block/angelic_interface_empty"
+  },
+  "spot=18": {
+   "model": "darktorch:block/angelic_interface_empty"
+  }
+ }
+}
