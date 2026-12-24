@@ -379,7 +379,7 @@ public final class Eleventh extends Mob implements OwnableEntity {
             // Pushing at something and getting nowhere, whichever way it is pushing.
             if (++blockedFor > 15) {
                 // On an errand of its own it tries another; only to get to somebody or something does it go through.
-                if (doing == Doing.ABOUT && !errands.behind()) errands.drop();
+                if (doing == Doing.ABOUT && !errands.through()) errands.drop();
                 else ghost = true;
                 blockedFor = 10;
             }
@@ -439,6 +439,7 @@ public final class Eleventh extends Mob implements OwnableEntity {
         if (bubbleTicks > 0 && --bubbleTicks == 0) think(Bubble.NONE, 0);
         if (moodTicks > 0) moodTicks--;
         if (tickCount % 100 == 0) refresh();
+        if (tickCount % 2400 == 0) hopeless.clear();
         if (tickCount % MENDS_EVERY == 0 && tickCount - hurtTick > MENDS_AFTER) heal(1);
         if (p.position().distanceToSqr(ownerWas) > 0.04) {
             ownerWas = p.position();
@@ -838,7 +839,7 @@ public final class Eleventh extends Mob implements OwnableEntity {
         return mind.called();
     }
 
-    private static final Set<String> PASSING = Set.of("safe", "nobody", "goes_for", "wont_hurt", "too_hurt", "off", "stored", "puzzled", "lit", "hiding", "found", "way", "next", "fine", "one_short", "eleven", "pondering", "dreaming", "stumped");
+    private static final Set<String> PASSING = Set.of("safe", "nobody", "goes_for", "wont_hurt", "too_hurt", "off", "stored", "none", "barred", "puzzled", "lit", "hiding", "found", "way", "next", "fine", "one_short", "eleven", "pondering", "dreaming", "stumped");
 
     private void tell(String what, Object... with) {
         ServerPlayer p = owner();
@@ -1000,7 +1001,9 @@ public final class Eleventh extends Mob implements OwnableEntity {
 
     private @Nullable Mob hunter(ServerLevel level, ServerPlayer p, double reach) {
         Mob best = null;
-        for (Mob m : level.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(reach), m -> m instanceof Enemy && m.isAlive() && m.getTarget() == p))
+        // Something a long way off, or behind a wall, is no reason to drop everything yet. An archer is.
+        for (Mob m : level.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(reach), m -> m instanceof Enemy && m.isAlive() && m.getTarget() == p && !hopeless.contains(m.getUUID())
+                && (m.distanceToSqr(p) < 10 * 10 || m.hasLineOfSight(p) && (m.distanceToSqr(p) < 16 * 16 || m instanceof net.minecraft.world.entity.monster.RangedAttackMob))))
             if (best == null || m.distanceToSqr(p) < best.distanceToSqr(p)) best = m;
         return best;
     }
@@ -1030,8 +1033,13 @@ public final class Eleventh extends Mob implements OwnableEntity {
         }
         // Getting knocked out teaches it to keep its distance while its own health is low.
         double brave = 4 + 3 * Math.min(3, mind.knockouts);
-        boolean fighting = p.getLastHurtMob() == near && p.tickCount - p.getLastHurtMobTimestamp() < 100 || p.getLastHurtByMob() == near;
-        boolean wants = mind.knows(Skill.FIGHT) && mind.liking[Skill.FIGHT.ordinal()] > -3 && fighting && getHealth() > brave || level.getGameTime() < urgedUntil && getHealth() > 2;
+        // It goes for whatever goes for them, and needn't be asked. Only once it is hurt, or has been told off for it, does it keep behind them.
+        boolean wants = mind.liking[Skill.FIGHT.ordinal()] > -3 && getHealth() > brave || now < urgedUntil && getHealth() > 2;
+        if (now < minding) {
+            // Its owner has seen it too, and wants something else of it.
+            warn(p, near, now);
+            return;
+        }
         if (recovering && doing == Doing.RECOVER && !wants) {
             // It shouts, and doesn't lose the way.
             warn(p, near, now);
@@ -1054,6 +1062,7 @@ public final class Eleventh extends Mob implements OwnableEntity {
         }
         Doing next = wants ? Doing.FIGHT : Doing.HUNTED;
         if (doing != next) {
+            struckLast = now;
             boolean fresh = doing != Doing.HUNTED && doing != Doing.FIGHT;
             setAside();
             begin(next);
@@ -1064,8 +1073,18 @@ public final class Eleventh extends Mob implements OwnableEntity {
                 warnAt = 0;
             }
         }
+        if (now - struckLast > 300) {
+            // It can't get at it, or nothing it does hurts it, or it never comes. There are better things to do than wait for that.
+            hopeless.add(near.getUUID());
+            thinking.happens("it could do nothing about a " + Quarry.name(near) + " that was after its owner");
+            begin(Doing.ABOUT);
+        }
         warn(p, near, now);
     }
+
+    /** What it has given up on for now, when it last got a blow in, and until when it minds its owner's wishes and not the danger. */
+    private final Set<UUID> hopeless = new HashSet<>();
+    private long struckLast, minding;
 
     private long warnAt;
 
@@ -1099,7 +1118,7 @@ public final class Eleventh extends Mob implements OwnableEntity {
     private void fight(ServerLevel level) {
         act(Act.GUARD);
         if (!(subject instanceof Mob foe) || !foe.isAlive()) return;
-        if (strikes(level, foe, 60)) did(Skill.FIGHT, Items.IRON_SWORD);
+        if (strikes(level, foe, 60) && !foe.isAlive()) did(Skill.FIGHT, Items.IRON_SWORD);
     }
 
     /** Circles them, darts in, strikes and is off again. True when it has just struck. */
@@ -1115,7 +1134,7 @@ public final class Eleventh extends Mob implements OwnableEntity {
         }
         going = middle;
         if (position().distanceToSqr(middle) >= 1.7 + foe.getBbWidth() * foe.getBbWidth() / 4) return false;
-        foe.hurtServer(level, damageSources().mobAttack(this), 4f);
+        if (foe.hurtServer(level, damageSources().mobAttack(this), 4f)) struckLast = level.getGameTime();
         level.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 0.3, getZ(), 5, 0.1, 0.1, 0.1, 0.08);
         say(Voice.EFFORT);
         setDeltaMovement(position().subtract(foe.position()).normalize().scale(0.5).add(0, 0.2, 0));
@@ -1630,13 +1649,17 @@ public final class Eleventh extends Mob implements OwnableEntity {
                 return;
             }
             thinking.happens("it looked for " + Abilities.name(jobPicture) + " and found none it could take" + (done.barred ? ", because of whose land it was on" : ""));
-            if (askedFor && done.barred) barred();
+            if (askedFor && done.barred) {
+                barred();
+                tell("barred", called(), new ItemStack(jobPicture).getHoverName());
+            }
             else if (askedFor) {
                 // No torch goes where it's already light, and that's no sorrow to it. Anything else it looked for and couldn't find.
                 boolean light = done.skill == Skill.LIGHT;
                 feel(light ? Mood.CALM : Mood.SAD, 50);
                 think(light ? Bubble.ITEM_NO : Bubble.ITEM_WHAT, jobPicture, 60);
                 say(light ? Voice.CURIOUS : Voice.SAD);
+                if (!light) tell("none", called(), new ItemStack(jobPicture).getHoverName());
             }
             return;
         }
@@ -2011,8 +2034,14 @@ public final class Eleventh extends Mob implements OwnableEntity {
             return;
         }
         if (doing == Doing.HUNTED || doing == Doing.FIGHT || doing == Doing.BURST) {
-            if (named || h.asked()) think(Bubble.BANG, 25);
-            return;
+            boolean wanted = isOwner(who) && doing != Doing.BURST && (h.asked() || named || !java.util.Collections.disjoint(h.words(), Set.of(Hearing.Word.COME, Hearing.Word.STOP, Hearing.Word.STAY, Hearing.Word.GO)));
+            if (!wanted) {
+                if (named) think(Bubble.BANG, 25);
+                return;
+            }
+            // They know what's about, and they still want something.
+            minding = level().getGameTime() + 600;
+            begin(Doing.ABOUT);
         }
         // Said to its face counts as said to it, for the puzzled look it gets.
         boolean toIt = named || isOwner(who) && h.asked() || isOwner(who) && distanceToSqr(who) < 36 && who.getLookAngle().dot(getEyePosition().subtract(who.getEyePosition()).normalize()) > 0.7;
@@ -2735,6 +2764,8 @@ public final class Eleventh extends Mob implements OwnableEntity {
         }
         if (jobWork++ < 30 + (mind.friendship(owner, owner) >= 40 ? 40 : 0)) return;
         errands.drop();
+        // Being looked at doesn't keep it any longer.
+        heldFor = HOLDS;
         begin(Doing.ABOUT);
     }
 
@@ -2823,6 +2854,8 @@ public final class Eleventh extends Mob implements OwnableEntity {
         return level().getGameTime() - ownerStillSince > forTicks;
     }
 
+    /** How long it waits for a hand, once somebody looks at it from close by. */
+    private static final int HOLDS = 80;
     private @Nullable Vec3 heldAt;
     private int heldFor;
 
@@ -2868,7 +2901,7 @@ public final class Eleventh extends Mob implements OwnableEntity {
         speed = way.speed();
         looking = way.look();
         // Somebody who has come up to it with a hand held out is waited for.
-        if (heldFor < 160 && still(6) && lookedAt(p)) {
+        if (heldFor < HOLDS && still(6) && lookedAt(p)) {
             if (heldAt == null) {
                 // And near enough to touch, if it was a little too far off.
                 Vec3 from = p.getEyePosition(), to = getBoundingBox().getCenter().subtract(from);
@@ -2898,7 +2931,7 @@ public final class Eleventh extends Mob implements OwnableEntity {
             return;
         }
         if (search != null || errands.behind() || --idleIn > 0) return;
-        idleIn = 300 + random.nextInt(500);
+        idleIn = 200 + random.nextInt(500);
         idle(level, p);
     }
 
@@ -2919,7 +2952,7 @@ public final class Eleventh extends Mob implements OwnableEntity {
             say(Voice.SLEEPY);
             return;
         }
-        if (random.nextInt(2) == 0 && presents(level, p)) return;
+        if (random.nextInt(3) == 0 && presents(level, p)) return;
         // What to do with itself is for it to think about, if it can. Otherwise it goes by simple likes and dislikes.
         // Even so, it doesn't hang about for ever waiting for an idea.
         if ((!thinking.leads() || level.getGameTime() - busyAt > 2400) && works(level, p)) return;
@@ -2949,7 +2982,7 @@ public final class Eleventh extends Mob implements OwnableEntity {
             return true;
         }
         // Alone with nothing on, it may do what it has come to like.
-        return tiredness < 600 && noneFor == 0 && random.nextInt(4) != 0 && tries();
+        return tiredness < 600 && noneFor == 0 && random.nextInt(8) != 0 && tries();
     }
 
     /** What it fancies having a go at, best first. */
@@ -3069,7 +3102,7 @@ public final class Eleventh extends Mob implements OwnableEntity {
         looking = p.getEyePosition().add(p.getLookAngle().multiply(1, 0, 1).normalize().scale(8));
         if (ticks % 80 == 40) think(Bubble.SLEEP, 50);
         if (ticks % 20 == 0) beadsNow();
-        if (ticks > 40 && (onHead ? !still(5) || p.getXRot() < -35 || p.isSwinging() : distanceToSqr(p) > 40 * 40) || ticks > 2400) {
+        if (ticks > 40 && (onHead ? !still(5) || p.getXRot() < -35 || p.isSwinging() : distanceToSqr(p) > 40 * 40) || ticks > (level().isDarkOutside() ? 900 : 300)) {
             begin(Doing.ABOUT);
             beadsNow();
             feel(Mood.SURPRISED, 20);

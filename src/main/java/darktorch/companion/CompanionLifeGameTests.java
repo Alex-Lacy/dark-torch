@@ -33,6 +33,7 @@ final class CompanionLifeGameTests {
         add(event, env, "is_not_tied_to_your_view", 700, CompanionLifeGameTests::ownPlace);
         add(event, env, "comes_when_called_and_goes_again", 500, CompanionLifeGameTests::called);
         add(event, env, "attacks_what_it_is_told_to", 700, CompanionLifeGameTests::attacks);
+        add(event, env, "minds_you_and_not_only_the_danger", 700, CompanionLifeGameTests::minds);
         add(event, env, "will_spar_with_its_owner", 400, CompanionLifeGameTests::spars);
         add(event, env, "cuts_the_boughs_of_the_abyss", 900, CompanionLifeGameTests::boughs);
         add(event, env, "digs_hills_and_not_walls", 40, CompanionLifeGameTests::hills);
@@ -96,6 +97,24 @@ final class CompanionLifeGameTests {
             for (ItemEntity e : h.getLevel().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(4))) if (e.getItem().is(Items.PORKCHOP)) pork += e.getItem().getCount();
             check(h, pork > 0, "and what it left brought home: " + pet.doingNow());
             check(h, mine.isAlive() && mine.getHealth() == mine.getMaxHealth(), "and Daisy is none the worse");
+        });
+    }
+
+    /** Something that can't be hurt keeps after its owner. It mustn't have eyes for nothing else ever again. */
+    private static void minds(GameTestHelper h) {
+        ServerPlayer p = player(h);
+        Eleventh pet = out(h, p);
+        CompanionGameTests.oak(h, 5, 8);
+        var zombie = h.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(0, 1, 10));
+        zombie.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.RESISTANCE, -1, 9));
+        zombie.setTarget(p);
+        CompanionGameTests.soon(h, 60, () -> pet.doingNow().startsWith("FIGHT"), () -> {
+            check(h, pet.doingNow().startsWith("FIGHT"), "it goes for it without being asked: " + pet.doingNow());
+            say(pet, p, "get some oak wood");
+            h.succeedWhen(() -> {
+                check(h, pet.mind().jobs[Skill.CHOP.ordinal()] > 0, "asked for wood all the same, it should bring some: " + pet.doingNow());
+                zombie.discard();
+            });
         });
     }
 

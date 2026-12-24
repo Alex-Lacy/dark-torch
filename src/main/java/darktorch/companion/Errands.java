@@ -41,7 +41,7 @@ final class Errands {
     private @Nullable Entity watching;
     private int stays, going, turnIn;
     private double pace = 0.2;
-    private boolean behind, seeing;
+    private boolean behind, seeing, through;
 
     Errands(Eleventh pet) {
         this.pet = pet;
@@ -51,7 +51,7 @@ final class Errands {
     void drop() {
         at = null;
         watching = null;
-        seeing = false;
+        seeing = through = false;
     }
 
     /** Whether it is on its way after an owner who has gone off. */
@@ -59,9 +59,9 @@ final class Errands {
         return behind;
     }
 
-    /** Whether it has come to be with its owner for a moment. */
-    boolean seeing() {
-        return seeing;
+    /** Whether walls are no matter to it: after its owner, or out of a place that is shut. */
+    boolean through() {
+        return behind || through;
     }
 
     private double range(boolean abyss) {
@@ -76,8 +76,8 @@ final class Errands {
             behind = true;
         } else if (far < range * 0.6) behind = false;
         if (behind) return along(p, far);
-        // Somebody walking into it is let through.
-        if (at != null && !seeing && pet.distanceToSqr(p.getEyePosition()) < 2.2 * 2.2) at = null;
+        // Somebody who comes to stand where it is, or is going, has the place to themselves.
+        if (at != null && !seeing && at.distanceToSqr(p.getEyePosition()) < 2.2 * 2.2) at = null;
         if (at == null) choose(level, p, range);
         if (at == null) return new Way(pet.position(), p.getEyePosition(), 0.2);
         Vec3 look = watching != null && watching.isAlive() ? watching.getEyePosition() : sight == null ? at : sight;
@@ -124,15 +124,18 @@ final class Errands {
         }
         if (random.nextInt(5) == 0 && animal(level, p, range)) return;
         if (random.nextInt(5) < 3 && thing(level, p, range)) return;
-        for (int k = 0; k < 24; k++) {
+        // Shut in with its owner, it finds its way out through some chink or other.
+        for (int k = 0; k < 40; k++) {
+            through = k >= 24;
             double a = random.nextDouble() * Mth.TWO_PI, out = ROOM + 1 + random.nextDouble() * (range - ROOM - 1);
             Vec3 to = height(level, p.getX() + Math.cos(a) * out, p.getY(), p.getZ() + Math.sin(a) * out);
-            if (!clearWay(level, to) || inTheWay(p, to)) continue;
+            if (!(through ? free(level, to) : clearWay(level, to)) || inTheWay(p, to)) continue;
             at = to;
             sight = to.add(Math.cos(a) * 6, -0.6, Math.sin(a) * 6);
             return;
         }
-        // Shut in with its owner, it settles for wherever there is room.
+        // It settles for wherever there is room.
+        through = false;
         at = pet.position();
         sight = at.add(random.nextDouble() - 0.5, 0, random.nextDouble() - 0.5);
         if (inTheWay(p, at)) at = at.add(pet.position().subtract(p.getEyePosition()).multiply(1, 0, 1).normalize().scale(1.5));

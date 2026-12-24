@@ -104,7 +104,7 @@
   "commands.darktorch.eleventh.off": "The Eleventh goes by its own simple rules: turned off in config/darktorch-claude.toml.",
   "commands.darktorch.eleventh.spent": "The Eleventh goes by its own simple rules: its share of this month's budget is spent.",
   "commands.darktorch.eleventh.testing": "The Eleventh is being tried out.",
-  "message.darktorch.eleventh.outside.told": "The Eleventh thinks with the help of an outside system, and it hears what you type. Please don't tell it anything personal.",
+  "message.darktorch.eleventh.outside.told": "The Eleventh thinks with help from an AI outside the game, and it hears what you type near it. Please don't tell it anything personal.",
   "message.darktorch.eleventh.outside.think": "[Let it think]",
   "message.darktorch.eleventh.outside.simple": "[Switch that off]",
   "message.darktorch.eleventh.outside.thinks": "It thinks for itself again. /eleventh simple stops that.",
@@ -116,6 +116,8 @@
   "message.darktorch.eleventh.goes_for": "%s goes for it: %s",
   "message.darktorch.eleventh.wont_hurt": "%s won't hurt that: %s",
   "message.darktorch.eleventh.too_hurt": "%s is too badly hurt to go on fighting.",
+  "message.darktorch.eleventh.none": "%s looked all round here and found none: %s",
+  "message.darktorch.eleventh.barred": "%s isn't allowed to take that here: %s",
   "message.darktorch.eleventh.off": "%s is off to have a look round.",
   "message.darktorch.eleventh.stored": "%s put some away: %s"
 }

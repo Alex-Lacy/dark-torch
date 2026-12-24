@@ -706,13 +706,13 @@ final class CompanionMindGameTests {
             check(h, all.contains("ok   a wish for acacia wood") && all.contains("BAD  talk of old times"), "it should tell good from bad: " + all);
             check(h, all.contains("Skills learned: 5 of 5") && all.contains("function run(args)"), "and show what was learned: " + all);
             check(h, logs(h, 5, 8) == 5, "nothing in the world is touched");
-            check(h, all.contains("of 12."), "every moment is asked about");
+            check(h, all.contains("of 14."), "every moment is asked about");
             int before = claude.asked.size();
             check(h, told.size() == 1, "whoever asked is told once: " + told);
             Claude.RELIC.test(source, 0.01, told::add);
             claude.when(h, 1500, () -> !Tryout.going(), () -> {
                 check(h, report(h).contains("the limit kept it from asking more"), "it should stop short of the limit: " + report(h));
-                check(h, claude.asked.size() < before + 12 && Claude.spent() < 0.02, "and ask no more: " + claude.asked.size());
+                check(h, claude.asked.size() < before + 14 && Claude.spent() < 0.02, "and ask no more: " + claude.asked.size());
                 claude.stop();
                 h.succeed();
             });

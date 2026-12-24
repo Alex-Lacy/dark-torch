@@ -302,10 +302,10 @@ final class CompanionGameTests {
         h.runAfterDelay(20, () -> say(pet, p, "get 2 dirt"));
         // And a fright half way, which used to lose the lot.
         h.runAfterDelay(30, () -> {
-            var zombie = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(1, 1, 14));
+            var zombie = h.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(-2, 1, 9));
             zombie.setTarget(p);
             h.runAfterDelay(25, () -> {
-                check(h, pet.doingNow().startsWith("HUNTED"), "it should see the zombie, not " + pet.doingNow());
+                check(h, pet.doingNow().startsWith("FIGHT"), "it should go for the zombie, not " + pet.doingNow());
                 zombie.discard();
             });
         });

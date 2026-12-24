@@ -51,7 +51,8 @@ final class CompanionEvents {
     /** Relic id to the body that is out. The first holder of a copied relic has it; the copy does nothing. */
     private static final Map<UUID, Eleventh> BODIES = new HashMap<>();
 
-    static final double HEARS = 16;
+    /** How far it hears anybody, and its owner, who it always has half an ear on. */
+    static final double HEARS = 16, OWNER_HEARS = 64;
 
     static void register(IEventBus bus) {
         bus.addListener(CompanionEvents::holder);
@@ -257,14 +258,15 @@ final class CompanionEvents {
         for (Eleventh b : hearing(who, line)) b.hearSoon(who, line, b.calledIn(line), event.getRawText());
     }
 
-    /** Those who take what somebody says as meant for them. An owner is heard from anywhere when they call it by its name. */
+    /** Those who take what somebody says as meant for them. An owner is heard from anywhere when they call it by its name, or back. */
     static List<Eleventh> hearing(ServerPlayer who, List<String> line) {
         List<Eleventh> out = BODIES.values().stream().filter(b -> !b.isRemoved()).toList();
+        boolean back = !java.util.Collections.disjoint(Hearing.hear(line).words(), Set.of(Hearing.Word.COME, Hearing.Word.STOP));
         // Somebody with one of their own out is talking to that one, unless they call another by a name only it has.
         List<Eleventh> theirs = out.stream().filter(b -> b.isOwner(who)).toList();
         List<Eleventh> called = (theirs.stream().anyMatch(b -> b.calledIn(line)) ? theirs : out).stream().filter(b -> b.calledIn(line)).toList();
         return (called.isEmpty() ? theirs.isEmpty() ? out : theirs : called).stream()
-                .filter(b -> b.isOwner(who) && called.contains(b) || b.level() == who.level() && b.distanceToSqr(who) <= HEARS * HEARS).toList();
+                .filter(b -> b.isOwner(who) && called.contains(b) || b.level() == who.level() && b.distanceToSqr(who) <= (b.isOwner(who) ? OWNER_HEARS * OWNER_HEARS : HEARS * HEARS) || b.isOwner(who) && back).toList();
     }
 
     /** For a few seconds after the burst, nothing it blinded can turn on its owner again. */
