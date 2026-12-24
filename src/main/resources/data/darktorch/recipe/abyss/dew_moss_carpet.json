@@ -1,0 +1,14 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "##"
+ ],
+ "key": {
+  "#": "darktorch:dew_moss"
+ },
+ "result": {
+  "id": "darktorch:dew_moss_carpet",
+  "count": 3
+ }
+}

@@ -1,0 +1,33 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "darktorch:block/abyss/quartz_blade",
+  "all": "darktorch:block/abyss/quartz_blade"
+ },
+ "elements": [
+  {
+   "from": [
+    8,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    8,
+    8
+   ],
+   "faces": {
+    "east": {
+     "uv": [
+      8,
+      8,
+      16,
+      16
+     ],
+     "texture": "#all",
+     "cullface": "east"
+    }
+   }
+  }
+ ]
+}

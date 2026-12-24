@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/slab_top",
+ "textures": {
+  "bottom": "darktorch:block/abyss/marahstone",
+  "top": "darktorch:block/abyss/marahstone",
+  "side": "darktorch:block/abyss/marahstone"
+ }
+}

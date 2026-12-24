@@ -1,0 +1,32 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "darktorch:block/abyss/quartz_blade",
+  "all": "darktorch:block/abyss/quartz_blade"
+ },
+ "elements": [
+  {
+   "from": [
+    8,
+    0,
+    8
+   ],
+   "to": [
+    16,
+    8,
+    16
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      8,
+      8,
+      16
+     ],
+     "texture": "#all"
+    }
+   }
+  }
+ ]
+}

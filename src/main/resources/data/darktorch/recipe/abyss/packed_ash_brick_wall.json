@@ -1,0 +1,15 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "###",
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:packed_ash_bricks"
+ },
+ "result": {
+  "id": "darktorch:packed_ash_brick_wall",
+  "count": 6
+ }
+}

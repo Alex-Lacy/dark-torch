@@ -1,0 +1,21 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "darktorch:block/abyss/manna"
+   },
+   {
+    "model": "darktorch:block/abyss/manna",
+    "y": 90
+   },
+   {
+    "model": "darktorch:block/abyss/manna",
+    "y": 180
+   },
+   {
+    "model": "darktorch:block/abyss/manna",
+    "y": 270
+   }
+  ]
+ }
+}

@@ -1,0 +1,15 @@
+{
+ "type": "minecraft:entity",
+ "random_sequence": "darktorch:entities/sister_of_mercy",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:glass_bottle"
+    }
+   ]
+  }
+ ]
+}

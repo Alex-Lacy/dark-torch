@@ -108,7 +108,7 @@ public final class EndgameEvents {
         boss.setPos(x, pos.getY(), z);
         boss.setSummoner(summoner);
         boss.setSanctum(pos);
-        level.addFreshEntity(boss);
+        if (level.addFreshEntity(boss) && summoner != null) darktorch.raziel.Deeds.note(level, summoner, "summoned", boss.getType());
     }
 
     // ---- Worn gear ----

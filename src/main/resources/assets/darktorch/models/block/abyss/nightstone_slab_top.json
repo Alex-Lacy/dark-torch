@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/slab_top",
+ "textures": {
+  "bottom": "darktorch:block/abyss/nightstone",
+  "top": "darktorch:block/abyss/nightstone",
+  "side": "darktorch:block/abyss/nightstone"
+ }
+}

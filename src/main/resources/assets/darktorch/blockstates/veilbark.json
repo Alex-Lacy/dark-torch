@@ -1,0 +1,16 @@
+{
+ "variants": {
+  "axis=y": {
+   "model": "darktorch:block/abyss/veilbark"
+  },
+  "axis=z": {
+   "model": "darktorch:block/abyss/veilbark",
+   "x": 90
+  },
+  "axis=x": {
+   "model": "darktorch:block/abyss/veilbark",
+   "x": 90,
+   "y": 90
+  }
+ }
+}

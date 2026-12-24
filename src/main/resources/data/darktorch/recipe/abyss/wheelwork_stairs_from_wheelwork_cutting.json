@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": "darktorch:wheelwork",
+ "result": {
+  "id": "darktorch:wheelwork_stairs",
+  "count": 1
+ }
+}

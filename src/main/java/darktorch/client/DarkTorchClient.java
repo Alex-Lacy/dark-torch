@@ -55,6 +55,7 @@ public final class DarkTorchClient {
     @SubscribeEvent
     public static void fluidModels(net.neoforged.neoforge.client.event.RegisterFluidModelsEvent event) {
         event.register(fluidModel("dark_water", true), darktorch.DarkFluids.DARK_WATER, darktorch.DarkFluids.FLOWING_DARK_WATER);
+        event.register(fluidModel("heavy_water", true), darktorch.abyss.HeavyWater.SOURCE, darktorch.abyss.HeavyWater.FLOWING);
         event.register(fluidModel("dark_lava", false), darktorch.DarkFluids.DARK_LAVA, darktorch.DarkFluids.FLOWING_DARK_LAVA);
         event.register(fluidModel("brightwater", true), darktorch.DarkFluids.BRIGHTWATER, darktorch.DarkFluids.FLOWING_BRIGHTWATER);
     }

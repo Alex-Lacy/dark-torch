@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "type=bottom": {
+   "model": "darktorch:block/abyss/palace_marble_slab"
+  },
+  "type=top": {
+   "model": "darktorch:block/abyss/palace_marble_slab_top"
+  },
+  "type=double": {
+   "model": "darktorch:block/abyss/palace_marble"
+  }
+ }
+}

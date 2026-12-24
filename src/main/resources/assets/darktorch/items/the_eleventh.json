@@ -1,0 +1,112 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "property": "darktorch_companion:nature",
+    "cases": [
+      {
+        "when": "kind",
+        "model": {
+          "type": "minecraft:model",
+          "model": "darktorch_companion:item/the_eleventh_kind",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "darktorch_companion:nature"
+            },
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            }
+          ]
+        }
+      },
+      {
+        "when": "fierce",
+        "model": {
+          "type": "minecraft:model",
+          "model": "darktorch_companion:item/the_eleventh_fierce",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "darktorch_companion:nature"
+            },
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            }
+          ]
+        }
+      },
+      {
+        "when": "stubborn",
+        "model": {
+          "type": "minecraft:model",
+          "model": "darktorch_companion:item/the_eleventh_stubborn",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "darktorch_companion:nature"
+            },
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            }
+          ]
+        }
+      },
+      {
+        "when": "showoff",
+        "model": {
+          "type": "minecraft:model",
+          "model": "darktorch_companion:item/the_eleventh_showoff",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "darktorch_companion:nature"
+            },
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            }
+          ]
+        }
+      },
+      {
+        "when": "dreamy",
+        "model": {
+          "type": "minecraft:model",
+          "model": "darktorch_companion:item/the_eleventh_dreamy",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            },
+            {
+              "type": "darktorch_companion:nature"
+            },
+            {
+              "type": "minecraft:constant",
+              "value": -1
+            }
+          ]
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "darktorch_companion:item/the_eleventh_sealed"
+    }
+  }
+}

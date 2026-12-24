@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "#  ",
+  "## ",
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:wrathstone_bricks"
+ },
+ "result": {
+  "id": "darktorch:wrathstone_brick_stairs",
+  "count": 4
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "#/#",
+  "#/#"
+ ],
+ "key": {
+  "#": "darktorch:emberwood_planks",
+  "/": "minecraft:stick"
+ },
+ "result": {
+  "id": "darktorch:emberwood_fence",
+  "count": 3
+ }
+}

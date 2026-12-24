@@ -1,0 +1,14 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:mercywood_planks"
+ },
+ "result": {
+  "id": "darktorch:mercywood_slab",
+  "count": 6
+ }
+}

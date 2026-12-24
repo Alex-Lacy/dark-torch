@@ -1,0 +1,14 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:wheelwork"
+ },
+ "result": {
+  "id": "darktorch:wheelwork_slab",
+  "count": 6
+ }
+}

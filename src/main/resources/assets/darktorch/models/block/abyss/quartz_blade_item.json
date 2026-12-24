@@ -1,0 +1,106 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "darktorch:block/abyss/quartz_blade",
+  "all": "darktorch:block/abyss/quartz_blade",
+  "edge": "darktorch:block/abyss/blade_edge"
+ },
+ "elements": [
+  {
+   "from": [
+    3,
+    0,
+    7
+   ],
+   "to": [
+    13,
+    10,
+    9
+   ],
+   "faces": {
+    "west": {
+     "texture": "#edge"
+    },
+    "east": {
+     "texture": "#edge"
+    },
+    "down": {
+     "texture": "#all"
+    },
+    "up": {
+     "texture": "#edge"
+    },
+    "north": {
+     "texture": "#all"
+    },
+    "south": {
+     "texture": "#all"
+    }
+   }
+  },
+  {
+   "from": [
+    5,
+    10,
+    7
+   ],
+   "to": [
+    11,
+    13,
+    9
+   ],
+   "faces": {
+    "west": {
+     "texture": "#edge"
+    },
+    "east": {
+     "texture": "#edge"
+    },
+    "down": {
+     "texture": "#all"
+    },
+    "up": {
+     "texture": "#edge"
+    },
+    "north": {
+     "texture": "#all"
+    },
+    "south": {
+     "texture": "#all"
+    }
+   }
+  },
+  {
+   "from": [
+    7,
+    13,
+    7
+   ],
+   "to": [
+    9,
+    16,
+    9
+   ],
+   "faces": {
+    "west": {
+     "texture": "#edge"
+    },
+    "east": {
+     "texture": "#edge"
+    },
+    "down": {
+     "texture": "#all"
+    },
+    "up": {
+     "texture": "#edge"
+    },
+    "north": {
+     "texture": "#all"
+    },
+    "south": {
+     "texture": "#all"
+    }
+   }
+  }
+ ]
+}

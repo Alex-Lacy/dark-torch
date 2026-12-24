@@ -1,0 +1,6 @@
+{
+ "parent": "darktorch:block/abyss/wheel_eye_open",
+ "textures": {
+  "front": "darktorch:block/abyss/wheel_eye_item"
+ }
+}

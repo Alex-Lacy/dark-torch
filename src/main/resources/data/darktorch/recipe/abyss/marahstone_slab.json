@@ -1,0 +1,14 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:marahstone"
+ },
+ "result": {
+  "id": "darktorch:marahstone_slab",
+  "count": 6
+ }
+}

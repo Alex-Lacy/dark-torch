@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/inner_stairs",
+ "textures": {
+  "bottom": "darktorch:block/abyss/wrathstone",
+  "top": "darktorch:block/abyss/wrathstone",
+  "side": "darktorch:block/abyss/wrathstone"
+ }
+}

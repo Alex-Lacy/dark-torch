@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": "darktorch:halo_stone",
+ "result": {
+  "id": "darktorch:halo_stone_stairs",
+  "count": 1
+ }
+}

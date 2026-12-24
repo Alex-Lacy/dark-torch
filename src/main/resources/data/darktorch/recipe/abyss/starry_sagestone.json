@@ -1,0 +1,17 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  " # ",
+  "#*#",
+  " # "
+ ],
+ "key": {
+  "#": "darktorch:sagestone",
+  "*": "darktorch:star_speck"
+ },
+ "result": {
+  "id": "darktorch:starry_sagestone",
+  "count": 4
+ }
+}

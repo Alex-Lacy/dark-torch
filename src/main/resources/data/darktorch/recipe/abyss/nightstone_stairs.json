@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "#  ",
+  "## ",
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:nightstone"
+ },
+ "result": {
+  "id": "darktorch:nightstone_stairs",
+  "count": 4
+ }
+}

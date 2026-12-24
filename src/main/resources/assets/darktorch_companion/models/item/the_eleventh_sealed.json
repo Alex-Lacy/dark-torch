@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "darktorch_companion:item/the_eleventh_sealed"
+  }
+}
