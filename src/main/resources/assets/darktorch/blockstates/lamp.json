@@ -1,10 +1,10 @@
 {
  "variants": {
   "lit=false": {
-   "model": "minecraft:block/lantern"
+   "model": "darktorch:block/relic/lamp"
   },
   "lit=true": {
-   "model": "minecraft:block/lantern"
+   "model": "darktorch:block/relic/lamp_lit"
   }
  }
 }

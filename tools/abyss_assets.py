@@ -922,10 +922,16 @@ write(A / 'items/kept_heart.json', {'model': shown('kept_heart', 'block/relic/ke
 drops('kept_heart', condition=False)
 # The Lamp (LampItem, LampBlock, LampRoom). Stand-in looks until its art comes: vanilla's lantern.
 relic('lamp', 'The Lamp', 'Rub it (use it) and keep still for 3 seconds, and you go into its room: 64 blocks each way, yours to build in, and kept as you leave it. The lamp is left where you stood. Sneak and use it on a block to set it down; anyone who uses it there goes in too, and sneaking with an empty hand takes it up. Use its twin in the middle of the room to come out beside wherever the lamp is now. Holding it while others are inside, rub it to turn them all out at your feet. No relic of Briah or above can be left inside.', 'Rub the lamp, and the room is there.')
-write(A / 'items/lamp.json', {'model': {'type': 'minecraft:model', 'model': 'minecraft:item/lantern'}})
-state('lamp', {'variants': {f'lit={l}': {'model': 'minecraft:block/lantern'} for l in ('false', 'true')}})
-state('lamp_twin', {'variants': {'': {'model': 'minecraft:block/lantern'}}})
-state('lamp_wall', {'variants': {'': {'model': 'minecraft:block/smooth_sandstone'}}})
+# A flame at the spout while anyone is inside (tools/draw_held_relics.py, and draw_relics.py for the pictures).
+write(RES / 'assets/darktorch/models/item/relic/lamp_lit.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': NS + 'item/relic/lamp_lit'}})
+write(A / 'items/lamp.json', {'model': {'type': 'minecraft:select', 'property': 'minecraft:component', 'component': NS + 'lit',
+                                        'cases': [{'when': True, 'model': shown('lamp_lit', 'block/relic/lamp_lit')}], 'fallback': shown('lamp', 'block/relic/lamp')}})
+state('lamp', {'variants': {'lit=false': {'model': NS + 'block/relic/lamp'}, 'lit=true': {'model': NS + 'block/relic/lamp_lit'}}})
+state('lamp_twin', {'variants': {'': {'model': NS + 'block/relic/lamp_twin'}}})
+# The inside of the lamp: beaten brass, and one block in sixty with a star cut in it.
+for n in range(4):
+    write(RES / f'assets/darktorch/models/block/relic/lamp_wall_{n}.json', {'parent': 'minecraft:block/cube_all', 'textures': {'all': NS + f'block/relic/lamp_wall_{n}'}})
+state('lamp_wall', {'variants': {'': [{'model': NS + f'block/relic/lamp_wall_{n}', 'weight': 20 if n < 3 else 1} for n in range(4)]}})
 names['block.darktorch.lamp'] = 'The Lamp'
 names['block.darktorch.lamp_twin'] = "The Lamp's Twin"
 names['block.darktorch.lamp_wall'] = "The Lamp's Wall"

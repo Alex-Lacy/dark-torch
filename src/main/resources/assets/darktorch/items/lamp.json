@@ -1,6 +1,52 @@
 {
  "model": {
-  "type": "minecraft:model",
-  "model": "minecraft:item/lantern"
+  "type": "minecraft:select",
+  "property": "minecraft:component",
+  "component": "darktorch:lit",
+  "cases": [
+   {
+    "when": true,
+    "model": {
+     "type": "minecraft:select",
+     "property": "minecraft:display_context",
+     "cases": [
+      {
+       "when": [
+        "gui",
+        "fixed"
+       ],
+       "model": {
+        "type": "minecraft:model",
+        "model": "darktorch:item/relic/lamp_lit"
+       }
+      }
+     ],
+     "fallback": {
+      "type": "minecraft:model",
+      "model": "darktorch:block/relic/lamp_lit"
+     }
+    }
+   }
+  ],
+  "fallback": {
+   "type": "minecraft:select",
+   "property": "minecraft:display_context",
+   "cases": [
+    {
+     "when": [
+      "gui",
+      "fixed"
+     ],
+     "model": {
+      "type": "minecraft:model",
+      "model": "darktorch:item/relic/lamp"
+     }
+    }
+   ],
+   "fallback": {
+    "type": "minecraft:model",
+    "model": "darktorch:block/relic/lamp"
+   }
+  }
  }
 }
