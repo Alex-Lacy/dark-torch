@@ -135,6 +135,9 @@ public class VoidMoteParticle extends SingleQuadParticle {
     public record Provider(SpriteSet sprites) implements ParticleProvider<SimpleParticleType> {
         @Override
         public Particle createParticle(SimpleParticleType type, ClientLevel level, double x, double y, double z, double dx, double dy, double dz, RandomSource random) {
+            // Right against your own eyes a mote would be a blot across the view. The Abyssal Halo makes them just there.
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            if (nextRim == 0 && mc.options.getCameraType().isFirstPerson() && mc.gameRenderer.mainCamera().position().distanceToSqr(x, y, z) < 1.2) return null;
             return new VoidMoteParticle(level, x, y, z, dx, dy, dz, sprites, random);
         }
     }

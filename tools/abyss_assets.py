@@ -934,7 +934,7 @@ names |= {'item.darktorch.pomegranate': 'Pomegranate', 'biome.darktorch.netzach'
           'advancement.darktorch.dead_garden': 'The Dead Garden', 'advancement.darktorch.dead_garden.description': 'Come down inside the root, to where nothing stays dead'}
 
 names |= {'effect.darktorch.bound_below': 'Bound Below', 'effect.darktorch.webbed': 'Webbed', 'effect.darktorch.fiery_bite': 'Fiery Bite', 'entity.darktorch.garden_queen': 'The Queen in the Garden', 'entity.darktorch.risen_player': 'Risen',
-          'entity.darktorch.weaver_web': 'Web', 'entity.darktorch.locust_swarm': 'Locusts', 'message.darktorch.netzach.swarm': 'Something is droning, a long way off.', 'message.darktorch.netzach.unkindness': 'You have left too many lying. Something has come for them.',
+          'entity.darktorch.weaver_web': 'Web', 'entity.darktorch.locust_swarm': 'Locusts', 'message.darktorch.netzach.already_dead': 'It is already dead. Only fire will keep it down.', 'message.darktorch.netzach.swarm': 'Something is droning, a long way off.', 'message.darktorch.netzach.unkindness': 'You have left too many lying. Something has come for them.',
           'message.darktorch.queen.sit': 'Sit. They will not cross my hedge.', 'message.darktorch.queen.nobody': 'Nobody is following you. How strange that must feel.', 'message.darktorch.queen.one': 'One came with you. It is patient. So am I.',
           'message.darktorch.queen.came': '%s came with you. They are patient. So am I.', 'message.darktorch.queen.walking': "%1$s is walking, %2$s of here, or something is with %1$s's face.", 'message.darktorch.queen.only': 'It carries something there is only one of. It will not give it back.',
           'message.darktorch.queen.dies': 'Nothing here dies. I did try.', 'message.darktorch.queen.half': 'Half of me is always somewhere else. Forgive the half that is here.', 'message.darktorch.queen.planted': 'Plant something, if you like. It will not last, but good.',
@@ -1031,7 +1031,7 @@ names |= {'entity.darktorch.dulcinea': 'Country Girl', 'item.darktorch.country_a
           'message.darktorch.dulcinea.still': "Still here? I've work.", 'message.darktorch.dulcinea.count': 'You kept count. Nobody keeps count.', 'message.darktorch.dulcinea.last': 'Somewhere, somebody has put down a sieve.'}
 write(D / 'damage_type/leviathan.json', {'exhaustion': 0, 'message_id': 'darktorch.leviathan', 'scaling': 'never'})
 names |= {'item.darktorch.moondew': 'Moondew', 'death.attack.darktorch.leviathan': '%1$s stayed too long under the tide', 'death.attack.darktorch.leviathan.player': '%1$s stayed too long under the tide',
-          'message.darktorch.cot.nothing': 'You close your eyes, and nothing comes.', 'message.darktorch.cot.dreamt': "You won't dream again until the Moon turns."}
+          'message.darktorch.yesod.leviathan': 'Something vast has noticed you. Get out of the tide.', 'message.darktorch.cot.nothing': 'You close your eyes, and nothing comes.', 'message.darktorch.cot.dreamt': "You won't dream again until the Moon turns."}
 names |= {'biome.darktorch.yesod': "Yesod, the Moon's Country", 'relic.darktorch.floor.yesod': 'Yesod', 'relic.darktorch.floor.hod': 'Hod',
           'advancement.darktorch.moons_country': "The Moon's Country", 'advancement.darktorch.moons_country.description': 'Come out of the last cloud, under a Moon'}
 
@@ -1047,6 +1047,57 @@ names['message.darktorch.mourner'] = 'She says nothing. She is watching your han
 names['epitaph.darktorch.blank'] = 'Nothing is carved here yet.'
 names['epitaph.darktorch.player'] = '%s, who died in %s'
 
+
+# ---- Voices ----
+
+# The creatures of Netzach and Yesod use the game's own recordings, under their own names.
+VOICES = {
+    'bramble_husk.ambient': ('entity.husk.ambient', 'Bramble Husk groans'),
+    'bramble_husk.hurt': ('entity.husk.hurt', 'Bramble Husk hurts'),
+    'bramble_husk.death': ('entity.husk.death', 'Bramble Husk falls'),
+    'hollow.ambient': ('entity.zombie.ambient', 'Hollow groans'),
+    'hollow.hurt': ('entity.zombie.hurt', 'Hollow hurts'),
+    'hollow.death': ('entity.zombie.death', 'Hollow falls'),
+    'blossom_skull.ambient': ('entity.bogged.ambient', 'Blossom Skull rattles'),
+    'blossom_skull.hurt': ('entity.bogged.hurt', 'Blossom Skull hurts'),
+    'blossom_skull.death': ('entity.bogged.death', 'Blossom Skull falls'),
+    'canopy_weaver.ambient': ('entity.spider.ambient', 'Canopy Weaver hisses'),
+    'canopy_weaver.hurt': ('entity.spider.hurt', 'Canopy Weaver hurts'),
+    'canopy_weaver.death': ('entity.spider.death', 'Canopy Weaver falls'),
+    'fiery_serpent.ambient': ('entity.silverfish.ambient', 'Fiery Serpent hisses'),
+    'fiery_serpent.hurt': ('entity.silverfish.hurt', 'Fiery Serpent hurts'),
+    'fiery_serpent.death': ('entity.silverfish.death', 'Fiery Serpent falls'),
+    'fiery_serpent.strike': ('entity.baby_cat.hiss', 'Fiery Serpent strikes'),
+    'hedge_mimic.wake': ('entity.creaking.activate', 'Something wakes'),
+    'hedge_mimic.strike': ('entity.evoker_fangs.attack', 'Something bites'),
+    'hedge_mimic.ambient': ('entity.creaking.ambient', 'Something creaks'),
+    'hedge_mimic.death': ('entity.creaking.death', 'Something falls apart'),
+    'raven.cry': ('entity.parrot.imitate.phantom', 'Raven cries'),
+    'raven.hurt': ('entity.parrot.hurt', 'Raven hurts'),
+    'raven.death': ('entity.parrot.death', 'Raven falls'),
+    'hermit_crab.hurt': ('entity.turtle.hurt', 'Hermit Crab hurts'),
+    'hermit_crab.death': ('entity.turtle.death', 'Hermit Crab dies'),
+    'moon_hare.ambient': ('entity.rabbit.ambient', 'Moon Hare squeaks'),
+    'moon_hare.hurt': ('entity.rabbit.hurt', 'Moon Hare hurts'),
+    'moon_hare.death': ('entity.rabbit.death', 'Moon Hare dies'),
+    'moon_hare.strike': ('entity.rabbit.attack', 'Moon Hare kicks'),
+    'tide_eel.leap': ('entity.dolphin.jump', 'Tide Eel leaps'),
+    'tide_eel.strike': ('entity.phantom.bite', 'Tide Eel bites'),
+    'tide_eel.hurt': ('entity.guardian.hurt', 'Tide Eel hurts'),
+    'tide_eel.death': ('entity.guardian.death', 'Tide Eel dies'),
+    'mare.ambient': ('entity.vex.ambient', 'Mare murmurs'),
+    'mare.strike': ('entity.vex.charge', 'Mare shrieks'),
+    'mare.hurt': ('entity.vex.hurt', 'Mare hurts'),
+    'mare.death': ('entity.vex.death', 'Mare dies'),
+    'pale_enderman.ambient': ('entity.enderman.ambient', 'Pale Enderman vwoops'),
+    'pale_enderman.scream': ('entity.enderman.scream', 'Pale Enderman cries out'),
+    'pale_enderman.hurt': ('entity.enderman.hurt', 'Pale Enderman hurts'),
+    'pale_enderman.death': ('entity.enderman.death', 'Pale Enderman dies'),
+    'leviathan.near': ('entity.elder_guardian.ambient', 'Something vast moves below'),
+    'leviathan.strike': ('entity.ravager.roar', 'Leviathan roars'),
+}
+write(RES / 'assets/darktorch_abyss/sounds.json', {i: {'subtitle': f'subtitles.darktorch.{i}', 'sounds': [{'name': 'minecraft:' + of, 'type': 'event'}]} for i, (of, _) in VOICES.items()})
+names |= {f'subtitles.darktorch.{i}': text for i, (_, text) in VOICES.items()}
 
 # The vanilla mining tags are written by dark_assets.py, which takes these in.
 for tool, blocks in (('pickaxe', pickaxe), ('shovel', shovel), ('axe', axe)):

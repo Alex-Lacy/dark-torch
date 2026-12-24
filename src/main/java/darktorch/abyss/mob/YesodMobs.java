@@ -354,12 +354,12 @@ public final class YesodMobs {
 
         @Override
         protected SoundEvent getHurtSound(DamageSource source) {
-            return SoundEvents.TURTLE_HURT;
+            return Voices.HERMIT_CRAB_HURT.get();
         }
 
         @Override
         protected SoundEvent getDeathSound() {
-            return SoundEvents.TURTLE_DEATH;
+            return Voices.HERMIT_CRAB_DEATH.get();
         }
 
         @Override
@@ -406,7 +406,7 @@ public final class YesodMobs {
                     return !wild() && Hare.this.getTarget() == null && super.canUse();
                 }
             });
-            goalSelector.addGoal(2, new Strike(this, 1.6, 2.1, 8, 19, 8, SoundEvents.RABBIT_ATTACK, 0.6f));
+            goalSelector.addGoal(2, new Strike(this, 1.6, 2.1, 8, 19, 8, Voices.MOON_HARE_STRIKE.get(), 0.6f));
             goalSelector.addGoal(3, new LeapAtTargetGoal(this, 0.5f));
             goalSelector.addGoal(4, new Strike.Chase(this, 1.15, false));
             goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8));
@@ -427,17 +427,17 @@ public final class YesodMobs {
 
         @Override
         protected SoundEvent getAmbientSound() {
-            return SoundEvents.RABBIT_AMBIENT;
+            return Voices.MOON_HARE_AMBIENT.get();
         }
 
         @Override
         protected SoundEvent getHurtSound(DamageSource source) {
-            return SoundEvents.RABBIT_HURT;
+            return Voices.MOON_HARE_HURT.get();
         }
 
         @Override
         protected SoundEvent getDeathSound() {
-            return SoundEvents.RABBIT_DEATH;
+            return Voices.MOON_HARE_DEATH.get();
         }
 
         @Override
@@ -598,7 +598,7 @@ public final class YesodMobs {
             setDeltaMovement(v);
             leaping = 60;
             level.broadcastEntityEvent(this, LEAPS);
-            playSound(SoundEvents.DOLPHIN_JUMP, 1.5f, 0.6f);
+            playSound(Voices.TIDE_EEL_LEAP.get(), 1.5f, 0.6f);
             level.sendParticles(ParticleTypes.CLOUD, getX(), top() + 1, getZ(), 14, 0.5, 0.1, 0.5, 0.05);
             return true;
         }
@@ -607,7 +607,7 @@ public final class YesodMobs {
             setDeltaMovement(getDeltaMovement().add(0, -FALLS, 0));
             if (bit == 0 && prey != null && reaches(prey, 1.2)) {
                 bit = 50;
-                playSound(SoundEvents.PHANTOM_BITE, 1, 0.7f);
+                playSound(Voices.TIDE_EEL_STRIKE.get(), 1, 0.7f);
                 prey.hurtServer(level, level.damageSources().mobAttack(this), (float) getAttributeValue(Attributes.ATTACK_DAMAGE) * 2);
             }
             if (--leaping == 0 || getY() < top() - 1 && getDeltaMovement().y < 0) {
@@ -668,7 +668,7 @@ public final class YesodMobs {
                     bit = 50;
                 }
                 if (opening > 0 && --opening == 0) {
-                    playSound(SoundEvents.PHANTOM_BITE, 1, 0.7f);
+                    playSound(Voices.TIDE_EEL_STRIKE.get(), 1, 0.7f);
                     if (reaches(prey, 1)) prey.hurtServer(level, level.damageSources().mobAttack(this), (float) getAttributeValue(Attributes.ATTACK_DAMAGE));
                 }
             } else to = position().add(Math.cos(t) * 5, Math.sin(t) * 0.6, Math.sin(t) * 5);
@@ -690,12 +690,12 @@ public final class YesodMobs {
 
         @Override
         protected SoundEvent getHurtSound(DamageSource source) {
-            return SoundEvents.GUARDIAN_HURT;
+            return Voices.TIDE_EEL_HURT.get();
         }
 
         @Override
         protected SoundEvent getDeathSound() {
-            return SoundEvents.GUARDIAN_DEATH;
+            return Voices.TIDE_EEL_DEATH.get();
         }
     }
 
@@ -755,12 +755,12 @@ public final class YesodMobs {
             m.setPersistenceRequired();
             level.addFreshEntity(m);
             m.setTarget(p);
-            m.playSound(SoundEvents.VEX_CHARGE, 1.2f, 0.5f);
+            m.playSound(Voices.MARE_STRIKE.get(), 1.2f, 0.5f);
         }
 
         @Override
         protected void registerGoals() {
-            goalSelector.addGoal(2, new Strike(this, 2.2, 2.7, 9, 24, 6, SoundEvents.VEX_CHARGE, 0.4f));
+            goalSelector.addGoal(2, new Strike(this, 2.2, 2.7, 9, 24, 6, Voices.MARE_STRIKE.get(), 0.4f));
             goalSelector.addGoal(3, new Strike.Chase(this, 1.1, false));
             goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7));
             targetSelector.addGoal(1, new HurtByTargetGoal(this));
@@ -788,17 +788,17 @@ public final class YesodMobs {
 
         @Override
         protected SoundEvent getAmbientSound() {
-            return SoundEvents.VEX_AMBIENT;
+            return Voices.MARE_AMBIENT.get();
         }
 
         @Override
         protected SoundEvent getHurtSound(DamageSource source) {
-            return SoundEvents.VEX_HURT;
+            return Voices.MARE_HURT.get();
         }
 
         @Override
         protected SoundEvent getDeathSound() {
-            return SoundEvents.VEX_DEATH;
+            return Voices.MARE_DEATH.get();
         }
 
         @Override
@@ -811,6 +811,21 @@ public final class YesodMobs {
     public static class Pale extends Enderman {
         public Pale(EntityType<? extends Enderman> type, Level level) {
             super(type, level);
+        }
+
+        @Override
+        protected SoundEvent getAmbientSound() {
+            return isCreepy() ? Voices.PALE_ENDERMAN_SCREAM.get() : Voices.PALE_ENDERMAN_AMBIENT.get();
+        }
+
+        @Override
+        protected SoundEvent getHurtSound(DamageSource source) {
+            return Voices.PALE_ENDERMAN_HURT.get();
+        }
+
+        @Override
+        protected SoundEvent getDeathSound() {
+            return Voices.PALE_ENDERMAN_DEATH.get();
         }
     }
 }

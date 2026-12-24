@@ -24,6 +24,8 @@ public class Dulcinea extends PathfinderMob {
     private static final byte SPEAK = 90;
     /** The tick she last began to speak, on either side. */
     public int spoke = -1000;
+    /** The tick she last answered somebody. Holding use asks five times a second. */
+    public int answered = -1000;
 
     public Dulcinea(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -61,7 +63,10 @@ public class Dulcinea extends PathfinderMob {
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND || !out()) return InteractionResult.PASS;
-        if (player instanceof ServerPlayer p) Lashes.asked(p, this);
+        if (player instanceof ServerPlayer p && tickCount - answered >= SPEAKS / 2) {
+            answered = tickCount;
+            Lashes.asked(p, this);
+        }
         return InteractionResult.SUCCESS;
     }
 

@@ -146,17 +146,17 @@ public final class NetzachMobs {
 
         @Override
         protected SoundEvent getAmbientSound() {
-            return SoundEvents.HUSK_AMBIENT;
+            return Voices.BRAMBLE_HUSK_AMBIENT.get();
         }
 
         @Override
         protected SoundEvent getHurtSound(DamageSource source) {
-            return SoundEvents.HUSK_HURT;
+            return Voices.BRAMBLE_HUSK_HURT.get();
         }
 
         @Override
         protected SoundEvent getDeathSound() {
-            return SoundEvents.HUSK_DEATH;
+            return Voices.BRAMBLE_HUSK_DEATH.get();
         }
     }
 
@@ -176,6 +176,21 @@ public final class NetzachMobs {
             return 1.5f;
         }
 
+        @Override
+        protected SoundEvent getAmbientSound() {
+            return Voices.HOLLOW_AMBIENT.get();
+        }
+
+        @Override
+        protected SoundEvent getHurtSound(DamageSource source) {
+            return Voices.HOLLOW_HURT.get();
+        }
+
+        @Override
+        protected SoundEvent getDeathSound() {
+            return Voices.HOLLOW_DEATH.get();
+        }
+
         /** No armor would stay on it. */
         @Override
         protected void populateDefaultEquipmentSlots(RandomSource random, DifficultyInstance difficulty) {}
@@ -185,6 +200,21 @@ public final class NetzachMobs {
     public static class BlossomSkull extends Bogged {
         public BlossomSkull(EntityType<? extends Bogged> type, Level level) {
             super(type, level);
+        }
+
+        @Override
+        protected SoundEvent getAmbientSound() {
+            return Voices.BLOSSOM_SKULL_AMBIENT.get();
+        }
+
+        @Override
+        protected SoundEvent getHurtSound(DamageSource source) {
+            return Voices.BLOSSOM_SKULL_HURT.get();
+        }
+
+        @Override
+        protected SoundEvent getDeathSound() {
+            return Voices.BLOSSOM_SKULL_DEATH.get();
         }
 
         /** A bow, and nothing on it that would hide the roses. */
@@ -214,6 +244,21 @@ public final class NetzachMobs {
 
         public Weaver(EntityType<? extends Spider> type, Level level) {
             super(type, level);
+        }
+
+        @Override
+        protected SoundEvent getAmbientSound() {
+            return Voices.CANOPY_WEAVER_AMBIENT.get();
+        }
+
+        @Override
+        protected SoundEvent getHurtSound(DamageSource source) {
+            return Voices.CANOPY_WEAVER_HURT.get();
+        }
+
+        @Override
+        protected SoundEvent getDeathSound() {
+            return Voices.CANOPY_WEAVER_DEATH.get();
         }
 
         /** One on its own, with a web across the nearest gap that will take one. */
@@ -253,7 +298,7 @@ public final class NetzachMobs {
             feeling = FEELS;
             set(Does.COMES, does() != Does.HUNTS ? back() : alongX ? Direction.SOUTH : Direction.EAST);
             level().broadcastEntityEvent(this, TUGS);
-            playSound(SoundEvents.SPIDER_AMBIENT, 1.2f, 0.5f);
+            playSound(Voices.CANOPY_WEAVER_AMBIENT.get(), 1.2f, 0.5f);
         }
 
         private final class Hang extends Goal {
@@ -299,7 +344,7 @@ public final class NetzachMobs {
         @Override
         protected void registerGoals() {
             goalSelector.addGoal(0, new FloatGoal(this));
-            goalSelector.addGoal(1, new Strike(this, 2, 2.6, 9, 21, 6, SoundEvents.SPIDER_AMBIENT, 1.3f));
+            goalSelector.addGoal(1, new Strike(this, 2, 2.6, 9, 21, 6, Voices.CANOPY_WEAVER_AMBIENT.get(), 1.3f));
             goalSelector.addGoal(2, new Hang());
             goalSelector.addGoal(3, new Strike.Chase(this, 1, true));
             goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.6));
@@ -398,7 +443,7 @@ public final class NetzachMobs {
         @Override
         protected void registerGoals() {
             goalSelector.addGoal(0, new FloatGoal(this));
-            goalSelector.addGoal(2, new Strike(this, 2.5, 3, 7, 22, 10, SoundEvents.CAT_HISS_BABY.value(), 0.7f));
+            goalSelector.addGoal(2, new Strike(this, 2.5, 3, 7, 22, 10, Voices.FIERY_SERPENT_STRIKE.get(), 0.7f));
             goalSelector.addGoal(3, new Strike.Chase(this, 1.1, false));
             goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.6));
             goalSelector.addGoal(7, new RandomLookAroundGoal(this));
@@ -415,17 +460,17 @@ public final class NetzachMobs {
 
         @Override
         protected SoundEvent getAmbientSound() {
-            return SoundEvents.SILVERFISH_AMBIENT;
+            return Voices.FIERY_SERPENT_AMBIENT.get();
         }
 
         @Override
         protected SoundEvent getHurtSound(DamageSource source) {
-            return SoundEvents.SILVERFISH_HURT;
+            return Voices.FIERY_SERPENT_HURT.get();
         }
 
         @Override
         protected SoundEvent getDeathSound() {
-            return SoundEvents.SILVERFISH_DEATH;
+            return Voices.FIERY_SERPENT_DEATH.get();
         }
 
         @Override
@@ -555,13 +600,13 @@ public final class NetzachMobs {
         /** Once, hard, and it doesn't let go for two seconds. */
         private void bite(ServerLevel level, @Nullable LivingEntity who) {
             entityData.set(AWAKE, true);
-            playSound(SoundEvents.CREAKING_ACTIVATE, 1.6f, 0.7f);
+            playSound(Voices.HEDGE_MIMIC_WAKE.get(), 1.6f, 0.7f);
             setTarget(who);
             if (who == null || who.distanceTo(this) > 4) return;
             who.hurtServer(level, level.damageSources().mobAttack(this), 10);
             held = who;
             holding = 40;
-            playSound(SoundEvents.EVOKER_FANGS_ATTACK, 1.2f, 0.7f);
+            playSound(Voices.HEDGE_MIMIC_STRIKE.get(), 1.2f, 0.7f);
         }
 
         @Override
@@ -580,7 +625,7 @@ public final class NetzachMobs {
 
         @Override
         protected @Nullable SoundEvent getAmbientSound() {
-            return awake() ? SoundEvents.CREAKING_AMBIENT : null;
+            return awake() ? Voices.HEDGE_MIMIC_AMBIENT.get() : null;
         }
 
         @Override
@@ -590,7 +635,7 @@ public final class NetzachMobs {
 
         @Override
         protected SoundEvent getDeathSound() {
-            return SoundEvents.CREAKING_DEATH;
+            return Voices.HEDGE_MIMIC_DEATH.get();
         }
     }
 }

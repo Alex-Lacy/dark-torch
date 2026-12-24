@@ -65,6 +65,7 @@ public final class Abyss {
         darktorch.abyss.mob.TiferetMobs.register(modBus);
         darktorch.abyss.mob.NetzachMobs.register(modBus);
         darktorch.abyss.mob.YesodMobs.register(modBus);
+        darktorch.abyss.mob.Voices.init();
         Gevurah.EFFECTS.register(modBus);
         ChesedStorms.EFFECTS.register(modBus);
         Netzach.EFFECTS.register(modBus);
@@ -199,6 +200,18 @@ public final class Abyss {
         level.getChunkSource().addTicketWithRadius(TicketType.PORTAL, at, e instanceof Player || hasPlayerPassenger(e) ? PRELOAD_RADIUS : 2);
     }
 
+    /** Moved out past the trunk that stands over a Well, if it would be inside that, or on it. */
+    private static Vec3 clear(ServerLevel level, Vec3 at) {
+        AbyssMap map = AbyssLight.map(level);
+        if (map == null || Slabs.slabAt((long) Math.floor(at.x), (long) Math.floor(at.z)) != AbyssMap.YESOD) return at;
+        Vec3 v = Slabs.virtual(at);
+        Hearts.Heart h = map.hearts.at((long) Math.floor(v.x / Hearts.CELL), (long) Math.floor(v.z / Hearts.CELL));
+        double dx = v.x - Math.floor(h.x()), dz = v.z - Math.floor(h.z()), d = AbyssMap.hypot(dx, dz);
+        if (d > YesodLand.CLEAR) return at;
+        double out = YesodLand.CLEAR - d;
+        return d < 0.5 ? at.add(out, 0, 0) : at.add(dx / d * out, 0, dz / d * out);
+    }
+
     /** Moves an entity (with whatever rides it) through the veil to the next slab down or up. */
     public static void cross(ServerLevel level, Entity e) {
         long fx = (long) Math.floor(e.getX()), fz = (long) Math.floor(e.getZ());
@@ -224,7 +237,7 @@ public final class Abyss {
         if (to >= AbyssMap.FLOORS) {
             // Nothing is built below the last floor yet: whoever gets through comes round again.
             ticket(level, e, slab);
-            e.teleport(new TeleportTransition(level, e.position().add(0, Slabs.period(slab), 0), Vec3.ZERO, 0, 0, KEEP, TeleportTransition.DO_NOTHING));
+            e.teleport(new TeleportTransition(level, clear(level, e.position().add(0, Slabs.period(slab), 0)), Vec3.ZERO, 0, 0, KEEP, TeleportTransition.DO_NOTHING));
             AbyssRules.turnedBack(e);
             return;
         }

@@ -307,6 +307,8 @@ public final class Netzach {
 
     /** One pomegranate each, every real day. */
     public static void asked(ServerPlayer p, GardenQueen q) {
+        // Holding use asks five times a second. She answers once.
+        if (q.act != null && q.tickCount - q.began < q.act.lasts) return;
         if (had(Ledger.of(p.level()), p)) {
             p.sendOverlayMessage(line("again"));
             q.does(GardenQueen.Act.SPEAK);

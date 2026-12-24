@@ -106,6 +106,8 @@ final class YesodLand {
     /** How far out a Well's top step is, and how far out its open bottom. */
     static final int WELL = 24, SHAFT = 6;
     private static final double GIRTH = 14;
+    /** Far enough from the middle of a trunk to fall past it. */
+    static final double CLEAR = GIRTH + 12;
 
     static void trunk(Builder b, Hearts.Heart h) {
         long cx = (long) Math.floor(h.x()), cz = (long) Math.floor(h.z());

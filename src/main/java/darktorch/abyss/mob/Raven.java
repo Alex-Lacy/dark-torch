@@ -215,7 +215,7 @@ public class Raven extends GevurahBeasts.Beast {
     }
 
     static SoundEvent cry() {
-        return SoundEvents.PARROT_IMITATE_PHANTOM;
+        return Voices.RAVEN_CRY.get();
     }
 
     @Override
@@ -242,12 +242,12 @@ public class Raven extends GevurahBeasts.Beast {
 
     @Override
     protected SoundEvent getHurtSound(DamageSource source) {
-        return SoundEvents.PARROT_HURT;
+        return Voices.RAVEN_HURT.get();
     }
 
     @Override
     protected SoundEvent getDeathSound() {
-        return SoundEvents.PARROT_DEATH;
+        return Voices.RAVEN_DEATH.get();
     }
 
     @Override

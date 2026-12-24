@@ -122,6 +122,7 @@ public final class Yesod {
         lamps = new Lamp[0];
         phase = -1;
         DOWN.clear();
+        HEARD.clear();
         THREADS.clear();
         MARES.clear();
         DREAMT.clear();
@@ -291,12 +292,15 @@ public final class Yesod {
     private static final ResourceKey<DamageType> LEVIATHAN = ResourceKey.create(Registries.DAMAGE_TYPE, DarkTorchMod.id("leviathan"));
     /** How long each player has been under, in ticks. It runs back twice as fast as it runs on. */
     private static final Map<UUID, Integer> DOWN = new HashMap<>();
-    /** When the eels come, when you first hear the other thing, and when it's there. */
-    private static final int EELS = 600, HEARD = 840, TAKEN = 1200;
+    /** When the eels come, when the other thing is there, how often it's heard on its way, and how long it leaves you over and above the swim up. */
+    private static final int EELS = 600, TAKEN = 1200, HEARD_EVERY = 120, SPARE = 240;
+    /** Who has heard it. */
+    private static final Set<UUID> HEARD = new HashSet<>();
 
     private static void drowning(ServerLevel level, ServerPlayer p) {
         int down = DOWN.getOrDefault(p.getUUID(), 0);
         if (!AbyssRules.canHurt(p) || under(p) <= 0) {
+            HEARD.remove(p.getUUID());
             if (down > 0) DOWN.put(p.getUUID(), Math.max(0, AbyssRules.canHurt(p) ? down - 2 : 0));
             return;
         }
@@ -307,14 +311,18 @@ public final class Yesod {
             BlockPos at = BlockPos.containing(p.getX() + Math.cos(a) * 16, Math.min(p.getY() + 2, Moon.tide(time(level)) - 3), p.getZ() + Math.sin(a) * 16);
             if (level.isEmptyBlock(at)) YesodMobs.EEL.get().spawn(level, at, net.minecraft.world.entity.EntitySpawnReason.EVENT);
         }
-        if (down == HEARD || down == HEARD + 150 || down == HEARD + 260) {
+        // First while there's still time to swim up from however deep they are.
+        boolean first = TAKEN - down <= under(p) / SWIM + SPARE && HEARD.add(p.getUUID());
+        if (first || HEARD.contains(p.getUUID()) && down % HEARD_EVERY == 0) {
+            p.sendOverlayMessage(Component.translatable("message.darktorch.yesod.leviathan"));
             p.playSound(net.minecraft.sounds.SoundEvents.WARDEN_HEARTBEAT, 2, 0.5f);
-            level.playSound(null, p.getX(), p.getY() - 12, p.getZ(), net.minecraft.sounds.SoundEvents.ELDER_GUARDIAN_AMBIENT, net.minecraft.sounds.SoundSource.HOSTILE, 4, 0.5f);
+            level.playSound(null, p.getX(), p.getY() - 12, p.getZ(), darktorch.abyss.mob.Voices.LEVIATHAN_NEAR.get(), net.minecraft.sounds.SoundSource.HOSTILE, 4, 0.5f);
             p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DARKNESS, 160, 0, false, false));
         }
         if (down >= TAKEN) {
             DOWN.remove(p.getUUID());
-            level.playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.RAVAGER_ROAR, net.minecraft.sounds.SoundSource.HOSTILE, 4, 0.4f);
+            HEARD.remove(p.getUUID());
+            level.playSound(null, p.blockPosition(), darktorch.abyss.mob.Voices.LEVIATHAN_STRIKE.get(), net.minecraft.sounds.SoundSource.HOSTILE, 4, 0.4f);
             p.hurtServer(level, new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(LEVIATHAN)), 1000);
         }
     }
