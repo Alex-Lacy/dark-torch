@@ -60,6 +60,8 @@ final class RelicGameTests {
         add(event, env, "quality_of_mercy_spares_once", RelicGameTests::mercy);
         add(event, env, "thunder_band_takes_the_shock", RelicGameTests::band);
         add(event, env, "alicorn_clears_harm", RelicGameTests::alicorn);
+        add(event, env, "nehushtan_heals_the_looker", RelicGameTests::nehushtan);
+        add(event, env, "polycrates_ring_comes_back", RelicGameTests::polycrates);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, BiConsumer<GameTestHelper, ServerPlayer> body) {
@@ -240,6 +242,43 @@ final class RelicGameTests {
         p.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.SPEED, 200));
         use(p, new ItemStack(Relics.ALICORN.get()));
         check(helper, !p.hasEffect(MobEffects.POISON) && p.hasEffect(MobEffects.SPEED), "the Alicorn should clear poison and leave speed");
+    }
+
+    /** Nehushtan: looking at it clears Shocked and poison, it draws bolts from 16 blocks, and an empty hand takes it up. */
+    static void nehushtan(GameTestHelper helper, ServerPlayer p) {
+        BlockPos rel = new BlockPos(1, 1, 3), at = helper.absolutePos(rel);
+        helper.setBlock(rel, Relics.NEHUSHTAN_BLOCK.get().defaultBlockState());
+        check(helper, darktorch.relic.NehushtanBlock.nearest(p.level(), at.offset(10, 0, 0)).equals(at), "it should draw a bolt from 10 blocks");
+        check(helper, darktorch.relic.NehushtanBlock.nearest(p.level(), at.offset(20, 0, 0)) == null, "but not from 20");
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(darktorch.abyss.ChesedStorms.SHOCKED, 200));
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.POISON, 200));
+        p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, net.minecraft.world.phys.Vec3.atCenterOf(at).add(0, 0.3, 0));
+        darktorch.relic.NehushtanBlock.Pole.watch(p.level(), at);
+        check(helper, !p.hasEffect(darktorch.abyss.ChesedStorms.SHOCKED) && !p.hasEffect(MobEffects.POISON), "looking at it should clear Shocked and poison");
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.POISON, 200));
+        p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, p.getEyePosition().add(0, 0, -5));
+        darktorch.relic.NehushtanBlock.Pole.watch(p.level(), at);
+        check(helper, p.hasEffect(MobEffects.POISON), "but not looking away from it");
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        p.gameMode.useItemOn(p, p.level(), ItemStack.EMPTY, net.minecraft.world.InteractionHand.MAIN_HAND,
+                new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), net.minecraft.core.Direction.SOUTH, at, false));
+        check(helper, p.getMainHandItem().is(Relics.NEHUSHTAN.get()) && helper.getLevel().getBlockState(at).isAir(), "an empty hand should take it up");
+        check(helper, darktorch.relic.NehushtanBlock.nearest(p.level(), at) == null, "and then it draws nothing");
+    }
+
+    /** The Ring of Polycrates binds to its finder, and away from them it comes back with their next kill; the old copy vanishes. */
+    static void polycrates(GameTestHelper helper, ServerPlayer p) {
+        ItemStack ring = new ItemStack(Relics.RING_OF_POLYCRATES.get());
+        darktorch.relic.PolycratesRing.bind(p, ring);
+        check(helper, ring.has(Relics.BOND.get()), "the first to hold it should be bound");
+        check(helper, darktorch.relic.PolycratesRing.away(p), "with it nowhere on them, it should be away");
+        Zombie z = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(1, 1, 2));
+        z.hurtServer(p.level(), p.damageSources().playerAttack(p), 1000);
+        var back = p.level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, z.getBoundingBox().inflate(3), e -> e.getItem().is(Relics.RING_OF_POLYCRATES.get()));
+        check(helper, back.size() == 1, "their kill should drop it, found " + back.size());
+        check(helper, darktorch.relic.PolycratesRing.stale(p.level(), ring), "and the copy left behind should now be stale");
+        check(helper, !darktorch.relic.PolycratesRing.stale(p.level(), back.get(0).getItem()), "but not the one that came back");
+        back.forEach(e -> e.discard());
     }
 
     static void sandal(GameTestHelper helper, ServerPlayer p) {

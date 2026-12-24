@@ -181,6 +181,8 @@ public final class ChesedStorms {
         Vec3 v = Slabs.virtual(new Vec3(s.x, ground + 1, s.z));
         boolean called = AbyssLight.map(level).raging(level.getGameTime(), v.x, v.y, v.z);
         BlockPos rod = called ? null : rod(level, on, s.top);
+        // Nehushtan draws bolts from twice as far as a rod.
+        if (rod == null && !called) rod = darktorch.relic.NehushtanBlock.nearest(level, on);
         if (rod != null) {
             BlockState b = level.getBlockState(rod);
             AbyssNet.bolt(level, new Vec3(rod.getX() + 0.5, s.top, rod.getZ() + 0.5), rod.getY() + 1);

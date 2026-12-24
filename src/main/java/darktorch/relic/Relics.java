@@ -53,6 +53,7 @@ public final class Relics {
     /** What the Astrolabe's needle or Ariadne's Thread leads to. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Aim>> AIM = COMPONENTS.registerComponentType("aim", b -> b.persistent(Aim.CODEC).networkSynchronized(Aim.STREAM));
     /** Until when a thread that was ridden back on is gone (game time). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<PolycratesRing.Bond>> BOND = COMPONENTS.registerComponentType("polycrates_bond", b -> b.persistent(PolycratesRing.Bond.CODEC));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Long>> SPENT = COMPONENTS.registerComponentType("spent_until", b -> b.persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG));
     /** Flares left in the Caught Star. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> CHARGES = COMPONENTS.registerComponentType("charges", b -> b.persistent(Codec.intRange(0, CaughtStarItem.MOST)).networkSynchronized(ByteBufCodecs.VAR_INT));
@@ -87,7 +88,15 @@ public final class Relics {
     public static final DeferredItem<RelicItem> QUALITY_OF_MERCY = relic("quality_of_mercy", Grade.BRIAH, true);
     public static final DeferredItem<RelicItem> OMER = relic("omer", Grade.ASSIAH, false);
     public static final DeferredItem<RelicItem> THUNDER_BAND = item("thunder_band", p -> new RelicItem(p, Grade.YETZIRAH, true), p -> p.stacksTo(1).component(CHARGES, CaughtStarItem.MOST));
+    public static final DeferredItem<PolycratesRing> RING_OF_POLYCRATES = item("ring_of_polycrates", PolycratesRing::new, p -> p.stacksTo(1));
     public static final DeferredItem<AlicornItem> ALICORN = item("alicorn", AlicornItem::new, p -> p.stacksTo(1));
+    public static final net.neoforged.neoforge.registries.DeferredBlock<NehushtanBlock> NEHUSHTAN_BLOCK = darktorch.ModBlocks.BLOCKS.register("nehushtan", key -> new NehushtanBlock(
+            net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, key))
+                    .mapColor(net.minecraft.world.level.material.MapColor.COLOR_ORANGE).strength(-1f, 3600000f).sound(net.minecraft.world.level.block.SoundType.COPPER).noOcclusion()));
+    public static final DeferredItem<NehushtanItem> NEHUSHTAN = item("nehushtan", p -> new NehushtanItem(NEHUSHTAN_BLOCK.get(), p), p -> p.stacksTo(1).useBlockDescriptionPrefix());
+    private static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, DarkTorchMod.MODID);
+    public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<NehushtanBlock.Pole>> NEHUSHTAN_POLE =
+            BLOCK_ENTITIES.register("nehushtan", () -> new net.minecraft.world.level.block.entity.BlockEntityType<>(NehushtanBlock.Pole::new, NEHUSHTAN_BLOCK.get()));
 
     /** A planet's ring. */
     public static Item ring(Rings.Planet planet) {
@@ -165,6 +174,7 @@ public final class Relics {
         ATTACHMENTS.register(modBus);
         COMPONENTS.register(modBus);
         LOOT.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
         modBus.addListener(RelicNet::payloads);
         RelicEvents.register(gameBus);
     }

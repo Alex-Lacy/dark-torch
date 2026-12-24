@@ -49,6 +49,9 @@ final class RelicEvents {
         bus.addListener(RelicEvents::talion);
         bus.addListener(ThunderBand::hit);
         bus.addListener(AlicornItem::hit);
+        bus.addListener(PolycratesRing::kill);
+        bus.addListener(PolycratesRing::caught);
+        bus.addListener(PolycratesRing::mined);
         bus.addListener(RelicEvents::noticed);
         bus.addListener(RelicEvents::drops);
         bus.addListener(RelicEvents::expired);
@@ -102,6 +105,7 @@ final class RelicEvents {
         if (p.tickCount % 10 != 0) return;
         scarab(p);
         Rings.tick(p);
+        PolycratesRing.tick(p);
         if (p.tickCount % 20 != 0) return;
         carried(p);
         if (Relics.isWorn(p, Relics.GRAEAES_EYE.get())) RelicNet.send(p, new RelicNet.Chests(chests(p)));
@@ -170,6 +174,8 @@ final class RelicEvents {
         if (event.getLookingEntity() instanceof LivingEntity by && by.is(EntityTypeTags.UNDEAD) && Relics.isWorn(event.getEntity(), Relics.MOURNERS_VEIL.get())) event.modifyVisibility(0.5);
         double moon = Rings.seen(event.getEntity());
         if (moon != 1) event.modifyVisibility(moon);
+        double ring = PolycratesRing.seen(event.getEntity());
+        if (ring != 1) event.modifyVisibility(ring);
     }
 
     /** The Talion: a mob that hurts you hand to hand takes a heart back. */

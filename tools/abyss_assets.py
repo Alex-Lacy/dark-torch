@@ -835,13 +835,23 @@ relic('talion', 'The Talion', 'A mob that hurts you hand to hand takes a heart b
 relic('quality_of_mercy', 'The Quality of Mercy', "Chesed's mercy, anywhere: once every 10 minutes, a blow that would kill you leaves you on half a heart.", 'It is twice blest.')
 relic('omer', 'The Omer', 'Carried, bolts that strike the ground near you are twice as likely to leave manna.', 'He that gathered much had nothing over.')
 relic('thunder_band', 'The Thunder Band', 'It takes a Shock for you, so your wings stay open. It holds 3 charges: your next blow hand to hand spends one as lightning that jumps to the nearest enemies. Stand by a rod as it is struck to fill it.', 'Bound from what the storm left in the rod.')
+relic('ring_of_polycrates', 'The Ring of Polycrates', 'About one ore block in four you mine drops twice. Mobs notice you from half as far again. It binds to whoever finds it first: lose it anywhere, and the next thing they kill drops it, or the next thing they fish up is it.', 'He threw it in the sea to pay for his luck. It came back in a fish.')
 relic('alicorn', 'The Alicorn', 'Strike anything with it to strip every effect from it. Use it to clear your own harmful effects, every 2 minutes.', 'Cut from the brow of what would not be ridden.')
+# Nehushtan stands where it's set: a bronze serpent on a pole (a placeholder shape until its art comes).
+names['block.darktorch.nehushtan'] = 'Nehushtan'
+names['item.darktorch.nehushtan.does'] = 'Set it down to stand it up. It draws bolts from 16 blocks, and anyone within 16 blocks who looks at it is cleared of Shocked and poison. Take it up again with an empty hand.'
+names['item.darktorch.nehushtan.lore'] = 'Every one that is bitten, when he looketh upon it, shall live.'
+write(RES / 'assets/darktorch/models/block/nehushtan.json', {'parent': 'minecraft:block/block', 'textures': {'pole': 'minecraft:block/copper_block', 'particle': 'minecraft:block/copper_block'},
+      'elements': [{'from': [7, 0, 7], 'to': [9, 16, 9], 'faces': {f: {'texture': '#pole'} for f in FACES}},
+                   {'from': [4, 12, 7.5], 'to': [12, 13, 8.5], 'faces': {f: {'texture': '#pole'} for f in FACES}}]})
+state('nehushtan', {'variants': {'': {'model': NS + 'block/nehushtan'}}})
+write(A / 'items/nehushtan.json', {'model': {'type': 'minecraft:model', 'model': NS + 'block/nehushtan'}})
 write(D / 'recipe/abyss/the_week.json', {'type': 'minecraft:crafting_shapeless', 'category': 'misc', 'result': {'id': NS + 'the_week'},
                                    'ingredients': [NS + r for r in ('ring_of_saturn', 'ring_of_jupiter', 'ring_of_mars', 'ring_of_the_sun', 'ring_of_venus', 'ring_of_mercury', 'ring_of_the_moon')]})
 
 SLOTS = {'head': ['hollow_crown', 'halo_of_flame', 'abyssal_halo'], 'face': ['mourners_veil'], 'eye': ['graeaes_eye'], 'necklace': ['quality_of_mercy'], 'back': ['divine_wings'], 'belt': ['saturns_hourglass'],
          'feet': ['empedocles_sandal'], 'bracelet': ['ariadnes_thread', 'thunder_band'], 'hands': [],
-         'ring': ['ring_of_saturn', 'ring_of_jupiter', 'ring_of_mars', 'ring_of_the_sun', 'ring_of_venus', 'ring_of_mercury', 'ring_of_the_moon', 'the_week'],
+         'ring': ['ring_of_saturn', 'ring_of_jupiter', 'ring_of_mars', 'ring_of_the_sun', 'ring_of_venus', 'ring_of_mercury', 'ring_of_the_moon', 'the_week', 'ring_of_polycrates'],
          'charm': ['mothers_tear', 'heart_scarab', 'talion']}
 for slot, ids in SLOTS.items():
     values = [NS + i for i in ids]
