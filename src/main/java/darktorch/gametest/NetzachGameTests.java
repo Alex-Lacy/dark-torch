@@ -6,6 +6,7 @@ import darktorch.abyss.Netzach;
 import darktorch.abyss.mob.NetzachMobs;
 import darktorch.abyss.mob.Raven;
 import darktorch.abyss.mob.RisenPlayer;
+import darktorch.abyss.mob.WeaverWeb;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -23,6 +24,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -51,6 +53,7 @@ final class NetzachGameTests {
         add(event, env, "pomegranate_holds_you_down", NetzachGameTests::bound);
         add(event, env, "queen_gives_one_pomegranate", NetzachGameTests::gives);
         add(event, env, "serpent_warns_and_then_bites", NetzachGameTests::bites);
+        add(event, env, "weaver_waits_in_its_web", NetzachGameTests::waits);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -216,6 +219,26 @@ final class NetzachGameTests {
             if (at[0] < 0 && snake.goalSelector.getAvailableGoals().stream().anyMatch(g -> g.isRunning() && g.getGoal().getClass().getSimpleName().equals("Strike"))) at[0] = snake.tickCount;
             if (!pig.hasEffect(Netzach.BITTEN)) return;
             check(helper, at[0] >= 0 && snake.tickCount - at[0] >= 5, "it bit without a warning");
+            helper.succeed();
+        });
+    }
+
+    /** It stays up there for as long as the web does. */
+    private static void waits(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        for (int y = 1; y <= 14; y++) for (int x : new int[] {-3, 3}) helper.setBlock(new BlockPos(x, y, 1), net.minecraft.world.level.block.Blocks.STONE);
+        NetzachMobs.Weaver w = helper.spawn(NetzachMobs.WEAVER.get(), new BlockPos(0, 1, 1));
+        check(helper, WeaverWeb.string(level, w, helper.absolutePos(new BlockPos(0, 8, 1)), net.minecraft.core.Direction.Axis.X), "there should be room for a web");
+        double[] y = {w.getY()};
+        check(helper, w.does() == NetzachMobs.Weaver.Does.WAITS && y[0] > helper.absolutePos(new BlockPos(0, 6, 1)).getY(), "it should be up in the web");
+        helper.runAfterDelay(60, () -> {
+            check(helper, Math.abs(w.getY() - y[0]) < 0.01, "it should have stayed where it was");
+            level.getEntitiesOfClass(WeaverWeb.class, w.getBoundingBox()).forEach(Entity::discard);
+        });
+        helper.runAfterDelay(140, () -> {
+            check(helper, w.does() == NetzachMobs.Weaver.Does.HUNTS && w.isAlive() && w.getHealth() == w.getMaxHealth() && w.getY() < y[0] - 3, "it should have dropped, unhurt");
+            for (int k = 1; k <= 14; k++) for (int x : new int[] {-3, 3}) helper.setBlock(new BlockPos(x, k, 1), net.minecraft.world.level.block.Blocks.AIR);
+            w.discard();
             helper.succeed();
         });
     }

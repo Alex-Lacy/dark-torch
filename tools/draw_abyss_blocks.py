@@ -1113,7 +1113,6 @@ HEDGE = ramp('1d2318', '2a3222', '38422d', '48533a', '5c684a', '7c8763')
 THORNY = ramp('2c2a20', '47432f', '665f44', '8b8362')
 LAUREL = ramp('3a3f35', '4a5044', '5b6154', '6b7263', '7e8575')
 LAURELIN = ramp('5c6353', '767d69', '8a917b', '9da38c', 'b1b69f')
-SNAKE = ramp('5a2c16', '8a4522', 'b8642f', 'dc8a48', 'f6bd80')
 POMSKIN = ramp('5a1016', '8a1c22', 'b32c2c', 'd2503f', 'ef8a66')
 
 
@@ -1185,10 +1184,6 @@ def netzach():
     save('stripped_laurelwood_log', grain(LAURELIN[1:5], 721, (1, 1, 2, 1, 0, 1, 2, 1, 1, 0, 1, 2, 1, 1, 0, 1)))
     save('stripped_laurelwood_log_top', log_top(LAURELIN, rings, (LAURELIN[2], LAURELIN[1], LAURELIN[2], LAURELIN[3])))
     save('laurelwood_planks', planks(LAURELIN, 722))
-    snake = canvas()
-    for y in range(S):
-        for x in range(S): put(snake, x, y, SNAKE[4 if (x + y) % 4 == 0 and (x - y) % 4 == 0 else 2 + ((x + y) % 4 < 2) - ((x - y) % 4 == 1)])
-    save('bronze_serpent', snake)
     skin = lay(POMSKIN, field(724, ((4, 4, 1.0), (8, 8, 0.5))), (14, 26, 32, 20, 8))
     for y in range(3): put(skin, 14, y, THORNY[1])
     save('pomegranate_skin', skin)
