@@ -77,6 +77,8 @@ final class AbyssSites {
                 forge(s);
                 fumaroles(s);
             }
+            case STATUES -> statues(s);
+            case GROVE -> grove(s);
             case DOUBT, DOUBT_CAMP, DOUBT_WOOD -> doubt(s, i);
             default -> {}
         }
@@ -117,6 +119,54 @@ final class AbyssSites {
                     if (along > r + 9) b.put(x, l.y() + 3, z, block("marah_lamp"));
                 }
             }
+    }
+
+    // ---- Tiferet's islands ----
+
+    /** Two or three facing pairs left standing on an island of their own, with whatever was built round them mostly gone. */
+    private static void statues(Site s) {
+        int pairs = 2 + (int) (s.roll(0, 0, 85) * 1.99);
+        for (int k = 0; k < pairs; k++) {
+            int z = (k * 2 - pairs + 1) * 4;
+            double roll = s.roll(k, 1, 85);
+            CityPlan.Arms one = roll < 0.4 ? CityPlan.Arms.SWORD : roll < 0.65 ? CityPlan.Arms.SPEAR : roll < 0.85 ? CityPlan.Arms.BOW : CityPlan.Arms.TRUMPET;
+            for (int side = -1; side <= 1; side += 2) {
+                s.fill(side * 5 - 1, 1, z - 1, side * 5 + 1, 1, z + 1, block("polished_bethel_stone_slab"));
+                s.set(side * 5, 1, z, block("chiseled_bethel_stone"));
+                double worn = s.roll(k, 2 + side, 86);
+                float yaw = side > 0 ? 90 : -90;
+                s.b.statue(s.wx(side * 5, z), s.y + 2, s.wz(side * 5, z), yaw + s.turn * 90, side < 0 && one == CityPlan.Arms.SPEAR ? CityPlan.Arms.SHIELD : one, worn < 0.2 ? 2 : worn < 0.6 ? 1 : 0, -1, false);
+            }
+        }
+        for (int x = -3; x <= 3; x++) for (int z = -9; z <= 9; z++) if (s.roll(x, z, 87) < 0.75) s.set(x, 0, z, Math.abs(x) == 3 ? block("chiseled_bethel_stone") : s.roll(x, z, 88) < 0.5 ? block("polished_bethel_stone") : block("bethel_bricks"));
+        for (int side = -1; side <= 1; side += 2) for (int z = -9; z <= 9; z += 6) {
+            int high = 1 + (int) (s.roll(side, z, 89) * 7);
+            s.fill(side * 8, 1, z, side * 8, high, z, block("bethel_pillar"));
+            if (high > 6) s.set(side * 8, high + 1, z, block("chiseled_bethel_stone"));
+        }
+        if (s.roll(1, 1, 90) < 0.5) s.chest(0, 1, -9, S, "tiferet_dead");
+    }
+
+    /** Golden trees round a still pool. */
+    private static void grove(Site s) {
+        for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) {
+            double d = Math.hypot(x, z) + s.roll(x, z, 91) * 0.8;
+            if (d > 4.6) continue;
+            s.set(x, -1, z, block("gilt_marble"));
+            s.set(x, 0, z, d < 3.7 ? DarkFluids.BRIGHTWATER_BLOCK.get().defaultBlockState() : block("gilt_marble"));
+        }
+        for (int k = 0; k < 7; k++) {
+            double a = k * Math.PI * 2 / 7 + s.roll(k, 0, 92) * 0.5, d = 7 + s.roll(k, 1, 92) * Math.max(1, s.i.r() * 0.5 - 6);
+            int x = (int) Math.round(Math.cos(a) * d), z = (int) Math.round(Math.sin(a) * d), high = 5 + (int) (s.roll(k, 2, 92) * 4), wide = 3;
+            int[] land = AbyssMap.column(s.i, s.wx(x, z) + 0.5, s.wz(x, z) + 0.5);
+            if (land == null) continue;
+            int up = land[0] - s.y;
+            s.fill(x, up + 1, z, x, up + high, z, block("heartwood_log"));
+            for (int dx = -wide; dx <= wide; dx++) for (int dz = -wide; dz <= wide; dz++) for (int dy = -2; dy <= 2; dy++) {
+                double q = Math.sqrt((dx * dx + dz * dz) / 9.5 + dy * dy / 4.5) + (s.roll(x * 9 + dx, z * 9 + dz, 93 + dy) - 0.5) * 0.5;
+                if (q < 1 && (dx != 0 || dz != 0 || dy > 0)) s.set(x + dx, up + high + dy, z + dz, block("heartwood_leaves"));
+            }
+        }
     }
 
     // ---- Doubts ----
@@ -386,8 +436,8 @@ final class AbyssSites {
     private static void camp(Site s) {
         int slab = s.i.slab();
         boolean cell = slab == AbyssMap.GEVURAH;
-        String wood = cell ? "emberwood" : slab == AbyssMap.BINAH ? "ebonwood" : slab == AbyssMap.CHESED ? "mercywood" : "starwood", stone = cell ? "wrathstone" : slab == AbyssMap.BINAH ? "nightstone" : slab == AbyssMap.CHESED ? "mercystone" : "sagestone",
-                floor = cell ? "gevurah" : slab == AbyssMap.BINAH ? "binah" : slab == AbyssMap.CHESED ? "chesed" : "chokmah";
+        String wood = cell ? "emberwood" : slab == AbyssMap.TIFERET ? "heartwood" : slab == AbyssMap.BINAH ? "ebonwood" : slab == AbyssMap.CHESED ? "mercywood" : "starwood", stone = cell ? "wrathstone" : slab == AbyssMap.TIFERET ? "bethel_stone" : slab == AbyssMap.BINAH ? "nightstone" : slab == AbyssMap.CHESED ? "mercystone" : "sagestone",
+                floor = cell ? "gevurah" : slab == AbyssMap.TIFERET ? "tiferet" : slab == AbyssMap.BINAH ? "binah" : slab == AbyssMap.CHESED ? "chesed" : "chokmah";
         for (int dx = -7; dx <= 7; dx++)
             for (int dz = -7; dz <= 7; dz++) {
                 double d = Math.hypot(dx, dz);

@@ -34,6 +34,8 @@ public final class AbyssSight {
     private static final Look CHESED = new Look(new Vector3f(0.86f, 0.93f, 1), 0.06f, 0.09f, 0.135f, 14, 112);
     private static final Look GEVURAH = new Look(new Vector3f(1, 0.84f, 0.78f), 0.115f, 0.03f, 0.022f, 12, 118);
     private static final Look DAAT = new Look(new Vector3f(1, 1, 1), 0.085f, 0.085f, 0.085f, 14, 124);
+    /** Between Hearts it's dusk. {@link #tiferet} makes the lit country and the black one out of these. */
+    private static final Look DUSK = new Look(new Vector3f(0.98f, 0.9f, 0.78f), 0.085f, 0.06f, 0.034f, 12, 116), DAY = new Look(new Vector3f(1, 0.94f, 0.82f), 0.42f, 0.305f, 0.15f, 26, 126);
     /** Under heavy water, and with a Shroud's cloth over your head. */
     private static final Look UNDER = new Look(BINAH.light, 0.008f, 0.014f, 0.017f, 1, 13), BLIND = new Look(BINAH.light, 0, 0, 0, 0, 4);
 
@@ -53,11 +55,24 @@ public final class AbyssSight {
         return now < ashore ? 0 : Math.clamp(1 - (now - ashore + part - 10) / 60f, 0, 1);
     }
 
+    /** A living Heart lights its country for anyone. Round a dead one, dark sight only reaches 8 blocks, and a light in the hand a few more. */
+    private static Look tiferet() {
+        float day = TiferetSky.lit, black = TiferetSky.black * sight;
+        float far = DUSK.far + (DAY.far - DUSK.far) * day, near = DUSK.near + (DAY.near - DUSK.near) * day, reach = 8 + 16 * TiferetSky.torch;
+        return new Look(new Vector3f(DUSK.light).lerp(DAY.light, day), (DUSK.r + (DAY.r - DUSK.r) * day) * (1 - black), (DUSK.g + (DAY.g - DUSK.g) * day) * (1 - black), (DUSK.b + (DAY.b - DUSK.b) * day) * (1 - black),
+                near + (1 - near) * black, far + (reach - far) * black);
+    }
+
+    /** How much of a floor's look shows: all of it to dark sight, and to anyone in a living Heart's light. */
+    private static float shown(int slab, float sight) {
+        return slab == AbyssMap.TIFERET ? Math.max(sight, TiferetSky.lit) : sight;
+    }
+
     private static Look look(int slab) {
         var p = Minecraft.getInstance().player;
         if (p.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)) return BLIND;
         if (p.isEyeInFluidType(darktorch.abyss.HeavyWater.TYPE.get())) return UNDER;
-        return slab == AbyssMap.KETER ? KETER : slab == AbyssMap.CHOKMAH ? CHOKMAH : slab == AbyssMap.CHESED ? CHESED : slab == AbyssMap.DAAT ? DAAT : slab == AbyssMap.GEVURAH ? GEVURAH : BINAH;
+        return slab == AbyssMap.KETER ? KETER : slab == AbyssMap.CHOKMAH ? CHOKMAH : slab == AbyssMap.CHESED ? CHESED : slab == AbyssMap.DAAT ? DAAT : slab == AbyssMap.GEVURAH ? GEVURAH : slab == AbyssMap.TIFERET ? tiferet() : BINAH;
     }
 
     /** The slab the camera is in, or -1 if it isn't in the Abyss. */
@@ -83,7 +98,7 @@ public final class AbyssSight {
     public static void lightmap(LightmapRenderState state) {
         int slab = slab();
         if (slab < 0) return;
-        float s = sight();
+        float s = shown(slab, sight());
         state.ambientColor = new Vector3f(look(slab).light).mul(s);
         // Lightning shows the land to anyone, for as long as it lasts.
         float flash = ChesedSky.flash();
@@ -126,7 +141,7 @@ public final class AbyssSight {
         if (slab < 0) return;
         Look look = look(slab);
         float flash = ChesedSky.flash();
-        float w = white();
+        float w = white(), sight = shown(slab, AbyssSight.sight);
         event.setRed((look.r * sight + 0.09f * flash) * (1 - w) + WR * w);
         event.setGreen((look.g * sight + 0.13f * flash) * (1 - w) + WG * w);
         event.setBlue((look.b * sight + 0.2f * flash) * (1 - w) + WB * w);

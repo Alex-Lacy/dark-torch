@@ -12,13 +12,13 @@ import java.util.concurrent.ConcurrentHashMap;
  * Positions are virtual x and z (see {@link Slabs}) and the y inside a slab. One floor fills one slab.
  */
 public final class AbyssMap {
-    public static final int KETER = 0, CHOKMAH = 1, BINAH = 2, DAAT = 3, CHESED = 4, GEVURAH = 5;
+    public static final int KETER = 0, CHOKMAH = 1, BINAH = 2, DAAT = 3, CHESED = 4, GEVURAH = 5, TIFERET = 6;
     /** Floors built so far. */
-    public static final int FLOORS = 6;
+    public static final int FLOORS = 7;
     /** The surface of Binah's Great Sea, and the floor of it, which can't be broken. */
     public static final int SEA_Y = Slabs.landMinY(BINAH) + 64, SEABED_Y = Slabs.landMinY(BINAH);
 
-    public enum Kind { ISLET, POOL, REMNANT, SHARD_ISLET, ARRIVAL, DUST, STARFIELD, WHEEL, STACKS, CAMP, NIGHT, TARN, GRAVEYARD, WEEPING, BARROW, LOAM, RAIN, THUNDER, ICE, MEADOW, SCAR, SHRINE, HOSPICE, DOUBT, DOUBT_CAMP, DOUBT_WOOD, SCORCHED, CINDER, VENT, BLADES, SOUL, SLAG }
+    public enum Kind { ISLET, POOL, REMNANT, SHARD_ISLET, ARRIVAL, DUST, STARFIELD, WHEEL, STACKS, CAMP, NIGHT, TARN, GRAVEYARD, WEEPING, BARROW, LOAM, RAIN, THUNDER, ICE, MEADOW, SCAR, SHRINE, HOSPICE, DOUBT, DOUBT_CAMP, DOUBT_WOOD, SCORCHED, CINDER, VENT, BLADES, SOUL, SLAG, MARBLE, STATUES, GROVE }
 
     /** An island: its middle (at ground level), its rough radius, how thick it is under the middle, and a hash for its details. */
     public record Island(int slab, double x, double y, double z, double r, double thick, Kind kind, boolean scorched, long hash) {}
@@ -65,7 +65,7 @@ public final class AbyssMap {
     public record Wood(double x0, double d0, double z0, double r0, double x1, double d1, double z1, double r1, int tier) {}
 
     /** Blocks either side of a crossing where the trunks don't lean: all of the climbable bark, and a little over. */
-    private static final int STRAIGHT = Slabs.CORE_HALF + 40;
+    static final int STRAIGHT = Slabs.CORE_HALF + 40;
     public static final int TRUNK = 0, BOUGH = 1, SPIKE = 2;
 
     /** Within this of a star's middle everything burns; light reaches LIT; a flare burns all of FLARE. */
@@ -76,6 +76,8 @@ public final class AbyssMap {
     private final long seed;
     private final ConcurrentHashMap<Long, List<Star>> stars = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<Long, List<Wood>> trees = new ConcurrentHashMap<>();
+    /** Tiferet's Hearts, and the limbs that go into them. */
+    public final Hearts hearts = new Hearts(this);
 
     public AbyssMap(long seed) {
         this.seed = seed;
@@ -202,6 +204,10 @@ public final class AbyssMap {
             if (kind == Kind.BLADES) r = 27 + 14 * k;
             if (kind == Kind.SLAG) r = 34 + 8 * k;
             if (kind == Kind.CAMP) r = Math.max(r, 17);
+        } else if (slab == TIFERET) {
+            r = 12 + 27 * Math.pow(k, 1.3);
+            kind = pick < 0.13 ? Kind.STATUES : pick < 0.21 ? Kind.GROVE : pick < 0.216 ? Kind.CAMP : Kind.MARBLE;
+            if (kind != Kind.MARBLE) r = Math.max(r, 19);
         } else {
             r = 11 + 27 * Math.pow(k, 1.3);
             kind = pick < 0.1 ? Kind.STARFIELD : pick < 0.125 ? Kind.WHEEL : pick < 0.132 ? Kind.STACKS : pick < 0.136 ? Kind.CAMP : Kind.DUST;
@@ -226,6 +232,14 @@ public final class AbyssMap {
         }
         double thick = kind == Kind.STARFIELD ? 8 + 7 * unit(h, 6) : r * 2 * range(h, 6, 0.4, 0.8);
         if (y - thick < Slabs.landMinY(slab)) thick = Math.max(4, y - Slabs.landMinY(slab));
+        if (slab == TIFERET) {
+            // The Hearts stand clear of everything, and so do their roots.
+            Hearts.Heart h1 = hearts.at((long) Math.floor(x / Hearts.CELL), (long) Math.floor(z / Hearts.CELL));
+            double out = Math.hypot(h1.x() - x, h1.z() - z);
+            if (out < h1.r() + r + 46 && y > h1.y() - h1.r() - 60 && y - thick < h1.y() + h1.r() + 150 || out < r * 1.3 + 40 && y < h1.y()) return null;
+            // Nobody camps in sight of a Heart, living or dead.
+            if (kind == Kind.CAMP && h1.distance(x, y, z) < Hearts.COUNTRY + 60) kind = Kind.MARBLE;
+        }
         boolean scorched = false;
         if (slab == CHOKMAH) {
             for (Star s : stars(slab, x - 90, y - 90, z - 90, x + 90, y + 90, z + 90)) {
@@ -252,7 +266,7 @@ public final class AbyssMap {
             case STACKS -> 24;
             case GRAVEYARD -> 25;
             case BARROW -> 17;
-            case TARN, ICE, SHRINE, CINDER, VENT -> 9;
+            case TARN, ICE, SHRINE, CINDER, VENT, STATUES, GROVE -> 9;
             case SLAG -> 21;
             case HOSPICE -> 15;
             case DOUBT, DOUBT_CAMP, DOUBT_WOOD -> 6;
@@ -563,7 +577,15 @@ public final class AbyssMap {
                             || Math.max(w.d0, w.d1) + r < depth0 || Math.min(w.d0, w.d1) - r > depth1) continue;
                     out.add(w);
                 }
+        if (depth1 > Slabs.seamDepth(GEVURAH) + STRAIGHT) hearts.wood(out, x0, z0, x1, z1);
         return out;
+    }
+
+    /** The last length of a cell's trunk, just under Gevurah's veil, or null if the cell has none. */
+    Wood foot(long tx, long tz) {
+        Wood last = null;
+        for (Wood w : tree(tx, tz)) if (w.tier == TRUNK) last = w;
+        return last;
     }
 
     private List<Wood> tree(long tx, long tz) {
@@ -630,7 +652,7 @@ public final class AbyssMap {
         double girth = first ? 13 : range(h, 3, 10, 22);
         double keterTop = Slabs.depth(0, Slabs.LAND_MAX_Y), keterEnd = keterTop + Slabs.floorDepth(0);
         double top = keterTop + (first ? 90 : range(h, 4, 40, 800));
-        double chokmahTop = Slabs.depth(1, Slabs.LAND_MAX_Y), end = Slabs.depth(GEVURAH, Slabs.downAt(GEVURAH) - 60);
+        double chokmahTop = Slabs.depth(1, Slabs.LAND_MAX_Y), end = Slabs.seamDepth(GEVURAH) + STRAIGHT;
         // The trunk: smooth in Keter, long straight runs with sharp corners in Chokmah.
         double d = top, r = girth * 0.8;
         int step = 0;

@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "lit=false": {
+   "model": "darktorch:block/abyss/trial_lamp"
+  },
+  "lit=true": {
+   "model": "darktorch:block/abyss/trial_lamp_lit"
+  }
+ }
+}

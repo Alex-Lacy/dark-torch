@@ -697,6 +697,86 @@ for mob, base in (('war_husk', 'husk'), ('war_creeper', 'creeper'), ('wither_arc
     item(mob + '_spawn_egg', f'minecraft:item/{base}_spawn_egg')
     write(D / f'loot_table/entities/{mob}.json', {'type': 'minecraft:entity', 'random_sequence': f'{NS}entities/{mob}', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:loot_table', 'value': f'minecraft:entities/{base}'}]}]})
 
+# ---- Tiferet ----
+
+cube('gilt_marble', tool=pickaxe)
+family('gilt_marble', 'gilt_marble', pickaxe, False)
+FORTUNE = [{'type': 'minecraft:apply_bonus', 'enchantment': 'minecraft:fortune', 'formula': 'minecraft:ore_drops'}, {'type': 'minecraft:explosion_decay'}]
+flat('fools_gold', NS + 'item/abyss/fools_gold')
+names |= {'item.darktorch.fools_gold': "Fool's Gold", 'block.darktorch.gilt_marble_gold_ore': 'Gilt Marble Gold Ore'}
+for b, gives in (('gilt_marble_gold_ore', 'minecraft:raw_gold'), ('fools_gold_ore', NS + 'fools_gold')):
+    cube(b, tool=pickaxe, name='Gilt Marble Gold Ore')
+    drops(b, {'type': 'minecraft:alternatives', 'children': [{'type': 'minecraft:item', 'name': NS + b, 'condition': SILK}, {'type': 'minecraft:item', 'name': gives, 'modifier': FORTUNE}]}, False)
+tag('block/needs_iron_tool', NS + 'gilt_marble_gold_ore', NS + 'fools_gold_ore')
+cube('sun_moss')
+for b in ('bethel_stone', 'polished_bethel_stone', 'bethel_bricks', 'chiseled_bethel_stone', 'gilded_tiles'):
+    cube(b, tool=pickaxe)
+shaped('polished_bethel_stone', NS + 'polished_bethel_stone', 4, ['##', '##'], {'#': NS + 'bethel_stone'})
+shaped('bethel_bricks', NS + 'bethel_bricks', 4, ['##', '##'], {'#': NS + 'polished_bethel_stone'})
+shaped('gilded_tiles', NS + 'gilded_tiles', 8, ['###', '#G#', '###'], {'#': NS + 'bethel_bricks', 'G': 'minecraft:gold_ingot'})
+for to in ('polished_bethel_stone', 'bethel_bricks', 'chiseled_bethel_stone', 'bethel_pillar'):
+    cut('bethel_stone', to)
+family('polished_bethel_stone', 'polished_bethel_stone', pickaxe, False, sources=('bethel_stone',))
+family('bethel_brick', 'bethel_bricks', pickaxe, sources=('bethel_stone',))
+family('gilded_tile', 'gilded_tiles', pickaxe, False)
+column('bethel_pillar', 'bethel_pillar', 'bethel_pillar_top', tool=pickaxe)
+cube('amber_glass')
+drops('amber_glass', {'type': 'minecraft:item', 'name': NS + 'amber_glass', 'condition': SILK}, False)
+cube('gold_mosaic', tool=pickaxe)
+cube('street_lamp', glow='street_lamp_glow', tool=pickaxe)
+cube('dead_street_lamp', tool=pickaxe)
+column('heartwood_log', 'heartwood_log', 'heartwood_log_top', glow='heartwood_log_glow', tool=axe)
+column('stripped_heartwood_log', 'stripped_heartwood_log', 'stripped_heartwood_log_top', tool=axe)
+tag('block/logs', NS + 'stripped_heartwood_log')
+write(D / 'tags/item/heartwood_logs.json', {'values': [NS + 'heartwood_log', NS + 'stripped_heartwood_log']})
+wood('heartwood')
+cube('heartwood_leaves')
+model('heartwood_leaves', {'parent': MC + 'cube_all', 'render_type': 'minecraft:cutout', 'textures': {'all': TEX + 'heartwood_leaves'}})
+cube('heart_gold', glow='heart_gold', tool=axe)
+cube('dead_heart_gold', tool=axe)
+
+
+def unmade(b):
+    """A block that can't be had as an item."""
+    (A / f'items/{b}.json').unlink(missing_ok=True)
+
+
+column('sealed_heartwood', 'heartwood_log', 'heartwood_log_top', glow='heartwood_log_glow', drop=False)
+cube('temple_veil', drop=False)
+cube('crypt_door', drop=False)
+m = model('wrestling_light', {'parent': MC + 'cube_all', 'render_type': 'minecraft:translucent', 'textures': {'all': TEX + 'wrestling_light'}})
+state('wrestling_light', {'variants': {'': {'model': m}}})
+named('wrestling_light')
+off = cube('trial_lamp', drop=False)
+lit = model('trial_lamp_lit', {'parent': MC + 'block', 'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + 'trial_lamp_lit', 'all': TEX + 'trial_lamp_lit', 'glow': TEX + 'trial_lamp_lit_glow'}, 'elements': [box('#all'), box('#glow', True)]})
+state('trial_lamp', {'variants': {'lit=false': {'model': off}, 'lit=true': {'model': lit}}})
+
+
+def bowl(name, inside, glow):
+    def part(frm, to, faces, texture='#bowl', emit=False):
+        e = {'from': frm, 'to': to, 'faces': {f: {'uv': [frm[0], 16 - to[1], to[0], 16 - frm[1]] if f not in ('up', 'down') else [frm[0], frm[2], to[0], to[2]], 'texture': texture} for f in faces}}
+        if emit: e['light_emission'] = 15
+        return e
+    return model(name, {'parent': MC + 'block', 'textures': {'particle': TEX + 'brazen_bowl', 'bowl': TEX + 'brazen_bowl', 'in': TEX + inside}, 'elements': [
+        part([4, 0, 4], [12, 2, 12], FACES), part([6, 2, 6], [10, 7, 10], FACES), part([2, 7, 2], [14, 10, 14], FACES),
+        part([0, 10, 0], [16, 14, 2], FACES), part([0, 10, 14], [16, 14, 16], FACES), part([0, 10, 2], [2, 14, 14], FACES), part([14, 10, 2], [16, 14, 14], FACES),
+        part([2, 10, 2], [14, 12.5, 14], ['up'], '#in', glow)]})
+
+
+state('brazen_bowl', {'variants': {'lit=false': {'model': bowl('brazen_bowl', 'brazen_bowl_coals', False)}, 'lit=true': {'model': bowl('brazen_bowl_lit', 'brazen_bowl_fire', True)}}})
+named('brazen_bowl')
+for b in ('sealed_heartwood', 'temple_veil', 'crypt_door', 'trial_lamp'): unmade(b)
+names |= {'block.darktorch.temple_veil': 'Veil of the Temple', 'block.darktorch.trial_lamp': 'Lamp of the Door', 'biome.darktorch.tiferet': 'Tiferet, the Heart', 'relic.darktorch.floor.tiferet': 'Tiferet',
+          'advancement.darktorch.heart': 'The Heart', 'advancement.darktorch.heart.description': 'Reach the middle of the Tree, where there is still a light on',
+          'message.darktorch.tiferet.bowl': 'A bowl of cold coals. It wants a real flame.', 'message.darktorch.tiferet.bowl_dead': "The coals won't catch.", 'message.darktorch.tiferet.bowl_done': 'You have wrestled here already.',
+          'message.darktorch.tiferet.bowl_thief': "The bowl won't light for a thief.", 'message.darktorch.tiferet.begins': 'They will not let you go until it is finished.',
+          'message.darktorch.tiferet.won_1': 'They let you go, and bless you. Somewhere below, a lamp is lit. Two are dark.', 'message.darktorch.tiferet.won_2': 'They let you go, and bless you. A second lamp is lit. One is dark.',
+          'message.darktorch.tiferet.won_3': 'They let you go, and bless you. All three lamps are lit over the door.', 'message.darktorch.tiferet.door_0': 'Shut. Three lamps hang over it, all of them dark.', 'message.darktorch.tiferet.door_1': 'Shut. One of the three lamps is lit.',
+          'message.darktorch.tiferet.door_2': 'Shut. Two of the three lamps are lit.', 'message.darktorch.tiferet.door_dead': 'Shut, and cold. Nothing answers.', 'message.darktorch.tiferet.door_open': 'The door is open. It will not stay open long.',
+          'message.darktorch.tiferet.thief': 'Every statue in the city has turned its head. Thief.', 'message.darktorch.tiferet.court_chest': 'The angels are watching it. Wrestle them first.', 'entity.darktorch.malach': 'Malach'}
+for city in ('Bethel', 'Peniel', 'Mahanaim', 'Succoth', 'Shechem', 'Luz', 'Gilead', 'Mizpah', 'Beersheba', 'Haran'): names['city.darktorch.' + city.lower()] = city.upper()
+write(D / 'loot_table/entities/malach.json', {'type': 'minecraft:entity', 'pools': [], 'random_sequence': NS + 'entities/malach'})
+
 EPITAPHS = ['Gone down.', 'She said she would be back by supper.', 'Here lies the lamp-bearer. The lamp was not found.', 'He counted the stars and lost count.', 'Rest. It is allowed here.',
             'A mother. A daughter. A mother.', 'He asked what was at the bottom.', 'Two coins, paid.', 'Nobody knew his name, so we gave him this stone instead.', 'Loved. Late, but loved.',
             'She went ahead to look.', 'The rope was long enough. The knot was not.', 'He would not take the wings off.', 'Do not wake him. He walked a long way.', 'Remembered by the one who cut this.',
@@ -881,6 +961,18 @@ chest('gevurah_forge', pool((4, 6), loot('minecraft:iron_ingot', 6, 4, 12), loot
 chest('gevurah_camp', pool((2, 4), loot('minecraft:bread', 5, 2, 5), loot('minecraft:cooked_porkchop', 4, 1, 4), loot('minecraft:golden_carrot', 2, 1, 4)), pool(1, HEAL[0], loot('minecraft:golden_apple', 3)), pool((1, 3), loot('minecraft:arrow', 5, 6, 16), loot('minecraft:iron_ingot', 4, 2, 6), loot('minecraft:iron_chain', 3, 1, 4)),
       pool(1, {'type': 'minecraft:item', 'name': 'minecraft:potion', 'weight': 3, 'modifier': {'type': 'minecraft:set_potion', 'id': 'minecraft:fire_resistance'}}, FIRE, loot(NS + 'grey_owls_pinion', 2, 1, 2), {**NOTHING, 'weight': 4}))
 chest('gevurah_camp_barrel', pool((1, 3), loot(NS + 'emberwood_planks', 4, 4, 12), loot('minecraft:string', 3, 1, 4), loot('minecraft:coal', 3, 1, 6), loot('minecraft:iron_nugget', 3, 3, 12)))
+# Tiferet's: gold, light to carry, and books. A living city's houses have torches and lanterns in them.
+LIGHTS = [loot('minecraft:torch', 6, 4, 12), loot('minecraft:lantern', 4, 1, 3), loot('minecraft:candle', 3, 1, 4)]
+RICH = [loot('minecraft:gold_ingot', 6, 3, 9), loot('minecraft:gold_nugget', 4, 6, 20), loot('minecraft:golden_carrot', 3, 2, 6), loot('minecraft:diamond', 2, 1, 3), loot('minecraft:emerald', 2, 1, 4)]
+SUN = {**WET, 'modifier': {'type': 'minecraft:enchant_randomly', 'options': ['minecraft:' + e for e in ('smite', 'mending', 'protection', 'projectile_protection', 'unbreaking', 'power', 'feather_falling', 'looting')]}}
+chest('tiferet_house', pool((1, 3), *LIGHTS), pool((1, 3), loot('minecraft:bread', 4, 2, 5), loot('minecraft:paper', 3, 1, 5), loot('minecraft:honey_bottle', 2, 1, 2), loot('minecraft:gold_nugget', 4, 3, 12), loot('minecraft:gold_ingot', 3, 1, 3), loot(NS + 'fools_gold', 2, 1, 5)))
+chest('tiferet_dead', pool((3, 5), *RICH, loot('minecraft:bone', 4, 1, 5)), pool(1, SUN, loot('minecraft:golden_apple', 3), {**NOTHING, 'weight': 4}), pool((0, 1), *LIGHTS))
+chest('tiferet_treasury', pool((4, 6), *RICH, loot('minecraft:gold_block', 1)), pool(1, SUN), pool(1, loot('minecraft:golden_apple', 4, 1, 2), HEAL[0]))
+chest('tiferet_reliquary', pool((6, 9), *RICH, loot('minecraft:gold_block', 3, 1, 3)), pool(2, SUN), pool(1, loot('minecraft:enchanted_golden_apple', 1), loot('minecraft:golden_apple', 5, 2, 4)), pool(1, loot('minecraft:netherite_scrap', 3, 1, 3), {**NOTHING, 'weight': 2}))
+chest('tiferet_court', pool((3, 5), *RICH), pool(1, SUN), pool(1, *HEAL))
+chest('tiferet_scriptorium', pool((2, 4), loot('minecraft:book', 5, 2, 6), loot('minecraft:paper', 4, 3, 9), loot('minecraft:ink_sac', 2, 1, 4), loot('minecraft:map', 2)), pool(2, SUN), pool(1, loot(NS + 'page_of_raziel', 3), {**NOTHING, 'weight': 5}))
+chest('tiferet_camp', pool((2, 4), loot('minecraft:bread', 5, 2, 5), loot('minecraft:golden_carrot', 4, 1, 4), HEAL[0]), pool((1, 3), loot('minecraft:arrow', 5, 6, 16), *LIGHTS), pool(1, SUN, loot(NS + 'grey_owls_pinion', 2, 1, 2), {**NOTHING, 'weight': 5}))
+chest('tiferet_camp_barrel', pool((1, 3), loot(NS + 'heartwood_planks', 4, 4, 12), loot('minecraft:string', 3, 1, 4), loot('minecraft:gold_nugget', 3, 2, 8), loot('minecraft:glass_bottle', 2, 1, 2)))
 names |= {'itemGroup.darktorch.abyss': 'Dark Torch: the Abyss', 'biome.darktorch.keter': 'Keter, the Broken Crown', 'biome.darktorch.chokmah': 'Chokmah, the Scattered Stars', 'biome.darktorch.binah': 'Binah, the Black Sea', 'relic.darktorch.floor.binah': 'Binah',
           'advancement.darktorch.black_sea': 'The Black Sea', 'advancement.darktorch.black_sea.description': 'Fall through the second veil, to where the dead are',
           'message.darktorch.abyss.going_home': 'The ring is lifting you home.',
@@ -901,7 +993,7 @@ print(len(names), 'names,', len(pickaxe) + len(shovel) + len(axe), 'minable bloc
 # ---- Reaching each floor ----
 
 above = 'wheels_within_wheels'
-for floor, icon in (('broken_crown', 'halo_stone'), ('scattered_stars', 'starry_sagestone'), ('black_sea', 'headstone'), ('unknowing', 'veilbark'), ('drowned_mercy', 'chashmal_shard'), ('furnace', 'brimstone')):
+for floor, icon in (('broken_crown', 'halo_stone'), ('scattered_stars', 'starry_sagestone'), ('black_sea', 'headstone'), ('unknowing', 'veilbark'), ('drowned_mercy', 'chashmal_shard'), ('furnace', 'brimstone'), ('heart', 'heart_gold')):
     write(D / f'advancement/{floor}.json', {'parent': NS + above, 'display': {'icon': {'id': NS + icon}, 'title': {'translate': 'advancement.darktorch.' + floor},
           'description': {'translate': 'advancement.darktorch.' + floor + '.description'}, 'frame': 'task', 'show_toast': True, 'announce_to_chat': True, 'hidden': True},
           'criteria': {'reached': {'trigger': 'minecraft:impossible'}}})

@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "redstone",
+ "pattern": [
+  "/#/",
+  "/#/"
+ ],
+ "key": {
+  "#": "darktorch:heartwood_planks",
+  "/": "minecraft:stick"
+ },
+ "result": {
+  "id": "darktorch:heartwood_fence_gate",
+  "count": 1
+ }
+}

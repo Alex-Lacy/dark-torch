@@ -205,6 +205,45 @@ public final class AbyssBlocks {
     /** No lid and no key: a spike. Never broken, only paid. */
     public static final DeferredBlock<BloodChestBlock> BLOOD_CHEST = block("blood_chest", BloodChestBlock::new, p -> p.mapColor(MapColor.COLOR_RED).strength(-1f, 3600000f).noLootTable().noOcclusion().pushReaction(PushReaction.IMMOVEABLE).sound(SoundType.IRON));
 
+    // ---- Tiferet ----
+
+    public static final DeferredBlock<Block> GILT_MARBLE = stone("gilt_marble", MapColor.QUARTZ, 1.8f, SoundType.CALCITE);
+    static { family("gilt_marble", GILT_MARBLE, false); }
+    /** Two veins that look alike. Only one of them is worth having. */
+    public static final DeferredBlock<Block> GILT_MARBLE_GOLD_ORE = stone("gilt_marble_gold_ore", MapColor.GOLD, 3f, SoundType.CALCITE), FOOLS_GOLD_ORE = stone("fools_gold_ore", MapColor.GOLD, 3f, SoundType.CALCITE);
+    public static final DeferredItem<Item> FOOLS_GOLD = item("fools_gold", p -> p);
+    public static final DeferredBlock<Block> SUN_MOSS = block("sun_moss", Block::new, p -> p.mapColor(MapColor.TERRACOTTA_YELLOW).strength(0.4f).sound(SoundType.MOSS));
+    /** What the cities are built of, named for the stone Jacob slept on. */
+    public static final DeferredBlock<Block> BETHEL_STONE = stone("bethel_stone", MapColor.SAND, 1.8f, SoundType.STONE), POLISHED_BETHEL_STONE = stone("polished_bethel_stone", MapColor.SAND, 1.8f, SoundType.STONE),
+            BETHEL_BRICKS = stone("bethel_bricks", MapColor.SAND, 1.8f, SoundType.STONE), CHISELED_BETHEL_STONE = stone("chiseled_bethel_stone", MapColor.SAND, 1.8f, SoundType.STONE),
+            GILDED_TILES = stone("gilded_tiles", MapColor.TERRACOTTA_ORANGE, 1.6f, SoundType.COPPER);
+    static {
+        family("polished_bethel_stone", POLISHED_BETHEL_STONE, false);
+        family("bethel_brick", BETHEL_BRICKS, true);
+        family("gilded_tile", GILDED_TILES, false);
+    }
+    public static final DeferredBlock<RotatedPillarBlock> BETHEL_PILLAR = block("bethel_pillar", RotatedPillarBlock::new, p -> p.mapColor(MapColor.SAND).strength(1.8f, 7.2f).requiresCorrectToolForDrops().sound(SoundType.STONE));
+    public static final DeferredBlock<TransparentBlock> AMBER_GLASS = glass("amber_glass");
+    /** The city's own treasures. What a player sets down again isn't the city's any more. */
+    public static final DeferredBlock<CityBlock> GOLD_MOSAIC = block("gold_mosaic", CityBlock::new, p -> p.mapColor(MapColor.GOLD).strength(1.5f, 6f).requiresCorrectToolForDrops().sound(SoundType.DEEPSLATE_TILES)),
+            STREET_LAMP = block("street_lamp", CityBlock::new, p -> p.mapColor(MapColor.GOLD).strength(1.5f).lightLevel(s -> 15).sound(SoundType.LANTERN));
+    public static final DeferredBlock<Block> DEAD_STREET_LAMP = block("dead_street_lamp", Block::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(1.5f).sound(SoundType.LANTERN));
+    public static final DeferredBlock<RotatedPillarBlock> HEARTWOOD_LOG = log("heartwood_log", MapColor.COLOR_BROWN), STRIPPED_HEARTWOOD_LOG = log("stripped_heartwood_log", MapColor.GOLD);
+    public static final DeferredBlock<Block> HEARTWOOD_PLANKS = planks("heartwood", MapColor.GOLD);
+    public static final DeferredBlock<Block> HEARTWOOD_LEAVES = block("heartwood_leaves", Block::new, p -> p.mapColor(MapColor.GOLD).strength(0.2f).sound(SoundType.AZALEA_LEAVES).noOcclusion().isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q, near) -> false));
+    /** What runs in a living Heart, and what's left in a dead one. */
+    public static final DeferredBlock<Block> HEART_GOLD = block("heart_gold", Block::new, p -> p.mapColor(MapColor.GOLD).strength(2f).sound(SoundType.SHROOMLIGHT)), DEAD_HEART_GOLD = block("dead_heart_gold", Block::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(2f).sound(SoundType.SHROOMLIGHT));
+    /** The way down runs inside these, and nobody cuts a way in. */
+    public static final DeferredBlock<RotatedPillarBlock> SEALED_HEARTWOOD = bare("sealed_heartwood", RotatedPillarBlock::new, p -> p.mapColor(MapColor.COLOR_BROWN).strength(-1f, 3600000f).noLootTable().sound(SoundType.WOOD));
+    public static final DeferredBlock<Block> TEMPLE_VEIL = bare("temple_veil", Block::new, p -> p.mapColor(MapColor.SNOW).strength(-1f, 3600000f).noLootTable().sound(SoundType.WOOL)),
+            CRYPT_DOOR = bare("crypt_door", CryptDoorBlock::new, p -> p.mapColor(MapColor.GOLD).strength(-1f, 3600000f).noLootTable().sound(SoundType.COPPER));
+    public static final DeferredBlock<CryptDoorBlock.Lamp> TRIAL_LAMP = bare("trial_lamp", CryptDoorBlock.Lamp::new, p -> p.mapColor(MapColor.SAND).strength(-1f, 3600000f).noLootTable().lightLevel(s -> s.getValue(CryptDoorBlock.Lamp.LIT) ? 6 : 0).sound(SoundType.STONE));
+    /** Light it, and the angels of its court step down to wrestle with you. */
+    public static final DeferredBlock<BrazenBowlBlock> BRAZEN_BOWL = bare("brazen_bowl", BrazenBowlBlock::new, p -> p.mapColor(MapColor.TERRACOTTA_ORANGE).strength(-1f, 3600000f).noLootTable().noOcclusion().lightLevel(s -> s.getValue(BrazenBowlBlock.LIT) ? 15 : 0).sound(SoundType.COPPER));
+    /** "I will not let thee go": the wall round a court while its bowl burns. */
+    public static final DeferredBlock<TransparentBlock> WRESTLING_LIGHT = bare("wrestling_light", TransparentBlock::new, p -> p.mapColor(MapColor.NONE).strength(-1f, 3600000f).noLootTable().noOcclusion().lightLevel(s -> 7)
+            .isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q, near) -> false).sound(SoundType.AMETHYST));
+
     // ---- The veil, and camps ----
 
     /** Bark that can be climbed, where a trunk passes through a veil. Never mined, by anyone. */

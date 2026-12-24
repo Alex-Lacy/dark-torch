@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": "darktorch:gilded_tiles",
+ "result": {
+  "id": "darktorch:gilded_tile_slab",
+  "count": 2
+ }
+}

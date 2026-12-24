@@ -1,0 +1,23 @@
+{
+ "parent": "darktorch:furnace",
+ "display": {
+  "icon": {
+   "id": "darktorch:heart_gold"
+  },
+  "title": {
+   "translate": "advancement.darktorch.heart"
+  },
+  "description": {
+   "translate": "advancement.darktorch.heart.description"
+  },
+  "frame": "task",
+  "show_toast": true,
+  "announce_to_chat": true,
+  "hidden": true
+ },
+ "criteria": {
+  "reached": {
+   "trigger": "minecraft:impossible"
+  }
+ }
+}

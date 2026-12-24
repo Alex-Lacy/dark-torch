@@ -59,12 +59,16 @@ public final class Abyss {
         darktorch.abyss.mob.BinahMobs.register(modBus);
         darktorch.abyss.mob.ChesedMobs.register(modBus);
         darktorch.abyss.mob.GevurahMobs.register(modBus);
+        darktorch.abyss.mob.TiferetMobs.register(modBus);
         Gevurah.EFFECTS.register(modBus);
         ChesedStorms.EFFECTS.register(modBus);
         AbyssBlocks.register(modBus);
         modBus.addListener(AbyssNet::payloads);
         gameBus.addListener(AbyssNet::login);
         gameBus.addListener(AbyssRules::tick);
+        gameBus.addListener(Tiferet::tick);
+        gameBus.addListener(Tiferet::broken);
+        gameBus.addListener(Tiferet::opened);
         gameBus.addListener(Abyss::tick);
         gameBus.addListener(Abyss::commands);
         gameBus.addListener(GateBlock::use);

@@ -26,7 +26,7 @@ public final class Slabs {
     /** The highest land in every slab, clear of the veil above it. */
     public static final int LAND_MAX_Y = ARRIVE_Y - VEIL_HALF - 16;
     /** How deep the land is in each slab: one floor of the Abyss to a slab. Floors not designed yet share the last figure. */
-    private static final int[] FLOOR_DEPTH = {1200, 3000, 3000, 600, 3000, 3000};
+    private static final int[] FLOOR_DEPTH = {1200, 3000, 3000, 600, 3000, 3000, 3400, 3000};
 
     public static int floorDepth(int slab) {
         return FLOOR_DEPTH[Math.min(slab, FLOOR_DEPTH.length - 1)];

@@ -131,6 +131,47 @@ public final class AbyssGenerator extends ChunkGenerator {
             chunk.setBlockEntityNbt(tag);
         }
 
+        /** Has a block fit itself to its neighbours once they're all there. */
+        void join(long x, int y, long z) {
+            if (inside(x, z) && chunk instanceof net.minecraft.world.level.chunk.ProtoChunk) chunk.markPosForPostProcessing(new BlockPos((int) (x - vx) + x0, y, (int) (z - vz) + z0));
+        }
+
+        private void entity(CompoundTag tag) {
+            if (chunk instanceof net.minecraft.world.level.chunk.ProtoChunk proto) proto.addEntity(tag);
+        }
+
+        /** A statue of an angel, in the middle of a block. */
+        void statue(long x, int y, long z, float yaw, CityPlan.Arms arms, int wear, int court, boolean living) {
+            if (!inside(x, z)) return;
+            CompoundTag tag = new CompoundTag();
+            var at = new net.minecraft.world.phys.Vec3(x - vx + x0 + 0.5, y, z - vz + z0 + 0.5);
+            tag.putString("id", DarkTorchMod.MODID + ":malach");
+            tag.store("Pos", net.minecraft.world.phys.Vec3.CODEC, at);
+            tag.store("Home", net.minecraft.world.phys.Vec3.CODEC, at);
+            tag.putFloat("HomeYaw", net.minecraft.util.Mth.wrapDegrees(yaw));
+            tag.putInt("Arms", arms.ordinal());
+            tag.putInt("Wear", wear);
+            tag.putInt("Court", court);
+            tag.putBoolean("Living", living);
+            entity(tag);
+        }
+
+        /** Letters cut large over a gate, centred on a virtual position. */
+        void words(double x, double y, double z, float yaw, String key, boolean lit) {
+            long bx = (long) Math.floor(x), bz = (long) Math.floor(z);
+            if (!inside(bx, bz)) return;
+            CompoundTag tag = new CompoundTag();
+            tag.putString("id", "minecraft:text_display");
+            tag.store("Pos", net.minecraft.world.phys.Vec3.CODEC, new net.minecraft.world.phys.Vec3(x - vx + x0 + 0.5, y, z - vz + z0 + 0.5));
+            tag.store("Rotation", net.minecraft.world.phys.Vec2.CODEC, new net.minecraft.world.phys.Vec2(net.minecraft.util.Mth.wrapDegrees(yaw), 0));
+            tag.store("text", net.minecraft.network.chat.ComponentSerialization.CODEC, net.minecraft.network.chat.Component.translatable("city.darktorch." + key).withColor(lit ? 0xFFE08A : 0x5A4A36));
+            tag.store("transformation", com.mojang.math.Transformation.EXTENDED_CODEC, new com.mojang.math.Transformation(null, null, new org.joml.Vector3f(7, 7, 7), null));
+            tag.putInt("background", 0);
+            tag.putString("billboard", "fixed");
+            if (lit) tag.store("brightness", net.minecraft.util.Brightness.CODEC, net.minecraft.util.Brightness.FULL_BRIGHT);
+            entity(tag);
+        }
+
         void chest(long x, int y, long z, Direction facing, String table) {
             put(x, y, z, Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, facing), "minecraft:chest",
                     t -> {
@@ -145,12 +186,14 @@ public final class AbyssGenerator extends ChunkGenerator {
             List<Island> islands = map.islands(slab, vx, vz, vx + 15, vz + 15, Slabs.landMinY(slab) - 40, Slabs.LAND_MAX_Y + 40);
             if (slab == AbyssMap.BINAH) sea();
             if (slab == AbyssMap.DAAT) deep();
+            if (slab == AbyssMap.TIFERET) curtain();
             for (Island i : islands) land(i);
             for (Arc a : map.shards(slab, vx, vz, vx + 15, vz + 15, islands)) shard(a);
             for (AbyssMap.Wheel w : map.wheels(slab, vx, vz, vx + 15, vz + 15, islands)) wheel(w);
             for (AbyssMap.Wood w : map.wood(vx, vz, vx + 15, vz + 15, Slabs.depth(slab, Slabs.MAX_Y), Slabs.depth(slab, Math.max(Slabs.MIN_Y, Slabs.downAt(slab) - 40)))) wood(w);
             if (slab == AbyssMap.BINAH || slab == AbyssMap.DAAT) AbyssSites.landing(this, map.trunk(slab, slab == AbyssMap.BINAH ? AbyssMap.SEA_Y : Daat.ROCK_Y, vx + 8, vz + 8, 80));
             if (slab == AbyssMap.DAAT) feet();
+            if (slab == AbyssMap.TIFERET) for (Hearts.Heart h : map.hearts.touching(vx, vz, vx + 15, vz + 15)) CityBuilder.build(this, h);
             for (Island i : islands) AbyssSites.build(this, i);
             for (Island i : islands) growths(i);
             for (Island i : islands) lookout(i);
@@ -203,6 +246,16 @@ public final class AbyssGenerator extends ChunkGenerator {
                     if (across > 2.5 || along < back) continue;
                     int high = across < 1.5 ? 5 : 4;
                     for (int y = 1; y <= high; y++) put(x, Daat.DEEP_Y + y, z, along < back + 1 ? mist : air);
+                }
+        }
+
+        /** The floor of woven cloud under Tiferet: it swells and dips a little, and nothing gets through it. */
+        private void curtain() {
+            BlockState cloth = AbyssBlocks.TEMPLE_VEIL.get().defaultBlockState();
+            for (long x = vx; x < vx + 16; x++)
+                for (long z = vz; z < vz + 16; z++) {
+                    int swell = (int) (AbyssMap.noise(map.seed() + 95, x / 21.0, z / 21.0) * 5);
+                    for (int y = Hearts.VEIL_Y - 4; y <= Hearts.VEIL_Y - 2 + swell; y++) put(x, y, z, cloth);
                 }
         }
 
@@ -277,6 +330,7 @@ public final class AbyssGenerator extends ChunkGenerator {
                 });
             } else if (slab == AbyssMap.CHESED) chesed(i);
             else if (slab == AbyssMap.GEVURAH) gevurah(i);
+            else if (slab == AbyssMap.TIFERET) tiferet(i);
             else if (slab == AbyssMap.DAAT) {
                 BlockState stone = AbyssBlocks.DOUBT_STONE.get().defaultBlockState(), earth = AbyssBlocks.DOUBT_EARTH.get().defaultBlockState();
                 columns(i, (x, z, hi, lo, n) -> {
@@ -319,6 +373,25 @@ public final class AbyssGenerator extends ChunkGenerator {
                 }
                 // The underside drips: moss and stone hang from it, and the rain starts there.
                 if (weeps && hi - lo > 3 && hash(x, 0, z, 14) < 0.16) for (int k = 1, m = 1 + (int) (hash(x, 1, z, 14) * 4); k <= m; k++) put(x, lo - k, z, stone);
+            });
+        }
+
+        /** Tiferet's ground: white marble with gold in it, and a short gold moss wherever it can hold on. */
+        private void tiferet(Island i) {
+            BlockState marble = AbyssBlocks.GILT_MARBLE.get().defaultBlockState(), moss = AbyssBlocks.SUN_MOSS.get().defaultBlockState(), gold = AbyssBlocks.GILT_MARBLE_GOLD_ORE.get().defaultBlockState(), fools = AbyssBlocks.FOOLS_GOLD_ORE.get().defaultBlockState();
+            boolean grove = i.kind() == Kind.GROVE;
+            // Whole veins are one or the other, so a miner can learn which is which.
+            boolean liar = AbyssMap.unit(i.hash(), 51) < 0.35;
+            columns(i, (x, z, hi, lo, n) -> {
+                double green = AbyssMap.noise(i.hash() + 17, x / 8.0, z / 8.0);
+                for (int y = lo; y <= hi; y++) {
+                    BlockState s = y > hi - 1 && y > lo && green > (grove ? 0.2 : 0.47) ? moss : marble;
+                    if (s == marble) {
+                        double vein = AbyssMap.noise(i.hash() + 11, (x + y * 0.7) / 6.0, (z - y * 0.7) / 6.0), other = AbyssMap.noise(i.hash() + 12, (x - y * 0.5) / 5.0, (z + y * 0.8) / 5.0);
+                        if (Math.abs(vein - 0.5) < 0.05 && Math.abs(other - 0.5) < 0.14) s = liar ? fools : gold;
+                    }
+                    put(x, y, z, s);
+                }
             });
         }
 
@@ -560,6 +633,8 @@ public final class AbyssGenerator extends ChunkGenerator {
             if (skin && trunk && veilbark(slab, y)) return AbyssBlocks.VEILBARK.get().defaultBlockState();
             // Nobody cuts the Tree in Da'at, and all of it can be climbed.
             if (slab == AbyssMap.DAAT) return (skin ? AbyssBlocks.VEILBARK : AbyssBlocks.STRIPPED_EBONWOOD_LOG).get().defaultBlockState();
+            if ((Slabs.exactDepth(slab, y) - Slabs.seamDepth(AbyssMap.GEVURAH)) / 200 + 0.5 > hash(x, y, z, 5))
+                return (skin ? AbyssBlocks.HEARTWOOD_LOG : AbyssBlocks.STRIPPED_HEARTWOOD_LOG).get().defaultBlockState().setValue(RotatedPillarBlock.AXIS, axis);
             if ((Slabs.exactDepth(slab, y) - Slabs.seamDepth(AbyssMap.CHESED)) / 200 + 0.5 > hash(x, y, z, 5))
                 return (skin ? AbyssBlocks.EMBERWOOD_LOG : AbyssBlocks.STRIPPED_EMBERWOOD_LOG).get().defaultBlockState().setValue(RotatedPillarBlock.AXIS, axis);
             if ((Slabs.exactDepth(slab, y) - Slabs.seamDepth(AbyssMap.DAAT)) / 200 + 0.5 > hash(x, y, z, 5))
@@ -599,6 +674,8 @@ public final class AbyssGenerator extends ChunkGenerator {
                         put(x, y + 1, z, roll < 0.007 ? rock : low);
                         if (roll < 0.002) put(x, y + 2, z, low);
                     } else if (ground.is(Blocks.SOUL_SOIL) && roll < 0.035) put(x, y + 1, z, Blocks.SOUL_FIRE.defaultBlockState());
+                } else if (slab == AbyssMap.TIFERET && get(x, y + 1, z).isAir()) {
+                    if (ground.is(AbyssBlocks.SUN_MOSS.get()) && roll < 0.1) put(x, y + 1, z, (roll < 0.05 ? Blocks.SHORT_DRY_GRASS : roll < 0.075 ? Blocks.DANDELION : roll < 0.09 ? Blocks.OXEYE_DAISY : Blocks.TALL_DRY_GRASS).defaultBlockState());
                 } else if (get(x, y + 1, z).isAir()) {
                     // Asphodels run along a graveyard's brink: pale enough to see where the ground stops.
                     if (i.kind() == Kind.GRAVEYARD) {

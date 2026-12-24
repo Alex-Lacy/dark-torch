@@ -1,0 +1,152 @@
+package darktorch.abyss;
+
+import darktorch.DarkTorchMod;
+import darktorch.abyss.Hearts.Heart;
+import darktorch.abyss.mob.Malach;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import org.jspecify.annotations.Nullable;
+
+/** The rules of Tiferet: living and dead country, what counts as real light, and what counts as stealing. */
+public final class Tiferet {
+    private Tiferet() {}
+
+    /** Twenty minutes, in ticks. Leaving doesn't end it. */
+    public static final int THIEF_FOR = 24000;
+    private static final String THIEF = "darktorch_thief";
+    static final ResourceKey<LootTable> RELIQUARY = chest("tiferet_reliquary"), COURT = chest("tiferet_court");
+
+    private static ResourceKey<LootTable> chest(String id) {
+        return ResourceKey.create(Registries.LOOT_TABLE, DarkTorchMod.id("chests/" + id));
+    }
+
+    /** The Heart whose country a real position is in, or null. */
+    public static @Nullable Heart country(ServerLevel level, Vec3 at) {
+        if (level.dimension() != Abyss.LEVEL || Slabs.slabAt((long) Math.floor(at.x), (long) Math.floor(at.z)) != AbyssMap.TIFERET) return null;
+        Vec3 v = Slabs.virtual(at);
+        return AbyssLight.map(level).hearts.nearest(v.x, v.y, v.z, Hearts.COUNTRY);
+    }
+
+    /** The real position of a place in a Heart's city. */
+    static Vec3 real(Heart h, double u, double y, double v) {
+        double[] at = h.out(u, v);
+        return new Vec3(at[0] + Slabs.realX(AbyssMap.TIFERET, 0), y, at[1] + Slabs.realZ(AbyssMap.TIFERET, 0));
+    }
+
+    // ---- Real light ----
+
+    public static int light(ServerLevel level, BlockPos pos) {
+        return level.isLoaded(pos) ? level.getBrightness(LightLayer.BLOCK, pos) : 0;
+    }
+
+    private static boolean shines(ItemStack held) {
+        return held.getItem() instanceof BlockItem b && b.getBlock().defaultBlockState().getLightEmission() >= 7 || held.is(Items.LAVA_BUCKET) || held.is(Items.CAMPFIRE);
+    }
+
+    public static boolean carriesLight(Player p) {
+        return shines(p.getMainHandItem()) || shines(p.getOffhandItem()) || p.isOnFire();
+    }
+
+    // ---- Theft ----
+
+    /** Marks someone a thief in a Heart's country, and wakes whatever saw it. */
+    static void robbed(ServerLevel level, Player player, Heart h) {
+        if (player.isCreative() || player.isSpectator()) return;
+        var all = player.getPersistentData().getCompoundOrEmpty(THIEF);
+        String key = Long.toString(h.key());
+        boolean known = all.getLongOr(key, 0L) > level.getGameTime();
+        all.putLong(key, level.getGameTime() + THIEF_FOR);
+        player.getPersistentData().put(THIEF, all);
+        if (known) return;
+        player.sendOverlayMessage(Component.translatable("message.darktorch.tiferet.thief"));
+        level.playSound(null, player.blockPosition(), SoundEvents.BELL_BLOCK, SoundSource.HOSTILE, 4f, 0.5f);
+        for (Malach m : level.getEntitiesOfClass(Malach.class, player.getBoundingBox().inflate(32), Malach::living)) m.wake();
+    }
+
+    public static boolean isThief(Player player, Heart h) {
+        return player.getPersistentData().getCompoundOrEmpty(THIEF).getLongOr(Long.toString(h.key()), 0L) > player.level().getGameTime();
+    }
+
+    /** The nearest thief of a statue's own city, near enough for it to care. */
+    public static @Nullable Player thief(ServerLevel level, Malach m, double within) {
+        Player best = null;
+        double least = within * within;
+        Heart h = null;
+        for (ServerPlayer p : level.players()) {
+            double d = p.distanceToSqr(m);
+            if (d > least || !AbyssRules.canHurt(p)) continue;
+            if (h == null && (h = country(level, m.home())) == null) return null;
+            if (!isThief(p, h)) continue;
+            least = d;
+            best = p;
+        }
+        return best;
+    }
+
+    /** Whoever a statue in a trial should go for. */
+    public static @Nullable Player wrestler(ServerLevel level, Malach m) {
+        return Trials.wrestler(level, m);
+    }
+
+    static void broken(BreakBlockEvent event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || level.dimension() != Abyss.LEVEL) return;
+        Heart h = country(level, Vec3.atCenterOf(event.getPos()));
+        if (h == null) return;
+        ResourceKey<LootTable> loot = level.getBlockEntity(event.getPos()) instanceof RandomizableContainerBlockEntity c ? c.getLootTable() : null;
+        if (COURT.equals(loot) && !event.getPlayer().isCreative()) {
+            event.setCanceled(true);
+            return;
+        }
+        BlockState s = event.getState();
+        if (h.alive() && (s.getBlock() instanceof CityBlock && s.getValue(CityBlock.CITY) || RELIQUARY.equals(loot))) robbed(level, event.getPlayer(), h);
+    }
+
+    static void opened(PlayerInteractEvent.RightClickBlock event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || level.dimension() != Abyss.LEVEL || !(level.getBlockEntity(event.getPos()) instanceof RandomizableContainerBlockEntity c) || c.getLootTable() == null) return;
+        Heart h = country(level, Vec3.atCenterOf(event.getPos()));
+        if (h == null || !h.alive()) return;
+        if (RELIQUARY.equals(c.getLootTable())) robbed(level, event.getEntity(), h);
+        else if (COURT.equals(c.getLootTable()) && !event.getEntity().isCreative() && !Trials.won(level, event.getEntity(), h, event.getPos())) {
+            event.getEntity().sendOverlayMessage(Component.translatable("message.darktorch.tiferet.court_chest"));
+            event.setCanceled(true);
+        }
+    }
+
+    // ---- Every tick ----
+
+    static void tick(LevelTickEvent.Post event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || level.dimension() != Abyss.LEVEL) return;
+        Trials.tick(level);
+        for (ServerPlayer p : level.players()) {
+            if (p.isSpectator() || !p.isAlive() || AbyssRules.slab(p) != AbyssMap.TIFERET) continue;
+            if (level.getGameTime() % 20 == 0) {
+                var advancement = level.getServer().getAdvancements().get(DarkTorchMod.id("heart"));
+                if (advancement != null) p.getAdvancements().award(advancement, "reached");
+            }
+        }
+    }
+
+    static @Nullable Entity find(ServerLevel level, UUID id) {
+        return level.getEntity(id);
+    }
+}
