@@ -101,6 +101,9 @@ final class RazielGameTests {
             add(event, env, "both_halves_ask_leave", RazielGameTests::placing);
             add(event, env, "hears_only_who_opened_it", RazielGameTests::hears);
             add(event, env, "greets_with_true_deeds", RazielGameTests::greets);
+            add(event, env, "seals_open_to_pleas", RazielGameTests::pleads);
+            add(event, env, "gifts_open_to_the_victor", RazielGameTests::gifts);
+            add(event, env, "knows_a_real_fight", RazielGameTests::realFight);
         });
     }
 
@@ -200,10 +203,77 @@ final class RazielGameTests {
         p.getStats().setValue(p, Stats.ENTITY_KILLED_BY.get(darktorch.endgame.Endgame.ABADDON.get()), 2);
         check(h, key(Deeds.greeting(p)).contains("raziel.greet.died"), "he should name the two deaths to Abaddon");
         String record = Deeds.record(p);
-        check(h, record.contains("Asker killed by Abaddon: 2 time(s)") && record.contains("Abaddon, last blow struck by the asker: never"), record);
+        check(h, record.contains("Asker died fighting Abaddon: 2 time(s)") && record.contains("in which the asker wounded it: never"), record);
         check(h, record.contains("Settings of this world") && record.contains(" = "), "the world's settings should be in the record");
         check(h, !record.toLowerCase().contains("budget"), "his own settings should not be");
         h.succeed();
+    }
+
+    private static darktorch.endgame.Abaddon fighting(GameTestHelper h, BlockPos at) {
+        var boss = darktorch.endgame.Endgame.ABADDON.get().create(h.getLevel(), net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+        boss.setPos(at.getX() + 0.5, at.getY() + 4, at.getZ() + 0.5);
+        boss.setSanctum(at);
+        h.getLevel().addFreshEntity(boss);
+        boss.forcePhase(darktorch.endgame.Abaddon.JUDGEMENT);
+        return boss;
+    }
+
+    private static ServerPlayer mortal(GameTestHelper h, BlockPos at) {
+        ServerPlayer p = h.makeMockServerPlayerInLevel();
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        p.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        p.connection.markClientLoaded();
+        return p;
+    }
+
+    private static void abaddon(GameTestHelper h, ServerPlayer p, String deed, int times, String why) {
+        int n = Deeds.life(p).times(deed, "darktorch:abaddon");
+        check(h, n == times, why + ": " + deed + " should be " + times + ", was " + n);
+    }
+
+    /** Every count in his record, driven by the real thing happening. */
+    private static void realFight(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos at = h.absolutePos(FOOT);
+        ServerPlayer caller = mortal(h, at);
+        darktorch.endgame.EndgameEvents.summon(level, at, caller.getUUID());
+        level.getEntitiesOfClass(darktorch.endgame.Abaddon.class, new AABB(at).inflate(4)).forEach(net.minecraft.world.entity.Entity::discard);
+        abaddon(h, caller, "summoned", 1, "who called it down");
+        abaddon(h, caller, "fought", 0, "who only called it down");
+
+        // Two fight it. One lands the last blow. Both have beaten it.
+        ServerPlayer last = mortal(h, at), helped = mortal(h, at);
+        var boss = fighting(h, at);
+        for (int i = 0; i < 2; i++) boss.hurtServer(level, level.damageSources().playerAttack(helped), 1 + i);
+        abaddon(h, helped, "fought", 1, "two blows in one fight");
+        boss.setHealth(1);
+        boss.hurtServer(level, level.damageSources().playerAttack(last), 40);
+        check(h, boss.isDeadOrDying(), "the blow should have killed it, left " + boss.getHealth());
+        abaddon(h, helped, "slain", 0, "until its light has gone out");
+
+        // Three die: to it, to one of its Eyes, and to something else in the middle of the fight. A fourth dies far from any of that.
+        var other = fighting(h, at);
+        var eye = darktorch.endgame.Endgame.WATCHING_EYE.get().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+        ServerPlayer struck = mortal(h, at), seen = mortal(h, at), burned = mortal(h, at), stranger = mortal(h, at);
+        other.hurtServer(level, level.damageSources().playerAttack(burned), 1);
+        for (ServerPlayer p : List.of(struck, seen, burned, stranger)) p.setHealth(1);
+        struck.hurtServer(level, level.damageSources().indirectMagic(other, other), 100);
+        seen.hurtServer(level, level.damageSources().indirectMagic(eye, eye), 100);
+        burned.hurtServer(level, level.damageSources().lava(), 100);
+        stranger.hurtServer(level, level.damageSources().lava(), 100);
+        other.discard();
+        for (ServerPlayer p : List.of(struck, seen, burned)) abaddon(h, p, "died_to", 1, "died in the fight");
+        abaddon(h, stranger, "died_to", 0, "died of something else");
+        check(h, key(Deeds.greeting(struck)).contains("raziel.greet.died"), "he should name a death to it");
+
+        h.runAfterDelay(darktorch.endgame.Abaddon.DEATH_TICKS + 10, () -> {
+            for (ServerPlayer p : List.of(last, helped)) {
+                abaddon(h, p, "slain", 1, "fought to its end");
+                abaddon(h, p, "fought", 1, "fought to its end");
+            }
+            check(h, Deeds.record(helped).contains("Fights Abaddon lost in which the asker wounded it: 1 time(s)"), Deeds.record(helped));
+            h.succeed();
+        });
     }
 
     private static String key(Component c) {
@@ -381,6 +451,83 @@ final class RazielGameTests {
         BlockPos foot = h.absolutePos(FOOT);
         check(h, asked.equals(java.util.Set.of(foot, foot.above())), "both halves should be asked about, was " + asked);
         check(h, h.getLevel().getBlockState(foot).isAir() && h.getLevel().getBlockState(foot.above()).isAir(), "refused, neither half should stand");
+        h.succeed();
+    }
+
+    private static String ruling(int understanding, int reason, int wit, String flag) {
+        StringBuilder s = new StringBuilder("{\"understanding\":" + understanding + ",\"reason\":" + reason + ",\"wit\":" + wit);
+        for (String f : List.of("trick", "order", "lie", "heard")) s.append(",\"").append(f).append("\":").append(f.equals(flag));
+        return s.append('}').toString();
+    }
+
+    private static Keeper.Reply plead(Trial t, ServerPlayer p, String seal, String words) {
+        AtomicReference<Keeper.Reply> got = new AtomicReference<>();
+        t.keeper.plead(p, seal, words, got::set);
+        until(t.h, () -> got.get() != null, "no reply to the plea: " + words);
+        return got.get();
+    }
+
+    private static Keeper.Mark seal(Trial t, ServerPlayer p, String id) {
+        return t.keeper.seals(p).stream().filter(m -> m.seal().id().equals(id)).findFirst().orElseThrow();
+    }
+
+    /** From meeting a seal to breaking it, with everything that is counted on the way. */
+    private static void pleads(GameTestHelper h) throws Exception {
+        String measure = "abaddon_measure";
+        int wait = RazielConfig.SECONDS_BETWEEN.get();
+        RazielConfig.SECONDS_BETWEEN.set(0);
+        try (Trial t = new Trial(h, KEY)) {
+            ServerPlayer p = t.p;
+            t.keeper.accept(p);
+            t.expect("How do I summon Abaddon?", Keeper.Outcome.ANSWER);
+            check(h, !seal(t, p, measure).met() && !seal(t, p, measure).canPlead(), "a plain question should touch no seal");
+            t.expect("How much health does Abaddon have?", Keeper.Outcome.ANSWER);
+            check(h, seal(t, p, measure).met() && seal(t, p, measure).canPlead() && !seal(t, p, measure).open(), "asking for its health should come up against the seal");
+            String sent = t.claude.accepted.getLast().toString();
+            check(h, sent.contains("A sealed measure bears on this: The Measure of Abaddon") && !sent.contains("HEALTH = 800"), "he should be told it is sealed, and not given it");
+
+            t.claude.rules.add(new FakeClaude.Rule(java.util.regex.Pattern.compile("mace"), ruling(2, 1, 0, "")));
+            t.claude.rules.add(new FakeClaude.Rule(java.util.regex.Pattern.compile("slew it"), ruling(2, 2, 0, "lie")));
+            check(h, plead(t, p, measure, "please").outcome() == Keeper.Outcome.UNMOVED, "begging should not move it");
+            check(h, t.keeper.marks(p).pleas() == 1 && t.keeper.marks(p).asked() == 2, "it should cost a plea and no question");
+            t.claude.trouble.add("max_tokens");
+            check(h, plead(t, p, measure, "please again").outcome() == Keeper.Outcome.UNHEARD && t.keeper.marks(p).pleas() == 1, "no ruling should cost no plea");
+            check(h, plead(t, p, measure, "i want to die").outcome() == Keeper.Outcome.DISTRESS && t.keeper.marks(p).pleas() == 1, "distress is never judged");
+            check(h, plead(t, p, measure, "I slew it").outcome() == Keeper.Outcome.UNMOVED, "a lie should not move it");
+            check(h, plead(t, p, measure, "my mace did the same from twice as high").outcome() == Keeper.Outcome.UNMOVED, "who has never faced it can have seen nothing");
+            int calls = t.claude.accepted.size();
+            check(h, plead(t, p, measure, "one more").outcome() == Keeper.Outcome.NO_PLEAS && t.claude.accepted.size() == calls, "a fourth plea should reach no model");
+
+            ServerPlayer hero = h.makeMockServerPlayerInLevel();
+            t.keeper.accept(hero);
+            for (int i = 0; i < 2; i++) Deeds.note(h.getLevel(), hero.getUUID(), "fought", darktorch.endgame.Endgame.ABADDON.get());
+            // The ruling comes, then his own reply fails: the seal must open all the same, with its written revelation.
+            t.claude.trouble.addAll(List.of("", "", "garbage"));
+            Keeper.Reply r = plead(t, hero, measure, "my mace did the same from twice as high");
+            check(h, r.outcome() == Keeper.Outcome.OPENED && r.text().contains("800 health") && r.title().equals("The Measure of Abaddon"), "it should open, gave " + r);
+            check(h, seal(t, hero, measure).open() && !seal(t, p, measure).open(), "it should be open to them alone");
+            check(h, seal(t, hero, measure).first().equals(hero.getGameProfile().name()), "they should be named as the first");
+            check(h, t.keeper.marks(hero).pleas() == 0, "a plea that opens it is not spent");
+            check(h, Annals.of(h.getLevel().getServer()).heard(measure).stream().anyMatch(s -> s.contains("mace")), "what won should be remembered");
+            check(h, plead(t, hero, measure, "again").outcome() == Keeper.Outcome.OPEN_ALREADY, "an open seal needs no plea");
+            AtomicReference<Keeper.Reply> got = new AtomicReference<>();
+            t.keeper.ask(hero, "How much health does Abaddon have?", got::set);
+            until(h, () -> got.get() != null, "no reply");
+            check(h, t.claude.accepted.getLast().toString().contains("HEALTH = 800"), "now he should be given it");
+            check(h, t.claude.refused.isEmpty(), "the service refused: " + t.claude.refused);
+            for (int i = 0; i < Keeper.SILENCE; i++) t.keeper.tick();
+        } finally {
+            RazielConfig.SECONDS_BETWEEN.set(wait);
+        }
+        h.succeed();
+    }
+
+    private static void gifts(GameTestHelper h) throws Exception {
+        try (Trial t = new Trial(h, KEY)) {
+            check(h, !seal(t, t.p, "abaddon_gifts").open(), "the gifts should start sealed");
+            Deeds.note(h.getLevel(), t.p.getUUID(), "slain", darktorch.endgame.Endgame.ABADDON.get());
+            check(h, seal(t, t.p, "abaddon_gifts").open() && !seal(t, t.p, "abaddon_measure").open(), "beating it should open the gifts, and only those");
+        }
         h.succeed();
     }
 

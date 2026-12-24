@@ -9,9 +9,10 @@ public record Leaf(String title, String text) {
     /** As much of a page as is shown, in characters. It stops at the end of a paragraph. */
     private static final int LONGEST = 900;
 
-    /** The written page (wiki, recipe or the game's own text, never code) that best matches the words. */
-    public static Optional<Leaf> best(Book book, String asked) {
-        List<Book.Passage> found = book.search(asked, 1, p -> p.kind().equals("wiki") || p.kind().equals("card") && (p.path().startsWith("data/") || p.path().equals("game text")));
+    /** The written page (wiki, recipe or the game's own text, never code) that best matches the words, among those no shut entry covers any of. */
+    public static Optional<Leaf> best(Book book, String asked, Seals.Life who) {
+        var shut = book.seals().shutTo(who);
+        List<Book.Passage> found = book.search(asked, 1, p -> Reading.whole(p, shut) && (p.kind().equals("wiki") || p.kind().equals("card") && (p.path().startsWith("data/") || p.path().equals("game text"))));
         return found.isEmpty() ? Optional.empty() : Optional.of(of(found.getFirst()));
     }
 

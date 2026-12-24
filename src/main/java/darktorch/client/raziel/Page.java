@@ -27,7 +27,8 @@ final class Page {
     private static final Style GLYPHS = Style.EMPTY.withFont(new FontDescription.Resource(Identifier.withDefaultNamespace("alt")));
     private static final Pattern NUMBER = Pattern.compile("\\d+(?:[.,]\\d+)*");
 
-    enum Hand { HIS, YOURS, NOTE }
+    /** SEALED: a line that stays in glyphs until {@link #breaks}. */
+    enum Hand { HIS, YOURS, NOTE, SEALED }
 
     /** A stretch of one colour: words, or one number. */
     private record Run(int from, int to, int colour, int number) {}
@@ -43,11 +44,14 @@ final class Page {
     private long born;
     private int struck;
 
+    private boolean sealed;
+
     /** {@code gold}: the numbers in it that stand written in the Book. */
     Page(Font font, Hand hand, String text, List<String> gold, int width, long born) {
         this.hand = hand;
         this.text = text;
         this.born = born;
+        sealed = hand == Hand.SEALED;
         int base = hand == Hand.HIS ? HIS : hand == Hand.YOURS ? YOURS : NOTE;
         font.getSplitter().splitLines(text, width, Style.EMPTY, false, (style, from, to) -> lines.add(new Line(from, to)));
         int at = 0;
@@ -73,11 +77,21 @@ final class Page {
     }
 
     boolean settled(long now) {
-        return born == 0 || now - born > (numbers == 0 ? words() : strikes(numbers - 1));
+        return !sealed && (born == 0 || now - born > (numbers == 0 ? words() : strikes(numbers - 1)));
     }
 
     void settle() {
         born = 0;
+    }
+
+    /** Its seal has opened, and its glyphs turn into words at last. */
+    void breaks(long now) {
+        sealed = false;
+        born = now;
+    }
+
+    boolean sealed() {
+        return sealed;
     }
 
     /** How many gold numbers have been struck since this was last asked, for the sound. */
@@ -90,9 +104,10 @@ final class Page {
     }
 
     void draw(GuiGraphicsExtractor g, Font font, int x, int y, int top, int bottom, long now) {
-        int resolved = born == 0 || settled(now) ? text.length() : (int) (text.length() * Mth.clamp((now - born) / (double) Math.max(1, words()), 0, 1));
+        int resolved = sealed ? 0 : settled(now) ? text.length() : (int) (text.length() * Mth.clamp((now - born) / (double) Math.max(1, words()), 0, 1));
         for (Line line : lines) {
-            if (y > top - LINE && y < bottom) {
+            // Whole lines only: one cut through by the edge of the page looks like a fault.
+            if (y >= top && y + LINE <= bottom + 1) {
                 for (Run r : runs) {
                     int from = Math.max(r.from, line.from), to = Math.min(r.to, line.to);
                     if (from < to) draw(g, font, line, r, from, to, x, y, resolved, now);
@@ -119,7 +134,9 @@ final class Page {
         for (int i = done; i < to; i++) {
             if (Character.isWhitespace(text.charAt(i))) continue;
             // Any glyph will do: the alphabet is easy to read, so the true letters would give the words away.
-            char any = (char) ('a' + Math.floorMod((i * 31L + now / 90) * 2654435761L >> 8, 26));
+            // A sealed line only stirs, a glyph here and a glyph there. One that is turning into words races.
+            long turn = sealed ? (now + i * 7919L) / 4000 : now / 90;
+            char any = (char) ('a' + Math.floorMod((i * 31L + turn) * 2654435761L >> 8, 26));
             g.text(font, glyph(any), x + font.width(text.substring(line.from, i)), y, GLYPH, false);
         }
     }

@@ -1,5 +1,6 @@
 package darktorch.raziel;
 
+import darktorch.raziel.core.Plea;
 import java.util.List;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
@@ -31,6 +32,12 @@ public final class RazielConfig {
     static final ModConfigSpec.IntValue DEEP_A_DAY = BUILDER
             .comment("How many of those may go to the larger model.")
             .defineInRange("deepQuestionsPerDay", 3, 0, 1000);
+    static final ModConfigSpec.IntValue PLEAS_A_DAY = BUILDER
+            .comment("Failed pleas for a seal each player may make in a day, all seals together. The larger model judges them (about 2 cents each on Opus).")
+            .defineInRange("pleasPerDay", 3, 0, 1000);
+    static final ModConfigSpec.EnumValue<Plea.Newcomers> NEWCOMER_OPENS = BUILDER
+            .comment("Which seals a player who has never faced the thing can still argue open: SMALL ones only, ANY, or NEVER.")
+            .defineEnum("newcomerOpens", Plea.Newcomers.SMALL);
     static final ModConfigSpec.IntValue SECONDS_BETWEEN = BUILDER
             .comment("Seconds a player waits between questions.")
             .defineInRange("secondsBetweenQuestions", 10, 0, 3600);

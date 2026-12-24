@@ -4,13 +4,17 @@ var packRaziel = tasks.register('packRaziel', Exec) {
     dependsOn 'generateDarkAssets'
     var assets = layout.buildDirectory.dir('generated/dark-assets').get().asFile
     var outDir = layout.buildDirectory.dir('generated/raziel')
-    inputs.files('tools/pack_raziel.py')
+    // The version is only given for a release. Then every new Abyss thing has to be marked (oracle/free.json, or the list).
+    var release = System.getenv('MOD_VERSION_FULL') && !project.hasProperty('oracleAllowUnmarked')
+    inputs.property('release', release as boolean)
+    inputs.files('tools/pack_raziel.py', fileTree('oracle'))
     inputs.files(fileTree('src/main/java') { include '**/*.java' }, fileTree('src/main/resources') { include 'data/**/*.json', 'assets/*/lang/en_us.json' },
             fileTree('wiki/pages') { include '**/*.md' }).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir(new File(assets, 'data')).withPathSensitivity(PathSensitivity.RELATIVE)
     outputs.dir outDir
     outputs.cacheIf { true }
     commandLine 'python3', 'tools/pack_raziel.py', outDir.get().asFile.absolutePath, assets.absolutePath
+    if (release) args '--release'
 }
 sourceSets.main.resources.srcDir packRaziel
 

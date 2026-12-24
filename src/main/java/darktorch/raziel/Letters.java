@@ -35,14 +35,28 @@ public final class Letters {
         return said.stream().map(s -> new Said(s.question(), s.answer(), s.numbers())).toList();
     }
 
-    /** How things stand for this player: is he asleep, must they accept the notice, today's questions, seconds until the next. */
-    public record View(boolean asleep, boolean notice, int left, int ofDay, int waitSeconds) {
+    /** A seal as this player sees it. Its name and who first broke it are blank until they have met it. */
+    public record Seal(String id, String label, boolean great, boolean open, boolean canPlead, String first) {
+        static final StreamCodec<ByteBuf, Seal> CODEC = StreamCodec.composite(TEXT, Seal::id, TEXT, Seal::label, ByteBufCodecs.BOOL, Seal::great, ByteBufCodecs.BOOL, Seal::open,
+                ByteBufCodecs.BOOL, Seal::canPlead, TEXT, Seal::first, Seal::new);
+
+        static Seal of(Keeper.Mark m) {
+            return m.met() ? new Seal(m.seal().id(), m.seal().label(), m.seal().great(), m.open(), m.canPlead(), m.first()) : new Seal("", "", false, false, false, "");
+        }
+
+        public boolean met() {
+            return !id.isEmpty();
+        }
+    }
+
+    /** How things stand for this player: is he asleep, must they accept the notice, today's questions and pleas, seconds until the next, the seals. */
+    public record View(boolean asleep, boolean notice, int left, int pleas, int waitSeconds, List<Seal> seals) {
         static final StreamCodec<ByteBuf, View> CODEC = StreamCodec.composite(ByteBufCodecs.BOOL, View::asleep, ByteBufCodecs.BOOL, View::notice,
-                ByteBufCodecs.VAR_INT, View::left, ByteBufCodecs.VAR_INT, View::ofDay, ByteBufCodecs.VAR_INT, View::waitSeconds, View::new);
+                ByteBufCodecs.VAR_INT, View::left, ByteBufCodecs.VAR_INT, View::pleas, ByteBufCodecs.VAR_INT, View::waitSeconds, Seal.CODEC.apply(ByteBufCodecs.list()), View::seals, View::new);
 
         static View of(Keeper k, ServerPlayer p) {
-            int day = RazielConfig.QUESTIONS_A_DAY.get();
-            return new View(k.sleep(p) != Keeper.Sleep.AWAKE, k.owesNotice(p), Math.max(0, day - k.marks(p).asked()), day, k.waitSeconds(p));
+            return new View(k.sleep(p) != Keeper.Sleep.AWAKE, k.owesNotice(p), Math.max(0, RazielConfig.QUESTIONS_A_DAY.get() - k.marks(p).asked()),
+                    Math.max(0, RazielConfig.PLEAS_A_DAY.get() - k.marks(p).pleas()), k.waitSeconds(p), k.seals(p).stream().map(Seal::of).toList());
         }
     }
 
@@ -86,6 +100,17 @@ public final class Letters {
         }
     }
 
+    public record Plead(BlockPos book, String seal, String text) implements CustomPacketPayload {
+        public static final Type<Plead> TYPE = named("plead");
+        static final StreamCodec<RegistryFriendlyByteBuf, Plead> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, Plead::book, ByteBufCodecs.stringUtf8(64), Plead::seal,
+                ByteBufCodecs.stringUtf8(Keeper.LONGEST_QUESTION), Plead::text, Plead::new);
+
+        @Override
+        public Type<Plead> type() {
+            return TYPE;
+        }
+    }
+
     public record Accept(BlockPos book) implements CustomPacketPayload {
         public static final Type<Accept> TYPE = named("accept");
         static final StreamCodec<RegistryFriendlyByteBuf, Accept> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, Accept::book, Accept::new);
@@ -108,16 +133,22 @@ public final class Letters {
 
     static void register(RegisterPayloadHandlersEvent event) {
         // Optional, so a player without the Book in their version can still join (they just can't open it).
-        PayloadRegistrar r = event.registrar("raziel1").optional();
+        PayloadRegistrar r = event.registrar("raziel2").optional();
         r.playToClient(Open.TYPE, Open.CODEC);
         r.playToClient(Reply.TYPE, Reply.CODEC);
-        r.playToServer(Ask.TYPE, Ask.CODEC, (m, c) -> hearing(c, m.book, (k, p, b) -> k.ask(p, m.text, a -> {
-            // They may have died, or left and come back, while he was thinking.
-            ServerPlayer now = p.level().getServer().getPlayerList().getPlayer(p.getUUID());
-            if (now != null && now.connection.hasChannel(Reply.TYPE)) PacketDistributor.sendToPlayer(now, new Reply(a.outcome().name().toLowerCase(java.util.Locale.ROOT), a.title(), a.text(), a.numbers(), View.of(k, now)));
+        r.playToServer(Ask.TYPE, Ask.CODEC, (m, c) -> hearing(c, m.book, (k, p, b) -> k.ask(p, m.text, a -> reply(k, p, a))));
+        r.playToServer(Plead.TYPE, Plead.CODEC, (m, c) -> hearing(c, m.book, (k, p, b) -> k.plead(p, m.seal, m.text, a -> {
+            if (a.outcome() == Keeper.Outcome.OPENED) b.sealBreaks();
+            reply(k, p, a);
         })));
         r.playToServer(Accept.TYPE, Accept.CODEC, (m, c) -> hearing(c, m.book, (k, p, b) -> k.accept(p)));
         r.playToServer(Close.TYPE, Close.CODEC, (m, c) -> hearing(c, m.book, (k, p, b) -> b.leave(p)));
+    }
+
+    private static void reply(Keeper k, ServerPlayer p, Keeper.Reply a) {
+        // They may have died, or left and come back, while he was thinking.
+        ServerPlayer now = p.level().getServer().getPlayerList().getPlayer(p.getUUID());
+        if (now != null && now.connection.hasChannel(Reply.TYPE)) PacketDistributor.sendToPlayer(now, new Reply(a.outcome().name().toLowerCase(java.util.Locale.ROOT), a.title(), a.text(), a.numbers(), View.of(k, now)));
     }
 
     private interface Heard {

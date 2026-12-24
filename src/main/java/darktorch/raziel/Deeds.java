@@ -1,34 +1,93 @@
 package darktorch.raziel;
 
 import com.electronwill.nightconfig.core.UnmodifiableConfig;
+import darktorch.DarkTorchMod;
 import darktorch.ModConfigs;
 import darktorch.ModEntities;
+import darktorch.endgame.Abaddon;
 import darktorch.endgame.Endgame;
+import darktorch.endgame.WatchingEye;
+import darktorch.raziel.core.Seals;
 import java.util.List;
+import java.util.UUID;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 
 /**
- * What the game itself knows to be true of a player, from Minecraft's own statistics, so it can't be argued with: a line
- * to greet them with, and the record that goes with each question.
+ * What the game itself knows to be true of a player, so it can't be argued with: a line to greet them with, the record that
+ * goes with each question, and what the designer's list is judged by. Partly from Minecraft's own statistics, partly from
+ * the {@link Annals}, which the mod writes as things happen: Minecraft credits a kill only to whoever landed the last blow.
  */
-final class Deeds {
+public final class Deeds {
     private Deeds() {}
 
     private static final int TICKS_A_DAY = 24000;
 
-    /** Last blows struck by this player. Minecraft credits only the one who lands it. */
-    private static int slain(ServerPlayer p, EntityType<?> type) {
-        return p.getStats().getValue(Stats.ENTITY_KILLED.get(type));
+    /** Writes down what a player has done to, or suffered from, a creature: summoned, fought, died_to or slain. They needn't be online. */
+    public static void note(ServerLevel level, UUID player, String deed, EntityType<?> thing) {
+        Annals.of(level.getServer()).did(player, deed, id(thing));
     }
 
-    private static int slainBy(ServerPlayer p, EntityType<?> type) {
-        return p.getStats().getValue(Stats.ENTITY_KILLED_BY.get(type));
+    private static String id(EntityType<?> thing) {
+        return BuiltInRegistries.ENTITY_TYPE.getKey(thing).toString();
+    }
+
+    /** A death counts as Abaddon's if it or one of its Watching Eyes struck the blow, or if whatever else did came while they were fighting it. */
+    static void died(LivingDeathEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p)) return;
+        Entity killer = event.getSource().getEntity();
+        if (killer instanceof Abaddon || killer instanceof WatchingEye || !p.level().getEntities(Endgame.ABADDON.get(), a -> a.isAlive() && a.woundedBy(p.getUUID())).isEmpty())
+            note(p.level(), p.getUUID(), "died_to", Endgame.ABADDON.get());
+    }
+
+    /** Their life as the designer's list asks about it. Read on the server's thread. */
+    static Seals.Life life(ServerPlayer p) {
+        Annals annals = Annals.of(p.level().getServer());
+        return new Seals.Life() {
+            @Override
+            public int times(String deed, String thing) {
+                int noted = annals.times(p.getUUID(), deed, thing);
+                Identifier id = Identifier.parse(thing);
+                if (deed.equals("carries")) return p.getInventory().hasAnyMatching(i -> BuiltInRegistries.ITEM.getKey(i.getItem()).equals(id)) ? 1 : 0;
+                EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(id).orElse(null);
+                if (type == null) return noted;
+                // Worlds older than the annals have only the statistics, and the advancement for beating Abaddon.
+                boolean won = type == Endgame.ABADDON.get() && wonAgainstAbaddon(p);
+                return switch (deed) {
+                    case "slain" -> Math.max(noted, Math.max(p.getStats().getValue(Stats.ENTITY_KILLED.get(type)), won ? 1 : 0));
+                    case "died_to" -> Math.max(noted, p.getStats().getValue(Stats.ENTITY_KILLED_BY.get(type)));
+                    case "fought" -> Math.max(noted, won ? 1 : 0);
+                    default -> noted;
+                };
+            }
+
+            @Override
+            public boolean broke(String seal) {
+                return annals.broke(p.getUUID(), seal);
+            }
+        };
+    }
+
+    private static boolean wonAgainstAbaddon(ServerPlayer p) {
+        var won = p.level().getServer().getAdvancements().get(DarkTorchMod.id("wheels_within_wheels"));
+        return won != null && p.getAdvancements().getOrStartProgress(won).isDone();
+    }
+
+    private static int times(ServerPlayer p, String deed, EntityType<?> thing) {
+        return life(p).times(deed, id(thing));
+    }
+
+    private static int slain(ServerPlayer p, EntityType<?> type) {
+        return times(p, "slain", type);
     }
 
     private static int days(ServerPlayer p) {
@@ -45,7 +104,7 @@ final class Deeds {
 
     /** He speaks first: their name, and the most telling true thing they have done. Written lines, so it costs nothing and works while he sleeps. */
     static Component greeting(ServerPlayer p) {
-        int fell = slain(p, Endgame.ABADDON.get()), died = slainBy(p, Endgame.ABADDON.get());
+        int fell = slain(p, Endgame.ABADDON.get()), died = times(p, "died_to", Endgame.ABADDON.get());
         int eyes = slain(p, Endgame.WATCHING_EYE.get());
         int dark = slain(p, ModEntities.DARK_CREEPER.get()) + slain(p, ModEntities.ABYSSAL_CREEPER.get());
         int deaths = p.getStats().getValue(Stats.CUSTOM.get(Stats.DEATHS)), days = days(p);
@@ -65,15 +124,17 @@ final class Deeds {
         ServerLevel level = p.level();
         StringBuilder s = new StringBuilder();
         s.append("The asker's name is \"").append(p.getGameProfile().name().replaceAll("[^A-Za-z0-9_ .-]", "")).append("\".\n");
-        count(s, "Abaddon, last blow struck by the asker", slain(p, Endgame.ABADDON.get()));
-        count(s, "Asker killed by Abaddon", slainBy(p, Endgame.ABADDON.get()));
+        count(s, "Called Abaddon down", times(p, "summoned", Endgame.ABADDON.get()));
+        count(s, "Fights in which the asker wounded Abaddon", times(p, "fought", Endgame.ABADDON.get()));
+        count(s, "Fights Abaddon lost in which the asker wounded it", slain(p, Endgame.ABADDON.get()));
+        count(s, "Asker died fighting Abaddon", times(p, "died_to", Endgame.ABADDON.get()));
         count(s, "Watching Eyes slain by the asker", slain(p, Endgame.WATCHING_EYE.get()));
-        count(s, "Asker killed by Watching Eyes", slainBy(p, Endgame.WATCHING_EYE.get()));
+        count(s, "Asker killed by Watching Eyes", times(p, "died_to", Endgame.WATCHING_EYE.get()));
         count(s, "Dark creepers slain by the asker", slain(p, ModEntities.DARK_CREEPER.get()));
         count(s, "Abyssal creepers slain by the asker", slain(p, ModEntities.ABYSSAL_CREEPER.get()));
         count(s, "Asker's deaths of every kind", p.getStats().getValue(Stats.CUSTOM.get(Stats.DEATHS)));
         s.append("Days of this world the asker has lived through: ").append(days(p)).append('\n');
-        s.append("(Only the last blow is recorded, so someone who fought beside others may have won without it showing here. Say so before you doubt them.)\n");
+        s.append("(Of Abaddon, fights from before this record was kept may be missing. Of every other creature only the last blow is recorded, so someone who fought beside others may have won without it showing here.)\n");
         s.append("Now: ").append(level.isThundering() ? "a thunderstorm" : level.isRaining() ? "rain" : "clear skies").append(level.isDarkOutside() ? ", night" : ", day")
                 .append(", ").append(level.getServer().getPlayerCount()).append(" player(s) in the world, difficulty ").append(level.getDifficulty().getSerializedName()).append(".\n");
         s.append("Settings of this world, true now:\n");
