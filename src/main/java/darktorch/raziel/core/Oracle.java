@@ -125,7 +125,22 @@ public final class Oracle {
     private Answer answer(Question q, boolean deep, BiConsumer<String, Claude.Usage> bill, long deadline) throws Claude.Failure, InterruptedException {
         Reading reading = new Reading(book, q.life());
         String found = "PASSAGES that match the asker's words (consult the Book again if these don't answer it)\n" + reading.search(q.text());
-        return converse(q, reading, found + "\n\n" + reading.notes(), deep, ROUNDS, bill, deadline);
+        return converse(q, reading, found + "\n\n" + reading.notes() + "\n\n" + manner(q), deep, ROUNDS, bill, deadline);
+    }
+
+    /** What his one remark of his own may be. Left to choose, he makes the same one every time. */
+    private static final List<String> MANNERS = List.of(
+            "a glimpse of when this thing was first made or decreed, as one who was there",
+            "quiet amusement at how mortals usually go about this",
+            "a piece of kind, practical advice, given as to someone young",
+            "honest pleasure that they thought to ask this",
+            "a small confession of what you yourself think of this thing",
+            "nothing at all this time: only the answer, warmly put");
+
+    /** The same question in the same sitting gets the same kind of remark, and the next question another. */
+    private static String manner(Question q) {
+        return "Tell it as yourself, from memory, in two to four short sentences. If you add a phrase of your own, let it be "
+                + MANNERS.get(Math.floorMod(q.text().hashCode() + q.before().size(), MANNERS.size())) + ". If they are in trouble in their own life, forget this and speak plainly.";
     }
 
     // ---- Pleading ----
