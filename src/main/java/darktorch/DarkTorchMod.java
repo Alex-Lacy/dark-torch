@@ -35,6 +35,7 @@ public class DarkTorchMod {
         DarkFluids.register(modBus);
         darktorch.endgame.Endgame.register(modBus, NeoForge.EVENT_BUS);
         darktorch.armor.DarkArmor.register(modBus, NeoForge.EVENT_BUS);
+        darktorch.companion.Companion.register(modBus, NeoForge.EVENT_BUS);
         darktorch.entity.MobEvents.register(NeoForge.EVENT_BUS);
         modBus.addListener(this::commonSetup);
         modBus.addListener(ModConfigEvent.Loading.class, ModConfigs::onConfig);
@@ -46,6 +47,8 @@ public class DarkTorchMod {
         darktorch.abyss.Abyss.register(modBus, NeoForge.EVENT_BUS);
         darktorch.relic.Relics.register(modBus, NeoForge.EVENT_BUS);
         darktorch.gametest.DarkTorchGameTests.register(modBus);
+        darktorch.raziel.Raziel.register(modBus, container);
+        darktorch.claude.ClaudeCommand.register(container); // after everything that uses Claude
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {

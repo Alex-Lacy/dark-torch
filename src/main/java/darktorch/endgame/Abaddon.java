@@ -89,6 +89,10 @@ public class Abaddon extends Monster {
      * then adds only what it has over it, so a hit is still about 5 in all but Fire Resistance stops only half.
      */
     public static final float EMBER_MAGIC = 2.5f;
+    /**
+     * What each attack does to a player before their own protections. All of these are magic, which passes straight
+     * through armour: only Protection enchantments and the Resistance effect lessen them.
+     */
     public static final float GAZE_DAMAGE = 8f, WAVE_DAMAGE = 9f, SUNFALL_DAMAGE = 12f, PULL_DAMAGE = 4f, IMPACT_DAMAGE = 10f, RIM_DAMAGE = 3f;
     /** Every attack hits harder as the fight goes on: by phase (Wheels, Eclipse, Judgement), and more again enraged. */
     public static final float[] PHASE_FURY = {1.0f, 1.0f, 1.35f, 1.7f};
@@ -303,8 +307,14 @@ public class Abaddon extends Monster {
      */
     public void noteDamager(UUID player) {
         if (!damagers.add(player)) return;
+        if (level() instanceof ServerLevel level) darktorch.raziel.Deeds.note(level, player, "fought", getType());
         int now = Mth.clamp(damagers.size(), 1, MAX_FIGHTERS);
         if (now > fighters && phase() != AWAKENING) fighters = now;
+    }
+
+    /** Whether this player has hurt it in this fight. */
+    public boolean woundedBy(UUID player) {
+        return damagers.contains(player);
     }
 
     /** Phase gates: no single blow carries it past a phase it hasn't yet entered. */
@@ -1097,6 +1107,7 @@ public class Abaddon extends Monster {
     private void reward(ServerLevel level, Vec3 c) {
         AbaddonGifts.schedule(level, sanctum, rewardDrops(getRandom(), damagers.size()));
         ExperienceOrb.award(level, c, XP);
+        for (UUID id : damagers) darktorch.raziel.Deeds.note(level, id, "slain", getType());
         var advancement = level.getServer().getAdvancements().get(DarkTorchMod.id("wheels_within_wheels"));
         if (advancement == null) return;
         for (UUID id : damagers) {
