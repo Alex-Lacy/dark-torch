@@ -626,8 +626,11 @@ final class CompanionMindGameTests {
         ServerPlayer p = player(h);
         Eleventh pet = out(h, p);
         int[] writes = {0};
+        // From when it begins to work it out: how soon it gets round to that is another matter.
+        long[] began = {0};
         StandIn claude = new StandIn(h, body -> {
             if (!writer(body)) return writes[0] == 0 ? thought("learn", "", "", "fetch logs of just one kind of tree", "") : thought("carry_on", "", "", "", "");
+            if (writes[0] == 0) began[0] = System.nanoTime();
             writes[0]++;
             try {
                 Thread.sleep(20000);
@@ -638,16 +641,25 @@ final class CompanionMindGameTests {
         });
         Claude.ENABLED.set(true);
         Study.seconds = 10;
-        long began = System.nanoTime();
         say(pet, p, "I need logs, but only ever the one kind, you know?");
-        claude.when(h, 1500, () -> writes[0] > 0, () -> claude.when(h, 6000, () -> pet.mind().study == null, () -> {
+        claude.when(h, 1500, () -> writes[0] > 0, () -> claude.when(h, 6000, () -> pet.mind().study == null || slowly(), () -> {
             Study.seconds = Study.SECONDS;
-            check(h, writes[0] == 1 && pet.mind().study == null && System.nanoTime() - began < 14e9, "it should have given up in time");
+            check(h, writes[0] == 1 && pet.mind().study == null && System.nanoTime() - began[0] < 14e9, "it should have given up in time");
             check(h, pet.mind().skill("bring_logs") == null && pet.mind().stumped.size() == 1, "and be stumped, or it would only ask again");
             check(h, Claude.spent() > 0.001, "and count the most it may have cost, since nobody can tell: " + Claude.spent());
             claude.stop();
             done(h, p);
         }));
+    }
+
+    /** Ticks here go by as fast as they can, and six thousand may well be over before ten real seconds are. False, always. */
+    private static boolean slowly() {
+        try {
+            Thread.sleep(3);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        return false;
     }
 
     private static String written(String code) {

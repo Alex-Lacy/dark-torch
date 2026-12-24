@@ -165,6 +165,7 @@ final class CompanionGameTests {
         p.setItemInHand(InteractionHand.OFF_HAND, relic);
         Eleventh pet = CompanionEvents.callOut(p, id, p.getEyePosition().add(0, 0, 1), false);
         pet.settle();
+        pet.findsToDo = false;
         // Never the same "no" twice, so after this it won't say no.
         pet.mind().refusedLast = true;
         // Every owner here has agreed to that, but for the one that is asked.

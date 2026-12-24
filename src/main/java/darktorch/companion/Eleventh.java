@@ -93,6 +93,8 @@ public final class Eleventh extends Mob implements OwnableEntity {
 
     private Doing doing = Doing.ABOUT;
     private int ticks, bubbleTicks, moodTicks, idleIn = 200, quietFor;
+    /** Off only in tests, where the trees and crops round about belong to somebody else's test. */
+    boolean findsToDo = true;
     private Mood passing = Mood.CALM;
     private @Nullable Vec3 going, looking;
     private double speed = 0.3;
@@ -2934,7 +2936,7 @@ public final class Eleventh extends Mob implements OwnableEntity {
             look(Skill.LIGHT, BlockState::canBeReplaced, Items.TORCH, false, 8);
             return;
         }
-        if (search != null || errands.behind() || --idleIn > 0) return;
+        if (search != null || errands.behind() || !findsToDo || --idleIn > 0) return;
         idleIn = 200 + random.nextInt(500);
         idle(level, p);
     }
