@@ -7,5 +7,48 @@
         "volume": 0.5
       }
     ]
+  },
+  "music.hold": {
+    "sounds": []
+  },
+  "music.abyss.chokmah": {
+    "sounds": [
+      {
+        "name": "minecraft:music.end",
+        "type": "event"
+      }
+    ]
+  },
+  "music.abyss.binah": {
+    "sounds": [
+      {
+        "name": "minecraft:music.under_water",
+        "type": "event"
+      }
+    ]
+  },
+  "music.abyss.chesed": {
+    "sounds": [
+      {
+        "name": "minecraft:music.game",
+        "type": "event"
+      }
+    ]
+  },
+  "music.abyss.gevurah": {
+    "sounds": [
+      {
+        "name": "minecraft:music.nether.basalt_deltas",
+        "type": "event"
+      }
+    ]
+  },
+  "music.boss.grave_warden": {
+    "sounds": [
+      {
+        "name": "minecraft:music.dragon",
+        "type": "event"
+      }
+    ]
   }
 }

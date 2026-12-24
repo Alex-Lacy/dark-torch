@@ -321,12 +321,16 @@ public class GraveWarden extends Monster {
     /** When the rear's hooves land: 1.25 seconds in. */
     private static final int REAR_STAMP = 25;
 
+    /** Whether the fight is under way: its first attack has landed or missed, or someone has struck it. Its music waits for this. */
+    private boolean engaged;
+
     // ---------------------------------------------------------------- damage
 
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             if (unseen() || action() == FADE) return false;
+            if (source.getEntity() instanceof Player) engaged = true;
             if (source.is(DamageTypeTags.IS_FIRE) || source.is(DamageTypeTags.IS_DROWNING) || source.is(DamageTypeTags.IS_FALL)
                     || source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.CRAMMING)) return false;
             Entity attacker = source.getEntity();
@@ -569,6 +573,7 @@ public class GraveWarden extends Monster {
         }
         if (actionTicks < REAR_TICKS) return;
         begin((rail.size() - 1) / CHARGE_SPEED >= CHARGE_SWEEP_TICKS ? CHARGE_REAP : CHARGE);
+        engaged = true;
         sound(level, WardenSounds.AMBIENT.get(), 3f, 0.5f);
     }
 
@@ -656,6 +661,7 @@ public class GraveWarden extends Monster {
         }
         if (actionTicks == (foot ? REAP_FOOT_CUT : REAP_CUT)) {
             sound(level, WardenSounds.SWEEP.get(), 3f, 0.5f);
+            engaged = true;
             Vec3 along = forward();
             for (LivingEntity e : victims(level, getBoundingBox().inflate(REAP_REACH, 0.5, REAP_REACH))) {
                 Vec3 to = flat(e.position().subtract(position()));
@@ -761,6 +767,7 @@ public class GraveWarden extends Monster {
             level.addFreshEntity(scythe);
             entityData.set(DATA_ARMED, false);
             sound(level, WardenSounds.THROW.get(), 3f, 0.5f);
+            engaged = true;
             return;
         }
         // It stands empty-handed until the scythe comes back.
@@ -835,6 +842,9 @@ public class GraveWarden extends Monster {
         // Level first: someone who left for another dimension is no longer among this one's players.
         for (ServerPlayer p : List.copyOf(bar.getPlayers())) if (p.level() != level || !near.contains(p.position())) bar.removePlayer(p);
         for (ServerPlayer p : level.players()) if (near.contains(p.position())) bar.addPlayer(p);
+        // Its music, for whoever is in the fight (darktorch.music): refreshed every half second while it lasts.
+        if (!unseen() && action() != FADE && isAlive())
+            for (ServerPlayer p : bar.getPlayers()) if (p.isAlive()) darktorch.music.MusicNet.fight(p, "grave_warden", getId(), engaged, mounted() ? 1 : 2);
     }
 
     /** Whether this player is being shown its bar. */
@@ -854,6 +864,7 @@ public class GraveWarden extends Monster {
         super.die(source);
         rail = null;
         bar.setProgress(0);
+        for (ServerPlayer p : bar.getPlayers()) darktorch.music.MusicNet.over(p, getId());
         if (level() instanceof ServerLevel level) {
             layToRest(level);
             sound(level, WardenSounds.TOLL.get(), 5f, 0.4f);
