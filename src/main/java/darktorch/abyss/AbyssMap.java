@@ -12,10 +12,25 @@ import java.util.concurrent.ConcurrentHashMap;
  * Positions are virtual x and z (see {@link Slabs}) and the y inside a slab. One floor fills one slab.
  */
 public final class AbyssMap {
-    public static final int KETER = 0, CHOKMAH = 1, BINAH = 2, DAAT = 3, CHESED = 4, GEVURAH = 5, TIFERET = 6, NETZACH = 7;
+    public static final int KETER = 0, CHOKMAH = 1, BINAH = 2, DAAT = 3, CHESED = 4, GEVURAH = 5, TIFERET = 6, NETZACH = 7, HOD = 8, YESOD = 9;
     /** Floors built so far. */
-    public static final int FLOORS = 8;
-    private static final String[] FLOOR_KEYS = {"keter", "chokmah", "binah", "daat", "chesed", "gevurah", "tiferet", "netzach"};
+    public static final int FLOORS = 10;
+
+    /** Hod keeps its place in the count, but there's nothing in it yet: going down out of Netzach brings you to Yesod. */
+    public static boolean built(int slab) {
+        return slab >= 0 && slab < FLOORS && slab != HOD;
+    }
+
+    /** The next built floor down from one, or up. The last floor's next is {@link #FLOORS}. */
+    public static int below(int slab) {
+        return slab + 1 == HOD ? YESOD : slab + 1;
+    }
+
+    public static int above(int slab) {
+        return slab - 1 == HOD ? NETZACH : slab - 1;
+    }
+
+    private static final String[] FLOOR_KEYS = {"keter", "chokmah", "binah", "daat", "chesed", "gevurah", "tiferet", "netzach", "hod", "yesod"};
 
     /** The floor's name key, as in "relic.darktorch.floor.<key>". */
     public static String floorKey(int slab) {
@@ -24,7 +39,7 @@ public final class AbyssMap {
     /** The surface of Binah's Great Sea, and the floor of it, which can't be broken. */
     public static final int SEA_Y = Slabs.landMinY(BINAH) + 64, SEABED_Y = Slabs.landMinY(BINAH);
 
-    public enum Kind { ISLET, POOL, REMNANT, SHARD_ISLET, ARRIVAL, DUST, STARFIELD, WHEEL, STACKS, CAMP, NIGHT, TARN, GRAVEYARD, WEEPING, BARROW, LOAM, RAIN, THUNDER, ICE, MEADOW, SCAR, SHRINE, HOSPICE, DOUBT, DOUBT_CAMP, DOUBT_WOOD, SCORCHED, CINDER, VENT, BLADES, SOUL, SLAG, MARBLE, STATUES, GROVE, GARDEN, HEDGES, FOUNTAIN, GLASSHOUSE, MONSTER, FALLEN, ROOST, TOWER, SERPENT, ROOTFALL }
+    public enum Kind { ISLET, POOL, REMNANT, SHARD_ISLET, ARRIVAL, DUST, STARFIELD, WHEEL, STACKS, CAMP, NIGHT, TARN, GRAVEYARD, WEEPING, BARROW, LOAM, RAIN, THUNDER, ICE, MEADOW, SCAR, SHRINE, HOSPICE, DOUBT, DOUBT_CAMP, DOUBT_WOOD, SCORCHED, CINDER, VENT, BLADES, SOUL, SLAG, MARBLE, STATUES, GROVE, GARDEN, HEDGES, FOUNTAIN, GLASSHOUSE, MONSTER, FALLEN, ROOST, TOWER, SERPENT, ROOTFALL, MOONROCK, GRANARIES, STEPWELL, DREAMING, IVORY, OBSERVATORY, MILLS, MOUNT, TERRACE }
 
     /** An island: its middle (at ground level), its rough radius, how thick it is under the middle, and a hash for its details. */
     public record Island(int slab, double x, double y, double z, double r, double thick, Kind kind, boolean scorched, long hash) {}
@@ -86,7 +101,9 @@ public final class AbyssMap {
      */
     private record Rows(int cell, int height, double least, double most) {}
 
-    private static final Rows KETER_ROWS = new Rows(108, 22, 30, 46), GEVURAH_ROWS = new Rows(136, 25, 38, 60), ROWS = new Rows(144, 24, 40, 62), DAAT_ROWS = new Rows(190, 100, 13, 26);
+    private static final Rows KETER_ROWS = new Rows(108, 22, 30, 46), GEVURAH_ROWS = new Rows(136, 25, 38, 60), ROWS = new Rows(144, 24, 40, 62), DAAT_ROWS = new Rows(190, 100, 13, 26), YESOD_ROWS = new Rows(144, 56, 44, 72);
+    /** Yesod has only three rows, all of them over the one lowland. */
+    private static final int YESOD_DEEP = 3;
     /** Rows before the pattern comes round again, and how far an island may stand from the middle of its cell. */
     private static final int TURN = 5, STRAY = 6;
 
@@ -160,7 +177,7 @@ public final class AbyssMap {
     // ---- Islands ----
 
     private static Rows rows(int slab) {
-        return slab == KETER ? KETER_ROWS : slab == DAAT ? DAAT_ROWS : slab == GEVURAH ? GEVURAH_ROWS : ROWS;
+        return slab == KETER ? KETER_ROWS : slab == DAAT ? DAAT_ROWS : slab == GEVURAH ? GEVURAH_ROWS : slab == YESOD ? YESOD_ROWS : ROWS;
     }
 
     static int cell(int slab) {
@@ -181,16 +198,16 @@ public final class AbyssMap {
 
     /** How far an island's land can lie from the middle of its cell, sideways. */
     static double maxReach(int slab) {
-        return slab == DAAT ? cell(slab) * 0.5 + 6 : rows(slab).most * 1.24 + STRAY + 2;
+        return slab == DAAT ? cell(slab) * 0.5 + 6 : rows(slab).most * (slab == YESOD ? 1.55 : 1.24) + STRAY + 2;
     }
 
     /** Every island whose land could reach a box of virtual x and z, anywhere in the slab's height range. */
     public List<Island> islands(int slab, double x0, double z0, double x1, double z1, double y0, double y1) {
         List<Island> out = new ArrayList<>();
-        if (slab < 0 || slab >= FLOORS) return out;
+        if (!built(slab)) return out;
         int c = cell(slab), v = cellHeight(slab);
         double reach = maxReach(slab);
-        int rows = Slabs.floorDepth(slab) / v;
+        int rows = slab == YESOD ? YESOD_DEEP : Slabs.floorDepth(slab) / v;
         int top = Slabs.LAND_MAX_Y - 24;
         if (slab == NETZACH) for (Hearts.Heart h : hearts.touching(x0, z0, x1, z1)) if (y1 > Hearts.LANDING - 80) out.add(rootfall(h));
         for (int row = Math.max(0, (int) Math.floor((top - y1) / v) - 1); row < rows && top - row * v >= y0 - v; row++) {
@@ -232,6 +249,10 @@ public final class AbyssMap {
         } else if (slab == NETZACH) {
             kind = pick < 0.06 ? Kind.HEDGES : pick < 0.12 ? Kind.FOUNTAIN : pick < 0.155 ? Kind.GLASSHOUSE : pick < 0.2 ? Kind.MONSTER : pick < 0.26 ? Kind.FALLEN : pick < 0.285 ? Kind.ROOST
                     : pick < 0.294 ? Kind.TOWER : pick < 0.309 ? Kind.SERPENT : pick < 0.314 ? Kind.CAMP : Kind.GARDEN;
+        } else if (slab == YESOD) {
+            // The tide comes up over the lowest row, and what the tide is for stands there.
+            kind = pick < 0.02 ? Kind.CAMP : pick < 0.09 ? Kind.GRANARIES : pick < 0.15 ? Kind.DREAMING : pick < 0.19 ? Kind.IVORY : pick < 0.26 ? Kind.OBSERVATORY : pick < 0.31 ? Kind.MILLS : pick < 0.4 ? Kind.TERRACE
+                    : pick < 0.62 && row == YESOD_DEEP - 1 ? unit(h, 10) < 0.6 ? Kind.STEPWELL : Kind.MOUNT : Kind.MOONROCK;
         } else {
             kind = pick < 0.1 ? Kind.STARFIELD : pick < 0.125 ? Kind.WHEEL : pick < 0.128 ? Kind.STACKS : pick < 0.1297 ? Kind.CAMP : Kind.DUST;
         }
@@ -266,6 +287,10 @@ public final class AbyssMap {
             Hearts.Heart h1 = hearts.at((long) Math.floor(x / Hearts.CELL), (long) Math.floor(z / Hearts.CELL));
             double out = hypot(h1.x() - x, h1.z() - z);
             if (out < r * 1.3 + 34 || out < ROOTFALL * 1.3 + r * 1.3 && y > Hearts.LANDING - 90) return null;
+        }
+        if (slab == YESOD) {
+            Hearts.Heart h1 = hearts.at((long) Math.floor(x / Hearts.CELL), (long) Math.floor(z / Hearts.CELL));
+            if (hypot(h1.x() - x, h1.z() - z) < r * 1.3 + 30) return null;
         }
         boolean scorched = false;
         if (slab == CHOKMAH) {
@@ -357,6 +382,12 @@ public final class AbyssMap {
             case TOWER -> 14;
             case SERPENT -> 9;
             case ROOST -> 5;
+            case GRANARIES -> 17;
+            case STEPWELL -> 19;
+            case DREAMING, IVORY, OBSERVATORY -> 15;
+            case MILLS -> 13;
+            case MOUNT -> 21;
+            case TERRACE -> 6;
             case DOUBT, DOUBT_CAMP, DOUBT_WOOD -> 6;
             default -> 0;
         };
@@ -389,7 +420,7 @@ public final class AbyssMap {
             k = Math.max(k, 1 - rim / (i.r * 0.4));
             sunk = range(i.hash, 70 + piece, 0, 7);
         }
-        double roll = i.kind == Kind.STARFIELD || i.kind == Kind.STACKS || i.kind == Kind.ARRIVAL || i.kind == Kind.CAMP || i.kind == Kind.GRAVEYARD || i.kind == Kind.MEADOW || i.kind == Kind.BLADES || i.kind == Kind.SLAG ? 1.2 : Math.min(5, i.r * 0.2);
+        double roll = i.kind == Kind.STARFIELD || i.kind == Kind.STACKS || i.kind == Kind.ARRIVAL || i.kind == Kind.CAMP || i.kind == Kind.GRAVEYARD || i.kind == Kind.MEADOW || i.kind == Kind.BLADES || i.kind == Kind.SLAG ? 1.2 : i.slab == YESOD ? 2.6 : Math.min(5, i.r * 0.2);
         double top = i.y - sunk + (noise(i.hash + 2, x / 13, z / 13) - 0.5) * 2 * roll - Math.pow(k, 6) * 2;
         // Underneath, an inverted ragged cone: thin at the rim, with spurs hanging where the noise runs high.
         double cone = Math.pow(1 - k, i.slab == DAAT ? 0.75 : 1.2);

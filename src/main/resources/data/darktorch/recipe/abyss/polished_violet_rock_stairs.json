@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "#  ",
+  "## ",
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:polished_violet_rock"
+ },
+ "result": {
+  "id": "darktorch:polished_violet_rock_stairs",
+  "count": 4
+ }
+}

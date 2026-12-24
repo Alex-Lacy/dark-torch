@@ -32,6 +32,10 @@ final class AbyssSites {
             NetzachSites.build(new Site(b, i));
             return;
         }
+        if (i.slab() == AbyssMap.YESOD) {
+            YesodSites.build(new Site(b, i));
+            return;
+        }
         double reach = AbyssMap.flat(i) + 4;
         if (reach == 4) switch (i.kind()) {
             case WEEPING, LOAM, RAIN, THUNDER, SCAR, MEADOW, BLADES, SCORCHED -> {}

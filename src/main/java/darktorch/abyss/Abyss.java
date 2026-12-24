@@ -75,6 +75,8 @@ public final class Abyss {
         gameBus.addListener(AbyssRules::tick);
         gameBus.addListener(Tiferet::tick);
         gameBus.addListener(Netzach::tick);
+        gameBus.addListener(Yesod::tick);
+        gameBus.addListener(Yesod::held);
         gameBus.addListener(Netzach::held);
         gameBus.addListener(Netzach::grows);
         gameBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, Netzach::taken);
@@ -103,7 +105,10 @@ public final class Abyss {
     }
 
     private static void levelLoad(net.neoforged.neoforge.event.level.LevelEvent.Load event) {
-        if (event.getLevel() instanceof ServerLevel level && level.dimension() == LEVEL) capView(level);
+        if (event.getLevel() instanceof ServerLevel level && level.dimension() == LEVEL) {
+            capView(level);
+            Yesod.load(level);
+        }
     }
 
     private static void levelUnload(net.neoforged.neoforge.event.level.LevelEvent.Unload event) {
@@ -168,8 +173,8 @@ public final class Abyss {
             if (Slabs.crossesDown(slab, y) || Slabs.crossesUp(slab, y)) crossing.add(e);
             else if (preload && e instanceof Player) {
                 // Approaching a veil: have the far side ready before we get there.
-                if (y < Slabs.downAt(slab) + PRELOAD && slab < Slabs.COUNT - 1) ticket(level, e, slab + 1);
-                else if (y > Slabs.UP_AT - PRELOAD && slab > 0) ticket(level, e, slab - 1);
+                if (y < Slabs.downAt(slab) + PRELOAD && slab < Slabs.COUNT - 1) ticket(level, e, AbyssMap.below(slab));
+                else if (y > Slabs.UP_AT - PRELOAD && slab > 0) ticket(level, e, AbyssMap.above(slab));
             }
         }
         for (Entity e : crossing) cross(level, e);
@@ -194,7 +199,7 @@ public final class Abyss {
     public static void cross(ServerLevel level, Entity e) {
         long fx = (long) Math.floor(e.getX()), fz = (long) Math.floor(e.getZ());
         int slab = Slabs.slabAt(fx, fz);
-        int to = Slabs.crossesDown(slab, e.getY()) ? slab + 1 : slab - 1;
+        int to = Slabs.crossesDown(slab, e.getY()) ? AbyssMap.below(slab) : AbyssMap.above(slab);
         // Da'at isn't fallen into or out of: the sea has a bed, and the Deep has a floor.
         if (slab == AbyssMap.CHESED && to < slab) {
             if (Daat.rise(level, e)) ascended(e, slab);
@@ -245,6 +250,7 @@ public final class Abyss {
                 .then(Commands.literal("goto").then(Commands.argument("place", com.mojang.brigadier.arguments.StringArgumentType.word())
                         .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(AbyssPlaces.NAMES, b))
                         .executes(c -> go(c.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "place")))))
+                .then(Commands.literal("moon").then(Commands.argument("phase", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0, 7.999)).executes(c -> Yesod.moon(c.getSource(), com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(c, "phase")))))
                 .then(Commands.literal("leave").executes(c -> {
                     AbyssRules.leave(c.getSource().getPlayerOrException());
                     return 1;

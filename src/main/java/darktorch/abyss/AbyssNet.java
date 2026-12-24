@@ -30,7 +30,23 @@ public final class AbyssNet {
                     if (AbyssLight.client() != null) AbyssLight.client().call(payload.x, payload.y, payload.z, payload.until);
                 })
                 .playToClient(Bolt.TYPE, Bolt.CODEC, (payload, context) -> draw.accept(payload))
+                .playToClient(MoonSet.TYPE, MoonSet.CODEC, (payload, context) -> Yesod.setClient(payload.on()))
                 .playToClient(Blank.TYPE, Blank.CODEC, (payload, context) -> clientBlankUntil = payload.until());
+    }
+
+    /** How far on from the world's clock the Moon's is. */
+    record MoonSet(long on) implements CustomPacketPayload {
+        static final Type<MoonSet> TYPE = new Type<>(DarkTorchMod.id("moon_set"));
+        static final StreamCodec<RegistryFriendlyByteBuf, MoonSet> CODEC = StreamCodec.composite(ByteBufCodecs.LONG, MoonSet::on, MoonSet::new);
+
+        @Override
+        public Type<MoonSet> type() {
+            return TYPE;
+        }
+    }
+
+    static void moon(ServerPlayer p) {
+        if (p.connection.hasChannel(MoonSet.TYPE)) PacketDistributor.sendToPlayer(p, new MoonSet(Yesod.set()));
     }
 
     /** Da'at's curse for climbing out of it: the interface stays gone until this game time (0: it isn't). */
@@ -94,6 +110,9 @@ public final class AbyssNet {
 
     static void login(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer p && p.connection.hasChannel(MapSeed.TYPE)) PacketDistributor.sendToPlayer(p, new MapSeed(AbyssMap.abyssSeed(p.level().getServer().overworld().getSeed())));
-        if (event.getEntity() instanceof ServerPlayer p) blank(p, AbyssRules.blankUntil(p));
+        if (event.getEntity() instanceof ServerPlayer p) {
+            blank(p, AbyssRules.blankUntil(p));
+            moon(p);
+        }
     }
 }

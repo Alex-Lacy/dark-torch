@@ -1,0 +1,17 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "###",
+  "#S#",
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:violet_rock",
+  "S": "darktorch:moon_salt"
+ },
+ "result": {
+  "id": "darktorch:whitewash",
+  "count": 8
+ }
+}

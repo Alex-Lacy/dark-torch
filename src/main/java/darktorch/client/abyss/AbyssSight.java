@@ -64,16 +64,23 @@ public final class AbyssSight {
                 near + (1 - near) * black, far + (reach - far) * black);
     }
 
+    /** By the Moon's light, and with the head under the tide. */
+    private static Look yesod() {
+        float m = YesodSky.light();
+        if (Minecraft.getInstance().gameRenderer.mainCamera().position().y < YesodSky.tide()) return new Look(new Vector3f(0.62f, 0.64f, 0.8f).mul(0.6f + 0.4f * m), 0.27f + 0.17f * m, 0.28f + 0.18f * m, 0.36f + 0.2f * m, 0, 8);
+        return new Look(new Vector3f(0.4f, 0.37f, 0.6f).lerp(new Vector3f(0.86f, 0.87f, 1), m), 0.035f + 0.1f * m, 0.028f + 0.095f * m, 0.075f + 0.15f * m, 18, 126);
+    }
+
     /** How much of a floor's look shows: all of it to dark sight, and to anyone in a living Heart's light. */
     private static float shown(int slab, float sight) {
-        return slab == AbyssMap.TIFERET ? Math.max(sight, TiferetSky.lit) : sight;
+        return slab == AbyssMap.TIFERET ? Math.max(sight, TiferetSky.lit) : slab == AbyssMap.YESOD ? Math.max(sight, 0.55f + 0.45f * YesodSky.light()) : sight;
     }
 
     private static Look look(int slab) {
         var p = Minecraft.getInstance().player;
         if (p.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)) return BLIND;
         if (p.isEyeInFluidType(darktorch.abyss.HeavyWater.TYPE.get())) return UNDER;
-        return slab == AbyssMap.KETER ? KETER : slab == AbyssMap.CHOKMAH ? CHOKMAH : slab == AbyssMap.CHESED ? CHESED : slab == AbyssMap.DAAT ? DAAT : slab == AbyssMap.GEVURAH ? GEVURAH : slab == AbyssMap.TIFERET ? tiferet() : slab == AbyssMap.NETZACH ? NETZACH : BINAH;
+        return slab == AbyssMap.KETER ? KETER : slab == AbyssMap.CHOKMAH ? CHOKMAH : slab == AbyssMap.CHESED ? CHESED : slab == AbyssMap.DAAT ? DAAT : slab == AbyssMap.GEVURAH ? GEVURAH : slab == AbyssMap.TIFERET ? tiferet() : slab == AbyssMap.NETZACH ? NETZACH : slab == AbyssMap.YESOD ? yesod() : BINAH;
     }
 
     /** The slab the camera is in, or -1 if it isn't in the Abyss. */

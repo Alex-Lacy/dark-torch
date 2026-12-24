@@ -294,6 +294,33 @@ public final class AbyssBlocks {
     public static final DeferredItem<PomegranateItem> POMEGRANATE = ITEMS.registerItem("pomegranate", PomegranateItem::new, p -> p.stacksTo(16).food(new net.minecraft.world.food.FoodProperties(20, 12, true)));
     static { TAB_ORDER.add(POMEGRANATE); }
 
+    // ---- Yesod ----
+
+    public static final DeferredBlock<Block> VIOLET_ROCK = stone("violet_rock", MapColor.COLOR_PURPLE, 1.8f, SoundType.DEEPSLATE), POLISHED_VIOLET_ROCK = stone("polished_violet_rock", MapColor.COLOR_PURPLE, 1.8f, SoundType.DEEPSLATE),
+            VIOLET_BRICKS = stone("violet_bricks", MapColor.COLOR_PURPLE, 1.8f, SoundType.DEEPSLATE_BRICKS), CRESCENT_VIOLET_ROCK = stone("crescent_violet_rock", MapColor.COLOR_PURPLE, 1.8f, SoundType.DEEPSLATE);
+    static {
+        family("violet_rock", VIOLET_ROCK, true);
+        family("polished_violet_rock", POLISHED_VIOLET_ROCK, false);
+        family("violet_brick", VIOLET_BRICKS, true);
+    }
+    /** The bottom of the lowland, which nobody digs through: the ways down are the Wells. */
+    public static final DeferredBlock<Block> SEALED_VIOLET_ROCK = bare("sealed_violet_rock", Block::new, p -> p.mapColor(MapColor.COLOR_PURPLE).strength(-1f, 3600000f).noLootTable().sound(SoundType.DEEPSLATE));
+    public static final DeferredBlock<Block> VIOLET_SILT = block("violet_silt", Block::new, p -> p.mapColor(MapColor.TERRACOTTA_PURPLE).strength(0.5f).sound(SoundType.MUD)),
+            MOON_SALT = block("moon_salt", Block::new, p -> p.mapColor(MapColor.SNOW).strength(0.6f).sound(SoundType.CALCITE));
+    /** The Moon's two stones. See MoonBlock. */
+    public static final DeferredBlock<MoonBlock.Bright> MOONSTONE = block("moonstone", MoonBlock.Bright::new, p -> p.mapColor(MapColor.SNOW).strength(2f, 6f).requiresCorrectToolForDrops().sound(SoundType.CALCITE));
+    public static final DeferredBlock<MoonBlock.Dark> SHADOWSTONE = block("shadowstone", MoonBlock.Dark::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(2f, 6f).requiresCorrectToolForDrops().sound(SoundType.DEEPSLATE_TILES));
+    public static final DeferredBlock<Block> MOONSTONE_LAPIS_ORE = stone("moonstone_lapis_ore", MapColor.SNOW, 3f, SoundType.CALCITE), MOONSTONE_DIAMOND_ORE = stone("moonstone_diamond_ore", MapColor.SNOW, 3f, SoundType.CALCITE);
+    public static final DeferredBlock<Block> WHITEWASH = stone("whitewash", MapColor.SNOW, 1.2f, SoundType.TUFF);
+    static { family("whitewash", WHITEWASH, false); }
+    /** What the two gates of dreams are made of. */
+    public static final DeferredBlock<RotatedPillarBlock> HORN = log("horn", MapColor.TERRACOTTA_BROWN), IVORY = log("ivory", MapColor.QUARTZ);
+    public static final DeferredBlock<AbyssPlantBlock> MOON_WHEAT = block("moon_wheat", AbyssPlantBlock::new, p -> plant(p, MapColor.SNOW).sound(SoundType.CROP).offsetType(BlockBehaviour.OffsetType.XZ));
+    /** Every camp has one. It shows the Moon as it is, and which way it's going. */
+    public static final DeferredBlock<MoonDialBlock> MOON_DIAL = block("moon_dial", MoonDialBlock::new, p -> p.mapColor(MapColor.COLOR_PURPLE).strength(1.8f, 6f).requiresCorrectToolForDrops().sound(SoundType.DEEPSLATE).noOcclusion());
+    public static final DeferredBlock<DreamCotBlock> DREAM_COT = block("dream_cot", DreamCotBlock::new, p -> p.mapColor(MapColor.COLOR_LIGHT_GRAY).strength(0.8f).sound(SoundType.WOOL).noOcclusion());
+    public static final DeferredBlock<Block> HERMIT_CRAB_SHELL = stone("hermit_crab_shell", MapColor.COLOR_PURPLE, 1.8f, SoundType.DEEPSLATE);
+
     // ---- The veil, and camps ----
 
     /** Bark that can be climbed, where a trunk passes through a veil. Never mined, by anyone. */
