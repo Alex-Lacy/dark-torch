@@ -55,6 +55,7 @@ final class RelicEvents {
         bus.addListener(PolycratesRing::mined);
         bus.addListener(KeptHeartBlock::died);
         bus.addListener(KeptHeartBlock::pay);
+        bus.addListener(SootJarItem::hurt);
         bus.addListener(ClarentItem::killed);
         bus.addListener(ClarentItem::hit);
         bus.addListener(ClarentItem::dropped);
@@ -115,6 +116,7 @@ final class RelicEvents {
         BalmItem.tick(p);
         ThreadItem.ride(p);
         KeraunosItem.tick(p);
+        SootJarItem.tick(p);
         if (p.tickCount % 10 != 0) return;
         scarab(p);
         Rings.tick(p);

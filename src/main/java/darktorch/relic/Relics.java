@@ -55,6 +55,7 @@ public final class Relics {
     /** Until when a thread that was ridden back on is gone (game time). */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Long>> SPENT = COMPONENTS.registerComponentType("spent_until", b -> b.persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<PolycratesRing.Bond>> BOND = COMPONENTS.registerComponentType("polycrates_bond", b -> b.persistent(PolycratesRing.Bond.CODEC));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SOOT = COMPONENTS.registerComponentType("soot", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SOULS = COMPONENTS.registerComponentType("clarent_souls", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<ClarentItem.Hold>> HOLD = COMPONENTS.registerComponentType("clarent_hold", b -> b.persistent(ClarentItem.Hold.CODEC));
     /** Flares left in the Caught Star. */
@@ -97,6 +98,7 @@ public final class Relics {
     public static final net.neoforged.neoforge.registries.DeferredBlock<SaltStoneBlock> SALT_STONE = saltStone("salt_stone", false);
     public static final net.neoforged.neoforge.registries.DeferredBlock<SaltStoneBlock> BRIEF_SALT_STONE = saltStone("brief_salt_stone", true);
     public static final DeferredItem<ClarentItem> CLARENT = item("clarent", ClarentItem::new, p -> p.sword(net.minecraft.world.item.ToolMaterial.NETHERITE, 4.0f, -2.4f).fireResistant());
+    public static final DeferredItem<SootJarItem> SOOT_JAR = item("soot_jar", SootJarItem::new, p -> p.stacksTo(1).component(SOOT, SootJarItem.MOST));
     public static final DeferredItem<GauntletItem> GAUNTLET_THROWN = item("gauntlet_thrown", GauntletItem::new, p -> p.stacksTo(1));
     public static final net.neoforged.neoforge.registries.DeferredBlock<KeptHeartBlock> KEPT_HEART_BLOCK = darktorch.ModBlocks.BLOCKS.register("kept_heart", key -> new KeptHeartBlock(
             net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, key))

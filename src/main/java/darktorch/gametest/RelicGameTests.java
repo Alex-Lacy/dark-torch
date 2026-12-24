@@ -67,6 +67,7 @@ final class RelicGameTests {
         add(event, env, "kept_heart_pays_for_a_death", RelicGameTests::keptHeart);
         add(event, env, "clarent_eats_what_it_kills", RelicGameTests::clarent);
         add(event, env, "gauntlet_seals_and_restores", RelicGameTests::gauntlet);
+        add(event, env, "soot_jar_shapes_spend_and_return", RelicGameTests::sootJar);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, BiConsumer<GameTestHelper, ServerPlayer> body) {
@@ -354,6 +355,24 @@ final class RelicGameTests {
         check(helper, !duel.on(), "it should end when one of them dies");
         check(helper, helper.getLevel().getBlockState(at).is(net.minecraft.world.level.block.Blocks.STONE), "and put back the broken block");
         helper.setBlock(rel, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+    }
+
+    /** The Soot Jar: a Shell takes its soot from the jar, takes a blow from the front, and gives back what's left. */
+    static void sootJar(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.SOOT_JAR.get());
+        var shell = darktorch.relic.SootJarItem.Shape.SHELL;
+        check(helper, darktorch.relic.SootJarItem.toggle(p, shell), "it should make a Shell");
+        check(helper, darktorch.relic.SootJarItem.held(p, shell) == 40, "holding 40 soot");
+        Zombie z = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(1, 1, 3));
+        p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, z.getEyePosition());
+        float before = p.getHealth();
+        p.hurtServer(p.level(), p.damageSources().mobAttack(z), 4);
+        check(helper, p.getHealth() == before, "the Shell should take a blow from the front, health " + p.getHealth());
+        check(helper, darktorch.relic.SootJarItem.held(p, shell) == 32, "and lose that much soot, held " + darktorch.relic.SootJarItem.held(p, shell));
+        darktorch.relic.SootJarItem.toggle(p, shell);
+        int left = 0;
+        for (ItemStack s : Relics.worn(p)) if (s.is(Relics.SOOT_JAR.get())) left = darktorch.relic.SootJarItem.soot(s);
+        check(helper, left == 92, "unmade, it should give back what's left, jar " + left);
     }
 
     static void sandal(GameTestHelper helper, ServerPlayer p) {

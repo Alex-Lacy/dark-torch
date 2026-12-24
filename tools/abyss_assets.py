@@ -875,6 +875,11 @@ names['message.darktorch.spear_no'] = 'The drops will not gather there.'
 relic('gauntlet_thrown', 'The Gauntlet Thrown', 'Throw it at a player or a mob within 16 blocks. A sealed ring 24 blocks across closes round the two of you for 90 seconds: nothing gets in or out, and every block broken or placed inside is put back when it ends. It ends early when one of you dies. Once every 10 minutes after.', 'Pick it up, or be called coward.')
 names['message.darktorch.gauntlet_no'] = 'There is no one there to challenge.'
 names['message.darktorch.gauntlet_left'] = '%s'
+relic('soot_jar', 'The Soot Jar', 'Holds 100 measures of soot. Tap its key to pick a shape, hold it to make or unmake it: Wings (60) glide, and flap when you crouch in the air; a Shell (40) takes harm from the front; a Hand (30) reaches 16 blocks to hold a mob still, fetch an item or work a door; a Cloud (30) is darkness 8 blocks across. Harm to a shape destroys its soot. Refill near anything burning. Water and rain wash every shape away.', 'Dust and ashes, and a black thread rising.')
+names['message.darktorch.soot.pick'] = '%s (%s) of %s soot'
+names['message.darktorch.soot.empty'] = 'Not enough soot.'
+for k, v in (('wings', 'Wings'), ('shell', 'Shell'), ('hand', 'Hand'), ('cloud', 'Cloud')):
+    names[f'message.darktorch.soot.{k}'] = v
 # The Kept Heart is set down; a placeholder caged heart until its art comes.
 names['block.darktorch.kept_heart'] = 'The Kept Heart'
 names['item.darktorch.kept_heart.does'] = 'Set it down and it takes one of your hearts. It drinks from everything that dies within 16 blocks, up to 20 hearts. On the same floor (within 256 blocks outside the Abyss), a blow that would kill you is paid from it if it holds enough. Broken by anyone else while it keeps your heart, all it holds lands on you. Break it yourself to take your heart back.'
@@ -899,7 +904,7 @@ write(RES / 'data/minecraft/tags/item/enchantable/trident.json', {'replace': Fal
 write(D / 'recipe/abyss/the_week.json', {'type': 'minecraft:crafting_shapeless', 'category': 'misc', 'result': {'id': NS + 'the_week'},
                                    'ingredients': [NS + r for r in ('ring_of_saturn', 'ring_of_jupiter', 'ring_of_mars', 'ring_of_the_sun', 'ring_of_venus', 'ring_of_mercury', 'ring_of_the_moon')]})
 
-SLOTS = {'head': ['hollow_crown', 'halo_of_flame', 'abyssal_halo'], 'face': ['mourners_veil'], 'eye': ['graeaes_eye'], 'necklace': ['quality_of_mercy'], 'back': ['divine_wings'], 'belt': ['saturns_hourglass'],
+SLOTS = {'head': ['hollow_crown', 'halo_of_flame', 'abyssal_halo'], 'face': ['mourners_veil'], 'eye': ['graeaes_eye'], 'necklace': ['quality_of_mercy'], 'back': ['divine_wings'], 'belt': ['saturns_hourglass', 'soot_jar'],
          'feet': ['empedocles_sandal'], 'bracelet': ['ariadnes_thread', 'thunder_band'], 'hands': [],
          'ring': ['ring_of_saturn', 'ring_of_jupiter', 'ring_of_mars', 'ring_of_the_sun', 'ring_of_venus', 'ring_of_mercury', 'ring_of_the_moon', 'the_week', 'ring_of_polycrates'],
          'charm': ['mothers_tear', 'heart_scarab', 'talion']}
