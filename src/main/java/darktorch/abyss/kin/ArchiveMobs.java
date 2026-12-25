@@ -120,7 +120,7 @@ public final class ArchiveMobs {
         event.put(BOOKWORM.get(), Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 8).add(Attributes.MOVEMENT_SPEED, 0.1).add(Attributes.STEP_HEIGHT, 1).build());
         event.put(WALL_EAR.get(), Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 1).add(Attributes.KNOCKBACK_RESISTANCE, 1).build());
         event.put(PAPER_SKELETON.get(), AbstractSkeleton.createAttributes().add(Attributes.MAX_HEALTH, 45).add(Attributes.ATTACK_DAMAGE, 14).add(Attributes.MOVEMENT_SPEED, 0.27).build());
-        event.put(INK_SILVERFISH.get(), Silverfish.createAttributes().add(Attributes.MAX_HEALTH, 10).add(Attributes.ATTACK_DAMAGE, 8).build());
+        event.put(INK_SILVERFISH.get(), Silverfish.createAttributes().add(Attributes.MAX_HEALTH, 10).add(Attributes.ATTACK_DAMAGE, 6).build());
     }
 
     // ---- What's heard ----

@@ -108,11 +108,19 @@ public final class MalkuthMobs {
 
     /** How many are kept round each player, how far off they start, and how far off they're counted. */
     private static final int MOST = 7, EVERY = 60;
+    /** Nothing new spawns near a player in their first 15 seconds on the floor, while they change into wings (balance, Part L). */
+    public static final int SETTLING = 15 * 20;
+    /** When each player last came onto Malkuth, and the last tick they were seen on it. */
+    private static final java.util.Map<java.util.UUID, long[]> HERE = new java.util.HashMap<>();
     private static final double NEAR = 16, FAR = 34, COUNTED = 64;
 
     /** Everything comes up at the edge of the light, never in it. */
     public static void tick(ServerLevel level, net.minecraft.server.level.ServerPlayer p) {
         if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return;
+        long now = level.getGameTime();
+        long[] here = HERE.get(p.getUUID());
+        if (here == null || now - here[1] > 20) HERE.put(p.getUUID(), here = new long[] {now, now});
+        here[1] = now;
         vigil(level, p);
         if ((level.getGameTime() + p.getId()) % EVERY != 0 || !AbyssRules.canHurt(p) || Malkuth.kept(level, p.blockPosition())) return;
         if (level.getEntitiesOfClass(Mob.class, new AABB(p.position(), p.position()).inflate(COUNTED), MalkuthMobs::ours).size() >= MOST) return;
@@ -124,9 +132,26 @@ public final class MalkuthMobs {
             int low = at.getY() - 28;
             while (at.getY() > low && !(open(level, at) && open(level, at.above()) && !open(level, at.below()))) at.move(0, -1, 0);
             if (at.getY() <= low || level.getBrightness(LightLayer.BLOCK, at) > 0 || !level.getFluidState(at.below()).isEmpty() || level.getBlockState(at.below()).getBlock() instanceof darktorch.abyss.PitchBlock || Malkuth.kept(level, at)) continue;
+            if (settling(level, at)) return;
             pick(r).spawn(level, at.immutable(), EntitySpawnReason.NATURAL);
             return;
         }
+    }
+
+    /** Whether a player who came onto the floor less than SETTLING ago is within spawning reach of this spot. */
+    static boolean settling(ServerLevel level, BlockPos at) {
+        long now = level.getGameTime();
+        for (var other : level.players()) {
+            long[] here = HERE.get(other.getUUID());
+            if (here != null && now - here[1] <= 20 && now - here[0] < SETTLING && other.blockPosition().distSqr(at) <= (FAR + 8) * (FAR + 8)) return true;
+        }
+        return false;
+    }
+
+    /** For tests: whether this player is still settling in. */
+    public static boolean settling(net.minecraft.server.level.ServerPlayer p) {
+        long[] here = HERE.get(p.getUUID());
+        return here != null && p.level().getGameTime() - here[0] < SETTLING;
     }
 
     private static EntityType<? extends Mob> pick(RandomSource r) {
@@ -708,5 +733,6 @@ public final class MalkuthMobs {
 
     public static void clear() {
         SEEN.clear();
+        HERE.clear();
     }
 }
