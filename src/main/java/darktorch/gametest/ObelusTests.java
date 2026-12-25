@@ -57,14 +57,21 @@ final class ObelusTests {
     }
 
     static void reels(GameTestHelper helper) {
+        int[] inked = {0};
         room(helper, (b, p, t, m) -> {
             to(p, m.add(3, 0, t < 2 ? 5 : -8));
             if (t == 0) b.does("ACROSS");
             if (t == 30) wound(b, p, 10);
-            if (t < 180) return;
+            // Counted from the ink itself: its body can begin a few ticks after the test does.
+            if (inked[0] == 0 && b.barred(helper.getLevel()).isEmpty()) {
+                check(helper, t < 230, "it never inked: " + b.act());
+                return;
+            }
+            if (inked[0] == 0) inked[0] = t;
             check(helper, b.act() == Act.REELS, "it should be reeling: " + b.act());
-            if (t == 190) check(helper, b.getY() < m.y + 1.2, "with its hinge on the floor: " + (b.getY() - m.y));
-            if (t == 190) done(helper, b, p);
+            if (t < inked[0] + 14) return;
+            check(helper, b.getY() < m.y + 1.2, "with its hinge on the floor: " + (b.getY() - m.y));
+            done(helper, b, p);
         });
     }
 

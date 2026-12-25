@@ -20,22 +20,6 @@ def sprite(name, palette, grid):
 
 OUTPUT.mkdir(parents=True, exist_ok=True)
 
-sprite("hollow_crown", "423933 655746 87775c ac9c7b c9bb98 ded5b8", """
-.
-.
-.
-....00000000
-..004433332200
-.04321111111220
-0421000000001120
-0530........0120
-044300....002320
-.03454000034320
-.01233455433210
-..001222322100
-....00000000
-""")
-
 sprite("blind_eye", "321f20 603630 90524a b77c69 c59a86 d8c6aa ece0c6 343e41 57686c 899e9d b5c6bd d6dfcd", """
 .
 .........0
@@ -411,7 +395,7 @@ ring("mars", "332423 593732 795047 976d5e b5937e d7b9a3", """
 ......0000
 """)
 
-ring("the_sun", "583109 945011 c9820c eead13 ffd43d ffeb88", """
+ring("the_sun", "4a3514 745623 9a7836 b8964e d0b26c e6d094", """
 .......00
 ...00..50..00
 ....40444040
@@ -706,26 +690,6 @@ def soot_jar():
     im.save(OUTPUT / 'soot_jar.png')
 
 
-soot_jar()
-
-# Pareidolia: a smooth grey stone. Two pits and a crack, and it could be nothing at all.
-def pareidolia():
-    grey, cells = ('54565c', '6f7277', '8b8e92', 'a7a9aa', 'c2c3bf'), {}
-    for y in range(16):
-        for x in range(16):
-            u, v = (x - 7.6 + (y - 8) * 0.12) / 6.3, (y - 8.2) / 5.4
-            r = u * u + v * v
-            if r < 1:
-                cells[x, y] = grey[max(0, min(4, round(2.4 - 1.5 * u - 1.7 * v - 0.9 * r)))]
-    for at in ((4, 6), (4, 7), (5, 7), (10, 6), (10, 7), (9, 6)):
-        cells[at] = '26272c'
-    for at in ((5, 6), (9, 7)):
-        cells[at] = '46484e'
-    for at in ((5, 11), (6, 10), (7, 10), (8, 11), (9, 10), (10, 10)):
-        cells[at] = '35373c'
-    outlined('pareidolia', cells, lambda c: '2c2e33')
-
-
 # The Kept Heart: a fist of red in a cage of black iron on four short legs.
 def kept_heart():
     heart = """
@@ -767,7 +731,6 @@ def kept_heart():
     im.save(OUTPUT / 'kept_heart.png')
 
 
-pareidolia()
 kept_heart()
 
 
@@ -786,22 +749,6 @@ def breastplate(name='breastplate_of_judgment', dull=False):
         cells[x, y] = '%02x%02x%02x' % tuple(int(c + (255 - c) * (0.12 if dull else 0.4)) for c in (r, g, b))
         cells[x + 1, y] = '%02x%02x%02x' % tuple(int(c * 0.85) for c in (r, g, b))
     outlined(name, cells, lambda c: '1a0e14')
-
-
-# The Red Death: the face of a stiffened corpse, and the brow besprinkled with scarlet.
-def red_death():
-    bone, cells = ('5c564c', '8a8272', 'b4ab96', 'd6cdb6', 'eee7d4'), {}
-    wide = {1: 4, 2: 5, 3: 6, 4: 6, 5: 6, 6: 6, 7: 6, 8: 6, 9: 5, 10: 5, 11: 5, 12: 4, 13: 4, 14: 3}
-    for y, w in wide.items():
-        for x in range(8 - w, 8 + w):
-            cells[x, y] = bone[max(0, min(4, round(3.9 - (x - 3) * 0.24 - y * 0.08 - (abs(x - 7.5) > w - 1.2) * 0.8)))]
-    for x, y in ((3, 6), (4, 6), (5, 6), (3, 7), (4, 7), (5, 7), (4, 8), (10, 6), (11, 6), (12, 6), (10, 7), (11, 7), (12, 7), (11, 8), (7, 10), (8, 10), (6, 12), (7, 12), (8, 12), (9, 12), (7, 13), (8, 13)):
-        cells[x, y] = '17100f'
-    for x, y in ((3, 5), (4, 5), (12, 5), (11, 5), (4, 10), (4, 11), (11, 10), (11, 11), (6, 11), (9, 11)):
-        cells[x, y] = bone[0 if x > 7 else 1]
-    for x, y, c in ((5, 2, 1), (6, 2, 0), (7, 3, 1), (6, 3, 1), (9, 1, 1), (10, 2, 0), (10, 3, 0), (3, 4, 0), (8, 4, 1), (10, 4, 1), (5, 8, 0), (5, 9, 1), (5, 10, 0), (12, 8, 1), (12, 9, 0), (9, 13, 0), (6, 14, 0)):
-        cells[x, y] = ('8c0f18', 'd4202a')[c]
-    outlined('red_death', cells, lambda c: '2a0c0e')
 
 
 # The Lamp: brass, dented, its lid on a chain. The flame is only there while someone is inside.
@@ -826,4 +773,3 @@ lamp('lamp', False)
 lamp('lamp_lit', True)
 breastplate()
 breastplate('breastplate_of_judgment_dull', True)
-red_death()

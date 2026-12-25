@@ -1,0 +1,29 @@
+"""A sheaf of moon-wheat, tied round the middle: ears fanned out at the top, stalks at the bottom."""
+from PIL import Image
+
+INK, DARK, MID, PALE, TIP = (38, 40, 62, 255), (109, 117, 150, 255), (152, 162, 194, 255), (198, 206, 228, 255), (240, 243, 252, 255)
+TIE, TIE_LIT = (110, 62, 96, 255), (168, 106, 140, 255)
+ROWS = '''
+..##.##.##.##...
+.#tp#tp#tp#tp#..
+#tpm#pm#pm#pmp#.
+#pmd#mp#pm#dmp##
+.#pm#pmpmp#pm#t#
+.##pm#pmp#pm#pm#
+..#dpm#p#mpd#d#.
+...#dpmpmpd###..
+....#dpmpd#.....
+....#rRRrr#.....
+....#rrRRr#.....
+...#dmpmpmd#....
+...#mdpmpdm#....
+..#dm#pmd#md#...
+..#d#dm#md#d#...
+...#.##.##.#....
+'''.strip().split('\n')
+KEY = {'#': INK, 'd': DARK, 'm': MID, 'p': PALE, 't': TIP, 'r': TIE, 'R': TIE_LIT}
+i = Image.new('RGBA', (16, 16))
+for y, row in enumerate(ROWS):
+    for x, c in enumerate(row[:16]):
+        if c in KEY: i.putpixel((x, y), KEY[c])
+i.save('src/main/resources/assets/darktorch/textures/item/moon_sheaf.png')
