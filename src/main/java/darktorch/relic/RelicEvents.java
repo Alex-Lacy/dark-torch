@@ -45,6 +45,7 @@ final class RelicEvents {
         bus.addListener(HermitCrab::offered);
         bus.addListener(GevurahRelics::blast);
         bus.addListener(CrownOfTithes::noticed);
+        bus.addListener(Wings::tick);
         bus.addListener(Divider::laid);
         bus.addListener(Divider::twinDrops);
         bus.addListener(Divider::halfExperience);
@@ -203,6 +204,7 @@ final class RelicEvents {
         MalkuthRelics.bareFeet(p);
         HodArms.sandals(p);
         ClerksCrown.binds(p);
+        BrassChoir.tick(p);
         if (p.tickCount % 10 != 0) return;
         scarab(p);
         Rings.tick(p);

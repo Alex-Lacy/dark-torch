@@ -94,6 +94,7 @@ public final class RelicLoot {
             new Relic(Relics.SHIELD_OF_FAITH, Grade.YETZIRAH, Floor.GEVURAH, true),
             new Relic(Relics.CANARY, Grade.ASSIAH, Floor.GEVURAH, false),
             new Relic(Relics.ALUKAH, Grade.YETZIRAH, Floor.GEVURAH, true),
+            new Relic(Relics.BRASS_CHOIR, Grade.BRIAH, Floor.GEVURAH, true),
             new Relic(Relics.GOLD_LACQUER, Grade.ASSIAH, Floor.TIFERET, false),
             new Relic(Relics.VOTIVE_CANDLE, Grade.ASSIAH, Floor.TIFERET, false),
             // Yesod's: their own places (the skeleton, the dry pit, the crate from Hod, the full-Moon island) aren't built yet.
