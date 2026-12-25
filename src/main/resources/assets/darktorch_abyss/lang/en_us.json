@@ -1585,5 +1585,7 @@
  "item.darktorch.devourer.does": "Press its key at a weakened mob to swallow it. Keep it down for 20 seconds and gain 5 hearts, or press again to spit it out, alive. It must be fed a relic first.",
  "item.darktorch.devourer.lore": "It was full, and it said, Give.",
  "item.darktorch.devourer.swallows": "Swallows left: %s",
- "item.darktorch.devourer.empty": "The Devourer is empty. Feed it a relic."
+ "item.darktorch.devourer.empty": "The Devourer is empty. Feed it a relic.",
+ "entity.darktorch.grim": "Grim",
+ "entity.darktorch.grim.tamed": "It will not fight for you. It will wait for you."
 }

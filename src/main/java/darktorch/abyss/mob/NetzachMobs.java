@@ -75,6 +75,7 @@ public final class NetzachMobs {
     /** The Sleepwalker's copy of its wearer (a relic, darktorch.relic.Sleepwalker): never saved. */
     public static final DeferredHolder<EntityType<?>, EntityType<darktorch.relic.Sleepwalker>> SLEEPWALKER = TYPES.register("sleepwalker", key -> EntityType.Builder.of(darktorch.relic.Sleepwalker::new, MobCategory.MISC).sized(0.6f, 1.8f).eyeHeight(1.62f).clientTrackingRange(10).noSave().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
     /** The Hermit (a relic, darktorch.relic.HermitCrab): a block hermit crab of your own. */
+    public static final DeferredHolder<EntityType<?>, EntityType<darktorch.relic.Grim>> GRIM = TYPES.register("grim", key -> EntityType.Builder.of(darktorch.relic.Grim::new, MobCategory.CREATURE).sized(1.0f, 1.7f).eyeHeight(1.45f).clientTrackingRange(10).build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
     public static final DeferredHolder<EntityType<?>, EntityType<darktorch.relic.HermitCrab>> HERMIT = TYPES.register("hermit", key -> EntityType.Builder.of(darktorch.relic.HermitCrab::new, MobCategory.MISC).sized(0.98f, 1.44f).eyeHeight(0.4f).clientTrackingRange(10).build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
     /** The Little Ark (a relic, darktorch.relic.LittleArk), set down. */
     public static final DeferredHolder<EntityType<?>, EntityType<darktorch.relic.LittleArk>> LITTLE_ARK = TYPES.register("little_ark", key -> EntityType.Builder.<darktorch.relic.LittleArk>of(darktorch.relic.LittleArk::new, MobCategory.MISC).noLootTable().sized(2.9f, 2.9f).clientTrackingRange(10).fireImmune().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
@@ -116,6 +117,7 @@ public final class NetzachMobs {
         event.put(RAVEN.get(), net.minecraft.world.entity.animal.Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 8).build());
         event.put(HYDRA_HEAD.get(), HydraHead.createAttributes().build());
         event.put(QUEEN.get(), Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 100).add(Attributes.KNOCKBACK_RESISTANCE, 1).build());
+        event.put(GRIM.get(), net.minecraft.world.entity.animal.Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 40).add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.STEP_HEIGHT, 1.1).add(Attributes.KNOCKBACK_RESISTANCE, 1).build());
         event.put(HERMIT.get(), Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 30).add(Attributes.ARMOR, 12).add(Attributes.MOVEMENT_SPEED, 0.24).add(Attributes.STEP_HEIGHT, 1).add(Attributes.KNOCKBACK_RESISTANCE, 0.8).build());
         event.put(SLEEPWALKER.get(), Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 20).add(Attributes.MOVEMENT_SPEED, 0.25).build());
         event.put(RISEN.get(), Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 20).add(Attributes.ATTACK_DAMAGE, 2).add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.FOLLOW_RANGE, 48).build());

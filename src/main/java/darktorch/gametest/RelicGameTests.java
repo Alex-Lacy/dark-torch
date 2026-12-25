@@ -75,6 +75,7 @@ final class RelicGameTests {
         add(event, env, "mile_a_minute_vine_grows_toward_the_mark", RelicGameTests::kudzu);
         add(event, env, "belt_of_truth_gear_never_breaks", RelicGameTests::beltOfTruth);
         add(event, env, "devourer_eats_a_relic_and_swallows", RelicGameTests::devourer);
+        add(event, env, "grim_lies_on_your_things", RelicGameTests::grim);
         add(event, env, "alukah_forms_a_tool_for_a_heart", RelicGameTests::alukah);
         add(event, env, "winged_sandals_step_eight_times", RelicGameTests::sandals);
         add(event, env, "poisoner_turns_healing_to_harm", RelicGameTests::poisoner);
@@ -451,6 +452,21 @@ final class RelicGameTests {
         var e = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(on, new net.neoforged.neoforge.common.damagesource.DamageContainer(source, amount));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);
         return e.isCanceled() ? 0 : e.getAmount();
+    }
+
+    static void grim(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        var g = helper.spawnWithNoFreeWill(darktorch.abyss.mob.NetzachMobs.GRIM.get(), new BlockPos(1, 1, 1));
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.BONE));
+        g.mobInteract(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+        check(helper, p.getUUID().equals(g.owner) && darktorch.relic.Grim.hasOne(p), "a bone, and it's yours");
+        check(helper, darktorch.relic.Grim.of(p) == g, "it's the one that will guard");
+        g.guard(level, p.position(), java.util.List.of(new ItemStack(net.minecraft.world.item.Items.DIAMOND, 3)));
+        check(helper, g.guarding() && g.until > level.getGameTime(), "it lies down on your things");
+        g.goHome(level, false);
+        var left = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, g.getBoundingBox().inflate(2), e -> e.getItem().is(net.minecraft.world.item.Items.DIAMOND));
+        check(helper, g.isRemoved() && !left.isEmpty() && !darktorch.relic.Grim.hasOne(p), "time up, it leaves them and goes home; you may find another");
+        left.forEach(net.minecraft.world.entity.Entity::discard);
     }
 
     static void devourer(GameTestHelper helper, ServerPlayer p) {
