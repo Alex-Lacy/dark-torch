@@ -36,7 +36,7 @@ public final class RelicLoot {
      */
     static final double[][] CHANCE = {
             {0.12, 0.040, 0.019, 0.007},   // Chokmah, about 4.1 chests an hour
-            {0.10, 0.033, 0.015, 0.006},   // Binah, about 5
+            {0.10, 0.057, 0.027, 0.010},   // Binah, 2.9 measured after its spacing; Assiah kept at 10% for the Veil and Scarab from mobs and bones
             {0.10, 0.033, 0.015, 0.006},   // Da'at, 5.0
             {0.09, 0.029, 0.013, 0.005},   // Chesed, 5.7
             {0.04, 0.014, 0.006, 0.0025},  // Gevurah, 12.2
