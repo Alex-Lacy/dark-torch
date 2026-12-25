@@ -135,6 +135,55 @@ public final class AbyssSight {
 
     private static Look of(int slab) {
         if (survey) return SURVEY;
+        Look all = floor(slab);
+        if (slab == AbyssMap.TIFERET || slab == AbyssMap.HOD || slab >= AbyssMap.FALL || slab == AbyssMap.DAAT) return all;
+        tint(slab);
+        return new Look(new Vector3f(all.light).mul(1 + (TINT[0] - 1) * 0.3f, 1 + (TINT[1] - 1) * 0.3f, 1 + (TINT[2] - 1) * 0.3f), all.r * TINT[0], all.g * TINT[1], all.b * TINT[2], all.near, all.far * TINT[3]);
+    }
+
+    /** The air of the country underfoot, as shares of the floor's own: red, green, blue, and how far one sees. It changes over some seconds. */
+    private static final float[] TINT = {1, 1, 1, 1};
+    private static long tinted;
+
+    private static float[] air(darktorch.abyss.Countries c) {
+        return switch (c) {
+            case KETER_DRIFTS -> new float[] {1, 1.01f, 1.03f, 0.9f};
+            case KETER_BRAKE -> new float[] {0.86f, 0.82f, 0.78f, 0.9f};
+            case KETER_SHARDS -> new float[] {1.08f, 1.02f, 0.86f, 1.08f};
+            case KETER_FEATHERS -> new float[] {1.14f, 1.15f, 1.17f, 0.95f};
+            case KETER_COURT -> new float[] {0.92f, 0.92f, 0.96f, 1.12f};
+            case CHOKMAH_BURNING -> new float[] {2.6f, 1.2f, 0.6f, 1};
+            case CHOKMAH_WHEELYARD -> new float[] {1.7f, 0.9f, 1.1f, 0.95f};
+            case BINAH_SHORE -> new float[] {0.7f, 1.08f, 1.25f, 0.95f};
+            case BINAH_WEEPING -> new float[] {1.3f, 0.85f, 1.35f, 0.92f};
+            case CHESED_ICE -> new float[] {1.45f, 1.35f, 1.3f, 1.06f};
+            case CHESED_KINGS_LAND -> new float[] {1.05f, 0.9f, 1.35f, 1.06f};
+            case GEVURAH_CINDER -> new float[] {1.25f, 1.25f, 0.9f, 0.92f};
+            case GEVURAH_WORKS -> new float[] {0.65f, 1.3f, 1.5f, 0.95f};
+            case NETZACH_VINTAGE -> new float[] {1.25f, 0.85f, 1.2f, 0.95f};
+            case NETZACH_VICTORY -> new float[] {1.4f, 1.2f, 0.75f, 1.08f};
+            case YESOD_LOW -> new float[] {0.8f, 1.1f, 1.08f, 0.94f};
+            case YESOD_IVORY -> new float[] {1.25f, 1.12f, 0.86f, 0.98f};
+            default -> new float[] {1, 1, 1, 1};
+        };
+    }
+
+    private static void tint(int slab) {
+        long now = System.nanoTime();
+        float dt = (now - tinted) / 1e9f;
+        if (dt < 0.05f) return;
+        tinted = now;
+        AbyssMap map = AbyssLight.client();
+        if (map == null) return;
+        Vec3 p = virtual(Minecraft.getInstance().player.position());
+        darktorch.abyss.Countries c = darktorch.abyss.Countries.at(map, slab, p.x, p.y, p.z);
+        float[] to = c == null ? new float[] {1, 1, 1, 1} : air(c);
+        // After a while away it's simply the country one is in.
+        float k = dt > 3 ? 1 : 1 - (float) Math.exp(-dt / 2.5f);
+        for (int n = 0; n < 4; n++) TINT[n] += (to[n] - TINT[n]) * k;
+    }
+
+    private static Look floor(int slab) {
         return slab == AbyssMap.KETER ? KETER : slab == AbyssMap.CHOKMAH ? CHOKMAH : slab == AbyssMap.CHESED ? CHESED : slab == AbyssMap.DAAT ? daat() : slab == AbyssMap.GEVURAH ? GEVURAH : slab == AbyssMap.TIFERET ? tiferet() : slab == AbyssMap.NETZACH ? NETZACH : slab == AbyssMap.HOD ? HOD : slab == AbyssMap.YESOD ? yesod() : slab >= AbyssMap.FALL ? KINGDOM : BINAH;
     }
 

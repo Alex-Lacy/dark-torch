@@ -279,7 +279,10 @@ public final class AbyssGenerator extends ChunkGenerator {
                 YesodLand.lowland(this);
                 YesodSites.lows(this);
             }
-            for (Island i : islands) land(i);
+            for (Island i : islands) {
+                land(i);
+                CountryLand.dress(this, i);
+            }
             for (Arc a : map.shards(slab, vx, vz, vx + 15, vz + 15, islands)) shard(a);
             for (AbyssMap.Wheel w : map.wheels(slab, vx, vz, vx + 15, vz + 15, islands)) wheel(w);
             List<AbyssMap.Wood> tree = map.wood(vx - TUFT, vz - TUFT, vx + 15 + TUFT, vz + 15 + TUFT, Slabs.depth(slab, Slabs.MAX_Y), Slabs.depth(slab, Math.max(Slabs.MIN_Y, Slabs.downAt(slab) - 40)));
@@ -315,6 +318,7 @@ public final class AbyssGenerator extends ChunkGenerator {
         /** One island and what stands on it, and nothing else. */
         void only(Island i) {
             land(i);
+            CountryLand.dress(this, i);
             AbyssSites.build(this, i);
             growths(i);
             lookout(i);
@@ -397,11 +401,11 @@ public final class AbyssGenerator extends ChunkGenerator {
         // ---- Islands ----
 
         /** Every column of an island in this chunk. */
-        private interface Column {
+        interface Column {
             void at(long x, long z, int hi, int lo, double noise);
         }
 
-        private void columns(Island i, Column each) {
+        void columns(Island i, Column each) {
             for (long x = vx; x < vx + 16; x++)
                 for (long z = vz; z < vz + 16; z++) {
                     int[] c = AbyssMap.column(i, x + 0.5, z + 0.5);
@@ -410,7 +414,7 @@ public final class AbyssGenerator extends ChunkGenerator {
         }
 
         /** Whether an island's land, and so far past the end of it, comes into this chunk. */
-        private boolean near(Island i, double past) {
+        boolean near(Island i, double past) {
             double dx = Math.max(0, Math.max(vx - i.x(), i.x() - vx - 16)), dz = Math.max(0, Math.max(vz - i.z(), i.z() - vz - 16)), r = i.r() * 1.3 + past;
             return dx * dx + dz * dz <= r * r;
         }
@@ -636,7 +640,7 @@ public final class AbyssGenerator extends ChunkGenerator {
             double d = AbyssMap.hypot(x + 0.5 - i.x(), z + 0.5 - i.z());
             if (i.kind() == Kind.POOL && d < 8) return 0;
             if (i.kind() == Kind.ARRIVAL && d < 5) return 0;
-            double deep = n * n * 7 - 0.1, level = AbyssMap.flat(i);
+            double deep = CountryLand.ash(i.country(), n * n * 7 - 0.1), level = AbyssMap.flat(i);
             // Round anything built, only a dusting: enough to half bury a step.
             if (level > 0) deep = 0.15 + n * 0.5 + Math.max(0, deep - 0.6) * Math.clamp((d - level) / 6, 0, 1);
             return (int) Math.max(0, Math.round(deep * 8));
