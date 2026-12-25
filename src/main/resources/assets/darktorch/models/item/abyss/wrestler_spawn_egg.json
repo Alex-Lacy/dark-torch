@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:item/generated",
+ "textures": {
+  "layer0": "darktorch:item/wrestler_spawn_egg"
+ }
+}

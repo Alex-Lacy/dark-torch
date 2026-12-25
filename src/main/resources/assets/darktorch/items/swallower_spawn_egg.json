@@ -1,6 +1,6 @@
 {
  "model": {
   "type": "minecraft:model",
-  "model": "minecraft:item/warden_spawn_egg"
+  "model": "darktorch:item/abyss/swallower_spawn_egg"
  }
 }

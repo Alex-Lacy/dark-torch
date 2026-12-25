@@ -1,6 +1,6 @@
 {
  "model": {
   "type": "minecraft:model",
-  "model": "minecraft:item/turtle_spawn_egg"
+  "model": "darktorch:item/abyss/hermit_crab_spawn_egg"
  }
 }

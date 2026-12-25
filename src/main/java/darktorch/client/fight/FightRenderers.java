@@ -40,6 +40,7 @@ public final class FightRenderers {
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(BOAR, GreatBoarModel::createBodyLayer);
         Looks.load();
+        SeparatorBody.load();
         Played.layers(event);
         Statues.layers(event);
         KineBody.layers(event);
@@ -116,7 +117,7 @@ public final class FightRenderers {
         PROPS.put(FightMobs.AMANUENSIS.get(), AmanuensisBody::prop);
         event.registerEntityRenderer(FightMobs.LAMP_EATER.get(), c -> new Played<>(c, MothBody.LOOK));
         PROPS.put(FightMobs.LAMP_EATER.get(), MothBody::prop);
-        event.registerEntityRenderer(FightMobs.SEPARATOR.get(), c -> new Boss<>(c, 20, SeparatorBody::read, SeparatorBody::draw));
+        event.registerEntityRenderer(FightMobs.SEPARATOR.get(), SeparatorBody::new);
         PROPS.put(FightMobs.SEPARATOR.get(), SeparatorBody::prop);
         event.registerEntityRenderer(FightMobs.NAG.get(), c -> new Thing<>(c, PropState::new, PropState::read, PropState::draw));
         event.registerEntityRenderer(FightMobs.SEAT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);

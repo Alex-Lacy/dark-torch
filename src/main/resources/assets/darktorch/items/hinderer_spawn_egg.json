@@ -1,6 +1,6 @@
 {
  "model": {
   "type": "minecraft:model",
-  "model": "minecraft:item/horse_spawn_egg"
+  "model": "darktorch:item/abyss/hinderer_spawn_egg"
  }
 }

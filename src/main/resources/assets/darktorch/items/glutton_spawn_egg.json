@@ -1,6 +1,6 @@
 {
  "model": {
   "type": "minecraft:model",
-  "model": "minecraft:item/camel_spawn_egg"
+  "model": "darktorch:item/abyss/glutton_spawn_egg"
  }
 }
