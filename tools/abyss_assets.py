@@ -1506,6 +1506,14 @@ write(D / 'loot_table/entities/seraph.json', {'type': 'minecraft:entity', 'rando
     {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': NS + 'pale_ash', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 2, 'max': 4}}}]}]})
 names |= {'entity.darktorch.seraph': 'Seraph', 'entity.darktorch.seraphs_coal': "Seraph's Coal", 'item.darktorch.seraphs_coal': "Seraph's Coal", 'item.darktorch.seraph_spawn_egg': 'Seraph Spawn Egg',
           'effect.darktorch.cleansed': 'Cleansed', 'death.attack.darktorch.judgment': '%1$s was judged', 'death.attack.darktorch.judgment.player': '%1$s was judged by %2$s'}
+# The Bailiff: STAND-IN egg; he drops a little iron, and now and then a length of his chain.
+item('bailiff_spawn_egg', 'minecraft:item/vindicator_spawn_egg')
+write(D / 'loot_table/entities/bailiff.json', {'type': 'minecraft:entity', 'random_sequence': NS + 'entities/bailiff', 'pools': [
+    {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'minecraft:iron_nugget', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 1, 'max': 4}}}]},
+    {'rolls': 1, 'condition': {'type': 'minecraft:all_of', 'terms': [{'type': 'minecraft:killed_by_player'}, {'type': 'minecraft:random_chance', 'chance': 0.25}]},
+     'entries': [{'type': 'minecraft:item', 'name': 'minecraft:iron_chain'}]}]})
+names |= {'entity.darktorch.bailiff': 'Bailiff', 'entity.darktorch.bailiffs_hook': "Bailiff's Hook", 'entity.darktorch.bailiffs_stake': "Bailiff's Stake",
+          'item.darktorch.bailiff_spawn_egg': 'Bailiff Spawn Egg'}
 
 extra = Path('tools/abyss_names.json')
 if extra.exists():

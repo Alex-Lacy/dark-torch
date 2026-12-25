@@ -87,6 +87,12 @@ public final class GevurahMobs {
     static boolean spawn(ServerLevel level, BlockPos at, RandomSource r, int room, AbyssMap.Kind on) {
         boolean lava = on == AbyssMap.Kind.CINDER || on == AbyssMap.Kind.VENT || on == AbyssMap.Kind.SLAG;
         int k = r.nextInt(100);
+        // The Bailiff: always in the sword fields, one or two to an island; rarely on scorched ground; never on camps.
+        if (on == AbyssMap.Kind.BLADES || on == AbyssMap.Kind.SCORCHED && k == 89) {
+            int near = level.getEntitiesOfClass(darktorch.court.Bailiff.class, new net.minecraft.world.phys.AABB(at).inflate(on == AbyssMap.Kind.BLADES ? 40 : 64)).size();
+            if (near < (on == AbyssMap.Kind.BLADES ? 2 : 1) && (on != AbyssMap.Kind.BLADES || near == 0 || r.nextInt(3) == 0))
+                return darktorch.court.Court.BAILIFF.get().spawn(level, at, EntitySpawnReason.NATURAL) != null;
+        }
         if (lava && k < 45) {
             if (r.nextBoolean()) return tough(EntityTypes.BLAZE.spawn(level, at.above(2), EntitySpawnReason.NATURAL), 30);
             MagmaCube cube = EntityTypes.MAGMA_CUBE.spawn(level, at, EntitySpawnReason.NATURAL);

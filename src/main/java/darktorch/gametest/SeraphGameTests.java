@@ -77,7 +77,7 @@ final class SeraphGameTests {
     /** Where the test's players look, when a test says. */
     private static final Vec3[] looks = new Vec3[1];
 
-    private record Floor(GameTestHelper helper, ServerLevel level, BlockPos middle, List<ServerPlayer> players) {
+    record Floor(GameTestHelper helper, ServerLevel level, BlockPos middle, List<ServerPlayer> players) {
         static void at(GameTestHelper helper, int storey, Consumer<Floor> test) {
             BlockPos m = helper.absolutePos(new BlockPos(1, 110 + storey * 8, 1));
             Floor f = new Floor(helper, helper.getLevel(), m, new ArrayList<>());
@@ -101,6 +101,14 @@ final class SeraphGameTests {
             s.addTag(tag());
             level.addFreshEntity(s);
             return s;
+        }
+
+        /** Any creature, tagged as this test's. */
+        <T extends Entity> T add(T e, double x, double y, double z) {
+            e.setPos(spot(x, y, z));
+            e.addTag(tag());
+            level.addFreshEntity(e);
+            return e;
         }
 
         ServerPlayer player(double x, double z) {
