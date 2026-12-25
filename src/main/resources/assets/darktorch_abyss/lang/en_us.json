@@ -1549,5 +1549,8 @@
  "item.darktorch.half_a_crown.lore": "Each of them swore that he had the real one.",
  "item.darktorch.black_sun": "The Black Sun",
  "item.darktorch.black_sun.does": "Throw it, and a hole opens for 6 seconds. Everything within 16 blocks falls in, and the light goes out. So do you, however far you stand. Once every 90 seconds.",
- "item.darktorch.black_sun.lore": "The sun became black as sackcloth of hair. (Revelation 6:12)"
+ "item.darktorch.black_sun.lore": "The sun became black as sackcloth of hair. (Revelation 6:12)",
+ "item.darktorch.carps_tail": "The Carp's Tail",
+ "item.darktorch.carps_tail.does": "In water your legs become a tail, and you swim as fast as wings fly, even up a waterfall. For 4 seconds on land you flop.",
+ "item.darktorch.carps_tail.lore": "The carp that leaps the last fall becomes a dragon."
 }

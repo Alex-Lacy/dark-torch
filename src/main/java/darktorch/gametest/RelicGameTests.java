@@ -67,6 +67,7 @@ final class RelicGameTests {
         add(event, env, "little_ark_takes_two_of_a_kind_and_packs_up", RelicGameTests::ark);
         add(event, env, "brass_choir_sings_and_closes_wings", RelicGameTests::choir);
         add(event, env, "black_sun_pulls_and_crushes", RelicGameTests::blackSun);
+        add(event, env, "carps_tail_flops_on_land", RelicGameTests::carp);
         add(event, env, "alukah_forms_a_tool_for_a_heart", RelicGameTests::alukah);
         add(event, env, "winged_sandals_step_eight_times", RelicGameTests::sandals);
         add(event, env, "poisoner_turns_healing_to_harm", RelicGameTests::poisoner);
@@ -443,6 +444,19 @@ final class RelicGameTests {
         var e = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(on, new net.neoforged.neoforge.common.damagesource.DamageContainer(source, amount));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);
         return e.isCanceled() ? 0 : e.getAmount();
+    }
+
+    static void carp(GameTestHelper helper, ServerPlayer p) {
+        ItemStack tail = new ItemStack(Relics.CARPS_TAIL.get());
+        check(helper, tail.isEnchantable() && tail.getMaxDamage() > 0, "leggings that can be enchanted");
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS, tail);
+        float speed = (float) p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        darktorch.relic.CarpsTail.leftWater(p, helper.getLevel().getGameTime());
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
+        check(helper, darktorch.relic.CarpsTail.flopping(p) && p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) < speed, "just out of the water, it flops");
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS, ItemStack.EMPTY);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
+        check(helper, Math.abs(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) - speed) < 1e-6, "taken off, the legs come back");
     }
 
     static void blackSun(GameTestHelper helper, ServerPlayer p) {

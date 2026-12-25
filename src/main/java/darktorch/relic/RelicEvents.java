@@ -207,6 +207,7 @@ final class RelicEvents {
         HodArms.sandals(p);
         ClerksCrown.binds(p);
         BrassChoir.tick(p);
+        CarpsTail.tick(p);
         if (p.tickCount % 10 != 0) return;
         scarab(p);
         Rings.tick(p);

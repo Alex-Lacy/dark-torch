@@ -185,6 +185,8 @@ public final class Relics {
             p -> p.humanoidArmor(net.minecraft.world.item.equipment.ArmorMaterials.NETHERITE, net.minecraft.world.item.equipment.ArmorType.CHESTPLATE).fireResistant());
     public static final DeferredItem<RelicItem> SILVER_SWARM = relic("silver_swarm", Grade.BRIAH, true);
     public static final DeferredItem<RelicItem> PECTORAL_OF_RIGHTEOUSNESS = relic("pectoral_of_righteousness", Grade.BRIAH, true);
+    public static final DeferredItem<RelicItem> CARPS_TAIL = item("carps_tail", p -> new RelicItem(p, Grade.YETZIRAH, true),
+            p -> p.humanoidArmor(net.minecraft.world.item.equipment.ArmorMaterials.DIAMOND, net.minecraft.world.item.equipment.ArmorType.LEGGINGS));
     public static final DeferredItem<RelicItem> HALF_A_CROWN = relic("half_a_crown", Grade.HUSK, false);
     public static final DeferredItem<TiferetRelics.BlackSun> BLACK_SUN = item("black_sun", TiferetRelics.BlackSun::new, p -> p.stacksTo(1));
     public static final DeferredItem<BrassChoir> BRASS_CHOIR = item("brass_choir", BrassChoir::new, p -> p.stacksTo(1));
