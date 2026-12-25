@@ -252,13 +252,13 @@ public class Executioner extends Monster {
             case CHOP -> {
                 root();
                 if (actionTicks < CHOP_WARN / 2) turnTo(p.position());
-                if (actionTicks == 1) level.playSound(null, blockPosition(), SoundEvents.WARDEN_SNIFF, SoundSource.HOSTILE, 2f, 0.4f);
+                if (actionTicks == 1) level.playSound(null, blockPosition(), darktorch.abyss.AbyssSounds.BOSS_HOOD_BREATH.get(), SoundSource.HOSTILE, 1.5f, 1);
                 if (actionTicks >= CHOP_WARN) chop(level, now);
             }
             case DOUBLE -> {
                 root();
                 if (actionTicks < CHOP_WARN / 2) turnTo(p.position());
-                if (actionTicks == 1) level.playSound(null, blockPosition(), SoundEvents.WARDEN_SNIFF, SoundSource.HOSTILE, 2f, 0.6f);
+                if (actionTicks == 1) level.playSound(null, blockPosition(), darktorch.abyss.AbyssSounds.BOSS_HOOD_BREATH.get(), SoundSource.HOSTILE, 1.5f, 1);
                 if (actionTicks >= CHOP_WARN) bounce(level);
             }
             case REDOUBLE -> {
@@ -272,7 +272,7 @@ public class Executioner extends Monster {
             }
             case STUCK -> {
                 root();
-                if (actionTicks % 10 == 0) level.playSound(null, blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.6f * (1 - actionTicks / (float) STUCK_FOR) + 0.1f, 1.6f);
+                if (actionTicks == 1) level.playSound(null, blockPosition(), darktorch.abyss.AbyssSounds.BOSS_AXE_RING.get(), SoundSource.HOSTILE, 1.5f, 1);
                 if (actionTicks >= STUCK_FOR) {
                     done(now);
                     // Unhurried: he works the axe free, shakes it once, and takes a full second to face you again.
