@@ -502,8 +502,10 @@ class Sculpt:
         shines = False
         if c is not None and len(c) == 2:
             c, shines = c
+        # What shines may shine in a colour of its own, for what the game lights only some of the time.
+        shine = shines if isinstance(shines, tuple) else c
         body.putpixel((x, y), (0, 0, 0, 0) if c is None else (*c, 255))
-        glow.putpixel((x, y), (*c, 255) if shines else (0, 0, 0, 0))
+        glow.putpixel((x, y), (*shine, 255) if shines else (0, 0, 0, 0))
 
     # ---- Java ----
 
