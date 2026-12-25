@@ -370,7 +370,7 @@ public class Accuser extends Monster {
             // Pressed, he reads from on top of a brand; sentencing, from beside one.
             Vec3 at = pressed > 0 || formTwo ? brandToReadFrom(p) : null;
             if (at != null) at = formTwo && pressed == 0 ? beside(at, p) : at;
-            if (at != null && Math.hypot(getX() - at.x, getZ() - at.z) > 0.8) {
+            if (at != null && Math.hypot(getX() - at.x, getZ() - at.z) > 1.2) {
                 getNavigation().moveTo(at.x, mid.y, at.z, 1.1);
                 if (now < nextReading + 80) return;
             }

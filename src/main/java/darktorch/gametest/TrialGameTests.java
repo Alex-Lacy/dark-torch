@@ -428,7 +428,7 @@ final class TrialGameTests {
         });
         helper.runAfterDelay(shut + 60, () -> {
             try {
-                check(helper, Math.hypot(a.getX() - brand[0].x, a.getZ() - brand[0].z) < 1.2 && (a.action() == Accuser.OPENING || a.action() == Accuser.READING || a.action() == Accuser.HOLDING),
+                check(helper, Math.hypot(a.getX() - brand[0].x, a.getZ() - brand[0].z) < 1.5 && (a.action() == Accuser.OPENING || a.action() == Accuser.READING || a.action() == Accuser.HOLDING),
                         "pressed, he should read standing on his brand: " + a.position() + " brand " + brand[0] + " action " + a.action());
             } finally {
                 over(level, p, ring[0]);
