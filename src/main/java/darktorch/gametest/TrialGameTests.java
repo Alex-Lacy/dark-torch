@@ -62,6 +62,9 @@ final class TrialGameTests {
         add(event, env, "executioner_chop_and_shots", TrialGameTests::chop);
         add(event, env, "executioner_block_scene", TrialGameTests::blockScene);
         add(event, env, "executioner_sentence", TrialGameTests::sentence);
+        add(event, env, "executioner_double_chop", TrialGameTests::doubleChop);
+        add(event, env, "executioner_full_turn", TrialGameTests::fullTurn);
+        add(event, env, "executioner_waits_at_the_block", TrialGameTests::waits);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -577,6 +580,88 @@ final class TrialGameTests {
                 e.setInvulnerableTime(0);
                 e.hurtServer(level, shot(level, p), 10);
                 check(helper, e.getHealth() == was, "with the axe free an arrow from 12 should glance off");
+            } finally {
+                over(level, p, ring[0]);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** The double chop: a lighter, shorter blow that bounces, then the full chop 0.9 s later, which sticks. */
+    static void doubleChop(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer[] who = new ServerPlayer[1];
+        BlockPos[] ring = new BlockPos[1];
+        Trial.Fight f = five(helper, 13, who, ring);
+        ServerPlayer p = who[0];
+        Executioner e = f.executioner();
+        float[] before = new float[2];
+        helper.runAfterDelay(2, () -> {
+            before[0] = p.getHealth();
+            e.attackNow(Executioner.DOUBLE, false);
+        });
+        helper.runAfterDelay(2 + Executioner.CHOP_WARN + 2, () -> {
+            try {
+                check(helper, e.action() == Executioner.REDOUBLE && !e.stuck(), "the first blow should bounce, action " + e.action());
+                check(helper, p.getHealth() < before[0] - 1, "and hit: " + before[0] + " -> " + p.getHealth());
+                p.setInvulnerableTime(0);
+                before[1] = p.getHealth();
+            } catch (RuntimeException ex) { over(level, p, ring[0]); throw ex; }
+        });
+        helper.runAfterDelay(2 + Executioner.CHOP_WARN + Executioner.AGAIN + 3, () -> {
+            try {
+                check(helper, e.action() == Executioner.STUCK, "the second blow should stick, action " + e.action());
+                check(helper, p.getHealth() < before[1] - 1, "and hit again: " + before[1] + " -> " + p.getHealth());
+            } finally {
+                over(level, p, ring[0]);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** The full turn reaches whoever is behind him, right in to his legs. */
+    static void fullTurn(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer[] who = new ServerPlayer[1];
+        BlockPos[] ring = new BlockPos[1];
+        Trial.Fight f = five(helper, 14, who, ring);
+        ServerPlayer p = who[0];
+        Executioner e = f.executioner();
+        float[] before = new float[1];
+        helper.runAfterDelay(2, () -> {
+            // A block behind him: inside the reap's reach in, where only the full turn finds you.
+            p.teleportTo(level, e.getX(), e.getY(), e.getZ() - 1.2, java.util.Set.of(), 0, 0, true);
+            before[0] = p.getHealth();
+            e.attackNow(Executioner.TURNING, false);
+        });
+        helper.runAfterDelay(2 + Executioner.REAP_WARN + 3, () -> {
+            try {
+                check(helper, p.getHealth() < before[0] - 1, "the full turn should reach in to his legs behind him: " + before[0] + " -> " + p.getHealth());
+            } finally {
+                over(level, p, ring[0]);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** Stay more than 8 off for 2 s and he goes to stand at the block, waiting, rather than walking at you. */
+    static void waits(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer[] who = new ServerPlayer[1];
+        BlockPos[] ring = new BlockPos[1];
+        Trial.Fight f = five(helper, 15, who, ring);
+        ServerPlayer p = who[0];
+        Executioner e = f.executioner();
+        helper.runAfterDelay(2, () -> {
+            // Far enough apart that he is still more than 8 off after walking at you for 2 s.
+            p.teleportTo(level, f.arena.middle.getX() + 0.5, f.arena.middle.getY(), f.arena.middle.getZ() + 9.5, java.util.Set.of(), 0, 0, true);
+            e.snapTo(f.arena.middle.getX() + 0.5, f.arena.middle.getY(), f.arena.middle.getZ() - 7.5, 0, 0);
+            e.hold(false);
+        });
+        helper.runAfterDelay(2 + Executioner.WAIT_AFTER + 30, () -> {
+            try {
+                double fromBlock = Math.hypot(e.getX() - (f.arena.middle.getX() + 0.5), e.getZ() - (f.arena.middle.getZ() + 0.5));
+                check(helper, e.mood() == Executioner.Mood.WAITING && fromBlock < 4, "he should wait at the block: " + e.mood() + ", " + fromBlock + " from it, action " + e.action() + ", the challenger " + p.position() + " the block " + f.arena.middle + " him " + e.position());
             } finally {
                 over(level, p, ring[0]);
             }

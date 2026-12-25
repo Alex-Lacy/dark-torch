@@ -41,16 +41,28 @@ import net.minecraft.world.phys.Vec3;
  * block scene. Form two (to one third): the dragged axe leaves a groove of fire; the rising cut replaces the reap; Judgment every second swing. Form
  * three: the hood burns, chop and rising cut only, and every swing leaves a Judgment line. At no health he kneels, and only the challenger's own
  * blow ends it.
+ *
+ * <p>His routine (boss-behaviour-pass-2026-12-25.md, the Executioner). Coming: he walks straight at you at his one speed. By where you stand: in front
+ * within 3, a chop or the form's sweep; at his side, the sweep; behind, the heel or (form one) the full turn, a whole ring that reaches in to his legs
+ * behind; 4 to 7 off, a chop. Stay within 4 after a single chop and the next is a double: a lighter, shorter blow that bounces, and the full one 0.9 s
+ * later that sticks. In form three half his chops are doubles. Never more than two chops running. A reap that throws you is followed by a chop where
+ * you land. Waiting: stay more than 8 off for 2 s and he goes to stand at the block, axe grounded, until you come in or the summons fills. Unhurried:
+ * once the axe is free he takes a full second to face you again. Struck from behind he stops and turns his head first. He lets you finish eating.
  */
 public class Executioner extends Monster {
     public static final float HEALTH = 1500, CHOP_HEARTS = 7, REAP_HEARTS = 4, HEEL_HEARTS = 2, JUDGMENT_HEARTS = 5, SUMMON_HEARTS = 1, RISING_HEARTS = 4,
             BLOCK_HEARTS = 12, GROOVE_HEARTS = 0.5f, LINKS_ONE = 15, LINKS_TWO = 20, BITTEN_TAKES = 1.5f;
     public static final int ENTERING = 0, WALK = 1, CHOP = 2, STUCK = 3, REAP = 4, HEEL = 5, SUMMONING = 6, BLOODING = 7, RISING = 8,
-            PINNING = 9, AWAY = 10, STEPPING = 11, RAISING = 12, BITTEN = 13, KNEELING = 14, SENTENCED = 15, SWUNG = 16;
+            PINNING = 9, AWAY = 10, STEPPING = 11, RAISING = 12, BITTEN = 13, KNEELING = 14, SENTENCED = 15, SWUNG = 16, DOUBLE = 17, REDOUBLE = 18, TURNING = 19;
     public static final int ENTER = 40, CHOP_WARN = 30, STUCK_FOR = 40, REAP_WARN = 24, HEEL_WARN = 16, HEEL_AFTER = 60, SUMMON_AT = 80, SUMMON_WARN = 26,
             BLOOD = 20, RISING_WARN = 24, GAP = 50, SWING = 6, LINE_RISE = 20, LINE_STANDS = 20, GROOVE = 60, PIN = 10, AWAY_FOR = 40, STEP = 20,
-            STEPS = 4, RAISE = 30, BITE = 80, KNEEL = 30, STILL = 40, CRUMBLE = 40, BURST_WINDOW = 40, SHIELD_TORN = 100;
-    public static final double CHOP_REACH = 7, REAP_REACH = 6, REAP_INSIDE = 2, HEEL_REACH = 2.5, SHOTS_FROM = 8, RISING_REACH = 6, TURN = 4.5, SPEED = 0.15;
+            STEPS = 4, RAISE = 30, BITE = 80, KNEEL = 30, STILL = 40, CRUMBLE = 40, BURST_WINDOW = 40, SHIELD_TORN = 100,
+            AGAIN = 18, FREE = 20, WAIT_AFTER = 40, LOOK_BACK = 12;
+    public static final double CHOP_REACH = 7, REAP_REACH = 6, REAP_INSIDE = 2, HEEL_REACH = 2.5, SHOTS_FROM = 8, RISING_REACH = 6, TURN = 4.5, SPEED = 0.15, DOUBLE_REACH = 5;
+    public static final float BOUNCE_HEARTS = 4;
+
+    /** What he is about, as a player would name it. */
+    public enum Mood { COMING, WAITING, RITE, UNHURRIED }
 
     private static final EntityDataAccessor<Integer> DATA_ACTION = SynchedEntityData.defineId(Executioner.class, EntityDataSerializers.INT);
     /** 1, 2 or 3. */
@@ -94,6 +106,11 @@ public class Executioner extends Monster {
     private long dragged = -99;
     private final java.util.ArrayDeque<float[]> recent = new java.util.ArrayDeque<>();
     private boolean testHold, spoken;
+    /** Chops in a row; whether the next chop is to be a double; whether the next swing follows a throw. */
+    private int chopsRunning;
+    private boolean doubleNext, follow;
+    private int awayTicks;
+    private long freeUntil, lookBackUntil;
 
     public Executioner(EntityType<? extends Executioner> type, Level level) {
         super(type, level);
@@ -128,6 +145,14 @@ public class Executioner extends Monster {
     /** Whether the axe is stuck in the floor or the block, when shots and blows land from anywhere. */
     public boolean stuck() { return action() == STUCK || action() == BITTEN; }
     public boolean kneeling() { return action() == KNEELING || action() == SENTENCED; }
+
+    public Mood mood() {
+        int a = action();
+        if (inScene() || kneeling()) return Mood.RITE;
+        if (level() instanceof ServerLevel l && l.getGameTime() < freeUntil) return Mood.UNHURRIED;
+        if (a == WALK && awayTicks >= WAIT_AFTER) return Mood.WAITING;
+        return Mood.COMING;
+    }
     /** Whether his head has lain still long enough for the blow. */
     public boolean ready() { return action() == KNEELING && actionTicks >= KNEEL + STILL; }
 
@@ -230,10 +255,31 @@ public class Executioner extends Monster {
                 if (actionTicks == 1) level.playSound(null, blockPosition(), SoundEvents.WARDEN_SNIFF, SoundSource.HOSTILE, 2f, 0.4f);
                 if (actionTicks >= CHOP_WARN) chop(level, now);
             }
+            case DOUBLE -> {
+                root();
+                if (actionTicks < CHOP_WARN / 2) turnTo(p.position());
+                if (actionTicks == 1) level.playSound(null, blockPosition(), SoundEvents.WARDEN_SNIFF, SoundSource.HOSTILE, 2f, 0.6f);
+                if (actionTicks >= CHOP_WARN) bounce(level);
+            }
+            case REDOUBLE -> {
+                root();
+                if (actionTicks >= AGAIN) chop(level, now);
+            }
+            case TURNING -> {
+                root();
+                if (actionTicks == 1) level.playSound(null, blockPosition(), SoundEvents.ARMOR_EQUIP_LEATHER.value(), SoundSource.HOSTILE, 2f, 0.4f);
+                if (actionTicks >= REAP_WARN) fullTurn(level, now);
+            }
             case STUCK -> {
                 root();
                 if (actionTicks % 10 == 0) level.playSound(null, blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.6f * (1 - actionTicks / (float) STUCK_FOR) + 0.1f, 1.6f);
-                if (actionTicks >= STUCK_FOR) done(now);
+                if (actionTicks >= STUCK_FOR) {
+                    done(now);
+                    // Unhurried: he works the axe free, shakes it once, and takes a full second to face you again.
+                    freeUntil = now + FREE;
+                    // Stayed within 4 of a single chop: the next chop is a double.
+                    doubleNext = p != null && distanceTo(p) <= 4;
+                }
             }
             case REAP -> {
                 root();
@@ -292,9 +338,36 @@ public class Executioner extends Monster {
 
     /** Walking at you, at 3 a second and a quarter turn a second; the heel and the summons build while he walks. */
     private void walk(ServerLevel level, ServerPlayer p, long now) {
-        turnTo(p.position());
         Vec3 to = p.position().subtract(position()).multiply(1, 0, 1);
         double d = to.length();
+        awayTicks = d > 8 ? awayTicks + 1 : 0;
+        // Unhurried, or turning his head to whoever struck him from behind: he stands, and his body does not turn yet.
+        if (now < freeUntil || now < lookBackUntil) {
+            root();
+            getLookControl().setLookAt(p);
+            return;
+        }
+        // Waiting: stay off for 2 s and he goes to stand behind the block, the axe grounded, facing you across it.
+        if (awayTicks >= WAIT_AFTER && summonCount < SUMMON_AT) {
+            Vec3 mid = middle(), back = mid.subtract(p.position().subtract(mid).multiply(1, 0, 1).normalize().scale(2));
+            if (Math.hypot(getX() - back.x, getZ() - back.z) > 1) {
+                turnTo(back);
+                Vec3 step = facing().scale(SPEED);
+                setDeltaMovement(step.x, getDeltaMovement().y, step.z);
+            } else {
+                root();
+                turnTo(p.position());
+            }
+            summonCount++;
+            if (summonCount >= SUMMON_AT && now >= nextAttack) {
+                summonCount = 0;
+                act(SUMMONING);
+                aimed = new Vec3(p.getX(), middle().y, p.getZ());
+                level.playSound(null, blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 2f, 0.5f);
+            }
+            return;
+        }
+        turnTo(p.position());
         Vec3 f = facing();
         boolean behind = d <= HEEL_REACH && to.normalize().dot(f) < -0.2;
         heelCount = behind ? heelCount + 1 : 0;
@@ -309,6 +382,8 @@ public class Executioner extends Monster {
         } else root();
         if (form() >= 2 && tickCount % 10 == 0) level.playSound(null, blockPosition(), SoundEvents.GRINDSTONE_USE, SoundSource.HOSTILE, 1.2f, 0.5f);
         if (now < nextAttack) return;
+        // He lets you finish eating: an executioner, not a brawler.
+        if (p.isUsingItem() && p.getUseItem().has(net.minecraft.core.component.DataComponents.FOOD) && d <= CHOP_REACH) return;
         if (summonCount >= SUMMON_AT) {
             summonCount = 0;
             act(SUMMONING);
@@ -326,9 +401,20 @@ public class Executioner extends Monster {
         }
         double ahead = to.normalize().dot(f);
         int swing = -1;
-        if (d <= CHOP_REACH && ahead > 0.85 && (d > 3.5 || form() == 3)) swing = CHOP;
+        // Behind him in form one, near enough: half the time the full turn, without waiting for the heel.
+        if (form() == 1 && ahead < -0.2 && d > HEEL_REACH && d <= REAP_REACH && getRandom().nextBoolean()) swing = TURNING;
+        else if (d <= CHOP_REACH && ahead > 0.85 && (d > 3.5 || form() == 3 || follow)) swing = CHOP;
         else if (d <= REAP_REACH && ahead > 0) swing = form() == 1 ? REAP : RISING;
         if (swing < 0) return;
+        // Never more than two chops running: the third choice is the sweep, or he walks on.
+        if (swing == CHOP && chopsRunning >= 2 && !follow) {
+            if (d <= REAP_REACH && ahead > 0) swing = form() == 1 ? REAP : RISING;
+            else return;
+        }
+        if (swing == CHOP && (doubleNext || form() == 3 && getRandom().nextBoolean())) swing = DOUBLE;
+        chopsRunning = swing == CHOP || swing == DOUBLE ? chopsRunning + 1 : 0;
+        doubleNext = false;
+        follow = false;
         swings++;
         int every = form() == 1 ? 3 : form() == 2 ? 2 : 1;
         judging = swings % every == 0;
@@ -342,10 +428,39 @@ public class Executioner extends Monster {
         act(swing);
     }
 
+    /** The double chop's first blow: lighter and shorter, and it bounces. No Judgment from it; that comes from the second. */
+    private void bounce(ServerLevel level) {
+        Vec3 f = facing(), from = position(), to = from.add(f.scale(DOUBLE_REACH));
+        level.playSound(null, BlockPos.containing(to), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 1.8f, 0.7f);
+        for (ServerPlayer hit : level.getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(DOUBLE_REACH + 1), e -> near(e.position(), from, to) <= 1.0 + e.getBbWidth() / 2))
+            blow(level, hit, BOUNCE_HEARTS);
+        act(REDOUBLE);
+    }
+
+    /** Form one's full turn: the reap's half-ring goes on round into a whole ring, and its back half reaches in to his legs. */
+    private void fullTurn(ServerLevel level, long now) {
+        Vec3 f = facing();
+        level.playSound(null, blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 2.4f, 0.3f);
+        for (ServerPlayer hit : level.getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(REAP_REACH + 1), e -> true)) {
+            Vec3 to = hit.position().subtract(position()).multiply(1, 0, 1);
+            double d = to.length();
+            if (d > REAP_REACH + 0.5 || d < REAP_INSIDE && to.dot(f) >= 0) continue;
+            blow(level, hit, REAP_HEARTS);
+            throwBy(hit, to.lengthSqr() < 0.01 ? f.reverse() : to.normalize().scale(0.75), 0.3);
+            follow = true;
+        }
+        Trial.burnPlaced(level, position(), REAP_REACH, roof());
+        if (judging) {
+            Vec3 across = f.scale(2 * floor());
+            judgment(level, position().subtract(across), position().add(across), now);
+        }
+        act(SWUNG);
+    }
+
     /** An attack is over: 2.5 s to the next warning. */
     private void done(long now) {
         act(WALK);
-        nextAttack = now + GAP;
+        nextAttack = now + (follow ? SWING : GAP);
         if (form() < 3) entityData.set(DATA_LIT, false);
     }
 
@@ -376,6 +491,8 @@ public class Executioner extends Monster {
             Vec3 tangent = new Vec3(-to.z, 0, to.x).normalize();
             if (tangent.dot(side) < 0) tangent = tangent.reverse();
             throwBy(hit, tangent.scale(0.75), 0.3);
+            // He follows: the next swing is a chop aimed where you land, and it comes as soon as he can.
+            follow = true;
         }
         Trial.burnPlaced(level, position(), REAP_REACH, roof());
         if (judging) {
@@ -631,7 +748,12 @@ public class Executioner extends Monster {
             return super.hurtServer(level, source, amount);
         }
         if (action() == ENTERING || inScene() || action() == SENTENCED) return false;
-        if (source.getEntity() instanceof ServerPlayer p) target = p.getUUID();
+        if (source.getEntity() instanceof ServerPlayer p) {
+            target = p.getUUID();
+            // Struck from behind while walking: he stops, and turns his head first, slowly.
+            Vec3 to = p.position().subtract(position()).multiply(1, 0, 1);
+            if (action() == WALK && to.lengthSqr() > 0.01 && to.normalize().dot(facing()) < -0.2) lookBackUntil = level.getGameTime() + LOOK_BACK;
+        }
         if (kneeling()) {
             // Only a blow struck by the challenger's own hand, once his head has lain still.
             if (ready() && source.getDirectEntity() instanceof ServerPlayer p && p.getUUID().equals(target)) {
