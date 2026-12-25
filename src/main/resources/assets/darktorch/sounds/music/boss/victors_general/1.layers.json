@@ -1,0 +1,23 @@
+{
+  "note": "From sound/music/abyss/music.boss.victors_general.json.",
+  "bpm": 176,
+  "beats_per_bar": 3,
+  "samples": 4329818,
+  "start": "1",
+  "versions": {
+    "hold": "darktorch:music/boss/victors_general/hold",
+    "1": "darktorch:music/boss/victors_general/1",
+    "2": "darktorch:music/boss/victors_general/2",
+    "3": "darktorch:music/boss/victors_general/3"
+  },
+  "default": {
+    "on": "bar",
+    "fade_beats": 2.933
+  },
+  "steps": {
+    "hold": {
+      "on": "now",
+      "fade_beats": 2.933
+    }
+  }
+}

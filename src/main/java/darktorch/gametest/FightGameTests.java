@@ -152,6 +152,10 @@ final class FightGameTests {
         add(event, "argus_silences", ArgusTests::silence);
         add(event, "argus_drives", ArgusTests::drive);
         add(event, "argus_brings_down_a_flier", ArgusTests::flier);
+        add(event, "rider_knows_a_fight_from_a_pet", RiderTests::peace);
+        add(event, "rider_has_a_safe_side", RiderTests::pass);
+        add(event, "rider_goes_dark_once_in_a_while", RiderTests::dark);
+        add(event, "rider_comes_in_off_the_air", RiderTests::comes);
         add(event, "beetle_long_turn_can_be_walked_against", BeetleTests::turn);
         add(event, "beetle_miss_opens_a_rift", BeetleTests::rift);
         add(event, "beetle_fifth_rift_costs_a_fifth", BeetleTests::fifth);

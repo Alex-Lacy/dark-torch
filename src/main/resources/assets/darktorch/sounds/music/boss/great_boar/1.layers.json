@@ -1,0 +1,22 @@
+{
+  "note": "From sound/music/abyss/music.boss.great_boar.json.",
+  "bpm": 152,
+  "beats_per_bar": 4,
+  "samples": 5013474,
+  "start": "1",
+  "versions": {
+    "hold": "darktorch:music/boss/great_boar/hold",
+    "1": "darktorch:music/boss/great_boar/1",
+    "2": "darktorch:music/boss/great_boar/2"
+  },
+  "default": {
+    "on": "bar",
+    "fade_beats": 2.533
+  },
+  "steps": {
+    "hold": {
+      "on": "now",
+      "fade_beats": 2.533
+    }
+  }
+}

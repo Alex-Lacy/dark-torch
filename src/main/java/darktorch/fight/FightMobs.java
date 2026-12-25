@@ -55,6 +55,7 @@ public final class FightMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<Atalanta>> ATALANTA = boss("atalanta", Atalanta::new, 0.8f, 2.4f);
     public static final DeferredHolder<EntityType<?>, EntityType<General>> GENERAL = boss("victors_general", General::new, 0.9f, 3.1f);
     public static final DeferredHolder<EntityType<?>, EntityType<Argus>> ARGUS = boss("argus", Argus::new, 1.9f, 4.4f);
+    public static final DeferredHolder<EntityType<?>, EntityType<RedRider>> RED_RIDER = boss("red_rider", RedRider::new, 1.6f, 3.3f);
     /** This is only its hinge. */
     public static final DeferredHolder<EntityType<?>, EntityType<Obelus>> OBELUS = boss("obelus", Obelus::new, 1.4f, 1.4f);
     public static final DeferredHolder<EntityType<?>, EntityType<Prop>> PROP = thing("fight_prop", Prop::new, 1, 1);

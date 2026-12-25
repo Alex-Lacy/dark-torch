@@ -67,7 +67,7 @@ public class General extends Fight<General.Act> {
     protected int music() {
         return switch (act()) {
             case STANDS, FALLS, BARE, BURNS -> darktorch.music.MusicDirector.SILENT;
-            default -> 1 + Math.min(form(), 4);
+            default -> 1 + Math.min(form(), 2);
         };
     }
 
