@@ -1,0 +1,25 @@
+{
+ "variants": {
+  "axis=y": [
+   {
+    "model": "darktorch:block/abyss/tidewood",
+    "weight": 1
+   }
+  ],
+  "axis=z": [
+   {
+    "model": "darktorch:block/abyss/tidewood",
+    "x": 90,
+    "weight": 1
+   }
+  ],
+  "axis=x": [
+   {
+    "model": "darktorch:block/abyss/tidewood",
+    "x": 90,
+    "y": 90,
+    "weight": 1
+   }
+  ]
+ }
+}

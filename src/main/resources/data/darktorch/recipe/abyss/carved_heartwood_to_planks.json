@@ -1,0 +1,11 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "building",
+ "ingredients": [
+  "darktorch:carved_heartwood"
+ ],
+ "result": {
+  "id": "darktorch:heartwood_planks",
+  "count": 4
+ }
+}

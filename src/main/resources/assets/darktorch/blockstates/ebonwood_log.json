@@ -1,16 +1,40 @@
 {
  "variants": {
-  "axis=y": {
-   "model": "darktorch:block/abyss/ebonwood_log"
-  },
-  "axis=z": {
-   "model": "darktorch:block/abyss/ebonwood_log",
-   "x": 90
-  },
-  "axis=x": {
-   "model": "darktorch:block/abyss/ebonwood_log",
-   "x": 90,
-   "y": 90
-  }
+  "axis=y": [
+   {
+    "model": "darktorch:block/abyss/ebonwood_log",
+    "weight": 5
+   },
+   {
+    "model": "darktorch:block/abyss/ebonwood_log_moss",
+    "weight": 1
+   }
+  ],
+  "axis=z": [
+   {
+    "model": "darktorch:block/abyss/ebonwood_log",
+    "x": 90,
+    "weight": 5
+   },
+   {
+    "model": "darktorch:block/abyss/ebonwood_log_moss",
+    "x": 90,
+    "weight": 1
+   }
+  ],
+  "axis=x": [
+   {
+    "model": "darktorch:block/abyss/ebonwood_log",
+    "x": 90,
+    "y": 90,
+    "weight": 5
+   },
+   {
+    "model": "darktorch:block/abyss/ebonwood_log_moss",
+    "x": 90,
+    "y": 90,
+    "weight": 1
+   }
+  ]
  }
 }

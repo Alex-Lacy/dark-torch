@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "tail=false": {
+   "model": "darktorch:block/abyss/grave_cloth"
+  },
+  "tail=true": {
+   "model": "darktorch:block/abyss/grave_cloth_tail"
+  }
+ }
+}

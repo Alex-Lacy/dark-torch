@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "full=false": {
+   "model": "darktorch:block/abyss/bough_nest"
+  },
+  "full=true": {
+   "model": "darktorch:block/abyss/bough_nest_full"
+  }
+ }
+}

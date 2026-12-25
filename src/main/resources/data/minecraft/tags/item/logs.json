@@ -1,13 +1,19 @@
 {
  "values": [
+  "darktorch:barnacled_tidewood",
+  "darktorch:carved_heartwood",
   "darktorch:crownwood_log",
   "darktorch:ebonwood_log",
   "darktorch:emberwood_log",
+  "darktorch:hallwood_bark",
   "darktorch:hallwood_post",
   "darktorch:heartwood_log",
   "darktorch:laurelwood_log",
+  "darktorch:lined_tidewood",
   "darktorch:mercywood_log",
   "darktorch:olive_log",
-  "darktorch:starwood_log"
+  "darktorch:overgrown_laurelwood",
+  "darktorch:starwood_log",
+  "darktorch:tidewood"
  ]
 }

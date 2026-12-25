@@ -469,7 +469,7 @@ final class HodLand {
             if (d > TRUNK + 2.5) continue;
             for (int y = Slabs.downAt(AbyssMap.HOD) - 90; y <= Slabs.MAX_Y; y++) {
                 double r = TRUNK + 1.2 * Math.sin(a * 5 + y * 0.045) + 0.8 * Math.sin(a * 9 - y * 0.07);
-                if (d <= r) b.put(x, y, z, d > r - 1.5 && (y > HodMap.TOP || y < HodMap.BOTTOM) ? bark : wood);
+                if (d <= r) b.put(x, y, z, d <= r - 1.5 ? wood : y > HodMap.TOP || y < HodMap.BOTTOM ? bark : AbyssBlocks.HALLWOOD_BARK.get().defaultBlockState());
             }
         }
     }

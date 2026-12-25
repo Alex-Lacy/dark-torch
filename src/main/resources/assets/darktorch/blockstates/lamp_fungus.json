@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "darktorch:block/abyss/lamp_fungus"
+  },
+  "facing=east": {
+   "model": "darktorch:block/abyss/lamp_fungus",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "darktorch:block/abyss/lamp_fungus",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "darktorch:block/abyss/lamp_fungus",
+   "y": 270
+  }
+ }
+}

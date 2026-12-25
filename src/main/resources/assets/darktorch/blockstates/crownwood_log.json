@@ -1,16 +1,40 @@
 {
  "variants": {
-  "axis=y": {
-   "model": "darktorch:block/abyss/crownwood_log"
-  },
-  "axis=z": {
-   "model": "darktorch:block/abyss/crownwood_log",
-   "x": 90
-  },
-  "axis=x": {
-   "model": "darktorch:block/abyss/crownwood_log",
-   "x": 90,
-   "y": 90
-  }
+  "axis=y": [
+   {
+    "model": "darktorch:block/abyss/crownwood_log",
+    "weight": 11
+   },
+   {
+    "model": "darktorch:block/abyss/crownwood_log_gilt",
+    "weight": 1
+   }
+  ],
+  "axis=z": [
+   {
+    "model": "darktorch:block/abyss/crownwood_log",
+    "x": 90,
+    "weight": 11
+   },
+   {
+    "model": "darktorch:block/abyss/crownwood_log_gilt",
+    "x": 90,
+    "weight": 1
+   }
+  ],
+  "axis=x": [
+   {
+    "model": "darktorch:block/abyss/crownwood_log",
+    "x": 90,
+    "y": 90,
+    "weight": 11
+   },
+   {
+    "model": "darktorch:block/abyss/crownwood_log_gilt",
+    "x": 90,
+    "y": 90,
+    "weight": 1
+   }
+  ]
  }
 }

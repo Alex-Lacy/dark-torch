@@ -27,12 +27,19 @@ import net.minecraft.world.phys.Vec3;
  * for four, dim and with nothing round it: that's when to strike.
  */
 public class Chashmal extends Monster implements ChesedMobs.Charged {
-    private static final EntityDataAccessor<Boolean> SPEAKING = SynchedEntityData.defineId(Chashmal.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> SPEAKING = SynchedEntityData.defineId(Chashmal.class, EntityDataSerializers.BOOLEAN), FALLEN = SynchedEntityData.defineId(Chashmal.class, EntityDataSerializers.BOOLEAN);
+    /** Tells players that it has begun to aim. */
+    private static final byte AIM = 70;
     private static final int SPEAKS = 160, SILENT = 80, LOUD = 240, AIMS = 20, RESTS = 30;
 
     /** The tether: how near it takes hold, how far you must get, and how long it lasts. The fence: how near two must be, how long it sweeps, and how far to either side. */
     private static final double HOLDS = 10, BREAKS = 12, PAIR = 16, SWEEP = 8, STRETCH = 6.5;
+    /** How far up it the crystal hangs. */
+    private static final double MIDDLE = 0.85;
     private static final int TETHER = 100, FENCE = 120, GATHER = 25;
+
+    /** For how it's drawn: when it last fell silent or began to speak, and when it began to aim. */
+    public int changed = -100, aimed = -100;
 
     /** Ticks left of this turn, and of the bolt it's aiming. */
     private int turn, aiming = -RESTS;
@@ -58,6 +65,7 @@ public class Chashmal extends Monster implements ChesedMobs.Charged {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(SPEAKING, false);
+        builder.define(FALLEN, false);
     }
 
     @Override
@@ -67,6 +75,24 @@ public class Chashmal extends Monster implements ChesedMobs.Charged {
 
     public boolean speaking() {
         return entityData.get(SPEAKING);
+    }
+
+    /** With oil on it: down on the ground, and dark. */
+    public boolean fallen() {
+        return entityData.get(FALLEN);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (SPEAKING.equals(key) && tickCount > 1) changed = tickCount;
+        if (SPEAKING.equals(key) && !speaking()) aimed = -100;
+    }
+
+    @Override
+    public void handleEntityEvent(byte id) {
+        if (id == AIM) aimed = tickCount;
+        else super.handleEntityEvent(id);
     }
 
     /** A bolt heals it and sets it speaking at once, for longer. */
@@ -91,6 +117,7 @@ public class Chashmal extends Monster implements ChesedMobs.Charged {
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
         LivingEntity target = getTarget();
+        entityData.set(FALLEN, hasEffect(ChesedStorms.OILED));
         // With oil on it, it's only a stone.
         if (hasEffect(ChesedStorms.OILED)) {
             letGo();
@@ -174,14 +201,14 @@ public class Chashmal extends Monster implements ChesedMobs.Charged {
     private void hold(ServerLevel level, LivingEntity target) {
         BlockPos rod = tether % 5 == 0 ? ChesedStorms.rod(level, target.blockPosition()) : null;
         boolean stolen = rod != null && rod.distToCenterSqr(target.position()) < 16;
-        if (stolen) ChesedStorms.grounds(level, position().add(0, 0.45, 0), rod);
+        if (stolen) ChesedStorms.grounds(level, position().add(0, MIDDLE, 0), rod);
         if (--tether <= 0 || stolen || distanceTo(target) > BREAKS || !hasLineOfSight(target)) {
             tether = 0;
             idle = 160;
             return;
         }
         Vec3 on = target.getBoundingBox().getCenter();
-        if (tether % 5 == 0) AbyssNet.bolt(level, position().add(0, 0.45, 0), on.y, on);
+        if (tether % 5 == 0) AbyssNet.bolt(level, position().add(0, MIDDLE, 0), on.y, on);
         if (target instanceof Player p) ChesedStorms.tether(p, 10);
         if (tether % 20 == 0) {
             target.hurtServer(level, damageSources().mobAttack(this), 1.5f);
@@ -201,7 +228,7 @@ public class Chashmal extends Monster implements ChesedMobs.Charged {
         Vec3 along = new Vec3(Math.cos(line), 0, Math.sin(line)), out = new Vec3(-along.z, 0, along.x);
         Vec3 to = post.add(along.scale(side)).add(out.scale(across)).add(0, 0.9, 0).subtract(position());
         if (leads && into >= GATHER) {
-            Vec3 a = position().add(0, 0.45, 0), b = other.position().add(0, 0.45, 0);
+            Vec3 a = position().add(0, MIDDLE, 0), b = other.position().add(0, MIDDLE, 0);
             boolean clear = level.clip(new net.minecraft.world.level.ClipContext(a, b, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this)).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
             if (into % 2 == 0 && clear) AbyssNet.bolt(level, a, b.y, b);
             if (clear) for (Player p : level.getEntitiesOfClass(Player.class, new AABB(a, b).inflate(1), AbyssRules::canHurt)) {
@@ -227,8 +254,9 @@ public class Chashmal extends Monster implements ChesedMobs.Charged {
             aiming = -5;
             return;
         }
-        Vec3 from = position().add(0, 0.45, 0), at = target.getBoundingBox().getCenter();
+        Vec3 from = position().add(0, MIDDLE, 0), at = target.getBoundingBox().getCenter();
         if (aiming < AIMS) {
+            if (aiming == 0) level.broadcastEntityEvent(this, AIM);
             if (aiming % 2 == 0) for (double k = 0.1; k < 1; k += 0.08) {
                 Vec3 q = from.lerp(at, k);
                 level.sendParticles(ParticleTypes.ELECTRIC_SPARK, q.x, q.y, q.z, 1, 0.02, 0.02, 0.02, 0);
@@ -266,7 +294,7 @@ public class Chashmal extends Monster implements ChesedMobs.Charged {
         if (hurt && speaking() && source.getDirectEntity() instanceof Player p && AbyssRules.canHurt(p)) {
             p.addEffect(new net.minecraft.world.effect.MobEffectInstance(ChesedStorms.SHOCKED, 30, 0, false, false, true));
             p.hurtServer(level, damageSources().mobAttack(this), 3);
-            AbyssNet.bolt(level, position().add(0, 0.45, 0), p.getY() + 1, p.position());
+            AbyssNet.bolt(level, position().add(0, MIDDLE, 0), p.getY() + 1, p.position());
         }
         return hurt;
     }

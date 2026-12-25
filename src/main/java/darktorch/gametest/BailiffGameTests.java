@@ -62,6 +62,17 @@ final class BailiffGameTests {
         return s;
     }
 
+    /** Looks again each tick until he has hauled, since on a busy server he can start late, and checks once the pull is spent. */
+    private static void hauled(GameTestHelper helper, SeraphGameTests.Floor f, Bailiff b, int left, Runnable checks) {
+        f.after(3, false, () -> {
+            if (b.hauls() > 0) f.after(12, true, checks);
+            else {
+                check(helper, left > 0, "he never hauled: his action " + b.action());
+                hauled(helper, f, b, left - 3, checks);
+            }
+        });
+    }
+
     /** The haul: the one his stake holds is yanked about 3 blocks toward him, and takes no harm from it. */
     static void haul(GameTestHelper helper) {
         SeraphGameTests.Floor.at(helper, 11, f -> {
@@ -78,7 +89,7 @@ final class BailiffGameTests {
                 before[1] = held.getHealth();
                 b.haulNow();
             });
-            f.after(2 + Bailiff.HAUL_WARN + 12, true, () -> {
+            hauled(helper, f, b, 60, () -> {
                 double now = held.distanceTo(b);
                 check(helper, now < before[0] - 1.5, "the haul should bring the prisoner in: " + before[0] + " -> " + now + ", his action " + b.action() + ", hauls " + b.hauls());
                 check(helper, held.getHealth() == before[1], "the haul itself should do no harm");

@@ -1,0 +1,14 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  "darktorch:weeping_strands",
+  "darktorch:weeping_strands",
+  "darktorch:weeping_strands",
+  "darktorch:weeping_strands"
+ ],
+ "result": {
+  "id": "minecraft:lead",
+  "count": 1
+ }
+}

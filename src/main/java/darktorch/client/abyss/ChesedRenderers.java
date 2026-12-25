@@ -5,19 +5,20 @@ import darktorch.DarkTorchMod;
 import darktorch.abyss.mob.Chashmal;
 import darktorch.abyss.mob.ChesedMobs;
 import darktorch.abyss.mob.SisterOfMercy;
+import darktorch.client.ChashmalAnimations;
+import darktorch.client.ChashmalModel;
 import darktorch.client.SisterOfMercyAnimations;
 import darktorch.client.SisterOfMercyModel;
-import java.util.Random;
 import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.monster.creeper.CreeperModel;
 import net.minecraft.client.model.monster.skeleton.SkeletonModel;
 import net.minecraft.client.model.monster.spider.SpiderModel;
 import net.minecraft.client.model.monster.zombie.ZombieModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.CreeperRenderer;
-import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
@@ -28,7 +29,6 @@ import net.minecraft.client.renderer.entity.ZombieRenderer;
 import net.minecraft.client.renderer.entity.layers.EnergySwirlLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.CreeperRenderState;
-import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.entity.state.SkeletonRenderState;
 import net.minecraft.client.renderer.entity.state.ZombieRenderState;
@@ -49,7 +49,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 public final class ChesedRenderers {
     private ChesedRenderers() {}
 
-    private static final ModelLayerLocation SISTER = new ModelLayerLocation(DarkTorchMod.id("sister_of_mercy"), "main");
+    private static final ModelLayerLocation SISTER = new ModelLayerLocation(DarkTorchMod.id("sister_of_mercy"), "main"), CHASHMAL = new ModelLayerLocation(DarkTorchMod.id("chashmal"), "main");
     private static final ModelLayerLocation ROD = part("rod"), REEDS = part("reeds"), RIME = part("rime"), BUBBLE = part("bubble"), INSULATORS = part("insulators");
     private static final ContextKey<Boolean> CHARGED = new ContextKey<>(DarkTorchMod.id("charged"));
     private static final Identifier LIGHT = Identifier.withDefaultNamespace("textures/entity/creeper/creeper_armor.png");
@@ -68,6 +68,7 @@ public final class ChesedRenderers {
 
     @SubscribeEvent
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(CHASHMAL, ChashmalModel::createBodyLayer);
         event.registerLayerDefinition(SISTER, SisterOfMercyModel::createBodyLayer);
         event.registerLayerDefinition(ROD, AddedParts::rod);
         event.registerLayerDefinition(REEDS, AddedParts::reeds);
@@ -274,16 +275,47 @@ public final class ChesedRenderers {
 
     // ---- The Chashmal ----
 
-    private static final class KnotState extends EntityRenderState {
-        boolean speaking, hurt;
-        long seed;
-        Vec3 fromCamera = Vec3.ZERO;
+    private static final class KnotState extends LivingEntityRenderState {
+        boolean speaking, fallen;
+        /** Milliseconds since it last fell silent or began to speak, and into the bolt it's aiming, or less than 0. */
+        long since, aimed;
     }
 
-    /** Drawn, not modelled: an amber heart, and lightning wound round it that never holds the same shape for long. */
-    private static final class Knot extends EntityRenderer<Chashmal, KnotState> {
+    private static final class KnotBody extends ChashmalModel {
+        private final KeyframeAnimation silent, wake, speak, bolt, hush, fallen, death;
+
+        KnotBody(ModelPart root) {
+            super(root);
+            silent = ChashmalAnimations.SILENT.bake(root);
+            wake = ChashmalAnimations.WAKE.bake(root);
+            speak = ChashmalAnimations.SPEAK.bake(root);
+            bolt = ChashmalAnimations.BOLT.bake(root);
+            hush = ChashmalAnimations.HUSH.bake(root);
+            fallen = ChashmalAnimations.FALLEN.bake(root);
+            death = ChashmalAnimations.DEATH.bake(root);
+        }
+
+        @Override
+        public void setupAnim(LivingEntityRenderState state) {
+            super.setupAnim(state);
+            if (!(state instanceof KnotState s)) return;
+            long now = (long) (s.ageInTicks * 50);
+            if (s.deathTime > 0) death.apply((long) (s.deathTime * 57), 1);
+            else if (s.fallen) fallen.apply(now, 1);
+            else if (s.aimed >= 0) bolt.apply(s.aimed, 1);
+            else if (s.speaking) {
+                if (s.since < ChashmalAnimations.WAKE.lengthInSeconds() * 1000) wake.apply(s.since, 1);
+                else speak.apply(now, 1);
+            } else if (s.since < ChashmalAnimations.HUSH.lengthInSeconds() * 1000) hush.apply(s.since, 1);
+            else silent.apply(now, 1);
+        }
+    }
+
+    /** A crystal in a knot of lightning. The light round it is drawn, and is most of what's seen of it in cloud. */
+    private static final class Knot extends MobRenderer<Chashmal, KnotState, KnotBody> {
         Knot(EntityRendererProvider.Context context) {
-            super(context);
+            super(context, new KnotBody(context.bakeLayer(CHASHMAL)), 0);
+            addLayer(NetzachRenderers.glow(this, state -> skin("chashmal_glow")));
         }
 
         @Override
@@ -292,46 +324,39 @@ public final class ChesedRenderers {
         }
 
         @Override
+        protected float getFlipDegrees() {
+            return 0;
+        }
+
+        @Override
+        public Identifier getTextureLocation(KnotState state) {
+            return skin("chashmal");
+        }
+
+        @Override
         public void extractRenderState(Chashmal e, KnotState state, float partial) {
             super.extractRenderState(e, state, partial);
             state.speaking = e.speaking();
-            state.hurt = e.hurtTime > 0 || e.deathTime > 0;
-            state.seed = e.getId() * 7919L + (e.tickCount / (e.speaking() ? 2 : 7));
+            state.fallen = e.fallen();
+            state.since = (long) ((state.ageInTicks - e.changed) * 50);
+            float aimed = state.ageInTicks - e.aimed;
+            state.aimed = aimed >= 0 && aimed < ChashmalAnimations.BOLT.lengthInSeconds() * 20 ? (long) (aimed * 50) : -1;
         }
 
         @Override
         public void submit(KnotState state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
             super.submit(state, pose, collector, camera);
             // The camera isn't at the origin here, so what faces it is worked out from where it is.
-            Vec3 at = new Vec3(state.x, state.y + 0.45, state.z).subtract(camera.pos);
+            double up = state.fallen && state.deathTime <= 0 ? 0.2 : 0.85;
+            Vec3 at = new Vec3(state.x, state.y + up, state.z).subtract(camera.pos);
             pose.pushPose();
-            pose.translate(-at.x, 0.45 - at.y, -at.z);
-            boolean loud = state.speaking;
+            pose.translate(-at.x, up - at.y, -at.z);
+            boolean loud = state.speaking && state.deathTime <= 0;
             float dim = loud ? 1 : 0.3f;
             double beat = 1 + 0.08 * Math.sin(state.ageInTicks * (loud ? 0.9 : 0.15));
             collector.submitCustomGeometry(pose, AbyssSky.GLOW, (p, out) -> {
-                Random r = new Random(state.seed);
-                AbyssSky.halo(p, out, at.x, at.y, at.z, (loud ? 1.9 : 0.8) * beat, 255, 170, 50, 0.55f * dim);
-                AbyssSky.halo(p, out, at.x, at.y, at.z, 0.42 * beat, 255, 214, 120, state.hurt ? 1 : 0.4f + 0.6f * dim);
-                AbyssSky.sprite(p, out, at.x, at.y, at.z, 0.11 * beat, 255, state.hurt ? 255 : 226, state.hurt ? 255 : 150, 0.4f + 0.6f * dim);
-                for (int k = 0, n = loud ? 9 : 3; k < n; k++) {
-                    // Each strand is a loop round the heart, on a plane of its own.
-                    double a = r.nextDouble() * Math.PI * 2, tilt = Math.acos(2 * r.nextDouble() - 1), size = (loud ? 0.36 : 0.24) + r.nextDouble() * (loud ? 0.3 : 0.08);
-                    Vec3 axis = new Vec3(Math.sin(tilt) * Math.cos(a), Math.cos(tilt), Math.sin(tilt) * Math.sin(a)), u = axis.cross(Math.abs(axis.y) < 0.9 ? new Vec3(0, 1, 0) : new Vec3(1, 0, 0)).normalize(), w = axis.cross(u);
-                    int steps = 9;
-                    double start = r.nextDouble() * 6.28, sweep = Math.PI * (0.9 + r.nextDouble());
-                    Vec3 was = null;
-                    for (int i = 0; i <= steps; i++) {
-                        double t = start + sweep * i / steps, q = size * (0.82 + r.nextDouble() * 0.36);
-                        Vec3 on = at.add(u.scale(Math.cos(t) * q)).add(w.scale(Math.sin(t) * q));
-                        if (was != null) {
-                            ChesedSky.line(p, out, was, on, 0.022, 255, 246, 214, 0.95f * dim);
-                            ChesedSky.line(p, out, was, on, 0.09, 255, 170, 60, 0.4f * dim);
-                        }
-                        was = on;
-                    }
-                    if (loud && r.nextInt(3) == 0) ChesedSky.line(p, out, was, was.add(was.subtract(at).scale(0.9 + r.nextDouble())), 0.02, 255, 236, 180, 0.8f);
-                }
+                AbyssSky.halo(p, out, at.x, at.y, at.z, (loud ? 1.9 : 0.8) * beat, 255, 170, 50, 0.4f * dim);
+                AbyssSky.halo(p, out, at.x, at.y, at.z, 0.42 * beat, 255, 214, 120, state.hasRedOverlay ? 1 : 0.15f + 0.4f * dim);
             });
             pose.popPose();
         }

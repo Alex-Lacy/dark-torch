@@ -69,7 +69,7 @@ public final class ChesedMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<RainStray>> STRAY = type("rain_stray", RainStray::new, 0.6f, 1.99f, 1.74f);
     public static final DeferredHolder<EntityType<?>, EntityType<RainSpider>> SPIDER = type("rain_spider", RainSpider::new, 1.4f, 0.9f, 0.65f);
     public static final DeferredHolder<EntityType<?>, EntityType<StormCreeper>> CREEPER = type("rain_creeper", StormCreeper::new, 0.6f, 1.7f, 1.445f);
-    public static final DeferredHolder<EntityType<?>, EntityType<Chashmal>> CHASHMAL = type("chashmal", Chashmal::new, 0.9f, 0.9f, 0.45f);
+    public static final DeferredHolder<EntityType<?>, EntityType<Chashmal>> CHASHMAL = type("chashmal", Chashmal::new, 0.9f, 1.4f, 0.85f);
     public static final DeferredHolder<EntityType<?>, EntityType<SisterOfMercy>> SISTER = type("sister_of_mercy", SisterOfMercy::new, 0.6f, 2.2f, 1.8f);
 
     static {

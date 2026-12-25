@@ -1,0 +1,14 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "darktorch:block/abyss/mercy_leaves",
+    "weight": 4
+   },
+   {
+    "model": "darktorch:block/abyss/mercy_leaves_blossom",
+    "weight": 1
+   }
+  ]
+ }
+}
