@@ -5,335 +5,257 @@ import net.minecraft.client.animation.AnimationDefinition;
 import net.minecraft.client.animation.Keyframe;
 import net.minecraft.client.animation.KeyframeAnimations;
 
-/** How the King of the Wood stands and moves, on the six parts every player has. Lengths and blows are WoodKing's. */
+/** The king watches his opponent even when his shoulders turn away. */
 public final class KingOfTheWoodAnimations {
     private KingOfTheWoodAnimations() {}
 
-    private static Keyframe r(float time, float x, float y, float z) {
-        return new Keyframe(time, KeyframeAnimations.degreeVec(x, y, z), AnimationChannel.Interpolations.CATMULLROM);
+    // Rows: time, hip x/z, torso, head, sword arm, free arm (XYZ degrees),
+    // then right and left leg (pitch, roll). All rotations are in model space.
+    private static float[] guard(float time) {
+        return new float[] {time, 0, 0,    5, -5, 1,    9, 0, -3,    -64, -12, 61,    -32, 9, -13,    -14, 9,    13, -9};
     }
 
-    private static Keyframe p(float time, float x, float y, float z) {
-        return new Keyframe(time, KeyframeAnimations.posVec(x, y, z), AnimationChannel.Interpolations.CATMULLROM);
+    private static float sin(float degrees) {
+        return (float) Math.sin(degrees * 0.01745329252);
     }
 
-    public static final AnimationDefinition GUARD = AnimationDefinition.Builder.withLength(2F).looping()
-            .addAnimation("right_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, -62F, -34F, 6F), r(1F, -66F, -36F, 7F), r(2F, -62F, -34F, 6F)))
-            .addAnimation("left_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, -38F, 30F, -4F), r(1F, -42F, 32F, -4F), r(2F, -38F, 30F, -4F)))
-            .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 4F, -10F, 0F), r(1F, 5F, -10F, 0F), r(2F, 4F, -10F, 0F)))
-            .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, -0.6F, 0F), p(1F, 0F, -0.9F, 0F), p(2F, 0F, -0.6F, 0F)))
-            .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, -0.6F, 0F), p(1F, 0F, -0.9F, 0F), p(2F, 0F, -0.6F, 0F)))
-            .addAnimation("right_arm", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, -0.6F, 0F), p(1F, 0F, -0.9F, 0F), p(2F, 0F, -0.6F, 0F)))
-            .addAnimation("left_arm", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, -0.6F, 0F), p(1F, 0F, -0.9F, 0F), p(2F, 0F, -0.6F, 0F))).build();
+    private static float cos(float degrees) {
+        return (float) Math.cos(degrees * 0.01745329252);
+    }
 
-    public static final AnimationDefinition CIRCLE = AnimationDefinition.Builder.withLength(1.2F).looping()
-            .addAnimation("right_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, -18F, 0F, 14F), r(0.6F, -24F, 2F, 16F), r(1.2F, -18F, 0F, 14F)))
-            .addAnimation("left_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, -10F, 0F, -12F), r(0.6F, -4F, 0F, -14F), r(1.2F, -10F, 0F, -12F)))
-            .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 5F, 0F, 0F), r(0.6F, 7F, 0F, 0F), r(1.2F, 5F, 0F, 0F)))
-            .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, -0.3F, 0F), p(0.3F, 0F, 0.2F, 0F), p(0.6F, 0F, -0.3F, 0F), p(0.9F, 0F, 0.2F, 0F),
-                    p(1.2F, 0F, -0.3F, 0F)))
-            .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, -0.3F, 0F), p(0.3F, 0F, 0.2F, 0F), p(0.6F, 0F, -0.3F, 0F), p(0.9F, 0F, 0.2F, 0F),
-                    p(1.2F, 0F, -0.3F, 0F)))
-            .addAnimation("right_arm", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, -0.3F, 0F), p(0.3F, 0F, 0.2F, 0F), p(0.6F, 0F, -0.3F, 0F), p(0.9F, 0F, 0.2F, 0F),
-                    p(1.2F, 0F, -0.3F, 0F)))
-            .addAnimation("left_arm", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, -0.3F, 0F), p(0.3F, 0F, 0.2F, 0F), p(0.6F, 0F, -0.3F, 0F), p(0.9F, 0F, 0.2F, 0F),
-                    p(1.2F, 0F, -0.3F, 0F))).build();
+    // Distance to the lowest boot corner. Let the longer reach take the weight.
+    private static float reach(float pitch, float roll) {
+        return (12 * cos(pitch) + 2 * Math.abs(sin(pitch))) * cos(roll) + 2 * Math.abs(sin(roll));
+    }
 
-    public static final AnimationDefinition LUNGE = AnimationDefinition.Builder.withLength(2.4F)
-            .addAnimation("right_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, -40F, -20F, 0F), r(0.35F, 48F, -10F, 34F), r(0.72F, 56F, -8F, 38F), r(0.8F, -88F, -6F, 0F),
-                    r(1F, -86F, -10F, 4F), r(1.5F, -62F, -12F, 14F), r(2.1F, -40F, -10F, 10F), r(2.4F, -40F, -20F, 0F)))
-            .addAnimation("left_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, -30F, 20F, 0F), r(0.35F, -74F, 24F, 0F), r(0.72F, -80F, 26F, 0F), r(0.8F, 44F, 0F, -30F),
-                    r(1.1F, 38F, 0F, -36F), r(2F, 16F, 0F, -20F), r(2.4F, -30F, 20F, 0F)))
-            .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(0.35F, 10F, 46F, 0F), r(0.72F, 12F, 52F, 0F), r(0.8F, 26F, -30F, 0F),
-                    r(1.1F, 34F, -26F, 0F), r(1.8F, 28F, -10F, 0F), r(2.4F, 0F, 0F, 0F)))
-            .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(0.35F, -2F, 0F, 0F), r(0.8F, -6F, 0F, 0F), r(1.2F, 22F, 0F, 0F),
-                    r(1.9F, 16F, 0F, 0F), r(2.4F, 0F, 0F, 0F)))
-            .addAnimation("right_leg", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(0.35F, 40F, 14F, 0F), r(0.72F, 44F, 14F, 0F), r(0.8F, 52F, 0F, 0F),
-                    r(1.2F, 46F, 0F, 0F), r(2F, 34F, 0F, 0F), r(2.4F, 0F, 0F, 0F)))
-            .addAnimation("left_leg", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(0.35F, -36F, 0F, 0F), r(0.72F, -32F, 0F, 0F), r(0.8F, -58F, 0F, 0F),
-                    r(1.2F, -50F, 0F, 0F), r(2F, -34F, 0F, 0F), r(2.4F, 0F, 0F, 0F)))
-            .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.35F, 0F, -2.6F, 0F), p(0.72F, 0F, -3F, 0F), p(0.86F, 0F, -2.2F, 0F),
-                    p(1.2F, 0F, -3.2F, 0F), p(2F, 0F, -3F, 0F), p(2.3F, 0F, -1F, 0F), p(2.4F, 0F, 0F, 0F)))
-            .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.35F, 0F, -2.6F, 0F), p(0.72F, 0F, -3F, 0F), p(0.86F, 0F, -2.2F, 0F),
-                    p(1.2F, 0F, -3.2F, 0F), p(2F, 0F, -3F, 0F), p(2.3F, 0F, -1F, 0F), p(2.4F, 0F, 0F, 0F)))
-            .addAnimation("right_arm", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.35F, 0F, -2.6F, 0F), p(0.72F, 0F, -3F, 0F), p(0.86F, 0F, -2.2F, 0F),
-                    p(1.2F, 0F, -3.2F, 0F), p(2F, 0F, -3F, 0F), p(2.3F, 0F, -1F, 0F), p(2.4F, 0F, 0F, 0F)))
-            .addAnimation("left_arm", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.35F, 0F, -2.6F, 0F), p(0.72F, 0F, -3F, 0F), p(0.86F, 0F, -2.2F, 0F),
-                    p(1.2F, 0F, -3.2F, 0F), p(2F, 0F, -3F, 0F), p(2.3F, 0F, -1F, 0F), p(2.4F, 0F, 0F, 0F)))
-            .addAnimation("right_leg", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.35F, 0F, -2.6F, 0F), p(0.72F, 0F, -3F, 0F), p(0.86F, 0F, -2.2F, 0F),
-                    p(1.2F, 0F, -3.2F, 0F), p(2F, 0F, -3F, 0F), p(2.3F, 0F, -1F, 0F), p(2.4F, 0F, 0F, 0F)))
-            .addAnimation("left_leg", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.35F, 0F, -2.6F, 0F), p(0.72F, 0F, -3F, 0F), p(0.86F, 0F, -2.2F, 0F),
-                    p(1.2F, 0F, -3.2F, 0F), p(2F, 0F, -3F, 0F), p(2.3F, 0F, -1F, 0F), p(2.4F, 0F, 0F, 0F))).build();
+    private static Keyframe joint(float[] f, int part, boolean rotate) {
+        if (rotate) {
+            if (part >= 4) {
+                int leg = 15 + 2 * (part - 4);
+                return new Keyframe(f[0], KeyframeAnimations.degreeVec(f[leg], 0, f[leg + 1]), AnimationChannel.Interpolations.CATMULLROM);
+            }
+            int i = 3 + 3 * part;
+            return new Keyframe(f[0], KeyframeAnimations.degreeVec(f[i], f[i + 1], f[i + 2]), AnimationChannel.Interpolations.CATMULLROM);
+        }
 
-    public static final AnimationDefinition CUT = AnimationDefinition.Builder.withLength(1.8F)
-            .addAnimation("right_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, -50F, -20F, 0F), r(0.3F, -168F, -16F, 0F), r(0.58F, -184F, -14F, 0F), r(0.7F, -34F, -20F, 0F),
-                    r(0.85F, -16F, -22F, 0F), r(1.4F, -22F, -16F, 0F), r(1.8F, -50F, -20F, 0F)))
-            .addAnimation("left_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, -30F, 20F, 0F), r(0.3F, -164F, 18F, 0F), r(0.58F, -180F, 16F, 0F), r(0.7F, -38F, 30F, 0F),
-                    r(0.85F, -20F, 32F, 0F), r(1.4F, -14F, 16F, 0F), r(1.8F, -30F, 20F, 0F)))
-            .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(0.3F, -10F, 0F, 0F), r(0.58F, -14F, 0F, 0F), r(0.7F, 24F, 0F, 0F),
-                    r(0.9F, 32F, 0F, 0F), r(1.4F, 24F, 0F, 0F), r(1.8F, 0F, 0F, 0F)))
-            .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(0.4F, -10F, 0F, 0F), r(0.7F, 14F, 0F, 0F), r(1F, 24F, 0F, 0F),
-                    r(1.5F, 14F, 0F, 0F), r(1.8F, 0F, 0F, 0F)))
-            .addAnimation("right_leg", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(0.3F, 18F, 0F, 0F), r(0.5F, -26F, 0F, 0F), r(0.7F, -34F, 0F, 0F),
-                    r(1.4F, -24F, 0F, 0F), r(1.8F, 0F, 0F, 0F)))
-            .addAnimation("left_leg", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(0.3F, -10F, 0F, 0F), r(0.6F, 24F, 0F, 0F), r(0.8F, 34F, 0F, 0F),
-                    r(1.4F, 24F, 0F, 0F), r(1.8F, 0F, 0F, 0F)))
-            .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.4F, 0F, 0.3F, 0F), p(0.7F, 0F, -1.6F, 0F), p(0.95F, 0F, -2.2F, 0F),
-                    p(1.4F, 0F, -1.5F, 0F), p(1.8F, 0F, 0F, 0F)))
-            .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.4F, 0F, 0.3F, 0F), p(0.7F, 0F, -1.6F, 0F), p(0.95F, 0F, -2.2F, 0F),
-                    p(1.4F, 0F, -1.5F, 0F), p(1.8F, 0F, 0F, 0F)))
-            .addAnimation("right_arm", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.4F, 0F, 0.3F, 0F), p(0.7F, 0F, -1.6F, 0F), p(0.95F, 0F, -2.2F, 0F),
-                    p(1.4F, 0F, -1.5F, 0F), p(1.8F, 0F, 0F, 0F)))
-            .addAnimation("left_arm", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.4F, 0F, 0.3F, 0F), p(0.7F, 0F, -1.6F, 0F), p(0.95F, 0F, -2.2F, 0F),
-                    p(1.4F, 0F, -1.5F, 0F), p(1.8F, 0F, 0F, 0F)))
-            .addAnimation("right_leg", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.4F, 0F, 0.3F, 0F), p(0.7F, 0F, -1.6F, 0F), p(0.95F, 0F, -2.2F, 0F),
-                    p(1.4F, 0F, -1.5F, 0F), p(1.8F, 0F, 0F, 0F)))
-            .addAnimation("left_leg", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.4F, 0F, 0.3F, 0F), p(0.7F, 0F, -1.6F, 0F), p(0.95F, 0F, -2.2F, 0F),
-                    p(1.4F, 0F, -1.5F, 0F), p(1.8F, 0F, 0F, 0F))).build();
+        // Rotate each attachment about the belt, Rz Ry Rx. Player parts are siblings.
+        float x = 0;
+        float y = -12;
+        if (part == 2 || part == 3) {
+            x = part == 2 ? -5 : 5;
+            y = -10;
+        }
+        if (part >= 4) {
+            x = part == 4 ? -1.9F : 1.9F;
+            y = 0;
+        }
+        float a = x * cos(f[4]) + y * sin(f[3]) * sin(f[4]);
+        float b = y * cos(f[3]);
+        float z = -x * sin(f[4]) + y * sin(f[3]) * cos(f[4]);
+        float dx = a * cos(f[5]) - b * sin(f[5]) - x;
+        float dy = a * sin(f[5]) + b * cos(f[5]) - y;
+        float tilt = 1.9F * cos(f[4]) * sin(f[5]);
+        float height = Math.max(reach(f[15], f[16]) - tilt, reach(f[17], f[18]) + tilt);
+        return new Keyframe(f[0], KeyframeAnimations.posVec(f[1] + dx, height - 12 - dy, f[2] + z), AnimationChannel.Interpolations.CATMULLROM);
+    }
 
-    public static final AnimationDefinition PUNISH = AnimationDefinition.Builder.withLength(0.7F)
-            .addAnimation("right_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, -62F, -34F, 0F), r(0.14F, -50F, -70F, 0F), r(0.3F, -78F, 36F, 0F), r(0.45F, -60F, 48F, 0F),
-                    r(0.7F, -62F, -34F, 0F)))
-            .addAnimation("left_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, -38F, 30F, 0F), r(0.3F, 10F, 0F, -24F), r(0.7F, -38F, 30F, 0F)))
-            .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 4F, -10F, 0F), r(0.14F, 4F, -26F, 0F), r(0.3F, 8F, 26F, 0F), r(0.45F, 8F, 28F, 0F),
-                    r(0.7F, 4F, -10F, 0F))).build();
+    private static AnimationDefinition motion(boolean loop, float[][] frames) {
+        AnimationDefinition.Builder builder = AnimationDefinition.Builder.withLength(frames[frames.length - 1][0]);
+        if (loop) builder.looping();
+        String[] parts = {"body", "head", "right_arm", "left_arm", "right_leg", "left_leg"};
+        for (int p = 0; p < parts.length; p++) {
+            Keyframe[] r = new Keyframe[frames.length];
+            Keyframe[] v = new Keyframe[frames.length];
+            for (int i = 0; i < frames.length; i++) {
+                r[i] = joint(frames[i], p, true);
+                v[i] = joint(frames[i], p, false);
+            }
+            builder.addAnimation(parts[p], new AnimationChannel(AnimationChannel.Targets.ROTATION, r));
+            builder.addAnimation(parts[p], new AnimationChannel(AnimationChannel.Targets.POSITION, v));
+        }
+        return builder.build();
+    }
 
-    public static final AnimationDefinition STAGGER = AnimationDefinition.Builder.withLength(2F)
-            .addAnimation("right_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, -62F, -34F, 0F), r(0.12F, -120F, 10F, 60F), r(0.4F, -30F, 0F, 64F), r(1.3F, -10F, 0F, 44F),
-                    r(2F, -62F, -34F, 0F)))
-            .addAnimation("left_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, -38F, 30F, 0F), r(0.12F, -90F, 0F, -62F), r(0.4F, -20F, 0F, -66F), r(1.3F, 0F, 0F, -40F),
-                    r(2F, -38F, 30F, 0F)))
-            .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(0.12F, -22F, 10F, 0F), r(0.5F, -14F, 6F, 0F), r(1F, 18F, 0F, 0F),
-                    r(1.5F, 14F, 0F, 0F), r(2F, 0F, 0F, 0F)))
-            .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(0.12F, -30F, 0F, 0F), r(0.5F, -16F, 14F, 0F), r(1F, 26F, -8F, 0F),
-                    r(1.6F, 14F, 0F, 0F), r(2F, 0F, 0F, 0F)))
-            .addAnimation("right_leg", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(0.2F, 36F, 0F, 0F), r(0.6F, 24F, 0F, 0F), r(1.4F, 16F, 0F, 0F),
-                    r(2F, 0F, 0F, 0F)))
-            .addAnimation("left_leg", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(0.2F, -22F, 0F, 0F), r(0.6F, -20F, 0F, 0F), r(1.4F, -18F, 0F, 0F),
-                    r(2F, 0F, 0F, 0F)))
-            .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.3F, 0F, -0.8F, 0F), p(1F, 0F, -2F, 0F), p(1.6F, 0F, -1.6F, 0F),
-                    p(2F, 0F, 0F, 0F)))
-            .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.3F, 0F, -0.8F, 0F), p(1F, 0F, -2F, 0F), p(1.6F, 0F, -1.6F, 0F),
-                    p(2F, 0F, 0F, 0F)))
-            .addAnimation("right_arm", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.3F, 0F, -0.8F, 0F), p(1F, 0F, -2F, 0F), p(1.6F, 0F, -1.6F, 0F),
-                    p(2F, 0F, 0F, 0F)))
-            .addAnimation("left_arm", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.3F, 0F, -0.8F, 0F), p(1F, 0F, -2F, 0F), p(1.6F, 0F, -1.6F, 0F),
-                    p(2F, 0F, 0F, 0F)))
-            .addAnimation("right_leg", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.3F, 0F, -0.8F, 0F), p(1F, 0F, -2F, 0F), p(1.6F, 0F, -1.6F, 0F),
-                    p(2F, 0F, 0F, 0F)))
-            .addAnimation("left_leg", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.3F, 0F, -0.8F, 0F), p(1F, 0F, -2F, 0F), p(1.6F, 0F, -1.6F, 0F),
-                    p(2F, 0F, 0F, 0F))).build();
+    public static final AnimationDefinition GUARD = motion(true, new float[][] {
+        guard(0),
+        {.32F,    .1F, 0,    4, -6, 1,    8, 1, -3,    -65, -13, 62,    -33, 9, -14,    -14, 9,    13, -9},
+        {.76F,    .23F, .1F,    3, -7, 0,    7, 0, -2,    -68, -14, 63,    -36, 10, -15,    -13, 10,    14, -8},
+        {.95F,    .25F, .1F,    3, -7, 0,    8, -1, -2,    -67, -14, 63,    -35, 10, -15,    -13, 10,    14, -8},
+        {1.4F,    0, 0,    6, -5, 1,    11, -1, -4,    -62, -11, 60,    -31, 8, -12,    -14, 9,    13, -9},
+        {1.68F,    -.14F, 0,    6, -4, 2,    10, 0, -4,    -61, -12, 59,    -30, 8, -12,    -15, 8,    12, -10},
+        guard(2),
+    });
 
-    public static final AnimationDefinition WIDE = AnimationDefinition.Builder.withLength(1.8F)
-            .addAnimation("right_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, -30F, 0F, 10F), r(0.45F, -22F, 0F, 96F), r(1.05F, -34F, 0F, 112F), r(1.2F, -60F, 0F, 78F),
-                    r(1.45F, -30F, 0F, 50F), r(1.8F, -30F, 0F, 10F)))
-            .addAnimation("left_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, -20F, 0F, -10F), r(0.45F, -22F, 0F, -96F), r(1.05F, -34F, 0F, -112F), r(1.2F, -60F, 0F, -78F),
-                    r(1.45F, -30F, 0F, -50F), r(1.8F, -20F, 0F, -10F)))
-            .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(0.45F, -10F, 0F, 0F), r(1.05F, -16F, 0F, 0F), r(1.2F, 12F, 0F, 0F),
-                    r(1.8F, 0F, 0F, 0F)))
-            .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(0.5F, -24F, 0F, 0F), r(1.05F, -36F, 0F, 0F), r(1.2F, 10F, 0F, 0F),
-                    r(1.8F, 0F, 0F, 0F)))
-            .addAnimation("right_leg", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(0.45F, 6F, 0F, 10F), r(1.3F, 6F, 0F, 10F), r(1.8F, 0F, 0F, 0F)))
-            .addAnimation("left_leg", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(0.45F, -6F, 0F, -10F), r(1.3F, -6F, 0F, -10F), r(1.8F, 0F, 0F, 0F))).build();
+    public static final AnimationDefinition CIRCLE = motion(true, new float[][] {
+        {0,    0, 0,    10, -10, -4,    8, 0, -2,    -66, -10, 62,    -42, 8, -18,    -17, 16,    14, -13},
+        {.16F,    -1, 0,    8, -7, -3,    7, 0, -2,    -68, -13, 64,    -44, 9, -16,    -13, 11,    25, -28},
+        {.31F,    -.7F, 0,    10, -4, 1,    8, 0, -1,    -65, -14, 60,    -40, 12, -14,    -16, 6,    15, -26},
+        {.51F,    .6F, 0,    13, -3, 4,    9, 0, 1,    -62, -15, 57,    -36, 13, -15,    -20, 20,    12, -21},
+        {.66F,    1, 0,    10, -6, 3,    8, 0, 1,    -64, -12, 59,    -38, 11, -16,    -32, 25,    10, -14},
+        {.84F,    .6F, 0,    8, -10, 0,    7, 0, -1,    -69, -10, 64,    -43, 9, -19,    -19, 8,    14, -7},
+        {1.05F,    .3F, 0,    12, -12, -3,    9, 0, -3,    -64, -8, 61,    -40, 7, -20,    -14, 13,    18, -8},
+        {1.2F,    0, 0,    10, -10, -4,    8, 0, -2,    -66, -10, 62,    -42, 8, -18,    -17, 16,    14, -13},
+    });
 
-    public static final AnimationDefinition POINTS = AnimationDefinition.Builder.withLength(1.8F)
-            .addAnimation("right_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, -40F, -20F, 0F), r(0.4F, 20F, 0F, 26F), r(1.1F, 26F, 0F, 30F), r(1.8F, -40F, -20F, 0F)))
-            .addAnimation("left_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, -30F, 20F, 0F), r(0.35F, -96F, -4F, 0F), r(1.05F, -92F, -2F, 0F), r(1.2F, -106F, -2F, 0F),
-                    r(1.4F, -88F, 0F, 0F), r(1.8F, -30F, 20F, 0F)))
-            .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(0.4F, 0F, 28F, 0F), r(1.1F, 2F, 30F, 0F), r(1.3F, 4F, 24F, 0F),
-                    r(1.8F, 0F, 0F, 0F)))
-            .addAnimation("right_leg", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(0.4F, 20F, 0F, 0F), r(1.3F, 20F, 0F, 0F), r(1.8F, 0F, 0F, 0F)))
-            .addAnimation("left_leg", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(0.4F, -16F, 0F, 0F), r(1.3F, -16F, 0F, 0F), r(1.8F, 0F, 0F, 0F)))
-            .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.4F, 0F, -0.8F, 0F), p(1.3F, 0F, -0.8F, 0F), p(1.8F, 0F, 0F, 0F)))
-            .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.4F, 0F, -0.8F, 0F), p(1.3F, 0F, -0.8F, 0F), p(1.8F, 0F, 0F, 0F)))
-            .addAnimation("right_arm", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.4F, 0F, -0.8F, 0F), p(1.3F, 0F, -0.8F, 0F), p(1.8F, 0F, 0F, 0F)))
-            .addAnimation("left_arm", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.4F, 0F, -0.8F, 0F), p(1.3F, 0F, -0.8F, 0F), p(1.8F, 0F, 0F, 0F)))
-            .addAnimation("right_leg", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.4F, 0F, -0.8F, 0F), p(1.3F, 0F, -0.8F, 0F), p(1.8F, 0F, 0F, 0F)))
-            .addAnimation("left_leg", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.4F, 0F, -0.8F, 0F), p(1.3F, 0F, -0.8F, 0F), p(1.8F, 0F, 0F, 0F))).build();
+    public static final AnimationDefinition LUNGE = motion(false, new float[][] {
+        guard(0),
+        {.12F,    .4F, .6F,    12, 20, 4,    7, 0, -4,    -41, 4, 44,    -55, 9, -23,    -24, 12,    26, -10},
+        {.2F,    .8F, 1,    20, 42, 8,    5, 0, -5,    -9, 12, 26,    -76, 12, -29,    -36, 14,    40, -10},
+        {.32F,    1, 1.5F,    24, 54, 12,    5, 0, -6,    14, 7, 21,    -84, 16, -34,    -44, 16,    46, -12},
+        {.55F,    1, 2,    27, 58, 14,    7, 1, -7,    23, 3, 17,    -80, 13, -37,    -46, 17,    49, -13},
+        {.65F,    .7F, 1.6F,    30, 47, 15,    6, 1, -6,    20, 1, 15,    -74, 10, -42,    -48, 16,    50, -14},
+        {.73F,    -.4F, -.7F,    25, 2, 0,    3, 0, -2,    -15, -11, 11,    -32, 0, -49,    -50, 13,    52, -13},
+        {.8F,    -1, -3,    30, -43, -15,    3, 0, 4,    -32, -9, 4,    37, -15, -40,    -54, 11,    55, -14},
+        {.91F,    -1, -3.5F,    36, -47, -19,    9, 0, 6,    -29, -8, 6,    51, -19, -35,    -55, 11,    56, -14},
+        {1.12F,    -.8F, -3,    33, -44, -17,    8, 0, 5,    -28, -7, 5,    44, -15, -33,    -53, 12,    55, -14},
+        {1.51F,    -.7F, -3.1F,    35, -42, -17,    13, 0, 6,    -25, -5, 7,    40, -12, -30,    -54, 12,    55, -14},
+        {1.93F,    -.6F, -2.8F,    32, -41, -16,    9, 0, 4,    -27, -6, 6,    36, -10, -27,    -52, 12,    54, -14},
+        {2.2F,    -.7F, -2.6F,    33, -40, -15,    11, 0, 4,    -24, -5, 8,    31, -8, -25,    -51, 12,    53, -14},
+        {2.3F,    -.6F, -2.4F,    30, -36, -13,    7, 0, 2,    -28, -6, 11,    25, -7, -23,    -49, 12,    51, -14},
+        {2.35F,    -.2F, -1,    16, -21, -6,    5, 0, -1,    -53, -11, 34,    -7, 1, -21,    -33, 11,    32, -12},
+        guard(2.4F),
+    });
 
-    public static final AnimationDefinition GROUND = AnimationDefinition.Builder.withLength(1.8F)
-            .addAnimation("right_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, -40F, -20F, 0F), r(0.45F, 14F, 0F, 36F), r(1.3F, 14F, 0F, 36F), r(1.8F, -40F, -20F, 0F)))
-            .addAnimation("left_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, -30F, 20F, 0F), r(0.45F, -46F, 8F, 0F), r(1.15F, -42F, 8F, 0F), r(1.3F, -60F, 8F, 0F),
-                    r(1.8F, -30F, 20F, 0F)))
-            .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(0.45F, 42F, 0F, 0F), r(1.2F, 46F, 0F, 0F), r(1.8F, 0F, 0F, 0F)))
-            .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(0.45F, 10F, 0F, 0F), r(1.1F, -14F, 0F, 0F), r(1.8F, 0F, 0F, 0F)))
-            .addAnimation("right_leg", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(0.45F, 62F, 0F, 0F), r(1.3F, 62F, 0F, 0F), r(1.8F, 0F, 0F, 0F)))
-            .addAnimation("left_leg", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(0.45F, -72F, 0F, 0F), r(1.3F, -72F, 0F, 0F), r(1.8F, 0F, 0F, 0F)))
-            .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.45F, 0F, -6.2F, 0F), p(1.15F, 0F, -6.8F, 0F), p(1.3F, 0F, -6.2F, 0F),
-                    p(1.8F, 0F, 0F, 0F)))
-            .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.45F, 0F, -6.2F, 0F), p(1.15F, 0F, -6.8F, 0F), p(1.3F, 0F, -6.2F, 0F),
-                    p(1.8F, 0F, 0F, 0F)))
-            .addAnimation("right_arm", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.45F, 0F, -6.2F, 0F), p(1.15F, 0F, -6.8F, 0F), p(1.3F, 0F, -6.2F, 0F),
-                    p(1.8F, 0F, 0F, 0F)))
-            .addAnimation("left_arm", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.45F, 0F, -6.2F, 0F), p(1.15F, 0F, -6.8F, 0F), p(1.3F, 0F, -6.2F, 0F),
-                    p(1.8F, 0F, 0F, 0F)))
-            .addAnimation("right_leg", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.45F, 0F, -6.2F, 0F), p(1.15F, 0F, -6.8F, 0F), p(1.3F, 0F, -6.2F, 0F),
-                    p(1.8F, 0F, 0F, 0F)))
-            .addAnimation("left_leg", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.45F, 0F, -6.2F, 0F), p(1.15F, 0F, -6.8F, 0F), p(1.3F, 0F, -6.2F, 0F),
-                    p(1.8F, 0F, 0F, 0F))).build();
+    public static final AnimationDefinition CUT = motion(false, new float[][] {
+        guard(0),
+        {.14F,    0, .2F,    1, -2, -2,    5, 0, -2,    -91, -22, 18,    -86, 20, -14,    -12, 9,    15, -10},
+        {.3F,    0, .6F,    -9, 0, -1,    -7, 0, 0,    -101, -26, 2,    -100, 25, -3,    -10, 9,    14, -10},
+        {.47F,    0, .2F,    -13, 1, 1,    -10, 0, 1,    -102, -26, 3,    -101, 25, -4,    -36, 8,    15, -9},
+        {.56F,    0, -.7F,    -14, 1, 1,    -9, 0, 1,    -101, -26, 4,    -100, 25, -5,    -41, 8,    21, -9},
+        {.62F,    0, -1.4F,    -3, 0, 0,    1, 0, 0,    -92, -26, 2,    -91, 25, -3,    -39, 9,    31, -9},
+        {.7F,    0, -2.4F,    25, -3, -2,    17, 0, -1,    -45, -27, -10,    -46, 26, 11,    -37, 9,    38, -10},
+        {.78F,    0, -2.6F,    40, -4, -3,    28, 0, -3,    -16, -19, -19,    -19, 19, 19,    -39, 9,    41, -10},
+        {.94F,    0, -2.4F,    36, -5, -3,    21, 0, -4,    -19, -21, -18,    -22, 20, 18,    -38, 9,    40, -10},
+        {1.23F,    .1F, -2.3F,    38, -6, -4,    24, 0, -4,    -15, -18, -18,    -17, 18, 18,    -39, 9,    41, -10},
+        {1.52F,    .1F, -2.1F,    34, -6, -4,    17, 0, -3,    -17, -20, -17,    -21, 17, 16,    -37, 10,    40, -10},
+        {1.7F,    .1F, -2,    32, -7, -4,    12, 0, -3,    -16, -20, -16,    -20, 17, 13,    -36, 10,    39, -10},
+        {1.75F,    0, -.8F,    17, -8, -1,    8, 0, -3,    -39, -16, 20,    -28, 13, -3,    -26, 10,    25, -10},
+        guard(1.8F),
+    });
 
-    public static final AnimationDefinition THROW = AnimationDefinition.Builder.withLength(2F)
-            .addAnimation("right_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, -30F, 0F, 0F), r(0.35F, -6F, 0F, 24F), r(0.7F, -120F, 0F, 40F), r(1.25F, -150F, 0F, 52F),
-                    r(1.4F, -78F, -10F, 0F), r(1.6F, -20F, -24F, 0F), r(2F, -30F, 0F, 0F)))
-            .addAnimation("left_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, -20F, 0F, 0F), r(0.6F, -80F, 0F, 0F), r(1.25F, -112F, 4F, 0F), r(1.4F, 20F, 0F, -30F),
-                    r(1.7F, 10F, 0F, -20F), r(2F, -20F, 0F, 0F)))
-            .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(0.6F, -6F, 30F, 0F), r(1.25F, -18F, 42F, 0F), r(1.4F, 22F, -24F, 0F),
-                    r(1.7F, 16F, -14F, 0F), r(2F, 0F, 0F, 0F)))
-            .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(1.2F, -14F, 0F, 0F), r(1.45F, 8F, 0F, 0F), r(2F, 0F, 0F, 0F)))
-            .addAnimation("right_leg", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(0.7F, 30F, 0F, 0F), r(1.25F, 34F, 0F, 0F), r(1.42F, -18F, 0F, 0F),
-                    r(2F, 0F, 0F, 0F)))
-            .addAnimation("left_leg", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(0.7F, -22F, 0F, 0F), r(1.25F, -26F, 0F, 0F), r(1.42F, 22F, 0F, 0F),
-                    r(2F, 0F, 0F, 0F)))
-            .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.7F, 0F, -1F, 0F), p(1.25F, 0F, -1.4F, 0F), p(1.45F, 0F, -1F, 0F),
-                    p(2F, 0F, 0F, 0F)))
-            .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.7F, 0F, -1F, 0F), p(1.25F, 0F, -1.4F, 0F), p(1.45F, 0F, -1F, 0F),
-                    p(2F, 0F, 0F, 0F)))
-            .addAnimation("right_arm", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.7F, 0F, -1F, 0F), p(1.25F, 0F, -1.4F, 0F), p(1.45F, 0F, -1F, 0F),
-                    p(2F, 0F, 0F, 0F)))
-            .addAnimation("left_arm", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.7F, 0F, -1F, 0F), p(1.25F, 0F, -1.4F, 0F), p(1.45F, 0F, -1F, 0F),
-                    p(2F, 0F, 0F, 0F)))
-            .addAnimation("right_leg", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.7F, 0F, -1F, 0F), p(1.25F, 0F, -1.4F, 0F), p(1.45F, 0F, -1F, 0F),
-                    p(2F, 0F, 0F, 0F)))
-            .addAnimation("left_leg", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.7F, 0F, -1F, 0F), p(1.25F, 0F, -1.4F, 0F), p(1.45F, 0F, -1F, 0F),
-                    p(2F, 0F, 0F, 0F))).build();
+    public static final AnimationDefinition PUNISH = motion(false, new float[][] {
+        guard(0),
+        {.07F,    -.4F, .3F,    7, 11, -6,    6, 0, -4,    -78, 5, 24,    -49, 13, -17,    -17, 12,    16, -12},
+        {.14F,    -.8F, .5F,    4, 24, -10,    4, 0, -6,    -74, 39, -14,    -59, 16, -22,    -20, 15,    20, -14},
+        {.2F,    -.5F, .2F,    6, 14, -6,    3, 0, -4,    -68, 34, -6,    -47, 10, -21,    -21, 15,    22, -14},
+        {.3F,    .5F, -1.5F,    16, -32, -5,    6, 0, 3,    -48, -36, 24,    10, -10, -29,    -30, 11,    32, -14},
+        {.37F,    .8F, -1.6F,    19, -39, -4,    9, 0, 5,    -45, -44, 40,    21, -17, -26,    -32, 11,    34, -14},
+        {.46F,    .7F, -1.2F,    16, -34, -3,    8, 0, 3,    -43, -41, 45,    16, -12, -23,    -29, 11,    31, -13},
+        {.6F,    .2F, -.3F,    8, -14, -1,    6, 0, -1,    -57, -20, 56,    -16, 4, -17,    -19, 10,    18, -10},
+        guard(.7F),
+    });
 
-    public static final AnimationDefinition ENTER = AnimationDefinition.Builder.withLength(3F)
-            .addAnimation("right_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 4F), r(0.4F, -52F, 0F, 10F), r(0.7F, -46F, 0F, 8F), r(0.8F, -84F, -8F, 6F),
-                    r(1.1F, -72F, -30F, 0F), r(1.55F, -70F, -34F, 0F), r(1.8F, -96F, 0F, 6F), r(1.9F, -44F, 0F, 8F),
-                    r(2.1F, -20F, 0F, 6F), r(2.35F, -26F, 48F, 0F), r(2.6F, -96F, -10F, 16F), r(2.8F, -68F, -30F, 6F),
-                    r(3F, -62F, -34F, 6F)))
-            .addAnimation("left_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, -4F), r(0.8F, -8F, 0F, -10F), r(1.1F, -40F, 26F, 0F), r(1.6F, -40F, 26F, 0F),
-                    r(1.9F, 0F, 0F, -8F), r(2.6F, 4F, 0F, -24F), r(3F, -38F, 30F, -4F)))
-            .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(0.4F, 12F, -14F, 0F), r(0.75F, 16F, -14F, 0F), r(0.9F, -4F, 0F, 0F),
-                    r(1.6F, 0F, 0F, 0F), r(1.9F, 16F, -10F, 0F), r(2.2F, 2F, 0F, 0F), r(3F, 4F, -10F, 0F)))
-            .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(0.4F, 20F, -24F, 0F), r(0.8F, 6F, -10F, 0F), r(1.1F, 20F, -22F, 0F),
-                    r(1.6F, 18F, -20F, 0F), r(1.95F, 20F, -14F, 0F), r(2.3F, 0F, 0F, 0F), r(3F, 0F, 0F, 0F))).build();
+    public static final AnimationDefinition STAGGER = motion(false, new float[][] {
+        guard(0),
+        {.09F,    .4F, .7F,    -10, 14, 9,    -23, -9, 10,    -88, 18, 19,    -60, -13, -43,    -17, 14,    20, -15},
+        {.22F,    1, 1.8F,    -24, 25, 14,    -35, -16, 14,    -104, 38, 3,    -79, -30, -69,    -20, 19,    39, -16},
+        {.4F,    1.6F, 3,    -14, 18, 9,    -13, -9, 8,    -68, 31, 12,    -48, -19, -65,    -29, 17,    31, -16},
+        {.64F,    .3F, 4,    12, -7, -7,    25, 4, -7,    -21, 11, 25,    6, 4, -47,    43, 23,    -20, -16},
+        {.84F,    -.8F, 4.6F,    31, -18, -13,    40, 9, -14,    14, -6, 17,    -14, 10, -30,    37, 18,    -34, -14},
+        {1.12F,    -.6F, 4,    26, -16, -11,    25, 4, -10,    7, -3, 19,    -23, 8, -24,    34, 18,    -32, -13},
+        {1.34F,    -.5F, 3.7F,    28, -13, -10,    18, 0, -9,    10, -4, 17,    -21, 6, -20,    34, 17,    -31, -13},
+        {1.55F,    0, 2.8F,    20, -6, -5,    7, 0, -6,    -9, -8, 26,    -38, 11, -20,    19, 14,    -28, -11},
+        {1.79F,    .3F, .9F,    10, 1, 1,    6, 0, -2,    -47, -16, 48,    -43, 12, -16,    -28, 11,    10, -10},
+        guard(2),
+    });
 
-    public static final AnimationDefinition YIELD = AnimationDefinition.Builder.withLength(6F)
-            .addAnimation("right_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, -60F, -30F, 0F), r(0.5F, -10F, 0F, 14F), r(1.2F, -4F, 0F, 8F), r(2F, -150F, -24F, 0F),
-                    r(2.4F, -156F, -26F, 0F), r(3F, -74F, -14F, 0F), r(3.5F, -66F, -14F, 0F), r(6F, -62F, -14F, 0F)))
-            .addAnimation("left_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, -30F, 20F, 0F), r(0.6F, 0F, 0F, -12F), r(1.2F, -20F, 10F, 0F), r(2F, -150F, 24F, 0F),
-                    r(2.4F, -156F, 26F, 0F), r(3F, -74F, 14F, 0F), r(3.5F, -66F, 14F, 0F), r(6F, -62F, 14F, 0F)))
-            .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(1.2F, 12F, 0F, 0F), r(2.2F, 2F, 0F, 0F), r(3.2F, 16F, 0F, 0F),
-                    r(6F, 20F, 0F, 0F)))
-            .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(1.2F, 24F, 0F, 0F), r(2.2F, 8F, 0F, 0F), r(3.2F, 26F, 0F, 0F),
-                    r(6F, 38F, 0F, 0F)))
-            .addAnimation("right_leg", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(0.5F, 20F, 0F, 0F), r(1.2F, 74F, 0F, 0F), r(6F, 74F, 0F, 0F)))
-            .addAnimation("left_leg", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    r(0F, 0F, 0F, 0F), r(0.5F, -24F, 0F, 0F), r(1.2F, -74F, 0F, 0F), r(6F, -74F, 0F, 0F)))
-            .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.5F, 0F, -3F, 0F), p(1.2F, 0F, -6.4F, 0F), p(6F, 0F, -6.4F, 0F)))
-            .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.5F, 0F, -3F, 0F), p(1.2F, 0F, -6.4F, 0F), p(6F, 0F, -6.4F, 0F)))
-            .addAnimation("right_arm", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.5F, 0F, -3F, 0F), p(1.2F, 0F, -6.4F, 0F), p(6F, 0F, -6.4F, 0F)))
-            .addAnimation("left_arm", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.5F, 0F, -3F, 0F), p(1.2F, 0F, -6.4F, 0F), p(6F, 0F, -6.4F, 0F)))
-            .addAnimation("right_leg", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.5F, 0F, -3F, 0F), p(1.2F, 0F, -6.4F, 0F), p(6F, 0F, -6.4F, 0F)))
-            .addAnimation("left_leg", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    p(0F, 0F, 0F, 0F), p(0.5F, 0F, -3F, 0F), p(1.2F, 0F, -6.4F, 0F), p(6F, 0F, -6.4F, 0F))).build();
+    public static final AnimationDefinition WIDE = motion(false, new float[][] {
+        guard(0),
+        {.26F,    0, 0,    12, 5, 4,    16, 0, -4,    -72, -27, 54,    -65, 24, -37,    -22, 13,    21, -14},
+        {.62F,    0, .3F,    20, 8, 5,    28, 0, -6,    -59, -34, 38,    -66, 42, -21,    -32, 17,    31, -18},
+        {.94F,    0, .5F,    22, 6, 4,    31, 0, -5,    -64, -43, 33,    -69, 45, -17,    -35, 18,    34, -19},
+        {1.08F,    0, .4F,    24, 4, 3,    23, 0, -3,    -60, -38, 40,    -64, 37, -25,    -36, 19,    35, -20},
+        {1.2F,    0, 0,    -9, 0, 0,    -26, 0, 0,    -8, 8, 104,    -6, -8, -104,    -16, 23,    16, -23},
+        {1.29F,    0, -.2F,    -13, -2, -2,    -33, 0, 2,    6, 13, 114,    10, -13, -113,    -14, 24,    14, -24},
+        {1.46F,    0, 0,    -6, -3, -2,    -13, 0, 1,    3, 8, 98,    7, -9, -96,    -18, 21,    18, -21},
+        {1.65F,    0, 0,    3, -6, 0,    6, 0, -2,    -32, -3, 73,    -14, 2, -57,    -18, 15,    16, -14},
+        guard(1.8F),
+    });
+
+    public static final AnimationDefinition POINTS = motion(false, new float[][] {
+        guard(0),
+        {.24F,    .5F, .4F,    6, 14, 6,    6, 0, 3,    -37, -5, 41,    -76, -8, -22,    -18, 13,    23, -11},
+        {.56F,    .7F, .6F,    -4, 24, 11,    1, 0, 6,    -8, 6, 27,    -129, -11, 12,    -24, 15,    26, -12},
+        {.92F,    .8F, .5F,    -6, 26, 12,    3, 0, 6,    4, 8, 22,    -139, -13, 14,    -26, 15,    27, -12},
+        {1.09F,    .7F, .2F,    -3, 30, 12,    2, 0, 5,    8, 6, 21,    -134, -11, 12,    -27, 15,    29, -12},
+        {1.2F,    .4F, -1,    20, 46, 14,    4, 0, 2,    32, -4, 29,    -90, 14, -4,    -36, 16,    37, -11},
+        {1.29F,    .3F, -1.2F,    23, 48, 15,    7, 0, 2,    39, -7, 27,    -86, 15, -2,    -38, 16,    39, -11},
+        {1.46F,    .2F, -1,    19, 43, 13,    6, 0, 2,    29, -3, 24,    -90, 14, -5,    -34, 15,    35, -11},
+        {1.65F,    .1F, -.4F,    11, 17, 7,    9, 0, 0,    -12, -6, 36,    -69, 13, -14,    -24, 13,    23, -10},
+        guard(1.8F),
+    });
+
+    public static final AnimationDefinition GROUND = motion(false, new float[][] {
+        guard(0),
+        {.25F,    0, .2F,    8, 10, 6,    23, 4, 5,    -39, 1, 51,    -52, 4, -42,    -23, 15,    24, -16},
+        {.55F,    .4F, .4F,    19, 17, 4,    39, 8, 7,    -13, 9, 39,    -87, -5, -53,    -37, 19,    38, -19},
+        {.85F,    .7F, .6F,    26, 19, 3,    45, 10, 6,    6, 12, 36,    -98, -10, -56,    -43, 21,    44, -21},
+        {1.04F,    .7F, .5F,    31, 17, 2,    43, 8, 5,    12, 14, 39,    -91, -8, -51,    -46, 22,    47, -22},
+        {1.14F,    .4F, .3F,    54, 10, 3,    40, 5, 3,    31, 20, 51,    -36, 4, -18,    -55, 23,    56, -23},
+        {1.2F,    .3F, 0,    72, 6, 6,    32, 2, 2,    46, 23, 57,    -4, 8, 6,    -60, 24,    61, -24},
+        {1.32F,    .3F, 0,    71, 7, 6,    24, 1, 1,    44, 21, 54,    -5, 8, 6,    -61, 24,    62, -24},
+        {1.45F,    .3F, 0,    72, 6, 6,    19, 0, 1,    41, 19, 52,    -5, 8, 6,    -60, 24,    61, -24},
+        {1.58F,    .2F, 0,    48, 3, 4,    13, 0, -1,    19, 12, 44,    -16, 6, -9,    -48, 20,    49, -20},
+        {1.72F,    0, 0,    15, -3, 2,    7, 0, -3,    -41, -6, 53,    -37, 9, -19,    -25, 13,    24, -13},
+        guard(1.8F),
+    });
+
+    public static final AnimationDefinition THROW = motion(false, new float[][] {
+        guard(0),
+        {.18F,    .3F, .3F,    6, 18, 6,    -5, -3, 2,    -34, 10, 32,    -41, 11, -19,    -19, 12,    17, -10},
+        {.4F,    .6F, .6F,    11, 36, 11,    -14, -4, 5,    26, 23, 12,    -56, 14, -21,    -26, 16,    23, -12},
+        {.6F,    .8F, .8F,    2, 43, 8,    -23, -6, 7,    9, 16, 69,    -84, 17, -16,    -29, 17,    27, -13},
+        {.79F,    .8F, 1,    -8, 46, 4,    -28, -5, 5,    -72, 58, 9,    -111, 21, -9,    -32, 17,    30, -13},
+        {1,    .5F, 1.5F,    -19, 43, -2,    -31, -4, 2,    -162, 37, -31,    -122, 21, -5,    -35, 18,    34, -13},
+        {1.22F,    .4F, 2,    -27, 41, -7,    -34, -3, 0,    -203, 12, -26,    -126, 19, -4,    -37, 18,    36, -13},
+        {1.3F,    .2F, 1.7F,    -23, 36, -6,    -33, -2, 0,    -210, 8, -21,    -123, 18, -6,    -39, 18,    38, -13},
+        {1.36F,    -.3F, .2F,    -6, 6, -5,    -29, 0, 1,    -174, -8, -18,    -92, 10, -24,    -41, 16,    42, -14},
+        {1.4F,    -.8F, -1.4F,    15, -28, -9,    -26, 0, 2,    -120, -18, -6,    -43, 1, -38,    -43, 14,    44, -15},
+        {1.5F,    -.8F, -2.1F,    36, -42, -16,    -15, 0, 5,    -47, -34, -16,    32, -9, -32,    -46, 12,    47, -16},
+        {1.63F,    -.6F, -1.9F,    32, -39, -15,    -12, 0, 5,    -33, -30, -12,    40, -11, -27,    -43, 12,    44, -16},
+        {1.8F,    -.3F, -.9F,    18, -22, -7,    -6, 0, 1,    -26, -11, 16,    6, -1, -22,    -31, 11,    32, -13},
+        {1.92F,    0, -.2F,    7, -9, -1,    5, 0, -2,    -52, -11, 51,    -26, 8, -16,    -18, 10,    17, -10},
+        guard(2),
+    });
+
+    public static final AnimationDefinition ENTER = motion(false, new float[][] {
+        {0,    0, 0,    4, -9, 1,    19, 16, -4,    -14, 4, 9,    -6, 0, -8,    -10, 7,    9, -7},
+        {.36F,    -.3F, 0,    9, -13, -3,    25, 19, -6,    -27, 2, 8,    -2, 0, -11,    -15, 10,    14, -8},
+        {.66F,    -.7F, 0,    22, -14, -8,    32, 21, -8,    -46, -6, 5,    9, -5, -15,    -23, 12,    24, -10},
+        {.77F,    -.8F, 0,    25, -15, -9,    29, 20, -8,    -40, -6, 6,    13, -6, -16,    -27, 13,    28, -11},
+        {.8F,    -.8F, 0,    21, -14, -8,    25, 20, -7,    -49, -4, 6,    11, -5, -16,    -24, 13,    25, -11},
+        {.97F,    -.4F, 0,    -6, -7, -3,    -9, 22, -4,    -104, 2, 9,    -13, 2, -12,    -12, 10,    11, -8},
+        {1.13F,    -.2F, 0,    -4, -6, -2,    -4, 24, -6,    -98, 1, 9,    -11, 1, -10,    -11, 9,    10, -8},
+        {1.43F,    -.2F, 0,    2, -7, -2,    17, 23, -9,    -82, -4, 8,    -8, 1, -9,    -13, 9,    11, -8},
+        {1.65F,    -.3F, 0,    1, -8, -2,    13, 20, -7,    -86, -3, 9,    -9, 0, -10,    -13, 9,    12, -8},
+        {1.78F,    -.4F, 0,    -4, -9, -3,    5, 15, -5,    -97, 0, 10,    -15, 2, -13,    -15, 10,    14, -9},
+        {1.9F,    -.8F, 0,    25, -15, -9,    24, 11, -5,    -40, -6, 6,    12, -5, -16,    -27, 13,    28, -11},
+        {2,    -.8F, 0,    27, -15, -9,    26, 9, -5,    -38, -6, 7,    15, -5, -16,    -28, 13,    29, -11},
+        {2.23F,    -.2F, 0,    12, 3, 2,    8, 0, -2,    -17, 5, 14,    -7, 6, -12,    -19, 11,    19, -10},
+        {2.42F,    .4F, 0,    8, 22, 8,    6, 0, 1,    24, 18, 12,    -31, 12, -15,    -17, 10,    16, -9},
+        {2.6F,    0, 0,    3, -10, -3,    4, 0, -4,    -53, 10, 39,    -43, 9, -24,    -19, 11,    17, -10},
+        {2.79F,    0, 0,    4, -8, -1,    7, 0, -3,    -69, -9, 64,    -37, 9, -17,    -16, 10,    15, -10},
+        guard(3),
+    });
+
+    public static final AnimationDefinition YIELD = motion(false, new float[][] {
+        guard(0),
+        {.36F,    -.3F, .2F,    10, -8, -3,    19, 4, -6,    -31, -1, 39,    -21, 5, -9,    -17, 10,    15, -10},
+        {.71F,    -.6F, .3F,    16, -10, -6,    29, 7, -9,    1, 8, 19,    -8, 2, -12,    26, 18,    28, -16},
+        {1.03F,    -.5F, .5F,    22, -8, -6,    37, 5, -8,    6, 11, 22,    -19, 6, -17,    66, 14,    64, -13},
+        {1.2F,    -.3F, .7F,    27, -6, -4,    42, 2, -6,    4, 12, 26,    -25, 8, -16,    86, 9,    85, -9},
+        {1.39F,    -.3F, .7F,    24, -6, -4,    38, 2, -6,    3, 11, 24,    -32, 8, -15,    84, 9,    84, -9},
+        {1.67F,    -.2F, .7F,    19, -4, -2,    31, -2, -4,    5, 9, 21,    -86, -12, -28,    84, 9,    84, -9},
+        {2,    -.1F, .7F,    17, -2, 1,    26, -4, 1,    6, 8, 19,    -153, -7, 6,    84, 9,    84, -9},
+        {2.19F,    0, .7F,    19, -1, 2,    30, -5, 2,    5, 9, 18,    -173, 0, 1,    84, 9,    84, -9},
+        {2.4F,    0, .7F,    16, 0, 2,    28, -6, 2,    3, 8, 19,    -181, 0, 17,    84, 9,    84, -9},
+        {2.67F,    0, .7F,    12, 2, 4,    19, -9, 4,    1, 7, 20,    -156, -3, 24,    84, 9,    84, -9},
+        {3.12F,    0, .7F,    14, 4, 3,    19, -8, 3,    3, 8, 20,    -93, -5, 2,    84, 9,    84, -9},
+        {3.49F,    0, .7F,    18, 6, 4,    23, -6, 3,    4, 9, 21,    -67, 8, 1,    84, 9,    84, -9},
+        {3.98F,    0, .7F,    13, 8, 5,    12, -3, 3,    1, 10, 21,    -81, 19, 4,    84, 9,    84, -9},
+        {4.45F,    0, .7F,    15, 9, 5,    9, 0, 3,    3, 11, 22,    -79, 20, 4,    84, 9,    84, -9},
+        {5.06F,    0, .7F,    17, 9, 4,    21, 0, 1,    4, 10, 23,    -75, 19, 4,    84, 9,    84, -9},
+        {5.65F,    0, .7F,    20, 8, 4,    26, 0, -2,    6, 10, 25,    -74, 18, 4,    84, 9,    84, -9},
+        {6,    0, .7F,    19, 8, 4,    25, 0, -2,    5, 10, 24,    -75, 18, 4,    84, 9,    84, -9},
+    });
 }

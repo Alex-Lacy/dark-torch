@@ -107,10 +107,10 @@ final class WoodKingRenderer extends HumanoidMobRenderer<WoodKing, WoodKingRende
         /** A blade stands across the hand that holds it. For a thrust it's laid along the arm. */
         private float wrist() {
             return switch (now) {
-                case LUNGE -> 78 * Mth.clamp((age - 13) / 3, 0, 1) * Mth.clamp((44 - age) / 8, 0, 1);
+                case LUNGE -> 22 * Mth.clamp((age - 13) / 3, 0, 1) * Mth.clamp((44 - age) / 8, 0, 1);
                 case GUARD -> -24;
-                case CUT -> 40 * Mth.clamp((age - 11) / 3, 0, 1) * Mth.clamp((32 - age) / 8, 0, 1);
-                case PUNISH -> 60;
+                case CUT -> 14 * Mth.clamp((age - 11) / 3, 0, 1) * Mth.clamp((32 - age) / 8, 0, 1);
+                case PUNISH -> 18;
                 default -> 0;
             };
         }
