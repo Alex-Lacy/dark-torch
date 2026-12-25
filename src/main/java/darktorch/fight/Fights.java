@@ -31,6 +31,7 @@ public final class Fights {
         Hinderer.register(gameBus);
         LeanKine.register(gameBus);
         Seat.register(gameBus);
+        Vintner.register(gameBus);
         lairs();
     }
 
@@ -46,6 +47,7 @@ public final class Fights {
         Lairs.add("lean_kine", FightMobs.LEAN_KINE, AbyssMap.YESOD, Kind.GRANARIES, 0, 0.12, 0, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
         // On a hill of its own, away from the mills that are only mills.
         Lairs.add("mill_giant", FightMobs.MILL_GIANT, AbyssMap.YESOD, Kind.MOONROCK, 0, 0.03, 20, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1 + MillGiant.MOUND, Math.floor(i.z()) + 0.5));
+        Lairs.building("lord_of_the_vintage", FightMobs.VINTNER, AbyssMap.NETZACH, "netzach_great_press", 1);
         // The floor of his forge is a block above the lava he stands in the middle of.
         Lairs.add("smith", FightMobs.SMITH, AbyssMap.GEVURAH, Kind.SLAG, 0, AbyssMap.SMITHIES, 0, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
     }

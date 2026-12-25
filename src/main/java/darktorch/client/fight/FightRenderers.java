@@ -61,6 +61,9 @@ public final class FightRenderers {
         PROPS.put(FightMobs.MILL_GIANT.get(), MillBody::prop);
         event.registerEntityRenderer(FightMobs.CHAINED_DRAGON.get(), c -> new Boss<>(c, 40, DragonBody::read, DragonBody::draw));
         PROPS.put(FightMobs.CHAINED_DRAGON.get(), DragonBody::prop);
+        event.registerEntityRenderer(FightMobs.VINTNER.get(), c -> new Boss<>(c, 30, VintnerBody::read, VintnerBody::draw));
+        event.registerEntityRenderer(FightMobs.REVELLER.get(), c -> new Boss<>(c, 20, VintnerBody::guest, VintnerBody::guest));
+        PROPS.put(FightMobs.VINTNER.get(), VintnerBody::prop);
         event.registerEntityRenderer(FightMobs.SEAT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(FightMobs.LEAN_KINE.get(), c -> new Boss<>(c, 10, (e, s) -> {}, (r, s) -> {}));
         event.registerEntityRenderer(FightMobs.KINE.get(), c -> new Boss<>(c, 50, KineBody::read, KineBody::draw));
@@ -171,7 +174,7 @@ public final class FightRenderers {
     static final class PropState extends EntityRenderState {
         String kind = "";
         int state;
-        float since, yaw, pitch;
+        float since, age, yaw, pitch, wide;
         boolean flying;
         @Nullable EntityType<?> owner;
         /** Where its owner is from it, and what it's tied to, or null. */
@@ -185,6 +188,8 @@ public final class FightRenderers {
             s.kind = e.kind();
             s.state = e.state();
             s.since = e.tickCount - e.since + partial;
+            s.age = e.tickCount + partial;
+            s.wide = e.getBbWidth();
             s.yaw = e.getYRot(partial);
             s.pitch = e.getXRot(partial);
             s.flying = e.position().distanceToSqr(e.xo, e.yo, e.zo) > 0.01;

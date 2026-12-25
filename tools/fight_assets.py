@@ -12,6 +12,8 @@ BOSSES = {
     'great_hermit': ('The Great Hermit', 'panda'),
     'mill_giant': ('The Giant of the Great Mill', 'iron_golem'),
     'chained_dragon': ('The Chained Dragon', 'wither'),
+    'lord_of_the_vintage': ('The Lord of the Vintage', 'evoker'),
+    'reveller': ('Reveller', 'zombie_villager'),
     'lean_kine': ('The Lean Kine', 'cow'),
     'kine': ('Lean Beast', 'cow'),
     'hinderer': ('Hinderer', 'horse'),

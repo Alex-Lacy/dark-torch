@@ -85,6 +85,13 @@ final class FightGameTests {
         add(event, "dragon_heave_can_be_outrun", DragonTests::outrun);
         add(event, "dragon_worries_rings_near_and_far", DragonTests::worries);
         add(event, "dragon_sweep_spares_the_niches", DragonTests::niches);
+        add(event, "vintner_cup_is_his_armour", VintnerTests::cup);
+        add(event, "vintner_honours_one_cup_a_toast", VintnerTests::pledge);
+        add(event, "vintner_guests_rise_unless_burned", VintnerTests::guests);
+        add(event, "vintner_beam_empties_his_cup", VintnerTests::rope);
+        add(event, "vintner_drinks_off_the_floor", VintnerTests::pools);
+        add(event, "vintner_burns_in_three_places", VintnerTests::burns);
+        add(event, "vintner_unburned_gets_up", VintnerTests::rises);
         add(event, "smith_blade_takes_three_cracks_well_apart", SmithTests::cracks);
         add(event, "smith_bar_can_be_spoiled_once", SmithTests::spoils);
         add(event, "smith_loses_no_more_than_his_share", SmithTests::share);
