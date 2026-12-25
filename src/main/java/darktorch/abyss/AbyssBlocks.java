@@ -300,6 +300,10 @@ public final class AbyssBlocks {
             DEAD_ROSE = block("dead_rose", AbyssPlantBlock::new, p -> plant(p, MapColor.TERRACOTTA_GREEN).sound(SoundType.GRASS).offsetType(BlockBehaviour.OffsetType.XZ));
     public static final DeferredBlock<RotatedPillarBlock> LAURELWOOD_LOG = log("laurelwood_log", MapColor.TERRACOTTA_GREEN), STRIPPED_LAURELWOOD_LOG = log("stripped_laurelwood_log", MapColor.GLOW_LICHEN);
     public static final DeferredBlock<Block> LAURELWOOD_PLANKS = planks("laurelwood", MapColor.GLOW_LICHEN);
+    /** The Hydra's Mire: the mud, which takes your ankles and no more, and what the trunk is made of. */
+    public static final DeferredBlock<net.minecraft.world.level.block.MudBlock> MIRE_MUD = block("mire_mud", net.minecraft.world.level.block.MudBlock::new, p -> p.mapColor(MapColor.TERRACOTTA_BLACK).strength(0.6f).sound(SoundType.MUD).isValidSpawn((s, l, q, t) -> true).isSuffocating((s, l, q) -> true));
+    public static final DeferredBlock<RotatedPillarBlock> THORNWOOD = log("thornwood", MapColor.TERRACOTTA_BROWN);
+    public static final DeferredBlock<HydrasHeadBlock> HYDRAS_HEAD = block("hydras_head", HydrasHeadBlock::new, p -> p.mapColor(MapColor.WARPED_NYLIUM).strength(1.5f, 6f).noOcclusion().sound(SoundType.COPPER));
     /** "And it came to pass, that if a serpent had bitten any man, when he beheld the serpent of brass, he lived." */
     public static final DeferredBlock<BronzeSerpentBlock> BRONZE_SERPENT = block("bronze_serpent", BronzeSerpentBlock::new, p -> p.mapColor(MapColor.TERRACOTTA_ORANGE).strength(2f, 6f).requiresCorrectToolForDrops().noOcclusion().sound(SoundType.COPPER));
     /** The Queen's fruit, on her one tree. She gives it; nobody picks it. */

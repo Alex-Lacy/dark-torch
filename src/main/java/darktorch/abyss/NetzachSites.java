@@ -50,6 +50,7 @@ final class NetzachSites {
             case ROOST -> tree(s, 0, 0, 0, 17 + (int) (s.roll(0, 0, 40) * 6), 2.3, true);
             case TOWER -> tower(s);
             case SERPENT -> shrine(s);
+            case MIRE -> mire(s);
             case ROOTFALL -> rootfall(s);
             case GARDEN -> garden(s);
             case CAMP -> {
@@ -179,7 +180,7 @@ final class NetzachSites {
     /** What the rest of the island has on it, out past whatever stands in the middle. The whole floor was one garden once. */
     private static void grounds(Site s) {
         double clear = switch (s.i.kind()) {
-            case HEDGES -> 30;
+            case HEDGES, MIRE -> 30;
             case GARDEN -> 15;
             case GLASSHOUSE, FOUNTAIN, FALLEN, MONSTER -> 26;
             case ROOTFALL -> 99;
@@ -612,6 +613,13 @@ final class NetzachSites {
     // ---- Where you come in ----
 
     /** The foot of the root and the garden's own beginning: four walks out from four arches. */
+    private static void mire(Site s) {
+        for (int x = -Mire.OUT; x <= Mire.OUT; x++) for (int z = -Mire.OUT; z <= Mire.OUT; z++) for (int y = -2; y <= 9; y++) {
+            BlockState b = Mire.at(s.i.hash(), x, y, z);
+            if (b != null) s.set(x, y, z, b.hasProperty(net.minecraft.world.level.block.StairBlock.FACING) ? b.setValue(net.minecraft.world.level.block.StairBlock.FACING, s.face(b.getValue(net.minecraft.world.level.block.StairBlock.FACING))) : b);
+        }
+    }
+
     private static void rootfall(Site s) {
         for (int x = -36; x <= 36; x++) for (int z = -36; z <= 36; z++) {
             double d = AbyssMap.hypot(x, z);

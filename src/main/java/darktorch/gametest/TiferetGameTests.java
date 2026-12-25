@@ -187,7 +187,7 @@ final class TiferetGameTests {
 
     /** A floor to fight on, and somebody on it, looking north. */
     @SuppressWarnings("removal")
-    private static ServerPlayer hall(GameTestHelper helper) {
+    static ServerPlayer hall(GameTestHelper helper) {
         for (int x = -2; x <= 4; x++) for (int z = -5; z <= 8; z++) for (int y = 0; y <= 7; y++) helper.setBlock(new BlockPos(x, y, z), y == 0 ? Blocks.STONE : Blocks.AIR);
         // It goes further than the test's own chunk, and a test that ends next door lets go of the ones they share.
         var here = net.minecraft.world.level.ChunkPos.containing(helper.absolutePos(BlockPos.ZERO));

@@ -66,6 +66,8 @@ public final class Netzach {
     /** Held in a web. */
     public static final DeferredHolder<MobEffect, MobEffect> WEBBED = EFFECTS.register("webbed", () -> new Plain(MobEffectCategory.HARMFUL, 0xC9CFC0));
     /** Caught in the Doorkeeper's flash. {@link Tiferet#LIT} */
+    /** Spat on by the Hydra. A fire won't take from their hands. */
+    public static final DeferredHolder<MobEffect, MobEffect> SAPPED = EFFECTS.register("sapped", () -> new Plain(MobEffectCategory.HARMFUL, 0xA8B878));
     /** The King's spear has been through their wings. */
     static final DeferredHolder<MobEffect, MobEffect> WINDED = EFFECTS.register("winded", () -> new Plain(MobEffectCategory.HARMFUL, 0xD9B45A));
     static final DeferredHolder<MobEffect, MobEffect> LIT = EFFECTS.register("lit", () -> new Plain(MobEffectCategory.HARMFUL, 0xFFCF6A));
@@ -160,6 +162,7 @@ public final class Netzach {
     static void tick(LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         Bodies.tick(level);
+        Mire.tick(level);
         if (level.dimension() != Abyss.LEVEL) return;
         long now = level.getGameTime();
         for (ServerPlayer p : level.players()) {
@@ -220,7 +223,7 @@ public final class Netzach {
 
     // ---- Places ----
 
-    private static AbyssMap.@Nullable Island on(ServerLevel level, Vec3 at, AbyssMap.Kind kind, double within) {
+    static AbyssMap.@Nullable Island on(ServerLevel level, Vec3 at, AbyssMap.Kind kind, double within) {
         if (level.dimension() != Abyss.LEVEL || Slabs.slabAt((long) Math.floor(at.x), (long) Math.floor(at.z)) != AbyssMap.NETZACH) return null;
         Vec3 v = Slabs.virtual(at);
         for (AbyssMap.Island i : AbyssLight.map(level).islands(AbyssMap.NETZACH, v.x - within, v.z - within, v.x + within, v.z + within, v.y - 30, v.y + 30))
@@ -279,7 +282,7 @@ public final class Netzach {
             out.add(line("walking", r.name, Component.translatable("message.darktorch.queen.way." + compass(r.at.getX() - p.getX(), r.at.getZ() - p.getZ()))));
             if (r.only) out.add(line("only"));
         }
-        out.add(line(new String[] {"dies", "half", "planted"}[level.getRandom().nextInt(3)]));
+        out.add(line(new String[] {"dies", "half", "planted", "never_burn"}[level.getRandom().nextInt(4)]));
         LINES.put(p.getUUID(), out);
     }
 

@@ -74,6 +74,12 @@ public final class NetzachMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<RisenPlayer>> RISEN = TYPES.register("risen_player", key -> EntityType.Builder.of(RisenPlayer::new, MobCategory.MISC).sized(0.6f, 1.8f).eyeHeight(1.62f).clientTrackingRange(10).build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
     public static final DeferredHolder<EntityType<?>, EntityType<WeaverWeb>> WEB = TYPES.register("weaver_web", key -> EntityType.Builder.of(WeaverWeb::new, MobCategory.MISC).sized(1, 1).clientTrackingRange(6).updateInterval(20).build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
     public static final DeferredHolder<EntityType<?>, EntityType<LocustSwarm>> SWARM = TYPES.register("locust_swarm", key -> EntityType.Builder.of(LocustSwarm::new, MobCategory.MISC).sized(4, 4).clientTrackingRange(16).updateInterval(5).noSave().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    /** The {@link Hydra}: its trunk, its heads, the end of a neck, one that has been cut off, and what it spits. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Hydra>> HYDRA = TYPES.register("hydra", key -> EntityType.Builder.of(Hydra::new, MobCategory.MISC).sized(1, 4).clientTrackingRange(8).noSave().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    public static final DeferredHolder<EntityType<?>, EntityType<HydraHead>> HYDRA_HEAD = TYPES.register("hydra_head", key -> EntityType.Builder.of(HydraHead::new, MobCategory.MISC).sized(1.2f, 3.6f).clientTrackingRange(8).eyeHeight(2.9f).updateInterval(1).fireImmune().noSave().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    public static final DeferredHolder<EntityType<?>, EntityType<HydraPod>> HYDRA_POD = TYPES.register("hydra_pod", key -> EntityType.Builder.of(HydraPod::new, MobCategory.MISC).sized(1.4f, 1.3f).clientTrackingRange(8).updateInterval(20).noSave().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    public static final DeferredHolder<EntityType<?>, EntityType<SeveredHead>> SEVERED_HEAD = TYPES.register("severed_head", key -> EntityType.Builder.of(SeveredHead::new, MobCategory.MISC).sized(1.5f, 0.9f).clientTrackingRange(8).updateInterval(1).noSave().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    public static final DeferredHolder<EntityType<?>, EntityType<HydraGlob>> HYDRA_GLOB = TYPES.register("hydra_glob", key -> EntityType.Builder.of(HydraGlob::new, MobCategory.MISC).sized(0.5f, 0.5f).clientTrackingRange(8).updateInterval(1).noSave().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
 
     static {
         for (var type : List.of(HUSK, BLOSSOM, HOLLOW, WEAVER, SERPENT, MIMIC, RAVEN))
@@ -97,6 +103,7 @@ public final class NetzachMobs {
         event.put(SERPENT.get(), Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 16).add(Attributes.ATTACK_DAMAGE, 4).add(Attributes.MOVEMENT_SPEED, 0.33).add(Attributes.STEP_HEIGHT, 1).build());
         event.put(MIMIC.get(), Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 50).add(Attributes.ATTACK_DAMAGE, 7).add(Attributes.ARMOR, 6).add(Attributes.MOVEMENT_SPEED, 0.36).add(Attributes.KNOCKBACK_RESISTANCE, 0.8).add(Attributes.STEP_HEIGHT, 1).build());
         event.put(RAVEN.get(), net.minecraft.world.entity.animal.Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 8).build());
+        event.put(HYDRA_HEAD.get(), HydraHead.createAttributes().build());
         event.put(QUEEN.get(), Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 100).add(Attributes.KNOCKBACK_RESISTANCE, 1).build());
         event.put(RISEN.get(), Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 20).add(Attributes.ATTACK_DAMAGE, 2).add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.FOLLOW_RANGE, 48).build());
     }

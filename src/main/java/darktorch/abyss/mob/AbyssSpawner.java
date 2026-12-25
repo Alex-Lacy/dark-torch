@@ -73,6 +73,7 @@ public final class AbyssSpawner {
             if (slab == AbyssMap.NETZACH) {
                 double x = Slabs.virtualX(pos.getX()), z = Slabs.virtualZ(pos.getZ());
                 AbyssMap.Kind on = map.islands(slab, x, z, x, z, pos.getY() - 8, pos.getY() + 8).stream().filter(i -> AbyssMap.column(i, x, z) != null).map(AbyssMap.Island::kind).findFirst().orElse(AbyssMap.Kind.GARDEN);
+                if (on == AbyssMap.Kind.MIRE) continue;
                 // Nothing gets up inside her hedge, and nothing starts there either.
                 if (darktorch.abyss.Netzach.bower(level, Vec3.atCenterOf(pos)) == null && NetzachMobs.spawn(level, pos.immutable(), r, room, on)) return;
                 continue;

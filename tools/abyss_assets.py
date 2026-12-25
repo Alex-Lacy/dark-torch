@@ -988,9 +988,10 @@ for n, word in enumerate(('None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 
     names['message.darktorch.queen.number.' + word.lower()] = word
 for way in ('north', 'north_east', 'east', 'south_east', 'south', 'south_west', 'west', 'north_west'):
     names['message.darktorch.queen.way.' + way] = way.replace('_', ' and ')
+write(D / 'tags/item/lit_torches.json', {'values': ['minecraft:torch', 'minecraft:soul_torch', 'minecraft:copper_torch']})
 write(D / 'tags/item/burns_bodies.json', {'values': ['minecraft:flint_and_steel', 'minecraft:fire_charge', 'minecraft:torch', 'minecraft:soul_torch', 'minecraft:copper_torch']})
 write(D / 'tags/item/ravens_follow.json', {'values': [{'id': NS + 'ravens_token', 'required': False}]})
-write(D / 'tags/entity_type/stays_dead.json', {'values': [NS + e for e in ('raven', 'garden_queen', 'risen_player')]})
+write(D / 'tags/entity_type/stays_dead.json', {'values': [NS + e for e in ('raven', 'garden_queen', 'risen_player', 'hydra_head')]})
 
 # ---- Yesod ----
 
@@ -1208,6 +1209,29 @@ VOICES = {
     'younger.bolt': ('entity.blaze.shoot', 'Light is loosed'),
     'younger.knock': ('block.anvil.land', 'Younger strikes the floor'),
     'younger.wall': ('block.beacon.power_select', 'Wall of light goes up'),
+    'hydra.sleeps': ('block.bubble_column.upwards_ambient', 'Mud bubbles'),
+    'hydra.breathes': ('entity.ravager.ambient', 'Hydra breathes'),
+    'hydra.rattle': ('entity.camel.dash_ready', 'Dry rattle rises'),
+    'hydra.gulp': ('entity.frog.eat', 'Something climbs a throat'),
+    'hydra.snaps': ('entity.evoker_fangs.attack', 'Jaws snap'),
+    'hydra.stuck': ('block.mud.break', 'Jaw sticks in the mud'),
+    'hydra.chews': ('entity.generic.eat', 'Hydra chews'),
+    'hydra.grows': ('block.pointed_dripstone.fall', 'Head grows'),
+    'hydra.spits': ('entity.llama.spit', 'Hydra spits'),
+    'hydra.splash': ('entity.slime.squish', 'Spit bursts'),
+    'hydra.cut': ('entity.turtle.egg_break', 'Head is cut'),
+    'hydra.falls': ('block.mud.fall', 'Head falls in the mud'),
+    'hydra.bud': ('block.sculk_catalyst.bloom', 'Stump swells'),
+    'hydra.sealed': ('block.fire.extinguish', 'Stump is sealed'),
+    'hydra.burns': ('block.fire.ambient', 'Stump burns'),
+    'hydra.gutters': ('block.copper_bulb.turn_off', 'Flame gutters green'),
+    'hydra.crawls': ('block.mud.step', 'Severed head drags itself'),
+    'hydra.buried': ('block.mud.place', 'Head is buried'),
+    'hydra.knock': ('block.wood.hit', 'Something knocks from under a stone'),
+    'hydra.stone': ('block.deepslate.fall', 'Stone comes loose'),
+    'hydra.hurt': ('entity.ravager.hurt', 'Hydra hurts'),
+    'hydra.dies': ('entity.ravager.death', 'Hydra dies'),
+    'hydra.splits': ('block.wood.break', 'Trunk splits'),
     'doorkeeper.hurt': ('entity.iron_golem.hurt', 'Doorkeeper hurts'),
     'doorkeeper.death': ('entity.iron_golem.death', 'Doorkeeper dies'),
 }
@@ -1559,6 +1583,23 @@ chest('netzach_unkindness', pool(1, loot('minecraft:feather', 1, 6, 14)), pool((
 # Tiferet's: gold, light to carry, and books. A living city's houses have torches and lanterns in them.
 LIGHTS = [loot('minecraft:torch', 6, 4, 12), loot('minecraft:lantern', 4, 1, 3), loot('minecraft:candle', 3, 1, 4)]
 RICH = [loot('minecraft:gold_ingot', 6, 3, 9), loot('minecraft:gold_nugget', 4, 6, 20), loot('minecraft:golden_carrot', 3, 2, 6), loot('minecraft:diamond', 2, 1, 3), loot('minecraft:emerald', 2, 1, 4)]
+cube('mire_mud')
+state('mire_mud', {'variants': {'': [{'model': f'{NS}block/abyss/mire_mud', 'y': y} for y in (0, 90, 180, 270)]}})
+column('thornwood', 'thornwood', 'thornwood_top')
+for mouth in (False, True):
+    skin, wet = '#skin', '#mouth'
+    lift = {'rotation': {'origin': [8, 3, 13], 'axis': 'x', 'angle': 22.5}} if mouth else {}
+
+    def lump(frm, to, under=None, **more):
+        faces = {f: {'uv': [frm[0], 16 - to[1], to[0], 16 - frm[1]] if f in ('north', 'south') else [frm[2], 16 - to[1], to[2], 16 - frm[1]] if f in ('east', 'west') else [frm[0], frm[2], to[0], to[2]], 'texture': wet if f == under else skin} for f in FACES}
+        return {'from': frm, 'to': to, 'faces': faces, **more}
+    model('hydras_head_open' if mouth else 'hydras_head', {'parent': MC + 'block', 'textures': {'particle': TEX + 'hydras_head', 'skin': TEX + 'hydras_head', 'mouth': TEX + 'hydras_head_mouth'}, 'elements': [
+        lump([4, 0, 2], [12, 3, 13], 'up'), lump([3, 3, 3], [13, 8, 14], 'down', **lift), lump([4.5, 3, 0], [11.5, 6, 3], 'down', **lift), lump([5, 8, 6], [11, 10, 14], **lift), lump([6, 0, 13], [10, 5, 16]),
+        *[lump([x, 1.2, 0.6], [x + 1, 3.2, 1.6], **lift) for x in (5, 7.5, 10)], *[lump([x, 7.5, z], [x + 1, 10.5, z + 1], **lift) for x, z in ((3, 11), (12, 11), (3, 7), (12, 7))]]})
+state('hydras_head', {'variants': {f'facing={f},open={o}': {'model': f'{NS}block/abyss/hydras_head' + ('_open' if o == 'true' else ''), 'y': y} for f, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270)) for o in ('false', 'true')}})
+write(A / 'items/hydras_head.json', {'model': {'type': 'minecraft:model', 'model': NS + 'block/abyss/hydras_head'}})
+names |= {'block.darktorch.hydras_head': "Hydra's Head", 'block.darktorch.thornwood': 'Thornwood', 'entity.darktorch.hydra': 'Hydra', 'entity.darktorch.hydra_head': 'Hydra', 'entity.darktorch.hydra_pod': 'Hydra', 'entity.darktorch.severed_head': 'Severed Head',
+          'entity.darktorch.hydra_glob': 'Spit', 'effect.darktorch.sapped': 'Sapped', 'message.darktorch.queen.never_burn': '"There is one thing in my garden I could never burn. I put it back in the ground."'}
 SUN = {**WET, 'modifier': {'type': 'minecraft:enchant_randomly', 'options': ['minecraft:' + e for e in ('smite', 'mending', 'protection', 'projectile_protection', 'unbreaking', 'power', 'feather_falling', 'looting')]}}
 chest('tiferet_house', pool((1, 3), *LIGHTS), pool((1, 3), loot('minecraft:bread', 4, 2, 5), loot('minecraft:paper', 3, 1, 5), loot('minecraft:honey_bottle', 2, 1, 2), loot('minecraft:gold_nugget', 4, 3, 12), loot('minecraft:gold_ingot', 3, 1, 3), loot(NS + 'fools_gold', 2, 1, 5)))
 # The Doorkeeper's own. The key is the first thing out.
@@ -1581,6 +1622,7 @@ LIGHTERS = [loot('minecraft:flint_and_steel', 3), loot('minecraft:fire_charge', 
 chest('netzach_glasshouse', pool((3, 5), *GREEN), pool((2, 4), *GROWN), pool(1, THORN), pool(1, HEAL[0], loot('minecraft:golden_apple', 5, 1, 2)), pool(1, loot('minecraft:netherite_scrap', 1), loot(NS + 'grey_owls_pinion', 3, 1, 2), {**NOTHING, 'weight': 6}))
 chest('netzach_maze', pool((3, 5), *GREEN), pool(2, THORN), pool(1, loot('minecraft:golden_apple', 5, 1, 3), loot('minecraft:totem_of_undying', 1)), pool(1, *LIGHTERS))
 chest('netzach_mouth', pool((2, 4), *GREEN, loot('minecraft:bone', 4, 2, 6)), pool(1, *LIGHTERS), pool(1, THORN, {**NOTHING, 'weight': 8}))
+chest('netzach_hydra', pool((4, 6), *GREEN), pool(2, THORN), pool(1, loot('minecraft:golden_apple', 4, 1, 3), loot('minecraft:diamond', 3, 2, 5)), pool(1, loot('minecraft:netherite_scrap', 2, 1, 2), loot('minecraft:enchanted_golden_apple', 1), {**NOTHING, 'weight': 3}))
 chest('netzach_tower', pool((2, 3), *GREEN), pool(1, *HEAL, loot('minecraft:golden_apple', 5)), pool(1, THORN, loot(NS + 'heart_scarab', 1), loot(NS + 'mourners_veil', 1), {**NOTHING, 'weight': 4}))
 chest('netzach_camp', pool((2, 4), loot('minecraft:bread', 5, 2, 5), *GROWN), pool(1, *LIGHTERS), pool((1, 3), loot('minecraft:arrow', 5, 6, 16), loot('minecraft:rotten_flesh', 5, 3, 9), loot('minecraft:copper_ingot', 3, 2, 6)), pool(1, THORN, loot(NS + 'grey_owls_pinion', 3, 1, 2), {**NOTHING, 'weight': 5}))
 chest('netzach_camp_barrel', pool((1, 3), loot(NS + 'laurelwood_planks', 4, 4, 12), loot('minecraft:string', 3, 1, 4), loot('minecraft:rotten_flesh', 4, 2, 6), loot('minecraft:wheat_seeds', 3, 1, 4)))

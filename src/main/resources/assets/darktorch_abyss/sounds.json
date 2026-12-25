@@ -989,6 +989,213 @@
    }
   ]
  },
+ "hydra.sleeps": {
+  "subtitle": "subtitles.darktorch.hydra.sleeps",
+  "sounds": [
+   {
+    "name": "minecraft:block.bubble_column.upwards_ambient",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.breathes": {
+  "subtitle": "subtitles.darktorch.hydra.breathes",
+  "sounds": [
+   {
+    "name": "minecraft:entity.ravager.ambient",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.rattle": {
+  "subtitle": "subtitles.darktorch.hydra.rattle",
+  "sounds": [
+   {
+    "name": "minecraft:entity.camel.dash_ready",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.gulp": {
+  "subtitle": "subtitles.darktorch.hydra.gulp",
+  "sounds": [
+   {
+    "name": "minecraft:entity.frog.eat",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.snaps": {
+  "subtitle": "subtitles.darktorch.hydra.snaps",
+  "sounds": [
+   {
+    "name": "minecraft:entity.evoker_fangs.attack",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.stuck": {
+  "subtitle": "subtitles.darktorch.hydra.stuck",
+  "sounds": [
+   {
+    "name": "minecraft:block.mud.break",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.chews": {
+  "subtitle": "subtitles.darktorch.hydra.chews",
+  "sounds": [
+   {
+    "name": "minecraft:entity.generic.eat",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.grows": {
+  "subtitle": "subtitles.darktorch.hydra.grows",
+  "sounds": [
+   {
+    "name": "minecraft:block.pointed_dripstone.fall",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.spits": {
+  "subtitle": "subtitles.darktorch.hydra.spits",
+  "sounds": [
+   {
+    "name": "minecraft:entity.llama.spit",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.splash": {
+  "subtitle": "subtitles.darktorch.hydra.splash",
+  "sounds": [
+   {
+    "name": "minecraft:entity.slime.squish",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.cut": {
+  "subtitle": "subtitles.darktorch.hydra.cut",
+  "sounds": [
+   {
+    "name": "minecraft:entity.turtle.egg_break",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.falls": {
+  "subtitle": "subtitles.darktorch.hydra.falls",
+  "sounds": [
+   {
+    "name": "minecraft:block.mud.fall",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.bud": {
+  "subtitle": "subtitles.darktorch.hydra.bud",
+  "sounds": [
+   {
+    "name": "minecraft:block.sculk_catalyst.bloom",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.sealed": {
+  "subtitle": "subtitles.darktorch.hydra.sealed",
+  "sounds": [
+   {
+    "name": "minecraft:block.fire.extinguish",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.burns": {
+  "subtitle": "subtitles.darktorch.hydra.burns",
+  "sounds": [
+   {
+    "name": "minecraft:block.fire.ambient",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.gutters": {
+  "subtitle": "subtitles.darktorch.hydra.gutters",
+  "sounds": [
+   {
+    "name": "minecraft:block.copper_bulb.turn_off",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.crawls": {
+  "subtitle": "subtitles.darktorch.hydra.crawls",
+  "sounds": [
+   {
+    "name": "minecraft:block.mud.step",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.buried": {
+  "subtitle": "subtitles.darktorch.hydra.buried",
+  "sounds": [
+   {
+    "name": "minecraft:block.mud.place",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.knock": {
+  "subtitle": "subtitles.darktorch.hydra.knock",
+  "sounds": [
+   {
+    "name": "minecraft:block.wood.hit",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.stone": {
+  "subtitle": "subtitles.darktorch.hydra.stone",
+  "sounds": [
+   {
+    "name": "minecraft:block.deepslate.fall",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.hurt": {
+  "subtitle": "subtitles.darktorch.hydra.hurt",
+  "sounds": [
+   {
+    "name": "minecraft:entity.ravager.hurt",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.dies": {
+  "subtitle": "subtitles.darktorch.hydra.dies",
+  "sounds": [
+   {
+    "name": "minecraft:entity.ravager.death",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.splits": {
+  "subtitle": "subtitles.darktorch.hydra.splits",
+  "sounds": [
+   {
+    "name": "minecraft:block.wood.break",
+    "type": "event"
+   }
+  ]
+ },
  "doorkeeper.hurt": {
   "subtitle": "subtitles.darktorch.doorkeeper.hurt",
   "sounds": [

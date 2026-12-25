@@ -86,6 +86,7 @@ public final class NetzachRenderers {
         event.registerLayerDefinition(RAVEN, RavenModel::createBodyLayer);
         event.registerLayerDefinition(QUEEN, GardenQueenModel::createBodyLayer);
         event.registerLayerDefinition(WEAVER, CanopyWeaverModel::createBodyLayer);
+        event.registerLayerDefinition(HydraRenderers.LAYER, darktorch.client.HydraHeadModel::createBodyLayer);
         GardenDead.layers(event);
     }
 
@@ -102,6 +103,11 @@ public final class NetzachRenderers {
         event.registerEntityRenderer(NetzachMobs.RISEN.get(), Risen::new);
         event.registerEntityRenderer(NetzachMobs.WEB.get(), Web::new);
         event.registerEntityRenderer(NetzachMobs.SWARM.get(), NoopRenderer::new);
+        event.registerEntityRenderer(NetzachMobs.HYDRA.get(), NoopRenderer::new);
+        event.registerEntityRenderer(NetzachMobs.HYDRA_POD.get(), NoopRenderer::new);
+        event.registerEntityRenderer(NetzachMobs.HYDRA_HEAD.get(), HydraRenderers.Head::new);
+        event.registerEntityRenderer(NetzachMobs.SEVERED_HEAD.get(), HydraRenderers.Severed::new);
+        event.registerEntityRenderer(NetzachMobs.HYDRA_GLOB.get(), HydraRenderers.Glob::new);
     }
 
     static Identifier skin(String name) {

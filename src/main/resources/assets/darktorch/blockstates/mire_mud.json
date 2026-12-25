@@ -1,0 +1,22 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "darktorch:block/abyss/mire_mud",
+    "y": 0
+   },
+   {
+    "model": "darktorch:block/abyss/mire_mud",
+    "y": 90
+   },
+   {
+    "model": "darktorch:block/abyss/mire_mud",
+    "y": 180
+   },
+   {
+    "model": "darktorch:block/abyss/mire_mud",
+    "y": 270
+   }
+  ]
+ }
+}

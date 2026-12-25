@@ -1221,6 +1221,30 @@ def netzach():
     for cx, cy in ((8, 5), (10, 9), (5, 10)):
         for dx, dy, t in ((0, 0, 0), (1, 0, 1), (-1, 0, 1), (0, -1, 2), (0, 1, 0), (1, -1, 1)): put(rose, cx + dx, cy + dy, ramp('3a2422', '5a3a34', '7b584c')[t])
     save('dead_rose', rose)
+    # the Mire: black mud with a wet skin on it, and a trunk that's all thorn
+    MUD = ramp('17140f', '221d16', '2e271d', '3b3225', '4d4433')
+    mud = lay(MUD[:4], field(741, ((3, 4, 1.0), (6, 9, 0.5))), (24, 40, 28, 8))
+    # a little wet light, and only here and there
+    for x, y, n in ((3, 4, 3), (11, 12, 2)):
+        for dx in range(n): put(mud, x + dx, y, MUD[4])
+    save('mire_mud', mud)
+    WOODY = ramp('1b1712', '29231a', '3a3224', '4c4330', '665b42')
+    trunk = grain(WOODY, 743, (0, 1, 2, 3, 1, 0, 2, 2, 3, 1, 0, 1, 3, 2, 1, 2))
+    for x, y in scatter(744, 5, 5):
+        put(trunk, x, y, WOODY[4]); put(trunk, x + 1, y, WOODY[3]); put(trunk, x, y + 1, WOODY[3]); put(trunk, x + 1, y + 1, WOODY[0]); put(trunk, x - 1, y - 1, ramp('8d8262')[0])
+    save('thornwood', trunk)
+    top = lay(WOODY[1:4], field(745, ((4, 4, 1.0),)), (30, 45, 25))
+    for y in range(S):
+        for x in range(S):
+            d = max(abs(x - 7.5), abs(y - 7.5))
+            if d > 7: put(top, x, y, WOODY[0 if (x + y) % 3 else 2])
+            elif int(d) in (2, 5): put(top, x, y, WOODY[0 if (x * 3 + y) % 5 else 1])
+    save('thornwood_top', top)
+    COPPERY = ramp('1c3a33', '2c574b', '3f7a68', '5aa189', '86c9ac')
+    skin = lay(COPPERY[:4], field(746, ((4, 4, 1.0), (8, 8, 0.4))), (26, 38, 28, 8))
+    for x, y in scatter(747, 9, 3.4): put(skin, x, y, COPPERY[4]); put(skin, x, y + 1, COPPERY[0])
+    save('hydras_head', skin)
+    save('hydras_head_mouth', lay(ramp('2a0d10', '45161a', '662327', '8a3b38'), field(748, ((4, 6, 1.0),)), (30, 36, 24, 10)))
     # stone more than wood: grey, split, long dead
     bark = grain(LAUREL, 720, (1, 2, 3, 2, 0, 2, 3, 3, 1, 2, 3, 1, 0, 2, 3, 2))
     check(bark, LAUREL, 4, 2, 6, LAUREL[4]); check(bark, LAUREL, 12, 9, 5, LAUREL[4])
@@ -1375,6 +1399,8 @@ def effects(folder):
                  '.y...ohhwwhho...y.', '......ohhhho......', '.....y.oooo.y.....', '....y........y....', '...y....yy....y...', '........yy........'],
          {'y': (255, 200, 92, 255), 'o': (176, 104, 24, 255), 'h': (255, 214, 110, 255), 'w': (255, 250, 226, 255)})
     # A chest with the breath knocked out of it.
+    icon('sapped', ['', '......oooooo......', '....oogggggo......', '...oggllggggoo....', '..ogglgggggggo....', '..ogglggggggggo...', '..oggggggggdggo...', '..ogggggggddggo...', '...ogdggddddgo....', '...ogdoodoogdo....', '...ogo.ogo.ogo....', '....o..ogo.ogo....', '.......ogo..o.....', '...o...ogo........', '..ogo...o....o....', '..ogo.......ogo...', '...o.........o....', ''],
+         {'o': (24, 30, 14, 255), 'g': (104, 128, 48, 255), 'l': (182, 200, 104, 255), 'd': (66, 84, 32, 255)})
     icon('winded', ['', '........oo........', '........oo........', '...oo...oo...oo...', '..obbo..oo..obbo..', '.obllbo.oo.obllbo.', '.obllbo.oo.obllbo.', 'obllbbbooooobbllbo'[:18], 'obllbbo.oo.obbllbo', 'obllbbo....obbllbo', 'oblbbbo....obbblbo', 'obbbbbo....obbbbbo', 'obbddo......oddbbo', '.oddo........oddo.', '..oo..........oo..', '....w...w...w.....', '...w...w...w......'],
          {'o': (38, 46, 62, 255), 'b': (116, 140, 170, 255), 'l': (188, 210, 230, 255), 'd': (78, 96, 124, 255), 'w': (226, 238, 248, 255)})
     icon('open_wounds', ['', '', '...oooo...oooo....', '..orrrro.orrrro...', '.orhhrrrorrrrrro..', '.orhrrrrkrrrrrro..', '.orrrrrkkrrrrrro..', '.orrrrkbkkrrrrro..', '.orrrkbbkrrrrrro..', '..orrrkbbkrrrro...', '...orrrkbbkrro....', '....orrkkbkro.....',

@@ -42,7 +42,7 @@ public final class AbyssMap {
     /** How big the King of the Wood's islands are. */
     static final double GROVE = 24.5;
 
-    public enum Kind { ISLET, POOL, REMNANT, SHARD_ISLET, ARRIVAL, DUST, STARFIELD, WHEEL, STACKS, CAMP, NIGHT, TARN, GRAVEYARD, WEEPING, BARROW, LOAM, RAIN, THUNDER, ICE, MEADOW, SCAR, SHRINE, HOSPICE, DOUBT, DOUBT_CAMP, DOUBT_WOOD, SCORCHED, CINDER, VENT, BLADES, SOUL, SLAG, MARBLE, STATUES, GROVE, GARDEN, HEDGES, FOUNTAIN, GLASSHOUSE, MONSTER, FALLEN, ROOST, TOWER, SERPENT, ROOTFALL, MOONROCK, GRANARIES, STEPWELL, DREAMING, IVORY, OBSERVATORY, MILLS, MOUNT, TERRACE }
+    public enum Kind { ISLET, POOL, REMNANT, SHARD_ISLET, ARRIVAL, DUST, STARFIELD, WHEEL, STACKS, CAMP, NIGHT, TARN, GRAVEYARD, WEEPING, BARROW, LOAM, RAIN, THUNDER, ICE, MEADOW, SCAR, SHRINE, HOSPICE, DOUBT, DOUBT_CAMP, DOUBT_WOOD, SCORCHED, CINDER, VENT, BLADES, SOUL, SLAG, MARBLE, STATUES, GROVE, GARDEN, HEDGES, FOUNTAIN, GLASSHOUSE, MONSTER, FALLEN, ROOST, TOWER, SERPENT, MIRE, ROOTFALL, MOONROCK, GRANARIES, STEPWELL, DREAMING, IVORY, OBSERVATORY, MILLS, MOUNT, TERRACE }
 
     /** An island: its middle (at ground level), its rough radius, how thick it is under the middle, and a hash for its details. */
     public record Island(int slab, double x, double y, double z, double r, double thick, Kind kind, boolean scorched, long hash) {}
@@ -224,6 +224,15 @@ public final class AbyssMap {
         return out;
     }
 
+    /** Whether anybody camps within a cell or two of a place in Netzach. The Hydra isn't kept where people sleep. */
+    private boolean camped(int slab, long ix, int row, long iz) {
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) for (int dy = -5; dy <= 5; dy++) {
+            double pick = unit(mix(seed, (ix + dx) * 31 + slab, row + dy, iz + dz), 2);
+            if (pick >= 0.309 && pick < 0.314) return true;
+        }
+        return false;
+    }
+
     /** Where Yesod's Pit is, in the country round a Heart. */
     static long[] pit(Hearts.Heart h) {
         double a = unit(h.hash(), 95) * Math.PI * 2, d = 330 + 200 * unit(h.hash(), 96);
@@ -257,7 +266,7 @@ public final class AbyssMap {
             kind = pick < 0.13 ? Kind.STATUES : pick < 0.21 ? Kind.GROVE : pick < 0.2125 ? Kind.CAMP : Kind.MARBLE;
         } else if (slab == NETZACH) {
             kind = pick < 0.06 ? Kind.HEDGES : pick < 0.12 ? Kind.FOUNTAIN : pick < 0.155 ? Kind.GLASSHOUSE : pick < 0.2 ? Kind.MONSTER : pick < 0.26 ? Kind.FALLEN : pick < 0.285 ? Kind.ROOST
-                    : pick < 0.294 ? Kind.TOWER : pick < 0.309 ? Kind.SERPENT : pick < 0.314 ? Kind.CAMP : Kind.GARDEN;
+                    : pick < 0.294 ? Kind.TOWER : pick < 0.309 ? Kind.SERPENT : pick < 0.314 ? Kind.CAMP : pick < 0.319 && !camped(slab, ix, row, iz) ? Kind.MIRE : Kind.GARDEN;
         } else if (slab == YESOD) {
             // The tide comes up over the lowest row, and what the tide is for stands there.
             kind = pick < 0.02 ? Kind.CAMP : pick < 0.09 ? Kind.GRANARIES : pick < 0.15 ? Kind.DREAMING : pick < 0.19 ? Kind.IVORY : pick < 0.26 ? Kind.OBSERVATORY : pick < 0.31 ? Kind.MILLS : pick < 0.4 ? Kind.TERRACE
@@ -395,6 +404,7 @@ public final class AbyssMap {
             case HOSPICE, GLASSHOUSE, FOUNTAIN, MONSTER, FALLEN -> 15;
             case HEDGES -> 23;
             case ROOTFALL -> 22;
+            case MIRE -> 20;
             case TOWER -> 14;
             case SERPENT -> 9;
             case ROOST -> 5;
