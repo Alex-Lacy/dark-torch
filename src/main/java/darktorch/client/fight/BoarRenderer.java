@@ -1,9 +1,9 @@
 package darktorch.client.fight;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import darktorch.DarkTorchMod;
 import darktorch.client.GreatBoarAnimations;
+import darktorch.client.GreatBoarFightAnimations;
 import darktorch.client.GreatBoarModel;
 import darktorch.abyss.Bodies;
 import darktorch.fight.Boar;
@@ -31,7 +31,9 @@ final class BoarRenderer extends MobRenderer<GreatBoar, FightState, BoarRenderer
     }
 
     static final class Body extends GreatBoarModel {
-        private final KeyframeAnimation idle, move, charge, paw, skid, gore, death, rise;
+        private final KeyframeAnimation idle, move, charge, paw, skid, gore, death, rise, stuck, blown, drop, plough, fell, swing;
+        /** Each to its right and to its left. */
+        private final KeyframeAnimation[] lean, roll, belly;
 
         Body(ModelPart root) {
             super(root);
@@ -43,6 +45,15 @@ final class BoarRenderer extends MobRenderer<GreatBoar, FightState, BoarRenderer
             gore = GreatBoarAnimations.GORE.bake(root);
             death = GreatBoarAnimations.DEATH.bake(root);
             rise = GreatBoarAnimations.RISE.bake(root);
+            stuck = GreatBoarFightAnimations.STUCK.bake(root);
+            blown = GreatBoarFightAnimations.BLOWN.bake(root);
+            drop = GreatBoarFightAnimations.DROP.bake(root);
+            plough = GreatBoarFightAnimations.ROOT.bake(root);
+            fell = GreatBoarFightAnimations.FELL.bake(root);
+            swing = GreatBoarFightAnimations.SWING.bake(root);
+            lean = new KeyframeAnimation[]{GreatBoarFightAnimations.LEAN_RIGHT.bake(root), GreatBoarFightAnimations.LEAN_LEFT.bake(root)};
+            roll = new KeyframeAnimation[]{GreatBoarFightAnimations.ROLL_RIGHT.bake(root), GreatBoarFightAnimations.ROLL_LEFT.bake(root)};
+            belly = new KeyframeAnimation[]{GreatBoarFightAnimations.BELLY_RIGHT.bake(root), GreatBoarFightAnimations.BELLY_LEFT.bake(root)};
         }
 
         @Override
@@ -62,18 +73,22 @@ final class BoarRenderer extends MobRenderer<GreatBoar, FightState, BoarRenderer
                 }
                 return;
             }
+            int way = s.more[0] < 0 ? 1 : 0;
             switch (act) {
                 case PAWS -> paw.apply(at, 1);
-                // The same, but it's only just dropped its head when it goes.
-                case DROPS -> paw.apply(900 + (long) (s.age / GreatBoar.DROP * 550), 1);
+                case DROPS -> drop.apply(at, 1);
                 case CHARGES, RUSHES, RETURNS -> charge.apply(at, 1);
                 case SKIDS -> skid.apply(at, 1);
-                case STUCK -> gore.apply(300 + (long) (60 * Math.sin(s.age * 0.9)), 1);
+                case STUCK -> stuck.apply(at, 1);
                 case GORES -> gore.apply(at, 1);
-                case SWINGS -> gore.apply((long) (at * 1.4), 0.7f);
-                case ROOTS -> gore.apply(200 + (long) (160 * Math.sin(s.age * 0.6)), 1);
+                case SWINGS -> swing.apply(at, 1);
+                case ROOTS -> plough.apply(at, s.t(0, 4));
+                case FELLS -> fell.apply(at, 1);
+                case LEANS -> lean[way].apply(at, 1);
+                case ROLLS -> roll[way].apply(at, 1);
+                case BELLY -> belly[way].apply(at, 1);
                 case RISES -> rise.apply(at, 1);
-                case BLOWN -> idle.apply((long) (at * 3), 1);
+                case BLOWN -> blown.apply(at, 1);
                 default -> walks(s, now);
             }
         }
@@ -153,17 +168,6 @@ final class BoarRenderer extends MobRenderer<GreatBoar, FightState, BoarRenderer
     @Override
     protected void scale(FightState s, PoseStack pose) {
         pose.scale(SIZE, SIZE, SIZE);
-    }
-
-    @Override
-    protected void setupRotations(FightState s, PoseStack pose, float bodyRot, float scale) {
-        super.setupRotations(s, pose, bodyRot, scale);
-        // Over on its back to one side, and up again.
-        float over = s.is(Act.LEANS) ? -12 * s.t(0, 10) : s.is(Act.ROLLS) ? Mth.lerp(s.t(0, GreatBoar.ROLL), -12, 165) : s.is(Act.BELLY) ? 165 * (1 - s.t(30, 40)) : 0;
-        if (over == 0) return;
-        pose.translate(0, 1.6f, 0);
-        pose.rotate(Axis.ZP.rotationDegrees(over * s.more[0]));
-        pose.translate(0, -1.6f, 0);
     }
 
     @Override

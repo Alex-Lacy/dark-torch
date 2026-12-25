@@ -142,23 +142,25 @@ tag(w, 'right_arm', (-5, 3, 1.7))
 
 # Goliath's Greaves: battered, too large, tied on with rope.
 w = Worn('goliaths_greaves', 77)
-GREEN = hexes('2f4a3a 4f7058 6f8a6a')
+OLD_BRONZE, GREEN = hexes('2c1a10 53321a 7c5128 a87838 d6a85c f4dc9c'), hexes('27463c 3f6e5c 649980 8cbca0')
 def beaten(s):
-    """One plate of beaten bronze: a ridge down the shin, bright where it turns, green where the rain ran."""
-    if s.face in ('top', 'bottom', 'back'): return None if s.face != 'top' else pick(BRONZE, 3)
-    if s.face == 'right' and s.x < 2 or s.face == 'left' and s.x > 5: return None
-    t = 1.9 + s.light + .6 * s.noise(s.X, s.Y, s.Z, 3)
-    if s.face == 'front': t += 1.7 if s.x in (3, 4) else .5 if s.x == 2 else -.7 if s.x == 5 else 0
-    if s.y in (0, s.h - 1): t = 3.6
-    if s.y in (1, s.h - 2): t = .8
-    if s.y > 3 and s.noise(s.X + 31, s.Y * .5, s.Z, 3) > .55: return pick(GREEN, 1 + s.r.uniform(-.5, .8))
-    return pick(BRONZE, t + s.r.uniform(-.2, .2))
+    """One plate of old bronze, shaped to the shin: cut to a curve above and below, a ridge down the front, green where the rain has run."""
+    if s.face in ('top', 'bottom', 'back'): return None
+    if s.face == 'right' and s.x < 3 or s.face == 'left' and s.x > 4: return None
+    c = abs(s.x - 3.5) if s.face == 'front' else 4
+    top, foot = (0 if c < 2 else 1 if c < 4 else 2), s.h - (1 if c < 3 else 2 if c < 4 else 3)
+    if not top <= s.y <= foot: return None
+    if s.y in (top, foot): return pick(OLD_BRONZE, 4 + s.r.uniform(-.4, .4))
+    if s.y in (top + 1, foot - 1): return pick(OLD_BRONZE, .8)
+    if s.face == 'front' and s.noise(s.X * 1.6 + 31, s.Y * .45, s.Z, 3) > .5 - s.y * .02: return pick(GREEN, 1 + s.light + s.r.uniform(-.5, .8))
+    t = 2.2 + s.light + .7 * s.noise(s.X, s.Y, s.Z, 4) + (1.1 if c < 1 else .2 if c < 2 else -.5)
+    # The muscle of the calf, beaten out on each side.
+    if s.face != 'front': t += .9 * math.sin(s.y * .55)
+    return pick(OLD_BRONZE, t + s.r.uniform(-.2, .2))
 for b, k in LEGS:
-    w.on(b, (0, 4.6, 0), (-4, 0, -4, 8, 14, 8, beaten, {'grow': .9}))
-    # The knee: a boss in a ring.
-    w.on(b, (0, 4, -2.6), (-4, -3, -1, 8, 5, 1, metal(BRONZE, base=1.7)), (-3, -4, -1, 6, 1, 1, metal(BRONZE, base=2.6)), (-2, -2, -2, 4, 3, 1, metal(BRONZE, base=2.8)), rot=(-10, 0, 0))
-    w.on(b, (0, 9.8, -2.7), (-1, 0, 0, 2, 3, 1, metal(BRONZE, base=2.8)))
-    for y in (6, 9.4): w.on(b, (0, y, 0), (-4, 0, -4, 8, 1, 8, lambda s: pick(hexes('3c2a1a 5a4028 7a5a3a'), 1 + s.r.uniform(-.5, .5)) if s.face == 'back' or s.face == 'right' and s.x < 2 or s.face == 'left' and s.x > 5 else None, {'grow': .8}))
+    w.on(b, (0, 4.6, 0), (-4, 0, -4, 8, 14, 8, beaten, {'grow': .55}))
+    w.on(b, (0, 4.2, -2.5), (-3, -3, -1, 6, 4, 1, metal(OLD_BRONZE, base=2.2, shine=.8)), (-2, -4, -1, 4, 6, 1, metal(OLD_BRONZE, base=2.6, shine=.8)), (-1, -2, -2, 2, 2, 1, metal(OLD_BRONZE, base=4)), rot=(-8, 0, 0))
+    for y in (6.4, 9.2): w.on(b, (0, y, 0), (-4, 0, -4, 8, 1, 8, lambda s: pick(hexes('3c2a1a 5a4028 7a5a3a'), 1 + s.r.uniform(-.5, .5)) if s.face == 'back' or s.face == 'right' and s.x < 3 or s.face == 'left' and s.x > 4 else None, {'grow': .5}))
 
 # Vulcan's Brace, on the left leg only.
 w = Worn('vulcans_brace', 78)

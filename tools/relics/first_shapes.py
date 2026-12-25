@@ -189,9 +189,13 @@ for name in ('the_bubble', 'the_bubble/ready'):
     hung(w, (-2, 1, -.5, 4, 1, 1, WIRE), (-3, 2, -.5, 1, 4, 1, WIRE), (2, 2, -.5, 1, 4, 1, WIRE), (-2, 6, -.5, 4, 1, 1, WIRE), (-2, 2, 0, 4, 4, .01, lambda s: FILM[(s.x + s.y * 2) % 5]), colour=SILVER[1:3])
     if name.endswith('ready'):
         def film(s):
+            # Clear in the middle and thicker to the edge, as a real one is, with its colours lying in slow bands and one curved shine.
             i, j = min(s.x, s.w - 1 - s.x), min(s.y, s.h - 1 - s.y)
-            if i > 1 and j > 1 or i + j < 3: return None
-            return (FILM[int((s.x + s.y) / 5) % 5], True) if (s.x + s.y) % 3 and s.r.random() < .45 else None
+            if i + j < 4: return None
+            rim = max(0, 1 - min(i, j) / 5)
+            hue = FILM[int((s.x * .6 + s.y + 6 * math.sin(s.x * .25)) / 7) % 5]
+            if s.face in ('front', 'back', 'left', 'right') and s.x in (4, 5) and 6 < s.y < 20 or s.y in (4, 5) and 5 < s.x < 10: return ((255, 255, 255), 150)
+            return (hue, int(22 + 130 * rim ** 2))
         w.on('body', (0, -9, 0), (-13, 0, -11, 26, 68, 22, film))
 
 # The Lodger: something under the skin of one arm; and by the third stage, its veins.
