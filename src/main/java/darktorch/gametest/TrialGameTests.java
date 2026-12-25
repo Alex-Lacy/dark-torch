@@ -65,9 +65,10 @@ final class TrialGameTests {
         if (!ok) throw helper.assertionException(Component.literal(message));
     }
 
-    /** An arena's middle for a test, high above everything else's, with its chunks held. */
+    /** An arena's middle for a test, with its chunks held. */
     private static BlockPos place(GameTestHelper helper, int slot) {
-        BlockPos m = helper.absolutePos(new BlockPos(1, 0, 1)).atY(232 + slot % 3 * 24).offset(slot / 3 * 100, 0, 0);
+        // Each test's arena has its own place, far from the test grid and from each other, so that one test's arena never builds over another's ring.
+        BlockPos m = new BlockPos(40_000 + slot * 200, 240, 40_000);
         ServerLevel level = helper.getLevel();
         ChunkPos low = ChunkPos.containing(m.offset(-40, 0, -40)), high = ChunkPos.containing(m.offset(40, 0, 40));
         ChunkPos.rangeClosed(low, high).forEach(c -> level.setChunkForced(c.x(), c.z(), true));
