@@ -362,7 +362,7 @@ final class AbyssPlaces {
                     double off = best == null ? 0 : Math.max(9, best.r() * 1.5);
                     return best == null ? null : look(slab, best.x() + 0.5, best.y() + 3, best.z() + 0.5, off, off * 0.45);
                 }
-                Kingdom.Quarter q = Kingdom.Quarter.values()[List.of("black_plains", "russet_desert", "olive_fen", "citrine_highland").indexOf(name)];
+                Kingdom.Quarter q = Kingdom.Quarter.values()[List.of("black_plains", "russet_desert", "olive_fen", "citrine_highland").indexOf(name.replaceFirst("^malkuth_", ""))];
                 for (double d = 420; d < 1300; d += 60) for (int n = 0; n < 24; n++) {
                     double at = n * Math.PI / 12, px = a.x() + Math.cos(at) * d, pz = a.z() + Math.sin(at) * d;
                     Kingdom.Ground g = k.ground(px, pz);

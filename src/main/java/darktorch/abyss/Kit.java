@@ -325,6 +325,16 @@ final class Kit {
         return this;
     }
 
+    /** Something run aground here, one time in so many, that is a relic if nobody has it yet (see {@link RelicSites}). */
+    Kit ark(double x, double y, double z, float yaw, int oneIn) {
+        Vec3 p = at(x, y, z);
+        if (roll(77) * oneIn < 1) figures.add(() -> s.b.figure("darktorch:little_ark", p, t -> {
+            t.store("Rotation", net.minecraft.world.phys.Vec2.CODEC, new net.minecraft.world.phys.Vec2(yaw + 90 * s.turn, 0));
+            t.store("Tags", com.mojang.serialization.Codec.STRING.listOf(), java.util.List.of(RelicSites.AGROUND));
+        }));
+        return this;
+    }
+
     /** A block that isn't in the grid: tipped, turned, stretched. Its middle is at the place given. */
     Kit loose(double x, double y, double z, String block, double yaw, double pitch, double roll, double sx, double sy, double sz) {
         BlockState b = states(block)[0];
