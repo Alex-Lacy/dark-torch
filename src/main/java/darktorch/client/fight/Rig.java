@@ -174,7 +174,7 @@ public final class Rig {
     }
 
     /** Draws all of it at a place. */
-    void submit(PoseStack at, SubmitNodeCollector collector, int light, boolean hurt) {
+    public void submit(PoseStack at, SubmitNodeCollector collector, int light, boolean hurt) {
         int overlay = OverlayTexture.pack(0, hurt);
         if (!solid.isEmpty()) collector.submitCustomGeometry(at, RenderTypes.entityCutout(TextureAtlas.LOCATION_BLOCKS), (p, out) -> faces(p, out, solid, light, overlay));
         if (!clear.isEmpty()) collector.order(1).submitCustomGeometry(at, RenderTypes.entityTranslucent(TextureAtlas.LOCATION_BLOCKS), (p, out) -> faces(p, out, clear, light, overlay));
