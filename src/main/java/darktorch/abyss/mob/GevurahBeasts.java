@@ -79,7 +79,8 @@ public final class GevurahBeasts {
     /** Puts a few out round a player now and then: a herd on scorched ground, salamanders wherever it's brimstone. */
     public static void tick(ServerLevel level, AbyssMap map, ServerPlayer player) {
         if ((level.getGameTime() + player.getId()) % EVERY != 0 || !level.getGameRules().get(GameRules.SPAWN_MOBS)) return;
-        AABB round = new AABB(player.position(), player.position()).inflate(COUNTED);
+        // A tall column: what hops or walks off an edge lives on below, and must still count, or they pile up under you.
+        AABB round = new AABB(player.position(), player.position()).inflate(COUNTED, 256, COUNTED);
         boolean rams = level.getEntitiesOfClass(AshRam.class, round).isEmpty();
         int left = SALAMANDERS - level.getEntitiesOfClass(Salamander.class, round).size();
         RandomSource r = level.getRandom();
