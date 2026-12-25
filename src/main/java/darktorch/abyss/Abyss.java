@@ -87,6 +87,7 @@ public final class Abyss {
         Bodies.register(modBus, gameBus);
         gameBus.addListener(Tiferet::broken);
         gameBus.addListener(Tiferet::opened);
+        Grove.register(gameBus);
         gameBus.addListener(Keepers::died);
         gameBus.addListener(Keepers::used);
         gameBus.addListener(Keepers::rocket);

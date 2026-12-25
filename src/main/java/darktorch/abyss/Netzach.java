@@ -66,6 +66,8 @@ public final class Netzach {
     /** Held in a web. */
     public static final DeferredHolder<MobEffect, MobEffect> WEBBED = EFFECTS.register("webbed", () -> new Plain(MobEffectCategory.HARMFUL, 0xC9CFC0));
     /** Caught in the Doorkeeper's flash. {@link Tiferet#LIT} */
+    /** The King's spear has been through their wings. */
+    static final DeferredHolder<MobEffect, MobEffect> WINDED = EFFECTS.register("winded", () -> new Plain(MobEffectCategory.HARMFUL, 0xD9B45A));
     static final DeferredHolder<MobEffect, MobEffect> LIT = EFFECTS.register("lit", () -> new Plain(MobEffectCategory.HARMFUL, 0xFFCF6A));
     /** A fiery serpent's bite. */
     public static final DeferredHolder<MobEffect, MobEffect> BITTEN = EFFECTS.register("fiery_bite", Bite::new);

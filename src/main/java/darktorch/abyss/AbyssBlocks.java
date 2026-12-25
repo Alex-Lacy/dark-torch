@@ -234,6 +234,8 @@ public final class AbyssBlocks {
     /** Two veins that look alike. Only one of them is worth having. */
     public static final DeferredBlock<Block> GILT_MARBLE_GOLD_ORE = stone("gilt_marble_gold_ore", MapColor.GOLD, 3f, SoundType.CALCITE), FOOLS_GOLD_ORE = stone("fools_gold_ore", MapColor.GOLD, 3f, SoundType.CALCITE);
     public static final DeferredItem<Item> FOOLS_GOLD = item("fools_gold", p -> p);
+    /** Never in anyone's hands for longer than a duel, so it isn't in the creative tab. */
+    public static final DeferredItem<PluckedBranch> PLUCKED_BRANCH = ITEMS.registerItem("plucked_branch", PluckedBranch::new, p -> p.stacksTo(1));
     /** The Doorkeeper's. It opens the door in one crypt, once. */
     public static final DeferredItem<Item> CRYPT_KEY = item("crypt_key", p -> p.stacksTo(1).rarity(net.minecraft.world.item.Rarity.UNCOMMON)
             .component(net.minecraft.core.component.DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(java.util.List.of(net.minecraft.network.chat.Component.translatable("item.darktorch.crypt_key.lore")))));
@@ -256,6 +258,9 @@ public final class AbyssBlocks {
     public static final DeferredBlock<RotatedPillarBlock> HEARTWOOD_LOG = log("heartwood_log", MapColor.COLOR_BROWN), STRIPPED_HEARTWOOD_LOG = log("stripped_heartwood_log", MapColor.GOLD), DEAD_HEARTWOOD_LOG = log("dead_heartwood_log", MapColor.COLOR_BLACK);
     public static final DeferredBlock<Block> HEARTWOOD_PLANKS = planks("heartwood", MapColor.GOLD);
     public static final DeferredBlock<Block> HEARTWOOD_LEAVES = block("heartwood_leaves", Block::new, p -> p.mapColor(MapColor.GOLD).strength(0.2f).sound(SoundType.AZALEA_LEAVES).noOcclusion().isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q, near) -> false));
+    /** The King of the Wood's tree, and what's under it when it's bare. */
+    public static final DeferredBlock<GroveLeaves> GOLD_LEAVES = block("gold_leaves", GroveLeaves::new, p -> p.mapColor(MapColor.GOLD).strength(0.2f).sound(SoundType.AZALEA_LEAVES).noOcclusion().noLootTable().isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q, near) -> false));
+    public static final DeferredBlock<FallenLeaves> FALLEN_GOLD_LEAVES = block("fallen_gold_leaves", FallenLeaves::new, p -> p.mapColor(MapColor.GOLD).instabreak().sound(SoundType.LEAF_LITTER).noOcclusion().noLootTable().replaceable().pushReaction(PushReaction.POPPED));
     /** A real door, which matters in a country whose keeper comes in by them. */
     public static final DeferredBlock<net.minecraft.world.level.block.DoorBlock> HEARTWOOD_DOOR = block("heartwood_door", p -> new net.minecraft.world.level.block.DoorBlock(net.minecraft.world.level.block.state.properties.BlockSetType.OAK, p), p -> p.mapColor(MapColor.GOLD).strength(3f).noOcclusion().sound(SoundType.WOOD).pushReaction(PushReaction.POPPED));
     /** What runs in a living Heart, and what's left in a dead one. */

@@ -76,7 +76,7 @@ public final class Tiferet {
     // ---- Lights out ----
 
     /** The Doorkeeper's flash: until it wears off you shine, and nothing about you is hidden. */
-    public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.effect.MobEffect, net.minecraft.world.effect.MobEffect> LIT = Netzach.LIT;
+    public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.effect.MobEffect, net.minecraft.world.effect.MobEffect> LIT = Netzach.LIT, WINDED = Netzach.WINDED;
     /** How far from its middle a dark patch reaches, and how much of that is edge. */
     public static final double DARK = 32, DARK_EDGE = 8;
     private static final java.util.List<AbyssNet.Dark> DARKS = new java.util.concurrent.CopyOnWriteArrayList<>(), CLIENT_DARKS = new java.util.concurrent.CopyOnWriteArrayList<>();

@@ -946,6 +946,21 @@ def tiferet():
             if rnd.random() < 0.82: put(leaves, x, y, LEAFG[rnd.choices(range(4), (14, 32, 36, 18))[0]])
     for x, y in scatter(625, 9, 3.6): put(leaves, x, y, LEAFG[4]); put(leaves, x + 1, y, LEAFG[3]); put(leaves, x, y + 1, LEAFG[0])
     save('heartwood_leaves', leaves)
+    # The King's tree is in full gold all year: brighter, and broader in the leaf. Each leaf is drawn whole, with a lit edge and a shadow under it.
+    rich = ramp('8a5a10', 'b57d18', 'dca428', 'f6c945', 'ffec9c')
+    def leaf(im, x, y, turn, light):
+        for dx, dy, c in ((0, 0, 3), (1, 0, 2), (2, 0, 1), (1, -1, 4), (0, 1, 1), (2, 1, 0)):
+            for _ in range(turn): dx, dy = -dy, dx
+            put(im, x + dx, y + dy, rich[max(0, min(4, c + light))])
+    crown = canvas()
+    rnd = random.Random(631)
+    for light, seed, count, apart in ((-1, 632, 26, 2.4), (0, 633, 16, 3.2), (0, 634, 8, 4.4)):
+        for x, y in scatter(seed, count, apart): leaf(crown, x, y, rnd.randrange(4), light)
+    save('gold_leaves', crown)
+    for n, (count, apart) in enumerate(((7, 4.6), (15, 3.2), (30, 2.0)), 1):
+        lying = canvas()
+        for x, y in scatter(640 + n, count, apart): leaf(lying, x, y, rnd.randrange(4), rnd.choice((-1, 0, 0)))
+        save(f'fallen_gold_leaves_{n}', lying)
 
     lamp, core = canvas(), canvas()
     for y in range(S):
@@ -1350,6 +1365,9 @@ def effects(folder):
     icon('lit', ['........yy........', '...y....yy....y...', '....y........y....', '.....y.oooo.y.....', '......ohhhho......', '.....ohhwwhho.....', '.y..ohhwwwwhho..y.', '..y.ohwwwwwwho.y..', 'yy..ohwwwwwwho..yy', 'yy..ohwwwwwwho..yy', '..y.ohhwwwwhho.y..',
                  '.y...ohhwwhho...y.', '......ohhhho......', '.....y.oooo.y.....', '....y........y....', '...y....yy....y...', '........yy........'],
          {'y': (255, 200, 92, 255), 'o': (176, 104, 24, 255), 'h': (255, 214, 110, 255), 'w': (255, 250, 226, 255)})
+    # A chest with the breath knocked out of it.
+    icon('winded', ['', '........oo........', '........oo........', '...oo...oo...oo...', '..obbo..oo..obbo..', '.obllbo.oo.obllbo.', '.obllbo.oo.obllbo.', 'obllbbbooooobbllbo'[:18], 'obllbbo.oo.obbllbo', 'obllbbo....obbllbo', 'oblbbbo....obbblbo', 'obbbbbo....obbbbbo', 'obbddo......oddbbo', '.oddo........oddo.', '..oo..........oo..', '....w...w...w.....', '...w...w...w......'],
+         {'o': (38, 46, 62, 255), 'b': (116, 140, 170, 255), 'l': (188, 210, 230, 255), 'd': (78, 96, 124, 255), 'w': (226, 238, 248, 255)})
     icon('open_wounds', ['', '', '...oooo...oooo....', '..orrrro.orrrro...', '.orhhrrrorrrrrro..', '.orhrrrrkrrrrrro..', '.orrrrrkkrrrrrro..', '.orrrrkbkkrrrrro..', '.orrrkbbkrrrrrro..', '..orrrkbbkrrrro...', '...orrrkbbkrro....', '....orrkkbkro.....',
                          '.....orrkkro......', '......orkro.......', '.......obo........', '........b.........', '........b.........'],
          {'o': (52, 10, 12, 255), 'r': (176, 34, 34, 255), 'h': (240, 132, 118, 255), 'k': (28, 6, 8, 255), 'b': (232, 74, 52, 255)})

@@ -66,6 +66,9 @@ public final class TiferetRenderers {
     @SubscribeEvent
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(MALACH, MalachModel::createBodyLayer);
+        event.registerLayerDefinition(WoodKingRenderer.MASK, darktorch.client.BarkMaskModel::createBodyLayer);
+        event.registerLayerDefinition(WoodKingRenderer.WREATH, darktorch.client.WreathModel::createBodyLayer);
+        event.registerLayerDefinition(WoodKingRenderer.SPEAR, darktorch.client.GroveSpearModel::createBodyLayer);
         event.registerLayerDefinition(DoorkeeperRenderer.LAYER, darktorch.client.DoorkeeperModel::createBodyLayer);
         event.registerLayerDefinition(MALACH_ARMS, MalachArms::layer);
         event.registerLayerDefinition(DIOSCURUS, DioscurusModel::createBodyLayer);
@@ -82,6 +85,8 @@ public final class TiferetRenderers {
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(TiferetMobs.MALACH.get(), Angel::new);
         event.registerEntityRenderer(TiferetMobs.JAVELIN.get(), Thrown::new);
+        event.registerEntityRenderer(TiferetMobs.WOOD_KING.get(), WoodKingRenderer::new);
+        event.registerEntityRenderer(TiferetMobs.GROVE_SPEAR.get(), WoodKingRenderer.Spear::new);
         event.registerEntityRenderer(TiferetMobs.DOORKEEPER.get(), DoorkeeperRenderer::new);
         event.registerEntityRenderer(TiferetMobs.LIGHT_DOOR.get(), DoorkeeperRenderer.Door::new);
         TiferetMobs.TWINS.forEach((role, type) -> event.registerEntityRenderer(type.get(), context -> switch (role) {

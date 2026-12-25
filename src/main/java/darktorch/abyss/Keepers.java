@@ -233,6 +233,6 @@ public final class Keepers {
     /** Somebody shining can glide, and that's all. */
     static void rocket(PlayerInteractEvent.RightClickItem event) {
         Player p = event.getEntity();
-        if (p.hasEffect(Tiferet.LIT) && p.isFallFlying() && event.getItemStack().is(net.minecraft.world.item.Items.FIREWORK_ROCKET)) event.setCanceled(true);
+        if ((p.hasEffect(Tiferet.LIT) || p.hasEffect(Tiferet.WINDED)) && p.isFallFlying() && event.getItemStack().is(net.minecraft.world.item.Items.FIREWORK_ROCKET)) event.setCanceled(true);
     }
 }

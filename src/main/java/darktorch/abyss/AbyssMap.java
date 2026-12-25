@@ -39,6 +39,9 @@ public final class AbyssMap {
     /** The surface of Binah's Great Sea, and the floor of it, which can't be broken. */
     public static final int SEA_Y = Slabs.landMinY(BINAH) + 64, SEABED_Y = Slabs.landMinY(BINAH);
 
+    /** How big the King of the Wood's islands are. */
+    static final double GROVE = 24.5;
+
     public enum Kind { ISLET, POOL, REMNANT, SHARD_ISLET, ARRIVAL, DUST, STARFIELD, WHEEL, STACKS, CAMP, NIGHT, TARN, GRAVEYARD, WEEPING, BARROW, LOAM, RAIN, THUNDER, ICE, MEADOW, SCAR, SHRINE, HOSPICE, DOUBT, DOUBT_CAMP, DOUBT_WOOD, SCORCHED, CINDER, VENT, BLADES, SOUL, SLAG, MARBLE, STATUES, GROVE, GARDEN, HEDGES, FOUNTAIN, GLASSHOUSE, MONSTER, FALLEN, ROOST, TOWER, SERPENT, ROOTFALL, MOONROCK, GRANARIES, STEPWELL, DREAMING, IVORY, OBSERVATORY, MILLS, MOUNT, TERRACE }
 
     /** An island: its middle (at ground level), its rough radius, how thick it is under the middle, and a hash for its details. */
@@ -263,6 +266,7 @@ public final class AbyssMap {
             kind = pick < 0.1 ? Kind.STARFIELD : pick < 0.125 ? Kind.WHEEL : pick < 0.128 ? Kind.STACKS : pick < 0.1297 ? Kind.CAMP : Kind.DUST;
         }
         if (slab == BINAH || slab == CHESED || slab == GEVURAH) kind = local(slab, ix, row, iz, h, kind);
+        if (kind == Kind.GROVE) r = GROVE;
         if (arrival) {
             kind = Kind.ARRIVAL;
             r = 22;
@@ -385,7 +389,8 @@ public final class AbyssMap {
             case STACKS -> 24;
             case GRAVEYARD -> 25;
             case BARROW -> 17;
-            case TARN, ICE, SHRINE, CINDER, VENT, STATUES, GROVE -> 9;
+            case GROVE -> 24;
+            case TARN, ICE, SHRINE, CINDER, VENT, STATUES -> 9;
             case SLAG -> 21;
             case HOSPICE, GLASSHOUSE, FOUNTAIN, MONSTER, FALLEN -> 15;
             case HEDGES -> 23;

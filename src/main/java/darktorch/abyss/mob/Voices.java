@@ -73,7 +73,24 @@ public final class Voices {
             KEEPER_TURNS = voice("doorkeeper.turns"),
             KEEPER_BREAKS = voice("doorkeeper.breaks"),
             KEEPER_HURT = voice("doorkeeper.hurt"),
-            KEEPER_DEATH = voice("doorkeeper.death");
+            KEEPER_DEATH = voice("doorkeeper.death"),
+            KING_BRANCH = voice("wood_king.branch"),
+            KING_SPEAR = voice("wood_king.spear"),
+            KING_SPEAR_LANDS = voice("wood_king.spear_lands"),
+            KING_DRAWS = voice("wood_king.draws"),
+            KING_FOOT = voice("wood_king.foot"),
+            KING_LUNGE = voice("wood_king.lunge"),
+            KING_RING = voice("wood_king.ring"),
+            KING_BREATH = voice("wood_king.breath"),
+            KING_CUT = voice("wood_king.cut"),
+            KING_GUARDS = voice("wood_king.guards"),
+            KING_BROKEN = voice("wood_king.broken"),
+            KING_THROWS = voice("wood_king.throws"),
+            KING_WREATH = voice("wood_king.wreath"),
+            KING_LEAVES = voice("wood_king.leaves"),
+            KING_KNOCK = voice("wood_king.knock"),
+            KING_YIELDS = voice("wood_king.yields"),
+            KING_HURT = voice("wood_king.hurt");
 
     private static DeferredHolder<SoundEvent, SoundEvent> voice(String id) {
         return ModSounds.SOUNDS.register(id, () -> SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("darktorch_abyss", id)));

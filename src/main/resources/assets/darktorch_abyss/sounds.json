@@ -557,6 +557,159 @@
    }
   ]
  },
+ "wood_king.branch": {
+  "subtitle": "subtitles.darktorch.wood_king.branch",
+  "sounds": [
+   {
+    "name": "minecraft:block.azalea.break",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.spear": {
+  "subtitle": "subtitles.darktorch.wood_king.spear",
+  "sounds": [
+   {
+    "name": "minecraft:item.trident.riptide_1",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.spear_lands": {
+  "subtitle": "subtitles.darktorch.wood_king.spear_lands",
+  "sounds": [
+   {
+    "name": "minecraft:item.trident.hit_ground",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.draws": {
+  "subtitle": "subtitles.darktorch.wood_king.draws",
+  "sounds": [
+   {
+    "name": "minecraft:item.armor.equip_iron",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.foot": {
+  "subtitle": "subtitles.darktorch.wood_king.foot",
+  "sounds": [
+   {
+    "name": "minecraft:block.rooted_dirt.step",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.lunge": {
+  "subtitle": "subtitles.darktorch.wood_king.lunge",
+  "sounds": [
+   {
+    "name": "minecraft:item.trident.throw",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.ring": {
+  "subtitle": "subtitles.darktorch.wood_king.ring",
+  "sounds": [
+   {
+    "name": "minecraft:block.amethyst_block.resonate",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.breath": {
+  "subtitle": "subtitles.darktorch.wood_king.breath",
+  "sounds": [
+   {
+    "name": "minecraft:entity.player.breath",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.cut": {
+  "subtitle": "subtitles.darktorch.wood_king.cut",
+  "sounds": [
+   {
+    "name": "minecraft:entity.player.attack.sweep",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.guards": {
+  "subtitle": "subtitles.darktorch.wood_king.guards",
+  "sounds": [
+   {
+    "name": "minecraft:item.shield.block",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.broken": {
+  "subtitle": "subtitles.darktorch.wood_king.broken",
+  "sounds": [
+   {
+    "name": "minecraft:item.shield.break",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.throws": {
+  "subtitle": "subtitles.darktorch.wood_king.throws",
+  "sounds": [
+   {
+    "name": "minecraft:item.trident.throw",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.wreath": {
+  "subtitle": "subtitles.darktorch.wood_king.wreath",
+  "sounds": [
+   {
+    "name": "minecraft:block.beacon.power_select",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.leaves": {
+  "subtitle": "subtitles.darktorch.wood_king.leaves",
+  "sounds": [
+   {
+    "name": "minecraft:block.azalea_leaves.fall",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.knock": {
+  "subtitle": "subtitles.darktorch.wood_king.knock",
+  "sounds": [
+   {
+    "name": "minecraft:entity.player.attack.knockback",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.yields": {
+  "subtitle": "subtitles.darktorch.wood_king.yields",
+  "sounds": [
+   {
+    "name": "minecraft:item.armor.equip_leather",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.hurt": {
+  "subtitle": "subtitles.darktorch.wood_king.hurt",
+  "sounds": [
+   {
+    "name": "minecraft:entity.player.hurt",
+    "type": "event"
+   }
+  ]
+ },
  "doorkeeper.hurt": {
   "subtitle": "subtitles.darktorch.doorkeeper.hurt",
   "sounds": [

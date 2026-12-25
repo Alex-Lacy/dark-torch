@@ -288,5 +288,16 @@
   "abyss/mob/LightDoor.java",
   "darktorch:doorkeeper",
   "darktorch:light_door",
-  "darktorch:doorkeeper_spawn_egg"
+  "darktorch:doorkeeper_spawn_egg",
+  "darktorch:plucked_branch",
+  "darktorch:gold_leaves",
+  "darktorch:fallen_gold_leaves",
+  "abyss/FallenLeaves.java",
+  "abyss/Grove.java",
+  "abyss/GroveLeaves.java",
+  "darktorch:winded",
+  "abyss/mob/GroveSpear.java",
+  "darktorch:wood_king",
+  "darktorch:grove_spear",
+  "abyss/mob/WoodKing.java"
 ]

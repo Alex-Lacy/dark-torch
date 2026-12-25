@@ -40,6 +40,11 @@ public final class TiferetMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<LightDoor>> LIGHT_DOOR = TYPES.register("light_door", key -> EntityType.Builder.<LightDoor>of(LightDoor::new, MobCategory.MISC).noLootTable().sized(1.6f, 2.8f)
             .clientTrackingRange(6).fireImmune().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<WoodKing>> WOOD_KING = TYPES.register("wood_king", key -> EntityType.Builder.of(WoodKing::new, MobCategory.MONSTER).noLootTable().sized(0.6f, 1.8f).eyeHeight(1.62f)
+            .clientTrackingRange(8).updateInterval(1).notInPeaceful().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    public static final DeferredHolder<EntityType<?>, EntityType<GroveSpear>> GROVE_SPEAR = TYPES.register("grove_spear", key -> EntityType.Builder.<GroveSpear>of(GroveSpear::new, MobCategory.MISC).noLootTable().sized(0.3f, 2f)
+            .clientTrackingRange(6).updateInterval(1).fireImmune().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+
     /** The pairs, one type for each of the two where they differ. */
     public static final Map<Twin.Role, DeferredHolder<EntityType<?>, EntityType<Twin>>> TWINS = new EnumMap<>(Twin.Role.class);
 
@@ -58,6 +63,7 @@ public final class TiferetMobs {
         TYPES.register(modBus);
         modBus.addListener((EntityAttributeCreationEvent e) -> {
             e.put(MALACH.get(), Malach.createAttributes().build());
+            e.put(WOOD_KING.get(), WoodKing.createAttributes().build());
             e.put(DOORKEEPER.get(), Doorkeeper.createAttributes().build());
             TWINS.forEach((role, type) -> e.put(type.get(), Twin.attributes(role).build()));
         });

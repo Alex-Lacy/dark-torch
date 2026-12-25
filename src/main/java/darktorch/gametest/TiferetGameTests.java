@@ -3,10 +3,12 @@ package darktorch.gametest;
 import darktorch.DarkTorchMod;
 import darktorch.abyss.AbyssBlocks;
 import darktorch.abyss.CityPlan;
+import darktorch.abyss.Grove;
 import darktorch.abyss.mob.Doorkeeper;
 import darktorch.abyss.mob.Malach;
 import darktorch.abyss.mob.TiferetMobs;
 import darktorch.abyss.mob.Twin;
+import darktorch.abyss.mob.WoodKing;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -17,7 +19,11 @@ import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -25,6 +31,7 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -48,6 +55,12 @@ final class TiferetGameTests {
         add(event, env, "doorkeeper_door_can_be_shut", 420, TiferetGameTests::shut);
         add(event, env, "doorkeeper_comes_up_behind", 420, TiferetGameTests::behind);
         add(event, env, "doorkeeper_leaves_its_key", TiferetGameTests::key);
+        // On their own: a duel closes the ground round it to everybody else, and that would be other tests.
+        Holder<TestEnvironmentDefinition<?>> grove = event.registerEnvironment(DarkTorchMod.id("tiferet_grove"));
+        add(event, grove, "king_guards", TiferetGameTests::guards);
+        add(event, grove, "king_ring_is_closed", TiferetGameTests::closed);
+        add(event, grove, "king_yields", 800, TiferetGameTests::yields);
+        add(event, grove, "king_leaves_with_the_branch", 800, TiferetGameTests::withers);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -164,9 +177,13 @@ final class TiferetGameTests {
     @SuppressWarnings("removal")
     private static ServerPlayer hall(GameTestHelper helper) {
         for (int x = -2; x <= 4; x++) for (int z = -5; z <= 8; z++) for (int y = 0; y <= 7; y++) helper.setBlock(new BlockPos(x, y, z), y == 0 ? Blocks.STONE : Blocks.AIR);
-        // It goes further than the test's own chunk.
+        // It goes further than the test's own chunk, and a test that ends next door lets go of the ones they share.
         var here = net.minecraft.world.level.ChunkPos.containing(helper.absolutePos(BlockPos.ZERO));
-        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) helper.getLevel().setChunkForced(here.x() + x, here.z() + z, true);
+        Runnable hold = () -> {
+            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) helper.getLevel().setChunkForced(here.x() + x, here.z() + z, true);
+        };
+        hold.run();
+        helper.onEachTick(hold);
         ServerPlayer p = helper.makeMockServerPlayerInLevel();
         p.setGameMode(GameType.SURVIVAL);
         Vec3 at = helper.absoluteVec(new Vec3(1.5, 1, 1.5));
@@ -254,6 +271,98 @@ final class TiferetGameTests {
         helper.succeedWhen(() -> {
             check(helper, k.isRemoved(), "it's still falling");
             check(helper, helper.getLevel().getEntitiesOfClass(ItemEntity.class, helper.getBounds().inflate(3), i -> i.getItem().is(AbyssBlocks.CRYPT_KEY.get())).size() == 1, "it should leave one key");
+        });
+    }
+
+    /** A duel in a stone hall, with the branch already broken. */
+    private static WoodKing duel(GameTestHelper helper, ServerPlayer p) {
+        Vec3 tree = helper.absoluteVec(new Vec3(1.5, 1, -3.5)), out = helper.absoluteVec(new Vec3(1.5, 1, -2.5)).subtract(tree);
+        check(helper, Grove.pluck(helper.getLevel(), p, new Grove.Place(tree, out, helper.absolutePos(BlockPos.ZERO).asLong())), "no branch came away");
+        WoodKing k = helper.getLevel().getEntitiesOfClass(WoodKing.class, AABB.ofSize(tree, 6, 6, 6)).getFirst();
+        check(helper, p.getOffhandItem().is(AbyssBlocks.PLUCKED_BRANCH.get()) && Grove.challenger(p), "the branch isn't in their other hand");
+        return k;
+    }
+
+    private static void end(WoodKing k, ServerPlayer p) {
+        k.discard();
+        p.discard();
+    }
+
+    /** From the front his sword turns everything but a full swing of an axe, and that only once in a while. No blow takes more than a sixth of him. */
+    private static void guards(GameTestHelper helper) {
+        ServerPlayer p = hall(helper);
+        WoodKing k = duel(helper, p);
+        k.setNoAi(true);
+        var by = helper.getLevel().damageSources().playerAttack(p);
+        float full = k.getMaxHealth();
+        Vec3 to = k.position().add(Vec3.directionFromRotation(0, k.getYRot()).scale(2));
+        p.snapTo(to.x, to.y, to.z, k.getYRot() + 180, 0);
+        k.act(WoodKing.Act.GUARD);
+        k.swung(p, 1);
+        k.hurtServer(helper.getLevel(), by, 10);
+        check(helper, k.getHealth() == full && k.act() == WoodKing.Act.PUNISH, "a blow at his guard should be turned and answered: " + k.getHealth() + " " + k.act());
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_AXE));
+        k.act(WoodKing.Act.GUARD);
+        k.swung(p, 1);
+        k.hurtServer(helper.getLevel(), by, 10);
+        check(helper, k.act() == WoodKing.Act.STAGGER && k.getHealth() < full, "an axe should break his guard: " + k.act());
+        float left = k.getHealth();
+        k.swung(p, 1);
+        k.hurtServer(helper.getLevel(), by, 5000);
+        check(helper, left - k.getHealth() <= full / 6 + 0.1, "one blow took " + (left - k.getHealth()));
+        end(k, p);
+        helper.succeed();
+    }
+
+    /** Nobody else can hurt either of them. */
+    private static void closed(GameTestHelper helper) {
+        ServerPlayer p = hall(helper), other = helper.makeMockServerPlayerInLevel();
+        WoodKing k = duel(helper, p);
+        k.setNoAi(true);
+        k.act(WoodKing.Act.STAGGER);
+        var level = helper.getLevel();
+        k.hurtServer(level, level.damageSources().playerAttack(other), 20);
+        k.hurtServer(level, level.damageSources().generic(), 20);
+        check(helper, k.getHealth() == k.getMaxHealth(), "an outsider hurt him");
+        var zombie = helper.spawn(net.minecraft.world.entity.EntityTypes.HUSK, new BlockPos(3, 1, 3));
+        p.hurtServer(level, level.damageSources().mobAttack(zombie), 6);
+        check(helper, p.getHealth() == p.getMaxHealth(), "an outsider hurt the challenger");
+        k.hurtServer(level, level.damageSources().playerAttack(p), 20);
+        check(helper, k.getHealth() < k.getMaxHealth(), "the challenger can't hurt him");
+        zombie.discard();
+        other.discard();
+        end(k, p);
+        helper.succeed();
+    }
+
+    /** Beaten, he kneels rather than dies, and whoever beat him is King, in what they wore to do it. */
+    private static void yields(GameTestHelper helper) {
+        ServerPlayer p = hall(helper);
+        p.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE));
+        WoodKing k = duel(helper, p);
+        helper.runAfterDelay(12, () -> {
+            k.act(WoodKing.Act.STAGGER);
+            k.setHealth(1);
+            k.hurtServer(helper.getLevel(), helper.getLevel().damageSources().playerAttack(p), 20);
+            check(helper, k.act() == WoodKing.Act.YIELD && k.isAlive(), "he should kneel: " + k.act() + " " + k.getHealth() + " " + k.isDeadOrDying() + " " + k.isRemoved());
+        });
+        helper.succeedWhen(() -> {
+            check(helper, k.isRemoved(), "he's still here: " + k.tickCount + " " + helper.getLevel().isPositionEntityTicking(k.blockPosition()) + " " + k.act() + " " + k.position() + " " + p.position());
+            Grove.Reign now = Grove.king(helper.getLevel());
+            check(helper, now != null && now.name().equals(p.getGameProfile().name()) && now.has().get(EquipmentSlot.CHEST).is(Items.DIAMOND_CHESTPLATE), "the winner should be King, in diamond: " + now);
+            p.discard();
+        });
+    }
+
+    /** Let go of the branch and it's over. */
+    private static void withers(GameTestHelper helper) {
+        ServerPlayer p = hall(helper);
+        WoodKing k = duel(helper, p);
+        helper.runAfterDelay(5, () -> p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY));
+        helper.succeedWhen(() -> {
+            check(helper, helper.getTick() > 8 && !Grove.challenger(p), "the duel's still on");
+            check(helper, k.isRemoved(), "he hasn't gone back into the tree: " + k.act() + " " + k.position());
+            p.discard();
         });
     }
 }

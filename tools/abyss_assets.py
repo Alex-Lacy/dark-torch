@@ -863,6 +863,21 @@ door('heartwood_door', 'heartwood_planks')
 flat('crypt_key', NS + 'item/abyss/crypt_key')
 cube('heartwood_leaves')
 model('heartwood_leaves', {'parent': MC + 'cube_all', 'render_type': 'minecraft:cutout', 'textures': {'all': TEX + 'heartwood_leaves'}})
+# The King's tree, what comes down from it, and the branch.
+cube('gold_leaves', drop=False)
+model('gold_leaves', {'parent': MC + 'cube_all', 'render_type': 'minecraft:cutout', 'textures': {'all': TEX + 'gold_leaves'}})
+named('fallen_gold_leaves')
+for n in (1, 2, 3):
+    model(f'fallen_gold_leaves_{n}', {'ambientocclusion': False, 'render_type': 'minecraft:cutout', 'textures': {'all': TEX + f'fallen_gold_leaves_{n}', 'particle': TEX + 'gold_leaves'}, 'elements': [
+        {'from': [0, h, 0], 'to': [16, h, 16], 'shade': False, 'faces': {'up': {'texture': '#all', 'uv': [0, 0, 16, 16]}, 'down': {'texture': '#all', 'uv': [0, 16, 16, 0]}}} for h in ((0.3,) if n == 1 else (0.3, 0.9))]})
+state('fallen_gold_leaves', {'variants': {f'facing={f},thick={n}': {'model': f'{NS}block/abyss/fallen_gold_leaves_{n}', 'y': y} for n in (1, 2, 3) for f, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270))}})
+flat('fallen_gold_leaves', TEX + 'fallen_gold_leaves_3')
+for b in ('plucked_branch', 'plucked_branch_gold'): write(A / f'models/item/abyss/{b}.json', {'parent': 'minecraft:item/handheld', 'textures': {'layer0': NS + 'item/relic/' + b}})
+write(A / 'items/plucked_branch.json', {'model': {'type': 'minecraft:condition', 'property': 'minecraft:custom_model_data', 'index': 0, 'on_true': {'type': 'minecraft:model', 'model': ITEM + 'plucked_branch_gold'},
+      'on_false': {'type': 'minecraft:model', 'model': ITEM + 'plucked_branch'}}})
+names |= {'item.darktorch.plucked_branch': 'Broken Branch', 'entity.darktorch.wood_king': 'King of the Wood', 'entity.darktorch.wood_king.of': 'King of the Wood, %s', 'entity.darktorch.grove_spear': 'Spear', 'effect.darktorch.winded': 'Winded',
+          'message.darktorch.tiferet.hands_full': 'You need a free hand to break the branch.', 'message.darktorch.tiferet.gave_up': 'The branch withers.', 'message.darktorch.tiferet.king': '%s is King of the Wood.',
+          'message.darktorch.tiferet.likeness': '%s, King of the Wood'}
 cube('heart_gold', glow='heart_gold', tool=axe)
 cube('dead_heart_gold', tool=axe)
 
@@ -1139,6 +1154,23 @@ VOICES = {
     'doorkeeper.door_blow': ('item.mace.smash_ground_heavy', 'Staff comes down'),
     'doorkeeper.turns': ('block.anvil.land', 'Light turns a blow'),
     'doorkeeper.breaks': ('block.glass.break', 'Lantern shatters'),
+    'wood_king.branch': ('block.azalea.break', 'Branch snaps'),
+    'wood_king.spear': ('item.trident.riptide_1', 'Spear is drawn from a tree'),
+    'wood_king.spear_lands': ('item.trident.hit_ground', 'Spear stands in the ground'),
+    'wood_king.draws': ('item.armor.equip_iron', 'Sword is drawn'),
+    'wood_king.foot': ('block.rooted_dirt.step', 'Foot scrapes'),
+    'wood_king.lunge': ('item.trident.throw', 'Sword thrusts'),
+    'wood_king.ring': ('block.amethyst_block.resonate', 'Blade rings'),
+    'wood_king.breath': ('entity.player.breath', 'Sharp breath'),
+    'wood_king.cut': ('entity.player.attack.sweep', 'Sword comes down'),
+    'wood_king.guards': ('item.shield.block', 'Sword turns a blow'),
+    'wood_king.broken': ('item.shield.break', 'Guard is broken'),
+    'wood_king.throws': ('item.trident.throw', 'Spear flies'),
+    'wood_king.wreath': ('block.beacon.power_select', 'Wreath glows'),
+    'wood_king.leaves': ('block.azalea_leaves.fall', 'Leaves fall'),
+    'wood_king.knock': ('entity.player.attack.knockback', 'Pommel strikes'),
+    'wood_king.yields': ('item.armor.equip_leather', 'King kneels'),
+    'wood_king.hurt': ('entity.player.hurt', 'King hurts'),
     'doorkeeper.hurt': ('entity.iron_golem.hurt', 'Doorkeeper hurts'),
     'doorkeeper.death': ('entity.iron_golem.death', 'Doorkeeper dies'),
 }
@@ -1494,6 +1526,7 @@ SUN = {**WET, 'modifier': {'type': 'minecraft:enchant_randomly', 'options': ['mi
 chest('tiferet_house', pool((1, 3), *LIGHTS), pool((1, 3), loot('minecraft:bread', 4, 2, 5), loot('minecraft:paper', 3, 1, 5), loot('minecraft:honey_bottle', 2, 1, 2), loot('minecraft:gold_nugget', 4, 3, 12), loot('minecraft:gold_ingot', 3, 1, 3), loot(NS + 'fools_gold', 2, 1, 5)))
 # The Doorkeeper's own. The key is the first thing out.
 chest('tiferet_doorkeeper', pool(1, loot(NS + 'crypt_key')), pool((4, 6), *RICH), pool(1, SUN, loot('minecraft:golden_apple', 3, 1, 3)), pool(1, loot('minecraft:netherite_scrap', 2, 1, 2), loot('minecraft:diamond', 3, 2, 5)), pool(1, loot('minecraft:lantern', 1), loot('minecraft:soul_lantern', 1)))
+chest('tiferet_king', pool((4, 6), *RICH), pool(1, SUN), pool(1, loot('minecraft:golden_apple', 3, 2, 3), loot('minecraft:diamond', 3, 2, 5)), pool(1, loot('minecraft:enchanted_golden_apple', 1), {**NOTHING, 'weight': 5}))
 chest('tiferet_dead', pool((3, 5), *RICH, loot('minecraft:bone', 4, 1, 5)), pool(1, SUN, loot('minecraft:golden_apple', 3), {**NOTHING, 'weight': 4}), pool((0, 1), *LIGHTS))
 chest('tiferet_treasury', pool((4, 6), *RICH, loot('minecraft:gold_block', 1)), pool(1, SUN), pool(1, loot('minecraft:golden_apple', 4, 1, 2), HEAL[0]))
 chest('tiferet_reliquary', pool((6, 9), *RICH, loot('minecraft:gold_block', 3, 1, 3)), pool(2, SUN), pool(1, loot('minecraft:enchanted_golden_apple', 1), loot('minecraft:golden_apple', 5, 2, 4)), pool(1, loot('minecraft:netherite_scrap', 3, 1, 3), {**NOTHING, 'weight': 2}))
