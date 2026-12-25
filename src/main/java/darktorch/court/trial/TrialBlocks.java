@@ -1,7 +1,6 @@
 package darktorch.court.trial;
 
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.MapCodec;
 import darktorch.DarkTorchMod;
 import darktorch.ModBlocks;
 import java.util.ArrayList;
@@ -24,10 +23,8 @@ import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.IronBarsBlock;
-import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -52,7 +49,7 @@ public final class TrialBlocks {
 
     /** Nothing breaks it, moves it or blows it up. */
     private static BlockBehaviour.Properties fixed(ResourceKey<Block> key) {
-        return BlockBehaviour.Properties.of().setId(key).mapColor(MapColor.COLOR_RED).strength(-1f, 3600000f).noLootTable().pushReaction(PushReaction.BLOCK);
+        return BlockBehaviour.Properties.of().setId(key).mapColor(MapColor.COLOR_RED).strength(-1f, 3600000f).noLootTable().pushReaction(PushReaction.IMMOVEABLE);
     }
 
     private static ResourceKey<Block> key(net.minecraft.resources.Identifier k) {
@@ -122,21 +119,9 @@ public final class TrialBlocks {
 
     // ---- The rewards chest: each player's own winnings ----
 
-    public static final class RewardsBlock extends BaseEntityBlock {
-        private static final MapCodec<RewardsBlock> CODEC = simpleCodec(RewardsBlock::new);
-
+    public static final class RewardsBlock extends Block implements net.minecraft.world.level.block.EntityBlock {
         RewardsBlock(Properties p) {
             super(p);
-        }
-
-        @Override
-        protected MapCodec<? extends BaseEntityBlock> codec() {
-            return CODEC;
-        }
-
-        @Override
-        protected RenderShape getRenderShape(BlockState state) {
-            return RenderShape.MODEL;
         }
 
         @Override
@@ -166,16 +151,19 @@ public final class TrialBlocks {
 
         /** Someone's box, kept up to date as they take from it. */
         SimpleContainer box(UUID who) {
-            SimpleContainer box = new SimpleContainer(SIZE);
+            SimpleContainer box = new SimpleContainer(SIZE) {
+                @Override
+                public void setChanged() {
+                    super.setChanged();
+                    List<ItemStack> now = new ArrayList<>();
+                    for (int i = 0; i < SIZE; i++) now.add(getItem(i).copy());
+                    if (now.stream().allMatch(ItemStack::isEmpty)) kept.remove(who);
+                    else kept.put(who, now);
+                    Rewards.this.setChanged();
+                }
+            };
             List<ItemStack> mine = kept.getOrDefault(who, List.of());
-            for (int i = 0; i < Math.min(SIZE, mine.size()); i++) box.setItem(i, mine.get(i).copy());
-            box.addListener(c -> {
-                List<ItemStack> now = new ArrayList<>();
-                for (int i = 0; i < SIZE; i++) now.add(box.getItem(i).copy());
-                if (now.stream().allMatch(ItemStack::isEmpty)) kept.remove(who);
-                else kept.put(who, now);
-                setChanged();
-            });
+            for (int i = 0; i < Math.min(SIZE, mine.size()); i++) box.getItems().set(i, mine.get(i).copy());
             return box;
         }
 

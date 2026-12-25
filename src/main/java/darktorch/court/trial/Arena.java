@@ -139,7 +139,7 @@ public final class Arena {
         if (tick % 10 == 0) level.playSound(null, middle, SoundEvents.BASALT_BREAK, SoundSource.BLOCKS, 2f, 0.5f);
         if (tick % 20 == 0) level.playSound(null, middle, SoundEvents.RAVAGER_STEP, SoundSource.BLOCKS, 2f, 0.4f);
         for (int n = 0; n < 12; n++) {
-            double a = level.random.nextDouble() * Math.PI * 2, r = from + level.random.nextDouble() * (to - from);
+            double a = level.getRandom().nextDouble() * Math.PI * 2, r = from + level.getRandom().nextDouble() * (to - from);
             level.sendParticles(ParticleTypes.SMOKE, middle.getX() + 0.5 + Math.cos(a) * r, middle.getY() + 0.1, middle.getZ() + 0.5 + Math.sin(a) * r, 1, 0.1, 0, 0.1, 0.01);
         }
     }
