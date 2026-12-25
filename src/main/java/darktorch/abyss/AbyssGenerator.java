@@ -658,8 +658,11 @@ public final class AbyssGenerator extends ChunkGenerator {
 
         private void wheel(AbyssMap.Wheel w) {
             for (Arc a : new Arc[] {w.a(), w.b()}) {
-                ring(a, a.thick(), 2.6, (x, y, z, h, out, angle) -> {
-                    if (Math.abs(out) > 0.1 && Math.abs(h) < 0.55 && Math.floorMod((long) Math.floor(angle * a.r()), 5) == 0) {
+                // A nest's fighting ring is 4 wide on top, with its eyes only on the band's two faces.
+                boolean wide = w.nest() && a == w.a();
+                double depth = wide ? AbyssMap.NEST_BAND : 2.6, face = wide ? depth / 2 - 0.8 : 0.1;
+                ring(a, a.thick(), depth, (x, y, z, h, out, angle) -> {
+                    if (Math.abs(out) > face && Math.abs(h) < 0.55 && Math.floorMod((long) Math.floor(angle * a.r()), 5) == 0) {
                         double[] o = {x + 0.5 - a.x(), y + 0.5 - a.y(), z + 0.5 - a.z()};
                         Direction facing = Direction.getApproximateNearest(o[0], o[1], o[2]);
                         // Eyes look out of the rim and in at the hub.
@@ -671,6 +674,7 @@ public final class AbyssGenerator extends ChunkGenerator {
                     } else put(x, y, z, AbyssBlocks.WHEELWORK.get().defaultBlockState());
                 });
             }
+            if (w.nest()) nest(w);
             // The hub: a small platform where the axle passes through the middle.
             long hx = (long) Math.floor(w.x()), hz = (long) Math.floor(w.z());
             int hy = (int) Math.floor(w.y());
@@ -683,7 +687,31 @@ public final class AbyssGenerator extends ChunkGenerator {
                     put(hx + dx, hy - 1, hz + dz, AbyssBlocks.WHEELWORK.get().defaultBlockState());
                     for (int k = 0; k < 3; k++) put(hx + dx, hy + k, hz + dz, AIR);
                 }
-            chest(hx, hy, hz, Direction.NORTH, "chokmah_wheel");
+            // On a nest the middle platform and its beam stay, as scenery and a way across, and the chest is at the hub.
+            if (!w.nest()) chest(hx, hy, hz, Direction.NORTH, "chokmah_wheel");
+        }
+
+        /** A Greater Ophan's nest: the hub, its lidded chest, the Warding Eyes' stalks, and the Ophan asleep over it. */
+        private void nest(AbyssMap.Wheel w) {
+            darktorch.abyss.OphanNest.Layout n = darktorch.abyss.OphanNest.of(w.a());
+            if (Math.abs(n.x() - vx - 8) > 40 || Math.abs(n.z() - vz - 8) > 40) return;
+            darktorch.abyss.OphanNest.lay(n, this::put);
+            chest(n.x(), n.y() + 1, n.z(), Direction.NORTH, "chokmah_nest");
+            if (!inside(n.x(), n.z())) return;
+            // The generator's columns sit at an offset from the real world's; everything the Ophan keeps is in real places.
+            long dx = x0 - vx, dz = z0 - vz;
+            CompoundTag e = new CompoundTag();
+            e.putString("id", "darktorch:greater_ophan");
+            e.store("Pos", net.minecraft.world.phys.Vec3.CODEC, new net.minecraft.world.phys.Vec3(n.x() + dx + 0.5, n.y() + 1 + darktorch.abyss.mob.GreaterOphan.HOVER, n.z() + dz + 0.5));
+            e.store("Home", net.minecraft.core.BlockPos.CODEC, new net.minecraft.core.BlockPos((int) (n.x() + dx), n.y() + 1, (int) (n.z() + dz)));
+            e.store("Middle", net.minecraft.world.phys.Vec3.CODEC, new net.minecraft.world.phys.Vec3(w.x() + dx, w.y(), w.z() + dz));
+            e.store("Normal", net.minecraft.world.phys.Vec3.CODEC, new net.minecraft.world.phys.Vec3(w.a().n()[0], w.a().n()[1], w.a().n()[2]));
+            e.putDouble("Radius", w.a().r());
+            java.util.List<net.minecraft.core.BlockPos> spots = new java.util.ArrayList<>();
+            for (long[] s : n.spots()) spots.add(new net.minecraft.core.BlockPos((int) (s[0] + dx), (int) s[1], (int) (s[2] + dz)));
+            e.store("Spots", net.minecraft.core.BlockPos.CODEC.listOf(), spots);
+            e.putInt("Pair", (int) Math.floorMod(w.hash() >>> 9, 6L));
+            ((net.minecraft.world.level.chunk.ProtoChunk) chunk).addEntity(e);
         }
 
         // ---- The Tree ----
