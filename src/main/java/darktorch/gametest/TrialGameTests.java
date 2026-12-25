@@ -275,6 +275,7 @@ final class TrialGameTests {
             try {
                 check(helper, a.open(), "he should be open once the first line is read, action " + a.action());
                 check(helper, !a.marks().isEmpty(), "the first line should put a mark under the challenger");
+                check(helper, !level.getEntitiesOfClass(darktorch.court.FireMark.class, p.getBoundingBox().inflate(1), m -> m.radius() == 1.5f).isEmpty(), "and the mark should be there to be seen");
                 a.hurtServer(level, level.damageSources().playerAttack(p), 300);
                 check(helper, a.getHealth() >= Accuser.HEALTH * 0.9f - 0.01f, "no more than a tenth should go in one blow: " + a.getHealth());
                 p.setInvulnerableTime(0);

@@ -1514,7 +1514,7 @@ write(D / 'loot_table/entities/bailiff.json', {'type': 'minecraft:entity', 'rand
     {'rolls': 1, 'condition': {'type': 'minecraft:all_of', 'terms': [{'type': 'minecraft:killed_by_player'}, {'type': 'minecraft:random_chance', 'chance': 0.25}]},
      'entries': [{'type': 'minecraft:item', 'name': 'minecraft:iron_chain'}]}]})
 names |= {'entity.darktorch.bailiff': 'Bailiff', 'entity.darktorch.bailiffs_hook': "Bailiff's Hook", 'entity.darktorch.bailiffs_stake': "Bailiff's Stake",
-          'item.darktorch.bailiff_spawn_egg': 'Bailiff Spawn Egg', 'entity.darktorch.accuser': 'The Accuser', 'item.darktorch.accuser_spawn_egg': 'Accuser Spawn Egg'}
+          'item.darktorch.bailiff_spawn_egg': 'Bailiff Spawn Egg', 'entity.darktorch.accuser': 'The Accuser', 'entity.darktorch.fire_mark': 'Mark of Fire', 'item.darktorch.accuser_spawn_egg': 'Accuser Spawn Egg'}
 # The trial. Drawn by tools/draw_trial.py.
 # Flags with a worn, a cracked and, now and then, a marked one among them.
 state('tribunal_stone', {'variants': {'': [{'model': model(b, {'parent': MC + 'cube_all', 'textures': {'all': TEX + b}}), 'weight': w}

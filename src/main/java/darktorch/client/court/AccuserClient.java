@@ -26,7 +26,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
 /**
  * How the Accuser looks. A STAND-IN until the art thread makes him: a tall red-robed man with paper for his scroll and a blaze rod for his iron,
- * one red dye hung under the scroll for each seal, and a pose for each of his actions. The marks and pillars are particles from the server.
+ * one red dye hung under the scroll for each seal, and a pose for each of his actions. The marks, pillars and brands are drawn by {@link FireMarkClient}.
  */
 @EventBusSubscriber(modid = DarkTorchMod.MODID, value = Dist.CLIENT)
 public final class AccuserClient {

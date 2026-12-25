@@ -46,6 +46,11 @@ public final class Court {
             key -> EntityType.Builder.of(Accuser::new, MobCategory.MONSTER).sized(0.8f, 2.8f).eyeHeight(2.5f).fireImmune().clientTrackingRange(10).updateInterval(1).notInPeaceful()
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
 
+    /** The court's writing on the floor, for the eye alone. */
+    public static final DeferredHolder<EntityType<?>, EntityType<FireMark>> FIRE_MARK = TYPES.register("fire_mark",
+            key -> EntityType.Builder.<FireMark>of(FireMark::new, MobCategory.MISC).sized(0.1f, 0.1f).fireImmune().noSummon().clientTrackingRange(10).updateInterval(1)
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+
     /** A live coal, left in the ash of a Seraph. Picked up bare-handed, it burns. What it is for is the Relics thread's. */
     public static final DeferredItem<Item> COAL_ITEM = AbyssBlocks.ITEMS.registerItem("seraphs_coal", Item::new, p -> p.fireResistant());
     private static final DeferredItem<SpawnEggItem> EGG = AbyssBlocks.ITEMS.registerItem("seraph_spawn_egg", SpawnEggItem::new, p -> p.spawnEgg(SERAPH.get()));

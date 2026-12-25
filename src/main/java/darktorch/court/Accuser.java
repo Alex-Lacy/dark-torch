@@ -7,13 +7,14 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -75,6 +76,7 @@ public class Accuser extends Monster {
         final long followUntil;
         final Set<UUID> hit = new HashSet<>();
         boolean risen;
+        @Nullable FireMark drawn;
 
         Mark(Vec3 at, double r, long rise, float hearts, @Nullable UUID follow, long followUntil) {
             this.at = at;
@@ -94,6 +96,8 @@ public class Accuser extends Monster {
     private final List<Charge> pending = new ArrayList<>(), lines = new ArrayList<>();
     private final Deque<Vec3> brands = new ArrayDeque<>();
     private final List<Mark> marks = new ArrayList<>();
+    /** What is on the floor to be seen, for each brand. */
+    private final Map<Vec3, FireMark> branded = new IdentityHashMap<>();
     private final Deque<float[]> recent = new ArrayDeque<>();
     @Nullable private Arena court;
     @Nullable private UUID target;
@@ -201,7 +205,7 @@ public class Accuser extends Monster {
         long now = level.getGameTime();
         ServerPlayer p = accused(level);
         tickMarks(level, now);
-        tickBrands(level, now);
+        tickBrands(level);
         if (p != null) airSince = p.onGround() || p.isInLiquid() ? -1 : airSince < 0 ? now : airSince;
         if (testHold && action() == ROLLED) return;
         switch (action()) {
@@ -377,16 +381,14 @@ public class Accuser extends Monster {
 
     // ---- Marks, pillars and brands ----
 
-    private static final DustParticleOptions RED = new DustParticleOptions(0xB01010, 1.4f), DARK = new DustParticleOptions(0x5A0808, 1.2f),
-            WHITE = new DustParticleOptions(0xFFFFFF, 1.6f);
-
     private void tickMarks(ServerLevel level, long now) {
         ServerPlayer p = accused(level);
         for (Iterator<Mark> it = marks.iterator(); it.hasNext(); ) {
             Mark m = it.next();
             if (m.follow != null && now < m.followUntil && p != null && p.getUUID().equals(m.follow)) m.at = ground(p.position());
+            if (m.drawn == null) m.drawn = FireMark.mark(level, this, m.at, m.r, m.follow != null, m.rise, m.end, roof());
+            else if (!m.drawn.position().equals(m.at)) m.drawn.setPos(m.at);
             if (now < m.rise) {
-                if (now % 2 == 0) ring(level, m.at, m.r, RED);
                 if ((m.rise - now) % 10 == 0) level.playSound(null, BlockPos.containing(m.at), SoundEvents.FIRE_AMBIENT, SoundSource.HOSTILE, 1.4f, 2f - (m.rise - now) / 30f);
                 continue;
             }
@@ -396,8 +398,7 @@ public class Accuser extends Monster {
                 level.playSound(null, BlockPos.containing(m.at), SoundEvents.BLAZE_SHOOT, SoundSource.HOSTILE, 2f, 0.6f);
                 level.playSound(null, BlockPos.containing(m.at), SoundEvents.BELL_BLOCK, SoundSource.HOSTILE, 1.4f, 0.5f);
             }
-            for (double y = m.at.y; y < roof(); y += 1.5)
-                level.sendParticles(ParticleTypes.FLAME, m.at.x, y, m.at.z, 3, m.r * 0.5, 0.5, m.r * 0.5, 0.02);
+            if (now % 4 == 0) level.sendParticles(ParticleTypes.LAVA, m.at.x, m.at.y + 0.2, m.at.z, 2, m.r * 0.5, 0.1, m.r * 0.5, 0);
             AABB column = new AABB(m.at.x - m.r, m.at.y - 1, m.at.z - m.r, m.at.x + m.r, roof(), m.at.z + m.r);
             for (Player hit : level.getEntitiesOfClass(Player.class, column, e -> e.isAlive() && !m.hit.contains(e.getUUID()) && Math.hypot(e.getX() - m.at.x, e.getZ() - m.at.z) <= m.r + e.getBbWidth() / 2)) {
                 m.hit.add(hit.getUUID());
@@ -408,25 +409,15 @@ public class Accuser extends Monster {
         }
     }
 
-    private void ring(ServerLevel level, Vec3 at, double r, DustParticleOptions dust) {
-        for (int k = 0; k < 16; k++) {
-            double a = k * Math.PI / 8;
-            level.sendParticles(dust, at.x + Math.cos(a) * r, at.y + 0.1, at.z + Math.sin(a) * r, 1, 0, 0, 0, 0);
-        }
-    }
-
-    private void tickBrands(ServerLevel level, long now) {
-        if (now % 5 != 0) return;
+    private void tickBrands(ServerLevel level) {
         // Every brand flares white for the second before So sworn: from the end of the held second through the lifted iron.
         boolean flaring = action() == SWEARING || action() == HOLDING && (formTwo || swornDue) && actionTicks >= HOLD + SWORN - FLARE;
-        for (Vec3 b : brands)
-            for (int k = -3; k <= 3; k++) {
-                DustParticleOptions d = flaring ? WHITE : DARK;
-                level.sendParticles(d, b.x + k * 0.5, b.y + 0.05, b.z - 1.5, 1, 0, 0, 0, 0);
-                level.sendParticles(d, b.x + k * 0.5, b.y + 0.05, b.z + 1.5, 1, 0, 0, 0, 0);
-                level.sendParticles(d, b.x - 1.5, b.y + 0.05, b.z + k * 0.5, 1, 0, 0, 0, 0);
-                level.sendParticles(d, b.x + 1.5, b.y + 0.05, b.z + k * 0.5, 1, 0, 0, 0, 0);
-            }
+        branded.entrySet().removeIf(e -> {
+            if (brands.stream().anyMatch(b -> b == e.getKey())) return false;
+            e.getValue().discard();
+            return true;
+        });
+        for (Vec3 b : brands) branded.computeIfAbsent(b, at -> FireMark.brand(level, this, at)).flare(flaring);
     }
 
     // ---- Being hurt ----
