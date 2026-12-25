@@ -910,13 +910,26 @@ final class AbyssSites {
      * Strike the gong and you alone go to the arena (darktorch.court.trial.Trial).
      */
     private static void ring(Site s) {
-        BlockState stone = block("wrathstone_bricks"), cracked = block("cracked_wrathstone"), post = block("stripped_emberwood_log");
+        BlockState stone = block("wrathstone"), cracked = block("cracked_wrathstone"), post = block("stripped_emberwood_log");
         for (int dx = -10; dx <= 10; dx++)
-            for (int dz = -10; dz <= 10; dz++) if (dx * dx + dz * dz <= 100) s.fill(dx, 1, dz, dx, 7, dz, Blocks.AIR.defaultBlockState());
+            for (int dz = -10; dz <= 10; dz++) if (dx * dx + dz * dz <= 110) s.fill(dx, 1, dz, dx, 11, dz, Blocks.AIR.defaultBlockState());
+        // Nine rough stones, no two alike, one of them fallen. Every other one has a fire kept on its head, which is what's seen from the air.
         for (int k = 0; k < 9; k++) {
-            double a = k * Math.PI * 2 / 9 + s.roll(k, 0, 90) * 0.2;
-            int dx = (int) Math.round(Math.cos(a) * 7.5), dz = (int) Math.round(Math.sin(a) * 7.5), high = 2 + (int) (s.roll(k, 1, 90) * 3);
-            for (int y = 1; y <= high; y++) s.set(dx, y, dz, y == high && k % 3 == 0 ? block("chiseled_wrathstone") : s.roll(k, y, 91) < 0.3 ? cracked : stone);
+            double a = k * Math.PI * 2 / 9 + s.roll(k, 0, 90) * 0.2, cx = Math.cos(a) * 8.2, cz = Math.sin(a) * 8.2, wide = 1.15 + s.roll(k, 2, 90) * 0.35, lean = (s.roll(k, 3, 90) - 0.5) * 0.24;
+            int high = k == 4 ? 1 : k % 2 == 0 ? 7 + (int) (s.roll(k, 1, 90) * 3) : 4 + (int) (s.roll(k, 1, 90) * 3);
+            if (k == 4) {
+                for (int d = -3; d <= 2; d++) for (int w = 0; w <= 1; w++) s.set((int) Math.round(cx - Math.sin(a) * d + Math.cos(a) * w), 1, (int) Math.round(cz + Math.cos(a) * d + Math.sin(a) * w), s.roll(d + 9, w, 91) < 0.4 ? cracked : stone);
+                continue;
+            }
+            for (int y = 1; y <= high; y++) {
+                double r = wide * (1 - 0.45 * y / high), mx = cx - Math.sin(a) * lean * y, mz = cz + Math.cos(a) * lean * y;
+                for (int dx = (int) Math.floor(mx - 2); dx <= mx + 2; dx++)
+                    for (int dz = (int) Math.floor(mz - 2); dz <= mz + 2; dz++) if (AbyssMap.hypot(dx - mx, dz - mz) <= Math.max(r, 0.72)) s.set(dx, y, dz, s.roll(dx * 31 + dz, y, 91) < 0.35 ? cracked : stone);
+            }
+            if (k % 2 == 1) continue;
+            int tx = (int) Math.round(cx - Math.sin(a) * lean * high), tz = (int) Math.round(cz + Math.cos(a) * lean * high);
+            s.set(tx, high, tz, Blocks.NETHERRACK.defaultBlockState());
+            s.set(tx, high + 1, tz, Blocks.FIRE.defaultBlockState());
         }
         // The frame: two posts and a beam, with the gong hanging in it.
         for (int y = 1; y <= 3; y++) {

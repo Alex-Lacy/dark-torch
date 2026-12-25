@@ -205,7 +205,7 @@ final class AbyssPlaces {
                     int[] c = map.thornChest((long) Math.floor(x / AbyssMap.TREE_CELL) + tx, (long) Math.floor(z / AbyssMap.TREE_CELL) + tz);
                     if (c != null && (best == null || Math.hypot(c[0] - x, c[2] - z) < Math.hypot(best[0] - x, best[2] - z))) best = c;
                 }
-            return best == null ? null : look(slab, best[0] + 0.5, best[1] + 1, best[2] + 0.5, 6, 4);
+            return best == null ? null : look(slab, best[0] + 0.5, best[1] + 8, best[2] + 0.5, 6, 12);
         }
         if (name.equals("star")) {
             AbyssMap.Star best = map.nearestStar(slab, x, y, z, REACH);
