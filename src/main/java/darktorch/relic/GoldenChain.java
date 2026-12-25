@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -105,6 +106,7 @@ public final class GoldenChain extends RelicItem implements RelicItem.Power {
 
     record Haul(BlockPos to, long at, Vec3 from) {}
 
+    private static final DustParticleOptions LINK = new DustParticleOptions(0xF2C14E, 1.1f);
     private static final Map<UUID, Haul> HAULS = new HashMap<>();
 
     /** Every tick: a haul that's due happens, unless they've walked away from where they stood. */
@@ -115,7 +117,14 @@ public final class GoldenChain extends RelicItem implements RelicItem.Power {
             HAULS.remove(p.getUUID());
             return;
         }
-        if (p.level().getGameTime() < h.at) return;
+        if (p.level().getGameTime() < h.at) {
+            // It winds up round them, faster as it takes the strain.
+            long left = h.at - p.level().getGameTime();
+            double way = Math.max(0, 1 - left / (double) (HAUL - SET)), round = way * way * 26, high = way * 5 % 1 * 2.4;
+            for (int i = 0; i < 2; i++)
+                p.level().sendParticles(LINK, p.getX() + Math.cos(round + i * Math.PI) * 0.75, p.getY() + high, p.getZ() + Math.sin(round + i * Math.PI) * 0.75, 1, 0.02, 0.05, 0.02, 0.02);
+            return;
+        }
         HAULS.remove(p.getUUID());
         ItemStack chain = worn(p);
         if (chain.isEmpty() || !h.to.equals(staple(chain))) return;

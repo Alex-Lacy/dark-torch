@@ -15,7 +15,7 @@ final class SwallowerBody {
     private static final String HIDE = "darktorch:fight/lead_hide", SKIN = "darktorch:abyss/lead_sheet", DARK = "deepslate_tiles", FOLD = "polished_deepslate", GUM = "mud", TOOTH = "bone_block_side", CLOTH = "darktorch:abyss/grave_cloth", BEARD = "light_gray_wool", HOLE = "black_concrete", BRONZE = "weathered_copper", EYE = "ochre_froglight_side";
 
     /** How far in front of him his mouth lands if he only leans. */
-    private static final float REACH = 9.3f;
+    private static final float REACH = 10.8f;
 
     static final Played.Look<Swallower> LOOK = new Played.Look<Swallower>("binah/swallower", SwallowerModel::createBodyLayer).sized(3, 4)
             .stands(SwallowerAnimations.SITS, SwallowerAnimations.SITS, 0).later(SwallowerAnimations.STOOPS, SwallowerAnimations.STOOPS)
@@ -29,24 +29,29 @@ final class SwallowerBody {
             .on(Act.TURNS, SwallowerAnimations.TURNS, Swallower.TURN, 2).on(Act.SQUATS, SwallowerAnimations.DROPS, Swallower.SQUAT, 1.5).on(Act.INHALES, SwallowerAnimations.INHALE, Swallower.INHALE, 1.5)
             .on(Act.DOUBLES, SwallowerAnimations.DOUBLES, Swallower.DOUBLE, 2).on(Act.DRAUGHT, s -> s.age < 80, SwallowerAnimations.ENDS).on(Act.DRAUGHT, SwallowerAnimations.OPEN)
             .on(Act.GIVES, SwallowerAnimations.GIVES, Swallower.GIVE, 13).reads(SwallowerBody::read).shape((p, s) -> {
-                ModelPart body = p.apply("body"), paunch = p.apply("paunch");
-                paunch.xScale *= 1 + 0.05f * s.more[0];
-                paunch.yScale *= 1 + 0.02f * s.more[0];
-                paunch.zScale *= 1 + 0.07f * s.more[0];
-                // Somebody's in there.
-                p.apply("hands").visible = s.more[0] > 0;
+                ModelPart body = p.apply("body"), belly = p.apply("belly");
+                ModelPart[] all = {body, p.apply("left_hip"), p.apply("right_hip")};
+                belly.xScale *= 1 + 0.05f * s.more[0];
+                belly.yScale *= 1 + 0.02f * s.more[0];
+                belly.zScale *= 1 + 0.07f * s.more[0];
                 if (s.is(Act.DEVOURS)) {
                     // His mouth goes where it was going to.
                     float there = s.t(Swallower.DEVOUR - 12, Swallower.DEVOUR) * (1 - s.t(Swallower.DEVOUR + 10, Swallower.DEVOUR + 24)), far = Mth.sqrt(s.more[2] * s.more[2] + s.more[3] * s.more[3]);
                     float round = (float) -Math.atan2(s.more[3], s.more[2]) * there, along = (far - REACH) * 16 / 3 * there;
                     body.yRot += round;
-                    body.z -= along * Mth.cos(round);
-                    body.x -= along * Mth.sin(round);
+                    for (ModelPart part : all) {
+                        part.z -= along * Mth.cos(round);
+                        part.x -= along * Mth.sin(round);
+                    }
                 }
                 if (s.is(Act.GIVES)) {
                     float small = 1 - 0.8f * s.t(30, 200);
-                    body.xScale = body.yScale = body.zScale = small;
-                    body.y = 24 - (24 - body.y) * small;
+                    for (ModelPart part : all) {
+                        part.xScale = part.yScale = part.zScale = small;
+                        part.x *= small;
+                        part.y = 24 - (24 - part.y) * small;
+                        part.z *= small;
+                    }
                 }
             });
     static void read(Swallower e, FightState s) {
