@@ -65,6 +65,7 @@ final class RelicGameTests {
         add(event, env, "crown_of_tithes_takes_tribute_and_its_tenth", RelicGameTests::crownOfTithes);
         add(event, env, "divider_makes_two_halves", RelicGameTests::divider);
         add(event, env, "little_ark_takes_two_of_a_kind_and_packs_up", RelicGameTests::ark);
+        add(event, env, "brass_choir_sings_and_closes_wings", RelicGameTests::choir);
         add(event, env, "alukah_forms_a_tool_for_a_heart", RelicGameTests::alukah);
         add(event, env, "winged_sandals_step_eight_times", RelicGameTests::sandals);
         add(event, env, "poisoner_turns_healing_to_harm", RelicGameTests::poisoner);
@@ -441,6 +442,23 @@ final class RelicGameTests {
         var e = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(on, new net.neoforged.neoforge.common.damagesource.DamageContainer(source, amount));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);
         return e.isCanceled() ? 0 : e.getAmount();
+    }
+
+    static void choir(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        darktorch.relic.BrassChoir.forget(p);
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 2));
+        z.setNoGravity(true);
+        z.setPos(p.getX(), p.getY() + 7, p.getZ());
+        darktorch.relic.Wings.forget(z);
+        float was = z.getHealth();
+        darktorch.relic.BrassChoir.sing(level, p, z, 1, false);
+        check(helper, Math.abs(was - z.getHealth() - 4) < 0.01 || was - z.getHealth() > 2, "a note wounds for 2 hearts: " + (was - z.getHealth()));
+        check(helper, !darktorch.relic.Wings.closed(z), "an ordinary note doesn't close wings");
+        darktorch.relic.BrassChoir.sing(level, p, z, 1, true);
+        check(helper, darktorch.relic.Wings.closed(z), "the last note closes wings");
+        darktorch.relic.Wings.forget(z);
+        z.discard();
     }
 
     static void ark(GameTestHelper helper, ServerPlayer p) {

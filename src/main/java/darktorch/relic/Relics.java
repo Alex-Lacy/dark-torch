@@ -185,6 +185,7 @@ public final class Relics {
             p -> p.humanoidArmor(net.minecraft.world.item.equipment.ArmorMaterials.NETHERITE, net.minecraft.world.item.equipment.ArmorType.CHESTPLATE).fireResistant());
     public static final DeferredItem<RelicItem> SILVER_SWARM = relic("silver_swarm", Grade.BRIAH, true);
     public static final DeferredItem<RelicItem> PECTORAL_OF_RIGHTEOUSNESS = relic("pectoral_of_righteousness", Grade.BRIAH, true);
+    public static final DeferredItem<BrassChoir> BRASS_CHOIR = item("brass_choir", BrassChoir::new, p -> p.stacksTo(1));
     public static final DeferredItem<LittleArk.Folded> LITTLE_ARK = item("little_ark", LittleArk.Folded::new, p -> p.stacksTo(1));
     public static final DeferredItem<RelicItem> DIVIDER = relic("divider", Grade.YETZIRAH, true);
     public static final DeferredItem<CrownOfTithes> CROWN_OF_TITHES = item("crown_of_tithes", CrownOfTithes::new, p -> p.stacksTo(1));

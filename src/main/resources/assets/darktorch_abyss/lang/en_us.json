@@ -1540,5 +1540,8 @@
  "item.darktorch.little_ark.does": "Set it down and lead mobs in: four kinds, two of each. Pack it up and they come with you. Full, it is too heavy to fly with.",
  "item.darktorch.little_ark.aboard": "Aboard: %s of 8",
  "item.darktorch.little_ark.lore": "And the LORD shut him in. (Genesis 7:16)",
- "entity.darktorch.little_ark": "The Little Ark"
+ "entity.darktorch.little_ark": "The Little Ark",
+ "item.darktorch.brass_choir": "The Brass Choir",
+ "item.darktorch.brass_choir.does": "Nine pipes that sing at anything hostile above you, up to 40 blocks. Each note wounds; the last closes wings. Sneak and press its key to sound all nine at once. Too heavy to fly with.",
+ "item.darktorch.brass_choir.lore": "One cried unto another. (Isaiah 6:3)"
 }
