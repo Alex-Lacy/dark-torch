@@ -568,7 +568,7 @@ final class GraveWardenGameTests {
         turn(p, 180);
         raise(p);
         helper.onEachTick(() -> {
-            if (p.isUsingItem()) p.tick();
+            if (p.isUsingItem()) p.doTick();
             p.setDeltaMovement(Vec3.ZERO);
         });
         y.after(10, false, () -> {
