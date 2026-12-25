@@ -553,7 +553,7 @@ final class TrialGameTests {
         helper.runAfterDelay(2 + Executioner.WAIT_AFTER + 30, () -> {
             try {
                 double fromBlock = Math.hypot(e.getX() - (f.arena.middle.getX() + 0.5), e.getZ() - (f.arena.middle.getZ() + 0.5));
-                check(helper, e.mood() == Executioner.Mood.WAITING && fromBlock < 4, "he should wait at the block: " + e.mood() + ", " + fromBlock + " from it, action " + e.action());
+                check(helper, e.mood() == Executioner.Mood.WAITING && fromBlock < 4, "he should wait at the block: " + e.mood() + ", " + fromBlock + " from it, action " + e.action() + ", the challenger " + p.position() + " the block " + f.arena.middle + " him " + e.position());
             } finally {
                 over(level, p, ring[0]);
             }
