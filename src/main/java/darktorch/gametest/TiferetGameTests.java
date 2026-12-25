@@ -403,6 +403,7 @@ final class TiferetGameTests {
         java.util.Map<Integer, Runnable> later = new java.util.HashMap<>();
         helper.onEachTick(() -> {
             p.setHealth(p.getMaxHealth());
+            check(helper, helper.getTick() < 990, "stuck at " + since[0] + " in " + s.mood() + ", " + (s.elder() == null ? null : s.elder().act()) + " and " + (s.younger() == null ? null : s.younger().act()) + ", ticked " + s.tickCount + ", " + s.isRemoved() + ", player " + p.position().subtract(s.position()) + " " + p.isAlive());
             if (since[0] < 0 && (s.mood() != GreatScales.Mood.ARGUMENT || s.elder().act() == Disputer.Act.RISE || s.younger().act() == Disputer.Act.RISE)) return;
             if (++since[0] == 0) then.begin(s, p, later::put);
             Runnable now = later.remove(since[0]);
