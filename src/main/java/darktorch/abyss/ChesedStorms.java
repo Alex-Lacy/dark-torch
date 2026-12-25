@@ -81,6 +81,7 @@ public final class ChesedStorms {
         CALLERS.clear();
         TETHERED.clear();
         SPARKS.clear();
+        darktorch.abyss.mob.Unicorn.clear();
     }
 
     // ---- Each tick ----
@@ -545,6 +546,14 @@ public final class ChesedStorms {
         int wait = darktorch.king.KingsDue.favour(p) >= 1 ? MERCY / 2 : MERCY;
         p.getPersistentData().putLong(SPENT, p.level().getGameTime() + wait);
         p.addEffect(new MobEffectInstance(MERCY_SPENT, wait, 0, false, false, true));
+    }
+
+    /** Takes Chesed's mercy away from someone for so long, whatever they had left to wait. */
+    public static void withdraw(ServerPlayer p, int ticks) {
+        long until = p.level().getGameTime() + ticks;
+        if (p.getPersistentData().getLongOr(SPENT, 0) >= until) return;
+        p.getPersistentData().putLong(SPENT, until);
+        p.addEffect(new MobEffectInstance(MERCY_SPENT, ticks, 0, false, false, true));
     }
 
     static void leftChesed(ServerPlayer p) {

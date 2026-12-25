@@ -1,12 +1,14 @@
 """
-Chokmah's zombie, skeleton, spider and creeper: vanilla's skins at build time, drained to the floor's grey, and a few
-star specks for each that the game draws at full brightness. Called by dark_assets.py.
+What the Abyss does to vanilla's skins at build time: each floor's own colours. Chokmah's four are drawn by hand
+(draw_grey_*.py) and only get their star specks here, which the game draws at full brightness. Called by dark_assets.py.
 """
-import io, math, random, zlib
+import io, math, pathlib, random, zlib
 from PIL import Image
 
 NS = 'darktorch'
-SKINS = {'zombie': 'zombie/zombie', 'zombie_baby': 'zombie/zombie_baby', 'skeleton': 'skeleton/skeleton', 'spider': 'spider/spider', 'creeper': 'creeper/creeper'}
+HERE = pathlib.Path(__file__).parent
+SKINS = {'zombie_baby': 'zombie/zombie_baby'}
+SPECKED = 'grey_zombie', 'grey_skeleton', 'grey_spider', 'grey_creeper'
 # From shadow to highlight: sagestone's own blue-greys.
 RAMP = [(28, 32, 38), (58, 66, 74), (92, 102, 110), (128, 138, 146), (176, 184, 190)]
 
@@ -29,8 +31,7 @@ BURNT = {'war_husk': 'zombie/husk', 'war_husk_baby': 'zombie/husk_baby', 'war_cr
 # The rams are the grey of what's left after a fire.
 # Netzach's: dry wood and moss, with the green gone out of it.
 WOODEN = [(30, 32, 22), (54, 57, 38), (84, 86, 58), (118, 118, 84), (160, 158, 118)]
-MOONLIT = [(118, 116, 150), (150, 150, 184), (184, 186, 214), (214, 216, 238), (238, 240, 252)]
-GARDEN = {'bramble_husk': ('zombie/husk', WOODEN), 'zombie_baby': ('zombie/zombie_baby', WOODEN)}
+GARDEN = {'zombie_baby': ('zombie/zombie_baby', WOODEN)}
 BRAND = ('#..#..#.', '.#.##.#.', '..####..', '...##...', '..#..#..', '...##...')
 
 
@@ -79,6 +80,8 @@ def build(b, src):
             raise SystemExit(f'missing vanilla skin {path}')
         skin = grey(Image.open(io.BytesIO(raw)).convert('RGBA'), name)
         b.write(f'assets/{NS}/textures/entity/chokmah/{name}.png', png(skin))
+    for name in SPECKED:
+        skin = Image.open(HERE / f'../src/main/resources/assets/{NS}/textures/entity/chokmah/{name}.png').convert('RGBA')
         r = random.Random(zlib.crc32(name.encode()))
         specks = Image.new('RGBA', skin.size)
         for y in range(skin.height):
@@ -99,30 +102,10 @@ def build(b, src):
         b.write(f'assets/{NS}/textures/entity/gevurah/{name}.png', png(skin))
         if 'baby' not in name:
             b.write(f'assets/{NS}/textures/entity/gevurah/{name}_brand.png', png(brand().crop((0, 0, *skin.size))))
-    raw = src.read('assets/minecraft/textures/entity/enderman/enderman.png')
-    if raw is None:
-        raise SystemExit('missing vanilla skin enderman/enderman')
-    b.write(f'assets/{NS}/textures/entity/yesod/pale_enderman.png', png(grey(Image.open(io.BytesIO(raw)).convert('RGBA'), 'pale_enderman', MOONLIT)))
     for name, (path, ramp) in GARDEN.items():
         raw = src.read(f'assets/minecraft/textures/entity/{path}.png')
         if raw is None:
             raise SystemExit(f'missing vanilla skin {path}')
         skin = grey(Image.open(io.BytesIO(raw)).convert('RGBA'), name, ramp)
-        r = random.Random(zlib.crc32(name.encode()))
-        if name == 'bramble_husk':
-            skin = overgrown(skin, r)
         b.write(f'assets/{NS}/textures/entity/netzach/{name}.png', png(skin))
 
-
-def overgrown(skin, r):
-    """Stems and a few dead leaves wandering up a skin."""
-    out = skin.copy()
-    for _ in range(26):
-        x, y = r.randrange(skin.width), r.randrange(16, skin.height)
-        for _ in range(r.randrange(5, 12)):
-            if 0 <= x < skin.width and 0 <= y < skin.height and skin.getpixel((x, y))[3] > 200:
-                out.putpixel((x, y), r.choice([(58, 44, 28, 255), (78, 60, 38, 255), (46, 36, 24, 255)]))
-                if r.random() < 0.22 and x + 1 < skin.width and skin.getpixel((x + 1, y))[3] > 200:
-                    out.putpixel((x + 1, y), r.choice([(92, 104, 48, 255), (118, 122, 60, 255), (140, 60, 52, 255)]))
-            x, y = x + r.choice((-1, 0, 0, 1)), y - 1
-    return out

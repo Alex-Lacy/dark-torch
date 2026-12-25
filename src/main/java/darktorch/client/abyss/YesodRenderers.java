@@ -74,7 +74,13 @@ public final class YesodRenderers {
         event.registerEntityRenderer(YesodMobs.MARE.get(), c -> new Beast<>(c, new MareBody(c.bakeLayer(MARE)), "mare", 0.7f, YesodRenderers::mare));
         event.registerEntityRenderer(YesodMobs.DULCINEA.get(), Lady::new);
         event.registerEntityRenderer(YesodMobs.ENDERMAN.get(), c -> new EndermanRenderer(c) {
-            private static final Identifier SKIN = skin("pale_enderman");
+            private static final Identifier SKIN = skin("pale_enderman"), SHINES = skin("pale_enderman_glow");
+
+            {
+                model = new Grown.Enderman(c.bakeLayer(Grown.ENDERMAN));
+                layers.removeIf(l -> l instanceof net.minecraft.client.renderer.entity.layers.EnderEyesLayer);
+                addLayer(NetzachRenderers.glow(this, s -> s.deathTime > 0 ? null : SHINES));
+            }
 
             @Override
             public Identifier getTextureLocation(EndermanRenderState state) {

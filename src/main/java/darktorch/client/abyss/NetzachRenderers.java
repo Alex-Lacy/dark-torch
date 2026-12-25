@@ -30,6 +30,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.client.model.monster.zombie.ZombieModel;
+import net.minecraft.client.model.monster.zombie.BabyZombieModel;
+import net.minecraft.client.renderer.entity.AbstractZombieRenderer;
 import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -47,7 +51,6 @@ import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
-import net.minecraft.client.renderer.entity.ZombieRenderer;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
@@ -97,7 +100,7 @@ public final class NetzachRenderers {
 
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(NetzachMobs.HUSK.get(), c -> new Walker(c, "bramble_husk", 1.06f));
+        event.registerEntityRenderer(NetzachMobs.HUSK.get(), c -> new Husk(c));
         event.registerEntityRenderer(NetzachMobs.HOLLOW.get(), GardenDead.Hollow::new);
         event.registerEntityRenderer(NetzachMobs.BLOSSOM.get(), GardenDead.BlossomSkull::new);
         event.registerEntityRenderer(NetzachMobs.WEAVER.get(), Spinner::new);
@@ -216,25 +219,29 @@ public final class NetzachRenderers {
 
     // ---- The plain ones ----
 
-    private static final class Walker extends ZombieRenderer {
-        private final Identifier skin;
-        private final float size;
+    private static final class Husk extends AbstractZombieRenderer<Zombie, ZombieRenderState, ZombieModel<ZombieRenderState>> {
+        private static final Identifier SKIN = skin("bramble_husk"), BABY = skin("zombie_baby"), SHINES = skin("bramble_husk_glow");
 
-        Walker(EntityRendererProvider.Context context, String name, float size) {
-            super(context);
-            skin = skin(name);
-            this.size = size;
+        Husk(EntityRendererProvider.Context context) {
+            super(context, Grown.Zombie.husk(context.bakeLayer(Grown.HUSK)), new BabyZombieModel<>(context.bakeLayer(ModelLayers.ZOMBIE_BABY)),
+                    ArmorModelSet.bake(ModelLayers.ZOMBIE_ARMOR, context.getModelSet(), ZombieModel::new), ArmorModelSet.bake(ModelLayers.ZOMBIE_BABY_ARMOR, context.getModelSet(), BabyZombieModel::new));
+            addLayer(glow(this, s -> s.isBaby || s.deathTime > 0 ? null : SHINES));
+        }
+
+        @Override
+        public ZombieRenderState createRenderState() {
+            return new ZombieRenderState();
         }
 
         @Override
         protected void scale(ZombieRenderState state, PoseStack pose) {
             super.scale(state, pose);
-            pose.scale(size, size, size);
+            pose.scale(1.06f, 1.06f, 1.06f);
         }
 
         @Override
         public Identifier getTextureLocation(ZombieRenderState state) {
-            return state.isBaby ? skin("zombie_baby") : skin;
+            return state.isBaby ? BABY : SKIN;
         }
     }
 

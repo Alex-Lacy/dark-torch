@@ -2215,6 +2215,7 @@ kin('pitch_bow', pool(1, loot('minecraft:bone', 2, 1, 2), loot('minecraft:arrow'
 kin('shade_spider', pool(1, loot('minecraft:string', 3, 2, 4), loot('minecraft:ink_sac', 2, 1, 3)))
 kin('dark_walker', pool(1, loot('minecraft:ender_pearl', 2, 1, 2), loot('minecraft:stick', 1, 2, 6)), rarely(0.25, loot('minecraft:diamond', 1, 1, 3)))
 kin('night_hag', pool(1, loot('minecraft:phantom_membrane', 1, 1, 3)))
+kin('unicorn', pool(1, loot('minecraft:leather', 1, 1, 3)))
 kin('cinder_mite', pool(1, loot('minecraft:blaze_powder', 1), {**NOTHING, 'weight': 5}))
 state('passing_light', {'variants': {'': {'model': model('passing_light', {'textures': {'particle': TEX + 'kingdomstone'}})}}})
 named('passing_light', name='Light')

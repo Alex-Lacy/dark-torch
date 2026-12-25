@@ -4,17 +4,32 @@ import darktorch.DarkTorchMod;
 import darktorch.abyss.AbyssBlocks;
 import darktorch.abyss.Malkuth;
 import darktorch.abyss.kin.MalkuthMobs;
+import darktorch.abyss.mob.ChesedBeasts;
+import darktorch.abyss.mob.Unicorn;
+import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestData;
 import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
@@ -34,6 +49,9 @@ final class KinGameTests {
         add(event, env, "blind_archer_shoots_the_torch_out", KinGameTests::archer);
         add(event, env, "lamp_bearer_carries_its_light", KinGameTests::bearer);
         add(event, env, "dark_walker_stops_in_the_light", KinGameTests::walker);
+        add(event, env, "unicorn_leaves_at_a_drawn_sword", KinGameTests::flees);
+        add(event, env, "unicorn_is_won_with_lotus", KinGameTests::fed);
+        add(event, env, "unicorn_struck_gores", KinGameTests::gored);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -104,7 +122,7 @@ final class KinGameTests {
         floor(helper, 7);
         BlockPos at = torch(helper, 6, 0);
         MalkuthMobs.BlindArcher s = helper.spawn(MalkuthMobs.BLIND_ARCHER.get(), new BlockPos(-6, 1, 0));
-        s.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOW));
+        s.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BOW));
         helper.succeedWhen(() -> check(helper, helper.getBlockState(at).is(AbyssBlocks.SPENT_TORCH.get()), "the torch still burns"));
     }
 
@@ -131,6 +149,78 @@ final class KinGameTests {
             check(helper, !s.caught(), "nothing's shining on it");
             helper.getLevel().setBlock(helper.absolutePos(new BlockPos(3, 1, 0)), Blocks.LANTERN.defaultBlockState(), Block.UPDATE_ALL);
             helper.succeedWhen(() -> check(helper, s.caught(), "the light should have caught it"));
+        });
+    }
+
+    private static ServerPlayer player(GameTestHelper helper, double x, double z) {
+        ServerLevel level = helper.getLevel();
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "test-mock-player"), false);
+        // The helper's own mock player is always in creative, and nothing here minds those.
+        ServerPlayer p = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        level.getServer().getPlayerList().placeNewPlayer(connection, p, cookie);
+        p.connection.markClientLoaded();
+        p.setGameMode(GameType.SURVIVAL);
+        p.getAbilities().instabuild = false;
+        p.getAbilities().invulnerable = false;
+        p.snapTo(helper.absoluteVec(new Vec3(x, 1, z)));
+        p.getInventory().clearContent();
+        return p;
+    }
+
+    private static void flees(GameTestHelper helper) {
+        floor(helper, 7);
+        Unicorn u = helper.spawn(ChesedBeasts.UNICORN.get(), new BlockPos(0, 1, 0));
+        ServerPlayer p = player(helper, 5.5, 0.5);
+        helper.runAfterDelay(30, () -> {
+            check(helper, u.does() == Unicorn.Does.GRAZES, "empty hands shouldn't trouble it");
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+        });
+        helper.runAfterDelay(50, () -> check(helper, u.does() == Unicorn.Does.STAMPS, "it should be stamping, not " + u.does()));
+        helper.runAfterDelay(125, () -> {
+            check(helper, u.isRemoved() || u.does() == Unicorn.Does.GALLOPS && u.distanceTo(p) > 10, "it should be off, not " + u.does() + " at " + u.distanceTo(p));
+            u.discard();
+            p.discard();
+            helper.succeed();
+        });
+    }
+
+    private static void fed(GameTestHelper helper) {
+        floor(helper, 4);
+        Unicorn u = helper.spawn(ChesedBeasts.UNICORN.get(), new BlockPos(0, 1, 0));
+        ServerPlayer p = player(helper, 2.5, 0.5);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AbyssBlocks.BLUE_LOTUS.get(), 3));
+        for (int k = 0; k < 3; k++) {
+            boolean last = k == 2;
+            helper.runAfterDelay(5 + k * 80, () -> {
+                u.mobInteract(p, InteractionHand.MAIN_HAND);
+                check(helper, u.does() == Unicorn.Does.BOWS, "it should bow for a lotus");
+                check(helper, u.tame() == last, "three lotuses should win it, not more or fewer");
+            });
+        }
+        helper.runAfterDelay(170, () -> {
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+        });
+        helper.runAfterDelay(270, () -> {
+            check(helper, u.does() == Unicorn.Does.GRAZES, "a won one shouldn't mind a sword");
+            u.discard();
+            p.discard();
+            helper.succeed();
+        });
+    }
+
+    private static void gored(GameTestHelper helper) {
+        floor(helper, 7);
+        Unicorn u = helper.spawn(ChesedBeasts.UNICORN.get(), new BlockPos(-5, 1, 0));
+        ServerPlayer p = player(helper, 5.5, 0.5);
+        p.addEffect(new MobEffectInstance(MobEffects.SPEED, 2000));
+        helper.runAfterDelay(5, () -> u.hurtServer(helper.getLevel(), helper.getLevel().damageSources().playerAttack(p), 2));
+        helper.succeedWhen(() -> {
+            check(helper, p.getHealth() < 14, "it hasn't gored them; " + u.does() + " at " + u.distanceTo(p));
+            check(helper, !p.hasEffect(MobEffects.SPEED), "the horn should have taken the speed");
+            u.discard();
+            p.discard();
         });
     }
 }
