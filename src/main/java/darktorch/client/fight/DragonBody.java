@@ -15,7 +15,7 @@ final class DragonBody {
     static void read(ChainedDragon e, FightState s) {
         s.more[0] = e.arm(1) ? 1 : 0;
         s.more[1] = e.arm(-1) ? 1 : 0;
-        s.more[2] = Mth.lerp(0.3f, s.more[2], e.swell());
+        s.more[2] = e.swell();
         s.lightCoords = lit(s.lightCoords, s.more[2] > 0.5f ? 15 : 13);
     }
 
