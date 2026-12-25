@@ -1,0 +1,22 @@
+{
+  "hold": 0.6,
+  "summon": 6,
+  "charge": 3,
+  "charge_mid": 1,
+  "reap": 3,
+  "in_passing": 1.5,
+  "throw": 2,
+  "throw_airborne": 4,
+  "throw_close": 0.5,
+  "gather": 2,
+  "gather_blocking": 3,
+  "missed": 0.6,
+  "return_chance": 0.4,
+  "wide_arc_chance": 0.4,
+  "wheel_chance": 0.5,
+  "variant.wheel": 1,
+  "variant.in_passing": 1,
+  "variant.return": 1,
+  "variant.wide_arc": 1,
+  "variant.fence_ride": 1
+}

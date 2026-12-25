@@ -119,7 +119,7 @@ public final class TiferetRenderers {
     static final class MalachState extends LivingEntityRenderState {
         Arms arms = Arms.SWORD;
         Malach.State does = Malach.State.STONE;
-        int wear, stance;
+        int wear, stance, blows;
         boolean living;
         /** How far from stone it is, 0 to 1; how far through a blow, in ticks (0 for none); and how long it's been doing what it's doing. */
         float warm, blow, since, fast;
@@ -128,7 +128,7 @@ public final class TiferetRenderers {
     /** The finished angel, moving as the statue it was carved as or the creature it is now. */
     static final class MalachBody extends MalachModel {
         private final KeyframeAnimation[] poses;
-        private final KeyframeAnimation wake, idle, glide, strike, sweep, kneel;
+        private final KeyframeAnimation wake, idle, glide, strike, plunge, sweep, kneel;
         private final ModelPart head, light, sword, leftArm, leftElbow, rightArm, rightElbow;
 
         /** The one drawn over the other, for what shines. The wings of light are only in this one, so nothing shades them. */
@@ -142,6 +142,7 @@ public final class TiferetRenderers {
             idle = MalachAnimations.IDLE.bake(root);
             glide = MalachAnimations.GLIDE.bake(root);
             strike = MalachAnimations.STRIKE.bake(root);
+            plunge = MalachAnimations.PLUNGE.bake(root);
             sweep = MalachAnimations.SWEEP.bake(root);
             kneel = MalachAnimations.KNEEL.bake(root);
             ModelPart body = root.getChild("malach").getChild("body");
@@ -175,7 +176,7 @@ public final class TiferetRenderers {
                     else kneel.apply(Math.min(since, 2290), 1);
                 }
                 default -> {
-                    if (s.blow > 0) (s.arms == Arms.SPEAR || s.arms == Arms.TRUMPET || s.arms == Arms.SWORD && s.stance % 2 == 0 ? strike : sweep).apply((long) (s.blow * 50), 1);
+                    if (s.blow > 0) (s.arms == Arms.SPEAR || s.arms == Arms.TRUMPET ? strike : s.arms == Arms.SWORD && (s.stance + s.blows) % 2 == 0 ? plunge : sweep).apply((long) (s.blow * 50), 1);
                     else {
                         idle.apply(now, 1 - s.fast);
                         glide.apply(now, s.fast);
@@ -228,6 +229,7 @@ public final class TiferetRenderers {
             state.wear = e.wear();
             state.living = e.living();
             state.warm = e.warmBefore + (e.warm - e.warmBefore) * partial;
+            state.blows = e.blows;
             state.blow = e.blow() > 0 ? e.blow() + partial : 0;
             state.since = e.tickCount - e.changed + partial;
             state.fast = e.fastBefore + (e.fast - e.fastBefore) * partial;

@@ -22,8 +22,6 @@ DROWNED = [(24, 32, 46), (48, 62, 82), (78, 96, 118), (116, 137, 158), (172, 192
 RAINED = {'rain_zombie': 'zombie/zombie', 'rain_zombie_baby': 'zombie/zombie_baby', 'rain_skeleton': 'skeleton/skeleton', 'rain_stray': 'skeleton/stray', 'rain_spider': 'spider/spider', 'rain_creeper': 'creeper/creeper'}
 
 
-# The dew frog is the one bright thing among them.
-DEWY = [(18, 46, 62), (34, 82, 98), (62, 126, 138), (108, 176, 180), (190, 230, 224)]
 
 # Gevurah's: burnt dark, with the red of the stone in it, and a brand on the chest that never went out.
 SCORCHED = [(20, 13, 13), (42, 25, 23), (70, 40, 35), (104, 62, 52), (150, 98, 82)]
@@ -94,10 +92,6 @@ def build(b, src):
         if raw is None:
             raise SystemExit(f'missing vanilla skin {path}')
         b.write(f'assets/{NS}/textures/entity/chesed/{name}.png', png(soaked(grey(Image.open(io.BytesIO(raw)).convert('RGBA'), name, DROWNED), zlib.crc32(name.encode()))))
-    raw = src.read('assets/minecraft/textures/entity/frog/frog_temperate.png')
-    if raw is None:
-        raise SystemExit('missing vanilla skin frog/frog_temperate')
-    b.write(f'assets/{NS}/textures/entity/chesed/dew_frog.png', png(grey(Image.open(io.BytesIO(raw)).convert('RGBA'), 'dew_frog', DEWY)))
     for name, path in BURNT.items():
         raw = src.read(f'assets/minecraft/textures/entity/{path}.png')
         if raw is None:

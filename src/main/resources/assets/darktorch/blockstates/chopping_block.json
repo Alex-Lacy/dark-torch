@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "axe=true": {
+   "model": "darktorch:block/abyss/chopping_block"
+  },
+  "axe=false": {
+   "model": "darktorch:block/abyss/chopping_block_bare"
+  }
+ }
+}

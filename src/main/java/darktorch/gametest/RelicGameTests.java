@@ -21,6 +21,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -67,8 +68,10 @@ final class RelicGameTests {
         add(event, env, "kept_heart_pays_for_a_death", RelicGameTests::keptHeart);
         add(event, env, "clarent_eats_what_it_kills", RelicGameTests::clarent);
         add(event, env, "gauntlet_seals_and_restores", RelicGameTests::gauntlet);
+        add(event, env, "lamp_room_in_and_out", RelicGameTests::lamp);
         add(event, env, "soot_jar_shapes_spend_and_return", RelicGameTests::sootJar);
         add(event, env, "pareidolia_learns_a_desire", RelicGameTests::pareidolia);
+        add(event, env, "pareidolia_hoards", RelicGameTests::hoards);
         add(event, env, "red_death_marks_and_bleeds", RelicGameTests::redDeath);
         add(event, env, "breastplate_caps_a_blow_then_dulls", RelicGameTests::breastplate);
         add(event, env, "clarent_wants_a_death", RelicGameTests::clarentWants);
@@ -401,6 +404,51 @@ final class RelicGameTests {
         p.getPersistentData().remove("darktorch_pareidolia");
     }
 
+    /** Pareidolia's hoarding boon: stacks hold half as much again at full boon, a row of pack opens at half, and what is in the row goes back to the pack when the boon goes. */
+    static void hoards(GameTestHelper helper, ServerPlayer p) {
+        var inv = p.getInventory();
+        inv.clearContent();
+        inv.add(new ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 96));
+        check(helper, inv.getItem(0).getCount() == 64, "without the boon a stack should stop at 64, had " + inv.getItem(0).getCount());
+        int extra = 0;
+        for (var slot : p.inventoryMenu.slots) if (slot instanceof darktorch.relic.Hoard.Place) extra++;
+        check(helper, extra == darktorch.relic.Hoard.ROW, "the inventory should carry the row's nine places, had " + extra);
+        check(helper, p.inventoryMenu.slots.stream().noneMatch(s -> s instanceof darktorch.relic.Hoard.Place && s.isActive()), "the row should be shut without the boon");
+        inv.clearContent();
+        darktorch.relic.PareidoliaItem.take(p);
+        darktorch.relic.PareidoliaItem.testDesire(p, darktorch.relic.PareidoliaItem.Desire.HOARDING);
+        darktorch.relic.PareidoliaItem.grow(p, darktorch.relic.PareidoliaItem.GROW / 4);
+        darktorch.relic.PareidoliaItem.applyNow(p);
+        check(helper, !darktorch.relic.Hoard.rowOpen(p), "a quarter grown, the row should still be shut");
+        inv.add(new ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 99));
+        int quarter = (int) Math.floor(64 * (1 + darktorch.relic.Hoard.MORE * 0.25));
+        check(helper, inv.getItem(0).getCount() == quarter, "a quarter grown, a stack should hold " + quarter + ", had " + inv.getItem(0).getCount());
+        inv.clearContent();
+        darktorch.relic.PareidoliaItem.grow(p, darktorch.relic.PareidoliaItem.GROW);
+        darktorch.relic.PareidoliaItem.applyNow(p);
+        inv.add(new ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 96));
+        check(helper, inv.getItem(0).getCount() == 96, "at full boon a stack of 64 should hold 96, had " + inv.getItem(0).getCount());
+        inv.add(new ItemStack(net.minecraft.world.item.Items.ENDER_PEARL, 24));
+        check(helper, inv.getItem(1).getCount() == 24, "and a stack of 16 should hold 24, had " + inv.getItem(1).getCount());
+        Slot pack = p.inventoryMenu.getSlot(9);
+        check(helper, pack.getMaxStackSize(new ItemStack(net.minecraft.world.item.Items.COBBLESTONE)) == 96, "the inventory's own menu should agree, said " + pack.getMaxStackSize(new ItemStack(net.minecraft.world.item.Items.COBBLESTONE)));
+        check(helper, darktorch.relic.Hoard.rowOpen(p), "at full boon the row should be open");
+        Slot row = null;
+        for (var slot : p.inventoryMenu.slots) if (slot instanceof darktorch.relic.Hoard.Place && row == null) row = slot;
+        check(helper, row.isActive() && row.mayPlace(new ItemStack(net.minecraft.world.item.Items.DIAMOND)), "a place in the row should take things");
+        row.set(new ItemStack(net.minecraft.world.item.Items.DIAMOND, 3));
+        check(helper, darktorch.relic.Hoard.row(p).getItem(0).getCount() == 3, "what is put in the row should be kept with the player");
+        // The desire turns: the row shuts and its diamonds go back to the pack, and stacks are ordinary again.
+        darktorch.relic.PareidoliaItem.testDesire(p, darktorch.relic.PareidoliaItem.Desire.KILLING);
+        darktorch.relic.PareidoliaItem.applyNow(p);
+        check(helper, !darktorch.relic.Hoard.rowOpen(p) && darktorch.relic.Hoard.row(p).isEmpty(), "with the boon gone the row should shut and be empty");
+        check(helper, inv.countItem(net.minecraft.world.item.Items.DIAMOND) == 3, "its diamonds should be back in the pack, found " + inv.countItem(net.minecraft.world.item.Items.DIAMOND));
+        check(helper, pack.getMaxStackSize(new ItemStack(net.minecraft.world.item.Items.COBBLESTONE)) == 64, "stacks should be ordinary again");
+        p.getPersistentData().remove("darktorch_pareidolia");
+        darktorch.relic.PareidoliaItem.applyNow(p);
+        inv.clearContent();
+    }
+
     /** The Red Death: a hit marks the target, which can't mend and bleeds; the wearer can't mend either. */
     static void redDeath(GameTestHelper helper, ServerPlayer p) {
         wear(helper, p, Relics.RED_DEATH.get());
@@ -557,5 +605,53 @@ final class RelicGameTests {
         check(helper, dropped.isRemoved(), "lava should destroy it");
         check(helper, register.claim(eye), "and then it can be found again");
         register.lost(eye);
+    }
+
+    /** The Lamp: rubbed and kept still, in you go and it's left behind; its twin brings you out beside it; Briah relics come out too; lost, you come out at spawn. */
+    private static void lamp(GameTestHelper helper, ServerPlayer p) {
+        // The test server has no lamp dimension, so the room is built in the test level instead.
+        if (helper.getLevel().getServer().getLevel(darktorch.relic.LampRoom.LEVEL) == null) darktorch.relic.LampRoom.standIn = helper.getLevel();
+        try {
+            lampIn(helper, p, darktorch.relic.LampRoom.room(helper.getLevel().getServer()));
+        } finally {
+            darktorch.relic.LampRoom.standIn = null;
+        }
+    }
+
+    private static void lampIn(GameTestHelper helper, ServerPlayer p, net.minecraft.server.level.ServerLevel room) {
+        var register = darktorch.relic.RelicRegister.of(helper.getLevel());
+        var lamp = Relics.LAMP.get();
+        register.lost(lamp);
+        BlockPos stood = p.blockPosition();
+        use(p, new ItemStack(lamp));
+        check(helper, darktorch.relic.LampRoom.waiting(p), "rubbing it should start the wait");
+        ticks(p, 30);
+        check(helper, !darktorch.relic.LampRoom.isInside(p), "not yet in after 1.5 seconds");
+        ticks(p, 40);
+        check(helper, darktorch.relic.LampRoom.isInside(p), "in after 3 seconds still, but at " + p.blockPosition());
+        check(helper, !Relics.carries(p, lamp), "the lamp should be left behind");
+        boolean standing = helper.getLevel().getBlockState(stood).is(Relics.LAMP_BLOCK.get());
+        boolean lying = !helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(stood).inflate(2), e -> e.getItem().is(lamp)).isEmpty();
+        check(helper, standing || lying, "the lamp should stand or lie where they stood");
+        check(helper, room.getBlockState(darktorch.relic.LampRoom.TWIN).is(Relics.LAMP_TWIN.get()), "the twin should stand in the middle");
+        check(helper, room.getBlockState(darktorch.relic.LampRoom.TWIN.below()).is(Relics.LAMP_WALL.get()), "the floor should be built");
+        // Something built inside stays.
+        BlockPos mark = darktorch.relic.LampRoom.TWIN.east(5);
+        room.setBlock(mark, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+        if (room.getBlockEntity(mark) instanceof net.minecraft.world.Container c) c.setItem(0, new ItemStack(Relics.RED_DEATH.get()));
+        var cobble = new ItemStack(net.minecraft.world.item.Items.COBBLESTONE);
+        if (room.getBlockEntity(mark) instanceof net.minecraft.world.Container c) c.setItem(1, cobble);
+        darktorch.relic.LampRoom.leave(p);
+        check(helper, p.level() == helper.getLevel() && p.blockPosition().distManhattan(stood) <= 3, "out beside the lamp, but at " + p.blockPosition() + " in " + p.level().dimension().identifier());
+        check(helper, Relics.carries(p, Relics.RED_DEATH.get()), "the Red Death left in a chest should come out with them");
+        check(helper, room.getBlockEntity(mark) instanceof net.minecraft.world.Container c && c.getItem(1).is(net.minecraft.world.item.Items.COBBLESTONE), "ordinary things stay inside");
+        // In again by the standing lamp (or after picking it up), then the lamp is lost: out at spawn.
+        darktorch.relic.LampRoom.enter(p);
+        check(helper, darktorch.relic.LampRoom.isInside(p), "in again");
+        register.lost(lamp);
+        check(helper, p.position().distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(darktorch.relic.LampRoom.TWIN)) > 4, "the lamp lost, they should be turned out at spawn");
+        check(helper, room.getBlockState(mark).is(net.minecraft.world.level.block.Blocks.CHEST), "the room stays as it was");
+        helper.getLevel().setBlock(stood, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+        room.setBlock(mark, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
     }
 }

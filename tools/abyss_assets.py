@@ -516,6 +516,8 @@ drops('asphodel')
 state('mourner', {'variants': {'': {'model': model('mourner', {'textures': {'particle': TEX + 'black_sand'}})}}})
 item('mourner', stones[2])
 names['block.darktorch.mourner'] = 'Mourner'
+state('standing_scythe', {'variants': {'': {'model': model('standing_scythe', {'textures': {'particle': TEX + 'mourning_iron_fence'}})}}})
+names['block.darktorch.standing_scythe'] = 'Scythe of the Grave Warden'
 
 for mob, base in (('shrouded_zombie', 'zombie'), ('shrouded_drowned', 'drowned'), ('shrouded_skeleton', 'skeleton'), ('shroud', 'phantom')):
     names[f'entity.darktorch.{mob}'] = title(mob)
@@ -1266,6 +1268,12 @@ for mob, base in (('grey_zombie', 'zombie'), ('grey_skeleton', 'skeleton'), ('gr
         write(D / f'loot_table/entities/{mob}.json', {'type': 'minecraft:entity', 'random_sequence': f'{NS}entities/{mob}', 'pools': [
             {'rolls': 1, 'entries': [{'type': 'minecraft:loot_table', 'value': f'minecraft:entities/{base}'}]},
             {'rolls': 1, 'condition': {'type': 'minecraft:all_of', 'terms': [{'type': 'minecraft:killed_by_player'}, {'type': 'minecraft:random_chance', 'chance': 0.25}]}, 'entries': [{'type': 'minecraft:item', 'name': NS + 'star_speck'}]}]})
+names['entity.darktorch.greater_ophan'] = 'Greater Ophan'
+names['item.darktorch.greater_ophan_spawn_egg'] = 'Greater Ophan Spawn Egg'
+spawn_egg('greater_ophan', 'minecraft:item/blaze_spawn_egg')
+# Its reward is in the chest it guards.
+write(D / 'loot_table/entities/greater_ophan.json', {'type': 'minecraft:entity', 'random_sequence': NS + 'entities/greater_ophan', 'pools': [
+    {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': NS + 'star_speck', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 4, 'max': 8}}}]}]})
 write(D / 'loot_table/entities/lesser_ophan.json', {'type': 'minecraft:entity', 'random_sequence': NS + 'entities/lesser_ophan', 'pools': [
     {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': NS + 'star_speck', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 0, 'max': 3}}}]},
     {'rolls': 1, 'condition': {'type': 'minecraft:killed_by_player'}, 'entries': [{'type': 'minecraft:item', 'name': 'minecraft:blaze_powder', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 0, 'max': 2}}}]}]})
@@ -1457,6 +1465,23 @@ names['item.darktorch.kept_heart.lore'] = 'His death was kept in a needle, in an
 state('kept_heart', {'variants': {f'full={n}': {'model': NS + f'block/relic/kept_heart_{n}'} for n in range(5)}})
 write(A / 'items/kept_heart.json', {'model': shown('kept_heart', 'block/relic/kept_heart_0')})
 drops('kept_heart', condition=False)
+# The Lamp (LampItem, LampBlock, LampRoom). Stand-in looks until its art comes: vanilla's lantern.
+relic('lamp', 'The Lamp', 'Rub it (use it) and keep still for 3 seconds, and you go into its room: 64 blocks each way, yours to build in, and kept as you leave it. The lamp is left where you stood. Sneak and use it on a block to set it down; anyone who uses it there goes in too, and sneaking with an empty hand takes it up. Use its twin in the middle of the room to come out beside wherever the lamp is now. Holding it while others are inside, rub it to turn them all out at your feet. No relic of Briah or above can be left inside.', 'Rub the lamp, and the room is there.')
+# A flame at the spout while anyone is inside (tools/draw_held_relics.py, and draw_relics.py for the pictures).
+write(RES / 'assets/darktorch/models/item/relic/lamp_lit.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': NS + 'item/relic/lamp_lit'}})
+write(A / 'items/lamp.json', {'model': {'type': 'minecraft:select', 'property': 'minecraft:component', 'component': NS + 'lit',
+                                        'cases': [{'when': True, 'model': shown('lamp_lit', 'block/relic/lamp_lit')}], 'fallback': shown('lamp', 'block/relic/lamp')}})
+state('lamp', {'variants': {'lit=false': {'model': NS + 'block/relic/lamp'}, 'lit=true': {'model': NS + 'block/relic/lamp_lit'}}})
+state('lamp_twin', {'variants': {'': {'model': NS + 'block/relic/lamp_twin'}}})
+# The inside of the lamp: beaten brass, and one block in sixty with a star cut in it.
+for n in range(4):
+    write(RES / f'assets/darktorch/models/block/relic/lamp_wall_{n}.json', {'parent': 'minecraft:block/cube_all', 'textures': {'all': NS + f'block/relic/lamp_wall_{n}'}})
+state('lamp_wall', {'variants': {'': [{'model': NS + f'block/relic/lamp_wall_{n}', 'weight': 20 if n < 3 else 1} for n in range(4)]}})
+names['block.darktorch.lamp'] = 'The Lamp'
+names['block.darktorch.lamp_twin'] = "The Lamp's Twin"
+names['block.darktorch.lamp_wall'] = "The Lamp's Wall"
+names['message.darktorch.lamp.still'] = 'Keep still...'
+names['message.darktorch.lamp.broken'] = 'You moved, and the room is gone.'
 # Salt-stone, raised by the Spear. Mined, it drops nothing.
 for n, title_ in (('salt_stone', 'Salt-Stone'), ('brief_salt_stone', 'Brief Salt-Stone')):
     write(RES / f'assets/darktorch/models/block/relic/{n}.json', {'parent': 'minecraft:block/cube_all', 'textures': {'all': NS + 'block/relic/' + n}})
@@ -1523,6 +1548,11 @@ chest('chokmah_stacks', pool((1, 2), loot('minecraft:book', 3, **BOOK), loot('mi
 chest('chokmah_wheel', pool((1, 3), loot(NS + 'star_speck', 5, 2, 6), loot('minecraft:gold_ingot', 4, 1, 4), loot('minecraft:blaze_powder', 3, 1, 3), loot('minecraft:ender_pearl', 2, 1, 2)),
       pool(1, NOTHING | {'weight': 12}, loot(NS + 'caught_star', 4, **CLAIM), loot(NS + 'graeaes_eye', 3, **CLAIM), loot(NS + 'mazzaroth_astrolabe', 1, **CLAIM)),
       pool(1, NOTHING | {'weight': 6}, loot(NS + 'star_chart', 2), loot(NS + 'empedocles_sandal', 3), loot(NS + 'grey_owls_pinion', 3, 1, 3)))
+# A Greater Ophan's nest: the hub's loot as planned, plus the miniboss roll, which always gives one of the floor's relics.
+chest('chokmah_nest', pool((1, 3), loot(NS + 'star_speck', 5, 2, 6), loot('minecraft:gold_ingot', 4, 1, 4), loot('minecraft:blaze_powder', 3, 1, 3), loot('minecraft:ender_pearl', 2, 1, 2)),
+      pool(1, NOTHING | {'weight': 12}, loot(NS + 'caught_star', 4, **CLAIM), loot(NS + 'graeaes_eye', 3, **CLAIM), loot(NS + 'mazzaroth_astrolabe', 1, **CLAIM)),
+      pool(1, NOTHING | {'weight': 6}, loot(NS + 'star_chart', 2), loot(NS + 'empedocles_sandal', 3), loot(NS + 'grey_owls_pinion', 3, 1, 3)),
+      pool(1, loot(NS + 'caught_star', 4, **CLAIM), loot(NS + 'graeaes_eye', 3, **CLAIM), loot(NS + 'mazzaroth_astrolabe', 1, **CLAIM)))
 chest('chokmah_camp', pool((2, 4), loot('minecraft:bread', 6, 2, 5), loot('minecraft:cooked_beef', 4, 1, 4), loot('minecraft:arrow', 5, 6, 16), loot('minecraft:golden_apple', 1), loot('minecraft:torch', 3, 2, 8)),
       pool(1, NOTHING | {'weight': 2}, loot('minecraft:compass'), loot('minecraft:spyglass'), loot('minecraft:recovery_compass')),
       pool((1, 2), NOTHING | {'weight': 5}, loot(NS + 'grey_owls_pinion', 4, 1, 3), loot(NS + 'star_chart', 3), loot(NS + 'ariadnes_thread', 3), loot(NS + 'empedocles_sandal', 2)))
@@ -1727,6 +1757,130 @@ names |= {'entity.darktorch.king_of_tithes': 'Malki-Tzedek, the King of Tithes',
           'message.darktorch.king.due_lifted': 'The cloud over you thins and is gone. Your due is paid.', 'message.darktorch.king.offered': 'The Coffer takes it. %s.',
           'message.darktorch.king.favour.1': "The King's favour: your mercy comes back sooner.", 'message.darktorch.king.favour.2': "The King's favour: the storm spares you, and your mercy comes back sooner.",
           'message.darktorch.king.favour.3': "The King's royal favour, and a gift from his hoard."}
+# ---- Gevurah's court (gevurah-boss-trial.md, gevurah-boss-seraph.md) ----
+# Judgment: the court's own damage, which fire resistance does not stop (it is in no fire tag).
+write(D / 'damage_type/judgment.json', {'exhaustion': 0.1, 'message_id': 'darktorch.judgment', 'scaling': 'never'})
+# Drawn by tools/draw_seraphs_coal.py.
+write(A / 'models/item/abyss/seraphs_coal.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': ITEM + 'seraphs_coal'}})
+item('seraphs_coal', ITEM + 'seraphs_coal')
+item('seraph_spawn_egg', 'minecraft:item/blaze_spawn_egg')
+write(D / 'loot_table/entities/seraph.json', {'type': 'minecraft:entity', 'random_sequence': NS + 'entities/seraph', 'pools': [
+    {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': NS + 'pale_ash', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 2, 'max': 4}}}]}]})
+names |= {'entity.darktorch.seraph': 'Seraph', 'entity.darktorch.seraphs_coal': "Seraph's Coal", 'item.darktorch.seraphs_coal': "Seraph's Coal", 'item.darktorch.seraph_spawn_egg': 'Seraph Spawn Egg',
+          'effect.darktorch.cleansed': 'Cleansed', 'death.attack.darktorch.judgment': '%1$s was judged', 'death.attack.darktorch.judgment.player': '%1$s was judged by %2$s'}
+# The Bailiff: STAND-IN egg; he drops a little iron, and now and then a length of his chain.
+item('bailiff_spawn_egg', 'minecraft:item/vindicator_spawn_egg')
+item('accuser_spawn_egg', 'minecraft:item/evoker_spawn_egg')
+item('executioner_spawn_egg', 'minecraft:item/ravager_spawn_egg')
+write(D / 'loot_table/entities/bailiff.json', {'type': 'minecraft:entity', 'random_sequence': NS + 'entities/bailiff', 'pools': [
+    {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'minecraft:iron_nugget', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 1, 'max': 4}}}]},
+    {'rolls': 1, 'condition': {'type': 'minecraft:all_of', 'terms': [{'type': 'minecraft:killed_by_player'}, {'type': 'minecraft:random_chance', 'chance': 0.25}]},
+     'entries': [{'type': 'minecraft:item', 'name': 'minecraft:iron_chain'}]}]})
+names |= {'entity.darktorch.bailiff': 'Bailiff', 'entity.darktorch.bailiffs_hook': "Bailiff's Hook", 'entity.darktorch.bailiffs_stake': "Bailiff's Stake",
+          'item.darktorch.bailiff_spawn_egg': 'Bailiff Spawn Egg', 'entity.darktorch.accuser': 'The Accuser', 'entity.darktorch.executioner': 'The Executioner', 'item.darktorch.executioner_spawn_egg': 'Executioner Spawn Egg', 'entity.darktorch.executioners_shackles': 'Shackles', 'entity.darktorch.fire_mark': 'Mark of Fire', 'item.darktorch.accuser_spawn_egg': 'Accuser Spawn Egg'}
+# The trial. Drawn by tools/draw_trial.py.
+# Flags with a worn, a cracked and, now and then, a marked one among them.
+state('tribunal_stone', {'variants': {'': [{'model': model(b, {'parent': MC + 'cube_all', 'textures': {'all': TEX + b}}), 'weight': w}
+                                           for b, w in (('tribunal_stone', 48), ('tribunal_stone_worn', 7), ('tribunal_stone_cracked', 5), ('tribunal_stone_marked', 1))]}})
+item('tribunal_stone', MOD + 'tribunal_stone')
+# The grate stands like iron bars do, in its own iron.
+bars = json.loads(Path('tools/iron_bars_state.json').read_text())
+for part in bars['multipart']:
+    kind = part['apply']['model'].removeprefix(MC + 'iron_bars_')
+    part['apply']['model'] = model('tribunal_grate_' + kind, {'parent': MC + 'iron_bars_' + kind, 'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + 'tribunal_iron', 'bars': TEX + 'tribunal_grate', 'edge': TEX + 'tribunal_iron'}})
+state('tribunal_grate', bars)
+write(A / 'models/item/abyss/tribunal_grate.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': TEX + 'tribunal_grate'}})
+item('tribunal_grate', ITEM + 'tribunal_grate')
+
+
+def piece(texture, frm, to, uv=None, turn=None, faces='nsewud', glow=False):
+    """One box of a trial block, its picture laid on by its own measure unless uv says otherwise."""
+    names_ = {'n': 'north', 's': 'south', 'e': 'east', 'w': 'west', 'u': 'up', 'd': 'down'}
+    size = [min(16, b - a) for a, b in zip(frm, to)]
+    flat_ = {'n': size[:2], 's': size[:2], 'e': size[2:] + size[1:2], 'w': size[2:] + size[1:2], 'u': [size[0], size[2]], 'd': [size[0], size[2]]}
+    e = {'from': list(frm), 'to': list(to), 'faces': {names_[f]: {'texture': texture, 'uv': uv[f] if uv and f in uv else [0, 0] + flat_[f]} for f in faces}}
+    if turn:
+        e['rotation'] = turn
+    if glow:
+        e['light_emission'] = 15
+        e['shade'] = False
+    return e
+
+
+# The chopping block, with the axe left standing in it.
+tilt = {'origin': [8, 16, 8], 'axis': 'z', 'angle': -22.5}
+m = model('chopping_block', {'parent': MC + 'block', 'textures': {'particle': TEX + 'chopping_block_side', 'side': TEX + 'chopping_block_side', 'top': TEX + 'chopping_block_top', 'axe': TEX + 'headsman_axe', 'haft': TEX + 'stripped_emberwood_log'}, 'elements': [
+    box({f: '#top' if f in ('up', 'down') else '#side' for f in FACES}),
+    piece('#axe', (2, 14, 10.5), (10, 25, 11.5), {'n': [3, 5, 11, 16], 's': [3, 5, 11, 16]}, tilt), piece('#axe', (0.5, 14, 10.7), (2, 20, 11.3), {'n': [0, 10, 2, 16], 's': [0, 10, 2, 16]}, tilt),
+    piece('#axe', (4.5, 22, 9.5), (7.5, 26, 12.5), None, tilt), piece('#haft', (7.5, 23.2, 10.2), (30, 24.8, 11.8), None, tilt), piece('#axe', (30, 22.8, 9.8), (31, 25.2, 12.2), None, tilt)]})
+bare = model('chopping_block_bare', {'parent': MC + 'cube_column', 'textures': {'end': TEX + 'chopping_block_top', 'side': TEX + 'chopping_block_side'}})
+state('chopping_block', {'variants': {'axe=true': {'model': m}, 'axe=false': {'model': bare}}})
+item('chopping_block', m)
+# The gong: a disc of beaten iron. At the ring it hangs in the great frame; in the arena it brings its own.
+DISC = [(1, 5, 6), (2, 3, 10), (3, 2, 12), (5, 1, 14), (11, 2, 12), (13, 3, 10), (14, 5, 6)]
+HIGH = [1, 1, 2, 6, 2, 1, 1]
+disc = [piece('#gong', (x, y, 7), (x + w, y + h, 9), {'n': [x, 16 - y - h, x + w, 16 - y], 's': [x, 16 - y - h, x + w, 16 - y], 'e': [15, 5, 16, 5 + h], 'w': [0, 5, 1, 5 + h], 'u': [x, 0, x + w, 1], 'd': [x, 15, x + w, 16]}) for (y, x, w), h in zip(DISC, HIGH)]
+disc += [piece('#gong', (6, 6, 6), (10, 10, 10), {f: [6, 6, 10, 10] for f in 'nsewud'}), piece('#iron', (7.25, 14.5, 7.25), (8.75, 16, 8.75))]
+frame = [piece('#wood', (x, 0, 6.5), (x + 3, 23, 9.5)) for x in (-4, 17)] + [piece('#iron', (x - 0.5, 0, 3), (x + 3.5, 2, 13)) for x in (-4, 17)]
+frame += [piece('#wood', (-7, 19, 6.75), (23, 22, 9.25)), piece('#iron', (7.25, 15.5, 7.25), (8.75, 19.5, 8.75))] + [piece('#iron', (x, 18.5, 6.25), (x + 1, 22.5, 9.75)) for x in (-6, 21)]
+looks = {'particle': TEX + 'tribunal_iron', 'gong': TEX + 'trial_gong', 'iron': TEX + 'tribunal_iron', 'wood': TEX + 'stripped_emberwood_log'}
+hung = model('trial_gong', {'parent': MC + 'block', 'textures': looks, 'elements': disc})
+stood = model('trial_gong_standing', {'parent': MC + 'block', 'textures': looks, 'elements': disc + frame})
+state('trial_gong', {'variants': {f'axis={a},standing={str(up).lower()}': {'model': stood if up else hung, **({'y': 90} if a == 'z' else {})} for a in 'xz' for up in (False, True)}})
+item('trial_gong', hung)
+# The door out: an iron frame standing alone, its door ajar, and nothing in it but light.
+swing = {'origin': [9, 8, 14], 'axis': 'y', 'angle': -45}
+looks = {'particle': TEX + 'tribunal_iron', 'iron': TEX + 'tribunal_iron'}
+sides = [piece('#iron', (6, 0, z), (10, 16, z + 3)) for z in (-1, 14)]
+across = {'e': [2, 0, 14, 16], 'w': [2, 0, 14, 16]}
+low = model('trial_door', {'parent': MC + 'block', 'textures': looks | {'leaf': TEX + 'trial_door_leaf', 'light': TEX + 'trial_door_light'}, 'elements': sides + [
+    piece('#light', (7.5, 0, 2), (8.5, 16, 14), across, faces='ew', glow=True), piece('#leaf', (9, 0, 2), (10.5, 16, 14), across, swing), piece('#iron', (4.5, 0, -2), (11.5, 1, 18))]})
+high = model('trial_door_top', {'parent': MC + 'block', 'textures': looks | {'leaf': TEX + 'trial_door_leaf_top', 'light': TEX + 'trial_door_light_top'}, 'elements': [
+    piece('#iron', (6, 0, z), (10, 13, z + 3)) for z in (-1, 14)] + [piece('#light', (7.5, 0, 2), (8.5, 13, 14), {'e': [2, 3, 14, 16], 'w': [2, 3, 14, 16]}, faces='ew', glow=True),
+    piece('#leaf', (9, 0, 2), (10.5, 13, 14), {'e': [2, 3, 14, 16], 'w': [2, 3, 14, 16]}, swing), piece('#iron', (5.5, 13, -2), (10.5, 16, 18))]})
+state('trial_door', {'variants': {'half=lower': {'model': low}, 'half=upper': {'model': high}}})
+item('trial_door', low)
+# The winnings: a strongbox with the court's seal on every side.
+seal = {f: [0, 0, 8, 8] for f in 'nsew'}
+m = model('trial_rewards', {'parent': MC + 'block', 'textures': {'particle': TEX + 'trial_rewards_side', 'side': TEX + 'trial_rewards_side', 'top': TEX + 'trial_rewards_top', 'iron': TEX + 'tribunal_iron', 'seal': TEX + 'trial_rewards_seal'}, 'elements': [
+    piece('#side', (1.5, 1, 1.5), (14.5, 10, 14.5), {f: [1.5, 6, 14.5, 15] for f in 'nsew'}), piece('#top', (1, 10, 1), (15, 14, 15), {f: [1, 0, 15, 4] for f in 'nsew'} | {'u': [1, 1, 15, 15]}), piece('#top', (2, 14, 2), (14, 15, 14), {f: [2, 1, 14, 2] for f in 'nsew'} | {'u': [2, 2, 14, 14]})]
+    + [piece('#iron', (x, 0, z), (x + 3, 2, z + 3)) for x in (0.75, 12.25) for z in (0.75, 12.25)]
+    + [piece('#seal', (6, 7, 0.4), (10, 11.5, 1.4), seal, faces='newud'), piece('#seal', (6, 7, 14.6), (10, 11.5, 15.6), seal, faces='sewud'), piece('#seal', (0.4, 7, 6), (1.4, 11.5, 10), seal, faces='wnsud'), piece('#seal', (14.6, 7, 6), (15.6, 11.5, 10), seal, faces='ensud')]})
+state('trial_rewards', {'variants': {'': {'model': m}}})
+item('trial_rewards', m)
+names |= {'block.darktorch.tribunal_stone': 'Tribunal Stone', 'block.darktorch.tribunal_grate': 'Tribunal Grate', 'block.darktorch.chopping_block': 'Chopping Block',
+          'block.darktorch.trial_gong': 'Trial Gong', 'block.darktorch.trial_door': 'The Door Out', 'block.darktorch.trial_rewards': 'Trial Winnings',
+          'container.darktorch.trial_rewards': 'Your Winnings',
+          'message.darktorch.trial.ask': 'Begin trial by combat?', 'message.darktorch.trial.session': 'A trial is in session.',
+          'message.darktorch.trial.next': 'Strike the gong for the next round.', 'message.darktorch.trial.wait': 'This court will not hear you again for %s more hours.',
+          'message.darktorch.trial.begin': 'Trial by combat.', 'message.darktorch.trial.no_way_out': 'There is no way out in the middle of a round.',
+          'message.darktorch.trial.round_won': 'Round %s is won. Strike the gong for the next, or take the door out with your winnings.',
+          'message.darktorch.trial.sentence': 'Carry out the sentence.',
+          'message.darktorch.trial.last_won': 'Round %s is won, and the court will hear no more today. Take the door out with your winnings.',
+          'message.darktorch.trial.won': 'Your winnings wait in the chest by the gong.', 'message.darktorch.trial.left': 'You leave the court with nothing.'}
+# Each round's winnings (starting values for Balance).
+def ore(n, item, lo, hi):
+    return {'type': 'minecraft:item', 'name': item, 'weight': n, 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': lo, 'max': hi}}}
+write(D / 'loot_table/trial/round1.json', {'type': 'minecraft:chest', 'random_sequence': NS + 'trial/round1', 'pools': [
+    {'rolls': 4, 'entries': [ore(3, 'minecraft:gold_nugget', 4, 12), ore(3, 'minecraft:quartz', 4, 10), ore(2, 'minecraft:blaze_rod', 1, 3), ore(2, 'minecraft:magma_cream', 2, 5),
+                             ore(1, 'minecraft:ghast_tear', 1, 1), ore(2, 'minecraft:nether_wart', 3, 8)]}]})
+write(D / 'loot_table/trial/round2.json', {'type': 'minecraft:chest', 'random_sequence': NS + 'trial/round2', 'pools': [
+    {'rolls': 4, 'entries': [ore(3, 'minecraft:iron_ingot', 3, 8), ore(3, 'minecraft:gold_ingot', 2, 6), ore(1, 'minecraft:diamond', 1, 2), ore(2, 'minecraft:redstone', 4, 10)]},
+    {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': NS + 'talion', 'weight': 1, **CLAIM}, {'type': 'minecraft:empty', 'weight': 4}]}]})
+write(D / 'loot_table/trial/round3.json', {'type': 'minecraft:chest', 'random_sequence': NS + 'trial/round3', 'pools': [
+    {'rolls': 5, 'entries': [ore(3, 'minecraft:iron_ingot', 4, 10), ore(3, 'minecraft:gold_ingot', 3, 8), ore(2, 'minecraft:diamond', 1, 3), ore(1, 'minecraft:netherite_scrap', 1, 1)]},
+    # A lesser relic roll. The second Link of the Golden Chain joins it when that relic is built.
+    {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': NS + r, 'weight': 1, **CLAIM} for r in ('mourners_veil', 'heart_scarab', 'ring_of_mars', 'empedocles_sandal')]
+                            + [{'type': 'minecraft:empty', 'weight': 8}]}]})
+# Round 5: the Executioner's winnings. Their amounts are still open (G8); the Red Death is rare.
+write(D / 'loot_table/trial/round5.json', {'type': 'minecraft:chest', 'random_sequence': NS + 'trial/round5', 'pools': [
+    {'rolls': 6, 'entries': [ore(3, 'minecraft:diamond', 2, 5), ore(3, 'minecraft:netherite_scrap', 1, 3), ore(1, 'minecraft:netherite_ingot', 1, 1)]},
+    {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': NS + 'red_death', 'weight': 1, **CLAIM}, {'type': 'minecraft:empty', 'weight': 19}]}]})
+# Round 4: a relic roll that can give the Breastplate of Judgment, which joins it when that relic is built.
+write(D / 'loot_table/trial/round4.json', {'type': 'minecraft:chest', 'random_sequence': NS + 'trial/round4', 'pools': [
+    {'rolls': 6, 'entries': [ore(3, 'minecraft:gold_ingot', 4, 10), ore(3, 'minecraft:diamond', 1, 4), ore(2, 'minecraft:netherite_scrap', 1, 2), ore(1, 'minecraft:ancient_debris', 1, 1)]},
+    {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': NS + r, 'weight': 1, **CLAIM} for r in ('mourners_veil', 'heart_scarab', 'ring_of_mars', 'empedocles_sandal')]
+                            + [{'type': 'minecraft:empty', 'weight': 2}]}]})
 
 extra = Path('tools/abyss_names.json')
 if extra.exists():

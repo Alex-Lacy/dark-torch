@@ -7,5 +7,216 @@
         "volume": 0.5
       }
     ]
+  },
+  "music.hold": {
+    "sounds": []
+  },
+  "music.abyss.chokmah": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_chokmah",
+        "stream": true
+      }
+    ]
+  },
+  "music.abyss.binah": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_binah",
+        "stream": true
+      }
+    ]
+  },
+  "music.abyss.chesed": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_chesed",
+        "stream": true
+      }
+    ]
+  },
+  "music.abyss.gevurah": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_gevurah",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.grave_warden": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/boss_grave_warden",
+        "stream": true
+      }
+    ]
+  },
+  "music.abyss.chokmah.2": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_chokmah_2",
+        "stream": true
+      }
+    ]
+  },
+  "music.abyss.tiferet": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_tiferet",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.disputers.2": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/boss_disputers_2",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.disputers": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/boss_disputers",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.grave_warden.2": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/boss_grave_warden_2",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.king_of_tithes.2": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/boss_king_of_tithes_2",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.king_of_tithes": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/boss_king_of_tithes",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.abaddon": {
+    "sounds": [
+      {
+        "name": "darktorch:music.abaddon",
+        "type": "event"
+      }
+    ]
+  },
+  "music.abyss.binah.2": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_binah_2",
+        "stream": true
+      }
+    ]
+  },
+  "music.abyss.chesed.2": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_chesed_2",
+        "stream": true
+      }
+    ]
+  },
+  "music.abyss.gevurah.2": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_gevurah_2",
+        "stream": true
+      }
+    ]
+  },
+  "music.abyss.netzach": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_netzach",
+        "stream": true
+      }
+    ]
+  },
+  "music.abyss.tiferet.2": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_tiferet_2",
+        "stream": true
+      }
+    ]
+  },
+  "music.abyss.yesod": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_yesod",
+        "stream": true
+      }
+    ]
+  },
+  "music.trial.end": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/trial_end",
+        "stream": true
+      }
+    ]
+  },
+  "music.trial.rounds": {
+    "sounds": [
+      {
+        "name": "darktorch:music/trial/rounds/1",
+        "stream": true
+      }
+    ]
+  },
+  "music.trial.accuser": {
+    "sounds": [
+      {
+        "name": "darktorch:music/trial/accuser/1",
+        "stream": true
+      }
+    ]
+  },
+  "music.trial.executioner": {
+    "sounds": [
+      {
+        "name": "darktorch:music/trial/executioner/1",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.disputers.end": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/boss_disputers_end",
+        "stream": true
+      }
+    ]
+  },
+  "music.abyss.tiferet.lit": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_tiferet_lit",
+        "stream": true
+      }
+    ]
+  },
+  "music.abyss.tiferet.lit.2": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_tiferet_lit_2",
+        "stream": true
+      }
+    ]
   }
 }

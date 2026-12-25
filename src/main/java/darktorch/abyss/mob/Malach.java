@@ -62,6 +62,9 @@ public class Malach extends Monster {
     public float warm, warmBefore, fast, fastBefore;
     /** Client only: when it last changed what it was doing. */
     public int changed;
+    /** Client only: how many blows it has begun. Its two kinds take turns. */
+    public int blows;
+    private boolean blowing;
     private State was = State.STONE;
 
     public Malach(EntityType<? extends Malach> type, Level level) {
@@ -190,6 +193,8 @@ public class Malach extends Monster {
                 was = s;
                 changed = tickCount;
             }
+            if (blow() > 0 && !blowing) blows++;
+            blowing = blow() > 0;
             fastBefore = fast;
             fast += Math.clamp((Math.hypot(getX() - xo, getZ() - zo) > 0.07 ? 1 : 0) - fast, -0.12f, 0.12f);
             float to = s == State.STONE ? living() ? 0.3f : 0 : s == State.STIRRING ? 0.7f : 1;

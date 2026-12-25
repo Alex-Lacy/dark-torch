@@ -78,6 +78,8 @@ final class RelicEvents {
         bus.addListener(RelicEvents::noticed);
         bus.addListener(RelicEvents::drops);
         bus.addListener(RelicEvents::expired);
+        bus.addListener(LampRoom::tick);
+        bus.addListener(LampRoom::stopped);
         bus.addListener(RelicEvents::joined);
         bus.addListener(RelicEvents::commands);
     }
@@ -127,6 +129,7 @@ final class RelicEvents {
         ThreadItem.ride(p);
         KeraunosItem.tick(p);
         SootJarItem.tick(p);
+        LampRoom.step(p);
         PareidoliaItem.tick(p);
         if (p.tickCount % 10 != 0) return;
         scarab(p);

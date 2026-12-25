@@ -42,7 +42,7 @@ public final class AbyssMap {
     /** How big the King of the Wood's islands are. */
     static final double GROVE = 24.5;
 
-    public enum Kind { ISLET, POOL, REMNANT, SHARD_ISLET, ARRIVAL, DUST, STARFIELD, WHEEL, STACKS, CAMP, NIGHT, TARN, GRAVEYARD, WEEPING, BARROW, LOAM, RAIN, THUNDER, ICE, MEADOW, SCAR, SHRINE, HOSPICE, DOUBT, DOUBT_CAMP, DOUBT_WOOD, SCORCHED, CINDER, VENT, BLADES, SOUL, SLAG, MARBLE, STATUES, GROVE, GARDEN, HEDGES, FOUNTAIN, GLASSHOUSE, MONSTER, FALLEN, ROOST, TOWER, SERPENT, MIRE, ROOTFALL, MOONROCK, GRANARIES, STEPWELL, DREAMING, IVORY, OBSERVATORY, MILLS, MOUNT, TERRACE, PALACE }
+    public enum Kind { ISLET, POOL, REMNANT, SHARD_ISLET, ARRIVAL, DUST, STARFIELD, WHEEL, STACKS, CAMP, NIGHT, TARN, GRAVEYARD, WEEPING, BARROW, LOAM, RAIN, THUNDER, ICE, MEADOW, SCAR, SHRINE, HOSPICE, DOUBT, DOUBT_CAMP, DOUBT_WOOD, SCORCHED, CINDER, VENT, BLADES, SOUL, SLAG, MARBLE, STATUES, GROVE, GARDEN, HEDGES, FOUNTAIN, GLASSHOUSE, MONSTER, FALLEN, ROOST, TOWER, SERPENT, MIRE, ROOTFALL, MOONROCK, GRANARIES, STEPWELL, DREAMING, IVORY, OBSERVATORY, MILLS, MOUNT, TERRACE, TRIAL, PALACE }
 
     /** An island: its middle (at ground level), its rough radius, how thick it is under the middle, and a hash for its details. */
     public record Island(int slab, double x, double y, double z, double r, double thick, Kind kind, boolean scorched, long hash) {}
@@ -82,8 +82,16 @@ public final class AbyssMap {
         }
     }
 
-    /** A broken wheel: two interlocked rings round one hub. */
-    public record Wheel(int slab, double x, double y, double z, Arc a, Arc b, double[] axle, long hash) {}
+    /**
+     * A broken wheel: two interlocked rings round one hub. A nest is a wheel chosen for the Greater Ophan: ring A is laid
+     * within 15 degrees of flat with a band 4 wide on top, and the hub is on it at the axle's far end (angle pi).
+     */
+    public record Wheel(int slab, double x, double y, double z, Arc a, Arc b, double[] axle, long hash, boolean nest) {}
+
+    /** The share of wheels 60 or more across that are made nests (about 1 in 4, after AL's findability rule of 25 December). It is data. */
+    public static final double NEST_SHARE = 0.25;
+    /** How wide the fighting ring's band is on a nest. */
+    public static final double NEST_BAND = 4;
 
     /** A length of the Tree: a tapering round beam between two points, by depth rather than y so it runs through the veils. */
     public record Wood(double x0, double d0, double z0, double r0, double x1, double d1, double z1, double r1, int tier) {}
@@ -320,7 +328,7 @@ public final class AbyssMap {
             kind = pick < 0.14 ? Kind.RAIN : pick < 0.168 ? Kind.THUNDER : pick < 0.25 ? Kind.ICE : pick < 0.285 ? Kind.MEADOW : pick < 0.345 ? Kind.SCAR : pick < 0.35 ? Kind.SHRINE
                     : pick < 0.357 ? Kind.HOSPICE : pick < 0.362 ? Kind.CAMP : Kind.LOAM;
         } else if (slab == GEVURAH) {
-            kind = pick < 0.16 ? Kind.CINDER : pick < 0.2 ? Kind.VENT : pick < 0.3 ? Kind.BLADES : pick < 0.367 ? Kind.SOUL : pick < 0.407 ? Kind.SLAG : pick < 0.4095 ? Kind.CAMP : Kind.SCORCHED;
+            kind = pick < 0.16 ? Kind.CINDER : pick < 0.2 ? Kind.VENT : pick < 0.3 ? Kind.BLADES : pick < 0.367 ? Kind.SOUL : pick < 0.407 ? Kind.SLAG : pick < 0.4095 ? Kind.CAMP : pick < 0.4135 ? Kind.TRIAL : Kind.SCORCHED;
         } else if (slab == TIFERET) {
             kind = pick < 0.13 ? Kind.STATUES : pick < 0.21 ? Kind.GROVE : pick < 0.2125 ? Kind.CAMP : Kind.MARBLE;
         } else if (slab == NETZACH) {
@@ -455,6 +463,7 @@ public final class AbyssMap {
             case REMNANT -> 9;
             case POOL -> 7;
             case CAMP -> 9;
+            case TRIAL -> 11;
             case STACKS -> 24;
             case GRAVEYARD -> 25;
             case BARROW -> 17;
@@ -625,7 +634,7 @@ public final class AbyssMap {
     public List<Wheel> wheels(int slab, double x0, double z0, double x1, double z1, List<Island> near) {
         List<Wheel> out = new ArrayList<>();
         if (slab != CHOKMAH) return out;
-        for (Island i : near) if (i.kind == Kind.WHEEL) out.add(wheel(slab, i.x, i.y + 6, i.z, i.hash + 5));
+        for (Island i : near) if (i.kind == Kind.WHEEL) out.add(wheel(slab, i.x, i.y + 6, i.z, i.hash + 5, false));
         int rows = Slabs.floorDepth(slab) / WHEEL_CELL;
         for (long ix = (long) Math.floor((x0 - 45) / WHEEL_CELL); ix <= (long) Math.floor((x1 + 45) / WHEEL_CELL); ix++)
             for (long iz = (long) Math.floor((z0 - 45) / WHEEL_CELL); iz <= (long) Math.floor((z1 + 45) / WHEEL_CELL); iz++)
@@ -633,22 +642,53 @@ public final class AbyssMap {
                     long h = mix(seed, ix, row + 0x5768656CL, iz);
                     double x = (ix + range(h, 0, 0.15, 0.85)) * WHEEL_CELL, y = Slabs.LAND_MAX_Y - (row + range(h, 1, 0.15, 0.85)) * WHEEL_CELL, z = (iz + range(h, 2, 0.15, 0.85)) * WHEEL_CELL;
                     if (nearestStar(slab, x, y, z, 70) != null) continue;
-                    out.add(wheel(slab, x, y, z, h));
+                    out.add(wheel(slab, x, y, z, h, true));
                 }
         return out;
     }
 
-    private static Wheel wheel(int slab, double x, double y, double z, long h) {
+    /** For tests: the wheel a hash makes, out in the open. */
+    public static Wheel testWheel(long h) {
+        return wheel(CHOKMAH, 0, 0, 0, h, true);
+    }
+
+    private static Wheel wheel(int slab, double x, double y, double z, long h, boolean mayNest) {
         double r = range(h, 10, 15, 38);
+        // Nests are chosen, not waited for: about one wheel in eight of those 60 or more across.
+        boolean nest = mayNest && r >= 30 && unit(h, 20) < NEST_SHARE;
         double[] axle = direction(h, 11);
-        axle[1] *= 0.35;
+        if (nest) {
+            // Kept nearly level: its rise is set outright, since scaling it down and normalising again can leave it steep.
+            double flat = Math.hypot(axle[0], axle[2]), a = flat < 1e-6 ? unit(h, 22) * Math.PI * 2 : Math.atan2(axle[2], axle[0]);
+            axle = new double[] {Math.cos(a), range(h, 23, -0.1, 0.1), Math.sin(a)};
+        } else axle[1] *= 0.35;
         normalise(axle);
         double turn = unit(h, 13) * Math.PI * 2, gap = range(h, 14, 0.9, 1.6);
-        double[] n1 = across(axle, turn), n2 = across(axle, turn + gap);
+        double[] n1, n2;
+        if (nest) {
+            // Ring A lies nearly flat: straight up, less the axle's own small rise, then tipped a little about the axle.
+            double k = axle[1];
+            double[] flat = {-axle[0] * k, 1 - k * k, -axle[2] * k};
+            normalise(flat);
+            n1 = turned(flat, axle, range(h, 21, -0.14, 0.14));
+            n2 = turned(n1, axle, gap);
+        } else {
+            n1 = across(axle, turn);
+            n2 = across(axle, turn + gap);
+        }
         // Both planes hold the axle, so the rings cross at its two ends: a wheel within a wheel.
         double miss1 = range(h, 15, 0, 1.2), miss2 = range(h, 16, 0, 2.2);
         double t = range(h, 17, 2, 4);
-        return new Wheel(slab, x, y, z, ring(x, y, z, n1, axle, r, t, miss1, h + 1), ring(x, y, z, n2, axle, r * 0.86, t, miss2, h + 2), axle, h);
+        return new Wheel(slab, x, y, z, ring(x, y, z, n1, axle, r, t, miss1, h + 1), ring(x, y, z, n2, axle, r * 0.86, t, miss2, h + 2), axle, h, nest);
+    }
+
+    /** A unit vector at right angles to an axis, turned about it by an angle. */
+    private static double[] turned(double[] v, double[] axis, double angle) {
+        double[] w = cross(axis, v);
+        double c = Math.cos(angle), s = Math.sin(angle);
+        double[] out = {v[0] * c + w[0] * s, v[1] * c + w[1] * s, v[2] * c + w[2] * s};
+        normalise(out);
+        return out;
     }
 
     private static Arc ring(double x, double y, double z, double[] n, double[] axle, double r, double t, double miss, long h) {
