@@ -58,6 +58,7 @@ final class GreaterOphanGameTests {
         add(event, env, "keeps_you_on_the_band", 400, GreaterOphanGameTests::onTheBand);
         add(event, env, "three_eyes_below_half", 1200, GreaterOphanGameTests::formTwo);
         add(event, env, "dies_and_nests_again", 400, GreaterOphanGameTests::dies);
+        add(event, env, "alarmed_it_comes_along_the_band", 300, GreaterOphanGameTests::alarmed);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, int maxTicks, Consumer<GameTestHelper> body) {
@@ -408,6 +409,24 @@ final class GreaterOphanGameTests {
             check(helper, back.size() == 1, "it should nest again, found " + back.size());
             for (BlockPos p : eyes) check(helper, y.open(p), "the wheel's eyes should open with it");
             check(helper, y.level.getBlockState(o.lid()).is(AbyssBlocks.WHEEL_EYE.get()), "the lid should close again");
+        });
+    }
+
+    /** One eye shut and you away along the band: it leaves the hub and comes after you, to within 8; it stays at the hub while you're near it. */
+    static void alarmed(GameTestHelper helper) {
+        Nest.at(helper, 6, y -> {
+            GreaterOphan o = y.ophan(List.of());
+            ServerPlayer p = y.player(y.hub());
+            y.after(5, false, () -> {
+                o.hold(true);
+                o.hurtWard(y.level, o.wards().get(0).pos, y.hub().add(0, 1.6, 0), GreaterOphan.EYE_HEALTH);
+                Vec3 out = Vec3.atBottomCenterOf(o.wards().get(1).pos).subtract(y.hub()).multiply(1, 0, 1).normalize().scale(20);
+                p.setPos(y.hub().add(out));
+            });
+            y.after(90, true, () -> {
+                double off = Math.hypot(o.getX() - y.hub().x, o.getZ() - y.hub().z);
+                check(helper, o.mood() == GreaterOphan.Mood.ALARMED && off > 6, "alarmed, it should come along the band: " + o.mood() + ", " + off + " from the hub");
+            });
         });
     }
 }
