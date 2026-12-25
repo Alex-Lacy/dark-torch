@@ -68,8 +68,6 @@ public final class RelicLoot {
      * Which relics chests give. Briah and Atziluth have none yet: the Soot Jar, the Kept Heart and the Lamp are built and have
      * no home, and are left out until their places are ruled (section 33.1). Their rolls give nothing until then.
      */
-    // Relics with a place of their own (the Golden Links, the Belt of Truth, the Weather Eye, the Fletcher's Pattern, the
-    // Devourer and the Mile-a-Minute Seed) are found only there, so they are not in any chest pool.
     public static final List<Relic> RELICS = List.of(
             new Relic(Relics.EMPEDOCLES_SANDAL, Grade.ASSIAH, Floor.CHOKMAH, false),
             // Keter has no relic chests, so the badge's chest pool starts on Chokmah (relics/build-entries/01-keter.md).
@@ -91,9 +89,11 @@ public final class RelicLoot {
             new Relic(Relics.MOTHERS_TEAR, Grade.YETZIRAH, Floor.BINAH, true),
             new Relic(Relics.THE_LOT, Grade.ASSIAH, Floor.DAAT, false),
             new Relic(Relics.OUROBOROS, Grade.BRIAH, Floor.DAAT, true),
+            new Relic(Relics.BELT_OF_TRUTH, Grade.YETZIRAH, Floor.DAAT, true),
             new Relic(Relics.RING_OF_JUPITER, Grade.ASSIAH, Floor.CHESED, false),
             new Relic(Relics.LITTLE_ARK, Grade.YETZIRAH, Floor.CHESED, true),
             new Relic(Relics.CARPS_TAIL, Grade.YETZIRAH, Floor.CHESED, true),
+            new Relic(Relics.DEVOURER, Grade.BRIAH, Floor.CHESED, true),
             new Relic(Relics.WIDOWS_CRUSE, Grade.ASSIAH, Floor.CHESED, false),
             new Relic(Relics.SHOES_OF_PEACE, Grade.YETZIRAH, Floor.CHESED, true),
             new Relic(Relics.OMER, Grade.ASSIAH, Floor.CHESED, false),
@@ -104,6 +104,8 @@ public final class RelicLoot {
             new Relic(Relics.CANARY, Grade.ASSIAH, Floor.GEVURAH, false),
             new Relic(Relics.ALUKAH, Grade.YETZIRAH, Floor.GEVURAH, true),
             new Relic(Relics.BRASS_CHOIR, Grade.BRIAH, Floor.GEVURAH, true),
+            new Relic(Relics.FLETCHERS_PATTERN, Grade.YETZIRAH, Floor.GEVURAH, true),
+            new Relic(Relics.WEATHER_EYE, Grade.YETZIRAH, Floor.GEVURAH, true),
             new Relic(Relics.GOLD_LACQUER, Grade.ASSIAH, Floor.TIFERET, false),
             new Relic(Relics.VOTIVE_CANDLE, Grade.ASSIAH, Floor.TIFERET, false),
             // Yesod's: their own places (the skeleton, the dry pit, the crate from Hod, the full-Moon island) aren't built yet.
@@ -145,6 +147,7 @@ public final class RelicLoot {
             // The lower floors' rings, on their own floors now those are built (section 28).
             new Relic(Relics.RING_OF_THE_SUN, Grade.ASSIAH, Floor.TIFERET, false),
             new Relic(Relics.RING_OF_VENUS, Grade.ASSIAH, Floor.NETZACH, false),
+            new Relic(Relics.MILE_A_MINUTE_SEED, Grade.YETZIRAH, Floor.NETZACH, true),
             new Relic(Relics.RING_OF_MERCURY, Grade.ASSIAH, Floor.HOD, false),
             new Relic(Relics.RING_OF_THE_MOON, Grade.ASSIAH, Floor.YESOD, false));
 
