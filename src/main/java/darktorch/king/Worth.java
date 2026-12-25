@@ -60,18 +60,18 @@ public final class Worth {
 
     private static java.util.Map<Item, Item> packed() {
         if (PACKED.isEmpty()) {
-            Object[][] pairs = {
+            Item[][] pairs = {
                     {net.minecraft.world.item.Items.DIAMOND_BLOCK, net.minecraft.world.item.Items.DIAMOND},
                     {net.minecraft.world.item.Items.EMERALD_BLOCK, net.minecraft.world.item.Items.EMERALD},
                     {net.minecraft.world.item.Items.GOLD_BLOCK, net.minecraft.world.item.Items.GOLD_INGOT},
                     {net.minecraft.world.item.Items.IRON_BLOCK, net.minecraft.world.item.Items.IRON_INGOT},
-                    {net.minecraft.world.item.Items.COPPER_BLOCK, net.minecraft.world.item.Items.COPPER_INGOT},
+                    {net.minecraft.world.item.Items.COPPER_BLOCK.weathering().unaffected(), net.minecraft.world.item.Items.COPPER_INGOT},
                     {net.minecraft.world.item.Items.LAPIS_BLOCK, net.minecraft.world.item.Items.LAPIS_LAZULI},
                     {net.minecraft.world.item.Items.RAW_IRON_BLOCK, net.minecraft.world.item.Items.RAW_IRON},
                     {net.minecraft.world.item.Items.RAW_GOLD_BLOCK, net.minecraft.world.item.Items.RAW_GOLD},
                     {net.minecraft.world.item.Items.RAW_COPPER_BLOCK, net.minecraft.world.item.Items.RAW_COPPER},
                     {net.minecraft.world.item.Items.NETHERITE_BLOCK, net.minecraft.world.item.Items.NETHERITE_INGOT}};
-            for (Object[] pair : pairs) PACKED.put((Item) pair[0], (Item) pair[1]);
+            for (Item[] pair : pairs) PACKED.put(pair[0], pair[1]);
         }
         return PACKED;
     }
