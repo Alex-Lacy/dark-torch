@@ -21,7 +21,7 @@ public final class Blows {
     /** Who the numbers are written for: a full set of netherite with Protection IV on every piece. */
     private static final float ARMOR = 20, TOUGHNESS = 12, PROTECTION = 16;
     /** Nobody, however little they wear, takes more than this many times what was written. */
-    private static final float WORST = 2.2f;
+    private static final float WORST = 1.5f;
     /** No single blow takes more than this share of a boss. */
     private static final float MOST = 1 / 6f;
 

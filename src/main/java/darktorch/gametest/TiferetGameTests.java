@@ -63,6 +63,7 @@ final class TiferetGameTests {
         add(event, grove, "king_ring_is_closed", TiferetGameTests::closed);
         add(event, grove, "king_yields", 800, TiferetGameTests::yields);
         add(event, grove, "king_leaves_with_the_branch", 800, TiferetGameTests::withers);
+        add(event, grove, "king_comes_straight_back", TiferetGameTests::again);
         // And their hall is forty blocks across, so one of those at a time.
         lone(event, "disputers_verdict", TiferetGameTests::verdict);
         lone(event, "disputers_pan_holds_it", TiferetGameTests::weighs);
@@ -388,6 +389,22 @@ final class TiferetGameTests {
             check(helper, helper.getTick() > 8 && !Grove.challenger(p), "the duel's still on");
             check(helper, k.isRemoved(), "he hasn't gone back into the tree: " + k.act() + " " + k.position());
             p.discard();
+        });
+    }
+
+    /** Whoever wants another go gets it at once, while he's still on his way back. */
+    private static void again(GameTestHelper helper) {
+        ServerPlayer p = hall(helper);
+        WoodKing k = duel(helper, p);
+        helper.runAfterDelay(5, () -> p.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY));
+        helper.runAfterDelay(9, () -> {
+            check(helper, !Grove.challenger(p) && !k.isRemoved(), "he should be on his way");
+            Vec3 tree = helper.absoluteVec(new Vec3(1.5, 1, -3.5)), out = helper.absoluteVec(new Vec3(1.5, 1, -2.5)).subtract(tree);
+            check(helper, Grove.pluck(helper.getLevel(), p, new Grove.Place(tree, out, helper.absolutePos(BlockPos.ZERO).asLong())), "the branch should break again");
+            check(helper, k.isRemoved() && Grove.challenger(p), "there should be one of him, and a new duel");
+            helper.getLevel().getEntitiesOfClass(WoodKing.class, AABB.ofSize(tree, 6, 6, 6)).forEach(x -> x.discard());
+            p.discard();
+            helper.succeed();
         });
     }
 

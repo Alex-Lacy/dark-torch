@@ -388,8 +388,8 @@ public class WoodKing extends Monster {
 
     /** Straight, a long way, and committed to it before it goes. Step aside. */
     private void lunge(ServerLevel level, ServerPlayer p) {
-        // The line's drawn a third of a second before he goes: long enough for somebody walking sideways to be off it.
-        if (since < LUNGE_LANDS - 6) {
+        // The line's drawn four tenths of a second before he goes: long enough for somebody walking sideways to be off it.
+        if (since < LUNGE_LANDS - 8) {
             look(p, 25);
             way = Vec3.directionFromRotation(0, getYRot());
         }
@@ -582,6 +582,11 @@ public class WoodKing extends Monster {
     /** Lost, or tired of waiting: the spear's planted already, and he walks into the tree and is gone. */
     public void goes() {
         goes = true;
+    }
+
+    /** Beaten, and the crown's changing hands. */
+    public boolean settling() {
+        return act() == Act.YIELD || act() == Act.LIKENESS;
     }
 
     private void toTree(ServerLevel level) {

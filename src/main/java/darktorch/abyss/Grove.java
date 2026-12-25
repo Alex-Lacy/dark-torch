@@ -183,7 +183,17 @@ public final class Grove {
 
     /** Breaks a branch, and he comes out. */
     public static boolean pluck(ServerLevel level, ServerPlayer p, Place place) {
-        for (Duel d : duels(level)) if (d.place.key() == place.key() || d.who.equals(p.getUUID())) return false;
+        for (Duel d : List.copyOf(duels(level))) {
+            if (d.place.key() != place.key() && !d.who.equals(p.getUUID())) continue;
+            // One who has won and is on his way back to the tree turns round for the next.
+            if (d.over && !d.king.settling()) {
+                duels(level).remove(d);
+                d.king.discard();
+                continue;
+            }
+            if (d.over || !d.who.equals(p.getUUID())) say(p, "wait");
+            return false;
+        }
         if (!AbyssRules.canHurt(p) && !(p.gameMode.getGameModeForPlayer().isSurvival())) return false;
         ItemStack branch = new ItemStack(AbyssBlocks.PLUCKED_BRANCH.get());
         if (BRANCH_IN_HAND) {
@@ -209,13 +219,19 @@ public final class Grove {
         level.addFreshEntity(k);
         duels(level).add(new Duel(place, p.getUUID(), k));
         sound(level, place.at(0, 0).add(0, 3, 0), Voices.KING_BRANCH.get(), 1.5f, 0.9f);
+        say(p, "challenge");
         return true;
     }
 
     /** Somebody has tried the spear. It's the branch they want. */
     public static void touched(ServerPlayer p) {
         Place place = at(p.level(), p.position(), 26);
-        if (place == null || challenger(p) || !stir(p.level(), p, place, 30)) return;
+        if (place == null) return;
+        if (challenger(p)) {
+            say(p, "spear_his");
+            return;
+        }
+        if (!stir(p.level(), p, place, 30)) return;
         say(p, "spear_fast");
     }
 

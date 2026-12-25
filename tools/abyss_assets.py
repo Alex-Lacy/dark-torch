@@ -879,7 +879,8 @@ names |= {'entity.darktorch.disputer_elder': 'The Elder', 'entity.darktorch.disp
           'entity.darktorch.rebuke_bolt': 'Rebuke', 'message.darktorch.tiferet.disputers.enough': '"Enough."', 'message.darktorch.tiferet.disputers.agreed': '"Agreed."', 'message.darktorch.tiferet.disputers.speaking_elder': '"I was speaking."',
           'message.darktorch.tiferet.disputers.speaking_younger': '"I was speaking."', 'message.darktorch.tiferet.disputers.uneven': '"You favour my brother. The scales object."', 'message.darktorch.tiferet.disputers.you_see': '"You see?"'}
 names |= {'item.darktorch.plucked_branch': 'Broken Branch', 'entity.darktorch.wood_king': 'King of the Wood', 'entity.darktorch.wood_king.of': 'King of the Wood, %s', 'entity.darktorch.grove_spear': 'Spear', 'effect.darktorch.winded': 'Winded',
-          'message.darktorch.tiferet.spear_fast': 'The spear is not yours to take. Somewhere near, a low branch stirs.', 'message.darktorch.tiferet.hands_full': 'You need a free hand to break the branch.', 'message.darktorch.tiferet.gave_up': 'The branch withers.', 'message.darktorch.tiferet.king': '%s is King of the Wood.',
+          'message.darktorch.tiferet.spear_fast': 'The spear is not yours to take. Somewhere near, a low branch stirs.', 'message.darktorch.tiferet.challenge': 'The branch is your challenge. Hold on to it until this is settled.', 'message.darktorch.tiferet.spear_his': 'His spear. He keeps it for those who will not stand and fight.',
+          'message.darktorch.tiferet.wait': 'The branch will not break until the last fight is settled.', 'message.darktorch.tiferet.hands_full': 'You need a free hand to break the branch.', 'message.darktorch.tiferet.gave_up': 'The branch withers.', 'message.darktorch.tiferet.king': '%s is King of the Wood.',
           'message.darktorch.tiferet.likeness': '%s, King of the Wood'}
 cube('heart_gold', glow='heart_gold', tool=axe)
 cube('dead_heart_gold', tool=axe)
