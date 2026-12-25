@@ -22,6 +22,7 @@ import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
@@ -132,7 +133,22 @@ public final class GevurahBeasts {
     }
 
     /** What the Abyss's harmless animals share: they're not bred or fed, and none is kept once you've gone. */
-    abstract static class Beast extends Animal {
+    public abstract static class Beast extends Animal {
+        private static final byte MOVE = 60;
+        /** The tick its one sudden move began, on whichever side is asked: the ram's butt, or the salamander's start. */
+        public int moved = -1000;
+
+        void startMove() {
+            moved = tickCount;
+            level().broadcastEntityEvent(this, MOVE);
+        }
+
+        @Override
+        public void handleEntityEvent(byte id) {
+            if (id == MOVE) moved = tickCount;
+            else super.handleEntityEvent(id);
+        }
+
         Beast(EntityType<? extends Animal> type, Level level) {
             super(type, level);
         }
@@ -162,7 +178,7 @@ public final class GevurahBeasts {
         @Override
         protected void registerGoals() {
             goalSelector.addGoal(0, new FloatGoal(this));
-            goalSelector.addGoal(1, new MeleeAttackGoal(this, 2.1, true));
+            goalSelector.addGoal(1, new Butt(this));
             goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 1));
             goalSelector.addGoal(6, new LookAtPlayerGoal(this, net.minecraft.world.entity.player.Player.class, 7));
             goalSelector.addGoal(7, new RandomLookAroundGoal(this));
@@ -178,9 +194,13 @@ public final class GevurahBeasts {
         public boolean doHurtTarget(ServerLevel level, Entity target) {
             boolean hit = super.doHurtTarget(level, target);
             if (hit) level.playSound(null, blockPosition(), SoundEvents.GOAT_RAM_IMPACT, getSoundSource(), 1.2f, 0.8f);
+            calm();
+            return hit;
+        }
+
+        private void calm() {
             setTarget(null);
             setLastHurtByMob(null);
-            return hit;
         }
 
         @Override
@@ -201,6 +221,51 @@ public final class GevurahBeasts {
         @Override
         public float getVoicePitch() {
             return super.getVoicePitch() * 0.75f;
+        }
+    }
+
+    /** It gets close, puts its head down, and is through you a moment later. Step aside in that moment and it misses, which will do for it too. */
+    private static final class Butt extends MeleeAttackGoal {
+        private static final int LANDS = 9;
+        private int due = -1;
+
+        Butt(AshRam ram) {
+            super(ram, 2.1, true);
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return due >= 0 || super.canContinueToUse();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void start() {
+            super.start();
+            due = -1;
+        }
+
+        @Override
+        protected void checkAndPerformAttack(LivingEntity target) {
+            AshRam ram = (AshRam) mob;
+            if (due < 0) {
+                if (!ram.isWithinMeleeAttackRange(target) || !ram.getSensing().hasLineOfSight(target)) return;
+                due = LANDS;
+                ram.startMove();
+            }
+            ram.getNavigation().stop();
+            if (due == 3) {
+                Vec3 to = target.position().subtract(ram.position()).multiply(1, 0, 1).normalize();
+                ram.setDeltaMovement(ram.getDeltaMovement().add(to.scale(0.35)));
+            }
+            if (--due >= 0) return;
+            due = -1;
+            if (ram.isWithinMeleeAttackRange(target)) ram.doHurtTarget(getServerLevel(ram), target);
+            else ram.calm();
         }
     }
 
@@ -248,7 +313,7 @@ public final class GevurahBeasts {
     }
 
     /** How long before the boiling starts a salamander knows, and how close a vent or a fumarole has to be. */
-    private static final int KNOWS = 30;
+    private static final int KNOWS = 40;
     private static final double VENT = 18, FUMAROLE = 5;
 
     /** Where something near a place is about to go off, or null. */
@@ -291,14 +356,23 @@ public final class GevurahBeasts {
             return mob.tickCount % 10 != 0 || look();
         }
 
+        /** Its head comes up first, for as long as it takes you to see it. Then it goes. */
+        private static final int STARTS = 11;
+
         @Override
         public void start() {
-            run();
+            mob.getNavigation().stop();
+            mob.startMove();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
         }
 
         @Override
         public void tick() {
-            if (mob.getNavigation().isDone()) run();
+            if (mob.tickCount - mob.moved >= STARTS && mob.getNavigation().isDone()) run();
         }
 
         private void run() {

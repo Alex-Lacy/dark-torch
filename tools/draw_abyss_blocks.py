@@ -1130,9 +1130,21 @@ def tiferet():
             for x, y, c in ((12, 0, 3), (13, 0, 1), (12, 1, 2), (13, 1, 0), (12, 2, 0)): put(door, x, y, gold[c])
         save(f'heartwood_door_{half}', door)
     # what runs in the Heart: warm gold, moving slowly
-    save('heart_gold', lay(ramp('c9851f', 'e3a633', 'f6c550', 'ffdf83', 'fff3c0'), field(623, ((3, 3, 1.0), (6, 6, 0.6), (4, 9, 0.4))), (18, 26, 28, 20, 8)))
+    # what runs in the Heart is beaten thin, sheet upon sheet, each with its own bright edge
+    def beaten(colours):
+        seeds = scatter(623, 9, 4.4)
+        im = canvas()
+        for y in range(S):
+            for x in range(S):
+                near = sorted((min(abs(x - a), S - abs(x - a)) + 0.0 * k + min(abs(y - b), S - abs(y - b)) * 1.3, k, (x - a + 8) % S - 8, (y - b + 8) % S - 8) for k, (a, b) in enumerate(seeds))
+                _, k, dx, dy = near[0]
+                edge = near[1][0] - near[0][0] < 1.1
+                t = (3 if dx + dy < -1 else 2) if not edge else (4 if dx + dy < 0 else 1)
+                put(im, x, y, colours[t])
+        return im
+    save('heart_gold', beaten(ramp('c9851f', 'e3a633', 'f6c550', 'ffdf83', 'fff3c0')))
     # the same with nobody home
-    save('dead_heart_gold', lay(ramp('0c0a09', '14110f', '1d1916', '292320', '3a322c'), field(623, ((3, 3, 1.0), (6, 6, 0.6), (4, 9, 0.4))), (20, 28, 28, 18, 6)))
+    save('dead_heart_gold', beaten(ramp('0c0a09', '1a1613', '231e1a', '2d2621', '40372f')))
 
     leaves = canvas()
     rnd = random.Random(624)
@@ -1173,17 +1185,13 @@ def tiferet():
             put(out, x, y, TILE[2 if edge else 0] if edge else ((52, 47, 42, 255) if (x + y) % 7 else (78, 70, 62, 255)))
     save('dead_street_lamp', out)
 
-    # woven cloud: over and under, white and gold
+    # The veil "of blue, and purple, and crimson, and fine linen", hanging in folds, with cherubim worked on it in gold thread
     weave = canvas()
+    folds = (0, 1, 2, 3, 3, 2, 1, 0, 1, 2, 3, 4, 3, 2, 1, 1)
+    dyes = {'b': ramp('1a2150', '232d68', '2e3b80', '3b4b98', '4f62b2'), 'p': ramp('341a48', '45235e', '572e74', '6b3b8a', '824e9f'), 'c': ramp('5e141f', '7c1c28', '9a2833', 'b53a40', 'cc5654')}
     for y in range(S):
-        for x in range(S):
-            over = (x // 4 + y // 4) % 2
-            k = (x if over else y) % 4
-            put(weave, x, y, CLOTH[(1, 3, 4, 2)[k]] if (x + y) % 9 else VEIN[2])
-    for i in range(0, 16, 4):
-        for j in range(16):
-            if (j // 4 + i // 4) % 2: put(weave, i, j, CLOTH[0])
-            else: put(weave, j, i, CLOTH[0])
+        for x in range(S): put(weave, x, y, dyes['c' if y == 14 else 'p' if y in (0, 12, 13, 15) else 'b'][folds[x]])
+    stamp(weave, 1, 2, ('......hh......', '.hg...hh...gh.', 'hggg..gg..gggh', 'hgggg.gd.ggggd', '.gggggggggggd.', '..ddggggggdd..', '....dggggd....', '.....ggdg.....', '......gd......'), {'h': VEIN[3], 'g': VEIN[2], 'd': VEIN[1]})
     save('temple_veil', weave)
 
     door = polished(ramp('6a4316', '93641f', 'b9842b', 'd6a441', 'f3cc6c'), 630)
@@ -1343,8 +1351,12 @@ def gevurah():
             if ch == '#': put(top, x + 1, y, STEEL[0 if (x + y) % 5 else 1])
     for x, y in ((8, 8), (8, 9), (7, 9), (9, 8), (9, 10), (10, 11), (6, 10), (8, 11), (5, 12)): put(top, x, y, WRATH[2 if x % 2 else 1])
     save('blood_chest_top', top)
-    spike = runs(STEEL[3:6], 519, (30, 40, 30), (2, 3), upright=True)
-    for x in range(S): put(spike, x, 0, WRATH[3]); put(spike, x, 1, WRATH[2]); put(spike, x, 2, WRATH[1]) if x % 3 else None
+    # ground to a point: bright on one side, dark on the other, and wet for the upper half
+    spike = canvas()
+    for y in range(S):
+        for x in range(S): put(spike, x, y, STEEL[5 if x == 7 else 4 if x < 7 else 2 if x > 8 else 3])
+        for x in range(S):
+            if y < 3 + (x * 5 + x // 3) % 4: put(spike, x, y, WRATH[3 if x == 7 else 2 if x < 9 else 1])
     save('blood_spike', spike)
 
 
@@ -1390,28 +1402,35 @@ def netzach():
     save('withered_soil', soil)
     # clipped once; now more thorn than leaf
     hedge, rnd = canvas(), random.Random(715)
-    for y in range(S):
-        for x in range(S):
-            if rnd.random() < 0.88: put(hedge, x, y, HEDGE[rnd.choices(range(5), (18, 30, 28, 16, 8))[0]])
-    for x, y in scatter(716, 7, 4):
-        for d in range(5): put(hedge, x + d, y - d // 2 + (d % 2), THORNY[1 + d % 2])
-        put(hedge, x + 2, y - 2, THORNY[3])
+    for x, y in scatter(715, 62, 1.5):  # leaves in threes, the upper ones lighter
+        t = rnd.choices((1, 2, 3), (34, 40, 26))[0]
+        for dx, dy, d in ((0, 0, 0), (1, 0, 0), (0, 1, -1), (-1, 1, -1), (1, -1, 1)): put(hedge, x + dx, y + dy, HEDGE[t + d])
+    canes = ((0, 11, 'eererrerrerrrcrr'), (3, 2, 'dcdcddcdzdd'), (13, 15, 'uuquuquuue'))
+    for x, y, moves in canes:
+        for k, m in enumerate(moves):
+            put(hedge, x, y, THORNY[1 if k % 3 else 2])
+            if k % 4 == 1: put(hedge, x + 1, y - 1, THORNY[3])
+            x += {'e': 1, 'r': 1, 'c': 1, 'q': -1, 'z': -1}.get(m, 0); y += {'e': -1, 'q': -1, 'u': -1, 'd': 1, 'c': 1, 'z': 1}.get(m, 0)
     save('bramble_hedge', hedge)
-    vine, rnd = canvas(), random.Random(717)
-    for x0, tone in ((3, 1), (7, 2), (10, 1), (13, 2)):
-        x = x0
+    # stems that cross and hold each other up, with what leaves they kept
+    vine = canvas()
+    for x0, swing, turn, tone in ((4, 2.2, 0, 1), (10, 2.4, 3, 2), (7, 1.4, 8, 1)):
         for y in range(S):
-            if y in (5, 11): x += rnd.choice((-1, 1))
-            if y == 15 or y == 14: x = x0
-            put(vine, x, y, THORNY[tone])
-            if (y + x0) % 5 == 0: put(vine, x + 1, y, HEDGE[4]); put(vine, x + 1, y + 1, HEDGE[3])
-            if (y + x0) % 7 == 3: put(vine, x - 1, y, HEDGE[3])
+            x = round(x0 + swing * math.sin((y + turn) * math.pi / 8))
+            put(vine, x, y, THORNY[tone]); put(vine, round(x0 + swing * math.sin((y + 1 + turn) * math.pi / 8)), y, THORNY[tone])
+            if (y + turn) % 5 == 0:
+                way = 1 if (y // 5 + x0) % 2 else -1
+                for dx, dy, t in ((1, 0, 3), (2, 0, 4), (2, 1, 3), (3, 1, 2)): put(vine, x + way * dx, y + dy, HEDGE[t])
     save('dead_vine', vine)
     briar = canvas()
-    for x, moves, tones in ((4, 'uulluuurrrDr', THORNY), (8, 'uuuruuululuL', THORNY), (11, 'uruurruuulL', THORNY), (7, 'uluLluluu', THORNY)):
-        blade(briar, x, moves, tones[1:3])
-    for x, y in scatter(718, 14, 2.6):
-        if briar.getpixel((x, y))[3]: put(briar, x + 1, y - 1, THORNY[3])
+    for x, y, moves in ((3, 15, 'uuueuueerrrrcrcdcdd'), (12, 15, 'uuquuquuqqlqlllzlz'), (7, 15, 'uueuuuuueuu'), (9, 15, 'uuquuquq')):
+        for k, m in enumerate(moves + ' '):
+            if 0 <= x < S and 0 <= y < S:
+                put(briar, x, y, THORNY[1 if k < 5 else 2])
+                if k % 3 == 2 and y and 0 < x < 15 and not briar.getpixel((x + (1 if k % 2 else -1), y - 1))[3]: put(briar, x + (1 if k % 2 else -1), y - 1, THORNY[3])
+            x += {'e': 1, 'r': 1, 'c': 1, 'q': -1, 'z': -1, 'l': -1}.get(m, 0); y += {'e': -1, 'q': -1, 'u': -1, 'd': 1, 'c': 1, 'z': 1}.get(m, 0)
+    for x, y in ((8, 8), (3, 7), (13, 9)):
+        for dx, dy, t in ((0, 0, 3), (1, 0, 4), (0, 1, 2)): put(briar, x + dx, y + dy, HEDGE[t])
     save('briar', briar)
     rose = canvas()
     for x, moves in ((8, 'uuluuruuu'), (8, 'uurruu'), (8, 'ulluu')): blade(rose, x, moves, (HEDGE[2], HEDGE[3]))
@@ -1420,10 +1439,11 @@ def netzach():
     save('dead_rose', rose)
     # the Mire: black mud with a wet skin on it, and a trunk that's all thorn
     MUD = ramp('17140f', '221d16', '2e271d', '3b3225', '4d4433')
-    mud = lay(MUD[:4], field(741, ((3, 4, 1.0), (6, 9, 0.5))), (24, 40, 28, 8))
-    # a little wet light, and only here and there
-    for x, y, n in ((3, 4, 3), (11, 12, 2)):
-        for dx in range(n): put(mud, x + dx, y, MUD[4])
+    mud = runs(MUD[:4], 741, (22, 40, 28, 10), (3, 4, 5, 7), thick=12)
+    # a wet skin that has wrinkled, and here and there the light on it
+    for x, y, n in ((2, 3, 5), (10, 6, 4), (5, 10, 6), (13, 13, 5)):
+        for d in range(n):
+            put(mud, x + d, y + (1 if 0 < d < n - 1 else 0), MUD[0]); put(mud, x + d, y - 1 + (1 if 0 < d < n - 1 else 0), MUD[4 if 1 <= d <= 2 else 3])
     save('mire_mud', mud)
     WOODY = ramp('1b1712', '29231a', '3a3224', '4c4330', '665b42')
     trunk = grain(WOODY, 743, (0, 1, 2, 3, 1, 0, 2, 2, 3, 1, 0, 1, 3, 2, 1, 2))
@@ -1438,10 +1458,25 @@ def netzach():
             elif int(d) in (2, 5): put(top, x, y, WOODY[0 if (x * 3 + y) % 5 else 1])
     save('thornwood_top', top)
     COPPERY = ramp('1c3a33', '2c574b', '3f7a68', '5aa189', '86c9ac')
-    skin = lay(COPPERY[:4], field(746, ((4, 4, 1.0), (8, 8, 0.4))), (26, 38, 28, 8))
-    for x, y in scatter(747, 9, 3.4): put(skin, x, y, COPPERY[4]); put(skin, x, y + 1, COPPERY[0])
-    save('hydras_head', skin)
-    save('hydras_head_mouth', lay(ramp('2a0d10', '45161a', '662327', '8a3b38'), field(748, ((4, 6, 1.0),)), (30, 36, 24, 10)))
+    def scales(colours, wide, high, seed):
+        """Overlapping plates, each lit along its upper edge."""
+        rnd, im = random.Random(seed), canvas()
+        lift = {}
+        for y in range(S):
+            for x in range(S):
+                k = y // high
+                a = (x + k % 2 * (wide // 2)) % S
+                i, across, down = a // wide, a % wide - (wide - 1) / 2, y % high
+                low = high - 1 - abs(across) * 0.9  # the plate hangs to a point
+                if down > low: i, k, down = ('under', i), k, 0
+                tone = lift.setdefault((k, i), rnd.choice((0, 0, 1)))
+                put(im, x, y, colours[max(0, min(4, (3 if down < 1 else 2 if down < high - 2 else 1) + tone - (abs(across) > wide / 2 - 1) - (2 if isinstance(i, tuple) else 0)))])
+        return im
+    save('hydras_head', scales(COPPERY, 4, 4, 746))
+    throat = canvas()
+    for y in range(S):
+        for x in range(S): put(throat, x, y, ramp('2a0d10', '45161a', '662327', '8a3b38')[(3, 2, 2, 1, 0)[(y + abs(x - 8) // 3) % 5]])
+    save('hydras_head_mouth', throat)
     # stone more than wood: grey, split, long dead
     bark = grain(LAUREL, 720, (1, 2, 3, 2, 0, 2, 3, 3, 1, 2, 3, 1, 0, 2, 3, 2))
     check(bark, LAUREL, 4, 2, 6, LAUREL[4]); check(bark, LAUREL, 12, 9, 5, LAUREL[4])
@@ -1455,7 +1490,14 @@ def netzach():
     for x, y in ((3, 3), (4, 3), (5, 4), (4, 4), (10, 11), (11, 11), (11, 12), (10, 12)): put(board, x, y, LAURELIN[0])  # knots, and the grain that runs round them
     for x, y in ((2, 2), (3, 2), (4, 2), (5, 2), (6, 3), (6, 4), (2, 5), (3, 5), (4, 5), (5, 5), (9, 10), (10, 10), (11, 10), (12, 11), (12, 12), (9, 13), (10, 13), (11, 13)): put(board, x, y, LAURELIN[1])
     save('laurelwood_planks', board)
-    skin = lay(POMSKIN, field(724, ((4, 4, 1.0), (8, 8, 0.5))), (14, 26, 32, 20, 8))
+    # round and tight: lit from the upper left, darker underneath, and freckled
+    skin = canvas()
+    for y in range(S):
+        for x in range(S):
+            d = math.hypot(x - 3.5, y - 3.5)
+            put(skin, x, y, POMSKIN[4 if d < 1 else 3 if d < 2.4 else 2 if d < 4.2 else 1])
+    for x, y in ((6, 3), (3, 6), (6, 6), (12, 10), (9, 13)): put(skin, x, y, POMSKIN[0])
+    for x in range(10, 13): put(skin, x, 10, POMSKIN[3 if x != 11 else 1]); put(skin, x, 11, POMSKIN[1])
     for y in range(3): put(skin, 14, y, THORNY[1])
     save('pomegranate_skin', skin)
 
@@ -1553,12 +1595,11 @@ def yesod():
     for x, y in scatter(821, 4, 5): put(dark, x, y, (122, 118, 190, 255))
     save('shadowstone', dark)
     top = dark.copy()
-    rnd = random.Random(822)
-    drift = field(823, ((4, 4, 1.0), (8, 8, 0.7)))
-    for y in range(S):
-        for x in range(S):
-            if drift[y][x] + rnd.random() * 0.7 > 1.32: put(top, x, y, MOONF[rnd.randrange(3)])
-            elif drift[y][x] + rnd.random() * 0.7 > 1.18: put(top, x, y, SILT[1])
+    # moondust lies thick on it, and only a few thin streaks of the dark show through where the wind has been
+    top = runs(MOONF[:3], 822, (34, 46, 20), (4, 5, 6, 7), thick=6)
+    for x, y, n in ((2, 2, 5), (10, 5, 4), (5, 9, 6), (13, 12, 5), (1, 13, 3)):
+        for d in range(n): put(top, x + d, y, DARKS[1] if 0 < d < n - 1 else SILT[1])
+        for d in range(1, n - 2): put(top, x + d + 1, y + 1, SILT[1])
     save('shadowstone_top', top)
     for name, n, seed in (('shadowstone_gone', 3, 824), ('shadowstone_coming', 16, 825)):
         ghost = canvas()
@@ -1573,8 +1614,10 @@ def yesod():
     wheat = canvas()
     for x, moves in ((2, 'uuuuuuuuruu'), (5, 'uuuuuluuuuuu'), (8, 'uuuuuuuuuuu'), (11, 'uuuuuruuuuu'), (14, 'uuuuuuuluu')):
         blade(wheat, x, moves, WHEATM[0:2])
-    for x, y in ((3, 4), (4, 3), (8, 4), (12, 4), (13, 5)):
-        for d in range(4): put(wheat, x, y + d, WHEATM[3 if d % 2 else 2]); put(wheat, x - 1, y + d, WHEATM[2 if d % 2 else 1])
+    for x, y in ((3, 3), (5, 5), (8, 2), (12, 4), (14, 6)):  # full ears, the grains in pairs, a beard on each
+        for d in range(5):
+            put(wheat, x, y + d, WHEATM[2]); put(wheat, x + (1 if d % 2 else -1), y + d, WHEATM[3 if d < 3 else 1])
+        put(wheat, x, y - 1, WHEATM[3]); put(wheat, x + 1, y - 2, WHEATM[1])
     save('moon_wheat', wheat)
     for phase in range(8):
         dial = slab.copy()
@@ -1587,12 +1630,24 @@ def yesod():
                 if dial.getpixel((x, y)) == MOONW[4]: put(dial, x, y, MOONW[1])
         save(f'moon_dial_{phase}', dial)
     shell = runs(VIOLF[1:5], 840, (16, 36, 34, 14), (3, 4, 5, 6), thick=8)
-    for x, y in ((3, 7), (11, 7)):
-        put(shell, x, y, DARKS[0]); put(shell, x + 1, y, DARKS[0]); put(shell, x, y - 1, CRABS[3])
-    for x in range(1, 15): put(shell, x, 14, CRABS[1 + (x % 3 == 0)]); put(shell, x, 15, CRABS[0])
+    # it passes for a stone, but for one long turn of a shell, two eyes in the dark of it, and the claws folded under
+    for k in range(44):
+        a = k * 0.21
+        r = 1.2 + k * 0.125
+        put(shell, round(7.5 + math.cos(a) * r), round(5.5 + math.sin(a) * r * 0.8), VIOLF[0]); nudge(shell, VIOLF, round(7.5 + math.cos(a) * r), round(6.5 + math.sin(a) * r * 0.8), 1)
+    for x in range(2, 14): put(shell, x, 12, DARKS[0]); put(shell, x, 13, DARKS[1])
+    for x in (5, 10): put(shell, x, 12, CRABS[3]); put(shell, x, 13, CRABS[1])
+    for x in range(1, 15): put(shell, x, 14, CRABS[(2, 3, 2, 1)[x % 4]]); put(shell, x, 15, CRABS[0])
     save('hermit_crab_shell', shell)
-    cloth = runs(ramp('8f8bb4', 'a5a2c6', 'b9b7d6', 'cccbe4'), 841, (20, 34, 32, 14), (2, 3, 4), thick=6)
-    for x in range(S): put(cloth, x, 11, HORN[2]); put(cloth, x, 12, HORN[3])
+    # a quilt, stitched in lozenges with a star at each crossing, on a horn frame
+    QUILT = ramp('7f7ba8', '9a97c0', 'aeabd0', 'c3c1e0', 'e4e3f6')
+    cloth = canvas()
+    for y in range(S):
+        for x in range(S):
+            a, b = (x + y) % 8, (x - y) % 8
+            put(cloth, x, y, QUILT[0 if a == 0 or b == 0 else 3 if a == 1 or b == 7 else 1 if a == 7 else 2])
+            if a == 0 and b == 0: put(cloth, x, y, QUILT[4])
+    for x in range(S): put(cloth, x, 8, QUILT[3]); put(cloth, x, 9, QUILT[1]); put(cloth, x, 10, HORN[3]); put(cloth, x, 11, HORN[1])
     save('dream_cot', cloth)
 
 
