@@ -58,6 +58,10 @@ final class FightGameTests {
         add(event, "unicorn_believes_you_once", BayTests::truce);
         add(event, "unicorn_takes_its_gifts_back_and_gives_them_again", BayTests::gifts);
         add(event, "unicorn_charge_takes_what_you_have", BayTests::charge);
+        add(event, "hinderer_ignores_a_glance", HindererTests::glance);
+        add(event, "hinderer_fooled_three_times_gives_up", HindererTests::fooled);
+        add(event, "hinderer_learns_once", HindererTests::trusts);
+        add(event, "hinderer_stays_while_stood_on", HindererTests::stood);
         add(event, "smith_blade_takes_three_cracks_well_apart", SmithTests::cracks);
         add(event, "smith_bar_can_be_spoiled_once", SmithTests::spoils);
         add(event, "smith_loses_no_more_than_his_share", SmithTests::share);

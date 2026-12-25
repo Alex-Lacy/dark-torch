@@ -34,6 +34,7 @@ public final class FightMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<WeepingMother>> WEEPING_MOTHER = boss("weeping_mother", WeepingMother::new, 1, 1);
     public static final DeferredHolder<EntityType<?>, EntityType<Keeper>> HORN_GATE = boss("horn_gate", Keeper::new, 2.4f, 4.4f);
     public static final DeferredHolder<EntityType<?>, EntityType<AtBay>> UNICORN_AT_BAY = boss("unicorn_at_bay", AtBay::new, 1.3f, 1.9f);
+    public static final DeferredHolder<EntityType<?>, EntityType<Hinderer>> HINDERER = boss("hinderer", Hinderer::new, 1.8f, 3);
     /** This is only its hinge. */
     public static final DeferredHolder<EntityType<?>, EntityType<Obelus>> OBELUS = boss("obelus", Obelus::new, 1.4f, 1.4f);
     public static final DeferredHolder<EntityType<?>, EntityType<Prop>> PROP = thing("fight_prop", Prop::new, 1, 1);
