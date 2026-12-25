@@ -99,6 +99,15 @@ public final class RelicLoot {
             new Relic(Relics.SILVER_SWARM, Grade.BRIAH, Floor.YESOD, true),
             new Relic(Relics.PECTORAL_OF_RIGHTEOUSNESS, Grade.BRIAH, Floor.YESOD, true),
             new Relic(Relics.TWENTY_PIECES_OF_SILVER, Grade.ASSIAH, Floor.YESOD, false),
+            // Their own places (the full-Moon statue, the new-Moon ring in the sky, the camp pillow) aren't built yet.
+            new Relic(Relics.MOON_MASK, Grade.BRIAH, Floor.YESOD, true),
+            new Relic(Relics.ARAPHEL, Grade.ATZILUTH, Floor.YESOD, true),
+            new Relic(Relics.BAD_DREAM, Grade.BRIAH, Floor.YESOD, true),
+            // Malkuth's: their own places (the giant's feet, the thorn, the crater, the spring) aren't built yet.
+            new Relic(Relics.BARE_FEET, Grade.BRIAH, Floor.MALKUTH, true),
+            new Relic(Relics.FIG_LEAF, Grade.YETZIRAH, Floor.MALKUTH, true),
+            new Relic(Relics.BACKBLAST, Grade.BRIAH, Floor.MALKUTH, true),
+            new Relic(Relics.FOUR_RIVERS, Grade.BRIAH, Floor.MALKUTH, true),
             // Hod's: their own places (Lost Property, the post room, the sorting office, an evidence vault) aren't built yet.
             new Relic(Relics.HELMET_OF_SALVATION, Grade.YETZIRAH, Floor.HOD, true),
             new Relic(Relics.IRON_ROAD, Grade.YETZIRAH, Floor.HOD, true),
@@ -106,6 +115,9 @@ public final class RelicLoot {
             new Relic(Relics.POISON_CYLINDER, Grade.BRIAH, Floor.HOD, true),
             new Relic(Relics.PASSING_BELL, Grade.BRIAH, Floor.HOD, true),
             new Relic(Relics.HAND_OF_GLORY, Grade.ASSIAH, Floor.HOD, false),
+            new Relic(Relics.SIDEARM, Grade.YETZIRAH, Floor.HOD, true),
+            new Relic(Relics.WINGED_SANDALS, Grade.BRIAH, Floor.HOD, true),
+            new Relic(Relics.POISONER, Grade.BRIAH, Floor.HOD, true),
             // Its own place, a raven nest in Netzach, 1 nest in 150, isn't built yet.
             new Relic(Relics.OFFENDING_EYE, Grade.ATZILUTH, Floor.NETZACH, true),
             // Its own place, a cathedral crypt in one city in two, isn't built yet.

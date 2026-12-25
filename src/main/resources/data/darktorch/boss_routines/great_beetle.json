@@ -1,0 +1,20 @@
+{
+  "health": 1500,
+  "health_each": 0.5,
+  "burst": 0.05,
+  "rift": 1,
+  "runs": 0.068,
+  "jet": 3,
+  "rake": 4,
+  "toss": 3,
+  "slab": 3,
+  "stops": 40,
+  "mend_rest": 400,
+  "roll": 4,
+  "fire": 80,
+  "run": 6,
+  "guards": 240,
+  "leash": 44,
+  "forgets": 400,
+  "experience": 500
+}

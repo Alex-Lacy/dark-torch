@@ -68,6 +68,10 @@ public final class Relics {
     /** What a Cupped Hand holds: a liquid's id. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<net.minecraft.resources.Identifier>> HANDFUL = COMPONENTS.registerComponentType("handful", b -> b.persistent(net.minecraft.resources.Identifier.CODEC).networkSynchronized(net.minecraft.resources.Identifier.STREAM_CODEC));
     /** The Lot's cast as its wearer has it now, for its tooltip (-1 for none). */
+    /** The Four Rivers: which river it's turned to (0 earth, 1 fire, 2 water, 3 air). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> RIVER = COMPONENTS.registerComponentType("river", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+    /** The Sidearm's rounds in the cylinder. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> ROUNDS = COMPONENTS.registerComponentType("rounds", b -> b.persistent(Codec.intRange(0, HodArms.ROUNDS)).networkSynchronized(ByteBufCodecs.VAR_INT));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> LOT = COMPONENTS.registerComponentType("lot_cast", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
     /** Flasks a Widow's Cruse holds, and the mark on the flasks it made (worth nothing to the Coffer). */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> FLASKS = COMPONENTS.registerComponentType("cruse_flasks", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
@@ -171,6 +175,17 @@ public final class Relics {
             p -> p.humanoidArmor(net.minecraft.world.item.equipment.ArmorMaterials.NETHERITE, net.minecraft.world.item.equipment.ArmorType.CHESTPLATE).fireResistant());
     public static final DeferredItem<RelicItem> SILVER_SWARM = relic("silver_swarm", Grade.BRIAH, true);
     public static final DeferredItem<RelicItem> PECTORAL_OF_RIGHTEOUSNESS = relic("pectoral_of_righteousness", Grade.BRIAH, true);
+    public static final DeferredItem<HodArms.Sidearm> SIDEARM = item("sidearm", HodArms.Sidearm::new, p -> p.stacksTo(1));
+    public static final DeferredItem<RelicItem> WINGED_SANDALS = relic("winged_sandals", Grade.BRIAH, true);
+    public static final DeferredItem<HodArms.Poisoner> POISONER = item("poisoner", HodArms.Poisoner::new, p -> p.stacksTo(1));
+    public static final DeferredItem<RelicItem> BARE_FEET = relic("bare_feet", Grade.BRIAH, true);
+    public static final DeferredItem<RelicItem> FIG_LEAF = item("fig_leaf", p -> new RelicItem(p, Grade.YETZIRAH, true),
+            p -> p.stacksTo(1).component(net.minecraft.core.component.DataComponents.EQUIPPABLE, net.minecraft.world.item.equipment.Equippable.builder(net.minecraft.world.entity.EquipmentSlot.LEGS).build()));
+    public static final DeferredItem<MalkuthRelics.Backblast> BACKBLAST = item("backblast", MalkuthRelics.Backblast::new, p -> p.stacksTo(1));
+    public static final DeferredItem<MalkuthRelics.FourRivers> FOUR_RIVERS = item("four_rivers", MalkuthRelics.FourRivers::new, p -> p.stacksTo(1));
+    public static final DeferredItem<RelicItem> MOON_MASK = relic("moon_mask", Grade.BRIAH, true);
+    public static final DeferredItem<RelicItem> ARAPHEL = relic("araphel", Grade.ATZILUTH, true);
+    public static final DeferredItem<RelicItem> BAD_DREAM = relic("bad_dream", Grade.BRIAH, true);
     public static final DeferredItem<YesodRelics.Silver> TWENTY_PIECES_OF_SILVER = item("twenty_pieces_of_silver", YesodRelics.Silver::new, p -> p.durability(20));
     public static final DeferredItem<RelicItem> HELMET_OF_SALVATION = relic("helmet_of_salvation", Grade.YETZIRAH, true);
     public static final DeferredItem<HodRelics.VoidSling> VOID_SLING = item("void_sling", HodRelics.VoidSling::new, p -> p.stacksTo(1));
@@ -314,6 +329,18 @@ public final class Relics {
         List<ItemStack> now = new ArrayList<>(places(player));
         now.set(place, stack);
         player.setData(WORN, List.copyOf(now));
+    }
+
+    /** Takes the first of a relic off, and returns it (or empty if it wasn't worn). */
+    public static ItemStack takeOff(Player player, Item item) {
+        List<ItemStack> now = places(player);
+        for (int i = 0; i < now.size(); i++) {
+            if (!now.get(i).is(item)) continue;
+            ItemStack off = now.get(i);
+            put(player, i, ItemStack.EMPTY);
+            return off;
+        }
+        return ItemStack.EMPTY;
     }
 
     static void clear(Player player) {

@@ -611,12 +611,12 @@ public class LeanKine extends Fight<LeanKine.Act> {
     // ---- Cows ----
 
     static @Nullable Cow cow(ServerLevel level, Vec3 at, boolean fat) {
-        Cow c = EntityTypes.COW.create(level, EntitySpawnReason.TRIGGERED);
+        Cow c = (fat ? FightMobs.FAT_KINE.get() : EntityTypes.COW).create(level, EntitySpawnReason.TRIGGERED);
         if (c == null) return null;
         c.snapTo(at.x, at.y, at.z, 0, 0);
         c.setPersistenceRequired();
         c.getPersistentData().putBoolean(fat ? FAT : THIN, true);
-        c.getAttribute(Attributes.SCALE).setBaseValue(fat ? 1.25 : 0.8);
+        if (!fat) c.getAttribute(Attributes.SCALE).setBaseValue(0.8);
         level.addFreshEntity(c);
         if (fat) c.getNavigation().moveTo(at.x, at.y + 3, at.z + 10, 1.1);
         return c;

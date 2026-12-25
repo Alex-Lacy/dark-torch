@@ -77,5 +77,5 @@ final class Looks {
                 p.apply("arc").visible = a + b < 2;
             });
 
-    static final List<Played.Look<?>> ALL = List.of(SMITH, HINDERER, OBELUS, HermitBody.BATH, MillBody.LOOK);
+    static final List<Played.Look<?>> ALL = List.of(SMITH, HINDERER, OBELUS, HermitBody.BATH, MillBody.LOOK, KineBody.LEAN, KeeperBody.LOOK, BeetleBody.LOOK);
 }
