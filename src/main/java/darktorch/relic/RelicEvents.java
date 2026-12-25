@@ -90,6 +90,9 @@ final class RelicEvents {
         bus.addListener(DropOfGall::incoming);
         bus.addListener(YesodRelics::coat);
         bus.addListener(YesodNight::maskBlows);
+        bus.addListener(MalkuthRelics::offTheGround);
+        bus.addListener(MalkuthRelics::riverHarm);
+        bus.addListener(MalkuthRelics::riverHeal);
         bus.addListener(YesodNight::maskDied);
         bus.addListener(YesodNight::staysAsleep);
         bus.addListener(YesodRelics::moonKnock);
@@ -173,11 +176,14 @@ final class RelicEvents {
         PareidoliaItem.tick(p);
         YesodRelics.moon(p);
         YesodNight.araphel(p);
+        MalkuthRelics.bareFeet(p);
         if (p.tickCount % 10 != 0) return;
         scarab(p);
         Rings.tick(p);
         PolycratesRing.tick(p);
         YesodNight.gaze(p);
+        MalkuthRelics.figLeaf(p);
+        MalkuthRelics.rivers(p);
         if (p.tickCount % 20 != 0) return;
         carried(p);
         PilgrimsBadge.tick(p);
