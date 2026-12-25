@@ -1,7 +1,9 @@
 package darktorch.fight;
 
 import darktorch.ModBlocks;
+import darktorch.abyss.AbyssLight;
 import darktorch.abyss.AbyssMap;
+import darktorch.abyss.Slabs;
 import darktorch.abyss.mob.Blows;
 import darktorch.music.MusicDirector;
 import java.util.ArrayList;
@@ -173,8 +175,11 @@ public class GreatBeetle extends Fight<GreatBeetle.Act> {
         if (burstFor > 0) return burst;
         BlockPos o = BlockPos.containing(home);
         for (BlockPos q : BlockPos.betweenClosed(o.offset(-14, 0, -14), o.offset(14, 4, 14))) if (level.getBlockState(q).is(ModBlocks.MICRO_SUN.get())) return Vec3.atCenterOf(q);
-        AbyssMap.Star s = darktorch.abyss.AbyssLight.map(level) == null ? null : darktorch.abyss.AbyssLight.map(level).nearestStar(AbyssMap.CHOKMAH, darktorch.abyss.Slabs.virtual(home).x, home.y, darktorch.abyss.Slabs.virtual(home).z, 300);
-        return s == null ? home.add(Math.cos(angle) * 40, 20, Math.sin(angle) * 40) : new Vec3(s.x(), s.y(), s.z());
+        AbyssMap map = AbyssLight.map(level);
+        // The map of stars goes by the shared coordinates.
+        Vec3 here = Slabs.virtual(home);
+        AbyssMap.Star s = map == null ? null : map.nearestStar(AbyssMap.CHOKMAH, here.x, here.y, here.z, 300);
+        return s == null ? home.add(Math.cos(angle) * 40, 20, Math.sin(angle) * 40) : home.add(new Vec3(s.x(), s.y(), s.z()).subtract(here));
     }
 
     private void looks(ServerLevel level) {
