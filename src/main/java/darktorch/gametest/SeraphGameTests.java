@@ -88,11 +88,14 @@ final class SeraphGameTests {
 
         Vec3 spot(double x, double y, double z) { return Vec3.atBottomCenterOf(middle).add(x, y, z); }
 
+        String tag() { return "seraph_test_" + middle.getY(); }
+
         /** A Seraph hanging here, choosing nothing until the test says. */
         Seraph seraph(double x, double y, double z) {
             Seraph s = Court.SERAPH.get().create(level, EntitySpawnReason.TRIGGERED);
             s.setPos(spot(x, y, z));
             s.hold(true);
+            s.addTag(tag());
             level.addFreshEntity(s);
             return s;
         }
@@ -118,7 +121,9 @@ final class SeraphGameTests {
 
         void done() {
             for (ServerPlayer p : players) level.getServer().getPlayerList().remove(p);
-            level.getEntities((Entity) null, new AABB(middle).inflate(HALF + 4, 30, HALF + 4), e -> !(e instanceof ServerPlayer)).forEach(Entity::discard);
+            // Only what this test made: the floors of other tests are near, above and below.
+            level.getEntities((Entity) null, new AABB(middle).inflate(HALF + 8, 30, HALF + 8), e -> e.getTags().contains(tag())).forEach(Entity::discard);
+            level.getEntities((Entity) null, new AABB(middle).inflate(HALF, 3, HALF), e -> e instanceof net.minecraft.world.entity.item.ItemEntity || e instanceof SeraphCoal).forEach(Entity::discard);
             for (BlockPos p : BlockPos.betweenClosed(middle.offset(-HALF, -1, -HALF), middle.offset(HALF, -1, HALF))) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
         }
 
@@ -238,6 +243,7 @@ final class SeraphGameTests {
             p.addEffect(new MobEffectInstance(MobEffects.NAUSEA, 400));
             SeraphCoal c = new SeraphCoal(Court.COAL.get(), f.level);
             c.setOwner(s);
+            c.addTag(f.tag());
             c.setPos(p.position());
             f.level.addFreshEntity(c);
             c.stickTo(p);
@@ -267,7 +273,7 @@ final class SeraphGameTests {
             for (int t = 0; t < 14; t++) helper.runAfterDelay(t, look);
             f.after(8, false, () -> check(helper, !p.isOnFire(), "0.4 s of looking should do nothing"));
             f.after(13, false, () -> {
-                check(helper, p.isOnFire() && p.getHealth() < 500, "0.6 s of looking should set the player alight, even in a pumpkin: looking " + s.looking(f.level, p) + " burns " + s.burnsToLook() + " fire " + p.isOnFire() + " health " + p.getHealth() + " eye " + p.getEyePosition() + " seraph " + s.position());
+                check(helper, p.isOnFire() && p.getHealth() < 500, "0.6 s of looking should set the player alight, even in a pumpkin: looking " + s.looking(f.level, p) + " burns " + s.burnsToLook() + " rot " + p.getXRot() + "/" + p.getYRot() + " removed " + s.isRemoved() + " fire " + p.isOnFire() + " health " + p.getHealth() + " eye " + p.getEyePosition() + " seraph " + s.position());
                 p.clearFire();
                 p.setHealth(500);
                 s.target(p);
