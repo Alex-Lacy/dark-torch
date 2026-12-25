@@ -296,6 +296,13 @@ public final class AbyssMap {
         return out;
     }
 
+    /** Which of the King's three plans a palace has: never the same as the next one along either way. */
+    static int palacePlan(Island p) {
+        long row = Math.round((Slabs.LAND_MAX_Y - 24 - p.y) / PALACE_ROW - 0.5);
+        double off = 0.5 + Math.floorMod(row, 2L) * 0.5;
+        return (int) Math.floorMod(Math.round(p.x / PALACE_CELL - off) + Math.round(p.z / PALACE_CELL - off) + row, 3L);
+    }
+
     /** Which way the road runs out from a palace's gate: x, z, and the yaw of whoever walks in along it. */
     static double[] palaceRoad(Island p) {
         return switch ((int) (unit(p.hash, 61) * 4)) { case 0 -> new double[] {0, -1, 0}; case 1 -> new double[] {1, 0, 90}; case 2 -> new double[] {0, 1, 180}; default -> new double[] {-1, 0, -90}; };

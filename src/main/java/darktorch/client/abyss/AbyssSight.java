@@ -129,12 +129,12 @@ public final class AbyssSight {
         return new Look(new Vector3f(usual.light).mul(k), usual.r * k, usual.g * k, usual.b * k, usual.near, usual.far * (0.5f + 0.5f * k));
     }
 
-    /** Lights the lowest places evenly, for taking pictures of what's built there. Nothing in the game turns it on. */
+    /** Lights a floor evenly, for taking pictures of what's built there. Nothing in the game turns it on. */
     private static boolean survey;
-    private static final Look SURVEY = new Look(new Vector3f(0.75f, 0.72f, 0.7f), 0.1f, 0.09f, 0.1f, 90, 240);
+    private static final Look SURVEY = new Look(new Vector3f(0.75f, 0.72f, 0.7f), 0.1f, 0.09f, 0.1f, 120, 300);
 
     private static Look of(int slab) {
-        if (survey && slab >= AbyssMap.FALL) return SURVEY;
+        if (survey) return SURVEY;
         return slab == AbyssMap.KETER ? KETER : slab == AbyssMap.CHOKMAH ? CHOKMAH : slab == AbyssMap.CHESED ? CHESED : slab == AbyssMap.DAAT ? daat() : slab == AbyssMap.GEVURAH ? GEVURAH : slab == AbyssMap.TIFERET ? tiferet() : slab == AbyssMap.NETZACH ? NETZACH : slab == AbyssMap.HOD ? HOD : slab == AbyssMap.YESOD ? yesod() : slab >= AbyssMap.FALL ? KINGDOM : BINAH;
     }
 
