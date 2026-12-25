@@ -286,6 +286,25 @@ def ember(cool, hot, much=0.35, size=4):
     return at
 
 
+def ball(at, wide, high, deep, layers, mat, flat_=0.0):
+    """Something round, in layers. at: its middle. flat_: how much of it is cut off at the bottom, 0 to 1."""
+    x, y, z = at
+    out = []
+    low, top = 1 - 2 * flat_, -1
+    for i in range(layers):
+        a, b = top + (low - top) * i / layers, top + (low - top) * (i + 1) / layers
+        k = math.sqrt(max(0.02, 1 - ((a + b) / 2) ** 2 * 0.94))
+        y0, y1 = round(y + a * high / 2), round(y + b * high / 2)
+        w, d = 2 * round(wide * k / 2), 2 * round(deep * k / 2)
+        out.append((x - w / 2, y0, z - d / 2, w, y1 - y0, d, mat))
+        # And round the other way, by filling what the corners leave.
+        if w > 16 and d > 16:
+            c = 2 * round(min(w, d) * 0.09)
+            out[-1] = (x - w / 2 + c, y0, z - d / 2, w - 2 * c, y1 - y0, d, mat)
+            out.append((x - w / 2, y0, z - d / 2 + c, w, y1 - y0, d - 2 * c, mat))
+    return out
+
+
 # ---- The creature ----
 
 class Sculpt:
@@ -301,7 +320,7 @@ class Sculpt:
             x, y, z, w, h, d, mat = b[:7]
             more = b[7] if len(b) > 7 else {}
             self.count += 1
-            made.append({'at': (x, y, z), 'size': (w, h, d), 'mat': mat, 'n': self.count, **more})
+            made.append({'at': (x, y, z), 'size': tuple(max(1, round(v)) for v in (w, h, d)), 'mat': mat, 'n': self.count, **more})
         assert name not in self.parts, name
         self.parts[name] = {'parent': parent, 'at': at, 'rot': rot, 'boxes': made}
         return name
@@ -388,7 +407,7 @@ class Sculpt:
         always touches. leave: parts that may go under. but: movements that may."""
         out = []
         for name, seconds, loop, tracks in self.moves:
-            n = max(6, round(seconds / 0.1))
+            n = max(6, round(seconds / 0.05))
             ts = [seconds * i / n for i in range(n + 1)]
             need = [-self.lowest(tracks, t, leave) for t in ts]
             if name not in but and (max(need) > 0.5 or name in stick):
@@ -411,7 +430,7 @@ class Sculpt:
 
     def pack(self):
         boxes = [b for p in self.parts.values() for b in p['boxes']]
-        for tw, th in ((64, 64), (128, 64), (128, 128), (256, 128), (256, 256), (512, 256), (512, 512)):
+        for tw, th in ((64, 64), (128, 64), (128, 128), (256, 128), (256, 256), (512, 256), (512, 512), (1024, 512), (1024, 1024)):
             shelves, y, ok = [], 0, True
             for b in sorted(boxes, key=lambda b: -(b['size'][1] + b['size'][2])):
                 w, h, d = b['size']

@@ -584,6 +584,7 @@
  "entity.darktorch.spear_bearer": "Spear Bearer",
  "entity.darktorch.tide_eel": "Tide Eel",
  "entity.darktorch.torch_eater": "Torch Eater",
+ "entity.darktorch.tree_serpent": "Tree Serpent",
  "entity.darktorch.unicorn": "Unicorn",
  "entity.darktorch.war_creeper": "War Creeper",
  "entity.darktorch.war_husk": "War Husk",
@@ -833,6 +834,7 @@
  "item.darktorch.thunder_band.lore": "Bound from what the storm left in the rod.",
  "item.darktorch.tide_eel_spawn_egg": "Tide Eel Spawn Egg",
  "item.darktorch.torch_eater_spawn_egg": "Torch Eater Spawn Egg",
+ "item.darktorch.tree_serpent_spawn_egg": "Tree Serpent Spawn Egg",
  "item.darktorch.unicorn_spawn_egg": "Unicorn Spawn Egg",
  "item.darktorch.war_creeper_spawn_egg": "War Creeper Spawn Egg",
  "item.darktorch.war_husk_spawn_egg": "War Husk Spawn Egg",
@@ -1134,9 +1136,6 @@
  "subtitles.darktorch.hydra.hurt": "Hydra hurts",
  "subtitles.darktorch.hydra.knock": "Something knocks from under a stone",
  "subtitles.darktorch.hydra.rattle": "Dry rattle rises: a bite",
- "subtitles.darktorch.hydra.sweep": "A neck swings low",
- "subtitles.darktorch.daat.heart.slow": "Heart beats slowly",
- "subtitles.darktorch.daat.heart.pounds": "Heart pounds",
  "subtitles.darktorch.hydra.sealed": "Stump is sealed",
  "subtitles.darktorch.hydra.shaken": "Flame shakes out in your hand",
  "subtitles.darktorch.hydra.sleeps": "Mud bubbles",
@@ -1201,5 +1200,8 @@
  "tithe.darktorch.generous": "Generous",
  "tithe.darktorch.insult": "Insult",
  "tithe.darktorch.paltry": "Paltry",
- "tithe.darktorch.royal": "Royal"
+ "tithe.darktorch.royal": "Royal",
+ "subtitles.darktorch.hydra.sweep": "A neck swings low",
+ "subtitles.darktorch.daat.heart.slow": "Heart beats slowly",
+ "subtitles.darktorch.daat.heart.pounds": "Heart pounds"
 }

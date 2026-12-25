@@ -2220,6 +2220,7 @@ kin('cinder_mite', pool(1, loot('minecraft:blaze_powder', 1), {**NOTHING, 'weigh
 kin('blackwater_bogged', pool(1, loot('minecraft:bone', 2, 1, 2), loot('minecraft:arrow', 2, 2, 5)), rarely(0.2, loot('minecraft:tipped_arrow', 1, 1, 2)))
 kin('frozen', pool(1, loot('minecraft:rotten_flesh', 1, 1, 2)), pool(1, loot('minecraft:ice', 1, 1, 2), {**NOTHING, 'weight': 1}))
 kin('dew_bee')
+kin('tree_serpent')
 kin('boar', pool(1, loot('minecraft:leather', 1, 1, 3)), pool(1, loot('minecraft:porkchop', 1, 1, 3), loot('minecraft:rotten_flesh', 1, 1, 3)), rarely(0.5, loot('minecraft:bone', 1, 1, 2)))
 kin('city_cat', pool(1, loot('minecraft:string', 1, 0, 2)))
 names['item.darktorch.scrap'] = 'Scrap of Paper'

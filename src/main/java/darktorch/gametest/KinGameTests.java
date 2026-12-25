@@ -65,6 +65,7 @@ final class KinGameTests {
         add(event, env, "dew_bee_never_stings", KinGameTests::bee);
         add(event, env, "boar_goes_through_hedges", KinGameTests::boar);
         add(event, env, "boar_misses_who_steps_aside", KinGameTests::aside);
+        add(event, env, "tree_serpent_keeps_to_its_tree", KinGameTests::serpent);
         add(event, env, "bogged_arrows_poison", KinGameTests::bogged);
     }
 
@@ -72,6 +73,26 @@ final class KinGameTests {
         String id = "kin_" + name;
         event.registerTest(DarkTorchMod.id(id), new DarkTorchGameTests.Instance(new TestData<>(
                 env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 400, 0, true, Rotation.NONE, false, 1, 1, false, 14), id, body));
+    }
+
+    /** It finds the trunk beside it, and nothing done to it does anything. */
+    private static void serpent(GameTestHelper helper) {
+        floor(helper, 3);
+        for (int y = 1; y < 8; y++) helper.setBlock(new BlockPos(1, y, 1), Blocks.OAK_LOG);
+        helper.setBlock(new BlockPos(2, 1, 1), Blocks.OAK_LOG);
+        var it = helper.spawn(BeastMobs.TREE_SERPENT.get(), new BlockPos(1, 1, 2));
+        it.setPersistenceRequired();
+        Vec3 trunk = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1, 1, 1)));
+        helper.runAfterDelay(50, () -> {
+            check(helper, it.winds(), "it should have found its tree");
+            it.hurtServer(helper.getLevel(), helper.getLevel().damageSources().lightningBolt(), 50);
+            it.push(1, 1, 1);
+        });
+        helper.runAfterDelay(100, () -> {
+            check(helper, it.isAlive() && it.getHealth() == it.getMaxHealth(), "it should be unhurt");
+            check(helper, it.position().distanceTo(trunk) < 0.01, "it should be round its trunk, " + trunk + ", not at " + it.position());
+            helper.succeed();
+        });
     }
 
     private static void check(GameTestHelper helper, boolean ok, String message) {
