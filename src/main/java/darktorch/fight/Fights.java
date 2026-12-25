@@ -79,6 +79,8 @@ public final class Fights {
         Lairs.add("ziz", FightMobs.ZIZ, AbyssMap.CHESED, Kind.SCAR, 0, 0.12, 14, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1 + Ziz.HIGH, Math.floor(i.z()) + 0.5));
         // A keeper's yard: one lamp with shutters, and one bed.
         Lairs.add("lamp_eater", FightMobs.LAMP_EATER, AbyssMap.YESOD, Kind.MOONROCK, 0.11, 0.05, 24, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
+        // A dial floor with a cold hearth on it, and moonstone round it.
+        Lairs.add("moon_man", FightMobs.MOON_MAN, AbyssMap.YESOD, Kind.MOONROCK, 0.16, 0.05, 26, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
         // A beam out over nothing, from one of the ordinary islands.
         Lairs.add("separator", FightMobs.SEPARATOR, AbyssMap.GEVURAH, Kind.SCORCHED, 0, 0.04, 16, Separator::place);
         // The floor of his forge is a block above the lava he stands in the middle of.

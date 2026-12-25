@@ -101,14 +101,14 @@ final class EelBody extends EntityRenderer<EelMother, EelBody.State> {
             } else if (s.holds) jaw = 0.6f;
             else if (s.is(Act.FETCHES)) jaw = 0.75f;
             else if (s.is(Act.DROPS)) jaw = 1 - Math.min(0.8f, a / 28);
-            else if (s.dying >= 0) jaw = 0.7f * Math.max(0.2f, 1 - s.dying / 60);
+            else if (s.dying >= 0) jaw = 0.7f * Math.max(0.2f, 1 - s.dying * 1.5f);
             head.getChild("jaw").xRot = jaw;
             ModelPart in = head.getChild("inner");
             in.z -= 24 * inner;
             in.getChild("inner_jaw").xRot = inner * 0.6f;
             head.getChild("egg").visible = s.holds;
             // On her side, and over a little, when there's no more of it.
-            float over = s.dying < 0 ? 0 : Math.min(1.3f, s.dying * 0.03f);
+            float over = s.dying < 0 ? 0 : Math.min(1.3f, s.dying * 2.7f);
             head.zRot = over;
             for (int k = 0; k < LINKS; k++) {
                 Vec3 fore = s.line[k], aft = s.line[k + 1], way = fore.subtract(aft);

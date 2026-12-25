@@ -165,6 +165,10 @@ final class FightGameTests {
         add(event, "eel_mother_lets_go_of_it", EelMotherTests::blows);
         add(event, "eel_mother_goes_home", EelMotherTests::home);
         add(event, "eel_mother_shoulders_a_hatch", EelMotherTests::hatch);
+        add(event, "moon_man_comes_at_the_half", MoonManTests::called);
+        add(event, "moon_man_is_put_out_a_quarter_at_a_time", MoonManTests::quarters);
+        add(event, "moon_man_puts_out_only_moonstone", MoonManTests::dark);
+        add(event, "moon_man_sits_when_its_all_burned", MoonManTests::burned);
         add(event, "lamp_eater_shadow_lets_mares_in", LampEaterTests::shadow);
         add(event, "lamp_eater_is_knocked_out_and_thrown_off", LampEaterTests::rings);
         add(event, "lamp_eater_stoops_at_a_lantern", LampEaterTests::stoops);
