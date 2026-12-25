@@ -93,6 +93,8 @@ public final class FightRenderers {
         PROPS.put(FightMobs.TIDE_HUNTER.get(), HunterBody::prop);
         event.registerEntityRenderer(FightMobs.WHITE_KNIGHT.get(), c -> new Played<>(c, KnightBody.LOOK));
         PROPS.put(FightMobs.WHITE_KNIGHT.get(), KnightBody::prop);
+        event.registerEntityRenderer(FightMobs.SEPARATOR.get(), c -> new Boss<>(c, 20, SeparatorBody::read, SeparatorBody::draw));
+        PROPS.put(FightMobs.SEPARATOR.get(), SeparatorBody::prop);
         event.registerEntityRenderer(FightMobs.NAG.get(), c -> new Thing<>(c, PropState::new, PropState::read, PropState::draw));
         event.registerEntityRenderer(FightMobs.SEAT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(FightMobs.LEAN_KINE.get(), c -> new Boss<>(c, 10, (e, s) -> {}, (r, s) -> {}));

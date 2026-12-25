@@ -158,6 +158,12 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
         setHealth(getMaxHealth() * share);
     }
 
+    /** Makes it worth so much alone, for one that's more on some days than on others. What it has lost stays lost, as a share. */
+    protected void worth(double all) {
+        alone = all;
+        health(all);
+    }
+
     /** How much of it is left, from 1 to 0. */
     public float left() {
         return getHealth() / getMaxHealth();

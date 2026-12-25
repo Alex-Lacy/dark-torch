@@ -68,6 +68,9 @@ public final class FightMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<WhiteKnight>> WHITE_KNIGHT = boss("white_knight", WhiteKnight::new, 1.6f, 3.4f);
     /** What his challenger rides. */
     public static final DeferredHolder<EntityType<?>, EntityType<Nag>> NAG = TYPES.register("fight_nag", key -> EntityType.Builder.of(Nag::new, MobCategory.MISC).noLootTable().sized(1.3f, 1.7f).clientTrackingRange(8).updateInterval(1).fireImmune().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    /** The bridge in Gevurah, and whoever is met on it. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Separator>> SEPARATOR = boss("separator", Separator::new, 0.9f, 2.5f);
+    public static final net.neoforged.neoforge.registries.DeferredBlock<EdgeBlock> BEAM_EDGE = AbyssBlocks.block("beam_edge", EdgeBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.METAL).strength(-1, 3600000).noLootTable().noOcclusion().dynamicShape().sound(net.minecraft.world.level.block.SoundType.IRON));
     /** Moonstone that's there whatever the Moon does, and what his horse leaves of it. */
     public static final net.neoforged.neoforge.registries.DeferredBlock<net.minecraft.world.level.block.Block> FIRM_MOONSTONE = AbyssBlocks.block("firm_moonstone", net.minecraft.world.level.block.Block::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.SNOW).strength(2, 6).requiresCorrectToolForDrops().sound(net.minecraft.world.level.block.SoundType.CALCITE)),
             CRACKED_MOONSTONE = AbyssBlocks.block("cracked_moonstone", net.minecraft.world.level.block.Block::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.SNOW).strength(1, 3).lightLevel(s -> 5).requiresCorrectToolForDrops().sound(net.minecraft.world.level.block.SoundType.CALCITE));

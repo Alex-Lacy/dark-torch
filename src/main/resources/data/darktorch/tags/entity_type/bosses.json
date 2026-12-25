@@ -45,6 +45,7 @@
     "darktorch:argus",
     "darktorch:red_rider",
     "darktorch:white_knight",
-    "darktorch:tide_hunter"
+    "darktorch:tide_hunter",
+    "darktorch:separator"
   ]
 }

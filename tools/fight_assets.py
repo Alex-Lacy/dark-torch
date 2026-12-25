@@ -22,6 +22,7 @@ BOSSES = {
     'atalanta': ('Atalanta', 'player'),
     'argus': ('Argus', 'ravager'),
     'tide_hunter': ('The Hunter in the Tide', 'glow_squid'),
+    'separator': ('The Separator', 'wither_skeleton'),
     'white_knight': ('The Knight of the White Moon', 'skeleton_horse'),
     'red_rider': ('The Red Rider', 'zombie_horse'),
     'victors_general': ("The Victor's General", 'player'),
@@ -50,6 +51,16 @@ TEXT = {
     'block.darktorch.firm_moonstone': 'Firm Moonstone',
     'block.darktorch.cracked_moonstone': 'Cracked Moonstone',
     'effect.darktorch.sane': 'In Your Right Mind',
+    'block.darktorch.beam_edge': 'Edge of the Beam',
+    'message.darktorch.separator.brand': 'There is one fresh brand on the post',
+    'message.darktorch.separator.brands': 'There are %s fresh brands on the post',
+    'message.darktorch.separator.wide': 'The beam lies flat for you',
+    'message.darktorch.separator.narrow': 'The beam turns on its side',
+    'message.darktorch.separator.edge': 'The beam turns up its edge. Only a soft step will hold on it',
+    'message.darktorch.separator.fell': 'You are set down where you began, with one more brand',
+    'message.darktorch.separator.walk': 'It has to be walked',
+    'message.darktorch.separator.taken': 'Somebody else is on it',
+    'message.darktorch.separator.across': 'You are across',
     'message.darktorch.white_knight.terms1': 'I hold this bridge while the Moon is full.',
     'message.darktorch.white_knight.terms2': 'Three touches, and the bridge is yours. Three falls, and you go home and rest.',
     'message.darktorch.white_knight.terms3': 'What my horse has cracked will not bear him again, but it will bear a nag. My lance is on my left.',
@@ -169,6 +180,12 @@ write(RES / 'assets/darktorch/blockstates/standing_wheat.json', json.loads((RES 
 write(RES / 'assets/darktorch/items/standing_wheat.json', json.loads((RES / 'assets/darktorch/items/moon_wheat.json').read_text()))
 write(RES / 'assets/darktorch/models/item/moon_sheaf.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': 'darktorch:item/moon_sheaf'}})
 write(RES / 'assets/darktorch/items/moon_sheaf.json', {'model': {'type': 'minecraft:model', 'model': 'darktorch:item/moon_sheaf'}})
+
+# The thinnest side of the bridge in Gevurah.
+write(RES / 'assets/darktorch/models/block/beam_edge.json', {'parent': 'minecraft:block/block', 'textures': {'all': 'minecraft:block/iron_block', 'particle': 'minecraft:block/iron_block'}, 'elements': [cube(7, 0, 0, 9, 16, 16)]})
+write(RES / 'assets/darktorch/models/block/beam_edge_flat.json', {'parent': 'minecraft:block/block', 'textures': {'all': 'minecraft:block/netherite_block', 'particle': 'minecraft:block/netherite_block'}, 'elements': [cube(7, 0, 0, 9, 16, 16)]})
+write(RES / 'assets/darktorch/blockstates/beam_edge.json', {'variants': {'up=true': {'model': 'darktorch:block/beam_edge'}, 'up=false': {'model': 'darktorch:block/beam_edge_flat'}}})
+write(RES / 'assets/darktorch/items/beam_edge.json', {'model': {'type': 'minecraft:model', 'model': 'darktorch:block/beam_edge'}})
 
 # The Knight's bridge: moonstone that stays, and how it looks when a heavy horse has been over it.
 tag = RES / 'data/darktorch/tags/block/abyss/mineable_pickaxe.json'

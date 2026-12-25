@@ -161,6 +161,10 @@ final class FightGameTests {
         add(event, "hunter_can_be_led_round_a_rib", HunterTests::led);
         add(event, "hunter_splits_and_then_joins", HunterTests::two);
         add(event, "hunter_must_be_stopped_at_the_last", HunterTests::ends);
+        add(event, "separator_shows_each_their_side", SeparatorTests::sides);
+        add(event, "separator_edge_bears_only_soft_steps", SeparatorTests::falls);
+        add(event, "separator_foul_one_goes_out", SeparatorTests::foul);
+        add(event, "separator_turns_the_edge", SeparatorTests::turns);
         add(event, "knight_rides_the_outermost_sound_lane", KnightTests::lanes);
         add(event, "knight_throws_and_sends_home", KnightTests::thrown);
         add(event, "knight_calls_a_foul", KnightTests::fouls);

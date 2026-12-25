@@ -31,6 +31,7 @@ public final class Fights {
         Hinderer.register(gameBus);
         LeanKine.register(gameBus);
         Seat.register(gameBus);
+        Tally.register(gameBus);
         Vintner.register(gameBus);
         Ziz.register(gameBus);
         Swallower.register(gameBus);
@@ -75,6 +76,8 @@ public final class Fights {
         Lairs.add("swallower", FightMobs.SWALLOWER, AbyssMap.BINAH, Kind.NIGHT, 0.3, 0.12, 17, (level, i) -> i.y() == AbyssMap.SEA_Y + 3 ? null : new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
         // Its spire stands on ground the storms have been over already.
         Lairs.add("ziz", FightMobs.ZIZ, AbyssMap.CHESED, Kind.SCAR, 0, 0.12, 14, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1 + Ziz.HIGH, Math.floor(i.z()) + 0.5));
+        // A beam out over nothing, from one of the ordinary islands.
+        Lairs.add("separator", FightMobs.SEPARATOR, AbyssMap.GEVURAH, Kind.SCORCHED, 0, 0.04, 16, Separator::place);
         // The floor of his forge is a block above the lava he stands in the middle of.
         Lairs.add("smith", FightMobs.SMITH, AbyssMap.GEVURAH, Kind.SLAG, 0, AbyssMap.SMITHIES, 0, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
     }
