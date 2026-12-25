@@ -1,0 +1,20 @@
+{
+ "type": "minecraft:entity",
+ "random_sequence": "darktorch:entities/glimmer_beetle",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:star_speck",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:empty",
+     "weight": 2
+    }
+   ]
+  }
+ ]
+}

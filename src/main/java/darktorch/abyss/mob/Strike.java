@@ -16,7 +16,8 @@ final class Strike extends Goal {
 
     private final Mob by;
     private final double reach, stillReaches;
-    private final int lands, done, again;
+    private int lands, done;
+    private final int again;
     private final SoundEvent sound;
     private final float pitch;
     private int at, next;
@@ -31,6 +32,13 @@ final class Strike extends Goal {
         this.sound = sound;
         this.pitch = pitch;
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+    }
+
+    /** The blow is felt this many ticks after it's seen to land. */
+    Strike late(int ticks) {
+        lands += ticks;
+        if (ticks > 0) done = Math.max(done, lands + 2);
+        return this;
     }
 
     /** How far its mouth has to go to reach someone. */

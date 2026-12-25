@@ -95,9 +95,12 @@ for i in range(8):
     q = math.radians(45 * i)
     w.part(f'piece_{i}', 'ring', (0, 3.9 * math.cos(q), 3.9 * math.sin(q)), (-1.5, -1, -2, 3, 2, 4, stone(hexes('3b3f44 565b60 74797c 94999a b5b9b7'), rough=1)), (-1, 1, -0.5, 2, 1, 1, flat((150, 120, 66))), rot=(math.degrees(q), 0, 0))
 w.part('eye', 'ring', (0, -3.9, 0), (-2, -1.2, -1.5, 4, 2, 3, lit(lambda p: EYES[0] if p.x in (1, 2) and p.y == 1 and p.face == 'top' else EYES[2])))
+w.move('STAND', 3, [(0, {}), (0.8, {'ring': (14, 0, 0), 'body': (0, 0, 4)}), (1.7, {'ring': (-10, 0, 0), 'body': (0, 0, -4)}), (2.4, {'ring': (6, 0, 0)}), (3, {'ring': (0, 0, 0), 'body': (0, 0, 0)})], loop=True)
 w.move('ROLL', 0.8, [(0.8 * i / 4, {'ring': (90.0 * i, 0, 0)}) for i in range(5)], loop=True)
-w.move('TIP', 1.2, [(0.2, {'body': (0, 0, 20)}), (0.45, {'body': (0, 60, 60)}), (0.65, {'body': (0, 120, 78)}), (0.85, {'body': (0, 190, 84)}), (1.2, {'body': {'r': (0, 240, 90), 'p': (0, 0, 0)}})], ends=True)
-w.move('MEND', 1.6, [(1.6 * i / 8, {'body': (0, 240 + 8 * math.sin(math.pi * i / 2), 90 + 3 * math.sin(math.pi * i))}) for i in range(9)], loop=True)
+lie = lambda y, z, low=1: {'ring': {'r': (0, y, z), 'p': (0, -3.4 * low, 0)}}
+w.move('TIP', 1.2, [(0.2, lie(0, 20, 0.1)), (0.45, lie(60, 60, 0.6)), (0.65, lie(120, 104, 0.9)), (0.85, lie(190, 84, 0.95)), (1.2, lie(240, 90))], ends=True)
+w.move('DEATH', 1.0, [(0.15, lie(0, 26, 0.1)), (0.3, lie(20, -30, 0.2)), (0.55, lie(90, 80, 0.9)), (0.7, lie(140, 96, 0.95)), (1.0, {**lie(170, 90), 'eye': {'s': (1, 0.1, 1)}, **{f'piece_{i}': {'p': (0, -1.6 * math.cos(math.radians(45 * i)), 1.6 * math.sin(math.radians(45 * i)))} for i in range(8)}})], ends=True)
+w.move('MEND', 1.6, [(1.6 * i / 8, lie(240 + 10 * math.sin(math.pi * i / 2), 90 + 4 * math.sin(math.pi * i / 2 + 1))) for i in range(9)], loop=True)
 
 # ==== Deer, in the white of Chesed and the gold of Tiferet ====
 def deer(name, path, seed, coat, horn_, hoof, eye):
@@ -122,8 +125,8 @@ def deer(name, path, seed, coat, horn_, hoof, eye):
     d.part('tail', 'trunk', (0, -4, 10), (-1.5, 0, -0.5, 3, 5, 2, fur(coat, base=len(coat) - 1.2)), rot=(24, 0, 0))
     ears = lambda a, b: {'ear_left': (0, a, 0), 'ear_right': (0, b, 0)}
     d.move('IDLE', 5, [(0, ears(0, 0)), (0.8, ears(-30, 0)), (1.2, {**ears(10, 30), 'neck': (-3, 0, 0)}), (2.2, {'head': (0, 24, 0), **ears(20, 0)}), (3.3, {'head': (0, -22, 0), **ears(-20, -30), 'tail': (30, 0, 0)}), (3.5, {'tail': (0, 0, 0)}), (5, {**ears(0, 0), 'head': (0, 0, 0), 'neck': (0, 0, 0)})], loop=True)
-    down = {'neck': (92, 0, 0), 'head': (4, 0, 0), 'leg_front_left': (-14, 0, 0), 'leg_front_right': (10, 0, 0)}
-    d.move('GRAZE', 3.6, [(0.7, down), (1.1, {'head': (12, 6, 0)}), (1.5, {'head': (0, -4, 0)}), (1.9, {'head': (12, 4, 0)}), (2.5, down), (2.85, {'neck': (-10, 0, 0), 'head': (-4, 0, 0), 'leg_front_left': (0, 0, 0), 'leg_front_right': (0, 0, 0), **ears(24, -24)}), (3.2, {'neck': (-8, 0, 0), 'head': (-4, 26, 0)})])
+    down = {'neck': (92, 0, 0), 'head': (-46, 0, 0), 'leg_front_left': (-14, 0, 0), 'leg_front_right': (10, 0, 0)}
+    d.move('GRAZE', 3.6, [(0.7, down), (1.1, {'head': (-38, 6, 0)}), (1.5, {'head': (-50, -4, 0)}), (1.9, {'head': (-38, 4, 0)}), (2.5, down), (2.85, {'neck': (-10, 0, 0), 'head': (-4, 0, 0), 'leg_front_left': (0, 0, 0), 'leg_front_right': (0, 0, 0), **ears(24, -24)}), (3.2, {'neck': (-8, 0, 0), 'head': (-4, 26, 0)})])
     def walk(t, a=24):
         out = {}
         for n, f in (('front_left', 0), ('back_right', 0.1), ('front_right', 0.5), ('back_left', 0.6)):

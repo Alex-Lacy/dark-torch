@@ -115,6 +115,7 @@ public final class AbyssBlocks {
     public static final DeferredBlock<Block> GRAVESOIL = block("gravesoil", Block::new, p -> p.mapColor(MapColor.TERRACOTTA_BLACK).strength(0.2f).sound(SoundType.ROOTED_DIRT));
     public static final DeferredBlock<BuriedBonesBlock> BURIED_BONES = block("buried_bones", BuriedBonesBlock::new, p -> p.mapColor(MapColor.TERRACOTTA_BLACK).strength(0.7f).sound(SoundType.BONE_BLOCK));
     public static final DeferredBlock<HeadstoneBlock> HEADSTONE = block("headstone", HeadstoneBlock::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(1.8f, 7.2f).requiresCorrectToolForDrops().sound(SoundType.DEEPSLATE).noOcclusion());
+    public static final DeferredItem<Item> PALE_FISH = item("pale_fish", p -> p.food(new net.minecraft.world.food.FoodProperties.Builder().nutrition(3).saturationModifier(0.2f).build()));
     public static final DeferredItem<Item> OBOL = item("obol", p -> p.fireResistant());
     public static final DeferredBlock<Block> MARAHSTONE = stone("marahstone", MapColor.WARPED_NYLIUM, 1.5f, SoundType.STONE), MARAHSTONE_BRICKS = stone("marahstone_bricks", MapColor.WARPED_NYLIUM, 1.5f, SoundType.STONE),
             DARK_MARAHSTONE = stone("dark_marahstone", MapColor.WARPED_NYLIUM, 1.5f, SoundType.STONE);
