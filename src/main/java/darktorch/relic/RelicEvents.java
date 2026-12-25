@@ -95,6 +95,8 @@ final class RelicEvents {
         bus.addListener(MalkuthRelics::riverHeal);
         bus.addListener(ClerksCrown::noShooting);
         bus.addListener(Beak::clean);
+        bus.addListener(SecondHand::struck);
+        bus.addListener(SecondHand::tick);
         bus.addListener(Beak::cleanAir);
         bus.addListener(net.neoforged.bus.api.EventPriority.HIGH, ClerksCrown::noHealing);
         bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, HodArms::healingHurts);

@@ -56,6 +56,7 @@ final class RelicGameTests {
         add(event, env, "sidearm_fires_six_then_reloads", RelicGameTests::sidearm);
         add(event, env, "clerks_crown_decrees_bind_everyone", RelicGameTests::clerk);
         add(event, env, "beak_keeps_a_breath_and_breathes_it_out", RelicGameTests::beak);
+        add(event, env, "second_hand_strikes_again_where_you_struck", RelicGameTests::secondHand);
         add(event, env, "winged_sandals_step_eight_times", RelicGameTests::sandals);
         add(event, env, "poisoner_turns_healing_to_harm", RelicGameTests::poisoner);
         add(event, env, "fig_leaf_is_netherite_alone", RelicGameTests::figLeaf);
@@ -433,6 +434,13 @@ final class RelicGameTests {
         return e.isCanceled() ? 0 : e.getAmount();
     }
 
+    static void secondHand(GameTestHelper helper, ServerPlayer p) {
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 2));
+        darktorch.relic.SecondHand.remember(p, z.getBoundingBox().getCenter(), 5);
+        float hp = z.getHealth();
+        check(helper, darktorch.relic.SecondHand.fallNow(helper.getLevel()) >= 1 && z.getHealth() < hp, "the echo lands on whoever stands there: " + hp + " -> " + z.getHealth());
+    }
+
     static void beak(GameTestHelper helper, ServerPlayer p) {
         wear(helper, p, Relics.BEAK.get());
         var level = helper.getLevel();
@@ -566,8 +574,9 @@ final class RelicGameTests {
     }
 
     static void badDream(GameTestHelper helper, ServerPlayer p) {
-        var a = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(1, 2, 1));
-        var b = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(3, 2, 3));
+        // A block apart, in the middle: a neighbouring test's zombie can never be nearer than its own kind here.
+        var a = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 2));
+        var b = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(3, 2, 2));
         check(helper, darktorch.relic.YesodNight.dream(p, a) == b && a.getTarget() == b && darktorch.relic.YesodNight.dreaming(a), "it dreams its own kind are you");
         darktorch.relic.YesodNight.dream(p, b);
         check(helper, !darktorch.relic.YesodNight.dreaming(a) && darktorch.relic.YesodNight.dreaming(b), "one at a time");
@@ -609,8 +618,8 @@ final class RelicGameTests {
     }
 
     static void silver(GameTestHelper helper, ServerPlayer p) {
-        var a = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(1, 2, 1));
-        var b = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(3, 2, 3));
+        var a = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 2));
+        var b = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(3, 2, 2));
         check(helper, darktorch.relic.YesodRelics.buy(a, p) == b && a.getTarget() == b, "it should turn on its own kind");
         check(helper, darktorch.relic.YesodRelics.bought(a), "for 20 seconds");
     }
