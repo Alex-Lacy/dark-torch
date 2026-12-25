@@ -101,13 +101,15 @@ final class SeraphGameTests {
             Seraph s = Court.SERAPH.get().create(level, EntitySpawnReason.TRIGGERED);
             s.setPos(spot(x, y, z));
             s.hold(true);
+            s.setPersistenceRequired();
             s.addTag(tag());
             level.addFreshEntity(s);
             return s;
         }
 
-        /** Any creature, tagged as this test's. */
+        /** Any creature, tagged as this test's. It stays: with a player only in some other test, far off, the game would remove it at once. */
         <T extends Entity> T add(T e, double x, double y, double z) {
+            if (e instanceof net.minecraft.world.entity.Mob mob) mob.setPersistenceRequired();
             e.setPos(spot(x, y, z));
             e.addTag(tag());
             level.addFreshEntity(e);
