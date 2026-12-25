@@ -59,14 +59,6 @@
       }
     ]
   },
-  "music.abyss.chokmah.3": {
-    "sounds": [
-      {
-        "name": "darktorch:music/abyss/abyss_chokmah_3",
-        "stream": true
-      }
-    ]
-  },
   "music.abyss.tiferet": {
     "sounds": [
       {
@@ -215,6 +207,30 @@
     "sounds": [
       {
         "name": "darktorch:music/abyss/trial_round5",
+        "stream": true
+      }
+    ]
+  },
+  "music.trial.round4.2": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/trial_round4_2",
+        "stream": true
+      }
+    ]
+  },
+  "music.trial.round5.2": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/trial_round5_2",
+        "stream": true
+      }
+    ]
+  },
+  "music.trial.round5.3": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/trial_round5_3",
         "stream": true
       }
     ]

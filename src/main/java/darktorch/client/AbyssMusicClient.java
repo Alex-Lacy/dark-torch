@@ -194,10 +194,10 @@ public final class AbyssMusicClient {
     }
 
     /** Every track, for {@code /dtmusic play <name>}. */
-    private static final String[] TRACKS = {"abyss.binah.2", "abyss.binah", "abyss.chesed.2", "abyss.chesed", "abyss.chokmah.2", "abyss.chokmah.3",
+    private static final String[] TRACKS = {"abyss.binah.2", "abyss.binah", "abyss.chesed.2", "abyss.chesed", "abyss.chokmah.2",
             "abyss.chokmah", "abyss.gevurah.2", "abyss.gevurah", "abyss.netzach", "abyss.tiferet.2", "abyss.tiferet", "abyss.yesod",
             "boss.disputers.2", "boss.disputers", "boss.grave_warden.2", "boss.grave_warden", "boss.king_of_tithes.2", "boss.king_of_tithes",
-            "trial.end", "trial.round1", "trial.round2", "trial.round3", "trial.round4", "trial.round5", "boss.abaddon"};
+            "trial.end", "trial.round1", "trial.round2", "trial.round3", "trial.round4", "trial.round4.2", "trial.round5", "trial.round5.2", "trial.round5.3", "boss.abaddon"};
 
     @SubscribeEvent
     public static void commands(RegisterClientCommandsEvent event) {
