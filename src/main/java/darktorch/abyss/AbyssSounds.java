@@ -37,7 +37,7 @@ public final class AbyssSounds {
     public static final List<DeferredHolder<SoundEvent, SoundEvent>> BOSS_VERSE = numbered("boss.verse", 8);
     public static final DeferredHolder<SoundEvent, SoundEvent> BOSS_WING_BEAT = sound("boss.wing_beat");
     public static final DeferredHolder<SoundEvent, SoundEvent> BOSS_WING_SNAP = sound("boss.wing_snap");
-    public static final DeferredHolder<SoundEvent, SoundEvent> BOSS_SERAPH_NOTES = sound("boss.seraph_notes");
+    public static final List<DeferredHolder<SoundEvent, SoundEvent>> BOSS_SERAPH_NOTE = numbered("boss.seraph_note", 3);
     public static final List<DeferredHolder<SoundEvent, SoundEvent>> BOSS_OPHAN_HUM = numbered("boss.ophan_hum", 3);
     public static final DeferredHolder<SoundEvent, SoundEvent> BOSS_BLINK = sound("boss.blink");
     public static final List<DeferredHolder<SoundEvent, SoundEvent>> BOSS_HYDRA_BREATH = numbered("boss.hydra_breath", 9);
