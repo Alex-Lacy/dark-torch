@@ -1,0 +1,52 @@
+{
+ "variants": {
+  "facing=north,thick=1": {
+   "model": "darktorch:block/abyss/fallen_gold_leaves_1",
+   "y": 0
+  },
+  "facing=east,thick=1": {
+   "model": "darktorch:block/abyss/fallen_gold_leaves_1",
+   "y": 90
+  },
+  "facing=south,thick=1": {
+   "model": "darktorch:block/abyss/fallen_gold_leaves_1",
+   "y": 180
+  },
+  "facing=west,thick=1": {
+   "model": "darktorch:block/abyss/fallen_gold_leaves_1",
+   "y": 270
+  },
+  "facing=north,thick=2": {
+   "model": "darktorch:block/abyss/fallen_gold_leaves_2",
+   "y": 0
+  },
+  "facing=east,thick=2": {
+   "model": "darktorch:block/abyss/fallen_gold_leaves_2",
+   "y": 90
+  },
+  "facing=south,thick=2": {
+   "model": "darktorch:block/abyss/fallen_gold_leaves_2",
+   "y": 180
+  },
+  "facing=west,thick=2": {
+   "model": "darktorch:block/abyss/fallen_gold_leaves_2",
+   "y": 270
+  },
+  "facing=north,thick=3": {
+   "model": "darktorch:block/abyss/fallen_gold_leaves_3",
+   "y": 0
+  },
+  "facing=east,thick=3": {
+   "model": "darktorch:block/abyss/fallen_gold_leaves_3",
+   "y": 90
+  },
+  "facing=south,thick=3": {
+   "model": "darktorch:block/abyss/fallen_gold_leaves_3",
+   "y": 180
+  },
+  "facing=west,thick=3": {
+   "model": "darktorch:block/abyss/fallen_gold_leaves_3",
+   "y": 270
+  }
+ }
+}

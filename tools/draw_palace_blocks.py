@@ -34,13 +34,13 @@ def cloudy(seed, waves=4):
     return lambda x, y: sum(math.sin((a * x + b * y) * math.pi / 8 + p) for a, b, p in w) / waves
 
 
-def marble(seed, base=4, long=False):
+def marble(seed, base=4, long=False, veined=True):
     soft, grain = cloudy(seed), Random(seed)
     noise = [[grain.choice([0, 0, 0, 0, 1, -1]) for _ in range(16)] for _ in range(16)]
     r = Random(seed + 9)
     vein = {}
     x, y = r.randrange(16), 0
-    for step in range(16):                      # one broken vein that leaves the block where it came in
+    for step in range(16 if veined else 0):     # one broken vein that leaves the block where it came in
         if long or step % 16 in (3, 4, 5, 6, 7, 8):
             vein[x % 16, y] = 0
             vein[(x + 1) % 16, y] = 2
@@ -142,6 +142,8 @@ def bolt(x, y):
 
 paint('palace_marble', bricks)
 paint('polished_palace_marble', edged(smooth))
+paint('polished_palace_marble_plain', edged(marble(31, veined=False)))
+paint('polished_palace_marble_worn', edged(marble(44, veined=False)))
 paint('smooth_palace_marble', plain)
 paint('palace_marble_pillar', pillar)
 paint('palace_marble_pillar_top', pillar_top)

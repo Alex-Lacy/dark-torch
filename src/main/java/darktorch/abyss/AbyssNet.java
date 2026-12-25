@@ -34,7 +34,9 @@ public final class AbyssNet {
                 .playToClient(Lamps.TYPE, Lamps.CODEC, (payload, context) -> Yesod.setClientLamps(payload.lit().toArray(Yesod.Lamp[]::new)))
                 .playToClient(Taken.TYPE, Taken.CODEC, (payload, context) -> Lashes.mine = payload.lashes())
                 .playToClient(Dream.TYPE, Dream.CODEC, (payload, context) -> dream.accept(payload))
-                .playToClient(Blank.TYPE, Blank.CODEC, (payload, context) -> clientBlankUntil = payload.until());
+                .playToClient(Blank.TYPE, Blank.CODEC, (payload, context) -> clientBlankUntil = payload.until())
+                .playToClient(Ripple.TYPE, Ripple.CODEC, (payload, context) -> ripple.accept(payload))
+                .playToClient(Dark.TYPE, Dark.CODEC, (payload, context) -> Tiferet.darkens(true, payload));
     }
 
     /** How far on from the world's clock the Moon's is. */
@@ -158,6 +160,41 @@ public final class AbyssNet {
     public static void bolt(net.minecraft.server.level.ServerLevel level, net.minecraft.world.phys.Vec3 from, double toY, net.minecraft.world.phys.Vec3 to) {
         Bolt b = new Bolt(from.x, from.y, from.z, to.x, toY, to.z);
         for (ServerPlayer p : level.players()) if (p.distanceToSqr(to.x, toY, to.z) < 200 * 200 && p.connection.hasChannel(Bolt.TYPE)) PacketDistributor.sendToPlayer(p, b);
+    }
+
+    /** Ground lifting and settling in a ring, or in the part of one within an angle of a direction. */
+    public record Ripple(double x, double y, double z, float radius, float high, float wayX, float wayZ, float within) implements CustomPacketPayload {
+        static final Type<Ripple> TYPE = new Type<>(DarkTorchMod.id("ripple"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Ripple> CODEC = StreamCodec.composite(ByteBufCodecs.DOUBLE, Ripple::x, ByteBufCodecs.DOUBLE, Ripple::y, ByteBufCodecs.DOUBLE, Ripple::z, ByteBufCodecs.FLOAT, Ripple::radius,
+                ByteBufCodecs.FLOAT, Ripple::high, ByteBufCodecs.FLOAT, Ripple::wayX, ByteBufCodecs.FLOAT, Ripple::wayZ, ByteBufCodecs.FLOAT, Ripple::within, Ripple::new);
+
+        @Override
+        public Type<Ripple> type() {
+            return TYPE;
+        }
+    }
+
+    /** Set by the client. */
+    public static java.util.function.Consumer<Ripple> ripple = r -> {};
+
+    public static void ripple(net.minecraft.server.level.ServerLevel level, net.minecraft.world.phys.Vec3 at, double radius, double high, net.minecraft.world.phys.Vec3 way, double within) {
+        Ripple r = new Ripple(at.x, at.y, at.z, (float) radius, (float) high, (float) way.x, (float) way.z, (float) within);
+        for (ServerPlayer p : level.players()) if (p.distanceToSqr(at) < 64 * 64 && p.connection.hasChannel(Ripple.TYPE)) PacketDistributor.sendToPlayer(p, r);
+    }
+
+    /** A patch of a lit country with its lamps out, until a game time. */
+    public record Dark(double x, double y, double z, long until) implements CustomPacketPayload {
+        static final Type<Dark> TYPE = new Type<>(DarkTorchMod.id("lights_out"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Dark> CODEC = StreamCodec.composite(ByteBufCodecs.DOUBLE, Dark::x, ByteBufCodecs.DOUBLE, Dark::y, ByteBufCodecs.DOUBLE, Dark::z, ByteBufCodecs.LONG, Dark::until, Dark::new);
+
+        @Override
+        public Type<Dark> type() {
+            return TYPE;
+        }
+    }
+
+    static void dark(net.minecraft.server.level.ServerLevel level, Dark d) {
+        for (ServerPlayer p : level.players()) if (p.distanceToSqr(d.x, d.y, d.z) < 128 * 128 && p.connection.hasChannel(Dark.TYPE)) PacketDistributor.sendToPlayer(p, d);
     }
 
     static void login(PlayerEvent.PlayerLoggedInEvent event) {

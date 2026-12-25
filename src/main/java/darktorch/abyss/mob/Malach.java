@@ -261,6 +261,12 @@ public class Malach extends Monster {
     }
 
     private void awake(ServerLevel level) {
+        // With the Heart's light off it, a living city's angel is stone wherever it happens to be, unless there's real light by it.
+        if (living() && !trial && Tiferet.dark(level, position()) && !lit(level)) {
+            setDeltaMovement(Vec3.ZERO);
+            entityData.set(BLOW, 0);
+            return;
+        }
         if (!trial && tickCount % 20 == 0) {
             if (living() ? Tiferet.thief(level, this, 48) != null : lit(level)) awakeUntil = tickCount + LIT_FOR;
             if (tickCount > awakeUntil || distanceToSqr(home) > 128 * 128) {
@@ -289,6 +295,10 @@ public class Malach extends Monster {
         }
         // In a court they come two at a time, and the rest watch from their plinths until one of those is beaten.
         if (trial && arms() != Arms.TRUMPET && !Tiferet.turn(level, this)) {
+            hold();
+            return;
+        }
+        if (living() && !trial && !darktorch.abyss.Keepers.turn(level, this, target)) {
             hold();
             return;
         }

@@ -55,6 +55,16 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
         this.soot = soot;
     }
 
+    /** The same layer for somebody who only looks like a player. What they wear is told to it with {@link #wear}. */
+    public static <S extends HumanoidRenderState, M extends HumanoidModel<S>> WornRelics<S, M> of(RenderLayerParent<S, M> parent, net.minecraft.client.renderer.entity.EntityRendererProvider.Context context) {
+        return new WornRelics<>(parent, context.bakeLayer(CROWN), context.bakeLayer(VEIL), new RelicLooks(context.getModelSet(), false), new SootShapes(context.getModelSet()));
+    }
+
+    public static void wear(HumanoidRenderState state, List<Item> worn) {
+        state.setRenderData(WORN, worn);
+        state.setRenderData(DULL, -1f);
+    }
+
     @EventBusSubscriber(modid = DarkTorchMod.MODID, value = Dist.CLIENT)
     static final class Setup {
         private Setup() {}

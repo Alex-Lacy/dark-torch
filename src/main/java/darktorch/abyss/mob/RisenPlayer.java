@@ -127,7 +127,8 @@ public class RisenPlayer extends Monster implements RangedAttackMob {
         return s.is(ItemTags.SWORDS) || s.is(ItemTags.AXES) || s.has(DataComponents.WEAPON) ? sum(s, EquipmentSlot.MAINHAND, true) : 0;
     }
 
-    private static double worth(EquipmentSlot slot, ItemStack s) {
+    /** How good a thing is to have on, or in hand. */
+    public static double worth(EquipmentSlot slot, ItemStack s) {
         return slot == EquipmentSlot.MAINHAND ? might(s) : sum(s, slot, false) + (s.isEnchanted() ? 0.5 : 0);
     }
 

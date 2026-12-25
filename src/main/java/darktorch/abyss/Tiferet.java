@@ -50,6 +50,10 @@ public final class Tiferet {
     }
 
     /** The real position of a place in a Heart's city. */
+    public static Vec3 at(Heart h, double u, double y, double v) {
+        return real(h, u, y, v).add(0.5, 0, 0.5);
+    }
+
     static Vec3 real(Heart h, double u, double y, double v) {
         double[] at = h.out(u, v);
         return new Vec3(at[0] + Slabs.realX(AbyssMap.TIFERET, 0), y, at[1] + Slabs.realZ(AbyssMap.TIFERET, 0));
@@ -58,7 +62,7 @@ public final class Tiferet {
     // ---- Real light ----
 
     public static int light(ServerLevel level, BlockPos pos) {
-        return level.isLoaded(pos) ? level.getBrightness(LightLayer.BLOCK, pos) : 0;
+        return level.isLoaded(pos) && !dark(level, Vec3.atCenterOf(pos)) ? level.getBrightness(LightLayer.BLOCK, pos) : 0;
     }
 
     private static boolean shines(ItemStack held) {
@@ -66,10 +70,51 @@ public final class Tiferet {
     }
 
     public static boolean carriesLight(Player p) {
-        return shines(p.getMainHandItem()) || shines(p.getOffhandItem()) || p.isOnFire();
+        return shines(p.getMainHandItem()) || shines(p.getOffhandItem()) || p.isOnFire() || p.hasEffect(LIT);
+    }
+
+    // ---- Lights out ----
+
+    /** The Doorkeeper's flash: until it wears off you shine, and nothing about you is hidden. */
+    public static final net.neoforged.neoforge.registries.DeferredHolder<net.minecraft.world.effect.MobEffect, net.minecraft.world.effect.MobEffect> LIT = Netzach.LIT, WINDED = Netzach.WINDED;
+    /** How far from its middle a dark patch reaches, and how much of that is edge. */
+    public static final double DARK = 32, DARK_EDGE = 8;
+    private static final java.util.List<AbyssNet.Dark> DARKS = new java.util.concurrent.CopyOnWriteArrayList<>(), CLIENT_DARKS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    /** Puts out every lamp round a place, and the Heart's own light with them. Nothing is changed: it's only not lit. */
+    public static void lightsOut(ServerLevel level, Vec3 at, int ticks) {
+        AbyssNet.Dark d = new AbyssNet.Dark(at.x, at.y, at.z, level.getGameTime() + ticks);
+        darkens(false, d);
+        AbyssNet.dark(level, d);
+    }
+
+    static void darkens(boolean client, AbyssNet.Dark d) {
+        var all = client ? CLIENT_DARKS : DARKS;
+        if (all.size() > 16) all.remove(0);
+        all.add(d);
+    }
+
+    public static boolean dark(ServerLevel level, Vec3 at) {
+        if (DARKS.isEmpty()) return false;
+        DARKS.removeIf(d -> d.until() < level.getGameTime() || d.until() > level.getGameTime() + 1200);
+        for (AbyssNet.Dark d : DARKS) if (at.distanceToSqr(d.x(), d.y(), d.z()) < DARK * DARK) return true;
+        return false;
+    }
+
+    /** The client's side of it: how much of the light is gone from a place, 0 to 1. */
+    public static float gone(long time, Vec3 at) {
+        CLIENT_DARKS.removeIf(d -> d.until() < time || d.until() > time + 1200);
+        double most = 0;
+        for (AbyssNet.Dark d : CLIENT_DARKS) most = Math.max(most, Math.clamp((DARK - Math.sqrt(at.distanceToSqr(d.x(), d.y(), d.z()))) / DARK_EDGE, 0, 1));
+        return (float) most;
     }
 
     // ---- Theft ----
+
+    /** The same mark, for whoever raises a hand against its Doorkeeper. */
+    public static void stole(ServerLevel level, Player player, Heart h) {
+        robbed(level, player, h);
+    }
 
     /** Marks someone a thief in a Heart's country, and wakes whatever saw it. */
     static void robbed(ServerLevel level, Player player, Heart h) {
@@ -149,6 +194,8 @@ public final class Tiferet {
     static void tick(LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel level) || level.dimension() != Abyss.LEVEL) return;
         Trials.tick(level);
+        Keepers.tick(level);
+        DisputersHall.tick(level);
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator() || !p.isAlive() || AbyssRules.slab(p) != AbyssMap.TIFERET) continue;
             darktorch.abyss.mob.AbyssSpawner.tick(level, AbyssLight.map(level), p);
@@ -160,11 +207,11 @@ public final class Tiferet {
         }
     }
 
-    /** A living Heart holds up whoever falls through its chamber: the door in the crypt opens forty blocks above the nearest root. */
+    /** A Heart holds up whoever falls through its chamber: the door in the crypt opens forty blocks above the nearest root, and a dead one's floor tears under them. */
     private static void hold(ServerLevel level, ServerPlayer p) {
         if (p.fallDistance < 2) return;
         Heart h = country(level, p.position());
-        if (h == null || !h.alive() || p.getY() > CityBuilder.crypt(h) || p.getY() < h.y() - CityBuilder.CHAMBER) return;
+        if (h == null || p.getY() > (h.alive() ? CityBuilder.crypt(h) : DisputersHall.floor(h) + 1) || p.getY() < h.y() - CityBuilder.CHAMBER) return;
         double x = Slabs.virtualX((long) Math.floor(p.getX())), z = Slabs.virtualZ((long) Math.floor(p.getZ()));
         if (Math.hypot(x - h.x(), z - h.z()) < CityBuilder.CHAMBER) p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 20, 0, true, false, false));
     }

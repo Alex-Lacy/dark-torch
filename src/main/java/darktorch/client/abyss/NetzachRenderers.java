@@ -1,5 +1,9 @@
 package darktorch.client.abyss;
 
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.client.resources.DefaultPlayerSkin;
+import net.minecraft.world.entity.player.PlayerSkin;
 import com.google.common.reflect.TypeToken;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -44,7 +48,6 @@ import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.ZombieRenderer;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.entity.state.ZombieRenderState;
@@ -83,6 +86,8 @@ public final class NetzachRenderers {
         event.registerLayerDefinition(RAVEN, RavenModel::createBodyLayer);
         event.registerLayerDefinition(QUEEN, GardenQueenModel::createBodyLayer);
         event.registerLayerDefinition(WEAVER, CanopyWeaverModel::createBodyLayer);
+        event.registerLayerDefinition(HydraRenderers.LAYER, darktorch.client.HydraHeadModel::createBodyLayer);
+        event.registerLayerDefinition(HydraRenderers.BODY, darktorch.client.HydraBodyModel::createBodyLayer);
         GardenDead.layers(event);
     }
 
@@ -99,6 +104,11 @@ public final class NetzachRenderers {
         event.registerEntityRenderer(NetzachMobs.RISEN.get(), Risen::new);
         event.registerEntityRenderer(NetzachMobs.WEB.get(), Web::new);
         event.registerEntityRenderer(NetzachMobs.SWARM.get(), NoopRenderer::new);
+        event.registerEntityRenderer(NetzachMobs.HYDRA.get(), HydraRenderers.Body::new);
+        event.registerEntityRenderer(NetzachMobs.HYDRA_POD.get(), NoopRenderer::new);
+        event.registerEntityRenderer(NetzachMobs.HYDRA_HEAD.get(), HydraRenderers.Head::new);
+        event.registerEntityRenderer(NetzachMobs.SEVERED_HEAD.get(), HydraRenderers.Severed::new);
+        event.registerEntityRenderer(NetzachMobs.HYDRA_GLOB.get(), HydraRenderers.Glob::new);
     }
 
     static Identifier skin(String name) {
@@ -629,48 +639,52 @@ public final class NetzachRenderers {
     // ---- Somebody who died here ----
 
     /** Their own face, and nothing behind it. */
-    private static final class Risen extends HumanoidMobRenderer<RisenPlayer, AvatarRenderState, PlayerModel> {
-        private final PlayerModel wide, slim;
+    /** Not a player's own render state: the game draws anything that has one with the player renderer, and the colour of the dead is lost. */
+    private static final class RisenState extends HumanoidRenderState {
+        PlayerSkin skin = DefaultPlayerSkin.getDefaultSkin();
+    }
+
+    private static final class Risen extends HumanoidMobRenderer<RisenPlayer, RisenState, HumanoidModel<RisenState>> {
+        private final HumanoidModel<RisenState> wide, slim;
         private final EntityRendererProvider.Context context;
 
         Risen(EntityRendererProvider.Context context) {
-            super(context, new PlayerModel(context.bakeLayer(ModelLayers.PLAYER), false), 0.5f);
+            super(context, new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER)), 0.5f);
             this.context = context;
             wide = model;
-            slim = new PlayerModel(context.bakeLayer(ModelLayers.PLAYER_SLIM), true);
-            addLayer(new HumanoidArmorLayer<>(this, ArmorModelSet.bake(ModelLayers.PLAYER_ARMOR, context.getModelSet(), part -> new PlayerModel(part, false)), context.getEquipmentRenderer()));
+            slim = new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_SLIM));
+            addLayer(new HumanoidArmorLayer<>(this, ArmorModelSet.bake(ModelLayers.PLAYER_ARMOR, context.getModelSet(), HumanoidModel<RisenState>::new), context.getEquipmentRenderer()));
         }
 
         @Override
-        public AvatarRenderState createRenderState() {
-            return new AvatarRenderState();
+        public RisenState createRenderState() {
+            return new RisenState();
         }
 
         @Override
-        public void extractRenderState(RisenPlayer e, AvatarRenderState state, float partial) {
+        public void extractRenderState(RisenPlayer e, RisenState state, float partial) {
             super.extractRenderState(e, state, partial);
             state.skin = context.getPlayerSkinRenderCache().getOrDefault(e.profile()).playerSkin();
-            state.showHat = state.showJacket = state.showLeftPants = state.showRightPants = state.showLeftSleeve = state.showRightSleeve = true;
         }
 
         @Override
-        public void submit(AvatarRenderState state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        public void submit(RisenState state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
             model = state.skin.model() == PlayerModelType.SLIM ? slim : wide;
             super.submit(state, pose, collector, camera);
         }
 
         @Override
-        protected void scale(AvatarRenderState state, PoseStack pose) {
+        protected void scale(RisenState state, PoseStack pose) {
             pose.scale(0.9375f, 0.9375f, 0.9375f);
         }
 
         @Override
-        protected int getModelTint(AvatarRenderState state) {
+        protected int getModelTint(RisenState state) {
             return 0xFF9BA88C;
         }
 
         @Override
-        public Identifier getTextureLocation(AvatarRenderState state) {
+        public Identifier getTextureLocation(RisenState state) {
             return state.skin.body().texturePath();
         }
     }

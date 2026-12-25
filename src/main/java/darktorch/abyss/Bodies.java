@@ -451,7 +451,7 @@ public final class Bodies {
         lie(level, m, killer, LIES);
     }
 
-    static AABB round(Vec3 at, double by) {
+    public static AABB round(Vec3 at, double by) {
         return new AABB(at, at).inflate(by);
     }
 }

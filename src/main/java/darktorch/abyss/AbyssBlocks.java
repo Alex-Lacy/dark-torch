@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.StairBlock;
@@ -154,7 +155,9 @@ public final class AbyssBlocks {
     public static final DeferredBlock<Block> PALACE_MARBLE = stone("palace_marble", MapColor.QUARTZ, 1.8f, SoundType.CALCITE), POLISHED_PALACE_MARBLE = stone("polished_palace_marble", MapColor.QUARTZ, 1.8f, SoundType.CALCITE),
             CHISELED_PALACE_MARBLE = stone("chiseled_palace_marble", MapColor.QUARTZ, 1.8f, SoundType.CALCITE);
     static { family("palace_marble", PALACE_MARBLE, false); }
+    public static final DeferredBlock<PalaceLampBlock> PALACE_LAMP = block("palace_lamp", PalaceLampBlock::new, p -> p.mapColor(MapColor.QUARTZ).strength(1.8f, 7.2f).requiresCorrectToolForDrops().sound(SoundType.CALCITE).lightLevel(s -> 13));
     public static final DeferredBlock<RotatedPillarBlock> PALACE_MARBLE_PILLAR = block("palace_marble_pillar", RotatedPillarBlock::new, p -> p.mapColor(MapColor.QUARTZ).strength(1.8f, 7.2f).requiresCorrectToolForDrops().sound(SoundType.CALCITE));
+    public static final DeferredBlock<PalaceColumnBlock> PALACE_COLUMN = block("palace_column", PalaceColumnBlock::new, p -> p.mapColor(MapColor.QUARTZ).strength(1.8f, 7.2f).requiresCorrectToolForDrops().sound(SoundType.CALCITE).noOcclusion());
     public static final DeferredBlock<Block> FULGURITE = block("fulgurite", Block::new, p -> p.mapColor(MapColor.TERRACOTTA_CYAN).strength(0.4f).sound(SoundType.GLASS));
     /** Lightning you can hold, and the crystal it comes from. */
     public static final DeferredItem<ChashmalShardItem> CHASHMAL_SHARD = ITEMS.registerItem("chashmal_shard", ChashmalShardItem::new);
@@ -234,6 +237,11 @@ public final class AbyssBlocks {
     /** Two veins that look alike. Only one of them is worth having. */
     public static final DeferredBlock<Block> GILT_MARBLE_GOLD_ORE = stone("gilt_marble_gold_ore", MapColor.GOLD, 3f, SoundType.CALCITE), FOOLS_GOLD_ORE = stone("fools_gold_ore", MapColor.GOLD, 3f, SoundType.CALCITE);
     public static final DeferredItem<Item> FOOLS_GOLD = item("fools_gold", p -> p);
+    /** Never in anyone's hands for longer than a duel, so it isn't in the creative tab. */
+    public static final DeferredItem<PluckedBranch> PLUCKED_BRANCH = ITEMS.registerItem("plucked_branch", PluckedBranch::new, p -> p.stacksTo(1));
+    /** The Doorkeeper's. It opens the door in one crypt, once. */
+    public static final DeferredItem<Item> CRYPT_KEY = item("crypt_key", p -> p.stacksTo(1).rarity(net.minecraft.world.item.Rarity.UNCOMMON)
+            .component(net.minecraft.core.component.DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(java.util.List.of(net.minecraft.network.chat.Component.translatable("item.darktorch.crypt_key.lore")))));
     public static final DeferredBlock<Block> SUN_MOSS = block("sun_moss", Block::new, p -> p.mapColor(MapColor.TERRACOTTA_YELLOW).strength(0.4f).sound(SoundType.MOSS));
     /** What the cities are built of, named for the stone Jacob slept on. */
     public static final DeferredBlock<Block> BETHEL_STONE = stone("bethel_stone", MapColor.SAND, 1.8f, SoundType.STONE), POLISHED_BETHEL_STONE = stone("polished_bethel_stone", MapColor.SAND, 1.8f, SoundType.STONE),
@@ -253,6 +261,11 @@ public final class AbyssBlocks {
     public static final DeferredBlock<RotatedPillarBlock> HEARTWOOD_LOG = log("heartwood_log", MapColor.COLOR_BROWN), STRIPPED_HEARTWOOD_LOG = log("stripped_heartwood_log", MapColor.GOLD), DEAD_HEARTWOOD_LOG = log("dead_heartwood_log", MapColor.COLOR_BLACK);
     public static final DeferredBlock<Block> HEARTWOOD_PLANKS = planks("heartwood", MapColor.GOLD);
     public static final DeferredBlock<Block> HEARTWOOD_LEAVES = block("heartwood_leaves", Block::new, p -> p.mapColor(MapColor.GOLD).strength(0.2f).sound(SoundType.AZALEA_LEAVES).noOcclusion().isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q, near) -> false));
+    /** The King of the Wood's tree, and what's under it when it's bare. */
+    public static final DeferredBlock<GroveLeaves> GOLD_LEAVES = block("gold_leaves", GroveLeaves::new, p -> p.mapColor(MapColor.GOLD).strength(0.2f).sound(SoundType.AZALEA_LEAVES).noOcclusion().noLootTable().isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q, near) -> false));
+    public static final DeferredBlock<FallenLeaves> FALLEN_GOLD_LEAVES = block("fallen_gold_leaves", FallenLeaves::new, p -> p.mapColor(MapColor.GOLD).instabreak().sound(SoundType.LEAF_LITTER).noOcclusion().noLootTable().replaceable().pushReaction(PushReaction.POPPED));
+    /** A real door, which matters in a country whose keeper comes in by them. */
+    public static final DeferredBlock<net.minecraft.world.level.block.DoorBlock> HEARTWOOD_DOOR = block("heartwood_door", p -> new net.minecraft.world.level.block.DoorBlock(net.minecraft.world.level.block.state.properties.BlockSetType.OAK, p), p -> p.mapColor(MapColor.GOLD).strength(3f).noOcclusion().sound(SoundType.WOOD).pushReaction(PushReaction.POPPED));
     /** What runs in a living Heart, and what's left in a dead one. */
     public static final DeferredBlock<Block> HEART_GOLD = block("heart_gold", Block::new, p -> p.mapColor(MapColor.GOLD).strength(2f).sound(SoundType.SHROOMLIGHT)), DEAD_HEART_GOLD = block("dead_heart_gold", Block::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(2f).sound(SoundType.SHROOMLIGHT));
     /** The way down runs inside these, and nobody cuts a way in. */
@@ -265,6 +278,9 @@ public final class AbyssBlocks {
     public static final DeferredBlock<BrazenBowlBlock> BRAZEN_BOWL = bare("brazen_bowl", BrazenBowlBlock::new, p -> p.mapColor(MapColor.TERRACOTTA_ORANGE).strength(-1f, 3600000f).noLootTable().noOcclusion().lightLevel(s -> s.getValue(BrazenBowlBlock.LIT) ? 15 : 0).sound(SoundType.COPPER));
     /** "I will not let thee go": the wall round a court while its bowl burns. */
     public static final DeferredBlock<TransparentBlock> WRESTLING_LIGHT = bare("wrestling_light", TransparentBlock::new, p -> p.mapColor(MapColor.NONE).strength(-1f, 3600000f).noLootTable().noOcclusion().lightLevel(s -> 7)
+            .isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q, near) -> false).sound(SoundType.AMETHYST));
+    /** What the Younger puts across the hall, and what shuts the stair behind you. */
+    public static final DeferredBlock<JudgmentLight> JUDGMENT_LIGHT = bare("judgment_light", JudgmentLight::new, p -> p.mapColor(MapColor.NONE).strength(-1f, 3600000f).noLootTable().noOcclusion().lightLevel(s -> 12)
             .isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q, near) -> false).sound(SoundType.AMETHYST));
 
     // ---- Netzach ----
@@ -287,6 +303,11 @@ public final class AbyssBlocks {
             DEAD_ROSE = block("dead_rose", AbyssPlantBlock::new, p -> plant(p, MapColor.TERRACOTTA_GREEN).sound(SoundType.GRASS).offsetType(BlockBehaviour.OffsetType.XZ));
     public static final DeferredBlock<RotatedPillarBlock> LAURELWOOD_LOG = log("laurelwood_log", MapColor.TERRACOTTA_GREEN), STRIPPED_LAURELWOOD_LOG = log("stripped_laurelwood_log", MapColor.GLOW_LICHEN);
     public static final DeferredBlock<Block> LAURELWOOD_PLANKS = planks("laurelwood", MapColor.GLOW_LICHEN);
+    /** The Hydra's Mire: the mud, which takes your ankles and no more, and what the trunk is made of. */
+    public static final DeferredBlock<HydraFleshBlock> HYDRA_FLESH = block("hydra_flesh", HydraFleshBlock::new, p -> p.mapColor(MapColor.TERRACOTTA_GREEN).strength(-1, 3600000).noOcclusion().noLootTable().sound(SoundType.HONEY_BLOCK).isValidSpawn((s, l, q, t) -> false).isSuffocating((s, l, q) -> false));
+    public static final DeferredBlock<net.minecraft.world.level.block.MudBlock> MIRE_MUD = block("mire_mud", net.minecraft.world.level.block.MudBlock::new, p -> p.mapColor(MapColor.TERRACOTTA_BLACK).strength(0.6f).sound(SoundType.MUD).isValidSpawn((s, l, q, t) -> true).isSuffocating((s, l, q) -> true));
+    public static final DeferredBlock<RotatedPillarBlock> THORNWOOD = log("thornwood", MapColor.TERRACOTTA_BROWN);
+    public static final DeferredBlock<HydrasHeadBlock> HYDRAS_HEAD = block("hydras_head", HydrasHeadBlock::new, p -> p.mapColor(MapColor.WARPED_NYLIUM).strength(1.5f, 6f).noOcclusion().sound(SoundType.COPPER));
     /** "And it came to pass, that if a serpent had bitten any man, when he beheld the serpent of brass, he lived." */
     public static final DeferredBlock<BronzeSerpentBlock> BRONZE_SERPENT = block("bronze_serpent", BronzeSerpentBlock::new, p -> p.mapColor(MapColor.TERRACOTTA_ORANGE).strength(2f, 6f).requiresCorrectToolForDrops().noOcclusion().sound(SoundType.COPPER));
     /** The Queen's fruit, on her one tree. She gives it; nobody picks it. */
@@ -436,5 +457,20 @@ public final class AbyssBlocks {
 
     private static BlockBehaviour.Properties plant(BlockBehaviour.Properties p, MapColor colour) {
         return p.mapColor(colour).noCollision().instabreak().noOcclusion().pushReaction(PushReaction.POPPED);
+    }
+
+    /** A piece of a whole palace column, counted up from its foot at 0 to its head at the given height. */
+    public static BlockState column(int up, int head) {
+        return PALACE_COLUMN.get().defaultBlockState().setValue(PalaceColumnBlock.PIECE, up == 0 ? PalaceColumnBlock.Piece.BASE : up == head ? PalaceColumnBlock.Piece.CAPITAL : PalaceColumnBlock.Piece.SHAFT);
+    }
+
+    /** A fallen piece of one, lying along this way. */
+    public static BlockState fallenColumn(net.minecraft.core.Direction.Axis along) {
+        return PALACE_COLUMN.get().lying(along);
+    }
+
+    /** The same for a column that broke off at the given height. */
+    public static BlockState brokenColumn(int up, int end) {
+        return up > 0 && up == end ? PALACE_COLUMN.get().defaultBlockState().setValue(PalaceColumnBlock.PIECE, PalaceColumnBlock.Piece.BROKEN) : column(up, -1);
     }
 }

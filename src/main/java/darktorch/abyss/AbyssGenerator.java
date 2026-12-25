@@ -160,6 +160,16 @@ public final class AbyssGenerator extends ChunkGenerator {
             entity(tag);
         }
 
+        /** Someone who lives here, and stays. */
+        void mob(long x, int y, long z, String type) {
+            if (!inside(x, z)) return;
+            CompoundTag tag = new CompoundTag();
+            tag.putString("id", type);
+            tag.store("Pos", net.minecraft.world.phys.Vec3.CODEC, new net.minecraft.world.phys.Vec3(x - vx + x0 + 0.5, y, z - vz + z0 + 0.5));
+            tag.putBoolean("PersistenceRequired", true);
+            entity(tag);
+        }
+
         /** Letters cut large over a gate, centred on a virtual position. */
         void words(double x, double y, double z, float yaw, String key, boolean lit) {
             long bx = (long) Math.floor(x), bz = (long) Math.floor(z);

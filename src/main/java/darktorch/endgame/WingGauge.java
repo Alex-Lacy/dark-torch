@@ -56,7 +56,8 @@ public final class WingGauge {
     public static void wings(Player player, boolean wearing, boolean free) {
         var abilities = player.getAbilities();
         boolean granted = player.getPersistentData().contains(WING_FLIGHT);
-        boolean charged = !wearing || free || tick((net.minecraft.server.level.ServerPlayer) player, granted && abilities.flying) > 0f;
+        // The Doorkeeper's light takes the push out of them, and leaves the glide.
+        boolean charged = !wearing || free || !player.hasEffect(darktorch.abyss.Tiferet.LIT) && !player.hasEffect(darktorch.abyss.Tiferet.WINDED) && tick((net.minecraft.server.level.ServerPlayer) player, granted && abilities.flying) > 0f;
         if (wearing && charged && !abilities.mayfly) {
             abilities.mayfly = true;
             player.getPersistentData().putBoolean(WING_FLIGHT, true);

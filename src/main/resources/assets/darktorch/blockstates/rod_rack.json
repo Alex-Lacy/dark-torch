@@ -1,0 +1,109 @@
+{
+ "variants": {
+  "facing=north,rods=0": {
+   "model": "darktorch:block/abyss/rod_rack_0"
+  },
+  "facing=north,rods=1": {
+   "model": "darktorch:block/abyss/rod_rack_1"
+  },
+  "facing=north,rods=2": {
+   "model": "darktorch:block/abyss/rod_rack_2"
+  },
+  "facing=north,rods=3": {
+   "model": "darktorch:block/abyss/rod_rack_3"
+  },
+  "facing=north,rods=4": {
+   "model": "darktorch:block/abyss/rod_rack_4"
+  },
+  "facing=north,rods=5": {
+   "model": "darktorch:block/abyss/rod_rack_5"
+  },
+  "facing=north,rods=6": {
+   "model": "darktorch:block/abyss/rod_rack_6"
+  },
+  "facing=east,rods=0": {
+   "model": "darktorch:block/abyss/rod_rack_0",
+   "y": 90
+  },
+  "facing=east,rods=1": {
+   "model": "darktorch:block/abyss/rod_rack_1",
+   "y": 90
+  },
+  "facing=east,rods=2": {
+   "model": "darktorch:block/abyss/rod_rack_2",
+   "y": 90
+  },
+  "facing=east,rods=3": {
+   "model": "darktorch:block/abyss/rod_rack_3",
+   "y": 90
+  },
+  "facing=east,rods=4": {
+   "model": "darktorch:block/abyss/rod_rack_4",
+   "y": 90
+  },
+  "facing=east,rods=5": {
+   "model": "darktorch:block/abyss/rod_rack_5",
+   "y": 90
+  },
+  "facing=east,rods=6": {
+   "model": "darktorch:block/abyss/rod_rack_6",
+   "y": 90
+  },
+  "facing=south,rods=0": {
+   "model": "darktorch:block/abyss/rod_rack_0",
+   "y": 180
+  },
+  "facing=south,rods=1": {
+   "model": "darktorch:block/abyss/rod_rack_1",
+   "y": 180
+  },
+  "facing=south,rods=2": {
+   "model": "darktorch:block/abyss/rod_rack_2",
+   "y": 180
+  },
+  "facing=south,rods=3": {
+   "model": "darktorch:block/abyss/rod_rack_3",
+   "y": 180
+  },
+  "facing=south,rods=4": {
+   "model": "darktorch:block/abyss/rod_rack_4",
+   "y": 180
+  },
+  "facing=south,rods=5": {
+   "model": "darktorch:block/abyss/rod_rack_5",
+   "y": 180
+  },
+  "facing=south,rods=6": {
+   "model": "darktorch:block/abyss/rod_rack_6",
+   "y": 180
+  },
+  "facing=west,rods=0": {
+   "model": "darktorch:block/abyss/rod_rack_0",
+   "y": 270
+  },
+  "facing=west,rods=1": {
+   "model": "darktorch:block/abyss/rod_rack_1",
+   "y": 270
+  },
+  "facing=west,rods=2": {
+   "model": "darktorch:block/abyss/rod_rack_2",
+   "y": 270
+  },
+  "facing=west,rods=3": {
+   "model": "darktorch:block/abyss/rod_rack_3",
+   "y": 270
+  },
+  "facing=west,rods=4": {
+   "model": "darktorch:block/abyss/rod_rack_4",
+   "y": 270
+  },
+  "facing=west,rods=5": {
+   "model": "darktorch:block/abyss/rod_rack_5",
+   "y": 270
+  },
+  "facing=west,rods=6": {
+   "model": "darktorch:block/abyss/rod_rack_6",
+   "y": 270
+  }
+ }
+}

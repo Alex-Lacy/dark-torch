@@ -385,5 +385,860 @@
     "type": "event"
    }
   ]
+ },
+ "heart.beats": {
+  "subtitle": "subtitles.darktorch.heart.beats",
+  "sounds": [
+   {
+    "name": "minecraft:entity.warden.heartbeat",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.bell": {
+  "subtitle": "subtitles.darktorch.doorkeeper.bell",
+  "sounds": [
+   {
+    "name": "minecraft:block.bell.use",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.keys": {
+  "subtitle": "subtitles.darktorch.doorkeeper.keys",
+  "sounds": [
+   {
+    "name": "minecraft:block.chain.step",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.hiss": {
+  "subtitle": "subtitles.darktorch.doorkeeper.hiss",
+  "sounds": [
+   {
+    "name": "minecraft:block.fire.ambient",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.found": {
+  "subtitle": "subtitles.darktorch.doorkeeper.found",
+  "sounds": [
+   {
+    "name": "minecraft:block.bell.resonate",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.moths": {
+  "subtitle": "subtitles.darktorch.doorkeeper.moths",
+  "sounds": [
+   {
+    "name": "minecraft:block.amethyst_block.chime",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.chain": {
+  "subtitle": "subtitles.darktorch.doorkeeper.chain",
+  "sounds": [
+   {
+    "name": "minecraft:block.chain.fall",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.blow": {
+  "subtitle": "subtitles.darktorch.doorkeeper.blow",
+  "sounds": [
+   {
+    "name": "minecraft:item.mace.smash_ground",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.shutter": {
+  "subtitle": "subtitles.darktorch.doorkeeper.shutter",
+  "sounds": [
+   {
+    "name": "minecraft:block.iron_trapdoor.close",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.flash": {
+  "subtitle": "subtitles.darktorch.doorkeeper.flash",
+  "sounds": [
+   {
+    "name": "minecraft:block.beacon.activate",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.ring": {
+  "subtitle": "subtitles.darktorch.doorkeeper.ring",
+  "sounds": [
+   {
+    "name": "minecraft:block.bell.resonate",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.lamp": {
+  "subtitle": "subtitles.darktorch.doorkeeper.lamp",
+  "sounds": [
+   {
+    "name": "minecraft:block.candle.extinguish",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.lamps": {
+  "subtitle": "subtitles.darktorch.doorkeeper.lamps",
+  "sounds": [
+   {
+    "name": "minecraft:block.fire.extinguish",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.latch": {
+  "subtitle": "subtitles.darktorch.doorkeeper.latch",
+  "sounds": [
+   {
+    "name": "minecraft:block.iron_door.open",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.hinge": {
+  "subtitle": "subtitles.darktorch.doorkeeper.hinge",
+  "sounds": [
+   {
+    "name": "minecraft:block.wooden_door.open",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.unfold": {
+  "subtitle": "subtitles.darktorch.doorkeeper.unfold",
+  "sounds": [
+   {
+    "name": "minecraft:entity.iron_golem.step",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.door_blow": {
+  "subtitle": "subtitles.darktorch.doorkeeper.door_blow",
+  "sounds": [
+   {
+    "name": "minecraft:item.mace.smash_ground_heavy",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.turns": {
+  "subtitle": "subtitles.darktorch.doorkeeper.turns",
+  "sounds": [
+   {
+    "name": "minecraft:block.anvil.land",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.breaks": {
+  "subtitle": "subtitles.darktorch.doorkeeper.breaks",
+  "sounds": [
+   {
+    "name": "minecraft:block.glass.break",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.stirs": {
+  "subtitle": "subtitles.darktorch.wood_king.stirs",
+  "sounds": [
+   {
+    "name": "minecraft:block.azalea_leaves.step",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.branch": {
+  "subtitle": "subtitles.darktorch.wood_king.branch",
+  "sounds": [
+   {
+    "name": "minecraft:block.azalea.break",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.spear": {
+  "subtitle": "subtitles.darktorch.wood_king.spear",
+  "sounds": [
+   {
+    "name": "minecraft:item.trident.riptide_1",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.spear_lands": {
+  "subtitle": "subtitles.darktorch.wood_king.spear_lands",
+  "sounds": [
+   {
+    "name": "minecraft:item.trident.hit_ground",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.draws": {
+  "subtitle": "subtitles.darktorch.wood_king.draws",
+  "sounds": [
+   {
+    "name": "minecraft:item.armor.equip_iron",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.foot": {
+  "subtitle": "subtitles.darktorch.wood_king.foot",
+  "sounds": [
+   {
+    "name": "minecraft:block.rooted_dirt.step",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.lunge": {
+  "subtitle": "subtitles.darktorch.wood_king.lunge",
+  "sounds": [
+   {
+    "name": "minecraft:item.trident.throw",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.ring": {
+  "subtitle": "subtitles.darktorch.wood_king.ring",
+  "sounds": [
+   {
+    "name": "minecraft:block.amethyst_block.resonate",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.breath": {
+  "subtitle": "subtitles.darktorch.wood_king.breath",
+  "sounds": [
+   {
+    "name": "minecraft:entity.player.breath",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.cut": {
+  "subtitle": "subtitles.darktorch.wood_king.cut",
+  "sounds": [
+   {
+    "name": "minecraft:entity.player.attack.sweep",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.guards": {
+  "subtitle": "subtitles.darktorch.wood_king.guards",
+  "sounds": [
+   {
+    "name": "minecraft:item.shield.block",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.broken": {
+  "subtitle": "subtitles.darktorch.wood_king.broken",
+  "sounds": [
+   {
+    "name": "minecraft:item.shield.break",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.throws": {
+  "subtitle": "subtitles.darktorch.wood_king.throws",
+  "sounds": [
+   {
+    "name": "minecraft:item.trident.throw",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.wreath": {
+  "subtitle": "subtitles.darktorch.wood_king.wreath",
+  "sounds": [
+   {
+    "name": "minecraft:block.beacon.power_select",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.leaves": {
+  "subtitle": "subtitles.darktorch.wood_king.leaves",
+  "sounds": [
+   {
+    "name": "minecraft:block.azalea_leaves.fall",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.knock": {
+  "subtitle": "subtitles.darktorch.wood_king.knock",
+  "sounds": [
+   {
+    "name": "minecraft:entity.player.attack.knockback",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.yields": {
+  "subtitle": "subtitles.darktorch.wood_king.yields",
+  "sounds": [
+   {
+    "name": "minecraft:item.armor.equip_leather",
+    "type": "event"
+   }
+  ]
+ },
+ "wood_king.hurt": {
+  "subtitle": "subtitles.darktorch.wood_king.hurt",
+  "sounds": [
+   {
+    "name": "minecraft:entity.player.hurt",
+    "type": "event"
+   }
+  ]
+ },
+ "disputers.murmur": {
+  "subtitle": "subtitles.darktorch.disputers.murmur",
+  "sounds": [
+   {
+    "name": "minecraft:entity.evoker.ambient",
+    "type": "event"
+   }
+  ]
+ },
+ "disputers.hush": {
+  "subtitle": "subtitles.darktorch.disputers.hush",
+  "sounds": [
+   {
+    "name": "minecraft:block.beacon.deactivate",
+    "type": "event"
+   }
+  ]
+ },
+ "disputers.enough": {
+  "subtitle": "subtitles.darktorch.disputers.enough",
+  "sounds": [
+   {
+    "name": "minecraft:entity.evoker.prepare_attack",
+    "type": "event"
+   }
+  ]
+ },
+ "disputers.speak": {
+  "subtitle": "subtitles.darktorch.disputers.speak",
+  "sounds": [
+   {
+    "name": "minecraft:entity.vindicator.ambient",
+    "type": "event"
+   }
+  ]
+ },
+ "disputers.see": {
+  "subtitle": "subtitles.darktorch.disputers.see",
+  "sounds": [
+   {
+    "name": "minecraft:entity.evoker.celebrate",
+    "type": "event"
+   }
+  ]
+ },
+ "disputers.breath": {
+  "subtitle": "subtitles.darktorch.disputers.breath",
+  "sounds": [
+   {
+    "name": "minecraft:entity.vindicator.hurt",
+    "type": "event"
+   }
+  ]
+ },
+ "disputers.kneels": {
+  "subtitle": "subtitles.darktorch.disputers.kneels",
+  "sounds": [
+   {
+    "name": "minecraft:item.armor.equip_netherite",
+    "type": "event"
+   }
+  ]
+ },
+ "disputers.crown": {
+  "subtitle": "subtitles.darktorch.disputers.crown",
+  "sounds": [
+   {
+    "name": "minecraft:block.bell.use",
+    "type": "event"
+   }
+  ]
+ },
+ "disputers.tear": {
+  "subtitle": "subtitles.darktorch.disputers.tear",
+  "sounds": [
+   {
+    "name": "minecraft:block.deepslate.break",
+    "type": "event"
+   }
+  ]
+ },
+ "disputers.hurt": {
+  "subtitle": "subtitles.darktorch.disputers.hurt",
+  "sounds": [
+   {
+    "name": "minecraft:entity.vindicator.hurt",
+    "type": "event"
+   }
+  ]
+ },
+ "scales.light": {
+  "subtitle": "subtitles.darktorch.scales.light",
+  "sounds": [
+   {
+    "name": "minecraft:block.beacon.activate",
+    "type": "event"
+   }
+  ]
+ },
+ "scales.creak": {
+  "subtitle": "subtitles.darktorch.scales.creak",
+  "sounds": [
+   {
+    "name": "minecraft:block.iron_door.close",
+    "type": "event"
+   }
+  ]
+ },
+ "scales.click": {
+  "subtitle": "subtitles.darktorch.scales.click",
+  "sounds": [
+   {
+    "name": "minecraft:block.piston.extend",
+    "type": "event"
+   }
+  ]
+ },
+ "scales.fall": {
+  "subtitle": "subtitles.darktorch.scales.fall",
+  "sounds": [
+   {
+    "name": "minecraft:item.mace.smash_ground_heavy",
+    "type": "event"
+   }
+  ]
+ },
+ "scales.struck": {
+  "subtitle": "subtitles.darktorch.scales.struck",
+  "sounds": [
+   {
+    "name": "minecraft:block.bell.use",
+    "type": "event"
+   }
+  ]
+ },
+ "scales.swing": {
+  "subtitle": "subtitles.darktorch.scales.swing",
+  "sounds": [
+   {
+    "name": "minecraft:entity.ender_dragon.flap",
+    "type": "event"
+   }
+  ]
+ },
+ "scales.chain": {
+  "subtitle": "subtitles.darktorch.scales.chain",
+  "sounds": [
+   {
+    "name": "minecraft:block.chain.place",
+    "type": "event"
+   }
+  ]
+ },
+ "elder.scrape": {
+  "subtitle": "subtitles.darktorch.elder.scrape",
+  "sounds": [
+   {
+    "name": "minecraft:block.grindstone.use",
+    "type": "event"
+   }
+  ]
+ },
+ "elder.blow": {
+  "subtitle": "subtitles.darktorch.elder.blow",
+  "sounds": [
+   {
+    "name": "minecraft:item.mace.smash_ground",
+    "type": "event"
+   }
+  ]
+ },
+ "elder.crouch": {
+  "subtitle": "subtitles.darktorch.elder.crouch",
+  "sounds": [
+   {
+    "name": "minecraft:item.armor.equip_netherite",
+    "type": "event"
+   }
+  ]
+ },
+ "elder.leaps": {
+  "subtitle": "subtitles.darktorch.elder.leaps",
+  "sounds": [
+   {
+    "name": "minecraft:item.trident.riptide_2",
+    "type": "event"
+   }
+  ]
+ },
+ "elder.lands": {
+  "subtitle": "subtitles.darktorch.elder.lands",
+  "sounds": [
+   {
+    "name": "minecraft:item.mace.smash_ground_heavy",
+    "type": "event"
+   }
+  ]
+ },
+ "elder.lifts": {
+  "subtitle": "subtitles.darktorch.elder.lifts",
+  "sounds": [
+   {
+    "name": "minecraft:block.gilded_blackstone.break",
+    "type": "event"
+   }
+  ]
+ },
+ "elder.throws": {
+  "subtitle": "subtitles.darktorch.elder.throws",
+  "sounds": [
+   {
+    "name": "minecraft:entity.iron_golem.attack",
+    "type": "event"
+   }
+  ]
+ },
+ "elder.throne_lands": {
+  "subtitle": "subtitles.darktorch.elder.throne_lands",
+  "sounds": [
+   {
+    "name": "minecraft:block.gilded_blackstone.break",
+    "type": "event"
+   }
+  ]
+ },
+ "elder.breaks": {
+  "subtitle": "subtitles.darktorch.elder.breaks",
+  "sounds": [
+   {
+    "name": "minecraft:block.glass.break",
+    "type": "event"
+   }
+  ]
+ },
+ "elder.light": {
+  "subtitle": "subtitles.darktorch.elder.light",
+  "sounds": [
+   {
+    "name": "minecraft:item.trident.thunder",
+    "type": "event"
+   }
+  ]
+ },
+ "younger.taps": {
+  "subtitle": "subtitles.darktorch.younger.taps",
+  "sounds": [
+   {
+    "name": "minecraft:block.amethyst_block.hit",
+    "type": "event"
+   }
+  ]
+ },
+ "younger.bolt": {
+  "subtitle": "subtitles.darktorch.younger.bolt",
+  "sounds": [
+   {
+    "name": "minecraft:entity.blaze.shoot",
+    "type": "event"
+   }
+  ]
+ },
+ "younger.knock": {
+  "subtitle": "subtitles.darktorch.younger.knock",
+  "sounds": [
+   {
+    "name": "minecraft:block.anvil.land",
+    "type": "event"
+   }
+  ]
+ },
+ "younger.wall": {
+  "subtitle": "subtitles.darktorch.younger.wall",
+  "sounds": [
+   {
+    "name": "minecraft:block.beacon.power_select",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.sleeps": {
+  "subtitle": "subtitles.darktorch.hydra.sleeps",
+  "sounds": [
+   {
+    "name": "minecraft:block.bubble_column.upwards_ambient",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.breathes": {
+  "subtitle": "subtitles.darktorch.hydra.breathes",
+  "sounds": [
+   {
+    "name": "minecraft:entity.ravager.ambient",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.rattle": {
+  "subtitle": "subtitles.darktorch.hydra.rattle",
+  "sounds": [
+   {
+    "name": "minecraft:entity.camel.dash_ready",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.gulp": {
+  "subtitle": "subtitles.darktorch.hydra.gulp",
+  "sounds": [
+   {
+    "name": "minecraft:entity.frog.eat",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.snaps": {
+  "subtitle": "subtitles.darktorch.hydra.snaps",
+  "sounds": [
+   {
+    "name": "minecraft:entity.evoker_fangs.attack",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.stuck": {
+  "subtitle": "subtitles.darktorch.hydra.stuck",
+  "sounds": [
+   {
+    "name": "minecraft:block.mud.break",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.chews": {
+  "subtitle": "subtitles.darktorch.hydra.chews",
+  "sounds": [
+   {
+    "name": "minecraft:entity.generic.eat",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.grows": {
+  "subtitle": "subtitles.darktorch.hydra.grows",
+  "sounds": [
+   {
+    "name": "minecraft:block.pointed_dripstone.fall",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.spits": {
+  "subtitle": "subtitles.darktorch.hydra.spits",
+  "sounds": [
+   {
+    "name": "minecraft:entity.llama.spit",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.splash": {
+  "subtitle": "subtitles.darktorch.hydra.splash",
+  "sounds": [
+   {
+    "name": "minecraft:entity.slime.squish",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.cut": {
+  "subtitle": "subtitles.darktorch.hydra.cut",
+  "sounds": [
+   {
+    "name": "minecraft:entity.turtle.egg_break",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.falls": {
+  "subtitle": "subtitles.darktorch.hydra.falls",
+  "sounds": [
+   {
+    "name": "minecraft:block.mud.fall",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.bud": {
+  "subtitle": "subtitles.darktorch.hydra.bud",
+  "sounds": [
+   {
+    "name": "minecraft:block.sculk_catalyst.bloom",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.douses": {
+  "subtitle": "subtitles.darktorch.hydra.douses",
+  "sounds": [
+   {
+    "name": "minecraft:block.fire.extinguish",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.sealed": {
+  "subtitle": "subtitles.darktorch.hydra.sealed",
+  "sounds": [
+   {
+    "name": "minecraft:block.vault.close_shutter",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.burns": {
+  "subtitle": "subtitles.darktorch.hydra.burns",
+  "sounds": [
+   {
+    "name": "minecraft:block.fire.ambient",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.shaken": {
+  "subtitle": "subtitles.darktorch.hydra.shaken",
+  "sounds": [
+   {
+    "name": "minecraft:block.candle.extinguish",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.gutters": {
+  "subtitle": "subtitles.darktorch.hydra.gutters",
+  "sounds": [
+   {
+    "name": "minecraft:block.copper_bulb.turn_off",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.crawls": {
+  "subtitle": "subtitles.darktorch.hydra.crawls",
+  "sounds": [
+   {
+    "name": "minecraft:block.mud.step",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.buried": {
+  "subtitle": "subtitles.darktorch.hydra.buried",
+  "sounds": [
+   {
+    "name": "minecraft:block.mud.place",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.knock": {
+  "subtitle": "subtitles.darktorch.hydra.knock",
+  "sounds": [
+   {
+    "name": "minecraft:block.wood.hit",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.stone": {
+  "subtitle": "subtitles.darktorch.hydra.stone",
+  "sounds": [
+   {
+    "name": "minecraft:block.deepslate.fall",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.hurt": {
+  "subtitle": "subtitles.darktorch.hydra.hurt",
+  "sounds": [
+   {
+    "name": "minecraft:entity.ravager.hurt",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.dies": {
+  "subtitle": "subtitles.darktorch.hydra.dies",
+  "sounds": [
+   {
+    "name": "minecraft:entity.ravager.death",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.splits": {
+  "subtitle": "subtitles.darktorch.hydra.splits",
+  "sounds": [
+   {
+    "name": "minecraft:block.wood.break",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.hurt": {
+  "subtitle": "subtitles.darktorch.doorkeeper.hurt",
+  "sounds": [
+   {
+    "name": "minecraft:entity.iron_golem.hurt",
+    "type": "event"
+   }
+  ]
+ },
+ "doorkeeper.death": {
+  "subtitle": "subtitles.darktorch.doorkeeper.death",
+  "sounds": [
+   {
+    "name": "minecraft:entity.iron_golem.death",
+    "type": "event"
+   }
+  ]
  }
 }

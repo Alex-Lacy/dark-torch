@@ -87,6 +87,12 @@ public final class Abyss {
         Bodies.register(modBus, gameBus);
         gameBus.addListener(Tiferet::broken);
         gameBus.addListener(Tiferet::opened);
+        Grove.register(gameBus);
+        DisputersHall.register(gameBus);
+        Mire.register(gameBus);
+        gameBus.addListener(Keepers::died);
+        gameBus.addListener(Keepers::used);
+        gameBus.addListener(Keepers::rocket);
         gameBus.addListener(Abyss::tick);
         gameBus.addListener(Abyss::commands);
         gameBus.addListener(GateBlock::use);
@@ -269,6 +275,9 @@ public final class Abyss {
                         .executes(c -> go(c.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "place")))))
                 .then(Commands.literal("moon").then(Commands.argument("phase", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0, 7.999)).executes(c -> Yesod.moon(c.getSource(), com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(c, "phase")))))
                 .then(Commands.literal("lashes").then(Commands.argument("taken", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, Lashes.ALL)).executes(c -> Lashes.set(c.getSource(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "taken")))))
+                .then(Commands.literal("mire").executes(c -> Mire.back(c.getSource().getLevel(), c.getSource().getPosition()) ? 1 : 0))
+                .then(Commands.literal("disputers").executes(c -> DisputersHall.back(c.getSource().getLevel(), c.getSource().getPosition()) ? 1 : 0))
+                .then(Commands.literal("overstay").then(Commands.argument("bells", IntegerArgumentType.integer(0, 3)).executes(c -> Keepers.overstay(c.getSource().getLevel(), c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "bells")) ? 1 : 0)))
                 .then(Commands.literal("leave").executes(c -> {
                     AbyssRules.leave(c.getSource().getPlayerOrException());
                     return 1;

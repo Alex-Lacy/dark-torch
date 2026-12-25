@@ -1,0 +1,25 @@
+{
+ "variants": {
+  "piece=base": {
+   "model": "darktorch:block/abyss/palace_column_base"
+  },
+  "piece=shaft": {
+   "model": "darktorch:block/abyss/palace_column_shaft"
+  },
+  "piece=capital": {
+   "model": "darktorch:block/abyss/palace_column_capital"
+  },
+  "piece=broken": {
+   "model": "darktorch:block/abyss/palace_column_broken"
+  },
+  "piece=lying_z": {
+   "model": "darktorch:block/abyss/palace_column_lying",
+   "x": 90
+  },
+  "piece=lying_x": {
+   "model": "darktorch:block/abyss/palace_column_lying",
+   "x": 90,
+   "y": 90
+  }
+ }
+}

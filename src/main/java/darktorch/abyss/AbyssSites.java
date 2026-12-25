@@ -79,6 +79,7 @@ final class AbyssSites {
             case ICE -> frozen(s);
             case SHRINE -> shrine(s);
             case HOSPICE -> hospice(s);
+            case PALACE -> Palace.build(s);
             case SCORCHED -> {
                 fumaroles(s);
                 pillories(s);
@@ -169,25 +170,71 @@ final class AbyssSites {
         if (s.roll(1, 1, 90) < 0.5) s.chest(0, 1, -9, S, "tiferet_dead");
     }
 
-    /** Golden trees round a still pool. */
+    /**
+     * The grove of the King of the Wood, as it was at Nemi: one tree with gold leaves standing at the edge of a still lake, with its
+     * back to it, and before it a half circle of trodden earth. {@link Grove} knows where the tree is and which way it faces.
+     */
     private static void grove(Site s) {
-        for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) {
-            double d = AbyssMap.hypot(x, z) + s.roll(x, z, 91) * 0.8;
-            if (d > 4.6) continue;
-            s.set(x, -1, z, block("gilt_marble"));
-            s.set(x, 0, z, d < 3.7 ? DarkFluids.BRIGHTWATER_BLOCK.get().defaultBlockState() : block("gilt_marble"));
-        }
-        for (int k = 0; k < 7; k++) {
-            double a = k * Math.PI * 2 / 7 + s.roll(k, 0, 92) * 0.5, d = 7 + s.roll(k, 1, 92) * Math.max(1, s.i.r() * 0.5 - 6);
-            int x = (int) Math.round(Math.cos(a) * d), z = (int) Math.round(Math.sin(a) * d), high = 5 + (int) (s.roll(k, 2, 92) * 4), wide = 3;
-            int[] land = AbyssMap.column(s.i, s.wx(x, z) + 0.5, s.wz(x, z) + 0.5);
-            if (land == null) continue;
-            int up = land[0] - s.y;
-            s.fill(x, up + 1, z, x, up + high, z, block("heartwood_log"));
-            for (int dx = -wide; dx <= wide; dx++) for (int dz = -wide; dz <= wide; dz++) for (int dy = -2; dy <= 2; dy++) {
-                double q = Math.sqrt((dx * dx + dz * dz) / 9.5 + dy * dy / 4.5) + (s.roll(x * 9 + dx, z * 9 + dz, 93 + dy) - 0.5) * 0.5;
-                if (q < 1 && (dx != 0 || dz != 0 || dy > 0)) s.set(x + dx, up + high + dy, z + dz, block("heartwood_leaves"));
+        BlockState gold = block("gold_leaves"), log = block("heartwood_log"), moss = block("sun_moss"), marble = block("gilt_marble"), water = DarkFluids.BRIGHTWATER_BLOCK.get().defaultBlockState();
+        for (int x = -24; x <= 24; x++) for (int z = -24; z <= 24; z++) {
+            double d = AbyssMap.hypot(x, z), ragged = s.roll(x / 2, z / 2, 91) * 1.6;
+            if (AbyssMap.column(s.i, s.wx(x, z) + 0.5, s.wz(x, z) + 0.5) == null) continue;
+            double lake = AbyssMap.hypot(x * 0.8, z + 11.5) + ragged * 0.5, ground = AbyssMap.hypot(x, z - 0.5);
+            if (d > 20.5) continue;
+            for (int up = 1; up <= 7; up++) s.set(x, up, z, Blocks.AIR.defaultBlockState());
+            for (int k = -2; k < 0; k++) s.set(x, k, z, marble);
+            boolean trodden = z > -1 && ground < 12.3 - ragged * 0.4;
+            if (lake < 9.2 && z < -2) {
+                // Knee deep, and one step deeper in the middle.
+                boolean deep = lake < 5.5;
+                s.set(x, -2, z, marble);
+                s.set(x, -1, z, deep ? water : s.roll(x, z, 96) < 0.3 ? Blocks.SAND.defaultBlockState() : marble);
+                s.set(x, 0, z, water);
+            } else if (trodden) {
+                double n = s.roll(x, z, 97);
+                s.set(x, 0, z, ground > 10.8 && n < 0.45 ? moss : n < 0.62 ? Blocks.PACKED_MUD.defaultBlockState() : n < 0.92 ? Blocks.COARSE_DIRT.defaultBlockState() : Blocks.ROOTED_DIRT.defaultBlockState());
+            } else {
+                s.set(x, 0, z, moss);
+                if (s.roll(x, z, 98) < 0.07 && d < 20) s.set(x, 1, z, s.roll(x, z, 99) < 0.5 ? Blocks.SHORT_DRY_GRASS.defaultBlockState() : Blocks.DEAD_BUSH.defaultBlockState());
             }
+        }
+        // The tree: thick at the foot, leaning a little over the ground, and nothing else near it.
+        for (int x = -2; x <= 1; x++) for (int z = -3; z <= 0; z++) {
+            boolean ex = x == -2 || x == 1, ez = z == -3 || z == 0;
+            int high = ex && ez ? 0 : ex || ez ? 1 + (int) (s.roll(x, z, 100) * 2) : 11;
+            for (int up = 0; up <= high; up++) s.set(x, up, z, up > 0 && (ex || ez) ? block("heartwood_log") : log);
+        }
+        int[][] limbs = {{5, 8, 3}, {-5, 7, 4}, {1, 9, 6}, {-6, 8, -3}, {5, 9, -5}, {-1, 10, -7}};
+        for (int[] l : limbs) for (int k = 1; k <= 10; k++) {
+            double t = k / 10.0;
+            s.set((int) Math.round(l[0] * t - 0.5), (int) Math.round(6 + (l[1] - 6) * t), (int) Math.round(-1.5 + (l[2] + 1.5) * t), log);
+        }
+        for (int[] l : limbs) crown(s, l[0], l[1] + 1, l[2], 3.6, 2.4, gold);
+        crown(s, 0, 12, -1, 4.8, 3, gold);
+        // Boughs that hang low enough to break, either side of the ground and never over the middle of it.
+        for (int side = -1; side <= 1; side += 2) for (int k = 0; k < 3; k++) {
+            int x = side * (5 + k), z = 2 - k * 2, low = 3 + k % 2;
+            for (int up = low; up < 8; up++) for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+                // A single tip, and broader the higher it goes.
+                int off = Math.abs(dx) + Math.abs(dz);
+                if (off == 0 || s.roll(x * 9 + dx * 3 + dz, up, 101) < (up - low) * 0.28 - (off - 1) * 0.3) s.set(x + dx, up, z + dz, gold);
+            }
+        }
+        // Old heartwood stands round the far side of the lake and thins out towards the front.
+        for (int k = 0; k < 9; k++) {
+            double a = Math.PI * (0.94 + k * 0.139) + (s.roll(k, 0, 92) - 0.5) * 0.12, d = 17.6 + s.roll(k, 1, 92) * 2;
+            int x = (int) Math.round(Math.cos(a) * d), z = (int) Math.round(Math.sin(a) * d), high = 6 + (int) (s.roll(k, 2, 92) * 5);
+            if (AbyssMap.column(s.i, s.wx(x, z) + 0.5, s.wz(x, z) + 0.5) == null) continue;
+            s.fill(x, 0, z, x, high, z, log);
+            crown(s, x, high, z, 3.1, 2.2, block("heartwood_leaves"));
+        }
+    }
+
+    private static void crown(Site s, int x, int y, int z, double wide, double tall, BlockState leaf) {
+        int w = (int) Math.ceil(wide), t = (int) Math.ceil(tall);
+        for (int dx = -w; dx <= w; dx++) for (int dz = -w; dz <= w; dz++) for (int dy = -t; dy <= t; dy++) {
+            double q = Math.sqrt((dx * dx + dz * dz) / (wide * wide) + dy * dy / (tall * tall)) + (s.roll((x + dx) * 9 + dy, (z + dz) * 9 - dy, 93) - 0.5) * 0.45;
+            if (q < 1 && s.b.get(s.wx(x + dx, z + dz), s.y + y + dy, s.wz(x + dx, z + dz)).isAir()) s.set(x + dx, y + dy, z + dz, leaf);
         }
     }
 

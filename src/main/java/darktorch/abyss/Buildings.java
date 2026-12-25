@@ -59,7 +59,8 @@ final class Buildings {
             furnish(c, f, n, y, hw, hd);
         }
         // The door, under a little arch, with a light over it.
-        f.fill(0, 1, hd, 0, 2, hd, AIR);
+        if (c.alive || f.roll(6, 1, 1) < 0.4) f.door(0, 1, hd, N);
+        else f.fill(0, 1, hd, 0, 2, hd, AIR);
         f.stairs(0, 3, hd, "bethel_brick_stairs", f.roll(4, 1, 1) < 0.5 ? E : W, true);
         for (int side = -1; side <= 1; side += 2) f.fill(side, 1, hd, side, 3, hd, block("bethel_pillar"));
         f.stairs(0, 0, hd + 1, "polished_bethel_stone_stairs", N, false);

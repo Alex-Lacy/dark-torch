@@ -39,7 +39,10 @@ public final class AbyssMap {
     /** The surface of Binah's Great Sea, and the floor of it, which can't be broken. */
     public static final int SEA_Y = Slabs.landMinY(BINAH) + 64, SEABED_Y = Slabs.landMinY(BINAH);
 
-    public enum Kind { ISLET, POOL, REMNANT, SHARD_ISLET, ARRIVAL, DUST, STARFIELD, WHEEL, STACKS, CAMP, NIGHT, TARN, GRAVEYARD, WEEPING, BARROW, LOAM, RAIN, THUNDER, ICE, MEADOW, SCAR, SHRINE, HOSPICE, DOUBT, DOUBT_CAMP, DOUBT_WOOD, SCORCHED, CINDER, VENT, BLADES, SOUL, SLAG, MARBLE, STATUES, GROVE, GARDEN, HEDGES, FOUNTAIN, GLASSHOUSE, MONSTER, FALLEN, ROOST, TOWER, SERPENT, ROOTFALL, MOONROCK, GRANARIES, STEPWELL, DREAMING, IVORY, OBSERVATORY, MILLS, MOUNT, TERRACE, TRIAL }
+    /** How big the King of the Wood's islands are. */
+    static final double GROVE = 24.5;
+
+    public enum Kind { ISLET, POOL, REMNANT, SHARD_ISLET, ARRIVAL, DUST, STARFIELD, WHEEL, STACKS, CAMP, NIGHT, TARN, GRAVEYARD, WEEPING, BARROW, LOAM, RAIN, THUNDER, ICE, MEADOW, SCAR, SHRINE, HOSPICE, DOUBT, DOUBT_CAMP, DOUBT_WOOD, SCORCHED, CINDER, VENT, BLADES, SOUL, SLAG, MARBLE, STATUES, GROVE, GARDEN, HEDGES, FOUNTAIN, GLASSHOUSE, MONSTER, FALLEN, ROOST, TOWER, SERPENT, MIRE, ROOTFALL, MOONROCK, GRANARIES, STEPWELL, DREAMING, IVORY, OBSERVATORY, MILLS, MOUNT, TERRACE, TRIAL, PALACE }
 
     /** An island: its middle (at ground level), its rough radius, how thick it is under the middle, and a hash for its details. */
     public record Island(int slab, double x, double y, double z, double r, double thick, Kind kind, boolean scorched, long hash) {}
@@ -218,6 +221,7 @@ public final class AbyssMap {
         int rows = slab == YESOD ? YESOD_DEEP : Slabs.floorDepth(slab) / v;
         int top = Slabs.LAND_MAX_Y - 24;
         if (slab == NETZACH) for (Hearts.Heart h : hearts.touching(x0, z0, x1, z1)) if (y1 > Hearts.LANDING - 80) out.add(rootfall(h));
+        if (slab == CHESED) for (Island p : palaces(x0, z0, x1, z1, y0, y1, 2)) if (p.y + v >= y0 && p.y - p.thick - v <= y1) out.add(p);
         for (int row = Math.max(0, (int) Math.floor((top - y1) / v) - 1); row < rows && top - row * v >= y0 - v; row++) {
             double off = shiftX(slab, row), offZ = shiftZ(slab, row);
             for (long ix = (long) Math.floor((x0 - reach - off) / c - 0.5); ix <= (long) Math.ceil((x1 + reach - off) / c - 0.5); ix++)
@@ -227,6 +231,73 @@ public final class AbyssMap {
                 }
         }
         return out;
+    }
+
+    // ---- Palaces (Chesed) ----
+
+    /** One palace at most to a cell, on an island of its own with nothing over it or close by. */
+    private static final int PALACE_CELL = 1480, PALACE_STRAY = 320, PALACE_ROW = 400, PALACE_OVER = 80, PALACE_UNDER = 38;
+    static final double PALACE = 162;
+    private final ConcurrentHashMap<Long, java.util.Optional<Island>> palaces = new ConcurrentHashMap<>();
+
+    private Island palace(long ix, int row, long iz) {
+        if (row < 0 || (row + 1) * PALACE_ROW > Slabs.floorDepth(CHESED)) return null;
+        return palaces.computeIfAbsent(mix(seed, ix, row, iz), k -> java.util.Optional.ofNullable(findPalace(ix, row, iz))).orElse(null);
+    }
+
+    /** Somewhere in the cell where no limb of the Tree would go through the building. */
+    private Island findPalace(long ix, int row, long iz) {
+        for (int go = 0; go < 6; go++) {
+            long h = mix(seed ^ 0x50414C414345L, ix * 31 + go, row, iz);
+            double x = (ix + 0.5 + row % 2 * 0.5) * PALACE_CELL + range(h, 0, -PALACE_STRAY, PALACE_STRAY), z = (iz + 0.5 + row % 2 * 0.5) * PALACE_CELL + range(h, 1, -PALACE_STRAY, PALACE_STRAY);
+            double y = Math.floor(Slabs.LAND_MAX_Y - 24 - (row + 0.5) * PALACE_ROW + range(h, 2, -70, 70)), wide = 88;
+            if (wood(x - wide, z - wide, x + wide, z + wide, Slabs.exactDepth(CHESED, y + Palace.HIGH), Slabs.exactDepth(CHESED, y - 6)).isEmpty()) return new Island(CHESED, x, y, z, PALACE, 46, Kind.PALACE, false, h);
+        }
+        return null;
+    }
+
+    /** The palaces whose land, or the air kept clear round it, comes near a box. */
+    private List<Island> palaces(double x0, double z0, double x1, double z1, double y0, double y1, double past) {
+        List<Island> out = new ArrayList<>();
+        double reach = PALACE * 1.12 + past;
+        for (int row = 0; row < Slabs.floorDepth(CHESED) / PALACE_ROW; row++) {
+            double y = Slabs.LAND_MAX_Y - 24 - (row + 0.5) * PALACE_ROW, off = row % 2 * 0.5;
+            if (y + 70 + PALACE_OVER < y0 || y - 70 - 60 > y1) continue;
+            for (long ix = (long) Math.floor((x0 - reach - PALACE_STRAY) / PALACE_CELL - 0.5 - off); ix <= (long) Math.ceil((x1 + reach + PALACE_STRAY) / PALACE_CELL - 0.5 - off); ix++)
+                for (long iz = (long) Math.floor((z0 - reach - PALACE_STRAY) / PALACE_CELL - 0.5 - off); iz <= (long) Math.ceil((z1 + reach + PALACE_STRAY) / PALACE_CELL - 0.5 - off); iz++) {
+                    Island p = palace(ix, row, iz);
+                    if (p != null && p.x + reach >= x0 && p.x - reach <= x1 && p.z + reach >= z0 && p.z - reach <= z1) out.add(p);
+                }
+        }
+        return out;
+    }
+
+    /** Which way the road runs out from a palace's gate: x, z, and the yaw of whoever walks in along it. */
+    static double[] palaceRoad(Island p) {
+        return switch ((int) (unit(p.hash, 61) * 4)) { case 0 -> new double[] {0, -1, 0}; case 1 -> new double[] {1, 0, 90}; case 2 -> new double[] {0, 1, 180}; default -> new double[] {-1, 0, -90}; };
+    }
+
+    /**
+     * Whether an island would be in a palace's way. Others may run into the edge of its land, or hang over the brink, so that there's
+     * somewhere to land all round it: but not over the building, nor over the road to its gate.
+     */
+    private static boolean crowds(Island p, double x, double y, double z, double r, double thick) {
+        if (y <= p.y - PALACE_UNDER || y - thick >= p.y + PALACE_OVER) return false;
+        double out = hypot(p.x - x, p.z - z);
+        if (out < (y > p.y + 6 ? 116 : 100) + r) return true;
+        if (y < p.y - 16 || y - thick > p.y + 36) return false;
+        double[] way = palaceRoad(p);
+        double along = (x - p.x) * way[0] + (z - p.z) * way[1], aside = Math.abs((x - p.x) * way[1] - (z - p.z) * way[0]);
+        return along > 0 && out < PALACE * 1.12 + r && aside < r + 6;
+    }
+
+    /** Whether anybody camps within a cell or two of a place in Netzach. The Hydra isn't kept where people sleep. */
+    private boolean camped(int slab, long ix, int row, long iz) {
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) for (int dy = -5; dy <= 5; dy++) {
+            double pick = unit(mix(seed, (ix + dx) * 31 + slab, row + dy, iz + dz), 2);
+            if (pick >= 0.309 && pick < 0.314) return true;
+        }
+        return false;
     }
 
     /** Where Yesod's Pit is, in the country round a Heart. */
@@ -262,7 +333,7 @@ public final class AbyssMap {
             kind = pick < 0.13 ? Kind.STATUES : pick < 0.21 ? Kind.GROVE : pick < 0.2125 ? Kind.CAMP : Kind.MARBLE;
         } else if (slab == NETZACH) {
             kind = pick < 0.06 ? Kind.HEDGES : pick < 0.12 ? Kind.FOUNTAIN : pick < 0.155 ? Kind.GLASSHOUSE : pick < 0.2 ? Kind.MONSTER : pick < 0.26 ? Kind.FALLEN : pick < 0.285 ? Kind.ROOST
-                    : pick < 0.294 ? Kind.TOWER : pick < 0.309 ? Kind.SERPENT : pick < 0.314 ? Kind.CAMP : Kind.GARDEN;
+                    : pick < 0.294 ? Kind.TOWER : pick < 0.309 ? Kind.SERPENT : pick < 0.314 ? Kind.CAMP : pick < 0.319 && !camped(slab, ix, row, iz) ? Kind.MIRE : Kind.GARDEN;
         } else if (slab == YESOD) {
             // The tide comes up over the lowest row, and what the tide is for stands there.
             kind = pick < 0.02 ? Kind.CAMP : pick < 0.09 ? Kind.GRANARIES : pick < 0.15 ? Kind.DREAMING : pick < 0.19 ? Kind.IVORY : pick < 0.26 ? Kind.OBSERVATORY : pick < 0.31 ? Kind.MILLS : pick < 0.4 ? Kind.TERRACE
@@ -271,6 +342,7 @@ public final class AbyssMap {
             kind = pick < 0.1 ? Kind.STARFIELD : pick < 0.125 ? Kind.WHEEL : pick < 0.128 ? Kind.STACKS : pick < 0.1297 ? Kind.CAMP : Kind.DUST;
         }
         if (slab == BINAH || slab == CHESED || slab == GEVURAH) kind = local(slab, ix, row, iz, h, kind);
+        if (kind == Kind.GROVE) r = GROVE;
         if (arrival) {
             kind = Kind.ARRIVAL;
             r = 22;
@@ -296,6 +368,7 @@ public final class AbyssMap {
             // Nobody camps in sight of a Heart, living or dead.
             if (kind == Kind.CAMP && h1.distance(x, y, z) < Hearts.COUNTRY + 60) kind = Kind.MARBLE;
         }
+        if (slab == CHESED) for (Island p : palaces(x, z, x, z, y, y, r * 1.24 + 4)) if (crowds(p, x, y, z, r * 1.24 + 4, thick)) return null;
         // The root comes down through the whole floor, and nothing grows into it.
         if (slab == NETZACH) {
             Hearts.Heart h1 = hearts.at((long) Math.floor(x / Hearts.CELL), (long) Math.floor(z / Hearts.CELL));
@@ -394,21 +467,25 @@ public final class AbyssMap {
             case STACKS -> 24;
             case GRAVEYARD -> 25;
             case BARROW -> 17;
-            case TARN, ICE, SHRINE, CINDER, VENT, STATUES, GROVE -> 9;
+            case GROVE -> 24;
+            case TARN, ICE, SHRINE, CINDER, VENT, STATUES -> 9;
             case SLAG -> 21;
             case HOSPICE, GLASSHOUSE, FOUNTAIN, MONSTER, FALLEN -> 15;
             case HEDGES -> 23;
             case ROOTFALL -> 22;
+            case MIRE -> 20;
             case TOWER -> 14;
             case SERPENT -> 9;
             case ROOST -> 5;
             case GRANARIES -> 17;
             case STEPWELL -> 19;
-            case DREAMING, IVORY, OBSERVATORY -> 15;
+            case DREAMING, IVORY -> 15;
+            case OBSERVATORY -> 20;
             case MILLS -> 13;
             case MOUNT -> 21;
             case TERRACE -> 6;
             case DOUBT, DOUBT_CAMP, DOUBT_WOOD -> 6;
+            case PALACE -> Palace.LEVEL;
             default -> 0;
         };
     }
@@ -426,6 +503,8 @@ public final class AbyssMap {
         if (d > i.r * 1.3 + 1) return null;
         // A ragged outline: the radius wanders with the direction, more on bigger islands.
         double edge = i.r * (0.74 + 0.5 * noise(i.hash, 40 + dx / i.r * 1.6, 40 + dz / i.r * 1.6)) + (noise(i.hash + 1, x / 5, z / 5) - 0.5) * 3;
+        // A palace's island is a whole country, and nearly round.
+        if (i.kind == Kind.PALACE) edge = i.r * (0.9 + 0.2 * noise(i.hash, 40 + dx / 45, 40 + dz / 45)) + (noise(i.hash + 1, x / 5, z / 5) - 0.5) * 3;
         double k = d / Math.max(2, edge), sunk = 0;
         if (k >= 1) return null;
         if (broken(i)) {
@@ -447,6 +526,11 @@ public final class AbyssMap {
             sunk = range(i.hash, 70 + piece, 0, 7);
         }
         double roll = i.kind == Kind.STARFIELD || i.kind == Kind.STACKS || i.kind == Kind.ARRIVAL || i.kind == Kind.CAMP || i.kind == Kind.GRAVEYARD || i.kind == Kind.MEADOW || i.kind == Kind.BLADES || i.kind == Kind.SLAG ? 1.2 : i.slab == YESOD ? 2.6 : Math.min(5, i.r * 0.2);
+        if (i.kind == Kind.PALACE) {
+            // The road to its gate runs level.
+            double[] way = palaceRoad(i);
+            if (dx * way[0] + dz * way[1] > 0) roll *= Math.clamp((Math.abs(dx * way[1] - dz * way[0]) - 5) / 20, 0.05, 1);
+        }
         double top = i.y - sunk + (noise(i.hash + 2, x / 13, z / 13) - 0.5) * 2 * roll - Math.pow(k, 6) * 2;
         // Underneath, an inverted ragged cone: thin at the rim, with spurs hanging where the noise runs high.
         double cone = Math.pow(1 - k, i.slab == DAAT ? 0.75 : 1.2);

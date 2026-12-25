@@ -724,6 +724,15 @@ def chesed():
     for y, w in ((4, 0), (5, 0), (6, 1), (7, 1), (8, 2), (9, 2), (10, 1)):
         for x in range(7 - w, 9 + w): put(cut, x, y, (86, 118, 178, 255) if x < 8 else (120, 154, 208, 255))
     save('chiseled_palace_marble', cut)
+    # the same drop lit from inside, behind glass, in a gold rim
+    lamp = polished(MARBLE, 311)
+    for y in range(2, 14):
+        for x in range(2, 14):
+            d = math.hypot(x - 7.5, y - 7.5)
+            if d < 6.3: put(lamp, x, y, (140, 98, 40, 255) if d >= 5.4 and x + y > 15 else (232, 186, 96, 255) if d >= 5.4 else (58, 104, 190, 255) if d >= 4.4 else (112, 178, 238, 255) if d >= 3.2 else (196, 232, 255, 255))
+    for y, w in ((4, 0), (5, 0), (6, 1), (7, 1), (8, 2), (9, 2), (10, 1)):
+        for x in range(7 - w, 9 + w): put(lamp, x, y, (255, 255, 255, 255) if x < 8 or y < 7 else (255, 246, 214, 255))
+    save('palace_lamp', lamp)
     col = runs(MARBLE[2:5], 312, (20, 50, 30), (4, 5, 6, 8), upright=True)
     for y in range(S):
         for x in (2, 6, 9, 13): put(col, x, y, MARBLE[0])
@@ -911,6 +920,29 @@ def tiferet():
     save('stripped_heartwood_log', grain(HEARTIN[1:5], 621, (1, 1, 2, 1, 0, 1, 2, 1, 1, 0, 1, 2, 1, 1, 0, 1)))
     save('stripped_heartwood_log_top', log_top(HEARTIN, rings, (HEARTIN[2], HEARTIN[1], HEARTIN[2], HEARTIN[3])))
     save('heartwood_planks', planks(HEARTIN, 622))
+    # A door that people went in and out of: five boards in a dark frame, gold straps, and a small sun to look out by.
+    board = grain(HEARTIN[1:5], 640, (1, 2, 1, 0, 1, 2, 1, 2, 1, 0, 1, 2, 1, 2, 1, 1))
+    gold = ramp('7a4a10', 'b87a1e', 'ecb03c', 'ffe28a')
+    for half in ('top', 'bottom'):
+        door = board.copy()
+        for y in range(S):
+            for x in range(S):
+                if x in (0, 15) or half == 'top' and y == 0 or half == 'bottom' and y == 15: put(door, x, y, HEARTIN[0])
+                elif x in (1, 14) or half == 'top' and y == 1 or half == 'bottom' and y == 14: put(door, x, y, HEARTIN[2] if x == 1 or y == 1 else HEARTIN[1])
+                elif x in (4, 7, 10): put(door, x, y, HEARTIN[0])
+        for y in ((12,) if half == 'top' else (3, 11)):
+            for x in range(1, 13):
+                put(door, x, y, gold[3 if x in (2, 6, 10) else 2]); put(door, x, y + 1, gold[0])
+            put(door, 13, y, gold[1])
+        if half == 'top':
+            for y in range(3, 11):
+                for x in range(4, 12):
+                    d = math.hypot(x - 7.5, y - 6.5)
+                    if d < 2.9: door.putpixel((x, y), CLEAR if x not in (7, 8) and y not in (6, 7) else (*gold[2 if (x + y) % 2 else 1][:3], 255))
+                    elif d < 4.1: put(door, x, y, gold[3 if y < 6 else 1 if y > 8 else 2])
+        else:
+            for x, y, c in ((12, 0, 3), (13, 0, 1), (12, 1, 2), (13, 1, 0), (12, 2, 0)): put(door, x, y, gold[c])
+        save(f'heartwood_door_{half}', door)
     # what runs in the Heart: warm gold, moving slowly
     save('heart_gold', lay(ramp('c9851f', 'e3a633', 'f6c550', 'ffdf83', 'fff3c0'), field(623, ((3, 3, 1.0), (6, 6, 0.6), (4, 9, 0.4))), (18, 26, 28, 20, 8)))
     # the same with nobody home
@@ -923,6 +955,21 @@ def tiferet():
             if rnd.random() < 0.82: put(leaves, x, y, LEAFG[rnd.choices(range(4), (14, 32, 36, 18))[0]])
     for x, y in scatter(625, 9, 3.6): put(leaves, x, y, LEAFG[4]); put(leaves, x + 1, y, LEAFG[3]); put(leaves, x, y + 1, LEAFG[0])
     save('heartwood_leaves', leaves)
+    # The King's tree is in full gold all year: brighter, and broader in the leaf. Each leaf is drawn whole, with a lit edge and a shadow under it.
+    rich = ramp('8a5a10', 'b57d18', 'dca428', 'f6c945', 'ffec9c')
+    def leaf(im, x, y, turn, light):
+        for dx, dy, c in ((0, 0, 3), (1, 0, 2), (2, 0, 1), (1, -1, 4), (0, 1, 1), (2, 1, 0)):
+            for _ in range(turn): dx, dy = -dy, dx
+            put(im, x + dx, y + dy, rich[max(0, min(4, c + light))])
+    crown = canvas()
+    rnd = random.Random(631)
+    for light, seed, count, apart in ((-1, 632, 26, 2.4), (0, 633, 16, 3.2), (0, 634, 8, 4.4)):
+        for x, y in scatter(seed, count, apart): leaf(crown, x, y, rnd.randrange(4), light)
+    save('gold_leaves', crown)
+    for n, (count, apart) in enumerate(((7, 4.6), (15, 3.2), (30, 2.0)), 1):
+        lying = canvas()
+        for x, y in scatter(640 + n, count, apart): leaf(lying, x, y, rnd.randrange(4), rnd.choice((-1, 0, 0)))
+        save(f'fallen_gold_leaves_{n}', lying)
 
     lamp, core = canvas(), canvas()
     for y in range(S):
@@ -982,6 +1029,15 @@ def tiferet():
             a = 50 + (60 if x % 5 == 2 else 0) + (40 if (x * 3 + y) % 7 == 0 else 0)
             put(light, x, y, (255, 214, 120, a))
     save('wrestling_light', light)
+    # The Younger's wall: light standing up in threads, thickest where two run close.
+    wall = canvas()
+    for x in range(S):
+        thread = (150, 60, 78, 104, 62, 56, 176, 92, 60, 70, 118, 66, 56, 84, 134, 74)[x]
+        for y in range(S):
+            knot = 44 if (x * 7 + y * 5) % 23 == 0 else 0
+            a = min(230, thread + knot + (14 if (y + x // 3) % 8 < 2 else 0))
+            put(wall, x, y, (255, 250, 222, a) if a > 145 else (255, 222, 130, a) if a > 88 else (255, 190, 84, a))
+    save('judgment_light', wall)
     pane = canvas()
     for y in range(S):
         for x in range(S):
@@ -1174,6 +1230,30 @@ def netzach():
     for cx, cy in ((8, 5), (10, 9), (5, 10)):
         for dx, dy, t in ((0, 0, 0), (1, 0, 1), (-1, 0, 1), (0, -1, 2), (0, 1, 0), (1, -1, 1)): put(rose, cx + dx, cy + dy, ramp('3a2422', '5a3a34', '7b584c')[t])
     save('dead_rose', rose)
+    # the Mire: black mud with a wet skin on it, and a trunk that's all thorn
+    MUD = ramp('17140f', '221d16', '2e271d', '3b3225', '4d4433')
+    mud = lay(MUD[:4], field(741, ((3, 4, 1.0), (6, 9, 0.5))), (24, 40, 28, 8))
+    # a little wet light, and only here and there
+    for x, y, n in ((3, 4, 3), (11, 12, 2)):
+        for dx in range(n): put(mud, x + dx, y, MUD[4])
+    save('mire_mud', mud)
+    WOODY = ramp('1b1712', '29231a', '3a3224', '4c4330', '665b42')
+    trunk = grain(WOODY, 743, (0, 1, 2, 3, 1, 0, 2, 2, 3, 1, 0, 1, 3, 2, 1, 2))
+    for x, y in scatter(744, 5, 5):
+        put(trunk, x, y, WOODY[4]); put(trunk, x + 1, y, WOODY[3]); put(trunk, x, y + 1, WOODY[3]); put(trunk, x + 1, y + 1, WOODY[0]); put(trunk, x - 1, y - 1, ramp('8d8262')[0])
+    save('thornwood', trunk)
+    top = lay(WOODY[1:4], field(745, ((4, 4, 1.0),)), (30, 45, 25))
+    for y in range(S):
+        for x in range(S):
+            d = max(abs(x - 7.5), abs(y - 7.5))
+            if d > 7: put(top, x, y, WOODY[0 if (x + y) % 3 else 2])
+            elif int(d) in (2, 5): put(top, x, y, WOODY[0 if (x * 3 + y) % 5 else 1])
+    save('thornwood_top', top)
+    COPPERY = ramp('1c3a33', '2c574b', '3f7a68', '5aa189', '86c9ac')
+    skin = lay(COPPERY[:4], field(746, ((4, 4, 1.0), (8, 8, 0.4))), (26, 38, 28, 8))
+    for x, y in scatter(747, 9, 3.4): put(skin, x, y, COPPERY[4]); put(skin, x, y + 1, COPPERY[0])
+    save('hydras_head', skin)
+    save('hydras_head_mouth', lay(ramp('2a0d10', '45161a', '662327', '8a3b38'), field(748, ((4, 6, 1.0),)), (30, 36, 24, 10)))
     # stone more than wood: grey, split, long dead
     bark = grain(LAUREL, 720, (1, 2, 3, 2, 0, 2, 3, 3, 1, 2, 3, 1, 0, 2, 3, 2))
     check(bark, LAUREL, 4, 2, 6, LAUREL[4]); check(bark, LAUREL, 12, 9, 5, LAUREL[4])
@@ -1323,6 +1403,15 @@ def effects(folder):
             for x, ch in enumerate(row):
                 if ch in key: im.putpixel((x, y), key[ch])
         im.save(folder / f'{name}.png')
+    # A lantern's flash, and everything ringing.
+    icon('lit', ['........yy........', '...y....yy....y...', '....y........y....', '.....y.oooo.y.....', '......ohhhho......', '.....ohhwwhho.....', '.y..ohhwwwwhho..y.', '..y.ohwwwwwwho.y..', 'yy..ohwwwwwwho..yy', 'yy..ohwwwwwwho..yy', '..y.ohhwwwwhho.y..',
+                 '.y...ohhwwhho...y.', '......ohhhho......', '.....y.oooo.y.....', '....y........y....', '...y....yy....y...', '........yy........'],
+         {'y': (255, 200, 92, 255), 'o': (176, 104, 24, 255), 'h': (255, 214, 110, 255), 'w': (255, 250, 226, 255)})
+    # A chest with the breath knocked out of it.
+    icon('sapped', ['', '......oooooo......', '....oogggggo......', '...oggllggggoo....', '..ogglgggggggo....', '..ogglggggggggo...', '..oggggggggdggo...', '..ogggggggddggo...', '...ogdggddddgo....', '...ogdoodoogdo....', '...ogo.ogo.ogo....', '....o..ogo.ogo....', '.......ogo..o.....', '...o...ogo........', '..ogo...o....o....', '..ogo.......ogo...', '...o.........o....', ''],
+         {'o': (24, 30, 14, 255), 'g': (104, 128, 48, 255), 'l': (182, 200, 104, 255), 'd': (66, 84, 32, 255)})
+    icon('winded', ['', '........oo........', '........oo........', '...oo...oo...oo...', '..obbo..oo..obbo..', '.obllbo.oo.obllbo.', '.obllbo.oo.obllbo.', 'obllbbbooooobbllbo'[:18], 'obllbbo.oo.obbllbo', 'obllbbo....obbllbo', 'oblbbbo....obbblbo', 'obbbbbo....obbbbbo', 'obbddo......oddbbo', '.oddo........oddo.', '..oo..........oo..', '....w...w...w.....', '...w...w...w......'],
+         {'o': (38, 46, 62, 255), 'b': (116, 140, 170, 255), 'l': (188, 210, 230, 255), 'd': (78, 96, 124, 255), 'w': (226, 238, 248, 255)})
     icon('open_wounds', ['', '', '...oooo...oooo....', '..orrrro.orrrro...', '.orhhrrrorrrrrro..', '.orhrrrrkrrrrrro..', '.orrrrrkkrrrrrro..', '.orrrrkbkkrrrrro..', '.orrrkbbkrrrrrro..', '..orrrkbbkrrrro...', '...orrrkbbkrro....', '....orrkkbkro.....',
                          '.....orrkkro......', '......orkro.......', '.......obo........', '........b.........', '........b.........'],
          {'o': (52, 10, 12, 255), 'r': (176, 34, 34, 255), 'h': (240, 132, 118, 255), 'k': (28, 6, 8, 255), 'b': (232, 74, 52, 255)})
@@ -1345,6 +1434,10 @@ def items(folder):
     nugget = pick(['', '', '', '......dddd......', '....ddhhbbd.....', '...dhhbbbabd....', '...dhbbabbbad...', '..dbbbhbbabad...', '..dbabbbbaacd...', '...dbbabaaccd...', '....dbaaaccd....', '.....dddddd.....'],
                   {'h': (252, 246, 190, 255), 'b': (214, 190, 86, 255), 'a': (166, 142, 56, 255), 'c': (122, 104, 44, 255), 'd': (78, 66, 32, 255)})
     nugget.save(folder / 'fools_gold.png')
+    # The way down from one crypt: a long key with a sun for a bow and a scrap of red cord on it.
+    key = pick(['..oooo..........', '.ohhhbo.........', 'ohboobbo........', 'ohoccobo........', 'obocrobo........', 'obboobbo........', '.obbbboro.......', '..ooooboro......', '......obbo......', '.......obbo.....', '........obboo...', '.........obbbo..', '........ohobbo..', '.......ohbobobo.', '........oo.o.oo.'],
+               {'o': (84, 46, 12, 255), 'h': (255, 240, 176, 255), 'b': (232, 170, 58, 255), 'c': (255, 226, 130, 255), 'r': (168, 38, 34, 255)})
+    key.save(folder / 'crypt_key.png')
 
 
 binah(); daat(); chesed(); gevurah(); tiferet(); netzach(); yesod()

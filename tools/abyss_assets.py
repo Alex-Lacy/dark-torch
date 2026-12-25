@@ -547,19 +547,26 @@ names |= {'entity.darktorch.ferryman': 'The Ferryman', 'message.darktorch.ferrym
 
 # ---- Chesed ----
 
-for b in ('mercystone', 'polished_mercystone', 'mercystone_bricks', 'mossy_mercystone_bricks', 'palace_marble', 'polished_palace_marble', 'chiseled_palace_marble'):
+for b in ('mercystone', 'polished_mercystone', 'mercystone_bricks', 'mossy_mercystone_bricks', 'palace_marble', 'polished_palace_marble', 'chiseled_palace_marble', 'palace_lamp'):
     cube(b, tool=pickaxe)
+# Most of the polished marble is plain: the vein is in one block of six.
+state('polished_palace_marble', {'variants': {'': [{'model': model(n, {'parent': MC + 'cube_all', 'textures': {'all': TEX + n}}), 'weight': w} for n, w in (('polished_palace_marble', 1), ('polished_palace_marble_plain', 3), ('polished_palace_marble_worn', 2))]}})
 shaped('polished_mercystone', NS + 'polished_mercystone', 4, ['##', '##'], {'#': NS + 'mercystone'})
 shaped('mercystone_bricks', NS + 'mercystone_bricks', 4, ['##', '##'], {'#': NS + 'polished_mercystone'})
 shaped('polished_palace_marble', NS + 'polished_palace_marble', 4, ['##', '##'], {'#': NS + 'palace_marble'})
 shaped('chashmal_cluster', NS + 'chashmal_cluster', 1, ['##', '##'], {'#': NS + 'chashmal_shard'})
 write(D / 'recipe/abyss/mossy_mercystone_bricks.json', {'type': 'minecraft:crafting_shapeless', 'category': 'building', 'ingredients': [NS + 'mercystone_bricks', NS + 'dew_moss'], 'result': {'id': NS + 'mossy_mercystone_bricks'}})
-for of, to in (('mercystone', 'polished_mercystone'), ('mercystone', 'mercystone_bricks'), ('palace_marble', 'polished_palace_marble'), ('palace_marble', 'chiseled_palace_marble'), ('palace_marble', 'palace_marble_pillar')):
+for of, to in (('mercystone', 'polished_mercystone'), ('mercystone', 'mercystone_bricks'), ('palace_marble', 'polished_palace_marble'), ('palace_marble', 'chiseled_palace_marble'), ('palace_marble', 'palace_marble_pillar'), ('palace_marble', 'palace_column')):
     cut(of, to)
 family('mercystone', 'mercystone', pickaxe)
 family('mercystone_brick', 'mercystone_bricks', pickaxe, sources=('mercystone',))
 family('palace_marble', 'palace_marble', pickaxe, False)
 column('palace_marble_pillar', 'palace_marble_pillar', 'palace_marble_pillar_top', tool=pickaxe)
+# The round column's models are written by draw_palace_column.py. In the hand it is a foot.
+state('palace_column', {'variants': {f'piece={p}': {'model': TEX + 'palace_column_' + p} for p in ('base', 'shaft', 'capital', 'broken')} | {'piece=lying_z': {'model': TEX + 'palace_column_lying', 'x': 90}, 'piece=lying_x': {'model': TEX + 'palace_column_lying', 'x': 90, 'y': 90}}})
+item('palace_column', TEX + 'palace_column_base')
+named('palace_column', pickaxe)
+drops('palace_column')
 cube('dark_loam', tool=shovel)
 tag('block/dirt', NS + 'blasphemous_soil', NS + 'dark_loam')  # this file is shared with the other soil
 cube('dew_moss')
@@ -797,6 +804,10 @@ for b, parts, tool in (('pillory', stocks, axe), ('gibbet_cage', cage, pickaxe))
     named(b, tool)
     drops(b)
 write(D / 'damage_type/maiden.json', {'exhaustion': 0.1, 'message_id': 'darktorch.maiden', 'scaling': 'never'})
+spawn_egg('doorkeeper', 'minecraft:item/iron_golem_spawn_egg')
+names |= {'entity.darktorch.doorkeeper': 'Doorkeeper', 'item.darktorch.doorkeeper_spawn_egg': 'Doorkeeper Spawn Egg', 'entity.darktorch.light_door': 'Door', 'item.darktorch.crypt_key': 'Crypt Key', 'item.darktorch.crypt_key.lore': 'It fits one lock, and turns once.', 'effect.darktorch.lit': 'Lit',
+          'message.darktorch.tiferet.bell_1': 'A bell. The Doorkeeper is looking for you.', 'message.darktorch.tiferet.bell_2': 'A second bell. Its light burns white.', 'message.darktorch.tiferet.bell_3': 'A third bell. It knows where you are.',
+          'message.darktorch.tiferet.nobody': 'Nobody comes to the door.', 'message.darktorch.tiferet.knocked': 'Your knock goes on for a long time. Something answers it.'}
 names |= {'effect.darktorch.held': 'Held', 'death.attack.darktorch.maiden': '%1$s was embraced by the Maiden', 'death.attack.darktorch.maiden.player': '%1$s was embraced by the Maiden while running from %2$s'}
 for mob, egg, pools in (('ash_ram', 'goat', [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'minecraft:mutton', 'modifier': [{'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 1, 'max': 2}}]}]}]), ('salamander', 'axolotl', [])):
     names[f'entity.darktorch.{mob}'] = title(mob)
@@ -839,8 +850,47 @@ column('stripped_heartwood_log', 'stripped_heartwood_log', 'stripped_heartwood_l
 tag('block/logs', NS + 'stripped_heartwood_log')
 write(D / 'tags/item/heartwood_logs.json', {'values': [NS + 'heartwood_log', NS + 'dead_heartwood_log', NS + 'stripped_heartwood_log']})
 wood('heartwood')
+
+
+def door(block, planks):
+    """A door, with vanilla's shapes for it."""
+    t = {'bottom': f'{TEX}{block}_bottom', 'top': f'{TEX}{block}_top'}
+    kinds = [f'{h}_{side}{o}' for h in ('bottom', 'top') for side in ('left', 'right') for o in ('', '_open')]
+    m = {k: model(f'{block}_{k}', {'parent': f'{MC}door_{k}', 'render_type': 'minecraft:cutout', 'textures': t}) for k in kinds}
+    turn = {'east': 0, 'south': 90, 'west': 180, 'north': 270}
+    state(block, {'variants': {f'facing={f},half={half},hinge={hinge},open={str(o).lower()}': turned(m[f"{'top' if half == 'upper' else 'bottom'}_{hinge}{'_open' if o else ''}"], (y + (0 if not o else 90 if hinge == 'left' else 270)) % 360)
+          for f, y in turn.items() for half in ('lower', 'upper') for hinge in ('left', 'right') for o in (False, True)}})
+    flat(block, f'{NS}item/abyss/{block}')
+    named(block, axe)
+    write(D / f'loot_table/blocks/{block}.json', {'type': 'minecraft:block', 'random_sequence': f'{NS}blocks/{block}', 'pools': [{'rolls': 1, 'condition': {'type': 'minecraft:survives_explosion'},
+          'entries': [{'type': 'minecraft:item', 'name': NS + block, 'condition': {'type': 'minecraft:match_block', 'blocks': NS + block, 'state': {'half': 'lower'}}}]}]})
+    shaped(block, NS + block, 3, ['##', '##', '##'], {'#': NS + planks}, 'redstone')
+    for kind in ('block', 'item'): tag(kind + '/wooden_doors', NS + block)
+
+
+door('heartwood_door', 'heartwood_planks')
+flat('crypt_key', NS + 'item/abyss/crypt_key')
 cube('heartwood_leaves')
 model('heartwood_leaves', {'parent': MC + 'cube_all', 'render_type': 'minecraft:cutout', 'textures': {'all': TEX + 'heartwood_leaves'}})
+# The King's tree, what comes down from it, and the branch.
+cube('gold_leaves', drop=False)
+model('gold_leaves', {'parent': MC + 'cube_all', 'render_type': 'minecraft:cutout', 'textures': {'all': TEX + 'gold_leaves'}})
+named('fallen_gold_leaves')
+for n in (1, 2, 3):
+    model(f'fallen_gold_leaves_{n}', {'ambientocclusion': False, 'render_type': 'minecraft:cutout', 'textures': {'all': TEX + f'fallen_gold_leaves_{n}', 'particle': TEX + 'gold_leaves'}, 'elements': [
+        {'from': [0, h, 0], 'to': [16, h, 16], 'shade': False, 'faces': {'up': {'texture': '#all', 'uv': [0, 0, 16, 16]}, 'down': {'texture': '#all', 'uv': [0, 16, 16, 0]}}} for h in ((0.3,) if n == 1 else (0.3, 0.9))]})
+state('fallen_gold_leaves', {'variants': {f'facing={f},thick={n}': {'model': f'{NS}block/abyss/fallen_gold_leaves_{n}', 'y': y} for n in (1, 2, 3) for f, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270))}})
+flat('fallen_gold_leaves', TEX + 'fallen_gold_leaves_3')
+for b in ('plucked_branch', 'plucked_branch_gold'): write(A / f'models/item/abyss/{b}.json', {'parent': 'minecraft:item/handheld', 'textures': {'layer0': NS + 'item/relic/' + b}})
+write(A / 'items/plucked_branch.json', {'model': {'type': 'minecraft:condition', 'property': 'minecraft:custom_model_data', 'index': 0, 'on_true': {'type': 'minecraft:model', 'model': ITEM + 'plucked_branch_gold'},
+      'on_false': {'type': 'minecraft:model', 'model': ITEM + 'plucked_branch'}}})
+names |= {'entity.darktorch.disputer_elder': 'The Elder', 'entity.darktorch.disputer_younger': 'The Younger', 'entity.darktorch.great_scales': 'Scales', 'entity.darktorch.scale_pan': 'Pan', 'entity.darktorch.hall_throne': 'Throne',
+          'entity.darktorch.rebuke_bolt': 'Rebuke', 'message.darktorch.tiferet.disputers.enough': '"Enough."', 'message.darktorch.tiferet.disputers.agreed': '"Agreed."', 'message.darktorch.tiferet.disputers.speaking_elder': '"I was speaking."',
+          'message.darktorch.tiferet.disputers.speaking_younger': '"I was speaking."', 'message.darktorch.tiferet.disputers.uneven': '"You favour my brother. The scales object."', 'message.darktorch.tiferet.disputers.you_see': '"You see?"'}
+names |= {'item.darktorch.plucked_branch': 'Broken Branch', 'entity.darktorch.wood_king': 'King of the Wood', 'entity.darktorch.wood_king.of': 'King of the Wood, %s', 'entity.darktorch.grove_spear': 'Spear', 'effect.darktorch.winded': 'Winded',
+          'message.darktorch.tiferet.spear_fast': 'The spear is not yours to take. Somewhere near, a low branch stirs.', 'message.darktorch.tiferet.challenge': 'The branch is your challenge. Hold on to it until this is settled.', 'message.darktorch.tiferet.spear_his': 'His spear. He keeps it for those who will not stand and fight.',
+          'message.darktorch.tiferet.vacant': 'This wood has no King. The next will not come while anyone is here.', 'message.darktorch.netzach.hydra_copper': 'Copper will not burn. It could still be buried.', 'message.darktorch.tiferet.wait': 'The branch will not break until the last fight is settled.', 'message.darktorch.tiferet.hands_full': 'You need a free hand to break the branch.', 'message.darktorch.tiferet.gave_up': 'The branch withers.', 'message.darktorch.tiferet.king': '%s is King of the Wood.',
+          'message.darktorch.tiferet.likeness': '%s, King of the Wood'}
 cube('heart_gold', glow='heart_gold', tool=axe)
 cube('dead_heart_gold', tool=axe)
 
@@ -857,6 +907,9 @@ cube('crypt_door', drop=False)
 m = model('wrestling_light', {'parent': MC + 'cube_all', 'render_type': 'minecraft:translucent', 'textures': {'all': TEX + 'wrestling_light'}})
 state('wrestling_light', {'variants': {'': {'model': m}}})
 named('wrestling_light')
+m = model('judgment_light', {'parent': MC + 'cube_all', 'render_type': 'minecraft:translucent', 'textures': {'all': TEX + 'judgment_light'}})
+state('judgment_light', {'variants': {'': {'model': m}}})
+named('judgment_light')
 off = cube('trial_lamp', drop=False)
 lit = model('trial_lamp_lit', {'parent': MC + 'block', 'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + 'trial_lamp_lit', 'all': TEX + 'trial_lamp_lit', 'glow': TEX + 'trial_lamp_lit_glow'}, 'elements': [box('#all'), box('#glow', True)]})
 state('trial_lamp', {'variants': {'lit=false': {'model': off}, 'lit=true': {'model': lit}}})
@@ -882,7 +935,7 @@ names |= {'block.darktorch.temple_veil': 'Veil of the Temple', 'block.darktorch.
           'message.darktorch.tiferet.bowl_thief': "The bowl won't light for a thief.", 'message.darktorch.tiferet.begins': 'They will not let you go until it is finished.',
           'message.darktorch.tiferet.won_1': 'They let you go, and bless you. Somewhere below, a lamp is lit. Two are dark.', 'message.darktorch.tiferet.won_2': 'They let you go, and bless you. A second lamp is lit. One is dark.',
           'message.darktorch.tiferet.won_3': 'They let you go, and bless you. All three lamps are lit over the door.', 'message.darktorch.tiferet.door_0': 'Shut. Three lamps hang over it, all of them dark.', 'message.darktorch.tiferet.door_1': 'Shut. One of the three lamps is lit.',
-          'message.darktorch.tiferet.door_2': 'Shut. Two of the three lamps are lit.', 'message.darktorch.tiferet.door_dead': 'Shut, and cold. Nothing answers.', 'message.darktorch.tiferet.door_open': 'The door is open. It will not stay open long.',
+          'message.darktorch.tiferet.door_2': 'Shut. Two of the three lamps are lit.', 'message.darktorch.tiferet.door_dead': "It isn't locked. There is nobody left to lock it.", 'message.darktorch.tiferet.door_root': "Shut. It isn't yours to open.", 'message.darktorch.tiferet.door_open': 'The door is open. It will not stay open long.',
           'message.darktorch.tiferet.thief': 'Every statue in the city has turned its head. Thief.', 'message.darktorch.tiferet.court_chest': 'The angels are watching it. Wrestle them first.', 'entity.darktorch.malach': 'Malach', 'entity.darktorch.javelin': 'Javelin'}
 for city in ('Bethel', 'Peniel', 'Mahanaim', 'Succoth', 'Shechem', 'Luz', 'Gilead', 'Mizpah', 'Beersheba', 'Haran'): names['city.darktorch.' + city.lower()] = city.upper()
 write(D / 'loot_table/entities/malach.json', {'type': 'minecraft:entity', 'pools': [], 'random_sequence': NS + 'entities/malach'})
@@ -945,9 +998,10 @@ for n, word in enumerate(('None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 
     names['message.darktorch.queen.number.' + word.lower()] = word
 for way in ('north', 'north_east', 'east', 'south_east', 'south', 'south_west', 'west', 'north_west'):
     names['message.darktorch.queen.way.' + way] = way.replace('_', ' and ')
+write(D / 'tags/item/lit_torches.json', {'values': ['minecraft:torch', 'minecraft:soul_torch', 'minecraft:copper_torch']})
 write(D / 'tags/item/burns_bodies.json', {'values': ['minecraft:flint_and_steel', 'minecraft:fire_charge', 'minecraft:torch', 'minecraft:soul_torch', 'minecraft:copper_torch']})
 write(D / 'tags/item/ravens_follow.json', {'values': [{'id': NS + 'ravens_token', 'required': False}]})
-write(D / 'tags/entity_type/stays_dead.json', {'values': [NS + e for e in ('raven', 'garden_queen', 'risen_player')]})
+write(D / 'tags/entity_type/stays_dead.json', {'values': [NS + e for e in ('raven', 'garden_queen', 'risen_player', 'hydra_head')]})
 
 # ---- Yesod ----
 
@@ -1098,6 +1152,101 @@ VOICES = {
     'pale_enderman.death': ('entity.enderman.death', 'Pale Enderman dies'),
     'leviathan.near': ('entity.elder_guardian.ambient', 'Something vast moves below'),
     'leviathan.strike': ('entity.ravager.roar', 'Leviathan roars'),
+    'heart.beats': ('entity.warden.heartbeat', 'A great heart beats'),
+    'doorkeeper.bell': ('block.bell.use', 'Bell tolls'),
+    'doorkeeper.keys': ('block.chain.step', 'Keys chink'),
+    'doorkeeper.hiss': ('block.fire.ambient', 'Lantern hisses'),
+    'doorkeeper.found': ('block.bell.resonate', 'Doorkeeper has found somebody'),
+    'doorkeeper.moths': ('block.amethyst_block.chime', 'Moths ring'),
+    'doorkeeper.chain': ('block.chain.fall', 'Lantern swings down'),
+    'doorkeeper.blow': ('item.mace.smash_ground', 'Staff strikes'),
+    'doorkeeper.shutter': ('block.iron_trapdoor.close', 'Shutter clicks'),
+    'doorkeeper.flash': ('block.beacon.activate', 'Lantern flashes'),
+    'doorkeeper.ring': ('block.bell.resonate', 'Ears ring'),
+    'doorkeeper.lamp': ('block.candle.extinguish', 'Lamp goes out'),
+    'doorkeeper.lamps': ('block.fire.extinguish', 'Lamps go out'),
+    'doorkeeper.latch': ('block.iron_door.open', 'Latch lifts'),
+    'doorkeeper.hinge': ('block.wooden_door.open', 'Door opens'),
+    'doorkeeper.unfold': ('entity.iron_golem.step', 'Doorkeeper unfolds'),
+    'doorkeeper.door_blow': ('item.mace.smash_ground_heavy', 'Staff comes down'),
+    'doorkeeper.turns': ('block.anvil.land', 'Light turns a blow'),
+    'doorkeeper.breaks': ('block.glass.break', 'Lantern shatters'),
+    'wood_king.stirs': ('block.azalea_leaves.step', 'Low branch stirs'),
+    'wood_king.branch': ('block.azalea.break', 'Branch snaps'),
+    'wood_king.spear': ('item.trident.riptide_1', 'Spear is drawn from a tree'),
+    'wood_king.spear_lands': ('item.trident.hit_ground', 'Spear stands in the ground'),
+    'wood_king.draws': ('item.armor.equip_iron', 'Sword is drawn'),
+    'wood_king.foot': ('block.rooted_dirt.step', 'Foot scrapes'),
+    'wood_king.lunge': ('item.trident.throw', 'Sword thrusts'),
+    'wood_king.ring': ('block.amethyst_block.resonate', 'Blade rings'),
+    'wood_king.breath': ('entity.player.breath', 'Sharp breath'),
+    'wood_king.cut': ('entity.player.attack.sweep', 'Sword comes down'),
+    'wood_king.guards': ('item.shield.block', 'Sword turns a blow'),
+    'wood_king.broken': ('item.shield.break', 'Guard is broken'),
+    'wood_king.throws': ('item.trident.throw', 'Spear flies'),
+    'wood_king.wreath': ('block.beacon.power_select', 'Wreath glows'),
+    'wood_king.leaves': ('block.azalea_leaves.fall', 'Leaves fall'),
+    'wood_king.knock': ('entity.player.attack.knockback', 'Pommel strikes'),
+    'wood_king.yields': ('item.armor.equip_leather', 'King kneels'),
+    'wood_king.hurt': ('entity.player.hurt', 'King hurts'),
+    'disputers.murmur': ('entity.evoker.ambient', 'Disputers murmur'),
+    'disputers.hush': ('block.beacon.deactivate', 'Everything goes quiet'),
+    'disputers.enough': ('entity.evoker.prepare_attack', 'Disputer: Enough'),
+    'disputers.speak': ('entity.vindicator.ambient', 'Disputer speaks'),
+    'disputers.see': ('entity.evoker.celebrate', 'Disputer: You see?'),
+    'disputers.breath': ('entity.vindicator.hurt', 'His brother gasps'),
+    'disputers.kneels': ('item.armor.equip_netherite', 'Disputer strains to rise'),
+    'disputers.crown': ('block.bell.use', 'Crown falls'),
+    'disputers.tear': ('block.deepslate.break', 'Floor gives way'),
+    'disputers.hurt': ('entity.vindicator.hurt', 'Disputer hurts'),
+    'scales.light': ('block.beacon.activate', 'Scales light up'),
+    'scales.creak': ('block.iron_door.close', 'Beam creaks'),
+    'scales.click': ('block.piston.extend', 'Chain ratchets'),
+    'scales.fall': ('item.mace.smash_ground_heavy', 'Pan strikes the floor'),
+    'scales.struck': ('block.bell.use', 'Pan is struck'),
+    'scales.swing': ('entity.ender_dragon.flap', 'Scales swing'),
+    'scales.chain': ('block.chain.place', 'Chain strains'),
+    'elder.scrape': ('block.grindstone.use', 'Elder drags his sword'),
+    'elder.blow': ('item.mace.smash_ground', 'Sword comes down'),
+    'elder.crouch': ('item.armor.equip_netherite', 'Elder crouches'),
+    'elder.leaps': ('item.trident.riptide_2', 'Elder leaps'),
+    'elder.lands': ('item.mace.smash_ground_heavy', 'Elder lands'),
+    'elder.lifts': ('block.gilded_blackstone.break', 'Elder lifts something heavy'),
+    'elder.throws': ('entity.iron_golem.attack', 'Throne is thrown'),
+    'elder.throne_lands': ('block.gilded_blackstone.break', 'Throne smashes'),
+    'elder.breaks': ('block.glass.break', 'Wall of light shatters'),
+    'elder.light': ('item.trident.thunder', 'Blade of light cuts the hall'),
+    'younger.taps': ('block.amethyst_block.hit', 'Staff rings'),
+    'younger.bolt': ('entity.blaze.shoot', 'Light is loosed'),
+    'younger.knock': ('block.anvil.land', 'Younger strikes the floor'),
+    'younger.wall': ('block.beacon.power_select', 'Wall of light goes up'),
+    'hydra.sleeps': ('block.bubble_column.upwards_ambient', 'Mud bubbles'),
+    'hydra.breathes': ('entity.ravager.ambient', 'Hydra breathes'),
+    'hydra.rattle': ('entity.camel.dash_ready', 'Dry rattle rises'),
+    'hydra.gulp': ('entity.frog.eat', 'Something climbs a throat'),
+    'hydra.snaps': ('entity.evoker_fangs.attack', 'Jaws snap'),
+    'hydra.stuck': ('block.mud.break', 'Jaw sticks in the mud'),
+    'hydra.chews': ('entity.generic.eat', 'Hydra chews'),
+    'hydra.grows': ('block.pointed_dripstone.fall', 'Head grows'),
+    'hydra.spits': ('entity.llama.spit', 'Hydra spits'),
+    'hydra.splash': ('entity.slime.squish', 'Spit bursts'),
+    'hydra.cut': ('entity.turtle.egg_break', 'Head is cut'),
+    'hydra.falls': ('block.mud.fall', 'Head falls in the mud'),
+    'hydra.bud': ('block.sculk_catalyst.bloom', 'Stump swells'),
+    'hydra.douses': ('block.fire.extinguish', 'Spit drowns the flames'),
+    'hydra.sealed': ('block.vault.close_shutter', 'Stump is sealed'),
+    'hydra.burns': ('block.fire.ambient', 'Stump burns'),
+    'hydra.shaken': ('block.candle.extinguish', 'Flame shakes out in your hand'),
+    'hydra.gutters': ('block.copper_bulb.turn_off', 'Flame gutters green'),
+    'hydra.crawls': ('block.mud.step', 'Severed head drags itself'),
+    'hydra.buried': ('block.mud.place', 'Head is buried'),
+    'hydra.knock': ('block.wood.hit', 'Something knocks from under a stone'),
+    'hydra.stone': ('block.deepslate.fall', 'Stone comes loose'),
+    'hydra.hurt': ('entity.ravager.hurt', 'Hydra hurts'),
+    'hydra.dies': ('entity.ravager.death', 'Hydra dies'),
+    'hydra.splits': ('block.wood.break', 'Trunk splits'),
+    'doorkeeper.hurt': ('entity.iron_golem.hurt', 'Doorkeeper hurts'),
+    'doorkeeper.death': ('entity.iron_golem.death', 'Doorkeeper dies'),
 }
 write(RES / 'assets/darktorch_abyss/sounds.json', {i: {'subtitle': f'subtitles.darktorch.{i}', 'sounds': [{'name': 'minecraft:' + of, 'type': 'event'}]} for i, (of, _) in VOICES.items()})
 names |= {f'subtitles.darktorch.{i}': text for i, (_, text) in VOICES.items()}
@@ -1430,6 +1579,11 @@ chest('chesed_hospice', pool((2, 4), *HEAL, loot('minecraft:golden_apple', 5, 1,
       pool((1, 2), loot('minecraft:white_wool', 3, 2, 6), loot('minecraft:candle', 3, 1, 4), loot('minecraft:glass_bottle', 3, 1, 3)), pool(1, STORM, loot(NS + 'manna', 3, 1, 2), loot(NS + 'ring_of_jupiter', 1), {**NOTHING, 'weight': 6}),
       # PROVISIONAL, not yet approved by AL (abyss-relics.md section 28): the Omer in the hospice's pantry chests.
       pool(1, loot(NS + 'omer', 1), {**NOTHING, 'weight': 9}))
+# A palace's side rooms: what a merciful king's stores held.
+chest('chesed_palace', pool((2, 4), *HEAL, loot('minecraft:golden_apple', 5, 1, 2), loot('minecraft:golden_carrot', 5, 2, 6), loot('minecraft:glistering_melon_slice', 4, 1, 4)),
+      pool((2, 4), loot('minecraft:gold_ingot', 5, 2, 8), loot('minecraft:lapis_lazuli', 4, 4, 14), loot('minecraft:copper_ingot', 4, 3, 10), loot('minecraft:diamond', 2, 1, 3), loot('minecraft:lightning_rod', 3, 1, 2)),
+      pool(1, STORM, loot(NS + 'manna', 3, 1, 3), loot(NS + 'chashmal_shard', 4, 1, 4), {**NOTHING, 'weight': 4}),
+      pool(1, loot(NS + 'ring_of_jupiter', 1), {**NOTHING, 'weight': 7}))
 chest('chesed_camp', pool((2, 4), loot('minecraft:bread', 5, 2, 5), loot('minecraft:honey_bottle', 3, 1, 3), loot('minecraft:cooked_cod', 4, 1, 4), HEAL[0]), pool((1, 3), loot('minecraft:arrow', 5, 6, 16), loot('minecraft:copper_ingot', 4, 2, 7), loot('minecraft:lightning_rod', 2)),
       pool(1, loot(NS + 'chashmal_shard', 4, 1, 4), STORM, loot(NS + 'grey_owls_pinion', 2, 1, 2), loot(NS + 'ring_of_jupiter', 1), {**NOTHING, 'weight': 5}))
 chest('chesed_camp_barrel', pool((1, 3), loot(NS + 'mercywood_planks', 4, 4, 12), loot('minecraft:string', 3, 1, 4), loot('minecraft:copper_ingot', 3, 1, 4), loot('minecraft:glass_bottle', 2, 1, 2)))
@@ -1475,8 +1629,33 @@ chest('netzach_unkindness', pool(1, loot('minecraft:feather', 1, 6, 14)), pool((
 # Tiferet's: gold, light to carry, and books. A living city's houses have torches and lanterns in them.
 LIGHTS = [loot('minecraft:torch', 6, 4, 12), loot('minecraft:lantern', 4, 1, 3), loot('minecraft:candle', 3, 1, 4)]
 RICH = [loot('minecraft:gold_ingot', 6, 3, 9), loot('minecraft:gold_nugget', 4, 6, 20), loot('minecraft:golden_carrot', 3, 2, 6), loot('minecraft:diamond', 2, 1, 3), loot('minecraft:emerald', 2, 1, 4)]
+cube('mire_mud')
+state('hydra_flesh', {'variants': {'': {'model': model('hydra_flesh', {'textures': {'particle': TEX + 'dry_moss'}})}}})
+item('hydra_flesh', f'{NS}block/abyss/dry_moss')
+names['block.darktorch.hydra_flesh'] = 'Hydra Flesh'
+state('mire_mud', {'variants': {'': [{'model': f'{NS}block/abyss/mire_mud', 'y': y} for y in (0, 90, 180, 270)]}})
+column('thornwood', 'thornwood', 'thornwood_top')
+for mouth in (False, True):
+    skin, wet = '#skin', '#mouth'
+    lift = {'rotation': {'origin': [8, 3, 13], 'axis': 'x', 'angle': 22.5}} if mouth else {}
+
+    def lump(frm, to, under=None, **more):
+        faces = {f: {'uv': [frm[0], 16 - to[1], to[0], 16 - frm[1]] if f in ('north', 'south') else [frm[2], 16 - to[1], to[2], 16 - frm[1]] if f in ('east', 'west') else [frm[0], frm[2], to[0], to[2]], 'texture': wet if f == under else skin} for f in FACES}
+        return {'from': frm, 'to': to, 'faces': faces, **more}
+    model('hydras_head_open' if mouth else 'hydras_head', {'parent': MC + 'block', 'textures': {'particle': TEX + 'hydras_head', 'skin': TEX + 'hydras_head', 'mouth': TEX + 'hydras_head_mouth'}, 'elements': [
+        lump([4, 0, 2], [12, 3, 13], 'up'), lump([3, 3, 3], [13, 8, 14], 'down', **lift), lump([4.5, 3, 0], [11.5, 6, 3], 'down', **lift), lump([5, 8, 6], [11, 10, 14], **lift), lump([6, 0, 13], [10, 5, 16]),
+        *[lump([x, 1.2, 0.6], [x + 1, 3.2, 1.6], **lift) for x in (5, 7.5, 10)], *[lump([x, 7.5, z], [x + 1, 10.5, z + 1], **lift) for x, z in ((3, 11), (12, 11), (3, 7), (12, 7))]]})
+state('hydras_head', {'variants': {f'facing={f},open={o}': {'model': f'{NS}block/abyss/hydras_head' + ('_open' if o == 'true' else ''), 'y': y} for f, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270)) for o in ('false', 'true')}})
+write(A / 'items/hydras_head.json', {'model': {'type': 'minecraft:model', 'model': NS + 'block/abyss/hydras_head'}})
+names |= {'block.darktorch.hydras_head': "Hydra's Head", 'block.darktorch.thornwood': 'Thornwood', 'entity.darktorch.hydra': 'Hydra', 'entity.darktorch.hydra_head': 'Hydra', 'entity.darktorch.hydra_pod': 'Hydra', 'entity.darktorch.severed_head': 'Severed Head',
+          'entity.darktorch.hydra_glob': 'Spit', 'effect.darktorch.sapped': 'Sapped', 'message.darktorch.queen.never_burn': '"There is one thing in my garden I could never burn. I put it back in the ground."'}
 SUN = {**WET, 'modifier': {'type': 'minecraft:enchant_randomly', 'options': ['minecraft:' + e for e in ('smite', 'mending', 'protection', 'projectile_protection', 'unbreaking', 'power', 'feather_falling', 'looting')]}}
 chest('tiferet_house', pool((1, 3), *LIGHTS), pool((1, 3), loot('minecraft:bread', 4, 2, 5), loot('minecraft:paper', 3, 1, 5), loot('minecraft:honey_bottle', 2, 1, 2), loot('minecraft:gold_nugget', 4, 3, 12), loot('minecraft:gold_ingot', 3, 1, 3), loot(NS + 'fools_gold', 2, 1, 5)))
+# The Doorkeeper's own. The key is the first thing out.
+chest('tiferet_doorkeeper', pool(1, loot(NS + 'crypt_key')), pool((4, 6), *RICH), pool(1, SUN, loot('minecraft:golden_apple', 3, 1, 3)), pool(1, loot('minecraft:netherite_scrap', 2, 1, 2), loot('minecraft:diamond', 3, 2, 5)), pool(1, loot('minecraft:lantern', 1), loot('minecraft:soul_lantern', 1)))
+chest('tiferet_king', pool((4, 6), *RICH), pool(1, SUN), pool(1, loot('minecraft:golden_apple', 3, 2, 3), loot('minecraft:diamond', 3, 2, 5)), pool(1, loot('minecraft:enchanted_golden_apple', 1), {**NOTHING, 'weight': 5}))
+chest('tiferet_disputers', pool((5, 7), *RICH), pool(2, SUN), pool(1, loot('minecraft:netherite_scrap', 2, 1, 2), loot('minecraft:diamond', 3, 3, 6)), pool(1, loot('minecraft:enchanted_golden_apple', 1), loot('minecraft:golden_apple', 4, 2, 4)))
+chest('tiferet_hall', pool((5, 8), *RICH, loot('minecraft:gold_block', 2, 1, 3)), pool(1, SUN), pool(1, loot('minecraft:golden_apple', 3, 1, 3), HEAL[0]), pool((1, 2), *LIGHTS))
 chest('tiferet_dead', pool((3, 5), *RICH, loot('minecraft:bone', 4, 1, 5)), pool(1, SUN, loot('minecraft:golden_apple', 3), {**NOTHING, 'weight': 4}), pool((0, 1), *LIGHTS))
 chest('tiferet_treasury', pool((4, 6), *RICH, loot('minecraft:gold_block', 1)), pool(1, SUN), pool(1, loot('minecraft:golden_apple', 4, 1, 2), HEAL[0]))
 chest('tiferet_reliquary', pool((6, 9), *RICH, loot('minecraft:gold_block', 3, 1, 3)), pool(2, SUN), pool(1, loot('minecraft:enchanted_golden_apple', 1), loot('minecraft:golden_apple', 5, 2, 4)), pool(1, loot('minecraft:netherite_scrap', 3, 1, 3), {**NOTHING, 'weight': 2}))
@@ -1492,6 +1671,7 @@ LIGHTERS = [loot('minecraft:flint_and_steel', 3), loot('minecraft:fire_charge', 
 chest('netzach_glasshouse', pool((3, 5), *GREEN), pool((2, 4), *GROWN), pool(1, THORN), pool(1, HEAL[0], loot('minecraft:golden_apple', 5, 1, 2)), pool(1, loot('minecraft:netherite_scrap', 1), loot(NS + 'grey_owls_pinion', 3, 1, 2), {**NOTHING, 'weight': 6}))
 chest('netzach_maze', pool((3, 5), *GREEN), pool(2, THORN), pool(1, loot('minecraft:golden_apple', 5, 1, 3), loot('minecraft:totem_of_undying', 1)), pool(1, *LIGHTERS))
 chest('netzach_mouth', pool((2, 4), *GREEN, loot('minecraft:bone', 4, 2, 6)), pool(1, *LIGHTERS), pool(1, THORN, {**NOTHING, 'weight': 8}))
+chest('netzach_hydra', pool((4, 6), *GREEN), pool(2, THORN), pool(1, loot('minecraft:golden_apple', 4, 1, 3), loot('minecraft:diamond', 3, 2, 5)), pool(1, loot('minecraft:netherite_scrap', 2, 1, 2), loot('minecraft:enchanted_golden_apple', 1), {**NOTHING, 'weight': 3}))
 chest('netzach_tower', pool((2, 3), *GREEN), pool(1, *HEAL, loot('minecraft:golden_apple', 5)), pool(1, THORN, loot(NS + 'heart_scarab', 1), loot(NS + 'mourners_veil', 1), {**NOTHING, 'weight': 4}))
 chest('netzach_camp', pool((2, 4), loot('minecraft:bread', 5, 2, 5), *GROWN), pool(1, *LIGHTERS), pool((1, 3), loot('minecraft:arrow', 5, 6, 16), loot('minecraft:rotten_flesh', 5, 3, 9), loot('minecraft:copper_ingot', 3, 2, 6)), pool(1, THORN, loot(NS + 'grey_owls_pinion', 3, 1, 2), {**NOTHING, 'weight': 5}))
 chest('netzach_camp_barrel', pool((1, 3), loot(NS + 'laurelwood_planks', 4, 4, 12), loot('minecraft:string', 3, 1, 4), loot('minecraft:rotten_flesh', 4, 2, 6), loot('minecraft:wheat_seeds', 3, 1, 4)))
@@ -1525,6 +1705,60 @@ names |= {'itemGroup.darktorch.abyss': 'Dark Torch: the Abyss', 'biome.darktorch
           'item.darktorch.angel_core.lore_2': 'Set this in its heart, and strike it with abyssal fire.',
           'block.darktorch.set_angel_core': 'Angel Core', 'block.darktorch.abyss_gate': 'Way Down',
           'message.darktorch.abyss.no_deeper': 'The cloud has no other side yet. It lets you out where you came in.'}
+# ---- The King of Tithes (abyss-chesed-spec.md 10, chesed-boss-king-of-tithes.md) ----
+# Their models and pictures come from tools/draw_throne_hall.py.
+FACE_Y = {'north': 0, 'east': 90, 'south': 180, 'west': 270}
+
+
+def turned(ref, f):
+    return {'model': MOD + ref, **({'y': FACE_Y[f]} if FACE_Y[f] else {})}
+
+
+state('tithe_coffer', {'variants': {f'facing={f},lit={lit}': turned('tithe_coffer' + ('_lit' if lit == 'true' else ''), f) for f in FACE_Y for lit in ('false', 'true')}})
+item('tithe_coffer', MOD + 'tithe_coffer')
+named('tithe_coffer', pickaxe)
+drops('tithe_coffer', condition=False)
+state('throne_marble', {'variants': {f'piece={p}': {'model': MOD + 'throne_' + ('marble' if p == 'plain' else p)} for p in ('plain', 'gilded', 'crowned', 'storm', 'bolt', 'pillar', 'capital', 'point')}})
+item('throne_marble', MOD + 'throne_marble')
+named('throne_marble', pickaxe)
+drops('throne_marble')
+state('hall_window', {'variants': {'lit=false': {'model': MOD + 'hall_window'}, 'lit=true': {'model': MOD + 'hall_window_lit'}}})
+named('hall_window')
+state('rod_rack', {'variants': {f'facing={f},rods={n}': turned(f'rod_rack_{n}', f) for f in FACE_Y for n in range(7)}})
+named('rod_rack')
+state('bread_and_wine', {'variants': {'': {'model': MOD + 'bread_and_wine'}}})
+named('bread_and_wine', name='Bread and Wine')
+# (The mining tags were written above, before this section: write the pickaxe's again with these in.)
+write(D / 'tags/block/abyss/mineable_pickaxe.json', {'values': sorted(pickaxe)})
+# What an offering is worth goes by these tags (Worth.java). PROVISIONAL lists, for Balance.
+TITHE = {
+    'insult': ['spider_eye', 'rotten_flesh', 'poisonous_potato', 'fermented_spider_eye', 'pufferfish', 'suspicious_stew', 'bone', 'string'],
+    'food': ['bread', 'apple', 'carrot', 'potato', 'baked_potato', 'beetroot', 'wheat', 'melon_slice', 'sweet_berries', 'cooked_beef', 'cooked_porkchop', 'cooked_chicken', 'cooked_mutton',
+             'cooked_cod', 'cooked_salmon', 'cookie', 'pumpkin_pie', 'cake', 'honey_bottle', 'mushroom_stew', 'rabbit_stew', 'beetroot_soup', 'milk_bucket', 'egg', 'sugar'],
+    'metal': ['iron_ingot', 'copper_ingot', 'gold_ingot', 'iron_block', 'gold_nugget', 'raw_iron', 'raw_gold', 'raw_copper'],
+    'manna': [NS + 'manna', NS + 'blue_lotus', NS + 'mercy_blossom'],
+    'gem': ['diamond', 'emerald', 'amethyst_shard', 'lapis_lazuli', 'quartz', 'prismarine_crystals', NS + 'chashmal_shard', 'golden_apple', 'golden_carrot', 'glistering_melon_slice'],
+    'rare': ['netherite_ingot', 'netherite_scrap', 'diamond_block', 'emerald_block', 'gold_block', 'enchanted_golden_apple', 'nether_star', 'heart_of_the_sea', 'totem_of_undying', 'echo_shard', 'ghast_tear'],
+}
+for kind, ids in TITHE.items():
+    write(D / f'tags/item/tithe/{kind}.json', {'values': [i if ':' in i else 'minecraft:' + i for i in ids]})
+# The King's hoard: dropped by him and given for a Royal offering, never in chests. PROVISIONAL rolls, for Balance;
+# the relics' rates are the Relics thread's to set (they ask that none be retuned yet).
+chest('king_hoard', pool(1, loot('minecraft:gold_ingot', 8, 3, 9), loot('minecraft:diamond', 5, 1, 3), loot('minecraft:emerald', 5, 2, 6), loot(NS + 'manna', 6, 2, 6),
+                         loot('minecraft:golden_apple', 4, 1, 2), loot(NS + 'chashmal_shard', 4, 2, 5), loot('minecraft:copper_ingot', 4, 4, 12), loot('minecraft:lightning_rod', 2, 1, 3),
+                         loot(NS + 'quality_of_mercy', 1, **CLAIM), loot(NS + 'keraunos', 1, **CLAIM), {**NOTHING, 'weight': 2}))
+names |= {'entity.darktorch.king_of_tithes': 'Malki-Tzedek, the King of Tithes', 'entity.darktorch.king_cloud': 'Cloud of the King of Tithes', 'effect.darktorch.anointed': 'Anointed', 'block.darktorch.throne_marble': 'Throne Marble',
+          'container.darktorch.tithe_coffer': 'Tithe Coffer', 'gui.darktorch.tithe.offer': 'Offer these items', 'gui.darktorch.tithe.worth': 'Worth: %s (%s)',
+          'tithe.darktorch.insult': 'Insult', 'tithe.darktorch.paltry': 'Paltry', 'tithe.darktorch.fair': 'Fair', 'tithe.darktorch.generous': 'Generous', 'tithe.darktorch.royal': 'Royal',
+          'message.darktorch.king.demands': 'The King demands his tenth. Pay it at the Coffer.', 'message.darktorch.king.paid': 'The tenth is paid.',
+          'message.darktorch.king.tenth_taken': 'Unpaid. The King has taken a tenth of you.', 'message.darktorch.king.not_twice': 'You paid the last tenth. Someone else must pay this one.',
+          'message.darktorch.king.storm_broken': 'The storm has spent itself. He rises from the throne.', 'message.darktorch.king.he_owes': 'Now the King owes his own tenth.',
+          'message.darktorch.king.he_staggers': 'He did not pay. The bolt falls on him.', 'message.darktorch.king.mercy': 'He should have fallen. He kneels, and sets out bread and wine.',
+          'message.darktorch.king.spared': 'You ate at his table. He is gone, and his favour stays with you.', 'message.darktorch.king.oiled': 'The oil holds your wings down.',
+          'message.darktorch.king.dead': 'This palace is dead. Nobody takes offerings here now.', 'message.darktorch.king.wait': 'You have given here lately. Come back in %s hours.',
+          'message.darktorch.king.due_lifted': 'The cloud over you thins and is gone. Your due is paid.', 'message.darktorch.king.offered': 'The Coffer takes it. %s.',
+          'message.darktorch.king.favour.1': "The King's favour: your mercy comes back sooner.", 'message.darktorch.king.favour.2': "The King's favour: the storm spares you, and your mercy comes back sooner.",
+          'message.darktorch.king.favour.3': "The King's royal favour, and a gift from his hoard."}
 # ---- Gevurah's court (gevurah-boss-trial.md, gevurah-boss-seraph.md) ----
 # Judgment: the court's own damage, which fire resistance does not stop (it is in no fire tag).
 write(D / 'damage_type/judgment.json', {'exhaustion': 0.1, 'message_id': 'darktorch.judgment', 'scaling': 'never'})

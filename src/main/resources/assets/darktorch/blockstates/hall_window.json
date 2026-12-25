@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "lit=false": {
+   "model": "darktorch:block/abyss/hall_window"
+  },
+  "lit=true": {
+   "model": "darktorch:block/abyss/hall_window_lit"
+  }
+ }
+}
