@@ -1509,12 +1509,13 @@ names |= {'entity.darktorch.seraph': 'Seraph', 'entity.darktorch.seraphs_coal': 
 # The Bailiff: STAND-IN egg; he drops a little iron, and now and then a length of his chain.
 item('bailiff_spawn_egg', 'minecraft:item/vindicator_spawn_egg')
 item('accuser_spawn_egg', 'minecraft:item/evoker_spawn_egg')
+item('executioner_spawn_egg', 'minecraft:item/ravager_spawn_egg')
 write(D / 'loot_table/entities/bailiff.json', {'type': 'minecraft:entity', 'random_sequence': NS + 'entities/bailiff', 'pools': [
     {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'minecraft:iron_nugget', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 1, 'max': 4}}}]},
     {'rolls': 1, 'condition': {'type': 'minecraft:all_of', 'terms': [{'type': 'minecraft:killed_by_player'}, {'type': 'minecraft:random_chance', 'chance': 0.25}]},
      'entries': [{'type': 'minecraft:item', 'name': 'minecraft:iron_chain'}]}]})
 names |= {'entity.darktorch.bailiff': 'Bailiff', 'entity.darktorch.bailiffs_hook': "Bailiff's Hook", 'entity.darktorch.bailiffs_stake': "Bailiff's Stake",
-          'item.darktorch.bailiff_spawn_egg': 'Bailiff Spawn Egg', 'entity.darktorch.accuser': 'The Accuser', 'entity.darktorch.fire_mark': 'Mark of Fire', 'item.darktorch.accuser_spawn_egg': 'Accuser Spawn Egg'}
+          'item.darktorch.bailiff_spawn_egg': 'Bailiff Spawn Egg', 'entity.darktorch.accuser': 'The Accuser', 'entity.darktorch.executioner': 'The Executioner', 'item.darktorch.executioner_spawn_egg': 'Executioner Spawn Egg', 'entity.darktorch.executioners_shackles': 'Shackles', 'entity.darktorch.fire_mark': 'Mark of Fire', 'item.darktorch.accuser_spawn_egg': 'Accuser Spawn Egg'}
 # The trial. Drawn by tools/draw_trial.py.
 # Flags with a worn, a cracked and, now and then, a marked one among them.
 state('tribunal_stone', {'variants': {'': [{'model': model(b, {'parent': MC + 'cube_all', 'textures': {'all': TEX + b}}), 'weight': w}
@@ -1591,6 +1592,7 @@ names |= {'block.darktorch.tribunal_stone': 'Tribunal Stone', 'block.darktorch.t
           'message.darktorch.trial.next': 'Strike the gong for the next round.', 'message.darktorch.trial.wait': 'This court will not hear you again for %s more hours.',
           'message.darktorch.trial.begin': 'Trial by combat.', 'message.darktorch.trial.no_way_out': 'There is no way out in the middle of a round.',
           'message.darktorch.trial.round_won': 'Round %s is won. Strike the gong for the next, or take the door out with your winnings.',
+          'message.darktorch.trial.sentence': 'Carry out the sentence.',
           'message.darktorch.trial.last_won': 'Round %s is won, and the court will hear no more today. Take the door out with your winnings.',
           'message.darktorch.trial.won': 'Your winnings wait in the chest by the gong.', 'message.darktorch.trial.left': 'You leave the court with nothing.'}
 # Each round's winnings (starting values for Balance).
@@ -1607,6 +1609,10 @@ write(D / 'loot_table/trial/round3.json', {'type': 'minecraft:chest', 'random_se
     # A lesser relic roll. The second Link of the Golden Chain joins it when that relic is built.
     {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': NS + r, 'weight': 1, **CLAIM} for r in ('mourners_veil', 'heart_scarab', 'ring_of_mars', 'empedocles_sandal')]
                             + [{'type': 'minecraft:empty', 'weight': 8}]}]})
+# Round 5: the Executioner's winnings. Their amounts are still open (G8); the Red Death is rare.
+write(D / 'loot_table/trial/round5.json', {'type': 'minecraft:chest', 'random_sequence': NS + 'trial/round5', 'pools': [
+    {'rolls': 6, 'entries': [ore(3, 'minecraft:diamond', 2, 5), ore(3, 'minecraft:netherite_scrap', 1, 3), ore(1, 'minecraft:netherite_ingot', 1, 1)]},
+    {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': NS + 'red_death', 'weight': 1, **CLAIM}, {'type': 'minecraft:empty', 'weight': 19}]}]})
 # Round 4: a relic roll that can give the Breastplate of Judgment, which joins it when that relic is built.
 write(D / 'loot_table/trial/round4.json', {'type': 'minecraft:chest', 'random_sequence': NS + 'trial/round4', 'pools': [
     {'rolls': 6, 'entries': [ore(3, 'minecraft:gold_ingot', 4, 10), ore(3, 'minecraft:diamond', 1, 4), ore(2, 'minecraft:netherite_scrap', 1, 2), ore(1, 'minecraft:ancient_debris', 1, 1)]},

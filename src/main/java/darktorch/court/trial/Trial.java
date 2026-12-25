@@ -6,6 +6,7 @@ import darktorch.abyss.Gevurah;
 import darktorch.abyss.mob.GevurahMobs;
 import darktorch.court.Accuser;
 import darktorch.court.Court;
+import darktorch.court.Executioner;
 import darktorch.court.Seraph;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -69,7 +70,7 @@ public final class Trial {
 
     public static final ResourceKey<Level> ARENA = ResourceKey.create(Registries.DIMENSION, DarkTorchMod.id("trial"));
     /** Ticks to get your bearings; ticks between round 3's arrivals; the last round there is yet. */
-    public static final int LOAD = 100, TRICKLE = 60, LAST = 4, CELL = 256, ARENA_Y = 100;
+    public static final int LOAD = 100, TRICKLE = 60, LAST = 5, CELL = 256, ARENA_Y = 100;
     /** How long until the same player may try the same ring again: 3 real days. */
     public static final long AGAIN = 3L * 24 * 60 * 60 * 1000;
     public static final String TAG = "darktorch_trial", FROM = "darktorch_trial_from";
@@ -104,6 +105,8 @@ public final class Trial {
         }
 
         public int round() { return round; }
+        @Nullable UUID executioner;
+        @Nullable public Executioner executioner() { return executioner != null && arena.level.getEntity(executioner) instanceof Executioner e && e.isAlive() ? e : null; }
         @Nullable public Accuser accuser() { return accuser != null && arena.level.getEntity(accuser) instanceof Accuser a && a.isAlive() ? a : null; }
         public int phase() { return phase; }
         public List<ItemStack> winnings() { return List.copyOf(winnings); }
@@ -235,7 +238,9 @@ public final class Trial {
     static void leave(ServerPlayer p) {
         Fight f = of(p);
         if (f == null) return;
-        if (f.phase != BETWEEN) {
+        // Before the kneeling Executioner the door stands open too: walking out leaves round 5 unwon, with the earlier winnings kept.
+        boolean declined = f.round == 5 && f.executioner() != null && f.executioner().kneeling();
+        if (f.phase != BETWEEN && !declined) {
             p.sendOverlayMessage(Component.translatable("message.darktorch.trial.no_way_out"));
             return;
         }
@@ -334,6 +339,24 @@ public final class Trial {
                 long now = level.getGameTime();
                 f.nextHusk = now + WITNESS_EVERY;
                 f.nextSeraph = now + SERAPH_EVERY;
+            }
+            case 5 -> {
+                // The gate chain, then footsteps that shake the floor. He calls nothing.
+                Player p = player(f);
+                int far = 0;
+                double best = -1;
+                for (int k = 0; k < Arena.GATES; k++) {
+                    double d = p == null ? k : f.arena.gate(k).distanceTo(p.position());
+                    if (d > best) {
+                        best = d;
+                        far = k;
+                    }
+                }
+                level.playSound(null, BlockPos.containing(f.arena.gate(far)), SoundEvents.CHAIN_BREAK, SoundSource.HOSTILE, 2.4f, 0.4f);
+                Executioner e = (Executioner) spawn(f, Court.EXECUTIONER.get(), f.arena.gate(far), 0);
+                e.court(f.arena);
+                if (p != null) e.accuse(p);
+                f.executioner = e.getUUID();
             }
             default -> {}
         }
@@ -505,7 +528,7 @@ public final class Trial {
                 }
                 if (f.round == 4 && f.accuser() != null) witnesses(f, now);
                 if (f.round >= 4) burnOld(f, now);
-                boolean more = f.round == 1 ? f.waves < 3 : f.round == 3 ? f.spawned < TRICKLE_COUNT : f.round == 4 && f.accuser() != null;
+                boolean more = f.round == 1 ? f.waves < 3 : f.round == 3 ? f.spawned < TRICKLE_COUNT : f.round == 4 ? f.accuser() != null : f.round == 5 && f.executioner() != null;
                 if (!more && left(f) == 0) won(f, p);
             }
             default -> {}

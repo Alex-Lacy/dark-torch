@@ -5,6 +5,8 @@ import darktorch.DarkFluids;
 import darktorch.DarkTorchMod;
 import darktorch.court.Accuser;
 import darktorch.court.Court;
+import darktorch.court.Executioner;
+import darktorch.court.Shackles;
 import darktorch.court.Seraph;
 import darktorch.court.trial.Arena;
 import darktorch.court.trial.Trial;
@@ -53,6 +55,9 @@ final class TrialGameTests {
         add(event, env, "accuser_wrath_follows", TrialGameTests::wrath);
         add(event, env, "accuser_so_sworn", TrialGameTests::sworn);
         add(event, env, "round_four_rules", TrialGameTests::roundFour);
+        add(event, env, "executioner_chop_and_shots", TrialGameTests::chop);
+        add(event, env, "executioner_block_scene", TrialGameTests::blockScene);
+        add(event, env, "executioner_sentence", TrialGameTests::sentence);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -400,6 +405,181 @@ final class TrialGameTests {
             try {
                 check(helper, f.phase() == Trial.BETWEEN, "with him dead round 4 should be won, phase " + f.phase());
                 check(helper, !f.winnings().isEmpty(), "round 4 should add winnings");
+            } finally {
+                over(level, p, ring[0]);
+            }
+            helper.succeed();
+        });
+    }
+
+    // ---- Round 5: the Executioner ----
+
+    /** A fight at round 5: the Executioner 4 north of the block facing south, the challenger 5 in front of him. */
+    private static Trial.Fight five(GameTestHelper helper, int slot, ServerPlayer[] who, BlockPos[] ring) {
+        ServerLevel level = helper.getLevel();
+        BlockPos m = place(helper, slot);
+        BlockPos gong = ring(level, m);
+        ServerPlayer p = player(level, gong.getX() + 0.5, gong.getY(), gong.getZ() + 2.5);
+        Trial.Fight f = Trial.start(p, level, gong, level, m, 902 + slot);
+        Trial.skipTo(f, 5);
+        p.teleportTo(level, m.getX() + 0.5, m.getY(), m.getZ() + 1.5, java.util.Set.of(), 0, 0, true);
+        Executioner e = f.executioner();
+        e.snapTo(m.getX() + 0.5, m.getY(), m.getZ() - 3.5, 0, 0);
+        e.setYRot(0);
+        e.setYBodyRot(0);
+        e.setYHeadRot(0);
+        e.skipEntrance();
+        e.hold(true);
+        who[0] = p;
+        ring[0] = gong;
+        return f;
+    }
+
+    private static DamageSource shot(ServerLevel level, ServerPlayer p) {
+        var arrow = new net.minecraft.world.entity.projectile.arrow.Arrow(level, p.getX(), p.getY() + 1, p.getZ(), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
+        arrow.setOwner(p);
+        return level.damageSources().arrow(arrow, p);
+    }
+
+    /** The chop hits down its line and sticks for 2 s; an arrow from 12 lands only while it's stuck. */
+    static void chop(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer[] who = new ServerPlayer[1];
+        BlockPos[] ring = new BlockPos[1];
+        Trial.Fight f = five(helper, 7, who, ring);
+        ServerPlayer p = who[0];
+        Executioner e = f.executioner();
+        float[] before = new float[2];
+        helper.runAfterDelay(2, () -> {
+            before[0] = p.getHealth();
+            e.attackNow(Executioner.CHOP, false);
+        });
+        helper.runAfterDelay(2 + Executioner.CHOP_WARN + 3, () -> {
+            try {
+                check(helper, e.action() == Executioner.STUCK && e.stuck(), "the axe should stick after the chop, action " + e.action());
+                check(helper, p.getHealth() < before[0] - 1, "the chop should hit down its line: " + before[0] + " -> " + p.getHealth());
+                p.teleportTo(level, e.getX(), e.getY(), e.getZ() + 12, java.util.Set.of(), 0, 0, true);
+                before[1] = e.getHealth();
+                e.hurtServer(level, shot(level, p), 10);
+                check(helper, e.getHealth() < before[1], "an arrow from 12 should land while the axe is stuck");
+            } catch (RuntimeException ex) { over(level, p, ring[0]); throw ex; }
+        });
+        helper.runAfterDelay(2 + Executioner.CHOP_WARN + 3 + Executioner.STUCK_FOR + 2, () -> {
+            try {
+                check(helper, !e.stuck(), "after 2 s the axe should be free, action " + e.action());
+                float was = e.getHealth();
+                e.setInvulnerableTime(0);
+                e.hurtServer(level, shot(level, p), 10);
+                check(helper, e.getHealth() == was, "with the axe free an arrow from 12 should glance off");
+            } finally {
+                over(level, p, ring[0]);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** At two thirds the block: pinned, one link taut at a time; all four broken and the axe bites the empty block, stuck 4 s. */
+    static void blockScene(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer[] who = new ServerPlayer[1];
+        BlockPos[] ring = new BlockPos[1];
+        Trial.Fight f = five(helper, 8, who, ring);
+        ServerPlayer p = who[0];
+        Executioner e = f.executioner();
+        int s = 2, steps = s + Executioner.PIN + Executioner.AWAY_FOR, fall = steps + Executioner.STEP * Executioner.STEPS + Executioner.RAISE;
+        helper.runAfterDelay(s, () -> {
+            try {
+                e.setHealth(Executioner.HEALTH * 2 / 3 + 5);
+                e.hurtServer(level, level.damageSources().playerAttack(p), 100);
+                check(helper, e.getHealth() == Executioner.HEALTH * 2 / 3, "damage should stop at two thirds: " + e.getHealth());
+                check(helper, e.inScene() && e.shackles() != null, "the block scene should begin, action " + e.action());
+            } catch (RuntimeException ex) { over(level, p, ring[0]); throw ex; }
+        });
+        helper.runAfterDelay(s + 4, () -> {
+            try {
+                Shackles sh = e.shackles();
+                check(helper, sh.taut() == 0, "the first link should be taut when pinned, not " + sh.taut());
+                check(helper, p.position().distanceTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(f.arena.middle)) < 1.6, "the challenger should be pinned to the block: " + p.position());
+                sh.hurtServer(level, level.damageSources().playerAttack(p), 15);
+                check(helper, sh.broken(0), "15 should break the first link");
+                sh.hurtServer(level, level.damageSources().playerAttack(p), 15);
+                check(helper, !sh.broken(1), "link two can't be damaged before his first step");
+                check(helper, !e.hurtServer(level, level.damageSources().playerAttack(p), 50), "he can't be hurt during the scene");
+            } catch (RuntimeException ex) { over(level, p, ring[0]); throw ex; }
+        });
+        for (int k = 1; k <= 2; k++) {
+            int link = k;
+            helper.runAfterDelay(steps + Executioner.STEP * k + 4, () -> {
+                try {
+                    check(helper, e.shackles().taut() == link, "link " + (link + 1) + " should be taut on step " + link + ", not " + e.shackles().taut());
+                    e.shackles().hurtServer(level, level.damageSources().playerAttack(p), 15);
+                } catch (RuntimeException ex) { over(level, p, ring[0]); throw ex; }
+            });
+        }
+        helper.runAfterDelay(steps + Executioner.STEP * Executioner.STEPS + 4, () -> {
+            try {
+                check(helper, e.action() == Executioner.RAISING && e.shackles().taut() == 3, "the last link should pull taut as the axe goes up");
+                e.shackles().hurtServer(level, level.damageSources().playerAttack(p), 15);
+                check(helper, e.shackles().allBroken(), "all four should be broken");
+            } catch (RuntimeException ex) { over(level, p, ring[0]); throw ex; }
+        });
+        helper.runAfterDelay(fall + 4, () -> {
+            try {
+                check(helper, e.action() == Executioner.BITTEN && e.stuck(), "all four broken, the axe should bite the empty block, action " + e.action());
+                check(helper, e.form() == 2, "and form two should begin, not " + e.form());
+            } catch (RuntimeException ex) { over(level, p, ring[0]); throw ex; }
+        });
+        helper.runAfterDelay(fall + Executioner.BITE - 6, () -> {
+            try {
+                check(helper, e.action() == Executioner.BITTEN, "he should still be stuck near 4 s");
+            } catch (RuntimeException ex) { over(level, p, ring[0]); throw ex; }
+        });
+        helper.runAfterDelay(fall + Executioner.BITE + 6, () -> {
+            try {
+                check(helper, !e.stuck(), "after 4 s he should be free");
+            } finally {
+                over(level, p, ring[0]);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** At no health he kneels. An arrow doesn't end it, nor a blow too soon; the challenger's own blow after 2 s still does, and round 5 is won. */
+    static void sentence(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer[] who = new ServerPlayer[1];
+        BlockPos[] ring = new BlockPos[1];
+        Trial.Fight f = five(helper, 9, who, ring);
+        ServerPlayer p = who[0];
+        Executioner e = f.executioner();
+        int s = 2, ready = s + Executioner.KNEEL + Executioner.STILL;
+        helper.runAfterDelay(s, () -> {
+            try {
+                e.formNow(3);
+                e.setHealth(6);
+                e.hurtServer(level, level.damageSources().playerAttack(p), 100);
+                check(helper, e.kneeling() && e.isAlive() && e.getHealth() == 1, "at no health he should kneel, not fall: action " + e.action() + ", health " + e.getHealth());
+                check(helper, level.getBlockState(f.arena.middle.offset(-3, 0, 0)).is(TrialBlocks.DOOR_OUT.get()), "the door should stand open");
+            } catch (RuntimeException ex) { over(level, p, ring[0]); throw ex; }
+        });
+        helper.runAfterDelay(s + 10, () -> {
+            try {
+                e.hurtServer(level, level.damageSources().playerAttack(p), 10);
+                check(helper, e.action() == Executioner.KNEELING, "a blow before his head has lain still 2 s shouldn't count");
+            } catch (RuntimeException ex) { over(level, p, ring[0]); throw ex; }
+        });
+        helper.runAfterDelay(ready + 5, () -> {
+            try {
+                e.hurtServer(level, shot(level, p), 10);
+                check(helper, e.action() == Executioner.KNEELING, "an arrow shouldn't carry out the sentence");
+                e.hurtServer(level, level.damageSources().playerAttack(p), 1);
+                check(helper, e.action() == Executioner.SENTENCED, "the challenger's own blow should, action " + e.action());
+            } catch (RuntimeException ex) { over(level, p, ring[0]); throw ex; }
+        });
+        helper.runAfterDelay(ready + 5 + Executioner.CRUMBLE + 6, () -> {
+            try {
+                check(helper, !e.isAlive(), "two seconds after the blow he should crumble");
+                check(helper, f.phase() == Trial.BETWEEN && !f.winnings().isEmpty(), "and round 5 should be won, phase " + f.phase());
             } finally {
                 over(level, p, ring[0]);
             }

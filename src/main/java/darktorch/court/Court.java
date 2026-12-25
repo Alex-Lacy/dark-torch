@@ -51,10 +51,18 @@ public final class Court {
             key -> EntityType.Builder.<FireMark>of(FireMark::new, MobCategory.MISC).sized(0.1f, 0.1f).fireImmune().noSummon().clientTrackingRange(10).updateInterval(1)
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<Executioner>> EXECUTIONER = TYPES.register("executioner",
+            key -> EntityType.Builder.of(Executioner::new, MobCategory.MONSTER).sized(2.0f, 5.0f).eyeHeight(4.4f).fireImmune().clientTrackingRange(10).updateInterval(1).notInPeaceful()
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    public static final DeferredHolder<EntityType<?>, EntityType<Shackles>> SHACKLES = TYPES.register("executioners_shackles",
+            key -> EntityType.Builder.<Shackles>of(Shackles::new, MobCategory.MISC).sized(0.7f, 0.5f).fireImmune().noSummon().clientTrackingRange(8).updateInterval(1)
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+
     /** A live coal, left in the ash of a Seraph. Picked up bare-handed, it burns. What it is for is the Relics thread's. */
     public static final DeferredItem<Item> COAL_ITEM = AbyssBlocks.ITEMS.registerItem("seraphs_coal", Item::new, p -> p.fireResistant());
     private static final DeferredItem<SpawnEggItem> EGG = AbyssBlocks.ITEMS.registerItem("seraph_spawn_egg", SpawnEggItem::new, p -> p.spawnEgg(SERAPH.get()));
     private static final DeferredItem<SpawnEggItem> ACCUSER_EGG = AbyssBlocks.ITEMS.registerItem("accuser_spawn_egg", SpawnEggItem::new, p -> p.spawnEgg(ACCUSER.get()));
+    private static final DeferredItem<SpawnEggItem> EXECUTIONER_EGG = AbyssBlocks.ITEMS.registerItem("executioner_spawn_egg", SpawnEggItem::new, p -> p.spawnEgg(EXECUTIONER.get()));
     private static final DeferredItem<SpawnEggItem> BAILIFF_EGG = AbyssBlocks.ITEMS.registerItem("bailiff_spawn_egg", SpawnEggItem::new, p -> p.spawnEgg(BAILIFF.get()));
 
     /** The coal has burst on you: for a while the bare face doesn't burn you. No icon; nothing in the game says so. */
@@ -65,6 +73,7 @@ public final class Court {
         AbyssBlocks.addToTab(EGG);
         AbyssBlocks.addToTab(BAILIFF_EGG);
         AbyssBlocks.addToTab(ACCUSER_EGG);
+        AbyssBlocks.addToTab(EXECUTIONER_EGG);
     }
 
     public static void register(IEventBus modBus, IEventBus gameBus) {
@@ -81,6 +90,7 @@ public final class Court {
         event.put(SERAPH.get(), Seraph.createAttributes().build());
         event.put(BAILIFF.get(), Bailiff.createAttributes().build());
         event.put(ACCUSER.get(), Accuser.createAttributes().build());
+        event.put(EXECUTIONER.get(), Executioner.createAttributes().build());
     }
 
     /** Picked up bare-handed, the Seraph's coal costs half a heart. */

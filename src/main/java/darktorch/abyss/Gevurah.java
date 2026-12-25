@@ -229,7 +229,8 @@ public final class Gevurah {
 
     /** Someone has killed something. The kill after the fifth doesn't stay down. */
     public static void killed(ServerPlayer p, Mob m) {
-        if (burner(m)) return;
+        // A Golachab, and the Executioner, give no Wrath; he never rises.
+        if (burner(m) || m instanceof darktorch.court.Executioner) return;
         if (wrath(p) < MOST) {
             setWrath(p, wrath(p) + 1);
             return;
