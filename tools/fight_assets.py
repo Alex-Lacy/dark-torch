@@ -15,6 +15,9 @@ BOSSES = {
     'lord_of_the_vintage': ('The Lord of the Vintage', 'evoker'),
     'reveller': ('Reveller', 'zombie_villager'),
     'ziz': ('The Ziz', 'phantom'),
+    'great_beetle': ('The Great Beetle', 'spider'),
+    'astrologer': ('The Astrologer', 'evoker'),
+    'swallower': ('The Swallower', 'warden'),
     'lean_kine': ('The Lean Kine', 'cow'),
     'kine': ('Lean Beast', 'cow'),
     'hinderer': ('Hinderer', 'horse'),
@@ -22,7 +25,7 @@ BOSSES = {
     'horn_gate': ('The Keeper of the Horn Gate', 'camel'),
 }
 MOBS = {'boar': ('Boar', 'darktorch:item/abyss/boar_spawn_egg')}
-OTHER = {'boar_flowers': 'Flowers', 'fight_prop': 'Something of the Fight'}
+OTHER = {'fat_kine': 'Fat Cow', 'boar_flowers': 'Flowers', 'fight_prop': 'Something of the Fight'}
 TEXT = {
     'message.darktorch.lean_kine.dark': 'Nothing will keep in the dark of the Moon',
     'block.darktorch.standing_wheat': 'Standing Moon Wheat',
@@ -34,6 +37,13 @@ TEXT = {
     'message.darktorch.horn_gate.end': 'The gate stands open',
     'message.darktorch.horn_gate.shut': 'Somebody is dreaming here already',
     'message.darktorch.chained_dragon.bound': 'Bound by %s',
+    'item.darktorch.beetles_ember': 'The Ember of the Great Beetle',
+    'message.darktorch.astrologer.cup': 'The cup is cold, and it was made to hold a fire',
+    'message.darktorch.astrologer.star': 'He knows where you are',
+    'message.darktorch.swallower.stone': 'Strike to throw it',
+    'message.darktorch.swallower.cup': 'An empty cup',
+    'message.darktorch.swallower.inside': 'Something is ringing in here',
+    'message.darktorch.swallower.draught': 'His mouth hangs open',
     'message.darktorch.ziz.safe': 'You have been brought to safety',
     'block.darktorch.stone_child': 'Stone Child',
     'message.darktorch.smith.end': 'Set down your work',

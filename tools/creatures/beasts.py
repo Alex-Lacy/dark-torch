@@ -154,55 +154,5 @@ k_.move('TAKE_OFF', 0.5, [(0, shutw), (0.14, {'body': {'p': (0, -0.6, 0)}, 'trun
 k_.move('FLY', 0.4, [(0, {**beatc(50, 16), 'leg_left': (60, 0, 0), 'leg_right': (60, 0, 0), 'body': {'p': (0, 5, 0)}, 'trunk': (10, 0, 0)}), (0.13, {**beatc(0, -24), 'body': {'p': (0, 6, 0)}}), (0.23, {**beatc(-38, -10), 'body': {'p': (0, 6.4, 0)}}), (0.32, beatc(4, 34)), (0.4, {**beatc(50, 16), 'leg_left': (60, 0, 0), 'leg_right': (60, 0, 0), 'body': {'p': (0, 5, 0)}, 'trunk': (10, 0, 0)})], loop=True)
 k_.move('DEATH', 0.9, [(0, shutw), (0.2, {**beatc(40, 10), 'trunk': (-20, 0, 30)}), (0.5, {**beatc(10, 0), 'trunk': {'r': (0, 0, 150), 'p': (0, -1, 0)}}), (0.9, {**beatc(-14, -10), 'trunk': {'r': (18, 0, 180), 'p': (0, -2, 0)}, 'leg_left': (-10, 0, 0), 'leg_right': (20, 0, 0), 'head': (-20, 30, 0)})], ends=True)
 
-# ==== Binah ====
-BLACK = hexes('050507 0b0b0f 131319 1d1d25 2b2b35 3d3d49')
-b = Sculpt('BlackDog', 'binah/black_dog', seed=209, note='It walks beside you, and it has never bitten anyone.')
-coat, rough = fur(BLACK, shag=1.2), fur(BLACK, shag=1.8, ragged=4)
-b.part('body', None, (0, 24, 0))
-b.part('trunk', 'body', (0, -17, 0), (-5, -5, -11, 10, 11, 12, coat), (-4, -4, 0, 8, 9, 11, coat), (-5.5, -6, -10, 11, 8, 9, rough), (-4.5, -2, 0, 9, 9, 9, rough))
-b.part('neck', 'trunk', (0, -2, -10), (-3.5, -7, -4, 7, 9, 7, rough), rot=(34, 0, 0))
-b.part('head', 'neck', (0, -6, -1), (-4, -4, -5, 8, 7, 7, coat), (-2, -1, -11, 4, 3, 7, coat), (-1.5, -1.4, -11.4, 3, 2, 1, flat(BLACK[0])), rot=(-30, 0, 0))
-b.part('jaw', 'head', (0, 2, -4), (-1.5, 0, -6, 3, 1, 7, coat))
-b.paint('head', 0, 'front', 0, 2, ['.EE..EE.', '.Ee..eE.'], {'E': (236, 212, 140), 'e': (255, 246, 210)}, 'Ee')
-for side, k in sides:
-    b.part(f'ear_{side}', 'head', (3 * k, -3.5, 0), (-1.5, -4, -0.5, 3, 5, 1, coat), rot=(-10, 0, 14 * k))
-    for end, z in (('front', -8), ('back', 8)):
-        n = f'{end}_{side}'
-        b.part(f'leg_{n}', 'trunk', (3.2 * k, 3, z), (-2, -3, -2, 4, 9, 4, coat), (-2.5, -2, -2.5, 5, 6, 5, rough))
-        b.part(f'shin_{n}', f'leg_{n}', (0, 6, 0), (-1.5, 0, -1.5, 3, 7, 3, coat), (-2, 6, -3, 4, 2, 5, coat))
-b.part('tail', 'trunk', (0, -3, 11), (-1.5, 0, -1, 3, 12, 3, rough), rot=(30, 0, 0))
-b.part('tail_tip', 'tail', (0, 11, 0), (-1, 0, -0.5, 2, 9, 2, rough), rot=(14, 0, 0))
-
-
-def trot(t, a=30):
-    out = {}
-    for n, f_ in (('front_left', 0), ('back_right', 0.05), ('front_right', 0.5), ('back_left', 0.55)):
-        q = 6.283 * (t + f_)
-        out |= {f'leg_{n}': (a * math.sin(q), 0, 0), f'shin_{n}': ((36 if 'front' in n else 30) * max(0, math.cos(q)), 0, 0)}
-    return out
-
-
-b.move('IDLE', 5, [(0, {}), (1.3, {'trunk': {'s': (1.02, 1.02, 1)}, 'ear_left': (0, 20, 0), 'tail': (0, 0, 6)}), (2.5, {'trunk': {'s': (1, 1, 1)}, 'head': (0, 10, 0)}), (3.8, {'trunk': {'s': (1.02, 1.02, 1)}, 'ear_right': (0, -20, 0), 'tail': (0, 0, -6), 'head': (0, -8, 0)}), (5, {'trunk': {'s': (1, 1, 1)}, 'head': (0, 0, 0), 'tail': (0, 0, 0), 'ear_left': (0, 0, 0), 'ear_right': (0, 0, 0)})], loop=True)
-b.move('MOVE', 1.0, [(i / 8, {**trot(i / 8), 'trunk': {'p': (0, 0.5 * math.sin(math.pi * i / 2), 0)}, 'neck': {'p': (0, -0.5 * math.sin(math.pi * i / 2), 0)}, 'tail': (0, 0, 6 * math.sin(math.pi * i / 4))}) for i in range(9)], loop=True)
-sit = {'trunk': {'r': (-34, 0, 0), 'p': (0, -5, 2)}, 'neck': (24, 0, 0), 'leg_front_left': (34, 0, 0), 'leg_front_right': (34, 0, 0), 'leg_back_left': (-46, 0, 0), 'leg_back_right': (-46, 0, 0), 'shin_back_left': (-10, 0, 0), 'shin_back_right': (-10, 0, 0), 'tail': (70, 0, 0)}
-b.move('SIT', 6, [(0, sit), (1.6, {'head': (0, 14, 0)}), (3, {**sit, 'head': (0, 16, 4)}), (4.4, {'head': (0, -14, 0), 'ear_left': (0, 24, 0)}), (6, {**sit, 'head': (0, 0, 0), 'ear_left': (0, 0, 0)})], loop=True)
-b.move('LOOK', 3, [(0.12, {'ear_left': (-10, 0, -8), 'ear_right': (-10, 0, 8), 'neck': (-14, 0, 0)}), (0.4, {'neck': (-14, 20, 0), 'head': (0, 40, 0)}), (1.3, {'neck': (-14, 22, 0), 'head': (0, 42, 0)}), (1.7, {'neck': (-8, -14, 0), 'head': (0, -34, 6)}), (2.6, {'neck': (-8, -14, 0), 'head': (0, -36, 8)})])
-b.move('LEAVE', 2.4, [(0, sit), (0.5, {'trunk': {'r': (0, 0, 0), 'p': (0, 0, 0)}, 'neck': (0, 0, 0), 'leg_front_left': (0, 0, 0), 'leg_front_right': (0, 0, 0), 'leg_back_left': (0, 0, 0), 'leg_back_right': (0, 0, 0), 'shin_back_left': (0, 0, 0), 'shin_back_right': (0, 0, 0), 'tail': (0, 0, 0)}), (1.1, {'neck': (6, 40, 0), 'head': (4, 20, 0)}), (1.8, {'neck': (18, 10, 0), 'head': (10, 0, 0), 'tail': (-12, 0, 0)}), (2.4, {})])
-b.move('DEATH', 1.3, [(0.4, {'neck': (20, 0, 0), 'leg_front_left': (-40, 0, 0), 'shin_front_left': (80, 0, 0), 'leg_front_right': (-40, 0, 0), 'shin_front_right': (80, 0, 0), 'body': {'r': (12, 0, 0), 'p': (0, -4, 0)}}), (0.9, {'body': {'r': (0, 0, 0), 'p': (0, -10, 0)}, **{f'leg_back_{q}': (-60, 0, 0) for q, _ in sides}, **{f'shin_back_{q}': (70, 0, 0) for q, _ in sides}, 'neck': (44, 0, 0)}), (1.3, {'body': {'r': (0, 0, 0), 'p': (0, -10.5, 0)}, **{f'leg_front_{q}': (-60, 0, 0) for q, _ in sides}, **{f'shin_front_{q}': (30, 0, 0) for q, _ in sides}, **{f'leg_back_{q}': (-60, 0, 0) for q, _ in sides}, **{f'shin_back_{q}': (70, 0, 0) for q, _ in sides}, 'neck': (56, 0, 0), 'head': (-16, 10, 0), 'tail': (30, 0, 0)})], ends=True)
-
-FISH = hexes('9aa3a8 b7bfc2 d0d6d6 e4e8e6 f4f6f2')
-f = Sculpt('PaleFish', 'binah/pale_fish', seed=210, note='Skin where the eye would be.')
-fin = cloth(FISH, folds=0.5, torn=2, base=3)
-f.part('body', None, (0, 20, 0))
-f.part('trunk', 'body', (0, 0, 0), (-1.5, -2.5, -4, 3, 5, 6, skin(FISH, veins=[(196, 170, 172)], base=3)), (-1, -1.5, -6, 2, 3, 2, skin(FISH, base=3)))
-f.part('back_', 'trunk', (0, 0, 2), (-1, -2, 0, 2, 4, 5, skin(FISH, veins=[(196, 170, 172)], base=3)))
-f.part('tail', 'back_', (0, 0, 5), (0, -4, 0, 0.2, 8, 7, fin))
-f.part('sail', 'trunk', (0, -2.5, -2), (0, -4, 0, 0.2, 4, 7, fin))
-for side, k in sides: f.part(f'fin_{side}', 'trunk', (1.5 * k, 1, -2), (0 if k > 0 else -6, 0, 0, 6, 0.2, 5, fin), rot=(0, 0, 24 * k))
-sw = lambda t, a=16: {'trunk': (0, -a * 0.5 * math.sin(6.283 * t), 0), 'back_': (0, a * math.sin(6.283 * t - 0.9), 0), 'tail': (0, a * 1.5 * math.sin(6.283 * t - 1.7), 0), 'fin_left': (0, 0, 12 * math.sin(6.283 * t)), 'fin_right': (0, 0, -12 * math.sin(6.283 * t))}
-f.move('SWIM', 1.6, [(1.6 * i / 8, sw(i / 8)) for i in range(9)], loop=True)
-f.move('DART', 0.7, [(0, sw(0)), (0.1, {'trunk': (0, 40, 0), 'back_': (0, 40, 0), 'tail': (0, 30, 0)}), (0.2, {'trunk': (0, -20, 0), 'back_': (0, -30, 0), 'tail': (0, -40, 0)}), (0.32, {'trunk': (0, 12, 0), 'back_': (0, 24, 0), 'tail': (0, 34, 0)}), (0.45, {'trunk': (0, -6, 0), 'back_': (0, -14, 0), 'tail': (0, -20, 0)}), (0.7, sw(0))])
-f.move('FLOP', 0.7, [(0, {'body': {'r': (0, 0, 90), 'p': (0, -2.4, 0)}}), (0.18, {'body': {'r': (0, 0, 90), 'p': (0, 1, 0)}, 'back_': (0, 40, 0), 'tail': (0, 30, 0), 'trunk': (0, -20, 0)}), (0.35, {'body': {'r': (0, 0, 90), 'p': (0, -2.4, 0)}, 'back_': (0, -20, 0), 'tail': (0, -20, 0), 'trunk': (0, 10, 0)}), (0.7, {'body': {'r': (0, 0, 90), 'p': (0, -2.4, 0)}, 'back_': (0, 0, 0), 'tail': (0, 0, 0), 'trunk': (0, 0, 0)})], loop=True)
-
-for q in (g, w, c, k_, b): q.settle(but=('FLY', 'LIFT', 'TAKE_OFF'), stick=('SIT', 'DEATH', 'TIP', 'MEND', 'LOOK') if q in (b, w) else ('DEATH',) if q in (c, k_, g) else ())
-MADE = [g, w, hart, gold, c, k_, b, f]
+for q in (g, w, c, k_): q.settle(but=('FLY', 'LIFT', 'TAKE_OFF'), stick=('SIT', 'DEATH', 'TIP', 'MEND', 'LOOK') if q is w else ('DEATH',) if q in (c, k_, g) else ())
+MADE = [g, w, hart, gold, c, k_]

@@ -1,4 +1,4 @@
-"""Binah's sin-eater, and the harmless and half-harmless ones of Yesod's high islands."""
+"""The harmless and half-harmless ones of Yesod's high islands."""
 from sculpt import *
 
 sides = (('left', 1), ('right', -1))
@@ -6,36 +6,6 @@ SKIN = hexes('4a3f3b 6b5a52 8a766a a9948a c4b1a3')
 RAG = hexes('17181d 23252c 32353e 454953 5b606b 747a85')
 SACK = hexes('2f2820 473c2f 625340 7e6c54 9b886d')
 CRUST = hexes('5a3a1c 87592b b4803f d8aa66')
-
-# ==== The sin-eater, bent under everybody else's ====
-s = Sculpt('SinEater', 'binah/sin_eater', seed=221, note='It eats the bread left on graves.')
-rag, sack, skin_ = cloth(RAG, folds=1), cloth(SACK, folds=0.8), skin(SKIN)
-s.part('body', None, (0, 24, 0))
-s.part('skirt', 'body', (0, -13, 0), (-6, 0, -5, 12, 12, 10, cloth(RAG, folds=1.4, torn=3)), (-5, -1, -4, 10, 3, 8, rag))
-for q, k in sides: s.part(f'foot_{q}', 'body', (3 * k, 0, -2), (-2, -2, -5, 4, 2, 6, skin(SKIN, base=1.4)))
-s.part('trunk', 'skirt', (0, 0, 1), (-6, -11, -4, 12, 12, 8, rag), (-7, -12, -3, 14, 5, 8, rag), (-6.4, -2, -4.4, 13, 2, 9, wood(hexes('3a2a1c 57402a 745738'))), rot=(48, 0, 0))
-# What it has eaten, and carries.
-s.part('hump', 'trunk', (0, -9, 4), *ball((0, 0, 1), 17, 13, 11, 5, sack), (-7, -1, -4, 14, 1, 12, flat((40, 30, 22))), rot=(-14, 0, 0))
-for i, (x, y, z, r) in enumerate(((-6, -5, 4, 20), (5, -6, 2, -26), (1, -8, 5, 4))):
-    s.part(f'tag_{i}', 'hump', (x, y, z), (-1, 0, -0.5, 2, 4, 1, horn(hexes('8f8570 b5ab93 d9d0b9'))), rot=(0, 0, r))
-s.part('sins', 'hump', (0, -6, 0), (-3, -4, -3, 6, 4, 6, ember(skin(hexes('150b16 2a1329 451d3d 632c4f')), hexes('7d2a5a c0477e f08db0'), much=0.2)), (-6, -2, -1, 4, 3, 4, skin(hexes('150b16 2a1329 451d3d 632c4f'))), (2, -2, 1, 5, 3, 4, skin(hexes('150b16 2a1329 451d3d 632c4f'))), (-1, -6, 0, 2, 2, 2, skin(hexes('150b16 2a1329 451d3d 632c4f'))))
-s.part('neck', 'trunk', (0, -11, -1), (-2, -4, -2, 4, 5, 4, skin_), rot=(-16, 0, 0))
-s.part('head', 'neck', (0, -4, -0.5), (-3.5, -7, -5, 7, 8, 7, skin_), (-4, -8, -5.5, 8, 3, 8, cloth(SACK, base=2.4)), (-3.8, -5, 1, 8, 6, 2, cloth(SACK, base=2)), (-1, -4, -6.5, 2, 3, 2, skin(SKIN, base=3)), rot=(-30, 0, 0))
-s.part('jaw', 'head', (0, 0, -1), (-2.5, 0, -4, 5, 2, 5, skin(SKIN, base=2)))
-s.paint('head', 0, 'front', 0, 3, ['bb...bb', '.e...e.', 'dd...dd'], {'b': SKIN[0], 'e': (214, 204, 176), 'd': SKIN[1]})
-for q, k in sides:
-    s.part(f'arm_{q}', 'trunk', (7 * k, -9, -1), (-2, -1, -2, 4, 11, 4, rag), rot=(-58, 0, -6 * k))
-    s.part(f'fore_{q}', f'arm_{q}', (0, 9, 0), (-1.5, 0, -1.5, 3, 9, 3, skin_), (-2, -1, -2, 4, 5, 4, cloth(RAG, torn=2)), rot=(-22, 0, 0))
-    s.part(f'hand_{q}', f'fore_{q}', (0, 9, 0), (-1.5, -0.5, -1.5, 3, 3, 3, skin_), *[(-1.5 + i, 2.5, -1.5 + (i % 2), 1, 3, 1, skin(SKIN, base=1.6)) for i in range(3)])
-s.part('loaf', 'hand_right', (-1, 3, -1), (-2.5, -1.5, -3.5, 5, 4, 7, horn(CRUST, along='z')))
-s.move('IDLE', 5, [(0, {}), (1.2, {'trunk': (4, 6, 0), 'head': (8, 14, 0), 'arm_right': (-14, 0, 6), 'fore_right': (-10, 0, 0)}), (2.1, {'hand_right': (0, 0, 14), 'arm_right': (4, 0, 0)}), (2.9, {'trunk': (4, -6, 0), 'head': (8, -16, 0), 'arm_left': (-14, 0, -6), 'fore_left': (-10, 0, 0), 'arm_right': (0, 0, 0), 'fore_right': (0, 0, 0)}), (4, {'hump': (2, 0, 2), 'trunk': (0, 0, 0)}), (5, {n: (0, 0, 0) for n in ('trunk', 'head', 'arm_left', 'fore_left', 'arm_right', 'fore_right', 'hump', 'hand_right')})], loop=True)
-s.move('MOVE', 1.4, [(1.4 * i / 8, {'foot_left': {'p': (0, max(0, 2 * math.sin(math.pi * i / 4)), -3 * math.cos(math.pi * i / 4))}, 'foot_right': {'p': (0, max(0, -2 * math.sin(math.pi * i / 4)), 3 * math.cos(math.pi * i / 4))}, 'body': (0, 0, 3 * math.sin(math.pi * i / 4)), 'hump': (0, 0, -5 * math.sin(math.pi * i / 4 - 0.6)), 'arm_left': (10 * math.sin(math.pi * i / 4), 0, 0), 'arm_right': (-10 * math.sin(math.pi * i / 4), 0, 0), 'skirt': (0, 4 * math.sin(math.pi * i / 4), 0)}) for i in range(9)], loop=True)
-hold = {'arm_left': (-26, 26, 0), 'arm_right': (-26, -26, 0), 'fore_left': (-60, 0, 0), 'fore_right': (-60, 0, 0), 'loaf': {'s': (1, 1, 1)}}
-s.move('EAT', 2.8, [(0, {'loaf': {'s': (1, 1, 1)}}), (0.5, {**hold, 'head': (0, 0, 0)}), (0.8, {'head': (18, 0, 0), 'jaw': (24, 0, 0)}), (0.95, {'jaw': (0, 0, 0), 'loaf': {'s': (0.8, 1, 0.7)}}), (1.3, {'jaw': (22, 0, 0)}), (1.45, {'jaw': (0, 0, 0), 'loaf': {'s': (0.6, 0.8, 0.5)}}), (1.8, {'jaw': (22, 0, 0)}), (1.95, {'jaw': (0, 0, 0), 'loaf': {'s': (0.01, 0.01, 0.01)}, **{k: v for k, v in hold.items() if k != 'loaf'}}), (2.4, {'head': (-8, 0, 0), 'hump': {'s': (1.05, 1.05, 1.05)}}), (2.8, {'hump': {'s': (1, 1, 1)}, 'loaf': {'s': (0.01, 0.01, 0.01)}})])
-s.move('TAKE', 2.4, [(0.6, {'trunk': (-24, 0, 0), 'arm_right': (-54, 0, 10), 'fore_right': (-20, 0, 0), 'head': (-10, 0, 0)}), (1.0, {'trunk': (-26, 0, 0), 'arm_right': (-58, 0, 10), 'hand_right': (-30, 0, 0)}), (1.12, {'trunk': (14, 0, 0), 'arm_right': (10, 0, -30), 'fore_right': (-70, 0, 0), 'head': (30, 0, 0), 'hump': {'s': (1.12, 1.12, 1.12), 'r': (-10, 0, 0)}, 'jaw': (30, 0, 0)}), (1.35, {'trunk': (10, 0, 4), 'hump': {'s': (0.96, 0.96, 0.96), 'r': (4, 0, 0)}}), (1.55, {'trunk': (12, 0, -4), 'hump': {'s': (1.05, 1.05, 1.05), 'r': (0, 0, 0)}, 'jaw': (10, 0, 0)}), (2.0, {'trunk': (4, 0, 0), 'hump': {'s': (1, 1, 1)}, 'jaw': (0, 0, 0)})])
-s.move('DEATH', 1.4, [(0.4, {'body': {'r': (0, 0, 0), 'p': (0, 0, 0)}, 'trunk': (30, 0, 0), 'arm_left': (-20, 0, 20), 'arm_right': (-20, 0, -20)}), (0.7, {'skirt': {'p': (0, -8, 0), 's': (1.15, 0.45, 1.15)}, 'trunk': (32, 0, 0), 'hump': (30, 0, 0)}), (1.0, {'hump': {'r': (60, 0, 20), 'p': (3, -2, -2)}, 'trunk': (36, 0, 0)}), (1.4, {'skirt': {'p': (0, -10, 0), 's': (1.2, 0.25, 1.2)}, 'hump': {'r': (64, 0, 24), 'p': (3, -3, -2)}, 'head': (34, 20, 0), 'trunk': (38, 0, 0), 'arm_left': (-30, 0, -20), 'arm_right': (-30, 0, 20)})], ends=True)
-for n, *_, tr in s.moves:
-    if n != 'EAT': tr[('loaf', 's')] = [(0.0, .01, .01, .01)]
 
 # ==== The moon-dog ====
 SILVER = hexes('2c3344 46506a 6a7690 94a0b6 bfc9d8 e4eaf2')
@@ -154,5 +124,5 @@ t.move('LAND', 0.5, [(0, {**flap(52)}), (0.12, flap(-30)), (0.24, flap(44)), (0.
 t.move('CLING', 2.4, [(0, drape), (0.5, {'wing_left': (0, -34, 14), 'wing_right': (0, 34, -14), 'feeler_left': (20, 0, 0)}), (0.7, drape), (1.5, {'feeler_right': (20, 0, 0), 'trunk': (0, 10, 0)}), (2.0, {'trunk': (0, -8, 0)}), (2.4, {**drape, 'trunk': (0, 0, 0), 'feeler_left': (0, 0, 0), 'feeler_right': (0, 0, 0)})], loop=True)
 t.move('DEATH', 0.8, [(0, flap(40)), (0.2, {'wing_left': (0, 0, 60), 'wing_right': (0, 0, 10), 'trunk': (0, 40, 60)}), (0.5, {'trunk': {'r': (0, 60, 176), 'p': (0, -2, 0)}, **flap(10)}), (0.8, {'trunk': {'r': (0, 60, 180), 'p': (0, -2.6, 0)}, **flap(-8)})], ends=True)
 
-s.settle(); d.settle(stick=('SIT', 'DEATH', 'COWER')); e.settle(stick=('DEATH',))
-MADE = [s, d, e, t]
+d.settle(stick=('SIT', 'DEATH', 'COWER')); e.settle(stick=('DEATH',))
+MADE = [d, e, t]

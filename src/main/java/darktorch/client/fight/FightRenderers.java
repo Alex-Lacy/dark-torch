@@ -42,6 +42,7 @@ public final class FightRenderers {
         Looks.load();
         Played.layers(event);
         Statues.layers(event);
+        KineBody.layers(event);
         HermitBody.layers(event);
     }
 
@@ -52,7 +53,7 @@ public final class FightRenderers {
         PROPS.put(FightMobs.SMITH.get(), SmithBody::prop);
         event.registerEntityRenderer(FightMobs.WEEPING_MOTHER.get(), c -> new Boss<>(c, 40, (e, s) -> {}, (r, s) -> {}));
         PROPS.put(FightMobs.WEEPING_MOTHER.get(), Bowl::prop);
-        event.registerEntityRenderer(FightMobs.HORN_GATE.get(), c -> new Boss<>(c, 40, (e, s) -> {}, KeeperBody::draw));
+        event.registerEntityRenderer(FightMobs.HORN_GATE.get(), c -> new Played<>(c, KeeperBody.LOOK));
         PROPS.put(FightMobs.HORN_GATE.get(), KeeperBody::prop);
         event.registerEntityRenderer(FightMobs.OBELUS.get(), c -> new Played<>(c, Looks.OBELUS));
         event.registerEntityRenderer(FightMobs.HINDERER.get(), c -> new Played<>(c, Looks.HINDERER));
@@ -66,10 +67,16 @@ public final class FightRenderers {
         PROPS.put(FightMobs.VINTNER.get(), VintnerBody::prop);
         event.registerEntityRenderer(FightMobs.ZIZ.get(), c -> new Played<>(c, ZizBody.LOOK));
         PROPS.put(FightMobs.ZIZ.get(), ZizBody::prop);
+        event.registerEntityRenderer(FightMobs.SWALLOWER.get(), c -> new Played<>(c, SwallowerBody.LOOK));
+        PROPS.put(FightMobs.SWALLOWER.get(), SwallowerBody::prop);
+        event.registerEntityRenderer(FightMobs.ASTROLOGER.get(), c -> new Played<>(c, AstrologerBody.LOOK));
+        PROPS.put(FightMobs.ASTROLOGER.get(), AstrologerBody::prop);
+        event.registerEntityRenderer(FightMobs.GREAT_BEETLE.get(), c -> new Played<>(c, BeetleBody.LOOK));
+        PROPS.put(FightMobs.GREAT_BEETLE.get(), BeetleBody::prop);
         event.registerEntityRenderer(FightMobs.SEAT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(FightMobs.LEAN_KINE.get(), c -> new Boss<>(c, 10, (e, s) -> {}, (r, s) -> {}));
-        event.registerEntityRenderer(FightMobs.KINE.get(), c -> new Boss<>(c, 50, KineBody::read, KineBody::draw));
-        PROPS.put(FightMobs.LEAN_KINE.get(), KineBody::prop);
+        event.registerEntityRenderer(FightMobs.KINE.get(), c -> new Played<>(c, KineBody.LEAN));
+        event.registerEntityRenderer(FightMobs.FAT_KINE.get(), KineBody.Fat::new);
         event.registerEntityRenderer(FightMobs.PROP.get(), c -> new Thing<>(c, PropState::new, PropState::read, PropState::draw));
         event.registerEntityRenderer(FightMobs.BOAR.get(), BoarRenderer.Small::new);
         event.registerEntityRenderer(FightMobs.BOAR_FLOWERS.get(), c -> new Thing<>(c, Growing::new, Growing::read, Growing::draw));
@@ -131,6 +138,8 @@ public final class FightRenderers {
     /** Draws something that belongs to a fight and isn't alive. */
     static final class Thing<T extends Entity, S extends EntityRenderState> extends EntityRenderer<T, S> {
         private final Supplier<S> make;
+        private final KeeperBody.@Nullable Ghost ghost;
+        private final KineBody.@Nullable Door door;
         private final @Nullable Statues statues;
         private final HermitBody.@Nullable Bits bits;
         private final Reads<T, S> reads;
@@ -140,6 +149,8 @@ public final class FightRenderers {
             super(context);
             statues = make.get() instanceof PropState ? new Statues(context) : null;
             bits = statues == null ? null : new HermitBody.Bits(context);
+            ghost = statues == null ? null : new KeeperBody.Ghost(context);
+            door = statues == null ? null : new KineBody.Door(context);
             this.make = make;
             this.reads = reads;
             this.body = body;
@@ -165,7 +176,8 @@ public final class FightRenderers {
         @Override
         public void submit(S s, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
             super.submit(s, pose, collector, camera);
-            if (statues != null && s instanceof PropState p && (statues.draws(p, pose, collector) || bits.draws(p, pose, collector))) return;
+            if (statues != null && s instanceof PropState p && (statues.draws(p, pose, collector) || bits.draws(p, pose, collector) || door.draws(p, pose, collector))) return;
+            if (ghost != null && s instanceof PropState p && p.owner == FightMobs.HORN_GATE.get()) ghost.draws(p, pose, collector);
             Rig rig = new Rig();
             body.accept(rig, s);
             rig.submit(pose, collector, s.lightCoords, false);
@@ -213,7 +225,7 @@ public final class FightRenderers {
         }
     }
 
-    private static final java.util.Set<String> FAR = java.util.Set.of("thread", "shaft", "beam", "ghost", "worm", "eye");
+    private static final java.util.Set<String> FAR = java.util.Set.of("thread", "shaft", "beam", "ghost", "worm", "eye", "star", "house", "wall", "bar", "rift", "seam");
     private static final Map<EntityType<?>, BiConsumer<Rig, PropState>> PROPS = new HashMap<>();
 
     /** The Boar's flowers and its bramble. */
