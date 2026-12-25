@@ -1,0 +1,326 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "darktorch:block/abyss/tribunal_iron",
+  "iron": "darktorch:block/abyss/tribunal_iron",
+  "leaf": "darktorch:block/abyss/trial_door_leaf_top",
+  "light": "darktorch:block/abyss/trial_door_light_top"
+ },
+ "elements": [
+  {
+   "from": [
+    6,
+    0,
+    -1
+   ],
+   "to": [
+    10,
+    13,
+    2
+   ],
+   "faces": {
+    "north": {
+     "texture": "#iron",
+     "uv": [
+      0,
+      0,
+      4,
+      13
+     ]
+    },
+    "south": {
+     "texture": "#iron",
+     "uv": [
+      0,
+      0,
+      4,
+      13
+     ]
+    },
+    "east": {
+     "texture": "#iron",
+     "uv": [
+      0,
+      0,
+      3,
+      13
+     ]
+    },
+    "west": {
+     "texture": "#iron",
+     "uv": [
+      0,
+      0,
+      3,
+      13
+     ]
+    },
+    "up": {
+     "texture": "#iron",
+     "uv": [
+      0,
+      0,
+      4,
+      3
+     ]
+    },
+    "down": {
+     "texture": "#iron",
+     "uv": [
+      0,
+      0,
+      4,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    6,
+    0,
+    14
+   ],
+   "to": [
+    10,
+    13,
+    17
+   ],
+   "faces": {
+    "north": {
+     "texture": "#iron",
+     "uv": [
+      0,
+      0,
+      4,
+      13
+     ]
+    },
+    "south": {
+     "texture": "#iron",
+     "uv": [
+      0,
+      0,
+      4,
+      13
+     ]
+    },
+    "east": {
+     "texture": "#iron",
+     "uv": [
+      0,
+      0,
+      3,
+      13
+     ]
+    },
+    "west": {
+     "texture": "#iron",
+     "uv": [
+      0,
+      0,
+      3,
+      13
+     ]
+    },
+    "up": {
+     "texture": "#iron",
+     "uv": [
+      0,
+      0,
+      4,
+      3
+     ]
+    },
+    "down": {
+     "texture": "#iron",
+     "uv": [
+      0,
+      0,
+      4,
+      3
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    7.5,
+    0,
+    2
+   ],
+   "to": [
+    8.5,
+    13,
+    14
+   ],
+   "faces": {
+    "east": {
+     "texture": "#light",
+     "uv": [
+      2,
+      3,
+      14,
+      16
+     ]
+    },
+    "west": {
+     "texture": "#light",
+     "uv": [
+      2,
+      3,
+      14,
+      16
+     ]
+    }
+   },
+   "light_emission": 15,
+   "shade": false
+  },
+  {
+   "from": [
+    9,
+    0,
+    2
+   ],
+   "to": [
+    10.5,
+    13,
+    14
+   ],
+   "faces": {
+    "north": {
+     "texture": "#leaf",
+     "uv": [
+      0,
+      0,
+      1.5,
+      13
+     ]
+    },
+    "south": {
+     "texture": "#leaf",
+     "uv": [
+      0,
+      0,
+      1.5,
+      13
+     ]
+    },
+    "east": {
+     "texture": "#leaf",
+     "uv": [
+      2,
+      3,
+      14,
+      16
+     ]
+    },
+    "west": {
+     "texture": "#leaf",
+     "uv": [
+      2,
+      3,
+      14,
+      16
+     ]
+    },
+    "up": {
+     "texture": "#leaf",
+     "uv": [
+      0,
+      0,
+      1.5,
+      12
+     ]
+    },
+    "down": {
+     "texture": "#leaf",
+     "uv": [
+      0,
+      0,
+      1.5,
+      12
+     ]
+    }
+   },
+   "rotation": {
+    "origin": [
+     9,
+     8,
+     14
+    ],
+    "axis": "y",
+    "angle": -45
+   }
+  },
+  {
+   "from": [
+    5.5,
+    13,
+    -2
+   ],
+   "to": [
+    10.5,
+    16,
+    18
+   ],
+   "faces": {
+    "north": {
+     "texture": "#iron",
+     "uv": [
+      0,
+      0,
+      5.0,
+      3
+     ]
+    },
+    "south": {
+     "texture": "#iron",
+     "uv": [
+      0,
+      0,
+      5.0,
+      3
+     ]
+    },
+    "east": {
+     "texture": "#iron",
+     "uv": [
+      0,
+      0,
+      16,
+      3
+     ]
+    },
+    "west": {
+     "texture": "#iron",
+     "uv": [
+      0,
+      0,
+      16,
+      3
+     ]
+    },
+    "up": {
+     "texture": "#iron",
+     "uv": [
+      0,
+      0,
+      5.0,
+      16
+     ]
+    },
+    "down": {
+     "texture": "#iron",
+     "uv": [
+      0,
+      0,
+      5.0,
+      16
+     ]
+    }
+   }
+  }
+ ]
+}

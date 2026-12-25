@@ -1,0 +1,22 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "darktorch:block/abyss/tribunal_stone",
+    "weight": 48
+   },
+   {
+    "model": "darktorch:block/abyss/tribunal_stone_worn",
+    "weight": 7
+   },
+   {
+    "model": "darktorch:block/abyss/tribunal_stone_cracked",
+    "weight": 5
+   },
+   {
+    "model": "darktorch:block/abyss/tribunal_stone_marked",
+    "weight": 1
+   }
+  ]
+ }
+}

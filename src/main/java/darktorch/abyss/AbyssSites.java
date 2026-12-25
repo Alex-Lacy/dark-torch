@@ -98,6 +98,7 @@ final class AbyssSites {
                 fumaroles(s);
                 petards(s);
             }
+            case TRIAL -> ring(s);
             case STATUES -> statues(s);
             case GROVE -> grove(s);
             case DOUBT, DOUBT_CAMP, DOUBT_WOOD -> doubt(s, i);
@@ -809,6 +810,32 @@ final class AbyssSites {
     /** Which way from the middle of an island its pillory row stands, or NaN. */
     static double pilloryRow(Island i) {
         return i.r() < 18 || AbyssMap.unit(i.hash(), 73) >= 0.16 ? Double.NaN : AbyssMap.unit(i.hash(), 74) * Math.PI * 2;
+    }
+
+    /**
+     * Gevurah's trial ring (abyss-gevurah-spec.md 11.1): rough standing stones round an iron gong on a frame, and the rewards chest beside it.
+     * Strike the gong and you alone go to the arena (darktorch.court.trial.Trial).
+     */
+    private static void ring(Site s) {
+        BlockState stone = block("wrathstone_bricks"), cracked = block("cracked_wrathstone"), post = block("stripped_emberwood_log");
+        for (int dx = -10; dx <= 10; dx++)
+            for (int dz = -10; dz <= 10; dz++) if (dx * dx + dz * dz <= 100) s.fill(dx, 1, dz, dx, 7, dz, Blocks.AIR.defaultBlockState());
+        for (int k = 0; k < 9; k++) {
+            double a = k * Math.PI * 2 / 9 + s.roll(k, 0, 90) * 0.2;
+            int dx = (int) Math.round(Math.cos(a) * 7.5), dz = (int) Math.round(Math.sin(a) * 7.5), high = 2 + (int) (s.roll(k, 1, 90) * 3);
+            for (int y = 1; y <= high; y++) s.set(dx, y, dz, s.roll(k, y, 91) < 0.3 ? cracked : stone);
+        }
+        // The frame: two posts and a beam, with the gong hanging in it.
+        for (int y = 1; y <= 3; y++) {
+            s.set(-1, y, 0, post);
+            s.set(1, y, 0, post);
+        }
+        s.set(-1, 4, 0, post.setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, s.face(Direction.EAST).getAxis()));
+        s.set(0, 4, 0, post.setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, s.face(Direction.EAST).getAxis()));
+        s.set(1, 4, 0, post.setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, s.face(Direction.EAST).getAxis()));
+        s.set(0, 3, 0, Blocks.IRON_CHAIN.defaultBlockState());
+        s.set(0, 2, 0, block("trial_gong").setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_AXIS, s.face(Direction.EAST).getAxis()));
+        s.b.put(s.wx(2, 2), s.y + 1, s.wz(2, 2), block("trial_rewards"), "darktorch:trial_rewards", t -> {});
     }
 
     /** What's left of the smithy, up on the shore: two walls, a cold hearth, an anvil, and a chest that wants paying. */
