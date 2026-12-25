@@ -109,7 +109,7 @@ final class SeraphGameTests {
                 @Override public GameType gameMode() { return GameType.SURVIVAL; }
                 @Override public boolean isInvulnerableTo(ServerLevel l, DamageSource s) { return false; }
                 // The test server turns a player without a client back to face ahead, so a test says where it looks.
-                @Override public Vec3 getViewVector(float partial) { return looks[0] != null ? looks[0] : super.getViewVector(partial); }
+                @Override public Vec3 getLookAngle() { return looks[0] != null ? looks[0] : super.getLookAngle(); }
             };
             Connection connection = new Connection(PacketFlow.SERVERBOUND);
             new EmbeddedChannel(connection);
