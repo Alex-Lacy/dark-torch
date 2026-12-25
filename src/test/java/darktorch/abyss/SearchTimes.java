@@ -16,6 +16,8 @@ import org.junit.jupiter.api.Test;
  * falls out of the bottom), and a straight traveller at the design's assumed 3 blocks a second.
  */
 class SearchTimes {
+    /** The slowed player: a walk with stops, and this long on each island fighting and looting. */
+    static final double PLAYER_WALK = 3, PLAYER_STAY = 45;
     static final double SIGHT = 96, WALK = 4.3, LOOK = 6, FALL = 62, TRAVEL = 3, LIMIT = 2 * 3600;
     static final int RUNS = Integer.getInteger("search.runs", 30);
 
@@ -75,6 +77,10 @@ class SearchTimes {
     }
 
     static double[] bot(List<Place> places, Random rnd) {
+        return bot(places, rnd, WALK, LOOK);
+    }
+
+    static double[] bot(List<Place> places, Random rnd, double WALK, double LOOK) {
         double[] first = new double[places.size()];
         Arrays.fill(first, -1);
         double t = 0, x = rnd.nextDouble() * 40000 - 20000, z = rnd.nextDouble() * 40000 - 20000, y = Slabs.LAND_MAX_Y + 20;
@@ -172,17 +178,19 @@ class SearchTimes {
             slab = e.getKey();
             map = new AbyssMap(AbyssMap.abyssSeed(1234 + slab));
             Random rnd = new Random(77 + slab);
-            List<double[]> bots = new ArrayList<>(), travellers = new ArrayList<>();
+            List<double[]> bots = new ArrayList<>(), travellers = new ArrayList<>(), players = new ArrayList<>();
             long from = System.currentTimeMillis();
             for (int run = 0; run < RUNS; run++) {
                 if (run % 20 == 0) map = new AbyssMap(AbyssMap.abyssSeed(1234 + slab * 100 + run));
                 bots.add(bot(e.getValue(), rnd));
                 travellers.add(traveller(e.getValue(), rnd));
+                players.add(bot(e.getValue(), rnd, PLAYER_WALK, PLAYER_STAY));
             }
             String name = AbyssMap.floorKey(slab);
             all.append("SEARCH ==== ").append(name).append(String.format(" (%.0f s)%n", (System.currentTimeMillis() - from) / 1000.0));
             all.append(report(name + " bot      ", e.getValue(), bots));
             all.append(report(name + " traveller", e.getValue(), travellers));
+            all.append(report(name + " player   ", e.getValue(), players));
             System.out.print(all);
             System.out.flush();
             all.setLength(0);
