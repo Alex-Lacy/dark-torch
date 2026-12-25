@@ -196,12 +196,26 @@ public class WeepingMother extends Fight<WeepingMother.Act> {
             for (int x = -5; x <= 5; x++) for (int z = -6; z <= 3; z++) if (Math.hypot(x / rx, (z - cz) / 2.3) <= 1) a.set(x, y, z, pale(x, y, z));
         }
         blob(a, 0, 13.6, 0.4, 2.6, 3, 2.6);
+        face(a);
         // Her veil, over her head and down her back.
         for (int y = 3; y <= 17; y++) for (int x = -4; x <= 4; x++) for (int z = -6; z <= 1; z++) {
             double wide = y > 12 ? 3.5 * Math.sqrt(Math.max(0, 1 - Math.pow((y - 13) / 4.4, 2))) : 3.7, cz = y > 12 ? -0.2 : -2.6 + 1.4 * y / 12;
             double d = Math.hypot(x / wide, (z - cz) / (wide * 0.95));
             if (d <= 1 && d > 0.72 && z < cz + 1.6) a.set(x, y, z, Blocks.SMOOTH_QUARTZ);
         }
+    }
+
+    /** What her hands are over: a long face with its eyes shut, and the stone worn dark where the tears have run. */
+    private static void face(Arena a) {
+        for (int x = -2; x <= 2; x++) for (int y = 11; y <= 15; y++) {
+            if (Math.abs(x) == 2 && (y == 11 || y == 15)) continue;
+            a.set(x, y, 1, Blocks.CALCITE);
+            a.set(x, y, 2, Math.abs(x) == 1 && y < 14 ? Blocks.DIORITE : x == 0 && y > 12 ? Blocks.SMOOTH_QUARTZ : Blocks.CALCITE);
+        }
+        // Lowered lids, each with its own shadow over it.
+        for (int x = -1; x <= 1; x += 2) a.set(x, 14, 2, Blocks.SMOOTH_QUARTZ_SLAB);
+        a.set(0, 13, 3, Blocks.SMOOTH_QUARTZ_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING, net.minecraft.core.Direction.NORTH));
+        a.set(0, 11, 2, Blocks.SMOOTH_QUARTZ_SLAB);
     }
 
     /** Her arms. down: 0 with her hands over her face, 1 with them held out over her lap. They come down round the front of her, not through her. */
@@ -230,7 +244,7 @@ public class WeepingMother extends Fight<WeepingMother.Act> {
         Map<BlockPos, BlockState> out = new HashMap<>();
         for (int x = -3; x <= 3; x++) {
             if (Math.abs(x) < 3.5 * (1 - shut)) continue;
-            int above = 9;
+            int above = 10;
             for (int z = 1; z <= 6; z++) {
                 int y = (int) Math.round(1 + 7 * Math.pow(1 - (z - 1) / 5.0, 1.5) - Math.abs(x) * 0.35 + (Math.floorMod(x, 2) == 0 ? 0.4 : 0));
                 // It hangs without a gap, and its sides come right down.
