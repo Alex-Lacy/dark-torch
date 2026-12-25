@@ -42,10 +42,10 @@ final class Kit {
     Kit(Site s) {
         this.s = s;
         turn = Rotation.values()[s.turn];
-        look = look(s.i.hash());
+        look = look(s.hash);
     }
 
-    private static BlockState[] states(String of) {
+    static BlockState[] states(String of) {
         BlockState[] known = KNOWN.get(of);
         if (known != null) return known;
         String[] words = of.split("\\|", -1);
@@ -146,7 +146,7 @@ final class Kit {
     }
 
     private boolean gone(double x, double y, double z, double cut, double[] lean) {
-        return y > 2 && y > cut + (x * lean[0] + z * lean[1]) * 1.4 + (AbyssMap.noise(s.i.hash() + 406, x / 2.3, z / 2.3) - 0.5) * 4;
+        return y > 2 && y > cut + (x * lean[0] + z * lean[1]) * 1.4 + (AbyssMap.noise(s.hash + 406, x / 2.3, z / 2.3) - 0.5) * 4;
     }
 
     Kit box(int x0, int y0, int z0, int x1, int y1, int z1, String of) {
@@ -176,7 +176,7 @@ final class Kit {
     Kit patch(double cx, double cz, double r, int y, String of) {
         int out = (int) Math.ceil(r * 1.4);
         for (int x = (int) cx - out; x <= cx + out; x++) for (int z = (int) cz - out; z <= cz + out; z++)
-            if (AbyssMap.hypot(x - cx, z - cz) < r * (0.65 + 0.7 * AbyssMap.noise(s.i.hash() + 402, x / 2.6, z / 2.6))) set(x, y, z, of);
+            if (AbyssMap.hypot(x - cx, z - cz) < r * (0.65 + 0.7 * AbyssMap.noise(s.hash + 402, x / 2.6, z / 2.6))) set(x, y, z, of);
         return this;
     }
 
@@ -225,7 +225,7 @@ final class Kit {
     }
 
     long hash() {
-        return s.i.hash();
+        return s.hash;
     }
 
     /** A chest with a table of its own. */
@@ -252,7 +252,7 @@ final class Kit {
         set(x, y, z, "air");
         after.add(() -> s.b.put(s.wx(x, z), s.y + y, s.wz(x, z), AbyssSites.block("blood_chest").setValue(BloodChestBlock.FACING, s.face(facing)), "darktorch:blood_chest", t -> {
             t.putString("LootTable", "darktorch:chests/" + table);
-            t.putLong("LootTableSeed", s.i.hash() + x * 31 + z);
+            t.putLong("LootTableSeed", s.hash + x * 31 + z);
         }));
         return this;
     }
