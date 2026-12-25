@@ -50,6 +50,7 @@ public class DarkTorchMod {
         darktorch.relic.Relics.register(modBus, NeoForge.EVENT_BUS);
         darktorch.king.King.register(modBus, NeoForge.EVENT_BUS);
         darktorch.court.Court.register(modBus, NeoForge.EVENT_BUS);
+        darktorch.fight.Fights.register(modBus, NeoForge.EVENT_BUS);
         darktorch.gametest.DarkTorchGameTests.register(modBus);
         darktorch.raziel.Raziel.register(modBus, container);
         darktorch.claude.ClaudeCommand.register(container); // after everything that uses Claude

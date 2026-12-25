@@ -69,7 +69,7 @@ public final class Blows {
         boss.setHealth(boss.getMaxHealth() * share);
     }
 
-    static void push(LivingEntity e, Vec3 way, double out, double up) {
+    public static void push(LivingEntity e, Vec3 way, double out, double up) {
         Vec3 flat = way.multiply(1, 0, 1);
         flat = flat.lengthSqr() < 1e-4 ? Vec3.ZERO : flat.normalize().scale(out);
         e.push(flat.x, up, flat.z);

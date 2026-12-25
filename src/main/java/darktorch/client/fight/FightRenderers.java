@@ -1,0 +1,170 @@
+package darktorch.client.fight;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import darktorch.DarkTorchMod;
+import darktorch.client.GreatBoarModel;
+import darktorch.fight.BoarFlowers;
+import darktorch.fight.Fight;
+import darktorch.fight.FightMobs;
+import java.util.function.BiConsumer;
+import java.util.function.Supplier;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+
+/** How the later bosses look, and what belongs to their fights. */
+@EventBusSubscriber(modid = DarkTorchMod.MODID, value = Dist.CLIENT)
+public final class FightRenderers {
+    private FightRenderers() {}
+
+    static final ModelLayerLocation BOAR = new ModelLayerLocation(DarkTorchMod.id("great_boar"), "main");
+
+    @SubscribeEvent
+    public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(BOAR, GreatBoarModel::createBodyLayer);
+    }
+
+    @SubscribeEvent
+    public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(FightMobs.GREAT_BOAR.get(), BoarRenderer::new);
+        event.registerEntityRenderer(FightMobs.BOAR.get(), BoarRenderer.Small::new);
+        event.registerEntityRenderer(FightMobs.BOAR_FLOWERS.get(), c -> new Thing<>(c, Growing::new, Growing::read, Growing::draw));
+    }
+
+    // ---- Bodies made of blocks ----
+
+    /** Draws one boss. {@code dies} is how many ticks that takes. */
+    static final class Boss<T extends Fight<?>> extends EntityRenderer<T, FightState> {
+        private final BiConsumer<Rig, FightState> body;
+        private final BiConsumer<T, FightState> reads;
+        private final int dies;
+
+        Boss(EntityRendererProvider.Context context, int dies, BiConsumer<T, FightState> reads, BiConsumer<Rig, FightState> body) {
+            super(context);
+            this.body = body;
+            this.reads = reads;
+            this.dies = dies;
+        }
+
+        @Override
+        public FightState createRenderState() {
+            return new FightState();
+        }
+
+        @Override
+        protected AABB getBoundingBoxForCulling(T e, float partial) {
+            return e.getBoundingBox().inflate(16);
+        }
+
+        @Override
+        public void extractRenderState(T e, FightState s, float partial) {
+            super.extractRenderState(e, s, partial);
+            s.bodyRot = Mth.rotLerp(partial, e.yBodyRotO, e.yBodyRot);
+            s.walkAnimationPos = e.walkAnimation.position(partial);
+            s.walkAnimationSpeed = e.walkAnimation.speed(partial);
+            s.hasRedOverlay = e.hurtTime > 0;
+            s.read(e, partial, dies);
+            reads.accept(e, s);
+        }
+
+        @Override
+        public void submit(FightState s, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+            super.submit(s, pose, collector, camera);
+            if (s.isInvisible) return;
+            Rig rig = new Rig();
+            body.accept(rig, s);
+            pose.pushPose();
+            pose.rotate(Axis.YP.rotationDegrees(-s.bodyRot));
+            rig.submit(pose, collector, s.lightCoords, s.hasRedOverlay);
+            pose.popPose();
+        }
+    }
+
+    interface Reads<T, S> {
+        void read(T e, S state, float partial);
+    }
+
+    /** Draws something that belongs to a fight and isn't alive. */
+    static final class Thing<T extends Entity, S extends EntityRenderState> extends EntityRenderer<T, S> {
+        private final Supplier<S> make;
+        private final Reads<T, S> reads;
+        private final BiConsumer<Rig, S> body;
+
+        Thing(EntityRendererProvider.Context context, Supplier<S> make, Reads<T, S> reads, BiConsumer<Rig, S> body) {
+            super(context);
+            this.make = make;
+            this.reads = reads;
+            this.body = body;
+        }
+
+        @Override
+        public S createRenderState() {
+            return make.get();
+        }
+
+        @Override
+        protected AABB getBoundingBoxForCulling(T e, float partial) {
+            return e.getBoundingBox().inflate(8);
+        }
+
+        @Override
+        public void extractRenderState(T e, S s, float partial) {
+            super.extractRenderState(e, s, partial);
+            reads.read(e, s, partial);
+        }
+
+        @Override
+        public void submit(S s, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+            super.submit(s, pose, collector, camera);
+            Rig rig = new Rig();
+            body.accept(rig, s);
+            rig.submit(pose, collector, s.lightCoords, false);
+        }
+    }
+
+    /** The Boar's flowers and its bramble. */
+    static final class Growing extends EntityRenderState {
+        boolean bramble;
+        float charred, yaw, up;
+        int seed;
+
+        static void read(BoarFlowers e, Growing s, float partial) {
+            s.bramble = e.bramble();
+            s.charred = e.charred();
+            s.yaw = e.getYRot();
+            s.seed = e.getId();
+            s.up = Math.min(1, (e.tickCount + partial) / 12);
+        }
+
+        static void draw(Rig r, Growing s) {
+            int shade = (int) (255 * (1 - 0.75f * Mth.clamp(s.charred, 0, 1)));
+            r.tint(0xFF000000 | shade << 16 | shade << 8 | shade).turn(-s.yaw).size(1, s.up, 1);
+            if (s.bramble) {
+                java.util.Random at = new java.util.Random(s.seed * 7919L);
+                for (int k = 0; k < 9; k++) r.push().move(at.nextDouble() * 4.4 - 2.2, -0.1, at.nextDouble() * 4.6 - 2.3).turn(at.nextInt(180)).lean(at.nextInt(50) - 25).sheet("dead_bush", 1.3, 1.1).pop();
+                return;
+            }
+            flowers(r, s.seed);
+        }
+
+        static void flowers(Rig r, int seed) {
+            java.util.Random at = new java.util.Random(seed * 7919L);
+            for (int k = 0; k < 15; k++) {
+                r.push().move(k % 4 * 0.85 - 1.3 + at.nextDouble() * 0.4, 0, k / 4 * 0.85 - 1.3 + at.nextDouble() * 0.4).turn(at.nextInt(180));
+                String of = k % 5 == 0 ? "oxeye_daisy" : "white_tulip";
+                r.sheet(of, 1, 1).turn(90).sheet(of, 1, 1).pop();
+            }
+        }
+    }
+}

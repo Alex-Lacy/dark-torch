@@ -1,0 +1,20 @@
+{
+ "type": "minecraft:entity",
+ "random_sequence": "darktorch:entities/boar",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:porkchop",
+     "weight": 3
+    },
+    {
+     "type": "minecraft:empty",
+     "weight": 2
+    }
+   ]
+  }
+ ]
+}
