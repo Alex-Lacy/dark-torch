@@ -77,6 +77,7 @@ public final class ChokmahRenderers {
         event.registerEntityRenderer(ChokmahMobs.SPIDER.get(), GreySpider::new);
         event.registerEntityRenderer(ChokmahMobs.CREEPER.get(), GreyCreeper::new);
         event.registerEntityRenderer(ChokmahMobs.LESSER_OPHAN.get(), Ophan::new);
+        event.registerEntityRenderer(ChokmahMobs.GREATER_OPHAN.get(), Greater::new);
         event.registerBlockEntityRenderer(AbyssBlocks.GATE_ENTITY.get(), c -> new GateRenderer());
         event.registerBlockEntityRenderer(AbyssBlocks.WHEEL_EYE_ENTITY.get(), c -> new WheelEye());
         event.registerBlockEntityRenderer(AbyssBlocks.GREAT_SWORD.get(), c -> new GreatSwordRenderer());
@@ -205,8 +206,8 @@ public final class ChokmahRenderers {
 
     private static final class OphanState extends LivingEntityRenderState {
         LesserOphan.Kind kind = LesserOphan.Kind.GAZE;
-        boolean acting;
-        float since;
+        boolean acting, still;
+        float since, scale = 1;
     }
 
     private static final class OphanModel extends LesserOphanModel {
@@ -230,6 +231,7 @@ public final class ChokmahRenderers {
             if (!(state instanceof OphanState s)) return;
             int k = s.kind.ordinal();
             for (LesserOphan.Kind each : LesserOphan.Kind.values()) ophan.getChild(each.name().toLowerCase(java.util.Locale.ROOT)).visible = each == s.kind;
+            if (s.still) return;
             if (s.acting) attack[k].apply((long) (s.since * 50), 1f);
             else idle[k].apply((long) (s.ageInTicks * 50), 1f);
         }
@@ -266,6 +268,46 @@ public final class ChokmahRenderers {
             if (s.acting && e.actingSince < 0) e.actingSince = e.tickCount;
             if (!s.acting) e.actingSince = -1;
             s.since = s.acting ? e.tickCount - e.actingSince + partial : 0;
+        }
+    }
+
+    /** A stand-in until it is drawn: the Lesser Ophan's rings at twice the size, in the colours of the attack that aims. */
+    private static final class Greater extends MobRenderer<darktorch.abyss.mob.GreaterOphan, LivingEntityRenderState, LesserOphanModel> {
+        Greater(EntityRendererProvider.Context context) {
+            super(context, new OphanModel(context.bakeLayer(OPHAN)), 0f);
+            Identifier glow = skin("lesser_ophan_glow");
+            addLayer(new RenderLayer<LivingEntityRenderState, LesserOphanModel>(this) {
+                @Override
+                public void submit(PoseStack pose, SubmitNodeCollector collector, int light, LivingEntityRenderState state, float yRot, float xRot) {
+                    if (state instanceof OphanState s && s.still) return;
+                    collector.order(1).submitModel(getParentModel(), state, pose, RenderTypes.entityTranslucentEmissive(glow), light, OverlayTexture.NO_OVERLAY, state.outlineColor);
+                }
+            });
+        }
+
+        @Override
+        public LivingEntityRenderState createRenderState() {
+            return new OphanState();
+        }
+
+        @Override
+        public Identifier getTextureLocation(LivingEntityRenderState state) {
+            return skin("lesser_ophan");
+        }
+
+        @Override
+        protected void scale(LivingEntityRenderState state, PoseStack pose) {
+            pose.scale(2f, 2f, 2f);
+        }
+
+        @Override
+        public void extractRenderState(darktorch.abyss.mob.GreaterOphan e, LivingEntityRenderState state, float partial) {
+            super.extractRenderState(e, state, partial);
+            OphanState s = (OphanState) state;
+            s.kind = e.posture() == darktorch.abyss.mob.GreaterOphan.TUMBLING ? e.moves() : e.aims();
+            s.still = e.posture() == darktorch.abyss.mob.GreaterOphan.STILL || e.state() == darktorch.abyss.mob.GreaterOphan.SINKING || e.unwatched();
+            s.acting = e.posture() == darktorch.abyss.mob.GreaterOphan.FACE_ON || e.posture() == darktorch.abyss.mob.GreaterOphan.TUMBLING;
+            s.since = s.acting ? e.tickCount % 60 + partial : 0;
         }
     }
 
