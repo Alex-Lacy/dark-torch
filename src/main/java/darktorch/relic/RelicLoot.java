@@ -39,10 +39,16 @@ public final class RelicLoot {
     static final double[] CHESTS_AN_HOUR = {9, 6, 5, 15, 6, 9, 9, 12, 9, 2};
 
     /**
-     * Which floors have their relic scenes built. A relic that lies in a scene shares its grade's budget half and half with the
-     * chests, so once a floor's scenes are built its Yetzirah, Briah and Atziluth chances halve (section 2a). None are yet.
+     * Which floor and grade pairs have their relic scenes built. A relic that lies in a scene shares its grade's budget half and
+     * half with the chests, so once a floor's scenes for a grade are built that grade's chest chance halves there (section 2a).
+     * Kept by floor and grade, because one floor's scenes are built a grade at a time. Built, 25 December: Yetzirah on Da'at,
+     * Gevurah and Netzach. Chesed has one of its six Yetzirah places, so it stays unbuilt for now.
      */
-    static final boolean[] SCENES_BUILT = new boolean[Floor.values().length];
+    static final boolean[][] SCENES_BUILT = new boolean[Floor.values().length][Grade.values().length];
+
+    static {
+        for (Floor f : new Floor[] {Floor.DAAT, Floor.GEVURAH, Floor.NETZACH}) SCENES_BUILT[f.ordinal()][Grade.YETZIRAH.ordinal()] = true;
+    }
 
     /** Binah's Assiah allows for the Veil and Scarab from mobs and bones: 5%, not 8.3%. */
     static final double BINAH_ASSIAH = 0.05;
@@ -149,7 +155,7 @@ public final class RelicLoot {
         if (grade.ordinal() < Grade.ASSIAH.ordinal()) return 0;
         int g = grade.ordinal() - Grade.ASSIAH.ordinal();
         if (floor == Floor.BINAH && g == 0) return BINAH_ASSIAH;
-        double share = g > 0 && SCENES_BUILT[floor.ordinal()] ? 0.5 : 1;
+        double share = g > 0 && SCENES_BUILT[floor.ordinal()][grade.ordinal()] ? 0.5 : 1;
         return share / (HOURS[g] * CHESTS_AN_HOUR[floor.ordinal()]);
     }
 
