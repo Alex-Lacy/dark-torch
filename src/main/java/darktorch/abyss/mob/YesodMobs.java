@@ -190,8 +190,10 @@ public final class YesodMobs {
             tag.store("item", net.minecraft.world.item.ItemStack.CODEC, new net.minecraft.world.item.ItemStack(link));
             tag.putString("item_display", "fixed");
             tag.store("Pos", Vec3.CODEC, position());
-            tag.store("transformation", com.mojang.math.Transformation.EXTENDED_CODEC, new com.mojang.math.Transformation(new org.joml.Vector3f(0, -0.1f, 0),
-                    new org.joml.Quaternionf().rotationX((float) Math.PI / 2 - 0.35f), new org.joml.Vector3f(0.8f), new org.joml.Quaternionf()));
+// Caught on top of the shell, and turned to whoever looks: the shell turns under it, so it can't have a front of its own.
+            tag.putString("billboard", "vertical");
+            tag.store("transformation", com.mojang.math.Transformation.EXTENDED_CODEC, new com.mojang.math.Transformation(new org.joml.Vector3f(0, 0.2f, 0),
+                    new org.joml.Quaternionf().rotationZ(0.35f), new org.joml.Vector3f(0.75f), new org.joml.Quaternionf()));
             Entity worn = EntityType.loadEntityRecursive(tag, level, new net.minecraft.world.entity.EntitySpawnRequest(EntitySpawnReason.TRIGGERED, false), e -> e);
             if (worn == null) return false;
             level.addFreshEntity(worn);

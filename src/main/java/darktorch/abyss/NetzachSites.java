@@ -164,7 +164,7 @@ final class NetzachSites {
             if (up > -50) figure(s, 0, up, 0);
         }
         // Everything here is dead but one weed, and that won't lie still. Over a thousand gardens go by in twenty minutes, so it's in very few.
-        if (s.roll(0, 5, 43) * 3000 < 1) {
+        if (s.roll(0, 5, 43) * 2000 < 1) {
             int x = 3, z = -4, up = ground(s, x, z);
             if (up > -50) {
                 s.set(x, up, z, block("withered_soil"));

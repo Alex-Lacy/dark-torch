@@ -48,6 +48,20 @@ public class ShelfmarkBlock extends HorizontalDirectionalBlock {
         return side == state.getValue(FACING).getOpposite() && !canSurvive(state, level, pos) ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState() : state;
     }
 
+    /** Anyone can make out which stacks these are and how far down, if not the rest. */
+    @Override
+    protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.BlockHitResult hit) {
+        if (level.dimension() != Abyss.LEVEL || Slabs.slabAt(pos.getX(), pos.getZ()) != AbyssMap.HOD) return net.minecraft.world.InteractionResult.PASS;
+        AbyssMap map = AbyssLight.map(level);
+        int storey = HodMap.storey(pos.getY());
+        if (map == null || storey < 0 || storey >= HodMap.STOREYS) return net.minecraft.world.InteractionResult.PASS;
+        if (player instanceof net.minecraft.server.level.ServerPlayer p) {
+            HodMap.Section section = map.hod.at(HodMap.cell(Slabs.virtualX(pos.getX())), storey, HodMap.cell(Slabs.virtualZ(pos.getZ()))).section;
+            p.sendSystemMessage(net.minecraft.network.chat.Component.translatable("message.darktorch.abyss.shelfmark." + section.name().toLowerCase(java.util.Locale.ROOT), storey + 1, HodMap.STOREYS), true);
+        }
+        return net.minecraft.world.InteractionResult.SUCCESS;
+    }
+
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return SHAPE.get(state.getValue(FACING));

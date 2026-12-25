@@ -186,7 +186,7 @@ public final class RelicSites {
     // ---- In a Coffer whose palace is dead ----
 
     /** One dead Coffer in so many has the Devourer at the bottom of it. */
-    private static final int COFFERS = 18;
+    private static final int COFFERS = 6;
 
     /** Whether the Devourer is at the bottom of the Coffer that stands here, if it's anywhere. */
     public static boolean fed(BlockPos coffer) {

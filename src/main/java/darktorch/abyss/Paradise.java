@@ -114,6 +114,16 @@ public final class Paradise {
                 say(p, "planted");
             }
         });
+        game.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) -> {
+            if (!e.getEntity().isShiftKeyDown() && answers(e.getLevel(), e.getPos(), e.getEntity(), e.getHand())) {
+                e.setCancellationResult(InteractionResult.SUCCESS);
+                e.setCanceled(true);
+            }
+        });
+        // Nothing that grows here has thorns.
+        game.addListener((net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) -> {
+            if (here(e.getEntity().level()) && e.getSource().is(net.minecraft.world.damagesource.DamageTypes.SWEET_BERRY_BUSH)) e.setCanceled(true);
+        });
         game.addListener((BlockGrowFeatureEvent e) -> {
             if (e.getLevel() instanceof ServerLevel level && here(level)) for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) if (known(p).planted.filter(e.getPos()::equals).isPresent()) other(p, false);
         });
@@ -140,6 +150,23 @@ public final class Paradise {
     static boolean kept(Level level, BlockPos p) {
         if (!here(level)) return false;
         return Math.hypot(p.getX(), p.getZ() - Garden.DOOR) < Garden.KEPT || Math.abs(p.getX()) < 5 && p.getZ() > 8 && p.getZ() < Garden.DOOR || Math.hypot(p.getX(), p.getZ() - Garden.SPRING) < 8;
+    }
+
+    /** The table laid for one, and the little throne. True if it was one of them that was touched. */
+    private static boolean answers(Level level, BlockPos at, Player player, net.minecraft.world.InteractionHand hand) {
+        if (!here(level) || Math.abs(at.getX()) > 2 || at.getY() < Garden.LEVEL - 1 || at.getY() > Garden.LEVEL + 4) return false;
+        boolean table = at.getY() >= Garden.LEVEL && (at.getZ() == Garden.TABLE && Math.abs(at.getX()) <= 1 || at.getZ() == Garden.TABLE + 2 && at.getX() == 0), throne = at.getZ() >= Garden.THRONE && at.getZ() <= Garden.THRONE + 3;
+        if (!table && !throne || !kept(level, at)) return false;
+        if (!(player instanceof ServerPlayer p) || hand != net.minecraft.world.InteractionHand.MAIN_HAND) return true;
+        if (throne) say(p, "throne");
+        else if (!p.getFoodData().needsFood()) say(p, "table_full");
+        else {
+            // However often it's eaten from, it's laid.
+            p.getFoodData().eat(20, 1);
+            level.playSound(null, at, SoundEvents.GENERIC_EAT.value(), SoundSource.PLAYERS, 0.8f, 1);
+            say(p, "table");
+        }
+        return true;
     }
 
     private static Known known(Player p) {

@@ -279,7 +279,7 @@ final class AbyssSites {
         else if (i.kind() == AbyssMap.Kind.DOUBT) belt(s);
     }
 
-    /** The mark of a belt in the dust of an island that isn't there. One time in three the Belt of Truth is in it, and nothing else on the island is real. */
+    /** The mark of a belt in the dust of an island that isn't there. Once in a long while the Belt of Truth is in it, and nothing else on the island is real. */
     private static void belt(Site s) {
         BlockState mark = block("doubt_stone");
         for (int dx = -5; dx <= 5; dx++) for (int dz = -2; dz <= 2; dz++) {
@@ -288,7 +288,7 @@ final class AbyssSites {
             boolean buckle = Math.max(Math.abs(dx), Math.abs(dz)) == 2 && Math.abs(dx) <= 2, strap = dz == 0 && Math.abs(dx) > 2;
             if (buckle || strap) s.set(dx, 0, dz, mark);
         }
-        if (s.roll(0, 2, 82) * 3 < 1) RelicSites.lay(s.b, s.wx(0, 0), s.y + 1, s.wz(0, 0), "belt_of_truth");
+        if (s.roll(0, 2, 82) * 28 < 1) RelicSites.lay(s.b, s.wx(0, 0), s.y + 1, s.wz(0, 0), "belt_of_truth");
     }
 
     /** Da'at's chests: so much of the time there, and otherwise not. */
@@ -999,7 +999,7 @@ final class AbyssSites {
         s.b.put(x - 2, s.y + 2, z - 3, Blocks.CAULDRON.defaultBlockState());
         s.b.put(x + 1, s.y + 1, z - 1, Blocks.DAMAGED_ANVIL.defaultBlockState().setValue(net.minecraft.world.level.block.AnvilBlock.FACING, Direction.EAST));
         // Pinned out on the bench beside the hearth.
-        if (s.roll(3, 0, 72) * 100 < 1) RelicSites.lay(s.b, x - 1, s.y + 2, z - 3, "fletchers_pattern");
+        if (s.roll(3, 0, 72) * 270 < 1) RelicSites.lay(s.b, x - 1, s.y + 2, z - 3, "fletchers_pattern");
         if (!forgeChest(s.i)) s.b.put(x - 3, s.y + 1, z + 1, Blocks.GRINDSTONE.defaultBlockState().setValue(net.minecraft.world.level.block.GrindstoneBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR));
         else s.b.put(x - 3, s.y + 1, z + 1, block("blood_chest").setValue(BloodChestBlock.FACING, Direction.EAST), "darktorch:blood_chest", t -> {
             t.putString("LootTable", "darktorch:chests/gevurah_forge");
