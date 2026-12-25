@@ -547,7 +547,9 @@ final class TrialGameTests {
         ServerPlayer p = who[0];
         Executioner e = f.executioner();
         helper.runAfterDelay(2, () -> {
+            // Far enough apart that he is still more than 8 off after walking at you for 2 s.
             p.teleportTo(level, f.arena.middle.getX() + 0.5, f.arena.middle.getY(), f.arena.middle.getZ() + 9.5, java.util.Set.of(), 0, 0, true);
+            e.snapTo(f.arena.middle.getX() + 0.5, f.arena.middle.getY(), f.arena.middle.getZ() - 7.5, 0, 0);
             e.hold(false);
         });
         helper.runAfterDelay(2 + Executioner.WAIT_AFTER + 30, () -> {
