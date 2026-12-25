@@ -35,7 +35,9 @@ public final class AbyssWeather {
             }
             if (c[0] + 1 <= y + 0.5) floor = Math.max(floor, c[0] + 1);
         }
-        for (AbyssMap.Storm s : storms) if (s.over(x, y, z) && roof > s.y() - 8) return new Fall(Rain.DOWNPOUR, Math.min(roof, s.y() + 10), Math.max(floor, s.y() - AbyssMap.STORM_DEEP));
+        boolean calm = false;
+        for (AbyssMap.Storm s : storms) calm |= s.shelters(x, y, z, 0);
+        if (!calm) for (AbyssMap.Storm s : storms) if (s.over(x, y, z) && roof > s.y() - 8) return new Fall(Rain.DOWNPOUR, Math.min(roof, s.y() + 10), Math.max(floor, s.y() - AbyssMap.STORM_DEEP));
         if (over != null && oily(over) && dry(over, storms)) return Fall.DRY;
         if (over != null && over.kind() == AbyssMap.Kind.RAIN && y > roof - FALLS) return new Fall(oily(over) ? Rain.OIL : Rain.DRIZZLE, roof, Math.max(floor, roof - FALLS));
         return Fall.DRY;
@@ -54,7 +56,10 @@ public final class AbyssWeather {
     /** How far the nearest storm is from being over any of an island. Less than nothing if it is. */
     public static double clear(AbyssMap.Island i, List<AbyssMap.Storm> storms) {
         double clear = Double.MAX_VALUE;
-        for (AbyssMap.Storm s : storms) if (Math.abs(s.y() - i.y()) < 160) clear = Math.min(clear, Math.hypot(s.x() - i.x(), s.z() - i.z()) - s.r() - i.r());
+        for (AbyssMap.Storm s : storms) if (Math.abs(s.y() - i.y()) < 160) {
+            double off = Math.hypot(s.x() - i.x(), s.z() - i.z());
+            clear = Math.min(clear, Math.max(off - s.r(), s.eye() - off) - i.r());
+        }
         return clear;
     }
 

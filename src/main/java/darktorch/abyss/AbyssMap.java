@@ -851,12 +851,54 @@ public final class AbyssMap {
 
     // ---- Storms (Chesed) ----
 
-    /** A thunderhead: the middle of its cloud, how far out it reaches, and its hash. It rains and strikes from the cloud down. */
-    public record Storm(double x, double y, double z, double r, long hash) {
+    /** A thunderhead: the middle of its cloud, how far out it reaches, its hash, and how wide a calm it has in the middle, or 0. It rains and strikes from the cloud down. */
+    public record Storm(double x, double y, double z, double r, long hash, double eye) {
+        public Storm(double x, double y, double z, double r, long hash) {
+            this(x, y, z, r, hash, 0);
+        }
+
         /** Whether a point is in its rain, or up in the cloud itself. */
         public boolean over(double px, double py, double pz) {
-            return py < y + 24 && py > y - STORM_DEEP && sq(px - x) + sq(pz - z) < r * r;
+            return py < y + 24 && py > y - STORM_DEEP && sq(px - x) + sq(pz - z) < r * r && !shelters(px, py, pz, 0);
         }
+
+        /** Whether a place is in the calm of its eye, and all of so far round it too. */
+        public boolean shelters(double px, double py, double pz, double round) {
+            return eye > round && sq(px - x) + sq(pz - z) < sq(eye - round) && py < y + 24 && py > y - STORM_DEEP;
+        }
+    }
+
+    /** How far out the calm goes round an island that has a storm standing about it, how thick the storm is, and how high its cloud is over the ground. */
+    private static final double EYE = 12, EYE_WALL = 62, EYE_UP = 44;
+    private static final int EYE_CELL = 256;
+    private final ConcurrentHashMap<Long, List<Storm>> eyes = new ConcurrentHashMap<>();
+
+    /** The storms that never move, each round an island with the building for it, whose rain could reach within a distance of a point. */
+    private List<Storm> standing(double x, double y, double z, double within) {
+        List<Storm> out = new ArrayList<>();
+        double reach = within + EYE + EYE_WALL + maxReach(CHESED);
+        for (long cx = (long) Math.floor((x - reach) / EYE_CELL); cx <= (long) Math.floor((x + reach) / EYE_CELL); cx++)
+            for (long cz = (long) Math.floor((z - reach) / EYE_CELL); cz <= (long) Math.floor((z + reach) / EYE_CELL); cz++)
+                for (long cy = (long) Math.floor((y - within - EYE_UP - 24) / EYE_CELL); cy <= (long) Math.floor((y + within + STORM_DEEP - EYE_UP) / EYE_CELL); cy++) {
+                    long ax = cx, ay = cy, az = cz;
+                    for (Storm s : eyes.computeIfAbsent(mix(seed, cx, cy, cz), k -> eyesIn(ax, ay, az)))
+                        if (sq(s.x - x) + sq(s.z - z) <= sq(s.r + within) && y < s.y + 24 + within && y > s.y - STORM_DEEP - within) out.add(s);
+                }
+        return out;
+    }
+
+    /** Whether a place is in the eye of a storm that never moves. */
+    public boolean calm(double x, double y, double z) {
+        return standing(x, y, z, 1).stream().anyMatch(s -> s.shelters(x, y, z, 0));
+    }
+
+    private List<Storm> eyesIn(long cx, long cy, long cz) {
+        List<Storm> out = new ArrayList<>();
+        double x0 = cx * EYE_CELL, y0 = cy * EYE_CELL, z0 = cz * EYE_CELL;
+        for (Island i : islands(CHESED, x0, z0, x0 + EYE_CELL, z0 + EYE_CELL, y0, y0 + EYE_CELL))
+            if (i.find == Finds.STORMS_EYE && Math.floor(i.x / EYE_CELL) == cx && Math.floor(i.y / EYE_CELL) == cy && Math.floor(i.z / EYE_CELL) == cz)
+                out.add(new Storm(i.x, i.y + EYE_UP, i.z, i.r + EYE + EYE_WALL, i.hash, i.r + EYE));
+        return List.copyOf(out);
     }
 
     /** Storms someone has called, and when each is over. They stay where they were called. */
@@ -893,6 +935,10 @@ public final class AbyssMap {
         if (slab != CHESED) return out;
         called.removeIf(c -> c.until <= time - 1200);
         for (Called c : called) if (c.until > time && sq(c.storm.x - x) + sq(c.storm.z - z) <= sq(c.storm.r + within) && y < c.storm.y + 24 + within && y > c.storm.y - STORM_DEEP - within) out.add(c.storm);
+        List<Storm> standing = standing(x, y, z, within + 120);
+        // Two of them can stand side by side, and neither rains in the other's eye.
+        if (standing.stream().anyMatch(s -> s.shelters(x, y, z, within))) return out;
+        for (Storm s : standing) if (sq(s.x - x) + sq(s.z - z) <= sq(s.r + within) && y < s.y + 24 + within && y > s.y - STORM_DEEP - within) out.add(s);
         double reach = within + 84;
         for (int row = 0; row < Slabs.floorDepth(slab) / STORM_ROW; row++) {
             long wind = mix(seed, row, 0x77696E64L, 1);
@@ -908,6 +954,8 @@ public final class AbyssMap {
                     double sx = (ix + range(h, 2, 0.2, 0.8)) * STORM_CELL + ox + Math.sin(time * 0.0011 + h % 100) * 24, sz = (iz + range(h, 3, 0.2, 0.8)) * STORM_CELL + oz + Math.cos(time * 0.0009 + h % 77) * 24;
                     double sy = base + range(h, 4, -70, 70);
                     if (sq(sx - x) + sq(sz - z) > sq(r + within) || y > sy + 24 + within || y < sy - STORM_DEEP - within) continue;
+                    // One that drifts into a standing storm is lost in it, and never crosses its eye.
+                    if (standing.stream().anyMatch(s -> sq(s.x - sx) + sq(s.z - sz) < sq(s.r) && Math.abs(s.y - sy) < STORM_DEEP + 24)) continue;
                     out.add(new Storm(sx, sy, sz, r, h));
                 }
         }

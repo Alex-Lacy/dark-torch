@@ -237,7 +237,8 @@ final class KinGameTests {
     }
 
     private static void crow(GameTestHelper helper) {
-        floor(helper, 8);
+        // It goes round 8 out from where it began, and where nothing's running it would stop in the air.
+        floor(helper, 16);
         for (int y = 1; y < 4; y++) helper.setBlock(new BlockPos(0, y, 0), Blocks.IRON_BARS);
         var it = helper.spawn(QuietBeasts.SWORD_CROW.get(), new BlockPos(3, 5, 0));
         it.setPersistenceRequired();
