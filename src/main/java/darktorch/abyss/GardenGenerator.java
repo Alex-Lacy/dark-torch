@@ -55,6 +55,16 @@ public final class GardenGenerator extends ChunkGenerator {
         return CompletableFuture.completedFuture(chunk);
     }
 
+    /** For the tests: the chunk the first of a find stands in, as it is when it's only just made. */
+    public static ChunkAccess made(net.minecraft.server.level.ServerLevel level, String find) {
+        AbyssMap m = new AbyssMap(1);
+        Garden.Site s = m.garden.pieces(-1500, -1500, 1500, 1500).stream().filter(p -> Finds.ALL.get(p.find()).name().equals(find)).findFirst().orElseThrow();
+        var at = new net.minecraft.world.level.ChunkPos(s.x() >> 4, s.z() >> 4);
+        ChunkAccess chunk = new net.minecraft.world.level.chunk.ProtoChunk(at, net.minecraft.world.level.chunk.UpgradeData.EMPTY, LevelHeightAccessor.create(0, 256), level.palettedContainerFactory(), null);
+        GardenLand.build(new AbyssGenerator.Builder(chunk, m, 0, at.getMinBlockX(), at.getMinBlockZ()));
+        return chunk;
+    }
+
     @Override
     public void spawnOriginalMobs(WorldGenRegion region) {}
 

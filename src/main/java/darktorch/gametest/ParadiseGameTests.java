@@ -39,6 +39,7 @@ final class ParadiseGameTests {
         add(event, env, "marble_is_not_water", ParadiseGameTests::marble);
         add(event, env, "a_vault_opens_for_a_slip", ParadiseGameTests::vault);
         add(event, env, "cut_the_shoots", ParadiseGameTests::shoots);
+        add(event, env, "the_bell_is_there_to_see", ParadiseGameTests::bell);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -66,6 +67,20 @@ final class ParadiseGameTests {
         check(helper, leaf.getCollisionShape(helper.getLevel(), pos, CollisionContext.of(in)).isEmpty(), "the door is shut to whoever opened it");
         check(helper, !leaf.getCollisionShape(helper.getLevel(), pos, CollisionContext.of(out)).isEmpty(), "the door is open to somebody else");
         check(helper, !leaf.getCollisionShape(helper.getLevel(), pos).isEmpty(), "the door is open to everything");
+        helper.succeed();
+    }
+
+    /** A bell is drawn by what's in it, and a chunk that's only now made has to say there's something in it. */
+    private static void bell(GameTestHelper helper) {
+        var chunk = darktorch.abyss.GardenGenerator.made(helper.getLevel(), "paradise_little_bell");
+        int bells = 0;
+        for (BlockPos pos : BlockPos.betweenClosed(chunk.getPos().getMinBlockX(), 0, chunk.getPos().getMinBlockZ(), chunk.getPos().getMaxBlockX(), 255, chunk.getPos().getMaxBlockZ())) {
+            BlockState state = chunk.getBlockState(pos);
+            if (state.is(Blocks.BELL)) bells++;
+            if (state.hasBlockEntity()) check(helper, chunk.getBlockEntityNbt(pos) != null, state + " is made with nothing in it");
+            else check(helper, chunk.getBlockEntityNbt(pos) == null, state + " is made with something in it");
+        }
+        check(helper, bells == 1, "there are " + bells + " bells");
         helper.succeed();
     }
 

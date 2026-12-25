@@ -145,6 +145,15 @@ public final class AbyssGenerator extends ChunkGenerator {
             }
             LevelChunkSection section = chunk.getSection(chunk.getSectionIndex(pos.getY()));
             if (!state.is(Blocks.AIR) || !section.hasOnlyAir()) section.setBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15, state, false);
+            if (!state.hasBlockEntity()) return;
+            // A bell, a skull or a banner is drawn by what's in it, and is nothing to look at without. The game makes one for each of these when the chunk's done.
+            CompoundTag tag = new CompoundTag();
+            tag.putString("id", "DUMMY");
+            tag.putInt("x", pos.getX());
+            tag.putInt("y", pos.getY());
+            tag.putInt("z", pos.getZ());
+            chunk.setBlockEntityNbt(tag);
+            holding = true;
         }
 
         BlockState get(long x, int y, long z) {
