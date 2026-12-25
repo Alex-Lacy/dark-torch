@@ -49,6 +49,11 @@ public final class ChokmahMobs {
             key -> EntityType.Builder.of(GreaterOphan::new, MobCategory.MONSTER).sized(2.2f, 2.2f).eyeHeight(1.1f).fireImmune().clientTrackingRange(10).updateInterval(1).notInPeaceful()
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
 
+    /** What the Ophanim throw. */
+    public static final DeferredHolder<EntityType<?>, EntityType<WheelFire>> WHEEL_FIRE = TYPES.register("wheel_fire",
+            key -> EntityType.Builder.<WheelFire>of(WheelFire::new, MobCategory.MISC).noLootTable().sized(0.3125f, 0.3125f).clientTrackingRange(4).updateInterval(10)
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+
     static {
         egg("grey_zombie", ZOMBIE);
         egg("grey_skeleton", SKELETON);

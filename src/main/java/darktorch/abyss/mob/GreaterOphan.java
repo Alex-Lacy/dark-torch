@@ -28,7 +28,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.hurtingprojectile.SmallFireball;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -36,7 +35,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -589,28 +587,12 @@ public class GreaterOphan extends Monster {
         for (int i = 0; i < n; i++) {
             double a = Math.PI * 2 * i / n;
             Vec3 dir = at.scale(Math.cos(a)).add(side.scale(Math.sin(a)));
-            Ember ball = new Ember(level, this, dir);
+            WheelFire ball = new WheelFire(level, this, dir, true);
             ball.setPos(from.add(dir.scale(1.8)));
             level.addFreshEntity(ball);
         }
         playSound(SoundEvents.BLAZE_SHOOT, 2f, 0.4f);
         done(EVERY);
-    }
-
-    /** A small fireball that burns and doesn't knock you back: the band is narrow. */
-    public static final class Ember extends SmallFireball {
-        public Ember(Level level, LivingEntity owner, Vec3 dir) {
-            super(level, owner, dir);
-        }
-
-        @Override
-        protected void onHitEntity(EntityHitResult hit) {
-            Entity e = hit.getEntity();
-            Vec3 before = e.getDeltaMovement();
-            super.onHitEntity(hit);
-            e.setDeltaMovement(before);
-            e.syncVelocity = true;
-        }
     }
 
     private void sunfall(ServerLevel level, Player target) {
