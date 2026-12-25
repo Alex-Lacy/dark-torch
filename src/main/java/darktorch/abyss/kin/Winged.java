@@ -102,7 +102,8 @@ public abstract class Winged extends Quiet {
             int dx = random.nextInt(wide * 2 + 1) - wide, dz = random.nextInt(wide * 2 + 1) - wide;
             if (dx * dx + dz * dz < least * least) continue;
             BlockPos.MutableBlockPos p = BlockPos.containing(near.x + dx, near.y + up, near.z + dz).mutable();
-            if (!darktorch.abyss.AbyssRules.ready(level, p)) continue;
+            // Out where nothing moves it would come to a stop in the air, or sit there until somebody came near.
+            if (!darktorch.abyss.AbyssRules.ready(level, p) || !level.isPositionEntityTicking(p)) continue;
             for (int down = 0; down < up + 14; down++, p.move(0, -1, 0)) {
                 var shape = level.getBlockState(p).getCollisionShape(level, p);
                 if (shape.isEmpty()) {
