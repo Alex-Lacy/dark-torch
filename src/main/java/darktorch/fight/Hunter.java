@@ -510,7 +510,9 @@ public class Hunter extends Fight<Hunter.Act> {
         hung = true;
         for (ServerPlayer p : level.players()) if (Blows.fair(p) && p.distanceToSqr(home) < 70 * 70) join(p);
         heading = new Vec3(-1, 0, 0);
-        Vec3 at = new Vec3(home.x + 130, tide() - 7, home.z);
+        entityData.set(TIDE, (float) surface(level));
+        // No further off than a server that keeps little awake would let it move.
+        Vec3 at = new Vec3(home.x + 74, tide() - 9, home.z);
         snapTo(at.x, at.y, at.z, 90, 0);
         trail.clear();
         long hurt = recall(level, "hurt");
@@ -561,8 +563,8 @@ public class Hunter extends Fight<Hunter.Act> {
         } else switch (act()) {
             case WAITS -> {}
             case COMES -> {
-                if (since == 1 || since == 160) level.playSound(null, home.x, tide, home.z, darktorch.abyss.mob.Voices.LEVIATHAN_NEAR.get(), SoundSource.HOSTILE, 5, 0.6f);
-                swims(home.add(40, 0, 0), 0.45, 6);
+                if (since == 1) level.playSound(null, home.x, tide, home.z, darktorch.abyss.mob.Voices.LEVIATHAN_NEAR.get(), SoundSource.HOSTILE, 5, 0.6f);
+                swims(home.add(40, 0, 0), 0.28, 6);
                 if (position().subtract(home).horizontalDistance() < 48) act(Act.PASSES);
             }
             case PASSES -> passes(level);

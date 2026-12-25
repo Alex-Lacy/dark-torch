@@ -3,7 +3,7 @@ package darktorch.client.fight;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import darktorch.DarkTorchMod;
-import darktorch.client.LeviathanModel;
+import darktorch.client.BlindHunterModel;
 import darktorch.fight.FightMobs;
 import darktorch.fight.Hunter;
 import darktorch.fight.Hunter.Act;
@@ -24,16 +24,14 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
-/** The hunter in the tide: the Leviathan's own lengths, more than twice as many of them, wherever its head has been. It has no eyes. */
+/** The hunter in the tide: seventy blocks of eel, each length of it wherever its head has been. It has no eyes. */
 final class HunterBody extends EntityRenderer<Hunter, HunterBody.State> {
     private static final ModelLayerLocation LAYER = new ModelLayerLocation(DarkTorchMod.id("tide_hunter"), "main");
-    private static final Identifier SKIN = DarkTorchMod.id("textures/entity/yesod/leviathan.png");
+    private static final Identifier SKIN = DarkTorchMod.id("textures/entity/yesod/blind_hunter.png");
     private static final float SIZE = 2;
-    /** Gone the colour of the ribs. */
-    private static final int HUSK = 0xFFC6CCDA;
 
     static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
-        event.registerLayerDefinition(LAYER, LeviathanModel::createBodyLayer);
+        event.registerLayerDefinition(LAYER, BlindHunterModel::createBodyLayer);
     }
 
     static final class State extends FightState {
@@ -44,11 +42,27 @@ final class HunterBody extends EntityRenderer<Hunter, HunterBody.State> {
         int shown;
     }
 
-    /** Which of the Leviathan's lengths each of its own is. */
-    private static int of(int k) {
-        if (k < 6) return k;
-        if (k >= Hunter.LINKS - 6) return 15 - (Hunter.LINKS - k);
-        return new int[] {5, 6, 7, 4, 6, 5, 7}[(k - 6) % 7];
+    /** Its lengths from the neck back. Each is drawn twice at half as long, so that it bends round a rib without breaking. */
+    private static final String[] LENGTHS = {"front_4", "front_3", "front_2", "front_1", "middle", "back_1", "back_2", "back_3", "back_4", "back_5", "back_6", "back_7", "back_8", "back_9"};
+    private static final int LINKS = LENGTHS.length * 2;
+    /** How far apart they are, in blocks. */
+    private static final double LONG = 40 / 16.0 * SIZE / 2;
+
+    /** One length by itself, with nothing hung on it. */
+    private static ModelPart length(EntityRendererProvider.Context context, int of, boolean last) {
+        var parts = context.bakeLayer(LAYER).createPartLookup();
+        for (String other : LENGTHS) if (!other.equals(LENGTHS[of])) parts.apply(other).visible = false;
+        parts.apply("head").visible = false;
+        parts.apply("fan").visible = last;
+        // Its length is drawn half as long, and its fan isn't.
+        parts.apply("fan").zScale = 2;
+        return parts.apply(LENGTHS[of]);
+    }
+
+    /** Somewhere along it, so many blocks back from its head. */
+    private static Vec3 along(Vec3[] line, double far) {
+        double k = Math.clamp(far / Hunter.GAP, 0, line.length - 1.001);
+        return line[(int) k].lerp(line[(int) k + 1], k - (int) k);
     }
 
     /** Points something modelled along -z that way. */
@@ -71,18 +85,10 @@ final class HunterBody extends EntityRenderer<Hunter, HunterBody.State> {
 
         static Body of(EntityRendererProvider.Context context) {
             Map<String, ModelPart> parts = new HashMap<>();
-            ModelPart head = context.bakeLayer(LAYER).getChild("head");
-            for (String q : new String[] {"left", "right"}) {
-                for (String gone : new String[] {"eye_", "lid_", "horn_"}) head.getChild(gone + q).visible = false;
-                // Where the sockets would be there's only bone.
-                ModelPart brow = head.getChild("brow_" + q);
-                brow.yScale = 1.7f;
-                brow.y += 2;
-            }
-            head.getChild("jaw").getChild("hook").visible = false;
+            ModelPart head = context.bakeLayer(LAYER).createPartLookup().apply("head");
             parts.put("head", head);
-            ModelPart[] links = new ModelPart[Hunter.LINKS];
-            for (int k = 0; k < links.length; k++) parts.put("own_" + k, links[k] = context.bakeLayer(LAYER).getChild("link_" + HunterBody.of(k)));
+            ModelPart[] links = new ModelPart[LINKS];
+            for (int k = 0; k < links.length; k++) parts.put("own_" + k, links[k] = length(context, k / 2, k == links.length - 1));
             return new Body(new ModelPart(List.of(), parts), head, links);
         }
 
@@ -95,21 +101,22 @@ final class HunterBody extends EntityRenderer<Hunter, HunterBody.State> {
         @Override
         public void setupAnim(State s) {
             super.setupAnim(s);
-            if (s.line.length < links.length + 1) return;
+            if (s.line.length < 2) return;
             at(head, s.line[0]);
             points(head, s.way);
             boolean bites = s.is(Act.STRIKES) && s.age > 2 && s.age < 9 || s.is(Act.BREACHES) || s.is(Act.JOINS);
             head.getChild("jaw").xRot = (bites ? 0.9f : s.is(Act.FOULED) || s.is(Act.KNOTTED) ? 0.35f + 0.25f * Mth.sin(s.age * 0.5f) : 0.06f);
             for (int q = -1; q <= 1; q += 2) {
                 ModelPart f = head.getChild(q > 0 ? "frill_left" : "frill_right");
-                f.yRot = q * (0.35f + 0.8f * s.frill + 0.06f * Mth.sin(s.ageInTicks * 0.3f));
-                f.yScale = 1 + 1.1f * s.frill;
-                f.zScale = 1 + 0.9f * s.frill;
+                f.yRot = q * (-1.35f + 1.15f * s.frill + 0.06f * Mth.sin(s.ageInTicks * 0.3f));
             }
             for (int k = 0; k < links.length; k++) {
-                links[k].visible = k < s.shown;
-                at(links[k], s.line[k].add(s.line[k + 1].subtract(s.line[k]).scale(0.2)));
-                Vec3 way = s.line[k].subtract(s.line[k + 1]);
+                links[k].visible = k * LONG < s.shown * Hunter.GAP;
+                Vec3 fore = along(s.line, k * LONG), aft = along(s.line, (k + 1) * LONG), way = fore.subtract(aft);
+                // Those before its middle were made to hang the other way, and its middle by its middle.
+                int of = k / 2;
+                at(links[k], of < 4 ? aft : of == 4 ? fore.lerp(aft, 0.5) : fore);
+                links[k].zScale = 0.5f;
                 points(links[k], way.lengthSqr() < 1e-5 ? s.way : way);
             }
         }
@@ -155,7 +162,7 @@ final class HunterBody extends EntityRenderer<Hunter, HunterBody.State> {
         if (s.isInvisible || s.is(Act.WAITS) || s.line.length == 0) return;
         pose.pushPose();
         pose.scale(-SIZE, -SIZE, SIZE);
-        collector.submitModel(body, s, pose, body.renderType(SKIN), s.lightCoords, OverlayTexture.pack(0, s.hasRedOverlay), HUSK, null, s.outlineColor);
+        collector.submitModel(body, s, pose, body.renderType(SKIN), s.lightCoords, OverlayTexture.pack(0, s.hasRedOverlay), -1, null, s.outlineColor);
         pose.popPose();
     }
 
@@ -186,8 +193,8 @@ final class HunterBody extends EntityRenderer<Hunter, HunterBody.State> {
                     links[k].yRot = 0;
                     links[k].zRot = flat ? a : 0;
                     a += hits / links.length;
-                    x += Mth.sin(a) * 15.5f;
-                    y += Mth.cos(a) * 15.5f;
+                    x += Mth.sin(a) * 20;
+                    y += Mth.cos(a) * 20;
                 }
             }
         }
@@ -197,7 +204,10 @@ final class HunterBody extends EntityRenderer<Hunter, HunterBody.State> {
         Tail(EntityRendererProvider.Context context) {
             Map<String, ModelPart> parts = new HashMap<>();
             ModelPart[] links = new ModelPart[6];
-            for (int k = 0; k < links.length; k++) parts.put("own_" + k, links[k] = context.bakeLayer(LAYER).getChild("link_" + (9 + k)));
+            for (int k = 0; k < links.length; k++) {
+                parts.put("own_" + k, links[k] = length(context, 8 + k, k == links.length - 1));
+                links[k].zScale = 0.5f;
+            }
             end = new End(new ModelPart(List.of(), parts), links);
         }
 
@@ -206,7 +216,7 @@ final class HunterBody extends EntityRenderer<Hunter, HunterBody.State> {
             pose.pushPose();
             pose.rotate(Axis.YP.rotationDegrees(-s.yaw));
             pose.scale(-1.4f, -1.4f, 1.4f);
-            collector.submitModel(end, s, pose, end.renderType(SKIN), s.lightCoords, OverlayTexture.NO_OVERLAY, HUSK, null, s.outlineColor);
+            collector.submitModel(end, s, pose, end.renderType(SKIN), s.lightCoords, OverlayTexture.NO_OVERLAY, -1, null, s.outlineColor);
             pose.popPose();
             return true;
         }
