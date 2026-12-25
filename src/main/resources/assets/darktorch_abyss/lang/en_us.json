@@ -1463,5 +1463,15 @@
  "item.darktorch.four_rivers.earth": "Earth",
  "item.darktorch.four_rivers.fire": "Fire",
  "item.darktorch.four_rivers.water": "Water",
- "item.darktorch.four_rivers.air": "Air"
+ "item.darktorch.four_rivers.air": "Air",
+ "item.darktorch.sidearm": "The Sidearm",
+ "item.darktorch.sidearm.does": "Six rounds, struck where you point the moment you fire. Everything within 64 blocks hears it. Sneak and use to reload.",
+ "item.darktorch.sidearm.lore": "Exhibit. Origin unknown. Do not operate.",
+ "item.darktorch.sidearm.loaded": "Loaded: %s of 6",
+ "item.darktorch.winged_sandals": "The Winged Sandals",
+ "item.darktorch.winged_sandals.does": "Jump in mid-air, up to eight times. Touch anything solid and you have all eight again.",
+ "item.darktorch.winged_sandals.lore": "Eight is his number.",
+ "item.darktorch.poisoner": "The Poisoner",
+ "item.darktorch.poisoner.does": "For 15 seconds, within 16 blocks, whatever would heal hurts instead. You too. Once every 2 minutes.",
+ "item.darktorch.poisoner.lore": "The medicine is the same. Only the hand is different."
 }
