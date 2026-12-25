@@ -71,6 +71,9 @@ public final class BailiffClient {
 
     /** One part of his model by itself, standing where it is put. */
     static final class Part extends EntityModel<EntityRenderState> {
+        /** How red it glows, from 0 to 1, when it is drawn next. */
+        float hot;
+
         Part(ModelPart part) {
             super(part, RenderTypes::entityCutout);
             part.setInitialPose(PartPose.ZERO);
@@ -79,6 +82,7 @@ public final class BailiffClient {
         void draw(EntityRenderState s, PoseStack pose, SubmitNodeCollector collector, int light) {
             collector.submitModel(this, s, pose, renderType(SKIN), light, OverlayTexture.NO_OVERLAY, -1, null, s.outlineColor);
             collector.order(1).submitModel(this, s, pose, RenderTypes.entityTranslucentEmissive(GLOW), light, OverlayTexture.NO_OVERLAY, -1, null, s.outlineColor);
+            if (hot > 0) collector.order(1).submitModel(this, s, pose, RenderTypes.entityTranslucentEmissive(SKIN), light, OverlayTexture.NO_OVERLAY, (int) (hot * 255) << 24 | 0xFF4818, null, s.outlineColor);
         }
     }
 

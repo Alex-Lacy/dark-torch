@@ -1551,7 +1551,8 @@ m = model('chopping_block', {'parent': MC + 'block', 'textures': {'particle': TE
     box({f: '#top' if f in ('up', 'down') else '#side' for f in FACES}),
     piece('#axe', (2, 14, 10.5), (10, 25, 11.5), {'n': [3, 5, 11, 16], 's': [3, 5, 11, 16]}, tilt), piece('#axe', (0.5, 14, 10.7), (2, 20, 11.3), {'n': [0, 10, 2, 16], 's': [0, 10, 2, 16]}, tilt),
     piece('#axe', (4.5, 22, 9.5), (7.5, 26, 12.5), None, tilt), piece('#haft', (7.5, 23.2, 10.2), (30, 24.8, 11.8), None, tilt), piece('#axe', (30, 22.8, 9.8), (31, 25.2, 12.2), None, tilt)]})
-state('chopping_block', {'variants': {'': {'model': m}}})
+bare = model('chopping_block_bare', {'parent': MC + 'cube_column', 'textures': {'end': TEX + 'chopping_block_top', 'side': TEX + 'chopping_block_side'}})
+state('chopping_block', {'variants': {'axe=true': {'model': m}, 'axe=false': {'model': bare}}})
 item('chopping_block', m)
 # The gong: a disc of beaten iron. At the ring it hangs in the great frame; in the arena it brings its own.
 DISC = [(1, 5, 6), (2, 3, 10), (3, 2, 12), (5, 1, 14), (11, 2, 12), (13, 3, 10), (14, 5, 6)]

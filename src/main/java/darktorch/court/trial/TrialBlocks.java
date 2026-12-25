@@ -67,7 +67,7 @@ public final class TrialBlocks {
 
     public static final DeferredBlock<Block> TRIBUNAL_STONE = ModBlocks.BLOCKS.register("tribunal_stone", k -> new Block(fixed(key(k)).sound(SoundType.NETHER_BRICKS)));
     public static final DeferredBlock<Grate> TRIBUNAL_GRATE = ModBlocks.BLOCKS.register("tribunal_grate", k -> new Grate(fixed(key(k)).mapColor(MapColor.METAL).sound(SoundType.METAL).noOcclusion()));
-    public static final DeferredBlock<Block> CHOPPING_BLOCK = ModBlocks.BLOCKS.register("chopping_block", k -> new Block(fixed(key(k)).mapColor(MapColor.WOOD).sound(SoundType.WOOD)));
+    public static final DeferredBlock<ChoppingBlock> CHOPPING_BLOCK = ModBlocks.BLOCKS.register("chopping_block", k -> new ChoppingBlock(fixed(key(k)).mapColor(MapColor.WOOD).sound(SoundType.WOOD)));
     public static final DeferredBlock<GongBlock> GONG = ModBlocks.BLOCKS.register("trial_gong", k -> new GongBlock(fixed(key(k)).mapColor(MapColor.METAL).sound(SoundType.ANVIL).noOcclusion()));
     public static final DeferredBlock<DoorOutBlock> DOOR_OUT = ModBlocks.BLOCKS.register("trial_door", k -> new DoorOutBlock(fixed(key(k)).mapColor(MapColor.METAL).sound(SoundType.METAL).noOcclusion().lightLevel(s -> 8)));
     public static final DeferredBlock<RewardsBlock> REWARDS = ModBlocks.BLOCKS.register("trial_rewards", k -> new RewardsBlock(fixed(key(k)).mapColor(MapColor.WOOD).sound(SoundType.WOOD).noOcclusion()));
@@ -93,6 +93,21 @@ public final class TrialBlocks {
     public static final class Grate extends IronBarsBlock {
         Grate(Properties p) {
             super(p);
+        }
+    }
+
+    /** An axe stands in it, until its owner comes. */
+    public static final class ChoppingBlock extends Block {
+        public static final BooleanProperty AXE = BooleanProperty.create("axe");
+
+        ChoppingBlock(Properties p) {
+            super(p);
+            registerDefaultState(defaultBlockState().setValue(AXE, true));
+        }
+
+        @Override
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+            builder.add(AXE);
         }
     }
 

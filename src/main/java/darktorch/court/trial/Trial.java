@@ -354,6 +354,8 @@ public final class Trial {
                     }
                 }
                 level.playSound(null, BlockPos.containing(f.arena.gate(far)), SoundEvents.CHAIN_BREAK, SoundSource.HOSTILE, 2.4f, 0.4f);
+                // The axe in the block is his.
+                level.setBlockAndUpdate(f.arena.middle, TrialBlocks.CHOPPING_BLOCK.get().defaultBlockState().setValue(TrialBlocks.ChoppingBlock.AXE, false));
                 Executioner e = (Executioner) spawn(f, Court.EXECUTIONER.get(), f.arena.gate(far), 0);
                 e.court(f.arena);
                 if (p != null) e.accuse(p);

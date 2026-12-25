@@ -10,7 +10,6 @@ import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -86,6 +85,10 @@ public class Executioner extends Monster {
     private Vec3 home;
     private final List<Line> lines = new ArrayList<>();
     private final List<double[]> groove = new ArrayList<>();
+    /** All of it that is on the floor to be seen. */
+    private final List<FireMark> written = new ArrayList<>();
+    private Vec3 cutFrom = Vec3.ZERO;
+    private long dragged = -99;
     private final java.util.ArrayDeque<float[]> recent = new java.util.ArrayDeque<>();
     private boolean testHold, spoken;
 
@@ -168,10 +171,14 @@ public class Executioner extends Monster {
 
     /** A quarter turn a second toward a point, at most. */
     private void turnTo(Vec3 at) {
+        turnTo(at, TURN);
+    }
+
+    private void turnTo(Vec3 at, double most) {
         Vec3 d = at.subtract(position());
         if (d.horizontalDistanceSqr() < 0.01) return;
         float want = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90;
-        setYRot(Mth.approachDegrees(getYRot(), want, (float) TURN));
+        setYRot(Mth.approachDegrees(getYRot(), want, (float) most));
         yBodyRot = yHeadRot = getYRot();
     }
 
@@ -190,6 +197,7 @@ public class Executioner extends Monster {
         ServerPlayer p = condemned(level);
         tickLines(level, now);
         tickGroove(level, now);
+        written.removeIf(FireMark::isRemoved);
         if (testHold && action() == WALK) return;
         if (p == null && action() != KNEELING && action() != SENTENCED) return;
         switch (action()) {
@@ -214,7 +222,6 @@ public class Executioner extends Monster {
                 root();
                 if (actionTicks < CHOP_WARN / 2) turnTo(p.position());
                 if (actionTicks == 1) level.playSound(null, blockPosition(), SoundEvents.WARDEN_SNIFF, SoundSource.HOSTILE, 2f, 0.4f);
-                if (actionTicks % 2 == 0) shadow(level, position(), position().add(facing().scale(CHOP_REACH)), 1.0);
                 if (actionTicks >= CHOP_WARN) chop(level, now);
             }
             case STUCK -> {
@@ -226,13 +233,11 @@ public class Executioner extends Monster {
                 root();
                 if (actionTicks < REAP_WARN / 2) turnTo(p.position());
                 if (actionTicks == 1) level.playSound(null, blockPosition(), SoundEvents.ARMOR_EQUIP_LEATHER.value(), SoundSource.HOSTILE, 2f, 0.5f);
-                if (actionTicks % 3 == 0) halfRing(level);
                 if (actionTicks >= REAP_WARN) reap(level, now);
             }
             case RISING -> {
                 root();
                 if (actionTicks < RISING_WARN / 2) turnTo(p.position());
-                if (actionTicks % 2 == 0) shadow(level, position(), position().add(facing().scale(RISING_REACH)), 0.8);
                 if (actionTicks >= RISING_WARN) rising(level, now);
             }
             case HEEL -> {
@@ -242,9 +247,8 @@ public class Executioner extends Monster {
             case SUMMONING -> {
                 root();
                 if (actionTicks % 4 == 0) level.playSound(null, blockPosition(), SoundEvents.CHAIN_STEP, SoundSource.HOSTILE, 1.6f, 0.6f);
-                Vec3 from = middle(), along = aimed.subtract(from);
-                double run = Math.min(1, actionTicks / (double) SUMMON_WARN);
-                if (actionTicks % 2 == 0) shadow(level, from, from.add(along.scale(run)), 0.4);
+                // Its shadow runs all the way out, because it takes you anywhere along its line.
+                if (actionTicks == 1) written.add(FireMark.chain(level, this, middle(), clamp(middle().add(aimed.subtract(middle()).normalize().scale(2 * floor()))), now + SUMMON_WARN - 1));
                 if (actionTicks >= SUMMON_WARN) summon(level, p, now);
             }
             case SWUNG -> {
@@ -294,7 +298,7 @@ public class Executioner extends Monster {
             Vec3 step = f.scale(SPEED), next = position().add(step), mid = middle();
             if (Math.hypot(next.x - mid.x, next.z - mid.z) < floor() - 1.5) setDeltaMovement(step.x, getDeltaMovement().y, step.z);
             else root();
-            if (form() >= 2) groove(now);
+            if (form() >= 2) groove(level, now);
             if (tickCount % 7 == 0) level.playSound(null, blockPosition(), SoundEvents.RAVAGER_STEP, SoundSource.HOSTILE, 1.6f, 0.5f);
         } else root();
         if (form() >= 2 && tickCount % 10 == 0) level.playSound(null, blockPosition(), SoundEvents.GRINDSTONE_USE, SoundSource.HOSTILE, 1.2f, 0.5f);
@@ -439,30 +443,14 @@ public class Executioner extends Monster {
         return Math.hypot(at.x - (a.x + t * dx), at.z - (a.z + t * dz));
     }
 
-    private static final DustParticleOptions SHADOW = new DustParticleOptions(0x101010, 1.6f), RED = new DustParticleOptions(0xC01010, 1.4f);
-
-    private void shadow(ServerLevel level, Vec3 from, Vec3 to, double half) {
-        double len = from.distanceTo(to);
-        for (double s = 0; s <= len; s += 0.6)
-            level.sendParticles(SHADOW, Mth.lerp(s / len, from.x, to.x), middle().y + 0.05, Mth.lerp(s / len, from.z, to.z), 2, half * 0.5, 0, half * 0.5, 0);
-    }
-
-    private void halfRing(ServerLevel level) {
-        Vec3 f = facing();
-        double base = Math.atan2(f.z, f.x);
-        for (int k = -8; k <= 8; k++) {
-            double a = base + k * Math.PI / 16;
-            for (double r = REAP_INSIDE; r <= REAP_REACH; r += 1.3)
-                level.sendParticles(SHADOW, getX() + Math.cos(a) * r, middle().y + 0.05, getZ() + Math.sin(a) * r, 1, 0, 0, 0, 0);
-        }
-    }
-
     // ---- Judgment lines and the groove ----
 
     private void judgment(ServerLevel level, Vec3 from, Vec3 to, long now) {
         // Kept to the floor.
         Vec3 a = clamp(from), b = clamp(to);
-        lines.add(new Line(a, b, now + LINE_RISE));
+        Line l = new Line(a, b, now + LINE_RISE);
+        lines.add(l);
+        written.add(FireMark.line(level, this, a, b, 0.75, l.rise, l.end));
         level.playSound(null, BlockPos.containing(a), SoundEvents.FIRE_AMBIENT, SoundSource.HOSTILE, 2f, 0.6f);
     }
 
@@ -476,16 +464,13 @@ public class Executioner extends Monster {
         for (Iterator<Line> it = lines.iterator(); it.hasNext(); ) {
             Line l = it.next();
             double len = l.from.distanceTo(l.to);
-            if (now < l.rise) {
-                if (now % 2 == 0) for (double s = 0; s <= len; s += 0.8) level.sendParticles(RED, Mth.lerp(s / len, l.from.x, l.to.x), l.from.y + 0.1, Mth.lerp(s / len, l.from.z, l.to.z), 1, 0.1, 0, 0.1, 0);
-                continue;
-            }
+            if (now < l.rise) continue;
             if (!l.risen) {
                 l.risen = true;
                 level.playSound(null, BlockPos.containing(l.from.add(l.to).scale(0.5)), SoundEvents.BLAZE_SHOOT, SoundSource.HOSTILE, 2.4f, 0.5f);
                 for (double s = 0; s <= len; s += 1) Trial.burnPlaced(level, l.from.lerp(l.to, s / Math.max(len, 1)), 0.75, roof());
             }
-            if (now % 2 == 0) for (double s = 0; s <= len; s += 1) level.sendParticles(ParticleTypes.FLAME, Mth.lerp(s / len, l.from.x, l.to.x), l.from.y + 0.5, Mth.lerp(s / len, l.from.z, l.to.z), 2, 0.2, 0.6, 0.2, 0.01);
+            if (now % 4 == 0) for (double s = 0; s <= len; s += 3) level.sendParticles(ParticleTypes.LAVA, Mth.lerp(s / len, l.from.x, l.to.x), l.from.y + 0.2, Mth.lerp(s / len, l.from.z, l.to.z), 1, 0.2, 0.1, 0.2, 0);
             for (ServerPlayer hit : level.getEntitiesOfClass(ServerPlayer.class, new net.minecraft.world.phys.AABB(l.from, l.to).inflate(1.5, 4, 1.5), e -> !l.hit.contains(e.getUUID()) && near(e.position(), l.from, l.to) <= 0.75 + e.getBbWidth() / 2)) {
                 l.hit.add(hit.getUUID());
                 hit.setInvulnerableTime(0);
@@ -495,16 +480,22 @@ public class Executioner extends Monster {
         }
     }
 
-    /** Form two on: the dragged axe leaves fire for 3 s behind it. */
-    private void groove(long now) {
-        Vec3 at = position().add(facing().scale(1.8)).add(new Vec3(facing().z, 0, -facing().x).scale(0.9));
-        groove.add(new double[] {at.x, middle().y, at.z, now + GROOVE});
+    /** Form two on: the dragged axe leaves fire for 3 s behind it, on his right, where its head trails. */
+    private void groove(ServerLevel level, long now) {
+        Vec3 f = facing(), at = position().add(f.scale(-1.8)).add(new Vec3(-f.z, 0, f.x).scale(0.9));
+        at = new Vec3(at.x, middle().y, at.z);
+        groove.add(new double[] {at.x, at.y, at.z, now + GROOVE});
+        // To be seen, it is cut into lengths. A new one starts wherever the axe is put down again.
+        if (now - dragged > 2) cutFrom = at;
+        dragged = now;
+        if (at.distanceTo(cutFrom) < 0.7) return;
+        written.add(FireMark.groove(level, this, cutFrom, at, now + GROOVE));
+        cutFrom = at;
     }
 
     private void tickGroove(ServerLevel level, long now) {
         groove.removeIf(g -> g[3] <= now);
         if (groove.isEmpty()) return;
-        if (now % 3 == 0) for (double[] g : groove) level.sendParticles(ParticleTypes.FLAME, g[0], g[1] + 0.1, g[2], 1, 0.15, 0.05, 0.15, 0.005);
         if (now % 20 != 0) return;
         for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(2 * floor()), e -> true))
             for (double[] g : groove)
@@ -518,6 +509,8 @@ public class Executioner extends Monster {
     private void quench(ServerLevel level, @Nullable ServerPlayer p) {
         lines.clear();
         groove.clear();
+        written.forEach(FireMark::discard);
+        written.clear();
         if (p != null) p.clearFire();
         entityData.set(DATA_LIT, false);
     }
@@ -553,6 +546,8 @@ public class Executioner extends Monster {
             }
             case AWAY -> {
                 Vec3 to = awayAt.subtract(position()).multiply(1, 0, 1);
+                // His back to you as he goes, and round again at the edge.
+                turnTo(to.length() > 0.4 && actionTicks < AWAY_FOR - 14 ? awayAt : middle(), 14);
                 if (to.length() > 0.4) setDeltaMovement(to.normalize().scale(Math.min(0.4, to.length())).add(0, getDeltaMovement().y, 0));
                 if (actionTicks >= AWAY_FOR) {
                     setPos(awayAt.x, getY(), awayAt.z);
@@ -561,15 +556,16 @@ public class Executioner extends Monster {
             }
             case STEPPING -> {
                 root();
-                turnTo(middle());
+                turnTo(middle(), 14);
+                // Each step a quarter of the way in, louder than the last. He leans into it, and is carried over at the end of the second.
+                Vec3 stand = middle().add(awayAt.subtract(middle()).normalize().scale(2.5));
+                double over = Mth.clamp((actionTicks % STEP == 0 ? STEP : actionTicks % STEP) / (double) STEP * 2.5 - 1.5, 0, 1), whole = (actionTicks - 1) / STEP;
+                Vec3 at = awayAt.lerp(stand, (whole + over * over * (3 - 2 * over)) / STEPS);
+                setPos(at.x, getY(), at.z);
+                if (form() >= 2 && over > 0) groove(level, now);
                 if (actionTicks % STEP == 0) {
                     int step = actionTicks / STEP;
-                    // Each step a quarter of the way in, louder than the last.
-                    Vec3 stand = middle().add(awayAt.subtract(middle()).normalize().scale(2.5));
-                    Vec3 at = awayAt.lerp(stand, step / (double) STEPS);
-                    setPos(at.x, getY(), at.z);
                     level.playSound(null, blockPosition(), SoundEvents.RAVAGER_STEP, SoundSource.HOSTILE, 1.2f + step * 0.5f, 0.5f);
-                    if (form() >= 2) groove(now);
                     // The next link pulls taut on each of the first two steps; the last as the axe goes up.
                     if (step <= 2 && shackles != null) taut(level, step);
                     if (step >= STEPS) {
