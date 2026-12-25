@@ -226,6 +226,8 @@ public final class Gevurah {
             setWrath(p, wrath(p) + 1);
             return;
         }
+        // A Seraph can never rise as a Golachab.
+        if (m instanceof darktorch.court.Seraph) return;
         setWrath(p, 0);
         RISING.add(new Rising(p.level(), m.getType(), m.position(), m.getYRot(), p.level().getGameTime() + 30));
         p.sendSystemMessage(Component.translatable("message.darktorch.gevurah.golachab"), true);
