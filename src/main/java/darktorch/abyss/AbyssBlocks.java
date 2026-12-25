@@ -154,6 +154,7 @@ public final class AbyssBlocks {
     public static final DeferredBlock<Block> PALACE_MARBLE = stone("palace_marble", MapColor.QUARTZ, 1.8f, SoundType.CALCITE), POLISHED_PALACE_MARBLE = stone("polished_palace_marble", MapColor.QUARTZ, 1.8f, SoundType.CALCITE),
             CHISELED_PALACE_MARBLE = stone("chiseled_palace_marble", MapColor.QUARTZ, 1.8f, SoundType.CALCITE);
     static { family("palace_marble", PALACE_MARBLE, false); }
+    public static final DeferredBlock<PalaceLampBlock> PALACE_LAMP = block("palace_lamp", PalaceLampBlock::new, p -> p.mapColor(MapColor.QUARTZ).strength(1.8f, 7.2f).requiresCorrectToolForDrops().sound(SoundType.CALCITE).lightLevel(s -> 13));
     public static final DeferredBlock<RotatedPillarBlock> PALACE_MARBLE_PILLAR = block("palace_marble_pillar", RotatedPillarBlock::new, p -> p.mapColor(MapColor.QUARTZ).strength(1.8f, 7.2f).requiresCorrectToolForDrops().sound(SoundType.CALCITE));
     public static final DeferredBlock<Block> FULGURITE = block("fulgurite", Block::new, p -> p.mapColor(MapColor.TERRACOTTA_CYAN).strength(0.4f).sound(SoundType.GLASS));
     /** Lightning you can hold, and the crystal it comes from. */
@@ -301,6 +302,7 @@ public final class AbyssBlocks {
     public static final DeferredBlock<RotatedPillarBlock> LAURELWOOD_LOG = log("laurelwood_log", MapColor.TERRACOTTA_GREEN), STRIPPED_LAURELWOOD_LOG = log("stripped_laurelwood_log", MapColor.GLOW_LICHEN);
     public static final DeferredBlock<Block> LAURELWOOD_PLANKS = planks("laurelwood", MapColor.GLOW_LICHEN);
     /** The Hydra's Mire: the mud, which takes your ankles and no more, and what the trunk is made of. */
+    public static final DeferredBlock<HydraFleshBlock> HYDRA_FLESH = block("hydra_flesh", HydraFleshBlock::new, p -> p.mapColor(MapColor.TERRACOTTA_GREEN).strength(-1, 3600000).noOcclusion().noLootTable().sound(SoundType.HONEY_BLOCK).isValidSpawn((s, l, q, t) -> false).isSuffocating((s, l, q) -> false));
     public static final DeferredBlock<net.minecraft.world.level.block.MudBlock> MIRE_MUD = block("mire_mud", net.minecraft.world.level.block.MudBlock::new, p -> p.mapColor(MapColor.TERRACOTTA_BLACK).strength(0.6f).sound(SoundType.MUD).isValidSpawn((s, l, q, t) -> true).isSuffocating((s, l, q) -> true));
     public static final DeferredBlock<RotatedPillarBlock> THORNWOOD = log("thornwood", MapColor.TERRACOTTA_BROWN);
     public static final DeferredBlock<HydrasHeadBlock> HYDRAS_HEAD = block("hydras_head", HydrasHeadBlock::new, p -> p.mapColor(MapColor.WARPED_NYLIUM).strength(1.5f, 6f).noOcclusion().sound(SoundType.COPPER));

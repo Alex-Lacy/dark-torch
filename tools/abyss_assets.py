@@ -545,7 +545,7 @@ names |= {'entity.darktorch.ferryman': 'The Ferryman', 'message.darktorch.ferrym
 
 # ---- Chesed ----
 
-for b in ('mercystone', 'polished_mercystone', 'mercystone_bricks', 'mossy_mercystone_bricks', 'palace_marble', 'polished_palace_marble', 'chiseled_palace_marble'):
+for b in ('mercystone', 'polished_mercystone', 'mercystone_bricks', 'mossy_mercystone_bricks', 'palace_marble', 'polished_palace_marble', 'chiseled_palace_marble', 'palace_lamp'):
     cube(b, tool=pickaxe)
 shaped('polished_mercystone', NS + 'polished_mercystone', 4, ['##', '##'], {'#': NS + 'mercystone'})
 shaped('mercystone_bricks', NS + 'mercystone_bricks', 4, ['##', '##'], {'#': NS + 'polished_mercystone'})
@@ -1593,6 +1593,9 @@ chest('netzach_unkindness', pool(1, loot('minecraft:feather', 1, 6, 14)), pool((
 LIGHTS = [loot('minecraft:torch', 6, 4, 12), loot('minecraft:lantern', 4, 1, 3), loot('minecraft:candle', 3, 1, 4)]
 RICH = [loot('minecraft:gold_ingot', 6, 3, 9), loot('minecraft:gold_nugget', 4, 6, 20), loot('minecraft:golden_carrot', 3, 2, 6), loot('minecraft:diamond', 2, 1, 3), loot('minecraft:emerald', 2, 1, 4)]
 cube('mire_mud')
+state('hydra_flesh', {'variants': {'': {'model': model('hydra_flesh', {'textures': {'particle': TEX + 'dry_moss'}})}}})
+item('hydra_flesh', f'{NS}block/abyss/dry_moss')
+names['block.darktorch.hydra_flesh'] = 'Hydra Flesh'
 state('mire_mud', {'variants': {'': [{'model': f'{NS}block/abyss/mire_mud', 'y': y} for y in (0, 90, 180, 270)]}})
 column('thornwood', 'thornwood', 'thornwood_top')
 for mouth in (False, True):

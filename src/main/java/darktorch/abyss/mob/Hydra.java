@@ -375,22 +375,14 @@ public class Hydra extends Entity {
             level.playSound(null, blockPosition(), Voices.HYDRA_DIES.get(), SoundSource.HOSTILE, 2.5f, 0.6f);
             heads().forEach(h -> h.act(h.act() == HydraHead.Act.STUMP ? HydraHead.Act.BURNED : h.act()));
         }
-        // The trunk opens, from the top, on the side the way in is.
+        // It comes apart from the top.
         if (since > 24 && since % 10 == 0) {
-            int y = 8 - (since - 30) / 10;
-            BlockPos o = blockPosition();
-            if (y >= 0) for (int k = 0; k <= 4; k++) for (int side = -1; side <= 1; side++) {
-                if (side != 0 && (k > 2 || y > 5 || y == 0)) continue;
-                Vec3 off = way.scale(k).add(new Vec3(-way.z, 0, way.x).scale(side));
-                BlockPos p = o.offset((int) Math.round(off.x), y, (int) Math.round(off.z));
-                BlockState s = level.getBlockState(p);
-                if (!s.is(AbyssBlocks.THORNWOOD.get())) continue;
-                level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, s), p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5, 14, 0.3, 0.3, 0.3, 0.08);
-                level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-            }
+            if (since % 30 == 0) Mire.gone(level, position(), 3 - since / 30);
+            level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, AbyssBlocks.HYDRA_FLESH.get().defaultBlockState()), getX(), getY() + 2 - since * 0.015, getZ(), 40, 1.8, 0.4, 1.8, 0.08);
             level.playSound(null, blockPosition(), Voices.HYDRA_SPLITS.get(), SoundSource.HOSTILE, 2, 0.6f + since * 0.003f);
         }
         if (since < SPLITS) return;
+        Mire.gone(level, position(), 0);
         Vec3 mouth = position().add(way.scale(1.6)).add(0, 1, 0);
         for (ItemStack s : Netzach.roll(level, "netzach_hydra", mouth)) {
             ItemEntity e = new ItemEntity(level, mouth.x, mouth.y, mouth.z, s, way.x * 0.12 + (random.nextDouble() - 0.5) * 0.08, 0.2, way.z * 0.12 + (random.nextDouble() - 0.5) * 0.08);
@@ -403,8 +395,6 @@ public class Hydra extends Entity {
             if (c.green()) level.setBlock(c.blockPosition().below(), AbyssBlocks.HYDRAS_HEAD.get().defaultBlockState(), Block.UPDATE_ALL);
             c.discard();
         }
-        // And the burned ends of the rest stay where they are.
-        for (HydraHead h : heads()) if (!h.green() && level.getBlockState(h.blockPosition()).canBeReplaced()) level.setBlock(h.blockPosition(), AbyssBlocks.DEAD_HEARTWOOD_LOG.get().defaultBlockState(), Block.UPDATE_ALL);
         if (island != 0) Mire.beaten(level, island);
         mood = Mood.DEAD;
         discard();

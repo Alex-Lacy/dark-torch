@@ -8,12 +8,10 @@ import darktorch.abyss.mob.NetzachMobs;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
@@ -35,11 +33,11 @@ import org.jspecify.annotations.Nullable;
 public final class Mire {
     private Mire() {}
 
-    /** How far the mud reaches, how far the banks do, and how far from the trunk a head roots. */
+    /** How far the mud reaches, how far the banks do, and how far from the middle a head roots. */
     public static final double WIDE = 13, SOCKET = 3.2;
     static final int OUT = 20;
     public static final int SOCKETS = 9;
-    /** How long the trunk stays split. */
+    /** How long it takes to grow back. */
     static final long AWAY = 3L * 24 * 60 * 60 * 1000;
 
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
@@ -53,7 +51,7 @@ public final class Mire {
         return (int) (AbyssMap.unit(i.hash(), 61) * 4);
     }
 
-    /** Which way the way in lies, from the trunk. */
+    /** Which way the way in lies, from the middle. */
     public static Vec3 way(Island i) {
         return switch (turn(i)) { case 0 -> new Vec3(1, 0, 0); case 1 -> new Vec3(0, 0, 1); case 2 -> new Vec3(-1, 0, 0); default -> new Vec3(0, 0, -1); };
     }
@@ -82,15 +80,10 @@ public final class Mire {
         boolean in = x > 0 && (z == 0 || z == -1);
         if (d < WIDE) {
             if (y < -1) return null;
-            BlockState bark = AbyssBlocks.THORNWOOD.get().defaultBlockState();
-            double near = 9;
-            for (int k = 0; k < SOCKETS; k++) near = Math.min(near, Math.abs(Math.IEEEremainder(a - Math.PI * 2 * (k + 0.5) / SOCKETS, Math.PI * 2)) * d);
             if (y == -1) return AbyssBlocks.WITHERED_SOIL.get().defaultBlockState();
-            if (y == 0) return d < 6.2 && near < 0.7 ? bark.setValue(RotatedPillarBlock.AXIS, Math.abs(Math.cos(a)) > 0.7 ? Direction.Axis.X : Direction.Axis.Z) : AbyssBlocks.MIRE_MUD.get().defaultBlockState();
-            // The body: a low swollen bole that every neck grows out of the shoulder of. Nothing on it is tall enough to hide behind.
-            double twist = 0.3 * Math.sin(a * 5 + y * 0.9), girth = y == 1 ? 4.1 : y == 2 ? 2.4 : y == 3 ? 1.9 : y == 4 ? 1.2 : 0;
-            if (d < girth + twist) return bark;
-            if (y == 1 && near < 0.55 && d < 5.2) return bark.setValue(RotatedPillarBlock.AXIS, Math.abs(Math.cos(a)) > 0.7 ? Direction.Axis.X : Direction.Axis.Z);
+            if (y == 0) return AbyssBlocks.MIRE_MUD.get().defaultBlockState();
+            // The body, which is drawn by what lives in it: low and wide, with every neck on its shoulder, and nothing tall enough to hide behind.
+            if (d < (y == 1 ? 4.1 : y == 2 ? 2.4 : y == 3 ? 1.9 : 0)) return AbyssBlocks.HYDRA_FLESH.get().defaultBlockState();
             // Where the far bank has slumped there's a way up out of it.
             int up = x < 0 && Math.abs(z) <= 2 ? (int) Math.ceil(d - 9.2) : 0;
             if (y <= up) return y == up ? AbyssBlocks.DRY_MOSS.get().defaultBlockState() : AbyssBlocks.WITHERED_SOIL.get().defaultBlockState();
@@ -171,7 +164,7 @@ public final class Mire {
         }
     }
 
-    /** The basin as it was: the trunk closed up, and whatever was put down in the mud taken out of it. */
+    /** The basin as it was: its body whole, and whatever was put down in the mud taken out of it. */
     private static void mend(ServerLevel level, Island i) {
         int turn = turn(i), r = (int) WIDE;
         BlockPos o = BlockPos.containing(middle(i)).below();
@@ -190,6 +183,12 @@ public final class Mire {
         bus.addListener(Mire::places);
         bus.addListener(Mire::explodes);
         Hydra.register(bus);
+    }
+
+    /** Takes away what there was to walk into of a body, down to a height over the mud. */
+    public static void gone(ServerLevel level, Vec3 middle, int above) {
+        BlockPos o = BlockPos.containing(middle);
+        for (BlockPos p : BlockPos.betweenClosed(o.offset(-5, above, -5), o.offset(5, 4, 5))) if (level.getBlockState(p).is(AbyssBlocks.HYDRA_FLESH.get())) level.setBlock(p, AIR, Block.UPDATE_ALL);
     }
 
     private static @Nullable Hydra over(net.minecraft.world.level.LevelAccessor in, BlockPos pos) {

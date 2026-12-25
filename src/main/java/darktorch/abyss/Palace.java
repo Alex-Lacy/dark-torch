@@ -48,7 +48,7 @@ final class Palace {
     private final Rotation turn;
     private final Tower[] towers;
     private final boolean leftRuns;
-    private final BlockState air = Blocks.AIR.defaultBlockState(), marble = block("palace_marble"), polished = block("polished_palace_marble"), carved = block("chiseled_palace_marble"), pillar = block("palace_marble_pillar"),
+    private final BlockState air = Blocks.AIR.defaultBlockState(), marble = block("palace_marble"), polished = block("polished_palace_marble"), carved = block("chiseled_palace_marble"), lamp = block("palace_lamp"), pillar = block("palace_marble_pillar"),
             slab = block("palace_marble_slab"), base = block("polished_mercystone"), brick = block("mercystone_bricks"), mossy = block("mossy_mercystone_bricks"), moss = block("dew_moss"), log = block("mercywood_log"), plank = block("mercywood_planks"),
             blue = Blocks.WOOL.blue().defaultBlockState(), pale = Blocks.WOOL.lightBlue().defaultBlockState(), white = Blocks.WOOL.white().defaultBlockState(), gold = Blocks.WOOL.yellow().defaultBlockState();
 
@@ -129,7 +129,7 @@ final class Palace {
         int hx = x - HALL.getX(), hy = y - HALL.getY(), hz = z - HALL.getZ();
         if (hx >= 0 && hx < ThroneHall.WIDE && hy >= 0 && hy < ThroneHall.HIGH && hz >= 0 && hz < ThroneHall.LONG) return ThroneHall.template(hx, hy, hz);
         BlockState s = crown(x, y, z);
-        if (s != null) return s;
+        if (s != null || (s = front(x, y, z)) != null || (s = flank(x, y, z)) != null) return s;
         for (Tower t : towers) if ((s = tower(t, x, y, z)) != null) return s;
         if ((s = banner(x, y, z)) != null) return s;
         if ((s = curtain(x, y, z)) != null) return s;
@@ -151,6 +151,9 @@ final class Palace {
 
     private BlockState paving(int x, int z) {
         int a = Math.abs(x);
+        // At the foot of the stair, a round of dark stone with a star of eight points in it.
+        double d = AbyssMap.hypot(x, z + 24);
+        if (d < 6.3) return d > 5.3 ? base : a == 0 || z == -24 || a == Math.abs(z + 24) ? d < 1 ? carved : base : d > 4.3 ? carved : polished;
         if (a <= 4 && z < -18) return a == 4 ? carved : a == 0 && Math.floorMod(z, 4) == 0 ? carved : polished;
         double worn = noise(h + 12, x / 8.0, z / 8.0);
         if (worn > 0.66) return moss;
@@ -208,12 +211,15 @@ final class Palace {
     private BlockState curtain(int x, int y, int z) {
         int ax = Math.abs(x), az = Math.abs(z);
         boolean across = Math.abs(az - END) <= 1 && ax <= SIDE, along = Math.abs(ax - SIDE) <= 1 && az <= END;
-        if (!across && !along) return null;
+        if (!across && !along) return ledge(x, y, z);
         if (z < 0 && across && ax <= 5) {
             // Over the gate, a storey more, and a tall round-headed arch through it all.
             if (y == 0) return ax <= 3 ? polished : carved;
-            if (ax <= 3 && y <= (ax == 3 ? 7 : ax == 2 ? 8 : 9)) return air;
+            // The portcullis is up for good, with its teeth still showing.
+            if (ax <= 3 && y <= (ax == 3 ? 7 : ax == 2 ? 8 : 9)) return z == -END && y >= 7 - (ax & 1) ? Blocks.IRON_BARS.defaultBlockState().setValue(net.minecraft.world.level.block.CrossCollisionBlock.EAST, true).setValue(net.minecraft.world.level.block.CrossCollisionBlock.WEST, true) : air;
             if (ax <= 4 && y <= 10 && z == -END - 1) return carved;
+            if (z == -END - 1 && (y == 11 || y == 18)) return carved;
+            if (z == -END - 1 && y > 11 && y < 18 && ax <= 4) return emblem(ax, y - 13);
             if (y == 21) return z == -END ? air : (x & 1) == 0 ? carved : null;
             return y < 20 ? wall(x, y, z, 0) : y == 20 ? polished : null;
         }
@@ -227,6 +233,24 @@ final class Palace {
         // Shallow arches down the outside.
         if (outer && Math.floorMod(t, 6) == 0 && y > 3) return pillar;
         return wall(x, y, z, 0);
+    }
+
+    /** A crown in white stone on dark, with a light in its band. */
+    private BlockState emblem(int a, int up) {
+        if (a > 3 || up < 0) return base;
+        boolean crown = up <= 1 || up == 2 && a != 2 || (up == 3) && (a == 0 || a == 3) || up == 4 && a == 0;
+        return !crown ? base : up == 1 && a == 0 ? lamp : polished;
+    }
+
+    /** The wall walk stands out over the wall on a row of brackets. */
+    private BlockState ledge(int x, int y, int z) {
+        int ax = Math.abs(x), az = Math.abs(z);
+        boolean gate = az == END + 2 && z < 0 && ax <= 5;
+        if (gate) return y == 20 ? polished : y == 19 && (x & 1) == 0 ? carved : null;
+        if (y != 10 && y != 11 || !(az == END + 2 && ax <= SIDE) && !(ax == SIDE + 2 && az <= END)) return null;
+        int t = az == END + 2 ? x : z;
+        if (noise(h + 14 + (az == END + 2 ? z < 0 ? 0 : 1 : x < 0 ? 2 : 3), t / 9.0, 0.5) > 0.74) return null;
+        return y == 11 ? polished : (t & 1) == 0 ? base : null;
     }
 
     // ---- Banners ----
@@ -266,9 +290,12 @@ final class Palace {
         // The stair, as wide as the gate towers, with a block at each side of it.
         if (z >= -18 && z <= -15 && y <= 4) {
             int step = z + 19;
-            if (a <= 8) return y < step ? marble : y == step ? block("palace_marble_stairs").setValue(StairBlock.FACING, Direction.SOUTH) : null;
+            // A dark strip goes up it at each side of the way in.
+            if (a <= 8) return y < step ? marble : y == step ? block(a == 4 ? "mercystone_brick_stairs" : "palace_marble_stairs").setValue(StairBlock.FACING, Direction.SOUTH) : null;
             if (a <= 10) return y == 4 ? carved : polished;
         }
+        // A lamp on each of those blocks.
+        if (a >= 9 && a <= 10 && z >= -17 && z <= -16 && y <= 7) return y == 5 ? base : y == 6 ? lamp : slab;
         // A low wall round the edge, broken here and there.
         if (y == 5 && a <= 22 && z >= -14 && z <= HALL_BACK + 6 && (a == 22 || z == HALL_BACK + 6 || z == -14 && a > 10) && roll(x, y, z, 8) > 0.2) return slab;
         return null;
@@ -286,10 +313,48 @@ final class Palace {
         int point = corner ? 15 : end && a == 0 ? 16 : 12;
         int high = Math.max(2, point - off * (off > 2 ? 3 : 2) - (off > 0 ? 1 : 0));
         if (corner || off == 0) {
-            if (up >= 3 && up <= 5) return King.WINDOW.get().defaultBlockState().setValue(darktorch.king.HallWindowBlock.LIT, true);
+            if (up >= 3 && up <= 5) return lamp;
         }
         if (up > high) return null;
         return up == 0 ? carved : up == high ? carved : up == 1 ? polished : marble;
+    }
+
+    /** How far out the great arch over the hall's gate reaches, by height over the hall's floor. */
+    private static int arch(int up) {
+        return up <= 8 ? 6 : up > 14 ? -1 : new int[] {6, 5, 5, 4, 3, 1}[up - 9];
+    }
+
+    /** The front of the hall: a pointed arch in two orders round the gate and the round window, and a tall window at each side in a frame of its own. */
+    private BlockState front(int x, int y, int z) {
+        int a = Math.abs(x), up = y - HALL.getY(), out = HALL.getZ() - z;
+        if (out < 1 || out > 2 || a > 11 || up < 1 || up >= ThroneHall.HIGH) return null;
+        int w = arch(up);
+        if (out == 2) {
+            if (a > w || a <= arch(up + 1) && a < w) return up == 15 && (a & 1) == 0 ? polished : null;
+            return up == 1 ? base : up <= 7 ? pillar : up == 8 || a <= 1 ? carved : polished;
+        }
+        if (up == 15) return carved;
+        // The inner order is dark, so that the arch has a shadow in it at any light.
+        if (a < w && (a == w - 1 || a > arch(up + 1) - 1)) return up == 1 || up == 8 ? polished : base;
+        if (a == w || a < w && up > 13) return marble;
+        if (a < w) return null;
+        if (up <= 2) return base;
+        if (up == 14) return (x & 1) == 0 ? polished : null;
+        if (a == 7 || a == 11) return up == 3 || up == 13 ? carved : pillar;
+        return up == 3 || up == 12 || up == 11 && a != 9 ? polished : null;
+    }
+
+    /** Down the outside of the hall: a buttress at every pillar, a ledge under each window, and a line of stone along the top. */
+    private BlockState flank(int x, int y, int z) {
+        int a = Math.abs(x), up = y - HALL.getY(), hz = z - HALL.getZ();
+        if (a < 13 || a > 15 || up < 1 || up >= ThroneHall.HIGH || hz < 4 || hz > ThroneHall.LONG - 5) return null;
+        boolean buttress = hz % 8 == 0;
+        if (a == 13 && up == 15) return carved;
+        if (a == 13 && up == 14) return (hz & 1) == 0 ? polished : null;
+        if (buttress && up <= new int[] {13, 8, 4}[a - 13]) return up == new int[] {13, 8, 4}[a - 13] ? block("palace_marble_stairs").setValue(StairBlock.FACING, x < 0 ? Direction.EAST : Direction.WEST) : up <= 2 ? base : up == 8 ? polished : marble;
+        if (a != 13) return null;
+        int in = Math.abs(hz % 8 - 4);
+        return up <= 2 ? base : hz < 32 && in <= 1 && (up == 3 || up == 10) ? polished : null;
     }
 
     // ---- The rooms down each side ----
@@ -361,9 +426,27 @@ final class Palace {
             boolean one = stands(x, n), next = stands(x, n + 1) && z + 6 - k <= -21;
             if (k == 0) return y <= (one ? 9 : 1 + (int) (roll(x, n, 0, 12) * 6)) ? y == 1 || one && y == 9 ? carved : pillar : one && y == 10 ? polished : null;
             if (one && next && y == 10) return polished;
+            // Low lamps between them. Some have gone out.
+            if (k == 3 && y <= 3) return y == 1 ? base : y == 3 ? slab : roll(x, n, 0, 17) < 0.65 ? lamp : carved;
             return null;
         }
+        // Beds along the way, a kerb round each, and what still grows there.
+        int bed = z < -45 ? -50 : -26;
+        if (a >= 9 && a <= 13 && Math.abs(z - bed) <= 4) {
+            boolean kerb = a == 9 || a == 13 || Math.abs(z - bed) == 4;
+            if (y == 1) return kerb ? polished : moss;
+            if (y == 2 && kerb) return (a == 9 || a == 13) && Math.abs(z - bed) == 4 ? carved : null;
+            return growing(a - 11, y - 1, z - bed, x < 0 ? bed : -bed);
+        }
         return fountain(a - 18, y, z + 38, x < 0 == leftRuns);
+    }
+
+    /** A small clipped tree in the middle of a bed, or its stump, and moss round it. */
+    private BlockState growing(int dx, int up, int dz, int which) {
+        boolean lives = roll(which, 0, 0, 18) < 0.7;
+        if (dx == 0 && dz == 0 && up <= 1) return log;
+        if (lives && up >= 2 && up <= 6 && AbyssMap.hypot(dx, dz) < new double[] {2.3, 1.9, 1.5, 1.1, 0.5}[up - 2]) return moss;
+        return up == 1 && roll(which * 9 + dx, 1, dz, 19) < 0.4 ? block("dew_moss_carpet") : null;
     }
 
     private boolean stands(int x, int n) {

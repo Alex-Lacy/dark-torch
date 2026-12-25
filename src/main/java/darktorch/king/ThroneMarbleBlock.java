@@ -1,6 +1,11 @@
 package darktorch.king;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -27,5 +32,16 @@ public final class ThroneMarbleBlock extends Block {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(PIECE);
+    }
+
+    /** The storm carved in it isn't only carved. */
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
+        Piece piece = state.getValue(PIECE);
+        if (piece != Piece.STORM && piece != Piece.BOLT || random.nextInt(4) != 0) return;
+        Direction d = Direction.Plane.HORIZONTAL.getRandomDirection(random);
+        if (!level.getBlockState(pos.relative(d)).isAir()) return;
+        double along = random.nextDouble() - 0.5;
+        level.addParticle(ParticleTypes.ELECTRIC_SPARK, pos.getX() + 0.5 + (d.getStepX() == 0 ? along : d.getStepX() * 0.55), pos.getY() + random.nextDouble(), pos.getZ() + 0.5 + (d.getStepZ() == 0 ? along : d.getStepZ() * 0.55), 0, 0.02, 0);
     }
 }

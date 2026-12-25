@@ -72,25 +72,50 @@ public final class ThroneHall {
 
     /** What stands at a place in the hall's frame, unturned. Null means it is left as it is (nothing, inside these bounds). */
     public static BlockState template(int x, int y, int z) {
-        BlockState marble = block("palace_marble"), polished = block("polished_palace_marble"), air = Blocks.AIR.defaultBlockState();
+        BlockState marble = block("palace_marble"), polished = block("polished_palace_marble"), carved = block("chiseled_palace_marble"), dark = block("polished_mercystone"), air = Blocks.AIR.defaultBlockState();
         boolean wallX = x == 0 || x == WIDE - 1, wallZ = z == 0 || z == LONG - 1;
-        if (y == 0) return channel(x, z) ? block("palace_marble_slab").setValue(SlabBlock.TYPE, SlabType.BOTTOM) : wallX || wallZ ? marble : polished;
+        int out = Math.abs(x - 12), row = 99;
+        for (int pz : PILLAR_Z) if (Math.abs(z - pz) < Math.abs(row)) row = z - pz;
+        if (y == 0) {
+            if (channel(x, z)) return block("palace_marble_slab").setValue(SlabBlock.TYPE, SlabType.BOTTOM);
+            if (wallX || wallZ) return marble;
+            // Dark lines from pillar to pillar, and rain carved along both sides of the channel.
+            if (row == 0 || out == 6 && z <= 34) return dark;
+            return out == 1 && z >= 3 && z <= 33 && z % 4 == 2 ? carved : polished;
+        }
         if (y == HIGH - 1) {
             // The roof is a crown, open in the middle so that the storm can come in.
-            if (x >= 7 && x <= 17 && z >= 6 && z <= 34) return air;
-            boolean point = (wallX || wallZ) && (x + z) % 3 == 0;
-            return point ? block("chiseled_palace_marble") : marble;
+            if (out <= 5 && z >= 6 && z <= 34) return air;
+            if (wallX || wallZ) return (x + z) % 3 == 0 ? carved : marble;
+            return out <= 6 && z >= 5 && z <= 35 ? carved : dark;
         }
-        if (wallZ && z == 0) return x >= 10 && x <= 14 && y <= 6 ? air : y == 7 && x >= 9 && x <= 15 ? block("chiseled_palace_marble") : marble;
+        if (z == 0) {
+            if (out <= 2 && y <= 6) return air;
+            if (y == 7 && out <= 3) return carved;
+            if (Math.hypot(out, y - 11) < 2.5) return rose(x - 12, y - 11);
+            int in = out - 9;
+            if (Math.abs(in) <= 1 && y >= 4 && y <= (in == 0 ? 10 : 8)) return pane(in, y - 4, 7);
+            return y <= 2 ? dark : marble;
+        }
         if (wallX || wallZ) {
             if (y == 3 && wallX && z >= 36 && z <= 41) return King.WINDOW.get().defaultBlockState();
+            // A long cloth down the wall at each side of the throne.
+            if (z == LONG - 1 && Math.abs(out - 8) <= 1 && y >= 4 && y <= 13 && !(y == 4 && out == 8)) return cloth(out - 8, 13 - y);
             // Half pillars down the walls beside the standing ones, and a frieze of rain over them.
-            if (y == 11) return (x + z) % 2 == 0 ? block("chiseled_palace_marble") : polished;
-            if (y == 10 || y == 12 || y == 1) return polished;
-            for (int pz : PILLAR_Z) if (wallX && z == pz && y < 10) return block("palace_marble_pillar");
-            return marble;
+            if (y == 11) return (x + z) % 2 == 0 ? carved : polished;
+            if (y == 10 || y == 12) return polished;
+            if (wallX && row == 0 && y > 2) return block("palace_marble_pillar");
+            // A tall window in every bay, in a frame of dressed stone.
+            int in = z < 8 ? z - 4 : z < 32 ? (z - 8) % 8 - 4 : 9;
+            if (wallX && Math.abs(in) <= 1 && y >= 4 && y <= (in == 0 ? 9 : 8)) return pane(in, y - 4, 6);
+            if (wallX && Math.abs(in) <= 2 && y >= 4) return polished;
+            return y <= 2 ? dark : y == 3 ? polished : marble;
         }
-        for (int px : PILLAR_X) for (int pz : PILLAR_Z) if (x == px && z == pz) return block("palace_marble_pillar");
+        // The pillars: a dark foot, a carved head, and beams from one to the next and out to the walls.
+        if (out == 6 && row == 0 && z <= 32) return y == 1 ? dark : y == 12 ? block("palace_lamp") : y == 13 ? carved : y == 14 ? polished : block("palace_marble_pillar");
+        if (y == 14 && (out == 6 || out > 6 && row == 0)) return polished;
+        if (y == 13 && out == 6 && (row == 1 || row == -1)) return bracket(row < 0 ? Direction.SOUTH : Direction.NORTH);
+        if (y == 13 && row == 0 && (out == 7 || out == 11)) return bracket(x < 12 == (out == 7) ? Direction.EAST : Direction.WEST);
         // The dais: one step up at 36 and 37, a second from 38, the throne on top.
         if (z >= 35 && x >= 4 && x <= 20) {
             if (y == 1 && z == 35) return block("palace_marble_stairs").setValue(StairBlock.FACING, Direction.SOUTH);
@@ -103,6 +128,30 @@ public final class ThroneHall {
         if (x == COFFER.getX() && y == COFFER.getY() && z == COFFER.getZ()) return King.COFFER.get().defaultBlockState().setValue(TitheCofferBlock.FACING, Direction.NORTH);
         if (x == RACK.getX() && y == RACK.getY() && z == RACK.getZ()) return King.RACK.get().defaultBlockState().setValue(RodRackBlock.FACING, Direction.EAST);
         return air;
+    }
+
+    private static BlockState bracket(Direction to) {
+        return block("palace_marble_stairs").setValue(StairBlock.FACING, to).setValue(StairBlock.HALF, net.minecraft.world.level.block.state.properties.Half.TOP);
+    }
+
+    /** Blue glass with a bolt down it, in a window three wide: how far across from the middle, how far up, and how high the middle is. */
+    private static BlockState pane(int in, int up, int high) {
+        // The bolt comes down on the slant, and back again.
+        int bolt = new int[] {0, 1, 0, -1, 0, 1, 0}[Math.floorMod(up, 7)];
+        return (up == high - 1 ? Blocks.STAINED_GLASS.lightBlue() : in == bolt ? Blocks.STAINED_GLASS.white() : Blocks.STAINED_GLASS.blue()).defaultBlockState();
+    }
+
+    /** The round window over the gate: his crown in lamps, which is all of it that shows in the dark, and blue glass round it. */
+    private static BlockState rose(int x, int y) {
+        int a = Math.abs(x);
+        if (y == -1 && a <= 1 || y == 1 && a == 2 || y == 2 && a == 0) return block("palace_lamp");
+        return (y == 0 ? Blocks.STAINED_GLASS.white() : y == 1 && a == 0 ? Blocks.STAINED_GLASS.lightBlue() : Blocks.STAINED_GLASS.blue()).defaultBlockState();
+    }
+
+    /** The King's cloth, three wide and ten long: his crown in gold under its top, a bolt down it, and a band of light blue at the foot. */
+    private static BlockState cloth(int in, int down) {
+        boolean gold = down == 1 && in != 0 || down == 2, bolt = down >= 4 && down <= 7 && in == new int[] {1, 0, 0, -1}[down - 4] || down == 5 && in == 1 || down == 6 && in == -1;
+        return (gold ? Blocks.WOOL.yellow() : bolt ? Blocks.WOOL.white() : down == 8 ? Blocks.WOOL.lightBlue() : Blocks.WOOL.blue()).defaultBlockState();
     }
 
     /**

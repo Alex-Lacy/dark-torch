@@ -724,6 +724,15 @@ def chesed():
     for y, w in ((4, 0), (5, 0), (6, 1), (7, 1), (8, 2), (9, 2), (10, 1)):
         for x in range(7 - w, 9 + w): put(cut, x, y, (86, 118, 178, 255) if x < 8 else (120, 154, 208, 255))
     save('chiseled_palace_marble', cut)
+    # the same drop lit from inside, behind glass, in a gold rim
+    lamp = polished(MARBLE, 311)
+    for y in range(2, 14):
+        for x in range(2, 14):
+            d = math.hypot(x - 7.5, y - 7.5)
+            if d < 6.3: put(lamp, x, y, (140, 98, 40, 255) if d >= 5.4 and x + y > 15 else (232, 186, 96, 255) if d >= 5.4 else (58, 104, 190, 255) if d >= 4.4 else (112, 178, 238, 255) if d >= 3.2 else (196, 232, 255, 255))
+    for y, w in ((4, 0), (5, 0), (6, 1), (7, 1), (8, 2), (9, 2), (10, 1)):
+        for x in range(7 - w, 9 + w): put(lamp, x, y, (255, 255, 255, 255) if x < 8 or y < 7 else (255, 246, 214, 255))
+    save('palace_lamp', lamp)
     col = runs(MARBLE[2:5], 312, (20, 50, 30), (4, 5, 6, 8), upright=True)
     for y in range(S):
         for x in (2, 6, 9, 13): put(col, x, y, MARBLE[0])

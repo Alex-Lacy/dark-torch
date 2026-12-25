@@ -228,7 +228,7 @@ public final class AbyssMap {
     // ---- Palaces (Chesed) ----
 
     /** One palace at most to a cell, on an island of its own with nothing over it or close by. */
-    private static final int PALACE_CELL = 1300, PALACE_STRAY = 320, PALACE_ROW = 400, PALACE_OVER = 80, PALACE_UNDER = 38;
+    private static final int PALACE_CELL = 1480, PALACE_STRAY = 320, PALACE_ROW = 400, PALACE_OVER = 80, PALACE_UNDER = 38;
     static final double PALACE = 162;
     private final ConcurrentHashMap<Long, java.util.Optional<Island>> palaces = new ConcurrentHashMap<>();
 
