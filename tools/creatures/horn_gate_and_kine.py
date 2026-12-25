@@ -1,4 +1,4 @@
-"""Yesod's two bosses: the Lean Kine out of the tide, with the fat cow they want, and the Keeper of the Horn Gate. All at half size."""
+"""The Lean Kine out of the tide, with the fat cow they want. And the door of a granary bin. All at half size."""
 from sculpt import *
 
 HIDE = hexes('1f1b1c 2f2a2a 443c3a 5b504b 74675e 8d7f73 a89a8b')
@@ -142,68 +142,7 @@ f.move('MOVE', 1.2, [(0, wad(24, 0)), (0.3, wad(0, 5)), (0.6, wad(-24, 0)), (0.9
 f.move('EATEN', 1.0, [(0.3, {'neck': (-30, 0, 0), 'jaw': (24, 0, 0), 'body': {'p': (0, 1, 0)}}), (0.7, {'body': {'s': (0.8, 0.8, 0.8), 'p': (0, 1, 0)}, 'neck': (-10, 0, 0)}), (1.0, {'body': {'s': (0.05, 0.05, 0.05), 'p': (0, 4, 0)}})], ends=True)
 f.settle()
 
-# ---- The Keeper ----
-AMBER = hexes('2a170c 44260f 673b17 8f5923 b57d38 d5a45a edca8a fae7bd')
-KNEE = hexes('1f130c 35200f 52341a 74502b')
-LIGHT = hexes('ffcf86 ffe6b4 fff8e4')
-
-
-def thin(p):
-    """Horn you can nearly see through: grain running along it, dark at the edges and lit from inside."""
-    n = p.noise(p.X * 0.7, p.Y * 0.35, p.Z * 0.7, 3)
-    t = 3.7 + p.light * 0.7 + 1.3 * n - (1.3 if p.edge else 0) + 0.5 * p.noise(p.X * 2, p.Y * 0.2, p.Z * 2, 1.5)
-    return pick(AMBER, t + p.r.uniform(-0.2, 0.2))
-
-
-ringed = horn(AMBER, ring=4, base=4)
-lamp = lit(lambda p: pick(LIGHT, 1 + p.noise(p.X, p.Y, p.Z, 2) - (0.8 if p.edge else 0)))
-g = Sculpt('KeeperOfTheHornGate', 'yesod/horn_gate_keeper', seed=43, note='A lean beast of horn, whose own horns go up and meet: head on, it is a gate.')
-g.part('body', None, (0, -1, 0), (-5, -7, -14, 10, 13, 13, thin), (-3.5, -4, -2, 7, 8, 10, thin), (-4.5, -6, 7, 9, 10, 8, thin), (-1, -8.5, -13, 2, 2, 27, ringed), *[(k, -5.5, -12.5 + i * 3, 1, 11 - i, 1, ringed) for i in range(4) for k in (4.6, -5.6)], (-2, 5, -13, 4, 2, 8, ringed))
-g.part('tail', 'body', (0, -4, 14), (-0.5, 0, -0.5, 1, 14, 1, ringed), rot=(20, 0, 0))
-g.part('neck', 'body', (0, -4, -12), (-2.5, -13, -3, 5, 15, 6, thin), (-3.5, -4, -3.5, 7, 7, 7, thin), rot=(24, 0, 0))
-g.part('throat', 'neck', (0, 0, -3), (-1.5, -11, -0.4, 3, 11, 1, lamp))
-g.part('head', 'neck', (0, -12, 0), (-3, -4, -4, 6, 6, 8, thin), (-2, -2, -10, 4, 4, 7, thin), (-1.5, -2.6, -9, 3, 1, 6, ringed), rot=(-6, 0, 0))
-g.both('ear', 'head', (3, -2, 2), (0, -0.5, -1, 4, 1, 2, thin), rot=(0, -20, -16))
-for side_ in ('right', 'left'): g.paint('head', 0, side_, 2 if side_ == 'right' else 4, 2, ['ww', 'ww'], {'w': LIGHT[2]}, 'w')
-# Each leaf goes straight up, stands off the other, and leans to it in a point.
-across_ = lambda t: 11 * math.sin(min(1, t * 2.4) * math.pi / 2) - 13.2 * max(0, (t - 0.3) / 0.7) ** 2.4
-for side_, k in (('left', 1), ('right', -1)):
-    g.part(f'leaf_{side_}', 'head', (2.4 * k, -4, 0), rot=(-18, 0, 0))
-    N = 11
-    for i in range(N):
-        a, b = i / N, (i + 1) / N
-        dx, dy = across_(b) - across_(a), 38 / N
-        w = 4 - round(2.6 * a)
-        g.part(f'horn_{i}_{side_}', f'leaf_{side_}', (k * across_(a), -38 * a, 0), (-w / 2, -math.hypot(dx, dy) - 0.5, -w / 2, w, math.hypot(dx, dy) + 1, w, ringed if i < 8 else horn(AMBER, base=6)), rot=(0, 0, math.degrees(math.atan2(dx, dy)) * k))
-g.both('front_leg', 'body', (3.4, 3, -10), (-1.5, -3, -2, 3, 13, 4, thin))
-g.both('front_shin', 'front_leg_{}', (0, 9.5, 0), (-1.5, -1, -1.5, 3, 2, 3, ringed), (-1, 1, -1, 2, 10, 2, thin), (-1.5, 10.5, -2, 3, 2, 4, skin(KNEE)))
-g.both('hind_leg', 'body', (3.2, 2, 11), (-1.5, -4, -2.5, 3, 13, 5, thin), rot=(-16, 0, 0))
-g.both('hind_shin', 'hind_leg_{}', (0, 9, 1), (-1.5, -1, -1.5, 3, 3, 3, ringed), (-1, 1, -1, 2, 11, 2, thin), (-1.5, 11.3, -2, 3, 2, 4, skin(KNEE)), rot=(16, 0, 0))
-
-
-def leaves(l, r=None, x=0): return {'leaf_left': (x, 0, l), 'leaf_right': (x, 0, -(l if r is None else r))}
-def four(fl, fr, hl, hr, shins=(0, 0, 0, 0)): return legs(fl, fr, hl, hr, shins)
-DIM, OPENED = {'throat': {'s': (0.5, 0.7, 0.6)}}, {'throat': {'s': (1.7, 1.15, 1.6)}}
-still_ = {**leaves(0), 'neck': (0, 0, 0), 'body': {'p': (0, 0, 0)}, 'tail': (0, 0, 0), 'head': (0, 0, 0), **DIM}
-g.move('IDLE', 4, [(0, still_), (1.0, {**leaves(1.5), 'neck': (-2, 4, 0)}), (2.0, {**leaves(-1), 'body': {'p': (0, -0.5, 0)}, 'neck': (1, 0, 0), 'tail': (6, 0, 8), 'head': (3, 0, 0)}), (3.0, {**leaves(1), 'neck': (-1, -5, 0), 'tail': (0, 0, -6)}), (4, still_)], loop=True)
-st = lambda i: {'body': {'p': (0, (0, 0.8, 0, 0.8)[i], 0), 'r': (0, 0, (1.2, 0, -1.2, 0)[i])}, 'neck': ((3, -2, 3, -2)[i], 0, (-1, 0, 1, 0)[i]), 'tail': (0, 0, (6, 0, -6, 0)[i])}
-g.move('MOVE', 1.3, [(0, {**DIM, **four(26, -26, -24, 24, (0, 8, 6, 0)), **st(0)}), (0.325, {**four(0, 0, 0, 0, (40, 0, 0, 34)), **st(1)}), (0.65, {**four(-26, 26, 24, -24, (8, 0, 0, 6)), **st(2)}), (0.975, {**four(0, 0, 0, 0, (0, 40, 34, 0)), **st(3)}), (1.3, {**DIM, **four(26, -26, -24, 24, (0, 8, 6, 0)), **st(0)})], loop=True)
-# Each of these is over at once, and then held, since the body only ever arrives.
-g.move('CROSS', 0.8, [(0, {**DIM, 'body': {'r': (7, 0, 0), 'p': (0, 2, 0)}, 'neck': (-12, 0, 0), **leaves(-4, x=-10), **four(-58, -44, 48, 60, (4, 10, 12, 0)), 'tail': (60, 0, 0)}), (0.12, {'body': {'r': (-6, 0, 0), 'p': (0, -2, 0)}, 'neck': (10, 0, 0), **leaves(-6, x=8), **four(-40, -30, -30, -18, (0, 0, 24, 20)), 'tail': (-6, 0, 0)}), (0.3, {**leaves(-3, x=0), 'neck': (2, 0, 0)}), (0.8, {**DIM, **four(-30, -14, -16, 8, (0, 0, 10, 0)), 'body': {'r': (-2, 0, 0), 'p': (0, -1, 0)}})], ends=True)
-g.move('CLOSE', 0.8, [(0, {**DIM, **leaves(52), 'neck': (-14, 0, 0), 'body': {'r': (-5, 0, 0), 'p': (0, 0, 2)}}), (0.1, {**leaves(-11), 'neck': (38, 0, 0), 'head': (6, 0, 0), 'body': {'r': (9, 0, 0), 'p': (0, -3, -4)}, **four(-24, -10, 14, 20, (6, 0, 0, 0))}), (0.18, leaves(-3)), (0.27, leaves(-9)), (0.8, {**DIM, **leaves(-7), 'neck': (34, 0, 0), 'head': (4, 0, 0), 'body': {'r': (8, 0, 0), 'p': (0, -3, -3)}, **four(-24, -10, 14, 20, (6, 0, 0, 0))})], ends=True)
-g.move('SWING', 0.9, [(0, {**DIM, **leaves(4, 60), 'neck': (14, -30, 0), 'body': (0, -10, 0)}), (0.15, {**leaves(0, 82), 'neck': (24, 40, 0), 'body': (4, 160, 0), **four(-16, 10, 14, -12)}), (0.3, {**leaves(0, 76), 'neck': (22, 10, 0), 'body': (4, 340, 0)}), (0.5, {**leaves(2, 50), 'neck': (10, 0, 0), 'body': (0, 360, 0), **four(0, 0, 0, 0)}), (0.9, {**DIM, **leaves(2, 40), 'neck': (6, 0, 0), 'body': (0, 360, 0)})], ends=True)
-LAND = {'body': {'r': (3, 0, 0), 'p': (0, -9, 0)}, **four(-44, -44, -38, -38, (74, 74, 66, 66)), 'neck': (18, 0, 0), **leaves(8)}
-g.move('ALIGHT', 0.8, [(0, {**DIM, 'body': {'r': (0, 0, 0), 'p': (0, 10, 0)}, **four(14, 14, 10, 10), 'neck': (30, 0, 0), **leaves(-4)}), (0.08, LAND), (0.3, {**LAND, 'body': {'r': (3, 0, 0), 'p': (0, -10.5, 0)}, 'neck': (24, 0, 0)}), (0.8, {**DIM, 'body': {'r': (1, 0, 0), 'p': (0, -6, 0)}, **four(-32, -32, -28, -28, (54, 54, 48, 48)), 'neck': (14, 0, 0), **leaves(6)})], ends=True)
-# The gate stands open: leaves wide, head thrown back, throat bare and lit.
-wide = lambda a: {**leaves(62 + a, x=0), 'neck': (-34 - a, a, 0), 'head': (-16, 0, 0), 'body': {'r': (-4, 0, 0), 'p': (0, -0.5, 0)}, **four(4, 4, 4, 4), **OPENED}
-g.move('OPEN', 2.5, [(0, {**DIM, 'body': {'r': (1, 0, 0), 'p': (0, -6, 0)}, **four(-32, -32, -28, -28, (54, 54, 48, 48)), 'neck': (14, 0, 0), **leaves(6)}), (0.35, {**wide(4), **four(4, 4, 4, 4)}), (0.9, wide(0)), (1.5, {**wide(3), 'throat': {'s': (1.85, 1.2, 1.8)}}), (2.1, wide(0)), (2.3, {**leaves(30), 'neck': (-10, 0, 0), 'head': (0, 0, 0), **DIM}), (2.5, still_)])
-g.move('TUSKS', 2.5, [(0, still_), (0.5, {'neck': (20, 0, 0), 'head': (10, 0, 0), **leaves(4)}), (1.2, {'neck': (-20, 0, 0), 'head': (-14, 0, 0), **leaves(16), 'body': {'r': (-6, 0, 0), 'p': (0, 1, 0)}, **OPENED}), (2.0, {'neck': (-22, 3, 0), 'head': (-16, 0, 0), **leaves(20), **OPENED}), (2.5, still_)])
-hold = lambda a: {'body': {'r': (12, 0, a), 'p': (0, -5, -3 + a * 0.4)}, 'neck': (36, 0, -a), 'head': (10, 0, 0), **leaves(2), **four(-52 - a, -30, 34, 46 + a, (40, 10, 6, 0)), 'tail': (30, 0, a * 5), **DIM}
-g.move('SHUT', 1.2, [(0, hold(0)), (0.3, hold(2)), (0.6, hold(-1)), (0.9, hold(3)), (1.2, hold(0))], loop=True)
-# It dies on its feet: a gate, and nobody to keep it.
-g.move('DEATH', 5.0, [(0, {**still_}), (0.6, {'neck': (-16, 0, 0), **leaves(30), **OPENED, 'body': {'r': (-3, 0, 0), 'p': (0, 0, 0)}}), (1.4, {'neck': (-26, 0, 0), 'head': (-8, 0, 0), **leaves(8), **OPENED}), (2.4, {'neck': (-24, 0, 0), 'head': (24, 0, 0), **leaves(0, x=0), 'throat': {'s': (1, 0.9, 1)}, **four(-3, -3, 3, 3)}), (3.6, {'throat': {'s': (0.4, 0.3, 0.4)}}), (5.0, {'neck': (-24, 0, 0), 'head': (26, 0, 0), **leaves(0), 'throat': {'s': (0.01, 0.01, 0.01)}, 'body': {'r': (0, 0, 0), 'p': (0, 0, 0)}, **four(-3, -3, 3, 3)})], ends=True)
-g.settle(stick=('CLOSE', 'SHUT', 'OPEN'))
-MADE = [kine, f, g]
+MADE = [kine, f]
 
 # ---- The door of a granary bin, two blocks high at half size, and the skin of dew that seals it. ----
 LIME, POST = hexes('8a8494 aca6b2 cbc6cf e2dfe4 f2f0f3'), hexes('2b2230 42344a 5d4c66 7b6985')
