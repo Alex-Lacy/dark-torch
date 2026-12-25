@@ -169,6 +169,11 @@ final class FightGameTests {
         add(event, "moon_man_is_put_out_a_quarter_at_a_time", MoonManTests::quarters);
         add(event, "moon_man_puts_out_only_moonstone", MoonManTests::dark);
         add(event, "moon_man_sits_when_its_all_burned", MoonManTests::burned);
+        add(event, "calf_wakes_for_gold", CalfTests::dish);
+        add(event, "calf_blow_comes_back_on_the_next_set", CalfTests::echo);
+        add(event, "calf_strikes_where_theyre_looking", CalfTests::looks);
+        add(event, "calf_dark_gold_takes_a_third", CalfTests::parts);
+        add(event, "calf_is_ground_against_the_dance", CalfTests::ground);
         add(event, "lamp_eater_shadow_lets_mares_in", LampEaterTests::shadow);
         add(event, "lamp_eater_is_knocked_out_and_thrown_off", LampEaterTests::rings);
         add(event, "lamp_eater_stoops_at_a_lantern", LampEaterTests::stoops);

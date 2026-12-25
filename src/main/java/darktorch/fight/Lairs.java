@@ -8,6 +8,7 @@ import darktorch.abyss.AbyssMap;
 import darktorch.abyss.AbyssMap.Island;
 import darktorch.abyss.AbyssMap.Kind;
 import darktorch.abyss.Finds;
+import darktorch.abyss.GreatHalls;
 import darktorch.abyss.HodMap;
 import darktorch.abyss.Kingdom;
 import darktorch.abyss.Reefs;
@@ -162,19 +163,29 @@ public final class Lairs {
 
     // ---- In Hod, which is all rooms ----
 
-    private record Lobby(String name, Supplier<? extends EntityType<? extends Fight<?>>> boss, double share) {}
+    private record Lobby(String name, Supplier<? extends EntityType<? extends Fight<?>>> boss, double first, double share, int up) {}
 
-    private static final List<Lobby> LOBBIES = new ArrayList<>();
+    private static final List<Lobby> LOBBIES = new ArrayList<>(), HALLS = new ArrayList<>();
 
     /** It has a share of the rooms two storeys high in the sealed sections. */
     static void lobby(String name, Supplier<? extends EntityType<? extends Fight<?>>> boss, double share) {
-        LOBBIES.add(new Lobby(name, boss, share));
+        LOBBIES.add(new Lobby(name, boss, 0, share, 0));
+    }
+
+    /** It has a share of the great halls with nothing in the middle, and stands so far over the floor. */
+    static void hall(String name, Supplier<? extends EntityType<? extends Fight<?>>> boss, double first, double share, int up) {
+        HALLS.add(new Lobby(name, boss, first, share, up));
     }
 
     private static void rooms(ServerLevel level, ServerPlayer p) {
         HodMap hod = AbyssLight.map(level).hod;
-        long x = (long) Math.floor(p.getX()), z = (long) Math.floor(p.getZ());
+        Vec3 v = Slabs.virtual(p.position());
+        long x = (long) Math.floor(v.x), z = (long) Math.floor(v.z);
         int s = HodMap.storey(p.getBlockY());
+        for (Lobby l : HALLS) for (GreatHalls.Bare h : GreatHalls.near(hod, p.position(), COMES)) {
+            double u = AbyssMap.unit(h.hash(), 78);
+            if (u >= l.first && u < l.first + l.share) wakes(level, l.name + "/" + Long.toHexString(h.hash()), l.boss, h.at().add(0, l.up, 0), 0);
+        }
         if (s < 0 || s >= HodMap.STOREYS) return;
         for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
             int cx = HodMap.cell(x) + dx * 2, cz = HodMap.cell(z) + dz * 2, i = HodMap.index(cx, cz);
@@ -184,7 +195,7 @@ public final class Lairs {
             for (Lobby l : LOBBIES) {
                 if (AbyssMap.unit(r.hash(), 77) >= l.share) continue;
                 long mx = HodMap.start((long) Math.floorDiv(cx, HodMap.N) * HodMap.N + r.x0() + 1), mz = HodMap.start((long) Math.floorDiv(cz, HodMap.N) * HodMap.N + r.z0() + 1);
-                wakes(level, l.name + "/" + Long.toHexString(r.hash()), l.boss, new Vec3(mx + 0.5, HodMap.floorY(r.bottom()) + 1, mz + 0.5), 0);
+                wakes(level, l.name + "/" + Long.toHexString(r.hash()), l.boss, new Vec3(Slabs.realX(AbyssMap.HOD, mx) + 0.5, HodMap.floorY(r.bottom()) + 1, Slabs.realZ(AbyssMap.HOD, mz) + 0.5), 0);
             }
         }
     }

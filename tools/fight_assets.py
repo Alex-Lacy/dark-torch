@@ -23,6 +23,7 @@ BOSSES = {
     'argus': ('Argus', 'ravager'),
     'tide_hunter': ('The Hunter in the Tide', 'glow_squid'),
     'lamp_eater': ('The Lamp-eater', 'phantom'),
+    'molten_calf': ('The Molten Calf', 'cow'),
     'moon_man': ('The Man in the Moon', 'wandering_trader'),
     'eel_mother': ('The Eel-mother', 'elder_guardian'),
     'separator': ('The Separator', 'wither_skeleton'),
@@ -42,6 +43,16 @@ BOSSES = {
 MOBS = {'boar': ('Boar', 'darktorch:item/abyss/boar_spawn_egg')}
 OTHER = {'fat_kine': 'Fat Cow', 'boar_flowers': 'Flowers', 'fight_prop': 'Something of the Fight', 'fight_nag': 'Nag'}
 TEXT = {
+    'block.darktorch.still_ink': 'Still Ink',
+    'message.darktorch.molten_calf.dish': 'A dish for gold, and nothing else will do',
+    'message.darktorch.molten_calf.wakes': 'The gold takes, and the dance quickens under it',
+    'message.darktorch.molten_calf.swells': 'All the gold has gone to one part of it',
+    'message.darktorch.molten_calf.quickens': 'Nothing of it is lit, and they dance twice as fast',
+    'message.darktorch.molten_calf.melts': 'They have tipped the dish over it',
+    'message.darktorch.molten_calf.still': 'It has set in mid-step. The millstones hang over it, on one chock',
+    'message.darktorch.molten_calf.beam': 'The stones are down. Take the beam and walk it round',
+    'message.darktorch.molten_calf.wrong': 'It will not go the way the dance went',
+    'message.darktorch.molten_calf.again': 'Nobody turned the mill, and they have it dancing again',
     'entity.darktorch.tide_hunter.prince': 'The Blind Prince',
     'message.darktorch.tide_hunter.dumb': 'It has no tongue to ring with',
     'message.darktorch.tide_hunter.clapper': 'The tongue of a bell, bigger than your arm',
@@ -235,3 +246,8 @@ for block, model in (('firm_moonstone', {'parent': 'minecraft:block/cube_all', '
     write(RES / f'data/darktorch/loot_table/blocks/{block}.json', {'type': 'minecraft:block', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': f'darktorch:{block}'}], 'conditions': [{'condition': 'minecraft:survives_explosion'}]}]})
     if f'darktorch:{block}' not in values['values']: values['values'].append(f'darktorch:{block}')
 tag.write_text(json.dumps(values, indent=1) + '\n')
+
+# Ink that stands in the calf's mill.
+write(RES / 'assets/darktorch/models/block/still_ink.json', {'parent': 'minecraft:block/block', 'textures': {'all': 'minecraft:block/black_concrete', 'particle': 'minecraft:block/black_concrete'}, 'elements': [cube(0, 0, 0, 16, 14, 16)]})
+write(RES / 'assets/darktorch/blockstates/still_ink.json', {'variants': {'': {'model': 'darktorch:block/still_ink'}}})
+write(RES / 'assets/darktorch/items/still_ink.json', {'model': {'type': 'minecraft:model', 'model': 'darktorch:block/still_ink'}})

@@ -71,6 +71,9 @@ public final class FightMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<LampEater>> LAMP_EATER = boss("lamp_eater", LampEater::new, 3.4f, 6);
     public static final DeferredHolder<EntityType<?>, EntityType<EelMother>> EEL_MOTHER = boss("eel_mother", EelMother::new, 2.6f, 2.3f);
     public static final DeferredHolder<EntityType<?>, EntityType<MoonMan>> MOON_MAN = boss("moon_man", MoonMan::new, 2, 5.6f);
+    public static final DeferredHolder<EntityType<?>, EntityType<MoltenCalf>> MOLTEN_CALF = boss("molten_calf", MoltenCalf::new, 3.4f, 4.6f);
+    /** Ink deep enough to stand in. It doesn't run. */
+    public static final net.neoforged.neoforge.registries.DeferredBlock<InkBlock> STILL_INK = AbyssBlocks.block("still_ink", InkBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.COLOR_BLACK).strength(-1, 3600000).noLootTable().noCollision().sound(net.minecraft.world.level.block.SoundType.HONEY_BLOCK));
     /** The bridge in Gevurah, and whoever is met on it. */
     public static final DeferredHolder<EntityType<?>, EntityType<Separator>> SEPARATOR = boss("separator", Separator::new, 0.9f, 2.5f);
     public static final net.neoforged.neoforge.registries.DeferredBlock<EdgeBlock> BEAM_EDGE = AbyssBlocks.block("beam_edge", EdgeBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.METAL).strength(-1, 3600000).noLootTable().noOcclusion().dynamicShape().sound(net.minecraft.world.level.block.SoundType.IRON));
