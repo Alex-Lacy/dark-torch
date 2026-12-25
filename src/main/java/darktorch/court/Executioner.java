@@ -74,6 +74,9 @@ public class Executioner extends Monster {
     }
 
     private int actionTicks, actionStart, swings, heelCount, summonCount, scenes;
+    /** Only for how he looks, on the client. */
+    private int shown, lastAction, swung;
+    private float lastAge;
     private long nextAttack;
     private boolean judging;
     /** The attack the blood on the blade is for. */
@@ -110,17 +113,15 @@ public class Executioner extends Monster {
         builder.define(DATA_LIT, false);
     }
 
-    @Override
-    protected void populateDefaultEquipmentSlots(net.minecraft.util.RandomSource random, net.minecraft.world.DifficultyInstance difficulty) {
-        // A STAND-IN axe until the art thread makes his own.
-        setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.NETHERITE_AXE));
-        setDropChance(net.minecraft.world.entity.EquipmentSlot.MAINHAND, 0);
-    }
-
     public int action() { return entityData.get(DATA_ACTION); }
     public int form() { return entityData.get(DATA_FORM); }
     public boolean lit() { return entityData.get(DATA_LIT); }
     public float actionAge(float partial) { return tickCount - actionStart + partial; }
+    /** What he did before this, and for how long, so that one movement can run into the next. */
+    public int lastAction() { return lastAction; }
+    public float lastActionAge() { return lastAge; }
+    /** What the blow was that he is following through. */
+    public int swung() { return swung; }
     public List<Line> lines() { return List.copyOf(lines); }
     public int grooves() { return groove.size(); }
     @Nullable public Shackles shackles() { return shackles; }
@@ -133,7 +134,12 @@ public class Executioner extends Monster {
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (DATA_ACTION.equals(key)) actionStart = tickCount;
+        if (!DATA_ACTION.equals(key) || !level().isClientSide()) return;
+        lastAction = shown;
+        lastAge = tickCount - actionStart;
+        shown = action();
+        if (shown != SWUNG && shown != WALK) swung = shown;
+        actionStart = tickCount;
     }
 
     private void act(int a) {
