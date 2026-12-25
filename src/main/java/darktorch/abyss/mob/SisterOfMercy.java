@@ -136,7 +136,7 @@ public class SisterOfMercy extends Monster {
     private void minister(ServerLevel level) {
         LivingEntity worst = null;
         float least = 0.95f;
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(NEAR), e -> e != this && e.isAlive() && !e.isSpectator() && !(e instanceof SisterOfMercy))) {
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(NEAR), e -> e != this && e.isAlive() && !e.isSpectator() && !(e instanceof SisterOfMercy) && !darktorch.fight.AtBay.shut(e, false))) {
             float left = e.getHealth() / e.getMaxHealth();
             if (left < least && hasLineOfSight(e)) {
                 least = left;

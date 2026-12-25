@@ -1,0 +1,17 @@
+{
+  "health": 600,
+  "sheaf": 40,
+  "cow": 400,
+  "tongue": 2,
+  "crop": 3,
+  "crop_again": 2,
+  "lean": 5,
+  "press": 6,
+  "line": 6,
+  "line_rest": 800,
+  "wind_rest": 500,
+  "leash": 60,
+  "forgets": 400,
+  "experience": 500,
+  "experience_each": 40
+}

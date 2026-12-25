@@ -62,6 +62,7 @@ public final class ChesedLife {
         event.registerEntityRenderer(ChesedBeasts.HERON.get(), Wader::new);
         event.registerEntityRenderer(ChesedBeasts.JELLY.get(), Bell::new);
         event.registerEntityRenderer(ChesedBeasts.UNICORN.get(), Horned::new);
+        event.registerEntityRenderer(darktorch.fight.FightMobs.UNICORN_AT_BAY.get(), Struck::new);
         event.registerBlockEntityRenderer(AbyssBlocks.LOTUS_HEART_ENTITY.get(), c -> new Petals());
     }
 
@@ -341,6 +342,9 @@ public final class ChesedLife {
         Unicorn.Does does = Unicorn.Does.GRAZES;
         /** Ticks into what it's doing, and into dying, or less than 0. */
         float into, dying;
+        /** At bay: how far up its forehand is, how far its head's down, and whether it's stood still. */
+        float rears, bows;
+        boolean held;
     }
 
     private static final class UnicornBody extends UnicornModel {
@@ -370,6 +374,13 @@ public final class ChesedLife {
                 return;
             }
             float in = Math.min(1, s.into / 4), still = 1;
+            root().xRot -= s.rears;
+            neck.xRot += s.bows * 0.7f;
+            head.xRot -= s.bows * 0.25f;
+            if (s.held) {
+                loop(idle, s.ageInTicks, 0.4f);
+                return;
+            }
             switch (s.does) {
                 case STAMPS -> still = play(stamp, s.into, Unicorn.STAMP);
                 case BOWS -> still = play(bow, s.into, Unicorn.BOW);
@@ -413,6 +424,78 @@ public final class ChesedLife {
             // Red for the blow, and then its own colour as it lies down.
             state.hasRedOverlay = e.hurtTime > 0;
             // It has an end of its own, so the game doesn't tip it over.
+            state.deathTime = 0;
+        }
+
+        @Override
+        public Identifier getTextureLocation(LivingEntityRenderState state) {
+            return skin("unicorn");
+        }
+    }
+
+    /** The same one, once somebody has struck it. */
+    private static final class Struck extends MobRenderer<darktorch.fight.AtBay, LivingEntityRenderState, UnicornBody> {
+        Struck(EntityRendererProvider.Context context) {
+            super(context, new UnicornBody(context.bakeLayer(UNICORN)), 0.75f);
+            addLayer(NetzachRenderers.glow(this, s -> ((UnicornState) s).dying >= 0 ? null : skin("unicorn_glow")));
+        }
+
+        @Override
+        public LivingEntityRenderState createRenderState() {
+            return new UnicornState();
+        }
+
+        @Override
+        protected AABB getBoundingBoxForCulling(darktorch.fight.AtBay e, float partial) {
+            return e.getBoundingBox().inflate(3);
+        }
+
+        @Override
+        public void extractRenderState(darktorch.fight.AtBay e, LivingEntityRenderState state, float partial) {
+            super.extractRenderState(e, state, partial);
+            UnicornState s = (UnicornState) state;
+            float t = e.age(partial);
+            s.into = t;
+            s.rears = s.bows = 0;
+            s.held = false;
+            s.does = Unicorn.Does.GRAZES;
+            switch (e.act()) {
+                case RINGS, LEAVES -> s.does = Unicorn.Does.GALLOPS;
+                case CHARGES, SWOOPS, DARTS -> s.does = Unicorn.Does.CHARGES;
+                // Its neck goes out, and the horn comes down level.
+                case LEVELS, HOOVES, LOWERS -> {
+                    s.held = true;
+                    s.bows = Math.min(1, t / 6);
+                }
+                case REARS -> {
+                    s.held = true;
+                    float up = t < 16 ? (float) Math.sin(Math.min(1, t / 13) * Math.PI / 2) : Math.max(0, 1 - (t - 16) / 5);
+                    s.rears = up * 0.85f;
+                }
+                case SINKS -> {
+                    s.held = true;
+                    s.rears = Math.min(1, t / 8) * 0.28f;
+                }
+                case VAULTS -> s.does = Unicorn.Does.GALLOPS;
+                case JABS -> {
+                    s.does = Unicorn.Does.GORES;
+                    s.into = t * (darktorch.abyss.mob.Unicorn.GORE / 26f);
+                }
+                case KNEELS -> {
+                    s.does = Unicorn.Does.BOWS;
+                    s.into = t < 15 ? t * 1.6f : Math.max(0, 24 - (t - 15) * 1.6f);
+                }
+                case EATS -> s.does = Unicorn.Does.BOWS;
+                case DIPS -> {
+                    s.held = e.getDeltaMovement().horizontalDistanceSqr() < 0.001 && s.walkAnimationSpeed < 0.1f;
+                    s.bows = s.held ? 1.5f : 0;
+                    if (!s.held) s.does = Unicorn.Does.GALLOPS;
+                }
+                case WAITS -> s.bows = 0.35f;
+                default -> {}
+            }
+            s.dying = state.deathTime > 0 ? state.deathTime : -1;
+            state.hasRedOverlay = e.hurtTime > 0;
             state.deathTime = 0;
         }
 

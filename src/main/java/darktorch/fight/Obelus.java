@@ -469,6 +469,10 @@ public class Obelus extends Fight<Obelus.Act> {
     }
 
     private void pencils(ServerLevel level) {
+        if (at >= set.size()) {
+            measures(level);
+            return;
+        }
         Rule r = set.get(at);
         int t = clock - r.pencil;
         Vec3 way = r.to.subtract(r.from).normalize();
