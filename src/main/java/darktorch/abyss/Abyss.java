@@ -108,6 +108,7 @@ public final class Abyss {
         gameBus.addListener(Gevurah::drops);
         gameBus.addListener(Gevurah::experience);
         gameBus.addListener((net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) -> Graves.died(e.getEntity()));
+        TheLost.register(gameBus);
         gameBus.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Load e) -> {
             if (e.getLevel() instanceof ServerLevel level && level.dimension() == LEVEL) Graves.loaded(level, e.getChunk().getPos());
         });

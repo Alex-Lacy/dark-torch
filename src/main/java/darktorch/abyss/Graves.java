@@ -99,7 +99,14 @@ public final class Graves extends SavedData {
         GravePlan.Plot plot = plots.stream().filter(p -> place(i, p.dx(), -1 + p.dy(), p.dz() - 1).equals(bones)).findFirst().orElse(null);
         Graves graves = of(level);
         if (plot != null) {
-            Buried who = graves.buried.get(place(i, plot.dx(), 1 + plot.dy(), plot.dz()));
+            BlockPos stone = place(i, plot.dx(), 1 + plot.dy(), plot.dz());
+            Buried who = graves.buried.get(stone);
+            // What its owner failed to recover, once it has come (TheLost); and from an ordinary grave, now and then, something of the Lost.
+            if (who != null) for (ItemStack s : TheLost.of(level.getServer()).dig(stone)) Block.popResource(level, bones, s);
+            else if (!plot.open() && level.getRandom().nextInt(TheLost.ONE_IN) == 0) {
+                ItemStack s = TheLost.of(level.getServer()).take(level.getRandom());
+                if (!s.isEmpty()) Block.popResource(level, bones, s);
+            }
             if (who != null && !who.headTaken) {
                 ItemStack head = new ItemStack(Items.PLAYER_HEAD);
                 head.set(DataComponents.PROFILE, who.profile);
@@ -180,6 +187,7 @@ public final class Graves extends SavedData {
                     break;
                 }
             }
+        TheLost.buried(p, best);
         if (best == null) return;
         int slab = AbyssRules.slab(p);
         buried.put(best, new Buried(best, p.getGameProfile().name(), AbyssMap.floorKey(slab), ResolvableProfile.createResolved(p.getGameProfile()), false));
@@ -194,6 +202,21 @@ public final class Graves extends SavedData {
             if (stone.getX() >> 4 == chunk.x() && stone.getZ() >> 4 == chunk.z()) level.getServer().schedule(level.getServer().wrapRunnable(() -> {
                 if (AbyssRules.ready(level, stone)) fill(level, stone);
             }));
+    }
+
+    /** A grave robbed before its contents came gets its bones back, so it can be dug again. */
+    static void refill(ServerLevel level, BlockPos stone) {
+        if (!AbyssRules.ready(level, stone)) return;
+        BlockState s = level.getBlockState(stone);
+        if (!s.is(AbyssBlocks.HEADSTONE.get()) || s.getValue(HeadstoneBlock.BLANK)) return;
+        BlockPos bones = stone.below().relative(s.getValue(HeadstoneBlock.FACING)).below();
+        if (!level.getBlockState(bones).is(AbyssBlocks.BURIED_BONES.get())) level.setBlock(bones, AbyssBlocks.BURIED_BONES.get().defaultBlockState(), Block.UPDATE_ALL);
+    }
+
+    /** For tests: the headstone a player was buried under, or null. */
+    public static BlockPos stoneOf(ServerLevel level, String name) {
+        for (Buried b : of(level).buried.values()) if (b.name.equals(name)) return b.stone;
+        return null;
     }
 
     private static void fill(ServerLevel level, BlockPos stone) {
