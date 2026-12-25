@@ -99,15 +99,39 @@ final class FindsGameTests {
         check(helper, darktorch.abyss.RelicSites.glove(level, at), "a lost glove doesn't come back");
         level.getEntitiesOfClass(net.minecraft.world.entity.decoration.ItemFrame.class, new net.minecraft.world.phys.AABB(at)).forEach(net.minecraft.world.entity.Entity::discard);
         register.lost(glove);
+        // Nobody has the ark until they touch it, so more than one can be seen, and only the first is anyone's.
+        var p = helper.makeMockServerPlayerInLevel();
+        var arks = new java.util.ArrayList<net.minecraft.world.entity.Entity>();
         for (int n = 0; n < 2; n++) {
             var one = darktorch.abyss.mob.NetzachMobs.LITTLE_ARK.get().create(level, net.minecraft.world.entity.EntitySpawnReason.STRUCTURE);
             one.addTag("darktorch.aground");
             one.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
-            check(helper, level.addFreshEntity(one) == (n == 0), n == 0 ? "the ark isn't there" : "there's a second ark");
-            if (n == 0) check(helper, !one.entityTags().contains("darktorch.aground"), "it would be asked again");
-            one.discard();
+            check(helper, level.addFreshEntity(one), "the ark isn't there");
+            arks.add(one);
         }
+        check(helper, !register.isOut(ark), "it's somebody's before it's touched");
+        for (var one : arks) net.minecraft.world.entity.player.Player.class.cast(p).attack(one);
+        check(helper, register.isOut(ark) && arks.get(1).isRemoved(), "there's a second ark");
+        arks.forEach(net.minecraft.world.entity.Entity::discard);
         register.lost(ark);
+        // What's laid out in the land is taken by hand, once.
+        var seed = darktorch.relic.Relics.MILE_A_MINUTE_SEED.get();
+        register.lost(seed);
+        for (int n = 0; n < 3; n++) {
+            var frame = new net.minecraft.world.entity.decoration.ItemFrame(level, at, net.minecraft.core.Direction.UP);
+            frame.addTag("darktorch.laid:mile_a_minute_seed");
+            check(helper, level.addFreshEntity(frame) == (n < 2), n < 2 ? "the seed isn't there" : "it's there though somebody has it");
+            if (n == 2) break;
+            check(helper, frame.getItem().is(seed), "nothing shows");
+            if (n == 0) {
+                frame.discard();
+                continue;
+            }
+            check(helper, !register.isOut(seed), "one that was passed by was claimed");
+            p.interactOn(frame, net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO);
+            check(helper, register.isOut(seed) && frame.isRemoved() && p.getInventory().hasAnyMatching(i -> i.is(seed)), "it can't be taken");
+        }
+        register.lost(seed);
         helper.succeed();
     }
 
