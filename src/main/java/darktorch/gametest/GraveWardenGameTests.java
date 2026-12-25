@@ -435,17 +435,24 @@ final class GraveWardenGameTests {
             check(helper, w.robberCount() == 2 && w.getMaxHealth() == (float) (GraveWarden.health() + GraveWarden.HEALTH_PER_ROBBER), "it should grow for a second robber: " + w.getMaxHealth());
             check(helper, Math.abs(w.getHealth() / w.getMaxHealth() - 0.5f) < 0.02f, "growing should keep its share of health: " + w.getHealth());
         });
-        y.after(500, false, () -> {
-            check(helper, seen.contains(GraveWarden.REAR) && (seen.contains(GraveWarden.REAP) || seen.contains(GraveWarden.PASS) || seen.contains(GraveWarden.CHARGE_REAP)) && seen.contains(GraveWarden.SUMMON),
-                    "mounted it should charge, reap (standing or in passing) and summon, did " + seen);
+        y.after(500, false, () -> waits(y, 30, () -> seen.contains(GraveWarden.REAR) && (seen.contains(GraveWarden.REAP) || seen.contains(GraveWarden.PASS) || seen.contains(GraveWarden.CHARGE_REAP)) && seen.contains(GraveWarden.SUMMON),
+                () -> "mounted it should charge, reap (standing or in passing) and summon, did " + seen, () -> {
             w.setHealth(w.getMaxHealth() * 0.3f);
             y.players.get(1).setPos(y.spot(-10, 0, -10));
-        });
-        y.after(800, true, () -> {
-            check(helper, seen.contains(GraveWarden.COLLAPSE) && seen.contains(GraveWarden.THROW), "on foot it should throw its scythe, did " + seen);
             // Someone who keeps running can get away from it for the whole of the mounted part.
-            check(helper, hurt[0], "it should have hurt the robber");
-        });
+            y.after(300, false, () -> waits(y, 25, () -> seen.contains(GraveWarden.COLLAPSE) && seen.contains(GraveWarden.THROW) && hurt[0],
+                    () -> "on foot it should throw its scythe, and hurt the robber (" + hurt[0] + "), did " + seen, () -> y.after(1, true, () -> {})));
+        }));
+    }
+
+    /** What it does next is left to chance, so it's given until it has done it: this many more seconds at most. */
+    private static void waits(Yard y, int seconds, java.util.function.BooleanSupplier done, java.util.function.Supplier<String> otherwise, Runnable then) {
+        if (done.getAsBoolean()) {
+            then.run();
+            return;
+        }
+        check(y.helper, seconds > 0, otherwise.get());
+        y.after(20, false, () -> waits(y, seconds - 1, done, otherwise, then));
     }
 
     /** On foot it throws at someone close too; its skeletons fall when it does; its bar never outstays it. */
