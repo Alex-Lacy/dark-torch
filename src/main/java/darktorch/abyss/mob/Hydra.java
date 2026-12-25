@@ -84,6 +84,7 @@ public class Hydra extends Entity {
     public void planted(long island, Vec3 way) {
         this.island = island;
         this.way = way;
+        setYRot((float) Math.toDegrees(Math.atan2(way.z, way.x)));
     }
 
     // ---- What the others ask ----
@@ -149,6 +150,7 @@ public class Hydra extends Entity {
     public void tick() {
         super.tick();
         if (level() instanceof ServerLevel level) step(level);
+        else looks();
     }
 
     private void step(ServerLevel level) {
@@ -189,7 +191,7 @@ public class Hydra extends Entity {
     }
 
     private void wakes(ServerLevel level) {
-        mood = Mood.AWAKE;
+        mood(Mood.AWAKE);
         since = 0;
         attended = true;
         for (HydraHead h : heads()) {
@@ -217,7 +219,7 @@ public class Hydra extends Entity {
             orders(level, in);
         }
         if (won()) {
-            mood = Mood.DYING;
+            mood(Mood.DYING);
             since = 0;
         }
     }
@@ -567,7 +569,38 @@ public class Hydra extends Entity {
         for (Hydra h : event.getLevel().getLevel().getEntitiesOfClass(Hydra.class, Bodies.round(at, 18))) if (h.awake()) event.setSpawnCancelled(true);
     }
 
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {}
+    // ---- What it looks like ----
+
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> DATA_MOOD = SynchedEntityData.defineId(Hydra.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+    /** On the client: how long it's been dying, how far open the bud is, and how black each shoulder has gone. */
+    public int dying;
+    public float open, openWas;
+    public final float[] black = new float[Mire.SOCKETS];
+
+    private void mood(Mood to) {
+        mood = to;
+        entityData.set(DATA_MOOD, to.ordinal());
+    }
+
+    private void looks() {
+        int now = entityData.get(DATA_MOOD);
+        openWas = open;
+        open += ((now == Mood.AWAKE.ordinal() ? 1 : 0) - open) * 0.06f;
+        dying = now == Mood.DYING.ordinal() ? dying + 1 : 0;
+        if (tickCount % 5 != 0) return;
+        java.util.Arrays.fill(black, 0);
+        for (HydraHead h : level().getEntitiesOfClass(HydraHead.class, getBoundingBox().inflate(5))) {
+            double a = Math.atan2(h.getZ() - getZ(), h.getX() - getX()) - Math.toRadians(getYRot());
+            int k = (int) Math.floorMod(Math.round(a / (Math.PI * 2) * Mire.SOCKETS - 0.5), (long) Mire.SOCKETS);
+            black[k] = Math.max(black[k], h.charred());
+        }
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(DATA_MOOD, Mood.ASLEEP.ordinal());
+    }
+
     @Override public boolean hurtServer(ServerLevel level, DamageSource source, float damage) { return false; }
     @Override public boolean shouldBeSaved() { return false; }
     @Override protected void readAdditionalSaveData(ValueInput input) {}

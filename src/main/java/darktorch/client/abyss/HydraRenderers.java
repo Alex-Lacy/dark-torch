@@ -7,6 +7,7 @@ import darktorch.abyss.mob.HydraGlob;
 import darktorch.abyss.mob.HydraHead;
 import darktorch.abyss.mob.HydraHead.Act;
 import darktorch.abyss.mob.SeveredHead;
+import darktorch.client.HydraBodyModel;
 import darktorch.client.HydraHeadModel;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -266,6 +267,159 @@ final class HydraRenderers {
             });
             pose.popPose();
             super.submit(s, pose, collector, camera);
+        }
+    }
+
+    // ---- The body they all grow from ----
+
+    static final ModelLayerLocation BODY = new ModelLayerLocation(DarkTorchMod.id("hydra_body"), "main");
+    private static final Identifier BODY_SKIN = NetzachRenderers.skin("hydra_body"), BODY_GLOW = NetzachRenderers.skin("hydra_body_glow"), BODY_BURNED = NetzachRenderers.skin("hydra_body_burned");
+    /** How long the skin takes to go black all over once it's beaten, and when the pieces start to come off it. */
+    private static final int BLACK = 24, FALLS = 26;
+
+    static final class BodyState extends EntityRenderState {
+        float yaw, open, dying;
+        float[] black = new float[HydraBodyModel.SHOULDERS];
+        /** The one shoulder to draw, or -1 for all of it. */
+        int only = -1;
+
+        BodyState just(int k) {
+            BodyState s = new BodyState();
+            s.ageInTicks = ageInTicks;
+            s.open = open;
+            s.dying = dying;
+            s.only = k;
+            return s;
+        }
+    }
+
+    private static final class BodyModel extends EntityModel<BodyState> {
+        private final ModelPart[] shoulders = new ModelPart[HydraBodyModel.SHOULDERS], low = new ModelPart[HydraBodyModel.SEPALS], high = new ModelPart[HydraBodyModel.SEPALS],
+                thighs = new ModelPart[HydraBodyModel.LEGS], shins = new ModelPart[HydraBodyModel.LEGS], tail = new ModelPart[HydraBodyModel.TAIL];
+        private final ModelPart core, heart;
+
+        BodyModel(ModelPart root) {
+            super(root);
+            for (int k = 0; k < shoulders.length; k++) shoulders[k] = root.getChild("shoulder_" + k);
+            for (int k = 0; k < low.length; k++) {
+                low[k] = root.getChild("low_" + k).getChild("low_sepal_" + k);
+                high[k] = root.getChild("high_" + k).getChild("high_sepal_" + k);
+            }
+            for (int k = 0; k < thighs.length; k++) shins[k] = (thighs[k] = root.getChild("leg_" + k).getChild("thigh_" + k)).getChild("shin_" + k);
+            ModelPart on = root.getChild("tail");
+            for (int k = 0; k < tail.length; k++) on = tail[k] = on.getChild("tail_" + k);
+            core = root.getChild("core");
+            heart = root.getChild("heart");
+        }
+
+        /** How far a piece has come away, from 0 to 1, when they go one after another. */
+        private static float off(BodyState s, float order, float takes) {
+            float t = Mth.clamp((s.dying - FALLS - order) / takes, 0, 1);
+            return t * t;
+        }
+
+        @Override
+        public void setupAnim(BodyState s) {
+            super.setupAnim(s);
+            boolean all = s.only < 0;
+            // It breathes slowly asleep, and quicker with somebody there. The sepals go last, a little behind the shoulders.
+            float rate = 0.05f + 0.05f * s.open, still = s.dying > 0 ? 0 : 1;
+            for (int k = 0; k < shoulders.length; k++) {
+                shoulders[k].visible = all || s.only == k;
+                float breath = 1 + still * 0.018f * Mth.sin(s.ageInTicks * rate - k * 0.35f);
+                shoulders[k].xScale = shoulders[k].zScale = breath;
+                shoulders[k].yScale = 1 + (breath - 1) * 3;
+                shoulders[k].y += off(s, 20 + k * 4 % 9 * 4, 30) * 16;
+            }
+            // It can't get up, but it hasn't stopped trying: one leg after another takes hold of the mud and pulls.
+            for (int k = 0; k < thighs.length; k++) {
+                thighs[k].visible = all;
+                float pull = still * s.open * Math.max(0, Mth.sin(s.ageInTicks * 0.07f - k * 5 % 4 * Mth.HALF_PI)), sag = off(s, 6 + k * 8, 26);
+                thighs[k].xRot -= pull * 0.16f - sag * 0.45f;
+                shins[k].xRot += pull * 0.3f - sag * 0.6f;
+                thighs[k].y += sag * 20;
+            }
+            for (int k = 0; k < tail.length; k++) {
+                tail[k].visible = all;
+                tail[k].yRot = 0.16f + still * (0.1f + 0.22f * s.open) * Mth.sin(s.ageInTicks * (0.04f + 0.05f * s.open) - k * 0.75f);
+                if (k > 0) tail[k].xRot = still * 0.1f * s.open * Mth.sin(s.ageInTicks * 0.11f - k);
+            }
+            tail[0].y += off(s, 24, 30) * 18;
+            core.visible = heart.visible = all;
+            float beat = Math.max(0, Mth.sin(s.ageInTicks * (0.12f + 0.12f * s.open)));
+            heart.xScale = heart.zScale = 1 + still * 0.12f * beat * beat * beat * beat;
+            core.y += off(s, 30, 40) * 24;
+            heart.y += off(s, 10, 40) * 34;
+            for (int k = 0; k < low.length; k++) {
+                low[k].visible = high[k].visible = all;
+                float sway = still * 0.035f * Mth.sin(s.ageInTicks * rate - 0.8f - k);
+                // Shut they lean together over the top; awake they part, and the red shows. Beaten, they fall outward.
+                float a = off(s, 14 + k * 5 % 6 * 5, 22), b = off(s, k * 5 % 6 * 4, 22);
+                low[k].xRot = -0.58f + 0.12f * s.open + sway + a * 2;
+                low[k].y += a * 9;
+                high[k].xRot = -0.98f + 0.2f * s.open + sway * 1.4f + b * 2.4f;
+                high[k].y += b * 26;
+                high[k].z -= b * 18;
+            }
+        }
+    }
+
+    static final class Body extends EntityRenderer<darktorch.abyss.mob.Hydra, BodyState> {
+        private final BodyModel model;
+
+        Body(EntityRendererProvider.Context context) {
+            super(context);
+            model = new BodyModel(context.bakeLayer(BODY));
+        }
+
+        @Override
+        public BodyState createRenderState() {
+            return new BodyState();
+        }
+
+        @Override
+        public void extractRenderState(darktorch.abyss.mob.Hydra e, BodyState s, float partial) {
+            super.extractRenderState(e, s, partial);
+            s.yaw = e.getYRot();
+            s.open = Mth.lerp(partial, e.openWas, e.open);
+            s.dying = e.dying == 0 ? 0 : e.dying + partial;
+            s.black = e.black.clone();
+        }
+
+        /** There's wood where it stands, so it's lit by what's over it. */
+        @Override
+        protected int getBlockLightLevel(darktorch.abyss.mob.Hydra e, net.minecraft.core.BlockPos pos) {
+            return super.getBlockLightLevel(e, e.blockPosition().above(5));
+        }
+
+        @Override
+        protected int getSkyLightLevel(darktorch.abyss.mob.Hydra e, net.minecraft.core.BlockPos pos) {
+            return super.getSkyLightLevel(e, e.blockPosition().above(5));
+        }
+
+        @Override
+        protected net.minecraft.world.phys.AABB getBoundingBoxForCulling(darktorch.abyss.mob.Hydra e, float partial) {
+            return super.getBoundingBoxForCulling(e, partial).inflate(8, 3, 8);
+        }
+
+        @Override
+        public void submit(BodyState s, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+            pose.pushPose();
+            pose.rotate(Axis.YP.rotationDegrees(-s.yaw - 90));
+            pose.scale(-BIG, -BIG, BIG);
+            int none = OverlayTexture.NO_OVERLAY;
+            collector.submitModel(model, s, pose, RenderTypes.entityCutout(BODY_SKIN), s.lightCoords, none, PLAIN, null, s.outlineColor);
+            if (s.dying > 0) burned(s, Mth.clamp(s.dying / BLACK, 0, 1), pose, collector, s.lightCoords);
+            else {
+                collector.order(1).submitModel(model, s, pose, RenderTypes.entityTranslucentEmissive(BODY_GLOW), s.lightCoords, none, s.outlineColor);
+                for (int k = 0; k < s.black.length; k++) if (s.black[k] > 0.1f) burned(s.just(k), s.black[k], pose, collector, s.lightCoords);
+            }
+            pose.popPose();
+            super.submit(s, pose, collector, camera);
+        }
+
+        private void burned(BodyState s, float how, PoseStack pose, SubmitNodeCollector collector, int light) {
+            collector.order(1).submitModel(model, s, pose, RenderTypes.entityTranslucent(BODY_BURNED), light, OverlayTexture.NO_OVERLAY, (int) (how * 255) << 24 | 0xFFFFFF, null, 0);
         }
     }
 }
