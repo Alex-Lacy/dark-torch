@@ -182,7 +182,7 @@ def moves(s, kind, high):
         # Backwards into it, a wriggle at a time.
         s.move('SQUEEZE_IN', 2.4, [(0, {'body': {'p': (0, -4, -34)}}), (0.4, {'body': {'r': (0, 14, 0), 'p': (0, -4, -26)}}), (0.8, {'body': {'r': (0, -14, 6), 'p': (0, -4, -18)}}), (1.2, {'body': {'r': (0, 12, -6), 'p': (0, -3, -11)}}), (1.6, {'body': {'r': (0, -8, 0), 'p': (0, -2, -5)}}), (2.0, {'body': {'r': (-6, 0, 0), 'p': (0, 2, 3)}})])
     s.move('DEATH', 3, [(0.3, {**st(-0.1, 8), **look(-40), **door(-40, 30)}), (0.8, {**st(0.5, -8), **gait(0.3, 30, 30)}), (1.3, {**st(0.8, 5), 'arm': (0, 30, 0)}), (2, {**st(1), 'arm': (0, 60, 0), 'great_claw': (0, 40, 0), 'stalk_left': (-60, 0, -40), 'stalk_right': (-60, 0, 40)}), (3, {**st(1.02), 'crab': {'p': (0, -2, 10)}, 'arm': (0, 64, 0), 'great_claw': (0, 44, 0), 'thumb': (0, 0, 0), 'stalk_left': (-86, 0, -30), 'stalk_right': (-86, 0, 30), 'little_arm': (0, -40, 0)})], ends=True)
-    s.settle(leave=('coil_0',) if kind != 'bare' else ())
+    s.settle(leave=() if kind == 'bare' else ('coil_0', 'crab') if kind == 'tower' else ('coil_0',))
 
 
 MADE = []
