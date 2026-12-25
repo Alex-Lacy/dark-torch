@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": "darktorch:wrathstone",
+ "result": {
+  "id": "darktorch:wrathstone_pillar",
+  "count": 1
+ }
+}

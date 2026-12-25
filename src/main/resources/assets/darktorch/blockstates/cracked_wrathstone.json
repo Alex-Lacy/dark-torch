@@ -1,7 +1,20 @@
 {
  "variants": {
-  "": {
-   "model": "darktorch:block/abyss/cracked_wrathstone"
-  }
+  "": [
+   {
+    "model": "darktorch:block/abyss/cracked_wrathstone"
+   },
+   {
+    "model": "darktorch:block/abyss/cracked_wrathstone",
+    "y": 180
+   },
+   {
+    "model": "darktorch:block/abyss/cracked_wrathstone_mirrored"
+   },
+   {
+    "model": "darktorch:block/abyss/cracked_wrathstone_mirrored",
+    "y": 180
+   }
+  ]
  }
 }

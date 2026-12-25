@@ -4,21 +4,22 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import darktorch.DarkTorchMod;
 import darktorch.abyss.mob.GevurahBeasts;
 import darktorch.abyss.mob.GevurahMobs;
+import darktorch.client.AshRamAnimations;
+import darktorch.client.AshRamModel;
+import darktorch.client.EmberMothModel;
 import darktorch.client.GremlinAnimations;
 import darktorch.client.GremlinModel;
+import darktorch.client.SalamanderAnimations;
+import darktorch.client.SalamanderModel;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.client.animation.AnimationDefinition;
 import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.model.animal.goat.GoatModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
-import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.CubeListBuilder;
-import net.minecraft.client.model.geom.builders.LayerDefinition;
-import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.CreeperRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -28,7 +29,6 @@ import net.minecraft.client.renderer.entity.WitherSkeletonRenderer;
 import net.minecraft.client.renderer.entity.ZombieRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.CreeperRenderState;
-import net.minecraft.client.renderer.entity.state.GoatRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.entity.state.SkeletonRenderState;
 import net.minecraft.client.renderer.entity.state.ZombieRenderState;
@@ -40,6 +40,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import org.jspecify.annotations.Nullable;
 
 /** How Gevurah's own creatures look: scorched, with a brand burned into the chest that still glows. */
 @EventBusSubscriber(modid = DarkTorchMod.MODID, value = Dist.CLIENT)
@@ -52,103 +53,111 @@ public final class GevurahRenderers {
         event.registerEntityRenderer(GevurahMobs.GREMLIN.get(), Gremlin::new);
         event.registerEntityRenderer(GevurahMobs.CREEPER.get(), Fused::new);
         event.registerEntityRenderer(GevurahMobs.ARCHER.get(), Archer::new);
-        event.registerEntityRenderer(GevurahBeasts.RAM.get(), Ram::new);
-        event.registerEntityRenderer(GevurahBeasts.SALAMANDER.get(), Lizard::new);
+        event.registerEntityRenderer(GevurahBeasts.RAM.get(), GevurahRenderers::ram);
+        event.registerEntityRenderer(GevurahBeasts.SALAMANDER.get(), GevurahRenderers::salamander);
     }
 
-    private static final ModelLayerLocation LIZARD = new ModelLayerLocation(DarkTorchMod.id("salamander"), "main");
+    private static final ModelLayerLocation RAM = new ModelLayerLocation(DarkTorchMod.id("ash_ram"), "main"), SALAMANDER = new ModelLayerLocation(DarkTorchMod.id("salamander"), "main");
     private static final ModelLayerLocation GREMLIN = new ModelLayerLocation(DarkTorchMod.id("gremlin"), "main");
 
     @SubscribeEvent
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
-        event.registerLayerDefinition(LIZARD, LizardModel::create);
+        event.registerLayerDefinition(RAM, AshRamModel::createBodyLayer);
+        event.registerLayerDefinition(SALAMANDER, SalamanderModel::createBodyLayer);
+        event.registerLayerDefinition(GevurahSky.MOTH_LAYER, EmberMothModel::createBodyLayer);
         event.registerLayerDefinition(GREMLIN, GremlinModel::createBodyLayer);
     }
 
-    /** A goat, for now, burnt black. */
-    private static final class Ram extends MobRenderer<GevurahBeasts.AshRam, GoatRenderState, GoatModel> {
-        Ram(EntityRendererProvider.Context context) {
-            super(context, new GoatModel(context.bakeLayer(ModelLayers.GOAT)), 0.7f);
-        }
-
-        @Override
-        public Identifier getTextureLocation(GoatRenderState state) {
-            return skin("ash_ram");
-        }
-
-        @Override
-        public GoatRenderState createRenderState() {
-            return new GoatRenderState();
-        }
-
-        @Override
-        public void extractRenderState(GevurahBeasts.AshRam ram, GoatRenderState state, float partial) {
-            super.extractRenderState(ram, state, partial);
-            state.hasLeftHorn = state.hasRightHorn = true;
-        }
+    /** What the harmless ones need: how long since the one sudden move, and how far into the small habit. */
+    private static final class BeastState extends LivingEntityRenderState {
+        long moved, habit;
     }
 
-    /** Low and long: it lies flat, and goes from side to side when it runs. */
-    private static final class LizardModel extends EntityModel<LivingEntityRenderState> {
-        private final ModelPart body, head, tail, tip;
-        private final ModelPart[] legs = new ModelPart[4];
+    /** Rests and runs, with one sudden move, and a habit now and then for those that have one. */
+    private static final class BeastBody extends EntityModel<LivingEntityRenderState> {
+        private final KeyframeAnimation rest, go, move, habit;
+        private final float moves, lasts, pace;
+        private final ModelPart head;
 
-        LizardModel(ModelPart root) {
+        BeastBody(ModelPart root, ModelPart head, AnimationDefinition rest, AnimationDefinition go, float pace, AnimationDefinition move, @Nullable AnimationDefinition habit) {
             super(root);
-            body = root.getChild("body");
-            head = body.getChild("head");
-            tail = body.getChild("tail");
-            tip = tail.getChild("tip");
-            for (int k = 0; k < 4; k++) legs[k] = body.getChild("leg" + k);
-        }
-
-        static LayerDefinition create() {
-            MeshDefinition mesh = new MeshDefinition();
-            var body = mesh.getRoot().addOrReplaceChild("body", CubeListBuilder.create().texOffs(0, 0).addBox(-2.5f, -1.5f, -5, 5, 3, 10).texOffs(30, 0).addBox(-0.5f, -2.5f, -4, 1, 1, 8), PartPose.offset(0, 21.5f, 0));
-            body.addOrReplaceChild("head", CubeListBuilder.create().texOffs(0, 13).addBox(-3, -1.5f, -5, 6, 3, 5), PartPose.offset(0, -0.5f, -5));
-            var tail = body.addOrReplaceChild("tail", CubeListBuilder.create().texOffs(22, 13).addBox(-1.5f, -1, 0, 3, 2, 7), PartPose.offset(0, 0, 5));
-            tail.addOrReplaceChild("tip", CubeListBuilder.create().texOffs(42, 13).addBox(-0.5f, -0.5f, 0, 1, 1, 7), PartPose.offset(0, 0, 7));
-            for (int k = 0; k < 4; k++) body.addOrReplaceChild("leg" + k, CubeListBuilder.create().texOffs(0, 22).addBox(k % 2 == 0 ? 0 : -4, -0.5f, -1, 4, 1, 2), PartPose.offsetAndRotation(k % 2 == 0 ? 2.5f : -2.5f, 0.5f, k < 2 ? -3.5f : 3.5f, 0, 0, k % 2 == 0 ? 0.4f : -0.4f));
-            return LayerDefinition.create(mesh, 64, 32);
+            this.head = head;
+            this.rest = rest.bake(root);
+            this.go = go.bake(root);
+            this.pace = pace;
+            this.move = move.bake(root);
+            this.habit = habit == null ? null : habit.bake(root);
+            moves = move.lengthInSeconds() * 1000;
+            lasts = habit == null ? 0 : habit.lengthInSeconds() * 1000;
         }
 
         @Override
         public void setupAnim(LivingEntityRenderState state) {
             super.setupAnim(state);
-            float at = state.walkAnimationPos * 1.4f, fast = Math.min(1, state.walkAnimationSpeed * 1.6f), idle = Mth.sin(state.ageInTicks * 0.05f) * 0.12f;
-            body.yRot = Mth.sin(at) * 0.25f * fast;
-            head.yRot = state.yRot * Mth.DEG_TO_RAD * 0.5f - body.yRot;
-            tail.yRot = -Mth.sin(at - 0.8f) * 0.5f * fast + idle;
-            tip.yRot = -Mth.sin(at - 1.6f) * 0.7f * fast + idle * 2;
-            for (int k = 0; k < 4; k++) legs[k].yRot = Mth.sin(at + (k == 0 || k == 3 ? 0 : Mth.PI)) * 0.8f * fast * (k % 2 == 0 ? 1 : -1);
+            if (!(state instanceof BeastState s)) return;
+            float going = Mth.clamp(s.walkAnimationSpeed * 2.2f, 0, 1);
+            float sudden = s.moved < moves ? Mth.clamp((moves - s.moved) / 150, 0, 1) : 0;
+            if (sudden > 0) move.apply(s.moved, sudden);
+            float left = 1 - sudden, nibble = habit == null || s.habit >= lasts ? 0 : Mth.clamp(Math.min(s.habit, lasts - s.habit) / 200, 0, 1) * (1 - going) * left;
+            if (nibble > 0) habit.apply(s.habit, nibble);
+            rest.apply((long) (s.ageInTicks * 50), (left - nibble) * (1 - going));
+            go.apply((long) (s.walkAnimationPos * pace), left * going);
+            if (nibble == 0) {
+                head.yRot += Mth.clamp(s.yRot, -45, 45) * Mth.DEG_TO_RAD * 0.6f * left;
+                head.xRot += Mth.clamp(s.xRot, -30, 30) * Mth.DEG_TO_RAD * 0.5f * left;
+            }
         }
     }
 
-    private static final class Lizard extends MobRenderer<GevurahBeasts.Salamander, LivingEntityRenderState, LizardModel> {
-        Lizard(EntityRendererProvider.Context context) {
-            super(context, new LizardModel(context.bakeLayer(LIZARD)), 0.3f);
+    private static final class Beasts<T extends GevurahBeasts.Beast> extends MobRenderer<T, BeastState, BeastBody> {
+        /** Ticks between one mouthful and the next. */
+        private static final int EVERY = 260;
+        private final String name;
+        private final float scale;
+
+        Beasts(EntityRendererProvider.Context context, BeastBody body, String name, float shadow, float scale) {
+            super(context, body, shadow);
+            this.name = name;
+            this.scale = scale;
             addLayer(new RenderLayer<>(this) {
                 @Override
-                public void submit(PoseStack pose, SubmitNodeCollector collector, int light, LivingEntityRenderState state, float yRot, float xRot) {
-                    if (!state.isInvisible) collector.order(1).submitModel(getParentModel(), state, pose, RenderTypes.entityTranslucentEmissive(skin("salamander_glow")), light, OverlayTexture.NO_OVERLAY, state.outlineColor);
+                public void submit(PoseStack pose, SubmitNodeCollector collector, int light, BeastState state, float yRot, float xRot) {
+                    if (!state.isInvisible) collector.order(1).submitModel(getParentModel(), state, pose, RenderTypes.entityTranslucentEmissive(skin(name + "_glow")), light, OverlayTexture.NO_OVERLAY, state.outlineColor);
                 }
             });
         }
 
         @Override
-        protected void scale(LivingEntityRenderState state, PoseStack pose) {
-            pose.scale(1.35f, 1.35f, 1.35f);
+        protected void scale(BeastState state, PoseStack pose) {
+            pose.scale(scale, scale, scale);
         }
 
         @Override
-        public LivingEntityRenderState createRenderState() {
-            return new LivingEntityRenderState();
+        public BeastState createRenderState() {
+            return new BeastState();
         }
 
         @Override
-        public Identifier getTextureLocation(LivingEntityRenderState state) {
-            return skin("salamander");
+        public void extractRenderState(T e, BeastState state, float partial) {
+            super.extractRenderState(e, state, partial);
+            state.moved = Math.max(0, (long) ((e.tickCount - e.moved + partial) * 50));
+            state.habit = (long) ((state.ageInTicks + e.getId() * 137) % EVERY * 50);
         }
+
+        @Override
+        public Identifier getTextureLocation(BeastState state) {
+            return skin(name);
+        }
+    }
+
+    private static Beasts<GevurahBeasts.AshRam> ram(EntityRendererProvider.Context c) {
+        ModelPart root = c.bakeLayer(RAM);
+        return new Beasts<>(c, new BeastBody(root, root.getChild("body").getChild("neck"), AshRamAnimations.IDLE, AshRamAnimations.MOVE, 130, AshRamAnimations.BUTT, AshRamAnimations.GRAZE), "ash_ram", 0.6f, 1);
+    }
+
+    private static Beasts<GevurahBeasts.Salamander> salamander(EntityRendererProvider.Context c) {
+        ModelPart root = c.bakeLayer(SALAMANDER);
+        return new Beasts<>(c, new BeastBody(root, root.getChild("body").getChild("head"), SalamanderAnimations.BASK, SalamanderAnimations.RUN, 70, SalamanderAnimations.ALARM, null), "salamander", 0.35f, 1.15f);
     }
 
     private static Identifier skin(String name) {
@@ -181,7 +190,7 @@ public final class GevurahRenderers {
         }
     }
 
-    private static final class GremlinState extends LivingEntityRenderState {
+    private static final class GremlinState extends Ends.State {
         GevurahMobs.Gremlin.Act act = GevurahMobs.Gremlin.Act.NONE;
         float since;
     }
@@ -189,6 +198,7 @@ public final class GevurahRenderers {
     private static final class GremlinBody extends GremlinModel {
         private static final List<String> MIDDLE = List.of("waist", "body", "head", "jaw", "crest"), PAIRS = List.of("Sword", "Arm", "Blade", "Leg", "Shin", "Foot");
         private final KeyframeAnimation idle, run, circle, strike, rise;
+        private final Ends ends;
         private final ModelPart head;
         private final Map<String, ModelPart> parts = new HashMap<>();
 
@@ -199,6 +209,7 @@ public final class GevurahRenderers {
             circle = GremlinAnimations.CIRCLE.bake(root);
             strike = GremlinAnimations.STRIKE.bake(root);
             rise = GremlinAnimations.RISE.bake(root);
+            ends = new Ends(root, GremlinAnimations.DEATH, GremlinAnimations.FIDGET);
             find(root);
             head = parts.get("head");
         }
@@ -216,7 +227,7 @@ public final class GevurahRenderers {
         @Override
         public void setupAnim(LivingEntityRenderState state) {
             super.setupAnim(state);
-            if (!(state instanceof GremlinState s)) return;
+            if (!(state instanceof GremlinState s) || ends.dies(s)) return;
             long now = (long) (s.ageInTicks * 50), since = (long) (s.since * 50);
             float going = Mth.clamp(s.walkAnimationSpeed * 1.6f, 0, 1);
             switch (s.act) {
@@ -228,7 +239,7 @@ public final class GevurahRenderers {
                     if (s.act == GevurahMobs.Gremlin.Act.RIGHT) mirror();
                 }
                 case NONE -> {
-                    idle.apply(now, 1 - going);
+                    idle.apply(now, (1 - going) * ends.rests(s));
                     run.apply(now, going);
                     head.yRot += Mth.clamp(s.yRot, -60, 60) * Mth.DEG_TO_RAD * 0.7f;
                     head.xRot += s.xRot * Mth.DEG_TO_RAD * 0.5f;
@@ -279,6 +290,7 @@ public final class GevurahRenderers {
             super.extractRenderState(e, state, partial);
             state.act = e.act();
             state.since = e.tickCount - e.changed + partial;
+            state.readEnds(e, state.act == GevurahMobs.Gremlin.Act.NONE && state.stands());
         }
 
         @Override

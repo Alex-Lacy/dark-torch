@@ -186,4 +186,45 @@ public final class SisterOfMercyAnimations {
             pose(1.74F, -0.2F, 0.4F, 4, 2, -1, 5, 1, 2, 3, -0.4F, 4, 0),
             rest(1.9F)
         });
+
+    // Final movements
+    // Let the drops clear the veil and settle around the hem.
+    public static final AnimationDefinition DEATH = animate(AnimationDefinition.Builder.withLength(0.95F)
+        .addAnimation("halo", position(new Keyframe[] {
+            move(0, 0, 0, 0), move(0.16F, 0, 0, 0), move(0.42F, 0, -3, 3),
+            move(0.65F, 0, -14, 6), move(0.82F, 0, -22, 8), move(0.95F, 0, -27.4F, 9)
+        }))
+        .addAnimation("halo", rotation(new Keyframe[] {
+            turn(0, 0, 0, 0), turn(0.24F, -8, 9, 6), turn(0.6F, -13, 18, 1), turn(0.95F, -17.4F, 21, 6)
+        }))
+        .addAnimation("halo", new AnimationChannel(AnimationChannel.Targets.SCALE,
+            new Keyframe(0, KeyframeAnimations.scaleVec(1, 1, 1), AnimationChannel.Interpolations.CATMULLROM),
+            new Keyframe(0.42F, KeyframeAnimations.scaleVec(1.35F, 1, 1.65F), AnimationChannel.Interpolations.CATMULLROM),
+            new Keyframe(0.8F, KeyframeAnimations.scaleVec(1.55F, 1.5F, 2), AnimationChannel.Interpolations.CATMULLROM),
+            new Keyframe(0.95F, KeyframeAnimations.scaleVec(1.65F, 0.5F, 2.1F), AnimationChannel.Interpolations.CATMULLROM))),
+        new Keyframe[][] {
+            rest(0),
+            pose(0.1F, 0, 0.9F, 4, 0, -2, 12, -6, 0, 5, 1, 5, 0),
+            pose(0.24F, -0.2F, 2F, 8, 0, -3, 9, -7, 0, 11, 1, 7, 0),
+            pose(0.46F, -0.4F, 4F, 16, 0, -4, 15, 0, 0, 13, 0, 9, 0),
+            pose(0.7F, -0.5F, 7F, 30, 0, -4, 23, 8, 0, 13, 0, 6, 0),
+            pose(0.95F, -0.5F, 7.5F, 36, 0, -4, 29, 9, 0, 13, 0, 0, 0)
+        });
+
+    // A sound off to one side. Look up, then check closer to the ground.
+    public static final AnimationDefinition FIDGET = animate(AnimationDefinition.Builder.withLength(2.6F)
+        .addAnimation("head", rotation(new Keyframe[] {
+            turn(0, 0, 0, 0), turn(0.32F, 0, 28, -6), turn(0.86F, 0, 25, -3),
+            turn(1.45F, 0, -23, 5), turn(1.98F, 0, -21, 3), turn(2.6F, 0, 0, 0)
+        })),
+        new Keyframe[][] {
+            rest(0),
+            pose(0.32F, -0.2F, -0.4F, -3, 5, -2, -16, -3, 0, 2, 0, -3, 0),
+            pose(0.68F, -0.6F, -0.8F, -4, 16, -3, -19, -6, -2, 4, 1, 1, 0),
+            pose(0.92F, -0.6F, -0.7F, -3, 17, -3, -16, -5, -2, 4, 1, 2, 0),
+            pose(1.42F, 0.2F, 0, 3, -5, 1, 1, -2, 0, 0, 0, 6, 0),
+            pose(1.82F, 0.65F, 0.5F, 7, -14, 4, 9, 1, 2, -3, -0.5F, 3, 0),
+            pose(2.06F, 0.6F, 0.4F, 6, -13, 4, 7, 1, 1, -3, 0, 0, 0),
+            rest(2.6F)
+        });
 }

@@ -1,7 +1,38 @@
 {
  "variants": {
-  "": {
-   "model": "darktorch:block/abyss/gilt_marble"
-  }
+  "": [
+   {
+    "model": "darktorch:block/abyss/gilt_marble"
+   },
+   {
+    "model": "darktorch:block/abyss/gilt_marble",
+    "y": 180
+   },
+   {
+    "model": "darktorch:block/abyss/gilt_marble_mirrored"
+   },
+   {
+    "model": "darktorch:block/abyss/gilt_marble_mirrored",
+    "y": 180
+   },
+   {
+    "model": "darktorch:block/abyss/gilt_marble_plain",
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/gilt_marble_plain",
+    "y": 180,
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/gilt_marble_plain_mirrored",
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/gilt_marble_plain_mirrored",
+    "y": 180,
+    "weight": 3
+   }
+  ]
  }
 }

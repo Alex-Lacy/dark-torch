@@ -1,7 +1,20 @@
 {
  "variants": {
-  "": {
-   "model": "darktorch:block/abyss/sagestone"
-  }
+  "": [
+   {
+    "model": "darktorch:block/abyss/sagestone"
+   },
+   {
+    "model": "darktorch:block/abyss/sagestone",
+    "y": 180
+   },
+   {
+    "model": "darktorch:block/abyss/sagestone_mirrored"
+   },
+   {
+    "model": "darktorch:block/abyss/sagestone_mirrored",
+    "y": 180
+   }
+  ]
  }
 }

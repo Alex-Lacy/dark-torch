@@ -1,7 +1,20 @@
 {
  "variants": {
-  "": {
-   "model": "darktorch:block/abyss/seabed"
-  }
+  "": [
+   {
+    "model": "darktorch:block/abyss/seabed"
+   },
+   {
+    "model": "darktorch:block/abyss/seabed",
+    "y": 180
+   },
+   {
+    "model": "darktorch:block/abyss/seabed_mirrored"
+   },
+   {
+    "model": "darktorch:block/abyss/seabed_mirrored",
+    "y": 180
+   }
+  ]
  }
 }

@@ -116,7 +116,7 @@ public final class TiferetRenderers {
     }
 
     /** Everything the angel's look needs to know. */
-    static final class MalachState extends LivingEntityRenderState {
+    static final class MalachState extends Ends.State {
         Arms arms = Arms.SWORD;
         Malach.State does = Malach.State.STONE;
         int wear, stance, blows;
@@ -128,7 +128,7 @@ public final class TiferetRenderers {
     /** The finished angel, moving as the statue it was carved as or the creature it is now. */
     static final class MalachBody extends MalachModel {
         private final KeyframeAnimation[] poses;
-        private final KeyframeAnimation wake, idle, glide, strike, plunge, sweep, kneel;
+        private final KeyframeAnimation wake, idle, glide, strike, plunge, sweep, kneel, death;
         private final ModelPart head, light, sword, leftArm, leftElbow, rightArm, rightElbow;
 
         /** The one drawn over the other, for what shines. The wings of light are only in this one, so nothing shades them. */
@@ -145,6 +145,7 @@ public final class TiferetRenderers {
             plunge = MalachAnimations.PLUNGE.bake(root);
             sweep = MalachAnimations.SWEEP.bake(root);
             kneel = MalachAnimations.KNEEL.bake(root);
+            death = MalachAnimations.DEATH.bake(root);
             ModelPart body = root.getChild("malach").getChild("body");
             head = body.getChild("head");
             light = body.getChild("light");
@@ -162,6 +163,10 @@ public final class TiferetRenderers {
             head.visible = s.wear < 2;
             light.visible = shines && s.living && s.does != Malach.State.STONE && s.does != Malach.State.STIRRING;
             sword.visible = s.arms == Arms.SWORD;
+            if (s.dying >= 0) {
+                death.apply(s.dying, 1);
+                return;
+            }
             long now = (long) (s.ageInTicks * 50), since = (long) (s.since * 50);
             switch (s.does) {
                 case STONE -> {
@@ -233,6 +238,7 @@ public final class TiferetRenderers {
             state.blow = e.blow() > 0 ? e.blow() + partial : 0;
             state.since = e.tickCount - e.changed + partial;
             state.fast = e.fastBefore + (e.fast - e.fastBefore) * partial;
+            state.readEnds(e, false);
             // Where it stands never changes, so it's always carved the same way.
             state.stance = (int) Math.floorMod(Math.floorDiv(e.getUUID().getLeastSignificantBits(), 7L), 4L);
         }

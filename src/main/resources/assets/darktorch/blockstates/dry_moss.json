@@ -1,7 +1,20 @@
 {
  "variants": {
-  "": {
-   "model": "darktorch:block/abyss/dry_moss"
-  }
+  "": [
+   {
+    "model": "darktorch:block/abyss/dry_moss"
+   },
+   {
+    "model": "darktorch:block/abyss/dry_moss",
+    "y": 180
+   },
+   {
+    "model": "darktorch:block/abyss/dry_moss_mirrored"
+   },
+   {
+    "model": "darktorch:block/abyss/dry_moss_mirrored",
+    "y": 180
+   }
+  ]
  }
 }

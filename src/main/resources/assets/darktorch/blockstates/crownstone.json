@@ -1,7 +1,20 @@
 {
  "variants": {
-  "": {
-   "model": "darktorch:block/abyss/crownstone"
-  }
+  "": [
+   {
+    "model": "darktorch:block/abyss/crownstone"
+   },
+   {
+    "model": "darktorch:block/abyss/crownstone",
+    "y": 180
+   },
+   {
+    "model": "darktorch:block/abyss/crownstone_mirrored"
+   },
+   {
+    "model": "darktorch:block/abyss/crownstone_mirrored",
+    "y": 180
+   }
+  ]
  }
 }

@@ -19,6 +19,9 @@ names, pickaxe, shovel, axe, tags = {}, [], [], [], {}
 
 
 def write(path, data):
+    # Relic chances are tuned by hand in these files, so what's there already wins over what's written here.
+    if path.exists() and ('loot_table/chests/' in path.as_posix() or 'loot_table/trial/' in path.as_posix()):
+        return
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=1) + '\n')
 
@@ -111,6 +114,20 @@ def cube(block, texture=None, glow=None, tool=None, drop=True, name=None):
     if drop:
         drops(block)
     return m
+
+
+QUARTERS = (0, 90, 180, 270)
+
+
+def raw_ground(block, *others, turns=(0, 180), of=None):
+    """Raw ground turned and mirrored at random, as Minecraft lays its stone, so that an island of it shows no pattern. others: plainer textures for the most of it.
+    Rock with strata only turns half round: a quarter turn breaks its lines up. of: the block whose texture it borrows."""
+    ways = []
+    for texture in (block, *others):
+        t, often = {'all': TEX + (of or texture)}, {'weight': 3} if texture != block else {}
+        for m in (model(texture, {'parent': MC + 'cube_all', 'textures': t}), model(texture + '_mirrored', {'parent': MC + 'cube_mirrored_all', 'textures': t})):
+            ways += [{'model': m, **({'y': y} if y else {}), **often} for y in turns]
+    state(block, {'variants': {'': ways}})
 
 
 AXES = {'axis=y': {}, 'axis=z': {'x': 90}, 'axis=x': {'x': 90, 'y': 90}}
@@ -248,13 +265,6 @@ def wood(name, glow=None):
     family(name, p, axe, False)
     fence(name + '_fence', p, p)
     gate(name + '_fence_gate', p, p)
-
-
-def raw_ground(block, turns=(0, 90, 180, 270), of=None):
-    """Raw ground turned and mirrored at random, so that no repeat shows across a plain."""
-    t = {'all': TEX + (of or block)}
-    ms = [model(block, {'parent': MC + 'cube_all', 'textures': t}), model(block + '_mirrored', {'parent': MC + 'cube_mirrored_all', 'textures': t})]
-    state(block, {'variants': {'': [{'model': m, **({'y': y} if y else {})} for m in ms for y in turns]}})
 
 
 def cross(size=1.0, tall=1.0, glow=False, texture='#cross'):
@@ -919,6 +929,8 @@ def unmade(b):
 column('sealed_heartwood', 'heartwood_log', 'heartwood_log_top', glow='heartwood_log_glow', drop=False)
 column('sealed_dead_heartwood', 'dead_heartwood_log', 'dead_heartwood_log_top', drop=False)
 cube('temple_veil', drop=False)
+veil = model('temple_veil', {'parent': MC + 'cube_column', 'textures': {'side': TEX + 'temple_veil', 'end': TEX + 'temple_veil_flat'}})
+state('temple_veil', {'variants': {'': [{'model': veil, 'y': y} if y else {'model': veil} for y in (0, 90, 180, 270)]}})
 cube('crypt_door', drop=False)
 m = model('wrestling_light', {'parent': MC + 'cube_all', 'render_type': 'minecraft:translucent', 'textures': {'all': TEX + 'wrestling_light'}})
 state('wrestling_light', {'variants': {'': {'model': m}}})
@@ -1021,8 +1033,15 @@ write(D / 'tags/entity_type/stays_dead.json', {'values': [NS + e for e in ('rave
 
 # ---- Yesod ----
 
-for b in ('violet_rock', 'polished_violet_rock', 'violet_bricks', 'crescent_violet_rock'):
+for b in ('violet_rock', 'polished_violet_rock', 'violet_bricks'):
     cube(b, tool=pickaxe)
+# The Moon's lit part shows a little in the dark.
+marks = [model(f'crescent_violet_rock_{phase}', {'parent': MC + 'block', 'render_type': MC + 'cutout', 'textures': {'particle': TEX + 'polished_violet_rock', 'all': TEX + f'crescent_violet_rock_{phase}', 'glow': TEX + f'crescent_violet_rock_{phase}_glow'},
+          'elements': [box('#all'), *([{**box('#glow'), 'light_emission': 6}] if phase != 4 else [])]}) for phase in range(8)]
+state('crescent_violet_rock', {'variants': {f'phase={phase}': {'model': m} for phase, m in enumerate(marks)}})
+item('crescent_violet_rock', marks[7])
+named('crescent_violet_rock', pickaxe, 'Moon-Marked Violet Rock')
+drops('crescent_violet_rock')
 shaped('polished_violet_rock', NS + 'polished_violet_rock', 4, ['##', '##'], {'#': NS + 'violet_rock'})
 shaped('violet_bricks', NS + 'violet_bricks', 4, ['##', '##'], {'#': NS + 'polished_violet_rock'})
 for to in ('polished_violet_rock', 'violet_bricks', 'crescent_violet_rock'):
@@ -1032,6 +1051,16 @@ family('polished_violet_rock', 'polished_violet_rock', pickaxe, False, sources=(
 family('violet_brick', 'violet_bricks', pickaxe, sources=('violet_rock',))
 state('sealed_violet_rock', {'variants': {'': {'model': TEX + 'violet_rock'}}})
 named('sealed_violet_rock', name='Violet Rock')
+for rock in ('crownstone', 'sagestone', 'nightstone', 'mercystone', 'wrathstone', 'travertine'):
+    if rock != 'travertine':
+        cube('chiseled_' + rock, tool=pickaxe)
+        cut(rock, 'chiseled_' + rock)
+    if rock != 'nightstone':
+        column(rock + '_pillar', rock + '_pillar', rock + '_pillar_top', tool=pickaxe)
+        cut(rock, rock + '_pillar')
+for raw in ('packed_ash', 'crownstone', 'sagestone', 'scorched_sagestone', 'star_dust', 'nightstone', 'black_sand', 'gravesoil', 'seabed', 'marahstone', 'mercystone', 'dark_loam', 'dew_moss', 'wrathstone', 'cracked_wrathstone', 'wrath_grit', 'cinders', 'slag',
+            'sun_moss', 'bethel_stone', 'travertine', 'dry_moss', 'withered_soil', 'violet_rock', 'violet_silt', 'moon_salt'): raw_ground(raw)
+raw_ground('gilt_marble', 'gilt_marble_plain')
 cube('violet_silt', tool=shovel)
 cube('moon_salt', tool=shovel)
 cube('whitewash', tool=pickaxe)
@@ -1119,7 +1148,7 @@ for to in ('polished_kingdomstone', 'kingdomstone_bricks', 'chiseled_kingdomston
 family('kingdomstone', 'kingdomstone', pickaxe)
 family('polished_kingdomstone', 'polished_kingdomstone', pickaxe, False, sources=('kingdomstone',))
 family('kingdomstone_brick', 'kingdomstone_bricks', pickaxe, sources=('kingdomstone',))
-raw_ground('sealed_kingdomstone', of='kingdomstone')
+raw_ground('sealed_kingdomstone', turns=QUARTERS, of='kingdomstone')
 named('sealed_kingdomstone', name='Kingdomstone')
 for b, gives, n in (('kingdomstone_iron_ore', 'minecraft:raw_iron', (2, 5)), ('kingdomstone_gold_ore', 'minecraft:raw_gold', (2, 5)), ('kingdomstone_diamond_ore', 'minecraft:diamond', (1, 3))):
     cube(b, tool=pickaxe)
@@ -1127,13 +1156,13 @@ for b, gives, n in (('kingdomstone_iron_ore', 'minecraft:raw_iron', (2, 5)), ('k
               {'type': 'minecraft:item', 'name': gives, 'modifier': [{'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': n[0], 'max': n[1]}}, *FORTUNE]}]}, False)
 tag('block/needs_stone_tool', NS + 'kingdomstone_iron_ore')
 tag('block/needs_iron_tool', NS + 'kingdomstone_gold_ore', NS + 'kingdomstone_diamond_ore')
-raw_ground('kingdomstone')
+raw_ground('kingdomstone', turns=QUARTERS)
 for b in ('black_earth', 'russet_sand', 'fen_mud', 'fen_moss'):
     cube(b, tool=shovel)
-    raw_ground(b)
+    raw_ground(b, turns=QUARTERS)
 for b in ('russet_rock', 'citrine_rock'):
     cube(b, tool=pickaxe)
-    raw_ground(b, (0, 180))
+    raw_ground(b)
 m = model('citrine_turf', {'parent': MC + 'cube_bottom_top', 'textures': {'top': TEX + 'citrine_turf', 'side': TEX + 'citrine_turf_side', 'bottom': TEX + 'citrine_rock'}})
 state('citrine_turf', {'variants': {'': {'model': m}}})
 item('citrine_turf', m)

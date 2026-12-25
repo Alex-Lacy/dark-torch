@@ -1,7 +1,20 @@
 {
  "variants": {
-  "": {
-   "model": "darktorch:block/abyss/black_sand"
-  }
+  "": [
+   {
+    "model": "darktorch:block/abyss/black_sand"
+   },
+   {
+    "model": "darktorch:block/abyss/black_sand",
+    "y": 180
+   },
+   {
+    "model": "darktorch:block/abyss/black_sand_mirrored"
+   },
+   {
+    "model": "darktorch:block/abyss/black_sand_mirrored",
+    "y": 180
+   }
+  ]
  }
 }

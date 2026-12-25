@@ -1,7 +1,20 @@
 {
  "variants": {
-  "": {
-   "model": "darktorch:block/abyss/slag"
-  }
+  "": [
+   {
+    "model": "darktorch:block/abyss/slag"
+   },
+   {
+    "model": "darktorch:block/abyss/slag",
+    "y": 180
+   },
+   {
+    "model": "darktorch:block/abyss/slag_mirrored"
+   },
+   {
+    "model": "darktorch:block/abyss/slag_mirrored",
+    "y": 180
+   }
+  ]
  }
 }

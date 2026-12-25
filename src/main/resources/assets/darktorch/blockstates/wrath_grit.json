@@ -1,7 +1,20 @@
 {
  "variants": {
-  "": {
-   "model": "darktorch:block/abyss/wrath_grit"
-  }
+  "": [
+   {
+    "model": "darktorch:block/abyss/wrath_grit"
+   },
+   {
+    "model": "darktorch:block/abyss/wrath_grit",
+    "y": 180
+   },
+   {
+    "model": "darktorch:block/abyss/wrath_grit_mirrored"
+   },
+   {
+    "model": "darktorch:block/abyss/wrath_grit_mirrored",
+    "y": 180
+   }
+  ]
  }
 }

@@ -1,7 +1,28 @@
 {
  "variants": {
-  "": {
-   "model": "darktorch:block/abyss/crescent_violet_rock"
+  "phase=0": {
+   "model": "darktorch:block/abyss/crescent_violet_rock_0"
+  },
+  "phase=1": {
+   "model": "darktorch:block/abyss/crescent_violet_rock_1"
+  },
+  "phase=2": {
+   "model": "darktorch:block/abyss/crescent_violet_rock_2"
+  },
+  "phase=3": {
+   "model": "darktorch:block/abyss/crescent_violet_rock_3"
+  },
+  "phase=4": {
+   "model": "darktorch:block/abyss/crescent_violet_rock_4"
+  },
+  "phase=5": {
+   "model": "darktorch:block/abyss/crescent_violet_rock_5"
+  },
+  "phase=6": {
+   "model": "darktorch:block/abyss/crescent_violet_rock_6"
+  },
+  "phase=7": {
+   "model": "darktorch:block/abyss/crescent_violet_rock_7"
   }
  }
 }

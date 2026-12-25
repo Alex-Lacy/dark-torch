@@ -198,13 +198,14 @@ public final class ChesedRenderers {
 
     // ---- The Sister of Mercy ----
 
-    private static final class SisterState extends LivingEntityRenderState {
+    private static final class SisterState extends Ends.State {
         SisterOfMercy.Act act = SisterOfMercy.Act.NONE;
         float since;
     }
 
     private static final class SisterModel extends SisterOfMercyModel {
         private final KeyframeAnimation idle, walk, minister, anoint, drink, rites;
+        private final Ends ends;
 
         SisterModel(net.minecraft.client.model.geom.ModelPart root) {
             super(root);
@@ -214,12 +215,13 @@ public final class ChesedRenderers {
             anoint = SisterOfMercyAnimations.ANOINT.bake(root);
             drink = SisterOfMercyAnimations.DRINK.bake(root);
             rites = SisterOfMercyAnimations.RITES.bake(root);
+            ends = new Ends(root, SisterOfMercyAnimations.DEATH, SisterOfMercyAnimations.FIDGET);
         }
 
         @Override
         public void setupAnim(LivingEntityRenderState state) {
             super.setupAnim(state);
-            if (!(state instanceof SisterState s)) return;
+            if (!(state instanceof SisterState s) || ends.dies(s)) return;
             long now = (long) (s.ageInTicks * 50), since = (long) (s.since * 50);
             float going = Math.min(1, s.walkAnimationSpeed * 2.5f);
             switch (s.act) {
@@ -229,7 +231,7 @@ public final class ChesedRenderers {
                 // The dead get up after two seconds, and that's when her head comes up.
                 case RITES -> rites.apply(Math.min((long) (since * 1.3f), 2600), 1);
                 case NONE -> {
-                    idle.apply(now, 1 - going);
+                    idle.apply(now, (1 - going) * ends.rests(s));
                     walk.apply(now, going);
                     var head = root().getChild("head");
                     head.yRot += state.yRot * Math.PI / 180 * 0.7f;
@@ -261,6 +263,7 @@ public final class ChesedRenderers {
             super.extractRenderState(e, state, partial);
             ((SisterState) state).act = e.act();
             ((SisterState) state).since = e.tickCount - e.changed + partial;
+            ((SisterState) state).readEnds(e, e.act() == SisterOfMercy.Act.NONE && ((SisterState) state).stands());
         }
 
         @Override
