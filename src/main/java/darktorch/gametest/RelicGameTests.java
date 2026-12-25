@@ -77,6 +77,7 @@ final class RelicGameTests {
         add(event, env, "devourer_eats_a_relic_and_swallows", RelicGameTests::devourer);
         add(event, env, "grim_lies_on_your_things", RelicGameTests::grim);
         add(event, env, "weather_eye_sees_where_it_lands", RelicGameTests::weatherEye);
+        add(event, env, "golden_chain_forged_and_hauls", RelicGameTests::goldenChain);
         add(event, env, "alukah_forms_a_tool_for_a_heart", RelicGameTests::alukah);
         add(event, env, "winged_sandals_step_eight_times", RelicGameTests::sandals);
         add(event, env, "poisoner_turns_healing_to_harm", RelicGameTests::poisoner);
@@ -453,6 +454,20 @@ final class RelicGameTests {
         var e = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(on, new net.neoforged.neoforge.common.damagesource.DamageContainer(source, amount));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);
         return e.isCanceled() ? 0 : e.getAmount();
+    }
+
+    static void goldenChain(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        java.util.List<ItemStack> grid = new java.util.ArrayList<>(java.util.List.of(new ItemStack(Relics.GOLDEN_LINK_CHESED.get()), new ItemStack(Relics.GOLDEN_LINK_GEVURAH.get()), new ItemStack(Relics.GOLDEN_LINK_TIFERET.get()), new ItemStack(Relics.GOLDEN_LINK_YESOD.get())));
+        var made = level.recipeAccess().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, net.minecraft.world.item.crafting.CraftingInput.of(2, 2, grid), level)
+                .map(r -> r.value().assemble(net.minecraft.world.item.crafting.CraftingInput.of(2, 2, grid))).orElse(ItemStack.EMPTY);
+        check(helper, made.is(Relics.GOLDEN_CHAIN.get()), "the four Links make the Chain: " + made);
+        check(helper, !darktorch.relic.GoldenChain.lit(level, helper.absolutePos(new BlockPos(1, 0, 1))), "outside the Abyss there's no camp's light to staple to");
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(1, 1, 2));
+        BlockPos top = helper.absolutePos(new BlockPos(1, 30, 1));
+        darktorch.relic.GoldenChain.haul(level, p, top);
+        check(helper, p.getY() > top.getY() && z.getY() > top.getY() - 1, "hauled up to the staple, with what stood near: " + p.getY() + ", " + z.getY());
+        z.discard();
     }
 
     static void weatherEye(GameTestHelper helper, ServerPlayer p) {

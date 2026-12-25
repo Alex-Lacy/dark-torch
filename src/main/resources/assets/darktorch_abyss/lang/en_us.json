@@ -1590,5 +1590,22 @@
  "entity.darktorch.grim.tamed": "It will not fight for you. It will wait for you.",
  "item.darktorch.weather_eye": "The Weather Eye",
  "item.darktorch.weather_eye.does": "You see where every arrow, bolt, fireball and flask will land. The world goes grey.",
- "item.darktorch.weather_eye.lore": "Keep a weather eye open."
+ "item.darktorch.weather_eye.lore": "Keep a weather eye open.",
+ "item.darktorch.golden_chain": "The Golden Chain",
+ "item.darktorch.golden_chain.does": "Staple it to a block in a camp's light. From up to three floors below, hold its key and it hauls you up, with all that stands near. Every curse on the way lands at once.",
+ "item.darktorch.golden_chain.lore": "Hang me a golden chain from heaven. (after Iliad 8)",
+ "item.darktorch.golden_chain.unlit": "It will only hold in a camp's light.",
+ "item.darktorch.golden_chain.stapled": "The chain is stapled here.",
+ "item.darktorch.golden_link_chesed": "A Link of the Golden Chain (Chesed)",
+ "item.darktorch.golden_link_chesed.does": "One link of four. It is warm, and it weighs more than it should.",
+ "item.darktorch.golden_link_chesed.lore": "Hang me a golden chain from heaven. (after Iliad 8)",
+ "item.darktorch.golden_link_gevurah": "A Link of the Golden Chain (Gevurah)",
+ "item.darktorch.golden_link_gevurah.does": "One link of four. It is warm, and it weighs more than it should.",
+ "item.darktorch.golden_link_gevurah.lore": "Hang me a golden chain from heaven. (after Iliad 8)",
+ "item.darktorch.golden_link_tiferet": "A Link of the Golden Chain (Tiferet)",
+ "item.darktorch.golden_link_tiferet.does": "One link of four. It is warm, and it weighs more than it should.",
+ "item.darktorch.golden_link_tiferet.lore": "Hang me a golden chain from heaven. (after Iliad 8)",
+ "item.darktorch.golden_link_yesod": "A Link of the Golden Chain (Yesod)",
+ "item.darktorch.golden_link_yesod.does": "One link of four. It is warm, and it weighs more than it should.",
+ "item.darktorch.golden_link_yesod.lore": "Hang me a golden chain from heaven. (after Iliad 8)"
 }

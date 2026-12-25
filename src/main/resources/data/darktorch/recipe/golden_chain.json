@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "darktorch:golden_link_chesed",
+    "darktorch:golden_link_gevurah",
+    "darktorch:golden_link_tiferet",
+    "darktorch:golden_link_yesod"
+  ],
+  "result": {
+    "id": "darktorch:golden_chain",
+    "count": 1
+  }
+}
