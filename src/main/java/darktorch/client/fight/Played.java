@@ -46,7 +46,7 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         final Supplier<LayerDefinition> made;
         final ModelLayerLocation layer;
         private final Map<Enum<?>, Move> acts = new HashMap<>();
-        private @Nullable AnimationDefinition idle, walk, death;
+        private @Nullable AnimationDefinition idle, walk, laterIdle, laterWalk, death;
         private float size = 1, shadow = 1, pace = 1;
         private int dies = 40;
         private @Nullable BiConsumer<T, FightState> reads;
@@ -73,6 +73,13 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
             this.idle = idle;
             this.walk = walk;
             this.pace = (float) pace;
+            return this;
+        }
+
+        /** The same, once it has changed. */
+        Look<T> later(AnimationDefinition idle, AnimationDefinition walk) {
+            laterIdle = idle;
+            laterWalk = walk;
             return this;
         }
 
@@ -152,10 +159,12 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
             else {
                 Move m = look.acts.get(s.act);
                 float in = m == null ? 0 : Math.min(1, s.age / 3);
-                if (in < 1 && look.idle != null) {
-                    float going = look.walk == null ? 0 : Mth.clamp(s.walkAnimationSpeed * 2.5f, 0, 1);
-                    play(look.idle, s.ageInTicks / 20, (1 - going) * (1 - in));
-                    if (going > 0) play(look.walk, s.walkAnimationPos * 0.1 * look.pace, going * (1 - in));
+                boolean later = s.form > 0 && look.laterIdle != null;
+                AnimationDefinition idle = later ? look.laterIdle : look.idle, walk = later ? look.laterWalk : look.walk;
+                if (in < 1 && idle != null) {
+                    float going = walk == null ? 0 : Mth.clamp(s.walkAnimationSpeed * 2.5f, 0, 1);
+                    play(idle, s.ageInTicks / 20, (1 - going) * (1 - in));
+                    if (going > 0) play(walk, s.walkAnimationPos * 0.1 * look.pace, going * (1 - in));
                 }
                 if (m != null) play(m.what, at(m.marks, s.age), in);
             }

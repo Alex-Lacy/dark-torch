@@ -39,9 +39,13 @@ public final class FightMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<LeanKine>> LEAN_KINE = boss("lean_kine", LeanKine::new, 0.5f, 0.5f);
     public static final DeferredHolder<EntityType<?>, EntityType<Kine>> KINE = boss("kine", Kine::new, 2.4f, 4.4f);
     public static final DeferredHolder<EntityType<?>, EntityType<Hermit>> GREAT_HERMIT = boss("great_hermit", Hermit::new, 3.6f, 3);
+    public static final DeferredHolder<EntityType<?>, EntityType<MillGiant>> MILL_GIANT = boss("mill_giant", MillGiant::new, 7, 10);
     /** This is only its hinge. */
     public static final DeferredHolder<EntityType<?>, EntityType<Obelus>> OBELUS = boss("obelus", Obelus::new, 1.4f, 1.4f);
     public static final DeferredHolder<EntityType<?>, EntityType<Prop>> PROP = thing("fight_prop", Prop::new, 1, 1);
+
+    /** The game won't let anybody ride what it can't save, so this can be; but one that's loaded belongs to nobody, and goes. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Seat>> SEAT = TYPES.register("fight_seat", key -> EntityType.Builder.of(Seat::new, MobCategory.MISC).noLootTable().sized(0.2f, 0.2f).clientTrackingRange(8).updateInterval(1).fireImmune().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
 
     /** The ordinary one, of which the Great Boar is the greatest. */
     public static final DeferredHolder<EntityType<?>, EntityType<Boar>> BOAR = TYPES.register("boar", key -> EntityType.Builder.of(Boar::new, MobCategory.MONSTER).sized(1.3f, 1.5f).eyeHeight(1.1f).clientTrackingRange(8).notInPeaceful().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));

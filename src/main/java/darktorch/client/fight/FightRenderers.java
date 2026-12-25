@@ -56,6 +56,9 @@ public final class FightRenderers {
         event.registerEntityRenderer(FightMobs.OBELUS.get(), c -> new Played<>(c, Looks.OBELUS));
         event.registerEntityRenderer(FightMobs.HINDERER.get(), c -> new Played<>(c, Looks.HINDERER));
         event.registerEntityRenderer(FightMobs.GREAT_HERMIT.get(), HermitBody::new);
+        event.registerEntityRenderer(FightMobs.MILL_GIANT.get(), c -> new Played<>(c, MillBody.LOOK));
+        PROPS.put(FightMobs.MILL_GIANT.get(), MillBody::prop);
+        event.registerEntityRenderer(FightMobs.SEAT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(FightMobs.LEAN_KINE.get(), c -> new Boss<>(c, 10, (e, s) -> {}, (r, s) -> {}));
         event.registerEntityRenderer(FightMobs.KINE.get(), c -> new Boss<>(c, 50, KineBody::read, KineBody::draw));
         PROPS.put(FightMobs.LEAN_KINE.get(), KineBody::prop);

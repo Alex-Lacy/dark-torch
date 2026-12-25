@@ -73,6 +73,12 @@ final class FightGameTests {
         add(event, "hermit_tail_is_worth_twice_its_shell", HermitTests::tail);
         add(event, "hermit_wears_every_house", HermitTests::houses);
         add(event, "hermit_raps_somebody_out", HermitTests::raps);
+        add(event, "mill_sail_takes_somebody_to_its_cap", MillTests::rides);
+        add(event, "mill_lattice_throws_flat", MillTests::lattice);
+        add(event, "mill_hands_pass_somebody_round", MillTests::hands);
+        add(event, "mill_chaff_stops_at_the_granary", MillTests::chaff);
+        add(event, "mill_was_a_giant_if_hes_seen", MillTests::seen);
+        add(event, "mill_was_a_mill_if_he_isnt", MillTests::unseen);
         add(event, "smith_blade_takes_three_cracks_well_apart", SmithTests::cracks);
         add(event, "smith_bar_can_be_spoiled_once", SmithTests::spoils);
         add(event, "smith_loses_no_more_than_his_share", SmithTests::share);

@@ -29,7 +29,8 @@ public class Prop extends Entity {
     private @Nullable UUID holder;
     private int held, last;
     private Vec3 from = Vec3.ZERO, to = Vec3.ZERO;
-    private int flies = -1, flown;
+    private int flies = -1;
+    int flown;
     private double arc;
     /** The boss's own notes on it. */
     public int count, until;
@@ -43,15 +44,23 @@ public class Prop extends Entity {
 
     static Prop put(ServerLevel level, Fight<?> owner, String kind, Vec3 at, float yaw, double wide, double high) {
         Prop p = new Prop(FightMobs.PROP.get(), level);
-        p.owner = owner;
-        p.entityData.set(KIND, kind);
-        p.entityData.set(OWNER, owner.getId());
-        p.entityData.set(WIDE, (float) wide);
-        p.entityData.set(HIGH, (float) high);
+        p.belongs(owner, kind, wide, high);
         p.snapTo(at.x, at.y, at.z, yaw, 0);
         p.refreshDimensions();
         level.addFreshEntity(p);
         return p;
+    }
+
+    void belongs(Fight<?> owner, String kind, double wide, double high) {
+        this.owner = owner;
+        entityData.set(KIND, kind);
+        entityData.set(OWNER, owner.getId());
+        entityData.set(WIDE, (float) wide);
+        entityData.set(HIGH, (float) high);
+    }
+
+    void kind(String to) {
+        entityData.set(KIND, to);
     }
 
     public String kind() {
