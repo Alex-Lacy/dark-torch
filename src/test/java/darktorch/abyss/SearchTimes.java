@@ -21,13 +21,17 @@ class SearchTimes {
     static final double SIGHT = 96, WALK = 4.3, LOOK = 6, FALL = 62, TRAVEL = 3, LIMIT = 2 * 3600;
     static final int RUNS = Integer.getInteger("search.runs", 30);
 
-    record Place(String name, Predicate<AbyssMap.Island> island, Predicate<AbyssMap.Wheel> wheel) {
+    record Place(String name, Predicate<AbyssMap.Island> island, Predicate<AbyssMap.Wheel> wheel, double far) {
         static Place kind(String k) {
             AbyssMap.Kind want = Arrays.stream(AbyssMap.Kind.values()).filter(x -> x.name().equals(k)).findFirst().orElse(null);
-            return new Place(k, i -> want != null && i.kind() == want, null);
+            return new Place(k, i -> want != null && i.kind() == want, null, 0);
+        }
+        /** A camp seen by its far lamp (AbyssSky draws it at full strength out to 200 blocks from its middle). */
+        static Place lamp(double far) {
+            return new Place("CAMP by its lamp, " + (int) far, i -> i.kind() == AbyssMap.Kind.CAMP, null, far);
         }
         static Place wheels(String name, Predicate<AbyssMap.Wheel> w) {
-            return new Place(name, null, w);
+            return new Place(name, null, w, 0);
         }
     }
 
@@ -51,7 +55,7 @@ class SearchTimes {
             Place p = places.get(k);
             if (p.island != null) {
                 for (AbyssMap.Island i : near)
-                    if (p.island.test(i) && Math.sqrt(sq(i.x() - x) + sq(i.y() - y) + sq(i.z() - z)) - i.r() <= SIGHT) { first[k] = t; break; }
+                    if (p.island.test(i) && (p.far > 0 ? Math.sqrt(sq(i.x() - x) + sq(i.y() - y) + sq(i.z() - z)) <= p.far : Math.sqrt(sq(i.x() - x) + sq(i.y() - y) + sq(i.z() - z)) - i.r() <= SIGHT)) { first[k] = t; break; }
             } else {
                 if (wheels == null) wheels = map.wheels(slab, x - 200, z - 200, x + 200, z + 200, near);
                 for (AbyssMap.Wheel w : wheels)
@@ -163,16 +167,16 @@ class SearchTimes {
     @Test
     void measure() {
         Map<Integer, List<Place>> floors = new LinkedHashMap<>();
-        floors.put(AbyssMap.CHOKMAH, List.of(Place.kind("CAMP"), Place.kind("STACKS"), Place.kind("OBSERVATORY"),
+        floors.put(AbyssMap.CHOKMAH, List.of(Place.kind("CAMP"), Place.lamp(200), Place.kind("STACKS"), Place.kind("OBSERVATORY"),
                 Place.wheels("any wheel", w -> true),
                 Place.wheels("wheel 60+ across", w -> w.a().r() >= 30),
                 Place.wheels("nest, 1 in 8 of 60+", w -> w.a().r() >= 30 && AbyssMap.unit(w.hash(), 20) < 0.125),
                 Place.wheels("nest, 1 in 4 of 60+", w -> w.a().r() >= 30 && AbyssMap.unit(w.hash(), 20) < 0.25),
                 Place.wheels("nest, 1 in 2 of 60+", w -> w.a().r() >= 30 && AbyssMap.unit(w.hash(), 20) < 0.5),
                 Place.wheels("nest, 1 in 4 of all", w -> AbyssMap.unit(w.hash(), 20) < 0.25)));
-        floors.put(AbyssMap.BINAH, List.of(Place.kind("CAMP"), Place.kind("GRAVEYARD"), Place.kind("BARROW")));
-        floors.put(AbyssMap.CHESED, List.of(Place.kind("PALACE"), Place.kind("CAMP"), Place.kind("HOSPICE"), Place.kind("SHRINE")));
-        floors.put(AbyssMap.GEVURAH, List.of(Place.kind("TRIAL"), Place.kind("CAMP"), Place.kind("BLADES")));
+        floors.put(AbyssMap.BINAH, List.of(Place.kind("CAMP"), Place.lamp(200), Place.kind("GRAVEYARD"), Place.kind("BARROW")));
+        floors.put(AbyssMap.CHESED, List.of(Place.kind("PALACE"), Place.kind("CAMP"), Place.lamp(200), Place.kind("HOSPICE"), Place.kind("SHRINE")));
+        floors.put(AbyssMap.GEVURAH, List.of(Place.kind("TRIAL"), Place.kind("CAMP"), Place.lamp(200), Place.kind("BLADES")));
         StringBuilder all = new StringBuilder();
         for (var e : floors.entrySet()) {
             slab = e.getKey();
