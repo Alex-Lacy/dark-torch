@@ -137,6 +137,8 @@ final class KeeperTests {
         helper.onEachTick(() -> {
             if (p.isRemoved() || !level.isPositionEntityTicking(cot)) return;
             if (t[0]++ == 0) {
+                // The hall of another test may still be hanging over this one.
+                for (BlockPos q : BlockPos.betweenClosed(cot.offset(-26, 18, -26), cot.offset(26, 62, 26))) if (!level.getBlockState(q).isAir()) level.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
                 p.snapTo(cot.getX() + 0.5, cot.getY() + 0.5, cot.getZ() + 0.5);
                 check(helper, Keeper.dream(level, p, cot, temple), "nobody should be stopping them: " + Keeper.why(level, cot, temple));
             }
