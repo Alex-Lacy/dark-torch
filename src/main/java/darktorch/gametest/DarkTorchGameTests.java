@@ -17,6 +17,8 @@ import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Blocks;
@@ -56,6 +58,22 @@ public final class DarkTorchGameTests {
     /** Only a server run that asks for these tests gets them. A development client can't be sent them, and then fails to open its own world. */
     static boolean wanted() {
         return net.neoforged.fml.loading.FMLEnvironment.getDist().isDedicatedServer() && System.getProperty("neoforge.enabledGameTestNamespaces", "").contains(DarkTorchMod.MODID);
+    }
+
+    /**
+     * Keeps every chunk between two places running, and doesn't come back until they all are. The server here goes through hundreds of ticks in the
+     * time a chunk takes to load, so whatever stands in one that isn't running yet misses them, and anything timed after that is late.
+     */
+    static void awake(ServerLevel level, BlockPos from, BlockPos to) {
+        int x0 = Math.min(from.getX(), to.getX()) >> 4, x1 = Math.max(from.getX(), to.getX()) >> 4, z0 = Math.min(from.getZ(), to.getZ()) >> 4, z1 = Math.max(from.getZ(), to.getZ()) >> 4;
+        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) level.setChunkForced(x, z, true);
+        // A chunk only runs once those two around it are loaded.
+        for (int x = x0 - 2; x <= x1 + 2; x++) for (int z = z0 - 2; z <= z1 + 2; z++) level.getChunk(x, z);
+        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) level.waitForEntities(new ChunkPos(x, z), 0);
+        long late = System.nanoTime() + 20_000_000_000L;
+        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++)
+            while (!level.isPositionEntityTicking(new BlockPos(x * 16 + 8, from.getY(), z * 16 + 8)) && System.nanoTime() < late)
+                if (!level.getChunkSource().pollTask()) java.util.concurrent.locks.LockSupport.parkNanos(200_000);
     }
 
     private static void onRegister(RegisterGameTestsEvent event) {
