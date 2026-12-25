@@ -21,22 +21,39 @@ public class SwallowerModel extends EntityModel<LivingEntityRenderState> {
 
         PartDefinition body = root.addOrReplaceChild("body", CubeListBuilder.create()
             .texOffs(276, 0).addBox(-20F, -1F, -10.5F, 40F, 17F, 29F, new CubeDeformation(-0.034F))
+            .texOffs(100, 275).addBox(-23F, 9F, -5F, 46F, 7F, 27F, new CubeDeformation(-0.09F))
+            .texOffs(250, 275).addBox(-21F, 3F, -6F, 42F, 9F, 26F, new CubeDeformation(-0.06F))
             .texOffs(154, 0).addBox(-18F, -19F, -9.5F, 36F, 24F, 25F, new CubeDeformation(-0.023F))
             .texOffs(114, 207).addBox(-14.5F, -14F, 10F, 29F, 13F, 8F, new CubeDeformation(-0.100F)),
             PartPose.offset(0F, 8F, 0F));
 
         // Keep the stomach on its own pivot so swelling leaves the throat and hips in place.
-        body.addOrReplaceChild("belly", CubeListBuilder.create()
-            .texOffs(228, 106).addBox(-14.5F, -9F, -9.5F, 29F, 18F, 19F, new CubeDeformation(-0.067F))
-            .texOffs(188, 207).addBox(-11.5F, -6F, -12F, 23F, 13F, 8F, new CubeDeformation(-0.111F)),
-            PartPose.offset(0F, -5F, -12F));
+        PartDefinition belly = body.addOrReplaceChild("belly", CubeListBuilder.create()
+            .texOffs(228, 106).addBox(-11F, -5F, -8F, 22F, 12F, 17F, new CubeDeformation(-0.067F))
+            .texOffs(32, 275).addBox(-6.5F, 4F, -10F, 13F, 4F, 12F, new CubeDeformation(-0.04F))
+            .texOffs(188, 207).addBox(-8.5F, -3F, -12F, 17F, 10F, 8F, new CubeDeformation(-0.111F)),
+            PartPose.offset(0F, 0F, -17F));
+
+        // The two impressions share one visibility toggle. Their relief scales with the stomach.
+        belly.addOrReplaceChild("hands", CubeListBuilder.create()
+            .texOffs(0, 275).addBox(-23F, -9F, -1F, 7F, 8F, 1F)
+            .texOffs(16, 275).addBox(12F, -17F, -1F, 7F, 8F, 1F),
+            PartPose.offset(0F, 1F, -12F).withScale(0.18F));
 
         PartDefinition chest = body.addOrReplaceChild("chest", CubeListBuilder.create()
-            .texOffs(0, 0).addBox(-24F, -28F, -12.5F, 48F, 34F, 29F, new CubeDeformation(-0.012F))
-            .texOffs(224, 63).addBox(-20F, -23F, 10F, 40F, 31F, 10F, new CubeDeformation(-0.089F))
-            .texOffs(324, 106).addBox(-17.5F, -33F, -7.5F, 35F, 12F, 23F, new CubeDeformation(-0.078F))
-            .texOffs(92, 106).addBox(-4F, -28F, 16F, 8F, 34F, 6F, new CubeDeformation(-0.034F)),
+            .texOffs(0, 0).addBox(-19F, -26F, -12.5F, 38F, 32F, 26F, new CubeDeformation(-0.012F)),
             PartPose.offset(0F, -14F, 0F));
+
+        chest.addOrReplaceChild("hump", CubeListBuilder.create()
+            .texOffs(324, 106).addBox(-17.5F, -7F, -10F, 35F, 12F, 23F, new CubeDeformation(-0.078F))
+            .texOffs(0, 320).addBox(-12F, -11F, -6F, 24F, 9F, 16F, new CubeDeformation(-0.051F)),
+            PartPose.offsetAndRotation(0F, -26F, 4F, -0.36F, 0F, 0.06F));
+
+        chest.addOrReplaceChild("back", CubeListBuilder.create()
+            .texOffs(224, 63).addBox(-19F, -14F, -6F, 38F, 28F, 10F, new CubeDeformation(-0.089F))
+            .texOffs(360, 320).addBox(-4F, -17F, 0F, 8F, 32F, 7F, new CubeDeformation(-0.034F))
+            .texOffs(90, 320).addBox(-14F, -12F, 2F, 28F, 18F, 5F, new CubeDeformation(-0.12F)),
+            PartPose.offsetAndRotation(0F, -12F, 15F, -0.22F, 0F, 0F));
 
         PartDefinition gullet = chest.addOrReplaceChild("gullet", CubeListBuilder.create()
             .texOffs(324, 63).addBox(-13F, -29F, 0F, 26F, 30F, 10F, new CubeDeformation(-0.100F))
@@ -58,7 +75,7 @@ public class SwallowerModel extends EntityModel<LivingEntityRenderState> {
             .texOffs(412, 234).addBox(-13.5F, -27F, -4F, 27F, 5F, 8F, new CubeDeformation(-0.089F))
             .texOffs(32, 207).addBox(-9.5F, -22F, 1.5F, 19F, 21F, 3F, new CubeDeformation(-0.078F))
             .texOffs(76, 207).addBox(-7.5F, -21F, -5F, 15F, 18F, 4F, new CubeDeformation(-0.089F)),
-            PartPose.offsetAndRotation(0F, 0F, -3F, 1.0122910F, 0.0000000F, 0.0000000F));
+            PartPose.offsetAndRotation(0F, 0F, -3F, 1.0122910F, 0F, 0F).scaled(1F, 0.27F, 1F));
 
         head.addOrReplaceChild("incisor0", CubeListBuilder.create()
             .texOffs(432, 251).addBox(-1F, 0F, -1.5F, 2F, 2F, 3F, new CubeDeformation(-0.067F)),
@@ -129,12 +146,23 @@ public class SwallowerModel extends EntityModel<LivingEntityRenderState> {
         chest.addOrReplaceChild("left_fold", CubeListBuilder.create()
             .texOffs(46, 106).addBox(-4.5F, -2F, -15F, 9F, 26F, 14F, new CubeDeformation(-0.023F))
             .texOffs(452, 63).addBox(-6F, -3F, 1F, 12F, 24F, 16F, new CubeDeformation(-0.122F)),
-            PartPose.offset(21F, -27F, 0F));
+            PartPose.offsetAndRotation(18F, -28F, 0F, 0.18F, -0.14F, -0.16F));
+
+        chest.addOrReplaceChild("left_mantle", CubeListBuilder.create()
+            .texOffs(170, 320).addBox(-9F, -6F, -11F, 18F, 11F, 22F, new CubeDeformation(-0.05F)),
+            PartPose.offsetAndRotation(22F, -26F, 1F, -0.12F, 0F, 0.41F));
+
+        body.addOrReplaceChild("left_flank", CubeListBuilder.create()
+            .texOffs(170, 360).addBox(-5F, -10F, -10F, 10F, 20F, 22F, new CubeDeformation(-0.07F)),
+            PartPose.offsetAndRotation(17F, -5F, 4F, -0.16F, 0F, -0.31F));
 
         PartDefinition left_arm = chest.addOrReplaceChild("left_arm", CubeListBuilder.create()
-            .texOffs(154, 63).addBox(-8.5F, -8F, -9F, 17F, 24F, 18F, new CubeDeformation(-0.078F))
-            .texOffs(0, 178).addBox(-6F, -10F, -7.5F, 16F, 12F, 17F, new CubeDeformation(-0.078F)),
+            .texOffs(154, 63).addBox(-8.5F, -8F, -9F, 17F, 24F, 18F, new CubeDeformation(-0.078F)),
             PartPose.offsetAndRotation(30F, -21F, 0F, -0.2094395F, 0.0000000F, -0.1570796F));
+
+        left_arm.addOrReplaceChild("left_shoulder", CubeListBuilder.create()
+            .texOffs(0, 178).addBox(-6F, -9F, -7.5F, 16F, 12F, 17F, new CubeDeformation(-0.078F)),
+            PartPose.offsetAndRotation(0F, 0F, 0F, 0.15F, 0F, 0.63F));
 
         PartDefinition left_ulna = left_arm.addOrReplaceChild("left_ulna", CubeListBuilder.create()
             .texOffs(174, 106).addBox(-6.5F, -6F, -7F, 13F, 24F, 14F, new CubeDeformation(-0.056F))
@@ -200,12 +228,23 @@ public class SwallowerModel extends EntityModel<LivingEntityRenderState> {
         chest.addOrReplaceChild("right_fold", CubeListBuilder.create()
             .texOffs(0, 106).addBox(-4.5F, -2F, -15F, 9F, 26F, 14F, new CubeDeformation(-0.012F))
             .texOffs(396, 63).addBox(-6F, -3F, 1F, 12F, 24F, 16F, new CubeDeformation(-0.111F)),
-            PartPose.offset(-21F, -27F, 0F));
+            PartPose.offsetAndRotation(-18F, -28F, 0F, 0.18F, 0.14F, 0.16F));
+
+        chest.addOrReplaceChild("right_mantle", CubeListBuilder.create()
+            .texOffs(260, 320).addBox(-9F, -6F, -11F, 18F, 11F, 22F, new CubeDeformation(-0.05F)),
+            PartPose.offsetAndRotation(-22F, -26F, 1F, -0.12F, 0F, -0.41F));
+
+        body.addOrReplaceChild("right_flank", CubeListBuilder.create()
+            .texOffs(260, 360).addBox(-5F, -10F, -10F, 10F, 20F, 22F, new CubeDeformation(-0.07F)),
+            PartPose.offsetAndRotation(-17F, -5F, 4F, -0.16F, 0F, 0.31F));
 
         PartDefinition right_arm = chest.addOrReplaceChild("right_arm", CubeListBuilder.create()
-            .texOffs(84, 63).addBox(-8.5F, -8F, -9F, 17F, 24F, 18F, new CubeDeformation(-0.067F))
-            .texOffs(444, 146).addBox(-10F, -10F, -7.5F, 16F, 12F, 17F, new CubeDeformation(-0.067F)),
+            .texOffs(84, 63).addBox(-8.5F, -8F, -9F, 17F, 24F, 18F, new CubeDeformation(-0.067F)),
             PartPose.offsetAndRotation(-30F, -21F, 0F, -0.2094395F, 0.0000000F, 0.1570796F));
+
+        right_arm.addOrReplaceChild("right_shoulder", CubeListBuilder.create()
+            .texOffs(444, 146).addBox(-10F, -9F, -7.5F, 16F, 12F, 17F, new CubeDeformation(-0.067F)),
+            PartPose.offsetAndRotation(0F, 0F, 0F, 0.15F, 0F, -0.63F));
 
         PartDefinition right_ulna = right_arm.addOrReplaceChild("right_ulna", CubeListBuilder.create()
             .texOffs(120, 106).addBox(-6.5F, -6F, -7F, 13F, 24F, 14F, new CubeDeformation(-0.045F))

@@ -6,23 +6,32 @@ from PIL import Image
 
 # Material, UV origin, width, height, depth
 boxes = [
-    ('skin', 0, 0, 48, 34, 29),
+    ('gut', 32, 275, 13, 4, 12),
+    ('shadow', 100, 275, 46, 7, 27),
+    ('skin', 250, 275, 42, 9, 26),
+    ('ridge', 0, 320, 24, 9, 16),
+    ('skin', 90, 320, 28, 18, 5),
+    ('ridge', 170, 320, 18, 11, 22),
+    ('ridge', 260, 320, 18, 11, 22),
+    ('skin', 170, 360, 10, 20, 22),
+    ('skin', 260, 360, 10, 20, 22),
+    ('skin', 0, 0, 38, 32, 26),
     ('skin', 154, 0, 36, 24, 25),
     ('shadow', 276, 0, 40, 17, 29),
     ('shadow', 414, 0, 15, 16, 27),
     ('shadow', 0, 63, 15, 16, 27),
     ('skin', 84, 63, 17, 24, 18),
     ('skin', 154, 63, 17, 24, 18),
-    ('shadow', 224, 63, 40, 31, 10),
+    ('shadow', 224, 63, 38, 28, 10),
     ('pit', 324, 63, 26, 30, 10),
     ('skin', 396, 63, 12, 24, 16),
     ('skin', 452, 63, 12, 24, 16),
     ('ridge', 0, 106, 9, 26, 14),
     ('ridge', 46, 106, 9, 26, 14),
-    ('ridge', 92, 106, 8, 34, 6),
+    ('ridge', 360, 320, 8, 32, 7),
     ('shadow', 120, 106, 13, 24, 14),
     ('shadow', 174, 106, 13, 24, 14),
-    ('gut', 228, 106, 29, 18, 19),
+    ('gut', 228, 106, 22, 12, 17),
     ('ridge', 324, 106, 35, 12, 23),
     ('skin', 440, 106, 25, 27, 6),
     ('shadow', 0, 146, 12, 10, 22),
@@ -48,7 +57,7 @@ boxes = [
     ('tongue', 32, 207, 19, 21, 3),
     ('ridge', 76, 207, 15, 18, 4),
     ('ridge', 114, 207, 29, 13, 8),
-    ('skin', 188, 207, 23, 13, 8),
+    ('gut', 188, 207, 17, 10, 8),
     ('void', 250, 207, 14, 19, 2),
     ('ridge', 282, 207, 15, 5, 15),
     ('ridge', 342, 207, 15, 5, 15),
@@ -104,7 +113,7 @@ boxes = [
 
 colors = {
     'shadow': (49, 62, 72), 'skin': (80, 97, 109), 'ridge': (96, 112, 121),
-    'gut': (72, 86, 98), 'pale': (117, 132, 137), 'nail': (57, 71, 79),
+    'gut': (87, 101, 112), 'pale': (117, 132, 137), 'nail': (57, 71, 79),
     'bone': (201, 192, 160), 'lip': (59, 48, 50), 'tongue': (121, 60, 51),
     'eye': (24, 31, 35), 'pit': (61, 31, 32), 'ring': (88, 39, 37),
     'void': (19, 10, 13),
@@ -133,6 +142,10 @@ def face(material, u, v, w, h, light, front=False):
                     value += 11
                 if (x*13+u) % 17 < 2 and y < h//2:
                     value -= 10
+            if material == 'gut' and front:
+                # Gradual tarnish around a taut, lighter centre.
+                radius = ((2*x+1-w)/w)**2 + ((2*y+1-h)/h)**2
+                value += 18 - 7*int(4*radius)
             if material in ('void', 'eye'):
                 value //= 4
             if material == 'ring':
@@ -142,11 +155,6 @@ def face(material, u, v, w, h, light, front=False):
                 rgb = (255, 219, 140)
                 glow.putpixel((u+x, v+y), rgb)
             skin.putpixel((u+x, v+y), rgb)
-    if metal and min(w, h) >= 7:
-        for _ in range(1 + w*h//180):
-            x, y = rng.randrange(1, w-4), rng.randrange(3, h-1)
-            for i in range(rng.randint(2, 5)):
-                skin.putpixel((u+x+i, v+y-i//2), (177, 193, 195) if i else (49, 61, 70))
 
 
 for mat, u, v, w, h, d in boxes:
@@ -156,6 +164,48 @@ for mat, u, v, w, h, d in boxes:
     face(mat, u+d, v+d, w, h, 0, True)
     face(mat, u+d+w, v+d, d, h, -5)
     face(mat, u+d+w+d, v+d, w, h, -8)
+
+# Wear is confined to load-bearing edges, knuckles, elbows and the jaw rim.
+wear = {(100, 275), (276, 0), (412, 234), (136, 146), (196, 146),
+        (402, 207), (456, 207)}
+for mat, u, v, w, h, d in boxes:
+    if (u, v) not in wear and not (mat == 'pale' and w == 4):
+        continue
+    faces = [(u, d), (u+2*d+w, w)]
+    if v != 275 and u != 276:
+        faces.append((u+d, w))
+    for left, width in faces:
+        for _ in range(rng.randint(1, 2 + width//6)):
+            x = rng.randrange(width)
+            y = h - rng.randint(1, min(5, h))
+            slope = rng.choice([-1, 0, 1])
+            for step in range(rng.randint(1, min(width, 8))):
+                col, row = x + step, y + slope*step//2
+                if col >= width or not 0 <= row < h:
+                    break
+                tint = rng.randint(124, 190)
+                skin.putpixel((left+col, v+d+row), (tint, tint+12, tint+14))
+                if row+1 < h:
+                    skin.putpixel((left+col, v+d+row+1), (48, 62, 69))
+
+# Relief silhouettes on the two shallow boxes, with shadow under the heel.
+printing = [
+    '...1...',
+    '.1.1.1.',
+    '.1.1.11',
+    '.111111',
+    '1.11111',
+    '.11111.',
+    '..1111.',
+    '...22..',
+]
+for y, line in enumerate(printing):
+    for x, value in enumerate(line):
+        if value != '.':
+            color = (160, 175, 179) if value == '1' else (42, 53, 60)
+            skin.putpixel((1+x, 276+y), color)
+            skin.putpixel((23-x, 276+y), color)
+
 
 folder = Path('src/main/resources/assets/darktorch/textures/entity/binah')
 folder.mkdir(parents=True, exist_ok=True)
