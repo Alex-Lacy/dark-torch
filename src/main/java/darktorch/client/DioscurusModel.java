@@ -88,7 +88,8 @@ public class DioscurusModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(16, 66).addBox(-1.5F, -0.5F, -18F, 3F, 1F, 16F)
                 .texOffs(54, 66).addBox(-0.5F, -0.6F, -19F, 1F, 1F, 16F)
                 .texOffs(88, 66).addBox(-1F, -1F, 3F, 2F, 2F, 2F),
-                PartPose.offsetAndRotation(0F, 5.5F, 0F, 0.0F, 0.0F, 0.0F));
+                // Held with the edge forward and back, which is how it cuts.
+                PartPose.offsetAndRotation(0F, 5.5F, 0F, 0.0F, 0.0F, -1.2217F));
         PartDefinition shield = leftElbow.addOrReplaceChild("shield", CubeListBuilder.create()
                 .texOffs(96, 66).addBox(-3F, -6F, -3F, 7F, 12F, 2F)
                 .texOffs(114, 66).addBox(-2F, 5F, -2.9F, 5F, 3F, 2F)
