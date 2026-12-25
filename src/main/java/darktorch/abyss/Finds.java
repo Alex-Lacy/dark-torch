@@ -46,7 +46,7 @@ public final class Finds {
             {"binah_shore", "sea_bench upturned_boat landing_bell widows_walk 7 left_lantern washed_trunk shoes upright_oar coin_net bottle driftwood 7 sunk_boats 8 cut_mooring"},
             {"binah_weeping", "worn_cup 7 stone_child caught_veil 7 hooded_ring 8 cradle lamp_niche hair_harp turned_mirror shroud_loom spire_room 7"},
             {"binah", "well name_wall 8 arch waymark rest fallen_pillar 10"},
-            {"chesed_meadow", "rain_barrel umbrella bread_shelter lamb stone_hand 7 bee_hollow 7 oak_swing 7 picnic caught_kite 7 filled_boots shepherds_pipe rainbows_end 7"},
+            {"chesed_meadow", "rain_barrel umbrella bread_shelter lamb stone_hand 7 bee_hollow 7 oak_swing 7 picnic caught_kite 7 filled_boots shepherds_pipe rainbows_end 7 keel_mark 10"},
             {"chesed_ice", "ice_pilgrim burning_tree 7 fulgurite_stair 7 frozen_fire sled fishing_hole snow_figure iced_bell berry_trail coat_cairn ice_window 7 frozen_fall 8"},
             {"chesed_kings_land", "tithe_cairn tax_table hand_stone alms_bowls worn_king 7 loaf_scale poor_box debtors_stocks proclamation sleeping_deer red_fountain broken_topiary"},
             {"chesed", "cloud_rope low_cloud 7 wishing_well arch waymark rest fallen_pillar 10"},

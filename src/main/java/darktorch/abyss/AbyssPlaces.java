@@ -205,7 +205,7 @@ final class AbyssPlaces {
                     int[] c = map.thornChest((long) Math.floor(x / AbyssMap.TREE_CELL) + tx, (long) Math.floor(z / AbyssMap.TREE_CELL) + tz);
                     if (c != null && (best == null || Math.hypot(c[0] - x, c[2] - z) < Math.hypot(best[0] - x, best[2] - z))) best = c;
                 }
-            return best == null ? null : look(slab, best[0] + 0.5, best[1] + 1, best[2] + 0.5, 6, 4);
+            return best == null ? null : look(slab, best[0] + 0.5, best[1] + 8, best[2] + 0.5, 6, 12);
         }
         if (name.equals("star")) {
             AbyssMap.Star best = map.nearestStar(slab, x, y, z, REACH);
@@ -362,7 +362,7 @@ final class AbyssPlaces {
                     double off = best == null ? 0 : Math.max(9, best.r() * 1.5);
                     return best == null ? null : look(slab, best.x() + 0.5, best.y() + 3, best.z() + 0.5, off, off * 0.45);
                 }
-                Kingdom.Quarter q = Kingdom.Quarter.values()[List.of("black_plains", "russet_desert", "olive_fen", "citrine_highland").indexOf(name)];
+                Kingdom.Quarter q = Kingdom.Quarter.values()[List.of("black_plains", "russet_desert", "olive_fen", "citrine_highland").indexOf(name.replaceFirst("^malkuth_", ""))];
                 for (double d = 420; d < 1300; d += 60) for (int n = 0; n < 24; n++) {
                     double at = n * Math.PI / 12, px = a.x() + Math.cos(at) * d, pz = a.z() + Math.sin(at) * d;
                     Kingdom.Ground g = k.ground(px, pz);
