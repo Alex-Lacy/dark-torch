@@ -73,6 +73,7 @@ public final class FightRenderers {
         PROPS.put(FightMobs.ASTROLOGER.get(), AstrologerBody::prop);
         event.registerEntityRenderer(FightMobs.GREAT_BEETLE.get(), c -> new Played<>(c, BeetleBody.LOOK));
         PROPS.put(FightMobs.GREAT_BEETLE.get(), BeetleBody::prop);
+        event.registerEntityRenderer(FightMobs.FELT_DARK.get(), FeltBody.Both::new);
         event.registerEntityRenderer(FightMobs.SEAT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(FightMobs.LEAN_KINE.get(), c -> new Boss<>(c, 10, (e, s) -> {}, (r, s) -> {}));
         event.registerEntityRenderer(FightMobs.KINE.get(), c -> new Played<>(c, KineBody.LEAN));
@@ -178,6 +179,7 @@ public final class FightRenderers {
             super.submit(s, pose, collector, camera);
             if (statues != null && s instanceof PropState p && (statues.draws(p, pose, collector) || bits.draws(p, pose, collector) || door.draws(p, pose, collector))) return;
             if (ghost != null && s instanceof PropState p && p.owner == FightMobs.HORN_GATE.get()) ghost.draws(p, pose, collector);
+            if (s instanceof PropState p) FeltBody.lights(p, pose, collector, camera);
             Rig rig = new Rig();
             body.accept(rig, s);
             rig.submit(pose, collector, s.lightCoords, false);

@@ -110,6 +110,12 @@ final class FightGameTests {
         add(event, "astrologer_sky_rakes_the_arcs", AstrologerTests::rakes);
         add(event, "astrologer_every_gap_has_room", AstrologerTests::gaps);
         add(event, "astrologer_last_star_stays", AstrologerTests::ends);
+        add(event, "felt_dark_is_smoke_in_lamplight", FeltDarkTests::hood);
+        add(event, "felt_dark_puts_a_lamp_out", FeltDarkTests::snuffs);
+        add(event, "felt_dark_bends_over_a_covered_lamp", FeltDarkTests::covered);
+        add(event, "felt_dark_wall_can_be_stepped_out_of", FeltDarkTests::wall);
+        add(event, "felt_dark_swallows_the_lamps", FeltDarkTests::takes);
+        add(event, "felt_dark_flames_can_be_taken_home", FeltDarkTests::flames);
         add(event, "beetle_long_turn_can_be_walked_against", BeetleTests::turn);
         add(event, "beetle_miss_opens_a_rift", BeetleTests::rift);
         add(event, "beetle_fifth_rift_costs_a_fifth", BeetleTests::fifth);
