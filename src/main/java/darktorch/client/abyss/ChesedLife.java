@@ -5,28 +5,30 @@ import darktorch.DarkTorchMod;
 import darktorch.abyss.AbyssBlocks;
 import darktorch.abyss.LotusHeartBlock;
 import darktorch.abyss.mob.ChesedBeasts;
+import darktorch.client.DewFrogAnimations;
+import darktorch.client.DewFrogModel;
+import darktorch.client.HeronAnimations;
+import darktorch.client.HeronModel;
+import darktorch.client.RainJellyAnimations;
+import darktorch.client.RainJellyModel;
 import java.util.Random;
-import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.CubeListBuilder;
-import net.minecraft.client.model.geom.builders.LayerDefinition;
-import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.FrogRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.entity.state.FrogRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -41,12 +43,13 @@ import org.jspecify.annotations.Nullable;
 public final class ChesedLife {
     private ChesedLife() {}
 
-    private static final ModelLayerLocation HERON = new ModelLayerLocation(DarkTorchMod.id("heron"), "main"), JELLY = new ModelLayerLocation(DarkTorchMod.id("rain_jelly"), "main");
+    private static final ModelLayerLocation HERON = new ModelLayerLocation(DarkTorchMod.id("heron"), "main"), FROG = new ModelLayerLocation(DarkTorchMod.id("dew_frog"), "main"), JELLY = new ModelLayerLocation(DarkTorchMod.id("rain_jelly"), "main");
 
     @SubscribeEvent
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
-        event.registerLayerDefinition(HERON, HeronModel::create);
-        event.registerLayerDefinition(JELLY, JellyModel::create);
+        event.registerLayerDefinition(HERON, HeronModel::createBodyLayer);
+        event.registerLayerDefinition(JELLY, RainJellyModel::createBodyLayer);
+        event.registerLayerDefinition(FROG, DewFrogModel::createBodyLayer);
     }
 
     @SubscribeEvent
@@ -90,86 +93,127 @@ public final class ChesedLife {
 
     private static final class ChesedBeastState extends LivingEntityRenderState {
         boolean flying, charged;
+        /** Ticks into each thing it might be doing, and how bright the light in it is. */
+        float singing, gulping, hopping, rising, spearing, startled, pulse, glow;
         long seed;
         Vec3 camera = Vec3.ZERO;
     }
 
     // ---- The frog ----
 
-    private static final class Dew extends FrogRenderer {
-        Dew(EntityRendererProvider.Context context) {
-            super(context);
+    /** Plays one movement from its start, and says how much of what lies under it still shows: it comes in and goes out over three ticks. */
+    private static float play(KeyframeAnimation move, float age, float lasts) {
+        if (age < 0 || age >= lasts) return 1;
+        float in = Math.min(1, Math.min(age, lasts - age) / 3);
+        move.apply((long) (age * 50), in);
+        return 1 - in;
+    }
+
+    private static void loop(KeyframeAnimation move, float age, float much) {
+        if (much > 0) move.apply((long) (age * 50), much);
+    }
+
+    private static final class FrogBody extends DewFrogModel {
+        private final KeyframeAnimation idle, sing, gulp, hop;
+
+        FrogBody(ModelPart root) {
+            super(root);
+            idle = DewFrogAnimations.IDLE.bake(root);
+            sing = DewFrogAnimations.SING.bake(root);
+            gulp = DewFrogAnimations.GULP.bake(root);
+            hop = DewFrogAnimations.HOP.bake(root);
         }
 
         @Override
-        public Identifier getTextureLocation(FrogRenderState state) {
+        public void setupAnim(LivingEntityRenderState state) {
+            super.setupAnim(state);
+            if (!(state instanceof ChesedBeastState s)) return;
+            float still = play(hop, s.hopping, ChesedBeasts.DewFrog.HOP);
+            if (still == 1) still = play(gulp, s.gulping, ChesedBeasts.DewFrog.GULP);
+            if (still == 1) still = play(sing, s.singing, ChesedBeasts.DewFrog.SONG);
+            loop(idle, s.ageInTicks, still);
+        }
+    }
+
+    private static final class Dew extends MobRenderer<ChesedBeasts.DewFrog, LivingEntityRenderState, FrogBody> {
+        Dew(EntityRendererProvider.Context context) {
+            super(context, new FrogBody(context.bakeLayer(FROG)), 0.25f);
+            addLayer(new RenderLayer<>(this) {
+                @Override
+                public void submit(PoseStack pose, SubmitNodeCollector collector, int light, LivingEntityRenderState state, float yRot, float xRot) {
+                    float glow = ((ChesedBeastState) state).glow;
+                    if (glow <= 0 || state.isInvisible) return;
+                    collector.order(1).submitModel(getParentModel(), state, pose, RenderTypes.entityTranslucentEmissive(skin("dew_frog_glow")), 0xF000F0, OverlayTexture.NO_OVERLAY, ARGB.white(glow), null, state.outlineColor);
+                }
+            });
+        }
+
+        @Override
+        public LivingEntityRenderState createRenderState() {
+            return new ChesedBeastState();
+        }
+
+        @Override
+        public void extractRenderState(ChesedBeasts.DewFrog e, LivingEntityRenderState state, float partial) {
+            super.extractRenderState(e, state, partial);
+            ChesedBeastState s = (ChesedBeastState) state;
+            remember(s, e.charged(), e.getId(), e.tickCount);
+            s.singing = e.singing(partial);
+            s.gulping = e.gulping(partial);
+            s.hopping = e.hopping(partial);
+            s.glow = e.charged() ? 1 : e.glow(partial);
+        }
+
+        @Override
+        public void submit(LivingEntityRenderState state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+            super.submit(state, pose, collector, camera);
+            ((ChesedBeastState) state).camera = camera.pos.subtract(state.x, state.y, state.z);
+            crackle((ChesedBeastState) state, pose, collector, 0.5, 0.6);
+        }
+
+        @Override
+        public Identifier getTextureLocation(LivingEntityRenderState state) {
             return skin("dew_frog");
         }
     }
 
     // ---- The heron ----
 
-    /** All legs and neck. The wings lie along its back until it goes, and then they're wider than it is tall. */
-    private static final class HeronModel extends EntityModel<LivingEntityRenderState> {
-        private final ModelPart body, neck, head;
-        private final ModelPart[] legs = new ModelPart[2], wings = new ModelPart[2], folded = new ModelPart[2];
+    private static final class HeronBody extends HeronModel {
+        private final ModelPart neck;
+        private final KeyframeAnimation idle, wade, rise, fly, spear;
 
-        HeronModel(ModelPart root) {
+        HeronBody(ModelPart root) {
             super(root);
-            body = root.getChild("body");
-            neck = body.getChild("neck");
-            head = neck.getChild("head");
-            for (int k = 0; k < 2; k++) {
-                legs[k] = root.getChild("leg" + k);
-                wings[k] = body.getChild("wing" + k);
-                folded[k] = body.getChild("folded" + k);
-            }
-        }
-
-        static LayerDefinition create() {
-            MeshDefinition mesh = new MeshDefinition();
-            var body = mesh.getRoot().addOrReplaceChild("body", CubeListBuilder.create().texOffs(0, 0).addBox(-2, -2.5f, -5, 4, 5, 11), PartPose.offset(0, 9, 0));
-            var neck = body.addOrReplaceChild("neck", CubeListBuilder.create().texOffs(0, 16).addBox(-1, -10, -1, 2, 10, 2), PartPose.offset(0, -1, -4.5f));
-            neck.addOrReplaceChild("head", CubeListBuilder.create().texOffs(8, 16).addBox(-1.5f, -2.5f, -3, 3, 3, 4).texOffs(24, 16).addBox(-0.5f, -1.2f, -9, 1, 1, 6), PartPose.offset(0, -10, 0));
-            for (int k = 0; k < 2; k++) {
-                int side = k == 0 ? 1 : -1;
-                mesh.getRoot().addOrReplaceChild("leg" + k, CubeListBuilder.create().texOffs(38, 16).addBox(-0.5f, 0, -0.5f, 1, 13, 1).texOffs(38, 16).addBox(-1.5f, 12.5f, -2.5f, 3, 0.5f, 3), PartPose.offset(side * 1.2f, 11, 1));
-                body.addOrReplaceChild("wing" + k, CubeListBuilder.create().texOffs(0, 32).mirror(k == 1).addBox(k == 0 ? 0 : -16, -0.5f, -3, 16, 1, 9), PartPose.offset(side * 1.8f, -2, -2));
-                body.addOrReplaceChild("folded" + k, CubeListBuilder.create().texOffs(0, 48).addBox(-0.5f, 0, -1, 1, 4, 11), PartPose.offset(side * 2.2f, -2.8f, -2.5f));
-            }
-            return LayerDefinition.create(mesh, 64, 64);
+            neck = root.getChild("body").getChild("neck");
+            idle = HeronAnimations.IDLE.bake(root);
+            wade = HeronAnimations.MOVE.bake(root);
+            rise = HeronAnimations.TAKE_OFF.bake(root);
+            fly = HeronAnimations.FLY.bake(root);
+            spear = HeronAnimations.SPEAR.bake(root);
         }
 
         @Override
         public void setupAnim(LivingEntityRenderState state) {
             super.setupAnim(state);
-            boolean flying = state instanceof ChesedBeastState s && s.flying;
-            float t = state.ageInTicks;
-            for (int k = 0; k < 2; k++) {
-                int side = k == 0 ? 1 : -1;
-                wings[k].visible = flying;
-                folded[k].visible = !flying;
-                wings[k].zRot = -side * (0.15f + Mth.sin(t * 0.55f) * 0.75f);
-                legs[k].xRot = flying ? 1.4f : Mth.sin(state.walkAnimationPos * 0.7f + k * Mth.PI) * 0.8f * Math.min(1, state.walkAnimationSpeed);
-            }
-            if (flying) {
-                body.xRot = 0.05f;
-                neck.xRot = 0.85f;
-                head.xRot = -0.85f;
+            if (!(state instanceof ChesedBeastState s)) return;
+            if (s.flying) {
+                // The one ends just as the other begins.
+                float age = s.rising - HeronAnimations.TAKE_OFF.lengthInSeconds() * 20;
+                if (age < 0) rise.apply((long) (s.rising * 50), 1);
+                else fly.apply((long) (age * 50), 1);
                 return;
             }
-            // Now and then it leans down and has a look at the water.
-            float look = Math.max(0, Mth.sin(t * 0.013f + 2) - 0.86f) * 7;
-            body.xRot = -0.35f + look * 0.3f;
-            neck.xRot = 0.25f + look * 1.1f;
-            head.xRot = 0.1f + state.xRot * Mth.DEG_TO_RAD * 0.4f;
-            head.yRot = state.yRot * Mth.DEG_TO_RAD * 0.7f;
+            float still = play(spear, s.spearing, HeronAnimations.SPEAR.lengthInSeconds() * 20), walks = Math.min(1, s.walkAnimationSpeed * 3.5f) * still;
+            wade.applyWalk(s.walkAnimationPos, walks, 3.33f, 1);
+            loop(idle, s.ageInTicks, still - walks);
+            neck.yRot += s.yRot * Mth.DEG_TO_RAD * 0.5f * still;
         }
     }
 
-    private static final class Wader extends MobRenderer<ChesedBeasts.Heron, LivingEntityRenderState, HeronModel> {
+    private static final class Wader extends MobRenderer<ChesedBeasts.Heron, LivingEntityRenderState, HeronBody> {
         Wader(EntityRendererProvider.Context context) {
-            super(context, new HeronModel(context.bakeLayer(HERON)), 0.35f);
+            super(context, new HeronBody(context.bakeLayer(HERON)), 0.35f);
         }
 
         @Override
@@ -180,8 +224,11 @@ public final class ChesedLife {
         @Override
         public void extractRenderState(ChesedBeasts.Heron e, LivingEntityRenderState state, float partial) {
             super.extractRenderState(e, state, partial);
-            remember((ChesedBeastState) state, e.charged(), e.getId(), e.tickCount);
-            ((ChesedBeastState) state).flying = e.flying();
+            ChesedBeastState s = (ChesedBeastState) state;
+            remember(s, e.charged(), e.getId(), e.tickCount);
+            s.flying = e.flying();
+            s.rising = e.rising(partial);
+            s.spearing = e.spearing(partial);
         }
 
         @Override
@@ -204,50 +251,52 @@ public final class ChesedLife {
 
     // ---- The jelly ----
 
-    private static final class JellyModel extends EntityModel<LivingEntityRenderState> {
-        private final ModelPart bell, skirt;
+    private static final class JellyBody extends RainJellyModel {
         private final ModelPart[] threads = new ModelPart[4];
+        private final KeyframeAnimation drift, startle;
 
-        JellyModel(ModelPart root) {
-            super(root, RenderTypes::entityTranslucent);
-            bell = root.getChild("bell");
-            skirt = root.getChild("skirt");
-            for (int k = 0; k < 4; k++) threads[k] = root.getChild("threads" + k);
-        }
-
-        static LayerDefinition create() {
-            MeshDefinition mesh = new MeshDefinition();
-            mesh.getRoot().addOrReplaceChild("bell", CubeListBuilder.create().texOffs(0, 0).addBox(-4.5f, -4, -4.5f, 9, 4, 9).texOffs(0, 0).addBox(-3, -6, -3, 6, 2, 6), PartPose.offset(0, 17, 0));
-            mesh.getRoot().addOrReplaceChild("skirt", CubeListBuilder.create().texOffs(0, 0).addBox(-6, 0, -6, 12, 2, 12), PartPose.offset(0, 17, 0));
-            for (int k = 0; k < 4; k++) mesh.getRoot().addOrReplaceChild("threads" + k, CubeListBuilder.create().texOffs(k * 9, 18).addBox(-4, 0, 0, 8, 13, 0), PartPose.offsetAndRotation(k == 0 ? 3 : k == 1 ? -3 : 0, 19, k == 2 ? 3 : k == 3 ? -3 : 0, 0, k < 2 ? Mth.HALF_PI : 0, 0));
-            return LayerDefinition.create(mesh, 64, 32);
+        JellyBody(ModelPart root) {
+            super(root);
+            ModelPart drifter = root.getChild("drifter");
+            for (int k = 0; k < 4; k++) threads[k] = drifter.getChild(new String[] {"west", "east", "north", "south"}[k]);
+            drift = RainJellyAnimations.DRIFT.bake(root);
+            startle = RainJellyAnimations.STARTLE.bake(root);
         }
 
         @Override
         public void setupAnim(LivingEntityRenderState state) {
             super.setupAnim(state);
-            // The bell shuts quickly and opens slowly, and everything under it trails.
-            float beat = Mth.sin(state.ageInTicks * 0.09f), shut = Math.max(0, beat);
-            bell.xScale = bell.zScale = 1 - shut * 0.12f;
-            bell.yScale = 1 + shut * 0.18f;
-            skirt.xScale = skirt.zScale = 1.05f - shut * 0.3f;
-            boolean live = state instanceof ChesedBeastState s && s.charged;
-            for (int k = 0; k < 4; k++) {
-                threads[k].xRot = Mth.sin(state.ageInTicks * 0.06f + k * 1.7f) * 0.16f;
-                threads[k].yScale = live ? 3.6f : 1 + shut * 0.15f;
+            if (!(state instanceof ChesedBeastState s)) return;
+            loop(drift, s.pulse, play(startle, s.startled, ChesedBeasts.RainJelly.STARTLE));
+            if (!s.charged) return;
+            // Live, its threads hang as far as they sting.
+            for (ModelPart t : threads) {
+                t.yScale *= 3.6f;
+                t.xScale = t.zScale = 0.6f;
             }
         }
     }
 
-    private static final class Bell extends MobRenderer<ChesedBeasts.RainJelly, LivingEntityRenderState, JellyModel> {
+    private static final class Bell extends MobRenderer<ChesedBeasts.RainJelly, LivingEntityRenderState, JellyBody> {
         Bell(EntityRendererProvider.Context context) {
-            super(context, new JellyModel(context.bakeLayer(JELLY)), 0);
+            super(context, new JellyBody(context.bakeLayer(JELLY)), 0);
             addLayer(new RenderLayer<>(this) {
                 @Override
                 public void submit(PoseStack pose, SubmitNodeCollector collector, int light, LivingEntityRenderState state, float yRot, float xRot) {
-                    if (!state.isInvisible) collector.order(1).submitModel(getParentModel(), state, pose, RenderTypes.entityTranslucentEmissive(skin("rain_jelly_glow")), light, OverlayTexture.NO_OVERLAY, state.outlineColor);
+                    // What shines in it goes down first, and the rest of it is laid over that like water.
+                    if (!state.isInvisible) collector.order(-1).submitModel(getParentModel(), state, pose, RenderTypes.entityTranslucentEmissive(skin("rain_jelly_glow")), 0xF000F0, OverlayTexture.NO_OVERLAY, state.outlineColor);
                 }
             });
+        }
+
+        @Override
+        protected RenderType getRenderType(LivingEntityRenderState state, boolean seen, boolean faint, boolean outlined) {
+            return seen ? RenderTypes.entityTranslucentEmissive(getTextureLocation(state)) : super.getRenderType(state, seen, faint, outlined);
+        }
+
+        @Override
+        protected int getModelTint(LivingEntityRenderState state) {
+            return ARGB.white(0.5f);
         }
 
         @Override
@@ -258,7 +307,10 @@ public final class ChesedLife {
         @Override
         public void extractRenderState(ChesedBeasts.RainJelly e, LivingEntityRenderState state, float partial) {
             super.extractRenderState(e, state, partial);
-            remember((ChesedBeastState) state, e.charged(), e.getId(), e.tickCount);
+            ChesedBeastState s = (ChesedBeastState) state;
+            remember(s, e.charged(), e.getId(), e.tickCount);
+            s.pulse = e.pulse(partial);
+            s.startled = e.startled(partial);
         }
 
         @Override

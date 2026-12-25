@@ -38,7 +38,8 @@ def paint(kind, face, x, y, w, h):
     glow = False
     if kind == 'eye':
         if face in ('front', 'right', 'left'):
-            tone = ((4, 0), (0, 3))[y][x]
+            # A dark bar over gold, the same all the way round, so it's an eye from every side.
+            tone = (0, 3)[y]
         else:
             kind = 'pool'
     elif kind == 'lip':
@@ -46,6 +47,9 @@ def paint(kind, face, x, y, w, h):
     elif kind == 'milk':
         if h == 2 and face == 'front':
             tone = 2 + (y == 0) + (x == 0 and y == 0)
+        if h == 2:
+            glow = True             # its throat, where you can see it shine from in front
+            tone = max(tone, 3 - y)
         if h == 3 and face in ('front', 'left', 'right', 'back'):
             glow = y == 1 or (y == 2 and 0 < x < w-1)
             tone = 3 + (x == 1) if glow else 2
