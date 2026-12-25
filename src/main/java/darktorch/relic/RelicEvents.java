@@ -78,6 +78,7 @@ final class RelicEvents {
         bus.addListener(GauntletItem::teleport);
         bus.addListener(RelicEvents::noticed);
         bus.addListener(Ouroboros::hurt);
+        bus.addListener(ShoesOfPeace::step);
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerRespawnEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p) Ouroboros.forget(p);
         });
@@ -148,6 +149,7 @@ final class RelicEvents {
         carried(p);
         PilgrimsBadge.tick(p);
         TheLot.tick(p);
+        WidowsCruse.tick(p);
         if (Relics.isWorn(p, Relics.GRAEAES_EYE.get())) RelicNet.send(p, new RelicNet.Chests(chests(p)));
     }
 

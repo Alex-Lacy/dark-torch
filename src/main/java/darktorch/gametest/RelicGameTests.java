@@ -47,6 +47,8 @@ final class RelicGameTests {
         add(event, env, "scarabs_add_hearts", RelicGameTests::scarabs);
         add(event, env, "cestus_adds_a_point_to_every_blow", RelicGameTests::cestus);
         add(event, env, "albatross_never_drowns", RelicGameTests::albatross);
+        add(event, env, "cruse_flasks_are_worth_nothing", RelicGameTests::cruse);
+        add(event, env, "shoes_of_peace_press_no_plate", RelicGameTests::shoes);
         add(event, env, "ouroboros_pays_back_half", RelicGameTests::ouroboros);
         add(event, env, "lot_cast_holds_on_its_floor", RelicGameTests::lot);
         add(event, env, "cupped_hand_carries_a_source", RelicGameTests::cupped);
@@ -282,6 +284,26 @@ final class RelicGameTests {
         ticks(p, 20);
         check(helper, darktorch.relic.TheLot.cast(p) == darktorch.relic.TheLot.Cast.HEART, "the cast should hold on the same floor");
         check(helper, p.getMaxHealth() == 22, "a heart more, max health " + p.getMaxHealth());
+    }
+
+    static void shoes(GameTestHelper helper, ServerPlayer p) {
+        check(helper, !p.isIgnoringBlockTriggers(), "bare feet press plates");
+        wear(helper, p, Relics.SHOES_OF_PEACE.get());
+        check(helper, p.isIgnoringBlockTriggers(), "the shoes press none");
+        p.setShiftKeyDown(true);
+        check(helper, !p.isIgnoringBlockTriggers(), "unless you sneak");
+        p.setShiftKeyDown(false);
+    }
+
+    /** A full cruse gives a flask to hand, and that flask can't be offered to the Coffer. */
+    static void cruse(GameTestHelper helper, ServerPlayer p) {
+        ItemStack cruse = new ItemStack(Relics.WIDOWS_CRUSE.get());
+        cruse.set(Relics.FLASKS.get(), 3);
+        check(helper, ((darktorch.relic.WidowsCruse) cruse.getItem()).power(p, cruse), "it should give a flask");
+        check(helper, cruse.getOrDefault(Relics.FLASKS.get(), 0) == 2, "two left");
+        ItemStack flask = ItemStack.EMPTY;
+        for (ItemStack s : p.getInventory()) if (s.is(darktorch.abyss.AbyssBlocks.ANOINTING_OIL.get())) flask = s;
+        check(helper, !flask.isEmpty() && darktorch.king.Worth.of(flask) == 0, "a cruse's flask is worth nothing to the Coffer");
     }
 
     static void albatross(GameTestHelper helper, ServerPlayer p) {

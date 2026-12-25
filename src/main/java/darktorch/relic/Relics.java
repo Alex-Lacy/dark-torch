@@ -69,6 +69,9 @@ public final class Relics {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<net.minecraft.resources.Identifier>> HANDFUL = COMPONENTS.registerComponentType("handful", b -> b.persistent(net.minecraft.resources.Identifier.CODEC).networkSynchronized(net.minecraft.resources.Identifier.STREAM_CODEC));
     /** The Lot's cast as its wearer has it now, for its tooltip (-1 for none). */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> LOT = COMPONENTS.registerComponentType("lot_cast", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+    /** Flasks a Widow's Cruse holds, and the mark on the flasks it made (worth nothing to the Coffer). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> FLASKS = COMPONENTS.registerComponentType("cruse_flasks", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> CRUSE_MADE = COMPONENTS.registerComponentType("cruse_made", b -> b.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
     /** The camps a Pilgrim's Badge has seen. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> CAMPS = COMPONENTS.registerComponentType("pilgrim_camps", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> CHARGES = COMPONENTS.registerComponentType("charges", b -> b.persistent(Codec.intRange(0, CaughtStarItem.MOST)).networkSynchronized(ByteBufCodecs.VAR_INT));
@@ -151,6 +154,8 @@ public final class Relics {
     public static final DeferredItem<CuppedHand> CUPPED_HAND = item("cupped_hand", CuppedHand::new, p -> p.stacksTo(1));
     public static final DeferredItem<RelicItem> OUROBOROS = relic("ouroboros", Grade.BRIAH, true);
     public static final DeferredItem<TheLot> THE_LOT = item("the_lot", TheLot::new, p -> p.stacksTo(1));
+    public static final DeferredItem<RelicItem> SHOES_OF_PEACE = relic("shoes_of_peace", Grade.YETZIRAH, true);
+    public static final DeferredItem<WidowsCruse> WIDOWS_CRUSE = item("widows_cruse", WidowsCruse::new, p -> p.stacksTo(1));
     public static final DeferredItem<RelicItem> ALBATROSS = relic("albatross", Grade.ASSIAH, false);
     /** Netherite's leggings in all but look and weight (relics/build-entries/03-binah.md). Worn as armour, not in a relic place. */
     public static final DeferredItem<RelicItem> GOLIATHS_GREAVES = item("goliaths_greaves", p -> new RelicItem(p, Grade.YETZIRAH, false),

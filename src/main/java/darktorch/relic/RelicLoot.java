@@ -76,6 +76,8 @@ public final class RelicLoot {
             new Relic(Relics.THE_LOT, Grade.ASSIAH, Floor.DAAT, false),
             new Relic(Relics.OUROBOROS, Grade.BRIAH, Floor.DAAT, true),
             new Relic(Relics.RING_OF_JUPITER, Grade.ASSIAH, Floor.CHESED, false),
+            new Relic(Relics.WIDOWS_CRUSE, Grade.ASSIAH, Floor.CHESED, false),
+            new Relic(Relics.SHOES_OF_PEACE, Grade.YETZIRAH, Floor.CHESED, true),
             new Relic(Relics.OMER, Grade.ASSIAH, Floor.CHESED, false),
             new Relic(Relics.RING_OF_MARS, Grade.ASSIAH, Floor.GEVURAH, false),
             new Relic(Relics.TALION, Grade.ASSIAH, Floor.GEVURAH, false),
