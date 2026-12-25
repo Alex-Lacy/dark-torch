@@ -1,0 +1,28 @@
+{
+ "variants": {
+  "piece=plain": {
+   "model": "darktorch:block/abyss/throne_marble"
+  },
+  "piece=gilded": {
+   "model": "darktorch:block/abyss/throne_gilded"
+  },
+  "piece=crowned": {
+   "model": "darktorch:block/abyss/throne_crowned"
+  },
+  "piece=storm": {
+   "model": "darktorch:block/abyss/throne_storm"
+  },
+  "piece=bolt": {
+   "model": "darktorch:block/abyss/throne_bolt"
+  },
+  "piece=pillar": {
+   "model": "darktorch:block/abyss/throne_pillar"
+  },
+  "piece=capital": {
+   "model": "darktorch:block/abyss/throne_capital"
+  },
+  "piece=point": {
+   "model": "darktorch:block/abyss/throne_point"
+  }
+ }
+}

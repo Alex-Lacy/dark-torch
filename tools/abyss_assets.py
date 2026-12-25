@@ -1656,6 +1656,61 @@ names |= {'itemGroup.darktorch.abyss': 'Dark Torch: the Abyss', 'biome.darktorch
           'item.darktorch.angel_core.lore_2': 'Set this in its heart, and strike it with abyssal fire.',
           'block.darktorch.set_angel_core': 'Angel Core', 'block.darktorch.abyss_gate': 'Way Down',
           'message.darktorch.abyss.no_deeper': 'The cloud has no other side yet. It lets you out where you came in.'}
+# ---- The King of Tithes (abyss-chesed-spec.md 10, chesed-boss-king-of-tithes.md) ----
+# Their models and pictures come from tools/draw_throne_hall.py.
+FACE_Y = {'north': 0, 'east': 90, 'south': 180, 'west': 270}
+
+
+def turned(ref, f):
+    return {'model': MOD + ref, **({'y': FACE_Y[f]} if FACE_Y[f] else {})}
+
+
+state('tithe_coffer', {'variants': {f'facing={f},lit={lit}': turned('tithe_coffer' + ('_lit' if lit == 'true' else ''), f) for f in FACE_Y for lit in ('false', 'true')}})
+item('tithe_coffer', MOD + 'tithe_coffer')
+named('tithe_coffer', pickaxe)
+drops('tithe_coffer', condition=False)
+state('throne_marble', {'variants': {f'piece={p}': {'model': MOD + 'throne_' + ('marble' if p == 'plain' else p)} for p in ('plain', 'gilded', 'crowned', 'storm', 'bolt', 'pillar', 'capital', 'point')}})
+item('throne_marble', MOD + 'throne_marble')
+named('throne_marble', pickaxe)
+drops('throne_marble')
+state('hall_window', {'variants': {'lit=false': {'model': MOD + 'hall_window'}, 'lit=true': {'model': MOD + 'hall_window_lit'}}})
+named('hall_window')
+state('rod_rack', {'variants': {f'facing={f},rods={n}': turned(f'rod_rack_{n}', f) for f in FACE_Y for n in range(7)}})
+named('rod_rack')
+state('bread_and_wine', {'variants': {'': {'model': MOD + 'bread_and_wine'}}})
+named('bread_and_wine', name='Bread and Wine')
+# (The mining tags were written above, before this section: write the pickaxe's again with these in.)
+write(D / 'tags/block/abyss/mineable_pickaxe.json', {'values': sorted(pickaxe)})
+# What an offering is worth goes by these tags (Worth.java). PROVISIONAL lists, for Balance.
+TITHE = {
+    'insult': ['spider_eye', 'rotten_flesh', 'poisonous_potato', 'fermented_spider_eye', 'pufferfish', 'suspicious_stew', 'bone', 'string'],
+    'food': ['bread', 'apple', 'carrot', 'potato', 'baked_potato', 'beetroot', 'wheat', 'melon_slice', 'sweet_berries', 'cooked_beef', 'cooked_porkchop', 'cooked_chicken', 'cooked_mutton',
+             'cooked_cod', 'cooked_salmon', 'cookie', 'pumpkin_pie', 'cake', 'honey_bottle', 'mushroom_stew', 'rabbit_stew', 'beetroot_soup', 'milk_bucket', 'egg', 'sugar'],
+    'metal': ['iron_ingot', 'copper_ingot', 'gold_ingot', 'iron_block', 'gold_nugget', 'raw_iron', 'raw_gold', 'raw_copper'],
+    'manna': [NS + 'manna', NS + 'blue_lotus', NS + 'mercy_blossom'],
+    'gem': ['diamond', 'emerald', 'amethyst_shard', 'lapis_lazuli', 'quartz', 'prismarine_crystals', NS + 'chashmal_shard', 'golden_apple', 'golden_carrot', 'glistering_melon_slice'],
+    'rare': ['netherite_ingot', 'netherite_scrap', 'diamond_block', 'emerald_block', 'gold_block', 'enchanted_golden_apple', 'nether_star', 'heart_of_the_sea', 'totem_of_undying', 'echo_shard', 'ghast_tear'],
+}
+for kind, ids in TITHE.items():
+    write(D / f'tags/item/tithe/{kind}.json', {'values': [i if ':' in i else 'minecraft:' + i for i in ids]})
+# The King's hoard: dropped by him and given for a Royal offering, never in chests. PROVISIONAL rolls, for Balance;
+# the relics' rates are the Relics thread's to set (they ask that none be retuned yet).
+chest('king_hoard', pool(1, loot('minecraft:gold_ingot', 8, 3, 9), loot('minecraft:diamond', 5, 1, 3), loot('minecraft:emerald', 5, 2, 6), loot(NS + 'manna', 6, 2, 6),
+                         loot('minecraft:golden_apple', 4, 1, 2), loot(NS + 'chashmal_shard', 4, 2, 5), loot('minecraft:copper_ingot', 4, 4, 12), loot('minecraft:lightning_rod', 2, 1, 3),
+                         loot(NS + 'quality_of_mercy', 1, **CLAIM), loot(NS + 'keraunos', 1, **CLAIM), {**NOTHING, 'weight': 2}))
+names |= {'entity.darktorch.king_of_tithes': 'Malki-Tzedek, the King of Tithes', 'entity.darktorch.king_cloud': 'Cloud of the King of Tithes', 'effect.darktorch.oiled': 'Anointed', 'block.darktorch.throne_marble': 'Throne Marble',
+          'container.darktorch.tithe_coffer': 'Tithe Coffer', 'gui.darktorch.tithe.offer': 'Offer these items', 'gui.darktorch.tithe.worth': 'Worth: %s (%s)',
+          'tithe.darktorch.insult': 'Insult', 'tithe.darktorch.paltry': 'Paltry', 'tithe.darktorch.fair': 'Fair', 'tithe.darktorch.generous': 'Generous', 'tithe.darktorch.royal': 'Royal',
+          'message.darktorch.king.demands': 'The King demands his tenth. Pay it at the Coffer.', 'message.darktorch.king.paid': 'The tenth is paid.',
+          'message.darktorch.king.tenth_taken': 'Unpaid. The King has taken a tenth of you.', 'message.darktorch.king.not_twice': 'You paid the last tenth. Someone else must pay this one.',
+          'message.darktorch.king.storm_broken': 'The storm has spent itself. He rises from the throne.', 'message.darktorch.king.he_owes': 'Now the King owes his own tenth.',
+          'message.darktorch.king.he_staggers': 'He did not pay. The bolt falls on him.', 'message.darktorch.king.mercy': 'He should have fallen. He kneels, and sets out bread and wine.',
+          'message.darktorch.king.spared': 'You ate at his table. He is gone, and his favour stays with you.', 'message.darktorch.king.oiled': 'The oil holds your wings down.',
+          'message.darktorch.king.dead': 'This palace is dead. Nobody takes offerings here now.', 'message.darktorch.king.wait': 'You have given here lately. Come back in %s hours.',
+          'message.darktorch.king.due_lifted': 'The cloud over you thins and is gone. Your due is paid.', 'message.darktorch.king.offered': 'The Coffer takes it. %s.',
+          'message.darktorch.king.favour.1': "The King's favour: your mercy comes back sooner.", 'message.darktorch.king.favour.2': "The King's favour: the storm spares you, and your mercy comes back sooner.",
+          'message.darktorch.king.favour.3': "The King's royal favour, and a gift from his hoard."}
+
 extra = Path('tools/abyss_names.json')
 if extra.exists():
     names |= json.loads(extra.read_text())

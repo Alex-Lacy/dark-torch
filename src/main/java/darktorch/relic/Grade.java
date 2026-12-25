@@ -17,4 +17,13 @@ public enum Grade {
     public MutableComponent title() {
         return Component.translatable("relic.darktorch.grade." + name().toLowerCase(java.util.Locale.ROOT)).withColor(colour);
     }
+
+    /** A thing's grade if it is a relic, or null. */
+    public static Grade of(net.minecraft.world.item.ItemStack s) {
+        if (s.getItem() instanceof RelicItem r) return r.grade;
+        if (s.getItem() instanceof PlacedRelicItem r) return r.grade;
+        if (s.getItem() instanceof NehushtanItem) return ASSIAH;
+        if (s.getItem() instanceof BreastplateItem) return BRIAH;
+        return null;
+    }
 }
