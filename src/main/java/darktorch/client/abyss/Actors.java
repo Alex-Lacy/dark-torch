@@ -45,7 +45,7 @@ public final class Actors {
         final AnimationDefinition idle, walk, death;
         AnimationDefinition[] acts = {};
         /** How fast the walk goes by, how far the legs are let swing, how large it's drawn, its shadow, and how much its head follows its eyes. */
-        float pace = 2, size = 1, shadow = 0.5f, looks = 0.6f;
+        float pace = 2, size = 1, shadow = 0.5f, looks = 0.6f, far = 2;
         String head = "head";
         @Nullable AnimationDefinition rise;
         @Nullable Predicate<T> glows;
@@ -76,6 +76,12 @@ public final class Actors {
         /** Netzach's dead get up. This is how. */
         Part<T> rises(AnimationDefinition rise) {
             this.rise = rise;
+            return this;
+        }
+
+        /** How far, in blocks, any of it can be from where it stands: it's drawn while that much round it is in view. */
+        Part<T> far(float blocks) {
+            far = blocks;
             return this;
         }
 
@@ -201,6 +207,11 @@ public final class Actors {
             skin = DarkTorchMod.id("textures/entity/" + p.skin + ".png");
             Identifier glow = DarkTorchMod.id("textures/entity/" + p.skin + "_glow.png");
             addLayer(NetzachRenderers.glow(this, s -> s.glows ? glow : null));
+        }
+
+        @Override
+        protected net.minecraft.world.phys.AABB getBoundingBoxForCulling(T e, float partial) {
+            return super.getBoundingBoxForCulling(e, partial).inflate(part.far);
         }
 
         @Override
