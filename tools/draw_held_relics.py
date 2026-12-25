@@ -342,6 +342,107 @@ def salt_stone():
         im.save(RES / f'textures/block/relic/{name}.png')
 
 
+def lamp():
+    """A brass oil lamp, dented and gone dark in the hollows, with a lid on a chain. While somebody is inside there's a thin flame at the spout. Its twin
+    in the room is the same lamp the other way round, as in a mirror: new, without a dent, and burning."""
+    old, new = ramp('3a2410 6b4418 9a6a24 c4923a e6c066 fbe6a0'), ramp('6e4a14 a8741e d9a032 f4c652 ffe48c fff6cc')
+    for name, brass, seed in (('lamp', old, 71), ('lamp_twin', new, 72)):
+        dull, spots = brass is old, random.Random(seed + 10)
+        dents = [(spots.random() * 8, spots.random() * 8) for _ in range(3)]
+        def hammered(light):
+            def paint(x, y, r):
+                k = light - y * 0.16 + r.choice((-0.5, 0, 0, 0.5)) * (1 if dull else 0.5)
+                if dull:
+                    near = min(math.hypot(x - a, y - b) for a, b in dents)
+                    k += -1.3 if near < 1.2 else 0.7 if near < 2.1 else 0
+                return brass[max(0, min(5, round(k)))]
+            return paint
+        soot = ramp('0d0a08 1c1510 2e2116')
+        sheet('block/relic/' + name, 32, {
+            (0, 0): hammered(3.4),
+            # A band of little arches cut round the belly.
+            (1, 0): lambda x, y, r: brass[1 if y in (1, 6) or x % 4 in (0, 3) and y in (3, 4, 5) or x % 4 in (1, 2) and y == 2 else 4 if y in (0, 7) else 3],
+            (0, 1): hammered(4.4), (1, 1): lambda x, y, r: brass[(4, 2, 3, 1)[(x + y) % 4]],
+            (2, 0): lambda x, y, r: soot[r.choice((0, 0, 1, 2))] if dull or y > 3 else brass[2],
+            (2, 1): lambda x, y, r: brass[r.choice((1, 1, 2))]}, seed)
+    # The flame: eight wide, half of it the outside and half the heart, in four frames.
+    fire = ramp('b8400c f07818 ffb43c ffe890 fffbe4')
+    im = Image.new('RGBA', (8, 32))
+    r = random.Random(73)
+    for n in range(4):
+        for y in range(8):
+            for x in range(8):
+                im.putpixel((x, n * 8 + y), (*fire[max(0, min(4, round((1.2 if x < 4 else 3) + y * 0.2 + r.choice((-0.6, 0, 0.6)))))], 255))
+    im.save(RES / 'textures/block/relic/lamp_flame.png')
+    (RES / 'textures/block/relic/lamp_flame.png.mcmeta').write_text(json.dumps({'animation': {'interpolate': True, 'frametime': 4}}, indent=1) + '\n')
+
+    def build(name, skin, flame, mirror):
+        out, eighth = [], about('y', 45)
+        def put(at, size, uv, turn=about('y', 0), **more):
+            at = (16 - at[0] if mirror else at[0], *at[1:])
+            if mirror:
+                # The same thing seen in a mirror: turns about y and z go the other way.
+                turn = [[turn[i][j] * (-1 if (i == 0) != (j == 0) else 1) for j in range(3)] for i in range(3)]
+            out.append({**turned(at, size, turn, uv), **more})
+        plain, band, bright, links, dark, under = patch(0, 0, 4, 4), patch(4, 0, 4, 4), patch(0, 4, 4, 4), patch(4, 4, 2, 2), patch(8, 0, 2, 2), patch(8, 4, 4, 4)
+        def drum(x, y, z, w, h, uv, **more):
+            """Something round: two boxes, one turned an eighth, a hair lower so that they don't share a face."""
+            put((x, y, z), (w, h, w * 0.62), uv, **more), put((x, y, z), (w * 0.62, h - 0.02, w), uv, **more)
+            put((x, y, z), (w * 0.8, h - 0.04, w * 0.8), uv, eighth, **more)
+        drum(7.4, 0.3, 8, 4.2, 0.6, bright), drum(7.4, 0.85, 8, 2.6, 0.7, under)
+        drum(7.4, 1.6, 8, 5, 0.9, under), drum(7.4, 2.75, 8, 6, 1.5, band), drum(7.4, 3.85, 8, 5, 0.8, plain), drum(7.4, 4.45, 8, 3.4, 0.5, plain)
+        # The lid, and its knob.
+        drum(7.4, 4.95, 8, 3, 0.6, bright), drum(7.4, 5.5, 8, 1.9, 0.6, plain), put((7.4, 6.05, 8), (0.7, 0.6, 0.7), bright), put((7.4, 6.5, 8), (1, 0.6, 1), bright, eighth)
+        # The spout, up and out, and the lip that's black from burning.
+        for x, y, long, thick, lean in ((10.2, 2.8, 2.6, 1.9, 14), (11.3, 3.6, 1.9, 1.5, 48), (11.9, 4.35, 1.1, 1.3, 40)):
+            put((x, y, 8), (long, thick * 0.8, thick), plain, about('z', lean))
+        put((12.15, 4.85, 8), (1.2, 0.5, 1.6), bright), put((12.15, 5.12, 8), (0.8, 0.12, 1.1), dark)
+        # The handle: a loop, with a rest for the thumb.
+        for x, y, w, h, lean in ((4.4, 2.2, 1.6, 0.6, -24), (3.6, 3.0, 0.6, 1.6, 10), (3.75, 4.15, 0.6, 1.3, -28), (4.6, 4.7, 1.6, 0.55, -8), (3.75, 5.0, 1.1, 0.4, -36)):
+            put((x, y, 8), (w, h, 0.9), plain if y < 4.9 else bright, about('z', lean))
+        # The chain from the knob to the handle, hanging slack.
+        for i in range(7):
+            t = (i + 0.5) / 7
+            put((7.1 - t * 3.0, 6.3 - t * 1.2 - math.sin(t * math.pi) * 0.75, 8), (0.52, 0.34, 0.2), links, mul(about('z', 22 - math.cos(t * math.pi) * 34), about('x', i % 2 * 90)))
+        if flame:
+            for (x, y, w, h, z, turn), core in (((12.15, 5.18 + flame * 0.5, 0.34, flame, 0.34, eighth), False), ((12.15, 5.18 + flame * 0.37, 0.62, flame * 0.74, 0.62, eighth), False), ((12.15, 5.18 + flame * 0.34, 0.9, flame * 0.55, 0.9, about('y', 0)), False), ((12.15, 5.2 + flame * 0.3, 0.5, flame * 0.5, 0.94, about('y', 0)), True)):
+                put((x, y, 8), (w, h, z), (lambda f: [9, 0, 15, 16]) if core else (lambda f: [1, 0, 7, 16]), turn, light_emission=15, shade=False)
+                out[-1]['faces'] = {f: {**q, 'texture': '#flame'} for f, q in out[-1]['faces'].items()}
+        grip = {'rotation': [0, 90, 0], 'translation': [0, 3.4, 1.2], 'scale': [0.62, 0.62, 0.62]}
+        write('block/relic/' + name, {'parent': 'minecraft:block/block', 'ambientocclusion': False, 'textures': {'all': 'darktorch:block/relic/' + skin, 'flame': 'darktorch:block/relic/lamp_flame', 'particle': 'darktorch:block/relic/' + skin}, 'elements': out,
+              'display': {'thirdperson_righthand': grip, 'thirdperson_lefthand': grip, 'firstperson_righthand': {'rotation': [0, 15, 0], 'translation': [-1, 6, 0], 'scale': [0.55, 0.55, 0.55]}, 'firstperson_lefthand': {'rotation': [0, 15, 0], 'translation': [-1, 6, 0], 'scale': [0.55, 0.55, 0.55]},
+                          'ground': {'translation': [0, 3, 0], 'scale': [0.6, 0.6, 0.6]}, 'head': {'translation': [0, 14.5, 0]}}})
+    build('lamp', 'lamp', 0, False), build('lamp_lit', 'lamp', 1.5, False), build('lamp_twin', 'lamp_twin', 1.8, True)
+
+    # The room is the inside of the lamp: sheets of brass beaten flat and pinned at the corners, warm and quiet enough to build against. Now and then a
+    # star has been cut in one.
+    brass = ramp('7d5a2c a67f43 b8904e c29b59 cfaa68 e6c88a')
+    for n in range(4):
+        r, im = random.Random(80 + n), Image.new('RGBA', (16, 16))
+        streaks = [r.choice((-0.3, 0, 0, 0.3)) for _ in range(16)]
+        dish = (r.uniform(4, 11), r.uniform(4, 11), r.uniform(4, 6))
+        for y in range(16):
+            for x in range(16):
+                dx, dy = x - dish[0], y - dish[1]
+                k = 2.7 + streaks[y] + ((dx + dy) / dish[2] * 0.55 if math.hypot(dx, dy) < dish[2] else 0)
+                if x in (0, 15) or y in (0, 15):
+                    k = 1 if x == 15 or y == 15 else 4
+                if (x, y) in ((2, 2), (13, 2), (2, 13), (13, 13)):
+                    k = 5
+                elif (x, y) in ((3, 3), (14, 3), (3, 14), (14, 14), (2, 3), (13, 3), (2, 14), (13, 14)):
+                    k = 1 if (x, y) in ((2, 3), (13, 3), (2, 14), (13, 14)) else k
+                im.putpixel((x, y), (*brass[max(0, min(5, round(k)))], 255))
+        if n == 3:
+            for y in range(16):
+                for x in range(16):
+                    dx, dy = abs(x - 7.5), abs(y - 7.5)
+                    # Eight points: a square, and the same square on its corner.
+                    inside = lambda size: max(dx, dy) < size or dx + dy < size * 1.42
+                    if inside(5.6) and not inside(4.4) or dx + dy < 2:
+                        im.putpixel((x, y), (*brass[0 if dx + dy >= 2 else 5], 255))
+        im.save(RES / f'textures/block/relic/lamp_wall_{n}.png')
+
+
 alicorn()
 keraunos()
 nehushtan()
@@ -350,3 +451,4 @@ clarent()
 gauntlet()
 kept_heart()
 salt_stone()
+lamp()
