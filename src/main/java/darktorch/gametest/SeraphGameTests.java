@@ -11,7 +11,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
-import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -169,7 +168,7 @@ final class SeraphGameTests {
             s.target(p);
             s.lineUp();
             StringBuilder trail = new StringBuilder();
-            for (int t = 30; t < Seraph.DIVE_AT + 20; t++) helper.runAfterDelay(t, () -> trail.append(String.format(" %.1f/%d/%s", s.getZ() - p.getZ(), s.action(), s.isRemoved() ? "x" : "")));
+            for (int t = 30; t < Seraph.DIVE_AT + 20; t++) helper.runAfterDelay(t, () -> trail.append(String.format(" %.1f/%d/%s/%.0f", s.getZ() - p.getZ(), s.action(), s.isRemoved() ? s.getRemovalReason() + "-" + s.getLastDamageSource() : "", s.getHealth())));
             f.after(Seraph.DIVE_AT - 2, false, () -> check(helper, s.action() == Seraph.LINE && p.getHealth() == 500, "it should still hang at its end of the line"));
             f.after(Seraph.DIVE_AT + 1, false, () -> check(helper, s.action() == Seraph.DIVE, "it should dive at 1.7 s"));
             f.after(Seraph.DIVE_AT + 20, true, () -> check(helper, p.getHealth() < 500, "the dive should strike the player on its line: player at " + p.position() + " health " + p.getHealth() + ", seraph at " + s.position() + " action " + s.action() + " trail" + trail));
@@ -259,7 +258,12 @@ final class SeraphGameTests {
             p.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.CARVED_PUMPKIN));
             Seraph s = f.seraph(0, 6, 6);
             s.unveilNow();
-            Runnable look = () -> p.lookAt(EntityAnchorArgument.Anchor.EYES, s.position().add(0, 1.3, 0));
+            Runnable look = () -> {
+                Vec3 d = s.position().add(0, 1.3, 0).subtract(p.getEyePosition());
+                p.setYRot((float) (Math.atan2(d.z, d.x) * 180 / Math.PI) - 90);
+                p.setXRot((float) (-Math.atan2(d.y, Math.hypot(d.x, d.z)) * 180 / Math.PI));
+                p.setYHeadRot(p.getYRot());
+            };
             for (int t = 0; t < 14; t++) helper.runAfterDelay(t, look);
             f.after(8, false, () -> check(helper, !p.isOnFire(), "0.4 s of looking should do nothing"));
             f.after(13, false, () -> {
