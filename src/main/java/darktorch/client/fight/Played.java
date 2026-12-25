@@ -22,6 +22,8 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
@@ -56,6 +58,7 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         private @Nullable BiConsumer<Rig, FightState> held;
         private String[] hand = {};
         private boolean glows = true;
+        private @Nullable Function<FightState, Float> thin;
         private @Nullable ToIntFunction<FightState> tint;
 
         Look(String skin, Supplier<LayerDefinition> made) {
@@ -127,6 +130,12 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         Look<T> held(BiConsumer<Rig, FightState> held, String... hand) {
             this.held = held;
             this.hand = hand;
+            return this;
+        }
+
+        /** How much of it can be seen through, from 0 for none of it. */
+        Look<T> thin(Function<FightState, Float> thin) {
+            this.thin = thin;
             return this;
         }
 
@@ -226,9 +235,19 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         if (look.reads != null) look.reads.accept(e, s);
     }
 
+    private float thin(FightState s) {
+        return look.thin == null ? 0 : look.thin.apply(s);
+    }
+
+    @Override
+    protected @Nullable RenderType getRenderType(FightState s, boolean visible, boolean through, boolean outlined) {
+        return visible && thin(s) > 0 ? RenderTypes.entityTranslucent(skin) : super.getRenderType(s, visible, through, outlined);
+    }
+
     @Override
     protected int getModelTint(FightState s) {
-        return look.tint == null ? super.getModelTint(s) : look.tint.applyAsInt(s);
+        int all = look.tint == null ? super.getModelTint(s) : look.tint.applyAsInt(s);
+        return thin(s) <= 0 ? all : (int) ((all >>> 24) * (1 - thin(s))) << 24 | all & 0xFFFFFF;
     }
 
     @Override
@@ -253,6 +272,29 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         pose.scale(-1, -1, 1);
         r.submit(pose, collector, s.lightCoords, s.hasRedOverlay);
         pose.popPose();
+    }
+
+    /** Where each of these parts is just now, from the camera. {@code path} is the way there from the body, and the last of it is each of {@code ends} in turn. */
+    List<org.joml.Vector3f> where(FightState s, PoseStack pose, List<String> path, List<String> ends) {
+        List<org.joml.Vector3f> out = new ArrayList<>();
+        pose.pushPose();
+        pose.scale(s.scale, s.scale, s.scale);
+        setupRotations(s, pose, s.bodyRot, s.scale);
+        pose.scale(-1, -1, 1);
+        scale(s, pose);
+        pose.translate(0, -1.501f, 0);
+        model.setupAnim(s);
+        for (String part : path) model.parts.apply(part).translateAndRotate(pose);
+        for (String end : ends) {
+            ModelPart p = model.parts.apply(end);
+            if (!p.visible) continue;
+            pose.pushPose();
+            p.translateAndRotate(pose);
+            out.add(pose.last().pose().getTranslation(new org.joml.Vector3f()));
+            pose.popPose();
+        }
+        pose.popPose();
+        return out;
     }
 
     @Override

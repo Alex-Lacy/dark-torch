@@ -265,7 +265,7 @@ final class NetzachGameTests {
             level.getEntitiesOfClass(WeaverWeb.class, w.getBoundingBox()).forEach(Entity::discard);
         });
         helper.runAfterDelay(140, () -> {
-            check(helper, w.does() == NetzachMobs.Weaver.Does.HUNTS && w.isAlive() && w.getHealth() == w.getMaxHealth() && w.getY() < y[0] - 3, "it should have dropped, unhurt");
+            check(helper, w.does() == NetzachMobs.Weaver.Does.HUNTS && w.isAlive() && w.getHealth() == w.getMaxHealth() && w.getY() < y[0] - 3, "it should have dropped, unhurt: " + w.does() + ", alive " + w.isAlive() + ", health " + w.getHealth() + "/" + w.getMaxHealth() + ", fell " + (y[0] - w.getY()));
             for (int k = 1; k <= 14; k++) for (int x : new int[] {-3, 3}) helper.setBlock(new BlockPos(x, k, 1), net.minecraft.world.level.block.Blocks.AIR);
             w.discard();
             helper.succeed();

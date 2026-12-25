@@ -29,6 +29,9 @@ final class FindsGameTests {
         String book = "finds_your_book_is_yours";
         event.registerTest(DarkTorchMod.id(book), new DarkTorchGameTests.Instance(new TestData<>(
                 env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 400, 0, true, Rotation.NONE, false, 1, 1, false, 8), book, FindsGameTests::book));
+        String high = "finds_how_high_the_land_stands";
+        event.registerTest(DarkTorchMod.id(high), new DarkTorchGameTests.Instance(new TestData<>(
+                env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 400, 0, true, Rotation.NONE, false, 1, 1, false, 8), high, FindsGameTests::high));
     }
 
     /** The book in Hod's empty hall tells whoever opens it about themselves, and nobody else. */
@@ -41,6 +44,26 @@ final class FindsGameTests {
         String said = pages.toString();
         if (!said.contains("floor.hod") || !said.contains("cow") || said.contains("floor.keter")) throw helper.assertionException(Component.literal("it has it wrong: " + said));
         if (darktorch.abyss.YourBook.pages(other).toString().contains("cow")) throw helper.assertionException(Component.literal("it told somebody about somebody else"));
+        helper.succeed();
+    }
+
+    /** Stepping over the empty parts of a tall chunk finds the same heights as the game does by reading all of it. */
+    private static void high(GameTestHelper helper) {
+        var tall = net.minecraft.world.level.LevelHeightAccessor.create(-2032, 4064);
+        var chunk = new net.minecraft.world.level.chunk.ProtoChunk(new net.minecraft.world.level.ChunkPos(0, 0), net.minecraft.world.level.chunk.UpgradeData.EMPTY, tall,
+                net.minecraft.world.level.chunk.PalettedContainerFactory.create(helper.getLevel().registryAccess()), null);
+        var rand = net.minecraft.util.RandomSource.create(5);
+        var of = new net.minecraft.world.level.block.state.BlockState[] {net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), net.minecraft.world.level.block.Blocks.OAK_LEAVES.defaultBlockState(),
+                net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), net.minecraft.world.level.block.Blocks.SHORT_GRASS.defaultBlockState(), net.minecraft.world.level.block.Blocks.CAVE_AIR.defaultBlockState()};
+        for (int n = 0; n < 600; n++) chunk.setBlockState(new net.minecraft.core.BlockPos(rand.nextInt(16), -2032 + rand.nextInt(4064), rand.nextInt(15)), of[rand.nextInt(of.length)]);
+        var types = java.util.EnumSet.allOf(net.minecraft.world.level.levelgen.Heightmap.Types.class);
+        net.minecraft.world.level.levelgen.Heightmap.primeHeightmaps(chunk, types);
+        for (var type : types) for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) {
+            int y = 2031;
+            while (y >= -2032 && !type.isOpaque().test(chunk.getBlockState(new net.minecraft.core.BlockPos(x, y, z)))) y--;
+            int found = chunk.getOrCreateHeightmapUnprimed(type).getFirstAvailable(x, z);
+            if (found != y + 1) throw helper.assertionException(Component.literal(type + " at " + x + " " + z + " is " + found + " and should be " + (y + 1)));
+        }
         helper.succeed();
     }
 
