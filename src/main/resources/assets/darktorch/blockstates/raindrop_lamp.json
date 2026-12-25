@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "hanging=false": {
+   "model": "darktorch:block/abyss/raindrop_lamp"
+  },
+  "hanging=true": {
+   "model": "darktorch:block/abyss/raindrop_lamp_hanging"
+  }
+ }
+}

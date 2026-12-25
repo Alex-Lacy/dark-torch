@@ -1,6 +1,142 @@
 {
- "parent": "minecraft:block/cube_all",
+ "parent": "minecraft:block/block",
+ "render_type": "minecraft:cutout",
  "textures": {
-  "all": "darktorch:block/abyss/palace_lamp"
- }
+  "particle": "darktorch:block/abyss/palace_lamp",
+  "all": "darktorch:block/abyss/palace_lamp",
+  "glow": "darktorch:block/abyss/palace_lamp_glow",
+  "top": "darktorch:block/abyss/polished_palace_marble_plain"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#all",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "north"
+    },
+    "east": {
+     "texture": "#all",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "east"
+    },
+    "south": {
+     "texture": "#all",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "south"
+    },
+    "west": {
+     "texture": "#all",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "west"
+    },
+    "up": {
+     "texture": "#top",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "up"
+    },
+    "down": {
+     "texture": "#top",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    -0.02,
+    0,
+    -0.02
+   ],
+   "to": [
+    16.02,
+    16,
+    16.02
+   ],
+   "light_emission": 15,
+   "shade": false,
+   "faces": {
+    "north": {
+     "texture": "#glow",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "north"
+    },
+    "east": {
+     "texture": "#glow",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "east"
+    },
+    "south": {
+     "texture": "#glow",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "south"
+    },
+    "west": {
+     "texture": "#glow",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "west"
+    }
+   }
+  }
+ ]
 }

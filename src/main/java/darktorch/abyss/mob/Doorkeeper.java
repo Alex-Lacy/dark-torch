@@ -87,6 +87,8 @@ public class Doorkeeper extends Monster {
     /** The staff left down and dragged round, and how long after the first flash the second one comes. */
     public static final int DRAG_LANDS = 14, DRAG_DONE = 52, FLASH_AGAIN_AT = 16;
     private static final double DRAG = 2.5;
+    /** Looking for somebody: how near they can stand in plain sight before it knows, wherever its light is, and how far off it hears them walk. */
+    private static final double NOTICES = 8, HEARS = 14;
     /** How far a door may be for it to come up behind you through it, and to cross the country by. */
     private static final double NEAR_DOOR = 12, FAR_DOOR = 30;
     private static final int DARK_FOR = 160, STARES = 2400;
@@ -126,6 +128,7 @@ public class Doorkeeper extends Monster {
     private Vec3 strikeAt = Vec3.ZERO;
     /** It has lost them, and where it saw them last. */
     private boolean searching;
+    private int hearCd;
     private Vec3 last = Vec3.ZERO;
     /** Blows it didn't see coming, how much longer it's giving ground for, and how long until it will again. */
     private int stung, gives, giveCd;
@@ -320,6 +323,11 @@ public class Doorkeeper extends Monster {
         return false;
     }
 
+    /** Whether somebody's so near it, in plain sight, that it doesn't need its light. Whoever creeps can come nearer. */
+    private boolean beside(LivingEntity e, double near, double creeping) {
+        return Math.abs(e.getY() - getY()) < 5 && e.position().subtract(position()).horizontalDistance() < (e.isShiftKeyDown() ? creeping : near) && clear(lantern(position(), getYRot()), e.getEyePosition());
+    }
+
     private boolean clear(Vec3 from, Vec3 to) {
         return level().clip(new ClipContext(from, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS;
     }
@@ -366,6 +374,7 @@ public class Doorkeeper extends Monster {
         if (fumbling > 0) fumbling--;
         gives--;
         giveCd--;
+        hearCd--;
         if (tickCount % 50 == 0 && stung > 0) stung--;
         fighters.removeIf(id -> !(level.getPlayerByUUID(id) instanceof ServerPlayer p) || !p.isAlive());
         if (!valid(prey) || tickCount % 10 == 0 && !about() && act() == Act.FIGHT) choose(level);
@@ -440,7 +449,7 @@ public class Doorkeeper extends Monster {
         ServerPlayer near = all.stream().min(Comparator.comparingDouble(p -> p.distanceToSqr(this))).get();
         for (ServerPlayer p : all) {
             boolean on = shinesOn(p);
-            int n = Math.max(0, seen.getOrDefault(p.getUUID(), 0) + (on ? 1 : -1));
+            int n = Math.max(0, seen.getOrDefault(p.getUUID(), 0) + (on || beside(p, 5, 2) ? 1 : -1));
             seen.put(p.getUUID(), n);
             if (on) moths(level, p);
             // The light has rested on them long enough, or the third bell has told it where they are.
@@ -514,6 +523,15 @@ public class Doorkeeper extends Monster {
     /** Goes to where it saw them last, stops, and looks about; and then somewhere a little nearer to where they really are. It listens, too. */
     private void looks(ServerLevel level, double d) {
         sweep(level);
+        // It can't see them, but it can hear them. Whoever keeps still, or creeps, isn't heard.
+        if (d < HEARS && hearCd <= 0 && !prey.isShiftKeyDown() && prey.getKnownMovement().horizontalDistance() > 0.08) {
+            hearCd = 30;
+            last = prey.position();
+            snapTo = (float) Math.toDegrees(Math.atan2(-(last.x - getX()), last.z - getZ()));
+            sound(Voices.KEEPER_KEYS.get(), 1.2f, 1.1f);
+            getNavigation().moveTo(last.x, last.y, last.z, 0.9);
+            return;
+        }
         if (!getNavigation().isDone()) {
             wander = 40;
             return;
@@ -523,7 +541,7 @@ public class Doorkeeper extends Monster {
             snapTo += 2.6f;
             return;
         }
-        Vec3 at = prey.position().add((random.nextDouble() - 0.5) * 9, 0, (random.nextDouble() - 0.5) * 9);
+        Vec3 at = last.add((random.nextDouble() - 0.5) * 14, 0, (random.nextDouble() - 0.5) * 14);
         sound(Voices.KEEPER_KEYS.get(), 0.9f, 0.7f);
         if (!getNavigation().moveTo(at.x, at.y, at.z, 0.8)) wander = 20;
     }
@@ -537,7 +555,7 @@ public class Doorkeeper extends Monster {
         Vec3 to = prey.position().subtract(position());
         double d = to.horizontalDistance(), up = to.y;
         boolean sees = white() || clear(lantern(position(), getYRot()), prey.getEyePosition());
-        if (searching ? shinesOn(prey) || d < 3.5 && sees : sees) {
+        if (searching ? shinesOn(prey) || beside(prey, NOTICES, 3.5) : sees) {
             if (searching) {
                 searching = false;
                 sound(Voices.KEEPER_FOUND.get(), 2.4f, 1);

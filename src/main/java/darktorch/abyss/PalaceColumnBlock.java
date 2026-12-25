@@ -22,7 +22,14 @@ public final class PalaceColumnBlock extends Block {
     public static final EnumProperty<Piece> PIECE = EnumProperty.create("piece", Piece.class);
 
     public enum Piece implements StringRepresentable {
-        BASE, SHAFT, CAPITAL, BROKEN, LYING_X, LYING_Z;
+        BASE, SHAFT, CAPITAL, BROKEN, LYING_X, LYING_Z,
+        /** A shaft without a joint at its foot; a foot the flood stood over, and the shaft where it stopped. */
+        DRUM, SOAKED_BASE, TIDE;
+
+        /** What it is, however it's painted. */
+        Piece plain() {
+            return this == DRUM || this == TIDE ? SHAFT : this == SOAKED_BASE ? BASE : this;
+        }
 
         boolean lies() {
             return this == LYING_X || this == LYING_Z;
@@ -58,7 +65,9 @@ public final class PalaceColumnBlock extends Block {
     }
 
     private BlockState joined(BlockState state, BlockGetter level, BlockPos pos) {
-        return state.setValue(PIECE, !stands(level, pos.below()) ? Piece.BASE : stands(level, pos.above()) ? Piece.SHAFT : Piece.CAPITAL);
+        Piece piece = !stands(level, pos.below()) ? Piece.BASE : stands(level, pos.above()) ? Piece.SHAFT : Piece.CAPITAL;
+        if (state.getValue(PIECE).plain() == piece) return state;
+        return state.setValue(PIECE, piece == Piece.SHAFT && Math.floorMod(pos.getY(), 3) != 0 ? Piece.DRUM : piece);
     }
 
     private boolean stands(BlockGetter level, BlockPos pos) {

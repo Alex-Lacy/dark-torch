@@ -547,7 +547,7 @@ names |= {'entity.darktorch.ferryman': 'The Ferryman', 'message.darktorch.ferrym
 
 # ---- Chesed ----
 
-for b in ('mercystone', 'polished_mercystone', 'mercystone_bricks', 'mossy_mercystone_bricks', 'palace_marble', 'polished_palace_marble', 'chiseled_palace_marble', 'palace_lamp'):
+for b in ('mercystone', 'polished_mercystone', 'mercystone_bricks', 'mossy_mercystone_bricks', 'palace_marble', 'polished_palace_marble', 'chiseled_palace_marble'):
     cube(b, tool=pickaxe)
 # Most of the polished marble is plain: the vein is in one block of six.
 state('polished_palace_marble', {'variants': {'': [{'model': model(n, {'parent': MC + 'cube_all', 'textures': {'all': TEX + n}}), 'weight': w} for n, w in (('polished_palace_marble', 1), ('polished_palace_marble_plain', 3), ('polished_palace_marble_worn', 2))]}})
@@ -556,17 +556,26 @@ shaped('mercystone_bricks', NS + 'mercystone_bricks', 4, ['##', '##'], {'#': NS 
 shaped('polished_palace_marble', NS + 'polished_palace_marble', 4, ['##', '##'], {'#': NS + 'palace_marble'})
 shaped('chashmal_cluster', NS + 'chashmal_cluster', 1, ['##', '##'], {'#': NS + 'chashmal_shard'})
 write(D / 'recipe/abyss/mossy_mercystone_bricks.json', {'type': 'minecraft:crafting_shapeless', 'category': 'building', 'ingredients': [NS + 'mercystone_bricks', NS + 'dew_moss'], 'result': {'id': NS + 'mossy_mercystone_bricks'}})
-for of, to in (('mercystone', 'polished_mercystone'), ('mercystone', 'mercystone_bricks'), ('palace_marble', 'polished_palace_marble'), ('palace_marble', 'chiseled_palace_marble'), ('palace_marble', 'palace_marble_pillar'), ('palace_marble', 'palace_column')):
+for of, to in (('mercystone', 'polished_mercystone'), ('mercystone', 'mercystone_bricks'), ('palace_marble', 'polished_palace_marble'), ('palace_marble', 'chiseled_palace_marble'), ('palace_marble', 'palace_marble_pillar'), ('palace_marble', 'palace_column'), ('palace_marble', 'slender_palace_column')):
     cut(of, to)
 family('mercystone', 'mercystone', pickaxe)
 family('mercystone_brick', 'mercystone_bricks', pickaxe, sources=('mercystone',))
 family('palace_marble', 'palace_marble', pickaxe, False)
 column('palace_marble_pillar', 'palace_marble_pillar', 'palace_marble_pillar_top', tool=pickaxe)
-# The round column's models are written by draw_palace_column.py. In the hand it is a foot.
-state('palace_column', {'variants': {f'piece={p}': {'model': TEX + 'palace_column_' + p} for p in ('base', 'shaft', 'capital', 'broken')} | {'piece=lying_z': {'model': TEX + 'palace_column_lying', 'x': 90}, 'piece=lying_x': {'model': TEX + 'palace_column_lying', 'x': 90, 'y': 90}}})
-item('palace_column', TEX + 'palace_column_base')
-named('palace_column', pickaxe)
-drops('palace_column')
+# The columns' models are written by draw_palace_column.py, and the lights' by draw_palace_lights.py. In the hand a column is a foot.
+for b in ('palace_column', 'slender_palace_column'):
+    lying = {'piece=lying_z': {'model': TEX + b + '_lying', 'x': 90}, 'piece=lying_x': {'model': TEX + b + '_lying', 'x': 90, 'y': 90}}
+    # Only the thick one has a stone without a joint, and stones that stood in the flood.
+    other = {p: p for p in ('drum', 'soaked_base', 'tide')} if b == 'palace_column' else {'drum': 'shaft', 'soaked_base': 'base', 'tide': 'shaft'}
+    state(b, {'variants': {f'piece={p}': {'model': TEX + b + '_' + of} for p, of in ({p: p for p in ('base', 'shaft', 'capital', 'broken')} | other).items()} | lying})
+    item(b, TEX + b + '_base')
+    named(b, pickaxe)
+    drops(b)
+for b in ('palace_lamp', 'candle_cage', 'raindrop_lamp'):
+    state(b, {'variants': {f'hanging={h}': {'model': TEX + b + ('_hanging' if h == 'true' else '')} for h in ('false', 'true')} if b == 'raindrop_lamp' else {'': {'model': TEX + b}}})
+    item(b, TEX + b)
+    named(b, pickaxe)
+    drops(b)
 cube('dark_loam', tool=shovel)
 tag('block/dirt', NS + 'blasphemous_soil', NS + 'dark_loam')  # this file is shared with the other soil
 cube('dew_moss')
@@ -1186,6 +1195,7 @@ VOICES = {
     'wood_king.throws': ('item.trident.throw', 'Spear flies'),
     'wood_king.wreath': ('block.beacon.power_select', 'Wreath glows'),
     'wood_king.leaves': ('block.azalea_leaves.fall', 'Leaves fall'),
+    'wood_king.waits': ('item.trident.hit_ground', 'The King plants his blade and waits'),
     'wood_king.knock': ('entity.player.attack.knockback', 'Pommel strikes'),
     'wood_king.yields': ('item.armor.equip_leather', 'King kneels'),
     'wood_king.hurt': ('entity.player.hurt', 'King hurts'),

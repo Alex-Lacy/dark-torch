@@ -4,7 +4,9 @@
   "particle": "darktorch:block/abyss/palace_column_stone",
   "shaft": "darktorch:block/abyss/palace_column",
   "band": "darktorch:block/abyss/palace_column_band",
-  "stone": "darktorch:block/abyss/palace_column_stone"
+  "stone": "darktorch:block/abyss/palace_column_stone",
+  "drop": "darktorch:block/abyss/palace_column_drop",
+  "plain": "darktorch:block/abyss/palace_column_plain"
  },
  "elements": [
   {

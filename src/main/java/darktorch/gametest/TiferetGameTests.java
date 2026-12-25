@@ -65,7 +65,7 @@ final class TiferetGameTests {
         add(event, grove, "king_yields", 800, TiferetGameTests::yields);
         add(event, grove, "king_leaves_with_the_branch", 800, TiferetGameTests::withers);
         add(event, grove, "king_comes_straight_back", TiferetGameTests::again);
-        add(event, grove, "king_changes_his_mind", 420, TiferetGameTests::minds);
+        add(event, grove, "king_changes_his_mind", 600, TiferetGameTests::minds);
         // And their hall is forty blocks across, so one of those at a time.
         lone(event, "disputers_verdict", TiferetGameTests::verdict);
         lone(event, "disputers_pan_holds_it", TiferetGameTests::weighs);
@@ -337,13 +337,13 @@ final class TiferetGameTests {
         p.discard();
     }
 
-    /** Hurt again and again, he makes a stand at his tree. Turn your back on him, and he waits. */
+    /** Hurt again and again, he makes a stand at his tree. Turn your back on him, and he waits, and salutes you when you turn round. */
     private static void minds(GameTestHelper helper) {
         ServerPlayer p = hall(helper);
         WoodKing k = duel(helper, p);
         var by = helper.getLevel().damageSources().playerAttack(p);
         int[] since = {-1};
-        boolean[] stood = new boolean[1];
+        boolean[] stood = new boolean[1], turned = new boolean[1];
         helper.onEachTick(() -> {
             p.setHealth(p.getMaxHealth());
             if (since[0] < 0 && k.act() != WoodKing.Act.GUARD && k.act() != WoodKing.Act.CIRCLE) return;
@@ -359,7 +359,11 @@ final class TiferetGameTests {
             if (!stood[0]) return;
             Vec3 off = k.position().add(to.multiply(1, 0, 1).normalize().scale(3.2));
             p.snapTo(off.x, p.getY(), off.z, at, 0);
-            if (k.mood() != WoodKing.Mood.WAITS) return;
+            if (k.act() == WoodKing.Act.RESTS && since[0] > 0) turned[0] = true;
+            if (!turned[0]) return;
+            // They turn round, and he salutes them first.
+            p.snapTo(off.x, p.getY(), off.z, at + 180, 0);
+            if (k.act() != WoodKing.Act.SALUTES) return;
             end(k, p);
             helper.succeed();
         });

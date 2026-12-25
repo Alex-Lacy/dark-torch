@@ -9,6 +9,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CandleBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
@@ -114,14 +115,15 @@ public final class ThroneHall {
             if (wallX && Math.abs(in) <= 2 && y >= 4) return polished;
             return y <= 2 ? dark : y == 3 ? polished : marble;
         }
-        // The columns: a dark stepped foot, a tall shaft and a head, a lamp on that, brackets all round, and beams from one to the next and out to the walls.
-        if (out == 6 && row == 0) return y == 1 ? dark : y <= 11 ? AbyssBlocks.column(y - 2, 9) : y == 12 ? block("palace_lamp") : polished;
+        // The columns: a dark stepped foot, a tall shaft and a head, a cage of candles on that, brackets all round, and beams from one to the next and out to the walls.
+        if (out == 6 && row == 0) return y == 1 ? dark : y <= 11 ? AbyssBlocks.column(y - 2, 9) : y == 12 ? block("candle_cage") : polished;
         if (y == 1 && Math.abs(out - 6) <= 1 && Math.abs(row) <= 1) return foot(x - (x < 12 ? 6 : 18), row);
         // The same against the side walls, a block out from them, and between those a sill and a cornice over head height.
         if (out == 11 && row == 0 && y <= 13) return y == 1 ? dark : y >= 12 ? polished : AbyssBlocks.column(y - 2, 9);
         if (out == 11 && z > 1 && z < 34) {
             int in = z < 8 ? z - 4 : (z - 8) % 8 - 4;
             if (y == 3 && Math.abs(in) <= 2) return bracket(x < 12 ? Direction.WEST : Direction.EAST);
+            if (y == 4 && Math.abs(in) <= 2) return candles(x, z);
             if (y == 12) return bracket(x < 12 ? Direction.WEST : Direction.EAST);
         }
         if (y == 14 && (out == 6 || out > 6 && row == 0)) return polished;
@@ -149,6 +151,13 @@ public final class ThroneHall {
         return dx == 0 ? step : step.setValue(StairBlock.SHAPE, dx < 0 == dz < 0 ? StairsShape.OUTER_LEFT : StairsShape.OUTER_RIGHT);
     }
 
+    /** Candles left on the sills of the windows, in uneven groups. A few have gone out. */
+    private static BlockState candles(int x, int z) {
+        int roll = Math.floorMod(x * 7 + z * 13 + z / 3 * 5, 11);
+        if (roll < 4) return Blocks.AIR.defaultBlockState();
+        return Blocks.CANDLE.defaultBlockState().setValue(CandleBlock.CANDLES, roll < 6 ? 2 : roll < 8 ? 3 : 4).setValue(CandleBlock.LIT, roll != 7);
+    }
+
     private static BlockState bracket(Direction to) {
         return block("palace_marble_stairs").setValue(StairBlock.FACING, to).setValue(StairBlock.HALF, net.minecraft.world.level.block.state.properties.Half.TOP);
     }
@@ -160,7 +169,7 @@ public final class ThroneHall {
         return (up == high - 1 ? Blocks.STAINED_GLASS.lightBlue() : in == bolt ? Blocks.STAINED_GLASS.white() : Blocks.STAINED_GLASS.blue()).defaultBlockState();
     }
 
-    /** The round window over the gate: his crown in lamps, which is all of it that shows in the dark, and blue glass round it. */
+    /** The round window over the gate: his crown in slits of light, which is all of it that shows in the dark, and blue glass round it. */
     private static BlockState rose(int x, int y) {
         int a = Math.abs(x);
         if (y == -1 && a <= 1 || y == 1 && a == 2 || y == 2 && a == 0) return block("palace_lamp");

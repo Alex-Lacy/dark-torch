@@ -1,0 +1,6 @@
+{
+ "parent": "darktorch:block/abyss/palace_column_shaft",
+ "textures": {
+  "shaft": "darktorch:block/abyss/palace_column_drum"
+ }
+}

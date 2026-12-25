@@ -12,6 +12,15 @@
   "piece=broken": {
    "model": "darktorch:block/abyss/palace_column_broken"
   },
+  "piece=drum": {
+   "model": "darktorch:block/abyss/palace_column_drum"
+  },
+  "piece=soaked_base": {
+   "model": "darktorch:block/abyss/palace_column_soaked_base"
+  },
+  "piece=tide": {
+   "model": "darktorch:block/abyss/palace_column_tide"
+  },
   "piece=lying_z": {
    "model": "darktorch:block/abyss/palace_column_lying",
    "x": 90
