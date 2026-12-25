@@ -211,7 +211,7 @@ public final class AbyssMusicClient {
 
     /** Every track, for {@code /dtmusic play <name>}. */
     private static final String[] TRACKS = {"abyss.binah.2", "abyss.binah", "abyss.chesed.2", "abyss.chesed", "abyss.chokmah.2",
-            "abyss.chokmah", "abyss.gevurah.2", "abyss.gevurah", "abyss.netzach", "abyss.tiferet.2", "abyss.tiferet", "abyss.yesod",
+            "abyss.chokmah", "abyss.gevurah.2", "abyss.gevurah", "abyss.netzach.2", "abyss.netzach", "abyss.tiferet.2", "abyss.tiferet", "abyss.yesod.2", "abyss.yesod",
             "boss.disputers.2", "boss.disputers", "boss.grave_warden.2", "boss.grave_warden", "boss.king_of_tithes.2", "boss.king_of_tithes",
             "boss.disputers.end", "abyss.tiferet.lit", "abyss.tiferet.lit.2",
             "trial.end", "trial.rounds", "trial.accuser", "trial.executioner", "boss.abaddon"};
