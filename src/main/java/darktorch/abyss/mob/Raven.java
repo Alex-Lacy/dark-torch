@@ -28,10 +28,10 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Not an enemy. It sits in its tree until something dies nearby, and then there's nothing left to get up. The ones in an
- * Unkindness look the same but for the eyes. They don't eat the dead: they get into them.
+ * {@link darktorch.fight.Unkindness} are another kind of bird, and these won't stay where those are.
  */
 public class Raven extends GevurahBeasts.Beast {
-    private static final EntityDataAccessor<Boolean> FLYING = SynchedEntityData.defineId(Raven.class, EntityDataSerializers.BOOLEAN), UNKIND = SynchedEntityData.defineId(Raven.class, EntityDataSerializers.BOOLEAN),
+    private static final EntityDataAccessor<Boolean> FLYING = SynchedEntityData.defineId(Raven.class, EntityDataSerializers.BOOLEAN),
             FEEDING = SynchedEntityData.defineId(Raven.class, EntityDataSerializers.BOOLEAN);
     private static final int MEAL = 60;
     /** Carried by somebody, it has ravens for company: the Raven's Token. */
@@ -45,9 +45,6 @@ public class Raven extends GevurahBeasts.Beast {
     public int called = -1000;
     private @Nullable Vec3 home, perch;
     private @Nullable UUID body;
-    /** For one of a flock: whether it's the one the others go with, and the body they've just come out of. */
-    private boolean leads;
-    private @Nullable UUID left;
     private @Nullable Player friend;
     private int ate, leaves = -1, gift = -1, restless, stuck, settling;
 
@@ -59,16 +56,11 @@ public class Raven extends GevurahBeasts.Beast {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(FLYING, false);
-        builder.define(UNKIND, false);
         builder.define(FEEDING, false);
     }
 
     public boolean flying() {
         return entityData.get(FLYING);
-    }
-
-    public boolean unkind() {
-        return entityData.get(UNKIND);
     }
 
     /** Standing on a body, tearing at it. */
@@ -77,7 +69,7 @@ public class Raven extends GevurahBeasts.Beast {
     }
 
     public boolean busy() {
-        return body != null || unkind() || leaves == 0;
+        return body != null || leaves == 0;
     }
 
     /** Lives here, for good or for so many ticks. */
@@ -93,13 +85,9 @@ public class Raven extends GevurahBeasts.Beast {
         ate = 0;
     }
 
-    /** One of a flock on its way out of one body and into another. */
-    public Raven unkind(boolean leads, @Nullable UUID left, @Nullable UUID to) {
-        entityData.set(UNKIND, true);
-        this.leads = leads;
-        this.left = left;
-        body = to;
-        return this;
+    /** It's off, unless it's eating or keeps somebody company. */
+    public void scared() {
+        if (body == null && friend == null) leaves = 0;
     }
 
     @Override
@@ -115,10 +103,6 @@ public class Raven extends GevurahBeasts.Beast {
         super.customServerAiStep(level);
         if (home == null) home = position();
         if (leaves > 0) leaves--;
-        if (unkind()) {
-            swarm(level);
-            return;
-        }
         if (gift > 0 && --gift == 0) give(level);
         if (body == null) entityData.set(FEEDING, false);
         if (body != null) {
@@ -241,26 +225,6 @@ public class Raven extends GevurahBeasts.Beast {
         level.playSound(null, p.blockPosition().above(5), cry(), getSoundSource(), 1.5f, 0.8f);
     }
 
-    private void swarm(ServerLevel level) {
-        if (!(body != null && level.getEntity(body) instanceof Mob m) || Bodies.of(m) == null) {
-            body = null;
-            Mob next = Netzach.host(level, position(), left);
-            if (next != null) body = next.getUUID();
-            else {
-                // Nowhere left to go.
-                level.sendParticles(ParticleTypes.SQUID_INK, getX(), getY(), getZ(), 12, 0.3, 0.3, 0.3, 0.08);
-                playSound(cry(), 2, 0.5f);
-                if (leads) for (ItemStack s : Netzach.roll(level, "netzach_unkindness", position())) spawnAtLocation(level, s);
-                discard();
-            }
-            return;
-        }
-        double wild = tickCount * 0.35 + getId() * 1.7;
-        if (to(m.getBoundingBox().getCenter().add(Math.cos(wild) * 0.8, Math.sin(wild * 1.3) * 0.6 + 0.4, Math.sin(wild) * 0.8), 0.7) > 1.8) return;
-        if (leads) Netzach.ride(level, m);
-        discard();
-    }
-
     static SoundEvent cry() {
         return Voices.RAVEN_CRY.get();
     }
@@ -307,8 +271,6 @@ public class Raven extends GevurahBeasts.Beast {
         super.addAdditionalSaveData(output);
         if (home != null) output.store("home", Vec3.CODEC, home);
         output.putInt("leaves", leaves);
-        output.putBoolean("unkind", unkind());
-        output.putBoolean("leads", leads);
     }
 
     @Override
@@ -316,7 +278,7 @@ public class Raven extends GevurahBeasts.Beast {
         super.readAdditionalSaveData(input);
         home = input.read("home", Vec3.CODEC).orElse(null);
         leaves = input.getIntOr("leaves", -1);
-        entityData.set(UNKIND, input.getBooleanOr("unkind", false));
-        leads = input.getBooleanOr("leads", false);
+        // One of a flock, from before flocks had a mind of their own.
+        if (input.getBooleanOr("unkind", false)) leaves = 0;
     }
 }

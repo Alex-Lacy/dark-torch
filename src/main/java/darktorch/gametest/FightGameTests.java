@@ -185,6 +185,12 @@ final class FightGameTests {
         add(event, "wrestler_lames_and_never_kills", WrestlerTests::lames);
         add(event, "wrestler_brings_down_fliers_and_shields", WrestlerTests::brings);
         add(event, "chashmalim_open_to_the_silent_one", ChashmalimTests::wakes);
+        add(event, "unkindness_goes_into_the_next", UnkindnessTests::next);
+        add(event, "unkindness_loses_two_at_a_time", UnkindnessTests::two);
+        add(event, "unkindness_is_starved", UnkindnessTests::piece);
+        add(event, "unkindness_stoops_where_you_stood", UnkindnessTests::stoops);
+        add(event, "unkindness_sends_its_eyes", UnkindnessTests::eyes);
+        add(event, "unkindness_mobs_who_it_cant_reach", UnkindnessTests::aloft);
         add(event, "chashmalim_take_turns", ChashmalimTests::turns);
         add(event, "chashmalim_only_so_much_in_a_silence", ChashmalimTests::most);
         add(event, "chashmalim_fence_and_the_pause_after", ChashmalimTests::fence);

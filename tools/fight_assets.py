@@ -25,6 +25,7 @@ BOSSES = {
     'lamp_eater': ('The Lamp-eater', 'phantom'),
     'amanuensis': ('The Amanuensis', 'iron_golem'),
     'chashmalim': ('The Chashmalim', 'blaze'),
+    'unkindness': ('The Unkindness', 'parrot'),
     'wrestler': ('The Wrestler', 'iron_golem'),
     'molten_calf': ('The Molten Calf', 'cow'),
     'moon_man': ('The Man in the Moon', 'wandering_trader'),

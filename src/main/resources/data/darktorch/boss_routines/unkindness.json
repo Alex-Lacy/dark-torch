@@ -1,0 +1,18 @@
+{
+  "health": 70,
+  "health_each": 0,
+  "bird": 10,
+  "birds_each": 2,
+  "gives": 2,
+  "rocket": 10,
+  "eyes_rests": 200,
+  "peck": 2,
+  "stoop": 4,
+  "split": 2,
+  "cling": 0.5,
+  "cling_most": 1,
+  "piece": 0.3333,
+  "piece_size": 0.6,
+  "forgets": 200,
+  "experience": 120
+}
