@@ -1,0 +1,76 @@
+package darktorch.fight;
+
+import darktorch.DarkTorchMod;
+import darktorch.abyss.AbyssBlocks;
+import darktorch.boss.Routines;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.SpawnEggItem;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/** The later bosses, and what belongs to their fights. */
+public final class FightMobs {
+    private FightMobs() {}
+
+    private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, DarkTorchMod.MODID);
+    /** Every boss here, by name, for the command. */
+    static final Map<String, DeferredHolder<EntityType<?>, ? extends EntityType<? extends Fight<?>>>> BOSSES = new LinkedHashMap<>();
+
+    public static final DeferredHolder<EntityType<?>, EntityType<GreatBoar>> GREAT_BOAR = boss("great_boar", GreatBoar::new, 3.4f, 4.2f);
+    public static final DeferredHolder<EntityType<?>, EntityType<BoarFlowers>> BOAR_FLOWERS = thing("boar_flowers", BoarFlowers::new, 3, 0.9f);
+
+    public static final DeferredHolder<EntityType<?>, EntityType<Smith>> SMITH = boss("smith", Smith::new, 2, 4.6f);
+    public static final DeferredHolder<EntityType<?>, EntityType<WeepingMother>> WEEPING_MOTHER = boss("weeping_mother", WeepingMother::new, 1, 1);
+    public static final DeferredHolder<EntityType<?>, EntityType<Keeper>> HORN_GATE = boss("horn_gate", Keeper::new, 2.4f, 4.4f);
+    /** This is only its hinge. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Obelus>> OBELUS = boss("obelus", Obelus::new, 1.4f, 1.4f);
+    public static final DeferredHolder<EntityType<?>, EntityType<Prop>> PROP = thing("fight_prop", Prop::new, 1, 1);
+
+    /** The ordinary one, of which the Great Boar is the greatest. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Boar>> BOAR = TYPES.register("boar", key -> EntityType.Builder.of(Boar::new, MobCategory.MONSTER).sized(1.3f, 1.5f).eyeHeight(1.1f).clientTrackingRange(8).notInPeaceful().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+
+    static {
+        AbyssBlocks.addToTab(AbyssBlocks.ITEMS.registerItem("boar_spawn_egg", SpawnEggItem::new, p -> p.spawnEgg(BOAR.get())));
+    }
+
+    /** The youngest of the Weeping Mother's children, found a long way from her. */
+    public static final net.neoforged.neoforge.registries.DeferredBlock<net.minecraft.world.level.block.Block> STONE_CHILD = AbyssBlocks.block("stone_child", p -> new net.minecraft.world.level.block.Block(p) {
+        private static final net.minecraft.world.phys.shapes.VoxelShape SHAPE = net.minecraft.world.level.block.Block.box(4, 0, 4, 12, 16, 12);
+
+        @Override
+        protected net.minecraft.world.phys.shapes.VoxelShape getShape(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.phys.shapes.CollisionContext context) {
+            return SHAPE;
+        }
+    }, p -> p.mapColor(net.minecraft.world.level.material.MapColor.QUARTZ).strength(0.6f, 1200).noOcclusion().sound(net.minecraft.world.level.block.SoundType.CALCITE));
+
+    private static <T extends Fight<?>> DeferredHolder<EntityType<?>, EntityType<T>> boss(String id, EntityType.EntityFactory<T> make, float w, float h) {
+        DeferredHolder<EntityType<?>, EntityType<T>> type = TYPES.register(id, key -> EntityType.Builder.of(make, MobCategory.MONSTER).noLootTable().sized(w, h).eyeHeight(h * 0.8f)
+                .clientTrackingRange(10).updateInterval(1).fireImmune().notInPeaceful().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+        BOSSES.put(id, type);
+        AbyssBlocks.addToTab(AbyssBlocks.ITEMS.registerItem(id + "_spawn_egg", SpawnEggItem::new, p -> p.spawnEgg(type.get())));
+        return type;
+    }
+
+    private static <T extends net.minecraft.world.entity.Entity> DeferredHolder<EntityType<?>, EntityType<T>> thing(String id, EntityType.EntityFactory<T> make, float w, float h) {
+        return TYPES.register(id, key -> EntityType.Builder.of(make, MobCategory.MISC).noLootTable().sized(w, h).clientTrackingRange(8).updateInterval(2).fireImmune().noSave().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    }
+
+    public static void register(IEventBus modBus) {
+        TYPES.register(modBus);
+        modBus.addListener((EntityAttributeCreationEvent e) -> BOSSES.values().forEach(t -> e.put(t.get(), Fight.attributes().build())));
+        modBus.addListener((EntityAttributeCreationEvent e) -> e.put(BOAR.get(), net.minecraft.world.entity.monster.Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 44).add(Attributes.ARMOR, 4).add(Attributes.MOVEMENT_SPEED, 0.26).add(Attributes.FOLLOW_RANGE, 28).add(Attributes.KNOCKBACK_RESISTANCE, 0.6).add(Attributes.STEP_HEIGHT, 1).build()));
+        modBus.addListener(FightNet::payloads);
+        Routines.register();
+    }
+}

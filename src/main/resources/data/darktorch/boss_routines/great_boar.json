@@ -1,0 +1,19 @@
+{
+  "health": 1200,
+  "health_each": 0.5,
+  "charge": 4,
+  "rush": 3,
+  "gore_weight": 4,
+  "charge_hearts": 6,
+  "return_hearts": 2,
+  "rush_hearts": 4,
+  "gore": 4,
+  "roll": 5,
+  "clod": 2,
+  "rubble": 3,
+  "stuck": 80,
+  "blown": 60,
+  "belly": 40,
+  "pace": 0.7,
+  "wide": 5
+}

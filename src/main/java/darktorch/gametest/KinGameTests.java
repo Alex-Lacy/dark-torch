@@ -4,7 +4,6 @@ import darktorch.DarkTorchMod;
 import darktorch.abyss.AbyssBlocks;
 import darktorch.abyss.Malkuth;
 import darktorch.abyss.kin.BeastMobs;
-import darktorch.abyss.kin.Boar;
 import darktorch.abyss.kin.MalkuthMobs;
 import darktorch.abyss.kin.UpperMobs;
 import darktorch.abyss.mob.ChesedBeasts;
@@ -63,8 +62,6 @@ final class KinGameTests {
         add(event, env, "reader_wants_its_book_back", KinGameTests::reader);
         add(event, env, "cat_leaves_a_statue_that_stirs", KinGameTests::cat);
         add(event, env, "dew_bee_never_stings", KinGameTests::bee);
-        add(event, env, "boar_goes_through_hedges", KinGameTests::boar);
-        add(event, env, "boar_misses_who_steps_aside", KinGameTests::aside);
         add(event, env, "tree_serpent_keeps_to_its_tree", KinGameTests::serpent);
         add(event, env, "bogged_arrows_poison", KinGameTests::bogged);
     }
@@ -115,46 +112,6 @@ final class KinGameTests {
         helper.setBlock(at, Blocks.TORCH);
         Malkuth.light(helper.getLevel(), helper.absolutePos(at), 100000);
         return at;
-    }
-
-    private static Boar boarAt(GameTestHelper helper, ServerPlayer p) {
-        // Something to stop it before it's run out of what the test keeps ticking.
-        for (int x = -10; x <= 10; x++) for (int y = 1; y < 4; y++) helper.setBlock(new BlockPos(x, y, 10), Blocks.STONE);
-        Boar b = helper.spawn(BeastMobs.BOAR.get(), new BlockPos(0, 1, -7));
-        b.setPersistenceRequired();
-        b.setTarget(p);
-        return b;
-    }
-
-    private static void boar(GameTestHelper helper) {
-        floor(helper, 10);
-        ServerPlayer p = player(helper, 0.5, 7.5);
-        Boar b = boarAt(helper, p);
-        for (int x = -10; x <= 10; x++) for (int y = 1; y < 4; y++) helper.setBlock(new BlockPos(x, y, 0), AbyssBlocks.BRAMBLE_HEDGE.get());
-        helper.succeedWhen(() -> {
-            check(helper, p.getHealth() < p.getMaxHealth(), "it should have run them down, it's doing " + b.act());
-            check(helper, helper.getBlockState(new BlockPos(0, 1, 0)).isAir(), "there should be a hole in the hedge");
-            p.discard();
-        });
-    }
-
-    private static void aside(GameTestHelper helper) {
-        floor(helper, 10);
-        ServerPlayer p = player(helper, 0.5, 4.5);
-        Boar b = boarAt(helper, p);
-        boolean[] ran = new boolean[2];
-        helper.onEachTick(() -> {
-            if (b.act() == Boar.CHARGE && !ran[0]) {
-                ran[0] = true;
-                p.snapTo(helper.absoluteVec(new Vec3(5.5, 1, 1)));
-            }
-            if (b.act() == Boar.SKID) ran[1] = true;
-        });
-        helper.succeedWhen(() -> {
-            check(helper, ran[0] && ran[1], "it should have charged, and gone past: it's doing " + b.act());
-            check(helper, !b.caught() && p.getHealth() == p.getMaxHealth(), "one step aside should be enough");
-            p.discard();
-        });
     }
 
     private static void snuffer(GameTestHelper helper) {

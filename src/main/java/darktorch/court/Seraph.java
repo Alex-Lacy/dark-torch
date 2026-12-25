@@ -331,7 +331,7 @@ public class Seraph extends Monster {
         look(to);
         if (actionTicks % 2 == 0) drawLine(level, ParticleTypes.FLAME, 0.7);
         if (actionTicks == 8 || actionTicks == 16 || actionTicks == 24)
-            level.playSound(null, BlockPos.containing(from), SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.HOSTILE, 2.5f, 0.9f + actionTicks / 40f);
+            level.playSound(null, BlockPos.containing(from), darktorch.abyss.AbyssSounds.BOSS_SERAPH_NOTE.get(actionTicks / 8 - 1).get(), SoundSource.HOSTILE, 2.5f, 1f);
         if (actionTicks >= DIVE_AT) {
             act(DIVE);
             level.playSound(null, blockPosition(), SoundEvents.ELYTRA_FLYING, SoundSource.HOSTILE, 2f, 1.6f);

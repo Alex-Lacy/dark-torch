@@ -1,0 +1,16 @@
+{
+  "every": 120,
+  "plumb": 30,
+  "heavy": 80,
+  "rises": 1000,
+  "hush": 160,
+  "wears": 120,
+  "plumb_hearts": 3,
+  "heavy_hearts": 6,
+  "slant_hearts": 2,
+  "scatter_hearts": 1,
+  "bitter": 2,
+  "heavy_after": 400,
+  "leash": 32,
+  "forgets": 400
+}

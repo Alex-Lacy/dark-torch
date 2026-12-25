@@ -1,0 +1,16 @@
+{
+  "health": 3000,
+  "crossing": 50,
+  "closing": 40,
+  "cross": 4,
+  "close": 3,
+  "alight": 6,
+  "believed": 3,
+  "kept": 40,
+  "rest": 60,
+  "shuts": 120,
+  "shuts_rest": 900,
+  "leash": 44,
+  "forgets": 200,
+  "experience": 400
+}

@@ -252,16 +252,18 @@ def feathers(ramp, base=None, w=3, h=4, tips=None):
     def at(s):
         i, j = (s.round if s.face not in ('top', 'bottom') else s.x), s.y
         row = j // h
-        c = (i + (row % 2) * (w // 2 + 1)) % w
+        c = (i + (row % 2) * (w // 2 + (w > 2))) % w
         t = mid + s.light + 0.9 * s.noise(i // w * 3, row * 3, s.box['n'], 2) + 0.4 * s.noise(s.X, s.Y, s.Z, 6)
+        # Two wide, a feather is only a light edge and a dark one, staggered row by row.
+        much = 0.5 if w < 3 else 1
         if c == w // 2:
-            t += 0.6
+            t += 0.6 * much
         if j % h == h - 1:
             if tips and c == w // 2:
                 return pick(tips, len(tips) * 0.5 + s.light)
-            t -= 1.3
+            t -= 1.3 * much
         if c == 0:
-            t -= 0.5
+            t -= 0.5 * much
         return pick(ramp, t + s.r.uniform(-0.2, 0.2))
     return at
 

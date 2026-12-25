@@ -1,0 +1,52 @@
+"""What each of the later bosses needs in the data: its name, its spawn egg, and its place in the bosses tag. Run after adding one to BOSSES."""
+import json
+from pathlib import Path
+
+RES = Path(__file__).resolve().parent.parent / 'src/main/resources'
+# id: (name, the vanilla egg it borrows until it has one)
+BOSSES = {
+    'great_boar': ('The Great Boar', 'hoglin'),
+    'smith': ('The Smith', 'piglin_brute'),
+    'weeping_mother': ('The Weeping Mother', 'ghast'),
+    'obelus': ('The Obelus', 'iron_golem'),
+    'horn_gate': ('The Keeper of the Horn Gate', 'camel'),
+}
+MOBS = {'boar': ('Boar', 'darktorch:item/abyss/boar_spawn_egg')}
+OTHER = {'boar_flowers': 'Flowers', 'fight_prop': 'Something of the Fight'}
+TEXT = {
+    'message.darktorch.horn_gate.end': 'The gate stands open',
+    'message.darktorch.horn_gate.shut': 'Somebody is dreaming here already',
+    'block.darktorch.stone_child': 'Stone Child',
+    'message.darktorch.smith.end': 'Set down your work',
+}
+
+
+def write(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=1, ensure_ascii=False) + '\n')
+
+
+lang = dict(TEXT)
+for mob, (name, egg) in {**BOSSES, **MOBS}.items():
+    lang[f'entity.darktorch.{mob}'] = name
+    lang[f'item.darktorch.{mob}_spawn_egg'] = name.removeprefix('The ') + ' Spawn Egg'
+    write(RES / f'assets/darktorch/items/{mob}_spawn_egg.json', {'model': {'type': 'minecraft:model', 'model': egg if ':' in egg else f'minecraft:item/{egg}_spawn_egg'}})
+for thing, name in OTHER.items():
+    lang[f'entity.darktorch.{thing}'] = name
+write(RES / 'assets/darktorch_fights/lang/en_us.json', dict(sorted(lang.items())))
+
+tag = RES / 'data/darktorch/tags/entity_type/bosses.json'
+values = json.loads(tag.read_text())['values']
+values += [f'darktorch:{b}' for b in BOSSES if f'darktorch:{b}' not in values]
+tag.write_text(json.dumps({'values': values}, indent=2) + '\n')
+
+# The stone child: a small veiled figure.
+def cube(x0, y0, z0, x1, y1, z1):
+    return {'from': [x0, y0, z0], 'to': [x1, y1, z1], 'faces': {f: {'texture': '#all'} for f in ('north', 'south', 'east', 'west', 'up', 'down')}}
+
+
+write(RES / 'assets/darktorch/models/block/stone_child.json', {'parent': 'minecraft:block/block', 'textures': {'all': 'minecraft:block/calcite', 'particle': 'minecraft:block/calcite'},
+    'elements': [cube(5, 0, 5, 11, 5, 11), cube(5.5, 5, 6, 10.5, 9, 10), cube(4.5, 5, 6.5, 5.5, 8.5, 9.5), cube(10.5, 5, 6.5, 11.5, 8.5, 9.5), cube(6, 9, 6, 10, 13, 10), cube(5.5, 8, 8.5, 10.5, 13.5, 10.5)]})
+write(RES / 'assets/darktorch/blockstates/stone_child.json', {'variants': {'': {'model': 'darktorch:block/stone_child'}}})
+write(RES / 'assets/darktorch/items/stone_child.json', {'model': {'type': 'minecraft:model', 'model': 'darktorch:block/stone_child'}})
+write(RES / 'data/darktorch/loot_table/blocks/stone_child.json', {'type': 'minecraft:block', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'darktorch:stone_child'}]}]})
