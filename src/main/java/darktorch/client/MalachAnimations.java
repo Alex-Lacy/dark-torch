@@ -621,6 +621,12 @@ public final class MalachAnimations {
                     turn(1.02F, -13F, -10F, 6F),
                     turn(1.43F, -3F, -6F, 3F),
                     turn(1.8F, 0F, 0F, 0F)))
+            // Turned in his hand, so that the edge comes down first and not the flat.
+            .addAnimation("sword", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    turn(0F, 0F, 0F, 0F),
+                    turn(0.4F, 0F, 0F, 90F),
+                    turn(1.1F, 0F, 0F, 90F),
+                    turn(1.8F, 0F, 0F, 0F)))
             .build();
 
     // Contact at 0.68 s.
