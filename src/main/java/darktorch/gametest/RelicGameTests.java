@@ -50,6 +50,10 @@ final class RelicGameTests {
         add(event, env, "full_quiver_spends_no_plain_arrow", RelicGameTests::quiver);
         add(event, env, "phoenix_feather_burns_and_rises_once", RelicGameTests::phoenix);
         add(event, env, "gold_lacquer_mends_in_gold", RelicGameTests::lacquer);
+        add(event, env, "helmet_of_salvation_keeps_the_head_clear", RelicGameTests::helmet);
+        add(event, env, "void_sling_throws_a_free_pearl_every_3_seconds", RelicGameTests::sling);
+        add(event, env, "iron_road_lays_free_rails", RelicGameTests::ironRoad);
+        add(event, env, "poison_cylinder_gasses_mobs", RelicGameTests::cylinder);
         add(event, env, "wedjat_sees_and_is_seen", RelicGameTests::wedjat);
         add(event, env, "drop_of_gall_ends_what_is_failing", RelicGameTests::gall);
         add(event, env, "offending_eye_kills_what_hurts_you", RelicGameTests::offendingEye);
@@ -401,6 +405,43 @@ final class RelicGameTests {
         }
         // A creative test player can't be targeted, so this checks who would come, not that they do.
         check(helper, darktorch.relic.Wedjat.seen(p).contains(z), "and the zombie knows where its wearer is");
+    }
+
+    static void helmet(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.HELMET_OF_SALVATION.get());
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.BLINDNESS, 200));
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NAUSEA, 200));
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SPEED, 200));
+        check(helper, !p.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS) && !p.hasEffect(net.minecraft.world.effect.MobEffects.NAUSEA), "nothing should get into the head");
+        check(helper, p.hasEffect(net.minecraft.world.effect.MobEffects.SPEED), "other effects still take");
+    }
+
+    static void sling(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        int before = level.getEntitiesOfClass(net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl.class, p.getBoundingBox().inflate(8)).size();
+        check(helper, darktorch.relic.HodRelics.sling(p), "it should throw");
+        check(helper, !darktorch.relic.HodRelics.sling(p), "and not again within 3 seconds");
+        int after = level.getEntitiesOfClass(net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl.class, p.getBoundingBox().inflate(8)).size();
+        check(helper, after == before + 1, "one pearl flies, " + before + " then " + after);
+    }
+
+    static void ironRoad(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        BlockPos ground = helper.absolutePos(new BlockPos(1, 1, 1));
+        level.setBlock(ground, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+        level.setBlock(ground.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+        check(helper, darktorch.relic.HodRelics.lay(level, p, ground.above()), "it should lay a rail");
+        check(helper, level.getBlockState(ground.above()).is(net.minecraft.tags.BlockTags.RAILS), "a rail a cart can ride");
+        level.destroyBlock(ground.above(), true);
+        check(helper, level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(ground).inflate(2)).isEmpty(), "broken, it leaves nothing");
+    }
+
+    static void cylinder(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(3, 2, 3));
+        float was = z.getHealth();
+        darktorch.relic.HodRelics.breathe(level, darktorch.relic.HodRelics.cloudAt(level, p));
+        check(helper, Math.abs(was - z.getHealth() - 6) < 0.01, "a mob loses 3 hearts a second, lost " + (was - z.getHealth()));
     }
 
     static void lacquer(GameTestHelper helper, ServerPlayer p) {

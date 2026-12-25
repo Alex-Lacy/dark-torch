@@ -1399,5 +1399,18 @@
  "item.darktorch.offending_eye": "The Offending Eye",
  "item.darktorch.offending_eye.does": "Whatever hurts you dies. Bosses and players feel their own blow instead. To wear it you must put out your eye, and half the world goes dark for good.",
  "item.darktorch.offending_eye.lore": "If thy right eye offend thee, pluck it out.",
- "item.darktorch.offending_eye.warn": "This cannot be undone."
+ "item.darktorch.offending_eye.warn": "This cannot be undone.",
+ "item.darktorch.helmet_of_salvation": "The Helmet of Salvation",
+ "item.darktorch.helmet_of_salvation.does": "Nothing can blind, sicken or darken you. You see in the dark as abyssal armour does.",
+ "item.darktorch.helmet_of_salvation.lore": "And take the helmet of salvation.",
+ "item.darktorch.void_sling": "The Void Sling",
+ "item.darktorch.void_sling.does": "Press its key to throw yourself like a pearl, more than twice as far, unhurt, every 3 seconds.",
+ "item.darktorch.void_sling.lore": "It arrived before the message did.",
+ "item.darktorch.iron_road": "The Iron Road",
+ "item.darktorch.iron_road.does": "With an empty hand, lay rails for nothing, as many as you like. They leave nothing when broken.",
+ "item.darktorch.iron_road.lore": "It stops at the wall because the wall came later.",
+ "block.darktorch.iron_road_rail": "Rail",
+ "item.darktorch.poison_cylinder": "The Poison Cylinder",
+ "item.darktorch.poison_cylinder.does": "Open it, and a yellow cloud fills 12 blocks for 15 seconds: 3 hearts a second from every mob in it, and 1 from every player, you too without a mask. One charge.",
+ "item.darktorch.poison_cylinder.lore": "Exhibit. Origin unknown. Do not operate."
 }
