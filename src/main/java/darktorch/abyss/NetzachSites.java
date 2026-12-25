@@ -163,6 +163,15 @@ final class NetzachSites {
             int up = ground(s, 0, 0);
             if (up > -50) figure(s, 0, up, 0);
         }
+        // Everything here is dead but one weed, and that won't lie still. Over a thousand gardens go by in twenty minutes, so it's in very few.
+        if (s.roll(0, 5, 43) * 3000 < 1) {
+            int x = 3, z = -4, up = ground(s, x, z);
+            if (up > -50) {
+                s.set(x, up, z, block("withered_soil"));
+                s.set(x, up + 1, z, Blocks.AIR.defaultBlockState());
+                RelicSites.lay(s.b, s.wx(x, z), s.y + up + 1, s.wz(x, z), RelicSites.SEED);
+            }
+        }
         int trees = r < 16 ? 1 : 2 + (int) (s.roll(0, 1, 43) * 3);
         for (int t = 0; t < trees; t++) {
             double a = (t + s.roll(t, 2, 43) * 0.6) / trees * Math.PI * 2, d = 9 + s.roll(t, 3, 43) * 8;
