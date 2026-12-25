@@ -1,0 +1,17 @@
+{
+  "note": "Rounds 1 to 3 of the Gevurah trial: step 1, 2, 3 for the rounds, hold in the pauses. A change comes on the next bar with a 1 s crossfade. From the sound thread's music.trial.rounds.json.",
+  "bpm": 96,
+  "beats_per_bar": 4,
+  "samples": 7056000,
+  "start": "1",
+  "versions": {
+    "hold": "darktorch:music/trial/rounds/hold",
+    "1": "darktorch:music/trial/rounds/1",
+    "2": "darktorch:music/trial/rounds/2",
+    "3": "darktorch:music/trial/rounds/3"
+  },
+  "default": {
+    "on": "bar",
+    "fade_seconds": 1.0
+  }
+}

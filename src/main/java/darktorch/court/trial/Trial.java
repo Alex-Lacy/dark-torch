@@ -263,7 +263,10 @@ public final class Trial {
             p.teleportTo(ring, back.x, back.y, back.z, Set.of(), p.getYRot(), p.getXRot(), true);
             if (won) p.sendSystemMessage(Component.translatable(f.winnings.isEmpty() ? "message.darktorch.trial.left" : "message.darktorch.trial.won"), true);
         }
-        if (p != null) p.getPersistentData().remove(FROM);
+        if (p != null) {
+            p.getPersistentData().remove(FROM);
+            TrialMusic.over(p);
+        }
         f.arena.wipe();
     }
 
@@ -500,6 +503,7 @@ public final class Trial {
             return;
         }
         f.ticks++;
+        TrialMusic.tick(f, p);
         ServerLevel level = f.arena.level;
         if (f.ticks % 20 == 0) Gevurah.arena(p);
         // Nobody gets out over the wall or under the floor.

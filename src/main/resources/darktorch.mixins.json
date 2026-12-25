@@ -34,6 +34,7 @@
   },
   "client": [
     "client.LightmapMixin",
+    "client.SoundBufferLibraryMixin",
     "client.ClickedOutsideMixin",
     "client.ModelBlockRendererMixin",
     "client.sodium.LevelSliceMixin",

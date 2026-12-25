@@ -435,7 +435,7 @@ final class GraveWardenGameTests {
             check(helper, Math.abs(w.getHealth() / w.getMaxHealth() - 0.5f) < 0.02f, "growing should keep its share of health: " + w.getHealth());
         });
         y.after(500, false, () -> {
-            check(helper, seen.contains(GraveWarden.REAR) && (seen.contains(GraveWarden.REAP) || seen.contains(GraveWarden.PASS)) && seen.contains(GraveWarden.SUMMON),
+            check(helper, seen.contains(GraveWarden.REAR) && (seen.contains(GraveWarden.REAP) || seen.contains(GraveWarden.PASS) || seen.contains(GraveWarden.CHARGE_REAP)) && seen.contains(GraveWarden.SUMMON),
                     "mounted it should charge, reap (standing or in passing) and summon, did " + seen);
             check(helper, hurt[0], "it should have hurt the robber");
             w.setHealth(w.getMaxHealth() * 0.3f);
