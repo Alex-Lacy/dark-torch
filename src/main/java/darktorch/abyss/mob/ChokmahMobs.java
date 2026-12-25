@@ -44,6 +44,10 @@ public final class ChokmahMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<LesserOphan>> LESSER_OPHAN = TYPES.register("lesser_ophan",
             key -> EntityType.Builder.of(LesserOphan::new, MobCategory.MONSTER).sized(1.1f, 1.1f).eyeHeight(0.55f).fireImmune().clientTrackingRange(8).updateInterval(2).notInPeaceful()
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    /** Chokmah's miniboss: a wheel of three burning rings, 2 by 2. */
+    public static final DeferredHolder<EntityType<?>, EntityType<GreaterOphan>> GREATER_OPHAN = TYPES.register("greater_ophan",
+            key -> EntityType.Builder.of(GreaterOphan::new, MobCategory.MONSTER).sized(2.2f, 2.2f).eyeHeight(1.1f).fireImmune().clientTrackingRange(10).updateInterval(1).notInPeaceful()
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
 
     static {
         egg("grey_zombie", ZOMBIE);
@@ -51,6 +55,7 @@ public final class ChokmahMobs {
         egg("grey_spider", SPIDER);
         egg("grey_creeper", CREEPER);
         egg("lesser_ophan", LESSER_OPHAN);
+        egg("greater_ophan", GREATER_OPHAN);
     }
 
     private static <T extends Mob> DeferredHolder<EntityType<?>, EntityType<T>> type(String id, EntityType.EntityFactory<T> make, float w, float h, float eye) {
@@ -65,6 +70,7 @@ public final class ChokmahMobs {
     public static void register(IEventBus modBus) {
         TYPES.register(modBus);
         modBus.addListener(ChokmahMobs::attributes);
+        GreaterOphans.register(net.neoforged.neoforge.common.NeoForge.EVENT_BUS);
     }
 
     private static void attributes(EntityAttributeCreationEvent event) {
@@ -73,6 +79,7 @@ public final class ChokmahMobs {
         event.put(SPIDER.get(), Spider.createAttributes().add(Attributes.FOLLOW_RANGE, 16 * SIGHT).add(Attributes.MAX_HEALTH, 20).build());
         event.put(CREEPER.get(), Creeper.createAttributes().add(Attributes.FOLLOW_RANGE, 16 * SIGHT).add(Attributes.MAX_HEALTH, 24).build());
         event.put(LESSER_OPHAN.get(), LesserOphan.createAttributes().build());
+        event.put(GREATER_OPHAN.get(), GreaterOphan.createAttributes().build());
     }
 
     /** What an Ophan's eye picks out: the nearest player in range, whatever stands between and whatever they've drunk. */
