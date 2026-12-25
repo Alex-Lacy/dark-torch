@@ -189,7 +189,7 @@ public final class RelicPanel {
     }
 
     /** A raised plate, drawn as the inventory's own frame is. */
-    private static void frame(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+    static void frame(GuiGraphicsExtractor g, int x, int y, int w, int h) {
         g.fill(x + 2, y, x + w - 2, y + h, 0xFF000000);
         g.fill(x, y + 2, x + w, y + h - 2, 0xFF000000);
         g.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xFF000000);
@@ -201,7 +201,7 @@ public final class RelicPanel {
     }
 
     /** A sunken slot. */
-    private static void well(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+    static void well(GuiGraphicsExtractor g, int x, int y, int w, int h) {
         g.fill(x, y, x + w, y + h, 0xFFFFFFFF);
         g.fill(x, y, x + w - 1, y + h - 1, 0xFF373737);
         g.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xFF8B8B8B);

@@ -39,9 +39,9 @@ import org.jspecify.annotations.Nullable;
  * itches at straying. It leaves only by death: to the killer, or the nearest player within 64 blocks, or it lies where
  * its host fell.
  *
- * <p>Not built yet: the faces (client decals placed by seed, waiting on art), the hoarding boon (bigger stacks and a
- * row of pack, which needs inventory work), the spring in Pardes, and the flaw other players see on the host's skin.
- * Hoarding's cost (a heart for each item dropped) is built.
+ * <p>Not built yet: the faces (client decals placed by seed, waiting on art), the spring in Pardes, and the flaw other
+ * players see on the host's skin. Hoarding's boon (bigger stacks and a row of pack, see {@link Hoard}) and its cost (a
+ * heart for each item dropped) are built.
  *
  * <p>PROVISIONAL numbers, not yet confirmed by AL or Balance (Balance needs these most): 3 and 10 hours, 5 hours to the
  * cap, the counting weights, +40% harm, 1 in 4 doubles, +50% mining, +30% speed, 20% less harm on new ground, 10% more
@@ -160,6 +160,8 @@ public final class PareidoliaItem extends RelicItem {
         long now = p.level().getGameTime();
         modifier(p.getAttribute(Attributes.MOVEMENT_SPEED), d == Desire.FLEEING ? 0.3 * b : 0);
         modifier(p.getAttribute(Attributes.BLOCK_BREAK_SPEED), d == Desire.GATHERING ? 0.5 * b : 0);
+        // A hoarder's stacks grow with the boon, and at half of it they gain a row of pack.
+        Hoard.set(p, d == Desire.HOARDING ? Math.max(1, (int) Math.round(b * 100)) : 0);
         switch (d) {
             case KILLING -> {
                 if (now - t.getLongOr("killed", now) > HUNGRY) {
@@ -193,9 +195,14 @@ public final class PareidoliaItem extends RelicItem {
     }
 
     static void clear(ServerPlayer p) {
-        if (p.tickCount % 100 != 0) return;
+        clear(p, false);
+    }
+
+    static void clear(ServerPlayer p, boolean now) {
+        if (!now && p.tickCount % 100 != 0) return;
         modifier(p.getAttribute(Attributes.MOVEMENT_SPEED), 0);
         modifier(p.getAttribute(Attributes.BLOCK_BREAK_SPEED), 0);
+        Hoard.set(p, 0);
     }
 
     // ---- Events ----
@@ -282,6 +289,19 @@ public final class PareidoliaItem extends RelicItem {
     public static double counted(Player p, Desire d) {
         CompoundTag t = host(p);
         return t == null ? 0 : t.getDoubleOr("n" + d.ordinal(), 0);
+    }
+
+    /** For tests: sets the desire outright. */
+    public static void testDesire(Player p, Desire d) {
+        CompoundTag t = host(p);
+        if (t != null) t.putInt("desire", d.ordinal());
+    }
+
+    /** For tests: sets the boon and the itch as the next second would. */
+    public static void applyNow(ServerPlayer p) {
+        CompoundTag t = host(p);
+        if (t == null) clear(p, true);
+        else if (desire(p) != null) apply(p, t, desire(p));
     }
 
     public static void grow(Player p, int ticks) {

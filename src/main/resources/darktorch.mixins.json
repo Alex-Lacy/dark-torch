@@ -5,6 +5,9 @@
   "compatibilityLevel": "JAVA_25",
   "mixins": [
     "LightEngineMixin",
+    "InventoryMixin",
+    "InventoryMenuMixin",
+    "SlotMixin",
     "LivingEntityMixin",
     "MonsterMixin",
     "WeatherMixin",
@@ -31,6 +34,7 @@
   },
   "client": [
     "client.LightmapMixin",
+    "client.ClickedOutsideMixin",
     "client.ModelBlockRendererMixin",
     "client.sodium.LevelSliceMixin",
     "client.sodium.BlockRendererMixin"

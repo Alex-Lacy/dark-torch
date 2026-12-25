@@ -208,6 +208,7 @@ public final class Relics {
         BLOCK_ENTITIES.register(modBus);
         modBus.addListener(RelicNet::payloads);
         RelicEvents.register(gameBus);
+        Hoard.register(modBus, gameBus);
     }
 
     /** Whether the mod's own places are in use. */
