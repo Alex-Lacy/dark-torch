@@ -47,6 +47,7 @@ final class RelicGameTests {
         add(event, env, "scarabs_add_hearts", RelicGameTests::scarabs);
         add(event, env, "cestus_adds_a_point_to_every_blow", RelicGameTests::cestus);
         add(event, env, "albatross_never_drowns", RelicGameTests::albatross);
+        add(event, env, "phoenix_feather_burns_and_rises_once", RelicGameTests::phoenix);
         add(event, env, "shield_of_faith_swallows_one_arrow", RelicGameTests::shieldOfFaith);
         add(event, env, "burner_burns_until_three_kills", RelicGameTests::burner);
         add(event, env, "cruse_flasks_are_worth_nothing", RelicGameTests::cruse);
@@ -339,6 +340,18 @@ final class RelicGameTests {
         check(helper, !darktorch.relic.Burner.burning(p), "three kills should put it out");
         ticks(p, 1);
         check(helper, Math.abs(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) - damage) < 1e-6, "and its blows be plain again");
+    }
+
+    static void phoenix(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.PHOENIX_FEATHER.get());
+        p.setHealth(1);
+        var death = new net.neoforged.neoforge.event.entity.living.LivingDeathEvent(p, p.damageSources().generic());
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(death);
+        check(helper, death.isCanceled() && p.getHealth() == p.getMaxHealth(), "it should rise whole");
+        check(helper, !Relics.isWorn(p, Relics.PHOENIX_FEATHER.get()), "and the feather be spent");
+        var again = new net.neoforged.neoforge.event.entity.living.LivingDeathEvent(p, p.damageSources().generic());
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(again);
+        check(helper, !again.isCanceled(), "only once");
     }
 
     static void albatross(GameTestHelper helper, ServerPlayer p) {

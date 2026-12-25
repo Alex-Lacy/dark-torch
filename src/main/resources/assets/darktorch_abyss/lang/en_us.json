@@ -1285,5 +1285,11 @@
  "item.darktorch.shield_of_faith.lore": "To quench all the fiery darts of the wicked.",
  "item.darktorch.burner": "The Burner",
  "item.darktorch.burner.does": "Turn it, and you burn: 60% harder blows, faster feet, and a heart lost every 3 seconds that nothing can heal. Only three kills or water will put it out.",
- "item.darktorch.burner.lore": "Judgment, with no mercy in it."
+ "item.darktorch.burner.lore": "Judgment, with no mercy in it.",
+ "item.darktorch.peacock_feather": "Peacock Feather",
+ "item.darktorch.peacock_feather.does": "A peacock cries in your ear when anything starts to hunt you.",
+ "item.darktorch.peacock_feather.lore": "The hundred eyes were set in its tail, after they had all been closed.",
+ "item.darktorch.phoenix_feather": "Phoenix Feather",
+ "item.darktorch.phoenix_feather.does": "When you would die, you burn to ash and rise again 3 seconds later, whole, with everything round you alight. Then it is gone.",
+ "item.darktorch.phoenix_feather.lore": "It has died more often than anyone, and minds it less."
 }
