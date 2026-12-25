@@ -1,0 +1,20 @@
+{
+  "health": 1300,
+  "measures": 44,
+  "each": 50,
+  "echo": 160,
+  "pencil": 1,
+  "ink": 5,
+  "stands": 600,
+  "cracked": 160,
+  "reels": 40,
+  "reel_rest": 200,
+  "doubted": 200,
+  "doubt": 70,
+  "doubt_rest": 400,
+  "black": 7,
+  "wipes": 60,
+  "leash": 24,
+  "forgets": 200,
+  "experience": 250
+}

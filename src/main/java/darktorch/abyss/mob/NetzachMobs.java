@@ -117,6 +117,8 @@ public final class NetzachMobs {
         }
         boolean hedges = on == AbyssMap.Kind.HEDGES || on == AbyssMap.Kind.GARDEN || on == AbyssMap.Kind.ROOTFALL;
         if (hedges && r.nextInt(on == AbyssMap.Kind.HEDGES ? 12 : 30) == 0 && Mimic.among(level, at)) return true;
+        // They keep to where there's something to root in.
+        if (hedges && k < 38 && k > 25) return darktorch.fight.FightMobs.BOAR.get().spawn(level, at, EntitySpawnReason.NATURAL) != null;
         if (k < 26) return Weaver.string(level, at);
         if (k < 46) return BLOSSOM.get().spawn(level, at, EntitySpawnReason.NATURAL) != null;
         if (k < 68) {

@@ -1,0 +1,76 @@
+package darktorch.fight;
+
+import com.mojang.brigadier.arguments.StringArgumentType;
+import darktorch.abyss.AbyssMap;
+import darktorch.abyss.AbyssMap.Kind;
+import darktorch.abyss.mob.Blows;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import org.jspecify.annotations.Nullable;
+
+/** Where the later bosses' fights begin, and the command that begins one by hand: {@code /darktorch fight <boss>}. */
+public final class Fights {
+    private Fights() {}
+
+    public static void register(IEventBus modBus, IEventBus gameBus) {
+        FightMobs.register(modBus);
+        gameBus.addListener(Fights::commands);
+        Lairs.register(gameBus);
+        Arena.register(gameBus);
+        Keeper.register(gameBus);
+        Obelus.register(gameBus);
+        lairs();
+    }
+
+    /** Which islands have which boss. */
+    private static void lairs() {
+        Lairs.add("great_boar", FightMobs.GREAT_BOAR, AbyssMap.NETZACH, Kind.HEDGES, 0, 0.25, 26, Lairs::open);
+        Lairs.thing("stone_child", FightMobs.STONE_CHILD, AbyssMap.BINAH, Kind.WEEPING, 0.2);
+        // On an island that stands in the sea.
+        Lairs.add("weeping_mother", FightMobs.WEEPING_MOTHER, AbyssMap.BINAH, Kind.NIGHT, 0, 0.3, 22, (level, i) -> i.y() != AbyssMap.SEA_Y + 3 ? null : new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
+        Lairs.lobby("obelus", FightMobs.OBELUS, 0.35);
+        // The floor of his forge is a block above the lava he stands in the middle of.
+        Lairs.add("smith", FightMobs.SMITH, AbyssMap.GEVURAH, Kind.SLAG, 0, AbyssMap.SMITHIES, 0, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
+    }
+
+    /** Puts a boss somewhere, facing a way. It waits there for its fight. */
+    public static <T extends Fight<?>> @Nullable T place(ServerLevel level, net.minecraft.world.entity.EntityType<T> type, Vec3 at, float yaw) {
+        T boss = type.create(level, EntitySpawnReason.TRIGGERED);
+        if (boss == null) return null;
+        boss.snapTo(at.x, at.y, at.z, yaw, 0);
+        boss.yBodyRot = boss.yHeadRot = yaw;
+        boss.home(at, yaw);
+        level.addFreshEntity(boss);
+        return boss;
+    }
+
+    private static void commands(RegisterCommandsEvent event) {
+        event.getDispatcher().register(Commands.literal("darktorch").then(Commands.literal("fight").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .then(Commands.argument("boss", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(FightMobs.BOSSES.keySet(), b)).executes(c -> begin(c.getSource(), StringArgumentType.getString(c, "boss"))))));
+    }
+
+    /** Twelve blocks in front of whoever asked, facing them, with everybody near in the fight. */
+    private static int begin(CommandSourceStack from, String name) {
+        var type = FightMobs.BOSSES.get(name);
+        if (type == null) {
+            from.sendFailure(Component.literal("No such fight: " + name));
+            return 0;
+        }
+        Vec3 at = from.getPosition().add(Vec3.directionFromRotation(0, from.getRotation().y).scale(12));
+        Fight<?> boss = place(from.getLevel(), type.get(), Fight.ground(from.getLevel(), at), from.getRotation().y + 180);
+        if (boss == null) return 0;
+        if (boss.arena() != null) boss.arena().now(from.getLevel(), net.minecraft.core.BlockPos.containing(boss.position()));
+        for (ServerPlayer p : from.getLevel().players()) if (p.distanceTo(boss) < 48 && Blows.fair(p)) boss.join(p);
+        boss.begins(from.getLevel());
+        return 1;
+    }
+}

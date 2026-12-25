@@ -1,0 +1,256 @@
+package darktorch.gametest;
+
+import darktorch.DarkTorchMod;
+import darktorch.fight.BoarFlowers;
+import darktorch.fight.Fight;
+import darktorch.fight.FightMobs;
+import darktorch.fight.Fights;
+import darktorch.fight.GreatBoar;
+import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.TestData;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+
+/** The later bosses: the rules each fight stands on. One at a time, each with a wide floor to itself. */
+@EventBusSubscriber(modid = DarkTorchMod.MODID)
+final class FightGameTests {
+    private FightGameTests() {}
+
+    @SubscribeEvent
+    static void onRegister(RegisterGameTestsEvent event) {
+        if (!DarkTorchGameTests.wanted()) return;
+        add(event, "worth_more_than_the_game_allows", FightGameTests::worth);
+        add(event, "boar_leaves_a_patch_for_each_wound", FightGameTests::patches);
+        add(event, "boar_rises_from_what_is_left", FightGameTests::rises);
+        add(event, "boar_ends_when_its_beds_are_burned", FightGameTests::burned);
+        add(event, "boar_rooting_makes_no_more_flowers", FightGameTests::rooting);
+        add(event, "boar_charge_sticks_in_stone", FightGameTests::stone);
+        add(event, "boar_charge_can_be_stepped_out_of", FightGameTests::lane);
+        add(event, "fire_runs_along_bramble", FightGameTests::fuse);
+        add(event, "mother_arrow_cracks_and_then_breaks", MotherTests::breaks);
+        add(event, "mother_block_stops_a_plumb_shot_only", MotherTests::roof);
+        add(event, "mother_shield_saves_a_child", MotherTests::shield);
+        add(event, "mother_seven_home_is_enough", MotherTests::seven);
+        add(event, "mother_one_home_is_not", MotherTests::one);
+        add(event, "mother_child_can_be_carried_home", MotherTests::carried);
+        add(event, "keeper_does_what_its_ghost_showed", KeeperTests::shows);
+        add(event, "keeper_three_kept_blows_land_as_one", KeeperTests::keeps);
+        add(event, "keeper_no_chain_costs_over_seven", KeeperTests::costs);
+        add(event, "keeper_lie_can_be_seen", KeeperTests::lies);
+        add(event, "keeper_met_asleep", KeeperTests::asleep);
+        add(event, "obelus_inks_where_it_pencilled", ObelusTests::inks);
+        add(event, "obelus_struck_at_the_pencil_reels_at_the_ink", ObelusTests::reels);
+        add(event, "obelus_placed_blocks_shut_nothing", ObelusTests::placed);
+        add(event, "obelus_doubts_a_corner_with_somebody_in_it", ObelusTests::corner);
+        add(event, "smith_blade_takes_three_cracks_well_apart", SmithTests::cracks);
+        add(event, "smith_bar_can_be_spoiled_once", SmithTests::spoils);
+        add(event, "smith_loses_no_more_than_his_share", SmithTests::share);
+        add(event, "smith_answers_arrows_with_a_door", SmithTests::door);
+        add(event, "smith_makes_his_last_of_what_broke", SmithTests::master);
+        add(event, "smith_leaves_a_place_to_stand", SmithTests::safe);
+    }
+
+    static void add(RegisterGameTestsEvent event, String name, Consumer<GameTestHelper> body) {
+        String id = "fight_" + name;
+        event.registerTest(DarkTorchMod.id(id), new DarkTorchGameTests.Instance(new TestData<>(
+                event.registerEnvironment(DarkTorchMod.id(id)), Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 900, 0, true, Rotation.NONE, false, 1, 1, false, 8), id, body));
+    }
+
+    static void check(GameTestHelper helper, boolean ok, String message) {
+        if (!ok) throw helper.assertionException(Component.literal(message));
+    }
+
+    interface Each<T> {
+        void tick(T boss, ServerPlayer p, int since);
+    }
+
+    /** A wide earth floor, a boss in the middle of it, and somebody ten blocks south who can't be killed. {@code each} is run every tick from the first. */
+    static <T extends Fight<?>> void ring(GameTestHelper helper, EntityType<T> type, int wide, Each<T> each) {
+        ServerPlayer p = TiferetGameTests.hall(helper);
+        TiferetGameTests.hold(helper, 2 + wide / 16);
+        ServerLevel level = helper.getLevel();
+        Vec3 middle = helper.absoluteVec(new Vec3(1.5, 1, 1.5));
+        BlockPos o = BlockPos.containing(middle);
+        for (BlockPos q : BlockPos.betweenClosed(o.offset(-wide, -1, -wide), o.offset(wide, 10, wide))) level.setBlock(q, q.getY() < o.getY() ? Blocks.DIRT.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
+        Vec3 stands = middle.add(0, 0, 10);
+        Object[] boss = new Object[1];
+        int[] since = {0};
+        helper.onEachTick(() -> {
+            if (p.isRemoved()) return;
+            p.setHealth(p.getMaxHealth());
+            if (since[0] == 0) p.snapTo(stands.x, stands.y, stands.z);
+            if (boss[0] == null) {
+                if (level.isPositionEntityTicking(o) && helper.getTick() > 3) {
+                    T b = Fights.place(level, type, middle, 0);
+                    if (b.arena() != null) b.arena().now(level, o);
+                    b.join(p);
+                    boss[0] = b;
+                }
+                return;
+            }
+            @SuppressWarnings("unchecked") T b = (T) boss[0];
+            each.tick(b, p, since[0]++);
+        });
+    }
+
+    static void done(GameTestHelper helper, Fight<?> boss, ServerPlayer p) {
+        AABB all = boss.getBoundingBox().inflate(60);
+        boss.discard();
+        for (var e : helper.getLevel().getEntities(p, all, e -> !(e instanceof ServerPlayer))) e.discard();
+        p.discard();
+        helper.succeed();
+    }
+
+    /** Hits it past whatever would stop a second blow in the same moment. */
+    static void wound(Fight<?> b, ServerPlayer p, double worth) {
+        b.damageCooldownTime = 0;
+        b.hurtServer((ServerLevel) b.level(), b.level().damageSources().playerAttack(p), (float) worth);
+    }
+
+    private static void worth(GameTestHelper helper) {
+        ring(helper, FightMobs.GREAT_BOAR.get(), 20, (b, p, t) -> {
+            if (t != 2) return;
+            check(helper, b.pool() == 1200, "it should be worth 1200: " + b.pool());
+            float had = b.left();
+            wound(b, p, 60);
+            check(helper, Math.abs(had - b.left() - 0.05) < 0.002, "sixty should be a twentieth of it: " + (had - b.left()));
+            wound(b, p, 5000);
+            check(helper, b.left() > 0.899, "it shouldn't lose more than a tenth in two seconds: " + b.left());
+            done(helper, b, p);
+        });
+    }
+
+    private static void patches(GameTestHelper helper) {
+        ring(helper, FightMobs.GREAT_BOAR.get(), 24, (b, p, t) -> {
+            if (t < 2) return;
+            if (t % 45 == 2) wound(b, p, 119);
+            if (t < 100) return;
+            int lost = (int) ((1 - b.left()) * 20 + 0.01);
+            check(helper, lost >= 5 && b.beds().size() == lost, "a patch for each twentieth: lost " + lost + ", has " + b.beds().size());
+            done(helper, b, p);
+        });
+    }
+
+    private static void down(GreatBoar b, ServerPlayer p) {
+        b.setHealth(b.getMaxHealth() * 0.05f);
+        wound(b, p, 5000);
+    }
+
+    private static void rises(GameTestHelper helper) {
+        int[] left = {0};
+        ring(helper, FightMobs.GREAT_BOAR.get(), 24, (b, p, t) -> {
+            if (t == 2) wound(b, p, 119);
+            if (t == 4) {
+                down(b, p);
+                check(helper, b.act() == GreatBoar.Act.LIES && b.isAlive(), "it should lie down: " + b.act());
+                left[0] = b.beds().size();
+            }
+            if (t == 100) {
+                wound(b, p, 500);
+                check(helper, b.act() == GreatBoar.Act.LIES, "nothing should reach it as petals: " + b.act());
+            }
+            if (t < 260) return;
+            check(helper, b.form() == 1 && Math.abs(b.left() - left[0] / 20f) < 0.01, "it should be up with a twentieth for each of " + left[0] + ": " + b.left());
+            check(helper, b.beds().isEmpty(), "it should have used them");
+            done(helper, b, p);
+        });
+    }
+
+    private static void burned(GameTestHelper helper) {
+        ring(helper, FightMobs.GREAT_BOAR.get(), 24, (b, p, t) -> {
+            if (t == 2) wound(b, p, 119);
+            if (t == 4) down(b, p);
+            if (t == 20) b.beds().forEach(BoarFlowers::light);
+            if (t < 330) return;
+            check(helper, b.isRemoved(), "with nothing left to rise from, it should be over: " + b.act());
+            done(helper, b, p);
+        });
+    }
+
+    private static void rooting(GameTestHelper helper) {
+        int[] had = {0, 0};
+        ring(helper, FightMobs.GREAT_BOAR.get(), 24, (b, p, t) -> {
+            if (t < 2) return;
+            // Nobody in front of it to be charged at.
+            Vec3 behind = b.position().subtract(Vec3.directionFromRotation(0, b.getYRot()).scale(12));
+            p.snapTo(behind.x, behind.y, behind.z);
+            if (t % 45 == 2 && t < 180) wound(b, p, 119);
+            if (b.act() == GreatBoar.Act.ROOTS && had[0] == 0) had[0] = b.beds().size();
+            if (had[0] > 0 && b.act() != GreatBoar.Act.ROOTS && had[1]++ == 5) {
+                check(helper, b.beds().size() == had[0], "there were " + had[0] + " and now " + b.beds().size());
+                done(helper, b, p);
+            }
+            if (t > 180 && had[0] == 0 && t % 100 == 0) {
+                // It hasn't gone to a bed yet: bring some together.
+                Vec3 at = b.beds().getFirst().position();
+                for (int k = 0; k < b.beds().size(); k++) b.beds().get(k).teleportTo(at.x + k % 3 * 3.2, at.y, at.z + k / 3 * 3.2);
+                // And send it there, since how soon it would go by itself is up to chance.
+                b.act(GreatBoar.Act.TENDS);
+            }
+        });
+    }
+
+    private static void charge(GreatBoar b, ServerPlayer p, int t) {
+        if (t == 2) {
+            wound(b, p, 10);
+            b.does("CHARGE");
+        }
+    }
+
+    private static void stone(GameTestHelper helper) {
+        ring(helper, FightMobs.GREAT_BOAR.get(), 28, (b, p, t) -> {
+            if (t == 1) for (BlockPos q : BlockPos.betweenClosed(p.blockPosition().offset(-9, 0, 5), p.blockPosition().offset(9, 5, 6))) helper.getLevel().setBlock(q, Blocks.STONE.defaultBlockState(), 2);
+            charge(b, p, t);
+            // Out from in front of it, once it can't turn.
+            if (t == 2 + GreatBoar.LOCKS + 3) p.snapTo(p.getX() + 6, p.getY(), p.getZ());
+            check(helper, t < 120, "it never stuck: " + b.act());
+            if (b.act() == GreatBoar.Act.STUCK) done(helper, b, p);
+        });
+    }
+
+    private static void lane(GameTestHelper helper) {
+        float[] lost = {0, 0};
+        int[] turn = {0, 0};
+        ring(helper, FightMobs.GREAT_BOAR.get(), 28, (b, p, t) -> {
+            charge(b, p, t);
+            boolean steps = turn[0] == 0;
+            if (steps && t == 2 + GreatBoar.LOCKS + 3) p.snapTo(p.getX() + 5, p.getY(), p.getZ());
+            if (b.act() == GreatBoar.Act.CHARGES) {
+                turn[1]++;
+                lost[1] = Math.max(lost[1], p.getMaxHealth() - p.getHealth());
+            }
+            if (b.act() == GreatBoar.Act.SKIDS || b.act() == GreatBoar.Act.BLOWN) {
+                check(helper, turn[1] > 10, "it hardly ran: " + turn[1]);
+                done(helper, b, p);
+            }
+            check(helper, b.act() != GreatBoar.Act.SWINGS, "it hit somebody five blocks to the side");
+            check(helper, t < 150, "it never came to the end of its run: " + b.act());
+        });
+    }
+
+    private static void fuse(GameTestHelper helper) {
+        BoarFlowers[] all = new BoarFlowers[5];
+        ring(helper, FightMobs.GREAT_BOAR.get(), 24, (b, p, t) -> {
+            if (t == 2) {
+                // Two patches sixteen blocks apart, with a charge's bramble between them.
+                for (int k = 0; k < 5; k++) all[k] = BoarFlowers.lay(helper.getLevel(), b.position().add(-8 + k * 4, 0, -8), 0, k > 0 && k < 4);
+                all[0].light();
+            }
+            if (t < 60) return;
+            check(helper, all[4].isRemoved() || all[4].burning(), "the fire never got across");
+            done(helper, b, p);
+        });
+    }
+}

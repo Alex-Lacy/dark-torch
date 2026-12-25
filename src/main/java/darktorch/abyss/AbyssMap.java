@@ -466,7 +466,7 @@ public final class AbyssMap {
         return i.kind() == Kind.LOAM && i.r() >= 17 && unit(i.hash(), 98) < 0.03;
     }
 
-    static double flat(Island i) {
+    public static double flat(Island i) {
         return vault(i) ? 11 : court(i) ? 12 : flat(i.kind);
     }
 
@@ -811,6 +811,9 @@ public final class AbyssMap {
         return i.kind == Kind.CINDER || i.kind == Kind.VENT ? range(i.hash, 70, 3.5, 6) : i.kind == Kind.SLAG ? 17 : 0;
     }
 
+    /** How many slag lakes have the Smith's floor over them, which no air comes up through (see {@link darktorch.fight.Lairs}). */
+    public static final double SMITHIES = 0.5;
+
     /** The thermals whose columns come within a distance of a point. */
     public List<Thermal> thermals(int slab, double x, double y, double z, double within) {
         List<Thermal> out = new ArrayList<>();
@@ -818,7 +821,7 @@ public final class AbyssMap {
         for (Island i : islands(slab, x - within, z - within, x + within, z + within, y - LIFT - within, y + within + 4)) {
             double r = lava(i);
             // A lake's thermal is broad, but it leaves the shore alone.
-            if (r > 0) out.add(new Thermal(Math.floor(i.x) + 0.5, Math.floor(i.y) + 1, Math.floor(i.z) + 0.5, Math.min(r, 12), i.kind == Kind.VENT, i.hash));
+            if (r > 0 && !(i.kind == Kind.SLAG && unit(i.hash, 77) < SMITHIES)) out.add(new Thermal(Math.floor(i.x) + 0.5, Math.floor(i.y) + 1, Math.floor(i.z) + 0.5, Math.min(r, 12), i.kind == Kind.VENT, i.hash));
         }
         return out;
     }
