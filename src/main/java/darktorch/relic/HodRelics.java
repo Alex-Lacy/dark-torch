@@ -146,7 +146,10 @@ public final class HodRelics {
     public static void breathe(ServerLevel level, Cloud c) {
         Player by = level.getPlayerByUUID(c.by);
         int n = 0;
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(c.at, c.at).inflate(GAS_REACH), e -> e.isAlive() && e.distanceToSqr(c.at) <= GAS_REACH * GAS_REACH)) {
+        // The nearest breathe it first, so the most it can harm are the ones in the thick of it.
+        var near = new java.util.ArrayList<>(level.getEntitiesOfClass(LivingEntity.class, new AABB(c.at, c.at).inflate(GAS_REACH), e -> e.isAlive() && e.distanceToSqr(c.at) <= GAS_REACH * GAS_REACH));
+        near.sort(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(c.at)));
+        for (LivingEntity e : near) {
             if (e instanceof Player pl && (pl.isCreative() || pl.isSpectator() || Beak.breathesFreely(pl))) continue;
             if (!(e instanceof Player) && n++ >= GAS_MOST) continue;
             float harm = e instanceof Player ? GAS_PLAYER : ClarentItem.great(e) ? GAS_BOSS : GAS_MOB;
