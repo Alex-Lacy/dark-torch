@@ -204,7 +204,8 @@ final class TiferetGameTests {
             }
             if (!ready) java.util.concurrent.locks.LockSupport.parkNanos(5_000_000);
         };
-        hold.run();
+        BlockPos middle = new BlockPos(here.x() * 16 + 8, helper.absolutePos(BlockPos.ZERO).getY(), here.z() * 16 + 8);
+        DarkTorchGameTests.awake(level, middle.offset(-16 * wide, 0, -16 * wide), middle.offset(16 * wide, 0, 16 * wide));
         helper.onEachTick(hold);
     }
 

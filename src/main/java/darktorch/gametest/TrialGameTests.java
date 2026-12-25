@@ -29,7 +29,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -117,8 +116,7 @@ final class TrialGameTests {
         // Each test's arena has its own place, far from the test grid and from each other, so that one test's arena never builds over another's ring.
         BlockPos m = new BlockPos(40_000 + slot * 200, 240, 40_000);
         ServerLevel level = helper.getLevel();
-        ChunkPos low = ChunkPos.containing(m.offset(-40, 0, -40)), high = ChunkPos.containing(m.offset(40, 0, 40));
-        ChunkPos.rangeClosed(low, high).forEach(c -> level.setChunkForced(c.x(), c.z(), true));
+        DarkTorchGameTests.awake(level, m.offset(-40, 0, -40), m.offset(40, 0, 40));
         return m;
     }
 
