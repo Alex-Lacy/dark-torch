@@ -1491,8 +1491,12 @@ raw_ground('gold_sand', turns=QUARTERS)
 # The very same surface as water has, at the same height, over marble you can see through it.
 wet = {'from': [0, 14.2, 0], 'to': [16, 14.2, 16], 'faces': {'up': {'uv': [0, 0, 16, 16], 'texture': '#water', 'tintindex': 0}}}
 bed = {'from': [0, 0, 0], 'to': [16, 6, 16], 'faces': {'up': {'uv': [0, 0, 16, 16], 'texture': '#bed'}, 'down': {'texture': '#bed', 'cullface': 'down'}, **{f: {'uv': [0, 10, 16, 16], 'texture': '#bed', 'cullface': f} for f in ('north', 'south', 'east', 'west')}}}
-m = model('clear_marble', {'parent': MC + 'block', 'render_type': 'minecraft:translucent', 'textures': {'particle': TEX + 'clear_marble', 'bed': TEX + 'polished_palace_marble', 'water': {'sprite': MC + 'water_still', 'force_translucent': True}}, 'elements': [bed, wet]})
-state('clear_marble', {'variants': {'': {'model': m}}})
+# Laid deep, only the top one has the surface and only the lowest the bed.
+def clear_marble(name, elements):
+    return model(name, {'parent': MC + 'block', 'render_type': 'minecraft:translucent', 'textures': {'particle': TEX + 'clear_marble', 'bed': TEX + 'polished_palace_marble', 'water': {'sprite': MC + 'water_still', 'force_translucent': True}}, 'elements': elements})
+state('clear_marble', {'variants': {
+    'up=false,down=false': {'model': clear_marble('clear_marble', [bed, wet])}, 'up=false,down=true': {'model': clear_marble('clear_marble_top', [wet])},
+    'up=true,down=false': {'model': clear_marble('clear_marble_bed', [bed])}, 'up=true,down=true': {'model': clear_marble('clear_marble_middle', [])}}})
 flat('clear_marble', TEX + 'clear_marble')
 named('clear_marble', pickaxe)
 drops('clear_marble')

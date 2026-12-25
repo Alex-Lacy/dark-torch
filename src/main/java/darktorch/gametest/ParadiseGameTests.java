@@ -18,6 +18,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -82,6 +83,10 @@ final class ParadiseGameTests {
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BUCKET));
         helper.useBlock(at, p);
         check(helper, p.getMainHandItem().isEmpty(), "the bucket didn't break");
+        // Laid on more of itself it's one stone, with one surface and one bed.
+        helper.setBlock(at.above(), AbyssBlocks.CLEAR_MARBLE.get());
+        BlockState low = helper.getBlockState(at);
+        check(helper, low.getValue(Paradise.ClearMarbleBlock.UP) && !low.getValue(Paradise.ClearMarbleBlock.DOWN), "two of them are still two: " + low);
         helper.succeed();
     }
 

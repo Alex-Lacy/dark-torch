@@ -158,7 +158,7 @@ write(D / 'dimension/paradise.json', {'type': 'darktorch:paradise', 'generator':
 write(D / 'dimension_type/paradise.json', {
     'ambient_light': 0.42,
     'attributes': {
-        'minecraft:audio/background_music': {'default': {'sound': {'sound_id': 'darktorch:music.abyss.pardes'}, 'min_delay': 1200, 'max_delay': 4800}},
+        'minecraft:audio/background_music': {'default': {'sound': {'sound_id': 'darktorch:music.paradise'}, 'min_delay': 6000, 'max_delay': 12000}},
         'minecraft:gameplay/bed_rule': {'can_set_spawn': 'always', 'can_sleep': 'never', 'error_message': {'translate': 'message.darktorch.paradise.day'}},
         'minecraft:gameplay/respawn_anchor_works': False,
         'minecraft:visual/ambient_light_color': '#4a4436', 'minecraft:visual/cloud_color': '#70ffffff', 'minecraft:visual/cloud_height': 236.33,

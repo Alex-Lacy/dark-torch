@@ -3,6 +3,7 @@ package darktorch.abyss.mob;
 import darktorch.abyss.AbyssLight;
 import darktorch.abyss.AbyssMap;
 import darktorch.abyss.AbyssRules;
+import darktorch.abyss.Countries;
 import darktorch.abyss.Slabs;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -39,7 +40,7 @@ public final class AbyssSpawner {
         Vec3 at = player.position();
         var near = level.getEntitiesOfClass(Mob.class, new AABB(at, at).inflate(COUNTED), m -> m instanceof Enemy && !(m instanceof Malach) && !(m instanceof YesodMobs.Crab) && !(m instanceof net.minecraft.world.entity.monster.Shulker) && darktorch.abyss.Bodies.of(m) == null);
         int slab = Slabs.slabAt((long) Math.floor(at.x), (long) Math.floor(at.z));
-        // Hod's and Malkuth's own creatures aren't made yet, and nobody else's belong there.
+        // Hod's and Malkuth's come in their own ways (ArchiveMobs, MalkuthMobs).
         if (slab == AbyssMap.HOD || slab >= AbyssMap.FALL) return;
         boolean binah = slab == AbyssMap.BINAH;
         // Nothing comes into a living Heart's light, and the most of all comes round a dead one.
@@ -58,7 +59,7 @@ public final class AbyssSpawner {
             while (pos.getY() > floor && !(open(level, pos) && open(level, pos.above()) && !open(level, pos.below()))) pos.move(0, -1, 0);
             if (pos.getY() <= floor || !clear(map, pos)) continue;
             if (binah) {
-                if (BinahMobs.spawn(level, pos.immutable(), r, room)) return;
+                if (BinahMobs.spawn(level, pos.immutable(), r, room, country(map, slab, pos))) return;
                 continue;
             }
             if (slab == AbyssMap.TIFERET) {
@@ -78,7 +79,7 @@ public final class AbyssSpawner {
                 AbyssMap.Kind on = map.islands(slab, x, z, x, z, pos.getY() - 8, pos.getY() + 8).stream().filter(i -> AbyssMap.column(i, x, z) != null).map(AbyssMap.Island::kind).findFirst().orElse(AbyssMap.Kind.GARDEN);
                 if (on == AbyssMap.Kind.MIRE) continue;
                 // Nothing gets up inside her hedge, and nothing starts there either.
-                if (darktorch.abyss.Netzach.bower(level, Vec3.atCenterOf(pos)) == null && NetzachMobs.spawn(level, pos.immutable(), r, room, on)) return;
+                if (darktorch.abyss.Netzach.bower(level, Vec3.atCenterOf(pos)) == null && NetzachMobs.spawn(level, pos.immutable(), r, room, on, country(map, slab, pos))) return;
                 continue;
             }
             if (slab == AbyssMap.YESOD) {
@@ -92,7 +93,7 @@ public final class AbyssSpawner {
                 if (ChesedMobs.spawn(level, pos.immutable(), r, room, storm, on == AbyssMap.Kind.ICE, on == AbyssMap.Kind.SCAR)) return;
                 continue;
             }
-            EntityType<? extends Mob> type = pick(r);
+            EntityType<? extends Mob> type = pick(r, country(map, slab, pos));
             if (type == ChokmahMobs.LESSER_OPHAN.get() && !wheels) type = ChokmahMobs.ZOMBIE.get();
             // One zombie in five on Star Dust is the Lidless instead, alone and buried (an assumption: the design gives no share).
             if (type == ChokmahMobs.ZOMBIE.get() && r.nextInt(5) == 0 && level.getBlockState(pos.below()).is(darktorch.abyss.AbyssBlocks.STAR_DUST.get())) type = ChokmahMobs.LIDLESS.get();
@@ -128,15 +129,15 @@ public final class AbyssSpawner {
             double x = Slabs.virtualX(at.getX()), z = Slabs.virtualZ(at.getZ());
             java.util.function.Function<AbyssMap.Kind, AbyssMap.Kind> on = fallback -> map.islands(slab, x, z, x, z, at.getY() - 8, at.getY() + 8).stream().filter(i -> AbyssMap.column(i, x, z) != null).map(AbyssMap.Island::kind).findFirst().orElse(fallback);
             boolean came = switch (slab) {
-                case AbyssMap.BINAH -> BinahMobs.spawn(level, at, r, 1);
+                case AbyssMap.BINAH -> BinahMobs.spawn(level, at, r, 1, null);
                 case AbyssMap.TIFERET -> TiferetMobs.spawn(level, at, r, 1);
                 case AbyssMap.GEVURAH -> GevurahMobs.spawn(level, at, r, 1, on.apply(AbyssMap.Kind.SCORCHED));
-                case AbyssMap.NETZACH -> NetzachMobs.spawn(level, at, r, 1, on.apply(AbyssMap.Kind.GARDEN));
+                case AbyssMap.NETZACH -> NetzachMobs.spawn(level, at, r, 1, on.apply(AbyssMap.Kind.GARDEN), null);
                 case AbyssMap.YESOD -> YesodMobs.spawn(level, at, r, 1);
                 case AbyssMap.CHESED -> ChesedMobs.spawn(level, at, r, 1, false, on.apply(AbyssMap.Kind.LOAM) == AbyssMap.Kind.ICE, false);
                 // Hod's, Malkuth's and the floors below have no spawner of their own yet: Chokmah's dead stand in.
                 default -> {
-                    EntityType<? extends Mob> type = pick(r);
+                    EntityType<? extends Mob> type = pick(r, null);
                     if (type == ChokmahMobs.LESSER_OPHAN.get()) type = ChokmahMobs.ZOMBIE.get();
                     yield type.spawn(level, at, EntitySpawnReason.MOB_SUMMONED) != null;
                 }
@@ -190,8 +191,18 @@ public final class AbyssSpawner {
         return s.getCollisionShape(level, pos).isEmpty() && s.getFluidState().isEmpty();
     }
 
-    private static EntityType<? extends Mob> pick(RandomSource r) {
+    /** The country a place is in. */
+    static Countries country(AbyssMap map, int slab, BlockPos at) {
+        return Countries.at(map, slab, Slabs.virtualX(at.getX()), at.getY(), Slabs.virtualZ(at.getZ()));
+    }
+
+    /** One of Chokmah's. The Wheelyard has more of the wheels, and the Burning more of what burns. */
+    private static EntityType<? extends Mob> pick(RandomSource r, @org.jetbrains.annotations.Nullable Countries in) {
         int k = r.nextInt(100);
+        if (r.nextInt(100) < 30) {
+            if (in == Countries.CHOKMAH_WHEELYARD) return ChokmahMobs.LESSER_OPHAN.get();
+            if (in == Countries.CHOKMAH_BURNING) return (k < 50 ? ChokmahMobs.CREEPER : ChokmahMobs.SKELETON).get();
+        }
         return k < 32 ? ChokmahMobs.ZOMBIE.get() : k < 56 ? ChokmahMobs.SKELETON.get() : k < 72 ? ChokmahMobs.SPIDER.get() : k < 82 ? ChokmahMobs.CREEPER.get() : ChokmahMobs.LESSER_OPHAN.get();
     }
 
