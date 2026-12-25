@@ -67,6 +67,9 @@ public final class KingOfTithes extends Monster {
     static final int CROWN = 9, MOST_TAKEN = 5, GRACE = 30, DEMAND = 80, PAY = 20, CHARGES = 6, RODS = 6, RODS_MORE = 3;
     static final double CAP = 1 / 15.0, STORM_CAP = 0.65, HEAVY = 0.03, DEBT_BREAK = 0.04;
 
+    /** How high his clouds hang over the floor for the Reckoning, and over a head for the Anointing. */
+    private static final double CLOUD_UP = 9, OIL_UP = 6;
+
     // ---- Actions, synced for the renderer ----
     public static final int GATHER = 0, RISE = 1, IDLE = 2, WALKING = 3, SWEEPING = 4, RECKONING = 5, ANOINTING = 6, DEMANDING = 7, BOWING = 8,
             TO_THRONE = 9, SEATED = 10, STORM_BREAKS = 11, STILL = 12, STRIDING = 13, GROUNDING = 14, SUMMONING = 15, KNEELING = 16, GONE = 17;
@@ -97,7 +100,7 @@ public final class KingOfTithes extends Monster {
     private final ServerBossEvent bar = new ServerBossEvent(UUID.randomUUID(), Component.translatable("entity.darktorch.king_of_tithes"), BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.NOTCHED_10);
 
     // ---- Client ----
-    private int actionStart, seenAction, lastAction;
+    private int actionStart, seenAction, lastAction, crownStart;
     private float lastActionAge;
 
     public KingOfTithes(EntityType<? extends KingOfTithes> type, Level level) {
@@ -164,12 +167,14 @@ public final class KingOfTithes extends Monster {
     public int form() { return entityData.get(DATA_FORM); }
     public boolean bare() { return entityData.get(DATA_BARE); }
     public float actionAge(float partial) { return tickCount - actionStart + partial; }
+    public float crownAge(float partial) { return tickCount - crownStart + partial; }
     public int lastAction() { return lastAction; }
     public float lastActionAge() { return lastActionAge; }
 
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
+        if (DATA_CROWN.equals(key)) crownStart = tickCount;
         if (DATA_ACTION.equals(key)) {
             lastAction = seenAction;
             lastActionAge = actionAge(0);
@@ -185,6 +190,10 @@ public final class KingOfTithes extends Monster {
 
     private void crown(int points) {
         entityData.set(DATA_CROWN, Mth.clamp(points, 0, CROWN));
+        // While the tenth is due the Coffer blazes with his crown.
+        if (coffer == null || !(level() instanceof ServerLevel level) || !level.isLoaded(coffer)) return;
+        var b = level.getBlockState(coffer);
+        if (b.is(King.COFFER.get()) && b.getValue(TitheCofferBlock.LIT) != points >= CROWN) level.setBlock(coffer, b.setValue(TitheCofferBlock.LIT, points >= CROWN), Block.UPDATE_ALL);
     }
 
     private void form(int f) {
@@ -204,8 +213,8 @@ public final class KingOfTithes extends Monster {
     @Override public boolean causeFallDamage(double distance, float multiplier, DamageSource source) { return false; }
     @Override public boolean isInvisible() { return action() == GATHER && (level().isClientSide() ? actionAge(0) : actionTicks) < 40 || super.isInvisible(); }
 
-    /** Where he sits: on the seat of the throne. */
-    public static final BlockPos SITTING = new BlockPos(12, 5, 40), BEFORE_THRONE = new BlockPos(12, 3, 38), BREAD_AT = new BlockPos(10, 1, 34);
+    /** Where he sits: his feet on the dais, the seat under him (his sitting shape is two blocks up from his feet). */
+    public static final BlockPos SITTING = new BlockPos(12, 3, 40), BEFORE_THRONE = new BlockPos(12, 3, 38), BREAD_AT = new BlockPos(10, 1, 34);
 
     @Override
     public void travel(Vec3 input) {
@@ -300,10 +309,14 @@ public final class KingOfTithes extends Monster {
         if (actionTicks == length / 2) level.playSound(null, blockPosition(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 2.5f, 0.5f);
         if (actionTicks < length) return;
         setAction(RISE);
-        // Carried about a block and a half forward as he rises (the art's note).
-        Vec3 f = Vec3.directionFromRotation(0, getYRot()).scale(1.5);
-        setPos(getX() + f.x, getY() - 2, getZ() + f.z);
+        onFeet();
         bar.setVisible(true);
+    }
+
+    /** Off the seat: he is carried about a block and a half forward as he stands up (the art's note), clear of the throne. */
+    private void onFeet() {
+        Vec3 f = Vec3.directionFromRotation(0, getYRot()).scale(1.6);
+        setPos(getX() + f.x, getY(), getZ() + f.z);
     }
 
     private void choose(ServerLevel level, List<ServerPlayer> in) {
@@ -449,6 +462,9 @@ public final class KingOfTithes extends Monster {
             if (inGap) continue;
             Vec3 at = Vec3.atBottomCenterOf(hall.at((int) x, 1, z));
             bolts.add(new KingFight.Bolt(at, when, RECKON, 60, this, row));
+            // The first row's clouds leave him; each later row's have only moved on down the hall.
+            Vec3 hang = at.add(0, CLOUD_UP, 0);
+            KingCloud.send(level, row == 0 ? position().add(0, 3, 0) : Vec3.atBottomCenterOf(hall.at((int) x, 1, z + 5)).add(0, CLOUD_UP, 0), hang, warning + 3, false);
             placed++;
         }
         // He charges a mob by aiming one of the bolts at it.
@@ -471,7 +487,8 @@ public final class KingOfTithes extends Monster {
     /** Both arms wide: one cloud turns gold over one player, and oil pours there for 6 seconds. */
     private void anoint(ServerLevel level) {
         if (actionTicks == 1 && aimed != null) oil = aimed.position();
-        if (oil != null && actionTicks < 24) level.sendParticles(ParticleTypes.WAX_ON, oil.x, oil.y + 5, oil.z, 6, 0.8, 0.2, 0.8, 0);
+        if (actionTicks == 1 && oil != null) KingCloud.send(level, position().add(0, 5, 0), oil.add(0, OIL_UP, 0), 24 + 120, true);
+        if (oil != null && actionTicks < 24) level.sendParticles(ParticleTypes.WAX_ON, oil.x, oil.y + OIL_UP, oil.z, 6, 0.8, 0.2, 0.8, 0);
         if (actionTicks == 24 && oil != null) {
             oilUntil = tickCount + 120;
             level.playSound(null, BlockPos.containing(oil), SoundEvents.HONEY_BLOCK_SLIDE, SoundSource.HOSTILE, 1.5f, 0.5f);
@@ -482,7 +499,7 @@ public final class KingOfTithes extends Monster {
     /** The oil's column: wings can't lift for 10 seconds; it heals whoever stands in it, and each second of that lights a point. */
     private void oil(ServerLevel level) {
         if (oil == null || tickCount > oilUntil) return;
-        if (tickCount % 3 == 0) level.sendParticles(ParticleTypes.DRIPPING_HONEY, oil.x, oil.y + 4, oil.z, 8, 1, 0.5, 1, 0);
+        if (tickCount % 3 == 0) level.sendParticles(ParticleTypes.DRIPPING_HONEY, oil.x, oil.y + OIL_UP - 1, oil.z, 8, 0.8, 0.3, 0.8, 0);
         if (tickCount % 20 != 0) return;
         for (ServerPlayer p : here(level)) {
             if (Math.hypot(p.getX() - oil.x, p.getZ() - oil.z) > 1.8) continue;
@@ -755,6 +772,7 @@ public final class KingOfTithes extends Monster {
         }
         if (charges <= 0) {
             setAction(STORM_BREAKS);
+            onFeet();
             ThroneHall.windows(level, hall, 0);
             level.playSound(null, blockPosition(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 4f, 0.4f);
             level.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 8, getZ(), 120, 8, 3, 8, 0.2);
@@ -802,7 +820,6 @@ public final class KingOfTithes extends Monster {
             KingFight.Bolt b = it.next();
             if (b.when() > now) {
                 if (now % 2 == 0) level.sendParticles(ParticleTypes.ELECTRIC_SPARK, b.at().x, b.at().y + 0.1, b.at().z, 4, 0.5, 0.05, 0.5, 0.02);
-                if (action() == RECKONING && now % 4 == 0) level.sendParticles(ParticleTypes.CLOUD, b.at().x, b.at().y + 10, b.at().z, 3, 0.6, 0.3, 0.6, 0.01);
                 continue;
             }
             it.remove();

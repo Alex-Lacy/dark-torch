@@ -45,6 +45,11 @@ public final class King {
             key -> EntityType.Builder.of(KingOfTithes::new, MobCategory.MONSTER).sized(2.2f, 5.2f).eyeHeight(4.6f).fireImmune().clientTrackingRange(12).updateInterval(1)
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
 
+    /** One of his clouds, out over the hall. */
+    public static final DeferredHolder<EntityType<?>, EntityType<KingCloud>> CLOUD = TYPES.register("king_cloud",
+            key -> EntityType.Builder.<KingCloud>of(KingCloud::new, MobCategory.MISC).sized(2f, 1f).fireImmune().noSave().noSummon().clientTrackingRange(8)
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+
     /** Anointed: the oil holds wings down. */
     public static final DeferredHolder<MobEffect, MobEffect> OILED = EFFECTS.register("oiled", () -> new MobEffect(MobEffectCategory.HARMFUL, 0xE8C25A) {});
 
@@ -54,10 +59,11 @@ public final class King {
 
     public static final DeferredBlock<TitheCofferBlock> COFFER = ModBlocks.BLOCKS.register("tithe_coffer", key -> new TitheCofferBlock(
             stone(ResourceKey.create(Registries.BLOCK, key)).mapColor(MapColor.GOLD).strength(6f, 1200f).requiresCorrectToolForDrops().sound(SoundType.METAL).noOcclusion()
+                    .lightLevel(s -> s.getValue(TitheCofferBlock.LIT) ? 14 : 0)
                     .pushReaction(PushReaction.IMMOVEABLE)));
     /** The great empty throne. Break any block of it and he comes at once. */
-    public static final DeferredBlock<Block> THRONE = ModBlocks.BLOCKS.register("throne_marble", key -> new Block(
-            stone(ResourceKey.create(Registries.BLOCK, key)).strength(4f, 1200f).requiresCorrectToolForDrops().pushReaction(PushReaction.IMMOVEABLE)));
+    public static final DeferredBlock<ThroneMarbleBlock> THRONE = ModBlocks.BLOCKS.register("throne_marble", key -> new ThroneMarbleBlock(
+            stone(ResourceKey.create(Registries.BLOCK, key)).strength(4f, 1200f).requiresCorrectToolForDrops().noOcclusion().pushReaction(PushReaction.IMMOVEABLE)));
     /** A window in the wall round the throne: lit while the storm in his hall still has that charge. */
     public static final DeferredBlock<HallWindowBlock> WINDOW = ModBlocks.BLOCKS.register("hall_window", key -> new HallWindowBlock(
             stone(ResourceKey.create(Registries.BLOCK, key)).strength(-1f, 3600000f).noLootTable().pushReaction(PushReaction.IMMOVEABLE)

@@ -1,18 +1,33 @@
 {
  "variants": {
-  "facing=north": {
+  "facing=north,lit=false": {
    "model": "darktorch:block/abyss/tithe_coffer"
   },
-  "facing=east": {
+  "facing=north,lit=true": {
+   "model": "darktorch:block/abyss/tithe_coffer_lit"
+  },
+  "facing=east,lit=false": {
    "model": "darktorch:block/abyss/tithe_coffer",
    "y": 90
   },
-  "facing=south": {
+  "facing=east,lit=true": {
+   "model": "darktorch:block/abyss/tithe_coffer_lit",
+   "y": 90
+  },
+  "facing=south,lit=false": {
    "model": "darktorch:block/abyss/tithe_coffer",
    "y": 180
   },
-  "facing=west": {
+  "facing=south,lit=true": {
+   "model": "darktorch:block/abyss/tithe_coffer_lit",
+   "y": 180
+  },
+  "facing=west,lit=false": {
    "model": "darktorch:block/abyss/tithe_coffer",
+   "y": 270
+  },
+  "facing=west,lit=true": {
+   "model": "darktorch:block/abyss/tithe_coffer_lit",
    "y": 270
   }
  }

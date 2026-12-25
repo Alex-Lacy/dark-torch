@@ -138,7 +138,8 @@ final class KingGameTests {
             KingOfTithes k = king();
             if (k != null) k.discard();
             for (ServerPlayer p : players) level.getServer().getPlayerList().remove(p);
-            level.getEntities((Entity) null, hall.space().inflate(4), e -> !(e instanceof ServerPlayer)).forEach(Entity::discard);
+            // (Not upward: the next court's King may be sitting two blocks over this one's roof.)
+            level.getEntities((Entity) null, hall.space().inflate(4, 0, 4), e -> !(e instanceof ServerPlayer)).forEach(Entity::discard);
             BoundingBox b = hall.box();
             for (BlockPos q : BlockPos.betweenClosed(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ())) level.setBlock(q, Blocks.AIR.defaultBlockState(), 2 | 16);
         }

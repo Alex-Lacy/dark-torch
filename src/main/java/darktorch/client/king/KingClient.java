@@ -3,6 +3,7 @@ package darktorch.client.king;
 import darktorch.DarkTorchMod;
 import darktorch.client.KingOfTithesAnimations;
 import darktorch.client.KingOfTithesModel;
+import darktorch.client.KingOfTithesThinModel;
 import darktorch.king.CofferMenu;
 import darktorch.king.King;
 import darktorch.king.KingOfTithes;
@@ -12,6 +13,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.animation.AnimationDefinition;
 import net.minecraft.client.animation.KeyframeAnimation;
@@ -39,16 +41,18 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 public final class KingClient {
     private KingClient() {}
 
-    static final ModelLayerLocation LAYER = new ModelLayerLocation(DarkTorchMod.id("king_of_tithes"), "main");
+    static final ModelLayerLocation LAYER = new ModelLayerLocation(DarkTorchMod.id("king_of_tithes"), "main"), THIN = new ModelLayerLocation(DarkTorchMod.id("king_of_tithes_thin"), "main");
 
     @SubscribeEvent
     static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(LAYER, KingOfTithesModel::createBodyLayer);
+        event.registerLayerDefinition(THIN, KingOfTithesThinModel::createBodyLayer);
     }
 
     @SubscribeEvent
     static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(King.KING.get(), Draw::new);
+        event.registerEntityRenderer(King.CLOUD.get(), KingCloudRenderer::new);
     }
 
     @SubscribeEvent
@@ -60,8 +64,8 @@ public final class KingClient {
     }
 
     static final class State extends LivingEntityRenderState {
-        int action, last, form;
-        float age, lastAge, walk, walkTime;
+        int action, last, form, crown;
+        float age, lastAge, walk, walkTime, crownAge;
         boolean bare;
     }
 
@@ -69,10 +73,12 @@ public final class KingClient {
     static final class Moves extends KingOfTithesModel {
         private static final float BLEND = 5;
         private final ModelPart storm;
+        private final boolean thin;
         private final KeyframeAnimation sit, rise, idle, walk, call, sweep, stormy;
 
-        Moves(ModelPart root) {
+        Moves(ModelPart root, boolean thin) {
             super(root);
+            this.thin = thin;
             storm = root.getChild("storm");
             sit = bake(root, KingOfTithesAnimations.SIT);
             rise = bake(root, KingOfTithesAnimations.RISE);
@@ -90,12 +96,21 @@ public final class KingClient {
             resetPose();
             State s = (State) state;
             boolean seated = s.action == KingOfTithes.SEATED || s.action == KingOfTithes.GATHER;
-            drift(storm, s.ageInTicks / 20f, s.walk, seated ? 1 : 0);
-            // In his last form the storm has gone out of him; while his clouds are over the hall, they're not round him.
-            storm.visible = s.form < 3 && !s.bare;
+            if (!thin) drift(storm, s.ageInTicks / 20f, s.walk, seated ? 1 : 0);
+            // While his clouds are over the hall, they're not round him.
+            storm.visible = !s.bare;
+            crown(root(), s.crown, s.crownAge / 20, s.ageInTicks / 20);
             float k = Mth.clamp(s.age / BLEND, 0, 1);
             if (k < 1) play(s, s.last, s.lastAge + s.age, 1 - k);
             play(s, s.action, s.age, k);
+            // The storm bursts off him and thins away, and what is left is the narrow old man under it.
+            if (s.action == KingOfTithes.STORM_BREAKS) {
+                float gone = Mth.clamp((s.age - 12) / 26, 0, 1);
+                storm.visible = gone < 1;
+                storm.xScale = storm.zScale = 1 + 1.8f * gone;
+                storm.yScale = 1 - 0.7f * gone;
+                storm.y -= 40 * gone;
+            }
         }
 
         private void play(State s, int action, float age, float weight) {
@@ -121,20 +136,33 @@ public final class KingClient {
     static final class Draw extends MobRenderer<KingOfTithes, LivingEntityRenderState, KingOfTithesModel> {
         private static final Identifier SKIN = DarkTorchMod.id("textures/entity/chesed/king_of_tithes.png");
         private static final Identifier GLOW = DarkTorchMod.id("textures/entity/chesed/king_of_tithes_glow.png");
+        private static final Identifier THIN_SKIN = DarkTorchMod.id("textures/entity/chesed/king_of_tithes_thin.png");
+        private static final Identifier THIN_GLOW = DarkTorchMod.id("textures/entity/chesed/king_of_tithes_thin_glow.png");
+        private final KingOfTithesModel robed = model, thin;
 
         Draw(EntityRendererProvider.Context context) {
-            super(context, new Moves(context.bakeLayer(LAYER)), 1.4f);
+            super(context, new Moves(context.bakeLayer(LAYER), false), 1.4f);
+            thin = new Moves(context.bakeLayer(THIN), true);
             addLayer(new RenderLayer<>(this) {
                 @Override
                 public void submit(PoseStack pose, SubmitNodeCollector collector, int light, LivingEntityRenderState state, float yRot, float xRot) {
                     if (state.isInvisible) return;
-                    collector.order(1).submitModel(getParentModel(), state, pose, RenderTypes.entityTranslucentEmissive(GLOW), light,
+                    collector.order(1).submitModel(getParentModel(), state, pose, RenderTypes.entityTranslucentEmissive(narrow(state) ? THIN_GLOW : GLOW), light,
                             OverlayTexture.NO_OVERLAY, -1, null, state.outlineColor);
                 }
             });
         }
 
-        @Override public Identifier getTextureLocation(LivingEntityRenderState state) { return SKIN; }
+        /** Since the storm broke. */
+        private static boolean narrow(LivingEntityRenderState state) { return ((State) state).form >= 3; }
+
+        @Override
+        public void submit(LivingEntityRenderState state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+            model = narrow(state) ? thin : robed;
+            super.submit(state, pose, collector, camera);
+        }
+
+        @Override public Identifier getTextureLocation(LivingEntityRenderState state) { return narrow(state) ? THIN_SKIN : SKIN; }
         @Override public LivingEntityRenderState createRenderState() { return new State(); }
 
         @Override
@@ -146,6 +174,8 @@ public final class KingClient {
             s.age = king.actionAge(partial);
             s.lastAge = king.lastActionAge();
             s.form = king.form();
+            s.crown = king.crown();
+            s.crownAge = king.crownAge(partial);
             s.bare = king.bare();
             s.walk = Mth.clamp(state.walkAnimationSpeed * 1.5f, 0, 1);
             s.walkTime = state.walkAnimationPos * 0.5f;

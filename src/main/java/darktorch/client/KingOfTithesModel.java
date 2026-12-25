@@ -16,6 +16,37 @@ public class KingOfTithesModel extends EntityModel<LivingEntityRenderState> {
         super(root, RenderTypes::entityTranslucent); // his clouds are partly see-through
     }
 
+    /** Where the nine points of his crown catch light, in the order they do: front and back by turns, so that the count shows from anywhere, and the great one last. */
+    private static final float[][] POINTS = {{0F, -24F, -7.5F}, {0F, -24F, 7.5F}, {8.2F, -22F, -7.5F}, {-8.2F, -22F, 7.5F}, {-8.2F, -22F, -7.5F}, {8.2F, -22F, 7.5F}, {-8.2F, -22F, 0F}, {8.2F, -22F, 0F}, {0F, -29F, 0F}};
+
+    /** A light for each point of a crown ("lit0" to "lit8"), and the rays round it when all nine burn ("blaze"). */
+    private static void light(PartDefinition crown, float[][] points, CubeListBuilder flame, CubeListBuilder ray) {
+        for (int i = 0; i < points.length; i++) crown.addOrReplaceChild("lit" + i, flame, PartPose.offset(points[i][0], points[i][1], points[i][2]));
+        PartDefinition blaze = crown.addOrReplaceChild("blaze", CubeListBuilder.create(), PartPose.offset(0F, -17F, 0F));
+        for (int i = 0; i < 8; i++) {
+            float a = i * Mth.HALF_PI / 2F;
+            blaze.addOrReplaceChild("ray" + i, ray, PartPose.offsetAndRotation(9F * Mth.sin(a), 0F, 9F * Mth.cos(a), -0.25F, a, 0F));
+        }
+    }
+
+    /** Lights as many points of his crown as he has counted. The newest flares as it catches; at nine they all burn high and the rays turn. */
+    public static void crown(ModelPart root, int lit, float since, float seconds) {
+        ModelPart crown = root.getChild("king").getChild("body").getChild("head").getChild("crown");
+        boolean due = lit >= POINTS.length;
+        for (int i = 0; i < POINTS.length; i++) {
+            ModelPart flame = crown.getChild("lit" + i);
+            flame.visible = i < lit;
+            float flicker = 0.12F * Mth.sin(seconds * 9F + i * 2.3F);
+            float flare = i == lit - 1 ? 1.2F * Math.max(0F, 1F - since * 2.5F) : 0F;
+            flame.xScale = flame.zScale = 1F + flare + (due ? 0.35F : 0F);
+            flame.yScale = 1F + flicker + flare + (due ? 0.7F : 0F);
+        }
+        ModelPart blaze = crown.getChild("blaze");
+        blaze.visible = due;
+        blaze.yRot = seconds * 0.8F;
+        blaze.yScale = Math.min(1F, since * 3F) * (1F + 0.12F * Mth.sin(seconds * 5F));
+    }
+
     public static LayerDefinition createBodyLayer() {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
@@ -67,8 +98,10 @@ public class KingOfTithesModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(134, 225).addBox(1F, -9F, -8.3F, 6F, 2F, 2F), // brow
                 PartPose.offset(0F, -21F, -1F));
 
-        head.addOrReplaceChild("crown", CubeListBuilder.create()
+        PartDefinition crown = head.addOrReplaceChild("crown", CubeListBuilder.create()
                 .texOffs(58, 76).addBox(-10F, -16F, -9F, 20F, 6F, 18F) // band
+                .texOffs(150, 225).addBox(-9.2F, -23F, -1F, 2F, 2F, 2F) // gold
+                .texOffs(150, 225).addBox(7.2F, -23F, -1F, 2F, 2F, 2F) // gold
                 .texOffs(0, 125).addBox(-10.5F, -11.7F, -9.5F, 21F, 2F, 19F) // gold
                 .texOffs(240, 201).addBox(-10.2F, -21F, -9.5F, 4F, 6F, 4F) // spire
                 .texOffs(150, 225).addBox(-9.2F, -23F, -8.5F, 2F, 2F, 2F) // gold
@@ -325,6 +358,17 @@ public class KingOfTithesModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(62, 215).addBox(-4F, -2F, -3F, 8F, 4F, 6F), // cloud
                 PartPose.offset(-1.94F, -0.94F, 5.06F));
 
+        crown.addOrReplaceChild("finial", CubeListBuilder.create()
+                .texOffs(40, 166).addBox(-6F, -20F, -6F, 12F, 6F, 12F) // yoke
+                .texOffs(152, 201).addBox(-2F, -28F, -2F, 4F, 8F, 4F) // spire
+                .texOffs(150, 225).addBox(-1F, -30F, -1F, 2F, 2F, 2F), // gold
+                PartPose.ZERO);
+        light(crown, POINTS, CubeListBuilder.create()
+                .texOffs(0, 235).addBox(-1.5F, -3F, -1.5F, 3F, 5F, 3F) // blaze
+                .texOffs(1, 239).addBox(-0.5F, -5F, -0.5F, 1F, 2F, 1F), // tongue
+            CubeListBuilder.create()
+                .texOffs(16, 235).addBox(-2.5F, -15F, 0F, 5F, 15F, 0F)); // ray
+
         return LayerDefinition.create(mesh, 256, 256);
     }
 
@@ -376,30 +420,35 @@ public class KingOfTithesModel extends EntityModel<LivingEntityRenderState> {
             cloud.yRot = 0.6F * Mth.sin(turn * 0.8F + i * 1.3F);
             cloud.xRot = trail * 0.012F;
             cloud.zRot = 0.1F * Mth.sin(seconds * 0.7F + i * 2F);
-            // each cloud billows: its parts swell, sink and slide past one another
-            for (int j = 0; cloud.hasChild("puff" + j); j++) {
-                ModelPart puff = cloud.getChild("puff" + j);
-                float roll = seconds * (0.8F + 0.17F * j) + i * 1.9F + j * 2.1F;
-                puff.x += 1.6F * Mth.sin(roll);
-                puff.y += 1.1F * Mth.sin(roll * 1.31F + 1F);
-                puff.z += 1.6F * Mth.cos(roll * 0.87F);
-                puff.yRot += 0.16F * Mth.sin(roll * 0.7F);
-                float swell = 1F + 0.12F * Mth.sin(roll * 0.93F + j);
-                puff.xScale = swell;
-                puff.yScale = 2F - swell;
-                puff.zScale = 1F + 0.12F * Mth.sin(roll * 0.93F + j + 0.9F);
-            }
-            if (cloud.hasChild("rain")) {
-                ModelPart rain = cloud.getChild("rain");
-                rain.xRot = 0.05F * Mth.sin(seconds * 1.3F + i) + trail * 0.02F;
-                rain.zRot = 0.07F * Mth.sin(seconds * 1.7F + i * 2F);
-                rain.yScale = 1F + 0.14F * Mth.sin(seconds * 2.9F + i);
-            }
+            billow(cloud, seconds, i, trail);
             if (cloud.hasChild("bolt")) {
                 // lightning inside a cloud: two or three quick flickers, then dark for a few seconds
                 float since = (seconds + i * 1.7F) % (3.1F + i * 0.9F);
                 cloud.getChild("bolt").visible = since < 0.5F && since % 0.18F < 0.11F;
             }
+        }
+    }
+
+    /** The parts of one cloud swell, sink and slide past one another, and its rain sways. */
+    public static void billow(ModelPart cloud, float seconds, int i, float trail) {
+        // each cloud billows: its parts swell, sink and slide past one another
+        for (int j = 0; cloud.hasChild("puff" + j); j++) {
+            ModelPart puff = cloud.getChild("puff" + j);
+            float roll = seconds * (0.8F + 0.17F * j) + i * 1.9F + j * 2.1F;
+            puff.x += 1.6F * Mth.sin(roll);
+            puff.y += 1.1F * Mth.sin(roll * 1.31F + 1F);
+            puff.z += 1.6F * Mth.cos(roll * 0.87F);
+            puff.yRot += 0.16F * Mth.sin(roll * 0.7F);
+            float swell = 1F + 0.12F * Mth.sin(roll * 0.93F + j);
+            puff.xScale = swell;
+            puff.yScale = 2F - swell;
+            puff.zScale = 1F + 0.12F * Mth.sin(roll * 0.93F + j + 0.9F);
+        }
+        if (cloud.hasChild("rain")) {
+            ModelPart rain = cloud.getChild("rain");
+            rain.xRot = 0.05F * Mth.sin(seconds * 1.3F + i) + trail * 0.02F;
+            rain.zRot = 0.07F * Mth.sin(seconds * 1.7F + i * 2F);
+            rain.yScale = 1F + 0.14F * Mth.sin(seconds * 2.9F + i);
         }
     }
 }

@@ -1,4 +1,4 @@
-"""Paint the king's UV nets. Matching material and dimensions share a net."""
+"""Paint the king's UV nets: him in his storm, him once it has gone out of him, and a cloud of his turned to gold. Matching material and dimensions share a net."""
 from pathlib import Path
 from random import Random
 import re
@@ -7,13 +7,9 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1] / 'src/main'
 OUT = ROOT / 'resources/assets/darktorch/textures/entity/chesed'
-MODEL = ROOT / 'java/darktorch/client/KingOfTithesModel.java'
-skin = Image.new('RGBA', (256, 256))
-glow = Image.new('RGBA', skin.size)
-rng = Random(10)
-colors = dict(zip('0123456789abcdefghijk',
+colors = dict(zip('0123456789abcdefghijklmn',
                   '091523 102339 183551 244967 356386 5484a0 78a5ba 9ec5d2 c5dfe2 f2ffff '
-                  '543824 956337 c39350 e6bd74 f7da95 fff2c2 135778 239ec2 62deef b1faff ffffff'.split()))
+                  '543824 956337 c39350 e6bd74 f7da95 fff2c2 135778 239ec2 62deef b1faff ffffff fffbe0 ffd766 ffb93a'.split()))
 
 
 # how solid each part of the storm is, out of 255
@@ -24,6 +20,24 @@ def pattern(m, x, y, w, h, front, side):
     edge = min(x, w-1-x)
     rim = min(y, h-1-y)
     noise = rng.choice([0, 0, 0, 1, -1])
+    if m == 'blaze':
+        return 'l' if edge and y > 1 else 'm'
+    if m == 'ray':
+        return 'm' if x == 2 else 'n' if edge == 1 and y > 3 else ' '
+    if m == 'wet':
+        # soaked cloth: it hangs in long dark folds, and the water on the ridges catches the light
+        fold = (x * 5 + w) % 7
+        if front and edge == 0:
+            return 'b'
+        return '7' if fold == 2 and (y + x * 3) % 9 < 5 else '5' if fold == 2 else str((1, 2, 4, 3, 2, 1, 1)[fold])
+    if m == 'cling':
+        if not side:
+            return '2'
+        if edge < 1:
+            return 'c'
+        return '6' if x % 4 == 1 and (y * 2 + x * 5) % 13 < 8 else str((1, 3, 2, 1)[x % 4])
+    if m == 'drip':
+        return ' ' if x % 2 or y > h - 2 - (x * 5 + w) % 8 else '6785'[(y + x) % 4]
     if m in ('gold', 'band', 'spire', 'belt', 'shaft'):
         if m == 'band' and rim > 0:
             return 'd2i2d'[x % 5] if rim == 2 else 'c343c'[x % 5]
@@ -129,24 +143,35 @@ def face(m, u, v, w, h, front=False, side=True):
             if code == ' ':
                 continue
             rgb = bytes.fromhex(colors[code])
-            skin.putpixel((u+x, v+y), (*rgb, THIN.get(m, 255)))
-            if code in 'ijk':
-                glow.putpixel((u+x, v+y), (*rgb, 255))
+            solid = round((y + 1) / h * (150 if code == 'm' else 80)) if m == 'ray' else THIN.get(m, 255)
+            skin.putpixel((u+x, v+y), (*rgb, solid))
+            if code in 'ijklmn':
+                glow.putpixel((u+x, v+y), (*rgb, solid if m == 'ray' else 255))
 
 
-seen = set()
-for u, v, args, material in re.findall(r'texOffs\((\d+), (\d+)\).addBox\((.*?)\),? // (\w+)', MODEL.read_text()):
-    u, v = int(u), int(v)
-    if (u, v) in seen:
-        continue
-    seen.add((u, v))
-    w, h, d = [int(n.strip(' F')) for n in args.split(',')[3:6]]
-    for i in range(2):
-        face(material, u+d+i*w, v, w, d, side=False)
-    for i, width in enumerate((d, w, d, w)):
-        face(material, u, v+d, width, h, front=i == 1)
-        u += width
+def draw(model, name):
+    global skin, glow, rng
+    skin, glow, rng = Image.new('RGBA', (256, 256)), Image.new('RGBA', (256, 256)), Random(10)
+    seen = set()
+    for u, v, args, material in re.findall(r'texOffs\((\d+), (\d+)\).addBox\((.*?)\)[,;)]* // (\w+)', (ROOT / f'java/darktorch/client/{model}.java').read_text()):
+        u, v = int(u), int(v)
+        if (u, v) in seen or material == 'tongue':  # (the tip of a flame is cut from the flame)
+            continue
+        seen.add((u, v))
+        w, h, d = [int(n.strip(' F')) for n in args.split(',')[3:6]]
+        for i in range(2):
+            face(material, u+d+i*w, v, w, d, side=False)
+        for i, width in enumerate((d, w, d, w)):
+            face(material, u, v+d, width, h, front=i == 1)
+            u += width
+    OUT.mkdir(parents=True, exist_ok=True)
+    skin.save(OUT / f'{name}.png')
+    glow.save(OUT / f'{name}_glow.png')
 
-OUT.mkdir(parents=True, exist_ok=True)
-skin.save(OUT / 'king_of_tithes.png')
-glow.save(OUT / 'king_of_tithes_glow.png')
+
+draw('KingOfTithesThinModel', 'king_of_tithes_thin')
+draw('KingOfTithesModel', 'king_of_tithes')
+# The cloud he turns to gold over someone's head: the same sheet, from oil-brown in its folds to white gold on top.
+gold = [bytes.fromhex(c) for c in '5a3410 8a5518 bd7f24 e3a63a f6c95c ffe596 fff7d8'.split()]
+skin.putdata([(*gold[min(6, (r*2 + g*5 + b) // 8 * 7 // 256)], min(255, a + 50) if a else 0) for r, g, b, a in skin.getdata()])
+skin.save(OUT / 'king_of_tithes_gold.png')

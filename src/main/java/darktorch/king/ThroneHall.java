@@ -84,6 +84,10 @@ public final class ThroneHall {
         if (wallZ && z == 0) return x >= 10 && x <= 14 && y <= 6 ? air : y == 7 && x >= 9 && x <= 15 ? block("chiseled_palace_marble") : marble;
         if (wallX || wallZ) {
             if (y == 3 && wallX && z >= 36 && z <= 41) return King.WINDOW.get().defaultBlockState();
+            // Half pillars down the walls beside the standing ones, and a frieze of rain over them.
+            if (y == 11) return (x + z) % 2 == 0 ? block("chiseled_palace_marble") : polished;
+            if (y == 10 || y == 12 || y == 1) return polished;
+            for (int pz : PILLAR_Z) if (wallX && z == pz && y < 10) return block("palace_marble_pillar");
             return marble;
         }
         for (int px : PILLAR_X) for (int pz : PILLAR_Z) if (x == px && z == pz) return block("palace_marble_pillar");
@@ -101,14 +105,27 @@ public final class ThroneHall {
         return air;
     }
 
-    /** The great empty throne: a seat two blocks high on the dais, its arms, and its high back. */
+    /**
+     * The great empty throne: a seat two blocks high on the dais, its arms, and a high back, where a bolt falls down a
+     * window of storm between two rows of pillars that step up to a point.
+     */
     private static BlockState throne(int x, int y, int z) {
-        BlockState t = King.THRONE.get().defaultBlockState();
-        boolean seat = x >= 10 && x <= 14 && z >= 40 && z <= 41 && y >= 3 && y <= 4;
-        boolean arms = (x == 9 || x == 15) && z >= 39 && z <= 42 && y >= 3 && y <= 5;
-        boolean back = x >= 9 && x <= 15 && z == 42 && y >= 3 && y <= 11;
-        boolean crest = x >= 11 && x <= 13 && z == 42 && y == 12;
-        return seat || arms || back || crest ? t : null;
+        int out = Math.abs(x - 12);
+        ThroneMarbleBlock.Piece p = null;
+        if (z >= 40 && z <= 41 && out <= 2 && (y == 3 || y == 4)) {
+            p = y == 4 && z == 40 && out != 1 ? ThroneMarbleBlock.Piece.GILDED : ThroneMarbleBlock.Piece.PLAIN;
+        } else if (z >= 39 && z <= 41 && out == 3 && y >= 3 && y <= 5) {
+            p = z == 39 && y == 5 ? ThroneMarbleBlock.Piece.CROWNED : z == 39 ? ThroneMarbleBlock.Piece.PILLAR : ThroneMarbleBlock.Piece.PLAIN;
+        } else if (z == 42 && y >= 3) {
+            int top = new int[] {13, 12, 11, 10, 8}[Math.min(out, 4)];
+            if (out > 4 || y > top) return null;
+            if (y == top) p = ThroneMarbleBlock.Piece.POINT;
+            else if (out >= 3) p = y == top - 1 ? ThroneMarbleBlock.Piece.CAPITAL : ThroneMarbleBlock.Piece.PILLAR;
+            else if (y == 11 && out == 0) p = ThroneMarbleBlock.Piece.CROWNED;
+            else if (out <= 1 && y >= 5 && y <= 10) p = out == 0 ? ThroneMarbleBlock.Piece.BOLT : ThroneMarbleBlock.Piece.STORM;
+            else p = out == 2 && y % 2 == 0 || y > 10 ? ThroneMarbleBlock.Piece.GILDED : ThroneMarbleBlock.Piece.PLAIN;
+        }
+        return p == null ? null : King.THRONE.get().defaultBlockState().setValue(ThroneMarbleBlock.PIECE, p);
     }
 
     /** The fountain course down the middle and across between the pillars. */
