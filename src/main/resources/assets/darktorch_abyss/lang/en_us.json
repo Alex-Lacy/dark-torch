@@ -1436,5 +1436,15 @@
  "item.darktorch.pectoral_of_righteousness.lore": "Having on the breastplate of righteousness.",
  "item.darktorch.twenty_pieces_of_silver": "Twenty Pieces of Silver",
  "item.darktorch.twenty_pieces_of_silver.does": "Press a coin on a mob, and for 20 seconds it turns on its own kind. Then it remembers you.",
- "item.darktorch.twenty_pieces_of_silver.lore": "And sold Joseph ... for twenty pieces of silver."
+ "item.darktorch.twenty_pieces_of_silver.lore": "And sold Joseph ... for twenty pieces of silver.",
+ "item.darktorch.moon_mask": "The Moon Mask",
+ "item.darktorch.moon_mask.does": "At full you strike half again as hard, and everything sees you. At new nothing sees you, and you can barely hurt a thing. Once on, it stays for a whole turn.",
+ "item.darktorch.moon_mask.lore": "The Moon never lies. It only shows you half.",
+ "item.darktorch.moon_mask.stays": "The mask stays on until the Moon has turned.",
+ "item.darktorch.araphel": "Araphel",
+ "item.darktorch.araphel.does": "You fly, you see in every dark, and no one sees you past 8 blocks. But the dark breeds: every few minutes, something of this place is suddenly beside you.",
+ "item.darktorch.araphel.lore": "The LORD said that he would dwell in the thick darkness.",
+ "item.darktorch.bad_dream": "The Bad Dream",
+ "item.darktorch.bad_dream.does": "Look at a mob for 2 seconds, and it dreams that its own kind are you. While you wear this, nothing alive looks like what it is.",
+ "item.darktorch.bad_dream.lore": "It was only a dream. Whose?"
 }

@@ -89,6 +89,9 @@ final class RelicEvents {
         bus.addListener(Wedjat::drops);
         bus.addListener(DropOfGall::incoming);
         bus.addListener(YesodRelics::coat);
+        bus.addListener(YesodNight::maskBlows);
+        bus.addListener(YesodNight::maskDied);
+        bus.addListener(YesodNight::staysAsleep);
         bus.addListener(YesodRelics::moonKnock);
         bus.addListener(YesodRelics::swarmWakes);
         bus.addListener(YesodRelics::righteous);
@@ -169,10 +172,12 @@ final class RelicEvents {
         LampRoom.step(p);
         PareidoliaItem.tick(p);
         YesodRelics.moon(p);
+        YesodNight.araphel(p);
         if (p.tickCount % 10 != 0) return;
         scarab(p);
         Rings.tick(p);
         PolycratesRing.tick(p);
+        YesodNight.gaze(p);
         if (p.tickCount % 20 != 0) return;
         carried(p);
         PilgrimsBadge.tick(p);
@@ -180,6 +185,8 @@ final class RelicEvents {
         WidowsCruse.tick(p);
         Wedjat.tick(p);
         YesodRelics.swarm(p);
+        YesodNight.mask(p);
+        YesodNight.breeds(p);
         if (Relics.isWorn(p, Relics.GRAEAES_EYE.get())) RelicNet.send(p, new RelicNet.Chests(chests(p)));
     }
 
@@ -248,6 +255,8 @@ final class RelicEvents {
         if (lot != 1) event.modifyVisibility(lot);
         double moon = Rings.seen(event.getEntity());
         if (moon != 1) event.modifyVisibility(moon);
+        double night = YesodNight.maskSeen(event.getEntity()) * YesodNight.araphelSeen(event.getEntity());
+        if (night != 1) event.modifyVisibility(night);
         double ring = PolycratesRing.seen(event.getEntity());
         if (ring != 1) event.modifyVisibility(ring);
     }

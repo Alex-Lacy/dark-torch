@@ -106,6 +106,46 @@ public final class AbyssSpawner {
         }
     }
 
+    /**
+     * Araphel's price, "the dark breeds": one creature of the floor you are on, right beside you, never a boss and never in a
+     * wall. Outside the Abyss it is one of the overworld's own. Returns whether anything came.
+     */
+    public static boolean beside(ServerLevel level, ServerPlayer player, RandomSource r) {
+        for (int tries = 0; tries < 12; tries++) {
+            double a = r.nextDouble() * Math.PI * 2, d = 2 + r.nextDouble() * 2;
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(player.getX() + Math.cos(a) * d, player.getY() + 3, player.getZ() + Math.sin(a) * d);
+            int floor = pos.getY() - 8;
+            while (pos.getY() > floor && !(open(level, pos) && open(level, pos.above()) && !open(level, pos.below()))) pos.move(0, -1, 0);
+            if (pos.getY() <= floor) continue;
+            BlockPos at = pos.immutable();
+            if (level.dimension() != darktorch.abyss.Abyss.LEVEL) {
+                int k = r.nextInt(4);
+                EntityType<? extends Mob> type = k == 0 ? net.minecraft.world.entity.EntityTypes.ZOMBIE : k == 1 ? net.minecraft.world.entity.EntityTypes.SKELETON : k == 2 ? net.minecraft.world.entity.EntityTypes.SPIDER : net.minecraft.world.entity.EntityTypes.CREEPER;
+                return type.spawn(level, at, EntitySpawnReason.MOB_SUMMONED) != null;
+            }
+            AbyssMap map = AbyssLight.map(level);
+            int slab = Slabs.slabAt(at.getX(), at.getZ());
+            double x = Slabs.virtualX(at.getX()), z = Slabs.virtualZ(at.getZ());
+            java.util.function.Function<AbyssMap.Kind, AbyssMap.Kind> on = fallback -> map.islands(slab, x, z, x, z, at.getY() - 8, at.getY() + 8).stream().filter(i -> AbyssMap.column(i, x, z) != null).map(AbyssMap.Island::kind).findFirst().orElse(fallback);
+            boolean came = switch (slab) {
+                case AbyssMap.BINAH -> BinahMobs.spawn(level, at, r, 1);
+                case AbyssMap.TIFERET -> TiferetMobs.spawn(level, at, r, 1);
+                case AbyssMap.GEVURAH -> GevurahMobs.spawn(level, at, r, 1, on.apply(AbyssMap.Kind.SCORCHED));
+                case AbyssMap.NETZACH -> NetzachMobs.spawn(level, at, r, 1, on.apply(AbyssMap.Kind.GARDEN));
+                case AbyssMap.YESOD -> YesodMobs.spawn(level, at, r, 1);
+                case AbyssMap.CHESED -> ChesedMobs.spawn(level, at, r, 1, false, on.apply(AbyssMap.Kind.LOAM) == AbyssMap.Kind.ICE, false);
+                // Hod's, Malkuth's and the floors below have no spawner of their own yet: Chokmah's dead stand in.
+                default -> {
+                    EntityType<? extends Mob> type = pick(r);
+                    if (type == ChokmahMobs.LESSER_OPHAN.get()) type = ChokmahMobs.ZOMBIE.get();
+                    yield type.spawn(level, at, EntitySpawnReason.MOB_SUMMONED) != null;
+                }
+            };
+            if (came) return true;
+        }
+        return false;
+    }
+
     /** A long fall in Chokmah's lowest third meets a Pull Ophan waiting below (panel A20, B as repaired by feasibility): it
      *  is placed 40 to 60 blocks under the faller once they have been in the air this long, and never more often than
      *  AGAIN. Land already stops a blind drop, so this only catches someone steering round the islands. */

@@ -51,6 +51,9 @@ final class RelicGameTests {
         add(event, env, "phoenix_feather_burns_and_rises_once", RelicGameTests::phoenix);
         add(event, env, "gold_lacquer_mends_in_gold", RelicGameTests::lacquer);
         add(event, env, "moon_boots_lighten_you", RelicGameTests::moonBoots);
+        add(event, env, "moon_mask_waxes_and_stays_on", RelicGameTests::moonMask);
+        add(event, env, "araphel_flies_and_breeds", RelicGameTests::araphel);
+        add(event, env, "bad_dream_turns_a_mob_on_its_kind", RelicGameTests::badDream);
         add(event, env, "coat_of_many_colours_takes_less_of_the_same", RelicGameTests::coat);
         add(event, env, "silver_swarm_mends_to_half_for_hunger", RelicGameTests::swarm);
         add(event, env, "pectoral_halves_harm_from_the_unharmed", RelicGameTests::pectoral);
@@ -421,6 +424,40 @@ final class RelicGameTests {
         return e.isCanceled() ? 0 : e.getAmount();
     }
 
+    static void moonMask(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.MOON_MASK.get());
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 2));
+        var face = darktorch.relic.YesodNight.face(p);
+        float blow = incoming(z, p.damageSources().playerAttack(p), 4);
+        float[] want = {6, 5, 4, 3, 2};
+        check(helper, blow == want[face.ordinal()], "at " + face + " a blow of 4 should be " + want[face.ordinal()] + ", was " + blow);
+        ticks(p, 20);
+        check(helper, darktorch.relic.YesodNight.maskLocked(p), "once on, it locks for a turn");
+        p.getInventory().add(Relics.takeOff(p, Relics.MOON_MASK.get()));
+        check(helper, !Relics.isWorn(p, Relics.MOON_MASK.get()), "taken off");
+        ticks(p, 20);
+        check(helper, Relics.isWorn(p, Relics.MOON_MASK.get()), "it goes back on inside its turn");
+    }
+
+    static void araphel(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.ARAPHEL.get());
+        ticks(p, 1);
+        check(helper, p.getAbilities().mayfly, "it flies");
+        int before = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(6)).size();
+        check(helper, darktorch.relic.YesodNight.breed(p), "the dark breeds");
+        int after = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(6)).size();
+        check(helper, after == before + 1, "something is suddenly beside you: " + before + " -> " + after);
+        helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(6)).forEach(m -> m.discard());
+    }
+
+    static void badDream(GameTestHelper helper, ServerPlayer p) {
+        var a = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(1, 2, 1));
+        var b = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(3, 2, 3));
+        check(helper, darktorch.relic.YesodNight.dream(p, a) == b && a.getTarget() == b && darktorch.relic.YesodNight.dreaming(a), "it dreams its own kind are you");
+        darktorch.relic.YesodNight.dream(p, b);
+        check(helper, !darktorch.relic.YesodNight.dreaming(a) && darktorch.relic.YesodNight.dreaming(b), "one at a time");
+    }
+
     static void moonBoots(GameTestHelper helper, ServerPlayer p) {
         double gravity = p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.GRAVITY);
         wear(helper, p, Relics.MOON_BOOTS.get());
@@ -461,6 +498,8 @@ final class RelicGameTests {
         var b = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(3, 2, 3));
         check(helper, darktorch.relic.YesodRelics.buy(a, p) == b && a.getTarget() == b, "it should turn on its own kind");
         check(helper, darktorch.relic.YesodRelics.bought(a), "for 20 seconds");
+    }
+
     static void helmet(GameTestHelper helper, ServerPlayer p) {
         wear(helper, p, Relics.HELMET_OF_SALVATION.get());
         p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.BLINDNESS, 200));

@@ -171,6 +171,9 @@ public final class Relics {
             p -> p.humanoidArmor(net.minecraft.world.item.equipment.ArmorMaterials.NETHERITE, net.minecraft.world.item.equipment.ArmorType.CHESTPLATE).fireResistant());
     public static final DeferredItem<RelicItem> SILVER_SWARM = relic("silver_swarm", Grade.BRIAH, true);
     public static final DeferredItem<RelicItem> PECTORAL_OF_RIGHTEOUSNESS = relic("pectoral_of_righteousness", Grade.BRIAH, true);
+    public static final DeferredItem<RelicItem> MOON_MASK = relic("moon_mask", Grade.BRIAH, true);
+    public static final DeferredItem<RelicItem> ARAPHEL = relic("araphel", Grade.ATZILUTH, true);
+    public static final DeferredItem<RelicItem> BAD_DREAM = relic("bad_dream", Grade.BRIAH, true);
     public static final DeferredItem<YesodRelics.Silver> TWENTY_PIECES_OF_SILVER = item("twenty_pieces_of_silver", YesodRelics.Silver::new, p -> p.durability(20));
     public static final DeferredItem<RelicItem> HELMET_OF_SALVATION = relic("helmet_of_salvation", Grade.YETZIRAH, true);
     public static final DeferredItem<HodRelics.VoidSling> VOID_SLING = item("void_sling", HodRelics.VoidSling::new, p -> p.stacksTo(1));
@@ -314,6 +317,18 @@ public final class Relics {
         List<ItemStack> now = new ArrayList<>(places(player));
         now.set(place, stack);
         player.setData(WORN, List.copyOf(now));
+    }
+
+    /** Takes the first of a relic off, and returns it (or empty if it wasn't worn). */
+    public static ItemStack takeOff(Player player, Item item) {
+        List<ItemStack> now = places(player);
+        for (int i = 0; i < now.size(); i++) {
+            if (!now.get(i).is(item)) continue;
+            ItemStack off = now.get(i);
+            put(player, i, ItemStack.EMPTY);
+            return off;
+        }
+        return ItemStack.EMPTY;
     }
 
     static void clear(Player player) {

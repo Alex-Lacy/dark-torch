@@ -99,6 +99,10 @@ public final class RelicLoot {
             new Relic(Relics.SILVER_SWARM, Grade.BRIAH, Floor.YESOD, true),
             new Relic(Relics.PECTORAL_OF_RIGHTEOUSNESS, Grade.BRIAH, Floor.YESOD, true),
             new Relic(Relics.TWENTY_PIECES_OF_SILVER, Grade.ASSIAH, Floor.YESOD, false),
+            // Their own places (the full-Moon statue, the new-Moon ring in the sky, the camp pillow) aren't built yet.
+            new Relic(Relics.MOON_MASK, Grade.BRIAH, Floor.YESOD, true),
+            new Relic(Relics.ARAPHEL, Grade.ATZILUTH, Floor.YESOD, true),
+            new Relic(Relics.BAD_DREAM, Grade.BRIAH, Floor.YESOD, true),
             // Hod's: their own places (Lost Property, the post room, the sorting office, an evidence vault) aren't built yet.
             new Relic(Relics.HELMET_OF_SALVATION, Grade.YETZIRAH, Floor.HOD, true),
             new Relic(Relics.IRON_ROAD, Grade.YETZIRAH, Floor.HOD, true),
