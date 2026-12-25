@@ -40,7 +40,8 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 public final class AbyssMusicClient {
     private AbyssMusicClient() {}
 
-    private static final String[] FLOORS = {"keter", "chokmah", "binah", "daat", "chesed", "gevurah"};
+    /** By slab (AbyssMap): null where a slab has no songs of its own. Tiferet's play only in a living Heart's city. */
+    private static final String[] FLOORS = {"keter", "chokmah", "binah", "daat", "chesed", "gevurah", "tiferet", "netzach", "hod", "yesod", null, null, "malkuth"};
     /** Delays so long the music manager never starts anything by itself in the Abyss. */
     private static final int NEVER = 1_000_000_000;
     private static final Music HOLD = music("darktorch:music.hold");
@@ -135,7 +136,7 @@ public final class AbyssMusicClient {
         int floor = -1;
         if (mc.level.dimension() == Abyss.LEVEL) {
             int s = Slabs.slabAt((long) Math.floor(mc.player.getX()), (long) Math.floor(mc.player.getZ()));
-            if (s >= 0 && s < FLOORS.length) floor = s;
+            if (s >= 0 && s < FLOORS.length && FLOORS[s] != null && (s != darktorch.abyss.AbyssMap.TIFERET || inLivingCity(mc))) floor = s;
         }
         // Dead, or just back from death: no fight's music, whatever the boss still says (it may count the player for a moment).
         if (!mc.player.isAlive()) respawnedAt = MusicNet.clientTicks;
@@ -151,7 +152,16 @@ public final class AbyssMusicClient {
                 fight == null ? 0 : fight.phase(), mc.player.isAlive(), on, frequency));
     }
 
-    /** For this long after dying or respawning, in ticks, no fight's music starts. */
+    /** Tiferet's songs are for its lit cities only; the dark country between them is silent. */
+    private static boolean inLivingCity(Minecraft mc) {
+        var map = darktorch.abyss.AbyssLight.client();
+        if (map == null) return false;
+        var p = mc.player.position();
+        var h = map.hearts.nearest(p.x, p.y, p.z, 260);
+        return h != null && h.alive() && h.city(p.x, p.y, p.z);
+    }
+
+        /** For this long after dying or respawning, in ticks, no fight's music starts. */
     private static final int AFTER_DEATH = 100;
     private static long respawnedAt = Long.MIN_VALUE / 2;
 
@@ -211,7 +221,9 @@ public final class AbyssMusicClient {
 
     /** Every track, for {@code /dtmusic play <name>}. */
     private static final String[] TRACKS = {"abyss.binah.2", "abyss.binah", "abyss.chesed.2", "abyss.chesed", "abyss.chokmah.2",
-            "abyss.chokmah", "abyss.gevurah.2", "abyss.gevurah", "abyss.netzach.2", "abyss.netzach", "abyss.tiferet.2", "abyss.tiferet", "abyss.yesod.2", "abyss.yesod",
+            "abyss.chokmah", "abyss.gevurah.2", "abyss.gevurah", "abyss.netzach.3", "abyss.netzach.2", "abyss.netzach", "abyss.tiferet.2", "abyss.tiferet", "abyss.yesod.3", "abyss.yesod.2", "abyss.yesod", "abyss.chokmah.3", "abyss.binah.3", "abyss.chesed.3", "abyss.gevurah.3", "abyss.gevurah.4",
+            "abyss.hod", "abyss.hod.2", "abyss.hod.3", "abyss.malkuth", "abyss.malkuth.2", "abyss.malkuth.3", "abyss.pardes", "abyss.pardes.2", "abyss.pardes.3",
+            "boss.king_of_the_wood", "boss.hydra", "boss.lilith",
             "boss.disputers.2", "boss.disputers", "boss.grave_warden.2", "boss.grave_warden", "boss.king_of_tithes.2", "boss.king_of_tithes",
             "boss.disputers.end", "abyss.tiferet.lit", "abyss.tiferet.lit.2",
             "trial.end", "trial.rounds", "trial.accuser", "trial.executioner", "boss.abaddon"};

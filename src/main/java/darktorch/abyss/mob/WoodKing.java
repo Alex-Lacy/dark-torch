@@ -871,6 +871,11 @@ public class WoodKing extends Monster {
         bar.setProgress(a == Act.YIELD ? 0 : Math.clamp(getHealth() / getMaxHealth(), 0, 1));
         for (ServerPlayer q : level.players()) if (q.distanceToSqr(this) < 40 * 40) bar.addPlayer(q);
         else bar.removePlayer(q);
+        // His music, if it is on: held while the duel pauses (his entrance, rests and salutes), a step up at half health.
+        if (tickCount % 10 == 0 && p != null && darktorch.ModConfigs.WOOD_KING_MUSIC.get() && a != Act.OUT && a != Act.LEAVE && a != Act.YIELD) {
+            int step = a == Act.ENTER || a == Act.RESTS || a == Act.SALUTES ? darktorch.music.MusicDirector.HOLD : getHealth() < getMaxHealth() / 2 ? 2 : 1;
+            for (ServerPlayer q : bar.getPlayers()) if (q.isAlive()) darktorch.music.MusicNet.fight(q, "king_of_the_wood", getId(), true, step);
+        }
     }
 
     /** Whoever goes out of sight of it stops seeing its bar, even if they went somewhere so far off that nothing here runs any more. */

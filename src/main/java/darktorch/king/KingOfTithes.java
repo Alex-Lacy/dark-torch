@@ -1032,6 +1032,9 @@ public final class KingOfTithes extends Monster {
         AABB space = hall.space().inflate(8);
         for (ServerPlayer p : List.copyOf(bar.getPlayers())) if (p.level() != level || !space.contains(p.position())) bar.removePlayer(p);
         for (ServerPlayer p : level.players()) if (space.contains(p.position())) bar.addPlayer(p);
+        // His music (darktorch.music): a step up for the Storm and after.
+        if (actionTicks % 10 == 0 && bar.isVisible() && isAlive())
+            for (ServerPlayer p : bar.getPlayers()) if (p.isAlive()) darktorch.music.MusicNet.fight(p, "king_of_tithes", getId(), true, form() >= 2 ? 2 : 1);
     }
 
     private void rack(ServerLevel level, int rods) {
