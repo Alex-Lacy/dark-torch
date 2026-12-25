@@ -1487,5 +1487,10 @@
  "item.darktorch.clerks_crown.said.fly": "NONE SHALL FLY",
  "item.darktorch.clerks_crown.said.shoot": "NONE SHALL SHOOT",
  "item.darktorch.clerks_crown.said.run": "NONE SHALL RUN",
- "item.darktorch.clerks_crown.said.heal": "NONE SHALL BE HEALED"
+ "item.darktorch.clerks_crown.said.heal": "NONE SHALL BE HEALED",
+ "item.darktorch.beak": "The Beak",
+ "item.darktorch.beak.does": "You can breathe any gas, and keep one breath of it. Press its key to breathe it back out. Sneak in a new cloud for a second to change it.",
+ "item.darktorch.beak.lore": "Full of herbs, and it still smells of what they were for.",
+ "item.darktorch.beak.held": "Held: %s",
+ "item.darktorch.beak.nothing": "nothing"
 }

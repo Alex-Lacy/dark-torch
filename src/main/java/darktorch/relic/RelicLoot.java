@@ -116,6 +116,7 @@ public final class RelicLoot {
             new Relic(Relics.PASSING_BELL, Grade.BRIAH, Floor.HOD, true),
             new Relic(Relics.HAND_OF_GLORY, Grade.ASSIAH, Floor.HOD, false),
             new Relic(Relics.SIDEARM, Grade.YETZIRAH, Floor.HOD, true),
+            new Relic(Relics.BEAK, Grade.YETZIRAH, Floor.HOD, true),
             new Relic(Relics.WINGED_SANDALS, Grade.BRIAH, Floor.HOD, true),
             new Relic(Relics.POISONER, Grade.BRIAH, Floor.HOD, true),
             // Its own place, the reading-room trial, isn't built yet.

@@ -55,6 +55,7 @@ final class RelicGameTests {
         add(event, env, "bare_feet_mend_on_the_earth", RelicGameTests::bareFeet);
         add(event, env, "sidearm_fires_six_then_reloads", RelicGameTests::sidearm);
         add(event, env, "clerks_crown_decrees_bind_everyone", RelicGameTests::clerk);
+        add(event, env, "beak_keeps_a_breath_and_breathes_it_out", RelicGameTests::beak);
         add(event, env, "winged_sandals_step_eight_times", RelicGameTests::sandals);
         add(event, env, "poisoner_turns_healing_to_harm", RelicGameTests::poisoner);
         add(event, env, "fig_leaf_is_netherite_alone", RelicGameTests::figLeaf);
@@ -430,6 +431,26 @@ final class RelicGameTests {
         var e = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(on, new net.neoforged.neoforge.common.damagesource.DamageContainer(source, amount));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);
         return e.isCanceled() ? 0 : e.getAmount();
+    }
+
+    static void beak(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.BEAK.get());
+        var level = helper.getLevel();
+        var cloud = new net.minecraft.world.entity.AreaEffectCloud(level, p.getX(), p.getY(), p.getZ());
+        cloud.setRadius(3);
+        cloud.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOWNESS, 200, 1));
+        level.addFreshEntity(cloud);
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOWNESS, 200, 1), cloud);
+        check(helper, !p.hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS), "the cloud's effect doesn't take hold");
+        ticks(p, 10);
+        ItemStack beak = Relics.worn(p).stream().filter(s -> s.is(Relics.BEAK.get())).findFirst().orElseThrow();
+        check(helper, darktorch.relic.Beak.breath(beak).hasEffects(), "it keeps a breath");
+        cloud.discard();
+        p.setYRot(0);
+        p.setXRot(0);
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, BlockPos.containing(helper.relativeVec(p.position()).add(0, 0, 2)));
+        ItemStack out = beak.copy();
+        check(helper, Relics.BEAK.get().power(p, out) && z.hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS) && !darktorch.relic.Beak.breath(out).hasEffects(), "and breathes it out");
     }
 
     static void clerk(GameTestHelper helper, ServerPlayer p) {
