@@ -1185,13 +1185,18 @@ def tiferet():
             put(out, x, y, TILE[2 if edge else 0] if edge else ((52, 47, 42, 255) if (x + y) % 7 else (78, 70, 62, 255)))
     save('dead_street_lamp', out)
 
-    # The veil "of blue, and purple, and crimson, and fine linen", hanging in folds, with cherubim worked on it in gold thread
+    # The veil "of blue, and purple, and crimson, and fine linen". It is a whole country wide, so the linen is quiet, and the three colours are a thread each.
+    LINEN = ramp('bdb09a', 'cfc4b0', 'dcd3c2', 'e6dfd1', 'f0ebe0')
     weave = canvas()
-    folds = (0, 1, 2, 3, 3, 2, 1, 0, 1, 2, 3, 4, 3, 2, 1, 1)
-    dyes = {'b': ramp('1a2150', '232d68', '2e3b80', '3b4b98', '4f62b2'), 'p': ramp('341a48', '45235e', '572e74', '6b3b8a', '824e9f'), 'c': ramp('5e141f', '7c1c28', '9a2833', 'b53a40', 'cc5654')}
     for y in range(S):
-        for x in range(S): put(weave, x, y, dyes['c' if y == 14 else 'p' if y in (0, 12, 13, 15) else 'b'][folds[x]])
-    stamp(weave, 1, 2, ('......hh......', '.hg...hh...gh.', 'hggg..gg..gggh', 'hgggg.gd.ggggd', '.gggggggggggd.', '..ddggggggdd..', '....dggggd....', '.....ggdg.....', '......gd......'), {'h': VEIN[3], 'g': VEIN[2], 'd': VEIN[1]})
+        for x in range(S):
+            over = (x // 2 + y // 2) % 2
+            put(weave, x, y, LINEN[(3 if y % 2 == 0 else 2) if over else (2 if x % 2 == 0 else 1)])
+    for y, dyed in ((2, ('5f6ea6', '7f8dbf')), (7, ('7d5a92', '9b79ae')), (12, ('a04a4c', 'bf6c68'))):
+        lit = ramp(*dyed)
+        for x in range(S):
+            if x // 2 % 2 == y % 2: put(weave, x, y, lit[x % 2])
+    for x, y in scatter(655, 5, 6): put(weave, x, y, LINEN[4])
     save('temple_veil', weave)
 
     door = polished(ramp('6a4316', '93641f', 'b9842b', 'd6a441', 'f3cc6c'), 630)
