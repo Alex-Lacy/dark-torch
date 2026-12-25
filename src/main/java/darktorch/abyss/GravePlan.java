@@ -38,12 +38,12 @@ final class GravePlan {
         switch (layout) {
             case RING -> {
                 // Two rings round the statue in the middle, a gap left for the path from the gate (and the house, if there is one).
-                for (int[] ring : new int[][] {{8, 10}, {13, 16}})
+                for (int[] ring : new int[][] {{8, 12}, {13, 20}})
                     for (int k = 0; k < ring[1]; k++) {
                         double a = (k + 0.5) * Math.PI * 2 / ring[1];
                         int dx = (int) Math.round(Math.sin(a) * ring[0]), dz = (int) Math.round(-Math.cos(a) * ring[0]);
                         if (Math.abs(dx) < 3 && dz < 0 || house && Math.abs(dx) < 6 && dz > 8 || Math.abs(dx) > YARD - 2 || Math.abs(dz) > YARD - 2) continue;
-                        if (AbyssMap.unit(AbyssMap.mix(i.hash(), dx, 5, dz), 0) > 0.1) at.add(new int[] {dx, dz});
+                        at.add(new int[] {dx, dz});
                     }
             }
             case CHAPEL -> {
