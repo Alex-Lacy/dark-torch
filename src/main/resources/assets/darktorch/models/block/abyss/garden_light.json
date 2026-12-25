@@ -1,0 +1,43 @@
+{
+ "ambientocclusion": false,
+ "textures": {
+  "particle": "darktorch:block/abyss/garden_light",
+  "all": "darktorch:block/abyss/garden_light"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    7
+   ],
+   "to": [
+    16,
+    16,
+    9
+   ],
+   "light_emission": 15,
+   "shade": false,
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#all"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#all"
+    }
+   }
+  }
+ ]
+}

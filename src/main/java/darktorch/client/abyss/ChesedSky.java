@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -262,10 +263,26 @@ public final class ChesedSky {
             for (int z = cz - n; z <= cz + n; z++) {
                 if ((x + z & 1) != 0 || Math.hypot(x - cx, z - cz) > NEAR) continue;
                 AbyssWeather.Fall f = AbyssWeather.at(islands, storms, x + 0.5, v.y, z + 0.5);
-                if (f.rain() != AbyssWeather.Rain.NONE) all.add(new Column(x + 0.5, z + 0.5, f));
+                if (f.rain() != AbyssWeather.Rain.NONE) all.add(new Column(x + 0.5, z + 0.5, stopped(f, x, v.y, z)));
             }
         columns = all;
         here = AbyssWeather.at(islands, storms, v.x, v.y, v.z);
+        under = here.rain() != AbyssWeather.Rain.NONE && stopped(here, cx, v.y, cz).to() > v.y;
+    }
+
+    /** True if there's a roof between you and the rain. */
+    private static boolean under;
+    /** How far overhead a roof is looked for. */
+    private static final int ROOF = 60;
+
+    /** The map knows about land and not about what's built on it, so what's really there is asked. A cloud can drift right into a building, so it looks a little over the cloud too. */
+    private static AbyssWeather.Fall stopped(AbyssWeather.Fall f, int x, double y, int z) {
+        var level = Minecraft.getInstance().level;
+        if (level == null) return f;
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos((int) Slabs.realX(AbyssMap.CHESED, x), 0, (int) Slabs.realZ(AbyssMap.CHESED, z));
+        for (int k = (int) Math.floor(Math.min(f.from() + 14, y + ROOF)), low = (int) Math.max(f.to(), y - 12); k > low; k--)
+            if (level.getBlockState(at.setY(k)).isSolid()) return new AbyssWeather.Fall(f.rain(), f.from(), k + 1);
+        return f;
     }
 
     private static void drops(PoseStack.Pose pose, VertexConsumer out, Vec3 v, double time, float seen) {
@@ -333,7 +350,7 @@ public final class ChesedSky {
         if (here.rain() != AbyssWeather.Rain.NONE && t % 6 == 0) {
             boolean hard = here.rain() == AbyssWeather.Rain.DOWNPOUR;
             var p = mc.player.blockPosition().offset(r.nextInt(9) - 4, 1, r.nextInt(9) - 4);
-            mc.level.playLocalSound(p.getX(), p.getY(), p.getZ(), SoundEvents.WEATHER_RAIN, SoundSource.WEATHER, hard ? 0.35f : 0.14f, hard ? 0.9f : 1.15f, false);
+            mc.level.playLocalSound(p.getX(), p.getY(), p.getZ(), SoundEvents.WEATHER_RAIN, SoundSource.WEATHER, (hard ? 0.35f : 0.14f) * (under ? 0.45f : 1), hard ? 0.9f : 1.15f, false);
         }
     }
 }

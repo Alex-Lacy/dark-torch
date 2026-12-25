@@ -541,7 +541,7 @@ public final class ChesedStorms {
     /** The first blow that would kill you in Chesed doesn't. It never answers the void or a command. */
     static void mercy(LivingDamageEvent.Pre event) {
         // The Quality of Mercy carries Chesed's mercy anywhere, on the same ten minutes.
-        if (!(event.getEntity() instanceof ServerPlayer p)) return;
+        if (!(event.getEntity() instanceof ServerPlayer p) || Eden.ate(p, Eden.Tree.KNOWLEDGE)) return;
         boolean here = p.level().dimension() == Abyss.LEVEL && AbyssRules.slab(p) == AbyssMap.CHESED;
         if (!here && !darktorch.relic.Relics.isWorn(p, darktorch.relic.Relics.QUALITY_OF_MERCY.get())) return;
         if (event.getNewDamage() < p.getHealth() || event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return;

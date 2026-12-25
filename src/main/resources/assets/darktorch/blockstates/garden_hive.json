@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "darktorch:block/abyss/garden_hive"
+  },
+  "facing=east": {
+   "model": "darktorch:block/abyss/garden_hive",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "darktorch:block/abyss/garden_hive",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "darktorch:block/abyss/garden_hive",
+   "y": 270
+  }
+ }
+}

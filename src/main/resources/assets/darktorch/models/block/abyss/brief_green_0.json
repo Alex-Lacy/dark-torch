@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cross",
+ "render_type": "minecraft:block/cutout",
+ "textures": {
+  "cross": "minecraft:block/oak_sapling"
+ }
+}

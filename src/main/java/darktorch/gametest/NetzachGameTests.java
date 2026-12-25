@@ -1,6 +1,7 @@
 package darktorch.gametest;
 
 import darktorch.DarkTorchMod;
+import darktorch.abyss.AbyssBlocks;
 import darktorch.abyss.Bodies;
 import darktorch.abyss.Netzach;
 import darktorch.abyss.mob.NetzachMobs;
@@ -12,6 +13,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestData;
@@ -32,6 +34,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
@@ -55,6 +59,7 @@ final class NetzachGameTests {
         add(event, env, "queen_gives_one_pomegranate", NetzachGameTests::gives);
         add(event, env, "serpent_warns_and_then_bites", NetzachGameTests::bites);
         add(event, env, "weaver_waits_in_its_web", NetzachGameTests::waits);
+        add(event, env, "grapes_become_wine", NetzachGameTests::wine);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -265,5 +270,41 @@ final class NetzachGameTests {
             w.discard();
             helper.succeed();
         });
+    }
+
+    private static ServerPlayer hand(GameTestHelper helper, ServerPlayer p, BlockPos at, ItemStack with) {
+        BlockPos pos = helper.absolutePos(at);
+        p.getInventory().clearContent();
+        p.setItemInHand(InteractionHand.MAIN_HAND, with);
+        p.gameMode.useItemOn(p, helper.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false));
+        return p;
+    }
+
+    /** Three bunches, trodden, bottled, left in a vat and drunk. Nothing but being drunk comes of it. */
+    private static void wine(GameTestHelper helper) {
+        BlockPos press = new BlockPos(0, 1, 1), vat = new BlockPos(2, 1, 1);
+        helper.setBlock(press, AbyssBlocks.WINE_PRESS.get());
+        helper.setBlock(vat, AbyssBlocks.WINE_VAT.get());
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        p.snapTo(helper.absoluteVec(new Vec3(1.5, 1, 0.5)));
+        check(helper, hand(helper, p, press, new ItemStack(AbyssBlocks.GRAPES.get(), 5)).getMainHandItem().getCount() == 4, "a bunch isn't used");
+        hand(helper, p, press, new ItemStack(Items.GLASS_BOTTLE));
+        check(helper, !p.getInventory().contains(s -> s.is(AbyssBlocks.MUST.get())), "one bunch filled a bottle");
+        for (int n = 0; n < 2; n++) hand(helper, p, press, new ItemStack(AbyssBlocks.GRAPES.get()));
+        for (int n = 0; n < 3; n++) hand(helper, p, press, ItemStack.EMPTY);
+        hand(helper, p, press, new ItemStack(Items.GLASS_BOTTLE));
+        check(helper, p.getInventory().contains(s -> s.is(AbyssBlocks.MUST.get())), "no must from the press");
+        hand(helper, p, vat, new ItemStack(AbyssBlocks.MUST.get()));
+        hand(helper, p, vat, new ItemStack(Items.GLASS_BOTTLE));
+        check(helper, !p.getInventory().contains(s -> s.is(AbyssBlocks.WINE.get())), "wine before it had stood");
+        helper.getBlockState(vat).tick(helper.getLevel(), helper.absolutePos(vat), helper.getLevel().getRandom());
+        hand(helper, p, vat, new ItemStack(Items.GLASS_BOTTLE));
+        check(helper, p.getInventory().contains(s -> s.is(AbyssBlocks.WINE.get())), "no wine after it");
+        float health = p.getHealth();
+        ItemStack left = new ItemStack(AbyssBlocks.WINE.get()).finishUsingItem(helper.getLevel(), p);
+        check(helper, p.hasEffect(Netzach.DRUNK) && p.getActiveEffects().size() == 1 && p.getHealth() == health, "it did something else: " + p.getActiveEffects());
+        check(helper, left.is(Items.GLASS_BOTTLE), "no bottle back, but " + left);
+        helper.succeed();
     }
 }
