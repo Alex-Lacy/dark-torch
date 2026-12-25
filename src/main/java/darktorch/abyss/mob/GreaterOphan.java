@@ -39,6 +39,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The Greater Ophan, Chokmah's miniboss: a wheel of three burning rings asleep over the hub of a broken wheel. Two of the
@@ -71,6 +72,21 @@ public class GreaterOphan extends Monster {
     private static final EntityDataAccessor<Integer> DATA_POSTURE = SynchedEntityData.defineId(GreaterOphan.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_PAIR = SynchedEntityData.defineId(GreaterOphan.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_FORM = SynchedEntityData.defineId(GreaterOphan.class, EntityDataSerializers.INT);
+
+    /** Its Warding Eyes that are watching it now, 0 where there is none. */
+    @SuppressWarnings("unchecked")
+    private static final EntityDataAccessor<Long>[] DATA_WATCHED = new EntityDataAccessor[] {SynchedEntityData.defineId(GreaterOphan.class, EntityDataSerializers.LONG),
+            SynchedEntityData.defineId(GreaterOphan.class, EntityDataSerializers.LONG), SynchedEntityData.defineId(GreaterOphan.class, EntityDataSerializers.LONG)};
+
+    /** The thread of light from one of its Warding Eyes, as it is drawn: how far it has grown, and how far it has snapped back since the eye shut. */
+    public static final class Thread {
+        public @Nullable BlockPos from;
+        public float grown, gone, lastGrown, lastGone;
+    }
+
+    /** On the client only: its threads, and how long its rings have been giving the warning they give now. */
+    public final Thread[] threads = {new Thread(), new Thread(), new Thread()};
+    public int warned;
 
     /** One of its Warding Eyes. */
     public static final class Ward {
@@ -122,6 +138,7 @@ public class GreaterOphan extends Monster {
         builder.define(DATA_POSTURE, TURNING);
         builder.define(DATA_PAIR, 0);
         builder.define(DATA_FORM, 1);
+        for (EntityDataAccessor<Long> each : DATA_WATCHED) builder.define(each, 0L);
     }
 
     // ---- What it is ----
@@ -195,7 +212,31 @@ public class GreaterOphan extends Monster {
     @Override
     public void tick() {
         super.tick();
-        if (!level().isClientSide()) setDeltaMovement(getDeltaMovement().scale(0.8));
+        if (level().isClientSide()) tickThreads();
+        else setDeltaMovement(getDeltaMovement().scale(0.8));
+    }
+
+    /** Whether one of its Warding Eyes is here and watching it. */
+    public boolean watchedFrom(BlockPos pos) {
+        for (EntityDataAccessor<Long> each : DATA_WATCHED) if (entityData.get(each) == pos.asLong()) return true;
+        return false;
+    }
+
+    private void tickThreads() {
+        warned = posture() == FACE_ON || posture() == TUMBLING ? warned + 1 : 0;
+        for (int i = 0; i < threads.length; i++) {
+            Thread t = threads[i];
+            t.lastGrown = t.grown;
+            t.lastGone = t.gone;
+            long at = state() == AWAKE && isAlive() ? entityData.get(DATA_WATCHED[i]) : 0;
+            if (at != 0 && (t.from == null || t.from.asLong() != at || t.gone > 0)) {
+                t.from = BlockPos.of(at);
+                t.grown = t.lastGrown = t.gone = t.lastGone = 0;
+            }
+            if (t.from == null) continue;
+            if (at != 0) t.grown = Math.min(1, t.grown + 0.1f);
+            else if ((t.gone += 0.14f) >= 1) t.from = null;
+        }
     }
 
     @Override
@@ -248,6 +289,7 @@ public class GreaterOphan extends Monster {
             }
             default -> {}
         }
+        for (int i = 0; i < DATA_WATCHED.length; i++) entityData.set(DATA_WATCHED[i], lit() && i < wards.size() && !wards.get(i).shut(now) ? wards.get(i).pos.asLong() : 0L);
         if (lit()) contact(level);
         wave(level);
     }
@@ -398,7 +440,6 @@ public class GreaterOphan extends Monster {
     }
 
     private void tickWards(ServerLevel level, long now) {
-        Vec3 c = centre();
         for (Ward w : wards) {
             Vec3 eye = Vec3.atCenterOf(w.pos);
             boolean was = w.shut(now);
@@ -412,19 +453,11 @@ public class GreaterOphan extends Monster {
             }
             boolean shut = w.shut(now);
             if (shut != was) {
-                show(level, w, !shut);
+                // Hurt, it shuts. With its gaze stolen it stays open, and looks at the thief.
+                show(level, w, w.shutUntil <= now);
                 level.playSound(null, w.pos, shut ? SoundEvents.SLIME_SQUISH_SMALL : SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.4f, shut ? 0.6f : 0.8f);
             }
             if (shut) continue;
-            // The thread of light from the eye to it, which is how you find them.
-            if (tickCount % 3 == 0) {
-                Vec3 d = c.subtract(eye);
-                double len = d.length();
-                for (double k = 0.8; k < len; k += 1.1) {
-                    Vec3 at = eye.add(d.scale(k / len));
-                    level.sendParticles(new TrailParticleOption(at.add(d.scale(0.4 / len)), 0xFFF0C0, 4), at.x, at.y, at.z, 1, 0, 0, 0, 0);
-                }
-            }
             if (tickCount % 40 == 0) level.playSound(null, w.pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.HOSTILE, 0.5f, 1.9f);
         }
     }
@@ -435,26 +468,14 @@ public class GreaterOphan extends Monster {
         second = -1;
         state(SINKING);
         posture(STILL);
-        // The threads snap back toward it.
-        Vec3 c = centre();
-        for (Ward w : wards) {
-            Vec3 eye = Vec3.atCenterOf(w.pos), d = c.subtract(eye);
-            for (double k = 0; k < 1; k += 0.05) level.sendParticles(ParticleTypes.END_ROD, eye.x + d.x * k, eye.y + d.y * k, eye.z + d.z * k, 1, 0, 0, 0, 0.02);
-        }
         playSound(SoundEvents.AMETHYST_BLOCK_BREAK, 2f, 0.5f);
     }
 
-    /** Every warning also runs out along the threads, in that attack's colour, with its sound. */
+    /** Every warning also runs out along the threads, in that attack's colour, which the client draws, with its sound. */
     private void warn(ServerLevel level, LesserOphan.Kind kind, int ticks) {
-        Vec3 c = centre();
-        for (Ward w : wards) {
-            Vec3 eye = Vec3.atCenterOf(w.pos), d = eye.subtract(c);
-            double k = (ticks % 10) / 10.0;
-            Vec3 at = c.add(d.scale(k));
-            level.sendParticles(new DustParticleOptions(colour(kind), 2f), at.x, at.y, at.z, 3, 0.1, 0.1, 0.1, 0);
-            if (ticks == 0) level.playSound(null, w.pos, SoundEvents.BLAZE_AMBIENT, SoundSource.HOSTILE, 1.2f, 0.3f + kind.ordinal() * 0.08f);
-        }
-        if (ticks == 0) playSound(SoundEvents.BLAZE_AMBIENT, 2f, 0.3f + kind.ordinal() * 0.08f);
+        if (ticks != 0) return;
+        for (Ward w : wards) level.playSound(null, w.pos, SoundEvents.BLAZE_AMBIENT, SoundSource.HOSTILE, 1.2f, 0.3f + kind.ordinal() * 0.08f);
+        playSound(SoundEvents.BLAZE_AMBIENT, 2f, 0.3f + kind.ordinal() * 0.08f);
     }
 
     public static int colour(LesserOphan.Kind kind) {

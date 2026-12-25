@@ -204,7 +204,13 @@ public final class ChokmahRenderers {
 
     // ---- Lesser Ophanim ----
 
-    private static final class OphanState extends LivingEntityRenderState {
+    private static final class GreaterState extends OphanState {
+        List<OphanGaze.Line> threads = List.of();
+        float warned, high;
+        @Nullable Integer warning;
+    }
+
+    private static class OphanState extends LivingEntityRenderState {
         LesserOphan.Kind kind = LesserOphan.Kind.GAZE;
         boolean acting, still;
         float since, scale = 1;
@@ -287,7 +293,7 @@ public final class ChokmahRenderers {
 
         @Override
         public LivingEntityRenderState createRenderState() {
-            return new OphanState();
+            return new GreaterState();
         }
 
         @Override
@@ -308,6 +314,29 @@ public final class ChokmahRenderers {
             s.still = e.posture() == darktorch.abyss.mob.GreaterOphan.STILL || e.state() == darktorch.abyss.mob.GreaterOphan.SINKING || e.unwatched();
             s.acting = e.posture() == darktorch.abyss.mob.GreaterOphan.FACE_ON || e.posture() == darktorch.abyss.mob.GreaterOphan.TUMBLING;
             s.since = s.acting ? e.tickCount % 60 + partial : 0;
+            GreaterState g = (GreaterState) state;
+            g.threads = OphanGaze.lines(e, partial);
+            g.high = e.getBbHeight() / 2;
+            g.warned = e.warned + partial;
+            g.warning = e.posture() == darktorch.abyss.mob.GreaterOphan.FACE_ON ? (Integer) darktorch.abyss.mob.GreaterOphan.colour(e.aims())
+                    : e.posture() == darktorch.abyss.mob.GreaterOphan.TUMBLING ? (Integer) darktorch.abyss.mob.GreaterOphan.colour(e.moves()) : null;
+        }
+
+        @Override
+        public void submit(LivingEntityRenderState state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+            super.submit(state, pose, collector, camera);
+            GreaterState g = (GreaterState) state;
+            pose.pushPose();
+            pose.translate(0, g.high, 0);
+            OphanGaze.draw(pose, collector, g.threads, g.ageInTicks, g.warned, g.warning);
+            pose.popPose();
+        }
+
+        /** Its threads run a long way out from it. */
+        @Override
+        public boolean shouldRender(darktorch.abyss.mob.GreaterOphan e, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z, float partial) {
+            for (darktorch.abyss.mob.GreaterOphan.Thread t : e.threads) if (t.from != null) return true;
+            return super.shouldRender(e, frustum, x, y, z, partial);
         }
     }
 
@@ -316,7 +345,7 @@ public final class ChokmahRenderers {
     private static final class EyeState extends BlockEntityRenderState {
         Direction facing = Direction.NORTH;
         EyeArt.Look look;
-        boolean follow;
+        @Nullable Vec3 at;
         long hash;
         double time;
     }
@@ -332,7 +361,7 @@ public final class ChokmahRenderers {
             BlockEntityRenderer.super.extractRenderState(eye, state, partial, camera, breaking);
             state.facing = eye.getBlockState().getValue(WheelEyeBlock.FACING);
             state.look = EyeArt.Look.of(eye.getBlockPos().getX());
-            state.follow = Vec3.atCenterOf(eye.getBlockPos()).closerThan(camera, 32);
+            state.at = Vec3.atCenterOf(eye.getBlockPos()).closerThan(camera, 48) ? OphanGaze.from(eye.getBlockPos(), camera, partial) : null;
             state.hash = eye.getBlockPos().asLong() * 0x9E3779B97F4A7C15L >>> 17;
             state.time = Minecraft.getInstance().level.getGameTime() + partial;
         }
@@ -351,7 +380,7 @@ public final class ChokmahRenderers {
             pose.rotate(Axis.XP.rotationDegrees(((state.hash >> 8 & 255) / 255f - 0.5f) * 36 * tip));
             pose.rotate(Axis.YP.rotationDegrees(((state.hash >> 16 & 255) / 255f - 0.5f) * 36 * tip));
             float size = 0.36f + 0.11f * (state.hash >> 24 & 255) / 255f;
-            collector.submitCustomGeometry(pose, AbyssSky.SOLID, (p, out) -> EyeArt.draw(p, out, state.look, size, state.time, state.hash, state.follow, EyeArt.WHEEL, state.lightCoords));
+            collector.submitCustomGeometry(pose, AbyssSky.SOLID, (p, out) -> EyeArt.draw(p, out, state.look, size, state.time, state.hash, state.at, EyeArt.WHEEL, state.lightCoords));
             pose.popPose();
         }
     }
