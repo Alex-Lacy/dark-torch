@@ -591,7 +591,7 @@ public final class NetzachRenderers {
     // ---- The ravens ----
 
     private static final class BirdState extends LivingEntityRenderState {
-        boolean unkind, flying, feeding;
+        boolean flying, feeding;
         /** So that a whole roost doesn't nod at once. */
         int own;
         long calling, habit;
@@ -632,7 +632,7 @@ public final class NetzachRenderers {
     private static final class Bird extends MobRenderer<Raven, BirdState, BirdBody> {
         Bird(EntityRendererProvider.Context context) {
             super(context, new BirdBody(context.bakeLayer(RAVEN)), 0.3f);
-            addLayer(glow(this, state -> state.deathTime > 0 ? null : skin(state.unkind ? "raven_unkind_glow" : "raven_glow")));
+            addLayer(glow(this, state -> state.deathTime > 0 ? null : skin("raven_glow")));
         }
 
         @Override
@@ -643,7 +643,6 @@ public final class NetzachRenderers {
         @Override
         public void extractRenderState(Raven e, BirdState state, float partial) {
             super.extractRenderState(e, state, partial);
-            state.unkind = e.unkind();
             state.flying = e.flying();
             state.feeding = e.feeding();
             state.own = Math.floorMod(e.getId() * 977, 5000);

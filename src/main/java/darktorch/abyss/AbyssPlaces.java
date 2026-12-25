@@ -12,7 +12,7 @@ final class AbyssPlaces {
 
     /** Remnants in the order AbyssSites picks them by. */
     private static final List<String> REMNANTS = List.of("throne", "doorway", "stair", "table", "colonnade", "casts");
-    static final List<String> NAMES = List.of("throne", "doorway", "stair", "table", "colonnade", "casts", "pool", "shard", "crown", "thorn_chest", "thorns", "star", "starfield", "scorched", "wheel", "stacks", "camp", "night", "tarn", "graveyard", "weeping", "barrow", "colonnade_drowned", "vigil", "loam", "rain", "thunder", "ice", "meadow", "scar", "shrine", "hospice", "campfire", "oil", "lotus", "node", "live_ore", "court", "tent", "shelter", "palace", "walled_palace", "round_palace", "stepped_palace", "storm", "landing", "rock", "doubt", "doubt_camp", "doubt_wood", "doubt_grove", "tree_of_knowledge", "tree_of_life", "deep", "scorched_island", "cinder", "vent", "blades", "soul", "slag", "petards", "maiden", "crucible", "pillories", "trial", "cell", "city", "dead_city", "gate", "court1", "court2", "court3", "cathedral", "crypt", "heart", "disputers", "root", "curtain", "marble", "statues", "grove", "chapel", "rootfall", "garden", "hedges", "fountain", "glasshouse", "mouth", "giant", "fallen", "roost", "tower", "serpent", "mire", "lodge", "grotto", "stone_camp", "bower", "moonrock", "granaries", "stepwell", "dreaming", "ivory", "observatory", "mills", "mount", "moon_camp", "well", "low_well", "wreck", "ribs", "colony", "stones", "vault", "altar", "throne_of_malkuth", "shut_door", "fire_temple", "town", "watchtower", "black_plains", "russet_desert", "olive_fen", "citrine_highland", "pitch_river", "lesser_pit", "great_pit", "ruined_city", "pitch_bridge", "last_root", "great_hall", "archive_room", "letters", "accounts", "scrolls", "burnt", "sealed", "attic", "air_shaft", "porters_lodge", "hod_bough", "hod_trunk");
+    static final List<String> NAMES = List.of("throne", "doorway", "stair", "table", "colonnade", "casts", "pool", "shard", "crown", "thorn_chest", "thorns", "star", "starfield", "scorched", "wheel", "stacks", "camp", "night", "tarn", "graveyard", "weeping", "barrow", "colonnade_drowned", "vigil", "loam", "rain", "thunder", "ice", "meadow", "scar", "shrine", "hospice", "campfire", "oil", "lotus", "node", "live_ore", "court", "tent", "shelter", "palace", "walled_palace", "round_palace", "stepped_palace", "storm", "landing", "rock", "doubt", "doubt_camp", "doubt_wood", "doubt_grove", "tree_of_knowledge", "tree_of_life", "deep", "scorched_island", "cinder", "vent", "blades", "soul", "slag", "petards", "maiden", "crucible", "pillories", "trial", "cell", "city", "dead_city", "gate", "court1", "court2", "court3", "cathedral", "crypt", "heart", "disputers", "root", "curtain", "marble", "statues", "grove", "chapel", "rootfall", "garden", "hedges", "fountain", "glasshouse", "mouth", "giant", "fallen", "roost", "tower", "serpent", "mire", "lodge", "grotto", "stone_camp", "bower", "moonrock", "granaries", "stepwell", "dreaming", "ivory", "observatory", "mills", "mount", "moon_camp", "well", "low_well", "wreck", "hulk", "ribs", "colony", "stones", "vault", "altar", "throne_of_malkuth", "shut_door", "fire_temple", "town", "watchtower", "black_plains", "russet_desert", "olive_fen", "citrine_highland", "pitch_river", "lesser_pit", "great_pit", "ruined_city", "pitch_bridge", "last_root", "great_hall", "archive_room", "letters", "accounts", "scrolls", "burnt", "sealed", "attic", "air_shaft", "porters_lodge", "hod_bough", "hod_trunk", "ink_mill", "empty_desk");
     private static final int REACH = 1600;
 
     /** One of the Tree's boughs on each floor that has them, and its trunk or root on the last two. */
@@ -130,6 +130,19 @@ final class AbyssPlaces {
             Hearts.Heart t = hod.heart(x, z);
             return look(slab, t.x(), HodMap.floorY(from) + 1, t.z(), HodMap.TRUNK + 6, 0);
         }
+        if (name.equals("ink_mill") || name.equals("empty_desk")) {
+            // Where a boss has the middle of a great hall: by the hall's own number, as Lairs has it.
+            double first = name.equals("ink_mill") ? 0 : 0.3;
+            for (int k = 0; k < 400; k++) {
+                double a = k * 2.4, r = 110 * Math.sqrt(k);
+                Vec3 near = new Vec3(Slabs.realX(slab, (long) (x + Math.cos(a) * r)), HodMap.floorY(HodMap.BAND + 6 + k % 6 * HodMap.BAND), Slabs.realZ(slab, (long) (z + Math.sin(a) * r)));
+                for (GreatHalls.Bare h : GreatHalls.near(hod, near, 120)) {
+                    double u = AbyssMap.unit(h.hash(), 78);
+                    if (u >= first && u < first + 0.3) return new Place(h.at(), h.at().add(0, 2, 24), 180, 0);
+                }
+            }
+            return null;
+        }
         if (name.equals("hod_bough")) {
             double[] at = HodLand.bough(hod.heart(x, z));
             return look(slab, at[0], HodMap.floorY(HodMap.storey((int) at[1])) + 1, at[2], 6, 0);
@@ -223,6 +236,15 @@ final class AbyssPlaces {
         if (name.equals("low_well")) {
             YesodMap.Well w = YesodMap.wells(map, x, z, REACH * 2).stream().filter(k -> k.on() == YesodMap.On.LOW).min(java.util.Comparator.comparingDouble(k -> Math.hypot(k.x() - x, k.z() - z))).orElse(null);
             return w == null ? null : look(slab, w.x() + 0.5, w.y() + 2, w.z() + 0.5, 11, 6);
+        }
+        if (slab == AbyssMap.YESOD && name.equals("ribs")) {
+            // Ones that the hunter comes to, if there are any.
+            Reefs.Reef r = Reefs.ribs(map, x, z, REACH * 2).stream().min(java.util.Comparator.comparingDouble(k -> Math.hypot(k.at().getX() - x, k.at().getZ() - z))).orElse(null);
+            if (r != null) return look(slab, r.at().getX(), YesodMap.low(map, r.at().getX(), r.at().getZ()) + 3, r.at().getZ(), 48, 14);
+        }
+        if (slab == AbyssMap.YESOD && name.equals("hulk")) {
+            Reefs.Reef r = Reefs.hulks(map, x, z, REACH * 2).stream().min(java.util.Comparator.comparingDouble(k -> Math.hypot(k.at().getX() - x, k.at().getZ() - z))).orElse(null);
+            return r == null ? null : look(slab, r.at().getX(), r.at().getY(), r.at().getZ(), 30, 14);
         }
         if (slab == AbyssMap.YESOD && List.of("wreck", "ribs", "colony", "stones").contains(name)) {
             YesodMap.Find best = null;

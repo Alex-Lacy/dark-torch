@@ -20,6 +20,13 @@ import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 public final class Arena {
     private static final int EACH_TICK = 500;
     private final Map<BlockPos, BlockState> blocks = new LinkedHashMap<>();
+    private boolean sparing;
+
+    /** Leaves any chest that's already there where it is. */
+    public Arena sparing() {
+        sparing = true;
+        return this;
+    }
 
     public Arena set(int x, int y, int z, BlockState what) {
         blocks.put(new BlockPos(x, y, z), what);
@@ -45,7 +52,12 @@ public final class Arena {
 
     /** All of it at once. */
     public void now(ServerLevel level, BlockPos at) {
-        blocks.forEach((o, s) -> put(level, at.offset(o), s));
+        blocks.forEach((o, s) -> lays(level, at.offset(o), s));
+    }
+
+    /** One block of it, unless there's a chest there that it's to spare. */
+    void lays(ServerLevel level, BlockPos p, BlockState s) {
+        if (!sparing || !(level.getBlockEntity(p) instanceof net.minecraft.world.Container)) put(level, p, s);
     }
 
     private static void put(ServerLevel level, BlockPos p, BlockState s) {
@@ -56,11 +68,13 @@ public final class Arena {
 
     private static final class Work {
         final ArrayDeque<Map.Entry<BlockPos, BlockState>> left;
+        final Arena of;
         final BlockPos at;
         final Runnable then;
 
         Work(Arena a, BlockPos at, Runnable then) {
             left = new ArrayDeque<>(a.blocks.entrySet());
+            of = a;
             this.at = at;
             this.then = then;
         }
@@ -81,7 +95,7 @@ public final class Arena {
             var e = w.left.poll();
             BlockPos p = w.at.offset(e.getKey());
             if (level.getBlockState(p) != e.getValue()) k += 1;
-            put(level, p, e.getValue());
+            w.of.lays(level, p, e.getValue());
         }
         if (!w.left.isEmpty()) return;
         all.poll();

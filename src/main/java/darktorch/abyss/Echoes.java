@@ -132,6 +132,12 @@ public final class Echoes {
         }
     }
 
+    /** Shows everybody near the white outline of a blow that's about to land again, for what keeps count of its own. */
+    public static void show(ServerLevel level, Vec3 from, Vec3 to) {
+        Shown s = new Shown(from, to, false);
+        for (ServerPlayer p : level.players()) if (p.distanceToSqr(to) < 48 * 48 && p.connection.hasChannel(Shown.TYPE)) PacketDistributor.sendToPlayer(p, s);
+    }
+
     private static void land(ServerLevel level, Blow b) {
         level.playSound(null, b.to.x, b.to.y, b.to.z, SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.HOSTILE, b.swing ? 0.5f : 1, 0.6f);
         if (b.hard <= 0) return;

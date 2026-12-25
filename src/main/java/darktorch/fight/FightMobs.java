@@ -64,9 +64,25 @@ public final class FightMobs {
     /** The game won't let anybody ride what it can't save, so this can be; but one that's loaded belongs to nobody, and goes. */
     public static final DeferredHolder<EntityType<?>, EntityType<Seat>> SEAT = TYPES.register("fight_seat", key -> EntityType.Builder.of(Seat::new, MobCategory.MISC).noLootTable().sized(0.2f, 0.2f).clientTrackingRange(8).updateInterval(1).fireImmune().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<Hunter>> TIDE_HUNTER = boss("tide_hunter", Hunter::new, 3.6f, 3.6f);
     public static final DeferredHolder<EntityType<?>, EntityType<WhiteKnight>> WHITE_KNIGHT = boss("white_knight", WhiteKnight::new, 1.6f, 3.4f);
     /** What his challenger rides. */
     public static final DeferredHolder<EntityType<?>, EntityType<Nag>> NAG = TYPES.register("fight_nag", key -> EntityType.Builder.of(Nag::new, MobCategory.MISC).noLootTable().sized(1.3f, 1.7f).clientTrackingRange(8).updateInterval(1).fireImmune().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    public static final DeferredHolder<EntityType<?>, EntityType<LampEater>> LAMP_EATER = boss("lamp_eater", LampEater::new, 3.4f, 6);
+    public static final DeferredHolder<EntityType<?>, EntityType<EelMother>> EEL_MOTHER = boss("eel_mother", EelMother::new, 2.6f, 2.3f);
+    public static final DeferredHolder<EntityType<?>, EntityType<MoonMan>> MOON_MAN = boss("moon_man", MoonMan::new, 2, 5.6f);
+    public static final DeferredHolder<EntityType<?>, EntityType<MoltenCalf>> MOLTEN_CALF = boss("molten_calf", MoltenCalf::new, 3.4f, 4.6f);
+    /** This is only the nib of its pen. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Chashmalim>> CHASHMALIM = boss("chashmalim", Chashmalim::new, 1, 1);
+    public static final DeferredHolder<EntityType<?>, EntityType<Unkindness>> UNKINDNESS = boss("unkindness", Unkindness::new, 1, 1);
+    public static final DeferredHolder<EntityType<?>, EntityType<Concordancer>> CONCORDANCER = boss("concordancer", Concordancer::new, 0.9f, 3);
+    public static final DeferredHolder<EntityType<?>, EntityType<Wrestler>> WRESTLER = boss("wrestler", Wrestler::new, 0.9f, 2.6f);
+    public static final DeferredHolder<EntityType<?>, EntityType<Amanuensis>> AMANUENSIS = boss("amanuensis", Amanuensis::new, 1, 1);
+    /** Ink deep enough to stand in. It doesn't run. */
+    public static final net.neoforged.neoforge.registries.DeferredBlock<InkBlock> STILL_INK = AbyssBlocks.block("still_ink", InkBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.COLOR_BLACK).strength(-1, 3600000).noLootTable().noCollision().sound(net.minecraft.world.level.block.SoundType.HONEY_BLOCK));
+    /** The bridge in Gevurah, and whoever is met on it. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Separator>> SEPARATOR = boss("separator", Separator::new, 0.9f, 2.5f);
+    public static final net.neoforged.neoforge.registries.DeferredBlock<EdgeBlock> BEAM_EDGE = AbyssBlocks.block("beam_edge", EdgeBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.METAL).strength(-1, 3600000).noLootTable().noOcclusion().dynamicShape().sound(net.minecraft.world.level.block.SoundType.IRON));
     /** Moonstone that's there whatever the Moon does, and what his horse leaves of it. */
     public static final net.neoforged.neoforge.registries.DeferredBlock<net.minecraft.world.level.block.Block> FIRM_MOONSTONE = AbyssBlocks.block("firm_moonstone", net.minecraft.world.level.block.Block::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.SNOW).strength(2, 6).requiresCorrectToolForDrops().sound(net.minecraft.world.level.block.SoundType.CALCITE)),
             CRACKED_MOONSTONE = AbyssBlocks.block("cracked_moonstone", net.minecraft.world.level.block.Block::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.SNOW).strength(1, 3).lightLevel(s -> 5).requiresCorrectToolForDrops().sound(net.minecraft.world.level.block.SoundType.CALCITE));

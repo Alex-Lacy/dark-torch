@@ -1,0 +1,14 @@
+{
+  "health": 3000,
+  "health_each": 0.6,
+  "head": 0.5,
+  "shelving": 5,
+  "run_on": 6,
+  "seal": 3,
+  "pressing": 5,
+  "shake": 2,
+  "palm": 6,
+  "ink": 200,
+  "forgets": 200,
+  "experience": 600
+}

@@ -172,11 +172,11 @@ final class NetzachGameTests {
     /** With somewhere to go, the flock goes there. */
     private static void moves(GameTestHelper helper) {
         Mob from = body(helper, new BlockPos(0, 1, 0)), to = body(helper, new BlockPos(2, 1, 2));
-        Raven r = helper.spawn(NetzachMobs.RAVEN.get(), new BlockPos(0, 2, 0));
-        r.unkind(true, from.getUUID(), null);
+        darktorch.fight.Unkindness.burst(helper.getLevel(), UUID.randomUUID(), from, null);
         helper.succeedWhen(() -> {
-            check(helper, r.isRemoved() && Bodies.of(to).ridden() && !Bodies.of(from).ridden(), "it should be in the other one");
-            check(helper, to.getMaxHealth() > from.getMaxHealth(), "it should be stronger for it");
+            check(helper, Bodies.of(to).ridden(), "it should be in the other one");
+            check(helper, to.getMaxHealth() == 17.5, "it should be stronger for it: " + to.getMaxHealth());
+            helper.getLevel().getEntitiesOfClass(darktorch.fight.Unkindness.class, to.getBoundingBox().inflate(6)).forEach(net.minecraft.world.entity.Entity::discard);
         });
     }
 

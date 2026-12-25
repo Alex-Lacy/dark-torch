@@ -1,0 +1,16 @@
+{
+  "health": 1000,
+  "each": 500,
+  "health_each": 0.5,
+  "most": 120,
+  "rests": 60,
+  "bolt": 2,
+  "chain": 1.5,
+  "fence": 4,
+  "triangle": 5,
+  "snap": 2,
+  "back": 0.5,
+  "burst_out": 3,
+  "forgets": 200,
+  "experience": 400
+}
