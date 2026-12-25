@@ -20,7 +20,7 @@ def dusty(p):
 
 ball_eye = lit(lambda p: EYES[3])
 
-BUG = hexes('07090f 0e1320 182036 26324f 3b4b70 5d7198')
+BUG = hexes('10131c 1a2134 28314e 38446a 4f628f 7489b6')
 g = Sculpt('GlimmerBeetle', 'chokmah/glimmer_beetle', seed=203, note='The speck that moves.')
 g.part('body', None, (0, 24, 0))
 g.part('trunk', 'body', (0, -2, 0), (-3, -3, -3, 6, 3, 8, shell(BUG)), (-2, -4, -1, 4, 1, 5, shell(BUG)), (-2.5, -2.5, -5, 5, 2, 2, shell(BUG)))
@@ -38,13 +38,17 @@ g.move('DEATH', 0.8, [(0.2, {'trunk': {'r': (0, 0, 80), 'p': (0, 2, 0)}}), (0.45
 for n, *_, tr in g.moves:
     if n != 'ROLL': tr[('ball', 's')] = [(0.0, .01, .01, .01)]
 
-w = Sculpt('WheelMite', 'chokmah/wheel_mite', seed=204, note='A ring a hand across, with one eye in it.')
+w = Sculpt('WheelMite', 'chokmah/wheel_mite', seed=204, note='A ring a hand across, with an eye on each side of it.')
 w.part('body', None, (0, 24, 0))
 w.part('ring', 'body', (0, -5, 0))
 for i in range(8):
     q = math.radians(45 * i)
     w.part(f'piece_{i}', 'ring', (0, 3.9 * math.cos(q), 3.9 * math.sin(q)), (-1.5, -1, -2, 3, 2, 4, stone(hexes('3b3f44 565b60 74797c 94999a b5b9b7'), rough=1)), (-1, 1, -0.5, 2, 1, 1, flat((150, 120, 66))), rot=(math.degrees(q), 0, 0))
-w.part('eye', 'ring', (0, -3.9, 0), (-2, -1.2, -1.5, 4, 2, 3, lit(lambda p: EYES[0] if p.x in (1, 2) and p.y == 1 and p.face == 'top' else EYES[2])))
+def lid(p):
+    """Stone like the rest, with a slit of an eye in the side of it."""
+    if p.face in ('left', 'right') and p.y == 0 and p.x < 2: return EYES[3 - p.x], True
+    return stone(hexes('3b3f44 565b60 74797c 94999a b5b9b7'), rough=1)(p)
+w.part('eye', 'ring', (0, -3.9, 0), (-2, -1.2, -1.5, 4, 2, 3, lid))
 w.move('STAND', 3, [(0, {}), (0.8, {'ring': (14, 0, 0), 'body': (0, 0, 4)}), (1.7, {'ring': (-10, 0, 0), 'body': (0, 0, -4)}), (2.4, {'ring': (6, 0, 0)}), (3, {'ring': (0, 0, 0), 'body': (0, 0, 0)})], loop=True)
 w.move('ROLL', 0.8, [(0.8 * i / 4, {'ring': (90.0 * i, 0, 0)}) for i in range(5)], loop=True)
 lie = lambda y, z, low=1: {'ring': {'r': (0, y, z), 'p': (0, -3.4 * low, 0)}}

@@ -10,7 +10,7 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 
-/** A ring a hand across, with one eye in it. */
+/** A ring a hand across, with an eye on each side of it. */
 public class WheelMiteModel extends EntityModel<LivingEntityRenderState> {
     public WheelMiteModel(ModelPart root) {
         super(root);
