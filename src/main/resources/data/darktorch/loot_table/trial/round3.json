@@ -80,7 +80,7 @@
     },
     {
      "type": "minecraft:item",
-     "name": "darktorch:blind_eye",
+     "name": "darktorch:ring_of_mars",
      "weight": 1,
      "modifier": {
       "type": "darktorch:claim_relic"

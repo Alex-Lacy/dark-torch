@@ -1548,7 +1548,7 @@ write(D / 'loot_table/trial/round2.json', {'type': 'minecraft:chest', 'random_se
 write(D / 'loot_table/trial/round3.json', {'type': 'minecraft:chest', 'random_sequence': NS + 'trial/round3', 'pools': [
     {'rolls': 5, 'entries': [ore(3, 'minecraft:iron_ingot', 4, 10), ore(3, 'minecraft:gold_ingot', 3, 8), ore(2, 'minecraft:diamond', 1, 3), ore(1, 'minecraft:netherite_scrap', 1, 1)]},
     # A lesser relic roll. The second Link of the Golden Chain joins it when that relic is built.
-    {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': NS + r, 'weight': 1, **CLAIM} for r in ('mourners_veil', 'heart_scarab', 'blind_eye', 'empedocles_sandal')]
+    {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': NS + r, 'weight': 1, **CLAIM} for r in ('mourners_veil', 'heart_scarab', 'ring_of_mars', 'empedocles_sandal')]
                             + [{'type': 'minecraft:empty', 'weight': 8}]}]})
 
 extra = Path('tools/abyss_names.json')
