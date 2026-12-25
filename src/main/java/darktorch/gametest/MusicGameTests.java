@@ -219,8 +219,8 @@ final class MusicGameTests {
 
     // ---- Hymns of the Fall ----
 
-    /** Music events with no note yet, and why. Abaddon's music is the surface's, not a floor's: the sound thread is asked. */
-    private static final Set<String> NO_NOTE = Set.of("music.hold", "music.abaddon", "music.boss.abaddon");
+    /** Music events with no note of their own: the silent hold, and Abaddon's fight, which plays music.abaddon's recording. */
+    private static final Set<String> NO_NOTE = Set.of("music.hold", "music.boss.abaddon");
 
     /** Every music event in sounds.json has a note, and every note is a real event. */
     private static void bookHasEveryTrack(GameTestHelper helper) {
