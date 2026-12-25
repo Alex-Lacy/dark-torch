@@ -162,7 +162,7 @@ public class Keeper extends Fight<Keeper.Act> {
 
     private final List<Move> chain = new ArrayList<>(), lies = new ArrayList<>();
     private final Map<UUID, Integer> hits = new HashMap<>(), claps = new HashMap<>(), lanterns = new HashMap<>();
-    private int clock, landed = -100, alight, blocks, walkBlows, shutCd, leftAlone, trueStruck, rehearsed, gates;
+    private int clock, landed = -100, alight, blocks, walkBlows, shutCd, leftAlone, trueStruck, rehearsed, gates = 2;
     private long was;
     private boolean honest;
     private @Nullable UUID ghostStriker, blocker;
