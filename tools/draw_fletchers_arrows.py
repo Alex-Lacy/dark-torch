@@ -1,4 +1,5 @@
-"""Draws the Fletcher's Pattern's three arrows, in the hand and in flight, and the Mile-a-Minute vine. Run from the repository root
+"""Draws the Fletcher's Pattern's three arrows, in the hand and in flight, the Mile-a-Minute vine, and the
+gold leaf that points to the King of the Wood. Run from the repository root
 with Python and Pillow."""
 import json
 from pathlib import Path
@@ -151,12 +152,32 @@ for name, key in (('kudzu', LIVE), ('kudzu_dry', DRY)):
     runner = RUNNER if name == 'kudzu' else [r.replace('q', '.').replace('p', 's') for r in RUNNER]
     grid(runner, key).save(BLOCKS / f'{name}_runner.png')
     sides = ('north', 'south', 'west', 'east')
-    lump = {f: {'uv': [1, 0, 15, 16], 'texture': '#leaves'} for f in sides} | {f: {'uv': [1, 1, 15, 15], 'texture': '#leaves'} for f in ('up', 'down')}
+    lump = {f: {'uv': [0.6, 0, 15.4, 16], 'texture': '#leaves'} for f in sides} | {f: {'uv': [0.6, 0.6, 15.4, 15.4], 'texture': '#leaves'} for f in ('up', 'down')}
     cross = [{'from': [-1.6, 0, 8], 'to': [17.6, 16, 8], 'rotation': {'origin': [8, 8, 8], 'axis': 'y', 'angle': a}, 'shade': False,
               'faces': {f: {'uv': [0, 0, 16, 16], 'texture': '#runner'} for f in ('north', 'south')}} for a in (45, -45)]
     # Leaves that stand off each side, so that its edge is never a straight line.
-    out = [{'from': [0, 0, z], 'to': [16, 16, z], 'faces': {f: {'uv': uv, 'texture': '#runner'} for f, uv in (('north', [16, 0, 0, 16]), ('south', [0, 0, 16, 16]))}} for z in (0.3, 15.7)]
-    out += [{'from': [x, 0, 0], 'to': [x, 16, 16], 'faces': {f: {'uv': uv, 'texture': '#runner'} for f, uv in (('west', [0, 0, 16, 16]), ('east', [16, 0, 0, 16]))}} for x in (0.3, 15.7)]
-    out += [{'from': [0, 15.8, 0], 'to': [16, 15.8, 16], 'faces': {f: {'uv': [0, 0, 16, 16], 'texture': '#runner'} for f in ('up', 'down')}}]
+    out = [{'from': [0, 0, z], 'to': [16, 16, z], 'faces': {f: {'uv': uv, 'texture': '#runner'} for f, uv in (('north', [16, 0, 0, 16]), ('south', [0, 0, 16, 16]))}} for z in (-0.4, 16.4)]
+    out += [{'from': [x, 0, 0], 'to': [x, 16, 16], 'faces': {f: {'uv': uv, 'texture': '#runner'} for f, uv in (('west', [0, 0, 16, 16]), ('east', [16, 0, 0, 16]))}} for x in (-0.4, 16.4)]
+    out += [{'from': [0, 16.4, 0], 'to': [16, 16.4, 16], 'faces': {f: {'uv': [0, 0, 16, 16], 'texture': '#runner'} for f in ('up', 'down')}}]
     (MODELS / f'{name}.json').write_text(json.dumps({'render_type': 'minecraft:cutout', 'textures': {'leaves': f'darktorch:block/relic/{name}', 'runner': f'darktorch:block/relic/{name}_runner', 'particle': f'darktorch:block/relic/{name}'},
-                                                     'elements': [{'from': [1, 0, 1], 'to': [15, 15, 15], 'faces': lump}] + cross + out}, indent=1) + '\n')
+                                                     'elements': [{'from': [0.6, 0, 0.6], 'to': [15.4, 16, 15.4], 'faces': lump}] + cross + out}, indent=1) + '\n')
+
+# ---- The leaf at the edge of the screen: an oak leaf of beaten gold, its tip toward the king ----
+
+grid([
+    '.......oo.......',
+    '......oWyo......',
+    '......oYho......',
+    '.....oWyhao.....',
+    '...ooYYyhhaoo...',
+    '..oWYyyyhhhhao..',
+    '..oyyyyyhhhhao..',
+    '...oohYyhhaoo...',
+    '....oWYyhhao....',
+    '..ooYyYyhhhaoo..',
+    '.oWYyyyyhhhhhao.',
+    '.oyyhyyyhhhhaao.',
+    '..oooahyhaaooo..',
+    '.....ooyhoo.....',
+    '.......yo.......',
+    '......oho.......'], dict(o='4a2f0c', a='8a5c18', h='bd8a2a', y='e6b944', Y='fbe07e', W='fff8cf')).save(ASSETS / 'textures/gui/relic/gold_leaf.png')

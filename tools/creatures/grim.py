@@ -32,8 +32,10 @@ g.part('trunk', 'body', (0, -20, 0),
 # The neck is all mane, and carried low.
 g.part('neck', 'trunk', (0, -2.5, -7.5), (-3, -3.5, -9, 6, 7, 10, coat), (-4.5, -4.6, -4.5, 9, 11, 6, shag), rot=(-6, 0, 0))
 g.part('rope', 'neck', (0, 0, -6), (-3.4, -4, -0.6, 6.8, 8, 1.2, lambda p: twist(p) if p.face not in ('front', 'back') else None), (-0.9, 3.4, -1.1, 1.8, 1.6, 2.2, twist), (-0.6, 4.6, -0.5, 1, 4, 1, fur(ROPE, ragged=1)), rot=(-12, 0, 0))
-g.part('head', 'neck', (0, -1.5, -8), (-3.5, -4, -6, 7, 7, 7.5, smooth), (-2.5, -4.6, -5, 5, 1, 6, coat), (-2, -1, -12.5, 4, 3.4, 7, smooth), (-1.5, -1.6, -13, 3, 2, 1.4, flat((5, 5, 7))), (-2.5, 0.6, -11.6, 1, 3.4, 5, fur(BLACK, base=2.2)), (1.5, 0.6, -11.6, 1, 3.4, 5, fur(BLACK, base=2.2)), rot=(12, 0, 0))
+g.part('head', 'neck', (0, -1.5, -8), (-3.5, -4, -6, 7, 7, 7.5, smooth), (-2.5, -4.6, -5, 5, 1, 6, coat), (-2, -1, -12.5, 4, 3.4, 7, smooth), (-1.5, -1.6, -13, 3, 2, 1.4, flat((34, 35, 40))), (-2.5, 0.6, -11.6, 1, 3.4, 5, fur(BLACK, base=2.2)), (1.5, 0.6, -11.6, 1, 3.4, 5, fur(BLACK, base=2.2)), rot=(12, 0, 0))
 g.paint('head', 0, 'front', 0, 2, ['bb...bb', 'dy...yd', '.dd.dd.'], {'b': BLACK[0], 'y': AMBER[1], 'd': BLACK[0]}, 'y')
+g.paint('head', 3, 'front', 0, 0, ['hhh', 'n.n'], {'h': (52, 54, 60), 'n': (4, 4, 6)})
+g.paint('head', 2, 'front', 0, 0, ['bbbb', 'bmmb', 'mddm'], {'b': BLACK[2], 'm': BLACK[4], 'd': BLACK[1]})
 g.part('jaw', 'head', (0, 2, -4), (-1.5, 0, -7.6, 3, 1.4, 8, fur(BLACK, base=1.6)), (-1, -0.4, -7, 2, 1, 5, flat((74, 34, 40))), (-1.4, -1, -7.4, 0.8, 1.4, 0.8, flat((206, 198, 178))), (0.6, -1, -7.4, 0.8, 1.4, 0.8, flat((206, 198, 178))))
 for q, k in (('left', 1), ('right', -1)):
     # Ears that hang to the jaw, wide at the bottom.
