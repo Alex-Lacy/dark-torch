@@ -110,6 +110,7 @@ public final class NetzachRenderers {
         event.registerEntityRenderer(NetzachMobs.QUEEN.get(), Queen::new);
         event.registerEntityRenderer(NetzachMobs.RISEN.get(), Risen::new);
         event.registerEntityRenderer(NetzachMobs.SLEEPWALKER.get(), Walker::new);
+        event.registerEntityRenderer(NetzachMobs.LITTLE_ARK.get(), ArkLook::new);
         // The Folding Boat: a dark oak chest boat until visuals give it its own longship.
         event.registerEntityRenderer(NetzachMobs.FOLDING_BOAT.get(), c -> new net.minecraft.client.renderer.entity.BoatRenderer(c, net.minecraft.client.model.geom.ModelLayers.DARK_OAK_CHEST_BOAT));
         event.registerEntityRenderer(NetzachMobs.WEB.get(), Web::new);
@@ -850,6 +851,51 @@ public final class NetzachRenderers {
                     out.addVertex(p, state.alongX ? v[0] : 0, v[1], state.alongX ? 0 : v[0]).setColor(232, 238, 226, (int) (a * 255)).setUv(v[2], v[3]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT).setNormal(p, 0, 1, 0);
                 }
             });
+            super.submit(state, pose, collector, camera);
+        }
+    }
+
+    /** The Little Ark, until visuals make it: a hull of dark planks under a straw roof, three blocks each way. */
+    static final class ArkState extends net.minecraft.client.renderer.entity.state.EntityRenderState {
+        final net.minecraft.client.renderer.block.BlockModelRenderState hull = new net.minecraft.client.renderer.block.BlockModelRenderState(), roof = new net.minecraft.client.renderer.block.BlockModelRenderState();
+        float yRot;
+    }
+
+    private static final class ArkLook extends net.minecraft.client.renderer.entity.EntityRenderer<darktorch.relic.LittleArk, ArkState> {
+        private final net.minecraft.client.renderer.block.BlockModelResolver blocks;
+
+        ArkLook(EntityRendererProvider.Context context) {
+            super(context);
+            shadowRadius = 1.4f;
+            blocks = context.getBlockModelResolver();
+        }
+
+        @Override
+        public ArkState createRenderState() {
+            return new ArkState();
+        }
+
+        @Override
+        public void extractRenderState(darktorch.relic.LittleArk e, ArkState state, float partial) {
+            super.extractRenderState(e, state, partial);
+            state.yRot = e.getYRot();
+            blocks.update(state.hull, net.minecraft.world.level.block.Blocks.DARK_OAK_PLANKS.defaultBlockState(), net.minecraft.client.renderer.entity.TntRenderer.BLOCK_DISPLAY_CONTEXT);
+            blocks.update(state.roof, net.minecraft.world.level.block.Blocks.HAY_BLOCK.defaultBlockState(), net.minecraft.client.renderer.entity.TntRenderer.BLOCK_DISPLAY_CONTEXT);
+        }
+
+        @Override
+        public void submit(ArkState state, PoseStack pose, SubmitNodeCollector collector, net.minecraft.client.renderer.state.level.CameraRenderState camera) {
+            pose.pushPose();
+            pose.rotateDegrees(com.mojang.math.Axis.YP, -state.yRot);
+            pose.pushPose();
+            pose.translate(-1.45f, 0, -1.45f);
+            pose.scale(2.9f, 2f, 2.9f);
+            state.hull.submit(pose, collector, state.lightCoords, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, state.outlineColor);
+            pose.popPose();
+            pose.translate(-1.2f, 2f, -1.2f);
+            pose.scale(2.4f, 0.9f, 2.4f);
+            state.roof.submit(pose, collector, state.lightCoords, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, state.outlineColor);
+            pose.popPose();
             super.submit(state, pose, collector, camera);
         }
     }

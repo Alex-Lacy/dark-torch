@@ -64,6 +64,7 @@ final class RelicGameTests {
         add(event, env, "canary_stops_for_a_trap_and_a_shot", RelicGameTests::canary);
         add(event, env, "crown_of_tithes_takes_tribute_and_its_tenth", RelicGameTests::crownOfTithes);
         add(event, env, "divider_makes_two_halves", RelicGameTests::divider);
+        add(event, env, "little_ark_takes_two_of_a_kind_and_packs_up", RelicGameTests::ark);
         add(event, env, "alukah_forms_a_tool_for_a_heart", RelicGameTests::alukah);
         add(event, env, "winged_sandals_step_eight_times", RelicGameTests::sandals);
         add(event, env, "poisoner_turns_healing_to_harm", RelicGameTests::poisoner);
@@ -440,6 +441,35 @@ final class RelicGameTests {
         var e = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(on, new net.neoforged.neoforge.common.damagesource.DamageContainer(source, amount));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);
         return e.isCanceled() ? 0 : e.getAmount();
+    }
+
+    static void ark(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        ItemStack folded = new ItemStack(Relics.LITTLE_ARK.get());
+        p.setPos(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 5, 1.5)));
+        var ark = darktorch.relic.LittleArk.setDown(level, p, helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 1, 1.5)), folded, false);
+        check(helper, ark != null && folded.isEmpty(), "it is set down");
+        try {
+            for (int i = 0; i < 3; i++) {
+                var cow = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.COW, new BlockPos(1, 2, 1));
+                if (ark.takes(cow)) ark.board(level, cow);
+                else cow.discard();
+            }
+            check(helper, ark.count() == 2, "two of a kind, no more: " + ark.count());
+            var villager = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.VILLAGER, new BlockPos(1, 2, 1));
+            check(helper, !darktorch.relic.LittleArk.mayCapture(villager, p), "no villagers");
+            villager.discard();
+            var out = ark.release(level, 0);
+            check(helper, out != null && out.getType() == net.minecraft.world.entity.EntityTypes.COW && ark.count() == 1, "one comes out");
+            out.discard();
+            ItemStack packed = ark.pack(level);
+            check(helper, ark.isRemoved() && darktorch.relic.LittleArk.aboard(packed) == 1, "packed up with the other aboard");
+            var again = darktorch.relic.LittleArk.setDown(level, p, helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 1, 1.5)), packed, false);
+            check(helper, again != null && again.count() == 1, "set down again, the cow is still aboard");
+            again.discard();
+        } finally {
+            if (ark != null) ark.discard();
+        }
     }
 
     static void divider(GameTestHelper helper, ServerPlayer p) {

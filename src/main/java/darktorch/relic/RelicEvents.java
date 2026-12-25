@@ -213,6 +213,7 @@ final class RelicEvents {
         MalkuthRelics.rivers(p);
         GevurahRelics.alukah(p);
         CrownOfTithes.owed(p);
+        LittleArk.heavy(p);
         if (p.tickCount % 20 != 0) return;
         carried(p);
         PilgrimsBadge.tick(p);
