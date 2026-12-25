@@ -66,6 +66,8 @@ public final class FightRenderers {
         PROPS.put(FightMobs.VINTNER.get(), VintnerBody::prop);
         event.registerEntityRenderer(FightMobs.ZIZ.get(), c -> new Boss<>(c, 30, ZizBody::read, ZizBody::draw));
         PROPS.put(FightMobs.ZIZ.get(), ZizBody::prop);
+        event.registerEntityRenderer(FightMobs.SWALLOWER.get(), c -> new Boss<>(c, 30, SwallowerBody::read, SwallowerBody::draw));
+        PROPS.put(FightMobs.SWALLOWER.get(), SwallowerBody::prop);
         event.registerEntityRenderer(FightMobs.SEAT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(FightMobs.LEAN_KINE.get(), c -> new Boss<>(c, 10, (e, s) -> {}, (r, s) -> {}));
         event.registerEntityRenderer(FightMobs.KINE.get(), c -> new Boss<>(c, 50, KineBody::read, KineBody::draw));

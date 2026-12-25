@@ -33,6 +33,7 @@ public final class Fights {
         Seat.register(gameBus);
         Vintner.register(gameBus);
         Ziz.register(gameBus);
+        Swallower.register(gameBus);
         lairs();
     }
 
@@ -49,6 +50,8 @@ public final class Fights {
         // On a hill of its own, away from the mills that are only mills.
         Lairs.add("mill_giant", FightMobs.MILL_GIANT, AbyssMap.YESOD, Kind.MOONROCK, 0, 0.03, 20, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1 + MillGiant.MOUND, Math.floor(i.z()) + 0.5));
         Lairs.building("lord_of_the_vintage", FightMobs.VINTNER, AbyssMap.NETZACH, "netzach_great_press", 1);
+        // A tower by itself on dry ground, never one that stands in the sea.
+        Lairs.add("swallower", FightMobs.SWALLOWER, AbyssMap.BINAH, Kind.NIGHT, 0.3, 0.12, 17, (level, i) -> i.y() == AbyssMap.SEA_Y + 3 ? null : new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
         // Its spire stands on ground the storms have been over already.
         Lairs.add("ziz", FightMobs.ZIZ, AbyssMap.CHESED, Kind.SCAR, 0, 0.12, 14, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1 + Ziz.HIGH, Math.floor(i.z()) + 0.5));
         // The floor of his forge is a block above the lava he stands in the middle of.

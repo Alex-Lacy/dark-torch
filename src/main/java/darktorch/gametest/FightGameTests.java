@@ -97,6 +97,12 @@ final class FightGameTests {
         add(event, "ziz_burns_a_feather_a_rod", ZizTests::rods);
         add(event, "ziz_settles_and_leaves_two_hearts", ZizTests::settles);
         add(event, "ziz_lets_go_for_a_hurt_foot", ZizTests::foot);
+        add(event, "swallower_keeps_one_mark_for_one_place", SwallowerTests::marks);
+        add(event, "swallower_heave_finds_whoever_stayed", SwallowerTests::heaves);
+        add(event, "swallower_stone_saves_what_came_before", SwallowerTests::stone);
+        add(event, "swallower_costs_no_more_than_seven_hearts", SwallowerTests::inside);
+        add(event, "swallower_back_takes_blows_at_once", SwallowerTests::back);
+        add(event, "swallower_gives_back_six_bells", SwallowerTests::draught);
         add(event, "smith_blade_takes_three_cracks_well_apart", SmithTests::cracks);
         add(event, "smith_bar_can_be_spoiled_once", SmithTests::spoils);
         add(event, "smith_loses_no_more_than_his_share", SmithTests::share);

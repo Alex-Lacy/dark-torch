@@ -1,0 +1,21 @@
+{
+  "health": 3000,
+  "health_each": 0.5,
+  "rest": 26,
+  "heave_every": 400,
+  "heave_most": 0.1,
+  "heave_harm": 8,
+  "again": 60,
+  "gagging": 1.5,
+  "hand": 3,
+  "hand_stays": 100,
+  "spat": 3,
+  "sits_at": 0.05,
+  "sat_on": 5,
+  "sat": 120,
+  "masonry": 7,
+  "bell_rest": 160,
+  "leash": 40,
+  "forgets": 200,
+  "experience": 1100
+}
