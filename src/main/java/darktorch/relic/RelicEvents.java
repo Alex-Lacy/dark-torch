@@ -47,6 +47,13 @@ final class RelicEvents {
         bus.addListener(CrownOfTheWood::hurt);
         bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, CrownOfTheWood::dies);
         bus.addListener(CrownOfTheWood::joins);
+        bus.addListener(ClearMarble::broke);
+        bus.addListener(BeltOfTruth::enchantments);
+        bus.addListener(BeltOfTruth::halves);
+        bus.addListener(BeltOfTruth::digs);
+        bus.addListener(Devourer::leaves);
+        bus.addListener(net.neoforged.bus.api.EventPriority.LOW, Grim::drops);
+        bus.addListener(Grim::joins);
         bus.addListener(GevurahRelics::blast);
         bus.addListener(CrownOfTithes::noticed);
         bus.addListener(Wings::tick);
@@ -105,6 +112,7 @@ final class RelicEvents {
         bus.addListener(Wedjat::drops);
         bus.addListener(TiferetRelics::disputersDrop);
         bus.addListener(TiferetRelics::holes);
+        bus.addListener(MileAMinute::tick);
         bus.addListener(DropOfGall::incoming);
         bus.addListener(YesodRelics::coat);
         bus.addListener(YesodNight::maskBlows);
@@ -224,6 +232,7 @@ final class RelicEvents {
         CrownOfTithes.owed(p);
         LittleArk.heavy(p);
         CrownOfTheWood.tick(p);
+        Devourer.tick(p);
         if (p.tickCount % 20 != 0) return;
         carried(p);
         PilgrimsBadge.tick(p);

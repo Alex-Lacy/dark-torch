@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "dry=false": {
+   "model": "darktorch:block/relic/kudzu"
+  },
+  "dry=true": {
+   "model": "darktorch:block/relic/kudzu_dry"
+  }
+ }
+}

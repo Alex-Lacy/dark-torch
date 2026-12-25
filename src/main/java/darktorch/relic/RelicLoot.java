@@ -83,9 +83,11 @@ public final class RelicLoot {
             new Relic(Relics.MOTHERS_TEAR, Grade.YETZIRAH, Floor.BINAH, true),
             new Relic(Relics.THE_LOT, Grade.ASSIAH, Floor.DAAT, false),
             new Relic(Relics.OUROBOROS, Grade.BRIAH, Floor.DAAT, true),
+            new Relic(Relics.BELT_OF_TRUTH, Grade.YETZIRAH, Floor.DAAT, true),
             new Relic(Relics.RING_OF_JUPITER, Grade.ASSIAH, Floor.CHESED, false),
             new Relic(Relics.LITTLE_ARK, Grade.YETZIRAH, Floor.CHESED, true),
             new Relic(Relics.CARPS_TAIL, Grade.YETZIRAH, Floor.CHESED, true),
+            new Relic(Relics.DEVOURER, Grade.BRIAH, Floor.CHESED, true),
             new Relic(Relics.WIDOWS_CRUSE, Grade.ASSIAH, Floor.CHESED, false),
             new Relic(Relics.SHOES_OF_PEACE, Grade.YETZIRAH, Floor.CHESED, true),
             new Relic(Relics.OMER, Grade.ASSIAH, Floor.CHESED, false),
@@ -138,6 +140,7 @@ public final class RelicLoot {
             // The lower floors' rings, on their own floors now those are built (section 28).
             new Relic(Relics.RING_OF_THE_SUN, Grade.ASSIAH, Floor.TIFERET, false),
             new Relic(Relics.RING_OF_VENUS, Grade.ASSIAH, Floor.NETZACH, false),
+            new Relic(Relics.MILE_A_MINUTE_SEED, Grade.YETZIRAH, Floor.NETZACH, true),
             new Relic(Relics.RING_OF_MERCURY, Grade.ASSIAH, Floor.HOD, false),
             new Relic(Relics.RING_OF_THE_MOON, Grade.ASSIAH, Floor.YESOD, false));
 
