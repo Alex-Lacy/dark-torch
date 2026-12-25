@@ -6,6 +6,7 @@ import darktorch.fight.Fight;
 import darktorch.fight.FightMobs;
 import darktorch.fight.Fights;
 import darktorch.fight.GreatBoar;
+import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -265,6 +266,7 @@ final class FightGameTests {
             if (since[0] == 0) p.snapTo(stands.x, stands.y, stands.z);
             if (boss[0] == null) {
                 if (level.isPositionEntityTicking(o) && helper.getTick() > 3) {
+                    alone(level, p);
                     T b = Fights.place(level, type, middle, 0);
                     if (b.arena() != null) b.arena().now(level, o);
                     b.join(p);
@@ -278,6 +280,12 @@ final class FightGameTests {
             ticked[0] = b.tickCount;
             each.tick(b, p, since[0]++);
         });
+    }
+
+    /** Clears away whoever and whatever the tests before this one left standing about. Every fight test is a batch of its own, so nothing here is still in use. */
+    static void alone(ServerLevel level, ServerPlayer p) {
+        for (ServerPlayer o : List.copyOf(level.players())) if (o != p) o.discard();
+        for (var e : level.getEntities(p, p.getBoundingBox().inflate(90), e -> !(e instanceof ServerPlayer))) e.discard();
     }
 
     static void done(GameTestHelper helper, Fight<?> boss, ServerPlayer p) {
