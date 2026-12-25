@@ -184,5 +184,5 @@ t.move('LAND', 0.5, [(0, {**flap(52)}), (0.12, flap(-30)), (0.24, flap(44)), (0.
 t.move('CLING', 2.4, [(0, drape), (0.5, {'wing_left': (0, -34, 14), 'wing_right': (0, 34, -14), 'feeler_left': (20, 0, 0)}), (0.7, drape), (1.5, {'feeler_right': (20, 0, 0), 'trunk': (0, 10, 0)}), (2.0, {'trunk': (0, -8, 0)}), (2.4, {**drape, 'trunk': (0, 0, 0), 'feeler_left': (0, 0, 0), 'feeler_right': (0, 0, 0)})], loop=True)
 t.move('DEATH', 0.8, [(0, flap(40)), (0.2, {'wing_left': (0, 0, 60), 'wing_right': (0, 0, 10), 'trunk': (0, 40, 60)}), (0.5, {'trunk': {'r': (0, 60, 176), 'p': (0, -2, 0)}, **flap(10)}), (0.8, {'trunk': {'r': (0, 60, 180), 'p': (0, -2.6, 0)}, **flap(-8)})], ends=True)
 
-s.settle(); m.settle(but=(), stick=('DEATH',)); d.settle(stick=('SIT', 'DEATH', 'COWER')); e.settle(stick=('DEATH',))
+s.settle(); m.settle(leave=('basin', 'spear', 'spear_b', 'lath', 'sail'), stick=('DEATH',)); d.settle(stick=('SIT', 'DEATH', 'COWER')); e.settle(stick=('DEATH',))
 MADE = [s, m, d, e, t]
