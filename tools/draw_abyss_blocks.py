@@ -1192,6 +1192,11 @@ def tiferet():
         for x in range(S):
             over = (x // 2 + y // 2) % 2
             put(weave, x, y, LINEN[(3 if y % 2 == 0 else 2) if over else (2 if x % 2 == 0 else 1)])
+    # Seen from above, where it is a floor to the horizon, there's only the linen, with a slub in it here and there.
+    plain = weave.copy()
+    for x, y in scatter(655, 9, 4): put(plain, x, y, LINEN[4]); put(plain, (x + 1) % S, y, LINEN[3])
+    for x, y in scatter(656, 5, 5): put(plain, x, y, LINEN[0])
+    save('temple_veil_flat', plain)
     for y, dyed in ((2, ('5f6ea6', '7f8dbf')), (7, ('7d5a92', '9b79ae')), (12, ('a04a4c', 'bf6c68'))):
         lit = ramp(*dyed)
         for x in range(S):

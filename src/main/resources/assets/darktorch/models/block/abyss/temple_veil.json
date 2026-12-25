@@ -1,6 +1,7 @@
 {
- "parent": "minecraft:block/cube_all",
+ "parent": "minecraft:block/cube_column",
  "textures": {
-  "all": "darktorch:block/abyss/temple_veil"
+  "side": "darktorch:block/abyss/temple_veil",
+  "end": "darktorch:block/abyss/temple_veil_flat"
  }
 }

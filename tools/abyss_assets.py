@@ -925,6 +925,8 @@ def unmade(b):
 column('sealed_heartwood', 'heartwood_log', 'heartwood_log_top', glow='heartwood_log_glow', drop=False)
 column('sealed_dead_heartwood', 'dead_heartwood_log', 'dead_heartwood_log_top', drop=False)
 cube('temple_veil', drop=False)
+veil = model('temple_veil', {'parent': MC + 'cube_column', 'textures': {'side': TEX + 'temple_veil', 'end': TEX + 'temple_veil_flat'}})
+state('temple_veil', {'variants': {'': [{'model': veil, 'y': y} if y else {'model': veil} for y in (0, 90, 180, 270)]}})
 cube('crypt_door', drop=False)
 m = model('wrestling_light', {'parent': MC + 'cube_all', 'render_type': 'minecraft:translucent', 'textures': {'all': TEX + 'wrestling_light'}})
 state('wrestling_light', {'variants': {'': {'model': m}}})

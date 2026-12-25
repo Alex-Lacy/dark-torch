@@ -1,7 +1,21 @@
 {
  "variants": {
-  "": {
-   "model": "darktorch:block/abyss/temple_veil"
-  }
+  "": [
+   {
+    "model": "darktorch:block/abyss/temple_veil"
+   },
+   {
+    "model": "darktorch:block/abyss/temple_veil",
+    "y": 90
+   },
+   {
+    "model": "darktorch:block/abyss/temple_veil",
+    "y": 180
+   },
+   {
+    "model": "darktorch:block/abyss/temple_veil",
+    "y": 270
+   }
+  ]
  }
 }
