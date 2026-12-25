@@ -69,6 +69,8 @@ public final class Netzach {
     /** Spat on by the Hydra. A fire won't take from their hands. */
     public static final DeferredHolder<MobEffect, MobEffect> SAPPED = EFFECTS.register("sapped", () -> new Plain(MobEffectCategory.HARMFUL, 0xA8B878));
     /** The King's spear has been through their wings. */
+    /** Drunk. It's only how things look: see the client's Drunk. */
+    public static final DeferredHolder<MobEffect, MobEffect> DRUNK = EFFECTS.register("drunk", () -> new Plain(MobEffectCategory.NEUTRAL, 0x6E2347));
     static final DeferredHolder<MobEffect, MobEffect> WINDED = EFFECTS.register("winded", () -> new Plain(MobEffectCategory.HARMFUL, 0xD9B45A));
     static final DeferredHolder<MobEffect, MobEffect> LIT = EFFECTS.register("lit", () -> new Plain(MobEffectCategory.HARMFUL, 0xFFCF6A));
     /** A fiery serpent's bite. */

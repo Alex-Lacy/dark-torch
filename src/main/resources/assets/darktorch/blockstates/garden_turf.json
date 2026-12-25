@@ -1,0 +1,21 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "darktorch:block/abyss/garden_turf"
+   },
+   {
+    "model": "darktorch:block/abyss/garden_turf",
+    "y": 90
+   },
+   {
+    "model": "darktorch:block/abyss/garden_turf",
+    "y": 180
+   },
+   {
+    "model": "darktorch:block/abyss/garden_turf",
+    "y": 270
+   }
+  ]
+ }
+}

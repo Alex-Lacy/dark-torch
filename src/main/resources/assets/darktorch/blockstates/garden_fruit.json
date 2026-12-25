@@ -1,0 +1,13 @@
+{
+ "variants": {
+  "sort=0": {
+   "model": "darktorch:block/abyss/garden_fruit_red"
+  },
+  "sort=1": {
+   "model": "darktorch:block/abyss/garden_fruit_yellow"
+  },
+  "sort=2": {
+   "model": "darktorch:block/abyss/garden_fruit_fig"
+  }
+ }
+}

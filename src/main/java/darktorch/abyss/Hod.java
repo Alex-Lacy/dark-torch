@@ -11,12 +11,31 @@ final class Hod {
     private Hod() {}
 
     private static final int LASTS = 30, EVERY = 5;
-    /** It lets go this far down, so that a great hall is still a drop. */
+    /** It lets go this far down, or at the first landing. */
     private static final int ENDS = HodMap.TOP - HodMap.BAND * HodMap.STOREY;
+
+    /** Those who have come in through the cloud and not yet had anything under their feet. */
+    private static final java.util.Set<java.util.UUID> FALLING = new java.util.HashSet<>();
+
+    /** Where somebody going down into Hod comes out, in the coordinates all floors share: over a great hall, while the cloud hides that they've been moved. Null if they aren't, or shouldn't be. */
+    static double @org.jspecify.annotations.Nullable [] landing(ServerLevel level, net.minecraft.world.entity.Entity e, int to) {
+        AbyssMap map = AbyssLight.map(level);
+        int from = Slabs.slabAt((long) Math.floor(e.getX()), (long) Math.floor(e.getZ()));
+        if (to != AbyssMap.HOD || from >= to || map == null || e instanceof net.minecraft.world.entity.LivingEntity l && l.onClimbable()) return null;
+        var v = Slabs.virtual(e.position());
+        return map.hod.landing(v.x, v.z);
+    }
+
+    static void falling(net.minecraft.world.entity.Entity e) {
+        if (e instanceof ServerPlayer) FALLING.add(e.getUUID());
+        e.getIndirectPassengers().forEach(Hod::falling);
+    }
 
     static void tick(LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel level) || level.dimension() != Abyss.LEVEL || level.getGameTime() % EVERY != 0) return;
+        if (FALLING.isEmpty()) return;
+        FALLING.removeIf(id -> !(level.getPlayerByUUID(id) instanceof ServerPlayer p) || p.onGround() || AbyssRules.slab(p) != AbyssMap.HOD || p.getY() <= ENDS);
         for (ServerPlayer p : level.players())
-            if (AbyssRules.slab(p) == AbyssMap.HOD && p.getY() > ENDS && !p.onGround() && !p.getAbilities().flying && !p.isSpectator()) p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, LASTS, 0, true, false));
+            if (FALLING.contains(p.getUUID()) && !p.getAbilities().flying && !p.isSpectator()) p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, LASTS, 0, true, false));
     }
 }

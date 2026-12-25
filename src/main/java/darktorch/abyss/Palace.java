@@ -42,14 +42,16 @@ final class Palace {
     private static final int[] ROOM_WALLS = {-35, -12, 12, 35};
 
     /** A round tower: where, how wide, how high its roof is, what it stands on, which way its door is, and whether the top has come down. */
-    private record Tower(int x, int z, int r, int top, int foot, int doorX, int doorZ, boolean fallen) {}
+    record Tower(int x, int z, int r, int top, int foot, int doorX, int doorZ, boolean fallen) {}
 
     private final AbyssMap.Island i;
-    private final long h;
+    final long h;
     private final Rotation turn;
     private final Tower[] towers;
     private final boolean leftRuns;
-    private final BlockState air = Blocks.AIR.defaultBlockState(), marble = block("palace_marble"), polished = block("polished_palace_marble"), carved = block("chiseled_palace_marble"), lamp = block("palace_lamp"), pillar = block("palace_marble_pillar"),
+    /** What stands round the hall instead, or null for the walls and towers here. */
+    private final PalaceGrounds other;
+    final BlockState air = Blocks.AIR.defaultBlockState(), marble = block("palace_marble"), polished = block("polished_palace_marble"), carved = block("chiseled_palace_marble"), lamp = block("palace_lamp"), pillar = block("palace_marble_pillar"),
             drop = block("raindrop_lamp"), slab = block("palace_marble_slab"), base = block("polished_mercystone"), brick = block("mercystone_bricks"), mossy = block("mossy_mercystone_bricks"), moss = block("dew_moss"), log = block("mercywood_log"), plank = block("mercywood_planks"),
             blue = Blocks.WOOL.blue().defaultBlockState(), pale = Blocks.WOOL.lightBlue().defaultBlockState(), white = Blocks.WOOL.white().defaultBlockState(), gold = Blocks.WOOL.yellow().defaultBlockState();
 
@@ -65,6 +67,8 @@ final class Palace {
                 new Tower(-11, -END, 6, 31, 0, 0, 1, false), new Tower(11, -END, 6, 31, 0, 0, 1, false),
                 new Tower(-17, -8, 5, 41, 4, -1, 0, false), new Tower(17, -8, 5, 41, 4, 1, 0, false), new Tower(-17, HALL_BACK, 5, 48, 4, -1, 0, false), new Tower(17, HALL_BACK, 5, 48, 4, 1, 0, false)};
         leftRuns = unit(h, 301) < 0.5;
+        int plan = AbyssMap.palacePlan(i);
+        other = plan == PalaceGrounds.WALLED ? null : new PalaceGrounds(this, plan);
     }
 
     static void build(AbyssSites.Site s) {
@@ -75,7 +79,7 @@ final class Palace {
             for (long wz = b.vz; wz < b.vz + 16; wz++) {
                 long ox = wx - s.x, oz = wz - s.z;
                 int x = (int) switch (s.turn) { case 0 -> ox; case 1 -> oz; case 2 -> -ox; default -> -oz; }, z = (int) switch (s.turn) { case 0 -> oz; case 1 -> -ox; case 2 -> -oz; default -> ox; };
-                if (Math.abs(x) > SIDE + 9 || z > END + 9) continue;
+                if (Math.abs(x) > (p.other == null ? SIDE + 9 : p.other.wide()) || z > (p.other == null ? END + 9 : p.other.back())) continue;
                 if (z < -END - 9) {
                     p.road(b, wx, wz, x, z);
                     continue;
@@ -94,8 +98,9 @@ final class Palace {
                     b.put(wx, s.y + y, wz, t);
                 }
             }
+        if (p.other != null) p.other.furnish(s);
         // Three chests for certain, and up to three more, each in a room of its own.
-        for (int k = 0; k < 6; k++) {
+        else for (int k = 0; k < 6; k++) {
             int room = (k + (int) (unit(p.h, 302) * 6)) % 6, side = room < 3 ? -1 : 1, z = p.middle(room % 3);
             if (k < 3 || unit(p.h, 303 + k) < 0.5) s.chest(side * (ROOM_OUT - 1), 1, z + 8, side < 0 ? Direction.EAST : Direction.WEST, "chesed_palace");
         }
@@ -103,7 +108,7 @@ final class Palace {
         b.mob(s.wx(21, -30), s.y + 1, s.wz(21, -30), "darktorch:sister_of_mercy");
     }
 
-    private double roll(int x, int y, int z, int n) {
+    double roll(int x, int y, int z, int n) {
         return unit(mix(h, x, y * 31L + n, z), 0);
     }
 
@@ -133,7 +138,14 @@ final class Palace {
         if (hx >= 0 && hx < ThroneHall.WIDE && hy >= 0 && hy < ThroneHall.HIGH && hz >= 0 && hz < ThroneHall.LONG) return ThroneHall.template(hx, hy, hz);
         BlockState s = crown(x, y, z);
         if (s != null || (s = front(x, y, z)) != null || (s = flank(x, y, z)) != null) return s;
-        for (Tower t : towers) if ((s = tower(t, x, y, z)) != null) return s;
+        // The last four are the hall's own.
+        for (int k = other == null ? 0 : towers.length - 4; k < towers.length; k++) if ((s = tower(towers[k], x, y, z)) != null) return s;
+        if (other != null) {
+            if (z == HALL.getZ() - 6 && (s = banner(x, y, z)) != null) return s;
+            boolean near = Math.abs(x) <= 22 && z >= -18 && z <= HALL_BACK + 6;
+            if (near && y > 0 && (s = terrace(x, y, z)) != null) return s;
+            return near ? y == 0 ? paving(x, z) : y < 12 ? air : null : other.at(x, y, z);
+        }
         if ((s = banner(x, y, z)) != null) return s;
         if ((s = curtain(x, y, z)) != null) return s;
         if (Math.abs(x) >= SIDE || Math.abs(z) >= END) return y > 0 && y < 12 && Math.abs(x) < SIDE + 3 && Math.abs(z) < END + 3 ? air : null;
@@ -146,13 +158,13 @@ final class Palace {
     }
 
     /** White above, blue-grey at the foot, with moss where the rain gets at it. */
-    private BlockState wall(int x, int y, int z, int foot) {
+    BlockState wall(int x, int y, int z, int foot) {
         int up = y - foot;
         if (up <= 3) return up == 3 ? base : noise(h + 11, (x + z) / 5.0, y / 3.0) > 0.62 ? mossy : brick;
         return roll(x, y, z, 3) < 0.12 ? polished : marble;
     }
 
-    private BlockState paving(int x, int z) {
+    BlockState paving(int x, int z) {
         int a = Math.abs(x);
         // At the foot of the stair, a round of dark stone with a star of eight points in it.
         double d = AbyssMap.hypot(x, z + 24);
@@ -165,7 +177,7 @@ final class Palace {
 
     // ---- Towers ----
 
-    private BlockState tower(Tower t, int x, int y, int z) {
+    BlockState tower(Tower t, int x, int y, int z) {
         int dx = x - t.x, dz = z - t.z;
         double d = AbyssMap.hypot(dx, dz);
         if (d > t.r + 1.5 || y < t.foot) return null;
@@ -240,7 +252,7 @@ final class Palace {
     }
 
     /** A crown in white stone on dark. */
-    private BlockState emblem(int a, int up) {
+    BlockState emblem(int a, int up) {
         if (a > 3 || up < 0) return base;
         boolean crown = up <= 1 || up == 2 && a != 2 || (up == 3) && (a == 0 || a == 3) || up == 4 && a == 0;
         return !crown ? base : polished;
@@ -277,12 +289,17 @@ final class Palace {
         } else return null;
         int down = top - y;
         if (down < 0 || y < low + (int) (roll(x, 1, z, 7) * 4)) return null;
+        return cloth(down, k, top - low);
+    }
+
+    /** One block of a cloth: how far down it, which third across, and how long it is. */
+    BlockState cloth(int down, int k, int length) {
         if (down == 0) return log.setValue(RotatedPillarBlock.AXIS, Direction.Axis.X);
         if (down == 2) return k == 0 ? gold : blue;
         if (down == 3) return gold;
-// One stroke of lightning, bent twice.
+        // One stroke of lightning, bent twice.
         String bolt = "001011010110100111001011010110100";
-        if (down >= 6 && down < 17 && (top - low > 16 || down < 9 && top - low > 6)) return bolt.charAt((down - 6) * 3 + k + 1) == '1' ? white : blue;
+        if (down >= 6 && down < 17 && (length > 16 || down < 9 && length > 6)) return bolt.charAt((down - 6) * 3 + k + 1) == '1' ? white : blue;
         return down % 6 == 5 ? pale : blue;
     }
 
@@ -396,7 +413,7 @@ final class Palace {
     }
 
     /** A few candles together, now and then burnt out. */
-    private BlockState candles(int x, int z) {
+    BlockState candles(int x, int z) {
         return Blocks.CANDLE.defaultBlockState().setValue(CandleBlock.CANDLES, 2 + (int) (roll(x, 0, z, 22) * 3)).setValue(CandleBlock.LIT, roll(x, 0, z, 23) < 0.8);
     }
 
@@ -471,7 +488,7 @@ final class Palace {
     }
 
     /** A small clipped tree in the middle of a bed, or its stump, and moss round it. */
-    private BlockState growing(int dx, int up, int dz, int which) {
+    BlockState growing(int dx, int up, int dz, int which) {
         boolean lives = roll(which, 0, 0, 18) < 0.7;
         if (dx == 0 && dz == 0 && up <= 1) return log;
         if (lives && up >= 2 && up <= 6 && AbyssMap.hypot(dx, dz) < new double[] {2.3, 1.9, 1.5, 1.1, 0.5}[up - 2]) return moss;

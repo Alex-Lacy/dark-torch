@@ -60,6 +60,12 @@ public final class ModConfigs {
             .comment("The King of the Wood's duel has its own music. His spec leans toward a silent duel; this is AL's open question.")
             .define("woodKingMusic", true);
 
+    public static final ModConfigSpec.BooleanValue YESOD_LOOP_PRICE = BUILDER
+            .comment("Falling out of the bottom of Yesod brings you round to its top again. With this on, each time costs what climbing a floor does (a heart and the curse), and gives four seconds of slow falling.")
+            .define("yesodLoopPrice", false);
+    public static final ModConfigSpec.DoubleValue HOD_SWING_ECHO = BUILDER
+            .comment("In Hod every blow lands twice. This is how hard a full swing that hit nothing comes back, as a share of what it would have done. At 0 it's only seen and heard. The panel's pick is to raise it to 0.25 once it has been played.")
+            .defineInRange("hodSwingEcho", 0.0, 0.0, 1.0);
     public static final ModConfigSpec.BooleanValue FLOOR_DAMAGE_PASS = BUILDER
             .comment("Balance's damage pass of 25 December (balance/floor-changes.md, Part B): Abyss mobs, the Grave Warden and the Greater Ophan hit harder,",
                     "and the Warden has 600 health. Not yet seen by AL. Off puts back the numbers from before.")

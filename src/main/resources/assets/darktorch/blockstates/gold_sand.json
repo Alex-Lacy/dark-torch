@@ -1,0 +1,36 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "darktorch:block/abyss/gold_sand"
+   },
+   {
+    "model": "darktorch:block/abyss/gold_sand",
+    "y": 90
+   },
+   {
+    "model": "darktorch:block/abyss/gold_sand",
+    "y": 180
+   },
+   {
+    "model": "darktorch:block/abyss/gold_sand",
+    "y": 270
+   },
+   {
+    "model": "darktorch:block/abyss/gold_sand_mirrored"
+   },
+   {
+    "model": "darktorch:block/abyss/gold_sand_mirrored",
+    "y": 90
+   },
+   {
+    "model": "darktorch:block/abyss/gold_sand_mirrored",
+    "y": 180
+   },
+   {
+    "model": "darktorch:block/abyss/gold_sand_mirrored",
+    "y": 270
+   }
+  ]
+ }
+}
