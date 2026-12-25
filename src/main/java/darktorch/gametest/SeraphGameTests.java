@@ -74,6 +74,9 @@ final class SeraphGameTests {
 
     private static final int HALF = 16;
 
+    /** Where the test's players look, when a test says. */
+    private static final Vec3[] looks = new Vec3[1];
+
     private record Floor(GameTestHelper helper, ServerLevel level, BlockPos middle, List<ServerPlayer> players) {
         static void at(GameTestHelper helper, int storey, Consumer<Floor> test) {
             BlockPos m = helper.absolutePos(new BlockPos(1, 110 + storey * 8, 1));
@@ -105,6 +108,8 @@ final class SeraphGameTests {
             ServerPlayer p = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation()) {
                 @Override public GameType gameMode() { return GameType.SURVIVAL; }
                 @Override public boolean isInvulnerableTo(ServerLevel l, DamageSource s) { return false; }
+                // The test server turns a player without a client back to face ahead, so a test says where it looks.
+                @Override public Vec3 getViewVector(float partial) { return looks[0] != null ? looks[0] : super.getViewVector(partial); }
             };
             Connection connection = new Connection(PacketFlow.SERVERBOUND);
             new EmbeddedChannel(connection);
@@ -264,12 +269,7 @@ final class SeraphGameTests {
             p.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.CARVED_PUMPKIN));
             Seraph s = f.seraph(0, 6, 6);
             s.unveilNow();
-            Runnable look = () -> {
-                Vec3 d = s.position().add(0, 1.3, 0).subtract(p.getEyePosition());
-                p.setYRot((float) (Math.atan2(d.z, d.x) * 180 / Math.PI) - 90);
-                p.setXRot((float) (-Math.atan2(d.y, Math.hypot(d.x, d.z)) * 180 / Math.PI));
-                p.setYHeadRot(p.getYRot());
-            };
+            Runnable look = () -> looks[0] = s.position().add(0, 1.3, 0).subtract(p.getEyePosition()).normalize();
             for (int t = 0; t < 14; t++) helper.runAfterDelay(t, look);
             f.after(8, false, () -> check(helper, !p.isOnFire(), "0.4 s of looking should do nothing"));
             f.after(13, false, () -> {
@@ -280,7 +280,10 @@ final class SeraphGameTests {
                 s.lineUp();
             });
             for (int t = 14; t < 14 + Seraph.DIVE_AT - 2; t++) helper.runAfterDelay(t, look);
-            f.after(14 + Seraph.DIVE_AT - 3, true, () -> check(helper, !p.isOnFire() && p.getHealth() == 500, "looking at it as it lines up a dive should be safe"));
+            f.after(14 + Seraph.DIVE_AT - 3, true, () -> {
+                looks[0] = null;
+                check(helper, !p.isOnFire() && p.getHealth() == 500, "looking at it as it lines up a dive should be safe");
+            });
         });
     }
 }

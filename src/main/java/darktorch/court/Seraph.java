@@ -422,7 +422,7 @@ public class Seraph extends Monster {
 
     /** The crosshair on any part of it, wings and all. A pumpkin, a spyglass or glass between make no difference. */
     public boolean looking(ServerLevel level, Player p) {
-        Vec3 eye = p.getEyePosition(), view = Vec3.directionFromRotation(p.getXRot(), p.getYRot());
+        Vec3 eye = p.getEyePosition(), view = p.getViewVector(1);
         AABB body = getBoundingBox().inflate(1.2, 0.4, 1.2);
         var hit = body.clip(eye, eye.add(view.scale(64)));
         if (hit.isEmpty() && !body.contains(eye)) return false;
