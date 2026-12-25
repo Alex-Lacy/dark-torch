@@ -122,7 +122,7 @@ final class SeraphGameTests {
         void done() {
             for (ServerPlayer p : players) level.getServer().getPlayerList().remove(p);
             // Only what this test made: the floors of other tests are near, above and below.
-            level.getEntities((Entity) null, new AABB(middle).inflate(HALF + 8, 30, HALF + 8), e -> e.getTags().contains(tag())).forEach(Entity::discard);
+            level.getEntities((Entity) null, new AABB(middle).inflate(HALF + 8, 30, HALF + 8), e -> e.entityTags().contains(tag())).forEach(Entity::discard);
             level.getEntities((Entity) null, new AABB(middle).inflate(HALF, 3, HALF), e -> e instanceof net.minecraft.world.entity.item.ItemEntity || e instanceof SeraphCoal).forEach(Entity::discard);
             for (BlockPos p : BlockPos.betweenClosed(middle.offset(-HALF, -1, -HALF), middle.offset(HALF, -1, HALF))) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
         }
