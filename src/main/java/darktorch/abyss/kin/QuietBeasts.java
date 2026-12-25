@@ -132,6 +132,10 @@ public final class QuietBeasts {
     private static final double COUNTED = 80, NEAR = 16, FAR = 52;
 
     public static void tick(ServerLevel level, AbyssMap map, ServerPlayer player, int slab) {
+        if (slab == AbyssMap.HOD) {
+            ArchiveMobs.tick(level, player);
+            return;
+        }
         if ((level.getGameTime() + player.getId() * 7L) % EVERY != 0 || !level.getGameRules().get(GameRules.SPAWN_MOBS)) return;
         Vec3 v = Slabs.virtual(player.position());
         RandomSource r = level.getRandom();

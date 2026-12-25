@@ -25,6 +25,8 @@ CINDER = [(10, 9, 10), (24, 20, 21), (42, 34, 34), (64, 51, 49), (94, 76, 70)]
 BLACKWATER = [(8, 11, 13), (24, 30, 31), (48, 56, 53), (84, 90, 80), (134, 136, 118)]
 RIMED = [(30, 44, 62), (58, 82, 106), (96, 126, 150), (142, 170, 188), (200, 220, 228)]
 DEWY = [(26, 32, 46), (56, 62, 78), (150, 118, 62), (212, 176, 98), (246, 226, 170)]
+VELLUM = [(74, 58, 40), (132, 112, 82), (182, 162, 126), (214, 198, 164), (236, 226, 200)]
+INKED = [(6, 7, 20), (14, 18, 44), (26, 34, 78), (46, 58, 120), (96, 112, 176)]
 SMOKE = [(16, 13, 13), (32, 27, 26), (54, 46, 43), (80, 69, 62), (116, 102, 90)]
 
 
@@ -182,12 +184,35 @@ def city_cat(im, glow, r):
     draw(im, glow, 5, 5, ('.....', 'ga.ag', '##.##', '.....'), {'a': (12, 9, 9), 'g': (238, 190, 78), '#': (14, 11, 11)}, 'g')
 
 
+def paper_skeleton(im, glow, r):
+    # Written on, every line of it, and the writing has run where the eyes were.
+    for y in range(16, 32):
+        for x in range(im.width):
+            if solid(im, x, y) and y % 3 == 1 and r.random() < 0.62:
+                im.putpixel((x, y), (*r.choice(((92, 74, 58), (70, 54, 46), (116, 96, 74))), 255))
+    for y in range(9, 16, 2):
+        for x in [*range(0, 8), *range(16, 32)]:
+            if solid(im, x, y) and r.random() < 0.6:
+                im.putpixel((x, y), (92, 74, 58, 255))
+    draw(im, glow, 8, 8, ('', '........', '........', '.##..##.', '.##..##.', '.i.##.i.', '.i......', '.#-#-#-.'), {'#': (22, 18, 28), 'i': (40, 34, 52), '-': (116, 96, 74)})
+
+
+def ink_silverfish(im, glow, r):
+    # Wet: a hard light along its back and a drip or two.
+    for _ in range(26):
+        x, y = r.randrange(im.width), r.randrange(im.height)
+        if solid(im, x, y):
+            im.putpixel((x, y), (*r.choice(((168, 184, 236), (120, 136, 204))), 255))
+    streaks(im, r, 14, [(4, 4, 14)], (2, 4))
+
+
 # name: vanilla's, its colours, what's drawn on it.
 SKINS = {
     'snuffer': ('creeper/creeper', SOOT, snuffer), 'pitch_creeper': ('creeper/creeper', TAR, pitch_creeper), 'lamp_bearer': ('zombie/zombie', CLAY, lamp_bearer), 'torch_eater': ('zombie/zombie', BURNT, torch_eater),
     'blind_archer': ('skeleton/skeleton', OLDBONE, blind_archer), 'pitch_bow': ('skeleton/skeleton', OLDBONE, pitch_bow), 'shade_spider': ('spider/spider', SOOT, shade_spider),
     'dark_walker': ('enderman/enderman', TIMBER, dark_walker), 'night_hag': ('phantom/phantom', MOURN, night_hag), 'cinder_mite': ('silverfish/silverfish', CINDER, cinder_mite),
     'blackwater_bogged': ('skeleton/bogged', BLACKWATER, bogged), 'frozen': ('zombie/zombie', RIMED, frozen), 'dew_bee': ('bee/bee', DEWY, dew_bee), 'dew_bee_nectar': ('bee/bee_nectar', DEWY, dew_bee), 'city_cat': ('cat/cat_tabby', SMOKE, city_cat),
+    'paper_skeleton': ('skeleton/skeleton', VELLUM, paper_skeleton), 'ink_silverfish': ('silverfish/silverfish', INKED, ink_silverfish),
     'city_cat_baby': ('cat/cat_tabby_baby', SMOKE, lambda *_: None),
 }
 
