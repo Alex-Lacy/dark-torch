@@ -1,0 +1,96 @@
+{
+ "type": "minecraft:chest",
+ "pools": [
+  {
+   "rolls": {
+    "type": "minecraft:uniform",
+    "min": 2,
+    "max": 4
+   },
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:book",
+     "weight": 5,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 2,
+       "max": 6
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:paper",
+     "weight": 4,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 3,
+       "max": 9
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:ink_sac",
+     "weight": 2,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 1,
+       "max": 4
+      }
+     }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:map",
+     "weight": 2
+    }
+   ]
+  },
+  {
+   "rolls": 2,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:book",
+     "weight": 5,
+     "modifier": {
+      "type": "minecraft:enchant_randomly",
+      "options": [
+       "minecraft:smite",
+       "minecraft:mending",
+       "minecraft:protection",
+       "minecraft:projectile_protection",
+       "minecraft:unbreaking",
+       "minecraft:power",
+       "minecraft:feather_falling",
+       "minecraft:looting"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:page_of_raziel",
+     "weight": 3
+    },
+    {
+     "type": "minecraft:empty",
+     "weight": 5
+    }
+   ]
+  }
+ ],
+ "random_sequence": "darktorch:chests/tiferet_scriptorium"
+}

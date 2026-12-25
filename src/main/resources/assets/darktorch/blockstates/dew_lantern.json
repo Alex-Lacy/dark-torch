@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "lit=false": {
+   "model": "darktorch:block/abyss/dew_lantern"
+  },
+  "lit=true": {
+   "model": "darktorch:block/abyss/dew_lantern_lit"
+  }
+ }
+}

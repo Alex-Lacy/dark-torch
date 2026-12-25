@@ -1,0 +1,14 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:violet_rock"
+ },
+ "result": {
+  "id": "darktorch:violet_rock_slab",
+  "count": 6
+ }
+}

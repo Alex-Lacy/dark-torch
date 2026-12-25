@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": "darktorch:violet_rock",
+ "result": {
+  "id": "darktorch:violet_rock_wall",
+  "count": 1
+ }
+}

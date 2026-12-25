@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "live=false": {
+   "model": "darktorch:block/abyss/petard"
+  },
+  "live=true": {
+   "model": "darktorch:block/abyss/petard_live"
+  }
+ }
+}

@@ -1,0 +1,14 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:polished_bethel_stone"
+ },
+ "result": {
+  "id": "darktorch:polished_bethel_stone_slab",
+  "count": 6
+ }
+}

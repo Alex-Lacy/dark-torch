@@ -24,7 +24,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.EntityMountEvent;
 
-/** He stands in his boat at the end of a pier and says nothing. Two obols, one for each eye, and he takes you across. The way back is free. */
+/** He stands in his boat at the end of a pier and says nothing. Two obols, one for each eye, and he takes you across, either way (AL, 24 December). */
 public class Ferryman extends Mob {
     public enum State { WAIT, FARE, CAST_OFF, ROW }
 
@@ -145,6 +145,8 @@ public class Ferryman extends Mob {
         for (Entity e : aboard) {
             if (to == null) Daat.putDown(level, e, Daat.here(level, pier));
             else Daat.putDown(level, e, to);
+            // Carried up out of Da'at: its blank follows you, as it does up the trunk.
+            if (to != null && to.slab() == AbyssMap.BINAH && e instanceof net.minecraft.server.level.ServerPlayer p && !p.isCreative() && !p.isSpectator()) darktorch.abyss.AbyssRules.blank(p);
         }
     }
 
@@ -153,7 +155,7 @@ public class Ferryman extends Mob {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         if (level().isClientSide()) return InteractionResult.SUCCESS;
         if (player.isPassenger() || state() == State.ROW || getPassengers().size() >= SEATS) return InteractionResult.CONSUME;
-        boolean free = player.hasInfiniteMaterials() || level().dimension() != darktorch.abyss.Abyss.LEVEL || Slabs.slabAt((long) Math.floor(getX()), (long) Math.floor(getZ())) != AbyssMap.BINAH;
+        boolean free = player.hasInfiniteMaterials() || level().dimension() != darktorch.abyss.Abyss.LEVEL || !isFerry(Slabs.slabAt((long) Math.floor(getX()), (long) Math.floor(getZ())));
         if (!free) {
             ItemStack held = player.getMainHandItem();
             if (!held.is(AbyssBlocks.OBOL.get()) || held.getCount() < FARE) {
@@ -169,6 +171,11 @@ public class Ferryman extends Mob {
         }
         if (state() == State.WAIT) state(free ? State.CAST_OFF : State.FARE);
         return InteractionResult.SUCCESS;
+    }
+
+    /** Where his piers are: both ways across charge the fare. */
+    private static boolean isFerry(int slab) {
+        return slab == AbyssMap.BINAH || slab == AbyssMap.DAAT;
     }
 
     /** Once he's rowing, nobody gets out. Only the server decides: a client told to let go must, or it stays behind. */

@@ -8,7 +8,9 @@ import darktorch.abyss.MournerBlock;
 import darktorch.abyss.mob.BinahMobs;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.monster.phantom.PhantomModel;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
@@ -26,7 +28,7 @@ import darktorch.abyss.mob.Ferryman;
 import darktorch.client.FerrymanAnimations;
 import darktorch.client.FerrymanModel;
 import net.minecraft.client.renderer.entity.PhantomRenderer;
-import net.minecraft.client.renderer.entity.SkeletonRenderer;
+import net.minecraft.client.renderer.entity.AbstractSkeletonRenderer;
 import net.minecraft.client.renderer.entity.ZombieRenderer;
 import net.minecraft.client.renderer.entity.layers.PhantomEyesLayer;
 import net.minecraft.client.renderer.entity.state.PhantomRenderState;
@@ -54,16 +56,26 @@ public final class BinahRenderers {
 
     private static final ModelLayerLocation FERRYMAN = new ModelLayerLocation(DarkTorchMod.id("ferryman"), "main");
 
+    private static final ModelLayerLocation TIED = shrouded("zombie"), SEWN = shrouded("drowned"), COWLED = shrouded("skeleton"), EMPTY = shrouded("phantom");
+
+    private static ModelLayerLocation shrouded(String name) {
+        return new ModelLayerLocation(DarkTorchMod.id("shrouded_" + name), "main");
+    }
+
     @SubscribeEvent
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(MOURNER, BinahRenderers::mourner);
         event.registerLayerDefinition(FERRYMAN, FerrymanModel::createBodyLayer);
+        event.registerLayerDefinition(TIED, ShroudedModels::zombie);
+        event.registerLayerDefinition(SEWN, ShroudedModels::drowned);
+        event.registerLayerDefinition(COWLED, ShroudedModels::skeleton);
+        event.registerLayerDefinition(EMPTY, ShroudedModels::shroud);
     }
 
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(BinahMobs.ZOMBIE.get(), c -> new Walker(c, "shrouded_zombie"));
-        event.registerEntityRenderer(BinahMobs.DROWNED.get(), c -> new Walker(c, "shrouded_drowned"));
+        event.registerEntityRenderer(BinahMobs.ZOMBIE.get(), c -> new Walker(c, TIED, "shrouded_zombie"));
+        event.registerEntityRenderer(BinahMobs.DROWNED.get(), c -> new Walker(c, SEWN, "shrouded_drowned"));
         event.registerEntityRenderer(BinahMobs.SKELETON.get(), Archer::new);
         event.registerEntityRenderer(BinahMobs.SHROUD.get(), Cloth::new);
         event.registerEntityRenderer(BinahMobs.FERRYMAN.get(), Boatman::new);
@@ -77,8 +89,8 @@ public final class BinahRenderers {
     private static final class Walker extends ZombieRenderer {
         private final Identifier skin;
 
-        Walker(EntityRendererProvider.Context context, String name) {
-            super(context);
+        Walker(EntityRendererProvider.Context context, ModelLayerLocation body, String name) {
+            super(context, body, ModelLayers.ZOMBIE_BABY, ModelLayers.ZOMBIE_ARMOR, ModelLayers.ZOMBIE_BABY_ARMOR);
             skin = skin(name);
         }
 
@@ -88,9 +100,14 @@ public final class BinahRenderers {
         }
     }
 
-    private static final class Archer extends SkeletonRenderer {
+    private static final class Archer extends AbstractSkeletonRenderer<BinahMobs.ShroudedSkeleton, SkeletonRenderState> {
         Archer(EntityRendererProvider.Context context) {
-            super(context);
+            super(context, COWLED, ModelLayers.SKELETON_ARMOR);
+        }
+
+        @Override
+        public SkeletonRenderState createRenderState() {
+            return new SkeletonRenderState();
         }
 
         @Override
@@ -102,6 +119,7 @@ public final class BinahRenderers {
     private static final class Cloth extends PhantomRenderer {
         Cloth(EntityRendererProvider.Context context) {
             super(context);
+            model = new PhantomModel(context.bakeLayer(EMPTY));
             layers.removeIf(l -> l instanceof PhantomEyesLayer);
         }
 

@@ -58,6 +58,10 @@ public final class RelicNet {
     }
 
     /** One of the three relic keys. */
+    /** Ticks a relic key is held for its second kind of use. */
+    public static final int HOLD = 40;
+
+    /** A relic key pressed (0 to 2), or held for two seconds (3 to 5). */
     public record Use(int key) implements CustomPacketPayload {
         static final Type<Use> TYPE = RelicNet.type("relic_use");
         static final StreamCodec<RegistryFriendlyByteBuf, Use> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Use::key, Use::new);

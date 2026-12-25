@@ -59,13 +59,34 @@ public final class Abyss {
         darktorch.abyss.mob.BinahMobs.register(modBus);
         darktorch.abyss.mob.ChesedMobs.register(modBus);
         darktorch.abyss.mob.GevurahMobs.register(modBus);
+        darktorch.abyss.mob.GevurahBeasts.register(modBus);
+        darktorch.abyss.mob.ChesedBeasts.register(modBus);
+        ChesedOil.TYPES.register(modBus);
+        darktorch.abyss.mob.TiferetMobs.register(modBus);
+        darktorch.abyss.mob.NetzachMobs.register(modBus);
+        darktorch.abyss.mob.YesodMobs.register(modBus);
+        darktorch.abyss.mob.Voices.init();
         Gevurah.EFFECTS.register(modBus);
         ChesedStorms.EFFECTS.register(modBus);
+        Netzach.EFFECTS.register(modBus);
         AbyssBlocks.register(modBus);
         Tables.register(modBus);
         modBus.addListener(AbyssNet::payloads);
         gameBus.addListener(AbyssNet::login);
+        gameBus.addListener(AbyssNet::respawn);
         gameBus.addListener(AbyssRules::tick);
+        gameBus.addListener(Tiferet::tick);
+        gameBus.addListener(Netzach::tick);
+        gameBus.addListener(Yesod::tick);
+        gameBus.addListener(Yesod::held);
+        gameBus.addListener(Lashes::hurt);
+        gameBus.addListener(Yesod::placed);
+        gameBus.addListener(Netzach::held);
+        gameBus.addListener(Netzach::grows);
+        gameBus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, Netzach::taken);
+        Bodies.register(modBus, gameBus);
+        gameBus.addListener(Tiferet::broken);
+        gameBus.addListener(Tiferet::opened);
         gameBus.addListener(Abyss::tick);
         gameBus.addListener(Abyss::commands);
         gameBus.addListener(GateBlock::use);
@@ -88,13 +109,20 @@ public final class Abyss {
     }
 
     private static void levelLoad(net.neoforged.neoforge.event.level.LevelEvent.Load event) {
-        if (event.getLevel() instanceof ServerLevel level && level.dimension() == LEVEL) capView(level);
+        if (event.getLevel() instanceof ServerLevel level && level.dimension() == LEVEL) {
+            capView(level);
+            Yesod.load(level);
+        }
     }
 
     private static void levelUnload(net.neoforged.neoforge.event.level.LevelEvent.Unload event) {
         if (event.getLevel() instanceof Level level && level.dimension() == LEVEL) {
             AbyssLight.forget(level);
-            if (level instanceof ServerLevel s) ChesedStorms.clear(s);
+            if (level instanceof ServerLevel s) {
+                ChesedStorms.clear(s);
+                Netzach.clear();
+                Yesod.clear();
+            }
         }
     }
 
@@ -150,8 +178,8 @@ public final class Abyss {
             if (Slabs.crossesDown(slab, y) || Slabs.crossesUp(slab, y)) crossing.add(e);
             else if (preload && e instanceof Player) {
                 // Approaching a veil: have the far side ready before we get there.
-                if (y < Slabs.downAt(slab) + PRELOAD && slab < Slabs.COUNT - 1) ticket(level, e, slab + 1);
-                else if (y > Slabs.UP_AT - PRELOAD && slab > 0) ticket(level, e, slab - 1);
+                if (y < Slabs.downAt(slab) + PRELOAD && slab < Slabs.COUNT - 1) ticket(level, e, AbyssMap.below(slab));
+                else if (y > Slabs.UP_AT - PRELOAD && slab > 0) ticket(level, e, AbyssMap.above(slab));
             }
         }
         for (Entity e : crossing) cross(level, e);
@@ -172,14 +200,26 @@ public final class Abyss {
         level.getChunkSource().addTicketWithRadius(TicketType.PORTAL, at, e instanceof Player || hasPlayerPassenger(e) ? PRELOAD_RADIUS : 2);
     }
 
+    /** Moved out past the trunk that stands over a Well, if it would be inside that, or on it. */
+    private static Vec3 clear(ServerLevel level, Vec3 at) {
+        AbyssMap map = AbyssLight.map(level);
+        if (map == null || Slabs.slabAt((long) Math.floor(at.x), (long) Math.floor(at.z)) != AbyssMap.YESOD) return at;
+        Vec3 v = Slabs.virtual(at);
+        Hearts.Heart h = map.hearts.at((long) Math.floor(v.x / Hearts.CELL), (long) Math.floor(v.z / Hearts.CELL));
+        double dx = v.x - Math.floor(h.x()), dz = v.z - Math.floor(h.z()), d = AbyssMap.hypot(dx, dz);
+        if (d > YesodLand.CLEAR) return at;
+        double out = YesodLand.CLEAR - d;
+        return d < 0.5 ? at.add(out, 0, 0) : at.add(dx / d * out, 0, dz / d * out);
+    }
+
     /** Moves an entity (with whatever rides it) through the veil to the next slab down or up. */
     public static void cross(ServerLevel level, Entity e) {
         long fx = (long) Math.floor(e.getX()), fz = (long) Math.floor(e.getZ());
         int slab = Slabs.slabAt(fx, fz);
-        int to = Slabs.crossesDown(slab, e.getY()) ? slab + 1 : slab - 1;
+        int to = Slabs.crossesDown(slab, e.getY()) ? AbyssMap.below(slab) : AbyssMap.above(slab);
         // Da'at isn't fallen into or out of: the sea has a bed, and the Deep has a floor.
         if (slab == AbyssMap.CHESED && to < slab) {
-            Daat.rise(level, e);
+            if (Daat.rise(level, e)) ascended(e, slab);
             return;
         }
         if (slab == AbyssMap.DAAT && to > slab) {
@@ -188,13 +228,16 @@ public final class Abyss {
         }
         if (slab == AbyssMap.DAAT || slab == AbyssMap.BINAH && to > slab) {
             Daat.Landing far = Daat.across(level, e.position());
-            if (far != null) Daat.putDown(level, e, far);
+            if (far == null) return;
+            Daat.putDown(level, e, far);
+            // Up out of Da'at through its veil (the Ferryman's crossing takes his fare instead of a heart, and leaves the same blank).
+            if (slab == AbyssMap.DAAT) ascended(e, slab);
             return;
         }
         if (to >= AbyssMap.FLOORS) {
-            // Nothing is built below the last floor yet, so whatever gets through the seabed comes round again.
+            // Nothing is built below the last floor yet: whoever gets through comes round again.
             ticket(level, e, slab);
-            e.teleport(new TeleportTransition(level, e.position().add(0, Slabs.period(slab), 0), Vec3.ZERO, 0, 0, KEEP, TeleportTransition.DO_NOTHING));
+            e.teleport(new TeleportTransition(level, clear(level, e.position().add(0, Slabs.period(slab), 0)), Vec3.ZERO, 0, 0, KEEP, TeleportTransition.DO_NOTHING));
             AbyssRules.turnedBack(e);
             return;
         }
@@ -203,10 +246,13 @@ public final class Abyss {
         Vec3 dest = new Vec3(e.getX() + dx, e.getY() + dy, e.getZ() + dz);
         ticket(level, e, to);
         e.teleport(new TeleportTransition(level, dest, Vec3.ZERO, 0, 0, KEEP, TeleportTransition.DO_NOTHING));
-        if (to < slab) {
-            if (e instanceof ServerPlayer p) AbyssRules.ascended(p, slab);
-            for (Entity r : e.getIndirectPassengers()) if (r instanceof ServerPlayer p) AbyssRules.ascended(p, slab);
-        }
+        if (to < slab) ascended(e, slab);
+    }
+
+    /** Charges whoever came up through a veil, riding or ridden, the price of the floor they left. */
+    private static void ascended(Entity e, int from) {
+        if (e instanceof ServerPlayer p) AbyssRules.ascended(p, from);
+        for (Entity r : e.getIndirectPassengers()) if (r instanceof ServerPlayer p) AbyssRules.ascended(p, from);
     }
 
     // ---- /darktorch abyss ----
@@ -221,6 +267,8 @@ public final class Abyss {
                 .then(Commands.literal("goto").then(Commands.argument("place", com.mojang.brigadier.arguments.StringArgumentType.word())
                         .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(AbyssPlaces.NAMES, b))
                         .executes(c -> go(c.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "place")))))
+                .then(Commands.literal("moon").then(Commands.argument("phase", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0, 7.999)).executes(c -> Yesod.moon(c.getSource(), com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(c, "phase")))))
+                .then(Commands.literal("lashes").then(Commands.argument("taken", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, Lashes.ALL)).executes(c -> Lashes.set(c.getSource(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "taken")))))
                 .then(Commands.literal("leave").executes(c -> {
                     AbyssRules.leave(c.getSource().getPlayerOrException());
                     return 1;

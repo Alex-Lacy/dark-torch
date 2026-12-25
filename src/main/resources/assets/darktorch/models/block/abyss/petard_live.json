@@ -1,0 +1,216 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "darktorch:block/abyss/petard_side",
+  "side": "darktorch:block/abyss/petard_side",
+  "top": "darktorch:block/abyss/petard_top",
+  "match": "darktorch:block/abyss/petard_match"
+ },
+ "elements": [
+  {
+   "from": [
+    3,
+    0,
+    3
+   ],
+   "to": [
+    13,
+    10,
+    13
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      3,
+      6,
+      13,
+      16
+     ],
+     "texture": "#side"
+    },
+    "south": {
+     "uv": [
+      3,
+      6,
+      13,
+      16
+     ],
+     "texture": "#side"
+    },
+    "west": {
+     "uv": [
+      3,
+      6,
+      13,
+      16
+     ],
+     "texture": "#side"
+    },
+    "east": {
+     "uv": [
+      3,
+      6,
+      13,
+      16
+     ],
+     "texture": "#side"
+    },
+    "up": {
+     "uv": [
+      3,
+      3,
+      13,
+      13
+     ],
+     "texture": "#top"
+    },
+    "down": {
+     "uv": [
+      3,
+      3,
+      13,
+      13
+     ],
+     "texture": "#top"
+    }
+   }
+  },
+  {
+   "from": [
+    7,
+    10,
+    7
+   ],
+   "to": [
+    9,
+    13,
+    9
+   ],
+   "faces": {
+    "down": {
+     "uv": [
+      0,
+      6,
+      2,
+      9
+     ],
+     "texture": "#match"
+    },
+    "up": {
+     "uv": [
+      0,
+      6,
+      2,
+      9
+     ],
+     "texture": "#match"
+    },
+    "north": {
+     "uv": [
+      0,
+      6,
+      2,
+      9
+     ],
+     "texture": "#match"
+    },
+    "south": {
+     "uv": [
+      0,
+      6,
+      2,
+      9
+     ],
+     "texture": "#match"
+    },
+    "west": {
+     "uv": [
+      0,
+      6,
+      2,
+      9
+     ],
+     "texture": "#match"
+    },
+    "east": {
+     "uv": [
+      0,
+      6,
+      2,
+      9
+     ],
+     "texture": "#match"
+    }
+   }
+  },
+  {
+   "from": [
+    7,
+    13,
+    7
+   ],
+   "to": [
+    9,
+    14.5,
+    9
+   ],
+   "light_emission": 15,
+   "faces": {
+    "down": {
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "texture": "#match"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "texture": "#match"
+    },
+    "north": {
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "texture": "#match"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "texture": "#match"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "texture": "#match"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "texture": "#match"
+    }
+   }
+  }
+ ]
+}

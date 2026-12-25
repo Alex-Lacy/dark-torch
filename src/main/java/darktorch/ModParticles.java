@@ -23,6 +23,9 @@ public final class ModParticles {
      */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> VOID_FOG = PARTICLES.register("void_fog", () -> new SimpleParticleType(true));
 
+    /** A flake or a billow of soot: what the Soot Jar makes. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SOOT = PARTICLES.register("soot", () -> new SimpleParticleType(true));
+
     public static void register(IEventBus modBus) {
         PARTICLES.register(modBus);
     }

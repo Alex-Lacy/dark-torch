@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/stairs",
+ "textures": {
+  "bottom": "darktorch:block/abyss/travertine",
+  "top": "darktorch:block/abyss/travertine",
+  "side": "darktorch:block/abyss/travertine"
+ }
+}

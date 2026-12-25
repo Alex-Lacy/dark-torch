@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": "darktorch:travertine",
+ "result": {
+  "id": "darktorch:polished_travertine_slab",
+  "count": 2
+ }
+}

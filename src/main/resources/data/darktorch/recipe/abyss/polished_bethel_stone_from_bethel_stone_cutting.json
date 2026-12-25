@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": "darktorch:bethel_stone",
+ "result": {
+  "id": "darktorch:polished_bethel_stone",
+  "count": 1
+ }
+}

@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "#/#",
+  "#/#"
+ ],
+ "key": {
+  "#": "darktorch:laurelwood_planks",
+  "/": "minecraft:stick"
+ },
+ "result": {
+  "id": "darktorch:laurelwood_fence",
+  "count": 3
+ }
+}
