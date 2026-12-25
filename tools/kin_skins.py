@@ -152,8 +152,13 @@ def cinder_mite(im, glow, r):
 
 def bogged(im, glow, r):
     streaks(im, r, 34, [(12, 16, 17), (20, 27, 25), (34, 44, 38)], (3, 9))
+    # The skull's washed pale, or from any way off it hasn't got one.
+    for y in range(8, 16):
+        for x in range(0, 32):
+            if solid(im, x, y):
+                im.putpixel((x, y), (*r.choice(((168, 168, 150), (154, 155, 138), (182, 181, 164))), 255) if y < 14 else (*r.choice(((128, 132, 114), (112, 118, 102))), 255))
     # Water still behind the eyes, and standing in the mouth.
-    draw(im, glow, 8, 8, ('', '', '........', '.##..##.', '.#a..a#.', '...##...', '........', '.#.#.#..'), {'#': (5, 7, 9), 'a': (112, 136, 132)}, 'a')
+    draw(im, glow, 8, 8, ('', '', '........', '.##..##.', '.#a..a#.', '...##...', '........', '.#.#.#..'), {'#': (5, 7, 9), 'a': (150, 190, 186)}, 'a')
 
 
 def frozen(im, glow, r):

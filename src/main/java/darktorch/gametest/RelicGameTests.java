@@ -1362,7 +1362,12 @@ final class RelicGameTests {
         Zombie z = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(1, 1, 3));
         z.setHealth(10);
         darktorch.relic.KeraunosItem.rainOn(p);
-        check(helper, z.getHealth() > 10 && z.hasEffect(MobEffects.STRENGTH), "its rain should heal and charge the zombie, health " + z.getHealth());
+        // Said in full, because this has failed now and then on CI and never here: which half failed, and what could have stopped it.
+        String why = " (health " + z.getHealth() + " of " + z.getMaxHealth() + ", strength " + z.hasEffect(MobEffects.STRENGTH)
+                + ", " + p.distanceTo(z) + " blocks off, healing held by the Clerk's Crown " + darktorch.relic.ClerksCrown.bound(z, darktorch.relic.ClerksCrown.Decree.HEAL)
+                + ", the Poisoner " + darktorch.relic.HodArms.poisoned(z) + ", the Red Death " + darktorch.relic.RedDeath.marked(z) + ")";
+        check(helper, z.hasEffect(MobEffects.STRENGTH), "its rain should charge the zombie" + why);
+        check(helper, z.getHealth() > 10, "its rain should heal the zombie" + why);
         float was = z.getHealth();
         darktorch.relic.KeraunosItem.strikeNearest(p);
         check(helper, z.getHealth() < was, "a volley should strike the zombie");
