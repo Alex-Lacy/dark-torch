@@ -806,6 +806,26 @@ def red_death():
     outlined('red_death', cells, lambda c: '2a0c0e')
 
 
+# The Lamp: brass, dented, its lid on a chain. The flame is only there while someone is inside.
+def lamp(name, lit):
+    brass = ('4a2e12', '7a4f1c', 'a8752a', 'd2a044', 'f0ce78', 'fff0b8')
+    rows = {2: (7, '4'), 3: (6, '343'), 4: (5, '34432'), 5: (4, '2333321'), 6: (2, '34333322221'), 7: (2, '455433332211'), 8: (2, '344333322211'), 9: (3, '3332222111'), 10: (4, '22221110'), 11: (6, '2210'), 12: (6, '3321'), 13: (5, '443211')}
+    cells = {(x0 + i, y): brass[int(k)] for y, (x0, row) in rows.items() for i, k in enumerate(row)}
+    # The spout to the right, the handle to the left.
+    for (x, y), k in {(12, 6): 3, (13, 6): 2, (13, 5): 4, (14, 5): 2, (13, 4): 5, (14, 4): 3, (1, 6): 3, (0, 7): 3, (0, 8): 2, (0, 9): 2, (1, 10): 1, (2, 10): 1, (3, 10): 1, (0, 6): 4, (1, 5): 4, (2, 5): 3}.items():
+        cells[x, y] = brass[k]
+    for x, y in ((2, 9), (1, 7), (1, 8), (1, 9)):
+        cells.pop((x, y), None)
+    for x, y, k in ((5, 8, 1), (6, 8, 1), (6, 9, 4), (9, 7, 1), (10, 8, 3)):
+        cells[x, y] = brass[k]          # Dents.
+    for x, y, k in ((5, 2, 4), (4, 3, 2), (3, 4, 4)):
+        cells[x, y] = brass[k]          # The chain.
+    cells |= {(13, 1): 'ffe890', (13, 2): 'fffbe4', (14, 2): 'ffb43c', (13, 3): 'ffb43c', (12, 2): 'f07818', (14, 3): 'f07818'} if lit else {(13, 3): '2a1c14'}
+    outlined(name, cells, lambda c: '7a2c08' if c in ('ffe890', 'ffb43c', 'f07818', 'fffbe4') else '241408')
+
+
+lamp('lamp', False)
+lamp('lamp_lit', True)
 breastplate()
 breastplate('breastplate_of_judgment_dull', True)
 red_death()
