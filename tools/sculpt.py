@@ -316,7 +316,7 @@ class Sculpt:
         self.parts, self.moves, self.decals, self.count = {}, [], [], 0
 
     def part(self, name, parent, at, *boxes, rot=(0, 0, 0)):
-        """boxes: (x, y, z, w, h, d, material) with, if wanted, a dict of grow=, flip= or uv= (name of the box to share a skin with)."""
+        """boxes: (x, y, z, w, h, d, material) with, if wanted, a dict of grow=, flip= or share= (boxes of one size that name the same thing share a skin)."""
         made = []
         for b in boxes:
             x, y, z, w, h, d, mat = b[:7]
@@ -433,9 +433,12 @@ class Sculpt:
     def pack(self):
         boxes = [b for p in self.parts.values() for b in p['boxes']]
         for tw, th in ((64, 64), (128, 64), (128, 128), (256, 128), (256, 256), (512, 256), (512, 512), (1024, 512), (1024, 1024)):
-            shelves, y, ok = [], 0, True
+            shelves, y, ok, shared = [], 0, True, {}
             for b in sorted(boxes, key=lambda b: -(b['size'][1] + b['size'][2])):
                 w, h, d = b['size']
+                if b.get('share') in shared:
+                    b['uv'] = shared[b['share']]
+                    continue
                 bw, bh = 2 * (w + d), h + d
                 for sh in shelves:
                     if bh <= sh[1] and sh[2] + bw <= tw:
@@ -449,6 +452,8 @@ class Sculpt:
                     b['uv'] = (0, y)
                     shelves.append([y, bh, bw])
                     y += bh
+                if 'share' in b:
+                    shared[b['share']] = b['uv']
             if ok:
                 return tw, th
         raise ValueError(f'{self.name} has too much skin')
