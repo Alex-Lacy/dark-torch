@@ -203,7 +203,7 @@ public class GraveWarden extends Monster {
 
     // ---- Client state, for the renderer ----
     private int actionStart, seenAction, lastAction;
-    private float lastActionAge;
+    private float lastActionAge, wheelFrom;
 
     public GraveWarden(EntityType<? extends GraveWarden> type, Level level) {
         super(type, level);
@@ -320,6 +320,8 @@ public class GraveWarden extends Monster {
     /** The action before this one, and how far into it it was: the renderer blends out of it. */
     public int lastAction() { return lastAction; }
     public float lastActionAge() { return lastActionAge; }
+    /** The way it faced when it began to wheel, on the client: it is drawn coming round from there. */
+    public float wheelFrom() { return wheelFrom; }
 
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
@@ -330,6 +332,7 @@ public class GraveWarden extends Monster {
             lastActionAge = actionAge(0);
             seenAction = action();
             actionStart = tickCount;
+            if (action() == WHEEL) wheelFrom = yBodyRot;
         }
     }
 
