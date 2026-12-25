@@ -1538,6 +1538,11 @@ chest('chesed_hospice', pool((2, 4), *HEAL, loot('minecraft:golden_apple', 5, 1,
       pool((1, 2), loot('minecraft:white_wool', 3, 2, 6), loot('minecraft:candle', 3, 1, 4), loot('minecraft:glass_bottle', 3, 1, 3)), pool(1, STORM, loot(NS + 'manna', 3, 1, 2), loot(NS + 'ring_of_jupiter', 1), {**NOTHING, 'weight': 6}),
       # PROVISIONAL, not yet approved by AL (abyss-relics.md section 28): the Omer in the hospice's pantry chests.
       pool(1, loot(NS + 'omer', 1), {**NOTHING, 'weight': 9}))
+# A palace's side rooms: what a merciful king's stores held.
+chest('chesed_palace', pool((2, 4), *HEAL, loot('minecraft:golden_apple', 5, 1, 2), loot('minecraft:golden_carrot', 5, 2, 6), loot('minecraft:glistering_melon_slice', 4, 1, 4)),
+      pool((2, 4), loot('minecraft:gold_ingot', 5, 2, 8), loot('minecraft:lapis_lazuli', 4, 4, 14), loot('minecraft:copper_ingot', 4, 3, 10), loot('minecraft:diamond', 2, 1, 3), loot('minecraft:lightning_rod', 3, 1, 2)),
+      pool(1, STORM, loot(NS + 'manna', 3, 1, 3), loot(NS + 'chashmal_shard', 4, 1, 4), {**NOTHING, 'weight': 4}),
+      pool(1, loot(NS + 'ring_of_jupiter', 1), {**NOTHING, 'weight': 7}))
 chest('chesed_camp', pool((2, 4), loot('minecraft:bread', 5, 2, 5), loot('minecraft:honey_bottle', 3, 1, 3), loot('minecraft:cooked_cod', 4, 1, 4), HEAL[0]), pool((1, 3), loot('minecraft:arrow', 5, 6, 16), loot('minecraft:copper_ingot', 4, 2, 7), loot('minecraft:lightning_rod', 2)),
       pool(1, loot(NS + 'chashmal_shard', 4, 1, 4), STORM, loot(NS + 'grey_owls_pinion', 2, 1, 2), loot(NS + 'ring_of_jupiter', 1), {**NOTHING, 'weight': 5}))
 chest('chesed_camp_barrel', pool((1, 3), loot(NS + 'mercywood_planks', 4, 4, 12), loot('minecraft:string', 3, 1, 4), loot('minecraft:copper_ingot', 3, 1, 4), loot('minecraft:glass_bottle', 2, 1, 2)))
@@ -1698,7 +1703,7 @@ for kind, ids in TITHE.items():
 chest('king_hoard', pool(1, loot('minecraft:gold_ingot', 8, 3, 9), loot('minecraft:diamond', 5, 1, 3), loot('minecraft:emerald', 5, 2, 6), loot(NS + 'manna', 6, 2, 6),
                          loot('minecraft:golden_apple', 4, 1, 2), loot(NS + 'chashmal_shard', 4, 2, 5), loot('minecraft:copper_ingot', 4, 4, 12), loot('minecraft:lightning_rod', 2, 1, 3),
                          loot(NS + 'quality_of_mercy', 1, **CLAIM), loot(NS + 'keraunos', 1, **CLAIM), {**NOTHING, 'weight': 2}))
-names |= {'entity.darktorch.king_of_tithes': 'Malki-Tzedek, the King of Tithes', 'entity.darktorch.king_cloud': 'Cloud of the King of Tithes', 'effect.darktorch.oiled': 'Anointed', 'block.darktorch.throne_marble': 'Throne Marble',
+names |= {'entity.darktorch.king_of_tithes': 'Malki-Tzedek, the King of Tithes', 'entity.darktorch.king_cloud': 'Cloud of the King of Tithes', 'effect.darktorch.anointed': 'Anointed', 'block.darktorch.throne_marble': 'Throne Marble',
           'container.darktorch.tithe_coffer': 'Tithe Coffer', 'gui.darktorch.tithe.offer': 'Offer these items', 'gui.darktorch.tithe.worth': 'Worth: %s (%s)',
           'tithe.darktorch.insult': 'Insult', 'tithe.darktorch.paltry': 'Paltry', 'tithe.darktorch.fair': 'Fair', 'tithe.darktorch.generous': 'Generous', 'tithe.darktorch.royal': 'Royal',
           'message.darktorch.king.demands': 'The King demands his tenth. Pay it at the Coffer.', 'message.darktorch.king.paid': 'The tenth is paid.',

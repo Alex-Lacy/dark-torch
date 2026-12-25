@@ -51,7 +51,7 @@ public final class King {
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
 
     /** Anointed: the oil holds wings down. */
-    public static final DeferredHolder<MobEffect, MobEffect> OILED = EFFECTS.register("oiled", () -> new MobEffect(MobEffectCategory.HARMFUL, 0xE8C25A) {});
+    public static final DeferredHolder<MobEffect, MobEffect> OILED = EFFECTS.register("anointed", () -> new MobEffect(MobEffectCategory.HARMFUL, 0xE8C25A) {});
 
     private static BlockBehaviour.Properties stone(ResourceKey<Block> key) {
         return BlockBehaviour.Properties.of().setId(key).mapColor(MapColor.QUARTZ).sound(SoundType.CALCITE);

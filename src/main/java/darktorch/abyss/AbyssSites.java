@@ -79,6 +79,7 @@ final class AbyssSites {
             case ICE -> frozen(s);
             case SHRINE -> shrine(s);
             case HOSPICE -> hospice(s);
+            case PALACE -> Palace.build(s);
             case SCORCHED -> {
                 fumaroles(s);
                 pillories(s);

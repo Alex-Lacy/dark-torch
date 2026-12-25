@@ -327,5 +327,6 @@
   "darktorch:hydra_pod",
   "darktorch:severed_head",
   "darktorch:hydra_glob",
-  "abyss/mob/SeveredHead.java"
+  "abyss/mob/SeveredHead.java",
+  "abyss/Palace.java"
 ]

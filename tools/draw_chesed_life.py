@@ -84,8 +84,10 @@ def icon(name, rows, key):
     save(im, f'mob_effect/{name}.png')
 
 
-icon('oiled', ['', '.........d........', '........dod.......', '........dod.......', '.......dohod......', '.......dohod......', '......dohhood.....', '.....dohhoood.....', '.....dohooood.....', '....dohhoooobd....', '....dohooooobd....', '....dohoooobbd....', '....doooooobbd....', '.....dooobbbd.....', '......dbbbbd......', '.......dddd.......'],
-     {'d': OIL[0], 'o': OIL[2], 'h': OIL[4], 'b': OIL[1]})
+# The oil the King of Tithes anoints fliers with is the same oil, but his holds longer and is an effect of its own.
+for name in ('oiled', 'anointed'):
+    icon(name, ['', '.........d........', '........dod.......', '........dod.......', '.......dohod......', '.......dohod......', '......dohhood.....', '.....dohhoood.....', '.....dohooood.....', '....dohhoooobd....', '....dohooooobd....', '....dohoooobbd....', '....doooooobbd....', '.....dooobbbd.....', '......dbbbbd......', '.......dddd.......'],
+         {'d': OIL[0], 'o': OIL[2], 'h': OIL[4], 'b': OIL[1]})
 icon('heavy_air', ['', '', '........p.........', '.......php........', '..p....php....p...', '..php..php..php...', '..phhp.php.phhp...', '...phhpphpphhp....', '...pphhphphhpp....', '.....pphyhpp......', '......ppypp.......', '', '...ddddd...ddd....', '.dd.....ddd...dd..', '', '....ddd...ddddd...', '..dd...ddd.....d..'],
      {'p': (62, 96, 168), 'h': (142, 184, 240), 'y': (250, 220, 130), 'd': (110, 146, 178)})
 

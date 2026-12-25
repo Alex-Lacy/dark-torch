@@ -71,7 +71,7 @@ public final class ThroneHall {
     }
 
     /** What stands at a place in the hall's frame, unturned. Null means it is left as it is (nothing, inside these bounds). */
-    static BlockState template(int x, int y, int z) {
+    public static BlockState template(int x, int y, int z) {
         BlockState marble = block("palace_marble"), polished = block("polished_palace_marble"), air = Blocks.AIR.defaultBlockState();
         boolean wallX = x == 0 || x == WIDE - 1, wallZ = z == 0 || z == LONG - 1;
         if (y == 0) return channel(x, z) ? block("palace_marble_slab").setValue(SlabBlock.TYPE, SlabType.BOTTOM) : wallX || wallZ ? marble : polished;
