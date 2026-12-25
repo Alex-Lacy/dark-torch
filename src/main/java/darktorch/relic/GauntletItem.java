@@ -93,7 +93,7 @@ public final class GauntletItem extends RelicItem {
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (!(player instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
         LivingEntity foe = aimed(p);
-        if (foe == null || ClarentItem.great(foe) || !mayChallenge(p, foe) || of(p) != null || of(foe) != null) {
+        if (foe == null || ClarentItem.huge(foe) || !mayChallenge(p, foe) || of(p) != null || of(foe) != null) {
             p.sendSystemMessage(Component.translatable("message.darktorch.gauntlet_no"), true);
             return InteractionResult.FAIL;
         }

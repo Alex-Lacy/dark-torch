@@ -1,0 +1,21 @@
+{
+  "values": [
+    "minecraft:ender_dragon",
+    "minecraft:wither",
+    "minecraft:elder_guardian",
+    "minecraft:warden",
+    "darktorch:abaddon",
+    "darktorch:greater_ophan",
+    "darktorch:grave_warden",
+    "darktorch:king_of_tithes",
+    "darktorch:seraph",
+    "darktorch:bailiff",
+    "darktorch:accuser",
+    "darktorch:executioner",
+    "darktorch:disputer_elder",
+    "darktorch:disputer_younger",
+    "darktorch:doorkeeper",
+    "darktorch:wood_king",
+    "darktorch:hydra"
+  ]
+}
