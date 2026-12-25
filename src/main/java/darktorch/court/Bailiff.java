@@ -233,7 +233,7 @@ public class Bailiff extends Monster {
             missed();
             return;
         }
-        e.hurtServer(level, damageSources().mobAttack(this), Judgment.raw(HOOK_HEARTS));
+        e.hurtServer(level, damageSources().mobAttack(this), hearts(e, HOOK_HEARTS));
         level.playSound(null, e.blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 1.4f, 0.6f);
         held = e;
         entityData.set(DATA_HELD, e.getId());
@@ -319,13 +319,18 @@ public class Bailiff extends Monster {
         nextThrow = level().getGameTime() + AFTER_CHAIN;
     }
 
+    /** Hearts are a player's in full netherite; a creature takes them as plain hearts, so a ram taken in your place lives to be beaten. */
+    static float hearts(LivingEntity e, float hearts) {
+        return e instanceof Player ? Judgment.raw(hearts) : hearts * 2;
+    }
+
     /** "Halt": the chain arm out flat, then the cudgel. 3 hearts and a shove of 3 blocks. */
     private void swingCudgel(ServerLevel level, @Nullable LivingEntity f, long now) {
         act(SWINGING);
         swing(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
         nextCudgel = now + CUDGEL_WAIT;
         if (f == null || distanceTo(f) > CUDGEL_REACH + 0.5) return;
-        f.hurtServer(level, damageSources().mobAttack(this), Judgment.raw(CUDGEL_HEARTS));
+        f.hurtServer(level, damageSources().mobAttack(this), hearts(f, CUDGEL_HEARTS));
         Vec3 away = f.position().subtract(position());
         Vec3 flat = new Vec3(away.x, 0, away.z).normalize();
         // A set distance, whatever armour says.
