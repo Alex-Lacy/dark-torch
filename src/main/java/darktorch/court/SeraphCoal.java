@@ -39,6 +39,8 @@ public class SeraphCoal extends ThrowableItemProjectile {
 
     /** Told to clients, so that it is drawn heating up. */
     private static final EntityDataAccessor<Boolean> DATA_STUCK = SynchedEntityData.defineId(SeraphCoal.class, EntityDataSerializers.BOOLEAN);
+    /** The id of the creature it has stuck to, or -1. */
+    private static final EntityDataAccessor<Integer> DATA_ON = SynchedEntityData.defineId(SeraphCoal.class, EntityDataSerializers.INT);
 
     private int stuckSince;
     private Vec3 stuckAt;
@@ -53,6 +55,7 @@ public class SeraphCoal extends ThrowableItemProjectile {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_STUCK, false);
+        builder.define(DATA_ON, -1);
     }
 
     @Override
@@ -102,6 +105,7 @@ public class SeraphCoal extends ThrowableItemProjectile {
             stuckTo = null;
             on = null;
         }
+        entityData.set(DATA_ON, on != null ? on.getId() : -1);
         setPos(on != null ? on.position().add(0, on.getBbHeight() * 0.6, 0) : stuckAt);
         setDeltaMovement(Vec3.ZERO);
         stuckFor++;
@@ -144,6 +148,8 @@ public class SeraphCoal extends ThrowableItemProjectile {
         stuckTo = e.getUUID();
         stick();
     }
+
+    public boolean stuckOn(Entity e) { return e != null && entityData.get(DATA_ON) == e.getId(); }
 
     public boolean stuck() {
         return entityData.get(DATA_STUCK);
