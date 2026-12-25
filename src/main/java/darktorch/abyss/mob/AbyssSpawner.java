@@ -93,6 +93,8 @@ public final class AbyssSpawner {
             }
             EntityType<? extends Mob> type = pick(r);
             if (type == ChokmahMobs.LESSER_OPHAN.get() && !wheels) type = ChokmahMobs.ZOMBIE.get();
+            // One zombie in five on Star Dust is the Lidless instead, alone and buried (an assumption: the design gives no share).
+            if (type == ChokmahMobs.ZOMBIE.get() && r.nextInt(5) == 0 && level.getBlockState(pos.below()).is(darktorch.abyss.AbyssBlocks.STAR_DUST.get())) type = ChokmahMobs.LIDLESS.get();
             int n = type == ChokmahMobs.ZOMBIE.get() ? Math.min(room, 1 + r.nextInt(3)) : 1;
             for (int i = 0; i < n; i++) {
                 BlockPos p = pos.immutable();

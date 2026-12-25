@@ -58,6 +58,8 @@ public final class ChokmahMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<GreyZombie>> ZOMBIE = type("grey_zombie", GreyZombie::new, 0.6f, 1.95f, 1.74f);
     public static final DeferredHolder<EntityType<?>, EntityType<GreySkeleton>> SKELETON = type("grey_skeleton", GreySkeleton::new, 0.6f, 1.99f, 1.74f);
     public static final DeferredHolder<EntityType<?>, EntityType<GreySpider>> SPIDER = type("grey_spider", GreySpider::new, 1.4f, 0.9f, 0.65f);
+    /** Lies buried in Star Dust with only its specks showing, and rises when you come close (abyss-dimension-design.md, Chokmah). */
+    public static final DeferredHolder<EntityType<?>, EntityType<Lidless>> LIDLESS = type("lidless", Lidless::new, 0.6f, 1.95f, 1.74f);
     public static final DeferredHolder<EntityType<?>, EntityType<GreyCreeper>> CREEPER = type("grey_creeper", GreyCreeper::new, 0.6f, 1.7f, 1.45f);
     public static final DeferredHolder<EntityType<?>, EntityType<LesserOphan>> LESSER_OPHAN = TYPES.register("lesser_ophan",
             key -> EntityType.Builder.of(LesserOphan::new, MobCategory.MONSTER).sized(1.1f, 1.1f).eyeHeight(0.55f).fireImmune().clientTrackingRange(8).updateInterval(2).notInPeaceful()
@@ -77,6 +79,7 @@ public final class ChokmahMobs {
         egg("grey_skeleton", SKELETON);
         egg("grey_spider", SPIDER);
         egg("grey_creeper", CREEPER);
+        egg("lidless", LIDLESS);
         egg("lesser_ophan", LESSER_OPHAN);
         egg("greater_ophan", GREATER_OPHAN);
     }
@@ -98,6 +101,7 @@ public final class ChokmahMobs {
 
     private static void attributes(EntityAttributeCreationEvent event) {
         event.put(ZOMBIE.get(), Zombie.createAttributes().add(Attributes.FOLLOW_RANGE, 35 * SIGHT).add(Attributes.MAX_HEALTH, 24).build());
+        event.put(LIDLESS.get(), Zombie.createAttributes().add(Attributes.FOLLOW_RANGE, 35 * SIGHT).add(Attributes.MAX_HEALTH, 24).add(Attributes.MOVEMENT_SPEED, 0.25).build());
         event.put(SKELETON.get(), AbstractSkeleton.createAttributes().add(Attributes.FOLLOW_RANGE, 16 * SIGHT).add(Attributes.MAX_HEALTH, 24).build());
         event.put(SPIDER.get(), Spider.createAttributes().add(Attributes.FOLLOW_RANGE, 16 * SIGHT).add(Attributes.MAX_HEALTH, 20).build());
         event.put(CREEPER.get(), Creeper.createAttributes().add(Attributes.FOLLOW_RANGE, 16 * SIGHT).add(Attributes.MAX_HEALTH, 24).build());
@@ -246,6 +250,105 @@ public final class ChokmahMobs {
             super.readAdditionalSaveData(in);
             entityData.set(READS, in.getBooleanOr("Reads", false));
             robbed = in.getBooleanOr("Robbed", false);
+        }
+    }
+
+    /**
+     * The Lidless. Spawned buried: it stands sunk in the dust with the top of its head level with the ground, so all that
+     * shows is a patch of specks that don't twinkle. Nothing moves it and nothing hurts it there. A player within
+     * {@link #NEAR} blocks, or a blow, and it climbs out over {@link #RISES} ticks, and from then on it is a grey zombie.
+     */
+    public static class Lidless extends GreyZombie {
+        private static final net.minecraft.network.syncher.EntityDataAccessor<Integer> RISE = net.minecraft.network.syncher.SynchedEntityData.defineId(Lidless.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+        /** How close, in blocks, wakes it. */
+        public static final double NEAR = 3;
+        /** How long climbing out takes, in ticks. */
+        public static final int RISES = 20;
+        /** -1 while it's buried, then ticks since it started rising. */
+        private int risen = -1;
+
+        public Lidless(EntityType<? extends Zombie> type, Level level) {
+            super(type, level);
+        }
+
+        @Override
+        protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder b) {
+            super.defineSynchedData(b);
+            b.define(RISE, -1);
+        }
+
+        @Override
+        protected void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput out) {
+            super.addAdditionalSaveData(out);
+            out.putInt("darktorch_risen", risen);
+        }
+
+        @Override
+        protected void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput in) {
+            super.readAdditionalSaveData(in);
+            risen = in.getIntOr("darktorch_risen", -1);
+            entityData.set(RISE, risen);
+        }
+
+        public boolean buried() {
+            int r = entityData.get(RISE);
+            return r < 0;
+        }
+
+        /** How far out of the ground it is, from 0 (buried) to 1. */
+        public float out(float partial) {
+            int r = entityData.get(RISE);
+            if (r < 0) return 0;
+            return Math.min(1, (r + partial) / RISES);
+        }
+
+        public void rise() {
+            if (risen >= 0) return;
+            risen = 0;
+            entityData.set(RISE, 0);
+            playSound(net.minecraft.sounds.SoundEvents.ROOTED_DIRT_BREAK, 1, 0.6f);
+        }
+
+        @Override
+        public boolean isNoAi() {
+            return super.isNoAi() || risen < RISES;
+        }
+
+        @Override
+        public boolean isPushable() {
+            return !buried() && super.isPushable();
+        }
+
+        @Override
+        public void tick() {
+            super.tick();
+            if (level().isClientSide()) return;
+            if (risen < 0) {
+                setDeltaMovement(0, Math.min(0, getDeltaMovement().y), 0);
+                if (tickCount % 5 == 0) {
+                    Player p = level().getNearestPlayer(this, NEAR);
+                    if (p != null && !p.isSpectator() && !p.isCreative()) rise();
+                }
+            } else if (risen < RISES) {
+                risen++;
+                entityData.set(RISE, risen);
+                if (level() instanceof ServerLevel s && risen % 4 == 1)
+                    s.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, darktorch.abyss.AbyssBlocks.STAR_DUST.get().defaultBlockState()), getX(), getY() + 0.1, getZ(), 12, 0.4, 0.1, 0.4, 0.05);
+            }
+        }
+
+        @Override
+        public boolean hurtServer(ServerLevel level, net.minecraft.world.damagesource.DamageSource source, float amount) {
+            if (buried() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+                if (source.getEntity() instanceof Player) rise();
+                return false;
+            }
+            return super.hurtServer(level, source, amount);
+        }
+
+        @Override
+        public boolean isBaby() {
+            return false;
         }
     }
 
