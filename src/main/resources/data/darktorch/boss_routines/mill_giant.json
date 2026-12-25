@@ -1,0 +1,22 @@
+{
+  "health": 1950,
+  "cloth": 2,
+  "lattice": 5,
+  "fling": 3,
+  "shrug": 2,
+  "shrug_after": 160,
+  "pole": 3,
+  "wind": 0.15,
+  "sit": 7,
+  "flour": 4,
+  "palm": 2,
+  "mow": 6,
+  "hand": 20,
+  "brake": 100,
+  "walk": 0.1,
+  "rest": 26,
+  "seen": 0.96,
+  "leash": 56,
+  "forgets": 300,
+  "experience": 400
+}

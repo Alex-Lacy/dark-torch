@@ -369,10 +369,10 @@ public final class AbyssMap {
         } else if (slab == GEVURAH) {
             kind = pick < 0.16 ? Kind.CINDER : pick < 0.2 ? Kind.VENT : pick < 0.3 ? Kind.BLADES : pick < 0.367 ? Kind.SOUL : pick < 0.407 ? Kind.SLAG : pick < 0.4095 ? Kind.CAMP : pick < 0.4135 ? Kind.TRIAL : Kind.SCORCHED;
         } else if (slab == TIFERET) {
-            kind = pick < 0.04 ? Kind.STATUES : pick < 0.12 ? Kind.GROVE : pick < 0.1225 ? Kind.CAMP : Kind.MARBLE;
+            kind = pick < 0.02 ? Kind.STATUES : pick < 0.04 ? Kind.GROVE : pick < 0.0425 ? Kind.CAMP : Kind.MARBLE;
         } else if (slab == NETZACH) {
-            kind = pick < 0.02 ? Kind.HEDGES : pick < 0.04 ? Kind.FOUNTAIN : pick < 0.06 ? Kind.GLASSHOUSE : pick < 0.08 ? Kind.MONSTER : pick < 0.1 ? Kind.FALLEN : pick < 0.115 ? Kind.ROOST
-                    : pick < 0.124 ? Kind.TOWER : pick < 0.139 ? Kind.SERPENT : pick < 0.144 ? Kind.CAMP : pick < 0.149 && !camped(slab, ix, row, iz) ? Kind.MIRE : Kind.GARDEN;
+            kind = pick < 0.01 ? Kind.HEDGES : pick < 0.02 ? Kind.FOUNTAIN : pick < 0.03 ? Kind.GLASSHOUSE : pick < 0.04 ? Kind.MONSTER : pick < 0.05 ? Kind.FALLEN : pick < 0.06 ? Kind.ROOST
+                    : pick < 0.069 ? Kind.TOWER : pick < 0.084 ? Kind.SERPENT : pick < 0.089 ? Kind.CAMP : pick < 0.094 && !camped(slab, ix, row, iz) ? Kind.MIRE : Kind.GARDEN;
         } else if (slab == YESOD) {
             // The tide comes up over the lowest row, and what the tide is for stands there.
             kind = pick < 0.02 ? Kind.CAMP : pick < 0.05 ? Kind.GRANARIES : pick < 0.08 ? Kind.DREAMING : pick < 0.12 ? Kind.IVORY : pick < 0.15 ? Kind.OBSERVATORY : pick < 0.18 ? Kind.MILLS : pick < 0.18 + WELLS ? Kind.WELL
@@ -384,7 +384,7 @@ public final class AbyssMap {
         if (slab == BINAH || slab == CHESED || slab == GEVURAH) kind = local(slab, ix, row, iz, h, kind, country);
         // The shares that make a country what it is. What is hard to find is as hard to find in all three.
         double own = unit(h, 302);
-        if (kind == Kind.ISLET && (country == Countries.KETER_SHARDS && own < 0.3 || own < 0.04)) kind = Kind.SHARD_ISLET;
+        if (kind == Kind.ISLET && country == Countries.KETER_SHARDS && own < 0.3) kind = Kind.SHARD_ISLET;
         if (kind == Kind.DUST && country == Countries.CHOKMAH_STARFIELDS && own < 0.42) kind = Kind.STARFIELD;
         if (kind == Kind.STARFIELD && country == Countries.CHOKMAH_WHEELYARD && own < 0.7) kind = Kind.DUST;
         if (kind == Kind.DUST && country == Countries.CHOKMAH_WHEELYARD && own < 0.05) kind = Kind.WHEEL;
@@ -444,7 +444,7 @@ public final class AbyssMap {
             work = Finds.building(country, unit(h, 304));
             if (work >= 0 && r < Finds.ALL.get(work).level() * 1.3) work = -1;
         }
-        int find = work >= 0 && !scorched && r >= Finds.ALL.get(work).level() * 1.25 ? work : country == null || scorched || r < 24 || !plain(kind) || unit(h, 303) >= Finds.SHARE ? -1 : Finds.pick(country, ix, row, iz, r);
+        int find = work >= 0 && !scorched && r >= Finds.ALL.get(work).level() * 1.25 ? work : country == null || scorched || r < 24 || !plain(kind) || unit(h, 303) >= Finds.share(slab) ? -1 : Finds.pick(country, ix, row, iz, r);
         if (slab == DAAT) find = kind == Kind.FIND ? Finds.borrowed(unit(h, 305), r) : kind == Kind.DOUBT && r > 15 && unit(h, 303) < 0.4 ? Finds.doubt(unit(h, 305)) : -1;
         if (find >= 0) kind = Kind.FIND;
         Form form = country == null || find >= 0 || flat(kind) > 0 || !shaped(kind) ? Form.PLAIN : country.form(h);

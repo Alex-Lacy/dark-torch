@@ -22,6 +22,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -56,6 +57,11 @@ public final class FightRenderers {
         event.registerEntityRenderer(FightMobs.OBELUS.get(), c -> new Played<>(c, Looks.OBELUS));
         event.registerEntityRenderer(FightMobs.HINDERER.get(), c -> new Played<>(c, Looks.HINDERER));
         event.registerEntityRenderer(FightMobs.GREAT_HERMIT.get(), HermitBody::new);
+        event.registerEntityRenderer(FightMobs.MILL_GIANT.get(), c -> new Played<>(c, MillBody.LOOK));
+        PROPS.put(FightMobs.MILL_GIANT.get(), MillBody::prop);
+        event.registerEntityRenderer(FightMobs.CHAINED_DRAGON.get(), c -> new Boss<>(c, 40, DragonBody::read, DragonBody::draw));
+        PROPS.put(FightMobs.CHAINED_DRAGON.get(), DragonBody::prop);
+        event.registerEntityRenderer(FightMobs.SEAT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(FightMobs.LEAN_KINE.get(), c -> new Boss<>(c, 10, (e, s) -> {}, (r, s) -> {}));
         event.registerEntityRenderer(FightMobs.KINE.get(), c -> new Boss<>(c, 50, KineBody::read, KineBody::draw));
         PROPS.put(FightMobs.LEAN_KINE.get(), KineBody::prop);
@@ -168,6 +174,12 @@ public final class FightRenderers {
         float since, yaw, pitch;
         boolean flying;
         @Nullable EntityType<?> owner;
+        /** Where its owner is from it, and what it's tied to, or null. */
+        @Nullable Vec3 boss, tied;
+        float bossYaw;
+        /** Which of two it is, and whether its owner lies where it fell. */
+        int count;
+        boolean held;
 
         static void read(Prop e, PropState s, float partial) {
             s.kind = e.kind();
@@ -176,7 +188,15 @@ public final class FightRenderers {
             s.yaw = e.getYRot(partial);
             s.pitch = e.getXRot(partial);
             s.flying = e.position().distanceToSqr(e.xo, e.yo, e.zo) > 0.01;
-            s.owner = e.owner() == null ? null : e.owner().getType();
+            var of = e.owner();
+            s.owner = of == null ? null : of.getType();
+            Vec3 at = e.getPosition(partial);
+            s.boss = of == null ? null : of.getPosition(partial).subtract(at);
+            s.bossYaw = of == null ? 0 : Mth.rotLerp(partial, of.yBodyRotO, of.yBodyRot);
+            s.count = of == null || s.boss == null ? 1 : e.side();
+            s.held = of != null && of.act().name().equals("HELD");
+            Entity to = e.tied();
+            s.tied = to == null ? null : to.getPosition(partial).subtract(at).add(0, to instanceof net.minecraft.world.entity.player.Player ? 1.1 : 0.2, 0);
         }
 
         static void draw(Rig r, PropState s) {
@@ -186,7 +206,7 @@ public final class FightRenderers {
         }
     }
 
-    private static final java.util.Set<String> FAR = java.util.Set.of("thread", "shaft", "beam", "ghost");
+    private static final java.util.Set<String> FAR = java.util.Set.of("thread", "shaft", "beam", "ghost", "worm");
     private static final Map<EntityType<?>, BiConsumer<Rig, PropState>> PROPS = new HashMap<>();
 
     /** The Boar's flowers and its bramble. */

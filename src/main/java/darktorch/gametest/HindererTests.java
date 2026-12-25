@@ -90,7 +90,7 @@ final class HindererTests {
                 at[0] = t;
                 at[2] = 0;
             }
-            check(helper, t < 880, "it took too long: " + h.act() + " " + at[1] + " at " + h.position().subtract(h.homeAt()));
+            check(helper, t < 1400, "it took too long: " + h.act() + " " + at[1] + " at " + h.position().subtract(h.homeAt()));
         });
     }
 

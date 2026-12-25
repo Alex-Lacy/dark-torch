@@ -10,6 +10,8 @@ BOSSES = {
     'weeping_mother': ('The Weeping Mother', 'ghast'),
     'obelus': ('The Obelus', 'iron_golem'),
     'great_hermit': ('The Great Hermit', 'panda'),
+    'mill_giant': ('The Giant of the Great Mill', 'iron_golem'),
+    'chained_dragon': ('The Chained Dragon', 'wither'),
     'lean_kine': ('The Lean Kine', 'cow'),
     'kine': ('Lean Beast', 'cow'),
     'hinderer': ('Hinderer', 'horse'),
@@ -28,6 +30,7 @@ TEXT = {
     'message.darktorch.unicorn.amends': 'It eats from your hand',
     'message.darktorch.horn_gate.end': 'The gate stands open',
     'message.darktorch.horn_gate.shut': 'Somebody is dreaming here already',
+    'message.darktorch.chained_dragon.bound': 'Bound by %s',
     'block.darktorch.stone_child': 'Stone Child',
     'message.darktorch.smith.end': 'Set down your work',
 }

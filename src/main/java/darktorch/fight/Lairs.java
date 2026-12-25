@@ -8,6 +8,7 @@ import darktorch.abyss.AbyssMap;
 import darktorch.abyss.AbyssMap.Island;
 import darktorch.abyss.AbyssMap.Kind;
 import darktorch.abyss.HodMap;
+import darktorch.abyss.Kingdom;
 import darktorch.abyss.Reefs;
 import darktorch.abyss.Slabs;
 import java.lang.ref.WeakReference;
@@ -131,11 +132,22 @@ public final class Lairs {
             if (slab == AbyssMap.HOD && !p.isSpectator()) rooms(level, p);
             // The Great Hermit's bathhouse is a little north of the middle of its reef.
             if (slab == AbyssMap.YESOD && !p.isSpectator() && Reefs.low(p.getY())) for (Reefs.Reef r : Reefs.near(AbyssLight.map(level), p.getX(), p.getZ(), COMES + 20, 0.6)) wakes(level, "great_hermit/" + Long.toHexString(r.hash()), FightMobs.GREAT_HERMIT, Vec3.atBottomCenterOf(r.at().north(HermitPlace.MIDDLE)), 0);
+            if (slab == AbyssMap.MALKUTH && !p.isSpectator()) pits(level, p);
             if (p.isSpectator() || ALL.stream().noneMatch(l -> l.slab == slab)) continue;
             for (Island i : AbyssLight.map(level).islands(slab, p.getX() - COMES, p.getZ() - COMES, p.getX() + COMES, p.getZ() + COMES, p.getY() - 40, p.getY() + 40)) {
                 for (Lair l : ALL) if (l.has(i)) wakes(level, l, i);
                 for (Thing t : THINGS) leaves(level, t, i);
             }
+        }
+    }
+
+    /** The Chained Dragon is under the great pit. The last three of its terraces are where he's fought, and they're made shallower for it. */
+    private static void pits(ServerLevel level, ServerPlayer p) {
+        Kingdom k = AbyssLight.map(level).kingdom;
+        Vec3 v = Slabs.virtual(p.position());
+        for (Kingdom.Pit pit : k.pits(k.altar(v.x, v.z))) {
+            if (!pit.great() || Math.max(Math.abs(pit.x() - v.x), Math.abs(pit.z() - v.z)) > COMES) continue;
+            wakes(level, "chained_dragon/" + Long.toHexString(pit.hash()), FightMobs.CHAINED_DRAGON, new Vec3(Slabs.realX(AbyssMap.MALKUTH, pit.x()) + 0.5, Kingdom.LEVEL - 94, Slabs.realZ(AbyssMap.MALKUTH, pit.z()) + 0.5), 0);
         }
     }
 
