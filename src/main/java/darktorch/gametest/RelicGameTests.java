@@ -57,6 +57,7 @@ final class RelicGameTests {
         add(event, env, "clerks_crown_decrees_bind_everyone", RelicGameTests::clerk);
         add(event, env, "beak_keeps_a_breath_and_breathes_it_out", RelicGameTests::beak);
         add(event, env, "second_hand_strikes_again_where_you_struck", RelicGameTests::secondHand);
+        add(event, env, "water_of_lethe_forgets_the_way", RelicGameTests::lethe);
         add(event, env, "winged_sandals_step_eight_times", RelicGameTests::sandals);
         add(event, env, "poisoner_turns_healing_to_harm", RelicGameTests::poisoner);
         add(event, env, "fig_leaf_is_netherite_alone", RelicGameTests::figLeaf);
@@ -432,6 +433,14 @@ final class RelicGameTests {
         var e = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(on, new net.neoforged.neoforge.common.damagesource.DamageContainer(source, amount));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);
         return e.isCanceled() ? 0 : e.getAmount();
+    }
+
+    static void lethe(GameTestHelper helper, ServerPlayer p) {
+        ItemStack chart = new ItemStack(Relics.STAR_CHART.get());
+        chart.set(Relics.AIM.get(), new Relics.Aim(p.level().dimension().identifier(), p.blockPosition(), Long.MAX_VALUE));
+        p.getInventory().add(chart);
+        check(helper, !darktorch.relic.WaterOfLethe.drink(p), "with no fruit eaten, nothing permanent is undone");
+        check(helper, !chart.has(Relics.AIM.get()), "but the Star Chart goes blank");
     }
 
     static void secondHand(GameTestHelper helper, ServerPlayer p) {
