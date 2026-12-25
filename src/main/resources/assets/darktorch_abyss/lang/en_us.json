@@ -1055,7 +1055,7 @@
  "relic.darktorch.slot.head": "Head",
  "relic.darktorch.slot.necklace": "Necklace",
  "relic.darktorch.slot.ring": "Ring",
- "relic.darktorch.unique": ", the only one",
+ "relic.darktorch.unique": ", unique",
  "subtitles.darktorch.blossom_skull.ambient": "Blossom Skull rattles",
  "subtitles.darktorch.blossom_skull.death": "Blossom Skull falls",
  "subtitles.darktorch.blossom_skull.hurt": "Blossom Skull hurts",
@@ -1202,5 +1202,14 @@
  "tithe.darktorch.generous": "Generous",
  "tithe.darktorch.insult": "Insult",
  "tithe.darktorch.paltry": "Paltry",
- "tithe.darktorch.royal": "Royal"
+ "tithe.darktorch.royal": "Royal",
+ "item.darktorch.pilgrims_badge": "Pilgrim's Badge",
+ "item.darktorch.pilgrims_badge.does": "The first time you come to any camp, you are healed 4 hearts and fed. It has seen %s camps.",
+ "item.darktorch.pilgrims_badge.lore": "Proof that somebody got this far.",
+ "item.darktorch.cestus_of_eryx": "Cestus of Eryx",
+ "item.darktorch.cestus_of_eryx.does": "Your blows do 1 more damage.",
+ "item.darktorch.cestus_of_eryx.lore": "Ox-hide, sewn with lead and iron. They were still stained.",
+ "item.darktorch.owls_eye": "Owl's Eye",
+ "item.darktorch.owls_eye.does": "You see in the abyss as abyssal armour does. Strong light dazzles you.",
+ "item.darktorch.owls_eye.lore": "It has never seen the sun, and never missed it."
 }

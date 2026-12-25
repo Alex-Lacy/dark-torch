@@ -56,6 +56,10 @@ public final class RelicLoot {
      */
     public static final List<Relic> RELICS = List.of(
             new Relic(Relics.EMPEDOCLES_SANDAL, Grade.ASSIAH, Floor.CHOKMAH, false),
+            // Keter has no relic chests, so the badge's chest pool starts on Chokmah (relics/build-entries/01-keter.md).
+            new Relic(Relics.PILGRIMS_BADGE, Grade.ASSIAH, Floor.CHOKMAH, false),
+            new Relic(Relics.CESTUS_OF_ERYX, Grade.ASSIAH, Floor.CHOKMAH, false),
+            new Relic(Relics.OWLS_EYE, Grade.YETZIRAH, Floor.CHOKMAH, false),
             new Relic(Relics.ARIADNES_THREAD, Grade.ASSIAH, Floor.CHOKMAH, false),
             new Relic(Relics.CAUGHT_STAR, Grade.YETZIRAH, Floor.CHOKMAH, true),
             new Relic(Relics.MAZZAROTH_ASTROLABE, Grade.YETZIRAH, Floor.CHOKMAH, true),

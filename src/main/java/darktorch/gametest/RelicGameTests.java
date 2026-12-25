@@ -45,6 +45,7 @@ final class RelicGameTests {
         add(event, env, "drop_on_death", RelicGameTests::drop);
         add(event, env, "the_lost_keeps_what_despawns", RelicGameTests::theLost);
         add(event, env, "scarabs_add_hearts", RelicGameTests::scarabs);
+        add(event, env, "cestus_adds_a_point_to_every_blow", RelicGameTests::cestus);
         add(event, env, "sandal_walks_on_magma", RelicGameTests::sandal);
         add(event, env, "tear_heals_the_still", RelicGameTests::tear);
         add(event, env, "caught_star_burns_all_but_its_holder", RelicGameTests::star);
@@ -228,6 +229,17 @@ final class RelicGameTests {
         use(p, new ItemStack(Relics.HEART_SCARAB.get()));
         ticks(p, 20);
         check(helper, p.getMaxHealth() == 24, "two should give 12, max health " + p.getMaxHealth());
+    }
+
+    /** The Cestus of Eryx: one more damage, and it adds to Mars's ring rather than replacing it. */
+    static void cestus(GameTestHelper helper, ServerPlayer p) {
+        double damage = p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+        wear(helper, p, Relics.CESTUS_OF_ERYX.get());
+        ticks(p, 20);
+        check(helper, p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) == damage + 1, "the cestus should add 1 damage");
+        wear(helper, p, Relics.RING_OF_MARS.get());
+        ticks(p, 20);
+        check(helper, p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) == damage + 2, "with Mars's ring it should be 2");
     }
 
     /** Jupiter's ring gives a heart and Mars's a point of damage; the Week gives both, and a ring with the Week counts once. */

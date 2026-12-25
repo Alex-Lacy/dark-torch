@@ -138,6 +138,7 @@ final class RelicEvents {
         PolycratesRing.tick(p);
         if (p.tickCount % 20 != 0) return;
         carried(p);
+        PilgrimsBadge.tick(p);
         if (Relics.isWorn(p, Relics.GRAEAES_EYE.get())) RelicNet.send(p, new RelicNet.Chests(chests(p)));
     }
 

@@ -65,6 +65,8 @@ public final class Relics {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SOULS = COMPONENTS.registerComponentType("clarent_souls", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<ClarentItem.Hold>> HOLD = COMPONENTS.registerComponentType("clarent_hold", b -> b.persistent(ClarentItem.Hold.CODEC));
     /** Flares left in the Caught Star. */
+    /** The camps a Pilgrim's Badge has seen. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> CAMPS = COMPONENTS.registerComponentType("pilgrim_camps", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> CHARGES = COMPONENTS.registerComponentType("charges", b -> b.persistent(Codec.intRange(0, CaughtStarItem.MOST)).networkSynchronized(ByteBufCodecs.VAR_INT));
 
     static {
@@ -139,6 +141,9 @@ public final class Relics {
             net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, key))
                     .mapColor(net.minecraft.world.level.material.MapColor.SAND).strength(-1f, 3600000f).sound(net.minecraft.world.level.block.SoundType.STONE).noLootTable()
                     .pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE).isValidSpawn((st, l, pos, type) -> false).lightLevel(s -> 12)));
+    public static final DeferredItem<PilgrimsBadge> PILGRIMS_BADGE = item("pilgrims_badge", PilgrimsBadge::new, p -> p.stacksTo(1));
+    public static final DeferredItem<RelicItem> CESTUS_OF_ERYX = relic("cestus_of_eryx", Grade.ASSIAH, false);
+    public static final DeferredItem<RelicItem> OWLS_EYE = relic("owls_eye", Grade.YETZIRAH, false);
     public static final DeferredItem<LampItem> LAMP = item("lamp", LampItem::new, p -> p.stacksTo(1).fireResistant());
 
     /** A planet's ring. */
