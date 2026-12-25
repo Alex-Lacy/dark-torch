@@ -658,13 +658,15 @@ final class KinGameTests {
 
     private static void bogged(GameTestHelper helper) {
         floor(helper, 7);
-        ServerPlayer p = player(helper, 6, 0);
-        var it = helper.spawn(UpperMobs.BOGGED.get(), new BlockPos(-4, 1, 0));
+        // It's the arrow that's looked at here, so nothing is left to where it walks or what gets between them.
+        ServerPlayer p = player(helper, 1, 0);
+        var it = helper.spawn(UpperMobs.BOGGED.get(), new BlockPos(-3, 1, 0));
+        it.setNoAi(true);
         it.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
-        it.reassessWeaponGoal();
-        it.setTarget(p);
+        helper.onEachTick(() -> {
+            if (it.isAlive() && it.tickCount % 20 == 5 && !p.hasEffect(MobEffects.POISON)) it.performRangedAttack(p, 1);
+        });
         helper.succeedWhen(() -> {
-            if (it.getTarget() == null) it.setTarget(p);
             check(helper, p.hasEffect(MobEffects.POISON), "its arrow should poison");
             helper.getLevel().getServer().getPlayerList().remove(p);
         });
