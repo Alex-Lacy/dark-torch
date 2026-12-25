@@ -91,6 +91,7 @@ public final class DarkTorchClient {
 
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent event) {
+        darktorch.relic.Wedjat.viewer = () -> Minecraft.getInstance().player;
         if (darktorch.endgame.Worn.curiosLoaded()) event.enqueueWork(CuriosRenderers::register);
         DarknessEvents.clientRedraw = sections -> {
             ClientLevel level = Minecraft.getInstance().level;

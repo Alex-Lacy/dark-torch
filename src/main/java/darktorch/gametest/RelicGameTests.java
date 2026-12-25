@@ -49,6 +49,12 @@ final class RelicGameTests {
         add(event, env, "albatross_never_drowns", RelicGameTests::albatross);
         add(event, env, "full_quiver_spends_no_plain_arrow", RelicGameTests::quiver);
         add(event, env, "phoenix_feather_burns_and_rises_once", RelicGameTests::phoenix);
+        add(event, env, "gold_lacquer_mends_in_gold", RelicGameTests::lacquer);
+        add(event, env, "wedjat_sees_and_is_seen", RelicGameTests::wedjat);
+        add(event, env, "drop_of_gall_ends_what_is_failing", RelicGameTests::gall);
+        add(event, env, "offending_eye_kills_what_hurts_you", RelicGameTests::offendingEye);
+        add(event, env, "jacobs_ladder_rises_to_the_first_block_and_goes", RelicGameTests::ladder);
+        add(event, env, "votive_candle_burns_the_undead_two_at_a_time", RelicGameTests::candle);
         add(event, env, "shield_of_faith_swallows_one_arrow", RelicGameTests::shieldOfFaith);
         add(event, env, "burner_burns_until_three_kills", RelicGameTests::burner);
         add(event, env, "cruse_flasks_are_worth_nothing", RelicGameTests::cruse);
@@ -353,6 +359,95 @@ final class RelicGameTests {
         var again = new net.neoforged.neoforge.event.entity.living.LivingDeathEvent(p, p.damageSources().generic());
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(again);
         check(helper, !again.isCanceled(), "only once");
+    }
+
+    static void gall(GameTestHelper helper, ServerPlayer p) {
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Relics.DROP_OF_GALL.get()));
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 2));
+        var hit = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(z, new net.neoforged.neoforge.common.damagesource.DamageContainer(p.damageSources().playerAttack(p), 2));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(hit);
+        check(helper, hit.getAmount() == 2, "a healthy mob takes the plain blow, " + hit.getAmount());
+        z.setHealth(4);
+        var end = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(z, new net.neoforged.neoforge.common.damagesource.DamageContainer(p.damageSources().playerAttack(p), 2));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(end);
+        check(helper, end.getAmount() >= 400, "at a quarter it dies outright, " + end.getAmount());
+        check(helper, p.hasEffect(net.minecraft.world.effect.MobEffects.WITHER), "and the wielder withers");
+    }
+
+    static void offendingEye(GameTestHelper helper, ServerPlayer p) {
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 2));
+        // Used, it only starts putting the eye out; slipped into the slot it goes straight on.
+        Relics.putOn(p, new ItemStack(Relics.OFFENDING_EYE.get()));
+        check(helper, Relics.isWorn(p, Relics.OFFENDING_EYE.get()), "it should be in the eye slot");
+        darktorch.relic.OffendingEye.answer(p, p.damageSources().mobAttack(z), 3);
+        check(helper, z.isAlive(), "slipped into the slot without the price, it does nothing");
+        darktorch.relic.OffendingEye.putOut(p);
+        check(helper, Relics.eyeOut(p), "the eye is out for good");
+        darktorch.relic.OffendingEye.answer(p, p.damageSources().fall(), 3);
+        darktorch.relic.OffendingEye.answer(p, p.damageSources().mobAttack(z), 3);
+        check(helper, !z.isAlive(), "whatever hurts you dies");
+    }
+
+    static void wedjat(GameTestHelper helper, ServerPlayer p) {
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(3, 2, 3));
+        var was = darktorch.relic.Wedjat.viewer;
+        try {
+            darktorch.relic.Wedjat.viewer = () -> p;
+            check(helper, !darktorch.relic.Wedjat.outlined(z), "without it nothing is outlined");
+            wear(helper, p, Relics.WEDJAT.get());
+            check(helper, darktorch.relic.Wedjat.outlined(z), "with it the zombie shows through walls");
+        } finally {
+            darktorch.relic.Wedjat.viewer = was;
+        }
+        // A creative test player can't be targeted, so this checks who would come, not that they do.
+        check(helper, darktorch.relic.Wedjat.seen(p).contains(z), "and the zombie knows where its wearer is");
+    }
+
+    static void lacquer(GameTestHelper helper, ServerPlayer p) {
+        ItemStack pick = new ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE);
+        pick.setDamageValue(100);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, pick);
+        p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(Relics.GOLD_LACQUER.get()));
+        Relics.GOLD_LACQUER.get().use(p.level(), p, net.minecraft.world.InteractionHand.OFF_HAND);
+        ItemStack mended = p.getMainHandItem();
+        check(helper, mended.getDamageValue() == 0, "it should be mended whole, damage " + mended.getDamageValue());
+        check(helper, Boolean.TRUE.equals(mended.get(Relics.LACQUERED.get())), "and show its gold seams");
+    }
+
+    static void ladder(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        BlockPos from = helper.absolutePos(new BlockPos(1, 1, 1)), roof = from.above(4);
+        level.setBlock(from, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+        level.setBlock(roof, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+        for (int k = 1; k < 4; k++) level.setBlock(from.above(k), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+        int made = darktorch.relic.JacobsLadder.raise(level, p, from, net.minecraft.core.Direction.UP);
+        check(helper, made == 3, "it should stop under the first block, made " + made);
+        BlockPos rung = from.above(2);
+        check(helper, level.getBlockState(rung).is(net.minecraft.tags.BlockTags.CLIMBABLE), "and be climbable");
+        level.getBlockState(rung).tick(level, rung, level.getRandom());
+        check(helper, level.getBlockState(rung).getValue(darktorch.relic.JacobsLadder.Rung.FADING), "it flickers before it goes");
+        level.getBlockState(rung).tick(level, rung, level.getRandom());
+        check(helper, level.getBlockState(rung).isAir(), "then it's gone");
+    }
+
+    static void candle(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(1, 2, 1));
+        level.setBlock(at, Relics.VOTIVE_CANDLE_BLOCK.get().defaultBlockState(), 3);
+        check(helper, level.getBlockState(at).getLightEmission() >= 12, "it should give light");
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(3, 2, 1));
+        level.getBlockState(at).tick(level, at, level.getRandom());
+        check(helper, z.isOnFire(), "the undead near it should burn");
+        BlockPos[] lit = {at, at.east(), at.south()};
+        for (BlockPos b : lit) {
+            level.setBlock(b, Relics.VOTIVE_CANDLE_BLOCK.get().defaultBlockState(), 3);
+            darktorch.relic.VotiveCandle.lit(level, p.getUUID(), b);
+        }
+        check(helper, level.getBlockState(lit[0]).isAir() && level.getBlockState(lit[2]).is(Relics.VOTIVE_CANDLE_BLOCK.get()), "a third candle should put out the oldest");
+        // Three minutes of seconds burn it down.
+        BlockPos last = lit[2];
+        for (int s = 0; s < 180 && !level.getBlockState(last).isAir(); s++) level.getBlockState(last).tick(level, last, level.getRandom());
+        check(helper, level.getBlockState(last).isAir(), "and it's gone after three minutes");
     }
 
     static void quiver(GameTestHelper helper, ServerPlayer p) {
@@ -882,6 +977,13 @@ final class RelicGameTests {
         tables.put("chests/daat", darktorch.relic.RelicLoot.Floor.DAAT);
         tables.put("chests/chesed_hospice", darktorch.relic.RelicLoot.Floor.CHESED);
         tables.put("chests/gevurah_forge", darktorch.relic.RelicLoot.Floor.GEVURAH);
+        tables.put("chests/tiferet_court", darktorch.relic.RelicLoot.Floor.TIFERET);
+        // A big chest, which rolls at twice the chance.
+        tables.put("chests/tiferet_reliquary", darktorch.relic.RelicLoot.Floor.TIFERET);
+        tables.put("chests/netzach_tower", darktorch.relic.RelicLoot.Floor.NETZACH);
+        tables.put("chests/hod_room", darktorch.relic.RelicLoot.Floor.HOD);
+        tables.put("chests/yesod_temple", darktorch.relic.RelicLoot.Floor.YESOD);
+        tables.put("chests/malkuth_city", darktorch.relic.RelicLoot.Floor.MALKUTH);
         int chests = 3000;
         for (var t : tables.entrySet()) {
             var floor = t.getValue();
@@ -898,7 +1000,7 @@ final class RelicGameTests {
                 var pool = darktorch.relic.RelicLoot.pool(floor, g);
                 if (pool.isEmpty()) continue;
                 // A grade whose every relic is unique runs dry once each has been found.
-                double rolls = darktorch.relic.RelicLoot.chance(floor, g) * chests;
+                double rolls = darktorch.relic.RelicLoot.chance(floor, g) * (t.getKey().endsWith("reliquary") ? 2 : 1) * chests;
                 want += pool.stream().allMatch(darktorch.relic.RelicLoot.Relic::once) ? Math.min(rolls, pool.size()) : rolls;
             }
             for (var r : darktorch.relic.RelicLoot.RELICS) {
