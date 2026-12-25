@@ -43,8 +43,13 @@ final class RelicEvents {
     static void register(IEventBus bus) {
         bus.addListener(RelicEvents::wings);
         bus.addListener(HermitCrab::offered);
+        bus.addListener(UnicornsBridle::struck);
+        bus.addListener(CrownOfTheWood::hurt);
+        bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, CrownOfTheWood::dies);
+        bus.addListener(CrownOfTheWood::joins);
         bus.addListener(GevurahRelics::blast);
         bus.addListener(CrownOfTithes::noticed);
+        bus.addListener(Wings::tick);
         bus.addListener(Divider::laid);
         bus.addListener(Divider::twinDrops);
         bus.addListener(Divider::halfExperience);
@@ -98,6 +103,8 @@ final class RelicEvents {
         bus.addListener(Feathers::shed);
         bus.addListener(FullQuiver::drops);
         bus.addListener(Wedjat::drops);
+        bus.addListener(TiferetRelics::disputersDrop);
+        bus.addListener(TiferetRelics::holes);
         bus.addListener(DropOfGall::incoming);
         bus.addListener(YesodRelics::coat);
         bus.addListener(YesodNight::maskBlows);
@@ -203,6 +210,8 @@ final class RelicEvents {
         MalkuthRelics.bareFeet(p);
         HodArms.sandals(p);
         ClerksCrown.binds(p);
+        BrassChoir.tick(p);
+        CarpsTail.tick(p);
         if (p.tickCount % 10 != 0) return;
         scarab(p);
         Rings.tick(p);
@@ -214,6 +223,7 @@ final class RelicEvents {
         GevurahRelics.alukah(p);
         CrownOfTithes.owed(p);
         LittleArk.heavy(p);
+        CrownOfTheWood.tick(p);
         if (p.tickCount % 20 != 0) return;
         carried(p);
         PilgrimsBadge.tick(p);

@@ -85,6 +85,7 @@ public final class RelicLoot {
             new Relic(Relics.OUROBOROS, Grade.BRIAH, Floor.DAAT, true),
             new Relic(Relics.RING_OF_JUPITER, Grade.ASSIAH, Floor.CHESED, false),
             new Relic(Relics.LITTLE_ARK, Grade.YETZIRAH, Floor.CHESED, true),
+            new Relic(Relics.CARPS_TAIL, Grade.YETZIRAH, Floor.CHESED, true),
             new Relic(Relics.WIDOWS_CRUSE, Grade.ASSIAH, Floor.CHESED, false),
             new Relic(Relics.SHOES_OF_PEACE, Grade.YETZIRAH, Floor.CHESED, true),
             new Relic(Relics.OMER, Grade.ASSIAH, Floor.CHESED, false),
@@ -94,6 +95,8 @@ public final class RelicLoot {
             new Relic(Relics.SHIELD_OF_FAITH, Grade.YETZIRAH, Floor.GEVURAH, true),
             new Relic(Relics.CANARY, Grade.ASSIAH, Floor.GEVURAH, false),
             new Relic(Relics.ALUKAH, Grade.YETZIRAH, Floor.GEVURAH, true),
+            new Relic(Relics.BRASS_CHOIR, Grade.BRIAH, Floor.GEVURAH, true),
+            new Relic(Relics.FLETCHERS_PATTERN, Grade.YETZIRAH, Floor.GEVURAH, true),
             new Relic(Relics.GOLD_LACQUER, Grade.ASSIAH, Floor.TIFERET, false),
             new Relic(Relics.VOTIVE_CANDLE, Grade.ASSIAH, Floor.TIFERET, false),
             // Yesod's: their own places (the skeleton, the dry pit, the crate from Hod, the full-Moon island) aren't built yet.

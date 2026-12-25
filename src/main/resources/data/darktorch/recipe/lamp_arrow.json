@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "darktorch:fletchers_pattern",
+    "minecraft:arrow",
+    "minecraft:arrow",
+    "minecraft:arrow",
+    "minecraft:arrow",
+    "minecraft:arrow",
+    "minecraft:arrow",
+    "minecraft:glowstone_dust",
+    "minecraft:honeycomb"
+  ],
+  "result": {
+    "id": "darktorch:lamp_arrow",
+    "count": 6
+  }
+}

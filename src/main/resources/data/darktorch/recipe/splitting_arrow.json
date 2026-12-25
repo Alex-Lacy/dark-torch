@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "darktorch:fletchers_pattern",
+    "minecraft:arrow",
+    "minecraft:arrow",
+    "minecraft:arrow",
+    "minecraft:arrow",
+    "minecraft:arrow",
+    "minecraft:flint",
+    "minecraft:flint",
+    "minecraft:string"
+  ],
+  "result": {
+    "id": "darktorch:splitting_arrow",
+    "count": 5
+  }
+}

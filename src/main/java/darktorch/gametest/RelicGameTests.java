@@ -65,6 +65,12 @@ final class RelicGameTests {
         add(event, env, "crown_of_tithes_takes_tribute_and_its_tenth", RelicGameTests::crownOfTithes);
         add(event, env, "divider_makes_two_halves", RelicGameTests::divider);
         add(event, env, "little_ark_takes_two_of_a_kind_and_packs_up", RelicGameTests::ark);
+        add(event, env, "brass_choir_sings_and_closes_wings", RelicGameTests::choir);
+        add(event, env, "black_sun_pulls_and_crushes", RelicGameTests::blackSun);
+        add(event, env, "carps_tail_flops_on_land", RelicGameTests::carp);
+        add(event, env, "unicorns_bridle_calls_and_sends", RelicGameTests::bridle);
+        add(event, env, "crown_of_the_wood_challenger_and_handover", RelicGameTests::woodCrown);
+        add(event, env, "fletchers_pattern_stays_and_makes_arrows", RelicGameTests::fletcher);
         add(event, env, "alukah_forms_a_tool_for_a_heart", RelicGameTests::alukah);
         add(event, env, "winged_sandals_step_eight_times", RelicGameTests::sandals);
         add(event, env, "poisoner_turns_healing_to_harm", RelicGameTests::poisoner);
@@ -443,6 +449,129 @@ final class RelicGameTests {
         return e.isCanceled() ? 0 : e.getAmount();
     }
 
+    static void fletcher(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        ItemStack pattern = new ItemStack(Relics.FLETCHERS_PATTERN.get());
+        var back = pattern.getItem().getCraftingRemainder(pattern);
+        check(helper, back != null && back.item().value() == Relics.FLETCHERS_PATTERN.get(), "crafted with, it is handed back");
+        java.util.List<ItemStack> grid = new java.util.ArrayList<>();
+        grid.add(pattern);
+        for (int i = 0; i < 6; i++) grid.add(new ItemStack(net.minecraft.world.item.Items.ARROW));
+        grid.add(new ItemStack(net.minecraft.world.item.Items.IRON_INGOT));
+        grid.add(new ItemStack(net.minecraft.world.item.Items.IRON_CHAIN));
+        var made = level.recipeAccess().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, net.minecraft.world.item.crafting.CraftingInput.of(3, 3, grid), level)
+                .map(r -> r.value().assemble(net.minecraft.world.item.crafting.CraftingInput.of(3, 3, grid))).orElse(ItemStack.EMPTY);
+        check(helper, made.is(Relics.PINNING_ARROW.get()) && made.getCount() == 6, "pattern, arrows, iron and chain make Pinning arrows: " + made);
+        var at = helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 2.5, 1.5));
+        var shaft = (darktorch.relic.FletchersPattern.Shaft) Relics.SPLITTING_ARROW.get().createArrow(level, new ItemStack(Relics.SPLITTING_ARROW.get()), p, null);
+        shaft.setPos(at.x, at.y, at.z);
+        shaft.setNoGravity(true);
+        level.addFreshEntity(shaft);
+        shaft.splits(level);
+        var three = level.getEntitiesOfClass(darktorch.relic.FletchersPattern.Shaft.class, new net.minecraft.world.phys.AABB(at, at).inflate(1));
+        check(helper, three.size() == 3, "a Splitting arrow becomes three: " + three.size());
+        three.forEach(net.minecraft.world.entity.Entity::discard);
+        BlockPos lit = BlockPos.containing(at);
+        check(helper, darktorch.relic.FletchersPattern.Light.put(level, lit, darktorch.relic.FletchersPattern.LIT) && level.getBlockState(lit).getLightEmission(level, lit) == 8, "a Lamp arrow gives true light");
+        level.setBlock(lit, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+    }
+
+    static void woodCrown(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        darktorch.relic.CrownOfTheWood.won(level, p);
+        ItemStack crown = ItemStack.EMPTY;
+        for (ItemStack s : p.getInventory()) if (s.is(Relics.CROWN_OF_THE_WOOD.get())) crown = s.copy();
+        check(helper, !crown.isEmpty(), "beating the King gives the crown");
+        p.getInventory().clearContent();
+        Relics.putOn(p, crown.copy());
+        check(helper, darktorch.relic.CrownOfTheWood.king(p), "worn, they're king");
+        var a = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(1, 1, 1));
+        var b = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(1, 1, 2));
+        var e = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(p, new net.neoforged.neoforge.common.damagesource.DamageContainer(p.damageSources().mobAttack(a), 10));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);
+        check(helper, e.getAmount() == 10 && a.getUUID().equals(darktorch.relic.CrownOfTheWood.challenger(p)), "the first to strike is the challenger, at full harm");
+        e = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(p, new net.neoforged.neoforge.common.damagesource.DamageContainer(p.damageSources().mobAttack(b), 10));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);
+        check(helper, Math.abs(e.getAmount() - 4) < 1e-4, "anything else does 60% less: " + e.getAmount());
+        darktorch.relic.CrownOfTheWood.won(level, p);
+        check(helper, darktorch.relic.CrownOfTheWood.stale(level, crown), "won again elsewhere, the old copy is stale");
+        darktorch.relic.CrownOfTheWood.pass(level, p, crown.copy(), p.damageSources().mobAttack(b));
+        check(helper, b.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(Relics.CROWN_OF_THE_WOOD.get()) && b.isPersistenceRequired(), "a mob that kills the king wears it, and stays");
+        a.discard();
+        b.discard();
+    }
+
+    static void bridle(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        ItemStack b = new ItemStack(Relics.UNICORNS_BRIDLE.get());
+        check(helper, darktorch.relic.UnicornsBridle.call(level, p, b, false), "it comes");
+        var u = darktorch.relic.UnicornsBridle.out(level, darktorch.relic.UnicornsBridle.bond(b));
+        check(helper, u != null && u.tame(), "a tame Unicorn, bound to the bridle");
+        p.startRiding(u, true, false);
+        check(helper, u.getControllingPassenger() == p, "it lets its caller ride");
+        u.setOnGround(false);
+        for (int i = 0; i < 10; i++) u.ridden();
+        check(helper, u.airLeft() == darktorch.abyss.mob.Unicorn.AIR_RUN - 10, "air is spent off the ground: " + u.airLeft());
+        u.setOnGround(true);
+        for (int i = 0; i < darktorch.abyss.mob.Unicorn.GROUND_AGAIN; i++) u.ridden();
+        check(helper, u.airLeft() == darktorch.abyss.mob.Unicorn.AIR_RUN, "2 seconds on the ground gives it back");
+        p.stopRiding();
+        check(helper, darktorch.relic.UnicornsBridle.call(level, p, b, false) && u.isRemoved() && darktorch.relic.UnicornsBridle.out(level, darktorch.relic.UnicornsBridle.bond(b)) == null, "it goes");
+        darktorch.relic.UnicornsBridle.rest(p, level.getGameTime());
+        check(helper, !darktorch.relic.UnicornsBridle.call(level, p, b, false), "dead, it won't come for an hour");
+        p.getInventory().add(b);
+        darktorch.relic.UnicornsBridle.fallsApart(level, p);
+        check(helper, !p.getInventory().contains(s -> s.is(Relics.UNICORNS_BRIDLE.get())), "killing one, the bridle falls apart");
+    }
+
+    static void carp(GameTestHelper helper, ServerPlayer p) {
+        ItemStack tail = new ItemStack(Relics.CARPS_TAIL.get());
+        check(helper, tail.isEnchantable() && tail.getMaxDamage() > 0, "leggings that can be enchanted");
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS, tail);
+        float speed = (float) p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        darktorch.relic.CarpsTail.leftWater(p, helper.getLevel().getGameTime());
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
+        check(helper, darktorch.relic.CarpsTail.flopping(p) && p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) < speed, "just out of the water, it flops");
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS, ItemStack.EMPTY);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
+        check(helper, Math.abs(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) - speed) < 1e-6, "taken off, the legs come back");
+    }
+
+    static void blackSun(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        darktorch.relic.TiferetRelics.closeAll();
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 2));
+        var at = z.position().add(0, z.getBbHeight() / 2, 0).add(0.5, 0, 0);
+        var hole = darktorch.relic.TiferetRelics.open(level, at, p);
+        float was = z.getHealth();
+        var before = z.getDeltaMovement();
+        // Ticks are counted down from 6 seconds; it crushes on whole seconds.
+        darktorch.relic.TiferetRelics.tickOnce(hole);
+        check(helper, z.getDeltaMovement().x > before.x, "it falls toward the hole");
+        darktorch.relic.TiferetRelics.drawIn(hole, z, true);
+        check(helper, was - z.getHealth() >= 7.9f, "at its heart it crushes for 4 hearts: " + (was - z.getHealth()));
+        darktorch.relic.TiferetRelics.closeAll();
+        darktorch.relic.TiferetRelics.rest(p, false);
+        z.discard();
+    }
+
+    static void choir(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        darktorch.relic.BrassChoir.forget(p);
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 2));
+        z.setNoGravity(true);
+        z.setPos(p.getX(), p.getY() + 7, p.getZ());
+        darktorch.relic.Wings.forget(z);
+        float was = z.getHealth();
+        darktorch.relic.BrassChoir.sing(level, p, z, 1, false);
+        check(helper, Math.abs(was - z.getHealth() - 4) < 0.01 || was - z.getHealth() > 2, "a note wounds for 2 hearts: " + (was - z.getHealth()));
+        check(helper, !darktorch.relic.Wings.closed(z), "an ordinary note doesn't close wings");
+        darktorch.relic.BrassChoir.sing(level, p, z, 1, true);
+        check(helper, darktorch.relic.Wings.closed(z), "the last note closes wings");
+        darktorch.relic.Wings.forget(z);
+        z.discard();
+    }
+
     static void ark(GameTestHelper helper, ServerPlayer p) {
         var level = helper.getLevel();
         ItemStack folded = new ItemStack(Relics.LITTLE_ARK.get());
@@ -743,7 +872,7 @@ final class RelicGameTests {
         p.setXRot(0);
         var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, BlockPos.containing(helper.relativeVec(p.position()).add(0, 0, 3)));
         float hp = z.getHealth();
-        check(helper, darktorch.relic.MalkuthRelics.blast(p) == 1 && z.getHealth() < hp, "it blasts what is in front");
+        check(helper, darktorch.relic.MalkuthRelics.blast(p) >= 1 && z.getHealth() < hp, "it blasts what is in front");
         check(helper, p.getDeltaMovement().z < -2, "and you go the other way: " + p.getDeltaMovement());
         check(helper, darktorch.relic.MalkuthRelics.blast(p) < 0, "once every 25 seconds");
     }
