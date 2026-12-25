@@ -59,7 +59,7 @@ public final class FightRenderers {
         event.registerEntityRenderer(FightMobs.GREAT_HERMIT.get(), HermitBody::new);
         event.registerEntityRenderer(FightMobs.MILL_GIANT.get(), c -> new Played<>(c, MillBody.LOOK));
         PROPS.put(FightMobs.MILL_GIANT.get(), MillBody::prop);
-        event.registerEntityRenderer(FightMobs.CHAINED_DRAGON.get(), c -> new Boss<>(c, 40, DragonBody::read, DragonBody::draw));
+        event.registerEntityRenderer(FightMobs.CHAINED_DRAGON.get(), c -> new Played<>(c, DragonBody.LOOK));
         PROPS.put(FightMobs.CHAINED_DRAGON.get(), DragonBody::prop);
         event.registerEntityRenderer(FightMobs.SEAT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(FightMobs.LEAN_KINE.get(), c -> new Boss<>(c, 10, (e, s) -> {}, (r, s) -> {}));

@@ -1,20 +1,49 @@
 package darktorch.client.fight;
 
+import darktorch.client.ChainedKingAnimations;
+import darktorch.client.ChainedKingModel;
 import darktorch.fight.ChainedDragon;
 import darktorch.fight.ChainedDragon.Act;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
-/** The Chained Dragon, put together out of blocks until he has a body of his own: black on red, waist-deep, and chains wherever there's room for one. */
+/** The Chained Dragon: a king waist-deep in fire, and his two serpents, whose necks are drawn from wherever their heads are back to him. */
 final class DragonBody {
     private DragonBody() {}
 
-    private static final String BLACK = "polished_blackstone", DARK = "blackstone", BRICK = "polished_blackstone_bricks", CRACKED = "cracked_polished_blackstone_bricks", FIRE = "magma", IRON = "netherite_block", BONE = "bone_block_side", GOLD = "gilded_blackstone";
+    private static final String SCALE = "darktorch:fight/serpent_scale", BACK = "darktorch:fight/serpent_back", BELLY = "darktorch:fight/serpent_belly", HEAD = "darktorch:fight/serpent_head", GUM = "darktorch:fight/serpent_gum";
+    private static final String FIRE = "magma", IRON = "netherite_block", BONE = "bone_block_side", GOLD = "gilded_blackstone";
+
+    /** Each arm as it is when that side's serpent is loosed (tools/creatures/chained_king.py, LOOSE_LEFT and LOOSE_RIGHT). */
+    private static final float[][] LOOSED = {{-84, -99.5f, -104.5f, 29}, {-84, 99.5f, -104.5f, -29}};
+
+    static final Played.Look<ChainedDragon> LOOK = new Played.Look<ChainedDragon>("malkuth/chained_king", ChainedKingModel::createBodyLayer).sized(3, 0)
+            .stands(ChainedKingAnimations.IDLE, ChainedKingAnimations.IDLE, 1).on(Act.RISES, ChainedKingAnimations.RISE).on(Act.HEAVES, ChainedKingAnimations.HEAVE, ChainedDragon.HEAVE, 3.5)
+            .on(Act.TAILS, ChainedKingAnimations.TAIL, ChainedDragon.TAIL, 2.5).on(Act.WADES, ChainedKingAnimations.WADE).on(Act.RETURNS, ChainedKingAnimations.WADE)
+            .on(Act.FISTS, ChainedKingAnimations.FISTS, ChainedDragon.FIST, 2).on(Act.RAKES, ChainedKingAnimations.RAKE, ChainedDragon.RAKE, 2.5).on(Act.HAULS, ChainedKingAnimations.HAUL)
+            .on(Act.HELD, ChainedKingAnimations.HELD).on(Act.BOUND, ChainedKingAnimations.BOUND).reads(DragonBody::read).held((r, s) -> {
+                // Back out of his own size, to the pitch he stands in.
+                r.size(1 / 3f, 1 / 3f, 1 / 3f).move(0, -1.501 * 3, 0);
+                if (s.more[2] > 0.05f) pitch(r, s.more[2], s.ageInTicks);
+            }).shape((p, s) -> {
+                for (int k = 0; k < 2; k++) {
+                    float up = s.more[k];
+                    if (up < 0.01f) continue;
+                    var arm = p.apply(k == 0 ? "arm_left" : "arm_right");
+                    var fore = p.apply(k == 0 ? "fore_left" : "fore_right");
+                    arm.xRot = Mth.lerp(up, arm.xRot, LOOSED[k][0] * Mth.DEG_TO_RAD);
+                    arm.yRot = Mth.lerp(up, arm.yRot, LOOSED[k][1] * Mth.DEG_TO_RAD);
+                    fore.xRot = Mth.lerp(up, fore.xRot, LOOSED[k][2] * Mth.DEG_TO_RAD);
+                    fore.yRot = Mth.lerp(up, fore.yRot, LOOSED[k][3] * Mth.DEG_TO_RAD);
+                    p.apply("head").yRot += (k == 0 ? 0.3f : -0.3f) * up;
+                }
+            });
 
     static void read(ChainedDragon e, FightState s) {
-        s.more[0] = e.arm(1) ? 1 : 0;
-        s.more[1] = e.arm(-1) ? 1 : 0;
+        s.isInvisible = e.act() == Act.UNDER;
+        s.more[0] = Mth.lerp(0.25f, s.more[0], e.arm(1) ? 1 : 0);
+        s.more[1] = Mth.lerp(0.25f, s.more[1], e.arm(-1) ? 1 : 0);
         s.more[2] = Mth.lerp(0.3f, s.more[2], e.swell());
         s.lightCoords = lit(s.lightCoords, s.more[2] > 0.5f ? 15 : 13);
     }
@@ -43,107 +72,6 @@ final class DragonBody {
             double l = d.length() * 1.15, w = thick, h = thick * 0.34;
             r.box(of, -w, -h / 2, 0, -w + h, h / 2, l).box(of, w - h, -h / 2, 0, w, h / 2, l).box(of, -w, -h / 2, 0, w, h / 2, h).box(of, -w, -h / 2, l - h, w, h / 2, l).pop();
             was = at;
-        }
-    }
-
-    // ---- The king ----
-
-    static void draw(Rig r, FightState s) {
-        if (s.is(Act.UNDER)) return;
-        r.tint(0xFFFFC8B0);
-        float up = s.is(Act.RISES) ? s.t(20, 90) : 1, t = s.ageInTicks;
-        boolean lies = s.is(Act.HELD);
-        r.push().move(0, -22 * (1 - up), 0);
-        r.push();
-        if (lies) r.move(0, -1, 2).nod(46 * s.t(0, 6));
-        else if (s.is(Act.FISTS) || s.is(Act.RAKES)) r.nod(14 + 10 * s.t(ChainedDragon.FIST - 6, ChainedDragon.FIST, ChainedDragon.FIST + 20, ChainedDragon.FIST + 50));
-        else if (s.is(Act.HEAVES)) r.nod(8 * s.t(0, 30, ChainedDragon.HEAVE - 10, ChainedDragon.HEAVE));
-        else r.lean(Mth.sin(t * 0.04f) * 1.5f);
-        torso(r, t);
-        head(r, s, t);
-        arms(r, s);
-        r.pop().pop();
-        if (s.more[2] > 0.05f) pitch(r, s.more[2], t);
-    }
-
-    private static void torso(Rig r, float t) {
-        float breath = 1 + 0.015f * Mth.sin(t * 0.07f);
-        // Hips under the fire, ribs with the fire showing between them, and a chest like a gate.
-        r.stand(DARK, 6.5, 5, 5);
-        r.push().size(breath, 1, breath);
-        r.push().move(0, 4, 0.1).stand(FIRE, 5, 7, 3.6).pop();
-        for (int k = 0; k < 4; k++) {
-            double w = 6 + k * 0.7, y = 4.4 + k * 1.7;
-            r.push().move(0, y, 0).box(k % 2 == 0 ? BLACK : BRICK, -w / 2, 0, -2.4, -0.45, 1.15, 2.5).box(k % 2 == 0 ? BRICK : BLACK, 0.45, 0, -2.4, w / 2, 1.15, 2.5).box(DARK, -0.6, -0.2, -2.9, 0.6, 1.5, -1.9).pop();
-        }
-        r.push().move(0, 11, 0).box(BLACK, -5, 0, -2.6, -0.2, 3.6, 2.9).box(BLACK, 0.2, 0, -2.6, 5, 3.6, 2.9).box(FIRE, -0.25, 0.2, -2, 0.25, 3.2, 2.6).pop();
-        r.push().move(0, 14.2, -0.4).stand(CRACKED, 11.5, 1.8, 4.4).pop();
-        // Great nails through his shoulders, and what holds him to them.
-        for (int k = -1; k < 2; k += 2) r.push().move(5.2 * k, 14.6, 0).nod(-12).lean(-14 * k).stand(IRON, 0.8, 4, 0.8).move(0, 4, 0).stand(IRON, 1.7, 0.5, 1.7).pop();
-        r.pop();
-        chain(r, new Vec3(-5, 13.4, 2.9), new Vec3(5, 9, 2.9), 1.4, 0.55, IRON);
-        chain(r, new Vec3(5, 13.4, 2.8), new Vec3(-5, 8.4, 2.8), 1.4, 0.55, IRON);
-        r.push().move(0, 7.6, 0).box(IRON, -4.3, 0, -2.7, 4.3, 0.9, 2.8).pop();
-    }
-
-    private static void head(Rig r, FightState s, float t) {
-        r.push().move(0, 15.6, 0.6);
-        if (s.is(Act.HAULS)) r.nod(16);
-        else if (s.is(Act.BOUND)) r.nod(-34 * s.t(10, 40));
-        r.stand(DARK, 1.9, 1.4, 1.9);
-        r.move(0, 1, 0.3).nod(6);
-        r.box(BLACK, -1.5, 0.9, -1.6, 1.5, 3.7, 1.5);
-        // A brow, a jaw with a beard cut square, and nothing where his mouth would be heard.
-        r.box(DARK, -1.65, 2.5, 1.2, 1.65, 3, 1.9).box(CRACKED, -1.3, -0.6, -0.4, 1.3, 1, 1.75);
-        for (int k = 0; k < 5; k++) r.box(DARK, -1.25 + k * 0.52, -2 - (k == 2 ? 0.7 : k % 2 * 0.3), 1.1, -0.83 + k * 0.52, 0.2, 1.7);
-        r.bright(true).box(FIRE, -1.05, 1.95, 1.5, -0.35, 2.35, 1.62).box(FIRE, 0.35, 1.95, 1.5, 1.05, 2.35, 1.62);
-        r.bright(false);
-        // The band a crown used to sit on, worn nearly through.
-        r.box(GOLD, -1.6, 3.3, -1.7, 1.6, 3.7, 1.6);
-        r.pop();
-    }
-
-    private static void arms(Rig r, FightState s) {
-        for (int k = -1; k < 2; k += 2) {
-            Vec3 from = new Vec3(5.4 * k, 13.6, 0), elbow, fist;
-            boolean leans = s.is(Act.FISTS) || s.is(Act.RAKES) || s.is(Act.WADES);
-            if (s.is(Act.FISTS)) {
-                float up = s.t(0, 20) * (1 - s.t(ChainedDragon.FIST - 5, ChainedDragon.FIST));
-                elbow = new Vec3(6.4 * k, 11 + 9 * up, 5);
-                fist = new Vec3(1.6 * k + 3 * k * (1 - up), 5.5 + 19 * up, 10 - 4 * up);
-            } else if (s.is(Act.RAKES)) {
-                float go = s.t(ChainedDragon.RAKE - 6, ChainedDragon.RAKE + 4);
-                elbow = new Vec3(5 * k, 10, 6);
-                fist = k > 0 ? new Vec3(11 - 22 * go, 4.2, 9) : new Vec3(-6, 5, 7);
-            } else if (s.is(Act.HEAVES)) {
-                float down = s.t(0, 30, ChainedDragon.HEAVE - 8, ChainedDragon.HEAVE);
-                elbow = new Vec3(8 * k, 8 - 3 * down, 2);
-                fist = new Vec3(8.5 * k, 4 - 7 * down + 9 * s.t(ChainedDragon.HEAVE - 8, ChainedDragon.HEAVE, ChainedDragon.HEAVE + 8, ChainedDragon.HEAVE + 24), 5);
-            } else if (s.is(Act.HELD)) {
-                elbow = new Vec3(8 * k, 13, 5);
-                fist = new Vec3(9 * k, 13, 10);
-            } else if (s.is(Act.HAULS)) {
-                elbow = new Vec3(6.5 * k, 9, 5);
-                fist = new Vec3(1.2 * k, 9 + Mth.sin(s.age * 0.5f) * 0.4, 8 - 2.5 * s.t(0, 80));
-            } else if (s.more[k > 0 ? 0 : 1] > 0) {
-                // It goes up before that side's serpent strikes.
-                elbow = new Vec3(9 * k, 17, 1.5);
-                fist = new Vec3(9.5 * k, 23, 4);
-            } else if (leans) {
-                elbow = new Vec3(7 * k, 9, 5);
-                fist = new Vec3(5 * k, 5, 9);
-            } else {
-                float w = Mth.sin(s.ageInTicks * 0.05f + k) * 0.5f;
-                elbow = new Vec3(8.4 * k, 8.5 + w, 0.5);
-                fist = new Vec3(8 * k, 3 + w, 4);
-            }
-            limb(r, from, elbow, BLACK, 2.6, 2.6);
-            limb(r, elbow, fist, BRICK, 2.2, 2.2);
-            r.push().move(fist.x, fist.y, fist.z).round(DARK, 2.9, 2.6, 2.9).pop();
-            r.push().move(elbow.x, elbow.y, elbow.z).round(CRACKED, 2.9, 2.9, 2.9).pop();
-            // Fetters.
-            Vec3 at = elbow.lerp(fist, 0.68);
-            limb(r, at, elbow.lerp(fist, 0.86), IRON, 2.7, 2.7);
         }
     }
 
@@ -192,7 +120,7 @@ final class DragonBody {
     /** A serpent's head, its neck back to his shoulder, and the chain on its collar. Everything here is from the head, which is turned the way it looks. */
     private static void worm(Rig r, FightRenderers.PropState s) {
         if (s.boss == null) return;
-        r.tint(0xFFFFC8B0);
+        r.tint(0xFFFFE8DC);
         // Out of the head's own turn, so that the neck can be drawn in the world's.
         r.turn(s.yaw);
         Vec3 face = Vec3.directionFromRotation(s.pitch, s.yaw), head = new Vec3(0, 1, 0);
@@ -205,10 +133,14 @@ final class DragonBody {
             double t = k / (double) n;
             Vec3 at = ChainedDragon.neck(shoulder, head, face, t);
             double w = 2.5 - 1.1 * t + 0.08 * Math.sin(k * 1.9);
-            limb(r, was, at.add(at.subtract(was).scale(0.12)), k % 3 == 0 ? DARK : BLACK, w, w * 0.9);
             Vec3 d = at.subtract(was);
-            // Spines down its back, and fire down its belly.
-            if (k % 2 == 0) r.push().move(at.x, at.y, at.z).turn((float) Math.toDegrees(Math.atan2(d.x, d.z))).nod((float) -Math.toDegrees(Math.asin(Mth.clamp(d.y / Math.max(0.01, d.length()), -1, 1)))).box(BONE, -0.12, w * 0.4, -0.5, 0.12, w * 0.4 + 0.7, 0.3).bright(true).box(FIRE, -w * 0.22, -w * 0.5, -0.9, w * 0.22, -w * 0.42, 0.6).bright(false).pop();
+            double l = d.length() * 1.14;
+            r.push().move(was.x, was.y, was.z).turn((float) Math.toDegrees(Math.atan2(d.x, d.z))).nod((float) -Math.toDegrees(Math.asin(Mth.clamp(d.y / Math.max(0.01, d.length()), -1, 1))));
+            // Deep in the middle and narrow above and below, so that it's round; a crest along its back; and fire down its belly.
+            r.box(SCALE, -w * 0.5, -w * 0.3, 0, w * 0.5, w * 0.26, l).box(BACK, -w * 0.33, w * 0.2, 0, w * 0.33, w * 0.45, l);
+            r.bright(true).box(BELLY, -w * 0.34, -w * 0.47, 0, w * 0.34, -w * 0.25, l).bright(false);
+            double c = 0.35 + 0.35 * Math.sin(Math.PI * t) + (k % 2) * 0.16;
+            r.move(0, w * 0.4, l * 0.55).nod(-34).box(k % 2 == 0 ? BONE : BACK, -0.09, 0, -0.3, 0.09, c, 0.3).pop();
             if (k == n - 3) {
                 collar = at;
                 back = d;
@@ -229,13 +161,24 @@ final class DragonBody {
             default -> 5 + 3 * Mth.sin(s.since * 0.1f);
         };
         r.push().move(0, 1, 0).turn(-s.yaw).nod(s.pitch);
-        r.push().nod(-gape * 0.45f).box(BLACK, -1.15, -0.1, -1.2, 1.15, 1.2, 1.2).box(DARK, -0.85, 0, 1.2, 0.85, 0.75, 3.1).box(BLACK, -1.3, 0.9, -0.6, -0.4, 1.45, 1.3).box(BLACK, 0.4, 0.9, -0.6, 1.3, 1.45, 1.3);
-        r.bright(true).box(FIRE, -1.2, 0.55, 0.55, -1.12, 0.9, 1.1).box(FIRE, 1.12, 0.55, 0.55, 1.2, 0.9, 1.1).bright(false);
-        for (int k = 0; k < 4; k++) for (int q = -1; q < 2; q += 2) r.box(BONE, 0.62 * q - 0.09, -0.45 - (k == 3 ? 0.35 : 0), 1.3 + k * 0.52, 0.62 * q + 0.09, 0.05, 1.5 + k * 0.52);
-        for (int q = -1; q < 2; q += 2) r.push().move(0.8 * q, 1.2, -0.8).nod(-140).lean(-16 * q).stand(BONE, 0.3, 1.9, 0.3).pop();
+        // The upper jaw: a skull that's all brow, a long muzzle, and what it bites with.
+        r.push().nod(-gape * 0.45f).box(HEAD, -1.15, 0.05, -1.3, 1.15, 1.05, 0.9).box(HEAD, -0.95, 0, 0.9, 0.95, 0.85, 2).box(HEAD, -0.75, 0, 2, 0.75, 0.62, 3.2).box(BACK, -0.5, 1, -1.5, 0.5, 1.35, 1).box(BACK, -0.35, 0.8, 1, 0.35, 1, 2.4);
+        r.box(GUM, -0.7, -0.06, -0.8, 0.7, 0.02, 3);
+        for (int q = -1; q < 2; q += 2) {
+            r.push().move(0.85 * q, 0.95, 0.5).lean(-14 * q).nod(10).box(BACK, -0.4, 0, -0.8, 0.4, 0.38, 0.75).pop();
+            r.bright(true).box(FIRE, q * 1.17 - 0.05, 0.6, 0.3, q * 1.17 + 0.05, 0.92, 0.85).box(FIRE, q * 0.5 - 0.09, 0.4, 3.18, q * 0.5 + 0.09, 0.52, 3.24).bright(false);
+            // Two long ones in front, and the rest shorter as they go back.
+            for (int k = 0; k < 6; k++) r.box(BONE, 0.66 * q - 0.08, k == 0 ? -0.95 : -0.42 + k * 0.05, 2.9 - k * 0.42, 0.66 * q + 0.08, 0.04, 3.08 - k * 0.42);
+            // Horns, swept back in two lengths.
+            r.push().move(0.8 * q, 1.05, -0.9).nod(-62).lean(-18 * q).stand(BONE, 0.42, 1.2, 0.42).move(0, 1.15, 0).nod(-26).stand(BONE, 0.26, 1.2, 0.26).pop();
+            r.push().move(1.05 * q, 0.5, -1).turn(28 * q).box(BACK, -0.1, -0.35, -1.1, 0.1, 0.45, 0.2).pop();
+        }
         r.pop();
-        r.push().nod(gape * 0.55f).box(DARK, -0.95, -0.75, -0.9, 0.95, -0.1, 1).box(DARK, -0.7, -0.65, 1, 0.7, -0.15, 2.8);
-        for (int k = 0; k < 3; k++) for (int q = -1; q < 2; q += 2) r.box(BONE, 0.5 * q - 0.08, -0.2, 1.3 + k * 0.52, 0.5 * q + 0.08, 0.25, 1.46 + k * 0.52);
+        r.push().nod(gape * 0.55f).box(HEAD, -1, -0.65, -1, 1, -0.06, 0.9).box(HEAD, -0.8, -0.55, 0.9, 0.8, -0.06, 2.9).bright(true).box(BELLY, -0.6, -0.72, -1, 0.6, -0.5, 2.2).bright(false).box(GUM, -0.65, -0.08, -0.6, 0.65, 0.02, 2.7);
+        for (int k = 0; k < 5; k++) for (int q = -1; q < 2; q += 2) r.box(BONE, 0.62 * q - 0.07, -0.1, 2.6 - k * 0.42, 0.62 * q + 0.07, k == 0 ? 0.5 : 0.28, 2.76 - k * 0.42);
+        // Its tongue, flicking.
+        float lick = Math.max(0, Mth.sin(s.since * 0.35f)) * (0.4f + gape / 40);
+        if (lick > 0.05f) for (int q = -1; q < 2; q += 2) r.box(GUM, -0.1, 0.02, 1, 0.1, 0.1, 2.6 + lick).push().move(0.05 * q, 0.06, 2.6 + lick).turn(22 * q).box(GUM, -0.05, -0.04, 0, 0.05, 0.04, 0.7).pop();
         r.pop().pop();
     }
 }
