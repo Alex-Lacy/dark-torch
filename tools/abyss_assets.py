@@ -1184,6 +1184,13 @@ for b, m in (('wine_press', press[0]), ('wine_vat', vats[0, 0])):
     drops(b)
 shaped('wine_press', NS + 'wine_press', 1, ['# #', '###', '/ /'], {'#': NS + 'laurelwood_planks', '/': 'minecraft:stick'})
 shaped('wine_vat', NS + 'wine_vat', 1, ['# #', 'C C', '###'], {'#': NS + 'laurelwood_planks', 'C': 'minecraft:copper_ingot'})
+# Keter's way to an old trail's end (ScratchedPinion). The picture is tools/draw_scratched_pinion.py's.
+flat('scratched_pinion', NS + 'item/abyss/scratched_pinion')
+SCRATCHED = {'near': 'The scratches end close by, to the %s', 'walk': 'The trail on it runs to the %s', 'far': 'The trail on it runs a long way to the %s'}
+names |= {'item.darktorch.scratched_pinion': 'Scratched Pinion', 'message.darktorch.scratched_pinion.elsewhere': "The scratches don't mean anything here",
+          'message.darktorch.scratched_pinion.there': 'This is where the trail on it ended'}
+names |= {f'message.darktorch.scratched_pinion.{k}{u}': v + w for k, v in SCRATCHED.items() for u, w in (('', ''), ('.up', ', and up'), ('.down', ', and down'))}
+names |= {f'direction.darktorch.{w}': w for w in ('north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest')}
 for i in ('grapes', 'must', 'wine'):
     flat(i, NS + 'item/abyss/' + i)
 names |= {'item.darktorch.grapes': 'Grapes', 'item.darktorch.must': 'Must', 'item.darktorch.wine': 'Wine', 'effect.darktorch.drunk': 'Drunk'}

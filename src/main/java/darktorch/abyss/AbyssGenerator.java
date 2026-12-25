@@ -287,6 +287,7 @@ public final class AbyssGenerator extends ChunkGenerator {
             for (AbyssMap.Wood w : tree) end(w);
             if (slab == AbyssMap.BINAH || slab == AbyssMap.DAAT) AbyssSites.landing(this, map.trunk(slab, slab == AbyssMap.BINAH ? AbyssMap.SEA_Y : Daat.ROCK_Y, vx + 8, vz + 8, 80));
             if (slab == AbyssMap.DAAT) feet();
+            if (slab == AbyssMap.KETER) thornChest();
             if (slab == AbyssMap.TIFERET) for (Hearts.Heart h : map.hearts.touching(vx, vz, vx + 15, vz + 15)) CityBuilder.build(this, h);
             if (slab == AbyssMap.NETZACH) for (Hearts.Heart h : map.hearts.touching(vx, vz, vx + 15, vz + 15)) NetzachSites.root(this, h);
             // A great sword can lean out a long way over the edge.
@@ -885,6 +886,16 @@ public final class AbyssGenerator extends ChunkGenerator {
 
         /** How far a tuft of leaves can reach past the end of its bough. */
         private static final int TUFT = 6;
+
+        /** Somebody climbed all the way up here and left what they had. */
+        private void thornChest() {
+            int[] c = map.thornChest(Math.floorDiv(vx, (long) AbyssMap.TREE_CELL), Math.floorDiv(vz, (long) AbyssMap.TREE_CELL));
+            if (c == null || !inside(c[0], c[2])) return;
+            int y = c[1] + 5;
+            // The head is ragged, so it goes on whatever is highest at the middle of it.
+            while (y > c[1] - 6 && get(c[0], y - 1, c[2]).isAir()) y--;
+            chest(c[0], y, c[2], Direction.from2DDataValue((int) (hash(c[0], 1, c[2], 40) * 4)), "keter_thorns");
+        }
 
         /** How a bough ends here: broken off, a point of light, an ember, or in leaf. */
         private void end(AbyssMap.Wood w) {

@@ -116,7 +116,8 @@ public final class AbyssMap {
     /** Within this of a star's middle everything burns; light reaches LIT; a flare burns all of FLARE. */
     public static final double BURN = 16, LIT = 32, FLARE = 48;
 
-    private static final int STAR_CELL = 500, WHEEL_CELL = 400, SHARD_CELL = 260, TREE_CELL = 1024;
+    static final int TREE_CELL = 1024;
+    private static final int STAR_CELL = 500, WHEEL_CELL = 400, SHARD_CELL = 260;
 
     /**
      * How a floor's islands are laid out. There is one in every cell of every row, and each row stands a fifth of a cell one way and two
@@ -997,6 +998,16 @@ public final class AbyssMap {
         for (Wood w : tree(tx, tz)) if (w.tier == TRUNK) return new double[] {w.x0, w.d0, w.z0};
         return null;
     }
+
+    /** The head of a trunk in Keter where something has been left among the thorns: {x, y, z} on Keter's floor, or null. Not the first one, which everybody finds. */
+    public int[] thornChest(long tx, long tz) {
+        if (tx == 0 && tz == 0 || unit(mix(seed, tx, 0x43686573L, tz), 0) > THORN_CHESTS) return null;
+        double[] c = crown(tx, tz);
+        return c == null ? null : new int[] {(int) Math.floor(c[0]), (int) Math.floor(Slabs.exactDepth(0, 0) - c[1]) + 1, (int) Math.floor(c[2])};
+    }
+
+    /** The share of Keter's trunks with a chest on their heads. */
+    private static final double THORN_CHESTS = 0.4;
 
     /** A trunk where it passes a height: its middle, how thick it is there, and its tree's own hash. */
     public record Trunk(double x, double z, double r, long hash) {}

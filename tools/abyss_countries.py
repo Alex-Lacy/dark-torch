@@ -48,6 +48,9 @@ COUNTRIES = {
 
 
 def write(path, data):
+    # What others have tuned in a chest stays.
+    if path.exists() and 'loot_table/' in path.as_posix():
+        return
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n')
 
 
@@ -104,6 +107,12 @@ FINDS = {
 for floor, things in FINDS.items():
     pool = {'rolls': {'type': 'minecraft:uniform', 'min': 2, 'max': 4}, 'entries': [item(*t) for t in things]}
     write(D / f'loot_table/chests/{floor}_find.json', {'type': 'minecraft:chest', 'pools': [pool]})
+
+# On the head of a trunk in Keter, among the thorns: plain things, some of whoever climbed up, and now and then the way to somewhere.
+write(D / 'loot_table/chests/keter_thorns.json', {'type': 'minecraft:chest', 'pools': [
+    {'rolls': {'type': 'minecraft:uniform', 'min': 3, 'max': 5}, 'entries': [item('feather', 6, 3, 8), item('darktorch:ashglass', 5, 2, 6), item('darktorch:halo_stone', 4, 3, 8), item('bread', 4, 1, 3), item('apple', 3, 1, 3), item('string', 3, 1, 4), item('golden_apple', 1)]},
+    {'rolls': 1, 'entries': [item('bone', 5, 1, 3), item('iron_pickaxe', 1), item('compass', 1), item('book', 3), item('leather_boots', 2), item('lantern', 2)]},
+    {'rolls': 1, 'entries': [item('darktorch:scratched_pinion', 1), {'type': 'minecraft:empty', 'weight': 2}]}]})
 
 # The table under the great instrument. One in so many has the Astrolabe itself in it; Balance's to move.
 ASTROLABE = 3

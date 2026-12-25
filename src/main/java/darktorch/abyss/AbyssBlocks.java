@@ -365,6 +365,8 @@ public final class AbyssBlocks {
     public static final DeferredItem<Item> MUST = ITEMS.registerItem("must", Item::new, p -> p.stacksTo(16).craftRemainder(net.minecraft.world.item.Items.GLASS_BOTTLE).food(new net.minecraft.world.food.FoodProperties(4, 1.6f, false), net.minecraft.world.item.component.Consumables.DEFAULT_DRINK).usingConvertsTo(net.minecraft.world.item.Items.GLASS_BOTTLE));
     public static final DeferredItem<Vintage.Wine> WINE = ITEMS.registerItem("wine", Vintage.Wine::new, p -> p.stacksTo(16).craftRemainder(net.minecraft.world.item.Items.GLASS_BOTTLE).component(net.minecraft.core.component.DataComponents.CONSUMABLE, net.minecraft.world.item.component.Consumables.DEFAULT_DRINK).usingConvertsTo(net.minecraft.world.item.Items.GLASS_BOTTLE));
     static { TAB_ORDER.addAll(java.util.List.of(GRAPES, MUST, WINE)); }
+    public static final DeferredItem<ScratchedPinion> SCRATCHED_PINION = ITEMS.registerItem("scratched_pinion", ScratchedPinion::new, p -> p.stacksTo(1));
+    static { TAB_ORDER.add(SCRATCHED_PINION); }
 
     // ---- Yesod ----
 
