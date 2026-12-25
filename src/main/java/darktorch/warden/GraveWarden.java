@@ -459,6 +459,7 @@ public class GraveWarden extends Monster {
                 if (attacker instanceof Player) sound(level, WardenSounds.KNELL.get(), 0.6f, 1.6f);
                 return false;
             }
+            amount = darktorch.boss.BossHealth.take(this, amount);
         }
         boolean hurt = super.hurtServer(level, source, amount);
         // Struck from behind while it stands: it turns its head to you, which costs you nothing.
@@ -573,10 +574,9 @@ public class GraveWarden extends Monster {
     private void grow(int here) {
         int now = Mth.clamp(here, 1, MAX_ROBBERS);
         if (now <= robbers) return;
-        float share = getHealth() / getMaxHealth();
         robbers = now;
-        getAttribute(Attributes.MAX_HEALTH).setBaseValue(health() + HEALTH_PER_ROBBER * (now - 1));
-        setHealth(share * getMaxHealth());
+        // Past the game's cap of 1,024 (four robbers), each blow takes a matching share instead.
+        darktorch.boss.BossHealth.setWorth(this, health() + HEALTH_PER_ROBBER * (now - 1));
     }
 
     private void choose(ServerLevel level, List<ServerPlayer> here) {

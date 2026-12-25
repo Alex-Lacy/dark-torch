@@ -30,6 +30,31 @@ public final class BossHealth {
         return worth <= has ? 1 : (float) (has / worth);
     }
 
+    private static final String WORTH = "darktorch_health_worth";
+
+    /**
+     * Sets what a boss is worth now, for one more fighter say: its health becomes as much of that as the game allows,
+     * and what it has lost stays lost as a share. Blows then take the matching share (see {@link #take(LivingEntity, float)}).
+     */
+    public static void setWorth(LivingEntity boss, double worth) {
+        var health = boss.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+        if (health == null) return;
+        float share = boss.getMaxHealth() > 0 ? boss.getHealth() / boss.getMaxHealth() : 1;
+        health.setBaseValue(attribute(worth));
+        boss.getPersistentData().putDouble(WORTH, worth);
+        boss.setHealth(boss.getMaxHealth() * share);
+    }
+
+    /** What a boss is worth, as last set; its max health if never set. */
+    public static double worth(LivingEntity boss) {
+        return Math.max(boss.getMaxHealth(), boss.getPersistentData().getDoubleOr(WORTH, 0));
+    }
+
+    /** A blow of this much on a boss whose worth was set with {@link #setWorth}. Shares of max health stay right on their own. */
+    public static float take(LivingEntity boss, float amount) {
+        return take(boss, worth(boss), amount);
+    }
+
     /** A blow of this much, scaled so the boss fights as if it had {@code worth} health. */
     public static float take(LivingEntity boss, double worth, float amount) {
         return amount * toll(boss.getMaxHealth(), worth);
