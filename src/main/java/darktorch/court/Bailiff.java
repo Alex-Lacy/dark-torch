@@ -35,14 +35,17 @@ import net.minecraft.world.phys.Vec3;
  * The Bailiff, an armoured officer of Gevurah's court (gevurah-boss-trial.md section 1). He detains; he does not duel. His left arm
  * ends in a hooked chain: he whirls it for a second, fixes his aim at 0.7 s with a stamp, throws, and drags whoever it takes to within
  * 8 blocks, stakes them at his feet, and walks in with his cudgel. A creature caught in your place becomes his prisoner instead.
+ * Half the time, in place of a blow on someone his stake holds, he takes the chain in both hands and hauls them 3 blocks to him
+ * (boss-behaviour-pass-2026-12-25.md, the Bailiff).
  */
 public class Bailiff extends Monster {
     public static final float HEALTH = 50, HOOK_HEARTS = 2, CUDGEL_HEARTS = 3;
     public static final double RANGE = 20, DRAG_TO = 8, CUDGEL_REACH = 3, SHOVE = 3;
     public static final int WHIRL = 20, FIX = 14, STAKING = 12, HALT = 16, MISS_WAIT = 80, AFTER_CHAIN = 120, PRISONER_TICKS = 200,
-            DRAG_MOST = 40, CUDGEL_WAIT = 30, SHIELD_TORN = 100;
+            DRAG_MOST = 40, CUDGEL_WAIT = 30, SHIELD_TORN = 100, HAUL_WARN = 16;
+    public static final double HAUL = 3;
 
-    public static final int WALK = 0, WHIRLING = 1, THROWN = 2, DRAGGING = 3, KNEELING = 4, HALTING = 5, SWINGING = 6;
+    public static final int WALK = 0, WHIRLING = 1, THROWN = 2, DRAGGING = 3, KNEELING = 4, HALTING = 5, SWINGING = 6, HAULING = 7;
 
     private static final EntityDataAccessor<Integer> DATA_ACTION = SynchedEntityData.defineId(Bailiff.class, EntityDataSerializers.INT);
     /** Who the hook holds while he drags them in, for the chain's picture. */
@@ -192,6 +195,11 @@ public class Bailiff extends Monster {
             case SWINGING -> {
                 if (actionTicks >= 6) act(WALK);
             }
+            case HAULING -> {
+                getNavigation().stop();
+                if (f != null) face(f.getEyePosition());
+                if (actionTicks >= HAUL_WARN) haul(level, f, now);
+            }
             default -> act(WALK);
         }
     }
@@ -206,6 +214,13 @@ public class Bailiff extends Monster {
             return;
         }
         boolean armBare = stake != null && !stake.isRemoved();
+        // The haul: the one his stake holds, out of the cudgel's reach. He turns side-on, takes the chain in both hands, and yanks.
+        if (armBare && stake.prisoner() == f && d > CUDGEL_REACH + 0.5 && d <= DRAG_TO + 1 && now >= nextCudgel && getRandom().nextBoolean()) {
+            act(HAULING);
+            entityData.set(DATA_HELD, f.getId());
+            level.playSound(null, blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 1.4f, 0.6f);
+            return;
+        }
         if (!armBare && prisoner == null && now >= nextThrow && d <= RANGE && d > CUDGEL_REACH + 1 && hasLineOfSight(f) && Stake.chainable(level, f)) {
             act(WHIRLING);
             aim = null;
@@ -361,6 +376,21 @@ public class Bailiff extends Monster {
         return e instanceof Player ? Judgment.raw(hearts) : hearts * 2;
     }
 
+    /** The haul: 3 blocks along the floor toward him, a set distance whatever armour says. No harm of its own; the cudgel comes next. */
+    private void haul(ServerLevel level, @Nullable LivingEntity f, long now) {
+        entityData.set(DATA_HELD, -1);
+        nextCudgel = now + 10;
+        act(WALK);
+        if (f == null) return;
+        Vec3 in = position().subtract(f.position()).multiply(1, 0, 1);
+        if (in.lengthSqr() < 0.01) return;
+        // About 3 blocks: a push of 0.75 a tick slows to a stop over about four.
+        Vec3 pull = in.normalize().scale(Math.min(HAUL, in.length() - 1.5) * 0.25);
+        f.setDeltaMovement(pull.x, 0.2, pull.z);
+        f.needsSync = true;
+        level.playSound(null, f.blockPosition(), SoundEvents.CHAIN_BREAK, SoundSource.HOSTILE, 1.2f, 0.7f);
+    }
+
     /** "Halt": the chain arm out flat, then the cudgel. 3 hearts and a shove of 3 blocks. */
     private void swingCudgel(ServerLevel level, @Nullable LivingEntity f, long now) {
         act(SWINGING);
@@ -394,6 +424,8 @@ public class Bailiff extends Monster {
     public void hold(boolean held) { testHold = held; }
     /** Begins the whirl at once, at his target. */
     public void whirlNow() { act(WHIRLING); aim = null; }
+    /** Begins the haul at once, on whoever his stake holds. */
+    public void haulNow() { act(HAULING); }
     @Nullable public Stake stake() { return stake; }
     /** Chains this one at his feet at once, as if the hook had taken them. */
     public Stake chainNow(LivingEntity who) {

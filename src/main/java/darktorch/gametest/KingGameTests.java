@@ -63,6 +63,7 @@ final class KingGameTests {
         add(event, env, "paltry_offering_calls_him", 800, KingGameTests::paltry);
         add(event, env, "takes_his_tenth", 1200, KingGameTests::tenth);
         add(event, env, "kneels_and_is_spared", 1200, KingGameTests::spared);
+        add(event, env, "the_high_sweep_goes_over_heads", 400, KingGameTests::highSweep);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, int maxTicks, Consumer<GameTestHelper> body) {
@@ -247,9 +248,30 @@ final class KingGameTests {
         });
     }
 
+    /** The high sweep runs 3 blocks up: over a player standing on the floor, through one up on a pillar top. */
+    static void highSweep(GameTestHelper helper) {
+        Court.at(helper, 4, c -> {
+            ServerPlayer caller = c.player(1);
+            c.call(caller, k -> {
+                Vec3 ahead = Vec3.directionFromRotation(0, k.getYRot());
+                ServerPlayer low = c.player(2), up = c.player(3);
+                Vec3 a = k.position().add(ahead.scale(4)), b = k.position().add(ahead.scale(7)).add(0, 3, 0);
+                low.setPos(a.x, k.getY(), a.z);
+                up.setPos(b.x, b.y, b.z);
+                caller.setPos(k.position().add(ahead.reverse().scale(6)));
+                float[] before = {low.getHealth(), up.getHealth()};
+                k.sweepNow(true, low);
+                c.after(40, true, () -> {
+                    check(helper, low.getHealth() == before[0], "the high sweep should pass over a player standing: " + before[0] + " -> " + low.getHealth());
+                    check(helper, up.getHealth() < before[1], "and through one up high: " + before[1] + " -> " + up.getHealth());
+                });
+            });
+        });
+    }
+
     /** In his last form the blow that would kill him doesn't: he kneels with bread and wine. Eat, and he is spared. */
     static void spared(GameTestHelper helper) {
-        Court.at(helper, 4, c -> {
+        Court.at(helper, 5, c -> {
             ServerPlayer p = c.player(3);
             c.call(p, k -> {
                 k.damageCooldownTime = 0;

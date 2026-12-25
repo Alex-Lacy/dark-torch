@@ -190,6 +190,8 @@ public final class BailiffClient {
                 case Bailiff.WHIRLING -> at(hurl, age, weight);
                 case Bailiff.THROWN -> at(hurl, age + Bailiff.WHIRL, weight);
                 case Bailiff.DRAGGING -> at(drag, s.ageInTicks, weight);
+                // The haul borrows the drag's two-handed pull for now (Art: side-on, the chain wrapped once round his forearm).
+                case Bailiff.HAULING -> at(drag, s.ageInTicks, weight);
                 case Bailiff.KNEELING -> at(stake, age, weight);
                 case Bailiff.HALTING -> at(cudgel, age, weight);
                 case Bailiff.SWINGING -> at(cudgel, age + Bailiff.HALT, weight);
