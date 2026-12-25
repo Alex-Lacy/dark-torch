@@ -19,9 +19,12 @@ names, pickaxe, shovel, axe, tags = {}, [], [], [], {}
 
 
 def write(path, data):
-    # Relic chances are tuned by hand in these files, so what's there already wins over what's written here.
-    if path.exists() and ('loot_table/chests/' in path.as_posix() or 'loot_table/trial/' in path.as_posix()):
-        return
+    # Loot, offerings, sounds and names are tuned by hand and by other threads, so what's there already wins over what's written here.
+    if path.exists():
+        if 'loot_table/' in path.as_posix() or 'tags/item/tithe/' in path.as_posix():
+            return
+        if path.name in ('sounds.json', 'en_us.json'):
+            data = {**data, **json.loads(path.read_text())}
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=1) + '\n')
 

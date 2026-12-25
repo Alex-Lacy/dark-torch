@@ -196,7 +196,7 @@
    "rolls": 1,
    "condition": {
     "type": "minecraft:random_chance",
-    "chance": 0.02
+    "chance": 0.01
    },
    "entries": [
     {

@@ -31,13 +31,13 @@ public final class AbyssSky {
     /** Light added to whatever is behind it, with no fog, so a star burns through any distance. */
     private static final RenderPipeline GLOW_PIPELINE = Shaders.plain("abyss_glow")
             .withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING)).build();
-    static final RenderType GLOW = Shaders.type("darktorch_abyss_glow", GLOW_PIPELINE);
+    public static final RenderType GLOW = Shaders.type("darktorch_abyss_glow", GLOW_PIPELINE);
     private static final RenderPipeline SOLID_PIPELINE = Shaders.plain("abyss_star")
             .withDepthStencilState(new com.mojang.renderpearl.api.pipeline.DepthStencilState(com.mojang.renderpearl.api.pipeline.CompareOp.GREATER_THAN_OR_EQUAL, true)).build();
     /** Cloud: laid over what's behind it, so it can be darker than the sky it's in. */
     private static final RenderPipeline CLOUD_PIPELINE = Shaders.plain("abyss_cloud")
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT)).build();
-    static final RenderType CLOUD = Shaders.type("darktorch_abyss_cloud", CLOUD_PIPELINE);
+    public static final RenderType CLOUD = Shaders.type("darktorch_abyss_cloud", CLOUD_PIPELINE);
     static final RenderType SOLID = Shaders.type("darktorch_abyss_star", SOLID_PIPELINE);
 
     /** How far off a star is still drawn, and how far off one is a ball of fire and not a point of light. */
@@ -533,7 +533,7 @@ public final class AbyssSky {
         vertex(pose, out, x + u[0] * p + w[0] * q, y + u[1] * p + w[1] * q, z + u[2] * p + w[2] * q, r, g, b, a);
     }
 
-    static void vertex(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, int r, int g, int b, float a) {
+    public static void vertex(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, int r, int g, int b, float a) {
         Shaders.finish(out.addVertex(pose, (float) x, (float) y, (float) z).setColor(r, g, b, Math.clamp((int) (a * 255), 0, 255)));
     }
 

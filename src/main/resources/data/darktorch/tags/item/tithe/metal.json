@@ -1,12 +1,11 @@
 {
- "values": [
-  "minecraft:iron_ingot",
-  "minecraft:copper_ingot",
-  "minecraft:gold_ingot",
-  "minecraft:iron_block",
-  "minecraft:gold_nugget",
-  "minecraft:raw_iron",
-  "minecraft:raw_gold",
-  "minecraft:raw_copper"
- ]
+  "values": [
+    "minecraft:iron_ingot",
+    "minecraft:copper_ingot",
+    "minecraft:gold_ingot",
+    "minecraft:gold_nugget",
+    "minecraft:raw_iron",
+    "minecraft:raw_gold",
+    "minecraft:raw_copper"
+  ]
 }

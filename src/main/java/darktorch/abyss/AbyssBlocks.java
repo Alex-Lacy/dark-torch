@@ -558,7 +558,7 @@ public final class AbyssBlocks {
         return BLOCKS.register(id, key -> make.apply(with.apply(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, key)))));
     }
 
-    private static <B extends Block> DeferredBlock<B> block(String id, Function<BlockBehaviour.Properties, B> make, UnaryOperator<BlockBehaviour.Properties> with) {
+    public static <B extends Block> DeferredBlock<B> block(String id, Function<BlockBehaviour.Properties, B> make, UnaryOperator<BlockBehaviour.Properties> with) {
         DeferredBlock<B> b = BLOCKS.register(id, key -> make.apply(with.apply(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, key)))));
         TAB_ORDER.add(ITEMS.registerItem(id, p -> new BlockItem(b.get(), p), () -> new Item.Properties().useBlockDescriptionPrefix()));
         return b;

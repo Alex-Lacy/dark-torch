@@ -1,15 +1,13 @@
 {
- "values": [
-  "minecraft:netherite_ingot",
-  "minecraft:netherite_scrap",
-  "minecraft:diamond_block",
-  "minecraft:emerald_block",
-  "minecraft:gold_block",
-  "minecraft:enchanted_golden_apple",
-  "minecraft:nether_star",
-  "minecraft:heart_of_the_sea",
-  "minecraft:totem_of_undying",
-  "minecraft:echo_shard",
-  "minecraft:ghast_tear"
- ]
+  "values": [
+    "minecraft:netherite_ingot",
+    "minecraft:netherite_scrap",
+    "minecraft:enchanted_golden_apple",
+    "minecraft:nether_star",
+    "minecraft:heart_of_the_sea",
+    "minecraft:totem_of_undying",
+    "minecraft:echo_shard",
+    "minecraft:ghast_tear",
+    "minecraft:ancient_debris"
+  ]
 }
