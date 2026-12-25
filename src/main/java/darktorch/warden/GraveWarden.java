@@ -110,7 +110,15 @@ public class GraveWarden extends Monster {
 
     // ---- Actions (synced, so the renderer can play each movement) ----
     public static final int IDLE = 0, TOLL = 1, RIDE_IN = 2, REAR = 3, CHARGE = 4, CHARGE_REAP = 5, REAP = 6, SUMMON = 7, COLLAPSE = 8, THROW = 9, FADE = 10,
-            GATHER = 11, STUMBLE = 12, WHEEL = 13, PASS = 14;
+            GATHER = 11, STUMBLE = 12, WHEEL = 13, PASS = 14, LOOK = 15;
+
+    // ---- Its moods (boss-behaviour-pass Part 2): what it wants, which picks the weights its moves are chosen by ----
+    /** Mounted and you far off: it rides the fence line and turns in. Mounted and you close: it rides you down. On foot. */
+    public static final String BOUNDS = "riding_the_bounds", RIDING_DOWN = "riding_down", ON_FOOT = "on_foot";
+    /** It starts riding you down when you come this close, and stops when you are this far again. */
+    public static final double PRESS_IN = 6, PRESS_OUT = 9;
+    /** A mood's change is seen: half a second that does no harm. A grave robbed in the fight, and rising from a pit, are longer looks. */
+    public static final int BEAT_TICKS = 10, ROBBED_LOOK = 24, PIT_LOOK = 20, BEHIND_LOOK = 6;
 
     // ---- The routine (boss_routines/grave_warden.json can change every weight and switch) ----
     static final String ROUTINE = "grave_warden";
@@ -181,6 +189,11 @@ public class GraveWarden extends Monster {
     private final darktorch.boss.Routines.Memory<Integer> memory = new darktorch.boss.Routines.Memory<>();
     private boolean hitThisMove;
     private int blockTicks, fenceDir = 1;
+    private String mood = BOUNDS;
+    /** What a LOOK looks at, for how long, and whether it looks down into the ground there first. */
+    private @Nullable Vec3 lookAt;
+    private int lookTicks;
+    private boolean lookDown, robbedInFight;
     private final Set<UUID> skeletons = new HashSet<>();
     private final List<Hoofprint> prints = new ArrayList<>();
     private final ServerBossEvent bar = new ServerBossEvent(UUID.randomUUID(), Component.translatable("entity.darktorch.grave_warden"),
@@ -239,6 +252,7 @@ public class GraveWarden extends Monster {
 
     /** How many graves have been robbed here: it tolls once for each as the robbers go. */
     public void robbed(int n) {
+        if (n > robbedHere && arrived && action() != TOLL && action() != RIDE_IN && action() != FADE) robbedInFight = true;
         robbedHere = Math.max(robbedHere, n);
     }
 
@@ -427,7 +441,13 @@ public class GraveWarden extends Monster {
                 return false;
             }
         }
-        return super.hurtServer(level, source, amount);
+        boolean hurt = super.hurtServer(level, source, amount);
+        // Struck from behind while it stands: it turns its head to you, which costs you nothing.
+        if (hurt && source.getEntity() != null && action() == IDLE && arrived) {
+            Vec3 to = flat(source.getEntity().position().subtract(position()));
+            if (to.lengthSqr() > 1e-4 && to.normalize().dot(forward()) < -0.3) look(level, source.getEntity().position(), BEHIND_LOOK, false);
+        }
+        return hurt;
     }
 
     /**
@@ -496,6 +516,12 @@ public class GraveWarden extends Monster {
         throwCd--;
         gatherCd--;
         ServerPlayer nearest = nearestOf(this, here);
+        // A grave robbed in front of it: it stops whatever it can and turns to look at you.
+        if (robbedInFight && nearest != null && interruptible()) {
+            robbedInFight = false;
+            look(level, nearest.position(), ROBBED_LOOK, false);
+            sound(level, SoundEvents.BELL_BLOCK, 2.5f, 1.2f);
+        }
         blockTicks = nearest != null && nearest.isBlocking() ? blockTicks + 1 : 0;
         if (here.isEmpty()) leftTicks++;
         else {
@@ -510,6 +536,7 @@ public class GraveWarden extends Monster {
             case CHARGE, CHARGE_REAP -> charge(level);
             case WHEEL -> { if (actionTicks < WHEEL_WARN) showLine(level); else charge(level); }
             case PASS -> pass(level);
+            case LOOK -> looking(level);
             case REAP -> reap(level, here);
             case SUMMON -> summon(level);
             case COLLAPSE -> collapse(level);
@@ -536,6 +563,17 @@ public class GraveWarden extends Monster {
     private void choose(ServerLevel level, List<ServerPlayer> here) {
         ServerPlayer near = here.stream().min(Comparator.comparingDouble(this::distanceToSqr)).orElseThrow();
         double far = flat(near.position().subtract(position())).length() - near.getBbWidth() / 2;
+        // Its mood, from where you are: a change is seen first, and does no harm.
+        String now = !mounted() ? ON_FOOT : mood.equals(RIDING_DOWN) ? (far > PRESS_OUT ? BOUNDS : RIDING_DOWN) : (far <= PRESS_IN ? RIDING_DOWN : BOUNDS);
+        if (!now.equals(mood)) {
+            boolean seen = mounted() && !mood.equals(ON_FOOT);
+            mood = now;
+            if (seen) {
+                look(level, near.position(), BEAT_TICKS, false);
+                sound(level, WardenSounds.AMBIENT.get(), 1.5f, now.equals(RIDING_DOWN) ? 0.8f : 0.55f);
+                return;
+            }
+        }
         if (actionTicks >= (mounted() ? MOUNTED_GAP : FOOT_GAP)) {
             int move = pick(level, here, near, far);
             if (move != IDLE) {
@@ -548,8 +586,38 @@ public class GraveWarden extends Monster {
         between(near, far);
     }
 
-    private static double w(String key, double fallback) {
-        return darktorch.boss.Routines.get(ROUTINE, key, fallback);
+    private double w(String key, double fallback) {
+        return darktorch.boss.Routines.get(ROUTINE, mood, key, fallback);
+    }
+
+    /** Its mood now (for tests and the renderer). */
+    public String mood() { return mood; }
+
+    /** Stops to look at something: a mood's beat, a robbed grave, the pit it fell in. Looking does no harm. */
+    private void look(ServerLevel level, Vec3 at, int ticks, boolean down) {
+        getNavigation().stop();
+        lookAt = at;
+        lookTicks = ticks;
+        lookDown = down;
+        setAction(LOOK);
+    }
+
+    private void looking(ServerLevel level) {
+        if (lookAt != null) face(lookAt, 14);
+        // Into the pit first, then up at you.
+        float pitch = lookDown && actionTicks < lookTicks - 8 ? 55 : 0;
+        setXRot(Mth.approach(getXRot(), pitch, 6));
+        if (actionTicks < lookTicks) return;
+        setXRot(0);
+        lookAt = null;
+        lookDown = false;
+        setAction(IDLE);
+    }
+
+    /** A move it can be stopped in to turn and look: anything but a run, a fall, a call or a throw under way. */
+    private boolean interruptible() {
+        int a = action();
+        return a == IDLE || a == REAR || a == REAP && actionTicks < (mounted() ? REAP_LOCK : REAP_FOOT_LOCK) || a == GATHER && actionTicks < GATHER_WARN - 6 || a == LOOK;
     }
 
     /**
@@ -922,6 +990,7 @@ public class GraveWarden extends Monster {
     /** The horse goes down in the pit: thrown, stunned 3 s, a twentieth of its health, and the grave caves in. */
     private void goDown(ServerLevel level, BlockPos bones) {
         caved.add(bones);
+        tripped = bones;
         BlockState soil = darktorch.abyss.AbyssBlocks.GRAVESOIL.get().defaultBlockState();
         level.setBlock(bones, soil, net.minecraft.world.level.block.Block.UPDATE_ALL);
         level.setBlock(bones.above(), soil, net.minecraft.world.level.block.Block.UPDATE_ALL);
@@ -938,7 +1007,13 @@ public class GraveWarden extends Monster {
         if (actionTicks % 10 == 0) level.sendParticles(ParticleTypes.SOUL, getX(), getY() + 1, getZ(), 4, 0.6, 0.4, 0.6, 0.02);
         if (actionTicks < STUMBLE_TICKS) return;
         setAction(IDLE);
+        // It rises slowly and looks down into the grave before it looks at you.
+        if (tripped != null) look(level, Vec3.atCenterOf(tripped), PIT_LOOK, true);
+        tripped = null;
     }
+
+    /** The grave it went down in, until it has looked. */
+    private @Nullable BlockPos tripped;
 
     /** Whether it lies stunned in a grave. */
     public boolean stunned() { return action() == STUMBLE; }
