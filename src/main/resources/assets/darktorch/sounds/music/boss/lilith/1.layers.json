@@ -1,0 +1,23 @@
+{
+  "note": "From sound/music/abyss/music.boss.lilith.json. ",
+  "bpm": 116,
+  "beats_per_bar": 3,
+  "samples": 5474483,
+  "start": "1",
+  "versions": {
+    "hold": "darktorch:music/boss/lilith/hold",
+    "1": "darktorch:music/boss/lilith/1",
+    "2": "darktorch:music/boss/lilith/2",
+    "3": "darktorch:music/boss/lilith/3"
+  },
+  "default": {
+    "on": "bar",
+    "fade_beats": 1.933
+  },
+  "steps": {
+    "hold": {
+      "on": "now",
+      "fade_beats": 1.933
+    }
+  }
+}

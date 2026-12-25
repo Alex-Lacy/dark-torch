@@ -502,6 +502,16 @@ public class Hydra extends Entity {
         bar.setProgress(most == 0 ? 1 : left / (float) most);
         for (ServerPlayer p : level.players()) if (p.distanceToSqr(this) < 40 * 40) bar.addPlayer(p);
         else bar.removePlayer(p);
+        // Its music (darktorch.music) grows and shrinks with its living heads: 1-2, 3-4, 5-6, 7 or more.
+        if (since % 10 == 0 && mood == Mood.AWAKE && attended) {
+            int up = (int) heads().stream().filter(h -> h.act().headed()).count();
+            for (ServerPlayer p : bar.getPlayers()) if (p.isAlive()) darktorch.music.MusicNet.fight(p, "hydra", getId(), true, musicStep(up));
+        }
+    }
+
+    /** The song's step for this many living heads. */
+    public static int musicStep(int heads) {
+        return Math.clamp((heads + 1) / 2, 1, 4);
     }
 
     /** Whoever goes out of sight of it stops seeing its bar, even if they went somewhere so far off that nothing here runs any more. */
