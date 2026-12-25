@@ -6,7 +6,10 @@ import darktorch.DarkTorchMod;
 import darktorch.abyss.AbyssBlocks;
 import darktorch.abyss.WheelEyeBlock;
 import darktorch.abyss.mob.ChokmahMobs;
+import darktorch.abyss.mob.GreaterOphan;
 import darktorch.abyss.mob.LesserOphan;
+import darktorch.client.GreaterOphanAnimations;
+import darktorch.client.GreaterOphanModel;
 import darktorch.client.LesserOphanAnimations;
 import darktorch.client.LesserOphanModel;
 import java.util.List;
@@ -39,8 +42,11 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
+import net.minecraft.util.Mth;
 import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -53,7 +59,7 @@ import org.jspecify.annotations.Nullable;
 public final class ChokmahRenderers {
     private ChokmahRenderers() {}
 
-    private static final ModelLayerLocation OPHAN = new ModelLayerLocation(DarkTorchMod.id("lesser_ophan"), "main");
+    private static final ModelLayerLocation OPHAN = new ModelLayerLocation(DarkTorchMod.id("lesser_ophan"), "main"), GREATER = new ModelLayerLocation(DarkTorchMod.id("greater_ophan"), "main");
     private static final ContextKey<Long> HASH = new ContextKey<>(DarkTorchMod.id("ophan_eye"));
 
     /** Render data is wiped after a renderer fills its state in, so which eye is whose is added here, once that's done. */
@@ -68,6 +74,7 @@ public final class ChokmahRenderers {
     @SubscribeEvent
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(OPHAN, LesserOphanModel::createBodyLayer);
+        event.registerLayerDefinition(GREATER, GreaterOphanModel::createBodyLayer);
     }
 
     @SubscribeEvent
@@ -204,16 +211,19 @@ public final class ChokmahRenderers {
 
     // ---- Lesser Ophanim ----
 
-    private static final class GreaterState extends OphanState {
+    private static final class GreaterState extends LivingEntityRenderState {
         List<OphanGaze.Line> threads = List.of();
-        float warned, high;
+        float warned, high, age, lastAge, fire;
         @Nullable Integer warning;
+        GreaterOphan.Show show = GreaterOphan.Show.TURNING, last = GreaterOphan.Show.TURNING;
+        int aims, moves;
+        boolean roused, chest;
     }
 
-    private static class OphanState extends LivingEntityRenderState {
+    private static final class OphanState extends LivingEntityRenderState {
         LesserOphan.Kind kind = LesserOphan.Kind.GAZE;
-        boolean acting, still;
-        float since, scale = 1;
+        boolean acting;
+        float since;
     }
 
     private static final class OphanModel extends LesserOphanModel {
@@ -237,7 +247,6 @@ public final class ChokmahRenderers {
             if (!(state instanceof OphanState s)) return;
             int k = s.kind.ordinal();
             for (LesserOphan.Kind each : LesserOphan.Kind.values()) ophan.getChild(each.name().toLowerCase(java.util.Locale.ROOT)).visible = each == s.kind;
-            if (s.still) return;
             if (s.acting) attack[k].apply((long) (s.since * 50), 1f);
             else idle[k].apply((long) (s.ageInTicks * 50), 1f);
         }
@@ -277,16 +286,61 @@ public final class ChokmahRenderers {
         }
     }
 
-    /** A stand-in until it is drawn: the Lesser Ophan's rings at twice the size, in the colours of the attack that aims. */
-    private static final class Greater extends MobRenderer<darktorch.abyss.mob.GreaterOphan, LivingEntityRenderState, LesserOphanModel> {
+    /** The whole of the Greater Ophan, or the fire of one ring of it, since each ring burns in a colour of its own. */
+    private static final class GreaterMoves extends GreaterOphanModel {
+        private static final List<String> RINGS = List.of("outer", "middle", "inner");
+        private static final AnimationDefinition[] MOVES = {GreaterOphanAnimations.ASLEEP, GreaterOphanAnimations.WAKE, GreaterOphanAnimations.TURNING, GreaterOphanAnimations.FACE_ON,
+                GreaterOphanAnimations.TUMBLING, GreaterOphanAnimations.LOOSE, GreaterOphanAnimations.DRAW, GreaterOphanAnimations.SINK, GreaterOphanAnimations.UNWATCHED,
+                GreaterOphanAnimations.RISE, GreaterOphanAnimations.DEATH};
+        private final KeyframeAnimation[] moves = new KeyframeAnimation[MOVES.length];
+        private final ModelPart[] ring = new ModelPart[3], fire = new ModelPart[3];
+        private final int only;
+
+        GreaterMoves(ModelPart root, int only) {
+            super(root);
+            this.only = only;
+            for (int i = 0; i < 3; i++) {
+                ring[i] = root.getChild("ophan").getChild(RINGS.get(i));
+                fire[i] = ring[i].getChild("fire_" + RINGS.get(i));
+                ring[i].visible = only < 0 || only == i;
+            }
+            for (int i = 0; i < MOVES.length; i++) moves[i] = MOVES[i].bake(root);
+        }
+
+        @Override
+        public void setupAnim(LivingEntityRenderState state) {
+            super.setupAnim(state);
+            GreaterState s = (GreaterState) state;
+            float k = Mth.clamp(s.age / 4, 0, 1);
+            if (k < 1) moves[s.last.ordinal()].apply((long) (s.lastAge * 50), 1 - k);
+            moves[s.show.ordinal()].apply((long) (s.age * 50), k);
+            // The flames stand only on a ring that burns.
+            for (int i = 0; i < 3; i++) fire[i].visible = s.fire > (only < 0 ? 0.5f : 0) && (i < 2 || s.roused);
+            // Under it stands its chest: the smallest ring comes down on the lid.
+            if (s.show == GreaterOphan.Show.DEATH && s.chest) ring[2].y -= 14 * Mth.clamp((s.age - 30) / 10, 0, 1);
+        }
+    }
+
+    private static final class Greater extends MobRenderer<GreaterOphan, LivingEntityRenderState, GreaterOphanModel> {
+        private static final int ROUSED = 0xFFE9B0;
+
         Greater(EntityRendererProvider.Context context) {
-            super(context, new OphanModel(context.bakeLayer(OPHAN)), 0f);
-            Identifier glow = skin("lesser_ophan_glow");
-            addLayer(new RenderLayer<LivingEntityRenderState, LesserOphanModel>(this) {
+            super(context, new GreaterMoves(context.bakeLayer(GREATER), -1), 0f);
+            Identifier glow = skin("greater_ophan_glow"), core = skin("greater_ophan_core");
+            GreaterMoves[] rings = new GreaterMoves[3];
+            for (int i = 0; i < 3; i++) rings[i] = new GreaterMoves(context.bakeLayer(GREATER), i);
+            addLayer(new RenderLayer<LivingEntityRenderState, GreaterOphanModel>(this) {
                 @Override
                 public void submit(PoseStack pose, SubmitNodeCollector collector, int light, LivingEntityRenderState state, float yRot, float xRot) {
-                    if (state instanceof OphanState s && s.still) return;
-                    collector.order(1).submitModel(getParentModel(), state, pose, RenderTypes.entityTranslucentEmissive(glow), light, OverlayTexture.NO_OVERLAY, state.outlineColor);
+                    GreaterState s = (GreaterState) state;
+                    if (s.isInvisible || s.fire <= 0) return;
+                    for (int i = 0; i < (s.roused ? 3 : 2); i++) {
+                        int colour = i == 0 ? s.aims : i == 1 ? s.moves : ROUSED;
+                        collector.order(1).submitModel(rings[i], state, pose, RenderTypes.entityTranslucentEmissive(glow), light, OverlayTexture.NO_OVERLAY, ARGB.color(s.fire, colour), null, state.outlineColor);
+                        // White-hot at the heart, with a little of its colour left.
+                        collector.order(2).submitModel(rings[i], state, pose, RenderTypes.entityTranslucentEmissive(core), light, OverlayTexture.NO_OVERLAY,
+                                ARGB.color(s.fire * 0.8f, ARGB.srgbLerp(0.65f, colour, 0xFFFFFF)), null, 0);
+                    }
                 }
             });
         }
@@ -298,28 +352,43 @@ public final class ChokmahRenderers {
 
         @Override
         public Identifier getTextureLocation(LivingEntityRenderState state) {
-            return skin("lesser_ophan");
+            return skin("greater_ophan");
+        }
+
+        /** It doesn't tip over when it dies: its rings fall. */
+        @Override
+        protected float getFlipDegrees() {
+            return 0;
         }
 
         @Override
-        protected void scale(LivingEntityRenderState state, PoseStack pose) {
-            pose.scale(2f, 2f, 2f);
-        }
-
-        @Override
-        public void extractRenderState(darktorch.abyss.mob.GreaterOphan e, LivingEntityRenderState state, float partial) {
+        public void extractRenderState(GreaterOphan e, LivingEntityRenderState state, float partial) {
             super.extractRenderState(e, state, partial);
-            OphanState s = (OphanState) state;
-            s.kind = e.posture() == darktorch.abyss.mob.GreaterOphan.TUMBLING ? e.moves() : e.aims();
-            s.still = e.posture() == darktorch.abyss.mob.GreaterOphan.STILL || e.state() == darktorch.abyss.mob.GreaterOphan.SINKING || e.unwatched();
-            s.acting = e.posture() == darktorch.abyss.mob.GreaterOphan.FACE_ON || e.posture() == darktorch.abyss.mob.GreaterOphan.TUMBLING;
-            s.since = s.acting ? e.tickCount % 60 + partial : 0;
             GreaterState g = (GreaterState) state;
+            if (e.show != null) {
+                g.show = e.show;
+                g.last = e.shown;
+            }
+            g.age = e.tickCount - e.showSince + partial;
+            g.lastAge = e.tickCount - e.shownSince + partial;
+            g.fire = switch (g.show) {
+                case SINK -> Mth.clamp(1 - g.age / GreaterOphan.SINK, 0, 1);
+                case RISE -> Mth.clamp(g.age / GreaterOphan.RISE, 0, 1);
+                case UNWATCHED -> 0;
+                case DEATH -> g.last == GreaterOphan.Show.UNWATCHED ? 0 : Mth.clamp(1 - g.age / 10, 0, 1);
+                default -> 1;
+            };
+            g.roused = e.form() >= 2;
+            g.aims = GreaterOphan.colour(e.aims());
+            g.moves = GreaterOphan.colour(e.moves());
+            if (g.show == GreaterOphan.Show.DEATH) {
+                state.hasRedOverlay = false;
+                g.chest = e.level().getBlockState(e.blockPosition()).is(Blocks.CHEST);
+            }
             g.threads = OphanGaze.lines(e, partial);
             g.high = e.getBbHeight() / 2;
             g.warned = e.warned + partial;
-            g.warning = e.posture() == darktorch.abyss.mob.GreaterOphan.FACE_ON ? (Integer) darktorch.abyss.mob.GreaterOphan.colour(e.aims())
-                    : e.posture() == darktorch.abyss.mob.GreaterOphan.TUMBLING ? (Integer) darktorch.abyss.mob.GreaterOphan.colour(e.moves()) : null;
+            g.warning = e.posture() == GreaterOphan.FACE_ON ? (Integer) g.aims : e.posture() == GreaterOphan.TUMBLING ? (Integer) g.moves : null;
         }
 
         @Override
@@ -334,8 +403,8 @@ public final class ChokmahRenderers {
 
         /** Its threads run a long way out from it. */
         @Override
-        public boolean shouldRender(darktorch.abyss.mob.GreaterOphan e, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z, float partial) {
-            for (darktorch.abyss.mob.GreaterOphan.Thread t : e.threads) if (t.from != null) return true;
+        public boolean shouldRender(GreaterOphan e, net.minecraft.client.renderer.culling.Frustum frustum, double x, double y, double z, float partial) {
+            for (GreaterOphan.Thread t : e.threads) if (t.from != null) return true;
             return super.shouldRender(e, frustum, x, y, z, partial);
         }
     }
