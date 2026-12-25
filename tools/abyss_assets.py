@@ -437,7 +437,12 @@ write(D / 'recipe/abyss/orange_dye_from_cinder_bloom.json', {'type': 'minecraft:
 
 # ---- The veil, and camps ----
 
-column('veilbark', 'veilbark', 'crownwood_log_top', 'veilbark_glow', drop=False)
+column('veilbark', 'veilbark', 'crownwood_log_top', drop=False)
+bark = [({'parent': MC + 'cube_column', 'textures': {'side': TEX + 'veilbark', 'end': TEX + 'crownwood_log_top'}}, 'veilbark', 9)] + [
+    ({'parent': MC + 'block', 'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + 'veilbark', 'side': TEX + n, 'end': TEX + 'crownwood_log_top', 'glow': TEX + n + '_glow'},
+      'elements': [box({f: '#side' if f in ('north', 'south', 'west', 'east') else '#end' for f in FACES}), box('#glow', True, ('north', 'south', 'west', 'east'))]}, n, often)
+    for n, often in (('veilbark_vein', 1), ('veilbark_thread', 1), ('veilbark_glint', 1))]
+state('veilbark', {'variants': {k: [{'model': model(n, m), **v, 'weight': often} for m, n, often in bark] for k, v in AXES.items()}})
 m = model('vigil_lamp', {'parent': MC + 'block', 'textures': {'particle': TEX + 'halo_stone', 'stone': TEX + 'halo_stone', 'flame': TEX + 'vigil_lamp'}, 'elements': [
     {'from': [4, 0, 4], 'to': [12, 2, 12], 'faces': {f: {'texture': '#stone'} for f in FACES}},
     {'from': [5.5, 2, 5.5], 'to': [10.5, 9, 10.5], 'light_emission': 15, 'faces': {f: {'uv': [4, 4, 12, 12], 'texture': '#flame'} for f in FACES}},

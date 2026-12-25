@@ -1,16 +1,70 @@
 {
  "variants": {
-  "axis=y": {
-   "model": "darktorch:block/abyss/veilbark"
-  },
-  "axis=z": {
-   "model": "darktorch:block/abyss/veilbark",
-   "x": 90
-  },
-  "axis=x": {
-   "model": "darktorch:block/abyss/veilbark",
-   "x": 90,
-   "y": 90
-  }
+  "axis=y": [
+   {
+    "model": "darktorch:block/abyss/veilbark",
+    "weight": 9
+   },
+   {
+    "model": "darktorch:block/abyss/veilbark_vein",
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/veilbark_thread",
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/veilbark_glint",
+    "weight": 1
+   }
+  ],
+  "axis=z": [
+   {
+    "model": "darktorch:block/abyss/veilbark",
+    "x": 90,
+    "weight": 9
+   },
+   {
+    "model": "darktorch:block/abyss/veilbark_vein",
+    "x": 90,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/veilbark_thread",
+    "x": 90,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/veilbark_glint",
+    "x": 90,
+    "weight": 1
+   }
+  ],
+  "axis=x": [
+   {
+    "model": "darktorch:block/abyss/veilbark",
+    "x": 90,
+    "y": 90,
+    "weight": 9
+   },
+   {
+    "model": "darktorch:block/abyss/veilbark_vein",
+    "x": 90,
+    "y": 90,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/veilbark_thread",
+    "x": 90,
+    "y": 90,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/veilbark_glint",
+    "x": 90,
+    "y": 90,
+    "weight": 1
+   }
+  ]
  }
 }
