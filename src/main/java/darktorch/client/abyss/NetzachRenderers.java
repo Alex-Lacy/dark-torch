@@ -79,7 +79,8 @@ import org.jspecify.annotations.Nullable;
 public final class NetzachRenderers {
     private NetzachRenderers() {}
 
-    private static final ModelLayerLocation SERPENT = new ModelLayerLocation(DarkTorchMod.id("fiery_serpent"), "main"), RAVEN = new ModelLayerLocation(DarkTorchMod.id("raven"), "main"), HEDGE = new ModelLayerLocation(DarkTorchMod.id("hedge_mimic"), "main"), QUEEN = new ModelLayerLocation(DarkTorchMod.id("garden_queen"), "main"), WEAVER = new ModelLayerLocation(DarkTorchMod.id("canopy_weaver"), "main");
+    private static final ModelLayerLocation SERPENT = new ModelLayerLocation(DarkTorchMod.id("fiery_serpent"), "main"), RAVEN = new ModelLayerLocation(DarkTorchMod.id("raven"), "main"), HEDGE = new ModelLayerLocation(DarkTorchMod.id("hedge_mimic"), "main"), QUEEN = new ModelLayerLocation(DarkTorchMod.id("garden_queen"), "main"), WEAVER = new ModelLayerLocation(DarkTorchMod.id("canopy_weaver"), "main"),
+            ARK = new ModelLayerLocation(DarkTorchMod.id("little_ark"), "main"), SHIP = new ModelLayerLocation(DarkTorchMod.id("folding_boat"), "main"), SHIP_DRY = new ModelLayerLocation(DarkTorchMod.id("folding_boat"), "dry");
     static final ContextKey<Wound> WOUND = new ContextKey<>(DarkTorchMod.id("bramble"));
 
     /** How far down a body is, 1 lying and 0 up; how much bramble is on it; and whether there are birds in it. */
@@ -93,6 +94,9 @@ public final class NetzachRenderers {
         event.registerLayerDefinition(WEAVER, CanopyWeaverModel::createBodyLayer);
         event.registerLayerDefinition(HydraRenderers.LAYER, darktorch.client.HydraHeadModel::createBodyLayer);
         event.registerLayerDefinition(HydraRenderers.BODY, darktorch.client.HydraBodyModel::createBodyLayer);
+        event.registerLayerDefinition(ARK, darktorch.client.ArkModel::createBodyLayer);
+        event.registerLayerDefinition(SHIP, darktorch.client.LongshipModel::createBodyLayer);
+        event.registerLayerDefinition(SHIP_DRY, Longship::dry);
         event.registerLayerDefinition(HEDGE, HedgeMimicModel::createBodyLayer);
         event.registerLayerDefinition(Locusts.LAYER, darktorch.client.LocustModel::createBodyLayer);
         GardenDead.layers(event);
@@ -111,11 +115,10 @@ public final class NetzachRenderers {
         event.registerEntityRenderer(NetzachMobs.RISEN.get(), Risen::new);
         event.registerEntityRenderer(NetzachMobs.SLEEPWALKER.get(), Walker::new);
         event.registerEntityRenderer(NetzachMobs.LITTLE_ARK.get(), ArkLook::new);
-        // The Folding Boat: a dark oak chest boat until visuals give it its own longship.
-        event.registerEntityRenderer(NetzachMobs.PINNING_ARROW.get(), Shafts::new);
-        event.registerEntityRenderer(NetzachMobs.SPLITTING_ARROW.get(), Shafts::new);
-        event.registerEntityRenderer(NetzachMobs.LAMP_ARROW.get(), Shafts::new);
-        event.registerEntityRenderer(NetzachMobs.FOLDING_BOAT.get(), c -> new net.minecraft.client.renderer.entity.BoatRenderer(c, net.minecraft.client.model.geom.ModelLayers.DARK_OAK_CHEST_BOAT));
+        event.registerEntityRenderer(NetzachMobs.PINNING_ARROW.get(), c -> new Shafts(c, "pinning", false));
+        event.registerEntityRenderer(NetzachMobs.SPLITTING_ARROW.get(), c -> new Shafts(c, "splitting", false));
+        event.registerEntityRenderer(NetzachMobs.LAMP_ARROW.get(), c -> new Shafts(c, "lamp", true));
+        event.registerEntityRenderer(NetzachMobs.FOLDING_BOAT.get(), Longship::new);
         event.registerEntityRenderer(NetzachMobs.WEB.get(), Web::new);
         event.registerEntityRenderer(NetzachMobs.SWARM.get(), NoopRenderer::new);
         event.registerEntityRenderer(NetzachMobs.HYDRA.get(), HydraRenderers.Body::new);
@@ -588,7 +591,7 @@ public final class NetzachRenderers {
     // ---- The ravens ----
 
     private static final class BirdState extends LivingEntityRenderState {
-        boolean unkind, flying, feeding;
+        boolean flying, feeding;
         /** So that a whole roost doesn't nod at once. */
         int own;
         long calling, habit;
@@ -629,7 +632,7 @@ public final class NetzachRenderers {
     private static final class Bird extends MobRenderer<Raven, BirdState, BirdBody> {
         Bird(EntityRendererProvider.Context context) {
             super(context, new BirdBody(context.bakeLayer(RAVEN)), 0.3f);
-            addLayer(glow(this, state -> state.deathTime > 0 ? null : skin(state.unkind ? "raven_unkind_glow" : "raven_glow")));
+            addLayer(glow(this, state -> state.deathTime > 0 ? null : skin("raven_glow")));
         }
 
         @Override
@@ -640,7 +643,6 @@ public final class NetzachRenderers {
         @Override
         public void extractRenderState(Raven e, BirdState state, float partial) {
             super.extractRenderState(e, state, partial);
-            state.unkind = e.unkind();
             state.flying = e.flying();
             state.feeding = e.feeding();
             state.own = Math.floorMod(e.getId() * 977, 5000);
@@ -858,19 +860,45 @@ public final class NetzachRenderers {
         }
     }
 
-    /** The Little Ark, until visuals make it: a hull of dark planks under a straw roof, three blocks each way. */
+    /** The Little Ark: its door is down until it is full, and each passenger's shape is painted at a lit window (tools/creatures/vessels.py). */
     static final class ArkState extends net.minecraft.client.renderer.entity.state.EntityRenderState {
-        final net.minecraft.client.renderer.block.BlockModelRenderState hull = new net.minecraft.client.renderer.block.BlockModelRenderState(), roof = new net.minecraft.client.renderer.block.BlockModelRenderState();
+        final darktorch.relic.LittleArk.Shape[] windows = new darktorch.relic.LittleArk.Shape[darktorch.relic.LittleArk.PLACES];
+        boolean full;
         float yRot;
     }
 
+    private static final class ArkModel extends net.minecraft.client.model.EntityModel<ArkState> {
+        private static final float DOWN = (float) Math.toRadians(87);
+        private final net.minecraft.client.model.geom.ModelPart door;
+        private final net.minecraft.client.model.geom.ModelPart[][] shapes = new net.minecraft.client.model.geom.ModelPart[darktorch.relic.LittleArk.PLACES][];
+
+        ArkModel(net.minecraft.client.model.geom.ModelPart root) {
+            super(root);
+            var ark = root.getChild("ark");
+            door = ark.getChild("door");
+            for (int i = 0; i < shapes.length; i++) {
+                var window = ark.getChild("window_" + i);
+                shapes[i] = new net.minecraft.client.model.geom.ModelPart[darktorch.relic.LittleArk.Shape.values().length];
+                for (var s : darktorch.relic.LittleArk.Shape.values()) shapes[i][s.ordinal()] = window.getChild(s.name().toLowerCase(java.util.Locale.ROOT) + "_" + i);
+            }
+        }
+
+        @Override
+        public void setupAnim(ArkState state) {
+            super.setupAnim(state);
+            door.xRot = state.full ? 0 : DOWN;
+            for (int i = 0; i < shapes.length; i++) for (var s : darktorch.relic.LittleArk.Shape.values()) shapes[i][s.ordinal()].visible = state.windows[i] == s;
+        }
+    }
+
     private static final class ArkLook extends net.minecraft.client.renderer.entity.EntityRenderer<darktorch.relic.LittleArk, ArkState> {
-        private final net.minecraft.client.renderer.block.BlockModelResolver blocks;
+        private static final Identifier SKIN = DarkTorchMod.id("textures/entity/relic/little_ark.png"), GLOW = DarkTorchMod.id("textures/entity/relic/little_ark_glow.png");
+        private final ArkModel model;
 
         ArkLook(EntityRendererProvider.Context context) {
             super(context);
             shadowRadius = 1.4f;
-            blocks = context.getBlockModelResolver();
+            model = new ArkModel(context.bakeLayer(ARK));
         }
 
         @Override
@@ -882,36 +910,117 @@ public final class NetzachRenderers {
         public void extractRenderState(darktorch.relic.LittleArk e, ArkState state, float partial) {
             super.extractRenderState(e, state, partial);
             state.yRot = e.getYRot();
-            blocks.update(state.hull, net.minecraft.world.level.block.Blocks.DARK_OAK_PLANKS.defaultBlockState(), net.minecraft.client.renderer.entity.TntRenderer.BLOCK_DISPLAY_CONTEXT);
-            blocks.update(state.roof, net.minecraft.world.level.block.Blocks.HAY_BLOCK.defaultBlockState(), net.minecraft.client.renderer.entity.TntRenderer.BLOCK_DISPLAY_CONTEXT);
+            state.full = e.count() >= darktorch.relic.LittleArk.PLACES;
+            for (int i = 0; i < state.windows.length; i++) state.windows[i] = e.window(i);
         }
 
         @Override
         public void submit(ArkState state, PoseStack pose, SubmitNodeCollector collector, net.minecraft.client.renderer.state.level.CameraRenderState camera) {
             pose.pushPose();
-            pose.rotateDegrees(com.mojang.math.Axis.YP, -state.yRot);
-            pose.pushPose();
-            pose.translate(-1.45f, 0, -1.45f);
-            pose.scale(2.9f, 2f, 2.9f);
-            state.hull.submit(pose, collector, state.lightCoords, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, state.outlineColor);
-            pose.popPose();
-            pose.translate(-1.2f, 2f, -1.2f);
-            pose.scale(2.4f, 0.9f, 2.4f);
-            state.roof.submit(pose, collector, state.lightCoords, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, state.outlineColor);
+            pose.rotateDegrees(com.mojang.math.Axis.YP, 180 - state.yRot);
+            pose.scale(-1, -1, 1);
+            pose.translate(0, -1.5f, 0);
+            collector.submitModel(model, state, pose, SKIN, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
+            collector.submitModel(model, state, pose, RenderTypes.eyes(GLOW), net.minecraft.util.LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
             pose.popPose();
             super.submit(state, pose, collector, camera);
         }
     }
 
-    /** The Fletcher's Pattern's arrows: an arrow's look for now. */
-    static final class Shafts extends net.minecraft.client.renderer.entity.ArrowRenderer<darktorch.relic.FletchersPattern.Shaft, net.minecraft.client.renderer.entity.state.ArrowRenderState> {
-        Shafts(net.minecraft.client.renderer.entity.EntityRendererProvider.Context context) {
-            super(context);
+    /** The Folding Boat, shaken out: a longship with two oars, worked as a boat's are. */
+    private static final class ShipModel extends net.minecraft.client.model.EntityModel<net.minecraft.client.renderer.entity.state.BoatRenderState> {
+        private final net.minecraft.client.model.geom.ModelPart left, right;
+
+        ShipModel(net.minecraft.client.model.geom.ModelPart root) {
+            super(root);
+            left = root.getChild("hull").getChild("oar_left");
+            right = root.getChild("hull").getChild("oar_right");
         }
 
         @Override
-        protected net.minecraft.resources.Identifier getTextureLocation(net.minecraft.client.renderer.entity.state.ArrowRenderState state) {
-            return net.minecraft.resources.Identifier.withDefaultNamespace("textures/entity/projectiles/arrow.png");
+        public void setupAnim(net.minecraft.client.renderer.entity.state.BoatRenderState state) {
+            super.setupAnim(state);
+            row(left, state.rowingTimeLeft, 1);
+            row(right, state.rowingTimeRight, -1);
+        }
+
+        /** Dipped on the way back, and lifted clear of the water on the way forward. At rest it trails. */
+        private static void row(net.minecraft.client.model.geom.ModelPart oar, float time, int side) {
+            if (time == 0) return;
+            oar.yRot = side * (float) Math.toRadians(-4 + 32 * Mth.sin(time));
+            oar.zRot = side * (float) Math.toRadians(15 - 13 * Mth.cos(time));
+        }
+    }
+
+    private static final class Longship extends net.minecraft.client.renderer.entity.EntityRenderer<darktorch.relic.FoldingBoat, net.minecraft.client.renderer.entity.state.BoatRenderState> {
+        private static final Identifier SKIN = DarkTorchMod.id("textures/entity/relic/folding_boat.png");
+        private final ShipModel model;
+        /** What keeps the water out of her: drawn in the depth only, so nothing behind it shows. */
+        private final net.minecraft.client.model.Model.Simple dry;
+
+        Longship(EntityRendererProvider.Context context) {
+            super(context);
+            shadowRadius = 1;
+            model = new ShipModel(context.bakeLayer(SHIP));
+            dry = new net.minecraft.client.model.Model.Simple(context.bakeLayer(SHIP_DRY), t -> RenderTypes.waterMask());
+        }
+
+        static net.minecraft.client.model.geom.builders.LayerDefinition dry() {
+            var mesh = new net.minecraft.client.model.geom.builders.MeshDefinition();
+            mesh.getRoot().addOrReplaceChild("dry", net.minecraft.client.model.geom.builders.CubeListBuilder.create().addBox(-10, 14, -13, 20, 1, 26).addBox(-6, 14, -21, 12, 1, 8).addBox(-6, 14, 13, 12, 1, 8), net.minecraft.client.model.geom.PartPose.ZERO);
+            return net.minecraft.client.model.geom.builders.LayerDefinition.create(mesh, 0, 0);
+        }
+
+        @Override
+        public net.minecraft.client.renderer.entity.state.BoatRenderState createRenderState() {
+            return new net.minecraft.client.renderer.entity.state.BoatRenderState();
+        }
+
+        @Override
+        public void extractRenderState(darktorch.relic.FoldingBoat e, net.minecraft.client.renderer.entity.state.BoatRenderState state, float partial) {
+            super.extractRenderState(e, state, partial);
+            state.yRot = e.getYRot(partial);
+            state.hurtTime = e.getHurtTime() - partial;
+            state.hurtDir = e.getHurtDir();
+            state.damageTime = Math.max(e.getDamage() - partial, 0);
+            state.isUnderWater = e.isUnderWater();
+            state.rowingTimeLeft = e.getRowingTime(0, partial);
+            state.rowingTimeRight = e.getRowingTime(1, partial);
+        }
+
+        @Override
+        public void submit(net.minecraft.client.renderer.entity.state.BoatRenderState state, PoseStack pose, SubmitNodeCollector collector, net.minecraft.client.renderer.state.level.CameraRenderState camera) {
+            pose.pushPose();
+            pose.rotateDegrees(com.mojang.math.Axis.YP, 180 - state.yRot);
+            if (state.hurtTime > 0) pose.rotateDegrees(com.mojang.math.Axis.ZP, Mth.sin(state.hurtTime) * state.hurtTime * state.damageTime / 10 * state.hurtDir);
+            pose.scale(-1, -1, 1);
+            pose.translate(0, -1.5f, 0);
+            collector.submitModel(model, state, pose, SKIN, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
+            if (!state.isUnderWater) collector.submitModel(dry, net.minecraft.util.Unit.INSTANCE, pose, SKIN, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
+            pose.popPose();
+            super.submit(state, pose, collector, camera);
+        }
+    }
+
+    /** The Fletcher's Pattern's arrows, each in its own shape. The Lamp's wax is lit from inside. */
+    static final class Shafts extends net.minecraft.client.renderer.entity.ArrowRenderer<darktorch.relic.FletchersPattern.Shaft, net.minecraft.client.renderer.entity.state.ArrowRenderState> {
+        private final Identifier skin;
+        private final boolean lit;
+
+        Shafts(EntityRendererProvider.Context context, String name, boolean lit) {
+            super(context);
+            skin = DarkTorchMod.id("textures/entity/projectiles/" + name + "_arrow.png");
+            this.lit = lit;
+        }
+
+        @Override
+        protected int getBlockLightLevel(darktorch.relic.FletchersPattern.Shaft arrow, net.minecraft.core.BlockPos pos) {
+            return lit ? 15 : super.getBlockLightLevel(arrow, pos);
+        }
+
+        @Override
+        protected Identifier getTextureLocation(net.minecraft.client.renderer.entity.state.ArrowRenderState state) {
+            return skin;
         }
 
         @Override

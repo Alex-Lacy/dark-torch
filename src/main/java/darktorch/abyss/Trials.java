@@ -99,7 +99,7 @@ public final class Trials {
     }
 
     static boolean lit(ServerLevel level, Heart h, int court) {
-        return Ledger.of(level).get(lamp(h, court)) > level.getGameTime();
+        return !Nights.out(level, h, court) && Ledger.of(level).get(lamp(h, court)) > level.getGameTime();
     }
 
     /** The court a position is in or beside: 0 to 2, or -1. */
@@ -113,6 +113,18 @@ public final class Trials {
     static boolean won(ServerLevel level, Player p, Heart h, BlockPos near) {
         int court = court(h, near);
         return court >= 0 && Ledger.of(level).get(done(p, h, court)) > 0;
+    }
+
+    static boolean won(ServerLevel level, Player p, Heart h, int court) {
+        return Ledger.of(level).get(done(p, h, court)) > 0;
+    }
+
+    /** Somebody has held on till morning, and the door in the floor opens to them without being knocked at. */
+    static void opens(ServerLevel level, Heart h) {
+        for (int k = 0; k < 3; k++) Ledger.of(level).put(lamp(h, k), 0);
+        OPEN.computeIfAbsent(level, l -> new HashMap<>()).put(h, level.getGameTime() + OPEN_FOR);
+        swing(level, h, true);
+        level.playSound(null, door(h), SoundEvents.END_PORTAL_SPAWN, SoundSource.BLOCKS, 1.2f, 0.7f);
     }
 
     private static void say(Player p, String what, Object... with) {
@@ -248,7 +260,7 @@ public final class Trials {
 
     static void knock(ServerLevel level, BlockPos pos, Player player) {
         Heart h = Tiferet.country(level, Vec3.atCenterOf(pos));
-        if (h == null) return;
+        if (h == null || Nights.on(level, h)) return;
         if (!h.alive() && pos.getY() < CityBuilder.crypt(h) - 4) {
             // The door in the floor of the Disputers' hall. Nobody opens that one but them.
             level.playSound(null, pos, SoundEvents.ANVIL_PLACE, SoundSource.BLOCKS, 0.8f, 0.4f);

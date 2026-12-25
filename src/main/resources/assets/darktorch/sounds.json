@@ -427,6 +427,22 @@
       }
     ]
   },
+  "music.boss.molten_calf": {
+    "sounds": [
+      {
+        "name": "darktorch:music/boss/molten_calf/1",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.amanuensis": {
+    "sounds": [
+      {
+        "name": "darktorch:music/boss/amanuensis/1",
+        "stream": true
+      }
+    ]
+  },
   "music.boss.lean_kine": {
     "sounds": [
       {

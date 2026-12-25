@@ -181,7 +181,8 @@ public class Prop extends Entity {
 
     @Override
     public boolean isPickable() {
-        return !isRemoved();
+        // The smallest are only there to be seen.
+        return !isRemoved() && getBbWidth() > 0.11f;
     }
 
     @Override

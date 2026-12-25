@@ -1,0 +1,7 @@
+{
+  "health": 1000,
+  "lamp": 1800,
+  "gap": 50,
+  "forgets": 60,
+  "experience": 400
+}

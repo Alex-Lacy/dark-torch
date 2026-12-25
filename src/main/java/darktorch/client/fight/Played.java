@@ -22,9 +22,11 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
@@ -58,6 +60,8 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         private @Nullable BiConsumer<Rig, FightState> held;
         private String[] hand = {};
         private boolean glows = true;
+        private @Nullable Shape over;
+        private int overTint;
         private @Nullable Function<FightState, Float> thin;
         private @Nullable ToIntFunction<FightState> tint;
 
@@ -145,6 +149,13 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
             return this;
         }
 
+        /** Some of its parts drawn again over themselves, shining. {@code over} says which, by what it leaves to be drawn. */
+        Look<T> over(int tint, Shape over) {
+            overTint = tint;
+            this.over = over;
+            return this;
+        }
+
         Look<T> dull() {
             glows = false;
             return this;
@@ -161,10 +172,16 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         private final Look<?> look;
         private final Map<AnimationDefinition, KeyframeAnimation> baked = new HashMap<>();
         private final Function<String, ModelPart> parts;
+        private final @Nullable Shape over;
 
         Body(ModelPart root, Look<?> look) {
+            this(root, look, null);
+        }
+
+        Body(ModelPart root, Look<?> look, @Nullable Shape over) {
             super(root);
             this.look = look;
+            this.over = over;
             parts = root.createPartLookup();
         }
 
@@ -203,6 +220,7 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
                 if (m != null) play(m.what, at(m.marks, s.age), in);
             }
             if (look.shape != null) look.shape.of(parts, s);
+            if (over != null) over.of(parts, s);
         }
     }
 
@@ -215,6 +233,21 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         skin = DarkTorchMod.id("textures/entity/" + look.skin + ".png");
         Identifier glow = DarkTorchMod.id("textures/entity/" + look.skin + "_glow.png");
         if (look.glows) addLayer(NetzachRenderers.glow(this, s -> s.dying >= 0 ? null : glow));
+        if (look.over != null) addLayer(new Over(this, new Body(context.bakeLayer(look.layer), look, look.over)));
+    }
+
+    private final class Over extends RenderLayer<FightState, Body> {
+        private final Body body;
+
+        Over(Played<T> of, Body body) {
+            super(of);
+            this.body = body;
+        }
+
+        @Override
+        public void submit(PoseStack pose, SubmitNodeCollector collector, int light, FightState s, float yRot, float xRot) {
+            if (!s.isInvisible) collector.order(1).submitModel(body, s, pose, RenderTypes.entityTranslucentEmissive(skin), light, OverlayTexture.NO_OVERLAY, look.overTint, null, s.outlineColor);
+        }
     }
 
     @Override

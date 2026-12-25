@@ -5,6 +5,7 @@ import darktorch.abyss.AbyssBlocks;
 import darktorch.abyss.AbyssLight;
 import darktorch.abyss.AbyssMap;
 import darktorch.abyss.Moon;
+import darktorch.abyss.Reefs;
 import darktorch.abyss.Yesod;
 import darktorch.abyss.mob.Blows;
 import java.util.UUID;
@@ -123,7 +124,7 @@ public class WhiteKnight extends Fight<WhiteKnight.Act> {
         if (Moon.phase(now) != Moon.FULL || Lairs.Ledger.of(level).get("white_knight/" + Long.toHexString(i.hash()) + "#moon") > now) return null;
         double z = i.z() + i.r() * 0.7 + HALF + 8;
         // Only where there's room for it.
-        for (AbyssMap.Island o : AbyssLight.map(level).islands(AbyssMap.YESOD, i.x() - 16, z - HALF + 14, i.x() + 16, z + HALF + 14, i.y() - 10, i.y() + 14)) if (o.hash() != i.hash()) return null;
+        if (Reefs.crowded(AbyssLight.map(level), AbyssMap.YESOD, i.x(), z, 14, HALF + 8, i.y() - 4, i.y() + 12, i.hash()) > 0) return null;
         return new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(z) + 0.5);
     }
 

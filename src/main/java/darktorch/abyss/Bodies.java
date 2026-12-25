@@ -160,6 +160,8 @@ public final class Bodies {
         if (Netzach.tower(level, m)) return;
         UUID killer = by instanceof Player ? by.getUUID() : b != null ? b.killer : null;
         if (killer == null) return;
+        // A piece the Unkindness was wearing is no more than that: with the birds out of it there's nothing left.
+        if (darktorch.fight.Unkindness.piece(m)) return;
         TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
         m.saveWithoutId(out);
         CompoundTag was = out.buildResult();
@@ -201,7 +203,7 @@ public final class Bodies {
         // Past the most there may be, the oldest falls to pieces.
         var near = level.getEntitiesOfClass(Mob.class, new AABB(m.position(), m.position()).inflate(NEAR), o -> o != m && fair(o));
         if (near.size() >= NEAR_MOST) near.stream().max(Comparator.comparingInt(o -> o.tickCount)).ifPresent(o -> crumble(level, o));
-        if (f.ridden) Netzach.burst(level, m);
+        if (f.ridden) darktorch.fight.Unkindness.burst(level, f.mob.getUUID(), m, f.killer);
     }
 
     private static void lie(ServerLevel level, Mob m, UUID killer, int ticks) {
@@ -248,8 +250,8 @@ public final class Bodies {
     private static void step(ServerLevel level, Mob m, Body b) {
         long now = level.getGameTime();
         if (b.down()) {
-            // What's lying down doesn't think, so it has to be told to fall.
-            if (!m.onGround() || now % 20 == 0) m.move(MoverType.SELF, new Vec3(0, -0.35, 0));
+            // What's lying down doesn't think, so it has to be told to fall. Not what's being carried.
+            if (!m.isNoGravity() && (!m.onGround() || now % 20 == 0)) m.move(MoverType.SELF, new Vec3(0, -0.35, 0));
             m.setDeltaMovement(Vec3.ZERO);
             if (now % 5 == 0) bramble(level, m, 1);
         }
@@ -422,13 +424,11 @@ public final class Bodies {
 
     // ---- The Unkindness ----
 
-    /** The ravens go in. It gets up at once if it was lying down, and it's faster and harder to kill than it was. */
-    static void ride(ServerLevel level, Mob m) {
+    /** The ravens go in. It gets up at once if it was lying down, and it's faster and harder to kill than it was, by as many of the seven as there are. */
+    public static void ride(ServerLevel level, Mob m, double share) {
         Body b = of(m);
         if (b == null) return;
-        boost(m, Attributes.MOVEMENT_SPEED, 0.4);
-        boost(m, Attributes.MAX_HEALTH, 0.75);
-        boost(m, Attributes.ATTACK_DAMAGE, 0.5);
+        wears(m, share);
         m.setHealth(m.getMaxHealth());
         if (b.does == Does.LIES) rise(level, m, new Body(b.does, b.until, b.killer, true));
         else set(m, new Body(b.does, b.until, b.killer, true));
@@ -436,9 +436,23 @@ public final class Bodies {
         level.sendParticles(ParticleTypes.SQUID_INK, m.getX(), m.getY() + 0.8, m.getZ(), 30, 0.4, 0.6, 0.4, 0.05);
     }
 
+    /** How much better it is for having so much of the flock in it. */
+    public static void wears(Mob m, double share) {
+        boost(m, Attributes.MOVEMENT_SPEED, 0.4 * share);
+        boost(m, Attributes.MAX_HEALTH, 0.75 * share);
+        boost(m, Attributes.ATTACK_DAMAGE, 0.5 * share);
+        if (m.getHealth() > m.getMaxHealth()) m.setHealth(m.getMaxHealth());
+    }
+
     private static void boost(Mob m, net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> what, double by) {
         var a = m.getAttribute(what);
         if (a != null) a.addOrReplacePermanentModifier(new AttributeModifier(DarkTorchMod.id("unkindness"), by, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+    }
+
+    /** How long somebody has been holding a flame to it, in ticks. */
+    public static int burning(ServerLevel level, Mob m) {
+        Burn burn = BURNING.get(m.getUUID());
+        return burn == null || level.getGameTime() - burn.last > 8 ? 0 : (int) (level.getGameTime() - burn.since);
     }
 
     private static void unride(Mob m) {

@@ -165,8 +165,11 @@ public final class Yesod {
             if (p.isSpectator() || !p.isAlive()) continue;
             darktorch.abyss.mob.AbyssSpawner.tick(level, AbyssLight.map(level), p);
             if (was >= 0 && was != phase) wake(level, p);
-            drowning(level, p);
-            if ((now + p.getId()) % 40 == 0) skimming(level, p);
+            // Where the hunter is it's the hunter's, and in the Eel-mother's hulk it's hers.
+            if (!darktorch.fight.Hunter.about(p) && !darktorch.fight.EelMother.about(p)) {
+                drowning(level, p);
+                if ((now + p.getId()) % 40 == 0) skimming(level, p);
+            }
             thread(level, p, now);
             if (now % 5 == 0) nests(level, p, now);
             if ((now + p.getId()) % 20 == 0) Wells.tend(level, p, now);
@@ -455,6 +458,7 @@ public final class Yesod {
             p.sendOverlayMessage(Component.translatable("message.darktorch.cot.nothing"));
             return;
         }
+        if (darktorch.fight.LampEater.slept(p, cot)) return;
         if (!bed(map, cot)) {
             p.sendOverlayMessage(Component.translatable("message.darktorch.cot.restless"));
             return;

@@ -1216,14 +1216,14 @@ public final class DarkTorchGameTests {
         helper.succeed();
     }
 
-    /** In Judgement the gaze keeps following until 2 ticks before it fires, so walking no longer slips it. */
+    /** The gaze stops following half a second before it fires, and 0.3 of one in Judgement, where two more beams come beside it. */
     static void abaddonGazeLock(GameTestHelper helper) {
         var boss = fightingAbaddon(helper, helper.absolutePos(new BlockPos(1, 1, 1)));
         try {
             int early = boss.gazeLock();
             boss.forcePhase(darktorch.endgame.Abaddon.JUDGEMENT);
             int late = boss.gazeLock();
-            check(helper, early == 25 && late == 28, "the gaze should lock at tick 25 of 30, and at 28 in Judgement; locked at " + early + " and " + late);
+            check(helper, early == 20 && late == 24, "the gaze should lock at tick 20 of 30, and at 24 in Judgement; locked at " + early + " and " + late);
         } finally {
             boss.discard();
         }

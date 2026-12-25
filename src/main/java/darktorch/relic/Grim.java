@@ -6,6 +6,9 @@ import java.util.UUID;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -34,9 +37,12 @@ import org.jspecify.annotations.Nullable;
  * allowed, three blows drive it off and the guard ends. It keeps what it guards under it, so hoppers can't take them either.
  */
 public final class Grim extends darktorch.abyss.kin.Quiet {
-    public static final int SIT = 1, LOOK = 2, LEAVE = 3;
+    public static final int SIT = 1, LOOK = 2, LEAVE = 3, GUARD = 4, BITES = 5;
     public static final int GUARDS = 20 * 60 * 20, BITE = 4, BITES_EVERY = 20, DRIVEN_OFF = 3;
     static final double CLOSE = 2.5, BACK = 3, FOLLOWS = 3, CATCHES_UP = 20;
+    /** The bite, and how long after it before its chin is back on its paws. */
+    private static final int BITTEN = 15;
+    private static final EntityDataAccessor<Boolean> ROPED = SynchedEntityData.defineId(Grim.class, EntityDataSerializers.BOOLEAN);
     private static final String HAS = "darktorch_grim";
 
     public @Nullable UUID owner;
@@ -47,6 +53,22 @@ public final class Grim extends darktorch.abyss.kin.Quiet {
 
     public Grim(EntityType<? extends Animal> type, Level level) {
         super(type, level);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(ROPED, false);
+    }
+
+    /** Somebody's: it wears a loop of old rope. */
+    public boolean roped() {
+        return entityData.get(ROPED);
+    }
+
+    private void owner(@Nullable UUID id) {
+        owner = id;
+        entityData.set(ROPED, id != null);
     }
 
     @Override
@@ -91,7 +113,7 @@ public final class Grim extends darktorch.abyss.kin.Quiet {
     }
 
     public void tame(Player p) {
-        owner = p.getUUID();
+        owner(p.getUUID());
         has(p, true);
         setPersistenceRequired();
         playSound(SoundEvents.WOLF_SHAKE, 1, 0.6f);
@@ -106,7 +128,7 @@ public final class Grim extends darktorch.abyss.kin.Quiet {
         Player p = level.getPlayerByUUID(owner);
         if (guarding()) {
             getNavigation().stop();
-            if (act() != SIT) act(SIT);
+            if (act() != GUARD && (act() != BITES || tickCount - since() >= BITTEN)) act(GUARD);
             if (level.getGameTime() >= until) {
                 goHome(level, false);
                 return;
@@ -121,6 +143,8 @@ public final class Grim extends darktorch.abyss.kin.Quiet {
                 if (e instanceof Player o && (o.isCreative() || o.isSpectator() || !darktorch.abyss.AbyssRules.canHurt(o))) continue;
                 e.hurtServer(level, damageSources().mobAttack(this), BITE);
                 playSound(SoundEvents.RAVAGER_ROAR, 0.6f, 1.6f);
+                turn(e.position().subtract(position()), 90);
+                act(BITES);
                 bit = 0;
             }
             return;
@@ -147,7 +171,7 @@ public final class Grim extends darktorch.abyss.kin.Quiet {
         snapTo(at.x, at.y, at.z, getYRot(), 0);
         keeps.addAll(things);
         until = level.getGameTime() + GUARDS;
-        act(SIT);
+        act(GUARD);
     }
 
     /** Done: back to Binah. Time up, or driven off, it leaves what it lay on to the world as anything dropped is. */
@@ -207,7 +231,7 @@ public final class Grim extends darktorch.abyss.kin.Quiet {
     @Override
     protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
-        owner = input.read("owner", UUIDUtil.CODEC).orElse(null);
+        owner(input.read("owner", UUIDUtil.CODEC).orElse(null));
         keeps.clear();
         input.read("keeps", ItemStack.OPTIONAL_CODEC.listOf()).ifPresent(l -> l.stream().filter(s -> !s.isEmpty()).forEach(keeps::add));
         until = input.getLongOr("until", 0);

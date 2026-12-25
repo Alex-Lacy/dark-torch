@@ -245,7 +245,7 @@ public final class Netzach {
     }
 
     /** Whether the dead lie still here: near a Bower with somebody in it. */
-    static boolean quiet(ServerLevel level, Vec3 at) {
+    public static boolean quiet(ServerLevel level, Vec3 at) {
         for (Vec3 g : GUESTS.values()) if (g.distanceToSqr(at) < 28 * 28) return true;
         return bower(level, at) != null;
     }
@@ -382,7 +382,7 @@ public final class Netzach {
     private static final int STAYS = 1200, FLOCK = 5, EATERS = 3;
 
     private static void ravens(ServerLevel level, ServerPlayer p) {
-        List<Raven> near = level.getEntitiesOfClass(Raven.class, Bodies.round(p.position(), 72), r -> !r.unkind());
+        List<Raven> near = level.getEntitiesOfClass(Raven.class, Bodies.round(p.position(), 72));
         // Every roost and tower somebody's near has its birds.
         for (AbyssMap.Kind kind : new AbyssMap.Kind[] {AbyssMap.Kind.ROOST, AbyssMap.Kind.TOWER}) {
             AbyssMap.Island i = on(level, p.position(), kind, 56);
@@ -420,41 +420,22 @@ public final class Netzach {
     // ---- The Unkindness ----
 
     private static final int MANY = 6, LONG = 20 * 150;
+    /** How far a flock can go to its next body. */
     private static final double HOST = 24;
 
     /** Leave enough bodies lying about for long enough, and something comes to wear them. */
     private static void unkindness(ServerLevel level, ServerPlayer p) {
         if (level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return;
         List<Mob> owed = Bodies.owed(level, p);
-        if (owed.size() < MANY || owed.stream().filter(m -> m.tickCount > LONG).count() < MANY / 2 || owed.stream().anyMatch(m -> Bodies.of(m).ridden()) || !level.getEntitiesOfClass(Raven.class, Bodies.round(p.position(), 96), Raven::unkind).isEmpty()) return;
+        if (owed.size() < MANY || owed.stream().filter(m -> m.tickCount > LONG).count() < MANY / 2 || owed.stream().anyMatch(m -> Bodies.of(m).ridden()) || !level.getEntitiesOfClass(darktorch.fight.Unkindness.class, Bodies.round(p.position(), 96)).isEmpty()) return;
         Mob into = owed.getFirst();
-        flock(level, into.position().add(12, 20, 12), null, into);
+        darktorch.fight.Unkindness.comes(level, into, into.position().add(12, 20, 12), p);
         p.sendOverlayMessage(Component.translatable("message.darktorch.netzach.unkindness"));
-    }
-
-    static void flock(ServerLevel level, Vec3 from, @Nullable UUID left, @Nullable Mob to) {
-        for (int k = 0; k < 7; k++) {
-            Raven r = NetzachMobs.RAVEN.get().create(level, EntitySpawnReason.EVENT);
-            if (r == null) return;
-            r.snapTo(from.x + level.getRandom().nextGaussian(), from.y + 0.6 + level.getRandom().nextDouble(), from.z + level.getRandom().nextGaussian(), 0, 0);
-            level.addFreshEntity(r.unkind(k == 0, left, to == null ? null : to.getUUID()));
-        }
-    }
-
-    /** Killed, it bursts out of what it was wearing. */
-    static void burst(ServerLevel level, Mob was) {
-        level.playSound(null, was.blockPosition(), SoundEvents.PARROT_IMITATE_PHANTOM, SoundSource.HOSTILE, 2, 0.4f);
-        level.sendParticles(ParticleTypes.SQUID_INK, was.getX(), was.getY() + 0.6, was.getZ(), 50, 0.4, 0.6, 0.4, 0.2);
-        flock(level, was.position(), was.getUUID(), null);
     }
 
     /** The nearest body a flock could go into. */
     public static @Nullable Mob host(ServerLevel level, Vec3 from, @Nullable UUID left) {
-        return level.getEntitiesOfClass(Mob.class, Bodies.round(from, HOST), m -> Bodies.fair(m) && !m.getUUID().equals(left) && !Bodies.of(m).ridden()).stream().min(Comparator.comparingDouble(m -> m.distanceToSqr(from))).orElse(null);
-    }
-
-    public static void ride(ServerLevel level, Mob m) {
-        Bodies.ride(level, m);
+        return level.getEntitiesOfClass(Mob.class, Bodies.round(from, HOST), m -> Bodies.fair(m) && !m.getUUID().equals(left) && !darktorch.fight.Unkindness.piece(m) && !Bodies.of(m).ridden()).stream().min(Comparator.comparingDouble(m -> m.distanceToSqr(from))).orElse(null);
     }
 
     // ---- The Swarm ----

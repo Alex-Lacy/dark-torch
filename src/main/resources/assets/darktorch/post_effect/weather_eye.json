@@ -5,45 +5,14 @@
  "passes": [
   {
    "vertex_shader": "minecraft:core/screenquad",
-   "fragment_shader": "minecraft:post/color_convolve",
+   "fragment_shader": "darktorch:post/weather_eye",
    "inputs": [
     {
      "sampler_name": "In",
      "target": "minecraft:main"
     }
    ],
-   "output": "swap",
-   "uniforms": {
-    "ColorConfig": [
-     {
-      "name": "RedMatrix",
-      "type": "vec3",
-      "value": [
-       0.3,
-       0.59,
-       0.11
-      ]
-     },
-     {
-      "name": "GreenMatrix",
-      "type": "vec3",
-      "value": [
-       0.3,
-       0.59,
-       0.11
-      ]
-     },
-     {
-      "name": "BlueMatrix",
-      "type": "vec3",
-      "value": [
-       0.3,
-       0.59,
-       0.11
-      ]
-     }
-    ]
-   }
+   "output": "swap"
   },
   {
    "vertex_shader": "minecraft:core/screenquad",
