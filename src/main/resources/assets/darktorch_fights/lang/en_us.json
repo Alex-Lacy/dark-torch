@@ -1,6 +1,7 @@
 {
  "block.darktorch.standing_wheat": "Standing Moon Wheat",
  "block.darktorch.stone_child": "Stone Child",
+ "entity.darktorch.argus": "Argus",
  "entity.darktorch.astrologer": "The Astrologer",
  "entity.darktorch.atalanta": "Atalanta",
  "entity.darktorch.boar": "Boar",
@@ -30,6 +31,7 @@
  "entity.darktorch.victors_general": "The Victor's General",
  "entity.darktorch.weeping_mother": "The Weeping Mother",
  "entity.darktorch.ziz": "The Ziz",
+ "item.darktorch.argus_spawn_egg": "Argus Spawn Egg",
  "item.darktorch.astrologer_spawn_egg": "Astrologer Spawn Egg",
  "item.darktorch.atalanta_spawn_egg": "Atalanta Spawn Egg",
  "item.darktorch.beetles_ember": "The Ember of the Great Beetle",

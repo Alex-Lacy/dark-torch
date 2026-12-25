@@ -146,6 +146,12 @@ final class FightGameTests {
         add(event, "general_is_hurt_by_the_ground", GeneralTests::ground);
         add(event, "general_scorched_will_not_burn", GeneralTests::burns);
         add(event, "general_lunges_over_an_edge", GeneralTests::lunges);
+        add(event, "argus_shuts_two_eyes_a_second", ArgusTests::pitch);
+        add(event, "argus_can_be_robbed_asleep", ArgusTests::phrase);
+        add(event, "argus_blind_side", ArgusTests::blind);
+        add(event, "argus_silences", ArgusTests::silence);
+        add(event, "argus_drives", ArgusTests::drive);
+        add(event, "argus_brings_down_a_flier", ArgusTests::flier);
         add(event, "beetle_long_turn_can_be_walked_against", BeetleTests::turn);
         add(event, "beetle_miss_opens_a_rift", BeetleTests::rift);
         add(event, "beetle_fifth_rift_costs_a_fifth", BeetleTests::fifth);

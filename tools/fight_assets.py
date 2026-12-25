@@ -20,6 +20,7 @@ BOSSES = {
     'glutton': ('The Glutton', 'camel'),
     'ladon': ('Ladon', 'ravager'),
     'atalanta': ('Atalanta', 'player'),
+    'argus': ('Argus', 'ravager'),
     'victors_general': ("The Victor's General", 'player'),
     'coverer': ('The Coverer', 'enderman'),
     'felt_dark': ('The Felt Dark', 'warden'),
