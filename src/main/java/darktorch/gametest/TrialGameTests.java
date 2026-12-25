@@ -50,6 +50,8 @@ final class TrialGameTests {
         if (!DarkTorchGameTests.wanted()) return;
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("trial"));
         add(event, env, "arena", TrialGameTests::arena);
+        add(event, env, "executioner_worth_past_the_cap", TrialGameTests::worth);
+        add(event, env, "no_boss_rises_as_golachab", TrialGameTests::noGolachab);
         add(event, env, "rounds_and_winnings", TrialGameTests::rounds);
         add(event, env, "dying_loses_all", TrialGameTests::dying);
         add(event, env, "accuser_charge_sheet", TrialGameTests::chargeSheet);
@@ -71,6 +73,39 @@ final class TrialGameTests {
         String id = "trial_" + name;
         event.registerTest(DarkTorchMod.id(id), new DarkTorchGameTests.Instance(new TestData<>(
                 env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 1200, 0, true, Rotation.NONE, false, 1, 1, false, 0), id, body));
+    }
+
+    /** A sixth kill raises a Golachab, but never from a boss: the Bailiff stays down and the Wrath isn't spent. */
+    @SuppressWarnings("removal")
+    private static void noGolachab(GameTestHelper helper) {
+        var b = helper.spawn(darktorch.court.Court.BAILIFF.get(), new BlockPos(1, 1, 1));
+        var p = helper.makeMockServerPlayerInLevel();
+        darktorch.abyss.Gevurah.setWrath(p, darktorch.abyss.Gevurah.MOST);
+        darktorch.abyss.Gevurah.killed(p, b);
+        check(helper, darktorch.abyss.Gevurah.wrath(p) == darktorch.abyss.Gevurah.MOST, "the Bailiff rose as a Golachab");
+        b.discard();
+        p.discard();
+        helper.succeed();
+    }
+
+    /** Past the game's cap of 1,024 a blow takes a share: worth 1,500, a blow of 15 takes 10.24; at his 1,024 now, all of it. */
+    private static void worth(GameTestHelper helper) {
+        var e = helper.spawn(darktorch.court.Court.EXECUTIONER.get(), new BlockPos(1, 1, 1));
+        check(helper, e.getMaxHealth() == 1024, "his max health is " + e.getMaxHealth());
+        float took = darktorch.boss.BossHealth.take(e, 1500, 15);
+        check(helper, Math.abs(took - 10.24f) < 0.01f, "a blow of 15 took " + took);
+        float now = darktorch.boss.BossHealth.take(e, Executioner.worth(), 15);
+        check(helper, darktorch.abyss.mob.FloorDamage.on() ? now == 15 : Math.abs(now - 10.24f) < 0.01f, "at his worth now a blow of 15 took " + now);
+        // A boss grown past the cap for more fighters: half its health lost stays half, and a blow takes half as much.
+        var pig = helper.spawn(net.minecraft.world.entity.EntityTypes.PIG, new BlockPos(1, 1, 1));
+        pig.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(800);
+        pig.setHealth(400);
+        darktorch.boss.BossHealth.setWorth(pig, 2048);
+        check(helper, pig.getMaxHealth() == 1024 && Math.abs(pig.getHealth() - 512) < 0.01f, "grown: " + pig.getHealth() + " of " + pig.getMaxHealth());
+        check(helper, darktorch.boss.BossHealth.take(pig, 10) == 5, "a blow of 10 on a boss worth 2,048 took " + darktorch.boss.BossHealth.take(pig, 10));
+        pig.discard();
+        e.discard();
+        helper.succeed();
     }
 
     private static void check(GameTestHelper helper, boolean ok, String message) {

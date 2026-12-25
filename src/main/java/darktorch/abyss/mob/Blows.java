@@ -54,19 +54,19 @@ public final class Blows {
         return hi;
     }
 
-    /** What's left of a blow once a boss has taken no more than its share. */
+    /**
+     * What's left of a blow once a boss has taken no more than its share. Past the game's health cap the blow is first
+     * scaled to the boss's worth (BossHealth), so the share is of the health it was designed with.
+     */
     public static float capped(LivingEntity boss, float amount) {
-        return Math.min(amount, boss.getMaxHealth() * MOST);
+        return Math.min(darktorch.boss.BossHealth.take(boss, amount), boss.getMaxHealth() * MOST);
     }
 
     /** More to fight, more to get through. What it has lost so far stays lost, as a share. */
     static void grow(LivingEntity boss, double alone, double each, int fighters) {
-        double most = Math.min(1024, alone * (1 + each * Math.max(0, fighters - 1)));
-        var health = boss.getAttribute(Attributes.MAX_HEALTH);
-        if (most <= health.getBaseValue()) return;
-        float share = boss.getHealth() / boss.getMaxHealth();
-        health.setBaseValue(most);
-        boss.setHealth(boss.getMaxHealth() * share);
+        double most = alone * (1 + each * Math.max(0, fighters - 1));
+        if (most <= darktorch.boss.BossHealth.worth(boss)) return;
+        darktorch.boss.BossHealth.setWorth(boss, most);
     }
 
     static void push(LivingEntity e, Vec3 way, double out, double up) {
