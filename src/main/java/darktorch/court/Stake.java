@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -55,7 +56,11 @@ public class Stake extends Entity {
     static Stake driven(ServerLevel level, Bailiff by, LivingEntity prisoner) {
         Stake s = new Stake(Court.STAKE.get(), level);
         s.bailiff = by;
-        s.setPos(by.position());
+        // Where his blow falls, if there is ground and room for it there; otherwise at his feet.
+        s.setPos(by.stakeAt());
+        BlockPos under = BlockPos.containing(s.getX(), s.getY() - 0.1, s.getZ());
+        if (!level.noCollision(s) || level.getBlockState(under).getCollisionShape(level, under).isEmpty()) s.setPos(by.position());
+        s.setYRot(by.yBodyRot);
         s.entityData.set(DATA_PRISONER, prisoner.getId());
         s.length = LONGEST;
         s.entityData.set(DATA_LENGTH, s.reach(prisoner));
