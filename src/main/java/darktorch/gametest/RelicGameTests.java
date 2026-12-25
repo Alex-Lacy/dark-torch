@@ -64,6 +64,7 @@ final class RelicGameTests {
         add(event, env, "alicorn_clears_harm", RelicGameTests::alicorn);
         add(event, env, "nehushtan_heals_the_looker", RelicGameTests::nehushtan);
         add(event, env, "polycrates_ring_comes_back", RelicGameTests::polycrates);
+        add(event, env, "relics_double_only_what_an_ore_gives", RelicGameTests::naturalDrops);
         add(event, env, "keraunos_strikes_enemies_and_feeds_mobs", RelicGameTests::keraunos);
         add(event, env, "spear_raises_one_lasting_island_a_day", RelicGameTests::spear);
         add(event, env, "kept_heart_pays_for_a_death", RelicGameTests::keptHeart);
@@ -278,6 +279,25 @@ final class RelicGameTests {
                 new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(at), net.minecraft.core.Direction.SOUTH, at, false));
         check(helper, p.getMainHandItem().is(Relics.NEHUSHTAN.get()) && helper.getLevel().getBlockState(at).isAir(), "an empty hand should take it up");
         check(helper, darktorch.relic.NehushtanBlock.nearest(p.level(), at) == null, "and then it draws nothing");
+    }
+
+    /** Doubling relics copy an ore's gifts, never a block that drops itself, a Silk Touch ore, or a container; and Clarent's bosses are named, not weighed. */
+    static void naturalDrops(GameTestHelper helper, ServerPlayer p) {
+        var diamond = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND);
+        check(helper, darktorch.relic.NaturalDrops.extra(net.minecraft.world.level.block.Blocks.DIAMOND_ORE.defaultBlockState(), false, java.util.List.of(diamond)).size() == 1, "a diamond ore's diamond should double");
+        check(helper, darktorch.relic.NaturalDrops.extra(net.minecraft.world.level.block.Blocks.DIAMOND_ORE.defaultBlockState(), false,
+                java.util.List.of(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_ORE))).isEmpty(), "a Silk Touch ore should not double");
+        check(helper, darktorch.relic.NaturalDrops.extra(net.minecraft.world.level.block.Blocks.DIAMOND_BLOCK.defaultBlockState(), false,
+                java.util.List.of(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_BLOCK))).isEmpty(), "a diamond block should not double");
+        check(helper, darktorch.relic.NaturalDrops.extra(net.minecraft.world.level.block.Blocks.SHULKER_BOX.defaultBlockState(), true, java.util.List.of(diamond)).isEmpty(), "a shulker box should not double");
+        var golem = net.minecraft.world.entity.EntityTypes.IRON_GOLEM.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+        check(helper, !darktorch.relic.ClarentItem.great(golem), "an iron golem is not a boss");
+        check(helper, darktorch.relic.ClarentItem.huge(golem), "but it is too big for the Soot Jar");
+        var wither = net.minecraft.world.entity.EntityTypes.WITHER.create(p.level(), net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+        check(helper, darktorch.relic.ClarentItem.great(wither), "the Wither is a boss");
+        golem.discard();
+        wither.discard();
+        helper.succeed();
     }
 
     /** The Ring of Polycrates binds to its finder, and away from them it comes back with their next kill; the old copy vanishes. */

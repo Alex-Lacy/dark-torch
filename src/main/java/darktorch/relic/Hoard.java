@@ -37,7 +37,7 @@ public final class Hoard {
 
     /** How far a hoarder's boon has grown, in hundredths; 0 for anyone else. */
     public static final Supplier<AttachmentType<Integer>> LEVEL = ATTACHMENTS.register("hoard", () -> AttachmentType.builder(() -> 0)
-            .sync(ByteBufCodecs.VAR_INT.cast()).build());
+            .sync((holder, to) -> holder == to, ByteBufCodecs.VAR_INT.cast()).build());
     /** The row of pack. It is the player's, kept with them, and the menu sends it to their screen. */
     public static final Supplier<AttachmentType<Row>> ROW_ITEMS = ATTACHMENTS.register("hoard_row", () -> AttachmentType.builder(Row::new)
             .serialize(ItemStack.OPTIONAL_CODEC.listOf().xmap(Row::of, Row::list).fieldOf("row"), r -> !r.isEmpty()).copyOnDeath().build());
