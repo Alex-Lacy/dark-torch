@@ -35,6 +35,36 @@ final class FindsGameTests {
         String only = "finds_relics_lie_there_only_once";
         event.registerTest(DarkTorchMod.id(only), new DarkTorchGameTests.Instance(new TestData<>(
                 env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 400, 0, true, Rotation.NONE, false, 1, 1, false, 8), only, FindsGameTests::only));
+        String saved = "finds_empty_land_is_saved_the_same";
+        event.registerTest(DarkTorchMod.id(saved), new DarkTorchGameTests.Instance(new TestData<>(
+                env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 400, 0, true, Rotation.NONE, false, 1, 1, false, 8), saved, FindsGameTests::saved));
+    }
+
+    /** A section that is all one block is written down the short way, and that has to be exactly what the game's own long way would write. */
+    private static void saved(GameTestHelper helper) {
+        var of = net.minecraft.world.level.chunk.PalettedContainerFactory.create(helper.getLevel().registryAccess());
+        var codec = of.blockStatesContainerCodec();
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        for (int mixed = 0; mixed < 2; mixed++) {
+            var brief = of.createForBlockStates();
+            var full = of.createForBlockStates();
+            // One that has held something else is no longer known to be all one block, so it goes the long way.
+            full.set(1, 2, 3, stone);
+            if (mixed == 0) full.set(1, 2, 3, air);
+            else brief.set(1, 2, 3, stone);
+            // Twice: the way out has to leave it open to be read and written again.
+            for (int n = 0; n < 2; n++) {
+                var a = codec.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, brief).getOrThrow();
+                var b = codec.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, full).getOrThrow();
+                if (!a.equals(b)) throw helper.assertionException(Component.literal("saved as " + a + ", not " + b));
+                var back = codec.parse(net.minecraft.nbt.NbtOps.INSTANCE, a).getOrThrow();
+                if (back.get(1, 2, 3) != (mixed == 0 ? air : stone) || back.get(0, 0, 0) != air) throw helper.assertionException(Component.literal("came back as something else"));
+            }
+            brief.set(4, 4, 4, stone);
+            if (brief.get(4, 4, 4) != stone) throw helper.assertionException(Component.literal("can't be built in after it's saved"));
+        }
+        helper.succeed();
     }
 
     /** The book in Hod's empty hall tells whoever opens it about themselves, and nobody else. */

@@ -6,6 +6,7 @@
   "mixins": [
     "LightEngineMixin",
     "HeightmapMixin",
+    "PalettedContainerMixin",
     "EntityMixin",
     "ProjectileWeaponItemMixin",
     "InventoryMixin",
@@ -20,6 +21,7 @@
     "ServerPlayerGameModeMixin",
     "CreeperAccessor",
     "FoodDataMixin",
+    "ItemStackMixin",
     "growth.CropBlockMixin",
     "growth.StemBlockMixin",
     "growth.SaplingBlockMixin",
