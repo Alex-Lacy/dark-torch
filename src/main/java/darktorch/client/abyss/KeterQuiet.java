@@ -40,7 +40,7 @@ public final class KeterQuiet {
     // ---- The hush ----
 
     /** How loud a sound still is, and how much of the top of it is left. */
-    private static final float LOUD = 0.8f, TOP = 0.09f;
+    private static final float LOUD = 0.5f, TOP = 0.09f;
     /** The filter that does it, made on the sound thread when it's first wanted. 0 is not yet, and -1 is that this sound card can't. */
     private static int filter;
     private static java.lang.reflect.@Nullable Field source;

@@ -29,8 +29,8 @@
             "type": "minecraft:set_count",
             "count": {
               "type": "minecraft:uniform",
-              "min": 2,
-              "max": 8
+              "min": 1,
+              "max": 2
             }
           }
         },
@@ -63,7 +63,7 @@
       ]
     },
     {
-      "rolls": 2,
+      "rolls": 1,
       "entries": [
         {
           "type": "minecraft:item",
@@ -91,7 +91,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:golden_apple",
-          "weight": 5,
+          "weight": 11,
           "modifier": {
             "type": "minecraft:set_count",
             "count": {

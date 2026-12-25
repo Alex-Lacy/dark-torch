@@ -138,7 +138,7 @@ final class AbyssPlaces {
                 HodMap.Floor f = hod.at(cx + a, s, cz + b);
                 int i = HodMap.index(cx + a, cz + b);
                 boolean plain = f.kind[i] == HodMap.PLAIN && !f.stair(i);
-                boolean is = switch (name) {
+                boolean is = found(name) >= 0 ? plain && HodLand.find(hod, cx + a, s, cz + b) == found(name) : switch (name) {
                     case "great_hall" -> f.kind[i] == HodMap.HALL && f.section != HodMap.Section.BURNT && f.section != HodMap.Section.SEALED;
                     case "attic" -> plain;
                     case "air_shaft" -> hod.shaft(cx + a, s, cz + b);
