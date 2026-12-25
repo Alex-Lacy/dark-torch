@@ -60,6 +60,8 @@ final class HodLand {
         final Room room;
         final Section section;
         final Plan plan;
+        /** What furnishes it, by its place in {@link Finds}, or -1 if its plan does. */
+        final int find;
         /** Whether the room goes on past this cell's corner, whether its floor and its ceiling are open in the middle, and whether a great hall lies over its low-x or low-z wall. */
         final boolean corner, down, up, shaft, over, lodge, hallX, hallZ;
 
@@ -95,6 +97,7 @@ final class HodLand {
                 case BURNT -> n < 40 ? Plan.STACKS : n < 60 ? Plan.CROSSING : Plan.BARE;
                 case SEALED -> n < 50 ? Plan.CROSSING : n < 80 ? Plan.STACKS : Plan.BARE;
             };
+            find = kind != PLAIN || plan == Plan.WELL || up || down || lodge || s == STOREYS - 1 ? -1 : HodFinds.in(section, h, cx, s, cz);
         }
 
         private boolean same(long x, long z) {
@@ -182,7 +185,7 @@ final class HodLand {
         if (c.shaft && middle) return AIR;
         // The lowest rooms are open to the cloud, some of them.
         if (c.s == STOREYS - 1 && c.kind == PLAIN && !c.up && !c.lodge && (c.h & 3) == 0 && middle) return AIR;
-        if (c.section == Section.BURNT) return c.s < STOREYS - 1 && c.kind == PLAIN && !c.up && !c.down && burnt(c, lx, lz, 3) ? AIR : CHARRED;
+        if (c.section == Section.BURNT) return c.s < STOREYS - 1 && c.kind == PLAIN && c.find < 0 && !c.up && !c.down && burnt(c, lx, lz, 3) ? AIR : CHARRED;
         if (c.section == Section.SEALED) return LEAD;
         boolean edge = lx < 3 || lx > 13 || lz < 3 || lz > 13;
         return switch (c.section) {
@@ -224,6 +227,7 @@ final class HodLand {
         if (lx < 3 || lx > 13 || lz < 3 || lz > 13) return paper(c, lx, h, lz);
         int fx = Math.abs(lx - 8), fz = Math.abs(lz - 8);
         if (h == 5 && fx == 0 && fz == 0 && c.plan != Plan.WELL && c.plan != Plan.STACKS && c.section != Section.BURNT) return c.lamp();
+        if (c.find >= 0) return paper(c, lx, h, lz);
         BlockState in = switch (c.plan) {
             case STACKS -> h < 5 && fx != 0 && (lz == 4 || lz == 7 || lz == 10 || lz == 13) ? c.shelf(lx, h, lz) : h == 5 && fx == 0 && lz % 3 == 0 && c.section != Section.BURNT ? c.lamp() : AIR;
             case READING -> fx <= 4 && (fz == 2 || fz == 4) && h == 1 ? fz == 2 ? fx == 4 || fx == 0 ? FENCE : TABLE : AIR : fz == 2 && fx == 2 && h == 2 ? AbyssBlocks.READING_LAMP.get().defaultBlockState().setValue(ReadingLampBlock.LIT, c.light > 0)
@@ -501,10 +505,16 @@ final class HodLand {
                     boolean wall = lx == 0 && lz == 0 ? !c.corner : lx == 0 ? (c.doors & OPEN) == 0 : lz == 0 && (c.doors & OPEN << 1) == 0;
                     if (wall) b.fast(start(cx) + lx, y, start(cz) + lz, lx == 0 && lz == 0 || lx == 8 || lz == 8 ? POST : (y - HodMap.TOP) % 12 == 11 ? PLANKS : PLASTER);
                 }
+                if (c.find >= 0) FindSites.build(new AbyssSites.Site(b, new AbyssMap.Island(AbyssMap.HOD, start(cx) + 8.5, floor, start(cz) + 8.5, 9, 9, AbyssMap.Kind.FIND, false, c.h, null, AbyssMap.Form.PLAIN, c.find)));
                 chest(b, c);
             }
         }
         tree(b, map);
+    }
+
+    /** What furnishes a room, by its place in {@link Finds}, or -1. */
+    static int find(HodMap map, long cx, int s, long cz) {
+        return new Cell(map, cx, s, cz).find;
     }
 
     private static final int CHESTS = 17;
