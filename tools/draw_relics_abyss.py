@@ -278,5 +278,6 @@ def lantern():
     outlined('doorkeepers_lantern', cells, lambda c: '14161b')
 
 
-for draw in (albatross, cestus, owls_eye, greaves, cupped_hand, ouroboros, the_lot, shoes_of_peace, widows_cruse, pilgrims_badge, bridle, halo, lantern):
+if __name__ == "__main__":
+  for draw in (albatross, cestus, owls_eye, greaves, cupped_hand, ouroboros, the_lot, shoes_of_peace, widows_cruse, pilgrims_badge, bridle, halo, lantern):
     draw()
