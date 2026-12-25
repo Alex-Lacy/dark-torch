@@ -93,6 +93,8 @@ public final class RelicLoot {
             new Relic(Relics.SHIELD_OF_FAITH, Grade.YETZIRAH, Floor.GEVURAH, true),
             new Relic(Relics.GOLD_LACQUER, Grade.ASSIAH, Floor.TIFERET, false),
             new Relic(Relics.VOTIVE_CANDLE, Grade.ASSIAH, Floor.TIFERET, false),
+            // Its own place, a raven nest in Netzach, 1 nest in 150, isn't built yet.
+            new Relic(Relics.OFFENDING_EYE, Grade.ATZILUTH, Floor.NETZACH, true),
             // Its own place, a cathedral crypt in one city in two, isn't built yet.
             new Relic(Relics.JACOBS_LADDER, Grade.YETZIRAH, Floor.TIFERET, true),
             // The lower floors' rings, on their own floors now those are built (section 28).

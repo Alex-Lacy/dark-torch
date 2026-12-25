@@ -164,6 +164,8 @@ public final class Relics {
     public static final DeferredItem<RelicItem> PHOENIX_FEATHER = relic("phoenix_feather", Grade.YETZIRAH, false);
     public static final DeferredItem<RelicItem> FULL_QUIVER = relic("full_quiver", Grade.YETZIRAH, true);
     public static final DeferredItem<RelicItem> WEDJAT = relic("wedjat", Grade.ATZILUTH, true);
+    public static final DeferredItem<DropOfGall> DROP_OF_GALL = item("drop_of_gall", DropOfGall::new, p -> p.sword(net.minecraft.world.item.ToolMaterial.NETHERITE, 3.0f, -2.4f).fireResistant());
+    public static final DeferredItem<OffendingEye> OFFENDING_EYE = item("offending_eye", OffendingEye::new, p -> p.stacksTo(1));
     public static final DeferredItem<GoldLacquer> GOLD_LACQUER = item("gold_lacquer", GoldLacquer::new, p -> p.stacksTo(16));
     public static final DeferredItem<JacobsLadder> JACOBS_LADDER = item("jacobs_ladder", JacobsLadder::new, p -> p.stacksTo(1));
     public static final net.neoforged.neoforge.registries.DeferredBlock<JacobsLadder.Rung> LIGHT_LADDER = darktorch.ModBlocks.BLOCKS.register("light_ladder", key -> new JacobsLadder.Rung(
@@ -276,6 +278,18 @@ public final class Relics {
     }
 
     /** What a player wears in all fourteen places, in the order of RelicSlot.PLACES. Not to be changed: use put. */
+    /** Whether someone has put out their eye for the Offending Eye: for good, through death, even if the relic is lost. */
+    private static final Supplier<AttachmentType<Boolean>> EYE_OUT = ATTACHMENTS.register("eye_out", () -> AttachmentType.builder(() -> false)
+            .serialize(Codec.BOOL.fieldOf("out"), b -> b).copyOnDeath().sync(ByteBufCodecs.BOOL.cast()).build());
+
+    public static boolean eyeOut(Player player) {
+        return player.getExistingData(EYE_OUT).orElse(false);
+    }
+
+    static void putEyeOut(Player player) {
+        player.setData(EYE_OUT, true);
+    }
+
     public static List<ItemStack> places(Player player) {
         return player.getExistingData(WORN).orElseGet(Relics::bare);
     }
@@ -327,7 +341,7 @@ public final class Relics {
     }
 
     /** Puts one relic on in the first empty place it fits, or in the first that fits if all are full. Returns what came off, or null if it fits nowhere. */
-    static ItemStack putOn(ServerPlayer player, ItemStack stack) {
+    public static ItemStack putOn(ServerPlayer player, ItemStack stack) {
         if (!ours()) return darktorch.compat.CuriosCompat.putOn(player, stack);
         List<ItemStack> now = places(player);
         int full = -1;

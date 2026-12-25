@@ -51,6 +51,8 @@ final class RelicGameTests {
         add(event, env, "phoenix_feather_burns_and_rises_once", RelicGameTests::phoenix);
         add(event, env, "gold_lacquer_mends_in_gold", RelicGameTests::lacquer);
         add(event, env, "wedjat_sees_and_is_seen", RelicGameTests::wedjat);
+        add(event, env, "drop_of_gall_ends_what_is_failing", RelicGameTests::gall);
+        add(event, env, "offending_eye_kills_what_hurts_you", RelicGameTests::offendingEye);
         add(event, env, "jacobs_ladder_rises_to_the_first_block_and_goes", RelicGameTests::ladder);
         add(event, env, "votive_candle_burns_the_undead_two_at_a_time", RelicGameTests::candle);
         add(event, env, "shield_of_faith_swallows_one_arrow", RelicGameTests::shieldOfFaith);
@@ -357,6 +359,33 @@ final class RelicGameTests {
         var again = new net.neoforged.neoforge.event.entity.living.LivingDeathEvent(p, p.damageSources().generic());
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(again);
         check(helper, !again.isCanceled(), "only once");
+    }
+
+    static void gall(GameTestHelper helper, ServerPlayer p) {
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Relics.DROP_OF_GALL.get()));
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 2));
+        var hit = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(z, new net.neoforged.neoforge.common.damagesource.DamageContainer(p.damageSources().playerAttack(p), 2));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(hit);
+        check(helper, hit.getAmount() == 2, "a healthy mob takes the plain blow, " + hit.getAmount());
+        z.setHealth(4);
+        var end = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(z, new net.neoforged.neoforge.common.damagesource.DamageContainer(p.damageSources().playerAttack(p), 2));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(end);
+        check(helper, end.getAmount() >= 400, "at a quarter it dies outright, " + end.getAmount());
+        check(helper, p.hasEffect(net.minecraft.world.effect.MobEffects.WITHER), "and the wielder withers");
+    }
+
+    static void offendingEye(GameTestHelper helper, ServerPlayer p) {
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 2));
+        // Used, it only starts putting the eye out; slipped into the slot it goes straight on.
+        Relics.putOn(p, new ItemStack(Relics.OFFENDING_EYE.get()));
+        check(helper, Relics.isWorn(p, Relics.OFFENDING_EYE.get()), "it should be in the eye slot");
+        darktorch.relic.OffendingEye.answer(p, p.damageSources().mobAttack(z), 3);
+        check(helper, z.isAlive(), "slipped into the slot without the price, it does nothing");
+        darktorch.relic.OffendingEye.putOut(p);
+        check(helper, Relics.eyeOut(p), "the eye is out for good");
+        darktorch.relic.OffendingEye.answer(p, p.damageSources().fall(), 3);
+        darktorch.relic.OffendingEye.answer(p, p.damageSources().mobAttack(z), 3);
+        check(helper, !z.isAlive(), "whatever hurts you dies");
     }
 
     static void wedjat(GameTestHelper helper, ServerPlayer p) {
