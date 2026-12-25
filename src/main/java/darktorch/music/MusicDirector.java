@@ -88,7 +88,7 @@ public final class MusicDirector {
 
     /** A fight's song: the trial's are named for themselves (music.trial.rounds), every other boss's after the boss. */
     public static String songEvent(String boss) {
-        return boss.startsWith("trial.") ? "darktorch:music." + boss : bossEvent(boss, 1);
+        return bossEvent(boss, 1);
     }
 
     private final Out out;
@@ -139,7 +139,7 @@ public final class MusicDirector {
     }
 
     public static String bossEvent(String boss, int phase) {
-        return "darktorch:music.boss." + boss + (phase > 1 ? "." + phase : "");
+        return (boss.startsWith("trial.") ? "darktorch:music." : "darktorch:music.boss.") + boss + (phase > 1 ? "." + phase : "");
     }
 
     public void tick(Scene s) {
@@ -214,6 +214,7 @@ public final class MusicDirector {
         if (fight == null) {
             fight = boss;
             fightStart = now;
+            endPlayed = false;
             fightPhase = s.phase();
             Long last = lastFightEnd.get(boss);
             rematch = last != null && now - last <= Tuning.REMATCH_WITHIN;
@@ -237,7 +238,7 @@ public final class MusicDirector {
         bossUnderWay = s.underWay();
     }
 
-    private boolean bossUnderWay;
+    private boolean bossUnderWay, endPlayed;
 
     private void endFight(String why) {
         lastFightEnd.put(fight, now);
@@ -262,6 +263,11 @@ public final class MusicDirector {
             }
             String track = out.has(bossEvent(fight, fightPhase)) ? bossEvent(fight, fightPhase) : bossEvent(fight, 1);
             if (!out.has(track)) return;
+            // An ending plays once, and then it is quiet.
+            if (track.endsWith(".end")) {
+                if (endPlayed) return;
+                endPlayed = true;
+            }
             start(track, true);
             return;
         }
