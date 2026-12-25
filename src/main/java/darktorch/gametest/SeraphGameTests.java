@@ -80,6 +80,7 @@ final class SeraphGameTests {
     private static final Vec3[] looks = new Vec3[1];
 
     record Floor(GameTestHelper helper, ServerLevel level, BlockPos middle, List<ServerPlayer> players) {
+        /** A floor of its own for one test. No two tests may share a storey: they stand close enough that one would clear away the other. */
         static void at(GameTestHelper helper, int storey, Consumer<Floor> test) {
             BlockPos m = helper.absolutePos(new BlockPos(1, 110 + storey * 8, 1));
             Floor f = new Floor(helper, helper.getLevel(), m, new ArrayList<>());
