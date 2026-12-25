@@ -6,6 +6,76 @@ import net.minecraft.client.animation.Keyframe;
 import net.minecraft.client.animation.KeyframeAnimations;
 
 public final class RavenAnimations {
+    public static final AnimationDefinition FIDGET = AnimationDefinition.Builder.withLength(2.2F)
+        .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            r(0F, 0F, 0F, 0F),
+            r(0.18F, -6F, -9F, 9F),
+            r(0.31F, 13F, -39F, 40F),
+            r(0.63F, 15F, -41F, 42F),
+            r(0.81F, 4F, -59F, 20F),
+            r(1.03F, 23F, -110F, -7F),
+            r(1.21F, 28F, -124F, -11F),
+            r(1.44F, 12F, -115F, -9F),
+            r(1.55F, 25F, -122F, -10F),
+            r(1.83F, -8F, -38F, 7F),
+            r(2F, 1F, -7F, 2F),
+            r(2.2F, 0F, 0F, 0F)))
+        .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            r(0F, 0F, 0F, 0F),
+            r(0.31F, 4F, -4F, 3F),
+            r(0.65F, 5F, -5F, 3F),
+            r(1.1F, 10F, -12F, 8F),
+            r(1.5F, 8F, -11F, 7F),
+            r(1.82F, -4F, 2F, -3F),
+            r(2.2F, 0F, 0F, 0F)))
+        .addAnimation("left_wing", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            r(0F, 0F, 0F, 0F),
+            r(0.65F, 0F, 0F, 0F),
+            r(0.95F, 22F, 24F, -12F),
+            r(1.22F, 25F, 25F, -14F),
+            r(1.48F, 32F, 32F, -19F),
+            r(1.68F, 19F, 21F, -9F),
+            r(1.86F, -2F, 1F, 0F),
+            r(1.97F, 5F, 6F, -2F),
+            r(2.2F, 0F, 0F, 0F)))
+        .addAnimation("left_tips", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            r(0F, 0F, 0F, 0F),
+            r(0.95F, -6F, 8F, 0F),
+            r(1.35F, 0F, 12F, 0F),
+            r(1.6F, -9F, 16F, 0F),
+            r(1.95F, 3F, -4F, 0F),
+            r(2.2F, 0F, 0F, 0F)))
+        .addAnimation("right_wing", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            r(0F, 0F, 0F, 0F),
+            r(0.72F, 0F, 0F, 0F),
+            r(1.23F, 6F, -9F, 4F),
+            r(1.62F, 5F, -7F, 2F),
+            r(1.92F, 0F, 0F, 0F),
+            r(2.2F, 0F, 0F, 0F)))
+        .addAnimation("tail", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            r(0F, 0F, 0F, 0F),
+            r(0.4F, -4F, 6F, 0F),
+            r(1.12F, 9F, -16F, 5F),
+            r(1.54F, 12F, -19F, 4F),
+            r(1.88F, -6F, 6F, 0F),
+            r(2.2F, 0F, 0F, 0F)))
+        .addAnimation("bill", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            r(0F, 0F, 0F, 0F),
+            r(0.92F, 0F, 0F, 0F),
+            r(1.09F, 16F, 0F, 0F),
+            r(1.23F, 0F, 0F, 0F),
+            r(1.43F, 0F, 0F, 0F),
+            r(1.51F, 10F, 0F, 0F),
+            r(1.59F, 0F, 0F, 0F),
+            r(2.2F, 0F, 0F, 0F)))
+        .addAnimation("ruff", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            r(0F, 0F, 0F, 0F),
+            r(0.75F, 0F, 0F, 0F),
+            r(1.25F, 12F, 0F, 0F),
+            r(1.77F, -9F, 0F, 0F),
+            r(2.2F, 0F, 0F, 0F)))
+        .build();
+
     public static final AnimationDefinition PERCH = AnimationDefinition.Builder.withLength(5F).looping()
         .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.ROTATION,
             r(0F, 0F, 0F, 0F),
