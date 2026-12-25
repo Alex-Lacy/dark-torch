@@ -193,12 +193,17 @@ public final class ChokmahRenderers {
         }
     }
 
-<<<<<<< HEAD
     /** Placeholder look until Art's pass: the grey zombie's body and specks, sunk so that only the crown of its head shows. */
-    private static final class Lidless extends ZombieRenderer {
+    private static final class Lidless extends AbstractZombieRenderer<Zombie, ZombieRenderState, ZombieModel<ZombieRenderState>> {
         Lidless(EntityRendererProvider.Context context) {
-            super(context);
-            addLayer(new Marks<>(this, "zombie", ZOMBIE));
+            super(context, Grown.Zombie.grey(context.bakeLayer(Grown.ZOMBIE)), new BabyZombieModel<>(context.bakeLayer(ModelLayers.ZOMBIE_BABY)),
+                    ArmorModelSet.bake(ModelLayers.ZOMBIE_ARMOR, context.getModelSet(), ZombieModel::new), ArmorModelSet.bake(ModelLayers.ZOMBIE_BABY_ARMOR, context.getModelSet(), BabyZombieModel::new));
+            addLayer(new Marks<>(this, "grey_zombie", ZOMBIE));
+        }
+
+        @Override
+        public ZombieRenderState createRenderState() {
+            return new ZombieRenderState();
         }
 
         @Override
@@ -212,14 +217,11 @@ public final class ChokmahRenderers {
 
         @Override
         public Identifier getTextureLocation(ZombieRenderState state) {
-            return skin("zombie");
+            return skin("grey_zombie");
         }
     }
 
-    private static final class GreySkeleton extends SkeletonRenderer {
-=======
     private static final class GreySkeleton extends AbstractSkeletonRenderer<Skeleton, SkeletonRenderState> {
->>>>>>> origin/main
         GreySkeleton(EntityRendererProvider.Context context) {
             super(context, ModelLayers.SKELETON_ARMOR, new Grown.Skeleton(context.bakeLayer(Grown.SKELETON)));
             addLayer(new Marks<>(this, "grey_skeleton", SKELETON));
