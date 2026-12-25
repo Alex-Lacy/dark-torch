@@ -3,7 +3,9 @@ package darktorch.gametest;
 import com.mojang.authlib.GameProfile;
 import darktorch.DarkFluids;
 import darktorch.DarkTorchMod;
+import darktorch.court.Accuser;
 import darktorch.court.Court;
+import darktorch.court.Seraph;
 import darktorch.court.trial.Arena;
 import darktorch.court.trial.Trial;
 import darktorch.court.trial.TrialBlocks;
@@ -47,6 +49,10 @@ final class TrialGameTests {
         add(event, env, "arena", TrialGameTests::arena);
         add(event, env, "rounds_and_winnings", TrialGameTests::rounds);
         add(event, env, "dying_loses_all", TrialGameTests::dying);
+        add(event, env, "accuser_charge_sheet", TrialGameTests::chargeSheet);
+        add(event, env, "accuser_wrath_follows", TrialGameTests::wrath);
+        add(event, env, "accuser_so_sworn", TrialGameTests::sworn);
+        add(event, env, "round_four_rules", TrialGameTests::roundFour);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -61,7 +67,7 @@ final class TrialGameTests {
 
     /** An arena's middle for a test, high above everything else's, with its chunks held. */
     private static BlockPos place(GameTestHelper helper, int slot) {
-        BlockPos m = helper.absolutePos(new BlockPos(1, 0, 1)).atY(232 + slot * 24);
+        BlockPos m = helper.absolutePos(new BlockPos(1, 0, 1)).atY(232 + slot % 3 * 24).offset(slot / 3 * 100, 0, 0);
         ServerLevel level = helper.getLevel();
         ChunkPos low = ChunkPos.containing(m.offset(-40, 0, -40)), high = ChunkPos.containing(m.offset(40, 0, 40));
         ChunkPos.rangeClosed(low, high).forEach(c -> level.setChunkForced(c.x(), c.z(), true));
@@ -202,6 +208,198 @@ final class TrialGameTests {
             } finally {
                 level.getServer().getPlayerList().remove(p);
                 cleanRing(level, gong);
+            }
+            helper.succeed();
+        });
+    }
+
+    // ---- Round 4: the Accuser ----
+
+    /** A fight already at round 4, with the challenger standing still 8 blocks from the Accuser, who is past his entrance. */
+    private static Trial.Fight four(GameTestHelper helper, int slot, ServerPlayer[] who, BlockPos[] ring) {
+        ServerLevel level = helper.getLevel();
+        BlockPos m = place(helper, slot);
+        BlockPos gong = ring(level, m);
+        ServerPlayer p = player(level, gong.getX() + 0.5, gong.getY(), gong.getZ() + 2.5);
+        Trial.Fight f = Trial.start(p, level, gong, level, m, 902 + slot);
+        Trial.skipTo(f, 4);
+        p.teleportTo(level, m.getX() + 0.5, m.getY(), m.getZ() + 8.5, java.util.Set.of(), 0, 0, true);
+        Accuser a = f.accuser();
+        a.skipEntrance();
+        a.hold(true);
+        who[0] = p;
+        ring[0] = gong;
+        return f;
+    }
+
+    private static void over(ServerLevel level, ServerPlayer p, BlockPos gong) {
+        if (Trial.of(p) != null) Trial.end(level.getServer(), Trial.of(p), false);
+        level.getServer().getPlayerList().remove(p);
+        cleanRing(level, gong);
+    }
+
+    /** A witness of his own, killed by the challenger. */
+    private static void slay(ServerLevel level, Trial.Fight f, ServerPlayer p, net.minecraft.world.entity.EntityType<? extends Mob> type) {
+        Mob m = type.create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+        m.snapTo(f.arena.middle.getX() + 5.5, f.arena.middle.getY(), f.arena.middle.getZ() + 0.5, 0, 0);
+        m.addTag(Trial.TAG);
+        level.addFreshEntity(m);
+        m.hurtServer(level, level.damageSources().playerAttack(p), 100000);
+        if (m.isAlive()) m.kill(level);
+    }
+
+    /** Rolled, he takes no harm. No kills, two lines; four kills, six, and the seals say so. Open, no more than a tenth of him in 2 s. */
+    static void chargeSheet(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer[] who = new ServerPlayer[1];
+        BlockPos[] ring = new BlockPos[1];
+        Trial.Fight f = four(helper, 3, who, ring);
+        ServerPlayer p = who[0];
+        Accuser a = f.accuser();
+        helper.runAfterDelay(2, () -> {
+            try {
+                check(helper, !a.hurtServer(level, level.damageSources().playerAttack(p), 50) && a.getHealth() == Accuser.HEALTH, "blows should ring off the rolled scroll");
+                check(helper, a.seals() == 2, "with no kills there should be 2 seals, not " + a.seals());
+                a.readNow();
+                check(helper, a.lines().size() == 2, "with no kills the reading should be 2 lines, not " + a.lines().size());
+                a.skipEntrance();
+                for (int k = 0; k < 4; k++) slay(level, f, p, darktorch.abyss.mob.GevurahMobs.HUSK.get());
+                check(helper, a.seals() == 6, "four kills should hang 6 seals, not " + a.seals());
+                a.readNow();
+                a.hold(false);
+                check(helper, a.lines().size() == 6, "with four kills the reading should be 6 lines, not " + a.lines().size());
+            } catch (RuntimeException e) { over(level, p, ring[0]); throw e; }
+        });
+        helper.runAfterDelay(2 + Accuser.OPEN + 3, () -> {
+            try {
+                check(helper, a.open(), "he should be open once the first line is read, action " + a.action());
+                check(helper, !a.marks().isEmpty(), "the first line should put a mark under the challenger");
+                a.hurtServer(level, level.damageSources().playerAttack(p), 300);
+                check(helper, a.getHealth() >= Accuser.HEALTH * 0.9f - 0.01f, "no more than a tenth should go in one blow: " + a.getHealth());
+                p.invulnerableTime = 0;
+                a.invulnerableTime = 0;
+                a.hurtServer(level, level.damageSources().playerAttack(p), 300);
+                check(helper, a.getHealth() >= Accuser.HEALTH * 0.9f - 0.01f, "nor in 2 s: " + a.getHealth());
+            } finally {
+                over(level, p, ring[0]);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** A kill at three Wrath is written in red: its mark follows the challenger for a second, then stays. */
+    static void wrath(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer[] who = new ServerPlayer[1];
+        BlockPos[] ring = new BlockPos[1];
+        Trial.Fight f = four(helper, 4, who, ring);
+        ServerPlayer p = who[0];
+        Accuser a = f.accuser();
+        int third = 2 + Accuser.OPEN + 2 * Accuser.LINE;
+        helper.runAfterDelay(2, () -> {
+            try {
+                darktorch.abyss.Gevurah.setWrath(p, 3);
+                slay(level, f, p, darktorch.abyss.mob.GevurahMobs.HUSK.get());
+                a.readNow();
+                a.hold(false);
+                check(helper, a.lines().get(2) == Accuser.Charge.WRATH, "the kill in wrath should be the third line: " + a.lines());
+            } catch (RuntimeException e) { over(level, p, ring[0]); throw e; }
+        });
+        helper.runAfterDelay(third + 2, () -> p.teleportTo(level, p.getX() + 4, p.getY(), p.getZ(), java.util.Set.of(), 0, 0, true));
+        helper.runAfterDelay(third + 4, () -> {
+            try {
+                boolean follows = a.marks().stream().anyMatch(mk -> Math.abs(mk.at.x - p.getX()) < 0.3 && Math.abs(mk.at.z - p.getZ()) < 0.3 && mk.r == 1.5);
+                check(helper, follows, "the red mark should follow the challenger");
+            } catch (RuntimeException e) { over(level, p, ring[0]); throw e; }
+        });
+        helper.runAfterDelay(third + Accuser.FOLLOW + 4, () -> p.teleportTo(level, p.getX() - 4, p.getY(), p.getZ(), java.util.Set.of(), 0, 0, true));
+        helper.runAfterDelay(third + Accuser.FOLLOW + 6, () -> {
+            try {
+                boolean stayed = a.marks().stream().anyMatch(mk -> Math.abs(mk.at.x - (p.getX() + 4)) < 0.3 && Math.abs(mk.at.z - p.getZ()) < 0.3);
+                check(helper, stayed, "after a second it should stop following and stay");
+            } finally {
+                over(level, p, ring[0]);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** Taken to half he swears: from then every reading ends with every brand erupting 2.5 s after the last line. */
+    static void sworn(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer[] who = new ServerPlayer[1];
+        BlockPos[] ring = new BlockPos[1];
+        Trial.Fight f = four(helper, 5, who, ring);
+        ServerPlayer p = who[0];
+        Accuser a = f.accuser();
+        // Two lines: the last is read OPEN + LINE after the scroll opens; the brands erupt 50 ticks after that.
+        int last = 2 + Accuser.OPEN + Accuser.LINE, erupt = last + 50;
+        float[] before = new float[1];
+        helper.runAfterDelay(2, () -> {
+            a.setHealth(Accuser.HEALTH / 2 + 1);
+            a.brandNow(p.position());
+            a.readNow();
+            a.hold(false);
+        });
+        helper.runAfterDelay(2 + Accuser.OPEN + 2, () -> {
+            try {
+                a.hurtServer(level, level.damageSources().playerAttack(p), 50);
+                check(helper, a.formTwo() && a.getHealth() == Accuser.HEALTH / 2, "he should stop at half and turn to form two: " + a.getHealth());
+            } catch (RuntimeException e) { over(level, p, ring[0]); throw e; }
+        });
+        helper.runAfterDelay(erupt - 2, () -> {
+            p.invulnerableTime = 0;
+            before[0] = p.getHealth();
+        });
+        helper.runAfterDelay(erupt + 4, () -> {
+            try {
+                check(helper, p.getHealth() < before[0] - 1, "the brand under the challenger should erupt 2.5 s after the last line: " + before[0] + " -> " + p.getHealth());
+            } finally {
+                over(level, p, ring[0]);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** In round 4 a placed block burns in 4 s, no water goes down, no husk comes while a Seraph lives, and his death burns the rest and wins it. */
+    static void roundFour(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer[] who = new ServerPlayer[1];
+        BlockPos[] ring = new BlockPos[1];
+        Trial.Fight f = four(helper, 6, who, ring);
+        ServerPlayer p = who[0];
+        BlockPos placed = f.arena.middle.offset(6, 0, 6);
+        helper.runAfterDelay(2, () -> {
+            try {
+                Trial.placeForTest(p, placed, Blocks.COBBLESTONE.defaultBlockState());
+                p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WATER_BUCKET));
+                var use = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(use);
+                check(helper, use.isCanceled(), "a water bucket shouldn't be usable in the arena");
+                Trial.witnessesNow(f);
+            } catch (RuntimeException e) { over(level, p, ring[0]); throw e; }
+        });
+        helper.runAfterDelay(30, () -> {
+            try {
+                long seraphs = level.getEntities((Entity) null, f.arena.box(), e -> e instanceof Seraph && e.isAlive()).size();
+                long husks = level.getEntities((Entity) null, f.arena.box(), e -> e.getType() == darktorch.abyss.mob.GevurahMobs.HUSK.get() && e.isAlive()).size();
+                check(helper, seraphs == 1 && husks == 0, "a Seraph should come, and no husk while it lives: " + seraphs + " Seraphs, " + husks + " husks");
+                check(helper, level.getBlockState(placed).is(Blocks.COBBLESTONE), "the placed block should still stand at 1.5 s");
+            } catch (RuntimeException e) { over(level, p, ring[0]); throw e; }
+        });
+        helper.runAfterDelay(2 + Trial.BURN_PLACED + 3, () -> {
+            try {
+                check(helper, level.getBlockState(placed).isAir(), "the placed block should burn away after 4 s");
+                f.accuser().kill(level);
+                check(helper, Trial.left(f) == 0, "his death should burn everything he called: " + Trial.left(f));
+            } catch (RuntimeException e) { over(level, p, ring[0]); throw e; }
+        });
+        helper.runAfterDelay(2 + Trial.BURN_PLACED + 6, () -> {
+            try {
+                check(helper, f.phase() == Trial.BETWEEN, "with him dead round 4 should be won, phase " + f.phase());
+                check(helper, !f.winnings().isEmpty(), "round 4 should add winnings");
+            } finally {
+                over(level, p, ring[0]);
             }
             helper.succeed();
         });

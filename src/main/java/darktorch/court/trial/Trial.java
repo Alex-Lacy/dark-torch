@@ -4,7 +4,9 @@ import com.mojang.serialization.Codec;
 import darktorch.DarkTorchMod;
 import darktorch.abyss.Gevurah;
 import darktorch.abyss.mob.GevurahMobs;
+import darktorch.court.Accuser;
 import darktorch.court.Court;
+import darktorch.court.Seraph;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -43,7 +45,12 @@ import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
+import net.minecraft.world.item.BoatItem;
+import net.minecraft.world.item.BucketItem;
+import net.minecraft.world.item.MinecartItem;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
@@ -62,7 +69,7 @@ public final class Trial {
 
     public static final ResourceKey<Level> ARENA = ResourceKey.create(Registries.DIMENSION, DarkTorchMod.id("trial"));
     /** Ticks to get your bearings; ticks between round 3's arrivals; the last round there is yet. */
-    public static final int LOAD = 100, TRICKLE = 60, LAST = 3, CELL = 256, ARENA_Y = 100;
+    public static final int LOAD = 100, TRICKLE = 60, LAST = 4, CELL = 256, ARENA_Y = 100;
     /** How long until the same player may try the same ring again: 3 real days. */
     public static final long AGAIN = 3L * 24 * 60 * 60 * 1000;
     public static final String TAG = "darktorch_trial", FROM = "darktorch_trial_from";
@@ -82,6 +89,11 @@ public final class Trial {
         final Set<UUID> mobs = new HashSet<>(), wave = new HashSet<>();
         int waves, spawned, gateTurn;
         long nextSpawn;
+        /** Round 4: the Accuser, his next husk and Seraph, and when the living Seraph came. */
+        @Nullable UUID accuser;
+        long nextHusk, nextSeraph, seraphSince;
+        /** Blocks placed in rounds 4 and 5, and when. */
+        final Map<BlockPos, Long> placed = new HashMap<>();
 
         Fight(UUID who, Arena arena, ResourceKey<Level> ringLevel, BlockPos gong, int cell) {
             this.who = who;
@@ -92,6 +104,7 @@ public final class Trial {
         }
 
         public int round() { return round; }
+        @Nullable public Accuser accuser() { return accuser != null && arena.level.getEntity(accuser) instanceof Accuser a && a.isAlive() ? a : null; }
         public int phase() { return phase; }
         public List<ItemStack> winnings() { return List.copyOf(winnings); }
     }
@@ -107,6 +120,9 @@ public final class Trial {
         gameBus.addListener(Trial::tick);
         gameBus.addListener(Trial::looking);
         gameBus.addListener(Trial::died);
+        gameBus.addListener(Trial::placed);
+        gameBus.addListener(Trial::usingItem);
+        gameBus.addListener(Trial::usingOnBlock);
         gameBus.addListener(Trial::drops);
         gameBus.addListener(Trial::loggedOut);
         gameBus.addListener(Trial::loggedIn);
@@ -308,8 +324,82 @@ public final class Trial {
                 spawn(f, GevurahMobs.CREEPER.get(), f.arena.gate(3), 0);
                 f.nextSpawn = f.arena.level.getGameTime() + TRICKLE;
             }
+            case 4 -> {
+                // He stands behind the block with his back to you, and turns on the third knock.
+                Accuser a = (Accuser) spawn(f, Court.ACCUSER.get(), Vec3.atBottomCenterOf(f.arena.middle).add(0, 0, -2.5), 0);
+                a.court(f.arena);
+                Player p = player(f);
+                if (p != null) a.accuse(p);
+                f.accuser = a.getUUID();
+                long now = level.getGameTime();
+                f.nextHusk = now + WITNESS_EVERY;
+                f.nextSeraph = now + SERAPH_EVERY;
+            }
             default -> {}
         }
+    }
+
+    /** Round 4's witnesses: a War Husk every 4 s, at most 8; a Seraph every 40 s, at most one, and while it lives no husk for up to 25 s. */
+    public static final int WITNESS_EVERY = 80, WITNESSES = 8, SERAPH_EVERY = 800, SERAPH_HUSH = 500, BURN_PLACED = 80;
+
+    private static void witnesses(Fight f, long now) {
+        ServerLevel level = f.arena.level;
+        int husks = 0;
+        Seraph seraph = null;
+        for (UUID id : f.mobs)
+            if (level.getEntity(id) instanceof Mob m && m.isAlive()) {
+                if (m instanceof Seraph s) seraph = s;
+                else if (!(m instanceof Accuser)) husks++;
+            }
+        if (seraph == null && now >= f.nextSeraph) {
+            spawn(f, Court.SERAPH.get(), f.arena.gate(f.gateTurn++ % Arena.GATES), 0);
+            f.seraphSince = now;
+            f.nextSeraph = now + SERAPH_EVERY;
+            return;
+        }
+        boolean hushed = seraph != null && now - f.seraphSince < SERAPH_HUSH;
+        if (now >= f.nextHusk && husks < WITNESSES && !hushed) {
+            spawn(f, GevurahMobs.HUSK.get(), f.arena.gate(f.gateTurn++ % Arena.GATES), 0);
+            f.nextHusk = now + WITNESS_EVERY;
+        }
+    }
+
+    /** For tests: the witnesses are due now. */
+    public static void witnessesNow(Fight f) {
+        f.nextHusk = f.nextSeraph = f.arena.level.getGameTime();
+    }
+
+    /** For tests: a block placed by the challenger. */
+    public static void placeForTest(ServerPlayer p, BlockPos at, net.minecraft.world.level.block.state.BlockState state) {
+        p.level().setBlock(at, state, 3);
+        if (of(p) != null && of(p).round >= 4 && of(p).phase == FIGHTING) of(p).placed.put(at.immutable(), p.level().getGameTime());
+    }
+
+    /** Placed blocks burn away 4 s after placing, in rounds 4 and 5. */
+    private static void burnOld(Fight f, long now) {
+        f.placed.entrySet().removeIf(e -> {
+            if (now - e.getValue() < BURN_PLACED) return false;
+            burn(f.arena.level, e.getKey());
+            return true;
+        });
+    }
+
+    private static void burn(ServerLevel level, BlockPos at) {
+        if (level.getBlockState(at).isAir()) return;
+        level.removeBlock(at, false);
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME, at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 8, 0.3, 0.3, 0.3, 0.01);
+        level.playSound(null, at, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.6f, 1.4f);
+    }
+
+    /** A pillar or a chain goes through placed blocks and destroys them. */
+    public static void burnPlaced(ServerLevel level, Vec3 at, double r, double top) {
+        for (Fight f : FIGHTS.values())
+            if (f.arena.level == level)
+                f.placed.keySet().removeIf(b -> {
+                    boolean in = Math.hypot(b.getX() + 0.5 - at.x, b.getZ() + 0.5 - at.z) <= r + 0.5 && b.getY() >= at.y - 1 && b.getY() <= top;
+                    if (in) burn(level, b);
+                    return in;
+                });
     }
 
     /** Round 1's waves: 8 War Husks from all five gates. */
@@ -413,7 +503,9 @@ public final class Trial {
                     f.spawned++;
                     f.nextSpawn = now + TRICKLE;
                 }
-                boolean more = f.round == 1 ? f.waves < 3 : f.round == 3 && f.spawned < TRICKLE_COUNT;
+                if (f.round == 4 && f.accuser() != null) witnesses(f, now);
+                if (f.round >= 4) burnOld(f, now);
+                boolean more = f.round == 1 ? f.waves < 3 : f.round == 3 ? f.spawned < TRICKLE_COUNT : f.round == 4 && f.accuser() != null;
                 if (!more && left(f) == 0) won(f, p);
             }
             default -> {}
@@ -453,6 +545,29 @@ public final class Trial {
 
     private static void died(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer p && of(p) != null) of(p).dead = true;
+        // Round 4: every witness you kill is a charge against you.
+        if (event.getEntity().entityTags().contains(TAG) && !(event.getEntity() instanceof Accuser) && event.getSource().getEntity() instanceof ServerPlayer p && of(p) != null
+                && of(p).round == 4 && of(p).accuser() instanceof Accuser a) a.charged(p, event.getEntity());
+    }
+
+    /** In rounds 4 and 5 what you place burns away after 4 s. */
+    private static void placed(BlockEvent.EntityPlaceEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || of(p) == null || of(p).round < 4 || of(p).phase != FIGHTING) return;
+        of(p).placed.put(event.getPos().immutable(), p.level().getGameTime());
+    }
+
+    /** No liquids, boats or minecarts in an arena. */
+    private static boolean banned(ItemStack stack) {
+        return stack.getItem() instanceof BucketItem || stack.getItem() instanceof BoatItem || stack.getItem() instanceof MinecartItem
+                || stack.getItem() instanceof net.minecraft.world.item.SolidBucketItem || stack.getItem() instanceof net.minecraft.world.item.MobBucketItem;
+    }
+
+    private static void usingItem(PlayerInteractEvent.RightClickItem event) {
+        if (of(event.getEntity()) != null && banned(event.getItemStack())) event.setCanceled(true);
+    }
+
+    private static void usingOnBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (of(event.getEntity()) != null && banned(event.getItemStack())) event.setCanceled(true);
     }
 
     /** What you carried comes out at the ring. */

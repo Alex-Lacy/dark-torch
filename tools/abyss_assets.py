@@ -1508,12 +1508,13 @@ names |= {'entity.darktorch.seraph': 'Seraph', 'entity.darktorch.seraphs_coal': 
           'effect.darktorch.cleansed': 'Cleansed', 'death.attack.darktorch.judgment': '%1$s was judged', 'death.attack.darktorch.judgment.player': '%1$s was judged by %2$s'}
 # The Bailiff: STAND-IN egg; he drops a little iron, and now and then a length of his chain.
 item('bailiff_spawn_egg', 'minecraft:item/vindicator_spawn_egg')
+item('accuser_spawn_egg', 'minecraft:item/evoker_spawn_egg')
 write(D / 'loot_table/entities/bailiff.json', {'type': 'minecraft:entity', 'random_sequence': NS + 'entities/bailiff', 'pools': [
     {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'minecraft:iron_nugget', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 1, 'max': 4}}}]},
     {'rolls': 1, 'condition': {'type': 'minecraft:all_of', 'terms': [{'type': 'minecraft:killed_by_player'}, {'type': 'minecraft:random_chance', 'chance': 0.25}]},
      'entries': [{'type': 'minecraft:item', 'name': 'minecraft:iron_chain'}]}]})
 names |= {'entity.darktorch.bailiff': 'Bailiff', 'entity.darktorch.bailiffs_hook': "Bailiff's Hook", 'entity.darktorch.bailiffs_stake': "Bailiff's Stake",
-          'item.darktorch.bailiff_spawn_egg': 'Bailiff Spawn Egg'}
+          'item.darktorch.bailiff_spawn_egg': 'Bailiff Spawn Egg', 'entity.darktorch.accuser': 'The Accuser', 'item.darktorch.accuser_spawn_egg': 'Accuser Spawn Egg'}
 # The trial: STAND-IN looks from the game's own textures until the art thread draws them.
 TRIAL_LOOKS = {'tribunal_stone': {'parent': MC + 'cube_all', 'textures': {'all': MC + 'polished_blackstone_bricks'}},
                'chopping_block': {'parent': MC + 'cube_column', 'textures': {'side': MC + 'stripped_dark_oak_log', 'end': MC + 'stripped_dark_oak_log_top'}},
@@ -1550,6 +1551,11 @@ write(D / 'loot_table/trial/round3.json', {'type': 'minecraft:chest', 'random_se
     # A lesser relic roll. The second Link of the Golden Chain joins it when that relic is built.
     {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': NS + r, 'weight': 1, **CLAIM} for r in ('mourners_veil', 'heart_scarab', 'ring_of_mars', 'empedocles_sandal')]
                             + [{'type': 'minecraft:empty', 'weight': 8}]}]})
+# Round 4: a relic roll that can give the Breastplate of Judgment, which joins it when that relic is built.
+write(D / 'loot_table/trial/round4.json', {'type': 'minecraft:chest', 'random_sequence': NS + 'trial/round4', 'pools': [
+    {'rolls': 6, 'entries': [ore(3, 'minecraft:gold_ingot', 4, 10), ore(3, 'minecraft:diamond', 1, 4), ore(2, 'minecraft:netherite_scrap', 1, 2), ore(1, 'minecraft:ancient_debris', 1, 1)]},
+    {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': NS + r, 'weight': 1, **CLAIM} for r in ('mourners_veil', 'heart_scarab', 'ring_of_mars', 'empedocles_sandal')]
+                            + [{'type': 'minecraft:empty', 'weight': 2}]}]})
 
 extra = Path('tools/abyss_names.json')
 if extra.exists():
