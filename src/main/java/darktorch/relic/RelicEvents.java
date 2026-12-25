@@ -96,6 +96,8 @@ final class RelicEvents {
         bus.addListener(ClerksCrown::noShooting);
         bus.addListener(Beak::clean);
         bus.addListener(SecondHand::struck);
+        bus.addListener(Sleepwalker::unnoticed);
+        bus.addListener(Sleepwalker::struck);
         bus.addListener(SecondHand::tick);
         bus.addListener(Beak::cleanAir);
         bus.addListener(net.neoforged.bus.api.EventPriority.HIGH, ClerksCrown::noHealing);
@@ -275,7 +277,7 @@ final class RelicEvents {
         if (lot != 1) event.modifyVisibility(lot);
         double moon = Rings.seen(event.getEntity());
         if (moon != 1) event.modifyVisibility(moon);
-        double night = YesodNight.maskSeen(event.getEntity()) * YesodNight.araphelSeen(event.getEntity());
+        double night = YesodNight.maskSeen(event.getEntity()) * YesodNight.araphelSeen(event.getEntity()) * Sleepwalker.seen(event.getEntity());
         if (night != 1) event.modifyVisibility(night);
         double ring = PolycratesRing.seen(event.getEntity());
         if (ring != 1) event.modifyVisibility(ring);

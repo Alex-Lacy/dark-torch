@@ -1500,5 +1500,9 @@
  "item.darktorch.water_of_lethe.does": "Drink, and one thing the Abyss has made of you is undone. It cannot give back an eye or take off a skin.",
  "item.darktorch.water_of_lethe.lore": "And they drank, and forgot the way they had come.",
  "item.darktorch.water_of_lethe.undone": "The fruit is gone from you. So is the way you came.",
- "item.darktorch.water_of_lethe.nothing": "You forget the way you came."
+ "item.darktorch.water_of_lethe.nothing": "You forget the way you came.",
+ "item.darktorch.sleepwalker": "The Sleepwalker",
+ "item.darktorch.sleepwalker.does": "Press its key and another you gets up and walks away. For 3 seconds you are not seen, and whatever hunts you follows it, off a cliff if it comes to that.",
+ "item.darktorch.sleepwalker.lore": "He was dreaming, and it was his feet that woke.",
+ "entity.darktorch.sleepwalker": "Sleepwalker"
 }
