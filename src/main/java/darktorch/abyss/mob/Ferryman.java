@@ -158,7 +158,9 @@ public class Ferryman extends Mob {
         boolean free = player.hasInfiniteMaterials() || level().dimension() != darktorch.abyss.Abyss.LEVEL || !isFerry(Slabs.slabAt((long) Math.floor(getX()), (long) Math.floor(getZ())));
         if (!free) {
             ItemStack held = player.getMainHandItem();
-            if (!held.is(AbyssBlocks.OBOL.get()) || held.getCount() < FARE) {
+            // He takes a pair of left halves of a crown as one obol.
+            boolean halves = held.is(darktorch.relic.Relics.HALF_A_CROWN.get()) && held.getCount() >= 2 * FARE;
+            if (!halves && (!held.is(AbyssBlocks.OBOL.get()) || held.getCount() < FARE)) {
                 if (player instanceof net.minecraft.server.level.ServerPlayer p) p.sendSystemMessage(Component.translatable("message.darktorch.ferryman.fare"), true);
                 playSound(SoundEvents.CHAIN_PLACE, 0.6f, 0.6f);
                 return InteractionResult.CONSUME;
@@ -166,7 +168,7 @@ public class Ferryman extends Mob {
         }
         if (!player.startRiding(this)) return InteractionResult.CONSUME;
         if (!free) {
-            player.getMainHandItem().shrink(FARE);
+            player.getMainHandItem().shrink(player.getMainHandItem().is(darktorch.relic.Relics.HALF_A_CROWN.get()) ? 2 * FARE : FARE);
             playSound(SoundEvents.CHAIN_BREAK, 0.8f, 1.6f);
         }
         if (state() == State.WAIT) state(free ? State.CAST_OFF : State.FARE);

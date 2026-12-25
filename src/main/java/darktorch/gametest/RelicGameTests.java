@@ -66,6 +66,7 @@ final class RelicGameTests {
         add(event, env, "divider_makes_two_halves", RelicGameTests::divider);
         add(event, env, "little_ark_takes_two_of_a_kind_and_packs_up", RelicGameTests::ark);
         add(event, env, "brass_choir_sings_and_closes_wings", RelicGameTests::choir);
+        add(event, env, "black_sun_pulls_and_crushes", RelicGameTests::blackSun);
         add(event, env, "alukah_forms_a_tool_for_a_heart", RelicGameTests::alukah);
         add(event, env, "winged_sandals_step_eight_times", RelicGameTests::sandals);
         add(event, env, "poisoner_turns_healing_to_harm", RelicGameTests::poisoner);
@@ -442,6 +443,24 @@ final class RelicGameTests {
         var e = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(on, new net.neoforged.neoforge.common.damagesource.DamageContainer(source, amount));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);
         return e.isCanceled() ? 0 : e.getAmount();
+    }
+
+    static void blackSun(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        darktorch.relic.TiferetRelics.closeAll();
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 2));
+        var at = z.position().add(0, z.getBbHeight() / 2, 0).add(0.5, 0, 0);
+        var hole = darktorch.relic.TiferetRelics.open(level, at, p);
+        float was = z.getHealth();
+        var before = z.getDeltaMovement();
+        // Ticks are counted down from 6 seconds; it crushes on whole seconds.
+        darktorch.relic.TiferetRelics.tickOnce(hole);
+        check(helper, z.getDeltaMovement().x > before.x, "it falls toward the hole");
+        darktorch.relic.TiferetRelics.drawIn(hole, z, true);
+        check(helper, was - z.getHealth() >= 7.9f, "at its heart it crushes for 4 hearts: " + (was - z.getHealth()));
+        darktorch.relic.TiferetRelics.closeAll();
+        darktorch.relic.TiferetRelics.rest(p, false);
+        z.discard();
     }
 
     static void choir(GameTestHelper helper, ServerPlayer p) {

@@ -99,6 +99,8 @@ final class RelicEvents {
         bus.addListener(Feathers::shed);
         bus.addListener(FullQuiver::drops);
         bus.addListener(Wedjat::drops);
+        bus.addListener(TiferetRelics::disputersDrop);
+        bus.addListener(TiferetRelics::holes);
         bus.addListener(DropOfGall::incoming);
         bus.addListener(YesodRelics::coat);
         bus.addListener(YesodNight::maskBlows);

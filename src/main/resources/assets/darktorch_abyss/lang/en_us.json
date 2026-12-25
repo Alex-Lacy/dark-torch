@@ -1543,5 +1543,11 @@
  "entity.darktorch.little_ark": "The Little Ark",
  "item.darktorch.brass_choir": "The Brass Choir",
  "item.darktorch.brass_choir.does": "Nine pipes that sing at anything hostile above you, up to 40 blocks. Each note wounds; the last closes wings. Sneak and press its key to sound all nine at once. Too heavy to fly with.",
- "item.darktorch.brass_choir.lore": "One cried unto another. (Isaiah 6:3)"
+ "item.darktorch.brass_choir.lore": "One cried unto another. (Isaiah 6:3)",
+ "item.darktorch.half_a_crown": "Half a Crown",
+ "item.darktorch.half_a_crown.does": "Half of a gilt crown. The Ferryman takes two for an obol.",
+ "item.darktorch.half_a_crown.lore": "Each of them swore that he had the real one.",
+ "item.darktorch.black_sun": "The Black Sun",
+ "item.darktorch.black_sun.does": "Throw it, and a hole opens for 6 seconds. Everything within 16 blocks falls in, and the light goes out. So do you, however far you stand. Once every 90 seconds.",
+ "item.darktorch.black_sun.lore": "The sun became black as sackcloth of hair. (Revelation 6:12)"
 }
