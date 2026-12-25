@@ -158,6 +158,9 @@ public final class Relics {
     public static final DeferredItem<WidowsCruse> WIDOWS_CRUSE = item("widows_cruse", WidowsCruse::new, p -> p.stacksTo(1));
     public static final DeferredItem<RelicItem> SHIELD_OF_FAITH = relic("shield_of_faith", Grade.YETZIRAH, true);
     public static final DeferredItem<Burner> BURNER = item("burner", Burner::new, p -> p.stacksTo(1).fireResistant());
+    public static final DeferredItem<RelicItem> PEACOCK_FEATHER = relic("peacock_feather", Grade.ASSIAH, false);
+    public static final DeferredItem<RelicItem> PHOENIX_FEATHER = relic("phoenix_feather", Grade.YETZIRAH, false);
+    public static final DeferredItem<RelicItem> FULL_QUIVER = relic("full_quiver", Grade.YETZIRAH, true);
     public static final DeferredItem<RelicItem> ALBATROSS = relic("albatross", Grade.ASSIAH, false);
     /** Netherite's leggings in all but look and weight (relics/build-entries/03-binah.md). Worn as armour, not in a relic place. */
     public static final DeferredItem<RelicItem> GOLIATHS_GREAVES = item("goliaths_greaves", p -> new RelicItem(p, Grade.YETZIRAH, false),

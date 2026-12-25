@@ -1009,5 +1009,21 @@
         "name": "darktorch:abyss/boss.ophan_hum3"
       }
     ]
+  },
+  "music.paradise": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_pardes",
+        "stream": true
+      },
+      {
+        "name": "darktorch:music/abyss/abyss_pardes_2",
+        "stream": true
+      },
+      {
+        "name": "darktorch:music/abyss/abyss_pardes_3",
+        "stream": true
+      }
+    ]
   }
 }

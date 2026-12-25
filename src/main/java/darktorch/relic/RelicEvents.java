@@ -83,6 +83,10 @@ final class RelicEvents {
         bus.addListener(Burner::hit);
         bus.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, Burner::healed);
         bus.addListener(Burner::killed);
+        bus.addListener(Feathers::hunted);
+        bus.addListener(Feathers::shed);
+        bus.addListener(FullQuiver::drops);
+        bus.addListener(net.neoforged.bus.api.EventPriority.LOW, Feathers::died);
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerRespawnEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p) Ouroboros.forget(p);
         });
