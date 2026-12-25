@@ -110,6 +110,12 @@ final class FightGameTests {
         add(event, "astrologer_sky_rakes_the_arcs", AstrologerTests::rakes);
         add(event, "astrologer_every_gap_has_room", AstrologerTests::gaps);
         add(event, "astrologer_last_star_stays", AstrologerTests::ends);
+        add(event, "beetle_long_turn_can_be_walked_against", BeetleTests::turn);
+        add(event, "beetle_miss_opens_a_rift", BeetleTests::rift);
+        add(event, "beetle_fifth_rift_costs_a_fifth", BeetleTests::fifth);
+        add(event, "beetle_can_be_stopped_mending", BeetleTests::mend);
+        add(event, "beetle_runs_after_its_ember", BeetleTests::ember);
+        add(event, "beetle_leaves_the_ember", BeetleTests::ends);
         add(event, "smith_blade_takes_three_cracks_well_apart", SmithTests::cracks);
         add(event, "smith_bar_can_be_spoiled_once", SmithTests::spoils);
         add(event, "smith_loses_no_more_than_his_share", SmithTests::share);
@@ -290,7 +296,8 @@ final class FightGameTests {
                 turn[1]++;
                 lost[1] = Math.max(lost[1], p.getMaxHealth() - p.getHealth());
             }
-            if (b.act() == GreatBoar.Act.SKIDS || b.act() == GreatBoar.Act.BLOWN) {
+            // It can run as far as the next test's walls, and stick in those.
+            if (b.act() == GreatBoar.Act.SKIDS || b.act() == GreatBoar.Act.BLOWN || b.act() == GreatBoar.Act.STUCK) {
                 check(helper, turn[1] > 10, "it hardly ran: " + turn[1]);
                 done(helper, b, p);
             }

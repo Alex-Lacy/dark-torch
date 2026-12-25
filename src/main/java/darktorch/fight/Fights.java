@@ -51,6 +51,8 @@ public final class Fights {
         Lairs.add("mill_giant", FightMobs.MILL_GIANT, AbyssMap.YESOD, Kind.MOONROCK, 0, 0.03, 20, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1 + MillGiant.MOUND, Math.floor(i.z()) + 0.5));
         Lairs.building("lord_of_the_vintage", FightMobs.VINTNER, AbyssMap.NETZACH, "netzach_great_press", 1);
         Lairs.building("astrologer", FightMobs.ASTROLOGER, AbyssMap.CHOKMAH, "chokmah_observatory", 1);
+        // The ball takes the place of a small island of dust, and its crown stands eight over the ground.
+        Lairs.add("great_beetle", FightMobs.GREAT_BEETLE, AbyssMap.CHOKMAH, Kind.DUST, 0, 0.04, 14, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 9, Math.floor(i.z()) + 0.5));
         // A tower by itself on dry ground, never one that stands in the sea.
         Lairs.add("swallower", FightMobs.SWALLOWER, AbyssMap.BINAH, Kind.NIGHT, 0.3, 0.12, 17, (level, i) -> i.y() == AbyssMap.SEA_Y + 3 ? null : new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
         // Its spire stands on ground the storms have been over already.

@@ -71,6 +71,8 @@ public final class FightRenderers {
         PROPS.put(FightMobs.SWALLOWER.get(), SwallowerBody::prop);
         event.registerEntityRenderer(FightMobs.ASTROLOGER.get(), c -> new Boss<>(c, 20, AstrologerBody::read, AstrologerBody::draw));
         PROPS.put(FightMobs.ASTROLOGER.get(), AstrologerBody::prop);
+        event.registerEntityRenderer(FightMobs.GREAT_BEETLE.get(), c -> new Played<>(c, BeetleBody.LOOK));
+        PROPS.put(FightMobs.GREAT_BEETLE.get(), BeetleBody::prop);
         event.registerEntityRenderer(FightMobs.SEAT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(FightMobs.LEAN_KINE.get(), c -> new Boss<>(c, 10, (e, s) -> {}, (r, s) -> {}));
         event.registerEntityRenderer(FightMobs.KINE.get(), c -> new Played<>(c, KineBody.LEAN));
@@ -223,7 +225,7 @@ public final class FightRenderers {
         }
     }
 
-    private static final java.util.Set<String> FAR = java.util.Set.of("thread", "shaft", "beam", "ghost", "worm", "eye", "star", "house", "wall", "bar");
+    private static final java.util.Set<String> FAR = java.util.Set.of("thread", "shaft", "beam", "ghost", "worm", "eye", "star", "house", "wall", "bar", "rift", "seam");
     private static final Map<EntityType<?>, BiConsumer<Rig, PropState>> PROPS = new HashMap<>();
 
     /** The Boar's flowers and its bramble. */
