@@ -96,10 +96,10 @@ public final class Graves extends SavedData {
         AbyssMap.Island i = yard(AbyssLight.map(level), bones);
         if (i == null) return;
         List<GravePlan.Plot> plots = GravePlan.plots(i);
-        GravePlan.Plot plot = plots.stream().filter(p -> place(i, p.dx(), -1, p.dz() - 1).equals(bones)).findFirst().orElse(null);
+        GravePlan.Plot plot = plots.stream().filter(p -> place(i, p.dx(), -1 + p.dy(), p.dz() - 1).equals(bones)).findFirst().orElse(null);
         Graves graves = of(level);
         if (plot != null) {
-            Buried who = graves.buried.get(place(i, plot.dx(), 1, plot.dz()));
+            Buried who = graves.buried.get(place(i, plot.dx(), 1 + plot.dy(), plot.dz()));
             if (who != null && !who.headTaken) {
                 ItemStack head = new ItemStack(Items.PLAYER_HEAD);
                 head.set(DataComponents.PROFILE, who.profile);
@@ -114,7 +114,7 @@ public final class Graves extends SavedData {
         Yard y = graves.yards.getOrDefault(middle, new Yard(0, 3 + level.getRandom().nextInt(6), false, false));
         if (y.rests) return;
         int robbed = y.robbed + 1, watched = 0;
-        for (GravePlan.Plot p : plots) if (p.mourned() && place(i, p.dx(), 1, p.dz() - 2).distSqr(bones) < MournerBlock.WATCHES * MournerBlock.WATCHES) watched++;
+        for (GravePlan.Plot p : plots) if (p.mourned() && place(i, p.dx(), 1 + p.dy(), p.dz() - 2).distSqr(bones) < MournerBlock.WATCHES * MournerBlock.WATCHES) watched++;
         boolean wakes = robbed + watched >= y.limit;
         // A Warden already here counts the graves robbed, for its tolls at the fence.
         BoundingBox here = bounds(i);
@@ -124,8 +124,8 @@ public final class Graves extends SavedData {
             BoundingBox box = here;
             boolean there = !level.getEntities((net.minecraft.world.entity.Entity) null, net.minecraft.world.phys.AABB.of(box).inflate(4), e -> isWarden(e.getType())).isEmpty();
             // Every grave that can be robbed, a player's too once someone lies in it: robbed, its pit trips the horse.
-            List<BlockPos> pits = plots.stream().filter(p -> !p.open() || graves.buried.containsKey(place(i, p.dx(), 1, p.dz()))).map(p -> place(i, p.dx(), -1, p.dz() - 1)).toList();
-            if (!there && darktorch.warden.GraveWarden.wake(level, box, plots.stream().filter(p -> !p.open()).map(p -> place(i, p.dx(), 1, p.dz() - 1)).toList(), pits, robbed,
+            List<BlockPos> pits = plots.stream().filter(p -> !p.open() || graves.buried.containsKey(place(i, p.dx(), 1 + p.dy(), p.dz()))).map(p -> place(i, p.dx(), -1 + p.dy(), p.dz() - 1)).toList();
+            if (!there && darktorch.warden.GraveWarden.wake(level, box, plots.stream().filter(p -> !p.open()).map(p -> place(i, p.dx(), 1 + p.dy(), p.dz() - 1)).toList(), pits, robbed,
                     Vec3.atBottomCenterOf(place(i, 0, 1, -GravePlan.YARD + 2)), y.woken) == null) {
                 // Nothing to ride in: the bell still tolls, once.
                 if (!y.woken) level.playSound(null, middle, SoundEvents.BELL_BLOCK, SoundSource.HOSTILE, 4, 0.5f);
@@ -173,7 +173,7 @@ public final class Graves extends SavedData {
                 double d = Math.sqrt(Math.pow(i.x() - x, 2) + Math.pow(i.y() - y, 2) + Math.pow(i.z() - z, 2));
                 if (i.kind() != AbyssMap.Kind.GRAVEYARD || d >= least) continue;
                 for (GravePlan.Plot plot : GravePlan.plots(i)) {
-                    BlockPos stone = place(i, plot.dx(), 1, plot.dz());
+                    BlockPos stone = place(i, plot.dx(), 1 + plot.dy(), plot.dz());
                     if (!plot.open() || buried.containsKey(stone)) continue;
                     best = stone;
                     least = d;

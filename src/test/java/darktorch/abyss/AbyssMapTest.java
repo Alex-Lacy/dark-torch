@@ -108,7 +108,10 @@ class AbyssMapTest {
     /** Regions of like islands leave less plain ground than there would be without them. */
     @Test
     void mostIslandsHaveSomethingOfTheirOwn() {
-        for (int slab : new int[] {AbyssMap.BINAH, AbyssMap.CHESED, AbyssMap.GEVURAH}) assertTrue(plain(MAP, slab) < 0.62, slab + ": " + plain(MAP, slab));
+        for (int slab : new int[] {AbyssMap.CHESED, AbyssMap.GEVURAH}) assertTrue(plain(MAP, slab) < 0.62, slab + ": " + plain(MAP, slab));
+        // Binah gave up most of its graveyards on 25 December (one island in 20, not one in 5), and the ground they stood on went back to night
+        // until Binah's small finds come (abyss-findability-rule.md).
+        assertTrue(plain(MAP, AbyssMap.BINAH) < 0.75, "Binah: " + plain(MAP, AbyssMap.BINAH));
     }
 
     private static double plain(AbyssMap map, int slab) {
@@ -161,7 +164,7 @@ class AbyssMapTest {
             if (i.kind() != AbyssMap.Kind.GRAVEYARD) continue;
             yards++;
             var plots = GravePlan.plots(i);
-            assertTrue(plots.size() >= 20, "Only " + plots.size() + " graves");
+            assertTrue(plots.size() >= 20, "Only " + plots.size() + " graves, layout " + GravePlan.layout(i) + " house " + GravePlan.mausoleum(i));
             assertTrue(plots.stream().anyMatch(GravePlan.Plot::open), "No open grave");
             assertEquals(plots.size(), plots.stream().map(p -> p.dx() * 100 + p.dz()).distinct().count());
             assertTrue(plots.stream().allMatch(p -> Math.abs(p.dx()) < GravePlan.YARD - 1 && Math.abs(p.dz()) < GravePlan.YARD - 1), "A grave under the fence");
