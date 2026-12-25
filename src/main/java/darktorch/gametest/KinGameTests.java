@@ -3,6 +3,7 @@ package darktorch.gametest;
 import darktorch.DarkTorchMod;
 import darktorch.abyss.AbyssBlocks;
 import darktorch.abyss.Malkuth;
+import darktorch.abyss.kin.BeastMobs;
 import darktorch.abyss.kin.MalkuthMobs;
 import darktorch.abyss.kin.UpperMobs;
 import darktorch.abyss.mob.ChesedBeasts;
@@ -61,6 +62,7 @@ final class KinGameTests {
         add(event, env, "reader_wants_its_book_back", KinGameTests::reader);
         add(event, env, "cat_leaves_a_statue_that_stirs", KinGameTests::cat);
         add(event, env, "dew_bee_never_stings", KinGameTests::bee);
+        add(event, env, "tree_serpent_keeps_to_its_tree", KinGameTests::serpent);
         add(event, env, "bogged_arrows_poison", KinGameTests::bogged);
     }
 
@@ -70,16 +72,35 @@ final class KinGameTests {
                 env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 400, 0, true, Rotation.NONE, false, 1, 1, false, 14), id, body));
     }
 
+    /** It finds the trunk beside it, and nothing done to it does anything. */
+    private static void serpent(GameTestHelper helper) {
+        floor(helper, 3);
+        for (int y = 1; y < 8; y++) helper.setBlock(new BlockPos(1, y, 1), Blocks.OAK_LOG);
+        helper.setBlock(new BlockPos(2, 1, 1), Blocks.OAK_LOG);
+        var it = helper.spawn(BeastMobs.TREE_SERPENT.get(), new BlockPos(1, 1, 2));
+        it.setPersistenceRequired();
+        Vec3 trunk = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1, 1, 1)));
+        helper.runAfterDelay(50, () -> {
+            check(helper, it.winds(), "it should have found its tree");
+            it.hurtServer(helper.getLevel(), helper.getLevel().damageSources().lightningBolt(), 50);
+            it.push(1, 1, 1);
+        });
+        helper.runAfterDelay(100, () -> {
+            check(helper, it.isAlive() && it.getHealth() == it.getMaxHealth(), "it should be unhurt");
+            check(helper, it.position().distanceTo(trunk) < 0.01, "it should be round its trunk, " + trunk + ", not at " + it.position());
+            helper.succeed();
+        });
+    }
+
     private static void check(GameTestHelper helper, boolean ok, String message) {
         if (!ok) throw helper.assertionException(Component.literal(message));
     }
 
     private static void floor(GameTestHelper helper, int r) {
-        // The far corners can lie in chunks the test itself doesn't keep ticking.
-        for (int x : new int[] {-r, r}) for (int z : new int[] {-r, r}) {
-            BlockPos at = helper.absolutePos(new BlockPos(x, 0, z));
-            helper.getLevel().setChunkForced(at.getX() >> 4, at.getZ() >> 4, true);
-        }
+        // Its edges can lie in chunks the test itself doesn't keep ticking.
+        BlockPos low = helper.absolutePos(new BlockPos(-r, 0, -r)), high = helper.absolutePos(new BlockPos(r, 0, r));
+        for (int x = Math.min(low.getX(), high.getX()) >> 4; x <= Math.max(low.getX(), high.getX()) >> 4; x++)
+            for (int z = Math.min(low.getZ(), high.getZ()) >> 4; z <= Math.max(low.getZ(), high.getZ()) >> 4; z++) helper.getLevel().setChunkForced(x, z, true);
         for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
             helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
             for (int y = 1; y < 5; y++) helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
