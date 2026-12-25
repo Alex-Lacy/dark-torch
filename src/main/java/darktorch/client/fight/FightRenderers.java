@@ -38,19 +38,22 @@ public final class FightRenderers {
     @SubscribeEvent
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(BOAR, GreatBoarModel::createBodyLayer);
+        Looks.load();
+        Played.layers(event);
+        Statues.layers(event);
     }
 
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(FightMobs.GREAT_BOAR.get(), BoarRenderer::new);
-        event.registerEntityRenderer(FightMobs.SMITH.get(), c -> new Boss<>(c, 120, SmithBody::read, SmithBody::draw));
+        event.registerEntityRenderer(FightMobs.SMITH.get(), c -> new Played<>(c, Looks.SMITH));
         PROPS.put(FightMobs.SMITH.get(), SmithBody::prop);
         event.registerEntityRenderer(FightMobs.WEEPING_MOTHER.get(), c -> new Boss<>(c, 40, (e, s) -> {}, (r, s) -> {}));
         PROPS.put(FightMobs.WEEPING_MOTHER.get(), Bowl::prop);
         event.registerEntityRenderer(FightMobs.HORN_GATE.get(), c -> new Boss<>(c, 40, (e, s) -> {}, KeeperBody::draw));
         PROPS.put(FightMobs.HORN_GATE.get(), KeeperBody::prop);
-        event.registerEntityRenderer(FightMobs.OBELUS.get(), c -> new Boss<>(c, 30, Dividers::read, Dividers::draw));
-        event.registerEntityRenderer(FightMobs.HINDERER.get(), c -> new Boss<>(c, 30, Arc::read, Arc::draw));
+        event.registerEntityRenderer(FightMobs.OBELUS.get(), c -> new Played<>(c, Looks.OBELUS));
+        event.registerEntityRenderer(FightMobs.HINDERER.get(), c -> new Played<>(c, Looks.HINDERER));
         event.registerEntityRenderer(FightMobs.LEAN_KINE.get(), c -> new Boss<>(c, 10, (e, s) -> {}, (r, s) -> {}));
         event.registerEntityRenderer(FightMobs.KINE.get(), c -> new Boss<>(c, 50, KineBody::read, KineBody::draw));
         PROPS.put(FightMobs.LEAN_KINE.get(), KineBody::prop);
@@ -115,11 +118,13 @@ public final class FightRenderers {
     /** Draws something that belongs to a fight and isn't alive. */
     static final class Thing<T extends Entity, S extends EntityRenderState> extends EntityRenderer<T, S> {
         private final Supplier<S> make;
+        private final @Nullable Statues statues;
         private final Reads<T, S> reads;
         private final BiConsumer<Rig, S> body;
 
         Thing(EntityRendererProvider.Context context, Supplier<S> make, Reads<T, S> reads, BiConsumer<Rig, S> body) {
             super(context);
+            statues = make.get() instanceof PropState ? new Statues(context) : null;
             this.make = make;
             this.reads = reads;
             this.body = body;
@@ -145,6 +150,7 @@ public final class FightRenderers {
         @Override
         public void submit(S s, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
             super.submit(s, pose, collector, camera);
+            if (statues != null && s instanceof PropState p && statues.draws(p, pose, collector)) return;
             Rig rig = new Rig();
             body.accept(rig, s);
             rig.submit(pose, collector, s.lightCoords, false);
