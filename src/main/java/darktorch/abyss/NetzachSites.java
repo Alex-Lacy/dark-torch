@@ -232,7 +232,7 @@ final class NetzachSites {
     private static void pergola(Site s, int x, int up, int z, boolean along) {
         for (int k = -6; k <= 6; k += 3) for (int side = -2; side <= 2; side += 4) {
             int a = along ? x + k : x + side, b = along ? z + side : z + k, floor = ground(s, a, b);
-            if (floor > -50 && floor <= up + 3) s.fill(a, floor + 1, b, a, up + 4, b, block("polished_travertine"));
+            if (floor > -50 && floor <= up + 3) s.fill(a, floor + 1, b, a, up + 4, b, block("travertine_pillar"));
         }
         for (int k = -7; k <= 7; k++) for (int side = -2; side <= 2; side++) {
             int a = along ? x + k : x + side, b = along ? z + side : z + k;
@@ -606,7 +606,7 @@ final class NetzachSites {
         for (int k = 0; k < 8; k++) {
             double a = k * Math.PI / 4 + Math.PI / 8;
             int x = (int) Math.round(Math.cos(a) * 6.6), z = (int) Math.round(Math.sin(a) * 6.6), high = s.roll(k, 0, 78) < 0.3 ? 2 + (int) (s.roll(k, 1, 78) * 4) : 7;
-            s.fill(x, 1, z, x, high, z, block("polished_travertine"));
+            s.fill(x, 1, z, x, high, z, block("travertine_pillar"));
             if (high == 7) s.set(x, 7, z, block("chiseled_travertine"));
         }
         s.fill(-1, 1, -1, 1, 1, 1, block("polished_travertine"));

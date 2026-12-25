@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_column",
+ "textures": {
+  "side": "darktorch:block/abyss/sagestone_pillar",
+  "end": "darktorch:block/abyss/sagestone_pillar_top"
+ }
+}

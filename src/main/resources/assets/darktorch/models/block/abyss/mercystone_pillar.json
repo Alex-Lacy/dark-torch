@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_column",
+ "textures": {
+  "side": "darktorch:block/abyss/mercystone_pillar",
+  "end": "darktorch:block/abyss/mercystone_pillar_top"
+ }
+}

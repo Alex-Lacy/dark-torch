@@ -1042,6 +1042,13 @@ family('polished_violet_rock', 'polished_violet_rock', pickaxe, False, sources=(
 family('violet_brick', 'violet_bricks', pickaxe, sources=('violet_rock',))
 state('sealed_violet_rock', {'variants': {'': {'model': TEX + 'violet_rock'}}})
 named('sealed_violet_rock', name='Violet Rock')
+for rock in ('crownstone', 'sagestone', 'nightstone', 'mercystone', 'wrathstone', 'travertine'):
+    if rock != 'travertine':
+        cube('chiseled_' + rock, tool=pickaxe)
+        cut(rock, 'chiseled_' + rock)
+    if rock != 'nightstone':
+        column(rock + '_pillar', rock + '_pillar', rock + '_pillar_top', tool=pickaxe)
+        cut(rock, rock + '_pillar')
 for raw in ('packed_ash', 'crownstone', 'sagestone', 'scorched_sagestone', 'star_dust', 'nightstone', 'black_sand', 'gravesoil', 'seabed', 'marahstone', 'mercystone', 'dark_loam', 'dew_moss', 'wrathstone', 'cracked_wrathstone', 'wrath_grit', 'cinders', 'slag',
             'sun_moss', 'bethel_stone', 'travertine', 'dry_moss', 'withered_soil', 'violet_rock', 'violet_silt', 'moon_salt'): raw_ground(raw)
 raw_ground('gilt_marble', 'gilt_marble_plain')

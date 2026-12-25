@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": "darktorch:nightstone",
+ "result": {
+  "id": "darktorch:chiseled_nightstone",
+  "count": 1
+ }
+}

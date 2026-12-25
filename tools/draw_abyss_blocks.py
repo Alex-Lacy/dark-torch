@@ -1641,11 +1641,17 @@ def items(folder):
     key.save(folder / 'crypt_key.png')
 
 
-binah(); daat(); chesed(); gevurah(); tiferet(); netzach(); yesod()
-if len(sys.argv) < 2:
-    items(OUT.parent.parent / 'item/abyss')
-    effects(OUT.parent.parent / 'mob_effect')
-# These four are the throne's now: draw_palace_blocks.py draws them.
-for name in ('palace_marble', 'polished_palace_marble', 'palace_marble_pillar', 'palace_marble_pillar_top'): del ART[name]
-for name, im in ART.items(): im.save(OUT / f'{name}.png')
-print(f'{len(ART)} textures in {OUT}')
+if __name__ == '__main__':
+    binah(); daat(); chesed(); gevurah(); tiferet(); netzach(); yesod()
+    if len(sys.argv) < 2:
+        items(OUT.parent.parent / 'item/abyss')
+        effects(OUT.parent.parent / 'mob_effect')
+    # These are drawn by draw_floor_stone.py.
+    for name in ('polished_crownstone', 'crownstone_bricks', 'crownwood_planks', 'polished_sagestone', 'starwood_planks', 'polished_nightstone', 'nightstone_bricks',
+                 'cracked_nightstone_bricks', 'nightstone_pillar', 'nightstone_pillar_top', 'ebonwood_planks', 'marahstone_bricks', 'dark_marahstone', 'polished_mercystone',
+                 'mercystone_bricks', 'mossy_mercystone_bricks', 'mercywood_planks', 'polished_wrathstone', 'polished_bethel_stone', 'bethel_bricks', 'bethel_pillar',
+                 'bethel_pillar_top', 'heartwood_planks', 'polished_travertine', 'travertine_bricks', 'laurelwood_planks'): del ART[name]
+    # These four are the throne's now: draw_palace_blocks.py draws them.
+    for name in ('palace_marble', 'polished_palace_marble', 'palace_marble_pillar', 'palace_marble_pillar_top'): del ART[name]
+    for name, im in ART.items(): im.save(OUT / f'{name}.png')
+    print(f'{len(ART)} textures in {OUT}')

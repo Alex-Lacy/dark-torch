@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_column",
+ "textures": {
+  "side": "darktorch:block/abyss/wrathstone_pillar",
+  "end": "darktorch:block/abyss/wrathstone_pillar_top"
+ }
+}
