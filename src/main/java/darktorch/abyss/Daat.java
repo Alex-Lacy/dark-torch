@@ -63,13 +63,14 @@ public final class Daat {
     static void tick(ServerLevel level, AbyssMap map, ServerPlayer p, int slab) {
         long now = level.getGameTime();
         if ((now + p.getId()) % 20 == 0) keeper(level, map, p, slab);
+        if (slab == AbyssMap.DAAT && (now + p.getId()) % 40 == 0) Eden.tend(level, map, Slabs.virtual(p.position()));
         if (slab != AbyssMap.DAAT || p.isCreative()) return;
         if (p.isFallFlying()) p.stopFallFlying();
         if (p.getAbilities().flying) {
             p.getAbilities().flying = false;
             p.onUpdateAbilities();
         }
-        if ((now + p.getId()) % FORGETS == 0 && p.experienceLevel > 0) p.giveExperienceLevels(-1);
+        if ((now + p.getId()) % FORGETS == 0 && p.experienceLevel > 0 && !Eden.ate(p, Eden.Tree.KNOWLEDGE)) p.giveExperienceLevels(-1);
     }
 
     /** Puts the Ferryman back at his pier whenever someone's near enough to see it. */

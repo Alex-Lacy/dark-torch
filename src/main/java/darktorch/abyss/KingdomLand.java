@@ -30,18 +30,30 @@ final class KingdomLand {
     static void build(Builder b) {
         int[] tops = new int[256];
         ground(b, tops);
+        Altar here = b.map.kingdom.altar(b.vx + 8, b.vz + 8);
+        for (Kingdom.Pit p : b.map.kingdom.pits(here)) if (touches(b, p.x(), p.z(), p.half() + 30)) KingdomPits.build(b, p, tops);
         roots(b);
-        for (Altar a : new Altar[] {b.map.kingdom.altar(b.vx + 8, b.vz + 8)}) if (touches(b, a.x(), a.z(), Kingdom.PAVED + 2)) altar(b, a);
+        KingdomPits.bridges(b, here);
+        for (Altar a : new Altar[] {here}) if (touches(b, a.x(), a.z(), Kingdom.PAVED + 2)) altar(b, a);
         for (Kingdom.Site s : b.map.kingdom.sites(b.vx - 44, b.vz - 44, b.vx + 60, b.vz + 60)) {
             if (!touches(b, s.x(), s.z(), s.r() + 6)) continue;
             Plot p = new Plot(b, s.x(), s.y(), s.z(), (int) (unit(s.hash(), 61) * 4), s.hash());
-            if (s.kind() == Kingdom.Kind.TEMPLE) temple(p);
+            if (s.find() >= 0) find(b, s);
+            else if (s.kind() == Kingdom.Kind.TEMPLE) temple(p);
             else town(p);
         }
+        for (Kingdom.Site s : b.map.kingdom.pieces(b.vx - 16, b.vz - 16, b.vx + 32, b.vz + 32)) if (touches(b, s.x(), s.z(), s.r() + 4)) find(b, s);
+        Kingdom.Site city = b.map.kingdom.city(here);
+        if (city != null && touches(b, city.x(), city.z(), Kingdom.CITY + 4)) city(new Plot(b, city.x(), city.y(), city.z(), (int) (unit(city.hash(), 61) * 4), city.hash()));
         growths(b, tops);
     }
 
-    private static boolean touches(Builder b, double x, double z, double r) {
+    /** One of the small things or buildings of the four quarters, which are made as those of the floors with islands are. */
+    private static void find(Builder b, Kingdom.Site s) {
+        FindSites.build(new AbyssSites.Site(b, new AbyssMap.Island(AbyssMap.MALKUTH, s.x() + 0.5, s.y(), s.z() + 0.5, s.r(), 9, AbyssMap.Kind.FIND, false, s.hash(), Finds.ALL.get(s.find()).country(), AbyssMap.Form.PLAIN, s.find())));
+    }
+
+    static boolean touches(Builder b, double x, double z, double r) {
         return x + r >= b.vx && x - r <= b.vx + 16 && z + r >= b.vz && z - r <= b.vz + 16;
     }
 
@@ -55,7 +67,7 @@ final class KingdomLand {
             long x = b.vx + lx, z = b.vz + lz;
             Ground g = b.map.kingdom.ground(x + 0.5, z + 0.5);
             int top = b.map.kingdom.top(x + 0.5, z + 0.5);
-            boolean pitch = g.pitch() && top <= LEVEL + 1, open = noise(h + 431, x / 90.0, z / 90.0) > 0.62 && g.toRiver() > 20 && AbyssMap.hypot(g.altar().x() - x, g.altar().z() - z) > 70 && b.map.kingdom.sites(x - 50, z - 50, x + 50, z + 50).isEmpty();
+            boolean pitch = g.pitch() && top <= LEVEL + 1, open = noise(h + 431, x / 90.0, z / 90.0) > 0.62 && g.toRiver() > 20 && AbyssMap.hypot(g.altar().x() - x, g.altar().z() - z) > 70 && b.map.kingdom.sites(x - 50, z - 50, x + 50, z + 50).isEmpty() && b.map.kingdom.pieces(x - 14, z - 14, x + 14, z + 14).isEmpty() && b.map.kingdom.pits(g.altar()).stream().allMatch(q -> q.out(x, z) > 14);
             // The colours run into each other a little at the edges of the rivers and between one altar's land and the next.
             double soil = noise(h + 432, x / 9.0, z / 9.0), broad = noise(h + 433, x / 31.0, z / 31.0);
             int deep = switch (g.quarter()) { case BLACK -> 2 + (int) (soil * 3); case RUSSET -> top > LEVEL + 13 ? 0 : 2 + (int) (soil * 4); case FEN -> 3 + (int) (soil * 3); case HIGHLAND -> 1; };
@@ -130,13 +142,13 @@ final class KingdomLand {
             double some = g.quarter() == Quarter.FEN ? 0.34 : g.quarter() == Quarter.BLACK ? 0.05 : 0;
             if (unit(t, 2) > some * (0.4 + 1.2 * noise(h + 453, x / 60.0, z / 60.0)) || g.toRiver() < 9 || hypot(g.altar().x() - x, g.altar().z() - z) < 44) continue;
             int top = b.map.kingdom.top(x + 0.5, z + 0.5);
-            if (top < LEVEL - 1 || !b.map.kingdom.sites(x - 40, z - 40, x + 40, z + 40).isEmpty()) continue;
+            if (top < LEVEL - 1 || !b.map.kingdom.sites(x - 40, z - 40, x + 40, z + 40).isEmpty() || !b.map.kingdom.pieces(x - 16, z - 16, x + 16, z + 16).isEmpty() || b.map.kingdom.pits(g.altar()).stream().anyMatch(q -> q.out(x, z) < 6)) continue;
             olive(b, x, top + 1, z, t);
         }
     }
 
     /** An old olive: a thick twisted bole that splits low into two or three limbs, each with a thin head of leaves or none. */
-    private static void olive(Builder b, long x, int y, long z, long h) {
+    static void olive(Builder b, long x, int y, long z, long h) {
         BlockState wood = block("olive_log"), leaves = block("olive_leaves");
         int bole = 2 + (int) (unit(h, 3) * 2), limbs = 2 + (int) (unit(h, 4) * 2);
         for (int k = -2; k < bole; k++) b.put(x, y + k, z, wood);
@@ -172,7 +184,7 @@ final class KingdomLand {
     static void roots(Builder b) {
         BlockState root = AbyssBlocks.PITCH_ROOT.get().defaultBlockState();
         BlockState bark = AbyssBlocks.VEILBARK.get().defaultBlockState();
-        int top = b.slab == AbyssMap.YESOD ? YesodLand.LOW - 12 : Slabs.MAX_Y, end = b.slab == AbyssMap.MALKUTH ? LEVEL - 14 : Math.max(Slabs.MIN_Y, Slabs.downAt(b.slab) - 90);
+        int top = Slabs.MAX_Y, end = b.slab == AbyssMap.MALKUTH ? LEVEL - 14 : Math.max(Slabs.MIN_Y, Slabs.downAt(b.slab) - 90);
         for (Hearts.Heart h : b.map.hearts.touching(b.vx - 140, b.vz - 140, b.vx + 156, b.vz + 156)) {
             double[] first = Kingdom.root(h, Slabs.exactDepth(b.slab, top)), last = Kingdom.root(h, Slabs.exactDepth(b.slab, end));
             double least = Math.min(first[0], last[0]) - 40, most = Math.max(first[0], last[0]) + 40, leastZ = Math.min(first[1], last[1]) - 40, mostZ = Math.max(first[1], last[1]) + 40;
@@ -233,11 +245,11 @@ final class KingdomLand {
         }
     }
 
-    private static BlockState stairs(String id, Direction up, boolean over) {
+    static BlockState stairs(String id, Direction up, boolean over) {
         return block(id + "_stairs").setValue(StairBlock.FACING, up).setValue(StairBlock.HALF, over ? Half.TOP : Half.BOTTOM);
     }
 
-    private static BlockState slab(String id, boolean over) {
+    static BlockState slab(String id, boolean over) {
         return block(id + "_slab").setValue(SlabBlock.TYPE, over ? SlabType.TOP : SlabType.BOTTOM);
     }
 
@@ -371,6 +383,76 @@ final class KingdomLand {
             int high = (int) (unit(p.hash, 30 + s + t * 3) * 5);
             for (int up = 1; up <= high; up++) p.set(6 * s, up, 6 * t, up == 1 ? crown : flag);
         }
+    }
+
+    /** A dead city, three times as wide as a town: a wall with four gates, two rings of houses between broad streets, and in the middle a palace with thorns in it. */
+    private static void city(Plot p) {
+        BlockState flag = block("polished_kingdomstone"), brick = block("kingdomstone_bricks"), cracked = block("cracked_kingdomstone_bricks"), crown = block("chiseled_kingdomstone");
+        int out = (int) Kingdom.CITY;
+        for (int u = -out; u <= out; u++) for (int v = -out; v <= out; v++) {
+            if (!p.b.inside(p.wx(u, v), p.wz(u, v))) continue;
+            double d = hypot(u, v);
+            int cross = Math.min(Math.abs(u), Math.abs(v));
+            boolean street = d < 27 || Math.abs(d - 50) < 2.4 || Math.abs(d - 74) < 2.4 || cross <= 3 && d < 90;
+            if (street && noise(p.hash + 1, u / 7.0 + 20, v / 7.0 + 20) > 0.28 && p.roll(u, 0, v, 43) < 0.9) p.set(u, 0, v, p.roll(u, 0, v, 44) < 0.35 ? cracked : p.roll(u, 0, v, 44) < 0.7 ? brick : flag);
+            // The wall, with a gate at the end of each great street, and a tower at each side of it.
+            boolean gate = cross <= 3;
+            double beside = hypot(cross - 7, d - 87);
+            if (Math.abs(d - 87) < 2 && !gate || beside < 4.2 && d > 60) {
+                double stands = noise(p.hash + 2, u / 13.0 + 30, v / 13.0 + 30);
+                int high = beside < 4.2 ? 13 + (int) (stands * 9) : stands < 0.3 ? (int) (stands * 7) : 6 + (int) ((stands - 0.3) * 9 + p.roll(u, 0, v, 45) * 1.6);
+                for (int up = 0; up <= high; up++) if (!(beside < 2.4 && up > 0 && up < high - 2)) p.set(u, up, v, up == 9 ? crown : p.roll(u, up, v, 46) < 0.3 ? cracked : brick);
+            }
+            if (gate && Math.abs(d - 87) < 1.6) for (int up = 8; up <= 11; up++) if (up > 8 + (3 - cross) / 2 || p.roll(u, up, v, 46) < 0.2) p.set(u, up, v, up == 11 ? crown : brick);
+        }
+        int n = 0;
+        for (int[] ring : new int[][] {{38, 10}, {62, 18}}) for (int k = 0; k < ring[1]; k++) {
+            double a = (k + 0.5) / ring[1] * Math.PI * 2;
+            int u = (int) Math.round(Math.cos(a) * ring[0]), v = (int) Math.round(Math.sin(a) * ring[0]);
+            if (Math.min(Math.abs(u), Math.abs(v)) < 10) continue;
+            // Each faces the street inside it.
+            int more = Math.abs(u) > Math.abs(v) ? u > 0 ? 1 : 3 : v > 0 ? 2 : 0;
+            Plot q = p.at(u, 0, v, more, 90 + n++);
+            if (!touches(p.b, q.x, q.z, 9)) continue;
+            if (unit(q.hash, 9) < 0.09) tower(q);
+            else if (unit(q.hash, 1) < 0.86) house(q, k);
+        }
+        palace(p);
+    }
+
+    /** "And thorns shall come up in her palaces": a pillared hall with its roof gone, and at the far end of it a throne nobody has sat in for a long time. */
+    private static void palace(Plot p) {
+        BlockState flag = block("polished_kingdomstone"), brick = block("kingdomstone_bricks"), cracked = block("cracked_kingdomstone_bricks"), crown = block("chiseled_kingdomstone");
+        for (int u = -13; u <= 13; u++) for (int v = -19; v <= 19; v++) {
+            if (!p.b.inside(p.wx(u, v), p.wz(u, v))) continue;
+            boolean edge = Math.abs(u) == 13 || Math.abs(v) == 19;
+            p.set(u, 1, v, edge ? brick : (Math.floorMod(u, 4) == 0 || Math.floorMod(v, 4) == 0) ? brick : flag);
+            for (int up = 2; up < 16; up++) p.set(u, up, v, AIR);
+            boolean door = Math.abs(v) == 19 && Math.abs(u) <= 2;
+            if (edge && !door) {
+                int high = 3 + (int) (noise(p.hash + 5, u / 5.0 + 9, v / 5.0 + 9) * 12);
+                for (int up = 2; up <= high; up++) if (!(up >= 5 && up <= 7 && Math.floorMod(Math.abs(v) == 19 ? u : v, 5) == 2)) p.set(u, up, v, up == 9 ? crown : p.roll(u, up, v, 46) < 0.3 ? cracked : brick);
+                continue;
+            }
+            if (door && v == 19) p.set(u, 1, 20, stairs("kingdomstone_brick", Direction.NORTH, false));
+            // Two rows of pillars, few of them whole.
+            if (Math.abs(Math.abs(u) - 7) <= 1 && Math.floorMod(v + 16, 8) <= 1 && v < 18) {
+                int high = 3 + (int) (unit(AbyssMap.mix(p.hash, u > 0 ? 1 : 0, Math.floorDiv(v + 16, 8), 77), 0) * 12);
+                for (int up = 2; up <= high; up++) p.set(u, up, v, up == 2 || up == 13 ? crown : flag);
+            } else if (v > -13 && p.roll(u, 2, v, 78) < 0.22 * noise(p.hash + 6, u / 4.0 + 3, v / 4.0 + 3) * 2) p.set(u, 2, v, block(p.roll(u, 2, v, 79) < 0.75 ? "edom_thorn" : "edom_nettle"));
+            // The steps and the seat.
+            for (int k = 0; k < 3; k++) if (Math.abs(u) <= 5 - k && v <= -12 - k) p.set(u, 2 + k, v, flag);
+        }
+        for (int up = 5; up <= 11; up++) for (int u = -1; u <= 1; u++) if (up < 10 || u == 0) p.set(u, up, -17, up == 9 ? crown : brick);
+        p.set(0, 5, -16, stairs("polished_kingdomstone", Direction.NORTH, false));
+        for (int s = -1; s <= 1; s += 2) {
+            p.set(s, 5, -16, block("kingdomstone_brick_wall"));
+            p.set(5 * s, 2, -10, block("spent_torch"));
+        }
+        long cx = p.wx(3, -17), cz = p.wz(3, -17);
+        Direction out = Direction.SOUTH;
+        for (int k = 0; k < (p.turn & 3); k++) out = out.getClockWise();
+        p.b.chest(cx, p.y + 5, cz, out, "malkuth_city");
     }
 
     private static void well(Plot p) {

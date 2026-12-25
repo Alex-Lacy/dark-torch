@@ -127,9 +127,10 @@ def fruit_of_knowledge():
 @art('5a3410')
 def fruit_of_life():
     pale = 'b8842c dcae48 f2d476 fbeaa8 fffbe0'
-    c = solid(lambda x, y: round_(6.2, 9, 5.6, 5.6)(x, y) and x < 7 - (y - 9) * .2, pale) | solid(lambda x, y: round_(9.2, 9.6, 5.4, 5.2)(x, y) and x > 9 - (y - 9) * .2, pale)
-    c |= {(8 - round((y - 9) * .2), y): ('ff8a4a', 'fffbe0', 'ff5a3a')[y % 3] for y in range(4, 15)} | {(7 - round((y - 9) * .2), y): 'ffd27a' for y in range(5, 14)}
-    return c | {(8, 2): '5b3f25', (8, 3): '7f5b37'} | rows('2f6a2a 58a040 8fd060', '.12. 1221', 3, 1) | rows('2f6a2a 58a040 8fd060', '.21. 1221', 9, 1)
+    c = solid(round_(7.5, 9.4, 6.6, 5.6), pale) | {(x, y): '8a3a1c' for x in range(16) for y in range(16) if round_(9, 9.6, 3.1, 4.3)(x, y)}
+    c |= {(x, y): 'e8506a' if x < 10 else 'c0304e' for x in range(16) for y in range(16) if round_(9.2, 9.6, 2.2, 3.4)(x, y)}
+    c |= {p: 'fff4d0' for p in ((8, 7), (10, 8), (9, 10), (8, 12), (10, 11))} | {(8, 3): '7f5b37', (7, 4): '5b3f25', (8, 2): '5b3f25'}
+    return c | rows('2f6a2a 58a040 8fd060', '.12. 1221', 3, 1) | rows('2f6a2a 58a040 8fd060', '.21. 1221', 10, 1)
 
 
 @art('08070c')

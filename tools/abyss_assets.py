@@ -19,9 +19,15 @@ names, pickaxe, shovel, axe, tags = {}, [], [], [], {}
 
 
 def write(path, data):
-    # Relic chances are tuned by hand in these files, so what's there already wins over what's written here.
-    if path.exists() and ('loot_table/chests/' in path.as_posix() or 'loot_table/trial/' in path.as_posix()):
-        return
+    # Loot, offerings, sounds and names are tuned by hand and by other threads, so what's there already wins over what's written here.
+    if path.exists():
+        if 'loot_table/' in path.as_posix() or 'tags/item/tithe/' in path.as_posix():
+            return
+        if 'tags/item/relic_slot/' in path.as_posix():
+            there = json.loads(path.read_text())['values']
+            data = {**data, 'values': there + [v for v in data['values'] if v not in there]}
+        if path.name in ('sounds.json', 'en_us.json'):
+            data = {**data, **json.loads(path.read_text())}
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=1) + '\n')
 
@@ -493,10 +499,10 @@ for twig, glow in (('splintered_crownwood', False), ('star_twig', True), ('ember
 drops('star_twig'); drops('coral_twig')
 write(D / 'loot_table/blocks/splintered_crownwood.json', {'type': 'minecraft:block', 'random_sequence': NS + 'blocks/splintered_crownwood'})
 drops('ember_twig', {'type': 'minecraft:item', 'name': 'minecraft:charcoal'})
-for hangs in ('grave_cloth', 'root_hair'):
-    m = {t: model(hangs + ('_tail' if t else ''), {'ambientocclusion': False, 'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + hangs, 'cross': TEX + hangs + ('_tail' if t else '')}, 'elements': cross()}) for t in (False, True)}
+for hangs, end in (('grave_cloth', '_tail'), ('root_hair', '_tail'), ('well_rope', '_end')):
+    m = {t: model(hangs + ('_tail' if t else ''), {'ambientocclusion': False, 'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + hangs, 'cross': TEX + hangs + (end if t else '')}, 'elements': cross()}) for t in (False, True)}
     state(hangs, {'variants': {f'tail={"true" if t else "false"}': {'model': m[t]} for t in (False, True)}})
-    flat(hangs, TEX + hangs + '_tail')
+    flat(hangs, TEX + hangs + end)
     named(hangs)
     drops(hangs)
 write(D / 'recipe/abyss/lead_from_weeping_strands.json', {'type': 'minecraft:crafting_shapeless', 'category': 'misc', 'ingredients': [NS + 'weeping_strands'] * 4, 'result': {'id': 'minecraft:lead', 'count': 1}})
@@ -656,15 +662,40 @@ cube('hollow', drop=False)
 state('hollow', {'variants': {'': {'model': model('hollow', {'parent': MC + 'block', 'textures': {'particle': TEX + 'hollow', 'all': TEX + 'hollow'}, 'elements': [box('#all', True)]})}}})
 for b in ('deep', 'hollow'):
     (A / f'items/{b}.json').unlink()
+
+
+def seems(block, of):
+    """The blockstate of one of the game's own blocks, as it is."""
+    known = Path('/opt/mcsrc/assets/minecraft/blockstates') / f'{of}.json'
+    if known.exists():
+        write(RES / f'assets/darktorch/blockstates/{block}.json', json.loads(known.read_text()))
+
+
 # The false things wear the game's own textures. Da'at has no colour, so they needn't match anything else in it.
-FALSE = {'stone': 'stone', 'earth': 'coarse_dirt', 'planks': 'spruce_planks', 'leaves': 'azalea_leaves'}
+FALSE = {'stone': 'stone', 'earth': 'coarse_dirt', 'planks': 'spruce_planks', 'leaves': 'azalea_leaves', 'glow': 'azalea_leaves', 'pale': 'calcite', 'dark': 'blackstone', 'bricks': 'stone_bricks'}
 for of, tex in FALSE.items():
-    state('doubt_' + of, {'variants': {'': {'model': model('doubt_' + of, {'parent': MC + 'cube_all', 'textures': {'all': MC + tex}, **({'render_type': 'minecraft:cutout'} if of == 'leaves' else {})})}}})
+    state('doubt_' + of, {'variants': {'': {'model': model('doubt_' + of, {'parent': MC + 'cube_all', 'textures': {'all': MC + tex}, **({'render_type': 'minecraft:cutout'} if of in ('leaves', 'glow') else {})})}}})
 state('doubt_log', {'variants': {'': {'model': MC + 'spruce_log'}}})
 state('doubt_bush', {'variants': {'': {'model': MC + 'dead_bush'}}})
 state('doubt_lantern', {'variants': {'': {'model': MC + 'lantern_hanging'}}})
 state('doubt_chest', {'variants': {'': {'model': MC + 'chest'}}})
-names |= {f'block.darktorch.doubt_{of}': 'Doubt' for of in (*FALSE, 'log', 'bush', 'lantern', 'chest')}
+UNREAL = {'log': 'spruce_log', 'bush': 'dead_bush', 'lantern': 'lantern_hanging', 'chest': 'chest', 'carpet': 'gray_carpet', 'candle': 'candle_three_candles'}
+for of in ('carpet', 'candle'):
+    state('doubt_' + of, {'variants': {'': {'model': MC + UNREAL[of]}}})
+SEEMS = {'doubt_brick_stairs': 'stone_brick_stairs', 'doubt_brick_slab': 'stone_brick_slab', 'doubt_fence': 'spruce_fence', 'doubt_door': 'spruce_door'}
+for of, as_ in SEEMS.items():
+    seems(of, as_)
+for t in ('knowledge', 'life'):
+    state(t + '_wood', {'variants': {'': {'model': MC + 'spruce_log'}}})
+    state(t + '_leaves', {'variants': {'': {'model': MOD + 'doubt_leaves'}}})
+    names |= {f'block.darktorch.{t}_wood': f'Tree of {t.title()}', f'block.darktorch.{t}_leaves': f'Tree of {t.title()}', f'block.darktorch.{t}_fruit': f'Fruit of {t.title()}'}
+    m = model(f'{t}_fruit', {'parent': MC + 'block', 'render_type': MC + 'cutout', 'textures': {'particle': TEX + f'fruit_of_{t}', 'all': TEX + f'fruit_of_{t}'}, 'elements': [
+        {'from': [5, 5, 5], 'to': [11, 11, 11], 'faces': {**{f: {'uv': [4, 7, 12, 14], 'texture': '#all'} for f in ('north', 'south', 'east', 'west')}, 'up': {'uv': [3, 9, 7, 13], 'texture': '#all'}, 'down': {'uv': [3, 9, 7, 13], 'texture': '#all'}}},
+        {'from': [7.5, 11, 7.5], 'to': [8.5, 16, 8.5], 'faces': {f: {'uv': [8, 3, 8.9, 5], 'texture': '#all'} for f in ('north', 'south', 'east', 'west')}}]})
+    for b in (f'{t}_fruit', 'doubt_dark_fruit' if t == 'knowledge' else 'doubt_pale_fruit'):
+        state(b, {'variants': {'': {'model': m}}})
+names |= {'message.darktorch.fruit.eaten': 'You have eaten. There is no other for you.', 'message.darktorch.fruit.knowledge': 'Thou shalt surely die.', 'message.darktorch.fruit.life': 'Thou shalt live a peaceful life, free of sin.'}
+names |= {f'block.darktorch.doubt_{of}': 'Doubt' for of in (*FALSE, *UNREAL, 'dark_fruit', 'pale_fruit')} | {f'block.darktorch.{of}': 'Doubt' for of in SEEMS}
 names |= {'entity.darktorch.ferryman': 'The Ferryman', 'message.darktorch.ferryman.fare': 'He holds out his hand. Two obols: one for each eye.'}
 
 # ---- Chesed ----
@@ -1097,6 +1128,11 @@ model('bramble_hedge', {'parent': MC + 'cube_all', 'render_type': 'minecraft:cut
 plant('dead_vine')
 drops('dead_vine')
 tag('block/climbable', NS + 'dead_vine')
+tag('block/climbable', NS + 'well_rope')
+cube_of_black = model('well_dark', {'parent': MC + 'cube_all', 'textures': {'all': MC + 'black_concrete'}})
+state('well_dark', {'variants': {'': {'model': cube_of_black}}})
+item('well_dark', cube_of_black)
+named('well_dark')
 plant('briar')
 drops('briar', {'type': 'minecraft:item', 'name': 'minecraft:stick'})
 plant('dead_rose')
@@ -1117,6 +1153,50 @@ m = model('hanging_pomegranate', {'parent': MC + 'block', 'textures': {'particle
     {'from': [7.6, 13, 7.6], 'to': [8.4, 16, 8.4], 'faces': {f: {'uv': [14, 0, 15, 3], 'texture': '#skin'} for f in FACES}}]})
 state('hanging_pomegranate', {'variants': {'': {'model': m}}})
 named('hanging_pomegranate', name='Pomegranate')
+# What comes up where a body ends, the vine between the islands, and what's made of the grapes. The pictures are tools/draw_vintage.py's.
+state('brief_green', {'variants': {f'kind={k}': {'model': model(f'brief_green_{k}', {'parent': MC + 'cross', 'render_type': MC + 'cutout', 'textures': {'cross': MC + t}})}
+      for k, t in enumerate(('oak_sapling', 'lily_of_the_valley', 'wheat_stage3', 'azalea_plant'))}})
+named('brief_green', name='Brief Green')
+m = model('vine_mat', {'parent': MC + 'cube_all', 'render_type': MC + 'cutout', 'textures': {'all': TEX + 'vine_mat'}})
+state('vine_mat', {'variants': {'': [{'model': m}, {'model': m, 'y': 90}, {'model': m, 'y': 180}, {'model': m, 'x': 90}]}})
+item('vine_mat', m)
+named('vine_mat', axe, name='Knitted Vine')
+drops('vine_mat', {'type': 'minecraft:item', 'name': NS + 'dead_vine'})
+
+
+def tub(name, side, inside, y, high):
+    """An open tub of boards on a floor, with something standing in it."""
+    boards = [([0, 0, 0], [16, 2, 16]), ([0, 2, 0], [16, high, 2]), ([0, 2, 14], [16, high, 16]), ([0, 2, 2], [2, high, 14]), ([14, 2, 2], [16, high, 14])]
+    def side_of(f, a, b):
+        across = {'n': (16 - b[0], 16 - b[1], 16 - a[0], 16 - a[1]), 's': (a[0], 16 - b[1], b[0], 16 - a[1]), 'w': (a[2], 16 - b[1], b[2], 16 - a[1]), 'e': (16 - b[2], 16 - b[1], 16 - a[2], 16 - a[1])}
+        return list(across.get(f[0], (a[0], a[2], b[0], b[2])))
+
+    parts = [{'from': a, 'to': b, 'faces': {f: {'uv': side_of(f, a, b), 'texture': '#side'} for f in FACES}} for a, b in boards]
+    if inside:
+        parts.append({'from': [2, 2, 2], 'to': [14, y, 14], 'faces': {'up': {'uv': [2, 2, 14, 14], 'texture': '#in'}}})
+    return model(name, {'parent': MC + 'block', 'textures': {'particle': TEX + side, 'side': TEX + side, 'in': inside or TEX + side}, 'elements': parts})
+
+
+press = [tub(f'wine_press_{n}', 'wine_press', TEX + ('grape_heap' if n < 4 else 'must_top') if n else None, (0, 5, 7, 10, 9, 8, 7)[n], 13) for n in range(7)]
+state('wine_press', {'variants': {f'holds={n}': {'model': m} for n, m in enumerate(press)}})
+vats = {(n, r): tub(f'wine_vat_{n}' + '_ripe' * r, 'wine_vat', TEX + ('wine_top' if r else 'must_top') if n else None, 3 + n * 3, 15) for n in range(4) for r in (0, 1)}
+state('wine_vat', {'variants': {f'holds={n},ripe={str(bool(r)).lower()}': {'model': m} for (n, r), m in vats.items()}})
+for b, m in (('wine_press', press[0]), ('wine_vat', vats[0, 0])):
+    item(b, m)
+    named(b, axe)
+    drops(b)
+shaped('wine_press', NS + 'wine_press', 1, ['# #', '###', '/ /'], {'#': NS + 'laurelwood_planks', '/': 'minecraft:stick'})
+shaped('wine_vat', NS + 'wine_vat', 1, ['# #', 'C C', '###'], {'#': NS + 'laurelwood_planks', 'C': 'minecraft:copper_ingot'})
+# Keter's way to an old trail's end (ScratchedPinion). The picture is tools/draw_scratched_pinion.py's.
+flat('scratched_pinion', NS + 'item/abyss/scratched_pinion')
+SCRATCHED = {'near': 'The scratches end close by, to the %s', 'walk': 'The trail on it runs to the %s', 'far': 'The trail on it runs a long way to the %s'}
+names |= {'item.darktorch.scratched_pinion': 'Scratched Pinion', 'message.darktorch.scratched_pinion.elsewhere': "The scratches don't mean anything here",
+          'message.darktorch.scratched_pinion.there': 'This is where the trail on it ended'}
+names |= {f'message.darktorch.scratched_pinion.{k}{u}': v + w for k, v in SCRATCHED.items() for u, w in (('', ''), ('.up', ', and up'), ('.down', ', and down'))}
+names |= {f'direction.darktorch.{w}': w for w in ('north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest')}
+for i in ('grapes', 'must', 'wine'):
+    flat(i, NS + 'item/abyss/' + i)
+names |= {'item.darktorch.grapes': 'Grapes', 'item.darktorch.must': 'Must', 'item.darktorch.wine': 'Wine', 'effect.darktorch.drunk': 'Drunk'}
 flat('pomegranate', NS + 'item/abyss/pomegranate')
 names |= {'item.darktorch.pomegranate': 'Pomegranate', 'biome.darktorch.netzach': 'Netzach, the Dead Garden', 'relic.darktorch.floor.netzach': 'Netzach',
           'advancement.darktorch.dead_garden': 'The Dead Garden', 'advancement.darktorch.dead_garden.description': 'Come down inside the root, to where nothing stays dead'}
@@ -1236,6 +1316,10 @@ flat('dulcineas_favour', NS + 'item/abyss/dulcineas_favour')
 names |= {'entity.darktorch.dulcinea': 'Country Girl', 'item.darktorch.country_apron': 'A Good Apron', 'item.darktorch.country_apron.stitches': '%s stitches in it, and room for %s', 'item.darktorch.dulcineas_favour': "Dulcinea's Favour",
           'message.darktorch.dulcinea.sieve': 'Mind the sieve.', 'message.darktorch.dulcinea.obols': "Six obols. I'll give you my apron for them, and it's a good apron.", 'message.darktorch.dulcinea.terrible': "You look terrible. Someone's been at you.",
           'message.darktorch.dulcinea.still': "Still here? I've work.", 'message.darktorch.dulcinea.count': 'You kept count. Nobody keeps count.', 'message.darktorch.dulcinea.last': 'Somewhere, somebody has put down a sieve.'}
+write(D / 'damage_type/echo.json', {'exhaustion': 0.1, 'message_id': 'darktorch.echo', 'scaling': 'never'})
+names |= {'death.attack.darktorch.echo': '%1$s was hit twice', 'death.attack.darktorch.echo.player': '%1$s was hit twice by %2$s'}
+for t in ('no_knockback', 'bypasses_cooldown'):
+    write(RES / f'data/minecraft/tags/damage_type/{t}.json', {'values': [NS + 'echo']})
 write(D / 'damage_type/leviathan.json', {'exhaustion': 0, 'message_id': 'darktorch.leviathan', 'scaling': 'never'})
 names |= {'item.darktorch.moondew': 'Moondew', 'death.attack.darktorch.leviathan': '%1$s stayed too long under the tide', 'death.attack.darktorch.leviathan.player': '%1$s stayed too long under the tide',
           'message.darktorch.yesod.leviathan': 'Something vast has noticed you. Get out of the tide.', 'message.darktorch.cot.nothing': 'You close your eyes, and nothing comes.', 'message.darktorch.cot.restless': 'You can\'t settle out here. Only a camp or a dream temple is quiet enough.', 'message.darktorch.yesod.lifted': 'The Pit is gone. You are not.', 'message.darktorch.cot.dreamt': "You won't dream again until the Moon turns."}
@@ -1381,6 +1465,45 @@ named('spent_torch')
 drops('spent_torch', {'type': 'minecraft:item', 'name': 'minecraft:stick'})
 state('carried_light', {'variants': {'': {'model': model('carried_light', {'textures': {'particle': TEX + 'kingdomstone'}})}}})
 named('carried_light', name='Light')
+# ---- Paradise ----
+
+cube('garden_loam', tool=shovel)
+raw_ground('garden_loam')
+m = model('garden_turf', {'parent': MC + 'cube_bottom_top', 'textures': {'top': TEX + 'garden_turf', 'side': TEX + 'garden_turf_side', 'bottom': TEX + 'garden_loam'}})
+state('garden_turf', {'variants': {'': [{'model': m, **({'y': y} if y else {})} for y in QUARTERS]}})
+item('garden_turf', m)
+named('garden_turf', shovel)
+drops('garden_turf')
+cube('gold_sand', tool=shovel)
+raw_ground('gold_sand', turns=QUARTERS)
+# The very same surface as water has, at the same height, over marble you can see through it.
+wet = {'from': [0, 14.2, 0], 'to': [16, 14.2, 16], 'faces': {'up': {'uv': [0, 0, 16, 16], 'texture': '#water', 'tintindex': 0}}}
+bed = {'from': [0, 0, 0], 'to': [16, 6, 16], 'faces': {'up': {'uv': [0, 0, 16, 16], 'texture': '#bed'}, 'down': {'texture': '#bed', 'cullface': 'down'}, **{f: {'uv': [0, 10, 16, 16], 'texture': '#bed', 'cullface': f} for f in ('north', 'south', 'east', 'west')}}}
+m = model('clear_marble', {'parent': MC + 'block', 'render_type': 'minecraft:translucent', 'textures': {'particle': TEX + 'clear_marble', 'bed': TEX + 'polished_palace_marble', 'water': {'sprite': MC + 'water_still', 'force_translucent': True}}, 'elements': [bed, wet]})
+state('clear_marble', {'variants': {'': {'model': m}}})
+flat('clear_marble', TEX + 'clear_marble')
+named('clear_marble', pickaxe)
+drops('clear_marble')
+# It shines a little less than it seems to.
+for b in ('spring_eye',):
+    m = model(b, {'parent': MC + 'block', 'textures': {'particle': TEX + b, 'all': TEX + b}, 'elements': [box('#all', True)]})
+    state(b, {'variants': {'': {'model': m}}})
+    item(b, m)
+    named(b)
+plant('first_shoot', name='Old Sapling')
+drops('first_shoot', {'type': 'minecraft:item', 'name': 'minecraft:stick'})
+state('garden_fruit', {'variants': {f'sort={n}': {'model': model(f'garden_fruit_{c}', {'ambientocclusion': False, 'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + f'garden_fruit_{c}', 'cross': TEX + f'garden_fruit_{c}'}, 'elements': cross()})} for n, c in enumerate(('red', 'yellow', 'fig'))}})
+named('garden_fruit', name='Fruit')
+m = model('garden_hive', {'parent': MC + 'orientable', 'textures': {'top': TEX + 'garden_hive_side', 'side': TEX + 'garden_hive_side', 'front': TEX + 'garden_hive_front'}})
+state('garden_hive', {'variants': {f'facing={f}': {'model': m, **({'y': y} if y else {})} for f, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270))}})
+item('garden_hive', m)
+named('garden_hive', axe, name='Full Hive')
+drops('garden_hive')
+pane = {'from': [0, 0, 7], 'to': [16, 16, 9], 'light_emission': 15, 'shade': False, 'faces': {f: {'uv': [0, 0, 16, 16], 'texture': '#all'} for f in ('north', 'south')}}
+m = model('garden_light', {'ambientocclusion': False, 'textures': {'particle': TEX + 'garden_light', 'all': TEX + 'garden_light'}, 'elements': [pane]})
+state('garden_light', {'variants': {'axis=z': {'model': m}, 'axis=x': {'model': m, 'y': 90}}})
+named('garden_light', name='The Way Out')
+
 names |= {'biome.darktorch.malkuth': 'Malkuth, the Kingdom', 'relic.darktorch.floor.malkuth': 'Malkuth'}
 
 EPITAPHS = ['Gone down.', 'She said she would be back by supper.', 'Here lies the lamp-bearer. The lamp was not found.', 'He counted the stars and lost count.', 'Rest. It is allowed here.',
@@ -1671,6 +1794,8 @@ for ring, title_, does in (('ring_of_saturn', 'The Ring of Saturn', 'Knockback m
 relic('the_week', 'The Week', 'All seven rings in one: each works as its own ring does, and twice on its own floor.', 'He wore each on its own day, and never grew old.')
 relic('balm_of_gilead', 'Balm of Gilead', 'Use it to heal 5 hearts over 10 seconds, even where wounds do not close. Used up.', 'Is there no balm in Gilead?')
 relic('talion', 'The Talion', 'A mob that hurts you hand to hand takes a heart back.', 'Eye for eye.')
+relic('fruit_of_knowledge', 'The Fruit of Knowledge', 'Eat it, and your eyes are opened for good: every disguise, every trap, every hunter. And nothing will ever cheat death for you again.', 'Your eyes shall be opened.')
+relic('fruit_of_life', 'The Fruit of Life', 'Eat it for 10 more hearts, for good. Your blows are a fifth weaker, for good.', 'And eat, and live for ever.')
 relic('quality_of_mercy', 'The Quality of Mercy', "Chesed's mercy, anywhere: once every 10 minutes, a blow that would kill you leaves you on half a heart.", 'It is twice blest.')
 relic('omer', 'The Omer', 'Carried, bolts that strike the ground near you are twice as likely to leave manna.', 'He that gathered much had nothing over.')
 relic('thunder_band', 'The Thunder Band', 'It takes a Shock for you, so your wings stay open. It holds 3 charges: your next blow hand to hand spends one as lightning that jumps to the nearest enemies. Stand by a rod as it is struck to fill it.', 'Bound from what the storm left in the rod.')

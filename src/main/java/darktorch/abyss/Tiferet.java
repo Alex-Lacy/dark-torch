@@ -62,7 +62,18 @@ public final class Tiferet {
     // ---- Real light ----
 
     public static int light(ServerLevel level, BlockPos pos) {
-        return level.isLoaded(pos) && !dark(level, Vec3.atCenterOf(pos)) ? level.getBrightness(LightLayer.BLOCK, pos) : 0;
+        if (!level.isLoaded(pos) || dark(level, Vec3.atCenterOf(pos))) return 0;
+        int bright = level.getBrightness(LightLayer.BLOCK, pos);
+        // A camp's own lamps wake nobody.
+        return bright > 0 && camp(level, Vec3.atCenterOf(pos)) ? 0 : bright;
+    }
+
+    private static boolean camp(ServerLevel level, Vec3 at) {
+        if (level.dimension() != Abyss.LEVEL || Slabs.slabAt((long) Math.floor(at.x), (long) Math.floor(at.z)) != AbyssMap.TIFERET) return false;
+        Vec3 v = Slabs.virtual(at);
+        for (AbyssMap.Island i : AbyssLight.map(level).islands(AbyssMap.TIFERET, v.x - 1, v.z - 1, v.x + 1, v.z + 1, v.y - 30, v.y + 30))
+            if (i.kind() == AbyssMap.Kind.CAMP && Math.hypot(i.x() - v.x, i.z() - v.z) < 24) return true;
+        return false;
     }
 
     private static boolean shines(ItemStack held) {

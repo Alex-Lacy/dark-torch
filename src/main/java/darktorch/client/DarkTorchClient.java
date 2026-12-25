@@ -51,6 +51,7 @@ public final class DarkTorchClient {
         event.registerSpriteSet(ModParticles.DARK_FLAME.get(), DarkFlameParticle.Provider::new);
         event.registerSpriteSet(ModParticles.VOID_FOG.get(), VoidFogParticle.Provider::new);
         event.registerSpriteSet(ModParticles.SOOT.get(), SootParticle.Provider::new);
+        event.registerSpriteSet(ModParticles.LOOSE_PAGE.get(), darktorch.client.abyss.LoosePages.Provider::new);
     }
 
     @SubscribeEvent

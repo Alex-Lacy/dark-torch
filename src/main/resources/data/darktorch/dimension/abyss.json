@@ -18,7 +18,42 @@
         "darktorch:malkuth",
         "darktorch:malkuth",
         "darktorch:malkuth"
-      ]
+      ],
+      "countries": {
+        "keter_drifts": "darktorch:keter_drifts",
+        "keter_thorn_brake": "darktorch:keter_thorn_brake",
+        "keter_shard_field": "darktorch:keter_shard_field",
+        "keter_feather_fall": "darktorch:keter_feather_fall",
+        "keter_court": "darktorch:keter_court",
+        "chokmah_starfields": "darktorch:chokmah_starfields",
+        "chokmah_burning": "darktorch:chokmah_burning",
+        "chokmah_wheelyard": "darktorch:chokmah_wheelyard",
+        "binah_yards": "darktorch:binah_yards",
+        "binah_shore": "darktorch:binah_shore",
+        "binah_weeping": "darktorch:binah_weeping",
+        "chesed_meadow": "darktorch:chesed_meadow",
+        "chesed_ice": "darktorch:chesed_ice",
+        "chesed_kings_land": "darktorch:chesed_kings_land",
+        "gevurah_cinder": "darktorch:gevurah_cinder",
+        "gevurah_swords": "darktorch:gevurah_swords",
+        "gevurah_works": "darktorch:gevurah_works",
+        "tiferet_lit_country": "darktorch:tiferet_lit_country",
+        "tiferet_black_country": "darktorch:tiferet_black_country",
+        "tiferet_open_floor": "darktorch:tiferet_open_floor",
+        "netzach_garden": "darktorch:netzach_garden",
+        "netzach_vintage": "darktorch:netzach_vintage",
+        "netzach_victory": "darktorch:netzach_victory",
+        "hod_reading_wing": "darktorch:hod_reading_wing",
+        "hod_records_wing": "darktorch:hod_records_wing",
+        "hod_lost_wing": "darktorch:hod_lost_wing",
+        "yesod_high": "darktorch:yesod_high",
+        "yesod_low": "darktorch:yesod_low",
+        "yesod_ivory_country": "darktorch:yesod_ivory_country",
+        "malkuth_black_plains": "darktorch:malkuth_black_plains",
+        "malkuth_russet_desert": "darktorch:malkuth_russet_desert",
+        "malkuth_olive_fen": "darktorch:malkuth_olive_fen",
+        "malkuth_citrine_highland": "darktorch:malkuth_citrine_highland"
+      }
     }
   }
 }

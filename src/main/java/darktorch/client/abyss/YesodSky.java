@@ -166,10 +166,16 @@ final class YesodSky {
         return Moon.tide(Yesod.time(mc.level) + mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
     }
 
+    /** The underside of the tide. */
+    static double bed() {
+        Minecraft mc = Minecraft.getInstance();
+        return Moon.bed(Yesod.time(mc.level) + mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+    }
+
     static void air(SubmitCustomGeometryEvent event, Vec3 cam, Vec3 v, double time, float veil) {
         float light = light();
         long now = Yesod.time(Minecraft.getInstance().level);
-        double tide = tide();
+        double tide = tide(), bed = bed();
         boolean under = cam.y < tide;
         double[] n = {Math.sin(TURN) * Math.cos(UP), Math.sin(UP), Math.cos(TURN) * Math.cos(UP)}, side = {Math.cos(TURN), 0, -Math.sin(TURN)}, up = {-Math.sin(TURN) * Math.sin(UP), Math.cos(UP), -Math.cos(TURN) * Math.sin(UP)};
         if (!under) {
@@ -196,7 +202,7 @@ final class YesodSky {
                 }
             });
         }
-        event.getSubmitNodeCollector().order(2).submitCustomGeometry(event.getPoseStack(), AbyssSky.CLOUD, (pose, out) -> sea(pose, out, v, tide - cam.y, time, light, veil, n));
+        event.getSubmitNodeCollector().order(2).submitCustomGeometry(event.getPoseStack(), AbyssSky.CLOUD, (pose, out) -> sea(pose, out, v, (cam.y < bed ? bed : tide) - cam.y, time, light, veil, n));
         if (cam.y - tide < 150 && cam.y > tide - 40) {
             Minecraft mc = Minecraft.getInstance();
             look(mc.level, net.minecraft.util.Mth.floor(cam.x) >> 4, net.minecraft.util.Mth.floor(cam.z) >> 4, net.minecraft.util.Mth.floor(tide), (int) Math.round(v.x - cam.x), (int) Math.round(v.z - cam.z));

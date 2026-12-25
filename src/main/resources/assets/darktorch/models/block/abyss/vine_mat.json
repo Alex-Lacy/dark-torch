@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_all",
+ "render_type": "minecraft:block/cutout",
+ "textures": {
+  "all": "darktorch:block/abyss/vine_mat"
+ }
+}

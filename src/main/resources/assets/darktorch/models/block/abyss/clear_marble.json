@@ -1,0 +1,105 @@
+{
+ "parent": "minecraft:block/block",
+ "render_type": "minecraft:translucent",
+ "textures": {
+  "particle": "darktorch:block/abyss/clear_marble",
+  "bed": "darktorch:block/abyss/polished_palace_marble",
+  "water": {
+   "sprite": "minecraft:block/water_still",
+   "force_translucent": true
+  }
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    6,
+    16
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#bed"
+    },
+    "down": {
+     "texture": "#bed",
+     "cullface": "down"
+    },
+    "north": {
+     "uv": [
+      0,
+      10,
+      16,
+      16
+     ],
+     "texture": "#bed",
+     "cullface": "north"
+    },
+    "south": {
+     "uv": [
+      0,
+      10,
+      16,
+      16
+     ],
+     "texture": "#bed",
+     "cullface": "south"
+    },
+    "east": {
+     "uv": [
+      0,
+      10,
+      16,
+      16
+     ],
+     "texture": "#bed",
+     "cullface": "east"
+    },
+    "west": {
+     "uv": [
+      0,
+      10,
+      16,
+      16
+     ],
+     "texture": "#bed",
+     "cullface": "west"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    14.2,
+    0
+   ],
+   "to": [
+    16,
+    14.2,
+    16
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#water",
+     "tintindex": 0
+    }
+   }
+  }
+ ]
+}

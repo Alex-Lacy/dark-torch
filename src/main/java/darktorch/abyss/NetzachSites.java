@@ -430,7 +430,7 @@ final class NetzachSites {
         s.set(3, 1, -10, Blocks.WATER_CAULDRON.defaultBlockState().setValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL, 3));
         s.set(-2, 2, -11, Blocks.POTTED_AZALEA.defaultBlockState());
         s.table(1, 2, -11, Tables.CAMP_TABLE);
-        s.chest(0, 1, -9, S, "netzach_glasshouse");
+        s.chest(0, 1, -9, S, "netzach_glasshouse", 0.5);
     }
 
     private static int roof(int x) {
@@ -476,7 +476,7 @@ final class NetzachSites {
         s.set(-3, 1, -10, block("polished_travertine"));
         s.set(3, 1, -10, block("polished_travertine"));
         s.table(0, 2, -10, camp ? Tables.CAMP_TABLE : 30);
-        s.chest(0, 1, -12, S, camp ? "netzach_camp" : "netzach_mouth");
+        s.chest(0, 1, -12, S, camp ? "netzach_camp" : "netzach_mouth", camp ? 1 : 0.5);
         for (int k = 0; k < 9; k++) vine(s, (int) (s.roll(k, 0, 68) * 17) - 8, 13, -2 - (int) (s.roll(k, 1, 68) * 3), 3 + (int) (s.roll(k, 2, 68) * 6));
         if (camp) comforts(s, 4, -9);
     }
@@ -511,7 +511,7 @@ final class NetzachSites {
         limb(s, -7, 8, 6, -5, 12, 7, 1.4, 1.1, stone);
         for (int f = -1; f <= 2; f++) limb(s, -5, 13, 7 + f * 0.6, -4 + f, 15, 7 + f, 0.5, 0.4, block("travertine_wall"));
         // It has somebody's chest under its hand.
-        s.chest(-3, 1, -9, N, "netzach_mouth");
+        s.chest(-3, 1, -9, N, "netzach_mouth", 0.5);
         for (int k = 0; k < 7; k++) vine(s, -8 + k, 2 + (k % 3), -6, 4);
     }
 

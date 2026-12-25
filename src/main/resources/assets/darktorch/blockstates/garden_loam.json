@@ -1,0 +1,20 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "darktorch:block/abyss/garden_loam"
+   },
+   {
+    "model": "darktorch:block/abyss/garden_loam",
+    "y": 180
+   },
+   {
+    "model": "darktorch:block/abyss/garden_loam_mirrored"
+   },
+   {
+    "model": "darktorch:block/abyss/garden_loam_mirrored",
+    "y": 180
+   }
+  ]
+ }
+}

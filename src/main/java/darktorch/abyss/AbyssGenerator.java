@@ -96,7 +96,11 @@ public final class AbyssGenerator extends ChunkGenerator {
 
         // ---- Reading and writing ----
 
+        /** Whether what's built now only seems to be: everything put down is the Doubt that looks like it. */
+        boolean doubting;
+
         void put(long x, int y, long z, BlockState state) {
+            if (doubting) state = Doubts.of(state);
             int lx = (int) (x - vx), lz = (int) (z - vz);
             if (lx < 0 || lx > 15 || lz < 0 || lz > 15 || y < Slabs.MIN_Y || y > Slabs.MAX_Y) return;
             pos.set(x0 + lx, y, z0 + lz);
@@ -137,6 +141,7 @@ public final class AbyssGenerator extends ChunkGenerator {
         void put(long x, int y, long z, BlockState state, String type, java.util.function.Consumer<CompoundTag> with) {
             if (!inside(x, z)) return;
             put(x, y, z, state);
+            if (doubting) return;
             CompoundTag tag = new CompoundTag();
             holding = true;
             tag.putString("id", type);
@@ -152,7 +157,7 @@ public final class AbyssGenerator extends ChunkGenerator {
             if (inside(x, z) && chunk instanceof net.minecraft.world.level.chunk.ProtoChunk) chunk.markPosForPostProcessing(new BlockPos((int) (x - vx) + x0, y, (int) (z - vz) + z0));
         }
 
-        private void entity(CompoundTag tag) {
+        void entity(CompoundTag tag) {
             if (chunk instanceof net.minecraft.world.level.chunk.ProtoChunk proto) proto.addEntity(tag);
         }
 
@@ -169,6 +174,16 @@ public final class AbyssGenerator extends ChunkGenerator {
             tag.putInt("Wear", wear);
             tag.putInt("Court", court);
             tag.putBoolean("Living", living);
+            entity(tag);
+        }
+
+        /** Something that isn't a block, at a place in the floor's coordinates. */
+        void figure(String type, net.minecraft.world.phys.Vec3 at, java.util.function.Consumer<CompoundTag> with) {
+            if (!inside((long) Math.floor(at.x), (long) Math.floor(at.z))) return;
+            CompoundTag tag = new CompoundTag();
+            tag.putString("id", type);
+            tag.store("Pos", net.minecraft.world.phys.Vec3.CODEC, new net.minecraft.world.phys.Vec3(at.x - vx + x0, at.y, at.z - vz + z0));
+            with.accept(tag);
             entity(tag);
         }
 
@@ -210,6 +225,11 @@ public final class AbyssGenerator extends ChunkGenerator {
             entity(tag);
         }
 
+        /** A barrel of what anybody would keep there. */
+        void goods(long x, int y, long z) {
+            put(x, y, z, Blocks.BARREL.defaultBlockState().setValue(net.minecraft.world.level.block.BarrelBlock.FACING, Direction.UP), "minecraft:barrel", t -> t.putString("LootTable", "darktorch:chests/" + AbyssMap.floorKey(slab) + "_goods"));
+        }
+
         void chest(long x, int y, long z, Direction facing, String table) {
             chest(x, y, z, facing, table, false);
         }
@@ -228,7 +248,7 @@ public final class AbyssGenerator extends ChunkGenerator {
         private Hearts.Heart dead;
         /** Call this for every table that is built, with the free place on top of it: the Eleventh's jar may stand there, one time in {@code oneIn}. See Tables. */
         void table(long x, int y, long z, int oneIn) {
-            if (inside(x, z)) Tables.add(chunk, new Tables.Place(new BlockPos((int) (x - vx) + x0, y, (int) (z - vz) + z0), oneIn));
+            if (inside(x, z) && !doubting) Tables.add(chunk, new Tables.Place(new BlockPos((int) (x - vx) + x0, y, (int) (z - vz) + z0), oneIn));
         }
 
         // ---- The whole chunk ----
@@ -258,7 +278,6 @@ public final class AbyssGenerator extends ChunkGenerator {
             if (slab == AbyssMap.YESOD) {
                 YesodLand.lowland(this);
                 YesodSites.lows(this);
-                YesodSites.pits(this);
             }
             for (Island i : islands) land(i);
             for (Arc a : map.shards(slab, vx, vz, vx + 15, vz + 15, islands)) shard(a);
@@ -268,14 +287,15 @@ public final class AbyssGenerator extends ChunkGenerator {
             for (AbyssMap.Wood w : tree) end(w);
             if (slab == AbyssMap.BINAH || slab == AbyssMap.DAAT) AbyssSites.landing(this, map.trunk(slab, slab == AbyssMap.BINAH ? AbyssMap.SEA_Y : Daat.ROCK_Y, vx + 8, vz + 8, 80));
             if (slab == AbyssMap.DAAT) feet();
+            if (slab == AbyssMap.KETER) thornChest();
             if (slab == AbyssMap.TIFERET) for (Hearts.Heart h : map.hearts.touching(vx, vz, vx + 15, vz + 15)) CityBuilder.build(this, h);
             if (slab == AbyssMap.NETZACH) for (Hearts.Heart h : map.hearts.touching(vx, vz, vx + 15, vz + 15)) NetzachSites.root(this, h);
             // A great sword can lean out a long way over the edge.
             for (Island i : islands) if (near(i, i.kind() == Kind.BLADES || i.kind() == Kind.MOUNT ? 40 : 16)) AbyssSites.build(this, i);
             for (Island i : islands) if (near(i, 3)) growths(i);
             if (slab == AbyssMap.NETZACH) for (Island i : islands) if (near(i, 6)) curtains(i);
+            if (slab == AbyssMap.NETZACH) mats(islands);
             if (slab == AbyssMap.YESOD) for (Hearts.Heart h : map.hearts.touching(vx, vz, vx + 15, vz + 15)) YesodLand.trunk(this, h);
-            if (slab == AbyssMap.YESOD) KingdomLand.roots(this);
             for (Island i : islands) lookout(i);
             heights();
         }
@@ -531,6 +551,33 @@ public final class AbyssGenerator extends ChunkGenerator {
                     int end = by[1] - 4 - (int) (far * far * 80);
                     for (int y = by[0]; y > end && y > Slabs.landMinY(slab) - 60 && get(x, y, z).isAir(); y--) put(x, y, z, vine);
                 }
+        }
+
+        /** How many mats of vine there are on the way down through Netzach, and how thick they are: thick enough that nothing falls through one between two ticks. */
+        private static final int MATS = 6, MAT = 4;
+
+        /**
+         * Vine knitted from island to island, so that nobody dives through the whole floor. There are gaps in it, about one part in eight, and it
+         * can be cut. It stays clear of the ground over an island, so that everything built there still has its sky.
+         */
+        private void mats(List<Island> islands) {
+            BlockState mat = AbyssBlocks.VINE_MAT.get().defaultBlockState(), vine = AbyssBlocks.DEAD_VINE.get().defaultBlockState();
+            double apart = Slabs.floorDepth(slab) / (MATS + 1.0);
+            for (long x = vx; x < vx + 16; x++)
+                for (long z = vz; z < vz + 16; z++)
+                    for (int n = 1; n <= MATS; n++) {
+                        if (AbyssMap.noise(map.seed() + 700 + n, x / 34.0, z / 34.0) > 0.74) continue;
+                        int y = Slabs.LAND_MAX_Y - (int) (apart * n - 26 * AbyssMap.noise(map.seed() + 710 + n, x / 60.0, z / 60.0) - 5 * AbyssMap.noise(map.seed() + 720 + n, x / 11.0, z / 11.0));
+                        boolean over = false;
+                        for (Island i : islands) {
+                            if (Math.abs(i.y() - y) > 70 || AbyssMap.hypot(i.x() - x, i.z() - z) > i.r() * 1.3 + 3) continue;
+                            int[] c = AbyssMap.column(i, x + 0.5, z + 0.5);
+                            over |= c != null && y > c[1] - 2 && y < c[0] + 34;
+                        }
+                        if (over) continue;
+                        for (int k = 0; k < MAT; k++) if (get(x, y - k, z).isAir() || get(x, y - k, z).is(AbyssBlocks.DEAD_VINE.get())) put(x, y - k, z, mat);
+                        if (hash(x, y, z, 9) < 0.12) for (int k = MAT, end = MAT + 2 + (int) (hash(x, 1, z, 10) * 14); k < end && get(x, y - k, z).isAir(); k++) put(x, y - k, z, vine);
+                    }
         }
 
         /** Somebody who is always in the same place: the Queen of a bower, or the girl in the wheat. */
@@ -839,6 +886,16 @@ public final class AbyssGenerator extends ChunkGenerator {
 
         /** How far a tuft of leaves can reach past the end of its bough. */
         private static final int TUFT = 6;
+
+        /** Somebody climbed all the way up here and left what they had. */
+        private void thornChest() {
+            int[] c = map.thornChest(Math.floorDiv(vx, (long) AbyssMap.TREE_CELL), Math.floorDiv(vz, (long) AbyssMap.TREE_CELL));
+            if (c == null || !inside(c[0], c[2])) return;
+            int y = c[1] + 5;
+            // The head is ragged, so it goes on whatever is highest at the middle of it.
+            while (y > c[1] - 6 && get(c[0], y - 1, c[2]).isAir()) y--;
+            chest(c[0], y, c[2], Direction.from2DDataValue((int) (hash(c[0], 1, c[2], 40) * 4)), "keter_thorns");
+        }
 
         /** How a bough ends here: broken off, a point of light, an ember, or in leaf. */
         private void end(AbyssMap.Wood w) {

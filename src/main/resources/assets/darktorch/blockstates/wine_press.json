@@ -1,0 +1,25 @@
+{
+ "variants": {
+  "holds=0": {
+   "model": "darktorch:block/abyss/wine_press_0"
+  },
+  "holds=1": {
+   "model": "darktorch:block/abyss/wine_press_1"
+  },
+  "holds=2": {
+   "model": "darktorch:block/abyss/wine_press_2"
+  },
+  "holds=3": {
+   "model": "darktorch:block/abyss/wine_press_3"
+  },
+  "holds=4": {
+   "model": "darktorch:block/abyss/wine_press_4"
+  },
+  "holds=5": {
+   "model": "darktorch:block/abyss/wine_press_5"
+  },
+  "holds=6": {
+   "model": "darktorch:block/abyss/wine_press_6"
+  }
+ }
+}

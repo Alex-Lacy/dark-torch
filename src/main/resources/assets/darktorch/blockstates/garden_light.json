@@ -1,0 +1,11 @@
+{
+ "variants": {
+  "axis=z": {
+   "model": "darktorch:block/abyss/garden_light"
+  },
+  "axis=x": {
+   "model": "darktorch:block/abyss/garden_light",
+   "y": 90
+  }
+ }
+}
