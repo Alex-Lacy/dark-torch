@@ -908,9 +908,9 @@ public final class HornKeeperAnimations {
             turn(0.12F, 0F, 0F, 0F),
             turn(0.23F, 2F, 0F, 0F),
             turn(0.27F, 3F, 0F, 0F),
-            turn(0.31F, 0F, 0F, 0F),
-            turn(0.35F, -2F, 0F, 0F),
-            turn(0.9F, -2F, 0F, 0F)))
+            turn(0.31F, 14F, 0F, 0F),
+            turn(0.35F, 26F, 0F, 0F),
+            turn(0.9F, 26F, 0F, 0F)))
         .addAnimation("crown", new AnimationChannel(AnimationChannel.Targets.ROTATION,
             turn(0F, 0F, 0F, 0F),
             turn(0.12F, 0F, -14F, 0F),
