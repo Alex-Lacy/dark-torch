@@ -85,8 +85,8 @@ public final class AbyssMap {
      */
     public record Wheel(int slab, double x, double y, double z, Arc a, Arc b, double[] axle, long hash, boolean nest) {}
 
-    /** The share of wheels 60 or more across that are made nests. It is data, and may prove too rare. */
-    public static final double NEST_SHARE = 0.125;
+    /** The share of wheels 60 or more across that are made nests (about 1 in 4, after AL's findability rule of 25 December). It is data. */
+    public static final double NEST_SHARE = 0.25;
     /** How wide the fighting ring's band is on a nest. */
     public static final double NEST_BAND = 4;
 

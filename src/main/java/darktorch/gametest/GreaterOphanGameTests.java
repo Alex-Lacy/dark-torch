@@ -72,7 +72,7 @@ final class GreaterOphanGameTests {
 
     // ---- The place ----
 
-    /** About one wheel in eight of those 60 or more across is a nest; none smaller, none without a ring near flat, and its hub and eyes are where the spec puts them. */
+    /** About one wheel in four of those 60 or more across is a nest; none smaller, none without a ring near flat, and its hub and eyes are where the spec puts them. */
     static void chosen(GameTestHelper helper) {
         int big = 0, nests = 0;
         for (long i = 1; i <= 40000; i++) {
@@ -96,7 +96,7 @@ final class GreaterOphanGameTests {
             }
         }
         double share = nests / (double) big;
-        check(helper, share > 0.09 && share < 0.16, "about one in eight wheels 60 across should be a nest, was " + share);
+        check(helper, Math.abs(share - AbyssMap.NEST_SHARE) < 0.03, "about " + AbyssMap.NEST_SHARE + " of wheels 60 across should be nests, was " + share);
         helper.succeed();
     }
 
