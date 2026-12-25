@@ -76,6 +76,7 @@ final class RelicGameTests {
         add(event, env, "belt_of_truth_gear_never_breaks", RelicGameTests::beltOfTruth);
         add(event, env, "devourer_eats_a_relic_and_swallows", RelicGameTests::devourer);
         add(event, env, "grim_lies_on_your_things", RelicGameTests::grim);
+        add(event, env, "weather_eye_sees_where_it_lands", RelicGameTests::weatherEye);
         add(event, env, "alukah_forms_a_tool_for_a_heart", RelicGameTests::alukah);
         add(event, env, "winged_sandals_step_eight_times", RelicGameTests::sandals);
         add(event, env, "poisoner_turns_healing_to_harm", RelicGameTests::poisoner);
@@ -452,6 +453,17 @@ final class RelicGameTests {
         var e = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(on, new net.neoforged.neoforge.common.damagesource.DamageContainer(source, amount));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);
         return e.isCanceled() ? 0 : e.getAmount();
+    }
+
+    static void weatherEye(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        var a = new net.minecraft.world.entity.projectile.arrow.Arrow(level, p.getX() + 1.2, p.getY() + 1.2, p.getZ(), new ItemStack(net.minecraft.world.item.Items.ARROW), null);
+        a.setDeltaMovement(-0.6, 0, 0);
+        var m = darktorch.relic.WeatherEye.land(a, p);
+        check(helper, m != null && m.colour() == darktorch.relic.WeatherEye.RED, "an arrow coming at you is marked red: " + m);
+        a.setDeltaMovement(0.5, 0, 0);
+        m = darktorch.relic.WeatherEye.land(a, p);
+        check(helper, m != null && m.ground() && m.colour() == darktorch.relic.WeatherEye.WHITE, "one going elsewhere is marked where it strikes: " + m);
     }
 
     static void grim(GameTestHelper helper, ServerPlayer p) {
