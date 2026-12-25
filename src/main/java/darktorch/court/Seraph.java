@@ -33,6 +33,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import javax.annotation.Nullable;
 
 /**
  * The Seraph (gevurah-boss-seraph.md, draft 2): six burning wings, two over its face, two over its feet, two to fly.
@@ -40,6 +41,11 @@ import net.minecraft.world.phys.Vec3;
  * cleanses whoever it bursts on and lets them look at it a while; and, from half health, the face you must not look at.
  *
  * <p>PROVISIONAL numbers, for Balance: everything under Tuning. Hearts are hearts through full enchanted netherite.
+ *
+ * <p>Its routine (boss-behaviour-pass-2026-12-25.md, the Seraph). Attending, it circles high. You on open ground: the dive. You standing still or
+ * under cover: the coal, which arcs in. Two or more creatures within 6 of each other: it comes down and sets the coal among them, and that coal
+ * waits 4 s and bursts twice as wide. Shamed after a stun, it climbs to 16 to 18 blocks for 6 s and opens with a coal. Unveiled, it circles lower
+ * and tighter and drifts slowly toward where you look. A coal bursts on you and it holds still in the air for a second.
  */
 public class Seraph extends Monster {
     // ---- Tuning ----
@@ -47,11 +53,15 @@ public class Seraph extends Monster {
     static final float MOST_BLOW = 40, DIVE_HEARTS = 6, GAZE_HEARTS = 1;
     /** Ticks: the line to the dive; the sword's window before it arrives; stunned; the climb after; the coal's warning; unveiling. */
     public static final int DIVE_AT = 34, WINDOW = 8, STUN = 60, CLIMB_TICKS = 40, COAL_WARN = 20, UNVEIL = 30, BARE_GRACE = 20, LOOK = 10, BURNS = 80;
-    static final int DIVE_EVERY = 160, COAL_EVERY = 120;
+    static final int DIVE_EVERY = 160, COAL_EVERY = 120, SHAMED = 120, LAY_MOST = 50, STILL = 40, PAUSE = 20;
+    static final double SHAMED_LOW = 16, SHAMED_HIGH = 18, BARE_UP = 10, BARE_RING = 5, DRIFT = 0.1, CROWD = 6;
     /** Blocks a tick in the dive (25 a second), and how far each side of its point the line reaches. */
     static final double SPEED = 1.25, LINE_BACK = 14, LINE_ON = 14;
 
-    public static final int CIRCLE = 0, LINE = 1, DIVE = 2, STUNNED = 3, CLIMB = 4, COAL = 5, UNVEILING = 6, FOLDING = 7;
+    public static final int CIRCLE = 0, LINE = 1, DIVE = 2, STUNNED = 3, CLIMB = 4, COAL = 5, UNVEILING = 6, FOLDING = 7, LAYING = 9;
+
+    /** What it is about, as a player would name it. */
+    public enum Mood { ATTENDING, FALLEN, SHAMED, UNVEILED }
     /** For the client only: the dive once its flying wings have snapped wide. */
     public static final int SNAP = 8;
     /** Ticks it takes to fold up and go out when it dies. */
@@ -62,7 +72,7 @@ public class Seraph extends Monster {
     /** Its flying wings have snapped wide: it is 0.4 s from the nearest player on the line. */
     private static final EntityDataAccessor<Boolean> DATA_SNAP = SynchedEntityData.defineId(Seraph.class, EntityDataSerializers.BOOLEAN);
 
-    private int actionTicks, actionStart;
+    private int actionTicks, actionStart, lastAction;
     private long nextDive, nextCoal, bareFrom = Long.MAX_VALUE;
     private UUID target;
     private Vec3 from, to, burnFrom, burnTo;
@@ -72,6 +82,8 @@ public class Seraph extends Monster {
     private final Map<UUID, Integer> looked = new HashMap<>();
     private SeraphCoal coal;
     private boolean held;
+    private long shamedUntil = -1, pausedUntil = -1, stillSince = -1;
+    @Nullable private Vec3 stillAt, layAt;
     /** For the client: what it is seen doing, since when, and what it did before that and for how long. */
     private int move, moveStart, lastMove, lastMoveAge;
 
@@ -98,6 +110,17 @@ public class Seraph extends Monster {
     /** Its face wings are open. */
     public boolean bare() { return entityData.get(DATA_BARE); }
     public boolean snapped() { return entityData.get(DATA_SNAP); }
+
+    public Mood mood() {
+        if (action() == STUNNED) return Mood.FALLEN;
+        if (level() instanceof ServerLevel l && l.getGameTime() < shamedUntil) return Mood.SHAMED;
+        return bare() ? Mood.UNVEILED : Mood.ATTENDING;
+    }
+
+    /** A coal of its own has burst on someone: it holds still for a second. */
+    void coalBurst(long now) {
+        pausedUntil = now + PAUSE;
+    }
     public float actionAge(float partial) { return tickCount - actionStart + partial; }
 
     @Override
@@ -129,6 +152,7 @@ public class Seraph extends Monster {
     }
 
     private void act(int a) {
+        lastAction = action();
         entityData.set(DATA_ACTION, a);
         entityData.set(DATA_SNAP, false);
         actionTicks = 0;
@@ -169,6 +193,7 @@ public class Seraph extends Monster {
             case CLIMB -> climb(level, t, now);
             case COAL -> coal(level, t, now);
             case UNVEILING -> unveil(level, now);
+            case LAYING -> lay(level, now);
             default -> circle(level, t, now);
         }
         if (tickCount % 20 == 0) level.playSound(null, blockPosition(), SoundEvents.PHANTOM_FLAP, SoundSource.HOSTILE, 0.8f, 0.7f + getRandom().nextFloat() * 0.2f);
@@ -194,14 +219,72 @@ public class Seraph extends Monster {
             setDeltaMovement(getDeltaMovement().add(0, Math.sin(tickCount / 20.0) * 0.01, 0));
             return;
         }
+        if (now < pausedUntil) {
+            setDeltaMovement(Vec3.ZERO);
+            return;
+        }
+        if (stillAt == null || t.position().distanceToSqr(stillAt) > 0.25) {
+            stillAt = t.position();
+            stillSince = now;
+        }
         double angle = tickCount / 60.0 + getId();
-        double up = HEIGHT_LOW + (HEIGHT_HIGH - HEIGHT_LOW) * (0.5 + 0.5 * Math.sin(tickCount / 47.0));
-        Vec3 want = t.position().add(Math.cos(angle) * 8, up, Math.sin(angle) * 8);
-        steer(want, 0.5);
+        double wave = 0.5 + 0.5 * Math.sin(tickCount / 47.0);
+        boolean shamed = now < shamedUntil;
+        double up = shamed ? SHAMED_LOW + (SHAMED_HIGH - SHAMED_LOW) * wave : bare() ? BARE_UP : HEIGHT_LOW + (HEIGHT_HIGH - HEIGHT_LOW) * wave;
+        double ring = bare() ? BARE_RING : 8;
+        Vec3 want = t.position().add(Math.cos(angle) * ring, up, Math.sin(angle) * ring);
+        if (bare()) {
+            // Unveiled, it drifts toward where you look, slowly and at its own height: looking up costs more.
+            Vec3 look = t.getLookAngle().multiply(1, 0, 1);
+            if (look.lengthSqr() > 0.01) want = want.add(look.normalize().scale(6));
+            steer(want, DRIFT * 3);
+        } else steer(want, 0.5);
         look(t.position());
         if (actionTicks < 20) return;
-        if (now >= nextDive && coal == null) act(LINE);
-        else if (now >= nextCoal) act(COAL);
+        boolean still = now - stillSince >= STILL, covered = covered(level, t);
+        Vec3 crowd = coal == null ? crowd(level) : null;
+        if (crowd != null && now >= nextCoal) {
+            layAt = crowd;
+            act(LAYING);
+        } else if (now >= nextDive && coal == null && !still && !covered && !shamed) act(LINE);
+        else if (now >= nextCoal && (still || covered || shamed || now >= nextDive)) act(COAL);
+    }
+
+    /** Something solid over your head within 6 blocks. */
+    private static boolean covered(ServerLevel level, ServerPlayer t) {
+        BlockPos at = t.blockPosition().above(2);
+        for (int k = 0; k < 6; k++) if (!level.getBlockState(at.above(k)).isAir()) return true;
+        return false;
+    }
+
+    /** Where two or more creatures stand within 6 of each other on the ground: the middle of the first such pair it finds, or null. */
+    @Nullable
+    private Vec3 crowd(ServerLevel level) {
+        List<LivingEntity> near = level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(REACH), e -> e.isAlive() && !(e instanceof Seraph) && (e.onGround() || e instanceof Player)
+                && !(e instanceof Player p && (p.isCreative() || p.isSpectator())));
+        for (int i = 0; i < near.size(); i++)
+            for (int j = i + 1; j < near.size(); j++)
+                if (near.get(i).distanceTo(near.get(j)) <= CROWD && (near.get(i) instanceof Player || near.get(j) instanceof Player))
+                    return near.get(i).position().add(near.get(j).position()).scale(0.5);
+        return null;
+    }
+
+    /** It comes down to lay the coal among them: the tongs do not throw. Then it climbs away. */
+    private void lay(ServerLevel level, long now) {
+        if (layAt == null) {
+            act(CIRCLE);
+            return;
+        }
+        Vec3 over = layAt.add(0, 3, 0);
+        steer(over, 0.6);
+        look(layAt);
+        if (actionTicks == 1) level.playSound(null, blockPosition(), SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 1.5f, 1.0f);
+        if (position().distanceToSqr(over) > 2.25 && actionTicks < LAY_MOST) return;
+        coal = SeraphCoal.laid(level, this, layAt);
+        nextCoal = now + COAL_EVERY;
+        nextDive = Math.max(nextDive, now + 60);
+        layAt = null;
+        act(CLIMB);
     }
 
     private void steer(Vec3 want, double speed) {
@@ -378,10 +461,15 @@ public class Seraph extends Monster {
 
     /** A slow climb back to height over 2 seconds: a bowman's opening. */
     private void climb(ServerLevel level, ServerPlayer t, long now) {
-        Vec3 up = t != null ? new Vec3(getX(), t.getY() + HEIGHT_LOW, getZ()) : position().add(0, 0.2, 0);
+        // Up from a stun it is shamed: higher than usual for 6 s, and it opens with a coal, never a dive.
+        if (actionTicks == 1 && lastAction == STUNNED) {
+            shamedUntil = now + SHAMED;
+            nextCoal = now + CLIMB_TICKS;
+        }
+        Vec3 up = t != null ? new Vec3(getX(), t.getY() + (now < shamedUntil ? SHAMED_LOW : HEIGHT_LOW), getZ()) : position().add(0, 0.2, 0);
         steer(up, 0.25);
         if (actionTicks >= CLIMB_TICKS) {
-            nextDive = now + DIVE_EVERY;
+            nextDive = Math.max(now + DIVE_EVERY, shamedUntil);
             act(CIRCLE);
         }
     }
@@ -533,6 +621,8 @@ public class Seraph extends Monster {
     public void hold(boolean held) { this.held = held; }
     public void lineUp() { act(LINE); }
     public void throwCoal() { act(COAL); }
+    /** Struck out of the air, as if by a sword in time. */
+    public void stunNow() { if (level() instanceof ServerLevel level) stun(level); }
     public int ticksInAction() { return actionTicks; }
     public void target(Player p) { target = p.getUUID(); }
     /** Opens its face at once, past the first harmless second. */
