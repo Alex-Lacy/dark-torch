@@ -33,6 +33,12 @@ public final class FightMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<Smith>> SMITH = boss("smith", Smith::new, 2, 4.6f);
     public static final DeferredHolder<EntityType<?>, EntityType<WeepingMother>> WEEPING_MOTHER = boss("weeping_mother", WeepingMother::new, 1, 1);
     public static final DeferredHolder<EntityType<?>, EntityType<Keeper>> HORN_GATE = boss("horn_gate", Keeper::new, 2.4f, 4.4f);
+    public static final DeferredHolder<EntityType<?>, EntityType<AtBay>> UNICORN_AT_BAY = boss("unicorn_at_bay", AtBay::new, 1.3f, 1.9f);
+    public static final DeferredHolder<EntityType<?>, EntityType<Hinderer>> HINDERER = boss("hinderer", Hinderer::new, 1.8f, 3);
+    /** The yard, and the seven's one mind. */
+    public static final DeferredHolder<EntityType<?>, EntityType<LeanKine>> LEAN_KINE = boss("lean_kine", LeanKine::new, 0.5f, 0.5f);
+    public static final DeferredHolder<EntityType<?>, EntityType<Kine>> KINE = boss("kine", Kine::new, 2.4f, 4.4f);
+    public static final DeferredHolder<EntityType<?>, EntityType<Hermit>> GREAT_HERMIT = boss("great_hermit", Hermit::new, 3.6f, 3);
     /** This is only its hinge. */
     public static final DeferredHolder<EntityType<?>, EntityType<Obelus>> OBELUS = boss("obelus", Obelus::new, 1.4f, 1.4f);
     public static final DeferredHolder<EntityType<?>, EntityType<Prop>> PROP = thing("fight_prop", Prop::new, 1, 1);
@@ -43,6 +49,10 @@ public final class FightMobs {
     static {
         AbyssBlocks.addToTab(AbyssBlocks.ITEMS.registerItem("boar_spawn_egg", SpawnEggItem::new, p -> p.spawnEgg(BOAR.get())));
     }
+
+    /** What stands in the field round Pharaoh's granary. It takes a moment to reap. */
+    public static final net.neoforged.neoforge.registries.DeferredBlock<darktorch.abyss.AbyssPlantBlock> STANDING_WHEAT = AbyssBlocks.block("standing_wheat", darktorch.abyss.AbyssPlantBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.SNOW).strength(0.9f).noCollision().noOcclusion().noLootTable().sound(net.minecraft.world.level.block.SoundType.CROP).pushReaction(net.minecraft.world.level.material.PushReaction.POPPED));
+    public static final net.neoforged.neoforge.registries.DeferredItem<net.minecraft.world.item.Item> SHEAF = AbyssBlocks.ITEMS.registerItem("moon_sheaf", net.minecraft.world.item.Item::new);
 
     /** The youngest of the Weeping Mother's children, found a long way from her. */
     public static final net.neoforged.neoforge.registries.DeferredBlock<net.minecraft.world.level.block.Block> STONE_CHILD = AbyssBlocks.block("stone_child", p -> new net.minecraft.world.level.block.Block(p) {

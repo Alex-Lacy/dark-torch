@@ -8,7 +8,6 @@ final class Bowl {
 
     static void prop(Rig r, FightRenderers.PropState s) {
         switch (s.kind) {
-            case "child" -> child(r, s.state & 15, (s.state & 16) != 0, (s.state & 64) != 0);
             case "thread" -> {
                 int bow = s.state & 15, lands = Math.max(1, s.state >> 4);
                 float t = Math.min(1, s.since / lands), glows = 0.55f + 0.45f * t;
@@ -29,21 +28,9 @@ final class Bowl {
         }
     }
 
-    /** Caught running, or crouched, or looking up. Sons are bare-headed and the daughters are veiled. */
-    private static void child(Rig r, int k, boolean cracked, boolean mended) {
-        boolean son = k < 7, least = k == 13;
-        String of = "calcite";
-        float size = least ? 0.65f : 0.95f, runs = k % 3 == 0 ? 28 : k % 3 == 1 ? 8 : -6;
-        r.push().size(size, size, size).turn(k * 40).tint(mended ? 0xFFD8D0C4 : 0xFFFFFFFF);
-        for (int side = -1; side <= 1; side += 2) r.push().move(side * 0.13, 0.62, 0).nod(side * runs).hang(of, 0.2, 0.62, 0.22).pop();
-        r.push().move(0, 0.58, 0).nod(runs * 0.4f).stand(of, 0.5, 0.62, 0.3);
-        // A tunic on one, and a long dress on the other.
-        r.push().move(0, 0.16, 0).hang(of, 0.56, son || least ? 0.32 : 0.62, 0.38).pop();
-        for (int side = -1; side <= 1; side += 2) r.push().move(side * 0.3, 0.58, 0).nod(k % 2 == 0 ? -120 + side * 20 : -60 * side - 30).lean(side * -8).hang(of, 0.14, 0.52, 0.16).pop();
-        r.move(0, 0.62, 0).nod(k % 2 == 0 ? -24 : 14).stand(of, 0.38, 0.4, 0.38);
-        if (!son) r.box(of, -0.23, -0.35, -0.26, 0.23, 0.44, -0.14).box(of, -0.23, 0.36, -0.2, 0.23, 0.46, 0.14);
-        else r.box(of, -0.21, 0.3, -0.21, 0.21, 0.44, 0.12);
-        r.pop();
+    /** Gold in what was broken and has been mended, and an arrow in what's cracked. */
+    static void marks(Rig r, boolean cracked, boolean mended) {
+        r.push().size(0.95f, 0.95f, 0.95f);
         if (mended) for (int j = 0; j < 3; j++) r.push().move(0, 0.5 + j * 0.3, 0).lean(20 - j * 25).tint(0xFFB89860).round("gold_block", 0.56, 0.03, 0.4).pop();
         if (cracked) {
             for (int j = 0; j < 3; j++) r.push().move(0, 0.55 + j * 0.28, 0).lean(35 - j * 40).tint(0xFF202026).round("blackstone", 0.54, 0.035, 0.4).pop();

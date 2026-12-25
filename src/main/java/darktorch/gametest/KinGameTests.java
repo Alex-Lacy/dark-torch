@@ -560,17 +560,18 @@ final class KinGameTests {
         });
     }
 
+    /** By anything that isn't a player: for what it does about those, see the fight tests. */
     private static void gored(GameTestHelper helper) {
         floor(helper, 7);
         Unicorn u = helper.spawn(ChesedBeasts.UNICORN.get(), new BlockPos(-5, 1, 0));
-        ServerPlayer p = player(helper, 5.5, 0.5);
-        p.addEffect(new MobEffectInstance(MobEffects.SPEED, 2000));
-        helper.runAfterDelay(5, () -> u.hurtServer(helper.getLevel(), helper.getLevel().damageSources().playerAttack(p), 2));
+        var by = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.HUSK, new BlockPos(5, 1, 0));
+        by.addEffect(new MobEffectInstance(MobEffects.SPEED, 2000));
+        helper.runAfterDelay(5, () -> u.hurtServer(helper.getLevel(), helper.getLevel().damageSources().mobAttack(by), 2));
         helper.succeedWhen(() -> {
-            check(helper, p.getHealth() < 14, "it hasn't gored them; " + u.does() + " at " + u.distanceTo(p));
-            check(helper, !p.hasEffect(MobEffects.SPEED), "the horn should have taken the speed");
+            check(helper, by.getHealth() < 14, "it hasn't gored them; " + u.does() + " at " + u.distanceTo(by));
+            check(helper, !by.hasEffect(MobEffects.SPEED), "the horn should have taken the speed");
             u.discard();
-            p.discard();
+            by.discard();
         });
     }
 

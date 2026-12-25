@@ -1,0 +1,223 @@
+package darktorch.client.fight;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import darktorch.DarkTorchMod;
+import darktorch.client.abyss.NetzachRenderers;
+import darktorch.fight.Fight;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
+import java.util.function.Supplier;
+import net.minecraft.client.animation.AnimationDefinition;
+import net.minecraft.client.animation.KeyframeAnimation;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Draws a boss that has a body and movements of its own. A movement was drawn at its own pace, so each act says which moment of its movement
+ * comes at which of its ticks, and it's stretched to fit in between: the blow in the picture lands with the blow.
+ */
+final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played.Body> {
+    /** {@code marks}: tick, second, tick, second, and so on. Without any it goes at its own pace. */
+    private record Move(AnimationDefinition what, double[] marks) {}
+
+    interface Shape {
+        /** What else its parts do, after its movement: by name. */
+        void of(Function<String, ModelPart> parts, FightState s);
+    }
+
+    /** One body, and what it does in each act. */
+    static final class Look<T extends Fight<?>> {
+        final String skin;
+        final Supplier<LayerDefinition> made;
+        final ModelLayerLocation layer;
+        private final Map<Enum<?>, Move> acts = new HashMap<>();
+        private @Nullable AnimationDefinition idle, walk, death;
+        private float size = 1, shadow = 1, pace = 1;
+        private int dies = 40;
+        private @Nullable BiConsumer<T, FightState> reads;
+        private @Nullable Shape shape;
+        private @Nullable BiConsumer<Rig, FightState> held;
+        private String[] hand = {};
+        private boolean glows = true;
+
+        Look(String skin, Supplier<LayerDefinition> made) {
+            this.skin = skin;
+            this.made = made;
+            layer = new ModelLayerLocation(DarkTorchMod.id("fight/" + skin), "main");
+            LOOKS.add(this);
+        }
+
+        Look<T> sized(double size, double shadow) {
+            this.size = (float) size;
+            this.shadow = (float) shadow;
+            return this;
+        }
+
+        /** Standing, and going along; {@code pace} is how fast the second goes by for each block it walks. */
+        Look<T> stands(AnimationDefinition idle, AnimationDefinition walk, double pace) {
+            this.idle = idle;
+            this.walk = walk;
+            this.pace = (float) pace;
+            return this;
+        }
+
+        Look<T> dies(AnimationDefinition death, int ticks) {
+            this.death = death;
+            dies = ticks;
+            return this;
+        }
+
+        Look<T> on(Enum<?> act, AnimationDefinition what, double... marks) {
+            acts.put(act, new Move(what, marks));
+            return this;
+        }
+
+        Look<T> reads(BiConsumer<T, FightState> reads) {
+            this.reads = reads;
+            return this;
+        }
+
+        Look<T> shape(Shape shape) {
+            this.shape = shape;
+            return this;
+        }
+
+        /** Something made of blocks in its hand. {@code hand} is the way there from the body: each part in turn. */
+        Look<T> held(BiConsumer<Rig, FightState> held, String... hand) {
+            this.held = held;
+            this.hand = hand;
+            return this;
+        }
+
+        Look<T> dull() {
+            glows = false;
+            return this;
+        }
+    }
+
+    private static final List<Look<?>> LOOKS = new ArrayList<>();
+
+    static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        for (Look<?> l : LOOKS) event.registerLayerDefinition(l.layer, l.made);
+    }
+
+    static final class Body extends EntityModel<FightState> {
+        private final Look<?> look;
+        private final Map<AnimationDefinition, KeyframeAnimation> baked = new HashMap<>();
+        private final Function<String, ModelPart> parts;
+
+        Body(ModelPart root, Look<?> look) {
+            super(root);
+            this.look = look;
+            parts = root.createPartLookup();
+        }
+
+        private void play(AnimationDefinition what, double seconds, float much) {
+            double length = what.lengthInSeconds();
+            if (what.looping()) seconds %= length;
+            baked.computeIfAbsent(what, w -> w.bake(root())).apply((long) (Math.clamp(seconds, 0, length) * 1000), much);
+        }
+
+        private static double at(double[] marks, float age) {
+            if (marks.length == 0) return age / 20;
+            double t0 = 0, s0 = 0;
+            for (int k = 0; k < marks.length; k += 2) {
+                if (age < marks[k]) return s0 + (marks[k + 1] - s0) * (age - t0) / Math.max(0.01, marks[k] - t0);
+                t0 = marks[k];
+                s0 = marks[k + 1];
+            }
+            // Past the last of them it goes on at its own pace.
+            return s0 + (age - t0) / 20;
+        }
+
+        @Override
+        public void setupAnim(FightState s) {
+            super.setupAnim(s);
+            if (s.dying >= 0 && look.death != null) play(look.death, s.dying * look.death.lengthInSeconds(), 1);
+            else {
+                Move m = look.acts.get(s.act);
+                float in = m == null ? 0 : Math.min(1, s.age / 3);
+                if (in < 1 && look.idle != null) {
+                    float going = look.walk == null ? 0 : Mth.clamp(s.walkAnimationSpeed * 2.5f, 0, 1);
+                    play(look.idle, s.ageInTicks / 20, (1 - going) * (1 - in));
+                    if (going > 0) play(look.walk, s.walkAnimationPos * 0.1 * look.pace, going * (1 - in));
+                }
+                if (m != null) play(m.what, at(m.marks, s.age), in);
+            }
+            if (look.shape != null) look.shape.of(parts, s);
+        }
+    }
+
+    private final Look<T> look;
+    private final Identifier skin;
+
+    Played(EntityRendererProvider.Context context, Look<T> look) {
+        super(context, new Body(context.bakeLayer(look.layer), look), look.shadow);
+        this.look = look;
+        skin = DarkTorchMod.id("textures/entity/" + look.skin + ".png");
+        Identifier glow = DarkTorchMod.id("textures/entity/" + look.skin + "_glow.png");
+        if (look.glows) addLayer(NetzachRenderers.glow(this, s -> s.dying >= 0 ? null : glow));
+    }
+
+    @Override
+    public FightState createRenderState() {
+        return new FightState();
+    }
+
+    @Override
+    protected AABB getBoundingBoxForCulling(T e, float partial) {
+        return e.getBoundingBox().inflate(16);
+    }
+
+    @Override
+    public void extractRenderState(T e, FightState s, float partial) {
+        super.extractRenderState(e, s, partial);
+        s.read(e, partial, look.dies);
+        s.hasRedOverlay = e.hurtTime > 0;
+        if (look.reads != null) look.reads.accept(e, s);
+    }
+
+    @Override
+    protected void scale(FightState s, PoseStack pose) {
+        pose.scale(look.size, look.size, look.size);
+    }
+
+    @Override
+    public void submit(FightState s, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        super.submit(s, pose, collector, camera);
+        if (look.held == null || s.isInvisible) return;
+        Rig r = new Rig();
+        look.held.accept(r, s);
+        pose.pushPose();
+        pose.scale(s.scale, s.scale, s.scale);
+        setupRotations(s, pose, s.bodyRot, s.scale);
+        pose.scale(-1, -1, 1);
+        scale(s, pose);
+        pose.translate(0, -1.501f, 0);
+        model.setupAnim(s);
+        for (String part : look.hand) model.parts.apply(part).translateAndRotate(pose);
+        pose.scale(-1, -1, 1);
+        r.submit(pose, collector, s.lightCoords, s.hasRedOverlay);
+        pose.popPose();
+    }
+
+    @Override
+    public Identifier getTextureLocation(FightState s) {
+        return skin;
+    }
+}
