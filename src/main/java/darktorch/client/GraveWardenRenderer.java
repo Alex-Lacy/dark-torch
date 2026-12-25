@@ -112,8 +112,8 @@ final class GraveWardenRenderer extends MobRenderer<GraveWarden, LivingEntityRen
         /** Every movement is a set of offsets from the same pose, so two at part strength make a blend. */
         private void play(State s, int action, float age, float weight, boolean mounted) {
             switch (action) {
-                case GraveWarden.RIDE_IN, GraveWarden.CHARGE -> at(ride, age, weight);
-                case GraveWarden.CHARGE_REAP -> {
+                case GraveWarden.RIDE_IN, GraveWarden.CHARGE, GraveWarden.WHEEL -> at(ride, age, weight);
+                case GraveWarden.CHARGE_REAP, GraveWarden.PASS -> {
                     at(ride, age, weight);
                     at(reapRide, age, weight);
                 }

@@ -56,6 +56,7 @@ public final class GraveWardens {
         modBus.addListener(GraveWardens::attributes);
         modBus.addListener(GraveWardens::vanillaTabs);
         Grounding.register(NeoForge.EVENT_BUS);
+        darktorch.boss.Routines.register();
         NeoForge.EVENT_BUS.addListener(GraveSkeleton::landed);
     }
 

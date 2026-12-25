@@ -70,6 +70,11 @@ final class GraveWardenGameTests {
         add(event, env, "gathers_from_behind", 1200, GraveWardenGameTests::gathers);
         add(event, env, "fence_has_a_ceiling", 1200, GraveWardenGameTests::ceiling);
         add(event, env, "paces_the_fence", 1200, GraveWardenGameTests::paces);
+        add(event, env, "routine_waits_for_the_plain_form", 200, GraveWardenGameTests::routine);
+        add(event, env, "wheels_at_the_fence", 400, GraveWardenGameTests::wheels);
+        add(event, env, "reap_returns", 400, GraveWardenGameTests::returns);
+        add(event, env, "scythe_flies_wide", 400, GraveWardenGameTests::wide);
+        add(event, env, "reaps_in_passing", 400, GraveWardenGameTests::passes);
     }
 
     /** Bones, 4 to 8 obols and a saddle, and sometimes Saturn's Hourglass (or a Star Chart, if someone has it). */
@@ -627,5 +632,149 @@ final class GraveWardenGameTests {
             p.setPos(y.spot(HALF + 3, 0, 8));
         });
         y.after(200, true, () -> check(helper, Math.abs(w.getZ() - p.getZ()) < 3 && w.getX() > y.spot(HALF - 5, 0, 0).x, "it should follow along the fence: " + w.position().subtract(p.position())));
+    }
+
+    // ---- The routine and its variants ----
+
+    /** Its routine always has two choices, never shows a variant before its plain form, and a switch in its file turns one off. */
+    static void routine(GameTestHelper helper) {
+        Yard.at(helper, -6, GraveWardenGameTests::routine);
+    }
+
+    private static void routine(Yard y) {
+        GameTestHelper helper = y.helper;
+        GraveWarden w = y.warden();
+        ServerPlayer one = y.player(0, 0, 6.5);
+        y.after(3, true, () -> {
+            w.pause(0);
+            java.util.Map<Integer, Integer> seen = new java.util.HashMap<>();
+            for (int i = 0; i < 400; i++) seen.merge(w.testPick(one), 1, Integer::sum);
+            check(helper, seen.size() >= 2, "it should always have a choice, had only " + seen);
+            check(helper, !seen.containsKey(GraveWarden.PASS), "no reap in passing before a plain Reap: " + seen);
+            w.testMet(GraveWarden.REAP);
+            seen.clear();
+            for (int i = 0; i < 400; i++) seen.merge(w.testPick(one), 1, Integer::sum);
+            check(helper, seen.containsKey(GraveWarden.PASS), "after a Reap it may reap in passing: " + seen);
+            darktorch.boss.Routines.override(GraveWarden.ROUTINE_ID, java.util.Map.of("variant.in_passing", 0.0));
+            try {
+                seen.clear();
+                for (int i = 0; i < 400; i++) seen.merge(w.testPick(one), 1, Integer::sum);
+                check(helper, !seen.containsKey(GraveWarden.PASS), "switched off, there is no reap in passing: " + seen);
+            } finally {
+                darktorch.boss.Routines.override(GraveWarden.ROUTINE_ID, null);
+            }
+        });
+    }
+
+    /** Brought up at the fence, the wheel turns and runs back along a new line, shown first. */
+    static void wheels(GameTestHelper helper) {
+        Yard.at(helper, -7, GraveWardenGameTests::wheels);
+    }
+
+    private static void wheels(Yard y) {
+        GameTestHelper helper = y.helper;
+        GraveWarden w = y.warden();
+        w.setPos(y.spot(0, 0, -10));
+        ServerPlayer one = y.player(6, 0, 2);
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        // How far from the robber it was as the wheel began, and the nearest it came along the wheel.
+        double[] begun = {-1}, least = {Double.MAX_VALUE};
+        helper.onEachTick(() -> {
+            seen.add(w.action());
+            if (w.action() == GraveWarden.WHEEL) {
+                double d = w.position().distanceTo(one.position());
+                if (begun[0] < 0) begun[0] = d;
+                least[0] = Math.min(least[0], d);
+            }
+            if (w.action() == GraveWarden.IDLE && seen.contains(GraveWarden.WHEEL)) w.pause(100000);
+            one.setHealth(500);
+        });
+        w.forceVariant(GraveWarden.REAR);
+        y.after(GraveWarden.REAR_TICKS + 60 + GraveWarden.WHEEL_WARN + 50, true, () -> {
+            check(helper, seen.contains(GraveWarden.CHARGE) || seen.contains(GraveWarden.CHARGE_REAP), "it should charge first: " + seen);
+            check(helper, seen.contains(GraveWarden.WHEEL), "at the fence it should wheel: " + seen);
+            check(helper, least[0] < begun[0] - 3, "the wheel should run back toward the robber: " + begun[0] + " away as it began, nearest " + least[0]);
+            check(helper, AABB.of(y.box()).contains(w.position()), "it stays inside");
+        });
+    }
+
+    /** On foot, the return brings the blade back along the same arc: two cuts, the second lighter, 0.65 s apart. */
+    static void returns(GameTestHelper helper) {
+        Yard.at(helper, -8, GraveWardenGameTests::returns);
+    }
+
+    private static void returns(Yard y) {
+        GameTestHelper helper = y.helper;
+        GraveWarden w = y.warden();
+        w.setHealth(w.getMaxHealth() * 0.3f);
+        Mob front = y.pig(0, 2.5);
+        float[] first = {0};
+        y.after(GraveWarden.COLLAPSE_TICKS + 10, false, () -> {
+            check(helper, !w.mounted(), "it should be on foot");
+            w.forceVariant(GraveWarden.REAP);
+        });
+        int at = GraveWarden.COLLAPSE_TICKS + 10;
+        y.after(at + GraveWarden.REAP_FOOT_CUT + 3, false, () -> {
+            first[0] = 100 - front.getHealth();
+            check(helper, first[0] > 0, "the first cut should land");
+        });
+        y.after(at + GraveWarden.REAP_FOOT_CUT + GraveWarden.RETURN_GAP + 3, true, () -> {
+            float second = 100 - front.getHealth() - first[0];
+            check(helper, second > 0 && second < first[0], "the return should land, lighter: first " + first[0] + ", second " + second);
+        });
+    }
+
+    /** The wide arc swings out to one side of the straight line, and still comes back to its hand. */
+    static void wide(GameTestHelper helper) {
+        Yard.at(helper, -9, GraveWardenGameTests::wide);
+    }
+
+    private static void wide(Yard y) {
+        GameTestHelper helper = y.helper;
+        GraveWarden w = y.warden();
+        w.setHealth(w.getMaxHealth() * 0.3f);
+        ServerPlayer one = y.player(0, 0, 9);
+        double[] most = {0};
+        helper.onEachTick(() -> {
+            one.setHealth(500);
+            for (WardenScythe s : y.level.getEntitiesOfClass(WardenScythe.class, AABB.of(y.box()).inflate(4)))
+                most[0] = Math.max(most[0], Math.abs(s.getX() - y.spot(0, 0, 0).x));
+        });
+        y.after(GraveWarden.COLLAPSE_TICKS + 10, false, () -> w.forceVariant(GraveWarden.THROW));
+        y.after(GraveWarden.COLLAPSE_TICKS + 10 + GraveWarden.THROW_RELEASE + 70, true, () -> {
+            check(helper, most[0] > 2.5, "it should swing wide of the straight line, went " + most[0] + " to the side");
+            check(helper, w.armed(), "it should be back in its hand");
+        });
+    }
+
+    /** The reap in passing: a canter past with the scythe out to one side, one cut on that side only. */
+    static void passes(GameTestHelper helper) {
+        Yard.at(helper, -10, GraveWardenGameTests::passes);
+    }
+
+    private static void passes(Yard y) {
+        GameTestHelper helper = y.helper;
+        GraveWarden w = y.warden();
+        w.setPos(y.spot(0, 0, -8));
+        ServerPlayer one = y.player(0, 0, 0);
+        float[] lost = {0};
+        double[] furthest = {-99};
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        helper.onEachTick(() -> {
+            seen.add(w.action());
+            if (w.action() == GraveWarden.PASS) furthest[0] = Math.max(furthest[0], w.getZ() - y.spot(0, 0, 0).z);
+            if (w.action() == GraveWarden.IDLE && seen.contains(GraveWarden.PASS)) w.pause(100000);
+            if (one.getHealth() < 500) lost[0] += 500 - one.getHealth();
+            one.setHealth(500);
+        });
+        y.after(2, false, () -> {
+            w.testMet(GraveWarden.REAP);
+            w.forcePass(one);
+        });
+        y.after(120, true, () -> {
+            check(helper, seen.contains(GraveWarden.PASS), "it should ride by: " + seen);
+            check(helper, lost[0] > 0 && lost[0] <= GraveWarden.PASS_DAMAGE, "one cut as it passes, lost " + lost[0]);
+            check(helper, furthest[0] > 1, "it should ride on past, got to " + furthest[0]);
+        });
     }
 }

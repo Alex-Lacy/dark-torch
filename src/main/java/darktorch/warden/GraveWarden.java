@@ -110,7 +110,28 @@ public class GraveWarden extends Monster {
 
     // ---- Actions (synced, so the renderer can play each movement) ----
     public static final int IDLE = 0, TOLL = 1, RIDE_IN = 2, REAR = 3, CHARGE = 4, CHARGE_REAP = 5, REAP = 6, SUMMON = 7, COLLAPSE = 8, THROW = 9, FADE = 10,
-            GATHER = 11, STUMBLE = 12;
+            GATHER = 11, STUMBLE = 12, WHEEL = 13, PASS = 14;
+
+    // ---- The routine (boss_routines/grave_warden.json can change every weight and switch) ----
+    static final String ROUTINE = "grave_warden";
+    public static final String ROUTINE_ID = ROUTINE;
+    /** The wheel: at the fence the Charge turns and runs back along a new line, shown for this long first. */
+    public static final int WHEEL_WARN = 16;
+    public static final float WHEEL_DAMAGE = 10f;
+    /** The reap in passing: a canter past you, the scythe out level to one side. */
+    public static final int PASS_WARN = 12, PASS_LENGTH = 16;
+    public static final double PASS_SPEED = 0.35, PASS_SIDE = 2.2, PASS_REACH = 9;
+    public static final float PASS_DAMAGE = 12f;
+    /** The return: on foot, the blade comes back along the same arc this long after the first cut. */
+    public static final int RETURN_GAP = 13;
+    public static final float RETURN_DAMAGE = 10f;
+    /** It summons as its health falls past each of these, while fewer than two of its skeletons stand. */
+    public static final float[] SUMMON_AT = {0.8f, 0.6f, 0.45f};
+    public static final int SUMMON_GAP = 200;
+    /** Blocking this long makes the gathering likelier. */
+    public static final int BLOCK_TICKS = 40;
+    /** The memory key of the Reap on foot, which is learnt apart from the Reap from the saddle. */
+    private static final int REAP_FOOT = 100;
     /** On foot, the gathering: the blade reaches out past you and is drawn back, so it comes from behind. */
     public static final int GATHER_TICKS = 34, GATHER_WARN = 20, GATHER_COOLDOWN = 100;
     public static final double GATHER_INNER = 2, GATHER_REACH = 6.5, GATHER_SPREAD = Math.toRadians(35), GATHER_DRAG = 0.75;
@@ -128,6 +149,8 @@ public class GraveWarden extends Monster {
     private static final EntityDataAccessor<Float> DATA_GROUND = SynchedEntityData.defineId(GraveWarden.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> DATA_MOUNTED = SynchedEntityData.defineId(GraveWarden.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_ARMED = SynchedEntityData.defineId(GraveWarden.class, EntityDataSerializers.BOOLEAN);
+    /** Whether the move under way is its variant: the return, the wide arc, a wheel to come, or (for PASS) always. */
+    private static final EntityDataAccessor<Boolean> DATA_VARIANT = SynchedEntityData.defineId(GraveWarden.class, EntityDataSerializers.BOOLEAN);
 
     private static final EntityDimensions MOUNTED_SIZE = EntityDimensions.scalable(1.6f, 3.8f).withEyeHeight(3.3f);
     private static final EntityDimensions FOOT_SIZE = EntityDimensions.scalable(1.0f, 3.1f).withEyeHeight(2.6f);
@@ -155,6 +178,9 @@ public class GraveWarden extends Monster {
     private @Nullable List<Vec3> rail;
     private double railed;
     private final Set<UUID> struck = new HashSet<>();
+    private final darktorch.boss.Routines.Memory<Integer> memory = new darktorch.boss.Routines.Memory<>();
+    private boolean hitThisMove;
+    private int blockTicks, fenceDir = 1;
     private final Set<UUID> skeletons = new HashSet<>();
     private final List<Hoofprint> prints = new ArrayList<>();
     private final ServerBossEvent bar = new ServerBossEvent(UUID.randomUUID(), Component.translatable("entity.darktorch.grave_warden"),
@@ -251,6 +277,7 @@ public class GraveWarden extends Monster {
         builder.define(DATA_ACTION, IDLE);
         builder.define(DATA_MOUNTED, true);
         builder.define(DATA_ARMED, true);
+        builder.define(DATA_VARIANT, false);
         builder.define(DATA_LEAST, 0L);
         builder.define(DATA_MOST, 0L);
         builder.define(DATA_GROUND, Float.NaN);
@@ -268,6 +295,8 @@ public class GraveWarden extends Monster {
     public boolean mounted() { return entityData.get(DATA_MOUNTED); }
     /** False while its scythe is in the air. */
     public boolean armed() { return entityData.get(DATA_ARMED); }
+    /** Whether the move under way is its variant (the return, the wide arc, a Charge that will wheel at the fence). */
+    public boolean variant() { return entityData.get(DATA_VARIANT); }
     public int robberCount() { return robbers; }
     public int summonsUsed() { return summons; }
     public @Nullable BoundingBox yard() { return yard; }
@@ -291,6 +320,10 @@ public class GraveWarden extends Monster {
     }
 
     private void setAction(int action) {
+        if (action == IDLE && action() != IDLE) {
+            memory.landed(hitThisMove);
+            entityData.set(DATA_VARIANT, false);
+        }
         entityData.set(DATA_ACTION, action);
         actionTicks = 0;
     }
@@ -458,6 +491,8 @@ public class GraveWarden extends Monster {
         summonCd--;
         throwCd--;
         gatherCd--;
+        ServerPlayer nearest = nearestOf(this, here);
+        blockTicks = nearest != null && nearest.isBlocking() ? blockTicks + 1 : 0;
         if (here.isEmpty()) leftTicks++;
         else {
             leftTicks = 0;
@@ -469,6 +504,8 @@ public class GraveWarden extends Monster {
         switch (action()) {
             case REAR -> rear(level);
             case CHARGE, CHARGE_REAP -> charge(level);
+            case WHEEL -> { if (actionTicks < WHEEL_WARN) showLine(level); else charge(level); }
+            case PASS -> pass(level);
             case REAP -> reap(level, here);
             case SUMMON -> summon(level);
             case COLLAPSE -> collapse(level);
@@ -496,11 +533,89 @@ public class GraveWarden extends Monster {
         ServerPlayer near = here.stream().min(Comparator.comparingDouble(this::distanceToSqr)).orElseThrow();
         double far = flat(near.position().subtract(position())).length() - near.getBbWidth() / 2;
         if (actionTicks >= (mounted() ? MOUNTED_GAP : FOOT_GAP)) {
-            if (summons < MAX_SUMMONS && summonCd <= 0) { begin(SUMMON); return; }
-            if (!mounted() && throwCd <= 0) { begin(THROW); return; }
-            if (!mounted() && gatherCd <= 0 && far > 3 && far <= GATHER_REACH - 0.5 && Math.abs(near.getY() - getY()) < 3) { begin(GATHER); return; }
-            if (reapCd <= 0 && far <= REAP_REACH - 0.5 && Math.abs(near.getY() - getY()) < 3) { begin(REAP); return; }
-            if (mounted() && chargeCd <= 0 && far >= CHARGE_MIN) { begin(REAR); return; }
+            int move = pick(level, here, near, far);
+            if (move != IDLE) {
+                start(level, move == REAP_FOOT ? REAP : move, near);
+                return;
+            }
+            // It holds a moment, and thinks again.
+            actionTicks = (mounted() ? MOUNTED_GAP : FOOT_GAP) - 8;
+        }
+        between(near, far);
+    }
+
+    private static double w(String key, double fallback) {
+        return darktorch.boss.Routines.get(ROUTINE, key, fallback);
+    }
+
+    /**
+     * Its routine: every move it could make now, weighted by where you are and what you are doing, and one picked at
+     * random by weight. Holding back is always among them, so nothing is certain.
+     */
+    int pick(ServerLevel level, List<ServerPlayer> here, ServerPlayer near, double far) {
+        var c = new darktorch.boss.Routines.Choice<Integer>();
+        boolean even = Math.abs(near.getY() - getY()) < 3;
+        c.add(IDLE, w("hold", 0.6));
+        if (summonDue(level)) c.add(SUMMON, w("summon", 6));
+        if (mounted()) {
+            if (chargeCd <= 0 && far >= CHARGE_MIN) c.add(REAR, far >= 8 ? w("charge", 3) : w("charge_mid", 1));
+            if (reapCd <= 0 && far <= REAP_REACH - 0.5 && even) c.add(REAP, w("reap", 3));
+            if (darktorch.boss.Routines.on(ROUTINE, "in_passing") && memory.met(REAP) && reapCd <= 0 && far > REAP_REACH - 0.5 && far <= PASS_REACH && even)
+                c.add(PASS, w("in_passing", 1.5));
+        } else {
+            if (throwCd <= 0) c.add(THROW, here.stream().anyMatch(this::airborne) ? w("throw_airborne", 4) : far > 6 ? w("throw", 2) : w("throw_close", 0.5));
+            if (gatherCd <= 0 && far > 3 && far <= GATHER_REACH - 0.5 && even)
+                c.add(GATHER, w("gather", 2) * (blockTicks >= BLOCK_TICKS ? w("gather_blocking", 3) : 1));
+            if (reapCd <= 0 && far <= REAP_REACH - 0.5 && even) c.add(REAP_FOOT, w("reap", 3));
+        }
+        // Never the same move three times running, and one that just missed is less likely; but the Charge is the
+        // fight's opening, so missing never makes it rarer.
+        memory.weigh(c, ROUTINE, REAR);
+        return c.pick(getRandom(), IDLE);
+    }
+
+    /** A Summons is due when its health has fallen past the next mark and fewer than two of its skeletons stand. */
+    private boolean summonDue(ServerLevel level) {
+        if (summons >= MAX_SUMMONS || summonCd > 0) return false;
+        if (getHealth() / getMaxHealth() > SUMMON_AT[Math.min(summons, SUMMON_AT.length - 1)]) return false;
+        int standing = 0;
+        for (UUID id : skeletons) if (level.getEntity(id) instanceof GraveSkeleton k && k.isAlive()) standing++;
+        return standing < 2;
+    }
+
+    /** Begins a move, deciding now (as its tell begins) whether this is the variant. A variant waits until its plain form has been met. */
+    private void start(ServerLevel level, int move, ServerPlayer near) {
+        var r = getRandom();
+        boolean variant = switch (move) {
+            case REAP -> !mounted() && darktorch.boss.Routines.on(ROUTINE, "return") && memory.met(REAP_FOOT)
+                    && memory.previous() != null && memory.previous() != GATHER && darktorch.boss.Routines.chance(ROUTINE, "return_chance", 0.4, r);
+            case THROW -> darktorch.boss.Routines.on(ROUTINE, "wide_arc") && memory.met(THROW) && darktorch.boss.Routines.chance(ROUTINE, "wide_arc_chance", 0.4, r);
+            case REAR -> darktorch.boss.Routines.on(ROUTINE, "wheel") && memory.met(REAR) && darktorch.boss.Routines.chance(ROUTINE, "wheel_chance", 0.5, r);
+            case PASS -> true;
+            default -> false;
+        };
+        int key = move == REAP && !mounted() ? REAP_FOOT : move == PASS ? REAP : move;
+        memory.used(move == PASS ? PASS : key, !variant);
+        hitThisMove = false;
+        begin(move);
+        entityData.set(DATA_VARIANT, variant);
+        if (move == PASS) passBegins(level, near);
+    }
+
+    /** Lets its routine count a blow that landed. */
+    void landed() { hitThisMove = true; }
+
+    /**
+     * Between attacks it is never still. Mounted and with you out of reach, it rides the fence line and turns in when it
+     * chooses to; close, or on foot, it walks at you with the scythe trailing.
+     */
+    private void between(ServerPlayer near, double far) {
+        if (mounted() && yard != null && far > 6 && darktorch.boss.Routines.on(ROUTINE, "fence_ride")) {
+            if (tickCount % 10 == 0 || getNavigation().isDone()) {
+                Vec3 p = fencePoint();
+                getNavigation().moveTo(p.x, p.y, p.z, 1);
+            }
+            return;
         }
         if (far > (mounted() ? BODY_LENGTH : 2.4)) {
             if (tickCount % 8 == 0 || getNavigation().isDone()) getNavigation().moveTo(near, mounted() ? 1 : FOOT_SPEED);
@@ -508,6 +623,15 @@ public class GraveWarden extends Monster {
             getNavigation().stop();
             face(near.position(), 6);
         }
+    }
+
+    /** A point a few blocks on along the fence line, three blocks inside the fence, the way it is riding round. */
+    Vec3 fencePoint() {
+        double cx = (yard.minX() + yard.maxX() + 1) / 2.0, cz = (yard.minZ() + yard.maxZ() + 1) / 2.0;
+        double hx = Math.max(1, (yard.maxX() + 1 - yard.minX()) / 2.0 - 3), hz = Math.max(1, (yard.maxZ() + 1 - yard.minZ()) / 2.0 - 3);
+        double a = Math.atan2(getZ() - cz, getX() - cx) + fenceDir * 6 / Math.max(4, Math.min(hx, hz));
+        double x = cx + Math.cos(a) * hx * 1.5, z = cz + Math.sin(a) * hz * 1.5;
+        return new Vec3(Mth.clamp(x, cx - hx, cx + hx), getY(), Mth.clamp(z, cz - hz, cz + hz));
     }
 
     private void begin(int action) {
@@ -624,54 +748,65 @@ public class GraveWarden extends Monster {
         }
         if (actionTicks == REAR_LOCK) {
             rail = null;
-            List<Vec3> line = path(level, position(), forward(), CHARGE_LENGTH);
-            if (line.size() < 4) {
+            if (!lay(level, forward())) {
                 // Nowhere to run from here.
                 chargeCd = 40;
                 setAction(IDLE);
                 return;
             }
-            rail = line;
-            railed = 0;
-            // A robbed grave on the line: the horse will go down in it.
-            tripAt = null;
-            for (int i = 1; i < line.size() && tripAt == null; i++) {
-                BlockPos pit = pitAt(level, line.get(i));
-                if (pit != null) {
-                    tripAt = pit;
-                    rail = new ArrayList<>(line.subList(0, i + 1));
-                }
-            }
             // The swell runs while the line shows and ends as the charge starts.
             layer(level, WardenSounds.CHARGE_SWELL.get(), 3f);
         }
-        // The line it will run down: nothing outside it is in danger.
-        if (actionTicks % 3 == 0) {
-            Vec3 side = new Vec3(-forward().z, 0, forward().x).scale(0.8 + CHARGE_WIDTH);
-            for (int i = 1; i < rail.size(); i++) {
-                Vec3 p = rail.get(i);
-                level.sendParticles(PALE, p.x, p.y + 0.12, p.z, 2, 0.12, 0, 0.12, 0);
-                level.sendParticles(PALE, p.x + side.x, p.y + 0.12, p.z + side.z, 1, 0, 0, 0, 0);
-                level.sendParticles(PALE, p.x - side.x, p.y + 0.12, p.z - side.z, 1, 0, 0, 0, 0);
-            }
-            // The line shows the pit it ends in, so this is chosen and not luck.
-            if (tripAt != null) level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, tripAt.getX() + 0.5, tripAt.getY() + 2.1, tripAt.getZ() + 0.5, 4, 0.3, 0.05, 0.3, 0.01);
-        }
+        showLine(level);
         if (actionTicks < REAR_TICKS) return;
         begin((rail.size() - 1) / CHARGE_SPEED >= CHARGE_SWEEP_TICKS ? CHARGE_REAP : CHARGE);
         sound(level, WardenSounds.AMBIENT.get(), 3f, 0.5f);
     }
 
+    /** Lays the line a Charge runs down, ending in a robbed grave if there is one on it. False if there is nowhere to run. */
+    private boolean lay(ServerLevel level, Vec3 dir) {
+        List<Vec3> line = path(level, position(), dir, CHARGE_LENGTH);
+        if (line.size() < 4) return false;
+        rail = line;
+        railed = 0;
+        // A robbed grave on the line: the horse will go down in it.
+        tripAt = null;
+        for (int i = 1; i < line.size() && tripAt == null; i++) {
+            BlockPos pit = pitAt(level, line.get(i));
+            if (pit != null) {
+                tripAt = pit;
+                rail = new ArrayList<>(line.subList(0, i + 1));
+            }
+        }
+        return true;
+    }
+
+    /** The line it will run down: nothing outside it is in danger. */
+    private void showLine(ServerLevel level) {
+        if (rail == null || actionTicks % 3 != 0) return;
+        Vec3 side = new Vec3(-forward().z, 0, forward().x).scale(0.8 + CHARGE_WIDTH);
+        for (int i = 1; i < rail.size(); i++) {
+            Vec3 p = rail.get(i);
+            level.sendParticles(PALE, p.x, p.y + 0.12, p.z, 2, 0.12, 0, 0.12, 0);
+            level.sendParticles(PALE, p.x + side.x, p.y + 0.12, p.z + side.z, 1, 0, 0, 0, 0);
+            level.sendParticles(PALE, p.x - side.x, p.y + 0.12, p.z - side.z, 1, 0, 0, 0, 0);
+        }
+        // The line shows the pit it ends in, so this is chosen and not luck.
+        if (tripAt != null) level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, tripAt.getX() + 0.5, tripAt.getY() + 2.1, tripAt.getZ() + 0.5, 4, 0.3, 0.05, 0.3, 0.01);
+    }
+
     private void charge(ServerLevel level) {
         if (rail == null) { setAction(IDLE); return; }
-        boolean done = gallop(level);
+        boolean done = gallop(level, CHARGE_SPEED);
+        float damage = action() == WHEEL ? WHEEL_DAMAGE : CHARGE_DAMAGE;
         Vec3 along = forward(), side = new Vec3(-along.z, 0, along.x);
         shatter(level);
         for (LivingEntity e : victims(level, getBoundingBox().inflate(CHARGE_WIDTH, 0, CHARGE_WIDTH))) {
             if (!struck.add(e.getUUID())) continue;
             // Thrown aside, to whichever side of the line it stood on. A shield stops the hurt, not the horse.
             boolean braced = e.isBlocking();
-            if (e.hurtServer(level, damageSources().mobAttack(this), CHARGE_DAMAGE) || braced) {
+            if (e.hurtServer(level, damageSources().mobAttack(this), damage) || braced) {
+                if (!braced) landed();
                 fling(e, side.scale(e.position().subtract(position()).dot(side) < 0 ? -1 : 1), 1.1, 0.45);
                 layer(level, WardenSounds.CHARGE_HIT.get(), 3f);
             }
@@ -684,6 +819,83 @@ public class GraveWarden extends Monster {
             tripAt = null;
             return;
         }
+        if (getRandom().nextFloat() < 0.3f) fenceDir = -fenceDir;
+        // The wheel: brought up at the fence, it turns and runs back along a new line at whoever is nearest.
+        if (action() != WHEEL && variant() && !inBounds(position().add(forward().scale(2))) && wheel(level)) return;
+        setAction(IDLE);
+    }
+
+    private boolean wheel(ServerLevel level) {
+        ServerPlayer mark = nearestOf(this, robbers(level));
+        if (mark == null) return false;
+        Vec3 to = flat(mark.position().subtract(position()));
+        if (to.lengthSqr() < 1) return false;
+        faceAlong(to.normalize());
+        if (!lay(level, to.normalize())) return false;
+        struck.clear();
+        setAction(WHEEL);
+        entityData.set(DATA_VARIANT, true);
+        layer(level, WardenSounds.REAR_CRY.get(), 3f);
+        layer(level, WardenSounds.CHARGE_SWELL.get(), 3f);
+        return true;
+    }
+
+    // ---------------------------------------------------------------- the reap in passing
+
+    private void passBegins(ServerLevel level, ServerPlayer mark) {
+        Vec3 to = flat(mark.position().subtract(position()));
+        Vec3 dir0 = to.lengthSqr() < 1e-4 ? forward() : to.normalize();
+        // It rides by with you on its scythe hand.
+        Vec3 aim = mark.position().subtract(handSide(dir0).scale(PASS_SIDE));
+        Vec3 dir = flat(aim.subtract(position()));
+        dir = dir.lengthSqr() < 1e-4 ? dir0 : dir.normalize();
+        rail = null;
+        List<Vec3> line = path(level, position(), dir, Math.min(PASS_LENGTH, (int) Math.ceil(to.length()) + 6));
+        if (line.size() < 4) {
+            reapCd = REAP_COOLDOWN;
+            setAction(IDLE);
+            return;
+        }
+        rail = line;
+        railed = 0;
+        faceAlong(dir);
+        sound(level, WardenSounds.RAISE.get(), 3f, 0.6f);
+        layer(level, WardenSounds.SCYTHE_RAISE.get(), 3f);
+    }
+
+    /** The side its scythe hand is on, riding along a heading. */
+    static Vec3 handSide(Vec3 dir) {
+        return new Vec3(dir.z, 0, -dir.x);
+    }
+
+    private void pass(ServerLevel level) {
+        if (rail == null) { setAction(IDLE); return; }
+        if (actionTicks < PASS_WARN) {
+            // The scythe held out level to one side as it comes.
+            if (actionTicks % 3 == 0) {
+                Vec3 blade = position().add(handSide(forward()).scale(REAP_REACH - 0.6));
+                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, blade.x, blade.y + 1.2, blade.z, 1, 0.05, 0.05, 0.05, 0);
+            }
+            return;
+        }
+        if (actionTicks == PASS_WARN) layer(level, WardenSounds.SCYTHE_SWING.get(), 3f);
+        boolean done = gallop(level, PASS_SPEED);
+        Vec3 along = forward(), hand = handSide(along);
+        for (LivingEntity e : victims(level, getBoundingBox().inflate(REAP_REACH, 0.5, REAP_REACH))) {
+            Vec3 rel = flat(e.position().subtract(position()));
+            double side = rel.dot(hand), ahead = rel.dot(along);
+            // The quarter circle on its scythe side, just ahead of the rider.
+            if (side <= 0 || ahead < -0.5 || ahead > side || rel.length() - e.getBbWidth() / 2 > REAP_REACH) continue;
+            if (!struck.add(e.getUUID())) continue;
+            sound(level, WardenSounds.SWEEP.get(), 3f, 0.6f);
+            if (e.hurtServer(level, damageSources().mobAttack(this), PASS_DAMAGE)) {
+                landed();
+                fling(e, hand, 0.6, 0.25);
+            }
+        }
+        if (!done) return;
+        rail = null;
+        reapCd = REAP_COOLDOWN;
         setAction(IDLE);
     }
 
@@ -762,7 +974,10 @@ public class GraveWarden extends Monster {
                 DamageSource cut = new DamageSource(damageSources().mobAttack(this).typeHolder(), this, this) {
                     @Override public Vec3 getSourcePosition() { return blade; }
                 };
-                if (e.hurtServer(level, cut, GATHER_DAMAGE)) fling(e, to.reverse(), GATHER_DRAG, 0.15);
+                if (e.hurtServer(level, cut, GATHER_DAMAGE)) {
+                    landed();
+                    fling(e, to.reverse(), GATHER_DRAG, 0.15);
+                }
             }
         }
         if (actionTicks < GATHER_TICKS) return;
@@ -780,8 +995,10 @@ public class GraveWarden extends Monster {
     }
 
     /** One tick further along the rail. True at its end. */
-    private boolean gallop(ServerLevel level) {
-        railed = Math.min(railed + CHARGE_SPEED, rail.size() - 1);
+    private boolean gallop(ServerLevel level) { return gallop(level, CHARGE_SPEED); }
+
+    private boolean gallop(ServerLevel level, double speed) {
+        railed = Math.min(railed + speed, rail.size() - 1);
         int i = Math.min((int) railed, rail.size() - 2);
         setPos(i < 0 ? rail.get(0) : rail.get(i).lerp(rail.get(i + 1), railed - i));
         fallDistance = 0;
@@ -832,7 +1049,10 @@ public class GraveWarden extends Monster {
     // ---------------------------------------------------------------- the Reap
 
     private void reap(ServerLevel level, List<ServerPlayer> here) {
-        boolean foot = !mounted();
+        boolean foot = !mounted(), back = foot && variant();
+        int returnAt = REAP_FOOT_CUT + RETURN_GAP;
+        if (back && actionTicks == returnAt - SWING_LEAD) layer(level, WardenSounds.SCYTHE_SWING.get(), 3f);
+        if (back && actionTicks == returnAt) cut(level, RETURN_DAMAGE, -1);
         if (actionTicks == 1) {
             sound(level, WardenSounds.RAISE.get(), 3f, 0.5f);
             layer(level, WardenSounds.SCYTHE_RAISE.get(), 3f);
@@ -842,23 +1062,29 @@ public class GraveWarden extends Monster {
             ServerPlayer mark = nearestOf(this, here);
             if (mark != null) face(mark.position(), foot ? 12 : 7);
         }
-        if (actionTicks == (foot ? REAP_FOOT_CUT : REAP_CUT)) {
-            sound(level, WardenSounds.SWEEP.get(), 3f, 0.5f);
-            Vec3 along = forward();
-            for (LivingEntity e : victims(level, getBoundingBox().inflate(REAP_REACH, 0.5, REAP_REACH))) {
-                Vec3 to = flat(e.position().subtract(position()));
-                // The half circle in front: nothing beyond its reach, and nothing behind the rider.
-                if (to.length() - e.getBbWidth() / 2 > REAP_REACH || to.dot(along) < 0) continue;
-                if (e.hurtServer(level, damageSources().mobAttack(this), REAP_DAMAGE)) fling(e, to, 0.5, 0.2);
-            }
-            for (int i = -6; i <= 6; i++) {
-                Vec3 p = position().add(along.yRot(i * Mth.PI / 13).scale(REAP_REACH - 0.3));
-                level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, p.x, p.y + 1, p.z, 1, 0.1, 0.1, 0.1, 0.01);
-            }
-        }
-        if (actionTicks < (foot ? REAP_FOOT_TICKS : REAP_TICKS)) return;
+        if (actionTicks == (foot ? REAP_FOOT_CUT : REAP_CUT)) cut(level, REAP_DAMAGE, 1);
+        if (actionTicks < (foot ? REAP_FOOT_TICKS : REAP_TICKS) + (back ? RETURN_GAP : 0)) return;
         reapCd = REAP_COOLDOWN;
         setAction(IDLE);
+    }
+
+    /** One cut of the Reap over the half circle in front, the way it faces (the return holds the same angle). Its flame runs the way the blade goes. */
+    private void cut(ServerLevel level, float damage, int way) {
+        sound(level, WardenSounds.SWEEP.get(), 3f, way > 0 ? 0.5f : 0.6f);
+        Vec3 along = forward();
+        for (LivingEntity e : victims(level, getBoundingBox().inflate(REAP_REACH, 0.5, REAP_REACH))) {
+            Vec3 to = flat(e.position().subtract(position()));
+            // The half circle in front: nothing beyond its reach, and nothing behind the rider.
+            if (to.length() - e.getBbWidth() / 2 > REAP_REACH || to.dot(along) < 0) continue;
+            if (e.hurtServer(level, damageSources().mobAttack(this), damage)) {
+                landed();
+                fling(e, to, 0.5, 0.2);
+            }
+        }
+        for (int i = -6; i <= 6; i++) {
+            Vec3 p = position().add(along.yRot(way * i * Mth.PI / 13).scale(REAP_REACH - 0.3));
+            level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, p.x, p.y + 1, p.z, 1, 0.1, 0.1, 0.1, 0.01);
+        }
     }
 
     // ---------------------------------------------------------------- the Summons
@@ -892,7 +1118,7 @@ public class GraveWarden extends Monster {
             }
         }
         if (actionTicks < SUMMON_TICKS) return;
-        summonCd = SUMMON_COOLDOWN;
+        summonCd = SUMMON_GAP;
         setAction(IDLE);
     }
 
@@ -956,7 +1182,7 @@ public class GraveWarden extends Monster {
             if (actionTicks < THROW_RELEASE) return;
             WardenScythe scythe = GraveWardens.WARDEN_SCYTHE.get().create(level, EntitySpawnReason.TRIGGERED);
             if (scythe == null) { setAction(IDLE); return; }
-            scythe.launch(this, aim(mark));
+            scythe.launch(this, aim(mark), variant() ? (getRandom().nextBoolean() ? 1 : -1) : 0);
             level.addFreshEntity(scythe);
             entityData.set(DATA_ARMED, false);
             sound(level, WardenSounds.THROW.get(), 3f, 0.5f);
@@ -1113,6 +1339,32 @@ public class GraveWarden extends Monster {
         arrived = true;
         rail = null;
         begin(action);
+    }
+
+    /** For tests: as force, but the move is its variant (the wheel, the return, the wide arc). */
+    public void forceVariant(int action) {
+        force(action);
+        entityData.set(DATA_VARIANT, true);
+    }
+
+    /** For tests: rides by this player with the reap in passing. */
+    public void forcePass(ServerPlayer near) {
+        arrived = true;
+        rail = null;
+        start((ServerLevel) level(), PASS, near);
+    }
+
+    /** For tests: one choice of its routine against one player, without starting it. */
+    public int testPick(ServerPlayer near) {
+        double far = flat(near.position().subtract(position())).length() - near.getBbWidth() / 2;
+        int move = pick((ServerLevel) level(), List.of(near), near, far);
+        return move == REAP_FOOT ? REAP : move;
+    }
+
+    /** For tests: as if the player had met this move's plain form. */
+    public void testMet(int move) {
+        memory.used(move == REAP && !mounted() ? REAP_FOOT : move, true);
+        memory.used(IDLE, false);
     }
 
     /** Holds the next choice back, so a test sees only the action it asked for. */
