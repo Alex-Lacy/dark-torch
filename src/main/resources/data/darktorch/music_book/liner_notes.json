@@ -90,7 +90,7 @@
       {
         "event": "music.abyss.gevurah",
         "title": "Dies Irae",
-        "note": "A dry desert blues, five beats to the bar. The slide guitar plays the medieval chant for Judgment Day."
+        "note": "A dry, slow 12-bar blues with five beats in each bar instead of the usual four. The slide guitar plays the medieval chant for Judgment Day."
       },
       {
         "event": "music.abyss.gevurah.2",
@@ -103,44 +103,19 @@
     "section": "Gevurah: trial by combat",
     "entries": [
       {
-        "event": "music.trial.round1",
-        "title": "Round 1: When the Roll Is Called Up Yonder",
-        "note": "A fast train beat with slapped bass and low electric guitar. The hymn is from 1893, moved into a minor key. Each wave adds more instruments."
+        "event": "music.trial.rounds",
+        "title": "Rounds 1 to 3: Go Down, Moses",
+        "note": "A slow funk with fuzz bass and electric piano, kept quiet for the background. Round 2 adds snare, clavinet and flute. Round 3 adds guitar, strings and a louder kit."
       },
       {
-        "event": "music.trial.round2",
-        "title": "Round 2: Were You There",
-        "note": "A tango on an old spiritual. Piano has the tune, with strings, plucked bass and a little accordion behind it."
+        "event": "music.trial.accuser",
+        "title": "Round 4: The God of Abraham Praise",
+        "note": "Two marimbas, piano and plucked strings, with an old synagogue melody on top. At half health a deep bass, a slow kick and a clap come in underneath."
       },
       {
-        "event": "music.trial.round3",
-        "title": "Round 3: Go Down, Moses",
-        "note": "Church funk: fuzz bass, clavinet, organ and a full drum kit. The drums drop out in the middle, then come back."
-      },
-      {
-        "event": "music.trial.round4",
-        "title": "Round 4, first half: The God of Abraham Praise",
-        "note": "Two marimbas, piano and plucked strings, each repeating a pattern of a different length. The strings play the old synagogue melody over the top."
-      },
-      {
-        "event": "music.trial.round4.2",
-        "title": "Round 4, second half: the same song, electronic",
-        "note": "The Accuser at half health. The melody moves to a low, hollow synth over a sparse two-step beat and organ bass."
-      },
-      {
-        "event": "music.trial.round5",
-        "title": "Round 5, first third: Battle Hymn of the Republic",
-        "note": "A slow, swung stomp in a minor key. Low strings, piano, banjo and claps."
-      },
-      {
-        "event": "music.trial.round5.2",
-        "title": "Round 5, middle third: Onward, Christian Soldiers",
-        "note": "The hymn at half speed in a minor key, on harmonium and low strings over a giant drum. The first line of \"Battle Hymn\" comes in at the end."
-      },
-      {
-        "event": "music.trial.round5.3",
-        "title": "Round 5, last third: both hymns at once",
-        "note": "\"Battle Hymn\" and \"Onward, Christian Soldiers\" played on top of each other. It starts as a gallop in minor, drops to half speed with horns, then opens out into major."
+        "event": "music.trial.executioner",
+        "title": "Round 5: Battle Hymn and Onward, Christian Soldiers",
+        "note": "It starts with only \"Battle Hymn\" on piano and drums. Then \"Onward, Christian Soldiers\" joins on top with horns and synths. The last third is rock: four heavy guitars and a full kit. The opening riff is the four-note funeral chant from Gevurah's own music."
       },
       {
         "event": "music.trial.end",
@@ -161,6 +136,16 @@
         "event": "music.abyss.tiferet.2",
         "title": "Wrestling Jacob",
         "note": "A bronze gamelan on an old Scottish tune that was sung to the hymn \"Wrestling Jacob\". Every note is played on two instruments tuned slightly apart, so it shimmers."
+      },
+      {
+        "event": "music.abyss.tiferet.lit",
+        "title": "Angel Band, string band",
+        "note": "Fingerpicked guitar and piano to begin with. The second time round an accordion takes the tune, with banjo, bass, brushed drums and a few church bells."
+      },
+      {
+        "event": "music.abyss.tiferet.lit.2",
+        "title": "Angel Band, slow soul",
+        "note": "Electric piano, bass and organ over a slow gospel beat. The first verse has minor chords under it, and the chorus turns to major. Vibraphone and strings take the second verse."
       }
     ]
   },
@@ -176,6 +161,11 @@
         "event": "music.boss.disputers.2",
         "title": "Tallis's Canon, agreed",
         "note": "The brothers at half health. Both pianos now play the same tune, one a little behind the other, over organ."
+      },
+      {
+        "event": "music.boss.disputers.end",
+        "title": "Angel Band, two pianos",
+        "note": "The same two pianos as their fight, now in major. They start with a line of the fight's own tune, answer each other through the verse, then play the chorus together with harp and low strings."
       }
     ]
   },
