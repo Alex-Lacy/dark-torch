@@ -61,6 +61,11 @@ public final class Vintage {
         level.addFreshEntity(new ItemEntity(level, at.x, at.y + 0.4, at.z, new ItemStack(AbyssBlocks.GRAPES.get())));
     }
 
+    /** The Lord of the Vintage is ended, and what's green for a while is the whole of his floor. */
+    public static void over(ServerLevel level, Vec3 at) {
+        for (int k = 0; k < 6; k++) ended(level, at.add(Math.cos(k) * 4, 0, Math.sin(k) * 4));
+    }
+
     /** Alive, for as long as it lasts. It gives nothing: it isn't for picking. */
     public static final class Green extends VegetationBlock {
         static final IntegerProperty KIND = IntegerProperty.create("kind", 0, 3);

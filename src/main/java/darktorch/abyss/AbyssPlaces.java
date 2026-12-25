@@ -46,6 +46,7 @@ final class AbyssPlaces {
         List<String> all = new java.util.ArrayList<>(NAMES);
         for (String n : TREE) if (!n.equals("tree_hod") && !n.equals("tree_daat")) all.add(n);
         for (Finds.Find f : Finds.ALL) all.add(f.name());
+        for (String n : HodHalls.names()) all.add("hod_" + n);
         for (Countries c : Countries.values()) all.add(c.key);
         return all;
     }
@@ -63,6 +64,7 @@ final class AbyssPlaces {
     static int slabOf(String name) {
         if (country(name) != null) return country(name).slab;
         if (found(name) >= 0) return Finds.ALL.get(found(name)).slab();
+        if (name.startsWith("hod_")) return AbyssMap.HOD;
         if (TREE.contains(name)) return name.equals("tree_malkuth") ? AbyssMap.MALKUTH : TREE.indexOf(name);
         if (NAMES.indexOf(name) >= NAMES.indexOf("great_hall")) return AbyssMap.HOD;
         if (NAMES.indexOf(name) >= NAMES.indexOf("altar")) return AbyssMap.MALKUTH;
@@ -132,13 +134,14 @@ final class AbyssPlaces {
             Vec3 lamp = new Vec3(Slabs.realX(slab, HodMap.start(at[0]) + 8), HodMap.floorY((int) at[1]) + 1, Slabs.realZ(slab, HodMap.start(at[2]) + 8));
             return new Place(lamp, lamp.add(0.5, 0, 7), 180, 0);
         }
+        String piece = name.startsWith("hod_") && HodHalls.names().contains(name.substring(4)) ? name.substring(4) : null;
         for (int ring = 0; ring < 70; ring++) for (int down = 0; down < HodMap.STOREYS; down += name.equals("attic") ? HodMap.STOREYS : 6) {
             int s = name.equals("attic") ? 0 : (from + down) % HodMap.STOREYS;
             for (long a = -ring; a <= ring; a++) for (long b = -ring; b <= ring; b += Math.abs(a) == ring || ring == 0 ? 1 : 2 * ring) {
                 HodMap.Floor f = hod.at(cx + a, s, cz + b);
                 int i = HodMap.index(cx + a, cz + b);
                 boolean plain = f.kind[i] == HodMap.PLAIN && !f.stair(i);
-                boolean is = found(name) >= 0 ? plain && HodLand.find(hod, cx + a, s, cz + b) == found(name) : switch (name) {
+                boolean is = piece != null ? f.room(i) != null && piece.equals(HodLand.piece(hod, cx + a, s, cz + b)) : found(name) >= 0 ? plain && HodLand.find(hod, cx + a, s, cz + b) == found(name) : switch (name) {
                     case "great_hall" -> f.kind[i] == HodMap.HALL && f.section != HodMap.Section.BURNT && f.section != HodMap.Section.SEALED;
                     case "attic" -> plain;
                     case "air_shaft" -> hod.shaft(cx + a, s, cz + b);
@@ -146,6 +149,14 @@ final class AbyssPlaces {
                     default -> plain && f.section.name().equalsIgnoreCase(name);
                 };
                 if (!is) continue;
+                if (piece != null) {
+                    double[] at = HodLand.middle(cx + a, cz + b, f.room(i));
+                    // In front of it, however it's turned.
+                    int turn = HodHalls.turn(f.room(i).hash(), at[0], at[1]);
+                    double back = f.kind[i] == HodMap.HALL ? 24 : 10;
+                    Vec3 m = new Vec3(Slabs.realX(slab, 0) + at[0], HodMap.floorY(f.room(i).bottom()) + 1, Slabs.realZ(slab, 0) + at[1]);
+                    return new Place(m, m.add(turn == 1 ? -back : turn == 3 ? back : 0, 0, turn == 0 ? back : turn == 2 ? -back : 0), 180 + 90 * turn, 0);
+                }
                 if (f.kind[i] == HodMap.HALL) {
                     HodMap.Room r = f.hall;
                     long x0 = Math.floorDiv(cx + a, (long) HodMap.N) * HodMap.N + r.x0(), z0 = Math.floorDiv(cz + b, (long) HodMap.N) * HodMap.N + r.z0();
