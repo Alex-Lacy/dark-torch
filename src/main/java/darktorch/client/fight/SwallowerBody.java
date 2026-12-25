@@ -34,6 +34,8 @@ final class SwallowerBody {
                 belly.xScale *= 1 + 0.05f * s.more[0];
                 belly.yScale *= 1 + 0.02f * s.more[0];
                 belly.zScale *= 1 + 0.07f * s.more[0];
+                // Somebody's in there.
+                p.apply("hands").visible = s.more[0] > 0;
                 if (s.is(Act.DEVOURS)) {
                     // His mouth goes where it was going to.
                     float there = s.t(Swallower.DEVOUR - 12, Swallower.DEVOUR) * (1 - s.t(Swallower.DEVOUR + 10, Swallower.DEVOUR + 24)), far = Mth.sqrt(s.more[2] * s.more[2] + s.more[3] * s.more[3]);
