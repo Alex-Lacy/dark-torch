@@ -64,7 +64,7 @@ class AbyssMapTest {
     @Test
     void noFallIsLong() {
         for (int slab = 0; slab < AbyssMap.FLOORS; slab++) {
-            if (slab == AbyssMap.DAAT || slab == AbyssMap.HOD) continue;
+            if (slab == AbyssMap.DAAT || slab == AbyssMap.HOD || slab >= AbyssMap.FALL) continue;
             // Yesod is shallow, with one unbroken country at the bottom of it.
             boolean yesod = slab == AbyssMap.YESOD;
             int low = Slabs.LAND_MAX_Y - 238;

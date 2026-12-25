@@ -1,0 +1,36 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "darktorch:block/abyss/kingdomstone"
+   },
+   {
+    "model": "darktorch:block/abyss/kingdomstone",
+    "y": 90
+   },
+   {
+    "model": "darktorch:block/abyss/kingdomstone",
+    "y": 180
+   },
+   {
+    "model": "darktorch:block/abyss/kingdomstone",
+    "y": 270
+   },
+   {
+    "model": "darktorch:block/abyss/kingdomstone_mirrored"
+   },
+   {
+    "model": "darktorch:block/abyss/kingdomstone_mirrored",
+    "y": 90
+   },
+   {
+    "model": "darktorch:block/abyss/kingdomstone_mirrored",
+    "y": 180
+   },
+   {
+    "model": "darktorch:block/abyss/kingdomstone_mirrored",
+    "y": 270
+   }
+  ]
+ }
+}

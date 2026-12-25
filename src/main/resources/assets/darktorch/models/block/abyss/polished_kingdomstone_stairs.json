@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/stairs",
+ "textures": {
+  "bottom": "darktorch:block/abyss/polished_kingdomstone",
+  "top": "darktorch:block/abyss/polished_kingdomstone",
+  "side": "darktorch:block/abyss/polished_kingdomstone"
+ }
+}

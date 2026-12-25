@@ -78,6 +78,8 @@ public final class Abyss {
         gameBus.addListener(Tiferet::tick);
         gameBus.addListener(Netzach::tick);
         gameBus.addListener(Yesod::tick);
+        gameBus.addListener(Malkuth::tick);
+        gameBus.addListener(Malkuth::placed);
         gameBus.addListener(Yesod::held);
         gameBus.addListener(Lashes::hurt);
         gameBus.addListener(Yesod::placed);
@@ -128,6 +130,7 @@ public final class Abyss {
                 ChesedStorms.clear(s);
                 Netzach.clear();
                 Yesod.clear();
+                Malkuth.clear();
             }
         }
     }

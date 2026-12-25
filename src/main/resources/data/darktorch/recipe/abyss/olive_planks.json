@@ -1,0 +1,11 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "building",
+ "ingredients": [
+  "#darktorch:olive_logs"
+ ],
+ "result": {
+  "id": "darktorch:olive_planks",
+  "count": 4
+ }
+}

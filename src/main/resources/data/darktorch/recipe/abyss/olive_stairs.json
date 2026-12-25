@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "#  ",
+  "## ",
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:olive_planks"
+ },
+ "result": {
+  "id": "darktorch:olive_stairs",
+  "count": 4
+ }
+}

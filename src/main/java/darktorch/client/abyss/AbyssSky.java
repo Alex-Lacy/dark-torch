@@ -117,6 +117,10 @@ public final class AbyssSky {
             YesodSky.air(event, cam, v, time, veil);
             return;
         }
+        if (slab >= AbyssMap.FALL) {
+            event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), GLOW, (pose, out) -> MalkuthSky.fires(pose, out, map, slab, v, time));
+            return;
+        }
         if (slab != AbyssMap.CHOKMAH) return;
         look(map, slab, v);
         event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), SOLID, (pose, out) -> {

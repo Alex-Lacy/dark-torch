@@ -13,8 +13,10 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class AbyssMap {
     public static final int KETER = 0, CHOKMAH = 1, BINAH = 2, DAAT = 3, CHESED = 4, GEVURAH = 5, TIFERET = 6, NETZACH = 7, HOD = 8, YESOD = 9;
-    /** Floors built so far. */
-    public static final int FLOORS = 10;
+    /** Malkuth's own slab, and the first of the two over it that have nothing in them but the last roots: about ninety seconds of falling. */
+    public static final int FALL = 10, MALKUTH = 12;
+    /** Floors built so far, counting the two empty slabs. */
+    public static final int FLOORS = 13;
 
     /** Hod keeps its place in the count, but there's nothing in it yet: going down out of Netzach brings you to Yesod. */
     public static boolean built(int slab) {
@@ -30,7 +32,7 @@ public final class AbyssMap {
         return slab - 1 == HOD ? NETZACH : slab - 1;
     }
 
-    private static final String[] FLOOR_KEYS = {"keter", "chokmah", "binah", "daat", "chesed", "gevurah", "tiferet", "netzach", "hod", "yesod"};
+    private static final String[] FLOOR_KEYS = {"keter", "chokmah", "binah", "daat", "chesed", "gevurah", "tiferet", "netzach", "hod", "yesod", "malkuth", "malkuth", "malkuth"};
 
     /** The floor's name key, as in "relic.darktorch.floor.<key>". */
     public static String floorKey(int slab) {
@@ -126,6 +128,8 @@ public final class AbyssMap {
     private final ConcurrentHashMap<Long, List<Wood>> trees = new ConcurrentHashMap<>();
     /** Tiferet's Hearts, and the limbs that go into them. */
     public final Hearts hearts = new Hearts(this);
+    /** Malkuth's altars, rivers, land and ruins. */
+    public final Kingdom kingdom = new Kingdom(this);
 
     /** The game's own is careful about numbers far bigger than any of these, and takes a sixth of the time it takes to make a chunk. */
     static double hypot(double x, double z) {
@@ -215,7 +219,7 @@ public final class AbyssMap {
     /** Every island whose land could reach a box of virtual x and z, anywhere in the slab's height range. */
     public List<Island> islands(int slab, double x0, double z0, double x1, double z1, double y0, double y1) {
         List<Island> out = new ArrayList<>();
-        if (!built(slab)) return out;
+        if (!built(slab) || slab >= FALL) return out;
         int c = cell(slab), v = cellHeight(slab);
         double reach = maxReach(slab);
         int rows = slab == YESOD ? YESOD_DEEP : Slabs.floorDepth(slab) / v;

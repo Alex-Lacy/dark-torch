@@ -7,7 +7,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 
 /**
- * Light in the Abyss. Everything reads 0 there: torches, lava and glowstone light nothing. The exceptions are worked
+ * Light in the Abyss, above Malkuth. Everything reads 0 there: torches, lava and glowstone light nothing. The exceptions are worked
  * out from the map rather than spread by the light engine: a star's glow, and a camp's lamp.
  */
 public final class AbyssLight {

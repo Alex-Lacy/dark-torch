@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "top": "darktorch:block/abyss/citrine_turf",
+  "side": "darktorch:block/abyss/citrine_turf_side",
+  "bottom": "darktorch:block/abyss/citrine_rock"
+ }
+}

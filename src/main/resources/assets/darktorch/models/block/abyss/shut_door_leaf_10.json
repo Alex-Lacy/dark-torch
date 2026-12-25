@@ -1,0 +1,12 @@
+{
+ "parent": "minecraft:block/cube",
+ "textures": {
+  "particle": "darktorch:block/abyss/shut_door_frame",
+  "north": "darktorch:block/abyss/shut_door_leaf_10",
+  "south": "darktorch:block/abyss/shut_door_leaf_10",
+  "up": "darktorch:block/abyss/shut_door_frame",
+  "down": "darktorch:block/abyss/shut_door_frame",
+  "east": "darktorch:block/abyss/shut_door_frame",
+  "west": "darktorch:block/abyss/shut_door_frame"
+ }
+}

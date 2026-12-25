@@ -1,0 +1,14 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:fire_temple_brick"
+ },
+ "result": {
+  "id": "darktorch:fire_temple_brick_slab",
+  "count": 6
+ }
+}

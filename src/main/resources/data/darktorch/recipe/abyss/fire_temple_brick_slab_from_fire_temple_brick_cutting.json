@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": "darktorch:fire_temple_brick",
+ "result": {
+  "id": "darktorch:fire_temple_brick_slab",
+  "count": 2
+ }
+}

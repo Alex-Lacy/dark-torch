@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "#  ",
+  "## ",
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:polished_kingdomstone"
+ },
+ "result": {
+  "id": "darktorch:polished_kingdomstone_stairs",
+  "count": 4
+ }
+}

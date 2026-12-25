@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": "darktorch:kingdomstone",
+ "result": {
+  "id": "darktorch:chiseled_kingdomstone",
+  "count": 1
+ }
+}

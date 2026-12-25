@@ -38,6 +38,8 @@ public final class AbyssSpawner {
         Vec3 at = player.position();
         var near = level.getEntitiesOfClass(Mob.class, new AABB(at, at).inflate(COUNTED), m -> m instanceof Enemy && !(m instanceof Malach) && !(m instanceof YesodMobs.Crab) && !(m instanceof net.minecraft.world.entity.monster.Shulker) && darktorch.abyss.Bodies.of(m) == null);
         int slab = Slabs.slabAt((long) Math.floor(at.x), (long) Math.floor(at.z));
+        // Malkuth's own creatures aren't made yet, and nobody else's belong there.
+        if (slab >= AbyssMap.FALL) return;
         boolean binah = slab == AbyssMap.BINAH;
         // Nothing comes into a living Heart's light, and the most of all comes round a dead one.
         darktorch.abyss.Hearts.Heart heart = slab == AbyssMap.TIFERET ? darktorch.abyss.Tiferet.country(level, at) : null;
