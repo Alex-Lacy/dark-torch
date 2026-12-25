@@ -424,9 +424,22 @@ final class Works {
             for (int y = 0; y < 9; y++) k.set(-6 + y, -8 + y, 9, stair + "[facing=east]").set(-6 + y, -8 + y, 10, stair + "[facing=east]").box(-6 + y, -7 + y, 9, -6 + y, -4 + y, 10, "air");
         });
         whole("tiferet_cairn", k -> {
-            // The stone he'd slept on, stood on its end, and the heap they ate beside.
-            k.disc(0, 0, 3, 0, polished).box(-1, 1, -1, 0, 8, 0, stone).set(-1, 9, 0, stone).set(0, 9, -1, slab).loose(-0.4, 7.6, 1.02, "honey_block", 0, 0, 0, 1.6, 2.6, 0.04).loose(-0.7, 5.8, 1.02, "honey_block", 0, 0, 0, 0.3, 1.8, 0.04);
-            k.ball(7, 0, 2, 3.6, 3.4, 3.2, "gilt_marble|bethel_stone|cobblestone|").set(3, 1, 5, log + "[axis=x]").set(4, 1, 5, log + "[axis=x]").set(9, 1, 7, log + "[axis=z]").set(5, 1, 7, "campfire[lit=false]").strew(11, 0.08, "short_grass|poppy");
+            // The stone he'd slept on, stood on its end and oiled, and the heap they ate on, with twelve stones round the two of them.
+            k.disc(0, 0, 5, 0, polished + "|" + polished + "|" + stone).disc(-3, 0, 2.6, 1, polished);
+            double[] wide = {2.4, 2.3, 2.2, 2.2, 2.1, 2, 2, 1.8, 1.8, 1.6, 1.5, 1.2, 0.8};
+            for (int y = 0; y < wide.length; y++) k.ball(-3 + y * 0.09, 2 + y, -y * 0.05, wide[y], 0.7, wide[y] * 0.75, stone + "|" + stone + "|gilt_marble");
+            // Oil, run down every side of it from the top.
+            for (int n = 0; n < 14; n++) {
+                double a = n * 2.4, length = 1.4 + n * 5 % 7 * 0.7, top = 13.2 - n % 4 * 0.6;
+                k.loose(-2.1 + Math.cos(a) * 1.75, top - length / 2, 0.1 + Math.sin(a) * 1.35, "honey_block", (int) Math.toDegrees(-a), 0, 0, 0.5, length, 0.4);
+            }
+            k.ball(6, 0, 1, 5.4, 5.2, 4.8, "gilt_marble|bethel_stone|bethel_stone|cobblestone|andesite").ball(3.4, 0, 4.2, 2, 1.8, 2, "bethel_stone|cobblestone").ball(9.6, 0, -2.6, 2.2, 2, 2, "bethel_stone|andesite");
+            for (int n = 0; n < 12; n++) {
+                double a = n * Math.PI / 6 + 0.26;
+                int x = (int) Math.round(1 + Math.cos(a) * 13), z = (int) Math.round(Math.sin(a) * 13);
+                k.col(x, z, 1, 2 + n * 7 % 3, stone).loose(x + 0.3, 1.3, z - 0.3, stone, n * 40, 10, 6, 0.9, 1.4, 0.9);
+            }
+            k.set(1, 1, 8, "campfire[lit=false]").set(-1, 1, 9, log + "[axis=z]").set(3, 1, 9, log + "[axis=z]").set(1, 1, 10, log + "[axis=x]").strew(14, 0.1, "short_grass|short_grass|poppy");
         });
         whole("tiferet_covered_well", k -> {
             // It took all of them together to move the stone. He did it by himself when he saw who was waiting.
