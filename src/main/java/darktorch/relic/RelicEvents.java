@@ -43,6 +43,7 @@ final class RelicEvents {
     static void register(IEventBus bus) {
         bus.addListener(RelicEvents::wings);
         bus.addListener(HermitCrab::offered);
+        bus.addListener(UnicornsBridle::struck);
         bus.addListener(GevurahRelics::blast);
         bus.addListener(CrownOfTithes::noticed);
         bus.addListener(Wings::tick);

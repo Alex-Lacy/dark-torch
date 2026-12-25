@@ -1552,5 +1552,10 @@
  "item.darktorch.black_sun.lore": "The sun became black as sackcloth of hair. (Revelation 6:12)",
  "item.darktorch.carps_tail": "The Carp's Tail",
  "item.darktorch.carps_tail.does": "In water your legs become a tail, and you swim as fast as wings fly, even up a waterfall. For 4 seconds on land you flop.",
- "item.darktorch.carps_tail.lore": "The carp that leaps the last fall becomes a dragon."
+ "item.darktorch.carps_tail.lore": "The carp that leaps the last fall becomes a dragon.",
+ "item.darktorch.unicorns_bridle": "The Unicorn's Bridle",
+ "item.darktorch.unicorns_bridle.does": "Use it to call your Unicorn or send it away. It gallops on empty air for 4 seconds, then must touch ground.",
+ "item.darktorch.unicorns_bridle.lore": "Canst thou bind the unicorn with his band in the furrow? (Job 39:10)",
+ "item.darktorch.unicorns_bridle.rests": "Your Unicorn won't come for %s more minutes.",
+ "item.darktorch.unicorns_bridle.falls": "The Bridle falls apart in your hands."
 }

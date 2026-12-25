@@ -53,17 +53,26 @@ import org.jspecify.annotations.Nullable;
  * then it's gone across the open air, and won't have you near it for ten minutes. Struck, it fights. Fed blue lotus by someone who
  * has never killed one, it stays, and gives up its bridle.
  */
-public class Unicorn extends GevurahBeasts.Beast {
+public class Unicorn extends GevurahBeasts.Beast implements net.minecraft.world.entity.PlayerRideableJumping {
     /** What it's at. Everything but grazing is something the eye has to follow from its start. */
     public enum Does { GRAZES, STAMPS, GALLOPS, BOWS, CHARGES, GORES }
 
     private static final EntityDataAccessor<Integer> DOES = SynchedEntityData.defineId(Unicorn.class, EntityDataSerializers.INT);
+    /** Ticks of empty air it may still gallop on, ridden. */
+    private static final EntityDataAccessor<Integer> AIR = SynchedEntityData.defineId(Unicorn.class, EntityDataSerializers.INT);
+    /** The Unicorn's Bridle: 4 seconds on air, 2 on ground to have it again; how fast it runs on air; how slowly it falls after. */
+    public static final int AIR_RUN = 80, GROUND_AGAIN = 40;
+    private static final double AIR_PACE = 0.5, FALLS = -0.12;
+    /** Which bridle calls it, and who may ride it. */
+    public @Nullable UUID bond, rider;
+    private int grounded;
+    private float jumpPending;
     public static final int STAMP = 60, BOW = 68, GORE = 21, DIES = 64;
     /** When the horn arrives, how hard, and how long it stays angry after the last blow. */
     private static final int LANDS = 7, ANGER = 400;
     private static final float HORN = 14;
     private static final double SEES = 16, LEAVES = 80, FAST = 0.6;
-    private static final int SHUNS = 12_000, WITHDRAWN = 72_000, FED = 3, OWED = 6;
+    private static final int SHUNS = 12_000, WITHDRAWN = 72_000, FED = 5, OWED = 6;
     /** On the player, and kept through death: they've killed one. */
     private static final String SLEW = "darktorch_slew_unicorn";
 
@@ -85,6 +94,7 @@ public class Unicorn extends GevurahBeasts.Beast {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DOES, 0);
+        builder.define(AIR, AIR_RUN);
     }
 
     @Override
@@ -99,6 +109,14 @@ public class Unicorn extends GevurahBeasts.Beast {
 
     public boolean tame() {
         return tame;
+    }
+
+    /** Called by its bridle: tame, and it lets the caller up. */
+    public void called(Player by, UUID bond) {
+        tame = true;
+        this.bond = bond;
+        rider = by.getUUID();
+        setPersistenceRequired();
     }
 
     private void now(Does what) {
@@ -156,6 +174,12 @@ public class Unicorn extends GevurahBeasts.Beast {
         if (angry > 0) angry--;
         if (rest > 0) rest--;
         at++;
+        if (getControllingPassenger() != null) {
+            ridden();
+            return;
+        }
+        grounded = 0;
+        entityData.set(AIR, AIR_RUN);
         switch (does()) {
             case GRAZES -> watch(level);
             case STAMPS -> {
@@ -303,11 +327,101 @@ public class Unicorn extends GevurahBeasts.Beast {
         }
     }
 
+    // ---- Ridden ----
+
+    /** Its rider, if it's let one up: whoever its bridle called it for, or whoever tamed it when the bridle was already out. */
+    @Override
+    public @Nullable LivingEntity getControllingPassenger() {
+        return getFirstPassenger() instanceof Player p && p.getUUID().equals(rider) ? p : super.getControllingPassenger();
+    }
+
+    public int airLeft() {
+        return entityData.get(AIR);
+    }
+
+    /** Server side, each tick it's ridden: air is spent off the ground, and comes back after 2 seconds on it. */
+    public void ridden() {
+        if (does() != Does.GRAZES) now(Does.GRAZES);
+        getNavigation().stop();
+        if (onGround()) {
+            if (++grounded >= GROUND_AGAIN) entityData.set(AIR, AIR_RUN);
+        } else {
+            grounded = 0;
+            if (airLeft() > 0) entityData.set(AIR, airLeft() - 1);
+        }
+    }
+
+    @Override
+    protected void tickRidden(Player controller, Vec3 input) {
+        super.tickRidden(controller, input);
+        setRot(controller.getYRot(), controller.getXRot() * 0.5f);
+        yRotO = yBodyRot = yHeadRot = getYRot();
+        Vec3 v = getDeltaMovement();
+        if (onGround()) {
+            if (jumpPending > 0) {
+                setDeltaMovement(v.x, 0.9 * jumpPending, v.z);
+                needsSync = true;
+            }
+            jumpPending = 0;
+        } else if (airLeft() > 0) {
+            // On air: it holds its height and runs as you look.
+            Vec3 ahead = input.z > 0 ? Vec3.directionFromRotation(0, getYRot()).scale(AIR_PACE) : v.multiply(0.9, 0, 0.9);
+            setDeltaMovement(ahead.x, Math.max(v.y, 0), ahead.z);
+        } else if (v.y < FALLS) setDeltaMovement(v.x, FALLS, v.z);
+    }
+
+    @Override
+    protected Vec3 getRiddenInput(Player controller, Vec3 selfInput) {
+        float forward = controller.zza;
+        return new Vec3(controller.xxa * 0.5f, 0, forward <= 0 ? forward * 0.25f : forward);
+    }
+
+    @Override
+    protected float getRiddenSpeed(Player controller) {
+        return (float) getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) * 1.5f;
+    }
+
+    @Override
+    public void onPlayerJump(int amount) {
+        jumpPending = amount <= 0 ? 0 : getPlayerJumpPendingScale(amount);
+    }
+
+    @Override
+    public boolean canJump() {
+        return true;
+    }
+
+    @Override
+    public void handleStartJump(int scale) {}
+
+    @Override
+    public void handleStopJump() {}
+
+    /** Oil and shock don't stop it. */
+    @Override
+    public boolean canBeAffected(MobEffectInstance effect) {
+        return !effect.is(darktorch.abyss.ChesedStorms.OILED) && !effect.is(darktorch.abyss.ChesedStorms.SHOCKED) && super.canBeAffected(effect);
+    }
+
+    @Override
+    public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
+        Vec3 side = Vec3.directionFromRotation(0, getYRot() + 90).scale(1.4);
+        return position().add(side);
+    }
+
+    /** Mounting: an empty hand, and you're the one it lets up. */
+    private boolean mounts(Player player, InteractionHand hand) {
+        if (!player.getItemInHand(hand).isEmpty() || !player.getUUID().equals(rider) || isVehicle() || player.isSecondaryUseActive() || does() != Does.GRAZES || angry > 0) return false;
+        if (!level().isClientSide()) player.startRiding(this);
+        return true;
+    }
+
     // ---- Blue lotus ----
 
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
+        if (tame && mounts(player, hand)) return InteractionResult.SUCCESS;
         if (!held.is(AbyssBlocks.BLUE_LOTUS.get().asItem()) || does() != Does.GRAZES || angry > 0) return super.mobInteract(player, hand);
         if (!(level() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
         if (armed(player) || shuns(player)) return InteractionResult.FAIL;
@@ -323,7 +437,12 @@ public class Unicorn extends GevurahBeasts.Beast {
         level.sendParticles(ParticleTypes.HEART, getX(), getEyeY(), getZ(), 9, 0.7, 0.5, 0.7, 0);
         // One bridle in the world. A second unicorn has only its company to give.
         Item bridle = BuiltInRegistries.ITEM.getOptional(DarkTorchMod.id("unicorns_bridle")).orElse(null);
-        if (bridle != null && RelicRegister.of(level).claim(bridle)) spawnAtLocation(level, new ItemStack(bridle));
+        rider = player.getUUID();
+        if (bridle != null && RelicRegister.of(level).claim(bridle)) {
+            ItemStack b = new ItemStack(bridle);
+            darktorch.relic.UnicornsBridle.bind(b, this);
+            spawnAtLocation(level, b);
+        }
         return InteractionResult.SUCCESS_SERVER;
     }
 
@@ -350,6 +469,7 @@ public class Unicorn extends GevurahBeasts.Beast {
     @Override
     public void die(DamageSource source) {
         super.die(source);
+        if (level() instanceof ServerLevel l && bond != null) darktorch.relic.UnicornsBridle.died(l, this);
         if (!(level() instanceof ServerLevel level) || !(source.getEntity() instanceof ServerPlayer p)) return;
         slain(level, this, java.util.Set.of(p.getUUID()));
     }
@@ -360,6 +480,7 @@ public class Unicorn extends GevurahBeasts.Beast {
             CompoundTag kept = kept(p);
             kept.putBoolean(SLEW, true);
             p.getPersistentData().put(Player.PERSISTED_NBT_TAG, kept);
+            darktorch.relic.UnicornsBridle.fallsApart(level, p);
         }
         if (RelicRegister.of(level).claim(Relics.ALICORN.get())) it.spawnAtLocation(level, new ItemStack(Relics.ALICORN.get()));
     }
@@ -412,6 +533,8 @@ public class Unicorn extends GevurahBeasts.Beast {
         output.putInt("fed", fed);
         output.store("scars", net.minecraft.core.UUIDUtil.CODEC.listOf(), java.util.List.copyOf(scars));
         output.putBoolean("tame", tame);
+        output.storeNullable("bond", net.minecraft.core.UUIDUtil.CODEC, bond);
+        output.storeNullable("rider", net.minecraft.core.UUIDUtil.CODEC, rider);
     }
 
     @Override
@@ -420,6 +543,8 @@ public class Unicorn extends GevurahBeasts.Beast {
         fed = input.getIntOr("fed", 0);
         input.read("scars", net.minecraft.core.UUIDUtil.CODEC.listOf()).ifPresent(scars::addAll);
         tame = input.getBooleanOr("tame", false);
+        bond = input.read("bond", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
+        rider = input.read("rider", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
     }
 
     @Override
