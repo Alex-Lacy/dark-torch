@@ -560,7 +560,7 @@ public class GreaterOphan extends Monster {
             Vec3 before = e.getDeltaMovement();
             super.onHitEntity(hit);
             e.setDeltaMovement(before);
-            e.hurtMarked = true;
+            e.syncVelocity = true;
         }
     }
 
@@ -603,7 +603,7 @@ public class GreaterOphan extends Monster {
             if (p.distanceTo(this) > PULL_REACH || !hasLineOfSight(p)) continue;
             Vec3 tug = tug(p.position());
             p.push(tug.x, p.onGround() ? 0.02 : 0, tug.z);
-            p.hurtMarked = true;
+            p.syncVelocity = true;
             Vec3 from = p.getBoundingBox().getCenter(), to = c.subtract(from);
             for (int n = 0; n < 6; n++) {
                 double k = (act * 0.05 + n / 6.0) % 1;
@@ -684,7 +684,7 @@ public class GreaterOphan extends Monster {
             p.hurtServer(level, damageSources().mobAttack(this), SLAM_DAMAGE);
             Vec3 push = shove(p.position(), from);
             p.push(push.x, onHub(p.position()) ? 0 : 0.45, push.z);
-            p.hurtMarked = true;
+            p.syncVelocity = true;
         }
         if (wave > SLAM_REACH) wave = -1;
     }
