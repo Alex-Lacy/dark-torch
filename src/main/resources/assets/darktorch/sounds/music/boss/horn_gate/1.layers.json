@@ -1,0 +1,23 @@
+{
+  "note": "From sound/music/abyss/music.boss.horn_gate.json.",
+  "bpm": 112,
+  "beats_per_bar": 4,
+  "samples": 5292000,
+  "start": "1",
+  "versions": {
+    "hold": "darktorch:music/boss/horn_gate/hold",
+    "1": "darktorch:music/boss/horn_gate/1",
+    "2": "darktorch:music/boss/horn_gate/2",
+    "3": "darktorch:music/boss/horn_gate/3"
+  },
+  "default": {
+    "on": "bar",
+    "fade_beats": 1.867
+  },
+  "steps": {
+    "hold": {
+      "on": "now",
+      "fade_beats": 1.867
+    }
+  }
+}

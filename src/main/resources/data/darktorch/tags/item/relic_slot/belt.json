@@ -4,6 +4,7 @@
     "darktorch:soot_jar",
     "darktorch:widows_cruse",
     "darktorch:full_quiver",
-    "darktorch:iron_road"
+    "darktorch:iron_road",
+    "darktorch:canary"
   ]
 }

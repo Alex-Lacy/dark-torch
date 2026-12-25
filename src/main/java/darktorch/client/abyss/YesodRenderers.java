@@ -67,6 +67,7 @@ public final class YesodRenderers {
 
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(darktorch.abyss.mob.NetzachMobs.HERMIT.get(), c -> new Pet(c, new PetBody(c.bakeLayer(CRAB))));
         event.registerEntityRenderer(YesodMobs.CRAB.get(), c -> new Beast<>(c, new CrabBody(c.bakeLayer(CRAB)), "hermit_crab", 0.6f, YesodRenderers::crab));
         event.registerEntityRenderer(YesodMobs.HARE.get(), c -> new Beast<>(c, new HareBody(c.bakeLayer(HARE)), "moon_hare", 0.4f, YesodRenderers::hare));
         event.registerEntityRenderer(YesodMobs.SELENITE.get(), c -> new Beast<>(c, new SeleniteBody(c.bakeLayer(SELENITE)), "selenite", 0.8f, YesodRenderers::selenite));
@@ -456,5 +457,70 @@ public final class YesodRenderers {
             for (int k = 0; k < 3; k++) g.fill(x - 7 + k * 2, y - 7 + k * 2, x + wide + 7 - k * 2, y + high + 7 - k * 2, (int) (seen * 255) << 24 | rim[k]);
             g.blit(RenderPipelines.GUI_TEXTURED, DarkTorchMod.id("textures/gui/dream/" + now.of() + ".png"), x, y, 0, 0, wide, high, wide, high, (int) (seen * 255) << 24 | 0xFFFFFF);
         });
+    }
+
+    /** The Hermit, a crab of your own: the wild crab's body with whatever block it wears in place of its stone. */
+    static final class PetState extends LivingEntityRenderState {
+        final net.minecraft.client.renderer.block.BlockModelRenderState shell = new net.minecraft.client.renderer.block.BlockModelRenderState();
+        boolean shut;
+    }
+
+    private static final class PetBody extends HermitCrabModel {
+        private final KeyframeAnimation hide, walk;
+
+        PetBody(ModelPart root) {
+            super(root);
+            hide = HermitCrabAnimations.HIDE.bake(root);
+            walk = HermitCrabAnimations.WALK.bake(root);
+        }
+
+        @Override
+        public void setupAnim(LivingEntityRenderState state) {
+            super.setupAnim(state);
+            // Its own shell is the block it wears, or nothing.
+            root().getChild("shell").visible = false;
+            if (state instanceof PetState s && s.shut) hide.apply(0, 1);
+            else walk.apply((long) (state.ageInTicks * 70), going(state));
+        }
+    }
+
+    private static final class Pet extends MobRenderer<darktorch.relic.HermitCrab, PetState, EntityModel<LivingEntityRenderState>> {
+        private final net.minecraft.client.renderer.block.BlockModelResolver blocks;
+
+        Pet(EntityRendererProvider.Context context, PetBody model) {
+            super(context, model, 0.6f);
+            blocks = context.getBlockModelResolver();
+            addLayer(new net.minecraft.client.renderer.entity.layers.RenderLayer<>(this) {
+                @Override
+                public void submit(PoseStack pose, net.minecraft.client.renderer.SubmitNodeCollector collector, int light, PetState state, float yRot, float xRot) {
+                    if (state.shell.isEmpty()) return;
+                    pose.pushPose();
+                    getParentModel().root().getChild("shell").translateAndRotate(pose);
+                    pose.scale(-1, -1, 1);
+                    pose.translate(-0.5f, -0.5f, -0.5f);
+                    state.shell.submit(pose, collector, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, state.outlineColor);
+                    pose.popPose();
+                }
+            });
+        }
+
+        @Override
+        public PetState createRenderState() {
+            return new PetState();
+        }
+
+        @Override
+        public void extractRenderState(darktorch.relic.HermitCrab e, PetState state, float partial) {
+            super.extractRenderState(e, state, partial);
+            state.shut = e.shut();
+            var b = e.wears();
+            if (b != null) blocks.update(state.shell, b, net.minecraft.client.renderer.entity.EndermanRenderer.BLOCK_DISPLAY_CONTEXT);
+            else state.shell.clear();
+        }
+
+        @Override
+        public net.minecraft.resources.Identifier getTextureLocation(PetState state) {
+            return skin("hermit_crab");
+        }
     }
 }

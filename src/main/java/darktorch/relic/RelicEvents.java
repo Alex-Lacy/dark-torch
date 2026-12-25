@@ -42,6 +42,12 @@ final class RelicEvents {
 
     static void register(IEventBus bus) {
         bus.addListener(RelicEvents::wings);
+        bus.addListener(HermitCrab::offered);
+        bus.addListener(GevurahRelics::blast);
+        bus.addListener(GevurahRelics::digs);
+        bus.addListener(GevurahRelics::harvests);
+        bus.addListener(GevurahRelics::broke);
+        bus.addListener(GevurahRelics::strikes);
         bus.addListener(RelicEvents::tick);
         bus.addListener(RelicEvents::hurt);
         bus.addListener(Rings::hurt);
@@ -200,6 +206,7 @@ final class RelicEvents {
         Beak.breathes(p);
         MalkuthRelics.figLeaf(p);
         MalkuthRelics.rivers(p);
+        GevurahRelics.alukah(p);
         if (p.tickCount % 20 != 0) return;
         carried(p);
         PilgrimsBadge.tick(p);
@@ -209,6 +216,7 @@ final class RelicEvents {
         YesodRelics.swarm(p);
         YesodNight.mask(p);
         YesodNight.breeds(p);
+        GevurahRelics.canary(p);
         if (Relics.isWorn(p, Relics.GRAEAES_EYE.get())) RelicNet.send(p, new RelicNet.Chests(chests(p)));
     }
 

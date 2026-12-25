@@ -197,6 +197,11 @@ public final class Lairs {
         if (at != null) wakes(level, key, l.boss, at, (float) (AbyssMap.unit(i.hash(), 78) * 360));
     }
 
+    /** One that nothing keeps there, and that comes when it's called. */
+    static void comes(ServerLevel level, String key, Supplier<? extends EntityType<? extends Fight<?>>> boss, Vec3 at) {
+        wakes(level, key, boss, at, level.getRandom().nextFloat() * 360);
+    }
+
     private static void wakes(ServerLevel level, String key, Supplier<? extends EntityType<? extends Fight<?>>> boss, Vec3 at, float yaw) {
         WeakReference<Fight<?>> was = HERE.get(key);
         if (was != null && was.get() instanceof Fight<?> f && !f.isRemoved() && f.level() == level) return;

@@ -20,6 +20,9 @@ BOSSES = {
     'glutton': ('The Glutton', 'camel'),
     'ladon': ('Ladon', 'ravager'),
     'atalanta': ('Atalanta', 'player'),
+    'argus': ('Argus', 'ravager'),
+    'white_knight': ('The Knight of the White Moon', 'skeleton_horse'),
+    'red_rider': ('The Red Rider', 'zombie_horse'),
     'victors_general': ("The Victor's General", 'player'),
     'coverer': ('The Coverer', 'enderman'),
     'felt_dark': ('The Felt Dark', 'warden'),
@@ -32,8 +35,27 @@ BOSSES = {
     'horn_gate': ('The Keeper of the Horn Gate', 'camel'),
 }
 MOBS = {'boar': ('Boar', 'darktorch:item/abyss/boar_spawn_egg')}
-OTHER = {'fat_kine': 'Fat Cow', 'boar_flowers': 'Flowers', 'fight_prop': 'Something of the Fight'}
+OTHER = {'fat_kine': 'Fat Cow', 'boar_flowers': 'Flowers', 'fight_prop': 'Something of the Fight', 'fight_nag': 'Nag'}
 TEXT = {
+    'block.darktorch.firm_moonstone': 'Firm Moonstone',
+    'block.darktorch.cracked_moonstone': 'Cracked Moonstone',
+    'effect.darktorch.sane': 'In Your Right Mind',
+    'message.darktorch.white_knight.terms1': 'I hold this bridge while the Moon is full.',
+    'message.darktorch.white_knight.terms2': 'Three touches, and the bridge is yours. Three falls, and you go home and rest.',
+    'message.darktorch.white_knight.terms3': 'What my horse has cracked will not bear him again, but it will bear a nag. My lance is on my left.',
+    'message.darktorch.white_knight.terms4': 'Mount to accept. No arrows, no wings, and nobody on foot.',
+    'message.darktorch.white_knight.mount': 'Mount the nag to take up his challenge',
+    'message.darktorch.white_knight.turn': 'He is waiting for you to face him',
+    'message.darktorch.white_knight.taken': 'This challenge is somebody else\'s',
+    'message.darktorch.white_knight.killed': 'It will not have you on its back',
+    'message.darktorch.white_knight.left': 'He grounds his lance and waits',
+    'message.darktorch.white_knight.touch': 'Touch %s of 3',
+    'message.darktorch.white_knight.fall': 'Fall %s of 3',
+    'message.darktorch.white_knight.foul': 'He pulls up and shakes his head. Foul %s of 3',
+    'message.darktorch.white_knight.drawn': 'Drawn. He salutes you',
+    'message.darktorch.white_knight.won': 'The bridge is yours',
+    'message.darktorch.white_knight.lost': 'You gave your word. Go home and rest',
+    'message.darktorch.white_knight.wakes': 'You wake, and the giants are only windmills',
     'message.darktorch.lean_kine.dark': 'Nothing will keep in the dark of the Moon',
     'block.darktorch.standing_wheat': 'Standing Moon Wheat',
     'item.darktorch.moon_sheaf': 'Sheaf of Moon Wheat',
@@ -137,3 +159,14 @@ write(RES / 'assets/darktorch/blockstates/standing_wheat.json', json.loads((RES 
 write(RES / 'assets/darktorch/items/standing_wheat.json', json.loads((RES / 'assets/darktorch/items/moon_wheat.json').read_text()))
 write(RES / 'assets/darktorch/models/item/moon_sheaf.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': 'darktorch:item/moon_sheaf'}})
 write(RES / 'assets/darktorch/items/moon_sheaf.json', {'model': {'type': 'minecraft:model', 'model': 'darktorch:item/moon_sheaf'}})
+
+# The Knight's bridge: moonstone that stays, and how it looks when a heavy horse has been over it.
+tag = RES / 'data/darktorch/tags/block/abyss/mineable_pickaxe.json'
+values = json.loads(tag.read_text())
+for block, model in (('firm_moonstone', {'parent': 'minecraft:block/cube_all', 'textures': {'all': 'darktorch:block/abyss/moonstone'}}), ('cracked_moonstone', None)):
+    if model: write(RES / f'assets/darktorch/models/block/{block}.json', model)
+    write(RES / f'assets/darktorch/blockstates/{block}.json', {'variants': {'': {'model': f'darktorch:block/{block}' if model else 'darktorch:block/abyss/moonstone_going'}}})
+    write(RES / f'assets/darktorch/items/{block}.json', {'model': {'type': 'minecraft:model', 'model': f'darktorch:block/{block}' if model else 'darktorch:block/abyss/moonstone_going'}})
+    write(RES / f'data/darktorch/loot_table/blocks/{block}.json', {'type': 'minecraft:block', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': f'darktorch:{block}'}], 'conditions': [{'condition': 'minecraft:survives_explosion'}]}]})
+    if f'darktorch:{block}' not in values['values']: values['values'].append(f'darktorch:{block}')
+tag.write_text(json.dumps(values, indent=1) + '\n')

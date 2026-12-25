@@ -459,6 +459,7 @@ public final class Yesod {
             p.sendOverlayMessage(Component.translatable("message.darktorch.cot.restless"));
             return;
         }
+        darktorch.fight.WhiteKnight.slept(p, cot);
         if (darktorch.fight.Keeper.dream(p, cot)) return;
         long turn = Math.floorDiv(time(level), (long) Moon.PHASE);
         if (Long.valueOf(turn).equals(DREAMT.get(p.getUUID()))) {

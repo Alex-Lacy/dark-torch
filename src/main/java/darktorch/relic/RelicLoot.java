@@ -36,7 +36,7 @@ public final class RelicLoot {
      * each floor's target number of relic chests an hour, so a new measurement changes one number here.
      */
     static final double[] HOURS = {2, 6, 13, 33};
-    static final double[] CHESTS_AN_HOUR = {6, 6, 5, 15, 6, 9, 9, 12, 9, 2};
+    static final double[] CHESTS_AN_HOUR = {9, 6, 5, 15, 6, 9, 9, 12, 9, 2};
 
     /**
      * Which floors have their relic scenes built. A relic that lies in a scene shares its grade's budget half and half with the
@@ -91,6 +91,8 @@ public final class RelicLoot {
             new Relic(Relics.TALION, Grade.ASSIAH, Floor.GEVURAH, false),
             // Its own source is trial round three; it's in the pool too until the trial's winnings name it.
             new Relic(Relics.SHIELD_OF_FAITH, Grade.YETZIRAH, Floor.GEVURAH, true),
+            new Relic(Relics.CANARY, Grade.ASSIAH, Floor.GEVURAH, false),
+            new Relic(Relics.ALUKAH, Grade.YETZIRAH, Floor.GEVURAH, true),
             new Relic(Relics.GOLD_LACQUER, Grade.ASSIAH, Floor.TIFERET, false),
             new Relic(Relics.VOTIVE_CANDLE, Grade.ASSIAH, Floor.TIFERET, false),
             // Yesod's: their own places (the skeleton, the dry pit, the crate from Hod, the full-Moon island) aren't built yet.
@@ -104,6 +106,7 @@ public final class RelicLoot {
             new Relic(Relics.ARAPHEL, Grade.ATZILUTH, Floor.YESOD, true),
             new Relic(Relics.BAD_DREAM, Grade.BRIAH, Floor.YESOD, true),
             new Relic(Relics.SLEEPWALKER, Grade.YETZIRAH, Floor.YESOD, true),
+            new Relic(Relics.FOLDING_BOAT, Grade.BRIAH, Floor.YESOD, true),
             // Malkuth's: their own places (the giant's feet, the thorn, the crater, the spring) aren't built yet.
             new Relic(Relics.BARE_FEET, Grade.BRIAH, Floor.MALKUTH, true),
             new Relic(Relics.FIG_LEAF, Grade.YETZIRAH, Floor.MALKUTH, true),

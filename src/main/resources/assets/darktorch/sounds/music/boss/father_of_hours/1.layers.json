@@ -1,0 +1,23 @@
+{
+  "note": "From sound/music/abyss/music.boss.father_of_hours.json.",
+  "bpm": 120,
+  "beats_per_bar": 4,
+  "samples": 5292000,
+  "start": "1",
+  "versions": {
+    "hold": "darktorch:music/boss/father_of_hours/hold",
+    "1": "darktorch:music/boss/father_of_hours/1",
+    "2": "darktorch:music/boss/father_of_hours/2",
+    "3": "darktorch:music/boss/father_of_hours/3"
+  },
+  "default": {
+    "on": "bar",
+    "fade_beats": 2.0
+  },
+  "steps": {
+    "hold": {
+      "on": "now",
+      "fade_beats": 2.0
+    }
+  }
+}

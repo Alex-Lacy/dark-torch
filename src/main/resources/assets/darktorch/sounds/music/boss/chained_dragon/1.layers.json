@@ -1,0 +1,23 @@
+{
+  "note": "From sound/music/abyss/music.boss.chained_dragon.json.",
+  "bpm": 140,
+  "beats_per_bar": 4,
+  "samples": 4838400,
+  "start": "1",
+  "versions": {
+    "hold": "darktorch:music/boss/chained_dragon/hold",
+    "1": "darktorch:music/boss/chained_dragon/1",
+    "2": "darktorch:music/boss/chained_dragon/2",
+    "3": "darktorch:music/boss/chained_dragon/3"
+  },
+  "default": {
+    "on": "bar",
+    "fade_beats": 2.333
+  },
+  "steps": {
+    "hold": {
+      "on": "now",
+      "fade_beats": 2.333
+    }
+  }
+}

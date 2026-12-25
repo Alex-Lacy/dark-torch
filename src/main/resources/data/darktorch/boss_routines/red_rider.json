@@ -1,0 +1,15 @@
+{
+  "health": 1700,
+  "health_each": 0.5,
+  "burst": 0.05,
+  "sword": 6,
+  "swoop": 4,
+  "under": 3,
+  "wheel": 4,
+  "dark": 1.5,
+  "dark_rests": 600,
+  "ride": 0.7,
+  "canter": 0.34,
+  "forgets": 400,
+  "experience": 400
+}

@@ -110,6 +110,8 @@ public final class NetzachRenderers {
         event.registerEntityRenderer(NetzachMobs.QUEEN.get(), Queen::new);
         event.registerEntityRenderer(NetzachMobs.RISEN.get(), Risen::new);
         event.registerEntityRenderer(NetzachMobs.SLEEPWALKER.get(), Walker::new);
+        // The Folding Boat: a dark oak chest boat until visuals give it its own longship.
+        event.registerEntityRenderer(NetzachMobs.FOLDING_BOAT.get(), c -> new net.minecraft.client.renderer.entity.BoatRenderer(c, net.minecraft.client.model.geom.ModelLayers.DARK_OAK_CHEST_BOAT));
         event.registerEntityRenderer(NetzachMobs.WEB.get(), Web::new);
         event.registerEntityRenderer(NetzachMobs.SWARM.get(), NoopRenderer::new);
         event.registerEntityRenderer(NetzachMobs.HYDRA.get(), HydraRenderers.Body::new);

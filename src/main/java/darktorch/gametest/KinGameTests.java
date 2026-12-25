@@ -141,7 +141,7 @@ final class KinGameTests {
                     p[0] = player(helper, 0, 0);
                     p[0].snapTo(it.position().add(2, 0, 0));
                 })
-                .thenWaitUntil(() -> check(helper, it.position().distanceTo(sat[0]) > 5, "it should have gone"))
+                .thenWaitUntil(() -> check(helper, it.position().distanceTo(sat[0]) > 5, "it should have gone: " + it.act() + " " + it.way() + (helper.getLevel().isPositionEntityTicking(it.blockPosition()) ? "" : ", where nothing ticks")))
                 .thenExecute(() -> p[0].discard())
                 .thenSucceed();
     }
