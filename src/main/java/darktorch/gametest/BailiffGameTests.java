@@ -65,8 +65,8 @@ final class BailiffGameTests {
     /** The haul: the one his stake holds is yanked about 3 blocks toward him, and takes no harm from it. */
     static void haul(GameTestHelper helper) {
         SeraphGameTests.Floor.at(helper, 11, f -> {
-            Zombie held = f.add(EntityTypes.ZOMBIE.create(f.level(), EntitySpawnReason.TRIGGERED), 0, 0, 6);
-            held.setNoAi(true);
+            // An armour stand: it stays where it is put, and moves when it is pulled.
+            var held = f.add(EntityTypes.ARMOR_STAND.create(f.level(), EntitySpawnReason.TRIGGERED), 0, 0, 6);
             Bailiff b = bailiff(f, 0, 0);
             b.setTarget(held);
             chain(f, b, held);
