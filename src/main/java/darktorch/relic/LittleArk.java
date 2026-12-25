@@ -61,7 +61,10 @@ import org.jspecify.annotations.Nullable;
 public final class LittleArk extends Entity {
     public static final int PLACES = 8, KINDS = 4, EACH = 2, DAZED = 100;
     private static final String ABOARD = "Aboard";
+    private static final String SHAPE = "darktorch_ark_shape";
     private static final EntityDataAccessor<Integer> COUNT = SynchedEntityData.defineId(LittleArk.class, EntityDataSerializers.INT);
+    /** Who is seen at each of the eight windows, four bits a window: 0 for nobody, otherwise a {@link Shape} and one. */
+    private static final EntityDataAccessor<Integer> WINDOWS = SynchedEntityData.defineId(LittleArk.class, EntityDataSerializers.INT);
     private final List<CompoundTag> aboard = new ArrayList<>();
     private int knocks;
 
@@ -72,6 +75,32 @@ public final class LittleArk extends Entity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(COUNT, 0);
+        builder.define(WINDOWS, 0);
+    }
+
+    /** What is painted at a window: not the creature, but the kind of thing it is. */
+    public enum Shape {
+        WALKS, STANDS, CRAWLS, FLIES;
+
+        static Shape of(Mob m) {
+            if (m.getNavigation() instanceof net.minecraft.world.entity.ai.navigation.FlyingPathNavigation || m instanceof net.minecraft.world.entity.animal.chicken.Chicken
+                    || m instanceof net.minecraft.world.entity.ambient.Bat || m instanceof net.minecraft.world.entity.monster.Phantom || m instanceof net.minecraft.world.entity.monster.Ghast) return FLIES;
+            if (m.is(net.minecraft.tags.EntityTypeTags.ARTHROPOD)) return CRAWLS;
+            return m instanceof net.minecraft.world.entity.animal.Animal || m.getBbHeight() < 1.6f * m.getBbWidth() ? WALKS : STANDS;
+        }
+    }
+
+    /** Who is painted at this window, or null if it is dark. */
+    public @Nullable Shape window(int i) {
+        int shape = entityData.get(WINDOWS) >> 4 * i & 15;
+        return shape == 0 || shape > Shape.values().length ? null : Shape.values()[shape - 1];
+    }
+
+    private void light() {
+        int windows = 0;
+        for (int i = 0; i < Math.min(PLACES, aboard.size()); i++) windows |= Math.clamp(aboard.get(i).getIntOr(SHAPE, 0) + 1, 1, Shape.values().length) << 4 * i;
+        entityData.set(COUNT, aboard.size());
+        entityData.set(WINDOWS, windows);
     }
 
     public int count() {
@@ -148,8 +177,9 @@ public final class LittleArk extends Entity {
         for (String gone : new String[] {"Motion", "leash", "Passengers", "Fire", "HurtTime"}) tag.remove(gone);
         m.dropLeash();
         m.discard();
+        tag.putInt(SHAPE, Shape.of(m).ordinal());
         aboard.add(tag);
-        entityData.set(COUNT, aboard.size());
+        light();
         level.playSound(null, blockPosition(), SoundEvents.WOODEN_DOOR_CLOSE, SoundSource.NEUTRAL, 0.8f, 0.9f);
     }
 
@@ -157,7 +187,7 @@ public final class LittleArk extends Entity {
     public @Nullable Mob release(ServerLevel level, int i) {
         if (i < 0 || i >= aboard.size()) return null;
         CompoundTag tag = aboard.remove(i);
-        entityData.set(COUNT, aboard.size());
+        light();
         var type = kind(tag);
         if (type == null || !(type.create(level, EntitySpawnReason.MOB_SUMMONED) instanceof Mob m)) return null;
         m.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
@@ -233,7 +263,7 @@ public final class LittleArk extends Entity {
     protected void readAdditionalSaveData(ValueInput in) {
         aboard.clear();
         aboard.addAll(in.read(ABOARD, CompoundTag.CODEC.listOf()).orElse(List.of()));
-        entityData.set(COUNT, aboard.size());
+        light();
     }
 
     static @Nullable EntityType<?> kind(CompoundTag tag) {
