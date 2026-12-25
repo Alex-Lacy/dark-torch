@@ -347,6 +347,11 @@ public class Glutton extends Fight<Glutton.Act> {
             double r = random.nextDouble();
             holds(r < 0.6 ? 10 : r < 0.9 ? 20 : 30);
         }
+        // Off the edge of its island it's soon back.
+        if (home != null && getY() < home.y - 14) {
+            teleportTo(home.x, home.y + 0.2, home.z);
+            if (act() != Act.GRAZES) sit(20);
+        }
         neck(level);
         if (act() == Act.GRAZES) {
             grazes(level);

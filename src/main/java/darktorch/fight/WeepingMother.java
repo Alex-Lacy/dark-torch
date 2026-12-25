@@ -107,6 +107,7 @@ public class WeepingMother extends Fight<WeepingMother.Act> {
     private final Map<UUID, Integer> healing = new HashMap<>();
     private int water, rises, hushed, next, golds, silvers, step;
     private boolean broke, given, sweet;
+    private Map<BlockPos, BlockState> shape = COVERED;
     private @Nullable Child lastAt;
     private Vec3 drop = Vec3.ZERO;
 
@@ -139,7 +140,7 @@ public class WeepingMother extends Fight<WeepingMother.Act> {
     // ---- Her place: her feet are eight below the rim, and the middle of the rim is home ----
 
     private static final Arena BOWL = bowl();
-    private static final Map<BlockPos, BlockState> COVERED = hands(true), OPEN = hands(false);
+    private static final Map<BlockPos, BlockState> COVERED = hands(0);
 
     private static int stands(double r) {
         // How far below the rim somebody on this ring stands.
@@ -159,7 +160,7 @@ public class WeepingMother extends Fight<WeepingMother.Act> {
             for (int y = -down; y <= 16; y++) a.set(x, y, z, y == -7 ? HeavyWater.BLOCK.get().defaultBlockState() : Blocks.AIR.defaultBlockState());
         }
         statue(a);
-        hands(true).forEach((p, s) -> a.set(p.getX(), p.getY(), p.getZ(), s));
+        hands(0).forEach((p, s) -> a.set(p.getX(), p.getY(), p.getZ(), s));
         return a;
     }
 
@@ -203,15 +204,57 @@ public class WeepingMother extends Fight<WeepingMother.Act> {
         }
     }
 
-    private static Map<BlockPos, BlockState> hands(boolean covering) {
+    /** Her arms. down: 0 with her hands over her face, 1 with them held out over her lap. They come down round the front of her, not through her. */
+    private static Map<BlockPos, BlockState> hands(double down) {
         Map<BlockPos, BlockState> out = new HashMap<>();
+        double round = Math.sin(down * Math.PI);
         for (int side = -1; side <= 1; side += 2) {
-            Vec3 shoulder = new Vec3(side * 4, 10, 0), elbow = covering ? new Vec3(side * 4.4, 7.5, 4) : new Vec3(side * 4.8, 6, 2.4), hand = covering ? new Vec3(side * 1.2, 13, 4) : new Vec3(side * 2, 2.5, 5);
+            Vec3 shoulder = new Vec3(side * 4, 10, 0);
+            Vec3 elbow = new Vec3(side * 4.4, 7.5, 4).lerp(new Vec3(side * 4.8, 6, 2.4), down).add(side * round, 0, 0);
+            Vec3 hand = new Vec3(side * 1.2, 13, 4).lerp(new Vec3(side * 2, 2.5, 5), down).add(side * round * 0.8, 0, round * 2);
             for (Vec3[] bone : new Vec3[][] {{shoulder, elbow}, {elbow, hand}}) for (int k = 0; k <= 16; k++) {
                 Vec3 at = bone[0].lerp(bone[1], k / 16.0);
                 for (int dx = 0; dx <= 1; dx++) for (int dy = 0; dy <= 1; dy++) put(out, (int) Math.floor(at.x + dx * -side * 0.8), (int) Math.floor(at.y + dy), (int) Math.floor(at.z));
             }
-            if (covering) for (int x = 0; x <= 2; x++) for (int y = 11; y <= 15; y++) if (x + Math.abs(y - 13) < 4) put(out, x * side, y, 3);
+            // Upright over her face, and turned palm down by the time they reach her lap.
+            for (int x = 0; x <= 2; x++) for (int k = -2; k <= 2; k++) if (x + Math.abs(k) < 4) {
+                if (down == 0) put(out, x * side, 13 + k, 3);
+                else if (k >= -1 && x < 2) put(out, (int) Math.floor(hand.x) + x * side, (int) Math.round(hand.y + k * (1 - down)), (int) Math.floor(hand.z + k * down));
+            }
+        }
+        return out;
+    }
+
+    /** What her hands draw over the youngest: a fold of her veil, from her breast down to her lap, closing from both sides. shut: 0 to 1. */
+    private static Map<BlockPos, BlockState> veil(double shut) {
+        Map<BlockPos, BlockState> out = new HashMap<>();
+        for (int x = -3; x <= 3; x++) {
+            if (Math.abs(x) < 3.5 * (1 - shut)) continue;
+            int above = 9;
+            for (int z = 1; z <= 6; z++) {
+                int y = (int) Math.round(1 + 7 * Math.pow(1 - (z - 1) / 5.0, 1.5) - Math.abs(x) * 0.35 + (Math.floorMod(x, 2) == 0 ? 0.4 : 0));
+                // It hangs without a gap, and its sides come right down.
+                for (int k = Math.max(1, Math.abs(x) == 3 ? 1 : y); k <= Math.max(Math.max(1, y), above - 1); k++) out.put(new BlockPos(x, k, z), (Math.floorMod(x, 2) == 0 ? Blocks.SMOOTH_QUARTZ : Blocks.CALCITE).defaultBlockState());
+                above = Math.max(1, y);
+            }
+        }
+        return out;
+    }
+
+    private static final int COMES_DOWN = 20, IS_DOWN = 48, CLOSES = 54, IS_CLOSED = 78;
+    private static final Map<Integer, Map<BlockPos, BlockState>> STAGES = stages();
+
+    /** How she looks at each tick of it that she changes. */
+    private static Map<Integer, Map<BlockPos, BlockState>> stages() {
+        Map<Integer, Map<BlockPos, BlockState>> out = new java.util.TreeMap<>();
+        for (int t = COMES_DOWN; t <= IS_DOWN; t += 2) {
+            double k = (t - COMES_DOWN) / (double) (IS_DOWN - COMES_DOWN);
+            out.put(t, hands(k * k * (3 - 2 * k)));
+        }
+        for (int t = CLOSES; t <= IS_CLOSED; t += 6) {
+            Map<BlockPos, BlockState> both = hands(1);
+            both.putAll(veil((t - CLOSES + 6) / (double) (IS_CLOSED - CLOSES + 6)));
+            out.put(t, both);
         }
         return out;
     }
@@ -376,7 +419,8 @@ public class WeepingMother extends Fight<WeepingMother.Act> {
     private void home(ServerLevel level, Child c) {
         int k = c.index == YOUNGEST ? 13 : c.index;
         c.hollow = k;
-        puts(level, c, hollow(k));
+        // The youngest goes in the middle, between her hands.
+        puts(level, c, c.index == YOUNGEST ? home.add(0, 1, 3.2) : hollow(k));
         hushed = ticks("hush", 160);
         next = Math.max(next, 80);
         if (c.index != YOUNGEST) remember(level, "home", recall(level, "home") | 1L << c.index);
@@ -637,15 +681,19 @@ public class WeepingMother extends Fight<WeepingMother.Act> {
             }
             case YOUNGEST -> youngest(level);
             case VEILS -> {
-                if (since == 30) {
-                    swap(level, COVERED, OPEN);
-                    cry(SoundEvents.STONE_PLACE, 3, 0.4f);
+                Map<BlockPos, BlockState> now = STAGES.get(since);
+                if (now != null) {
+                    // Nobody is shut in under it.
+                    if (since >= CLOSES) for (ServerPlayer p : fighters(level)) if (onLap(p.position()) && Math.abs(p.getX() - home.x) < 4) Blows.push(p, new Vec3(p.getX() < home.x ? -0.3 : 0.3, 0, 1), 0.45, 0.3);
+                    swap(level, shape, now);
+                    shape = now;
+                    if (since == COMES_DOWN || since == IS_DOWN) cry(SoundEvents.STONE_PLACE, 3, 0.4f);
+                    if (since >= CLOSES) cry(SoundEvents.WOOL_PLACE, 3, 0.4f + (since - CLOSES) * 0.01f);
                 }
-                if (since == 60) {
+                if (since == IS_CLOSED) {
                     Child c = children.getLast();
                     if (c.body != null) c.body.discard();
                     level.sendParticles(ParticleTypes.CLOUD, home.x, home.y + 2, home.z + 3, 60, 1.5, 0.6, 1, 0.01);
-                    cry(SoundEvents.WOOL_PLACE, 3, 0.4f);
                 }
                 if (since >= 100) ends(level);
             }

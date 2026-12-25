@@ -147,7 +147,7 @@ public final class HodRelics {
         Player by = level.getPlayerByUUID(c.by);
         int n = 0;
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(c.at, c.at).inflate(GAS_REACH), e -> e.isAlive() && e.distanceToSqr(c.at) <= GAS_REACH * GAS_REACH)) {
-            if (e instanceof Player pl && (pl.isCreative() || pl.isSpectator())) continue;
+            if (e instanceof Player pl && (pl.isCreative() || pl.isSpectator() || Beak.breathesFreely(pl))) continue;
             if (!(e instanceof Player) && n++ >= GAS_MOST) continue;
             float harm = e instanceof Player ? GAS_PLAYER : ClarentItem.great(e) ? GAS_BOSS : GAS_MOB;
             e.getPersistentData().putBoolean(GASSED, true);
@@ -162,6 +162,12 @@ public final class HodRelics {
     }
 
     /** For tests: a cloud opened here now. */
+    /** Whether someone stands in a Poison Cylinder's gas. */
+    static boolean inGas(LivingEntity e) {
+        for (Cloud c : CLOUDS) if (c.level == e.level().dimension() && e.distanceToSqr(c.at) <= GAS_REACH * GAS_REACH) return true;
+        return false;
+    }
+
     public static Cloud cloudAt(ServerLevel level, Player by) {
         return new Cloud(level.dimension(), by.position(), level.getGameTime() + GAS_LASTS, by.getUUID());
     }

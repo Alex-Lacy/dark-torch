@@ -12,6 +12,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.function.ToIntFunction;
 import net.minecraft.client.animation.AnimationDefinition;
 import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.model.EntityModel;
@@ -58,6 +59,7 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         private String[] hand = {};
         private boolean glows = true;
         private @Nullable Function<FightState, Float> thin;
+        private @Nullable ToIntFunction<FightState> tint;
 
         Look(String skin, Supplier<LayerDefinition> made) {
             this.skin = skin;
@@ -103,6 +105,12 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
             return this;
         }
 
+        /** What it does in an act once it has changed, if it isn't the same. */
+        Look<T> laterOn(Enum<?> act, AnimationDefinition what, double... marks) {
+            acts.computeIfAbsent(act, a -> new ArrayList<>()).addFirst(new Move(what, marks, s -> s.form > 0));
+            return this;
+        }
+
         private @Nullable Move move(FightState s) {
             for (Move m : acts.getOrDefault(s.act, List.of())) if (m.only == null || m.only.test(s)) return m;
             return null;
@@ -128,6 +136,12 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         /** How much of it can be seen through, from 0 for none of it. */
         Look<T> thin(Function<FightState, Float> thin) {
             this.thin = thin;
+            return this;
+        }
+
+        /** A colour laid over all of it. */
+        Look<T> tint(ToIntFunction<FightState> tint) {
+            this.tint = tint;
             return this;
         }
 
@@ -226,13 +240,14 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
     }
 
     @Override
-    protected int getModelTint(FightState s) {
-        return (int) (255 * (1 - thin(s))) << 24 | 0xFFFFFF;
+    protected @Nullable RenderType getRenderType(FightState s, boolean visible, boolean through, boolean outlined) {
+        return visible && thin(s) > 0 ? RenderTypes.entityTranslucent(skin) : super.getRenderType(s, visible, through, outlined);
     }
 
     @Override
-    protected @Nullable RenderType getRenderType(FightState s, boolean visible, boolean through, boolean outlined) {
-        return visible && thin(s) > 0 ? RenderTypes.entityTranslucent(skin) : super.getRenderType(s, visible, through, outlined);
+    protected int getModelTint(FightState s) {
+        int all = look.tint == null ? super.getModelTint(s) : look.tint.applyAsInt(s);
+        return thin(s) <= 0 ? all : (int) ((all >>> 24) * (1 - thin(s))) << 24 | all & 0xFFFFFF;
     }
 
     @Override

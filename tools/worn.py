@@ -25,6 +25,15 @@ class Worn(sculpt.Sculpt):
         self.pieces = []
         MADE[name] = self
 
+    @staticmethod
+    def dot(body, glow, x, y, c):
+        """A colour's second part may be a number from 2 to 254: then it's only light, and that much of it."""
+        if c is not None and len(c) == 2 and c[1] is not True and c[1]:
+            body.putpixel((x, y), (0, 0, 0, 0))
+            glow.putpixel((x, y), (*c[0], c[1]))
+        else:
+            sculpt.Sculpt.dot(body, glow, x, y, c)
+
     def on(self, body, at, *boxes, rot=(0, 0, 0), over=(0, 0, 0), sway=0, spin=0, beat=0, hem=0):
         """over: how far it moves when there is armour on that part. sway: degrees it swings as its wearer walks.
         spin: degrees it turns in a tick, round its own z. beat: how much it swells, slowly. hem: degrees it lifts behind a runner."""

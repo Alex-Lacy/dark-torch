@@ -53,6 +53,11 @@ final class RelicGameTests {
         add(event, env, "moon_boots_lighten_you", RelicGameTests::moonBoots);
         add(event, env, "moon_mask_waxes_and_stays_on", RelicGameTests::moonMask);
         add(event, env, "bare_feet_mend_on_the_earth", RelicGameTests::bareFeet);
+        add(event, env, "sidearm_fires_six_then_reloads", RelicGameTests::sidearm);
+        add(event, env, "clerks_crown_decrees_bind_everyone", RelicGameTests::clerk);
+        add(event, env, "beak_keeps_a_breath_and_breathes_it_out", RelicGameTests::beak);
+        add(event, env, "winged_sandals_step_eight_times", RelicGameTests::sandals);
+        add(event, env, "poisoner_turns_healing_to_harm", RelicGameTests::poisoner);
         add(event, env, "fig_leaf_is_netherite_alone", RelicGameTests::figLeaf);
         add(event, env, "backblast_blasts_and_throws_you_back", RelicGameTests::backblast);
         add(event, env, "four_rivers_turn_in_order", RelicGameTests::fourRivers);
@@ -426,6 +431,75 @@ final class RelicGameTests {
         var e = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(on, new net.neoforged.neoforge.common.damagesource.DamageContainer(source, amount));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);
         return e.isCanceled() ? 0 : e.getAmount();
+    }
+
+    static void beak(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.BEAK.get());
+        var level = helper.getLevel();
+        var cloud = new net.minecraft.world.entity.AreaEffectCloud(level, p.getX(), p.getY(), p.getZ());
+        cloud.setRadius(3);
+        cloud.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOWNESS, 200, 1));
+        level.addFreshEntity(cloud);
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOWNESS, 200, 1), cloud);
+        check(helper, !p.hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS), "the cloud's effect doesn't take hold");
+        ticks(p, 10);
+        ItemStack beak = Relics.worn(p).stream().filter(s -> s.is(Relics.BEAK.get())).findFirst().orElseThrow();
+        check(helper, darktorch.relic.Beak.breath(beak).hasEffects(), "it keeps a breath");
+        cloud.discard();
+        p.setYRot(0);
+        p.setXRot(0);
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, BlockPos.containing(helper.relativeVec(p.position()).add(0, 0, 2)));
+        ItemStack out = beak.copy();
+        check(helper, Relics.BEAK.get().power(p, out) && z.hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS) && !darktorch.relic.Beak.breath(out).hasEffects(), "and breathes it out");
+    }
+
+    static void clerk(GameTestHelper helper, ServerPlayer p) {
+        ItemStack crown = new ItemStack(Relics.CLERKS_CROWN.get());
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 2));
+        z.setHealth(10);
+        Relics.CLERKS_CROWN.get().hold(p, crown);
+        Relics.CLERKS_CROWN.get().hold(p, crown);
+        Relics.CLERKS_CROWN.get().hold(p, crown);
+        check(helper, darktorch.relic.ClerksCrown.decree(crown) == darktorch.relic.ClerksCrown.Decree.HEAL, "held three times, the fourth decree");
+        check(helper, Relics.CLERKS_CROWN.get().power(p, crown), "given");
+        z.heal(4);
+        check(helper, z.getHealth() == 10 && darktorch.relic.ClerksCrown.bound(p, darktorch.relic.ClerksCrown.Decree.HEAL), "none shall be healed, the king too");
+        check(helper, !Relics.CLERKS_CROWN.get().power(p, crown), "once every 3 minutes");
+        darktorch.relic.ClerksCrown.forgetAll();
+    }
+
+    static void sidearm(GameTestHelper helper, ServerPlayer p) {
+        p.setYRot(0);
+        p.setXRot(0);
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, BlockPos.containing(helper.relativeVec(p.position()).add(0, 0, 2)));
+        ItemStack gun = new ItemStack(Relics.SIDEARM.get());
+        float hp = z.getHealth();
+        var shot = darktorch.relic.HodArms.fire(p, gun, false);
+        check(helper, shot == z && hp - z.getHealth() > 5, "3 hearts where you point: " + (hp - z.getHealth()) + ", hit " + shot);
+        check(helper, darktorch.relic.HodArms.fire(p, gun, false) == null && darktorch.relic.HodArms.rounds(gun) == 5, "two shots a second at most");
+        gun.set(Relics.ROUNDS.get(), 0);
+        check(helper, darktorch.relic.HodArms.reload(p, gun) && darktorch.relic.HodArms.reloading(p), "it reloads");
+    }
+
+    static void sandals(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.WINGED_SANDALS.get());
+        p.setOnGround(false);
+        int n = 0;
+        while (darktorch.relic.HodArms.airStep(p)) n++;
+        check(helper, n == 8 && p.getDeltaMovement().y > 0.5, "eight steps of air, not " + n);
+        p.setOnGround(true);
+        ticks(p, 1);
+        check(helper, darktorch.relic.HodArms.steps(p) == 8, "and all eight back on the ground");
+    }
+
+    static void poisoner(GameTestHelper helper, ServerPlayer p) {
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 2));
+        z.setHealth(10);
+        check(helper, darktorch.relic.HodArms.poison(p), "it starts");
+        z.heal(4);
+        check(helper, z.getHealth() == 6, "healing hurts: " + z.getHealth());
+        check(helper, !darktorch.relic.HodArms.poison(p), "once every 2 minutes");
+        darktorch.relic.HodArms.forgetAll();
     }
 
     static void bareFeet(GameTestHelper helper, ServerPlayer p) {
