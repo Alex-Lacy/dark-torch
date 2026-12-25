@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.client.animation.AnimationDefinition;
 import net.minecraft.client.animation.KeyframeAnimation;
@@ -33,7 +34,7 @@ import org.jspecify.annotations.Nullable;
  */
 final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played.Body> {
     /** {@code marks}: tick, second, tick, second, and so on. Without any it goes at its own pace. */
-    private record Move(AnimationDefinition what, double[] marks) {}
+    private record Move(AnimationDefinition what, double[] marks, @Nullable Predicate<FightState> only) {}
 
     interface Shape {
         /** What else its parts do, after its movement: by name. */
@@ -45,7 +46,7 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         final String skin;
         final Supplier<LayerDefinition> made;
         final ModelLayerLocation layer;
-        private final Map<Enum<?>, Move> acts = new HashMap<>();
+        private final Map<Enum<?>, List<Move>> acts = new HashMap<>();
         private @Nullable AnimationDefinition idle, walk, laterIdle, laterWalk, death;
         private float size = 1, shadow = 1, pace = 1;
         private int dies = 40;
@@ -90,8 +91,18 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         }
 
         Look<T> on(Enum<?> act, AnimationDefinition what, double... marks) {
-            acts.put(act, new Move(what, marks));
+            return on(act, null, what, marks);
+        }
+
+        /** The same, but only while that's so. Whichever comes first and is so is the one it does. */
+        Look<T> on(Enum<?> act, @Nullable Predicate<FightState> only, AnimationDefinition what, double... marks) {
+            acts.computeIfAbsent(act, a -> new ArrayList<>()).add(new Move(what, marks, only));
             return this;
+        }
+
+        private @Nullable Move move(FightState s) {
+            for (Move m : acts.getOrDefault(s.act, List.of())) if (m.only == null || m.only.test(s)) return m;
+            return null;
         }
 
         Look<T> reads(BiConsumer<T, FightState> reads) {
@@ -157,7 +168,7 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
             super.setupAnim(s);
             if (s.dying >= 0 && look.death != null) play(look.death, s.dying * look.death.lengthInSeconds(), 1);
             else {
-                Move m = look.acts.get(s.act);
+                Move m = look.move(s);
                 float in = m == null ? 0 : Math.min(1, s.age / 3);
                 boolean later = s.form > 0 && look.laterIdle != null;
                 AnimationDefinition idle = later ? look.laterIdle : look.idle, walk = later ? look.laterWalk : look.walk;
