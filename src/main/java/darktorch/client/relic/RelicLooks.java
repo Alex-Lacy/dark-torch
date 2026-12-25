@@ -82,6 +82,12 @@ final class RelicLooks {
         mercy(root, "mercy_over", OVER);
         talion(root, "talion", BARE);
         talion(root, "talion_over", OVER);
+        // The Breastplate's stones leave no room on the chest, so what's worn there hangs from its sash: the Talion at the right hip, a necklace's drop at the left, a scarab for a buckle.
+        pin(root, "talion_sash", -3, 11.2f, -2.7f);
+        hang(root, "tear_sash", 2.9f, tearDrop());
+        hang(root, "tear_sash_jar", 0.2f, tearDrop());
+        hang(root, "mercy_sash", 2.7f, mercyCloud());
+        hang(root, "mercy_sash_jar", 0.2f, mercyCloud());
         jar(root, "jar", BARE);
         jar(root, "jar_over", OVER);
         small(root, "mote", 0, 0, 0, CubeListBuilder.create().texOffs(60, 0).addBox(-0.5f, -0.5f, -0.5f, 1, 1, 1));
@@ -92,12 +98,21 @@ final class RelicLooks {
             ring(root, slim ? "ring_left_slim" : "ring_left", slim ? 6 : 8, true);
             thunder(root, slim ? "thunder_slim" : "thunder", slim ? 6 : 8);
         }
-        scarab(root, "scarab", 2.2f, BARE);
-        scarab(root, "scarab_over", 2.2f, OVER);
-        scarab(root, "scarabs", 1.4f, BARE);
-        scarab(root, "scarabs_over", 1.4f, OVER);
-        scarab(root.getChild("scarabs"), "second", 3.6f, 0);
-        scarab(root.getChild("scarabs_over"), "second", 3.6f, 0);
+        scarab(root, "scarab", 2.2f, 3.9f, BARE);
+        scarab(root, "scarab_over", 2.2f, 3.9f, OVER);
+        scarab(root, "scarabs", 1.4f, 3.9f, BARE);
+        scarab(root, "scarabs_over", 1.4f, 3.9f, OVER);
+        scarab(root, "scarab_sash", 0, 10.2f, 1.1f);
+        scarab(root, "scarabs_sash", -1.8f, 10.2f, 1.1f);
+        // Under a necklace it sits lower, so that the two don't crowd each other.
+        scarab(root, "scarab_low", 1.9f, 7.6f, BARE);
+        scarab(root, "scarab_over_low", 1.9f, 7.6f, OVER);
+        scarab(root, "scarabs_low", -1.8f, 8, BARE);
+        scarab(root, "scarabs_over_low", -1.8f, 8, OVER);
+        for (String two : new String[] {"scarabs_low", "scarabs_over_low"}) scarab(root.getChild(two), "second", 3.2f, 0, 0);
+        scarab(root.getChild("scarabs"), "second", 3.6f, 0, 0);
+        scarab(root.getChild("scarabs_over"), "second", 3.6f, 0, 0);
+        scarab(root.getChild("scarabs_sash"), "second", 3.6f + 1.4f - 1.8f, 0, 0);
         return LayerDefinition.create(mesh, 64, 32);
     }
 
@@ -132,29 +147,46 @@ final class RelicLooks {
 
     /** The drop in its gold cap. */
     private static void tear(PartDefinition root, String name, float off) {
-        necklace(root, name, off, CubeListBuilder.create()
+        necklace(root, name, off, tearDrop());
+    }
+
+    private static CubeListBuilder tearDrop() {
+        return CubeListBuilder.create()
                 .texOffs(0, 0).addBox(-1, 0, -1, 2, 1, 2)
                 .texOffs(10, 0).addBox(-1, 1, -1, 2, 1, 2)
                 .texOffs(20, 0).addBox(-2, 2, -1.5f, 4, 4, 3)
-                .texOffs(36, 0).addBox(-1, 6, -1, 2, 1, 2));
+                .texOffs(36, 0).addBox(-1, 6, -1, 2, 1, 2);
     }
 
     /** A silver cloud with three drops under it, each at its own height. */
     private static void mercy(PartDefinition root, String name, float off) {
-        necklace(root, name, off, CubeListBuilder.create()
+        necklace(root, name, off, mercyCloud());
+    }
+
+    private static CubeListBuilder mercyCloud() {
+        return CubeListBuilder.create()
                 .texOffs(20, 0).addBox(-1.5f, 0.2f, -1, 4, 1, 2)
                 .texOffs(0, 0).addBox(-3.5f, 1.2f, -1, 7, 2, 2)
                 .texOffs(34, 0).addBox(-2.7f, 3.8f, -0.5f, 1, 2, 1)
                 .texOffs(40, 0).addBox(-0.5f, 5, -0.5f, 1, 2, 1)
-                .texOffs(46, 0).addBox(1.7f, 4.2f, -0.5f, 1, 2, 1));
+                .texOffs(46, 0).addBox(1.7f, 4.2f, -0.5f, 1, 2, 1);
+    }
+
+    /** A necklace's drop without its cord, hung from the Breastplate's sash. */
+    private static void hang(PartDefinition root, String name, float x, CubeListBuilder hung) {
+        root.addOrReplaceChild(name, hung, PartPose.offset(x, 9.9f, -3.1f).withScale(0.42f));
     }
 
     /** A loop of cord pinned to the right of the chest, a gold claw, and the glass eye in it. */
     private static void talion(PartDefinition root, String name, float off) {
+        pin(root, name, -2.8f, 4.2f, -2.1f - off);
+    }
+
+    private static void pin(PartDefinition root, String name, float x, float y, float z) {
         root.addOrReplaceChild(name, CubeListBuilder.create()
                 .texOffs(0, 0).addBox(-2, -5, 0, 4, 5, 0)
                 .texOffs(28, 0).addBox(-1.5f, -0.6f, -2.2f, 3, 1, 2)
-                .texOffs(10, 0).addBox(-2.5f, 0, -2.6f, 5, 5, 3), PartPose.offset(-2.4f, 3.6f, -2.1f - off).withScale(0.5f));
+                .texOffs(10, 0).addBox(-2.5f, 0, -2.6f, 5, 5, 3), PartPose.offset(x, y, z).withScale(0.5f));
     }
 
     /** The Breastplate, in half-size texels on its own 128 by 64 sheet: the plate on the ephod, a brooch on each shoulder, and twelve stones standing out of it in four rows. */
@@ -208,10 +240,10 @@ final class RelicLooks {
     }
 
     /** Domed wing cases, the plate behind the head, the head, and six legs flat against the chest. */
-    private static void scarab(PartDefinition root, String name, float x, float off) {
+    private static void scarab(PartDefinition root, String name, float x, float y, float off) {
         // One inside another is measured from its fellow, whose own place already has the distance and the scale in it.
         boolean second = off == 0;
-        PartPose at = second ? PartPose.offset((x - 1.4f) * 2, 0, 0) : PartPose.offset(x, 3.9f, -2 - off).withScale(0.5f);
+        PartPose at = second ? PartPose.offset((x - 1.4f) * 2, 0, 0) : PartPose.offset(x, y, -2 - off).withScale(0.5f);
         root.addOrReplaceChild(name, CubeListBuilder.create()
                 .texOffs(0, 0).addBox(-4, -4, -0.1f, 8, 9, 0)
                 .texOffs(18, 0).addBox(-2.5f, -1, -1.2f, 5, 5, 1)
@@ -246,17 +278,17 @@ final class RelicLooks {
         pose.popPose();
     }
 
-    void tear(PoseStack pose, SubmitNodeCollector out, HumanoidModel<?> model, HumanoidRenderState s, int light) {
-        shining(pose, out, model, "tear", "mothers_tear", light, s);
+    void tear(PoseStack pose, SubmitNodeCollector out, HumanoidModel<?> model, HumanoidRenderState s, int light, boolean jar) {
+        shining(pose, out, model, "tear", "mothers_tear", light, s, jar);
     }
 
-    void mercy(PoseStack pose, SubmitNodeCollector out, HumanoidModel<?> model, HumanoidRenderState s, int light) {
-        shining(pose, out, model, "mercy", "quality_of_mercy", light, s);
+    void mercy(PoseStack pose, SubmitNodeCollector out, HumanoidModel<?> model, HumanoidRenderState s, int light, boolean jar) {
+        shining(pose, out, model, "mercy", "quality_of_mercy", light, s, jar);
     }
 
-    /** Something on the chest with a little light of its own, slow as breath. */
-    private void shining(PoseStack pose, SubmitNodeCollector out, HumanoidModel<?> model, String shape, String name, int light, HumanoidRenderState s) {
-        shape = over(shape, s.chestEquipment, EquipmentSlot.CHEST);
+    /** Something on the chest with a little light of its own, slow as breath. {@code jar}: the Soot Jar has the left hip. */
+    private void shining(PoseStack pose, SubmitNodeCollector out, HumanoidModel<?> model, String shape, String name, int light, HumanoidRenderState s, boolean jar) {
+        shape = onChest(shape, s) + (robed(s) && jar ? "_jar" : "");
         on(pose, out, model.body, shape, name, light, s);
         int bright = Mth.floor(120 + 70 * Mth.sin(s.ageInTicks * 0.07f));
         pose.pushPose();
@@ -266,7 +298,7 @@ final class RelicLooks {
     }
 
     void talion(PoseStack pose, SubmitNodeCollector out, HumanoidModel<?> model, HumanoidRenderState s, int light) {
-        on(pose, out, model.body, over("talion", s.chestEquipment, EquipmentSlot.CHEST), "talion", light, s);
+        on(pose, out, model.body, onChest("talion", s), "talion", light, s);
     }
 
     /** Put on, the mask goes into the face, and only its scars are left. */
@@ -356,8 +388,16 @@ final class RelicLooks {
         on(pose, out, left ? model.leftArm : model.rightArm, (left ? "ring_left" : "ring_right") + (slim ? "_slim" : ""), name, light, s);
     }
 
-    void scarabs(PoseStack pose, SubmitNodeCollector out, HumanoidModel<?> model, HumanoidRenderState s, int light, boolean two) {
-        on(pose, out, model.body, over(two ? "scarabs" : "scarab", s.chestEquipment, EquipmentSlot.CHEST), "heart_scarab", light, s);
+    void scarabs(PoseStack pose, SubmitNodeCollector out, HumanoidModel<?> model, HumanoidRenderState s, int light, boolean two, boolean necklace) {
+        on(pose, out, model.body, onChest(two ? "scarabs" : "scarab", s) + (necklace && !robed(s) ? "_low" : ""), "heart_scarab", light, s);
+    }
+
+    private static boolean robed(HumanoidRenderState s) {
+        return s.chestEquipment.is(Relics.BREASTPLATE_OF_JUDGMENT.get());
+    }
+
+    private static String onChest(String shape, HumanoidRenderState s) {
+        return robed(s) ? shape + "_sash" : over(shape, s.chestEquipment, EquipmentSlot.CHEST);
     }
 
     private static String over(String shape, net.minecraft.world.item.ItemStack armor, EquipmentSlot slot) {

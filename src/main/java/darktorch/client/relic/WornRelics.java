@@ -139,15 +139,15 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
         if (s.isInvisible) return;
         M model = getParentModel();
         List<Item> worn = s.getRenderDataOrDefault(WORN, List.of());
-        if (worn.contains(Relics.HOLLOW_CROWN.get())) onHead(pose, collector, model, crown, "hollow_crown", light);
-        if (worn.contains(Relics.MOURNERS_VEIL.get())) onHead(pose, collector, model, veil, "mourners_veil", light);
+        if (worn.contains(Relics.HOLLOW_CROWN.get())) onHead(pose, collector, model, crown, "hollow_crown", light, worn.contains(Relics.MOURNERS_VEIL.get()) ? 1.13f : 1);
+        if (worn.contains(Relics.MOURNERS_VEIL.get())) onHead(pose, collector, model, veil, "mourners_veil", light, 1);
         // One bronze sandal, on the right foot only; the Thread twice round the left wrist (the hand it's drawn from);
         // one of the eyes put out for the Graeae's; the Tear at the throat; scarabs over the heart.
         if (worn.contains(Relics.EMPEDOCLES_SANDAL.get())) looks.sandal(pose, collector, model, s, light);
         if (worn.contains(Relics.ARIADNES_THREAD.get())) looks.thread(pose, collector, model, s, light);
         if (worn.contains(Relics.GRAEAES_EYE.get())) looks.eye(pose, collector, model, s, light);
-        if (worn.contains(Relics.MOTHERS_TEAR.get())) looks.tear(pose, collector, model, s, light);
-        if (worn.contains(Relics.QUALITY_OF_MERCY.get())) looks.mercy(pose, collector, model, s, light);
+        if (worn.contains(Relics.MOTHERS_TEAR.get())) looks.tear(pose, collector, model, s, light, worn.contains(Relics.SOOT_JAR.get()));
+        if (worn.contains(Relics.QUALITY_OF_MERCY.get())) looks.mercy(pose, collector, model, s, light, worn.contains(Relics.SOOT_JAR.get()));
         if (worn.contains(Relics.TALION.get())) looks.talion(pose, collector, model, s, light);
         if (worn.contains(Relics.RED_DEATH.get())) looks.scars(pose, collector, model, s, light);
         if (s.chestEquipment.is(Relics.BREASTPLATE_OF_JUDGMENT.get())) looks.judgment(pose, collector, model, s, light, s.getRenderDataOrDefault(DULL, -1f));
@@ -162,7 +162,7 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
             second = true;
         }
         long scarabs = worn.stream().filter(i -> i == Relics.HEART_SCARAB.get()).count();
-        if (scarabs > 0) looks.scarabs(pose, collector, model, s, light, scarabs > 1);
+        if (scarabs > 0) looks.scarabs(pose, collector, model, s, light, scarabs > 1, worn.contains(Relics.MOTHERS_TEAR.get()) || worn.contains(Relics.QUALITY_OF_MERCY.get()));
         if (worn.contains(Endgame.HALO_OF_FLAME.get())) WornGear.halo(pose, collector, model, s, false);
         else if (worn.contains(Endgame.ABYSSAL_HALO.get())) WornGear.halo(pose, collector, model, s, true);
         if (worn.contains(Endgame.DIVINE_WINGS.get())) WornGear.wings(pose, collector, model, s);
@@ -181,9 +181,11 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
         }
     }
 
-    private static void onHead(PoseStack pose, SubmitNodeCollector collector, HumanoidModel<?> model, ModelPart part, String name, int light) {
+    private static void onHead(PoseStack pose, SubmitNodeCollector collector, HumanoidModel<?> model, ModelPart part, String name, int light, float wide) {
         pose.pushPose();
         model.head.translateAndRotate(pose);
+        // A crown goes over a veil, and holds it down.
+        pose.scale(wide, 1, wide);
         collector.order(1).submitModelPart(part, pose, RenderTypes.entityTranslucent(DarkTorchMod.id("textures/entity/relic/" + name + ".png")), light, OverlayTexture.NO_OVERLAY, null);
         pose.popPose();
     }
