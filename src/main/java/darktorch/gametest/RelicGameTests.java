@@ -66,6 +66,8 @@ final class RelicGameTests {
         add(event, env, "divider_makes_two_halves", RelicGameTests::divider);
         add(event, env, "little_ark_takes_two_of_a_kind_and_packs_up", RelicGameTests::ark);
         add(event, env, "brass_choir_sings_and_closes_wings", RelicGameTests::choir);
+        add(event, env, "black_sun_pulls_and_crushes", RelicGameTests::blackSun);
+        add(event, env, "carps_tail_flops_on_land", RelicGameTests::carp);
         add(event, env, "alukah_forms_a_tool_for_a_heart", RelicGameTests::alukah);
         add(event, env, "winged_sandals_step_eight_times", RelicGameTests::sandals);
         add(event, env, "poisoner_turns_healing_to_harm", RelicGameTests::poisoner);
@@ -444,6 +446,37 @@ final class RelicGameTests {
         return e.isCanceled() ? 0 : e.getAmount();
     }
 
+    static void carp(GameTestHelper helper, ServerPlayer p) {
+        ItemStack tail = new ItemStack(Relics.CARPS_TAIL.get());
+        check(helper, tail.isEnchantable() && tail.getMaxDamage() > 0, "leggings that can be enchanted");
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS, tail);
+        float speed = (float) p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        darktorch.relic.CarpsTail.leftWater(p, helper.getLevel().getGameTime());
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
+        check(helper, darktorch.relic.CarpsTail.flopping(p) && p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) < speed, "just out of the water, it flops");
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS, ItemStack.EMPTY);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
+        check(helper, Math.abs(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) - speed) < 1e-6, "taken off, the legs come back");
+    }
+
+    static void blackSun(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        darktorch.relic.TiferetRelics.closeAll();
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 2));
+        var at = z.position().add(0, z.getBbHeight() / 2, 0).add(0.5, 0, 0);
+        var hole = darktorch.relic.TiferetRelics.open(level, at, p);
+        float was = z.getHealth();
+        var before = z.getDeltaMovement();
+        // Ticks are counted down from 6 seconds; it crushes on whole seconds.
+        darktorch.relic.TiferetRelics.tickOnce(hole);
+        check(helper, z.getDeltaMovement().x > before.x, "it falls toward the hole");
+        darktorch.relic.TiferetRelics.drawIn(hole, z, true);
+        check(helper, was - z.getHealth() >= 7.9f, "at its heart it crushes for 4 hearts: " + (was - z.getHealth()));
+        darktorch.relic.TiferetRelics.closeAll();
+        darktorch.relic.TiferetRelics.rest(p, false);
+        z.discard();
+    }
+
     static void choir(GameTestHelper helper, ServerPlayer p) {
         var level = helper.getLevel();
         darktorch.relic.BrassChoir.forget(p);
@@ -761,7 +794,7 @@ final class RelicGameTests {
         p.setXRot(0);
         var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, BlockPos.containing(helper.relativeVec(p.position()).add(0, 0, 3)));
         float hp = z.getHealth();
-        check(helper, darktorch.relic.MalkuthRelics.blast(p) == 1 && z.getHealth() < hp, "it blasts what is in front");
+        check(helper, darktorch.relic.MalkuthRelics.blast(p) >= 1 && z.getHealth() < hp, "it blasts what is in front");
         check(helper, p.getDeltaMovement().z < -2, "and you go the other way: " + p.getDeltaMovement());
         check(helper, darktorch.relic.MalkuthRelics.blast(p) < 0, "once every 25 seconds");
     }

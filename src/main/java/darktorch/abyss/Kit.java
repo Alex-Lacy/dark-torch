@@ -237,6 +237,7 @@ final class Kit {
     /** A chest with a table of its own. */
     Kit chest(int x, int y, int z, Direction facing, String table) {
         set(x, y, z, "air");
+        lid(x, y, z);
         after.add(() -> s.chest(x, y, z, facing, table));
         return this;
     }
@@ -266,8 +267,14 @@ final class Kit {
     /** A chest or a barrel with the floor's small finds in it. */
     Kit chest(int x, int y, int z, Direction facing) {
         set(x, y, z, "air");
+        lid(x, y, z);
         after.add(() -> s.chest(x, y, z, facing, AbyssMap.floorKey(s.i.slab()) + "_find"));
         return this;
+    }
+
+    /** Room for a chest's lid, if it's the land that's in the way of it. */
+    private void lid(int x, int y, int z) {
+        if (laid(x, y + 1, z) == null) after.add(() -> { if (laid(x, y + 1, z) == null) s.set(x, y + 1, z, Blocks.AIR.defaultBlockState()); });
     }
 
     Kit barrel(int x, int y, int z) {
@@ -314,6 +321,16 @@ final class Kit {
             t.putString("item_display", "fixed");
             t.store("transformation", com.mojang.math.Transformation.EXTENDED_CODEC, new com.mojang.math.Transformation(new Vector3f(),
                     new Quaternionf().rotationYXZ((float) Math.toRadians(-yaw - 90 * s.turn), (float) Math.toRadians(pitch), (float) Math.toRadians(roll)), new Vector3f((float) size), new Quaternionf()));
+        }));
+        return this;
+    }
+
+    /** Something run aground here, one time in so many, that is a relic if nobody has it yet (see {@link RelicSites}). */
+    Kit ark(double x, double y, double z, float yaw, int oneIn) {
+        Vec3 p = at(x, y, z);
+        if (roll(77) * oneIn < 1) figures.add(() -> s.b.figure("darktorch:little_ark", p, t -> {
+            t.store("Rotation", net.minecraft.world.phys.Vec2.CODEC, new net.minecraft.world.phys.Vec2(yaw + 90 * s.turn, 0));
+            t.store("Tags", com.mojang.serialization.Codec.STRING.listOf(), java.util.List.of(RelicSites.AGROUND));
         }));
         return this;
     }

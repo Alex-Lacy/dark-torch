@@ -23,6 +23,15 @@ final class ChesedFinds {
     static void all() {
         // ---- The Meadow ----
         whole("chesed_rain_barrel", k -> k.disc(0, 0, 2, 0, BRICK).set(0, 1, 0, "water_cauldron[level=1]").set(1, 1, 0, "barrel[facing=up]").col(-1, -1, 1, 3, "mercywood_fence").set(-1, 4, -1, "mercywood_slab").set(0, 4, -1, "mercywood_slab").set(0, 4, 0, "mercywood_slab").set(-1, 4, 0, "mercywood_slab"));
+        whole("chesed_keel_mark", k -> {
+            // Something long and heavy came to rest up here once, and floated off again. One time in sixteen it hasn't.
+            for (int z = -9; z <= 5; z++) {
+                double x = Math.sin(z * 0.22) * 0.8;
+                int m = (int) Math.round(x);
+                k.set(m, 0, z, "mud|dark_loam").set(m, 1, z, "air").set(m - 2, 1, z, z % 4 == 0 ? "" : "dark_loam|dew_moss|").set(m + 2, 1, z, z % 5 == 0 ? "" : "dark_loam||dew_moss").set(m - 1, 0, z, "dark_loam|mud|dew_moss").set(m + 1, 0, z, "dark_loam|mud|dew_moss");
+            }
+            k.box(-1, 1, 3, 1, 3, 5, "air").loose(2.6, 1.1, -3, WOOD, 24, 0, 4, 0.3, 0.1, 2.2).loose(-2.7, 1.1, 1.4, WOOD, -38, 0, 0, 0.26, 0.1, 1.5).loose(-2.2, 1.3, -6, "brown_wool", 50, 0, 0, 1.1, 0.14, 0.14).ark(0, 1.05, 4, 180, 16);
+        });
         whole("chesed_umbrella", k -> {
             k.box(-1, 1, 0, 1, 1, 0, "mercywood_stairs[facing=south]").box(-2, 0, 0, 2, 0, 2, BRICK).loose(1, 2.6, 0, LOG, 0, 0, 10, 0.08, 2, 0.08);
             for (int j = 0; j < 8; j++) k.loose(1 - 0.17 + Math.cos(j * 0.785) * 0.55, 3.5, Math.sin(j * 0.785) * 0.55, j % 2 == 0 ? "blue_wool" : "white_wool", 45 * j, 0, 0, 1, 0.08, 0.5).loose(1 - 0.17 + Math.cos(j * 0.785) * 1.05, 3.3, Math.sin(j * 0.785) * 1.05, j % 2 == 0 ? "blue_wool" : "white_wool", 45 * j, 0, 0, 0.1, 0.36, 0.86);
