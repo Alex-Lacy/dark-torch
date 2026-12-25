@@ -46,7 +46,8 @@ public final class Lairs {
     public record Lair(String name, Supplier<? extends EntityType<? extends Fight<?>>> boss, int slab, Kind kind, double first, double share, double least, Placing place) {
         public boolean has(Island i) {
             double u = AbyssMap.unit(i.hash(), 77);
-            return i.slab() == slab && i.kind() == kind && i.r() >= least && u >= first && u < first + share;
+            // Not where there's something else to find.
+            return i.slab() == slab && i.kind() == kind && i.find() < 0 && i.r() >= least && u >= first && u < first + share;
         }
     }
 
@@ -129,7 +130,7 @@ public final class Lairs {
             int slab = Slabs.slabAt((long) Math.floor(p.getX()), (long) Math.floor(p.getZ()));
             if (slab == AbyssMap.HOD && !p.isSpectator()) rooms(level, p);
             // The Great Hermit's bathhouse is a little north of the middle of its reef.
-            if (slab == AbyssMap.YESOD && !p.isSpectator() && Reefs.low(p.getY())) for (Reefs.Reef r : Reefs.near(AbyssLight.map(level), p.getX(), p.getZ(), COMES + 20, 0.6, HermitPlace.REEF)) wakes(level, "great_hermit/" + Long.toHexString(r.hash()), FightMobs.GREAT_HERMIT, Vec3.atBottomCenterOf(r.at().north(HermitPlace.MIDDLE)), 0);
+            if (slab == AbyssMap.YESOD && !p.isSpectator() && Reefs.low(p.getY())) for (Reefs.Reef r : Reefs.near(AbyssLight.map(level), p.getX(), p.getZ(), COMES + 20, 0.6)) wakes(level, "great_hermit/" + Long.toHexString(r.hash()), FightMobs.GREAT_HERMIT, Vec3.atBottomCenterOf(r.at().north(HermitPlace.MIDDLE)), 0);
             if (p.isSpectator() || ALL.stream().noneMatch(l -> l.slab == slab)) continue;
             for (Island i : AbyssLight.map(level).islands(slab, p.getX() - COMES, p.getZ() - COMES, p.getX() + COMES, p.getZ() + COMES, p.getY() - 40, p.getY() + 40)) {
                 for (Lair l : ALL) if (l.has(i)) wakes(level, l, i);

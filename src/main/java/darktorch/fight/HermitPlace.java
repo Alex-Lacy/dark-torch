@@ -160,14 +160,18 @@ final class HermitPlace {
 
     static Arena reef() {
         Arena a = new Arena();
-        for (int x = -REEF - 9; x <= REEF + 9; x++) for (int z = -REEF - 9; z <= REEF + 9; z++) {
-            double r = Math.hypot(x, z);
-            if (r > REEF + 9) continue;
-            int wx = x, wz = z + MIDDLE, pick = (int) (100 * AbyssMap.unit(wx * 341873128712L + wz * 132897987541L, 1)), patch = (int) (50 + 25 * (Math.sin(wx * 0.31 + 2 * Math.sin(wz * 0.17)) + Math.sin(wz * 0.27 + 2 * Math.sin(wx * 0.13))));
-            // Its sides slope away under the silt.
-            int top = r <= REEF ? -1 : -1 - (int) Math.ceil((r - REEF) * 1.4), deep = r > REEF - 5 ? 6 : 3;
-            for (int y = 0; y < deep; y++) a.set(wx, top - y, wz, y > 0 ? AbyssBlocks.VIOLET_ROCK.get() : patch < 40 ? pick < 70 ? AbyssBlocks.VIOLET_SILT.get() : AbyssBlocks.VIOLET_ROCK.get() : patch < 58 ? pick < 60 ? AbyssBlocks.VIOLET_ROCK.get() : DEAD[pick % 5] : pick < 82 ? DEAD[patch % 5] : Blocks.CALCITE);
-            if (r <= REEF) for (int y = 0; y < 26; y++) a.set(wx, y, wz, Blocks.AIR);
+        for (int x = -REEF; x <= REEF; x++) for (int z = -REEF; z <= REEF; z++) {
+            double r = Math.hypot(x, z) + 1.2 * Math.sin(Math.atan2(z, x) * 7) + Math.sin(Math.atan2(z, x) * 17 + 1);
+            if (r > REEF) continue;
+            int wx = x, wz = z + MIDDLE;
+            double pick = AbyssMap.unit(wx * 341873128712L + wz * 132897987541L, 1);
+            int patch = (int) (50 + 25 * (Math.sin(wx * 0.31 + 2 * Math.sin(wz * 0.17)) + Math.sin(wz * 0.27 + 2 * Math.sin(wx * 0.13))));
+            // Like the low islands round it, it hangs there with nothing under it.
+            int deep = 2 + (int) (Math.pow(1 - r / REEF, 0.7) * 11 + pick * 3);
+            for (int y = 1; y < deep; y++) a.set(wx, -1 - y, wz, AbyssBlocks.VIOLET_ROCK.get());
+            Block dead = DEAD[(int) (pick * 50) % 5];
+            a.set(wx, -1, wz, patch < 40 ? pick < 0.7 ? AbyssBlocks.VIOLET_SILT.get() : AbyssBlocks.VIOLET_ROCK.get() : patch < 58 ? pick < 0.6 ? AbyssBlocks.VIOLET_ROCK.get() : dead : pick < 0.82 ? dead : Blocks.CALCITE);
+            for (int y = 0; y < 26; y++) a.set(wx, y, wz, Blocks.AIR);
         }
         BATH.blocks.forEach((o, s) -> a.set(o.getX(), o.getY(), o.getZ(), s));
         BELL.blocks.forEach((o, s) -> a.set(o.getX(), o.getY(), o.getZ() + TOWER, s));

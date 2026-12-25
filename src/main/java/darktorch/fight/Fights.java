@@ -35,7 +35,7 @@ public final class Fights {
 
     /** Which islands have which boss. */
     private static void lairs() {
-        Lairs.add("great_boar", FightMobs.GREAT_BOAR, AbyssMap.NETZACH, Kind.HEDGES, 0, 0.25, 26, Lairs::open);
+        Lairs.add("great_boar", FightMobs.GREAT_BOAR, AbyssMap.NETZACH, Kind.HEDGES, 0, 0.5, 26, Lairs::open);
         Lairs.thing("stone_child", FightMobs.STONE_CHILD, AbyssMap.BINAH, Kind.WEEPING, 0.2);
         // On an island that stands in the sea.
         Lairs.add("weeping_mother", FightMobs.WEEPING_MOTHER, AbyssMap.BINAH, Kind.NIGHT, 0, 0.3, 22, (level, i) -> i.y() != AbyssMap.SEA_Y + 3 ? null : new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
