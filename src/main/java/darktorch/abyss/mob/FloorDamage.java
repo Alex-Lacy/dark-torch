@@ -71,6 +71,8 @@ public final class FloorDamage {
         hit(YesodMobs.CRAB, 6, 17, 30, 40);
         hit(YesodMobs.ENDERMAN, 7, 17);
         hit(YesodMobs.HARE, 6, 10);
+        hit(YesodMobs.IVORY_HARE, 7, 12);
+        hit(YesodMobs.IVORY_SELENITE, 9, 22, 40, 64);
         hit(YesodMobs.MARE, 4, 10);
         hit(YesodMobs.EEL, 3, 6);
         // Part E, Malkuth (its arrows and the Pitch Creeper's burst are set where they happen).

@@ -5,6 +5,7 @@ import darktorch.abyss.AbyssBlocks;
 import darktorch.abyss.Malkuth;
 import darktorch.abyss.kin.BeastMobs;
 import darktorch.abyss.kin.MalkuthMobs;
+import darktorch.abyss.kin.QuietBeasts;
 import darktorch.abyss.kin.UpperMobs;
 import darktorch.abyss.mob.ChesedBeasts;
 import darktorch.abyss.mob.ChokmahMobs;
@@ -63,6 +64,20 @@ final class KinGameTests {
         add(event, env, "cat_leaves_a_statue_that_stirs", KinGameTests::cat);
         add(event, env, "dew_bee_never_stings", KinGameTests::bee);
         add(event, env, "tree_serpent_keeps_to_its_tree", KinGameTests::serpent);
+        add(event, env, "owl_leaves_when_you_come", KinGameTests::owl);
+        add(event, env, "wheel_mite_mends_a_wheel", KinGameTests::mend);
+        add(event, env, "beetle_rolls_for_stargrass", KinGameTests::roll);
+        add(event, env, "sin_eater_takes_one", KinGameTests::sins);
+        add(event, env, "black_dog_walks_beside", KinGameTests::dog);
+        add(event, env, "ivory_kick_lands_late", KinGameTests::ivory);
+        add(event, env, "pale_fish_is_caught_in_the_hand", KinGameTests::fish);
+        add(event, env, "deer_has_it_from_the_other", KinGameTests::deer);
+        add(event, env, "peacock_cries_at_a_stirring_statue", KinGameTests::peacock);
+        add(event, env, "crows_sit_and_go", KinGameTests::crow);
+        add(event, env, "flock_breaks_together", KinGameTests::flock);
+        add(event, env, "moon_dog_only_won_at_new_moon", KinGameTests::moondog);
+        add(event, env, "enchanter_changes_two_blocks", KinGameTests::swap);
+        add(event, env, "moths_put_a_torch_out", KinGameTests::moth);
         add(event, env, "bogged_arrows_poison", KinGameTests::bogged);
     }
 
@@ -89,6 +104,190 @@ final class KinGameTests {
             check(helper, it.isAlive() && it.getHealth() == it.getMaxHealth(), "it should be unhurt");
             check(helper, it.position().distanceTo(trunk) < 0.01, "it should be round its trunk, " + trunk + ", not at " + it.position());
             helper.succeed();
+        });
+    }
+
+    // ---- The harmless ones ----
+
+    private static <T extends net.minecraft.world.entity.Mob> T put(GameTestHelper helper, net.minecraft.world.entity.EntityType<T> type, int x, int z) {
+        T it = helper.spawn(type, new BlockPos(x, 1, z));
+        it.setPersistenceRequired();
+        return it;
+    }
+
+    private static void owl(GameTestHelper helper) {
+        floor(helper, 14);
+        for (int y = 1; y < 6; y++) helper.setBlock(new BlockPos(0, y, 0), Blocks.OAK_LOG);
+        var it = helper.spawn(QuietBeasts.GREY_OWL.get(), new BlockPos(0, 6, 0));
+        it.setPersistenceRequired();
+        helper.runAfterDelay(100, () -> {
+            check(helper, it.act() == 0, "it should be sitting, not " + it.act());
+            Vec3 sat = it.position();
+            ServerPlayer p = player(helper, 0, 0);
+            p.snapTo(it.position().add(2, 0, 0));
+            helper.succeedWhen(() -> {
+                check(helper, it.position().distanceTo(sat) > 5, "it should have gone");
+                p.discard();
+            });
+        });
+    }
+
+    private static void mend(GameTestHelper helper) {
+        floor(helper, 6);
+        BlockPos gap = new BlockPos(3, 1, 0);
+        for (var d : net.minecraft.core.Direction.values()) if (d != net.minecraft.core.Direction.WEST) helper.setBlock(gap.relative(d), AbyssBlocks.WHEELWORK.get());
+        var it = put(helper, QuietBeasts.WHEEL_MITE.get(), 0, 0);
+        it.sees(helper.absolutePos(gap));
+        helper.succeedWhen(() -> check(helper, helper.getBlockState(gap).is(AbyssBlocks.WHEELWORK.get()), "it should have mended it: " + it.act()));
+    }
+
+    private static void roll(GameTestHelper helper) {
+        floor(helper, 8);
+        var it = put(helper, QuietBeasts.GLIMMER_BEETLE.get(), 0, 0);
+        ServerPlayer p = player(helper, 2, 0);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AbyssBlocks.STARGRASS.get(), 2));
+        it.mobInteract(p, InteractionHand.MAIN_HAND);
+        check(helper, p.getMainHandItem().getCount() == 1 && it.act() == QuietBeasts.GlimmerBeetle.ROLL, "it should have taken it");
+        helper.succeedWhen(() -> {
+            check(helper, !helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, it.getBoundingBox().inflate(4), e -> e.getItem().is(AbyssBlocks.STAR_SPECK.get())).isEmpty(), "there should be a star speck");
+            p.discard();
+        });
+    }
+
+    private static void sins(GameTestHelper helper) {
+        floor(helper, 5);
+        var it = put(helper, QuietBeasts.SIN_EATER.get(), 0, 0);
+        ServerPlayer p = player(helper, 2, 0);
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON, 4000));
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SPEED, 4000));
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BREAD));
+        it.mobInteract(p, InteractionHand.MAIN_HAND);
+        helper.succeedWhen(() -> {
+            check(helper, !p.hasEffect(net.minecraft.world.effect.MobEffects.POISON) && it.laden(), "it should have it now: " + it.act());
+            check(helper, p.hasEffect(net.minecraft.world.effect.MobEffects.SPEED), "that was no sin");
+            p.discard();
+        });
+    }
+
+    private static void dog(GameTestHelper helper) {
+        floor(helper, 9);
+        ServerPlayer p = player(helper, 5.5, 0.5);
+        var it = put(helper, QuietBeasts.BLACK_DOG.get(), -6, 0);
+        helper.succeedWhen(() -> {
+            check(helper, it.distanceTo(p) < 4 && it.act() == QuietBeasts.BlackDog.SIT, "it should be sitting by them: " + it.distanceTo(p) + ", " + it.act());
+            check(helper, QuietBeasts.BlackDog.with(p), "it's with them");
+            p.discard();
+        });
+    }
+
+    private static void fish(GameTestHelper helper) {
+        floor(helper, 3);
+        for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) for (int y = 1; y < 4; y++) helper.setBlock(new BlockPos(x, y, z), Math.max(Math.abs(x), Math.abs(z)) == 3 ? Blocks.STONE : Blocks.WATER);
+        var it = helper.spawn(QuietBeasts.PALE_FISH.get(), new BlockPos(0, 2, 0));
+        it.setPersistenceRequired();
+        helper.runAfterDelay(120, () -> {
+            check(helper, it.isAlive() && it.act() != QuietBeasts.PaleFish.FLOP && it.getHealth() == it.getMaxHealth(), "it should be swimming: " + it.act());
+            ServerPlayer p = player(helper, 0, 0);
+            it.mobInteract(p, InteractionHand.MAIN_HAND);
+            check(helper, it.isRemoved() && p.getInventory().contains(new ItemStack(AbyssBlocks.PALE_FISH.get())), "it should be in their hand");
+            p.discard();
+            helper.succeed();
+        });
+    }
+
+    private static void deer(GameTestHelper helper) {
+        floor(helper, 12);
+        var a = put(helper, QuietBeasts.GOLDEN_DEER.get(), 0, 0);
+        var b = put(helper, QuietBeasts.GOLDEN_DEER.get(), 8, 8);
+        helper.runAfterDelay(10, () -> a.hurtServer(helper.getLevel(), helper.getLevel().damageSources().generic(), 1));
+        helper.succeedWhen(() -> check(helper, a.act() == QuietBeasts.Deer.BOUND && b.act() == QuietBeasts.Deer.BOUND, "both should be off: " + a.act() + ", " + b.act()));
+    }
+
+    private static void peacock(GameTestHelper helper) {
+        floor(helper, 10);
+        var it = put(helper, QuietBeasts.PEACOCK.get(), 0, 0);
+        var m = helper.spawn(darktorch.abyss.mob.TiferetMobs.MALACH.get(), new BlockPos(7, 1, 0));
+        helper.runAfterDelay(20, () -> {
+            check(helper, it.act() != QuietBeasts.Peacock.CRY, "it isn't stirring yet");
+            m.wake();
+        });
+        helper.succeedWhen(() -> {
+            check(helper, it.act() == QuietBeasts.Peacock.CRY || it.act() == QuietBeasts.Peacock.FLEE, "it should have cried out: " + it.act());
+            m.discard();
+        });
+    }
+
+    private static void crow(GameTestHelper helper) {
+        floor(helper, 8);
+        for (int y = 1; y < 4; y++) helper.setBlock(new BlockPos(0, y, 0), Blocks.IRON_BARS);
+        var it = helper.spawn(QuietBeasts.SWORD_CROW.get(), new BlockPos(3, 5, 0));
+        it.setPersistenceRequired();
+        helper.succeedWhen(() -> check(helper, it.act() < QuietBeasts.SwordCrow.LIFT && it.tickCount > 60, "it should have come down somewhere: " + it.act()));
+    }
+
+    private static void flock(GameTestHelper helper) {
+        floor(helper, 12);
+        var a = put(helper, QuietBeasts.MILL_SHEEP.get(), 0, 0);
+        var b = put(helper, QuietBeasts.MILL_SHEEP.get(), 4, 2);
+        helper.runAfterDelay(5, () -> {
+            a.hurtServer(helper.getLevel(), helper.getLevel().damageSources().generic(), 1);
+            check(helper, a.act() == QuietBeasts.MillSheep.BOLT && b.act() == QuietBeasts.MillSheep.BOLT, "the whole army should break");
+            helper.succeed();
+        });
+    }
+
+    private static void moondog(GameTestHelper helper) {
+        floor(helper, 5);
+        var it = put(helper, QuietBeasts.MOON_DOG.get(), 0, 0);
+        ServerPlayer p = player(helper, 2, 0);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BONE, 64));
+        boolean shy = it.shy();
+        for (int k = 0; k < 40; k++) it.mobInteract(p, InteractionHand.MAIN_HAND);
+        check(helper, it.isTame() == shy, shy ? "at the new Moon a bone should win it" : "it shouldn't be won under this Moon");
+        p.discard();
+        it.discard();
+        helper.succeed();
+    }
+
+    private static void swap(GameTestHelper helper) {
+        floor(helper, 5);
+        // Out of sight of the players in the tests next door.
+        for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++) for (int y = 1; y < 5; y++) if (y == 4 || Math.max(Math.abs(x), Math.abs(z)) == 5) helper.setBlock(new BlockPos(x, y, z), Blocks.STONE);
+        BlockPos a = new BlockPos(2, 0, 0), b = new BlockPos(-2, 0, 1);
+        helper.setBlock(a, AbyssBlocks.MOONSTONE.get());
+        helper.setBlock(b, AbyssBlocks.SHADOWSTONE.get());
+        var it = put(helper, QuietBeasts.ENCHANTER.get(), 0, 3);
+        it.swaps(helper.absolutePos(a), helper.absolutePos(b));
+        helper.succeedWhen(() -> check(helper, helper.getBlockState(a).is(AbyssBlocks.SHADOWSTONE.get()) && helper.getBlockState(b).is(AbyssBlocks.MOONSTONE.get()), "they should have changed places"));
+    }
+
+    private static void moth(GameTestHelper helper) {
+        floor(helper, 7);
+        ServerPlayer p = player(helper, 0.5, 0.5);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.TORCH, 5));
+        for (int k = 0; k < 4; k++) helper.spawn(QuietBeasts.DROWNED_MOTH.get(), new BlockPos(3, 2, k - 2)).setPersistenceRequired();
+        helper.succeedWhen(() -> {
+            check(helper, p.getMainHandItem().getCount() == 4 && p.getCooldowns().isOnCooldown(p.getMainHandItem()), "they should have put it out");
+            p.discard();
+        });
+    }
+
+    /** The hare's kick lands on its eighth tick; its ivory double's is felt ten later. */
+    private static void ivory(GameTestHelper helper) {
+        floor(helper, 7);
+        ServerPlayer p = player(helper, 0.5, 0.5);
+        var hare = helper.spawn(darktorch.abyss.mob.YesodMobs.IVORY_HARE.get(), new BlockPos(2, 1, 0));
+        hare.setPersistenceRequired();
+        int[] ran = {0};
+        helper.onEachTick(() -> {
+            if (p.isRemoved() || p.getHealth() < p.getMaxHealth()) return;
+            boolean kicks = hare.goalSelector.getAvailableGoals().stream().anyMatch(g -> g.isRunning() && g.getGoal().getClass().getSimpleName().equals("Strike"));
+            ran[0] = kicks ? ran[0] + 1 : 0;
+        });
+        helper.succeedWhen(() -> {
+            check(helper, p.getHealth() < p.getMaxHealth(), "it should have kicked by now");
+            check(helper, ran[0] >= 15, "it should have been felt late, not after " + ran[0]);
+            p.discard();
         });
     }
 

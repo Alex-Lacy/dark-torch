@@ -1,8 +1,8 @@
 package darktorch.client.abyss;
 
 import darktorch.abyss.kin.BeastMobs;
-import darktorch.client.TreeSerpentAnimations;
-import darktorch.client.TreeSerpentModel;
+import darktorch.abyss.kin.QuietBeasts;
+import darktorch.client.*;
 
 /** Who {@link Actors} draws. */
 final class Cast {
@@ -11,5 +11,33 @@ final class Cast {
     static void all() {
         Actors.add(new Actors.Part<>(BeastMobs.TREE_SERPENT, "daat/tree_serpent", TreeSerpentModel::createBodyLayer, TreeSerpentAnimations.IDLE, TreeSerpentAnimations.IDLE, TreeSerpentAnimations.IDLE))
                 .sized(1, 0, 1).looks("none", 0).also(new SerpentCoils());
+        Actors.add(new Actors.Part<>(QuietBeasts.GREY_OWL, "chokmah/grey_owl", GreyOwlModel::createBodyLayer, GreyOwlAnimations.PERCH, GreyOwlAnimations.FLY, GreyOwlAnimations.DEATH))
+                .acts(GreyOwlAnimations.LIFT, GreyOwlAnimations.FLY).sized(1, 0.3f, 2).looks("head", 1);
+        Actors.add(new Actors.Part<>(QuietBeasts.GLIMMER_BEETLE, "chokmah/glimmer_beetle", GlimmerBeetleModel::createBodyLayer, GlimmerBeetleAnimations.IDLE, GlimmerBeetleAnimations.MOVE, GlimmerBeetleAnimations.DEATH))
+                .acts(GlimmerBeetleAnimations.ROLL).sized(0.8f, 0.2f, 3);
+        Actors.add(new Actors.Part<>(QuietBeasts.WHEEL_MITE, "chokmah/wheel_mite", WheelMiteModel::createBodyLayer, WheelMiteAnimations.STAND, WheelMiteAnimations.ROLL, WheelMiteAnimations.DEATH))
+                .acts(WheelMiteAnimations.TIP, WheelMiteAnimations.MEND).sized(0.9f, 0.2f, 2.4f).looks("none", 0);
+        Actors.add(new Actors.Part<>(QuietBeasts.SIN_EATER, "binah/sin_eater", SinEaterModel::createBodyLayer, SinEaterAnimations.IDLE, SinEaterAnimations.MOVE, SinEaterAnimations.DEATH))
+                .acts(SinEaterAnimations.EAT, SinEaterAnimations.TAKE).sized(1, 0.6f, 2.4f).also((e, partial) -> root -> root.getChild("body").getChild("skirt").getChild("trunk").getChild("hump").getChild("sins").visible = e.laden());
+        Actors.add(new Actors.Part<>(QuietBeasts.BLACK_DOG, "binah/black_dog", BlackDogModel::createBodyLayer, BlackDogAnimations.IDLE, BlackDogAnimations.MOVE, BlackDogAnimations.DEATH))
+                .acts(BlackDogAnimations.SIT, BlackDogAnimations.LOOK, BlackDogAnimations.LEAVE).sized(1, 0.7f, 2);
+        Actors.add(new Actors.Part<>(QuietBeasts.PALE_FISH, "binah/pale_fish", PaleFishModel::createBodyLayer, PaleFishAnimations.SWIM, PaleFishAnimations.SWIM, PaleFishAnimations.FLOP))
+                .acts(PaleFishAnimations.DART, PaleFishAnimations.FLOP).sized(0.8f, 0.2f, 2).looks("none", 0);
+        Actors.add(new Actors.Part<>(QuietBeasts.WHITE_HART, "chesed/white_hart", WhiteHartModel::createBodyLayer, WhiteHartAnimations.IDLE, WhiteHartAnimations.MOVE, WhiteHartAnimations.DEATH))
+                .acts(WhiteHartAnimations.GRAZE, WhiteHartAnimations.START, WhiteHartAnimations.BOUND).sized(1, 0.6f, 2.2f).far(3);
+        Actors.add(new Actors.Part<>(QuietBeasts.GOLDEN_DEER, "tiferet/golden_deer", GoldenDeerModel::createBodyLayer, GoldenDeerAnimations.IDLE, GoldenDeerAnimations.MOVE, GoldenDeerAnimations.DEATH))
+                .acts(GoldenDeerAnimations.GRAZE, GoldenDeerAnimations.START, GoldenDeerAnimations.BOUND).sized(1, 0.6f, 2.2f).far(3);
+        Actors.add(new Actors.Part<>(QuietBeasts.PEACOCK, "tiferet/peacock", PeacockModel::createBodyLayer, PeacockAnimations.IDLE, PeacockAnimations.MOVE, PeacockAnimations.DEATH))
+                .acts(PeacockAnimations.CRY, PeacockAnimations.FAN, PeacockAnimations.FLEE).sized(1, 0.4f, 2.4f);
+        Actors.add(new Actors.Part<>(QuietBeasts.SWORD_CROW, "gevurah/sword_crow", SwordCrowModel::createBodyLayer, SwordCrowAnimations.IDLE, SwordCrowAnimations.FLY, SwordCrowAnimations.DEATH))
+                .acts(SwordCrowAnimations.HOP, SwordCrowAnimations.PECK, SwordCrowAnimations.CAW, SwordCrowAnimations.TAKE_OFF, SwordCrowAnimations.FLY).sized(1, 0.2f, 2);
+        Actors.add(new Actors.Part<>(QuietBeasts.MILL_SHEEP, "yesod/mill_sheep", MillSheepModel::createBodyLayer, MillSheepAnimations.IDLE, MillSheepAnimations.MOVE, MillSheepAnimations.DEATH))
+                .acts(MillSheepAnimations.GRAZE, MillSheepAnimations.BOLT).sized(1, 0.6f, 2.2f).far(3);
+        Actors.add(new Actors.Part<>(QuietBeasts.MOON_DOG, "yesod/moon_dog", MoonDogModel::createBodyLayer, MoonDogAnimations.IDLE, MoonDogAnimations.MOVE, MoonDogAnimations.DEATH))
+                .acts(MoonDogAnimations.RUN, MoonDogAnimations.HOWL, MoonDogAnimations.BITE, MoonDogAnimations.COWER, MoonDogAnimations.SIT).sized(1, 0.5f, 2);
+        Actors.add(new Actors.Part<>(QuietBeasts.ENCHANTER, "yesod/enchanter", EnchanterModel::createBodyLayer, EnchanterAnimations.IDLE, EnchanterAnimations.MOVE, EnchanterAnimations.DEATH))
+                .acts(EnchanterAnimations.SWAP, EnchanterAnimations.CAUGHT, EnchanterAnimations.PAY).sized(1, 0.4f, 2.2f);
+        Actors.add(new Actors.Part<>(QuietBeasts.DROWNED_MOTH, "yesod/drowned_moth", DrownedMothModel::createBodyLayer, DrownedMothAnimations.FLY, DrownedMothAnimations.FLY, DrownedMothAnimations.DEATH))
+                .acts(DrownedMothAnimations.LAND, DrownedMothAnimations.CLING).sized(0.7f, 0.1f, 2).looks("none", 0);
     }
 }

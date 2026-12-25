@@ -77,6 +77,12 @@ final class RelicEvents {
         bus.addListener(GauntletItem::drops);
         bus.addListener(GauntletItem::teleport);
         bus.addListener(RelicEvents::noticed);
+        bus.addListener(Ouroboros::hurt);
+        bus.addListener(ShoesOfPeace::step);
+        bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerRespawnEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p) Ouroboros.forget(p);
+        });
+        bus.addListener(net.neoforged.bus.api.EventPriority.LOW, Ouroboros::healed);
         bus.addListener(RelicEvents::drops);
         bus.addListener(RelicEvents::expired);
         bus.addListener(LampRoom::tick);
@@ -126,6 +132,9 @@ final class RelicEvents {
         // Fire goes out twice as fast: this takes the second tick.
         if (p.getRemainingFireTicks() > 1 && Relics.isWorn(p, Relics.EMPEDOCLES_SANDAL.get())) p.setRemainingFireTicks(p.getRemainingFireTicks() - 1);
         tear(p);
+        Ouroboros.tick(p);
+        // The Albatross: your air never runs down, in any liquid.
+        if (p.getAirSupply() < p.getMaxAirSupply() && Relics.isWorn(p, Relics.ALBATROSS.get())) p.setAirSupply(p.getMaxAirSupply());
         BalmItem.tick(p);
         ThreadItem.ride(p);
         KeraunosItem.tick(p);
@@ -138,6 +147,9 @@ final class RelicEvents {
         PolycratesRing.tick(p);
         if (p.tickCount % 20 != 0) return;
         carried(p);
+        PilgrimsBadge.tick(p);
+        TheLot.tick(p);
+        WidowsCruse.tick(p);
         if (Relics.isWorn(p, Relics.GRAEAES_EYE.get())) RelicNet.send(p, new RelicNet.Chests(chests(p)));
     }
 
@@ -202,6 +214,8 @@ final class RelicEvents {
 
     private static void noticed(LivingEvent.LivingVisibilityEvent event) {
         if (event.getLookingEntity() instanceof LivingEntity by && by.is(EntityTypeTags.UNDEAD) && Relics.isWorn(event.getEntity(), Relics.MOURNERS_VEIL.get())) event.modifyVisibility(0.5);
+        double lot = TheLot.seen(event.getEntity());
+        if (lot != 1) event.modifyVisibility(lot);
         double moon = Rings.seen(event.getEntity());
         if (moon != 1) event.modifyVisibility(moon);
         double ring = PolycratesRing.seen(event.getEntity());

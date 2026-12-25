@@ -2221,6 +2221,25 @@ kin('blackwater_bogged', pool(1, loot('minecraft:bone', 2, 1, 2), loot('minecraf
 kin('frozen', pool(1, loot('minecraft:rotten_flesh', 1, 1, 2)), pool(1, loot('minecraft:ice', 1, 1, 2), {**NOTHING, 'weight': 1}))
 kin('dew_bee')
 kin('tree_serpent')
+kin('grey_owl', pool(1, loot('minecraft:feather', 1, 1, 2)))
+kin('glimmer_beetle', pool(1, loot(NS + 'star_speck', 1), {**NOTHING, 'weight': 2}))
+kin('wheel_mite')
+kin('sin_eater', pool(1, loot('minecraft:bread', 1, 1, 3)))
+kin('black_dog')
+kin('pale_fish', pool(1, loot(NS + 'pale_fish', 1)))
+for deer in ('white_hart', 'golden_deer'):
+    kin(deer, pool(1, loot('minecraft:leather', 1, 1, 2)), pool(1, loot('minecraft:mutton', 1, 1, 2)))
+kin('peacock', pool(1, loot('minecraft:feather', 1, 1, 4)))
+kin('sword_crow', pool(1, loot('minecraft:feather', 1), loot('minecraft:gold_nugget', 1, 1, 2)))
+kin('mill_sheep', pool(1, loot('minecraft:white_wool', 1)), pool(1, loot('minecraft:mutton', 1, 1, 2)), pool(1, loot('minecraft:stick', 1, 1, 3)))
+kin('moon_dog')
+kin('enchanter')
+kin('drowned_moth')
+kin('ivory_hare', pool(1, loot(NS + 'ivory', 1, 1, 2)))
+kin('ivory_selenite', pool(1, loot(NS + 'ivory', 1, 1, 3)))
+names['item.darktorch.pale_fish'] = 'Pale Fish'
+item('pale_fish', ITEM + 'pale_fish')
+write(A / 'models/item/abyss/pale_fish.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': NS + 'item/pale_fish'}})
 kin('city_cat', pool(1, loot('minecraft:string', 1, 0, 2)))
 names['item.darktorch.scrap'] = 'Scrap of Paper'
 names['book.darktorch.reader'] = 'The eye is not satisfied with seeing, nor the ear filled with hearing.\n\nThe eye is not satisfied with seeing, nor the ear filled with hearing.'

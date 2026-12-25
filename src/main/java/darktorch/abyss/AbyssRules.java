@@ -60,6 +60,7 @@ public final class AbyssRules {
                 ChesedStorms.around(level, map, p);
                 AbyssSpawner.tick(level, map, p);
             }
+            darktorch.abyss.kin.QuietBeasts.tick(level, map, p, slab);
             if (slab == AbyssMap.TIFERET) darktorch.abyss.kin.UpperMobs.city(level, p);
             if (slab == AbyssMap.GEVURAH) {
                 Gevurah.around(level, map, p);
@@ -285,6 +286,12 @@ public final class AbyssRules {
     }
 
     /** Puts back any of the ascent curse that was cured (milk) before its time was up. */
+    /** Is that effect one the floor above gave them for climbing? Nothing takes those off early. */
+    public static boolean cursed(ServerPlayer p, net.minecraft.core.Holder<net.minecraft.world.effect.MobEffect> effect) {
+        int i = CURSES.indexOf(effect);
+        return i >= 0 && p.getPersistentData().getCompoundOrEmpty(CURSED).getLongOr(String.valueOf(i), 0L) > p.level().getGameTime();
+    }
+
     public static void keepCurse(ServerPlayer p) {
         CompoundTag until = p.getPersistentData().getCompoundOrEmpty(CURSED);
         if (until.isEmpty()) return;
