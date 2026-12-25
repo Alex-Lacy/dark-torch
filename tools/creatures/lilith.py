@@ -265,3 +265,212 @@ FOLDS = dict(chest=(0, 0, 0), gl=50, gr=50)
 go('CHANGE', 5, [(0, I), (.5, dict(I, chest=(-8, 0, 0), neck=(-6, 0, 0), head=(-10, 0, 0), hl=(40, 60, 4), hr=(-40, 60, 4), tl=(-90, 0, 80), tr=(-90, 0, -80), gl=0, gr=0, sl=14, sr=14, float_=10)), (1.5, dict(I, chest=(-10, 0, 0), neck=(-6, 0, 0), head=(-12, 0, 0), by=(0, 4, 0), hl=(54, 72, 0), hr=(-54, 72, 0), tl=(-90, 0, 90), tr=(-90, 0, -90), gl=-6, gr=-6, sl=18, sr=18, float_=24, hem=8, sway=(6, 0))),
      (2.3, dict(I, chest=(6, 0, 0), head=(10, 0, 0), by=(0, -4, 0), hl=(24, 52, 22), hr=(-24, 52, 22), gl=20, gr=20, float_=8, small=.9)), (3.1, dict(chest=(22, 0, 0), neck=(10, 0, 0), head=(16, 0, 0), gl=50, gr=50, by=(0, -22, 0), low=.5, hl=(6, 30, 12), hr=(-6, 30, 12), small=.6)), (3.9, dict(FOLDS, by=(0, -10, 0), low=.8, hl=(5, 20, 9), hr=(-5, 20, 9), small=.36, body=(0, 90, 0))), (4.5, dict(FOLDS, by=(0, -4, 0), low=1, hl=(5, 20, 9), hr=(-5, 20, 9), small=.24, body=(0, 340, 0))), (5, dict(FOLDS, by=(0, -5, 0), low=1, hl=(5, 20, 9), hr=(-5, 20, 9), small=.22, body=(0, 360, 0)))], ends=True)
 MADE.append(m)
+
+# ==== The monarch: an owl as wide as the court, drawn at three times the size of this. She's seen by the light of her own crown. ====
+o = Sculpt('LilithMonarch', 'malkuth/lilith_monarch', seed=883, note='The screech owl also shall rest there.')
+NIGHT = hexes('06050b 0f0c19 1b172b 2a2442 3d365e 574e80 7a70a6')
+
+
+def lit_by(p, c, x, y, z, reach):
+    """What the gem's light falls on shines a little: more, the nearer it is."""
+    near = 1 - math.sqrt((p.X - x) ** 2 + (p.Y - y) ** 2 + (p.Z - z) ** 2) / reach
+    return c if near < .12 or c is None else (c, tuple(round(v * (.5 + .55 * near)) for v in c))
+
+
+def plumes_(base=2, w=4, h=5, cold=.5, by=None):
+    """Feathers over feathers, each with a cold edge to it."""
+    def at(p):
+        row = int(p.Y // h)
+        i = p.round + (row % 2) * w / 2
+        x, y = i % w - (w - 1) / 2, p.Y % h
+        end = y > h - 1.6 - .5 * (abs(x) / w * 2) ** 2 * h * .5
+        t = base + .7 * p.noise(p.X, p.Y, p.Z, 7) + (y / h) * .9 - (1.6 if end and abs(x) > w / 2 - 1 else 0)
+        c = pick(COLD, 1 + 1.4 * p.noise(p.X * .4, row, p.Z * .4, 2) + cold) if end and abs(x) < w / 2 - .6 and p.noise(p.X * .3, row * 3, p.Z * .3, 2) > -.15 else pick(NIGHT, t - (1 if abs(x) < .6 else 0) * .5)
+        if p.face == 'bottom': c = pick(NIGHT, base - 1)
+        return lit_by(p, c, *by) if by else c
+    return at
+
+
+o.part('body', None, (0, 14, 2), (-12, -26, -10, 24, 28, 19, plumes_(2, by=(0, -34, -14, 30))), (-14.4, -23, -8, 29, 19, 18, plumes_(2.4)), (-9, -4, -8, 18, 9, 15, plumes_(1.8)), (-9, -29, -7, 18, 8, 14, plumes_(2.6, by=(0, -34, -12, 26))))
+
+
+def quillf(long, wide, base=2.2, tip=0):
+    """One long feather, seen from above, growing back along z: barred, with a pale quill."""
+    def at(p):
+        z = p.Z - p.box['at'][2]
+        x = p.X - p.box['at'][0] - (wide - 1) / 2
+        far = abs(x) / (wide / 2)
+        if p.face not in ('front',) and long - 1 - z < far ** 2 * wide * .5: return None
+        if far > .7 and (int(z) + int(x)) % 17 == 0: return None
+        if p.face in ('left', 'right', 'front', 'back'): return pick(NIGHT, base)
+        if abs(x) < .8: return pick(COLD, 2.2 - 1.6 * z / long)
+        bar = int(z + abs(x) * .8) % 9 < 3
+        t = base + (1.1 if bar else 0) + (.5 if (int(z) + int(abs(x))) % 3 == 0 else 0) - far * .7 - (1 if p.face == 'bottom' else 0)
+        if far > .8 and long * .3 < z: return pick(COLD, .8 + .6 * p.noise(z, x, 0, 3))
+        return pick(NIGHT, t)
+    return at
+
+
+for i in range(5):
+    x = (i - 2) * 5
+    o.part(f'tail_{i}', 'body', (x * .5, 2, 6 + .4 * abs(i - 2)), (-3.5, -.5, 0, 7, 1, 26, quillf(26, 7), {'share': 'tail'}), rot=(-52, x * 1.6, 0))
+o.part('neck', 'body', (0, -26, -2), (-8, -5, -6, 16, 9, 12, plumes_(2.6, by=(0, -4, -14, 22))), (-10, -2, -8, 20, 6, 15, plumes_(2.2, by=(0, -4, -14, 24))))
+
+
+MOON = hexes('1b172b 3b3450 645b78 948aa2 c0b7c6 e6dfe6')
+
+
+def dish(k):
+    """Half her face: made for listening, and every line on it runs to the eye."""
+    def at(p):
+        x = (p.x if k < 0 else p.w - 1 - p.x) if p.face == 'front' else None
+        if x is None: return pick(NIGHT, 2) if p.face != 'back' else None
+        # x is 0 at the outside of her face; the eye is at 6.5, 9.
+        dx, dy = x - 6.5, (p.y - 9) * .8
+        r, a = math.hypot(dx, dy), math.atan2(dy, dx)
+        if r > 9.6 + .6 * sin(a * 9): return None if x < 9 or p.y > 15 or p.y < 2 else pick(NIGHT, 1.4)
+        if r > 8.2: c = pick(COLD, 3 + sin(a * 16))
+        elif r > 7.2: c = pick(NIGHT, .6)
+        # Pale, and paler near the crown; dark round the eye and where the two halves meet.
+        else: c = pick(MOON, 5 - .17 * p.y - .1 * r + .8 * sin(a * 16 + r * .4)) if r > 3.6 and x < 12.4 else pick(NIGHT, .8)
+        return lit_by(p, c, 0, -20, -14, 30)
+    return at
+
+
+o.part('head', 'neck', (0, -3, -1), (-13, -20, -8, 26, 21, 17, plumes_(2.4, by=(0, -18, -14, 24))), (-11, -23, -6, 22, 4, 14, plumes_(2.8)), (-14.4, -16, -5, 29, 14, 12, plumes_(2.2, by=(0, -16, -14, 26))))
+for q, k in SIDES:
+    o.part(f'dish_{q}', 'head', (0, -9.6, -8), (0 if k > 0 else -14, -9.5, -1, 14, 20, 1.6, dish(k)), rot=(0, 9 * k, 0))
+    # An eye with a hole in the middle of it the size of a door.
+    def ring(p):
+        far = math.hypot(p.x - 3, p.y - 3)
+        if p.face != 'front': return pick(VOID, 0) if p.face != 'back' else None
+        if far > 3.7: return None
+        # The gem's in it, small, at the top.
+        if (p.x, p.y) in ((3, 1), (4, 1), (4, 2)): return pick(GEM, 3 - (p.y == 2)), True
+        return ((pick(GEM, .6), True) if p.y < 4 else pick(COLD, 1.4)) if far > 2.9 else pick(VOID, 0)
+    o.part(f'eye_{q}', f'dish_{q}', (7.4 * k, .3, -1.2), (-3.5, -3.5, -.6, 7, 7, 1, ring))
+    o.part(f'lid_{q}', f'dish_{q}', (7.3 * k, -3.6, -2.2), (-3.9, 0, 0, 7.8, 8, 1, lambda p: pick(MOON, 3.4 - .2 * p.y + .6 * (p.x % 2)) if p.y < p.h - 1 else pick(COLD, 2.6)))
+    # What's left of her hair.
+    o.part(f'lock_{q}', 'head', (12.6 * k, -17, -5), (-2, 0, -2, 4, 26, 4, hollow(1.4, torn=8, edge=3)), rot=(0, 0, -9 * k))
+    o.part(f'lock_b_{q}', f'lock_{q}', (0, 20, 0), (-1.5, 0, -1.5, 3, 20, 3, hollow(1.4, torn=8, edge=3)), rot=(0, 0, 6 * k))
+o.part('beak', 'head', (0, -9.4, -9.6), (-1.6, -1, -2.6, 3.2, 6, 3, lambda p: lit_by(p, pick(COLD, 2.4 - .3 * p.y + (p.x == 1) * .8), 0, -9, -4, 14)), (-1, 4, -2.4, 2, 3.6, 2, horn(COLD, base=1.2)), rot=(10, 0, 0))
+crown(o, 'head', (0, -18.6, 0), 24, 6, 20, rot=(5, 0, 0), gem=(5, 7))
+FEATHERS = 7
+for q, k in SIDES:
+    side = lambda x, w: (x, w) if k > 0 else (-x - w, w)
+
+    def sheet(long, base):
+        """The inner feathers of a wing, side by side: too many to count, but they can be seen to be many."""
+        def at(p):
+            z, x = p.Z - p.box['at'][2], abs(p.X)
+            n = int(x // 5)
+            u = x % 5
+            end = long - 1.6 * (n % 2) - 2 * abs(p.noise(n, 2, 0, 1)) - abs(u - 2) * 1.2
+            if p.face not in ('top', 'bottom', 'front') and z > long - 6 or p.face not in ('front',) and z > end: return None
+            if p.face not in ('top', 'bottom'): return pick(NIGHT, base)
+            if u < 1: return pick(NIGHT, .4)
+            if z > end - 1.6: return pick(COLD, 1.2 + .7 * p.noise(n, z, 0, 2))
+            if 2 <= u < 3: return pick(COLD, .5 + .4 * p.noise(n, z, 0, 4))
+            return pick(NIGHT, base + (1.1 if int(z + (n % 3)) % 9 < 3 else 0) - (1 if p.face == 'bottom' else 0) + .4 * (int(z) % 2))
+        return at
+    a, b, c = side(-3, 33), side(-2, 38), side(-2, 20)
+    over_ = plumes_(2.6, 4, 4, cold=.9)
+    flat_ = lambda p: over_(p) if p.face not in ('top', 'bottom') else pick(COLD, 1.4 + p.noise(p.X, 0, p.Z, 3)) if (p.Z + (int(p.X) // 4 % 2) * 2) % 5 < 1 else pick(NIGHT, 2.6 + (p.Z % 5) * .3 - (abs(p.X) % 4 < 1) * .9 - (p.face == 'bottom') * .8)
+    o.part(f'wing_{q}', 'body', (12.6 * k, -22, 1), (a[0], -2.4, -4, a[1], 5, 7, flat_), (a[0], -1.6, 1, a[1], 2, 13, flat_), (a[0], -.6, 4, a[1], 1, 34, sheet(34, 2.2)), rot=(0, 0, 0))
+    o.part(f'fore_{q}', f'wing_{q}', (29 * k, 0, -.6), (b[0], -2, -3.4, b[1], 4, 6, flat_), (b[0], -1.4, 1, b[1], 2, 12, flat_), (b[0], -.4, 4, b[1], 1, 36, sheet(36, 2)))
+    o.part(f'palm_{q}', f'fore_{q}', (35 * k, 0, -.6), (c[0], -1.6, -2.8, c[1], 3, 6, flat_), (c[0], -1, 1, c[1], 2, 11, flat_))
+    for i in range(FEATHERS):
+        # From the back edge of her hand round to the point of it.
+        long = (38, 43, 48, 52, 54, 52, 46)[i]
+        o.part(f'pinion_{i}_{q}', f'palm_{q}', ((1 + 2.7 * i) * k, .2 + .12 * i, 1 - .3 * i), (-4, -.4, 0, 8, 1, long, quillf(long, 8, 1.9), {'share': f'pinion_{i}'}), rot=(0, (4 + 13.4 * i) * k, 0))
+    leg = (6 * k, -1, -1)
+    o.part(f'leg_{q}', 'body', leg, (-4, -3, -4, 8, 12, 8, plumes_(2.6)), (-2.4, 7, -2.4, 4.8, 6, 4.8, plumes_(3, 3, 3)))
+    o.part(f'foot_{q}', f'leg_{q}', (0, 12, 0), (-2.6, -1, -2.6, 5.2, 3, 5.2, horn(ASH, base=1.4)))
+    for j, (x, z, y) in enumerate(((-2, -2, 24), (0, -2.6, 0), (2, -2, -24), (0, 2, 180))):
+        o.part(f'toe_{j}_{q}', f'foot_{q}', (x, .4, z), (-1.2, -1, -7, 2.4, 2.4, 7.6, horn(ASH, along='z', base=1.6), {'share': 'toe'}), rot=(0, y, 0))
+        o.part(f'claw_{j}_{q}', f'toe_{j}_{q}', (0, -.4, -6.6), (-.9, -.8, -5.4, 1.8, 2, 6, lambda p: pick(COLD, 1 + .55 * (p.Z - p.box['at'][2]) if p.Z > -4 else 4), {'share': 'claw'}), rot=(24, 0, 0))
+# When she comes apart, this is what she comes apart into.
+LOOSE = 20
+for i in range(LOOSE):
+    a = i * 2.4
+    o.part(f'loose_{i}', None, (9 * sin(a), 24 - 14 - (i * 7) % 34, 9 * cos(a)), (-4, -.4, -13, 8, 1, 26, quillf(26, 8, 2.6), {'share': 'loose'}), rot=(0, math.degrees(a), 0))
+
+
+def S(body=(0, 0, 0), by=(0, 0, 0), neck=(0, 0, 0), head=(0, 0, 0), wing=(0, 0, 0), fore=(0, 0, 0), palm=(0, 0, 0), fold=0, fan=1, legs=0, feet=0, grip=0, tail=0, spread=1, lid=0, slip=(0, 0, 0), up=(0, 0, 0), float_=0, uneven=0, gone=0, loose=0, bits=(0, 0)):
+    """wing, fore, palm: as her left ones turn. fold: 0 for open, 1 for folded at her side. fan: how far the long feathers are spread. legs: 0 hanging, 90 back. lid: 1 for shut.
+    up: where the crown is, once it has left her. loose: how far she's come apart, and bits: how far the feathers have flown and turned."""
+    p = {'body': {'r': body, 'p': by}, 'neck': neck, 'head': head, 'crown': {'r': slip, 'p': up}}
+    whole = max(.01, 1 - gone)
+    if gone: p['crown'] = {'r': slip, 'p': tuple(v / whole for v in up), 's': (1 / whole,) * 3}
+    mix = lambda a, b: a + (b - a) * fold
+    for q, k in SIDES:
+        x, y, z = wing
+        small = {}
+        p[f'wing_{q}'] = {'r': (mix(x, 0), mix(y, 0) * k, mix(z + uneven * k, 86) * k), 's': (1, 1, mix(1, .5))}
+        p[f'fore_{q}'] = {'r': (mix(fore[0], -5), mix(fore[1], -14) * k, mix(fore[2], 0) * k), 'p': (-25 * fold * k, 1.6 * fold, 0)}
+        p[f'palm_{q}'] = {'r': (mix(palm[0], -4), mix(palm[1], -10) * k, mix(palm[2], 0) * k), 'p': (-31 * fold * k, 1.4 * fold, 0)}
+        for i in range(FEATHERS): p[f'pinion_{i}_{q}'] = {'r': (0, (13.4 * i * (fan - 1) - (5 * i + 0) * fold * 0) * k, 0), 's': (1, 1, mix(1, .6))}
+        p[f'leg_{q}'] = {'r': (legs - body[0], 0, 0)} | small
+        p[f'foot_{q}'] = (feet, 0, 0)
+        for j in range(4): p[f'toe_{j}_{q}'], p[f'claw_{j}_{q}'] = (grip * .5, 0, 0), (grip, 0, 0)
+        p[f'lid_{q}'] = {'s': (1, .3 + .7 * lid, 1)}
+        p[f'lock_{q}'] = (-(body[0] + neck[0] + head[0]) * .7 + float_, 0, 0)
+        p[f'lock_b_{q}'] = (-(body[0] + neck[0] + head[0]) * .2 + float_ * 1.3, 0, 0)
+    for i in range(5): p[f'tail_{i}'] = {'r': (tail, (i - 2) * 11 * (spread - 1), 0)}
+    out, spun = bits
+    for i in range(LOOSE):
+        a, u = i * 2.4, .7 + .3 * sin(i * 5.1)
+        p[f'loose_{i}'] = {'r': (spun * 40 * sin(i * 1.7) * u, spun * 150 * cos(i * 2.9), spun * 46 * cos(i * 1.3)), 'p': (out * 46 * sin(a) * u, out * (26 * sin(i * 3.7) + 8) - spun * spun * 7 * u, out * 46 * cos(a) * u), 's': (max(.01, loose),) * 3}
+    if gone: p['body']['s'] = (whole,) * 3
+    return p
+
+
+def go(name, seconds, keys, step=.12, **more):
+    o.move(name, seconds, smooth(between(S, keys, step)), **more)
+
+
+o.thin = .2
+SITS = dict(fold=1, grip=22)
+look = lambda y, z=0, x=0, **more: dict(SITS, head=(x, y, z), **more)
+go('PERCH', 8, [(0, SITS), (1.4, look(0)), (1.75, look(64)), (2.8, look(66)), (2.9, look(66, lid=1)), (3.0, look(66)), (3.4, look(66, 26, 6)), (4.2, look(66, 27, 6)), (4.8, look(-92, 0)), (5.9, look(-94, 0)), (6.0, look(-94, 0, lid=1)), (6.12, look(-94, 0)), (6.7, look(0, -9)), (7.4, look(0, -9)), (8, SITS)], loop=True)
+AIR = dict(body=(66, 0, 0), by=(0, 30, 0), neck=(-22, 0, 0), head=(-40, 0, 0), wing=(-66, 0, 0), legs=100, feet=-30, grip=30, tail=44, spread=1.5, float_=20)
+
+
+def beats(t):
+    a = tau * t
+    # The arm goes first, and the rest of it follows.
+    return dict(AIR, by=(0, 30 - 5 * sin(a), 0), wing=(-66, 0, -8 - 34 * cos(a)), fore=(0, -8 + 10 * cos(a), -6 + 26 * sin(a)), palm=(0, -6, -4 + 30 * sin(a - .5)), fan=1 + .1 * cos(a), body=(66 - 3 * sin(a), 0, 0), head=(-40 + 3 * sin(a), 0, 0), tail=44 + 7 * sin(a - .8), float_=20 + 6 * sin(a - 1))
+
+
+go('FLY', 2.8, [(2.8 * i / 16, beats(i / 16)) for i in range(17)], loop=True)
+GL = lambda a: dict(AIR, wing=(-66, 0, -5 + 1.6 * sin(a)), fore=(0, -6, -2 + 2 * sin(a - .7)), palm=(0, -4, -6 + 3 * sin(a - 1.2)), uneven=3 * sin(a), body=(66, 0, 3 * sin(a)), fan=1.08, tail=44)
+go('GLIDE', 4, [(4 * i / 12, GL(tau * i / 12)) for i in range(13)], loop=True)
+HITS = dict(body=(50, 0, 0), by=(0, 2, -4), neck=(10, 0, 0), head=(-46, 0, 0), wing=(-20, 30, -34), fore=(0, 10, 8), palm=(0, 10, 16), legs=-16, feet=6, grip=8, tail=56, spread=1.6, float_=10)
+LOW = lambda a: dict(body=(74 + 1.6 * sin(a), 0, 0), by=(0, -1, 6), neck=(14, 0, 0), head=(-66 + 3 * sin(a - .6), 0, 6 * sin(a)), wing=(-60, 34, 6 + 2 * sin(a)), fore=(0, -30, 6), palm=(0, -24, 4), fan=.6, legs=-12, feet=0, grip=20, tail=30, float_=4 * sin(a))
+go('STOOP', 2.6, [(0, AIR), (.35, dict(AIR, by=(0, 40, 6), wing=(-60, -14, -34), fore=(0, -16, -10), palm=(0, -20, -6), body=(48, 0, 0), head=(-20, 0, 0))), (.6, dict(AIR, body=(84, 0, 0), by=(0, 34, 4), wing=(-70, -46, 10), fore=(0, -44, 0), palm=(0, -36, 0), fan=.5, head=(-58, 0, 0), legs=80)), (.95, dict(body=(20, 0, 0), by=(0, 18, 0), neck=(8, 0, 0), head=(-26, 0, 0), wing=(-20, 24, -48), fore=(0, 6, -14), palm=(0, 8, -10), legs=-52, feet=-30, grip=-20, tail=30, spread=1.6, float_=24)), (1.12, dict(body=(8, 0, 0), by=(0, 6, 0), neck=(8, 0, 0), head=(-16, 0, 0), wing=(-10, 30, -52), fore=(0, 10, -16), palm=(0, 10, -14), legs=-58, feet=-26, grip=-24, tail=20, spread=1.7, float_=26)),
+     (1.22, HITS), (1.4, dict(HITS, by=(0, -2, 0), body=(62, 0, 0), wing=(-44, 34, -20), grip=34)), (1.9, dict(LOW(0), by=(0, 0, 4), body=(70, 0, 0))), (2.6, LOW(0))], ends=True)
+go('LOW', 3.2, [(3.2 * i / 8, LOW(tau * i / 8)) for i in range(9)], loop=True)
+RISES = dict(body=(-14, 0, 0), by=(0, 3, 4), neck=(10, 0, 0), head=(4, 0, 0), wing=(-24, -16, -44), fore=(0, -8, -20), palm=(0, -10, -20), legs=0, grip=30, tail=-20, spread=1.6, float_=-6)
+go('WINGS', 2.6, [(0, SITS), (.45, dict(RISES, fold=.35, wing=(-10, 0, 0))), (.95, RISES), (1.15, dict(RISES, body=(-18, 0, 0), wing=(-22, -20, -50), fore=(0, -10, -26), palm=(0, -14, -28))), (1.3, dict(body=(20, 0, 0), by=(0, -1, -4), neck=(6, 0, 0), head=(-20, 0, 0), wing=(-50, 44, 14), fore=(0, 24, 0), palm=(0, 10, -20), legs=0, grip=30, tail=24, spread=1.8, float_=30)), (1.45, dict(body=(24, 0, 0), by=(0, -2, -4), neck=(6, 0, 0), head=(-22, 0, 0), wing=(-60, 60, 30), fore=(0, 30, 10), palm=(0, 26, 14), legs=0, grip=30, tail=26, spread=1.7, float_=20)), (1.9, dict(body=(8, 0, 0), head=(-6, 0, 0), wing=(-40, 20, 40), fold=.5, legs=0, grip=26, tail=8)), (2.6, SITS)])
+
+
+def shut_(a):
+    """Her wings come round in front of her until their ends cross, and the feathers hang down to the ground."""
+    return dict(body=(14, 0, 0), by=(0, 2, 0), neck=(10, 0, 0), head=(-6 + 2 * sin(a), 0, 0), wing=(-80, 30 + 2 * sin(a), -8), fore=(0, 0, 50), palm=(0, 0, 44 + 3 * sin(a)), fan=.75, legs=0, grip=30, tail=10, spread=1.4, float_=3 * sin(a))
+
+
+go('MANTLE', 3.6, [(0, SITS), (.4, dict(RISES, fold=.4, wing=(-20, 0, 0))), (.85, dict(RISES, wing=(-50, -6, -30), fore=(0, 0, -10), palm=(0, 0, -12))), (1.3, dict(shut_(0), wing=(-70, 12, -18), fore=(0, 0, 16), palm=(0, 0, 6))), (1.65, shut_(0)), (2.1, shut_(1.5)), (2.6, shut_(3)), (2.9, dict(shut_(3), wing=(-60, 10, -16), fore=(0, 0, 12), palm=(0, 0, 4))), (3.2, dict(SITS, fold=.5, wing=(-40, 0, 20))), (3.6, SITS)])
+# Right round, at one speed, and nothing else of her moves.
+o.move('TURN', 10, [(10 * i / 8, {**S(**SITS), 'head': (0, 45 * i, 0)}) for i in range(9)], loop=True)
+o.moves[-1] = (*o.moves[-1][:3], {k: ([(*v, 'LINEAR') for v in ks] if k == ('head', 'r') else ks) for k, ks in o.moves[-1][3].items()})
+BOB = lambda n: [(.1 + .36 * n, dict(SITS, by=(0, 2, 0), neck=(-8, 0, 0), head=(6, 0, 0))), (.28 + .36 * n, dict(SITS, by=(0, -3, 0), body=(5, 0, 0), neck=(12, 0, 0), head=(-14, 0, 0), float_=8))]
+go('PELLET', 2.2, [(0, SITS)] + BOB(0) + BOB(1) + BOB(2) + [(1.12, dict(SITS, body=(-6, 0, 0), neck=(-14, 0, 0), head=(-10, 0, 0), lid=1)), (1.22, dict(SITS, body=(16, 0, 0), by=(0, -2, 0), neck=(26, 0, 0), head=(4, 0, 0), lid=1, float_=26)), (1.5, dict(SITS, body=(12, 0, 0), neck=(20, 0, 0), head=(-6, 0, 0))), (2.2, SITS)], step=.09)
+EAR = lambda y, z: dict(LOW(0), fold=.7, wing=(-40, 0, 40), body=(78, 0, 0), head=(-66, -z, y))
+go('LISTEN', 5, [(0, SITS), (.6, dict(EAR(0, 0), body=(50, 0, 0))), (1.0, EAR(0, 0)), (1.5, EAR(24, 34)), (2.3, EAR(26, 36)), (2.7, EAR(-24, -34)), (3.5, EAR(-26, -36)), (3.9, EAR(0, 10)), (4.3, EAR(0, 10)), (5, SITS)])
+NEAR = lambda z, lid=0: dict(LOW(0), fold=.7, wing=(-40, 0, 40), body=(72, 0, 0), neck=(8, 0, 0), head=(-76, z, 0), slip=(0, 0, 0), lid=lid)
+go('STARE', 3.6, [(0, SITS), (.7, NEAR(0)), (1.0, NEAR(0)), (1.08, NEAR(0, 1)), (1.18, NEAR(2)), (2.1, NEAR(172)), (2.55, NEAR(180)), (2.63, NEAR(180, 1)), (2.72, NEAR(180)), (3.0, dict(NEAR(120), body=(60, 0, 0))), (3.6, SITS)])
+FALLS = dict(body=(30, 0, 0), neck=(20, 0, 0), head=(-10, 0, 0), fold=.4, wing=(-40, 10, 30), grip=30)
+go('DEATH', 7, [(0, LOW(0)), (.3, dict(body=(-10, 0, 0), by=(0, 4, 4), neck=(-20, 0, 0), head=(-26, 0, 10), wing=(-30, 0, -40), fore=(0, 0, -10), palm=(0, 0, -10), grip=0, slip=(-6, 0, 6), lid=0)), (.9, dict(body=(-6, 0, 0), by=(0, 2, 4), neck=(-14, 0, 0), head=(-18, 0, -8), wing=(-34, 0, -30), fore=(0, 0, 0), palm=(0, 0, 0), slip=(-6, 0, 6), loose=.01)),
+     (1.6, dict(FALLS, loose=.5, bits=(.2, .1))), (2.3, dict(FALLS, body=(38, 0, 0), by=(0, -2, 0), head=(-4, 0, 12), loose=.9, bits=(.45, .35), gone=.12, lid=.5)), (3.2, dict(FALLS, body=(42, 0, 0), by=(0, -3, 0), head=(0, 0, 14), loose=1, bits=(.8, .8), gone=.55, up=(0, 4, 0), lid=1)), (4.0, dict(FALLS, body=(20, 0, 0), by=(0, -3, 0), head=(0, 0, 0), neck=(0, 0, 0), loose=1, bits=(1, 1.25), gone=.98, up=(0, 16, 0), slip=(-20, 0, -10), lid=1)),
+     (5.4, dict(FALLS, body=(20, 0, 0), by=(0, -3, 0), head=(0, 0, 0), neck=(0, 0, 0), loose=.7, bits=(1.14, 1.9), gone=.99, up=(0, 16, 0), slip=(-26, 0, -14), lid=1)), (6.3, dict(FALLS, body=(20, 0, 0), by=(0, -3, 0), head=(0, 0, 0), neck=(0, 0, 0), loose=.2, bits=(1.2, 2.3), gone=.99, up=(0, 9, 0), slip=(-26, 0, -14), lid=1)), (7, dict(FALLS, body=(20, 0, 0), by=(0, -3, 0), head=(0, 0, 0), neck=(0, 0, 0), loose=.01, bits=(1.2, 2.5), gone=.99, up=(0, 0, 0), slip=(-26, 0, -14), lid=1))], ends=True)
+MADE.append(o)
