@@ -1,0 +1,36 @@
+{
+ "type": "minecraft:entity",
+ "random_sequence": "darktorch:entities/lidless",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:loot_table",
+     "value": "minecraft:entities/zombie"
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "condition": {
+    "type": "minecraft:all_of",
+    "terms": [
+     {
+      "type": "minecraft:killed_by_player"
+     },
+     {
+      "type": "minecraft:random_chance",
+      "chance": 0.25
+     }
+    ]
+   },
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:star_speck"
+    }
+   ]
+  }
+ ]
+}
