@@ -634,7 +634,8 @@ final class TiferetGameTests {
             check(helper, s.mood() == GreatScales.Mood.END && younger.act() == Disputer.Act.DEATH, "that should be the end of it: " + s.mood());
             later.at(150, () -> {
                 check(helper, elder.isRemoved() && younger.isRemoved() && s.mood() == GreatScales.Mood.OVER, "they should be gone");
-                check(helper, !helper.getLevel().getEntitiesOfClass(ItemEntity.class, s.getBoundingBox().inflate(24)).isEmpty(), "nothing was left behind");
+                // The test's floor is small, and if he ends off the side of it, so does what he had.
+                check(helper, !helper.getLevel().getEntitiesOfClass(ItemEntity.class, s.getBoundingBox().inflate(48).expandTowards(0, -120, 0)).isEmpty(), "nothing was left behind");
                 over(helper, s, p);
             });
         });

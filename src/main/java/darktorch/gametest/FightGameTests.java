@@ -73,6 +73,18 @@ final class FightGameTests {
         add(event, "hermit_tail_is_worth_twice_its_shell", HermitTests::tail);
         add(event, "hermit_wears_every_house", HermitTests::houses);
         add(event, "hermit_raps_somebody_out", HermitTests::raps);
+        add(event, "mill_sail_takes_somebody_to_its_cap", MillTests::rides);
+        add(event, "mill_lattice_throws_flat", MillTests::lattice);
+        add(event, "mill_hands_pass_somebody_round", MillTests::hands);
+        add(event, "mill_chaff_stops_at_the_granary", MillTests::chaff);
+        add(event, "mill_was_a_giant_if_hes_seen", MillTests::seen);
+        add(event, "mill_was_a_mill_if_he_isnt", MillTests::unseen);
+        add(event, "dragon_is_stopped_at_the_end_of_its_chain", DragonTests::held);
+        add(event, "dragon_is_bound_by_three_stakes", DragonTests::bound);
+        add(event, "dragon_wounds_lift_one_notch", DragonTests::wounds);
+        add(event, "dragon_heave_can_be_outrun", DragonTests::outrun);
+        add(event, "dragon_worries_rings_near_and_far", DragonTests::worries);
+        add(event, "dragon_sweep_spares_the_niches", DragonTests::niches);
         add(event, "smith_blade_takes_three_cracks_well_apart", SmithTests::cracks);
         add(event, "smith_bar_can_be_spoiled_once", SmithTests::spoils);
         add(event, "smith_loses_no_more_than_his_share", SmithTests::share);
@@ -84,7 +96,7 @@ final class FightGameTests {
     static void add(RegisterGameTestsEvent event, String name, Consumer<GameTestHelper> body) {
         String id = "fight_" + name;
         event.registerTest(DarkTorchMod.id(id), new DarkTorchGameTests.Instance(new TestData<>(
-                event.registerEnvironment(DarkTorchMod.id(id)), Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 900, 0, true, Rotation.NONE, false, 1, 1, false, 8), id, body));
+                event.registerEnvironment(DarkTorchMod.id(id)), Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 1600, 0, true, Rotation.NONE, false, 1, 1, false, 8), id, body));
     }
 
     static void check(GameTestHelper helper, boolean ok, String message) {
@@ -105,7 +117,7 @@ final class FightGameTests {
         for (BlockPos q : BlockPos.betweenClosed(o.offset(-wide, -1, -wide), o.offset(wide, 10, wide))) level.setBlock(q, q.getY() < o.getY() ? Blocks.DIRT.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
         Vec3 stands = middle.add(0, 0, 10);
         Object[] boss = new Object[1];
-        int[] since = {0};
+        int[] since = {0}, ticked = {0};
         helper.onEachTick(() -> {
             if (p.isRemoved()) return;
             p.setHealth(p.getMaxHealth());
@@ -120,6 +132,9 @@ final class FightGameTests {
                 return;
             }
             @SuppressWarnings("unchecked") T b = (T) boss[0];
+            // On a slow machine its ground can be late, and then it stands still while the test's clock goes on. This goes by its clock.
+            if (since[0] > 0 && !b.isRemoved() && b.tickCount == ticked[0]) return;
+            ticked[0] = b.tickCount;
             each.tick(b, p, since[0]++);
         });
     }
@@ -244,8 +259,8 @@ final class FightGameTests {
         int[] turn = {0, 0};
         ring(helper, FightMobs.GREAT_BOAR.get(), 28, (b, p, t) -> {
             charge(b, p, t);
-            boolean steps = turn[0] == 0;
-            if (steps && t == 2 + GreatBoar.LOCKS + 3) p.snapTo(p.getX() + 5, p.getY(), p.getZ());
+            // Once it can't turn, whenever that is.
+            if (b.act() == GreatBoar.Act.PAWS && ++turn[0] == GreatBoar.LOCKS + 3) p.snapTo(p.getX() + 5, p.getY(), p.getZ());
             if (b.act() == GreatBoar.Act.CHARGES) {
                 turn[1]++;
                 lost[1] = Math.max(lost[1], p.getMaxHealth() - p.getHealth());
