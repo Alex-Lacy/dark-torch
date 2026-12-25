@@ -166,6 +166,12 @@ public final class Relics {
     public static final DeferredItem<RelicItem> WEDJAT = relic("wedjat", Grade.ATZILUTH, true);
     public static final DeferredItem<DropOfGall> DROP_OF_GALL = item("drop_of_gall", DropOfGall::new, p -> p.sword(net.minecraft.world.item.ToolMaterial.NETHERITE, 3.0f, -2.4f).fireResistant());
     public static final DeferredItem<OffendingEye> OFFENDING_EYE = item("offending_eye", OffendingEye::new, p -> p.stacksTo(1));
+    public static final DeferredItem<RelicItem> MOON_BOOTS = relic("moon_boots", Grade.YETZIRAH, true);
+    public static final DeferredItem<RelicItem> COAT_OF_MANY_COLOURS = item("coat_of_many_colours", p -> new RelicItem(p, Grade.BRIAH, true),
+            p -> p.humanoidArmor(net.minecraft.world.item.equipment.ArmorMaterials.NETHERITE, net.minecraft.world.item.equipment.ArmorType.CHESTPLATE).fireResistant());
+    public static final DeferredItem<RelicItem> SILVER_SWARM = relic("silver_swarm", Grade.BRIAH, true);
+    public static final DeferredItem<RelicItem> PECTORAL_OF_RIGHTEOUSNESS = relic("pectoral_of_righteousness", Grade.BRIAH, true);
+    public static final DeferredItem<YesodRelics.Silver> TWENTY_PIECES_OF_SILVER = item("twenty_pieces_of_silver", YesodRelics.Silver::new, p -> p.durability(20));
     public static final DeferredItem<GoldLacquer> GOLD_LACQUER = item("gold_lacquer", GoldLacquer::new, p -> p.stacksTo(16));
     public static final DeferredItem<JacobsLadder> JACOBS_LADDER = item("jacobs_ladder", JacobsLadder::new, p -> p.stacksTo(1));
     public static final net.neoforged.neoforge.registries.DeferredBlock<JacobsLadder.Rung> LIGHT_LADDER = darktorch.ModBlocks.BLOCKS.register("light_ladder", key -> new JacobsLadder.Rung(

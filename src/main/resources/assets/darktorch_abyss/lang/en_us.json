@@ -1399,5 +1399,20 @@
  "item.darktorch.offending_eye": "The Offending Eye",
  "item.darktorch.offending_eye.does": "Whatever hurts you dies. Bosses and players feel their own blow instead. To wear it you must put out your eye, and half the world goes dark for good.",
  "item.darktorch.offending_eye.lore": "If thy right eye offend thee, pluck it out.",
- "item.darktorch.offending_eye.warn": "This cannot be undone."
+ "item.darktorch.offending_eye.warn": "This cannot be undone.",
+ "item.darktorch.moon_boots": "Moon Boots",
+ "item.darktorch.moon_boots.does": "You jump four blocks and fall slowly. So does being hit: every blow throws you four times as far. Sneak to drop.",
+ "item.darktorch.moon_boots.lore": "He nearly made it.",
+ "item.darktorch.coat_of_many_colours": "The Coat of Many Colours",
+ "item.darktorch.coat_of_many_colours.does": "It takes the colour of whatever last hurt you, and you take 35% less of that. Whatever struck you, its kin come for you first.",
+ "item.darktorch.coat_of_many_colours.lore": "And they hated him yet the more.",
+ "item.darktorch.silver_swarm": "The Silver Swarm",
+ "item.darktorch.silver_swarm.does": "Below half health, they mend you: a heart a second, for three hunger each. When you have nothing left to feed them, they eat the metal you are wearing.",
+ "item.darktorch.silver_swarm.lore": "Exhibit. Origin unknown. Do not operate.",
+ "item.darktorch.pectoral_of_righteousness": "The Pectoral of Righteousness",
+ "item.darktorch.pectoral_of_righteousness.does": "What you have not harmed does you half the harm. Strike it once and that is over.",
+ "item.darktorch.pectoral_of_righteousness.lore": "Having on the breastplate of righteousness.",
+ "item.darktorch.twenty_pieces_of_silver": "Twenty Pieces of Silver",
+ "item.darktorch.twenty_pieces_of_silver.does": "Press a coin on a mob, and for 20 seconds it turns on its own kind. Then it remembers you.",
+ "item.darktorch.twenty_pieces_of_silver.lore": "And sold Joseph ... for twenty pieces of silver."
 }

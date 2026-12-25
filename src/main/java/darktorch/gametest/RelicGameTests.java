@@ -50,6 +50,11 @@ final class RelicGameTests {
         add(event, env, "full_quiver_spends_no_plain_arrow", RelicGameTests::quiver);
         add(event, env, "phoenix_feather_burns_and_rises_once", RelicGameTests::phoenix);
         add(event, env, "gold_lacquer_mends_in_gold", RelicGameTests::lacquer);
+        add(event, env, "moon_boots_lighten_you", RelicGameTests::moonBoots);
+        add(event, env, "coat_of_many_colours_takes_less_of_the_same", RelicGameTests::coat);
+        add(event, env, "silver_swarm_mends_to_half_for_hunger", RelicGameTests::swarm);
+        add(event, env, "pectoral_halves_harm_from_the_unharmed", RelicGameTests::pectoral);
+        add(event, env, "twenty_pieces_of_silver_turn_a_mob_on_its_kind", RelicGameTests::silver);
         add(event, env, "wedjat_sees_and_is_seen", RelicGameTests::wedjat);
         add(event, env, "drop_of_gall_ends_what_is_failing", RelicGameTests::gall);
         add(event, env, "offending_eye_kills_what_hurts_you", RelicGameTests::offendingEye);
@@ -401,6 +406,54 @@ final class RelicGameTests {
         }
         // A creative test player can't be targeted, so this checks who would come, not that they do.
         check(helper, darktorch.relic.Wedjat.seen(p).contains(z), "and the zombie knows where its wearer is");
+    }
+
+    private static float incoming(net.minecraft.world.entity.LivingEntity on, net.minecraft.world.damagesource.DamageSource source, float amount) {
+        var e = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(on, new net.neoforged.neoforge.common.damagesource.DamageContainer(source, amount));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);
+        return e.isCanceled() ? 0 : e.getAmount();
+    }
+
+    static void moonBoots(GameTestHelper helper, ServerPlayer p) {
+        double gravity = p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.GRAVITY);
+        wear(helper, p, Relics.MOON_BOOTS.get());
+        ticks(p, 1);
+        check(helper, p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.GRAVITY) < gravity * 0.5, "you weigh what you would on the Moon");
+        check(helper, p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.FALL_DAMAGE_MULTIPLIER) == 0, "and land softly");
+    }
+
+    static void coat(GameTestHelper helper, ServerPlayer p) {
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(Relics.COAT_OF_MANY_COLOURS.get()));
+        check(helper, incoming(p, p.damageSources().inFire(), 10) == 10, "the first fire is whole");
+        check(helper, Math.abs(incoming(p, p.damageSources().inFire(), 10) - 6.5f) < 0.01, "the second takes 35% less");
+        check(helper, incoming(p, p.damageSources().magic(), 10) == 10 && darktorch.relic.YesodRelics.colour(p).equals("POISON"), "a new kind changes the colour");
+    }
+
+    static void swarm(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.SILVER_SWARM.get());
+        p.setHealth(6);
+        p.getFoodData().setFoodLevel(20);
+        darktorch.relic.YesodRelics.wake(p);
+        ticks(p, 20);
+        check(helper, p.getHealth() == 8 && p.getFoodData().getFoodLevel() == 17, "a heart for three hunger: health " + p.getHealth() + ", food " + p.getFoodData().getFoodLevel());
+        p.setHealth(9.5f);
+        ticks(p, 20);
+        check(helper, p.getHealth() == 10, "and no further than half, " + p.getHealth());
+    }
+
+    static void pectoral(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.PECTORAL_OF_RIGHTEOUSNESS.get());
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 2));
+        check(helper, incoming(p, p.damageSources().mobAttack(z), 4) == 2, "the unharmed do half");
+        incoming(z, p.damageSources().playerAttack(p), 1);
+        check(helper, incoming(p, p.damageSources().mobAttack(z), 4) == 4, "struck once, that's over");
+    }
+
+    static void silver(GameTestHelper helper, ServerPlayer p) {
+        var a = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(1, 2, 1));
+        var b = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(3, 2, 3));
+        check(helper, darktorch.relic.YesodRelics.buy(a, p) == b && a.getTarget() == b, "it should turn on its own kind");
+        check(helper, darktorch.relic.YesodRelics.bought(a), "for 20 seconds");
     }
 
     static void lacquer(GameTestHelper helper, ServerPlayer p) {

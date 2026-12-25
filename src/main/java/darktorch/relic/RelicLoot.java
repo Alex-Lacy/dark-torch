@@ -93,6 +93,12 @@ public final class RelicLoot {
             new Relic(Relics.SHIELD_OF_FAITH, Grade.YETZIRAH, Floor.GEVURAH, true),
             new Relic(Relics.GOLD_LACQUER, Grade.ASSIAH, Floor.TIFERET, false),
             new Relic(Relics.VOTIVE_CANDLE, Grade.ASSIAH, Floor.TIFERET, false),
+            // Yesod's: their own places (the skeleton, the dry pit, the crate from Hod, the full-Moon island) aren't built yet.
+            new Relic(Relics.MOON_BOOTS, Grade.YETZIRAH, Floor.YESOD, true),
+            new Relic(Relics.COAT_OF_MANY_COLOURS, Grade.BRIAH, Floor.YESOD, true),
+            new Relic(Relics.SILVER_SWARM, Grade.BRIAH, Floor.YESOD, true),
+            new Relic(Relics.PECTORAL_OF_RIGHTEOUSNESS, Grade.BRIAH, Floor.YESOD, true),
+            new Relic(Relics.TWENTY_PIECES_OF_SILVER, Grade.ASSIAH, Floor.YESOD, false),
             // Its own place, a raven nest in Netzach, 1 nest in 150, isn't built yet.
             new Relic(Relics.OFFENDING_EYE, Grade.ATZILUTH, Floor.NETZACH, true),
             // Its own place, a cathedral crypt in one city in two, isn't built yet.
