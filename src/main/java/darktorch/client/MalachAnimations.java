@@ -172,6 +172,18 @@ public final class MalachAnimations {
                     turn(2.1F, 23F, 0F, 0F),
                     turn(2.48F, 10F, 0F, 0F),
                     turn(3F, 0F, 0F, 0F)))
+            // The fist turned, and the sword with it, so that at rest its edge faces forward.
+            .addAnimation("right_hand", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(1.64F, KeyframeAnimations.degreeVec(0F, 0F, -0.29F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(1.76F, KeyframeAnimations.degreeVec(0F, 0F, -4.37F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(1.92F, KeyframeAnimations.degreeVec(-0.01F, 0.04F, -15.79F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(2.16F, KeyframeAnimations.degreeVec(0.09F, -0.24F, -40.51F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(2.44F, KeyframeAnimations.degreeVec(2.29F, -3.24F, -70.53F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(2.6F, KeyframeAnimations.degreeVec(6.01F, -6.75F, -83.29F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(2.72F, KeyframeAnimations.degreeVec(9.61F, -9.81F, -88.84F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(2.84F, KeyframeAnimations.degreeVec(11.14F, -11.14F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(3F, KeyframeAnimations.degreeVec(9F, -9F, -90F), AnimationChannel.Interpolations.LINEAR)))
             .build();
 
     public static final AnimationDefinition IDLE = AnimationDefinition.Builder.withLength(4.8F).looping()
@@ -225,6 +237,10 @@ public final class MalachAnimations {
                     turn(2.2F, 0F, -22F, -14F),
                     turn(3.6F, 0F, -25F, -11F),
                     turn(4.8F, 0F, -24F, -12F)))
+            // The fist turned, and the sword with it, so that at rest its edge faces forward.
+            .addAnimation("right_hand", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(9F, -9F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(4.8F, KeyframeAnimations.degreeVec(9F, -9F, -90F), AnimationChannel.Interpolations.LINEAR)))
             .build();
 
     public static final AnimationDefinition WALK = AnimationDefinition.Builder.withLength(1.2F).looping()
@@ -364,6 +380,10 @@ public final class MalachAnimations {
                     turn(0.9F, -0.74F, 0F, 0F),
                     turn(1.05F, -13.32F, 0F, 0F),
                     turn(1.2F, -24.42F, 0F, 0F)))
+            // The fist turned, and the sword with it, so that at rest its edge faces forward.
+            .addAnimation("right_hand", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(15F, -15F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(1.2F, KeyframeAnimations.degreeVec(15F, -15F, -90F), AnimationChannel.Interpolations.LINEAR)))
             .build();
 
     public static final AnimationDefinition GLIDE = AnimationDefinition.Builder.withLength(1.6F).looping()
@@ -447,6 +467,12 @@ public final class MalachAnimations {
                     turn(0.45F, -19.24F, 0F, 0F),
                     turn(0.88F, -34.04F, 0F, 0F),
                     turn(1.6F, -25.9F, 0F, 0F)))
+            // The fist turned, and the sword with it, so that at rest its edge faces forward.
+            .addAnimation("right_hand", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(16F, -16F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.56F, KeyframeAnimations.degreeVec(16.39F, -16.39F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.96F, KeyframeAnimations.degreeVec(14.01F, -14.01F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(1.6F, KeyframeAnimations.degreeVec(16F, -16F, -90F), AnimationChannel.Interpolations.LINEAR)))
             .build();
 
     // Contact at 0.68 s.
@@ -621,6 +647,23 @@ public final class MalachAnimations {
                     turn(1.02F, -13F, -10F, 6F),
                     turn(1.43F, -3F, -6F, 3F),
                     turn(1.8F, 0F, 0F, 0F)))
+            // The fist turned, and the sword with it, so that at rest its edge faces forward.
+            .addAnimation("right_hand", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(9F, -9F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.08F, KeyframeAnimations.degreeVec(15.15F, -15.15F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.2F, KeyframeAnimations.degreeVec(27.6F, -27.6F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.32F, KeyframeAnimations.degreeVec(35.26F, -35.26F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.44F, KeyframeAnimations.degreeVec(40.26F, -40.26F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.52F, KeyframeAnimations.degreeVec(46.96F, -46.96F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.56F, KeyframeAnimations.degreeVec(46.35F, -46.35F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.6F, KeyframeAnimations.degreeVec(41.01F, -41.01F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.64F, KeyframeAnimations.degreeVec(34F, -34F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.68F, KeyframeAnimations.degreeVec(29F, -29F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.72F, KeyframeAnimations.degreeVec(27.75F, -27.75F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(1F, KeyframeAnimations.degreeVec(31.2F, -31.2F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(1.32F, KeyframeAnimations.degreeVec(24.99F, -24.99F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(1.6F, KeyframeAnimations.degreeVec(15.55F, -15.55F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(1.8F, KeyframeAnimations.degreeVec(9F, -9F, -90F), AnimationChannel.Interpolations.LINEAR)))
             .build();
 
     // A dagger's blow, for a sword held like one: the fist goes up over his head and the point comes down first, with his
@@ -798,6 +841,21 @@ public final class MalachAnimations {
                     turn(1.02F, -13F, -10F, 6F),
                     turn(1.43F, -3F, -6F, 3F),
                     turn(1.8F, 0F, 0F, 0F)))
+            // The fist turned, and the sword with it, so that at rest its edge faces forward.
+            .addAnimation("right_hand", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(9F, -9F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.12F, KeyframeAnimations.degreeVec(3.05F, -3.05F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.24F, KeyframeAnimations.degreeVec(-7.03F, 7.03F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.48F, KeyframeAnimations.degreeVec(-39.53F, 39.53F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.52F, KeyframeAnimations.degreeVec(-43.19F, 43.19F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.56F, KeyframeAnimations.degreeVec(-44.2F, 44.2F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.6F, KeyframeAnimations.degreeVec(-41.13F, 41.13F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.64F, KeyframeAnimations.degreeVec(-21.35F, 21.35F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.68F, KeyframeAnimations.degreeVec(2F, -2F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.72F, KeyframeAnimations.degreeVec(6.5F, -6.5F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(1.08F, KeyframeAnimations.degreeVec(6.42F, -6.42F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(1.48F, KeyframeAnimations.degreeVec(10.11F, -10.11F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(1.8F, KeyframeAnimations.degreeVec(9F, -9F, -90F), AnimationChannel.Interpolations.LINEAR)))
             .build();
 
     // Contact at 0.68 s.
@@ -972,6 +1030,28 @@ public final class MalachAnimations {
                     turn(1.05F, -8F, -19F, 5F),
                     turn(1.4F, -4F, -10F, 4F),
                     turn(1.8F, 0F, 0F, 0F)))
+            // The fist turned, and the sword with it, so that at rest its edge faces forward.
+            .addAnimation("right_hand", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(9F, -9F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.04F, KeyframeAnimations.degreeVec(10.92F, -11.7F, -86.05F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.08F, KeyframeAnimations.degreeVec(11.77F, -15.19F, -75.42F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.12F, KeyframeAnimations.degreeVec(10.27F, -17.71F, -59.97F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.16F, KeyframeAnimations.degreeVec(6.73F, -17.31F, -42.21F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.2F, KeyframeAnimations.degreeVec(3.02F, -13.37F, -25.38F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.24F, KeyframeAnimations.degreeVec(0.78F, -7.4F, -11.99F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.28F, KeyframeAnimations.degreeVec(0.06F, -2.15F, -3.21F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.32F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(1.16F, KeyframeAnimations.degreeVec(0F, -0.03F, -0.07F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(1.2F, KeyframeAnimations.degreeVec(0.01F, -0.8F, -1.58F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(1.28F, KeyframeAnimations.degreeVec(0.42F, -5.03F, -9.62F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(1.36F, KeyframeAnimations.degreeVec(2.32F, -11.47F, -22.77F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(1.44F, KeyframeAnimations.degreeVec(6.28F, -17.27F, -39.74F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(1.52F, KeyframeAnimations.degreeVec(10.96F, -19.45F, -58.48F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(1.6F, KeyframeAnimations.degreeVec(13.58F, -17.56F, -75.23F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(1.64F, KeyframeAnimations.degreeVec(13.61F, -15.71F, -81.72F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(1.68F, KeyframeAnimations.degreeVec(12.88F, -13.68F, -86.51F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(1.72F, KeyframeAnimations.degreeVec(11.63F, -11.77F, -89.33F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(1.8F, KeyframeAnimations.degreeVec(9F, -9F, -90F), AnimationChannel.Interpolations.LINEAR)))
             .build();
 
     public static final AnimationDefinition KNEEL = AnimationDefinition.Builder.withLength(2.3F)
@@ -1103,5 +1183,16 @@ public final class MalachAnimations {
                     turn(1.19F, 0F, 0F, 0F),
                     turn(1.66F, 0F, 0F, 0F),
                     turn(2.3F, 0F, 0F, 0F)))
+            // The fist turned, and the sword with it, so that at rest its edge faces forward.
+            .addAnimation("right_hand", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(9F, -9F, -90F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.08F, KeyframeAnimations.degreeVec(10F, -10.36F, -87.96F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.2F, KeyframeAnimations.degreeVec(10.66F, -13.06F, -78.34F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.32F, KeyframeAnimations.degreeVec(8.5F, -13.79F, -63.12F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.56F, KeyframeAnimations.degreeVec(1.99F, -8.05F, -27.77F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.68F, KeyframeAnimations.degreeVec(0.46F, -4.09F, -12.88F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.8F, KeyframeAnimations.degreeVec(0.03F, -1.05F, -2.9F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.88F, KeyframeAnimations.degreeVec(0F, -0.05F, -0.12F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(2.3F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.LINEAR)))
             .build();
 }
