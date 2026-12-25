@@ -133,15 +133,6 @@ def fruit_of_life():
     return c | rows('2f6a2a 58a040 8fd060', '.12. 1221', 3, 1) | rows('2f6a2a 58a040 8fd060', '.21. 1221', 10, 1)
 
 
-@art('08070c')
-def tehom():
-    c = {(x, y): '050408' for x in range(16) for y in range(16) if round_(7.5, 7.5, 4.4)(x, y)}
-    for a0, a1, r in ((200, 290, 6.4), (20, 95, 6.6), (110, 170, 7.3)):
-        for a in range(a0, a1, 5):
-            c[round(7.5 + math.cos(math.radians(a)) * r), round(7.5 + math.sin(math.radians(a)) * r)] = '5c5870' if a % 10 else '484458'
-    return c
-
-
 @art('3c3d40')
 def nobodys_face():
     c = {(x, y): '949598' for x in range(16) for y in range(16) if round_(7.5 + (y - 8) * .12, 7.5, 5.6, 7.2)(x, y)}
@@ -463,13 +454,6 @@ def offending_eye():
     c = solid(round_(7.5, 7, 7.2, 5.4), 'a87e6c c69e8a dcbaa6 eed4c4 fae8dc') | {(x, y): '140608' for x in range(16) for y in range(16) if round_(7.5, 7, 4.8, 3)(x, y)}
     c |= {(x, y): ('fada5a' if x in (7, 8) else 'be1e22' if x in (6, 9) else '6e1014') for x in range(4, 12) for y in (7, 8) if round_(7.5, 7, 4.8, 3)(x, y)} | {(7, 7): '140608', (7, 8): '140608'}
     return c | {(8, 11): '96c8e2', (8, 12): '96c8e2', (8, 13): 'd8f0fa', (7, 13): '96c8e2', (8, 14): '5e94b8'}
-
-
-@art('0b0e0c')
-def drop_of_gall():
-    c = {(7, y): '4c564e' for y in range(4, 12)} | {(8, y): '2e3630' for y in range(4, 13)} | {(7, 5): '7a887c', (7, 6): '7a887c', (7, 9): '7a887c'}
-    c |= {(x, 3): ('7a887c' if x < 7 else '4c564e') for x in range(4, 12)} | {(7, 0): '4c564e', (8, 0): '2e3630', (7, 1): '5b3f25', (8, 1): '3f2a18', (7, 2): '7f5b37', (8, 2): '5b3f25'}
-    return c | {(7, 13): 'e0f060', (8, 13): 'b0d03c', (7, 14): 'c8e04c', (8, 14): '7c9c24', (7, 12): '4c564e'}
 
 
 @art('030506')
@@ -839,12 +823,6 @@ def four_rivers():
             for j in (0, 1, 2):
                 c[x, y + j] = ramp[(x + i + j) % 3 if j < 2 else 0]
     return c
-
-
-@art('2e150c')
-def bare_feet():
-    c = solid(lambda x, y: round_(7.5, 8, 7.3, 5.6)(x, y) and not round_(7.5, 6.6, 4.6, 2.4)(x, y), '54281a 7d3f28 a3593a c47a54 e4a480', rough=.7, seed=2)
-    return c | {(7, 10): '54281a', (8, 10): '54281a', (6, 11): '54281a', (9, 11): '54281a', (7, 12): '7d3f28', (8, 12): '54281a', (7, 11): 'c47a54', (8, 11): '7d3f28'} | {(3, 9): '54281a', (4, 10): '54281a', (12, 9): '3c1a10', (13, 8): '3c1a10', (12, 10): '3c1a10'}
 
 
 @art('142a12')

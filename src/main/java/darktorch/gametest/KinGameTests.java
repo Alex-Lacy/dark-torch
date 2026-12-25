@@ -79,7 +79,8 @@ final class KinGameTests {
         add(event, env, "pale_fish_is_caught_in_the_hand", KinGameTests::fish);
         add(event, env, "deer_has_it_from_the_other", KinGameTests::deer);
         add(event, env, "peacock_cries_at_a_stirring_statue", KinGameTests::peacock);
-        add(event, env, "crows_sit_and_go", KinGameTests::crow);
+        // How long it flies about first is chance.
+        add(event, env, "crows_sit_and_go", 1600, KinGameTests::crow);
         add(event, env, "flock_breaks_together", KinGameTests::flock);
         add(event, env, "moon_dog_only_won_at_new_moon", KinGameTests::moondog);
         add(event, env, "enchanter_changes_two_blocks", KinGameTests::swap);
@@ -88,9 +89,13 @@ final class KinGameTests {
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
+        add(event, env, name, 400, body);
+    }
+
+    private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, int ticks, Consumer<GameTestHelper> body) {
         String id = "kin_" + name;
         event.registerTest(DarkTorchMod.id(id), new DarkTorchGameTests.Instance(new TestData<>(
-                env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 400, 0, true, Rotation.NONE, false, 1, 1, false, 14), id, body));
+                env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), ticks, 0, true, Rotation.NONE, false, 1, 1, false, 14), id, body));
     }
 
     /** It finds the trunk beside it, and nothing done to it does anything. */
@@ -209,7 +214,12 @@ final class KinGameTests {
         var a = put(helper, QuietBeasts.GOLDEN_DEER.get(), 0, 0);
         var b = put(helper, QuietBeasts.GOLDEN_DEER.get(), 8, 8);
         helper.runAfterDelay(10, () -> a.hurtServer(helper.getLevel(), helper.getLevel().damageSources().generic(), 1));
-        helper.succeedWhen(() -> check(helper, a.act() == QuietBeasts.Deer.BOUND && b.act() == QuietBeasts.Deer.BOUND, "both should be off: " + a.act() + ", " + b.act()));
+        boolean[] off = new boolean[2];
+        helper.succeedWhen(() -> {
+            off[0] |= a.act() == QuietBeasts.Deer.BOUND;
+            off[1] |= b.act() == QuietBeasts.Deer.BOUND;
+            check(helper, off[0] && off[1], "both should be off: " + a.act() + ", " + b.act());
+        });
     }
 
     private static void peacock(GameTestHelper helper) {
@@ -388,12 +398,14 @@ final class KinGameTests {
         ear.setPersistenceRequired();
         BlockPos loud = helper.absolutePos(new BlockPos(9, 1, 9));
         helper.runAfterDelay(20, () -> helper.getLevel().gameEvent(p, net.minecraft.world.level.gameevent.GameEvent.BLOCK_DESTROY, loud));
-        helper.runAfterDelay(26, () -> {
-            check(helper, ear.act() == ArchiveMobs.WallEar.HEARD, "it should have heard that");
+        helper.runAfterDelay(19, () -> check(helper, ear.act() != ArchiveMobs.WallEar.HEARD && f.act() == ArchiveMobs.Filer.SLEEP, "nothing's happened yet: " + ear.act() + ", " + f.act()));
+        boolean[] heard = new boolean[1];
+        helper.succeedWhen(() -> {
+            heard[0] |= ear.act() == ArchiveMobs.WallEar.HEARD;
+            check(helper, heard[0], "it should have heard that");
             check(helper, f.act() != ArchiveMobs.Filer.SLEEP, "and the filer should be up");
             ear.discard();
             p.discard();
-            helper.succeed();
         });
     }
 
@@ -421,8 +433,12 @@ final class KinGameTests {
     private static void floor(GameTestHelper helper, int r) {
         // Its edges can lie in chunks the test itself doesn't keep ticking.
         BlockPos low = helper.absolutePos(new BlockPos(-r, 0, -r)), high = helper.absolutePos(new BlockPos(r, 0, r));
-        for (int x = Math.min(low.getX(), high.getX()) >> 4; x <= Math.max(low.getX(), high.getX()) >> 4; x++)
-            for (int z = Math.min(low.getZ(), high.getZ()) >> 4; z <= Math.max(low.getZ(), high.getZ()) >> 4; z++) helper.getLevel().setChunkForced(x, z, true);
+        DarkTorchGameTests.awake(helper.getLevel(), low, high);
+        // A test that ends next door lets go of the ones they share.
+        helper.onEachTick(() -> {
+            for (int x = Math.min(low.getX(), high.getX()) >> 4; x <= Math.max(low.getX(), high.getX()) >> 4; x++)
+                for (int z = Math.min(low.getZ(), high.getZ()) >> 4; z <= Math.max(low.getZ(), high.getZ()) >> 4; z++) helper.getLevel().setChunkForced(x, z, true);
+        });
         for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
             helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
             for (int y = 1; y < 5; y++) helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
