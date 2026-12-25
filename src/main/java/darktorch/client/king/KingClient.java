@@ -2,6 +2,7 @@ package darktorch.client.king;
 
 import darktorch.DarkTorchMod;
 import darktorch.client.KingOfTithesAnimations;
+import darktorch.client.KingOfTithesFightAnimations;
 import darktorch.client.KingOfTithesModel;
 import darktorch.client.KingOfTithesThinModel;
 import darktorch.king.CofferMenu;
@@ -74,7 +75,8 @@ public final class KingClient {
         private static final float BLEND = 5;
         private final ModelPart storm;
         private final boolean thin;
-        private final KeyframeAnimation sit, rise, idle, walk, call, sweep, stormy;
+        private final KeyframeAnimation sit, rise, idle, walk, sweep, stormy;
+        private final KeyframeAnimation reckon, anoint, demand, bow, still, stride, ground, summon, kneel;
 
         Moves(ModelPart root, boolean thin) {
             super(root);
@@ -84,9 +86,17 @@ public final class KingClient {
             rise = bake(root, KingOfTithesAnimations.RISE);
             idle = bake(root, KingOfTithesAnimations.IDLE);
             walk = bake(root, KingOfTithesAnimations.WALK);
-            call = bake(root, KingOfTithesAnimations.CALL);
             sweep = bake(root, KingOfTithesAnimations.SWEEP);
             stormy = bake(root, KingOfTithesAnimations.STORM);
+            reckon = bake(root, KingOfTithesFightAnimations.RECKON);
+            anoint = bake(root, KingOfTithesFightAnimations.ANOINT);
+            demand = bake(root, KingOfTithesFightAnimations.DEMAND);
+            bow = bake(root, KingOfTithesFightAnimations.BOW);
+            still = bake(root, KingOfTithesFightAnimations.STILL);
+            stride = bake(root, KingOfTithesFightAnimations.STRIDE);
+            ground = bake(root, KingOfTithesFightAnimations.GROUND);
+            summon = bake(root, KingOfTithesFightAnimations.SUMMON);
+            kneel = bake(root, KingOfTithesFightAnimations.KNEEL);
         }
 
         private static KeyframeAnimation bake(ModelPart root, AnimationDefinition move) { return move.bake(root); }
@@ -117,9 +127,17 @@ public final class KingClient {
             switch (action) {
                 case KingOfTithes.GATHER, KingOfTithes.SEATED -> at(sit, s.ageInTicks, weight);
                 case KingOfTithes.RISE -> at(rise, age, weight);
-                case KingOfTithes.WALKING, KingOfTithes.TO_THRONE, KingOfTithes.STRIDING -> at(walk, s.walkTime, weight);
-                case KingOfTithes.SWEEPING, KingOfTithes.GROUNDING -> at(sweep, age, weight);
-                case KingOfTithes.RECKONING, KingOfTithes.ANOINTING, KingOfTithes.DEMANDING, KingOfTithes.SUMMONING -> at(call, age, weight);
+                case KingOfTithes.WALKING, KingOfTithes.TO_THRONE -> at(walk, s.walkTime, weight);
+                case KingOfTithes.SWEEPING -> at(sweep, age, weight);
+                case KingOfTithes.RECKONING -> at(reckon, age, weight);
+                case KingOfTithes.ANOINTING -> at(anoint, age, weight);
+                case KingOfTithes.DEMANDING -> at(demand, age, weight);
+                case KingOfTithes.BOWING -> at(bow, age, weight);
+                case KingOfTithes.STILL -> at(still, s.ageInTicks, weight);
+                case KingOfTithes.STRIDING -> at(stride, age, weight);
+                case KingOfTithes.GROUNDING -> at(ground, age, weight);
+                case KingOfTithes.SUMMONING -> at(summon, age, weight);
+                case KingOfTithes.KNEELING -> at(kneel, age, weight);
                 case KingOfTithes.STORM_BREAKS -> at(stormy, age, weight);
                 default -> {
                     at(idle, s.ageInTicks, weight * (1 - s.walk));
