@@ -516,6 +516,8 @@ drops('asphodel')
 state('mourner', {'variants': {'': {'model': model('mourner', {'textures': {'particle': TEX + 'black_sand'}})}}})
 item('mourner', stones[2])
 names['block.darktorch.mourner'] = 'Mourner'
+state('standing_scythe', {'variants': {'': {'model': model('standing_scythe', {'textures': {'particle': TEX + 'mourning_iron_fence'}})}}})
+names['block.darktorch.standing_scythe'] = 'Scythe of the Grave Warden'
 
 for mob, base in (('shrouded_zombie', 'zombie'), ('shrouded_drowned', 'drowned'), ('shrouded_skeleton', 'skeleton'), ('shroud', 'phantom')):
     names[f'entity.darktorch.{mob}'] = title(mob)
