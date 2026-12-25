@@ -62,6 +62,7 @@ final class RelicGameTests {
         add(event, env, "folding_boat_sails_lava_and_folds", RelicGameTests::boat);
         add(event, env, "hermit_carries_works_and_shuts", RelicGameTests::hermit);
         add(event, env, "canary_stops_for_a_trap_and_a_shot", RelicGameTests::canary);
+        add(event, env, "crown_of_tithes_takes_tribute_and_its_tenth", RelicGameTests::crownOfTithes);
         add(event, env, "alukah_forms_a_tool_for_a_heart", RelicGameTests::alukah);
         add(event, env, "winged_sandals_step_eight_times", RelicGameTests::sandals);
         add(event, env, "poisoner_turns_healing_to_harm", RelicGameTests::poisoner);
@@ -440,6 +441,32 @@ final class RelicGameTests {
         return e.isCanceled() ? 0 : e.getAmount();
     }
 
+    static void crownOfTithes(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        darktorch.relic.CrownOfTithes.forget(p);
+        ItemStack crown = new ItemStack(Relics.CROWN_OF_TITHES.get());
+        crown.set(Relics.STUDS.get(), 9);
+        Relics.putOn(p, crown);
+        p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.DIAMOND, 10));
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 2));
+        // (A mock player can't be set as a target, so the noticing is asked directly.)
+        var asked = net.neoforged.neoforge.common.CommonHooks.onLivingChangeTarget(z, p, net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent.LivingTargetType.MOB_TARGET);
+        check(helper, asked.isCanceled() && darktorch.relic.CrownOfTithes.paid(z), "the first mob to notice you kneels instead");
+        check(helper, Relics.places(p).stream().anyMatch(s -> s.is(Relics.CROWN_OF_TITHES.get()) && darktorch.relic.CrownOfTithes.studs(s) == 0), "the tenth tribute empties the studs");
+        check(helper, !p.getInventory().contains(new ItemStack(net.minecraft.world.item.Items.DIAMOND)), "and takes a Fair stack");
+        check(helper, net.neoforged.neoforge.common.CommonHooks.onLivingChangeTarget(z, p, net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent.LivingTargetType.MOB_TARGET).isCanceled(), "a mob that paid leaves you alone");
+        var z2 = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(1, 2, 2));
+        check(helper, !net.neoforged.neoforge.common.CommonHooks.onLivingChangeTarget(z2, p, net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent.LivingTargetType.MOB_TARGET).isCanceled(), "only once every 2 minutes");
+        z.discard();
+        z2.discard();
+        // With nothing worth taking, it takes two hearts.
+        float max = p.getMaxHealth();
+        darktorch.relic.CrownOfTithes.tenth(p);
+        check(helper, p.getMaxHealth() == max - 4, "with nothing Fair, two hearts: " + max + " -> " + p.getMaxHealth());
+        darktorch.relic.CrownOfTithes.forget(p);
+        Relics.takeOff(p, Relics.CROWN_OF_TITHES.get());
+    }
+
     static void canary(GameTestHelper helper, ServerPlayer p) {
         var level = helper.getLevel();
         darktorch.relic.GevurahRelics.unhush(p);
@@ -787,6 +814,9 @@ final class RelicGameTests {
     static void cylinder(GameTestHelper helper, ServerPlayer p) {
         var level = helper.getLevel();
         var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(3, 2, 3));
+        // Other tests' gas can reach it first; a fresh hit mustn't be lost to its invulnerable ticks.
+        z.damageCooldownTime = 0;
+        z.setInvulnerableTime(0);
         float was = z.getHealth();
         darktorch.relic.HodRelics.breathe(level, darktorch.relic.HodRelics.cloudAt(level, p));
         check(helper, Math.abs(was - z.getHealth() - 6) < 0.01, "a mob loses 3 hearts a second, lost " + (was - z.getHealth()));
