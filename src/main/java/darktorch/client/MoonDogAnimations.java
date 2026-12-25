@@ -554,11 +554,9 @@ public final class MoonDogAnimations {
                     new Keyframe(2.95F, KeyframeAnimations.posVec(0F, 0.47F, -0.001F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(3F, KeyframeAnimations.posVec(0F, 0.47F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("ear_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-60F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3F, KeyframeAnimations.degreeVec(-60F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-60F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("ear_right", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-60F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3F, KeyframeAnimations.degreeVec(-60F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-60F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(-10F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.7F, KeyframeAnimations.degreeVec(-20F, 10F, 0F), AnimationChannel.Interpolations.CATMULLROM),
@@ -566,182 +564,58 @@ public final class MoonDogAnimations {
                     new Keyframe(2F, KeyframeAnimations.degreeVec(-16F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(3F, KeyframeAnimations.degreeVec(-10F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("leg_back_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-24F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3F, KeyframeAnimations.degreeVec(-24F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-24F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("leg_back_right", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-24F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3F, KeyframeAnimations.degreeVec(-24F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-24F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("leg_front_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-44F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3F, KeyframeAnimations.degreeVec(-44F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-44F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("leg_front_right", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-40F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3F, KeyframeAnimations.degreeVec(-40F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-40F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("neck", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(30F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3F, KeyframeAnimations.degreeVec(30F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(30F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("ray_0", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("ray_1", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("ray_10", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("ray_11", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("ray_2", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("ray_3", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("ray_4", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("ray_5", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("ray_6", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("ray_7", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("ray_8", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("ray_9", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.45F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("shin_back_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(30F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3F, KeyframeAnimations.degreeVec(30F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(30F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("shin_back_right", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(30F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3F, KeyframeAnimations.degreeVec(30F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(30F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("shin_front_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(50F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3F, KeyframeAnimations.degreeVec(50F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(50F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("shin_front_right", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(50F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3F, KeyframeAnimations.degreeVec(50F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(50F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("tail", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-30F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3F, KeyframeAnimations.degreeVec(-30F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-30F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("tail_tip", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-40F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3F, KeyframeAnimations.degreeVec(-40F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-40F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("trunk", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(10F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3F, KeyframeAnimations.degreeVec(10F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(10F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .build();
 
     public static final AnimationDefinition SIT = AnimationDefinition.Builder.withLength(5F).looping()
             .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    new Keyframe(0F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.05F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.1F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.15F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.2F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.25F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.3F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.35F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.4F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.45F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.5F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.55F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.6F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.65F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.7F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.75F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.8F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.85F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.9F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.95F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.05F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.1F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.15F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.2F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.25F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.3F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.35F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.4F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.45F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.5F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.55F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.6F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.65F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.7F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.75F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.85F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.9F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.95F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.05F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.1F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.15F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.25F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.3F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.35F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.4F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.45F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.5F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.55F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.6F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.65F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.7F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.75F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.8F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.85F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.9F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.95F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.05F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.1F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.15F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.2F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.25F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.3F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.35F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.4F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.45F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.5F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.55F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.6F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.65F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.7F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.75F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.8F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.85F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.9F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.95F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.05F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.1F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.15F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.2F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.25F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.3F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.35F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.4F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.45F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.5F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.55F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.6F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.65F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.7F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.75F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.8F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.85F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.9F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(4.95F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(5F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.posVec(0F, 1.091F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("ear_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1F, KeyframeAnimations.degreeVec(0F, 0F, 20F), AnimationChannel.Interpolations.CATMULLROM),
@@ -753,56 +627,39 @@ public final class MoonDogAnimations {
                     new Keyframe(3.2F, KeyframeAnimations.degreeVec(0F, -12F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(5F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("leg_back_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-44F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(5F, KeyframeAnimations.degreeVec(-44F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-44F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("leg_back_right", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-44F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(5F, KeyframeAnimations.degreeVec(-44F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-44F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("leg_front_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(36F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(5F, KeyframeAnimations.degreeVec(36F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(36F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("leg_front_right", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(36F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(5F, KeyframeAnimations.degreeVec(36F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(36F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("neck", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(28F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(5F, KeyframeAnimations.degreeVec(28F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(28F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("ray_0", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(5F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("ray_1", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(5F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("ray_10", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(5F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("ray_11", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(5F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("ray_2", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(5F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("ray_3", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(5F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("ray_4", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(5F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("ray_5", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(5F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("ray_6", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(5F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("ray_7", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(5F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("ray_8", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(5F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("ray_9", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(5F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("tail", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(66F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(2.6F, KeyframeAnimations.degreeVec(66F, 0F, 26F), AnimationChannel.Interpolations.CATMULLROM),
@@ -810,11 +667,9 @@ public final class MoonDogAnimations {
                     new Keyframe(3.2F, KeyframeAnimations.degreeVec(66F, 0F, 20F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(5F, KeyframeAnimations.degreeVec(66F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("trunk", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    new Keyframe(0F, KeyframeAnimations.posVec(0F, -5F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(5F, KeyframeAnimations.posVec(0F, -5F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.posVec(0F, -5F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("trunk", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-36F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(5F, KeyframeAnimations.degreeVec(-36F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-36F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .build();
 
     public static final AnimationDefinition DEATH = AnimationDefinition.Builder.withLength(1.2F)

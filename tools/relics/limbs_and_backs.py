@@ -142,11 +142,25 @@ tag(w, 'right_arm', (-5, 3, 1.7))
 
 # Goliath's Greaves: battered, too large, tied on with rope.
 w = Worn('goliaths_greaves', 77)
-BRONZED = metal(BRONZE, stain=hexes('2f4a3a 4f7058 6f8a6a'))
+OLD_BRONZE, GREEN = hexes('2c1a10 53321a 7c5128 a87838 d6a85c f4dc9c'), hexes('27463c 3f6e5c 649980 8cbca0')
+def beaten(s):
+    """One plate of old bronze, shaped to the shin: cut to a curve above and below, a ridge down the front, green where the rain has run."""
+    if s.face in ('top', 'bottom', 'back'): return None
+    if s.face == 'right' and s.x < 3 or s.face == 'left' and s.x > 4: return None
+    c = abs(s.x - 3.5) if s.face == 'front' else 4
+    top, foot = (0 if c < 2 else 1 if c < 4 else 2), s.h - (1 if c < 3 else 2 if c < 4 else 3)
+    if not top <= s.y <= foot: return None
+    if s.y in (top, foot): return pick(OLD_BRONZE, 4 + s.r.uniform(-.4, .4))
+    if s.y in (top + 1, foot - 1): return pick(OLD_BRONZE, .8)
+    if s.face == 'front' and s.noise(s.X * 1.6 + 31, s.Y * .45, s.Z, 3) > .5 - s.y * .02: return pick(GREEN, 1 + s.light + s.r.uniform(-.5, .8))
+    t = 2.2 + s.light + .7 * s.noise(s.X, s.Y, s.Z, 4) + (1.1 if c < 1 else .2 if c < 2 else -.5)
+    # The muscle of the calf, beaten out on each side.
+    if s.face != 'front': t += .9 * math.sin(s.y * .55)
+    return pick(OLD_BRONZE, t + s.r.uniform(-.2, .2))
 for b, k in LEGS:
-    w.on(b, (0, 4.6, 0), (-4, 0, -4, 8, 14, 8, open_ended(lambda s: None if s.face == 'back' or s.face in ('left', 'right') and (s.x < 3 if s.face == 'right' else s.x > 4) else BRONZED(s)), {'grow': .9}))
-    w.on(b, (0, 4, -2.6), (-4.5, -2, -1, 9, 4, 2, BRONZED), rot=(-12, 0, 0))
-    for y in (6.4, 9.6): w.on(b, (0, y, 0), (-4, 0, -4, 8, 1, 8, open_ended(cloth(hexes('7a6440 a48a5b d3b98a'), folds=.8, fold=2)), {'grow': 1.1}))
+    w.on(b, (0, 4.6, 0), (-4, 0, -4, 8, 14, 8, beaten, {'grow': .55}))
+    w.on(b, (0, 4.2, -2.5), (-3, -3, -1, 6, 4, 1, metal(OLD_BRONZE, base=2.2, shine=.8)), (-2, -4, -1, 4, 6, 1, metal(OLD_BRONZE, base=2.6, shine=.8)), (-1, -2, -2, 2, 2, 1, metal(OLD_BRONZE, base=4)), rot=(-8, 0, 0))
+    for y in (6.4, 9.2): w.on(b, (0, y, 0), (-4, 0, -4, 8, 1, 8, lambda s: pick(hexes('3c2a1a 5a4028 7a5a3a'), 1 + s.r.uniform(-.5, .5)) if s.face == 'back' or s.face == 'right' and s.x < 3 or s.face == 'left' and s.x > 4 else None, {'grow': .5}))
 
 # Vulcan's Brace, on the left leg only.
 w = Worn('vulcans_brace', 78)
@@ -207,9 +221,9 @@ def patched(s):
     n = s.noise(s.X * .7, s.Y * .7, s.Z * .7 + 8, 5)
     c = hexes('5c2a22 7c3d30 9a5442') if n > .5 else hexes('3f4636 5a634c 78825f') if n < -.55 else CANVAS
     return pick(c, (len(c) - 1) * .5 + s.light + .7 * s.noise(s.X, s.Y, s.Z, 3) - ((s.x + s.y) % 9 == 0) * .8)
-w.on('body', (0, -9, 2.4), (-8, 6, 0, 16, 34, 9, patched), (-6, 24, 9, 12, 12, 3, patched), (-7, 0, 0, 14, 6, 8, patched), over=(0, 0, 1))
-w.on('body', (0, -11, 5), (-11, 0, -4, 22, 7, 7, cloth(hexes('4d2620 74382e 9a5040 b97460'), folds=.5, fold=.7, down=.4)), over=(0, 0, 1))
-for x in (-4, 3): w.on('body', (x, -11.2, 5), (0, 0, -4.4, 2, 8, 8, cloth(HIDE, base=1.6, folds=.2)), over=(0, 0, 1))
+w.on('body', (0, -3.4, 2.4), (-8, 6, 0, 16, 24, 9, patched), (-6, 17, 9, 12, 10, 3, patched), (-7, 0, 0, 14, 6, 8, patched), over=(0, 0, 1))
+w.on('body', (0, -5.4, 5), (-11, 0, -4, 22, 7, 7, cloth(hexes('4d2620 74382e 9a5040 b97460'), folds=.5, fold=.7, down=.4)), over=(0, 0, 1))
+for x in (-4, 3): w.on('body', (x, -5.6, 5), (0, 0, -4.4, 2, 8, 8, cloth(HIDE, base=1.6, folds=.2)), over=(0, 0, 1))
 w.on('body', (0, 0, 0), (-8, 0, -4, 16, 20, 8, lambda s: pick(HIDE, 1.8 + s.r.uniform(-.4, .4)) if s.face in ('front', 'top') and s.x in (2, 3, 12, 13) else None, {'grow': .35}))
 
 w = Worn('brass_choir', 86)
@@ -244,9 +258,15 @@ w.paint('p1', 0, 'front', 0, 0, ['g..g'], {'g': (240, 184, 46)}, 'g')
 w = Worn('carps_tail', 90)
 KOI = hexes('6e1a10 a8301a d9532a f28a3c ffc46a')
 def koi(s):
+    """Round scales, each lit in its middle and dark at its lip, the next row showing between."""
     if s.face == 'top': return None
-    if s.noise(s.X, s.Y, s.Z, 5) > .5: return scales(hexes('b8a898 e0d6c8 f8f4ec'), w=4, h=3)(s)
-    return scales(KOI, w=4, h=3)(s)
+    if s.face == 'bottom': return pick(KOI, 1)
+    row = s.y // 3
+    x, y = (s.round + row % 2 * 2) % 4, s.y % 3
+    ramp = hexes('a08c80 c8b8aa e6dccf f8f4ec ffffff') if s.noise(s.round // 4 * 3 + 40, row * 3, 1, 5) > .42 else KOI
+    lip = (y == 2 and x in (1, 2)) or (y == 1 and x in (0, 3))
+    under = y == 2 and x in (0, 3)
+    return pick(ramp, (.7 if lip else 1.5 if under else 3.4 if y == 0 and x in (1, 2) else 2.5) + s.light * .5 + .5 * s.noise(s.X, s.Y, s.Z, 6) + s.r.uniform(-.15, .15))
 fin = lambda s: None if s.face in ('top', 'bottom') or s.y > 5 - (s.round * 3) % 4 else pick(hexes('d8c8c0 f0e6e0 fffaf6'), 1 + (s.round % 2) - (s.y > 3) * .5)
 for b, k in LEGS: w.on(b, (0, 0, 0), (-4, 0, -4, 8, 19, 8, koi, {'grow': .4})), w.on(b, (0, 9, 0), (-5, 0, -5, 10, 7, 10, fin, {'grow': .4}))
 

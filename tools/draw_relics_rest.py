@@ -896,15 +896,6 @@ for name, cold in (('kindlers_light', False), ('kindlers_light_cold', True)):
     ART[name] = kindler
 
 
-@art('24222e')
-def black_halo():
-    c = {(x, y): v for (x, y), v in ring('0a090e 14121a 201d2a', 7.5, 7.5, 3.9, 6).items()}
-    for k in range(8):
-        a = k / 8 * math.tau
-        c |= {(round(7.5 + math.cos(a) * r), round(7.5 + math.sin(a) * r)): '14121a' if r < 7 else '5e5876' for r in (6.4, 7.4)}
-    return c | {k: '8a84a4' for k in c if abs(math.hypot(k[0] - 7.5, k[1] - 7.5) - 5.8) < .4 and k[0] + k[1] < 13}
-
-
 for gem, (a, b, d) in {'red': ('ff9080', 'd42a2a', '7a1014'), 'blue': ('9cc8ff', '2f6cd8', '16307a'), 'violet': ('d8b0ff', '8a40d8', '40186e'), 'green': ('a8f0b8', '2ea058', '0f4a2a'), 'white': ('ffffff', 'dce8f4', '8a9cb4')}.items():
     def true_crown(gem=gem, a=a, b=b, d=d):
         c = solid([(1, 14), (1, 5), (3, 8), (4.6, 3), (6, 8), (7.5, .6), (9.4, 8), (11, 3), (12.6, 8), (14.8, 5), (14.6, 14)], GOLD)

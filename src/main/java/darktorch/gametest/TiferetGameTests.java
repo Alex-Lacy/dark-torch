@@ -632,10 +632,12 @@ final class TiferetGameTests {
                 d.hurtServer(helper.getLevel(), by, 5000);
             }
             check(helper, s.mood() == GreatScales.Mood.END && younger.act() == Disputer.Act.DEATH, "that should be the end of it: " + s.mood());
+            // The test's floor is small, and if he ends off the side of it, what he had falls out of the world: so it's looked for as it's left.
+            boolean[] left = {false};
+            for (int k = 2; k < 150; k += 2) later.at(k, () -> left[0] |= !helper.getLevel().getEntitiesOfClass(ItemEntity.class, s.getBoundingBox().inflate(48).expandTowards(0, -120, 0)).isEmpty());
             later.at(150, () -> {
                 check(helper, elder.isRemoved() && younger.isRemoved() && s.mood() == GreatScales.Mood.OVER, "they should be gone");
-                // The test's floor is small, and if he ends off the side of it, so does what he had.
-                check(helper, !helper.getLevel().getEntitiesOfClass(ItemEntity.class, s.getBoundingBox().inflate(48).expandTowards(0, -120, 0)).isEmpty(), "nothing was left behind");
+                check(helper, left[0], "nothing was left behind");
                 over(helper, s, p);
             });
         });

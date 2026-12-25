@@ -1,4 +1,3 @@
-// Written by tools/sculpt.py from tools/creatures/beasts.py. Change that, not this.
 package darktorch.client;
 
 import net.minecraft.client.model.EntityModel;
@@ -10,7 +9,6 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 
-/** Skin where the eye would be. */
 public class PaleFishModel extends EntityModel<LivingEntityRenderState> {
     public PaleFishModel(ModelPart root) {
         super(root);
@@ -20,33 +18,30 @@ public class PaleFishModel extends EntityModel<LivingEntityRenderState> {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
         PartDefinition body = root.addOrReplaceChild("body",
-                CubeListBuilder.create(),
-                PartPose.offset(0F, 20F, 0F));
-        PartDefinition trunk = body.addOrReplaceChild("trunk",
-                CubeListBuilder.create()
-                        .texOffs(16, 0).addBox(-1.5F, -2.5F, -4F, 3F, 5F, 6F)
-                        .texOffs(44, 15).addBox(-1F, -1.5F, -6F, 2F, 3F, 2F),
-                PartPose.offset(0F, 0F, 0F));
-        PartDefinition back = trunk.addOrReplaceChild("back_",
-                CubeListBuilder.create()
-                        .texOffs(50, 0).addBox(-1F, -2F, 0F, 2F, 4F, 5F),
-                PartPose.offset(0F, 0F, 2F));
-        back.addOrReplaceChild("tail",
-                CubeListBuilder.create()
-                        .texOffs(0, 0).addBox(0F, -4F, 0F, 1F, 8F, 7F),
-                PartPose.offset(0F, 0F, 5F));
-        trunk.addOrReplaceChild("sail",
-                CubeListBuilder.create()
-                        .texOffs(34, 0).addBox(0F, -4F, 0F, 1F, 4F, 7F),
-                PartPose.offset(0F, -2.5F, -2F));
-        trunk.addOrReplaceChild("fin_left",
-                CubeListBuilder.create()
-                        .texOffs(0, 15).addBox(0F, 0F, 0F, 6F, 1F, 5F),
-                PartPose.offsetAndRotation(1.5F, 1F, -2F, 0F, 0F, 0.41888F));
-        trunk.addOrReplaceChild("fin_right",
-                CubeListBuilder.create()
-                        .texOffs(22, 15).addBox(-6F, 0F, 0F, 6F, 1F, 5F),
-                PartPose.offsetAndRotation(-1.5F, 1F, -2F, 0F, 0F, -0.41888F));
+            CubeListBuilder.create()
+                .texOffs(0, 0).addBox(-2F, -2.5F, -4F, 4F, 5F, 7F)
+                .texOffs(22, 0).addBox(-1.5F, -2F, -6F, 3F, 4F, 3F)
+                .texOffs(34, 0).addBox(-1F, -0.1F, -6.3F, 2F, 1F, 1F)
+                .texOffs(40, 0).addBox(-0.5F, -4.5F, -2F, 1F, 2F, 7F)
+                .texOffs(0, 12).addBox(-0.5F, 2.5F, 0F, 1F, 2F, 5F),
+            PartPose.offset(0F, 19F, 0F));
+        PartDefinition stem = body.addOrReplaceChild("stem",
+            CubeListBuilder.create()
+                .texOffs(12, 12).addBox(-1.5F, -1.5F, -0.3F, 3F, 3F, 4F),
+            PartPose.offset(0F, 0F, 2.7F));
+        PartDefinition veil = stem.addOrReplaceChild("veil",
+            CubeListBuilder.create()
+                .texOffs(26, 12).addBox(-0.5F, -3F, -0.3F, 1F, 6F, 6F),
+            PartPose.offset(0F, 0F, 3.3F));
+        PartDefinition rightFin = body.addOrReplaceChild("rightFin",
+            CubeListBuilder.create()
+                .texOffs(40, 12).addBox(-0.5F, -0.5F, 0F, 1F, 2F, 6F),
+            PartPose.offsetAndRotation(-1.9F, 0.4F, -2F, -0.2094F, -0.4189F, 0F));
+        PartDefinition leftFin = body.addOrReplaceChild("leftFin",
+            CubeListBuilder.create()
+                .texOffs(0, 24).addBox(-0.5F, -0.5F, 0F, 1F, 2F, 6F),
+            PartPose.offsetAndRotation(1.9F, 0.4F, -2F, -0.2094F, 0.4189F, 0F));
+
         return LayerDefinition.create(mesh, 64, 64);
     }
 }
