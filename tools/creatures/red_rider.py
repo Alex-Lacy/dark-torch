@@ -2,7 +2,7 @@
 import math
 
 from horse import BACK, GALLOP, LIMBS, STAND, WALK, feet, horse
-from limbs import Limbs, angles, back, flip, less, mul, on, plus, smooth, turn
+from limbs import Limbs, angles, back, between, flip, less, mul, on, plus, smooth, turn
 from sculpt import *
 
 COAT = hexes('1c0806 34100b 521a11 722818 923a22 b45636')
@@ -78,7 +78,7 @@ def P(left=(2.5, 5, 8), right=(-7.5, 5, 6), blade=(-84, 0, 0), roll=0, open=4, f
 
 
 def go(name, seconds, keys, **more):
-    s.move(name, seconds, smooth([(t, P(**k)) for t, k in keys]), **more)
+    s.move(name, seconds, smooth(between(P, keys, .04) if name == 'WHEEL' else [(t, P(**k)) for t, k in keys]), **more)
 
 
 sin, cos, tau = math.sin, math.cos, 2 * math.pi
