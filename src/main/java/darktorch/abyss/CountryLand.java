@@ -146,8 +146,20 @@ final class CountryLand {
         for (int n = 0; n < boughs; n++) {
             double at = 0.5 + 0.5 * n / boughs, a = a0 + n * 2.4, r = spread * rand(k, 3 + n, 0.6, 1.1), x = tx * at, y = high * at, z = tz * at, ex = x + Math.cos(a) * r, ez = z + Math.sin(a) * r, ey = y + r * 0.6;
             k.bar(x, y, z, ex, ey, ez, 0, log);
-            k.bar(ex, ey, ez, ex + Math.cos(a + 0.7) * r * 0.5, ey + r * 0.4, ez + Math.sin(a + 0.7) * r * 0.5, 0, twig);
-            k.bar(ex, ey, ez, ex + Math.cos(a - 0.8) * r * 0.5, ey + r * 0.15, ez + Math.sin(a - 0.8) * r * 0.5, 0, twig);
+            steps(k, ex, ey, ez, ex + Math.cos(a + 0.7) * r * 0.5, ey + r * 0.4, ez + Math.sin(a + 0.7) * r * 0.5, twig);
+            steps(k, ex, ey, ez, ex + Math.cos(a - 0.8) * r * 0.5, ey + r * 0.15, ez + Math.sin(a - 0.8) * r * 0.5, twig);
+        }
+    }
+
+    /** From one place to another a side at a time, so that fences join up along it. The first is the bough's own end, and is left. */
+    private static void steps(Kit k, double x0, double y0, double z0, double x1, double y1, double z1, String of) {
+        int x = (int) Math.round(x0), y = (int) Math.round(y0), z = (int) Math.round(z0), tx = (int) Math.round(x1), ty = (int) Math.round(y1), tz = (int) Math.round(z1);
+        while (x != tx || y != ty || z != tz) {
+            int ax = Math.abs(tx - x), ay = Math.abs(ty - y), az = Math.abs(tz - z);
+            if (ax >= az && ax >= ay) x += Integer.signum(tx - x);
+            else if (az >= ay) z += Integer.signum(tz - z);
+            else y += Integer.signum(ty - y);
+            k.set(x, y, z, of);
         }
     }
 
@@ -182,7 +194,7 @@ final class CountryLand {
     /** A lump of violet rock let into the ground, flush with it. */
     private static Kit knob(Kit k, double r, String top) {
         k.ball(0, -1.5, 0, r, 2.6, r, "violet_rock");
-        for (int x = (int) -r; x <= r; x++) for (int z = (int) -r; z <= r; z++) {
+        for (int x = -(int) r; x <= r; x++) for (int z = -(int) r; z <= r; z++) {
             int g = k.ground(x, z);
             if (AbyssMap.hypot(x, z) <= r && g > -50 && Math.abs(g) < 4) k.box(x, g - 1, z, x, g, z, "violet_rock").set(x, g, z, top);
         }
@@ -250,7 +262,7 @@ final class CountryLand {
             // Paved, with the pattern running on from one islet to the next.
             if (deep > 0 || fine > 0.72) return null;
             long a = Math.floorMod(x, 9), c = Math.floorMod(z, 9);
-            return a == 0 || c == 0 ? "polished_crownstone" : a == 4 && c == 4 ? "ashglass|chiseled_crownstone" : (a + c) % 4 == 0 && broad > 0.5 ? "crownstone_bricks" : "crownstone_bricks|crownstone_bricks|crownstone_bricks|crownstone";
+            return a == 0 || c == 0 ? "polished_crownstone" : a == 4 && c == 4 ? "chiseled_crownstone" : (a + c) % 4 == 0 && broad > 0.5 ? "crownstone_bricks" : "crownstone_bricks|crownstone_bricks|crownstone_bricks|crownstone";
         });
         grow(Countries.KETER_COURT, 9, 0.5, 3, k -> {
             // What's left of a colonnade: whole, broken, or a stump.
@@ -267,14 +279,15 @@ final class CountryLand {
         // ---- Chokmah ----
         grow(Countries.CHOKMAH_STARFIELDS, 13, 0.45, 4, k -> spike(k, "sagestone|starry_sagestone", "starry_sagestone", rand(k, 5, 2, 6), rand(k, 6, 1.2, 2.4), 0.08));
         grow(Countries.CHOKMAH_STARFIELDS, 9, 0.35, 5, k -> mound(k, "star_dust", rand(k, 0, 2, 4.5), 1.7));
+        grow(Countries.CHOKMAH_STARFIELDS, 9, 0.6, 5, k -> k.strew(4, 0.45, "stargrass"));
         ground(Countries.CHOKMAH_BURNING, (i, x, z, deep, fine, broad) -> deep == 0 && line(i, 612, x, z, 9) < 0.03 ? "star_glass" : broad > 0.4 ? "scorched_sagestone" : null);
         grow(Countries.CHOKMAH_BURNING, 10, 0.55, 4, k -> spike(k, "scorched_sagestone", "star_glass", rand(k, 5, 2, 8), rand(k, 6, 0.9, 1.9), 0.3));
         grow(Countries.CHOKMAH_BURNING, 13, 0.4, 5, k -> k.patch(0, 0, 3.2, 0, "star_glass|scorched_sagestone").patch(0, 0, 1.4, 0, "star_glass"));
         grow(Countries.CHOKMAH_BURNING, 6, 0.3, 1, k -> k.set(0, 0, 0, "scorched_sagestone").set(0, 1, 0, "cinder_bloom"));
         ground(Countries.CHOKMAH_WHEELYARD, (i, x, z, deep, fine, broad) -> broad > 0.36 ? fine > 0.6 ? "polished_sagestone|sagestone" : "sagestone" : null);
-        grow(Countries.CHOKMAH_WHEELYARD, 15, 0.6, 10, k -> {
-            double r = rand(k, 0, 3, 8.5), from = rand(k, 1, 0.1, 0.9);
-            rim(k, "wheelwork", k.roll(731) < 0.6 ? "wheelwork" : null, r, r * rand(k, 2, 0.1, 0.5), from, from + rand(k, 3, 1, 2.2));
+        grow(Countries.CHOKMAH_WHEELYARD, 16, 0.75, 13, k -> {
+            double r = rand(k, 0, 4.5, 12), from = rand(k, 1, 0.05, 0.6);
+            rim(k, "wheelwork", k.roll(731) < 0.6 ? "wheelwork" : null, r, r * rand(k, 2, 0, 0.35), from, from + rand(k, 3, 1.2, 2.5));
         });
         grow(Countries.CHOKMAH_WHEELYARD, 8, 0.4, 4, k -> k.bar(-2, 0, 0, rand(k, 0, 1, 3), rand(k, 1, 0, 4), rand(k, 2, -2, 2), 0, "wheelwork"));
 
@@ -383,17 +396,17 @@ final class CountryLand {
         grow(Countries.NETZACH_VICTORY, 12, 0.45, 3, k -> k.bar(0, 0, 0, rand(k, 0, -1, 1), rand(k, 1, 3, 6), rand(k, 2, -1, 1), 0, "oxidized_lightning_rod[facing=up]"));
 
         // ---- Yesod: each on a knob of the violet rock that stays, since the moonstone round it goes ----
-        grow(Countries.YESOD_HIGH, 14, 0.6, 4, k -> knob(k, 3.2, "violet_silt").strew(3, 0.6, "moon_wheat|moon_wheat|azure_bluet|white_tulip"));
+        grow(Countries.YESOD_HIGH, 14, 0.6, 4, k -> knob(k, 2, "violet_silt").strew(2, 0.8, "moon_wheat|moon_wheat|azure_bluet|white_tulip"));
         grow(Countries.YESOD_HIGH, 21, 0.5, 5, k -> {
-            knob(k, 2.4, "violet_rock");
+            knob(k, 1.5, "violet_rock");
             spike(k, "violet_rock", "crescent_violet_rock", rand(k, 5, 3, 9), 1.5, 0.2);
         });
         // Bare trees like corals, that the tide has been through, and salt where it stood.
-        grow(Countries.YESOD_LOW, 15, 0.65, 6, k -> bare(knob(k, 2.6, "violet_silt|moon_salt"), "tidewood", "coral_twig[facing=up]", 3 + (int) rand(k, 8, 0, 3), 2));
-        grow(Countries.YESOD_LOW, 19, 0.5, 5, k -> knob(k, 4, "moon_salt|moon_salt|violet_silt").box(0, 1, 0, 1, 1, 0, "violet_silt"));
+        grow(Countries.YESOD_LOW, 15, 0.65, 6, k -> bare(knob(k, 1.6, "violet_silt|moon_salt"), "tidewood", "coral_twig[facing=up]", 3 + (int) rand(k, 8, 0, 3), 2));
+        grow(Countries.YESOD_LOW, 19, 0.5, 5, k -> knob(k, 2, "moon_salt|moon_salt|violet_silt").box(0, 1, 0, 1, 1, 0, "violet_silt"));
         // The same plants as anywhere, carved.
         grow(Countries.YESOD_IVORY, 15, 0.7, 7, k -> {
-            knob(k, 2.8, "ivory");
+            knob(k, 1.8, "ivory");
             if (k.roll(740) < 0.55) bare(k, "ivory", "ivory", 4 + (int) rand(k, 8, 0, 4), 2.6);
             else for (int n = 0; n < 5; n++) k.col((int) rand(k, 20 + n, -2, 3), (int) rand(k, 30 + n, -2, 3), 0, 1 + (int) rand(k, 40 + n, 0, 3), "ivory[axis=y]");
         });

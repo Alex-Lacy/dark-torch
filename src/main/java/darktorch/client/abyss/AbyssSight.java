@@ -149,7 +149,7 @@ public final class AbyssSight {
         return switch (c) {
             case KETER_DRIFTS -> new float[] {1, 1.01f, 1.03f, 0.9f};
             case KETER_BRAKE -> new float[] {0.86f, 0.82f, 0.78f, 0.9f};
-            case KETER_SHARDS -> new float[] {1.08f, 1.02f, 0.86f, 1.08f};
+            case KETER_SHARDS -> new float[] {1.05f, 1.02f, 0.94f, 1.08f};
             case KETER_FEATHERS -> new float[] {1.14f, 1.15f, 1.17f, 0.95f};
             case KETER_COURT -> new float[] {0.92f, 0.92f, 0.96f, 1.12f};
             case CHOKMAH_BURNING -> new float[] {2.6f, 1.2f, 0.6f, 1};
