@@ -76,7 +76,7 @@ final class BinahFinds {
                 for (int x = -2; x <= 2; x++) if (Math.abs(x) <= w) k.set(x, 1 + (Math.abs(x) + 0.5 > w ? 0 : 1), z, WOOD);
                 k.set(0, 3, z, Math.abs(z) < 4 ? "ebonwood_slab[type=bottom]" : "");
             }
-            k.box(-1, 1, -2, 1, 1, 2, "air").chest(0, 1, 0, Direction.EAST).set(2, 1, 0, "air");
+            k.box(-1, 1, -2, 1, 1, 2, "air").chest(0, 1, 0, Direction.EAST).set(0, 2, 0, "ebonwood_slab[type=top]").set(2, 1, 0, "air");
         });
         whole("binah_landing_bell", k -> k.box(-1, 0, -3, 1, 0, 8, WOOD).col(-1, 7, 1, 1, "ebonwood_fence").col(1, 7, 1, 3, "ebonwood_fence").box(0, 3, 7, 0, 3, 7, "ebonwood_fence").set(0, 2, 7, "bell[attachment=ceiling,facing=south]").set(-1, 2, 7, "marah_lamp").col(-1, -3, 1, 1, "ebonwood_fence").col(1, -3, 1, 1, "ebonwood_fence"));
         add("binah_widows_walk", k -> {

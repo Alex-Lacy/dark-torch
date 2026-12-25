@@ -237,6 +237,7 @@ final class Kit {
     /** A chest with a table of its own. */
     Kit chest(int x, int y, int z, Direction facing, String table) {
         set(x, y, z, "air");
+        lid(x, y, z);
         after.add(() -> s.chest(x, y, z, facing, table));
         return this;
     }
@@ -266,8 +267,14 @@ final class Kit {
     /** A chest or a barrel with the floor's small finds in it. */
     Kit chest(int x, int y, int z, Direction facing) {
         set(x, y, z, "air");
+        lid(x, y, z);
         after.add(() -> s.chest(x, y, z, facing, AbyssMap.floorKey(s.i.slab()) + "_find"));
         return this;
+    }
+
+    /** Room for a chest's lid, if it's the land that's in the way of it. */
+    private void lid(int x, int y, int z) {
+        if (laid(x, y + 1, z) == null) after.add(() -> { if (laid(x, y + 1, z) == null) s.set(x, y + 1, z, Blocks.AIR.defaultBlockState()); });
     }
 
     Kit barrel(int x, int y, int z) {
