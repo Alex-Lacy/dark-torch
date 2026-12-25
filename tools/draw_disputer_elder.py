@@ -6,50 +6,54 @@ from random import Random
 # Material, dimensions and UV origin. Matching carvings share stone.
 ISLANDS = [
     ('ash', 12, 14, 7, 0, 0),
-    ('wine', 14, 18, 2, 38, 0),
-    ('ash', 6, 11, 6, 70, 0),
-    ('blade', 6, 15, 2, 94, 0),
-    ('cuirass', 15, 8, 9, 110, 0),
-    ('face', 9, 9, 8, 158, 0),
-    ('marble', 5, 11, 5, 192, 0),
-    ('wrap', 2, 14, 2, 212, 0),
-    ('ash', 4, 10, 4, 220, 0),
-    ('marble', 5, 9, 5, 236, 0),
-    ('plate', 7, 6, 8, 0, 21),
-    ('ash', 6, 4, 9, 30, 21),
-    ('locks', 2, 7, 6, 60, 21),
-    ('plate', 6, 6, 7, 76, 21),
-    ('belt', 14, 3, 9, 102, 21),
-    ('gold', 14, 2, 10, 148, 21),
-    ('wine', 6, 11, 1, 196, 21),
-    ('gold', 8, 2, 9, 210, 21),
-    ('plate', 5, 6, 5, 0, 35),
-    ('trim', 7, 1, 10, 20, 35),
-    ('ash', 6, 3, 6, 54, 35),
-    ('fist', 5, 4, 5, 78, 35),
-    ('gold', 7, 1, 8, 98, 35),
-    ('marble', 8, 2, 7, 128, 35),
-    ('sun', 5, 5, 4, 158, 35),
-    ('gold', 6, 2, 6, 176, 35),
-    ('plate', 6, 2, 6, 200, 35),
-    ('plate', 6, 5, 3, 224, 35),
-    ('sun', 1, 4, 4, 242, 35),
-    ('sun', 6, 6, 2, 0, 46),
-    ('beard', 7, 4, 3, 16, 46),
-    ('sun', 4, 3, 4, 36, 46),
-    ('trim', 12, 4, 3, 52, 46),
-    ('ash', 2, 2, 3, 82, 46),
-    ('beard', 5, 3, 2, 92, 46),
-    ('gold', 2, 3, 2, 106, 46),
-    ('gold', 14, 2, 3, 114, 46),
-    ('nose', 2, 3, 2, 148, 46),
-    ('sun', 4, 4, 1, 156, 46),
-    ('beard', 3, 2, 2, 166, 46),
-    ('blade', 2, 2, 2, 176, 46),
-    ('blade', 4, 2, 2, 184, 46),
-    ('brow', 4, 1, 2, 196, 46),
-    ('gold', 2, 2, 1, 208, 46),
-    ('gold', 4, 2, 1, 214, 46),
+    ('ash', 6, 11, 6, 38, 0),
+    ('blade', 6, 15, 2, 62, 0),
+    ('cuirass', 15, 8, 9, 78, 0),
+    ('face', 9, 9, 8, 126, 0),
+    ('marble', 5, 11, 5, 160, 0),
+    ('wrap', 2, 14, 2, 180, 0),
+    ('ash', 4, 10, 4, 188, 0),
+    ('marble', 5, 9, 5, 204, 0),
+    ('plate', 7, 6, 8, 224, 0),
+    ('ash', 6, 4, 9, 0, 21),
+    ('locks', 2, 7, 6, 30, 21),
+    ('plate', 6, 6, 7, 46, 21),
+    ('belt', 14, 3, 9, 72, 21),
+    ('edge', 14, 2, 10, 118, 21),
+    ('wine', 6, 11, 1, 166, 21),
+    ('edge', 7, 1, 10, 180, 21),
+    ('plate', 5, 6, 5, 214, 21),
+    ('rim', 8, 2, 9, 0, 34),
+    ('locks', 8, 8, 2, 34, 34),
+    ('ash', 6, 3, 6, 54, 34),
+    ('edge', 7, 1, 8, 78, 34),
+    ('fist', 5, 4, 5, 108, 34),
+    ('sun', 5, 5, 4, 128, 34),
+    ('border', 14, 6, 2, 146, 34),
+    ('edge', 6, 2, 6, 178, 34),
+    ('hair', 7, 2, 6, 202, 34),
+    ('plate', 6, 2, 6, 228, 34),
+    ('plate', 6, 5, 3, 0, 45),
+    ('seal', 1, 4, 4, 18, 45),
+    ('sun', 6, 6, 2, 28, 45),
+    ('velvet', 14, 6, 2, 44, 45),
+    ('beard', 7, 4, 3, 76, 45),
+    ('hair', 5, 2, 5, 96, 45),
+    ('pleat', 2, 6, 1, 116, 45),
+    ('sun', 4, 3, 4, 122, 45),
+    ('ash', 2, 2, 3, 138, 45),
+    ('beard', 5, 3, 2, 148, 45),
+    ('gold', 2, 3, 2, 162, 45),
+    ('gold', 14, 2, 3, 170, 45),
+    ('nose', 2, 3, 2, 204, 45),
+    ('seal', 4, 4, 1, 212, 45),
+    ('beard', 3, 2, 2, 222, 45),
+    ('blade', 2, 2, 2, 232, 45),
+    ('blade', 4, 2, 2, 240, 45),
+    ('hair', 2, 2, 2, 0, 53),
+    ('brow', 4, 1, 2, 8, 53),
+    ('edge', 2, 2, 1, 20, 53),
+    ('edge', 4, 2, 1, 26, 53),
 ]
 
 rng = Random(621)
@@ -61,7 +65,7 @@ def palette(s):
     return [bytes.fromhex(c) for c in s.split()]
 
 
-stone = palette("373437 544e4c 746f6a 918b80 b3ab99 d1c8b0")
+stone = palette("373437 544e4c 666462 84817c a39f96 ded7bf")
 gold = palette("431c1a 722d20 a34b26 d67a32 f4b850 ffe69a")
 red = palette("21181c 351e20 522324 762d24 a1462b d47b43")
 steel = palette("22262b 373d42 52585b 767b78 a7aca4 e1dfcb")
@@ -69,28 +73,40 @@ for mat, w, h, d, u, v in ISLANDS:
     for side, (dx, dy, width, height) in enumerate([
             (d, 0, w, d), (d+w, 0, w, d), (0, d, d, h),
             (d, d, w, h), (d+w, d, d, h), (2*d+w, d, w, h)]):
-        crack = rng.randrange(width)
         for y in range(height):
-            crack += rng.choice([-1, 0, 1])
             for x in range(width):
                 X, Y = u+dx+x, v+dy+y
                 a, b = min(x, width-1-x), min(y, height-1-y)
-                edge = min(a, b) == 0
-                noise = rng.choice([-1, 0, 0, 0, 0, 1])
+                noise = rng.choice([-1, 0, 0, 0, 0, 0, 0, 1])
                 pal, tone, lit = stone, 3, False
-                if mat in ('ash', 'locks', 'beard', 'fist'):
-                    tone = 2 - (x % 3 == 0) + (y == 0)
-                if mat in ('plate', 'cuirass'):
-                    pal, tone = steel, 2 + (y == 0 or x == 0) - (y == height-1)
-                    if y == 1 or (a == 1 and b > 1):
+                if mat in ('ash', 'locks', 'beard', 'fist', 'hair'):
+                    tone = 2 - (x % 3 == 0 and mat in ('hair', 'locks', 'beard'))
+                    if y == 0 and mat == 'beard':
+                        tone += 1
+                if mat in ('plate', 'cuirass', 'marble'):
+                    tone = 3 + (y == 0) - (y == height-1)
+                if mat in ('edge', 'seal', 'belt', 'rim'):
+                    tone = 2 if y == 0 else 1
+                    if mat == 'rim' and y == 0:
                         pal, tone = gold, 3
-                if mat in ('gold', 'belt', 'trim', 'wrap'):
+                    if mat == 'seal' and b and a:
+                        tone = 3
+                # A single seam down the breast, through the waist and belt.
+                if side == 3:
+                    if mat == 'cuirass' or (mat == 'ash' and w == 12) or mat == 'belt':
+                        seam = (12, 12, 11, 10, 10, 11, 10, 10) if mat == 'cuirass' else (
+                            (9, 8, 8) if mat == 'belt' else (9,)*8 + (8, 8, 7, 7, 7, 6))
+                        if x == seam[y]:
+                            pal, tone, lit = gold, 4, y in (3, 8)
+                    if mat == 'plate' and w == 7 and x == (1, 2, 2, 3, 3, 4)[y]:
+                        pal, tone = gold, 4
+                if mat in ('gold', 'wrap'):
                     pal, tone = gold, (4 if y == 0 else 2 if y == height-1 else 3)
-                    if mat == 'wrap' or (mat != 'gold' and b and x % 4):
+                    if mat == 'wrap':
                         pal, tone = red, 2 + (y % 2)
-                if mat == 'wine':
-                    pal, tone = red, 2 + (x % 4 < 2)
-                    if a == 0 or (side in (3, 5) and abs(2*x-width+1) == abs(y-6)):
+                if mat in ('wine', 'velvet', 'border', 'pleat'):
+                    pal, tone = red, 2 + (mat == 'pleat') - (a in (0, 4))
+                    if mat == 'border' and y == 4:
                         pal, tone = gold, 3
                 if mat == 'sun':
                     radius = abs(2*x-width+1)+abs(2*y-height+1)
@@ -103,11 +119,12 @@ for mat, w, h, d, u, v in ISLANDS:
                     pal, tone = steel, 5 if not a else 1 if a == 2 else 3
                     if a == 2 and (y < 4 or y in (5, 8, 12)):
                         pal, tone, lit = gold, 4, y < 3
-                if mat in ('marble', 'face', 'ash', 'cuirass') and x == crack and height >= 7:
-                    pal, tone, lit = gold, 4, y % 4 == 1
                 if mat == 'face' and side >= 2:
-                    if y in (1, 2):
-                        pal, tone, noise, lit = stone, 5, 0, False
+                    if y == 0:
+                        tone = 2
+                    # Three points of the missing coronet left in unweathered stone.
+                    if y == 2 or (y == 1 and a in (1, 3, 4)) or (y == 0 and a == 4):
+                        tone, noise = 5, 0
                     if side == 3 and y in (4, 5):
                         pal, tone, lit = stone, 0, False
                         if a in (1, 2) and y == 4:
