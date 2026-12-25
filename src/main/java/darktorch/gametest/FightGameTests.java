@@ -62,6 +62,11 @@ final class FightGameTests {
         add(event, "hinderer_fooled_three_times_gives_up", HindererTests::fooled);
         add(event, "hinderer_learns_once", HindererTests::trusts);
         add(event, "hinderer_stays_while_stood_on", HindererTests::stood);
+        add(event, "kine_sixty_sheaves_hold_one_two_minutes", KineTests::sixty);
+        add(event, "kine_never_two_at_a_door", KineTests::doors);
+        add(event, "kine_swallow_a_stack_at_a_time", KineTests::bread);
+        add(event, "kine_give_back_ten_sheaves_and_a_cow", KineTests::back);
+        add(event, "kine_line_can_be_stood_out_of", KineTests::line);
         add(event, "smith_blade_takes_three_cracks_well_apart", SmithTests::cracks);
         add(event, "smith_bar_can_be_spoiled_once", SmithTests::spoils);
         add(event, "smith_loses_no_more_than_his_share", SmithTests::share);

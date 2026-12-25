@@ -29,6 +29,7 @@ public final class Fights {
         Keeper.register(gameBus);
         Obelus.register(gameBus);
         Hinderer.register(gameBus);
+        LeanKine.register(gameBus);
         lairs();
     }
 
@@ -41,6 +42,7 @@ public final class Fights {
         Lairs.lobby("obelus", FightMobs.OBELUS, 0.35);
         Lairs.add("hinderer_stacks", FightMobs.HINDERER, AbyssMap.CHOKMAH, Kind.STACKS, 0, 0.5, 0, Lairs::open);
         Lairs.add("hinderer_wheel", FightMobs.HINDERER, AbyssMap.CHOKMAH, Kind.WHEEL, 0, 0.3, 0, Lairs::open);
+        Lairs.add("lean_kine", FightMobs.LEAN_KINE, AbyssMap.YESOD, Kind.GRANARIES, 0, 0.12, 0, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
         // The floor of his forge is a block above the lava he stands in the middle of.
         Lairs.add("smith", FightMobs.SMITH, AbyssMap.GEVURAH, Kind.SLAG, 0, AbyssMap.SMITHIES, 0, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
     }

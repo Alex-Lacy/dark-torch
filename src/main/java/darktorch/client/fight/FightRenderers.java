@@ -51,6 +51,9 @@ public final class FightRenderers {
         PROPS.put(FightMobs.HORN_GATE.get(), KeeperBody::prop);
         event.registerEntityRenderer(FightMobs.OBELUS.get(), c -> new Boss<>(c, 30, Dividers::read, Dividers::draw));
         event.registerEntityRenderer(FightMobs.HINDERER.get(), c -> new Boss<>(c, 30, Arc::read, Arc::draw));
+        event.registerEntityRenderer(FightMobs.LEAN_KINE.get(), c -> new Boss<>(c, 10, (e, s) -> {}, (r, s) -> {}));
+        event.registerEntityRenderer(FightMobs.KINE.get(), c -> new Boss<>(c, 50, KineBody::read, KineBody::draw));
+        PROPS.put(FightMobs.LEAN_KINE.get(), KineBody::prop);
         event.registerEntityRenderer(FightMobs.PROP.get(), c -> new Thing<>(c, PropState::new, PropState::read, PropState::draw));
         event.registerEntityRenderer(FightMobs.BOAR.get(), BoarRenderer.Small::new);
         event.registerEntityRenderer(FightMobs.BOAR_FLOWERS.get(), c -> new Thing<>(c, Growing::new, Growing::read, Growing::draw));

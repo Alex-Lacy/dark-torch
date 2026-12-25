@@ -299,6 +299,7 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
         return 1;
     }
 
+    /** Whether it has a bar and a song of its own. One of several has neither. */
     protected boolean barred() {
         return true;
     }
@@ -313,7 +314,7 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
         bar.setProgress(Math.clamp(shown(), 0, 1));
         for (ServerPlayer p : level.players()) if (p.distanceToSqr(this) < 80 * 80) bar.addPlayer(p);
         else bar.removePlayer(p);
-        if (tickCount % 10 == 0) for (ServerPlayer p : all) MusicNet.fight(p, song(), getId(), true, music());
+        if (barred() && tickCount % 10 == 0) for (ServerPlayer p : all) MusicNet.fight(p, song(), getId(), true, music());
         if (joined.isEmpty()) return;
         empty = all.isEmpty() ? empty + 1 : 0;
         if (empty < ticks("forgets", 200)) return;
