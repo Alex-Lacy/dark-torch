@@ -138,6 +138,10 @@ final class FightGameTests {
         add(event, "ladon_seven_can_be_carried_out", LadonTests::seven);
         add(event, "ladon_shuts_only_whoever_woke_the_last", LadonTests::eighth);
         add(event, "ladon_sees_whoever_stands_in_front", LadonTests::sees);
+        add(event, "atalanta_catches_whoever_throws_nothing", AtalantaTests::nothing);
+        add(event, "atalanta_is_beaten_with_three_apples", AtalantaTests::three);
+        add(event, "atalanta_is_no_slower_for_the_quick", AtalantaTests::quick);
+        add(event, "atalanta_stops_for_a_flier", AtalantaTests::flies);
         add(event, "beetle_long_turn_can_be_walked_against", BeetleTests::turn);
         add(event, "beetle_miss_opens_a_rift", BeetleTests::rift);
         add(event, "beetle_fifth_rift_costs_a_fifth", BeetleTests::fifth);

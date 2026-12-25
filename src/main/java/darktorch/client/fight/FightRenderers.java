@@ -80,6 +80,8 @@ public final class FightRenderers {
         event.registerEntityRenderer(FightMobs.FROG_KING.get(), c -> new Played<>(c, FrogBody.LOOK));
         event.registerEntityRenderer(FightMobs.GLUTTON.get(), c -> new Played<>(c, GluttonBody.LOOK));
         event.registerEntityRenderer(FightMobs.LADON.get(), c -> new Played<>(c, LadonBody.LOOK));
+        event.registerEntityRenderer(FightMobs.ATALANTA.get(), c -> new Boss<>(c, 30, RunnerBody::read, RunnerBody::draw));
+        PROPS.put(FightMobs.ATALANTA.get(), RunnerBody::prop);
         event.registerEntityRenderer(FightMobs.SEAT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(FightMobs.LEAN_KINE.get(), c -> new Boss<>(c, 10, (e, s) -> {}, (r, s) -> {}));
         event.registerEntityRenderer(FightMobs.KINE.get(), c -> new Played<>(c, KineBody.LEAN));
