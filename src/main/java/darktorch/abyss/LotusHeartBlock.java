@@ -63,7 +63,10 @@ public class LotusHeartBlock extends BaseEntityBlock {
                 if (e.position().distanceTo(middle) > REACH) continue;
                 // Renewed only when it's nearly out, or it would never get as far as healing.
                 MobEffectInstance on = e.getEffect(MobEffects.REGENERATION);
-                if (on == null || on.getDuration() < 15) e.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 65, 1, true, true));
+                // It shuts to whoever has drawn blood from a unicorn.
+                if (darktorch.fight.AtBay.shut(e, true)) {
+                    if (on != null) e.removeEffect(MobEffects.REGENERATION);
+                } else if (on == null || on.getDuration() < 15) e.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 65, 1, true, true));
                 if (!(e instanceof Player p) || !AbyssRules.canHurt(p)) continue;
                 p.addEffect(new MobEffectInstance(ChesedStorms.HEAVY_AIR, CLINGS, 0, false, false, true));
                 guest = p;

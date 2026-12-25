@@ -63,7 +63,7 @@ public class Unicorn extends GevurahBeasts.Beast {
     private static final int LANDS = 7, ANGER = 400;
     private static final float HORN = 14;
     private static final double SEES = 16, LEAVES = 80, FAST = 0.6;
-    private static final int SHUNS = 12_000, WITHDRAWN = 72_000, FED = 3;
+    private static final int SHUNS = 12_000, WITHDRAWN = 72_000, FED = 3, OWED = 6;
     /** On the player, and kept through death: they've killed one. */
     private static final String SLEW = "darktorch_slew_unicorn";
 
@@ -71,6 +71,8 @@ public class Unicorn extends GevurahBeasts.Beast {
     private @Nullable Player warned;
     private Vec3 to = Vec3.ZERO, way = Vec3.ZERO;
     private int at, fed, angry, rest;
+    /** Whoever struck it once, and what they owe it for that. */
+    private final java.util.Set<UUID> scars = new java.util.HashSet<>();
     private boolean tame;
     /** The tick what it's doing began, on whichever side is asked. */
     public int since;
@@ -126,7 +128,7 @@ public class Unicorn extends GevurahBeasts.Beast {
     // ---- Your hands ----
 
     /** A weapon is what's made for killing. Tools don't frighten it. */
-    static boolean armed(Player p) {
+    public static boolean armed(Player p) {
         return weapon(p.getMainHandItem()) || weapon(p.getOffhandItem());
     }
 
@@ -315,7 +317,7 @@ public class Unicorn extends GevurahBeasts.Beast {
         turn(player.position().subtract(position()), 180);
         now(Does.BOWS);
         level.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getEyeY(), getZ(), 6, 0.6, 0.4, 0.6, 0);
-        if (tame || ++fed < FED) return InteractionResult.SUCCESS_SERVER;
+        if (tame || ++fed < (scars.contains(player.getUUID()) ? OWED : FED)) return InteractionResult.SUCCESS_SERVER;
         tame = true;
         setPersistenceRequired();
         level.sendParticles(ParticleTypes.HEART, getX(), getEyeY(), getZ(), 9, 0.7, 0.5, 0.7, 0);
@@ -332,6 +334,10 @@ public class Unicorn extends GevurahBeasts.Beast {
         boolean hurt = super.hurtServer(level, source, damage);
         if (!hurt || !(source.getEntity() instanceof LivingEntity by)) return hurt;
         if (by instanceof ServerPlayer p) {
+            if (isAlive() && Blows.fair(p) && !p.isFakePlayer() && darktorch.fight.AtBay.of(level, this, p) != null) {
+                if (level.dimension() == Abyss.LEVEL) ChesedStorms.withdraw(p, WITHDRAWN);
+                return true;
+            }
             tame = false;
             shunned.put(p.getUUID(), level.getGameTime() + SHUNS);
             if (level.dimension() == Abyss.LEVEL) ChesedStorms.withdraw(p, WITHDRAWN);
@@ -345,10 +351,27 @@ public class Unicorn extends GevurahBeasts.Beast {
     public void die(DamageSource source) {
         super.die(source);
         if (!(level() instanceof ServerLevel level) || !(source.getEntity() instanceof ServerPlayer p)) return;
-        CompoundTag kept = kept(p);
-        kept.putBoolean(SLEW, true);
-        p.getPersistentData().put(Player.PERSISTED_NBT_TAG, kept);
-        if (RelicRegister.of(level).claim(Relics.ALICORN.get())) spawnAtLocation(level, new ItemStack(Relics.ALICORN.get()));
+        slain(level, this, java.util.Set.of(p.getUUID()));
+    }
+
+    /** One's dead, and everyone who had a hand in it will never have the bridle. */
+    public static void slain(ServerLevel level, LivingEntity it, java.util.Set<UUID> by) {
+        for (UUID u : by) if (level.getPlayerByUUID(u) instanceof ServerPlayer p) {
+            CompoundTag kept = kept(p);
+            kept.putBoolean(SLEW, true);
+            p.getPersistentData().put(Player.PERSISTED_NBT_TAG, kept);
+        }
+        if (RelicRegister.of(level).claim(Relics.ALICORN.get())) it.spawnAtLocation(level, new ItemStack(Relics.ALICORN.get()));
+    }
+
+    /** One that was fought and lived: as hurt as it is, and dearer to whoever hurt it. */
+    public static void scarred(ServerLevel level, LivingEntity was, float left, java.util.Set<UUID> by) {
+        Unicorn u = ChesedBeasts.UNICORN.get().create(level, net.minecraft.world.entity.EntitySpawnReason.CONVERSION);
+        if (u == null) return;
+        u.snapTo(was.getX(), was.getY(), was.getZ(), was.getYRot(), 0);
+        u.setHealth(Math.max(1, u.getMaxHealth() * left));
+        u.scars.addAll(by);
+        level.addFreshEntity(u);
     }
 
     /** It takes a long time to lie down. */
@@ -387,6 +410,7 @@ public class Unicorn extends GevurahBeasts.Beast {
     protected void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
         output.putInt("fed", fed);
+        output.store("scars", net.minecraft.core.UUIDUtil.CODEC.listOf(), java.util.List.copyOf(scars));
         output.putBoolean("tame", tame);
     }
 
@@ -394,6 +418,7 @@ public class Unicorn extends GevurahBeasts.Beast {
     protected void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
         fed = input.getIntOr("fed", 0);
+        input.read("scars", net.minecraft.core.UUIDUtil.CODEC.listOf()).ifPresent(scars::addAll);
         tame = input.getBooleanOr("tame", false);
     }
 

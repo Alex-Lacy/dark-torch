@@ -9,11 +9,23 @@ BOSSES = {
     'smith': ('The Smith', 'piglin_brute'),
     'weeping_mother': ('The Weeping Mother', 'ghast'),
     'obelus': ('The Obelus', 'iron_golem'),
+    'great_hermit': ('The Great Hermit', 'panda'),
+    'lean_kine': ('The Lean Kine', 'cow'),
+    'kine': ('Lean Beast', 'cow'),
+    'hinderer': ('Hinderer', 'horse'),
+    'unicorn_at_bay': ('The Unicorn at Bay', 'horse'),
     'horn_gate': ('The Keeper of the Horn Gate', 'camel'),
 }
 MOBS = {'boar': ('Boar', 'darktorch:item/abyss/boar_spawn_egg')}
 OTHER = {'boar_flowers': 'Flowers', 'fight_prop': 'Something of the Fight'}
 TEXT = {
+    'message.darktorch.lean_kine.dark': 'Nothing will keep in the dark of the Moon',
+    'block.darktorch.standing_wheat': 'Standing Moon Wheat',
+    'item.darktorch.moon_sheaf': 'Sheaf of Moon Wheat',
+    'message.darktorch.hinderer.done': 'It gives you up',
+    'message.darktorch.unicorn.lotus': 'The lotus shuts',
+    'message.darktorch.unicorn.rain': 'The rain is only rain',
+    'message.darktorch.unicorn.amends': 'It eats from your hand',
     'message.darktorch.horn_gate.end': 'The gate stands open',
     'message.darktorch.horn_gate.shut': 'Somebody is dreaming here already',
     'block.darktorch.stone_child': 'Stone Child',
@@ -50,3 +62,8 @@ write(RES / 'assets/darktorch/models/block/stone_child.json', {'parent': 'minecr
 write(RES / 'assets/darktorch/blockstates/stone_child.json', {'variants': {'': {'model': 'darktorch:block/stone_child'}}})
 write(RES / 'assets/darktorch/items/stone_child.json', {'model': {'type': 'minecraft:model', 'model': 'darktorch:block/stone_child'}})
 write(RES / 'data/darktorch/loot_table/blocks/stone_child.json', {'type': 'minecraft:block', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'darktorch:stone_child'}]}]})
+
+# What's reaped at Pharaoh's granary looks like the moon wheat that grows wild.
+write(RES / 'assets/darktorch/blockstates/standing_wheat.json', json.loads((RES / 'assets/darktorch/blockstates/moon_wheat.json').read_text()))
+for item in ('standing_wheat', 'moon_sheaf'):
+    write(RES / f'assets/darktorch/items/{item}.json', json.loads((RES / 'assets/darktorch/items/moon_wheat.json').read_text()))

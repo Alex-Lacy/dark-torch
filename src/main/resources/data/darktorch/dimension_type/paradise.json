@@ -4,10 +4,10 @@
     "minecraft:audio/background_music": {
       "default": {
         "sound": {
-          "sound_id": "darktorch:music.abyss.pardes"
+          "sound_id": "darktorch:music.paradise"
         },
-        "min_delay": 1200,
-        "max_delay": 4800
+        "min_delay": 6000,
+        "max_delay": 12000
       }
     },
     "minecraft:gameplay/bed_rule": {
