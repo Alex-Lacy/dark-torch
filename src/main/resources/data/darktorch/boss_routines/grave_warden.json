@@ -18,5 +18,10 @@
   "variant.in_passing": 1,
   "variant.return": 1,
   "variant.wide_arc": 1,
-  "variant.fence_ride": 1
+  "variant.fence_ride": 1,
+  "riding_down.reap": 4,
+  "riding_down.in_passing": 2,
+  "riding_down.charge_mid": 1.5,
+  "riding_down.hold": 0.3,
+  "riding_the_bounds.hold": 0.8
 }
