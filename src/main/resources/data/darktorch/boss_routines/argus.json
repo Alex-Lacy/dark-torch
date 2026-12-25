@@ -1,0 +1,14 @@
+{
+  "health": 2000,
+  "health_each": 0.6,
+  "burst": 0.05,
+  "crook": 4,
+  "smash": 3,
+  "drive": 4,
+  "cross": 3,
+  "pace": 0.17,
+  "rests": 20,
+  "leash": 34,
+  "forgets": 300,
+  "experience": 400
+}

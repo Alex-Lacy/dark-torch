@@ -1,0 +1,23 @@
+{
+  "note": "From sound/music/abyss/music.boss.lord_of_the_vintage.json.",
+  "bpm": 132,
+  "beats_per_bar": 4,
+  "samples": 4810909,
+  "start": "1",
+  "versions": {
+    "hold": "darktorch:music/boss/lord_of_the_vintage/hold",
+    "1": "darktorch:music/boss/lord_of_the_vintage/1",
+    "2": "darktorch:music/boss/lord_of_the_vintage/2",
+    "3": "darktorch:music/boss/lord_of_the_vintage/3"
+  },
+  "default": {
+    "on": "bar",
+    "fade_beats": 2.2
+  },
+  "steps": {
+    "hold": {
+      "on": "now",
+      "fade_beats": 2.2
+    }
+  }
+}

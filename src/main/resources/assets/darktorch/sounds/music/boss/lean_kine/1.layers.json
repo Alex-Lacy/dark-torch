@@ -1,0 +1,23 @@
+{
+  "note": "From sound/music/abyss/music.boss.lean_kine.json.",
+  "bpm": 152,
+  "beats_per_bar": 4,
+  "samples": 5013474,
+  "start": "1",
+  "versions": {
+    "hold": "darktorch:music/boss/lean_kine/hold",
+    "1": "darktorch:music/boss/lean_kine/1",
+    "2": "darktorch:music/boss/lean_kine/2",
+    "3": "darktorch:music/boss/lean_kine/3"
+  },
+  "default": {
+    "on": "bar",
+    "fade_beats": 2.533
+  },
+  "steps": {
+    "hold": {
+      "on": "now",
+      "fade_beats": 2.533
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "note": "From sound/music/abyss/music.boss.great_beetle.json.",
+  "bpm": 118,
+  "beats_per_bar": 4,
+  "samples": 5022915,
+  "start": "1",
+  "versions": {
+    "hold": "darktorch:music/boss/great_beetle/hold",
+    "1": "darktorch:music/boss/great_beetle/1",
+    "2": "darktorch:music/boss/great_beetle/2"
+  },
+  "default": {
+    "on": "bar",
+    "fade_beats": 1.967
+  },
+  "steps": {
+    "hold": {
+      "on": "now",
+      "fade_beats": 1.967
+    }
+  }
+}

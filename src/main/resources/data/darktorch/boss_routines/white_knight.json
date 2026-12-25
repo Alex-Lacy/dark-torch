@@ -1,0 +1,14 @@
+{
+  "health": 60,
+  "health_each": 0,
+  "burst": 1,
+  "pace": 0.45,
+  "aside": 0.25,
+  "lance": 3,
+  "raised": 1,
+  "courses": 9,
+  "ready": 200,
+  "waits": 600,
+  "forgets": 600,
+  "experience": 400
+}

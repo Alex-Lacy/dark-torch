@@ -397,7 +397,15 @@ public final class KingOfTithes extends Monster {
      * The sceptre low behind him for a second; then a line of chained lightning 12 long sweeps a quarter circle in front. High, the sceptre
      * is level with his crown and the line runs 3 blocks up, over the heads of those standing.
      */
+    /** Everyone the last sweep found, for its test: other harm can land in the same window. */
+    private final Set<UUID> swept = new HashSet<>();
+
+    public boolean swept(Entity e) {
+        return swept.contains(e.getUUID());
+    }
+
     private void sweep(ServerLevel level, boolean high) {
+        if (actionTicks == 1) swept.clear();
         if (actionTicks == 1) level.playSound(null, blockPosition(), SoundEvents.TRIDENT_THUNDER.value(), SoundSource.HOSTILE, 1.2f, 1.6f);
         if (actionTicks < 20) {
             if (aimed != null) getLookControl().setLookAt(aimed, 30, 30);
@@ -417,6 +425,7 @@ public final class KingOfTithes extends Monster {
                     if (r % 1.5 < 0.75) level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 1, 0.1, 0.3, 0.1, 0.05);
                     for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(0.8, high ? 1.0 : 1.5, 0.8), e -> e != this && e.isAlive())) {
                         if (!hit.add(e.getUUID())) continue;
+                        swept.add(e.getUUID());
                         float dmg = e instanceof Player p && p.isBlocking() ? SWEEP / 2 : SWEEP;
                         KingFight.shock(level, e, dmg, 30);
                         // It jumps to anyone in water within 3 blocks.
