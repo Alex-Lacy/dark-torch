@@ -128,7 +128,8 @@ public final class KingClient {
                 case KingOfTithes.GATHER, KingOfTithes.SEATED -> at(sit, s.ageInTicks, weight);
                 case KingOfTithes.RISE -> at(rise, age, weight);
                 case KingOfTithes.WALKING, KingOfTithes.TO_THRONE -> at(walk, s.walkTime, weight);
-                case KingOfTithes.SWEEPING -> at(sweep, age, weight);
+                // The high sweep borrows the low one's movement for now (Art: the sceptre level with his crown).
+                case KingOfTithes.SWEEPING, KingOfTithes.HIGH_SWEEP -> at(sweep, age, weight);
                 case KingOfTithes.RECKONING -> at(reckon, age, weight);
                 case KingOfTithes.ANOINTING -> at(anoint, age, weight);
                 case KingOfTithes.DEMANDING -> at(demand, age, weight);

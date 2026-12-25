@@ -72,7 +72,9 @@ public final class KingOfTithes extends Monster {
 
     // ---- Actions, synced for the renderer ----
     public static final int GATHER = 0, RISE = 1, IDLE = 2, WALKING = 3, SWEEPING = 4, RECKONING = 5, ANOINTING = 6, DEMANDING = 7, BOWING = 8,
-            TO_THRONE = 9, SEATED = 10, STORM_BREAKS = 11, STILL = 12, STRIDING = 13, GROUNDING = 14, SUMMONING = 15, KNEELING = 16, GONE = 17;
+            TO_THRONE = 9, SEATED = 10, STORM_BREAKS = 11, STILL = 12, STRIDING = 13, GROUNDING = 14, SUMMONING = 15, KNEELING = 16, GONE = 17, HIGH_SWEEP = 18;
+    /** The high sweep's line runs this far above his floor: over the heads of those standing, through anyone flying or on a pillar top. */
+    public static final double HIGH = 3;
 
     private static final EntityDataAccessor<Integer> DATA_ACTION = SynchedEntityData.defineId(KingOfTithes.class, EntityDataSerializers.INT);
     /** Points lit on his crown, 0 to 9. */
@@ -290,7 +292,8 @@ public final class KingOfTithes extends Monster {
             case STORM_BREAKS -> { if (actionTicks >= 40) { form(3); setAction(STILL); cooldown = 20; } }
             case DEMANDING -> demand(level);
             case BOWING -> { if (actionTicks >= 20) setAction(IDLE); }
-            case SWEEPING -> sweep(level);
+            case SWEEPING -> sweep(level, false);
+            case HIGH_SWEEP -> sweep(level, true);
             case RECKONING -> reckon(level);
             case ANOINTING -> anoint(level);
             case STRIDING -> stride(level);
@@ -348,7 +351,10 @@ public final class KingOfTithes extends Monster {
             boolean air = !t.onGround() && (t.isFallFlying() || t.getAbilities().flying);
             double d = t.distanceTo(this);
             int pick = level.getRandom().nextInt(10);
-            if (air || pick < 2) start(ANOINTING, furthest(level, true));
+            // Up on a pillar top, or in the air near him: the high sweep, level with his crown (boss-behaviour-pass-2026-12-25.md, the King).
+            boolean up = t.getY() >= getY() + HIGH - 0.5;
+            if (up && d < 11 && (!air || pick < 5)) start(HIGH_SWEEP, t);
+            else if (air || pick < 2) start(ANOINTING, furthest(level, true));
             else if (d < 11 && pick < 7) start(SWEEPING, t);
             else start(RECKONING, t);
         } else if (f == 3) {
@@ -387,8 +393,11 @@ public final class KingOfTithes extends Monster {
 
     // ---- Form one ----
 
-    /** The sceptre low behind him for a second; then a line of chained lightning 12 long sweeps a quarter circle in front. */
-    private void sweep(ServerLevel level) {
+    /**
+     * The sceptre low behind him for a second; then a line of chained lightning 12 long sweeps a quarter circle in front. High, the sceptre
+     * is level with his crown and the line runs 3 blocks up, over the heads of those standing.
+     */
+    private void sweep(ServerLevel level, boolean high) {
         if (actionTicks == 1) level.playSound(null, blockPosition(), SoundEvents.TRIDENT_THUNDER.value(), SoundSource.HOSTILE, 1.2f, 1.6f);
         if (actionTicks < 20) {
             if (aimed != null) getLookControl().setLookAt(aimed, 30, 30);
@@ -401,12 +410,12 @@ public final class KingOfTithes extends Monster {
             for (float a = from; a <= to; a += 2.5f) {
                 Vec3 dir = Vec3.directionFromRotation(0, a);
                 for (double r = 1.5; r <= 12; r += 0.75) {
-                    Vec3 at = position().add(dir.scale(r)).add(0, 1, 0);
+                    Vec3 at = position().add(dir.scale(r)).add(0, high ? HIGH + 1 : 1, 0);
                     BlockPos b = BlockPos.containing(at);
                     if (!level.getBlockState(b).getCollisionShape(level, b).isEmpty() && !level.getBlockState(b).is(net.minecraft.tags.BlockTags.LIGHTNING_RODS)) break;
                     for (int dy = -1; dy <= 2; dy++) KingFight.melt(level, b.above(dy));
                     if (r % 1.5 < 0.75) level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 1, 0.1, 0.3, 0.1, 0.05);
-                    for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(0.8, 1.5, 0.8), e -> e != this && e.isAlive())) {
+                    for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(0.8, high ? 1.0 : 1.5, 0.8), e -> e != this && e.isAlive())) {
                         if (!hit.add(e.getUUID())) continue;
                         float dmg = e instanceof Player p && p.isBlocking() ? SWEEP / 2 : SWEEP;
                         KingFight.shock(level, e, dmg, 30);
@@ -595,7 +604,7 @@ public final class KingOfTithes extends Monster {
         level.playSound(null, coffer, SoundEvents.BELL_BLOCK, SoundSource.HOSTILE, 1.5f, 1.4f);
         level.playSound(null, coffer, SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 1f, 1.6f);
         KingFight.say(fighting(level), "message.darktorch.king.paid");
-        if (due && action() != SWEEPING && action() != RECKONING) setAction(BOWING);
+        if (due && action() != SWEEPING && action() != HIGH_SWEEP && action() != RECKONING) setAction(BOWING);
     }
 
     /** Struck unpaid: the blow does nothing, a bolt falls on whoever struck, and he takes a tenth of them. */
@@ -1107,4 +1116,6 @@ public final class KingOfTithes extends Monster {
         setAction(f == 3 ? STILL : IDLE);
     }
     public boolean kneeling() { return action() == KNEELING; }
+    /** Begins a Sweep, low or high, at this player. */
+    public void sweepNow(boolean high, ServerPlayer at) { start(high ? HIGH_SWEEP : SWEEPING, at); }
 }
