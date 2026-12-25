@@ -404,7 +404,7 @@ final class GreaterOphanGameTests {
             check(helper, GreaterOphans.nestNow(y.level.getServer(), true) == 1, "the nest should be remembered");
         });
         y.after(40, true, () -> {
-            var back = y.level.getEntitiesOfClass(GreaterOphan.class, new AABB(y.home()).inflate(12));
+            var back = y.level.getEntitiesOfClass(GreaterOphan.class, new AABB(y.home()).inflate(12), GreaterOphan::isAlive);
             check(helper, back.size() == 1, "it should nest again, found " + back.size());
             for (BlockPos p : eyes) check(helper, y.open(p), "the wheel's eyes should open with it");
             check(helper, y.level.getBlockState(o.lid()).is(AbyssBlocks.WHEEL_EYE.get()), "the lid should close again");

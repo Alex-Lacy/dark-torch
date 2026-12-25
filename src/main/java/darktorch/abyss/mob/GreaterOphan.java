@@ -802,6 +802,17 @@ public class GreaterOphan extends Monster {
         if (level() instanceof ServerLevel level) GreaterOphans.died(level, this);
     }
 
+    /** Its death lasts three seconds, so its three rings can fall one at a time. */
+    public static final int DEATH_TICKS = 60;
+
+    @Override
+    protected void tickDeath() {
+        deathTime++;
+        if (deathTime < DEATH_TICKS || level().isClientSide() || isRemoved()) return;
+        level().broadcastEntityEvent(this, (byte) 60);
+        remove(RemovalReason.KILLED);
+    }
+
     /** Called by its death: the rings drop, the lid opens, and every open eye on the wheel shuts. Returns those it shut. */
     List<BlockPos> shutTheWheel(ServerLevel level) {
         for (int k = 0; k < 3; k++) level.playSound(null, home, SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 1.2f, 1.2f + k * 0.3f);
