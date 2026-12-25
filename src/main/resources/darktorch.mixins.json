@@ -12,6 +12,8 @@
     "MonsterMixin",
     "WeatherMixin",
     "LevelChunkMixin",
+    "NaturalSpawnerMixin",
+    "ServerLevelMixin",
     "CreeperAccessor",
     "FoodDataMixin",
     "growth.CropBlockMixin",
