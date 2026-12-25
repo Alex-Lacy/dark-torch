@@ -13,7 +13,7 @@ import org.jspecify.annotations.Nullable;
 /** Something small that flies from one high place to another. */
 public abstract class Winged extends Quiet {
     protected @Nullable Vec3 perch;
-    private int trying;
+    private int trying, over;
 
     protected Winged(EntityType<? extends Animal> type, Level level) {
         super(type, level);
@@ -32,6 +32,11 @@ public abstract class Winged extends Quiet {
         return false;
     }
 
+    /** Where it is and where it means to be, for tests. */
+    public String way() {
+        return position() + " to " + perch + (perch == null ? "" : " on " + level().getBlockState(BlockPos.containing(perch).below()) + " under " + level().getBlockState(blockPosition().above())) + ", " + trying + (horizontalCollision ? ", against a wall" : "") + (verticalCollision ? ", against a floor" : "");
+    }
+
     /** Is it sitting where it means to? */
     protected boolean settled() {
         return perch != null && position().distanceToSqr(perch) < 0.01;
@@ -41,7 +46,10 @@ public abstract class Winged extends Quiet {
     protected boolean sit(double fast) {
         if (perch == null) return false;
         if (to(perch, fast) >= 0.2) {
-            if (++trying > 200) perch = null;
+            if (++trying > 200) {
+                trying = 0;
+                perch = null;
+            }
             return false;
         }
         trying = 0;
@@ -56,9 +64,17 @@ public abstract class Winged extends Quiet {
         double d = way.length();
         if (d < 0.05) return d;
         Vec3 go = way.normalize().scale(Math.min(fast, d * 0.35 + 0.02));
-        // It goes over what's in the way.
-        if (horizontalCollision) go = go.add(0, 0.3, 0);
-        setDeltaMovement(d < 1.2 ? go : getDeltaMovement().lerp(go, 0.25));
+        // It goes over what's in the way, and out from under what's above it.
+        if (horizontalCollision) over = 8;
+        else if (verticalCollision && !verticalCollisionBelow && way.y > 0) over = -12;
+        if (over > 0) {
+            over--;
+            setDeltaMovement(go.x * 0.4, fast * 0.8, go.z * 0.4);
+        } else if (over < 0) {
+            over++;
+            Vec3 out = new Vec3(getLookAngle().x, 0, getLookAngle().z).normalize().scale(fast);
+            setDeltaMovement(out.x, -0.02, out.z);
+        } else setDeltaMovement(d < 1.2 ? go : getDeltaMovement().lerp(go, 0.25));
         needsSync = true;
         if (way.horizontalDistance() > 0.3) turn(way, 25);
         return d;

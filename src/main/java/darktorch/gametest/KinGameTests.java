@@ -126,16 +126,19 @@ final class KinGameTests {
         for (int y = 1; y < 6; y++) helper.setBlock(new BlockPos(0, y, 0), Blocks.OAK_LOG);
         var it = helper.spawn(QuietBeasts.GREY_OWL.get(), new BlockPos(0, 6, 0));
         it.setPersistenceRequired();
-        helper.runAfterDelay(100, () -> {
-            check(helper, it.act() == 0, "it should be sitting, not " + it.act());
-            Vec3 sat = it.position();
-            ServerPlayer p = player(helper, 0, 0);
-            p.snapTo(it.position().add(2, 0, 0));
-            helper.succeedWhen(() -> {
-                check(helper, it.position().distanceTo(sat) > 5, "it should have gone");
-                p.discard();
-            });
-        });
+        // How far its first flight goes is chance, so it is waited for.
+        Vec3[] sat = new Vec3[1];
+        ServerPlayer[] p = new ServerPlayer[1];
+        helper.startSequence().thenIdle(20)
+                .thenWaitUntil(() -> check(helper, it.act() == 0, "it should be sitting, not " + it.act() + " " + it.way()))
+                .thenExecute(() -> {
+                    sat[0] = it.position();
+                    p[0] = player(helper, 0, 0);
+                    p[0].snapTo(it.position().add(2, 0, 0));
+                })
+                .thenWaitUntil(() -> check(helper, it.position().distanceTo(sat[0]) > 5, "it should have gone"))
+                .thenExecute(() -> p[0].discard())
+                .thenSucceed();
     }
 
     private static void mend(GameTestHelper helper) {
