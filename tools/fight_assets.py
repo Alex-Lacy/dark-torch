@@ -14,6 +14,7 @@ BOSSES = {
     'chained_dragon': ('The Chained Dragon', 'wither'),
     'lord_of_the_vintage': ('The Lord of the Vintage', 'evoker'),
     'reveller': ('Reveller', 'zombie_villager'),
+    'ziz': ('The Ziz', 'phantom'),
     'lean_kine': ('The Lean Kine', 'cow'),
     'kine': ('Lean Beast', 'cow'),
     'hinderer': ('Hinderer', 'horse'),
@@ -33,6 +34,7 @@ TEXT = {
     'message.darktorch.horn_gate.end': 'The gate stands open',
     'message.darktorch.horn_gate.shut': 'Somebody is dreaming here already',
     'message.darktorch.chained_dragon.bound': 'Bound by %s',
+    'message.darktorch.ziz.safe': 'You have been brought to safety',
     'block.darktorch.stone_child': 'Stone Child',
     'message.darktorch.smith.end': 'Set down your work',
 }

@@ -18,6 +18,7 @@
  "entity.darktorch.smith": "The Smith",
  "entity.darktorch.unicorn_at_bay": "The Unicorn at Bay",
  "entity.darktorch.weeping_mother": "The Weeping Mother",
+ "entity.darktorch.ziz": "The Ziz",
  "item.darktorch.boar_spawn_egg": "Boar Spawn Egg",
  "item.darktorch.chained_dragon_spawn_egg": "Chained Dragon Spawn Egg",
  "item.darktorch.great_boar_spawn_egg": "Great Boar Spawn Egg",
@@ -34,6 +35,7 @@
  "item.darktorch.smith_spawn_egg": "Smith Spawn Egg",
  "item.darktorch.unicorn_at_bay_spawn_egg": "Unicorn at Bay Spawn Egg",
  "item.darktorch.weeping_mother_spawn_egg": "Weeping Mother Spawn Egg",
+ "item.darktorch.ziz_spawn_egg": "Ziz Spawn Egg",
  "message.darktorch.chained_dragon.bound": "Bound by %s",
  "message.darktorch.hinderer.done": "It gives you up",
  "message.darktorch.horn_gate.end": "The gate stands open",
@@ -42,5 +44,6 @@
  "message.darktorch.smith.end": "Set down your work",
  "message.darktorch.unicorn.amends": "It eats from your hand",
  "message.darktorch.unicorn.lotus": "The lotus shuts",
- "message.darktorch.unicorn.rain": "The rain is only rain"
+ "message.darktorch.unicorn.rain": "The rain is only rain",
+ "message.darktorch.ziz.safe": "You have been brought to safety"
 }
