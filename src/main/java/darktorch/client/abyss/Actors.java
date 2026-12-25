@@ -1,0 +1,251 @@
+package darktorch.client.abyss;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import darktorch.DarkTorchMod;
+import darktorch.abyss.Bodies;
+import darktorch.abyss.kin.Acting;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+import net.minecraft.client.animation.AnimationDefinition;
+import net.minecraft.client.animation.KeyframeAnimation;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Draws every {@link Acting} creature: standing and walking under whatever it's doing, and its death. A creature is one entry in the
+ * list below, and its movements are listed in the order of its own numbers for them, from 1.
+ */
+@EventBusSubscriber(modid = DarkTorchMod.MODID, value = Dist.CLIENT)
+public final class Actors {
+    private Actors() {}
+
+    /** One creature's looks. */
+    static final class Part<T extends Mob & Acting> {
+        final Supplier<EntityType<T>> type;
+        final String skin;
+        final Supplier<LayerDefinition> body;
+        final ModelLayerLocation layer;
+        final AnimationDefinition idle, walk, death;
+        AnimationDefinition[] acts = {};
+        /** How fast the walk goes by, how far the legs are let swing, how large it's drawn, its shadow, and how much its head follows its eyes. */
+        float pace = 2, size = 1, shadow = 0.5f, looks = 0.6f;
+        String head = "head";
+        @Nullable AnimationDefinition rise;
+        @Nullable Predicate<T> glows;
+        @Nullable Tweak<T> tweak;
+
+        Part(Supplier<EntityType<T>> type, String skin, Supplier<LayerDefinition> body, AnimationDefinition idle, AnimationDefinition walk, AnimationDefinition death) {
+            this.type = type;
+            this.skin = skin;
+            this.body = body;
+            this.idle = idle;
+            this.walk = walk;
+            this.death = death;
+            layer = new ModelLayerLocation(DarkTorchMod.id(skin), "main");
+        }
+
+        Part<T> acts(AnimationDefinition... acts) {
+            this.acts = acts;
+            return this;
+        }
+
+        Part<T> sized(float size, float shadow, float pace) {
+            this.size = size;
+            this.shadow = shadow;
+            this.pace = pace;
+            return this;
+        }
+
+        /** Netzach's dead get up. This is how. */
+        Part<T> rises(AnimationDefinition rise) {
+            this.rise = rise;
+            return this;
+        }
+
+        Part<T> looks(String head, float much) {
+            this.head = head;
+            looks = much;
+            return this;
+        }
+
+        /** Shines only while this holds. */
+        Part<T> glows(Predicate<T> when) {
+            glows = when;
+            return this;
+        }
+
+        /** Whatever else its parts do: shown, hidden or grown. */
+        Part<T> also(Tweak<T> tweak) {
+            this.tweak = tweak;
+            return this;
+        }
+    }
+
+    interface Tweak<T> {
+        /** What to do to the parts, worked out from the creature. */
+        Consumer<ModelPart> of(T creature, float partial);
+    }
+
+    private static final List<Part<?>> CAST = new ArrayList<>();
+
+    static <T extends Mob & Acting> Part<T> add(Part<T> p) {
+        CAST.add(p);
+        return p;
+    }
+
+    static {
+        Cast.all();
+    }
+
+    @SubscribeEvent
+    static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        for (Part<?> p : CAST) event.registerLayerDefinition(p.layer, p.body);
+    }
+
+    @SubscribeEvent
+    static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        for (Part<?> p : CAST) renderer(event, p);
+    }
+
+    private static <T extends Mob & Acting> void renderer(EntityRenderersEvent.RegisterRenderers event, Part<T> p) {
+        event.registerEntityRenderer(p.type.get(), c -> new Drawn<>(c, p));
+    }
+
+    static final class State extends LivingEntityRenderState {
+        int act, was;
+        /** Ticks into what it's doing, what it did before that, dying, and rising again; less than 0 when it isn't. */
+        float into, dying = -1, rising = -1;
+        boolean glows;
+        @Nullable Consumer<ModelPart> tweak;
+    }
+
+    private static final class Body extends EntityModel<State> {
+        private final KeyframeAnimation idle, walk, death;
+        private final @Nullable KeyframeAnimation rise;
+        private final KeyframeAnimation[] acts;
+        private final Part<?> part;
+        private final @Nullable ModelPart head;
+
+        Body(ModelPart root, Part<?> p) {
+            super(root);
+            part = p;
+            idle = p.idle.bake(root);
+            walk = p.walk.bake(root);
+            death = p.death.bake(root);
+            rise = p.rise == null ? null : p.rise.bake(root);
+            acts = new KeyframeAnimation[p.acts.length];
+            for (int i = 0; i < acts.length; i++) acts[i] = p.acts[i].bake(root);
+            head = root.getAllParts().stream().filter(x -> x.hasChild(p.head)).findFirst().map(x -> x.getChild(p.head)).orElse(null);
+        }
+
+        @Override
+        public void setupAnim(State s) {
+            super.setupAnim(s);
+            if (s.tweak != null) s.tweak.accept(root());
+            if (s.rising >= 0 && rise != null) {
+                rise.apply((long) (s.rising * 50), 1);
+                return;
+            }
+            if (s.dying >= 0) {
+                death.apply((long) (s.dying * 50), 1);
+                return;
+            }
+            float still = 1;
+            if (s.act > 0 && s.act <= acts.length) {
+                var def = part.acts[s.act - 1];
+                long at = (long) (s.into * 50);
+                // Straight out of one thing into another there's nothing to fade from.
+                float in = s.was > 0 ? 1 : Math.min(1, s.into / 3);
+                if (def.looping()) at %= Math.max(1, (long) (def.lengthInSeconds() * 1000));
+                else if (s.into * 50 >= def.lengthInSeconds() * 1000) at = (long) (def.lengthInSeconds() * 1000);
+                acts[s.act - 1].apply(at, in);
+                still = 1 - in;
+            }
+            if (still > 0) {
+                float walks = still * Math.min(1, s.walkAnimationSpeed * 3);
+                if (walks > 0) walk.applyWalk(s.walkAnimationPos, walks, part.pace, 1);
+                long round = Math.max(1, (long) (part.idle.lengthInSeconds() * 1000));
+                if (still > walks) idle.apply((long) (s.ageInTicks * 50) % round, still - walks);
+            }
+            if (head != null) {
+                head.yRot += s.yRot * Mth.DEG_TO_RAD * part.looks * still;
+                head.xRot += s.xRot * Mth.DEG_TO_RAD * part.looks * 0.6f * still;
+            }
+        }
+    }
+
+    private static final class Drawn<T extends Mob & Acting> extends MobRenderer<T, State, Body> {
+        private final Part<T> part;
+        private final Identifier skin;
+
+        Drawn(EntityRendererProvider.Context context, Part<T> p) {
+            super(context, new Body(context.bakeLayer(p.layer), p), p.shadow);
+            part = p;
+            skin = DarkTorchMod.id("textures/entity/" + p.skin + ".png");
+            Identifier glow = DarkTorchMod.id("textures/entity/" + p.skin + "_glow.png");
+            addLayer(NetzachRenderers.glow(this, s -> s.glows ? glow : null));
+        }
+
+        @Override
+        public State createRenderState() {
+            return new State();
+        }
+
+        @Override
+        public void extractRenderState(T e, State s, float partial) {
+            super.extractRenderState(e, s, partial);
+            if (e.act() != s.act) {
+                s.was = s.act;
+                s.act = e.act();
+            }
+            s.into = e.tickCount - e.since() + partial;
+            s.dying = e.deathTime > 0 ? e.deathTime + partial - 1 : -1;
+            s.rising = -1;
+            s.glows = s.dying < 0 && Bodies.of(e) == null && (part.glows == null || part.glows.test(e));
+            s.tweak = part.tweak == null ? null : part.tweak.of(e, partial);
+            // Red for the blow, and its own colour as it goes down. It has an end of its own, so the game doesn't tip it over.
+            s.hasRedOverlay = e.hurtTime > 0;
+            s.deathTime = 0;
+        }
+
+        @Override
+        protected void setupRotations(State s, PoseStack pose, float bodyRot, float scale) {
+            // How far down the garden has it is only reckoned after its state is made.
+            var w = s.getRenderData(NetzachRenderers.WOUND);
+            if (w != null && w.down() > 0) {
+                s.deathTime = 0;
+                float all = part.rise == null ? 0 : part.rise.lengthInSeconds() * 20;
+                if (w.down() < 1 && part.rise != null) s.rising = (1 - w.down()) * all;
+                else s.dying = w.down() * part.death.lengthInSeconds() * 20;
+            }
+            super.setupRotations(s, pose, bodyRot, scale);
+        }
+
+        @Override
+        protected void scale(State s, PoseStack pose) {
+            pose.scale(part.size, part.size, part.size);
+        }
+
+        @Override
+        public Identifier getTextureLocation(State s) {
+            return skin;
+        }
+    }
+}

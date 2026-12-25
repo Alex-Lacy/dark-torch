@@ -118,6 +118,9 @@ public final class NetzachMobs {
         boolean hedges = on == AbyssMap.Kind.HEDGES || on == AbyssMap.Kind.GARDEN || on == AbyssMap.Kind.ROOTFALL;
         if (hedges && r.nextInt(on == AbyssMap.Kind.HEDGES ? 12 : 30) == 0 && Mimic.among(level, at)) return true;
         if (k < 26) return Weaver.string(level, at);
+        // A boar in the beds and between the hedges, and never a second near it.
+        if (hedges && r.nextInt(8) == 0 && level.getEntitiesOfClass(darktorch.abyss.kin.Boar.class, new net.minecraft.world.phys.AABB(at).inflate(64)).isEmpty() && level.noCollision(darktorch.abyss.kin.BeastMobs.BOAR.get().getSpawnAABB(at.getX() + 0.5, at.getY(), at.getZ() + 0.5)))
+            return darktorch.abyss.kin.BeastMobs.BOAR.get().spawn(level, at, EntitySpawnReason.NATURAL) != null;
         if (k < 46) return BLOSSOM.get().spawn(level, at, EntitySpawnReason.NATURAL) != null;
         if (k < 68) {
             for (int i = 0, n = Math.min(room, 2); i < n; i++) HOLLOW.get().spawn(level, at, EntitySpawnReason.NATURAL);
