@@ -126,7 +126,7 @@ final class Kit {
         for (BlockPos p : joined) s.b.join(s.wx(p.getX(), p.getZ()), s.y + p.getY(), s.wz(p.getX(), p.getZ()));
         after.forEach(Runnable::run);
         if (!worn) figures.forEach(Runnable::run);
-        if (look == 1 && !worn) {
+        if (look == 1 && !worn && weeds != null) {
             if (roll(7) < 0.5) {
                 after.clear();
                 strew(6.5, 0.4, weeds);
@@ -138,6 +138,11 @@ final class Kit {
                 if (g > -50 && laid(x, g, z) == null && s.b.get(s.wx(x, z), s.y + g, s.wz(x, z)).isAir()) s.set(x, g, z, states(light)[0]);
             }
         }
+    }
+
+    /** Puts it in the world just as it is, for what's too big to have a second look. */
+    void placed() {
+        done(true, null, null);
     }
 
     private boolean gone(double x, double y, double z, double cut, double[] lean) {

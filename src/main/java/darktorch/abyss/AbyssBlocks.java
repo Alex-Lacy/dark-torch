@@ -419,6 +419,7 @@ public final class AbyssBlocks {
     public static final DeferredBlock<RotatedPillarBlock> HALL_BRASS = block("hall_brass", BrassTubeBlock::new, p -> p.mapColor(MapColor.GOLD).strength(1.5f, 6f).noOcclusion().requiresCorrectToolForDrops().sound(SoundType.COPPER));
     public static final DeferredBlock<FenceBlock> HALL_BRASS_RAIL = block("hall_brass_rail", FenceBlock::new, p -> p.mapColor(MapColor.GOLD).strength(1.5f, 6f).noOcclusion().requiresCorrectToolForDrops().sound(SoundType.COPPER));
     public static final DeferredBlock<Block> LEAD_SHEET = stone("lead_sheet", MapColor.COLOR_GRAY, 3f, SoundType.NETHERITE_BLOCK), LEAD_DOOR_LEAF = stone("lead_door_leaf", MapColor.COLOR_GRAY, 3f, SoundType.NETHERITE_BLOCK);
+    public static final DeferredBlock<YourBook> YOUR_BOOK = block("your_book", YourBook::new, p -> p.mapColor(MapColor.WOOD).strength(-1f, 3600000f).noLootTable().noOcclusion().pushReaction(PushReaction.IMMOVEABLE).sound(SoundType.WOOD));
     public static final DeferredBlock<ShelfmarkBlock> SHELFMARK = block("shelfmark", ShelfmarkBlock::new, p -> p.mapColor(MapColor.GOLD).instabreak().noCollision().noOcclusion().sound(SoundType.COPPER));
     public static final DeferredBlock<net.minecraft.world.level.block.CarpetBlock> LOOSE_PAPER = block("loose_paper", net.minecraft.world.level.block.CarpetBlock::new, p -> p.mapColor(MapColor.SNOW).instabreak().noCollision().noOcclusion().replaceable().sound(SoundType.LEAF_LITTER));
 
