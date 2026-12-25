@@ -79,7 +79,7 @@ public class Hunter extends Fight<Hunter.Act> {
 
     private final List<Ring> rings = new ArrayList<>();
     /** Where its head has been, the latest last. */
-    private final List<Vec3> trail = new ArrayList<>();
+    private final Trail trail = new Trail(82);
     private final Prop[] flesh = new Prop[14];
     private final Prop[] buoys = new Prop[2];
     private final int[] rung = new int[2];
@@ -258,41 +258,12 @@ public class Hunter extends Fight<Hunter.Act> {
     @Override
     public void tick() {
         super.tick();
-        Vec3 now = position();
-        Vec3 was = trail.isEmpty() ? null : trail.getLast();
-        if (was == null || was.distanceTo(now) > 12) {
-            trail.clear();
-            Vec3 back = was == null || level().isClientSide() ? Vec3.directionFromRotation(0, getYRot()).scale(-1) : heading.scale(-1);
-            for (int k = 180; k >= 0; k--) trail.add(now.add(back.scale(k * 0.45)));
-        } else while (was.distanceTo(now) > 0.45) {
-            was = was.add(now.subtract(was).normalize().scale(0.45));
-            trail.add(was);
-        }
-        while (trail.size() > 190) trail.removeFirst();
+        trail.to(position(), level().isClientSide() ? Vec3.directionFromRotation(0, getYRot()).scale(-1) : heading.scale(-1));
     }
 
     /** So many places along its body, from a head that's there. What it's doing lifts some of them. */
     public Vec3[] line(Vec3 head, int many, double gap, float partial) {
-        Vec3[] out = new Vec3[many];
-        double left = 0;
-        Vec3 at = head;
-        int k = trail.size() - 1;
-        for (int n = 0; n < many; n++) {
-            double want = n == 0 ? 0 : gap;
-            while (want > 0) {
-                Vec3 next = k >= 0 ? trail.get(k) : at.add(out[Math.max(0, n - 1)] == null ? Vec3.ZERO : new Vec3(0, -0.45, 0));
-                double far = at.distanceTo(next);
-                if (far > want) {
-                    at = at.add(next.subtract(at).scale(want / far));
-                    want = 0;
-                } else {
-                    want -= Math.max(far, 1e-3);
-                    at = next;
-                    k--;
-                }
-            }
-            out[n] = at;
-        }
+        Vec3[] out = trail.line(head, many, gap);
         float lift = lift();
         int caught = caught();
         Vec3 bone = caught > 0 ? Vec3.atBottomCenterOf(entityData.get(PLACE)).add(rib(caught - 1)) : null;

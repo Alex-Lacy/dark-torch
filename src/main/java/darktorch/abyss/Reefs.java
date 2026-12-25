@@ -41,6 +41,24 @@ public final class Reefs {
         return all;
     }
 
+    /** The wrecks that the Eel-mother's hulk hangs off the south side of: a share of those lying at about the height it needs. {@code at}: the first air at its broken stern. */
+    public static List<Reef> hulks(AbyssMap map, double x, double z, double within) {
+        List<Reef> all = new ArrayList<>();
+        long n = YesodMap.LOWS;
+        for (long ix = Math.floorDiv((long) (x - within), n); ix <= Math.floorDiv((long) (x + within), n); ix++) for (long iz = Math.floorDiv((long) (z - within - 20), n); iz <= Math.floorDiv((long) (z + within), n); iz++) {
+            YesodMap.Find f = YesodMap.find(map, ix, iz);
+            if (f == null || f.kind() != YesodMap.Low.WRECK || AbyssMap.unit(f.hash(), 77) >= 0.5) continue;
+            long hz = f.z() + 20;
+            int g = YesodMap.low(map, f.x() + 0.5, hz + 0.5) + 1;
+            if (Math.abs(g - HULK) > 4 || AbyssMap.hypot(f.x() - x, hz - z) > within || crowded(map, AbyssMap.YESOD, f.x(), hz + 22, 10, 26, HULK - 24, HULK + 8, 0) > 0) continue;
+            all.add(new Reef(BlockPos.containing(f.x(), HULK, hz), f.hash()));
+        }
+        return all;
+    }
+
+    /** The height of its stern: the lowest tide leaves its bilge dry, and only just. */
+    private static final int HULK = (int) Moon.LOW_TIDE + 22;
+
     /** The most of the hunter's water that may have an island in it. */
     private static final double MOST = 0.15;
 

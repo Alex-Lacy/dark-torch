@@ -48,6 +48,7 @@ public final class FightRenderers {
         RiderBody.layers(event);
         KnightBody.layers(event);
         HunterBody.layers(event);
+        EelBody.layers(event);
     }
 
     @SubscribeEvent
@@ -93,6 +94,8 @@ public final class FightRenderers {
         PROPS.put(FightMobs.TIDE_HUNTER.get(), HunterBody::prop);
         event.registerEntityRenderer(FightMobs.WHITE_KNIGHT.get(), c -> new Played<>(c, KnightBody.LOOK));
         PROPS.put(FightMobs.WHITE_KNIGHT.get(), KnightBody::prop);
+        event.registerEntityRenderer(FightMobs.EEL_MOTHER.get(), EelBody::new);
+        PROPS.put(FightMobs.EEL_MOTHER.get(), EelBody::prop);
         event.registerEntityRenderer(FightMobs.LAMP_EATER.get(), c -> new Played<>(c, MothBody.LOOK));
         PROPS.put(FightMobs.LAMP_EATER.get(), MothBody::prop);
         event.registerEntityRenderer(FightMobs.SEPARATOR.get(), c -> new Boss<>(c, 20, SeparatorBody::read, SeparatorBody::draw));
@@ -172,6 +175,7 @@ public final class FightRenderers {
         private final RiderBody.@Nullable Crows crows;
         private final KnightBody.@Nullable Mount mount;
         private final HunterBody.@Nullable Tail tail;
+        private final EelBody.@Nullable Tail eel;
         private final @Nullable Statues statues;
         private final HermitBody.@Nullable Bits bits;
         private final Reads<T, S> reads;
@@ -190,6 +194,7 @@ public final class FightRenderers {
             crows = statues == null ? null : new RiderBody.Crows(context);
             mount = statues == null ? null : new KnightBody.Mount(context);
             tail = statues == null ? null : new HunterBody.Tail(context);
+            eel = statues == null ? null : new EelBody.Tail(context);
             this.make = make;
             this.reads = reads;
             this.body = body;
@@ -215,7 +220,7 @@ public final class FightRenderers {
         @Override
         public void submit(S s, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
             super.submit(s, pose, collector, camera);
-            if (statues != null && s instanceof PropState p && (statues.draws(p, pose, collector) || bits.draws(p, pose, collector) || door.draws(p, pose, collector) || mounds.draws(p, pose, collector) || small.draws(p, pose, collector) || pieces.draws(p, pose, collector) || herd.draws(p, pose, collector) || crows.draws(p, pose, collector) || mount.draws(p, pose, collector) || tail.draws(p, pose, collector))) return;
+            if (statues != null && s instanceof PropState p && (statues.draws(p, pose, collector) || bits.draws(p, pose, collector) || door.draws(p, pose, collector) || mounds.draws(p, pose, collector) || small.draws(p, pose, collector) || pieces.draws(p, pose, collector) || herd.draws(p, pose, collector) || crows.draws(p, pose, collector) || mount.draws(p, pose, collector) || tail.draws(p, pose, collector) || eel.draws(p, pose, collector))) return;
             if (ghost != null && s instanceof PropState p && p.owner == FightMobs.HORN_GATE.get()) ghost.draws(p, pose, collector);
             if (s instanceof PropState p) FeltBody.lights(p, pose, collector, camera);
             Rig rig = new Rig();

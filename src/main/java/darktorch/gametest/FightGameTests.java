@@ -161,6 +161,10 @@ final class FightGameTests {
         add(event, "hunter_can_be_led_round_a_rib", HunterTests::led);
         add(event, "hunter_splits_and_then_joins", HunterTests::two);
         add(event, "hunter_must_be_stopped_at_the_last", HunterTests::ends);
+        add(event, "eel_mother_comes_for_the_egg", EelMotherTests::egg);
+        add(event, "eel_mother_lets_go_of_it", EelMotherTests::blows);
+        add(event, "eel_mother_goes_home", EelMotherTests::home);
+        add(event, "eel_mother_shoulders_a_hatch", EelMotherTests::hatch);
         add(event, "lamp_eater_shadow_lets_mares_in", LampEaterTests::shadow);
         add(event, "lamp_eater_is_knocked_out_and_thrown_off", LampEaterTests::rings);
         add(event, "lamp_eater_stoops_at_a_lantern", LampEaterTests::stoops);

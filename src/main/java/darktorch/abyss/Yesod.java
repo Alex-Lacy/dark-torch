@@ -165,8 +165,8 @@ public final class Yesod {
             if (p.isSpectator() || !p.isAlive()) continue;
             darktorch.abyss.mob.AbyssSpawner.tick(level, AbyssLight.map(level), p);
             if (was >= 0 && was != phase) wake(level, p);
-            // Where the hunter is, it's the hunter's.
-            if (!darktorch.fight.Hunter.about(p)) {
+            // Where the hunter is it's the hunter's, and in the Eel-mother's hulk it's hers.
+            if (!darktorch.fight.Hunter.about(p) && !darktorch.fight.EelMother.about(p)) {
                 drowning(level, p);
                 if ((now + p.getId()) % 40 == 0) skimming(level, p);
             }
