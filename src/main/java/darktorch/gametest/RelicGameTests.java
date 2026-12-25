@@ -71,6 +71,11 @@ final class RelicGameTests {
         add(event, env, "unicorns_bridle_calls_and_sends", RelicGameTests::bridle);
         add(event, env, "crown_of_the_wood_challenger_and_handover", RelicGameTests::woodCrown);
         add(event, env, "fletchers_pattern_stays_and_makes_arrows", RelicGameTests::fletcher);
+        add(event, env, "clear_marble_64_a_day", RelicGameTests::marbleDay);
+        add(event, env, "mile_a_minute_vine_grows_toward_the_mark", RelicGameTests::kudzu);
+        add(event, env, "belt_of_truth_gear_never_breaks", RelicGameTests::beltOfTruth);
+        add(event, env, "devourer_eats_a_relic_and_swallows", RelicGameTests::devourer);
+        add(event, env, "grim_lies_on_your_things", RelicGameTests::grim);
         add(event, env, "alukah_forms_a_tool_for_a_heart", RelicGameTests::alukah);
         add(event, env, "winged_sandals_step_eight_times", RelicGameTests::sandals);
         add(event, env, "poisoner_turns_healing_to_harm", RelicGameTests::poisoner);
@@ -447,6 +452,85 @@ final class RelicGameTests {
         var e = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(on, new net.neoforged.neoforge.common.damagesource.DamageContainer(source, amount));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);
         return e.isCanceled() ? 0 : e.getAmount();
+    }
+
+    static void grim(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        var g = helper.spawnWithNoFreeWill(darktorch.abyss.mob.NetzachMobs.GRIM.get(), new BlockPos(1, 1, 1));
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.BONE));
+        g.mobInteract(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+        check(helper, p.getUUID().equals(g.owner) && darktorch.relic.Grim.hasOne(p), "a bone, and it's yours");
+        check(helper, darktorch.relic.Grim.of(p) == g, "it's the one that will guard");
+        g.guard(level, p.position(), java.util.List.of(new ItemStack(net.minecraft.world.item.Items.DIAMOND, 3)));
+        check(helper, g.guarding() && g.until > level.getGameTime(), "it lies down on your things");
+        g.goHome(level, false);
+        var left = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, g.getBoundingBox().inflate(2), e -> e.getItem().is(net.minecraft.world.item.Items.DIAMOND));
+        check(helper, g.isRemoved() && !left.isEmpty() && !darktorch.relic.Grim.hasOne(p), "time up, it leaves them and goes home; you may find another");
+        left.forEach(net.minecraft.world.entity.Entity::discard);
+    }
+
+    static void devourer(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        ItemStack mouth = new ItemStack(Relics.DEVOURER.get());
+        check(helper, !darktorch.relic.Devourer.feed(mouth, new ItemStack(Relics.HALF_A_CROWN.get())), "it refuses Husks");
+        check(helper, darktorch.relic.Devourer.feed(mouth, new ItemStack(Relics.OWLS_EYE.get())) && darktorch.relic.Devourer.swallows(mouth) == 30, "a Yetzirah relic feeds it 30 swallows");
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(1, 1, 2));
+        check(helper, !darktorch.relic.Devourer.swallowable(z, p), "a mob at full health won't go down");
+        z.setHealth(2);
+        check(helper, darktorch.relic.Devourer.swallowable(z, p), "weakened, it will");
+        darktorch.relic.Devourer.swallow(level, p, z);
+        check(helper, z.isRemoved() && darktorch.relic.Devourer.full(p), "swallowed");
+        var out = darktorch.relic.Devourer.spit(level, p, darktorch.relic.Devourer.inside(p));
+        check(helper, out != null && out.isAlive() && !darktorch.relic.Devourer.full(p), "spat out alive");
+        out.discard();
+        var z2 = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(1, 1, 2));
+        darktorch.relic.Devourer.swallow(level, p, z2);
+        darktorch.relic.Devourer.digest(p);
+        check(helper, p.getAbsorptionAmount() >= darktorch.relic.Devourer.HEARTS, "kept down, 5 hearts: " + p.getAbsorptionAmount());
+    }
+
+    static void beltOfTruth(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.BELT_OF_TRUTH.get());
+        ItemStack sword = new ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD);
+        var sharp = helper.getLevel().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS);
+        sword.enchant(sharp, 3);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, sword);
+        sword.hurtAndBreak(sword.getMaxDamage() + 50, p, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+        check(helper, !sword.isEmpty() && sword.getDamageValue() == sword.getMaxDamage() - 1, "it stops at one: " + sword.getDamageValue());
+        check(helper, net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(sharp, sword) == 0, "at one, no enchantment");
+        double[] dmg = {0};
+        sword.forEachModifier(net.minecraft.world.entity.EquipmentSlot.MAINHAND, (a, m) -> {
+            if (a.equals(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE)) dmg[0] += m.amount();
+        });
+        check(helper, Math.abs(dmg[0] - 3) < 1e-6, "and half its damage: " + dmg[0]);
+        sword.setDamageValue(0);
+        check(helper, net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(sharp, sword) == 3, "mended, it's whole again");
+        Relics.takeOff(p, Relics.BELT_OF_TRUTH.get());
+        ItemStack bare = new ItemStack(net.minecraft.world.item.Items.WOODEN_SWORD);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, bare);
+        bare.hurtAndBreak(bare.getMaxDamage() + 5, p, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+        check(helper, bare.isEmpty(), "without it, gear breaks");
+    }
+
+    static void kudzu(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        BlockPos start = helper.absolutePos(new BlockPos(0, 2, 1));
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 1));
+        var g = darktorch.relic.MileAMinute.start(level, p, start, net.minecraft.world.phys.Vec3.atCenterOf(start.east(6)));
+        check(helper, g != null && level.getBlockState(start).is(Relics.KUDZU.get()), "it erupts where it lands");
+        g.grow();
+        g.grow();
+        check(helper, g.vine.size() == 3 && g.vine.getLast().equals(start.east(2)), "it grows toward the mark: " + g.vine);
+        check(helper, z.hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS), "and holds what it reaches");
+        g.dies();
+        check(helper, level.getBlockState(start).getValue(darktorch.relic.MileAMinute.Kudzu.DRY), "then it dries");
+        for (BlockPos b : g.vine) level.removeBlock(b, false);
+        z.discard();
+    }
+
+    static void marbleDay(GameTestHelper helper, ServerPlayer p) {
+        for (int i = 0; i < darktorch.relic.ClearMarble.A_DAY; i++) check(helper, darktorch.relic.ClearMarble.chip(p), "64 a day");
+        check(helper, !darktorch.relic.ClearMarble.chip(p) && darktorch.relic.ClearMarble.chipped(p) == 64, "and no more");
     }
 
     static void fletcher(GameTestHelper helper, ServerPlayer p) {

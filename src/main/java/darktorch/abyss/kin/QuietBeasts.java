@@ -147,6 +147,8 @@ public final class QuietBeasts {
             }
             case AbyssMap.BINAH -> {
                 herd(level, map, player, slab, v, SIN_EATER.get(), SinEater.class, 1, 1, i -> i.kind() == AbyssMap.Kind.GRAVEYARD ? 0.6 : 0);
+                // The Grim waits in about one graveyard in 25 (relics/build-entries/03-binah.md).
+                herd(level, map, player, slab, v, darktorch.abyss.mob.NetzachMobs.GRIM.get(), darktorch.relic.Grim.class, 1, 1, i -> i.kind() == AbyssMap.Kind.GRAVEYARD ? 0.04 : 0);
                 fish(level, player, r);
                 if (r.nextInt(60) == 0) dog(level, player, r);
             }

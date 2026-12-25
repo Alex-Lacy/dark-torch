@@ -19,6 +19,7 @@
     "ServerLevelMixin",
     "CreeperAccessor",
     "FoodDataMixin",
+    "ItemStackMixin",
     "growth.CropBlockMixin",
     "growth.StemBlockMixin",
     "growth.SaplingBlockMixin",
