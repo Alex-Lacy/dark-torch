@@ -1,20 +1,21 @@
 package darktorch.client.court;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import darktorch.DarkTorchMod;
+import darktorch.client.SeraphAnimations;
+import darktorch.client.SeraphModel;
 import darktorch.court.Court;
 import darktorch.court.Seraph;
-import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.CubeListBuilder;
-import net.minecraft.client.model.geom.builders.LayerDefinition;
-import net.minecraft.client.model.geom.builders.MeshDefinition;
-import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
@@ -23,10 +24,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
-/**
- * How the court's creatures look. The Seraph is a STAND-IN until the art thread makes it: a robed body and six wings,
- * each pair doing its one job, so that the fight can be read: two over the face, two over the feet, two to fly.
- */
+/** How the court's creatures look: the Seraph's model and movements, and its coal. */
 @EventBusSubscriber(modid = DarkTorchMod.MODID, value = Dist.CLIENT)
 public final class CourtClient {
     private CourtClient() {}
@@ -35,7 +33,7 @@ public final class CourtClient {
 
     @SubscribeEvent
     static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
-        event.registerLayerDefinition(SERAPH, Wings::layer);
+        event.registerLayerDefinition(SERAPH, SeraphModel::createBodyLayer);
     }
 
     @SubscribeEvent
@@ -45,91 +43,119 @@ public final class CourtClient {
     }
 
     static final class State extends LivingEntityRenderState {
-        int action;
-        float age;
-        boolean bare, snapped;
+        int move, last;
+        float age, lastAge, dying;
+        boolean bare;
     }
 
-    static final class Wings extends EntityModel<LivingEntityRenderState> {
-        private final ModelPart faceL, faceR, feetL, feetR, flyL, flyR, head;
+    /** Its movements, blended one into the next. The bare face plays on top of whatever else it does. */
+    static final class Moves extends SeraphModel {
+        /** Ticks: a blend; how long COAL goes on closing after the throw; when it starts to go out as it dies, and is out. */
+        private static final float BLEND = 3, COAL_AFTER = 16, OUT_FROM = 30, OUT_BY = 46;
+        private final ModelPart tongs, coal;
+        private final KeyframeAnimation circle, line, dive, snap, stunned, climb, coaling, unveil, bare, death;
 
-        Wings(ModelPart root) {
-            super(root, RenderTypes::entityCutout);
-            ModelPart body = root.getChild("body");
-            head = body.getChild("head");
-            faceL = body.getChild("face_l");
-            faceR = body.getChild("face_r");
-            feetL = body.getChild("feet_l");
-            feetR = body.getChild("feet_r");
-            flyL = body.getChild("fly_l");
-            flyR = body.getChild("fly_r");
-        }
-
-        static LayerDefinition layer() {
-            MeshDefinition mesh = new MeshDefinition();
-            PartDefinition root = mesh.getRoot();
-            PartDefinition body = root.addOrReplaceChild("body", CubeListBuilder.create().texOffs(0, 0).addBox(-4, -12, -2, 8, 20, 4), PartPose.offset(0, 4, 0));
-            body.addOrReplaceChild("head", CubeListBuilder.create().texOffs(32, 0).addBox(-3, -6, -3, 6, 6, 6), PartPose.offset(0, -12, 0));
-            // Each wing is a long thin feather-board, hinged at its root.
-            body.addOrReplaceChild("face_l", CubeListBuilder.create().texOffs(0, 24).addBox(0, -4, -1, 9, 8, 1), PartPose.offset(1, -16, -3.5f));
-            body.addOrReplaceChild("face_r", CubeListBuilder.create().texOffs(0, 24).mirror().addBox(-9, -4, -1, 9, 8, 1), PartPose.offset(-1, -16, -3.5f));
-            body.addOrReplaceChild("feet_l", CubeListBuilder.create().texOffs(0, 34).addBox(0, -5, -1, 9, 10, 1), PartPose.offset(1, 5, -2.5f));
-            body.addOrReplaceChild("feet_r", CubeListBuilder.create().texOffs(0, 34).mirror().addBox(-9, -5, -1, 9, 10, 1), PartPose.offset(-1, 5, -2.5f));
-            body.addOrReplaceChild("fly_l", CubeListBuilder.create().texOffs(20, 34).addBox(0, -3, 0, 22, 14, 1), PartPose.offset(2, -10, 2));
-            body.addOrReplaceChild("fly_r", CubeListBuilder.create().texOffs(20, 34).mirror().addBox(-22, -3, 0, 22, 14, 1), PartPose.offset(-2, -10, 2));
-            return LayerDefinition.create(mesh, 64, 64);
+        Moves(ModelPart root) {
+            super(root);
+            tongs = root.getChild("vessel").getChild("tongs");
+            coal = tongs.getChild("coal");
+            circle = SeraphAnimations.CIRCLE.bake(root);
+            line = SeraphAnimations.LINE.bake(root);
+            dive = SeraphAnimations.DIVE.bake(root);
+            snap = SeraphAnimations.SNAP.bake(root);
+            stunned = SeraphAnimations.STUNNED.bake(root);
+            climb = SeraphAnimations.CLIMB.bake(root);
+            coaling = SeraphAnimations.COAL.bake(root);
+            unveil = SeraphAnimations.UNVEIL.bake(root);
+            bare = SeraphAnimations.BARE.bake(root);
+            death = SeraphAnimations.DEATH.bake(root);
         }
 
         @Override
         public void setupAnim(LivingEntityRenderState state) {
-            super.setupAnim(state);
+            resetPose();
             State s = (State) state;
-            float t = s.ageInTicks;
-            boolean diving = s.action == Seraph.DIVE || s.action == Seraph.LINE;
-            // The flying pair beats, or sweeps straight back on the line; snaps wide 0.4 s before it arrives.
-            float beat = diving ? (s.snapped ? -0.2f : 1.3f) : 0.5f + 0.6f * Mth.sin(t * 0.45f);
-            flyL.yRot = beat;
-            flyR.yRot = -beat;
-            if (s.action == Seraph.STUNNED) {
-                flyL.zRot = 1.1f;
-                flyR.zRot = 0.3f;
+            int now = s.move, last = s.last;
+            float age = s.age, lastAge = s.lastAge + s.age;
+            // The throw is over in the fight before its wings have closed again.
+            if (now == Seraph.CIRCLE && last == Seraph.COAL) {
+                if (age < COAL_AFTER) {
+                    now = Seraph.COAL;
+                    age = lastAge;
+                } else age -= COAL_AFTER;
             }
-            // The face pair: over the face, trembling as it unveils, open once bare; folded back when stunned.
-            boolean open = s.bare && s.action != Seraph.STUNNED;
-            float face = open ? 1.4f : s.action == Seraph.UNVEILING ? 0.15f + 0.08f * Mth.sin(t * 2.5f) + s.age / Seraph.UNVEIL : 0.1f;
-            faceL.yRot = face;
-            faceR.yRot = -face;
-            // The feet pair parts to lower the coal.
-            float feet = s.action == Seraph.COAL ? 1.0f : 0.1f + 0.05f * Mth.sin(t * 0.3f);
-            feetL.yRot = feet;
-            feetR.yRot = -feet;
-            head.xRot = diving ? 0.6f : 0;
-            root().getChild("body").xRot = s.action == Seraph.DIVE ? 1.2f : 0;
+            tongs.visible = now == Seraph.COAL && s.dying <= 0;
+            coal.visible = age < Seraph.COAL_WARN;
+            float in = s.dying > 0 ? Mth.clamp(s.dying / BLEND, 0, 1) : 0, k = Mth.clamp(age / BLEND, 0, 1);
+            if (now == last) k = 1;
+            play(s, last, lastAge, (1 - k) * (1 - in));
+            play(s, now, age, k * (1 - in));
+            at(death, s.dying, in);
         }
+
+        private void play(State s, int move, float age, float weight) {
+            switch (move) {
+                case Seraph.LINE -> at(line, age, weight);
+                case Seraph.DIVE -> at(dive, age, weight);
+                case Seraph.SNAP -> at(snap, age, weight);
+                case Seraph.STUNNED -> at(stunned, age, weight);
+                case Seraph.CLIMB -> at(climb, age, weight);
+                case Seraph.COAL -> at(coaling, age, weight);
+                case Seraph.UNVEILING -> at(unveil, age, weight);
+                default -> at(circle, s.ageInTicks, weight);
+            }
+            // Struck down, it covers its face again.
+            if (s.bare && move != Seraph.STUNNED && move != Seraph.UNVEILING) at(bare, s.ageInTicks, weight);
+        }
+
+        private static void at(KeyframeAnimation a, float ticks, float weight) {
+            if (weight > 0) a.apply((long) (ticks * 50), weight);
+        }
+
+        /** How far it has gone out, from 0 to 1. */
+        static float out(LivingEntityRenderState state) { return Mth.clamp((((State) state).dying - OUT_FROM) / (OUT_BY - OUT_FROM), 0, 1); }
     }
 
-    static final class Draw extends MobRenderer<Seraph, LivingEntityRenderState, Wings> {
+    static final class Draw extends MobRenderer<Seraph, LivingEntityRenderState, SeraphModel> {
         private static final Identifier SKIN = DarkTorchMod.id("textures/entity/gevurah/seraph.png");
+        private static final Identifier GLOW = DarkTorchMod.id("textures/entity/gevurah/seraph_glow.png");
+        private static final Identifier ASH = DarkTorchMod.id("textures/entity/gevurah/seraph_ash.png");
 
         Draw(EntityRendererProvider.Context context) {
-            super(context, new Wings(context.bakeLayer(SERAPH)), 0.6f);
+            super(context, new Moves(context.bakeLayer(SERAPH)), 0.6f);
+            addLayer(new RenderLayer<>(this) {
+                @Override
+                public void submit(PoseStack pose, SubmitNodeCollector collector, int light, LivingEntityRenderState state, float yRot, float xRot) {
+                    if (state.isInvisible) return;
+                    float out = Moves.out(state);
+                    if (out > 0) collector.order(1).submitModel(getParentModel(), state, pose, RenderTypes.entityTranslucent(ASH), light, OverlayTexture.NO_OVERLAY, faded(out), null, state.outlineColor);
+                    if (out < 1) collector.order(2).submitModel(getParentModel(), state, pose, RenderTypes.entityTranslucentEmissive(GLOW), light, OverlayTexture.NO_OVERLAY, faded(1 - out), null, state.outlineColor);
+                }
+            });
         }
 
-        @Override public Identifier getTextureLocation(LivingEntityRenderState state) { return SKIN; }
+        private static int faded(float a) { return (int) (a * 255) << 24 | 0xFFFFFF; }
+
+        @Override public Identifier getTextureLocation(LivingEntityRenderState state) { return Moves.out(state) >= 1 ? ASH : SKIN; }
         @Override public LivingEntityRenderState createRenderState() { return new State(); }
 
         @Override
         public void extractRenderState(Seraph seraph, LivingEntityRenderState state, float partial) {
             super.extractRenderState(seraph, state, partial);
             State s = (State) state;
-            s.action = seraph.action();
-            s.age = seraph.actionAge(partial);
+            s.move = seraph.move();
+            s.last = seraph.lastMove();
+            s.age = seraph.moveAge(partial);
+            s.lastAge = seraph.lastMoveAge();
             s.bare = seraph.bare();
-            s.snapped = seraph.snapped();
+            // It dies upright, in its own time, and doesn't stay red while it does.
+            s.dying = state.deathTime;
+            state.deathTime = 0;
+            state.hasRedOverlay = seraph.hurtTime > 0;
         }
 
-        /** It burns: always full bright. */
-        @Override protected int getBlockLightLevel(Seraph seraph, net.minecraft.core.BlockPos pos) { return 15; }
+        /** It burns: always full bright, until it has gone out. */
+        @Override protected int getBlockLightLevel(Seraph seraph, net.minecraft.core.BlockPos pos) { return seraph.deathTime < Moves.OUT_BY ? 15 : super.getBlockLightLevel(seraph, pos); }
         @Override protected AABB getBoundingBoxForCulling(Seraph seraph, float partial) { return super.getBoundingBoxForCulling(seraph, partial).inflate(2); }
     }
 }

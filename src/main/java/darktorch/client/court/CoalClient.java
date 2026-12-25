@@ -25,6 +25,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -43,6 +44,9 @@ public final class CoalClient {
     private static final Identifier RING = DarkTorchMod.id("textures/gui/cleansed.png");
     /** How strong the ring round the view is, and the ticks it takes to come and to go. */
     private static final float RING_SEEN = 0.55f, RING_IN = 5, RING_OUT = 30;
+
+    /** Where the coal on your own chest is drawn from your eyes, in blocks. */
+    private static final double AHEAD = 1.1, BELOW = 0.95;
 
     @SubscribeEvent
     static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
@@ -73,7 +77,9 @@ public final class CoalClient {
     }
 
     static final class State extends EntityRenderState {
-        boolean stuck;
+        /** Mine: stuck to whoever is looking, through their own eyes. */
+        boolean stuck, mine;
+        Vec3 ahead = Vec3.ZERO, above = Vec3.ZERO;
         float age, turn;
     }
 
@@ -100,6 +106,12 @@ public final class CoalClient {
             s.stuck = coal.stuck();
             s.age = s.stuck ? coal.stuckAge(partial) : 0;
             s.turn = coal.flown(partial);
+            Minecraft mc = Minecraft.getInstance();
+            s.mine = coal.stuckOn(mc.getCameraEntity()) && mc.options.getCameraType().isFirstPerson();
+            if (!s.mine) return;
+            float yaw = mc.getCameraEntity().getViewYRot(partial), pitch = mc.getCameraEntity().getViewXRot(partial);
+            s.ahead = Vec3.directionFromRotation(pitch, yaw);
+            s.above = Vec3.directionFromRotation(pitch - 90, yaw);
         }
 
         @Override
@@ -109,7 +121,11 @@ public final class CoalClient {
             float beat = s.stuck ? 0.5f + 0.5f * Mth.sin(s.age * (0.35f + hot * 0.6f)) : 0;
             float glow = Mth.clamp(0.1f + hot * 0.65f + beat * (0.12f + 0.25f * hot), 0, 1), swell = 1 + 0.05f * beat * hot + 0.22f * Mth.square(Mth.clamp((s.age - SeraphCoal.FUSE + 10) / 10, 0, 1));
             pose.pushPose();
-            pose.translate(0, 0.25, 0);
+            // It would fill its wearer's eyes, so they see only the top of it, at the foot of their view.
+            if (s.mine) {
+                Vec3 at = camera.pos.add(s.ahead.scale(AHEAD)).subtract(s.above.scale(BELOW));
+                pose.translate(at.x - s.x, at.y - s.y, at.z - s.z);
+            } else pose.translate(0, 0.25, 0);
             pose.mulPose(new Matrix4f().rotateY(s.turn * 0.21f).rotateX(s.turn * 0.37f));
             pose.scale(-swell, -swell, swell);
             collector.submitModel(lump, s, pose, lump.renderType(CRUST), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, -1, null, s.outlineColor);

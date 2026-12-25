@@ -52,6 +52,10 @@ public class Seraph extends Monster {
     static final double SPEED = 1.25, LINE_BACK = 14, LINE_ON = 14;
 
     public static final int CIRCLE = 0, LINE = 1, DIVE = 2, STUNNED = 3, CLIMB = 4, COAL = 5, UNVEILING = 6, FOLDING = 7;
+    /** For the client only: the dive once its flying wings have snapped wide. */
+    public static final int SNAP = 8;
+    /** Ticks it takes to fold up and go out when it dies. */
+    static final int DYING = 50;
 
     private static final EntityDataAccessor<Integer> DATA_ACTION = SynchedEntityData.defineId(Seraph.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_BARE = SynchedEntityData.defineId(Seraph.class, EntityDataSerializers.BOOLEAN);
@@ -68,6 +72,8 @@ public class Seraph extends Monster {
     private final Map<UUID, Integer> looked = new HashMap<>();
     private SeraphCoal coal;
     private boolean held;
+    /** For the client: what it is seen doing, since when, and what it did before that and for how long. */
+    private int move, moveStart, lastMove, lastMoveAge;
 
     public Seraph(EntityType<? extends Seraph> type, Level level) {
         super(type, level);
@@ -98,6 +104,28 @@ public class Seraph extends Monster {
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (DATA_ACTION.equals(key)) actionStart = tickCount;
+        if (DATA_ACTION.equals(key) || DATA_SNAP.equals(key)) {
+            int next = action() == DIVE && snapped() ? SNAP : action();
+            if (next == move) return;
+            lastMove = move;
+            lastMoveAge = tickCount - moveStart;
+            move = next;
+            moveStart = tickCount;
+        }
+    }
+
+    public int move() { return move; }
+    public float moveAge(float partial) { return tickCount - moveStart + partial; }
+    public int lastMove() { return lastMove; }
+    public int lastMoveAge() { return lastMoveAge; }
+
+    /** It folds its wings round itself and goes out, which takes longer than most deaths. */
+    @Override
+    protected void tickDeath() {
+        deathTime++;
+        if (deathTime < DYING || level().isClientSide() || isRemoved()) return;
+        level().broadcastEntityEvent(this, (byte) 60);
+        remove(RemovalReason.KILLED);
     }
 
     private void act(int a) {
