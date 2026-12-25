@@ -1504,5 +1504,9 @@
  "item.darktorch.sleepwalker": "The Sleepwalker",
  "item.darktorch.sleepwalker.does": "Press its key and another you gets up and walks away. For 3 seconds you are not seen, and whatever hunts you follows it, off a cliff if it comes to that.",
  "item.darktorch.sleepwalker.lore": "He was dreaming, and it was his feet that woke.",
- "entity.darktorch.sleepwalker": "Sleepwalker"
+ "entity.darktorch.sleepwalker": "Sleepwalker",
+ "item.darktorch.folding_boat": "The Folding Boat",
+ "item.darktorch.folding_boat.does": "Shake it out and it is a boat for four. It sails on water and lava, and glides like a leaf off the edge of anything. It never goes up. Sneak and use it, empty, to fold it.",
+ "item.darktorch.folding_boat.lore": "It folds like a cloth, and goes in a pouch.",
+ "entity.darktorch.folding_boat": "Folding Boat"
 }

@@ -179,6 +179,7 @@ public final class Relics {
             p -> p.humanoidArmor(net.minecraft.world.item.equipment.ArmorMaterials.NETHERITE, net.minecraft.world.item.equipment.ArmorType.CHESTPLATE).fireResistant());
     public static final DeferredItem<RelicItem> SILVER_SWARM = relic("silver_swarm", Grade.BRIAH, true);
     public static final DeferredItem<RelicItem> PECTORAL_OF_RIGHTEOUSNESS = relic("pectoral_of_righteousness", Grade.BRIAH, true);
+    public static final DeferredItem<FoldingBoat.Folded> FOLDING_BOAT = item("folding_boat", FoldingBoat.Folded::new, p -> p.stacksTo(1).fireResistant());
     public static final DeferredItem<Sleepwalker.Cord> SLEEPWALKER = item("sleepwalker", Sleepwalker.Cord::new, p -> p.stacksTo(1));
     public static final DeferredItem<WaterOfLethe> WATER_OF_LETHE = item("water_of_lethe", WaterOfLethe::new, p -> p.stacksTo(1));
     public static final DeferredItem<RelicItem> SECOND_HAND = relic("second_hand", Grade.BRIAH, true);
