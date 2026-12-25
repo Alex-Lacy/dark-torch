@@ -158,6 +158,12 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
         setHealth(getMaxHealth() * share);
     }
 
+    /** Makes it worth so much alone, for one that's more on some days than on others. What it has lost stays lost, as a share. */
+    protected void worth(double all) {
+        alone = all;
+        health(all);
+    }
+
     /** How much of it is left, from 1 to 0. */
     public float left() {
         return getHealth() / getMaxHealth();
@@ -266,6 +272,11 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
         for (ServerPlayer p : fighters(level)) MusicNet.over(p, getId());
     }
 
+    /** It has gone off, and won't be back for as long as if it had been beaten. */
+    protected void away(ServerLevel level) {
+        if (lair != null) Lairs.beaten(level, lair);
+    }
+
     /** Drops so many chests' worth of what's found in one kind of chest. */
     protected static void spills(ServerLevel level, String chest, Vec3 at, int times) {
         var all = level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, DarkTorchMod.id("chests/" + chest)));
@@ -315,13 +326,18 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
         return true;
     }
 
+    /** Whether it shows a bar at all, music or no music. */
+    protected boolean bars() {
+        return true;
+    }
+
     private void crowd(ServerLevel level) {
         List<ServerPlayer> all = fighters(level);
         if (all.size() > most && pool > 0) {
             most = all.size();
             health(alone * (1 + number("health_each", 0.5) * (most - 1)));
         }
-        bar.setVisible(barred() && !joined.isEmpty());
+        bar.setVisible(barred() && bars() && !joined.isEmpty());
         bar.setProgress(Math.clamp(shown(), 0, 1));
         for (ServerPlayer p : level.players()) if (p.distanceToSqr(this) < 80 * 80) bar.addPlayer(p);
         else bar.removePlayer(p);
@@ -475,7 +491,8 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurtServer(level, source, amount);
-        if (source.is(DamageTypeTags.IS_FALL) || source.is(DamageTypeTags.IS_DROWNING)) return false;
+        // Nor by a wall it has come down against.
+        if (source.is(DamageTypeTags.IS_FALL) || source.is(DamageTypeTags.IS_DROWNING) || source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) return false;
         if (source.getEntity() instanceof ServerPlayer p) {
             join(p);
             lastStruckBy = p.getUUID();

@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "up=true": {
+   "model": "darktorch:block/beam_edge"
+  },
+  "up=false": {
+   "model": "darktorch:block/beam_edge_flat"
+  }
+ }
+}

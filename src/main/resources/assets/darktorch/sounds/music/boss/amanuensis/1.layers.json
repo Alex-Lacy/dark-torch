@@ -1,0 +1,23 @@
+{
+  "note": "From sound/music/abyss/music.boss.amanuensis.json.",
+  "bpm": 98,
+  "beats_per_bar": 4,
+  "samples": 5184000,
+  "start": "1",
+  "versions": {
+    "hold": "darktorch:music/boss/amanuensis/hold",
+    "1": "darktorch:music/boss/amanuensis/1",
+    "2": "darktorch:music/boss/amanuensis/2",
+    "3": "darktorch:music/boss/amanuensis/3"
+  },
+  "default": {
+    "on": "bar",
+    "fade_beats": 1.633
+  },
+  "steps": {
+    "hold": {
+      "on": "now",
+      "fade_beats": 1.633
+    }
+  }
+}

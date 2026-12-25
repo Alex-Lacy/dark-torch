@@ -1,0 +1,15 @@
+{
+  "health": 1500,
+  "health_each": 0.5,
+  "burst": 0.05,
+  "pace": 0.16,
+  "rests": 26,
+  "cut": 2,
+  "shelf": 3,
+  "slide": 2,
+  "fall": 6,
+  "pen": 3,
+  "ink": 80,
+  "forgets": 200,
+  "experience": 400
+}

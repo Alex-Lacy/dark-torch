@@ -18,6 +18,7 @@
     "LevelChunkMixin",
     "NaturalSpawnerMixin",
     "ServerLevelMixin",
+    "ServerPlayerGameModeMixin",
     "CreeperAccessor",
     "FoodDataMixin",
     "ItemStackMixin",

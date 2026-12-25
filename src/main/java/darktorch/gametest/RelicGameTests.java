@@ -148,13 +148,26 @@ final class RelicGameTests {
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, BiConsumer<GameTestHelper, ServerPlayer> body) {
         String id = "relics_" + name;
         Consumer<GameTestHelper> run = helper -> {
-            ServerPlayer p = player(helper);
-            try {
-                body.accept(helper, p);
-            } finally {
-                p.level().getServer().getPlayerList().remove(p);
-            }
-            helper.succeed();
+            var at = helper.absolutePos(new net.minecraft.core.BlockPos(1, 1, 1));
+            boolean[] ran = {false};
+            Runnable once = () -> {
+                // Until its ground is awake nothing that looks for a creature there will find one.
+                if (ran[0]) return;
+                if (!helper.getLevel().isPositionEntityTicking(at)) {
+                    java.util.concurrent.locks.LockSupport.parkNanos(5_000_000);
+                    return;
+                }
+                ran[0] = true;
+                ServerPlayer p = player(helper);
+                try {
+                    body.accept(helper, p);
+                } finally {
+                    p.level().getServer().getPlayerList().remove(p);
+                }
+                helper.succeed();
+            };
+            once.run();
+            helper.onEachTick(once);
         };
         event.registerTest(DarkTorchMod.id(id), new DarkTorchGameTests.Instance(new TestData<>(
                 env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 100, 0, true, Rotation.NONE, false, 1, 1, false, 0), id, run));

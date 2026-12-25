@@ -31,6 +31,8 @@ public final class Fights {
         Hinderer.register(gameBus);
         LeanKine.register(gameBus);
         Seat.register(gameBus);
+        Tally.register(gameBus);
+        LampEater.register(gameBus);
         Vintner.register(gameBus);
         Ziz.register(gameBus);
         Swallower.register(gameBus);
@@ -38,6 +40,9 @@ public final class Fights {
         FrogKing.register(gameBus);
         Glutton.register(gameBus);
         Atalanta.register(gameBus);
+        Amanuensis.register(gameBus);
+        Wrestler.register(gameBus);
+        Concordancer.register(gameBus);
         lairs();
     }
 
@@ -48,7 +53,12 @@ public final class Fights {
         // On an island that stands in the sea.
         Lairs.add("weeping_mother", FightMobs.WEEPING_MOTHER, AbyssMap.BINAH, Kind.NIGHT, 0, 0.3, 22, (level, i) -> i.y() != AbyssMap.SEA_Y + 3 ? null : new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
         Lairs.lobby("obelus", FightMobs.OBELUS, 0.35);
+        // The ink mill is set down on the floor of a great hall, a step up from it.
+        Lairs.hall("molten_calf", FightMobs.MOLTEN_CALF, 0, 0.3, 2);
+        Lairs.hall("amanuensis", FightMobs.AMANUENSIS, 0.3, 0.3, 0);
         Lairs.add("hinderer_stacks", FightMobs.HINDERER, AbyssMap.CHOKMAH, Kind.STACKS, 0, 0.5, 0, Lairs::open);
+        // In the middle of every library, round its lectern.
+        Lairs.add("concordancer", FightMobs.CONCORDANCER, AbyssMap.CHOKMAH, Kind.STACKS, 0, 1, 0, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
         Lairs.add("hinderer_wheel", FightMobs.HINDERER, AbyssMap.CHOKMAH, Kind.WHEEL, 0, 0.3, 0, Lairs::open);
         Lairs.add("lean_kine", FightMobs.LEAN_KINE, AbyssMap.YESOD, Kind.GRANARIES, 0, 0.12, 0, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
         // On a hill of its own, away from the mills that are only mills.
@@ -73,8 +83,16 @@ public final class Fights {
         Lairs.add("great_beetle", FightMobs.GREAT_BEETLE, AbyssMap.CHOKMAH, Kind.DUST, 0, 0.04, 14, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 9, Math.floor(i.z()) + 0.5));
         // A tower by itself on dry ground, never one that stands in the sea.
         Lairs.add("swallower", FightMobs.SWALLOWER, AbyssMap.BINAH, Kind.NIGHT, 0.3, 0.12, 17, (level, i) -> i.y() == AbyssMap.SEA_Y + 3 ? null : new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
+        // Three crystals in a ring, on the same kind of ground as the spire but never the same island.
+        Lairs.add("chashmalim", FightMobs.CHASHMALIM, AbyssMap.CHESED, Kind.SCAR, 0.12, 0.16, 14, Lairs::open);
         // Its spire stands on ground the storms have been over already.
         Lairs.add("ziz", FightMobs.ZIZ, AbyssMap.CHESED, Kind.SCAR, 0, 0.12, 14, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1 + Ziz.HIGH, Math.floor(i.z()) + 0.5));
+        // A keeper's yard: one lamp with shutters, and one bed.
+        Lairs.add("lamp_eater", FightMobs.LAMP_EATER, AbyssMap.YESOD, Kind.MOONROCK, 0.11, 0.05, 24, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
+        // A dial floor with a cold hearth on it, and moonstone round it.
+        Lairs.add("moon_man", FightMobs.MOON_MAN, AbyssMap.YESOD, Kind.MOONROCK, 0.16, 0.05, 26, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
+        // A beam out over nothing, from one of the ordinary islands.
+        Lairs.add("separator", FightMobs.SEPARATOR, AbyssMap.GEVURAH, Kind.SCORCHED, 0, 0.04, 16, Separator::place);
         // The floor of his forge is a block above the lava he stands in the middle of.
         Lairs.add("smith", FightMobs.SMITH, AbyssMap.GEVURAH, Kind.SLAG, 0, AbyssMap.SMITHIES, 0, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
     }

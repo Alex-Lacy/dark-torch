@@ -126,7 +126,7 @@ public final class Keepers {
             if (bells(level, p, h) > 0) stayed.computeIfAbsent(h, k -> new ArrayList<>()).add(p);
         }
         stayed.forEach((h, who) -> {
-            if (away(level, h) || keeper(level, h) != null) return;
+            if (away(level, h) || keeper(level, h) != null || Nights.on(level, h)) return;
             send(level, h, who.get(level.getRandom().nextInt(who.size())), false);
         });
     }

@@ -1,0 +1,15 @@
+{
+  "health": 400,
+  "health_each": 0,
+  "brand": 20,
+  "near": 5,
+  "arm": 2,
+  "bow": 3,
+  "blast": 3,
+  "turning": 3,
+  "rest": 16,
+  "waits": 60,
+  "finds": 3,
+  "forgets": 200,
+  "experience": 150
+}
