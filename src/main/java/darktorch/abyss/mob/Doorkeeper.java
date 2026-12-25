@@ -407,7 +407,7 @@ public class Doorkeeper extends Monster {
             case LATCHED -> latched(level);
             case BLOW -> blow(level);
             case THROUGH -> {
-                if (since == 1) sound(Voices.KEEPER_KEYS.get(), 1.4f, 0.8f);
+                if (since == 1) sound(Voices.KEEPER_KEYS.get(), 1.4f, 1);
                 if (since >= UNFOLDS) {
                     if (afterKeys) fumbling = FUMBLES;
                     afterKeys = false;
@@ -515,7 +515,7 @@ public class Doorkeeper extends Monster {
         }
         if (since > 10 && since < 60 && since % 10 == 0) {
             Vec3 at = p.position().add(p.getLookAngle().multiply(1, 0, 1).scale(-14 + since * 0.18));
-            sound(level, at, Voices.KEEPER_LAMP.get(), 1.6f, 0.7f + since * 0.004f);
+            sound(level, at, Voices.KEEPER_LAMP.get(), 1.6f, 1);
         }
         if (since == 74) come(level, p, false);
     }
@@ -528,7 +528,7 @@ public class Doorkeeper extends Monster {
             hearCd = 30;
             last = prey.position();
             snapTo = (float) Math.toDegrees(Math.atan2(-(last.x - getX()), last.z - getZ()));
-            sound(Voices.KEEPER_KEYS.get(), 1.2f, 1.1f);
+            sound(Voices.KEEPER_KEYS.get(), 1.2f, 1);
             getNavigation().moveTo(last.x, last.y, last.z, 0.9);
             return;
         }
@@ -542,7 +542,7 @@ public class Doorkeeper extends Monster {
             return;
         }
         Vec3 at = last.add((random.nextDouble() - 0.5) * 14, 0, (random.nextDouble() - 0.5) * 14);
-        sound(Voices.KEEPER_KEYS.get(), 0.9f, 0.7f);
+        sound(Voices.KEEPER_KEYS.get(), 0.9f, 1);
         if (!getNavigation().moveTo(at.x, at.y, at.z, 0.8)) wander = 20;
     }
 
@@ -565,7 +565,7 @@ public class Doorkeeper extends Monster {
             last = prey.position();
         } else if (++unseenFor == 50 && !aloft) {
             searching = true;
-            sound(Voices.KEEPER_SHUTTER.get(), 1.6f, 0.6f);
+            sound(Voices.KEEPER_SHUTTER.get(), 1.6f, 1);
             getNavigation().moveTo(last.x, last.y, last.z, 0.8);
         }
         if (searching) {
@@ -584,7 +584,7 @@ public class Doorkeeper extends Monster {
             gives = 34;
             giveCd = 260;
             flashCd = Math.min(flashCd, 30);
-            sound(Voices.KEEPER_CHAIN.get(), 1.6f, 1.2f);
+            sound(Voices.KEEPER_CHAIN.get(), 1.6f, 1);
         }
         if (gives > 0) {
             getNavigation().stop();
@@ -597,7 +597,7 @@ public class Doorkeeper extends Monster {
         if (sees && d < 4.6 && up > -2 && up < 6 && faces && staffCd <= 0) {
             staffCd = STAFF_DONE + STAFF_AGAIN;
             strikeAt = position().add(Vec3.directionFromRotation(0, getYRot()).scale(3));
-            sound(Voices.KEEPER_CHAIN.get(), 1.4f, 0.6f);
+            sound(Voices.KEEPER_CHAIN.get(), 1.4f, 1);
             follows = false;
             cuts = 0;
             // Somebody who was still beside it after the last one.
@@ -659,7 +659,7 @@ public class Doorkeeper extends Monster {
             strike(level, ahead, 4.7, 1.25, STAFF, 0.7);
         }
         if (since == STAFF_LANDS + 2 && drags && !follows) {
-            sound(Voices.KEEPER_CHAIN.get(), 1.8f, 0.5f);
+            sound(Voices.KEEPER_CHAIN.get(), 1.8f, 1);
             act(Act.DRAG);
             return;
         }
@@ -669,7 +669,7 @@ public class Doorkeeper extends Monster {
             boolean backed = since == STAFF_LANDS + 12 && d > 4 && d < 9 && to.normalize().dot(Vec3.directionFromRotation(0, getYRot())) > 0.3;
             if (Math.abs(to.y) < 3 && (backed || cuts >= GREEDY && d < 6)) {
                 follows = true;
-                sound(Voices.KEEPER_CHAIN.get(), 1.6f, 0.9f);
+                sound(Voices.KEEPER_CHAIN.get(), 1.6f, 1);
                 act(Act.STAFF);
                 level.broadcastEntityEvent(this, SWINGS_AGAIN);
                 return;
@@ -730,8 +730,8 @@ public class Doorkeeper extends Monster {
         setDeltaMovement(getDeltaMovement().multiply(0.4, 1, 0.4));
         boolean twice = act() == Act.FLASHES;
         // Two clicks for one, and three for two.
-        if (since == 5 || since == 9 || twice && since == 13) sound(Voices.KEEPER_SHUTTER.get(), 1.8f, 0.8f + since * 0.045f);
-        if (twice && since == FLASH_GOES + 8) sound(Voices.KEEPER_SHUTTER.get(), 1.8f, 1.5f);
+        if (since == 5 || since == 9 || twice && since == 13) sound(Voices.KEEPER_SHUTTER.get(), 1.8f, 1);
+        if (twice && since == FLASH_GOES + 8) sound(Voices.KEEPER_SHUTTER.get(), 1.8f, 1);
         if (since == FLASH_GOES || twice && since == FLASH_GOES + FLASH_AGAIN_AT) {
             flashed = !twice && prey != null && !shinesOn(prey);
             sound(Voices.KEEPER_FLASH.get(), 1.6f, 0.9f);
@@ -750,7 +750,7 @@ public class Doorkeeper extends Monster {
     /** Lights out. */
     private void shut(ServerLevel level) {
         setDeltaMovement(getDeltaMovement().multiply(0.4, 1, 0.4));
-        if (since == 18) sound(Voices.KEEPER_SHUTTER.get(), 2.2f, 0.7f);
+        if (since == 18) sound(Voices.KEEPER_SHUTTER.get(), 2.2f, 1);
         if (since == 22) {
             Tiferet.lightsOut(level, position(), DARK_FOR);
             sound(Voices.KEEPER_LAMPS.get(), 1.8f, 0.6f);
@@ -813,7 +813,7 @@ public class Doorkeeper extends Monster {
         setDeltaMovement(Vec3.ZERO);
         if (door != null && door.door() != null && since > 2 && door.shut()) {
             Keepers.lock(level, door.door(), KEYS);
-            sound(level, door.position(), Voices.KEEPER_KEYS.get(), 2f, 0.7f);
+            sound(level, door.position(), Voices.KEEPER_KEYS.get(), 2f, 1);
             door.last(KEYS + UNFOLDS + 40);
             act(Act.KEYS);
             return;
@@ -824,11 +824,11 @@ public class Doorkeeper extends Monster {
     }
 
     private void keys(ServerLevel level) {
-        if (since % 12 == 6 && door != null) sound(level, door.position(), Voices.KEEPER_KEYS.get(), 1.8f, 0.7f + since * 0.004f);
+        if (since % 12 == 6 && door != null) sound(level, door.position(), Voices.KEEPER_KEYS.get(), 1.8f, 1);
         if (since < KEYS) return;
         if (door != null) {
             door.swing(true);
-            sound(level, door.position(), Voices.KEEPER_LATCH.get(), 1.8f, 0.7f);
+            sound(level, door.position(), Voices.KEEPER_LATCH.get(), 1.8f, 1);
         }
         afterKeys = true;
         act(Act.THROUGH);
@@ -1066,7 +1066,7 @@ public class Doorkeeper extends Monster {
 
     @Override
     protected void playStepSound(BlockPos pos, BlockState state) {
-        if (!unseen()) playSound(Voices.KEEPER_KEYS.get(), 0.5f, 1.2f + random.nextFloat() * 0.2f);
+        if (!unseen()) playSound(Voices.KEEPER_KEYS.get(), 0.5f, 1);
     }
 
     @Override protected @Nullable SoundEvent getAmbientSound() { return unseen() || dark() ? null : Voices.KEEPER_HISS.get(); }

@@ -399,8 +399,7 @@
   "subtitle": "subtitles.darktorch.doorkeeper.bell",
   "sounds": [
    {
-    "name": "minecraft:block.bell.use",
-    "type": "event"
+    "name": "darktorch:abyss/boss.toll1"
    }
   ]
  },
@@ -408,8 +407,16 @@
   "subtitle": "subtitles.darktorch.doorkeeper.keys",
   "sounds": [
    {
-    "name": "minecraft:block.chain.step",
-    "type": "event"
+    "name": "darktorch:abyss/boss.keys1"
+   },
+   {
+    "name": "darktorch:abyss/boss.keys2"
+   },
+   {
+    "name": "darktorch:abyss/boss.keys3"
+   },
+   {
+    "name": "darktorch:abyss/boss.keys4"
    }
   ]
  },
@@ -444,8 +451,10 @@
   "subtitle": "subtitles.darktorch.doorkeeper.chain",
   "sounds": [
    {
-    "name": "minecraft:block.chain.fall",
-    "type": "event"
+    "name": "darktorch:abyss/boss.lantern_chain1"
+   },
+   {
+    "name": "darktorch:abyss/boss.lantern_chain2"
    }
   ]
  },
@@ -462,8 +471,10 @@
   "subtitle": "subtitles.darktorch.doorkeeper.shutter",
   "sounds": [
    {
-    "name": "minecraft:block.iron_trapdoor.close",
-    "type": "event"
+    "name": "darktorch:abyss/boss.shutter1"
+   },
+   {
+    "name": "darktorch:abyss/boss.shutter2"
    }
   ]
  },
@@ -489,8 +500,13 @@
   "subtitle": "subtitles.darktorch.doorkeeper.lamp",
   "sounds": [
    {
-    "name": "minecraft:block.candle.extinguish",
-    "type": "event"
+    "name": "darktorch:abyss/boss.lamp_out1"
+   },
+   {
+    "name": "darktorch:abyss/boss.lamp_out2"
+   },
+   {
+    "name": "darktorch:abyss/boss.lamp_out3"
    }
   ]
  },
@@ -507,8 +523,10 @@
   "subtitle": "subtitles.darktorch.doorkeeper.latch",
   "sounds": [
    {
-    "name": "minecraft:block.iron_door.open",
-    "type": "event"
+    "name": "darktorch:abyss/boss.latch1"
+   },
+   {
+    "name": "darktorch:abyss/boss.latch2"
    }
   ]
  },
@@ -606,8 +624,13 @@
   "subtitle": "subtitles.darktorch.wood_king.foot",
   "sounds": [
    {
-    "name": "minecraft:block.rooted_dirt.step",
-    "type": "event"
+    "name": "darktorch:abyss/boss.foot_scrape1"
+   },
+   {
+    "name": "darktorch:abyss/boss.foot_scrape2"
+   },
+   {
+    "name": "darktorch:abyss/boss.foot_scrape3"
    }
   ]
  },
@@ -624,8 +647,13 @@
   "subtitle": "subtitles.darktorch.wood_king.ring",
   "sounds": [
    {
-    "name": "minecraft:block.amethyst_block.resonate",
-    "type": "event"
+    "name": "darktorch:abyss/boss.steel_clean1"
+   },
+   {
+    "name": "darktorch:abyss/boss.steel_clean2"
+   },
+   {
+    "name": "darktorch:abyss/boss.steel_clean3"
    }
   ]
  },
@@ -633,8 +661,13 @@
   "subtitle": "subtitles.darktorch.wood_king.breath",
   "sounds": [
    {
-    "name": "minecraft:entity.player.breath",
-    "type": "event"
+    "name": "darktorch:abyss/boss.sharp_breath1"
+   },
+   {
+    "name": "darktorch:abyss/boss.sharp_breath2"
+   },
+   {
+    "name": "darktorch:abyss/boss.sharp_breath3"
    }
   ]
  },
@@ -669,8 +702,7 @@
   "subtitle": "subtitles.darktorch.wood_king.throws",
   "sounds": [
    {
-    "name": "minecraft:item.trident.throw",
-    "type": "event"
+    "name": "darktorch:abyss/boss.spear_flight1"
    }
   ]
  },
@@ -687,8 +719,7 @@
   "subtitle": "subtitles.darktorch.wood_king.leaves",
   "sounds": [
    {
-    "name": "minecraft:block.azalea_leaves.fall",
-    "type": "event"
+    "name": "darktorch:abyss/boss.all_leaves1"
    }
   ]
  },
@@ -1029,8 +1060,10 @@
   "subtitle": "subtitles.darktorch.hydra.rattle",
   "sounds": [
    {
-    "name": "minecraft:entity.camel.dash_ready",
-    "type": "event"
+    "name": "darktorch:abyss/boss.hydra_rattle1"
+   },
+   {
+    "name": "darktorch:abyss/boss.hydra_rattle2"
    }
   ]
  },
@@ -1038,8 +1071,10 @@
   "subtitle": "subtitles.darktorch.hydra.gulp",
   "sounds": [
    {
-    "name": "minecraft:entity.frog.eat",
-    "type": "event"
+    "name": "darktorch:abyss/boss.hydra_gulp1"
+   },
+   {
+    "name": "darktorch:abyss/boss.hydra_gulp2"
    }
   ]
  },
@@ -1101,8 +1136,10 @@
   "subtitle": "subtitles.darktorch.hydra.cut",
   "sounds": [
    {
-    "name": "minecraft:entity.turtle.egg_break",
-    "type": "event"
+    "name": "darktorch:abyss/boss.wet_snap1"
+   },
+   {
+    "name": "darktorch:abyss/boss.wet_snap2"
    }
   ]
  },
@@ -1254,8 +1291,10 @@
   "subtitle": "subtitles.darktorch.hydra.sweep",
   "sounds": [
    {
-    "name": "minecraft:entity.camel.dash_ready",
-    "type": "event"
+    "name": "darktorch:abyss/boss.hydra_rattle1"
+   },
+   {
+    "name": "darktorch:abyss/boss.hydra_rattle2"
    }
   ]
  },

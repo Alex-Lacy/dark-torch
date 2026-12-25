@@ -237,7 +237,7 @@ public class Hydra extends Entity {
         }
         // One wet breath each, at its own pitch. You can hear how many are left.
         int n = 0;
-        for (HydraHead h : heads()) if (h.act().headed() && h.act() != HydraHead.Act.SHUT && (since + n++ * 13) % 74 == 6) h.sound(Voices.HYDRA_BREATHES.get(), 1.1f, h.pitch());
+        for (HydraHead h : heads()) if (h.act().headed() && h.act() != HydraHead.Act.SHUT && (since + n++ * 13) % 74 == 6) h.sound(darktorch.abyss.AbyssSounds.BOSS_HYDRA_BREATH.get(Math.floorMod(heads().indexOf(h), 9)).get(), 1.1f, 1);
         placed.removeIf(p -> since % 40 == 0 && level.getBlockState(p).isAir());
         stone(level);
         if (since % 20 == 1) {
@@ -246,7 +246,7 @@ public class Hydra extends Entity {
             if (fire != null && before == null && attended) {
                 lit = Vec3.atBottomCenterOf(fire);
                 litFor = since + 24;
-                level.playSound(null, blockPosition(), Voices.HYDRA_RATTLE.get(), SoundSource.HOSTILE, 2, 0.8f);
+                level.playSound(null, blockPosition(), Voices.HYDRA_RATTLE.get(), SoundSource.HOSTILE, 2, 1);
             }
         }
         if (attended) {

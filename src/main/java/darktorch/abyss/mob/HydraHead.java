@@ -208,7 +208,7 @@ public class HydraHead extends Monster {
         aim = at;
         hard = 1;
         act(Act.BITE);
-        sound(Voices.HYDRA_RATTLE.get(), 1.5f, 1.2f);
+        sound(Voices.HYDRA_RATTLE.get(), 1.5f, 1);
     }
 
     /** Lays its neck down on one side of somebody and takes it round to the other. */
@@ -380,7 +380,7 @@ public class HydraHead extends Monster {
         if (since == SNAPS + 3 && act() == Act.BITE && prey != null && prey.isAlive() && of.last(this) && random.nextInt(5) < 3) {
             hard = 0.7;
             act(Act.AGAIN);
-            sound(Voices.HYDRA_RATTLE.get(), 1.6f, 1.3f);
+            sound(Voices.HYDRA_RATTLE.get(), 1.6f, 1);
             return;
         }
         if (since == SNAPS + 3 && !bit) act(Act.STUCK);
@@ -509,7 +509,7 @@ public class HydraHead extends Monster {
         entityData.set(CHARRED, 0f);
         entityData.set(BUD, 0f);
         act(Act.STUMP);
-        sound(Voices.HYDRA_CUT.get(), 2, 0.8f);
+        sound(Voices.HYDRA_CUT.get(), 2, 1);
         level.sendParticles(ParticleTypes.CRIMSON_SPORE, getX(), getY() + 1.2, getZ(), 40, 0.3, 0.4, 0.3, 0.1);
         of.cut(level, this, from, out);
     }

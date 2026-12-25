@@ -66,6 +66,7 @@ public final class Abyss {
         darktorch.abyss.mob.NetzachMobs.register(modBus);
         darktorch.abyss.mob.YesodMobs.register(modBus);
         darktorch.abyss.mob.Voices.init();
+        AbyssSounds.init();
         Gevurah.EFFECTS.register(modBus);
         ChesedStorms.EFFECTS.register(modBus);
         Netzach.EFFECTS.register(modBus);
