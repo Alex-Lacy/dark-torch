@@ -1,11 +1,12 @@
 {
- "values": [
-  "darktorch:mothers_tear",
-  "darktorch:heart_scarab",
-  "darktorch:talion",
-  {
-   "id": "darktorch:the_eleventh",
-   "required": false
-  }
- ]
+  "values": [
+    "darktorch:mothers_tear",
+    "darktorch:heart_scarab",
+    "darktorch:talion",
+    {
+      "id": "darktorch:the_eleventh",
+      "required": false
+    },
+    "darktorch:the_lot"
+  ]
 }
