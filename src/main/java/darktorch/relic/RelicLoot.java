@@ -36,7 +36,7 @@ public final class RelicLoot {
      * each floor's target number of relic chests an hour, so a new measurement changes one number here.
      */
     static final double[] HOURS = {2, 6, 13, 33};
-    static final double[] CHESTS_AN_HOUR = {6, 6, 5, 15, 6, 9, 9, 12, 9, 6};
+    static final double[] CHESTS_AN_HOUR = {6, 6, 5, 15, 6, 9, 9, 12, 9, 2};
 
     /**
      * Which floors have their relic scenes built. A relic that lies in a scene shares its grade's budget half and half with the
