@@ -302,7 +302,7 @@ final class SeraphGameTests {
     static void lays(GameTestHelper helper) {
         Floor.at(helper, 7, f -> {
             ServerPlayer p = f.player(0, 0);
-            f.add(net.minecraft.world.entity.EntityType.PIG.create(f.level, EntitySpawnReason.TRIGGERED), 3, 0, 0);
+            f.add(net.minecraft.world.entity.EntityTypes.PIG.create(f.level, EntitySpawnReason.TRIGGERED), 3, 0, 0);
             Seraph s = f.seraph(0, 10, 3);
             s.target(p);
             s.hold(false);
