@@ -24,7 +24,7 @@ BOSSES = {
     'horn_gate': ('The Keeper of the Horn Gate', 'camel'),
 }
 MOBS = {'boar': ('Boar', 'darktorch:item/abyss/boar_spawn_egg')}
-OTHER = {'boar_flowers': 'Flowers', 'fight_prop': 'Something of the Fight'}
+OTHER = {'fat_kine': 'Fat Cow', 'boar_flowers': 'Flowers', 'fight_prop': 'Something of the Fight'}
 TEXT = {
     'message.darktorch.lean_kine.dark': 'Nothing will keep in the dark of the Moon',
     'block.darktorch.standing_wheat': 'Standing Moon Wheat',
