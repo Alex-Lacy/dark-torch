@@ -36,7 +36,7 @@ public class JackalModel extends EntityModel<LivingEntityRenderState> {
                 CubeListBuilder.create()
                         .texOffs(108, 21).addBox(-2.4F, -2.6F, -4.4F, 5F, 5F, 5F)
                         .texOffs(52, 33).addBox(-1.2F, -0.7F, -9.6F, 2F, 2F, 6F)
-                        .texOffs(60, 42).addBox(-0.8F, -1F, -10F, 2F, 1F, 1F),
+                        .texOffs(64, 42).addBox(-0.8F, -1F, -10F, 2F, 1F, 1F),
                 PartPose.offsetAndRotation(0F, -0.4F, -5.4F, 0.5236F, 0F, 0F));
         head.addOrReplaceChild("jaw",
                 CubeListBuilder.create()
@@ -45,14 +45,16 @@ public class JackalModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offset(0F, 1.1F, -2.6F));
         head.addOrReplaceChild("ear_left",
                 CubeListBuilder.create()
-                        .texOffs(116, 33).addBox(-1.5F, -2.6F, -0.5F, 3F, 3F, 1F)
-                        .texOffs(48, 42).addBox(-0.8F, -4.6F, -0.4F, 2F, 2F, 1F),
-                PartPose.offsetAndRotation(1.6F, -2F, -0.6F, -0.10472F, -0.31416F, 0.24435F));
+                        .texOffs(116, 33).addBox(-1.5F, -3.6F, -0.5F, 3F, 4F, 1F)
+                        .texOffs(48, 42).addBox(-1F, -5.6F, -0.4F, 2F, 2F, 1F)
+                        .texOffs(124, 33).addBox(-0.5F, -7.2F, -0.3F, 1F, 2F, 1F),
+                PartPose.offsetAndRotation(1.6F, -2F, -0.6F, -0.10472F, -0.31416F, 0.20944F));
         head.addOrReplaceChild("ear_right",
                 CubeListBuilder.create()
-                        .texOffs(0, 42).addBox(-1.5F, -2.6F, -0.5F, 3F, 3F, 1F)
-                        .texOffs(54, 42).addBox(-0.8F, -4.6F, -0.4F, 2F, 2F, 1F),
-                PartPose.offsetAndRotation(-1.6F, -2F, -0.6F, -0.10472F, 0.31416F, -0.24435F));
+                        .texOffs(0, 42).addBox(-1.5F, -3.6F, -0.5F, 3F, 4F, 1F)
+                        .texOffs(54, 42).addBox(-1F, -5.6F, -0.4F, 2F, 2F, 1F)
+                        .texOffs(60, 42).addBox(-0.5F, -7.2F, -0.3F, 1F, 2F, 1F),
+                PartPose.offsetAndRotation(-1.6F, -2F, -0.6F, -0.10472F, 0.31416F, -0.20944F));
         PartDefinition tail = body.addOrReplaceChild("tail",
                 CubeListBuilder.create()
                         .texOffs(86, 33).addBox(-1.2F, -1F, -1F, 2F, 2F, 6F),
