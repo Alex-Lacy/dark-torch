@@ -36,6 +36,7 @@ final class AbaddonTests {
             p.setHealth(p.getMaxHealth());
             if (boss[0] == null) {
                 if (!level.isPositionEntityTicking(o) || helper.getTick() < 4) return;
+                FightGameTests.alone(level, p);
                 boss[0] = Endgame.ABADDON.get().create(level, EntitySpawnReason.TRIGGERED);
                 boss[0].setPos(middle.add(0, 3, 0));
                 boss[0].setSanctum(o);
