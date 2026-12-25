@@ -68,6 +68,7 @@ public final class Abyss {
         darktorch.abyss.mob.NetzachMobs.register(modBus);
         darktorch.abyss.kin.MalkuthMobs.register(modBus);
         darktorch.abyss.kin.UpperMobs.register(modBus);
+        darktorch.abyss.kin.BeastMobs.register(modBus);
         darktorch.abyss.mob.YesodMobs.register(modBus);
         darktorch.abyss.mob.Voices.init();
         AbyssSounds.init();
