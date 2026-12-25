@@ -57,6 +57,10 @@ final class RelicLooks {
         this.slim = slim;
     }
 
+    boolean slim() {
+        return slim;
+    }
+
     static void register(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(LAYER, RelicLooks::shapes);
         event.registerLayerDefinition(JUDGMENT, RelicLooks::judgmentShapes);

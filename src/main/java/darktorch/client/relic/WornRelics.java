@@ -79,6 +79,7 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
 
         @SubscribeEvent
         public static void layers(EntityRenderersEvent.AddLayers event) {
+            WornShapes.load(net.minecraft.client.Minecraft.getInstance().getResourceManager());
             ModelPart crown = event.getContext().bakeLayer(CROWN), veil = event.getContext().bakeLayer(VEIL);
             for (var skin : event.getSkins()) {
                 net.minecraft.client.renderer.entity.player.AvatarRenderer<net.minecraft.client.player.AbstractClientPlayer> player = event.getPlayerRenderer(skin);
@@ -100,6 +101,7 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
                     if (!(avatar instanceof Player p)) return;
                     // Curios draws the halos and wings in its slots itself (CuriosRenderers).
                     state.setRenderData(WORN, Relics.worn(p).stream().filter(s -> Relics.ours() ? !s.isEmpty() : s.getItem() instanceof darktorch.relic.RelicItem).map(ItemStack::getItem).toList());
+                    state.setRenderData(WornShapes.NAMES, Relics.worn(p).stream().filter(i -> i.getItem() instanceof darktorch.relic.RelicItem).map(i -> WornShapes.name(i, p)).toList());
                     state.setRenderData(SPARKS, darktorch.relic.ThunderBand.charges(p));
                     state.setRenderData(EYES, Relics.blindEyes(p));
                 }
@@ -155,9 +157,10 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
         SootShapes.Look shapes = s.getRenderData(SootShapes.LOOK);
         if (shapes != null) soot.submit(pose, collector, model, s, shapes, light);
         if (worn.contains(Relics.THUNDER_BAND.get())) looks.thunder(pose, collector, model, s, light, s.getRenderDataOrDefault(SPARKS, 0));
+        for (String name : s.getRenderDataOrDefault(WornShapes.NAMES, List.of())) WornShapes.submit(pose, collector, model, s, name, looks.slim(), light);
         boolean second = false;
         for (Item i : worn) {
-            if (!i.builtInRegistryHolder().is(RelicSlot.RING.tag)) continue;
+            if (!i.builtInRegistryHolder().is(RelicSlot.RING.tag) || WornShapes.has(i)) continue;
             looks.ring(pose, collector, model, s, light, net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(i).getPath(), second);
             second = true;
         }
