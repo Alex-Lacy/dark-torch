@@ -12,6 +12,7 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.function.ToIntFunction;
 import net.minecraft.client.animation.AnimationDefinition;
 import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.model.EntityModel;
@@ -55,6 +56,7 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         private @Nullable BiConsumer<Rig, FightState> held;
         private String[] hand = {};
         private boolean glows = true;
+        private @Nullable ToIntFunction<FightState> tint;
 
         Look(String skin, Supplier<LayerDefinition> made) {
             this.skin = skin;
@@ -100,6 +102,12 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
             return this;
         }
 
+        /** What it does in an act once it has changed, if it isn't the same. */
+        Look<T> laterOn(Enum<?> act, AnimationDefinition what, double... marks) {
+            acts.computeIfAbsent(act, a -> new ArrayList<>()).addFirst(new Move(what, marks, s -> s.form > 0));
+            return this;
+        }
+
         private @Nullable Move move(FightState s) {
             for (Move m : acts.getOrDefault(s.act, List.of())) if (m.only == null || m.only.test(s)) return m;
             return null;
@@ -119,6 +127,12 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         Look<T> held(BiConsumer<Rig, FightState> held, String... hand) {
             this.held = held;
             this.hand = hand;
+            return this;
+        }
+
+        /** A colour laid over all of it. */
+        Look<T> tint(ToIntFunction<FightState> tint) {
+            this.tint = tint;
             return this;
         }
 
@@ -210,6 +224,11 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         s.read(e, partial, look.dies);
         s.hasRedOverlay = e.hurtTime > 0;
         if (look.reads != null) look.reads.accept(e, s);
+    }
+
+    @Override
+    protected int getModelTint(FightState s) {
+        return look.tint == null ? super.getModelTint(s) : look.tint.applyAsInt(s);
     }
 
     @Override

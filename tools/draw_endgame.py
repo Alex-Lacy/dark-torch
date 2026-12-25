@@ -108,16 +108,6 @@ def halo(colours, glow):
     return img
 
 
-def soil_top(farmland):
-    img = recolour(farmland, [(14, 4, 8), (60, 8, 20), (110, 20, 40)], 0.9)
-    px = img.load()
-    rnd = random.Random(66)
-    for _ in range(6):   # faint violet sigils scratched into the furrows
-        x, y = rnd.randrange(1, 15), rnd.randrange(1, 15)
-        px[x, y] = (150, 60, 220, 255)
-    return img
-
-
 GOLD = [(70, 40, 0), (200, 140, 30), (255, 220, 110), (255, 255, 235)]
 VOID = [(4, 0, 10), (40, 12, 70), (110, 50, 190), (200, 160, 255)]
 FLAME = [(255, 90, 0), (255, 160, 20), (255, 220, 80), (255, 250, 200)]
@@ -136,8 +126,7 @@ save(recolour(load('netherite_sword_v'), VOID, 1.2), 'item/abyssal_blade.png')
 save(halo(FLAME, (255, 200, 80)), 'item/halo_of_flame.png')
 save(halo([(40, 12, 70), (110, 50, 190), (20, 6, 40), (176, 120, 255)], (90, 40, 160)), 'item/abyssal_halo.png')
 save(recolour(load('elytra_item'), [(150, 120, 60), (235, 225, 200), (255, 255, 255)], 0.7), 'item/divine_wings.png')
-save(soil_top(load('farmland_moist')), 'block/blasphemous_soil_top.png')
-save(recolour(load('dirt'), [(10, 2, 6), (50, 8, 16), (90, 18, 30)]), 'block/blasphemous_soil_side.png')
+# The three soils are drawn by tools/draw_soils.py.
 save(recolour(load('lodestone_top'), [(20, 8, 36), (90, 50, 150), (255, 220, 120)], 1.1), 'block/essence_condenser_top.png')
 save(recolour(load('lodestone_side'), [(14, 6, 26), (70, 36, 120), (220, 180, 90)], 1.1), 'block/essence_condenser_side.png')
 

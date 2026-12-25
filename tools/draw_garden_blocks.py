@@ -100,7 +100,53 @@ def scroll_niches():
     save('scroll_niches', cells)
 
 
+def staves(name, seed, band, stain):
+    """Old laurelwood staves of different widths, each rounded and split a little, held by what goes round them."""
+    wood, r, cells = hexes('3c3520 5e5538 7d7350 9a9068 b9ae84'), random.Random(seed), {}
+    x0 = 0
+    for w in (3, 4, 2, 4, 3):
+        tone = r.choice((-.35, 0, .25))
+        for i in range(w):
+            for y in range(16):
+                k = .7 if i == w - 1 else 3.1 if i == 0 else 2.2
+                k += tone + (.5 if r.random() < .18 else 0) - (.9 if (y + x0 * 5) % 11 in (3, 4) and i == w // 2 else 0)
+                c = wood[max(0, min(4, round(k)))]
+                soak = stain(x0 + i, y) if i < w - 1 else 0
+                cells[x0 + i, y] = tuple(round(a * (1 - soak) + b * soak) for a, b in zip(c, (86, 30, 58)))
+        if r.random() < .6:
+            for y in range(r.randrange(8), 16):
+                if r.random() < .3: break
+                cells[x0 + w - 2, y] = wood[0]
+        x0 += w
+    band(cells)
+    save(name, cells)
+
+
+def ropes(cells):
+    rope = hexes('4a3620 7a5c34 a88650 d0b078')
+    for y0 in (3, 11):
+        for x in range(16):
+            for i in range(3):
+                cells[x, y0 + i] = rope[[2, 3, 1][i] if (x + i) % 4 < 2 else [1, 2, 0][i]]
+            cells[x, y0 + 3] = hexes('2c2616')[0]
+
+
+def hoops(cells):
+    copper, green = hexes('3e2014 6e3d26 96583a c08058'), hexes('2f4a40 456e5e 5f8f7a')
+    r = random.Random(4)
+    for y0 in (2, 10):
+        for x in range(16):
+            old = x in ((5, 6, 7, 13) if y0 < 5 else (0, 1, 9))
+            for i, k in enumerate((3, 2, 1)):
+                cells[x, y0 + i] = green[min(2, k)] if old and i else copper[k]
+            cells[x, y0 + 3] = hexes('2c2616')[0]
+        for x in (2, 10):
+            cells[x, y0 + 1], cells[x + 1, y0 + 2] = copper[3], copper[0]
+
+
 grape_heap()
+staves('wine_press', 8, ropes, lambda x, y: .35 if y > 13 else 0)
+staves('wine_vat', 9, hoops, lambda x, y: max(0, .75 - .13 * (y - 6 - (x * 7) % 5)) if y > 6 + (x * 7) % 5 and (x * 5) % 3 else 0)
 liquid('must_top', hexes('4a1636 5f2046 7a2f5a 96456f'), hexes('b06a8c d8a0b8 ecc8d4'), ((1, 2, 4), (9, 5, 5), (4, 9, 2), (13, 11, 3), (6, 13, 4), (0, 7, 1), (11, 0, 2)), 1)
 liquid('wine_top', hexes('250511 380a1c 4e1028 6c1b38'), hexes('8a2c48 b0506a'), ((3, 3, 4), (10, 9, 3)), 2)
 vine_mat()

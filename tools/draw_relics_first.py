@@ -158,9 +158,12 @@ def psyches_wings():
     return c | {(7, y): '3a3040' for y in range(5, 13)} | {(8, y): '241c2c' for y in range(5, 13)} | {(6, 3): '241c2c', (9, 3): '241c2c', (5, 2): '241c2c', (10, 2): '241c2c'}
 
 
-@art('14100a')
+@art('20040a')
 def the_thorn():
-    return solid([(4, 1), (11, 1), (11.6, 4), (9.4, 8), (8.6, 15.6), (7.4, 15.6), (6.4, 9), (3.8, 5)], '2c2014 4e3a22 7a5c36 a88452 d4b482') | {(7, y): 'd4b482' for y in range(4, 9)} | {(8, 13): '8a1c20', (8, 14): 'd23030', (8, 15): '8a1c20', (7, 14): 'b42a2c'} | {(x, 1): '5a7038' if x % 2 else '7c9450' for x in range(4, 11)}
+    # A crystal, point down, dark above and clear at the tip.
+    c = solid([(5, .6), (10, .6), (11.6, 4), (9.6, 10), (7.8, 15.8), (6, 10), (4, 4)], '4a0814 7a1020 aa2030 cc3c40 e87468')
+    c |= {(6, y): 'e87468' for y in range(2, 8)} | {(5, 2): 'f4a898', (5, 3): 'e87468', (9, 5): '4a0814', (9, 6): '4a0814', (8, 9): '7a1020'}
+    return c | {(x, y): v for x, y, v in ((7, 11, 'f4a898'), (8, 11, 'd84848'), (7, 12, 'ffd8d0'), (8, 12, 'f4a898'), (7, 13, 'fff0ec'), (8, 13, 'ffd8d0'), (7, 14, 'ffffff'), (7, 15, 'fff0ec'))}
 
 
 @art('3f2608')
@@ -175,15 +178,41 @@ def gem_limb():
     # A hand of beryl, broken off at the wrist, still in its stone.
     c = solid([(3, 9), (3.4, 5), (5, 5), (5.4, 1.6), (7, 1.4), (7.4, 4.4), (8, .6), (9.6, .8), (9.8, 5), (10.6, 2.6), (12.2, 3), (11.8, 8), (13.8, 6.8), (14, 8.6), (11, 12), (4, 12)], '1e6a64 38a094 6cc8b8 a8ece0 e8fffa')
     c |= solid([(1.6, 11.6), (5, 10.4), (7, 11.8), (10, 10.6), (13.4, 12), (12.6, 15.6), (2.6, 15.6)], '3c3a40 57545a 76727a 96929a b8b4ba', seed=4, rough=.5)
-    return c | {p: 'ffffff' for p in ((5, 3), (8, 2), (4, 7))} | {p: '1e6a64' for p in ((7, 6), (10, 7), (6, 9))} | {p: v for p, v in (((8, 13), 'ff6a50'), ((7, 13), 'b42a2c'), ((8, 14), '7a1014'))}
+    return c | {p: 'ffffff' for p in ((5, 3), (8, 2), (4, 7))} | {p: '1e6a64' for p in ((7, 6), (10, 7), (6, 9))}
 
 
-@art('5e5a48')
+def in_stone(c):
+    return c | solid([(1.6, 11.6), (5, 10.4), (7, 11.8), (10, 10.6), (13.4, 12), (12.6, 15.6), (2.6, 15.6)], '3c3a40 57545a 76727a 96929a b8b4ba', seed=4, rough=.5)
+
+
+@art('240806')
+def gem_limb_spine():
+    c = {}
+    for i, (x, y) in enumerate(((3, 9), (5, 7), (7, 5), (9, 3), (11, 1))): c |= solid([(x - .6, y + 4), (x + .6, y - 1), (x + 3, y - 1.4), (x + 3.4, y + 2), (x + 1.4, y + 4.4)], '4c1410 7c2418 a83c24 cc6838 e8a068')
+    return in_stone(c)
+
+
+@art('1c0406')
+def gem_limb_heart():
+    c = solid(round_(7.6, 6.4, 5.4), '5c0c10 901418 c42a24 f0603c ffb48c')
+    return in_stone(c | {(5, 4): 'ffe4d0', (6, 4): 'ffb48c', (5, 5): 'ffb48c', (8, 7): 'ff9058', (9, 7): 'f0603c', (8, 8): 'f0603c', (4, 8): '5c0c10', (10, 3): '901418'})
+
+
+@art('4a4636')
 def enochs_walk():
-    def foot(x0, y0, sole, toe):
-        c = {(x0 + x, y0 + y): sole for x, y in ((1, 2), (2, 2), (3, 2), (0, 3), (1, 3), (2, 3), (3, 3), (0, 4), (1, 4), (2, 4), (3, 4), (1, 5), (2, 5), (1, 6), (2, 6), (3, 6), (1, 7), (2, 7), (3, 7), (1, 8), (2, 8))}
-        return c | {(x0 + x, y0 + y): toe for x, y in ((0, 1), (1, 0), (2, 0), (3, 1), (1, 3), (2, 7))}
-    return foot(2, 7, 'b0ac98', 'c8c4b0') | foot(9, 0, 'fff8dc', 'ffffff')
+    # A left foot and a right: heel, arch and toes. The one behind is going out.
+    rows = """
+..ww..
+wwwwww
+wwwww.
+.wwww.
+..www.
+..www.
+..www.
+...w..""".strip().split()
+    def foot(x0, y0, flip, shades):
+        return {(x0 + (5 - i if flip else i), y0 + j): shades[0 if j < 1 else 1 if i % 2 == j % 2 else 2] for j, row in enumerate(rows) for i, k in enumerate(row) if k == 'w'}
+    return foot(1, 7, False, ('a8a48e', '8e8a76', '9a9682')) | foot(8, 1, True, ('ffffff', 'fff6d4', 'fffbea')) | {(1, 6): '9a9682', (2, 5): 'a8a48e', (4, 5): 'a8a48e', (13, 0): 'ffffff', (11, 0): 'fff6d4', (9, 0): 'fffbea'}
 
 
 for colour, (a, b) in {'': ('a83a34', '6a1c1c'), '_blue': ('4a86d8', '1e3e80'), '_green': ('4cb070', '1e5a38'), '_black': ('3a3644', '16141c')}.items():
@@ -395,7 +424,7 @@ def major_arcana():
 for out in (False, True):
     def tongue(out=out):
         c = line((1, 14), (3, 12), colours='6d4327 93613a', width=2) | {(3, 10): 'c99349', (4, 11): 'edc27e', (5, 12): 'c99349', (6, 13): '6d471f', (2, 9): '9c6a30'}
-        if not out: return c | solid([(4, 10.6), (6.6, 6), (10, 3.6), (13.4, .6), (12, 4), (15.2, 2.8), (12, 6.6), (9, 9.4), (5.6, 12)], BRONZE) | line((6, 10), (11, 5), colours='edc27e')
+        if not out: return c | solid([(4, 10.6), (6.6, 6), (10, 3.6), (13.4, .6), (12, 4), (15.2, 2.8), (12, 6.6), (9, 9.4), (5.6, 12)], '3e2a14 5e4020 7c5a2e 9a7640 b89458') | line((6, 10), (11, 5), colours='b89458') | {(13, 3): '3e2a14', (14, 2): '3e2a14'}
         c |= {k: v for k, v in (line((5, 10), (8, 8), (7, 5), (10, 4), (12, 5), (14, 2), (13, 0), colours='ff8a2a ffb45a', width=2) | line((14, 3), (15, 3), colours='ff8a2a')).items()}
         return c | {(13, 0): 'fff0c0', (15, 3): 'fff0c0', (8, 7): 'ffe0a0', (10, 4): 'ffe0a0', (12, 4): 'ffe0a0'}
     art('4a1c0a' if out else '2a1a0c', 'tongue_of_flame' + ('_out' if out else ''))(tongue)

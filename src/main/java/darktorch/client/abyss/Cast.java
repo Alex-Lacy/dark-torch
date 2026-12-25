@@ -19,8 +19,8 @@ final class Cast {
         Actors.add(new Actors.Part<>(QuietBeasts.WHEEL_MITE, "chokmah/wheel_mite", WheelMiteModel::createBodyLayer, WheelMiteAnimations.STAND, WheelMiteAnimations.ROLL, WheelMiteAnimations.DEATH))
                 .acts(WheelMiteAnimations.TIP, WheelMiteAnimations.MEND).sized(0.9f, 0.2f, 2.4f).looks("none", 0);
         Actors.add(new Actors.Part<>(QuietBeasts.SIN_EATER, "binah/sin_eater", SinEaterModel::createBodyLayer, SinEaterAnimations.IDLE, SinEaterAnimations.MOVE, SinEaterAnimations.DEATH))
-                .acts(SinEaterAnimations.EAT, SinEaterAnimations.TAKE).sized(1, 0.6f, 2.4f).also((e, partial) -> root -> root.getChild("body").getChild("skirt").getChild("trunk").getChild("hump").getChild("sins").visible = e.laden());
-        Actors.add(new Actors.Part<>(QuietBeasts.BLACK_DOG, "binah/black_dog", BlackDogModel::createBodyLayer, BlackDogAnimations.IDLE, BlackDogAnimations.MOVE, BlackDogAnimations.DEATH))
+                .acts(SinEaterAnimations.EAT, SinEaterAnimations.TAKE).sized(1, 0.6f, 2.4f).also((e, partial) -> root -> root.getChild("body").getChild("load").getChild("sins").visible = e.laden());
+        Actors.add(new Actors.Part<>(QuietBeasts.BLACK_DOG, "binah/black_dog", BlackDogModel::createBodyLayer, BlackDogAnimations.IDLE, BlackDogAnimations.MOVE, BlackDogAnimations.SIT))
                 .acts(BlackDogAnimations.SIT, BlackDogAnimations.LOOK, BlackDogAnimations.LEAVE).sized(1, 0.7f, 2);
         Actors.add(new Actors.Part<>(QuietBeasts.PALE_FISH, "binah/pale_fish", PaleFishModel::createBodyLayer, PaleFishAnimations.SWIM, PaleFishAnimations.SWIM, PaleFishAnimations.FLOP))
                 .acts(PaleFishAnimations.DART, PaleFishAnimations.FLOP).sized(0.8f, 0.2f, 2).looks("none", 0);
