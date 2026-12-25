@@ -29,6 +29,18 @@ public final class MusicNet {
     public static void register(IEventBus modBus, IEventBus gameBus) {
         modBus.addListener(MusicNet::payloads);
         gameBus.addListener(MusicNet::login);
+        gameBus.addListener(MusicNet::cloned);
+    }
+
+    /** A death makes a new player: the floors already heard go with them (persistent data isn't copied by itself). */
+    private static void cloned(PlayerEvent.Clone event) {
+        int heard = event.getOriginal().getPersistentData().getIntOr(HEARD, 0);
+        if (heard != 0) event.getEntity().getPersistentData().putInt(HEARD, heard);
+    }
+
+    /** The floors this player has heard, as bits. */
+    public static int heard(net.minecraft.world.entity.player.Player p) {
+        return p.getPersistentData().getIntOr(HEARD, 0);
     }
 
     /** A boss fight this player is in: the boss's name ("" when it's over), its entity, whether its first attack has come, and its phase. */
@@ -112,6 +124,14 @@ public final class MusicNet {
     /** Sent by a boss to someone in its fight, every half second while it lasts. */
     public static void fight(ServerPlayer p, String boss, int id, boolean underWay, int phase) {
         if (p.connection.hasChannel(Boss.TYPE)) PacketDistributor.sendToPlayer(p, new Boss(boss, id, underWay, phase));
+    }
+
+    /** A fight with no music of its own: the floor's song fades out and nothing takes its place, so its warnings can be heard. */
+    public static final String QUIET = "quiet";
+
+    /** Every half second, for a fight that has no music (Sound's batch 2): whoever it's after hears no floor song over it. */
+    public static void quiet(net.minecraft.world.entity.Mob boss) {
+        if (boss.tickCount % 10 == 0 && boss.isAlive() && boss.getTarget() instanceof ServerPlayer p && p.isAlive() && p.distanceToSqr(boss) < 64 * 64) fight(p, QUIET, boss.getId(), true, 1);
     }
 
     /** The fight is over for this player (the boss died, or faded). */

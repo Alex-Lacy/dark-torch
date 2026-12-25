@@ -118,7 +118,7 @@ public class Executioner extends Monster {
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, HEALTH).add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.FOLLOW_RANGE, 48)
+        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, darktorch.boss.BossHealth.attribute(HEALTH)).add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.FOLLOW_RANGE, 48)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.ARMOR, 0).add(Attributes.STEP_HEIGHT, 1.1);
     }
 
@@ -252,13 +252,13 @@ public class Executioner extends Monster {
             case CHOP -> {
                 root();
                 if (actionTicks < CHOP_WARN / 2) turnTo(p.position());
-                if (actionTicks == 1) level.playSound(null, blockPosition(), SoundEvents.WARDEN_SNIFF, SoundSource.HOSTILE, 2f, 0.4f);
+                if (actionTicks == 1) level.playSound(null, blockPosition(), darktorch.abyss.AbyssSounds.BOSS_HOOD_BREATH.get(), SoundSource.HOSTILE, 1.5f, 1);
                 if (actionTicks >= CHOP_WARN) chop(level, now);
             }
             case DOUBLE -> {
                 root();
                 if (actionTicks < CHOP_WARN / 2) turnTo(p.position());
-                if (actionTicks == 1) level.playSound(null, blockPosition(), SoundEvents.WARDEN_SNIFF, SoundSource.HOSTILE, 2f, 0.6f);
+                if (actionTicks == 1) level.playSound(null, blockPosition(), darktorch.abyss.AbyssSounds.BOSS_HOOD_BREATH.get(), SoundSource.HOSTILE, 1.5f, 1);
                 if (actionTicks >= CHOP_WARN) bounce(level);
             }
             case REDOUBLE -> {
@@ -272,7 +272,7 @@ public class Executioner extends Monster {
             }
             case STUCK -> {
                 root();
-                if (actionTicks % 10 == 0) level.playSound(null, blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.6f * (1 - actionTicks / (float) STUCK_FOR) + 0.1f, 1.6f);
+                if (actionTicks == 1) level.playSound(null, blockPosition(), darktorch.abyss.AbyssSounds.BOSS_AXE_RING.get(), SoundSource.HOSTILE, 1.5f, 1);
                 if (actionTicks >= STUCK_FOR) {
                     done(now);
                     // Unhurried: he works the axe free, shakes it once, and takes a full second to face you again.
@@ -740,6 +740,11 @@ public class Executioner extends Monster {
         return a == PINNING || a == AWAY || a == STEPPING || a == RAISING;
     }
 
+    /** His health as the fight counts it: 1,024 with Balance's pass on, the spec's placeholder 1,500 with it off. */
+    public static double worth() {
+        return darktorch.abyss.mob.FloorDamage.pick(HEALTH, 1024.0);
+    }
+
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         if (crumbling || source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) && !kneeling()) {
@@ -767,6 +772,8 @@ public class Executioner extends Monster {
             level.playSound(null, blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.8f, 1.6f);
             return false;
         }
+        // What he is worth (Balance: 1,024 now, as every fight so far really was; the spec's 1,500 kept behind the switch).
+        amount = darktorch.boss.BossHealth.take(this, worth(), amount);
         if (action() == BITTEN) amount *= BITTEN_TAKES;
         long now = level.getGameTime();
         while (!recent.isEmpty() && recent.peekFirst()[0] < now - BURST_WINDOW) recent.removeFirst();

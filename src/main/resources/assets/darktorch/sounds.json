@@ -386,5 +386,612 @@
         "stream": true
       }
     ]
+  },
+  "ambient.keter": {
+    "sounds": [
+      {
+        "name": "darktorch:abyss/ambient.keter1",
+        "stream": true
+      }
+    ]
+  },
+  "ambient.chokmah": {
+    "sounds": [
+      {
+        "name": "darktorch:abyss/ambient.chokmah1",
+        "stream": true
+      }
+    ]
+  },
+  "ambient.binah": {
+    "sounds": [
+      {
+        "name": "darktorch:abyss/ambient.binah1",
+        "stream": true
+      }
+    ]
+  },
+  "ambient.binah.bell": {
+    "subtitle": "subtitles.darktorch.ambient.binah.bell",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/ambient.binah.bell1"
+      },
+      {
+        "name": "darktorch:abyss/ambient.binah.bell2"
+      }
+    ]
+  },
+  "ambient.chesed": {
+    "sounds": [
+      {
+        "name": "darktorch:abyss/ambient.chesed1",
+        "stream": true
+      }
+    ]
+  },
+  "ambient.gevurah": {
+    "sounds": [
+      {
+        "name": "darktorch:abyss/ambient.gevurah1",
+        "stream": true
+      }
+    ]
+  },
+  "ambient.gevurah.hammer": {
+    "subtitle": "subtitles.darktorch.ambient.gevurah.hammer",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/ambient.gevurah.hammer1"
+      },
+      {
+        "name": "darktorch:abyss/ambient.gevurah.hammer2"
+      },
+      {
+        "name": "darktorch:abyss/ambient.gevurah.hammer3"
+      }
+    ]
+  },
+  "ambient.tiferet.dark": {
+    "sounds": [
+      {
+        "name": "darktorch:abyss/ambient.tiferet.dark1",
+        "stream": true
+      }
+    ]
+  },
+  "ambient.tiferet.statue": {
+    "subtitle": "subtitles.darktorch.ambient.tiferet.statue",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/ambient.tiferet.statue1"
+      },
+      {
+        "name": "darktorch:abyss/ambient.tiferet.statue2"
+      },
+      {
+        "name": "darktorch:abyss/ambient.tiferet.statue3"
+      }
+    ]
+  },
+  "ambient.netzach": {
+    "sounds": [
+      {
+        "name": "darktorch:abyss/ambient.netzach1",
+        "stream": true
+      }
+    ]
+  },
+  "ambient.hod": {
+    "sounds": [
+      {
+        "name": "darktorch:abyss/ambient.hod1",
+        "stream": true
+      }
+    ]
+  },
+  "ambient.yesod": {
+    "sounds": [
+      {
+        "name": "darktorch:abyss/ambient.yesod1",
+        "stream": true
+      }
+    ]
+  },
+  "ambient.malkuth": {
+    "sounds": [
+      {
+        "name": "darktorch:abyss/ambient.malkuth1",
+        "stream": true
+      }
+    ]
+  },
+  "boss.axe_ring": {
+    "subtitle": "subtitles.darktorch.boss.axe_ring",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.axe_ring1"
+      },
+      {
+        "name": "darktorch:abyss/boss.axe_ring2"
+      }
+    ]
+  },
+  "boss.hood_breath": {
+    "subtitle": "subtitles.darktorch.boss.hood_breath",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.hood_breath1"
+      },
+      {
+        "name": "darktorch:abyss/boss.hood_breath2"
+      },
+      {
+        "name": "darktorch:abyss/boss.hood_breath3"
+      }
+    ]
+  },
+  "boss.blade_line": {
+    "subtitle": "subtitles.darktorch.boss.blade_line",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.blade_line1"
+      }
+    ]
+  },
+  "boss.gavel": {
+    "subtitle": "subtitles.darktorch.boss.gavel",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.gavel1"
+      },
+      {
+        "name": "darktorch:abyss/boss.gavel2"
+      }
+    ]
+  },
+  "boss.parchment": {
+    "subtitle": "subtitles.darktorch.boss.parchment",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.parchment1"
+      },
+      {
+        "name": "darktorch:abyss/boss.parchment2"
+      }
+    ]
+  },
+  "boss.wing_beat": {
+    "subtitle": "subtitles.darktorch.boss.wing_beat",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.wing_beat1"
+      },
+      {
+        "name": "darktorch:abyss/boss.wing_beat2"
+      },
+      {
+        "name": "darktorch:abyss/boss.wing_beat3"
+      },
+      {
+        "name": "darktorch:abyss/boss.wing_beat4"
+      }
+    ]
+  },
+  "boss.wing_snap": {
+    "subtitle": "subtitles.darktorch.boss.wing_snap",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.wing_snap1"
+      },
+      {
+        "name": "darktorch:abyss/boss.wing_snap2"
+      }
+    ]
+  },
+  "boss.seraph_notes": {
+    "subtitle": "subtitles.darktorch.boss.seraph_notes",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.seraph_notes1"
+      }
+    ]
+  },
+  "boss.blink": {
+    "subtitle": "subtitles.darktorch.boss.blink",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.blink1"
+      },
+      {
+        "name": "darktorch:abyss/boss.blink2"
+      },
+      {
+        "name": "darktorch:abyss/boss.blink3"
+      }
+    ]
+  },
+  "boss.hydra_rattle": {
+    "subtitle": "subtitles.darktorch.boss.hydra_rattle",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.hydra_rattle1"
+      },
+      {
+        "name": "darktorch:abyss/boss.hydra_rattle2"
+      }
+    ]
+  },
+  "boss.hydra_gulp": {
+    "subtitle": "subtitles.darktorch.boss.hydra_gulp",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.hydra_gulp1"
+      },
+      {
+        "name": "darktorch:abyss/boss.hydra_gulp2"
+      }
+    ]
+  },
+  "boss.wet_snap": {
+    "subtitle": "subtitles.darktorch.boss.wet_snap",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.wet_snap1"
+      },
+      {
+        "name": "darktorch:abyss/boss.wet_snap2"
+      }
+    ]
+  },
+  "boss.stretch": {
+    "subtitle": "subtitles.darktorch.boss.stretch",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.stretch1"
+      },
+      {
+        "name": "darktorch:abyss/boss.stretch2"
+      }
+    ]
+  },
+  "boss.toll": {
+    "subtitle": "subtitles.darktorch.boss.toll",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.toll1"
+      }
+    ]
+  },
+  "boss.keys": {
+    "subtitle": "subtitles.darktorch.boss.keys",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.keys1"
+      },
+      {
+        "name": "darktorch:abyss/boss.keys2"
+      },
+      {
+        "name": "darktorch:abyss/boss.keys3"
+      },
+      {
+        "name": "darktorch:abyss/boss.keys4"
+      }
+    ]
+  },
+  "boss.lantern_chain": {
+    "subtitle": "subtitles.darktorch.boss.lantern_chain",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.lantern_chain1"
+      },
+      {
+        "name": "darktorch:abyss/boss.lantern_chain2"
+      }
+    ]
+  },
+  "boss.shutter": {
+    "subtitle": "subtitles.darktorch.boss.shutter",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.shutter1"
+      },
+      {
+        "name": "darktorch:abyss/boss.shutter2"
+      }
+    ]
+  },
+  "boss.latch": {
+    "subtitle": "subtitles.darktorch.boss.latch",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.latch1"
+      },
+      {
+        "name": "darktorch:abyss/boss.latch2"
+      }
+    ]
+  },
+  "boss.lamp_out": {
+    "subtitle": "subtitles.darktorch.boss.lamp_out",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.lamp_out1"
+      },
+      {
+        "name": "darktorch:abyss/boss.lamp_out2"
+      },
+      {
+        "name": "darktorch:abyss/boss.lamp_out3"
+      }
+    ]
+  },
+  "boss.foot_scrape": {
+    "subtitle": "subtitles.darktorch.boss.foot_scrape",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.foot_scrape1"
+      },
+      {
+        "name": "darktorch:abyss/boss.foot_scrape2"
+      },
+      {
+        "name": "darktorch:abyss/boss.foot_scrape3"
+      }
+    ]
+  },
+  "boss.sharp_breath": {
+    "subtitle": "subtitles.darktorch.boss.sharp_breath",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.sharp_breath1"
+      },
+      {
+        "name": "darktorch:abyss/boss.sharp_breath2"
+      },
+      {
+        "name": "darktorch:abyss/boss.sharp_breath3"
+      }
+    ]
+  },
+  "boss.steel_clean": {
+    "subtitle": "subtitles.darktorch.boss.steel_clean",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.steel_clean1"
+      },
+      {
+        "name": "darktorch:abyss/boss.steel_clean2"
+      },
+      {
+        "name": "darktorch:abyss/boss.steel_clean3"
+      }
+    ]
+  },
+  "boss.steel_dull": {
+    "subtitle": "subtitles.darktorch.boss.steel_dull",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.steel_dull1"
+      },
+      {
+        "name": "darktorch:abyss/boss.steel_dull2"
+      },
+      {
+        "name": "darktorch:abyss/boss.steel_dull3"
+      }
+    ]
+  },
+  "boss.spear_flight": {
+    "subtitle": "subtitles.darktorch.boss.spear_flight",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.spear_flight1"
+      }
+    ]
+  },
+  "boss.relic_note": {
+    "subtitle": "subtitles.darktorch.boss.relic_note",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.relic_note1"
+      }
+    ]
+  },
+  "boss.all_leaves": {
+    "subtitle": "subtitles.darktorch.boss.all_leaves",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.all_leaves1"
+      }
+    ]
+  },
+  "boss.stake_drive": {
+    "subtitle": "subtitles.darktorch.boss.stake_drive",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.stake_drive1"
+      },
+      {
+        "name": "darktorch:abyss/boss.stake_drive2"
+      }
+    ]
+  },
+  "world.heart_lit": {
+    "subtitle": "subtitles.darktorch.world.heart_lit",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/world.heart_lit1"
+      }
+    ]
+  },
+  "world.fast_travel": {
+    "subtitle": "subtitles.darktorch.world.fast_travel",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/world.fast_travel1"
+      }
+    ]
+  },
+  "boss.verse.1": {
+    "subtitle": "subtitles.darktorch.boss.verse",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.verse1"
+      }
+    ]
+  },
+  "boss.verse.2": {
+    "subtitle": "subtitles.darktorch.boss.verse",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.verse2"
+      }
+    ]
+  },
+  "boss.verse.3": {
+    "subtitle": "subtitles.darktorch.boss.verse",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.verse3"
+      }
+    ]
+  },
+  "boss.verse.4": {
+    "subtitle": "subtitles.darktorch.boss.verse",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.verse4"
+      }
+    ]
+  },
+  "boss.verse.5": {
+    "subtitle": "subtitles.darktorch.boss.verse",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.verse5"
+      }
+    ]
+  },
+  "boss.verse.6": {
+    "subtitle": "subtitles.darktorch.boss.verse",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.verse6"
+      }
+    ]
+  },
+  "boss.verse.7": {
+    "subtitle": "subtitles.darktorch.boss.verse",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.verse7"
+      }
+    ]
+  },
+  "boss.verse.8": {
+    "subtitle": "subtitles.darktorch.boss.verse",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.verse8"
+      }
+    ]
+  },
+  "boss.hydra_breath.1": {
+    "subtitle": "subtitles.darktorch.boss.hydra_breath",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.hydra_breath1"
+      }
+    ]
+  },
+  "boss.hydra_breath.2": {
+    "subtitle": "subtitles.darktorch.boss.hydra_breath",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.hydra_breath2"
+      }
+    ]
+  },
+  "boss.hydra_breath.3": {
+    "subtitle": "subtitles.darktorch.boss.hydra_breath",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.hydra_breath3"
+      }
+    ]
+  },
+  "boss.hydra_breath.4": {
+    "subtitle": "subtitles.darktorch.boss.hydra_breath",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.hydra_breath4"
+      }
+    ]
+  },
+  "boss.hydra_breath.5": {
+    "subtitle": "subtitles.darktorch.boss.hydra_breath",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.hydra_breath5"
+      }
+    ]
+  },
+  "boss.hydra_breath.6": {
+    "subtitle": "subtitles.darktorch.boss.hydra_breath",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.hydra_breath6"
+      }
+    ]
+  },
+  "boss.hydra_breath.7": {
+    "subtitle": "subtitles.darktorch.boss.hydra_breath",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.hydra_breath7"
+      }
+    ]
+  },
+  "boss.hydra_breath.8": {
+    "subtitle": "subtitles.darktorch.boss.hydra_breath",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.hydra_breath8"
+      }
+    ]
+  },
+  "boss.hydra_breath.9": {
+    "subtitle": "subtitles.darktorch.boss.hydra_breath",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.hydra_breath9"
+      }
+    ]
+  },
+  "boss.ophan_hum.1": {
+    "subtitle": "subtitles.darktorch.boss.ophan_hum",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.ophan_hum1"
+      }
+    ]
+  },
+  "boss.ophan_hum.2": {
+    "subtitle": "subtitles.darktorch.boss.ophan_hum",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.ophan_hum2"
+      }
+    ]
+  },
+  "boss.ophan_hum.3": {
+    "subtitle": "subtitles.darktorch.boss.ophan_hum",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.ophan_hum3"
+      }
+    ]
   }
 }

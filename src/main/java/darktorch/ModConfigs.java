@@ -60,6 +60,11 @@ public final class ModConfigs {
             .comment("The King of the Wood's duel has its own music. His spec leans toward a silent duel; this is AL's open question.")
             .define("woodKingMusic", true);
 
+    public static final ModConfigSpec.BooleanValue FLOOR_DAMAGE_PASS = BUILDER
+            .comment("Balance's damage pass of 25 December (balance/floor-changes.md, Part B): Abyss mobs, the Grave Warden and the Greater Ophan hit harder,",
+                    "and the Warden has 600 health. Not yet seen by AL. Off puts back the numbers from before.")
+            .define("floorDamagePass", true);
+
     public static final ModConfigSpec.BooleanValue COMPANION_WORKS = BUILDER
             .comment("The Eleventh may break and place blocks (trees, exposed ore, ripe crops, torches), only where its owner could.")
             .define("eleventhWorks", true);

@@ -111,7 +111,7 @@ public final class Keepers {
     static void tick(ServerLevel level) {
         TOLLS.removeIf(t -> {
             if (t.at > level.getGameTime()) return false;
-            if (level.getPlayerByUUID(t.who) instanceof Player p) level.playSound(null, p.blockPosition(), Voices.KEEPER_BELL.get(), SoundSource.HOSTILE, 5f, 0.55f);
+            if (level.getPlayerByUUID(t.who) instanceof Player p) level.playSound(null, p.blockPosition(), Voices.KEEPER_BELL.get(), SoundSource.HOSTILE, 5f, 1);
             return true;
         });
         if (level.getGameTime() % 20 != 0) return;

@@ -115,6 +115,7 @@ public class Chashmal extends Monster implements ChesedMobs.Charged {
 
     @Override
     protected void customServerAiStep(ServerLevel level) {
+        darktorch.music.MusicNet.quiet(this);
         super.customServerAiStep(level);
         LivingEntity target = getTarget();
         entityData.set(FALLEN, hasEffect(ChesedStorms.OILED));
