@@ -98,6 +98,9 @@ public final class GevurahMobs {
             BlockPos up = at.above(16);
             return level.noCollision(EntityTypes.GHAST.getSpawnAABB(up.getX() + 0.5, up.getY(), up.getZ() + 0.5).inflate(2)) && tough(EntityTypes.GHAST.spawn(level, up, EntitySpawnReason.NATURAL), 16);
         }
+        // A Seraph, uncommon, and only one near anyone at a time: it circles high over the island.
+        if (k >= 90 && level.getEntitiesOfClass(darktorch.court.Seraph.class, new net.minecraft.world.phys.AABB(at).inflate(96)).isEmpty())
+            return darktorch.court.Court.SERAPH.get().spawn(level, at.above(12), EntitySpawnReason.NATURAL) != null;
         if (k >= 78) return CREEPER.get().spawn(level, at, EntitySpawnReason.NATURAL) != null;
         for (int i = 0, n = Math.min(room, 2); i < n; i++) (r.nextBoolean() ? HUSK : GREMLIN).get().spawn(level, at, EntitySpawnReason.NATURAL);
         return true;

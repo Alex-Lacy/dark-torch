@@ -1495,6 +1495,18 @@ names |= {'itemGroup.darktorch.abyss': 'Dark Torch: the Abyss', 'biome.darktorch
           'item.darktorch.angel_core.lore_2': 'Set this in its heart, and strike it with abyssal fire.',
           'block.darktorch.set_angel_core': 'Angel Core', 'block.darktorch.abyss_gate': 'Way Down',
           'message.darktorch.abyss.no_deeper': 'The cloud has no other side yet. It lets you out where you came in.'}
+# ---- Gevurah's court (gevurah-boss-trial.md, gevurah-boss-seraph.md) ----
+# Judgment: the court's own damage, which fire resistance does not stop (it is in no fire tag).
+write(D / 'damage_type/judgment.json', {'exhaustion': 0.1, 'message_id': 'darktorch.judgment', 'scaling': 'never'})
+# Drawn by tools/draw_seraphs_coal.py.
+write(A / 'models/item/abyss/seraphs_coal.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': ITEM + 'seraphs_coal'}})
+item('seraphs_coal', ITEM + 'seraphs_coal')
+item('seraph_spawn_egg', 'minecraft:item/blaze_spawn_egg')
+write(D / 'loot_table/entities/seraph.json', {'type': 'minecraft:entity', 'random_sequence': NS + 'entities/seraph', 'pools': [
+    {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': NS + 'pale_ash', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 2, 'max': 4}}}]}]})
+names |= {'entity.darktorch.seraph': 'Seraph', 'entity.darktorch.seraphs_coal': "Seraph's Coal", 'item.darktorch.seraphs_coal': "Seraph's Coal", 'item.darktorch.seraph_spawn_egg': 'Seraph Spawn Egg',
+          'effect.darktorch.cleansed': 'Cleansed', 'death.attack.darktorch.judgment': '%1$s was judged', 'death.attack.darktorch.judgment.player': '%1$s was judged by %2$s'}
+
 extra = Path('tools/abyss_names.json')
 if extra.exists():
     names |= json.loads(extra.read_text())
