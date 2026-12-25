@@ -1,0 +1,11 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "building",
+ "ingredients": [
+  "darktorch:lined_tidewood"
+ ],
+ "result": {
+  "id": "minecraft:birch_planks",
+  "count": 4
+ }
+}

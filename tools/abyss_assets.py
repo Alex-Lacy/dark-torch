@@ -443,6 +443,105 @@ bark = [({'parent': MC + 'cube_column', 'textures': {'side': TEX + 'veilbark', '
       'elements': [box({f: '#side' if f in ('north', 'south', 'west', 'east') else '#end' for f in FACES}), box('#glow', True, ('north', 'south', 'west', 'east'))]}, n, often)
     for n, often in (('veilbark_vein', 1), ('veilbark_thread', 1), ('veilbark_glint', 1))]
 state('veilbark', {'variants': {k: [{'model': model(n, m), **v, 'weight': often} for m, n, often in bark] for k, v in AXES.items()}})
+
+
+# What the Tree is on each floor (tools/draw_tree.py)
+SIDES4 = ('north', 'south', 'west', 'east')
+
+
+def skin(block, end, kinds, own=True):
+    """A log whose bark has more than one face, each as often as its weight. kinds: (texture, weight), and True after it if it glows from its own picture."""
+    out = []
+    for i, (t, often, *lit) in enumerate(kinds):
+        name = block if i == 0 else t
+        out.append((column_model(name, t, end, lit), often))
+    state(block, {'variants': {k: [{'model': m, **v, 'weight': often} for m, often in out] for k, v in AXES.items()}})
+    if own:
+        item(block, out[0][0])
+        named(block, axe)
+        drops(block)
+        tag('block/logs', NS + block)
+        tag('item/logs', NS + block)
+
+
+def column_model(name, side, end, lit):
+    if not lit:
+        return model(name, {'parent': MC + 'cube_column', 'textures': {'side': TEX + side, 'end': TEX + end}})
+    return model(name, {'parent': MC + 'block', 'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + side, 'side': TEX + side, 'end': TEX + end, 'glow': TEX + side + '_glow'},
+                        'elements': [box({f: '#side' if f in SIDES4 else '#end' for f in FACES}), box('#glow', True, SIDES4)]})
+
+
+skin('crownwood_log', 'crownwood_log_top', (('crownwood_log', 11), ('crownwood_log_gilt', 1)), False)
+skin('carved_heartwood', 'stripped_heartwood_log_top', (('carved_heartwood', 1),))
+skin('overgrown_laurelwood', 'laurelwood_log_top', (('overgrown_laurelwood', 6), ('overgrown_laurelwood_red', 1), ('overgrown_laurelwood_white', 1)))
+skin('hallwood_bark', 'hallwood_bark_top', (('hallwood_bark', 7), ('hallwood_bark_written', 1)))
+skin('tidewood', 'tidewood_top', (('tidewood', 1),))
+skin('lined_tidewood', 'tidewood_top', (('tidewood_lined', 1),))
+skin('barnacled_tidewood', 'tidewood_top', (('tidewood_barnacled', 1),))
+skin('pitch_root', 'pitch_root_top', (('pitch_root', 5), ('pitch_root_seeping', 1)), False)
+item('pitch_root', NS + 'block/abyss/pitch_root')
+named('pitch_root')
+for log, planks in (('carved_heartwood', 'heartwood'), ('overgrown_laurelwood', 'laurelwood'), ('tidewood', None), ('lined_tidewood', None), ('barnacled_tidewood', None), ('hallwood_bark', 'hallwood')):
+    # Each saws to the planks of the floor it grew on; Yesod has none of its own, and its wood is as good as birch.
+    write(D / f'recipe/abyss/{log}_to_planks.json', {'type': 'minecraft:crafting_shapeless', 'category': 'building', 'ingredients': [NS + log], 'result': {'id': 'minecraft:birch_planks' if planks is None else NS + planks + '_planks', 'count': 4}})
+for twig, glow in (('splintered_crownwood', False), ('star_twig', True), ('ember_twig', True), ('coral_twig', False)):
+    t = {'particle': TEX + twig, 'cross': TEX + twig} | ({'glow': TEX + twig + '_glow'} if glow else {})
+    m = model(twig, {'ambientocclusion': False, 'render_type': 'minecraft:cutout', 'textures': t, 'elements': cross() + (cross(glow=True, texture='#glow') if glow else [])})
+    state(twig, {'variants': {f'facing={f}': {'model': m, **v} for f, v in TURNS.items()}})
+    flat(twig, TEX + twig)
+    named(twig)
+drops('star_twig'); drops('coral_twig')
+write(D / 'loot_table/blocks/splintered_crownwood.json', {'type': 'minecraft:block', 'random_sequence': NS + 'blocks/splintered_crownwood'})
+drops('ember_twig', {'type': 'minecraft:item', 'name': 'minecraft:charcoal'})
+for hangs in ('grave_cloth', 'root_hair'):
+    m = {t: model(hangs + ('_tail' if t else ''), {'ambientocclusion': False, 'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + hangs, 'cross': TEX + hangs + ('_tail' if t else '')}, 'elements': cross()}) for t in (False, True)}
+    state(hangs, {'variants': {f'tail={"true" if t else "false"}': {'model': m[t]} for t in (False, True)}})
+    flat(hangs, TEX + hangs + '_tail')
+    named(hangs)
+    drops(hangs)
+write(D / 'recipe/abyss/lead_from_weeping_strands.json', {'type': 'minecraft:crafting_shapeless', 'category': 'misc', 'ingredients': [NS + 'weeping_strands'] * 4, 'result': {'id': 'minecraft:lead', 'count': 1}})
+write(D / 'recipe/abyss/string_from_grave_cloth.json', {'type': 'minecraft:crafting_shapeless', 'category': 'misc', 'ingredients': [NS + 'grave_cloth'], 'result': {'id': 'minecraft:string', 'count': 2}})
+plant('mistletoe')
+drops('mistletoe')
+for leaf, flower in (('mercy_leaves', 'mercy_leaves_blossom'), ('laurel_leaves', 'laurel_leaves_bloom')):
+    ms = [model(n, {'parent': MC + 'cube_all', 'render_type': 'minecraft:cutout', 'textures': {'all': TEX + n}}) for n in (leaf, flower)]
+    state(leaf, {'variants': {'': [{'model': ms[0], 'weight': 4}, {'model': ms[1], 'weight': 1}]}})
+    item(leaf, ms[0])
+    named(leaf)
+    drops(leaf)
+for full in (False, True):
+    side = 'bough_nest' + ('_full' if full else '')
+    def comb(frm, to, uv):
+        return {'from': frm, 'to': to, 'faces': {f: {'texture': '#end' if f in ('up', 'down') else '#side', 'uv': [frm[0], frm[2], to[0], to[2]] if f in ('up', 'down') else uv} for f in FACES}}
+    model(side, {'parent': MC + 'block', 'textures': {'particle': TEX + 'bough_nest', 'side': TEX + side, 'end': TEX + 'bough_nest_end'},
+                 'elements': [comb([5, 14, 5], [11, 16, 11], [5, 0, 11, 2]), comb([2, 5, 2], [14, 14, 14], [2, 2, 14, 11]), comb([4, 2, 4], [12, 5, 12], [4, 11, 12, 14])]})
+state('bough_nest', {'variants': {f'full={f}': {'model': f'{NS}block/abyss/bough_nest' + ('_full' if f == 'true' else '')} for f in ('false', 'true')}})
+item('bough_nest', NS + 'block/abyss/bough_nest')
+named('bough_nest')
+drops('bough_nest', {'type': 'minecraft:item', 'name': 'minecraft:honeycomb', 'functions': [{'function': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 1, 'max': 3}}]})
+gem = lambda frm, to: {'from': frm, 'to': to, 'faces': {f: {'texture': '#skin', 'uv': [0, 0, 8, 8]} for f in FACES}}
+hung = cross(texture='#stem')
+for e in hung: e['from'][1], e['to'][1] = 8, 16; [face.update(uv=[0, 0, 16, 8]) for face in e['faces'].values()]
+m = model('bough_fruit', {'parent': MC + 'block', 'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + 'bough_fruit', 'skin': TEX + 'bough_fruit', 'stem': TEX + 'bough_fruit_stem'},
+                          'elements': hung + [gem([5, 2, 5], [11, 9, 11]), gem([6, 1, 6], [10, 2, 10])]})
+state('bough_fruit', {'variants': {'': {'model': m}}})
+flat('bough_fruit', TEX + 'bough_fruit_item')
+named('bough_fruit')
+drops('bough_fruit')
+
+
+def bracket(frm, to):
+    e = {'from': frm, 'to': to, 'faces': {f: {'texture': '#gills' if f == 'down' else '#cap', 'uv': [frm[0], frm[2], to[0], to[2]] if f in ('up', 'down') else [0, 0, to[0] - frm[0], 2 * (to[1] - frm[1])]} for f in FACES}}
+    under = {'from': [frm[0] + 1, frm[1] - 1, frm[2] + 1], 'to': [to[0] - 1, frm[1], to[2]], 'light_emission': 15, 'faces': {f: {'texture': '#gills', 'uv': [frm[0], 0, to[0] - 2, 1 if f != 'down' else 8]} for f in FACES if f != 'up'}}
+    return [e, under]
+
+
+m = model('lamp_fungus', {'parent': MC + 'block', 'ambientocclusion': False, 'textures': {'particle': TEX + 'lamp_fungus', 'cap': TEX + 'lamp_fungus', 'gills': TEX + 'lamp_fungus_gills'},
+                          'elements': bracket([1, 10, 7], [10, 12, 16]) + bracket([7, 5, 9], [15, 7, 16])})
+state('lamp_fungus', {'variants': {f'facing={f}': {'model': m, **({'y': y} if y else {})} for f, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270))}})
+flat('lamp_fungus', TEX + 'lamp_fungus_item')
+named('lamp_fungus')
+drops('lamp_fungus')
 m = model('vigil_lamp', {'parent': MC + 'block', 'textures': {'particle': TEX + 'halo_stone', 'stone': TEX + 'halo_stone', 'flame': TEX + 'vigil_lamp'}, 'elements': [
     {'from': [4, 0, 4], 'to': [12, 2, 12], 'faces': {f: {'texture': '#stone'} for f in FACES}},
     {'from': [5.5, 2, 5.5], 'to': [10.5, 9, 10.5], 'light_emission': 15, 'faces': {f: {'uv': [4, 4, 12, 12], 'texture': '#flame'} for f in FACES}},
@@ -529,6 +628,7 @@ drops('mourning_iron_fence')
 column('ebonwood_log', 'ebonwood_log', 'ebonwood_log_top', tool=axe)
 column('stripped_ebonwood_log', 'stripped_ebonwood_log', 'stripped_ebonwood_log_top', tool=axe)
 tag('block/logs', NS + 'stripped_ebonwood_log')
+skin('ebonwood_log', 'ebonwood_log_top', (('ebonwood_log', 5), ('ebonwood_log_moss', 1)), False)
 write(D / 'tags/item/ebonwood_logs.json', {'values': [NS + 'ebonwood_log', NS + 'stripped_ebonwood_log']})
 wood('ebonwood')
 plant('weeping_strands')

@@ -1,0 +1,11 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "building",
+ "ingredients": [
+  "darktorch:hallwood_bark"
+ ],
+ "result": {
+  "id": "darktorch:hallwood_planks",
+  "count": 4
+ }
+}

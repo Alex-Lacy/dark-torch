@@ -255,7 +255,9 @@ public final class AbyssGenerator extends ChunkGenerator {
             for (Island i : islands) land(i);
             for (Arc a : map.shards(slab, vx, vz, vx + 15, vz + 15, islands)) shard(a);
             for (AbyssMap.Wheel w : map.wheels(slab, vx, vz, vx + 15, vz + 15, islands)) wheel(w);
-            for (AbyssMap.Wood w : map.wood(vx, vz, vx + 15, vz + 15, Slabs.depth(slab, Slabs.MAX_Y), Slabs.depth(slab, Math.max(Slabs.MIN_Y, Slabs.downAt(slab) - 40)))) wood(w);
+            List<AbyssMap.Wood> tree = map.wood(vx - TUFT, vz - TUFT, vx + 15 + TUFT, vz + 15 + TUFT, Slabs.depth(slab, Slabs.MAX_Y), Slabs.depth(slab, Math.max(Slabs.MIN_Y, Slabs.downAt(slab) - 40)));
+            for (AbyssMap.Wood w : tree) wood(w);
+            for (AbyssMap.Wood w : tree) end(w);
             if (slab == AbyssMap.BINAH || slab == AbyssMap.DAAT) AbyssSites.landing(this, map.trunk(slab, slab == AbyssMap.BINAH ? AbyssMap.SEA_Y : Daat.ROCK_Y, vx + 8, vz + 8, 80));
             if (slab == AbyssMap.DAAT) feet();
             if (slab == AbyssMap.TIFERET) for (Hearts.Heart h : map.hearts.touching(vx, vz, vx + 15, vz + 15)) CityBuilder.build(this, h);
@@ -765,7 +767,7 @@ public final class AbyssGenerator extends ChunkGenerator {
         // ---- The Tree ----
 
         /** 1 at the heart of a veil, 0 more than 32 blocks into the ramps: where a trunk's bark can be climbed. */
-        private static boolean veilbark(int slab, int y) {
+        static boolean veilbark(int slab, int y) {
             return Slabs.fromSeam(slab, y) <= Slabs.CORE_HALF + 32;
         }
 
@@ -779,17 +781,23 @@ public final class AbyssGenerator extends ChunkGenerator {
                 for (long z = Math.max(vz, (long) Math.floor(Math.min(w.z0(), w.z1()) - grow)); z < vz + 16 && z <= Math.max(w.z0(), w.z1()) + grow; z++) {
                     // The trunk's lumps run up and down it, so they're worked out once a column.
                     double lump = w.tier() == AbyssMap.TRUNK ? 1 + (AbyssMap.noise(map.seed() + 77, x / 6.0, z / 6.0) - 0.5) * 0.24 : 1;
-                    int under = Integer.MAX_VALUE;
+                    int under = Integer.MAX_VALUE, over = Integer.MIN_VALUE;
                     for (int y = y0; y <= y1; y++) {
                         double px = x + 0.5 - w.x0(), py = y + 0.5 - ya, pz = z + 0.5 - w.z0();
                         double t = Math.clamp((px * ax + py * ay + pz * az) / len2, 0, 1);
                         // A trunk is cut square at its ends, or its top would be a dome over the crown of thorns.
                         double dx = px - ax * t, dy = py - ay * t, dz = pz - az * t;
                         double r = (w.r0() + (w.r1() - w.r0()) * t) * lump, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-                        if (d <= r) under = Math.min(under, y);
-                        if (d <= r) put(x, y, z, bark(x, y, z, d > r - 1.5, w.tier() == AbyssMap.TRUNK, axis));
-                        else if (slab == AbyssMap.KETER && d < r + 1 && w.tier() != AbyssMap.TRUNK && hash(x, y, z, 9) < 0.16 && get(x, y, z).isAir()) thorn(x, y, z, dx, dy, dz);
+                        if (d <= r) {
+                            under = Math.min(under, y);
+                            over = y;
+                        }
+                        if (d <= r) put(x, y, z, bark(x, y, z, d > r - 1.5, w.tier(), axis));
+                        else if (slab == AbyssMap.KETER && d < r + 1 && w.tier() != AbyssMap.TRUNK && hash(x, y, z, 9) < 0.16 && get(x, y, z).isAir()) thorn(x, y, z, dx, dy, dz, AbyssBlocks.CROWNWOOD_THORN.get());
+                        else if ((slab == AbyssMap.CHOKMAH || slab == AbyssMap.GEVURAH) && d < r + 1 && r < 1.6 && w.tier() != AbyssMap.TRUNK && hash(x, y, z, 9) < 0.17 && get(x, y, z).isAir())
+                            thorn(x, y, z, dx, dy, dz, slab == AbyssMap.CHOKMAH ? AbyssBlocks.STAR_TWIG.get() : AbyssBlocks.EMBER_TWIG.get());
                     }
+                    if (w.tier() != AbyssMap.TRUNK && under != Integer.MAX_VALUE) hung(x, under, over, z);
                     if (slab == AbyssMap.CHESED && w.tier() != AbyssMap.TRUNK && under != Integer.MAX_VALUE && hash(x, 0, z, 12) < 0.42)
                         for (int y = under - 1, length = 1 + (int) (6 * Math.pow(hash(x, 1, z, 12), 1.6)); y >= under - length && get(x, y, z).isAir(); y--) put(x, y, z, AbyssBlocks.MERCY_BLOSSOM.get().defaultBlockState());
                     if (slab == AbyssMap.NETZACH && w.tier() != AbyssMap.TRUNK && under != Integer.MAX_VALUE && hash(x, 0, z, 12) < 0.34)
@@ -801,21 +809,82 @@ public final class AbyssGenerator extends ChunkGenerator {
                 }
         }
 
-        private void thorn(long x, int y, long z, double dx, double dy, double dz) {
+        /** What this floor hangs from its boughs, or lays along them, apart from what comes down in curtains. */
+        private void hung(long x, int under, int over, long z) {
+            double roll = hash(x, 2, z, 12);
+            int y = under - 1;
+            if (!get(x, y, z).isAir()) return;
+            if (slab == AbyssMap.BINAH && roll < 0.022) {
+                int length = 2 + (int) (roll / 0.022 * 3.99);
+                for (int k = 1; k <= length && get(x, y, z).isAir(); k++, y--) put(x, y, z, AbyssBlocks.GRAVE_CLOTH.get().defaultBlockState().setValue(HangingBlock.TAIL, k == length));
+            } else if (slab == AbyssMap.CHESED) {
+                if (roll < 0.012) put(x, y, z, AbyssBlocks.BOUGH_NEST.get().defaultBlockState().setValue(BoughNestBlock.FULL, roll < 0.008));
+                if (hash(x, 3, z, 12) < 0.55 && get(x, over + 1, z).isAir()) put(x, over + 1, z, AbyssBlocks.DEW_MOSS_CARPET.get().defaultBlockState());
+            } else if (slab == AbyssMap.GEVURAH && roll < 0.016) {
+                int length = 3 + (int) (roll / 0.016 * 12);
+                for (int k = 0; k < length && get(x, y, z).isAir(); k++, y--) put(x, y, z, Blocks.IRON_CHAIN.defaultBlockState());
+                if (hash(x, 3, z, 12) < 0.4 && get(x, y, z).isAir() && get(x, y - 1, z).isAir())
+                    put(x, y - 1, z, AbyssSites.block("gibbet_cage").setValue(PilloryBlock.FACING, Direction.from2DDataValue((int) (roll * 4000) & 3)));
+            } else if (slab == AbyssMap.TIFERET && roll < 0.03) put(x, y, z, AbyssBlocks.MISTLETOE.get().defaultBlockState());
+            else if (slab == AbyssMap.NETZACH && roll < 0.07) put(x, y, z, AbyssBlocks.BOUGH_FRUIT.get().defaultBlockState());
+        }
+
+        /** How far a tuft of leaves can reach past the end of its bough. */
+        private static final int TUFT = 6;
+
+        /** How a bough ends here: broken off, a point of light, an ember, or in leaf. */
+        private void end(AbyssMap.Wood w) {
+            if (w.tier() == AbyssMap.TRUNK || w.r1() > 1.55) return;
+            double ax = w.x1() - w.x0(), ay = w.d0() - w.d1(), az = w.z1() - w.z0(), len = Math.sqrt(ax * ax + ay * ay + az * az), cy = Slabs.yAt(slab, 0) - w.d1();
+            if (len < 0.5) return;
+            boolean dying = slab == AbyssMap.TIFERET && dead != null && dead.distance(w.x1(), cy, w.z1()) < 330;
+            if (slab == AbyssMap.CHESED || slab == AbyssMap.NETZACH || slab == AbyssMap.TIFERET && !dying) {
+                double wide = slab == AbyssMap.TIFERET ? 3.1 : 3.6 + AbyssMap.unit(Double.doubleToLongBits(w.x1()), 3) * 2.2, tall = slab == AbyssMap.TIFERET ? 3.1 : wide * (slab == AbyssMap.CHESED ? 0.42 : 0.62);
+                BlockState leaf = (slab == AbyssMap.CHESED ? AbyssBlocks.MERCY_LEAVES : slab == AbyssMap.NETZACH ? AbyssBlocks.LAUREL_LEAVES : AbyssBlocks.HEARTWOOD_LEAVES).get().defaultBlockState();
+                for (long x = Math.max(vx, (long) Math.floor(w.x1() - wide)); x <= Math.min(vx + 15, (long) Math.ceil(w.x1() + wide)); x++)
+                    for (long z = Math.max(vz, (long) Math.floor(w.z1() - wide)); z <= Math.min(vz + 15, (long) Math.ceil(w.z1() + wide)); z++)
+                        for (int y = (int) Math.floor(cy - tall); y <= Math.ceil(cy + tall); y++) {
+                            double dx = (x + 0.5 - w.x1()) / wide, dy = (y + 0.5 - cy) / tall, dz = (z + 0.5 - w.z1()) / wide, d = dx * dx + dy * dy + dz * dz;
+                            // The city clips its tree into balls; elsewhere it's let grow.
+                            if (d < 1 && (slab == AbyssMap.TIFERET || hash(x, y, z, 14) > d * d * 0.8) && y > Slabs.MIN_Y && y < Slabs.MAX_Y && get(x, y, z).isAir()) put(x, y, z, leaf);
+                        }
+                return;
+            }
+            BlockState twig = switch (slab) {
+                case AbyssMap.KETER -> AbyssBlocks.SPLINTERED_CROWNWOOD.get().defaultBlockState();
+                case AbyssMap.CHOKMAH -> AbyssBlocks.STAR_TWIG.get().defaultBlockState();
+                case AbyssMap.GEVURAH -> AbyssBlocks.EMBER_TWIG.get().defaultBlockState();
+                default -> null;
+            };
+            if (twig == null) return;
+            Direction out = Direction.getApproximateNearest(ax, ay, az);
+            long x = (long) Math.floor(w.x1()), z = (long) Math.floor(w.z1());
+            int y = (int) Math.floor(cy);
+            for (int k = 0; k < 4; k++, x += out.getStepX(), y += out.getStepY(), z += out.getStepZ()) {
+                if (!inside(x, z) || y <= Slabs.MIN_Y || y >= Slabs.MAX_Y) return;
+                if (!get(x, y, z).isAir()) continue;
+                long bx = x - out.getStepX(), bz = z - out.getStepZ();
+                if (inside(bx, bz) && get(bx, y - out.getStepY(), bz).getBlock() instanceof RotatedPillarBlock) put(x, y, z, twig.setValue(ThornBlock.FACING, out));
+                return;
+            }
+        }
+
+        private void thorn(long x, int y, long z, double dx, double dy, double dz, Block kind) {
             Direction out = Direction.getApproximateNearest(dx, dy, dz);
             if (inside(x - out.getStepX(), z - out.getStepZ()) && get(x - out.getStepX(), y - out.getStepY(), z - out.getStepZ()).getBlock() instanceof RotatedPillarBlock)
-                put(x, y, z, AbyssBlocks.CROWNWOOD_THORN.get().defaultBlockState().setValue(ThornBlock.FACING, out));
+                put(x, y, z, kind.defaultBlockState().setValue(ThornBlock.FACING, out));
         }
 
         /** The wood here: Crownwood, then Starwood, then Ebonwood, mixing block by block across the veils between them. */
-        private BlockState bark(long x, int y, long z, boolean skin, boolean trunk, Direction.Axis axis) {
+        private BlockState bark(long x, int y, long z, boolean skin, int tier, Direction.Axis axis) {
+            boolean trunk = tier == AbyssMap.TRUNK;
             if (skin && trunk && veilbark(slab, y)) return AbyssBlocks.VEILBARK.get().defaultBlockState();
             // Nobody cuts the Tree in Da'at, and all of it can be climbed.
             if (slab == AbyssMap.DAAT) return (skin ? AbyssBlocks.VEILBARK : AbyssBlocks.STRIPPED_EBONWOOD_LOG).get().defaultBlockState();
             if ((Slabs.exactDepth(slab, y) - Slabs.seamDepth(AbyssMap.TIFERET)) / 200 + 0.5 > hash(x, y, z, 5))
-                return (skin ? AbyssBlocks.LAURELWOOD_LOG : AbyssBlocks.STRIPPED_LAURELWOOD_LOG).get().defaultBlockState().setValue(RotatedPillarBlock.AXIS, axis);
+                return (skin ? AbyssMap.noise(map.seed() + 1310, x / 7.0 + y / 11.0, z / 7.0 - y / 13.0) > 0.5 ? AbyssBlocks.OVERGROWN_LAURELWOOD : AbyssBlocks.LAURELWOOD_LOG : AbyssBlocks.STRIPPED_LAURELWOOD_LOG).get().defaultBlockState().setValue(RotatedPillarBlock.AXIS, axis);
             if ((Slabs.exactDepth(slab, y) - Slabs.seamDepth(AbyssMap.GEVURAH)) / 200 + 0.5 > hash(x, y, z, 5))
-                return (skin ? dead != null && dead.distance(x, y, z) < 300 + hash(x, y, z, 6) * 60 ? AbyssBlocks.DEAD_HEARTWOOD_LOG : AbyssBlocks.HEARTWOOD_LOG : AbyssBlocks.STRIPPED_HEARTWOOD_LOG).get().defaultBlockState().setValue(RotatedPillarBlock.AXIS, axis);
+                return (skin ? dead != null && dead.distance(x, y, z) < 300 + hash(x, y, z, 6) * 60 ? AbyssBlocks.DEAD_HEARTWOOD_LOG : trunk ? AbyssBlocks.HEARTWOOD_LOG : AbyssBlocks.CARVED_HEARTWOOD : AbyssBlocks.STRIPPED_HEARTWOOD_LOG).get().defaultBlockState().setValue(RotatedPillarBlock.AXIS, axis);
             if ((Slabs.exactDepth(slab, y) - Slabs.seamDepth(AbyssMap.CHESED)) / 200 + 0.5 > hash(x, y, z, 5))
                 return (skin ? AbyssBlocks.EMBERWOOD_LOG : AbyssBlocks.STRIPPED_EMBERWOOD_LOG).get().defaultBlockState().setValue(RotatedPillarBlock.AXIS, axis);
             if ((Slabs.exactDepth(slab, y) - Slabs.seamDepth(AbyssMap.DAAT)) / 200 + 0.5 > hash(x, y, z, 5))

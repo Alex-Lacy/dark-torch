@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_column",
+ "textures": {
+  "side": "darktorch:block/abyss/overgrown_laurelwood_white",
+  "end": "darktorch:block/abyss/laurelwood_log_top"
+ }
+}

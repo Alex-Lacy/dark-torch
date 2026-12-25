@@ -1,0 +1,14 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "darktorch:block/abyss/laurel_leaves",
+    "weight": 4
+   },
+   {
+    "model": "darktorch:block/abyss/laurel_leaves_bloom",
+    "weight": 1
+   }
+  ]
+ }
+}

@@ -310,7 +310,7 @@ public final class AbyssRules {
         net.minecraft.world.phys.Vec3 best = null;
         double least = Double.MAX_VALUE;
         for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY + 0.1, box.minZ), BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {
-            if (!e.level().getBlockState(p).is(AbyssBlocks.VEILBARK.get())) continue;
+            if (!climbed(e.level().getBlockState(p))) continue;
             double dx = Math.clamp(e.getX(), p.getX(), p.getX() + 1) - e.getX(), dz = Math.clamp(e.getZ(), p.getZ(), p.getZ() + 1) - e.getZ(), d = dx * dx + dz * dz;
             if (d < least) {
                 least = d;
@@ -318,6 +318,11 @@ public final class AbyssRules {
             }
         }
         return best == null || best.length() < e.getBbWidth() / 2 + 0.08 ? null : best.normalize();
+    }
+
+    /** Veilbark, and the black root it becomes under the last veil. */
+    private static boolean climbed(net.minecraft.world.level.block.state.BlockState s) {
+        return s.is(AbyssBlocks.VEILBARK.get()) || s.is(AbyssBlocks.PITCH_ROOT.get());
     }
 
     /** Whether someone is against a trunk's veilbark, which is climbed like a ladder (LivingEntityMixin). */
@@ -328,7 +333,7 @@ public final class AbyssRules {
         double reach = !e.onGround() && slab(e) == AbyssMap.DAAT ? REACH : 0.08;
         var box = e.getBoundingBox().inflate(reach, 0, reach);
         for (BlockPos p : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY + 0.1, box.minZ), BlockPos.containing(box.maxX, box.minY + 1, box.maxZ)))
-            if (level.getBlockState(p).is(AbyssBlocks.VEILBARK.get())) return true;
+            if (climbed(level.getBlockState(p))) return true;
         return false;
     }
 

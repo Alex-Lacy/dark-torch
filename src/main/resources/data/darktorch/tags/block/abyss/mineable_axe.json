@@ -3,9 +3,11 @@
   "darktorch:archive_shelf",
   "darktorch:archive_shelf_empty",
   "darktorch:archive_shelf_worn",
+  "darktorch:barnacled_tidewood",
   "darktorch:blade_grip",
   "darktorch:bramble_hedge",
   "darktorch:card_drawers",
+  "darktorch:carved_heartwood",
   "darktorch:charred_hallwood",
   "darktorch:charred_shelf",
   "darktorch:crownwood_fence",
@@ -34,6 +36,7 @@
   "darktorch:hall_ceiling",
   "darktorch:hall_parquet",
   "darktorch:hall_wainscot",
+  "darktorch:hallwood_bark",
   "darktorch:hallwood_fence",
   "darktorch:hallwood_fence_gate",
   "darktorch:hallwood_planks",
@@ -56,6 +59,7 @@
   "darktorch:laurelwood_planks",
   "darktorch:laurelwood_slab",
   "darktorch:laurelwood_stairs",
+  "darktorch:lined_tidewood",
   "darktorch:mercywood_fence",
   "darktorch:mercywood_fence_gate",
   "darktorch:mercywood_log",
@@ -68,6 +72,7 @@
   "darktorch:olive_planks",
   "darktorch:olive_slab",
   "darktorch:olive_stairs",
+  "darktorch:overgrown_laurelwood",
   "darktorch:petard",
   "darktorch:pigeonholes",
   "darktorch:pillory",
@@ -82,6 +87,7 @@
   "darktorch:stripped_heartwood_log",
   "darktorch:stripped_laurelwood_log",
   "darktorch:stripped_mercywood_log",
-  "darktorch:stripped_starwood_log"
+  "darktorch:stripped_starwood_log",
+  "darktorch:tidewood"
  ]
 }

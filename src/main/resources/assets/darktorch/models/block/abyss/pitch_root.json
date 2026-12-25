@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_column",
+ "textures": {
+  "side": "darktorch:block/abyss/pitch_root",
+  "end": "darktorch:block/abyss/pitch_root_top"
+ }
+}

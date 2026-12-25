@@ -170,6 +170,7 @@ final class KingdomLand {
 
     /** The strand that hangs in the shaft of a Well, and goes on down, thicker and thicker, to the ground of Malkuth. It can be climbed all the way. */
     static void roots(Builder b) {
+        BlockState root = AbyssBlocks.PITCH_ROOT.get().defaultBlockState();
         BlockState bark = AbyssBlocks.VEILBARK.get().defaultBlockState();
         int top = b.slab == AbyssMap.YESOD ? YesodLand.LOW - 12 : Slabs.MAX_Y, end = b.slab == AbyssMap.MALKUTH ? LEVEL - 14 : Math.max(Slabs.MIN_Y, Slabs.downAt(b.slab) - 90);
         for (Hearts.Heart h : b.map.hearts.touching(b.vx - 140, b.vz - 140, b.vx + 156, b.vz + 156)) {
@@ -183,7 +184,15 @@ final class KingdomLand {
                 for (long x = Math.max(b.vx, (long) Math.floor(c[0] - r - 2)); x <= Math.min(b.vx + 15, (long) Math.ceil(c[0] + r + 2)); x++) for (long z = Math.max(b.vz, (long) Math.floor(c[1] - r - 2)); z <= Math.min(b.vz + 15, (long) Math.ceil(c[1] + r + 2)); z++) {
                     double dx = x + 0.5 - c[0], dz = z + 0.5 - c[1], a = Math.atan2(dz, dx);
                     double edge = c[2] + (c[2] > 3 ? Math.sin(a * 5 + y * 0.03) * 0.7 + Math.sin(a * 3 - y * 0.05) * 0.5 : 0) + flare * Math.max(0, Math.cos(a * 5 + 1));
-                    if (hypot(dx, dz) <= edge) b.put(x, y, z, bark);
+                    double d = hypot(dx, dz);
+                    if (d > edge) continue;
+                    boolean pitch = b.slab == AbyssMap.MALKUTH && Slabs.fromSeam(b.slab, y) > 40 + b.hash(x, y, z, 51) * 40;
+                    b.put(x, y, z, pitch ? root : bark);
+                    // Light, in the last of the dark: brackets of fungus in small steps up the root.
+                    if (!pitch || d < edge - 1.5 || noise(b.map.seed() + 913, a * 2, y / 9.0) < 0.62 || b.hash(x, y, z, 52) > 0.16) continue;
+                    Direction side = Direction.getApproximateNearest(dx, 0, dz);
+                    long tx = x + side.getStepX(), tz = z + side.getStepZ();
+                    if (b.inside(tx, tz) && b.get(tx, y, tz).isAir()) b.put(tx, y, tz, AbyssBlocks.LAMP_FUNGUS.get().defaultBlockState().setValue(LampFungusBlock.FACING, side));
                 }
             }
         }
