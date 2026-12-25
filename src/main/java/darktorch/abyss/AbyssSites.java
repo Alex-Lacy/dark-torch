@@ -304,16 +304,22 @@ final class AbyssSites {
     static final class Site {
         final Builder b;
         final Island i;
-        final long x, z;
+        final long x, z, hash;
         final int y, turn;
 
         Site(Builder b, Island i) {
+            this(b, i, (long) Math.floor(i.x()), (int) Math.floor(i.y()), (long) Math.floor(i.z()), i.hash());
+        }
+
+        /** A place on an island other than its middle, with a hash of its own. */
+        Site(Builder b, Island i, long x, int y, long z, long hash) {
             this.b = b;
             this.i = i;
-            x = (long) Math.floor(i.x());
-            z = (long) Math.floor(i.z());
-            y = (int) Math.floor(i.y());
-            turn = (int) (AbyssMap.unit(i.hash(), 61) * 4);
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.hash = hash;
+            turn = (int) (AbyssMap.unit(hash, 61) * 4);
         }
 
         long wx(int dx, int dz) {
@@ -342,7 +348,7 @@ final class AbyssSites {
         }
 
         double roll(int a, int c, int n) {
-            return AbyssMap.unit(AbyssMap.mix(i.hash(), a, c, n), 0);
+            return AbyssMap.unit(AbyssMap.mix(hash, a, c, n), 0);
         }
 
         /** Clears whatever stands over a rectangle, down to the ash lying on its floor. */

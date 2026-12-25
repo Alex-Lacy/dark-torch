@@ -74,6 +74,12 @@ final class AbyssPlaces {
         return NAMES.indexOf(name) <= NAMES.indexOf("thorns") ? AbyssMap.KETER : NAMES.indexOf(name) <= NAMES.indexOf("camp") ? AbyssMap.CHOKMAH : NAMES.indexOf(name) <= NAMES.indexOf("vigil") || name.equals("landing") ? AbyssMap.BINAH : NAMES.indexOf(name) <= NAMES.indexOf("storm") ? AbyssMap.CHESED : NAMES.indexOf(name) <= NAMES.indexOf("deep") ? AbyssMap.DAAT : AbyssMap.GEVURAH;
     }
 
+    /** Whether an island is well inside its country, and not on the border with the next. */
+    private static boolean well(AbyssMap map, AbyssMap.Island i) {
+        for (int k = 0; k < 8; k++) if (Countries.at(map, i.slab(), i.x() + 170 * Math.cos(k * Math.PI / 4), i.y(), i.z() + 170 * Math.sin(k * Math.PI / 4)) != i.country()) return false;
+        return true;
+    }
+
     private static boolean is(AbyssMap.Island i, String name) {
         if (i.find() >= 0) return Finds.ALL.get(i.find()).name().equals(name);
         if (country(name) != null) return i.country() == country(name) && i.r() > 26;
@@ -252,7 +258,7 @@ final class AbyssPlaces {
         for (int reach = 300; reach <= (found(name) >= 0 || country(name) != null ? 4800 : REACH) && best == null; reach *= 2)
             for (AbyssMap.Island i : map.islands(slab, x - reach, z - reach, x + reach, z + reach, Slabs.MIN_Y, Slabs.MAX_Y)) {
                 double d = Math.pow(i.x() - x, 2) + Math.pow(i.y() - y, 2) + Math.pow(i.z() - z, 2);
-                if (is(i, name) && d < least) {
+                if (is(i, name) && d < least && (country(name) == null || well(map, i))) {
                     least = d;
                     best = i;
                 }
