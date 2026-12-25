@@ -56,6 +56,10 @@ public abstract class Quiet extends Animal implements Acting {
         step(level);
     }
 
+    net.minecraft.world.entity.ai.goal.GoalSelector goals() {
+        return goalSelector;
+    }
+
     /** What it does each tick it can think. */
     protected abstract void step(ServerLevel level);
 

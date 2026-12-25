@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:entity",
+ "random_sequence": "darktorch:entities/pale_fish",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:pale_fish",
+     "weight": 1
+    }
+   ]
+  }
+ ]
+}

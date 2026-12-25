@@ -59,7 +59,7 @@ public final class ChokmahMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<GreySkeleton>> SKELETON = type("grey_skeleton", GreySkeleton::new, 0.6f, 1.99f, 1.74f);
     public static final DeferredHolder<EntityType<?>, EntityType<GreySpider>> SPIDER = type("grey_spider", GreySpider::new, 1.4f, 0.9f, 0.65f);
     /** Lies buried in Star Dust with only its specks showing, and rises when you come close (abyss-dimension-design.md, Chokmah). */
-    public static final DeferredHolder<EntityType<?>, EntityType<Lidless>> LIDLESS = type("lidless", Lidless::new, 0.6f, 1.95f, 1.74f);
+    public static final DeferredHolder<EntityType<?>, EntityType<Lidless>> LIDLESS = type("lidless", Lidless::new, 1.3f, 1.05f, 0.8f);
     public static final DeferredHolder<EntityType<?>, EntityType<GreyCreeper>> CREEPER = type("grey_creeper", GreyCreeper::new, 0.6f, 1.7f, 1.45f);
     public static final DeferredHolder<EntityType<?>, EntityType<LesserOphan>> LESSER_OPHAN = TYPES.register("lesser_ophan",
             key -> EntityType.Builder.of(LesserOphan::new, MobCategory.MONSTER).sized(1.1f, 1.1f).eyeHeight(0.55f).fireImmune().clientTrackingRange(8).updateInterval(2).notInPeaceful()
@@ -254,7 +254,7 @@ public final class ChokmahMobs {
     }
 
     /**
-     * The Lidless. Spawned buried: it stands sunk in the dust with the top of its head level with the ground, so all that
+     * The Lidless. Spawned buried: it lies flat under the dust, so all that
      * shows is a patch of specks that don't twinkle. Nothing moves it and nothing hurts it there. A player within
      * {@link #NEAR} blocks, or a blow, and it climbs out over {@link #RISES} ticks, and from then on it is a grey zombie.
      */

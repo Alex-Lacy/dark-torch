@@ -67,8 +67,7 @@ public final class ChokmahRenderers {
 
     private static final ModelLayerLocation OPHAN = new ModelLayerLocation(DarkTorchMod.id("lesser_ophan"), "main"), GREATER = new ModelLayerLocation(DarkTorchMod.id("greater_ophan"), "main");
     private static final ContextKey<Long> HASH = new ContextKey<>(DarkTorchMod.id("ophan_eye"));
-    /** How far a Lidless still is in the ground, from 1 (only its crown shows) to 0. */
-    private static final ContextKey<Float> SUNK = new ContextKey<>(DarkTorchMod.id("lidless_sunk"));
+    private static final ModelLayerLocation LIDLESS = new ModelLayerLocation(DarkTorchMod.id("lidless"), "main");
     static final ContextKey<Boolean> READS = new ContextKey<>(DarkTorchMod.id("reads"));
 
     /** Render data is wiped after a renderer fills its state in, so which eye is whose is added here, once that's done. */
@@ -78,7 +77,6 @@ public final class ChokmahRenderers {
             remember(e, state);
             state.setRenderData(READS, e instanceof ChokmahMobs.GreyZombie z && z.reads());
         });
-        event.registerEntityModifier(Lidless.class, ChokmahRenderers::sunk);
         event.registerEntityModifier(GreySkeleton.class, ChokmahRenderers::remember);
         event.registerEntityModifier(GreySpider.class, ChokmahRenderers::remember);
         event.registerEntityModifier(GreyCreeper.class, ChokmahRenderers::remember);
@@ -86,6 +84,7 @@ public final class ChokmahRenderers {
 
     @SubscribeEvent
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(LIDLESS, darktorch.client.LidlessModel::createBodyLayer);
         event.registerLayerDefinition(OPHAN, LesserOphanModel::createBodyLayer);
         event.registerLayerDefinition(GREATER, GreaterOphanModel::createBodyLayer);
     }
@@ -170,11 +169,6 @@ public final class ChokmahRenderers {
         }
     }
 
-    private static void sunk(LivingEntity e, LivingEntityRenderState state) {
-        remember(e, state);
-        if (e instanceof ChokmahMobs.Lidless l) state.setRenderData(SUNK, 1 - l.out(net.minecraft.client.Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false)));
-    }
-
     private static void remember(LivingEntity e, LivingEntityRenderState state) {
         state.setRenderData(HASH, e.getUUID().getLeastSignificantBits() ^ e.getUUID().getMostSignificantBits());
     }
@@ -216,31 +210,74 @@ public final class ChokmahRenderers {
         }
     }
 
-    /** Placeholder look until Art's pass: the grey zombie's body and specks, sunk so that only the crown of its head shows. */
-    private static final class Lidless extends AbstractZombieRenderer<Zombie, ZombieRenderState, ZombieModel<ZombieRenderState>> {
+    /** Buried, it's flush with the dust and only its eyes are over it. */
+    private static final class Lidless extends net.minecraft.client.renderer.entity.MobRenderer<ChokmahMobs.Lidless, LidlessState, LidlessBody> {
         Lidless(EntityRendererProvider.Context context) {
-            super(context, Grown.Zombie.grey(context.bakeLayer(Grown.ZOMBIE)), new BabyZombieModel<>(context.bakeLayer(ModelLayers.ZOMBIE_BABY)),
-                    ArmorModelSet.bake(ModelLayers.ZOMBIE_ARMOR, context.getModelSet(), ZombieModel::new), ArmorModelSet.bake(ModelLayers.ZOMBIE_BABY_ARMOR, context.getModelSet(), BabyZombieModel::new));
-            addLayer(new Marks<>(this, "grey_zombie", ZOMBIE));
+            super(context, new LidlessBody(context.bakeLayer(LIDLESS)), 0.7f);
+            Identifier glow = DarkTorchMod.id("textures/entity/chokmah/lidless_glow.png");
+            addLayer(NetzachRenderers.glow(this, s -> s.dying < 0 || s.dying < 12 ? glow : null));
         }
 
         @Override
-        public ZombieRenderState createRenderState() {
-            return new ZombieRenderState();
+        public LidlessState createRenderState() {
+            return new LidlessState();
         }
 
         @Override
-        public void submit(ZombieRenderState state, PoseStack pose, SubmitNodeCollector collector, net.minecraft.client.renderer.state.level.CameraRenderState camera) {
-            float sunk = state.getRenderDataOrDefault(SUNK, 0f);
-            pose.pushPose();
-            pose.translate(0, -sunk * 1.93, 0);
-            super.submit(state, pose, collector, camera);
-            pose.popPose();
+        public void extractRenderState(ChokmahMobs.Lidless e, LidlessState s, float partial) {
+            super.extractRenderState(e, s, partial);
+            s.out = e.out(partial);
+            s.buried = e.buried();
+            s.strikes = e.getSwingAnimation(partial);
+            s.dying = e.deathTime > 0 ? e.deathTime + partial - 1 : -1;
+            s.deathTime = 0;
+            s.hasRedOverlay = e.hurtTime > 0;
+            if (s.buried) s.shadowRadius = 0;
         }
 
         @Override
-        public Identifier getTextureLocation(ZombieRenderState state) {
-            return skin("grey_zombie");
+        protected net.minecraft.world.phys.AABB getBoundingBoxForCulling(ChokmahMobs.Lidless e, float partial) {
+            return super.getBoundingBoxForCulling(e, partial).inflate(1.5);
+        }
+
+        @Override
+        public Identifier getTextureLocation(LidlessState state) {
+            return DarkTorchMod.id("textures/entity/chokmah/lidless.png");
+        }
+    }
+
+    private static final class LidlessState extends LivingEntityRenderState {
+        float out, strikes, dying = -1;
+        boolean buried;
+    }
+
+    private static final class LidlessBody extends darktorch.client.LidlessModel {
+        private final net.minecraft.client.animation.KeyframeAnimation buried, rise, idle, move, strike, death;
+
+        LidlessBody(ModelPart root) {
+            super(root);
+            buried = darktorch.client.LidlessAnimations.BURIED.bake(root);
+            rise = darktorch.client.LidlessAnimations.RISE.bake(root);
+            idle = darktorch.client.LidlessAnimations.IDLE.bake(root);
+            move = darktorch.client.LidlessAnimations.MOVE.bake(root);
+            strike = darktorch.client.LidlessAnimations.STRIKE.bake(root);
+            death = darktorch.client.LidlessAnimations.DEATH.bake(root);
+        }
+
+        @Override
+        public void setupAnim(LivingEntityRenderState state) {
+            super.setupAnim(state);
+            if (!(state instanceof LidlessState s)) return;
+            if (s.dying >= 0) death.apply((long) (s.dying / 20 * darktorch.client.LidlessAnimations.DEATH.lengthInSeconds() * 1000), 1);
+            else if (s.buried) buried.apply((long) (s.ageInTicks * 50) % (long) (darktorch.client.LidlessAnimations.BURIED.lengthInSeconds() * 1000), 1);
+            else if (s.out < 1) rise.apply((long) (s.out * darktorch.client.LidlessAnimations.RISE.lengthInSeconds() * 1000), 1);
+            else {
+                float walks = Math.min(1, s.walkAnimationSpeed * 3);
+                move.applyWalk(s.walkAnimationPos, walks, 2.4f, 1);
+                idle.apply((long) (s.ageInTicks * 50) % (long) (darktorch.client.LidlessAnimations.IDLE.lengthInSeconds() * 1000), 1 - walks);
+                // From where it's drawn back: the blow is dealt as this begins.
+                if (s.strikes > 0) strike.apply((long) (420 + s.strikes * 530), 1);
+            }
         }
     }
 
