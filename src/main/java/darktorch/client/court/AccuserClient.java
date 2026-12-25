@@ -112,7 +112,7 @@ public final class AccuserClient {
             s.age = a.actionAge(partial);
             s.seals = a.seals();
             s.line = a.line();
-            items.updateForNonLiving(s.seal, new ItemStack(Items.RED_DYE), ItemDisplayContext.GROUND, a);
+            items.updateForNonLiving(s.seal, new ItemStack(Items.REDSTONE), ItemDisplayContext.GROUND, a);
         }
 
         @Override

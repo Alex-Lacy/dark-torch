@@ -276,8 +276,8 @@ final class TrialGameTests {
                 check(helper, !a.marks().isEmpty(), "the first line should put a mark under the challenger");
                 a.hurtServer(level, level.damageSources().playerAttack(p), 300);
                 check(helper, a.getHealth() >= Accuser.HEALTH * 0.9f - 0.01f, "no more than a tenth should go in one blow: " + a.getHealth());
-                p.invulnerableTime = 0;
-                a.invulnerableTime = 0;
+                p.setInvulnerableTime(0);
+                a.setInvulnerableTime(0);
                 a.hurtServer(level, level.damageSources().playerAttack(p), 300);
                 check(helper, a.getHealth() >= Accuser.HEALTH * 0.9f - 0.01f, "nor in 2 s: " + a.getHealth());
             } finally {
@@ -348,7 +348,7 @@ final class TrialGameTests {
             } catch (RuntimeException e) { over(level, p, ring[0]); throw e; }
         });
         helper.runAfterDelay(erupt - 2, () -> {
-            p.invulnerableTime = 0;
+            p.setInvulnerableTime(0);
             before[0] = p.getHealth();
         });
         helper.runAfterDelay(erupt + 4, () -> {

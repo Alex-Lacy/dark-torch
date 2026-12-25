@@ -401,7 +401,7 @@ public class Accuser extends Monster {
             AABB column = new AABB(m.at.x - m.r, m.at.y - 1, m.at.z - m.r, m.at.x + m.r, roof(), m.at.z + m.r);
             for (Player hit : level.getEntitiesOfClass(Player.class, column, e -> e.isAlive() && !m.hit.contains(e.getUUID()) && Math.hypot(e.getX() - m.at.x, e.getZ() - m.at.z) <= m.r + e.getBbWidth() / 2)) {
                 m.hit.add(hit.getUUID());
-                hit.invulnerableTime = 0;
+                hit.setInvulnerableTime(0);
                 hit.hurtServer(level, Judgment.by(level, this, this), Judgment.raw(m.hearts));
             }
             if (now >= m.end) it.remove();
