@@ -147,18 +147,20 @@ final class ZizBody {
     private static void sits(Rig r, FightState s, float t, float wide) {
         float breath = 1 + 0.02f * Mth.sin(t * 0.06f);
         r.push().size(breath, 1, breath);
-        r.push().move(0, 2.9, 0).size(1.35f, 1.15f, 1.15f);
+        r.push().move(0, 3.4, 0).size(1.35f, 1.25f, 1.15f);
         body(r, 1.15f);
         r.pop();
         for (int k = 0; k < 18; k++) {
             float a = k * 20;
             if (k == 0 || k == 1 || k == 17) continue;
-            r.push().move(0, 4.2, 0).turn(a).nod(48).box(k % 3 == 0 ? DARK : k % 2 == 0 ? GREY : PALE, -0.95, -0.15, 1, 0.95, 0.15, 5.4 + k % 2 * 0.5).pop();
+            // Two rows of it, all stood on end.
+            r.push().move(0, 5, 0).turn(a).nod(40).box(k % 3 == 0 ? DARK : k % 2 == 0 ? GREY : PALE, -1.25, -0.15, 1, 1.25, 0.15, 7.2 + k % 2 * 0.5).pop();
+            r.push().move(0, 5.4, 0).turn(a + 10).nod(30).box(k % 2 == 0 ? PALE : SLATE, -0.8, -0.15, 1, 0.8, 0.15, 4.4).pop();
         }
         for (int k = 0; k < 6; k++) if (!burnt(s, k)) {
             r.push().move(0, 4.5, 0).turn((k < 3 ? 64 + 22 * k : -64 - 22 * (k - 3)) + 90).nod(0).lean(0);
-            r.push().turn(-90).nod(46).move(0, 0, 1.4).turn(-90);
-            pinion(r, s, k, 1, 5.2);
+            r.push().turn(-90).nod(39).move(0, 0.7, 1.4).turn(-90);
+            pinion(r, s, k, 1, 6.4);
             r.pop().pop();
         }
         r.pop();
@@ -249,13 +251,13 @@ final class ZizBody {
             case "eye" -> {
                 // The wall of the storm. It doesn't come in while the bird's sitting there.
                 float t = s.age;
-                int n = 28;
-                for (int row = 0; row < 3; row++) for (int k = 0; k < n; k++) {
-                    int h = Math.floorMod(k * 7919 + row * 104729, 13);
-                    float a = k * 360f / n + t * (0.35f - row * 0.09f);
-                    double out = 25 + h * 0.3 + row * 2;
-                    int grey = 70 + h * 5 - row * 8;
-                    r.push().turn(a).move(0, 1 + row * 11 + Mth.sin(t * 0.03f + k) * 1.2, out).tint(0xB0000000 | grey << 16 | grey + 6 << 8 | grey + 16).box("white_wool", -3.6, 0, -1.4, 3.6, 12, 1.4).pop();
+                int n = 34;
+                for (int row = 0; row < 6; row++) for (int k = 0; k < n; k++) {
+                    int h = Math.floorMod(k * 7919 + row * 104729 + k * row * 31, 17);
+                    float a = (k + row % 2 * 0.5f) * 360f / n + t * (0.4f - row * 0.05f);
+                    double out = 25 + h * 0.22 + Math.abs(row - 2) * 1.1, big = 1 + h % 5 * 0.16;
+                    int grey = 92 + h * 5 - row * 9;
+                    r.push().turn(a).move(0, 0.5 + row * 5.2 + Mth.sin(t * 0.03f + k * 1.3f) * 1.4, out).nod(h - 8).lean(h * 2 - 16).tint(0x78000000 | grey << 16 | grey + 7 << 8 | grey + 18).round("white_wool", 6.4 * big, 6.2 * big, 2.6).pop();
                 }
                 r.plain();
             }
