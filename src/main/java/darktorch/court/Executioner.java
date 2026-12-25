@@ -118,7 +118,7 @@ public class Executioner extends Monster {
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, HEALTH).add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.FOLLOW_RANGE, 48)
+        return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, darktorch.boss.BossHealth.attribute(HEALTH)).add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.FOLLOW_RANGE, 48)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.ARMOR, 0).add(Attributes.STEP_HEIGHT, 1.1);
     }
 
@@ -767,6 +767,8 @@ public class Executioner extends Monster {
             level.playSound(null, blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.8f, 1.6f);
             return false;
         }
+        // He is worth 1,500, past the game's cap of 1,024: each blow takes the matching share.
+        amount = darktorch.boss.BossHealth.take(this, HEALTH, amount);
         if (action() == BITTEN) amount *= BITTEN_TAKES;
         long now = level.getGameTime();
         while (!recent.isEmpty() && recent.peekFirst()[0] < now - BURST_WINDOW) recent.removeFirst();
