@@ -25,7 +25,7 @@ public class LilithMonarchModel extends EntityModel<LivingEntityRenderState> {
                         .texOffs(86, 102).addBox(-14.4F, -23F, -8F, 29F, 19F, 18F)
                         .texOffs(0, 175).addBox(-9F, -4F, -8F, 18F, 9F, 15F)
                         .texOffs(66, 175).addBox(-9F, -29F, -7F, 18F, 8F, 14F),
-                PartPose.offset(0F, 14F, 2F));
+                PartPose.offset(0F, 10.4F, 2F));
         body.addOrReplaceChild("tail_0",
                 CubeListBuilder.create()
                         .texOffs(268, 140).addBox(-3.5F, -0.5F, 0F, 7F, 1F, 26F),
