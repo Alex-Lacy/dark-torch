@@ -140,6 +140,17 @@ heron | 5b6d7c 7b8f9e 9db0bd bfcfd8 dfe9ee | cc...... .ccc.... ..k..... ooo.....
 dew_frog | 1c4a48 2c6a64 429086 62b4a6 90d6c6 | WW....WW Wk....kW ........ .mmmmmm. ..d....d .dD..dD. ..d...d. | W=dff6ee k=0e2422 m=174440 d=a8ecf6 D=ffffff
 rain_jelly | 24507c 3a74a6 5a9ccc 86c2e6 b8e2f6 | ..WW.... .W...... ........ pppppppp .p.pp.p. .p..p.p. p..p..p. | W=ffffff p=d8f4ff
 unicorn_at_bay | 9fa9a8 bcc6c4 d6dedb ebf0ed fbfdfb | ......pq .....pq. ....pP.. r..qp... .r.##... mMr..... mm.r.... | p=fff4d6 P=ceac62 q=a88a48 r=b02a34 #=28202c m=a4b4c2 M=d2dde6
+amanuensis | 5a4436 80624c a8836a c9a58a e4c8ad | .f.f.f.. .f.f.f.f .f.f.f.f ffffff.f ffffffff .kkkkkk. ..QQQQ.. | f=6e503e k=231d33 Q=e9e0c2
+chashmalim | 3c1e08 71400e b0701a e6a634 ffe08a | W......W .W.oo.W. .WoOOoW. .oOwwOo. .WoOOoW. .W.oo.W. W......W | W=fff6cc o=c8641a O=ffb83c w=ffffff
+concordancer | 4a4d53 686c73 8b9096 aeb3b8 cfd3d6 | ..kkkk.. .kKKKKk. .K#KK#K. ..KKKK.. .bbbbbb. bBWbbWBb bbbbbbbb | k=5e636b K=c9bfa8 #=17171c b=8c3a3a B=e8dcc0 W=3d5a86
+eel_mother | 080d14 101a26 1b2a39 2a3f50 40596a | k......k .k.kk.k. .Y....Y. ........ rrrrrrrr tkttkttk rrrrrrrr | k=05080d Y=f0f2dc r=7a2632 t=e6e6da
+lamp_eater | 6a6456 8b8472 aea68f cdc6ad e6e0ca | b......b .b....b. .kk..kk. .kk..kk. ...rr... ..ryyr.. ...rr... | b=5a4a36 k=0c0a0c r=6a3020 y=ffd86a
+molten_calf | 7a3206 b85c0c e88c1c ffb93c ffe488 | h......h hh....hh .k....k. ...W.... ..OOOO.. .OkOOkO. ..OOOO.. | h=fff2b0 k=4a1c04 W=ffffff O=c86a10
+moon_man | 12141f 1e2233 2e344b 414a66 5a6585 | ........ .kkkkkk. .kFFFFk. .k#FF#k. ........ .lWWl... .lWWl.dd | k=0b0c14 F=c9ccd2 #=181a26 l=3a3d49 W=e8f2ff d=c4c8d0
+separator | 120c0e 231718 382524 4f3733 695049 | .hhhhhh. hh####hh h######h h######h r.r..r.r .rr.rr.. r..r..r. | h=6b5650 #=080506 r=ff6a2c
+tide_hunter | 0a121a 14232e 213845 33525f 4e7280 | s.s.s.s. s.s.s.s. ssssssss .w....w. ..w..w.. rrrrrrrr .t.tt.t. | s=b59f78 w=cfd8d8 r=6e222c t=e8e6da
+unkindness | 060608 0e0e13 171820 232530 343747 | ..W..W.. .y....y. W.bbbb.W .b....b. ..W..W.. ..bbbb.. W..yy..W | W=f2f0dc b=000002 y=b99b52
+wrestler | 8a929f abb3be ccd2d8 e6eaec fafbfa | ........ .iiiiii. ii....ii i.k.gg.i i...g..i ii.gg.ii .iiiiii. | i=27304a k=343846 g=e0a838
 ''')
 
 

@@ -4,7 +4,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -18,8 +20,8 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * A body put together out of blocks' own pictures, posed as it is drawn. Boxes are in blocks, with y up and z the way it faces, and x to its
- * left. These stand in until a boss has a finished body of its own.
+ * Something put together out of boxes, posed as it is drawn: what a boss throws, carries or leaves lying. Boxes are in blocks, with y up and z
+ * the way it faces, and x to its left. They're named by the game's own blocks, and each of those is painted as what a boss would have of it.
  */
 public final class Rig {
     private record Face(Vector3f a, Vector3f b, Vector3f c, Vector3f d, Vector3f normal, TextureAtlasSprite sprite, float u, float v, boolean bright, int colour) {}
@@ -85,7 +87,24 @@ public final class Rig {
         return this;
     }
 
-    static TextureAtlasSprite sprite(String name) {
+    /** Ours first, and after it what it's called by. They're drawn by tools/draw_fight_materials.py. */
+    private static final Map<String, String> MADE_OF = new HashMap<>(Map.of("dead_bush", "darktorch:abyss/briar", "bookshelf", "darktorch:abyss/archive_shelf", "mud", "darktorch:abyss/fen_mud"));
+
+    static {
+        for (String line : new String[] {
+            "beaten_gold gold_block", "gold_filings raw_gold_block", "gilt_iron gilded_blackstone", "forged_iron iron_block", "black_iron netherite_block anvil", "bronze copper_block chiseled_copper exposed_copper", "bronze_plates cut_copper", "bronze_worn weathered_copper", "verdigris oxidized_copper",
+            "linen white_wool", "red_cloth red_wool", "brown_cloth brown_wool", "black_cloth black_wool", "grey_cloth gray_wool", "pale_cloth light_gray_wool", "blue_cloth blue_wool",
+            "light white_concrete", "lampblack black_concrete black_concrete_powder coal_block", "sealing_wax red_concrete red_nether_bricks", "bruise purple_concrete", "thorn cactus_side dried_kelp_side", "live_coal magma", "furnace_light shroomlight", "lamplight ochre_froglight_side",
+            "old_oak dark_oak_planks", "brown_board spruce_planks", "pale_board birch_planks", "dark_bark dark_oak_log", "dark_shaft stripped_dark_oak_log stripped_spruce_log", "brown_shaft stripped_oak_log", "pale_shaft stripped_birch_log stripped_pale_oak_log",
+            "millstone deepslate_bricks deepslate_tiles", "dark_stone polished_deepslate smooth_basalt", "cut_stone stone smooth_stone", "soot_stone blackstone polished_blackstone chiseled_polished_blackstone", "jar_clay terracotta", "old_bone bone_block_side", "eggshell quartz_block_top", "amber honey_block_side", "thin_ice packed_ice", "straw_rope hay_block_side", "forged_chain iron_chain",
+            "red_anemone oxeye_daisy", "white_anemone white_tulip"}) {
+            String[] names = line.split(" ");
+            for (int k = 1; k < names.length; k++) MADE_OF.put(names[k], "darktorch:fight/" + names[0]);
+        }
+    }
+
+    static TextureAtlasSprite sprite(String called) {
+        String name = MADE_OF.getOrDefault(called, called);
         Identifier id = name.contains(":") ? Identifier.parse(name) : Identifier.withDefaultNamespace(name);
         return Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS).getSprite(id.withPrefix("block/"));
     }

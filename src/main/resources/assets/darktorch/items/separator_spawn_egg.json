@@ -1,6 +1,6 @@
 {
  "model": {
   "type": "minecraft:model",
-  "model": "minecraft:item/wither_skeleton_spawn_egg"
+  "model": "darktorch:item/abyss/separator_spawn_egg"
  }
 }

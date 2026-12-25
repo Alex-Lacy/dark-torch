@@ -1,6 +1,6 @@
 {
  "model": {
   "type": "minecraft:model",
-  "model": "minecraft:item/wandering_trader_spawn_egg"
+  "model": "darktorch:item/abyss/moon_man_spawn_egg"
  }
 }
