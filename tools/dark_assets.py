@@ -627,6 +627,8 @@ def main(argv):
     armor_shown = dark_armor.build(b, src)
     import abyss_mobs
     abyss_mobs.build(b, src)
+    import kin_skins
+    kin_skins.build(b, src)
     if preview:
         sheet(armor_shown, preview.replace('.png', '-armor.png'))
     b.emit_textures(preview)

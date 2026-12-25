@@ -64,6 +64,7 @@ public final class Abyss {
         ChesedOil.TYPES.register(modBus);
         darktorch.abyss.mob.TiferetMobs.register(modBus);
         darktorch.abyss.mob.NetzachMobs.register(modBus);
+        darktorch.abyss.kin.MalkuthMobs.register(modBus);
         darktorch.abyss.mob.YesodMobs.register(modBus);
         darktorch.abyss.mob.Voices.init();
         Gevurah.EFFECTS.register(modBus);
