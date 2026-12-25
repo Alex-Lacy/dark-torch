@@ -70,6 +70,7 @@ final class RelicGameTests {
         add(event, env, "carps_tail_flops_on_land", RelicGameTests::carp);
         add(event, env, "unicorns_bridle_calls_and_sends", RelicGameTests::bridle);
         add(event, env, "crown_of_the_wood_challenger_and_handover", RelicGameTests::woodCrown);
+        add(event, env, "fletchers_pattern_stays_and_makes_arrows", RelicGameTests::fletcher);
         add(event, env, "alukah_forms_a_tool_for_a_heart", RelicGameTests::alukah);
         add(event, env, "winged_sandals_step_eight_times", RelicGameTests::sandals);
         add(event, env, "poisoner_turns_healing_to_harm", RelicGameTests::poisoner);
@@ -446,6 +447,33 @@ final class RelicGameTests {
         var e = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(on, new net.neoforged.neoforge.common.damagesource.DamageContainer(source, amount));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);
         return e.isCanceled() ? 0 : e.getAmount();
+    }
+
+    static void fletcher(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        ItemStack pattern = new ItemStack(Relics.FLETCHERS_PATTERN.get());
+        var back = pattern.getItem().getCraftingRemainder(pattern);
+        check(helper, back != null && back.item().value() == Relics.FLETCHERS_PATTERN.get(), "crafted with, it is handed back");
+        java.util.List<ItemStack> grid = new java.util.ArrayList<>();
+        grid.add(pattern);
+        for (int i = 0; i < 6; i++) grid.add(new ItemStack(net.minecraft.world.item.Items.ARROW));
+        grid.add(new ItemStack(net.minecraft.world.item.Items.IRON_INGOT));
+        grid.add(new ItemStack(net.minecraft.world.item.Items.IRON_CHAIN));
+        var made = level.recipeAccess().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.CRAFTING, net.minecraft.world.item.crafting.CraftingInput.of(3, 3, grid), level)
+                .map(r -> r.value().assemble(net.minecraft.world.item.crafting.CraftingInput.of(3, 3, grid))).orElse(ItemStack.EMPTY);
+        check(helper, made.is(Relics.PINNING_ARROW.get()) && made.getCount() == 6, "pattern, arrows, iron and chain make Pinning arrows: " + made);
+        var at = helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 2.5, 1.5));
+        var shaft = (darktorch.relic.FletchersPattern.Shaft) Relics.SPLITTING_ARROW.get().createArrow(level, new ItemStack(Relics.SPLITTING_ARROW.get()), p, null);
+        shaft.setPos(at.x, at.y, at.z);
+        shaft.setNoGravity(true);
+        level.addFreshEntity(shaft);
+        shaft.splits(level);
+        var three = level.getEntitiesOfClass(darktorch.relic.FletchersPattern.Shaft.class, new net.minecraft.world.phys.AABB(at, at).inflate(1));
+        check(helper, three.size() == 3, "a Splitting arrow becomes three: " + three.size());
+        three.forEach(net.minecraft.world.entity.Entity::discard);
+        BlockPos lit = BlockPos.containing(at);
+        check(helper, darktorch.relic.FletchersPattern.Light.put(level, lit, darktorch.relic.FletchersPattern.LIT) && level.getBlockState(lit).getLightEmission(level, lit) == 8, "a Lamp arrow gives true light");
+        level.setBlock(lit, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
     }
 
     static void woodCrown(GameTestHelper helper, ServerPlayer p) {

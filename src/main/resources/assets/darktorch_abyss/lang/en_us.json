@@ -1562,5 +1562,15 @@
  "item.darktorch.crown_of_the_wood.does": "The first to strike you is your challenger. While it lives, everything else can barely hurt you. Everyone on the floor knows where you are. Whoever kills you is king.",
  "item.darktorch.crown_of_the_wood.lore": "The priest who slew the slayer, and shall himself be slain. (Macaulay, on Nemi)",
  "message.darktorch.crown_of_the_wood.king": "A horn in the wood: %s is king.",
- "message.darktorch.crown_of_the_wood.taken": "A horn in the wood: something has killed %s, and wears the crown."
+ "message.darktorch.crown_of_the_wood.taken": "A horn in the wood: something has killed %s, and wears the crown.",
+ "item.darktorch.fletchers_pattern": "The Fletcher's Pattern",
+ "item.darktorch.fletchers_pattern.does": "Craft with it, and it stays. It makes three arrows no one else can: Pinning closes wings, Splitting becomes three, Lamp gives true light.",
+ "item.darktorch.fletchers_pattern.lore": "Four shapes, and one has been cut out twice.",
+ "item.darktorch.pinning_arrow": "Pinning Arrow",
+ "item.darktorch.splitting_arrow": "Splitting Arrow",
+ "item.darktorch.lamp_arrow": "Lamp Arrow",
+ "entity.darktorch.pinning_arrow": "Pinning Arrow",
+ "entity.darktorch.splitting_arrow": "Splitting Arrow",
+ "entity.darktorch.lamp_arrow": "Lamp Arrow",
+ "block.darktorch.lamp_light": "Lamp Light"
 }

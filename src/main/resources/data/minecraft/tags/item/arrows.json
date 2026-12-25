@@ -1,6 +1,9 @@
 {
   "replace": false,
   "values": [
-    "darktorch:bolt_arrow"
+    "darktorch:bolt_arrow",
+    "darktorch:pinning_arrow",
+    "darktorch:splitting_arrow",
+    "darktorch:lamp_arrow"
   ]
 }

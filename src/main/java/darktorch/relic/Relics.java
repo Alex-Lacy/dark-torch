@@ -186,6 +186,14 @@ public final class Relics {
             p -> p.humanoidArmor(net.minecraft.world.item.equipment.ArmorMaterials.NETHERITE, net.minecraft.world.item.equipment.ArmorType.CHESTPLATE).fireResistant());
     public static final DeferredItem<RelicItem> SILVER_SWARM = relic("silver_swarm", Grade.BRIAH, true);
     public static final DeferredItem<RelicItem> PECTORAL_OF_RIGHTEOUSNESS = relic("pectoral_of_righteousness", Grade.BRIAH, true);
+    public static final DeferredItem<FletchersPattern> FLETCHERS_PATTERN = item("fletchers_pattern", FletchersPattern::new, p -> p.stacksTo(1));
+    public static final DeferredItem<FletchersPattern.Arrows> PINNING_ARROW = item("pinning_arrow", p -> new FletchersPattern.Arrows(p, FletchersPattern.Kind.PINNING), p -> p);
+    public static final DeferredItem<FletchersPattern.Arrows> SPLITTING_ARROW = item("splitting_arrow", p -> new FletchersPattern.Arrows(p, FletchersPattern.Kind.SPLITTING), p -> p);
+    public static final DeferredItem<FletchersPattern.Arrows> LAMP_ARROW = item("lamp_arrow", p -> new FletchersPattern.Arrows(p, FletchersPattern.Kind.LAMP), p -> p);
+    public static final net.neoforged.neoforge.registries.DeferredBlock<FletchersPattern.Light> LAMP_LIGHT = darktorch.ModBlocks.BLOCKS.register("lamp_light", key -> new FletchersPattern.Light(
+            net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, key))
+                    .mapColor(net.minecraft.world.level.material.MapColor.NONE).strength(-1f, 0f).noLootTable().noCollision().noOcclusion().replaceable().air()
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.POPPED).lightLevel(st -> 8)));
     public static final DeferredItem<CrownOfTheWood> CROWN_OF_THE_WOOD = item("crown_of_the_wood", CrownOfTheWood::new, p -> p.stacksTo(1));
     public static final DeferredItem<UnicornsBridle> UNICORNS_BRIDLE = item("unicorns_bridle", UnicornsBridle::new, p -> p.stacksTo(1));
     public static final DeferredItem<RelicItem> CARPS_TAIL = item("carps_tail", p -> new RelicItem(p, Grade.YETZIRAH, true),
