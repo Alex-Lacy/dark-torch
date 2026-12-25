@@ -67,6 +67,9 @@ public final class Marks {
             for (int k = 0; k < 5; k++, p.move(0, -1, 0)) {
                 var shape = level.getBlockState(p).getCollisionShape(level, p);
                 if (!shape.isEmpty()) return p.getY() + shape.max(Direction.Axis.Y) + 0.05;
+                // It lies on a pool, not at the bottom of it.
+                var fluid = level.getFluidState(p);
+                if (!fluid.isEmpty()) return p.getY() + fluid.getHeight(level, p) + 0.05;
             }
             return y + 0.05;
         }

@@ -128,6 +128,12 @@ final class FightGameTests {
         add(event, "frog_king_plague_costs_one_go", FrogTests::plague);
         add(event, "frog_king_splits_at_half", FrogTests::splits);
         add(event, "frog_king_gives_everything_back", FrogTests::ends);
+        add(event, "glutton_takes_bread_and_can_be_stopped", GluttonTests::feeds);
+        add(event, "glutton_refused_comes_down", GluttonTests::refused);
+        add(event, "glutton_never_eats_what_the_dead_had", GluttonTests::snatches);
+        add(event, "glutton_sags_once_at_each_size", GluttonTests::sizes);
+        add(event, "glutton_eats_the_second_rod", GluttonTests::rods);
+        add(event, "glutton_spills_what_it_held", GluttonTests::ends);
         add(event, "beetle_long_turn_can_be_walked_against", BeetleTests::turn);
         add(event, "beetle_miss_opens_a_rift", BeetleTests::rift);
         add(event, "beetle_fifth_rift_costs_a_fifth", BeetleTests::fifth);

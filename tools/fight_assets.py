@@ -17,6 +17,7 @@ BOSSES = {
     'ziz': ('The Ziz', 'phantom'),
     'great_beetle': ('The Great Beetle', 'spider'),
     'frog_king': ('The Frog King', 'frog'),
+    'glutton': ('The Glutton', 'camel'),
     'coverer': ('The Coverer', 'enderman'),
     'felt_dark': ('The Felt Dark', 'warden'),
     'astrologer': ('The Astrologer', 'evoker'),

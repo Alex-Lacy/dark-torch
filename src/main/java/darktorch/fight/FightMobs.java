@@ -50,6 +50,7 @@ public final class FightMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<FeltDark>> FELT_DARK = boss("felt_dark", FeltDark::new, 2.6f, 3.9f);
     public static final DeferredHolder<EntityType<?>, EntityType<Coverer>> COVERER = boss("coverer", Coverer::new, 1.6f, 3.2f);
     public static final DeferredHolder<EntityType<?>, EntityType<FrogKing>> FROG_KING = boss("frog_king", FrogKing::new, 7.4f, 5);
+    public static final DeferredHolder<EntityType<?>, EntityType<Glutton>> GLUTTON = boss("glutton", Glutton::new, 3.4f, 3.8f);
     /** This is only its hinge. */
     public static final DeferredHolder<EntityType<?>, EntityType<Obelus>> OBELUS = boss("obelus", Obelus::new, 1.4f, 1.4f);
     public static final DeferredHolder<EntityType<?>, EntityType<Prop>> PROP = thing("fight_prop", Prop::new, 1, 1);

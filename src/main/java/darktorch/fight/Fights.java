@@ -36,6 +36,7 @@ public final class Fights {
         Swallower.register(gameBus);
         FeltDark.register(gameBus);
         FrogKing.register(gameBus);
+        Glutton.register(gameBus);
         lairs();
     }
 

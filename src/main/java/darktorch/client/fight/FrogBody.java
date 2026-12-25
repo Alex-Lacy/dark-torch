@@ -31,7 +31,7 @@ final class FrogBody {
             .on(Act.TAKES, FrogKingAnimations.GULP, 6, 0.9, 34, 1, 37, 1.12).on(Act.HOME, FrogKingAnimations.LEAP, FrogKing.OFF, 0.72, FrogKing.LEAP, 1.6).on(Act.LEAPS, FrogKingAnimations.LEAP, FrogKing.OFF, 0.72, FrogKing.LEAP, 1.6)
             .on(Act.HOPS, FrogKingAnimations.MOVE, 1, 0.3, FrogKing.HOP, 1.08, FrogKing.HOP + 1, 0.3, FrogKing.HOP * 2, 1.08, FrogKing.HOP * 2 + 1, 0.3, FrogKing.HOP * 3, 1.08, FrogKing.HOP * 3 + 6, 1.39, 1000, 1.399)
             .on(Act.GULPS, FrogKingAnimations.GULP, FrogKing.GULP, 1.1).on(Act.CHANGES, FrogKingAnimations.CHANGE, 26, 1.3).on(Act.ENDS, FrogKingAnimations.DEATH)
-            .reads((e, s) -> s.isInvisible |= e.gone())
+            .reads((e, s) -> s.isInvisible |= s.is(Act.BURSTS) && s.age < FrogKing.COMES + 2)
             .shape((p, s) -> {
                 // It lifts him as far as the fight does already, and the fight says where he is.
                 if (s.is(Act.LEAPS) || s.is(Act.HOME) || s.is(Act.HOPS)) p.apply("body").y = 24;
