@@ -76,7 +76,8 @@ final class AbyssPlaces {
 
     /** Whether an island is well inside its country, and not on the border with the next. */
     private static boolean well(AbyssMap map, AbyssMap.Island i) {
-        for (int k = 0; k < 8; k++) if (Countries.at(map, i.slab(), i.x() + 170 * Math.cos(k * Math.PI / 4), i.y(), i.z() + 170 * Math.sin(k * Math.PI / 4)) != i.country()) return false;
+        double r = i.slab() == AbyssMap.TIFERET ? 60 : 170;
+        for (int k = 0; k < 8; k++) if (Countries.at(map, i.slab(), i.x() + r * Math.cos(k * Math.PI / 4), i.y(), i.z() + r * Math.sin(k * Math.PI / 4)) != i.country()) return false;
         return true;
     }
 
