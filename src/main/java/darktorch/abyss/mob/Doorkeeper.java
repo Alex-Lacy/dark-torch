@@ -84,6 +84,9 @@ public class Doorkeeper extends Monster {
     private static final int GREEDY = 3;
     /** Tells clients that the staff has started over, since what it's doing hasn't changed. */
     private static final byte SWINGS_AGAIN = 71;
+    /** The staff left down and dragged round, and how long after the first flash the second one comes. */
+    public static final int DRAG_LANDS = 14, DRAG_DONE = 52, FLASH_AGAIN_AT = 16;
+    private static final double DRAG = 2.5;
     /** How far a door may be for it to come up behind you through it, and to cross the country by. */
     private static final double NEAR_DOOR = 12, FAR_DOOR = 30;
     private static final int DARK_FOR = 160, STARES = 2400;
@@ -92,7 +95,7 @@ public class Doorkeeper extends Monster {
     public static final int POINTS = 44, STAFF_LANDS = 20, STAFF_DONE = 56, FLASH_GOES = 24, FLASH_DONE = 44, SHUTS = 30, LATCH = 24, BLOW_LANDS = 24, BLOW_DONE = 50, UNFOLDS = 20, FUMBLES = 60, KEYS = 40, FOLDS = 20, DIES = 60;
 
     /** What it's doing. The renderer plays each movement from this. */
-    public enum Act { SEEK, CALLED, POINT, FIGHT, STAFF, FLASH, SHUT, GONE, LATCHED, BLOW, THROUGH, KEYS, STARE, LEAVE }
+    public enum Act { SEEK, CALLED, POINT, FIGHT, STAFF, FLASH, SHUT, GONE, LATCHED, BLOW, THROUGH, KEYS, STARE, LEAVE, DRAG, FLASHES }
 
     /** A way through: where the door stands, the way it opens, the real door's lower half if it's a real one, and whether it's in the open air. */
     record Way(Vec3 at, Vec3 out, @Nullable BlockPos door, boolean aloft) {
@@ -117,8 +120,15 @@ public class Doorkeeper extends Monster {
     private int since, staffCd, flashCd = 60, outCd = 240, fumbling, wait, unseenFor, stuck, wander, cuts;
     private int snapping;
     private float snapTo;
-    private boolean aloft, afterKeys, sent, follows;
+    private boolean aloft, afterKeys, sent, follows, stayed, drags, struckOnce, flashed;
+    /** The doors it has come through in this fight. It never uses one twice. */
+    private final Set<BlockPos> doors = new HashSet<>();
     private Vec3 strikeAt = Vec3.ZERO;
+    /** It has lost them, and where it saw them last. */
+    private boolean searching;
+    private Vec3 last = Vec3.ZERO;
+    /** Blows it didn't see coming, how much longer it's giving ground for, and how long until it will again. */
+    private int stung, gives, giveCd;
 
     // ---- Client only ----
     private int began;
@@ -206,6 +216,11 @@ public class Doorkeeper extends Monster {
         return fighting() ? prey : null;
     }
 
+    /** Whether it has lost them, and is looking. */
+    public boolean searching() {
+        return searching && act() == Act.FIGHT;
+    }
+
     private boolean fighting() {
         return !fighters.isEmpty() && act() != Act.STARE && act() != Act.LEAVE && act() != Act.SEEK;
     }
@@ -215,6 +230,8 @@ public class Doorkeeper extends Monster {
         return switch (act()) {
             case STAFF -> since < STAFF_LANDS;
             case FLASH -> since < FLASH_GOES;
+            case FLASHES -> since < FLASH_GOES + FLASH_AGAIN_AT;
+            case DRAG -> since < DRAG_LANDS;
             case BLOW -> since < BLOW_LANDS;
             case SHUT, LATCHED -> true;
             default -> false;
@@ -347,10 +364,13 @@ public class Doorkeeper extends Monster {
         flashCd--;
         outCd--;
         if (fumbling > 0) fumbling--;
+        gives--;
+        giveCd--;
+        if (tickCount % 50 == 0 && stung > 0) stung--;
         fighters.removeIf(id -> !(level.getPlayerByUUID(id) instanceof ServerPlayer p) || !p.isAlive());
         if (!valid(prey) || tickCount % 10 == 0 && !about() && act() == Act.FIGHT) choose(level);
         entityData.set(DARKENED, switch (act()) {
-            case CALLED, GONE, LATCHED, BLOW, KEYS, STAFF -> true;
+            case CALLED, GONE, LATCHED, BLOW, KEYS, STAFF, DRAG -> true;
             case SHUT -> since > 22;
             default -> fumbling > 0;
         });
@@ -371,7 +391,8 @@ public class Doorkeeper extends Monster {
             }
             case FIGHT -> fight(level);
             case STAFF -> staff(level);
-            case FLASH -> flash(level);
+            case FLASH, FLASHES -> flash(level);
+            case DRAG -> drag(level);
             case SHUT -> shut(level);
             case GONE -> gone(level);
             case LATCHED -> latched(level);
@@ -490,6 +511,23 @@ public class Doorkeeper extends Monster {
         if (since == 74) come(level, p, false);
     }
 
+    /** Goes to where it saw them last, stops, and looks about; and then somewhere a little nearer to where they really are. It listens, too. */
+    private void looks(ServerLevel level, double d) {
+        sweep(level);
+        if (!getNavigation().isDone()) {
+            wander = 40;
+            return;
+        }
+        if (--wander > 0) {
+            // Standing still, it turns the light the whole way round.
+            snapTo += 2.6f;
+            return;
+        }
+        Vec3 at = prey.position().add((random.nextDouble() - 0.5) * 9, 0, (random.nextDouble() - 0.5) * 9);
+        sound(Voices.KEEPER_KEYS.get(), 0.9f, 0.7f);
+        if (!getNavigation().moveTo(at.x, at.y, at.z, 0.8)) wander = 20;
+    }
+
     private void fight(ServerLevel level) {
         if (prey == null || !valid(prey)) {
             aloft(false);
@@ -498,13 +536,44 @@ public class Doorkeeper extends Monster {
         }
         Vec3 to = prey.position().subtract(position());
         double d = to.horizontalDistance(), up = to.y;
-        turn(level, prey.position().add(0, 1, 0));
+        boolean sees = white() || clear(lantern(position(), getYRot()), prey.getEyePosition());
+        if (searching ? shinesOn(prey) || d < 3.5 && sees : sees) {
+            if (searching) {
+                searching = false;
+                sound(Voices.KEEPER_FOUND.get(), 2.4f, 1);
+                staffCd = Math.max(staffCd, 12);
+            }
+            unseenFor = 0;
+            last = prey.position();
+        } else if (++unseenFor == 50 && !aloft) {
+            searching = true;
+            sound(Voices.KEEPER_SHUTTER.get(), 1.6f, 0.6f);
+            getNavigation().moveTo(last.x, last.y, last.z, 0.8);
+        }
+        if (searching) {
+            looks(level, d);
+            if (unseenFor <= 260) return;
+        } else turn(level, prey.position().add(0, 1, 0));
         if (fumbling > 0) {
             getNavigation().stop();
             return;
         }
         boolean on = shinesOn(prey);
         if (on && tickCount % 4 == 0) moths(level, prey);
+        // It has been cut from where it can't see too many times. It backs off until they're in its light again.
+        if (stung >= 3 && giveCd <= 0 && !aloft && d < 6) {
+            stung = 0;
+            gives = 34;
+            giveCd = 260;
+            flashCd = Math.min(flashCd, 30);
+            sound(Voices.KEEPER_CHAIN.get(), 1.6f, 1.2f);
+        }
+        if (gives > 0) {
+            getNavigation().stop();
+            Vec3 off = to.multiply(-1, 0, -1).normalize().scale(0.17);
+            if (gives < 28 && floor(position().add(off.scale(8)))) setDeltaMovement(off.x, getDeltaMovement().y, off.z);
+            return;
+        }
         boolean faces = Math.abs(Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-to.x, to.z)) - getYRot())) < 40;
         if (d < 4.6 && up > -2 && up < 6 && faces && staffCd <= 0) {
             staffCd = STAFF_DONE + STAFF_AGAIN;
@@ -512,6 +581,9 @@ public class Doorkeeper extends Monster {
             sound(Voices.KEEPER_CHAIN.get(), 1.4f, 0.6f);
             follows = false;
             cuts = 0;
+            // Somebody who was still beside it after the last one.
+            drags = struckOnce && stayed && random.nextInt(5) < 3;
+            struckOnce = true;
             act(Act.STAFF);
             return;
         }
@@ -521,16 +593,16 @@ public class Doorkeeper extends Monster {
         }
         if (on && d > 3 && flashCd <= 0) {
             flashCd = FLASH_GOES + FLASH_AGAIN;
-            act(Act.FLASH);
+            // Somebody who stepped straight back in after the last one.
+            act(flashed && random.nextInt(5) < 3 ? Act.FLASHES : Act.FLASH);
             return;
         }
-        boolean sees = white() || clear(lantern(position(), getYRot()), prey.getEyePosition());
-        unseenFor = sees ? 0 : unseenFor + 1;
         // Too far, or too long out of sight, or somewhere it can't walk to: there's always a door.
         boolean beyond = aloft ? d > 16 || Math.abs(up) > 14 : Math.abs(up) > 7 || d > 6 && getNavigation().isDone() && tickCount % 10 != 0;
         stuck = beyond ? stuck + 1 : Math.max(0, stuck - 2);
-        if (Math.sqrt(to.lengthSqr()) > FAR_DOOR || unseenFor > 200 || stuck > 160) {
+        if (Math.sqrt(to.lengthSqr()) > FAR_DOOR || unseenFor > 260 || stuck > 160) {
             unseenFor = stuck = 0;
+            searching = false;
             strikeAt = prey.position();
             act(Act.GONE);
             wait = 16;
@@ -540,7 +612,12 @@ public class Doorkeeper extends Monster {
         }
         if (!aloft && d > 3.2) {
             if (tickCount % 10 == 0) getNavigation().moveTo(prey, 1);
-        } else getNavigation().stop();
+            return;
+        }
+        getNavigation().stop();
+        // It doesn't stand about. It goes round them, slowly, one way and then the other.
+        Vec3 round = new Vec3(-to.z, 0, to.x).normalize().scale(tickCount / 70 % 2 == 0 ? 0.05 : -0.05);
+        if (!aloft && floor(position().add(round.scale(20)))) setDeltaMovement(round.x, getDeltaMovement().y, round.z);
     }
 
     /** The lantern goes down behind it, and the butt of the staff comes over. Whoever only steps back from it is stepped after, and whoever stays to cut it too long is swung at again. The second is got away from sideways. */
@@ -562,6 +639,11 @@ public class Doorkeeper extends Monster {
             Blows.ripple(level, strikeAt, 2.6, 0.35);
             strike(level, ahead, 4.7, 1.25, STAFF, 0.7);
         }
+        if (since == STAFF_LANDS + 2 && drags && !follows) {
+            sound(Voices.KEEPER_CHAIN.get(), 1.8f, 0.5f);
+            act(Act.DRAG);
+            return;
+        }
         if (since >= STAFF_LANDS + 12 && !follows && !aloft && valid(prey)) {
             Vec3 to = prey.position().subtract(position());
             double d = to.horizontalDistance();
@@ -575,10 +657,37 @@ public class Doorkeeper extends Monster {
             }
         }
         if (since >= STAFF_DONE) {
+            stayed = valid(prey) && prey.position().subtract(position()).horizontalDistance() < 4.6;
             follows = false;
             staffCd = STAFF_AGAIN;
             act(Act.FIGHT);
         }
+    }
+
+    /** The end of the staff never left the ground. It leans into it and drags it round in front of itself, low. Jump it, or be further off. */
+    private void drag(ServerLevel level) {
+        setDeltaMovement(getDeltaMovement().multiply(0.4, 1, 0.4));
+        Vec3 ahead = Vec3.directionFromRotation(0, getYRot());
+        if (since < DRAG_LANDS && since % 3 == 0) {
+            Vec3 at = position().add(ahead.yRot(0.9f).scale(3.4));
+            level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y + 0.1, at.z, 4, 0.25, 0.05, 0.25, 0.08);
+        }
+        if (since == DRAG_LANDS) {
+            sound(Voices.KEEPER_BLOW.get(), 1.5f, 0.9f);
+            for (float a = -1.3f; a <= 1.3f; a += 0.2f) {
+                Vec3 at = position().add(ahead.yRot(a).scale(3.8));
+                level.sendParticles(ParticleTypes.CLOUD, at.x, at.y + 0.15, at.z, 2, 0.2, 0.02, 0.2, 0.03);
+            }
+            for (Player p : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(6), Blows::fair)) {
+                Vec3 to = p.position().subtract(position()), flat = to.multiply(1, 0, 1);
+                if (to.y > 0.5 || to.y < -1.5 || flat.length() - p.getBbWidth() / 2 > 4.4 || flat.length() > 0.8 && flat.normalize().dot(ahead) < 0.1) continue;
+                if (Blows.hit(level, this, p, DRAG)) Blows.push(p, new Vec3(-ahead.z, 0, ahead.x), 0.6, 0.25);
+            }
+        }
+        if (since < DRAG_DONE) return;
+        stayed = false;
+        staffCd = STAFF_AGAIN;
+        act(Act.FIGHT);
     }
 
     /** Whether there's something to stand on there, so that it doesn't walk off an edge after somebody. */
@@ -600,8 +709,12 @@ public class Doorkeeper extends Monster {
 
     private void flash(ServerLevel level) {
         setDeltaMovement(getDeltaMovement().multiply(0.4, 1, 0.4));
-        if (since == 5 || since == 9) sound(Voices.KEEPER_SHUTTER.get(), 1.8f, since == 5 ? 1f : 1.2f);
-        if (since == FLASH_GOES) {
+        boolean twice = act() == Act.FLASHES;
+        // Two clicks for one, and three for two.
+        if (since == 5 || since == 9 || twice && since == 13) sound(Voices.KEEPER_SHUTTER.get(), 1.8f, 0.8f + since * 0.045f);
+        if (twice && since == FLASH_GOES + 8) sound(Voices.KEEPER_SHUTTER.get(), 1.8f, 1.5f);
+        if (since == FLASH_GOES || twice && since == FLASH_GOES + FLASH_AGAIN_AT) {
+            flashed = !twice && prey != null && !shinesOn(prey);
             sound(Voices.KEEPER_FLASH.get(), 1.6f, 0.9f);
             for (ServerPlayer p : level.players()) {
                 if (!Blows.fair(p) || !shinesOn(p)) continue;
@@ -612,7 +725,7 @@ public class Doorkeeper extends Monster {
                 for (Malach m : level.getEntitiesOfClass(Malach.class, p.getBoundingBox().inflate(12), m -> !m.living())) m.wake();
             }
         }
-        if (since >= FLASH_DONE) act(Act.FIGHT);
+        if (since >= FLASH_DONE + (twice ? FLASH_AGAIN_AT : 0)) act(Act.FIGHT);
     }
 
     /** Lights out. */
@@ -661,6 +774,7 @@ public class Doorkeeper extends Monster {
     }
 
     private void open(ServerLevel level, Way way, int lasts) {
+        if (way.door() != null) doors.add(way.door());
         door = LightDoor.open(level, way, lasts);
         Vec3 at = way.stand();
         aloft(way.aloft());
@@ -758,7 +872,7 @@ public class Doorkeeper extends Monster {
         int r = (int) within, tall = behind ? 4 : 8;
         for (BlockPos at : BlockPos.betweenClosed(p.blockPosition().offset(-r, -tall, -r), p.blockPosition().offset(r, tall, r))) {
             BlockState s = level.getBlockState(at);
-            if (!(s.getBlock() instanceof DoorBlock) || s.getValue(DoorBlock.HALF) != DoubleBlockHalf.LOWER) continue;
+            if (!(s.getBlock() instanceof DoorBlock) || s.getValue(DoorBlock.HALF) != DoubleBlockHalf.LOWER || doors.contains(at)) continue;
             Vec3 middle = Vec3.atBottomCenterOf(at), to = middle.subtract(p.position());
             double d = to.length();
             if (d > within || d < 3) continue;
@@ -834,6 +948,14 @@ public class Doorkeeper extends Monster {
         }
         // It won't stand there to be cut from behind. Every blow it doesn't see coming brings the dark sooner.
         if (!sees && act() == Act.FIGHT) outCd -= HURRIES;
+        if (!sees) {
+            stung++;
+            // Now it knows where they are.
+            if (searching && by == prey) {
+                searching = false;
+                unseenFor = 0;
+            }
+        }
         if (act() == Act.STAFF && since > STAFF_LANDS) cuts++;
         ItemStack with = source.getWeaponItem();
         if (source.getDirectEntity() instanceof Projectile) amount *= SHOT;

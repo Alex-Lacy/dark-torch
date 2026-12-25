@@ -77,7 +77,15 @@ final class DoorkeeperRenderer extends MobRenderer<Doorkeeper, DoorkeeperRendere
             }
             switch (s.act) {
                 case STAFF -> staff.apply(Math.min(at, 2790), 1);
-                case FLASH -> flash.apply(Math.min(at, 2190), 1);
+                case FLASH, FLASHES -> flash.apply(Math.min((long) (flash(s.act, s.age) * 50), 2190), 1);
+                case DRAG -> {
+                    // The staff stays where it came down. All of it leans one way, and then goes round the other.
+                    float t = s.age, back = Mth.clamp((t - 24) / 16, 0, 1), wind = Mth.clamp(t / 7, 0, 1), goes = Mth.clamp((t - Doorkeeper.DRAG_LANDS + 5) / 7, 0, 1);
+                    goes = goes * goes * (3 - 2 * goes);
+                    staff.apply(Math.min((long) ((Doorkeeper.STAFF_LANDS + 2 + Math.max(0, t - 24)) * 50), 2790), 1);
+                    root().yRot += (Mth.lerp(goes, -0.75f * wind, 1.2f)) * (1 - back);
+                    root().zRot += (Mth.lerp(goes, 0.22f * wind, -0.16f)) * (1 - back);
+                }
                 case SHUT -> lights.apply(Math.min(at, 1490), 1);
                 case BLOW -> door.apply(Math.min(at, 2490), 1);
                 // The same way in, but the staff isn't raised at the end of it.
@@ -101,6 +109,11 @@ final class DoorkeeperRenderer extends MobRenderer<Doorkeeper, DoorkeeperRendere
             }
             if (s.dark && s.act != Act.SHUT) lid.xRot = 0;
         }
+    }
+
+    /** How far into a flash it is. For the second of two, it thrusts the lantern out again. */
+    private static float flash(Act act, float age) {
+        return act != Act.FLASHES || age < Doorkeeper.FLASH_GOES + 6 ? age : Math.max(Doorkeeper.FLASH_GOES - 6, age - Doorkeeper.FLASH_AGAIN_AT);
     }
 
     DoorkeeperRenderer(EntityRendererProvider.Context context) {
@@ -141,7 +154,7 @@ final class DoorkeeperRenderer extends MobRenderer<Doorkeeper, DoorkeeperRendere
         s.deathTime = 0;
         s.hasRedOverlay = e.hurtTime > 0 && s.dying == 0;
         // How much of the light is out. The flash sinks to an ember first.
-        s.open = s.hidden || s.dark || s.dying > 0 || s.act == Act.LEAVE ? 0 : s.act == Act.THROUGH ? Mth.clamp((s.age - 16) / 6, 0, 1) : s.act == Act.FLASH && s.age < Doorkeeper.FLASH_GOES ? Mth.clamp(1 - s.age / 14, 0.12f, 1)
+        s.open = s.hidden || s.dark || s.dying > 0 || s.act == Act.LEAVE ? 0 : s.act == Act.THROUGH ? Mth.clamp((s.age - 16) / 6, 0, 1) : (s.act == Act.FLASH || s.act == Act.FLASHES) && flash(s.act, s.age) < Doorkeeper.FLASH_GOES ? Mth.clamp(1 - s.age / 14, 0.12f, 1)
                 : s.act == Act.SHUT ? Mth.clamp(1 - s.age / 20, 0, 1) : 1;
         if (s.open <= 0) return;
         Vec3 at = e.getPosition(partial);
@@ -169,7 +182,7 @@ final class DoorkeeperRenderer extends MobRenderer<Doorkeeper, DoorkeeperRendere
         super.submit(s, pose, collector, camera);
         if (s.open <= 0.02f) return;
         // The flash: one ramp up and one long one down, never a flicker.
-        float flash = s.act == Act.FLASH && s.age >= Doorkeeper.FLASH_GOES ? Mth.clamp((s.age - Doorkeeper.FLASH_GOES) / 2, 0, 1) * Mth.clamp(1 - (s.age - Doorkeeper.FLASH_GOES - 2) / 12, 0, 1) : 0;
+        float in = flash(s.act, s.age) - Doorkeeper.FLASH_GOES, flash = (s.act == Act.FLASH || s.act == Act.FLASHES) && in >= 0 ? Mth.clamp(in / 2, 0, 1) * Mth.clamp(1 - (in - 2) / 12, 0, 1) : 0;
         float a = (0.085f + 0.4f * flash) * s.open;
         int[] c = s.white ? PALE : AMBER;
         collector.submitCustomGeometry(pose, AbyssSky.GLOW, (p, out) -> {

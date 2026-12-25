@@ -77,10 +77,11 @@ final class HydraRenderers {
             if (s.neck) return;
             bend(s);
             float open = switch (s.act) {
-                case BITE -> s.age < HydraHead.SNAPS - 1 ? Mth.clamp(s.age / 8, 0, 1) * 1.05f : s.age < HydraHead.SNAPS + 5 ? 0.1f : 0.2f;
+                case BITE, AGAIN -> s.age < HydraHead.SNAPS - 1 ? Mth.clamp(s.age / 8, 0, 1) * 1.05f : s.age < HydraHead.SNAPS + 5 ? 0.1f : 0.2f;
                 case SPIT -> s.age < HydraHead.SPITS - 2 ? 0.15f : Mth.clamp((HydraHead.SPAT - s.age) / 10, 0, 1) * 1.1f;
+                case SWEEP -> 0.12f;
                 case CHEW, GNAW -> 0.35f + 0.35f * Mth.sin(s.age * 0.55f);
-                case SHUT, WITHER -> 0;
+                case SHUT, WITHER, RECOILS -> 0;
                 case STUCK -> 0.45f + 0.1f * Mth.sin(s.age * 2.1f);
                 default -> 0.22f + 0.1f * Mth.sin(s.sway * 0.085f);
             };
@@ -120,9 +121,10 @@ final class HydraRenderers {
             float w = calm ? 1 : 0.25f;
             for (int k = 0; k < NECK; k++) neck[k].zRot = w * 0.09f * Mth.sin(s.sway * 0.07f - k * 0.8f);
             float level = switch (s.act) {
-                case BITE -> s.age < HydraHead.SNAPS - 3 ? -0.25f : 0.35f;
+                case BITE, AGAIN -> s.age < HydraHead.SNAPS - 3 ? -0.25f : 0.35f;
                 case STUCK -> 0.6f + 0.12f * Mth.sin(s.age * 1.7f);
                 case SPIT -> s.age < HydraHead.SPITS ? -0.55f : 0.3f;
+                case SWEEP -> Mth.lerp(Mth.clamp(s.age / HydraHead.LAID, 0, 1) * Mth.clamp((HydraHead.SWEEP_DONE - s.age) / 14, 0, 1), 0.3f, 1.5f);
                 case CHEW, GNAW -> 0.9f + 0.15f * Mth.sin(s.age * 0.55f);
                 case SHUT, WITHER -> 1.1f;
                 default -> 0.3f + 0.08f * Mth.sin(s.sway * 0.05f);

@@ -57,6 +57,8 @@ public class Hydra extends Entity {
     private static final int APART = 18, GLOBS = 80, LETS_BE = 34;
     /** How long the heads that can't reach anybody go between one glob and the next, with four of them. More heads, less time. */
     private static final int FAR_GLOBS = 90;
+    /** Between one sweep and the next, how far behind the first of two the second one bites, and how often something thrown will do. */
+    private static final int SWEEPS = 120, BEAT = 11, FOOLED = 100;
     private static final int BEGINS = 4, SPLITS = 110;
 
     private enum Mood { ASLEEP, AWAKE, DYING, DEAD }
@@ -64,7 +66,18 @@ public class Hydra extends Entity {
     private Vec3 way = new Vec3(1, 0, 0);
     private long island;
     private Mood mood = Mood.ASLEEP;
-    private int since, wound = -100, spat = -100, lonely;
+    private int since, wound = -100, spat = -100, swept = -100, fooled = -100, lonely;
+    /** The second of two, and who it's for, and when. */
+    private @Nullable HydraHead second;
+    private @Nullable ServerPlayer whom;
+    private int due;
+    private boolean bitten;
+    /** Bites in a row that they've stepped out of. */
+    int dodged;
+    /** Where something has just been lit, and until when they look at it. */
+    private @Nullable Vec3 lit;
+    private int litFor, shrunk = -100;
+    private final Set<UUID> thrown = new HashSet<>();
     private boolean attended, hinted;
     private final HydraHead[] heads = new HydraHead[Mire.SOCKETS];
     private final List<SeveredHead> cut = new ArrayList<>();
@@ -123,6 +136,20 @@ public class Hydra extends Entity {
     boolean winding(HydraHead but) {
         for (HydraHead h : heads()) if (h != but && h.winding()) return true;
         return false;
+    }
+
+    @Nullable Vec3 startled() {
+        return since < litFor ? lit : null;
+    }
+
+    /** Whether it's down to its last two. */
+    boolean few() {
+        return heads().stream().filter(x -> x.act().headed()).count() < 3;
+    }
+
+    /** Whether it's the only one there is. */
+    boolean last(HydraHead h) {
+        return heads().stream().noneMatch(x -> x != h && x.act().headed());
     }
 
     public boolean placed(BlockPos pos) {
@@ -213,7 +240,15 @@ public class Hydra extends Entity {
         for (HydraHead h : heads()) if (h.act().headed() && h.act() != HydraHead.Act.SHUT && (since + n++ * 13) % 74 == 6) h.sound(Voices.HYDRA_BREATHES.get(), 1.1f, h.pitch());
         placed.removeIf(p -> since % 40 == 0 && level.getBlockState(p).isAir());
         stone(level);
-        if (since % 30 == 1) fire = fire(level);
+        if (since % 20 == 1) {
+            BlockPos before = fire;
+            fire = fire(level);
+            if (fire != null && before == null && attended) {
+                lit = Vec3.atBottomCenterOf(fire);
+                litFor = since + 24;
+                level.playSound(null, blockPosition(), Voices.HYDRA_RATTLE.get(), SoundSource.HOSTILE, 2, 0.8f);
+            }
+        }
         if (attended) {
             eat(level);
             orders(level, in);
@@ -226,22 +261,30 @@ public class Hydra extends Entity {
 
     private void orders(ServerLevel level, List<ServerPlayer> in) {
         for (SeveredHead c : cut()) if (c.act() == SeveredHead.Act.PINNED && placed(c.blockPosition()) && heads().stream().noneMatch(h -> h.act() == HydraHead.Act.GNAW)) {
-            HydraHead h = reach(c.position(), HydraHead.REACH + 0.6);
+            HydraHead h = reach(c.position(), HydraHead.REACH + 0.6, true);
             if (h != null) h.gnaws(c.blockPosition());
         }
         long up = heads().stream().filter(h -> h.act().headed()).count();
+        // A beat behind the first, from the other side.
+        if (second != null && since >= due) {
+            if (whom != null && whom.isAlive() && second.free() && second.reaches(whom.position())) second.bites(whom, 0.6);
+            second = null;
+        }
+        if (startled() != null || since - shrunk < HydraHead.SHRINKS || fooled(level)) return;
         // The more of them there are, the less time there is between them.
-        if (since - wound < Math.max(9, APART - (up - BEGINS) * 2) || since < 30) return;
+        if (since - wound < Math.max(9, APART - Math.max(0, up - BEGINS) * 2) || since < 30) return;
         if (since - spat >= GLOBS) {
             Vec3 at = null;
             ServerPlayer who = null;
             for (ServerPlayer p : in) if (burning(p)) who = p;
             if (who == null) for (ServerPlayer p : in) if (carries(p)) who = p;
+            // Somebody holding still to burn something gets a neck across the shins as often as a glob.
+            if (who != null && burning(who) && random.nextBoolean() && sweep(who)) return;
             if (who != null) at = who.position();
             else if (fire != null) at = Vec3.atBottomCenterOf(fire);
             if (at != null) {
                 Vec3 to = at;
-                HydraHead h = heads().stream().filter(HydraHead::free).max(Comparator.comparingDouble(x -> Math.min(x.position().distanceTo(to), 9) + random.nextDouble() * 2)).orElse(null);
+                HydraHead h = heads().stream().filter(x -> x.free() && !x.green()).max(Comparator.comparingDouble(x -> Math.min(x.position().distanceTo(to), 9) + random.nextDouble() * 2)).orElse(null);
                 if (h != null) {
                     h.spits(who, at);
                     wound = spat = since;
@@ -250,34 +293,80 @@ public class Hydra extends Entity {
             }
         }
         List<HydraHead> free = new ArrayList<>(heads().stream().filter(HydraHead::free).toList());
-        java.util.Collections.shuffle(free, new java.util.Random(random.nextLong()));
-        for (HydraHead h : free) for (ServerPlayer p : in) if (level.getGameTime() - HURT.getOrDefault(p.getUUID(), -1000L) > LETS_BE && h.reaches(p.position())) {
+        List<ServerPlayer> order = new ArrayList<>(in);
+        java.util.Collections.shuffle(order, new java.util.Random(random.nextLong()));
+        order.sort(Comparator.comparing(p -> !burning(p)));
+        for (ServerPlayer p : order) if (level.getGameTime() - HURT.getOrDefault(p.getUUID(), -1000L) > LETS_BE) {
+            // Whichever is most behind them, as a rule. For somebody burning a stump, whichever is nearest to that.
+            boolean burns = burning(p);
+            HydraHead h = free.stream().filter(x -> x.reaches(p.position())).min(Comparator.comparingDouble(x -> burns ? x.distanceToSqr(p) : seen(p, x) + random.nextDouble() * 0.9)).orElse(null);
+            if (h == null) continue;
+            if (bitten && random.nextInt(up < BEGINS ? 3 : 5) == 0 && sweep(p)) return;
             // The ones on the far side don't wait their turn. They spit over the rest.
-            if (since - spat < FAR_GLOBS * BEGINS / Math.max(BEGINS, up) || random.nextBoolean() || !far(free, p)) h.bites(p);
-            wound = since;
+            if (since - spat < FAR_GLOBS * BEGINS / Math.max(BEGINS, up) || random.nextBoolean() || !far(free, p)) {
+                h.bites(p);
+                // With five or more, another comes in from the other side.
+                if (bitten && up > BEGINS && random.nextInt(5) < 2) {
+                    second = free.stream().filter(x -> x != h && x.reaches(p.position())).max(Comparator.comparingDouble(x -> x.distanceToSqr(h))).orElse(null);
+                    whom = p;
+                    due = since + BEAT;
+                }
+                bitten = true;
+            }
+            // The old one's slow about it, and the rest don't wait for it.
+            wound = h.green() ? since - APART / 2 : since;
             return;
         }
         if (since - spat >= FAR_GLOBS * BEGINS / Math.max(BEGINS, up) && !in.isEmpty()) far(free, in.get(random.nextInt(in.size())));
     }
 
+    private static double seen(ServerPlayer p, HydraHead h) {
+        return h.position().subtract(p.position()).multiply(1, 0, 1).normalize().dot(Vec3.directionFromRotation(0, p.getYRot()));
+    }
+
+    /** The nearest that's free lays its neck down and takes it round. */
+    private boolean sweep(ServerPlayer p) {
+        if (since - swept < SWEEPS) return false;
+        HydraHead h = heads().stream().filter(x -> x.free() && x.reaches(p.position())).min(Comparator.comparingDouble(x -> x.distanceToSqr(p))).orElse(null);
+        if (h == null) return false;
+        h.sweeps(p);
+        wound = swept = since;
+        return true;
+    }
+
+    /** It goes by movement. Something thrown down near it is as good as somebody. */
+    private boolean fooled(ServerLevel level) {
+        if (since % 2 != 0) return false;
+        if (since % 200 == 0) thrown.clear();
+        for (ItemEntity e : level.getEntitiesOfClass(ItemEntity.class, getBoundingBox().inflate(11, 4, 11), e -> e.tickCount < 30 && e.onGround() && e.getOwner() instanceof Player)) {
+            if (!thrown.add(e.getUUID()) || since - fooled < FOOLED) continue;
+            HydraHead h = heads().stream().filter(x -> x.free() && x.reaches(e.position())).min(Comparator.comparingDouble(x -> x.distanceToSqr(e))).orElse(null);
+            if (h == null) continue;
+            h.bites(e.position());
+            wound = fooled = since;
+            return true;
+        }
+        return false;
+    }
+
     /** One that can't get its jaws to somebody spits at them. False when they all can. */
     private boolean far(List<HydraHead> free, ServerPlayer p) {
-        HydraHead h = free.stream().filter(x -> !x.reaches(p.position())).findFirst().orElse(null);
+        HydraHead h = free.stream().filter(x -> !x.green() && !x.reaches(p.position())).findFirst().orElse(null);
         if (h == null) return false;
         h.spits(p, p.position());
         wound = spat = since;
         return true;
     }
 
-    private @Nullable HydraHead reach(Vec3 at, double far) {
-        return heads().stream().filter(h -> h.act() == HydraHead.Act.IDLE && h.position().subtract(at).horizontalDistance() < far).min(Comparator.comparingDouble(h -> h.distanceToSqr(at))).orElse(null);
+    private @Nullable HydraHead reach(Vec3 at, double far, boolean gnaw) {
+        return heads().stream().filter(h -> h.act() == HydraHead.Act.IDLE && (!gnaw || h.gnaws()) && h.position().subtract(at).horizontalDistance() < far).min(Comparator.comparingDouble(h -> h.distanceToSqr(at))).orElse(null);
     }
 
     /** The dead that somebody brought in with them. Not what's left of a player. */
     private void eat(ServerLevel level) {
         if (since % 5 != 0) return;
         for (Mob m : level.getEntitiesOfClass(Mob.class, getBoundingBox().inflate(11, 4, 11), Bodies::fair)) {
-            HydraHead h = reach(m.position(), HydraHead.REACH);
+            HydraHead h = reach(m.position(), HydraHead.REACH, false);
             if (h == null) continue;
             h.eats(level, m);
             heads().forEach(x -> x.mended(level));
@@ -316,6 +405,9 @@ public class Hydra extends Entity {
         c.falls(this, h, from, out);
         level.addFreshEntity(c);
         cut.add(c);
+        // It's one animal, and all of it felt that.
+        shrunk = since;
+        for (HydraHead x : heads()) if (x != h && x.act() == HydraHead.Act.IDLE) x.act(HydraHead.Act.RECOILS);
     }
 
     /** The first time the copper one comes off, something in the trunk works loose and shows what a stone will do to it. Once. */

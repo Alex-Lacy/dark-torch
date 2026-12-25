@@ -61,7 +61,7 @@ public class GreatScales extends Entity {
     /** The beam's middle in the first half and in the second, how far the pans hang under it, and how far out. */
     public static final double HIGH = 8.6, LOW = 6.6, HANG = 5.5, REACH = 7.4, CEILING = 13, PAN = 2.4;
     private static final double SWING = Math.toRadians(56);
-    public static final int DRAWS = 14, PASS = 26, PASSES = 3, SETTLES = 24, SWUNG = DRAWS + PASS * PASSES, STRUCK_FOR = 30, HOLDS = 16, FALLS = 21, LIES = 56, UP_AGAIN = 96;
+    public static final int DRAWS = 14, PASS = 26, PASSES = 3, SETTLES = 24, SWUNG = DRAWS + PASS * PASSES, STRUCK_FOR = 30, HOLDS = 16, FALLS = 21, SLOW_PASS = 46, LIES = 56, UP_AGAIN = 96;
 
     public enum Mood { WAITING, ENTRANCE, ARGUMENT, AGREEMENT, END, OVER }
 
@@ -92,7 +92,12 @@ public class GreatScales extends Entity {
     private final List<Wave> waves = new ArrayList<>();
     private final ScalePan[] pans = new ScalePan[2];
     private boolean elderHasIt = true, balanced, handing, meets;
-    private int since, turns, handover, breath, empty, apart, clicks, harder, wallCd = 120, swingCd = 100, cracks, joint, nextPair;
+    private int since, turns, handover, breath, empty, apart, clicks, harder, wallCd = 120, swingCd = 100, cracks, joint, left;
+    private final Routine<Pair> pairs = new Routine<>();
+
+    /** What they do together: the cut down the line of the staff, through his brother's wall, with the scales between, and the Elder by himself while his brother holds still. */
+    private enum Pair { SECONDED, OVERRULED, SUSTAINED, ALONE }
+
     private @Nullable ServerPlayer mark;
     private int marked;
 
@@ -210,17 +215,34 @@ public class GreatScales extends Entity {
 
     /** How far the whole of it has swung from hanging straight, in radians. */
     public double swing(float partial) {
-        double t = now(partial) - entityData.get(SWINGS), end = SWUNG;
+        double t = now(partial) - entityData.get(SWINGS), end = swung();
         if (t < 0 || t > end + SETTLES) return 0;
-        double way = entityData.get(WAY) * SWING;
+        double way = Math.signum(entityData.get(WAY)) * SWING;
         if (t < DRAWS) return -way * (1 - Math.cos(Math.PI * t / DRAWS)) / 2;
-        if (t < end) return -way * Math.cos(Math.PI * (t - DRAWS) / PASS);
-        return way * (PASSES % 2 == 0 ? -1 : 1) * (1 + Math.cos(Math.PI * (t - end) / SETTLES)) / 2;
+        if (t < end) return -way * Math.cos(Math.PI * (t - DRAWS) / pass());
+        return way * (passes() % 2 == 0 ? -1 : 1) * (1 + Math.cos(Math.PI * (t - end) / SETTLES)) / 2;
+    }
+
+    /** Whether it's one slow pass, and a wide one, and not three. */
+    private boolean slow() {
+        return Math.abs(entityData.get(WAY)) == 2;
+    }
+
+    private int passes() {
+        return slow() ? 1 : PASSES;
+    }
+
+    private int pass() {
+        return slow() ? SLOW_PASS : PASS;
+    }
+
+    private int swung() {
+        return DRAWS + pass() * passes();
     }
 
     public boolean swinging() {
         double t = now(0) - entityData.get(SWINGS);
-        return t >= 0 && t < SWUNG;
+        return t >= 0 && t < swung();
     }
 
     /** How far a pan is from hanging straight under its end of the beam: out to the side, and further down. */
@@ -456,7 +478,7 @@ public class GreatScales extends Entity {
         waves.clear();
         clear(level, position(), 60);
         if (heart != null) DisputersHall.mend(level, heart, DisputersHall.WIDE);
-        cracks = clicks = apart = harder = empty = 0;
+        cracks = clicks = apart = harder = empty = left = 0;
         balanced = handing = false;
         elderHasIt = true;
         entityData.set(TILT, 0f);
@@ -512,7 +534,9 @@ public class GreatScales extends Entity {
             Disputer up = elder.fallen() ? younger : elder;
             if (up.fallen()) return;
             if (!up.busy() && breath-- <= 0) {
-                breath = 16;
+                // Up to three things together, and then a rest.
+                if (left-- <= 0) left = random.nextInt(3);
+                breath = left > 0 ? 6 : 26;
                 up.chooses(false);
             }
             return;
@@ -534,7 +558,6 @@ public class GreatScales extends Entity {
             sound(Voices.DISPUTERS_ENOUGH.get(), younger.position(), 3, 1.1f);
             say("enough");
             breath = 70;
-            nextPair = 0;
             return;
         }
         if (has.busy()) return;
@@ -543,7 +566,7 @@ public class GreatScales extends Entity {
             say(elderHasIt ? "speaking_younger" : "speaking_elder");
             sound(Voices.DISPUTERS_SPEAK.get(), waits.position(), 2, elderHasIt ? 1.15f : 0.75f);
             elderHasIt = !elderHasIt;
-            turns = 1 + random.nextInt(2);
+            turns = says(elderHasIt ? elder : younger);
             handing = false;
             breath = 4;
             waits.act(Disputer.Act.IDLE);
@@ -556,7 +579,7 @@ public class GreatScales extends Entity {
             if (handover-- > 0) return;
             handing = false;
             elderHasIt = !elderHasIt;
-            turns = 1 + random.nextInt(2);
+            turns = says(elderHasIt ? elder : younger);
             waits.act(Disputer.Act.IDLE);
             has.act(Disputer.Act.WAIT);
             breath = 4;
@@ -585,24 +608,32 @@ public class GreatScales extends Entity {
         breath = 22;
         ServerPlayer p = mark(elder);
         if (p == null) return;
-        double d = p.position().subtract(elder.position()).horizontalDistance();
-        int which = nextPair++ % 4;
-        if (which == 1 && wallCd <= 0 && d > 6.5) {
-            wallCd = 200;
-            Vec3 way = p.position().subtract(elder.position()).multiply(1, 0, 1), at = elder.position().add(way.scale(0.42));
-            younger.objects(at, way.normalize());
-            elder.follows(p);
-        } else if (which == 3 && swingCd <= 0) {
-            swingCd = 200;
-            younger.appeals();
-            elder.leapsAcross(p);
-        } else if (d < 4 && which % 2 == 0 && random.nextBoolean()) {
-            younger.points(p);
-            elder.seconds();
-        } else {
-            younger.points(p);
-            elder.seconds();
+        // By where they're standing.
+        double e = p.position().subtract(elder.position()).horizontalDistance(), y = p.position().subtract(younger.position()).horizontalDistance();
+        boolean up = p.getY() > getY() + 2.5, between = p.position().subtract(elder.position()).multiply(1, 0, 1).dot(p.position().subtract(younger.position()).multiply(1, 0, 1)) < 0;
+        pairs.may(Pair.SECONDED, between ? 6 : 3).may(Pair.OVERRULED, wallCd > 0 || e < 6.5 || up ? 0 : y < 6 ? 6 : 2).may(Pair.SUSTAINED, swingCd > 0 ? 0 : up || e > 9 && y > 9 ? 6 : 1.5)
+                .may(Pair.ALONE, e < 5 && !up ? 5 : 0);
+        Pair pair = pairs.next(random::nextDouble, Pair.SECONDED);
+        switch (pair) {
+            case SECONDED -> {
+                boolean twice = pairs.knows(pair) && random.nextInt(5) < 2;
+                younger.points(p, twice);
+                elder.seconds(twice);
+            }
+            case OVERRULED -> {
+                wallCd = 200;
+                Vec3 way = p.position().subtract(elder.position()).multiply(1, 0, 1), at = elder.position().add(way.scale(0.42));
+                younger.objects(at, way.normalize());
+                elder.follows(p);
+            }
+            case SUSTAINED -> {
+                swingCd = 200;
+                younger.appeals(false);
+                elder.leapsAcross(p);
+            }
+            case ALONE -> elder.cleaves(p);
         }
+        pairs.met(pair);
     }
 
     // ---- The rule ----
@@ -705,10 +736,10 @@ public class GreatScales extends Entity {
         sound(Voices.SCALES_STRUCK.get(), pan(left, 0).add(position()), 3, 0.8f);
     }
 
-    /** The Younger's. Three passes across the hall. */
-    void swings(ServerLevel level) {
+    /** The Younger's. Three passes across the hall, or a slow one. */
+    void swings(ServerLevel level, boolean once) {
         entityData.set(SWINGS, (int) level.getGameTime());
-        entityData.set(WAY, random.nextBoolean() ? 1 : -1);
+        entityData.set(WAY, (random.nextBoolean() ? 1 : -1) * (once ? 2 : 1));
         sound(Voices.SCALES_SWING.get(), position().add(0, HIGH, 0), 3.5f, 0.7f);
     }
 
@@ -719,8 +750,8 @@ public class GreatScales extends Entity {
         int v = (int) verdict(0);
         if (v == FALLS) lands(level);
         int t = (int) now(0) - entityData.get(SWINGS);
-        boolean on = t >= DRAWS && t < SWUNG;
-        int n = on ? (t - DRAWS) / PASS : -1;
+        boolean on = t >= DRAWS && t < swung();
+        int n = on ? (t - DRAWS) / pass() : -1;
         if (n != pass) {
             pass = n;
             sweptNow.clear();
@@ -730,7 +761,7 @@ public class GreatScales extends Entity {
             boolean left = k == 0;
             Vec3 at = pan(left, 0).add(position());
             if (on) {
-                for (ServerPlayer p : players()) if (!sweptNow.contains(p.getUUID()) && touches(p, at)) {
+                for (ServerPlayer p : players()) if (!sweptNow.contains(p.getUUID()) && touches(p, at, slow() ? 1.3 : 0)) {
                     sweptNow.add(p.getUUID());
                     Vec3 way = pan(left, 1).subtract(pan(left, 0));
                     if (Blows.hit(level, younger != null ? younger : elder, p, SWEPT / 2 * harder())) Blows.push(p, way.multiply(1, 0, 1), 1.5, 0.45);
@@ -739,12 +770,12 @@ public class GreatScales extends Entity {
                 clear(level, at, 2.8);
             }
             int s = (int) now(0) - entityData.get(left ? LEFT_STRUCK : RIGHT_STRUCK);
-            if (s > 3 && s < STRUCK_FOR && (mood() == Mood.ARGUMENT || mood() == Mood.AGREEMENT)) for (Disputer d : new Disputer[] {elder, younger}) if (d != null && touches(d, at)) d.panned(level);
+            if (s > 3 && s < STRUCK_FOR && (mood() == Mood.ARGUMENT || mood() == Mood.AGREEMENT)) for (Disputer d : new Disputer[] {elder, younger}) if (d != null && touches(d, at, 0)) d.panned(level);
         }
     }
 
-    private static boolean touches(LivingEntity e, Vec3 pan) {
-        return e.position().subtract(pan).horizontalDistance() < PAN + e.getBbWidth() / 2 && e.getY() < pan.y + 0.5 && e.getY() + e.getBbHeight() > pan.y - 0.4;
+    private static boolean touches(LivingEntity e, Vec3 pan, double more) {
+        return e.position().subtract(pan).horizontalDistance() < PAN + more + e.getBbWidth() / 2 && e.getY() < pan.y + 0.5 && e.getY() + e.getBbHeight() > pan.y - 0.4;
     }
 
     void wave(Vec3 from, double reach, double hearts, LivingEntity by) {
@@ -811,11 +842,36 @@ public class GreatScales extends Entity {
     }
 
     boolean mayWall() {
-        return wallCd <= 0 && (wallCd = WALL_AGAIN) > 0;
+        return wallCd <= 0;
     }
 
     boolean maySwing() {
-        return swingCd <= 0 && (swingCd = SWING_AGAIN) > 0;
+        return swingCd <= 0;
+    }
+
+    void raised() {
+        wallCd = WALL_AGAIN;
+    }
+
+    void loosed() {
+        swingCd = SWING_AGAIN;
+    }
+
+    /** Whether he's the one who's been hurt less, by enough to matter. */
+    boolean better(Disputer d) {
+        Disputer o = other(d);
+        return o != null && !o.fallen() && d.share() > o.share() + 0.03f;
+    }
+
+    /** Whether he's far enough ahead of his brother to stand in front of him. */
+    boolean shields(Disputer d) {
+        Disputer o = other(d);
+        return mood() == Mood.ARGUMENT && o != null && !o.fallen() && !d.fallen() && d.share() > o.share() + 0.15f;
+    }
+
+    /** How much he says before he gives up the floor. Whoever's been hurt less has more to say, and it's he who comes to you. */
+    private int says(Disputer d) {
+        return better(d) ? 2 : better(other(d)) ? 1 : 1 + random.nextInt(2);
     }
 
     // ---- How it ends ----
@@ -825,6 +881,9 @@ public class GreatScales extends Entity {
         balanced = true;
         entityData.set(CLICKED, clicks = 0);
         Disputer o = other(d);
+        // The other one goes to him, and it's a while before he can think about anything else.
+        breath = 44;
+        left = 0;
         if (o == null || !o.fallen()) return;
         mood(Mood.END);
         unwall(level);

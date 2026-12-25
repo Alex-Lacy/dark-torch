@@ -90,18 +90,37 @@ final class WoodKingRenderer extends HumanoidMobRenderer<WoodKing, WoodKingRende
         @Override
         public void setupAnim(State s) {
             super.setupAnim(s);
-            now = s.act;
-            age = s.age;
-            KeyframeAnimation how = baked.get(s.act);
+            now = plain(s.act);
+            age = time(s.act, s.age);
+            KeyframeAnimation how = baked.get(now);
             if (how == null) return;
-            boolean loops = s.act == Act.GUARD || s.act == Act.CIRCLE;
+            boolean loops = now == Act.GUARD || now == Act.CIRCLE;
             float yaw = head.yRot, pitch = head.xRot;
             // Standing or going round, his legs are his own. In anything else the whole of him is in it.
             for (ModelPart p : loops ? new ModelPart[] {body, rightArm, leftArm} : new ModelPart[] {head, body, rightArm, leftArm, rightLeg, leftLeg}) p.resetPose();
             head.yRot = yaw;
             head.xRot = pitch;
             float in = loops ? 1 : Mth.clamp(s.age / 2, 0, 1);
-            how.apply((long) (loops ? s.ageInTicks * 50 : Math.min(s.age * 50, HOW.get(s.act).lengthInSeconds() * 1000 - 5)), in);
+            how.apply((long) (loops ? s.ageInTicks * 50 : Math.clamp(age * 50, 0, HOW.get(now).lengthInSeconds() * 1000 - 5)), in);
+        }
+
+        /** The movement that a turn on another one is made out of. */
+        private static Act plain(Act act) {
+            return switch (act) {
+                case TURN -> Act.PUNISH;
+                case TWICE -> Act.CUT;
+                case BACK -> Act.CIRCLE;
+                default -> act;
+            };
+        }
+
+        /** And how far into it he is. The backhand's slower than the one from his guard, and the second cut comes back up off the ground first. */
+        private static float time(Act act, float age) {
+            return switch (act) {
+                case TURN -> age < WoodKing.TURN_LANDS ? age * WoodKing.PUNISH_LANDS / WoodKing.TURN_LANDS : WoodKing.PUNISH_LANDS + (age - WoodKing.TURN_LANDS) * (WoodKing.PUNISH_DONE - WoodKing.PUNISH_LANDS) / (WoodKing.TURN_DONE - WoodKing.TURN_LANDS);
+                case TWICE -> age < 5 ? WoodKing.CUT_LANDS + 2 - age * 1.8f : age < WoodKing.TWICE_LANDS ? Mth.lerp((age - 5) / (WoodKing.TWICE_LANDS - 5), WoodKing.CUT_LANDS - 7, WoodKing.CUT_LANDS) : WoodKing.CUT_LANDS + age - WoodKing.TWICE_LANDS;
+                default -> age;
+            };
         }
 
         /** A blade stands across the hand that holds it. For a thrust it's laid along the arm. */

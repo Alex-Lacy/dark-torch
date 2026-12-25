@@ -31,12 +31,17 @@ public class HydraHead extends Monster {
     /** What one can take, and how far it can reach from its socket. */
     public static final double HEALTH = 80, UNDYING = 110, REACH = 6.2;
     /** Hearts, through good netherite. */
-    static final double BITES = 3.2;
+    static final double BITES = 3.2, SWEEPS = 1.5;
+    /** How fast the copper one bites next to the others, and how much further it gets. */
+    private static final float OLD = 0.8f;
+    private static final double LONGER = 1;
 
     // ---- Timed to the movements ----
-    public static final int LOCKS = 10, SNAPS = 16, HOME = 32, STICKS = 30, SPITS = 20, SPAT = 36, GROWS = 30, SWELLS = 100, CHEWS = 80;
+    public static final int LOCKS = 10, SNAPS = 16, HOME = 32, STICKS = 30, SPITS = 20, SPAT = 36, GROWS = 30, SWELLS = 100, CHEWS = 80, LAID = 13, GOES = 18, SWEPT = 28, SWEEP_DONE = 50, SHRINKS = 28;
+    /** How far round a sweep goes. */
+    private static final float ROUND = 110;
 
-    public enum Act { SHUT, IDLE, BITE, STUCK, SPIT, CHEW, GNAW, GROW, STUMP, BURNED, WITHER;
+    public enum Act { SHUT, IDLE, BITE, STUCK, SPIT, CHEW, GNAW, GROW, STUMP, BURNED, WITHER, AGAIN, SWEEP, RECOILS;
         /** Whether there's a head on it. */
         public boolean headed() {
             return this != STUMP && this != BURNED;
@@ -54,8 +59,12 @@ public class HydraHead extends Monster {
     private @Nullable ServerPlayer prey;
     private @Nullable BlockPos gnaws;
     private Vec3 aim = Vec3.ZERO;
-    private int since, swelled;
+    private int since, swelled, gnawed;
+    private float side = 1, start;
     private boolean bit;
+    private final java.util.Set<java.util.UUID> swept = new java.util.HashSet<>();
+    /** What a bite does, of the usual. The second of two is lighter. */
+    private double hard = 1;
     final Hydra.Burn burn = new Hydra.Burn();
 
     // ---- Client only ----
@@ -119,7 +128,15 @@ public class HydraHead extends Monster {
     }
 
     public float age(float partial) {
-        return tickCount - began + partial;
+        return (tickCount - began + partial) * (biting() && green() ? OLD : 1);
+    }
+
+    boolean biting() {
+        return act() == Act.BITE || act() == Act.AGAIN;
+    }
+
+    double longest() {
+        return REACH + (green() ? LONGER : 0);
     }
 
     public Act before() {
@@ -148,13 +165,17 @@ public class HydraHead extends Monster {
     public Vec3 head(float partial) {
         double t = level().isClientSide() ? age(partial) : since;
         Vec3 ahead = Vec3.directionFromRotation(0, getYRot());
-        Vec3 rest = ahead.scale(1.7).add(0, 3.9, 0), far = ahead.scale(REACH - 0.5).add(0, -0.4, 0);
+        Vec3 rest = ahead.scale(1.7).add(0, 3.9, 0), far = ahead.scale(longest() - 0.5).add(0, -0.4, 0);
         return switch (act()) {
             case SHUT, WITHER -> ahead.scale(0.9).add(0, 1.2, 0);
             case GROW -> rest.scale(Mth.clamp(t / GROWS, 0.2, 1));
-            case BITE -> t < SNAPS - 3 ? rest.lerp(ahead.scale(-0.3).add(0, 1.7, 0), Mth.clamp(t / LOCKS, 0, 1)) : t < SNAPS ? ahead.scale(-0.3).add(0, 1.7, 0).lerp(far, (t - SNAPS + 3) / 3) : t < SNAPS + 5 ? far : far.lerp(rest, Mth.clamp((t - SNAPS - 5) / (HOME - SNAPS - 5), 0, 1));
+            case BITE, AGAIN -> t < SNAPS - 3 ? rest.lerp(ahead.scale(-0.3).add(0, 1.7, 0), Mth.clamp(t / LOCKS, 0, 1)) : t < SNAPS ? ahead.scale(-0.3).add(0, 1.7, 0).lerp(far, (t - SNAPS + 3) / 3) : t < SNAPS + 5 ? far : far.lerp(rest, Mth.clamp((t - SNAPS - 5) / (HOME - SNAPS - 5), 0, 1));
             case STUCK -> far;
+            // The whole neck along the mud.
+            case SWEEP -> rest.lerp(ahead.scale(REACH - 0.9).add(0, -0.45, 0), Mth.clamp(t / LAID, 0, 1) * Mth.clamp((SWEEP_DONE - t) / 14, 0, 1));
             case SPIT -> rest.lerp(ahead.scale(0.35).add(0, 5.4, 0), Mth.clamp(t / 10, 0, 1) * Mth.clamp((SPAT - t) / 8, 0, 1));
+            // In over the back, and low.
+            case RECOILS -> rest.lerp(ahead.scale(-0.5).add(0, 2.5, 0), Mth.clamp(t / 6, 0, 1) * Mth.clamp((SHRINKS - t) / 8, 0, 1));
             case GNAW, CHEW -> ahead.scale(3.4).add(0, 0, 0);
             default -> rest;
         };
@@ -169,17 +190,42 @@ public class HydraHead extends Monster {
     /** Whether somebody is somewhere it can get its jaws to. It bends round the body, but not back over it. */
     boolean reaches(Vec3 at) {
         Vec3 off = at.subtract(position()).multiply(1, 0, 1), out = position().subtract(of.position()).multiply(1, 0, 1).normalize();
-        return off.length() < REACH + 0.3 && Math.abs(at.y - of.getY()) < 2.6 && (off.length() < 1.5 || off.normalize().dot(out) > -0.45);
+        return off.length() < longest() + 0.3 && Math.abs(at.y - of.getY()) < 2.6 && (off.length() < 1.5 || off.normalize().dot(out) > -0.45);
     }
 
     /** Whether it's drawing back for something. */
     boolean winding() {
-        return act() == Act.BITE && since < SNAPS || act() == Act.SPIT && since < SPITS;
+        return biting() && since < SNAPS || act() == Act.SWEEP && since < GOES || act() == Act.SPIT && since < SPITS;
     }
 
     void bites(ServerPlayer p) {
+        bites(p, 1);
+    }
+
+    /** Something that was thrown past it. It can't see that it isn't anybody. */
+    void bites(Vec3 at) {
+        prey = null;
+        aim = at;
+        hard = 1;
+        act(Act.BITE);
+        sound(Voices.HYDRA_RATTLE.get(), 1.5f, 1.2f);
+    }
+
+    /** Lays its neck down on one side of somebody and takes it round to the other. */
+    public void sweeps(ServerPlayer p) {
         prey = p;
         aim = p.position();
+        side = random.nextBoolean() ? 1 : -1;
+        swept.clear();
+        act(Act.SWEEP);
+        sound(Voices.HYDRA_RATTLE.get(), 1.6f, 0.6f);
+    }
+
+    void bites(ServerPlayer p, double hard) {
+        prey = p;
+        aim = p.position();
+        gnawed = 0;
+        this.hard = hard;
         act(Act.BITE);
         sound(Voices.HYDRA_RATTLE.get(), 1.5f, 1);
     }
@@ -193,7 +239,13 @@ public class HydraHead extends Monster {
 
     void gnaws(BlockPos at) {
         gnaws = at;
+        gnawed++;
         act(Act.GNAW);
+    }
+
+    /** Twice, and then it remembers there's somebody there. */
+    boolean gnaws() {
+        return gnawed < 2;
     }
 
     /** One of the dead that follow people about. It stops for that, and all of them are the better for it. */
@@ -256,7 +308,8 @@ public class HydraHead extends Monster {
         switch (act()) {
             case SHUT, BURNED, WITHER -> {}
             case IDLE -> idles();
-            case BITE -> bite(level);
+            case BITE, AGAIN -> bite(level);
+            case SWEEP -> sweep(level);
             case STUCK -> {
                 if (since == 1) sound(Voices.HYDRA_STUCK.get(), 1.5f, 0.8f);
                 if (since % 6 == 0) level.sendParticles(mud(), getX() + head(0).x, getY() + 0.2, getZ() + head(0).z, 8, 0.4, 0.1, 0.4, 0.05);
@@ -268,6 +321,9 @@ public class HydraHead extends Monster {
                 if (since >= CHEWS) rests(10);
             }
             case GNAW -> gnaw(level);
+            case RECOILS -> {
+                if (since >= SHRINKS) rests(4);
+            }
             case GROW -> {
                 if (since >= GROWS) rests(12);
             }
@@ -277,35 +333,86 @@ public class HydraHead extends Monster {
 
     private void rests(int before) {
         act(Act.IDLE);
-        cooldown = before + random.nextInt(16);
+        // The last of them don't wait about.
+        cooldown = of.few() ? before / 4 + random.nextInt(8) : before + random.nextInt(16);
     }
 
     /** The others hold still while one of them draws back. */
     private void idles() {
+        // Something has been lit. All of them, at once.
+        if (of.startled() != null) {
+            turn(of.startled(), 16);
+            return;
+        }
         if (of.winding(this)) return;
         ServerPlayer p = of.nearest(position());
         if (p != null) turn(p.position(), 4);
     }
 
     private void bite(ServerLevel level) {
-        if (since < LOCKS && prey != null && prey.isAlive()) {
-            aim = prey.position();
+        // The old one is slower about it.
+        if (green() && tickCount % 5 == 0) {
+            since--;
+            return;
+        }
+        if (since < LOCKS) {
+            if (prey != null && prey.isAlive()) aim = prey.position();
+            // Two that were stepped out of, and the next one may go for where they're going. Stop, or turn back, and it misses.
+            if (since == LOCKS - 1 && prey != null && of.dodged >= 2 && random.nextInt(5) < 3) aim = aim.add(prey.getKnownMovement().multiply(5, 0, 5));
             turn(aim, 24);
         }
         if (since == SNAPS) {
+            of.dodged++;
             sound(Voices.HYDRA_SNAPS.get(), 1.6f, 0.9f + random.nextFloat() * 0.2f);
             Vec3 ahead = Vec3.directionFromRotation(0, getYRot());
             for (ServerPlayer p : of.players()) {
                 Vec3 off = p.position().subtract(position());
                 double on = off.dot(ahead);
-                if (on > 0.4 && on < REACH + 0.5 && Math.abs(off.y) < 2.4 && off.multiply(1, 0, 1).subtract(ahead.scale(on)).length() < 0.85) {
+                if (on > 0.4 && on < longest() + 0.5 && Math.abs(off.y) < 2.4 && off.multiply(1, 0, 1).subtract(ahead.scale(on)).length() < 0.85) {
                     bit = true;
-                    if (Blows.hit(level, this, p, BITES)) Blows.push(p, ahead, 0.35, 0.15);
+                    of.dodged = 0;
+                    if (Blows.hit(level, this, p, BITES * hard)) Blows.push(p, ahead, 0.35, 0.15);
                 }
             }
         }
+        // The last one left doesn't wait to pull itself free.
+        if (since == SNAPS + 3 && act() == Act.BITE && prey != null && prey.isAlive() && of.last(this) && random.nextInt(5) < 3) {
+            hard = 0.7;
+            act(Act.AGAIN);
+            sound(Voices.HYDRA_RATTLE.get(), 1.6f, 1.3f);
+            return;
+        }
         if (since == SNAPS + 3 && !bit) act(Act.STUCK);
         if (since >= HOME) rests(26);
+    }
+
+    /** A quarter of the way round, a hand's breadth off the mud. It goes under somebody who jumps. */
+    private void sweep(ServerLevel level) {
+        if (since < LAID - 3 && prey != null) aim = prey.position();
+        Vec3 off = aim.subtract(position());
+        float at = (float) Math.toDegrees(Math.atan2(-off.x, off.z));
+        if (since < LAID) turn(position().add(Vec3.directionFromRotation(0, at - side * ROUND / 2)), 14);
+        if (since == LAID) start = getYRot();
+        if (since > 4 && since < SWEPT) level.sendParticles(mud(), getX() + head(0).x, getY() - 0.8, getZ() + head(0).z, since < GOES ? 3 : 10, 0.4, 0.1, 0.4, 0.08);
+        if (since == GOES) sound(Voices.HYDRA_SNAPS.get(), 1.8f, 0.6f);
+        if (since > GOES && since <= SWEPT) {
+            float was = getYRot(), step = ROUND / (SWEPT - GOES);
+            face(start + side * step * (since - GOES));
+            for (ServerPlayer p : of.players()) {
+                Vec3 to = p.position().subtract(position());
+                double far = to.horizontalDistance();
+                float by = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-to.x, to.z)) - was) * side;
+                if (far < 0.8 || far > REACH + 0.3 || by < -8 || by > step + 6 || p.getY() - of.getY() > 0.55 || p.getY() - of.getY() < -2 || !swept.add(p.getUUID())) continue;
+                Vec3 ahead = Vec3.directionFromRotation(0, getYRot());
+                if (Blows.hit(level, this, p, SWEEPS)) Blows.push(p, new Vec3(-ahead.z, 0, ahead.x).scale(side), 0.55, 0.25);
+            }
+        }
+        if (since >= SWEEP_DONE) rests(20);
+    }
+
+    private void face(float yaw) {
+        setYRot(Mth.wrapDegrees(yaw));
+        yBodyRot = yHeadRot = getYRot();
     }
 
     private void spit(ServerLevel level) {

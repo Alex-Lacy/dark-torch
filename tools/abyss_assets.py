@@ -552,12 +552,17 @@ shaped('mercystone_bricks', NS + 'mercystone_bricks', 4, ['##', '##'], {'#': NS 
 shaped('polished_palace_marble', NS + 'polished_palace_marble', 4, ['##', '##'], {'#': NS + 'palace_marble'})
 shaped('chashmal_cluster', NS + 'chashmal_cluster', 1, ['##', '##'], {'#': NS + 'chashmal_shard'})
 write(D / 'recipe/abyss/mossy_mercystone_bricks.json', {'type': 'minecraft:crafting_shapeless', 'category': 'building', 'ingredients': [NS + 'mercystone_bricks', NS + 'dew_moss'], 'result': {'id': NS + 'mossy_mercystone_bricks'}})
-for of, to in (('mercystone', 'polished_mercystone'), ('mercystone', 'mercystone_bricks'), ('palace_marble', 'polished_palace_marble'), ('palace_marble', 'chiseled_palace_marble'), ('palace_marble', 'palace_marble_pillar')):
+for of, to in (('mercystone', 'polished_mercystone'), ('mercystone', 'mercystone_bricks'), ('palace_marble', 'polished_palace_marble'), ('palace_marble', 'chiseled_palace_marble'), ('palace_marble', 'palace_marble_pillar'), ('palace_marble', 'palace_column')):
     cut(of, to)
 family('mercystone', 'mercystone', pickaxe)
 family('mercystone_brick', 'mercystone_bricks', pickaxe, sources=('mercystone',))
 family('palace_marble', 'palace_marble', pickaxe, False)
 column('palace_marble_pillar', 'palace_marble_pillar', 'palace_marble_pillar_top', tool=pickaxe)
+# The round column's models are written by draw_palace_column.py. In the hand it is a foot.
+state('palace_column', {'variants': {f'piece={p}': {'model': TEX + 'palace_column_' + p} for p in ('base', 'shaft', 'capital', 'broken')}})
+item('palace_column', TEX + 'palace_column_base')
+named('palace_column', pickaxe)
+drops('palace_column')
 cube('dark_loam', tool=shovel)
 tag('block/dirt', NS + 'blasphemous_soil', NS + 'dark_loam')  # this file is shared with the other soil
 cube('dew_moss')

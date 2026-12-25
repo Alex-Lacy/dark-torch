@@ -149,13 +149,9 @@ public class DisputerElderModel extends EntityModel<LivingEntityRenderState> {
             .texOffs(180, 21).addBox(-3.5F, 1.06F, -6.5F, 7.0F, 1.0F, 10.0F),
             PartPose.offsetAndRotation(-4.3F, 22.0F, 3.0F, 0F, 0.1222F, 0F));
 
-        PartDefinition sword = root.addOrReplaceChild("sword", CubeListBuilder.create()
+        root.addOrReplaceChild("sword", CubeListBuilder.create()
             .texOffs(180, 0).addBox(-1.0F, -7.0F, -1.0F, 2.0F, 14.0F, 2.0F)
-            .texOffs(122, 45).addBox(-2.0F, -9.0F, -2.0F, 4.0F, 3.0F, 4.0F),
-            PartPose.offsetAndRotation(1.0F, 2.0F, -14.0F, -0.4363F, 0F, -0.8203F));
-
-        // Apart from the grip, so that he can turn it in his hands and lead with the edge.
-        sword.addOrReplaceChild("blade", CubeListBuilder.create()
+            .texOffs(122, 45).addBox(-2.0F, -9.0F, -2.0F, 4.0F, 3.0F, 4.0F)
             .texOffs(170, 45).addBox(-7.0F, 5.0F, -1.5F, 14.0F, 2.0F, 3.0F)
             .texOffs(128, 34).addBox(-2.5F, 4.0F, -2.0F, 5.0F, 5.0F, 4.0F)
             .texOffs(0, 60).addBox(-3.0F, 7.0F, -1.0F, 6.0F, 24.0F, 2.0F)
@@ -163,7 +159,7 @@ public class DisputerElderModel extends EntityModel<LivingEntityRenderState> {
             .texOffs(232, 45).addBox(-1.0F, 33.0F, -1.0F, 2.0F, 2.0F, 2.0F)
             .texOffs(162, 45).addBox(-6.85F, 6.0F, -1.0F, 2.0F, 3.0F, 2.0F)
             .texOffs(162, 45).addBox(4.85F, 6.0F, -1.0F, 2.0F, 3.0F, 2.0F),
-            PartPose.ZERO);
+            PartPose.offsetAndRotation(1.0F, 2.0F, -14.0F, -0.4363F, 0F, -0.8203F));
 
         head.addOrReplaceChild("jaw", CubeListBuilder.create()
             .texOffs(76, 45).addBox(-3.5F, -0.1F, -2.1F, 7.0F, 4.0F, 3.0F)

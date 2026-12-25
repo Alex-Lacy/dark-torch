@@ -41,18 +41,23 @@ public class Disputer extends Monster {
 
     // ---- Timed to the movements ----
     public static final int RISES = 40, FLINCHES = 12, CUT_LANDS = 20, CUT_DONE = 44, LEAVES = 24, LANDS = 38, STUCK = 68, GRIPS = 6, OVERHEAD = 32, LETS_GO = 40, THROWN = 56, SECOND_CUT = 24, SECOND_DONE = 36, BOLT = 20, BETWEEN = 3, REBUKED = 36,
-            KNOCK_1 = 6, KNOCK_2 = 14, WALL = 20, OBJECTED = 32, STRIKES = 24, APPEALED = 40, PANNED = 60, KNEELS = 200, DIES = 120;
+            KNOCK_1 = 6, KNOCK_2 = 14, WALL = 20, OBJECTED = 32, STRIKES = 24, APPEALED = 40, PANNED = 60, KNEELS = 200, DIES = 120,
+            BACK_FROM = 23, BACK_LANDS = 12, BACK_DONE = 34, TOP = 31, HANGS = 10, ROW = 6, SECOND_AGAIN = 16;
 
-    public enum Act { SIT, RISE, IDLE, WAIT, CLOSE, READY, CLEAVE, LEAP, FETCH, THRONE, CHARGE, SECONDED, REBUKE, OBJECTION, APPEAL, POINT, STAGGER, KNEEL, DEATH }
+    public enum Act { SIT, RISE, IDLE, WAIT, CLOSE, READY, CLEAVE, LEAP, FETCH, THRONE, CHARGE, SECONDED, REBUKE, OBJECTION, APPEAL, POINT, STAGGER, KNEEL, DEATH, RETURN, HANG, ROW, SECONDED_TWICE, POINT_TWICE }
 
     private static final EntityDataAccessor<Integer> ACT = SynchedEntityData.defineId(Disputer.class, EntityDataSerializers.INT), FLINCH = SynchedEntityData.defineId(Disputer.class, EntityDataSerializers.INT);
+
+    /** What each of them picks from when he has the floor: the Elder the first three, his brother the rest. */
+    private enum Move { CLEAVE, LEAP, THRONE, REBUKE, OBJECTION, APPEAL }
 
     private final ServerBossEvent bar;
     private @Nullable GreatScales of;
     private @Nullable HallThrone throne;
     private @Nullable ServerPlayer foe;
     private int since, hits, leapCd, throneCd = 160, waits, chase;
-    private boolean hit, follows, across;
+    private boolean hit, follows, across, stayed, slams, once;
+    private final Routine<Move> routine = new Routine<>();
     private Vec3 from = Vec3.ZERO, to = Vec3.ZERO, way = Vec3.ZERO;
 
     // ---- Client only ----
@@ -186,39 +191,80 @@ public class Disputer extends Monster {
     void chooses(boolean all) {
         if (of == null || (foe = of.mark(this)) == null) return;
         double d = foe.position().subtract(position()).horizontalDistance(), up = foe.getY() - of.getY();
+        boolean high = up > 2.5;
+        HallThrone shelter = shelter(foe);
         if (isElder()) {
-            if (all && throneCd <= 0 && (up > 3.5 || d > 13 || random.nextInt(7) == 0) && nearest() != null) {
-                throne = nearest();
-                throneCd = 260;
-                act(Act.FETCH);
-            } else if (leapCd <= 0 && (d > 7 || up > 2.5 || random.nextInt(3) == 0)) leaps(foe);
-            else {
-                chase = 70;
-                // He has to get there first.
-                act(Act.CLOSE);
+            boolean throwable = all && throneCd <= 0 && nearest() != null;
+            // With no thrones left to throw, he comes himself.
+            boolean none = nearest() == null;
+            routine.may(Move.CLEAVE, high ? 0.5 : d < 5 ? 6 : d < 12 ? 3 : 1).may(Move.LEAP, leapCd > 0 && !none || routine.last() == Move.LEAP && !hit ? 0 : d < 5 && !high ? 1.5 : 5)
+                    .may(Move.THRONE, !throwable ? 0 : shelter != null ? 8 : high || d > 12 ? 6 : 1.5);
+            Move move = routine.next(random::nextDouble, Move.CLEAVE);
+            switch (move) {
+                case THRONE -> {
+                    // The one they're hiding behind, if they're hiding.
+                    throne = shelter != null ? shelter : nearest();
+                    throneCd = 260;
+                    act(Act.FETCH);
+                }
+                case LEAP -> leaps(foe);
+                default -> {
+                    chase = 70;
+                    // He has to get there first.
+                    act(Act.CLOSE);
+                }
             }
-        } else if (all && of.mayWall()) {
-            Vec3 mine = position(), his = of.other(this).position(), across = his.subtract(mine).multiply(1, 0, 1);
-            if (across.length() < 4) across = foe.position().subtract(mine).multiply(1, 0, 1);
-            across = across.normalize();
-            Vec3 at = mine.lerp(his, 0.5);
-            // Not through anybody.
-            double off = foe.position().subtract(at).dot(across);
-            if (Math.abs(off) < 2) at = at.subtract(across.scale((off < 0 ? -1 : 1) * (2 - Math.abs(off))));
-            objects(at, across);
-        } else if (all && of.maySwing()) appeals();
-        else act(Act.REBUKE);
+            return;
+        }
+        // He won't shut himself off from somebody who's trying to even things up.
+        routine.may(Move.REBUKE, 4).may(Move.OBJECTION, !all || !of.mayWall() || of.better(this) ? 0 : d < 6 ? 6 : 2).may(Move.APPEAL, !all || !of.maySwing() ? 0 : shelter != null ? 7 : 2);
+        Move move = routine.next(random::nextDouble, Move.REBUKE);
+        boolean known = routine.knows(move);
+        routine.met(move);
+        switch (move) {
+            case OBJECTION -> {
+                of.raised();
+                Vec3 mine = position(), his = of.other(this).position(), across = his.subtract(mine).multiply(1, 0, 1);
+                if (across.length() < 4) across = foe.position().subtract(mine).multiply(1, 0, 1);
+                across = across.normalize();
+                Vec3 at = mine.lerp(his, 0.5);
+                // Down the hall and not over it, some of the time.
+                if (known && random.nextInt(5) < 2) across = new Vec3(-across.z, 0, across.x);
+                // Not through anybody.
+                double off = foe.position().subtract(at).dot(across);
+                if (Math.abs(off) < 2) at = at.subtract(across.scale((off < 0 ? -1 : 1) * (2 - Math.abs(off))));
+                objects(at, across);
+            }
+            case APPEAL -> {
+                of.loosed();
+                appeals(known && random.nextInt(5) < 2);
+            }
+            default -> act(known && random.nextInt(5) < 2 ? Act.ROW : Act.REBUKE);
+        }
+    }
+
+    /** The throne that's between him and somebody, or null. */
+    private @Nullable HallThrone shelter(ServerPlayer p) {
+        Vec3 a = position().add(0, 1.2, 0), b = p.position().add(0, 0.9, 0);
+        for (HallThrone t : of.thrones()) if (t.stands() && open(t) && t.getBoundingBox().inflate(0.2).clip(a, b).isPresent()) return t;
+        return null;
+    }
+
+    /** Whether there's nothing between him and it: his brother's wall, as a rule. */
+    private boolean open(HallThrone t) {
+        return level().clip(new net.minecraft.world.level.ClipContext(position().add(0, 2.5, 0), t.position().add(0, 2.5, 0), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this)).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
     }
 
     private @Nullable HallThrone nearest() {
-        return of == null ? null : of.thrones().stream().filter(HallThrone::stands).min(java.util.Comparator.comparingDouble(t -> t.distanceToSqr(this))).orElse(null);
+        return of == null ? null : of.thrones().stream().filter(t -> t.stands() && distanceTo(t) < 14 && open(t)).min(java.util.Comparator.comparingDouble(t -> t.distanceToSqr(this))).orElse(null);
     }
 
     private void leaps(ServerPlayer p) {
         foe = p;
         leapCd = 90;
         across = false;
-        act(Act.LEAP);
+        act(routine.knows(Move.LEAP) && random.nextInt(5) < 2 ? Act.HANG : Act.LEAP);
+        routine.met(Move.LEAP);
     }
 
     // ---- What they do together ----
@@ -230,18 +276,25 @@ public class Disputer extends Monster {
         act(Act.OBJECTION);
     }
 
-    void appeals() {
+    void appeals(boolean once) {
+        this.once = once;
         act(Act.APPEAL);
     }
 
-    void points(ServerPlayer p) {
+    void points(ServerPlayer p, boolean twice) {
         foe = p;
-        act(Act.POINT);
+        act(twice ? Act.POINT_TWICE : Act.POINT);
+    }
+
+    void cleaves(ServerPlayer p) {
+        foe = p;
+        chase = 40;
+        act(Act.CLOSE);
     }
 
     /** The Elder's cut, which comes down the line of the staff. */
-    void seconds() {
-        act(Act.SECONDED);
+    void seconds(boolean twice) {
+        act(twice ? Act.SECONDED_TWICE : Act.SECONDED);
     }
 
     /** Through his brother's wall. */
@@ -290,20 +343,22 @@ public class Disputer extends Monster {
                 if (since >= RISES) act(Act.IDLE);
             }
             case IDLE -> stands();
-            case WAIT -> looks(of.other(this));
+            case WAIT -> waits();
             case CLOSE -> closes();
             case READY -> readies();
             case CLEAVE -> cleave(level);
-            case LEAP -> leap(level);
+            case RETURN -> returns(level);
+            case LEAP, HANG -> leap(level);
             case FETCH -> fetch();
             case THRONE -> lifts(level);
             case CHARGE -> charge(level);
-            case SECONDED -> {
+            case SECONDED, SECONDED_TWICE -> {
+                boolean twice = act() == Act.SECONDED_TWICE;
                 if (foe != null) turn(foe.position(), 10);
-                if (since == 4) sound(Voices.ELDER_LIFTS.get(), 1.5f, 1.2f);
-                if (since >= SECOND_DONE) act(Act.IDLE);
+                if (since == 4 || twice && since == SECOND_CUT + 3) sound(Voices.ELDER_LIFTS.get(), 1.5f, since == 4 ? 1.2f : 1.5f);
+                if (since >= SECOND_DONE + (twice ? SECOND_AGAIN : 0)) act(Act.IDLE);
             }
-            case REBUKE -> rebuke(level);
+            case REBUKE, ROW -> rebuke(level);
             case OBJECTION -> objection(level);
             case APPEAL -> {
                 turn(of.position(), 14);
@@ -311,18 +366,41 @@ public class Disputer extends Monster {
                 if (since < STRIKES && since % 2 == 0) {
                     double t = (double) since / STRIKES;
                     Vec3 at = of.position().add(0, Mth.lerp(t, 2, GreatScales.CEILING), 0).lerp(position().add(0, 3, 0), Math.max(0, 1 - t * 2.5));
-                    level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 5, 0.1, 0.1, 0.1, 0.02);
+                    // A spark for each pass.
+                    for (int k = once ? 0 : -1; k <= (once ? 0 : 1); k++) level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x + k * 0.7, at.y - Math.abs(k) * 0.7, at.z, 4, 0.06, 0.06, 0.06, 0.01);
                 }
-                if (since == STRIKES) of.swings(level);
+                if (since == STRIKES) of.swings(level, once);
                 if (since >= APPEALED) act(Act.IDLE);
             }
-            case POINT -> point(level);
+            case POINT, POINT_TWICE -> point(level);
             case STAGGER -> {
                 if (since >= PANNED) act(Act.IDLE);
             }
             case KNEEL -> kneels(level);
             case DEATH -> setDeltaMovement(getDeltaMovement().multiply(0, 1, 0));
         }
+    }
+
+    /** While his brother has the floor. */
+    private void waits() {
+        ServerPlayer p = of.mark(this);
+        // Up in the scales: they both stop and look at that.
+        if (p != null && p.getY() > of.getY() + 2.5) {
+            getNavigation().stop();
+            turn(p.position(), 8);
+            return;
+        }
+        // He has had the worst of it. He gets back to a throne, and leaves it to the other.
+        Disputer other = of.other(this);
+        if (p != null && other != null && of.shields(other) && distanceTo(p) < 9) {
+            HallThrone t = of.thrones().stream().filter(x -> x.stands() && x.distanceTo(p) > 7).min(java.util.Comparator.comparingDouble(x -> x.distanceToSqr(this))).orElse(null);
+            if (t != null) {
+                turn(p.position(), 10);
+                if (distanceTo(t) > 3) walk(t.position().add(Vec3.directionFromRotation(0, t.getYRot()).scale(2)), 0.8);
+                return;
+            }
+        }
+        looks(other);
     }
 
     /** Between one thing and the next. The Younger keeps his distance, at a walk. */
@@ -335,9 +413,21 @@ public class Disputer extends Monster {
             return;
         }
         turn(foe.position(), 12);
+        if (of.shields(this) && other != null) {
+            // Between them and his brother.
+            Vec3 off = other.position().subtract(foe.position()).multiply(1, 0, 1);
+            if (off.length() > 3) {
+                walk(foe.position().add(off.normalize().scale(Math.min(isElder() ? 3 : 5, off.length() / 2))), 1);
+                return;
+            }
+        }
         if (isElder()) {
             if (d > 4 && PRESSES > 0) walk(foe.position(), 0.8 * PRESSES);
-            else getNavigation().stop();
+            else if (other != null && !other.fallen()) {
+                // Round to where they're between the two of them.
+                Vec3 off = foe.position().subtract(other.position()).multiply(1, 0, 1);
+                if (off.length() > 2) walk(foe.position().add(off.normalize().scale(3.2)), 0.6);
+            } else getNavigation().stop();
         } else if (d < 9 && since % 8 == 1) {
             // Away from them, and round the wall when his back's to it.
             Vec3 off = position().subtract(foe.position()).multiply(1, 0, 1).normalize(), out = position().subtract(of.position()).multiply(1, 0, 1), at = position().add(off.scale(5));
@@ -374,6 +464,16 @@ public class Disputer extends Monster {
             if (since > 3) level.sendParticles(ParticleTypes.ELECTRIC_SPARK, tip.x, tip.y + 0.1, tip.z, 2, 0.2, 0.05, 0.2, 0.05);
         }
         if (since == CUT_LANDS - 3) setDeltaMovement(Vec3.directionFromRotation(0, getYRot()).scale(0.5));
+        if (since == BACK_FROM) {
+            boolean met = routine.knows(Move.CLEAVE), was = stayed;
+            routine.met(Move.CLEAVE);
+            // For somebody who stood there.
+            stayed = foe != null && foe.position().subtract(position()).horizontalDistance() < 4.6;
+            if (met && stayed && random.nextFloat() < (was ? 0.7f : 0.35f)) {
+                act(Act.RETURN);
+                return;
+            }
+        }
         if (since == CUT_LANDS) {
             sound(Voices.ELDER_BLOW.get(), 2, 0.8f);
             Vec3 ahead = Vec3.directionFromRotation(0, getYRot());
@@ -387,8 +487,39 @@ public class Disputer extends Monster {
         if (since >= CUT_DONE) act(Act.IDLE);
     }
 
+    /** The point never left the floor. Round, and back the way it came, and lighter. */
+    private void returns(ServerLevel level) {
+        Vec3 ahead = Vec3.directionFromRotation(0, getYRot());
+        if (since == 1) sound(Voices.ELDER_SCRAPE.get(), 2, 1.1f);
+        if (since < BACK_LANDS) level.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX() + ahead.x * 2.4, getY() + 0.1, getZ() + ahead.z * 2.4, 2, 0.5, 0.05, 0.5, 0.05);
+        if (since == BACK_LANDS) {
+            sound(Voices.ELDER_BLOW.get(), 1.6f, 1);
+            for (ServerPlayer p : of.players()) {
+                Vec3 off = p.position().subtract(position()), flat = off.multiply(1, 0, 1);
+                if (Math.abs(off.y) < 2.6 && flat.length() > 1.3 && flat.length() < 4.6 && flat.normalize().dot(ahead) > -0.1 && Blows.hit(level, this, p, CLEAVE * 0.6 * of.harder())) Blows.push(p, flat, 0.5, 0.2);
+            }
+        }
+        if (since >= BACK_DONE) act(Act.IDLE);
+    }
+
+    /** How far into a leap he is, with the time he hangs under the ceiling taken out. */
+    public static float leapt(Act act, float since) {
+        return act != Act.HANG || since < TOP ? since : Math.max(TOP, since - HANGS);
+    }
+
+    private boolean leaping() {
+        return act() == Act.LEAP || act() == Act.HANG;
+    }
 
     private void leap(ServerLevel level) {
+        int since = (int) leapt(act(), this.since);
+        // Up there, he looks again for where to come down.
+        if (act() == Act.HANG && this.since > TOP && this.since < TOP + HANGS && foe != null) {
+            Vec3 out = foe.position().subtract(of.position()).multiply(1, 0, 1);
+            if (out.length() > 17.5) out = out.normalize().scale(17.5);
+            to = to.lerp(of.position().add(out), 0.3);
+            if (this.since % 2 == 0) level.sendParticles(ParticleTypes.WHITE_ASH, foe.getX(), Math.min(foe.getY() + 6, of.getY() + 11), foe.getZ(), 20, 0.7, 0.4, 0.7, 0);
+        }
         if (foe == null && since < LEAVES) {
             act(Act.IDLE);
             return;
@@ -434,7 +565,10 @@ public class Disputer extends Monster {
             of.clear(level, position(), 4);
             for (ServerPlayer p : of.players()) {
                 Vec3 off = p.position().subtract(position());
-                if (off.horizontalDistance() < 2 && Math.abs(off.y) < 2.5 && Blows.hit(level, this, p, LEAP * of.harder())) Blows.push(p, off, 0.6, 0.35);
+                if (off.horizontalDistance() < 2 && Math.abs(off.y) < 2.5) {
+                    hit = true;
+                    if (Blows.hit(level, this, p, LEAP * of.harder())) Blows.push(p, off, 0.6, 0.35);
+                }
             }
             of.wave(position(), 6.5, LEAP_WAVE * of.harder(), this);
         }
@@ -442,8 +576,10 @@ public class Disputer extends Monster {
     }
 
     private void fetch() {
-        if (throne == null || !throne.stands() || since > 130) {
-            act(Act.IDLE);
+        if (throne == null || !throne.stands() || since > 110) {
+            // Not that way, then.
+            chase = 50;
+            act(foe == null ? Act.IDLE : Act.CLOSE);
             return;
         }
         Vec3 front = throne.position().add(Vec3.directionFromRotation(0, throne.getYRot()).scale(1.9)), left = front.subtract(position());
@@ -463,9 +599,11 @@ public class Disputer extends Monster {
         }
         if (since < GRIPS) turn(throne.position(), 25);
         if (since == GRIPS) throne.lifted(this);
-        if (since > OVERHEAD - 14 && since < LETS_GO && foe != null) turn(foe.position(), 16);
+        // Somebody right under him gets it brought down on them. He doesn't turn to throw.
+        if (since == OVERHEAD - 6) slams = foe != null && foe.position().subtract(position()).horizontalDistance() < 5;
+        if (since > OVERHEAD - 14 && since < (slams ? OVERHEAD - 5 : LETS_GO) && foe != null) turn(foe.position(), 16);
         if (since == LETS_GO) {
-            Vec3 at = foe != null ? foe.position().add(foe.getKnownMovement().multiply(4, 0, 4)) : of.position();
+            Vec3 at = slams ? position().add(Vec3.directionFromRotation(0, getYRot()).scale(3)) : foe != null ? foe.position().add(foe.getKnownMovement().multiply(4, 0, 4)) : of.position();
             throne.thrown(position().add(0, 3.2, 0).add(Vec3.directionFromRotation(0, getYRot()).scale(0.6)), at);
             sound(Voices.ELDER_THROWS.get(), 2.5f, 0.7f);
             throne = null;
@@ -513,19 +651,27 @@ public class Disputer extends Monster {
     }
 
     private void rebuke(ServerLevel level) {
+        if (foe == null) foe = of.mark(this);
         if (foe == null) {
             act(Act.IDLE);
             return;
         }
-        if (since < BOLT + BETWEEN * 2) turn(foe.position(), 14);
+        boolean row = act() == Act.ROW;
+        int between = row ? ROW : BETWEEN;
+        if (since < BOLT + between * 2) turn(foe.position(), 14);
+        // Three lights at the end of the staff: side by side, or one over another.
+        if (since < BOLT && since % 2 == 0) {
+            Vec3 at = staff(), side = Vec3.directionFromRotation(0, getYRot() + 90);
+            for (int k = -1; k <= 1; k++) level.sendParticles(ParticleTypes.END_ROD, at.x + (row ? 0 : side.x * k * 0.7), at.y + 0.6 + (row ? k * 0.6 : -Math.abs(k) * 0.4), at.z + (row ? 0 : side.z * k * 0.7), 1, 0, 0, 0, 0);
+        }
         if (since < BOLT && since % 6 == 1) sound(Voices.YOUNGER_TAPS.get(), 1, 0.9f + since * 0.03f);
-        for (int k = 0; k < 3; k++) if (since == BOLT + k * BETWEEN) {
+        for (int k = 0; k < 3; k++) if (since == BOLT + k * between) {
             var all = of.players();
             ServerPlayer at = all.isEmpty() ? foe : all.size() == 1 ? all.getFirst() : k == 0 ? foe : all.get(random.nextInt(all.size()));
-            RebukeBolt.loose(level, of, this, at, staff(), REBUKE * of.harder(), (k - 1) * 0.14);
+            RebukeBolt.loose(level, of, this, at, staff(), REBUKE * of.harder(), row ? 0 : (k - 1) * 0.14);
             sound(Voices.YOUNGER_BOLT.get(), 1.5f, 1 + k * 0.1f);
         }
-        if (since >= REBUKED) act(Act.IDLE);
+        if (since >= REBUKED + (row ? 2 * (ROW - BETWEEN) : 0)) act(Act.IDLE);
     }
 
     /** The end of the staff, held out. */
@@ -549,24 +695,28 @@ public class Disputer extends Monster {
         }
         if (since == 1) sound(Voices.YOUNGER_TAPS.get(), 1.6f, 0.8f);
         // The line stops following a third of a second before the cut.
-        if (since < SECOND_CUT - 7) {
+        // The staff stays where it is after the first of two, and finds them again.
+        boolean twice = act() == Act.POINT_TWICE;
+        if (twice && since == SECOND_CUT + 2) sound(Voices.YOUNGER_TAPS.get(), 1.6f, 1.1f);
+        if (since < SECOND_CUT - 7 || twice && since > SECOND_CUT && since < SECOND_CUT + SECOND_AGAIN - 7) {
             turn(foe.position(), 14);
             Vec3 at = foe.position().add(0, 0.9, 0).subtract(staff()).normalize();
             // The length of the hall, and not into the floor at their feet.
             way = new Vec3(at.x, Math.max(at.y, -0.035), at.z).normalize();
         }
-        if (since < SECOND_CUT && since % 2 == 0) for (double k = 0; k < 26; k += 0.9) {
+        if (since < SECOND_CUT + (twice ? SECOND_AGAIN : 0) && since % 2 == 0) for (double k = 0; k < 26; k += 0.9) {
             Vec3 at = staff().add(way.scale(k));
             if (of.holds(at, 0) && at.y > of.getY()) level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 1, 0.02, 0.02, 0.02, 0);
         }
         if (since == SECOND_CUT) of.cuts(level, staff(), way, SECONDED);
-        if (since >= SECOND_DONE) act(Act.IDLE);
+        if (twice && since == SECOND_CUT + SECOND_AGAIN) of.cuts(level, staff(), way, SECONDED * 0.6);
+        if (since >= SECOND_DONE + (twice ? SECOND_AGAIN : 0)) act(Act.IDLE);
     }
 
     /** Struck by a pan. */
     void panned(ServerLevel level) {
         if (act() == Act.STAGGER || fallen() || act() == Act.SIT || act() == Act.RISE) return;
-        if (act() == Act.LEAP && since >= LEAVES) {
+        if (leaping() && since >= LEAVES) {
             setNoGravity(false);
             noPhysics = false;
         }
@@ -614,7 +764,7 @@ public class Disputer extends Monster {
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || of == null) return super.hurtServer(level, source, amount);
         if (fallen() || act() == Act.SIT || act() == Act.RISE || of.mood() == GreatScales.Mood.ENTRANCE || source.getEntity() instanceof Disputer) return false;
-        if (act() == Act.LEAP && noPhysics && source.getEntity() == null) return false;
+        if (leaping() && noPhysics && source.getEntity() == null) return false;
         boolean hurt = super.hurtServer(level, source, Blows.capped(this, amount));
         if (!hurt) return false;
         // They're one man.

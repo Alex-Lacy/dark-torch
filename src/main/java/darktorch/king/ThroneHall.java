@@ -1,5 +1,6 @@
 package darktorch.king;
 
+import darktorch.abyss.AbyssBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
@@ -104,15 +105,15 @@ public final class ThroneHall {
             // Half pillars down the walls beside the standing ones, and a frieze of rain over them.
             if (y == 11) return (x + z) % 2 == 0 ? carved : polished;
             if (y == 10 || y == 12) return polished;
-            if (wallX && row == 0 && y > 2) return block("palace_marble_pillar");
+            if (wallX && row == 0 && y > 2) return y == 13 ? polished : AbyssBlocks.column(y - 3, 6);
             // A tall window in every bay, in a frame of dressed stone.
             int in = z < 8 ? z - 4 : z < 32 ? (z - 8) % 8 - 4 : 9;
             if (wallX && Math.abs(in) <= 1 && y >= 4 && y <= (in == 0 ? 9 : 8)) return pane(in, y - 4, 6);
             if (wallX && Math.abs(in) <= 2 && y >= 4) return polished;
             return y <= 2 ? dark : y == 3 ? polished : marble;
         }
-        // The pillars: a dark foot, a carved head, and beams from one to the next and out to the walls.
-        if (out == 6 && row == 0 && z <= 32) return y == 1 ? dark : y == 12 ? block("palace_lamp") : y == 13 ? carved : y == 14 ? polished : block("palace_marble_pillar");
+        // The columns: a foot, a tall shaft and a head, a lamp on that, and beams from one to the next and out to the walls.
+        if (out == 6 && row == 0 && z <= 32) return y <= 12 ? AbyssBlocks.column(y - 1, 11) : y == 13 ? block("palace_lamp") : polished;
         if (y == 14 && (out == 6 || out > 6 && row == 0)) return polished;
         if (y == 13 && out == 6 && (row == 1 || row == -1)) return bracket(row < 0 ? Direction.SOUTH : Direction.NORTH);
         if (y == 13 && row == 0 && (out == 7 || out == 11)) return bracket(x < 12 == (out == 7) ? Direction.EAST : Direction.WEST);

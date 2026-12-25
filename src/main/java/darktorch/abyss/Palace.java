@@ -119,7 +119,7 @@ final class Palace {
         int[] c = AbyssMap.column(i, wx + 0.5, wz + 0.5);
         if (c == null) return;
         if (a <= 3 && roll(x, 0, z, 1) > 0.14 + Math.max(0, -z - 110) / 90.0) b.put(wx, c[0], wz, a == 3 ? carved : (x + z & 1) == 0 ? polished : marble);
-        if (a == 6 && Math.floorMod(z, 9) == 0) for (int y = 0, high = 1 + (int) (roll(x, 1, z, 2) * 8); y <= high; y++) b.put(wx, c[0] + y, wz, y == 0 ? carved : y == high && high > 6 ? carved : pillar);
+        if (a == 6 && Math.floorMod(z, 9) == 0) for (int y = 0, high = 1 + (int) (roll(x, 1, z, 2) * 8); y <= high; y++) b.put(wx, c[0] + y, wz, high > 6 ? AbyssBlocks.column(y, high) : AbyssBlocks.brokenColumn(y, high));
     }
 
     // ---- What stands where ----
@@ -331,7 +331,7 @@ final class Palace {
         int w = arch(up);
         if (out == 2) {
             if (a > w || a <= arch(up + 1) && a < w) return up == 15 && (a & 1) == 0 ? polished : null;
-            return up == 1 ? base : up <= 7 ? pillar : up == 8 || a <= 1 ? carved : polished;
+            return up <= 8 ? AbyssBlocks.column(up - 1, 7) : a <= 1 ? carved : polished;
         }
         if (up == 15) return carved;
         // The inner order is dark, so that the arch has a shadow in it at any light.
@@ -340,7 +340,7 @@ final class Palace {
         if (a < w) return null;
         if (up <= 2) return base;
         if (up == 14) return (x & 1) == 0 ? polished : null;
-        if (a == 7 || a == 11) return up == 3 || up == 13 ? carved : pillar;
+        if (a == 7 || a == 11) return AbyssBlocks.column(up - 3, 10);
         return up == 3 || up == 12 || up == 11 && a != 9 ? polished : null;
     }
 
@@ -366,7 +366,7 @@ final class Palace {
         if (a < ROOM_IN) {
             // A covered walk along the front of them.
             if (y == 6) return hole > 0.68 ? air : a == ROOM_IN - 4 ? polished : slab.setValue(SlabBlock.TYPE, SlabType.TOP);
-            if (a == ROOM_IN - 4 && Math.floorMod(z, 5) == 0 && y < 6) return y == 1 || y == 5 ? polished : pillar;
+            if (a == ROOM_IN - 4 && Math.floorMod(z, 5) == 0 && y < 6) return AbyssBlocks.column(y - 1, 4);
             return y < 12 ? air : null;
         }
         int room = z < ROOM_WALLS[1] ? 0 : z < ROOM_WALLS[2] ? 1 : 2, mid = middle(room), in = z - mid;
@@ -424,7 +424,11 @@ final class Palace {
         if (a == 6 && z >= -55 && z <= -21) {
             int k = Math.floorMod(z + 55, 6), n = Math.floorDiv(z + 55, 6);
             boolean one = stands(x, n), next = stands(x, n + 1) && z + 6 - k <= -21;
-            if (k == 0) return y <= (one ? 9 : 1 + (int) (roll(x, n, 0, 12) * 6)) ? y == 1 || one && y == 9 ? carved : pillar : one && y == 10 ? polished : null;
+            if (k == 0) {
+                if (one) return y <= 9 ? AbyssBlocks.column(y - 1, 8) : y == 10 ? polished : null;
+                int high = 1 + (int) (roll(x, n, 0, 12) * 6);
+                return y <= high ? AbyssBlocks.brokenColumn(y - 1, high - 1) : null;
+            }
             if (one && next && y == 10) return polished;
             // Low lamps between them. Some have gone out.
             if (k == 3 && y <= 3) return y == 1 ? base : y == 3 ? slab : roll(x, n, 0, 17) < 0.65 ? lamp : carved;

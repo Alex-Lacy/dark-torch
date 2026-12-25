@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.StairBlock;
@@ -156,6 +157,7 @@ public final class AbyssBlocks {
     static { family("palace_marble", PALACE_MARBLE, false); }
     public static final DeferredBlock<PalaceLampBlock> PALACE_LAMP = block("palace_lamp", PalaceLampBlock::new, p -> p.mapColor(MapColor.QUARTZ).strength(1.8f, 7.2f).requiresCorrectToolForDrops().sound(SoundType.CALCITE).lightLevel(s -> 13));
     public static final DeferredBlock<RotatedPillarBlock> PALACE_MARBLE_PILLAR = block("palace_marble_pillar", RotatedPillarBlock::new, p -> p.mapColor(MapColor.QUARTZ).strength(1.8f, 7.2f).requiresCorrectToolForDrops().sound(SoundType.CALCITE));
+    public static final DeferredBlock<PalaceColumnBlock> PALACE_COLUMN = block("palace_column", PalaceColumnBlock::new, p -> p.mapColor(MapColor.QUARTZ).strength(1.8f, 7.2f).requiresCorrectToolForDrops().sound(SoundType.CALCITE).noOcclusion());
     public static final DeferredBlock<Block> FULGURITE = block("fulgurite", Block::new, p -> p.mapColor(MapColor.TERRACOTTA_CYAN).strength(0.4f).sound(SoundType.GLASS));
     /** Lightning you can hold, and the crystal it comes from. */
     public static final DeferredItem<ChashmalShardItem> CHASHMAL_SHARD = ITEMS.registerItem("chashmal_shard", ChashmalShardItem::new);
@@ -455,5 +457,15 @@ public final class AbyssBlocks {
 
     private static BlockBehaviour.Properties plant(BlockBehaviour.Properties p, MapColor colour) {
         return p.mapColor(colour).noCollision().instabreak().noOcclusion().pushReaction(PushReaction.POPPED);
+    }
+
+    /** A piece of a whole palace column, counted up from its foot at 0 to its head at the given height. */
+    public static BlockState column(int up, int head) {
+        return PALACE_COLUMN.get().defaultBlockState().setValue(PalaceColumnBlock.PIECE, up == 0 ? PalaceColumnBlock.Piece.BASE : up == head ? PalaceColumnBlock.Piece.CAPITAL : PalaceColumnBlock.Piece.SHAFT);
+    }
+
+    /** The same for a column that broke off at the given height. */
+    public static BlockState brokenColumn(int up, int end) {
+        return up > 0 && up == end ? PALACE_COLUMN.get().defaultBlockState().setValue(PalaceColumnBlock.PIECE, PalaceColumnBlock.Piece.BROKEN) : column(up, -1);
     }
 }

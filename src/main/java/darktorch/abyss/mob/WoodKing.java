@@ -51,7 +51,7 @@ public class WoodKing extends Monster {
     public static final double HEALTH = 450;
     /** What each relic of the winner's adds, and the most they add together. */
     private static final double EACH_RELIC = 0.1, MOST_MORE = 0.5;
-    private static final double LUNGE = 4, CUT = 3, RIPOSTE = 3, PUNISH = 2;
+    private static final double LUNGE = 4, CUT = 3, RIPOSTE = 3, PUNISH = 2, TURN = 2, TWICE = 2;
     /** Armour: his own, and the most of the winner's that counts. */
     private static final double ARMOUR = 12, MOST_ARMOUR = 18;
     /** Enchantments on what he wears take off no more than this share. */
@@ -60,15 +60,24 @@ public class WoodKing extends Monster {
 
     // ---- Timed to the movements ----
     public static final int STEPS_OUT = 24, ENTERS = 60, SPEAR_OUT = 16, SPEAR_IN = 38, DRAWN = 52, LUNGE_LANDS = 16, LUNGE_OPEN = 46, LUNGE_DONE = 48, CUT_LANDS = 14, CUT_OPEN = 34, CUT_DONE = 36, PUNISH_LANDS = 6, PUNISH_DONE = 14, STAGGERS = 40,
-            GIFT_GOES = 24, GIFT_DONE = 36, THROW_GOES = 28, THROW_DONE = 40, SHOOTS = 24, SHOOT_DONE = 34, KNEELS = 24, WREATH_OFF = 48, YIELDS = 120;
+            GIFT_GOES = 24, GIFT_DONE = 36, THROW_GOES = 28, THROW_DONE = 40, SHOOTS = 24, SHOOT_DONE = 34, KNEELS = 24, TURN_LANDS = 9, TURN_DONE = 34, TWICE_LANDS = 10, TWICE_DONE = 32, GIVES = 22, WREATH_OFF = 48, YIELDS = 120;
 
-    public enum Act { OUT, ENTER, CIRCLE, GUARD, LUNGE, CUT, PUNISH, STAGGER, WIDE, POINTS, GROUND, THROW, SHOOT, YIELD, LEAVE }
+    public enum Act { OUT, ENTER, CIRCLE, GUARD, LUNGE, CUT, PUNISH, STAGGER, WIDE, POINTS, GROUND, THROW, SHOOT, YIELD, LEAVE, TURN, TWICE, BACK }
 
     private static final EntityDataAccessor<Integer> ACT = SynchedEntityData.defineId(WoodKing.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<ResolvableProfile> WHO = SynchedEntityData.defineId(WoodKing.class, EntityDataSerializers.RESOLVABLE_PROFILE);
     private static final EntityDataAccessor<Boolean> FACED = SynchedEntityData.defineId(WoodKing.class, EntityDataSerializers.BOOLEAN);
     /** The relics he's seen to wear, by name. */
     private static final EntityDataAccessor<String> WORN = SynchedEntityData.defineId(WoodKing.class, EntityDataSerializers.STRING);
+
+    /** What he picks from: a lunge, a cut, a lunge that turns into a cut, and giving ground to be followed. */
+    private enum Move { LUNGE, CUT, FEINT, BACK }
+
+    /** What he wants just now: to learn them, to be on top of them, to be followed, to be left with his back to the tree, or for them to turn round and face him. */
+    public enum Mood { MEASURES, PRESSES, GIVES, TREE, WAITS }
+
+    /** How somebody got out of the way of him: to the side his weapon's on, to the other, backwards, or not at all. */
+    private enum Answer { ARMED, BARE, BACK, STOOD }
 
     private final ServerBossEvent bar = new ServerBossEvent(UUID.randomUUID(), Component.translatable("entity.darktorch.wood_king"), BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.PROGRESS);
     private Grove.@Nullable Place place;
@@ -78,7 +87,18 @@ public class WoodKing extends Monster {
     private double might = 1, longer;
     private ItemStack arms = ItemStack.EMPTY;
     private int since, next = 30, guardCd, guards, lowered, punishCd, away, side = 1, dodgeCd;
-    private boolean bared, hit, goes;
+    private boolean bared, hit, goes, feints;
+    private final Routine<Move> routine = new Routine<>();
+    /** The last three answers he got. */
+    private final java.util.ArrayDeque<Answer> answers = new java.util.ArrayDeque<>();
+    private Vec3 stood = Vec3.ZERO;
+    private int eatCd;
+    /** How far off he's standing, which changes with every exchange: near enough to cut, or for a lunge. */
+    private double keeps = 3.6;
+    private int turned;
+    private Mood mood = Mood.MEASURES;
+    /** How long he's been in it, the moment he takes to change, and how the last exchanges went: up for his, down for theirs. */
+    private int moodFor, beat, ran, tookCd, facesAway, waitCd;
     private float ready = 1;
     private Vec3 way = Vec3.ZERO, spot = Vec3.ZERO;
 
@@ -206,6 +226,11 @@ public class WoodKing extends Monster {
         punishCd--;
         dodgeCd--;
         giftCd--;
+        eatCd--;
+        moodFor++;
+        beat--;
+        tookCd--;
+        waitCd--;
         if (place == null) {
             // Called up by hand, or the grove has forgotten him.
             if (tickCount > 40) discard();
@@ -216,6 +241,7 @@ public class WoodKing extends Monster {
         if (goes && act() != Act.YIELD && act() != Act.LEAVE) act(Act.LEAVE);
         Act a = act();
         if (p == null && a != Act.YIELD && a != Act.LEAVE) return;
+        if (p != null) facesAway = Vec3.directionFromRotation(0, p.getYRot()).dot(p.position().subtract(position()).multiply(1, 0, 1).normalize()) > 0.35 ? facesAway + 1 : 0;
         switch (a) {
             case OUT -> {
                 Vec3 to = place.spear().add(place.out().scale(-0.7));
@@ -250,7 +276,7 @@ public class WoodKing extends Monster {
                 look(p, 30);
                 if (since == PUNISH_LANDS) {
                     sound(Voices.KING_CUT.get(), 0.7f, 1.6f);
-                    if (reaches(p, 3.4 + longer, 0.3) && Blows.hit(level, this, p, (hit ? RIPOSTE : PUNISH) * might)) Blows.push(p, p.position().subtract(position()), 0.35, 0.1);
+                    if (reaches(p, 3.4 + longer, 0.3) && lands(level, p, (hit ? RIPOSTE : PUNISH))) Blows.push(p, p.position().subtract(position()), 0.35, 0.1);
                 }
                 if (since >= PUNISH_DONE) act(Act.GUARD);
             }
@@ -259,6 +285,18 @@ public class WoodKing extends Monster {
                     // He gives ground.
                     Blows.push(this, position().subtract(p.position()), 0.7, 0.2);
                     act(Act.GUARD);
+                }
+            }
+            case TURN -> turns(level, p);
+            case TWICE -> twice(level, p);
+            case BACK -> {
+                look(p, 25);
+                Vec3 off = position().subtract(p.position()).multiply(1, 0, 1).normalize();
+                // Two steps, with his weapon down.
+                if (since % 11 < 7 && !Grove.outside(place, position().add(off))) step(off, 0.2);
+                if (since >= GIVES) {
+                    sound(Voices.KING_FOOT.get(), 1.4f, 1);
+                    act(Act.LUNGE);
                 }
             }
             case WIDE, POINTS, GROUND -> gift(level, p);
@@ -323,13 +361,16 @@ public class WoodKing extends Monster {
             act(Act.THROW);
             return;
         }
-        boolean mask = lowered > 0;
+        moods(p, d);
+        boolean mask = lowered > 0 || mood == Mood.GIVES || mood == Mood.WAITS;
         Act stance = d < 6.5 && !mask && to.y < 3 && guardCd <= GUARD_HOLDS - STAGGERS ? Act.GUARD : Act.CIRCLE;
         if (act() != stance) {
             entityData.set(ACT, stance.ordinal());
             since = 0;
         }
-        if (since % 50 == 49) side = random.nextBoolean() ? 1 : -1;
+        // He goes round the way they always go.
+        Answer habit = habit();
+        if (since % 50 == 49) side = habit == Answer.ARMED ? 1 : habit == Answer.BARE ? -1 : random.nextBoolean() ? 1 : -1;
         if (bared && !gifts.isEmpty() && giftCd <= 0 && d < 12) {
             Gifts g = gifts.get(gift % gifts.size());
             // He won't throw his arms wide at somebody who isn't there.
@@ -357,34 +398,162 @@ public class WoodKing extends Monster {
             }
             return;
         }
-        if (d > 5.5) {
+        if (beat > 0 || mood == Mood.WAITS) {
+            getNavigation().stop();
+            next = Math.max(next, 4);
+            return;
+        }
+        if (mood == Mood.GIVES && d < 9) {
+            // Back towards his tree, a step at a time, with his blade down.
+            getNavigation().stop();
+            Vec3 home = place.tree().subtract(position()).multiply(1, 0, 1).normalize();
+            step(home.dot(flat) > 0.5 ? round.add(home.scale(0.4)) : home.add(round.scale(0.25)), 0.12);
+        } else if (d > 5.5 && !(mood == Mood.TREE && d < 9)) {
             if (tickCount % 6 == 0) getNavigation().moveTo(p, 1.05);
             return;
         }
         getNavigation().stop();
-        step(round.add(flat.scale(d > 3.6 ? 0.7 : d < 2.4 ? -0.8 : 0)), d > 3.6 || d < 2.4 ? 0.11 : 0.075);
-        if (next > 0 || to.y > 2.5) return;
+        if (mood == Mood.PRESSES) keeps = 2.5;
+        if (mood != Mood.GIVES && mood != Mood.TREE) step(round.add(flat.scale(d > keeps + 0.6 ? 0.7 : d < keeps - 0.7 ? -0.8 : 0)), d > keeps + 0.6 || d < keeps - 0.7 ? 0.11 : 0.075);
+        // Nobody eats in his face.
+        if (d < 4 && eatCd <= 0 && next > 2 && p.isUsingItem() && p.getUseItem().has(net.minecraft.core.component.DataComponents.FOOD)) {
+            eatCd = 120;
+            next = 0;
+            mood(Mood.PRESSES);
+            beat = 0;
+        }
+        if (next > 0 || to.y > 2.5 || d > 6) return;
         // Without gifts of theirs, the second half is only quicker.
-        next = (int) ((22 + random.nextInt(24)) * (bared && gifts.isEmpty() ? 0.55 : bared ? 0.8 : 1));
-        if (random.nextInt(4) == 0 && lowered < -80) {
+        next = (int) ((22 + random.nextInt(24)) * (mood == Mood.PRESSES ? 0.5 : mood == Mood.TREE ? 0.65 : mood == Mood.GIVES ? 1.3 : 1) * (bared && gifts.isEmpty() ? 0.55 : bared ? 0.8 : 1));
+        if (mood == Mood.MEASURES && random.nextInt(4) == 0 && lowered < -80) {
             lowered = 30;
             return;
         }
-        if (d < 3 && random.nextFloat() < 0.65f || d < 2.3) {
-            sound(Voices.KING_BREATH.get(), 1.1f, 1);
-            act(Act.CUT);
-        } else {
-            sound(Voices.KING_FOOT.get(), 1.4f, 1);
-            act(Act.LUNGE);
+        boolean near = d < 3.3;
+        keeps = random.nextBoolean() ? 2.7 : 3.7;
+        routine.may(Move.CUT, near ? habit == Answer.BACK ? 3 : 6 : 0).may(Move.LUNGE, (near ? 3 : 6) + (habit == Answer.BACK ? 4 : 0))
+                .may(Move.FEINT, near && routine.knows(Move.CUT) ? habit == Answer.STOOD ? 5 : 2 : 0, Move.LUNGE).may(Move.BACK, habit == Answer.STOOD ? 4 : 1.5, Move.LUNGE);
+        switch (mood) {
+            case PRESSES -> routine.may(Move.CUT, near ? 4 : 0).may(Move.FEINT, near && routine.knows(Move.CUT) ? 2 : 0, Move.LUNGE);
+            case GIVES -> routine.may(Move.LUNGE, 5);
+            case TREE -> routine.may(Move.CUT, near ? 8 : 0);
+            default -> {}
         }
+        Move move = routine.next(random::nextDouble, near ? Move.CUT : Move.LUNGE);
+        switch (move) {
+            case CUT -> {
+                sound(Voices.KING_BREATH.get(), 1.1f, 1);
+                act(Act.CUT);
+            }
+            case BACK -> {
+                feints = false;
+                act(Act.BACK);
+            }
+            default -> {
+                sound(Voices.KING_FOOT.get(), 1.4f, 1);
+                act(Act.LUNGE);
+                feints = move == Move.FEINT;
+            }
+        }
+    }
+
+    // ---- What he wants ----
+
+    public Mood mood() {
+        return mood;
+    }
+
+    /** He squares up, or lets his blade down, before he does anything about it. */
+    private void mood(Mood to) {
+        if (mood == to) return;
+        mood = to;
+        moodFor = ran = 0;
+        beat = 10;
+        switch (to) {
+            case PRESSES -> sound(Voices.KING_BREATH.get(), 1.6f, 0.7f);
+            case TREE -> sound(Voices.KING_KNOCK.get(), 1.2f, 0.8f);
+            case GIVES, WAITS -> sound(Voices.KING_FOOT.get(), 1.2f, 0.7f);
+            default -> {}
+        }
+    }
+
+    private void moods(ServerPlayer p, double d) {
+        // He won't strike a turned back. He puts his blade down and waits, for a while.
+        if (mood == Mood.WAITS) {
+            if (facesAway == 0 || moodFor > 100 || ran < 0) {
+                waitCd = 300;
+                mood(Mood.MEASURES);
+            }
+            return;
+        }
+        if (facesAway > 8 && d > 2 && waitCd <= 0) {
+            mood(Mood.WAITS);
+            return;
+        }
+        boolean trunk = position().subtract(place.tree()).horizontalDistance() < 4.2;
+        if (ran >= 2 && mood != Mood.PRESSES) mood(Mood.PRESSES);
+        else if (ran <= -2 && mood != Mood.GIVES && mood != Mood.TREE) mood(trunk ? Mood.TREE : Mood.GIVES);
+        else switch (mood) {
+            case PRESSES -> {
+                if (ran < 0 || moodFor > 240) mood(Mood.MEASURES);
+            }
+            case GIVES -> {
+                if (trunk) mood(Mood.TREE);
+                else if (ran > 0 || moodFor > 200) mood(Mood.MEASURES);
+            }
+            case TREE -> {
+                if (ran > 0 || moodFor > 160) mood(Mood.MEASURES);
+            }
+            default -> {}
+        }
+    }
+
+    private boolean lands(ServerLevel level, ServerPlayer p, double hearts) {
+        if (!Blows.hit(level, this, p, hearts * might)) return false;
+        ran = Math.max(0, ran) + 1;
+        return true;
+    }
+
+    // ---- What he remembers ----
+
+    /** What they've done two times of the last three, or null. */
+    private @Nullable Answer habit() {
+        for (Answer a : Answer.values()) if (answers.stream().filter(a::equals).count() >= 2) return a;
+        return null;
+    }
+
+    /** What they did about that, by how they've moved since he began it. */
+    private void notes(ServerPlayer p) {
+        Vec3 went = p.position().subtract(stood).multiply(1, 0, 1);
+        double aside = went.dot(armed()), back = went.dot(way);
+        answers.addLast(went.length() < 0.8 ? Answer.STOOD : back > Math.abs(aside) ? Answer.BACK : aside > 0 ? Answer.ARMED : aside < 0 ? Answer.BARE : Answer.STOOD);
+        if (answers.size() > 3) answers.removeFirst();
+    }
+
+    /** Towards the side his weapon's on. */
+    private Vec3 armed() {
+        return new Vec3(-way.z, 0, way.x);
     }
 
     /** Straight, a long way, and committed to it before it goes. Step aside. */
     private void lunge(ServerLevel level, ServerPlayer p) {
         // The line's drawn four tenths of a second before he goes: long enough for somebody walking sideways to be off it.
+        if (since == 1) stood = p.position();
         if (since < LUNGE_LANDS - 8) {
             look(p, 25);
             way = Vec3.directionFromRotation(0, getYRot());
+            // Somebody who always goes the same way finds the point of it a little that way.
+            Answer habit = habit();
+            if (since == LUNGE_LANDS - 9 && !feints && (habit == Answer.ARMED || habit == Answer.BARE)) {
+                way = p.position().add(armed().scale(habit == Answer.ARMED ? 0.6 : -0.6)).subtract(position()).multiply(1, 0, 1).normalize();
+                face(Grove.yaw(way), 30);
+            }
+        } else if (feints) {
+            // He straightens up out of it, and the blade goes over his head.
+            feints = false;
+            sound(Voices.KING_BREATH.get(), 1.3f, 0.8f);
+            act(Act.CUT);
+            return;
         }
         if (since == LUNGE_LANDS - 4) Grove.leaves(level, position().add(0, 0.1, 0), 6, 0.3);
         if (since >= LUNGE_LANDS && since < LUNGE_LANDS + 4) {
@@ -393,10 +562,24 @@ public class WoodKing extends Monster {
         } else if (since == LUNGE_LANDS + 4) setDeltaMovement(getDeltaMovement().multiply(0.2, 1, 0.2));
         if (since >= LUNGE_LANDS && since <= LUNGE_LANDS + 4 && !hit && runs(p, 2 + longer)) {
             hit = true;
-            if (Blows.hit(level, this, p, LUNGE * might)) {
+            if (lands(level, p, LUNGE)) {
                 sound(Voices.KING_RING.get(), 1.4f, 1.2f);
                 Blows.push(p, way, 0.6, 0.25);
             }
+        }
+        if (since == LUNGE_LANDS + 5) {
+            notes(p);
+            routine.landed(hit);
+            boolean met = routine.knows(Move.LUNGE);
+            routine.met(Move.LUNGE);
+            Vec3 to = p.position().subtract(position());
+            // Gone past on the side his weapon's on, there's a backhand in it. On the other side there's nothing he can do.
+            if (met && !hit && to.dot(armed()) > 0.3 && to.horizontalDistance() < 4 && Math.abs(to.y) < 2.4 && turned < 2 && random.nextInt(4) > 0) {
+                turned++;
+                act(Act.TURN);
+                return;
+            }
+            turned = 0;
         }
         if (since >= (hit ? LUNGE_LANDS + 14 : LUNGE_DONE)) {
             next = Math.max(next, 12);
@@ -404,8 +587,50 @@ public class WoodKing extends Monster {
         }
     }
 
+    /** Round with the back of his hand, after whoever stepped that way. */
+    private void turns(ServerLevel level, ServerPlayer p) {
+        if (since == 1) sound(Voices.KING_FOOT.get(), 1.2f, 1.3f);
+        if (since < 5) look(p, 60);
+        if (since == TURN_LANDS) {
+            sound(Voices.KING_CUT.get(), 1, 1.2f);
+            if (reaches(p, 2.8 + longer * 0.5, 0.1)) {
+                hit = true;
+                if (lands(level, p, TURN)) Blows.push(p, p.position().subtract(position()), 0.4, 0.1);
+            }
+        }
+        if (since >= (hit ? TURN_LANDS + 10 : TURN_DONE)) {
+            next = Math.max(next, 12);
+            act(Act.GUARD);
+        }
+    }
+
+    /** A step after them, and the same again. It came back up off the ground, which is how you know. */
+    private void twice(ServerLevel level, ServerPlayer p) {
+        if (since < TWICE_LANDS - 4) look(p, 20);
+        if (since == TWICE_LANDS - 5) {
+            way = Vec3.directionFromRotation(0, getYRot());
+            setDeltaMovement(way.x * 0.55, getDeltaMovement().y, way.z * 0.55);
+        }
+        if (since == TWICE_LANDS) {
+            sound(Voices.KING_CUT.get(), 1.1f, 0.7f);
+            if (reaches(p, 2.4 + longer * 0.5, 0.35)) {
+                hit = true;
+                if (lands(level, p, TWICE)) Blows.push(p, p.position().subtract(position()), 0.4, 0.1);
+            }
+        }
+        if (since >= (hit ? TWICE_LANDS + 10 : TWICE_DONE)) {
+            // In the second half he may not leave it there.
+            next = bared && !hit && random.nextInt(3) == 0 ? 2 : Math.max(next, 10);
+            act(Act.GUARD);
+        }
+    }
+
     /** Short, quick, and it follows you round. Step back. */
     private void cut(ServerLevel level, ServerPlayer p) {
+        if (since == 1) {
+            stood = p.position();
+            way = Vec3.directionFromRotation(0, getYRot());
+        }
         if (since < CUT_LANDS) look(p, 25);
         if (since == CUT_LANDS - 5) {
             way = Vec3.directionFromRotation(0, getYRot());
@@ -415,7 +640,17 @@ public class WoodKing extends Monster {
             sound(Voices.KING_CUT.get(), 1.1f, 0.8f);
             if (reaches(p, 2.4 + longer * 0.5, 0.35)) {
                 hit = true;
-                if (Blows.hit(level, this, p, CUT * might)) Blows.push(p, p.position().subtract(position()), 0.4, 0.1);
+                if (lands(level, p, CUT)) Blows.push(p, p.position().subtract(position()), 0.4, 0.1);
+            }
+        }
+        if (since == CUT_LANDS + 2) {
+            notes(p);
+            routine.landed(hit);
+            boolean met = routine.knows(Move.CUT);
+            routine.met(Move.CUT);
+            if (met && !hit && distanceTo(p) < 5.5 && random.nextFloat() < (bared ? 0.6f : 0.4f)) {
+                act(Act.TWICE);
+                return;
             }
         }
         if (since >= (hit ? CUT_LANDS + 10 : CUT_DONE)) {
@@ -529,6 +764,11 @@ public class WoodKing extends Monster {
             }
         }
         boolean hurt = super.hurtServer(level, source, Blows.capped(this, amount));
+        if (hurt && by instanceof ServerPlayer && tookCd <= 0) {
+            // A whole string of theirs is one exchange.
+            tookCd = 30;
+            ran = Math.min(0, ran) - 1;
+        }
         if (hurt) Grove.leaves(level, place == null ? position() : place.at(1, 0).add(0, 6, 0), 5, 2.5);
         if (hurt && !bared && getHealth() < getMaxHealth() / 2 && place != null) {
             bared = true;

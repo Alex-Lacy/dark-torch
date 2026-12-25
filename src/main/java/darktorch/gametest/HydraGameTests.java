@@ -41,6 +41,8 @@ final class HydraGameTests {
         add(event, "buried_head_is_gnawed_free", HydraGameTests::gnawed);
         add(event, "ends_with_a_burial", HydraGameTests::ends);
         add(event, "blows_are_fair", HydraGameTests::fair);
+        add(event, "sweep_goes_under_a_jump", HydraGameTests::sweeps);
+        add(event, "draws_back_when_cut", HydraGameTests::recoils);
     }
 
     private static void add(RegisterGameTestsEvent event, String name, Consumer<GameTestHelper> body) {
@@ -117,6 +119,51 @@ final class HydraGameTests {
                 if (t == 72) check(helper, x.act() == Act.BURNED, "three seconds of flame should have sealed it: " + x.act() + " " + x.charred());
                 if (t < 220) return;
                 check(helper, x.act() == Act.BURNED, "it grew back: " + x.act());
+                p.discard();
+                h.discard();
+                helper.succeed();
+            };
+        });
+    }
+
+    /** A sweep catches whoever stands there, and goes under somebody in the air. */
+    private static void sweeps(GameTestHelper helper) {
+        mire(helper, (h, p) -> {
+            HydraHead x = one(h, false);
+            Vec3 out = x.position().subtract(h.position()).multiply(1, 0, 1).normalize(), at = x.position().add(out.scale(3)).multiply(1, 0, 1).add(0, h.getY(), 0);
+            return t -> {
+                for (HydraHead y : h.heads()) if (y != x) y.act(Act.CHEW);
+                if (t < 80) x.act(Act.CHEW);
+                int since = t - 80;
+                // The second time they're a jump's height up.
+                Vec3 to = since > 70 ? at.add(0, 0.8, 0) : at;
+                stand(p, to);
+                if (since == 0 || since == 70) {
+                    p.hurtTime = 0;
+                    x.act(Act.IDLE);
+                    x.sweeps(p);
+                }
+                if (since == HydraHead.SWEPT + 2) check(helper, p.hurtTime > 0, "it should have caught them standing: " + x.act());
+                if (since == 72 + HydraHead.SWEPT) {
+                    check(helper, p.hurtTime == 0, "it should have gone under them");
+                    p.discard();
+                    h.discard();
+                    helper.succeed();
+                }
+            };
+        });
+    }
+
+    /** All of it feels a head come off, and for a moment nothing strikes. */
+    private static void recoils(GameTestHelper helper) {
+        mire(helper, (h, p) -> {
+            HydraHead x = one(h, false);
+            for (HydraHead y : h.heads()) y.act(Act.IDLE);
+            cut(helper, x, p);
+            return t -> {
+                if (t < HydraHead.SHRINKS - 4) for (HydraHead y : h.heads()) check(helper, y == x || y.act() == Act.RECOILS, "it should have drawn back: " + y.act());
+                if (t < HydraHead.SHRINKS + 6) return;
+                check(helper, h.heads().stream().noneMatch(y -> y.act() == Act.RECOILS), "it should be over it");
                 p.discard();
                 h.discard();
                 helper.succeed();

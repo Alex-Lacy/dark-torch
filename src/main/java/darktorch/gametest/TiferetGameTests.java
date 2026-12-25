@@ -57,6 +57,7 @@ final class TiferetGameTests {
         add(event, env, "doorkeeper_door_can_be_shut", 420, TiferetGameTests::shut);
         add(event, env, "doorkeeper_comes_up_behind", 420, TiferetGameTests::behind);
         add(event, env, "doorkeeper_leaves_its_key", TiferetGameTests::key);
+        add(event, env, "doorkeeper_looks_for_you", 420, TiferetGameTests::loses);
         // On their own: a duel closes the ground round it to everybody else, and that would be other tests.
         Holder<TestEnvironmentDefinition<?>> grove = event.registerEnvironment(DarkTorchMod.id("tiferet_grove"));
         add(event, grove, "king_guards", TiferetGameTests::guards);
@@ -64,11 +65,13 @@ final class TiferetGameTests {
         add(event, grove, "king_yields", 800, TiferetGameTests::yields);
         add(event, grove, "king_leaves_with_the_branch", 800, TiferetGameTests::withers);
         add(event, grove, "king_comes_straight_back", TiferetGameTests::again);
+        add(event, grove, "king_changes_his_mind", 420, TiferetGameTests::minds);
         // And their hall is forty blocks across, so one of those at a time.
         lone(event, "disputers_verdict", TiferetGameTests::verdict);
         lone(event, "disputers_pan_holds_it", TiferetGameTests::weighs);
         lone(event, "disputers_was_speaking", TiferetGameTests::speaking);
         lone(event, "disputers_kneel", TiferetGameTests::kneel);
+        lone(event, "disputers_say_it_again", TiferetGameTests::says);
         lone(event, "disputers_end", TiferetGameTests::both);
     }
 
@@ -271,6 +274,25 @@ final class TiferetGameTests {
         });
     }
 
+    /** With a wall between them it doesn't know where they are any more. It goes and looks. */
+    private static void loses(GameTestHelper helper) {
+        ServerPlayer p = hall(helper);
+        Doorkeeper k = keeper(helper, -4, 0);
+        k.find(p);
+        boolean[] lost = new boolean[1];
+        helper.onEachTick(() -> {
+            p.setHealth(p.getMaxHealth());
+            if (k.act() != Doorkeeper.Act.FIGHT) return;
+            for (int x = -2; x <= 4; x++) for (int y = 1; y <= 7; y++) helper.setBlock(new BlockPos(x, y, 0), lost[0] ? Blocks.AIR : Blocks.STONE);
+            if (k.searching()) lost[0] = true;
+        });
+        helper.succeedWhen(() -> {
+            check(helper, lost[0], "it should have lost them: " + k.act());
+            check(helper, !k.searching(), "it should have found them again");
+            p.discard();
+        });
+    }
+
     /** With no door near, it draws one of its own behind you, and strikes from it. */
     private static void behind(GameTestHelper helper) {
         ServerPlayer p = hall(helper);
@@ -312,6 +334,34 @@ final class TiferetGameTests {
     private static void end(WoodKing k, ServerPlayer p) {
         k.discard();
         p.discard();
+    }
+
+    /** Hurt again and again, he makes a stand at his tree. Turn your back on him, and he waits. */
+    private static void minds(GameTestHelper helper) {
+        ServerPlayer p = hall(helper);
+        WoodKing k = duel(helper, p);
+        var by = helper.getLevel().damageSources().playerAttack(p);
+        int[] since = {-1};
+        boolean[] stood = new boolean[1];
+        helper.onEachTick(() -> {
+            p.setHealth(p.getMaxHealth());
+            if (since[0] < 0 && k.act() != WoodKing.Act.GUARD && k.act() != WoodKing.Act.CIRCLE) return;
+            since[0]++;
+            if (since[0] == 1 || since[0] == 40) {
+                k.act(WoodKing.Act.STAGGER);
+                k.hurtServer(helper.getLevel(), by, 8);
+            }
+            if (since[0] > 40 && k.mood() == WoodKing.Mood.TREE) stood[0] = true;
+            Vec3 to = p.position().subtract(k.position());
+            float at = (float) Math.toDegrees(Math.atan2(-to.x, to.z));
+            p.setYRot(stood[0] ? at : at + 180);
+            if (!stood[0]) return;
+            Vec3 off = k.position().add(to.multiply(1, 0, 1).normalize().scale(3.2));
+            p.snapTo(off.x, p.getY(), off.z, at, 0);
+            if (k.mood() != WoodKing.Mood.WAITS) return;
+            end(k, p);
+            helper.succeed();
+        });
     }
 
     /** From the front his sword turns everything but a full swing of an axe, and that only once in a while. No blow takes more than a sixth of him. */
@@ -509,6 +559,40 @@ final class TiferetGameTests {
                     if (took) over(helper, s, p);
                 });
             }
+        });
+    }
+
+    /** The cut that comes back, and the bolts that come one after another, both land on somebody standing still, and both end. */
+    private static void says(GameTestHelper helper) {
+        disputers(helper, (s, p, later) -> {
+            still(s);
+            boolean[] had = new boolean[1];
+            for (int k = 1; k < 168; k++) if (k != 62 && k != 66 + Disputer.BACK_DONE) later.at(k, () -> had[0] |= p.hurtTime > 0);
+            later.at(62, () -> {
+                s.elder().snapTo(p.getX(), p.getY(), p.getZ() + 3, 180, 0);
+                Vec3 at = p.position();
+                p.snapTo(at.x, at.y, at.z);
+                p.hurtTime = 0;
+                had[0] = false;
+                s.elder().setNoAi(false);
+                s.elder().act(Disputer.Act.RETURN);
+            });
+            later.at(62 + Disputer.BACK_DONE + 4, () -> {
+                check(helper, had[0], "the cut should have come back: " + s.elder().act());
+                check(helper, s.elder().act() != Disputer.Act.RETURN, "it never ended");
+                s.elder().setNoAi(true);
+                s.elder().act(Disputer.Act.WAIT);
+                p.hurtTime = 0;
+                had[0] = false;
+                s.younger().snapTo(p.getX(), p.getY(), p.getZ() - 6, 0, 0);
+                s.younger().setNoAi(false);
+                s.younger().act(Disputer.Act.ROW);
+            });
+            later.at(168, () -> {
+                check(helper, had[0], "none of the bolts landed: " + s.younger().act());
+                check(helper, s.younger().act() != Disputer.Act.ROW, "it never ended");
+                over(helper, s, p);
+            });
         });
     }
 

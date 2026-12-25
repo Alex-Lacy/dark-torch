@@ -51,7 +51,35 @@ final class DisputerRenderer extends MobRenderer<Disputer, DisputerRenderer.Stat
             return this;
         }
 
+        /** The movement that a turn on another one is made out of. */
+        private static Act plain(Act act) {
+            return switch (act) {
+                case RETURN -> Act.CLEAVE;
+                case HANG -> Act.LEAP;
+                case ROW -> Act.REBUKE;
+                case SECONDED_TWICE -> Act.SECONDED;
+                case POINT_TWICE -> Act.POINT;
+                default -> act;
+            };
+        }
+
+        /** And how far into it he is. */
+        private static float time(Act act, float age) {
+            int cut = Disputer.SECOND_CUT;
+            return switch (act) {
+                // Back the way it came.
+                case RETURN -> Math.max(0, age < Disputer.BACK_LANDS + 2 ? Disputer.BACK_FROM - age * 0.8f : Disputer.BACK_FROM - (Disputer.BACK_LANDS + 2) * 0.8f - (age - Disputer.BACK_LANDS - 2) * 0.6f);
+                case HANG -> Disputer.leapt(act, age);
+                case ROW -> age < Disputer.BOLT ? age : age < Disputer.BOLT + 2 * Disputer.ROW ? Disputer.BOLT + (age - Disputer.BOLT) * Disputer.BETWEEN / Disputer.ROW : age - 2 * (Disputer.ROW - Disputer.BETWEEN);
+                case SECONDED_TWICE -> age < cut + 3 ? age : age < cut + 8 ? cut + 3 - (age - cut - 3) * 2.4f : age < cut + Disputer.SECOND_AGAIN ? Mth.lerp((age - cut - 8) / (Disputer.SECOND_AGAIN - 8), cut - 9, cut) : age - Disputer.SECOND_AGAIN;
+                case POINT_TWICE -> age < cut ? age : Math.max(cut, age - Disputer.SECOND_AGAIN);
+                default -> age;
+            };
+        }
+
         private void apply(Act act, float age, State s, float weight) {
+            age = time(act, age);
+            act = plain(act);
             KeyframeAnimation a = by.get(act);
             long now = (long) (s.ageInTicks * 50);
             if (a != null && act != Act.IDLE) {
