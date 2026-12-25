@@ -156,6 +156,10 @@ final class FightGameTests {
         add(event, "rider_has_a_safe_side", RiderTests::pass);
         add(event, "rider_goes_dark_once_in_a_while", RiderTests::dark);
         add(event, "rider_comes_in_off_the_air", RiderTests::comes);
+        add(event, "knight_rides_the_outermost_sound_lane", KnightTests::lanes);
+        add(event, "knight_throws_and_sends_home", KnightTests::thrown);
+        add(event, "knight_calls_a_foul", KnightTests::fouls);
+        add(event, "knight_is_beaten_in_three", KnightTests::won);
         add(event, "beetle_long_turn_can_be_walked_against", BeetleTests::turn);
         add(event, "beetle_miss_opens_a_rift", BeetleTests::rift);
         add(event, "beetle_fifth_rift_costs_a_fifth", BeetleTests::fifth);

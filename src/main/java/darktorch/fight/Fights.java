@@ -53,6 +53,8 @@ public final class Fights {
         Lairs.add("lean_kine", FightMobs.LEAN_KINE, AbyssMap.YESOD, Kind.GRANARIES, 0, 0.12, 0, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
         // On a hill of its own, away from the mills that are only mills.
         Lairs.add("mill_giant", FightMobs.MILL_GIANT, AbyssMap.YESOD, Kind.MOONROCK, 0, 0.03, 20, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1 + MillGiant.MOUND, Math.floor(i.z()) + 0.5));
+        // His bridge runs south from one of the ordinary islands, and he's on it at the full Moon.
+        Lairs.add("white_knight", FightMobs.WHITE_KNIGHT, AbyssMap.YESOD, Kind.MOONROCK, 0.03, 0.08, 14, WhiteKnight::place);
         Lairs.building("lord_of_the_vintage", FightMobs.VINTNER, AbyssMap.NETZACH, "netzach_great_press", 1);
         Lairs.building("astrologer", FightMobs.ASTROLOGER, AbyssMap.CHOKMAH, "chokmah_observatory", 1);
         // His pool is most of a small meadow island.

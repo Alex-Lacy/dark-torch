@@ -24,6 +24,7 @@ public final class FightMobs {
     private FightMobs() {}
 
     private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, DarkTorchMod.MODID);
+    private static final DeferredRegister<net.minecraft.world.effect.MobEffect> EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, DarkTorchMod.MODID);
     /** Every boss here, by name, for the command. */
     static final Map<String, DeferredHolder<EntityType<?>, ? extends EntityType<? extends Fight<?>>>> BOSSES = new LinkedHashMap<>();
 
@@ -62,6 +63,15 @@ public final class FightMobs {
 
     /** The game won't let anybody ride what it can't save, so this can be; but one that's loaded belongs to nobody, and goes. */
     public static final DeferredHolder<EntityType<?>, EntityType<Seat>> SEAT = TYPES.register("fight_seat", key -> EntityType.Builder.of(Seat::new, MobCategory.MISC).noLootTable().sized(0.2f, 0.2f).clientTrackingRange(8).updateInterval(1).fireImmune().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<WhiteKnight>> WHITE_KNIGHT = boss("white_knight", WhiteKnight::new, 1.6f, 3.4f);
+    /** What his challenger rides. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Nag>> NAG = TYPES.register("fight_nag", key -> EntityType.Builder.of(Nag::new, MobCategory.MISC).noLootTable().sized(1.3f, 1.7f).clientTrackingRange(8).updateInterval(1).fireImmune().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    /** Moonstone that's there whatever the Moon does, and what his horse leaves of it. */
+    public static final net.neoforged.neoforge.registries.DeferredBlock<net.minecraft.world.level.block.Block> FIRM_MOONSTONE = AbyssBlocks.block("firm_moonstone", net.minecraft.world.level.block.Block::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.SNOW).strength(2, 6).requiresCorrectToolForDrops().sound(net.minecraft.world.level.block.SoundType.CALCITE)),
+            CRACKED_MOONSTONE = AbyssBlocks.block("cracked_moonstone", net.minecraft.world.level.block.Block::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.SNOW).strength(1, 3).lightLevel(s -> 5).requiresCorrectToolForDrops().sound(net.minecraft.world.level.block.SoundType.CALCITE));
+    /** In their right mind: a mill is a mill. What's left to whoever loses to him. */
+    public static final DeferredHolder<net.minecraft.world.effect.MobEffect, net.minecraft.world.effect.MobEffect> SANE = EFFECTS.register("sane", () -> new net.minecraft.world.effect.MobEffect(net.minecraft.world.effect.MobEffectCategory.NEUTRAL, 0xE8ECF4) {});
 
     /** The ordinary one, of which the Great Boar is the greatest. */
     public static final DeferredHolder<EntityType<?>, EntityType<Boar>> BOAR = TYPES.register("boar", key -> EntityType.Builder.of(Boar::new, MobCategory.MONSTER).sized(1.3f, 1.5f).eyeHeight(1.1f).clientTrackingRange(8).notInPeaceful().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
@@ -108,6 +118,7 @@ public final class FightMobs {
 
     public static void register(IEventBus modBus) {
         TYPES.register(modBus);
+        EFFECTS.register(modBus);
         FrogDebts.register(modBus);
         modBus.addListener((EntityAttributeCreationEvent e) -> BOSSES.values().forEach(t -> e.put(t.get(), Fight.attributes().build())));
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(BOAR.get(), net.minecraft.world.entity.monster.Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 44).add(Attributes.ARMOR, 4).add(Attributes.MOVEMENT_SPEED, 0.26).add(Attributes.FOLLOW_RANGE, 28).add(Attributes.KNOCKBACK_RESISTANCE, 0.6).add(Attributes.STEP_HEIGHT, 1).build()));

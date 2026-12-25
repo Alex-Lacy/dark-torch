@@ -38,7 +38,7 @@ final class RiderBody {
                 s.more[1] = e.lefty() ? 1 : 0;
                 s.more[2] = e.darkened() ? 1 : 0;
             })
-            .held(RiderBody::flames, "horse", "rider", "chest", "arm_right", "low_right", "hand_right", "sword");
+            .held(RiderBody::flames, "turn", "horse", "rider", "grip", "fistR", "sword");
 
     private static boolean left(FightState s) {
         return s.more[1] > 0;
@@ -49,10 +49,10 @@ final class RiderBody {
         if (s.is(Act.ENDS) || s.dying >= 0) return;
         boolean dark = s.more[2] > 0;
         int n = dark ? 5 : (int) s.more[0];
-        // Its blade goes out forward from his hand.
+        // Its blade goes down from his hand, as he's made.
         for (int k = 0; k < Math.min(5, n); k++) {
             float beat = 1 + 0.12f * Mth.sin(s.ageInTicks * 0.7f + k * 1.9f);
-            r.push().move(0, 0.1, -0.7 - 0.46 * k).size(1, beat, 1);
+            r.push().move(0, -0.45 - 0.46 * k, 0).nod(180).size(1, beat, 1);
             if (dark) r.tint(0xFF2A2024);
             else r.bright(true).tint(0xFFFFFFFF);
             r.sheet(dark ? "smoker_front" : "fire_0", dark ? 0.01 : 0.62, dark ? 0.01 : 0.7).turn(90).sheet(dark ? "smoker_front" : "fire_0", dark ? 0.01 : 0.62, dark ? 0.01 : 0.7);
