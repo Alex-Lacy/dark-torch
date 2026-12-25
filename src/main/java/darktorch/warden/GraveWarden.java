@@ -563,6 +563,8 @@ public class GraveWarden extends Monster {
             if (darktorch.boss.Routines.on(ROUTINE, "in_passing") && memory.met(REAP) && reapCd <= 0 && far > REAP_REACH - 0.5 && far <= PASS_REACH && even)
                 c.add(PASS, w("in_passing", 1.5));
         } else {
+            // Up from the fallen horse, its first answer is always the thrown scythe.
+            if (throwCd <= 0 && !memory.met(THROW)) return THROW;
             if (throwCd <= 0) c.add(THROW, here.stream().anyMatch(this::airborne) ? w("throw_airborne", 4) : far > 6 ? w("throw", 2) : w("throw_close", 0.5));
             if (gatherCd <= 0 && far > 3 && far <= GATHER_REACH - 0.5 && even)
                 c.add(GATHER, w("gather", 2) * (blockTicks >= BLOCK_TICKS ? w("gather_blocking", 3) : 1));
