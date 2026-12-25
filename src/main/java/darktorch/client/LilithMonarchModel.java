@@ -21,6 +21,7 @@ public class LilithMonarchModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offsetAndRotation(0F, -64F, 0F, 0.0F, 0.0F, 0.0F));
         PartDefinition breast = body.addOrReplaceChild("breast", CubeListBuilder.create()
                 .texOffs(0, 0).addBox(-30F, -29F, -21F, 60F, 54F, 40F)
+                .texOffs(0, 0).addBox(-18F, -52F, -18F, 36F, 26F, 32F)
                 .texOffs(92, 163).addBox(-1F, 5F, -23F, 2F, 19F, 3F),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0.0F, 0.0F, 0.0F));
         breast.addOrReplaceChild("neck", CubeListBuilder.create()
@@ -34,6 +35,10 @@ public class LilithMonarchModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(0, 0).addBox(-28F, -27F, -17F, 56F, 54F, 40F)
                 .texOffs(176, 163).addBox(-6F, -3F, -37F, 12F, 14F, 12F),
                 PartPose.offsetAndRotation(0F, 0F, 0F, 0.0F, 0.0F, 0.0F));
+        mask.addOrReplaceChild("pellet", CubeListBuilder.create()
+                .texOffs(0, 0).addBox(-3F, -4F, -3F, 6F, 8F, 6F)
+                .texOffs(176, 189).addBox(-1F, -4.5F, -1F, 2F, 9F, 2F),
+                PartPose.offsetAndRotation(0F, 3F, -31F, 0.0F, 0.0F, 0.0F));
         PartDefinition crown = head.addOrReplaceChild("crown", CubeListBuilder.create(),
                 PartPose.offsetAndRotation(0F, -28F, -2F, 0.0F, 0.0F, 0.0F));
         PartDefinition diadem = crown.addOrReplaceChild("diadem", CubeListBuilder.create()
@@ -146,10 +151,12 @@ public class LilithMonarchModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(176, 189).addBox(-2F, -2F, -23F, 4F, 10F, 7F)
                 .texOffs(176, 189).addBox(-1F, 6F, -22F, 2F, 5F, 4F),
                 PartPose.offsetAndRotation(7F, 27F, -8F, 0.0F, -0.20944F, 0.0F));
+        PartDefinition left_shoulder = body.addOrReplaceChild("left_shoulder", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(26F, -22F, 4F, 0.0F, 0.0F, 0.0F));
 
         // The wrist carries eight independent primaries under a shorter fan of coverts.
-        PartDefinition left_wing = body.addOrReplaceChild("left_wing", CubeListBuilder.create(),
-                PartPose.offsetAndRotation(26F, -22F, 4F, 0.0F, -0.47124F, 0.0F));
+        PartDefinition left_wing = left_shoulder.addOrReplaceChild("left_wing", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0F, 0F, 0F, 0.06981F, -1.3439F, -0.15708F));
         PartDefinition left_arm = left_wing.addOrReplaceChild("left_arm", CubeListBuilder.create()
                 .texOffs(100, 96).addBox(-3F, -15F, -6F, 56F, 38F, 12F)
                 .texOffs(100, 146).addBox(1F, -16F, -7F, 51F, 6F, 6F),
@@ -170,7 +177,7 @@ public class LilithMonarchModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(200, 0).addBox(-7F, -5F, -3F, 14F, 54F, 6F),
                 PartPose.offsetAndRotation(46F, 0F, -2.6F, 0.15708F, 0.0F, -0.36652F));
         PartDefinition left_wrist = left_wing.addOrReplaceChild("left_wrist", CubeListBuilder.create(),
-                PartPose.offsetAndRotation(47F, -4F, 0F, 0.0F, 0.0F, 0.95993F));
+                PartPose.offsetAndRotation(47F, -4F, -0.35F, 0.0F, 0.0F, 1.91986F));
         left_wrist.addOrReplaceChild("left_quill0", CubeListBuilder.create()
                 .texOffs(0, 220).addBox(-4F, -7F, -2F, 88F, 14F, 4F)
                 .texOffs(185, 220).addBox(83F, -5F, -1.5F, 14F, 9F, 3F),
@@ -289,10 +296,12 @@ public class LilithMonarchModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(176, 189).addBox(-2F, -2F, -23F, 4F, 10F, 7F)
                 .texOffs(176, 189).addBox(-1F, 6F, -22F, 2F, 5F, 4F),
                 PartPose.offsetAndRotation(-7F, 27F, -8F, 0.0F, 0.20944F, 0.0F));
+        PartDefinition right_shoulder = body.addOrReplaceChild("right_shoulder", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(-26F, -22F, 4F, 0.0F, 0.0F, 0.0F));
 
         // Mirror the feather pattern as well as the pivots.
-        PartDefinition right_wing = body.addOrReplaceChild("right_wing", CubeListBuilder.create(),
-                PartPose.offsetAndRotation(-26F, -22F, 4F, 0.0F, 0.47124F, 0.0F));
+        PartDefinition right_wing = right_shoulder.addOrReplaceChild("right_wing", CubeListBuilder.create(),
+                PartPose.offsetAndRotation(0F, 0F, 0F, 0.06981F, 1.3439F, 0.15708F));
         PartDefinition right_arm = right_wing.addOrReplaceChild("right_arm", CubeListBuilder.create().mirror()
                 .texOffs(100, 96).addBox(-53F, -15F, -6F, 56F, 38F, 12F)
                 .texOffs(100, 146).addBox(-52F, -16F, -7F, 51F, 6F, 6F),
@@ -313,7 +322,7 @@ public class LilithMonarchModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(200, 0).addBox(-7F, -5F, -3F, 14F, 54F, 6F),
                 PartPose.offsetAndRotation(-46F, 0F, -2.6F, 0.15708F, 0.0F, 0.36652F));
         PartDefinition right_wrist = right_wing.addOrReplaceChild("right_wrist", CubeListBuilder.create(),
-                PartPose.offsetAndRotation(-47F, -4F, 0F, 0.0F, 0.0F, -0.95993F));
+                PartPose.offsetAndRotation(-47F, -4F, -0.35F, 0.0F, 0.0F, -1.91986F));
         right_wrist.addOrReplaceChild("right_quill0", CubeListBuilder.create().mirror()
                 .texOffs(0, 220).addBox(-84F, -7F, -2F, 88F, 14F, 4F)
                 .texOffs(185, 220).addBox(-97F, -5F, -1.5F, 14F, 9F, 3F),
