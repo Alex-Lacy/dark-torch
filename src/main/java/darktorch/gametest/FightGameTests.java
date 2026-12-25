@@ -54,6 +54,10 @@ final class FightGameTests {
         add(event, "obelus_struck_at_the_pencil_reels_at_the_ink", ObelusTests::reels);
         add(event, "obelus_placed_blocks_shut_nothing", ObelusTests::placed);
         add(event, "obelus_doubts_a_corner_with_somebody_in_it", ObelusTests::corner);
+        add(event, "unicorn_struck_stands_at_bay", BayTests::struck);
+        add(event, "unicorn_believes_you_once", BayTests::truce);
+        add(event, "unicorn_takes_its_gifts_back_and_gives_them_again", BayTests::gifts);
+        add(event, "unicorn_charge_takes_what_you_have", BayTests::charge);
         add(event, "smith_blade_takes_three_cracks_well_apart", SmithTests::cracks);
         add(event, "smith_bar_can_be_spoiled_once", SmithTests::spoils);
         add(event, "smith_loses_no_more_than_his_share", SmithTests::share);

@@ -7,14 +7,19 @@
  "entity.darktorch.horn_gate": "The Keeper of the Horn Gate",
  "entity.darktorch.obelus": "The Obelus",
  "entity.darktorch.smith": "The Smith",
+ "entity.darktorch.unicorn_at_bay": "The Unicorn at Bay",
  "entity.darktorch.weeping_mother": "The Weeping Mother",
  "item.darktorch.boar_spawn_egg": "Boar Spawn Egg",
  "item.darktorch.great_boar_spawn_egg": "Great Boar Spawn Egg",
  "item.darktorch.horn_gate_spawn_egg": "Keeper of the Horn Gate Spawn Egg",
  "item.darktorch.obelus_spawn_egg": "Obelus Spawn Egg",
  "item.darktorch.smith_spawn_egg": "Smith Spawn Egg",
+ "item.darktorch.unicorn_at_bay_spawn_egg": "Unicorn at Bay Spawn Egg",
  "item.darktorch.weeping_mother_spawn_egg": "Weeping Mother Spawn Egg",
  "message.darktorch.horn_gate.end": "The gate stands open",
  "message.darktorch.horn_gate.shut": "Somebody is dreaming here already",
- "message.darktorch.smith.end": "Set down your work"
+ "message.darktorch.smith.end": "Set down your work",
+ "message.darktorch.unicorn.amends": "It eats from your hand",
+ "message.darktorch.unicorn.lotus": "The lotus shuts",
+ "message.darktorch.unicorn.rain": "The rain is only rain"
 }

@@ -1,0 +1,17 @@
+{
+  "health": 850,
+  "rings": 60,
+  "ring": 15,
+  "charge": 6,
+  "short": 4,
+  "rear": 3,
+  "vault": 3,
+  "jab": 2,
+  "dip": 0.08,
+  "dip_rest": 700,
+  "bay": 26,
+  "burst": 0.05,
+  "leash": 56,
+  "forgets": 200,
+  "experience": 150
+}
