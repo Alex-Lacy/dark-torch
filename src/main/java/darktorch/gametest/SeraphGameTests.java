@@ -269,7 +269,8 @@ final class SeraphGameTests {
             s.unveilNow();
             Runnable look = () -> looks[0] = s.position().add(0, 1.3, 0).subtract(p.getEyePosition()).normalize();
             Seraph.VIEW = who -> who == p && looks[0] != null ? looks[0] : who.getLookAngle();
-            for (int t = 0; t < 14; t++) helper.runAfterDelay(t, look);
+            // The helper keeps one time per Runnable, so each tick needs a Runnable of its own.
+            for (int t = 0; t < 14; t++) helper.runAfterDelay(t, new Runnable() { public void run() { look.run(); } });
             f.after(8, false, () -> check(helper, !p.isOnFire(), "0.4 s of looking should do nothing"));
             f.after(13, false, () -> {
                 check(helper, p.isOnFire() && p.getHealth() < 500, "0.6 s of looking should set the player alight, even in a pumpkin: " + s.lookReport(f.level, p) + " looking " + s.looking(f.level, p) + " burns " + s.burnsToLook() + " rot " + p.getXRot() + "/" + p.getYRot() + " removed " + s.isRemoved() + " fire " + p.isOnFire() + " health " + p.getHealth() + " eye " + p.getEyePosition() + " seraph " + s.position());
@@ -278,7 +279,7 @@ final class SeraphGameTests {
                 s.target(p);
                 s.lineUp();
             });
-            for (int t = 14; t < 14 + Seraph.DIVE_AT - 2; t++) helper.runAfterDelay(t, look);
+            for (int t = 14; t < 14 + Seraph.DIVE_AT - 2; t++) helper.runAfterDelay(t, new Runnable() { public void run() { look.run(); } });
             f.after(14 + Seraph.DIVE_AT - 3, true, () -> {
                 looks[0] = null;
                 Seraph.VIEW = net.minecraft.world.entity.player.Player::getLookAngle;
