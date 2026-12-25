@@ -711,7 +711,7 @@ public class Executioner extends Monster {
     public void formNow(int form) {
         scenes = form - 1;
         entityData.set(DATA_FORM, form);
-        setHealth(form == 1 ? HEALTH : form == 2 ? HEALTH * 2 / 3 : HEALTH / 3);
+        setHealth(form == 1 ? getMaxHealth() : form == 2 ? getMaxHealth() * 2 / 3 : getMaxHealth() / 3);
     }
     public void summonAim(Vec3 at) {
         aimed = at;

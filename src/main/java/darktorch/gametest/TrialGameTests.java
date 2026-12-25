@@ -489,9 +489,9 @@ final class TrialGameTests {
         int s = 2, steps = s + Executioner.PIN + Executioner.AWAY_FOR, fall = steps + Executioner.STEP * Executioner.STEPS + Executioner.RAISE;
         helper.runAfterDelay(s, () -> {
             try {
-                e.setHealth(Executioner.HEALTH * 2 / 3 + 5);
+                e.setHealth(e.getMaxHealth() * 2 / 3 + 5);
                 e.hurtServer(level, level.damageSources().playerAttack(p), 100);
-                check(helper, e.getHealth() == Executioner.HEALTH * 2 / 3, "damage should stop at two thirds: " + e.getHealth());
+                check(helper, Math.abs(e.getHealth() - e.getMaxHealth() * 2 / 3) < 0.01, "damage should stop at two thirds: " + e.getHealth() + " of " + e.getMaxHealth());
                 check(helper, e.inScene() && e.shackles() != null, "the block scene should begin, action " + e.action());
             } catch (RuntimeException ex) { over(level, p, ring[0]); throw ex; }
         });
