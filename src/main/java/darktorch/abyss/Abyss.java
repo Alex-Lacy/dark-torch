@@ -103,6 +103,7 @@ public final class Abyss {
         Grove.register(gameBus);
         DisputersHall.register(gameBus);
         Eden.register(modBus, gameBus);
+        YourBook.register(modBus, gameBus);
         Paradise.register(modBus, gameBus);
         Unheard.register(gameBus);
         Mire.register(gameBus);

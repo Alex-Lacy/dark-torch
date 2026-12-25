@@ -35,6 +35,7 @@ public final class AbyssNet {
                 .playToClient(Taken.TYPE, Taken.CODEC, (payload, context) -> Lashes.mine = payload.lashes())
                 .playToClient(Dream.TYPE, Dream.CODEC, (payload, context) -> dream.accept(payload))
                 .playToClient(Blank.TYPE, Blank.CODEC, (payload, context) -> clientBlankUntil = payload.until())
+                .playToClient(YourBook.Pages.TYPE, YourBook.Pages.CODEC, (payload, context) -> YourBook.show.accept(payload.pages()))
                 .playToClient(Ripple.TYPE, Ripple.CODEC, (payload, context) -> ripple.accept(payload))
                 .playToClient(Dark.TYPE, Dark.CODEC, (payload, context) -> Tiferet.darkens(true, payload))
                 .playToClient(Echoes.Shown.TYPE, Echoes.Shown.CODEC, (payload, context) -> Echoes.shown.accept(payload))
