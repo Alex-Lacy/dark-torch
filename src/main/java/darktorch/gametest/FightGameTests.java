@@ -1,12 +1,15 @@
 package darktorch.gametest;
 
 import darktorch.DarkTorchMod;
+import darktorch.abyss.AbyssMap;
+import darktorch.abyss.Slabs;
 import darktorch.fight.BoarFlowers;
 import darktorch.fight.Fight;
 import darktorch.fight.FightMobs;
 import darktorch.fight.Fights;
 import darktorch.fight.FirstCup;
 import darktorch.fight.GreatBoar;
+import darktorch.fight.Lairs;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
@@ -86,6 +89,7 @@ final class FightGameTests {
         add(event, "hinderer_sits_in_a_doorway", HindererTests::doorway);
         add(event, "hunter_sinks_with_no_ring", HunterTests::sinks);
         add(event, "chashmal_rain_washes_oil_off", ChashmalimTests::washed);
+        add(event, "lairs_are_where_their_islands_are", FightGameTests::lairs);
         add(event, "boar_first_cup_is_owed", FightGameTests::firstCup);
         add(event, "dragon_is_stopped_at_the_end_of_its_chain", DragonTests::held);
         add(event, "dragon_is_bound_by_three_stakes", DragonTests::bound);
@@ -307,6 +311,21 @@ final class FightGameTests {
     static void wound(Fight<?> b, ServerPlayer p, double worth) {
         b.damageCooldownTime = 0;
         b.hurtServer((ServerLevel) b.level(), b.level().damageSources().playerAttack(p), (float) worth);
+    }
+
+    /** Whoever stands on a boss's island is on it as far as its boss is concerned: the map's coordinates aren't the world's. */
+    private static void lairs(GameTestHelper helper) {
+        AbyssMap map = new AbyssMap(5);
+        for (Lairs.Lair l : Lairs.all()) {
+            AbyssMap.Island is = null;
+            for (int reach = 600; reach <= 9600 && is == null; reach *= 2)
+                for (AbyssMap.Island i : map.islands(l.slab(), -reach, -reach, reach, reach, Slabs.MIN_Y, Slabs.MAX_Y)) if (l.has(i)) is = i;
+            check(helper, is != null, l.name() + " has no island within 9,600 blocks");
+            Vec3 real = new Vec3(is.x() + Slabs.realX(l.slab(), 0), is.y() + 1, is.z() + Slabs.realZ(l.slab(), 0));
+            long hash = is.hash();
+            check(helper, Lairs.about(map, l.slab(), real, 72, 40).stream().anyMatch(i -> i.hash() == hash && l.has(i) && Math.hypot(i.x() - real.x, i.z() - real.z) < 1), l.name() + " isn't found by somebody standing on its island at " + real);
+        }
+        helper.succeed();
     }
 
     /** Drunk, the Boar's called, and not at once. Poured, it never is. Only the first counts. */

@@ -67,7 +67,7 @@ public final class FirstCup {
 
     private static @Nullable Island vineyard(ServerLevel level, Vec3 at) {
         if (level.dimension() != Abyss.LEVEL) return null;
-        for (Island i : AbyssLight.map(level).islands(AbyssMap.NETZACH, at.x - 1, at.z - 1, at.x + 1, at.z + 1, at.y - 20, at.y + 20)) if (owes(i) && Math.hypot(i.x() - at.x, i.z() - at.z) <= i.r() + 2) return i;
+        for (Island i : Lairs.about(AbyssLight.map(level), AbyssMap.NETZACH, at, 1, 20)) if (owes(i) && Math.hypot(i.x() - at.x, i.z() - at.z) <= i.r() + 2) return i;
         return null;
     }
 
