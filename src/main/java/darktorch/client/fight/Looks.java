@@ -77,5 +77,5 @@ final class Looks {
                 p.apply("arc").visible = a + b < 2;
             });
 
-    static final List<Played.Look<?>> ALL = List.of(SMITH, HINDERER, OBELUS, HermitBody.BATH, MillBody.LOOK, DragonBody.LOOK, VintnerBody.LOOK, VintnerBody.GUEST, ZizBody.LOOK, KineBody.LEAN, KeeperBody.LOOK, BeetleBody.LOOK, SwallowerBody.LOOK, AstrologerBody.LOOK, FeltBody.DARK, FeltBody.LIT, CovererBody.LOOK, GeneralBody.LOOK, RiderBody.LOOK, KnightBody.LOOK, ArgusBody.LOOK, RunnerBody.LOOK, FrogBody.LOOK, GluttonBody.LOOK, LadonBody.LOOK, MothBody.LOOK, MoonBody.LOOK, CalfBody.LOOK);
+    static final List<Played.Look<?>> ALL = List.of(SMITH, HINDERER, OBELUS, HermitBody.BATH, MillBody.LOOK, DragonBody.LOOK, VintnerBody.LOOK, VintnerBody.GUEST, ZizBody.LOOK, KineBody.LEAN, KeeperBody.LOOK, BeetleBody.LOOK, SwallowerBody.LOOK, AstrologerBody.LOOK, FeltBody.DARK, FeltBody.LIT, CovererBody.LOOK, GeneralBody.LOOK, RiderBody.LOOK, KnightBody.LOOK, ArgusBody.LOOK, RunnerBody.LOOK, FrogBody.LOOK, GluttonBody.LOOK, LadonBody.LOOK, MothBody.LOOK, MoonBody.LOOK, CalfBody.LOOK, AmanuensisBody.LOOK);
 }

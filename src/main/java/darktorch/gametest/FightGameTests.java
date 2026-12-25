@@ -174,6 +174,11 @@ final class FightGameTests {
         add(event, "calf_strikes_where_theyre_looking", CalfTests::looks);
         add(event, "calf_dark_gold_takes_a_third", CalfTests::parts);
         add(event, "calf_is_ground_against_the_dance", CalfTests::ground);
+        add(event, "amanuensis_starts_at_a_blow", AmanuensisTests::starts);
+        add(event, "amanuensis_wet_word_smudges", AmanuensisTests::smudges);
+        add(event, "amanuensis_echo_finds_the_next_line", AmanuensisTests::echo);
+        add(event, "amanuensis_presses_only_fliers", AmanuensisTests::presses);
+        add(event, "amanuensis_weighs_what_was_done", AmanuensisTests::weighs);
         add(event, "lamp_eater_shadow_lets_mares_in", LampEaterTests::shadow);
         add(event, "lamp_eater_is_knocked_out_and_thrown_off", LampEaterTests::rings);
         add(event, "lamp_eater_stoops_at_a_lantern", LampEaterTests::stoops);
