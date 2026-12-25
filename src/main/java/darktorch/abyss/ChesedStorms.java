@@ -126,6 +126,8 @@ public final class ChesedStorms {
             if (i.kind() != AbyssMap.Kind.THUNDER) continue;
             int[] c = AbyssMap.column(i, x, z);
             if (c == null || p.getY() > c[1] || p.getY() < c[1] - 48) continue;
+            // Not in the calm of a storm's eye.
+            if (map.calm(x, p.getY(), z)) break;
             aim(level, p.getX(), c[1] - 0.5, p.getZ(), true);
             NEXT.put(p.getUUID(), now + 80);
             return;
