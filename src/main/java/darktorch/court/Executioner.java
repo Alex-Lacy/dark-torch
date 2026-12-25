@@ -96,7 +96,7 @@ public class Executioner extends Monster {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, HEALTH).add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.FOLLOW_RANGE, 48)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.ARMOR, 10).add(Attributes.STEP_HEIGHT, 1.1);
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.ARMOR, 0).add(Attributes.STEP_HEIGHT, 1.1);
     }
 
     @Override
@@ -623,7 +623,11 @@ public class Executioner extends Monster {
 
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
-        if (crumbling || source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) && !kneeling()) return super.hurtServer(level, source, amount);
+        if (crumbling || source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) && !kneeling()) {
+            // /kill and the void still work.
+            crumbling = true;
+            return super.hurtServer(level, source, amount);
+        }
         if (action() == ENTERING || inScene() || action() == SENTENCED) return false;
         if (source.getEntity() instanceof ServerPlayer p) target = p.getUUID();
         if (kneeling()) {
@@ -645,10 +649,8 @@ public class Executioner extends Monster {
         float taken = 0;
         for (float[] r : recent) taken += r[1];
         amount = Math.min(amount, getMaxHealth() / 10 - taken);
-        // Damage stops at each form's threshold, so no form is skipped; and at none he doesn't fall.
-        float stop = scenes == 0 ? getMaxHealth() * 2 / 3 : scenes == 1 ? getMaxHealth() / 3 : 1;
-        amount = Math.min(amount, getHealth() - stop);
-        if (amount <= 0) return false;
+        float stop = stop();
+        if (getHealth() <= stop) return false;
         boolean hurt = super.hurtServer(level, source, amount);
         if (hurt) recent.addLast(new float[] {now, amount});
         if (getHealth() <= stop + 0.01f && source.getEntity() instanceof ServerPlayer p) {
@@ -656,6 +658,18 @@ public class Executioner extends Monster {
             else kneel(level, p);
         }
         return hurt;
+    }
+
+    /** Where damage stops: at each form's threshold, so no form is skipped, and at none he doesn't fall. */
+    private float stop() {
+        return scenes == 0 ? getMaxHealth() * 2 / 3 : scenes == 1 ? getMaxHealth() / 3 : 1;
+    }
+
+    /** Whatever the blow, after armour and every multiplier, health stops at the threshold. */
+    @Override
+    public void setHealth(float health) {
+        if (tickCount > 0 && !crumbling && health < getHealth()) health = Math.max(health, Math.min(getHealth(), stop()));
+        super.setHealth(health);
     }
 
     /** At no health he does not fall. Every fire goes out; he kneels on the far side of the block and lays his head down; the door stands open. */
