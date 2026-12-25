@@ -45,6 +45,7 @@ public final class FightMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<Reveller>> REVELLER = boss("reveller", Reveller::new, 0.6f, 1.95f);
     public static final DeferredHolder<EntityType<?>, EntityType<Ziz>> ZIZ = boss("ziz", Ziz::new, 6, 5.5f);
     public static final DeferredHolder<EntityType<?>, EntityType<Swallower>> SWALLOWER = boss("swallower", Swallower::new, 7, 11);
+    public static final DeferredHolder<EntityType<?>, EntityType<Astrologer>> ASTROLOGER = boss("astrologer", Astrologer::new, 1.2f, 3.5f);
     /** This is only its hinge. */
     public static final DeferredHolder<EntityType<?>, EntityType<Obelus>> OBELUS = boss("obelus", Obelus::new, 1.4f, 1.4f);
     public static final DeferredHolder<EntityType<?>, EntityType<Prop>> PROP = thing("fight_prop", Prop::new, 1, 1);

@@ -103,6 +103,13 @@ final class FightGameTests {
         add(event, "swallower_costs_no_more_than_seven_hearts", SwallowerTests::inside);
         add(event, "swallower_back_takes_blows_at_once", SwallowerTests::back);
         add(event, "swallower_gives_back_six_bells", SwallowerTests::draught);
+        add(event, "astrologer_wants_a_fire_in_the_cup", AstrologerTests::cup);
+        add(event, "astrologer_loses_one_star_for_each_fall", AstrologerTests::star);
+        add(event, "astrologer_hole_in_the_belt_is_open", AstrologerTests::belt);
+        add(event, "astrologer_is_lost_the_first_time", AstrologerTests::lost);
+        add(event, "astrologer_sky_rakes_the_arcs", AstrologerTests::rakes);
+        add(event, "astrologer_every_gap_has_room", AstrologerTests::gaps);
+        add(event, "astrologer_last_star_stays", AstrologerTests::ends);
         add(event, "smith_blade_takes_three_cracks_well_apart", SmithTests::cracks);
         add(event, "smith_bar_can_be_spoiled_once", SmithTests::spoils);
         add(event, "smith_loses_no_more_than_his_share", SmithTests::share);
