@@ -2,6 +2,7 @@ package darktorch.court.trial;
 
 import darktorch.DarkFluids;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -10,6 +11,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -174,13 +176,16 @@ public final class Arena {
 
     /** The gong and the open door, between rounds. */
     public void between(boolean another) {
-        if (another) put(3, 0, 0, TrialBlocks.GONG.get().defaultBlockState());
-        put(-3, 0, 0, TrialBlocks.DOOR_OUT.get().defaultBlockState());
+        if (another) put(3, 0, 0, TrialBlocks.GONG.get().defaultBlockState().setValue(TrialBlocks.GongBlock.AXIS, Direction.Axis.Z).setValue(TrialBlocks.GongBlock.STANDING, true));
+        BlockState door = TrialBlocks.DOOR_OUT.get().defaultBlockState();
+        put(-3, 0, 0, door);
+        put(-3, 1, 0, door.setValue(TrialBlocks.DoorOutBlock.HALF, DoubleBlockHalf.UPPER));
     }
 
     public void clearBetween() {
         put(3, 0, 0, Blocks.AIR.defaultBlockState());
         put(-3, 0, 0, Blocks.AIR.defaultBlockState());
+        put(-3, 1, 0, Blocks.AIR.defaultBlockState());
     }
 
     /** Where the challenger comes in: on the south side, facing the middle. */

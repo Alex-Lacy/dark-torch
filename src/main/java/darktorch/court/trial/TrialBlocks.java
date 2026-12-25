@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -22,6 +23,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.IronBarsBlock;
@@ -30,11 +32,18 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -61,7 +70,7 @@ public final class TrialBlocks {
     public static final DeferredBlock<Block> CHOPPING_BLOCK = ModBlocks.BLOCKS.register("chopping_block", k -> new Block(fixed(key(k)).mapColor(MapColor.WOOD).sound(SoundType.WOOD)));
     public static final DeferredBlock<GongBlock> GONG = ModBlocks.BLOCKS.register("trial_gong", k -> new GongBlock(fixed(key(k)).mapColor(MapColor.METAL).sound(SoundType.ANVIL).noOcclusion()));
     public static final DeferredBlock<DoorOutBlock> DOOR_OUT = ModBlocks.BLOCKS.register("trial_door", k -> new DoorOutBlock(fixed(key(k)).mapColor(MapColor.METAL).sound(SoundType.METAL).noOcclusion().lightLevel(s -> 8)));
-    public static final DeferredBlock<RewardsBlock> REWARDS = ModBlocks.BLOCKS.register("trial_rewards", k -> new RewardsBlock(fixed(key(k)).mapColor(MapColor.WOOD).sound(SoundType.WOOD)));
+    public static final DeferredBlock<RewardsBlock> REWARDS = ModBlocks.BLOCKS.register("trial_rewards", k -> new RewardsBlock(fixed(key(k)).mapColor(MapColor.WOOD).sound(SoundType.WOOD).noOcclusion()));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<Rewards>> REWARDS_ENTITY =
             BLOCK_ENTITIES.register("trial_rewards", () -> new BlockEntityType<>(Rewards::new, REWARDS.get()));
@@ -91,8 +100,24 @@ public final class TrialBlocks {
 
     /** Struck at the ring, it begins a trial; struck in the arena between rounds, it begins the next round. */
     public static final class GongBlock extends Block {
+        /** The way its disc runs, and whether it stands in a frame of its own, as in the arena, or hangs in the ring's. */
+        public static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.HORIZONTAL_AXIS;
+        public static final BooleanProperty STANDING = BooleanProperty.create("standing");
+        private static final Map<Direction.Axis, VoxelShape> SHAPES = Map.of(Direction.Axis.X, box(1, 1, 6, 15, 16, 10), Direction.Axis.Z, box(6, 1, 1, 10, 16, 15));
+
         GongBlock(Properties p) {
             super(p);
+            registerDefaultState(defaultBlockState().setValue(AXIS, Direction.Axis.X).setValue(STANDING, false));
+        }
+
+        @Override
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+            builder.add(AXIS, STANDING);
+        }
+
+        @Override
+        protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+            return SHAPES.get(state.getValue(AXIS));
         }
 
         @Override
@@ -103,10 +128,18 @@ public final class TrialBlocks {
         }
     }
 
-    /** The open door between rounds: leave with your winnings. */
+    /** The open door between rounds, two blocks high: leave with your winnings. */
     public static final class DoorOutBlock extends Block {
+        public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
+
         DoorOutBlock(Properties p) {
             super(p);
+            registerDefaultState(defaultBlockState().setValue(HALF, DoubleBlockHalf.LOWER));
+        }
+
+        @Override
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+            builder.add(HALF);
         }
 
         @Override

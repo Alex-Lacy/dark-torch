@@ -1,7 +1,18 @@
 {
  "variants": {
-  "": {
+  "axis=x,standing=false": {
    "model": "darktorch:block/abyss/trial_gong"
+  },
+  "axis=x,standing=true": {
+   "model": "darktorch:block/abyss/trial_gong_standing"
+  },
+  "axis=z,standing=false": {
+   "model": "darktorch:block/abyss/trial_gong",
+   "y": 90
+  },
+  "axis=z,standing=true": {
+   "model": "darktorch:block/abyss/trial_gong_standing",
+   "y": 90
   }
  }
 }
