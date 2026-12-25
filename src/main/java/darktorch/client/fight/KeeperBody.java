@@ -3,8 +3,8 @@ package darktorch.client.fight;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import darktorch.DarkTorchMod;
-import darktorch.client.KeeperOfTheHornGateAnimations;
-import darktorch.client.KeeperOfTheHornGateModel;
+import darktorch.client.HornKeeperAnimations;
+import darktorch.client.HornKeeperModel;
 import darktorch.fight.Keeper;
 import darktorch.fight.Keeper.Act;
 import java.util.Arrays;
@@ -23,24 +23,29 @@ final class KeeperBody {
     private KeeperBody() {}
 
     private static final String HORN = "darktorch:abyss/horn", IVORY = "darktorch:abyss/ivory";
+    /** The arch has to stand clear of its horns. */
+    private static final double TALL = 10.6, WIDE = 1.5;
 
-    static final Played.Look<Keeper> LOOK = new Played.Look<Keeper>("yesod/horn_gate_keeper", KeeperOfTheHornGateModel::createBodyLayer).sized(2, 1.4)
-            .stands(KeeperOfTheHornGateAnimations.IDLE, KeeperOfTheHornGateAnimations.MOVE, 1)
-            .on(Act.CROSSES, KeeperOfTheHornGateAnimations.CROSS).on(Act.CLOSES, KeeperOfTheHornGateAnimations.CLOSE).on(Act.SWINGS, KeeperOfTheHornGateAnimations.SWING)
-            .on(Act.ALIGHTS, KeeperOfTheHornGateAnimations.ALIGHT).on(Act.OPENS, KeeperOfTheHornGateAnimations.OPEN).on(Act.TUSKS, KeeperOfTheHornGateAnimations.TUSKS)
-            .on(Act.SHUTS, KeeperOfTheHornGateAnimations.SHUT).on(Act.ENDS, s -> s.age >= 70, KeeperOfTheHornGateAnimations.DEATH, 70, 0);
+    static final Played.Look<Keeper> LOOK = new Played.Look<Keeper>("yesod/horn_keeper", HornKeeperModel::createBodyLayer).sized(1, 1.4)
+            // It has arrived when the blow lands, so each begins at the end of its wind-up.
+            .stands(HornKeeperAnimations.IDLE, HornKeeperAnimations.MOVE, 1)
+            .on(Act.CROSSES, HornKeeperAnimations.CROSS, 0, 0.22, 4, 0.34).on(Act.CLOSES, HornKeeperAnimations.CLOSE, 0, 0.23, 3, 0.3).on(Act.SWINGS, HornKeeperAnimations.SWING, 0, 0.27, 6, 0.35)
+            .on(Act.ALIGHTS, HornKeeperAnimations.ALIGHT, 0, 0.22, 3, 0.3).on(Act.OPENS, HornKeeperAnimations.OPEN).on(Act.TUSKS, HornKeeperAnimations.TUSKS)
+            .on(Act.SHUTS, HornKeeperAnimations.SHUT).on(Act.ENDS, s -> s.age >= 70, HornKeeperAnimations.DEATH, 70, 0)
+            .shape((p, s) -> p.apply("tusks").visible = false);
 
     /** What it's about to do, standing there before it does: the same body, with less in it. */
     static final class Ghost extends EntityModel<FightRenderers.PropState> {
-        private static final Identifier SKIN = DarkTorchMod.id("textures/entity/yesod/horn_gate_keeper.png");
-        private static final AnimationDefinition[] DOES = {KeeperOfTheHornGateAnimations.CROSS, KeeperOfTheHornGateAnimations.CLOSE, KeeperOfTheHornGateAnimations.SWING, KeeperOfTheHornGateAnimations.ALIGHT, KeeperOfTheHornGateAnimations.OPEN};
+        private static final Identifier SKIN = DarkTorchMod.id("textures/entity/yesod/horn_keeper_silver.png");
+        private static final AnimationDefinition[] DOES = {HornKeeperAnimations.CROSS, HornKeeperAnimations.CLOSE, HornKeeperAnimations.SWING, HornKeeperAnimations.ALIGHT, HornKeeperAnimations.OPEN};
         private final KeyframeAnimation[] does;
         private final KeyframeAnimation runs;
 
         Ghost(EntityRendererProvider.Context context) {
             super(context.bakeLayer(LOOK.layer));
+            root().getChild("body").getChild("tusks").visible = false;
             does = Arrays.stream(DOES).map(a -> a.bake(root())).toArray(KeyframeAnimation[]::new);
-            runs = KeeperOfTheHornGateAnimations.MOVE.bake(root());
+            runs = HornKeeperAnimations.MOVE.bake(root());
         }
 
         @Override
@@ -67,7 +72,7 @@ final class KeeperBody {
             // A true one's weight goes into the ground.
             pose.scale(1 + settles * 0.08f, 1 - settles * 0.14f, 1 + settles * 0.08f);
             pose.rotate(Axis.YP.rotationDegrees(180));
-            pose.scale(-2, -2, 2);
+            pose.scale(-1, -1, 1);
             pose.translate(0, -1.501f, 0);
             int alpha = (int) ((line ? 60 : 130) * Math.min(1, s.since / 6 + 0.3f));
             collector.submitModel(this, s, pose, RenderTypes.entityTranslucent(SKIN), 0xF000F0, OverlayTexture.NO_OVERLAY, alpha << 24 | 0xD4DCF4, null, s.outlineColor);
@@ -79,7 +84,7 @@ final class KeeperBody {
     static void prop(Rig r, FightRenderers.PropState s) {
         boolean lie = (s.state & Keeper.FALSE) != 0, line = (s.state & Keeper.OUTLINE) != 0;
         r.bright(true);
-        if (!lie) r.bright(false).tint(0x90000000).box("black_concrete", -1.1, 0.02, -1.9, 1.1, 0.03, 1.9);
+        if (!lie) r.bright(false).tint(0x90000000).box("black_concrete", -1.2, 0.02, -2.4, 1.2, 0.03, 2.4);
         frame(r, Mth.clamp((s.since - (lie ? 4 : 8)) / 16, 0, 1), lie, line);
         r.plain();
     }
@@ -91,7 +96,7 @@ final class KeeperBody {
         r.bright(true).tint((line ? 0x70000000 : 0xFF000000) | (lie ? 0xFFFFFF : 0xF0C89A));
         for (int side = -1; side <= 1; side += 2) for (int k = 0; k < n; k++) {
             double a = k / 12.0, b = (k + 1) / 12.0;
-            double x0 = side * across(a, lie), x1 = side * across(b, lie), y0 = a * 7.2, y1 = b * 7.2, w = 0.34 - a * 0.16;
+            double x0 = side * WIDE * across(a, lie), x1 = side * WIDE * across(b, lie), y0 = a * TALL, y1 = b * TALL, w = 0.48 - a * 0.22;
             r.push().move(x0, y0, 0).lean((float) -Math.toDegrees(Math.atan2(x1 - x0, y1 - y0))).box(of, -w / 2, 0, -w / 2, w / 2, Math.hypot(x1 - x0, y1 - y0) + 0.05, w / 2).pop();
         }
     }
