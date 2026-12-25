@@ -109,6 +109,13 @@ public final class DioscurusAnimations {
                     new Keyframe(0.54F, KeyframeAnimations.degreeVec(16F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.63F, KeyframeAnimations.degreeVec(9F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.72F, KeyframeAnimations.degreeVec(5F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+            // How he carries the sword: the forearm turned so that the edge faces forward.
+            .addAnimation("rightArm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, -8F, 0F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.72F, KeyframeAnimations.degreeVec(0F, -8F, 0F), AnimationChannel.Interpolations.LINEAR)))
+            .addAnimation("rightElbow", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-1F, -5F, -20F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.72F, KeyframeAnimations.degreeVec(-1F, -5F, -20F), AnimationChannel.Interpolations.LINEAR)))
             .build();
 
     public static final AnimationDefinition IDLE = AnimationDefinition.Builder.withLength(4F).looping()
@@ -154,6 +161,13 @@ public final class DioscurusAnimations {
                     new Keyframe(2.4F, KeyframeAnimations.degreeVec(-2F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(3.2F, KeyframeAnimations.degreeVec(3F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(4F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+            // How he carries the sword: the forearm turned so that the edge faces forward.
+            .addAnimation("rightArm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, -8F, 0F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(4F, KeyframeAnimations.degreeVec(0F, -8F, 0F), AnimationChannel.Interpolations.LINEAR)))
+            .addAnimation("rightElbow", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-1F, -5F, -20F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(4F, KeyframeAnimations.degreeVec(-1F, -5F, -20F), AnimationChannel.Interpolations.LINEAR)))
             .build();
 
     public static final AnimationDefinition STRIKE = AnimationDefinition.Builder.withLength(1.06F)
@@ -237,6 +251,19 @@ public final class DioscurusAnimations {
                     new Keyframe(0.53F, KeyframeAnimations.degreeVec(20F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.75F, KeyframeAnimations.degreeVec(-4F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1.06F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+            // How he carries the sword: the forearm turned so that the edge faces forward.
+            .addAnimation("rightArm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, -8F, 0F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.1F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.56F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.9F, KeyframeAnimations.degreeVec(0F, -8F, 0F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(1.06F, KeyframeAnimations.degreeVec(0F, -8F, 0F), AnimationChannel.Interpolations.LINEAR)))
+            .addAnimation("rightElbow", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-1F, -5F, -20F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.1F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.56F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.9F, KeyframeAnimations.degreeVec(-1F, -5F, -20F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(1.06F, KeyframeAnimations.degreeVec(-1F, -5F, -20F), AnimationChannel.Interpolations.LINEAR)))
             .build();
 
     public static final AnimationDefinition TRADE = AnimationDefinition.Builder.withLength(1F)
@@ -288,5 +315,18 @@ public final class DioscurusAnimations {
                     new Keyframe(0.53F, KeyframeAnimations.degreeVec(26F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.76F, KeyframeAnimations.degreeVec(8F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+            // How he carries the sword: the forearm turned so that the edge faces forward.
+            .addAnimation("rightArm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, -8F, 0F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.14F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.55F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.85F, KeyframeAnimations.degreeVec(0F, -8F, 0F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(1F, KeyframeAnimations.degreeVec(0F, -8F, 0F), AnimationChannel.Interpolations.LINEAR)))
+            .addAnimation("rightElbow", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-1F, -5F, -20F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.14F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.55F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(0.85F, KeyframeAnimations.degreeVec(-1F, -5F, -20F), AnimationChannel.Interpolations.LINEAR),
+                    new Keyframe(1F, KeyframeAnimations.degreeVec(-1F, -5F, -20F), AnimationChannel.Interpolations.LINEAR)))
             .build();
 }
