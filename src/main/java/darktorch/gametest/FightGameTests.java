@@ -116,6 +116,12 @@ final class FightGameTests {
         add(event, "felt_dark_wall_can_be_stepped_out_of", FeltDarkTests::wall);
         add(event, "felt_dark_swallows_the_lamps", FeltDarkTests::takes);
         add(event, "felt_dark_flames_can_be_taken_home", FeltDarkTests::flames);
+        add(event, "coverer_mounds_can_be_pulled", CovererTests::pulls);
+        add(event, "coverer_arrows_find_the_unwatched", CovererTests::arrows);
+        add(event, "coverer_covers_it_all_again", CovererTests::marks);
+        add(event, "coverer_casts_a_pall", CovererTests::casts);
+        add(event, "coverer_smothers_whoever_crowds_it", CovererTests::smothers);
+        add(event, "coverer_has_nothing_under_it", CovererTests::ends);
         add(event, "beetle_long_turn_can_be_walked_against", BeetleTests::turn);
         add(event, "beetle_miss_opens_a_rift", BeetleTests::rift);
         add(event, "beetle_fifth_rift_costs_a_fifth", BeetleTests::fifth);

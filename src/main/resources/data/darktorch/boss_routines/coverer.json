@@ -1,0 +1,19 @@
+{
+  "health": 860,
+  "health_each": 0.5,
+  "burst": 0.1,
+  "smother": 2,
+  "swap": 24,
+  "seam": 100,
+  "shuffles": 400,
+  "works": 600,
+  "crowds": 40,
+  "pace": 0.12,
+  "cast_rest": 50,
+  "drapes": 400,
+  "three": 180,
+  "caught": 900,
+  "leash": 26,
+  "forgets": 300,
+  "experience": 300
+}

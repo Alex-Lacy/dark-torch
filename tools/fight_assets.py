@@ -16,6 +16,7 @@ BOSSES = {
     'reveller': ('Reveller', 'zombie_villager'),
     'ziz': ('The Ziz', 'phantom'),
     'great_beetle': ('The Great Beetle', 'spider'),
+    'coverer': ('The Coverer', 'enderman'),
     'felt_dark': ('The Felt Dark', 'warden'),
     'astrologer': ('The Astrologer', 'evoker'),
     'swallower': ('The Swallower', 'warden'),
