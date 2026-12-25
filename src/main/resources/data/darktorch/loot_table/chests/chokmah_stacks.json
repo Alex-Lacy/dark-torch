@@ -121,11 +121,6 @@
     },
     {
      "type": "minecraft:item",
-     "name": "darktorch:blind_eye",
-     "weight": 2
-    },
-    {
-     "type": "minecraft:item",
      "name": "darktorch:ariadnes_thread",
      "weight": 2
     },

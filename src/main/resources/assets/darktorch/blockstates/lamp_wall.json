@@ -1,0 +1,22 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "darktorch:block/relic/lamp_wall_0",
+    "weight": 20
+   },
+   {
+    "model": "darktorch:block/relic/lamp_wall_1",
+    "weight": 20
+   },
+   {
+    "model": "darktorch:block/relic/lamp_wall_2",
+    "weight": 20
+   },
+   {
+    "model": "darktorch:block/relic/lamp_wall_3",
+    "weight": 1
+   }
+  ]
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "###",
+  "#G#",
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:bethel_bricks",
+  "G": "minecraft:gold_ingot"
+ },
+ "result": {
+  "id": "darktorch:gilded_tiles",
+  "count": 8
+ }
+}

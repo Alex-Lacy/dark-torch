@@ -114,11 +114,6 @@
     },
     {
      "type": "minecraft:item",
-     "name": "darktorch:blind_eye",
-     "weight": 2
-    },
-    {
-     "type": "minecraft:item",
      "name": "darktorch:grey_owls_pinion",
      "weight": 3,
      "modifier": {

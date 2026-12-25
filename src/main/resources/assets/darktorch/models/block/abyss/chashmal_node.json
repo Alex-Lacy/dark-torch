@@ -1,0 +1,428 @@
+{
+ "parent": "minecraft:block/block",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "particle": "darktorch:block/abyss/chashmal_node",
+  "all": "darktorch:block/abyss/chashmal_node",
+  "glow": "darktorch:block/abyss/chashmal_node_glow"
+ },
+ "elements": [
+  {
+   "from": [
+    6,
+    0,
+    6
+   ],
+   "to": [
+    10,
+    11,
+    10
+   ],
+   "faces": {
+    "down": {
+     "texture": "#all"
+    },
+    "up": {
+     "texture": "#all"
+    },
+    "north": {
+     "texture": "#all"
+    },
+    "south": {
+     "texture": "#all"
+    },
+    "west": {
+     "texture": "#all"
+    },
+    "east": {
+     "texture": "#all"
+    }
+   }
+  },
+  {
+   "from": [
+    6,
+    0,
+    6
+   ],
+   "to": [
+    10,
+    11,
+    10
+   ],
+   "neoforge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   },
+   "light_emission": 15,
+   "faces": {
+    "down": {
+     "texture": "#glow"
+    },
+    "up": {
+     "texture": "#glow"
+    },
+    "north": {
+     "texture": "#glow"
+    },
+    "south": {
+     "texture": "#glow"
+    },
+    "west": {
+     "texture": "#glow"
+    },
+    "east": {
+     "texture": "#glow"
+    }
+   }
+  },
+  {
+   "from": [
+    3,
+    0,
+    7
+   ],
+   "to": [
+    6,
+    7,
+    10
+   ],
+   "faces": {
+    "down": {
+     "texture": "#all"
+    },
+    "up": {
+     "texture": "#all"
+    },
+    "north": {
+     "texture": "#all"
+    },
+    "south": {
+     "texture": "#all"
+    },
+    "west": {
+     "texture": "#all"
+    },
+    "east": {
+     "texture": "#all"
+    }
+   },
+   "rotation": {
+    "axis": "z",
+    "angle": 22.5,
+    "origin": [
+     4.5,
+     0,
+     8.5
+    ]
+   }
+  },
+  {
+   "from": [
+    3,
+    0,
+    7
+   ],
+   "to": [
+    6,
+    7,
+    10
+   ],
+   "neoforge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   },
+   "light_emission": 15,
+   "faces": {
+    "down": {
+     "texture": "#glow"
+    },
+    "up": {
+     "texture": "#glow"
+    },
+    "north": {
+     "texture": "#glow"
+    },
+    "south": {
+     "texture": "#glow"
+    },
+    "west": {
+     "texture": "#glow"
+    },
+    "east": {
+     "texture": "#glow"
+    }
+   },
+   "rotation": {
+    "axis": "z",
+    "angle": 22.5,
+    "origin": [
+     4.5,
+     0,
+     8.5
+    ]
+   }
+  },
+  {
+   "from": [
+    10,
+    0,
+    6
+   ],
+   "to": [
+    13,
+    8,
+    9
+   ],
+   "faces": {
+    "down": {
+     "texture": "#all"
+    },
+    "up": {
+     "texture": "#all"
+    },
+    "north": {
+     "texture": "#all"
+    },
+    "south": {
+     "texture": "#all"
+    },
+    "west": {
+     "texture": "#all"
+    },
+    "east": {
+     "texture": "#all"
+    }
+   },
+   "rotation": {
+    "axis": "z",
+    "angle": -22.5,
+    "origin": [
+     11.5,
+     0,
+     7.5
+    ]
+   }
+  },
+  {
+   "from": [
+    10,
+    0,
+    6
+   ],
+   "to": [
+    13,
+    8,
+    9
+   ],
+   "neoforge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   },
+   "light_emission": 15,
+   "faces": {
+    "down": {
+     "texture": "#glow"
+    },
+    "up": {
+     "texture": "#glow"
+    },
+    "north": {
+     "texture": "#glow"
+    },
+    "south": {
+     "texture": "#glow"
+    },
+    "west": {
+     "texture": "#glow"
+    },
+    "east": {
+     "texture": "#glow"
+    }
+   },
+   "rotation": {
+    "axis": "z",
+    "angle": -22.5,
+    "origin": [
+     11.5,
+     0,
+     7.5
+    ]
+   }
+  },
+  {
+   "from": [
+    7,
+    0,
+    3
+   ],
+   "to": [
+    10,
+    6,
+    6
+   ],
+   "faces": {
+    "down": {
+     "texture": "#all"
+    },
+    "up": {
+     "texture": "#all"
+    },
+    "north": {
+     "texture": "#all"
+    },
+    "south": {
+     "texture": "#all"
+    },
+    "west": {
+     "texture": "#all"
+    },
+    "east": {
+     "texture": "#all"
+    }
+   },
+   "rotation": {
+    "axis": "x",
+    "angle": -22.5,
+    "origin": [
+     8.5,
+     0,
+     4.5
+    ]
+   }
+  },
+  {
+   "from": [
+    7,
+    0,
+    3
+   ],
+   "to": [
+    10,
+    6,
+    6
+   ],
+   "neoforge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   },
+   "light_emission": 15,
+   "faces": {
+    "down": {
+     "texture": "#glow"
+    },
+    "up": {
+     "texture": "#glow"
+    },
+    "north": {
+     "texture": "#glow"
+    },
+    "south": {
+     "texture": "#glow"
+    },
+    "west": {
+     "texture": "#glow"
+    },
+    "east": {
+     "texture": "#glow"
+    }
+   },
+   "rotation": {
+    "axis": "x",
+    "angle": -22.5,
+    "origin": [
+     8.5,
+     0,
+     4.5
+    ]
+   }
+  },
+  {
+   "from": [
+    6,
+    0,
+    10
+   ],
+   "to": [
+    9,
+    7,
+    13
+   ],
+   "faces": {
+    "down": {
+     "texture": "#all"
+    },
+    "up": {
+     "texture": "#all"
+    },
+    "north": {
+     "texture": "#all"
+    },
+    "south": {
+     "texture": "#all"
+    },
+    "west": {
+     "texture": "#all"
+    },
+    "east": {
+     "texture": "#all"
+    }
+   },
+   "rotation": {
+    "axis": "x",
+    "angle": 22.5,
+    "origin": [
+     7.5,
+     0,
+     11.5
+    ]
+   }
+  },
+  {
+   "from": [
+    6,
+    0,
+    10
+   ],
+   "to": [
+    9,
+    7,
+    13
+   ],
+   "neoforge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   },
+   "light_emission": 15,
+   "faces": {
+    "down": {
+     "texture": "#glow"
+    },
+    "up": {
+     "texture": "#glow"
+    },
+    "north": {
+     "texture": "#glow"
+    },
+    "south": {
+     "texture": "#glow"
+    },
+    "west": {
+     "texture": "#glow"
+    },
+    "east": {
+     "texture": "#glow"
+    }
+   },
+   "rotation": {
+    "axis": "x",
+    "angle": 22.5,
+    "origin": [
+     7.5,
+     0,
+     11.5
+    ]
+   }
+  }
+ ]
+}

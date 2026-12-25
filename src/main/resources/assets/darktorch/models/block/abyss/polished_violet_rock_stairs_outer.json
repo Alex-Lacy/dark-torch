@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/outer_stairs",
+ "textures": {
+  "bottom": "darktorch:block/abyss/polished_violet_rock",
+  "top": "darktorch:block/abyss/polished_violet_rock",
+  "side": "darktorch:block/abyss/polished_violet_rock"
+ }
+}

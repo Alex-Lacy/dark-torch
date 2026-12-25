@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "top": "darktorch:block/abyss/maiden",
+  "side": "darktorch:block/abyss/wrathstone_bricks",
+  "bottom": "darktorch:block/abyss/wrathstone_bricks"
+ }
+}

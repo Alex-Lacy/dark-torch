@@ -1,0 +1,14 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:whitewash"
+ },
+ "result": {
+  "id": "darktorch:whitewash_slab",
+  "count": 6
+ }
+}

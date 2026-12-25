@@ -44,9 +44,42 @@ final class RelicEvents {
         bus.addListener(RelicEvents::wings);
         bus.addListener(RelicEvents::tick);
         bus.addListener(RelicEvents::hurt);
+        bus.addListener(Rings::hurt);
+        bus.addListener(Rings::healed);
+        bus.addListener(RelicEvents::talion);
+        bus.addListener(ThunderBand::hit);
+        bus.addListener(AlicornItem::hit);
+        bus.addListener(PolycratesRing::kill);
+        bus.addListener(ThunderBand::chashmal);
+        bus.addListener(PolycratesRing::caught);
+        bus.addListener(PolycratesRing::mined);
+        bus.addListener(KeptHeartBlock::died);
+        bus.addListener(KeptHeartBlock::pay);
+        bus.addListener(SootJarItem::hurt);
+        bus.addListener(net.neoforged.bus.api.EventPriority.HIGH, BreastplateItem::cap);
+        bus.addListener(RedDeath::hit);
+        bus.addListener(RedDeath::heal);
+        bus.addListener(RedDeath::tick);
+        bus.addListener(PareidoliaItem::killed);
+        bus.addListener(PareidoliaItem::mined);
+        bus.addListener(PareidoliaItem::hurt);
+        bus.addListener(PareidoliaItem::tossed);
+        bus.addListener(PareidoliaItem::died);
+        bus.addListener(PareidoliaItem::cloned);
+        bus.addListener(ClarentItem::killed);
+        bus.addListener(ClarentItem::hit);
+        bus.addListener(ClarentItem::dropped);
+        bus.addListener(GauntletItem::tick);
+        bus.addListener(GauntletItem::broke);
+        bus.addListener(GauntletItem::placed);
+        bus.addListener(GauntletItem::blown);
+        bus.addListener(GauntletItem::drops);
+        bus.addListener(GauntletItem::teleport);
         bus.addListener(RelicEvents::noticed);
         bus.addListener(RelicEvents::drops);
         bus.addListener(RelicEvents::expired);
+        bus.addListener(LampRoom::tick);
+        bus.addListener(LampRoom::stopped);
         bus.addListener(RelicEvents::joined);
         bus.addListener(RelicEvents::commands);
     }
@@ -58,11 +91,14 @@ final class RelicEvents {
 
     static void use(ServerPlayer p, int key) {
         if (!p.isAlive() || p.isSpectator()) return;
+        boolean held = key >= 3;
+        if (held) key -= 3;
         List<ItemStack> powers = powers(Relics.worn(p));
         if (key < 0 || key >= powers.size()) return;
         ItemStack was = powers.get(key);
+        java.util.function.BiPredicate<RelicItem.Power, ItemStack> act = held ? (power, s) -> power.hold(p, s) : (power, s) -> power.power(p, s);
         if (!Relics.ours()) {
-            ((RelicItem.Power) was.getItem()).power(p, was);
+            act.test((RelicItem.Power) was.getItem(), was);
             return;
         }
         // What's worn is never changed in place, so everyone hears of it.
@@ -70,7 +106,7 @@ final class RelicEvents {
         for (int i = 0; i < places.size(); i++)
             if (places.get(i) == was) {
                 ItemStack now = was.copy();
-                if (((RelicItem.Power) now.getItem()).power(p, now) && !ItemStack.matches(now, was)) Relics.put(p, i, now);
+                if (act.test((RelicItem.Power) now.getItem(), now) && !ItemStack.matches(now, was)) Relics.put(p, i, now);
                 return;
             }
     }
@@ -89,8 +125,16 @@ final class RelicEvents {
         // Fire goes out twice as fast: this takes the second tick.
         if (p.getRemainingFireTicks() > 1 && Relics.isWorn(p, Relics.EMPEDOCLES_SANDAL.get())) p.setRemainingFireTicks(p.getRemainingFireTicks() - 1);
         tear(p);
+        BalmItem.tick(p);
+        ThreadItem.ride(p);
+        KeraunosItem.tick(p);
+        SootJarItem.tick(p);
+        LampRoom.step(p);
+        PareidoliaItem.tick(p);
         if (p.tickCount % 10 != 0) return;
         scarab(p);
+        Rings.tick(p);
+        PolycratesRing.tick(p);
         if (p.tickCount % 20 != 0) return;
         carried(p);
         if (Relics.isWorn(p, Relics.GRAEAES_EYE.get())) RelicNet.send(p, new RelicNet.Chests(chests(p)));
@@ -125,16 +169,14 @@ final class RelicEvents {
         p.level().sendParticles(net.minecraft.core.particles.ParticleTypes.FALLING_WATER, p.getX(), p.getY() + 1.4, p.getZ(), 6, 0.3, 0.2, 0.3, 0);
     }
 
-    /** Counts Blind Eyes, and tells the server the first time a one-of-a-kind relic is found. */
+    /** Tells the server the first time a one-of-a-kind relic is found. */
     private static void carried(ServerPlayer p) {
-        int eyes = 0;
+        // Eyes the Blind Eye opened close again, until the eyes affliction is built and sets them.
+        if (Relics.eyes(p) != 0) p.setData(Relics.EYES, 0);
         for (ItemStack s : p.getInventory()) {
-            if (s.is(Relics.BLIND_EYE.get())) eyes += s.getCount();
             if (s.getItem() instanceof RelicItem r && r.unique && !p.isCreative() && RelicRegister.of(p.level()).tell(r))
                 p.level().getServer().getPlayerList().broadcastSystemMessage(Component.translatable("message.darktorch.relic.found", p.getDisplayName(), s.getHoverName()), false);
         }
-        eyes = Math.min(8, eyes);
-        if (eyes != Relics.eyes(p)) p.setData(Relics.EYES, eyes);
     }
 
     /** Containers near a player whose loot nobody has rolled yet. */
@@ -159,6 +201,18 @@ final class RelicEvents {
 
     private static void noticed(LivingEvent.LivingVisibilityEvent event) {
         if (event.getLookingEntity() instanceof LivingEntity by && by.is(EntityTypeTags.UNDEAD) && Relics.isWorn(event.getEntity(), Relics.MOURNERS_VEIL.get())) event.modifyVisibility(0.5);
+        double moon = Rings.seen(event.getEntity());
+        if (moon != 1) event.modifyVisibility(moon);
+        double ring = PolycratesRing.seen(event.getEntity());
+        if (ring != 1) event.modifyVisibility(ring);
+    }
+
+    /** The Talion: a mob that hurts you hand to hand takes a heart back. */
+    private static void talion(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer p) || event.getInflictedDamage() <= 0 || !Relics.isWorn(p, Relics.TALION.get())) return;
+        var source = event.getSource();
+        if (source.getDirectEntity() instanceof net.minecraft.world.entity.Mob mob && source.getEntity() == mob && mob.isAlive())
+            mob.hurtServer(p.level(), p.damageSources().thorns(p), 2f);
     }
 
     private static void drops(LivingDropsEvent event) {

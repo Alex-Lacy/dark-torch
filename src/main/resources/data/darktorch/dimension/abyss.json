@@ -10,7 +10,11 @@
         "darktorch:binah",
         "darktorch:daat",
         "darktorch:chesed",
-        "darktorch:gevurah"
+        "darktorch:gevurah",
+        "darktorch:tiferet",
+        "darktorch:netzach",
+        "darktorch:netzach",
+        "darktorch:yesod"
       ]
     }
   }

@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/inner_stairs",
+ "textures": {
+  "bottom": "darktorch:block/abyss/whitewash",
+  "top": "darktorch:block/abyss/whitewash",
+  "side": "darktorch:block/abyss/whitewash"
+ }
+}

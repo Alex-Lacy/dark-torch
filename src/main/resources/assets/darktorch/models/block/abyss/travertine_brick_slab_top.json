@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/slab_top",
+ "textures": {
+  "bottom": "darktorch:block/abyss/travertine_bricks",
+  "top": "darktorch:block/abyss/travertine_bricks",
+  "side": "darktorch:block/abyss/travertine_bricks"
+ }
+}

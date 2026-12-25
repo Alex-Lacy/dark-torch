@@ -1,0 +1,27 @@
+{
+  "note": "Round 4, the Accuser: step 1, step 2 from half health; ducked 6 dB while he reads. to2 starts 1.3043 s before the bar it lands on.",
+  "bpm": 92,
+  "beats_per_bar": 4,
+  "samples": 6212348,
+  "start": "1",
+  "versions": {
+    "hold": "darktorch:music/trial/accuser/hold",
+    "1": "darktorch:music/trial/accuser/1",
+    "2": "darktorch:music/trial/accuser/2"
+  },
+  "default": {
+    "on": "bar",
+    "fade_seconds": 1.0
+  },
+  "steps": {
+    "2": {
+      "on": "bar",
+      "fade_seconds": 1.0,
+      "entry": "to2",
+      "lead_samples": 57520
+    }
+  },
+  "entries": {
+    "to2": "darktorch:music/trial/accuser/to2"
+  }
+}

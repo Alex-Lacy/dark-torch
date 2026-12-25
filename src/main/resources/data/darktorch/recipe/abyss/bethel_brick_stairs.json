@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "#  ",
+  "## ",
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:bethel_bricks"
+ },
+ "result": {
+  "id": "darktorch:bethel_brick_stairs",
+  "count": 4
+ }
+}

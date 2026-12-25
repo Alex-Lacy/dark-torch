@@ -111,9 +111,10 @@ public class WatchingEye extends Monster {
             return;
         }
         Vec3 c = boss.centre();
-        // Circle the boss, bobbing, a little further out than its wheels.
+        // Circle the boss, bobbing, a little further out than its wheels. (The goal is for its feet: its middle rides
+        // where it always did, half a block under the boss's centre plus the bob.)
         orbit += 0.02;
-        Vec3 goal = c.add(Math.cos(orbit) * 9, -0.5 + Math.sin(tickCount * 0.07 + orbit) * 2, Math.sin(orbit) * 9);
+        Vec3 goal = c.add(Math.cos(orbit) * 9, 0.45 - getBbHeight() / 2 - 0.5 + Math.sin(tickCount * 0.07 + orbit) * 2, Math.sin(orbit) * 9);
         Vec3 v = getDeltaMovement().scale(0.7).add(goal.subtract(position()).scale(0.05));
         if (v.length() > 0.5) v = v.normalize().scale(0.5);
         setDeltaMovement(v);

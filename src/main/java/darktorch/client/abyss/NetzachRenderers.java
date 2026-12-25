@@ -1,0 +1,723 @@
+package darktorch.client.abyss;
+
+import com.google.common.reflect.TypeToken;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import darktorch.DarkTorchMod;
+import darktorch.abyss.AbyssBlocks;
+import darktorch.abyss.Bodies;
+import darktorch.abyss.mob.GardenQueen;
+import darktorch.abyss.mob.NetzachMobs;
+import darktorch.abyss.mob.Raven;
+import darktorch.abyss.mob.RisenPlayer;
+import darktorch.abyss.mob.WeaverWeb;
+import darktorch.client.CanopyWeaverAnimations;
+import darktorch.client.CanopyWeaverModel;
+import darktorch.client.FierySerpentAnimations;
+import darktorch.client.FierySerpentModel;
+import darktorch.client.GardenQueenAnimations;
+import darktorch.client.GardenQueenModel;
+import darktorch.client.RavenAnimations;
+import darktorch.client.RavenModel;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Function;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.animation.KeyframeAnimation;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.block.MovingBlockRenderState;
+import net.minecraft.client.renderer.entity.ArmorModelSet;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.NoopRenderer;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.ZombieRenderer;
+import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.entity.state.ZombieRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+import net.minecraft.util.context.ContextKey;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.PlayerModelType;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RenderLivingEvent;
+import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent;
+import org.jspecify.annotations.Nullable;
+
+/** How Netzach's creatures look, living and otherwise. */
+@EventBusSubscriber(modid = DarkTorchMod.MODID, value = Dist.CLIENT)
+public final class NetzachRenderers {
+    private NetzachRenderers() {}
+
+    private static final ModelLayerLocation SERPENT = new ModelLayerLocation(DarkTorchMod.id("fiery_serpent"), "main"), RAVEN = new ModelLayerLocation(DarkTorchMod.id("raven"), "main"), QUEEN = new ModelLayerLocation(DarkTorchMod.id("garden_queen"), "main"), WEAVER = new ModelLayerLocation(DarkTorchMod.id("canopy_weaver"), "main");
+    static final ContextKey<Wound> WOUND = new ContextKey<>(DarkTorchMod.id("bramble"));
+
+    /** How far down a body is, 1 lying and 0 up; how much bramble is on it; and whether there are birds in it. */
+    record Wound(float down, float grown, boolean ridden, float tall, float wide) {}
+
+    @SubscribeEvent
+    public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(SERPENT, FierySerpentModel::createBodyLayer);
+        event.registerLayerDefinition(RAVEN, RavenModel::createBodyLayer);
+        event.registerLayerDefinition(QUEEN, GardenQueenModel::createBodyLayer);
+        event.registerLayerDefinition(WEAVER, CanopyWeaverModel::createBodyLayer);
+        GardenDead.layers(event);
+    }
+
+    @SubscribeEvent
+    public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(NetzachMobs.HUSK.get(), c -> new Walker(c, "bramble_husk", 1.06f));
+        event.registerEntityRenderer(NetzachMobs.HOLLOW.get(), GardenDead.Hollow::new);
+        event.registerEntityRenderer(NetzachMobs.BLOSSOM.get(), GardenDead.BlossomSkull::new);
+        event.registerEntityRenderer(NetzachMobs.WEAVER.get(), Spinner::new);
+        event.registerEntityRenderer(NetzachMobs.SERPENT.get(), Snake::new);
+        event.registerEntityRenderer(NetzachMobs.MIMIC.get(), Hedge::new);
+        event.registerEntityRenderer(NetzachMobs.RAVEN.get(), Bird::new);
+        event.registerEntityRenderer(NetzachMobs.QUEEN.get(), Queen::new);
+        event.registerEntityRenderer(NetzachMobs.RISEN.get(), Risen::new);
+        event.registerEntityRenderer(NetzachMobs.WEB.get(), Web::new);
+        event.registerEntityRenderer(NetzachMobs.SWARM.get(), NoopRenderer::new);
+    }
+
+    static Identifier skin(String name) {
+        return DarkTorchMod.id("textures/entity/netzach/" + name + ".png");
+    }
+
+    // ---- What's lying down, getting up, or walking about when it shouldn't be ----
+
+    @SubscribeEvent
+    public static void states(RegisterRenderStateModifiersEvent event) {
+        event.registerEntityModifier(new TypeToken<LivingEntityRenderer<LivingEntity, LivingEntityRenderState, ?>>() {}, NetzachRenderers::fallen);
+    }
+
+    private static void fallen(LivingEntity e, LivingEntityRenderState state) {
+        Bodies.Body b = Bodies.of(e);
+        if (b == null) {
+            state.setRenderData(WOUND, null);
+            return;
+        }
+        double left = b.until() - e.level().getGameTime() - state.partialTick;
+        float down = b.does() == Bodies.Does.LIES ? 1 : b.does() == Bodies.Does.RISES ? (float) Math.clamp(left / Bodies.RISES, 0, 1) : 0;
+        float grown = b.does() == Bodies.Does.LIES ? (float) Math.clamp(1 - left / Bodies.LIES, 0, 1) : 1;
+        if (down > 0) {
+            // It comes up in jerks, not all at once.
+            float jerk = b.does() == Bodies.Does.RISES ? (float) (Math.sin(down * 26) * 0.05 * down) : 0, flat = Math.clamp(Mth.sqrt(down) + jerk, 0, 1);
+            state.deathTime = 1 + flat * flat * 12.5f;
+            state.hasRedOverlay = false;
+            state.walkAnimationSpeed = 0;
+        }
+        state.setRenderData(WOUND, new Wound(down, grown, b.ridden(), e.getDimensions(net.minecraft.world.entity.Pose.STANDING).height(), Math.min(2, e.getType().getWidth())));
+    }
+
+    private static final Identifier BRAMBLE = skin("bramble");
+
+    @SubscribeEvent
+    public static void wound(RenderLivingEvent.Post<?, ?, ?> event) {
+        LivingEntityRenderState s = event.getRenderState();
+        Wound w = s.getRenderData(WOUND);
+        if (w == null || s.isInvisible) return;
+        PoseStack pose = event.getPoseStack();
+        pose.pushPose();
+        pose.rotate(Axis.YP.rotationDegrees(180 - s.bodyRot));
+        int light = s.lightCoords;
+        float tall = s.entityType.getHeight() * s.scale, r = w.wide * 0.5f + 0.12f;
+        // What stands like a person has real briars on it (GardenDead.Overgrown).
+        if (GardenDead.wears(event.getRenderer().getModel(), s)) {
+            // Nothing more.
+        } else if (w.down > 0.4f) {
+            // Lying down, it creeps over from the edges.
+            boolean fell = tall > 1.2f;
+            float along = Math.max(tall, w.wide), reach = 0.35f + w.grown * 0.75f;
+            event.getSubmitNodeCollector().submitCustomGeometry(pose, RenderTypes.entityCutout(BRAMBLE), (p, out) -> {
+                for (int k = 0; k < 6; k++) {
+                    // Across the body, which falls to one side of where it stood.
+                    float x = along * (fell ? -0.1f - 0.15f * k : 0.4f - 0.16f * k), lean = (k * 37 % 10 - 5) * 0.03f, up = (0.28f + (k * 53 % 7) * 0.03f) * reach;
+                    arch(p, out, x, lean, r * reach + 0.1f, up, light);
+                }
+            });
+        } else {
+            event.getSubmitNodeCollector().submitCustomGeometry(pose, RenderTypes.entityCutout(BRAMBLE), (p, out) -> {
+                for (int k = 0; k < 3; k++) band(p, out, tall * (0.22f + 0.24f * k), r * (1 - 0.08f * k), 0.16f + 0.05f * k, k * 1.3f, light);
+            });
+        }
+        if (w.ridden && w.down < 0.4f) event.getSubmitNodeCollector().submitCustomGeometry(pose, AbyssSky.GLOW, (p, out) -> {
+            for (int k = -1; k <= 1; k += 2) {
+                float x = k * 0.11f, y = tall * 0.87f, z = -r - 0.02f;
+                for (float[] c : new float[][] {{-0.045f, -0.045f}, {0.045f, -0.045f}, {0.045f, 0.045f}, {-0.045f, 0.045f}}) AbyssSky.vertex(p, out, x + c[0], y + c[1], z, 255, 236, 190, 1);
+            }
+        });
+        pose.popPose();
+    }
+
+    /** A length of bramble over something lying down. */
+    private static void arch(PoseStack.Pose p, VertexConsumer out, float x, float lean, float r, float up, int light) {
+        int n = 4;
+        for (int i = 0; i < n; i++) {
+            double a = Math.PI * i / n, b = Math.PI * (i + 1) / n;
+            float z0 = (float) -Math.cos(a) * r, y0 = (float) Math.sin(a) * up, z1 = (float) -Math.cos(b) * r, y1 = (float) Math.sin(b) * up, half = 0.11f;
+            face(p, out, light, x - half + lean * i, y0, z0, x + half + lean * i, y0, z0, x + half + lean * (i + 1), y1, z1, x - half + lean * (i + 1), y1, z1, i / (float) n, (i + 1) / (float) n);
+        }
+    }
+
+    /** A turn of it round something standing up, higher on one side than the other. */
+    private static void band(PoseStack.Pose p, VertexConsumer out, float y, float r, float tilt, float turn, int light) {
+        int n = 8;
+        for (int i = 0; i < n; i++) {
+            double a = Math.PI * 2 * i / n + turn, b = Math.PI * 2 * (i + 1) / n + turn;
+            float x0 = (float) Math.cos(a) * r, z0 = (float) Math.sin(a) * r, x1 = (float) Math.cos(b) * r, z1 = (float) Math.sin(b) * r, y0 = y + (float) Math.sin(a - turn) * tilt, y1 = y + (float) Math.sin(b - turn) * tilt, half = 0.11f;
+            face(p, out, light, x0, y0 - half, z0, x0, y0 + half, z0, x1, y1 + half, z1, x1, y1 - half, z1, i % 4 / 4f, i % 4 / 4f + 0.25f);
+        }
+    }
+
+    /** Both sides of a quad whose first and last corners are along u. */
+    private static void face(PoseStack.Pose p, VertexConsumer out, int light, float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz, float dx, float dy, float dz, float u0, float u1) {
+        float[][] v = {{ax, ay, az, u0, 1}, {bx, by, bz, u0, 0}, {cx, cy, cz, u1, 0}, {dx, dy, dz, u1, 1}};
+        for (int side = 0; side < 2; side++) for (int k = 0; k < 4; k++) {
+            float[] c = v[side == 0 ? k : 3 - k];
+            out.addVertex(p, c[0], c[1], c[2]).setColor(-1).setUv(c[3], c[4]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, 0, 1, 0);
+        }
+    }
+
+    // ---- The plain ones ----
+
+    private static final class Walker extends ZombieRenderer {
+        private final Identifier skin;
+        private final float size;
+
+        Walker(EntityRendererProvider.Context context, String name, float size) {
+            super(context);
+            skin = skin(name);
+            this.size = size;
+        }
+
+        @Override
+        protected void scale(ZombieRenderState state, PoseStack pose) {
+            super.scale(state, pose);
+            pose.scale(size, size, size);
+        }
+
+        @Override
+        public Identifier getTextureLocation(ZombieRenderState state) {
+            return state.isBaby ? skin("zombie_baby") : skin;
+        }
+    }
+
+    private static final class WeaverState extends LivingEntityRenderState {
+        /** Milliseconds into each, or less than 0. */
+        long striking, tugging;
+        boolean comes;
+        /** How far into the plane of its web it is, which way it's heading there, and which way its back is. */
+        float hang, turn, back;
+    }
+
+    private static final class WeaverBody extends CanopyWeaverModel {
+        private final KeyframeAnimation wait, tug, descend, move, bite;
+        private final ModelPart head;
+        private final List<ModelPart> arms = new ArrayList<>(), shins = new ArrayList<>();
+
+        WeaverBody(ModelPart root) {
+            super(root);
+            wait = CanopyWeaverAnimations.WAIT.bake(root);
+            tug = CanopyWeaverAnimations.TUG.bake(root);
+            descend = CanopyWeaverAnimations.DESCEND.bake(root);
+            move = CanopyWeaverAnimations.MOVE.bake(root);
+            bite = CanopyWeaverAnimations.BITE.bake(root);
+            ModelPart rig = root.getChild("rig");
+            head = rig.getChild("body").getChild("head");
+            for (String side : List.of("left", "right")) for (String leg : List.of("Scout", "Hook", "Brace", "Anchor")) {
+                ModelPart arm = rig.getChild(side + leg).getChild(side + leg + "_arm");
+                arms.add(arm);
+                shins.add(arm.getChild(side + leg + "_shin"));
+            }
+        }
+
+        @Override
+        public void setupAnim(LivingEntityRenderState state) {
+            super.setupAnim(state);
+            if (!(state instanceof WeaverState s)) return;
+            if (s.deathTime > 0) {
+                // The legs fold in over it.
+                float in = Math.min(1, s.deathTime / 13);
+                for (int k = 0; k < arms.size(); k++) {
+                    arms.get(k).zRot = Mth.lerp(in, arms.get(k).zRot, -0.35f - 0.12f * (k % 3));
+                    shins.get(k).zRot = Mth.lerp(in, shins.get(k).zRot, 2.45f - 0.12f * (k % 4));
+                }
+                return;
+            }
+            if (s.striking >= 0) {
+                bite.apply(s.striking, 1);
+                return;
+            }
+            if (s.tugging >= 0) {
+                tug.apply(s.tugging, 1);
+                return;
+            }
+            long now = (long) (s.ageInTicks * 50);
+            if (s.comes) {
+                descend.apply(now, 1);
+                return;
+            }
+            float going = Mth.clamp(s.walkAnimationSpeed * 2, 0, 1) * (1 - s.hang);
+            wait.apply(now, 1 - going);
+            move.apply(now, going);
+            head.yRot += Mth.clamp(s.yRot, -40, 40) * Mth.DEG_TO_RAD * 0.5f * (1 - s.hang);
+        }
+    }
+
+    private static final class Spinner extends MobRenderer<NetzachMobs.Weaver, WeaverState, WeaverBody> {
+        Spinner(EntityRendererProvider.Context context) {
+            super(context, new WeaverBody(context.bakeLayer(WEAVER)), 0.9f);
+            addLayer(glow(this, state -> state.deathTime > 0 ? null : skin("canopy_weaver_glow")));
+        }
+
+        @Override
+        protected float getFlipDegrees() {
+            return 180;
+        }
+
+        @Override
+        public WeaverState createRenderState() {
+            return new WeaverState();
+        }
+
+        @Override
+        public void extractRenderState(NetzachMobs.Weaver e, WeaverState state, float partial) {
+            super.extractRenderState(e, state, partial);
+            float struck = state.ageInTicks - e.struck, tugged = state.ageInTicks - e.tugged;
+            state.striking = struck >= 0 && struck < 21 ? (long) (struck * 50) : -1;
+            state.tugging = tugged >= 0 && tugged < 18 ? (long) (tugged * 50) : -1;
+            state.comes = e.does() == NetzachMobs.Weaver.Does.COMES;
+            state.hang = Mth.lerp(partial, e.hangWas, e.hang);
+            state.turn = Mth.rotLerp(partial, e.turnWas, e.turn);
+            state.back = e.back().toYRot();
+        }
+
+        /** In its web, the web is the ground. Dead, it's on its back, and on the ground, not under it. */
+        @Override
+        protected void setupRotations(WeaverState state, PoseStack pose, float bodyRot, float scale) {
+            if (state.deathTime > 0) pose.translate(0, 1.55f * Math.min(1, Mth.sqrt(Math.max(0, state.deathTime - 1) / 12.5f)), 0);
+            pose.translate(0, state.hang * 0.5f, 0);
+            super.setupRotations(state, pose, Mth.rotLerp(state.hang, bodyRot, state.back), scale);
+            pose.rotate(Axis.XP.rotationDegrees(-90 * state.hang));
+            pose.rotate(Axis.YP.rotationDegrees(state.turn * state.hang));
+        }
+
+        @Override
+        public Identifier getTextureLocation(WeaverState state) {
+            return skin("canopy_weaver");
+        }
+    }
+
+    // ---- The serpents ----
+
+    private static final class SerpentState extends LivingEntityRenderState {
+        /** Milliseconds into its strike and its death, or less than 0. */
+        long striking, dying;
+    }
+
+    private static final class SerpentBody extends FierySerpentModel {
+        private final KeyframeAnimation idle, move, strike, die;
+        private final ModelPart head;
+
+        SerpentBody(ModelPart root) {
+            super(root);
+            idle = FierySerpentAnimations.IDLE.bake(root);
+            move = FierySerpentAnimations.MOVE.bake(root);
+            strike = FierySerpentAnimations.STRIKE.bake(root);
+            die = FierySerpentAnimations.DIE.bake(root);
+            ModelPart at = root;
+            for (int k = 0; at.hasChild("link" + k); k++) at = at.getChild("link" + k);
+            head = at.getChild("head");
+        }
+
+        @Override
+        public void setupAnim(LivingEntityRenderState state) {
+            super.setupAnim(state);
+            if (!(state instanceof SerpentState s)) return;
+            if (s.dying >= 0) {
+                die.apply(Math.min(s.dying, 1490), 1);
+                return;
+            }
+            if (s.striking >= 0) {
+                strike.apply(s.striking, 1);
+                return;
+            }
+            long now = (long) (s.ageInTicks * 50);
+            float going = Mth.clamp(s.walkAnimationSpeed * 2, 0, 1);
+            idle.apply(now, 1 - going);
+            move.apply(now, going);
+            head.yRot += Mth.clamp(s.yRot, -50, 50) * Mth.DEG_TO_RAD * 0.6f;
+        }
+    }
+
+    private static final class Snake extends MobRenderer<NetzachMobs.Serpent, SerpentState, SerpentBody> {
+        Snake(EntityRendererProvider.Context context) {
+            super(context, new SerpentBody(context.bakeLayer(SERPENT)), 0.3f);
+            addLayer(glow(this, state -> state.dying >= 0 ? null : skin("fiery_serpent_glow")));
+        }
+
+        /** A dead snake doesn't fall over: there's nowhere for it to fall. */
+        @Override
+        protected float getFlipDegrees() {
+            return 0;
+        }
+
+        @Override
+        public SerpentState createRenderState() {
+            return new SerpentState();
+        }
+
+        @Override
+        public void extractRenderState(NetzachMobs.Serpent e, SerpentState state, float partial) {
+            super.extractRenderState(e, state, partial);
+            float since = state.ageInTicks - e.struck;
+            state.striking = since >= 0 && since < 22 ? (long) (since * 50) : -1;
+            state.dying = state.deathTime > 0 ? (long) (state.deathTime * 50) : -1;
+        }
+
+        @Override
+        protected void setupRotations(SerpentState state, PoseStack pose, float bodyRot, float scale) {
+            // The garden's own reckoning of how far down it is comes in after its state is made.
+            Wound w = state.getRenderData(WOUND);
+            if (w != null) state.dying = w.down <= 0 ? -1 : w.down < 1 ? (long) (w.down * 1490) : 1000 + (long) (w.grown * Bodies.LIES * 50);
+            super.setupRotations(state, pose, bodyRot, scale);
+        }
+
+        @Override
+        public Identifier getTextureLocation(SerpentState state) {
+            return skin("fiery_serpent");
+        }
+    }
+
+    /** What shines on something however dark it is: a sheet for the state it's in, or none. */
+    static <S extends LivingEntityRenderState, M extends EntityModel<? super S>> RenderLayer<S, M> glow(RenderLayerParent<S, M> of, Function<S, @Nullable Identifier> sheet) {
+        return new RenderLayer<>(of) {
+            @Override
+            public void submit(PoseStack pose, SubmitNodeCollector collector, int light, S state, float yRot, float xRot) {
+                Identifier with = sheet.apply(state);
+                if (!state.isInvisible && with != null) collector.order(1).submitModel(getParentModel(), state, pose, RenderTypes.entityTranslucentEmissive(with), light, OverlayTexture.NO_OVERLAY, state.outlineColor);
+            }
+        };
+    }
+
+    // ---- The hedge that isn't ----
+
+    private static final class HedgeState extends LivingEntityRenderState {
+        final MovingBlockRenderState[] blocks = new MovingBlockRenderState[8];
+        boolean awake;
+    }
+
+    private static final class Hedge extends EntityRenderer<NetzachMobs.Mimic, HedgeState> {
+        Hedge(EntityRendererProvider.Context context) {
+            super(context);
+        }
+
+        @Override
+        public HedgeState createRenderState() {
+            return new HedgeState();
+        }
+
+        @Override
+        public void extractRenderState(NetzachMobs.Mimic e, HedgeState state, float partial) {
+            super.extractRenderState(e, state, partial);
+            state.awake = e.awake();
+            state.bodyRot = Mth.rotLerp(partial, e.yBodyRotO, e.yBodyRot);
+            state.walkAnimationPos = e.walkAnimation.position(partial);
+            state.walkAnimationSpeed = e.walkAnimation.speed(partial);
+            state.deathTime = e.deathTime > 0 ? e.deathTime + partial : 0;
+            fallen(e, state);
+            if (!(e.level() instanceof ClientLevel level)) return;
+            for (int k = 0; k < 8; k++) {
+                MovingBlockRenderState b = new MovingBlockRenderState();
+                BlockPos at = BlockPos.containing(e.getX() + (k & 1) - 1 + 0.01, e.getY() + (k >> 1 & 1) + 0.01, e.getZ() + (k >> 2) - 1 + 0.01);
+                b.randomSeedPos = at;
+                // Moonstone is asked about where the Moon has no say, or it'd come and go like the rest.
+                b.blockPos = e.look().getBlock() instanceof darktorch.abyss.MoonBlock ? new BlockPos(0, at.getY(), 0) : at;
+                b.blockState = e.look();
+                b.biome = level.getBiome(at);
+                b.cardinalLighting = level.cardinalLighting();
+                b.lightEngine = level.getLightEngine();
+                state.blocks[k] = b;
+            }
+        }
+
+        @Override
+        public void submit(HedgeState state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+            pose.pushPose();
+            float down = Math.clamp(state.deathTime / 13, 0, 1), run = state.awake ? Math.min(1, state.walkAnimationSpeed * 2) : 0, chew = state.awake ? 0.16f + 0.14f * Mth.sin(state.ageInTicks * (0.12f + run * 0.7f)) : 0;
+            if (state.awake) {
+                pose.rotate(Axis.YP.rotationDegrees(180 - state.bodyRot));
+                pose.rotate(Axis.ZP.rotationDegrees(Mth.sin(state.walkAnimationPos * 0.9f) * 6 * run));
+                pose.translate(0, Math.abs(Mth.sin(state.walkAnimationPos * 0.9f)) * 0.18f * run, 0);
+            }
+            pose.scale(0.999f, 1 - 0.62f * down, 0.999f);
+            for (int k = 0; k < 8; k++) {
+                if (state.blocks[k] == null) continue;
+                pose.pushPose();
+                if ((k >> 1 & 1) == 1) {
+                    // The top half is hinged at the back.
+                    pose.translate(0, 1, 1);
+                    pose.rotate(Axis.XP.rotation(chew * 1.6f * (1 - down)));
+                    pose.translate(0, -1, -1);
+                }
+                pose.translate((k & 1) - 1, k >> 1 & 1, (k >> 2) - 1);
+                collector.submitMovingBlock(pose, state.blocks[k], state.outlineColor);
+                pose.popPose();
+            }
+            // It blinks. Awake it hardly does.
+            float t = state.ageInTicks % 170;
+            boolean open = state.awake ? state.ageInTicks % 60 > 4 : t < 26 && !(t > 11 && t < 15);
+            if (open && down < 0.5f) collector.submitCustomGeometry(pose, AbyssSky.GLOW, (p, out) -> {
+                for (int side = 0; side < (state.awake ? 1 : 2); side++) for (int k = -1; k <= 1; k += 2) {
+                    float x = k * 0.34f, z = side == 0 ? -1.02f : 1.02f, y = 1.3f + (state.awake ? chew * 1.4f : 0);
+                    for (float[] c : new float[][] {{-0.11f, -0.045f}, {0.11f, -0.045f}, {0.11f, 0.045f}, {-0.11f, 0.045f}}) AbyssSky.vertex(p, out, x + c[0], y + c[1], z, 226, 200, 92, 0.95f);
+                }
+            });
+            pose.popPose();
+            super.submit(state, pose, collector, camera);
+        }
+    }
+
+    // ---- The ravens ----
+
+    private static final class BirdState extends LivingEntityRenderState {
+        boolean unkind, flying, feeding;
+        /** So that a whole roost doesn't nod at once. */
+        int own;
+        long calling;
+    }
+
+    private static final class BirdBody extends RavenModel {
+        private final KeyframeAnimation perch, fly, strip, call;
+        private final ModelPart head;
+
+        BirdBody(ModelPart root) {
+            super(root);
+            perch = RavenAnimations.PERCH.bake(root);
+            fly = RavenAnimations.FLY.bake(root);
+            strip = RavenAnimations.STRIP.bake(root);
+            call = RavenAnimations.CALL.bake(root);
+            head = root.getChild("body").getChild("head");
+        }
+
+        @Override
+        public void setupAnim(LivingEntityRenderState state) {
+            super.setupAnim(state);
+            if (!(state instanceof BirdState s)) return;
+            long now = (long) (s.ageInTicks * 50) + s.own;
+            if (s.feeding) strip.apply(now, 1);
+            else if (s.flying) fly.apply(now, 1);
+            else if (s.calling >= 0) call.apply(s.calling, 1);
+            else {
+                perch.apply(now, 1);
+                head.yRot += Mth.clamp(s.yRot, -70, 70) * Mth.DEG_TO_RAD * 0.7f;
+                head.xRot += s.xRot * Mth.DEG_TO_RAD * 0.5f;
+            }
+        }
+    }
+
+    private static final class Bird extends MobRenderer<Raven, BirdState, BirdBody> {
+        Bird(EntityRendererProvider.Context context) {
+            super(context, new BirdBody(context.bakeLayer(RAVEN)), 0.3f);
+            addLayer(glow(this, state -> state.deathTime > 0 ? null : skin(state.unkind ? "raven_unkind_glow" : "raven_glow")));
+        }
+
+        @Override
+        public BirdState createRenderState() {
+            return new BirdState();
+        }
+
+        @Override
+        public void extractRenderState(Raven e, BirdState state, float partial) {
+            super.extractRenderState(e, state, partial);
+            state.unkind = e.unkind();
+            state.flying = e.flying();
+            state.feeding = e.feeding();
+            state.own = Math.floorMod(e.getId() * 977, 5000);
+            float since = state.ageInTicks - e.called;
+            state.calling = since >= 0 && since < 30 ? (long) (since * 50) : -1;
+        }
+
+        @Override
+        public Identifier getTextureLocation(BirdState state) {
+            return skin("raven");
+        }
+    }
+
+    // ---- The Queen ----
+
+    private static final class QueenState extends LivingEntityRenderState {
+        GardenQueen.@Nullable Act act;
+        long since;
+    }
+
+    private static final class QueenBody extends GardenQueenModel {
+        private final KeyframeAnimation idle, speak, give, still;
+        private final ModelPart head;
+
+        QueenBody(ModelPart root) {
+            super(root);
+            idle = GardenQueenAnimations.IDLE.bake(root);
+            speak = GardenQueenAnimations.SPEAK.bake(root);
+            give = GardenQueenAnimations.GIVE.bake(root);
+            still = GardenQueenAnimations.STILL.bake(root);
+            head = root.getChild("heart").getChild("head");
+        }
+
+        @Override
+        public void setupAnim(LivingEntityRenderState state) {
+            super.setupAnim(state);
+            if (!(state instanceof QueenState s)) return;
+            switch (s.act) {
+                case SPEAK -> speak.apply(s.since, 1);
+                case GIVE -> give.apply(s.since, 1);
+                case STILL -> still.apply(s.since, 1);
+                case null -> idle.apply((long) (s.ageInTicks * 50), 1);
+            }
+            head.yRot += Mth.clamp(s.yRot, -60, 60) * Mth.DEG_TO_RAD * 0.7f;
+            head.xRot += s.xRot * Mth.DEG_TO_RAD * 0.5f;
+        }
+    }
+
+    private static final class Queen extends MobRenderer<GardenQueen, QueenState, QueenBody> {
+        Queen(EntityRendererProvider.Context context) {
+            super(context, new QueenBody(context.bakeLayer(QUEEN)), 0.9f);
+            addLayer(glow(this, state -> skin("garden_queen_glow")));
+        }
+
+        @Override
+        public QueenState createRenderState() {
+            return new QueenState();
+        }
+
+        @Override
+        public void extractRenderState(GardenQueen e, QueenState state, float partial) {
+            super.extractRenderState(e, state, partial);
+            float since = state.ageInTicks - e.began;
+            state.act = e.act != null && since >= 0 && since < e.act.lasts ? e.act : null;
+            state.since = (long) (since * 50);
+        }
+
+        @Override
+        public Identifier getTextureLocation(QueenState state) {
+            return skin("garden_queen");
+        }
+    }
+
+    // ---- Somebody who died here ----
+
+    /** Their own face, and nothing behind it. */
+    private static final class Risen extends HumanoidMobRenderer<RisenPlayer, AvatarRenderState, PlayerModel> {
+        private final PlayerModel wide, slim;
+        private final EntityRendererProvider.Context context;
+
+        Risen(EntityRendererProvider.Context context) {
+            super(context, new PlayerModel(context.bakeLayer(ModelLayers.PLAYER), false), 0.5f);
+            this.context = context;
+            wide = model;
+            slim = new PlayerModel(context.bakeLayer(ModelLayers.PLAYER_SLIM), true);
+            addLayer(new HumanoidArmorLayer<>(this, ArmorModelSet.bake(ModelLayers.PLAYER_ARMOR, context.getModelSet(), part -> new PlayerModel(part, false)), context.getEquipmentRenderer()));
+        }
+
+        @Override
+        public AvatarRenderState createRenderState() {
+            return new AvatarRenderState();
+        }
+
+        @Override
+        public void extractRenderState(RisenPlayer e, AvatarRenderState state, float partial) {
+            super.extractRenderState(e, state, partial);
+            state.skin = context.getPlayerSkinRenderCache().getOrDefault(e.profile()).playerSkin();
+            state.showHat = state.showJacket = state.showLeftPants = state.showRightPants = state.showLeftSleeve = state.showRightSleeve = true;
+        }
+
+        @Override
+        public void submit(AvatarRenderState state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+            model = state.skin.model() == PlayerModelType.SLIM ? slim : wide;
+            super.submit(state, pose, collector, camera);
+        }
+
+        @Override
+        protected void scale(AvatarRenderState state, PoseStack pose) {
+            pose.scale(0.9375f, 0.9375f, 0.9375f);
+        }
+
+        @Override
+        protected int getModelTint(AvatarRenderState state) {
+            return 0xFF9BA88C;
+        }
+
+        @Override
+        public Identifier getTextureLocation(AvatarRenderState state) {
+            return state.skin.body().texturePath();
+        }
+    }
+
+    // ---- The web ----
+
+    private static final class WebState extends EntityRenderState {
+        float wide;
+        boolean alongX;
+        double off;
+    }
+
+    private static final class Web extends EntityRenderer<WeaverWeb, WebState> {
+        private static final Identifier THREAD = skin("web");
+
+        Web(EntityRendererProvider.Context context) {
+            super(context);
+        }
+
+        @Override
+        public WebState createRenderState() {
+            return new WebState();
+        }
+
+        @Override
+        public void extractRenderState(WeaverWeb e, WebState state, float partial) {
+            super.extractRenderState(e, state, partial);
+            state.wide = e.wide();
+            state.alongX = e.alongX();
+            var p = Minecraft.getInstance().player;
+            state.off = p == null ? 99 : Math.sqrt(e.getBoundingBox().distanceToSqr(p.getEyePosition()));
+        }
+
+        @Override
+        public void submit(WebState state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+            // There's next to nothing to see until you're close, but for a glint that runs over it.
+            double near = Math.clamp((15 - state.off) / 6, 0, 1), glint = Math.pow(Math.max(0, Math.sin(state.ageInTicks * 0.045)), 24) * Math.clamp((34 - state.off) / 12, 0, 1);
+            float a = (float) Math.clamp(0.05 + near * 0.62 + glint * 0.35, 0, 1);
+            collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentCull(THREAD), (p, out) -> {
+                float w = state.wide / 2, h = state.wide * 0.8f;
+                float[][] c = {{-w, 0, 0, 1}, {-w, h, 0, 0}, {w, h, 1, 0}, {w, 0, 1, 1}};
+                for (int side = 0; side < 2; side++) for (int k = 0; k < 4; k++) {
+                    float[] v = c[side == 0 ? k : 3 - k];
+                    out.addVertex(p, state.alongX ? v[0] : 0, v[1], state.alongX ? 0 : v[0]).setColor(232, 238, 226, (int) (a * 255)).setUv(v[2], v[3]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(net.minecraft.util.LightCoordsUtil.FULL_BRIGHT).setNormal(p, 0, 1, 0);
+                }
+            });
+            super.submit(state, pose, collector, camera);
+        }
+    }
+}

@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "#  ",
+  "## ",
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:whitewash"
+ },
+ "result": {
+  "id": "darktorch:whitewash_stairs",
+  "count": 4
+ }
+}

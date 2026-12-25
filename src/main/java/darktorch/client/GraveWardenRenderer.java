@@ -36,8 +36,8 @@ import org.jspecify.annotations.Nullable;
 /** Draws the Grave Warden, playing the movement that goes with what it is doing, and its scythe in the air. */
 final class GraveWardenRenderer extends MobRenderer<GraveWarden, LivingEntityRenderState, GraveWardenModel> {
     static final ModelLayerLocation LAYER = new ModelLayerLocation(DarkTorchMod.id("grave_warden"), "main");
-    private static final Identifier SKIN = DarkTorchMod.id("textures/entity/binah/grave_warden.png");
-    private static final Identifier GLOW = DarkTorchMod.id("textures/entity/binah/grave_warden_glow.png");
+    static final Identifier SKIN = DarkTorchMod.id("textures/entity/binah/grave_warden.png");
+    static final Identifier GLOW = DarkTorchMod.id("textures/entity/binah/grave_warden_glow.png");
     /** Ticks to blend from one movement into the next. */
     private static final float BLEND = 4;
     /**
@@ -52,6 +52,8 @@ final class GraveWardenRenderer extends MobRenderer<GraveWarden, LivingEntityRen
         int action, last;
         float age, lastAge, alpha = 1, walk, walkTime;
         boolean mounted = true, armed = true;
+        float yaw, curtain;
+        @Nullable AABB yard;
     }
 
     static final class Moves extends GraveWardenModel {
@@ -110,8 +112,8 @@ final class GraveWardenRenderer extends MobRenderer<GraveWarden, LivingEntityRen
         /** Every movement is a set of offsets from the same pose, so two at part strength make a blend. */
         private void play(State s, int action, float age, float weight, boolean mounted) {
             switch (action) {
-                case GraveWarden.RIDE_IN, GraveWarden.CHARGE -> at(ride, age, weight);
-                case GraveWarden.CHARGE_REAP -> {
+                case GraveWarden.RIDE_IN, GraveWarden.CHARGE, GraveWarden.WHEEL -> at(ride, age, weight);
+                case GraveWarden.CHARGE_REAP, GraveWarden.PASS -> {
                     at(ride, age, weight);
                     at(reapRide, age, weight);
                 }
@@ -179,6 +181,25 @@ final class GraveWardenRenderer extends MobRenderer<GraveWarden, LivingEntityRen
         s.alpha = s.action == GraveWarden.FADE ? 1 - s.age / GraveWarden.FADE_TICKS
                 : warden.deathTime > 0 ? 1 - (warden.deathTime + partial) / GraveWarden.DEATH_TICKS : 1;
         s.alpha = Mth.clamp(s.alpha, 0, 1);
+        s.yaw = warden.getYRot(partial);
+        AABB yard = warden.curtain();
+        s.yard = yard == null ? null : yard.move(warden.getPosition(partial).reverse());
+        // It rises with the Warden and goes with it.
+        s.curtain = s.alpha * Mth.clamp((warden.tickCount + partial) / 40, 0, 1);
+    }
+
+    @Override
+    public void submit(LivingEntityRenderState state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        super.submit(state, pose, collector, camera);
+        State s = (State) state;
+        if (s.action == GraveWarden.GATHER) WardenYard.crescent(pose, collector, s.yaw, s.age);
+        if (s.yard != null) WardenYard.curtain(pose, collector, s.yard, s.ageInTicks, s.curtain);
+    }
+
+    /** Its curtain stands all round whoever is in the graveyard, wherever it is itself. */
+    @Override
+    public boolean shouldRender(GraveWarden warden, Frustum frustum, double x, double y, double z, float partial) {
+        return warden.curtain() != null || super.shouldRender(warden, frustum, x, y, z, partial);
     }
 
     @Override protected int getModelTint(LivingEntityRenderState state) { return ARGB.white(((State) state).alpha); }
@@ -242,13 +263,14 @@ final class GraveWardenRenderer extends MobRenderer<GraveWarden, LivingEntityRen
         }
     }
 
-    /** Vanilla's skeleton, until Binah's shrouded one is drawn. */
+    /** The same shrouded dead that walk Binah. */
     static final class Skeleton extends AbstractSkeletonRenderer<GraveSkeleton, SkeletonRenderState> {
-        private static final Identifier BONES = Identifier.withDefaultNamespace("textures/entity/skeleton/skeleton.png");
+        private static final ModelLayerLocation BODY = new ModelLayerLocation(DarkTorchMod.id("shrouded_skeleton"), "main");
+        private static final Identifier SKIN = DarkTorchMod.id("textures/entity/binah/shrouded_skeleton.png");
 
-        Skeleton(EntityRendererProvider.Context context) { super(context, ModelLayers.SKELETON, ModelLayers.SKELETON_ARMOR); }
+        Skeleton(EntityRendererProvider.Context context) { super(context, BODY, ModelLayers.SKELETON_ARMOR); }
 
-        @Override public Identifier getTextureLocation(SkeletonRenderState state) { return BONES; }
+        @Override public Identifier getTextureLocation(SkeletonRenderState state) { return SKIN; }
         @Override public SkeletonRenderState createRenderState() { return new SkeletonRenderState(); }
     }
 }

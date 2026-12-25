@@ -171,66 +171,50 @@
       }
     ]
   },
-  "music.trial.round1": {
+  "music.trial.rounds": {
     "sounds": [
       {
-        "name": "darktorch:music/abyss/trial_round1",
+        "name": "darktorch:music/trial/rounds/1",
         "stream": true
       }
     ]
   },
-  "music.trial.round2": {
+  "music.trial.accuser": {
     "sounds": [
       {
-        "name": "darktorch:music/abyss/trial_round2",
+        "name": "darktorch:music/trial/accuser/1",
         "stream": true
       }
     ]
   },
-  "music.trial.round3": {
+  "music.trial.executioner": {
     "sounds": [
       {
-        "name": "darktorch:music/abyss/trial_round3",
+        "name": "darktorch:music/trial/executioner/1",
         "stream": true
       }
     ]
   },
-  "music.trial.round4": {
+  "music.boss.disputers.end": {
     "sounds": [
       {
-        "name": "darktorch:music/abyss/trial_round4",
+        "name": "darktorch:music/abyss/boss_disputers_end",
         "stream": true
       }
     ]
   },
-  "music.trial.round5": {
+  "music.abyss.tiferet.lit": {
     "sounds": [
       {
-        "name": "darktorch:music/abyss/trial_round5",
+        "name": "darktorch:music/abyss/abyss_tiferet_lit",
         "stream": true
       }
     ]
   },
-  "music.trial.round4.2": {
+  "music.abyss.tiferet.lit.2": {
     "sounds": [
       {
-        "name": "darktorch:music/abyss/trial_round4_2",
-        "stream": true
-      }
-    ]
-  },
-  "music.trial.round5.2": {
-    "sounds": [
-      {
-        "name": "darktorch:music/abyss/trial_round5_2",
-        "stream": true
-      }
-    ]
-  },
-  "music.trial.round5.3": {
-    "sounds": [
-      {
-        "name": "darktorch:music/abyss/trial_round5_3",
+        "name": "darktorch:music/abyss/abyss_tiferet_lit_2",
         "stream": true
       }
     ]

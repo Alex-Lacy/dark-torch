@@ -5,21 +5,21 @@ import darktorch.abyss.AbyssLight;
 import darktorch.abyss.AbyssMap;
 import darktorch.abyss.Slabs;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
-/** The Mazzaroth Astrolabe: turn it, and for a while its needle points across and up or down to the floor's nearest camp. Outside the Abyss it finds the nearest open way in. */
+/**
+ * The Mazzaroth Astrolabe: a compass in three dimensions. Anywhere on you, its needle points across and up or
+ * down to the floor's nearest camp, with nothing to turn or wait for (AL, 24 December). Outside the Abyss, or with no
+ * camp in reach, it spins.
+ */
 public final class AstrolabeItem extends RelicItem {
-    /** How long the needle holds (it can be turned again as it stops) and how far off a camp can be found. */
-    private static final int HOLDS = 6000, COOLDOWN = 6000;
+    /** How far off a camp can be found. */
     private static final double REACH = 1000;
 
     AstrolabeItem(Properties properties) {
@@ -27,19 +27,26 @@ public final class AstrolabeItem extends RelicItem {
     }
 
     @Override
-    public InteractionResult use(Level level, Player player, InteractionHand hand) {
-        if (!(player instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
-        ItemStack stack = player.getItemInHand(hand);
-        BlockPos camp = level.dimension() == Abyss.LEVEL ? camp(level, p) : darktorch.abyss.AbyssGates.of(p.level()).nearest(level, p.position());
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity owner, EquipmentSlot slot) {
+        if (!(owner instanceof ServerPlayer p)) return;
+        if ((level.getGameTime() + p.getId()) % 20 != 0) return;
+        BlockPos camp = level.dimension() == Abyss.LEVEL ? camp(level, p) : null;
+        Relics.Aim was = stack.get(Relics.AIM);
         if (camp == null) {
-            p.sendSystemMessage(Component.translatable("message.darktorch.relic.astrolabe_still"), true);
-            level.playSound(null, p.blockPosition(), SoundEvents.SPYGLASS_STOP_USING, SoundSource.PLAYERS, 1, 0.6f);
-            return InteractionResult.FAIL;
+            if (was != null) stack.remove(Relics.AIM);
+            if (stack.has(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER)) stack.remove(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER);
+        } else if (was == null || !was.pos().equals(camp) || !was.dimension().equals(level.dimension().identifier())) {
+            stack.set(Relics.AIM, new Relics.Aim(level.dimension().identifier(), camp, Long.MAX_VALUE));
+            // The same camp as a lodestone target, so the inventory picture can turn like a compass's (minecraft:compass, target lodestone).
+            stack.set(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER,
+                    new net.minecraft.world.item.component.LodestoneTracker(java.util.Optional.of(net.minecraft.core.GlobalPos.of(level.dimension(), camp)), false));
         }
-        stack.set(Relics.AIM, new Relics.Aim(level.dimension().identifier(), camp, level.getGameTime() + HOLDS));
-        p.getCooldowns().addCooldown(stack, COOLDOWN);
-        level.playSound(null, p.blockPosition(), SoundEvents.RESPAWN_ANCHOR_SET_SPAWN, SoundSource.PLAYERS, 0.5f, 1.9f);
-        return InteractionResult.SUCCESS_SERVER;
+    }
+
+    /** A new camp to point at is the same astrolabe: it doesn't leave the hand and come back. */
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack from, ItemStack to, boolean slotChanged) {
+        return slotChanged || !from.is(to.getItem());
     }
 
     /** The lamp of the nearest camp on this floor, in real coordinates. */

@@ -1,0 +1,16 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "#  ",
+  "## ",
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:laurelwood_planks"
+ },
+ "result": {
+  "id": "darktorch:laurelwood_stairs",
+  "count": 4
+ }
+}

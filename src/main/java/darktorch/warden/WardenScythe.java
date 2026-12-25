@@ -45,12 +45,33 @@ public class WardenScythe extends Entity {
         setNoGravity(true);
     }
 
-    void launch(GraveWarden owner, Vec3 at) {
+    /**
+     * Throws it at a point. With a side (1 or -1) it is the wide arc: thrown side-arm, it curves out to that side, comes
+     * across the point from the side, and returns along the other.
+     */
+    void launch(GraveWarden owner, Vec3 at, int side) {
         this.owner = owner;
         setPos(owner.hand());
         setYRot(owner.getYRot());
         Vec3 to = at.subtract(position());
         heading = to.lengthSqr() < 0.01 ? Vec3.directionFromRotation(0, owner.getYRot()) : to.normalize();
+        if (side != 0) {
+            start = position();
+            reach = Math.clamp(to.length(), 6, RANGE);
+            this.side = new Vec3(-heading.z, 0, heading.x).normalize().scale(side * WIDE);
+        }
+    }
+
+    /** How far the wide arc swings out to the side. */
+    public static final double WIDE = 4;
+    private Vec3 start, side;
+    private double reach, turn;
+
+    public boolean wide() { return side != null; }
+
+    /** The wide arc's point at a turn of 0 to 2 pi: out to one side, across the far point, back along the other. */
+    Vec3 arc(double t) {
+        return start.add(heading.scale(reach / 2 * (1 - Math.cos(t)))).add(side.scale(Math.sin(t)));
     }
 
     public double flown() { return flown; }
@@ -68,7 +89,19 @@ public class WardenScythe extends Entity {
             return;
         }
         Vec3 from = position(), to;
-        if (!back) {
+        if (!back && side != null) {
+            // Along the loop at its usual speed; homes to the hand for the last of it.
+            double rate = Math.hypot(reach / 2 * Math.sin(turn), side.length() * Math.cos(turn));
+            turn += SPEED / Math.max(0.3, rate);
+            to = arc(Math.min(turn, Math.PI * 2));
+            HitResult wall = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+            flown += SPEED;
+            if (wall.getType() != HitResult.Type.MISS) {
+                to = from;
+                back = true;
+                level.playSound(null, getX(), getY(), getZ(), WardenSounds.CLANG.get(), SoundSource.HOSTILE, 0.8f, 1.6f);
+            } else if (turn >= Math.PI * 1.75) back = true;
+        } else if (!back) {
             double step = Math.min(SPEED, RANGE - flown);
             to = from.add(heading.scale(step));
             HitResult wall = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
@@ -95,6 +128,7 @@ public class WardenScythe extends Entity {
             if (!struck.add(e.getUUID())) continue;
             boolean flying = e instanceof ServerPlayer p && Grounding.flying(p);
             boolean hurt = e.hurtServer(level, damageSources().mobProjectile(this, owner), GraveWarden.SCYTHE_DAMAGE);
+            if (hurt) owner.landed();
             if (hurt && flying) Grounding.ground((ServerPlayer) e, GROUNDED_TICKS);
         }
     }

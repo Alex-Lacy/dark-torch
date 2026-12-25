@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_column",
+ "textures": {
+  "side": "darktorch:block/abyss/horn",
+  "end": "darktorch:block/abyss/horn_top"
+ }
+}

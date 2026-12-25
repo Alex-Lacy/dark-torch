@@ -1,5 +1,6 @@
 {
  "values": [
+  "darktorch:bethel_brick_wall",
   "darktorch:crownstone_brick_wall",
   "darktorch:crownstone_wall",
   "darktorch:marahstone_wall",
@@ -10,6 +11,10 @@
   "darktorch:packed_ash_brick_wall",
   "darktorch:sagestone_brick_wall",
   "darktorch:sagestone_wall",
+  "darktorch:travertine_brick_wall",
+  "darktorch:travertine_wall",
+  "darktorch:violet_brick_wall",
+  "darktorch:violet_rock_wall",
   "darktorch:wrathstone_brick_wall",
   "darktorch:wrathstone_wall"
  ]
