@@ -2063,7 +2063,10 @@ for mouth in (False, True):
         lump([4, 0, 2], [12, 3, 13], 'up'), lump([3, 3, 3], [13, 8, 14], 'down', **lift), lump([4.5, 3, 0], [11.5, 6, 3], 'down', **lift), lump([5, 8, 6], [11, 10, 14], **lift), lump([6, 0, 13], [10, 5, 16]),
         *[lump([x, 1.2, 0.6], [x + 1, 3.2, 1.6], **lift) for x in (5, 7.5, 10)], *[lump([x, 7.5, z], [x + 1, 10.5, z + 1], **lift) for x, z in ((3, 11), (12, 11), (3, 7), (12, 7))]]})
 state('hydras_head', {'variants': {f'facing={f},open={o}': {'model': f'{NS}block/abyss/hydras_head' + ('_open' if o == 'true' else ''), 'y': y} for f, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270)) for o in ('false', 'true')}})
-write(A / 'items/hydras_head.json', {'model': {'type': 'minecraft:model', 'model': NS + 'block/abyss/hydras_head'}})
+write(RES / 'assets/darktorch/models/item/relic/hydras_head.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': NS + 'item/relic/hydras_head'}})
+write(A / 'items/hydras_head.json', {'model': {'type': 'minecraft:select', 'property': 'minecraft:display_context',
+                                               'cases': [{'when': 'gui', 'model': {'type': 'minecraft:model', 'model': NS + 'item/relic/hydras_head'}}],
+                                               'fallback': {'type': 'minecraft:model', 'model': NS + 'block/abyss/hydras_head'}}})
 names |= {'block.darktorch.hydras_head': "Hydra's Head", 'block.darktorch.thornwood': 'Thornwood', 'entity.darktorch.hydra': 'Hydra', 'entity.darktorch.hydra_head': 'Hydra', 'entity.darktorch.hydra_pod': 'Hydra', 'entity.darktorch.severed_head': 'Severed Head',
           'entity.darktorch.hydra_glob': 'Spit', 'effect.darktorch.sapped': 'Sapped', 'message.darktorch.queen.never_burn': '"There is one thing in my garden I could never burn. I put it back in the ground."'}
 SUN = {**WET, 'modifier': {'type': 'minecraft:enchant_randomly', 'options': ['minecraft:' + e for e in ('smite', 'mending', 'protection', 'projectile_protection', 'unbreaking', 'power', 'feather_falling', 'looting')]}}
