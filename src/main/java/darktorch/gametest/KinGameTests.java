@@ -58,7 +58,7 @@ final class KinGameTests {
         add(event, env, "lamp_bearer_carries_its_light", KinGameTests::bearer);
         add(event, env, "dark_walker_stops_in_the_light", KinGameTests::walker);
         add(event, env, "unicorn_leaves_at_a_drawn_sword", KinGameTests::flees);
-        add(event, env, "unicorn_is_won_with_lotus", KinGameTests::fed);
+        add(event, env, "unicorn_is_won_with_lotus", 600, KinGameTests::fed);
         add(event, env, "unicorn_struck_gores", KinGameTests::gored);
         add(event, env, "frozen_is_let_out_by_lightning", KinGameTests::frozen);
         add(event, env, "reader_wants_its_book_back", KinGameTests::reader);
@@ -559,19 +559,19 @@ final class KinGameTests {
         floor(helper, 4);
         Unicorn u = helper.spawn(ChesedBeasts.UNICORN.get(), new BlockPos(0, 1, 0));
         ServerPlayer p = player(helper, 2.5, 0.5);
-        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AbyssBlocks.BLUE_LOTUS.get(), 3));
-        for (int k = 0; k < 3; k++) {
-            boolean last = k == 2;
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AbyssBlocks.BLUE_LOTUS.get(), 5));
+        for (int k = 0; k < 5; k++) {
+            boolean last = k == 4;
             helper.runAfterDelay(5 + k * 80, () -> {
                 u.mobInteract(p, InteractionHand.MAIN_HAND);
                 check(helper, u.does() == Unicorn.Does.BOWS, "it should bow for a lotus");
-                check(helper, u.tame() == last, "three lotuses should win it, not more or fewer");
+                check(helper, u.tame() == last, "five lotuses should win it, not more or fewer");
             });
         }
-        helper.runAfterDelay(170, () -> {
+        helper.runAfterDelay(330, () -> {
             p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
         });
-        helper.runAfterDelay(270, () -> {
+        helper.runAfterDelay(430, () -> {
             check(helper, u.does() == Unicorn.Does.GRAZES, "a won one shouldn't mind a sword");
             u.discard();
             p.discard();

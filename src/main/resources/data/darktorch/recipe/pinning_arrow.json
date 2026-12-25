@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "darktorch:fletchers_pattern",
+    "minecraft:arrow",
+    "minecraft:arrow",
+    "minecraft:arrow",
+    "minecraft:arrow",
+    "minecraft:arrow",
+    "minecraft:arrow",
+    "minecraft:iron_ingot",
+    "minecraft:iron_chain"
+  ],
+  "result": {
+    "id": "darktorch:pinning_arrow",
+    "count": 6
+  }
+}
