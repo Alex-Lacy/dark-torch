@@ -131,8 +131,8 @@ public final class KingOfTithes extends Monster {
         List<ServerPlayer> in = here(level);
         for (ServerPlayer p : in) fighters.add(p.getUUID());
         int n = Math.max(1, in.size());
-        var health = getAttribute(Attributes.MAX_HEALTH);
-        if (health != null) health.setBaseValue(HEALTH * (1 + MORE * (n - 1)));
+        // Past the game's cap of 1,024 (two players or more), each blow takes a matching share instead.
+        darktorch.boss.BossHealth.setWorth(this, HEALTH * (1 + MORE * (n - 1)));
         setHealth(getMaxHealth());
         rack(level, RODS + RODS_MORE * (n - 1));
         mobs(level, 2 * n);
@@ -676,7 +676,7 @@ public final class KingOfTithes extends Monster {
         }
         // While his clouds are out he is bare and takes a quarter more.
         if (bare()) amount *= 1.25f;
-        amount = (float) Math.min(amount, getMaxHealth() * CAP);
+        amount = (float) Math.min(darktorch.boss.BossHealth.take(this, amount), getMaxHealth() * CAP);
         // The second form can't heal him past 65%, and nothing ends the fight before the mercy.
         if (getHealth() - amount <= 0) {
             if (f == 3 && !mercied) {
