@@ -129,6 +129,21 @@ public final class HodMap {
         return null;
     }
 
+    /** Where whoever falls into Hod at a place comes down: in the nearest great hall that's open to the cloud, off to one side of it. Null for whoever is coming down a trunk. */
+    public double @org.jspecify.annotations.Nullable [] landing(double x, double z) {
+        Hearts.Heart t = heart(x, z);
+        if (AbyssMap.hypot(t.x() - x, t.z() - z) < TRUNK + 6) return null;
+        int rx = Math.floorDiv(cell((long) Math.floor(x)), N), rz = Math.floorDiv(cell((long) Math.floor(z)), N);
+        double[] best = null;
+        for (int i = rx - 2; i <= rx + 2; i++) for (int j = rz - 2; j <= rz + 2; j++) {
+            Room r = hall(i, j, 0);
+            if (r == null) continue;
+            double[] at = {start((long) i * N + r.x0) + 14.5, start((long) j * N + r.z0) + 14.5};
+            if (best == null || AbyssMap.hypot(at[0] - x, at[1] - z) < AbyssMap.hypot(best[0] - x, best[1] - z)) best = at;
+        }
+        return best;
+    }
+
     private boolean trunkIn(int rx, int rz, Room r) {
         for (int x = r.x0; x <= r.x1; x++) for (int z = r.z0; z <= r.z1; z++) if (trunkCell((long) rx * N + x, (long) rz * N + z)) return true;
         return false;

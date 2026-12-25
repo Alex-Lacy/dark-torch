@@ -404,6 +404,7 @@ public final class Bodies {
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, AbyssBlocks.PACKED_ASH.get().defaultBlockState()), m.getX(), m.getY() + 0.3, m.getZ(), 24, m.getBbWidth() * 0.4, 0.2, m.getBbWidth() * 0.4, 0.02);
         LOST_SINCE.remove(m.getUUID());
         m.discard();
+        Vintage.ended(level, m.position());
     }
 
     /** Takes a body apart, with whatever fell from it that nobody has picked up. What was carried off, for the birds to remember. */

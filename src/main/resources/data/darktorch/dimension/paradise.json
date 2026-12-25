@@ -1,0 +1,14 @@
+{
+  "type": "darktorch:paradise",
+  "generator": {
+    "type": "darktorch:paradise",
+    "biome_source": {
+      "type": "darktorch:paradise",
+      "lands": [
+        "darktorch:paradise_orchard",
+        "darktorch:paradise_river",
+        "darktorch:paradise_marble"
+      ]
+    }
+  }
+}
