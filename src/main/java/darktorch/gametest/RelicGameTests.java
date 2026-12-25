@@ -59,6 +59,7 @@ final class RelicGameTests {
         add(event, env, "second_hand_strikes_again_where_you_struck", RelicGameTests::secondHand);
         add(event, env, "water_of_lethe_forgets_the_way", RelicGameTests::lethe);
         add(event, env, "sleepwalker_walks_away_and_is_followed", RelicGameTests::sleepwalker);
+        add(event, env, "folding_boat_sails_lava_and_folds", RelicGameTests::boat);
         add(event, env, "winged_sandals_step_eight_times", RelicGameTests::sandals);
         add(event, env, "poisoner_turns_healing_to_harm", RelicGameTests::poisoner);
         add(event, env, "fig_leaf_is_netherite_alone", RelicGameTests::figLeaf);
@@ -434,6 +435,23 @@ final class RelicGameTests {
         var e = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(on, new net.neoforged.neoforge.common.damagesource.DamageContainer(source, amount));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);
         return e.isCanceled() ? 0 : e.getAmount();
+    }
+
+    static void boat(GameTestHelper helper, ServerPlayer p) {
+        ItemStack folded = new ItemStack(Relics.FOLDING_BOAT.get());
+        var at = helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 1, 1.5));
+        var made = darktorch.abyss.mob.NetzachMobs.FOLDING_BOAT.get().create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.SPAWN_ITEM_USE);
+        check(helper, made != null, "the boat is made");
+        made.setInitialPos(at.x, at.y, at.z);
+        p.setPos(at.add(0, 3, 0));
+        check(helper, helper.getLevel().noCollision(made, made.getBoundingBox()), "there is room for it at " + made.getBoundingBox());
+        var boat = darktorch.relic.FoldingBoat.shakeOut(helper.getLevel(), p, at, folded);
+        check(helper, boat != null && folded.isEmpty(), "it shakes out");
+        check(helper, boat.canBoatInFluid(net.minecraft.world.level.material.Fluids.LAVA.defaultFluidState()) && boat.fireImmune(), "it sails lava, and doesn't burn");
+        p.setShiftKeyDown(true);
+        boat.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND, boat.position());
+        check(helper, boat.isRemoved() && p.getInventory().contains(new ItemStack(Relics.FOLDING_BOAT.get())), "empty, it folds back up");
+        p.setShiftKeyDown(false);
     }
 
     static void sleepwalker(GameTestHelper helper, ServerPlayer p) {
