@@ -171,7 +171,48 @@ public final class YesodMobs {
             c.yBodyRot = c.yHeadRot = way.toYRot();
             c.entityData.set(DOES, (sunk ? Does.LIES_UNDER : Does.LIES).ordinal());
             level.addFreshEntity(c);
+            if (level.getRandom().nextInt(LINKED) == 0) c.putOn(level);
             return c;
+        }
+
+        /** One in so many has Yesod's Link of the Golden Chain round it, while nobody has that. */
+        private static final int LINKED = 40;
+        private static final String LINK = "golden_link_yesod", WEARS = "darktorch.linked";
+        /** How near somebody has to be for a crab with something to lose to stay a stone. */
+        private static final double SHY = 9;
+
+        /** Puts the Link round its shell. It's only a Link once the crab is dead: until then nobody has it. */
+        public boolean putOn(ServerLevel level) {
+            var link = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(darktorch.DarkTorchMod.id(LINK)).orElse(null);
+            if (link == null || darktorch.relic.RelicRegister.of(level).isOut(link)) return false;
+            var tag = new net.minecraft.nbt.CompoundTag();
+            tag.putString("id", "minecraft:item_display");
+            tag.store("item", net.minecraft.world.item.ItemStack.CODEC, new net.minecraft.world.item.ItemStack(link));
+            tag.putString("item_display", "fixed");
+            tag.store("Pos", Vec3.CODEC, position());
+            tag.store("transformation", com.mojang.math.Transformation.EXTENDED_CODEC, new com.mojang.math.Transformation(new org.joml.Vector3f(0, -0.1f, 0),
+                    new org.joml.Quaternionf().rotationX((float) Math.PI / 2 - 0.35f), new org.joml.Vector3f(0.8f), new org.joml.Quaternionf()));
+            Entity worn = EntityType.loadEntityRecursive(tag, level, new net.minecraft.world.entity.EntitySpawnRequest(EntitySpawnReason.TRIGGERED, false), e -> e);
+            if (worn == null) return false;
+            level.addFreshEntity(worn);
+            worn.startRiding(this, true, false);
+            addTag(WEARS);
+            return true;
+        }
+
+        @Override
+        public void remove(Entity.RemovalReason reason) {
+            if (reason.shouldDestroy() && level() instanceof ServerLevel) for (Entity e : List.copyOf(getPassengers())) if (e instanceof net.minecraft.world.entity.Display) e.discard();
+            super.remove(reason);
+        }
+
+        @Override
+        protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
+            super.dropCustomDeathLoot(level, source, recentlyHit);
+            if (!removeTag(WEARS)) return;
+            for (Entity e : List.copyOf(getPassengers())) if (e instanceof net.minecraft.world.entity.Display) e.discard();
+            net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(darktorch.DarkTorchMod.id(LINK)).filter(i -> darktorch.relic.RelicRegister.of(level).claim(i))
+                    .ifPresent(i -> spawnAtLocation(level, new net.minecraft.world.item.ItemStack(i)));
         }
 
         /** Somebody has broken into one. */
@@ -258,6 +299,8 @@ public final class YesodMobs {
         private void march(ServerLevel level) {
             setDeltaMovement(Vec3.ZERO);
             if (wait > 0) {
+                // It won't come out while anybody's standing there.
+                if (wait == GETS_UP && entityTags().contains(WEARS) && level.hasNearbyAlivePlayer(getX(), getY(), getZ(), SHY)) return;
                 if (wait-- == GETS_UP) {
                     set(does() == Does.LIES_UNDER ? Does.CLIMBS : Does.RISES);
                     playSound(SoundEvents.DRIPSTONE_BLOCK_BREAK, 0.7f, 0.7f);

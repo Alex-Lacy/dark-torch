@@ -257,7 +257,8 @@ public final class Trial {
             Ledger.of(ring).put(f.who + " " + f.gong.toShortString(), System.currentTimeMillis());
             TrialBlocks.Rewards box = rewards(ring, f.gong);
             if (box != null && !f.winnings.isEmpty()) box.add(f.who, f.winnings);
-        }
+            if (box == null) forfeit(f);
+        } else forfeit(f);
         if (p != null && p.isAlive() && p.level() == f.arena.level && ring != null) {
             Vec3 back = back(ring, f.gong);
             p.teleportTo(ring, back.x, back.y, back.z, Set.of(), p.getYRot(), p.getXRot(), true);
@@ -548,9 +549,24 @@ public final class Trial {
         ServerLevel level = f.arena.level;
         var table = level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, DarkTorchMod.id("trial/round" + f.round)));
         f.winnings.addAll(table.getRandomItems(new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(f.arena.middle)).create(LootContextParamSets.CHEST)));
+        // The Arrest is the round of the Bailiffs' chains, and sometimes a link of another chain is among them.
+        if (f.round == 3 && level.getRandom().nextFloat() < LINK) link(f);
         f.arena.between(f.round < LAST);
         level.playSound(null, f.arena.middle, SoundEvents.BELL_RESONATE, SoundSource.BLOCKS, 2f, 0.8f);
         p.sendSystemMessage(Component.translatable(f.round < LAST ? "message.darktorch.trial.round_won" : "message.darktorch.trial.last_won", f.round), false);
+    }
+
+    /** How often the third round's winnings have Gevurah's Link of the Golden Chain in them, while nobody has it. */
+    private static final float LINK = 0.25f;
+    private static final Identifier GOLDEN_LINK = DarkTorchMod.id("golden_link_gevurah");
+
+    private static void link(Fight f) {
+        net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(GOLDEN_LINK).filter(i -> darktorch.relic.RelicRegister.of(f.arena.level).claim(i)).ifPresent(i -> f.winnings.add(new ItemStack(i)));
+    }
+
+    /** Winnings that are lost: a relic among them can be found again. */
+    private static void forfeit(Fight f) {
+        for (ItemStack s : f.winnings) if (s.getItem() instanceof darktorch.relic.RelicItem r && r.unique) darktorch.relic.RelicRegister.of(f.arena.level).lost(r);
     }
 
     // ---- Events ----
