@@ -53,6 +53,7 @@ public final class WornShapes {
             return camps >= 30 ? name + "_30" : camps >= 15 ? name + "_15" : camps >= 5 ? name + "_5" : name;
         }
         if (stack.is(Relics.FOUR_RIVERS.get())) return name + "_" + darktorch.relic.MalkuthRelics.river(stack).name().toLowerCase(java.util.Locale.ROOT);
+        if (stack.is(Relics.DIVIDER.get()) && wearer != null && wearer.level().getGameTime() < stack.getOrDefault(Relics.RESTS_UNTIL.get(), 0L)) return name + "_resting";
         if (stack.is(Relics.CANARY.get()) && stack.getOrDefault(Relics.HUSHED.get(), false)) return name + "_asleep";
         return name;
     }
