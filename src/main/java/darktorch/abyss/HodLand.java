@@ -62,6 +62,8 @@ final class HodLand {
         final Plan plan;
         /** What furnishes it, by its place in {@link Finds}, or -1 if its plan does. */
         final int find;
+        /** What stands in it, if it's part of one of the big rooms that {@link HodHalls} furnishes, or null. */
+        final String piece;
         /** Whether the room goes on past this cell's corner, whether its floor and its ceiling are open in the middle, and whether a great hall lies over its low-x or low-z wall. */
         final boolean corner, down, up, shaft, over, lodge, hallX, hallZ;
 
@@ -97,6 +99,7 @@ final class HodLand {
                 case BURNT -> n < 40 ? Plan.STACKS : n < 60 ? Plan.CROSSING : Plan.BARE;
                 case SEALED -> n < 50 ? Plan.CROSSING : n < 80 ? Plan.STACKS : Plan.BARE;
             };
+            piece = kind == MIDDLE ? HodHalls.room(section, room) : kind == HALL ? hall(map, cx, cz, room) : null;
             find = kind != PLAIN || plan == Plan.WELL || up || down || lodge || s == STOREYS - 1 ? -1 : HodFinds.in(section, h, cx, s, cz);
         }
 
@@ -104,6 +107,11 @@ final class HodLand {
             if (kind == PLAIN) return false;
             if (kind == TRUNK_ROOM) return map.trunkCell(x, z);
             return Math.floorDiv(x, (long) N) == Math.floorDiv(cx, (long) N) && Math.floorDiv(z, (long) N) == Math.floorDiv(cz, (long) N) && f.group[index(x, z)] == f.group[i];
+        }
+
+        /** A hall can go down through two sections: what's in it goes by the one its floor is in. */
+        private static String hall(HodMap map, long cx, long cz, Room r) {
+            return HodHalls.hall(map.section((int) Math.floorDiv(cx, (long) N), r.bottom(), (int) Math.floorDiv(cz, (long) N)), r);
         }
 
         int roll(int x, int y, int z, int n) {
@@ -319,7 +327,7 @@ final class HodLand {
 
     /** Which storeys of a great hall have a bridge over them, and which way: every third, turn about. */
     private static boolean bridged(Cell c, boolean alongX) {
-        if (c.kind != HALL || c.s == c.room.bottom() || c.section == Section.BURNT) return false;
+        if (c.kind != HALL || c.piece != null || c.s == c.room.bottom() || c.section == Section.BURNT) return false;
         int up = c.room.bottom() - c.s;
         return up % 3 == 2 && (up / 3 + (int) (c.room.hash() & 1) & 1) == (alongX ? 0 : 1);
     }
@@ -349,7 +357,7 @@ final class HodLand {
         // One big light on a brass rod.
         if (c.section != Section.BURNT && fx + fz == 0 && y > tall - 4) return brass(Direction.Axis.Y);
         if (c.section != Section.BURNT && y == tall - 4 && Math.max(fx, fz) <= 1) return fx + fz == 0 ? PLANKS : c.lamp();
-        if (!ground || h > 4) return AIR;
+        if (!ground || h > 4 || c.piece != null) return AIR;
         boolean table = fz >= 3 && fz <= 4 && fx <= 8 && fx != 0;
         if (c.section == Section.BURNT) return h < 3 && fz % 4 == 3 && c.roll(x & 15, h, z & 15, 3) != 0 ? CHARRED_SHELF : AIR;
         if (pick(c.room.hash(), 9, 2) == 0) {
@@ -365,7 +373,7 @@ final class HodLand {
         int fx = Math.abs(x - w / 2), fz = Math.abs(z - d / 2);
         double far = Math.sqrt(fx * fx + fz * fz);
         boolean burnt = c.section == Section.BURNT;
-        int what = pick(r.hash(), 70, 3);
+        int what = c.piece != null ? -1 : pick(r.hash(), 70, 3);
         if (what == 0 && !burnt) {
             // An armillary: three brass rings, one inside another, round a lamp.
             double up = y - tall * 0.55, all = Math.sqrt(far * far + up * up);
@@ -398,7 +406,7 @@ final class HodLand {
             int nx = (fx + 1) / 16 * 16, nz = (fz + 1) / 16 * 16;
             if ((nx > 12 || nz > 12) && y == tall - 7 - pick(r.hash(), 80 + nx + nz * 3, Math.max(1, tall / 2))) return c.lamp();
         }
-        if (!ground || far < 13) return AIR;
+        if (!ground || far < 13 || c.piece != null && Math.max(fx, fz) <= HodHalls.REACH) return AIR;
         // On the ground, long cases with tables between them.
         int row = fz % 8, bay = fx % 16;
         if (bay < 3) return paper(c, lx, h, lz);
@@ -509,7 +517,32 @@ final class HodLand {
                 chest(b, c);
             }
         }
+        pieces(b, map);
         tree(b, map);
+    }
+
+    /** What stands in the big rooms, each once however many of its cells this chunk is over. */
+    private static void pieces(AbyssGenerator.Builder b, HodMap map) {
+        java.util.Set<Long> done = new java.util.HashSet<>();
+        for (int cx = HodMap.cell(b.vx); cx <= HodMap.cell(b.vx + 15); cx++) for (int cz = HodMap.cell(b.vz); cz <= HodMap.cell(b.vz + 15); cz++) for (int s = 0; s < STOREYS; s++) {
+            Floor f = map.at(cx, s, cz);
+            Room r = f.room(index(cx, cz));
+            if (r == null || s != r.bottom() || !done.add(r.hash())) continue;
+            Cell c = new Cell(map, cx, s, cz);
+            if (c.piece == null) continue;
+            double[] m = middle(cx, cz, r);
+            HodHalls.build(b, c.piece, m[0], floorY(s), m[1], r.hash());
+        }
+    }
+
+    /** The middle of a room of several cells. */
+    static double[] middle(long cx, long cz, Room r) {
+        return new double[] {start(Math.floorDiv(cx, (long) N) * N + r.x0()) + (r.x1() - r.x0() + 1) * CELL / 2 + 0.5, start(Math.floorDiv(cz, (long) N) * N + r.z0()) + (r.z1() - r.z0() + 1) * CELL / 2 + 0.5};
+    }
+
+    /** What stands in a big room, or null. */
+    static String piece(HodMap map, long cx, int s, long cz) {
+        return new Cell(map, cx, s, cz).piece;
     }
 
     /** What furnishes a room, by its place in {@link Finds}, or -1. */

@@ -1129,6 +1129,7 @@ plant('dead_vine')
 drops('dead_vine')
 tag('block/climbable', NS + 'dead_vine')
 tag('block/climbable', NS + 'well_rope')
+tag('block/climbable', NS + 'light_ladder')
 cube_of_black = model('well_dark', {'parent': MC + 'cube_all', 'textures': {'all': MC + 'black_concrete'}})
 state('well_dark', {'variants': {'': {'model': cube_of_black}}})
 item('well_dark', cube_of_black)
@@ -1380,6 +1381,17 @@ state('shelfmark', {'variants': {f'facing={f}': {'model': m, 'y': y} for f, y in
 flat('shelfmark', TEX + 'shelfmark')
 named('shelfmark')
 drops('shelfmark')
+side = lambda uv: {f: {'uv': uv, 'texture': '#wood'} for f in FACES}
+slope = {'rotation': {'angle': -22.5, 'axis': 'x', 'origin': [8, 8, 8]}}
+m = model('your_book', {'parent': MC + 'block', 'textures': {'particle': TEX + 'hallwood_planks', 'wood': TEX + 'hallwood_planks', 'brass': TEX + 'hall_brass', 'pages': TEX + 'your_book_pages'}, 'elements': [
+    {'from': [1, 0, 1], 'to': [15, 2, 15], 'faces': side([1, 1, 15, 15])}, {'from': [5, 2, 5], 'to': [11, 13, 11], 'faces': side([5, 2, 11, 13])},
+    {'from': [4.5, 2, 4.5], 'to': [11.5, 3.5, 11.5], 'faces': {f: {'uv': [2, 5, 9, 7], 'texture': '#brass'} for f in FACES}},
+    {'from': [0.5, 13, 3], 'to': [15.5, 15, 16], 'faces': side([0, 2, 15, 15]), **slope},
+    {'from': [1.5, 15, 4.5], 'to': [14.5, 15.4, 15], 'faces': {f: {'uv': [0, 13, 16, 15], 'texture': '#pages'} for f in FACES}, **slope},
+    {'from': [2, 15.4, 5], 'to': [14, 16.2, 14.5], 'faces': {**{f: {'uv': [0, 11, 16, 12], 'texture': '#pages'} for f in FACES}, 'up': {'uv': [0, 0, 16, 13], 'rotation': 180, 'texture': '#pages'}}, **slope}]})
+state('your_book', {'variants': {f'facing={f}': {'model': m, 'y': y} for f, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270))}})
+flat('your_book', 'minecraft:item/written_book')
+named('your_book')
 m = model('loose_paper', {'parent': MC + 'block', 'ambientocclusion': False, 'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + 'loose_paper', 'all': TEX + 'loose_paper'}, 'elements': [{'from': [0, 0.25, 0], 'to': [16, 0.25, 16], 'faces': {f: {'uv': [0, 0, 16, 16], 'texture': '#all'} for f in ('up', 'down')}}]})
 state('loose_paper', {'variants': {'': [{'model': m, 'y': y} for y in (0, 90, 180, 270)]}})
 flat('loose_paper', TEX + 'loose_paper')

@@ -434,6 +434,7 @@ public final class YesodRenderers {
 
     @SubscribeEvent
     public static void overlay(RegisterGuiLayersEvent event) {
+        darktorch.abyss.YourBook.show = pages -> Minecraft.getInstance().gui.setScreen(new net.minecraft.client.gui.screens.inventory.BookViewScreen(new net.minecraft.client.gui.screens.inventory.BookViewScreen.BookAccess(pages)));
         AbyssNet.dream = d -> {
             now = d;
             since = System.currentTimeMillis();

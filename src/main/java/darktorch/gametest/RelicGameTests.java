@@ -51,6 +51,13 @@ final class RelicGameTests {
         add(event, env, "phoenix_feather_burns_and_rises_once", RelicGameTests::phoenix);
         add(event, env, "gold_lacquer_mends_in_gold", RelicGameTests::lacquer);
         add(event, env, "moon_boots_lighten_you", RelicGameTests::moonBoots);
+        add(event, env, "moon_mask_waxes_and_stays_on", RelicGameTests::moonMask);
+        add(event, env, "bare_feet_mend_on_the_earth", RelicGameTests::bareFeet);
+        add(event, env, "fig_leaf_is_netherite_alone", RelicGameTests::figLeaf);
+        add(event, env, "backblast_blasts_and_throws_you_back", RelicGameTests::backblast);
+        add(event, env, "four_rivers_turn_in_order", RelicGameTests::fourRivers);
+        add(event, env, "araphel_flies_and_breeds", RelicGameTests::araphel);
+        add(event, env, "bad_dream_turns_a_mob_on_its_kind", RelicGameTests::badDream);
         add(event, env, "coat_of_many_colours_takes_less_of_the_same", RelicGameTests::coat);
         add(event, env, "silver_swarm_mends_to_half_for_hunger", RelicGameTests::swarm);
         add(event, env, "pectoral_halves_harm_from_the_unharmed", RelicGameTests::pectoral);
@@ -419,6 +426,77 @@ final class RelicGameTests {
         var e = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(on, new net.neoforged.neoforge.common.damagesource.DamageContainer(source, amount));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);
         return e.isCanceled() ? 0 : e.getAmount();
+    }
+
+    static void bareFeet(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.BARE_FEET.get());
+        check(helper, darktorch.relic.MalkuthRelics.natural(net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState()) && !darktorch.relic.MalkuthRelics.natural(net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState()), "dirt is earth, planks aren't");
+        p.setOnGround(false);
+        check(helper, incoming(p, p.damageSources().magic(), 4) == 6, "off the ground, half again");
+    }
+
+    static void figLeaf(GameTestHelper helper, ServerPlayer p) {
+        double bare = p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR);
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS, new ItemStack(Relics.FIG_LEAF.get()));
+        ticks(p, 10);
+        check(helper, p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR) == bare + 20, "alone, it is netherite: " + p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR));
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(net.minecraft.world.item.Items.LEATHER_HELMET));
+        ticks(p, 10);
+        check(helper, p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR) <= bare + 1, "with anything else, it is a leaf: " + p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR));
+    }
+
+    static void backblast(GameTestHelper helper, ServerPlayer p) {
+        p.setYRot(0);
+        p.setXRot(0);
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, BlockPos.containing(helper.relativeVec(p.position()).add(0, 0, 3)));
+        float hp = z.getHealth();
+        check(helper, darktorch.relic.MalkuthRelics.blast(p) == 1 && z.getHealth() < hp, "it blasts what is in front");
+        check(helper, p.getDeltaMovement().z < -2, "and you go the other way: " + p.getDeltaMovement());
+        check(helper, darktorch.relic.MalkuthRelics.blast(p) < 0, "once every 25 seconds");
+    }
+
+    static void fourRivers(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.FOUR_RIVERS.get());
+        ItemStack cords = Relics.worn(p).stream().filter(s -> s.is(Relics.FOUR_RIVERS.get())).findFirst().orElseThrow();
+        check(helper, darktorch.relic.MalkuthRelics.in(p) == darktorch.relic.MalkuthRelics.River.EARTH, "it starts at earth");
+        ticks(p, 10);
+        check(helper, p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH) == 0, "on earth you can't jump");
+        check(helper, darktorch.relic.MalkuthRelics.turn(p, cords), "it turns");
+        check(helper, !darktorch.relic.MalkuthRelics.turn(p, cords), "not again inside 8 seconds");
+    }
+
+    static void moonMask(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.MOON_MASK.get());
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 2));
+        var face = darktorch.relic.YesodNight.face(p);
+        float blow = incoming(z, p.damageSources().playerAttack(p), 4);
+        float[] want = {6, 5, 4, 3, 2};
+        check(helper, blow == want[face.ordinal()], "at " + face + " a blow of 4 should be " + want[face.ordinal()] + ", was " + blow);
+        ticks(p, 20);
+        check(helper, darktorch.relic.YesodNight.maskLocked(p), "once on, it locks for a turn");
+        p.getInventory().add(Relics.takeOff(p, Relics.MOON_MASK.get()));
+        check(helper, !Relics.isWorn(p, Relics.MOON_MASK.get()), "taken off");
+        ticks(p, 20);
+        check(helper, Relics.isWorn(p, Relics.MOON_MASK.get()), "it goes back on inside its turn");
+    }
+
+    static void araphel(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.ARAPHEL.get());
+        ticks(p, 1);
+        check(helper, p.getAbilities().mayfly, "it flies");
+        int before = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(6)).size();
+        check(helper, darktorch.relic.YesodNight.breed(p), "the dark breeds");
+        int after = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(6)).size();
+        check(helper, after == before + 1, "something is suddenly beside you: " + before + " -> " + after);
+        helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(6)).forEach(m -> m.discard());
+    }
+
+    static void badDream(GameTestHelper helper, ServerPlayer p) {
+        var a = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(1, 2, 1));
+        var b = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(3, 2, 3));
+        check(helper, darktorch.relic.YesodNight.dream(p, a) == b && a.getTarget() == b && darktorch.relic.YesodNight.dreaming(a), "it dreams its own kind are you");
+        darktorch.relic.YesodNight.dream(p, b);
+        check(helper, !darktorch.relic.YesodNight.dreaming(a) && darktorch.relic.YesodNight.dreaming(b), "one at a time");
     }
 
     static void moonBoots(GameTestHelper helper, ServerPlayer p) {
