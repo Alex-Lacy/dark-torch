@@ -6,9 +6,13 @@ RES = Path(__file__).resolve().parent.parent / 'src/main/resources'
 # id: (name, the vanilla egg it borrows until it has one)
 BOSSES = {
     'great_boar': ('The Great Boar', 'hoglin'),
+    'smith': ('The Smith', 'piglin_brute'),
 }
 MOBS = {'boar': ('Boar', 'hoglin')}
-OTHER = {'boar_flowers': 'Flowers'}
+OTHER = {'boar_flowers': 'Flowers', 'fight_prop': 'Something of the Fight'}
+TEXT = {
+    'message.darktorch.smith.end': 'Set down your work',
+}
 
 
 def write(path, data):
@@ -16,7 +20,7 @@ def write(path, data):
     path.write_text(json.dumps(data, indent=1, ensure_ascii=False) + '\n')
 
 
-lang = {}
+lang = dict(TEXT)
 for mob, (name, egg) in {**BOSSES, **MOBS}.items():
     lang[f'entity.darktorch.{mob}'] = name
     lang[f'item.darktorch.{mob}_spawn_egg'] = name.removeprefix('The ') + ' Spawn Egg'

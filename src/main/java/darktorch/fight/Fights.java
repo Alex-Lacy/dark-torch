@@ -25,12 +25,15 @@ public final class Fights {
         FightMobs.register(modBus);
         gameBus.addListener(Fights::commands);
         Lairs.register(gameBus);
+        Arena.register(gameBus);
         lairs();
     }
 
     /** Which islands have which boss. */
     private static void lairs() {
-        Lairs.add("great_boar", FightMobs.GREAT_BOAR, AbyssMap.NETZACH, Kind.HEDGES, 0, 0.25, 26, Lairs::middle);
+        Lairs.add("great_boar", FightMobs.GREAT_BOAR, AbyssMap.NETZACH, Kind.HEDGES, 0, 0.25, 26, Lairs::open);
+        // The floor of his forge is a block above the lava he stands in the middle of.
+        Lairs.add("smith", FightMobs.SMITH, AbyssMap.GEVURAH, Kind.SLAG, 0, AbyssMap.SMITHIES, 0, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
     }
 
     /** Puts a boss somewhere, facing a way. It waits there for its fight. */
@@ -59,6 +62,7 @@ public final class Fights {
         Vec3 at = from.getPosition().add(Vec3.directionFromRotation(0, from.getRotation().y).scale(12));
         Fight<?> boss = place(from.getLevel(), type.get(), Fight.ground(from.getLevel(), at), from.getRotation().y + 180);
         if (boss == null) return 0;
+        if (boss.arena() != null) boss.arena().now(from.getLevel(), net.minecraft.core.BlockPos.containing(boss.position()));
         for (ServerPlayer p : from.getLevel().players()) if (p.distanceTo(boss) < 48 && Blows.fair(p)) boss.join(p);
         boss.begins(from.getLevel());
         return 1;

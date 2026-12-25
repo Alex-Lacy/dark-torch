@@ -51,6 +51,8 @@ public final class Lairs {
     private static final List<Lair> ALL = new ArrayList<>();
     private static final Map<String, WeakReference<Fight<?>>> HERE = new HashMap<>();
 
+    private static final java.util.Set<String> BUILDING = new java.util.HashSet<>(), BUILT = new java.util.HashSet<>();
+
     static void add(String name, Supplier<? extends EntityType<? extends Fight<?>>> boss, int slab, Kind kind, double first, double share, double least, Placing place) {
         ALL.add(new Lair(name, boss, slab, kind, first, share, least, place));
     }
@@ -61,7 +63,11 @@ public final class Lairs {
 
     static void register(IEventBus bus) {
         bus.addListener(Lairs::tick);
-        bus.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> HERE.clear());
+        bus.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> {
+            HERE.clear();
+            BUILDING.clear();
+            BUILT.clear();
+        });
     }
 
     static final class Ledger extends SavedData {
@@ -109,10 +115,34 @@ public final class Lairs {
         if (!level.isPositionEntityTicking(BlockPos.containing(i.x(), i.y(), i.z()))) return;
         Vec3 at = l.place.at(level, i);
         if (at == null || !level.isPositionEntityTicking(BlockPos.containing(at))) return;
-        Fight<?> f = Fights.place(level, l.boss.get(), at, (float) (AbyssMap.unit(i.hash(), 78) * 360));
+        Fight<?> f = l.boss.get().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+        if (f == null) return;
+        Arena a = f.arena();
+        if (a != null && !BUILT.contains(key)) {
+            // First the ground, and then whoever stands on it.
+            if (BUILDING.add(key)) a.slowly(level, BlockPos.containing(at), () -> {
+                BUILDING.remove(key);
+                BUILT.add(key);
+            });
+            return;
+        }
+        BUILT.remove(key);
+        f = Fights.place(level, l.boss.get(), at, a != null ? 0 : (float) (AbyssMap.unit(i.hash(), 78) * 360));
         if (f == null) return;
         f.lair(key);
         HERE.put(key, new WeakReference<>(f));
+    }
+
+    /** Somewhere flat on it with nothing built there, for what's fought in the open. */
+    static @Nullable Vec3 open(ServerLevel level, Island i) {
+        for (int k = 0; k < 24; k++) {
+            double a = AbyssMap.unit(i.hash(), 90 + k) * Math.PI * 2, r = i.r() * (0.35 + 0.3 * AbyssMap.unit(i.hash(), 130 + k));
+            Vec3 at = Fight.ground(level, new Vec3(i.x() + Math.cos(a) * r, i.y() + 6, i.z() + Math.sin(a) * r));
+            boolean flat = !level.getBlockState(BlockPos.containing(at).below()).isAir();
+            for (int x = -2; x <= 2 && flat; x += 2) for (int z = -2; z <= 2; z += 2) flat &= Math.abs(Fight.ground(level, at.add(x, 0, z)).y - at.y) <= 1;
+            if (flat) return at;
+        }
+        return middle(level, i);
     }
 
     /** The highest ground at the middle of an island, or within a few blocks of it. */

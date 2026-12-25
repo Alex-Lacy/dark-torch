@@ -85,8 +85,41 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
         bar.setVisible(false);
         xpReward = 60;
         setPersistenceRequired();
-        if (!level.isClientSide()) health(number("health", 600));
+        if (level.isClientSide()) return;
+        health(number("health", 600));
+        Arena.ABOUT.add(this);
     }
+
+    // ---- Its place ----
+
+    /** The ground it's fought on, or null if it's fought wherever it's found. */
+    public @Nullable Arena arena() {
+        return null;
+    }
+
+    /** Whether a block is its own while it lives, and can't be dug or built on. */
+    protected boolean keeps(BlockPos p) {
+        return false;
+    }
+
+    /** What it mustn't walk into: where each stands, and how far round it to go. */
+    protected List<Vec3> posts() {
+        return List.of();
+    }
+
+    // ---- Its things ----
+
+    /** Something of its own has been used for so many ticks on end. Returns whether that's done with. */
+    protected boolean used(ServerLevel level, Prop what, ServerPlayer by, int held) {
+        return false;
+    }
+
+    protected boolean struck(ServerLevel level, Prop what, DamageSource source, float damage) {
+        return false;
+    }
+
+    /** Something it threw has come down. */
+    protected void lands(ServerLevel level, Prop what) {}
 
     public static AttributeSupplier.Builder attributes() {
         return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, GAME_MOST).add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.FOLLOW_RANGE, 64).add(Attributes.STEP_HEIGHT, 1.2).add(Attributes.KNOCKBACK_RESISTANCE, 1);
@@ -185,6 +218,7 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
         if (home == null) home(position(), getYRot());
         since++;
         if (latelyFor > 0 && --latelyFor == 0) lately = 0;
+        for (ServerPlayer p : level.players()) if (p.distanceToSqr(this) < 80 * 80) up.put(p.getUUID(), p.onGround() ? 0 : up.getOrDefault(p.getUUID(), 0) + 1);
         stoppedCd--;
         crowd(level);
         fight(level);
@@ -194,7 +228,12 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
     protected abstract void fight(ServerLevel level);
 
     /** Somebody has begun it, with whoever has joined. By default it does as it would have anyway. */
-    protected void begins(ServerLevel level) {}
+    public void begins(ServerLevel level) {}
+
+    /** Does one thing now, by its name, for the tests and the film. */
+    public void does(String what) {
+        for (A a : acts) if (a.name().equals(what)) act(a);
+    }
 
     /** Whose place this is, if it was put there by {@link Lairs}. Such a one isn't kept with the world: its place puts it back. */
     void lair(String key) {
@@ -287,6 +326,13 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
         return best;
     }
 
+    private final java.util.Map<UUID, Integer> up = new java.util.HashMap<>();
+
+    /** How many ticks somebody has been off the ground. A jump is about twelve. */
+    protected int up(Player p) {
+        return up.getOrDefault(p.getUUID(), 0);
+    }
+
     /** Off the ground, and not just jumping. */
     public static boolean aloft(Entity e) {
         if (e.onGround()) return false;
@@ -323,8 +369,20 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
     /** One blow to one player, once an act. */
     protected boolean hit(ServerLevel level, LivingEntity to, double hearts, boolean shielded) {
         if (!struck.add(to.getUUID())) return false;
-        return Blows.hit(level, shielded ? damageSources().mobAttack(this) : damageSources().source(CRUSH, this), to, hearts);
+        boolean guards = shielded && to instanceof ServerPlayer && to.isBlocking();
+        float had = to.getHealth() + to.getAbsorptionAmount();
+        // A blow of its own isn't lost because something else had just landed.
+        to.damageCooldownTime = 0;
+        boolean landed = Blows.hit(level, shielded ? damageSources().mobAttack(this) : damageSources().source(CRUSH, this), to, hearts);
+        if (guards && to.getHealth() + to.getAbsorptionAmount() >= had) {
+            blocked(level, (ServerPlayer) to);
+            return false;
+        }
+        return landed;
     }
+
+    /** Somebody caught a blow on their shield. */
+    protected void blocked(ServerLevel level, ServerPlayer p) {}
 
     /** Lets this act hit people it has already hit. */
     protected void again() {
@@ -361,6 +419,11 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
         return number("burst", 0.1);
     }
 
+    /** How long that counts for, in ticks. */
+    protected int span() {
+        return 40;
+    }
+
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurtServer(level, source, amount);
@@ -380,7 +443,7 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
         float had = getHealth();
         boolean took = super.hurtServer(level, source, worth);
         lately += Math.max(0, had - getHealth());
-        if (latelyFor == 0) latelyFor = 40;
+        if (latelyFor == 0) latelyFor = span();
         return took;
     }
 
@@ -398,6 +461,11 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
         Vec3 to = at.subtract(position());
         if (to.horizontalDistanceSqr() < 0.01) return;
         turn(Zone.yaw(to), most);
+    }
+
+    /** Faces it that way at once. */
+    public void turn(float yaw) {
+        turn(yaw, 360);
     }
 
     protected void turn(float yaw, float most) {
@@ -421,6 +489,29 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
         return false;
     }
 
+    /** Walks to a place, round whatever of its own is in the way. */
+    protected boolean goes(Vec3 to, double pace, float turns) {
+        Vec3 left = to.subtract(position()).multiply(1, 0, 1);
+        if (left.length() <= pace) return walk(to, pace, turns);
+        Vec3 way = left.normalize();
+        double most = left.length();
+        for (Vec3 post : posts()) {
+            Vec3 at = post.subtract(position()).multiply(1, 0, 1);
+            double wide = post.y + getBbWidth() / 2, along = at.dot(way);
+            Vec3 aside = at.subtract(way.scale(along));
+            if (along <= 0 || along > most + 0.5 || at.length() > wide + 3 || aside.length() >= wide) continue;
+            // Past it on whichever side is nearer.
+            Vec3 off = aside.length() < 0.05 ? new Vec3(-way.z, 0, way.x) : aside.normalize().scale(-1);
+            double close = Math.clamp((wide + 0.6 - at.length()) / 0.6, 0, 1);
+            way = way.scale(1 - 0.9 * Math.max(close, 0.45)).add(off).normalize();
+            if (at.length() < wide) way = way.add(at.normalize().scale(-0.4)).normalize();
+            break;
+        }
+        turn(Zone.yaw(way), turns);
+        push(way, pace);
+        return false;
+    }
+
     /** Moves it this tick, whichever way it faces. */
     protected void push(Vec3 way, double pace) {
         setDeltaMovement(way.x * pace, getDeltaMovement().y, way.z * pace);
@@ -435,9 +526,25 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
     public void travel(Vec3 input) {
         if (!(level() instanceof ServerLevel)) return;
         Vec3 go = getDeltaMovement();
+        // Nothing else lifts it: not hot air, nor a blast, nor a bubble.
+        if (!isNoGravity()) go = new Vec3(go.x, fall, go.z);
         move(net.minecraft.world.entity.MoverType.SELF, go);
-        double y = isNoGravity() ? 0 : onGround() ? -0.08 : Math.max(-2, go.y - 0.08);
-        setDeltaMovement(0, y, 0);
+        fall = onGround() && fall <= 0 ? -0.08 : Math.max(-2, fall - 0.08);
+        setDeltaMovement(0, isNoGravity() ? 0 : fall, 0);
+    }
+
+    private double fall;
+
+    /** Off the ground, at so many blocks a tick. */
+    protected void leap(double up) {
+        fall = up;
+        setOnGround(false);
+    }
+
+    /** Hangs where it is, or lets go. */
+    protected void hangs(boolean does) {
+        setNoGravity(does);
+        fall = 0;
     }
 
     /** Down to the ground under a place, or the place itself if there's none near. */

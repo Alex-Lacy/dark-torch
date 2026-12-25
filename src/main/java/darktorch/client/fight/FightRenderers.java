@@ -7,6 +7,9 @@ import darktorch.client.GreatBoarModel;
 import darktorch.fight.BoarFlowers;
 import darktorch.fight.Fight;
 import darktorch.fight.FightMobs;
+import darktorch.fight.Prop;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -17,11 +20,13 @@ import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import org.jspecify.annotations.Nullable;
 
 /** How the later bosses look, and what belongs to their fights. */
 @EventBusSubscriber(modid = DarkTorchMod.MODID, value = Dist.CLIENT)
@@ -38,6 +43,9 @@ public final class FightRenderers {
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(FightMobs.GREAT_BOAR.get(), BoarRenderer::new);
+        event.registerEntityRenderer(FightMobs.SMITH.get(), c -> new Boss<>(c, 120, SmithBody::read, SmithBody::draw));
+        PROPS.put(FightMobs.SMITH.get(), SmithBody::prop);
+        event.registerEntityRenderer(FightMobs.PROP.get(), c -> new Thing<>(c, PropState::new, PropState::read, PropState::draw));
         event.registerEntityRenderer(FightMobs.BOAR.get(), BoarRenderer.Small::new);
         event.registerEntityRenderer(FightMobs.BOAR_FLOWERS.get(), c -> new Thing<>(c, Growing::new, Growing::read, Growing::draw));
     }
@@ -132,6 +140,32 @@ public final class FightRenderers {
             rig.submit(pose, collector, s.lightCoords, false);
         }
     }
+
+    /** Something in a boss's fight that can be used or struck. Each boss draws its own. */
+    static final class PropState extends EntityRenderState {
+        String kind = "";
+        int state;
+        float since, yaw;
+        boolean flying;
+        @Nullable EntityType<?> owner;
+
+        static void read(Prop e, PropState s, float partial) {
+            s.kind = e.kind();
+            s.state = e.state();
+            s.since = e.tickCount - e.since + partial;
+            s.yaw = e.getYRot(partial);
+            s.flying = e.position().distanceToSqr(e.xo, e.yo, e.zo) > 0.01;
+            s.owner = e.owner() == null ? null : e.owner().getType();
+        }
+
+        static void draw(Rig r, PropState s) {
+            r.turn(-s.yaw);
+            BiConsumer<Rig, PropState> of = PROPS.get(s.owner);
+            if (of != null) of.accept(r, s);
+        }
+    }
+
+    private static final Map<EntityType<?>, BiConsumer<Rig, PropState>> PROPS = new HashMap<>();
 
     /** The Boar's flowers and its bramble. */
     static final class Growing extends EntityRenderState {

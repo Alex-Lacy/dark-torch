@@ -1,7 +1,11 @@
 {
  "entity.darktorch.boar": "Boar",
  "entity.darktorch.boar_flowers": "Flowers",
+ "entity.darktorch.fight_prop": "Something of the Fight",
  "entity.darktorch.great_boar": "The Great Boar",
+ "entity.darktorch.smith": "The Smith",
  "item.darktorch.boar_spawn_egg": "Boar Spawn Egg",
- "item.darktorch.great_boar_spawn_egg": "Great Boar Spawn Egg"
+ "item.darktorch.great_boar_spawn_egg": "Great Boar Spawn Egg",
+ "item.darktorch.smith_spawn_egg": "Smith Spawn Egg",
+ "message.darktorch.smith.end": "Set down your work"
 }

@@ -39,6 +39,12 @@ final class FightGameTests {
         add(event, "boar_charge_sticks_in_stone", FightGameTests::stone);
         add(event, "boar_charge_can_be_stepped_out_of", FightGameTests::lane);
         add(event, "fire_runs_along_bramble", FightGameTests::fuse);
+        add(event, "smith_blade_takes_three_cracks_well_apart", SmithTests::cracks);
+        add(event, "smith_bar_can_be_spoiled_once", SmithTests::spoils);
+        add(event, "smith_loses_no_more_than_his_share", SmithTests::share);
+        add(event, "smith_answers_arrows_with_a_door", SmithTests::door);
+        add(event, "smith_makes_his_last_of_what_broke", SmithTests::master);
+        add(event, "smith_leaves_a_place_to_stand", SmithTests::safe);
     }
 
     static void add(RegisterGameTestsEvent event, String name, Consumer<GameTestHelper> body) {
@@ -73,6 +79,7 @@ final class FightGameTests {
             if (boss[0] == null) {
                 if (level.isPositionEntityTicking(o) && helper.getTick() > 3) {
                     T b = Fights.place(level, type, middle, 0);
+                    if (b.arena() != null) b.arena().now(level, o);
                     b.join(p);
                     boss[0] = b;
                 }

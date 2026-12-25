@@ -114,9 +114,12 @@ public final class Marks {
 
     private static void quad(PoseStack.Pose p, VertexConsumer out, int colour, Vec3 eye, Corner a, Corner b, Corner c, Corner d, float near, float far) {
         int r = colour >> 16 & 255, g = colour >> 8 & 255, bl = colour & 255;
-        AbyssSky.vertex(p, out, a.x - eye.x, a.y - eye.y, a.z - eye.z, r, g, bl, near);
-        AbyssSky.vertex(p, out, b.x - eye.x, b.y - eye.y, b.z - eye.z, r, g, bl, far);
-        AbyssSky.vertex(p, out, c.x - eye.x, c.y - eye.y, c.z - eye.z, r, g, bl, far);
-        AbyssSky.vertex(p, out, d.x - eye.x, d.y - eye.y, d.z - eye.z, r, g, bl, near);
+        // Up a step it goes with the ground. Up a wall it doesn't: it stays at the foot of it.
+        double low = Math.min(Math.min(a.y, b.y), Math.min(c.y, d.y)), high = Math.max(Math.max(a.y, b.y), Math.max(c.y, d.y));
+        boolean flat = high - low > 0.9;
+        AbyssSky.vertex(p, out, a.x - eye.x, (flat ? low : a.y) - eye.y, a.z - eye.z, r, g, bl, near);
+        AbyssSky.vertex(p, out, b.x - eye.x, (flat ? low : b.y) - eye.y, b.z - eye.z, r, g, bl, far);
+        AbyssSky.vertex(p, out, c.x - eye.x, (flat ? low : c.y) - eye.y, c.z - eye.z, r, g, bl, far);
+        AbyssSky.vertex(p, out, d.x - eye.x, (flat ? low : d.y) - eye.y, d.z - eye.z, r, g, bl, near);
     }
 }

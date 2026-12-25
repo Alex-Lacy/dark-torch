@@ -30,6 +30,9 @@ public final class FightMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<GreatBoar>> GREAT_BOAR = boss("great_boar", GreatBoar::new, 3.4f, 4.2f);
     public static final DeferredHolder<EntityType<?>, EntityType<BoarFlowers>> BOAR_FLOWERS = thing("boar_flowers", BoarFlowers::new, 3, 0.9f);
 
+    public static final DeferredHolder<EntityType<?>, EntityType<Smith>> SMITH = boss("smith", Smith::new, 2, 4.6f);
+    public static final DeferredHolder<EntityType<?>, EntityType<Prop>> PROP = thing("fight_prop", Prop::new, 1, 1);
+
     /** The ordinary one, of which the Great Boar is the greatest. */
     public static final DeferredHolder<EntityType<?>, EntityType<Boar>> BOAR = TYPES.register("boar", key -> EntityType.Builder.of(Boar::new, MobCategory.MONSTER).sized(1.3f, 1.5f).eyeHeight(1.1f).clientTrackingRange(8).notInPeaceful().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
 

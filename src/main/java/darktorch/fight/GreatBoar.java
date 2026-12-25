@@ -410,9 +410,13 @@ public class GreatBoar extends Fight<GreatBoar.Act> {
         });
     }
 
-    /** Begins one now, for the tests and the film. */
-    public void does(String move) {
-        begin(Move.valueOf(move));
+    @Override
+    public void does(String what) {
+        for (Move m : Move.values()) if (m.name().equals(what)) {
+            begin(m);
+            return;
+        }
+        super.does(what);
     }
 
     /** Whether there's no ground so far on. It never charges off its island. */
