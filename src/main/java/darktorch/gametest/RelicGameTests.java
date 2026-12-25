@@ -56,6 +56,7 @@ final class RelicGameTests {
         add(event, env, "sidearm_fires_six_then_reloads", RelicGameTests::sidearm);
         add(event, env, "clerks_crown_decrees_bind_everyone", RelicGameTests::clerk);
         add(event, env, "beak_keeps_a_breath_and_breathes_it_out", RelicGameTests::beak);
+        add(event, env, "second_hand_strikes_again_where_you_struck", RelicGameTests::secondHand);
         add(event, env, "winged_sandals_step_eight_times", RelicGameTests::sandals);
         add(event, env, "poisoner_turns_healing_to_harm", RelicGameTests::poisoner);
         add(event, env, "fig_leaf_is_netherite_alone", RelicGameTests::figLeaf);
@@ -431,6 +432,13 @@ final class RelicGameTests {
         var e = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(on, new net.neoforged.neoforge.common.damagesource.DamageContainer(source, amount));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);
         return e.isCanceled() ? 0 : e.getAmount();
+    }
+
+    static void secondHand(GameTestHelper helper, ServerPlayer p) {
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 2));
+        darktorch.relic.SecondHand.remember(p, z.getBoundingBox().getCenter(), 5);
+        float hp = z.getHealth();
+        check(helper, darktorch.relic.SecondHand.fallNow(helper.getLevel()) >= 1 && z.getHealth() < hp, "the echo lands on whoever stands there: " + hp + " -> " + z.getHealth());
     }
 
     static void beak(GameTestHelper helper, ServerPlayer p) {

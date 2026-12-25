@@ -1492,5 +1492,8 @@
  "item.darktorch.beak.does": "You can breathe any gas, and keep one breath of it. Press its key to breathe it back out. Sneak in a new cloud for a second to change it.",
  "item.darktorch.beak.lore": "Full of herbs, and it still smells of what they were for.",
  "item.darktorch.beak.held": "Held: %s",
- "item.darktorch.beak.nothing": "nothing"
+ "item.darktorch.beak.nothing": "nothing",
+ "item.darktorch.second_hand": "The Second Hand",
+ "item.darktorch.second_hand.does": "Your full blows land again 4 seconds later, in the same place, on whoever is standing there. One at a time.",
+ "item.darktorch.second_hand.lore": "Gloves, one pair, second hand."
 }
