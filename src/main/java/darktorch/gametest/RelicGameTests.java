@@ -461,6 +461,8 @@ final class RelicGameTests {
         var b = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(3, 2, 3));
         check(helper, darktorch.relic.YesodRelics.buy(a, p) == b && a.getTarget() == b, "it should turn on its own kind");
         check(helper, darktorch.relic.YesodRelics.bought(a), "for 20 seconds");
+    }
+
     static void helmet(GameTestHelper helper, ServerPlayer p) {
         wear(helper, p, Relics.HELMET_OF_SALVATION.get());
         p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.BLINDNESS, 200));
