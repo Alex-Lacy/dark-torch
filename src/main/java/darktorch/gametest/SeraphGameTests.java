@@ -168,9 +168,11 @@ final class SeraphGameTests {
             Seraph s = f.seraph(0, 10, 6);
             s.target(p);
             s.lineUp();
+            StringBuilder trail = new StringBuilder();
+            for (int t = 30; t < Seraph.DIVE_AT + 20; t++) helper.runAfterDelay(t, () -> trail.append(String.format(" %.1f/%d/%s", s.getZ() - p.getZ(), s.action(), s.isRemoved() ? "x" : "")));
             f.after(Seraph.DIVE_AT - 2, false, () -> check(helper, s.action() == Seraph.LINE && p.getHealth() == 500, "it should still hang at its end of the line"));
             f.after(Seraph.DIVE_AT + 1, false, () -> check(helper, s.action() == Seraph.DIVE, "it should dive at 1.7 s"));
-            f.after(Seraph.DIVE_AT + 20, true, () -> check(helper, p.getHealth() < 500, "the dive should strike the player on its line: player at " + p.position() + " health " + p.getHealth() + ", seraph at " + s.position() + " action " + s.action()));
+            f.after(Seraph.DIVE_AT + 20, true, () -> check(helper, p.getHealth() < 500, "the dive should strike the player on its line: player at " + p.position() + " health " + p.getHealth() + ", seraph at " + s.position() + " action " + s.action() + " trail" + trail));
         });
     }
 
@@ -242,7 +244,7 @@ final class SeraphGameTests {
             c.stickTo(p);
             f.after(SeraphCoal.FUSE + 3, true, () -> {
                 check(helper, c.isRemoved(), "the coal should have burst");
-                check(helper, p.getHealth() < 490, "it should have hurt, health " + p.getHealth() + " at " + p.position() + " alive " + p.isAlive() + " fire " + p.isOnFire() + " in water " + p.isInWater());
+                check(helper, p.getHealth() < 490, "it should have hurt, health " + p.getHealth() + " at " + p.position() + " alive " + p.isAlive() + " fire " + p.isOnFire() + " in water " + p.isInWater() + " hurt by " + p.getLastDamageSource() + " invulnerable " + p.isInvulnerable() + " difficulty " + f.level.getDifficulty());
                 check(helper, darktorch.abyss.Gevurah.wrath(p) == 0 && !p.hasEffect(MobEffects.WITHER), "it should burn off Wrath and Wither");
                 check(helper, p.hasEffect(MobEffects.NAUSEA), "but not the ascent curse");
                 check(helper, p.hasEffect(Court.CLEANSED), "and give the licence to look");
