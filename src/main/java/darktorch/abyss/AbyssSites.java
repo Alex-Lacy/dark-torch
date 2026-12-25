@@ -1198,13 +1198,19 @@ final class AbyssSites {
     }
 
     private static void graveyard(Site s) {
-        int r = GravePlan.YARD;
+        int r = GravePlan.YARD, layout = GravePlan.layout(s.i);
+        boolean house = GravePlan.mausoleum(s.i);
         BlockState brick = block("nightstone_bricks"), cracked = block("cracked_nightstone_bricks"), soil = block("gravesoil"), bones = block("buried_bones"), stone = block("headstone"), iron = block("mourning_iron_fence");
         s.clear(-r, -r, r, r, 9);
-        // The fence, on a low kerb, with a pillar each corner and one gate.
+        // The fence, on a low kerb, with a pillar each corner and one gate; round a chapel, a wall instead.
         for (int k = -r; k <= r; k++) {
             boolean pillar = Math.abs(k) == r, gate = Math.abs(k) < 2;
             for (int side = -1; side <= 1; side += 2) {
+                if (layout == GravePlan.CHAPEL) {
+                    wall(s, k, side * r, side < 0 && gate, brick, cracked);
+                    wall(s, side * r, k, false, brick, cracked);
+                    continue;
+                }
                 rail(s, k, side * r, E, W, pillar, side < 0 && gate, brick, iron);
                 rail(s, side * r, k, N, S, pillar, false, brick, iron);
             }
@@ -1214,26 +1220,67 @@ final class AbyssSites {
             s.set(side, 5, -r, block("marah_lamp"));
         }
         s.fill(-1, 4, -r, 1, 4, -r, iron.setValue(IronBarsBlock.EAST, true).setValue(IronBarsBlock.WEST, true));
+        // Terraces: the ground steps up four times from the gate, each step faced with brick, the path climbing them by stairs.
+        if (layout == GravePlan.TERRACES)
+            for (int dz = -r + 1; dz < r; dz++) {
+                int h = GravePlan.terrace(dz);
+                boolean face = h != GravePlan.terrace(dz + 1);
+                for (int dx = -r + 1; dx < r; dx++) {
+                    if (h > 0) s.fill(dx, 1, dz, dx, h - 1, dz, block("nightstone"));
+                    if (h > 0) s.set(dx, h, dz, s.roll(dx, dz, 3) < 0.8 ? soil : block("nightstone"));
+                    if (face) s.set(dx, h + 1, dz, Math.abs(dx) < 2 ? Blocks.AIR.defaultBlockState() : s.roll(dx, dz, 4) < 0.2 ? cracked : brick);
+                }
+                if (face) for (int dx = -1; dx <= 1; dx++) s.stairs(dx, h + 1, dz, "nightstone_stairs", S);
+            }
         // Paths of worn brick: up from the gate, and one across.
-        for (int dz = -r + 1; dz <= 9; dz++) for (int dx = -1; dx <= 1; dx++) if (s.roll(dx, dz, 1) < 0.86) s.set(dx, 0, dz, s.roll(dx, dz, 2) < 0.25 ? cracked : brick);
-        for (int dx = -r + 1; dx < r; dx++) if (s.roll(dx, 50, 1) < 0.7) s.set(dx, 0, -2 + 4, s.roll(dx, 50, 2) < 0.3 ? cracked : brick);
+        int end = layout == GravePlan.CHAPEL ? -11 : layout == GravePlan.RING ? -4 : 9;
+        for (int dz = -r + 1; dz <= end; dz++) for (int dx = -1; dx <= 1; dx++) {
+            int h = layout == GravePlan.TERRACES ? GravePlan.terrace(dz) : 0;
+            if (s.roll(dx, dz, 1) < 0.86 && !(layout == GravePlan.TERRACES && GravePlan.terrace(dz) != GravePlan.terrace(dz + 1))) s.set(dx, h, dz, s.roll(dx, dz, 2) < 0.25 ? cracked : brick);
+        }
+        if (layout == GravePlan.ROWS || layout == GravePlan.TERRACES)
+            for (int dx = -r + 1; dx < r; dx++) if (s.roll(dx, 50, 1) < 0.7) s.set(dx, layout == GravePlan.TERRACES ? GravePlan.terrace(2) : 0, 2, s.roll(dx, 50, 2) < 0.3 ? cracked : brick);
+        // A ring: a round walk, and a mourning figure on a plinth in the middle under a lamp.
+        if (layout == GravePlan.RING) {
+            for (int dx = -11; dx <= 11; dx++)
+                for (int dz = -11; dz <= 11; dz++) {
+                    double d = AbyssMap.hypot(dx, dz);
+                    if (d > 10 && d < 11.5 && s.roll(dx, dz, 1) < 0.8) s.set(dx, 0, dz, s.roll(dx, dz, 2) < 0.25 ? cracked : brick);
+                    if (d < 2.6) s.set(dx, 1, dz, block("polished_nightstone"));
+                }
+            s.b.put(s.wx(0, 0), s.y + 2, s.wz(0, 0), block("mourner").setValue(MournerBlock.FACING, s.face(N)), "darktorch:mourner", t -> {});
+            for (int side = -2; side <= 2; side += 4) {
+                s.fill(side, 2, 0, side, 4, 0, block("nightstone_pillar"));
+                s.set(side, 5, 0, block("marah_lamp"));
+            }
+        }
         for (GravePlan.Plot p : GravePlan.plots(s.i)) {
-            s.set(p.dx(), 0, p.dz(), block("nightstone"));
-            s.set(p.dx(), 1, p.dz(), stone.setValue(HeadstoneBlock.FACING, s.face(Graves.FRONT)).setValue(HeadstoneBlock.SHAPE, p.shape()).setValue(HeadstoneBlock.BLANK, p.open()));
+            int u = p.dy();
+            s.set(p.dx(), u, p.dz(), block("nightstone"));
+            s.set(p.dx(), u + 1, p.dz(), stone.setValue(HeadstoneBlock.FACING, s.face(Graves.FRONT)).setValue(HeadstoneBlock.SHAPE, p.shape()).setValue(HeadstoneBlock.BLANK, p.open()));
             int gz = p.dz() - 1;
-            s.set(p.dx(), -2, gz, block("nightstone"));
+            s.set(p.dx(), u - 2, gz, block("nightstone"));
             if (p.open()) {
-                s.fill(p.dx(), -1, gz, p.dx(), 1, gz, Blocks.AIR.defaultBlockState());
+                s.fill(p.dx(), u - 1, gz, p.dx(), u + 1, gz, Blocks.AIR.defaultBlockState());
                 // The earth from it, heaped to one side.
-                s.set(p.dx() + 1, 1, gz, block("gravesoil"));
+                s.set(p.dx() + 1, u + 1, gz, block("gravesoil"));
                 continue;
             }
-            s.set(p.dx(), -1, gz, bones);
-            s.set(p.dx(), 0, gz, soil);
-            s.set(p.dx(), 1, gz, block("asphodel"));
-            if (p.mourned()) s.b.put(s.wx(p.dx(), gz - 1), s.y + 1, s.wz(p.dx(), gz - 1), block("mourner").setValue(MournerBlock.FACING, s.face(S)), "darktorch:mourner", t -> {});
+            s.set(p.dx(), u - 1, gz, bones);
+            s.set(p.dx(), u, gz, soil);
+            s.set(p.dx(), u + 1, gz, block("asphodel"));
+            if (p.mourned()) s.b.put(s.wx(p.dx(), gz - 1), s.y + u + 1, s.wz(p.dx(), gz - 1), block("mourner").setValue(MournerBlock.FACING, s.face(S)), "darktorch:mourner", t -> {});
         }
-        mausoleum(s);
+        if (layout == GravePlan.CHAPEL) mausoleum(s, -20, 0, house);
+        else if (house) mausoleum(s, 0, layout == GravePlan.TERRACES ? GravePlan.terrace(10) : 0, true);
+    }
+
+    /** A graveyard wall: three high, capped, one gate. */
+    private static void wall(Site s, int dx, int dz, boolean gate, BlockState brick, BlockState cracked) {
+        s.set(dx, 0, dz, brick);
+        if (gate) return;
+        for (int y = 1; y <= 3; y++) s.set(dx, y, dz, s.roll(dx * 3 + y, dz, 22) < 0.18 ? cracked : brick);
+        s.set(dx, 4, dz, block("nightstone_brick_slab"));
     }
 
     private static void rail(Site s, int dx, int dz, Direction a, Direction b, boolean pillar, boolean gate, BlockState brick, BlockState iron) {
@@ -1251,33 +1298,34 @@ final class AbyssSites {
         if (s.roll(dx / 3, dz / 3, 21) > 0.12) s.set(dx, 2, dz, bar);
     }
 
-    /** A small house of the dead across the end of the path: its own dead in the walls, and a chest. */
-    private static void mausoleum(Site s) {
+    /** A small house of the dead across the end of the path, moved {@code o} along and {@code u} up: its own dead in the walls, and (sometimes) a chest. */
+    private static void mausoleum(Site s, int o, int u, boolean chest) {
         BlockState brick = block("nightstone_bricks"), polished = block("polished_nightstone"), pillar = block("nightstone_pillar");
-        s.fill(-4, 0, 10, 4, 0, 16, polished);
+        s.fill(-4, u, 10 + o, 4, u, 16 + o, polished);
         for (int dx = -4; dx <= 4; dx++)
             for (int dz = 10; dz <= 16; dz++) {
                 boolean wall = Math.abs(dx) == 4 || dz == 10 || dz == 16;
-                for (int y = 1; y <= 5; y++) s.set(dx, y, dz, wall ? s.roll(dx * 7 + y, dz, 31) < 0.15 ? block("cracked_nightstone_bricks") : brick : Blocks.AIR.defaultBlockState());
+                for (int y = 1; y <= 5; y++) s.set(dx, u + y, dz + o, wall ? s.roll(dx * 7 + y, dz, 31) < 0.15 ? block("cracked_nightstone_bricks") : brick : Blocks.AIR.defaultBlockState());
             }
-        s.fill(0, 1, 10, 0, 3, 10, Blocks.AIR.defaultBlockState());
-        for (int side = -2; side <= 2; side += 4) s.fill(side, 1, 9, side, 5, 9, pillar);
-        s.fill(-4, 6, 9, 4, 6, 9, block("nightstone_brick_slab"));
+        s.fill(0, u + 1, 10 + o, 0, u + 3, 10 + o, Blocks.AIR.defaultBlockState());
+        for (int side = -2; side <= 2; side += 4) s.fill(side, u + 1, 9 + o, side, u + 5, 9 + o, pillar);
+        s.fill(-4, u + 6, 9 + o, 4, u + 6, 9 + o, block("nightstone_brick_slab"));
         // A pitched roof, its ridge running front to back.
         for (int dz = 9; dz <= 17; dz++)
             for (int k = 0; k < 5; k++) {
-                s.stairs(-5 + k, 5 + k, dz, "nightstone_stairs", E);
-                s.stairs(5 - k, 5 + k, dz, "nightstone_stairs", W);
-                if (dz == 10 || dz == 16) s.fill(-4 + k, 5 + k, dz, 4 - k, 5 + k, dz, brick);
+                s.stairs(-5 + k, u + 5 + k, dz + o, "nightstone_stairs", E);
+                s.stairs(5 - k, u + 5 + k, dz + o, "nightstone_stairs", W);
+                if (dz == 10 || dz == 16) s.fill(-4 + k, u + 5 + k, dz + o, 4 - k, u + 5 + k, dz + o, brick);
             }
-        for (int dz = 9; dz <= 17; dz++) s.set(0, 10, dz, block("nightstone_slab"));
+        for (int dz = 9; dz <= 17; dz++) s.set(0, u + 10, dz + o, block("nightstone_slab"));
         for (int side = -4; side <= 4; side += 8)
             for (int dz = 12; dz <= 14; dz += 2)
-                for (int y = 1; y <= 3; y += 2) if (s.roll(side + y, dz, 32) < 0.75) s.set(side, y, dz, block("buried_bones"));
-        s.set(0, 1, 15, polished);
-        s.chest(0, 2, 15, N, "binah_mausoleum");
-        s.set(-3, 1, 15, block("marah_lamp"));
-        s.set(3, 1, 15, block("marah_lamp"));
+                for (int y = 1; y <= 3; y += 2) if (s.roll(side + y, dz, 32) < 0.75) s.set(side, u + y, dz + o, block("buried_bones"));
+        s.set(0, u + 1, 15 + o, polished);
+        if (chest) s.chest(0, u + 2, 15 + o, N, "binah_mausoleum");
+        else s.set(0, u + 2, 15 + o, block("marah_lamp"));
+        s.set(-3, u + 1, 15 + o, block("marah_lamp"));
+        s.set(3, u + 1, 15 + o, block("marah_lamp"));
     }
 
     /** One great burial mound. A short passage, sealed with brick, leads to a single chamber and a stone coffin. */

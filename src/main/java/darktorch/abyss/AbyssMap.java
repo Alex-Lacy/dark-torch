@@ -321,7 +321,7 @@ public final class AbyssMap {
         if (slab == KETER) {
             kind = pick < 0.083 ? Kind.SHARD_ISLET : pick < 0.143 ? Kind.REMNANT : pick < 0.183 ? Kind.POOL : Kind.ISLET;
         } else if (slab == BINAH) {
-            kind = pick < 0.1 ? Kind.GRAVEYARD : pick < 0.167 ? Kind.WEEPING : pick < 0.192 ? Kind.BARROW : pick < 0.1945 ? Kind.CAMP : pick < 0.4 ? Kind.TARN : Kind.NIGHT;
+            kind = pick < GRAVEYARDS ? Kind.GRAVEYARD : pick < GRAVEYARDS + 0.067 ? Kind.WEEPING : pick < GRAVEYARDS + 0.067 + BARROWS ? Kind.BARROW : pick < GRAVEYARDS + 0.0695 + BARROWS ? Kind.CAMP : pick < 0.4 ? Kind.TARN : Kind.NIGHT;
         } else if (slab == DAAT) {
             kind = pick < 0.52 ? Kind.DOUBT : pick < 0.83 ? Kind.DOUBT_CAMP : Kind.DOUBT_WOOD;
         } else if (slab == CHESED) {
@@ -339,7 +339,7 @@ public final class AbyssMap {
             kind = pick < 0.02 ? Kind.CAMP : pick < 0.09 ? Kind.GRANARIES : pick < 0.15 ? Kind.DREAMING : pick < 0.19 ? Kind.IVORY : pick < 0.26 ? Kind.OBSERVATORY : pick < 0.31 ? Kind.MILLS : pick < 0.4 ? Kind.TERRACE
                     : pick < 0.62 && row == YESOD_DEEP - 1 ? unit(h, 10) < 0.6 ? Kind.STEPWELL : Kind.MOUNT : Kind.MOONROCK;
         } else {
-            kind = pick < 0.1 ? Kind.STARFIELD : pick < 0.125 ? Kind.WHEEL : pick < 0.128 ? Kind.STACKS : pick < 0.1297 ? Kind.CAMP : Kind.DUST;
+            kind = pick < 0.1 ? Kind.STARFIELD : pick < 0.125 ? Kind.WHEEL : pick < 0.128 ? Kind.STACKS : pick < 0.128 + CHOKMAH_CAMPS ? Kind.CAMP : Kind.DUST;
         }
         if (slab == BINAH || slab == CHESED || slab == GEVURAH) kind = local(slab, ix, row, iz, h, kind);
         if (kind == Kind.GROVE) r = GROVE;
@@ -404,8 +404,15 @@ public final class AbyssMap {
         return new Island(NETZACH, h.x(), Hearts.LANDING, h.z(), ROOTFALL, 34, Kind.ROOTFALL, false, mix(h.hash(), 7, 0x526F6F74L, 1));
     }
 
+    /**
+     * Binah's share of graveyards and barrows, as data for tuning (abyss-findability-rule.md, Binah, 25 December). Graveyards were about 1 island in 5
+     * once the graveyard region was counted; now about 1 in 20, most of them in that region (measured 5.1%). Barrows were found in 3 minutes by the slowed player; now
+     * about six times rarer. Chokmah's camps are up by half.
+     */
+    static final double GRAVEYARDS = 0.005, BARROWS = 0.004, CHOKMAH_CAMPS = 0.0025;
+
     /** What each region of a floor is mostly made of, and what stands among it. */
-    private static final Kind[][] BINAH_REGIONS = {{Kind.NIGHT, Kind.TARN}, {Kind.GRAVEYARD, Kind.NIGHT}, {Kind.WEEPING, Kind.WEEPING}, {Kind.TARN, Kind.NIGHT}},
+    private static final Kind[][] BINAH_REGIONS = {{Kind.NIGHT, Kind.TARN}, {Kind.NIGHT, Kind.GRAVEYARD}, {Kind.WEEPING, Kind.WEEPING}, {Kind.TARN, Kind.NIGHT}},
             CHESED_REGIONS = {{Kind.LOAM, Kind.MEADOW}, {Kind.RAIN, Kind.THUNDER}, {Kind.ICE, Kind.ICE}, {Kind.SCAR, Kind.LOAM}},
             GEVURAH_REGIONS = {{Kind.SCORCHED, Kind.SLAG}, {Kind.CINDER, Kind.VENT}, {Kind.BLADES, Kind.SCORCHED}, {Kind.SOUL, Kind.SOUL}};
 
