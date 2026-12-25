@@ -257,15 +257,7 @@ public final class WheelMiteAnimations {
                     new Keyframe(1.55F, KeyframeAnimations.posVec(0F, 3.938F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1.6F, KeyframeAnimations.posVec(0F, 4.029F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("ring", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    new Keyframe(0F, KeyframeAnimations.posVec(0F, -3.4F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.2F, KeyframeAnimations.posVec(0F, -3.4F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.4F, KeyframeAnimations.posVec(0F, -3.4F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.6F, KeyframeAnimations.posVec(0F, -3.4F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.8F, KeyframeAnimations.posVec(0F, -3.4F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1F, KeyframeAnimations.posVec(0F, -3.4F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.2F, KeyframeAnimations.posVec(0F, -3.4F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.4F, KeyframeAnimations.posVec(0F, -3.4F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.6F, KeyframeAnimations.posVec(0F, -3.4F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.posVec(0F, -3.4F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("ring", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 240F, 93.366F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.2F, KeyframeAnimations.degreeVec(0F, 250F, 92.161F), AnimationChannel.Interpolations.CATMULLROM),

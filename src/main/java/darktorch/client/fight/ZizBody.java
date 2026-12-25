@@ -86,13 +86,13 @@ final class ZizBody {
             case "eye" -> {
                 // The wall of the storm. It doesn't come in while the bird's sitting there.
                 float t = s.age;
-                int n = 34;
+                int n = 26;
                 for (int row = 0; row < 6; row++) for (int k = 0; k < n; k++) {
                     int h = Math.floorMod(k * 7919 + row * 104729 + k * row * 31, 17);
                     float a = (k + row % 2 * 0.5f) * 360f / n + t * (0.4f - row * 0.05f);
-                    double out = 25 + h * 0.22 + Math.abs(row - 2) * 1.1, big = 1 + h % 5 * 0.16;
-                    int grey = 92 + h * 5 - row * 9;
-                    r.push().turn(a).move(0, 0.5 + row * 5.2 + Mth.sin(t * 0.03f + k * 1.3f) * 1.4, out).nod(h - 8).lean(h * 2 - 16).tint(0x78000000 | grey << 16 | grey + 7 << 8 | grey + 18).round("white_wool", 6.4 * big, 6.2 * big, 2.6).pop();
+                    double out = 25 + h * 0.2 + Math.abs(row - 2) * 1.1, big = 1 + h % 5 * 0.12;
+                    int grey = 255 - row * 12 - h % 4 * 14;
+                    r.push().turn(a).move(0, -2.5 + row * 5 + Mth.sin(t * 0.03f + k * 1.3f) * 1.2, out).nod(h - 8).tint(0xF0000000 | grey << 16 | grey << 8 | grey).sheet("darktorch:fight/storm_" + h % 3, 10.5 * big, 9.5 * big).pop();
                 }
                 r.plain();
             }

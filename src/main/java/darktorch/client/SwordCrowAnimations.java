@@ -23,24 +23,14 @@ public final class SwordCrowAnimations {
                     new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(2.4F, KeyframeAnimations.degreeVec(14F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(3F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("tip_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("tip_left", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(0.3F, 1F, 0.7F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3F, KeyframeAnimations.scaleVec(0.3F, 1F, 0.7F), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("tip_right", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(0.3F, 1F, 0.7F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("tip_right", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(0.3F, 1F, 0.7F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3F, KeyframeAnimations.scaleVec(0.3F, 1F, 0.7F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(0.3F, 1F, 0.7F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("wing_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, -80F, 14F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3F, KeyframeAnimations.degreeVec(0F, -80F, 14F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, -80F, 14F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("wing_right", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 80F, -14F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3F, KeyframeAnimations.degreeVec(0F, 80F, -14F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 80F, -14F), AnimationChannel.Interpolations.CATMULLROM)))
             .build();
 
     public static final AnimationDefinition HOP = AnimationDefinition.Builder.withLength(0.5F).looping()
@@ -66,18 +56,10 @@ public final class SwordCrowAnimations {
                     new Keyframe(0.27F, KeyframeAnimations.degreeVec(30F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.42F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.5F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("tip_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.5F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("tip_left", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(0.3F, 1F, 0.7F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.5F, KeyframeAnimations.scaleVec(0.3F, 1F, 0.7F), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("tip_right", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.5F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(0.3F, 1F, 0.7F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("tip_right", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(0.3F, 1F, 0.7F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.5F, KeyframeAnimations.scaleVec(0.3F, 1F, 0.7F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(0.3F, 1F, 0.7F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("trunk", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.12F, KeyframeAnimations.degreeVec(8F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
@@ -85,11 +67,9 @@ public final class SwordCrowAnimations {
                     new Keyframe(0.42F, KeyframeAnimations.degreeVec(6F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.5F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("wing_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, -80F, 14F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.5F, KeyframeAnimations.degreeVec(0F, -80F, 14F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, -80F, 14F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("wing_right", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 80F, -14F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.5F, KeyframeAnimations.degreeVec(0F, 80F, -14F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 80F, -14F), AnimationChannel.Interpolations.CATMULLROM)))
             .build();
 
     public static final AnimationDefinition PECK = AnimationDefinition.Builder.withLength(0.9F)
@@ -121,18 +101,10 @@ public final class SwordCrowAnimations {
                     new Keyframe(0.56F, KeyframeAnimations.degreeVec(24F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.75F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.9F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("tip_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.9F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("tip_left", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(0.3F, 1F, 0.7F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.9F, KeyframeAnimations.scaleVec(0.3F, 1F, 0.7F), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("tip_right", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.9F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(0.3F, 1F, 0.7F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("tip_right", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(0.3F, 1F, 0.7F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.9F, KeyframeAnimations.scaleVec(0.3F, 1F, 0.7F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(0.3F, 1F, 0.7F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("trunk", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.25F, KeyframeAnimations.degreeVec(-10F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
@@ -142,11 +114,9 @@ public final class SwordCrowAnimations {
                     new Keyframe(0.75F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.9F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("wing_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, -80F, 14F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.9F, KeyframeAnimations.degreeVec(0F, -80F, 14F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, -80F, 14F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("wing_right", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 80F, -14F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.9F, KeyframeAnimations.degreeVec(0F, 80F, -14F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 80F, -14F), AnimationChannel.Interpolations.CATMULLROM)))
             .build();
 
     public static final AnimationDefinition CAW = AnimationDefinition.Builder.withLength(1.1F)
@@ -192,18 +162,10 @@ public final class SwordCrowAnimations {
                     new Keyframe(0.36F, KeyframeAnimations.degreeVec(30F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.7F, KeyframeAnimations.degreeVec(30F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1.1F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("tip_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.1F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("tip_left", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(0.3F, 1F, 0.7F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.1F, KeyframeAnimations.scaleVec(0.3F, 1F, 0.7F), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("tip_right", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.1F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(0.3F, 1F, 0.7F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("tip_right", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(0.3F, 1F, 0.7F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.1F, KeyframeAnimations.scaleVec(0.3F, 1F, 0.7F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(0.3F, 1F, 0.7F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("trunk", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.2F, KeyframeAnimations.degreeVec(-14F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
@@ -213,11 +175,9 @@ public final class SwordCrowAnimations {
                     new Keyframe(0.9F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1.1F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("wing_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, -80F, 14F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.1F, KeyframeAnimations.degreeVec(0F, -80F, 14F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, -80F, 14F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("wing_right", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 80F, -14F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.1F, KeyframeAnimations.degreeVec(0F, 80F, -14F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 80F, -14F), AnimationChannel.Interpolations.CATMULLROM)))
             .build();
 
     public static final AnimationDefinition TAKE_OFF = AnimationDefinition.Builder.withLength(0.5F)
@@ -277,11 +237,9 @@ public final class SwordCrowAnimations {
                     new Keyframe(0.23F, KeyframeAnimations.posVec(0F, 6.4F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.4F, KeyframeAnimations.posVec(0F, 5F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("leg_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(60F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.4F, KeyframeAnimations.degreeVec(60F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(60F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("leg_right", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(60F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.4F, KeyframeAnimations.degreeVec(60F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(60F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("tip_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 0F, -16F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.13F, KeyframeAnimations.degreeVec(0F, 0F, 24F), AnimationChannel.Interpolations.CATMULLROM),
@@ -289,11 +247,7 @@ public final class SwordCrowAnimations {
                     new Keyframe(0.32F, KeyframeAnimations.degreeVec(0F, 0F, -34F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.4F, KeyframeAnimations.degreeVec(0F, 0F, -16F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("tip_left", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.13F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.23F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.32F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.4F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("tip_right", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 0F, 16F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.13F, KeyframeAnimations.degreeVec(0F, 0F, -24F), AnimationChannel.Interpolations.CATMULLROM),
@@ -301,14 +255,9 @@ public final class SwordCrowAnimations {
                     new Keyframe(0.32F, KeyframeAnimations.degreeVec(0F, 0F, 34F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.4F, KeyframeAnimations.degreeVec(0F, 0F, 16F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("tip_right", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.13F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.23F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.32F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.4F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("trunk", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(10F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.4F, KeyframeAnimations.degreeVec(10F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(10F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("wing_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 0F, -50F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.13F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),

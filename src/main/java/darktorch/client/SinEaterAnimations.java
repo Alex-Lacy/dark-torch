@@ -508,9 +508,6 @@ public final class SinEaterAnimations {
                     new Keyframe(1.3F, KeyframeAnimations.posVec(0F, 2.921F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1.35F, KeyframeAnimations.posVec(0F, 2.811F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1.4F, KeyframeAnimations.posVec(0F, 2.715F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.4F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1.4F, KeyframeAnimations.degreeVec(34F, 20F, 0F), AnimationChannel.Interpolations.CATMULLROM)))

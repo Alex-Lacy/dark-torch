@@ -1,4 +1,4 @@
-"""The harmless creatures of the upper and middle floors, and the Lidless, who isn't."""
+"""The harmless creatures of the upper and middle floors."""
 from sculpt import *
 
 none = lambda *names: {n: {'s': (0.01, 0.01, 0.01)} for n in names}
@@ -19,56 +19,6 @@ def dusty(p):
 
 
 ball_eye = lit(lambda p: EYES[3])
-l = Sculpt('Lidless', 'chokmah/lidless', seed=201, note='Specks in the dust that do not twinkle.')
-l.part('body', None, (0, 24, 0))
-l.part('hull', 'body', (0, -13, 0), (-10, -3, -9, 20, 5, 18, dusty), (-8, -5, -7, 16, 3, 14, dusty), (-12, -2, -5, 24, 3, 10, dusty), (-7, 1, -6, 14, 3, 12, skin(SAGE, base=1.2)))
-SPOTS = ((0, -6, -4, 4), (-5, -5, -2, 3), (5, -5, -3, 3), (-3, -6, 3, 3), (3, -6, 2, 3), (7, -4, 2, 2), (-7, -4, 3, 2), (0, -6, 6, 2), (-1, -4, -8, 2), (4, -4, -7, 2), (-5, -4, -7, 2))
-for i, (x, y, z, k) in enumerate(SPOTS):
-    l.part(f'eye_{i}', 'hull', (x, y, z), (-k / 2, -k + 1, -k / 2, k, k, k, lit(lambda p, k=k: EYES[0] if p.face in ('top', 'front') and abs(p.x - (p.w - 1) / 2) < k / 5 + 0.1 and abs(p.y - (p.h - 1) / 2) < k / 5 + 0.1 else EYES[2 if p.face in ('top', 'front') else 1])))
-l.part('maw', 'hull', (0, 3, -7), (-5, -1, -2, 10, 3, 4, skin(hexes('1c1014 341a20 57303a 7f4b54'))), *[(-5 + i * 2, 1, -2, 1, 3, 1, horn(DUST)) for i in range(5)])
-for side, k in sides:
-    x = lambda a, w: a if k > 0 else -a - w
-    for i in range(3):
-        # Legs like fingers, that it keeps folded under it.
-        l.part(f'leg_{i}_{side}', 'hull', (9 * k, 0, -6 + i * 6), (x(0, 12), -1, -1.5, 12, 3, 3, dusty), rot=(0, (24 - 24 * i) * k, -34 * k))
-        l.part(f'shin_{i}_{side}', f'leg_{i}_{side}', (11 * k, 0, 0), (x(0, 10), -1, -1, 10, 2, 2, dusty), rot=(0, 0, 66 * k))
-        l.part(f'toe_{i}_{side}', f'shin_{i}_{side}', (9 * k, 0, 0), (x(0, 10), -0.5, -0.5, 10, 1, 1, horn(SAGE, along='x', base=4)), rot=(0, 0, 34 * k))
-under = {'body': {'p': (0, -9.4, 0)}, **{f'leg_{i}_{q}': (0, 0, 40 * k) for i in range(3) for q, k in sides}, **{f'shin_{i}_{q}': (0, 0, -66 * k) for i in range(3) for q, k in sides}, **{f'toe_{i}_{q}': (0, 0, -34 * k) for i in range(3) for q, k in sides}}
-flatten = {'hull': {'s': (1, 0.72, 1), 'p': (0, 0, 0)}}
-shut = {f'eye_{i}': {'s': (1, 0.08, 1)} for i in range(11)}
-open_ = {f'eye_{i}': {'s': (1, 1, 1)} for i in range(11)}
-look = lambda t: {f'eye_{i}': {'r': (9 * math.sin(6.283 * (t + i * 0.37)), 14 * math.sin(6.283 * (t + i * 0.23)), 0)} for i in range(11)}
-l.move('BURIED', 7, [(0, {**under, **flatten, **open_}), (4.9, open_), (5.0, shut), (5.15, shut), (5.25, open_), (7, {**under, **flatten, **open_})], loop=True)
-l.move('RISE', 1.1, [(0, {**under, **flatten}), (0.12, {**under, 'hull': {'s': (1, 0.6, 1), 'p': (0, 0, 0)}}), (0.35, {'body': {'p': (0, 5, 0)}, 'hull': {'s': (1, 1.15, 1), 'r': (-22, 0, 0)}, 'maw': (30, 0, 0), **{f'leg_{i}_{q}': (0, 0, -20 * k) for i in range(3) for q, k in sides}, **{f'shin_{i}_{q}': (0, 0, 20 * k) for i in range(3) for q, k in sides}}), (0.6, {'body': {'p': (0, -2, 0)}, 'hull': {'s': (1, 0.95, 1), 'r': (6, 0, 0)}, 'maw': (0, 0, 0)}), (0.85, {'body': {'p': (0, 0.6, 0)}})])
-l.move('IDLE', 4, [(4 * i / 8, {**look(i / 8), 'hull': (2 * math.sin(math.pi * i / 4), 0, 1.5 * math.cos(math.pi * i / 4) - 1.5), 'maw': (6 + 6 * math.sin(math.pi * i / 2), 0, 0)}) for i in range(9)], loop=True)
-gait = lambda t, a=26, u=16: {f'{n}_{i}_{q}': v for i in range(3) for q, k in sides for w in [2 * math.pi * (t + (0.5 if (i % 2) ^ (k > 0) else 0))] for n, v in ((f'leg', (0, a * math.sin(w), -u * max(0, math.cos(w)) * k)), ('shin', (0, 0, u * max(0, math.cos(w)) * k)))}
-l.move('MOVE', 0.6, [(0.6 * i / 8, {**gait(i / 8), 'hull': (3, 0, 3 * math.sin(math.pi * i / 4)), 'body': {'p': (0, 0.8 * abs(math.sin(math.pi * i / 4)), 0)}}) for i in range(9)], loop=True)
-l.move('STRIKE', 1.2, [(0.3, {'body': {'p': (0, 1, 4), 'r': (-26, 0, 0)}, 'maw': (30, 0, 0)}), (0.42, {'body': {'p': (0, 1, 5), 'r': (-32, 0, 0)}, 'maw': (44, 0, 0)}), (0.5, {'body': {'p': (0, -1, -9), 'r': (16, 0, 0)}, 'maw': (-10, 0, 0)}), (0.7, {'body': {'p': (0, 0, -7), 'r': (10, 0, 0)}, 'maw': (0, 0, 0), 'hull': (0, 0, 8)}), (0.8, {'hull': (0, 0, -8)}), (0.95, {'hull': (0, 0, 0)})])
-l.move('SINK', 1.8, [(0.3, {'body': {'p': (0, -5, 0)}, 'hull': (0, 8, 6)}), (0.6, {'body': {'p': (0, -6, 0)}, 'hull': (0, -8, -6)}), (0.9, {'body': {'p': (0, -7.5, 0)}, 'hull': (0, 7, 5)}), (1.2, {'body': {'p': (0, -8.6, 0)}, 'hull': (0, -5, -3)}), (1.8, {**under, 'hull': {'r': (0, 0, 0), 's': (1, 0.72, 1), 'p': (0, 0, 0)}})], ends=True)
-l.move('DEATH', 1.4, [(0.15, {'body': {'p': (0, 2, 0), 'r': (-20, 0, 8)}, **{f'eye_{i}': {'s': (1.2, 1.2, 1.2)} for i in range(11)}}), *[(0.3 + i * 0.09, {f'eye_{i}': {'s': (1, 0.06, 1)}}) for i in range(11)], (0.6, {'body': {'p': (0, -8, 0), 'r': (0, 0, 0)}}), (1.4, {'body': {'p': (0, -9.6, 0), 'r': (0, 0, 4)}, **{f'leg_{i}_{q}': (0, 0, 36 * k) for i in range(3) for q, k in sides}, **{f'shin_{i}_{q}': (0, 0, -40 * k) for i in range(3) for q, k in sides}, **shut})], ends=True)
-
-OWL = hexes('2d3238 434a51 5f676e 80888e a3aaae c6cbcc e4e6e4')
-plume = feathers(OWL, w=2, h=3, tips=[OWL[1]] if False else None)
-o = Sculpt('GreyOwl', 'chokmah/grey_owl', seed=202, note='Two steady points on a pale bough.')
-o.part('body', None, (0, 24, 0))
-o.part('trunk', 'body', (0, -2, 0), (-4, -10, -3, 8, 10, 7, plume), (-3, -9, -4, 6, 8, 2, feathers(OWL, w=2, h=2, base=4.5)), (-3, -1, -2, 6, 2, 5, plume))
-o.part('head', 'trunk', (0, -9, 0), (-4.5, -7, -4, 9, 7, 8, plume), (-4, -6.5, -4.6, 8, 6, 1, skin(OWL, base=5)), (-0.5, -4, -5.6, 1, 2, 2, horn(hexes('2b2a28 4c4840 6d675a'))))
-o.paint('head', 1, 'front', 0, 0, ['.dd..dd.', 'd..dd..d', 'dYYddYYd', 'dYYddYYd', 'd..dd..d', '.dd..dd.'], {'d': OWL[2], 'Y': EYES[3]}, 'Y')
-for side, k in sides:
-    x = lambda a, w: a if k > 0 else -a - w
-    o.part(f'wing_{side}', 'trunk', (4 * k, -8, 0), (x(0, 11), -0.5, -3, 11, 1, 9, plume), (x(0, 11), -1, -4, 11, 2, 2, plume))
-    o.part(f'tip_{side}', f'wing_{side}', (11 * k, 0, 0), (x(0, 11), -0.5, -3, 11, 1, 8, lambda p: None if p.face in ('top', 'bottom') and (p.y if p.face == 'top' else p.h - 1 - p.y) > 4 and p.x % 3 == 0 else plume(p)))
-    o.part(f'foot_{side}', 'trunk', (2 * k, 1, 0), (-1, 0, -1, 2, 1, 2, plume), (-1.5, 1, -2, 3, 1, 3, horn(OWL)))
-o.part('tail', 'trunk', (0, -1, 4), (-2.5, -0.5, 0, 5, 1, 6, plume), rot=(-60, 0, 0))
-folded = {'wing_left': {'r': (0, -84, 84), 'p': (0.6, 0, -1)}, 'wing_right': {'r': (0, 84, -84), 'p': (-0.6, 0, -1)}, 'tip_left': (0, -8, 0), 'tip_right': (0, 8, 0), **none()}
-folded = {'wing_left': {'r': (78, 0, 84), 's': (1, 1, 1)}, 'wing_right': {'r': (78, 0, -84), 's': (1, 1, 1)}, 'tip_left': {'r': (0, 0, 0), 's': (0.1, 0.6, 0.8)}, 'tip_right': {'r': (0, 0, 0), 's': (0.1, 0.6, 0.8)}}
-beat = lambda a, b: {'wing_left': (0, 0, -a), 'wing_right': (0, 0, a), 'tip_left': (0, 0, -b), 'tip_right': (0, 0, b)}
-up = {'trunk': (62, 0, 0), 'head': (-58, 0, 0), 'tail': (56, 0, 0), 'foot_left': (60, 0, 0), 'foot_right': (60, 0, 0)}
-o.move('PERCH', 8, [(0, {**folded, 'head': (0, 0, 0)}), (1.4, {'head': (0, 0, 0)}), (1.8, {'head': (0, 96, 0)}), (3.4, {'head': (0, 100, 6)}), (4.0, {'head': (0, -120, 0)}), (5.6, {'head': (0, -124, -8)}), (6.2, {'head': (8, 0, 20)}), (7.2, {'head': (8, 0, 22)}), (8, {**folded, 'head': (0, 0, 0)})], loop=True)
-fly = [(0, {**beat(44, 20), **up, 'body': {'p': (0, -1, 0)}}), (0.3, {**beat(6, -22), 'body': {'p': (0, 1.6, 0)}}), (0.55, {**beat(-32, -14), 'body': {'p': (0, 2.4, 0)}}), (0.8, {**beat(2, 34), 'body': {'p': (0, 0.5, 0)}}), (1.0, {**beat(44, 20), **up, 'body': {'p': (0, -1, 0)}})]
-o.move('LIFT', 0.8, [(0, folded), (0.2, {'trunk': (40, 0, 0), 'head': (-30, 0, 0), 'body': {'p': (0, -1, 0)}}), (0.45, {'wing_left': {'r': (0, 0, -60), 's': (1, 1, 1)}, 'wing_right': {'r': (0, 0, 60), 's': (1, 1, 1)}, 'tip_left': {'r': (0, 0, -20), 's': (1, 1, 1)}, 'tip_right': {'r': (0, 0, 20), 's': (1, 1, 1)}}), (0.8, {**{k: ({'r': v, 's': (1, 1, 1)} if isinstance(v, tuple) else v) for k, v in beat(44, 20).items()}, **up})], ends=True)
-o.move('FLY', 1.0, fly, loop=True)
-o.move('DEATH', 1.0, [(0, folded), (0.2, {'trunk': (-20, 0, 10)}), (0.5, {'trunk': (30, 0, 50), 'wing_left': {'r': (20, 0, 10), 's': (1, 1, 1)}}), (1.0, {'trunk': {'r': (0, 0, 88), 'p': (0, 1, 0)}, 'head': (0, 40, 10), 'wing_left': {'r': (0, 0, 60), 's': (1, 1, 1)}, 'wing_right': {'r': (20, 0, -80), 's': (1, 1, 1)}, 'tip_left': {'r': (0, 0, -30), 's': (1, 1, 1)}})], ends=True)
 
 BUG = hexes('07090f 0e1320 182036 26324f 3b4b70 5d7198')
 g = Sculpt('GlimmerBeetle', 'chokmah/glimmer_beetle', seed=203, note='The speck that moves.')
@@ -254,5 +204,5 @@ f.move('SWIM', 1.6, [(1.6 * i / 8, sw(i / 8)) for i in range(9)], loop=True)
 f.move('DART', 0.7, [(0, sw(0)), (0.1, {'trunk': (0, 40, 0), 'back_': (0, 40, 0), 'tail': (0, 30, 0)}), (0.2, {'trunk': (0, -20, 0), 'back_': (0, -30, 0), 'tail': (0, -40, 0)}), (0.32, {'trunk': (0, 12, 0), 'back_': (0, 24, 0), 'tail': (0, 34, 0)}), (0.45, {'trunk': (0, -6, 0), 'back_': (0, -14, 0), 'tail': (0, -20, 0)}), (0.7, sw(0))])
 f.move('FLOP', 0.7, [(0, {'body': {'r': (0, 0, 90), 'p': (0, -2.4, 0)}}), (0.18, {'body': {'r': (0, 0, 90), 'p': (0, 1, 0)}, 'back_': (0, 40, 0), 'tail': (0, 30, 0), 'trunk': (0, -20, 0)}), (0.35, {'body': {'r': (0, 0, 90), 'p': (0, -2.4, 0)}, 'back_': (0, -20, 0), 'tail': (0, -20, 0), 'trunk': (0, 10, 0)}), (0.7, {'body': {'r': (0, 0, 90), 'p': (0, -2.4, 0)}, 'back_': (0, 0, 0), 'tail': (0, 0, 0), 'trunk': (0, 0, 0)})], loop=True)
 
-for q in (l, o, g, w, c, k_, b): q.settle(but=('BURIED', 'RISE', 'SINK', 'DEATH') if q is l else ('FLY', 'LIFT', 'TAKE_OFF'), stick=('SIT', 'DEATH', 'TIP', 'MEND', 'LOOK') if q in (b, w) else ('DEATH',) if q in (c, k_, o, g) else ())
-MADE = [l, o, g, w, hart, gold, c, k_, b, f]
+for q in (g, w, c, k_, b): q.settle(but=('FLY', 'LIFT', 'TAKE_OFF'), stick=('SIT', 'DEATH', 'TIP', 'MEND', 'LOOK') if q in (b, w) else ('DEATH',) if q in (c, k_, g) else ())
+MADE = [g, w, hart, gold, c, k_, b, f]

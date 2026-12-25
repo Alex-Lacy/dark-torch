@@ -37,69 +37,39 @@ s.move('DEATH', 1.4, [(0.4, {'body': {'r': (0, 0, 0), 'p': (0, 0, 0)}, 'trunk': 
 for n, *_, tr in s.moves:
     if n != 'EAT': tr[('loaf', 's')] = [(0.0, .01, .01, .01)]
 
-# ==== The flock that is an army from far off ====
-WOOL = hexes('6f7178 90939a b0b3b8 cdcfd2 e6e7e6')
-FACE = hexes('1d1b1d 2e2b2c 443f3f')
-STRAW = hexes('6a5a34 8f7a48 b59d62 d6c184')
-TIN = hexes('3d444b 5c666e 808b92 a9b3b8 d5dcdd')
-m = Sculpt('MillSheep', 'yesod/mill_sheep', seed=222, note='From forty blocks it is a line of soldiers.')
-wool = lambda p: pick(WOOL, 2.4 + 1.5 * p.noise(p.X, p.Y, p.Z, 2.4) + p.light * 0.9)
-stalk = horn(STRAW, along='y')
-m.part('body', None, (0, 24, 0))
-m.part('trunk', 'body', (0, -13, 0), *ball((0, -2, 0), 13, 13, 18, 5, wool))
-m.part('neck', 'trunk', (0, -4, -8), (-3, -6, -4, 6, 8, 6, wool), rot=(20, 0, 0))
-m.part('head', 'neck', (0, -5, -3), (-2.5, -3, -6, 5, 5, 7, skin(FACE)), (-3, -5, -3, 6, 3, 5, wool), (-2, -0.4, -7, 4, 2.4, 2, skin(FACE, base=2)), rot=(-20, 0, 0))
-m.part('jaw', 'head', (0, 2, -2), (-1.5, 0, -4.4, 3, 1, 5, skin(FACE, base=1)))
-for q in ('left', 'right'): m.paint('head', 0, q, 2, 1, ['yk'] if q == 'left' else ['ky'], {'y': (206, 180, 96), 'k': (12, 10, 10)})
-# A barber's basin, stuck there.
-m.part('basin', 'head', (0, -4.6, -0.5), (-4, -2, -4, 8, 2, 8, metal(TIN)), (-3, -5, -3, 6, 3, 6, metal(TIN)), (-0.5, -8, -0.5, 1, 3, 1, metal(TIN)), rot=(-8, 0, 9))
-for q, k in sides:
-    m.part(f'ear_{q}', 'head', (2.5 * k, -1.5, -1), (0 if k > 0 else -4, -1, -0.5, 4, 2, 1, skin(FACE)), rot=(0, 0, 18 * k))
-    for end, z in (('front', -6), ('back', 6)):
-        n = f'{end}_{q}'
-        m.part(f'leg_{n}', 'body', (3.2 * k, -9, z), (-1.5, 0, -1.5, 3, 9, 3, skin(FACE)), (-2, -2, -2, 4, 5, 4, wool), (-1.6, 7.4, -1.8, 3, 2, 3, flat((14, 12, 14))))
-m.part('spear', 'trunk', (3, -7, 1), (-0.5, -27, -0.5, 1, 29, 1, stalk), (-1, -30, -0.5, 2, 4, 1, horn(STRAW, base=3)), rot=(-4, 0, 7))
-m.part('spear_b', 'trunk', (-3, -7, 4), (-0.5, -21, -0.5, 1, 23, 1, stalk), (-1, -23, -0.5, 2, 3, 1, horn(STRAW, base=3)), rot=(8, 0, -9))
-m.part('lath', 'trunk', (-1, -7, -3), (-0.5, -25, -0.5, 1, 27, 1, wood(STRAW)), (-3, -21, -0.4, 6, 1, 1, wood(STRAW)), rot=(3, 0, 1))
-m.part('sail', 'lath', (0, -24, 0), (0, 0, 0.2, 10, 11, 0.2, cloth(hexes('5f3f3c 7e5450 9d6d66 b98b80'), torn=4, folds=1.2)), rot=(0, 24, 0))
-rattle = lambda t, a: {'spear': (a * math.sin(t), 0, a * math.cos(t)), 'spear_b': (-a * math.cos(t), 0, a * math.sin(t)), 'lath': (a * math.sin(t + 1), 0, 0), 'sail': (0, 4 * a * math.sin(t - 1), 0), 'basin': (a * math.sin(t + 2), 0, a * math.cos(t + 2))}
-
-
-def step(t, a):
-    return {f'leg_{n}': (a * math.sin(6.283 * (t + f)), 0, 0) for n, f in (('front_left', 0), ('back_right', 0.05), ('front_right', 0.5), ('back_left', 0.55))}
-
-
-m.move('IDLE', 5, [(0, rattle(0, 0.6)), *[(0.4 + i * 0.3, {'jaw': (0 if i % 2 else 12, 8 if i % 4 < 2 else -8, 0)}) for i in range(9)], (2.5, {**rattle(3.1, 0.8), 'ear_left': (0, 0, 20)}), (2.8, {'ear_left': (0, 0, 0)}), (3.6, {'head': (0, 14, 0)}), (5, {**rattle(6.283, 0.6), 'head': (0, 0, 0), 'jaw': (0, 0, 0)})], loop=True)
-m.move('GRAZE', 3, [(0.6, {'neck': (66, 0, 0), 'head': (-20, 0, 0)}), *[(0.9 + i * 0.2, {'head': (-20 + (8 if i % 2 else 0), 0, 0), 'jaw': (0 if i % 2 else 14, 0, 0)}) for i in range(7)], (2.4, {'neck': (62, 0, 0), 'jaw': (0, 0, 0)})])
-m.move('MOVE', 1.0, [(i / 8, {**step(i / 8, 26), **rattle(math.pi * i / 2, 1.6), 'trunk': {'p': (0, 0.4 * math.sin(math.pi * i / 2), 0)}, 'neck': (3 * math.sin(math.pi * i / 2), 0, 0)}) for i in range(9)], loop=True)
-m.move('BOLT', 0.5, [(0.5 * i / 8, {**step(i / 8, 44), **rattle(math.pi * i / 2, 6), 'body': {'r': (5 * math.sin(math.pi * i / 4), 0, 0), 'p': (0, 1.5 * abs(math.sin(math.pi * i / 4)), 0)}, 'neck': (-16, 0, 0)}) for i in range(9)], loop=True)
-m.move('DEATH', 1.2, [(0.3, {'leg_front_left': (-40, 0, 0), 'leg_front_right': (-50, 0, 0), 'body': {'r': (0, 0, 40), 'p': (0, 0, 0)}}), (0.55, {'body': {'r': (0, 0, 86), 'p': (0, 5, 0)}, 'neck': (30, 0, 0)}), (0.8, {'basin': {'r': (0, 0, 60), 'p': (0, 1, 0)}, 'spear': (0, 0, 30), 'spear_b': (0, 0, 24), 'lath': (0, 0, 20)}), (1.2, {'body': {'r': (0, 0, 88), 'p': (0, 5, 0)}, 'basin': {'r': (0, 0, 80), 'p': (0, 2, 0)}, 'neck': (36, 0, 0)})], ends=True)
-
 # ==== The moon-dog ====
 SILVER = hexes('2c3344 46506a 6a7690 94a0b6 bfc9d8 e4eaf2')
 HALO = [(150, 180, 230), (206, 226, 252), (246, 250, 255)]
 d = Sculpt('MoonDog', 'yesod/moon_dog', seed=223, note='Bold when the Moon is full.')
-coat = fur(SILVER, shag=0.8)
+SOFT = hexes('5b6478 6a748a 7a859b 8a96ab 9ba7bb adb8ca c0cad9 d3dbe6')
+SLATE = hexes('2f374a 39435a 45506a 53607b 65728d')
+PALE = hexes('a3aec0 b8c2d1 ccd4df dfe5ec')
+hide = fur(SOFT, base=3.6, shag=0.7)
+stocking = fur(SLATE, base=2.2, shag=0.4)
+light = fur(PALE, base=1.7, shag=0.4)
+coat = lambda p: light(p) if p.face == 'bottom' or (p.face in ('left', 'right') and p.h > 5 and p.y >= p.h - 2) else hide(p)
+saddle = lambda p: stocking(p) if p.face == 'top' or p.y == 0 else hide(p)
+fore = lambda p: stocking(p) if p.y > 4 or p.y == 4 and p.x % 2 else hide(p)
 d.part('body', None, (0, 24, 0))
-d.part('trunk', 'body', (0, -15, 0), (-3, -4, -8, 6, 9, 8, coat), (-2.5, -4, 0, 5, 6, 9, coat), (-2, -5, -7, 4, 2, 15, coat))
+d.part('trunk', 'body', (0, -15, 0), (-3, -4, -8, 6, 9, 8, coat), (-2.5, -4, 0, 5, 6, 9, coat), (-2, -5, -7, 4, 2, 15, saddle))
 d.part('neck', 'trunk', (0, -2, -7), (-2, -6, -2, 4, 8, 4, coat), rot=(30, 0, 0))
-d.part('head', 'neck', (0, -5, -0.5), (-2.5, -3, -3, 5, 5, 5, coat), (-1.5, -1, -8, 3, 2, 5, coat), (-1, -1.4, -8.4, 2, 1.4, 1, flat((20, 22, 34))), rot=(-30, 0, 0))
-d.part('jaw', 'head', (0, 1, -3), (-1, 0, -4.6, 2, 1, 5, coat))
-d.paint('head', 0, 'front', 0, 1, ['Y...Y'], {'Y': HALO[2]}, 'Y')
+d.part('head', 'neck', (0, -5, -0.5), (-2.5, -3, -3, 5, 5, 5, coat), (-1.5, -1, -8, 3, 2, 5, light), (-1, -1.4, -8.4, 2, 1.4, 1, flat((20, 22, 34))), rot=(-30, 0, 0))
+d.part('jaw', 'head', (0, 1, -3), (-1, 0, -4.6, 2, 1, 5, light))
+d.paint('head', 0, 'front', 0, 1, ['Yk.kY'], {'Y': HALO[2], 'k': SLATE[0]}, 'Y')
 # The ring, of hairs that stand out all round, brightest at two places.
 N = 12
 for i in range(N):
     a = 360 * i / N
     hot = i in (3, 9)
-    d.part(f'ray_{i}', 'neck', (0, -3, 1), (-1.5, -9 - (i % 2), 0, 3, 7 + (i % 2), 1, lambda p, hot=hot: None if p.y == 0 and p.x != 1 else ((HALO[1 if hot else 0]), hot or p.y < 2) if p.y < 3 else SILVER[4 if hot else 3]), rot=(6, 0, a))
+    d.part(f'ray_{i}', 'neck', (0, -3, 1), (-1.5, -9 - (i % 2), 0, 3, 7 + (i % 2), 1, lambda p, hot=hot: None if p.y == 0 and p.x != 1 else ((HALO[1 if hot else 0]), hot or p.y < 2) if p.y < 3 else PALE[2 if hot else 1] if p.y < 5 else SOFT[4]), rot=(6, 0, a))
 for q, k in sides:
-    d.part(f'ear_{q}', 'head', (1.8 * k, -2.6, 0.5), (-1, -5, -0.5, 2, 5, 1, coat), rot=(-8, 0, 12 * k))
+    d.part(f'ear_{q}', 'head', (1.8 * k, -2.6, 0.5), (-1, -5, -0.5, 2, 5, 1, lambda p: (150, 112, 128) if p.face == 'front' and p.y > 1 and p.x == (0 if k > 0 else 1) else stocking(p)), rot=(-8, 0, 12 * k))
     for end, z in (('front', -6), ('back', 7)):
         n = f'{end}_{q}'
-        d.part(f'leg_{n}', 'trunk', (2 * k, 2, z), (-1.5, -2, -1.5 if end == 'front' else -2, 3, 8, 3 if end == 'front' else 4, coat))
-        d.part(f'shin_{n}', f'leg_{n}', (0, 6, 0), (-1, 0, -1, 2, 7, 2, coat), (-1.5, 6, -2, 3, 1, 3, coat))
-d.part('tail', 'trunk', (0, -3, 9), (-1, 0, -1, 2, 7, 2, coat), rot=(40, 0, 0))
-d.part('tail_tip', 'tail', (0, 6, 0), (-1.5, 0, -1.5, 3, 7, 3, fur(SILVER, shag=1.4, ragged=3, base=4)), rot=(20, 0, 0))
+        d.part(f'leg_{n}', 'trunk', (2 * k, 2, z), (-1.5, -2, -1.5 if end == 'front' else -2, 3, 8, 3 if end == 'front' else 4, fore))
+        d.part(f'shin_{n}', f'leg_{n}', (0, 6, 0), (-1, 0, -1, 2, 7, 2, stocking), (-1.5, 6, -2, 3, 1, 3, stocking))
+d.part('tail', 'trunk', (0, -3, 9), (-1, 0, -1, 2, 7, 2, hide), rot=(40, 0, 0))
+d.part('tail_tip', 'tail', (0, 6, 0), (-1.5, 0, -1.5, 3, 7, 3, fur(PALE, shag=0.6, ragged=3)), rot=(20, 0, 0))
 ruff = lambda s_: {f'ray_{i}': {'s': (1, s_, 1)} for i in range(N)}
 
 
@@ -184,5 +154,5 @@ t.move('LAND', 0.5, [(0, {**flap(52)}), (0.12, flap(-30)), (0.24, flap(44)), (0.
 t.move('CLING', 2.4, [(0, drape), (0.5, {'wing_left': (0, -34, 14), 'wing_right': (0, 34, -14), 'feeler_left': (20, 0, 0)}), (0.7, drape), (1.5, {'feeler_right': (20, 0, 0), 'trunk': (0, 10, 0)}), (2.0, {'trunk': (0, -8, 0)}), (2.4, {**drape, 'trunk': (0, 0, 0), 'feeler_left': (0, 0, 0), 'feeler_right': (0, 0, 0)})], loop=True)
 t.move('DEATH', 0.8, [(0, flap(40)), (0.2, {'wing_left': (0, 0, 60), 'wing_right': (0, 0, 10), 'trunk': (0, 40, 60)}), (0.5, {'trunk': {'r': (0, 60, 176), 'p': (0, -2, 0)}, **flap(10)}), (0.8, {'trunk': {'r': (0, 60, 180), 'p': (0, -2.6, 0)}, **flap(-8)})], ends=True)
 
-s.settle(); m.settle(leave=('basin', 'spear', 'spear_b', 'lath', 'sail'), stick=('DEATH',)); d.settle(stick=('SIT', 'DEATH', 'COWER')); e.settle(stick=('DEATH',))
-MADE = [s, m, d, e, t]
+s.settle(); d.settle(stick=('SIT', 'DEATH', 'COWER')); e.settle(stick=('DEATH',))
+MADE = [s, d, e, t]
