@@ -740,6 +740,11 @@ public class Executioner extends Monster {
         return a == PINNING || a == AWAY || a == STEPPING || a == RAISING;
     }
 
+    /** His health as the fight counts it: 1,024 with Balance's pass on, the spec's placeholder 1,500 with it off. */
+    public static double worth() {
+        return darktorch.abyss.mob.FloorDamage.pick(HEALTH, 1024.0);
+    }
+
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         if (crumbling || source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) && !kneeling()) {
@@ -767,8 +772,8 @@ public class Executioner extends Monster {
             level.playSound(null, blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.8f, 1.6f);
             return false;
         }
-        // He is worth 1,500, past the game's cap of 1,024: each blow takes the matching share.
-        amount = darktorch.boss.BossHealth.take(this, HEALTH, amount);
+        // What he is worth (Balance: 1,024 now, as every fight so far really was; the spec's 1,500 kept behind the switch).
+        amount = darktorch.boss.BossHealth.take(this, worth(), amount);
         if (action() == BITTEN) amount *= BITTEN_TAKES;
         long now = level.getGameTime();
         while (!recent.isEmpty() && recent.peekFirst()[0] < now - BURST_WINDOW) recent.removeFirst();
