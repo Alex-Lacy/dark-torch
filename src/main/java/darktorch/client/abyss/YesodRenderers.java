@@ -88,7 +88,7 @@ public final class YesodRenderers {
     }
 
     /** What one of them is doing. The times are milliseconds into it, or less than 0 if it isn't. */
-    private static final class Doing extends LivingEntityRenderState {
+    private static final class Doing extends Ends.State {
         long striking, changing;
         /** Lying still as a stone; on its way; wild with the Moon. */
         boolean still, going, wild;
@@ -110,7 +110,7 @@ public final class YesodRenderers {
             this.reads = reads;
             Identifier shines = skin(name + "_glow");
             // The hares' eyes are only lit by a full Moon.
-            addLayer(NetzachRenderers.glow(this, s -> s.deathTime > 0 || !s.wild ? null : shines));
+            addLayer(NetzachRenderers.glow(this, s -> s.dying >= 0 || !s.wild ? null : shines));
         }
 
         @Override
@@ -126,6 +126,8 @@ public final class YesodRenderers {
             state.still = state.going = false;
             state.wild = true;
             reads.read(e, state);
+            // The eel never stops swimming.
+            state.readEnds(e, e instanceof YesodMobs.Eel || state.stands() && !state.still && !state.going);
         }
 
         @Override
@@ -205,10 +207,12 @@ public final class YesodRenderers {
     }
 
     private static final class CrabBody extends HermitCrabModel {
+        private final Ends ends;
         private final KeyframeAnimation hide, up, walk, pinch;
 
         CrabBody(ModelPart root) {
             super(root);
+            ends = new Ends(root, HermitCrabAnimations.DEATH, HermitCrabAnimations.FIDGET);
             hide = HermitCrabAnimations.HIDE.bake(root);
             up = HermitCrabAnimations.GET_UP.bake(root);
             walk = HermitCrabAnimations.WALK.bake(root);
@@ -218,20 +222,22 @@ public final class YesodRenderers {
         @Override
         public void setupAnim(LivingEntityRenderState state) {
             super.setupAnim(state);
-            if (!(state instanceof Doing s)) return;
+            if (!(state instanceof Doing s) || ends.dies(s)) return;
             if (s.still) hide.apply(0, 1);
             else if (s.changing >= 0) up.apply(s.changing, 1);
             else if (s.striking >= 0) pinch.apply(s.striking, 1);
-            else walk.apply((long) (s.ageInTicks * 70), going(s));
+            else walk.apply((long) (s.ageInTicks * 70), going(s) * ends.rests(s));
         }
     }
 
     private static final class HareBody extends MoonHareModel {
+        private final Ends ends;
         private final KeyframeAnimation idle, run, mad, kick;
         private final ModelPart head;
 
         HareBody(ModelPart root) {
             super(root);
+            ends = new Ends(root, MoonHareAnimations.DEATH, MoonHareAnimations.FIDGET);
             idle = MoonHareAnimations.IDLE.bake(root);
             run = MoonHareAnimations.RUN.bake(root);
             mad = MoonHareAnimations.MAD.bake(root);
@@ -242,24 +248,26 @@ public final class YesodRenderers {
         @Override
         public void setupAnim(LivingEntityRenderState state) {
             super.setupAnim(state);
-            if (!(state instanceof Doing s)) return;
+            if (!(state instanceof Doing s) || ends.dies(s)) return;
             if (s.striking >= 0) {
                 kick.apply(s.striking, 1);
                 return;
             }
             // Each bound starts when it leaves the ground.
             if (s.going) run.apply((s.changing + 330) % 420, 1);
-            else (s.wild ? mad : idle).apply((long) (s.ageInTicks * 50), 1);
+            else (s.wild ? mad : idle).apply((long) (s.ageInTicks * 50), ends.rests(s));
             head.yRot += Mth.clamp(s.yRot, -50, 50) * Mth.DEG_TO_RAD * 0.6f;
         }
     }
 
     private static final class SeleniteBody extends SeleniteModel {
+        private final Ends ends;
         private final KeyframeAnimation emerge, idle, move, strike;
         private final ModelPart head;
 
         SeleniteBody(ModelPart root) {
             super(root);
+            ends = new Ends(root, SeleniteAnimations.DEATH, SeleniteAnimations.FIDGET);
             emerge = SeleniteAnimations.EMERGE.bake(root);
             idle = SeleniteAnimations.IDLE.bake(root);
             move = SeleniteAnimations.MOVE.bake(root);
@@ -270,7 +278,7 @@ public final class YesodRenderers {
         @Override
         public void setupAnim(LivingEntityRenderState state) {
             super.setupAnim(state);
-            if (!(state instanceof Doing s)) return;
+            if (!(state instanceof Doing s) || ends.dies(s)) return;
             if (s.changing >= 0) {
                 emerge.apply(s.changing, 1);
                 return;
@@ -280,17 +288,19 @@ public final class YesodRenderers {
                 return;
             }
             long now = (long) (s.ageInTicks * 50);
-            idle.apply(now, 1 - going(s));
+            idle.apply(now, (1 - going(s)) * ends.rests(s));
             move.apply(now, going(s));
             head.yRot += Mth.clamp(s.yRot, -40, 40) * Mth.DEG_TO_RAD * 0.5f;
         }
     }
 
     private static final class EelBody extends TideEelModel {
+        private final Ends ends;
         private final KeyframeAnimation swim, strike, leap;
 
         EelBody(ModelPart root) {
             super(root);
+            ends = new Ends(root, TideEelAnimations.DEATH, TideEelAnimations.FIDGET);
             swim = TideEelAnimations.SWIM.bake(root);
             strike = TideEelAnimations.STRIKE.bake(root);
             leap = TideEelAnimations.LEAP.bake(root);
@@ -299,19 +309,21 @@ public final class YesodRenderers {
         @Override
         public void setupAnim(LivingEntityRenderState state) {
             super.setupAnim(state);
-            if (!(state instanceof Doing s)) return;
+            if (!(state instanceof Doing s) || ends.dies(s)) return;
             if (s.changing >= 0) leap.apply(s.changing, 1);
             else if (s.striking >= 0) strike.apply(s.striking, 1);
-            else swim.apply((long) (s.ageInTicks * 50), 1);
+            else swim.apply((long) (s.ageInTicks * 50), ends.rests(s));
         }
     }
 
     private static final class MareBody extends MareModel {
+        private final Ends ends;
         private final KeyframeAnimation off, idle, move, strike;
         private final ModelPart head;
 
         MareBody(ModelPart root) {
             super(root);
+            ends = new Ends(root, MareAnimations.DEATH, MareAnimations.FIDGET);
             off = MareAnimations.GET_OFF.bake(root);
             idle = MareAnimations.IDLE.bake(root);
             move = MareAnimations.MOVE.bake(root);
@@ -322,7 +334,7 @@ public final class YesodRenderers {
         @Override
         public void setupAnim(LivingEntityRenderState state) {
             super.setupAnim(state);
-            if (!(state instanceof Doing s)) return;
+            if (!(state instanceof Doing s) || ends.dies(s)) return;
             if (s.changing >= 0) {
                 off.apply(s.changing, 1);
                 return;
@@ -332,7 +344,7 @@ public final class YesodRenderers {
                 return;
             }
             long now = (long) (s.ageInTicks * 50);
-            idle.apply(now, 1 - going(s));
+            idle.apply(now, (1 - going(s)) * ends.rests(s));
             move.apply(now, going(s));
             head.yRot += Mth.clamp(s.yRot, -40, 40) * Mth.DEG_TO_RAD * 0.5f;
         }

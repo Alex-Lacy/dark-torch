@@ -355,4 +355,172 @@ public class SeleniteAnimations {
                     turn(0.68F, 0F, 0F, 19F),
                     turn(1F, 0F, 0F, 0F)))
             .build();
+
+    public static final AnimationDefinition DEATH = AnimationDefinition.Builder.withLength(1F)
+            .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.POSITION,
+                    shift(0F, 0F, 0F, 0F),
+                    shift(0.09F, 0F, -2F, 0F),
+                    shift(0.26F, 0F, 1F, 0F),
+                    shift(0.58F, 0F, -3F, 0F),
+                    shift(0.81F, 0F, -7.4F, 0F),
+                    shift(1F, 0F, -7.7F, 0F)))
+            .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(0.18F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(0.56F, KeyframeAnimations.scaleVec(0.78F, 0.82F, 0.78F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(0.83F, KeyframeAnimations.scaleVec(0.37F, 0.39F, 0.37F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(1F, KeyframeAnimations.scaleVec(0.33F, 0.35F, 0.33F), AnimationChannel.Interpolations.CATMULLROM)))
+            .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    turn(0F, 0F, 0F, 0F),
+                    turn(0.1F, 21F, 0F, -7F),
+                    turn(0.3F, -9F, 0F, 3F),
+                    turn(0.69F, 34F, 0F, 0F),
+                    turn(1F, 28F, 0F, 0F)))
+            .addAnimation("leftRim", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    turn(0F, 0F, 0F, 0F),
+                    turn(0.15F, 0F, 0F, 19F),
+                    turn(0.53F, 0F, 0F, -28F),
+                    turn(1F, 0F, 0F, -32F)))
+            .addAnimation("leftForeArm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    turn(0F, 0F, 0F, 0F),
+                    turn(0.1F, 0F, 0F, -12F),
+                    turn(0.25F, 0F, 0F, 6F),
+                    turn(0.58F, 0F, 0F, -45F),
+                    turn(0.89F, 0F, 0F, -41F)))
+            .addAnimation("leftForeBlade", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    turn(0F, 0F, 0F, 0F),
+                    turn(0.12F, 0F, 0F, -24F),
+                    turn(0.27F, 0F, 0F, -33F),
+                    turn(0.62F, 0F, 0F, 59F),
+                    turn(1F, 0F, 0F, 66F)))
+            .addAnimation("leftMidArm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    turn(0F, 0F, 0F, 0F),
+                    turn(0.1F, 0F, 0F, -12F),
+                    turn(0.305F, 0F, 0F, 6F),
+                    turn(0.635F, 0F, 0F, -45F),
+                    turn(0.89F, 0F, 0F, -41F)))
+            .addAnimation("leftMidBlade", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    turn(0F, 0F, 0F, 0F),
+                    turn(0.12F, 0F, 0F, -24F),
+                    turn(0.325F, 0F, 0F, -33F),
+                    turn(0.675F, 0F, 0F, 59F),
+                    turn(1F, 0F, 0F, 66F)))
+            .addAnimation("leftHindArm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    turn(0F, 0F, 0F, 0F),
+                    turn(0.1F, 0F, 0F, -12F),
+                    turn(0.36F, 0F, 0F, 6F),
+                    turn(0.69F, 0F, 0F, -45F),
+                    turn(0.89F, 0F, 0F, -41F)))
+            .addAnimation("leftHindBlade", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    turn(0F, 0F, 0F, 0F),
+                    turn(0.12F, 0F, 0F, -24F),
+                    turn(0.38F, 0F, 0F, -33F),
+                    turn(0.73F, 0F, 0F, 59F),
+                    turn(1F, 0F, 0F, 66F)))
+            .addAnimation("rightRim", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    turn(0F, 0F, 0F, 0F),
+                    turn(0.15F, 0F, 0F, -19F),
+                    turn(0.53F, 0F, 0F, 28F),
+                    turn(1F, 0F, 0F, 32F)))
+            .addAnimation("rightForeArm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    turn(0F, 0F, 0F, 0F),
+                    turn(0.1F, 0F, 0F, 12F),
+                    turn(0.25F, 0F, 0F, -6F),
+                    turn(0.58F, 0F, 0F, 45F),
+                    turn(0.89F, 0F, 0F, 41F)))
+            .addAnimation("rightForeBlade", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    turn(0F, 0F, 0F, 0F),
+                    turn(0.12F, 0F, 0F, 24F),
+                    turn(0.27F, 0F, 0F, 33F),
+                    turn(0.62F, 0F, 0F, -59F),
+                    turn(1F, 0F, 0F, -66F)))
+            .addAnimation("rightMidArm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    turn(0F, 0F, 0F, 0F),
+                    turn(0.1F, 0F, 0F, 12F),
+                    turn(0.305F, 0F, 0F, -6F),
+                    turn(0.635F, 0F, 0F, 45F),
+                    turn(0.89F, 0F, 0F, 41F)))
+            .addAnimation("rightMidBlade", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    turn(0F, 0F, 0F, 0F),
+                    turn(0.12F, 0F, 0F, 24F),
+                    turn(0.325F, 0F, 0F, 33F),
+                    turn(0.675F, 0F, 0F, -59F),
+                    turn(1F, 0F, 0F, -66F)))
+            .addAnimation("rightHindArm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    turn(0F, 0F, 0F, 0F),
+                    turn(0.1F, 0F, 0F, 12F),
+                    turn(0.36F, 0F, 0F, -6F),
+                    turn(0.69F, 0F, 0F, 45F),
+                    turn(0.89F, 0F, 0F, 41F)))
+            .addAnimation("rightHindBlade", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    turn(0F, 0F, 0F, 0F),
+                    turn(0.12F, 0F, 0F, 24F),
+                    turn(0.38F, 0F, 0F, 33F),
+                    turn(0.73F, 0F, 0F, -59F),
+                    turn(1F, 0F, 0F, -66F)))
+            .build();
+
+    public static final AnimationDefinition FIDGET = AnimationDefinition.Builder.withLength(2.6F)
+            .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    turn(0F, 0F, 0F, 0F),
+                    turn(0.22F, -12F, -23F, 9F),
+                    turn(0.63F, -6F, -28F, 11F),
+                    turn(1.05F, 6F, -18F, 4F),
+                    turn(1.39F, -15F, 24F, -13F),
+                    turn(1.8F, -9F, 29F, -9F),
+                    turn(2.2F, 8F, 16F, -4F),
+                    turn(2.6F, 0F, 0F, 0F)))
+            .addAnimation("leftForeArm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    turn(0F, 0F, 0F, 0F),
+                    turn(0.08F, 0F, 0F, 0F),
+                    turn(0.39F, 0F, 0F, -36F),
+                    turn(0.65F, 0F, 0F, -28F),
+                    turn(0.82F, 0F, 0F, -34F),
+                    turn(1.13F, 0F, 0F, 0F),
+                    turn(1.23F, 0F, 0F, 0F),
+                    turn(2.6F, 0F, 0F, 0F)))
+            .addAnimation("leftForeBlade", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    turn(0F, 0F, 0F, 0F),
+                    turn(0.13F, 0F, 0F, 0F),
+                    turn(0.44F, 0F, 0F, -29F),
+                    turn(0.61F, 0F, 0F, 4F),
+                    turn(0.78F, 0F, 0F, -15F),
+                    turn(0.93F, 0F, 0F, 15F),
+                    turn(1.14F, 0F, 0F, 0F),
+                    turn(1.25F, 0F, 0F, 0F),
+                    turn(2.6F, 0F, 0F, 0F)))
+            .addAnimation("leftFore", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    turn(0F, 0F, 0F, 0F),
+                    turn(0.1F, 0F, 0F, 0F),
+                    turn(0.49F, 0F, 18F, 0F),
+                    turn(0.86F, 0F, 6F, 0F),
+                    turn(1.15F, 0F, 0F, 0F),
+                    turn(2.6F, 0F, 0F, 0F)))
+            .addAnimation("rightForeArm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    turn(0F, 0F, 0F, 0F),
+                    turn(1.24F, 0F, 0F, 0F),
+                    turn(1.55F, 0F, 0F, 36F),
+                    turn(1.81F, 0F, 0F, 28F),
+                    turn(1.98F, 0F, 0F, 34F),
+                    turn(2.29F, 0F, 0F, 0F),
+                    turn(2.39F, 0F, 0F, 0F),
+                    turn(2.6F, 0F, 0F, 0F)))
+            .addAnimation("rightForeBlade", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    turn(0F, 0F, 0F, 0F),
+                    turn(1.29F, 0F, 0F, 0F),
+                    turn(1.6F, 0F, 0F, 29F),
+                    turn(1.77F, 0F, 0F, -4F),
+                    turn(1.94F, 0F, 0F, 15F),
+                    turn(2.09F, 0F, 0F, -15F),
+                    turn(2.3F, 0F, 0F, 0F),
+                    turn(2.41F, 0F, 0F, 0F),
+                    turn(2.6F, 0F, 0F, 0F)))
+            .addAnimation("rightFore", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                    turn(0F, 0F, 0F, 0F),
+                    turn(1.26F, 0F, 0F, 0F),
+                    turn(1.65F, 0F, -18F, 0F),
+                    turn(2.02F, 0F, -6F, 0F),
+                    turn(2.31F, 0F, 0F, 0F),
+                    turn(2.6F, 0F, 0F, 0F)))
+            .build();
 }

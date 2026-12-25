@@ -246,14 +246,10 @@ public final class TiferetRenderers {
     // ---- The pairs in their own bodies ----
 
     /** What one of them is doing. The times are milliseconds into it, or less than 0 if it isn't. */
-    private static final class Doing extends LivingEntityRenderState {
-        long striking, trading, busy, passing, breaking, dying, fidget;
+    private static final class Doing extends Ends.State {
+        long striking, trading, busy, passing, breaking;
         boolean stone, within, wards;
-        int habit;
     }
-
-    /** Ticks between one small habit and the next. */
-    private static final int HABIT_EVERY = 420;
 
     private static final class Finished extends MobRenderer<Twin, Doing, EntityModel<LivingEntityRenderState>> {
         private final Identifier skin, stone;
@@ -289,19 +285,7 @@ public final class TiferetRenderers {
             state.wards = e.wards();
             state.passing = into(state, e.passed, 17);
             state.within = e.within;
-            int habit = switch (e.role) {
-                case HOUND -> 45;
-                case HUNTER -> 48;
-                case DIOSCURUS -> 53;
-                default -> 0;
-            };
-            state.dying = habit > 0 && state.deathTime > 0 ? (long) (state.deathTime * 50) : -1;
-            // It has an end of its own, so the game doesn't tip it over.
-            if (state.dying >= 0) state.deathTime = 0;
-            // Every so often, each at its own time, when it thinks nobody is there.
-            float now = (state.ageInTicks + e.getId() * 137) % HABIT_EVERY;
-            state.fidget = now < habit && !e.isAggressive() && going(state) < 0.05f ? (long) (now * 50) : -1;
-            state.habit = habit * 50;
+            if (e.role == Twin.Role.DIOSCURUS || e.role == Twin.Role.HUNTER || e.role == Twin.Role.HOUND) state.readEnds(e, state.stands());
         }
 
         @Override
@@ -320,41 +304,30 @@ public final class TiferetRenderers {
         return Mth.clamp(s.walkAnimationSpeed * 2.5f, 0, 1);
     }
 
-    /** The resting movement, with the small habit in its place while that lasts. */
-    private static void rest(Doing s, KeyframeAnimation idle, KeyframeAnimation habit, float share) {
-        float now = s.fidget < 0 ? 0 : Mth.clamp(Math.min(s.fidget, s.habit - s.fidget) / 200f, 0, 1);
-        idle.apply((long) (s.ageInTicks * 50), share * (1 - now));
-        if (now > 0) habit.apply(s.fidget, share * now);
-    }
-
     private static final class DioscurusBody extends DioscurusModel {
-        private final KeyframeAnimation idle, move, strike, trade, death, fidget;
+        private final Ends ends;
+        private final KeyframeAnimation idle, move, strike, trade;
         private final ModelPart head;
 
         DioscurusBody(ModelPart root) {
             super(root);
+            ends = new Ends(root, DioscurusAnimations.DEATH, DioscurusAnimations.FIDGET);
             idle = DioscurusAnimations.IDLE.bake(root);
             move = DioscurusAnimations.MOVE.bake(root);
             strike = DioscurusAnimations.STRIKE.bake(root);
             trade = DioscurusAnimations.TRADE.bake(root);
-            death = DioscurusAnimations.DEATH.bake(root);
-            fidget = DioscurusAnimations.FIDGET.bake(root);
             head = root.createPartLookup().apply("head");
         }
 
         @Override
         public void setupAnim(LivingEntityRenderState state) {
             super.setupAnim(state);
-            if (!(state instanceof Doing s)) return;
-            if (s.dying >= 0) {
-                death.apply(s.dying, 1);
-                return;
-            }
+            if (!(state instanceof Doing s) || ends.dies(s)) return;
             if (s.striking >= 0) strike.apply(s.striking, 1);
             else if (s.trading >= 0) trade.apply(s.trading, 1);
             else {
                 long now = (long) (s.ageInTicks * 50);
-                rest(s, idle, fidget, 1 - going(s));
+                idle.apply(now, (1 - going(s)) * ends.rests(s));
                 move.apply(now, going(s));
                 head.yRot += Mth.clamp(s.yRot, -50, 50) * Mth.DEG_TO_RAD;
                 head.xRot += s.xRot * Mth.DEG_TO_RAD * 0.7f;
@@ -363,16 +336,16 @@ public final class TiferetRenderers {
     }
 
     private static final class HunterBody extends HunterModel {
-        private final KeyframeAnimation idle, move, shoot, death, fidget;
+        private final Ends ends;
+        private final KeyframeAnimation idle, move, shoot;
         private final ModelPart head, aim;
 
         HunterBody(ModelPart root) {
             super(root);
+            ends = new Ends(root, HunterAnimations.DEATH, HunterAnimations.FIDGET);
             idle = HunterAnimations.IDLE.bake(root);
             move = HunterAnimations.MOVE.bake(root);
             shoot = HunterAnimations.SHOOT.bake(root);
-            death = HunterAnimations.DEATH.bake(root);
-            fidget = HunterAnimations.FIDGET.bake(root);
             head = root.createPartLookup().apply("head");
             aim = root.createPartLookup().apply("aim");
         }
@@ -380,11 +353,7 @@ public final class TiferetRenderers {
         @Override
         public void setupAnim(LivingEntityRenderState state) {
             super.setupAnim(state);
-            if (!(state instanceof Doing s)) return;
-            if (s.dying >= 0) {
-                death.apply(s.dying, 1);
-                return;
-            }
+            if (!(state instanceof Doing s) || ends.dies(s)) return;
             float pitch = s.xRot * Mth.DEG_TO_RAD;
             head.xRot += pitch * 0.7f;
             if (s.busy >= 0) {
@@ -394,7 +363,7 @@ public final class TiferetRenderers {
                 return;
             }
             long now = (long) (s.ageInTicks * 50);
-            rest(s, idle, fidget, 1 - going(s));
+            idle.apply(now, (1 - going(s)) * ends.rests(s));
             move.apply(now, going(s));
             head.yRot += Mth.clamp(s.yRot, -50, 50) * Mth.DEG_TO_RAD;
         }
@@ -584,33 +553,29 @@ public final class TiferetRenderers {
     }
 
     private static final class HoundBody extends HoundModel {
-        private final KeyframeAnimation idle, run, seize, hold, death, fidget;
+        private final Ends ends;
+        private final KeyframeAnimation idle, run, seize, hold;
         private final ModelPart head;
 
         HoundBody(ModelPart root) {
             super(root);
+            ends = new Ends(root, HoundAnimations.DEATH, HoundAnimations.FIDGET);
             idle = HoundAnimations.IDLE.bake(root);
             run = HoundAnimations.MOVE.bake(root);
             seize = HoundAnimations.SEIZE.bake(root);
             hold = HoundAnimations.HOLD.bake(root);
-            death = HoundAnimations.DEATH.bake(root);
-            fidget = HoundAnimations.FIDGET.bake(root);
             head = root.createPartLookup().apply("head");
         }
 
         @Override
         public void setupAnim(LivingEntityRenderState state) {
             super.setupAnim(state);
-            if (!(state instanceof Doing s)) return;
-            if (s.dying >= 0) {
-                death.apply(s.dying, 1);
-                return;
-            }
+            if (!(state instanceof Doing s) || ends.dies(s)) return;
             if (s.striking >= 0) seize.apply(s.striking, 1);
             else if (s.busy >= 0) hold.apply(s.busy, 1);
             else {
                 long now = (long) (s.ageInTicks * 50);
-                rest(s, idle, fidget, 1 - going(s));
+                idle.apply(now, (1 - going(s)) * ends.rests(s));
                 run.apply(now, going(s));
                 head.yRot += Mth.clamp(s.yRot, -40, 40) * Mth.DEG_TO_RAD * 0.7f;
             }
