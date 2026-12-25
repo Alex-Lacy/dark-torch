@@ -70,6 +70,8 @@ public final class Relics {
     /** The Lot's cast as its wearer has it now, for its tooltip (-1 for none). */
     /** The Four Rivers: which river it's turned to (0 earth, 1 fire, 2 water, 3 air). */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> RIVER = COMPONENTS.registerComponentType("river", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+    /** The Sidearm's rounds in the cylinder. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> ROUNDS = COMPONENTS.registerComponentType("rounds", b -> b.persistent(Codec.intRange(0, HodArms.ROUNDS)).networkSynchronized(ByteBufCodecs.VAR_INT));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> LOT = COMPONENTS.registerComponentType("lot_cast", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
     /** Flasks a Widow's Cruse holds, and the mark on the flasks it made (worth nothing to the Coffer). */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> FLASKS = COMPONENTS.registerComponentType("cruse_flasks", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
@@ -173,6 +175,9 @@ public final class Relics {
             p -> p.humanoidArmor(net.minecraft.world.item.equipment.ArmorMaterials.NETHERITE, net.minecraft.world.item.equipment.ArmorType.CHESTPLATE).fireResistant());
     public static final DeferredItem<RelicItem> SILVER_SWARM = relic("silver_swarm", Grade.BRIAH, true);
     public static final DeferredItem<RelicItem> PECTORAL_OF_RIGHTEOUSNESS = relic("pectoral_of_righteousness", Grade.BRIAH, true);
+    public static final DeferredItem<HodArms.Sidearm> SIDEARM = item("sidearm", HodArms.Sidearm::new, p -> p.stacksTo(1));
+    public static final DeferredItem<RelicItem> WINGED_SANDALS = relic("winged_sandals", Grade.BRIAH, true);
+    public static final DeferredItem<HodArms.Poisoner> POISONER = item("poisoner", HodArms.Poisoner::new, p -> p.stacksTo(1));
     public static final DeferredItem<RelicItem> BARE_FEET = relic("bare_feet", Grade.BRIAH, true);
     public static final DeferredItem<RelicItem> FIG_LEAF = item("fig_leaf", p -> new RelicItem(p, Grade.YETZIRAH, true),
             p -> p.stacksTo(1).component(net.minecraft.core.component.DataComponents.EQUIPPABLE, net.minecraft.world.item.equipment.Equippable.builder(net.minecraft.world.entity.EquipmentSlot.LEGS).build()));
