@@ -496,14 +496,15 @@ public final class ChesedStorms {
             AbyssWeather.Rain rain = AbyssWeather.on(map, now, v.x, e.getY() + 1, v.z);
             if (rain == AbyssWeather.Rain.NONE) continue;
             if (rain == AbyssWeather.Rain.OIL) {
-                e.heal(1);
+                if (!darktorch.fight.AtBay.shut(e, false)) e.heal(1);
                 ChesedOil.anoint(e, ChesedOil.COLUMN);
                 continue;
             }
             e.clearFire();
             ChesedOil.wash(e);
-            if (rain == AbyssWeather.Rain.DOWNPOUR) e.heal(1);
-            else if (!(e instanceof Player) && now / 20 % 4 == 0) e.heal(1);
+            if (rain == AbyssWeather.Rain.DOWNPOUR) {
+                if (!darktorch.fight.AtBay.shut(e, false)) e.heal(1);
+            } else if (!(e instanceof Player) && now / 20 % 4 == 0) e.heal(1);
         }
     }
 
@@ -575,6 +576,12 @@ public final class ChesedStorms {
         if (p.getPersistentData().getLongOr(SPENT, 0) >= until) return;
         p.getPersistentData().putLong(SPENT, until);
         p.addEffect(new MobEffectInstance(MERCY_SPENT, ticks, 0, false, false, true));
+    }
+
+    /** Gives it back. */
+    public static void restore(ServerPlayer p) {
+        p.getPersistentData().remove(SPENT);
+        p.removeEffect(MERCY_SPENT);
     }
 
     static void leftChesed(ServerPlayer p) {
