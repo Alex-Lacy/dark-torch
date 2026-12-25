@@ -386,6 +386,7 @@ public class Bailiff extends Monster {
         if (f == null) return;
         Vec3 in = position().subtract(f.position()).multiply(1, 0, 1);
         if (in.lengthSqr() < 0.01) return;
+        hauls++;
         // About 3 blocks: a push of 0.75 a tick slows to a stop over about four.
         Vec3 pull = in.normalize().scale(Math.min(HAUL, in.length() - 1.5) * 0.25);
         f.setDeltaMovement(pull.x, 0.2, pull.z);
@@ -428,6 +429,9 @@ public class Bailiff extends Monster {
     public void whirlNow() { act(WHIRLING); aim = null; }
     /** Begins the haul at once, on whoever his stake holds. */
     public void haulNow() { act(HAULING); }
+    /** How many times he has hauled, for the tests. */
+    public int hauls() { return hauls; }
+    private int hauls;
     @Nullable public Stake stake() { return stake; }
     /** Chains this one at his feet at once, as if the hook had taken them. */
     public Stake chainNow(LivingEntity who) {

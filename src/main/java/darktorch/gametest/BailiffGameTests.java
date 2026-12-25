@@ -65,8 +65,10 @@ final class BailiffGameTests {
     /** The haul: the one his stake holds is yanked about 3 blocks toward him, and takes no harm from it. */
     static void haul(GameTestHelper helper) {
         SeraphGameTests.Floor.at(helper, 11, f -> {
-            // An armour stand: it stays where it is put, and moves when it is pulled.
-            var held = f.add(EntityTypes.ARMOR_STAND.create(f.level(), EntitySpawnReason.TRIGGERED), 0, 0, 6);
+            // A pig, tied up so it doesn't wander: it moves only when it is pulled.
+            var held = f.add(EntityTypes.PIG.create(f.level(), EntitySpawnReason.TRIGGERED), 0, 0, 6);
+            held.setSpeed(0);
+            held.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED).setBaseValue(0);
             Bailiff b = bailiff(f, 0, 0);
             b.setTarget(held);
             chain(f, b, held);
@@ -78,7 +80,7 @@ final class BailiffGameTests {
             });
             f.after(2 + Bailiff.HAUL_WARN + 12, true, () -> {
                 double now = held.distanceTo(b);
-                check(helper, now < before[0] - 1.5, "the haul should bring the prisoner in: " + before[0] + " -> " + now);
+                check(helper, now < before[0] - 1.5, "the haul should bring the prisoner in: " + before[0] + " -> " + now + ", his action " + b.action() + ", hauls " + b.hauls());
                 check(helper, held.getHealth() == before[1], "the haul itself should do no harm");
             });
         });
