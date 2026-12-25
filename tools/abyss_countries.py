@@ -172,5 +172,6 @@ words |= {'message.darktorch.paradise.welcome': 'You may stay.', 'message.darkto
           'message.darktorch.paradise.cut': 'It was here before you. Your name is Other now, until something you plant has grown.', 'message.darktorch.paradise.planted': 'Now let it grow.',
           'message.darktorch.paradise.grown': 'You have your name again.', 'message.darktorch.paradise.water': 'Do not say: water, water.',
           'message.darktorch.paradise.honey': 'Sweet, and enough.', 'message.darktorch.paradise.honey_more': 'More is too much.',
+          'find.darktorch.vault.1': 'NO ADMITTANCE', 'find.darktorch.vault.2': 'without a slip', 'find.darktorch.vault.3': 'from the genizah',
           'find.darktorch.carved_name.1': 'you were', 'find.darktorch.carved_name.2': 'here'}
 write(names / 'en_us.json', words)

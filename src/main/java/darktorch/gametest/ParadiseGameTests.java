@@ -37,6 +37,7 @@ final class ParadiseGameTests {
         add(event, env, "door_is_open_to_one", ParadiseGameTests::door);
         add(event, env, "everything_grows", ParadiseGameTests::soil);
         add(event, env, "marble_is_not_water", ParadiseGameTests::marble);
+        add(event, env, "a_vault_opens_for_a_slip", ParadiseGameTests::vault);
         add(event, env, "cut_the_shoots", ParadiseGameTests::shoots);
     }
 
@@ -73,6 +74,22 @@ final class ParadiseGameTests {
         helper.setBlock(at, AbyssBlocks.GARDEN_TURF.get());
         for (Block b : new Block[] {Blocks.WHEAT, Blocks.NETHER_WART, Blocks.CACTUS, Blocks.SUGAR_CANE, Blocks.OAK_SAPLING, Blocks.CRIMSON_FUNGUS, Blocks.WITHER_ROSE, Blocks.BAMBOO, Blocks.RED_MUSHROOM, Blocks.SWEET_BERRY_BUSH, Blocks.CHORUS_FLOWER, Blocks.DEAD_BUSH})
             check(helper, b.defaultBlockState().canSurvive(helper.getLevel(), up), b + " won't grow");
+        helper.succeed();
+    }
+
+    /** One of Hod's vaults: shut to a hand, and all of its door open to a slip. */
+    private static void vault(GameTestHelper helper) {
+        BlockState door = AbyssBlocks.VAULT_DOOR.get().defaultBlockState();
+        for (int x = 0; x < 3; x++) for (int y = 1; y < 4; y++) helper.setBlock(new BlockPos(x, y, 1), door.setValue(darktorch.abyss.VaultDoorBlock.SLOT, x == 1 && y == 2));
+        ServerPlayer p = player(helper);
+        BlockPos slot = new BlockPos(1, 2, 1);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.PAPER));
+        helper.useBlock(slot, p);
+        helper.assertBlockPresent(AbyssBlocks.VAULT_DOOR.get(), slot);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AbyssBlocks.VAULT_SLIP.get()));
+        helper.useBlock(slot, p);
+        for (int x = 0; x < 3; x++) for (int y = 1; y < 4; y++) helper.assertBlockPresent(Blocks.AIR, new BlockPos(x, y, 1));
+        check(helper, p.getMainHandItem().isEmpty(), "it gave the slip back");
         helper.succeed();
     }
 

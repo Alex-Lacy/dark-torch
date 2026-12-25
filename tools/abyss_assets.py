@@ -1353,6 +1353,14 @@ capped('scroll_niches', 'hall_flagstone', pickaxe, 'hall_flagstone')
 capped('charred_shelf', 'charred_hallwood', axe, 'charred_hallwood')
 cube('charred_hallwood', tool=axe)
 for b in ('lead_sheet', 'lead_door_leaf'): cube(b, tool=pickaxe)
+# A vault's walls and door: the same lead, but nothing short of a slip gets through it.
+state('vault_lead', {'variants': {'leaf=false': {'model': TEX + 'lead_sheet'}, 'leaf=true': {'model': TEX + 'lead_door_leaf'}}})
+item('vault_lead', TEX + 'lead_sheet')
+named('vault_lead', pickaxe, name='Vault Lead')
+state('vault_door', {'variants': {'slot=false': {'model': TEX + 'lead_door_leaf'}, 'slot=true': {'model': model('vault_door_slot', {'parent': MC + 'cube_all', 'textures': {'all': TEX + 'vault_door_slot'}})}}})
+item('vault_door', TEX + 'vault_door_slot')
+named('vault_door', pickaxe, name='Vault Door')
+flat('vault_slip', NS + 'item/abyss/vault_slip')
 cube('hall_lamp', glow='hall_lamp_glow', tool=pickaxe)
 cube('dull_hall_lamp', 'hall_lamp', tool=pickaxe)
 shaped('hall_parquet', NS + 'hall_parquet', 4, ['##', '##'], {'#': NS + 'hallwood_planks'})
@@ -2138,7 +2146,12 @@ chest('malkuth_tower', pool((3, 5), *KINGLY), pool(1, loot('minecraft:golden_app
 LETTERED = {'type': 'minecraft:item', 'name': 'minecraft:book', 'weight': 3, 'modifier': {'type': 'minecraft:enchant_with_levels', 'levels': {'type': 'minecraft:uniform', 'min': 25, 'max': 39}}}
 DESK = (loot('minecraft:paper', 6, 3, 12), loot('minecraft:book', 5, 1, 4), loot('minecraft:ink_sac', 4, 1, 5), loot('minecraft:feather', 4, 1, 5), loot('minecraft:map', 1), loot('minecraft:writable_book', 2))
 KEPT = (loot('minecraft:gold_ingot', 5, 2, 6), loot('minecraft:lapis_lazuli', 5, 4, 12), loot('minecraft:emerald', 3, 1, 4), loot('minecraft:diamond', 2, 1, 3), loot('minecraft:experience_bottle', 4, 2, 7))
-chest('hod_room', pool((2, 4), *DESK), pool((1, 2), *KEPT), pool(1, LETTERED, {**NOTHING, 'weight': 9}))
+chest('hod_room', pool((2, 4), *DESK), pool((1, 2), *KEPT), pool(1, loot(NS + 'vault_slip', 1), {**NOTHING, 'weight': 11}), pool(1, LETTERED, {**NOTHING, 'weight': 9}))
+# Its chest always has a slip for a vault in it, laid away with everything else that's worn out.
+chest('hod_genizah', pool((2, 4), *DESK), pool((1, 2), *KEPT), pool(1, loot(NS + 'vault_slip')), pool(1, LETTERED, {**NOTHING, 'weight': 9}))
+names['item.darktorch.vault_slip'] = 'Vault Slip'
+names['item.darktorch.vault_slip.lore'] = 'Admit the bearer. One visit.'
+names['message.darktorch.vault'] = "It's shut. There's a slot in it, about as wide as a slip of paper."
 chest('hod_hall', pool((2, 4), *KEPT), pool(1, LETTERED), pool(1, LETTERED, loot('minecraft:golden_apple', 3, 1, 2), {**NOTHING, 'weight': 4}))
 chest('hod_burnt', pool((1, 3), loot('minecraft:charcoal', 6, 2, 8), loot('minecraft:gunpowder', 3, 1, 5), loot('minecraft:gold_nugget', 4, 3, 12)), pool(1, LETTERED, {**NOTHING, 'weight': 5}))
 chest('hod_sealed', pool((2, 4), *KEPT), pool(1, LETTERED, {**NOTHING, 'weight': 2}), pool(1, loot(NS + 'page_of_raziel', 1), {**NOTHING, 'weight': 7}))

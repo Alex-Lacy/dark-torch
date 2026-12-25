@@ -545,7 +545,7 @@ public final class NetzachMobs {
         }
 
         /** Puts one down on open ground, as a lump of what the ground is. It doesn't come and go with the Moon, which is how you can tell. */
-        static boolean lump(ServerLevel level, BlockPos on, net.minecraft.world.level.block.state.BlockState of) {
+        public static boolean lump(ServerLevel level, BlockPos on, net.minecraft.world.level.block.state.BlockState of) {
             Vec3 at = new Vec3(on.getX(), on.getY(), on.getZ());
             for (int k = 0; k < 4; k++) if (!level.getBlockState(on.offset(-(k & 1), -1, -(k >> 1))).isSolidRender() && level.getBlockState(on.offset(-(k & 1), -1, -(k >> 1))).getCollisionShape(level, on.offset(-(k & 1), -1, -(k >> 1))).isEmpty()) return false;
             if (!level.noCollision(MIMIC.get().getSpawnAABB(at.x, at.y, at.z))) return false;

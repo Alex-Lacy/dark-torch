@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "leaf=false": {
+   "model": "darktorch:block/abyss/lead_sheet"
+  },
+  "leaf=true": {
+   "model": "darktorch:block/abyss/lead_door_leaf"
+  }
+ }
+}

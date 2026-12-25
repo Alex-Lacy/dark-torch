@@ -130,7 +130,7 @@ final class HodHalls {
             for (int y = 1; y <= Math.min(5, high); y++) k.set(x, y, z, "archive_shelf_worn|archive_shelf_worn|archive_shelf_empty|pigeonholes|brown_wool");
             if (high >= 1 && unit(k, x + 20, z + 45) < 0.5) k.set(x, Math.min(5, (int) high) + 1, z, PAPER);
         }
-        k.box(-1, 1, -1, 1, 1, 1, "brown_carpet").set(0, 1, 0, "candle[candles=4,lit=true]").chest(2, 1, 0, Direction.WEST, "hod_room");
+        k.box(-1, 1, -1, 1, 1, 1, "brown_carpet").set(0, 1, 0, "candle[candles=4,lit=true]").chest(2, 1, 0, Direction.WEST, "hod_genizah");
     }
 
     /** A drawer for every book there is, in two rings, and a desk where nobody answers. */
@@ -204,15 +204,21 @@ final class HodHalls {
         k.set(-2, 1, -2, "cauldron").set(2, 1, -2, DRAWERS).set(2, 2, -2, "candle[candles=3,lit=true]");
     }
 
-    /** A lead box with a door as thick as a wall, left open by about a body's width. */
+    /** A lead box with one door, and the door wants a slip. What's in it is the ore somebody thought worth keeping from everyone. */
     private static void strongRoom(Kit k) {
-        k.box(-5, 0, -5, 5, 0, 5, LEAD).box(-5, 1, -5, 5, 6, 5, LEAD).box(-4, 1, -4, 4, 5, 4, "air");
-        for (int a = -4; a <= 4; a += 2) for (int side = -1; side <= 1; side += 2) k.col(a, side * 5, 1, 6, a == 0 ? LEAD : "lead_door_leaf").col(side * 5, a, 1, 6, a == 0 ? LEAD : "lead_door_leaf");
-        for (int a = -5; a <= 5; a++) for (int side = -1; side <= 1; side += 2) for (int y = 1; y <= 6; y += 5) k.set(a, y, side * 5, "waxed_cut_copper").set(side * 5, y, a, "waxed_cut_copper");
-        // The way in, and the door standing off from it on its hinge.
-        k.box(-1, 1, 5, 1, 4, 5, "air").box(2, 1, 6, 2, 4, 8, "lead_door_leaf").box(3, 1, 6, 3, 4, 8, "waxed_cut_copper").set(3, 2, 7, "gold_block").set(3, 3, 7, "gold_block");
+        String wall = "vault_lead[leaf=false]", leaf = "vault_lead[leaf=true]";
+        k.box(-5, 0, -5, 5, 0, 5, wall).box(-5, 1, -5, 5, 6, 5, wall).box(-4, 1, -4, 4, 5, 4, "air");
+        for (int a = -4; a <= 4; a += 2) for (int side = -1; side <= 1; side += 2) if (a != 0) k.col(a, side * 5, 1, 6, leaf).col(side * 5, a, 1, 6, leaf);
+        // Bands of copper round the outside, and a way worn to the door.
+        for (int a = -6; a <= 6; a++) for (int side = -1; side <= 1; side += 2) for (int y = 1; y <= 6; y += 5) {
+            if (y > 1 || side < 0 || Math.abs(a) > 1) k.set(a, y, side * 6, "waxed_cut_copper");
+            k.set(side * 6, y, a, "waxed_cut_copper");
+        }
+        k.box(-1, 1, 5, 1, 4, 5, "vault_door[slot=false]").set(0, 2, 5, "vault_door[slot=true]").col(-2, 6, 2, 5, "waxed_cut_copper").col(2, 6, 2, 5, "waxed_cut_copper").box(-2, 5, 6, 2, 5, 6, "waxed_cut_copper").box(-1, 0, 6, 1, 0, 9, "red_wool");
+        k.set(3, 1, 8, WOOD).set(3, 2, 8, DESK_LAMP).sign(4, 1, 8, "oak_sign[rotation=0]", "vault", 3);
         k.box(-4, 1, -4, 4, 1, -4, "raw_gold_block|gold_block|raw_iron_block|raw_copper_block|" + DRAWERS).box(-4, 2, -4, 4, 2, -4, "gold_ore|iron_ore|lapis_ore|" + DRAWERS + "|" + DRAWERS + "|air").box(-4, 1, -3, -4, 3, 3, DRAWERS).box(4, 1, -3, 4, 3, 3, DRAWERS);
-        k.set(0, 5, 0, LAMP).box(-1, 1, 0, 1, 1, 0, SLAB).set(0, 2, 0, PAPER).set(-1, 2, 0, "candle[candles=1]").chest(0, 1, -3, Direction.SOUTH, "hod_hall");
+        k.box(-4, 1, 3, -3, 1, 4, "gold_ore|diamond_ore|raw_gold_block").set(-4, 2, 4, "gold_ore").box(3, 1, 3, 4, 1, 4, "emerald_ore|lapis_ore|raw_iron_block").set(4, 2, 4, "diamond_ore");
+        k.set(0, 5, 0, LAMP).box(-1, 1, 0, 1, 1, 0, SLAB).set(0, 2, 0, PAPER).set(-1, 2, 0, "candle[candles=1]").chest(0, 1, -3, Direction.SOUTH, "hod_hall").chest(-1, 1, -3, Direction.SOUTH, "hod_room");
     }
 
     /** For sums too large for a desk. Its beads are as they were left. */

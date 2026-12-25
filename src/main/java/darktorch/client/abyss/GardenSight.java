@@ -100,13 +100,18 @@ public final class GardenSight {
         you.nameTag = null;
         you.scoreText = null;
         you.shadowPieces.clear();
+        // It has the water over it to shine through.
+        you.lightCoords = net.minecraft.util.LightCoordsUtil.FULL_BRIGHT;
         var camera = event.getLevelRenderState().cameraRenderState;
         Vec3 at = mc.player.getPosition(part);
         double face = under.getY() + SURFACE;
         PoseStack pose = event.getPoseStack();
         pose.pushPose();
         pose.translate(at.x - camera.pos.x, 2 * face - at.y - camera.pos.y, at.z - camera.pos.z);
+        // Lit from above, like the one it's the image of.
+        var upright = new org.joml.Matrix3f(pose.last().normal());
         pose.scale(1, -1, 1);
+        pose.last().normal().set(upright);
         mc.getEntityRenderDispatcher().submit(you, camera, 0, 0, 0, pose, event.getSubmitNodeCollector());
         pose.popPose();
     }
