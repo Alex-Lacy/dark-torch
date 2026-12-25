@@ -284,7 +284,7 @@ public class Seraph extends Monster {
             Vec3 side = new Vec3(-dir.z, 0, dir.x);
             if (side.dot(e.position().subtract(position())) < 0) side = side.reverse();
             e.push(side.x * 1.1, 0.4, side.z * 1.1);
-            e.hurtMarked = true;
+            e.needsSync = true;
         }
         if (end) {
             burnFrom = from;

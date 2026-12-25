@@ -199,7 +199,7 @@ final class SeraphGameTests {
             s.target(p);
             s.lineUp();
             f.after(Seraph.DIVE_AT + 3, false, () -> {
-                var arrow = net.minecraft.world.entity.EntityType.ARROW.create(f.level, EntitySpawnReason.TRIGGERED);
+                var arrow = net.minecraft.world.entity.EntityTypes.ARROW.create(f.level, EntitySpawnReason.TRIGGERED);
                 arrow.setOwner(p);
                 arrow.setPos(s.position());
                 s.hurtServer(f.level, f.level.damageSources().arrow(arrow, p), 6);

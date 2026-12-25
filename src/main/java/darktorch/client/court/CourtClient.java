@@ -55,7 +55,7 @@ public final class CourtClient {
         private final ModelPart faceL, faceR, feetL, feetR, flyL, flyR, head;
 
         Wings(ModelPart root) {
-            super(root, RenderTypes::entityCutoutNoCull);
+            super(root, RenderTypes::entityCutout);
             ModelPart body = root.getChild("body");
             head = body.getChild("head");
             faceL = body.getChild("face_l");
