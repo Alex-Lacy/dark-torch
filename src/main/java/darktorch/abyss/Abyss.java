@@ -78,6 +78,7 @@ public final class Abyss {
         gameBus.addListener(Tiferet::tick);
         gameBus.addListener(Netzach::tick);
         gameBus.addListener(Yesod::tick);
+        gameBus.addListener(Hod::tick);
         gameBus.addListener(Malkuth::tick);
         gameBus.addListener(Malkuth::placed);
         gameBus.addListener(Yesod::held);

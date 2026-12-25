@@ -63,6 +63,7 @@ public final class AbyssLight {
         if (map == null) return 0;
         int slab = Slabs.slabAt(pos.getX(), pos.getZ());
         if (slab <= AbyssMap.KETER || slab >= AbyssMap.FLOORS || slab == AbyssMap.DAAT) return 0;
+        if (slab == AbyssMap.HOD) return hod(map.hod, Slabs.virtualX(pos.getX()), pos.getY(), Slabs.virtualZ(pos.getZ()));
         Key key = new Key(map.seed(), net.minecraft.core.SectionPos.asLong(pos));
         Sources s = SOURCES.get(key);
         if (s == null) {
@@ -75,6 +76,18 @@ public final class AbyssLight {
         for (AbyssMap.Star star : s.stars) best = Math.max(best, AbyssMap.falloff(Math.sqrt(sq(star.x() - x) + sq(star.y() - y) + sq(star.z() - z))));
         for (Lamp l : s.lamps) best = Math.max(best, (int) Math.round(15 * (1 - Math.sqrt(sq(l.x - x) + sq(l.y - y) + sq(l.z - z)) / LAMP)));
         return best;
+    }
+
+    /** Hod's lamps are too many to count, so each room has a light of its own, a little less in its corners, and its stairs and doors borrow from it. */
+    private static int hod(HodMap hod, long x, int y, long z) {
+        int s = HodMap.storey(y);
+        if (s < 0 || s >= HodMap.STOREYS) return 0;
+        int cx = HodMap.cell(x), cz = HodMap.cell(z);
+        if (hod.lodge(cx, s, cz)) return 14;
+        int light = hod.light(cx, s, cz);
+        if (light == 0 || hod.at(cx, s, cz).kind[HodMap.index(cx, cz)] != HodMap.PLAIN) return light;
+        double far = Math.sqrt(sq(HodMap.local(x) - 8) + sq(HodMap.local(z) - 8));
+        return Math.max(1, light - (int) Math.max(0, (far - 4) * 0.6));
     }
 
     private static Sources find(AbyssMap map, int slab, BlockPos pos) {

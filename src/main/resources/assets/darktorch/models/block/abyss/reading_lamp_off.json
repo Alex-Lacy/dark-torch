@@ -1,0 +1,216 @@
+{
+ "parent": "minecraft:block/block",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "particle": "darktorch:block/abyss/hall_brass",
+  "brass": "darktorch:block/abyss/hall_brass",
+  "lamp": "darktorch:block/abyss/hall_lamp",
+  "glow": "darktorch:block/abyss/hall_lamp_glow"
+ },
+ "elements": [
+  {
+   "from": [
+    5,
+    0,
+    5
+   ],
+   "to": [
+    11,
+    1,
+    11
+   ],
+   "faces": {
+    "down": {
+     "uv": [
+      2,
+      5,
+      8,
+      11
+     ],
+     "texture": "#brass"
+    },
+    "up": {
+     "uv": [
+      2,
+      5,
+      8,
+      11
+     ],
+     "texture": "#brass"
+    },
+    "north": {
+     "uv": [
+      2,
+      5,
+      8,
+      11
+     ],
+     "texture": "#brass"
+    },
+    "south": {
+     "uv": [
+      2,
+      5,
+      8,
+      11
+     ],
+     "texture": "#brass"
+    },
+    "west": {
+     "uv": [
+      2,
+      5,
+      8,
+      11
+     ],
+     "texture": "#brass"
+    },
+    "east": {
+     "uv": [
+      2,
+      5,
+      8,
+      11
+     ],
+     "texture": "#brass"
+    }
+   }
+  },
+  {
+   "from": [
+    7.25,
+    1,
+    7.25
+   ],
+   "to": [
+    8.75,
+    5,
+    8.75
+   ],
+   "faces": {
+    "down": {
+     "uv": [
+      6,
+      4,
+      8,
+      12
+     ],
+     "texture": "#brass"
+    },
+    "up": {
+     "uv": [
+      6,
+      4,
+      8,
+      12
+     ],
+     "texture": "#brass"
+    },
+    "north": {
+     "uv": [
+      6,
+      4,
+      8,
+      12
+     ],
+     "texture": "#brass"
+    },
+    "south": {
+     "uv": [
+      6,
+      4,
+      8,
+      12
+     ],
+     "texture": "#brass"
+    },
+    "west": {
+     "uv": [
+      6,
+      4,
+      8,
+      12
+     ],
+     "texture": "#brass"
+    },
+    "east": {
+     "uv": [
+      6,
+      4,
+      8,
+      12
+     ],
+     "texture": "#brass"
+    }
+   }
+  },
+  {
+   "from": [
+    5,
+    5,
+    5
+   ],
+   "to": [
+    11,
+    10,
+    11
+   ],
+   "faces": {
+    "down": {
+     "uv": [
+      3,
+      3,
+      13,
+      13
+     ],
+     "texture": "#lamp"
+    },
+    "up": {
+     "uv": [
+      3,
+      3,
+      13,
+      13
+     ],
+     "texture": "#lamp"
+    },
+    "north": {
+     "uv": [
+      3,
+      3,
+      13,
+      13
+     ],
+     "texture": "#lamp"
+    },
+    "south": {
+     "uv": [
+      3,
+      3,
+      13,
+      13
+     ],
+     "texture": "#lamp"
+    },
+    "west": {
+     "uv": [
+      3,
+      3,
+      13,
+      13
+     ],
+     "texture": "#lamp"
+    },
+    "east": {
+     "uv": [
+      3,
+      3,
+      13,
+      13
+     ],
+     "texture": "#lamp"
+    }
+   }
+  }
+ ]
+}

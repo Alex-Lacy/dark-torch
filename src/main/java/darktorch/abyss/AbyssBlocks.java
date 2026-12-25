@@ -352,6 +352,25 @@ public final class AbyssBlocks {
     public static final DeferredItem<Item> DULCINEAS_FAVOUR = item("dulcineas_favour", p -> p.stacksTo(1).fireResistant());
     static { addToTab(APRON); }
 
+    // ---- Hod ----
+
+    public static final DeferredBlock<Block> HALLWOOD_PLANKS = planks("hallwood", MapColor.TERRACOTTA_BROWN);
+    public static final DeferredBlock<RotatedPillarBlock> HALLWOOD_POST = log("hallwood_post", MapColor.TERRACOTTA_BROWN);
+    public static final DeferredBlock<Block> HALL_PLASTER = stone("hall_plaster", MapColor.SAND, 1.5f, SoundType.CALCITE), HALL_WAINSCOT = fitting("hall_wainscot", MapColor.TERRACOTTA_BROWN), HALL_CEILING = fitting("hall_ceiling", MapColor.TERRACOTTA_BROWN),
+            HALL_PARQUET = fitting("hall_parquet", MapColor.TERRACOTTA_ORANGE), HALL_FLAGSTONE = stone("hall_flagstone", MapColor.TERRACOTTA_RED, 1.5f, SoundType.PACKED_MUD);
+    /** What the archive is kept in. */
+    public static final DeferredBlock<Block> ARCHIVE_SHELF = fitting("archive_shelf", MapColor.TERRACOTTA_BROWN), ARCHIVE_SHELF_WORN = fitting("archive_shelf_worn", MapColor.TERRACOTTA_BROWN), ARCHIVE_SHELF_EMPTY = fitting("archive_shelf_empty", MapColor.TERRACOTTA_BROWN),
+            CARD_DRAWERS = fitting("card_drawers", MapColor.TERRACOTTA_YELLOW), PIGEONHOLES = fitting("pigeonholes", MapColor.TERRACOTTA_BROWN), SCROLL_NICHES = stone("scroll_niches", MapColor.TERRACOTTA_ORANGE, 1.5f, SoundType.PACKED_MUD),
+            CHARRED_HALLWOOD = fitting("charred_hallwood", MapColor.COLOR_BLACK), CHARRED_SHELF = fitting("charred_shelf", MapColor.COLOR_BLACK);
+    /** These shine to look at. What light a room has is the room's own: see AbyssLight. */
+    public static final DeferredBlock<Block> HALL_LAMP = stone("hall_lamp", MapColor.GOLD, 0.6f, SoundType.COPPER_BULB), DULL_HALL_LAMP = stone("dull_hall_lamp", MapColor.TERRACOTTA_YELLOW, 0.6f, SoundType.COPPER_BULB);
+    public static final DeferredBlock<ReadingLampBlock> READING_LAMP = block("reading_lamp", ReadingLampBlock::new, p -> p.mapColor(MapColor.GOLD).strength(0.4f).noOcclusion().sound(SoundType.LANTERN));
+    public static final DeferredBlock<RotatedPillarBlock> HALL_BRASS = block("hall_brass", BrassTubeBlock::new, p -> p.mapColor(MapColor.GOLD).strength(1.5f, 6f).noOcclusion().requiresCorrectToolForDrops().sound(SoundType.COPPER));
+    public static final DeferredBlock<FenceBlock> HALL_BRASS_RAIL = block("hall_brass_rail", FenceBlock::new, p -> p.mapColor(MapColor.GOLD).strength(1.5f, 6f).noOcclusion().requiresCorrectToolForDrops().sound(SoundType.COPPER));
+    public static final DeferredBlock<Block> LEAD_SHEET = stone("lead_sheet", MapColor.COLOR_GRAY, 3f, SoundType.NETHERITE_BLOCK), LEAD_DOOR_LEAF = stone("lead_door_leaf", MapColor.COLOR_GRAY, 3f, SoundType.NETHERITE_BLOCK);
+    public static final DeferredBlock<ShelfmarkBlock> SHELFMARK = block("shelfmark", ShelfmarkBlock::new, p -> p.mapColor(MapColor.GOLD).instabreak().noCollision().noOcclusion().sound(SoundType.COPPER));
+    public static final DeferredBlock<net.minecraft.world.level.block.CarpetBlock> LOOSE_PAPER = block("loose_paper", net.minecraft.world.level.block.CarpetBlock::new, p -> p.mapColor(MapColor.SNOW).instabreak().noCollision().noOcclusion().replaceable().sound(SoundType.LEAF_LITTER));
+
     // ---- Malkuth ----
 
     public static final DeferredBlock<Block> KINGDOMSTONE = stone("kingdomstone", MapColor.TERRACOTTA_BROWN, 2f, SoundType.DEEPSLATE), POLISHED_KINGDOMSTONE = stone("polished_kingdomstone", MapColor.TERRACOTTA_BROWN, 2f, SoundType.POLISHED_DEEPSLATE),
@@ -466,6 +485,11 @@ public final class AbyssBlocks {
 
     private static DeferredBlock<Block> stone(String id, MapColor colour, float hardness, SoundType sound) {
         return block(id, Block::new, p -> p.mapColor(colour).strength(hardness, hardness * 4).requiresCorrectToolForDrops().sound(sound));
+    }
+
+    /** Something made of wood that belongs indoors. */
+    private static DeferredBlock<Block> fitting(String id, MapColor colour) {
+        return block(id, Block::new, p -> p.mapColor(colour).strength(1.5f, 3f).sound(SoundType.CHISELED_BOOKSHELF));
     }
 
     private static DeferredBlock<Block> lasting(String id, MapColor colour) {

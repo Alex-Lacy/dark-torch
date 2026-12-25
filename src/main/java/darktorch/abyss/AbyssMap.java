@@ -18,18 +18,17 @@ public final class AbyssMap {
     /** Floors built so far, counting the two empty slabs. */
     public static final int FLOORS = 13;
 
-    /** Hod keeps its place in the count, but there's nothing in it yet: going down out of Netzach brings you to Yesod. */
     public static boolean built(int slab) {
-        return slab >= 0 && slab < FLOORS && slab != HOD;
+        return slab >= 0 && slab < FLOORS;
     }
 
     /** The next built floor down from one, or up. The last floor's next is {@link #FLOORS}. */
     public static int below(int slab) {
-        return slab + 1 == HOD ? YESOD : slab + 1;
+        return slab + 1;
     }
 
     public static int above(int slab) {
-        return slab - 1 == HOD ? NETZACH : slab - 1;
+        return slab - 1;
     }
 
     private static final String[] FLOOR_KEYS = {"keter", "chokmah", "binah", "daat", "chesed", "gevurah", "tiferet", "netzach", "hod", "yesod", "malkuth", "malkuth", "malkuth"};
@@ -130,6 +129,8 @@ public final class AbyssMap {
     public final Hearts hearts = new Hearts(this);
     /** Malkuth's altars, rivers, land and ruins. */
     public final Kingdom kingdom = new Kingdom(this);
+    /** Hod's rooms. */
+    public final HodMap hod;
 
     /** The game's own is careful about numbers far bigger than any of these, and takes a sixth of the time it takes to make a chunk. */
     static double hypot(double x, double z) {
@@ -138,6 +139,7 @@ public final class AbyssMap {
 
     public AbyssMap(long seed) {
         this.seed = seed;
+        hod = new HodMap(seed, hearts);
     }
 
     /** The Abyss's own seed: safe to tell clients, since it's a one-way hash of the world's. */
@@ -219,7 +221,7 @@ public final class AbyssMap {
     /** Every island whose land could reach a box of virtual x and z, anywhere in the slab's height range. */
     public List<Island> islands(int slab, double x0, double z0, double x1, double z1, double y0, double y1) {
         List<Island> out = new ArrayList<>();
-        if (!built(slab) || slab >= FALL) return out;
+        if (!built(slab) || slab == HOD || slab >= FALL) return out;
         int c = cell(slab), v = cellHeight(slab);
         double reach = maxReach(slab);
         int rows = slab == YESOD ? YESOD_DEEP : Slabs.floorDepth(slab) / v;

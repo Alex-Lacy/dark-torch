@@ -1,0 +1,14 @@
+{
+ "variants": {
+  "axis=x": {
+   "model": "darktorch:block/abyss/hall_brass"
+  },
+  "axis=y": {
+   "model": "darktorch:block/abyss/hall_brass_upright"
+  },
+  "axis=z": {
+   "model": "darktorch:block/abyss/hall_brass",
+   "y": 90
+  }
+ }
+}
