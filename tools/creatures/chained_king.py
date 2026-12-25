@@ -2,6 +2,7 @@
 
 Built at a third of his size, with his hips at the ground. His serpents aren't here: the fight puts their heads where they strike, and draws their
 necks back to him. Where his fists go is given in blocks from where he stands (left, up, forward), and his arms bend to reach there."""
+from limbs import back, less, mul, on, plus, pointed, size, smooth, turn, unit
 from sculpt import *
 
 BLACK = hexes('0c0a0c 181418 261f23 382d30 4e3f40 685451 867066')
@@ -83,28 +84,7 @@ for side, k in (('left', 1), ('right', -1)):
 
 # ---- Where he puts his hands ----
 
-def turn(rx, ry, rz):
-    x, y, z = map(math.radians, (rx, ry, rz))
-    cx, sx, cy, sy, cz, sz = math.cos(x), math.sin(x), math.cos(y), math.sin(y), math.cos(z), math.sin(z)
-    return ((cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx), (sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx), (-sy, cy * sx, cy * cx))
-
-
-mul = lambda a, b: tuple(tuple(sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)) for i in range(3))
-on = lambda m, v: tuple(sum(m[i][j] * v[j] for j in range(3)) for i in range(3))
-back = lambda m, v: tuple(sum(m[j][i] * v[j] for j in range(3)) for i in range(3))
-plus = lambda *v: tuple(map(sum, zip(*v)))
-less = lambda a, b: tuple(x - y for x, y in zip(a, b))
-size = lambda v: math.sqrt(sum(x * x for x in v))
-unit = lambda v: tuple(x / max(1e-6, size(v)) for x in v)
-cross = lambda a, b: (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
 UPPER, LOWER = 38, 36
-
-
-def pointed(d):
-    """The turn that points something that hangs straight down along d, forward being the easy way."""
-    d = unit(d)
-    x = math.acos(max(-1, min(1, d[1])))
-    return -math.degrees(x), math.degrees(math.atan2(-d[0], -d[2])) if math.sin(x) > .02 else 0, 0
 
 
 def pose(left, right, body=(0, 0, 0), at=(0, 0, 0), belly=(0, 0, 0), chest=(0, 0, 0), head=(0, 0, 0), neck=(0, 0, 0), jaw=0, out=(1, 1), chains=0, breath=0, fists=(0, 0)):
@@ -130,20 +110,6 @@ def pose(left, right, body=(0, 0, 0), at=(0, 0, 0), belly=(0, 0, 0), chest=(0, 0
         x, y, z = pointed((hang[0], hang[1], hang[2]))
         out_[f'chain_{side}'] = (x + chains, y, chains * .6)
     return out_
-
-
-def smooth(keys):
-    """No part goes the long way round between one key and the next."""
-    was = {}
-    for _, p in keys:
-        for part, v in p.items():
-            r = list(v['r'] if isinstance(v, dict) else v)
-            if part in was:
-                r = [a + 360 * round((b - a) / 360) for a, b in zip(r, was[part])]
-            was[part] = r
-            if isinstance(v, dict): v['r'] = tuple(r)
-            else: p[part] = tuple(r)
-    return keys
 
 
 STAND = dict(left=(7.6, 3.4, 3.6), right=(-7.6, 3.4, 3.6))
