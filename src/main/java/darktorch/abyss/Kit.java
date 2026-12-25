@@ -197,6 +197,7 @@ final class Kit {
 
     /** The ground's height at a place, or -99 past the edge. */
     int ground(int x, int z) {
+        if (s.i.slab() == AbyssMap.HOD) return Math.max(Math.abs(x), Math.abs(z)) <= 7 ? 0 : -99;
         if (s.i.slab() == AbyssMap.MALKUTH && s.b != null) return s.b.map.kingdom.top(s.wx(x, z) + 0.5, s.wz(x, z) + 0.5) - s.y;
         if (s.i.slab() == AbyssMap.PARADISE && s.b != null) return s.b.map.garden.top(s.wx(x, z) + 0.5, s.wz(x, z) + 0.5) - s.y;
         int[] c = AbyssMap.column(s.i, s.wx(x, z) + 0.5, s.wz(x, z) + 0.5);

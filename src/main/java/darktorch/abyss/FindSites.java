@@ -44,6 +44,7 @@ final class FindSites {
     }
 
     static {
+        SINCE.put(AbyssMap.HOD, new String[] {"loose_paper||", "loose_paper"});
         SINCE.put(AbyssMap.PARADISE, new String[] {"short_grass|dandelion|", "short_grass"});
         KeterFinds.all();
         ChokmahFinds.all();
@@ -53,6 +54,7 @@ final class FindSites {
         GevurahFinds.all();
         TiferetFinds.all();
         NetzachFinds.all();
+        HodFinds.all();
         YesodFinds.all();
         MalkuthFinds.all();
         GardenFinds.all();
