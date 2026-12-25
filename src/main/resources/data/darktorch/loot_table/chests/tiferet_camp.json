@@ -1,151 +1,207 @@
 {
- "type": "minecraft:chest",
- "pools": [
-  {
-   "rolls": {
-    "type": "minecraft:uniform",
-    "min": 2,
-    "max": 4
-   },
-   "entries": [
+  "type": "minecraft:chest",
+  "pools": [
     {
-     "type": "minecraft:item",
-     "name": "minecraft:bread",
-     "weight": 5,
-     "modifier": {
-      "type": "minecraft:set_count",
-      "count": {
-       "type": "minecraft:uniform",
-       "min": 2,
-       "max": 5
-      }
-     }
-    },
-    {
-     "type": "minecraft:item",
-     "name": "minecraft:golden_carrot",
-     "weight": 4,
-     "modifier": {
-      "type": "minecraft:set_count",
-      "count": {
-       "type": "minecraft:uniform",
-       "min": 1,
-       "max": 4
-      }
-     }
-    },
-    {
-     "type": "minecraft:item",
-     "name": "minecraft:potion",
-     "weight": 5,
-     "modifier": {
-      "type": "minecraft:set_potion",
-      "id": "minecraft:strong_healing"
-     }
-    }
-   ]
-  },
-  {
-   "rolls": {
-    "type": "minecraft:uniform",
-    "min": 1,
-    "max": 3
-   },
-   "entries": [
-    {
-     "type": "minecraft:item",
-     "name": "minecraft:arrow",
-     "weight": 5,
-     "modifier": {
-      "type": "minecraft:set_count",
-      "count": {
-       "type": "minecraft:uniform",
-       "min": 6,
-       "max": 16
-      }
-     }
-    },
-    {
-     "type": "minecraft:item",
-     "name": "minecraft:torch",
-     "weight": 6,
-     "modifier": {
-      "type": "minecraft:set_count",
-      "count": {
-       "type": "minecraft:uniform",
-       "min": 4,
-       "max": 12
-      }
-     }
-    },
-    {
-     "type": "minecraft:item",
-     "name": "minecraft:lantern",
-     "weight": 4,
-     "modifier": {
-      "type": "minecraft:set_count",
-      "count": {
-       "type": "minecraft:uniform",
-       "min": 1,
-       "max": 3
-      }
-     }
-    },
-    {
-     "type": "minecraft:item",
-     "name": "minecraft:candle",
-     "weight": 3,
-     "modifier": {
-      "type": "minecraft:set_count",
-      "count": {
-       "type": "minecraft:uniform",
-       "min": 1,
-       "max": 4
-      }
-     }
-    }
-   ]
-  },
-  {
-   "rolls": 1,
-   "entries": [
-    {
-     "type": "minecraft:item",
-     "name": "minecraft:book",
-     "weight": 5,
-     "modifier": {
-      "type": "minecraft:enchant_randomly",
-      "options": [
-       "minecraft:smite",
-       "minecraft:mending",
-       "minecraft:protection",
-       "minecraft:projectile_protection",
-       "minecraft:unbreaking",
-       "minecraft:power",
-       "minecraft:feather_falling",
-       "minecraft:looting"
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 2,
+        "max": 4
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:bread",
+          "weight": 5,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 2,
+              "max": 5
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:golden_carrot",
+          "weight": 4,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 4
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:potion",
+          "weight": 5,
+          "modifier": {
+            "type": "minecraft:set_potion",
+            "id": "minecraft:strong_healing"
+          }
+        }
       ]
-     }
     },
     {
-     "type": "minecraft:item",
-     "name": "darktorch:grey_owls_pinion",
-     "weight": 2,
-     "modifier": {
-      "type": "minecraft:set_count",
-      "count": {
-       "type": "minecraft:uniform",
-       "min": 1,
-       "max": 2
-      }
-     }
+      "rolls": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 3
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:arrow",
+          "weight": 5,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 6,
+              "max": 16
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:torch",
+          "weight": 6,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 4,
+              "max": 12
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:lantern",
+          "weight": 4,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 3
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:candle",
+          "weight": 3,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 4
+            }
+          }
+        }
+      ]
     },
     {
-     "type": "minecraft:empty",
-     "weight": 5
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:book",
+          "weight": 5,
+          "modifier": {
+            "type": "minecraft:enchant_randomly",
+            "options": [
+              "minecraft:smite",
+              "minecraft:mending",
+              "minecraft:protection",
+              "minecraft:projectile_protection",
+              "minecraft:unbreaking",
+              "minecraft:power",
+              "minecraft:feather_falling",
+              "minecraft:looting"
+            ]
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "darktorch:grey_owls_pinion",
+          "weight": 2,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 2
+            }
+          }
+        },
+        {
+          "type": "minecraft:empty",
+          "weight": 5
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:stick",
+          "modifier": {
+            "type": "darktorch:relic_roll",
+            "floor": "tiferet",
+            "grade": "assiah"
+          }
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:stick",
+          "modifier": {
+            "type": "darktorch:relic_roll",
+            "floor": "tiferet",
+            "grade": "yetzirah"
+          }
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:stick",
+          "modifier": {
+            "type": "darktorch:relic_roll",
+            "floor": "tiferet",
+            "grade": "briah"
+          }
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:stick",
+          "modifier": {
+            "type": "darktorch:relic_roll",
+            "floor": "tiferet",
+            "grade": "atziluth"
+          }
+        }
+      ]
     }
-   ]
-  }
- ],
- "random_sequence": "darktorch:chests/tiferet_camp"
+  ],
+  "random_sequence": "darktorch:chests/tiferet_camp"
 }

@@ -882,6 +882,13 @@ final class RelicGameTests {
         tables.put("chests/daat", darktorch.relic.RelicLoot.Floor.DAAT);
         tables.put("chests/chesed_hospice", darktorch.relic.RelicLoot.Floor.CHESED);
         tables.put("chests/gevurah_forge", darktorch.relic.RelicLoot.Floor.GEVURAH);
+        tables.put("chests/tiferet_court", darktorch.relic.RelicLoot.Floor.TIFERET);
+        // A big chest, which rolls at twice the chance.
+        tables.put("chests/tiferet_reliquary", darktorch.relic.RelicLoot.Floor.TIFERET);
+        tables.put("chests/netzach_tower", darktorch.relic.RelicLoot.Floor.NETZACH);
+        tables.put("chests/hod_room", darktorch.relic.RelicLoot.Floor.HOD);
+        tables.put("chests/yesod_temple", darktorch.relic.RelicLoot.Floor.YESOD);
+        tables.put("chests/malkuth_city", darktorch.relic.RelicLoot.Floor.MALKUTH);
         int chests = 3000;
         for (var t : tables.entrySet()) {
             var floor = t.getValue();
@@ -898,7 +905,7 @@ final class RelicGameTests {
                 var pool = darktorch.relic.RelicLoot.pool(floor, g);
                 if (pool.isEmpty()) continue;
                 // A grade whose every relic is unique runs dry once each has been found.
-                double rolls = darktorch.relic.RelicLoot.chance(floor, g) * chests;
+                double rolls = darktorch.relic.RelicLoot.chance(floor, g) * (t.getKey().endsWith("reliquary") ? 2 : 1) * chests;
                 want += pool.stream().allMatch(darktorch.relic.RelicLoot.Relic::once) ? Math.min(rolls, pool.size()) : rolls;
             }
             for (var r : darktorch.relic.RelicLoot.RELICS) {

@@ -97,6 +97,62 @@
           "weight": 1
         }
       ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:stick",
+          "modifier": {
+            "type": "darktorch:relic_roll",
+            "floor": "yesod",
+            "grade": "assiah"
+          }
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:stick",
+          "modifier": {
+            "type": "darktorch:relic_roll",
+            "floor": "yesod",
+            "grade": "yetzirah"
+          }
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:stick",
+          "modifier": {
+            "type": "darktorch:relic_roll",
+            "floor": "yesod",
+            "grade": "briah"
+          }
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:stick",
+          "modifier": {
+            "type": "darktorch:relic_roll",
+            "floor": "yesod",
+            "grade": "atziluth"
+          }
+        }
+      ]
     }
   ]
 }

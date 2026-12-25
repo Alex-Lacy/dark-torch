@@ -27,20 +27,28 @@ import net.minecraft.world.level.storage.loot.functions.LootItemFunction;
 public final class RelicLoot {
     private RelicLoot() {}
 
-    /** The floors the model covers, from the top down. A relic can be found on its first floor and every floor below. */
-    public enum Floor { CHOKMAH, BINAH, DAAT, CHESED, GEVURAH }
+    /** The floors the model covers, from the top down. A relic can be found on its first floor and every floor below. Keter has no relic chests until AL answers A21. */
+    public enum Floor { CHOKMAH, BINAH, DAAT, CHESED, GEVURAH, TIFERET, NETZACH, HOD, YESOD, MALKUTH }
 
     /**
-     * Chance per chest, by floor (rows, top down) and grade (Assiah, Yetzirah, Briah, Atziluth). From 1 / (target hours x
-     * relic chests met an hour), with targets of 2, 6, 13 and 33 hours (section 32.5, after Binah's spacing of 25 December).
+     * Balance's one table for all ten floors (balance/relics/00-rules-and-chances.md, section 3, 25 December): chance = share /
+     * (target hours x relic chests an hour), with targets of 2, 6, 13 and 33 hours for Assiah, Yetzirah, Briah and Atziluth, and
+     * each floor's target number of relic chests an hour, so a new measurement changes one number here.
      */
-    static final double[][] CHANCE = {
-            {0.12, 0.040, 0.019, 0.007},   // Chokmah, about 4.1 chests an hour
-            {0.10, 0.057, 0.027, 0.010},   // Binah, 2.9 measured after its spacing; Assiah kept at 10% for the Veil and Scarab from mobs and bones
-            {0.10, 0.033, 0.015, 0.006},   // Da'at, 5.0
-            {0.09, 0.029, 0.013, 0.005},   // Chesed, 5.7
-            {0.04, 0.014, 0.006, 0.0025},  // Gevurah, 12.2
-    };
+    static final double[] HOURS = {2, 6, 13, 33};
+    static final double[] CHESTS_AN_HOUR = {6, 6, 5, 15, 6, 9, 9, 12, 9, 6};
+
+    /**
+     * Which floors have their relic scenes built. A relic that lies in a scene shares its grade's budget half and half with the
+     * chests, so once a floor's scenes are built its Yetzirah, Briah and Atziluth chances halve (section 2a). None are yet.
+     */
+    static final boolean[] SCENES_BUILT = new boolean[Floor.values().length];
+
+    /** Binah's Assiah allows for the Veil and Scarab from mobs and bones: 5%, not 8.3%. */
+    static final double BINAH_ASSIAH = 0.05;
+
+    /** Big chests (a reliquary, a treasury, the Disputers' hall, Yesod's Pit and vaults, Hod's hall and sealed rooms) roll at this many times the chance. */
+    static final double BIG = 2;
 
     /** A relic that chests may give: its grade, the first floor it can be found on, and whether only one exists at a time. */
     public record Relic(Supplier<? extends Item> item, Grade grade, Floor from, boolean unique) {
@@ -83,14 +91,18 @@ public final class RelicLoot {
             new Relic(Relics.TALION, Grade.ASSIAH, Floor.GEVURAH, false),
             // Its own source is trial round three; it's in the pool too until the trial's winnings name it.
             new Relic(Relics.SHIELD_OF_FAITH, Grade.YETZIRAH, Floor.GEVURAH, true),
-            // The lower floors' rings, here only until their own floors are built (section 28, the interim deep-ring roll).
-            new Relic(Relics.RING_OF_THE_SUN, Grade.ASSIAH, Floor.GEVURAH, false),
-            new Relic(Relics.RING_OF_VENUS, Grade.ASSIAH, Floor.GEVURAH, false),
-            new Relic(Relics.RING_OF_MERCURY, Grade.ASSIAH, Floor.GEVURAH, false),
-            new Relic(Relics.RING_OF_THE_MOON, Grade.ASSIAH, Floor.GEVURAH, false));
+            // The lower floors' rings, on their own floors now those are built (section 28).
+            new Relic(Relics.RING_OF_THE_SUN, Grade.ASSIAH, Floor.TIFERET, false),
+            new Relic(Relics.RING_OF_VENUS, Grade.ASSIAH, Floor.NETZACH, false),
+            new Relic(Relics.RING_OF_MERCURY, Grade.ASSIAH, Floor.HOD, false),
+            new Relic(Relics.RING_OF_THE_MOON, Grade.ASSIAH, Floor.YESOD, false));
 
     public static double chance(Floor floor, Grade grade) {
-        return grade.ordinal() < Grade.ASSIAH.ordinal() ? 0 : CHANCE[floor.ordinal()][grade.ordinal() - Grade.ASSIAH.ordinal()];
+        if (grade.ordinal() < Grade.ASSIAH.ordinal()) return 0;
+        int g = grade.ordinal() - Grade.ASSIAH.ordinal();
+        if (floor == Floor.BINAH && g == 0) return BINAH_ASSIAH;
+        double share = g > 0 && SCENES_BUILT[floor.ordinal()] ? 0.5 : 1;
+        return share / (HOURS[g] * CHESTS_AN_HOUR[floor.ordinal()]);
     }
 
     /** The relics a roll of this grade can pick on this floor, before leaving out uniques that are out. */
@@ -101,8 +113,8 @@ public final class RelicLoot {
     }
 
     /** One roll: the relic it gives, or empty. */
-    static ItemStack roll(Floor floor, Grade grade, net.minecraft.util.RandomSource random, RelicRegister register) {
-        if (random.nextDouble() >= chance(floor, grade)) return ItemStack.EMPTY;
+    static ItemStack roll(Floor floor, Grade grade, boolean big, net.minecraft.util.RandomSource random, RelicRegister register) {
+        if (random.nextDouble() >= chance(floor, grade) * (big ? BIG : 1)) return ItemStack.EMPTY;
         List<Relic> can = new ArrayList<>();
         for (Relic r : pool(floor, grade)) if (!r.once() || register == null || !register.isOut(r.item.get())) can.add(r);
         if (can.isEmpty()) return ItemStack.EMPTY;
@@ -112,10 +124,11 @@ public final class RelicLoot {
     }
 
     /** The loot function: whatever item the entry names is replaced by the roll's relic, or by nothing. */
-    public record Roll(Floor floor, Grade grade) implements LootItemFunction {
+    public record Roll(Floor floor, Grade grade, boolean big) implements LootItemFunction {
         static final MapCodec<Roll> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 Codec.STRING.xmap(s -> Floor.valueOf(s.toUpperCase(Locale.ROOT)), f -> f.name().toLowerCase(Locale.ROOT)).fieldOf("floor").forGetter(Roll::floor),
-                Codec.STRING.xmap(s -> Grade.valueOf(s.toUpperCase(Locale.ROOT)), g -> g.name().toLowerCase(Locale.ROOT)).fieldOf("grade").forGetter(Roll::grade))
+                Codec.STRING.xmap(s -> Grade.valueOf(s.toUpperCase(Locale.ROOT)), g -> g.name().toLowerCase(Locale.ROOT)).fieldOf("grade").forGetter(Roll::grade),
+                Codec.BOOL.optionalFieldOf("big", false).forGetter(Roll::big))
                 .apply(i, Roll::new));
 
         @Override
@@ -125,7 +138,7 @@ public final class RelicLoot {
 
         @Override
         public ItemStack apply(ItemStack stack, LootContext context) {
-            return roll(floor, grade, context.getRandom(), RelicRegister.of(context.getLevel()));
+            return roll(floor, grade, big, context.getRandom(), RelicRegister.of(context.getLevel()));
         }
     }
 }
