@@ -1161,6 +1161,15 @@ def chest(name, *pools):
     write(D / f'loot_table/chests/{name}.json', {'type': 'minecraft:chest', 'pools': list(pools), 'random_sequence': f'{NS}chests/{name}'})
 
 
+# ---- The music book ----
+
+# Drawn by tools/draw_hymn_book.py. It mustn't look like the Book of Raziel.
+write(RES / 'assets/darktorch/models/item/hymns_of_the_fall.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': NS + 'item/hymns_of_the_fall'}})
+item('hymns_of_the_fall', NS + 'item/hymns_of_the_fall')
+names['item.darktorch.hymns_of_the_fall'] = 'Hymns of the Fall'
+write(D / 'recipe/hymns_of_the_fall.json', {'type': 'minecraft:crafting_shapeless', 'category': 'misc', 'ingredients': ['minecraft:book', 'minecraft:note_block'],
+                                            'result': {'id': NS + 'hymns_of_the_fall'}})
+
 # ---- Relics ----
 
 def relic(name, title_, does, lore=None):

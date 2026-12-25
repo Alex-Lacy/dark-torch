@@ -1,0 +1,192 @@
+[
+  {
+    "section": "Above ground: Abaddon",
+    "entries": [
+      {
+        "event": "music.abaddon",
+        "title": "Holy, Holy, Holy",
+        "note": "The hymn played straight, on piano and organ."
+      }
+    ]
+  },
+  {
+    "section": "Chokmah, the Scattered Stars",
+    "entries": [
+      {
+        "event": "music.abyss.chokmah",
+        "title": "O Holy Night",
+        "note": "Four short pieces of the carol on piano and harp, far apart, with one low string note held between them."
+      },
+      {
+        "event": "music.abyss.chokmah.2",
+        "title": "Star in the East",
+        "note": "Slow 1970s-style sequencers on a hymn from 1826. Three repeating patterns, of seven, five and eight notes, drift in and out of step."
+      }
+    ]
+  },
+  {
+    "section": "Binah, the Black Sea",
+    "entries": [
+      {
+        "event": "music.abyss.binah",
+        "title": "The Ferryman's Song",
+        "note": "A slow boat song from \"Michael, Row the Boat Ashore\", on accordion and harp."
+      },
+      {
+        "event": "music.abyss.binah.2",
+        "title": "The Music Box",
+        "note": "A music box waltz from the old sailors' hymn \"Eternal Father, Strong to Save\". It runs down like a spring at the end."
+      }
+    ]
+  },
+  {
+    "section": "Binah: the Grave Warden",
+    "entries": [
+      {
+        "event": "music.boss.grave_warden",
+        "title": "Wayfaring Stranger, on horseback",
+        "note": "A ghost-rider western: twangy guitar, kettledrums and a galloping bass."
+      },
+      {
+        "event": "music.boss.grave_warden.2",
+        "title": "Wayfaring Stranger, on foot",
+        "note": "The same song after the horse is gone. The gallop drops out and heavy stomps replace it."
+      }
+    ]
+  },
+  {
+    "section": "Chesed, the Drowned Mercy",
+    "entries": [
+      {
+        "event": "music.abyss.chesed",
+        "title": "Showers of Blessing",
+        "note": "Dub reggae in the rain, on the chords of \"There Shall Be Showers of Blessing\". The tune is taken out, which leaves bass, drums and echo."
+      },
+      {
+        "event": "music.abyss.chesed.2",
+        "title": "Come, Ye Sinners",
+        "note": "A slow waltz for piano, guitar and steel guitar. The first verse has minor chords under it. The same tune then comes back over major ones."
+      }
+    ]
+  },
+  {
+    "section": "Chesed: the King of Tithes",
+    "entries": [
+      {
+        "event": "music.boss.king_of_tithes",
+        "title": "Old Hundredth, in ten",
+        "note": "A heavy dance on the hymn sung at the offering. It's counted in ten, with the last beat left empty as his share."
+      },
+      {
+        "event": "music.boss.king_of_tithes.2",
+        "title": "Old Hundredth, in nine",
+        "note": "The King at half health. He has taken his tenth beat, so the dance is now in nine."
+      }
+    ]
+  },
+  {
+    "section": "Gevurah, the Furnace",
+    "entries": [
+      {
+        "event": "music.abyss.gevurah",
+        "title": "Dies Irae",
+        "note": "A dry, slow 12-bar blues with five beats in each bar instead of the usual four. The slide guitar plays the medieval chant for Judgment Day."
+      },
+      {
+        "event": "music.abyss.gevurah.2",
+        "title": "Didn't My Lord Deliver Daniel",
+        "note": "A fast gospel shout for organ, electric piano, bass and handclaps."
+      }
+    ]
+  },
+  {
+    "section": "Gevurah: trial by combat",
+    "entries": [
+      {
+        "event": "music.trial.rounds",
+        "title": "Rounds 1 to 3: Go Down, Moses",
+        "note": "A slow funk with fuzz bass and electric piano, kept quiet for the background. Round 2 adds snare, clavinet and flute. Round 3 adds guitar, strings and a louder kit."
+      },
+      {
+        "event": "music.trial.accuser",
+        "title": "Round 4: The God of Abraham Praise",
+        "note": "Two marimbas, piano and plucked strings, with an old synagogue melody on top. At half health a deep bass, a slow kick and a clap come in underneath."
+      },
+      {
+        "event": "music.trial.executioner",
+        "title": "Round 5: Battle Hymn and Onward, Christian Soldiers",
+        "note": "\"Battle Hymn\" on piano and drums, then \"Onward, Christian Soldiers\" with horns. The last third is rock, on Gevurah's four-note funeral chant."
+      },
+      {
+        "event": "music.trial.end",
+        "title": "The Executioner's death: the last line",
+        "note": "The last four words of \"Battle Hymn\" on piano, organ and strings, ending on the major chord the fight held back."
+      }
+    ]
+  },
+  {
+    "section": "Tiferet, the lit cities",
+    "entries": [
+      {
+        "event": "music.abyss.tiferet",
+        "title": "Jacob's Ladder",
+        "note": "Two West African harps on \"Nearer, My God, to Thee\". One plays the tune falling, the other plays it upside down, rising."
+      },
+      {
+        "event": "music.abyss.tiferet.2",
+        "title": "Wrestling Jacob",
+        "note": "A bronze gamelan on an old Scottish tune that was sung to the hymn \"Wrestling Jacob\". Every note is played on two instruments tuned slightly apart, so it shimmers."
+      },
+      {
+        "event": "music.abyss.tiferet.lit",
+        "title": "Angel Band, string band",
+        "note": "Fingerpicked guitar and piano to begin with. The second time round an accordion takes the tune, with banjo, bass, brushed drums and a few church bells."
+      },
+      {
+        "event": "music.abyss.tiferet.lit.2",
+        "title": "Angel Band, slow soul",
+        "note": "Electric piano, bass and organ over a slow gospel beat. The first verse has minor chords under it, and the chorus turns to major. Vibraphone and strings take the second verse."
+      }
+    ]
+  },
+  {
+    "section": "Tiferet: the Disputers",
+    "entries": [
+      {
+        "event": "music.boss.disputers",
+        "title": "Tallis's Canon, the argument",
+        "note": "A slow funeral march for two pianos, one for each brother. The second piano answers the first upside down and too early."
+      },
+      {
+        "event": "music.boss.disputers.2",
+        "title": "Tallis's Canon, agreed",
+        "note": "The brothers at half health. Both pianos now play the same tune, one a little behind the other, over organ."
+      },
+      {
+        "event": "music.boss.disputers.end",
+        "title": "Angel Band, two pianos",
+        "note": "The same two pianos as their fight, now in major. They start with a line of the fight's own tune, answer each other through the verse, then play the chorus together with harp and low strings."
+      }
+    ]
+  },
+  {
+    "section": "Netzach, the Dead Garden",
+    "entries": [
+      {
+        "event": "music.abyss.netzach",
+        "title": "Go Down, Moses",
+        "note": "An old court dance that starts with one instrument. Lute, recorder, hand drum, harp and bassoon fall in behind it one by one, like things that follow you."
+      }
+    ]
+  },
+  {
+    "section": "Yesod, the Moon's country",
+    "entries": [
+      {
+        "event": "music.abyss.yesod",
+        "title": "Der Mond ist aufgegangen",
+        "note": "Slow night-time trip-hop on an old German song about the moon. As the moon wanes, a dark guitar takes over the notes the piano loses."
+      }
+    ]
+  }
+]

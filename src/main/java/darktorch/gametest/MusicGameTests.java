@@ -1,6 +1,7 @@
 package darktorch.gametest;
 
 import darktorch.DarkTorchMod;
+import darktorch.music.HymnBook;
 import darktorch.music.MusicDirector;
 import darktorch.music.MusicDirector.Scene;
 import darktorch.music.MusicDirector.Tuning;
@@ -34,6 +35,9 @@ final class MusicGameTests {
         add(event, env, "floor_change_fades", MusicGameTests::floorChange);
         add(event, env, "boss_fight", MusicGameTests::boss);
         add(event, env, "volume_off_and_no_repeats", MusicGameTests::quietAndVariety);
+        add(event, env, "book_has_every_track", MusicGameTests::bookHasEveryTrack);
+        add(event, env, "book_pages_fit", MusicGameTests::bookPagesFit);
+        add(event, env, "book_recipe", MusicGameTests::bookRecipe);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -210,6 +214,61 @@ final class MusicGameTests {
         for (int i = 1; i < q.played.size(); i++)
             check(helper, !q.played.get(i).equals(q.played.get(i - 1)), "the same track shouldn't play twice running: " + q.played);
         check(helper, q.played.size() >= 3, "it should have played several tracks: " + q.played);
+        helper.succeed();
+    }
+
+    // ---- Hymns of the Fall ----
+
+    /** Music events with no note of their own: the silent hold, and Abaddon's fight, which plays music.abaddon's recording. */
+    private static final Set<String> NO_NOTE = Set.of("music.hold", "music.boss.abaddon");
+
+    /** Every music event in sounds.json has a note, and every note is a real event. */
+    private static void bookHasEveryTrack(GameTestHelper helper) {
+        Set<String> events = new java.util.TreeSet<>();
+        try (var in = MusicGameTests.class.getResourceAsStream("/assets/darktorch/sounds.json")) {
+            check(helper, in != null, "sounds.json should be there");
+            for (String key : com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject().keySet())
+                if (key.startsWith("music.")) events.add(key);
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+        Set<String> noted = new HashSet<>();
+        for (var e : HymnBook.entries()) noted.add(e.event());
+        Set<String> missing = new java.util.TreeSet<>(events);
+        missing.removeAll(noted);
+        missing.removeAll(NO_NOTE);
+        check(helper, missing.isEmpty(), "every track should have a note in the book; missing " + missing);
+        Set<String> extra = new java.util.TreeSet<>(noted);
+        extra.removeAll(events);
+        check(helper, extra.isEmpty(), "every note should be for a real track; not in sounds.json " + extra);
+        check(helper, noted.size() == HymnBook.entries().size(), "no track should have two notes");
+        helper.succeed();
+    }
+
+    /** Each note fits on its page (the GUI scale enlarges page and text alike, so this holds at every scale), and so does the list of floors. */
+    private static void bookPagesFit(GameTestHelper helper) {
+        List<String> over = new ArrayList<>();
+        for (var e : HymnBook.entries()) if (HymnBook.lines(e) > HymnBook.LINES) over.add(e.event() + " (" + HymnBook.lines(e) + " lines)");
+        check(helper, over.isEmpty(), "these notes run off their page: " + over);
+        var pages = HymnBook.pages();
+        check(helper, pages.size() == HymnBook.entries().size() + 1, "a contents page, then a page for each note");
+        int floors = pages.get(0).getString().split("\n").length;
+        check(helper, floors <= HymnBook.LINES, "the floors should fit on the first page: " + floors + " lines");
+        check(helper, pages.get(0).getString().contains("Gevurah, page"), "the first page should list the floors: " + pages.get(0).getString());
+        helper.succeed();
+    }
+
+    /** A book and a note block make it; using it fills it with the notes. */
+    private static void bookRecipe(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var input = net.minecraft.world.item.crafting.CraftingInput.of(2, 1, List.of(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BOOK),
+                new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.NOTE_BLOCK)));
+        var found = level.getServer().getRecipeManager().recipeMap().byType(net.minecraft.world.item.crafting.RecipeType.CRAFTING).stream()
+                .filter(h -> h.value().matches(input, level)).findFirst();
+        check(helper, found.isPresent() && found.get().value().assemble(input).is(HymnBook.HYMNS_OF_THE_FALL.get()), "a book and a note block should make Hymns of the Fall");
+        var book = HymnBook.book(new net.minecraft.world.item.ItemStack(HymnBook.HYMNS_OF_THE_FALL.get()));
+        var content = book.get(net.minecraft.core.component.DataComponents.WRITTEN_BOOK_CONTENT);
+        check(helper, content != null && content.pages().size() == HymnBook.entries().size() + 1, "the book should open on every note");
         helper.succeed();
     }
 }
