@@ -184,8 +184,17 @@ public final class ClarentItem extends RelicItem {
     }
 
     /** A boss, near enough: something with a great deal of health. */
+    /** Bosses, by name (the darktorch:bosses tag): not anything with a lot of health, or twenty iron golems would wake it. */
+    public static final net.minecraft.tags.TagKey<net.minecraft.world.entity.EntityType<?>> BOSSES =
+            net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, darktorch.DarkTorchMod.id("bosses"));
+
     public static boolean great(LivingEntity e) {
-        return e.getMaxHealth() >= 100;
+        return e.getType().builtInRegistryHolder().is(BOSSES);
+    }
+
+    /** A boss, or anything as big as one (100 health or more): what the Soot Jar can't hold and the Gauntlet won't challenge. */
+    public static boolean huge(LivingEntity e) {
+        return great(e) || e.getMaxHealth() >= 100;
     }
 
     /** Wearing a crown: anything on the head whose name says so. */

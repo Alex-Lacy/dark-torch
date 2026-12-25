@@ -432,7 +432,31 @@ public class GreatScales extends Entity {
                 if (since % 200 == 0 && level.players().stream().noneMatch(p -> p.distanceToSqr(this) < 80 * 80)) discard();
             }
         }
+        music(in);
         if (mood() == Mood.WAITING && since % 200 == 0 && level.players().stream().noneMatch(p -> p.distanceToSqr(this) < 80 * 80)) discard();
+    }
+
+    /** How long the ending's music plays on after both are down, in ticks (it is 88 seconds). */
+    static final int END_MUSIC = 90 * 20;
+    private long endedAt = Long.MIN_VALUE;
+
+    /** Their music (darktorch.music): the march while they argue, the true canon once they agree, and the ending once, when both are down. */
+    private void music(List<ServerPlayer> in) {
+        long now = level().getGameTime();
+        if (mood() == Mood.END && endedAt == Long.MIN_VALUE) endedAt = now;
+        if (now % 10 != 0) return;
+        String song;
+        int step = 1;
+        boolean under = true;
+        switch (mood()) {
+            case ENTRANCE -> { song = "disputers"; under = false; }
+            case ARGUMENT -> song = "disputers";
+            case AGREEMENT -> { song = "disputers"; step = 2; }
+            case END, OVER -> song = endedAt != Long.MIN_VALUE && now - endedAt < END_MUSIC ? "disputers.end" : null;
+            default -> song = null;
+        }
+        if (song == null) return;
+        for (ServerPlayer p : in) if (p.isAlive()) darktorch.music.MusicNet.fight(p, song, getId(), under, step);
     }
 
     @Override

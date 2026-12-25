@@ -234,5 +234,157 @@
         "stream": true
       }
     ]
+  },
+  "music.abyss.chokmah.3": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_chokmah_3",
+        "stream": true
+      }
+    ]
+  },
+  "music.abyss.binah.3": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_binah_3",
+        "stream": true
+      }
+    ]
+  },
+  "music.abyss.chesed.3": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_chesed_3",
+        "stream": true
+      }
+    ]
+  },
+  "music.abyss.gevurah.3": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_gevurah_3",
+        "stream": true
+      }
+    ]
+  },
+  "music.abyss.gevurah.4": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_gevurah_4",
+        "stream": true
+      }
+    ]
+  },
+  "music.abyss.netzach.3": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_netzach_3",
+        "stream": true
+      }
+    ]
+  },
+  "music.abyss.yesod.3": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_yesod_3",
+        "stream": true
+      }
+    ]
+  },
+  "music.abyss.hod": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_hod",
+        "stream": true
+      }
+    ]
+  },
+  "music.abyss.hod.2": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_hod_2",
+        "stream": true
+      }
+    ]
+  },
+  "music.abyss.hod.3": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_hod_3",
+        "stream": true
+      }
+    ]
+  },
+  "music.abyss.malkuth": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_malkuth",
+        "stream": true
+      }
+    ]
+  },
+  "music.abyss.malkuth.2": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_malkuth_2",
+        "stream": true
+      }
+    ]
+  },
+  "music.abyss.malkuth.3": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_malkuth_3",
+        "stream": true
+      }
+    ]
+  },
+  "music.abyss.pardes": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_pardes",
+        "stream": true
+      }
+    ]
+  },
+  "music.abyss.pardes.2": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_pardes_2",
+        "stream": true
+      }
+    ]
+  },
+  "music.abyss.pardes.3": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_pardes_3",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.king_of_the_wood": {
+    "sounds": [
+      {
+        "name": "darktorch:music/boss/king_of_the_wood/1",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.hydra": {
+    "sounds": [
+      {
+        "name": "darktorch:music/boss/hydra/1",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.lilith": {
+    "sounds": [
+      {
+        "name": "darktorch:music/boss/lilith/1",
+        "stream": true
+      }
+    ]
   }
 }

@@ -56,6 +56,10 @@ public final class ModConfigs {
             .comment("Radius, in blocks, for sheepSpawnerAreaCap.")
             .defineInRange("sheepSpawnerAreaRadius", 32, 1, 128);
 
+    public static final ModConfigSpec.BooleanValue WOOD_KING_MUSIC = BUILDER
+            .comment("The King of the Wood's duel has its own music. His spec leans toward a silent duel; this is AL's open question.")
+            .define("woodKingMusic", true);
+
     public static final ModConfigSpec.BooleanValue COMPANION_WORKS = BUILDER
             .comment("The Eleventh may break and place blocks (trees, exposed ore, ripe crops, torches), only where its owner could.")
             .define("eleventhWorks", true);

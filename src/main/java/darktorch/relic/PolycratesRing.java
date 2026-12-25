@@ -206,9 +206,8 @@ public final class PolycratesRing extends RelicItem {
     static void mined(BlockDropsEvent event) {
         if (!(event.getBreaker() instanceof ServerPlayer p) || !event.getState().is(Tags.Blocks.ORES) || !Relics.isWorn(p, Relics.RING_OF_POLYCRATES.get())) return;
         if (p.getRandom().nextFloat() >= LUCK) return;
-        List<ItemEntity> more = new java.util.ArrayList<>();
-        for (ItemEntity d : event.getDrops()) more.add(new ItemEntity(d.level(), d.getX(), d.getY(), d.getZ(), d.getItem().copy()));
-        event.getDrops().addAll(more);
+        // Not under Silk Touch: the ore block itself is never doubled.
+        NaturalDrops.doubleUp(event);
     }
 
     /** Mobs notice its wearer from half as far again. */
