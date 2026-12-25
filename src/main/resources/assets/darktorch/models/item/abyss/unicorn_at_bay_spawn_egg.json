@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:item/generated",
+ "textures": {
+  "layer0": "darktorch:item/unicorn_at_bay_spawn_egg"
+ }
+}

@@ -1,6 +1,6 @@
 {
  "model": {
   "type": "minecraft:model",
-  "model": "minecraft:item/rabbit_spawn_egg"
+  "model": "darktorch:item/abyss/moon_hare_spawn_egg"
  }
 }
