@@ -187,6 +187,11 @@ public final class Relics {
             p -> p.humanoidArmor(net.minecraft.world.item.equipment.ArmorMaterials.NETHERITE, net.minecraft.world.item.equipment.ArmorType.CHESTPLATE).fireResistant());
     public static final DeferredItem<RelicItem> SILVER_SWARM = relic("silver_swarm", Grade.BRIAH, true);
     public static final DeferredItem<RelicItem> PECTORAL_OF_RIGHTEOUSNESS = relic("pectoral_of_righteousness", Grade.BRIAH, true);
+    public static final DeferredItem<GoldenChain> GOLDEN_CHAIN = item("golden_chain", GoldenChain::new, p -> p.stacksTo(1));
+    public static final DeferredItem<RelicItem> GOLDEN_LINK_CHESED = relic("golden_link_chesed", Grade.HUSK, true);
+    public static final DeferredItem<RelicItem> GOLDEN_LINK_GEVURAH = relic("golden_link_gevurah", Grade.HUSK, true);
+    public static final DeferredItem<RelicItem> GOLDEN_LINK_TIFERET = relic("golden_link_tiferet", Grade.HUSK, true);
+    public static final DeferredItem<RelicItem> GOLDEN_LINK_YESOD = relic("golden_link_yesod", Grade.HUSK, true);
     public static final DeferredItem<RelicItem> WEATHER_EYE = relic("weather_eye", Grade.YETZIRAH, true);
     public static final DeferredItem<Devourer> DEVOURER = item("devourer", Devourer::new, p -> p.stacksTo(1));
     public static final DeferredItem<RelicItem> BELT_OF_TRUTH = relic("belt_of_truth", Grade.YETZIRAH, true);
