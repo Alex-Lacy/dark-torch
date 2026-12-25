@@ -22,5 +22,6 @@ final class GraveWardenClient {
         event.registerEntityRenderer(GraveWardens.GRAVE_WARDEN.get(), GraveWardenRenderer::new);
         event.registerEntityRenderer(GraveWardens.WARDEN_SCYTHE.get(), GraveWardenRenderer.Thrown::new);
         event.registerEntityRenderer(GraveWardens.GRAVE_SKELETON.get(), GraveWardenRenderer.Skeleton::new);
+        event.registerBlockEntityRenderer(GraveWardens.STANDING_SCYTHE_ENTITY.get(), c -> new WardenYard.Standing(c.entityModelSet().bakeLayer(GraveWardenRenderer.LAYER)));
     }
 }
