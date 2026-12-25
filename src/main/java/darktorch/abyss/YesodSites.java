@@ -70,19 +70,23 @@ final class YesodSites {
         return c == null ? -99 : c[0] - s.y;
     }
 
-    /** A floor laid level in the ground, out to a distance, with a rim. */
+    /** A floor laid level in the ground, out to a distance. The month goes round its rim, a day at each eighth, and a line of brick runs in to the middle from each. */
     private static void pave(Site s, double r) {
         int out = (int) Math.ceil(r);
         for (int x = -out; x <= out; x++) for (int z = -out; z <= out; z++) {
             double d = AbyssMap.hypot(x, z);
-            if (d <= r) s.set(x, 0, z, d > r - 1 ? block("violet_bricks") : (x + z & 3) == 0 && (x - z & 3) == 0 ? block("crescent_violet_rock") : block("polished_violet_rock"));
+            if (d > r) continue;
+            int day = Math.floorMod((int) Math.round(Math.atan2(z, x) / (Math.PI / 4)), 8);
+            double off = Math.abs(Math.sin(Math.atan2(z, x) - day * Math.PI / 4)) * d;
+            boolean line = off < 0.5 || Math.abs(d - r * 0.55) < 0.5;
+            s.set(x, 0, z, Math.abs(d - (r - 2.5)) < 0.5 && off < 0.5 ? MoonMarkBlock.at(day) : d > r - 1 || line ? block("violet_bricks") : block("polished_violet_rock"));
         }
     }
 
     /** A pillar with a foot and a head. */
     private static void pillar(Site s, int x, int y, int z, int high, String of) {
         BlockState shaft = of.equals("violet") ? block("polished_violet_rock") : log(of, Direction.Axis.Y);
-        for (int k = 0; k < high; k++) s.set(x, y + k, z, k == 0 || k == high - 1 ? of.equals("violet") ? block("crescent_violet_rock") : shaft : shaft);
+        for (int k = 0; k < high; k++) s.set(x, y + k, z, k == 0 || k == high - 1 ? of.equals("violet") ? MoonMarkBlock.at(x + z) : shaft : shaft);
     }
 
     // ---- Granaries ----
@@ -108,7 +112,7 @@ final class YesodSites {
             double t = (y - 1) / (double) high, wide = r * Math.pow(Math.max(0, 1 - Math.pow(t, 2.2)), 0.62), d = AbyssMap.hypot(x, z);
             if (d > wide) continue;
             boolean shell = d > wide - 1.25 || y >= high - 1;
-            s.set(cx + x, y, cz + z, !shell ? AIR : y == 1 ? block("violet_bricks") : y == 6 && d > wide - 1.1 ? block("crescent_violet_rock") : block("whitewash"));
+            s.set(cx + x, y, cz + z, !shell ? AIR : y == 1 ? block("violet_bricks") : y == 6 && d > wide - 1.1 ? MoonMarkBlock.at(cx + x + cz + z) : block("whitewash"));
         }
         // The door looks in at the threshing floor.
         double d = AbyssMap.hypot(cx, cz);
@@ -136,7 +140,7 @@ final class YesodSites {
             Direction up = alongX ? x > 0 ? E : W : z > 0 ? S : N;
             // Little flights, set side by side, that share their landings.
             if (out > top - deep) {
-                if (along == out || along % 5 == 4) s.set(x, -down, z, down % 3 == 0 ? block("crescent_violet_rock") : block("violet_bricks"));
+                if (along == out || along % 5 == 4) s.set(x, -down, z, down % 3 == 0 ? MoonMarkBlock.at(x + z) : block("violet_bricks"));
                 else s.stairs(x, -down, z, "violet_brick_stairs", up);
             } else s.set(x, -down, z, (x + z & 1) == 0 ? block("polished_violet_rock") : block("violet_bricks"));
             s.set(x, -down - 1, z, block("violet_bricks"));
@@ -161,17 +165,17 @@ final class YesodSites {
                 if (!wall && run == 0 && down > 0 && z > -12) s.set(x, -down, z, block("violet_bricks"));
             }
             if (z % 5 == 0 && down > 0) {
-                for (int x = -3; x <= 3; x += 6) for (int y = -down + 1; y <= 4; y++) s.set(x, y, z, y == 4 || y == 0 ? block("crescent_violet_rock") : block("polished_violet_rock"));
+                for (int x = -3; x <= 3; x += 6) for (int y = -down + 1; y <= 4; y++) s.set(x, y, z, y == 4 || y == 0 ? MoonMarkBlock.at(x + z) : block("polished_violet_rock"));
                 s.fill(-4, 0, z, 4, 0, z, half("violet_brick_slab", true));
                 s.fill(-4, 5, z, 4, 5, z, block("violet_bricks"));
             }
             if (z < 12 && z > -13 && Math.floorMod(z, 5) != 2) for (int x = -4; x <= 4; x++) s.set(x, 6, z, Math.abs(x) == 4 ? half("violet_brick_slab", false) : Math.floorMod(z, 5) == 1 && x == 0 ? AIR : block("violet_bricks"));
         }
         s.fill(-4, -8, -13, 4, -2, -13, block("violet_bricks"));
-        s.set(0, -5, -13, block("crescent_violet_rock"));
+        s.set(0, -5, -13, MoonMarkBlock.at(-13));
         s.chest(0, -8, -12, S, "yesod_stepwell");
-        s.set(-3, 1, 17, block("crescent_violet_rock"));
-        s.set(3, 1, 17, block("crescent_violet_rock"));
+        s.set(-3, 1, 17, MoonMarkBlock.at(14));
+        s.set(3, 1, 17, MoonMarkBlock.at(20));
     }
 
     // ---- Dreams ----
@@ -191,7 +195,7 @@ final class YesodSites {
         // The porch.
         for (int x = -11; x <= 11; x++) for (int z = -11; z <= -4; z++) {
             boolean back = z == -11, end = Math.abs(x) == 11 && z < -5;
-            for (int y = 1; y <= 5; y++) s.set(x, y, z, back || end ? y == 4 ? block("crescent_violet_rock") : block(wall) : AIR);
+            for (int y = 1; y <= 5; y++) s.set(x, y, z, back || end ? y == 4 ? MoonMarkBlock.at(x + z) : block(wall) : AIR);
             if (z == -4 && Math.abs(x) % 4 == 3) pillar(s, x, 1, z, 5, horn ? "violet" : "ivory");
             boolean gone = !horn && s.roll(x, z, 230) < 0.12;
             if (!gone) s.set(x, 6, z, z == -4 || back ? block(wall) : block("polished_violet_rock"));
@@ -232,7 +236,7 @@ final class YesodSites {
             double a = k / 24.0 * Math.PI / 2;
             int x = side * (int) Math.round(2 + 9 * Math.sin(a)), y = (int) Math.round(9 - 9 * Math.cos(a));
             for (int z = -3; z <= -1; z++) {
-                s.set(x, y + 1, z, k % 6 == 0 ? block("crescent_violet_rock") : block("whitewash"));
+                s.set(x, y + 1, z, k % 6 == 0 ? MoonMarkBlock.at(x + z) : block("whitewash"));
                 for (int q = y; q > 0; q--) s.set(x, q, z, block("violet_bricks"));
             }
         }
@@ -242,7 +246,7 @@ final class YesodSites {
             if (d > 4.3) continue;
             int down = (int) Math.round(Math.sqrt(Math.max(0, 19 - d * d)) - 0.6);
             for (int y = -down + 1; y <= 0; y++) s.set(x, y, z + 11 - 1, AIR);
-            s.set(x, -down, z + 10, x == 0 || z == 0 ? block("crescent_violet_rock") : block("whitewash"));
+            s.set(x, -down, z + 10, x == 0 || z == 0 ? MoonMarkBlock.at(x + z + 10) : block("whitewash"));
         }
         s.set(0, -2, 10, dial());
         for (int k = 0; k < 8; k++) {
@@ -267,11 +271,11 @@ final class YesodSites {
                 boolean door = !on && spoke >= 0;
                 for (int y = 1; y <= high; y++) {
                     if (door && (y < 3 || y == 5)) continue;
-                    s.set(cx + x, y, cz + z, y == 7 ? block("violet_bricks") : y == 4 ? block("crescent_violet_rock") : block("whitewash"));
+                    s.set(cx + x, y, cz + z, y == 7 ? block("violet_bricks") : y == 4 ? MoonMarkBlock.at(cx + x + cz + z) : block("whitewash"));
                 }
                 continue;
             }
-            s.set(cx + x, 0, cz + z, on ? block("crescent_violet_rock") : (int) d == 3 ? block("violet_bricks") : block("whitewash"));
+            s.set(cx + x, 0, cz + z, on ? MoonMarkBlock.at(cx + x + cz + z) : (int) d == 3 ? block("violet_bricks") : block("whitewash"));
             if (d < 0.5) {
                 s.fill(cx, 1, cz, cx, broken ? 4 : 7, cz, block("polished_violet_rock"));
                 if (!broken) s.set(cx, 8, cz, block("violet_brick_wall"));
@@ -333,7 +337,7 @@ final class YesodSites {
             int up = up(d);
             for (int y = 0; y <= up; y++) s.set(x, y, z, y < up ? lump > 0.55 ? block("violet_rock") : block("violet_bricks") : block("polished_violet_rock"));
             // The wall round the foot, with a walk behind the teeth of it.
-            if (d > 18.4) for (int y = 1; y <= 5; y++) s.set(x, y, z, z > 16 && Math.abs(x) <= 1 && y <= 3 ? AIR : y == 5 ? (x + z & 1) == 0 ? block("violet_bricks") : AIR : y == 4 ? block("crescent_violet_rock") : block("violet_bricks"));
+            if (d > 18.4) for (int y = 1; y <= 5; y++) s.set(x, y, z, z > 16 && Math.abs(x) <= 1 && y <= 3 ? AIR : y == 5 ? (x + z & 1) == 0 ? block("violet_bricks") : AIR : y == 4 && Math.floorMod(x + z, 4) == 0 ? MoonMarkBlock.at((x + z) / 4) : block("violet_bricks"));
             else if (d > 17.6) s.set(x, 1, z, AIR);
             // Straight up from the gate, a stair through everything.
             if (Math.abs(x) <= 1 && z > 5) {
@@ -426,7 +430,7 @@ final class YesodSites {
             double d = AbyssMap.hypot(x, z), wide = y <= 4 ? 4.4 : Math.sqrt(Math.max(0, 19.4 - (y - 4) * (y - 4) * 1.35));
             if (d > wide) continue;
             boolean shell = d > wide - 1.15 || y == 8;
-            s.set(x, y, z - 3, !shell ? AIR : y == 4 ? block("crescent_violet_rock") : y < 4 ? block("whitewash") : block("violet_bricks"));
+            s.set(x, y, z - 3, !shell ? AIR : y == 4 ? MoonMarkBlock.at(x + z - 3) : y < 4 ? block("whitewash") : block("violet_bricks"));
         }
         for (int y = 1; y <= 3; y++) for (int x = -1; x <= 1; x++) if (y < 3 || x == 0) s.set(x, y, 1, AIR);
         s.set(-4, 2, -3, AIR);
@@ -456,7 +460,7 @@ final class YesodSites {
             for (int j = 0; j < n; j++) {
                 double a = j / (double) n * Math.PI * 2, d = 13;
                 int x = (int) Math.round(Math.cos(a) * d), z = (int) Math.round(Math.sin(a) * d), up = ground(s, x, z), high = 3 + (int) (s.roll(j, 0, 271) * 3);
-                if (up > -50) for (int y = 1; y <= high; y++) s.set(x, up + y, z, y == high - 1 ? block("crescent_violet_rock") : block("violet_rock"));
+                if (up > -50) for (int y = 1; y <= high; y++) s.set(x, up + y, z, y == high - 1 ? MoonMarkBlock.at(x + z) : block("violet_rock"));
             }
         } else if (k < 0.72) {
             // Violet crystal on the core, where there's no Moon to take it away.
@@ -481,7 +485,7 @@ final class YesodSites {
                 else if (!body || y == 6) s.set(x, y, z, y == 6 && body && (Math.abs(x) == 4 || z == -4 || z == 7) && (x + z & 1) == 0 ? block("violet_brick_slab") : AIR);
                 else if (way && y <= 3) s.set(x, y, z, z == 6 ? moon : z == 4 ? dark : AIR);
                 else if (room && y <= 4) s.set(x, y, z, AIR);
-                else s.set(x, y, z, !skin ? sealed : y == 4 && Math.floorMod(x + z, 3) == 0 ? block("crescent_violet_rock") : sealed);
+                else s.set(x, y, z, !skin ? sealed : y == 4 && Math.floorMod(x + z, 3) == 0 ? MoonMarkBlock.at(x + z) : sealed);
             }
         }
         // Buttresses, and the half Moon rising out of the roof.
@@ -543,7 +547,7 @@ final class YesodSites {
                         double a = f.turn + k * 0.57, d = 3 + k * 1.7;
                         long x = f.x + Math.round(Math.cos(a) * d), z = f.z + Math.round(Math.sin(a) * d);
                         int g = YesodLand.low(b.map, x + 0.5, z + 0.5), high = 2 + (int) (AbyssMap.unit(f.hash, 60 + k) * 6);
-                        for (int y = 1; y <= high; y++) b.put(x, g + y, z, y == high ? block("crescent_violet_rock") : block("violet_rock"));
+                        for (int y = 1; y <= high; y++) b.put(x, g + y, z, y == high ? MoonMarkBlock.at(x + z) : block("violet_rock"));
                     }
                 }
             }

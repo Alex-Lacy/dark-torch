@@ -1014,8 +1014,15 @@ write(D / 'tags/entity_type/stays_dead.json', {'values': [NS + e for e in ('rave
 
 # ---- Yesod ----
 
-for b in ('violet_rock', 'polished_violet_rock', 'violet_bricks', 'crescent_violet_rock'):
+for b in ('violet_rock', 'polished_violet_rock', 'violet_bricks'):
     cube(b, tool=pickaxe)
+# The Moon's lit part shows a little in the dark.
+marks = [model(f'crescent_violet_rock_{phase}', {'parent': MC + 'block', 'render_type': MC + 'cutout', 'textures': {'particle': TEX + 'polished_violet_rock', 'all': TEX + f'crescent_violet_rock_{phase}', 'glow': TEX + f'crescent_violet_rock_{phase}_glow'},
+          'elements': [box('#all'), *([{**box('#glow'), 'light_emission': 6}] if phase != 4 else [])]}) for phase in range(8)]
+state('crescent_violet_rock', {'variants': {f'phase={phase}': {'model': m} for phase, m in enumerate(marks)}})
+item('crescent_violet_rock', marks[7])
+named('crescent_violet_rock', pickaxe, 'Moon-Marked Violet Rock')
+drops('crescent_violet_rock')
 shaped('polished_violet_rock', NS + 'polished_violet_rock', 4, ['##', '##'], {'#': NS + 'violet_rock'})
 shaped('violet_bricks', NS + 'violet_bricks', 4, ['##', '##'], {'#': NS + 'polished_violet_rock'})
 for to in ('polished_violet_rock', 'violet_bricks', 'crescent_violet_rock'):

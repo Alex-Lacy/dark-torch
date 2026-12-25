@@ -169,6 +169,18 @@ def polished(colours, seed, weights=(25, 55, 20)):
     return im
 
 
+def dressed(colours, seed):
+    """colours: a ramp of five. A slab that joins its neighbours quietly: one dark joint on two sides, a soft lit edge inside it, a worn corner."""
+    im = runs(colours[1:4], seed, (20, 62, 18), (4, 5, 6, 8), thick=5)
+    for i in range(S): put(im, i, 15, colours[0]); put(im, 15, i, colours[0])
+    for i in range(15):
+        if i % 7 != 5: put(im, i, 0, colours[4] if i % 5 else colours[3]); put(im, 0, i, colours[4] if i % 4 else colours[3])
+        put(im, i, 14, colours[1])
+        if i: put(im, 14, i, colours[1])
+    put(im, 14, 14, colours[0])
+    return im
+
+
 def bricks(colours, seed, rows=((0, 7), (8, 15)), shift=(0, 8), chips=3):
     """colours: a ramp of five. Each brick has its own slight tone, a lit top and left, a shaded bottom, dark mortar."""
     im = runs(colours[1:4], seed, (22, 56, 22), (2, 3, 4, 5), thick=6)
@@ -1260,6 +1272,10 @@ def netzach():
 
 
 VIOLET = ramp('2b2342', '392f55', '463a66', '534677', '64568a', '8374ab')
+# Dressed slabs are paler and greyer than the bricks, so that a line of one shows in a field of the other.
+VIOLP = ramp('463d63', '5a5179', '645b84', '6d648e', '857caa')
+VIOLB = ramp('2a2240', '3b3157', '473c67', '534775', '6c5f92')
+SEAS = {(6, 4), (7, 4), (6, 5), (9, 7), (10, 7), (10, 8), (5, 8), (5, 9), (6, 9), (8, 11), (9, 11)}
 VIOLF = ramp('3f3560', '473c69', '4f4372', '574a7b', '615385', '6f6195')
 SILT = ramp('4d4568', '5b5277', '6a6086', '797096', '8e85a9')
 MOONW = ramp('a4aec6', 'bcc5d9', 'cdd5e5', 'dbe1ee', 'e8edf6', 'f7faff')
@@ -1274,22 +1290,13 @@ WHEATM = ramp('6d7596', '98a2c2', 'c6cee4', 'eef2fc')
 CRABS = ramp('3a2b2f', '5e4448', '87646a', 'b28d92', 'd8bcbf')
 
 
-def crescent(im, cx, cy, r, tones, dx=2.4):
-    """The one mark all of Yesod's builders used."""
-    for y in range(S):
-        for x in range(S):
-            a, b = math.hypot(x - cx, y - cy), math.hypot(x - cx - dx, y - cy)
-            if a <= r and b > r - 0.6: put(im, x, y, tones[1 if a > r - 1 else 2])
-            elif a <= r + 0.8 and b > r + 0.2: put(im, x, y, tones[0])
-
-
-def moon_disc(im, cx, cy, r, phase, bright, dim):
+def moon_disc(im, cx, cy, r, phase, bright, dim, bulge=math.cos(math.pi / 4)):
     """The Moon as it stands in a phase, 0 full to 7, the way the game draws it: lit from the left as it wanes."""
     for y in range(S):
         for x in range(S):
             dx, dy = x + 0.5 - cx, y + 0.5 - cy
             if math.hypot(dx, dy) > r: continue
-            edge = math.sqrt(max(0, r * r - dy * dy)) * math.cos(phase * math.pi / 4)
+            edge = math.sqrt(max(0, r * r - dy * dy)) * (0, bulge, 0, -bulge)[phase % 4] * (1 if phase < 4 else -1)
             lit = True if phase == 0 else False if phase == 4 else -dx > -edge if phase < 4 else dx > -edge
             put(im, x, y, bright if lit else dim)
 
@@ -1298,11 +1305,26 @@ def yesod():
     rock = runs(VIOLF[1:5], 801, (16, 36, 34, 14), (3, 4, 5, 6), thick=8)
     for x, y in scatter(802, 6, 4.4): put(rock, x, y, VIOLF[5]); put(rock, x + 1, y + 1, VIOLF[0])
     save('violet_rock', rock)
-    save('polished_violet_rock', polished(VIOLET[1:6], 803))
-    save('violet_bricks', bricks(VIOLET[1:6], 804, chips=3))
-    cut = polished(VIOLET[1:6], 805)
-    crescent(cut, 7.2, 7.5, 5, (VIOLET[0], MOONW[1], MOONW[3]))
-    save('crescent_violet_rock', cut)
+    slab = dressed(VIOLP, 803)
+    save('polished_violet_rock', slab)
+    save('violet_bricks', bricks(VIOLB, 804, chips=3))
+    # The Moon let into a slab, in each of its phases: a cut round it, the seas on it, and the edge of the dark part still to be seen.
+    for phase in range(8):
+        mark, lit = slab.copy(), canvas()
+        for y in range(S):
+            for x in range(S):
+                d, high = math.hypot(x - 7.5, y - 7.5), (x + y - 15) / 8
+                if 5.4 < d <= 6.4: put(mark, x, y, VIOLB[0] if high < 0.35 else VIOLP[4])
+                elif d <= 5.4: put(mark, x, y, VIOLB[1] if d > 4.6 else VIOLB[0])
+        moon_disc(lit, 8, 8, 5.4, phase, MOONW[4], (0, 0, 0, 0), 0.36)
+        for y in range(S):
+            for x in range(S):
+                if not lit.getpixel((x, y))[3]: continue
+                d = math.hypot(x - 7.5, y - 7.5)
+                put(lit, x, y, MOONW[1] if (x, y) in SEAS else MOONW[4] if d < 4.6 and x + y < 13 else MOONW[2] if d > 4.6 and x + y > 15 else MOONW[3])
+        mark.alpha_composite(lit)
+        save(f'crescent_violet_rock_{phase}', mark)
+        if phase != 4: save(f'crescent_violet_rock_{phase}_glow', lit)
     save('violet_silt', runs(SILT[:4], 806, (18, 36, 32, 14), (1, 2, 2, 3), thick=8))
     pan = runs(SALT[1:], 807, (18, 34, 32, 16), (2, 3, 4), thick=8)
     for x, y in scatter(808, 9, 3.6): put(pan, x, y, SALT[0]); put(pan, x + 1, y, SALT[1])
@@ -1366,7 +1388,7 @@ def yesod():
         for d in range(4): put(wheat, x, y + d, WHEATM[3 if d % 2 else 2]); put(wheat, x - 1, y + d, WHEATM[2 if d % 2 else 1])
     save('moon_wheat', wheat)
     for phase in range(8):
-        dial = polished(VIOLET[1:6], 803)
+        dial = slab.copy()
         for k in range(8):
             a = k * math.pi / 4 - math.pi / 2
             put(dial, int(8 + math.cos(a) * 7), int(8 + math.sin(a) * 7), MOONLINE[3] if k == phase else VIOLET[0])

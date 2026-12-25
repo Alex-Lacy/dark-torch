@@ -321,7 +321,7 @@ public final class AbyssBlocks {
     // ---- Yesod ----
 
     public static final DeferredBlock<Block> VIOLET_ROCK = stone("violet_rock", MapColor.COLOR_PURPLE, 1.8f, SoundType.DEEPSLATE), POLISHED_VIOLET_ROCK = stone("polished_violet_rock", MapColor.COLOR_PURPLE, 1.8f, SoundType.DEEPSLATE),
-            VIOLET_BRICKS = stone("violet_bricks", MapColor.COLOR_PURPLE, 1.8f, SoundType.DEEPSLATE_BRICKS), CRESCENT_VIOLET_ROCK = stone("crescent_violet_rock", MapColor.COLOR_PURPLE, 1.8f, SoundType.DEEPSLATE);
+            VIOLET_BRICKS = stone("violet_bricks", MapColor.COLOR_PURPLE, 1.8f, SoundType.DEEPSLATE_BRICKS), CRESCENT_VIOLET_ROCK = block("crescent_violet_rock", MoonMarkBlock::new, p -> p.mapColor(MapColor.COLOR_PURPLE).strength(1.8f, 7.2f).requiresCorrectToolForDrops().sound(SoundType.DEEPSLATE));
     static {
         family("violet_rock", VIOLET_ROCK, true);
         family("polished_violet_rock", POLISHED_VIOLET_ROCK, false);
