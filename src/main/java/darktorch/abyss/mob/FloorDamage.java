@@ -13,7 +13,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 
 /**
- * Balance's damage pass of 25 December (balance/floor-changes.md, Part B), behind the config floorDamagePass: each number
+ * Balance's damage pass of 25 December (balance/floor-changes.md, Parts B and E), behind the config floorDamagePass: each number
  * has the one from before kept beside it, and the switch picks. PROVISIONAL: AL has not seen these.
  */
 public final class FloorDamage {
@@ -73,6 +73,13 @@ public final class FloorDamage {
         hit(YesodMobs.HARE, 6, 10);
         hit(YesodMobs.MARE, 4, 10);
         hit(YesodMobs.EEL, 3, 6);
+        // Part E, Malkuth (its arrows and the Pitch Creeper's burst are set where they happen).
+        hit(darktorch.abyss.kin.MalkuthMobs.LAMP_BEARER, 11, 22);
+        hit(darktorch.abyss.kin.MalkuthMobs.TORCH_EATER, 13, 22);
+        hit(darktorch.abyss.kin.MalkuthMobs.SHADE_SPIDER, 10, 17, 34, 50);
+        hit(darktorch.abyss.kin.MalkuthMobs.DARK_WALKER, 16, 27);
+        hit(darktorch.abyss.kin.MalkuthMobs.NIGHT_HAG, 12, 17);
+        hit(darktorch.abyss.kin.MalkuthMobs.CINDER_MITE, 3, 6);
     }
 
     public static void register(IEventBus bus) {
