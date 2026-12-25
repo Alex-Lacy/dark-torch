@@ -8,10 +8,16 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -33,10 +39,18 @@ public final class GraveWardens {
             key -> EntityType.Builder.<WardenScythe>of(WardenScythe::new, MobCategory.MISC).sized(2f, 0.5f).fireImmune().noSave().noSummon().clientTrackingRange(8).updateInterval(1)
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
 
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, DarkTorchMod.MODID);
+    /** Has no item: it can't be taken. */
+    public static final DeferredBlock<StandingScythe> STANDING_SCYTHE = ModBlocks.BLOCKS.register("standing_scythe", k -> new StandingScythe(BlockBehaviour.Properties.of()
+            .setId(ResourceKey.create(Registries.BLOCK, k)).mapColor(MapColor.METAL).strength(-1, 3600000).noLootTable().noOcclusion().pushReaction(PushReaction.IMMOVEABLE).sound(SoundType.NETHERITE_BLOCK)));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StandingScythe.Standing>> STANDING_SCYTHE_ENTITY =
+            BLOCK_ENTITIES.register("standing_scythe", () -> new BlockEntityType<>(StandingScythe.Standing::new, STANDING_SCYTHE.get()));
+
     private static final DeferredItem<SpawnEggItem> EGG = ModBlocks.ITEMS.registerItem("grave_warden_spawn_egg", SpawnEggItem::new, p -> p.spawnEgg(GRAVE_WARDEN.get()));
 
     public static void register(IEventBus modBus) {
         TYPES.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
         WardenSounds.register(modBus);
         ModBlocks.addToTab(EGG);
         modBus.addListener(GraveWardens::attributes);

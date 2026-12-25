@@ -123,6 +123,9 @@ public class GraveWarden extends Monster {
     public static final int HEAL_DELAY = 100, TOLL_EVERY = 40;
 
     private static final EntityDataAccessor<Integer> DATA_ACTION = SynchedEntityData.defineId(GraveWarden.class, EntityDataSerializers.INT);
+    /** Two corners of the graveyard, packed, and how high its ground lies: for the curtain. */
+    private static final EntityDataAccessor<Long> DATA_LEAST = SynchedEntityData.defineId(GraveWarden.class, EntityDataSerializers.LONG), DATA_MOST = SynchedEntityData.defineId(GraveWarden.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Float> DATA_GROUND = SynchedEntityData.defineId(GraveWarden.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> DATA_MOUNTED = SynchedEntityData.defineId(GraveWarden.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_ARMED = SynchedEntityData.defineId(GraveWarden.class, EntityDataSerializers.BOOLEAN);
 
@@ -248,9 +251,20 @@ public class GraveWarden extends Monster {
         builder.define(DATA_ACTION, IDLE);
         builder.define(DATA_MOUNTED, true);
         builder.define(DATA_ARMED, true);
+        builder.define(DATA_LEAST, 0L);
+        builder.define(DATA_MOST, 0L);
+        builder.define(DATA_GROUND, Float.NaN);
     }
 
     public int action() { return entityData.get(DATA_ACTION); }
+    /** The pale curtain that rises from the fence to its 12 blocks while it is here, so the ceiling can be seen. Null while there is none. */
+    public @Nullable AABB curtain() {
+        float ground = entityData.get(DATA_GROUND);
+        if (unseen() || Float.isNaN(ground)) return null;
+        BlockPos least = BlockPos.of(entityData.get(DATA_LEAST)), most = BlockPos.of(entityData.get(DATA_MOST));
+        return new AABB(least.getX(), ground, least.getZ(), most.getX() + 1, ground + CEILING, most.getZ() + 1);
+    }
+
     public boolean mounted() { return entityData.get(DATA_MOUNTED); }
     /** False while its scythe is in the air. */
     public boolean armed() { return entityData.get(DATA_ARMED); }
@@ -419,7 +433,9 @@ public class GraveWarden extends Monster {
         super.customServerAiStep(level);
         if (yard == null) setYard(yardRound(blockPosition()), graves);
         if (Double.isNaN(ceilingY) && arrived) ceilingY = getY() + CEILING;
-        curtain(level);
+        entityData.set(DATA_LEAST, new BlockPos(yard.minX(), yard.minY(), yard.minZ()).asLong());
+        entityData.set(DATA_MOST, new BlockPos(yard.maxX(), yard.maxY(), yard.maxZ()).asLong());
+        entityData.set(DATA_GROUND, (float) (ceilingY - CEILING));
         if (!arrived && action() != TOLL && action() != RIDE_IN) setAction(TOLL);
         if (!inBounds(position())) {
             setPos(bounded(position()));
@@ -593,24 +609,6 @@ public class GraveWarden extends Monster {
         shattered.clear();
     }
 
-    /** While it is here a faint pale curtain rises from the fence to its 12 blocks, so the ceiling can be seen. */
-    private void curtain(ServerLevel level) {
-        if (unseen() || yard == null || Double.isNaN(ceilingY) || tickCount % 10 != 0) return;
-        double floor = ceilingY - CEILING;
-        for (int k = 0; k < 16; k++) {
-            double t = getRandom().nextDouble(), x, z;
-            switch (getRandom().nextInt(4)) {
-                case 0 -> { x = yard.minX() + t * (yard.maxX() + 1 - yard.minX()); z = yard.minZ(); }
-                case 1 -> { x = yard.minX() + t * (yard.maxX() + 1 - yard.minX()); z = yard.maxZ() + 1; }
-                case 2 -> { x = yard.minX(); z = yard.minZ() + t * (yard.maxZ() + 1 - yard.minZ()); }
-                default -> { x = yard.maxX() + 1; z = yard.minZ() + t * (yard.maxZ() + 1 - yard.minZ()); }
-            }
-            level.sendParticles(CURTAIN, x, floor + getRandom().nextDouble() * CEILING, z, 1, 0, 0.2, 0, 0);
-        }
-    }
-
-    private static final DustParticleOptions CURTAIN = new DustParticleOptions(0xBBFBE7, 0.7f);
-
     // ---------------------------------------------------------------- the Charge
 
     private void rear(ServerLevel level) {
@@ -751,15 +749,6 @@ public class GraveWarden extends Monster {
         }
         face(position().add(gatherDir), 20);
         if (actionTicks < GATHER_WARN) {
-            // The pale crescent on the ground, out past you, where the blade will come from.
-            if (actionTicks % 3 == 0) {
-                double base = Math.atan2(gatherDir.z, gatherDir.x);
-                for (int k = -5; k <= 5; k++) {
-                    double a = base + k * GATHER_SPREAD / 5;
-                    for (double r = GATHER_INNER + 0.5; r <= GATHER_REACH; r += 1.1)
-                        level.sendParticles(PALE, getX() + Math.cos(a) * r, getY() + 0.12, getZ() + Math.sin(a) * r, 1, 0, 0, 0, 0);
-                }
-            }
             if (actionTicks == GATHER_WARN - SWING_LEAD) layer(level, WardenSounds.SCYTHE_SWING.get(), 3f);
             return;
         }
@@ -1076,6 +1065,7 @@ public class GraveWarden extends Monster {
     protected void tickDeath() {
         deathTime++;
         if (deathTime < DEATH_TICKS || level().isClientSide() || isRemoved()) return;
+        darktorch.abyss.Graves.laid((ServerLevel) level(), blockPosition());
         level().broadcastEntityEvent(this, (byte) 60);
         remove(RemovalReason.KILLED);
     }

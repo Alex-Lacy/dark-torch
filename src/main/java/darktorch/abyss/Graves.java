@@ -152,6 +152,13 @@ public final class Graves extends SavedData {
         } else if (e instanceof ServerPlayer p) of(level).bury(level, p);
     }
 
+    /** Its scythe comes down where the paths of its graveyard cross, and stands there for good. */
+    public static void laid(ServerLevel level, BlockPos at) {
+        if (level.dimension() != Abyss.LEVEL) return;
+        AbyssMap.Island i = yard(AbyssLight.map(level), at);
+        if (i != null) darktorch.warden.StandingScythe.fall(level, place(i, 0, 1, 2));
+    }
+
     // ---- The dead ----
 
     /** Gives someone who died anywhere in the Abyss the nearest open grave. From another floor that's one near the top of Binah, where they'd come in. */
