@@ -765,8 +765,8 @@ def chest(name, *pools):
 
 # ---- The music book ----
 
-# Stand-in art (the writable book's) until Visual draws its own; it mustn't look like the Book of Raziel.
-write(RES / 'assets/darktorch/models/item/hymns_of_the_fall.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': 'minecraft:item/writable_book'}})
+# Drawn by tools/draw_hymn_book.py. It mustn't look like the Book of Raziel.
+write(RES / 'assets/darktorch/models/item/hymns_of_the_fall.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': NS + 'item/hymns_of_the_fall'}})
 item('hymns_of_the_fall', NS + 'item/hymns_of_the_fall')
 names['item.darktorch.hymns_of_the_fall'] = 'Hymns of the Fall'
 write(D / 'recipe/hymns_of_the_fall.json', {'type': 'minecraft:crafting_shapeless', 'category': 'misc', 'ingredients': ['minecraft:book', 'minecraft:note_block'],
