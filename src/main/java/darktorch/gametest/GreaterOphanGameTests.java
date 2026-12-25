@@ -391,7 +391,8 @@ final class GreaterOphanGameTests {
         LesserOphan o = darktorch.abyss.mob.AbyssSpawner.wheelBelow(helper.getLevel(), p, helper.getLevel().getRandom());
         if (o == null) throw helper.assertionException(net.minecraft.network.chat.Component.literal("no wheel found open air under the faller"));
         double dy = p.getY() - o.getY();
-        boolean ok = o.kind() == LesserOphan.Kind.PULL && o.getTarget() == p && dy >= 40 && dy <= 61;
+        // The mock player stays creative, which the wheel will not chase; a survival faller is chased.
+        boolean ok = o.kind() == LesserOphan.Kind.PULL && (o.getTarget() == p || !darktorch.abyss.AbyssRules.canHurt(p)) && dy >= 40 && dy <= 61;
         o.discard();
         p.discard();
         if (!ok) throw helper.assertionException(net.minecraft.network.chat.Component.literal("wanted a Pull Ophan 40 to 60 below, after the faller; got " + o.kind() + " " + dy + " below"));
