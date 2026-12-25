@@ -11,7 +11,7 @@ BOSSES = {
     'obelus': ('The Obelus', 'iron_golem'),
     'horn_gate': ('The Keeper of the Horn Gate', 'camel'),
 }
-MOBS = {'boar': ('Boar', 'hoglin')}
+MOBS = {'boar': ('Boar', 'darktorch:item/abyss/boar_spawn_egg')}
 OTHER = {'boar_flowers': 'Flowers', 'fight_prop': 'Something of the Fight'}
 TEXT = {
     'message.darktorch.horn_gate.end': 'The gate stands open',
@@ -30,7 +30,7 @@ lang = dict(TEXT)
 for mob, (name, egg) in {**BOSSES, **MOBS}.items():
     lang[f'entity.darktorch.{mob}'] = name
     lang[f'item.darktorch.{mob}_spawn_egg'] = name.removeprefix('The ') + ' Spawn Egg'
-    write(RES / f'assets/darktorch/items/{mob}_spawn_egg.json', {'model': {'type': 'minecraft:model', 'model': f'minecraft:item/{egg}_spawn_egg'}})
+    write(RES / f'assets/darktorch/items/{mob}_spawn_egg.json', {'model': {'type': 'minecraft:model', 'model': egg if ':' in egg else f'minecraft:item/{egg}_spawn_egg'}})
 for thing, name in OTHER.items():
     lang[f'entity.darktorch.{thing}'] = name
 write(RES / 'assets/darktorch_fights/lang/en_us.json', dict(sorted(lang.items())))
