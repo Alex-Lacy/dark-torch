@@ -48,7 +48,7 @@ for k in range(4):
 
 # Tehom: nothing at all, and no light on it.
 w = Worn('tehom', 5)
-hung(w, *ball((0, 4, 0), 7, 7, 7, 5, flat(BLACK)))
+hung(w, (-3, 0, -2, 6, 8, 4, flat(BLACK)), (-4, 1, -2, 8, 6, 4, flat(BLACK)), (-2, 0, -3, 4, 8, 6, flat(BLACK)), (-3, 1, -3, 6, 6, 6, flat(BLACK)), (-2, 1, -4, 4, 6, 8, flat(BLACK)), (-3, 2, -4, 6, 4, 8, flat(BLACK)), (-4, 2, -3, 8, 4, 6, flat(BLACK)))
 
 # The Black Sun: a flat disc, and a thin ragged rim.
 w = Worn('black_sun', 6)
@@ -162,3 +162,11 @@ w = Worn('golden_chain', 19)
 links = lambda s: None if (s.round + s.y // 3) % 4 == 3 and s.y % 3 != 1 else pick(GOLD, 2.2 - (s.y % 3) * .7 + s.r.uniform(-.5, .5)) if s.y % 3 != 1 or (s.round % 4) in (0, 2) else (70, 42, 14)
 band(w, 'body', 8.8, 6, open_ended(links), .7)
 for i in range(3): w.on('body', (2.6, 11.4 + i * 1.5, -2.7), (-1, 0, -.5, 2 if i % 2 else 3, 3, 1, metal(GOLD, base=2)), over=OVER, sway=6 + 4 * i, rot=(0, 90 * (i % 2), 0))
+
+# Saturn's Hourglass: lead at both ends, and pale sand still running, on the left of the belt.
+w = Worn('saturns_hourglass', 40)
+LEAD = hexes('252d38 3d4858 5c6a7c 8494a6')
+w.on('body', (0, 10.4, 0), (-8, 0, -4, 16, 2, 8, open_ended(cloth(hexes('20242c 343a46 4c5462'), folds=.4)), {'grow': .4}), over=(0, 0, -.4))
+GLASS = lambda s: (222, 170, 96) if s.y >= s.h - 2 else (150, 178, 196) if s.edge else (206, 224, 234)
+w.on('body', (3.6, 10.8, -2.9), (-2.5, 0, -2, 5, 1, 4, iron(LEAD, base=2)), (-2.5, 9, -2, 5, 1, 4, iron(LEAD, base=2)), (-1.5, 1, -1, 3, 3, 2, GLASS), (-.5, 4, -.5, 1, 2, 1, flat((236, 190, 112), 8)), (-1.5, 6, -1, 3, 3, 2, GLASS),
+     *[(x, 1, z, 1, 8, 1, iron(LEAD, base=2.4)) for x, z in ((-2.5, -2), (1.5, -2), (-2.5, 1), (1.5, 1))], over=OVER, sway=6, rot=(0, 0, -5))
