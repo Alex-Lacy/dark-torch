@@ -77,6 +77,12 @@ public final class CourtClient {
             State s = (State) state;
             int now = s.move, last = s.last;
             float age = s.age, lastAge = s.lastAge + s.age;
+            // Laying the coal is the coal's pose held, the coal still in the tongs, until it is set down.
+            if (now == Seraph.LAYING) {
+                now = Seraph.COAL;
+                age = Math.min(age, Seraph.COAL_WARN - 1);
+            }
+            if (last == Seraph.LAYING) last = Seraph.COAL;
             // The throw is over in the fight before its wings have closed again.
             if (now == Seraph.CIRCLE && last == Seraph.COAL) {
                 if (age < COAL_AFTER) {

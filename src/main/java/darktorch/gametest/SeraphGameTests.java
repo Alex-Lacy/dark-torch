@@ -60,6 +60,8 @@ final class SeraphGameTests {
         add(event, env, "no_dive_while_a_coal_is_live", 600, SeraphGameTests::coalFirst);
         add(event, env, "the_coal_cleanses", 400, SeraphGameTests::cleanses);
         add(event, env, "the_bare_face_burns", 600, SeraphGameTests::gaze);
+        add(event, env, "lays_a_coal_among_a_crowd", 300, SeraphGameTests::lays);
+        add(event, env, "shamed_after_a_stun", 400, SeraphGameTests::shamed);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, int maxTicks, Consumer<GameTestHelper> body) {
@@ -293,6 +295,38 @@ final class SeraphGameTests {
                 Seraph.VIEW = net.minecraft.world.entity.player.Player::getLookAngle;
                 check(helper, !p.isOnFire() && p.getHealth() == 500, "looking at it as it lines up a dive should be safe");
             });
+        });
+    }
+
+    /** Two creatures within 6 of each other: it comes down and lays the coal between them, a coal that waits longer and bursts wider. */
+    static void lays(GameTestHelper helper) {
+        Floor.at(helper, 7, f -> {
+            ServerPlayer p = f.player(0, 0);
+            f.add(net.minecraft.world.entity.EntityType.PIG.create(f.level, EntitySpawnReason.TRIGGERED), 3, 0, 0);
+            Seraph s = f.seraph(0, 10, 3);
+            s.target(p);
+            s.hold(false);
+            f.after(100, true, () -> {
+                Vec3 mid = p.position().add(1.5, 0, 0);
+                var laid = f.level.getEntitiesOfClass(SeraphCoal.class, new net.minecraft.world.phys.AABB(mid, mid).inflate(4), SeraphCoal::laid);
+                check(helper, !laid.isEmpty(), "it should have laid a coal between the two, action " + s.action());
+            });
+        });
+    }
+
+    /** Up from a stun it is shamed: it climbs higher than it circles, and opens with a coal, not a dive. */
+    static void shamed(GameTestHelper helper) {
+        Floor.at(helper, 8, f -> {
+            ServerPlayer p = f.player(0, 0);
+            Seraph s = f.seraph(0, 6, 3);
+            s.target(p);
+            s.hold(false);
+            s.stunNow();
+            for (int t = 1; t < 200; t++)
+                helper.runAfterDelay(t, () -> check(helper, s.action() != Seraph.LINE && s.action() != Seraph.DIVE, "shamed, it shouldn't dive"));
+            helper.runAfterDelay(Seraph.STUN + Seraph.CLIMB_TICKS + 30, () -> check(helper, s.mood() == Seraph.Mood.SHAMED && s.getY() - p.getY() > 13,
+                    "it should be shamed and high: " + s.mood() + ", " + (s.getY() - p.getY()) + " up"));
+            f.after(200, true, () -> {});
         });
     }
 }
