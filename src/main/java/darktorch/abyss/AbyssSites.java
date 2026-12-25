@@ -455,7 +455,8 @@ final class AbyssSites {
                 if (Math.abs(dz) > 7 && s.i.r() < 17) continue;
                 s.fill(dx - 1, 0, dz - 1, dx + 1, 0, dz + 1, block("polished_crownstone"));
                 s.set(dx, 1, dz, block("halo_stone"));
-                s.fill(dx, 2, dz, dx, high, dz, block("polished_crownstone"));
+                s.fill(dx, 2, dz, dx, high, dz, block("crownstone_pillar"));
+                if (high == 8) s.set(dx, 8, dz, block("chiseled_crownstone"));
                 if (high == 8) {
                     s.fill(dx - 1, 9, dz - 1, dx + 1, 9, dz + 1, block("crownstone_brick_slab"));
                     s.set(dx, 9, dz, block("halo_stone"));
@@ -510,7 +511,7 @@ final class AbyssSites {
             if (!page) return;
             t.store("Book", net.minecraft.world.item.ItemStack.CODEC, darktorch.relic.PageItem.page((int) Math.floorMod(s.i.hash() >>> 9, (long) darktorch.relic.PageItem.PAGES)));
         });
-        s.fill(-1, 1, -1, 1, 1, 1, block("polished_sagestone"));
+        s.fill(-1, 1, -1, 1, 1, 1, block("chiseled_sagestone"));
         for (int dx = -1; dx <= 1; dx++) s.stairs(dx, 1, 2, "sagestone_brick_stairs", N);
         s.chest(8, 1, 0, W, "chokmah_stacks");
         if (AbyssMap.unit(s.i.hash(), 66) < 0.5) s.chest(-14, 1, 0, E, "chokmah_stacks");
@@ -870,7 +871,7 @@ final class AbyssSites {
         for (int k = 0; k < 9; k++) {
             double a = k * Math.PI * 2 / 9 + s.roll(k, 0, 90) * 0.2;
             int dx = (int) Math.round(Math.cos(a) * 7.5), dz = (int) Math.round(Math.sin(a) * 7.5), high = 2 + (int) (s.roll(k, 1, 90) * 3);
-            for (int y = 1; y <= high; y++) s.set(dx, y, dz, s.roll(k, y, 91) < 0.3 ? cracked : stone);
+            for (int y = 1; y <= high; y++) s.set(dx, y, dz, y == high && k % 3 == 0 ? block("chiseled_wrathstone") : s.roll(k, y, 91) < 0.3 ? cracked : stone);
         }
         // The frame: two posts and a beam, with the gong hanging in it.
         for (int y = 1; y <= 3; y++) {
@@ -1148,7 +1149,7 @@ final class AbyssSites {
                 s.set(dx, 0, dz, block(s.roll(dx, dz, 72) < 0.3 ? "mossy_mercystone_bricks" : "mercystone_bricks"));
                 if (wall && !door) {
                     int high = 2 + (int) (AbyssMap.noise(s.i.hash() + 73, dx / 3.0, dz / 3.0) * 4.5);
-                    for (int y = 1; y <= high; y++) if (!(y == 2 && Math.abs(dx) == 5 && Math.floorMod(dz, 4) == 2)) s.set(dx, y, dz, block(s.roll(dx * 9 + y, dz, 74) < 0.35 ? "mossy_mercystone_bricks" : "mercystone_bricks"));
+                    for (int y = 1; y <= high; y++) if (!(y == 2 && Math.abs(dx) == 5 && Math.floorMod(dz, 4) == 2)) s.set(dx, y, dz, block(Math.abs(dx) == 5 && Math.floorMod(dz, 4) == 0 ? y == 3 ? "chiseled_mercystone" : "mercystone_pillar" : s.roll(dx * 9 + y, dz, 74) < 0.35 ? "mossy_mercystone_bricks" : "mercystone_bricks"));
                 }
                 // What's left of the roof.
                 if (!wall && dz % 5 == 0) s.set(dx, 6, dz, block("mercywood_log").setValue(RotatedPillarBlock.AXIS, s.face(E).getAxis()));
@@ -1321,7 +1322,8 @@ final class AbyssSites {
         for (int side = -4; side <= 4; side += 8)
             for (int dz = 12; dz <= 14; dz += 2)
                 for (int y = 1; y <= 3; y += 2) if (s.roll(side + y, dz, 32) < 0.75) s.set(side, u + y, dz + o, block("buried_bones"));
-        s.set(0, u + 1, 15 + o, polished);
+        s.set(0, u + 1, 15 + o, block("chiseled_nightstone"));
+        for (int side = -3; side <= 3; side += 6) s.set(side, u + 5, 10 + o, block("chiseled_nightstone"));
         if (chest) s.chest(0, u + 2, 15 + o, N, "binah_mausoleum");
         else s.set(0, u + 2, 15 + o, block("marah_lamp"));
         s.set(-3, u + 1, 15 + o, block("marah_lamp"));

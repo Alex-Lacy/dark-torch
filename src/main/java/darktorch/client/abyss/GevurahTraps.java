@@ -6,12 +6,14 @@ import darktorch.DarkTorchMod;
 import darktorch.abyss.AbyssBlocks;
 import darktorch.abyss.CrucibleBlock;
 import darktorch.abyss.MaidenBlock;
+import darktorch.client.CrucibleAnimations;
+import darktorch.client.CrucibleModel;
+import darktorch.client.MaidenAnimations;
+import darktorch.client.MaidenModel;
+import net.minecraft.client.animation.AnimationDefinition;
+import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.model.geom.PartPose;
-import net.minecraft.client.model.geom.builders.CubeListBuilder;
-import net.minecraft.client.model.geom.builders.LayerDefinition;
-import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
@@ -22,7 +24,6 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
-import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -31,65 +32,56 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import org.jspecify.annotations.Nullable;
 
-/** The parts of Gevurah's traps that move: the Maiden's two walls, and the pot that tips. Their models stand the right way up, y upwards. */
+/** The parts of Gevurah's traps that move: the Maiden's two walls, and the pot that tips. Both were drawn by Astra. */
 @EventBusSubscriber(modid = DarkTorchMod.MODID, value = Dist.CLIENT)
 public final class GevurahTraps {
     private GevurahTraps() {}
 
-    private static final ModelLayerLocation WALL = new ModelLayerLocation(DarkTorchMod.id("maiden"), "main"), POT = new ModelLayerLocation(DarkTorchMod.id("crucible"), "main"), LAVA = new ModelLayerLocation(DarkTorchMod.id("crucible"), "lava");
+    private static final ModelLayerLocation WALLS = new ModelLayerLocation(DarkTorchMod.id("maiden"), "main"), POT = new ModelLayerLocation(DarkTorchMod.id("crucible"), "main");
 
     @SubscribeEvent
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
-        event.registerLayerDefinition(WALL, GevurahTraps::wall);
-        event.registerLayerDefinition(POT, GevurahTraps::pot);
-        event.registerLayerDefinition(LAVA, () -> {
-            MeshDefinition mesh = new MeshDefinition();
-            mesh.getRoot().addOrReplaceChild("lava", CubeListBuilder.create().texOffs(0, 0).addBox(-20, 8, -20, 40, 1, 40), PartPose.ZERO);
-            return LayerDefinition.create(mesh, 16, 16);
-        });
+        event.registerLayerDefinition(WALLS, MaidenModel::createBodyLayer);
+        event.registerLayerDefinition(POT, CrucibleModel::createBodyLayer);
     }
 
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerBlockEntityRenderer(AbyssBlocks.MAIDEN_ENTITY.get(), c -> new Maiden(c.entityModelSet().bakeLayer(WALL)));
-        event.registerBlockEntityRenderer(AbyssBlocks.CRUCIBLE_ENTITY.get(), c -> new Crucible(c.entityModelSet().bakeLayer(POT), c.entityModelSet().bakeLayer(LAVA)));
-    }
-
-    private static LayerDefinition wall() {
-        MeshDefinition mesh = new MeshDefinition();
-        CubeListBuilder all = CubeListBuilder.create().texOffs(0, 0).addBox(-24, 0, -4, 48, 48, 4);
-        // The two walls' spikes pass between each other: this one's are off to its own left.
-        for (int row = 0; row < 5; row++) for (int k = 0; k < 5; k++) all.texOffs(0, 52).addBox(-21 + k * 9 + (row & 1) * 4, 5 + row * 9, 0, 2, 2, 5);
-        mesh.getRoot().addOrReplaceChild("wall", all, PartPose.ZERO);
-        return LayerDefinition.create(mesh, 128, 64);
-    }
-
-    /** Hung by its middle, so that it turns about there. */
-    private static LayerDefinition pot() {
-        MeshDefinition mesh = new MeshDefinition();
-        mesh.getRoot().addOrReplaceChild("pot", CubeListBuilder.create().texOffs(0, 0).addBox(-21, -14, -21, 42, 4, 42).texOffs(0, 48).addBox(-24, -12, -24, 48, 26, 4).texOffs(0, 48).addBox(-24, -12, 20, 48, 26, 4)
-                .texOffs(104, 48).addBox(-24, -12, -20, 4, 26, 40).texOffs(104, 48).addBox(20, -12, -20, 4, 26, 40), PartPose.ZERO);
-        return LayerDefinition.create(mesh, 256, 128);
+        event.registerBlockEntityRenderer(AbyssBlocks.MAIDEN_ENTITY.get(), c -> new Maiden(new Machine(c.entityModelSet().bakeLayer(WALLS), "maiden"), MaidenAnimations.SPRING));
+        event.registerBlockEntityRenderer(AbyssBlocks.CRUCIBLE_ENTITY.get(), c -> new Crucible(new Machine(c.entityModelSet().bakeLayer(POT), "crucible"), CrucibleAnimations.HANG, CrucibleAnimations.TIP, CrucibleAnimations.EMPTY));
     }
 
     private static Identifier skin(String name) {
         return DarkTorchMod.id("textures/entity/gevurah/" + name + ".png");
     }
 
-    private static void draw(ModelPart part, String skin, PoseStack pose, SubmitNodeCollector collector, int light) {
-        collector.submitCustomGeometry(pose, RenderTypes.entityCutout(skin(skin)), (p, out) -> {
-            PoseStack own = new PoseStack();
-            own.last().set(p);
-            part.render(own, out, light, OverlayTexture.NO_OVERLAY);
-        });
+    /** A model and its skins. It is posed when it's drawn, since many blocks share it. */
+    private record Machine(ModelPart root, String name) {
+        void draw(KeyframeAnimation move, long millis, PoseStack pose, SubmitNodeCollector collector, int light) {
+            pose.scale(-1, -1, 1);
+            pose.translate(0, -1.5, 0);
+            for (boolean glow : new boolean[] {false, true})
+                collector.order(glow ? 1 : 0).submitCustomGeometry(pose, glow ? RenderTypes.entityTranslucentEmissive(skin(name + "_glow")) : RenderTypes.entityCutout(skin(name)), (p, out) -> {
+                    root.getAllParts().forEach(ModelPart::resetPose);
+                    move.apply(millis, 1);
+                    PoseStack own = new PoseStack();
+                    own.last().set(p);
+                    root.render(own, out, glow ? LightCoordsUtil.FULL_BRIGHT : light, OverlayTexture.NO_OVERLAY);
+                });
+        }
     }
 
     private static final class State extends BlockEntityRenderState {
         float since, turn, drop;
+        long clock;
         boolean empty;
     }
 
-    private record Maiden(ModelPart wall) implements BlockEntityRenderer<MaidenBlock.Jaws, State> {
+    private record Maiden(Machine walls, KeyframeAnimation spring) implements BlockEntityRenderer<MaidenBlock.Jaws, State> {
+        Maiden(Machine walls, AnimationDefinition spring) {
+            this(walls, spring.bake(walls.root));
+        }
+
         @Override
         public State createRenderState() {
             return new State();
@@ -99,26 +91,19 @@ public final class GevurahTraps {
         public void extractRenderState(MaidenBlock.Jaws jaws, State state, float partial, Vec3 camera, ModelFeatureRenderer.@Nullable CrumblingOverlay breaking) {
             BlockEntityRenderer.super.extractRenderState(jaws, state, partial, camera, breaking);
             state.since = Math.clamp(jaws.getLevel().getGameTime() - jaws.since, 0, 1000) + partial;
-            state.turn = jaws.getBlockState().getValue(MaidenBlock.AXIS) == Direction.Axis.X ? 0 : 90;
+            state.turn = jaws.getBlockState().getValue(MaidenBlock.AXIS) == Direction.Axis.X ? 90 : 0;
             state.lightCoords = LightCoordsUtil.getLightCoords(jaws.getLevel(), jaws.getBlockPos().above());
         }
 
         @Override
         public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
-            float t = state.since;
-            if (t >= MaidenBlock.GONE) return;
-            // Up out of the holes leaning back, then in with a snap. Afterwards they draw apart and sink.
-            float up = Math.min(1, t / MaidenBlock.UP), in = Mth.clamp((t - MaidenBlock.UP) / (MaidenBlock.SHUT - MaidenBlock.UP), 0, 1), back = Mth.clamp((t - MaidenBlock.OPENS) / (MaidenBlock.GONE - MaidenBlock.OPENS), 0, 1);
-            float high = up * (1 - Math.max(0, back * 2 - 1)), shut = in * in * (1 - Math.min(1, back * 2));
-            for (int side = 0; side < 2; side++) {
-                pose.pushPose();
-                pose.translate(0.5, 1 - 3.02 * (1 - high), 0.5);
-                pose.rotate(Axis.YP.rotationDegrees(state.turn + side * 180));
-                pose.translate(0, 0, -Mth.lerp(shut, 1.3f, 0.3f));
-                pose.rotate(Axis.XP.rotationDegrees(-16 * high * (1 - shut)));
-                draw(wall, "maiden", pose, collector, state.lightCoords);
-                pose.popPose();
-            }
+            if (state.since >= MaidenBlock.GONE) return;
+            // SPRING was made to the block's own times: up at 4 ticks, shut at 7, letting go at 47 and gone by 59.
+            pose.pushPose();
+            pose.translate(0.5, 1, 0.5);
+            pose.rotate(Axis.YP.rotationDegrees(state.turn));
+            walls.draw(spring, (long) (state.since * 50), pose, collector, state.lightCoords);
+            pose.popPose();
         }
 
         @Override
@@ -127,11 +112,15 @@ public final class GevurahTraps {
         }
     }
 
-    private record Crucible(ModelPart pot, ModelPart lava) implements BlockEntityRenderer<CrucibleBlock.Pot, State> {
-        /** How far over it goes, and where the middle of it and the beam are over the bottom of its block. */
-        private static final float OVER = 118, MIDDLE = 0.95f, BEAM = 4;
+    private record Crucible(Machine pot, KeyframeAnimation hang, KeyframeAnimation tip, KeyframeAnimation empty) implements BlockEntityRenderer<CrucibleBlock.Pot, State> {
+        /** Where the axle it turns on is, over the bottom of its block. */
+        private static final float MIDDLE = 0.94f;
         /** When it starts to run out over the lip, in ticks, and when the last of it has. */
         private static final float RUNS = 9, STOPS = 34;
+
+        Crucible(Machine pot, AnimationDefinition hang, AnimationDefinition tip, AnimationDefinition empty) {
+            this(pot, hang.bake(pot.root), tip.bake(pot.root), empty.bake(pot.root));
+        }
 
         @Override
         public State createRenderState() {
@@ -145,6 +134,7 @@ public final class GevurahTraps {
             state.turn = -pot.getBlockState().getValue(CrucibleBlock.FACING).toYRot();
             state.empty = pot.getBlockState().getValue(CrucibleBlock.EMPTY);
             state.drop = 0;
+            state.clock = (pot.getLevel().getGameTime() % 24000 + Math.floorMod(pot.getBlockPos().hashCode(), 600)) * 50 + (long) (partial * 50);
             if (state.empty && state.since < STOPS) {
                 var p = pot.getBlockPos().mutable();
                 for (int k = 1; k < 14 && pot.getLevel().getBlockState(p.move(0, -1, 0)).getCollisionShape(pot.getLevel(), p).isEmpty(); k++) state.drop = k;
@@ -153,29 +143,22 @@ public final class GevurahTraps {
 
         @Override
         public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
-            float t = state.since, go = state.empty ? Math.min(1, t / CrucibleBlock.TIPS) : 0;
-            // Once it's over it swings a little and settles.
-            float over = OVER * go * go + (go < 1 ? 0 : 14 * (float) Math.sin((t - CrucibleBlock.TIPS) * 0.35) * (float) Math.exp(-(t - CrucibleBlock.TIPS) * 0.06));
+            float t = state.since;
             pose.pushPose();
-            pose.translate(0.5, MIDDLE, 0.5);
+            pose.translate(0.5, 0, 0.5);
             pose.rotate(Axis.YP.rotationDegrees(state.turn));
-            for (int side = -1; side <= 1; side += 2) {
-                float reach = 1.56f, rise = BEAM - MIDDLE;
-                pose.pushPose();
-                pose.translate(side * reach, 0, 0);
-                pose.rotate(Axis.ZP.rotation(side * (float) Math.atan2(reach - 0.2, rise)));
-                float length = (float) Math.hypot(reach - 0.2, rise);
-                collector.submitCustomGeometry(pose, RenderTypes.entityCutout(skin("crucible")), (p, out) -> chain(p, out, length, state.lightCoords));
-                pose.popPose();
-            }
+            pose.pushPose();
+            pose.translate(0, MIDDLE, 0);
             if (state.drop > 0 && t > RUNS) {
                 // Its foot gets to the floor as the spill does, and its head comes away from the pot at the end.
                 float from = Math.min(0, 0.3f - Math.max(0, t - STOPS + 8) * state.drop / 8), to = -MIDDLE - state.drop * Math.min(1, (t - RUNS) / (CrucibleBlock.TIPS - RUNS));
-                if (to < from) collector.submitCustomGeometry(pose, RenderTypes.entityCutout(skin("crucible_lava")), (p, out) -> stream(p, out, from, to, t));
+                if (to < from) collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(skin("crucible_lava")), (p, out) -> stream(p, out, from, to, t));
             }
-            pose.rotate(Axis.XP.rotationDegrees(over));
-            draw(pot, "crucible", pose, collector, state.lightCoords);
-            if (go < 1) draw(lava, "crucible_lava", pose, collector, LightCoordsUtil.FULL_BRIGHT);
+            pose.popPose();
+            // It was made to tip towards its own front.
+            pose.rotate(Axis.YP.rotationDegrees(180));
+            long now = (long) (t * 50), tips = (long) (CrucibleAnimations.TIP.lengthInSeconds() * 1000);
+            pot.draw(!state.empty ? hang : now < tips ? tip : empty, !state.empty ? state.clock : now < tips ? now : now - tips, pose, collector, state.lightCoords);
             pose.popPose();
         }
 
@@ -199,20 +182,9 @@ public final class GevurahTraps {
             }
         }
 
-        /** Links one after another, each turned a quarter from the last. */
-        private static void chain(PoseStack.Pose p, com.mojang.blaze3d.vertex.VertexConsumer out, float length, int light) {
-            for (float y = 0; y < length; y += 0.22f) {
-                boolean flat = Math.round(y / 0.22f) % 2 == 0;
-                for (int face = -1; face <= 1; face += 2) for (float[] c : new float[][] {{-0.09f, 0}, {0.09f, 0}, {0.09f, 0.28f}, {-0.09f, 0.28f}}) {
-                    float w = c[0] * face;
-                    out.addVertex(p, flat ? w : 0, Math.min(length, y + c[1]), flat ? 0 : w).setColor(-1).setUv(0.02f + c[0] * 0.05f, 0.42f + c[1] * 0.1f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, 0, 1, 0);
-                }
-            }
-        }
-
         @Override
         public AABB getRenderBoundingBox(CrucibleBlock.Pot pot) {
-            return new AABB(pot.getBlockPos()).inflate(2, 4, 2);
+            return new AABB(pot.getBlockPos()).inflate(3, 5, 3);
         }
     }
 }

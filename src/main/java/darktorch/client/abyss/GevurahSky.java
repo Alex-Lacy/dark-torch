@@ -2,22 +2,31 @@ package darktorch.client.abyss;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import darktorch.DarkTorchMod;
 import darktorch.abyss.AbyssLight;
 import darktorch.abyss.AbyssMap;
 import darktorch.abyss.Gevurah;
 import darktorch.abyss.Slabs;
+import darktorch.client.EmberMothAnimations;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.animation.KeyframeAnimation;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
+import org.jspecify.annotations.Nullable;
 
 /** Gevurah's air: cinders everywhere, sparks climbing over every pool of lava, and the jets that come out of the ground. */
 @EventBusSubscriber(modid = DarkTorchMod.MODID, value = Dist.CLIENT)
@@ -55,6 +64,7 @@ public final class GevurahSky {
             cinders(pose, out, v, time, veil);
             for (Moth m : moths) moth(pose, out, m, v, time, veil);
         });
+        close(event, v, time, veil);
     }
 
     /** The glow on the pool, which shows from far off, and sparks winding up the column over it. */
@@ -135,26 +145,65 @@ public final class GevurahSky {
         moths = all;
     }
 
-    /** Two wings going, and the ember of its body. */
-    private static void moth(PoseStack.Pose pose, VertexConsumer out, Moth m, Vec3 v, double time, float veil) {
+    /** Where a moth is from the eye at a time, and how plainly it shows there, from 0 to 1. */
+    private static double[] flight(Moth m, Vec3 v, double time) {
         double t = time * 0.045 + m.p, x = m.x + (Math.sin(t) + 0.4 * Math.sin(t * 2.7 + m.p)) * m.stray, y = m.y + Math.sin(t * 1.9 + m.p) * 0.45, z = m.z + (Math.cos(t * 0.9 + m.p) + 0.4 * Math.sin(t * 3.1)) * m.stray, own = 1;
         if (m.rise > 0) {
             double up = (time * 0.0016 + m.p) % 1;
             y += up * m.rise;
             own = Math.sin(up * Math.PI);
         }
-        x -= v.x;
-        y -= v.y;
-        z -= v.z;
-        double d = Math.sqrt(x * x + y * y + z * z);
-        float a = (float) (own * Math.clamp((MOTHS * (m.rise > 0 ? 2 : 1) - d) / 8, 0, 1) * Math.clamp((d - 1.4) / 1.6, 0, 1)) * veil;
-        if (a <= 0.01) return;
-        for (Vec3 k : kegs) a *= (float) Math.clamp((Math.hypot(x + v.x - k.x, z + v.z - k.z) - SHY) / 2, 0, 1);
+        for (Vec3 k : kegs) own *= Math.clamp((Math.hypot(x - k.x, z - k.z) - SHY) / 2, 0, 1);
+        return new double[] {x - v.x, y - v.y, z - v.z, own};
+    }
+
+    /** From how far off a moth is a moth, and not only a spark: it's one below the first and the other above the second. */
+    private static final double MOTH = 13, SPARK = 17;
+
+    /** Far off: two wings going, and the ember of its body. */
+    private static void moth(PoseStack.Pose pose, VertexConsumer out, Moth m, Vec3 v, double time, float veil) {
+        double[] at = flight(m, v, time);
+        double x = at[0], y = at[1], z = at[2], d = Math.sqrt(x * x + y * y + z * z);
+        float a = (float) (at[3] * Math.clamp((MOTHS * (m.rise > 0 ? 2 : 1) - d) / 8, 0, 1) * Math.clamp((d - 1.4) / 1.6, 0, 1)) * veil, far = (float) Math.clamp((d - MOTH) / (SPARK - MOTH), 0, 1);
         if (a <= 0.01) return;
         double flap = 0.02 + 0.075 * Math.abs(Math.sin(time * 0.75 + m.p * 7)) * 0.8, sx = -z / Math.max(0.1, Math.hypot(x, z)), sz = x / Math.max(0.1, Math.hypot(x, z));
-        for (int side = -1; side <= 1; side += 2) AbyssSky.sprite(pose, out, x + sx * flap * side, y + 0.02, z + sz * flap * side, 0.03, 255, 150, 60, a);
-        AbyssSky.sprite(pose, out, x, y, z, 0.018, 255, 226, 150, a);
+        if (far > 0) {
+            for (int side = -1; side <= 1; side += 2) AbyssSky.sprite(pose, out, x + sx * flap * side, y + 0.02, z + sz * flap * side, 0.03, 255, 150, 60, a * far);
+            AbyssSky.sprite(pose, out, x, y, z, 0.018, 255, 226, 150, a * far);
+        }
         AbyssSky.halo(pose, out, x, y, z, 0.34, 240, 96, 30, a * 0.4f);
+    }
+
+    static final ModelLayerLocation MOTH_LAYER = new ModelLayerLocation(DarkTorchMod.id("ember_moth"), "main");
+    private static @Nullable ModelPart body;
+    private static @Nullable KeyframeAnimation fly;
+
+    /** Near by, each is a creature with a body of its own, and grows and shrinks into the spark it is from further away. */
+    private static void close(SubmitCustomGeometryEvent event, Vec3 v, double time, float veil) {
+        List<Moth> near = moths.stream().filter(m -> Math.abs(m.x - v.x) < SPARK + 9 && Math.abs(m.z - v.z) < SPARK + 9).toList();
+        if (near.isEmpty() || veil < 0.5f) return;
+        if (body == null) {
+            body = Minecraft.getInstance().getEntityModels().bakeLayer(MOTH_LAYER);
+            fly = EmberMothAnimations.FLY.bake(body);
+        }
+        for (boolean glow : new boolean[] {false, true})
+            event.getSubmitNodeCollector().order(glow ? 1 : 0).submitCustomGeometry(event.getPoseStack(), glow ? RenderTypes.entityTranslucentEmissive(DarkTorchMod.id("textures/entity/gevurah/ember_moth_glow.png")) : RenderTypes.entityCutout(DarkTorchMod.id("textures/entity/gevurah/ember_moth.png")), (pose, out) -> {
+                for (Moth m : near) {
+                    double[] at = flight(m, v, time), next = flight(m, v, time + 2);
+                    double d = Math.sqrt(at[0] * at[0] + at[1] * at[1] + at[2] * at[2]);
+                    float size = (float) (0.5 * at[3] * Math.clamp((SPARK - d) / (SPARK - MOTH), 0, 1) * Math.clamp((d - 0.9) / 0.8, 0, 1));
+                    if (size < 0.03f) continue;
+                    PoseStack own = new PoseStack();
+                    own.last().set(pose);
+                    own.translate(at[0], at[1], at[2]);
+                    own.rotate(Axis.YP.rotation((float) Math.atan2(next[0] - at[0], next[2] - at[2])));
+                    own.scale(size, -size, -size);
+                    own.translate(0, -1.4, 0);
+                    body.getAllParts().forEach(ModelPart::resetPose);
+                    fly.apply((long) ((time + m.p * 40) * 50), 1);
+                    body.render(own, out, glow ? LightCoordsUtil.FULL_BRIGHT : LightCoordsUtil.pack(9, 0), OverlayTexture.NO_OVERLAY);
+                }
+            });
     }
 
     /** Looks for petards in the chunks round the player. */

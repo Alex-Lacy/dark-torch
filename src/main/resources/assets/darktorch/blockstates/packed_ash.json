@@ -1,7 +1,20 @@
 {
  "variants": {
-  "": {
-   "model": "darktorch:block/abyss/packed_ash"
-  }
+  "": [
+   {
+    "model": "darktorch:block/abyss/packed_ash"
+   },
+   {
+    "model": "darktorch:block/abyss/packed_ash",
+    "y": 180
+   },
+   {
+    "model": "darktorch:block/abyss/packed_ash_mirrored"
+   },
+   {
+    "model": "darktorch:block/abyss/packed_ash_mirrored",
+    "y": 180
+   }
+  ]
  }
 }

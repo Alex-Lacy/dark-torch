@@ -1,6 +1,6 @@
 """
-Draws Gevurah's traps, the pillory row and the salamander: block textures cut from the floor's own stone, and the sheets
-for what moves. Stand-ins until the visual pass.
+Draws the block textures of Gevurah's traps and the pillory row, cut from the floor's own stone.
+What moves is drawn by draw_maiden.py and draw_crucible.py.
 Run from the repository, after draw_abyss_blocks.py: python3 tools/draw_gevurah_traps.py
 """
 import random
@@ -102,49 +102,6 @@ bars = Image.new('RGBA', (16, 16))
 for y in range(16):
     for x in range(16): bars.putpixel((x, y), STEEL[(2, 3, 1, 2)[(x + (r.random() < 0.15)) % 4]] + (255,))
 bars.save(BLOCK / 'gibbet_iron.png')
-
-# ---- What moves ----
-
-# One wall of the Maiden, 48 by 48 by 4: iron plates riveted in rows, and the spikes' own steel under it.
-wall = Image.new('RGBA', (128, 64))
-r = random.Random(11)
-plate(wall, (0, 0, 104, 52), IRON, r)
-for left in (4, 56):
-    for px in range(3):
-        for py in range(3):
-            x, y = left + px * 16, 4 + py * 16
-            plate(wall, (x, y, x + 16, y + 16), IRON, r)
-            for dx, dy in ((2, 2), (13, 2), (2, 13), (13, 13)):
-                wall.putpixel((x + dx, y + dy), STEEL[5] + (255,)); wall.putpixel((x + dx, y + dy + 1), IRON[0] + (255,))
-    # Old blood, run down from where the spikes are.
-    for _ in range(16):
-        x, y = left + r.randrange(48), 4 + r.randrange(40)
-        for k in range(r.randrange(2, 8)):
-            if y + k < 52: wall.putpixel((x, y + k), (74 - 4 * k, 16, 14, 255))
-for y in range(52, 64):
-    for x in range(20): wall.putpixel((x, y), STEEL[3 + (x + y) % 3 // 2] + (255,))
-wall.save(ENTITY / 'maiden.png')
-
-# The pot: black iron, thick, stained by what's been in it.
-pot = Image.new('RGBA', (256, 128))
-r = random.Random(23)
-for y in range(0, 128, 8):
-    for x in range(0, 256, 16): plate(pot, (x, y, x + 16, y + 8), IRON, r)
-pot.save(ENTITY / 'crucible.png')
-
-# The salamander: the orange of a coal, banded with soot, so that it can be picked out on the crust it lies on.
-skin, glow = Image.new('RGBA', (64, 32)), Image.new('RGBA', (64, 32))
-r = random.Random(5)
-COAL = [(150, 44, 16), (190, 66, 22), (222, 96, 32), (240, 134, 56)]
-SOOT = [(24, 17, 16), (36, 25, 22), (50, 33, 28)]
-for y in range(32):
-    for x in range(64):
-        band = (x + y // 2 + (y % 3 == 0)) % 6 < 2
-        c = r.choice(SOOT) if band else COAL[min(3, r.choice((0, 1, 1, 2, 2, 3)))]
-        skin.putpixel((x, y), c + (255,))
-        if not band and r.random() < 0.3: glow.putpixel((x, y), MOLTEN[r.choice((2, 2, 3))] + (255,))
-skin.save(ENTITY / 'salamander.png')
-glow.save(ENTITY / 'salamander_glow.png')
 
 # The Maiden's grip, as it shows beside the inventory.
 icon = Image.new('RGBA', (18, 18))

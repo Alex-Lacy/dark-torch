@@ -1,7 +1,20 @@
 {
  "variants": {
-  "": {
-   "model": "darktorch:block/abyss/violet_rock"
-  }
+  "": [
+   {
+    "model": "darktorch:block/abyss/violet_rock"
+   },
+   {
+    "model": "darktorch:block/abyss/violet_rock",
+    "y": 180
+   },
+   {
+    "model": "darktorch:block/abyss/violet_rock_mirrored"
+   },
+   {
+    "model": "darktorch:block/abyss/violet_rock_mirrored",
+    "y": 180
+   }
+  ]
  }
 }

@@ -33,7 +33,9 @@ import net.minecraft.world.phys.Vec3;
  */
 public class SeraphCoal extends ThrowableItemProjectile {
     /** Ticks from sticking to the burst; how far the burst reaches; how long the licence to look lasts. */
-    public static final int FUSE = 60, GRACE = 120;
+    public static final int FUSE = 60, GRACE = 120, LAID_FUSE = 80;
+    /** A laid coal bursts twice as wide. */
+    private boolean laid;
     static final double REACH = 2;
     static final float HEARTS = 5;
 
@@ -88,6 +90,20 @@ public class SeraphCoal extends ThrowableItemProjectile {
         return c;
     }
 
+    /** Set down by the Seraph among a crowd: it lies where it is put, waits 4 s, and bursts twice as wide. */
+    static SeraphCoal laid(ServerLevel level, Seraph by, Vec3 at) {
+        SeraphCoal c = new SeraphCoal(Court.COAL.get(), level);
+        c.setOwner(by);
+        c.setPos(at.add(0, 0.2, 0));
+        c.laid = true;
+        level.addFreshEntity(c);
+        c.stuckAt = c.position();
+        c.stick();
+        return c;
+    }
+
+    public boolean laid() { return laid; }
+
     @Override
     public void tick() {
         if (stuckFor < 0 && !stuck()) {
@@ -113,7 +129,7 @@ public class SeraphCoal extends ThrowableItemProjectile {
         int every = Math.max(2, 12 - stuckFor / 6);
         if (stuckFor % every == 0) level.playSound(null, blockPosition(), SoundEvents.NOTE_BLOCK_HAT.value(), SoundSource.HOSTILE, 1.2f, 1.2f + stuckFor / 60f);
         level.sendParticles(ParticleTypes.FLAME, getX(), getY(), getZ(), 1 + stuckFor / 20, 0.1, 0.1, 0.1, 0.01);
-        if (stuckFor >= FUSE) burst(level, on);
+        if (stuckFor >= (laid ? LAID_FUSE : FUSE)) burst(level, on);
     }
 
     @Override
@@ -162,15 +178,19 @@ public class SeraphCoal extends ThrowableItemProjectile {
         level.sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z, 40, 1, 0.6, 1, 0.08);
         level.playSound(null, blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.2f, 1.5f);
         DamageSource fire = new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(DamageTypes.IN_FIRE), this, getOwner());
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(REACH + 1), e -> e.isAlive() && !(e instanceof Seraph))) {
+        double reach = laid ? REACH * 2 : REACH;
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(reach + 1), e -> e.isAlive() && !(e instanceof Seraph))) {
             double d = e == on ? 0 : e.getBoundingBox().distanceToSqr(at);
-            if (d > REACH * REACH) continue;
-            float share = (float) (1 - 0.5 * Math.sqrt(d) / REACH);
+            if (d > reach * reach) continue;
+            float share = (float) (1 - 0.5 * Math.sqrt(d) / reach);
             e.damageCooldownTime = 0;
             e.hurtServer(level, fire, Judgment.raw(HEARTS) * share);
             e.igniteForSeconds(4);
         }
-        if (on instanceof ServerPlayer p && p.isAlive()) cleanse(p);
+        if (on instanceof ServerPlayer p && p.isAlive()) {
+            cleanse(p);
+            if (getOwner() instanceof Seraph s) s.coalBurst(level.getGameTime());
+        }
         discard();
     }
 

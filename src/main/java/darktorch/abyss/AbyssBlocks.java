@@ -61,6 +61,8 @@ public final class AbyssBlocks {
         family("crownstone", CROWNSTONE, true);
         family("crownstone_brick", CROWNSTONE_BRICKS, true);
     }
+    public static final DeferredBlock<Block> CHISELED_CROWNSTONE = stone("chiseled_crownstone", MapColor.SAND, 1.5f, SoundType.CALCITE);
+    public static final DeferredBlock<RotatedPillarBlock> CROWNSTONE_PILLAR = pillar("crownstone_pillar", MapColor.SAND, 1.5f, SoundType.CALCITE);
     public static final DeferredBlock<RotatedPillarBlock> CROWNWOOD_LOG = log("crownwood_log", MapColor.SAND);
     public static final DeferredBlock<Block> CROWNWOOD_PLANKS = planks("crownwood", MapColor.SAND);
     public static final DeferredBlock<ThornBlock> CROWNWOOD_THORN = block("crownwood_thorn", ThornBlock::new, p -> p.mapColor(MapColor.SAND).strength(0.4f).noOcclusion().noCollision().sound(SoundType.BONE_BLOCK).pushReaction(PushReaction.POPPED));
@@ -80,6 +82,8 @@ public final class AbyssBlocks {
         family("sagestone", SAGESTONE, true);
         family("sagestone_brick", SAGESTONE_BRICKS, true);
     }
+    public static final DeferredBlock<Block> CHISELED_SAGESTONE = stone("chiseled_sagestone", MapColor.STONE, 1.5f, SoundType.DEEPSLATE);
+    public static final DeferredBlock<RotatedPillarBlock> SAGESTONE_PILLAR = pillar("sagestone_pillar", MapColor.STONE, 1.5f, SoundType.DEEPSLATE);
     public static final DeferredItem<Item> STAR_SPECK = item("star_speck", UnaryOperator.identity());
     public static final DeferredBlock<Block> STARRY_SAGESTONE = stone("starry_sagestone", MapColor.STONE, 1.5f, SoundType.DEEPSLATE), SCORCHED_SAGESTONE = stone("scorched_sagestone", MapColor.COLOR_BLACK, 1.5f, SoundType.BASALT);
     public static final DeferredBlock<Block> STAR_DUST = block("star_dust", Block::new, p -> p.mapColor(MapColor.STONE).strength(0.5f).sound(SoundType.GRAVEL));
@@ -104,6 +108,7 @@ public final class AbyssBlocks {
         family("nightstone", NIGHTSTONE, true);
         family("nightstone_brick", NIGHTSTONE_BRICKS, true);
     }
+    public static final DeferredBlock<Block> CHISELED_NIGHTSTONE = stone("chiseled_nightstone", MapColor.COLOR_BLACK, 1.8f, SoundType.DEEPSLATE);
     public static final DeferredBlock<RotatedPillarBlock> NIGHTSTONE_PILLAR = block("nightstone_pillar", RotatedPillarBlock::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(1.8f, 7.2f).requiresCorrectToolForDrops().sound(SoundType.DEEPSLATE));
     public static final DeferredBlock<ColoredFallingBlock> BLACK_SAND = block("black_sand", p -> new ColoredFallingBlock(new net.minecraft.util.ColorRGBA(0xFF17181C), p), p -> p.mapColor(MapColor.COLOR_BLACK).strength(0.5f).sound(SoundType.SAND));
     public static final DeferredBlock<TransparentBlock> DARK_GLASS = glass("dark_glass");
@@ -149,6 +154,8 @@ public final class AbyssBlocks {
         family("mercystone", MERCYSTONE, true);
         family("mercystone_brick", MERCYSTONE_BRICKS, true);
     }
+    public static final DeferredBlock<Block> CHISELED_MERCYSTONE = stone("chiseled_mercystone", MapColor.COLOR_LIGHT_GRAY, 1.8f, SoundType.STONE);
+    public static final DeferredBlock<RotatedPillarBlock> MERCYSTONE_PILLAR = pillar("mercystone_pillar", MapColor.COLOR_LIGHT_GRAY, 1.8f, SoundType.STONE);
     public static final DeferredBlock<Block> DARK_LOAM = block("dark_loam", Block::new, p -> p.mapColor(MapColor.TERRACOTTA_BLUE).strength(0.5f).sound(SoundType.MUD));
     public static final DeferredBlock<Block> DEW_MOSS = block("dew_moss", Block::new, p -> p.mapColor(MapColor.COLOR_CYAN).strength(0.1f).sound(SoundType.MOSS));
     public static final DeferredBlock<net.minecraft.world.level.block.CarpetBlock> DEW_MOSS_CARPET = block("dew_moss_carpet", net.minecraft.world.level.block.CarpetBlock::new, p -> p.mapColor(MapColor.COLOR_CYAN).strength(0.1f).sound(SoundType.MOSS_CARPET).pushReaction(PushReaction.POPPED));
@@ -191,6 +198,8 @@ public final class AbyssBlocks {
         family("wrathstone", WRATHSTONE, true);
         family("wrathstone_brick", WRATHSTONE_BRICKS, true);
     }
+    public static final DeferredBlock<Block> CHISELED_WRATHSTONE = stone("chiseled_wrathstone", MapColor.COLOR_RED, 1.8f, SoundType.NETHER_BRICKS);
+    public static final DeferredBlock<RotatedPillarBlock> WRATHSTONE_PILLAR = pillar("wrathstone_pillar", MapColor.COLOR_RED, 1.8f, SoundType.NETHER_BRICKS);
     /** Wrathstone split by heat, and what it wears down to. */
     public static final DeferredBlock<Block> CRACKED_WRATHSTONE = stone("cracked_wrathstone", MapColor.COLOR_RED, 1.6f, SoundType.NETHER_BRICKS);
     public static final DeferredBlock<Block> WRATH_GRIT = block("wrath_grit", Block::new, p -> p.mapColor(MapColor.TERRACOTTA_RED).strength(0.5f).sound(SoundType.GRAVEL));
@@ -295,6 +304,7 @@ public final class AbyssBlocks {
         family("polished_travertine", POLISHED_TRAVERTINE, false);
         family("travertine_brick", TRAVERTINE_BRICKS, true);
     }
+    public static final DeferredBlock<RotatedPillarBlock> TRAVERTINE_PILLAR = pillar("travertine_pillar", MapColor.GLOW_LICHEN, 1.6f, SoundType.STONE);
     public static final DeferredBlock<Block> TRAVERTINE_COPPER_ORE = stone("travertine_copper_ore", MapColor.GLOW_LICHEN, 3f, SoundType.STONE), TRAVERTINE_EMERALD_ORE = stone("travertine_emerald_ore", MapColor.GLOW_LICHEN, 3f, SoundType.STONE);
     public static final DeferredBlock<Block> DRY_MOSS = block("dry_moss", Block::new, p -> p.mapColor(MapColor.COLOR_LIGHT_GREEN).strength(0.3f).sound(SoundType.MOSS)),
             WITHERED_SOIL = block("withered_soil", Block::new, p -> p.mapColor(MapColor.TERRACOTTA_GRAY).strength(0.5f).sound(SoundType.ROOTED_DIRT));
@@ -321,7 +331,7 @@ public final class AbyssBlocks {
     // ---- Yesod ----
 
     public static final DeferredBlock<Block> VIOLET_ROCK = stone("violet_rock", MapColor.COLOR_PURPLE, 1.8f, SoundType.DEEPSLATE), POLISHED_VIOLET_ROCK = stone("polished_violet_rock", MapColor.COLOR_PURPLE, 1.8f, SoundType.DEEPSLATE),
-            VIOLET_BRICKS = stone("violet_bricks", MapColor.COLOR_PURPLE, 1.8f, SoundType.DEEPSLATE_BRICKS), CRESCENT_VIOLET_ROCK = stone("crescent_violet_rock", MapColor.COLOR_PURPLE, 1.8f, SoundType.DEEPSLATE);
+            VIOLET_BRICKS = stone("violet_bricks", MapColor.COLOR_PURPLE, 1.8f, SoundType.DEEPSLATE_BRICKS), CRESCENT_VIOLET_ROCK = block("crescent_violet_rock", MoonMarkBlock::new, p -> p.mapColor(MapColor.COLOR_PURPLE).strength(1.8f, 7.2f).requiresCorrectToolForDrops().sound(SoundType.DEEPSLATE));
     static {
         family("violet_rock", VIOLET_ROCK, true);
         family("polished_violet_rock", POLISHED_VIOLET_ROCK, false);
@@ -490,6 +500,10 @@ public final class AbyssBlocks {
     /** Something made of wood that belongs indoors. */
     private static DeferredBlock<Block> fitting(String id, MapColor colour) {
         return block(id, Block::new, p -> p.mapColor(colour).strength(1.5f, 3f).sound(SoundType.CHISELED_BOOKSHELF));
+    }
+
+    private static DeferredBlock<RotatedPillarBlock> pillar(String id, MapColor colour, float hardness, SoundType sound) {
+        return block(id, RotatedPillarBlock::new, p -> p.mapColor(colour).strength(hardness, hardness * 4).requiresCorrectToolForDrops().sound(sound));
     }
 
     private static DeferredBlock<Block> lasting(String id, MapColor colour) {

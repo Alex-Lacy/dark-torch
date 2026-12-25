@@ -63,6 +63,12 @@ public class GreaterOphan extends Monster {
 
     // What it is doing, for the model and the tests.
     public static final int ASLEEP = 0, AWAKE = 1, SINKING = 2, UNWATCHED_NOW = 3, RISING = 4;
+    /** Nothing starts in the second after an eye shuts; alarmed, it comes along the band to within 8 of you. */
+    public static final int AFTER_SHUT = 20;
+    public static final double ALARM_NEAR = 8, AT_EYE = 4;
+
+    /** What it is about, as a player would name it (boss-behaviour-pass-2026-12-25.md, the Greater Ophan). */
+    public enum Mood { NESTING, WATCHED, ALARMED, UNWATCHED }
     /** Its rings: turning, lined up face-on (about to aim), tumbling (about to move you), dead still (unwatched). */
     public static final int TURNING = 0, FACE_ON = 1, TUMBLING = 2, STILL = 3;
 
@@ -122,6 +128,9 @@ public class GreaterOphan extends Monster {
     private Vec3 aim = Vec3.ZERO, land = Vec3.ZERO;
     private final List<Vec3> marks = new ArrayList<>();
     private double wave = -1;
+    private int shutCount;
+    private long lastShut = -100;
+    private boolean alarmed;
 
     public GreaterOphan(EntityType<? extends GreaterOphan> type, Level level) {
         super(type, level);
@@ -336,6 +345,16 @@ public class GreaterOphan extends Monster {
     }
 
     /** Hangs over the hub. */
+    /** Alarmed: along the band toward you, to within 8, at its hovering height over the band. */
+    private void follow(Player target) {
+        Vec3 hub = hub(), off = target.position().subtract(hub).multiply(1, 0, 1);
+        double d = off.length();
+        Vec3 at = d <= ALARM_NEAR ? hub : hub.add(off.normalize().scale(d - ALARM_NEAR));
+        Vec3 to = at.add(0, HOVER, 0).subtract(position()).scale(0.05);
+        setDeltaMovement(to.length() > 0.3 ? to.normalize().scale(0.3) : to);
+        needsSync = true;
+    }
+
     private void hang(double height, double ease) {
         Vec3 to = hub().add(0, height, 0).subtract(position());
         Vec3 step = to.scale(ease);
@@ -343,8 +362,29 @@ public class GreaterOphan extends Monster {
         needsSync = true;
     }
 
+    public Mood mood() {
+        return switch (state()) {
+            case ASLEEP -> Mood.NESTING;
+            case SINKING, UNWATCHED_NOW -> Mood.UNWATCHED;
+            default -> alarmed ? Mood.ALARMED : Mood.WATCHED;
+        };
+    }
+
+    /** The open eye nearest to this point, or null. */
+    private Ward nearestOpen(Vec3 at, long now) {
+        Ward best = null;
+        for (Ward w : wards)
+            if (!w.shut(now) && (best == null || Vec3.atCenterOf(w.pos).distanceToSqr(at) < Vec3.atCenterOf(best.pos).distanceToSqr(at))) best = w;
+        return best;
+    }
+
     private void awake(ServerLevel level, Player target, long now) {
         tickWards(level, now);
+        int shut = (int) wards.stream().filter(w -> w.shut(now)).count();
+        if (shut > shutCount) lastShut = now;
+        shutCount = shut;
+        // Alarmed: an eye is shut and you are not at it. It leaves the hub and comes along the band after you; when the eye reopens it goes back.
+        alarmed = target != null && shut > 0 && shut < wards.size();
         if (target == null) {
             hang(HOVER, 0.1);
             if (++lonely > FORGET) sleep(level);
@@ -361,9 +401,12 @@ public class GreaterOphan extends Monster {
             if (act >= 0) act++;
             return;
         }
-        hang(HOVER, 0.1);
+        if (alarmed) follow(target);
+        else hang(HOVER, 0.1);
         posture(TURNING);
         if (testHold) return;
+        // Nothing starts in the second after an eye shuts.
+        if (now - lastShut < AFTER_SHUT) return;
         if (second == 0) {
             second = -1;
             begin(aimNext ? aims() : moves());
@@ -372,6 +415,13 @@ public class GreaterOphan extends Monster {
         }
         if (second > 0) second--;
         else if (--rest <= 0) {
+            // At an eye striking it: the moving attack. Running toward one: the aiming attack. Otherwise each in turn.
+            Ward eye = nearestOpen(target.position(), now);
+            if (eye != null) {
+                Vec3 to = Vec3.atCenterOf(eye.pos).subtract(target.position());
+                if (to.length() <= AT_EYE) aimNext = false;
+                else if (target.getDeltaMovement().multiply(1, 0, 1).dot(to.normalize()) > 0.05) aimNext = true;
+            }
             begin(aimNext ? aims() : moves());
             aimNext = !aimNext;
             // In form two it uses both, one after the other, then rests longer.

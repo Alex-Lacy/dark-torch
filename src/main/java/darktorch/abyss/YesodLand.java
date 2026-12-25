@@ -113,7 +113,7 @@ final class YesodLand {
     static void trunk(Builder b, Hearts.Heart h) {
         long cx = (long) Math.floor(h.x()), cz = (long) Math.floor(h.z());
         if (cx + 40 < b.vx || cx - 40 > b.vx + 16 || cz + 40 < b.vz || cz - 40 > b.vz + 16) return;
-        BlockState bark = AbyssBlocks.VEILBARK.get().defaultBlockState(), brick = block("violet_bricks"), mark = block("crescent_violet_rock"), step = block("violet_brick_stairs"), knot = moon(Moon.KNOT), body = moon(Moon.BODY), sealed = AbyssBlocks.SEALED_VIOLET_ROCK.get().defaultBlockState();
+        BlockState bark = AbyssBlocks.VEILBARK.get().defaultBlockState(), brick = block("violet_bricks"), step = block("violet_brick_stairs"), knot = moon(Moon.KNOT), body = moon(Moon.BODY), sealed = AbyssBlocks.SEALED_VIOLET_ROCK.get().defaultBlockState();
         int top = LOW + 2, foot = top + 26;
         for (long x = b.vx; x < b.vx + 16; x++) for (long z = b.vz; z < b.vz + 16; z++) {
             double dx = x - cx, dz = z - cz, d = AbyssMap.hypot(dx, dz), a = Math.atan2(dz, dx);
@@ -129,7 +129,7 @@ final class YesodLand {
             if (out > WELL + 2) continue;
             if (out > WELL) {
                 b.put(x, top, z, brick);
-                if (out == WELL + 2 && Math.abs(dx) != 0 && Math.abs(dz) != 0) b.put(x, top + 1, z, (Math.abs(dx) + Math.abs(dz)) % 6 == 0 ? mark : block("violet_brick_wall"));
+                if (out == WELL + 2 && Math.abs(dx) != 0 && Math.abs(dz) != 0) b.put(x, top + 1, z, (Math.abs(dx) + Math.abs(dz)) % 6 == 0 ? MoonMarkBlock.at(x + z) : block("violet_brick_wall"));
                 continue;
             }
             // Down a step for every step in, as at Chand Baori, with a landing every sixth.
@@ -142,7 +142,7 @@ final class YesodLand {
             boolean alongX = Math.abs(dx) >= Math.abs(dz);
             net.minecraft.core.Direction up = alongX ? dx > 0 ? net.minecraft.core.Direction.EAST : net.minecraft.core.Direction.WEST : dz > 0 ? net.minecraft.core.Direction.SOUTH : net.minecraft.core.Direction.NORTH;
             int along = (int) (alongX ? Math.abs(dz) : Math.abs(dx));
-            b.put(x, floor, z, in % 6 == 0 || along == out ? along % 4 == 0 ? mark : brick : step.setValue(StairBlock.FACING, up));
+            b.put(x, floor, z, in % 6 == 0 || along == out ? along % 4 == 0 ? MoonMarkBlock.at(along / 4 + in / 6) : brick : step.setValue(StairBlock.FACING, up));
             b.put(x, floor - 1, z, brick);
         }
     }

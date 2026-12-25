@@ -1,7 +1,20 @@
 {
  "variants": {
-  "": {
-   "model": "darktorch:block/abyss/marahstone"
-  }
+  "": [
+   {
+    "model": "darktorch:block/abyss/marahstone"
+   },
+   {
+    "model": "darktorch:block/abyss/marahstone",
+    "y": 180
+   },
+   {
+    "model": "darktorch:block/abyss/marahstone_mirrored"
+   },
+   {
+    "model": "darktorch:block/abyss/marahstone_mirrored",
+    "y": 180
+   }
+  ]
  }
 }
