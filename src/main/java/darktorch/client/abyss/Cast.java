@@ -1,5 +1,6 @@
 package darktorch.client.abyss;
 
+import darktorch.abyss.kin.ArchiveMobs;
 import darktorch.abyss.kin.BeastMobs;
 import darktorch.abyss.kin.QuietBeasts;
 import darktorch.client.*;
@@ -39,5 +40,15 @@ final class Cast {
                 .acts(EnchanterAnimations.SWAP, EnchanterAnimations.CAUGHT, EnchanterAnimations.PAY).sized(1, 0.4f, 2.2f);
         Actors.add(new Actors.Part<>(QuietBeasts.DROWNED_MOTH, "yesod/drowned_moth", DrownedMothModel::createBodyLayer, DrownedMothAnimations.FLY, DrownedMothAnimations.FLY, DrownedMothAnimations.DEATH))
                 .acts(DrownedMothAnimations.LAND, DrownedMothAnimations.CLING).sized(0.7f, 0.1f, 2).looks("none", 0);
+        Actors.add(new Actors.Part<>(ArchiveMobs.FILER, "hod/filer", FilerModel::createBodyLayer, FilerAnimations.IDLE, FilerAnimations.RUN, FilerAnimations.DEATH))
+                .acts(FilerAnimations.SLEEP, FilerAnimations.WAKE, FilerAnimations.CLING, FilerAnimations.CARRY).sized(1, 0.25f, 3).holds(0.95f, 0.4f);
+        Actors.add(new Actors.Part<>(ArchiveMobs.SHELVER, "hod/shelver", ShelverModel::createBodyLayer, ShelverAnimations.IDLE, ShelverAnimations.STRIDE, ShelverAnimations.DEATH))
+                .acts(ShelverAnimations.WORK, ShelverAnimations.WALK, ShelverAnimations.HEARD, ShelverAnimations.SLAM, ShelverAnimations.SWAT).sized(1, 1.1f, 1.6f).far(4).looks("head", 0.5f);
+        Actors.add(new Actors.Part<>(ArchiveMobs.WRITING_HAND, "hod/writing_hand", WritingHandModel::createBodyLayer, WritingHandAnimations.WRITE, WritingHandAnimations.WRITE, WritingHandAnimations.GO))
+                .acts(WritingHandAnimations.COME, WritingHandAnimations.WRITE, WritingHandAnimations.POINT, WritingHandAnimations.GO).sized(1, 0, 1).looks("none", 0);
+        Actors.add(new Actors.Part<>(ArchiveMobs.BOOKWORM, "hod/bookworm", BookwormModel::createBodyLayer, BookwormAnimations.IDLE, BookwormAnimations.MOVE, BookwormAnimations.DEATH))
+                .acts(BookwormAnimations.EAT, BookwormAnimations.CURL).sized(1, 0.3f, 3);
+        Actors.add(new Actors.Part<>(ArchiveMobs.WALL_EAR, "hod/wall_ear", WallEarModel::createBodyLayer, WallEarAnimations.LISTEN, WallEarAnimations.LISTEN, WallEarAnimations.LISTEN))
+                .acts(WallEarAnimations.HEARD).sized(1, 0, 1).looks("none", 0);
     }
 }

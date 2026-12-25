@@ -48,6 +48,7 @@ final class YesodSky {
         if (mc.level == null || mc.player == null || AbyssSight.slab() != AbyssMap.YESOD) {
             was = Long.MIN_VALUE;
             wrong = 0;
+            SHORES.clear();
             ivory = false;
             return;
         }
@@ -196,6 +197,11 @@ final class YesodSky {
             });
         }
         event.getSubmitNodeCollector().order(2).submitCustomGeometry(event.getPoseStack(), AbyssSky.CLOUD, (pose, out) -> sea(pose, out, v, tide - cam.y, time, light, veil, n));
+        if (cam.y - tide < 150 && cam.y > tide - 40) {
+            Minecraft mc = Minecraft.getInstance();
+            look(mc.level, net.minecraft.util.Mth.floor(cam.x) >> 4, net.minecraft.util.Mth.floor(cam.z) >> 4, net.minecraft.util.Mth.floor(tide), (int) Math.round(v.x - cam.x), (int) Math.round(v.z - cam.z));
+            if (!under) event.getSubmitNodeCollector().order(3).submitCustomGeometry(event.getPoseStack(), AbyssSky.CLOUD, (pose, out) -> shores(pose, out, v, tide - cam.y, time, light, veil));
+        }
         if (!under && light > 0.6f) event.getSubmitNodeCollector().order(2).submitCustomGeometry(event.getPoseStack(), AbyssSky.CLOUD, (pose, out) -> humps(pose, out, tide - cam.y, now + Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false), veil * Math.clamp((light - 0.6f) * 5, 0, 1)));
         event.getSubmitNodeCollector().order(2).submitCustomGeometry(event.getPoseStack(), AbyssSky.GLOW, (pose, out) -> {
             AbyssSky.camps(pose, out, v, veil);
@@ -214,25 +220,115 @@ final class YesodSky {
 
     // ---- The tide ----
 
-    private static final int CELL = 10, REACH = 15;
+    /** How big a piece of the face is close by and far off, and how many of them there are each way. The one gives way to the other between NEAR and SEEN. */
+    private static final int CELL = 5, REACH = 28, WIDE = 20, WIDER = 17;
+    private static final double NEAR = 95, SEEN = 135;
 
     private static double swell(double x, double z, double time) {
         return Math.sin(x * 0.045 + time * 0.021) * 0.45 + Math.sin(z * 0.06 - time * 0.017 + x * 0.02) * 0.4;
     }
 
-    /** Flat silver, a little uneven, that thins out into the haze. */
+    /** How high the face is drawn at a point: flat between the corners of its pieces, as they are. */
+    private static double face(double x, double z, double time) {
+        double gx = Math.floor(x / CELL) * CELL, gz = Math.floor(z / CELL) * CELL, fx = (x - gx) / CELL, fz = (z - gz) / CELL;
+        double a = swell(gx, gz, time), c = swell(gx + CELL, gz + CELL, time);
+        if (fx > fz) {
+            double b = swell(gx + CELL, gz, time);
+            return a + fx * (b - a) + fz * (c - b);
+        }
+        double d = swell(gx, gz + CELL, time);
+        return a + fz * (d - a) + fx * (c - d);
+    }
+
+    /** Silver, darker in the troughs and bright on the side of a swell that's turned to the Moon, thinning out into the haze. */
     private static void sea(PoseStack.Pose pose, VertexConsumer out, Vec3 v, double y, double time, float light, float veil, double[] moon) {
         if (Math.abs(y) > 260) return;
-        long cx = (long) Math.floor(v.x / CELL), cz = (long) Math.floor(v.z / CELL);
-        boolean under = y > 0;
-        for (int i = -REACH; i < REACH; i++) for (int j = -REACH; j < REACH; j++) {
+        sheet(pose, out, v, y, time, light, veil, CELL, REACH);
+        if (y < 0) sheet(pose, out, v, y - 0.3, time, light, veil, WIDE, WIDER);
+    }
+
+    private static void sheet(PoseStack.Pose pose, VertexConsumer out, Vec3 v, double y, double time, float light, float veil, int cell, int reach) {
+        long cx = (long) Math.floor(v.x / cell), cz = (long) Math.floor(v.z / cell);
+        boolean under = y > 0, near = cell == CELL;
+        double end = cell * (reach - 1);
+        for (int i = -reach; i < reach; i++) for (int j = -reach; j < reach; j++) {
+            double mx = (cx + i + 0.5) * cell - v.x, mz = (cz + j + 0.5) * cell - v.z, m = Math.sqrt(mx * mx + mz * mz);
+            if (m > end + cell || !near && m < NEAR - cell) continue;
             for (int c = 0; c < 4; c++) {
                 long gx = cx + i + (under ? c == 1 || c == 2 ? 0 : 1 : c == 1 || c == 2 ? 1 : 0), gz = cz + j + (c >= 2 ? 1 : 0);
-                double wx = gx * (double) CELL, wz = gz * (double) CELL, x = wx - v.x, z = wz - v.z, d = Math.sqrt(x * x + z * z);
-                float a = (float) Math.clamp((CELL * (REACH - 1) - d) / 60, 0, 1) * (under ? 0.5f : 0.9f) * veil;
-                double shade = 0.42 + 0.5 * light + swell(wx + 40, wz - 13, time * 1.3) * 0.07 + (AbyssNoise.at(wx / 34 + time * 0.0016, wz / 34) - 0.5) * 0.2;
-                AbyssSky.vertex(pose, out, x, y + swell(wx, wz, time), z, (int) Math.clamp(148 * shade, 0, 255), (int) Math.clamp(152 * shade, 0, 255), (int) Math.clamp(190 * shade, 0, 255), a);
+                double wx = gx * (double) cell, wz = gz * (double) cell, x = wx - v.x, z = wz - v.z, d = Math.sqrt(x * x + z * z);
+                double shown = near ? Math.clamp((SEEN - d) / (SEEN - NEAR), 0, 1) : Math.clamp((d - NEAR) / (SEEN - NEAR), 0, 1) * Math.clamp((end - d) / 170, 0, 1);
+                float a = (float) shown * (under ? 0.5f : 0.92f) * veil;
+                double here = swell(wx, wz, time), to = swell(wx + Math.sin(TURN) * 3, wz + Math.cos(TURN) * 3, time);
+                double shade = 0.36 + 0.46 * light + here * 0.13 + (here - to) * (0.5 + 0.9 * light) + (AbyssNoise.at(wx / 34 + time * 0.0016, wz / 34) - 0.5) * 0.24;
+                AbyssSky.vertex(pose, out, x, y + here, z, (int) Math.clamp(142 * shade, 0, 255), (int) Math.clamp(152 * shade, 0, 255), (int) Math.clamp(194 * shade, 0, 255), a);
             }
+        }
+    }
+
+    /** Where the sea stops against something, in one chunk at one height: x, z and which side of the stone is open, four numbers apart. */
+    private record Shore(int y, int[] edges) {}
+
+    private static final java.util.Map<Long, Shore> SHORES = new java.util.HashMap<>();
+    private static final int COAST = 7, LOOKS = 14;
+    private static int looked;
+
+    private static void look(ClientLevel level, int px, int pz, int y, int shiftX, int shiftZ) {
+        int across = COAST * 2 + 1;
+        if (SHORES.size() > across * across * 3) SHORES.clear();
+        // A few chunks a frame, round and round.
+        for (int k = 0; k < LOOKS; k++, looked = (looked + 1) % (across * across)) {
+            int cx = px + looked % across - COAST, cz = pz + looked / across - COAST;
+            LevelChunk chunk = level.getChunkSource().getChunk(cx, cz, false);
+            if (chunk == null) continue;
+            var edges = new it.unimi.dsi.fastutil.ints.IntArrayList();
+            LevelChunkSection in = chunk.getSection(chunk.getSectionIndex(y));
+            if (!in.hasOnlyAir()) {
+                var at = new net.minecraft.core.BlockPos.MutableBlockPos();
+                for (int x = cx * 16; x < cx * 16 + 16; x++) for (int z = cz * 16; z < cz * 16 + 16; z++) {
+                    if (in.getBlockState(x & 15, y & 15, z & 15).isAir() || !stands(level, at.set(x, y, z))) continue;
+                    for (int side = 0; side < 4; side++) if (level.hasChunk(x + (side == 0 ? 1 : side == 1 ? -1 : 0) >> 4, z + (side == 2 ? 1 : side == 3 ? -1 : 0) >> 4) && !stands(level, at.set(x + (side == 0 ? 1 : side == 1 ? -1 : 0), y, z + (side == 2 ? 1 : side == 3 ? -1 : 0)))) {
+                        edges.add(x + shiftX);
+                        edges.add(z + shiftZ);
+                        edges.add(side);
+                    }
+                }
+            }
+            SHORES.put(net.minecraft.world.level.ChunkPos.pack(cx, cz), new Shore(y, edges.toIntArray()));
+        }
+    }
+
+    private static boolean stands(ClientLevel level, net.minecraft.core.BlockPos at) {
+        return !level.getBlockState(at).getCollisionShape(level, at).isEmpty();
+    }
+
+    /** A bright line where it meets each island, that draws out and in, and a fainter one behind it on its way. */
+    private static void shores(PoseStack.Pose pose, VertexConsumer out, Vec3 v, double y, double time, float light, float veil) {
+        double bright = 0.55 + 0.45 * light;
+        int red = (int) (214 * bright), green = (int) (226 * bright), blue = (int) (255 * bright);
+        for (Shore shore : SHORES.values()) for (int k = 0; k < shore.edges.length; k += 3) {
+            int bx = shore.edges[k], bz = shore.edges[k + 1], side = shore.edges[k + 2];
+            double mx = bx + 0.5 - v.x, mz = bz + 0.5 - v.z, d = Math.sqrt(mx * mx + mz * mz);
+            float a = (float) (Math.clamp((112 - d) / 30, 0, 1) * veil);
+            if (a <= 0) continue;
+            int ox = side == 0 ? 1 : side == 1 ? -1 : 0, oz = side == 2 ? 1 : side == 3 ? -1 : 0;
+            double ex = bx + 0.5 + ox * 0.5, ez = bz + 0.5 + oz * 0.5, tx = oz == 0 ? 0 : 0.5, tz = oz == 0 ? 0.5 : 0;
+            double breath = Math.sin(time * 0.045 + bx * 0.21 + bz * 0.17), wide = 0.75 + 0.35 * breath + 0.35 * AbyssNoise.at(bx / 2.3, bz / 2.3);
+            strip(pose, out, v, y, time, ex, ez, tx, tz, ox, oz, -0.25, wide * 0.45, 0.95f * a, 0.9f * a, red, green, blue);
+            strip(pose, out, v, y, time, ex, ez, tx, tz, ox, oz, wide * 0.45, wide * 1.5, 0.55f * a, 0, red, green, blue);
+            double come = (time * 0.011 + AbyssNoise.at(bx / 9.0, bz / 9.0) * 0.6) % 1, from = 1.3 + (1 - come) * 2.4;
+            float faint = (float) (Math.sin(come * Math.PI) * 0.5) * a;
+            strip(pose, out, v, y, time, ex, ez, tx, tz, ox, oz, from, from + 0.3, faint, faint * 0.4f, red, green, blue);
+        }
+    }
+
+    private static void strip(PoseStack.Pose pose, VertexConsumer out, Vec3 v, double y, double time, double ex, double ez, double tx, double tz, int ox, int oz, double in, double to, float a, float b, int red, int green, int blue) {
+        double[][] c = {{ex - tx + ox * in, ez - tz + oz * in}, {ex + tx + ox * in, ez + tz + oz * in}, {ex + tx + ox * to, ez + tz + oz * to}, {ex - tx + ox * to, ez - tz + oz * to}};
+        // Its top is up whichever way it runs.
+        boolean turned = ox > 0 || oz < 0;
+        for (int n = 0; n < 4; n++) {
+            int m = turned ? 3 - n : n;
+            AbyssSky.vertex(pose, out, c[m][0] - v.x, y + face(c[m][0], c[m][1], time) + 0.07, c[m][1] - v.z, red, green, blue, m < 2 ? a : b);
         }
     }
 
@@ -267,12 +363,12 @@ final class YesodSky {
     private static void glitter(PoseStack.Pose pose, VertexConsumer out, Vec3 v, double y, double time, float a) {
         if (y > -2 || y < -160 || a <= 0) return;
         Random r = new Random(31);
-        for (int k = 0; k < 220; k++) {
-            double d = 14 + r.nextDouble() * 150, off = (r.nextDouble() - 0.5) * (6 + d * 0.22), own = r.nextDouble() * 60;
+        for (int k = 0; k < 420; k++) {
+            double d = 14 + r.nextDouble() * 150, off = (r.nextDouble() - 0.5) * (4 + d * 0.2), own = r.nextDouble() * 60;
             double x = Math.sin(TURN) * d + Math.cos(TURN) * off, z = Math.cos(TURN) * d - Math.sin(TURN) * off;
-            float on = (float) Math.pow(0.5 + 0.5 * Math.sin(time * (0.05 + 0.04 * r.nextDouble()) + own), 5) * a * (float) Math.clamp((165 - d) / 60, 0, 1);
+            float on = (float) Math.pow(0.5 + 0.5 * Math.sin(time * (0.05 + 0.04 * r.nextDouble()) + own), 3) * Math.min(1, a * 1.7f) * (float) Math.clamp((165 - d) / 60, 0, 1);
             if (on < 0.02f) continue;
-            double w = 0.5 + r.nextDouble() * 1.3, h = y + swell(x + v.x, z + v.z, time) + 0.08;
+            double w = 0.5 + r.nextDouble() * 1.3, h = y + face(x + v.x, z + v.z, time) + 0.1;
             AbyssSky.vertex(pose, out, x - Math.cos(TURN) * w, h, z + Math.sin(TURN) * w, 214, 218, 255, on);
             AbyssSky.vertex(pose, out, x - Math.sin(TURN) * 0.22, h, z - Math.cos(TURN) * 0.22, 214, 218, 255, on);
             AbyssSky.vertex(pose, out, x + Math.cos(TURN) * w, h, z - Math.sin(TURN) * w, 214, 218, 255, on);

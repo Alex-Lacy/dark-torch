@@ -2235,6 +2235,18 @@ kin('mill_sheep', pool(1, loot('minecraft:white_wool', 1)), pool(1, loot('minecr
 kin('moon_dog')
 kin('enchanter')
 kin('drowned_moth')
+kin('filer', pool(1, loot('minecraft:clay_ball', 1, 1, 2)), pool(1, loot('minecraft:paper', 1)))
+kin('shelver', pool(1, loot('minecraft:book', 1, 3, 5)), pool(1, loot('minecraft:clay_ball', 1, 6, 12)), rarely(0.35, loot('minecraft:gold_ingot', 1, 2, 4)))
+kin('bookworm', pool(1, loot('minecraft:string', 1, 0, 2)))
+kin('wall_ear')
+kin('paper_skeleton', pool(1, loot('minecraft:paper', 1, 1, 3)), pool(1, loot('minecraft:bone', 1, 0, 2)))
+kin('ink_silverfish', pool(1, loot('minecraft:ink_sac', 1), {**NOTHING, 'weight': 1}))
+names['entity.darktorch.writing_hand'] = 'Writing Hand'
+names['item.darktorch.letter_knife'] = 'Letter Knife'
+names['item.darktorch.slip'] = 'Filed: %s (%s)'
+names['item.darktorch.slip.at'] = 'At %s, %s, %s'
+item('letter_knife', ITEM + 'letter_knife')
+write(A / 'models/item/abyss/letter_knife.json', {'parent': 'minecraft:item/handheld', 'textures': {'layer0': NS + 'item/letter_knife'}})
 kin('ivory_hare', pool(1, loot(NS + 'ivory', 1, 1, 2)))
 kin('ivory_selenite', pool(1, loot(NS + 'ivory', 1, 1, 3)))
 names['item.darktorch.pale_fish'] = 'Pale Fish'

@@ -3,6 +3,7 @@ package darktorch.gametest;
 import darktorch.DarkTorchMod;
 import darktorch.abyss.AbyssBlocks;
 import darktorch.abyss.Malkuth;
+import darktorch.abyss.kin.ArchiveMobs;
 import darktorch.abyss.kin.BeastMobs;
 import darktorch.abyss.kin.MalkuthMobs;
 import darktorch.abyss.kin.QuietBeasts;
@@ -70,6 +71,11 @@ final class KinGameTests {
         add(event, env, "sin_eater_takes_one", KinGameTests::sins);
         add(event, env, "black_dog_walks_beside", KinGameTests::dog);
         add(event, env, "ivory_kick_lands_late", KinGameTests::ivory);
+        add(event, env, "filer_takes_one_thing_and_files_it", KinGameTests::filer);
+        add(event, env, "filer_is_shaken_off", KinGameTests::shaken);
+        add(event, env, "shelver_minds_noise_and_falls_to_its_letter", KinGameTests::shelver);
+        add(event, env, "wall_ear_tells_the_golems", KinGameTests::ear);
+        add(event, env, "bookworm_eats_through_a_shelf", KinGameTests::bookworm);
         add(event, env, "pale_fish_is_caught_in_the_hand", KinGameTests::fish);
         add(event, env, "deer_has_it_from_the_other", KinGameTests::deer);
         add(event, env, "peacock_cries_at_a_stirring_statue", KinGameTests::peacock);
@@ -287,6 +293,120 @@ final class KinGameTests {
         helper.succeedWhen(() -> {
             check(helper, p.getHealth() < p.getMaxHealth(), "it should have kicked by now");
             check(helper, ran[0] >= 15, "it should have been felt late, not after " + ran[0]);
+            p.discard();
+        });
+    }
+
+    private static void filer(GameTestHelper helper) {
+        floor(helper, 7);
+        ServerPlayer p = player(helper, 0.5, 0.5);
+        p.getInventory().setItem(20, new ItemStack(Items.GOLD_INGOT, 7));
+        // Nowhere to run to.
+        for (int k = -7; k <= 7; k++) for (int y = 1; y < 4; y++) for (BlockPos b : new BlockPos[] {new BlockPos(k, y, -7), new BlockPos(k, y, 7), new BlockPos(-7, y, k), new BlockPos(7, y, k)}) helper.setBlock(b, Blocks.STONE);
+        var box = new BlockPos(3, 1, 3);
+        helper.setBlock(box, Blocks.CHEST);
+        var f = helper.spawn(ArchiveMobs.FILER.get(), new BlockPos(1, 1, 0));
+        f.setPersistenceRequired();
+        f.clings(p, ArchiveMobs.Filer.HOLDS - 20);
+        helper.succeedWhen(() -> {
+            check(helper, p.getInventory().getItem(20).isEmpty(), "it should have taken the gold");
+            var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(box));
+            check(helper, chest.hasAnyMatching(i -> i.is(Items.GOLD_INGOT) && i.getCount() == 7), "all seven should be in the chest, act " + f.act());
+            check(helper, p.getInventory().hasAnyMatching(i -> i.is(Items.PAPER)), "there should be a slip");
+            p.discard();
+        });
+    }
+
+    private static void shaken(GameTestHelper helper) {
+        floor(helper, 7);
+        ServerPlayer p = player(helper, 0.5, 0.5);
+        p.getInventory().setItem(20, new ItemStack(Items.GOLD_INGOT, 7));
+        var f = helper.spawn(ArchiveMobs.FILER.get(), new BlockPos(1, 1, 0));
+        f.setPersistenceRequired();
+        f.clings(p, 0);
+        helper.runAfterDelay(20, () -> {
+            check(helper, f.act() == ArchiveMobs.Filer.CLING && f.distanceTo(p) < 1, "it should be on their leg");
+            f.hurtServer(helper.getLevel(), helper.getLevel().damageSources().playerAttack(p), 1);
+            check(helper, f.act() != ArchiveMobs.Filer.CLING, "a blow should have it off");
+            check(helper, p.getInventory().getItem(20).getCount() == 7, "and it should have nothing");
+            p.discard();
+            helper.succeed();
+        });
+    }
+
+    private static void breaks(GameTestHelper helper, ServerPlayer p, int x, int z) {
+        helper.getLevel().gameEvent(p, net.minecraft.world.level.gameevent.GameEvent.BLOCK_DESTROY, helper.absolutePos(new BlockPos(x, 1, z)));
+    }
+
+    private static void shelver(GameTestHelper helper) {
+        floor(helper, 7);
+        for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) helper.setBlock(new BlockPos(x, 5, z), Blocks.AIR);
+        ServerPlayer p = player(helper, 0.5, 5.5);
+        var s = helper.spawn(ArchiveMobs.SHELVER.get(), new BlockPos(0, 1, -3));
+        s.setPersistenceRequired();
+        helper.runAfterDelay(5, () -> breaks(helper, p, 0, 4));
+        helper.runAfterDelay(15, () -> {
+            check(helper, s.getTarget() == null && !s.bare(), "one noise shouldn't have it put its books down");
+            breaks(helper, p, 0, 4);
+        });
+        helper.runAfterDelay(25, () -> breaks(helper, p, 0, 4));
+        helper.runAfterDelay(60, () -> {
+            check(helper, s.getTarget() == p && s.bare(), "three should, act " + s.act());
+            float was = s.getHealth();
+            var by = helper.getLevel().damageSources().playerAttack(p);
+            // From behind it, at its back.
+            Vec3 way = Vec3.directionFromRotation(0, s.yBodyRot);
+            aim(p, s.position().add(way.scale(-2.6)), s.position().add(0, 1.4, 0));
+            s.hurtServer(helper.getLevel(), by, 20);
+            check(helper, s.isAlive() && was - s.getHealth() < 3, "its body should hardly mind: " + (was - s.getHealth()));
+            s.setInvulnerableTime(0);
+            aim(p, s.position().add(way.scale(2.6)), s.letter());
+            s.hurtServer(helper.getLevel(), by, 1);
+            check(helper, !s.isAlive(), "without its first letter it should be dead");
+            p.discard();
+            helper.succeed();
+        });
+    }
+
+    private static void aim(ServerPlayer p, Vec3 from, Vec3 at) {
+        Vec3 to = at.subtract(from.add(0, p.getEyeHeight(), 0));
+        float yaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z)), pitch = (float) -Math.toDegrees(Math.atan2(to.y, to.horizontalDistance()));
+        p.snapTo(from.x, from.y, from.z, yaw, pitch);
+        p.setYHeadRot(yaw);
+    }
+
+    private static void ear(GameTestHelper helper) {
+        floor(helper, 12);
+        ServerPlayer p = player(helper, 0.5, 0.5);
+        var ear = ArchiveMobs.WallEar.put(helper.getLevel(), helper.absolutePos(new BlockPos(5, 2, 0)), net.minecraft.core.Direction.WEST);
+        // Too far off to have heard it for itself.
+        var f = helper.spawn(ArchiveMobs.FILER.get(), new BlockPos(-11, 1, -11));
+        f.setPersistenceRequired();
+        ear.setPersistenceRequired();
+        BlockPos loud = helper.absolutePos(new BlockPos(9, 1, 9));
+        helper.runAfterDelay(20, () -> helper.getLevel().gameEvent(p, net.minecraft.world.level.gameevent.GameEvent.BLOCK_DESTROY, loud));
+        helper.runAfterDelay(26, () -> {
+            check(helper, ear.act() == ArchiveMobs.WallEar.HEARD, "it should have heard that");
+            check(helper, f.act() != ArchiveMobs.Filer.SLEEP, "and the filer should be up");
+            ear.discard();
+            p.discard();
+            helper.succeed();
+        });
+    }
+
+    private static void bookworm(GameTestHelper helper) {
+        floor(helper, 5);
+        for (int z = -5; z <= 5; z++) helper.setBlock(new BlockPos(2, 1, z), Blocks.BOOKSHELF);
+        ServerPlayer p = player(helper, -4.5, 0.5);
+        var w = helper.spawn(ArchiveMobs.BOOKWORM.get(), new BlockPos(0, 1, 0));
+        w.setPersistenceRequired();
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.PAPER, 2));
+        w.mobInteract(p, InteractionHand.MAIN_HAND);
+        helper.succeedWhen(() -> {
+            int left = 0;
+            for (int z = -5; z <= 5; z++) if (helper.getBlockState(new BlockPos(2, 1, z)).is(Blocks.BOOKSHELF)) left++;
+            check(helper, left < 11, "it should have eaten one by now, act " + w.act());
+            check(helper, p.getMainHandItem().getCount() == 1, "and one sheet of paper first");
             p.discard();
         });
     }
