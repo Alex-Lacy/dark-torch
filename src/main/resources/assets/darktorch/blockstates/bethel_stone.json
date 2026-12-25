@@ -1,7 +1,20 @@
 {
  "variants": {
-  "": {
-   "model": "darktorch:block/abyss/bethel_stone"
-  }
+  "": [
+   {
+    "model": "darktorch:block/abyss/bethel_stone"
+   },
+   {
+    "model": "darktorch:block/abyss/bethel_stone",
+    "y": 180
+   },
+   {
+    "model": "darktorch:block/abyss/bethel_stone_mirrored"
+   },
+   {
+    "model": "darktorch:block/abyss/bethel_stone_mirrored",
+    "y": 180
+   }
+  ]
  }
 }

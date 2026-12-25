@@ -113,6 +113,16 @@ def cube(block, texture=None, glow=None, tool=None, drop=True, name=None):
     return m
 
 
+def raw_ground(block, *others):
+    """Lays raw ground four ways about, as Minecraft lays its stone, so that an island of it shows no pattern. others: plainer textures for the most of it."""
+    ways = []
+    for texture in (block, *others):
+        for parent, name in (('cube_all', texture), ('cube_mirrored_all', texture + '_mirrored')):
+            m = model(name, {'parent': MC + parent, 'textures': {'all': TEX + texture}})
+            ways += [{'model': m, **({'weight': 3} if texture != block else {})}, {'model': m, 'y': 180, **({'weight': 3} if texture != block else {})}]
+    state(block, {'variants': {'': ways}})
+
+
 AXES = {'axis=y': {}, 'axis=z': {'x': 90}, 'axis=x': {'x': 90, 'y': 90}}
 
 
@@ -1032,6 +1042,9 @@ family('polished_violet_rock', 'polished_violet_rock', pickaxe, False, sources=(
 family('violet_brick', 'violet_bricks', pickaxe, sources=('violet_rock',))
 state('sealed_violet_rock', {'variants': {'': {'model': TEX + 'violet_rock'}}})
 named('sealed_violet_rock', name='Violet Rock')
+for raw in ('packed_ash', 'crownstone', 'sagestone', 'scorched_sagestone', 'star_dust', 'nightstone', 'black_sand', 'gravesoil', 'seabed', 'marahstone', 'mercystone', 'dark_loam', 'dew_moss', 'wrathstone', 'cracked_wrathstone', 'wrath_grit', 'cinders', 'slag',
+            'sun_moss', 'bethel_stone', 'travertine', 'dry_moss', 'withered_soil', 'violet_rock', 'violet_silt', 'moon_salt'): raw_ground(raw)
+raw_ground('gilt_marble', 'gilt_marble_plain')
 cube('violet_silt', tool=shovel)
 cube('moon_salt', tool=shovel)
 cube('whitewash', tool=pickaxe)
