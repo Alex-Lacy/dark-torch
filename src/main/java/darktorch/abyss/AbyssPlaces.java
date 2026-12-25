@@ -170,6 +170,11 @@ final class AbyssPlaces {
                     int mid = r.top() + 2;
                     return look(slab, HodMap.start(x0) + (r.x1() - r.x0() + 1) * 8.0, HodMap.floorY(mid) + 1, HodMap.start(z0) + (r.z1() - r.z0() + 1) * 8.0, (r.z1() - r.z0() + 1) * 8 - 5, 0);
                 }
+                int[] by = found(name) >= 0 ? HodLand.byWall(hod, cx + a, s, cz + b) : null;
+                if (by != null) {
+                    Vec3 m = new Vec3(Slabs.realX(slab, HodMap.start(cx + a) + by[0]) + 0.5, HodMap.floorY(s) + 1, Slabs.realZ(slab, HodMap.start(cz + b) + by[1]) + 0.5);
+                    return new Place(m, m.add(by[2] * 4, 0, 4 - by[2] * 4), by[2] == 1 ? 90 : 180, 0);
+                }
                 return look(slab, HodMap.start(cx + a) + 8, HodMap.floorY(s) + 1, HodMap.start(cz + b) + 8, 6.5, 0);
             }
         }

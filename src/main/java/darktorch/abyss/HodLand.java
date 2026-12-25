@@ -62,6 +62,9 @@ final class HodLand {
         final Plan plan;
         /** What furnishes it, by its place in {@link Finds}, or -1 if its plan does. */
         final int find;
+        /** For a find that stands by a wall instead of filling its room: how far out from it, how far along it, and whether it's the low-x one. Or -1. */
+        final int out, along;
+        final boolean byX;
         /** What stands in it, if it's part of one of the big rooms that {@link HodHalls} furnishes, or null. */
         final String piece;
         /** Whether the room goes on past this cell's corner, whether its floor and its ceiling are open in the middle, and whether a great hall lies over its low-x or low-z wall. */
@@ -100,7 +103,20 @@ final class HodLand {
                 case SEALED -> n < 50 ? Plan.CROSSING : n < 80 ? Plan.STACKS : Plan.BARE;
             };
             piece = kind == MIDDLE ? HodHalls.room(section, room) : kind == HALL ? hall(map, cx, cz, room) : null;
-            find = kind != PLAIN || plan == Plan.WELL || up || down || lodge || s == STOREYS - 1 ? -1 : HodFinds.in(section, h, cx, s, cz);
+            int in = kind != PLAIN || plan == Plan.WELL || up || down || lodge || s == STOREYS - 1 ? -1 : HodFinds.in(section, h, cx, s, cz), off = in < 0 ? -1 : HodFinds.out(in);
+            // Not on a great hall's wall, which is books on both sides, nor let into lead.
+            boolean x = (doors & OPEN) == 0 && !hallX, z = (doors & OPEN << 1) == 0 && !hallZ;
+            boolean nowhere = off >= 0 && (!x && !z || off == 0 && section == Section.SEALED);
+            find = nowhere ? -1 : in;
+            out = nowhere ? -1 : off;
+            byX = x && (!z || pick(h, 31, 2) == 0);
+            int door = (doors & (byX ? DOOR : DOOR << 1)) == 0 ? -9 : byX ? doorX : doorZ;
+            along = out < 0 ? 0 : HodFinds.leaves(find) && door > 0 ? door : door >= 8 ? 4 : 12;
+        }
+
+        /** Whether this is floor that a find by the wall needs for itself. */
+        boolean kept(int lx, int lz) {
+            return out >= 0 && Math.abs((byX ? lz : lx) - along) <= 4 && (byX ? lx : lz) <= out + 3;
         }
 
         private boolean same(long x, long z) {
@@ -235,7 +251,7 @@ final class HodLand {
         if (lx < 3 || lx > 13 || lz < 3 || lz > 13) return paper(c, lx, h, lz);
         int fx = Math.abs(lx - 8), fz = Math.abs(lz - 8);
         if (h == 5 && fx == 0 && fz == 0 && c.plan != Plan.WELL && c.plan != Plan.STACKS && c.section != Section.BURNT) return c.lamp();
-        if (c.find >= 0) return paper(c, lx, h, lz);
+        if (c.find >= 0 && c.out < 0 || c.kept(lx, lz)) return paper(c, lx, h, lz);
         BlockState in = switch (c.plan) {
             case STACKS -> h < 5 && fx != 0 && (lz == 4 || lz == 7 || lz == 10 || lz == 13) ? c.shelf(lx, h, lz) : h == 5 && fx == 0 && lz % 3 == 0 && c.section != Section.BURNT ? c.lamp() : AIR;
             case READING -> fx <= 4 && (fz == 2 || fz == 4) && h == 1 ? fz == 2 ? fx == 4 || fx == 0 ? FENCE : TABLE : AIR : fz == 2 && fx == 2 && h == 2 ? AbyssBlocks.READING_LAMP.get().defaultBlockState().setValue(ReadingLampBlock.LIT, c.light > 0)
@@ -513,7 +529,11 @@ final class HodLand {
                     boolean wall = lx == 0 && lz == 0 ? !c.corner : lx == 0 ? (c.doors & OPEN) == 0 : lz == 0 && (c.doors & OPEN << 1) == 0;
                     if (wall) b.fast(start(cx) + lx, y, start(cz) + lz, lx == 0 && lz == 0 || lx == 8 || lz == 8 ? POST : (y - HodMap.TOP) % 12 == 11 ? PLANKS : PLASTER);
                 }
-                if (c.find >= 0) FindSites.build(new AbyssSites.Site(b, new AbyssMap.Island(AbyssMap.HOD, start(cx) + 8.5, floor, start(cz) + 8.5, 9, 9, AbyssMap.Kind.FIND, false, c.h, null, AbyssMap.Form.PLAIN, c.find)));
+                if (c.find >= 0) {
+                    AbyssMap.Island room = new AbyssMap.Island(AbyssMap.HOD, start(cx) + 8.5, floor, start(cz) + 8.5, 9, 9, AbyssMap.Kind.FIND, false, c.h, null, AbyssMap.Form.PLAIN, c.find);
+                    FindSites.build(c.out < 0 ? new AbyssSites.Site(b, room)
+                            : new AbyssSites.Site(b, room, start(cx) + (c.byX ? c.out : c.along), floor, start(cz) + (c.byX ? c.along : c.out), c.h, (c.byX ? 3 : 0) + (HodFinds.leaves(c.find) ? 2 : 0) & 3));
+                }
                 chest(b, c);
             }
         }
@@ -543,6 +563,12 @@ final class HodLand {
     /** What stands in a big room, or null. */
     static String piece(HodMap map, long cx, int s, long cz) {
         return new Cell(map, cx, s, cz).piece;
+    }
+
+    /** Where a small find by a wall stands in its room, and whether that's the low-x wall: {x, z, 1 or 0}, or null if it's in the middle. */
+    static int @org.jspecify.annotations.Nullable [] byWall(HodMap map, long cx, int s, long cz) {
+        Cell c = new Cell(map, cx, s, cz);
+        return c.out < 0 ? null : c.byX ? new int[] {c.out, c.along, 1} : new int[] {c.along, c.out, 0};
     }
 
     /** What furnishes a room, by its place in {@link Finds}, or -1. */

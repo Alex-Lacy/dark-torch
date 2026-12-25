@@ -335,6 +335,17 @@ final class AbyssSites {
             turn = (int) (AbyssMap.unit(hash, 61) * 4);
         }
 
+        /** One that faces a way of somebody's choosing. */
+        Site(Builder b, Island i, long x, int y, long z, long hash, int turn) {
+            this.b = b;
+            this.i = i;
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.hash = hash;
+            this.turn = turn;
+        }
+
         long wx(int dx, int dz) {
             return x + switch (turn) { case 0 -> dx; case 1 -> -dz; case 2 -> -dx; default -> dz; };
         }
