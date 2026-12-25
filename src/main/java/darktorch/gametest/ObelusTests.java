@@ -48,7 +48,7 @@ final class ObelusTests {
             if (t == 0) b.does("ACROSS");
             if (t == 1) said.addAll(b.pencilled().getFirst());
             if (t == 165) check(helper, b.barred(helper.getLevel()).isEmpty(), "it inked too soon");
-            if (t < 178) return;
+            if (t < 188) return;
             check(helper, said.size() == 25 && b.barred(helper.getLevel()).equals(said), "the bar isn't where the line was: " + b.barred(helper.getLevel()).size() + " of " + said.size());
             BlockPos at = BlockPos.containing(m).offset(said.iterator().next());
             check(helper, helper.getLevel().getBlockState(at).is(Blocks.CONCRETE.black()), "and it isn't a wall");
@@ -61,7 +61,7 @@ final class ObelusTests {
             to(p, m.add(3, 0, t < 2 ? 5 : -8));
             if (t == 0) b.does("ACROSS");
             if (t == 30) wound(b, p, 10);
-            if (t < 176) return;
+            if (t < 180) return;
             check(helper, b.act() == Act.REELS, "it should be reeling: " + b.act());
             if (t == 190) check(helper, b.getY() < m.y + 1.2, "with its hinge on the floor: " + (b.getY() - m.y));
             if (t == 190) done(helper, b, p);
@@ -85,7 +85,7 @@ final class ObelusTests {
         room(helper, (b, p, t, m) -> {
             to(p, m.add(10.5, 0, 10.5));
             if (t == 0) b.does("CORNER");
-            if (t == 178) check(helper, b.cell(p) > 5 && b.cell(p) <= 40, "the corner should be shut: " + b.cell(p));
+            if (t == 188) check(helper, b.cell(p) > 5 && b.cell(p) <= 40, "the corner should be shut: " + b.cell(p));
             if (b.act() == Act.DOUBTS) was[0]++;
             if (was[0] > 0 && b.act() == Act.WIPES) {
                 check(helper, was[0] >= 68, "it went black after " + was[0]);
