@@ -256,7 +256,8 @@ final class RelicGameTests {
         helper.getLevel().setBlock(water, net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 3);
         p.snapTo(water.getX() + 0.5, water.getY() + 2, water.getZ() + 0.5, 0, 90);
         ItemStack hand = new ItemStack(Relics.CUPPED_HAND.get());
-        check(helper, darktorch.relic.CuppedHand.takeAt(p, hand, water), "it should take the water up");
+        var was = helper.getLevel().getBlockState(water);
+        check(helper, darktorch.relic.CuppedHand.takeAt(p, hand, water), "it should take the water up: " + was + " in " + p.level().dimension() + " / " + helper.getLevel().dimension() + ", may build " + p.mayBuild() + ", may interact " + p.level().mayInteract(p, water));
         check(helper, helper.getLevel().getBlockState(water).isAir(), "the source should be gone");
         check(helper, hand.has(Relics.HANDFUL.get()), "and be held");
         check(helper, darktorch.relic.CuppedHand.pourAt(p, hand, water), "it should pour it");
