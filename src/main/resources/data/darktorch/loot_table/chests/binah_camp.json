@@ -143,6 +143,62 @@
      "weight": 5
     }
    ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:star_chart",
+     "modifier": {
+      "type": "darktorch:relic_roll",
+      "floor": "binah",
+      "grade": "assiah"
+     }
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:star_chart",
+     "modifier": {
+      "type": "darktorch:relic_roll",
+      "floor": "binah",
+      "grade": "yetzirah"
+     }
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:star_chart",
+     "modifier": {
+      "type": "darktorch:relic_roll",
+      "floor": "binah",
+      "grade": "briah"
+     }
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:star_chart",
+     "modifier": {
+      "type": "darktorch:relic_roll",
+      "floor": "binah",
+      "grade": "atziluth"
+     }
+    }
+   ]
   }
  ],
  "random_sequence": "darktorch:chests/binah_camp"

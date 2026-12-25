@@ -191,11 +191,6 @@
      "weight": 3
     },
     {
-     "type": "minecraft:item",
-     "name": "darktorch:ring_of_mars",
-     "weight": 1
-    },
-    {
      "type": "minecraft:empty",
      "weight": 8
     }
@@ -206,12 +201,12 @@
    "entries": [
     {
      "type": "minecraft:item",
-     "name": "darktorch:talion",
-     "weight": 1
-    },
-    {
-     "type": "minecraft:empty",
-     "weight": 11
+     "name": "darktorch:star_chart",
+     "modifier": {
+      "type": "darktorch:relic_roll",
+      "floor": "gevurah",
+      "grade": "assiah"
+     }
     }
    ]
   },
@@ -220,29 +215,42 @@
    "entries": [
     {
      "type": "minecraft:item",
-     "name": "darktorch:ring_of_the_sun",
-     "weight": 1
-    },
-    {
-     "type": "minecraft:item",
-     "name": "darktorch:ring_of_venus",
-     "weight": 1
-    },
-    {
-     "type": "minecraft:item",
-     "name": "darktorch:ring_of_mercury",
-     "weight": 1
-    },
-    {
-     "type": "minecraft:item",
-     "name": "darktorch:ring_of_the_moon",
-     "weight": 1
+     "name": "darktorch:star_chart",
+     "modifier": {
+      "type": "darktorch:relic_roll",
+      "floor": "gevurah",
+      "grade": "yetzirah"
+     }
     }
-   ],
-   "condition": {
-    "type": "minecraft:random_chance",
-    "chance": 0.08
-   }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:star_chart",
+     "modifier": {
+      "type": "darktorch:relic_roll",
+      "floor": "gevurah",
+      "grade": "briah"
+     }
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:star_chart",
+     "modifier": {
+      "type": "darktorch:relic_roll",
+      "floor": "gevurah",
+      "grade": "atziluth"
+     }
+    }
+   ]
   }
  ],
  "random_sequence": "darktorch:chests/gevurah_forge"

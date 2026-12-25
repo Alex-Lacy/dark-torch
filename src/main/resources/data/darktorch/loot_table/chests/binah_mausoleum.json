@@ -143,17 +143,56 @@
    "entries": [
     {
      "type": "minecraft:item",
-     "name": "darktorch:mourners_veil"
-    },
+     "name": "darktorch:star_chart",
+     "modifier": {
+      "type": "darktorch:relic_roll",
+      "floor": "binah",
+      "grade": "assiah"
+     }
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
     {
      "type": "minecraft:item",
-     "name": "darktorch:heart_scarab"
+     "name": "darktorch:star_chart",
+     "modifier": {
+      "type": "darktorch:relic_roll",
+      "floor": "binah",
+      "grade": "yetzirah"
+     }
     }
-   ],
-   "condition": {
-    "type": "minecraft:random_chance",
-    "chance": 0.2
-   }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:star_chart",
+     "modifier": {
+      "type": "darktorch:relic_roll",
+      "floor": "binah",
+      "grade": "briah"
+     }
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:star_chart",
+     "modifier": {
+      "type": "darktorch:relic_roll",
+      "floor": "binah",
+      "grade": "atziluth"
+     }
+    }
+   ]
   }
  ],
  "random_sequence": "darktorch:chests/binah_mausoleum"

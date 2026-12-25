@@ -69,6 +69,7 @@ public final class Relics {
 
     static {
         LOOT.register("claim_relic", () -> ClaimRelic.CODEC);
+        LOOT.register("relic_roll", () -> RelicLoot.Roll.CODEC);
     }
 
     // ---- The relics ----
