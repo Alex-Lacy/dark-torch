@@ -52,7 +52,7 @@ w.move('TIP', 1.2, [(0.2, lie(0, 20, 0.1)), (0.45, lie(60, 60, 0.6)), (0.65, lie
 w.move('DEATH', 1.0, [(0.15, lie(0, 26, 0.1)), (0.3, lie(20, -30, 0.2)), (0.55, lie(90, 80, 0.9)), (0.7, lie(140, 96, 0.95)), (1.0, {**lie(170, 90), 'eye': {'s': (1, 0.1, 1)}, **{f'piece_{i}': {'p': (0, -1.6 * math.cos(math.radians(45 * i)), 1.6 * math.sin(math.radians(45 * i)))} for i in range(8)}})], ends=True)
 w.move('MEND', 1.6, [(1.6 * i / 8, lie(240 + 10 * math.sin(math.pi * i / 2), 90 + 4 * math.sin(math.pi * i / 2 + 1))) for i in range(9)], loop=True)
 
-# ==== Deer, in the white of Chesed and the gold of Tiferet ====
+# ==== Tiferet's deer ====
 def deer(name, path, seed, coat, horn_, hoof, eye):
     d = Sculpt(name, path, seed=seed, note='It stands stock still when something is coming.')
     hide = fur(coat, shag=0.9)
@@ -93,66 +93,7 @@ def deer(name, path, seed, coat, horn_, hoof, eye):
     return d
 
 
-hart = deer('WhiteHart', 'chesed/white_hart', 205, hexes('8b949b a9b2b7 c3cacc d9dedd eaedea f8f9f5'), hexes('6d6a62 928d80 b7b09f d8d1bf'), hexes('2a2c32 3d4048'), (26, 28, 40))
 gold = deer('GoldenDeer', 'tiferet/golden_deer', 206, hexes('4d3820 6b5030 8a6a40 a88555 c4a273 dcc096'), hexes('7a5a22 a57e34 cda552 ecd08a'), hexes('201811 32261b'), (20, 14, 10))
 
-# ==== Tiferet's peacock ====
-BLUE = hexes('0b1c33 12305a 1a4a86 2468ad 3f8fc9 79bfe0')
-GREEN = hexes('10241c 1b3d2c 2a5b3e 418056 64a56f 99c78a')
-BUFF = hexes('4b4236 6c604f 8d8069 aea087 cdc1a8')
-GOLD = [(120, 84, 20), (214, 160, 44), (250, 214, 104)]
-c = Sculpt('Peacock', 'tiferet/peacock', seed=207, note='It cries out when a statue stirs.')
-blue, green, buff = feathers(BLUE, w=2, h=2), feathers(GREEN, w=2, h=3), feathers(BUFF, w=2, h=2)
-c.part('body', None, (0, 24, 0))
-c.part('trunk', 'body', (0, -10, 0), (-3, -4, -4, 6, 6, 8, blue), (-2.5, -4, 3, 5, 5, 4, green), (-3.5, -3, -2, 7, 4, 7, buff))
-c.part('neck', 'trunk', (0, -2, -3), (-1.5, -8, -2, 3, 9, 3, blue), (-2, -2, -2.5, 4, 4, 4, blue), rot=(12, 0, 0))
-c.part('head', 'neck', (0, -7, -0.5), (-1.5, -3, -3, 3, 3, 4, blue), (-0.5, -1.5, -5, 1, 1, 2, horn(BUFF, along='z')), *[(-1 + i, -6, -0.5 - (i % 2), 1, 3, 0.5, flat(BLUE[4])) for i in range(3)], rot=(-12, 0, 0))
-c.part('beak', 'head', (0, -0.6, -3), (-0.5, 0, -1.6, 1, 0.6, 1.6, flat(BUFF[0])))
-for side in ('left', 'right'): c.paint('head', 0, side, 0 if side == 'right' else 1, 0, ['www', 'wkw', 'www'], {'w': (232, 236, 236), 'k': (10, 10, 14)})
-for side, k in sides:
-    c.part(f'wing_{side}', 'trunk', (3.5 * k, -3, -2), (-0.5, 0, 0, 1, 5, 9, buff))
-    c.part(f'leg_{side}', 'trunk', (1.6 * k, 2, 0), (-0.5, 0, -0.5, 1, 8, 1, flat(BUFF[1])), (-1.5, 7, -2.5, 3, 1, 3, flat(BUFF[1])))
-plate = lambda p: None if p.y < 2 and abs(p.x - (p.w - 1) / 2) > 1.2 else (GREEN[3] if abs(p.x - (p.w - 1) / 2) < 0.8 else GREEN[4] if (p.x + p.y) % 3 == 0 else None if p.y > 7 and p.x in (0, p.w - 1) and p.y % 2 else GREEN[2])
-c.part('train', 'trunk', (0, -3, 6), (-2, -1, 0, 4, 2, 5, green), rot=(0, 0, 0))
-FEATHERS = 11
-for i in range(FEATHERS):
-    n = 22 if i % 2 else 19
-    c.part(f'plume_{i}', 'train', (0, 0.02 * i, 2), (-2, -n, 0.05 * i, 5, n, 0.2, plate), rot=(-94, 0, 0))
-    for face in ('front', 'back'): c.paint(f'plume_{i}', 0, face, 0, 0, ['.ggg.', 'gGGGg', 'gGBGg', 'gGBGg', '.gGg.'], {'g': GREEN[5], 'G': GOLD[1], 'B': BLUE[1]}, 'G')
-swish = lambda t: {f'plume_{i}': (2 * math.sin(6.283 * (t + i / 11)), 0, (i - 5) * 1.6 + 2 * math.sin(6.283 * t)) for i in range(FEATHERS)}
-fan = lambda o_, shiver=0: {**{f'plume_{i}': (o_ * 84, 0, (i - 5) * (1.6 + 13.4 * o_) + (shiver if i % 2 else -shiver)) for i in range(FEATHERS)}, 'train': (0, 0, 0)}
-step = lambda t, a: {'leg_left': (a * math.sin(6.283 * t), 0, 0), 'leg_right': (-a * math.sin(6.283 * t), 0, 0)}
-c.move('IDLE', 5, [(0, swish(0)), (1.2, {**swish(0.25), 'head': (0, 30, 0)}), (2.4, {**swish(0.5), 'head': (0, 34, 10), 'neck': (0, 0, 0)}), (3.0, {'neck': (-8, 0, 0), 'head': (4, -30, 0)}), (4.0, {**swish(0.75), 'head': (0, -34, 0)}), (5, {**swish(1), 'head': (0, 0, 0), 'neck': (0, 0, 0)})], loop=True)
-c.move('MOVE', 1.0, [(i / 8, {**step(i / 8, 26), **swish(i / 8), 'neck': (10 * math.sin(math.pi * i / 2), 0, 0), 'head': (-10 * math.sin(math.pi * i / 2), 0, 0)}) for i in range(9)], loop=True)
-c.move('CRY', 2, [(0.15, {**swish(0), 'neck': (24, 0, 0), 'head': (10, 0, 0)}), (0.4, {'neck': (-16, 0, 0), 'head': (-34, 0, 0), 'beak': (50, 0, 0), 'wing_left': (0, 30, 0), 'wing_right': (0, -30, 0)}), (0.75, {'beak': (40, 0, 0), 'head': (-30, 0, 4)}), (0.9, {'beak': (10, 0, 0), 'neck': (0, 0, 0)}), (1.1, {'neck': (-18, 0, 0), 'head': (-36, 0, 0), 'beak': (54, 0, 0)}), (1.6, {'beak': (40, 0, 0), 'neck': (-14, 0, 0)}), (1.8, {'beak': (0, 0, 0)}), (2, swish(0))])
-c.move('FAN', 6, [(0, swish(0)), (0.7, {**fan(0.2), 'neck': (10, 0, 0)}), (1.3, {**fan(0.95), 'neck': (-14, 0, 0)}), (1.5, fan(1)), *[(1.7 + i * 0.08, fan(1, 1.6 if i % 2 else -1.6)) for i in range(12)], (3.0, {**fan(1), 'trunk': (0, 24, 0)}), (3.9, {**fan(1), 'trunk': (0, -24, 0)}), *[(4.1 + i * 0.08, fan(1, 1.6 if i % 2 else -1.6)) for i in range(8)], (5.0, {**fan(1), 'trunk': (0, 0, 0)}), (5.6, fan(0.1)), (6, swish(0))])
-c.move('FLEE', 0.5, [(0.5 * i / 8, {**step(i / 8, 44), **swish(i / 8), 'neck': (34, 0, 0), 'head': (-20, 0, 0), 'wing_left': (0, 40 + 14 * math.sin(math.pi * i / 2), 30), 'wing_right': (0, -40 - 14 * math.sin(math.pi * i / 2), -30), 'body': {'p': (0, 0.8 * abs(math.sin(math.pi * i / 4)), 0)}}) for i in range(9)], loop=True)
-c.move('DEATH', 1.3, [(0, swish(0)), (0.3, {'trunk': (0, 0, 40), 'neck': (-20, 0, 0), **fan(0.5)}), (0.6, {'trunk': {'r': (0, 0, 84), 'p': (0, -7, 0)}, 'neck': (30, 0, 0), 'leg_left': (30, 0, 0), 'leg_right': (-10, 0, 0), **fan(0.4)}), (1.3, {'trunk': {'r': (0, 0, 88), 'p': (0, -7, 0)}, 'neck': (40, 0, 0), 'leg_left': (34, 0, 0), 'leg_right': (-14, 0, 0), **swish(0)})], ends=True)
-
-# ==== Gevurah's crow ====
-CROW = hexes('08080a 101013 1a1a20 27272f 383842 50505c')
-k_ = Sculpt('SwordCrow', 'gevurah/sword_crow', seed=208, note='Always looking at something shiny.')
-black = feathers(CROW, w=2, h=2)
-k_.part('body', None, (0, 24, 0))
-k_.part('trunk', 'body', (0, -4, 0), (-2, -3, -3, 4, 4, 7, black), (-1.5, -2, -4, 3, 3, 2, black), rot=(-18, 0, 0))
-k_.part('head', 'trunk', (0, -2, -3.5), (-1.5, -3, -2.5, 3, 3, 4, black), (-0.5, -2, -5.5, 1, 1, 3, horn(CROW, along='z', base=3)), rot=(18, 0, 0))
-k_.part('beak', 'head', (0, -1, -2.5), (-0.5, 0, -2.6, 1, 0.7, 2.6, flat(CROW[2])))
-for side in ('left', 'right'): k_.paint('head', 0, side, 1, 1, ['w'], {'w': (214, 178, 150)})
-for side, k in sides:
-    x = lambda a, w_: a if k > 0 else -a - w_
-    k_.part(f'wing_{side}', 'trunk', (2 * k, -2, -2), (x(0, 7), -0.5, -1, 7, 0.6, 6, black))
-    k_.part(f'tip_{side}', f'wing_{side}', (7 * k, 0, 0), (x(0, 6), -0.5, -1, 6, 0.6, 5, lambda p: None if p.face in ('top', 'bottom') and p.x % 2 == 0 and (p.y if p.face == 'top' else p.h - 1 - p.y) > 2 else black(p)))
-    k_.part(f'leg_{side}', 'trunk', (1 * k, 1, 0), (-0.5, 0, -0.5, 1, 3, 1, flat(CROW[4])), (-1, 2.5, -1.5, 2, 0.6, 2, flat(CROW[4])), rot=(18, 0, 0))
-k_.part('tail', 'trunk', (0, -2, 4), (-1.5, 0, 0, 3, 0.6, 5, black), rot=(-8, 0, 0))
-shutw = {'wing_left': (0, -80, 14), 'wing_right': (0, 80, -14), 'tip_left': {'r': (0, 0, 0), 's': (0.3, 1, 0.7)}, 'tip_right': {'r': (0, 0, 0), 's': (0.3, 1, 0.7)}}
-beatc = lambda a, b: {'wing_left': (0, 0, -a), 'wing_right': (0, 0, a), 'tip_left': {'r': (0, 0, -b), 's': (1, 1, 1)}, 'tip_right': {'r': (0, 0, b), 's': (1, 1, 1)}}
-k_.move('IDLE', 3, [(0, shutw), (0.5, {'head': (0, 40, 10)}), (0.9, {'head': (0, 38, 12)}), (1.0, {'head': (0, -30, -14)}), (1.7, {'head': (0, -34, -16)}), (1.8, {'head': (20, 0, 24)}), (2.4, {'head': (22, 0, 26), 'tail': (14, 0, 0)}), (3, {**shutw, 'head': (0, 0, 0), 'tail': (0, 0, 0)})], loop=True)
-k_.move('HOP', 0.5, [(0, shutw), (0.12, {'body': {'p': (0, 0, 0)}, 'trunk': (8, 0, 0)}), (0.27, {'body': {'p': (0, 2.6, 0)}, 'trunk': (-8, 0, 0), 'leg_left': (30, 0, 0), 'leg_right': (30, 0, 0)}), (0.42, {'body': {'p': (0, 0, 0)}, 'trunk': (6, 0, 0), 'leg_left': (0, 0, 0), 'leg_right': (0, 0, 0)}), (0.5, {**shutw, 'trunk': (0, 0, 0)})], loop=True)
-k_.move('PECK', 0.9, [(0, shutw), (0.25, {'trunk': (-10, 0, 0), 'head': (-10, 0, 0)}), (0.36, {'trunk': (50, 0, 0), 'head': (24, 0, 0)}), (0.46, {'trunk': (36, 0, 0), 'head': (0, 20, 0)}), (0.56, {'trunk': (50, 0, 0), 'head': (24, 0, 0)}), (0.75, {'trunk': (0, 0, 0), 'head': (0, 0, 0)}), (0.9, shutw)])
-k_.move('CAW', 1.1, [(0, shutw), (0.2, {'trunk': (-14, 0, 0), 'head': (-10, 0, 0)}), (0.36, {'trunk': (26, 0, 0), 'head': (-24, 0, 0), 'beak': (40, 0, 0), 'tail': (30, 0, 0)}), (0.55, {'trunk': (4, 0, 0), 'beak': (0, 0, 0)}), (0.7, {'trunk': (26, 0, 0), 'head': (-24, 0, 0), 'beak': (40, 0, 0), 'tail': (30, 0, 0)}), (0.9, {'trunk': (0, 0, 0), 'beak': (0, 0, 0)}), (1.1, shutw)])
-k_.move('TAKE_OFF', 0.5, [(0, shutw), (0.14, {'body': {'p': (0, -0.6, 0)}, 'trunk': (16, 0, 0)}), (0.26, {**beatc(70, 10), 'body': {'p': (0, 2, 0)}, 'trunk': (-20, 0, 0)}), (0.38, {**beatc(-40, -10), 'body': {'p': (0, 5, 0)}}), (0.5, {**beatc(50, 16), 'leg_left': (60, 0, 0), 'leg_right': (60, 0, 0), 'body': {'p': (0, 5, 0)}, 'trunk': (10, 0, 0)})], ends=True)
-k_.move('FLY', 0.4, [(0, {**beatc(50, 16), 'leg_left': (60, 0, 0), 'leg_right': (60, 0, 0), 'body': {'p': (0, 5, 0)}, 'trunk': (10, 0, 0)}), (0.13, {**beatc(0, -24), 'body': {'p': (0, 6, 0)}}), (0.23, {**beatc(-38, -10), 'body': {'p': (0, 6.4, 0)}}), (0.32, beatc(4, 34)), (0.4, {**beatc(50, 16), 'leg_left': (60, 0, 0), 'leg_right': (60, 0, 0), 'body': {'p': (0, 5, 0)}, 'trunk': (10, 0, 0)})], loop=True)
-k_.move('DEATH', 0.9, [(0, shutw), (0.2, {**beatc(40, 10), 'trunk': (-20, 0, 30)}), (0.5, {**beatc(10, 0), 'trunk': {'r': (0, 0, 150), 'p': (0, -1, 0)}}), (0.9, {**beatc(-14, -10), 'trunk': {'r': (18, 0, 180), 'p': (0, -2, 0)}, 'leg_left': (-10, 0, 0), 'leg_right': (20, 0, 0), 'head': (-20, 30, 0)})], ends=True)
-
-for q in (g, w, c, k_): q.settle(but=('FLY', 'LIFT', 'TAKE_OFF'), stick=('SIT', 'DEATH', 'TIP', 'MEND', 'LOOK') if q is w else ('DEATH',) if q in (c, k_, g) else ())
-MADE = [g, w, hart, gold, c, k_]
+for q in (g, w): q.settle(but=('FLY', 'LIFT', 'TAKE_OFF'), stick=('SIT', 'DEATH', 'TIP', 'MEND', 'LOOK') if q is w else ('DEATH',))
+MADE = [g, w, gold]
