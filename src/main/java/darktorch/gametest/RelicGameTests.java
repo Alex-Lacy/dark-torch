@@ -21,6 +21,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -69,6 +70,7 @@ final class RelicGameTests {
         add(event, env, "gauntlet_seals_and_restores", RelicGameTests::gauntlet);
         add(event, env, "soot_jar_shapes_spend_and_return", RelicGameTests::sootJar);
         add(event, env, "pareidolia_learns_a_desire", RelicGameTests::pareidolia);
+        add(event, env, "pareidolia_hoards", RelicGameTests::hoards);
         add(event, env, "red_death_marks_and_bleeds", RelicGameTests::redDeath);
         add(event, env, "breastplate_caps_a_blow_then_dulls", RelicGameTests::breastplate);
         add(event, env, "clarent_wants_a_death", RelicGameTests::clarentWants);
@@ -399,6 +401,51 @@ final class RelicGameTests {
         z.hurtServer(p.level(), p.damageSources().playerAttack(p), 5);
         check(helper, was - z.getHealth() > 6, "at full boon a blow should be 40% harder, took " + (was - z.getHealth()));
         p.getPersistentData().remove("darktorch_pareidolia");
+    }
+
+    /** Pareidolia's hoarding boon: stacks hold half as much again at full boon, a row of pack opens at half, and what is in the row goes back to the pack when the boon goes. */
+    static void hoards(GameTestHelper helper, ServerPlayer p) {
+        var inv = p.getInventory();
+        inv.clearContent();
+        inv.add(new ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 96));
+        check(helper, inv.getItem(0).getCount() == 64, "without the boon a stack should stop at 64, had " + inv.getItem(0).getCount());
+        int extra = 0;
+        for (var slot : p.inventoryMenu.slots) if (slot instanceof darktorch.relic.Hoard.Place) extra++;
+        check(helper, extra == darktorch.relic.Hoard.ROW, "the inventory should carry the row's nine places, had " + extra);
+        check(helper, p.inventoryMenu.slots.stream().noneMatch(s -> s instanceof darktorch.relic.Hoard.Place && s.isActive()), "the row should be shut without the boon");
+        inv.clearContent();
+        darktorch.relic.PareidoliaItem.take(p);
+        darktorch.relic.PareidoliaItem.testDesire(p, darktorch.relic.PareidoliaItem.Desire.HOARDING);
+        darktorch.relic.PareidoliaItem.grow(p, darktorch.relic.PareidoliaItem.GROW / 4);
+        darktorch.relic.PareidoliaItem.applyNow(p);
+        check(helper, !darktorch.relic.Hoard.rowOpen(p), "a quarter grown, the row should still be shut");
+        inv.add(new ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 99));
+        int quarter = (int) Math.floor(64 * (1 + darktorch.relic.Hoard.MORE * 0.25));
+        check(helper, inv.getItem(0).getCount() == quarter, "a quarter grown, a stack should hold " + quarter + ", had " + inv.getItem(0).getCount());
+        inv.clearContent();
+        darktorch.relic.PareidoliaItem.grow(p, darktorch.relic.PareidoliaItem.GROW);
+        darktorch.relic.PareidoliaItem.applyNow(p);
+        inv.add(new ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 96));
+        check(helper, inv.getItem(0).getCount() == 96, "at full boon a stack of 64 should hold 96, had " + inv.getItem(0).getCount());
+        inv.add(new ItemStack(net.minecraft.world.item.Items.ENDER_PEARL, 24));
+        check(helper, inv.getItem(1).getCount() == 24, "and a stack of 16 should hold 24, had " + inv.getItem(1).getCount());
+        Slot pack = p.inventoryMenu.getSlot(9);
+        check(helper, pack.getMaxStackSize(new ItemStack(net.minecraft.world.item.Items.COBBLESTONE)) == 96, "the inventory's own menu should agree, said " + pack.getMaxStackSize(new ItemStack(net.minecraft.world.item.Items.COBBLESTONE)));
+        check(helper, darktorch.relic.Hoard.rowOpen(p), "at full boon the row should be open");
+        Slot row = null;
+        for (var slot : p.inventoryMenu.slots) if (slot instanceof darktorch.relic.Hoard.Place && row == null) row = slot;
+        check(helper, row.isActive() && row.mayPlace(new ItemStack(net.minecraft.world.item.Items.DIAMOND)), "a place in the row should take things");
+        row.set(new ItemStack(net.minecraft.world.item.Items.DIAMOND, 3));
+        check(helper, darktorch.relic.Hoard.row(p).getItem(0).getCount() == 3, "what is put in the row should be kept with the player");
+        // The desire turns: the row shuts and its diamonds go back to the pack, and stacks are ordinary again.
+        darktorch.relic.PareidoliaItem.testDesire(p, darktorch.relic.PareidoliaItem.Desire.KILLING);
+        darktorch.relic.PareidoliaItem.applyNow(p);
+        check(helper, !darktorch.relic.Hoard.rowOpen(p) && darktorch.relic.Hoard.row(p).isEmpty(), "with the boon gone the row should shut and be empty");
+        check(helper, inv.countItem(net.minecraft.world.item.Items.DIAMOND) == 3, "its diamonds should be back in the pack, found " + inv.countItem(net.minecraft.world.item.Items.DIAMOND));
+        check(helper, pack.getMaxStackSize(new ItemStack(net.minecraft.world.item.Items.COBBLESTONE)) == 64, "stacks should be ordinary again");
+        p.getPersistentData().remove("darktorch_pareidolia");
+        darktorch.relic.PareidoliaItem.applyNow(p);
+        inv.clearContent();
     }
 
     /** The Red Death: a hit marks the target, which can't mend and bleeds; the wearer can't mend either. */
