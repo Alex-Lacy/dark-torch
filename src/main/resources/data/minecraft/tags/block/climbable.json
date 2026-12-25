@@ -1,7 +1,8 @@
 {
- "values": [
-  "darktorch:dead_vine",
-  "darktorch:well_rope",
-  "darktorch:light_ladder"
- ]
+  "values": [
+    "darktorch:dead_vine",
+    "darktorch:well_rope",
+    "darktorch:light_ladder",
+    "darktorch:kudzu"
+  ]
 }

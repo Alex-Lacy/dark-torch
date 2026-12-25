@@ -138,6 +138,7 @@ public final class RelicLoot {
             // The lower floors' rings, on their own floors now those are built (section 28).
             new Relic(Relics.RING_OF_THE_SUN, Grade.ASSIAH, Floor.TIFERET, false),
             new Relic(Relics.RING_OF_VENUS, Grade.ASSIAH, Floor.NETZACH, false),
+            new Relic(Relics.MILE_A_MINUTE_SEED, Grade.YETZIRAH, Floor.NETZACH, true),
             new Relic(Relics.RING_OF_MERCURY, Grade.ASSIAH, Floor.HOD, false),
             new Relic(Relics.RING_OF_THE_MOON, Grade.ASSIAH, Floor.YESOD, false));
 

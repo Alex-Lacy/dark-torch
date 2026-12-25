@@ -186,6 +186,11 @@ public final class Relics {
             p -> p.humanoidArmor(net.minecraft.world.item.equipment.ArmorMaterials.NETHERITE, net.minecraft.world.item.equipment.ArmorType.CHESTPLATE).fireResistant());
     public static final DeferredItem<RelicItem> SILVER_SWARM = relic("silver_swarm", Grade.BRIAH, true);
     public static final DeferredItem<RelicItem> PECTORAL_OF_RIGHTEOUSNESS = relic("pectoral_of_righteousness", Grade.BRIAH, true);
+    public static final DeferredItem<MileAMinute> MILE_A_MINUTE_SEED = item("mile_a_minute_seed", MileAMinute::new, p -> p.stacksTo(1));
+    public static final net.neoforged.neoforge.registries.DeferredBlock<MileAMinute.Kudzu> KUDZU = darktorch.ModBlocks.BLOCKS.register("kudzu", key -> new MileAMinute.Kudzu(
+            net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, key))
+                    .mapColor(net.minecraft.world.level.material.MapColor.PLANT).strength(0.4f).sound(net.minecraft.world.level.block.SoundType.CAVE_VINES).noLootTable().noOcclusion().ignitedByLava()
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.POPPED)));
     public static final DeferredItem<FletchersPattern> FLETCHERS_PATTERN = item("fletchers_pattern", FletchersPattern::new, p -> p.stacksTo(1));
     public static final DeferredItem<FletchersPattern.Arrows> PINNING_ARROW = item("pinning_arrow", p -> new FletchersPattern.Arrows(p, FletchersPattern.Kind.PINNING), p -> p);
     public static final DeferredItem<FletchersPattern.Arrows> SPLITTING_ARROW = item("splitting_arrow", p -> new FletchersPattern.Arrows(p, FletchersPattern.Kind.SPLITTING), p -> p);

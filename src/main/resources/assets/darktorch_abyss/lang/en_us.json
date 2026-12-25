@@ -1572,5 +1572,10 @@
  "entity.darktorch.pinning_arrow": "Pinning Arrow",
  "entity.darktorch.splitting_arrow": "Splitting Arrow",
  "entity.darktorch.lamp_arrow": "Lamp Arrow",
- "block.darktorch.lamp_light": "Lamp Light"
+ "block.darktorch.lamp_light": "Lamp Light",
+ "block.darktorch.clear_marble.enough": "The pavement will give you no more today.",
+ "item.darktorch.mile_a_minute_seed": "The Mile-a-Minute Seed",
+ "item.darktorch.mile_a_minute_seed.does": "Throw it, and a vine races toward whatever you are looking at for 20 seconds. Climb it, cross it, or let it take hold of someone. Another seed grows in 5 minutes.",
+ "item.darktorch.mile_a_minute_seed.lore": "You can sleep next to it, but close the window.",
+ "block.darktorch.kudzu": "Kudzu"
 }

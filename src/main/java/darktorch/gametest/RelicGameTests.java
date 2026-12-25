@@ -71,6 +71,8 @@ final class RelicGameTests {
         add(event, env, "unicorns_bridle_calls_and_sends", RelicGameTests::bridle);
         add(event, env, "crown_of_the_wood_challenger_and_handover", RelicGameTests::woodCrown);
         add(event, env, "fletchers_pattern_stays_and_makes_arrows", RelicGameTests::fletcher);
+        add(event, env, "clear_marble_64_a_day", RelicGameTests::marbleDay);
+        add(event, env, "mile_a_minute_vine_grows_toward_the_mark", RelicGameTests::kudzu);
         add(event, env, "alukah_forms_a_tool_for_a_heart", RelicGameTests::alukah);
         add(event, env, "winged_sandals_step_eight_times", RelicGameTests::sandals);
         add(event, env, "poisoner_turns_healing_to_harm", RelicGameTests::poisoner);
@@ -447,6 +449,27 @@ final class RelicGameTests {
         var e = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(on, new net.neoforged.neoforge.common.damagesource.DamageContainer(source, amount));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);
         return e.isCanceled() ? 0 : e.getAmount();
+    }
+
+    static void kudzu(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        BlockPos start = helper.absolutePos(new BlockPos(0, 2, 1));
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 1));
+        var g = darktorch.relic.MileAMinute.start(level, p, start, net.minecraft.world.phys.Vec3.atCenterOf(start.east(6)));
+        check(helper, g != null && level.getBlockState(start).is(Relics.KUDZU.get()), "it erupts where it lands");
+        g.grow();
+        g.grow();
+        check(helper, g.vine.size() == 3 && g.vine.getLast().equals(start.east(2)), "it grows toward the mark: " + g.vine);
+        check(helper, z.hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS), "and holds what it reaches");
+        g.dies();
+        check(helper, level.getBlockState(start).getValue(darktorch.relic.MileAMinute.Kudzu.DRY), "then it dries");
+        for (BlockPos b : g.vine) level.removeBlock(b, false);
+        z.discard();
+    }
+
+    static void marbleDay(GameTestHelper helper, ServerPlayer p) {
+        for (int i = 0; i < darktorch.relic.ClearMarble.A_DAY; i++) check(helper, darktorch.relic.ClearMarble.chip(p), "64 a day");
+        check(helper, !darktorch.relic.ClearMarble.chip(p) && darktorch.relic.ClearMarble.chipped(p) == 64, "and no more");
     }
 
     static void fletcher(GameTestHelper helper, ServerPlayer p) {
