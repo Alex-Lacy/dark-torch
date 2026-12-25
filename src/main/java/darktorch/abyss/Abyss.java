@@ -64,8 +64,10 @@ public final class Abyss {
         ChesedOil.TYPES.register(modBus);
         darktorch.abyss.mob.TiferetMobs.register(modBus);
         darktorch.abyss.mob.NetzachMobs.register(modBus);
+        darktorch.abyss.kin.MalkuthMobs.register(modBus);
         darktorch.abyss.mob.YesodMobs.register(modBus);
         darktorch.abyss.mob.Voices.init();
+        AbyssSounds.init();
         Gevurah.EFFECTS.register(modBus);
         ChesedStorms.EFFECTS.register(modBus);
         Netzach.EFFECTS.register(modBus);
@@ -73,6 +75,7 @@ public final class Abyss {
         Tables.register(modBus);
         modBus.addListener(AbyssNet::payloads);
         gameBus.addListener(AbyssNet::login);
+        darktorch.abyss.mob.FloorDamage.register(gameBus);
         gameBus.addListener(AbyssNet::respawn);
         gameBus.addListener(AbyssRules::tick);
         gameBus.addListener(Tiferet::tick);
@@ -110,6 +113,7 @@ public final class Abyss {
         gameBus.addListener(Gevurah::drops);
         gameBus.addListener(Gevurah::experience);
         gameBus.addListener((net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) -> Graves.died(e.getEntity()));
+        TheLost.register(gameBus);
         gameBus.addListener((net.neoforged.neoforge.event.level.ChunkEvent.Load e) -> {
             if (e.getLevel() instanceof ServerLevel level && level.dimension() == LEVEL) Graves.loaded(level, e.getChunk().getPos());
         });

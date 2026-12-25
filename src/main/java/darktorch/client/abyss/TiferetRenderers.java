@@ -291,7 +291,7 @@ public final class TiferetRenderers {
             state.wards = e.wards();
             state.passing = into(state, e.passed, 17);
             state.within = e.within;
-            if (e.role == Twin.Role.DIOSCURUS || e.role == Twin.Role.HUNTER || e.role == Twin.Role.HOUND) state.readEnds(e, state.stands());
+            state.readEnds(e, state.busy < 0 && !state.stone && (state.stands() || e.role == Twin.Role.PUTTO && !state.within && state.passing < 0));
         }
 
         @Override
@@ -376,10 +376,12 @@ public final class TiferetRenderers {
     }
 
     private static final class ShieldBody extends ShieldBearerModel {
+        private final Ends ends;
         private final KeyframeAnimation idle, move, brace, bash;
 
         ShieldBody(ModelPart root) {
             super(root);
+            ends = new Ends(root, ShieldBearerAnimations.DEATH, ShieldBearerAnimations.FIDGET);
             idle = ShieldBearerAnimations.IDLE.bake(root);
             move = ShieldBearerAnimations.MOVE.bake(root);
             brace = ShieldBearerAnimations.BRACE.bake(root);
@@ -389,12 +391,12 @@ public final class TiferetRenderers {
         @Override
         public void setupAnim(LivingEntityRenderState state) {
             super.setupAnim(state);
-            if (!(state instanceof Doing s)) return;
+            if (!(state instanceof Doing s) || ends.dies(s)) return;
             long now = (long) (s.ageInTicks * 50);
             float raised = s.busy >= 0 ? Math.min(1, s.busy / 250f) : 0;
             if (s.striking >= 0) bash.apply(s.striking, 1);
             else {
-                idle.apply(now, (1 - going(s)) * (1 - raised));
+                idle.apply(now, (1 - going(s)) * (1 - raised) * ends.rests(s));
                 move.apply(now, going(s) * (1 - raised));
                 brace.apply(now, raised);
             }
@@ -402,11 +404,13 @@ public final class TiferetRenderers {
     }
 
     private static final class SpearBody extends SpearBearerModel {
+        private final Ends ends;
         private final KeyframeAnimation idle, move, thrust, throwing;
         private final ModelPart head, spear;
 
         SpearBody(ModelPart root) {
             super(root);
+            ends = new Ends(root, SpearBearerAnimations.DEATH, SpearBearerAnimations.FIDGET);
             idle = SpearBearerAnimations.IDLE.bake(root);
             move = SpearBearerAnimations.MOVE.bake(root);
             thrust = SpearBearerAnimations.THRUST.bake(root);
@@ -418,14 +422,14 @@ public final class TiferetRenderers {
         @Override
         public void setupAnim(LivingEntityRenderState state) {
             super.setupAnim(state);
-            if (!(state instanceof Doing s)) return;
+            if (!(state instanceof Doing s) || ends.dies(s)) return;
             // It leaves the hand, and there's another in it by the time it's lowered.
             spear.visible = s.busy < 1000 || s.busy > 1500 || s.striking >= 0;
             if (s.striking >= 0) thrust.apply(s.striking, 1);
             else if (s.busy >= 0) throwing.apply(s.busy, 1);
             else {
                 long now = (long) (s.ageInTicks * 50);
-                idle.apply(now, 1 - going(s));
+                idle.apply(now, (1 - going(s)) * ends.rests(s));
                 move.apply(now, going(s));
                 head.yRot += Mth.clamp(s.yRot, -50, 50) * Mth.DEG_TO_RAD;
                 head.xRot += s.xRot * Mth.DEG_TO_RAD * 0.7f;
@@ -434,10 +438,12 @@ public final class TiferetRenderers {
     }
 
     private static final class PuttoBody extends PuttoModel {
+        private final Ends ends;
         private final KeyframeAnimation fly, strike, pass;
 
         PuttoBody(ModelPart root) {
             super(root);
+            ends = new Ends(root, PuttoAnimations.DEATH, PuttoAnimations.FIDGET);
             fly = PuttoAnimations.FLY.bake(root);
             strike = PuttoAnimations.STRIKE.bake(root);
             pass = PuttoAnimations.PASS.bake(root);
@@ -446,20 +452,22 @@ public final class TiferetRenderers {
         @Override
         public void setupAnim(LivingEntityRenderState state) {
             super.setupAnim(state);
-            if (!(state instanceof Doing s)) return;
+            if (!(state instanceof Doing s) || ends.dies(s)) return;
             if (s.striking >= 0) strike.apply(s.striking, 1);
             else if (s.passing >= 0) pass.apply(s.within ? Math.min(s.passing, 839) : Math.max(0, 839 - s.passing), 1);
             else if (s.within) pass.apply(839, 1);
-            else fly.apply((long) (s.ageInTicks * 50), 1);
+            else fly.apply((long) (s.ageInTicks * 50), ends.rests(s));
         }
     }
 
     private static final class AcolyteBody extends AcolyteModel {
+        private final Ends ends;
         private final KeyframeAnimation idle, move, shoot;
         private final ModelPart head, body;
 
         AcolyteBody(ModelPart root) {
             super(root);
+            ends = new Ends(root, AcolyteAnimations.DEATH, AcolyteAnimations.FIDGET);
             idle = AcolyteAnimations.IDLE.bake(root);
             move = AcolyteAnimations.MOVE.bake(root);
             shoot = AcolyteAnimations.SHOOT.bake(root);
@@ -470,7 +478,7 @@ public final class TiferetRenderers {
         @Override
         public void setupAnim(LivingEntityRenderState state) {
             super.setupAnim(state);
-            if (!(state instanceof Doing s)) return;
+            if (!(state instanceof Doing s) || ends.dies(s)) return;
             float pitch = s.xRot * Mth.DEG_TO_RAD;
             if (s.busy >= 0) {
                 shoot.apply(s.busy, 1);
@@ -479,7 +487,7 @@ public final class TiferetRenderers {
                 return;
             }
             long now = (long) (s.ageInTicks * 50);
-            idle.apply(now, 1 - going(s));
+            idle.apply(now, (1 - going(s)) * ends.rests(s));
             move.apply(now, going(s));
             head.yRot += Mth.clamp(s.yRot, -50, 50) * Mth.DEG_TO_RAD;
             head.xRot += pitch * 0.7f;
@@ -487,11 +495,13 @@ public final class TiferetRenderers {
     }
 
     private static final class PriestBody extends HierophantModel {
+        private final Ends ends;
         private final KeyframeAnimation idle, move, raise, ward, struck;
         private final ModelPart head;
 
         PriestBody(ModelPart root) {
             super(root);
+            ends = new Ends(root, HierophantAnimations.DEATH, HierophantAnimations.FIDGET);
             idle = HierophantAnimations.IDLE.bake(root);
             move = HierophantAnimations.MOVE.bake(root);
             raise = HierophantAnimations.RAISE.bake(root);
@@ -503,13 +513,13 @@ public final class TiferetRenderers {
         @Override
         public void setupAnim(LivingEntityRenderState state) {
             super.setupAnim(state);
-            if (!(state instanceof Doing s)) return;
+            if (!(state instanceof Doing s) || ends.dies(s)) return;
             long now = (long) (s.ageInTicks * 50);
             if (s.breaking >= 0) struck.apply(s.breaking, 1);
             else if (s.busy >= 0) raise.apply(s.busy, 1);
             else if (s.wards) ward.apply(now, 1);
             else {
-                idle.apply(now, 1 - going(s));
+                idle.apply(now, (1 - going(s)) * ends.rests(s));
                 move.apply(now, going(s));
                 head.yRot += Mth.clamp(s.yRot, -50, 50) * Mth.DEG_TO_RAD;
                 head.xRot += s.xRot * Mth.DEG_TO_RAD * 0.7f;

@@ -130,7 +130,7 @@ public class Malach extends Monster {
     private void living(boolean living) {
         entityData.set(LIVING, living);
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(living ? 120 : 60);
-        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(living ? 14 : 8);
+        getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(living ? FloorDamage.pick(14.0, 20.0) : FloorDamage.pick(8.0, 14.0));
     }
 
     private void to(State state) {

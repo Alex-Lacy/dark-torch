@@ -70,7 +70,8 @@ final class BinahGameTests {
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         p.gameMode.changeGameModeForPlayer(net.minecraft.world.level.GameType.SURVIVAL);
         p.snapTo(l.getX() + 2, l.getY(), l.getZ(), 0, 0);
-        helper.runAfterDelay(10, () -> check(helper, !l.buried(), "it stayed down with a player 2 blocks off"));
+        helper.runAfterDelay(10, () -> check(helper, !l.buried(), "it stayed down with a player 2 blocks off (ticks " + l.tickCount + ", players " + level.players().size() + ", at " + Math.sqrt(p.distanceToSqr(l))
+                + ", creative " + p.isCreative() + ", spectator " + p.isSpectator() + ", nearest " + level.getNearestPlayer(l, 3) + ", removed " + l.isRemoved() + ")"));
         helper.runAfterDelay(40, () -> {
             check(helper, l.out(0) == 1 && !l.isNoAi(), "it never finished climbing out");
             p.discard();

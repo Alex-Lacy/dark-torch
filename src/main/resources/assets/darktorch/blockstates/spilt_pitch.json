@@ -1,0 +1,14 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "darktorch:block/abyss/spilt_pitch",
+    "weight": 2
+   },
+   {
+    "model": "darktorch:block/abyss/spilt_pitch_burning",
+    "weight": 3
+   }
+  ]
+ }
+}

@@ -43,6 +43,7 @@ final class RelicGameTests {
         add(event, env, "wings_go_over_armour", RelicGameTests::wings);
         add(event, env, "swap_when_the_place_is_taken", RelicGameTests::swap);
         add(event, env, "drop_on_death", RelicGameTests::drop);
+        add(event, env, "the_lost_keeps_what_despawns", RelicGameTests::theLost);
         add(event, env, "scarabs_add_hearts", RelicGameTests::scarabs);
         add(event, env, "sandal_walks_on_magma", RelicGameTests::sandal);
         add(event, env, "tear_heals_the_still", RelicGameTests::tear);
@@ -92,6 +93,43 @@ final class RelicGameTests {
         };
         event.registerTest(DarkTorchMod.id(id), new DarkTorchGameTests.Instance(new TestData<>(
                 env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 100, 0, true, Rotation.NONE, false, 1, 1, false, 0), id, run));
+    }
+
+    /** A death's stacks that despawn are dealt half to its grave and half to the Lost; one picked up is not; anything else that despawns joins the Lost. */
+    static void theLost(GameTestHelper helper, ServerPlayer p) {
+        var server = p.level().getServer();
+        darktorch.abyss.TheLost.clear(server);
+        var l = darktorch.abyss.TheLost.of(server);
+        net.minecraft.core.BlockPos stone = new net.minecraft.core.BlockPos(1, 2, 3);
+        java.util.List<net.minecraft.world.entity.item.ItemEntity> drops = new java.util.ArrayList<>();
+        for (int k = 0; k < 5; k++) {
+            var e = new net.minecraft.world.entity.item.ItemEntity(p.level(), p.getX(), p.getY(), p.getZ(), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT, k + 1));
+            p.level().addFreshEntity(e);
+            drops.add(e);
+        }
+        darktorch.abyss.TheLost.died(server, stone, drops);
+        check(helper, l.waiting() == 1, "the death should wait on its stacks");
+        // One is picked up: gone for good, and not dealt.
+        darktorch.abyss.TheLost.recovered(drops.get(4));
+        drops.get(4).discard();
+        for (int k = 0; k < 4; k++) {
+            darktorch.abyss.TheLost.expire(drops.get(k));
+            drops.get(k).discard();
+        }
+        check(helper, l.size() == 0, "a death's own stacks must not join the Lost by the ordinary road");
+        darktorch.abyss.TheLost.settle(server, false);
+        check(helper, l.waiting() == 0, "with every stack accounted for, the death should be dealt");
+        int grave = l.inGrave(stone).size();
+        check(helper, grave == 2 && l.size() == 2, "four despawned stacks: two to the grave and two to the Lost, got " + grave + " and " + l.size());
+        var stray = new net.minecraft.world.entity.item.ItemEntity(p.level(), p.getX(), p.getY(), p.getZ(), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 7));
+        darktorch.abyss.TheLost.expire(stray);
+        check(helper, l.size() == 3, "an unmarked stack that despawns should join the Lost");
+        var unique = new net.minecraft.world.entity.item.ItemEntity(p.level(), p.getX(), p.getY(), p.getZ(), new net.minecraft.world.item.ItemStack(darktorch.relic.Relics.GRAEAES_EYE.get()));
+        darktorch.abyss.TheLost.expire(unique);
+        check(helper, l.size() == 3, "a unique relic has its own way back and must not be copied into the Lost");
+        int before = l.size();
+        check(helper, !l.take(p.getRandom()).isEmpty() && l.size() == before - 1, "taking from the Lost should move a stack out");
+        darktorch.abyss.TheLost.clear(server);
     }
 
     private static void check(GameTestHelper helper, boolean ok, String message) {
@@ -701,13 +739,19 @@ final class RelicGameTests {
             double want = 0;
             int found = 0;
             for (var g : new darktorch.relic.Grade[] {darktorch.relic.Grade.ASSIAH, darktorch.relic.Grade.YETZIRAH, darktorch.relic.Grade.BRIAH, darktorch.relic.Grade.ATZILUTH})
-                if (!darktorch.relic.RelicLoot.pool(floor, g).isEmpty()) want += darktorch.relic.RelicLoot.chance(floor, g) * chests;
+            {
+                var pool = darktorch.relic.RelicLoot.pool(floor, g);
+                if (pool.isEmpty()) continue;
+                // A grade whose every relic is unique runs dry once each has been found.
+                double rolls = darktorch.relic.RelicLoot.chance(floor, g) * chests;
+                want += pool.stream().allMatch(darktorch.relic.RelicLoot.Relic::once) ? Math.min(rolls, pool.size()) : rolls;
+            }
             for (var r : darktorch.relic.RelicLoot.RELICS) {
                 int n = got.getOrDefault(r.item().get(), 0);
                 found += n;
                 check(helper, n == 0 || r.from().ordinal() <= floor.ordinal(), t.getKey() + " gave " + r.item().get() + ", which starts lower down");
-                check(helper, !r.unique() || n <= 1, t.getKey() + " gave " + n + " of the unique " + r.item().get());
-                if (r.unique() && n > 0) reg.lost(r.item().get());
+                check(helper, !r.once() || n <= 1, t.getKey() + " gave " + n + " of the unique " + r.item().get());
+                if (r.once() && n > 0) reg.lost(r.item().get());
             }
             // Uniques out after their first find make the count a little short of the table; 25% either way covers that and chance.
             check(helper, found > want * 0.75 && found < want * 1.25, t.getKey() + ": " + found + " relics in " + chests + " chests, the table says about " + (int) want);

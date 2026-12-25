@@ -22,12 +22,18 @@ import darktorch.client.FierySerpentAnimations;
 import darktorch.client.FierySerpentModel;
 import darktorch.client.GardenQueenAnimations;
 import darktorch.client.GardenQueenModel;
+import darktorch.client.HedgeMimicAnimations;
+import darktorch.client.HedgeMimicModel;
 import darktorch.client.RavenAnimations;
 import darktorch.client.RavenModel;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.client.model.monster.zombie.ZombieModel;
+import net.minecraft.client.model.monster.zombie.BabyZombieModel;
+import net.minecraft.client.renderer.entity.AbstractZombieRenderer;
 import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -45,7 +51,6 @@ import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
-import net.minecraft.client.renderer.entity.ZombieRenderer;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
@@ -74,7 +79,7 @@ import org.jspecify.annotations.Nullable;
 public final class NetzachRenderers {
     private NetzachRenderers() {}
 
-    private static final ModelLayerLocation SERPENT = new ModelLayerLocation(DarkTorchMod.id("fiery_serpent"), "main"), RAVEN = new ModelLayerLocation(DarkTorchMod.id("raven"), "main"), QUEEN = new ModelLayerLocation(DarkTorchMod.id("garden_queen"), "main"), WEAVER = new ModelLayerLocation(DarkTorchMod.id("canopy_weaver"), "main");
+    private static final ModelLayerLocation SERPENT = new ModelLayerLocation(DarkTorchMod.id("fiery_serpent"), "main"), RAVEN = new ModelLayerLocation(DarkTorchMod.id("raven"), "main"), HEDGE = new ModelLayerLocation(DarkTorchMod.id("hedge_mimic"), "main"), QUEEN = new ModelLayerLocation(DarkTorchMod.id("garden_queen"), "main"), WEAVER = new ModelLayerLocation(DarkTorchMod.id("canopy_weaver"), "main");
     static final ContextKey<Wound> WOUND = new ContextKey<>(DarkTorchMod.id("bramble"));
 
     /** How far down a body is, 1 lying and 0 up; how much bramble is on it; and whether there are birds in it. */
@@ -88,12 +93,14 @@ public final class NetzachRenderers {
         event.registerLayerDefinition(WEAVER, CanopyWeaverModel::createBodyLayer);
         event.registerLayerDefinition(HydraRenderers.LAYER, darktorch.client.HydraHeadModel::createBodyLayer);
         event.registerLayerDefinition(HydraRenderers.BODY, darktorch.client.HydraBodyModel::createBodyLayer);
+        event.registerLayerDefinition(HEDGE, HedgeMimicModel::createBodyLayer);
+        event.registerLayerDefinition(Locusts.LAYER, darktorch.client.LocustModel::createBodyLayer);
         GardenDead.layers(event);
     }
 
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(NetzachMobs.HUSK.get(), c -> new Walker(c, "bramble_husk", 1.06f));
+        event.registerEntityRenderer(NetzachMobs.HUSK.get(), c -> new Husk(c));
         event.registerEntityRenderer(NetzachMobs.HOLLOW.get(), GardenDead.Hollow::new);
         event.registerEntityRenderer(NetzachMobs.BLOSSOM.get(), GardenDead.BlossomSkull::new);
         event.registerEntityRenderer(NetzachMobs.WEAVER.get(), Spinner::new);
@@ -212,25 +219,29 @@ public final class NetzachRenderers {
 
     // ---- The plain ones ----
 
-    private static final class Walker extends ZombieRenderer {
-        private final Identifier skin;
-        private final float size;
+    private static final class Husk extends AbstractZombieRenderer<Zombie, ZombieRenderState, ZombieModel<ZombieRenderState>> {
+        private static final Identifier SKIN = skin("bramble_husk"), BABY = skin("zombie_baby"), SHINES = skin("bramble_husk_glow");
 
-        Walker(EntityRendererProvider.Context context, String name, float size) {
-            super(context);
-            skin = skin(name);
-            this.size = size;
+        Husk(EntityRendererProvider.Context context) {
+            super(context, Grown.Zombie.husk(context.bakeLayer(Grown.HUSK)), new BabyZombieModel<>(context.bakeLayer(ModelLayers.ZOMBIE_BABY)),
+                    ArmorModelSet.bake(ModelLayers.ZOMBIE_ARMOR, context.getModelSet(), ZombieModel::new), ArmorModelSet.bake(ModelLayers.ZOMBIE_BABY_ARMOR, context.getModelSet(), BabyZombieModel::new));
+            addLayer(glow(this, s -> s.isBaby || s.deathTime > 0 ? null : SHINES));
+        }
+
+        @Override
+        public ZombieRenderState createRenderState() {
+            return new ZombieRenderState();
         }
 
         @Override
         protected void scale(ZombieRenderState state, PoseStack pose) {
             super.scale(state, pose);
-            pose.scale(size, size, size);
+            pose.scale(1.06f, 1.06f, 1.06f);
         }
 
         @Override
         public Identifier getTextureLocation(ZombieRenderState state) {
-            return state.isBaby ? skin("zombie_baby") : skin;
+            return state.isBaby ? BABY : SKIN;
         }
     }
 
@@ -436,12 +447,62 @@ public final class NetzachRenderers {
 
     private static final class HedgeState extends LivingEntityRenderState {
         final MovingBlockRenderState[] blocks = new MovingBlockRenderState[8];
-        boolean awake;
+        boolean awake, stone;
+        /** Milliseconds into its coming out and its bite, or less than 0. */
+        long opening, biting;
     }
 
-    private static final class Hedge extends EntityRenderer<NetzachMobs.Mimic, HedgeState> {
+    private static final class HedgeBody extends HedgeMimicModel {
+        private final KeyframeAnimation open, idle, move, bite;
+        private final ModelPart beast, crown, trap, neck;
+        private final List<ModelPart> hips = new ArrayList<>();
+
+        HedgeBody(ModelPart root) {
+            super(root);
+            open = HedgeMimicAnimations.OPEN.bake(root);
+            idle = HedgeMimicAnimations.IDLE.bake(root);
+            move = HedgeMimicAnimations.MOVE.bake(root);
+            bite = HedgeMimicAnimations.BITE.bake(root);
+            beast = root.getChild("body").getChild("beast");
+            neck = beast.getChild("neck");
+            crown = neck.getChild("crown");
+            trap = neck.getChild("trap");
+            for (String side : List.of("right", "left")) for (String leg : List.of("Fore", "Middle", "Rear")) hips.add(beast.getChild(side + leg));
+        }
+
+        @Override
+        public void setupAnim(LivingEntityRenderState state) {
+            super.setupAnim(state);
+            if (!(state instanceof HedgeState s)) return;
+            if (s.opening >= 0 && s.deathTime <= 0) {
+                open.apply(s.opening, 1);
+                return;
+            }
+            long now = (long) (s.ageInTicks * 50);
+            float down = Mth.clamp(s.deathTime / 13, 0, 1), going = Mth.clamp(s.walkAnimationSpeed * 2, 0, 1) * (1 - down);
+            if (s.biting >= 0 && down == 0) {
+                bite.apply(s.biting, 1);
+                return;
+            }
+            // The last keyframe of its coming out is where it stands, and there's no hedge any more.
+            idle.apply(down > 0 ? 0 : now, 1 - going);
+            move.apply(now, going);
+            if (down <= 0) return;
+            // Its roots go out from under it, and the jaw falls open.
+            float fell = down * down;
+            beast.y += 11 * fell;
+            beast.zRot += 0.13f * fell;
+            neck.xRot += 0.2f * fell;
+            crown.xRot -= 0.3f * fell;
+            trap.xRot += 0.12f * fell;
+            for (int k = 0; k < hips.size(); k++) hips.get(k).zRot += (k < 3 ? 1 : -1) * (0.62f + 0.09f * (k % 3)) * fell;
+        }
+    }
+
+    private static final class Hedge extends MobRenderer<NetzachMobs.Mimic, HedgeState, HedgeBody> {
         Hedge(EntityRendererProvider.Context context) {
-            super(context);
+            super(context, new HedgeBody(context.bakeLayer(HEDGE)), 0);
+            addLayer(glow(this, state -> state.deathTime > 0 ? null : skin("hedge_mimic_glow")));
         }
 
         @Override
@@ -450,15 +511,25 @@ public final class NetzachRenderers {
         }
 
         @Override
+        protected float getFlipDegrees() {
+            return 0;
+        }
+
+        @Override
+        public Identifier getTextureLocation(HedgeState state) {
+            return skin(state.stone ? "hedge_mimic_moonstone" : "hedge_mimic");
+        }
+
+        @Override
         public void extractRenderState(NetzachMobs.Mimic e, HedgeState state, float partial) {
             super.extractRenderState(e, state, partial);
             state.awake = e.awake();
-            state.bodyRot = Mth.rotLerp(partial, e.yBodyRotO, e.yBodyRot);
-            state.walkAnimationPos = e.walkAnimation.position(partial);
-            state.walkAnimationSpeed = e.walkAnimation.speed(partial);
-            state.deathTime = e.deathTime > 0 ? e.deathTime + partial : 0;
-            fallen(e, state);
-            if (!(e.level() instanceof ClientLevel level)) return;
+            state.stone = !e.look().is(AbyssBlocks.BRAMBLE_HEDGE.get());
+            float since = state.ageInTicks - e.opened, bit = state.ageInTicks - e.struck;
+            // It's out in half the time it was drawn for: it has been waiting for this.
+            state.opening = since >= 0 && since < 10 ? (long) (since * 100) : -1;
+            state.biting = bit >= 0 && bit < 25 ? (long) (bit * 50) : -1;
+            if (state.awake || !(e.level() instanceof ClientLevel level)) return;
             for (int k = 0; k < 8; k++) {
                 MovingBlockRenderState b = new MovingBlockRenderState();
                 BlockPos at = BlockPos.containing(e.getX() + (k & 1) - 1 + 0.01, e.getY() + (k >> 1 & 1) + 0.01, e.getZ() + (k >> 2) - 1 + 0.01);
@@ -473,40 +544,30 @@ public final class NetzachRenderers {
             }
         }
 
+        /** Until it's woken it's the very blocks it stands among. */
         @Override
         public void submit(HedgeState state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
-            pose.pushPose();
-            float down = Math.clamp(state.deathTime / 13, 0, 1), run = state.awake ? Math.min(1, state.walkAnimationSpeed * 2) : 0, chew = state.awake ? 0.16f + 0.14f * Mth.sin(state.ageInTicks * (0.12f + run * 0.7f)) : 0;
             if (state.awake) {
-                pose.rotate(Axis.YP.rotationDegrees(180 - state.bodyRot));
-                pose.rotate(Axis.ZP.rotationDegrees(Mth.sin(state.walkAnimationPos * 0.9f) * 6 * run));
-                pose.translate(0, Math.abs(Mth.sin(state.walkAnimationPos * 0.9f)) * 0.18f * run, 0);
+                super.submit(state, pose, collector, camera);
+                return;
             }
-            pose.scale(0.999f, 1 - 0.62f * down, 0.999f);
-            for (int k = 0; k < 8; k++) {
-                if (state.blocks[k] == null) continue;
+            pose.pushPose();
+            pose.scale(0.999f, 0.999f, 0.999f);
+            for (int k = 0; k < 8; k++) if (state.blocks[k] != null) {
                 pose.pushPose();
-                if ((k >> 1 & 1) == 1) {
-                    // The top half is hinged at the back.
-                    pose.translate(0, 1, 1);
-                    pose.rotate(Axis.XP.rotation(chew * 1.6f * (1 - down)));
-                    pose.translate(0, -1, -1);
-                }
                 pose.translate((k & 1) - 1, k >> 1 & 1, (k >> 2) - 1);
                 collector.submitMovingBlock(pose, state.blocks[k], state.outlineColor);
                 pose.popPose();
             }
-            // It blinks. Awake it hardly does.
+            // It blinks.
             float t = state.ageInTicks % 170;
-            boolean open = state.awake ? state.ageInTicks % 60 > 4 : t < 26 && !(t > 11 && t < 15);
-            if (open && down < 0.5f) collector.submitCustomGeometry(pose, AbyssSky.GLOW, (p, out) -> {
-                for (int side = 0; side < (state.awake ? 1 : 2); side++) for (int k = -1; k <= 1; k += 2) {
-                    float x = k * 0.34f, z = side == 0 ? -1.02f : 1.02f, y = 1.3f + (state.awake ? chew * 1.4f : 0);
-                    for (float[] c : new float[][] {{-0.11f, -0.045f}, {0.11f, -0.045f}, {0.11f, 0.045f}, {-0.11f, 0.045f}}) AbyssSky.vertex(p, out, x + c[0], y + c[1], z, 226, 200, 92, 0.95f);
+            if (t < 26 && !(t > 11 && t < 15)) collector.submitCustomGeometry(pose, AbyssSky.GLOW, (p, out) -> {
+                for (int side = -1; side <= 1; side += 2) for (int k = -1; k <= 1; k += 2) {
+                    float x = k * 0.34f, z = side * 1.02f;
+                    for (float[] c : new float[][] {{-0.11f, -0.045f}, {0.11f, -0.045f}, {0.11f, 0.045f}, {-0.11f, 0.045f}}) AbyssSky.vertex(p, out, x + c[0], 1.3f + c[1], z, 226, 200, 92, 0.95f);
                 }
             });
             pose.popPose();
-            super.submit(state, pose, collector, camera);
         }
     }
 

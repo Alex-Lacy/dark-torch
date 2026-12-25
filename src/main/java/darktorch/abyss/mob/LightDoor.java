@@ -42,7 +42,7 @@ public class LightDoor extends Entity {
         d.entityData.set(ALOFT, way.aloft());
         d.entityData.set(LASTS, lasts);
         level.addFreshEntity(d);
-        level.playSound(null, d.getX(), d.getY() + 1, d.getZ(), Voices.KEEPER_LATCH.get(), SoundSource.HOSTILE, 1.8f, 0.7f);
+        level.playSound(null, d.getX(), d.getY() + 1, d.getZ(), Voices.KEEPER_LATCH.get(), SoundSource.HOSTILE, 1.8f, 1);
         level.playSound(null, d.getX(), d.getY() + 1, d.getZ(), Voices.KEEPER_HINGE.get(), SoundSource.HOSTILE, 1.4f, 0.55f);
         d.swing(true);
         return d;

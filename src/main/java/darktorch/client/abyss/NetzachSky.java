@@ -25,6 +25,7 @@ final class NetzachSky {
             if (!(e instanceof LocustSwarm s)) continue;
             Vec3 at = s.getPosition(part).subtract(cam);
             event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), AbyssSky.CLOUD, (pose, out) -> swarm(pose, out, at, time, s.getId()));
+            Locusts.draw(event.getSubmitNodeCollector(), event.getPoseStack(), cam, s.getPosition(part), time);
         }
     }
 
@@ -58,16 +59,8 @@ final class NetzachSky {
             a += time * 0.02 * (0.5 + r.nextDouble());
             double x = at.x + Math.cos(a) * flat * LocustSwarm.WIDE + Math.sin(time * 0.31 + own) * 1.3, y = at.y + up * d * LocustSwarm.HIGH + Math.sin(time * 0.43 + own * 2) * 0.9, z = at.z + Math.sin(a) * flat * LocustSwarm.WIDE + Math.cos(time * 0.37 + own) * 1.3;
             double near = Math.sqrt(x * x + y * y + z * z);
-            if (near < 0.5) continue;
+            if (near < 5) continue;
             AbyssSky.sprite(pose, out, x, y, z, Math.max(0.07, near * 0.0016) * (0.7 + 0.5 * Math.abs(Math.sin(time * 1.7 + own))), 44 + (k & 15), 48 + (k & 15), 22, 0.95f);
-        }
-        // Inside, they're in your face, whichever way you turn.
-        double within = Math.clamp((1 - Math.sqrt((at.x * at.x + at.z * at.z) / (LocustSwarm.WIDE * LocustSwarm.WIDE) + at.y * at.y / (LocustSwarm.HIGH * LocustSwarm.HIGH))) * 4, 0, 1);
-        if (within > 0) for (int k = 0; k < 520; k++) {
-            double own = r.nextDouble() * 60, box = 9, x = wrap(r.nextDouble() * box + at.x + time * 0.22 * (0.6 + r.nextDouble()), box), y = wrap(r.nextDouble() * box + at.y + Math.sin(time * 0.4 + own) * 0.5, box), z = wrap(r.nextDouble() * box + at.z + time * 0.15 * (r.nextDouble() - 0.3), box);
-            if (x * x + y * y + z * z < 0.3) continue;
-            int lit = 70 + (k & 63);
-            AbyssSky.sprite(pose, out, x, y, z, 0.03 + 0.03 * Math.abs(Math.sin(time * 1.9 + own)), lit, lit, lit / 2, (float) within);
         }
     }
 }

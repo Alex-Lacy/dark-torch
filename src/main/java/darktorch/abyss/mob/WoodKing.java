@@ -315,7 +315,7 @@ public class WoodKing extends Monster {
                 if (since == 1) setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
                 if (since == 8) spears(level).forEach(Entity::discard);
                 if (since == THROW_GOES) {
-                    sound(Voices.KING_THROWS.get(), 1.6f, 0.8f);
+                    sound(Voices.KING_THROWS.get(), 1.6f, 1);
                     GroveSpear.fling(level, this, p, getEyePosition().add(getLookAngle().scale(0.6)).add(0, 0.3, 0));
                 }
                 if (since >= THROW_DONE) {
@@ -480,9 +480,9 @@ public class WoodKing extends Monster {
         moodFor = ran = 0;
         beat = 10;
         switch (to) {
-            case PRESSES -> sound(Voices.KING_BREATH.get(), 1.6f, 0.7f);
+            case PRESSES -> sound(Voices.KING_BREATH.get(), 1.6f, 1);
             case TREE -> sound(Voices.KING_KNOCK.get(), 1.2f, 0.8f);
-            case GIVES, WAITS -> sound(Voices.KING_FOOT.get(), 1.2f, 0.7f);
+            case GIVES, WAITS -> sound(Voices.KING_FOOT.get(), 1.2f, 1);
             default -> {}
         }
     }
@@ -576,7 +576,7 @@ public class WoodKing extends Monster {
         } else if (feints) {
             // He straightens up out of it, and the blade goes over his head.
             feints = false;
-            sound(Voices.KING_BREATH.get(), 1.3f, 0.8f);
+            sound(Voices.KING_BREATH.get(), 1.3f, 1);
             act(Act.CUT);
             return;
         }
@@ -588,7 +588,7 @@ public class WoodKing extends Monster {
         if (since >= LUNGE_LANDS && since <= LUNGE_LANDS + 4 && !hit && runs(p, 2 + longer)) {
             hit = true;
             if (lands(level, p, LUNGE)) {
-                sound(Voices.KING_RING.get(), 1.4f, 1.2f);
+                sound(Voices.KING_RING.get(), 1.4f, 1);
                 Blows.push(p, way, 0.6, 0.25);
             }
         }
@@ -614,7 +614,7 @@ public class WoodKing extends Monster {
 
     /** Round with the back of his hand, after whoever stepped that way. */
     private void turns(ServerLevel level, ServerPlayer p) {
-        if (since == 1) sound(Voices.KING_FOOT.get(), 1.2f, 1.3f);
+        if (since == 1) sound(Voices.KING_FOOT.get(), 1.2f, 1);
         if (since < 5) look(p, 60);
         if (since == TURN_LANDS) {
             sound(Voices.KING_CUT.get(), 1, 1.2f);
@@ -865,6 +865,9 @@ public class WoodKing extends Monster {
         discard();
     }
 
+    /** Whether he has been hurt yet this duel, which starts his music. */
+    private boolean wounded;
+
     private void bar(ServerLevel level, @Nullable ServerPlayer p) {
         Act a = act();
         bar.setVisible(a != Act.OUT && a != Act.LEAVE);
@@ -873,8 +876,10 @@ public class WoodKing extends Monster {
         else bar.removePlayer(q);
         // His music, if it is on: held while the duel pauses (his entrance, rests and salutes), a step up at half health.
         if (tickCount % 10 == 0 && p != null && darktorch.ModConfigs.WOOD_KING_MUSIC.get() && a != Act.OUT && a != Act.LEAVE && a != Act.YIELD) {
-            int step = a == Act.ENTER || a == Act.RESTS || a == Act.SALUTES ? darktorch.music.MusicDirector.HOLD : getHealth() < getMaxHealth() / 2 ? 2 : 1;
-            for (ServerPlayer q : bar.getPlayers()) if (q.isAlive()) darktorch.music.MusicNet.fight(q, "king_of_the_wood", getId(), true, step);
+            // Out before his first wound, then the first half to the end (boss-music-steps.md, the panel's pick until AL chooses).
+            if (getHealth() < getMaxHealth()) wounded = true;
+            String song = wounded ? "king_of_the_wood" : darktorch.music.MusicNet.QUIET;
+            for (ServerPlayer q : bar.getPlayers()) if (q.isAlive()) darktorch.music.MusicNet.fight(q, song, getId(), true, 1);
         }
     }
 

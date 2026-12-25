@@ -153,7 +153,7 @@ public final class AbyssMusicClient {
     }
 
     /** Tiferet's songs are for its lit cities only; the dark country between them is silent. */
-    private static boolean inLivingCity(Minecraft mc) {
+    public static boolean inLivingCity(Minecraft mc) {
         var map = darktorch.abyss.AbyssLight.client();
         if (map == null) return false;
         var p = mc.player.position();

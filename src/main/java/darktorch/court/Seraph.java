@@ -177,6 +177,7 @@ public class Seraph extends Monster {
 
     @Override
     protected void customServerAiStep(ServerLevel level) {
+        darktorch.music.MusicNet.quiet(this);
         super.customServerAiStep(level);
         actionTicks++;
         long now = level.getGameTime();
@@ -196,7 +197,7 @@ public class Seraph extends Monster {
             case LAYING -> lay(level, now);
             default -> circle(level, t, now);
         }
-        if (tickCount % 20 == 0) level.playSound(null, blockPosition(), SoundEvents.PHANTOM_FLAP, SoundSource.HOSTILE, 0.8f, 0.7f + getRandom().nextFloat() * 0.2f);
+        if (tickCount % 20 == 0) level.playSound(null, blockPosition(), darktorch.abyss.AbyssSounds.BOSS_WING_BEAT.get(), SoundSource.HOSTILE, 1, 1.15f);
     }
 
     private ServerPlayer target(ServerLevel level) {
@@ -378,7 +379,7 @@ public class Seraph extends Monster {
                 double ahead = p.position().subtract(position()).dot(dir);
                 if (ahead > 0 && ahead <= SPEED * WINDOW) {
                     entityData.set(DATA_SNAP, true);
-                    level.playSound(null, blockPosition(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 2.5f, 1.4f);
+                    level.playSound(null, blockPosition(), darktorch.abyss.AbyssSounds.BOSS_WING_SNAP.get(), SoundSource.HOSTILE, 1.5f, 1);
                     break;
                 }
             }
