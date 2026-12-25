@@ -56,17 +56,28 @@ public final class RelicLoot {
      */
     public static final List<Relic> RELICS = List.of(
             new Relic(Relics.EMPEDOCLES_SANDAL, Grade.ASSIAH, Floor.CHOKMAH, false),
+            // Keter has no relic chests, so the badge's chest pool starts on Chokmah (relics/build-entries/01-keter.md).
+            new Relic(Relics.PILGRIMS_BADGE, Grade.ASSIAH, Floor.CHOKMAH, false),
+            new Relic(Relics.CESTUS_OF_ERYX, Grade.ASSIAH, Floor.CHOKMAH, false),
+            new Relic(Relics.OWLS_EYE, Grade.YETZIRAH, Floor.CHOKMAH, false),
             new Relic(Relics.ARIADNES_THREAD, Grade.ASSIAH, Floor.CHOKMAH, false),
             new Relic(Relics.CAUGHT_STAR, Grade.YETZIRAH, Floor.CHOKMAH, true),
             new Relic(Relics.MAZZAROTH_ASTROLABE, Grade.YETZIRAH, Floor.CHOKMAH, true),
             // To move to the Greater Ophan when its signature drop is ruled (section 33).
             new Relic(Relics.GRAEAES_EYE, Grade.YETZIRAH, Floor.CHOKMAH, true),
             new Relic(Relics.MOURNERS_VEIL, Grade.ASSIAH, Floor.BINAH, false),
+            new Relic(Relics.ALBATROSS, Grade.ASSIAH, Floor.BINAH, false),
+            new Relic(Relics.GOLIATHS_GREAVES, Grade.YETZIRAH, Floor.BINAH, false),
+            new Relic(Relics.CUPPED_HAND, Grade.YETZIRAH, Floor.BINAH, true),
             new Relic(Relics.HEART_SCARAB, Grade.ASSIAH, Floor.BINAH, false),
             new Relic(Relics.RING_OF_SATURN, Grade.ASSIAH, Floor.BINAH, false),
             // To move to the Weeping Mother once she exists (section 33).
             new Relic(Relics.MOTHERS_TEAR, Grade.YETZIRAH, Floor.BINAH, true),
+            new Relic(Relics.THE_LOT, Grade.ASSIAH, Floor.DAAT, false),
+            new Relic(Relics.OUROBOROS, Grade.BRIAH, Floor.DAAT, true),
             new Relic(Relics.RING_OF_JUPITER, Grade.ASSIAH, Floor.CHESED, false),
+            new Relic(Relics.WIDOWS_CRUSE, Grade.ASSIAH, Floor.CHESED, false),
+            new Relic(Relics.SHOES_OF_PEACE, Grade.YETZIRAH, Floor.CHESED, true),
             new Relic(Relics.OMER, Grade.ASSIAH, Floor.CHESED, false),
             new Relic(Relics.RING_OF_MARS, Grade.ASSIAH, Floor.GEVURAH, false),
             new Relic(Relics.TALION, Grade.ASSIAH, Floor.GEVURAH, false),

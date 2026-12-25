@@ -45,6 +45,14 @@ final class RelicGameTests {
         add(event, env, "drop_on_death", RelicGameTests::drop);
         add(event, env, "the_lost_keeps_what_despawns", RelicGameTests::theLost);
         add(event, env, "scarabs_add_hearts", RelicGameTests::scarabs);
+        add(event, env, "cestus_adds_a_point_to_every_blow", RelicGameTests::cestus);
+        add(event, env, "albatross_never_drowns", RelicGameTests::albatross);
+        add(event, env, "cruse_flasks_are_worth_nothing", RelicGameTests::cruse);
+        add(event, env, "shoes_of_peace_press_no_plate", RelicGameTests::shoes);
+        add(event, env, "ouroboros_pays_back_half", RelicGameTests::ouroboros);
+        add(event, env, "lot_cast_holds_on_its_floor", RelicGameTests::lot);
+        add(event, env, "cupped_hand_carries_a_source", RelicGameTests::cupped);
+        add(event, env, "greaves_halve_knockback", RelicGameTests::greaves);
         add(event, env, "sandal_walks_on_magma", RelicGameTests::sandal);
         add(event, env, "tear_heals_the_still", RelicGameTests::tear);
         add(event, env, "caught_star_burns_all_but_its_holder", RelicGameTests::star);
@@ -228,6 +236,97 @@ final class RelicGameTests {
         use(p, new ItemStack(Relics.HEART_SCARAB.get()));
         ticks(p, 20);
         check(helper, p.getMaxHealth() == 24, "two should give 12, max health " + p.getMaxHealth());
+    }
+
+    /** The Cestus of Eryx: one more damage, and it adds to Mars's ring rather than replacing it. */
+    static void cestus(GameTestHelper helper, ServerPlayer p) {
+        double damage = p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+        wear(helper, p, Relics.CESTUS_OF_ERYX.get());
+        ticks(p, 20);
+        check(helper, p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) == damage + 1, "the cestus should add 1 damage");
+        wear(helper, p, Relics.RING_OF_MARS.get());
+        ticks(p, 20);
+        check(helper, p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) == damage + 2, "with Mars's ring it should be 2");
+    }
+
+    /** The Cupped Hand takes a water source up and puts the same source back where you look. */
+    static void cupped(GameTestHelper helper, ServerPlayer p) {
+        BlockPos water = helper.absolutePos(new BlockPos(1, 1, 1));
+        helper.getLevel().setBlock(water.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+        helper.getLevel().setBlock(water, net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 3);
+        p.snapTo(water.getX() + 0.5, water.getY() + 2, water.getZ() + 0.5, 0, 90);
+        ItemStack hand = new ItemStack(Relics.CUPPED_HAND.get());
+        var was = helper.getLevel().getBlockState(water);
+        check(helper, darktorch.relic.CuppedHand.takeAt(p, hand, water), "it should take the water up: " + was + " in " + p.level().dimension() + " / " + helper.getLevel().dimension() + ", may build " + p.mayBuild() + ", may interact " + p.level().mayInteract(p, water));
+        check(helper, helper.getLevel().getBlockState(water).isAir(), "the source should be gone");
+        check(helper, hand.has(Relics.HANDFUL.get()), "and be held");
+        check(helper, darktorch.relic.CuppedHand.pourAt(p, hand, water), "it should pour it");
+        check(helper, helper.getLevel().getFluidState(water).isSource(), "a source should be back where it was");
+        check(helper, !hand.has(Relics.HANDFUL.get()), "and the hand be empty");
+    }
+
+    /** Half of a hurt comes back 20 seconds later, and half of a healing is taken back, but never below half a heart. */
+    static void ouroboros(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.OUROBOROS.get());
+        p.setHealth(10);
+        darktorch.relic.Ouroboros.took(p, 6);
+        check(helper, darktorch.relic.Ouroboros.owed(p) == 3, "6 taken should owe 3 back, owes " + darktorch.relic.Ouroboros.owed(p));
+        p.heal(4);
+        check(helper, darktorch.relic.Ouroboros.owed(p) == 1, "4 healed should then owe 2 back, so 1 all told, owes " + darktorch.relic.Ouroboros.owed(p));
+        float before = p.getHealth();
+        darktorch.relic.Ouroboros.pay(p, helper.getLevel().getGameTime() + 401);
+        check(helper, Math.abs(p.getHealth() - (before + 1)) < 0.01, "both paid: " + before + " should become " + (before + 1) + ", is " + p.getHealth());
+    }
+
+    /** A cast holds while you stay on the floor, and its stat is there. */
+    static void lot(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.THE_LOT.get());
+        darktorch.relic.TheLot.force(p, darktorch.relic.TheLot.Cast.HEART);
+        ticks(p, 20);
+        check(helper, darktorch.relic.TheLot.cast(p) == darktorch.relic.TheLot.Cast.HEART, "the cast should hold on the same floor");
+        check(helper, p.getMaxHealth() == 22, "a heart more, max health " + p.getMaxHealth());
+    }
+
+    static void shoes(GameTestHelper helper, ServerPlayer p) {
+        check(helper, !p.isIgnoringBlockTriggers(), "bare feet press plates");
+        wear(helper, p, Relics.SHOES_OF_PEACE.get());
+        check(helper, p.isIgnoringBlockTriggers(), "the shoes press none");
+        p.setShiftKeyDown(true);
+        check(helper, !p.isIgnoringBlockTriggers(), "unless you sneak");
+        p.setShiftKeyDown(false);
+    }
+
+    /** A full cruse gives a flask to hand, and that flask can't be offered to the Coffer. */
+    static void cruse(GameTestHelper helper, ServerPlayer p) {
+        ItemStack cruse = new ItemStack(Relics.WIDOWS_CRUSE.get());
+        cruse.set(Relics.FLASKS.get(), 3);
+        check(helper, ((darktorch.relic.WidowsCruse) cruse.getItem()).power(p, cruse), "it should give a flask");
+        check(helper, cruse.getOrDefault(Relics.FLASKS.get(), 0) == 2, "two left");
+        ItemStack flask = ItemStack.EMPTY;
+        for (ItemStack s : p.getInventory()) if (s.is(darktorch.abyss.AbyssBlocks.ANOINTING_OIL.get())) flask = s;
+        check(helper, !flask.isEmpty() && darktorch.king.Worth.of(flask) == 0, "a cruse's flask is worth nothing to the Coffer");
+    }
+
+    static void albatross(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.ALBATROSS.get());
+        p.setAirSupply(-10);
+        ticks(p, 1);
+        check(helper, p.getAirSupply() == p.getMaxAirSupply(), "air should be full, is " + p.getAirSupply());
+    }
+
+    static void greaves(GameTestHelper helper, ServerPlayer p) {
+        double speed = p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS, new ItemStack(Relics.GOLIATHS_GREAVES.get()));
+        ticks(p, 20);
+        // The leggings' own netherite stats come from the item, applied when a real player ticks; ours come from the relic.
+        double kb = p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE);
+        check(helper, Math.abs(kb - 0.4) < 1e-6 || Math.abs(kb - 0.5) < 1e-6, "four tenths from the relic (half with netherite's own), is " + kb);
+        double[] armour = {0};
+        new ItemStack(Relics.GOLIATHS_GREAVES.get()).forEachModifier(net.minecraft.world.entity.EquipmentSlot.LEGS, (a, m) -> {
+            if (a.is(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR)) armour[0] += m.amount();
+        });
+        check(helper, armour[0] == 6, "netherite's armour, 6, got " + armour[0]);
+        check(helper, Math.abs(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) - speed * 0.95) < 1e-6, "5% slower");
     }
 
     /** Jupiter's ring gives a heart and Mars's a point of damage; the Week gives both, and a ring with the Week counts once. */

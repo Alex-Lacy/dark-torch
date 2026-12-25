@@ -77,7 +77,7 @@ public final class Worth {
     }
 
     public static int of(ItemStack s) {
-        if (s.isEmpty()) return 0;
+        if (s.isEmpty() || s.has(darktorch.relic.Relics.CRUSE_MADE.get())) return 0;
         Item inner = packed().get(s.getItem());
         if (inner != null) return 9 * of(new ItemStack(inner)) * s.getCount();
         Grade g = Grade.of(s);
