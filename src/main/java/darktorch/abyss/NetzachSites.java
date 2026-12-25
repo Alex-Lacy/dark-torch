@@ -587,6 +587,11 @@ final class NetzachSites {
 
     // ---- The bronze serpent's shrines ----
 
+    /** How high the dome is, so far from the middle of it. */
+    private static int dome(double out) {
+        return 9 + (int) Math.round(Math.sqrt(Math.max(0, 7.6 * 7.6 - out * out)) * 0.72);
+    }
+
     private static void shrine(Site s) {
         for (int x = -8; x <= 8; x++) for (int z = -8; z <= 8; z++) {
             double d = AbyssMap.hypot(x, z);
@@ -594,8 +599,8 @@ final class NetzachSites {
             if (d > 5.7 && d < 7.6) s.set(x, 8, z, block("polished_travertine"));
             if (d < 7.6 && d > 4 || d < 7.4 && s.roll(x, z, 76) < 0.6) {
                 // The dome, less than half of it left.
-                double y = Math.sqrt(Math.max(0, 7.6 * 7.6 - d * d)) * 0.72;
-                if (AbyssMap.noise(s.i.hash() + 77, x / 4.0 + 9, z / 4.0) > 0.47) s.set(x, 9 + (int) Math.round(y), z, d < 3 ? PLATE : VERDIGRIS);
+                int top = dome(d), foot = Math.min(top, dome(d + 1) + 1);
+                if (AbyssMap.noise(s.i.hash() + 77, x / 4.0 + 9, z / 4.0) > 0.47) s.fill(x, d > 6.6 ? 9 : foot, z, x, top, z, d < 3 ? PLATE : VERDIGRIS);
             }
         }
         for (int k = 0; k < 8; k++) {

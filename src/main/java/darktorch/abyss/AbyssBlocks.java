@@ -158,6 +158,9 @@ public final class AbyssBlocks {
     public static final DeferredBlock<PalaceLampBlock> PALACE_LAMP = block("palace_lamp", PalaceLampBlock::new, p -> p.mapColor(MapColor.QUARTZ).strength(1.8f, 7.2f).requiresCorrectToolForDrops().sound(SoundType.CALCITE).lightLevel(s -> 13));
     public static final DeferredBlock<RotatedPillarBlock> PALACE_MARBLE_PILLAR = block("palace_marble_pillar", RotatedPillarBlock::new, p -> p.mapColor(MapColor.QUARTZ).strength(1.8f, 7.2f).requiresCorrectToolForDrops().sound(SoundType.CALCITE));
     public static final DeferredBlock<PalaceColumnBlock> PALACE_COLUMN = block("palace_column", PalaceColumnBlock::new, p -> p.mapColor(MapColor.QUARTZ).strength(1.8f, 7.2f).requiresCorrectToolForDrops().sound(SoundType.CALCITE).noOcclusion());
+    public static final DeferredBlock<PalaceColumnBlock> SLENDER_PALACE_COLUMN = block("slender_palace_column", PalaceColumnBlock::new, p -> p.mapColor(MapColor.QUARTZ).strength(1.8f, 7.2f).requiresCorrectToolForDrops().sound(SoundType.CALCITE).noOcclusion());
+    public static final DeferredBlock<Block> CANDLE_CAGE = block("candle_cage", PalaceLights.Cage::new, p -> p.mapColor(MapColor.QUARTZ).strength(1.8f, 7.2f).requiresCorrectToolForDrops().sound(SoundType.CALCITE).lightLevel(s -> 14).noOcclusion());
+    public static final DeferredBlock<PalaceLights.Drop> RAINDROP_LAMP = block("raindrop_lamp", PalaceLights.Drop::new, p -> p.mapColor(MapColor.ICE).strength(0.4f).sound(SoundType.GLASS).lightLevel(s -> 13).noOcclusion());
     public static final DeferredBlock<Block> FULGURITE = block("fulgurite", Block::new, p -> p.mapColor(MapColor.TERRACOTTA_CYAN).strength(0.4f).sound(SoundType.GLASS));
     /** Lightning you can hold, and the crystal it comes from. */
     public static final DeferredItem<ChashmalShardItem> CHASHMAL_SHARD = ITEMS.registerItem("chashmal_shard", ChashmalShardItem::new);
@@ -459,9 +462,19 @@ public final class AbyssBlocks {
         return p.mapColor(colour).noCollision().instabreak().noOcclusion().pushReaction(PushReaction.POPPED);
     }
 
-    /** A piece of a whole palace column, counted up from its foot at 0 to its head at the given height. */
+    /** A piece of a whole palace column, counted up from its foot at 0 to its head at the given height. Its drums are three blocks long. */
     public static BlockState column(int up, int head) {
-        return PALACE_COLUMN.get().defaultBlockState().setValue(PalaceColumnBlock.PIECE, up == 0 ? PalaceColumnBlock.Piece.BASE : up == head ? PalaceColumnBlock.Piece.CAPITAL : PalaceColumnBlock.Piece.SHAFT);
+        return column(PALACE_COLUMN.get(), up, head);
+    }
+
+    static BlockState column(PalaceColumnBlock of, int up, int head) {
+        return of.defaultBlockState().setValue(PalaceColumnBlock.PIECE, up == 0 ? PalaceColumnBlock.Piece.BASE : up == head ? PalaceColumnBlock.Piece.CAPITAL : up % 3 == 1 ? PalaceColumnBlock.Piece.SHAFT : PalaceColumnBlock.Piece.DRUM);
+    }
+
+    /** A piece that stood in the flood, which came up to the middle of the second block. */
+    static BlockState soaked(BlockState piece, int up) {
+        PalaceColumnBlock.Piece p = piece.getValue(PalaceColumnBlock.PIECE);
+        return up == 0 && p == PalaceColumnBlock.Piece.BASE ? piece.setValue(PalaceColumnBlock.PIECE, PalaceColumnBlock.Piece.SOAKED_BASE) : up == 1 && (p == PalaceColumnBlock.Piece.SHAFT || p == PalaceColumnBlock.Piece.DRUM) ? piece.setValue(PalaceColumnBlock.PIECE, PalaceColumnBlock.Piece.TIDE) : piece;
     }
 
     /** A fallen piece of one, lying along this way. */

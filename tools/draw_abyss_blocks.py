@@ -715,24 +715,14 @@ def chesed():
     for x, y in ((4, 4), (5, 5), (6, 5), (7, 6), (8, 7), (9, 7), (10, 8)): put(dressed, x, y, MARBLE[1])
     save('polished_palace_marble', dressed)
     cut = polished(MARBLE, 311)
-    # a drop of rain in a ring
-    for y in range(S):
-        for x in range(S):
-            d = math.hypot(x - 7.5, y - 7.5)
-            if 5 <= d < 6: put(cut, x, y, MARBLE[0])
-            elif 6 <= d < 6.7 and x + y > 15: put(cut, x, y, MARBLE[4])
-    for y, w in ((4, 0), (5, 0), (6, 1), (7, 1), (8, 2), (9, 2), (10, 1)):
-        for x in range(7 - w, 9 + w): put(cut, x, y, (86, 118, 178, 255) if x < 8 else (120, 154, 208, 255))
+    # Two drops of rain cut in it, a big one and one that comes after: dark on the left where the stone shades them, bright along the lower edge.
+    for cx, top, rows in ((6, 3, ('1', '1', '12', '012', '0122', '01123', '01123', '01123', '0122', '112')), (12, 2, ('1', '1', '12', '012', '012', '12'))):
+        for k, row in enumerate(rows):
+            left = cx - (len(row) - 1) // 2
+            for i, c in enumerate(row): put(cut, left + i, top + k, ((66, 94, 150, 255), (96, 128, 188, 255), (126, 160, 214, 255), (176, 204, 238, 255))[int(c)])
+            if k >= len(rows) - 3: put(cut, left + len(row), top + k + 1, MARBLE[4])
+        for i in range(-1, 2): put(cut, cx + i, top + len(rows), MARBLE[4])
     save('chiseled_palace_marble', cut)
-    # the same drop lit from inside, behind glass, in a gold rim
-    lamp = polished(MARBLE, 311)
-    for y in range(2, 14):
-        for x in range(2, 14):
-            d = math.hypot(x - 7.5, y - 7.5)
-            if d < 6.3: put(lamp, x, y, (140, 98, 40, 255) if d >= 5.4 and x + y > 15 else (232, 186, 96, 255) if d >= 5.4 else (58, 104, 190, 255) if d >= 4.4 else (112, 178, 238, 255) if d >= 3.2 else (196, 232, 255, 255))
-    for y, w in ((4, 0), (5, 0), (6, 1), (7, 1), (8, 2), (9, 2), (10, 1)):
-        for x in range(7 - w, 9 + w): put(lamp, x, y, (255, 255, 255, 255) if x < 8 or y < 7 else (255, 246, 214, 255))
-    save('palace_lamp', lamp)
     col = runs(MARBLE[2:5], 312, (20, 50, 30), (4, 5, 6, 8), upright=True)
     for y in range(S):
         for x in (2, 6, 9, 13): put(col, x, y, MARBLE[0])

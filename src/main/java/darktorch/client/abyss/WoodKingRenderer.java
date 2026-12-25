@@ -92,6 +92,10 @@ final class WoodKingRenderer extends HumanoidMobRenderer<WoodKing, WoodKingRende
             super.setupAnim(s);
             now = plain(s.act);
             age = time(s.act, s.age);
+            if (now == Act.RESTS || now == Act.SALUTES) {
+                rests();
+                return;
+            }
             KeyframeAnimation how = baked.get(now);
             if (how == null) return;
             boolean loops = now == Act.GUARD || now == Act.CIRCLE;
@@ -102,6 +106,27 @@ final class WoodKingRenderer extends HumanoidMobRenderer<WoodKing, WoodKingRende
             head.xRot = pitch;
             float in = loops ? 1 : Mth.clamp(s.age / 2, 0, 1);
             how.apply((long) (loops ? s.ageInTicks * 50 : Math.clamp(age * 50, 0, HOW.get(now).lengthInSeconds() * 1000 - 5)), in);
+        }
+
+        /** How far his blade is down in the ground before him, and how far up before his face. */
+        private float planted() {
+            return now == Act.RESTS ? Mth.clamp((age - 3) / (WoodKing.PLANTS - 3), 0, 1) : now == Act.SALUTES ? 1 - Mth.clamp((age - 2) / 6, 0, 1) : 0;
+        }
+
+        private float raised() {
+            return now == Act.SALUTES ? Mth.clamp((age - 4) / 6, 0, 1) * Mth.clamp((WoodKing.SALUTED - age) / 6, 0, 1) : 0;
+        }
+
+        /** Both hands on the pommel and his feet apart. Then the blade upright before his face, for whoever turned round. */
+        private void rests() {
+            float down = planted(), up = raised();
+            for (ModelPart p : new ModelPart[] {rightArm, leftArm, rightLeg, leftLeg}) p.resetPose();
+            rightArm.xRot = -0.95f * down - 1.75f * up;
+            rightArm.yRot = -0.55f * down - 0.5f * up;
+            leftArm.xRot = -0.95f * down;
+            leftArm.yRot = 0.55f * down;
+            rightLeg.zRot = 0.09f * down;
+            leftLeg.zRot = -0.09f * down;
         }
 
         /** The movement that a turn on another one is made out of. */
@@ -130,6 +155,7 @@ final class WoodKingRenderer extends HumanoidMobRenderer<WoodKing, WoodKingRende
                 case GUARD -> -24;
                 case CUT -> 14 * Mth.clamp((age - 11) / 3, 0, 1) * Mth.clamp((32 - age) / 8, 0, 1);
                 case PUNISH -> 18;
+                case RESTS, SALUTES -> 145 * planted() + 5 * raised();
                 default -> 0;
             };
         }

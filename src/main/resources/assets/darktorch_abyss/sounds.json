@@ -692,6 +692,15 @@
    }
   ]
  },
+ "wood_king.waits": {
+  "subtitle": "subtitles.darktorch.wood_king.waits",
+  "sounds": [
+   {
+    "name": "minecraft:item.trident.hit_ground",
+    "type": "event"
+   }
+  ]
+ },
  "wood_king.knock": {
   "subtitle": "subtitles.darktorch.wood_king.knock",
   "sounds": [

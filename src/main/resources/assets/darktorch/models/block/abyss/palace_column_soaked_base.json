@@ -1,0 +1,9 @@
+{
+ "parent": "darktorch:block/abyss/palace_column_base",
+ "textures": {
+  "shaft": "darktorch:block/abyss/palace_column_soaked",
+  "band": "darktorch:block/abyss/palace_column_soaked_band",
+  "stone": "darktorch:block/abyss/palace_column_soaked_stone",
+  "particle": "darktorch:block/abyss/palace_column_soaked_stone"
+ }
+}

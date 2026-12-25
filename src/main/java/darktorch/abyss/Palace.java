@@ -12,6 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CandleBlock;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.Rotation;
@@ -49,7 +50,7 @@ final class Palace {
     private final Tower[] towers;
     private final boolean leftRuns;
     private final BlockState air = Blocks.AIR.defaultBlockState(), marble = block("palace_marble"), polished = block("polished_palace_marble"), carved = block("chiseled_palace_marble"), lamp = block("palace_lamp"), pillar = block("palace_marble_pillar"),
-            slab = block("palace_marble_slab"), base = block("polished_mercystone"), brick = block("mercystone_bricks"), mossy = block("mossy_mercystone_bricks"), moss = block("dew_moss"), log = block("mercywood_log"), plank = block("mercywood_planks"),
+            drop = block("raindrop_lamp"), slab = block("palace_marble_slab"), base = block("polished_mercystone"), brick = block("mercystone_bricks"), mossy = block("mossy_mercystone_bricks"), moss = block("dew_moss"), log = block("mercywood_log"), plank = block("mercywood_planks"),
             blue = Blocks.WOOL.blue().defaultBlockState(), pale = Blocks.WOOL.lightBlue().defaultBlockState(), white = Blocks.WOOL.white().defaultBlockState(), gold = Blocks.WOOL.yellow().defaultBlockState();
 
     private Palace(AbyssMap.Island i, int turned) {
@@ -121,7 +122,7 @@ final class Palace {
         if (a <= 3 && roll(x, 0, z, 1) > 0.14 + Math.max(0, -z - 110) / 90.0) b.put(wx, c[0], wz, a == 3 ? base : (x + z & 1) == 0 ? polished : marble);
         // A piece or two of some of the columns lies where it fell.
         if (a == 7 && Math.floorMod(z, 9) >= 2 && Math.floorMod(z, 9) <= 3 && roll(x, 2, Math.floorDiv(z, 9), 2) < 0.4) b.put(wx, c[0] + 1, wz, AbyssBlocks.fallenColumn(Direction.Axis.Z).rotate(turn));
-        if (a == 6 && Math.floorMod(z, 9) == 0) for (int y = 0, high = 1 + (int) (roll(x, 1, z, 2) * 8); y <= high; y++) b.put(wx, c[0] + y, wz, high > 6 ? AbyssBlocks.column(y, high) : AbyssBlocks.brokenColumn(y, high));
+        if (a == 6 && Math.floorMod(z, 9) == 0) for (int y = 0, high = 1 + (int) (roll(x, 1, z, 2) * 8); y <= high; y++) b.put(wx, c[0] + y, wz, AbyssBlocks.soaked(high > 6 ? AbyssBlocks.column(y, high) : AbyssBlocks.brokenColumn(y, high), y));
     }
 
     // ---- What stands where ----
@@ -217,6 +218,7 @@ final class Palace {
         if (z < 0 && across && ax <= 5) {
             // Over the gate, a storey more, and a tall round-headed arch through it all.
             if (y == 0) return ax <= 3 ? polished : carved;
+            if (ax == 0 && y == 9 && z == -END + 1) return drop.setValue(PalaceLights.Drop.HANGING, true);
             // The portcullis is up for good, with its teeth still showing.
             if (ax <= 3 && y <= (ax == 3 ? 7 : ax == 2 ? 8 : 9)) return z == -END && y >= 7 - (ax & 1) ? Blocks.IRON_BARS.defaultBlockState().setValue(net.minecraft.world.level.block.CrossCollisionBlock.EAST, true).setValue(net.minecraft.world.level.block.CrossCollisionBlock.WEST, true) : air;
             if (ax <= 4 && y <= 10 && z == -END - 1) return carved;
@@ -237,11 +239,11 @@ final class Palace {
         return wall(x, y, z, 0);
     }
 
-    /** A crown in white stone on dark, with a light in its band. */
+    /** A crown in white stone on dark. */
     private BlockState emblem(int a, int up) {
         if (a > 3 || up < 0) return base;
         boolean crown = up <= 1 || up == 2 && a != 2 || (up == 3) && (a == 0 || a == 3) || up == 4 && a == 0;
-        return !crown ? base : up == 1 && a == 0 ? lamp : polished;
+        return !crown ? base : polished;
     }
 
     /** The wall walk stands out over the wall on a row of brackets. */
@@ -296,14 +298,17 @@ final class Palace {
             if (a <= 8) return y < step ? marble : y == step ? block(a == 4 ? "mercystone_brick_stairs" : "palace_marble_stairs").setValue(StairBlock.FACING, Direction.SOUTH) : null;
             if (a <= 10) return y == 4 ? carved : polished;
         }
-        // A lamp on each of those blocks.
-        if (a >= 9 && a <= 10 && z >= -17 && z <= -16 && y <= 7) return y == 5 ? base : y == 6 ? lamp : slab;
+        // Drops of light on each of those blocks, at two heights.
+        if (a >= 9 && a <= 10 && z >= -17 && z <= -16 && y <= 7) {
+            boolean tall = a == 9 == (z == -16);
+            return y == 5 ? base : y == 6 ? tall ? polished : drop : tall ? drop : air;
+        }
         // A low wall round the edge, broken here and there.
         if (y == 5 && a <= 22 && z >= -14 && z <= HALL_BACK + 6 && (a == 22 || z == HALL_BACK + 6 || z == -14 && a > 10) && roll(x, y, z, 8) > 0.2) return slab;
         return null;
     }
 
-    /** The roof is a crown: a band with a light set in it under every point, and the points stand tall at the corners. */
+    /** The roof is a crown: a band with a slit of light in it under every point, and the points stand tall at the corners. */
     private BlockState crown(int x, int y, int z) {
         int up = y - HALL_TOP, a = Math.abs(x);
         if (up < 0 || a > 12 || z < HALL.getZ() || z > HALL_BACK) return null;
@@ -368,7 +373,9 @@ final class Palace {
         if (a < ROOM_IN) {
             // A covered walk along the front of them.
             if (y == 6) return a == ROOM_IN - 4 ? polished : hole > 0.68 ? air : slab.setValue(SlabBlock.TYPE, SlabType.TOP);
-            if (a == ROOM_IN - 4 && Math.floorMod(z, 5) == 0 && y < 6) return AbyssBlocks.column(y - 1, 4);
+            if (a == ROOM_IN - 4 && Math.floorMod(z, 5) == 0 && y < 6) return AbyssBlocks.column(AbyssBlocks.SLENDER_PALACE_COLUMN.get(), y - 1, 4);
+            // Someone still leaves candles along the wall.
+            if (y == 1 && a == ROOM_IN - 1 && hole < 0.62 && roll(x, 1, z, 20) < 0.12) return candles(x, z);
             return y < 12 ? air : null;
         }
         int room = z < ROOM_WALLS[1] ? 0 : z < ROOM_WALLS[2] ? 1 : 2, mid = middle(room), in = z - mid;
@@ -381,7 +388,16 @@ final class Palace {
         }
         for (int w : ROOM_WALLS) if (z == w) return a >= 35 && a <= 36 && y <= 3 && w != ROOM_WALLS[0] && w != ROOM_WALLS[3] ? air : wall(x, y, z, 0);
         BlockState s = room(side + room, a, y, in, x < 0 ? Direction.WEST : Direction.EAST);
-        return s != null ? s : air;
+        if (s != null) return s;
+        // Candles in the corners, and on the altar and the scales' tables.
+        BlockState under = y == 2 ? room(side + room, a, 1, in, x < 0 ? Direction.WEST : Direction.EAST) : null;
+        boolean corner = y == 1 && a >= 40 && Math.abs(in) >= 8 && roll(x, 1, z, 21) < 0.4;
+        return hole <= 0.62 && (corner || under == polished && roll(x, 2, z, 21) < 0.7) ? candles(x, z) : air;
+    }
+
+    /** A few candles together, now and then burnt out. */
+    private BlockState candles(int x, int z) {
+        return Blocks.CANDLE.defaultBlockState().setValue(CandleBlock.CANDLES, 2 + (int) (roll(x, 0, z, 22) * 3)).setValue(CandleBlock.LIT, roll(x, 0, z, 23) < 0.8);
     }
 
     /** What's left in a room. The tower at the middle of each side comes into the middle ones. */
@@ -427,15 +443,15 @@ final class Palace {
             int k = Math.floorMod(z + 55, 6), n = Math.floorDiv(z + 55, 6);
             boolean one = stands(x, n), next = stands(x, n + 1) && z + 6 - k <= -21;
             if (k == 0) {
-                if (one) return y <= 9 ? AbyssBlocks.column(y - 1, 8) : y == 10 ? polished : null;
+                if (one) return y <= 9 ? AbyssBlocks.soaked(AbyssBlocks.column(y - 1, 8), y - 1) : y == 10 ? polished : null;
                 int high = 1 + (int) (roll(x, n, 0, 12) * 6);
-                return y <= high ? AbyssBlocks.brokenColumn(y - 1, high - 1) : null;
+                return y <= high ? AbyssBlocks.soaked(AbyssBlocks.brokenColumn(y - 1, high - 1), y - 1) : null;
             }
             if (one && next && y == 10) return polished;
             // The beam runs a block past the last column.
             if (y == 10 && (k == 1 && one && n > 0 && stands(x, n - 1) || k == 5 && next && stands(x, n + 2) && z + 7 <= -21)) return polished;
-            // Low lamps in every second gap. Some have gone out.
-            if (k == 3 && y <= 3 && (n & 1) == 0) return y == 1 ? base : y == 3 ? slab : roll(x, n, 0, 17) < 0.65 ? lamp : polished;
+            // A drop of light on a low post in every second gap. Some are gone.
+            if (k == 3 && y <= 2 && (n & 1) == 0) return y == 1 ? polished : roll(x, n, 0, 17) < 0.65 ? drop : air;
             return null;
         }
         // Beside some of the broken ones, what fell off them.

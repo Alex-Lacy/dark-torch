@@ -1,0 +1,240 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "darktorch:block/abyss/palace_column_stone",
+  "shaft": "darktorch:block/abyss/palace_column",
+  "band": "darktorch:block/abyss/palace_column_band",
+  "stone": "darktorch:block/abyss/palace_column_stone",
+  "drop": "darktorch:block/abyss/palace_column_drop",
+  "plain": "darktorch:block/abyss/palace_column_plain"
+ },
+ "elements": [
+  {
+   "from": [
+    2.9000000000000004,
+    0,
+    2.9000000000000004
+   ],
+   "to": [
+    13.1,
+    16,
+    13.1
+   ],
+   "faces": {
+    "north": {
+     "texture": "#plain",
+     "uv": [
+      2.9000000000000004,
+      0.0,
+      13.1,
+      16
+     ]
+    },
+    "east": {
+     "texture": "#plain",
+     "uv": [
+      2.9000000000000004,
+      0.0,
+      13.1,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#plain",
+     "uv": [
+      2.9000000000000004,
+      0.0,
+      13.1,
+      16
+     ]
+    },
+    "west": {
+     "texture": "#plain",
+     "uv": [
+      2.9000000000000004,
+      0.0,
+      13.1,
+      16
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    2.9000000000000004,
+    0,
+    2.9000000000000004
+   ],
+   "to": [
+    13.1,
+    16,
+    13.1
+   ],
+   "faces": {
+    "north": {
+     "texture": "#plain",
+     "uv": [
+      2.9000000000000004,
+      0.0,
+      13.1,
+      16
+     ]
+    },
+    "east": {
+     "texture": "#plain",
+     "uv": [
+      2.9000000000000004,
+      0.0,
+      13.1,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#plain",
+     "uv": [
+      2.9000000000000004,
+      0.0,
+      13.1,
+      16
+     ]
+    },
+    "west": {
+     "texture": "#plain",
+     "uv": [
+      2.9000000000000004,
+      0.0,
+      13.1,
+      16
+     ]
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     8,
+     8
+    ],
+    "axis": "y",
+    "angle": 22.5
+   }
+  },
+  {
+   "from": [
+    2.9000000000000004,
+    0,
+    2.9000000000000004
+   ],
+   "to": [
+    13.1,
+    16,
+    13.1
+   ],
+   "faces": {
+    "north": {
+     "texture": "#plain",
+     "uv": [
+      2.9000000000000004,
+      0.0,
+      13.1,
+      16
+     ]
+    },
+    "east": {
+     "texture": "#plain",
+     "uv": [
+      2.9000000000000004,
+      0.0,
+      13.1,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#plain",
+     "uv": [
+      2.9000000000000004,
+      0.0,
+      13.1,
+      16
+     ]
+    },
+    "west": {
+     "texture": "#plain",
+     "uv": [
+      2.9000000000000004,
+      0.0,
+      13.1,
+      16
+     ]
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     8,
+     8
+    ],
+    "axis": "y",
+    "angle": 45
+   }
+  },
+  {
+   "from": [
+    2.9000000000000004,
+    0,
+    2.9000000000000004
+   ],
+   "to": [
+    13.1,
+    16,
+    13.1
+   ],
+   "faces": {
+    "north": {
+     "texture": "#plain",
+     "uv": [
+      2.9000000000000004,
+      0.0,
+      13.1,
+      16
+     ]
+    },
+    "east": {
+     "texture": "#plain",
+     "uv": [
+      2.9000000000000004,
+      0.0,
+      13.1,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#plain",
+     "uv": [
+      2.9000000000000004,
+      0.0,
+      13.1,
+      16
+     ]
+    },
+    "west": {
+     "texture": "#plain",
+     "uv": [
+      2.9000000000000004,
+      0.0,
+      13.1,
+      16
+     ]
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     8,
+     8
+    ],
+    "axis": "y",
+    "angle": -22.5
+   }
+  }
+ ]
+}

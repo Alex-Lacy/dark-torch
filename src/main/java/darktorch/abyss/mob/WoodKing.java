@@ -62,13 +62,16 @@ public class WoodKing extends Monster {
     public static final int STEPS_OUT = 24, ENTERS = 60, SPEAR_OUT = 16, SPEAR_IN = 38, DRAWN = 52, LUNGE_LANDS = 16, LUNGE_OPEN = 46, LUNGE_DONE = 48, CUT_LANDS = 14, CUT_OPEN = 34, CUT_DONE = 36, PUNISH_LANDS = 6, PUNISH_DONE = 14, STAGGERS = 40,
             GIFT_GOES = 24, GIFT_DONE = 36, THROW_GOES = 28, THROW_DONE = 40, SHOOTS = 24, SHOOT_DONE = 34, KNEELS = 24, TURN_LANDS = 9, TURN_DONE = 34, TWICE_LANDS = 10, TWICE_DONE = 32, GIVES = 22, WREATH_OFF = 48, YIELDS = 120;
 
-    public enum Act { OUT, ENTER, CIRCLE, GUARD, LUNGE, CUT, PUNISH, STAGGER, WIDE, POINTS, GROUND, THROW, SHOOT, YIELD, LEAVE, TURN, TWICE, BACK }
+    public enum Act { OUT, ENTER, CIRCLE, GUARD, LUNGE, CUT, PUNISH, STAGGER, WIDE, POINTS, GROUND, THROW, SHOOT, YIELD, LEAVE, TURN, TWICE, BACK, RESTS, SALUTES }
 
     private static final EntityDataAccessor<Integer> ACT = SynchedEntityData.defineId(WoodKing.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<ResolvableProfile> WHO = SynchedEntityData.defineId(WoodKing.class, EntityDataSerializers.RESOLVABLE_PROFILE);
     private static final EntityDataAccessor<Boolean> FACED = SynchedEntityData.defineId(WoodKing.class, EntityDataSerializers.BOOLEAN);
     /** The relics he's seen to wear, by name. */
     private static final EntityDataAccessor<String> WORN = SynchedEntityData.defineId(WoodKing.class, EntityDataSerializers.STRING);
+
+    /** Waiting for somebody to turn round: when his blade's in the ground, when he starts to tire of it, and how long he takes over saluting them. */
+    public static final int PLANTS = 9, IMPATIENT = 100, SALUTED = 26;
 
     /** What he picks from: a lunge, a cut, a lunge that turns into a cut, and giving ground to be followed. */
     private enum Move { LUNGE, CUT, FEINT, BACK }
@@ -287,6 +290,12 @@ public class WoodKing extends Monster {
                     act(Act.GUARD);
                 }
             }
+            case RESTS -> rests(level, p);
+            case SALUTES -> {
+                look(p, 25);
+                if (since == 4) sound(Voices.KING_SPEAR.get(), 0.9f, 1.3f);
+                if (since >= SALUTED) resumes(300, Act.CIRCLE);
+            }
             case TURN -> turns(level, p);
             case TWICE -> twice(level, p);
             case BACK -> {
@@ -362,7 +371,8 @@ public class WoodKing extends Monster {
             return;
         }
         moods(p, d);
-        boolean mask = lowered > 0 || mood == Mood.GIVES || mood == Mood.WAITS;
+        if (act() == Act.RESTS) return;
+        boolean mask = lowered > 0 || mood == Mood.GIVES;
         Act stance = d < 6.5 && !mask && to.y < 3 && guardCd <= GUARD_HOLDS - STAGGERS ? Act.GUARD : Act.CIRCLE;
         if (act() != stance) {
             entityData.set(ACT, stance.ordinal());
@@ -398,7 +408,7 @@ public class WoodKing extends Monster {
             }
             return;
         }
-        if (beat > 0 || mood == Mood.WAITS) {
+        if (beat > 0) {
             getNavigation().stop();
             next = Math.max(next, 4);
             return;
@@ -478,16 +488,9 @@ public class WoodKing extends Monster {
     }
 
     private void moods(ServerPlayer p, double d) {
-        // He won't strike a turned back. He puts his blade down and waits, for a while.
-        if (mood == Mood.WAITS) {
-            if (facesAway == 0 || moodFor > 100 || ran < 0) {
-                waitCd = 300;
-                mood(Mood.MEASURES);
-            }
-            return;
-        }
-        if (facesAway > 8 && d > 2 && waitCd <= 0) {
+        if (facesAway > 8 && d > 2 && waitCd <= 0 && !shoots()) {
             mood(Mood.WAITS);
+            act(Act.RESTS);
             return;
         }
         boolean trunk = position().subtract(place.tree()).horizontalDistance() < 4.2;
@@ -506,6 +509,28 @@ public class WoodKing extends Monster {
             }
             default -> {}
         }
+    }
+
+    /** He won't strike a turned back. He stands his blade in the ground, puts both hands on it and waits, until they turn round or he's had enough of it. */
+    private void rests(ServerLevel level, ServerPlayer p) {
+        look(p, 12);
+        getNavigation().stop();
+        if (since == PLANTS) {
+            sound(Voices.KING_WAITS.get(), 1.8f, 0.8f);
+            Vec3 at = position().add(Vec3.directionFromRotation(0, getYRot()).scale(0.7));
+            level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, level.getBlockState(BlockPos.containing(at).below())), at.x, at.y + 0.1, at.z, 14, 0.12, 0.05, 0.12, 0.05);
+        }
+        if (since > PLANTS + 6 && facesAway == 0) act(Act.SALUTES);
+        // Two raps of the pommel before he comes.
+        if (since == IMPATIENT || since == IMPATIENT + 9) sound(Voices.KING_KNOCK.get(), 1.8f, 1.2f);
+        if (since >= IMPATIENT + 26) resumes(300, Act.LUNGE);
+    }
+
+    private void resumes(int until, Act to) {
+        waitCd = until;
+        mood(Mood.MEASURES);
+        next = 14;
+        act(to);
     }
 
     private boolean lands(ServerLevel level, ServerPlayer p, double hearts) {
@@ -764,6 +789,8 @@ public class WoodKing extends Monster {
             }
         }
         boolean hurt = super.hurtServer(level, source, Blows.capped(this, amount));
+        // Struck for his courtesy. He doesn't offer it again.
+        if (hurt && by instanceof ServerPlayer && (a == Act.RESTS || a == Act.SALUTES)) resumes(100000, Act.TURN);
         if (hurt && by instanceof ServerPlayer && tookCd <= 0) {
             // A whole string of theirs is one exchange.
             tookCd = 30;

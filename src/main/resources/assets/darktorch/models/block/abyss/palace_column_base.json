@@ -4,7 +4,9 @@
   "particle": "darktorch:block/abyss/palace_column_stone",
   "shaft": "darktorch:block/abyss/palace_column",
   "band": "darktorch:block/abyss/palace_column_band",
-  "stone": "darktorch:block/abyss/palace_column_stone"
+  "stone": "darktorch:block/abyss/palace_column_stone",
+  "drop": "darktorch:block/abyss/palace_column_drop",
+  "plain": "darktorch:block/abyss/palace_column_plain"
  },
  "elements": [
   {
@@ -1912,36 +1914,36 @@
      "texture": "#band",
      "uv": [
       0,
-      4,
+      6,
       16,
-      5
+      7
      ]
     },
     "east": {
      "texture": "#band",
      "uv": [
       0,
-      4,
+      6,
       16,
-      5
+      7
      ]
     },
     "south": {
      "texture": "#band",
      "uv": [
       0,
-      4,
+      6,
       16,
-      5
+      7
      ]
     },
     "west": {
      "texture": "#band",
      "uv": [
       0,
-      4,
+      6,
       16,
-      5
+      7
      ]
     },
     "up": {
@@ -1980,36 +1982,36 @@
      "texture": "#band",
      "uv": [
       0,
-      4,
+      6,
       16,
-      5
+      7
      ]
     },
     "east": {
      "texture": "#band",
      "uv": [
       0,
-      4,
+      6,
       16,
-      5
+      7
      ]
     },
     "south": {
      "texture": "#band",
      "uv": [
       0,
-      4,
+      6,
       16,
-      5
+      7
      ]
     },
     "west": {
      "texture": "#band",
      "uv": [
       0,
-      4,
+      6,
       16,
-      5
+      7
      ]
     },
     "up": {
@@ -2057,36 +2059,36 @@
      "texture": "#band",
      "uv": [
       0,
-      4,
+      6,
       16,
-      5
+      7
      ]
     },
     "east": {
      "texture": "#band",
      "uv": [
       0,
-      4,
+      6,
       16,
-      5
+      7
      ]
     },
     "south": {
      "texture": "#band",
      "uv": [
       0,
-      4,
+      6,
       16,
-      5
+      7
      ]
     },
     "west": {
      "texture": "#band",
      "uv": [
       0,
-      4,
+      6,
       16,
-      5
+      7
      ]
     },
     "up": {
@@ -2134,36 +2136,36 @@
      "texture": "#band",
      "uv": [
       0,
-      4,
+      6,
       16,
-      5
+      7
      ]
     },
     "east": {
      "texture": "#band",
      "uv": [
       0,
-      4,
+      6,
       16,
-      5
+      7
      ]
     },
     "south": {
      "texture": "#band",
      "uv": [
       0,
-      4,
+      6,
       16,
-      5
+      7
      ]
     },
     "west": {
      "texture": "#band",
      "uv": [
       0,
-      4,
+      6,
       16,
-      5
+      7
      ]
     },
     "up": {
@@ -2211,36 +2213,36 @@
      "texture": "#band",
      "uv": [
       0,
-      4,
+      6,
       16,
-      5
+      7
      ]
     },
     "east": {
      "texture": "#band",
      "uv": [
       0,
-      4,
+      6,
       16,
-      5
+      7
      ]
     },
     "south": {
      "texture": "#band",
      "uv": [
       0,
-      4,
+      6,
       16,
-      5
+      7
      ]
     },
     "west": {
      "texture": "#band",
      "uv": [
       0,
-      4,
+      6,
       16,
-      5
+      7
      ]
     },
     "up": {
@@ -2288,36 +2290,36 @@
      "texture": "#band",
      "uv": [
       0,
-      4,
+      6,
       16,
-      5
+      7
      ]
     },
     "east": {
      "texture": "#band",
      "uv": [
       0,
-      4,
+      6,
       16,
-      5
+      7
      ]
     },
     "south": {
      "texture": "#band",
      "uv": [
       0,
-      4,
+      6,
       16,
-      5
+      7
      ]
     },
     "west": {
      "texture": "#band",
      "uv": [
       0,
-      4,
+      6,
       16,
-      5
+      7
      ]
     },
     "up": {
@@ -2365,36 +2367,36 @@
      "texture": "#band",
      "uv": [
       0,
-      4,
+      6,
       16,
-      5
+      7
      ]
     },
     "east": {
      "texture": "#band",
      "uv": [
       0,
-      4,
+      6,
       16,
-      5
+      7
      ]
     },
     "south": {
      "texture": "#band",
      "uv": [
       0,
-      4,
+      6,
       16,
-      5
+      7
      ]
     },
     "west": {
      "texture": "#band",
      "uv": [
       0,
-      4,
+      6,
       16,
-      5
+      7
      ]
     },
     "up": {
@@ -2442,36 +2444,36 @@
      "texture": "#band",
      "uv": [
       0,
-      4,
+      6,
       16,
-      5
+      7
      ]
     },
     "east": {
      "texture": "#band",
      "uv": [
       0,
-      4,
+      6,
       16,
-      5
+      7
      ]
     },
     "south": {
      "texture": "#band",
      "uv": [
       0,
-      4,
+      6,
       16,
-      5
+      7
      ]
     },
     "west": {
      "texture": "#band",
      "uv": [
       0,
-      4,
+      6,
       16,
-      5
+      7
      ]
     },
     "up": {

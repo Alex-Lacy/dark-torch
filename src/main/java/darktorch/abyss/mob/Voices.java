@@ -89,6 +89,7 @@ public final class Voices {
             KING_WREATH = voice("wood_king.wreath"),
             KING_LEAVES = voice("wood_king.leaves"),
             KING_KNOCK = voice("wood_king.knock"),
+            KING_WAITS = voice("wood_king.waits"),
             KING_YIELDS = voice("wood_king.yields"),
             KING_HURT = voice("wood_king.hurt"),
             HYDRA_SLEEPS = voice("hydra.sleeps"), HYDRA_SHAKEN = voice("hydra.shaken"), HYDRA_DOUSES = voice("hydra.douses"), KING_STIRS = voice("wood_king.stirs"), HYDRA_BREATHES = voice("hydra.breathes"), HYDRA_RATTLE = voice("hydra.rattle"), HYDRA_GULP = voice("hydra.gulp"), HYDRA_SNAPS = voice("hydra.snaps"), HYDRA_STUCK = voice("hydra.stuck"), HYDRA_CHEWS = voice("hydra.chews"), HYDRA_GROWS = voice("hydra.grows"), HYDRA_SPITS = voice("hydra.spits"), HYDRA_SPLASH = voice("hydra.splash"), HYDRA_CUT = voice("hydra.cut"), HYDRA_FALLS = voice("hydra.falls"), HYDRA_BUD = voice("hydra.bud"), HYDRA_SEALED = voice("hydra.sealed"), HYDRA_BURNS = voice("hydra.burns"), HYDRA_GUTTERS = voice("hydra.gutters"), HYDRA_CRAWLS = voice("hydra.crawls"), HYDRA_BURIED = voice("hydra.buried"), HYDRA_KNOCK = voice("hydra.knock"), HYDRA_STONE = voice("hydra.stone"), HYDRA_HURT = voice("hydra.hurt"), HYDRA_DIES = voice("hydra.dies"), HYDRA_SPLITS = voice("hydra.splits"),

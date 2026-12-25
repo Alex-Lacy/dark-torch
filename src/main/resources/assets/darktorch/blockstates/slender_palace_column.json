@@ -1,0 +1,34 @@
+{
+ "variants": {
+  "piece=base": {
+   "model": "darktorch:block/abyss/slender_palace_column_base"
+  },
+  "piece=shaft": {
+   "model": "darktorch:block/abyss/slender_palace_column_shaft"
+  },
+  "piece=capital": {
+   "model": "darktorch:block/abyss/slender_palace_column_capital"
+  },
+  "piece=broken": {
+   "model": "darktorch:block/abyss/slender_palace_column_broken"
+  },
+  "piece=drum": {
+   "model": "darktorch:block/abyss/slender_palace_column_shaft"
+  },
+  "piece=soaked_base": {
+   "model": "darktorch:block/abyss/slender_palace_column_base"
+  },
+  "piece=tide": {
+   "model": "darktorch:block/abyss/slender_palace_column_shaft"
+  },
+  "piece=lying_z": {
+   "model": "darktorch:block/abyss/slender_palace_column_lying",
+   "x": 90
+  },
+  "piece=lying_x": {
+   "model": "darktorch:block/abyss/slender_palace_column_lying",
+   "x": 90,
+   "y": 90
+  }
+ }
+}
