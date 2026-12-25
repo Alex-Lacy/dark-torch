@@ -147,6 +147,14 @@
       }
     ]
   },
+  "music.abyss.netzach.2": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_netzach_2",
+        "stream": true
+      }
+    ]
+  },
   "music.abyss.tiferet.2": {
     "sounds": [
       {
@@ -159,6 +167,14 @@
     "sounds": [
       {
         "name": "darktorch:music/abyss/abyss_yesod",
+        "stream": true
+      }
+    ]
+  },
+  "music.abyss.yesod.2": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/abyss_yesod_2",
         "stream": true
       }
     ]
