@@ -38,7 +38,7 @@ j.part('head', 'neck', (0, -.4, -5.4), (-2.4, -2.6, -4.4, 4.8, 4.6, 5, pelt), (-
 for q in ('left', 'right'): j.paint('head', 0, q, 1 if q == 'left' else 2, 1, ['yy'], {'y': (255, 214, 96)}, 'y')
 j.paint('head', 0, 'front', 0, 1, ['y...y'], {'y': (255, 214, 96)}, 'y')
 j.part('jaw', 'head', (0, 1.1, -2.6), (-1, 0, -6.4, 2, 1, 6.6, fur(PELT, base=1.4, shag=.6)), (-.9, -.7, -6.2, 1.8, 1, 5, lambda p: (214, 204, 180) if p.y == 0 and p.x % 2 == 0 and p.face != 'top' else None))
-for q, k in SIDES: j.part(f'ear_{q}', 'head', (1.6 * k, -2, -.6), (-1.5, -2.6, -.5, 3, 3.2, 1, lambda p: pick(PELT, 1) if p.face == 'front' and 0 < p.x < p.w - 1 else pelt(p)), (-.8, -4.6, -.4, 1.7, 2.4, .8, fur(BACK, base=1.4, shag=.6)), rot=(-6, -18 * k, 14 * k))
+for q, k in SIDES: j.part(f'ear_{q}', 'head', (1.6 * k, -2, -.6), (-1.5, -3.6, -.5, 3, 4.2, 1, lambda p: pick(PELT, 1) if p.face == 'front' and 0 < p.x < p.w - 1 else pelt(p)), (-1, -5.6, -.4, 2, 2, .8, fur(BACK, base=1.4, shag=.6)), (-.5, -7.2, -.3, 1, 1.8, .6, fur(BACK, base=1.4, shag=.6)), rot=(-6, -18 * k, 12 * k))
 j.part('tail', 'body', (0, -1.6, 9.4), (-1.2, -1, -1, 2.4, 2.4, 6, pelt), rot=(-52, 0, 0))
 j.part('brush', 'tail', (0, .2, 4.4), (-1.7, -1.6, -.6, 3.4, 3.4, 8, fur(BACK, base=1.8, shag=1.2)), rot=(-14, 0, 0))
 jl = {}
