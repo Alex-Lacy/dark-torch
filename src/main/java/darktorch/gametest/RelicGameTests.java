@@ -47,6 +47,8 @@ final class RelicGameTests {
         add(event, env, "scarabs_add_hearts", RelicGameTests::scarabs);
         add(event, env, "cestus_adds_a_point_to_every_blow", RelicGameTests::cestus);
         add(event, env, "albatross_never_drowns", RelicGameTests::albatross);
+        add(event, env, "shield_of_faith_swallows_one_arrow", RelicGameTests::shieldOfFaith);
+        add(event, env, "burner_burns_until_three_kills", RelicGameTests::burner);
         add(event, env, "cruse_flasks_are_worth_nothing", RelicGameTests::cruse);
         add(event, env, "shoes_of_peace_press_no_plate", RelicGameTests::shoes);
         add(event, env, "ouroboros_pays_back_half", RelicGameTests::ouroboros);
@@ -305,6 +307,38 @@ final class RelicGameTests {
         ItemStack flask = ItemStack.EMPTY;
         for (ItemStack s : p.getInventory()) if (s.is(darktorch.abyss.AbyssBlocks.ANOINTING_OIL.get())) flask = s;
         check(helper, !flask.isEmpty() && darktorch.king.Worth.of(flask) == 0, "a cruse's flask is worth nothing to the Coffer");
+    }
+
+    /** The shield swallows the first arrow, then lets the next through for 10 seconds. */
+    static void shieldOfFaith(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.SHIELD_OF_FAITH.get());
+        for (int n = 0; n < 2; n++) {
+            var arrow = new net.minecraft.world.entity.projectile.arrow.Arrow(helper.getLevel(), p.getX(), p.getY() + 5, p.getZ(), new ItemStack(net.minecraft.world.item.Items.ARROW), null);
+            helper.getLevel().addFreshEntity(arrow);
+            var e = new net.neoforged.neoforge.event.entity.ProjectileImpactEvent(arrow, new net.minecraft.world.phys.EntityHitResult(p));
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);
+            check(helper, e.isCanceled() == (n == 0), n == 0 ? "the first arrow should be swallowed" : "the second should get through while it's shut");
+            arrow.discard();
+        }
+    }
+
+    /** Lit, the Burner gives harder blows and blocks all healing; the third hostile kill puts it out. */
+    static void burner(GameTestHelper helper, ServerPlayer p) {
+        ItemStack ring = new ItemStack(Relics.BURNER.get());
+        double damage = p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE);
+        check(helper, ((darktorch.relic.Burner) ring.getItem()).power(p, ring), "it should light");
+        ticks(p, 1);
+        check(helper, p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) > damage * 1.5, "blows should be 60% harder");
+        p.setHealth(10);
+        p.heal(4);
+        check(helper, p.getHealth() == 10, "nothing heals while it burns");
+        for (int i = 0; i < 3; i++) {
+            var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(1, 2, 1));
+            z.hurtServer(helper.getLevel(), p.damageSources().playerAttack(p), 1000);
+        }
+        check(helper, !darktorch.relic.Burner.burning(p), "three kills should put it out");
+        ticks(p, 1);
+        check(helper, Math.abs(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) - damage) < 1e-6, "and its blows be plain again");
     }
 
     static void albatross(GameTestHelper helper, ServerPlayer p) {

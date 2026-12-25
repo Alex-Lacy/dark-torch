@@ -71,6 +71,7 @@ public final class Gevurah {
     /** The most Wrath there is, how long a point lasts, and what each adds to a blow. */
     public static final int MOST = 5, FADES = 600;
     public static final float EACH = 0.04f;
+    static final int BURNER_IN = 30;
     private static final String KILLS = "darktorch_wrath", UNTIL = "darktorch_wrath_until", BURNER = "darktorch_golachab";
 
     /** In Gevurah, or in one of its trial arenas, where its rules hold too. */
@@ -243,7 +244,12 @@ public final class Gevurah {
     }
 
     static void drops(LivingDropsEvent event) {
-        if (burner(event.getEntity())) event.setCanceled(true);
+        if (!burner(event.getEntity())) return;
+        event.setCanceled(true);
+        // The Burner: 1 Golachab in 30 put down by a player gives it, while none is held (relics/build-entries/06-gevurah.md).
+        if (event.getSource().getEntity() instanceof ServerPlayer && event.getEntity().level() instanceof ServerLevel level && level.getRandom().nextInt(BURNER_IN) == 0
+                && darktorch.relic.RelicRegister.of(level).claim(darktorch.relic.Relics.BURNER.get()))
+            event.getEntity().spawnAtLocation(level, new net.minecraft.world.item.ItemStack(darktorch.relic.Relics.BURNER.get()));
     }
 
     static void experience(LivingExperienceDropEvent event) {

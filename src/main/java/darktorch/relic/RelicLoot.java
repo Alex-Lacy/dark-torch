@@ -81,6 +81,8 @@ public final class RelicLoot {
             new Relic(Relics.OMER, Grade.ASSIAH, Floor.CHESED, false),
             new Relic(Relics.RING_OF_MARS, Grade.ASSIAH, Floor.GEVURAH, false),
             new Relic(Relics.TALION, Grade.ASSIAH, Floor.GEVURAH, false),
+            // Its own source is trial round three; it's in the pool too until the trial's winnings name it.
+            new Relic(Relics.SHIELD_OF_FAITH, Grade.YETZIRAH, Floor.GEVURAH, true),
             // The lower floors' rings, here only until their own floors are built (section 28, the interim deep-ring roll).
             new Relic(Relics.RING_OF_THE_SUN, Grade.ASSIAH, Floor.GEVURAH, false),
             new Relic(Relics.RING_OF_VENUS, Grade.ASSIAH, Floor.GEVURAH, false),
