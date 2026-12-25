@@ -16,6 +16,93 @@ public final class GardenQueenAnimations {
         return new Keyframe(time, KeyframeAnimations.scaleVec(value, value, value), AnimationChannel.Interpolations.LINEAR);
     }
 
+    public static final AnimationDefinition FIDGET = AnimationDefinition.Builder.withLength(3.15F)
+        .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, 0F, 0F),
+            turn(0.32F, 9F, 13F, -5F),
+            turn(0.58F, 7F, 12F, -4F),
+            turn(0.93F, -19F, -54F, 6F),
+            turn(1.35F, -22F, -48F, 3F),
+            turn(1.94F, -23F, -47F, 4F),
+            turn(2.26F, -11F, -42F, 8F),
+            turn(2.74F, 10F, 9F, -4F),
+            turn(3.15F, 0F, 0F, 0F)))
+        .addAnimation("heart", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, 0F, 0F),
+            turn(0.53F, 3F, 4F, -2F),
+            turn(1.18F, -5F, -18F, 6F),
+            turn(1.81F, -6F, -22F, 8F),
+            turn(2.14F, -4F, -21F, 7F),
+            turn(2.77F, 4F, 3F, -2F),
+            turn(3.15F, 0F, 0F, 0F)))
+        .addAnimation("leftArm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, 0F, 0F),
+            turn(0.75F, 1F, 3F, 0F),
+            turn(1.22F, -28F, 4F, 5F),
+            turn(1.68F, -61F, 10F, 10F),
+            turn(1.97F, -63F, 11F, 11F),
+            turn(2.32F, -43F, 6F, 7F),
+            turn(2.85F, 5F, 3F, 0F),
+            turn(3.15F, 0F, 0F, 0F)))
+        .addAnimation("leftWrist", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, 0F, 0F),
+            turn(0.92F, 3F, 0F, 0F),
+            turn(1.46F, -10F, -4F, 7F),
+            turn(1.88F, 2F, -3F, 2F),
+            turn(2.16F, -15F, -3F, 10F),
+            turn(2.65F, -19F, 5F, 5F),
+            turn(3F, 3F, 0F, 0F),
+            turn(3.15F, 0F, 0F, 0F)))
+        .addAnimation("leftHand", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, 0F, 0F),
+            turn(1.16F, 0F, 0F, 0F),
+            turn(1.78F, 24F, -8F, -12F),
+            turn(2F, 26F, -8F, -12F),
+            turn(2.27F, -21F, 8F, 9F),
+            turn(2.87F, -5F, 0F, 0F),
+            turn(3.15F, 0F, 0F, 0F)))
+        .addAnimation("rightArm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, 0F, 0F),
+            turn(0.48F, -9F, -4F, -3F),
+            turn(1.26F, -17F, -8F, -4F),
+            turn(1.91F, -18F, -8F, -5F),
+            turn(2.41F, -23F, -10F, -6F),
+            turn(2.81F, -14F, -7F, -3F),
+            turn(3.15F, 0F, 0F, 0F)))
+        .addAnimation("rightWrist", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, 0F, 0F),
+            turn(0.61F, -6F, 0F, 0F),
+            turn(1.25F, -12F, 3F, 0F),
+            turn(2F, -13F, 3F, 0F),
+            turn(2.52F, -16F, 1F, 0F),
+            turn(3.15F, 0F, 0F, 0F)))
+        .addAnimation("rightHand", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, 0F, 0F),
+            turn(0.64F, 12F, 0F, 0F),
+            turn(1.31F, 26F, 0F, 0F),
+            turn(2.14F, 28F, 0F, 0F),
+            turn(2.54F, 35F, 0F, 0F),
+            turn(3.15F, 0F, 0F, 0F)))
+        .addAnimation("veil", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, 0F, 0F),
+            turn(0.69F, 4F, 0F, 0F),
+            turn(1.09F, 16F, 22F, -13F),
+            turn(1.62F, 10F, 6F, -6F),
+            turn(2.28F, 7F, 4F, -4F),
+            turn(2.74F, -7F, -19F, 8F),
+            turn(3.15F, 0F, 0F, 0F)))
+        .addAnimation("leftTendril", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, 0F, 0F),
+            turn(0.68F, 0F, 0F, 0F),
+            turn(1.13F, 13F, 16F, -14F),
+            turn(1.75F, 6F, 0F, 1F),
+            turn(2.73F, -7F, -12F, 10F),
+            turn(3.15F, 0F, 0F, 0F)))
+        .addAnimation("fruit", new AnimationChannel(AnimationChannel.Targets.SCALE,
+            size(0F, 0F),
+            size(3.15F, 0F)))
+        .build();
+
     public static final AnimationDefinition IDLE = AnimationDefinition.Builder.withLength(6F).looping()
             .addAnimation("heart", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     turn(0F, 0F, 0F, 0F),
