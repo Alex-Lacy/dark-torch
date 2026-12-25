@@ -46,8 +46,17 @@ public final class RelicKeys {
     /** How long each key has been held, in ticks. Held for two seconds, it's a second kind of use (Ariadne's Thread rides back). */
     private static final int[] HELD = new int[3];
 
+    private static boolean jumpWasDown;
+
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
+        // The Winged Sandals: a fresh jump press in mid-air is a step of air.
+        var mc = Minecraft.getInstance();
+        boolean jump = mc.options.keyJump.isDown();
+        if (jump && !jumpWasDown && mc.player != null && !mc.player.onGround() && !mc.player.getAbilities().flying
+                && Relics.isWorn(mc.player, Relics.WINGED_SANDALS.get()))
+            ClientPacketDistributor.sendToServer(new RelicNet.Use(darktorch.relic.HodArms.AIR_STEP));
+        jumpWasDown = jump;
         for (int i = 0; i < KEYS.length; i++) {
             while (KEYS[i].consumeClick())
                 if (Minecraft.getInstance().player != null) ClientPacketDistributor.sendToServer(new RelicNet.Use(i));
