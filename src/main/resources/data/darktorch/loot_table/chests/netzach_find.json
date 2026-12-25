@@ -10,32 +10,6 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "minecraft:sweet_berries",
-          "weight": 5,
-          "modifier": {
-            "type": "minecraft:set_count",
-            "count": {
-              "type": "minecraft:uniform",
-              "min": 2,
-              "max": 6
-            }
-          }
-        },
-        {
-          "type": "minecraft:item",
-          "name": "minecraft:apple",
-          "weight": 4,
-          "modifier": {
-            "type": "minecraft:set_count",
-            "count": {
-              "type": "minecraft:uniform",
-              "min": 1,
-              "max": 4
-            }
-          }
-        },
-        {
-          "type": "minecraft:item",
           "name": "minecraft:bone_meal",
           "weight": 5,
           "modifier": {
@@ -49,7 +23,7 @@
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:honeycomb",
+          "name": "minecraft:string",
           "weight": 4,
           "modifier": {
             "type": "minecraft:set_count",
@@ -62,8 +36,34 @@
         },
         {
           "type": "minecraft:item",
+          "name": "minecraft:candle",
+          "weight": 3,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 3
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:honeycomb",
+          "weight": 3,
+          "modifier": {
+            "type": "minecraft:set_count",
+            "count": {
+              "type": "minecraft:uniform",
+              "min": 1,
+              "max": 4
+            }
+          }
+        },
+        {
+          "type": "minecraft:item",
           "name": "minecraft:copper_ingot",
-          "weight": 4,
+          "weight": 5,
           "modifier": {
             "type": "minecraft:set_count",
             "count": {
@@ -76,7 +76,7 @@
         {
           "type": "minecraft:item",
           "name": "minecraft:emerald",
-          "weight": 2,
+          "weight": 3,
           "modifier": {
             "type": "minecraft:set_count",
             "count": {
@@ -88,27 +88,27 @@
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:wheat_seeds",
+          "name": "minecraft:bread",
           "weight": 4,
           "modifier": {
             "type": "minecraft:set_count",
             "count": {
               "type": "minecraft:uniform",
-              "min": 2,
-              "max": 6
+              "min": 1,
+              "max": 3
             }
           }
         },
         {
           "type": "minecraft:item",
-          "name": "minecraft:melon_slice",
+          "name": "minecraft:glass_bottle",
           "weight": 4,
           "modifier": {
             "type": "minecraft:set_count",
             "count": {
               "type": "minecraft:uniform",
-              "min": 2,
-              "max": 6
+              "min": 1,
+              "max": 4
             }
           }
         }

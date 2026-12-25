@@ -64,46 +64,44 @@ class AbyssMapTest {
     @Test
     void noFallIsLong() {
         for (int slab = 0; slab < AbyssMap.FLOORS; slab++) {
-            if (slab == AbyssMap.DAAT || slab == AbyssMap.HOD || slab >= AbyssMap.FALL) continue;
-            // Yesod is shallow, with one unbroken country at the bottom of it.
-            boolean yesod = slab == AbyssMap.YESOD;
-            int low = Slabs.LAND_MAX_Y - 238;
-            List<AbyssMap.Island> land = MAP.islands(slab, 900, 900, 1300, 1300, Slabs.MIN_Y, Slabs.MAX_Y);
+            if (slab == AbyssMap.DAAT || slab == AbyssMap.HOD || slab >= AbyssMap.YESOD) continue; // Whoever misses everything in Yesod comes round to the top of it again.
             List<Integer> falls = new java.util.ArrayList<>();
-            int bottom = yesod ? low : Slabs.landMinY(slab) + 150;
-            for (AbyssMap.Island from : land) {
-                if (from.y() < bottom) continue;
-                for (int turn = 0; turn < 12; turn++) {
-                    // Walk out from the middle until the ground ends.
-                    double dx = Math.cos(turn * Math.PI / 6), dz = Math.sin(turn * Math.PI / 6), x = from.x(), z = from.z();
-                    int y = (int) from.y();
-                    for (double d = 0; d < from.r() * 1.3 + 2; d++) {
-                        int[] at = AbyssMap.column(from, from.x() + dx * d, from.z() + dz * d);
-                        if (at == null) continue;
-                        // Whoever steps off is a step past the last of the ground, not out where a round island would have ended.
-                        y = at[0];
-                        x = from.x() + dx * (d + 2.5);
-                        z = from.z() + dz * (d + 2.5);
-                    }
-                    if (x < 900 || x > 1300 || z < 900 || z > 1300) continue;
-                    int next = slab == AbyssMap.BINAH ? AbyssMap.SEA_Y : yesod ? low : Slabs.landMinY(slab);
-                    for (AbyssMap.Island i : land) {
-                        int[] at = AbyssMap.column(i, x, z);
-                        if (at != null && at[0] < y) next = Math.max(next, at[0]);
-                    }
-                    falls.add(y - next);
-                }
-            }
+            int bottom = Slabs.landMinY(slab) + 150;
+            // One place is all one country, so it takes a few worlds to see them all.
+            for (int world = 1; world <= 3; world++) falls(new AbyssMap(AbyssMap.abyssSeed(world)), slab, bottom, falls);
             falls.sort(null);
             int n = falls.size();
-            if (yesod) {
-                assertTrue(n > 60 && falls.get(n / 2) <= 90 && falls.getLast() <= 200, "Yesod: " + n + " falls, half over " + falls.get(n / 2) + " and one of " + falls.getLast());
-                continue;
-            }
             assertTrue(n > 1000, slab + ": only " + n + " falls");
             assertTrue(falls.get(n / 2) <= 60, slab + ": half the falls are over " + falls.get(n / 2));
             assertTrue(falls.get(n * 88 / 100) <= 105, slab + ": one fall in eight is over " + falls.get(n * 88 / 100));
             assertTrue(falls.get(n * 96 / 100) <= 150, slab + ": one fall in twenty-five is over " + falls.get(n * 96 / 100));
+        }
+    }
+
+    private static void falls(AbyssMap map, int slab, int bottom, List<Integer> falls) {
+        List<AbyssMap.Island> land = map.islands(slab, 900, 900, 1300, 1300, Slabs.MIN_Y, Slabs.MAX_Y);
+        for (AbyssMap.Island from : land) {
+            if (from.y() < bottom) continue;
+            for (int turn = 0; turn < 12; turn++) {
+                // Walk out from the middle until the ground ends.
+                double dx = Math.cos(turn * Math.PI / 6), dz = Math.sin(turn * Math.PI / 6), x = from.x(), z = from.z();
+                int y = (int) from.y();
+                for (double d = 0; d < from.r() * 1.3 + 2; d++) {
+                    int[] at = AbyssMap.column(from, from.x() + dx * d, from.z() + dz * d);
+                    if (at == null) continue;
+                    // Whoever steps off is a step past the last of the ground, not out where a round island would have ended.
+                    y = at[0];
+                    x = from.x() + dx * (d + 2.5);
+                    z = from.z() + dz * (d + 2.5);
+                }
+                if (x < 900 || x > 1300 || z < 900 || z > 1300) continue;
+                int next = slab == AbyssMap.BINAH ? AbyssMap.SEA_Y : Slabs.landMinY(slab);
+                for (AbyssMap.Island i : land) {
+                    int[] at = AbyssMap.column(i, x, z);
+                    if (at != null && at[0] < y) next = Math.max(next, at[0]);
+                }
+                falls.add(y - next);
+            }
         }
     }
 
@@ -259,5 +257,24 @@ class AbyssMapTest {
         double share = oily / (double) weeping;
         assertTrue(share > 0.17 && share < 0.33, "Oil on " + share + " of " + weeping + " weeping islands");
         assertTrue(fell > 20 && stopped > 0, "Oil fell " + fell + " times and stopped " + stopped);
+    }
+
+    /** Da'at: about one island in twenty a grove, three groves in ten with a tree that's there, both trees, and the middle the emptiest. */
+    @Test
+    void daatHasItsGrovesAndItsDepths() {
+        int[] depth = new int[3];
+        int n = 0, groves = 0, borrowed = 0;
+        java.util.Map<Integer, Integer> real = new java.util.TreeMap<>();
+        for (AbyssMap.Island i : all(MAP, AbyssMap.DAAT, 6000)) {
+            n++;
+            depth[Math.clamp((int) ((Slabs.LAND_MAX_Y - i.y()) / 200), 0, 2)]++;
+            if (i.find() >= 0 && Finds.ALL.get(i.find()).slab() != AbyssMap.DAAT) borrowed++;
+            if (i.kind() == AbyssMap.Kind.DOUBT_GROVE) groves++;
+            if (AbyssMap.tree(i) > 0) real.merge(AbyssMap.tree(i), 1, Integer::sum);
+        }
+        System.out.println("Da'at in 12,000 across: " + n + " islands, " + java.util.Arrays.toString(depth) + " by depth, " + groves + " groves, " + borrowed + " borrowed, " + real);
+        assertTrue(groves > n * 0.03 && groves < n * 0.08, groves + " groves of " + n);
+        assertTrue(real.size() == 2, "only " + real);
+        assertTrue(depth[1] < depth[0] && depth[1] < depth[2], "the middle isn't the emptiest: " + java.util.Arrays.toString(depth));
     }
 }

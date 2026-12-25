@@ -302,6 +302,16 @@ public final class AbyssRules {
         if (e instanceof ServerPlayer p) p.sendSystemMessage(Component.translatable("message.darktorch.abyss.no_deeper"), true);
     }
 
+    /** What it can be set to cost to fall out of Yesod and in again at the top: the price of a floor climbed, and a few seconds' slow falling. */
+    static void roundAgain(Entity e) {
+        e.resetFallDistance();
+        if (e instanceof ServerPlayer p) {
+            if (!p.isCreative() && !p.isSpectator()) charge(p, AbyssMap.YESOD);
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.SLOW_FALLING, 80, 0));
+        }
+        for (Entity r : e.getPassengers()) roundAgain(r);
+    }
+
     private static final double REACH = 1.3;
 
     /** Which way the nearest of Da'at's bark lies from someone in the air who has hold of it, or null if they're against it already. */

@@ -1,0 +1,17 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "# #",
+  "C C",
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:laurelwood_planks",
+  "C": "minecraft:copper_ingot"
+ },
+ "result": {
+  "id": "darktorch:wine_vat",
+  "count": 1
+ }
+}

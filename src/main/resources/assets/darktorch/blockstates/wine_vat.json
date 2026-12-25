@@ -1,0 +1,28 @@
+{
+ "variants": {
+  "holds=0,ripe=false": {
+   "model": "darktorch:block/abyss/wine_vat_0"
+  },
+  "holds=0,ripe=true": {
+   "model": "darktorch:block/abyss/wine_vat_0_ripe"
+  },
+  "holds=1,ripe=false": {
+   "model": "darktorch:block/abyss/wine_vat_1"
+  },
+  "holds=1,ripe=true": {
+   "model": "darktorch:block/abyss/wine_vat_1_ripe"
+  },
+  "holds=2,ripe=false": {
+   "model": "darktorch:block/abyss/wine_vat_2"
+  },
+  "holds=2,ripe=true": {
+   "model": "darktorch:block/abyss/wine_vat_2_ripe"
+  },
+  "holds=3,ripe=false": {
+   "model": "darktorch:block/abyss/wine_vat_3"
+  },
+  "holds=3,ripe=true": {
+   "model": "darktorch:block/abyss/wine_vat_3_ripe"
+  }
+ }
+}

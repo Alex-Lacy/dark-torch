@@ -12,7 +12,7 @@ final class AbyssPlaces {
 
     /** Remnants in the order AbyssSites picks them by. */
     private static final List<String> REMNANTS = List.of("throne", "doorway", "stair", "table", "colonnade", "casts");
-    static final List<String> NAMES = List.of("throne", "doorway", "stair", "table", "colonnade", "casts", "pool", "shard", "crown", "thorns", "star", "starfield", "scorched", "wheel", "stacks", "camp", "night", "tarn", "graveyard", "weeping", "barrow", "colonnade_drowned", "vigil", "loam", "rain", "thunder", "ice", "meadow", "scar", "shrine", "hospice", "campfire", "oil", "lotus", "node", "live_ore", "court", "tent", "shelter", "palace", "storm", "landing", "rock", "doubt", "doubt_camp", "doubt_wood", "deep", "scorched_island", "cinder", "vent", "blades", "soul", "slag", "petards", "maiden", "crucible", "pillories", "trial", "cell", "city", "dead_city", "gate", "court1", "court2", "court3", "cathedral", "crypt", "heart", "disputers", "root", "curtain", "marble", "statues", "grove", "chapel", "rootfall", "garden", "hedges", "fountain", "glasshouse", "mouth", "giant", "fallen", "roost", "tower", "serpent", "mire", "lodge", "grotto", "stone_camp", "bower", "moonrock", "granaries", "stepwell", "dreaming", "ivory", "observatory", "mills", "mount", "terrace", "moon_camp", "well", "pit", "wreck", "ribs", "colony", "stones", "vault", "altar", "throne_of_malkuth", "shut_door", "fire_temple", "town", "watchtower", "black_plains", "russet_desert", "olive_fen", "citrine_highland", "pitch_river", "last_root", "great_hall", "archive_room", "letters", "accounts", "scrolls", "burnt", "sealed", "attic", "air_shaft", "porters_lodge", "hod_trunk");
+    static final List<String> NAMES = List.of("throne", "doorway", "stair", "table", "colonnade", "casts", "pool", "shard", "crown", "thorns", "star", "starfield", "scorched", "wheel", "stacks", "camp", "night", "tarn", "graveyard", "weeping", "barrow", "colonnade_drowned", "vigil", "loam", "rain", "thunder", "ice", "meadow", "scar", "shrine", "hospice", "campfire", "oil", "lotus", "node", "live_ore", "court", "tent", "shelter", "palace", "storm", "landing", "rock", "doubt", "doubt_camp", "doubt_wood", "doubt_grove", "tree_of_knowledge", "tree_of_life", "deep", "scorched_island", "cinder", "vent", "blades", "soul", "slag", "petards", "maiden", "crucible", "pillories", "trial", "cell", "city", "dead_city", "gate", "court1", "court2", "court3", "cathedral", "crypt", "heart", "disputers", "root", "curtain", "marble", "statues", "grove", "chapel", "rootfall", "garden", "hedges", "fountain", "glasshouse", "mouth", "giant", "fallen", "roost", "tower", "serpent", "mire", "lodge", "grotto", "stone_camp", "bower", "moonrock", "granaries", "stepwell", "dreaming", "ivory", "observatory", "mills", "mount", "moon_camp", "well", "low_well", "wreck", "ribs", "colony", "stones", "vault", "altar", "throne_of_malkuth", "shut_door", "fire_temple", "town", "watchtower", "black_plains", "russet_desert", "olive_fen", "citrine_highland", "pitch_river", "lesser_pit", "great_pit", "ruined_city", "pitch_bridge", "last_root", "great_hall", "archive_room", "letters", "accounts", "scrolls", "burnt", "sealed", "attic", "air_shaft", "porters_lodge", "hod_trunk");
     private static final int REACH = 1600;
 
     /** One of the Tree's boughs on each floor that has them, and its trunk or root on the last two. */
@@ -21,7 +21,7 @@ final class AbyssPlaces {
     private static Place tree(AbyssMap map, int slab, double x, double z) {
         if (slab >= AbyssMap.YESOD) {
             Hearts.Heart h = map.hearts.at((long) Math.floor(x / Hearts.CELL), (long) Math.floor(z / Hearts.CELL));
-            if (slab == AbyssMap.YESOD) return look(slab, h.x(), YesodLand.LOW + 70, h.z(), 44, 6);
+            if (slab == AbyssMap.YESOD) return look(slab, h.x(), YesodMap.LOW + 70, h.z(), 44, 6);
             double[] c = Kingdom.root(h, Slabs.exactDepth(slab, Kingdom.LEVEL + 30));
             return look(slab, c[0], Kingdom.LEVEL + 30, c[1], c[2] + 22, 4);
         }
@@ -84,6 +84,7 @@ final class AbyssPlaces {
         if (i.slab() == AbyssMap.YESOD && AbyssMap.vault(i)) return name.equals("vault");
         if (i.slab() == AbyssMap.YESOD) return name.equals(i.kind() == AbyssMap.Kind.CAMP ? "moon_camp" : i.kind().name().toLowerCase(java.util.Locale.ROOT));
         switch (name) {
+            case "tree_of_knowledge", "tree_of_life" -> { return AbyssMap.tree(i) == (name.equals("tree_of_life") ? 2 : 1); }
             case "petards" -> { return slag && AbyssSites.minefield(i) != null; }
             case "maiden", "crucible" -> { return slag && AbyssSites.forgeAt(i) != null && AbyssSites.forgeTrap(i) == (name.equals("maiden") ? AbyssSites.ForgeTrap.MAIDEN : AbyssSites.ForgeTrap.POT); }
             case "oil" -> { return AbyssWeather.oily(i); }
@@ -103,7 +104,7 @@ final class AbyssPlaces {
             case WHEEL -> name.equals("wheel");
             case STACKS -> name.equals("stacks");
             case CAMP -> name.equals(i.slab() == AbyssMap.BINAH ? "vigil" : i.slab() == AbyssMap.CHESED ? "campfire" : i.slab() == AbyssMap.GEVURAH ? "cell" : i.slab() == AbyssMap.TIFERET ? "chapel" : "camp");
-            case NIGHT, TARN, GRAVEYARD, WEEPING, BARROW, LOAM, RAIN, THUNDER, ICE, MEADOW, SCAR, SHRINE, HOSPICE, PALACE, DOUBT, DOUBT_CAMP, DOUBT_WOOD, CINDER, VENT, BLADES, SOUL, SLAG, MARBLE, STATUES, GROVE, TRIAL -> name.equals(i.kind().name().toLowerCase(java.util.Locale.ROOT));
+            case NIGHT, TARN, GRAVEYARD, WEEPING, BARROW, LOAM, RAIN, THUNDER, ICE, MEADOW, SCAR, SHRINE, HOSPICE, PALACE, DOUBT, DOUBT_CAMP, DOUBT_WOOD, DOUBT_GROVE, CINDER, VENT, BLADES, SOUL, SLAG, MARBLE, STATUES, GROVE, TRIAL -> name.equals(i.kind().name().toLowerCase(java.util.Locale.ROOT));
             case SCORCHED -> name.equals("scorched_island");
             case DUST -> i.scorched() && name.equals("scorched");
             default -> false;
@@ -158,11 +159,7 @@ final class AbyssPlaces {
     }
 
     static Place find(AbyssMap map, long time, String name, Vec3 from) {
-<<<<<<< HEAD
-        if (!NAMES.contains(name) && country(name) == null && found(name) < 0) return null;
-=======
         if (!names().contains(name)) return null;
->>>>>>> origin/claude/project-thread-8gkk92
         int slab = slabOf(name), at = Slabs.slabAt((long) Math.floor(from.x), (long) Math.floor(from.z));
         double x = Slabs.virtualX((long) Math.floor(from.x)), z = Slabs.virtualZ((long) Math.floor(from.z)), y = at == slab ? from.y : Slabs.LAND_MAX_Y;
         if (TREE.contains(name)) return tree(map, slab, x, z);
@@ -182,20 +179,20 @@ final class AbyssPlaces {
             return best == null ? null : look(slab, best.x(), best.y(), best.z(), 60, 4);
         }
         if (name.equals("well")) {
-            Hearts.Heart h = map.hearts.at((long) Math.floor(x / Hearts.CELL), (long) Math.floor(z / Hearts.CELL));
-            return look(slab, Math.floor(h.x()), YesodLand.LOW + 2, Math.floor(h.z()), 58, 34);
+            YesodMap.Well w = YesodMap.wells(map, x, z, REACH).stream().min(java.util.Comparator.comparingDouble(k -> Math.hypot(k.x() - x, k.z() - z))).orElse(null);
+            return w == null ? null : look(slab, w.x() + 0.5, w.y() + 2, w.z() + 0.5, 11, 6);
         }
-        if (name.equals("pit")) {
-            long[] p = AbyssMap.pit(map.hearts.at((long) Math.floor(x / Hearts.CELL), (long) Math.floor(z / Hearts.CELL)));
-            return look(slab, p[0], YesodSites.PIT + 1, p[1], 34, 24);
+        if (name.equals("low_well")) {
+            YesodMap.Well w = YesodMap.wells(map, x, z, REACH * 2).stream().filter(k -> k.on() == YesodMap.On.LOW).min(java.util.Comparator.comparingDouble(k -> Math.hypot(k.x() - x, k.z() - z))).orElse(null);
+            return w == null ? null : look(slab, w.x() + 0.5, w.y() + 2, w.z() + 0.5, 11, 6);
         }
         if (slab == AbyssMap.YESOD && List.of("wreck", "ribs", "colony", "stones").contains(name)) {
-            YesodSites.Find best = null;
-            for (long ix = (long) Math.floor(x / YesodSites.LOWS) - 7; ix <= (long) Math.floor(x / YesodSites.LOWS) + 7; ix++) for (long iz = (long) Math.floor(z / YesodSites.LOWS) - 7; iz <= (long) Math.floor(z / YesodSites.LOWS) + 7; iz++) {
-                YesodSites.Find f = YesodSites.find(map, ix, iz);
+            YesodMap.Find best = null;
+            for (long ix = (long) Math.floor(x / YesodMap.LOWS) - 7; ix <= (long) Math.floor(x / YesodMap.LOWS) + 7; ix++) for (long iz = (long) Math.floor(z / YesodMap.LOWS) - 7; iz <= (long) Math.floor(z / YesodMap.LOWS) + 7; iz++) {
+                YesodMap.Find f = YesodMap.find(map, ix, iz);
                 if (f != null && f.kind().name().equalsIgnoreCase(name) && (best == null || Math.hypot(f.x() - x, f.z() - z) < Math.hypot(best.x() - x, best.z() - z))) best = f;
             }
-            return best == null ? null : look(slab, best.x(), YesodLand.low(map, best.x(), best.z()) + 3, best.z(), name.equals("ribs") ? 48 : 30, 14);
+            return best == null ? null : look(slab, best.x(), YesodMap.low(map, best.x(), best.z()) + 3, best.z(), name.equals("ribs") ? 48 : 30, 14);
         }
         if (slab == AbyssMap.TIFERET && List.of("city", "dead_city", "gate", "court1", "court2", "court3", "cathedral", "crypt", "heart", "disputers", "root", "curtain").contains(name)) return heart(map, name, x, z);
         if (name.equals("landing") || name.equals("rock")) {
@@ -274,9 +271,8 @@ final class AbyssPlaces {
             Vec3 middle = Mire.middle(best), out = Mire.way(best);
             return new Place(middle, middle.add(out.scale(21)), (float) Math.toDegrees(Math.atan2(out.x, -out.z)), 0);
         }
-        if (best.kind() == AbyssMap.Kind.TERRACE) return look(slab, best.x() + 15, best.y() - best.thick() - 8, best.z(), 30, 8);
         if (slab == AbyssMap.YESOD && AbyssMap.flat(best) > 0) return look(slab, best.x(), best.y() + 3, best.z(), AbyssMap.flat(best) + 11, AbyssMap.flat(best) * 0.55 + 4);
-        double back = best.kind() == AbyssMap.Kind.WHEEL ? 34 : best.kind() == AbyssMap.Kind.STACKS || best.kind() == AbyssMap.Kind.STARFIELD || best.kind() == AbyssMap.Kind.SHARD_ISLET || best.kind() == AbyssMap.Kind.GRAVEYARD || best.kind() == AbyssMap.Kind.BARROW || slab == AbyssMap.CHESED || slab == AbyssMap.GEVURAH || slab == AbyssMap.NETZACH || slab == AbyssMap.YESOD ? best.r() * 1.2 : 12;
+        double back = best.kind() == AbyssMap.Kind.WHEEL ? 34 : best.kind() == AbyssMap.Kind.STACKS || best.kind() == AbyssMap.Kind.STARFIELD || best.kind() == AbyssMap.Kind.SHARD_ISLET || best.kind() == AbyssMap.Kind.GRAVEYARD || best.kind() == AbyssMap.Kind.BARROW || slab == AbyssMap.CHESED || slab == AbyssMap.GEVURAH || slab == AbyssMap.NETZACH || slab == AbyssMap.YESOD ? best.r() * 1.2 : best.kind() == AbyssMap.Kind.DOUBT_GROVE ? 30 : 12;
         return look(slab, best.x(), best.y() + 3, best.z(), back, back * 0.35 + 2);
     }
 
@@ -300,12 +296,39 @@ final class AbyssPlaces {
                 double[] at = Kingdom.river(a, 0, 260);
                 return look(slab, at[0], Kingdom.LEVEL, at[1], 14, 7);
             }
+            case "lesser_pit", "great_pit" -> {
+                // Looking down into it from the lip where the river comes in.
+                for (int ring = 0; ring < 3; ring++) for (int cx = -ring; cx <= ring; cx++) for (int cz = -ring; cz <= ring; cz++)
+                    for (Kingdom.Pit p : k.pits(k.altar(x + cx * Kingdom.ALTARS, z + cz * Kingdom.ALTARS))) if (p.great() == name.equals("great_pit")) return look(slab, p.x(), Kingdom.LEVEL - p.half() / 2.0, p.z(), p.half() + 14, p.half() * 0.7 + 16);
+                return null;
+            }
+            case "ruined_city" -> {
+                for (int ring = 0; ring < 3; ring++) for (int cx = -ring; cx <= ring; cx++) for (int cz = -ring; cz <= ring; cz++) {
+                    Kingdom.Site s = k.city(k.altar(x + cx * Kingdom.ALTARS, z + cz * Kingdom.ALTARS));
+                    if (s != null) return look(slab, s.x() + 0.5, s.y() + 4, s.z() + 0.5, 60, 34);
+                }
+                return null;
+            }
+            case "pitch_bridge" -> {
+                for (int river = 0; river < 4; river++) {
+                    double[] at = KingdomPits.bridge(a, river);
+                    if (at != null) return look(slab, at[0], Kingdom.LEVEL + 2, at[1], 20, 8);
+                }
+                return null;
+            }
             case "last_root" -> {
                 Hearts.Heart h = map.hearts.at((long) Math.floor(x / Hearts.CELL), (long) Math.floor(z / Hearts.CELL));
                 double[] r = Kingdom.root(h, Slabs.exactDepth(slab, Kingdom.LEVEL + 10));
                 return look(slab, r[0], k.top(r[0], r[1]) + 8, r[1], 34, 6);
             }
             default -> {
+                if (found(name) >= 0) {
+                    Kingdom.Site best = null;
+                    for (double reach = 700; reach <= 6000 && best == null; reach *= 2) for (boolean small : new boolean[] {true, false}) for (Kingdom.Site s : small ? k.pieces(x - reach, z - reach, x + reach, z + reach) : k.sites(x - reach, z - reach, x + reach, z + reach))
+                        if (s.find() == found(name) && (best == null || Math.hypot(s.x() - x, s.z() - z) < Math.hypot(best.x() - x, best.z() - z))) best = s;
+                    double off = best == null ? 0 : Math.max(9, best.r() * 1.5);
+                    return best == null ? null : look(slab, best.x() + 0.5, best.y() + 3, best.z() + 0.5, off, off * 0.45);
+                }
                 Kingdom.Quarter q = Kingdom.Quarter.values()[List.of("black_plains", "russet_desert", "olive_fen", "citrine_highland").indexOf(name)];
                 for (double d = 420; d < 1300; d += 60) for (int n = 0; n < 24; n++) {
                     double at = n * Math.PI / 12, px = a.x() + Math.cos(at) * d, pz = a.z() + Math.sin(at) * d;

@@ -169,7 +169,7 @@ public final class Yesod {
             if ((now + p.getId()) % 40 == 0) skimming(level, p);
             thread(level, p, now);
             if (now % 5 == 0) nests(level, p, now);
-            lift(level, p, now);
+            if ((now + p.getId()) % 20 == 0) Wells.tend(level, p, now);
             if (phase == Moon.NEW && (now + p.getId()) % 300 == 0) phantoms(level, p);
         }
         if (phase == Moon.NEW && now % 40 == 0) crumble(level);
@@ -200,36 +200,6 @@ public final class Yesod {
             if (s.getBlock() instanceof MoonBlock.Bright b && b.state(s, at, now, lamps) == Moon.State.SOLID && level.noCollision(YesodMobs.SELENITE.get().getSpawnAABB(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5))) return at.above();
         }
         return null;
-    }
-
-    /** Whoever is in the Pit when it goes is put out on the nearest island. */
-    private static void lift(ServerLevel level, ServerPlayer p, long now) {
-        if (p.getY() > YesodSites.PIT + 3 || p.getY() < YesodSites.PIT - 20) return;
-        BlockPos at = p.blockPosition();
-        if (Moon.pit(at.getX(), at.getZ(), now).solid() || !Moon.pit(at.getX(), at.getZ(), now - 5).solid()) return;
-        AbyssMap map = AbyssLight.map(level);
-        double x = Slabs.virtualX(at.getX()), z = Slabs.virtualZ(at.getZ());
-        long[] pit = AbyssMap.pit(map.hearts.at((long) Math.floor(x / Hearts.CELL), (long) Math.floor(z / Hearts.CELL)));
-        if (Math.max(Math.abs(pit[0] - x), Math.abs(pit[1] - z)) > 28) return;
-        for (AbyssMap.Island i : map.islands(AbyssMap.YESOD, x - 220, z - 220, x + 220, z + 220, p.getY() - 60, p.getY() + 90).stream().sorted(java.util.Comparator.comparingDouble(i -> AbyssMap.hypot(i.x() - x, i.z() - z) + Math.abs(i.y() - p.getY()))).toList()) {
-            // The middle of every island is rock that never goes.
-            for (int k = 0; k < 24; k++) {
-                double a = k * 2.4, d = Math.sqrt(k) * 0.8, ix = i.x() + Math.cos(a) * d, iz = i.z() + Math.sin(a) * d;
-                int[] c = AbyssMap.column(i, ix, iz);
-                if (c == null) continue;
-                BlockPos to = BlockPos.containing(ix + Slabs.realX(AbyssMap.YESOD, 0), c[0] + 1, iz + Slabs.realZ(AbyssMap.YESOD, 0));
-                for (int up = 0; up < 40; up++, to = to.above()) {
-                    BlockState on = level.getBlockState(to.below());
-                    if (on.getBlock() instanceof MoonBlock || !on.isFaceSturdy(level, to.below(), net.minecraft.core.Direction.UP) || !level.noCollision(p.getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(Vec3.atBottomCenterOf(to)))) continue;
-                    p.stopRiding();
-                    p.teleportTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5);
-                    p.resetFallDistance();
-                    p.sendOverlayMessage(Component.translatable("message.darktorch.yesod.lifted"));
-                    level.playSound(null, to, net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, net.minecraft.sounds.SoundSource.BLOCKS, 1.5f, 0.5f);
-                    return;
-                }
-            }
-        }
     }
 
     /** They're up while there's no Moon at all, and only then. */
@@ -343,7 +313,8 @@ public final class Yesod {
             int[] c = AbyssMap.column(i, x, z);
             if (c != null && pos.getY() <= c[0] && pos.getY() >= c[1]) return AbyssMap.hypot(i.x() - x, i.z() - z) < AbyssMap.flat(i) + 4 ? AbyssBlocks.VIOLET_ROCK.get().defaultBlockState() : AbyssBlocks.MOONSTONE.get().defaultBlockState();
         }
-        return pos.getY() <= YesodLand.low(map, x, z) && pos.getY() > YesodLand.BED ? AbyssBlocks.VIOLET_ROCK.get().defaultBlockState() : Blocks.AIR.defaultBlockState();
+        YesodMap.Blob low = YesodMap.best(YesodMap.blobs(map, x, z, x, z), x, z);
+        return low != null && YesodMap.land(low, x, z) > 0.2 && pos.getY() <= YesodMap.low(map, low, x, z) && pos.getY() > YesodMap.low(map, low, x, z) - 5 ? AbyssBlocks.VIOLET_ROCK.get().defaultBlockState() : Blocks.AIR.defaultBlockState();
     }
 
     // ---- What's in the tide ----
@@ -399,11 +370,11 @@ public final class Yesod {
     // ---- The tide ----
 
     /** How fast you sink in it, and how fast you can swim up, in blocks a tick. */
-    private static final double SINK = 0.05, SWIM = 0.075;
+    private static final double SINK = 0.09, SWIM = 0.075;
 
     /** How far something's middle is under the face of the tide, or less than nothing above it. */
     public static double under(net.minecraft.world.entity.Entity e) {
-        return e.level().dimension() == Abyss.LEVEL && e.getY() > Moon.SEA_BED && Slabs.slabAt((long) Math.floor(e.getX()), (long) Math.floor(e.getZ())) == AbyssMap.YESOD ? Moon.tide(time(e.level())) - e.getY() - e.getBbHeight() * 0.5 : -1;
+        return e.level().dimension() == Abyss.LEVEL && e.getY() > Moon.bed(time(e.level())) && Slabs.slabAt((long) Math.floor(e.getX()), (long) Math.floor(e.getZ())) == AbyssMap.YESOD ? Moon.tide(time(e.level())) - e.getY() - e.getBbHeight() * 0.5 : -1;
     }
 
     /** Both sides: it's felt where the moving is done. */
@@ -451,7 +422,7 @@ public final class Yesod {
     private static final double DREAMS_REACH = 600;
     /** How long a dream is, and how long its thread lasts. */
     private static final int DREAM = 100, LASTS = 3600;
-    private static final Set<AbyssMap.Kind> DREAMT_OF = Set.of(AbyssMap.Kind.GRANARIES, AbyssMap.Kind.STEPWELL, AbyssMap.Kind.DREAMING, AbyssMap.Kind.OBSERVATORY, AbyssMap.Kind.MILLS, AbyssMap.Kind.MOUNT, AbyssMap.Kind.TERRACE);
+    private static final Set<AbyssMap.Kind> DREAMT_OF = Set.of(AbyssMap.Kind.GRANARIES, AbyssMap.Kind.STEPWELL, AbyssMap.Kind.DREAMING, AbyssMap.Kind.OBSERVATORY, AbyssMap.Kind.MILLS, AbyssMap.Kind.MOUNT);
 
     /** Somewhere worth dreaming of: what it is, and where in the real world. */
     record Place(String of, Vec3 at) {}
@@ -464,12 +435,6 @@ public final class Yesod {
             if (DREAMT_OF.contains(i.kind()) && d > 90 && d < DREAMS_REACH) all.add(i);
         }
         long h = AbyssMap.mix(map.seed() ^ turn, (long) x, (long) y, (long) z);
-        // Near the new Moon, sometimes it's the Pit.
-        int phase = (int) Math.floorMod(turn, 8L);
-        if ((phase == 3 || phase == 4) && AbyssMap.unit(h, 1) < 0.35) {
-            long[] p = AbyssMap.pit(map.hearts.at((long) Math.floor(x / Hearts.CELL), (long) Math.floor(z / Hearts.CELL)));
-            return new Place("pit", new Vec3(p[0] + Slabs.realX(AbyssMap.YESOD, 0) + 0.5, YesodSites.PIT + 1, p[1] + Slabs.realZ(AbyssMap.YESOD, 0) + 0.5));
-        }
         if (all.isEmpty()) return null;
         AbyssMap.Island i = all.get((int) (AbyssMap.unit(h, 2) * all.size()));
         return new Place(i.kind().name().toLowerCase(java.util.Locale.ROOT), new Vec3(i.x() + Slabs.realX(AbyssMap.YESOD, 0), i.y() + 2, i.z() + Slabs.realZ(AbyssMap.YESOD, 0)));

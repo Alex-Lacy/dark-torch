@@ -90,6 +90,13 @@ final class Kit {
         return this;
     }
 
+    /** A block as it is, already chosen. */
+    void lay(BlockPos at, BlockState b) {
+        laid.remove(at);
+        laid.put(at, b.rotate(turn));
+        if (!b.isAir()) high = Math.max(high, at.getY());
+    }
+
     /** What's been laid at a place so far, or null. */
     private BlockState laid(int x, int y, int z) {
         return laid.get(new BlockPos(x, y, z));
@@ -190,6 +197,7 @@ final class Kit {
 
     /** The ground's height at a place, or -99 past the edge. */
     int ground(int x, int z) {
+        if (s.i.slab() == AbyssMap.MALKUTH && s.b != null) return s.b.map.kingdom.top(s.wx(x, z) + 0.5, s.wz(x, z) + 0.5) - s.y;
         int[] c = AbyssMap.column(s.i, s.wx(x, z) + 0.5, s.wz(x, z) + 0.5);
         return c == null ? -99 : c[0] - s.y;
     }
@@ -206,6 +214,27 @@ final class Kit {
                 if (b != null && y > -50 && laid(x, y, z) == null && s.b.get(s.wx(x, z), s.y + y, s.wz(x, z)).isAir()) s.set(x, y, z, b);
             }
         });
+        return this;
+    }
+
+    long hash() {
+        return s.i.hash();
+    }
+
+    /** A chest with a table of its own. */
+    Kit chest(int x, int y, int z, Direction facing, String table) {
+        set(x, y, z, "air");
+        after.add(() -> s.chest(x, y, z, facing, table));
+        return this;
+    }
+
+    /** One of Gevurah's, which are opened with blood. */
+    Kit bloodChest(int x, int y, int z, Direction facing, String table) {
+        set(x, y, z, "air");
+        after.add(() -> s.b.put(s.wx(x, z), s.y + y, s.wz(x, z), AbyssSites.block("blood_chest").setValue(BloodChestBlock.FACING, s.face(facing)), "darktorch:blood_chest", t -> {
+            t.putString("LootTable", "darktorch:chests/" + table);
+            t.putLong("LootTableSeed", s.i.hash() + x * 31 + z);
+        }));
         return this;
     }
 
@@ -278,6 +307,7 @@ final class Kit {
 
     /** An armour stand with things on it, which nobody can take: head, chest, legs, feet, hand. "" for none. */
     Kit stand(double x, double y, double z, double yaw, boolean arms, String... worn) {
+        if (s.b != null && s.b.doubting) return this;
         String[] slots = {"head", "chest", "legs", "feet", "mainhand", "offhand"};
         figures.add(() -> s.b.figure("minecraft:armor_stand", at(x, y, z), t -> {
             t.store("Rotation", net.minecraft.world.phys.Vec2.CODEC, new net.minecraft.world.phys.Vec2(Mth.wrapDegrees((float) yaw + 90 * s.turn), 0));
@@ -293,6 +323,7 @@ final class Kit {
 
     /** Somebody who lives here. */
     Kit mob(int x, int y, int z, String type) {
+        if (s.b != null && s.b.doubting) return this;
         figures.add(() -> s.b.mob(s.wx(x, z), s.y + y, s.wz(x, z), type));
         return this;
     }

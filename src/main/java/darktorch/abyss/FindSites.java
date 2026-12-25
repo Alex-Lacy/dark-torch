@@ -16,10 +16,13 @@ final class FindSites {
     private static final Map<Integer, String[]> SINCE = Map.of(
             AbyssMap.KETER, new String[] {"ash_lichen[down=true]||pale_ash[layers=2]|pale_ash[layers=3]", "candle[candles=2]"},
             AbyssMap.CHOKMAH, new String[] {"stargrass|stargrass|comet_thistle", "candle[candles=2,lit=true]"},
-            AbyssMap.BINAH, new String[] {"asphodel||moss_carpet", "black_candle[candles=2,lit=true]"},
+            AbyssMap.BINAH, new String[] {"asphodel||moss_carpet", "black_candle[candles=2]"},
+            AbyssMap.DAAT, new String[] {"dead_bush||", "candle[candles=2]"},
             AbyssMap.CHESED, new String[] {"dew_moss_carpet|short_grass|blue_orchid", "light_blue_candle[candles=2,lit=true]"},
             AbyssMap.GEVURAH, new String[] {"fire||cinders", "red_candle[candles=2,lit=true]"},
-            AbyssMap.NETZACH, new String[] {"short_grass|fern|briar|dead_rose", "green_candle[candles=2,lit=true]"},
+            AbyssMap.TIFERET, new String[] {"short_grass|poppy|", "yellow_candle[candles=2,lit=true]"},
+            AbyssMap.NETZACH, new String[] {"dead_rose|briar|", "green_candle[candles=2]"},
+            AbyssMap.MALKUTH, new String[] {"edom_thorn|edom_nettle|", "spent_torch"},
             AbyssMap.YESOD, new String[] {"short_grass|white_tulip|", "white_candle[candles=2,lit=true]"});
 
     /** One that a second look may break, if it stands tall enough to. The name is its floor's and its own: "keter_toy 7" with the ground it needs is in {@link Finds}. */
@@ -40,10 +43,13 @@ final class FindSites {
         KeterFinds.all();
         ChokmahFinds.all();
         BinahFinds.all();
+        DaatFinds.all();
         ChesedFinds.all();
         GevurahFinds.all();
         NetzachFinds.all();
         YesodFinds.all();
+        MalkuthFinds.all();
+        Works.all();
     }
 
     static boolean known(String name) {

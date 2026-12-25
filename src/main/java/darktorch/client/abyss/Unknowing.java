@@ -2,6 +2,8 @@ package darktorch.client.abyss;
 
 import darktorch.DarkTorchMod;
 import darktorch.abyss.AbyssMap;
+import darktorch.abyss.Eden;
+import darktorch.abyss.Slabs;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -28,7 +30,7 @@ public final class Unknowing {
     private static int beat;
 
     private static boolean here() {
-        return AbyssSight.slab() == AbyssMap.DAAT;
+        return AbyssSight.slab() == AbyssMap.DAAT && !Eden.ate(Minecraft.getInstance().player, Eden.Tree.KNOWLEDGE);
     }
 
     @SubscribeEvent
@@ -48,13 +50,21 @@ public final class Unknowing {
         float left = Math.clamp(mc.player.getHealth() / mc.player.getMaxHealth(), 0, 1);
         if (--beat > 0) return;
         beat = 11 + (int) (34 * left);
-        mc.level.playLocalSound(mc.player, SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.1f - 0.5f * left, 0.85f + 0.35f * (1 - left));
+        // Near the bottom it seems to come from down there.
+        if (AbyssSight.depth() == 2) mc.level.playLocalSound(mc.player.getX(), mc.player.getY() - 7, mc.player.getZ(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.6f - 0.5f * left, 0.7f + 0.35f * (1 - left), false);
+        else mc.level.playLocalSound(mc.player, SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.1f - 0.5f * left, 0.85f + 0.35f * (1 - left));
+    }
+
+    /** What reaches you from outside has nobody's name on it. */
+    @SubscribeEvent
+    public static void said(net.neoforged.neoforge.client.event.ClientChatReceivedEvent.Player event) {
+        if (here()) event.setMessage(event.getPlayerChatMessage().decoratedContent());
     }
 
     /** Da'at's curse, after climbing out: the interface stays gone a while (hotbar, health, names, tooltips), without the grey or the heartbeat. */
     private static boolean blank() {
         Minecraft mc = Minecraft.getInstance();
-        return here() || (mc.level != null && mc.level.getGameTime() < darktorch.abyss.AbyssNet.clientBlankUntil);
+        return here() || (mc.level != null && mc.level.getGameTime() < darktorch.abyss.AbyssNet.clientBlankUntil && !Eden.ate(mc.player, Eden.Tree.KNOWLEDGE));
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)

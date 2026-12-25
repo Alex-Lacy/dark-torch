@@ -35,7 +35,22 @@ public final class AbyssSight {
     private static final Look CHESED = new Look(new Vector3f(0.86f, 0.93f, 1), 0.06f, 0.09f, 0.135f, 14, 112);
     private static final Look GEVURAH = new Look(new Vector3f(1, 0.84f, 0.78f), 0.115f, 0.03f, 0.022f, 12, 118);
     private static final Look NETZACH = new Look(new Vector3f(0.9f, 1, 0.86f), 0.1f, 0.122f, 0.088f, 12, 116);
-    private static final Look DAAT = new Look(new Vector3f(1, 1, 1), 0.085f, 0.085f, 0.085f, 14, 124);
+    /** Da'at from the top down: the grey of the Ferryman's lamp, then nothing, then a paler dark coming up off the Deep. */
+    private static final Look[] DAAT = {new Look(new Vector3f(1.05f, 1.05f, 1.05f), 0.1f, 0.1f, 0.1f, 14, 130), new Look(new Vector3f(0.62f, 0.62f, 0.62f), 0.028f, 0.028f, 0.028f, 8, 84), new Look(new Vector3f(0.92f, 0.92f, 0.92f), 0.15f, 0.15f, 0.15f, 20, 150)};
+
+    /** Which of Da'at's three depths the player is in. */
+    static int depth() {
+        return Math.clamp((int) ((Slabs.LAND_MAX_Y - Minecraft.getInstance().player.getY()) / 200), 0, 2);
+    }
+
+    /** They run into one another over forty blocks. */
+    private static Look daat() {
+        double d = (Slabs.LAND_MAX_Y - Minecraft.getInstance().player.getY()) / 200;
+        int k = d < 1.5 ? 0 : 1;
+        float t = (float) Math.clamp((d - k - 1) * 5 + 0.5, 0, 1);
+        Look a = DAAT[k], b = DAAT[k + 1];
+        return new Look(new Vector3f(a.light).lerp(b.light, t), a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t, a.near + (b.near - a.near) * t, a.far + (b.far - a.far) * t);
+    }
     /** Between Hearts it's dusk. {@link #tiferet} makes the lit country and the black one out of these. */
     private static final Look DUSK = new Look(new Vector3f(0.98f, 0.9f, 0.78f), 0.2f, 0.135f, 0.08f, 12, 120), DAY = new Look(new Vector3f(1, 0.94f, 0.82f), 0.76f, 0.6f, 0.37f, 62, 128);
     /** Hod, lamplit: old wood and paper, with a brown dusk at the end of every long room. */
@@ -79,7 +94,7 @@ public final class AbyssSight {
     private static Look yesod() {
         float m = YesodSky.light();
         double eye = Minecraft.getInstance().gameRenderer.mainCamera().position().y;
-        if (eye < YesodSky.tide() && eye > Moon.SEA_BED) return new Look(new Vector3f(0.62f, 0.64f, 0.8f).mul(0.6f + 0.4f * m), 0.27f + 0.17f * m, 0.28f + 0.18f * m, 0.36f + 0.2f * m, 0, 8);
+        if (eye < YesodSky.tide() && eye > YesodSky.bed()) return new Look(new Vector3f(0.62f, 0.64f, 0.8f).mul(0.6f + 0.4f * m), 0.27f + 0.17f * m, 0.28f + 0.18f * m, 0.36f + 0.2f * m, 0, 8);
         return new Look(new Vector3f(0.4f, 0.37f, 0.6f).lerp(new Vector3f(0.86f, 0.87f, 1), m), 0.035f + 0.1f * m, 0.028f + 0.095f * m, 0.075f + 0.15f * m, 18, 126);
     }
 
@@ -94,6 +109,7 @@ public final class AbyssSight {
 
     /** Dark sight fails on the way down to Malkuth, closing in and catching again less and less, and there it shows nothing at all. */
     private static float failing(int slab) {
+        if (survey) return 1;
         if (slab >= AbyssMap.MALKUTH) return 0;
         Minecraft mc = Minecraft.getInstance();
         double start = Slabs.seamDepth(AbyssMap.YESOD) + Slabs.VEIL_HALF, end = Slabs.seamDepth(AbyssMap.MALKUTH - 1), t = (Slabs.exactDepth(slab, mc.player.getEyePosition(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false)).y) - start) / (end - start);
@@ -113,8 +129,13 @@ public final class AbyssSight {
         return new Look(new Vector3f(usual.light).mul(k), usual.r * k, usual.g * k, usual.b * k, usual.near, usual.far * (0.5f + 0.5f * k));
     }
 
+    /** Lights the lowest places evenly, for taking pictures of what's built there. Nothing in the game turns it on. */
+    private static boolean survey;
+    private static final Look SURVEY = new Look(new Vector3f(0.75f, 0.72f, 0.7f), 0.1f, 0.09f, 0.1f, 90, 240);
+
     private static Look of(int slab) {
-        return slab == AbyssMap.KETER ? KETER : slab == AbyssMap.CHOKMAH ? CHOKMAH : slab == AbyssMap.CHESED ? CHESED : slab == AbyssMap.DAAT ? DAAT : slab == AbyssMap.GEVURAH ? GEVURAH : slab == AbyssMap.TIFERET ? tiferet() : slab == AbyssMap.NETZACH ? NETZACH : slab == AbyssMap.HOD ? HOD : slab == AbyssMap.YESOD ? yesod() : slab >= AbyssMap.FALL ? KINGDOM : BINAH;
+        if (survey && slab >= AbyssMap.FALL) return SURVEY;
+        return slab == AbyssMap.KETER ? KETER : slab == AbyssMap.CHOKMAH ? CHOKMAH : slab == AbyssMap.CHESED ? CHESED : slab == AbyssMap.DAAT ? daat() : slab == AbyssMap.GEVURAH ? GEVURAH : slab == AbyssMap.TIFERET ? tiferet() : slab == AbyssMap.NETZACH ? NETZACH : slab == AbyssMap.HOD ? HOD : slab == AbyssMap.YESOD ? yesod() : slab >= AbyssMap.FALL ? KINGDOM : BINAH;
     }
 
     /** The slab the camera is in, or -1 if it isn't in the Abyss. */

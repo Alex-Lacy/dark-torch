@@ -36,7 +36,12 @@ public final class AbyssNet {
                 .playToClient(Dream.TYPE, Dream.CODEC, (payload, context) -> dream.accept(payload))
                 .playToClient(Blank.TYPE, Blank.CODEC, (payload, context) -> clientBlankUntil = payload.until())
                 .playToClient(Ripple.TYPE, Ripple.CODEC, (payload, context) -> ripple.accept(payload))
-                .playToClient(Dark.TYPE, Dark.CODEC, (payload, context) -> Tiferet.darkens(true, payload));
+                .playToClient(Dark.TYPE, Dark.CODEC, (payload, context) -> Tiferet.darkens(true, payload))
+                .playToClient(Echoes.Shown.TYPE, Echoes.Shown.CODEC, (payload, context) -> Echoes.shown.accept(payload))
+                .playToClient(Eden.Hunters.TYPE, Eden.Hunters.CODEC, (payload, context) -> Eden.hunters = java.util.Set.copyOf(payload.ids()))
+                .playToServer(Echoes.Swung.TYPE, Echoes.Swung.CODEC, (payload, context) -> {
+                    if (context.player() instanceof ServerPlayer p) Echoes.swung(p);
+                });
     }
 
     /** How far on from the world's clock the Moon's is. */

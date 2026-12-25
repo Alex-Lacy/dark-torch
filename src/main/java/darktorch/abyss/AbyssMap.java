@@ -43,7 +43,7 @@ public final class AbyssMap {
     /** How big the King of the Wood's islands are. */
     static final double GROVE = 24.5;
 
-    public enum Kind { ISLET, POOL, REMNANT, SHARD_ISLET, ARRIVAL, DUST, STARFIELD, WHEEL, STACKS, CAMP, NIGHT, TARN, GRAVEYARD, WEEPING, BARROW, LOAM, RAIN, THUNDER, ICE, MEADOW, SCAR, SHRINE, HOSPICE, DOUBT, DOUBT_CAMP, DOUBT_WOOD, SCORCHED, CINDER, VENT, BLADES, SOUL, SLAG, MARBLE, STATUES, GROVE, GARDEN, HEDGES, FOUNTAIN, GLASSHOUSE, MONSTER, FALLEN, ROOST, TOWER, SERPENT, MIRE, ROOTFALL, MOONROCK, GRANARIES, STEPWELL, DREAMING, IVORY, OBSERVATORY, MILLS, MOUNT, TERRACE, TRIAL, PALACE, FIND }
+    public enum Kind { ISLET, POOL, REMNANT, SHARD_ISLET, ARRIVAL, DUST, STARFIELD, WHEEL, STACKS, CAMP, NIGHT, TARN, GRAVEYARD, WEEPING, BARROW, LOAM, RAIN, THUNDER, ICE, MEADOW, SCAR, SHRINE, HOSPICE, DOUBT, DOUBT_CAMP, DOUBT_WOOD, DOUBT_GROVE, SCORCHED, CINDER, VENT, BLADES, SOUL, SLAG, MARBLE, STATUES, GROVE, GARDEN, HEDGES, FOUNTAIN, GLASSHOUSE, MONSTER, FALLEN, ROOST, TOWER, SERPENT, MIRE, ROOTFALL, MOONROCK, GRANARIES, STEPWELL, DREAMING, IVORY, OBSERVATORY, MILLS, MOUNT, WELL, TRIAL, PALACE, FIND }
 
     /** What shape an island is that nothing is built on. */
     public enum Form { PLAIN, BROKEN, RING, BOWL, STEPS, STACK, CLEFT, CRESCENT, TWIN, LONG, SHELF, DOME }
@@ -60,9 +60,9 @@ public final class AbyssMap {
 
     /** A piece of a great ring: centre, the ring's plane (u and v, both unit), its radius, band thickness, and the arc kept (radians from u). */
     public record Arc(double x, double y, double z, double[] u, double[] v, double[] n, double r, double thick, double from, double to, long hash) {
-        /** One shard in eight has the Hollow Crown lying on it. */
+        /** One shard in forty has the Hollow Crown lying on it. */
         public boolean crowned() {
-            return unit(hash, 40) < 0.125;
+            return unit(hash, 40) < 0.025;
         }
 
         /** Just inside the higher of its two broken ends. */
@@ -124,8 +124,10 @@ public final class AbyssMap {
     private record Rows(int cell, int height, double least, double most) {}
 
     private static final Rows KETER_ROWS = new Rows(108, 22, 30, 46), GEVURAH_ROWS = new Rows(136, 25, 38, 60), ROWS = new Rows(144, 24, 40, 62), DAAT_ROWS = new Rows(190, 100, 13, 26), YESOD_ROWS = new Rows(144, 56, 44, 72);
-    /** Yesod has only three rows, all of them over the one lowland. */
+    /** Yesod has only three rows, over the low islands. */
     private static final int YESOD_DEEP = 3;
+    /** The share of Yesod's islands with a well on them, of rock and of the Moon's stone together. There are the low islands' as well. */
+    static final double WELLS = 0.0155;
     /** Rows before the pattern comes round again, and how far an island may stand from the middle of its cell. */
     private static final int TURN = 5, STRAY = 6;
 
@@ -316,11 +318,15 @@ public final class AbyssMap {
         return false;
     }
 
-    /** Where Yesod's Pit is, in the country round a Heart. */
-    static long[] pit(Hearts.Heart h) {
-        double a = unit(h.hash(), 95) * Math.PI * 2, d = 330 + 200 * unit(h.hash(), 96);
-        return new long[] {(long) Math.floor(h.x() + Math.cos(a) * d), (long) Math.floor(h.z() + Math.sin(a) * d)};
+    /** Which tree is really there in a grove of Da'at's: 1 Knowledge, 2 Life, or 0 for one that's a Doubt like the rest. Three groves in ten have one. */
+    static int tree(Island i) {
+        double k = unit(mix(i.hash(), 1, 0, 420), 0);
+        return i.kind() != Kind.DOUBT_GROVE || k >= 0.3 ? 0 : k < 0.15 ? 1 : 2;
     }
+
+    /** By Da'at's three depths, 200 blocks each: how many of the places have an island, and where in 0..1 its kinds end: bare, camp, wood, grove, and the rest are other floors'. */
+    private static final double[] DAAT_ISLANDS = {0.86, 0.58, 0.76};
+    private static final double[][] DAAT_KINDS = {{0.52, 0.9, 0.96, 0.98}, {0.32, 0.42, 0.66, 0.71}, {0.46, 0.66, 0.84, 0.95}};
 
     /** The island of one cell, or null. */
     Island island(int slab, long ix, int row, long iz) {
@@ -328,32 +334,36 @@ public final class AbyssMap {
         double off = shiftX(slab, row), offZ = shiftZ(slab, row);
         long h = mix(seed, ix * 31 + slab, row, iz);
         boolean arrival = slab == KETER && row == 0 && ix == 0 && iz == 0;
-        if (slab == DAAT && unit(h, 0) > 0.74) return null;
+        // Da'at has three depths: hope at the top, almost nothing in the middle, and the groves mostly at the bottom.
+        int depth = Math.clamp((int) ((24 + (row + 0.5) * v) / 200), 0, 2);
+        if (slab == DAAT && unit(h, 0) > DAAT_ISLANDS[depth]) return null;
         Rows rows = rows(slab);
         double k = unit(h, 1), r = slab == DAAT ? 13 + 13 * k : rows.least + (rows.most - rows.least) * Math.pow(k, 1.3);
         Kind kind;
         double pick = unit(h, 2);
         // Whatever is counted by the distance between them (camps, libraries, shrines, hospices) has a chance to match how many islands there are.
         if (slab == KETER) {
-            kind = pick < 0.083 ? Kind.SHARD_ISLET : pick < 0.143 ? Kind.REMNANT : pick < 0.183 ? Kind.POOL : Kind.ISLET;
+            kind = pick < 0.04 ? Kind.SHARD_ISLET : pick < 0.07 ? Kind.REMNANT : pick < 0.085 ? Kind.POOL : Kind.ISLET;
         } else if (slab == BINAH) {
             kind = pick < GRAVEYARDS ? Kind.GRAVEYARD : pick < GRAVEYARDS + 0.067 ? Kind.WEEPING : pick < GRAVEYARDS + 0.067 + BARROWS ? Kind.BARROW : pick < GRAVEYARDS + 0.0695 + BARROWS ? Kind.CAMP : pick < 0.4 ? Kind.TARN : Kind.NIGHT;
         } else if (slab == DAAT) {
-            kind = pick < 0.52 ? Kind.DOUBT : pick < 0.83 ? Kind.DOUBT_CAMP : Kind.DOUBT_WOOD;
+            double[] of = DAAT_KINDS[depth];
+            kind = pick < of[0] ? Kind.DOUBT : pick < of[1] ? Kind.DOUBT_CAMP : pick < of[2] ? Kind.DOUBT_WOOD : pick < of[3] ? Kind.DOUBT_GROVE : Kind.FIND;
+            if (kind == Kind.DOUBT_GROVE) r = Math.max(r, 21);
         } else if (slab == CHESED) {
             kind = pick < 0.14 ? Kind.RAIN : pick < 0.168 ? Kind.THUNDER : pick < 0.25 ? Kind.ICE : pick < 0.285 ? Kind.MEADOW : pick < 0.345 ? Kind.SCAR : pick < 0.35 ? Kind.SHRINE
                     : pick < 0.357 ? Kind.HOSPICE : pick < 0.362 ? Kind.CAMP : Kind.LOAM;
         } else if (slab == GEVURAH) {
             kind = pick < 0.16 ? Kind.CINDER : pick < 0.2 ? Kind.VENT : pick < 0.3 ? Kind.BLADES : pick < 0.367 ? Kind.SOUL : pick < 0.407 ? Kind.SLAG : pick < 0.4095 ? Kind.CAMP : pick < 0.4135 ? Kind.TRIAL : Kind.SCORCHED;
         } else if (slab == TIFERET) {
-            kind = pick < 0.13 ? Kind.STATUES : pick < 0.21 ? Kind.GROVE : pick < 0.2125 ? Kind.CAMP : Kind.MARBLE;
+            kind = pick < 0.04 ? Kind.STATUES : pick < 0.12 ? Kind.GROVE : pick < 0.1225 ? Kind.CAMP : Kind.MARBLE;
         } else if (slab == NETZACH) {
-            kind = pick < 0.06 ? Kind.HEDGES : pick < 0.12 ? Kind.FOUNTAIN : pick < 0.155 ? Kind.GLASSHOUSE : pick < 0.2 ? Kind.MONSTER : pick < 0.26 ? Kind.FALLEN : pick < 0.285 ? Kind.ROOST
-                    : pick < 0.294 ? Kind.TOWER : pick < 0.309 ? Kind.SERPENT : pick < 0.314 ? Kind.CAMP : pick < 0.319 && !camped(slab, ix, row, iz) ? Kind.MIRE : Kind.GARDEN;
+            kind = pick < 0.02 ? Kind.HEDGES : pick < 0.04 ? Kind.FOUNTAIN : pick < 0.06 ? Kind.GLASSHOUSE : pick < 0.08 ? Kind.MONSTER : pick < 0.1 ? Kind.FALLEN : pick < 0.115 ? Kind.ROOST
+                    : pick < 0.124 ? Kind.TOWER : pick < 0.139 ? Kind.SERPENT : pick < 0.144 ? Kind.CAMP : pick < 0.149 && !camped(slab, ix, row, iz) ? Kind.MIRE : Kind.GARDEN;
         } else if (slab == YESOD) {
             // The tide comes up over the lowest row, and what the tide is for stands there.
-            kind = pick < 0.02 ? Kind.CAMP : pick < 0.09 ? Kind.GRANARIES : pick < 0.15 ? Kind.DREAMING : pick < 0.19 ? Kind.IVORY : pick < 0.26 ? Kind.OBSERVATORY : pick < 0.31 ? Kind.MILLS : pick < 0.4 ? Kind.TERRACE
-                    : pick < 0.62 && row == YESOD_DEEP - 1 ? unit(h, 10) < 0.6 ? Kind.STEPWELL : Kind.MOUNT : Kind.MOONROCK;
+            kind = pick < 0.02 ? Kind.CAMP : pick < 0.05 ? Kind.GRANARIES : pick < 0.08 ? Kind.DREAMING : pick < 0.12 ? Kind.IVORY : pick < 0.15 ? Kind.OBSERVATORY : pick < 0.18 ? Kind.MILLS : pick < 0.18 + WELLS ? Kind.WELL
+                    : pick >= 0.4 && pick < 0.62 && row == YESOD_DEEP - 1 ? unit(h, 10) < 0.6 ? Kind.STEPWELL : Kind.MOUNT : Kind.MOONROCK;
         } else {
             kind = pick < 0.1 ? Kind.STARFIELD : pick < 0.125 ? Kind.WHEEL : pick < 0.128 ? Kind.STACKS : pick < 0.128 + CHOKMAH_CAMPS ? Kind.CAMP : Kind.DUST;
         }
@@ -366,6 +376,9 @@ public final class AbyssMap {
         if (kind == Kind.STARFIELD && country == Countries.CHOKMAH_WHEELYARD && own < 0.7) kind = Kind.DUST;
         if (kind == Kind.DUST && country == Countries.CHOKMAH_WHEELYARD && own < 0.05) kind = Kind.WHEEL;
         if (kind == Kind.GROVE) r = GROVE;
+        // A building has as much island as it needs.
+        int work = country == null || arrival || !plain(kind) ? -1 : Finds.building(country, unit(h, 304));
+        if (work >= 0) r = Math.max(r, Finds.ALL.get(work).level() * 1.4);
         if (arrival) {
             kind = Kind.ARRIVAL;
             r = 22;
@@ -401,11 +414,6 @@ public final class AbyssMap {
         if (slab == YESOD) {
             Hearts.Heart h1 = hearts.at((long) Math.floor(x / Hearts.CELL), (long) Math.floor(z / Hearts.CELL));
             if (hypot(h1.x() - x, h1.z() - z) < r * 1.3 + 30) return null;
-            // Nor does anything hang in the Pit.
-            if (row == YESOD_DEEP - 1) for (Hearts.Heart h2 : hearts.touching(x - 700, z - 700, x + 700, z + 700)) {
-                long[] pit = pit(h2);
-                if (hypot(pit[0] - x, pit[1] - z) < r * 1.5 + 34) return null;
-            }
         }
         boolean scorched = false;
         if (slab == CHOKMAH) {
@@ -418,7 +426,13 @@ public final class AbyssMap {
             if (scorched && kind != Kind.WHEEL) kind = Kind.DUST;
         }
         if (slab == TIFERET) country = Countries.at(this, slab, x, y, z);
-        int find = country == null || scorched || r < 24 || !plain(kind) || unit(h, 303) >= Finds.SHARE ? -1 : Finds.pick(country, ix, row, iz, r);
+        // Tiferet's countries follow its Hearts, and are only known once the island's place is.
+        if (slab == TIFERET && country != null && plain(kind)) {
+            work = Finds.building(country, unit(h, 304));
+            if (work >= 0 && r < Finds.ALL.get(work).level() * 1.3) work = -1;
+        }
+        int find = work >= 0 && !scorched && r >= Finds.ALL.get(work).level() * 1.25 ? work : country == null || scorched || r < 24 || !plain(kind) || unit(h, 303) >= Finds.SHARE ? -1 : Finds.pick(country, ix, row, iz, r);
+        if (slab == DAAT) find = kind == Kind.FIND ? Finds.borrowed(unit(h, 305), r) : kind == Kind.DOUBT && r > 15 && unit(h, 303) < 0.4 ? Finds.doubt(unit(h, 305)) : -1;
         if (find >= 0) kind = Kind.FIND;
         Form form = country == null || find >= 0 || flat(kind) > 0 || !shaped(kind) ? Form.PLAIN : country.form(h);
         // A shape with a piece out of it is made of a bigger island, so there's as much to land on.
@@ -518,8 +532,9 @@ public final class AbyssMap {
             case OBSERVATORY -> 20;
             case MILLS -> 13;
             case MOUNT -> 21;
-            case TERRACE -> 6;
+            case WELL -> 4;
             case DOUBT, DOUBT_CAMP, DOUBT_WOOD -> 6;
+            case DOUBT_GROVE -> 10;
             case PALACE -> Palace.LEVEL;
             default -> 0;
         };
@@ -528,7 +543,7 @@ public final class AbyssMap {
     /** Whether one of Yesod's plain islands has a vault on it, that opens at the half Moon. Never where the tide would be over it then. */
     static boolean vault(Island i) {
         double k = unit(i.hash, 270);
-        return i.kind == Kind.MOONROCK && k >= 0.72 && k < 0.88 && i.y > (Moon.LOW_TIDE + Moon.HIGH_TIDE) / 2 + 6;
+        return i.kind == Kind.MOONROCK && k >= 0.72 && k < 0.8 && i.y > (Moon.LOW_TIDE + Moon.HIGH_TIDE) / 2 + 6;
     }
 
     /** The land of an island in one column: {top, bottom} (both inclusive), or null where there's none. */

@@ -12,8 +12,8 @@ import java.util.Map;
 public final class Finds {
     private Finds() {}
 
-    /** One of them: its name with its floor's in front, the country it's kept to or null, and how much level ground it stands on. */
-    public record Find(String name, int slab, Countries country, double level) {}
+    /** One of them: its name with its floor's in front, the country it's kept to or null, how much level ground it stands on, and for a building ({@link Works}) the share of ordinary islands that have it, or 0. */
+    public record Find(String name, int slab, Countries country, double level, double share) {}
 
     /** The share of ordinary islands that have one. */
     static final double SHARE = 0.06;
@@ -26,6 +26,11 @@ public final class Finds {
             {"keter_feather_fall", "wings 9 quill down_bed bowl_feather wing_bone 8 feather_heap"},
             {"keter_court", "outward_thrones 9 censer fallen_bell 7 trumpet 9 sky_well half_stair 7"},
             {"keter", "arch waymark rest fallen_pillar 10"},
+            {"malkuth_black_plains", "plough scarecrow door 7 mound 7 stones 7 charcoal bone_cart dead_orchard 8"},
+            {"malkuth_russet_desert", "milestone machine 7 dry_well egg packs 7 wind_arch 7 dry_boat signpost"},
+            {"malkuth_olive_fen", "causeway 8 lamp_post snakeskin 9 seep shoe steps 7 drowned_tree 8 eel_traps"},
+            {"malkuth_citrine_highland", "cairn den 6 small_throne last_stand set_table burned_crown cell beacon"},
+            {"daat", "laid_table made_bed open_door lit_window coat cradle chimney desks 8 well own_grave boat stair 7"},
             {"chokmah_starfields", "dead_star 7 crater 8 rope_ladder great_ball 8 broken_ball shepherds_staff shy_ring 7 framing_stone childs_stars star_bucket pressed_bed 9 comet_trail 7"},
             {"chokmah", "orrery 9 great_lens floor_chart 8 lit_desk telescope feather_scale hourglass same_book chalk 7 abacus spectacles"},
             {"chokmah_burning", "glass_tree 7 burned_shadow melted_bell bloom_line fused_armour glass_prints"},
@@ -53,7 +58,39 @@ public final class Finds {
             {"yesod", "arch waymark rest fallen_pillar 10"},
     };
 
+    /** The buildings: a country or a floor, then each one's name, its level ground, and how many of a thousand ordinary islands there have it. */
+    private static final String[][] WORKS = {
+            {"keter_court", "throne_ring 23 6"},
+            {"keter_shard_field", "near_whole_ring 13 6"},
+            {"keter_thorn_brake", "great_crown 19 6"},
+            {"chokmah_starfields", "observatory 21 5 standing_ring 16 8"},
+            {"chokmah", "scholars_cell 9 6"},
+            {"binah_yards", "lych_gate 9 9 sextons_hut 11 8"},
+            {"binah_shore", "drowned_colonnade 21 9"},
+            {"chesed_meadow", "open_tent 14 6 rain_cistern 13 8"},
+            {"chesed_ice", "frozen_hospice 17 7"},
+            {"chesed_kings_land", "tithe_barn 14 8"},
+            {"chesed", "wayside_shelter 8 7"},
+            {"gevurah_cinder", "city_of_refuge 30 5 ordeal 13 7"},
+            {"gevurah_swords", "gibbet_row 18 7 watch_tower 8 7"},
+            {"gevurah_works", "great_forge 23 6 armoury 13 7"},
+            {"gevurah", "cell_block 12 5"},
+            {"tiferet_open_floor", "quarry 22 5 hunters_lodge 11 6"},
+            {"tiferet_lit_country", "cairn 12 8 covered_well 9 7"},
+            {"tiferet", "bell_tower 8 5"},
+            {"netzach_vintage", "vineyard 19 30 great_press 22 7 feast_hall 18 8"},
+            {"netzach_victory", "triumphal_arch 14 9 stone_tents 15 10"},
+            {"malkuth_black_plains", "threshing_floor 15 5"},
+            {"malkuth_russet_desert", "caravanserai 21 6"},
+            {"malkuth_olive_fen", "stilt_house 9 7"},
+            {"malkuth_citrine_highland", "wind_fort 13 5"},
+            {"malkuth", "sweet_well 9 3"},
+            {"yesod_high", "shepherds_fold 14 8"},
+            {"yesod_low", "bell_buoy 8 8"},
+    };
+
     public static final List<Find> ALL = new ArrayList<>();
+    private static final Map<Countries, int[]> BUILT = new EnumMap<>(Countries.class);
     private static final Map<Countries, int[]> IN = new EnumMap<>(Countries.class);
 
     static {
@@ -63,21 +100,43 @@ public final class Finds {
             String[] words = list[1].split("\\s+");
             for (int k = 0; k < words.length; k++) {
                 boolean sized = k + 1 < words.length && Character.isDigit(words[k + 1].charAt(0));
-                ALL.add(new Find(AbyssMap.floorKey(slab) + "_" + words[k], slab, country, sized ? Double.parseDouble(words[k + 1]) : 6));
+                ALL.add(new Find(AbyssMap.floorKey(slab) + "_" + words[k], slab, country, sized ? Double.parseDouble(words[k + 1]) : 6, 0));
                 if (sized) k++;
             }
         }
+        for (String[] list : WORKS) {
+            Countries country = java.util.Arrays.stream(Countries.values()).filter(c -> c.key.equals(list[0])).findFirst().orElse(null);
+            int slab = country != null ? country.slab : slab(list[0]);
+            String[] words = list[1].split("\\s+");
+            for (int k = 0; k < words.length; k += 3) ALL.add(new Find(AbyssMap.floorKey(slab) + "_" + words[k], slab, country, Double.parseDouble(words[k + 1]), Double.parseDouble(words[k + 2]) / 1000));
+        }
         for (Countries c : Countries.values()) {
+            BUILT.put(c, java.util.stream.IntStream.range(0, ALL.size()).filter(k -> ALL.get(k).share > 0 && (ALL.get(k).country == c || ALL.get(k).country == null && ALL.get(k).slab == c.slab)).toArray());
             // Those of the country first, then the floor's, dealt in among them.
             List<Integer> own = new ArrayList<>(), any = new ArrayList<>();
-            for (int k = 0; k < ALL.size(); k++) if (ALL.get(k).slab == c.slab) if (ALL.get(k).country == c) own.add(k); else if (ALL.get(k).country == null) any.add(k);
+            for (int k = 0; k < ALL.size(); k++) if (ALL.get(k).slab == c.slab && ALL.get(k).share == 0) if (ALL.get(k).country == c) own.add(k); else if (ALL.get(k).country == null) any.add(k);
             for (int k = 0; k < any.size(); k++) own.add(Math.min(own.size(), k * 4 + 2), any.get(k));
             IN.put(c, own.stream().mapToInt(Integer::intValue).toArray());
         }
     }
 
+    private static final int[] DAAT = java.util.stream.IntStream.range(0, ALL.size()).filter(k -> ALL.get(k).slab == AbyssMap.DAAT).toArray(),
+            OTHERS = java.util.stream.IntStream.range(0, ALL.size()).filter(k -> ALL.get(k).slab > AbyssMap.DAAT && ALL.get(k).level >= 6.5 || ALL.get(k).slab == AbyssMap.BINAH && ALL.get(k).level >= 6.5).toArray();
+
+    /** What stands on one of Da'at's bare islands: one of its own twelve. */
+    static int doubt(double roll) {
+        return DAAT[(int) (roll * DAAT.length)];
+    }
+
+    /** Something of another floor's that stands on a false island of a size: any of theirs that fits. */
+    static int borrowed(double roll, double r) {
+        int[] fit = java.util.stream.IntStream.of(OTHERS).filter(k -> ALL.get(k).level * 1.3 <= r).toArray();
+        return fit[(int) (roll * fit.length)];
+    }
+
     private static int slab(String floor) {
-        for (int s = 0; s < AbyssMap.FLOORS; s++) if (AbyssMap.floorKey(s).equals(floor)) return s;
+        // From the bottom, because the Fall is named after Malkuth too.
+        for (int s = AbyssMap.FLOORS - 1; s >= 0; s--) if (AbyssMap.floorKey(s).equals(floor)) return s;
         throw new IllegalArgumentException("No floor or country called " + floor);
     }
 
@@ -98,6 +157,25 @@ public final class Finds {
         int step = all.length > 8 ? all.length * 5 / 13 : 2;
         int f = all[(int) Math.floorMod(ix + iz * step + row * 3L, (long) all.length)];
         return ALL.get(f).level > r * 0.6 ? -1 : f;
+    }
+
+    /** Which small thing one of Malkuth's places has: dealt out in turn, so that no two alike are near each other. */
+    static int next(Countries c, long cx, long cz) {
+        int[] all = IN.get(c);
+        return all[(int) Math.floorMod(cx + cz * (all.length * 5L / 13), (long) all.length)];
+    }
+
+    /** One of a country's buildings, each as often as its share says. */
+    static int work(Countries c, double roll) {
+        double all = 0;
+        for (int k : BUILT.get(c)) all += ALL.get(k).share;
+        return building(c, roll * all);
+    }
+
+    /** Which building an ordinary island of a country has, by a number in 0..1, or -1 for none. */
+    static int building(Countries c, double roll) {
+        for (int k : BUILT.get(c)) if ((roll -= ALL.get(k).share) < 0) return k;
+        return -1;
     }
 
     /** What's the matter with any of them: no builder, or made of something that doesn't exist. For the tests. */

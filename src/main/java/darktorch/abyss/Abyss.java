@@ -79,6 +79,7 @@ public final class Abyss {
         gameBus.addListener(Netzach::tick);
         gameBus.addListener(Yesod::tick);
         gameBus.addListener(Hod::tick);
+        Echoes.register(gameBus);
         gameBus.addListener(Malkuth::tick);
         gameBus.addListener(Malkuth::placed);
         gameBus.addListener(Yesod::held);
@@ -92,6 +93,8 @@ public final class Abyss {
         gameBus.addListener(Tiferet::opened);
         Grove.register(gameBus);
         DisputersHall.register(gameBus);
+        Eden.register(modBus, gameBus);
+        Unheard.register(gameBus);
         Mire.register(gameBus);
         gameBus.addListener(Keepers::died);
         gameBus.addListener(Keepers::used);
@@ -172,7 +175,7 @@ public final class Abyss {
         boolean preload = level.getGameTime() % 20 == 0;
         if (preload) capView(level);
         List<Entity> crossing = new ArrayList<>();
-        List<Entity> lost = new ArrayList<>();
+        List<Entity> lost = new ArrayList<>(), dropping = new ArrayList<>();
         for (Entity e : level.getAllEntities()) {
             // Arrows and other projectiles vanish in the whiteout instead of hanging at the seam.
             if (e instanceof net.minecraft.world.entity.projectile.Projectile) {
@@ -186,14 +189,19 @@ public final class Abyss {
             int slab = Slabs.slabAt((long) Math.floor(e.getX()), (long) Math.floor(e.getZ()));
             if (slab < 0) continue;
             double y = e.getY();
+            if (slab == AbyssMap.YESOD && Wells.takes(level, e)) {
+                dropping.add(e);
+                continue;
+            }
             if (Slabs.crossesDown(slab, y) || Slabs.crossesUp(slab, y)) crossing.add(e);
             else if (preload && e instanceof Player) {
                 // Approaching a veil: have the far side ready before we get there.
-                if (y < Slabs.downAt(slab) + PRELOAD && slab < Slabs.COUNT - 1) ticket(level, e, AbyssMap.below(slab));
+                if ((y < Slabs.downAt(slab) + PRELOAD || slab == AbyssMap.MALKUTH - 1 && e.getDeltaMovement().y < 0) && slab < Slabs.COUNT - 1) ticket(level, e, AbyssMap.below(slab));
                 else if (y > Slabs.UP_AT - PRELOAD && slab > 0) ticket(level, e, AbyssMap.above(slab));
             }
         }
         for (Entity e : crossing) cross(level, e);
+        for (Entity e : dropping) Wells.down(level, e);
         for (Entity e : lost) {
             if (e instanceof ItemEntity item) darktorch.relic.RelicRegister.vanished(item);
             e.discard();
@@ -205,8 +213,13 @@ public final class Abyss {
         return false;
     }
 
-    private static void ticket(ServerLevel level, Entity e, int toSlab) {
+    static void ticket(ServerLevel level, Entity e, int toSlab) {
         long vx = Slabs.virtualX((long) Math.floor(e.getX())), vz = Slabs.virtualZ((long) Math.floor(e.getZ()));
+        double[] hall = Hod.landing(level, e, toSlab);
+        if (hall != null) {
+            vx = (long) hall[0];
+            vz = (long) hall[1];
+        }
         ChunkPos at = new ChunkPos((int) (Slabs.realX(toSlab, vx) >> 4), (int) (Slabs.realZ(toSlab, vz) >> 4));
         level.getChunkSource().addTicketWithRadius(TicketType.PORTAL, at, e instanceof Player || hasPlayerPassenger(e) ? PRELOAD_RADIUS : 2);
     }
@@ -245,17 +258,25 @@ public final class Abyss {
             if (slab == AbyssMap.DAAT) ascended(e, slab);
             return;
         }
-        if (to >= AbyssMap.FLOORS) {
-            // Nothing is built below the last floor yet: whoever gets through comes round again.
+        if (slab == AbyssMap.FALL && to < slab) {
+            if (Wells.up(level, e)) ascended(e, slab);
+            return;
+        }
+        // There's nothing under Yesod but the top of it again. The way down is the wells.
+        if (slab == AbyssMap.YESOD && to > slab || to >= AbyssMap.FLOORS) {
             ticket(level, e, slab);
             e.teleport(new TeleportTransition(level, clear(level, e.position().add(0, Slabs.period(slab), 0)), Vec3.ZERO, 0, 0, KEEP, TeleportTransition.DO_NOTHING));
-            AbyssRules.turnedBack(e);
+            if (slab != AbyssMap.YESOD) AbyssRules.turnedBack(e);
+            else if (darktorch.ModConfigs.YESOD_LOOP_PRICE.get()) AbyssRules.roundAgain(e);
             return;
         }
         double dy = to > slab ? Slabs.period(slab) : -Slabs.period(to);
         double dx = (Slabs.cellX(to) - Slabs.cellX(slab)) * (double) Slabs.SPACING, dz = (Slabs.cellZ(to) - Slabs.cellZ(slab)) * (double) Slabs.SPACING;
         Vec3 dest = new Vec3(e.getX() + dx, e.getY() + dy, e.getZ() + dz);
         ticket(level, e, to);
+        double[] hall = Hod.landing(level, e, to);
+        if (hall != null) dest = new Vec3(Slabs.realX(to, 0) + hall[0], dest.y, Slabs.realZ(to, 0) + hall[1]);
+        if (to == AbyssMap.HOD && to > slab) Hod.falling(e);
         e.teleport(new TeleportTransition(level, dest, Vec3.ZERO, 0, 0, KEEP, TeleportTransition.DO_NOTHING));
         if (to < slab) ascended(e, slab);
     }
@@ -278,7 +299,7 @@ public final class Abyss {
                 .then(Commands.literal("goto").then(Commands.argument("place", com.mojang.brigadier.arguments.StringArgumentType.word())
                         .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(AbyssPlaces.names(), b))
                         .executes(c -> go(c.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "place")))))
-                .then(Commands.literal("gallery").then(Commands.argument("floor", com.mojang.brigadier.arguments.StringArgumentType.word()).then(Commands.argument("look", IntegerArgumentType.integer(0, 1))
+                .then(Commands.literal("gallery").then(Commands.argument("floor", com.mojang.brigadier.arguments.StringArgumentType.word()).then(Commands.argument("look", IntegerArgumentType.integer(0, 3))
                         .executes(c -> FindsGallery.show(c.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "floor"), IntegerArgumentType.getInteger(c, "look"))))))
                 .then(Commands.literal("moon").then(Commands.argument("phase", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0, 7.999)).executes(c -> Yesod.moon(c.getSource(), com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(c, "phase")))))
                 .then(Commands.literal("lashes").then(Commands.argument("taken", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, Lashes.ALL)).executes(c -> Lashes.set(c.getSource(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "taken")))))

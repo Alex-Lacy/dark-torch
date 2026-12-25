@@ -230,7 +230,7 @@ public final class KeptHeartBlock extends BaseEntityBlock {
 
     /** A blow that would kill its owner is paid from it, if it holds enough. */
     static void pay(LivingDamageEvent.Pre event) {
-        if (!(event.getEntity() instanceof ServerPlayer p) || event.getNewDamage() < p.getHealth()) return;
+        if (!(event.getEntity() instanceof ServerPlayer p) || event.getNewDamage() < p.getHealth() || darktorch.abyss.Eden.ate(p, darktorch.abyss.Eden.Tree.KNOWLEDGE)) return;
         if (event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         Cage c = of(p);
         if (c == null || c.held < event.getNewDamage()) return;

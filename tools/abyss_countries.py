@@ -72,6 +72,8 @@ SIGNS = {
     'tax': ('Owed: a tenth', 'Paid: a tenth', 'Owed: a tenth'),
     'poor_box': ('For the poor', '(locked)'),
     'proclaimed': ('BY THE KING', 'Everyone is', 'to be grateful', 'by sunset'),
+    'refuge': ('Whoever flees', 'here shall not', 'be given up', 'tonight'),
+    'milestone': ('To the City', '// // //'),
     'inn': ('The Castle', 'Beds', 'Knights free'),
 }
 words = {'biome.darktorch.' + k: v[0] for k, v in COUNTRIES.items()}
@@ -94,9 +96,34 @@ FINDS = {
     'binah': [('bone', 5, 1, 4), ('string', 4, 1, 4), ('darktorch:obol', 5, 1, 3), ('candle', 4, 1, 3), ('iron_nugget', 4, 3, 9), ('book', 2), ('emerald', 1, 1, 2), ('ink_sac', 3, 1, 4)],
     'chesed': [('bread', 6, 1, 4), ('honey_bottle', 4, 1, 2), ('copper_ingot', 4, 2, 6), ('emerald', 3, 1, 3), ('apple', 5, 1, 4), ('darktorch:chashmal_shard', 2, 1, 2), ('golden_carrot', 2, 1, 3), ('lapis_lazuli', 3, 2, 6)],
     'gevurah': [('iron_ingot', 5, 1, 5), ('iron_chain', 4, 1, 4), ('coal', 5, 2, 7), ('gold_nugget', 4, 3, 9), ('arrow', 5, 4, 12), ('flint', 3, 1, 4), ('diamond', 1), ('golden_apple', 1)],
-    'netzach': [('sweet_berries', 5, 2, 6), ('apple', 4, 1, 4), ('bone_meal', 5, 2, 7), ('honeycomb', 4, 1, 4), ('copper_ingot', 4, 2, 6), ('emerald', 2, 1, 3), ('wheat_seeds', 4, 2, 6), ('melon_slice', 4, 2, 6)],
+    'netzach': [('bone_meal', 5, 2, 7), ('string', 4, 1, 4), ('candle', 3, 1, 3), ('honeycomb', 3, 1, 4), ('copper_ingot', 5, 2, 6), ('emerald', 3, 1, 3), ('bread', 4, 1, 3), ('glass_bottle', 4, 1, 4)],
+    'tiferet': [('bread', 4, 1, 4), ('gold_nugget', 5, 3, 9), ('candle', 4, 1, 4), ('honey_bottle', 3, 1, 2), ('gold_ingot', 3, 1, 3), ('arrow', 4, 4, 12), ('book', 3, 1, 2), ('leather', 3, 1, 4)],
     'yesod': [('quartz', 5, 2, 6), ('amethyst_shard', 4, 2, 5), ('bread', 4, 1, 4), ('lapis_lazuli', 4, 2, 6), ('ender_pearl', 2), ('candle', 3, 1, 3), ('phantom_membrane', 3, 1, 2), ('diamond', 1)],
+    'malkuth': [('bread', 4, 1, 4), ('torch', 6, 3, 10), ('coal', 5, 3, 9), ('gold_ingot', 4, 2, 6), ('diamond', 2, 1, 3), ('iron_ingot', 5, 2, 7), ('emerald', 3, 1, 4), ('golden_apple', 1), ('bone', 4, 1, 4)],
 }
 for floor, things in FINDS.items():
     pool = {'rolls': {'type': 'minecraft:uniform', 'min': 2, 'max': 4}, 'entries': [item(*t) for t in things]}
     write(D / f'loot_table/chests/{floor}_find.json', {'type': 'minecraft:chest', 'pools': [pool]})
+
+# The table under the great instrument. One in so many has the Astrolabe itself in it; Balance's to move.
+ASTROLABE = 3
+write(D / 'loot_table/chests/chokmah_observatory.json', {'type': 'minecraft:chest', 'pools': [
+    {'rolls': 1, 'entries': [item('darktorch:mazzaroth_astrolabe', 1), {'type': 'minecraft:empty', 'weight': ASTROLABE - 1}]},
+    {'rolls': {'type': 'minecraft:uniform', 'min': 3, 'max': 6}, 'entries': [item(*t) for t in FINDS['chokmah']]}]})
+
+# On the stone in the middle of the fire, and beside the throne in the dead city.
+write(D / 'loot_table/chests/malkuth_pit.json', {'type': 'minecraft:chest', 'pools': [
+    {'rolls': {'type': 'minecraft:uniform', 'min': 5, 'max': 8}, 'entries': [item('gold_ingot', 6, 4, 12), item('diamond', 5, 2, 6), item('magma_cream', 3, 2, 6), item('blaze_powder', 4, 2, 8), item('obsidian', 4, 3, 9), item('fire_charge', 4, 2, 7)]},
+    {'rolls': 1, 'entries': [item('netherite_scrap', 3, 1, 3), item('enchanted_golden_apple', 1), item('ancient_debris', 1, 1, 2)]}]})
+write(D / 'loot_table/chests/malkuth_city.json', {'type': 'minecraft:chest', 'pools': [
+    {'rolls': {'type': 'minecraft:uniform', 'min': 6, 'max': 9}, 'entries': [item('gold_ingot', 6, 4, 14), item('emerald', 5, 4, 12), item('diamond', 4, 2, 5), item('golden_apple', 2, 1, 2), item('lapis_lazuli', 4, 6, 16), item('book', 3, 1, 3), item('golden_carrot', 4, 2, 6)]},
+    {'rolls': 1, 'entries': [item('netherite_scrap', 2, 1, 2), item('totem_of_undying', 1), item('enchanted_golden_apple', 1)]}]})
+
+# What's in the barrels of a place that has no chest: food, light, and the floor's own stone.
+GOODS = {
+    'gevurah': [('bread', 5, 1, 4), ('coal', 5, 2, 6), ('iron_nugget', 4, 3, 9), ('iron_chain', 3, 1, 3), ('torch', 4, 2, 6)],
+    'netzach': [('apple', 5, 1, 4), ('bread', 4, 1, 3), ('candle', 4, 1, 4), ('string', 3, 1, 4), ('darktorch:travertine', 4, 4, 12)],
+    'yesod': [('wheat', 5, 2, 7), ('bread', 5, 1, 4), ('candle', 4, 1, 4), ('cod', 3, 1, 3), ('darktorch:whitewash', 4, 4, 12), ('string', 3, 1, 4)],
+}
+for floor, things in GOODS.items():
+    write(D / f'loot_table/chests/{floor}_goods.json', {'type': 'minecraft:chest', 'pools': [{'rolls': {'type': 'minecraft:uniform', 'min': 2, 'max': 5}, 'entries': [item(*t) for t in things]}]})

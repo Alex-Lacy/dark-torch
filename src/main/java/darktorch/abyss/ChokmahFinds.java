@@ -38,7 +38,7 @@ final class ChokmahFinds {
         });
         whole("chokmah_rope_ladder", k -> {
             // From an island that isn't there any more.
-            for (int y = 1; y < 22; y++) k.set(0, y, 0, y > 19 ? "|weeping_vines_plant" : "weeping_vines_plant").set(0, y, 1, y > 18 ? "" : y % 2 == 0 ? "starwood_fence[east=false,west=false,north=true,south=true]" : "").set(0, y, 2, y > 17 ? "" : "weeping_vines_plant");
+            for (int y = 1; y < 22; y++) k.set(0, y, 0, y > 19 ? "|well_rope[tail=false]" : "well_rope[tail=false]").set(0, y, 1, y > 18 ? "" : y % 2 == 0 ? "starwood_fence[east=false,west=false,north=true,south=true]" : "").set(0, y, 2, y > 17 ? "" : "well_rope[tail=false]");
             k.set(0, 1, 0, STAR).set(0, 1, 2, STAR).strew(5, 0.35, "stargrass");
         });
         add("chokmah_great_ball", k -> {
@@ -53,7 +53,7 @@ final class ChokmahFinds {
             // One star, exactly in the middle of the hole.
             k.box(-1, 0, -4, 1, 8, 4, "").ball(0, 4, 0, 1.4, 5, 3.8, "sagestone|sagestone|sagestone_bricks").ball(0, 5, 0, 3, 1.5, 1.5, "air").set(5, 1, 0, "sagestone_stairs[facing=east]").set(5, 0, 0, POLISHED);
         });
-        add("chokmah_childs_stars", k -> k.box(-4, 0, 0, 4, 0, 1, "sagestone").box(-4, 1, 0, 4, 4, 0, "polished_sagestone").box(-3, 5, 0, 2, 5, 0, "sagestone_slab").loose(-2.5, 2, 0.52, "white_concrete", 0, 0, 0, 0.22, 0.22, 0.04).loose(-1, 3.4, 0.52, "white_concrete", 0, 0, 0, 0.22, 0.22, 0.04).loose(0.6, 2.9, 0.52, "white_concrete", 0, 0, 0, 0.22, 0.22, 0.04).loose(2.4, 3.9, 0.52, "white_concrete", 0, 0, 0, 0.3, 0.3, 0.04)
+        whole("chokmah_childs_stars", k -> k.box(-4, 0, 0, 4, 0, 1, "sagestone").box(-4, 1, 0, 4, 4, 0, "polished_sagestone").box(-3, 5, 0, 2, 5, 0, "sagestone_slab").loose(-2.5, 2, 0.52, "white_concrete", 0, 0, 0, 0.22, 0.22, 0.04).loose(-1, 3.4, 0.52, "white_concrete", 0, 0, 0, 0.22, 0.22, 0.04).loose(0.6, 2.9, 0.52, "white_concrete", 0, 0, 0, 0.22, 0.22, 0.04).loose(2.4, 3.9, 0.52, "white_concrete", 0, 0, 0, 0.3, 0.3, 0.04)
                 .loose(-1.75, 2.7, 0.51, "white_concrete", 0, 0, -47, 0.05, 2, 0.02).loose(-0.2, 3.15, 0.51, "white_concrete", 0, 0, 72, 0.05, 1.6, 0.02).loose(1.5, 3.4, 0.51, "white_concrete", 0, 0, -61, 0.05, 2, 0.02).show(1, 1.05, 1.6, "bone_meal", 20, 90, 0, 0.4));
         add("chokmah_star_bucket", k -> k.set(0, 0, 0, POLISHED).set(0, 1, 0, "cauldron").loose(0, 1.75, 0, "white_concrete", 30, 40, 0, 0.42, 0.42, 0.42).loose(0, 1.8, 0, "white_concrete", 0, 10, 45, 0.36, 0.36, 0.36).set(1, 1, 1, "starwood_stairs[facing=south]").strew(5, 0.4, "stargrass"));
         add("chokmah_pressed_bed", k -> {
@@ -179,7 +179,7 @@ final class ChokmahFinds {
             for (double t = -8; t <= 8; t += 0.5) {
                 double w = t < -5 ? 0 : 2 * Math.sqrt(Math.max(0, 1 - Math.pow((t - 1) / 7.2, 4)));
                 int y = 1 + (int) Math.round(t * t * 0.02);
-                for (double e = -w; e <= w; e += 0.5) k.set((int) Math.round(t), y, (int) Math.round(e + Math.sin(t * 0.2)), Math.abs(e) < 0.4 ? "bone_block[axis=x]" : "gold_block|white_wool|white_wool|yellow_wool");
+                for (double e = -w; e <= w; e += 0.5) k.set((int) Math.round(t), y, (int) Math.round(e + Math.sin(t * 0.2)), Math.abs(e) < 0.4 ? "bone_block[axis=x]" : Math.abs(e) > w - 0.8 ? "calcite" : "white_wool|white_wool|smooth_quartz");
                 if (w == 0) k.set((int) Math.round(t), y, (int) Math.round(Math.sin(t * 0.2)), "bone_block[axis=x]");
             }
         });
