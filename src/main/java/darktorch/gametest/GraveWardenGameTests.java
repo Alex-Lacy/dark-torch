@@ -66,6 +66,10 @@ final class GraveWardenGameTests {
         add(event, env, "remembers", 1200, GraveWardenGameTests::remembers);
         add(event, env, "ends_cleanly", 1200, GraveWardenGameTests::ends);
         add(event, env, "drops_its_reward", 100, GraveWardenGameTests::drops);
+        add(event, env, "trips_in_a_robbed_grave", 1200, GraveWardenGameTests::trips);
+        add(event, env, "gathers_from_behind", 1200, GraveWardenGameTests::gathers);
+        add(event, env, "fence_has_a_ceiling", 1200, GraveWardenGameTests::ceiling);
+        add(event, env, "paces_the_fence", 1200, GraveWardenGameTests::paces);
     }
 
     /** Bones, 4 to 8 obols and a saddle, and sometimes Saturn's Hourglass (or a Star Chart, if someone has it). */
@@ -382,13 +386,14 @@ final class GraveWardenGameTests {
         GameTestHelper helper = y.helper;
         GraveWarden w = y.warden();
         w.setHealth(100);
-        y.after(65, false, () -> {
+        y.after(GraveWarden.HEAL_DELAY - 20, false, () -> check(helper, w.getHealth() == 100, "it shouldn't heal in the first 5 s, had " + w.getHealth()));
+        y.after(GraveWarden.HEAL_DELAY + 25, false, () -> {
             check(helper, w.getHealth() > 100, "with no one in the graveyard it should heal, had " + w.getHealth());
             check(helper, w.isAlive() && w.action() == GraveWarden.IDLE, "it shouldn't fade yet");
             w.leaveFor(GraveWarden.FADE_AFTER - 2);
         });
-        y.after(75, false, () -> check(helper, w.action() == GraveWarden.FADE, "after a minute it should fade"));
-        y.after(75 + GraveWarden.FADE_TICKS + 5, true, () -> check(helper, w.isRemoved(), "it should be gone"));
+        y.after(GraveWarden.HEAL_DELAY + 35, false, () -> check(helper, w.action() == GraveWarden.FADE, "after a minute it should fade"));
+        y.after(GraveWarden.HEAL_DELAY + 35 + GraveWarden.FADE_TICKS + 5, true, () -> check(helper, w.isRemoved(), "it should be gone"));
     }
 
     /** The whole fight, unscripted: it fights a robber in the yard, stays inside, keeps to three summons, and grows for a second robber. */
@@ -493,5 +498,134 @@ final class GraveWardenGameTests {
             check(helper, y.box().equals(again.yard()) && !again.unseen(), "it should know its graveyard, and that it has arrived");
             check(helper, again.getHealth() == w.getHealth(), "it should keep its health");
         });
+    }
+
+    // ---- The pass: robbed graves, the gathering, the fence ----
+
+    /** A Charge whose line crosses a robbed grave ends in it: stunned 3 s, the grave caves in, a headstone on the line shatters and stands again after. */
+    static void trips(GameTestHelper helper) {
+        Yard.at(helper, -2, GraveWardenGameTests::trips);
+    }
+
+    private static void trips(Yard y) {
+        GameTestHelper helper = y.helper;
+        GraveWarden w = y.warden();
+        w.setPos(y.spot(0, 0, -10));
+        // A robbed grave: its bones gone and the pit above them open.
+        BlockPos bones = y.middle.offset(0, -2, -3);
+        y.level.setBlock(bones, Blocks.STONE.defaultBlockState(), 2);
+        y.level.setBlock(bones.above(), Blocks.AIR.defaultBlockState(), 2);
+        w.setPits(List.of(bones));
+        BlockPos stone = y.middle.offset(0, 0, -6);
+        y.level.setBlock(stone, darktorch.abyss.AbyssBlocks.HEADSTONE.get().defaultBlockState(), 2);
+        float full = w.getHealth();
+        w.force(GraveWarden.REAR);
+        int down = GraveWarden.REAR_TICKS + 20;
+        y.after(down, false, () -> {
+            check(helper, w.stunned(), "the horse should go down in the robbed grave, action " + w.action() + " at " + w.position().subtract(y.spot(0, 0, 0)));
+            check(helper, w.getHealth() < full && w.getHealth() >= full * (1 - GraveWarden.STUMBLE_SHARE) - 0.01f, "the fall should cost a twentieth: " + w.getHealth());
+            check(helper, y.level.getBlockState(bones.above()).is(darktorch.abyss.AbyssBlocks.GRAVESOIL.get()), "the grave should cave in");
+            check(helper, y.level.getBlockState(stone).isAir(), "the headstone on the line should shatter");
+        });
+        y.after(down + GraveWarden.STUMBLE_TICKS - 10, false, () -> check(helper, w.stunned(), "it should lie stunned for 3 s"));
+        y.after(down + GraveWarden.STUMBLE_TICKS + 5, false, () -> {
+            check(helper, !w.stunned(), "after 3 s it should be up");
+            w.setPos(y.spot(0, 0, -10));
+            w.setYRot(0);
+            w.force(GraveWarden.REAR);
+        });
+        y.after(down + GraveWarden.STUMBLE_TICKS + 5 + GraveWarden.REAR_TICKS + 50, true, () -> {
+            check(helper, !w.stunned() && w.getZ() - y.spot(0, 0, 0).z > 9, "a second Charge should pass over the filled grave, was at " + (w.getZ() - y.spot(0, 0, 0).z));
+            w.kill(y.level);
+            check(helper, y.level.getBlockState(stone).is(darktorch.abyss.AbyssBlocks.HEADSTONE.get()), "the headstone should stand again when the fight is over");
+        });
+    }
+
+    /** Raises a shield for a test player, whose use only counts after it has been held a moment. */
+    private static void raise(ServerPlayer p) {
+        p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SHIELD));
+        p.startUsingItem(net.minecraft.world.InteractionHand.OFF_HAND);
+    }
+
+    private static void turn(ServerPlayer p, float yaw) {
+        p.setYRot(yaw);
+        p.setYHeadRot(yaw);
+        p.yBodyRot = yaw;
+    }
+
+    /** The gathering comes from behind: a shield held toward the Warden stops nothing, one held away from it blocks the blade. */
+    static void gathers(GameTestHelper helper) {
+        Yard.at(helper, -3, GraveWardenGameTests::gathers);
+    }
+
+    private static void gathers(Yard y) {
+        GameTestHelper helper = y.helper;
+        GraveWarden w = y.warden();
+        w.force(GraveWarden.IDLE);
+        ServerPlayer p = y.player(0, 0, 4.5);
+        float[] was = new float[1];
+        // Facing the Warden, at -z.
+        turn(p, 180);
+        raise(p);
+        helper.onEachTick(() -> {
+            if (p.isUsingItem()) p.tick();
+            p.setDeltaMovement(Vec3.ZERO);
+        });
+        y.after(10, false, () -> {
+            check(helper, p.isBlocking(), "the test player's shield should be up");
+            was[0] = p.getHealth();
+            w.force(GraveWarden.GATHER);
+        });
+        y.after(10 + GraveWarden.GATHER_WARN + 3, false, () -> {
+            check(helper, p.getHealth() < was[0], "a shield held toward the Warden shouldn't stop the gathering: " + was[0] + " -> " + p.getHealth());
+            w.force(GraveWarden.IDLE);
+            w.pause(100000);
+            p.setPos(y.spot(0, 0, 4.5));
+            p.setHealth(500);
+            // Back to the Warden: the shield faces where the blade comes from.
+            turn(p, 0);
+            raise(p);
+        });
+        y.after(10 + GraveWarden.GATHER_WARN + 15, false, () -> {
+            check(helper, p.isBlocking(), "the shield should be up again");
+            w.force(GraveWarden.GATHER);
+        });
+        y.after(10 + GraveWarden.GATHER_WARN * 2 + 18, true, () -> check(helper, p.getHealth() == 500, "a shield held away from the Warden should block the blade: " + p.getHealth()));
+    }
+
+    /** Above the fence's 12 blocks you are outside: you can't hurt it, and 5 s later it begins to heal. */
+    static void ceiling(GameTestHelper helper) {
+        Yard.at(helper, -4, GraveWardenGameTests::ceiling);
+    }
+
+    private static void ceiling(Yard y) {
+        GameTestHelper helper = y.helper;
+        GraveWarden w = y.warden();
+        w.setHealth(100);
+        ServerPlayer p = y.player(0, 13, 6);
+        p.getAbilities().flying = true;
+        y.after(5, false, () -> {
+            check(helper, !w.inYard(p), "13 blocks up should count as outside");
+            check(helper, !w.hurtServer(y.level, y.level.damageSources().playerAttack(p), 5) && w.getHealth() == 100, "a blow from over the ceiling shouldn't land");
+        });
+        y.after(GraveWarden.HEAL_DELAY - 20, false, () -> check(helper, w.getHealth() == 100, "it shouldn't heal before 5 s"));
+        y.after(GraveWarden.HEAL_DELAY + 30, true, () -> check(helper, w.getHealth() > 100, "after 5 s it should heal: " + w.getHealth()));
+    }
+
+    /** At the fence it rides the inside, keeping level with a robber walking the outside. */
+    static void paces(GameTestHelper helper) {
+        Yard.at(helper, -5, GraveWardenGameTests::paces);
+    }
+
+    private static void paces(Yard y) {
+        GameTestHelper helper = y.helper;
+        GraveWarden w = y.warden();
+        ServerPlayer p = y.player(HALF + 3, 0, -8);
+        helper.onEachTick(() -> p.setDeltaMovement(Vec3.ZERO));
+        y.after(100, false, () -> {
+            check(helper, Math.abs(w.getZ() - p.getZ()) < 3, "it should keep level with the robber: " + (w.getZ() - p.getZ()));
+            p.setPos(y.spot(HALF + 3, 0, 8));
+        });
+        y.after(200, true, () -> check(helper, Math.abs(w.getZ() - p.getZ()) < 3 && w.getX() > y.spot(HALF - 5, 0, 0).x, "it should follow along the fence: " + w.position().subtract(p.position())));
     }
 }

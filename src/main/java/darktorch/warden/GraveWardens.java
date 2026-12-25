@@ -42,6 +42,7 @@ public final class GraveWardens {
         modBus.addListener(GraveWardens::attributes);
         modBus.addListener(GraveWardens::vanillaTabs);
         Grounding.register(NeoForge.EVENT_BUS);
+        NeoForge.EVENT_BUS.addListener(GraveSkeleton::landed);
     }
 
     private static void attributes(EntityAttributeCreationEvent event) {

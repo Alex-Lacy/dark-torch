@@ -46,6 +46,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -108,7 +109,18 @@ public class GraveWarden extends Monster {
     public static final int EGG_YARD = 14;
 
     // ---- Actions (synced, so the renderer can play each movement) ----
-    public static final int IDLE = 0, TOLL = 1, RIDE_IN = 2, REAR = 3, CHARGE = 4, CHARGE_REAP = 5, REAP = 6, SUMMON = 7, COLLAPSE = 8, THROW = 9, FADE = 10;
+    public static final int IDLE = 0, TOLL = 1, RIDE_IN = 2, REAR = 3, CHARGE = 4, CHARGE_REAP = 5, REAP = 6, SUMMON = 7, COLLAPSE = 8, THROW = 9, FADE = 10,
+            GATHER = 11, STUMBLE = 12;
+    /** On foot, the gathering: the blade reaches out past you and is drawn back, so it comes from behind. */
+    public static final int GATHER_TICKS = 34, GATHER_WARN = 20, GATHER_COOLDOWN = 100;
+    public static final double GATHER_INNER = 2, GATHER_REACH = 6.5, GATHER_SPREAD = Math.toRadians(35), GATHER_DRAG = 0.75;
+    public static final float GATHER_DAMAGE = 13f;
+    /** A Charge into a robbed grave: the horse goes down, and it lies stunned for 3 s. */
+    public static final int STUMBLE_TICKS = 60;
+    public static final float STUMBLE_SHARE = 0.05f;
+    /** The fence counts as this tall; above it you're outside. Healing waits this long after the graveyard empties; tolls come this far apart. */
+    public static final double CEILING = 12;
+    public static final int HEAL_DELAY = 100, TOLL_EVERY = 40;
 
     private static final EntityDataAccessor<Integer> DATA_ACTION = SynchedEntityData.defineId(GraveWarden.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_MOUNTED = SynchedEntityData.defineId(GraveWarden.class, EntityDataSerializers.BOOLEAN);
@@ -124,7 +136,17 @@ public class GraveWarden extends Monster {
     private List<BlockPos> graves = List.of();
     private boolean arrived;
     private int actionTicks, robbers = 1, summons, leftTicks;
-    private int chargeCd = 60, reapCd, summonCd = 240, throwCd = 40;
+    private int chargeCd = 60, reapCd, summonCd = 240, throwCd = 40, gatherCd = 40;
+    /** Where the bones lie under each grave that could be robbed, the ones that have caved in under a fall, and how many graves were robbed here. */
+    private List<BlockPos> pits = List.of();
+    private final Set<BlockPos> caved = new HashSet<>();
+    private int robbedHere, tollsLeft;
+    private double ceilingY = Double.NaN;
+    /** The robbed grave this Charge ends in, if any. */
+    private @Nullable BlockPos tripAt;
+    /** Headstones the Charge has shattered, to stand again when the fight is over. */
+    private final java.util.Map<BlockPos, BlockState> shattered = new java.util.HashMap<>();
+    private Vec3 gatherDir = Vec3.ZERO;
     private @Nullable Vec3 lastSeen;
     /** Where it is riding, one point a block, while it gallops in or charges. */
     private @Nullable List<Vec3> rail;
@@ -163,14 +185,32 @@ public class GraveWarden extends Monster {
      * @param again  true when it has been here before and faded: it comes back at once
      */
     public static @Nullable GraveWarden wake(ServerLevel level, BoundingBox yard, List<BlockPos> graves, Vec3 gate, boolean again) {
+        return wake(level, yard, graves, List.of(), 0, gate, again);
+    }
+
+    /** As above, with where the bones lie under every grave that can be robbed, and how many have been. */
+    public static @Nullable GraveWarden wake(ServerLevel level, BoundingBox yard, List<BlockPos> graves, List<BlockPos> pits, int robbed, Vec3 gate, boolean again) {
         GraveWarden warden = GraveWardens.GRAVE_WARDEN.get().create(level, EntitySpawnReason.TRIGGERED);
         if (warden == null) return null;
         warden.setYard(yard, graves);
+        warden.setPits(pits);
+        warden.robbed(robbed);
+        warden.ceilingY = gate.y + CEILING;
         warden.setPos(gate);
         warden.setAction(TOLL);
         if (again) warden.actionTicks = TOLL_TICKS;
         level.addFreshEntity(warden);
         return warden;
+    }
+
+    /** Where the bones lie under the graves of its graveyard: once robbed, each is an open pit that trips the horse. */
+    public void setPits(List<BlockPos> pits) {
+        this.pits = List.copyOf(pits);
+    }
+
+    /** How many graves have been robbed here: it tolls once for each as the robbers go. */
+    public void robbed(int n) {
+        robbedHere = Math.max(robbedHere, n);
     }
 
     /** Gives it a graveyard to guard. */
@@ -354,6 +394,7 @@ public class GraveWarden extends Monster {
     public boolean inYard(Entity e) { return inYard(e.position()); }
 
     private boolean inYard(Vec3 p) {
+        if (!Double.isNaN(ceilingY) && p.y > ceilingY) return false;
         return yard == null || AABB.of(yard).inflate(FENCE, 0, FENCE).contains(p);
     }
 
@@ -377,6 +418,8 @@ public class GraveWarden extends Monster {
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
         if (yard == null) setYard(yardRound(blockPosition()), graves);
+        if (Double.isNaN(ceilingY) && arrived) ceilingY = getY() + CEILING;
+        curtain(level);
         if (!arrived && action() != TOLL && action() != RIDE_IN) setAction(TOLL);
         if (!inBounds(position())) {
             setPos(bounded(position()));
@@ -398,9 +441,11 @@ public class GraveWarden extends Monster {
         reapCd--;
         summonCd--;
         throwCd--;
+        gatherCd--;
         if (here.isEmpty()) leftTicks++;
         else {
             leftTicks = 0;
+            tollsLeft = 0;
             lastSeen = here.get(0).position();
         }
         if (mounted() && getHealth() < ON_FOOT_BELOW * getMaxHealth() && rail == null) collapseBegins(level);
@@ -412,6 +457,8 @@ public class GraveWarden extends Monster {
             case SUMMON -> summon(level);
             case COLLAPSE -> collapse(level);
             case THROW -> hurl(level, here);
+            case GATHER -> gather(level, here);
+            case STUMBLE -> stumble(level);
             default -> {
                 if (here.isEmpty()) watch(level);
                 else choose(level, here);
@@ -435,6 +482,7 @@ public class GraveWarden extends Monster {
         if (actionTicks >= (mounted() ? MOUNTED_GAP : FOOT_GAP)) {
             if (summons < MAX_SUMMONS && summonCd <= 0) { begin(SUMMON); return; }
             if (!mounted() && throwCd <= 0) { begin(THROW); return; }
+            if (!mounted() && gatherCd <= 0 && far > 3 && far <= GATHER_REACH - 0.5 && Math.abs(near.getY() - getY()) < 3) { begin(GATHER); return; }
             if (reapCd <= 0 && far <= REAP_REACH - 0.5 && Math.abs(near.getY() - getY()) < 3) { begin(REAP); return; }
             if (mounted() && chargeCd <= 0 && far >= CHARGE_MIN) { begin(REAR); return; }
         }
@@ -502,12 +550,18 @@ public class GraveWarden extends Monster {
         Vec3 look = outside != null ? outside.position() : lastSeen;
         if (look != null) {
             Vec3 post = bounded(look);
-            if (flat(post.subtract(position())).length() > 2 && leftTicks < 300) {
+            if (flat(post.subtract(position())).length() > 2) {
                 if (tickCount % 10 == 0) getNavigation().moveTo(post.x, getY(), post.z, 1);
             } else getNavigation().stop();
             if (getNavigation().isDone()) face(look, 6);
         }
-        if (leftTicks % 20 == 0 && getHealth() < getMaxHealth()) {
+        // One smaller bell for each grave they robbed, slowly, as they go.
+        if (leftTicks == 1) tollsLeft = robbedHere;
+        if (tollsLeft > 0 && leftTicks % TOLL_EVERY == 1) {
+            tollsLeft--;
+            sound(level, SoundEvents.BELL_BLOCK, 2.5f, 1.5f);
+        }
+        if (leftTicks > HEAL_DELAY && leftTicks % 20 == 0 && getHealth() < getMaxHealth()) {
             heal(getMaxHealth() * 0.02f);
             sound(level, WardenSounds.MEND.get(), 6f, 0.8f);
             level.sendParticles(ParticleTypes.SOUL, getX(), getY() + 1.6, getZ(), 12, 0.7, 0.9, 0.7, 0.02);
@@ -528,7 +582,34 @@ public class GraveWarden extends Monster {
     /** Its skeletons go when it goes. */
     private void layToRest(ServerLevel level) {
         for (UUID id : skeletons) if (level.getEntity(id) instanceof GraveSkeleton s && s.isAlive()) s.kill(level);
+        standAgain(level);
     }
+
+    /** The headstones the Charge shattered stand again when the fight is over. */
+    private void standAgain(ServerLevel level) {
+        shattered.forEach((at, state) -> {
+            if (level.getBlockState(at).isAir()) level.setBlock(at, state, net.minecraft.world.level.block.Block.UPDATE_ALL);
+        });
+        shattered.clear();
+    }
+
+    /** While it is here a faint pale curtain rises from the fence to its 12 blocks, so the ceiling can be seen. */
+    private void curtain(ServerLevel level) {
+        if (unseen() || yard == null || Double.isNaN(ceilingY) || tickCount % 10 != 0) return;
+        double floor = ceilingY - CEILING;
+        for (int k = 0; k < 16; k++) {
+            double t = getRandom().nextDouble(), x, z;
+            switch (getRandom().nextInt(4)) {
+                case 0 -> { x = yard.minX() + t * (yard.maxX() + 1 - yard.minX()); z = yard.minZ(); }
+                case 1 -> { x = yard.minX() + t * (yard.maxX() + 1 - yard.minX()); z = yard.maxZ() + 1; }
+                case 2 -> { x = yard.minX(); z = yard.minZ() + t * (yard.maxZ() + 1 - yard.minZ()); }
+                default -> { x = yard.maxX() + 1; z = yard.minZ() + t * (yard.maxZ() + 1 - yard.minZ()); }
+            }
+            level.sendParticles(CURTAIN, x, floor + getRandom().nextDouble() * CEILING, z, 1, 0, 0.2, 0, 0);
+        }
+    }
+
+    private static final DustParticleOptions CURTAIN = new DustParticleOptions(0xBBFBE7, 0.7f);
 
     // ---------------------------------------------------------------- the Charge
 
@@ -554,6 +635,15 @@ public class GraveWarden extends Monster {
             }
             rail = line;
             railed = 0;
+            // A robbed grave on the line: the horse will go down in it.
+            tripAt = null;
+            for (int i = 1; i < line.size() && tripAt == null; i++) {
+                BlockPos pit = pitAt(level, line.get(i));
+                if (pit != null) {
+                    tripAt = pit;
+                    rail = new ArrayList<>(line.subList(0, i + 1));
+                }
+            }
             // The swell runs while the line shows and ends as the charge starts.
             layer(level, WardenSounds.CHARGE_SWELL.get(), 3f);
         }
@@ -566,6 +656,8 @@ public class GraveWarden extends Monster {
                 level.sendParticles(PALE, p.x + side.x, p.y + 0.12, p.z + side.z, 1, 0, 0, 0, 0);
                 level.sendParticles(PALE, p.x - side.x, p.y + 0.12, p.z - side.z, 1, 0, 0, 0, 0);
             }
+            // The line shows the pit it ends in, so this is chosen and not luck.
+            if (tripAt != null) level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, tripAt.getX() + 0.5, tripAt.getY() + 2.1, tripAt.getZ() + 0.5, 4, 0.3, 0.05, 0.3, 0.01);
         }
         if (actionTicks < REAR_TICKS) return;
         begin((rail.size() - 1) / CHARGE_SPEED >= CHARGE_SWEEP_TICKS ? CHARGE_REAP : CHARGE);
@@ -576,6 +668,7 @@ public class GraveWarden extends Monster {
         if (rail == null) { setAction(IDLE); return; }
         boolean done = gallop(level);
         Vec3 along = forward(), side = new Vec3(-along.z, 0, along.x);
+        shatter(level);
         for (LivingEntity e : victims(level, getBoundingBox().inflate(CHARGE_WIDTH, 0, CHARGE_WIDTH))) {
             if (!struck.add(e.getUUID())) continue;
             // Thrown aside, to whichever side of the line it stood on. A shield stops the hurt, not the horse.
@@ -588,7 +681,113 @@ public class GraveWarden extends Monster {
         if (!done) return;
         rail = null;
         chargeCd = CHARGE_COOLDOWN;
+        if (tripAt != null) {
+            goDown(level, tripAt);
+            tripAt = null;
+            return;
+        }
         setAction(IDLE);
+    }
+
+    /** A robbed grave near a point of the line: its bones gone and the pit above them open. One that has caved in counts no more. */
+    private @Nullable BlockPos pitAt(ServerLevel level, Vec3 p) {
+        for (BlockPos bones : pits) {
+            if (caved.contains(bones) || Math.abs(bones.getX() + 0.5 - p.x) > 1.0 || Math.abs(bones.getZ() + 0.5 - p.z) > 1.0 || Math.abs(bones.getY() + 1 - p.y) > 2.5) continue;
+            if (robbedPit(level, bones)) return bones;
+        }
+        return null;
+    }
+
+    static boolean robbedPit(ServerLevel level, BlockPos bones) {
+        return !level.getBlockState(bones).is(darktorch.abyss.AbyssBlocks.BURIED_BONES.get()) && !solid(level, bones.above());
+    }
+
+    /** The horse goes down in the pit: thrown, stunned 3 s, a twentieth of its health, and the grave caves in. */
+    private void goDown(ServerLevel level, BlockPos bones) {
+        caved.add(bones);
+        BlockState soil = darktorch.abyss.AbyssBlocks.GRAVESOIL.get().defaultBlockState();
+        level.setBlock(bones, soil, net.minecraft.world.level.block.Block.UPDATE_ALL);
+        level.setBlock(bones.above(), soil, net.minecraft.world.level.block.Block.UPDATE_ALL);
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, soil), bones.getX() + 0.5, bones.getY() + 1.5, bones.getZ() + 0.5, 50, 0.6, 0.3, 0.6, 0.1);
+        sound(level, WardenSounds.COLLAPSE.get(), 3f, 0.8f);
+        layer(level, WardenSounds.HORSE_FALL.get(), 3f);
+        // No more than a twentieth, and never past the point where the horse falls for good.
+        float floor = ON_FOOT_BELOW * getMaxHealth() + 1;
+        setHealth(Math.max(Math.min(getHealth(), floor), getHealth() - STUMBLE_SHARE * getMaxHealth()));
+        begin(STUMBLE);
+    }
+
+    private void stumble(ServerLevel level) {
+        if (actionTicks % 10 == 0) level.sendParticles(ParticleTypes.SOUL, getX(), getY() + 1, getZ(), 4, 0.6, 0.4, 0.6, 0.02);
+        if (actionTicks < STUMBLE_TICKS) return;
+        setAction(IDLE);
+    }
+
+    /** Whether it lies stunned in a grave. */
+    public boolean stunned() { return action() == STUMBLE; }
+
+    /** The Charge shatters every headstone on its line; they stand again when the fight is over. */
+    private void shatter(ServerLevel level) {
+        AABB body = getBoundingBox().inflate(0.3, 0, 0.3);
+        for (BlockPos at : BlockPos.betweenClosed(BlockPos.containing(body.minX, body.minY, body.minZ), BlockPos.containing(body.maxX, body.maxY, body.maxZ))) {
+            BlockState s = level.getBlockState(at);
+            if (!s.is(darktorch.abyss.AbyssBlocks.HEADSTONE.get())) continue;
+            shattered.put(at.immutable(), s);
+            level.setBlock(at, Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_ALL);
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, s), at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 30, 0.3, 0.4, 0.3, 0.15);
+            level.playSound(null, at, SoundEvents.DEEPSLATE_BREAK, SoundSource.HOSTILE, 2f, 0.6f);
+        }
+    }
+
+    // ---------------------------------------------------------------- on foot: the gathering
+
+    private void gather(ServerLevel level, List<ServerPlayer> here) {
+        if (actionTicks == 1) {
+            ServerPlayer mark = nearestOf(this, here);
+            Vec3 to = mark == null ? forward() : flat(mark.position().subtract(position()));
+            gatherDir = to.lengthSqr() < 1e-4 ? forward() : to.normalize();
+            sound(level, WardenSounds.RAISE.get(), 3f, 0.6f);
+            layer(level, WardenSounds.SCYTHE_RAISE.get(), 3f);
+        }
+        face(position().add(gatherDir), 20);
+        if (actionTicks < GATHER_WARN) {
+            // The pale crescent on the ground, out past you, where the blade will come from.
+            if (actionTicks % 3 == 0) {
+                double base = Math.atan2(gatherDir.z, gatherDir.x);
+                for (int k = -5; k <= 5; k++) {
+                    double a = base + k * GATHER_SPREAD / 5;
+                    for (double r = GATHER_INNER + 0.5; r <= GATHER_REACH; r += 1.1)
+                        level.sendParticles(PALE, getX() + Math.cos(a) * r, getY() + 0.12, getZ() + Math.sin(a) * r, 1, 0, 0, 0, 0);
+                }
+            }
+            if (actionTicks == GATHER_WARN - SWING_LEAD) layer(level, WardenSounds.SCYTHE_SWING.get(), 3f);
+            return;
+        }
+        if (actionTicks == GATHER_WARN) {
+            sound(level, WardenSounds.SWEEP.get(), 3f, 0.4f);
+            for (LivingEntity e : victims(level, getBoundingBox().inflate(GATHER_REACH, 0.5, GATHER_REACH))) {
+                if (!inGather(e.position())) continue;
+                Vec3 to = flat(e.position().subtract(position()));
+                // From behind: the blade is drawn back toward it, so a shield held toward it stops nothing.
+                Vec3 blade = e.position().add(to.normalize().scale(1.5)).add(0, 1, 0);
+                DamageSource cut = new DamageSource(damageSources().mobAttack(this).typeHolder(), this, this) {
+                    @Override public Vec3 getSourcePosition() { return blade; }
+                };
+                if (e.hurtServer(level, cut, GATHER_DAMAGE)) fling(e, to.reverse(), GATHER_DRAG, 0.15);
+            }
+        }
+        if (actionTicks < GATHER_TICKS) return;
+        gatherCd = GATHER_COOLDOWN;
+        setAction(IDLE);
+    }
+
+    /** Whether a point lies in the gathering's crescent. */
+    public boolean inGather(Vec3 p) {
+        Vec3 to = flat(p.subtract(position()));
+        double d = to.length();
+        if (d < GATHER_INNER || d > GATHER_REACH + 0.4) return false;
+        double off = Math.acos(Mth.clamp(to.normalize().dot(gatherDir), -1, 1));
+        return off <= GATHER_SPREAD;
     }
 
     /** One tick further along the rail. True at its end. */
@@ -675,16 +874,27 @@ public class GraveWarden extends Monster {
 
     // ---------------------------------------------------------------- the Summons
 
+    /** Where this Summons' skeletons will climb out: the soil there heaves and glows pale until they do. */
+    private List<Vec3> rising = List.of();
+
     private void summon(ServerLevel level) {
-        if (actionTicks == 1) summons++;
+        if (actionTicks == 1) {
+            summons++;
+            rising = openGraves(level, SUMMON_MIN + getRandom().nextInt(SUMMON_MAX - SUMMON_MIN + 1));
+        }
+        if (actionTicks < SUMMON_RISE && actionTicks % 2 == 0)
+            for (Vec3 at : rising) {
+                level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, darktorch.abyss.AbyssBlocks.GRAVESOIL.get().defaultBlockState()), at.x, at.y + 0.1, at.z, 4, 0.35, 0.05, 0.35, 0.05);
+                level.sendParticles(PALE, at.x, at.y + 0.15, at.z, 2, 0.3, 0.05, 0.3, 0);
+            }
         if (actionTicks == SUMMON_TOLL) {
             sound(level, WardenSounds.TOLL.get(), 5f, 0.5f);
             sound(level, WardenSounds.KNELL.get(), 5f, 0.5f);
             layer(level, WardenSounds.BELL.get(), 5f);
         }
         if (actionTicks == SUMMON_RISE) {
-            int n = SUMMON_MIN + getRandom().nextInt(SUMMON_MAX - SUMMON_MIN + 1);
-            for (Vec3 at : openGraves(level, n)) {
+            for (Vec3 at : rising) {
+                if (!level.noCollision(GraveSkeleton.room(at))) continue;
                 GraveSkeleton s = GraveWardens.GRAVE_SKELETON.get().create(level, EntitySpawnReason.MOB_SUMMONED);
                 if (s == null) continue;
                 s.climbOut(level, at);
@@ -845,6 +1055,7 @@ public class GraveWarden extends Monster {
     public void onRemoval(RemovalReason reason) {
         super.onRemoval(reason);
         bar.removeAllPlayers();
+        if (level() instanceof ServerLevel level && reason.shouldDestroy()) standAgain(level);
     }
 
     // ---------------------------------------------------------------- death
@@ -882,6 +1093,10 @@ public class GraveWarden extends Monster {
         out.putInt("Summons", summons);
         out.putInt("LeftTicks", leftTicks);
         out.store("Skeletons", UUIDUtil.CODEC.listOf(), new ArrayList<>(skeletons));
+        out.store("Pits", BlockPos.CODEC.listOf(), pits);
+        out.store("Caved", BlockPos.CODEC.listOf(), new ArrayList<>(caved));
+        out.putInt("RobbedHere", robbedHere);
+        if (!Double.isNaN(ceilingY)) out.putDouble("Ceiling", ceilingY);
     }
 
     @Override
@@ -895,6 +1110,10 @@ public class GraveWarden extends Monster {
         summons = in.getIntOr("Summons", 0);
         leftTicks = in.getIntOr("LeftTicks", 0);
         in.read("Skeletons", UUIDUtil.CODEC.listOf()).ifPresent(skeletons::addAll);
+        pits = in.read("Pits", BlockPos.CODEC.listOf()).orElse(List.of());
+        in.read("Caved", BlockPos.CODEC.listOf()).ifPresent(caved::addAll);
+        robbedHere = in.getIntOr("RobbedHere", 0);
+        ceilingY = in.getDoubleOr("Ceiling", Double.NaN);
     }
 
     // ---------------------------------------------------------------- for the game tests
@@ -908,7 +1127,7 @@ public class GraveWarden extends Monster {
 
     /** Holds the next choice back, so a test sees only the action it asked for. */
     public void pause(int ticks) {
-        chargeCd = reapCd = summonCd = throwCd = ticks;
+        chargeCd = reapCd = summonCd = throwCd = gatherCd = ticks;
     }
 
     public void leaveFor(int ticks) { leftTicks = ticks; }

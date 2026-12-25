@@ -116,10 +116,17 @@ public final class Graves extends SavedData {
         int robbed = y.robbed + 1, watched = 0;
         for (GravePlan.Plot p : plots) if (p.mourned() && place(i, p.dx(), 1, p.dz() - 2).distSqr(bones) < MournerBlock.WATCHES * MournerBlock.WATCHES) watched++;
         boolean wakes = robbed + watched >= y.limit;
+        // A Warden already here counts the graves robbed, for its tolls at the fence.
+        BoundingBox here = bounds(i);
+        for (var e : level.getEntities((net.minecraft.world.entity.Entity) null, net.minecraft.world.phys.AABB.of(here).inflate(4), e -> isWarden(e.getType())))
+            if (e instanceof darktorch.warden.GraveWarden w) w.robbed(robbed);
         if (wakes) {
-            BoundingBox box = bounds(i);
+            BoundingBox box = here;
             boolean there = !level.getEntities((net.minecraft.world.entity.Entity) null, net.minecraft.world.phys.AABB.of(box).inflate(4), e -> isWarden(e.getType())).isEmpty();
-            if (!there && !wake(level, box, plots.stream().filter(p -> !p.open()).map(p -> place(i, p.dx(), 1, p.dz() - 1)).toList(), Vec3.atBottomCenterOf(place(i, 0, 1, -GravePlan.YARD + 2)), y.woken)) {
+            // Every grave that can be robbed, a player's too once someone lies in it: robbed, its pit trips the horse.
+            List<BlockPos> pits = plots.stream().filter(p -> !p.open() || graves.buried.containsKey(place(i, p.dx(), 1, p.dz()))).map(p -> place(i, p.dx(), -1, p.dz() - 1)).toList();
+            if (!there && darktorch.warden.GraveWarden.wake(level, box, plots.stream().filter(p -> !p.open()).map(p -> place(i, p.dx(), 1, p.dz() - 1)).toList(), pits, robbed,
+                    Vec3.atBottomCenterOf(place(i, 0, 1, -GravePlan.YARD + 2)), y.woken) == null) {
                 // Nothing to ride in: the bell still tolls, once.
                 if (!y.woken) level.playSound(null, middle, SoundEvents.BELL_BLOCK, SoundSource.HOSTILE, 4, 0.5f);
             }
@@ -130,10 +137,6 @@ public final class Graves extends SavedData {
 
     private static boolean isWarden(net.minecraft.world.entity.EntityType<?> type) {
         return type == darktorch.warden.GraveWardens.GRAVE_WARDEN.get();
-    }
-
-    private static boolean wake(ServerLevel level, BoundingBox yard, List<BlockPos> graves, Vec3 gate, boolean again) {
-        return darktorch.warden.GraveWarden.wake(level, yard, graves, gate, again) != null;
     }
 
     /** A Warden killed in its own graveyard lays the place to rest for good. */

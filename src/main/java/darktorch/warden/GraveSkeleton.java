@@ -34,7 +34,7 @@ import org.jspecify.annotations.Nullable;
 public class GraveSkeleton extends AbstractSkeleton {
     // First guesses, for the Balance pass.
     public static final double HEALTH = 40, SPEED = 0.18, KNOCKBACK_RESISTANCE = 0.7, ARROW_DAMAGE = 3;
-    public static final int SLOW_TICKS = 80;
+    public static final int SLOW_TICKS = 40;
     public static final int CLIMB_TICKS = 30;
     private static final double DEPTH = 2;
 
@@ -105,8 +105,21 @@ public class GraveSkeleton extends AbstractSkeleton {
     protected AbstractArrow getArrow(ItemStack projectile, float power, @Nullable ItemStack weapon) {
         AbstractArrow arrow = super.getArrow(projectile, power, weapon);
         arrow.setBaseDamage(ARROW_DAMAGE);
-        if (arrow instanceof Arrow a) a.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, SLOW_TICKS, 0, false, false, true));
         return arrow;
+    }
+
+    /** How long since its arrows last slowed someone, so the slowing never fills the view: at most 2 s in any 6. */
+    public static final int SLOW_EVERY = 120;
+    private static final String SLOWED = "darktorch_grave_slowed";
+
+    /** Its arrow has landed: slowed, unless its arrows slowed them less than 6 s ago. */
+    static void landed(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post event) {
+        if (!(event.getSource().getDirectEntity() instanceof AbstractArrow) || !(event.getSource().getEntity() instanceof GraveSkeleton)) return;
+        var e = event.getEntity();
+        long now = e.level().getGameTime(), last = e.getPersistentData().getLongOr(SLOWED, -SLOW_EVERY);
+        if (now - last < SLOW_EVERY && now >= last) return;
+        e.getPersistentData().putLong(SLOWED, now);
+        e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, SLOW_TICKS, 0, false, false, true));
     }
 
     @Override protected SoundEvent getAmbientSound() { return SoundEvents.SKELETON_AMBIENT; }
