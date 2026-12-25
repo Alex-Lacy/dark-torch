@@ -18,7 +18,19 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 public final class HoardPanel {
     private static final Identifier MOUTH = DarkTorchMod.id("textures/gui/hoard_mouth.png");
 
+    /** How far it stands out from the inventory's edge. */
+    private static final int OUT = Hoard.ROW_X - 8 + 54 - 176;
+
     private HoardPanel() {}
+
+    /** Whatever's on you is listed past the face, not over the mouth. */
+    @SubscribeEvent
+    public static void effects(ScreenEvent.RenderInventoryMobEffects event) {
+        if (!(event.getScreen() instanceof InventoryScreen s) || Minecraft.getInstance().player == null || !Hoard.rowOpen(Minecraft.getInstance().player)) return;
+        if (event.getAvailableSpace() - OUT < 120) event.setCompact(true);
+        // With the recipe book open there isn't the room, and they lie over its cheek.
+        event.setHorizontalOffset(Math.min(event.getHorizontalOffset() + OUT, s.width - 32));
+    }
 
     @SubscribeEvent
     public static void draw(ScreenEvent.Render.Background event) {
