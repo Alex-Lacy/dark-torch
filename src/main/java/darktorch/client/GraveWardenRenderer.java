@@ -40,6 +40,10 @@ final class GraveWardenRenderer extends MobRenderer<GraveWarden, LivingEntityRen
     static final Identifier GLOW = DarkTorchMod.id("textures/entity/binah/grave_warden_glow.png");
     /** Ticks to blend from one movement into the next. */
     private static final float BLEND = 4;
+    /** The death: its scythe slips from its hand on this tick and goes up out of sight, and what is left of it fades over the last few ticks. */
+    private static final float SLIPS = 14, LAST_FADE = 8;
+    /** The return takes over from the reap on this tick, over this many. */
+    private static final float RETURN_FROM = 22, RETURN_OVER = 4;
     /**
      * Turns of the scythe about its own pole, as pairs of tick and degrees. The blade takes its angle in the wind-up, then stays
      * in line with the swing until it has followed through, so that it always goes in edge first and never lands on its side.
@@ -51,14 +55,17 @@ final class GraveWardenRenderer extends MobRenderer<GraveWarden, LivingEntityRen
     static final class State extends LivingEntityRenderState {
         int action, last;
         float age, lastAge, alpha = 1, walk, walkTime;
-        boolean mounted = true, armed = true;
+        boolean mounted = true, armed = true, variant;
+        /** Ticks since it fell for good, on foot; below 0 while it lives. */
+        float death = -1;
         float yaw, curtain;
         @Nullable AABB yard;
     }
 
     static final class Moves extends GraveWardenModel {
         private final ModelPart horse, scythe;
-        private final KeyframeAnimation idle, ride, rear, reap, reapFoot, reapRide, onFoot, collapse, hurl, summon, summonFoot;
+        private final KeyframeAnimation idle, ride, rear, reap, reapFoot, reapRide, onFoot, collapse, hurl, summon, summonFoot,
+                gather, stumble, death, wheel, pass, back, wide;
 
         Moves(ModelPart root) {
             super(root);
@@ -76,6 +83,13 @@ final class GraveWardenRenderer extends MobRenderer<GraveWarden, LivingEntityRen
             hurl = bake(root, GraveWardenFightAnimations.THROW);
             summon = bake(root, GraveWardenFightAnimations.SUMMON);
             summonFoot = bake(root, GraveWardenFightAnimations.SUMMON_FOOT);
+            gather = bake(root, GraveWardenFightAnimations.GATHER);
+            stumble = bake(root, GraveWardenFightAnimations.STUMBLE);
+            death = bake(root, GraveWardenFightAnimations.DEATH);
+            wheel = bake(root, GraveWardenRoutineAnimations.WHEEL);
+            pass = bake(root, GraveWardenRoutineAnimations.PASS);
+            back = bake(root, GraveWardenRoutineAnimations.RETURN);
+            wide = bake(root, GraveWardenRoutineAnimations.WIDE);
         }
 
         private static KeyframeAnimation bake(ModelPart root, AnimationDefinition move) { return move.bake(root); }
@@ -85,13 +99,24 @@ final class GraveWardenRenderer extends MobRenderer<GraveWarden, LivingEntityRen
             super.setupAnim(state);
             State s = (State) state;
             horse.visible = s.mounted || s.action == GraveWarden.COLLAPSE;
-            scythe.visible = s.armed;
-            float k = Mth.clamp(s.age / BLEND, 0, 1);
+            scythe.visible = s.armed && s.death < SLIPS;
+            if (s.death >= 0) {
+                float down = Mth.clamp(s.death / BLEND, 0, 1);
+                if (down < 1) play(s, s.action, s.age, 1 - down, false);
+                at(onFoot, s.ageInTicks, down);
+                at(death, s.death, down);
+                return;
+            }
+            // It wheels straight out of the charge: nothing to blend.
+            float k = s.action == GraveWarden.WHEEL ? 1 : Mth.clamp(s.age / BLEND, 0, 1);
             if (k < 1) play(s, s.last, s.lastAge + s.age, 1 - k, s.mounted || s.action == GraveWarden.COLLAPSE);
             play(s, s.action, s.age, k, s.mounted);
-            if (s.action == GraveWarden.REAP) roll(scythe, edge(s.mounted ? REAP_EDGE : REAP_FOOT_EDGE, s.age));
-            else if (s.action == GraveWarden.THROW) roll(scythe, edge(THROW_EDGE, s.age));
+            if (s.action == GraveWarden.REAP) roll(scythe, edge(s.mounted ? REAP_EDGE : REAP_FOOT_EDGE, s.age) * (1 - returning(s, s.mounted, s.age)));
+            else if (s.action == GraveWarden.THROW && !s.variant) roll(scythe, edge(THROW_EDGE, s.age));
         }
+
+        /** How much of the reap has given way to the return. */
+        private static float returning(State s, boolean mounted, float age) { return s.variant && !mounted ? Mth.clamp((age - RETURN_FROM) / RETURN_OVER, 0, 1) : 0; }
 
         /** How far the blade is turned at a moment, in radians: none before the first tick listed or after the last. */
         static float edge(float[] turns, float age) {
@@ -112,13 +137,34 @@ final class GraveWardenRenderer extends MobRenderer<GraveWarden, LivingEntityRen
         /** Every movement is a set of offsets from the same pose, so two at part strength make a blend. */
         private void play(State s, int action, float age, float weight, boolean mounted) {
             switch (action) {
-                case GraveWarden.RIDE_IN, GraveWarden.CHARGE, GraveWarden.WHEEL -> at(ride, age, weight);
-                case GraveWarden.CHARGE_REAP, GraveWarden.PASS -> {
+                case GraveWarden.RIDE_IN, GraveWarden.CHARGE -> at(ride, age, weight);
+                case GraveWarden.WHEEL -> {
+                    setsOff(s, age, 14, weight);
+                    at(wheel, age, weight);
+                }
+                case GraveWarden.PASS -> {
+                    setsOff(s, age, 10, weight);
+                    at(pass, age, weight);
+                }
+                case GraveWarden.GATHER -> {
+                    at(onFoot, s.ageInTicks, weight);
+                    at(gather, age, weight);
+                }
+                case GraveWarden.STUMBLE -> {
+                    at(idle, s.ageInTicks, weight);
+                    at(stumble, age, weight);
+                }
+                case GraveWarden.CHARGE_REAP -> {
                     at(ride, age, weight);
                     at(reapRide, age, weight);
                 }
                 case GraveWarden.REAR -> at(rear, age, weight);
-                case GraveWarden.REAP -> at(mounted ? reap : reapFoot, age, weight);
+                case GraveWarden.REAP -> {
+                    float again = returning(s, mounted, age);
+                    at(mounted ? reap : reapFoot, age, weight * (1 - again));
+                    at(onFoot, s.ageInTicks, weight * again);
+                    at(back, age, weight * again);
+                }
                 case GraveWarden.SUMMON -> {
                     waiting(s, weight, mounted);
                     at(mounted ? summon : summonFoot, age, weight);
@@ -131,10 +177,17 @@ final class GraveWardenRenderer extends MobRenderer<GraveWarden, LivingEntityRen
                 }
                 case GraveWarden.THROW -> {
                     waiting(s, weight, mounted);
-                    at(hurl, age, weight);
+                    at(s.variant ? wide : hurl, age, weight);
                 }
                 default -> waiting(s, weight, mounted);
             }
+        }
+
+        /** The horse stands, then goes, from the tick given. */
+        private void setsOff(State s, float age, float from, float weight) {
+            float going = Mth.smoothstep(Mth.clamp((age - from) / 4, 0, 1));
+            at(idle, s.ageInTicks, weight * (1 - going));
+            at(ride, age, weight * going);
         }
 
         private void waiting(State s, float weight, boolean mounted) {
@@ -153,6 +206,7 @@ final class GraveWardenRenderer extends MobRenderer<GraveWarden, LivingEntityRen
 
     GraveWardenRenderer(EntityRendererProvider.Context context) {
         super(context, new Moves(context.bakeLayer(LAYER)), 0.9f);
+        addLayer(new Slipped(this, context.bakeLayer(LAYER), context.bakeLayer(LAYER)));
         addLayer(new RenderLayer<>(this) {
             @Override
             public void submit(PoseStack pose, SubmitNodeCollector collector, int light, LivingEntityRenderState state, float yRot, float xRot) {
@@ -179,7 +233,13 @@ final class GraveWardenRenderer extends MobRenderer<GraveWarden, LivingEntityRen
         s.walk = Mth.clamp(state.walkAnimationSpeed * 1.3f, 0, 1);
         s.walkTime = state.walkAnimationPos * 0.6f;
         s.alpha = s.action == GraveWarden.FADE ? 1 - s.age / GraveWarden.FADE_TICKS
-                : warden.deathTime > 0 ? 1 - (warden.deathTime + partial) / GraveWarden.DEATH_TICKS : 1;
+                : warden.deathTime > 0 ? (GraveWarden.DEATH_TICKS - warden.deathTime - partial) / (s.mounted ? GraveWarden.DEATH_TICKS : LAST_FADE) : 1;
+        s.variant = warden.variant();
+        s.death = warden.deathTime > 0 && !s.mounted ? warden.deathTime + partial : -1;
+        if (warden.deathTime > 0) state.hasRedOverlay = false;
+        // The game turns it at once; it is seen being hauled round.
+        if (s.action == GraveWarden.WHEEL)
+            state.bodyRot += Mth.positiveModulo(warden.wheelFrom() - state.bodyRot, 360) * (1 - Mth.smoothstep(Mth.clamp((s.age - 1) / 10, 0, 1)));
         s.alpha = Mth.clamp(s.alpha, 0, 1);
         s.yaw = warden.getYRot(partial);
         AABB yard = warden.curtain();
@@ -215,6 +275,43 @@ final class GraveWardenRenderer extends MobRenderer<GraveWarden, LivingEntityRen
 
     /** The horse, the scythe and the sweep all reach well past the body. */
     @Override protected AABB getBoundingBoxForCulling(GraveWarden warden, float partial) { return super.getBoundingBoxForCulling(warden, partial).inflate(4); }
+
+    /** The scythe out of its dying hand, going up by itself: it comes down again where the paths of the graveyard cross. */
+    private static final class Slipped extends RenderLayer<LivingEntityRenderState, GraveWardenModel> {
+        /** Blocks a tick, each tick. */
+        private static final float RISE = 0.03f;
+        private final Moves hand;
+        private final ModelPart[] arm;
+        private final ModelPart scythe;
+
+        Slipped(GraveWardenRenderer renderer, ModelPart root, ModelPart spare) {
+            super(renderer);
+            hand = new Moves(root);
+            var parts = root.createPartLookup();
+            arm = java.util.stream.Stream.of("mount", "rider", "waist", "body", "shoulder", "leftSleeve", "scythe").map(parts::apply).toArray(ModelPart[]::new);
+            scythe = spare.createPartLookup().apply("scythe");
+            scythe.setPos(0, 0, 0);
+            scythe.setRotation(0, 0, 0);
+        }
+
+        @Override
+        public void submit(PoseStack pose, SubmitNodeCollector collector, int light, LivingEntityRenderState state, float yRot, float xRot) {
+            State s = (State) state;
+            float up = s.death - SLIPS;
+            if (up < 0 || !s.armed || state.isInvisible) return;
+            // Where the hand let go of it.
+            float now = s.death;
+            s.death = SLIPS;
+            hand.setupAnim(s);
+            s.death = now;
+            pose.pushPose();
+            pose.translate(0, -up * up * RISE, 0);
+            for (ModelPart part : arm) part.translateAndRotate(pose);
+            collector.submitModelPart(scythe, pose, RenderTypes.entityCutout(SKIN), light, OverlayTexture.NO_OVERLAY, null);
+            collector.order(1).submitModelPart(scythe, pose, RenderTypes.entityTranslucentEmissive(GLOW), light, OverlayTexture.NO_OVERLAY, null);
+            pose.popPose();
+        }
+    }
 
     /** The same scythe, cut from the Warden's model, spinning flat. */
     static final class Thrown extends EntityRenderer<WardenScythe, Thrown.State> {

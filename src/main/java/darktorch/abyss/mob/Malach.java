@@ -23,7 +23,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
-import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -435,7 +434,7 @@ public class Malach extends Monster {
         Vec3 from = position().add(0, 3.4, 0).add(Vec3.directionFromRotation(0, getYRot()).scale(0.8));
         // Aims a little ahead of someone moving.
         Vec3 aim = target.getBoundingBox().getCenter().add(target.getDeltaMovement().multiply(1, 0, 1).scale(from.distanceTo(target.position()) / 2.4)).subtract(from);
-        AbstractArrow shot = new Arrow(level, this, new ItemStack(Items.ARROW), null);
+        AbstractArrow shot = new AbyssArrow(TiferetMobs.ANGEL_ARROW.get(), level, this);
         shot.setPos(from);
         shot.pickup = AbstractArrow.Pickup.DISALLOWED;
         shot.setBaseDamage(javelin ? living() ? 4.5 : 3 : living() ? 4.2 : 2.4);

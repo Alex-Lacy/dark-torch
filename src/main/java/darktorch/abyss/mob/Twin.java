@@ -25,11 +25,7 @@ import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.EvokerFangs;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
-import net.minecraft.world.entity.projectile.arrow.Arrow;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -177,6 +173,8 @@ public class Twin extends Monster {
         if (target != null && (!target.isAlive() || !AbyssRules.canHurt(target))) setTarget(target = null);
         // What one of them sees, both know.
         if (target == null && twin != null && twin.getTarget() != null) setTarget(target = twin.getTarget());
+        // Alone, or so it thinks, it lets itself do its small habits.
+        setAggressive(target != null);
         if (target == null) {
             entityData.set(BUSY, false);
             draw = landing = 0;
@@ -281,17 +279,15 @@ public class Twin extends Monster {
         draw = 0;
         rest = every;
         entityData.set(BUSY, false);
-        AbstractArrow arrow = role == Role.SPEAR ? new Javelin(level, this) : new Arrow(level, this, new ItemStack(Items.ARROW), null);
+        AbstractArrow arrow = role == Role.SPEAR ? new Javelin(level, this) : new AbyssArrow(TiferetMobs.PORCELAIN_ARROW.get(), level, this);
         double x = target.getX() - getX(), z = target.getZ() - getZ(), y = target.getY(0.4) - arrow.getY();
         arrow.shoot(x, y + Math.hypot(x, z) * 0.12, z, 1.9f, 4);
         arrow.setBaseDamage(damage);
         arrow.pickup = AbstractArrow.Pickup.DISALLOWED;
-        if (corded) arrow.addTag(CORD);
+        if (corded && arrow instanceof AbyssArrow a) a.cord();
         level.addFreshEntity(arrow);
         playSound(role == Role.SPEAR ? SoundEvents.TRIDENT_THROW.value() : SoundEvents.ARROW_SHOOT, 1, corded ? 0.6f : 0.9f);
     }
-
-    private static final String CORD = "darktorch_corded";
 
     /** Held fast by the ankle, wings and all. */
     private static void hold(LivingEntity target) {
@@ -304,7 +300,7 @@ public class Twin extends Monster {
 
     /** The Hunter's arrow has a cord on it: it drags whoever it hits down, and to the Hound. */
     public static void corded(LivingDamageEvent.Post event) {
-        if (!(event.getSource().getDirectEntity() instanceof AbstractArrow a) || !a.entityTags().contains(CORD) || !(a.getOwner() instanceof Twin hunter) || !(event.getEntity().level() instanceof ServerLevel level)) return;
+        if (!(event.getSource().getDirectEntity() instanceof AbyssArrow a) || !a.corded() || !(a.getOwner() instanceof Twin hunter) || !(event.getEntity().level() instanceof ServerLevel level)) return;
         LivingEntity hit = event.getEntity();
         Twin hound = hunter.twin();
         Vec3 way = (hound == null ? hunter : hound).position().subtract(hit.position());
@@ -365,7 +361,7 @@ public class Twin extends Monster {
     private void fang(ServerLevel level, LivingEntity target, double x, double z, float turn, int wait) {
         BlockPos.MutableBlockPos at = BlockPos.containing(x, target.getY() + 1, z).mutable();
         for (int k = 0; k < 5; k++, at.move(0, -1, 0)) if (level.getBlockState(at.below()).isFaceSturdy(level, at.below(), net.minecraft.core.Direction.UP)) {
-            level.addFreshEntity(new EvokerFangs(level, x, at.getY(), z, turn, wait, this));
+            level.addFreshEntity(new StoneJaw(level, x, at.getY(), z, turn, wait, this));
             return;
         }
     }

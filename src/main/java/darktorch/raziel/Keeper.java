@@ -111,6 +111,8 @@ final class Keeper implements AutoCloseable {
     private Doubt doubt;
     /** For the machine's lies. Tests load them. */
     java.util.function.DoubleSupplier dice = () -> java.util.concurrent.ThreadLocalRandom.current().nextDouble();
+    /** The seconds each player waits between questions. Tests take them away. */
+    java.util.function.IntSupplier between = RazielConfig.SECONDS_BETWEEN;
     private final Map<UUID, Long> nextAt = new HashMap<>();
     private Claude claude;
     private int failures;
@@ -428,7 +430,7 @@ final class Keeper implements AutoCloseable {
     /** He has finished: the wait begins, whatever came of it. */
     private int finished(UUID id) {
         asking.remove(id);
-        int wait = RazielConfig.SECONDS_BETWEEN.get();
+        int wait = between.getAsInt();
         nextAt.put(id, System.currentTimeMillis() + wait * 1000L);
         return wait;
     }

@@ -35,6 +35,16 @@ public final class TiferetMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<Javelin>> JAVELIN = TYPES.register("javelin", key -> EntityType.Builder.<Javelin>of(Javelin::new, MobCategory.MISC).noLootTable().sized(0.5f, 0.5f)
             .clientTrackingRange(4).updateInterval(20).build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
 
+    /** What the archers shoot, what a Malach shoots, and what a Hierophant calls up. */
+    public static final DeferredHolder<EntityType<?>, EntityType<AbyssArrow>> PORCELAIN_ARROW = arrow("porcelain_arrow"), ANGEL_ARROW = arrow("angel_arrow");
+    public static final DeferredHolder<EntityType<?>, EntityType<StoneJaw>> STONE_JAW = TYPES.register("stone_jaw", key -> EntityType.Builder.<StoneJaw>of(StoneJaw::new, MobCategory.MISC).noLootTable().sized(0.5f, 0.8f)
+            .clientTrackingRange(6).updateInterval(2).build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+
+    private static DeferredHolder<EntityType<?>, EntityType<AbyssArrow>> arrow(String name) {
+        return TYPES.register(name, key -> EntityType.Builder.<AbyssArrow>of(AbyssArrow::new, MobCategory.MISC).noLootTable().sized(0.5f, 0.5f).eyeHeight(0.13f)
+                .clientTrackingRange(4).updateInterval(20).build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    }
+
     public static final DeferredHolder<EntityType<?>, EntityType<Doorkeeper>> DOORKEEPER = TYPES.register("doorkeeper", key -> EntityType.Builder.of(Doorkeeper::new, MobCategory.MONSTER).noLootTable().sized(1.5f, 5.6f).eyeHeight(5)
             .clientTrackingRange(8).fireImmune().notInPeaceful().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
     public static final DeferredHolder<EntityType<?>, EntityType<LightDoor>> LIGHT_DOOR = TYPES.register("light_door", key -> EntityType.Builder.<LightDoor>of(LightDoor::new, MobCategory.MISC).noLootTable().sized(1.6f, 2.8f)

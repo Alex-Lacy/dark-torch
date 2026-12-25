@@ -244,6 +244,7 @@ public final class YesodMobs {
         public void tick() {
             super.tick();
             if (!(level() instanceof ServerLevel level) || !isAlive()) return;
+            setAggressive(getTarget() != null);
             if (marching()) march(level);
             else if (getTarget() == null && tickCount > 200 && onGround()) settle(level, blockPosition());
         }
@@ -416,6 +417,7 @@ public final class YesodMobs {
         @Override
         protected void customServerAiStep(ServerLevel level) {
             super.customServerAiStep(level);
+            setAggressive(getTarget() != null);
             // It never simply walks.
             if (onGround() && !getNavigation().isDone() && tickCount % 9 == 0) {
                 Vec3 v = getDeltaMovement(), f = Vec3.directionFromRotation(0, getYRot()).scale(0.18);
@@ -528,6 +530,7 @@ public final class YesodMobs {
         @Override
         protected void customServerAiStep(ServerLevel level) {
             super.customServerAiStep(level);
+            setAggressive(getTarget() != null);
             int p = phase(this);
             if (p != Moon.FULL && p != 7 && (p != 1 || Moon.left(Yesod.time(level)) < Moon.TURNING * 2) || tickCount % 10 != 0 || !onGround() || getRandom().nextInt(6) != 0) return;
             set(Does.RETURNS);
@@ -642,6 +645,7 @@ public final class YesodMobs {
         protected void customServerAiStep(ServerLevel level) {
             super.customServerAiStep(level);
             Player prey = level.getNearestPlayer(this, 40);
+            setAggressive(prey != null && AbyssRules.canHurt(prey));
             if (leaping > 0 || prey != null && AbyssRules.canHurt(prey) && Yesod.here(level, blockPosition()) && leaps(level, prey)) {
                 inTheAir(level, prey);
                 point(getDeltaMovement());
@@ -733,7 +737,9 @@ public final class YesodMobs {
         @Override
         public void tick() {
             super.tick();
-            if (!level().isClientSide() && sits() && tickCount >= OFF) entityData.set(SITS, false);
+            if (level().isClientSide()) return;
+            if (sits() && tickCount >= OFF) entityData.set(SITS, false);
+            setAggressive(getTarget() != null);
         }
 
         public Mare(EntityType<? extends Monster> type, Level level) {

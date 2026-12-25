@@ -23,7 +23,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.hurtingprojectile.SmallFireball;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -234,7 +233,7 @@ public class LesserOphan extends Monster {
         for (int i = 0; i < n; i++) {
             double a = Math.PI * 2 * i / n;
             Vec3 dir = at.scale(Math.cos(a)).add(side.scale(Math.sin(a)));
-            SmallFireball ball = new SmallFireball(level, this, dir);
+            WheelFire ball = new WheelFire(level, this, dir, false);
             ball.setPos(from.add(dir.scale(1.1)));
             level.addFreshEntity(ball);
         }

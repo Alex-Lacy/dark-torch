@@ -28,7 +28,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.hurtingprojectile.SmallFireball;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -36,7 +35,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -87,6 +85,12 @@ public class GreaterOphan extends Monster {
     /** On the client only: its threads, and how long its rings have been giving the warning they give now. */
     public final Thread[] threads = {new Thread(), new Thread(), new Thread()};
     public int warned;
+
+    /** What its rings are seen to do, on the client only: this, since that tick, and what they did before. */
+    public enum Show { ASLEEP, WAKE, TURNING, FACE_ON, TUMBLING, LOOSE, DRAW, SINK, UNWATCHED, RISE, DEATH }
+
+    public Show show, shown;
+    public int showSince, shownSince;
 
     /** One of its Warding Eyes. */
     public static final class Ward {
@@ -212,7 +216,10 @@ public class GreaterOphan extends Monster {
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide()) tickThreads();
+        if (level().isClientSide()) {
+            tickShow();
+            tickThreads();
+        }
         else setDeltaMovement(getDeltaMovement().scale(0.8));
     }
 
@@ -220,6 +227,25 @@ public class GreaterOphan extends Monster {
     public boolean watchedFrom(BlockPos pos) {
         for (EntityDataAccessor<Long> each : DATA_WATCHED) if (entityData.get(each) == pos.asLong()) return true;
         return false;
+    }
+
+    private void tickShow() {
+        int age = tickCount - showSince;
+        Show now = !isAlive() ? Show.DEATH : switch (state()) {
+            case ASLEEP -> Show.ASLEEP;
+            case SINKING -> Show.SINK;
+            case UNWATCHED_NOW -> Show.UNWATCHED;
+            case RISING -> Show.RISE;
+            default -> posture() == FACE_ON ? Show.FACE_ON : posture() == TUMBLING ? Show.TUMBLING
+                    : show == Show.ASLEEP || show == Show.WAKE && age < 30 ? Show.WAKE
+                    : show == Show.FACE_ON || show == Show.LOOSE && age < 12 ? Show.LOOSE
+                    : moves() == LesserOphan.Kind.PULL && (show == Show.TUMBLING || show == Show.DRAW && age < PULL) ? Show.DRAW : Show.TURNING;
+        };
+        if (now == show) return;
+        shown = show == null ? now : show;
+        shownSince = showSince;
+        show = now;
+        showSince = tickCount;
     }
 
     private void tickThreads() {
@@ -561,28 +587,12 @@ public class GreaterOphan extends Monster {
         for (int i = 0; i < n; i++) {
             double a = Math.PI * 2 * i / n;
             Vec3 dir = at.scale(Math.cos(a)).add(side.scale(Math.sin(a)));
-            Ember ball = new Ember(level, this, dir);
+            WheelFire ball = new WheelFire(level, this, dir, true);
             ball.setPos(from.add(dir.scale(1.8)));
             level.addFreshEntity(ball);
         }
         playSound(SoundEvents.BLAZE_SHOOT, 2f, 0.4f);
         done(EVERY);
-    }
-
-    /** A small fireball that burns and doesn't knock you back: the band is narrow. */
-    public static final class Ember extends SmallFireball {
-        public Ember(Level level, LivingEntity owner, Vec3 dir) {
-            super(level, owner, dir);
-        }
-
-        @Override
-        protected void onHitEntity(EntityHitResult hit) {
-            Entity e = hit.getEntity();
-            Vec3 before = e.getDeltaMovement();
-            super.onHitEntity(hit);
-            e.setDeltaMovement(before);
-            e.syncVelocity = true;
-        }
     }
 
     private void sunfall(ServerLevel level, Player target) {
@@ -808,6 +818,13 @@ public class GreaterOphan extends Monster {
     @Override
     protected void tickDeath() {
         deathTime++;
+        // What held it up is gone: it comes down to the hub, and there its rings fall over.
+        if (!level().isClientSide()) {
+            double floor = spots.isEmpty() ? Math.floor(level().clip(new ClipContext(position().add(0, 0.5, 0), position().add(0, -8, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getLocation().y + 0.01) : hub().y;
+            setDeltaMovement(Vec3.ZERO);
+            if (getY() > floor) setPos(getX(), Math.max(floor, getY() - deathTime * 0.06), getZ());
+            needsSync = true;
+        }
         if (deathTime < DEATH_TICKS || level().isClientSide() || isRemoved()) return;
         level().broadcastEntityEvent(this, (byte) 60);
         remove(RemovalReason.KILLED);

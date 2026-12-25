@@ -438,11 +438,14 @@ final class GraveWardenGameTests {
         y.after(500, false, () -> {
             check(helper, seen.contains(GraveWarden.REAR) && (seen.contains(GraveWarden.REAP) || seen.contains(GraveWarden.PASS) || seen.contains(GraveWarden.CHARGE_REAP)) && seen.contains(GraveWarden.SUMMON),
                     "mounted it should charge, reap (standing or in passing) and summon, did " + seen);
-            check(helper, hurt[0], "it should have hurt the robber");
             w.setHealth(w.getMaxHealth() * 0.3f);
             y.players.get(1).setPos(y.spot(-10, 0, -10));
         });
-        y.after(800, true, () -> check(helper, seen.contains(GraveWarden.COLLAPSE) && seen.contains(GraveWarden.THROW), "on foot it should throw its scythe, did " + seen));
+        y.after(800, true, () -> {
+            check(helper, seen.contains(GraveWarden.COLLAPSE) && seen.contains(GraveWarden.THROW), "on foot it should throw its scythe, did " + seen);
+            // Someone who keeps running can get away from it for the whole of the mounted part.
+            check(helper, hurt[0], "it should have hurt the robber");
+        });
     }
 
     /** On foot it throws at someone close too; its skeletons fall when it does; its bar never outstays it. */
