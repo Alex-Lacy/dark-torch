@@ -18,6 +18,7 @@ BOSSES = {
     'great_beetle': ('The Great Beetle', 'spider'),
     'frog_king': ('The Frog King', 'frog'),
     'glutton': ('The Glutton', 'camel'),
+    'ladon': ('Ladon', 'ravager'),
     'coverer': ('The Coverer', 'enderman'),
     'felt_dark': ('The Felt Dark', 'warden'),
     'astrologer': ('The Astrologer', 'evoker'),
@@ -41,6 +42,11 @@ TEXT = {
     'message.darktorch.horn_gate.end': 'The gate stands open',
     'message.darktorch.horn_gate.shut': 'Somebody is dreaming here already',
     'message.darktorch.chained_dragon.bound': 'Bound by %s',
+    'item.darktorch.evening_apple': 'Evening Apple',
+    'item.darktorch.dull_apple': 'Dull Apple',
+    'message.darktorch.ladon.awake': '%s of its %s heads are awake',
+    'message.darktorch.ladon.closes': 'Every one of them is looking at you',
+    'message.darktorch.ladon.shut': 'The garden is shut to you for now',
     'item.darktorch.pool_frog': 'Frog',
     'message.darktorch.frog_king.host': 'He sets you back on the bank, and gives you a frog for your trouble',
     'message.darktorch.frog_king.eyes': 'Both his eyes are on your %s',
@@ -100,8 +106,9 @@ write(RES / 'assets/darktorch/blockstates/stone_child.json', {'variants': {'': {
 write(RES / 'assets/darktorch/items/stone_child.json', {'model': {'type': 'minecraft:model', 'model': 'darktorch:block/stone_child'}})
 write(RES / 'data/darktorch/loot_table/blocks/stone_child.json', {'type': 'minecraft:block', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'darktorch:stone_child'}]}]})
 
-write(RES / 'assets/darktorch/models/item/pool_frog.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': 'darktorch:item/pool_frog'}})
-write(RES / 'assets/darktorch/items/pool_frog.json', {'model': {'type': 'minecraft:model', 'model': 'darktorch:item/pool_frog'}})
+for item in ('pool_frog', 'evening_apple', 'dull_apple'):
+    write(RES / f'assets/darktorch/models/item/{item}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'darktorch:item/{item}'}})
+    write(RES / f'assets/darktorch/items/{item}.json', {'model': {'type': 'minecraft:model', 'model': f'darktorch:item/{item}'}})
 # What stands at Pharaoh's granary looks like the moon wheat that grows wild. Its sheaf is drawn by tools/draw_moon_sheaf.py.
 write(RES / 'assets/darktorch/blockstates/standing_wheat.json', json.loads((RES / 'assets/darktorch/blockstates/moon_wheat.json').read_text()))
 write(RES / 'assets/darktorch/items/standing_wheat.json', json.loads((RES / 'assets/darktorch/items/moon_wheat.json').read_text()))

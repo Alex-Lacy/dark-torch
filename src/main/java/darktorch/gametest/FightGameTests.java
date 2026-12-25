@@ -134,6 +134,10 @@ final class FightGameTests {
         add(event, "glutton_sags_once_at_each_size", GluttonTests::sizes);
         add(event, "glutton_eats_the_second_rod", GluttonTests::rods);
         add(event, "glutton_spills_what_it_held", GluttonTests::ends);
+        add(event, "ladon_a_sneaker_wakes_nothing", LadonTests::sneaks);
+        add(event, "ladon_seven_can_be_carried_out", LadonTests::seven);
+        add(event, "ladon_shuts_only_whoever_woke_the_last", LadonTests::eighth);
+        add(event, "ladon_sees_whoever_stands_in_front", LadonTests::sees);
         add(event, "beetle_long_turn_can_be_walked_against", BeetleTests::turn);
         add(event, "beetle_miss_opens_a_rift", BeetleTests::rift);
         add(event, "beetle_fifth_rift_costs_a_fifth", BeetleTests::fifth);
