@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:entity",
+ "random_sequence": "darktorch:entities/seraph",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:pale_ash",
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 2,
+       "max": 4
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

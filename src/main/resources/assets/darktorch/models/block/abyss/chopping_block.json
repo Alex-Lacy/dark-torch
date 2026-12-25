@@ -1,0 +1,471 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "darktorch:block/abyss/chopping_block_side",
+  "side": "darktorch:block/abyss/chopping_block_side",
+  "top": "darktorch:block/abyss/chopping_block_top",
+  "axe": "darktorch:block/abyss/headsman_axe",
+  "haft": "darktorch:block/abyss/stripped_emberwood_log"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "down": {
+     "texture": "#top",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "down"
+    },
+    "up": {
+     "texture": "#top",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "up"
+    },
+    "north": {
+     "texture": "#side",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "north"
+    },
+    "south": {
+     "texture": "#side",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "south"
+    },
+    "west": {
+     "texture": "#side",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "west"
+    },
+    "east": {
+     "texture": "#side",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "east"
+    }
+   }
+  },
+  {
+   "from": [
+    2,
+    14,
+    10.5
+   ],
+   "to": [
+    10,
+    25,
+    11.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#axe",
+     "uv": [
+      3,
+      5,
+      11,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#axe",
+     "uv": [
+      3,
+      5,
+      11,
+      16
+     ]
+    },
+    "east": {
+     "texture": "#axe",
+     "uv": [
+      0,
+      0,
+      1.0,
+      11
+     ]
+    },
+    "west": {
+     "texture": "#axe",
+     "uv": [
+      0,
+      0,
+      1.0,
+      11
+     ]
+    },
+    "up": {
+     "texture": "#axe",
+     "uv": [
+      0,
+      0,
+      8,
+      1.0
+     ]
+    },
+    "down": {
+     "texture": "#axe",
+     "uv": [
+      0,
+      0,
+      8,
+      1.0
+     ]
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     16,
+     8
+    ],
+    "axis": "z",
+    "angle": -22.5
+   }
+  },
+  {
+   "from": [
+    0.5,
+    14,
+    10.7
+   ],
+   "to": [
+    2,
+    20,
+    11.3
+   ],
+   "faces": {
+    "north": {
+     "texture": "#axe",
+     "uv": [
+      0,
+      10,
+      2,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#axe",
+     "uv": [
+      0,
+      10,
+      2,
+      16
+     ]
+    },
+    "east": {
+     "texture": "#axe",
+     "uv": [
+      0,
+      0,
+      0.6000000000000014,
+      6
+     ]
+    },
+    "west": {
+     "texture": "#axe",
+     "uv": [
+      0,
+      0,
+      0.6000000000000014,
+      6
+     ]
+    },
+    "up": {
+     "texture": "#axe",
+     "uv": [
+      0,
+      0,
+      1.5,
+      0.6000000000000014
+     ]
+    },
+    "down": {
+     "texture": "#axe",
+     "uv": [
+      0,
+      0,
+      1.5,
+      0.6000000000000014
+     ]
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     16,
+     8
+    ],
+    "axis": "z",
+    "angle": -22.5
+   }
+  },
+  {
+   "from": [
+    4.5,
+    22,
+    9.5
+   ],
+   "to": [
+    7.5,
+    26,
+    12.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#axe",
+     "uv": [
+      0,
+      0,
+      3.0,
+      4
+     ]
+    },
+    "south": {
+     "texture": "#axe",
+     "uv": [
+      0,
+      0,
+      3.0,
+      4
+     ]
+    },
+    "east": {
+     "texture": "#axe",
+     "uv": [
+      0,
+      0,
+      3.0,
+      4
+     ]
+    },
+    "west": {
+     "texture": "#axe",
+     "uv": [
+      0,
+      0,
+      3.0,
+      4
+     ]
+    },
+    "up": {
+     "texture": "#axe",
+     "uv": [
+      0,
+      0,
+      3.0,
+      3.0
+     ]
+    },
+    "down": {
+     "texture": "#axe",
+     "uv": [
+      0,
+      0,
+      3.0,
+      3.0
+     ]
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     16,
+     8
+    ],
+    "axis": "z",
+    "angle": -22.5
+   }
+  },
+  {
+   "from": [
+    7.5,
+    23.2,
+    10.2
+   ],
+   "to": [
+    30,
+    24.8,
+    11.8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#haft",
+     "uv": [
+      0,
+      0,
+      16,
+      1.6000000000000014
+     ]
+    },
+    "south": {
+     "texture": "#haft",
+     "uv": [
+      0,
+      0,
+      16,
+      1.6000000000000014
+     ]
+    },
+    "east": {
+     "texture": "#haft",
+     "uv": [
+      0,
+      0,
+      1.6000000000000014,
+      1.6000000000000014
+     ]
+    },
+    "west": {
+     "texture": "#haft",
+     "uv": [
+      0,
+      0,
+      1.6000000000000014,
+      1.6000000000000014
+     ]
+    },
+    "up": {
+     "texture": "#haft",
+     "uv": [
+      0,
+      0,
+      16,
+      1.6000000000000014
+     ]
+    },
+    "down": {
+     "texture": "#haft",
+     "uv": [
+      0,
+      0,
+      16,
+      1.6000000000000014
+     ]
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     16,
+     8
+    ],
+    "axis": "z",
+    "angle": -22.5
+   }
+  },
+  {
+   "from": [
+    30,
+    22.8,
+    9.8
+   ],
+   "to": [
+    31,
+    25.2,
+    12.2
+   ],
+   "faces": {
+    "north": {
+     "texture": "#axe",
+     "uv": [
+      0,
+      0,
+      1,
+      2.3999999999999986
+     ]
+    },
+    "south": {
+     "texture": "#axe",
+     "uv": [
+      0,
+      0,
+      1,
+      2.3999999999999986
+     ]
+    },
+    "east": {
+     "texture": "#axe",
+     "uv": [
+      0,
+      0,
+      2.3999999999999986,
+      2.3999999999999986
+     ]
+    },
+    "west": {
+     "texture": "#axe",
+     "uv": [
+      0,
+      0,
+      2.3999999999999986,
+      2.3999999999999986
+     ]
+    },
+    "up": {
+     "texture": "#axe",
+     "uv": [
+      0,
+      0,
+      1,
+      2.3999999999999986
+     ]
+    },
+    "down": {
+     "texture": "#axe",
+     "uv": [
+      0,
+      0,
+      1,
+      2.3999999999999986
+     ]
+    }
+   },
+   "rotation": {
+    "origin": [
+     8,
+     16,
+     8
+    ],
+    "axis": "z",
+    "angle": -22.5
+   }
+  }
+ ]
+}
