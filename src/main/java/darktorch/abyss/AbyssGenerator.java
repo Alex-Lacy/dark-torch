@@ -895,9 +895,10 @@ public final class AbyssGenerator extends ChunkGenerator {
         private void thornChest() {
             int[] c = map.thornChest(Math.floorDiv(vx, (long) AbyssMap.TREE_CELL), Math.floorDiv(vz, (long) AbyssMap.TREE_CELL));
             if (c == null || !inside(c[0], c[2])) return;
-            int y = c[1] + 5;
-            // The head is ragged, so it goes on whatever is highest at the middle of it.
-            while (y > c[1] - 6 && get(c[0], y - 1, c[2]).isAir()) y--;
+            int y = c[1];
+            // The head is ragged and stands higher than the trunk's own end, so it goes on top of whatever wood is at the middle of it.
+            while (y < c[1] + 60 && y < Slabs.MAX_Y - 1 && !get(c[0], y, c[2]).isAir()) y++;
+            while (y > c[1] - 48 && y > Slabs.MIN_Y + 1 && get(c[0], y - 1, c[2]).isAir()) y--;
             chest(c[0], y, c[2], Direction.from2DDataValue((int) (hash(c[0], 1, c[2], 40) * 4)), "keter_thorns");
         }
 

@@ -103,6 +103,8 @@ public final class LittleArk extends Entity {
     @Override
     public void tick() {
         super.tick();
+        // Only the server moves it. The game stops with an error if a player's own side tries to.
+        if (level().isClientSide()) return;
         if (!onGround()) setDeltaMovement(getDeltaMovement().add(0, -0.04, 0).scale(0.98));
         else setDeltaMovement(Vec3.ZERO);
         move(net.minecraft.world.entity.MoverType.SELF, getDeltaMovement());
