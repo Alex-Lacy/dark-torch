@@ -1447,5 +1447,22 @@
  "item.darktorch.araphel.lore": "The LORD said that he would dwell in the thick darkness.",
  "item.darktorch.bad_dream": "The Bad Dream",
  "item.darktorch.bad_dream.does": "Look at a mob for 2 seconds, and it dreams that its own kind are you. While you wear this, nothing alive looks like what it is.",
- "item.darktorch.bad_dream.lore": "It was only a dream. Whose?"
+ "item.darktorch.bad_dream.lore": "It was only a dream. Whose?",
+ "item.darktorch.bare_feet": "Bare Feet",
+ "item.darktorch.bare_feet.does": "On bare earth or stone you heal, and nothing can move you. Off the ground, every blow hurts half as much again.",
+ "item.darktorch.bare_feet.lore": "He had to be lifted before he could be killed.",
+ "item.darktorch.fig_leaf": "The Fig Leaf",
+ "item.darktorch.fig_leaf.does": "Wear nothing else, and it is as good as netherite, and you are quicker. Wear anything else, and it is a leaf.",
+ "item.darktorch.fig_leaf.lore": "And they sewed fig leaves together.",
+ "item.darktorch.backblast": "The Backblast",
+ "item.darktorch.backblast.does": "12 hearts to whatever is in front of you. You go the other way, about 25 blocks. Once every 25 seconds.",
+ "item.darktorch.backblast.lore": "Exhibit. Origin unknown. Do not operate.",
+ "item.darktorch.four_rivers": "The Four Rivers",
+ "item.darktorch.four_rivers.does": "Four rivers, always in order. Earth: unmoved. Fire: burning blows. Water: twice the healing. Air: swift, and no fall hurts. Each takes something too.",
+ "item.darktorch.four_rivers.lore": "And from thence it was parted, and became into four heads.",
+ "item.darktorch.four_rivers.now": "Now: %s",
+ "item.darktorch.four_rivers.earth": "Earth",
+ "item.darktorch.four_rivers.fire": "Fire",
+ "item.darktorch.four_rivers.water": "Water",
+ "item.darktorch.four_rivers.air": "Air"
 }
