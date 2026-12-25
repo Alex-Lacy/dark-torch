@@ -85,7 +85,7 @@ public class Swallower extends Fight<Swallower.Act> {
     private @Nullable Prop bell, cup, trough, hand;
     private int heave, heaves, order, hungry, rest, hands, turnRest, bellRest, arrows, stone = -1, mended;
     private double over, behind;
-    private boolean held, forceless, silent;
+    private boolean held, forceless, silent, laid;
     private Vec3 aim = Vec3.ZERO, lastFed = Vec3.ZERO, handFrom = Vec3.ZERO, handTo = Vec3.ZERO;
     private float yaw;
 
@@ -516,7 +516,8 @@ public class Swallower extends Fight<Swallower.Act> {
         if (trough == null) trough = Prop.put(level, this, "trough", home.add(5, 0, 10), 0, 1.4, 0.9);
         if (cup == null) cup = Prop.put(level, this, "cup", home.add(3, 0, 10.4), 0, 0.6, 0.6);
         if (bells.isEmpty()) for (int k = 0; k < 5; k++) bells.add(Prop.put(level, this, "small", home.add(Math.cos(k * 1.2566) * 2.8, -5.6, Math.sin(k * 1.2566) * 2.8), 0, 0.9, 1.1));
-        if (stones.isEmpty() && act() == Act.SLEEPS) {
+        if (!laid) {
+            laid = true;
             Vec3[] in = {home.add(-6, 2, 3), home.add(6, 2, 4), home.add(-3, 2, 8)};
             for (Vec3 v : in) stones.add(Prop.put(level, this, "stone", v, random.nextInt(360), 0.9, 0.7));
         }
@@ -629,6 +630,8 @@ public class Swallower extends Fight<Swallower.Act> {
     // ---- What he does at table ----
 
     private void sits(ServerLevel level, @Nullable ServerPlayer p) {
+        // With nothing in him there's nothing to bring up.
+        if (heave <= 0 && owed.isEmpty() && stone < 0 && inside.isEmpty() && over <= 0) heave = 60;
         if (form() < 2 && heave <= 0) {
             heaves(level);
             return;
@@ -1000,6 +1003,7 @@ public class Swallower extends Fight<Swallower.Act> {
             all.forEach(Entity::discard);
             all.clear();
         }
+        laid = false;
         carries.clear();
         falling.clear();
         for (Prop p : new Prop[] {bell, cup, trough}) if (p != null) p.discard();
@@ -1028,6 +1032,9 @@ public class Swallower extends Fight<Swallower.Act> {
         ServerLevel level = (ServerLevel) level();
         switch (what) {
             case "HEAVES" -> heaves(level);
+            case "FED" -> {
+                for (ServerPlayer p : fighters(level)) for (int k = 0; k < 9; k++) swallows(level, p, p.position().add(k / 4 * 5 - 2, 0, 0), 20);
+            }
             case "STOOPS" -> {
                 setHealth(getMaxHealth() * 0.6f);
                 form(1);
