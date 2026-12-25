@@ -67,6 +67,12 @@ final class FightGameTests {
         add(event, "kine_swallow_a_stack_at_a_time", KineTests::bread);
         add(event, "kine_give_back_ten_sheaves_and_a_cow", KineTests::back);
         add(event, "kine_line_can_be_stood_out_of", KineTests::line);
+        add(event, "hermit_sits_while_anybody_is_in", HermitTests::sits);
+        add(event, "hermit_squeeze_spares_the_doorway", HermitTests::squeezes);
+        add(event, "hermit_claw_gives_way", HermitTests::claw);
+        add(event, "hermit_tail_is_worth_twice_its_shell", HermitTests::tail);
+        add(event, "hermit_wears_every_house", HermitTests::houses);
+        add(event, "hermit_raps_somebody_out", HermitTests::raps);
         add(event, "smith_blade_takes_three_cracks_well_apart", SmithTests::cracks);
         add(event, "smith_bar_can_be_spoiled_once", SmithTests::spoils);
         add(event, "smith_loses_no_more_than_his_share", SmithTests::share);

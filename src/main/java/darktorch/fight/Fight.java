@@ -276,6 +276,10 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
         homeYaw = yaw;
     }
 
+    public @Nullable Vec3 home() {
+        return home;
+    }
+
     /** How far from its place somebody can go and still be in the fight. */
     protected double leash() {
         return number("leash", 48);

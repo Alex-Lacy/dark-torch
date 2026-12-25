@@ -8,6 +8,7 @@ import darktorch.abyss.AbyssMap;
 import darktorch.abyss.AbyssMap.Island;
 import darktorch.abyss.AbyssMap.Kind;
 import darktorch.abyss.HodMap;
+import darktorch.abyss.Reefs;
 import darktorch.abyss.Slabs;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -127,6 +128,8 @@ public final class Lairs {
         for (ServerPlayer p : level.players()) {
             int slab = Slabs.slabAt((long) Math.floor(p.getX()), (long) Math.floor(p.getZ()));
             if (slab == AbyssMap.HOD && !p.isSpectator()) rooms(level, p);
+            // The Great Hermit's bathhouse is a little north of the middle of its reef.
+            if (slab == AbyssMap.YESOD && !p.isSpectator() && Reefs.low(p.getY())) for (Reefs.Reef r : Reefs.near(AbyssLight.map(level), p.getX(), p.getZ(), COMES + 20, 0.6, HermitPlace.REEF)) wakes(level, "great_hermit/" + Long.toHexString(r.hash()), FightMobs.GREAT_HERMIT, Vec3.atBottomCenterOf(r.at().north(HermitPlace.MIDDLE)), 0);
             if (p.isSpectator() || ALL.stream().noneMatch(l -> l.slab == slab)) continue;
             for (Island i : AbyssLight.map(level).islands(slab, p.getX() - COMES, p.getZ() - COMES, p.getX() + COMES, p.getZ() + COMES, p.getY() - 40, p.getY() + 40)) {
                 for (Lair l : ALL) if (l.has(i)) wakes(level, l, i);

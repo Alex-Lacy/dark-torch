@@ -41,6 +41,7 @@ public final class FightRenderers {
         Looks.load();
         Played.layers(event);
         Statues.layers(event);
+        HermitBody.layers(event);
     }
 
     @SubscribeEvent
@@ -54,6 +55,7 @@ public final class FightRenderers {
         PROPS.put(FightMobs.HORN_GATE.get(), KeeperBody::prop);
         event.registerEntityRenderer(FightMobs.OBELUS.get(), c -> new Played<>(c, Looks.OBELUS));
         event.registerEntityRenderer(FightMobs.HINDERER.get(), c -> new Played<>(c, Looks.HINDERER));
+        event.registerEntityRenderer(FightMobs.GREAT_HERMIT.get(), HermitBody::new);
         event.registerEntityRenderer(FightMobs.LEAN_KINE.get(), c -> new Boss<>(c, 10, (e, s) -> {}, (r, s) -> {}));
         event.registerEntityRenderer(FightMobs.KINE.get(), c -> new Boss<>(c, 50, KineBody::read, KineBody::draw));
         PROPS.put(FightMobs.LEAN_KINE.get(), KineBody::prop);
@@ -119,12 +121,14 @@ public final class FightRenderers {
     static final class Thing<T extends Entity, S extends EntityRenderState> extends EntityRenderer<T, S> {
         private final Supplier<S> make;
         private final @Nullable Statues statues;
+        private final HermitBody.@Nullable Bits bits;
         private final Reads<T, S> reads;
         private final BiConsumer<Rig, S> body;
 
         Thing(EntityRendererProvider.Context context, Supplier<S> make, Reads<T, S> reads, BiConsumer<Rig, S> body) {
             super(context);
             statues = make.get() instanceof PropState ? new Statues(context) : null;
+            bits = statues == null ? null : new HermitBody.Bits(context);
             this.make = make;
             this.reads = reads;
             this.body = body;
@@ -150,7 +154,7 @@ public final class FightRenderers {
         @Override
         public void submit(S s, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
             super.submit(s, pose, collector, camera);
-            if (statues != null && s instanceof PropState p && statues.draws(p, pose, collector)) return;
+            if (statues != null && s instanceof PropState p && (statues.draws(p, pose, collector) || bits.draws(p, pose, collector))) return;
             Rig rig = new Rig();
             body.accept(rig, s);
             rig.submit(pose, collector, s.lightCoords, false);

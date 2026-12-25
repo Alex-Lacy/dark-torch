@@ -38,6 +38,7 @@ public final class FightMobs {
     /** The yard, and the seven's one mind. */
     public static final DeferredHolder<EntityType<?>, EntityType<LeanKine>> LEAN_KINE = boss("lean_kine", LeanKine::new, 0.5f, 0.5f);
     public static final DeferredHolder<EntityType<?>, EntityType<Kine>> KINE = boss("kine", Kine::new, 2.4f, 4.4f);
+    public static final DeferredHolder<EntityType<?>, EntityType<Hermit>> GREAT_HERMIT = boss("great_hermit", Hermit::new, 3.6f, 3);
     /** This is only its hinge. */
     public static final DeferredHolder<EntityType<?>, EntityType<Obelus>> OBELUS = boss("obelus", Obelus::new, 1.4f, 1.4f);
     public static final DeferredHolder<EntityType<?>, EntityType<Prop>> PROP = thing("fight_prop", Prop::new, 1, 1);

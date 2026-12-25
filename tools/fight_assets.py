@@ -9,6 +9,7 @@ BOSSES = {
     'smith': ('The Smith', 'piglin_brute'),
     'weeping_mother': ('The Weeping Mother', 'ghast'),
     'obelus': ('The Obelus', 'iron_golem'),
+    'great_hermit': ('The Great Hermit', 'panda'),
     'lean_kine': ('The Lean Kine', 'cow'),
     'kine': ('Lean Beast', 'cow'),
     'hinderer': ('Hinderer', 'horse'),
