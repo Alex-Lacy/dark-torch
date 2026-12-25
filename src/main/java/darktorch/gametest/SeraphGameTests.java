@@ -273,7 +273,7 @@ final class SeraphGameTests {
             for (int t = 0; t < 14; t++) helper.runAfterDelay(t, look);
             f.after(8, false, () -> check(helper, !p.isOnFire(), "0.4 s of looking should do nothing"));
             f.after(13, false, () -> {
-                check(helper, p.isOnFire() && p.getHealth() < 500, "0.6 s of looking should set the player alight, even in a pumpkin: looking " + s.looking(f.level, p) + " burns " + s.burnsToLook() + " rot " + p.getXRot() + "/" + p.getYRot() + " removed " + s.isRemoved() + " fire " + p.isOnFire() + " health " + p.getHealth() + " eye " + p.getEyePosition() + " seraph " + s.position());
+                check(helper, p.isOnFire() && p.getHealth() < 500, "0.6 s of looking should set the player alight, even in a pumpkin: " + s.lookReport(f.level, p) + " looking " + s.looking(f.level, p) + " burns " + s.burnsToLook() + " rot " + p.getXRot() + "/" + p.getYRot() + " removed " + s.isRemoved() + " fire " + p.isOnFire() + " health " + p.getHealth() + " eye " + p.getEyePosition() + " seraph " + s.position());
                 p.clearFire();
                 p.setHealth(500);
                 s.target(p);

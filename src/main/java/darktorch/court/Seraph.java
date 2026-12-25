@@ -420,6 +420,20 @@ public class Seraph extends Monster {
         }
     }
 
+    /** Why {@link #looking} says what it does: for a test that fails. */
+    public String lookReport(ServerLevel level, Player p) {
+        Vec3 eye = p.getEyePosition(), view = p.getLookAngle();
+        AABB body = getBoundingBox().inflate(1.2, 0.4, 1.2);
+        var hit = body.clip(eye, eye.add(view.scale(64)));
+        StringBuilder r = new StringBuilder("view " + view + " body " + body + " hit " + hit);
+        double far = hit.map(eye::distanceTo).orElse(0.0);
+        for (double d = 0.5; d < far; d += 0.5) {
+            BlockPos b = BlockPos.containing(eye.add(view.scale(d)));
+            if (level.getBlockState(b).canOcclude()) return r + " hidden by " + level.getBlockState(b) + " at " + d;
+        }
+        return r.toString();
+    }
+
     /** The crosshair on any part of it, wings and all. A pumpkin, a spyglass or glass between make no difference. */
     public boolean looking(ServerLevel level, Player p) {
         Vec3 eye = p.getEyePosition(), view = p.getLookAngle();
