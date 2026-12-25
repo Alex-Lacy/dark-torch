@@ -13,7 +13,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -26,7 +25,6 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.tags.FluidTags;
@@ -49,8 +47,12 @@ public class Bailiff extends Monster {
     private static final EntityDataAccessor<Integer> DATA_ACTION = SynchedEntityData.defineId(Bailiff.class, EntityDataSerializers.INT);
     /** Who the hook holds while he drags them in, for the chain's picture. */
     private static final EntityDataAccessor<Integer> DATA_HELD = SynchedEntityData.defineId(Bailiff.class, EntityDataSerializers.INT);
+    /** His iron hand is nailed to a stake somewhere, so his arm is bare. */
+    private static final EntityDataAccessor<Boolean> DATA_BARE = SynchedEntityData.defineId(Bailiff.class, EntityDataSerializers.BOOLEAN);
+    /** Ticks he takes to come down when he dies. */
+    private static final int DYING = 50;
 
-    private int actionTicks, actionStart;
+    private int actionTicks, actionStart, seen, lastAction, lastActionAge;
     private long nextThrow, nextCudgel, prisonerUntil;
     private Vec3 aim;
     @Nullable private LivingEntity held, prisoner;
@@ -72,6 +74,7 @@ public class Bailiff extends Monster {
         super.defineSynchedData(builder);
         builder.define(DATA_ACTION, WALK);
         builder.define(DATA_HELD, -1);
+        builder.define(DATA_BARE, false);
     }
 
     @Override
@@ -86,9 +89,7 @@ public class Bailiff extends Monster {
 
     @Override
     protected void populateDefaultEquipmentSlots(RandomSource random, DifficultyInstance difficulty) {
-        // A STAND-IN cudgel until the art thread makes his own.
-        setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STICK));
-        setDropChance(EquipmentSlot.MAINHAND, 0);
+        // His armour and his cudgel are part of him.
     }
 
     public int action() { return entityData.get(DATA_ACTION); }
@@ -103,7 +104,25 @@ public class Bailiff extends Monster {
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (DATA_ACTION.equals(key)) actionStart = tickCount;
+        if (!DATA_ACTION.equals(key)) return;
+        lastAction = seen;
+        lastActionAge = tickCount - actionStart;
+        seen = action();
+        actionStart = tickCount;
+    }
+
+    /** For drawing: what he did before this and for how long, and whether his hand is off his arm. */
+    public int lastAction() { return lastAction; }
+    public int lastActionAge() { return lastActionAge; }
+    public boolean bare() { return entityData.get(DATA_BARE); }
+
+    /** So much iron takes a while to come down. */
+    @Override
+    protected void tickDeath() {
+        deathTime++;
+        if (deathTime < DYING || level().isClientSide() || isRemoved()) return;
+        level().broadcastEntityEvent(this, (byte) 60);
+        remove(RemovalReason.KILLED);
     }
 
     private void act(int a) {
@@ -116,6 +135,21 @@ public class Bailiff extends Monster {
     public Vec3 hand() {
         float yaw = yBodyRot * Mth.DEG_TO_RAD;
         return position().add(Math.cos(yaw) * 0.45, getBbHeight() * 0.75, Math.sin(yaw) * 0.45);
+    }
+
+    /** Where he drives his stake in: before him and to his right, under the blow of his cudgel. */
+    Vec3 stakeAt() {
+        float yaw = yBodyRot * Mth.DEG_TO_RAD, sin = Mth.sin(yaw), cos = Mth.cos(yaw);
+        return position().add(-sin * 1.6 - cos * 0.5, 0, cos * 1.6 - sin * 0.5);
+    }
+
+    /** Turns all of him one way, not only his head: his throw and his blow go where his body points. */
+    private void face(Vec3 at) {
+        getLookControl().setLookAt(at);
+        Vec3 d = at.subtract(position());
+        if (d.horizontalDistanceSqr() < 0.01) return;
+        setYRot(Mth.approachDegrees(getYRot(), (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90, 30));
+        yBodyRot = yHeadRot = getYRot();
     }
 
     /** Whom he works on: his prisoner first, else his target. */
@@ -137,6 +171,7 @@ public class Bailiff extends Monster {
             if (stake != null && stake.prisoner() == prisoner) stake.snap(level);
             prisoner = null;
         }
+        entityData.set(DATA_BARE, stake != null && !stake.isRemoved());
         if (testHold && action() == WALK) return;
         LivingEntity f = focus();
         switch (action()) {
@@ -144,13 +179,14 @@ public class Bailiff extends Monster {
             case WHIRLING -> whirl(level, now);
             case THROWN -> {
                 getNavigation().stop();
+                if (aim != null) face(aim);
                 if (actionTicks > BailiffHook.FLIGHT + 10) missed();
             }
             case DRAGGING -> drag(level);
             case KNEELING -> kneel(level);
             case HALTING -> {
                 getNavigation().stop();
-                if (f != null) getLookControl().setLookAt(f);
+                if (f != null) face(f.getEyePosition());
                 if (actionTicks >= HALT) swingCudgel(level, f, now);
             }
             case SWINGING -> {
@@ -186,7 +222,7 @@ public class Bailiff extends Monster {
             act(WALK);
             return;
         }
-        if (aim == null) getLookControl().setLookAt(t);
+        face(aim == null ? t.getEyePosition() : aim);
         if (actionTicks < FIX && actionTicks % 3 == 0)
             level.playSound(null, blockPosition(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 0.9f, 0.6f + actionTicks * 0.06f);
         if (actionTicks == FIX) {
@@ -252,7 +288,7 @@ public class Bailiff extends Monster {
             letGo();
             return;
         }
-        getLookControl().setLookAt(held);
+        face(held.getEyePosition());
         double d = distanceTo(held);
         if (d <= DRAG_TO || actionTicks > DRAG_MOST) {
             act(KNEELING);
@@ -298,6 +334,7 @@ public class Bailiff extends Monster {
             letGo();
             return;
         }
+        face(held.getEyePosition());
         if (distanceTo(held) > DRAG_TO + 0.5) {
             Vec3 in = position().subtract(held.position());
             held.setDeltaMovement(new Vec3(in.x, 0, in.z).normalize().scale(0.4));
