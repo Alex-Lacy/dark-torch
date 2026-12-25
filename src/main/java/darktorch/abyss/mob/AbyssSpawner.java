@@ -34,6 +34,7 @@ public final class AbyssSpawner {
 
     public static void tick(ServerLevel level, AbyssMap map, ServerPlayer player) {
         if (level.getDifficulty() == Difficulty.PEACEFUL || !level.getGameRules().get(GameRules.SPAWN_MONSTERS) || !level.getGameRules().get(GameRules.SPAWN_MOBS)) return;
+        falling(level, player);
         if ((level.getGameTime() + player.getId()) % SOON != 0) return;
         Vec3 at = player.position();
         var near = level.getEntitiesOfClass(Mob.class, new AABB(at, at).inflate(COUNTED), m -> m instanceof Enemy && !(m instanceof Malach) && !(m instanceof YesodMobs.Crab) && !(m instanceof net.minecraft.world.entity.monster.Shulker) && darktorch.abyss.Bodies.of(m) == null);
@@ -103,6 +104,38 @@ public final class AbyssSpawner {
             }
             return;
         }
+    }
+
+    /** A long fall in Chokmah's lowest third meets a Pull Ophan waiting below (panel A20, B as repaired by feasibility): it
+     *  is placed 40 to 60 blocks under the faller once they have been in the air this long, and never more often than
+     *  AGAIN. Land already stops a blind drop, so this only catches someone steering round the islands. */
+    static final int AIRBORNE = 80, AGAIN = 600, BELOW_NEAR = 40, BELOW_FAR = 60;
+    private static final java.util.Map<java.util.UUID, long[]> AIR = new java.util.HashMap<>();
+
+    private static void falling(ServerLevel level, ServerPlayer player) {
+        long[] a = AIR.computeIfAbsent(player.getUUID(), u -> new long[] {0, Long.MIN_VALUE / 2});
+        boolean up = !player.onGround() && !player.isInWater() && !player.getAbilities().flying && !player.isPassenger() && player.getDeltaMovement().y < 0;
+        a[0] = up ? a[0] + 1 : 0;
+        if (a[0] < AIRBORNE || level.getGameTime() - a[1] < AGAIN || !AbyssRules.canHurt(player)) return;
+        if (Slabs.slabAt((long) Math.floor(player.getX()), (long) Math.floor(player.getZ())) != AbyssMap.CHOKMAH) return;
+        if (player.getY() > Slabs.landMinY(AbyssMap.CHOKMAH) + Slabs.floorDepth(AbyssMap.CHOKMAH) / 3) return;
+        if (level.getEntitiesOfClass(LesserOphan.class, player.getBoundingBox().inflate(COUNTED)).size() >= OPHANIM) return;
+        if (wheelBelow(level, player, level.getRandom()) != null) a[1] = level.getGameTime();
+    }
+
+    /** Puts a Pull Ophan in open air 40 to 60 blocks under the player, already after them. */
+    public static @org.jetbrains.annotations.Nullable LesserOphan wheelBelow(ServerLevel level, ServerPlayer player, RandomSource r) {
+        for (int tries = 0; tries < 6; tries++) {
+            double a = r.nextDouble() * Math.PI * 2, d = r.nextDouble() * 6;
+            BlockPos p = BlockPos.containing(player.getX() + Math.cos(a) * d, player.getY() - BELOW_NEAR - r.nextInt(BELOW_FAR - BELOW_NEAR + 1), player.getZ() + Math.sin(a) * d);
+            if (!AbyssRules.ready(level, p) || !open(level, p) || !open(level, p.above()) || !open(level, p.below())) continue;
+            LesserOphan o = ChokmahMobs.LESSER_OPHAN.get().spawn(level, p, EntitySpawnReason.NATURAL);
+            if (o == null) continue;
+            o.setKind(LesserOphan.Kind.PULL);
+            o.setTarget(player);
+            return o;
+        }
+        return null;
     }
 
     /** Half the small islands get their creatures close by. The other half are somewhere to rest. */

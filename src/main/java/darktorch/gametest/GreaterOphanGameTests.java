@@ -59,6 +59,7 @@ final class GreaterOphanGameTests {
         add(event, env, "three_eyes_below_half", 1200, GreaterOphanGameTests::formTwo);
         add(event, env, "dies_and_nests_again", 400, GreaterOphanGameTests::dies);
         add(event, env, "alarmed_it_comes_along_the_band", 300, GreaterOphanGameTests::alarmed);
+        add(event, env, "pull_wheel_waits_below_a_faller", 100, GreaterOphanGameTests::waitsBelow);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, int maxTicks, Consumer<GameTestHelper> body) {
@@ -380,6 +381,22 @@ final class GreaterOphanGameTests {
     /** When it dies the lid opens and no eye on the wheel is open; when it nests again they open with it and the lid closes. */
     static void dies(GameTestHelper helper) {
         Nest.at(helper, 5, GreaterOphanGameTests::dies);
+    }
+
+    /** A long fall low in Chokmah meets a Pull Ophan placed 40 to 60 blocks below, already after the faller. */
+    private static void waitsBelow(GameTestHelper helper) {
+        net.minecraft.server.level.ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        BlockPos high = helper.absolutePos(new BlockPos(1, 1, 1)).above(100);
+        p.snapTo(high.getX() + 0.5, high.getY(), high.getZ() + 0.5);
+        LesserOphan o = darktorch.abyss.mob.AbyssSpawner.wheelBelow(helper.getLevel(), p, helper.getLevel().getRandom());
+        if (o == null) throw helper.assertionException(net.minecraft.network.chat.Component.literal("no wheel found open air under the faller"));
+        double dy = p.getY() - o.getY();
+        // The mock player stays creative, which the wheel will not chase; a survival faller is chased.
+        boolean ok = o.kind() == LesserOphan.Kind.PULL && (o.getTarget() == p || !darktorch.abyss.AbyssRules.canHurt(p)) && dy >= 40 && dy <= 61;
+        o.discard();
+        p.discard();
+        if (!ok) throw helper.assertionException(net.minecraft.network.chat.Component.literal("wanted a Pull Ophan 40 to 60 below, after the faller; got " + o.kind() + " " + dy + " below"));
+        helper.succeed();
     }
 
     private static void dies(Nest y) {
