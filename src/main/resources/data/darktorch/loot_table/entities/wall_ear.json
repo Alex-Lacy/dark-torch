@@ -1,0 +1,5 @@
+{
+ "type": "minecraft:entity",
+ "random_sequence": "darktorch:entities/wall_ear",
+ "pools": []
+}

@@ -275,6 +275,32 @@ final class KinParts {
         return LayerDefinition.create(mesh, 128, 128);
     }
 
+    static LayerDefinition paperSkeleton() {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition root = mesh.getRoot();
+        PartDefinition head = root.addOrReplaceChild("head", CubeListBuilder.create(), PartPose.ZERO);
+        head.addOrReplaceChild("hat", CubeListBuilder.create(), PartPose.ZERO);
+        PartDefinition body = root.addOrReplaceChild("body", CubeListBuilder.create(), PartPose.ZERO);
+        PartDefinition rightArm = root.addOrReplaceChild("right_arm", CubeListBuilder.create(), PartPose.offset(-5, 2, 0));
+        PartDefinition leftArm = root.addOrReplaceChild("left_arm", CubeListBuilder.create(), PartPose.offset(5, 2, 0));
+        PartDefinition rightLeg = root.addOrReplaceChild("right_leg", CubeListBuilder.create(), PartPose.offset(-2, 12, 0));
+        PartDefinition leftLeg = root.addOrReplaceChild("left_leg", CubeListBuilder.create(), PartPose.offset(2, 12, 0));
+        head.addOrReplaceChild("cap", CubeListBuilder.create().texOffs(64, 0).addBox(-3.5f, -1, -3.5f, 7, 1, 7).texOffs(0, 10).addBox(-2.6f, -2, -3, 6, 1, 6), PartPose.offsetAndRotation(0, -8, 0, 0, 0.12f, 0));
+        head.addOrReplaceChild("peel_a", CubeListBuilder.create().texOffs(16, 0).addBox(-0.5f, 0, -2, 1, 5, 4), PartPose.offsetAndRotation(4.1f, -7, -1, 0, 0, -0.42f));
+        head.addOrReplaceChild("peel_b", CubeListBuilder.create().texOffs(24, 10).addBox(-0.5f, 0, -2, 1, 4, 3), PartPose.offsetAndRotation(-4.1f, -4, 1.4f, 0, 0, 0.3f));
+        head.addOrReplaceChild("peel_c", CubeListBuilder.create().texOffs(92, 0).addBox(-3, 0, -0.5f, 6, 7, 1), PartPose.offsetAndRotation(0.6f, -7, 4.1f, 0.36f, 0, 0));
+        PartDefinition sheetA = body.addOrReplaceChild("sheet_a", CubeListBuilder.create().texOffs(26, 0).addBox(-3, 0, -0.5f, 6, 8, 1), PartPose.offsetAndRotation(-1.4f, 0.6f, -2.3f, -0.12f, 0, 0.1f));
+        body.addOrReplaceChild("sheet_b", CubeListBuilder.create().texOffs(106, 0).addBox(-2, 0, -0.5f, 4, 7, 1), PartPose.offsetAndRotation(2, 3, -2.4f, -0.24f, 0, -0.14f));
+        sheetA.addOrReplaceChild("seal", CubeListBuilder.create().texOffs(52, 10).addBox(-1, -1, -0.5f, 2, 2, 1), PartPose.offset(1.4f, 5.6f, -0.7f));
+        body.addOrReplaceChild("sheet_c", CubeListBuilder.create().texOffs(0, 0).addBox(-3.5f, 0, -0.5f, 7, 9, 1), PartPose.offsetAndRotation(0, 0.4f, 2.3f, 0.14f, 0, -0.06f));
+        body.addOrReplaceChild("sheet_d", CubeListBuilder.create().texOffs(32, 10).addBox(-2.5f, 0, -0.5f, 5, 6, 1), PartPose.offsetAndRotation(-1, 7, 2.6f, 0.3f, 0, 0.12f));
+        rightArm.addOrReplaceChild("right_cuff", CubeListBuilder.create().texOffs(40, 0).addBox(-0.5f, 0, -1.5f, 1, 6, 3), PartPose.offsetAndRotation(-1.2f, 1, 0, 0, 0, 0.18f));
+        leftArm.addOrReplaceChild("left_cuff", CubeListBuilder.create().texOffs(48, 0).addBox(-0.5f, 0, -1.5f, 1, 6, 3), PartPose.offsetAndRotation(1.2f, 1, 0, 0, 0, -0.18f));
+        rightLeg.addOrReplaceChild("right_peel", CubeListBuilder.create().texOffs(56, 0).addBox(-0.5f, 0, -1.5f, 1, 6, 3), PartPose.offsetAndRotation(-1.3f, 2, 0, 0, 0, 0.16f));
+        leftLeg.addOrReplaceChild("left_peel", CubeListBuilder.create().texOffs(44, 10).addBox(-1.5f, 0, -0.5f, 3, 5, 1), PartPose.offsetAndRotation(0, 4, -1.4f, -0.2f, 0, 0));
+        return LayerDefinition.create(mesh, 128, 128);
+    }
+
     static LayerDefinition reader() {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
