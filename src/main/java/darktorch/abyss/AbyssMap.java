@@ -228,7 +228,7 @@ public final class AbyssMap {
     // ---- Palaces (Chesed) ----
 
     /** One palace at most to a cell, on an island of its own with nothing over it or close by. */
-    private static final int PALACE_CELL = 640, PALACE_ROW = 400, PALACE_OVER = 80, PALACE_UNDER = 38;
+    private static final int PALACE_CELL = 1300, PALACE_STRAY = 320, PALACE_ROW = 400, PALACE_OVER = 80, PALACE_UNDER = 38;
     static final double PALACE = 162;
     private final ConcurrentHashMap<Long, java.util.Optional<Island>> palaces = new ConcurrentHashMap<>();
 
@@ -241,7 +241,7 @@ public final class AbyssMap {
     private Island findPalace(long ix, int row, long iz) {
         for (int go = 0; go < 6; go++) {
             long h = mix(seed ^ 0x50414C414345L, ix * 31 + go, row, iz);
-            double x = (ix + 0.5 + row % 2 * 0.5) * PALACE_CELL + range(h, 0, -110, 110), z = (iz + 0.5 + row % 2 * 0.5) * PALACE_CELL + range(h, 1, -110, 110);
+            double x = (ix + 0.5 + row % 2 * 0.5) * PALACE_CELL + range(h, 0, -PALACE_STRAY, PALACE_STRAY), z = (iz + 0.5 + row % 2 * 0.5) * PALACE_CELL + range(h, 1, -PALACE_STRAY, PALACE_STRAY);
             double y = Math.floor(Slabs.LAND_MAX_Y - 24 - (row + 0.5) * PALACE_ROW + range(h, 2, -70, 70)), wide = 88;
             if (wood(x - wide, z - wide, x + wide, z + wide, Slabs.exactDepth(CHESED, y + Palace.HIGH), Slabs.exactDepth(CHESED, y - 6)).isEmpty()) return new Island(CHESED, x, y, z, PALACE, 46, Kind.PALACE, false, h);
         }
@@ -255,8 +255,8 @@ public final class AbyssMap {
         for (int row = 0; row < Slabs.floorDepth(CHESED) / PALACE_ROW; row++) {
             double y = Slabs.LAND_MAX_Y - 24 - (row + 0.5) * PALACE_ROW, off = row % 2 * 0.5;
             if (y + 70 + PALACE_OVER < y0 || y - 70 - 60 > y1) continue;
-            for (long ix = (long) Math.floor((x0 - reach - 110) / PALACE_CELL - 0.5 - off); ix <= (long) Math.ceil((x1 + reach + 110) / PALACE_CELL - 0.5 - off); ix++)
-                for (long iz = (long) Math.floor((z0 - reach - 110) / PALACE_CELL - 0.5 - off); iz <= (long) Math.ceil((z1 + reach + 110) / PALACE_CELL - 0.5 - off); iz++) {
+            for (long ix = (long) Math.floor((x0 - reach - PALACE_STRAY) / PALACE_CELL - 0.5 - off); ix <= (long) Math.ceil((x1 + reach + PALACE_STRAY) / PALACE_CELL - 0.5 - off); ix++)
+                for (long iz = (long) Math.floor((z0 - reach - PALACE_STRAY) / PALACE_CELL - 0.5 - off); iz <= (long) Math.ceil((z1 + reach + PALACE_STRAY) / PALACE_CELL - 0.5 - off); iz++) {
                     Island p = palace(ix, row, iz);
                     if (p != null && p.x + reach >= x0 && p.x - reach <= x1 && p.z + reach >= z0 && p.z - reach <= z1) out.add(p);
                 }

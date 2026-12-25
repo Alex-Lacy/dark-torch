@@ -85,13 +85,18 @@ public final class Grove {
     static final class Throne extends SavedData {
         private static final Codec<Throne> CODEC = RecordCodecBuilder.create(i -> i.group(Reign.CODEC.optionalFieldOf("king").forGetter(t -> Optional.ofNullable(t.king)),
                 Codec.unboundedMap(Codec.STRING, Codec.LONG).fieldOf("rewarded").forGetter(t -> Map.copyOf(t.rewarded)),
-                Codec.unboundedMap(Codec.STRING, Codec.STRING.listOf()).fieldOf("news").forGetter(t -> Map.copyOf(t.news))).apply(i, Throne::new));
-        private static final SavedDataType<Throne> TYPE = new SavedDataType<>(DarkTorchMod.id("king_of_the_wood"), () -> new Throne(Optional.empty(), Map.of(), Map.of()), CODEC);
+                Codec.unboundedMap(Codec.STRING, Codec.STRING.listOf()).fieldOf("news").forGetter(t -> Map.copyOf(t.news)),
+                Codec.unboundedMap(Codec.STRING, Codec.LONG).optionalFieldOf("empty", Map.of()).forGetter(t -> Map.copyOf(t.empty))).apply(i, Throne::new));
+        private static final SavedDataType<Throne> TYPE = new SavedDataType<>(DarkTorchMod.id("king_of_the_wood"), () -> new Throne(Optional.empty(), Map.of(), Map.of(), Map.of()), CODEC);
         private @Nullable Reign king;
         private final Map<String, Long> rewarded;
         private final Map<String, List<String>> news;
 
-        private Throne(Optional<Reign> king, Map<String, Long> rewarded, Map<String, List<String>> news) {
+        /** The groves whose King has been beaten, and since when there's been nobody there, or 0 while somebody still is. */
+        private final Map<String, Long> empty;
+
+        private Throne(Optional<Reign> king, Map<String, Long> rewarded, Map<String, List<String>> news, Map<String, Long> empty) {
+            this.empty = new HashMap<>(empty);
             this.king = king.orElse(null);
             this.rewarded = new HashMap<>(rewarded);
             this.news = new HashMap<>(news);
@@ -181,6 +186,31 @@ public final class Grove {
         return p.level() instanceof ServerLevel level && duel(level, p) instanceof Duel d && !d.over;
     }
 
+    /** How long a grove stays empty after its King is beaten, counted from when the last person has gone. */
+    static final long VACANT = 10L * 60 * 1000;
+
+    /** Whether there's nobody to come out: the last one was beaten, and the next won't be seen arriving. */
+    public static boolean vacant(ServerLevel level, Place place) {
+        return Throne.of(level).empty.containsKey(Long.toString(place.key()));
+    }
+
+    /** The new King comes when there has been nobody there for a while. Anybody coming back too soon puts it off. */
+    static void wait(ServerLevel level, java.util.Set<Long> here, long now) {
+        Throne t = Throne.of(level);
+        if (t.empty.isEmpty()) return;
+        boolean changed = t.empty.entrySet().removeIf(e -> e.getValue() > 0 && now - e.getValue() >= VACANT);
+        for (Map.Entry<String, Long> e : t.empty.entrySet()) {
+            long since = here.contains(Long.parseLong(e.getKey())) ? 0 : e.getValue() == 0 ? now : e.getValue();
+            changed |= since != e.setValue(since);
+        }
+        if (changed) t.setDirty();
+    }
+
+    /** For the tests: time goes by at a grove, with somebody there or nobody. */
+    public static void passes(ServerLevel level, Place place, boolean somebody, long now) {
+        wait(level, somebody ? java.util.Set.of(place.key()) : java.util.Set.of(), now);
+    }
+
     /** Breaks a branch, and he comes out. */
     public static boolean pluck(ServerLevel level, ServerPlayer p, Place place) {
         for (Duel d : List.copyOf(duels(level))) {
@@ -195,6 +225,10 @@ public final class Grove {
             return false;
         }
         if (!AbyssRules.canHurt(p) && !(p.gameMode.getGameModeForPlayer().isSurvival())) return false;
+        if (vacant(level, place)) {
+            say(p, "vacant");
+            return false;
+        }
         ItemStack branch = new ItemStack(AbyssBlocks.PLUCKED_BRANCH.get());
         if (BRANCH_IN_HAND) {
             ItemStack was = p.getOffhandItem();
@@ -260,9 +294,12 @@ public final class Grove {
         List<Duel> all = DUELS.get(level);
         if (all != null) for (Duel d : List.copyOf(all)) if (!step(level, d)) all.remove(d);
         if (level.dimension() != Abyss.LEVEL || level.getGameTime() % 20 != 7) return;
+        java.util.Set<Long> here = new java.util.HashSet<>();
+        for (ServerPlayer p : level.players()) if (at(level, p.position(), 64) instanceof Place place) here.add(place.key());
+        wait(level, here, System.currentTimeMillis());
         for (ServerPlayer p : level.players()) {
             Place place = at(level, p.position(), 48);
-            if (place == null || !AbyssRules.ready(level, BlockPos.containing(place.spear())) || duels(level).stream().anyMatch(d -> d.place.key() == place.key())) continue;
+            if (place == null || vacant(level, place) || !AbyssRules.ready(level, BlockPos.containing(place.spear())) || duels(level).stream().anyMatch(d -> d.place.key() == place.key())) continue;
             // Now and then the branch nearest to them moves, though there's no wind.
             if (level.getGameTime() % 120 == 7 && place.holds(p.position()) && darktorch.abyss.mob.Blows.fair(p)) stir(level, p, place, 12);
             if (level.getEntitiesOfClass(GroveSpear.class, AABB.ofSize(place.tree, 60, 30, 60)).isEmpty()) GroveSpear.plant(level, place.spear());
@@ -354,25 +391,11 @@ public final class Grove {
         if (!(level.getPlayerByUUID(d.who) instanceof ServerPlayer p)) return;
         record(d, p);
         Throne t = Throne.of(level);
+        t.empty.put(Long.toString(d.place.key()), 0L);
         t.king = new Reign(ResolvableProfile.createResolved(p.getGameProfile()), p.getUUID(), p.getGameProfile().name(), Map.copyOf(d.best), List.copyOf(d.relics));
         t.setDirty();
         ItemStack held = p.getOffhandItem();
         if (held.is(AbyssBlocks.PLUCKED_BRANCH.get())) held.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(List.of(), List.of(true), List.of(), List.of()));
-    }
-
-    /** Somebody walks past them to the tree, and it's them. */
-    public static void likeness(ServerLevel level, WoodKing old) {
-        Duel d = duel(level, old);
-        if (d == null || !(level.getPlayerByUUID(d.who) instanceof ServerPlayer p)) return;
-        WoodKing k = TiferetMobs.WOOD_KING.get().create(level, EntitySpawnReason.TRIGGERED);
-        if (k == null) return;
-        // From behind them, on the side the tree isn't.
-        Vec3 way = d.place.tree.subtract(p.position()).multiply(1, 0, 1).normalize(), from = p.position().subtract(way.scale(4)).add(way.z * 1.3, 0, -way.x * 1.3);
-        BlockPos.MutableBlockPos at = BlockPos.containing(from.x, d.place.tree.y + 3, from.z).mutable();
-        while (at.getY() > d.place.tree.y - 3 && level.getBlockState(at.below()).getCollisionShape(level, at.below()).isEmpty()) at.move(0, -1, 0);
-        k.snapTo(from.x, at.getY(), from.z, yaw(way), 0);
-        k.passes(d.place, king(level));
-        level.addFreshEntity(k);
     }
 
     /** The end of the old one. The new one's reward lies where he knelt, if they haven't had it lately. */

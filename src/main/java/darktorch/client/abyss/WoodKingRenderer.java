@@ -115,14 +115,24 @@ final class WoodKingRenderer extends HumanoidMobRenderer<WoodKing, WoodKingRende
             };
         }
 
+        /** How far the blade is turned about its own length. In a cut from the side this puts its edge in front and not its flat. */
+        private float roll() {
+            return switch (now) {
+                case PUNISH -> -75 * Mth.clamp(age / 2, 0, 1) * Mth.clamp((14 - age) / 4, 0, 1);
+                case WIDE -> 65 * Mth.clamp((age - 14) / 6, 0, 1) * Mth.clamp((34 - age) / 7, 0, 1);
+                default -> 0;
+            };
+        }
+
         @Override
         public void translateToHand(State state, HumanoidArm arm, PoseStack pose) {
             super.translateToHand(state, arm, pose);
             if (slim) pose.translate(arm == HumanoidArm.RIGHT ? 0.03125f : -0.03125f, 0, 0);
-            float wrist = arm == HumanoidArm.RIGHT ? wrist() : 0;
-            if (wrist == 0 && now != Act.GUARD) return;
+            float wrist = arm == HumanoidArm.RIGHT ? wrist() : 0, roll = arm == HumanoidArm.RIGHT ? roll() : 0;
+            if (wrist == 0 && roll == 0 && now != Act.GUARD) return;
             pose.translate(0, 0.625f, 0);
             pose.rotateDegrees(Axis.XP, wrist);
+            pose.rotateDegrees(Axis.ZP, roll);
             if (now == Act.GUARD) pose.rotateDegrees(Axis.ZP, -38);
             pose.translate(0, -0.625f, 0);
         }

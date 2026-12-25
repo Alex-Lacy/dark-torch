@@ -31,10 +31,44 @@ public final class DisputerElderAnimations {
         return new Keyframe(t, KeyframeAnimations.scaleVec(1F, y, 1F), AnimationChannel.Interpolations.CATMULLROM);
     }
 
+    private static AnimationChannel heldPos(float x, float y, float z, float[] at) {
+        Keyframe[] keys = new Keyframe[at.length / 2];
+        for (int i = 0; i < keys.length; i++) keys[i] = pos(at[2 * i], x * at[2 * i + 1], y * at[2 * i + 1], z * at[2 * i + 1]);
+        return new AnimationChannel(AnimationChannel.Targets.POSITION, keys);
+    }
+
+    private static AnimationChannel heldRot(float x, float y, float z, float[] at) {
+        Keyframe[] keys = new Keyframe[at.length / 2];
+        for (int i = 0; i < keys.length; i++) keys[i] = rot(at[2 * i], x * at[2 * i + 1], y * at[2 * i + 1], z * at[2 * i + 1]);
+        return new AnimationChannel(AnimationChannel.Targets.ROTATION, keys);
+    }
+
+    /** His guard: the hilt low in front of him and the long blade up across him. The numbers are times, each followed by how much of the guard he keeps then. */
+    private static AnimationDefinition.Builder guard(AnimationDefinition.Builder move, float[] at) {
+        return move
+            .addAnimation("sword", heldPos(0F, -0.5F, 2.5F, at))
+            .addAnimation("sword", heldRot(-111.1F, -48.35F, 39.58F, at))
+            .addAnimation("left_arm", heldRot(14.1F, -5.9F, -7.16F, at))
+            .addAnimation("left_bracer", heldPos(1.54F, -1.89F, 1.59F, at))
+            .addAnimation("left_bracer", heldRot(-19.06F, 18.71F, 7.82F, at))
+            .addAnimation("left_hand", heldPos(-0.52F, 2.51F, 2.42F, at))
+            .addAnimation("left_hand", heldRot(-111.1F, -48.35F, 39.58F, at))
+            .addAnimation("right_arm", heldRot(11.05F, -0.54F, -0.83F, at))
+            .addAnimation("right_bracer", heldPos(0.08F, -0.97F, 1.4F, at))
+            .addAnimation("right_bracer", heldRot(18.58F, -6.32F, -2.31F, at))
+            .addAnimation("right_hand", heldPos(0.52F, -3.51F, 2.58F, at))
+            .addAnimation("right_hand", heldRot(-111.1F, -48.35F, 39.58F, at));
+    }
+
+    /** Turns the blade about its own length, so that its edge leads and not its flat. The numbers are times, each followed by degrees. */
+    private static AnimationChannel edge(float[] at) {
+        return heldRot(0F, 1F, 0F, at);
+    }
+
     public static final AnimationDefinition IDLE = buildIdle();
 
     private static AnimationDefinition buildIdle() {
-        return AnimationDefinition.Builder.withLength(4.0F).looping()
+        return guard(AnimationDefinition.Builder.withLength(4.0F).looping(), new float[] {0F, 1F, 4F, 1F})
             .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.POSITION,
                 softPos(0F, 0F, 0F, 0F),
                 softPos(1.1F, 0F, 0.45F, 0F),
@@ -371,20 +405,22 @@ public final class DisputerElderAnimations {
                 softPos(0F, 0F, 7.0F, -13.0F),
                 softPos(4.5F, 0F, 7.0F, -13.0F)))
             .addAnimation("sword", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                softPos(0F, -1.0F, -1.0F, -1.0F),
-                softPos(1.5F, -1.0F, -0.2F, -1.0F),
-                softPos(2.8F, -1.0F, -1.5F, -1.0F),
-                softPos(4.5F, -1.0F, -1.0F, -1.0F)))
+                softPos(0F, -1F, -1F, -1F),
+                softPos(1.5F, -1F, -0.2F, -1F),
+                softPos(2.8F, -1F, -1.5F, -1F),
+                softPos(4.5F, -1F, -1F, -1F)))
             .addAnimation("sword", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                softRot(0F, -14.0F, 0F, 47.0F),
-                softRot(4.5F, -14.0F, 0F, 47.0F)))
+                softRot(0F, -29.15F, 0F, 47F),
+                softRot(1.5F, -27.52F, 0F, 47F),
+                softRot(2.8F, -30.15F, 0F, 47F),
+                softRot(4.5F, -29.15F, 0F, 47F)))
             .build();
     }
 
     public static final AnimationDefinition RISE = buildRise();
 
     private static AnimationDefinition buildRise() {
-        return AnimationDefinition.Builder.withLength(2.0F)
+        return guard(AnimationDefinition.Builder.withLength(2.0F), new float[] {0F, 0F, 1.4F, 0F, 2F, 1F})
             .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.POSITION,
                 pos(0F, 0F, -0.2F, 0F),
                 pos(0.45F, 0F, -0.2F, 0F),
@@ -657,26 +693,26 @@ public final class DisputerElderAnimations {
                 rot(1.6F, 0F, 0F, 0F),
                 rot(2.0F, 0F, 0F, 0F)))
             .addAnimation("sword", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                pos(0F, -1.0F, -1.0F, -1.0F),
-                pos(0.45F, -1.0F, -1.0F, -1.0F),
-                pos(0.9F, -1.0F, -1.0F, -7.0F),
-                pos(1.25F, 0F, 1.0F, -4.0F),
-                pos(1.6F, 3.0F, 3.0F, 1.0F),
-                pos(2.0F, 0F, 0F, 0F)))
+                pos(0F, -1F, -1F, -1F),
+                pos(0.45F, -1F, -1F, -1F),
+                pos(0.9F, -1F, -1F, -7F),
+                pos(1.25F, 0F, 1F, -4F),
+                pos(1.6F, 3F, 3F, 1F),
+                pos(2F, 0F, 0F, 0F)))
             .addAnimation("sword", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                rot(0F, -14.0F, 0F, 47.0F),
-                rot(0.45F, -14.0F, 0F, 47.0F),
-                rot(0.9F, -15.0F, 0F, 47.0F),
-                rot(1.25F, -12.0F, 0F, 29.0F),
-                rot(1.6F, -4.0F, 0F, 2.0F),
-                rot(2.0F, 0F, 0F, 0F)))
+                rot(0F, -29.15F, 0F, 47F),
+                rot(0.45F, -29.15F, 0F, 47F),
+                rot(0.9F, -29.15F, 0F, 47F),
+                rot(1.25F, -20.21F, -2.94F, 25.63F),
+                rot(1.6F, -4F, 0F, 2F),
+                rot(2F, -0.1F, -0.11F, -0.23F)))
             .build();
     }
 
     public static final AnimationDefinition WALK = buildWalk();
 
     private static AnimationDefinition buildWalk() {
-        return AnimationDefinition.Builder.withLength(1.2F).looping()
+        return guard(AnimationDefinition.Builder.withLength(1.2F).looping(), new float[] {0F, 1F, 1.2F, 1F})
             .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.POSITION,
                 pos(0F, 0F, -1.0F, 0F),
                 pos(0.15F, 0.9899F, -0.3F, 0F),
@@ -1832,27 +1868,27 @@ public final class DisputerElderAnimations {
                 softRot(3.3F, 3.6181F, 0F, 0F),
                 softRot(4.0F, 5.1403F, 0F, 0F)))
             .addAnimation("sword", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                softPos(0F, 4.0F, -1.0F, 0F),
-                softPos(0.7F, 4.0F, -2.0F, 0F),
-                softPos(1.0F, 4.0F, -1.6F, 0F),
-                softPos(1.2F, 4.0F, -1.2F, 0F),
-                softPos(1.5F, 4.0F, -0.7F, 0F),
-                softPos(1.7F, 4.0F, -0.5F, 0F),
-                softPos(1.95F, 4.0F, -0.3F, 0F),
-                softPos(2.3F, 4.0F, 0F, 0F),
-                softPos(3.3F, 4.0F, -0.6F, 0F),
-                softPos(4.0F, 4.0F, -1.0F, 0F)))
+                softPos(0F, 4F, -1F, 0F),
+                softPos(0.7F, 4F, -2F, 0F),
+                softPos(1F, 4F, -1.6F, 0F),
+                softPos(1.2F, 4F, -1.2F, 0F),
+                softPos(1.5F, 4F, -0.7F, 0F),
+                softPos(1.7F, 4F, -0.5F, 0F),
+                softPos(1.95F, 4F, -0.3F, 0F),
+                softPos(2.3F, 4F, 0F, 0F),
+                softPos(3.3F, 4F, -0.6F, 0F),
+                softPos(4F, 4F, -1F, 0F)))
             .addAnimation("sword", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                softRot(0F, -14.0F, 0F, 41.0F),
-                softRot(0.7F, -17.0F, 0F, 41.0F),
-                softRot(1.0F, -15.8F, 0F, 41.0F),
-                softRot(1.2F, -14.6F, 0F, 41.0F),
-                softRot(1.5F, -13.1F, 0F, 41.0F),
-                softRot(1.7F, -12.5F, 0F, 41.0F),
-                softRot(1.95F, -11.9F, 0F, 41.0F),
-                softRot(2.3F, -11.0F, 0F, 41.0F),
-                softRot(3.3F, -12.8F, 0F, 41.0F),
-                softRot(4.0F, -14.0F, 0F, 41.0F)))
+                softRot(0F, -28.54F, -1.75F, 39.32F),
+                softRot(0.7F, -30.61F, -1.61F, 39.59F),
+                softRot(1F, -29.79F, -1.67F, 39.49F),
+                softRot(1.2F, -28.96F, -1.72F, 39.38F),
+                softRot(1.5F, -27.9F, -1.8F, 39.23F),
+                softRot(1.7F, -27.48F, -1.83F, 39.17F),
+                softRot(1.95F, -27.05F, -1.86F, 39.11F),
+                softRot(2.3F, -26.4F, -1.9F, 39.01F),
+                softRot(3.3F, -27.69F, -1.81F, 39.2F),
+                softRot(4F, -28.54F, -1.75F, 39.32F)))
             .addAnimation("jaw", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                 softRot(0F, 0F, 0F, 0F),
                 softRot(0.7F, 0F, 0F, 0F),
@@ -2041,7 +2077,7 @@ public final class DisputerElderAnimations {
     public static final AnimationDefinition CLEAVE = buildCleave();
 
     private static AnimationDefinition buildCleave() {
-        return AnimationDefinition.Builder.withLength(2.2F)
+        return guard(AnimationDefinition.Builder.withLength(2.2F), new float[] {0F, 1F, 0.3F, 0F, 1.6F, 0F, 2.2F, 1F})
             .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.POSITION,
                 pos(0F, 0F, 0F, 0F),
                 pos(0.3F, 0F, -1.0F, 0F),
@@ -2436,35 +2472,35 @@ public final class DisputerElderAnimations {
                 rot(2.2F, 0F, 0F, 0F)))
             .addAnimation("sword", new AnimationChannel(AnimationChannel.Targets.POSITION,
                 pos(0F, 0F, 0F, 0F),
-                pos(0.3F, -13.0F, 0F, 4.0F),
-                pos(0.63F, -15.0F, -5.0F, 17.0F),
-                pos(0.86F, -15.0F, -6.0F, 20.0F),
-                pos(0.94F, -16.0F, -4.0F, 4.0F),
-                pos(1.0F, -1.0F, -3.0F, -4.0F),
-                pos(1.1F, 15.0F, -3.0F, 6.0F),
-                pos(1.2F, 14.0F, -4.0F, 19.0F),
-                pos(1.48F, 15.0F, -5.0F, 13.0F),
-                pos(1.86F, 9.0F, -3.0F, 2.0F),
+                pos(0.3F, -13F, 0F, 4F),
+                pos(0.63F, -15F, -5F, 17F),
+                pos(0.86F, -15F, -6F, 20F),
+                pos(0.94F, -16F, -4F, 4F),
+                pos(1F, -1F, -3F, -4F),
+                pos(1.1F, 15F, -3F, 6F),
+                pos(1.2F, 14F, -4F, 19F),
+                pos(1.48F, 15F, -5F, 13F),
+                pos(1.86F, 9F, -3F, 2F),
                 pos(2.2F, 0F, 0F, 0F)))
             .addAnimation("sword", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                rot(0F, 0F, 0F, 0F),
-                rot(0.3F, -24.0F, 55.0F, 47.0F),
-                rot(0.63F, -27.0F, 116.0F, 47.0F),
-                rot(0.86F, -29.0F, 126.0F, 47.0F),
-                rot(0.94F, -50.0F, 65.0F, 47.0F),
-                rot(1.0F, -63.0F, 0F, 47.0F),
-                rot(1.1F, -69.0F, -76.0F, 47.0F),
-                rot(1.2F, -65.0F, -116.0F, 47.0F),
-                rot(1.48F, -45.0F, -99.0F, 47.0F),
-                rot(1.86F, -25.0F, -26.0F, 23.0F),
-                rot(2.2F, 0F, 0F, 0F)))
+                rot(0F, -0.1F, -0.11F, -0.23F),
+                rot(0.3F, -27.1F, 55F, 47F),
+                rot(0.63F, -36.87F, 116F, 47F),
+                rot(0.86F, -38.72F, 126F, 47F),
+                rot(0.94F, -50F, 65F, 47F),
+                rot(1F, -63F, 0F, 47F),
+                rot(1.1F, -69F, -76F, 47F),
+                rot(1.2F, -65F, -116F, 47F),
+                rot(1.48F, -45F, -99F, 47F),
+                rot(1.86F, -25F, -26F, 23F),
+                rot(2.2F, -0.1F, -0.11F, -0.23F)))
             .build();
     }
 
     public static final AnimationDefinition LEAP = buildLeap();
 
     private static AnimationDefinition buildLeap() {
-        return AnimationDefinition.Builder.withLength(3.4F)
+        return guard(AnimationDefinition.Builder.withLength(3.4F), new float[] {0F, 1F, 0.35F, 0F, 3F, 0F, 3.4F, 1F})
             .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.POSITION,
                 pos(0F, 0F, 0F, 0F),
                 pos(0.4F, 0F, -1.0F, 0F),
@@ -2993,38 +3029,42 @@ public final class DisputerElderAnimations {
                 rot(3.4F, 0F, 0F, 0F)))
             .addAnimation("sword", new AnimationChannel(AnimationChannel.Targets.POSITION,
                 pos(0F, 0F, 0F, 0F),
-                pos(0.4F, -1.0F, 4.0F, -3.0F),
-                pos(0.8F, -1.0F, -5.0F, -7.0F),
-                pos(1.1F, -1.0F, -5.0F, -7.0F),
-                pos(1.2F, -1.0F, 2.0F, -6.0F),
-                pos(1.38F, -1.0F, 1.0F, -11.0F),
-                pos(1.62F, -1.0F, -1.0F, -12.0F),
-                pos(1.79F, -1.0F, 3.0F, -9.0F),
-                pos(1.9F, -1.0F, -5.0F, -7.0F),
-                pos(2.08F, -1.0F, -5.0F, -7.0F),
-                pos(2.5F, 0F, -5.0F, -7.0F),
-                pos(2.95F, -2.0F, -5.0F, -7.0F),
-                pos(3.14F, -1.0F, 6.0F, -1.0F),
+                pos(0.4F, -1F, 4F, -3F),
+                pos(0.8F, -1F, -5F, -7F),
+                pos(1.1F, -1F, -5F, -7F),
+                pos(1.2F, -1F, 2F, -6F),
+                pos(1.38F, -1F, 1F, -11F),
+                pos(1.62F, -1F, -1F, -12F),
+                pos(1.79F, -1F, 3F, -9F),
+                pos(1.9F, -1F, -5F, -7F),
+                pos(2.08F, -1F, -5F, -7F),
+                pos(2.5F, 0F, -5F, -7F),
+                pos(2.95F, -2F, -5F, -7F),
+                pos(3.14F, -1F, 6F, -1F),
                 pos(3.4F, 0F, 0F, 0F)))
             .addAnimation("sword", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                rot(0F, 0F, 0F, 0F),
-                rot(0.4F, 25.0F, 0F, 47.0F),
-                rot(1.1F, 25.0F, 0F, 47.0F),
-                rot(1.2F, 1.0F, 0F, 47.0F),
-                rot(1.38F, -50.0F, 0F, 47.0F),
-                rot(1.62F, -25.0F, 0F, 47.0F),
-                rot(1.79F, -2.0F, 0F, 47.0F),
-                rot(1.9F, 25.0F, 0F, 47.0F),
-                rot(2.95F, 25.0F, 0F, 47.0F),
-                rot(3.14F, 13.0F, 0F, 47.0F),
-                rot(3.4F, 0F, 0F, 0F)))
+                rot(0F, -0.1F, -0.11F, -0.23F),
+                rot(0.4F, 25F, 0F, 47F),
+                rot(0.8F, 25F, 0F, 47F),
+                rot(1.1F, 25F, 0F, 47F),
+                rot(1.2F, -10.91F, 0F, 47F),
+                rot(1.38F, -50F, 0F, 47F),
+                rot(1.62F, -29.15F, 0F, 47F),
+                rot(1.79F, -15.93F, 0F, 47F),
+                rot(1.9F, 25F, 0F, 47F),
+                rot(2.08F, 25F, 0F, 47F),
+                rot(2.5F, 25F, 0F, 47F),
+                rot(2.95F, 25F, 0F, 47F),
+                rot(3.14F, 13F, 0F, 47F),
+                rot(3.4F, -0.1F, -0.11F, -0.23F)))
+            .addAnimation("blade", edge(new float[] {0F, 0F, 1.15F, 0F, 1.4F, 90F, 3F, 90F, 3.4F, 0F}))
             .build();
     }
 
     public static final AnimationDefinition THRONE = buildThrone();
 
     private static AnimationDefinition buildThrone() {
-        return AnimationDefinition.Builder.withLength(2.8F)
+        return guard(AnimationDefinition.Builder.withLength(2.8F), new float[] {0F, 1F, 0.25F, 0F, 2.5F, 0F, 2.8F, 1F})
             .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.POSITION,
                 pos(0F, 0F, 0F, 0F),
                 pos(0.16F, 0F, 0F, 0F),
@@ -3473,21 +3513,21 @@ public final class DisputerElderAnimations {
                 size(2.8F, 1.0F)))
             .addAnimation("sword", new AnimationChannel(AnimationChannel.Targets.POSITION,
                 pos(0F, 0F, 0F, 0F),
-                pos(0.16F, -18.0F, 4.0F, 9.0F),
-                pos(2.63F, -18.0F, 4.0F, 9.0F),
+                pos(0.16F, -18F, 4F, 9F),
+                pos(2.63F, -18F, 4F, 9F),
                 pos(2.8F, 0F, 0F, 0F)))
             .addAnimation("sword", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                rot(0F, 0F, 0F, 0F),
-                rot(0.16F, 25.0F, 0F, 47.0F),
-                rot(2.63F, 25.0F, 0F, 47.0F),
-                rot(2.8F, 0F, 0F, 0F)))
+                rot(0F, -0.1F, -0.11F, -0.23F),
+                rot(0.16F, 25F, 0F, 47F),
+                rot(2.63F, 25F, 0F, 47F),
+                rot(2.8F, -0.1F, -0.11F, -0.23F)))
             .build();
     }
 
     public static final AnimationDefinition SECONDED = buildSeconded();
 
     private static AnimationDefinition buildSeconded() {
-        return AnimationDefinition.Builder.withLength(1.8F)
+        return guard(AnimationDefinition.Builder.withLength(1.8F), new float[] {0F, 0F, 1.4F, 0F, 1.8F, 1F})
             .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.POSITION,
                 pos(0F, 0F, 0F, 0F),
                 pos(0.13F, 0F, 0F, 0F),
@@ -3871,33 +3911,130 @@ public final class DisputerElderAnimations {
                 size(1.8F, 1.0F)))
             .addAnimation("sword", new AnimationChannel(AnimationChannel.Targets.POSITION,
                 pos(0F, 0F, 0F, 0F),
-                pos(0.13F, -1.0F, 10.0F, -2.0F),
-                pos(0.31F, -1.0F, 22.0F, 4.0F),
-                pos(0.65F, -1.0F, 21.0F, 3.0F),
-                pos(1.05F, -1.0F, 22.0F, 5.0F),
-                pos(1.13F, -1.0F, 17.0F, -3.0F),
-                pos(1.2F, -1.0F, -6.0F, -8.0F),
-                pos(1.34F, -1.0F, -8.0F, -7.0F),
-                pos(1.58F, 0F, -4.0F, -4.0F),
+                pos(0.13F, -1F, 10F, -2F),
+                pos(0.31F, -1F, 22F, 4F),
+                pos(0.65F, -1F, 21F, 3F),
+                pos(1.05F, -1F, 22F, 5F),
+                pos(1.13F, -1F, 17F, -3F),
+                pos(1.2F, -1F, -6F, -8F),
+                pos(1.34F, -1F, -8F, -7F),
+                pos(1.58F, 0F, -4F, -4F),
                 pos(1.8F, 0F, 0F, 0F)))
             .addAnimation("sword", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                rot(0F, 0F, 0F, 0F),
-                rot(0.13F, -78.0F, 0F, 29.0F),
-                rot(0.31F, -156.0F, 0F, 47.0F),
-                rot(0.65F, -149.0F, 0F, 47.0F),
-                rot(1.05F, -169.0F, 0F, 47.0F),
-                rot(1.13F, -99.0F, 0F, 47.0F),
-                rot(1.2F, -31.0F, 0F, 47.0F),
-                rot(1.34F, -35.0F, 0F, 47.0F),
-                rot(1.58F, -27.0F, 0F, 32.0F),
-                rot(1.8F, 0F, 0F, 0F)))
+                rot(0F, -0.1F, -0.11F, -0.23F),
+                rot(0.13F, -78F, 0F, 29F),
+                rot(0.31F, -156F, 0F, 47F),
+                rot(0.65F, -149F, 0F, 47F),
+                rot(1.05F, -169F, 0F, 47F),
+                rot(1.13F, -99F, 0F, 47F),
+                rot(1.2F, -38.72F, 0F, 47F),
+                rot(1.34F, -42.31F, 0F, 47F),
+                rot(1.58F, -33.13F, -1.71F, 30.8F),
+                rot(1.8F, -0.1F, -0.11F, -0.23F)))
+            .addAnimation("blade", edge(new float[] {0F, 0F, 0.2F, 90F, 1.4F, 90F, 1.8F, 0F}))
+            .addAnimation("sword", new AnimationChannel(AnimationChannel.Targets.POSITION,
+                pos(0F, 0F, -0.5F, 2.5F),
+                pos(0.05F, 0.32F, -2.81F, 2.71F),
+                pos(0.1F, 0.54F, -2.62F, 2.3F),
+                pos(0.15F, 0.5F, -0.92F, 1.42F),
+                pos(0.21F, 0.26F, 1.06F, 0.87F),
+                pos(0.26F, 0.07F, 1.78F, 0.92F),
+                pos(0.31F, 0F, 0F, 0F)))
+            .addAnimation("sword", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                rot(0F, -111.1F, -48.35F, 39.58F),
+                rot(0.05F, -84.85F, -45.1F, 30.61F),
+                rot(0.1F, -63.92F, -36.48F, 23.42F),
+                rot(0.15F, -47.8F, -24.71F, 17.5F),
+                rot(0.21F, -34.86F, -12.73F, 12.42F),
+                rot(0.26F, -19.53F, -3.6F, 5.98F),
+                rot(0.31F, 0F, 0F, 0F)))
+            .addAnimation("left_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                rot(0F, 14.1F, -5.9F, -7.16F),
+                rot(0.05F, 23.07F, -8.13F, -2.23F),
+                rot(0.1F, 18.5F, -8.08F, 0.03F),
+                rot(0.15F, 0.29F, -5.56F, -1.22F),
+                rot(0.21F, -16.05F, 1.05F, -5.5F),
+                rot(0.26F, -13.95F, -0.11F, -4.84F),
+                rot(0.31F, -2.96F, 1.27F, -1.55F)))
+            .addAnimation("left_bracer", new AnimationChannel(AnimationChannel.Targets.POSITION,
+                pos(0F, 1.54F, -1.89F, 1.59F),
+                pos(0.05F, 1.85F, -3.38F, 1.75F),
+                pos(0.1F, 1.88F, -2.97F, 0.93F),
+                pos(0.15F, 1.5F, -0.16F, 0.41F),
+                pos(0.21F, 0.44F, 1.69F, 1.56F),
+                pos(0.26F, 0.47F, 0.9F, 1.89F),
+                pos(0.31F, 0.37F, -0.93F, 1.48F)))
+            .addAnimation("left_bracer", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                rot(0F, -19.06F, 18.7F, 7.82F),
+                rot(0.05F, -9.6F, 18.2F, 11.68F),
+                rot(0.1F, -11.6F, 17.1F, 6.09F),
+                rot(0.15F, -9.28F, 11.78F, -2.12F),
+                rot(0.21F, -4.09F, 2.66F, -3.04F),
+                rot(0.26F, -4.85F, -1.41F, -2.62F),
+                rot(0.31F, 4.16F, -1.08F, 2.03F)))
+            .addAnimation("left_hand", new AnimationChannel(AnimationChannel.Targets.POSITION,
+                pos(0F, -0.52F, 2.51F, 2.42F),
+                pos(0.05F, 0.34F, -0.45F, 3.14F),
+                pos(0.1F, 0.97F, -0.82F, 3.31F),
+                pos(0.15F, 0.98F, 0.42F, 2.6F),
+                pos(0.21F, 0.5F, 2F, 1.74F),
+                pos(0.26F, 0.15F, 2.26F, 1.42F),
+                pos(0.31F, 0F, 0F, 0F)))
+            .addAnimation("left_hand", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                rot(0F, -111.1F, -48.35F, 39.58F),
+                rot(0.05F, -84.85F, -45.1F, 30.61F),
+                rot(0.1F, -63.92F, -36.48F, 23.42F),
+                rot(0.15F, -47.8F, -24.71F, 17.5F),
+                rot(0.21F, -34.86F, -12.73F, 12.42F),
+                rot(0.26F, -19.53F, -3.6F, 5.98F),
+                rot(0.31F, 0F, 0F, 0F)))
+            .addAnimation("right_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                rot(0F, 11.05F, -0.54F, -0.84F),
+                rot(0.05F, 20.85F, 3.32F, -2.72F),
+                rot(0.1F, 20.4F, 5.12F, -1.43F),
+                rot(0.15F, 8.19F, 5.41F, 1.33F),
+                rot(0.21F, -8.08F, 3.89F, 2.36F),
+                rot(0.26F, -14.58F, -1.7F, 5.45F),
+                rot(0.31F, -4.27F, -1.34F, 1.19F)))
+            .addAnimation("right_bracer", new AnimationChannel(AnimationChannel.Targets.POSITION,
+                pos(0F, 0.08F, -0.97F, 1.4F),
+                pos(0.05F, -0.42F, -2.48F, 1.64F),
+                pos(0.1F, -0.82F, -2.9F, 0.91F),
+                pos(0.15F, -1.02F, -1.43F, -0.46F),
+                pos(0.21F, -0.94F, 1.08F, -0.56F),
+                pos(0.26F, 0F, 1.49F, 0.84F),
+                pos(0.31F, -0.08F, 0.1F, 0.93F)))
+            .addAnimation("right_bracer", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                rot(0F, 18.57F, -6.32F, -2.31F),
+                rot(0.05F, 21.93F, -9.39F, -7.18F),
+                rot(0.1F, 12.2F, -11.27F, -5.53F),
+                rot(0.15F, 1.52F, -11.09F, 1.71F),
+                rot(0.21F, -2.39F, -7.68F, 8.32F),
+                rot(0.26F, 1.15F, 1.12F, 1.95F),
+                rot(0.31F, 4.83F, 0.68F, -1.03F)))
+            .addAnimation("right_hand", new AnimationChannel(AnimationChannel.Targets.POSITION,
+                pos(0F, 0.52F, -3.51F, 2.58F),
+                pos(0.05F, 0.31F, -5.17F, 2.29F),
+                pos(0.1F, 0.11F, -4.41F, 1.29F),
+                pos(0.15F, 0.02F, -2.25F, 0.23F),
+                pos(0.21F, 0.02F, 0.12F, 0.01F),
+                pos(0.26F, 0F, 1.29F, 0.41F),
+                pos(0.31F, 0F, 0F, 0F)))
+            .addAnimation("right_hand", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+                rot(0F, -111.1F, -48.35F, 39.58F),
+                rot(0.05F, -84.85F, -45.1F, 30.61F),
+                rot(0.1F, -63.92F, -36.48F, 23.42F),
+                rot(0.15F, -47.8F, -24.71F, 17.5F),
+                rot(0.21F, -34.86F, -12.73F, 12.42F),
+                rot(0.26F, -19.53F, -3.6F, 5.98F),
+                rot(0.31F, 0F, 0F, 0F)))
             .build();
     }
 
     public static final AnimationDefinition STAGGER = buildStagger();
 
     private static AnimationDefinition buildStagger() {
-        return AnimationDefinition.Builder.withLength(3.0F)
+        return guard(AnimationDefinition.Builder.withLength(3.0F), new float[] {0F, 1F, 0.18F, 0F, 2.4F, 0F, 3F, 1F})
             .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.POSITION,
                 pos(0F, 0F, 0F, 0F),
                 pos(0.18F, 2.0F, -2.0F, 0F),
@@ -4255,31 +4392,31 @@ public final class DisputerElderAnimations {
                 pos(3.0F, 0F, 0F, 0F)))
             .addAnimation("sword", new AnimationChannel(AnimationChannel.Targets.POSITION,
                 pos(0F, 0F, 0F, 0F),
-                pos(0.18F, -4.0F, 2.0F, 5.0F),
-                pos(0.46F, -4.0F, 0F, 6.0F),
-                pos(0.85F, -7.0F, -3.0F, 9.0F),
-                pos(1.28F, 9.0F, -7.0F, 1.0F),
-                pos(1.72F, 7.0F, -4.0F, -1.0F),
-                pos(2.24F, -1.0F, -3.0F, -1.0F),
-                pos(2.7F, 1.0F, 2.0F, 0F),
-                pos(3.0F, 0F, 0F, 0F)))
+                pos(0.18F, -4F, 2F, 5F),
+                pos(0.46F, -4F, 0F, 6F),
+                pos(0.85F, -7F, -3F, 9F),
+                pos(1.28F, 9F, -7F, 1F),
+                pos(1.72F, 7F, -4F, -1F),
+                pos(2.24F, -1F, -3F, -1F),
+                pos(2.7F, 1F, 2F, 0F),
+                pos(3F, 0F, 0F, 0F)))
             .addAnimation("sword", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                rot(0F, 0F, 0F, 0F),
-                rot(0.18F, -55.0F, 46.0F, 47.0F),
-                rot(0.46F, -59.0F, 62.0F, 47.0F),
-                rot(0.85F, -34.0F, 40.0F, 47.0F),
-                rot(1.28F, -33.0F, -38.0F, 37.0F),
-                rot(1.72F, -26.0F, -23.0F, 34.0F),
-                rot(2.24F, -22.0F, 13.0F, 31.0F),
-                rot(2.7F, -9.0F, 4.0F, 8.0F),
-                rot(3.0F, 0F, 0F, 0F)))
+                rot(0F, -0.1F, -0.11F, -0.23F),
+                rot(0.18F, -55F, 46F, 47F),
+                rot(0.46F, -59F, 62F, 47F),
+                rot(0.85F, -34F, 40F, 47F),
+                rot(1.28F, -33.99F, -38.14F, 36.89F),
+                rot(1.72F, -28.73F, -23.59F, 33.5F),
+                rot(2.24F, -34.23F, 9.21F, 28.1F),
+                rot(2.7F, -9F, 4F, 8F),
+                rot(3F, -0.1F, -0.11F, -0.23F)))
             .build();
     }
 
     public static final AnimationDefinition KNEEL = buildKneel();
 
     private static AnimationDefinition buildKneel() {
-        return AnimationDefinition.Builder.withLength(10.0F)
+        return guard(AnimationDefinition.Builder.withLength(10.0F), new float[] {0F, 1F, 0.4F, 0F, 9.2F, 0F, 10F, 1F})
             .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.POSITION,
                 pos(0F, 0F, 0F, 0F),
                 pos(0.36F, 0F, -4.0F, 0F),
@@ -4940,37 +5077,40 @@ public final class DisputerElderAnimations {
                 pos(10.0F, 0F, 0F, 0F)))
             .addAnimation("sword", new AnimationChannel(AnimationChannel.Targets.POSITION,
                 pos(0F, 0F, 0F, 0F),
-                pos(0.36F, -11.0F, -6.0F, -2.0F),
-                pos(0.58F, -14.0F, -8.0F, 0F),
-                pos(0.8F, -15.0F, -13.85F, 1.0F),
-                pos(2.5F, -15.0F, -13.85F, 1.0F),
-                pos(2.68F, -15.0F, -10.0F, 2.0F),
-                pos(2.87F, -14.0F, -10.0F, 3.0F),
-                pos(3.45F, -14.0F, -9.0F, 3.0F),
-                pos(4.2F, -14.0F, -10.0F, 3.0F),
-                pos(4.63F, -14.0F, -9.0F, 3.0F),
-                pos(4.76F, -13.0F, -2.0F, 0F),
-                pos(4.9F, -9.0F, 5.0F, -2.0F),
-                pos(5.0F, -6.0F, 4.0F, -3.0F),
-                pos(8.5F, -6.0F, 4.0F, -3.0F),
-                pos(9.12F, -5.0F, 4.0F, -3.0F),
-                pos(9.64F, -3.0F, 6.0F, -2.0F),
-                pos(10.0F, 0F, 0F, 0F)))
+                pos(0.36F, -11F, -6F, -2F),
+                pos(0.58F, -14F, -8F, 0F),
+                pos(0.8F, -15F, -13.85F, 1F),
+                pos(2.5F, -15F, -13.85F, 1F),
+                pos(2.68F, -15F, -10F, 2F),
+                pos(2.87F, -14F, -10F, 3F),
+                pos(3.45F, -14F, -9F, 3F),
+                pos(4.2F, -14F, -10F, 3F),
+                pos(4.63F, -14F, -9F, 3F),
+                pos(4.76F, -13F, -1.55F, 0F),
+                pos(4.9F, -9F, 5F, -2F),
+                pos(5F, -6F, 4F, -3F),
+                pos(8.5F, -6F, 4F, -3F),
+                pos(9.12F, -5F, 4F, -3F),
+                pos(9.64F, -3F, 6F, -2F),
+                pos(10F, 0F, 0F, 0F)))
             .addAnimation("sword", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                rot(0F, 0F, 0F, 0F),
-                rot(0.36F, -35.0F, 0F, 83.0F),
-                rot(0.58F, -16.0F, 0F, 103.0F),
-                rot(0.8F, 21.0F, 0F, 120.0F),
-                rot(2.5F, 21.0F, 0F, 120.0F),
-                rot(2.68F, -5.0F, 0F, 108.0F),
-                rot(2.87F, -26.0F, 0F, 95.0F),
-                rot(4.63F, -26.0F, 0F, 95.0F),
-                rot(4.76F, -11.0F, 0F, 85.0F),
-                rot(4.9F, 11.0F, 0F, 72.0F),
-                rot(5.0F, 25.0F, 0F, 47.0F),
-                rot(9.12F, 25.0F, 0F, 47.0F),
-                rot(9.64F, 13.0F, 0F, 29.0F),
-                rot(10.0F, 0F, 0F, 0F)))
+                rot(0F, -0.1F, -0.11F, -0.23F),
+                rot(0.36F, -35F, 0F, 83F),
+                rot(0.58F, -16F, 0F, 103F),
+                rot(0.8F, 21F, 0F, 120F),
+                rot(2.5F, 21F, 0F, 120F),
+                rot(2.68F, -5F, 0F, 108F),
+                rot(2.87F, -26F, 0F, 95F),
+                rot(3.45F, -26F, 0F, 95F),
+                rot(4.2F, -26F, 0F, 95F),
+                rot(4.63F, -26F, 0F, 95F),
+                rot(4.76F, -13.85F, 2.36F, 88.08F),
+                rot(4.9F, 6.26F, 2.69F, 81.15F),
+                rot(5F, 25F, 0F, 47F),
+                rot(8.5F, 25F, 0F, 47F),
+                rot(9.12F, 25F, 0F, 47F),
+                rot(9.64F, 10.39F, -0.95F, 24.99F),
+                rot(10F, -0.1F, -0.11F, -0.23F)))
             .build();
     }
 
@@ -5195,13 +5335,14 @@ public final class DisputerElderAnimations {
                 pos(6.0F, 0F, 0F, 7.0F)))
             .addAnimation("sword", new AnimationChannel(AnimationChannel.Targets.POSITION,
                 pos(0F, 0F, 0F, 0F),
-                pos(0.47F, -6.0F, 4.0F, -3.0F),
-                pos(1.0F, -5.0F, 4.0F, -3.0F),
-                pos(6.0F, -5.0F, 4.0F, -3.0F)))
+                pos(0.47F, -6F, 4F, -3F),
+                pos(1F, -5F, 4F, -3F),
+                pos(6F, -5F, 4F, -3F)))
             .addAnimation("sword", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                rot(0F, 0F, 0F, 0F),
-                rot(0.47F, 25.0F, 0F, 47.0F),
-                rot(6.0F, 25.0F, 0F, 47.0F)))
+                rot(0F, -0.1F, -0.11F, -0.23F),
+                rot(0.47F, 25F, 0F, 47F),
+                rot(1F, 25F, 0F, 47F),
+                rot(6F, 25F, 0F, 47F)))
             .build();
     }
 }

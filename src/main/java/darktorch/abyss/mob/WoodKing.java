@@ -60,9 +60,9 @@ public class WoodKing extends Monster {
 
     // ---- Timed to the movements ----
     public static final int STEPS_OUT = 24, ENTERS = 60, SPEAR_OUT = 16, SPEAR_IN = 38, DRAWN = 52, LUNGE_LANDS = 16, LUNGE_OPEN = 46, LUNGE_DONE = 48, CUT_LANDS = 14, CUT_OPEN = 34, CUT_DONE = 36, PUNISH_LANDS = 6, PUNISH_DONE = 14, STAGGERS = 40,
-            GIFT_GOES = 24, GIFT_DONE = 36, THROW_GOES = 28, THROW_DONE = 40, SHOOTS = 24, SHOOT_DONE = 34, KNEELS = 24, WREATH_OFF = 48, WALKS_PAST = 64, YIELDS = 150;
+            GIFT_GOES = 24, GIFT_DONE = 36, THROW_GOES = 28, THROW_DONE = 40, SHOOTS = 24, SHOOT_DONE = 34, KNEELS = 24, WREATH_OFF = 48, YIELDS = 120;
 
-    public enum Act { OUT, ENTER, CIRCLE, GUARD, LUNGE, CUT, PUNISH, STAGGER, WIDE, POINTS, GROUND, THROW, SHOOT, YIELD, LEAVE, LIKENESS }
+    public enum Act { OUT, ENTER, CIRCLE, GUARD, LUNGE, CUT, PUNISH, STAGGER, WIDE, POINTS, GROUND, THROW, SHOOT, YIELD, LEAVE }
 
     private static final EntityDataAccessor<Integer> ACT = SynchedEntityData.defineId(WoodKing.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<ResolvableProfile> WHO = SynchedEntityData.defineId(WoodKing.class, EntityDataSerializers.RESOLVABLE_PROFILE);
@@ -104,13 +104,6 @@ public class WoodKing extends Monster {
         against = challenger.getUUID();
         dress(king);
         act(Act.OUT);
-    }
-
-    /** The one who has just won, on their way to the tree. */
-    public void passes(Grove.Place at, Grove.@Nullable Reign king) {
-        place = at;
-        dress(king);
-        act(Act.LIKENESS);
     }
 
     private void dress(Grove.@Nullable Reign king) {
@@ -222,7 +215,7 @@ public class WoodKing extends Monster {
         bar(level, p);
         if (goes && act() != Act.YIELD && act() != Act.LEAVE) act(Act.LEAVE);
         Act a = act();
-        if (p == null && a != Act.YIELD && a != Act.LEAVE && a != Act.LIKENESS) return;
+        if (p == null && a != Act.YIELD && a != Act.LEAVE) return;
         switch (a) {
             case OUT -> {
                 Vec3 to = place.spear().add(place.out().scale(-0.7));
@@ -300,7 +293,7 @@ public class WoodKing extends Monster {
                 if (since >= SHOOT_DONE) act(Act.CIRCLE);
             }
             case YIELD -> yields(level, p);
-            case LEAVE, LIKENESS -> toTree(level);
+            case LEAVE -> toTree(level);
         }
     }
 
@@ -503,7 +496,7 @@ public class WoodKing extends Monster {
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurtServer(level, source, amount);
         Act a = act();
         Entity by = source.getEntity();
-        if (a == Act.OUT || a == Act.ENTER || a == Act.YIELD || a == Act.LEAVE || a == Act.LIKENESS) return false;
+        if (a == Act.OUT || a == Act.ENTER || a == Act.YIELD || a == Act.LEAVE) return false;
         // Poison and fire they've put on him go on working. Nothing else that isn't theirs does.
         if (by == null ? !(source.is(DamageTypes.MAGIC) || source.is(DamageTypes.WITHER) || source.is(DamageTypes.ON_FIRE)) : !by.getUUID().equals(against)) {
             if (by != null) Grove.dull(level, position());
@@ -571,7 +564,6 @@ public class WoodKing extends Monster {
         setDeltaMovement(getDeltaMovement().multiply(0, 1, 0));
         if (p != null) look(p, 12);
         if (since == WREATH_OFF) sound(Voices.KING_WREATH.get(), 1.2f, 0.8f);
-        if (since == WALKS_PAST) Grove.likeness(level, this);
         if (since > YIELDS - 40 && since % 3 == 0) Grove.leaves(level, position().add(0, 0.8, 0), 8, 0.35);
         if (since < YIELDS) return;
         Grove.crowned(level, this);
@@ -586,14 +578,14 @@ public class WoodKing extends Monster {
 
     /** Beaten, and the crown's changing hands. */
     public boolean settling() {
-        return act() == Act.YIELD || act() == Act.LIKENESS;
+        return act() == Act.YIELD;
     }
 
     private void toTree(ServerLevel level) {
         Vec3 to = place.at(1.5, 0), left = to.subtract(position());
         boolean there = left.horizontalDistance() < 1.1;
         if (!there && since < 260) {
-            if (since % 10 == 1) getNavigation().moveTo(to.x, to.y, to.z, act() == Act.LIKENESS ? 0.62 : 0.7);
+            if (since % 10 == 1) getNavigation().moveTo(to.x, to.y, to.z, 0.7);
             if (getNavigation().isDone()) step(left, 0.1);
             Vec3 v = getDeltaMovement();
             if (v.horizontalDistanceSqr() > 0.001) face(Grove.yaw(v), 15);
@@ -608,7 +600,7 @@ public class WoodKing extends Monster {
 
     private void bar(ServerLevel level, @Nullable ServerPlayer p) {
         Act a = act();
-        bar.setVisible(a != Act.OUT && a != Act.LIKENESS && a != Act.LEAVE);
+        bar.setVisible(a != Act.OUT && a != Act.LEAVE);
         bar.setProgress(a == Act.YIELD ? 0 : Math.clamp(getHealth() / getMaxHealth(), 0, 1));
         for (ServerPlayer q : level.players()) if (q.distanceToSqr(this) < 40 * 40) bar.addPlayer(q);
         else bar.removePlayer(q);
@@ -628,7 +620,7 @@ public class WoodKing extends Monster {
     }
 
     @Override protected void dropAllDeathLoot(ServerLevel level, DamageSource source) {}
-    @Override public boolean isPushable() { return act() != Act.YIELD && act() != Act.LIKENESS && super.isPushable(); }
+    @Override public boolean isPushable() { return act() != Act.YIELD && super.isPushable(); }
     @Override public boolean canPickUpLoot() { return false; }
     @Override public boolean canBeLeashed() { return false; }
     @Override public boolean removeWhenFarAway(double distance) { return false; }

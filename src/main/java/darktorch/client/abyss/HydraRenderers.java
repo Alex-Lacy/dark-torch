@@ -32,7 +32,7 @@ final class HydraRenderers {
     private static final int COPPER = 0xFF6FD6B4, PLAIN = -1;
     private static final int NECK = 5;
     /** How much bigger than it was made. */
-    private static final float BIG = 1.3f;
+    private static final float BIG = 1.6f;
     private static final double PART = HydraHeadModel.PART / 16;
 
     static final class State extends EntityRenderState {

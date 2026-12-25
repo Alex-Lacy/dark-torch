@@ -7,7 +7,7 @@ from random import Random
 ISLANDS = [
     ('ash', 12, 14, 7, 0, 0),
     ('ash', 6, 11, 6, 38, 0),
-    ('blade', 6, 15, 2, 62, 0),
+    ('blade', 6, 15, 2, 62, 0),  # the first, shorter blade, on no model now
     ('cuirass', 15, 8, 9, 78, 0),
     ('face', 9, 9, 8, 126, 0),
     ('marble', 5, 11, 5, 160, 0),
@@ -54,6 +54,7 @@ ISLANDS = [
     ('brow', 4, 1, 2, 8, 53),
     ('edge', 2, 2, 1, 20, 53),
     ('edge', 4, 2, 1, 26, 53),
+    ('blade', 6, 24, 2, 0, 60),
 ]
 
 rng = Random(621)
@@ -117,7 +118,7 @@ for mat, w, h, d, u, v in ISLANDS:
                         pal, tone = red, 3
                 if mat == 'blade':
                     pal, tone = steel, 5 if not a else 1 if a == 2 else 3
-                    if a == 2 and (y < 4 or y in (5, 8, 12)):
+                    if a == 2 and (y < 4 or y in (5, 8, 12, 17)):
                         pal, tone, lit = gold, 4, y < 3
                 if mat == 'face' and side >= 2:
                     if y == 0:

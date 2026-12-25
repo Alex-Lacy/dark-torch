@@ -54,7 +54,9 @@ public class Hydra extends Entity {
     /** How near somebody has to be for it to be open. */
     private static final double NEAR = 16;
     /** Between one drawing back and the next, between one glob and the next, and how long somebody who's just been bitten is left alone. */
-    private static final int APART = 18, GLOBS = 80, LETS_BE = 24;
+    private static final int APART = 18, GLOBS = 80, LETS_BE = 34;
+    /** How long the heads that can't reach anybody go between one glob and the next, with four of them. More heads, less time. */
+    private static final int FAR_GLOBS = 90;
     private static final int BEGINS = 4, SPLITS = 110;
 
     private enum Mood { ASLEEP, AWAKE, DYING, DEAD }
@@ -225,7 +227,9 @@ public class Hydra extends Entity {
             HydraHead h = reach(c.position(), HydraHead.REACH + 0.6);
             if (h != null) h.gnaws(c.blockPosition());
         }
-        if (since - wound < APART || since < 30) return;
+        long up = heads().stream().filter(h -> h.act().headed()).count();
+        // The more of them there are, the less time there is between them.
+        if (since - wound < Math.max(9, APART - (up - BEGINS) * 2) || since < 30) return;
         if (since - spat >= GLOBS) {
             Vec3 at = null;
             ServerPlayer who = null;
@@ -245,11 +249,22 @@ public class Hydra extends Entity {
         }
         List<HydraHead> free = new ArrayList<>(heads().stream().filter(HydraHead::free).toList());
         java.util.Collections.shuffle(free, new java.util.Random(random.nextLong()));
-        for (HydraHead h : free) for (ServerPlayer p : in) if (level.getGameTime() - HURT.getOrDefault(p.getUUID(), -1000L) > LETS_BE && p.position().subtract(h.position()).horizontalDistance() < HydraHead.REACH + 0.3 && Math.abs(p.getY() - getY()) < 2.6) {
-            h.bites(p);
+        for (HydraHead h : free) for (ServerPlayer p : in) if (level.getGameTime() - HURT.getOrDefault(p.getUUID(), -1000L) > LETS_BE && h.reaches(p.position())) {
+            // The ones on the far side don't wait their turn. They spit over the rest.
+            if (since - spat < FAR_GLOBS * BEGINS / Math.max(BEGINS, up) || random.nextBoolean() || !far(free, p)) h.bites(p);
             wound = since;
             return;
         }
+        if (since - spat >= FAR_GLOBS * BEGINS / Math.max(BEGINS, up) && !in.isEmpty()) far(free, in.get(random.nextInt(in.size())));
+    }
+
+    /** One that can't get its jaws to somebody spits at them. False when they all can. */
+    private boolean far(List<HydraHead> free, ServerPlayer p) {
+        HydraHead h = free.stream().filter(x -> !x.reaches(p.position())).findFirst().orElse(null);
+        if (h == null) return false;
+        h.spits(p, p.position());
+        wound = spat = since;
+        return true;
     }
 
     private @Nullable HydraHead reach(Vec3 at, double far) {
@@ -517,6 +532,7 @@ public class Hydra extends Entity {
             level.sendParticles(ParticleTypes.COPPER_FIRE_FLAME, at.x, at.y, at.z, 4, 0.2, 0.2, 0.2, 0.01);
             level.sendParticles(ParticleTypes.SMOKE, at.x, at.y + 0.2, at.z, 5, 0.2, 0.2, 0.2, 0.01);
             if (now % 16 < 4) level.playSound(null, e.blockPosition(), Voices.HYDRA_GUTTERS.get(), SoundSource.PLAYERS, 1.1f, 0.7f);
+            if (e instanceof SeveredHead) p.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("message.darktorch.netzach.hydra_copper"));
             return;
         }
         if (now - HURT.getOrDefault(p.getUUID(), -1000L) < SHAKEN || p.hasEffect(Netzach.SAPPED)) {

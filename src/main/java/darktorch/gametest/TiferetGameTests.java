@@ -376,6 +376,18 @@ final class TiferetGameTests {
             check(helper, k.isRemoved(), "he's still here: " + k.tickCount + " " + helper.getLevel().isPositionEntityTicking(k.blockPosition()) + " " + k.act() + " " + k.position() + " " + p.position());
             Grove.Reign now = Grove.king(helper.getLevel());
             check(helper, now != null && now.name().equals(p.getGameProfile().name()) && now.has().get(EquipmentSlot.CHEST).is(Items.DIAMOND_CHESTPLATE), "the winner should be King, in diamond: " + now);
+            Vec3 tree = helper.absoluteVec(new Vec3(1.5, 1, -3.5)), out = helper.absoluteVec(new Vec3(1.5, 1, -2.5)).subtract(tree);
+            Grove.Place place = new Grove.Place(tree, out, helper.absolutePos(BlockPos.ZERO).asLong());
+            check(helper, Grove.vacant(helper.getLevel(), place) && !Grove.pluck(helper.getLevel(), p, place), "nobody should come while they're still there");
+            check(helper, helper.getLevel().getEntitiesOfClass(WoodKing.class, AABB.ofSize(tree, 20, 6, 20)).isEmpty(), "and they shouldn't meet themselves");
+            Grove.passes(helper.getLevel(), place, true, 1000);
+            Grove.passes(helper.getLevel(), place, false, 2000);
+            Grove.passes(helper.getLevel(), place, true, 2000 + 5 * 60000);
+            Grove.passes(helper.getLevel(), place, false, 3000 + 5 * 60000);
+            Grove.passes(helper.getLevel(), place, false, 2500 + 15 * 60000);
+            check(helper, Grove.vacant(helper.getLevel(), place), "coming back early should put it off");
+            Grove.passes(helper.getLevel(), place, false, 3000 + 15 * 60000);
+            check(helper, !Grove.vacant(helper.getLevel(), place), "ten minutes with nobody there should be enough");
             p.discard();
         });
     }

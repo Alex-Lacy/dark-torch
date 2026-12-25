@@ -174,7 +174,7 @@ public class SeveredHead extends Entity {
         way = way.normalize();
         // Round the trunk, not through it.
         Vec3 out = position().subtract(of.position()).multiply(1, 0, 1);
-        if (out.length() < 4 && out.dot(way) < 0) way = way.add(out.normalize().scale(1.2 * (4 - out.length()) + 0.4)).normalize();
+        if (out.length() < 2.6 && out.dot(way) < 0) way = way.add(out.normalize().scale(1.2 * (2.6 - out.length()) + 0.4)).normalize();
         float yaw = Mth.approachDegrees(getYRot(), (float) Math.toDegrees(Math.atan2(-way.x, way.z)), 9);
         setYRot(yaw);
         // In pulls, like something without legs.

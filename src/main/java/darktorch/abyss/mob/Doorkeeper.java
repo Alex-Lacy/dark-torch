@@ -78,6 +78,12 @@ public class Doorkeeper extends Monster {
     private static final float TURN = 2.25f, SNAP = 18;
     public static final int LIT_FOR = 80;
     private static final int STAFF_AGAIN = 36, FLASH_AGAIN = 130, OUT_AGAIN = 600, OUT_AGAIN_WHITE = 400;
+    /** How much sooner it puts the light out for each blow from outside the beam. */
+    private static final int HURRIES = 40;
+    /** How many cuts it takes while it's getting its staff back up before it swings again at whoever is making them. */
+    private static final int GREEDY = 3;
+    /** Tells clients that the staff has started over, since what it's doing hasn't changed. */
+    private static final byte SWINGS_AGAIN = 71;
     /** How far a door may be for it to come up behind you through it, and to cross the country by. */
     private static final double NEAR_DOOR = 12, FAR_DOOR = 30;
     private static final int DARK_FOR = 160, STARES = 2400;
@@ -108,10 +114,10 @@ public class Doorkeeper extends Monster {
     private final Map<UUID, Integer> seen = new HashMap<>();
     private @Nullable ServerPlayer prey;
     private @Nullable LightDoor door;
-    private int since, staffCd, flashCd = 60, outCd = 240, fumbling, wait, unseenFor, stuck, wander;
+    private int since, staffCd, flashCd = 60, outCd = 240, fumbling, wait, unseenFor, stuck, wander, cuts;
     private int snapping;
     private float snapTo;
-    private boolean aloft, afterKeys, sent;
+    private boolean aloft, afterKeys, sent, follows;
     private Vec3 strikeAt = Vec3.ZERO;
 
     // ---- Client only ----
@@ -255,6 +261,12 @@ public class Doorkeeper extends Monster {
         refreshDimensions();
         if (was != act()) began = tickCount;
         was = act();
+    }
+
+    @Override
+    public void handleEntityEvent(byte id) {
+        if (id == SWINGS_AGAIN) began = tickCount;
+        else super.handleEntityEvent(id);
     }
 
     private void act(Act to) {
@@ -498,6 +510,8 @@ public class Doorkeeper extends Monster {
             staffCd = STAFF_DONE + STAFF_AGAIN;
             strikeAt = position().add(Vec3.directionFromRotation(0, getYRot()).scale(3));
             sound(Voices.KEEPER_CHAIN.get(), 1.4f, 0.6f);
+            follows = false;
+            cuts = 0;
             act(Act.STAFF);
             return;
         }
@@ -529,16 +543,49 @@ public class Doorkeeper extends Monster {
         } else getNavigation().stop();
     }
 
-    /** The lantern goes down behind it, and the butt of the staff comes over. */
+    /** The lantern goes down behind it, and the butt of the staff comes over. Whoever only steps back from it is stepped after, and whoever stays to cut it too long is swung at again. The second is got away from sideways. */
     private void staff(ServerLevel level) {
-        setDeltaMovement(getDeltaMovement().multiply(0.4, 1, 0.4));
+        if (follows && since < 8 && prey != null) {
+            Vec3 to = prey.position().subtract(position());
+            face(Mth.approachDegrees(getYRot(), (float) Math.toDegrees(Math.atan2(-to.x, to.z)), 14));
+            snapTo = getYRot();
+        }
+        if (follows && !aloft && since >= 8 && since < STAFF_LANDS - 2) {
+            Vec3 ahead = Vec3.directionFromRotation(0, getYRot());
+            double step = prey != null && prey.position().subtract(position()).dot(ahead) > 2.5 && floor(position().add(ahead)) ? 0.58 : 0;
+            setDeltaMovement(ahead.x * step, getDeltaMovement().y, ahead.z * step);
+            strikeAt = position().add(ahead.scale(3));
+        } else setDeltaMovement(getDeltaMovement().multiply(0.4, 1, 0.4));
         if (since == STAFF_LANDS) {
             Vec3 ahead = Vec3.directionFromRotation(0, getYRot());
             sound(Voices.KEEPER_BLOW.get(), 1.8f, 0.6f);
             Blows.ripple(level, strikeAt, 2.6, 0.35);
             strike(level, ahead, 4.7, 1.25, STAFF, 0.7);
         }
-        if (since >= STAFF_DONE) act(Act.FIGHT);
+        if (since >= STAFF_LANDS + 12 && !follows && !aloft && valid(prey)) {
+            Vec3 to = prey.position().subtract(position());
+            double d = to.horizontalDistance();
+            boolean backed = since == STAFF_LANDS + 12 && d > 4 && d < 9 && to.normalize().dot(Vec3.directionFromRotation(0, getYRot())) > 0.3;
+            if (Math.abs(to.y) < 3 && (backed || cuts >= GREEDY && d < 6)) {
+                follows = true;
+                sound(Voices.KEEPER_CHAIN.get(), 1.6f, 0.9f);
+                act(Act.STAFF);
+                level.broadcastEntityEvent(this, SWINGS_AGAIN);
+                return;
+            }
+        }
+        if (since >= STAFF_DONE) {
+            follows = false;
+            staffCd = STAFF_AGAIN;
+            act(Act.FIGHT);
+        }
+    }
+
+    /** Whether there's something to stand on there, so that it doesn't walk off an edge after somebody. */
+    private boolean floor(Vec3 at) {
+        BlockPos p = BlockPos.containing(at);
+        for (int i = 0; i < 3; i++) if (!level().getBlockState(p.below(i)).getCollisionShape(level(), p.below(i)).isEmpty()) return true;
+        return false;
     }
 
     /** Everyone in a lane straight ahead of it. */
@@ -785,6 +832,9 @@ public class Doorkeeper extends Monster {
             snapTo = (float) Math.toDegrees(Math.atan2(-to.x, to.z));
             snapping = 10;
         }
+        // It won't stand there to be cut from behind. Every blow it doesn't see coming brings the dark sooner.
+        if (!sees && act() == Act.FIGHT) outCd -= HURRIES;
+        if (act() == Act.STAFF && since > STAFF_LANDS) cuts++;
         ItemStack with = source.getWeaponItem();
         if (source.getDirectEntity() instanceof Projectile) amount *= SHOT;
         else if (with != null && (with.is(Items.MACE) || with.is(ItemTags.PICKAXES))) amount *= BLUNT;

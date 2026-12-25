@@ -36,7 +36,7 @@ public final class Mire {
     private Mire() {}
 
     /** How far the mud reaches, how far the banks do, and how far from the trunk a head roots. */
-    public static final double WIDE = 13, SOCKET = 5;
+    public static final double WIDE = 13, SOCKET = 3.2;
     static final int OUT = 20;
     public static final int SOCKETS = 9;
     /** How long the trunk stays split. */
@@ -58,10 +58,10 @@ public final class Mire {
         return switch (turn(i)) { case 0 -> new Vec3(1, 0, 0); case 1 -> new Vec3(0, 0, 1); case 2 -> new Vec3(-1, 0, 0); default -> new Vec3(0, 0, -1); };
     }
 
-    /** One of the nine places a head can root, from the middle. The way in comes between two of them. */
+    /** One of the nine places a neck can grow from, from the middle: all of them on the shoulder of the one body. The way in comes between two of them. */
     public static Vec3 socket(Vec3 way, int k) {
         double a = Math.atan2(way.z, way.x) + Math.PI * 2 * (k + 0.5) / SOCKETS;
-        return new Vec3(Math.cos(a) * SOCKET, 0, Math.sin(a) * SOCKET);
+        return new Vec3(Math.cos(a) * SOCKET, 1, Math.sin(a) * SOCKET);
     }
 
     private static double roll(long hash, int a, int b, int n) {
@@ -86,12 +86,11 @@ public final class Mire {
             double near = 9;
             for (int k = 0; k < SOCKETS; k++) near = Math.min(near, Math.abs(Math.IEEEremainder(a - Math.PI * 2 * (k + 0.5) / SOCKETS, Math.PI * 2)) * d);
             if (y == -1) return AbyssBlocks.WITHERED_SOIL.get().defaultBlockState();
-            if (y == 0) return d < 4.6 && near < 0.7 ? bark.setValue(RotatedPillarBlock.AXIS, Math.abs(Math.cos(a)) > 0.7 ? Direction.Axis.X : Direction.Axis.Z) : AbyssBlocks.MIRE_MUD.get().defaultBlockState();
-            // The trunk: thick at the foot, wrung round as it goes up, and broken off.
-            double twist = 0.32 * Math.sin(a * 5 + y * 0.9), girth = y == 1 ? 2.7 : y == 2 ? 2.3 : y < 6 ? 1.9 : 1.5;
-            int high = 6 + (int) (roll(hash, x, z, 401) * 2.4);
-            if (d < girth + twist && y <= high) return bark;
-            if (y == 1 && near < 0.55 && d < 3.9) return bark.setValue(RotatedPillarBlock.AXIS, Math.abs(Math.cos(a)) > 0.7 ? Direction.Axis.X : Direction.Axis.Z);
+            if (y == 0) return d < 6.2 && near < 0.7 ? bark.setValue(RotatedPillarBlock.AXIS, Math.abs(Math.cos(a)) > 0.7 ? Direction.Axis.X : Direction.Axis.Z) : AbyssBlocks.MIRE_MUD.get().defaultBlockState();
+            // The body: a low swollen bole that every neck grows out of the shoulder of. Nothing on it is tall enough to hide behind.
+            double twist = 0.3 * Math.sin(a * 5 + y * 0.9), girth = y == 1 ? 4.1 : y == 2 ? 2.4 : y == 3 ? 1.9 : y == 4 ? 1.2 : 0;
+            if (d < girth + twist) return bark;
+            if (y == 1 && near < 0.55 && d < 5.2) return bark.setValue(RotatedPillarBlock.AXIS, Math.abs(Math.cos(a)) > 0.7 ? Direction.Axis.X : Direction.Axis.Z);
             // Where the far bank has slumped there's a way up out of it.
             int up = x < 0 && Math.abs(z) <= 2 ? (int) Math.ceil(d - 9.2) : 0;
             if (y <= up) return y == up ? AbyssBlocks.DRY_MOSS.get().defaultBlockState() : AbyssBlocks.WITHERED_SOIL.get().defaultBlockState();

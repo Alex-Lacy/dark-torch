@@ -29,9 +29,9 @@ import org.jspecify.annotations.Nullable;
  */
 public class HydraHead extends Monster {
     /** What one can take, and how far it can reach from its socket. */
-    public static final double HEALTH = 80, UNDYING = 110, REACH = 5;
+    public static final double HEALTH = 80, UNDYING = 110, REACH = 6.2;
     /** Hearts, through good netherite. */
-    static final double BITES = 4;
+    static final double BITES = 3.2;
 
     // ---- Timed to the movements ----
     public static final int LOCKS = 10, SNAPS = 16, HOME = 32, STICKS = 30, SPITS = 20, SPAT = 36, GROWS = 30, SWELLS = 100, CHEWS = 80;
@@ -141,21 +141,21 @@ public class HydraHead extends Monster {
     @Override
     protected net.minecraft.world.entity.EntityDimensions getDefaultDimensions(net.minecraft.world.entity.Pose pose) {
         // The neck when there is one, and a stump that's easy to find with a flame when there isn't.
-        return act().headed() ? net.minecraft.world.entity.EntityDimensions.scalable(1.2f, act() == Act.SHUT ? 2.2f : 3.6f) : net.minecraft.world.entity.EntityDimensions.scalable(1.8f, 1.6f);
+        return act().headed() ? net.minecraft.world.entity.EntityDimensions.scalable(1.3f, act() == Act.SHUT ? 2.2f : 4.2f) : net.minecraft.world.entity.EntityDimensions.scalable(1.8f, 1.6f);
     }
 
     /** Where the head is, from the socket, on both sides. */
     public Vec3 head(float partial) {
         double t = level().isClientSide() ? age(partial) : since;
         Vec3 ahead = Vec3.directionFromRotation(0, getYRot());
-        Vec3 rest = ahead.scale(1.3).add(0, 3.2, 0), far = ahead.scale(REACH - 0.5).add(0, 0.5, 0);
+        Vec3 rest = ahead.scale(1.7).add(0, 3.9, 0), far = ahead.scale(REACH - 0.5).add(0, -0.4, 0);
         return switch (act()) {
             case SHUT, WITHER -> ahead.scale(0.9).add(0, 1.2, 0);
             case GROW -> rest.scale(Mth.clamp(t / GROWS, 0.2, 1));
             case BITE -> t < SNAPS - 3 ? rest.lerp(ahead.scale(-0.3).add(0, 1.7, 0), Mth.clamp(t / LOCKS, 0, 1)) : t < SNAPS ? ahead.scale(-0.3).add(0, 1.7, 0).lerp(far, (t - SNAPS + 3) / 3) : t < SNAPS + 5 ? far : far.lerp(rest, Mth.clamp((t - SNAPS - 5) / (HOME - SNAPS - 5), 0, 1));
             case STUCK -> far;
-            case SPIT -> rest.lerp(ahead.scale(0.35).add(0, 4.5, 0), Mth.clamp(t / 10, 0, 1) * Mth.clamp((SPAT - t) / 8, 0, 1));
-            case GNAW, CHEW -> ahead.scale(2.6).add(0, 0.9, 0);
+            case SPIT -> rest.lerp(ahead.scale(0.35).add(0, 5.4, 0), Mth.clamp(t / 10, 0, 1) * Mth.clamp((SPAT - t) / 8, 0, 1));
+            case GNAW, CHEW -> ahead.scale(3.4).add(0, 0, 0);
             default -> rest;
         };
     }
@@ -164,6 +164,12 @@ public class HydraHead extends Monster {
 
     boolean free() {
         return act() == Act.IDLE && cooldown <= 0;
+    }
+
+    /** Whether somebody is somewhere it can get its jaws to. It bends round the body, but not back over it. */
+    boolean reaches(Vec3 at) {
+        Vec3 off = at.subtract(position()).multiply(1, 0, 1), out = position().subtract(of.position()).multiply(1, 0, 1).normalize();
+        return off.length() < REACH + 0.3 && Math.abs(at.y - of.getY()) < 2.6 && (off.length() < 1.5 || off.normalize().dot(out) > -0.45);
     }
 
     /** Whether it's drawing back for something. */
@@ -307,7 +313,7 @@ public class HydraHead extends Monster {
         if (since < SPITS) turn(aim, 16);
         if (since == SPITS) {
             sound(Voices.HYDRA_SPITS.get(), 1.8f, 1);
-            HydraGlob.spat(level, of, this, position().add(0, 4.7, 0).add(Vec3.directionFromRotation(0, getYRot()).scale(0.6)), aim);
+            HydraGlob.spat(level, of, this, position().add(0, 5.6, 0).add(Vec3.directionFromRotation(0, getYRot()).scale(0.6)), aim);
         }
         if (since >= SPAT) rests(20);
     }
