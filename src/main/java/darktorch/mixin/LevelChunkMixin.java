@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Tells the darkness field about block changes, on both sides (the client hears of them from the server here too). */
 @Mixin(LevelChunk.class)
-abstract class LevelChunkMixin implements TickingSections {
+abstract class LevelChunkMixin implements darktorch.abyss.TickingSections {
     @Shadow @Final Level level;
     @Unique private DarknessField darktorch$field;
     /** Which sections tick at random, and when that was last looked at (see TickingSections). */

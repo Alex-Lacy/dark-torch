@@ -31,7 +31,7 @@ abstract class ServerLevelMixin {
         profiler.popPush("tickBlocks");
         if (tickSpeed > 0) {
             LevelChunkSection[] sections = chunk.getSections();
-            for (int index : ((TickingSections) chunk).darktorch$ticking(self.getGameTime())) {
+            for (int index : ((darktorch.abyss.TickingSections) chunk).darktorch$ticking(self.getGameTime())) {
                 LevelChunkSection section = sections[index];
                 if (!section.isRandomlyTicking()) continue;
                 int minY = net.minecraft.core.SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(index));

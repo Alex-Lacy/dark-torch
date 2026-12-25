@@ -1,4 +1,4 @@
-package darktorch.mixin;
+package darktorch.abyss;
 
 /** A chunk that remembers which of its sections have anything that ticks at random, so the Abyss's 254 sections a chunk need not all be looked at every tick. */
 public interface TickingSections {
