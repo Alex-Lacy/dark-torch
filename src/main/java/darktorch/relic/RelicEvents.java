@@ -79,6 +79,10 @@ final class RelicEvents {
         bus.addListener(RelicEvents::noticed);
         bus.addListener(Ouroboros::hurt);
         bus.addListener(ShoesOfPeace::step);
+        bus.addListener(ShieldOfFaith::impact);
+        bus.addListener(Burner::hit);
+        bus.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, Burner::healed);
+        bus.addListener(Burner::killed);
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerRespawnEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p) Ouroboros.forget(p);
         });
@@ -133,6 +137,7 @@ final class RelicEvents {
         if (p.getRemainingFireTicks() > 1 && Relics.isWorn(p, Relics.EMPEDOCLES_SANDAL.get())) p.setRemainingFireTicks(p.getRemainingFireTicks() - 1);
         tear(p);
         Ouroboros.tick(p);
+        Burner.tick(p);
         // The Albatross: your air never runs down, in any liquid.
         if (p.getAirSupply() < p.getMaxAirSupply() && Relics.isWorn(p, Relics.ALBATROSS.get())) p.setAirSupply(p.getMaxAirSupply());
         BalmItem.tick(p);

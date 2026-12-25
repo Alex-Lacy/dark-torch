@@ -1347,5 +1347,11 @@
  "item.darktorch.widows_cruse.lore": "Neither did the cruse of oil fail.",
  "subtitles.darktorch.daat.heart.pounds": "Heart pounds",
  "subtitles.darktorch.daat.heart.slow": "Heart beats slowly",
- "subtitles.darktorch.hydra.sweep": "A neck swings low"
+ "subtitles.darktorch.hydra.sweep": "A neck swings low",
+ "item.darktorch.shield_of_faith": "Shield of Faith",
+ "item.darktorch.shield_of_faith.does": "The first arrow, fireball or thrown thing that would hit you is swallowed. Then the shield is shut for 10 seconds.",
+ "item.darktorch.shield_of_faith.lore": "To quench all the fiery darts of the wicked.",
+ "item.darktorch.burner": "The Burner",
+ "item.darktorch.burner.does": "Turn it, and you burn: 60% harder blows, faster feet, and a heart lost every 3 seconds that nothing can heal. Only three kills or water will put it out.",
+ "item.darktorch.burner.lore": "Judgment, with no mercy in it."
 }
