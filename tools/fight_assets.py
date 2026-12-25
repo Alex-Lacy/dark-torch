@@ -63,7 +63,8 @@ write(RES / 'assets/darktorch/blockstates/stone_child.json', {'variants': {'': {
 write(RES / 'assets/darktorch/items/stone_child.json', {'model': {'type': 'minecraft:model', 'model': 'darktorch:block/stone_child'}})
 write(RES / 'data/darktorch/loot_table/blocks/stone_child.json', {'type': 'minecraft:block', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'darktorch:stone_child'}]}]})
 
-# What's reaped at Pharaoh's granary looks like the moon wheat that grows wild.
+# What stands at Pharaoh's granary looks like the moon wheat that grows wild. Its sheaf is drawn by tools/draw_moon_sheaf.py.
 write(RES / 'assets/darktorch/blockstates/standing_wheat.json', json.loads((RES / 'assets/darktorch/blockstates/moon_wheat.json').read_text()))
-for item in ('standing_wheat', 'moon_sheaf'):
-    write(RES / f'assets/darktorch/items/{item}.json', json.loads((RES / 'assets/darktorch/items/moon_wheat.json').read_text()))
+write(RES / 'assets/darktorch/items/standing_wheat.json', json.loads((RES / 'assets/darktorch/items/moon_wheat.json').read_text()))
+write(RES / 'assets/darktorch/models/item/moon_sheaf.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': 'darktorch:item/moon_sheaf'}})
+write(RES / 'assets/darktorch/items/moon_sheaf.json', {'model': {'type': 'minecraft:model', 'model': 'darktorch:item/moon_sheaf'}})
