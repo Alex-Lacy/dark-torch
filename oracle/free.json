@@ -299,5 +299,18 @@
   "abyss/mob/GroveSpear.java",
   "darktorch:wood_king",
   "darktorch:grove_spear",
-  "abyss/mob/WoodKing.java"
+  "abyss/mob/WoodKing.java",
+  "darktorch:judgment_light",
+  "abyss/DisputersHall.java",
+  "abyss/JudgmentLight.java",
+  "abyss/mob/Disputer.java",
+  "abyss/mob/GreatScales.java",
+  "abyss/mob/HallThrone.java",
+  "abyss/mob/RebukeBolt.java",
+  "darktorch:disputer_elder",
+  "darktorch:disputer_younger",
+  "darktorch:great_scales",
+  "darktorch:scale_pan",
+  "darktorch:hall_throne",
+  "darktorch:rebuke_bolt"
 ]

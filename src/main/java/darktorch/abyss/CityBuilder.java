@@ -210,6 +210,11 @@ final class CityBuilder {
                 double shaft = AbyssMap.hypot(in[0], in[1] + SHAFT);
                 if (d > 34) continue;
                 for (int y = bottom; y < floor; y++) {
+                    if (!alive && y >= DisputersHall.floor(h) - 2) {
+                        BlockState s = DisputersHall.at(h, in[0], in[1], y);
+                        if (s != null) b.put(x, y, z, s);
+                        continue;
+                    }
                     double dy = y - h.y(), far = Math.sqrt(d * d + dy * dy);
                     if (y > h.y()) {
                         // The shaft from the crypt's door, and the round chamber it opens into.
@@ -222,6 +227,7 @@ final class CityBuilder {
                     else if (far < r + 2 && dy > -r - 2) b.put(x, y, z, sealed);
                     else if (dy < -r && d < Math.min(thick, 32) && (dy < -h.r() * 0.7 || d < wide + 3)) b.put(x, y, z, gildedRoot(a, y, d, thick));
                 }
+                if (!alive) continue;
                 // The core hangs in the middle, wound round with thin roots.
                 for (int y = (int) h.y() - 3; y <= h.y() + 15; y++) {
                     double q = Math.sqrt(d * d + Math.pow(y - h.y() - 6, 2));

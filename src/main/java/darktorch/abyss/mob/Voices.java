@@ -90,7 +90,13 @@ public final class Voices {
             KING_LEAVES = voice("wood_king.leaves"),
             KING_KNOCK = voice("wood_king.knock"),
             KING_YIELDS = voice("wood_king.yields"),
-            KING_HURT = voice("wood_king.hurt");
+            KING_HURT = voice("wood_king.hurt"),
+            DISPUTERS_MURMUR = voice("disputers.murmur"), DISPUTERS_HUSH = voice("disputers.hush"), DISPUTERS_ENOUGH = voice("disputers.enough"), DISPUTERS_SPEAK = voice("disputers.speak"), DISPUTERS_SEE = voice("disputers.see"),
+            DISPUTERS_BREATH = voice("disputers.breath"), DISPUTERS_KNEELS = voice("disputers.kneels"), DISPUTERS_CROWN = voice("disputers.crown"), DISPUTERS_TEAR = voice("disputers.tear"), DISPUTERS_HURT = voice("disputers.hurt"),
+            SCALES_LIGHT = voice("scales.light"), SCALES_CREAK = voice("scales.creak"), SCALES_CLICK = voice("scales.click"), SCALES_FALL = voice("scales.fall"), SCALES_STRUCK = voice("scales.struck"), SCALES_SWING = voice("scales.swing"), SCALES_CHAIN = voice("scales.chain"),
+            ELDER_SCRAPE = voice("elder.scrape"), ELDER_BLOW = voice("elder.blow"), ELDER_CROUCH = voice("elder.crouch"), ELDER_LEAPS = voice("elder.leaps"), ELDER_LANDS = voice("elder.lands"), ELDER_LIFTS = voice("elder.lifts"), ELDER_THROWS = voice("elder.throws"),
+            ELDER_THRONE_LANDS = voice("elder.throne_lands"), ELDER_BREAKS = voice("elder.breaks"), ELDER_LIGHT = voice("elder.light"),
+            YOUNGER_TAPS = voice("younger.taps"), YOUNGER_BOLT = voice("younger.bolt"), YOUNGER_KNOCK = voice("younger.knock"), YOUNGER_WALL = voice("younger.wall");
 
     private static DeferredHolder<SoundEvent, SoundEvent> voice(String id) {
         return ModSounds.SOUNDS.register(id, () -> SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("darktorch_abyss", id)));

@@ -249,20 +249,25 @@ public final class Trials {
     static void knock(ServerLevel level, BlockPos pos, Player player) {
         Heart h = Tiferet.country(level, Vec3.atCenterOf(pos));
         if (h == null) return;
+        if (!h.alive() && pos.getY() < CityBuilder.crypt(h) - 4) {
+            // The door in the floor of the Disputers' hall. Nobody opens that one but them.
+            level.playSound(null, pos, SoundEvents.ANVIL_PLACE, SoundSource.BLOCKS, 0.8f, 0.4f);
+            say(player, "door_root");
+            return;
+        }
         int lamps = 0;
         for (int k = 0; k < 3; k++) if (lit(level, h, k)) lamps++;
         level.playSound(null, pos, SoundEvents.ANVIL_PLACE, SoundSource.BLOCKS, 0.8f, 0.5f);
         boolean key = h.alive() && lamps < 3 && Keepers.turnKey(player);
-        if (!h.alive()) say(player, "door_dead");
-        else if (lamps < 3 && !key) {
+        if (h.alive() && lamps < 3 && !key) {
             say(player, "door_" + lamps);
             Keepers.knocked(level, h, player);
         } else {
-            if (!key) for (int k = 0; k < 3; k++) Ledger.of(level).put(lamp(h, k), 0);
+            if (h.alive() && !key) for (int k = 0; k < 3; k++) Ledger.of(level).put(lamp(h, k), 0);
             OPEN.computeIfAbsent(level, l -> new HashMap<>()).put(h, level.getGameTime() + OPEN_FOR);
             swing(level, h, true);
             level.playSound(null, pos, SoundEvents.END_PORTAL_SPAWN, SoundSource.BLOCKS, 1.2f, 0.7f);
-            for (ServerPlayer p : level.players()) if (p.blockPosition().closerThan(pos, 24)) say(p, "door_open");
+            for (ServerPlayer p : level.players()) if (p.blockPosition().closerThan(pos, 24)) say(p, h.alive() ? "door_open" : "door_dead");
         }
     }
 

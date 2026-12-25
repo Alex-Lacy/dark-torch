@@ -4,7 +4,9 @@ import darktorch.DarkTorchMod;
 import darktorch.abyss.AbyssBlocks;
 import darktorch.abyss.CityPlan;
 import darktorch.abyss.Grove;
+import darktorch.abyss.mob.Disputer;
 import darktorch.abyss.mob.Doorkeeper;
+import darktorch.abyss.mob.GreatScales;
 import darktorch.abyss.mob.Malach;
 import darktorch.abyss.mob.TiferetMobs;
 import darktorch.abyss.mob.Twin;
@@ -61,6 +63,16 @@ final class TiferetGameTests {
         add(event, grove, "king_ring_is_closed", TiferetGameTests::closed);
         add(event, grove, "king_yields", 800, TiferetGameTests::yields);
         add(event, grove, "king_leaves_with_the_branch", 800, TiferetGameTests::withers);
+        // And their hall is forty blocks across, so one of those at a time.
+        lone(event, "disputers_verdict", TiferetGameTests::verdict);
+        lone(event, "disputers_pan_holds_it", TiferetGameTests::weighs);
+        lone(event, "disputers_was_speaking", TiferetGameTests::speaking);
+        lone(event, "disputers_kneel", TiferetGameTests::kneel);
+        lone(event, "disputers_end", TiferetGameTests::both);
+    }
+
+    private static void lone(RegisterGameTestsEvent event, String name, Consumer<GameTestHelper> body) {
+        add(event, event.registerEnvironment(DarkTorchMod.id("tiferet_" + name)), name, 1000, body);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -363,6 +375,135 @@ final class TiferetGameTests {
             check(helper, helper.getTick() > 8 && !Grove.challenger(p), "the duel's still on");
             check(helper, k.isRemoved(), "he hasn't gone back into the tree: " + k.act() + " " + k.position());
             p.discard();
+        });
+    }
+
+    // ---- The Disputers ----
+
+    private interface Begun {
+        void begin(GreatScales s, ServerPlayer p, Later later);
+    }
+
+    /** What to do so many ticks after they begin. The helper's own list can't be added to while it's being gone through. */
+    private interface Later {
+        void at(int ticks, Runnable what);
+    }
+
+    /** The scales, both of them out of their thrones, and one player who has never met them. */
+    private static void disputers(GameTestHelper helper, Begun then) {
+        ServerPlayer p = hall(helper);
+        var here = net.minecraft.world.level.ChunkPos.containing(helper.absolutePos(BlockPos.ZERO));
+        helper.onEachTick(() -> {
+            for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) helper.getLevel().setChunkForced(here.x() + x, here.z() + z, true);
+        });
+        GreatScales s = new GreatScales(TiferetMobs.GREAT_SCALES.get(), helper.getLevel());
+        s.setPos(p.position());
+        helper.getLevel().addFreshEntity(s);
+        int[] since = {-1};
+        java.util.Map<Integer, Runnable> later = new java.util.HashMap<>();
+        helper.onEachTick(() -> {
+            p.setHealth(p.getMaxHealth());
+            if (since[0] < 0 && (s.mood() != GreatScales.Mood.ARGUMENT || s.elder().act() == Disputer.Act.RISE || s.younger().act() == Disputer.Act.RISE)) return;
+            if (++since[0] == 0) then.begin(s, p, later::put);
+            Runnable now = later.remove(since[0]);
+            if (now != null) now.run();
+        });
+    }
+
+    private static void still(GreatScales s) {
+        for (Disputer d : new Disputer[] {s.elder(), s.younger()}) {
+            d.setNoAi(true);
+            d.act(Disputer.Act.WAIT);
+        }
+    }
+
+    private static void over(GameTestHelper helper, GreatScales s, ServerPlayer p) {
+        s.discard();
+        p.discard();
+        helper.succeed();
+    }
+
+    /** Hurt one much more than the other, and the scales make them even. */
+    private static void verdict(GameTestHelper helper) {
+        disputers(helper, (s, p, later) -> {
+            still(s);
+            s.younger().setHealth(s.younger().getMaxHealth() * 0.4f);
+            later.at(90, () -> check(helper, s.younger().share() < 0.45f && s.verdict(0) < 0, "it should take five clicks"));
+            later.at(200, () -> {
+                check(helper, s.younger().share() == s.elder().share(), "they should be level: " + s.younger().share() + " " + s.elder().share());
+                over(helper, s, p);
+            });
+        });
+    }
+
+    /** Unless there's somebody standing in the higher pan. */
+    private static void weighs(GameTestHelper helper) {
+        disputers(helper, (s, p, later) -> {
+            still(s);
+            s.younger().setHealth(s.younger().getMaxHealth() * 0.4f);
+            for (int k = 1; k < 240; k++) later.at(k, () -> {
+                Vec3 at = s.position().add(s.pan(false, 0));
+                p.snapTo(at.x, at.y + 0.1, at.z, 0, 0);
+            });
+            later.at(240, () -> {
+                check(helper, s.younger().share() < 0.45f && s.verdict(0) < 0, "the pan was held down, and it fell anyway");
+                over(helper, s, p);
+            });
+        });
+    }
+
+    /** The one that's waiting won't be hit three times. */
+    private static void speaking(GameTestHelper helper) {
+        disputers(helper, (s, p, later) -> {
+            var by = helper.getLevel().damageSources().playerAttack(p);
+            for (int k = 1; k <= 3; k++) later.at(k * 12, () -> s.younger().hurtServer(helper.getLevel(), by, 4));
+            for (int k = 40; k <= 400; k++) {
+                boolean last = k == 400;
+                later.at(k, () -> {
+                    if (s.isRemoved()) return;
+                    boolean took = s.younger().act() != Disputer.Act.WAIT && s.elder().act() == Disputer.Act.WAIT;
+                    check(helper, took || !last, "he never took the turn");
+                    if (took) over(helper, s, p);
+                });
+            }
+        });
+    }
+
+    /** One of them can't be killed. He gets up again. */
+    private static void kneel(GameTestHelper helper) {
+        disputers(helper, (s, p, later) -> {
+            Disputer d = s.elder();
+            var by = helper.getLevel().damageSources().playerAttack(p);
+            d.hurtServer(helper.getLevel(), by, 5000);
+            check(helper, d.share() > 0.8f, "one blow took " + (1 - d.share()));
+            d.setHealth(1);
+            later.at(25, () -> {
+                d.hurtServer(helper.getLevel(), by, 5000);
+                check(helper, d.isAlive() && d.act() == Disputer.Act.KNEEL, "he should be on his knees: " + d.act());
+            });
+            later.at(200, () -> check(helper, d.act() == Disputer.Act.KNEEL, "he got up too soon"));
+            later.at(235, () -> {
+                check(helper, d.act() != Disputer.Act.KNEEL && Math.abs(d.share() - 0.25f) < 0.01f, "he should be up again at a quarter: " + d.act() + " " + d.share());
+                over(helper, s, p);
+            });
+        });
+    }
+
+    /** Both of them, and it's finished. */
+    private static void both(GameTestHelper helper) {
+        disputers(helper, (s, p, later) -> {
+            var by = helper.getLevel().damageSources().playerAttack(p);
+            Disputer elder = s.elder(), younger = s.younger();
+            for (Disputer d : new Disputer[] {elder, younger}) {
+                d.setHealth(1);
+                d.hurtServer(helper.getLevel(), by, 5000);
+            }
+            check(helper, s.mood() == GreatScales.Mood.END && younger.act() == Disputer.Act.DEATH, "that should be the end of it: " + s.mood());
+            later.at(150, () -> {
+                check(helper, elder.isRemoved() && younger.isRemoved() && s.mood() == GreatScales.Mood.OVER, "they should be gone");
+                check(helper, !helper.getLevel().getEntitiesOfClass(ItemEntity.class, s.getBoundingBox().inflate(24)).isEmpty(), "nothing was left behind");
+                over(helper, s, p);
+            });
         });
     }
 }

@@ -45,6 +45,20 @@ public final class TiferetMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<GroveSpear>> GROVE_SPEAR = TYPES.register("grove_spear", key -> EntityType.Builder.<GroveSpear>of(GroveSpear::new, MobCategory.MISC).noLootTable().sized(0.3f, 2f)
             .clientTrackingRange(6).updateInterval(1).fireImmune().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
 
+    /** The two halves of a dead king, and what's in their hall. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Disputer>> DISPUTER_ELDER = TYPES.register("disputer_elder", key -> EntityType.Builder.of(Disputer::new, MobCategory.MONSTER).noLootTable().sized(1.0f, 2.8f)
+            .clientTrackingRange(8).updateInterval(1).fireImmune().eyeHeight(2.5f).notInPeaceful().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    public static final DeferredHolder<EntityType<?>, EntityType<Disputer>> DISPUTER_YOUNGER = TYPES.register("disputer_younger", key -> EntityType.Builder.of(Disputer::new, MobCategory.MONSTER).noLootTable().sized(0.8f, 2.8f)
+            .clientTrackingRange(8).updateInterval(1).fireImmune().eyeHeight(2.5f).notInPeaceful().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    public static final DeferredHolder<EntityType<?>, EntityType<GreatScales>> GREAT_SCALES = TYPES.register("great_scales", key -> EntityType.Builder.<GreatScales>of(GreatScales::new, MobCategory.MISC).noLootTable().sized(1f, 1f)
+            .clientTrackingRange(8).updateInterval(1).fireImmune().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    public static final DeferredHolder<EntityType<?>, EntityType<ScalePan>> SCALE_PAN = TYPES.register("scale_pan", key -> EntityType.Builder.<ScalePan>of(ScalePan::new, MobCategory.MISC).noLootTable().sized(4.4f, 0.5f)
+            .clientTrackingRange(8).updateInterval(1).fireImmune().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    public static final DeferredHolder<EntityType<?>, EntityType<HallThrone>> HALL_THRONE = TYPES.register("hall_throne", key -> EntityType.Builder.<HallThrone>of(HallThrone::new, MobCategory.MISC).noLootTable().sized(1.8f, 3.4f)
+            .clientTrackingRange(8).updateInterval(1).fireImmune().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    public static final DeferredHolder<EntityType<?>, EntityType<RebukeBolt>> REBUKE_BOLT = TYPES.register("rebuke_bolt", key -> EntityType.Builder.<RebukeBolt>of(RebukeBolt::new, MobCategory.MISC).noLootTable().sized(0.4f, 0.4f)
+            .clientTrackingRange(8).updateInterval(1).fireImmune().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+
     /** The pairs, one type for each of the two where they differ. */
     public static final Map<Twin.Role, DeferredHolder<EntityType<?>, EntityType<Twin>>> TWINS = new EnumMap<>(Twin.Role.class);
 
@@ -63,6 +77,8 @@ public final class TiferetMobs {
         TYPES.register(modBus);
         modBus.addListener((EntityAttributeCreationEvent e) -> {
             e.put(MALACH.get(), Malach.createAttributes().build());
+            e.put(DISPUTER_ELDER.get(), Disputer.createAttributes().build());
+            e.put(DISPUTER_YOUNGER.get(), Disputer.createAttributes().build());
             e.put(WOOD_KING.get(), WoodKing.createAttributes().build());
             e.put(DOORKEEPER.get(), Doorkeeper.createAttributes().build());
             TWINS.forEach((role, type) -> e.put(type.get(), Twin.attributes(role).build()));

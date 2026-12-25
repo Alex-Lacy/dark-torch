@@ -59,7 +59,13 @@ public final class AbyssSight {
 
     /** A living Heart lights its country for anyone. Round a dead one, dark sight only reaches 8 blocks, and a light in the hand a few more. */
     private static Look tiferet() {
-        float day = TiferetSky.lit, black = Math.max(TiferetSky.black * sight, TiferetSky.out);
+        // The scales of the Disputers light their hall from wall to wall, for anyone: gold, and then red.
+        float hall = HallRenderers.light, day = Math.max(TiferetSky.lit, hall), black = Math.max(TiferetSky.black * sight * (1 - hall), TiferetSky.out);
+        if (hall > 0.01f) {
+            Look gold = new Look(new Vector3f(1, 0.9f, 0.72f).mul(0.35f + 0.65f * hall), 0.2f, 0.13f, 0.05f, 9, 74), red = new Look(new Vector3f(SECOND).mul(0.35f + 0.65f * hall), 0.17f, 0.025f, 0.015f, 9, 74);
+            float r = HallRenderers.red, k = 1 - r;
+            return new Look(new Vector3f(gold.light).lerp(red.light, r), gold.r * k + red.r * r, gold.g * k + red.g * r, gold.b * k + red.b * r, 9, 74);
+        }
         float far = DUSK.far + (DAY.far - DUSK.far) * day, near = DUSK.near + (DAY.near - DUSK.near) * day, reach = 8 + 16 * TiferetSky.torch;
         return new Look(new Vector3f(DUSK.light).lerp(DAY.light, day), (DUSK.r + (DAY.r - DUSK.r) * day) * (1 - black), (DUSK.g + (DAY.g - DUSK.g) * day) * (1 - black), (DUSK.b + (DAY.b - DUSK.b) * day) * (1 - black),
                 near + (1 - near) * black, far + (reach - far) * black);
@@ -73,9 +79,12 @@ public final class AbyssSight {
         return new Look(new Vector3f(0.4f, 0.37f, 0.6f).lerp(new Vector3f(0.86f, 0.87f, 1), m), 0.035f + 0.1f * m, 0.028f + 0.095f * m, 0.075f + 0.15f * m, 18, 126);
     }
 
+    /** The light of the fight's second half. Red is what was designed; the other thing to try is a cold white, (0.82, 0.92, 1.1). */
+    private static final Vector3f SECOND = new Vector3f(1, 0.44f, 0.36f);
+
     /** How much of a floor's look shows: all of it to dark sight, and to anyone in a living Heart's light. */
     private static float shown(int slab, float sight) {
-        return slab == AbyssMap.TIFERET ? Math.max(sight, TiferetSky.lit) : slab == AbyssMap.YESOD ? Math.max(sight, 0.55f + 0.45f * YesodSky.light()) : sight;
+        return slab == AbyssMap.TIFERET ? Math.max(Math.max(sight, TiferetSky.lit), HallRenderers.light) : slab == AbyssMap.YESOD ? Math.max(sight, 0.55f + 0.45f * YesodSky.light()) : sight;
     }
 
     private static Look look(int slab) {
@@ -127,6 +136,8 @@ public final class AbyssSight {
         // Brightness lifts shadows, which would undo the dark; keep it where it does nothing.
         state.brightness = 0;
         state.blockFactor += flare() * 1.2f;
+        // In the red half, light from anything is red.
+        if (slab == AbyssMap.TIFERET && HallRenderers.red * HallRenderers.light > 0.01f) state.blockLightTint = new Vector3f(state.blockLightTint).lerp(SECOND, HallRenderers.red * HallRenderers.light);
         if (slab == AbyssMap.TIFERET) state.blockFactor *= 1 - 0.8f * TiferetSky.out;
     }
 

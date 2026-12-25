@@ -1020,6 +1020,15 @@ def tiferet():
             a = 50 + (60 if x % 5 == 2 else 0) + (40 if (x * 3 + y) % 7 == 0 else 0)
             put(light, x, y, (255, 214, 120, a))
     save('wrestling_light', light)
+    # The Younger's wall: light standing up in threads, thickest where two run close.
+    wall = canvas()
+    for x in range(S):
+        thread = (150, 60, 78, 104, 62, 56, 176, 92, 60, 70, 118, 66, 56, 84, 134, 74)[x]
+        for y in range(S):
+            knot = 44 if (x * 7 + y * 5) % 23 == 0 else 0
+            a = min(230, thread + knot + (14 if (y + x // 3) % 8 < 2 else 0))
+            put(wall, x, y, (255, 250, 222, a) if a > 145 else (255, 222, 130, a) if a > 88 else (255, 190, 84, a))
+    save('judgment_light', wall)
     pane = canvas()
     for y in range(S):
         for x in range(S):

@@ -86,7 +86,7 @@ public final class Blows {
         if (!s.isAir()) level.sendParticles(new BlockParticleOption(ParticleTypes.DUST_PILLAR, s), at.x, at.y + 0.1, at.z, (int) (12 + radius * 4), radius * 0.18, 0.1, radius * 0.18, 0.12);
     }
 
-    static boolean fair(Player p) {
+    public static boolean fair(Player p) {
         return p.isAlive() && (p instanceof net.minecraft.server.level.ServerPlayer s ? s.gameMode.getGameModeForPlayer().isSurvival() : !p.isSpectator() && !p.isCreative());
     }
 }

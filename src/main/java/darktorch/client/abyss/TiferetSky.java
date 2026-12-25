@@ -129,8 +129,10 @@ public final class TiferetSky {
         if (mc.isPaused()) return;
         if (mc.level == null || map == null || AbyssSight.slab() != AbyssMap.TIFERET) {
             lit = black = torch = out = 0;
+            HallRenderers.light = 0;
             return;
         }
+        HallRenderers.tick(mc);
         Vec3 v = Slabs.virtual(mc.player.getEyePosition());
         Heart near = map.hearts.nearest(v.x, v.y, v.z, HEARD);
         double d = near == null ? 1e9 : near.distance(v.x, v.y, v.z);

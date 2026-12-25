@@ -276,6 +276,9 @@ public final class AbyssBlocks {
     /** "I will not let thee go": the wall round a court while its bowl burns. */
     public static final DeferredBlock<TransparentBlock> WRESTLING_LIGHT = bare("wrestling_light", TransparentBlock::new, p -> p.mapColor(MapColor.NONE).strength(-1f, 3600000f).noLootTable().noOcclusion().lightLevel(s -> 7)
             .isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q, near) -> false).sound(SoundType.AMETHYST));
+    /** What the Younger puts across the hall, and what shuts the stair behind you. */
+    public static final DeferredBlock<JudgmentLight> JUDGMENT_LIGHT = bare("judgment_light", JudgmentLight::new, p -> p.mapColor(MapColor.NONE).strength(-1f, 3600000f).noLootTable().noOcclusion().lightLevel(s -> 12)
+            .isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q, near) -> false).sound(SoundType.AMETHYST));
 
     // ---- Netzach ----
 

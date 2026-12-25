@@ -195,6 +195,7 @@ public final class Tiferet {
         if (!(event.getLevel() instanceof ServerLevel level) || level.dimension() != Abyss.LEVEL) return;
         Trials.tick(level);
         Keepers.tick(level);
+        DisputersHall.tick(level);
         for (ServerPlayer p : level.players()) {
             if (p.isSpectator() || !p.isAlive() || AbyssRules.slab(p) != AbyssMap.TIFERET) continue;
             darktorch.abyss.mob.AbyssSpawner.tick(level, AbyssLight.map(level), p);
@@ -206,11 +207,11 @@ public final class Tiferet {
         }
     }
 
-    /** A living Heart holds up whoever falls through its chamber: the door in the crypt opens forty blocks above the nearest root. */
+    /** A Heart holds up whoever falls through its chamber: the door in the crypt opens forty blocks above the nearest root, and a dead one's floor tears under them. */
     private static void hold(ServerLevel level, ServerPlayer p) {
         if (p.fallDistance < 2) return;
         Heart h = country(level, p.position());
-        if (h == null || !h.alive() || p.getY() > CityBuilder.crypt(h) || p.getY() < h.y() - CityBuilder.CHAMBER) return;
+        if (h == null || p.getY() > (h.alive() ? CityBuilder.crypt(h) : DisputersHall.floor(h) + 1) || p.getY() < h.y() - CityBuilder.CHAMBER) return;
         double x = Slabs.virtualX((long) Math.floor(p.getX())), z = Slabs.virtualZ((long) Math.floor(p.getZ()));
         if (Math.hypot(x - h.x(), z - h.z()) < CityBuilder.CHAMBER) p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 20, 0, true, false, false));
     }

@@ -12,7 +12,7 @@ final class AbyssPlaces {
 
     /** Remnants in the order AbyssSites picks them by. */
     private static final List<String> REMNANTS = List.of("throne", "doorway", "stair", "table", "colonnade", "casts");
-    static final List<String> NAMES = List.of("throne", "doorway", "stair", "table", "colonnade", "casts", "pool", "shard", "crown", "thorns", "star", "starfield", "scorched", "wheel", "stacks", "camp", "night", "tarn", "graveyard", "weeping", "barrow", "colonnade_drowned", "vigil", "loam", "rain", "thunder", "ice", "meadow", "scar", "shrine", "hospice", "campfire", "oil", "lotus", "node", "live_ore", "court", "tent", "shelter", "storm", "landing", "rock", "doubt", "doubt_camp", "doubt_wood", "deep", "scorched_island", "cinder", "vent", "blades", "soul", "slag", "petards", "maiden", "crucible", "pillories", "cell", "city", "dead_city", "gate", "court1", "court2", "court3", "cathedral", "crypt", "heart", "root", "curtain", "marble", "statues", "grove", "chapel", "rootfall", "garden", "hedges", "fountain", "glasshouse", "mouth", "giant", "fallen", "roost", "tower", "serpent", "lodge", "stone_camp", "bower", "moonrock", "granaries", "stepwell", "dreaming", "ivory", "observatory", "mills", "mount", "terrace", "moon_camp", "well", "pit", "wreck", "ribs", "colony", "stones", "vault");
+    static final List<String> NAMES = List.of("throne", "doorway", "stair", "table", "colonnade", "casts", "pool", "shard", "crown", "thorns", "star", "starfield", "scorched", "wheel", "stacks", "camp", "night", "tarn", "graveyard", "weeping", "barrow", "colonnade_drowned", "vigil", "loam", "rain", "thunder", "ice", "meadow", "scar", "shrine", "hospice", "campfire", "oil", "lotus", "node", "live_ore", "court", "tent", "shelter", "storm", "landing", "rock", "doubt", "doubt_camp", "doubt_wood", "deep", "scorched_island", "cinder", "vent", "blades", "soul", "slag", "petards", "maiden", "crucible", "pillories", "cell", "city", "dead_city", "gate", "court1", "court2", "court3", "cathedral", "crypt", "heart", "disputers", "root", "curtain", "marble", "statues", "grove", "chapel", "rootfall", "garden", "hedges", "fountain", "glasshouse", "mouth", "giant", "fallen", "roost", "tower", "serpent", "lodge", "stone_camp", "bower", "moonrock", "granaries", "stepwell", "dreaming", "ivory", "observatory", "mills", "mount", "terrace", "moon_camp", "well", "pit", "wreck", "ribs", "colony", "stones", "vault");
     private static final int REACH = 1600;
 
     static int slabOf(String name) {
@@ -96,7 +96,7 @@ final class AbyssPlaces {
             }
             return best == null ? null : look(slab, best.x(), YesodLand.low(map, best.x(), best.z()) + 3, best.z(), name.equals("ribs") ? 48 : 30, 14);
         }
-        if (slab == AbyssMap.TIFERET && List.of("city", "dead_city", "gate", "court1", "court2", "court3", "cathedral", "crypt", "heart", "root", "curtain").contains(name)) return heart(map, name, x, z);
+        if (slab == AbyssMap.TIFERET && List.of("city", "dead_city", "gate", "court1", "court2", "court3", "cathedral", "crypt", "heart", "disputers", "root", "curtain").contains(name)) return heart(map, name, x, z);
         if (name.equals("landing") || name.equals("rock")) {
             Daat.Landing l = Daat.nearest(map, slab, x, z, 6000);
             return l == null ? null : new Place(l.real(Daat.BOAT, 1), l.real(1.5, 4), l.yaw(), 12);
@@ -167,7 +167,7 @@ final class AbyssPlaces {
         for (long hx = (long) Math.floor(x / Hearts.CELL) - 2; hx <= (long) Math.floor(x / Hearts.CELL) + 2; hx++)
             for (long hz = (long) Math.floor(z / Hearts.CELL) - 2; hz <= (long) Math.floor(z / Hearts.CELL) + 2; hz++) {
                 Hearts.Heart h = map.hearts.at(hx, hz);
-                if (h.alive() != name.equals("dead_city") && (best == null || Math.hypot(h.x() - x, h.z() - z) < Math.hypot(best.x() - x, best.z() - z))) best = h;
+                if (h.alive() != List.of("dead_city", "disputers").contains(name) && (best == null || Math.hypot(h.x() - x, h.z() - z) < Math.hypot(best.x() - x, best.z() - z))) best = h;
             }
         if (best == null) return null;
         int top = best.ground(best.tiers() - 1);
@@ -183,6 +183,7 @@ final class AbyssPlaces {
             case "cathedral" -> new Place(middle, Tiferet.real(best, 0, top + 1, CityPlan.of(best).front() + 7).add(0.5, 0, 0.5), north, -20);
             case "crypt" -> new Place(middle, Tiferet.real(best, 0, CityBuilder.crypt(best) + 1, 6).add(0.5, 0, 0.5), north, 10);
             case "heart" -> new Place(middle, Tiferet.real(best, 0, best.y() - 4, 14).add(0.5, 0, 0.5), north, -10);
+            case "disputers" -> new Place(middle, Tiferet.real(best, 0, DisputersHall.floor(best) + 1, -24).add(0.5, 0, 0.5), net.minecraft.util.Mth.wrapDegrees(north + 180), 0);
             case "root" -> new Place(middle, Tiferet.real(best, 0, best.y() - best.r() - 90, 60).add(0.5, 0, 0.5), north, 0);
             case "curtain" -> new Place(middle, Tiferet.real(best, 0, Hearts.VEIL_Y + 6, 60).add(0.5, 0, 0.5), north, 5);
             default -> new Place(middle, Tiferet.real(best, best.r() * 0.45, best.ground(0) + 48, best.r() * 1.05), net.minecraft.util.Mth.wrapDegrees(north - 22), 24);

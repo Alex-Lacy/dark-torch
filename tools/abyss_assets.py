@@ -875,6 +875,9 @@ flat('fallen_gold_leaves', TEX + 'fallen_gold_leaves_3')
 for b in ('plucked_branch', 'plucked_branch_gold'): write(A / f'models/item/abyss/{b}.json', {'parent': 'minecraft:item/handheld', 'textures': {'layer0': NS + 'item/relic/' + b}})
 write(A / 'items/plucked_branch.json', {'model': {'type': 'minecraft:condition', 'property': 'minecraft:custom_model_data', 'index': 0, 'on_true': {'type': 'minecraft:model', 'model': ITEM + 'plucked_branch_gold'},
       'on_false': {'type': 'minecraft:model', 'model': ITEM + 'plucked_branch'}}})
+names |= {'entity.darktorch.disputer_elder': 'The Elder', 'entity.darktorch.disputer_younger': 'The Younger', 'entity.darktorch.great_scales': 'Scales', 'entity.darktorch.scale_pan': 'Pan', 'entity.darktorch.hall_throne': 'Throne',
+          'entity.darktorch.rebuke_bolt': 'Rebuke', 'message.darktorch.tiferet.disputers.enough': '"Enough."', 'message.darktorch.tiferet.disputers.agreed': '"Agreed."', 'message.darktorch.tiferet.disputers.speaking_elder': '"I was speaking."',
+          'message.darktorch.tiferet.disputers.speaking_younger': '"I was speaking."', 'message.darktorch.tiferet.disputers.you_see': '"You see?"'}
 names |= {'item.darktorch.plucked_branch': 'Broken Branch', 'entity.darktorch.wood_king': 'King of the Wood', 'entity.darktorch.wood_king.of': 'King of the Wood, %s', 'entity.darktorch.grove_spear': 'Spear', 'effect.darktorch.winded': 'Winded',
           'message.darktorch.tiferet.hands_full': 'You need a free hand to break the branch.', 'message.darktorch.tiferet.gave_up': 'The branch withers.', 'message.darktorch.tiferet.king': '%s is King of the Wood.',
           'message.darktorch.tiferet.likeness': '%s, King of the Wood'}
@@ -894,6 +897,9 @@ cube('crypt_door', drop=False)
 m = model('wrestling_light', {'parent': MC + 'cube_all', 'render_type': 'minecraft:translucent', 'textures': {'all': TEX + 'wrestling_light'}})
 state('wrestling_light', {'variants': {'': {'model': m}}})
 named('wrestling_light')
+m = model('judgment_light', {'parent': MC + 'cube_all', 'render_type': 'minecraft:translucent', 'textures': {'all': TEX + 'judgment_light'}})
+state('judgment_light', {'variants': {'': {'model': m}}})
+named('judgment_light')
 off = cube('trial_lamp', drop=False)
 lit = model('trial_lamp_lit', {'parent': MC + 'block', 'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + 'trial_lamp_lit', 'all': TEX + 'trial_lamp_lit', 'glow': TEX + 'trial_lamp_lit_glow'}, 'elements': [box('#all'), box('#glow', True)]})
 state('trial_lamp', {'variants': {'lit=false': {'model': off}, 'lit=true': {'model': lit}}})
@@ -919,7 +925,7 @@ names |= {'block.darktorch.temple_veil': 'Veil of the Temple', 'block.darktorch.
           'message.darktorch.tiferet.bowl_thief': "The bowl won't light for a thief.", 'message.darktorch.tiferet.begins': 'They will not let you go until it is finished.',
           'message.darktorch.tiferet.won_1': 'They let you go, and bless you. Somewhere below, a lamp is lit. Two are dark.', 'message.darktorch.tiferet.won_2': 'They let you go, and bless you. A second lamp is lit. One is dark.',
           'message.darktorch.tiferet.won_3': 'They let you go, and bless you. All three lamps are lit over the door.', 'message.darktorch.tiferet.door_0': 'Shut. Three lamps hang over it, all of them dark.', 'message.darktorch.tiferet.door_1': 'Shut. One of the three lamps is lit.',
-          'message.darktorch.tiferet.door_2': 'Shut. Two of the three lamps are lit.', 'message.darktorch.tiferet.door_dead': 'Shut, and cold. Nothing answers.', 'message.darktorch.tiferet.door_open': 'The door is open. It will not stay open long.',
+          'message.darktorch.tiferet.door_2': 'Shut. Two of the three lamps are lit.', 'message.darktorch.tiferet.door_dead': "It isn't locked. There is nobody left to lock it.", 'message.darktorch.tiferet.door_root': "Shut. It isn't yours to open.", 'message.darktorch.tiferet.door_open': 'The door is open. It will not stay open long.',
           'message.darktorch.tiferet.thief': 'Every statue in the city has turned its head. Thief.', 'message.darktorch.tiferet.court_chest': 'The angels are watching it. Wrestle them first.', 'entity.darktorch.malach': 'Malach', 'entity.darktorch.javelin': 'Javelin'}
 for city in ('Bethel', 'Peniel', 'Mahanaim', 'Succoth', 'Shechem', 'Luz', 'Gilead', 'Mizpah', 'Beersheba', 'Haran'): names['city.darktorch.' + city.lower()] = city.upper()
 write(D / 'loot_table/entities/malach.json', {'type': 'minecraft:entity', 'pools': [], 'random_sequence': NS + 'entities/malach'})
@@ -1171,6 +1177,37 @@ VOICES = {
     'wood_king.knock': ('entity.player.attack.knockback', 'Pommel strikes'),
     'wood_king.yields': ('item.armor.equip_leather', 'King kneels'),
     'wood_king.hurt': ('entity.player.hurt', 'King hurts'),
+    'disputers.murmur': ('entity.evoker.ambient', 'Disputers murmur'),
+    'disputers.hush': ('block.beacon.deactivate', 'Everything goes quiet'),
+    'disputers.enough': ('entity.evoker.prepare_attack', 'Disputer: Enough'),
+    'disputers.speak': ('entity.vindicator.ambient', 'Disputer speaks'),
+    'disputers.see': ('entity.evoker.celebrate', 'Disputer: You see?'),
+    'disputers.breath': ('entity.vindicator.hurt', 'His brother gasps'),
+    'disputers.kneels': ('item.armor.equip_netherite', 'Disputer strains to rise'),
+    'disputers.crown': ('block.bell.use', 'Crown falls'),
+    'disputers.tear': ('block.deepslate.break', 'Floor gives way'),
+    'disputers.hurt': ('entity.vindicator.hurt', 'Disputer hurts'),
+    'scales.light': ('block.beacon.activate', 'Scales light up'),
+    'scales.creak': ('block.iron_door.close', 'Beam creaks'),
+    'scales.click': ('block.piston.extend', 'Chain ratchets'),
+    'scales.fall': ('item.mace.smash_ground_heavy', 'Pan strikes the floor'),
+    'scales.struck': ('block.bell.use', 'Pan is struck'),
+    'scales.swing': ('entity.ender_dragon.flap', 'Scales swing'),
+    'scales.chain': ('block.chain.place', 'Chain strains'),
+    'elder.scrape': ('block.grindstone.use', 'Elder drags his sword'),
+    'elder.blow': ('item.mace.smash_ground', 'Sword comes down'),
+    'elder.crouch': ('item.armor.equip_netherite', 'Elder crouches'),
+    'elder.leaps': ('item.trident.riptide_2', 'Elder leaps'),
+    'elder.lands': ('item.mace.smash_ground_heavy', 'Elder lands'),
+    'elder.lifts': ('block.gilded_blackstone.break', 'Elder lifts something heavy'),
+    'elder.throws': ('entity.iron_golem.attack', 'Throne is thrown'),
+    'elder.throne_lands': ('block.gilded_blackstone.break', 'Throne smashes'),
+    'elder.breaks': ('block.glass.break', 'Wall of light shatters'),
+    'elder.light': ('item.trident.thunder', 'Blade of light cuts the hall'),
+    'younger.taps': ('block.amethyst_block.hit', 'Staff rings'),
+    'younger.bolt': ('entity.blaze.shoot', 'Light is loosed'),
+    'younger.knock': ('block.anvil.land', 'Younger strikes the floor'),
+    'younger.wall': ('block.beacon.power_select', 'Wall of light goes up'),
     'doorkeeper.hurt': ('entity.iron_golem.hurt', 'Doorkeeper hurts'),
     'doorkeeper.death': ('entity.iron_golem.death', 'Doorkeeper dies'),
 }
@@ -1527,6 +1564,8 @@ chest('tiferet_house', pool((1, 3), *LIGHTS), pool((1, 3), loot('minecraft:bread
 # The Doorkeeper's own. The key is the first thing out.
 chest('tiferet_doorkeeper', pool(1, loot(NS + 'crypt_key')), pool((4, 6), *RICH), pool(1, SUN, loot('minecraft:golden_apple', 3, 1, 3)), pool(1, loot('minecraft:netherite_scrap', 2, 1, 2), loot('minecraft:diamond', 3, 2, 5)), pool(1, loot('minecraft:lantern', 1), loot('minecraft:soul_lantern', 1)))
 chest('tiferet_king', pool((4, 6), *RICH), pool(1, SUN), pool(1, loot('minecraft:golden_apple', 3, 2, 3), loot('minecraft:diamond', 3, 2, 5)), pool(1, loot('minecraft:enchanted_golden_apple', 1), {**NOTHING, 'weight': 5}))
+chest('tiferet_disputers', pool((5, 7), *RICH), pool(2, SUN), pool(1, loot('minecraft:netherite_scrap', 2, 1, 2), loot('minecraft:diamond', 3, 3, 6)), pool(1, loot('minecraft:enchanted_golden_apple', 1), loot('minecraft:golden_apple', 4, 2, 4)))
+chest('tiferet_hall', pool((5, 8), *RICH, loot('minecraft:gold_block', 2, 1, 3)), pool(1, SUN), pool(1, loot('minecraft:golden_apple', 3, 1, 3), HEAL[0]), pool((1, 2), *LIGHTS))
 chest('tiferet_dead', pool((3, 5), *RICH, loot('minecraft:bone', 4, 1, 5)), pool(1, SUN, loot('minecraft:golden_apple', 3), {**NOTHING, 'weight': 4}), pool((0, 1), *LIGHTS))
 chest('tiferet_treasury', pool((4, 6), *RICH, loot('minecraft:gold_block', 1)), pool(1, SUN), pool(1, loot('minecraft:golden_apple', 4, 1, 2), HEAL[0]))
 chest('tiferet_reliquary', pool((6, 9), *RICH, loot('minecraft:gold_block', 3, 1, 3)), pool(2, SUN), pool(1, loot('minecraft:enchanted_golden_apple', 1), loot('minecraft:golden_apple', 5, 2, 4)), pool(1, loot('minecraft:netherite_scrap', 3, 1, 3), {**NOTHING, 'weight': 2}))

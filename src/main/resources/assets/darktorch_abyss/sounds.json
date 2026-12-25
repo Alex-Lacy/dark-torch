@@ -710,6 +710,285 @@
    }
   ]
  },
+ "disputers.murmur": {
+  "subtitle": "subtitles.darktorch.disputers.murmur",
+  "sounds": [
+   {
+    "name": "minecraft:entity.evoker.ambient",
+    "type": "event"
+   }
+  ]
+ },
+ "disputers.hush": {
+  "subtitle": "subtitles.darktorch.disputers.hush",
+  "sounds": [
+   {
+    "name": "minecraft:block.beacon.deactivate",
+    "type": "event"
+   }
+  ]
+ },
+ "disputers.enough": {
+  "subtitle": "subtitles.darktorch.disputers.enough",
+  "sounds": [
+   {
+    "name": "minecraft:entity.evoker.prepare_attack",
+    "type": "event"
+   }
+  ]
+ },
+ "disputers.speak": {
+  "subtitle": "subtitles.darktorch.disputers.speak",
+  "sounds": [
+   {
+    "name": "minecraft:entity.vindicator.ambient",
+    "type": "event"
+   }
+  ]
+ },
+ "disputers.see": {
+  "subtitle": "subtitles.darktorch.disputers.see",
+  "sounds": [
+   {
+    "name": "minecraft:entity.evoker.celebrate",
+    "type": "event"
+   }
+  ]
+ },
+ "disputers.breath": {
+  "subtitle": "subtitles.darktorch.disputers.breath",
+  "sounds": [
+   {
+    "name": "minecraft:entity.vindicator.hurt",
+    "type": "event"
+   }
+  ]
+ },
+ "disputers.kneels": {
+  "subtitle": "subtitles.darktorch.disputers.kneels",
+  "sounds": [
+   {
+    "name": "minecraft:item.armor.equip_netherite",
+    "type": "event"
+   }
+  ]
+ },
+ "disputers.crown": {
+  "subtitle": "subtitles.darktorch.disputers.crown",
+  "sounds": [
+   {
+    "name": "minecraft:block.bell.use",
+    "type": "event"
+   }
+  ]
+ },
+ "disputers.tear": {
+  "subtitle": "subtitles.darktorch.disputers.tear",
+  "sounds": [
+   {
+    "name": "minecraft:block.deepslate.break",
+    "type": "event"
+   }
+  ]
+ },
+ "disputers.hurt": {
+  "subtitle": "subtitles.darktorch.disputers.hurt",
+  "sounds": [
+   {
+    "name": "minecraft:entity.vindicator.hurt",
+    "type": "event"
+   }
+  ]
+ },
+ "scales.light": {
+  "subtitle": "subtitles.darktorch.scales.light",
+  "sounds": [
+   {
+    "name": "minecraft:block.beacon.activate",
+    "type": "event"
+   }
+  ]
+ },
+ "scales.creak": {
+  "subtitle": "subtitles.darktorch.scales.creak",
+  "sounds": [
+   {
+    "name": "minecraft:block.iron_door.close",
+    "type": "event"
+   }
+  ]
+ },
+ "scales.click": {
+  "subtitle": "subtitles.darktorch.scales.click",
+  "sounds": [
+   {
+    "name": "minecraft:block.piston.extend",
+    "type": "event"
+   }
+  ]
+ },
+ "scales.fall": {
+  "subtitle": "subtitles.darktorch.scales.fall",
+  "sounds": [
+   {
+    "name": "minecraft:item.mace.smash_ground_heavy",
+    "type": "event"
+   }
+  ]
+ },
+ "scales.struck": {
+  "subtitle": "subtitles.darktorch.scales.struck",
+  "sounds": [
+   {
+    "name": "minecraft:block.bell.use",
+    "type": "event"
+   }
+  ]
+ },
+ "scales.swing": {
+  "subtitle": "subtitles.darktorch.scales.swing",
+  "sounds": [
+   {
+    "name": "minecraft:entity.ender_dragon.flap",
+    "type": "event"
+   }
+  ]
+ },
+ "scales.chain": {
+  "subtitle": "subtitles.darktorch.scales.chain",
+  "sounds": [
+   {
+    "name": "minecraft:block.chain.place",
+    "type": "event"
+   }
+  ]
+ },
+ "elder.scrape": {
+  "subtitle": "subtitles.darktorch.elder.scrape",
+  "sounds": [
+   {
+    "name": "minecraft:block.grindstone.use",
+    "type": "event"
+   }
+  ]
+ },
+ "elder.blow": {
+  "subtitle": "subtitles.darktorch.elder.blow",
+  "sounds": [
+   {
+    "name": "minecraft:item.mace.smash_ground",
+    "type": "event"
+   }
+  ]
+ },
+ "elder.crouch": {
+  "subtitle": "subtitles.darktorch.elder.crouch",
+  "sounds": [
+   {
+    "name": "minecraft:item.armor.equip_netherite",
+    "type": "event"
+   }
+  ]
+ },
+ "elder.leaps": {
+  "subtitle": "subtitles.darktorch.elder.leaps",
+  "sounds": [
+   {
+    "name": "minecraft:item.trident.riptide_2",
+    "type": "event"
+   }
+  ]
+ },
+ "elder.lands": {
+  "subtitle": "subtitles.darktorch.elder.lands",
+  "sounds": [
+   {
+    "name": "minecraft:item.mace.smash_ground_heavy",
+    "type": "event"
+   }
+  ]
+ },
+ "elder.lifts": {
+  "subtitle": "subtitles.darktorch.elder.lifts",
+  "sounds": [
+   {
+    "name": "minecraft:block.gilded_blackstone.break",
+    "type": "event"
+   }
+  ]
+ },
+ "elder.throws": {
+  "subtitle": "subtitles.darktorch.elder.throws",
+  "sounds": [
+   {
+    "name": "minecraft:entity.iron_golem.attack",
+    "type": "event"
+   }
+  ]
+ },
+ "elder.throne_lands": {
+  "subtitle": "subtitles.darktorch.elder.throne_lands",
+  "sounds": [
+   {
+    "name": "minecraft:block.gilded_blackstone.break",
+    "type": "event"
+   }
+  ]
+ },
+ "elder.breaks": {
+  "subtitle": "subtitles.darktorch.elder.breaks",
+  "sounds": [
+   {
+    "name": "minecraft:block.glass.break",
+    "type": "event"
+   }
+  ]
+ },
+ "elder.light": {
+  "subtitle": "subtitles.darktorch.elder.light",
+  "sounds": [
+   {
+    "name": "minecraft:item.trident.thunder",
+    "type": "event"
+   }
+  ]
+ },
+ "younger.taps": {
+  "subtitle": "subtitles.darktorch.younger.taps",
+  "sounds": [
+   {
+    "name": "minecraft:block.amethyst_block.hit",
+    "type": "event"
+   }
+  ]
+ },
+ "younger.bolt": {
+  "subtitle": "subtitles.darktorch.younger.bolt",
+  "sounds": [
+   {
+    "name": "minecraft:entity.blaze.shoot",
+    "type": "event"
+   }
+  ]
+ },
+ "younger.knock": {
+  "subtitle": "subtitles.darktorch.younger.knock",
+  "sounds": [
+   {
+    "name": "minecraft:block.anvil.land",
+    "type": "event"
+   }
+  ]
+ },
+ "younger.wall": {
+  "subtitle": "subtitles.darktorch.younger.wall",
+  "sounds": [
+   {
+    "name": "minecraft:block.beacon.power_select",
+    "type": "event"
+   }
+  ]
+ },
  "doorkeeper.hurt": {
   "subtitle": "subtitles.darktorch.doorkeeper.hurt",
   "sounds": [
