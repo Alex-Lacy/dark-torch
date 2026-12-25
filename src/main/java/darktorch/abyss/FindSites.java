@@ -9,6 +9,10 @@ import java.util.function.Consumer;
 final class FindSites {
     private FindSites() {}
 
+    /** Those with something put away beside them, besides the few that have a chest in the middle of what they are. */
+    private static final java.util.Set<String> KEPT = java.util.Set.of("keter_toy", "keter_ash_nest", "keter_lone_door", "keter_down_bed", "keter_censer", "binah_folded_coat", "binah_left_lantern", "binah_driftwood", "binah_stone_child", "binah_spire_room",
+            "chesed_ice_pilgrim", "chesed_worn_king", "chesed_iced_bell", "malkuth_machine", "malkuth_drowned_tree", "tiferet_mallet", "tiferet_drum_table", "tiferet_hung_bow", "tiferet_snare", "tiferet_ferry_rope", "tiferet_laid_ladder", "tiferet_stopped_well");
+
     private record Build(Consumer<Kit> build, boolean whole) {}
 
     private static final Map<String, Build> BUILD = new HashMap<>();
@@ -47,6 +51,7 @@ final class FindSites {
         DaatFinds.all();
         ChesedFinds.all();
         GevurahFinds.all();
+        TiferetFinds.all();
         NetzachFinds.all();
         YesodFinds.all();
         MalkuthFinds.all();
@@ -73,6 +78,7 @@ final class FindSites {
         Build b = BUILD.get(Finds.ALL.get(s.i.find()).name());
         Kit k = new Kit(s);
         b.build.accept(k);
+        if (KEPT.contains(Finds.ALL.get(s.i.find()).name())) k.tuck();
         String[] since = SINCE.get(s.i.slab());
         k.done(b.whole, since[0], since[1]);
     }

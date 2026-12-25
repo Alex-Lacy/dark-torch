@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The small things to come across: a few blocks and one idea each, on about one island in seventeen. Two thirds of them belong to one country
+ * The small things to come across: a few blocks and one idea each, on one island in five to seventeen. Two thirds of them belong to one country
  * and the rest can be anywhere on their floor. This is only the list; {@link FindSites} builds them.
  */
 public final class Finds {
@@ -15,8 +15,14 @@ public final class Finds {
     /** One of them: its name with its floor's in front, the country it's kept to or null, how much level ground it stands on, and for a building ({@link Works}) the share of ordinary islands that have it, or 0. */
     public record Find(String name, int slab, Countries country, double level, double share) {}
 
-    /** The share of ordinary islands that have one. */
-    static final double SHARE = 0.06;
+    /** The share of a floor's ordinary islands that have one: more where little else stands on them (Balance, 25 December). */
+    static double share(int slab) {
+        return switch (slab) {
+            case AbyssMap.BINAH, AbyssMap.GEVURAH -> 0.2;
+            case AbyssMap.CHOKMAH, AbyssMap.CHESED, AbyssMap.TIFERET, AbyssMap.YESOD -> 0.14;
+            default -> 0.06;
+        };
+    }
 
     /** By country, or by floor for those that can be anywhere; a number after a name is its level ground, if it isn't 6. */
     private static final String[][] LISTS = {
@@ -48,6 +54,10 @@ public final class Finds {
             {"gevurah_swords", "open_pillory ajar_cage two_swords split_shields helmet_row 7 ram_horn war_drum judges_seat 7 duel_ground 7 whipping_post"},
             {"gevurah_works", "half_sword whetstone heart_scale great_bellows 8 great_mould 9 blade_rack 7 quench_trough cracked_bell 7 one_gold_link smiths_apron"},
             {"gevurah", "arch waymark rest fallen_pillar 10"},
+            {"tiferet_open_floor", "no_face mallet mosaic 7 feet turned_away gold_vein 7 drum_table true_sundial staff_and_shell fools_gold statues_lantern level_scales"},
+            {"tiferet_lit_country", "hung_bow red_stew goat_glove one_stump 11 antlers swing 7 wreath peeled_rods stone_pillow snare hounds_collar tree_door 7"},
+            {"tiferet_black_country", "twelve_stones one_sandal ferry_rope 8 struggle 7 torn_coat laid_ladder stopped_well stones_end 8 fish_trap face_to_face limping_trail 8 buried_gods"},
+            {"tiferet", "arch waymark rest fallen_pillar 10"},
             {"netzach_garden", "ivy_sundial nest_hands split_bench no_wall_gate 7 grown_barrow potted_helmet skull_rose birdbath shaggy_topiary 7 laid_tools"},
             {"netzach_vintage", "split_cask broken_cart cup_wall crowned_scarecrow spilled_amphora one_place 7 treaders_boots dance_ring 9 pan_pipes stone_reveller last_bunch"},
             {"netzach_victory", "spear_helmet shield_tree 7 chariot_wheel boot_row 7 bare_standard wreath_pile sword_cross bone_horse drum victory_column 10 tent_pegs one_leaf 7"},
