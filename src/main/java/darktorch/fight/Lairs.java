@@ -7,6 +7,7 @@ import darktorch.abyss.AbyssLight;
 import darktorch.abyss.AbyssMap;
 import darktorch.abyss.AbyssMap.Island;
 import darktorch.abyss.AbyssMap.Kind;
+import darktorch.abyss.HodMap;
 import darktorch.abyss.Slabs;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -125,10 +126,40 @@ public final class Lairs {
         if (!(event.getLevel() instanceof ServerLevel level) || level.dimension() != Abyss.LEVEL || level.getGameTime() % 20 != 13 || level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return;
         for (ServerPlayer p : level.players()) {
             int slab = Slabs.slabAt((long) Math.floor(p.getX()), (long) Math.floor(p.getZ()));
+            if (slab == AbyssMap.HOD && !p.isSpectator()) rooms(level, p);
             if (p.isSpectator() || ALL.stream().noneMatch(l -> l.slab == slab)) continue;
             for (Island i : AbyssLight.map(level).islands(slab, p.getX() - COMES, p.getZ() - COMES, p.getX() + COMES, p.getZ() + COMES, p.getY() - 40, p.getY() + 40)) {
                 for (Lair l : ALL) if (l.has(i)) wakes(level, l, i);
                 for (Thing t : THINGS) leaves(level, t, i);
+            }
+        }
+    }
+
+    // ---- In Hod, which is all rooms ----
+
+    private record Lobby(String name, Supplier<? extends EntityType<? extends Fight<?>>> boss, double share) {}
+
+    private static final List<Lobby> LOBBIES = new ArrayList<>();
+
+    /** It has a share of the rooms two storeys high in the sealed sections. */
+    static void lobby(String name, Supplier<? extends EntityType<? extends Fight<?>>> boss, double share) {
+        LOBBIES.add(new Lobby(name, boss, share));
+    }
+
+    private static void rooms(ServerLevel level, ServerPlayer p) {
+        HodMap hod = AbyssLight.map(level).hod;
+        long x = (long) Math.floor(p.getX()), z = (long) Math.floor(p.getZ());
+        int s = HodMap.storey(p.getBlockY());
+        if (s < 0 || s >= HodMap.STOREYS) return;
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+            int cx = HodMap.cell(x) + dx * 2, cz = HodMap.cell(z) + dz * 2, i = HodMap.index(cx, cz);
+            HodMap.Floor f = hod.at(cx, s, cz);
+            if (f.section != HodMap.Section.SEALED || f.kind[i] != HodMap.MIDDLE) continue;
+            HodMap.Room r = f.room(i);
+            for (Lobby l : LOBBIES) {
+                if (AbyssMap.unit(r.hash(), 77) >= l.share) continue;
+                long mx = HodMap.start((long) Math.floorDiv(cx, HodMap.N) * HodMap.N + r.x0() + 1), mz = HodMap.start((long) Math.floorDiv(cz, HodMap.N) * HodMap.N + r.z0() + 1);
+                wakes(level, l.name + "/" + Long.toHexString(r.hash()), l.boss, new Vec3(mx + 0.5, HodMap.floorY(r.bottom()) + 1, mz + 0.5), 0);
             }
         }
     }
@@ -140,8 +171,14 @@ public final class Lairs {
         if (Ledger.of(level).away(key)) return;
         if (!level.isPositionEntityTicking(BlockPos.containing(i.x(), i.y(), i.z()))) return;
         Vec3 at = l.place.at(level, i);
-        if (at == null || !level.isPositionEntityTicking(BlockPos.containing(at))) return;
-        Fight<?> f = l.boss.get().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+        if (at != null) wakes(level, key, l.boss, at, (float) (AbyssMap.unit(i.hash(), 78) * 360));
+    }
+
+    private static void wakes(ServerLevel level, String key, Supplier<? extends EntityType<? extends Fight<?>>> boss, Vec3 at, float yaw) {
+        WeakReference<Fight<?>> was = HERE.get(key);
+        if (was != null && was.get() instanceof Fight<?> f && !f.isRemoved() && f.level() == level) return;
+        if (Ledger.of(level).away(key) || !level.isPositionEntityTicking(BlockPos.containing(at))) return;
+        Fight<?> f = boss.get().create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
         if (f == null) return;
         Arena a = f.arena();
         if (a != null && !BUILT.contains(key)) {
@@ -153,7 +190,7 @@ public final class Lairs {
             return;
         }
         BUILT.remove(key);
-        f = Fights.place(level, l.boss.get(), at, a != null ? 0 : (float) (AbyssMap.unit(i.hash(), 78) * 360));
+        f = Fights.place(level, boss.get(), at, a != null ? 0 : yaw);
         if (f == null) return;
         f.lair(key);
         HERE.put(key, new WeakReference<>(f));

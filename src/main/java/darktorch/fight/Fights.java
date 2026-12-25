@@ -27,6 +27,7 @@ public final class Fights {
         Lairs.register(gameBus);
         Arena.register(gameBus);
         Keeper.register(gameBus);
+        Obelus.register(gameBus);
         lairs();
     }
 
@@ -36,6 +37,7 @@ public final class Fights {
         Lairs.thing("stone_child", FightMobs.STONE_CHILD, AbyssMap.BINAH, Kind.WEEPING, 0.2);
         // On an island that stands in the sea.
         Lairs.add("weeping_mother", FightMobs.WEEPING_MOTHER, AbyssMap.BINAH, Kind.NIGHT, 0, 0.3, 22, (level, i) -> i.y() != AbyssMap.SEA_Y + 3 ? null : new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
+        Lairs.lobby("obelus", FightMobs.OBELUS, 0.35);
         // The floor of his forge is a block above the lava he stands in the middle of.
         Lairs.add("smith", FightMobs.SMITH, AbyssMap.GEVURAH, Kind.SLAG, 0, AbyssMap.SMITHIES, 0, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
     }

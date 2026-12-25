@@ -8,6 +8,7 @@ BOSSES = {
     'great_boar': ('The Great Boar', 'hoglin'),
     'smith': ('The Smith', 'piglin_brute'),
     'weeping_mother': ('The Weeping Mother', 'ghast'),
+    'obelus': ('The Obelus', 'iron_golem'),
     'horn_gate': ('The Keeper of the Horn Gate', 'camel'),
 }
 MOBS = {'boar': ('Boar', 'hoglin')}

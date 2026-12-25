@@ -50,6 +50,10 @@ final class FightGameTests {
         add(event, "keeper_no_chain_costs_over_seven", KeeperTests::costs);
         add(event, "keeper_lie_can_be_seen", KeeperTests::lies);
         add(event, "keeper_met_asleep", KeeperTests::asleep);
+        add(event, "obelus_inks_where_it_pencilled", ObelusTests::inks);
+        add(event, "obelus_struck_at_the_pencil_reels_at_the_ink", ObelusTests::reels);
+        add(event, "obelus_placed_blocks_shut_nothing", ObelusTests::placed);
+        add(event, "obelus_doubts_a_corner_with_somebody_in_it", ObelusTests::corner);
         add(event, "smith_blade_takes_three_cracks_well_apart", SmithTests::cracks);
         add(event, "smith_bar_can_be_spoiled_once", SmithTests::spoils);
         add(event, "smith_loses_no_more_than_his_share", SmithTests::share);
@@ -189,9 +193,11 @@ final class FightGameTests {
                 done(helper, b, p);
             }
             if (t > 180 && had[0] == 0 && t % 100 == 0) {
-                // It hasn't a bed to its liking: bring some together.
+                // It hasn't gone to a bed yet: bring some together.
                 Vec3 at = b.beds().getFirst().position();
                 for (int k = 0; k < b.beds().size(); k++) b.beds().get(k).teleportTo(at.x + k % 3 * 3.2, at.y, at.z + k / 3 * 3.2);
+                // And send it there, since how soon it would go by itself is up to chance.
+                b.act(GreatBoar.Act.TENDS);
             }
         });
     }
