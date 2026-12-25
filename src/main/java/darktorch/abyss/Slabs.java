@@ -26,7 +26,7 @@ public final class Slabs {
     /** The highest land in every slab, clear of the veil above it. */
     public static final int LAND_MAX_Y = ARRIVE_Y - VEIL_HALF - 16;
     /** How deep the land is in each slab: one floor of the Abyss to a slab. Floors not designed yet share the last figure. */
-    private static final int[] FLOOR_DEPTH = {1200, 3000, 3000, 600, 3000, 3000, 3400, 3490, 3000, 290, 3000};
+    private static final int[] FLOOR_DEPTH = {1200, 3000, 3000, 600, 3000, 3000, 3400, 3490, 3000, 290, 2434, 2434, 800};
 
     public static int floorDepth(int slab) {
         return FLOOR_DEPTH[Math.min(slab, FLOOR_DEPTH.length - 1)];
@@ -129,10 +129,15 @@ public final class Slabs {
         return (double) BASE[k] - downAt(k);
     }
 
-    /** Blocks of depth from a point (any y, not just a block) to the nearest crossing, or a large number if none. */
+    /** The crossings in the long fall to Malkuth, which have no cloud: there's nothing there at all, and nobody sees them go by. */
+    private static boolean bare(int seam) {
+        return seam == 10 || seam == 11;
+    }
+
+    /** Blocks of depth from a point (any y, not just a block) to the nearest crossing that has cloud, or a large number if none. */
     public static double fromSeam(int slab, double y) {
         double d = exactDepth(slab, y), best = Double.MAX_VALUE;
-        for (int k = slab - 1; k <= slab; k++) if (k >= 0 && k < COUNT - 1) best = Math.min(best, Math.abs(d - seamDepth(k)));
+        for (int k = slab - 1; k <= slab; k++) if (k >= 0 && k < COUNT - 1 && !bare(k)) best = Math.min(best, Math.abs(d - seamDepth(k)));
         return best;
     }
 

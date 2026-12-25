@@ -38,6 +38,8 @@ public final class AbyssSight {
     private static final Look DAAT = new Look(new Vector3f(1, 1, 1), 0.085f, 0.085f, 0.085f, 14, 124);
     /** Between Hearts it's dusk. {@link #tiferet} makes the lit country and the black one out of these. */
     private static final Look DUSK = new Look(new Vector3f(0.98f, 0.9f, 0.78f), 0.2f, 0.135f, 0.08f, 12, 120), DAY = new Look(new Vector3f(1, 0.94f, 0.82f), 0.76f, 0.6f, 0.37f, 62, 128);
+    /** Malkuth, and the fall to it: black, with nothing in the way of whatever does shine. */
+    private static final Look KINGDOM = new Look(new Vector3f(0.62f, 0.6f, 0.58f), 0, 0, 0, 40, 132);
     /** Under heavy water, and with a Shroud's cloth over your head. */
     private static final Look UNDER = new Look(BINAH.light, 0.008f, 0.014f, 0.017f, 1, 13), BLIND = new Look(BINAH.light, 0, 0, 0, 0, 4);
 
@@ -84,7 +86,17 @@ public final class AbyssSight {
 
     /** How much of a floor's look shows: all of it to dark sight, and to anyone in a living Heart's light. */
     private static float shown(int slab, float sight) {
+        if (slab >= AbyssMap.FALL) return sight * failing(slab);
         return slab == AbyssMap.TIFERET ? Math.max(Math.max(sight, TiferetSky.lit), HallRenderers.light) : slab == AbyssMap.YESOD ? Math.max(sight, 0.55f + 0.45f * YesodSky.light()) : sight;
+    }
+
+    /** Dark sight fails on the way down to Malkuth, closing in and catching again less and less, and there it shows nothing at all. */
+    private static float failing(int slab) {
+        if (slab >= AbyssMap.MALKUTH) return 0;
+        Minecraft mc = Minecraft.getInstance();
+        double start = Slabs.seamDepth(AbyssMap.YESOD) + Slabs.VEIL_HALF, end = Slabs.seamDepth(AbyssMap.MALKUTH - 1), t = (Slabs.exactDepth(slab, mc.player.getEyePosition(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false)).y) - start) / (end - start);
+        double left = Math.clamp(1.15 - t * 1.25, 0, 1), beat = 0.5 + 0.5 * Math.sin(t * 95) * Math.sin(t * 41);
+        return (float) (left * (1 - Math.clamp(t * 1.4 - 0.4, 0, 0.8) * beat));
     }
 
     private static Look look(int slab) {
@@ -100,7 +112,7 @@ public final class AbyssSight {
     }
 
     private static Look of(int slab) {
-        return slab == AbyssMap.KETER ? KETER : slab == AbyssMap.CHOKMAH ? CHOKMAH : slab == AbyssMap.CHESED ? CHESED : slab == AbyssMap.DAAT ? DAAT : slab == AbyssMap.GEVURAH ? GEVURAH : slab == AbyssMap.TIFERET ? tiferet() : slab == AbyssMap.NETZACH ? NETZACH : slab == AbyssMap.YESOD ? yesod() : BINAH;
+        return slab == AbyssMap.KETER ? KETER : slab == AbyssMap.CHOKMAH ? CHOKMAH : slab == AbyssMap.CHESED ? CHESED : slab == AbyssMap.DAAT ? DAAT : slab == AbyssMap.GEVURAH ? GEVURAH : slab == AbyssMap.TIFERET ? tiferet() : slab == AbyssMap.NETZACH ? NETZACH : slab == AbyssMap.YESOD ? yesod() : slab >= AbyssMap.FALL ? KINGDOM : BINAH;
     }
 
     /** The slab the camera is in, or -1 if it isn't in the Abyss. */

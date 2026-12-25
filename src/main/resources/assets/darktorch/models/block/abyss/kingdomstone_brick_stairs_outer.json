@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/outer_stairs",
+ "textures": {
+  "bottom": "darktorch:block/abyss/kingdomstone_bricks",
+  "top": "darktorch:block/abyss/kingdomstone_bricks",
+  "side": "darktorch:block/abyss/kingdomstone_bricks"
+ }
+}

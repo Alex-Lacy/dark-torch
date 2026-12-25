@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_column",
+ "textures": {
+  "side": "darktorch:block/abyss/olive_log",
+  "end": "darktorch:block/abyss/olive_log_top"
+ }
+}

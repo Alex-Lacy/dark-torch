@@ -12,10 +12,11 @@ final class AbyssPlaces {
 
     /** Remnants in the order AbyssSites picks them by. */
     private static final List<String> REMNANTS = List.of("throne", "doorway", "stair", "table", "colonnade", "casts");
-    static final List<String> NAMES = List.of("throne", "doorway", "stair", "table", "colonnade", "casts", "pool", "shard", "crown", "thorns", "star", "starfield", "scorched", "wheel", "stacks", "camp", "night", "tarn", "graveyard", "weeping", "barrow", "colonnade_drowned", "vigil", "loam", "rain", "thunder", "ice", "meadow", "scar", "shrine", "hospice", "campfire", "oil", "lotus", "node", "live_ore", "court", "tent", "shelter", "palace", "storm", "landing", "rock", "doubt", "doubt_camp", "doubt_wood", "deep", "scorched_island", "cinder", "vent", "blades", "soul", "slag", "petards", "maiden", "crucible", "pillories", "trial", "cell", "city", "dead_city", "gate", "court1", "court2", "court3", "cathedral", "crypt", "heart", "disputers", "root", "curtain", "marble", "statues", "grove", "chapel", "rootfall", "garden", "hedges", "fountain", "glasshouse", "mouth", "giant", "fallen", "roost", "tower", "serpent", "mire", "lodge", "grotto", "stone_camp", "bower", "moonrock", "granaries", "stepwell", "dreaming", "ivory", "observatory", "mills", "mount", "terrace", "moon_camp", "well", "pit", "wreck", "ribs", "colony", "stones", "vault");
+    static final List<String> NAMES = List.of("throne", "doorway", "stair", "table", "colonnade", "casts", "pool", "shard", "crown", "thorns", "star", "starfield", "scorched", "wheel", "stacks", "camp", "night", "tarn", "graveyard", "weeping", "barrow", "colonnade_drowned", "vigil", "loam", "rain", "thunder", "ice", "meadow", "scar", "shrine", "hospice", "campfire", "oil", "lotus", "node", "live_ore", "court", "tent", "shelter", "palace", "storm", "landing", "rock", "doubt", "doubt_camp", "doubt_wood", "deep", "scorched_island", "cinder", "vent", "blades", "soul", "slag", "petards", "maiden", "crucible", "pillories", "trial", "cell", "city", "dead_city", "gate", "court1", "court2", "court3", "cathedral", "crypt", "heart", "disputers", "root", "curtain", "marble", "statues", "grove", "chapel", "rootfall", "garden", "hedges", "fountain", "glasshouse", "mouth", "giant", "fallen", "roost", "tower", "serpent", "mire", "lodge", "grotto", "stone_camp", "bower", "moonrock", "granaries", "stepwell", "dreaming", "ivory", "observatory", "mills", "mount", "terrace", "moon_camp", "well", "pit", "wreck", "ribs", "colony", "stones", "vault", "altar", "throne_of_malkuth", "shut_door", "fire_temple", "town", "watchtower", "black_plains", "russet_desert", "olive_fen", "citrine_highland", "pitch_river", "last_root");
     private static final int REACH = 1600;
 
     static int slabOf(String name) {
+        if (NAMES.indexOf(name) >= NAMES.indexOf("altar")) return AbyssMap.MALKUTH;
         if (NAMES.indexOf(name) >= NAMES.indexOf("moonrock")) return AbyssMap.YESOD;
         if (NAMES.indexOf(name) >= NAMES.indexOf("rootfall")) return AbyssMap.NETZACH;
         if (NAMES.indexOf(name) > NAMES.indexOf("cell")) return AbyssMap.TIFERET;
@@ -67,6 +68,7 @@ final class AbyssPlaces {
         if (!NAMES.contains(name)) return null;
         int slab = slabOf(name), at = Slabs.slabAt((long) Math.floor(from.x), (long) Math.floor(from.z));
         double x = Slabs.virtualX((long) Math.floor(from.x)), z = Slabs.virtualZ((long) Math.floor(from.z)), y = at == slab ? from.y : Slabs.LAND_MAX_Y;
+        if (slab == AbyssMap.MALKUTH) return kingdom(map, name, x, z);
         if (name.equals("thorns")) {
             double[] best = null;
             for (long tx = -2; tx <= 2; tx++)
@@ -173,6 +175,43 @@ final class AbyssPlaces {
         if (slab == AbyssMap.YESOD && AbyssMap.flat(best) > 0) return look(slab, best.x(), best.y() + 3, best.z(), AbyssMap.flat(best) + 11, AbyssMap.flat(best) * 0.55 + 4);
         double back = best.kind() == AbyssMap.Kind.WHEEL ? 34 : best.kind() == AbyssMap.Kind.STACKS || best.kind() == AbyssMap.Kind.STARFIELD || best.kind() == AbyssMap.Kind.SHARD_ISLET || best.kind() == AbyssMap.Kind.GRAVEYARD || best.kind() == AbyssMap.Kind.BARROW || slab == AbyssMap.CHESED || slab == AbyssMap.GEVURAH || slab == AbyssMap.NETZACH || slab == AbyssMap.YESOD ? best.r() * 1.2 : 12;
         return look(slab, best.x(), best.y() + 3, best.z(), back, back * 0.35 + 2);
+    }
+
+    private static Place kingdom(AbyssMap map, String name, double x, double z) {
+        Kingdom k = map.kingdom;
+        Kingdom.Altar a = k.altar(x, z);
+        int slab = AbyssMap.MALKUTH, turn = (int) (AbyssMap.unit(a.hash(), 5) * 2);
+        double tx = turn == 0 ? 0 : -1, tz = turn == 0 ? 1 : 0;
+        switch (name) {
+            case "altar" -> { return look(slab, a.x(), Kingdom.LEVEL + 3, a.z(), 27, 9); }
+            case "throne_of_malkuth", "shut_door" -> {
+                double way = name.equals("shut_door") ? 1 : -1;
+                Vec3 to = new Vec3(a.x() + tx * way * 15 + Slabs.realX(slab, 0), Kingdom.LEVEL + 5, a.z() + tz * way * 15 + Slabs.realZ(slab, 0)), stand = to.add(-tx * way * 12, -1, -tz * way * 12);
+                return new Place(to, stand, (float) Math.toDegrees(Math.atan2(-tx * way, tz * way)), 0);
+            }
+            case "fire_temple", "town", "watchtower" -> {
+                Kingdom.Site s = k.nearest(name.equals("fire_temple") ? Kingdom.Kind.TEMPLE : Kingdom.Kind.TOWN, x, z);
+                return s == null ? null : look(slab, s.x() + 0.5, s.y() + 4, s.z() + 0.5, s.kind() == Kingdom.Kind.TEMPLE ? 19 : 38, s.kind() == Kingdom.Kind.TEMPLE ? 5 : 17);
+            }
+            case "pitch_river" -> {
+                double[] at = Kingdom.river(a, 0, 260);
+                return look(slab, at[0], Kingdom.LEVEL, at[1], 14, 7);
+            }
+            case "last_root" -> {
+                Hearts.Heart h = map.hearts.at((long) Math.floor(x / Hearts.CELL), (long) Math.floor(z / Hearts.CELL));
+                double[] r = Kingdom.root(h, Slabs.exactDepth(slab, Kingdom.LEVEL + 10));
+                return look(slab, r[0], k.top(r[0], r[1]) + 8, r[1], 34, 6);
+            }
+            default -> {
+                Kingdom.Quarter q = Kingdom.Quarter.values()[List.of("black_plains", "russet_desert", "olive_fen", "citrine_highland").indexOf(name)];
+                for (double d = 420; d < 1300; d += 60) for (int n = 0; n < 24; n++) {
+                    double at = n * Math.PI / 12, px = a.x() + Math.cos(at) * d, pz = a.z() + Math.sin(at) * d;
+                    Kingdom.Ground g = k.ground(px, pz);
+                    if (g.quarter() == q && g.toRiver() > 130 && k.ground(px, pz - 30).quarter() == q) return look(slab, px, Math.max(k.top(px, pz), k.top(px, pz - 24)) + 3, pz, 24, 8);
+                }
+                return null;
+            }
+        }
     }
 
     /** Somewhere in or about the nearest living Heart, or a dead one's city. */

@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": "darktorch:kingdomstone",
+ "result": {
+  "id": "darktorch:kingdomstone_bricks",
+  "count": 1
+ }
+}

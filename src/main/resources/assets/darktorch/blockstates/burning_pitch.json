@@ -1,0 +1,20 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "darktorch:block/abyss/burning_pitch",
+   "y": 0
+  },
+  "facing=east": {
+   "model": "darktorch:block/abyss/burning_pitch",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "darktorch:block/abyss/burning_pitch",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "darktorch:block/abyss/burning_pitch",
+   "y": 270
+  }
+ }
+}

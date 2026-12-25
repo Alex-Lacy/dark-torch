@@ -1,0 +1,15 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "##",
+  "##"
+ ],
+ "key": {
+  "#": "darktorch:kingdomstone"
+ },
+ "result": {
+  "id": "darktorch:polished_kingdomstone",
+  "count": 4
+ }
+}

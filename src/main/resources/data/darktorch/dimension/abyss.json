@@ -14,7 +14,10 @@
         "darktorch:tiferet",
         "darktorch:netzach",
         "darktorch:netzach",
-        "darktorch:yesod"
+        "darktorch:yesod",
+        "darktorch:malkuth",
+        "darktorch:malkuth",
+        "darktorch:malkuth"
       ]
     }
   }
