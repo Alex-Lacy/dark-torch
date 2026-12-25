@@ -18,6 +18,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -36,6 +37,7 @@ final class ParadiseGameTests {
         add(event, env, "door_is_open_to_one", ParadiseGameTests::door);
         add(event, env, "everything_grows", ParadiseGameTests::soil);
         add(event, env, "marble_is_not_water", ParadiseGameTests::marble);
+        add(event, env, "a_vault_opens_for_a_slip", ParadiseGameTests::vault);
         add(event, env, "cut_the_shoots", ParadiseGameTests::shoots);
     }
 
@@ -75,6 +77,22 @@ final class ParadiseGameTests {
         helper.succeed();
     }
 
+    /** One of Hod's vaults: shut to a hand, and all of its door open to a slip. */
+    private static void vault(GameTestHelper helper) {
+        BlockState door = AbyssBlocks.VAULT_DOOR.get().defaultBlockState();
+        for (int x = 0; x < 3; x++) for (int y = 1; y < 4; y++) helper.setBlock(new BlockPos(x, y, 1), door.setValue(darktorch.abyss.VaultDoorBlock.SLOT, x == 1 && y == 2));
+        ServerPlayer p = player(helper);
+        BlockPos slot = new BlockPos(1, 2, 1);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.PAPER));
+        helper.useBlock(slot, p);
+        helper.assertBlockPresent(AbyssBlocks.VAULT_DOOR.get(), slot);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(AbyssBlocks.VAULT_SLIP.get()));
+        helper.useBlock(slot, p);
+        for (int x = 0; x < 3; x++) for (int y = 1; y < 4; y++) helper.assertBlockPresent(Blocks.AIR, new BlockPos(x, y, 1));
+        check(helper, p.getMainHandItem().isEmpty(), "it gave the slip back");
+        helper.succeed();
+    }
+
     private static void marble(GameTestHelper helper) {
         BlockPos at = new BlockPos(1, 1, 1);
         helper.setBlock(at, AbyssBlocks.CLEAR_MARBLE.get());
@@ -82,6 +100,10 @@ final class ParadiseGameTests {
         p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BUCKET));
         helper.useBlock(at, p);
         check(helper, p.getMainHandItem().isEmpty(), "the bucket didn't break");
+        // Laid on more of itself it's one stone, with one surface and one bed.
+        helper.setBlock(at.above(), AbyssBlocks.CLEAR_MARBLE.get());
+        BlockState low = helper.getBlockState(at);
+        check(helper, low.getValue(Paradise.ClearMarbleBlock.UP) && !low.getValue(Paradise.ClearMarbleBlock.DOWN), "two of them are still two: " + low);
         helper.succeed();
     }
 

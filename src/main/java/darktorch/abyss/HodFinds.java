@@ -297,8 +297,9 @@ final class HodFinds {
             k.box(-2, 5, -3, 2, 5, -2, "black_concrete").box(-2, 1, -2, 2, 4, -2, LEAD).col(-2, 3, 1, 3, FENCE).col(2, 3, 1, 3, FENCE);
         });
         whole("hod_lead_vault", k -> {
-            k.box(-4, 1, -4, 4, 4, 4, LEAD).box(-3, 1, -3, 3, 4, 3, "air").box(-4, 5, -4, 4, 5, 4, LEAD).box(-1, 1, 4, 1, 3, 4, "lead_door_leaf").box(0, 1, 4, 0, 2, 4, "air");
-            k.box(-3, 1, -3, -3, 3, 3, OLD).box(3, 1, -3, 3, 3, 3, OLD).box(-1, 1, -2, 1, 1, -2, LEAD).set(0, 2, -2, "soul_lantern").set(-1, 2, -2, PAPER);
+            String wall = "vault_lead[leaf=false]";
+            k.box(-4, 0, -4, 4, 0, 4, wall).box(-4, 1, -4, 4, 4, 4, wall).box(-3, 1, -3, 3, 4, 3, "air").box(-4, 5, -4, 4, 5, 4, wall).box(-1, 1, 4, 1, 3, 4, "vault_door[slot=false]").set(0, 2, 4, "vault_door[slot=true]");
+            k.box(-3, 1, -3, -3, 3, 3, OLD).box(3, 1, -3, 3, 3, 3, OLD).box(-1, 1, -3, 1, 1, -3, "diamond_ore|gold_ore|raw_gold_block").set(0, 2, -3, "soul_lantern").set(-1, 2, -3, PAPER).chest(0, 1, -2, Direction.SOUTH, "hod_sealed");
         });
     }
 

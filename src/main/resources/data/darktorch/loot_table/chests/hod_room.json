@@ -151,6 +151,20 @@
       "entries": [
         {
           "type": "minecraft:item",
+          "name": "darktorch:vault_slip",
+          "weight": 1
+        },
+        {
+          "type": "minecraft:empty",
+          "weight": 11
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
           "name": "minecraft:book",
           "weight": 3,
           "modifier": {

@@ -452,6 +452,8 @@
  "block.darktorch.trial_rewards": "Trial Winnings",
  "block.darktorch.tribunal_grate": "Tribunal Grate",
  "block.darktorch.tribunal_stone": "Tribunal Stone",
+ "block.darktorch.vault_door": "Vault Door",
+ "block.darktorch.vault_lead": "Vault Lead",
  "block.darktorch.veilbark": "Veilbark",
  "block.darktorch.vigil_lamp": "Vigil Lamp",
  "block.darktorch.vine_mat": "Knitted Vine",
@@ -934,6 +936,8 @@
  "item.darktorch.torch_eater_spawn_egg": "Torch Eater Spawn Egg",
  "item.darktorch.tree_serpent_spawn_egg": "Tree Serpent Spawn Egg",
  "item.darktorch.unicorn_spawn_egg": "Unicorn Spawn Egg",
+ "item.darktorch.vault_slip": "Vault Slip",
+ "item.darktorch.vault_slip.lore": "Admit the bearer. One visit.",
  "item.darktorch.wall_ear_spawn_egg": "Wall Ear Spawn Egg",
  "item.darktorch.war_creeper_spawn_egg": "War Creeper Spawn Egg",
  "item.darktorch.war_husk_spawn_egg": "War Husk Spawn Egg",
@@ -1118,6 +1122,7 @@
  "message.darktorch.trial.session": "A trial is in session.",
  "message.darktorch.trial.wait": "This court will not hear you again for %s more hours.",
  "message.darktorch.trial.won": "Your winnings wait in the chest by the gong.",
+ "message.darktorch.vault": "It's shut. There's a slot in it, about as wide as a slip of paper.",
  "message.darktorch.yesod.leviathan": "Something vast has noticed you. Get out of the tide.",
  "message.darktorch.yesod.lifted": "The Pit is gone. You are not.",
  "page.darktorch.raziel.1": "In the fourth heaven, pay the king his tenth before you take your nine, and bring him nothing with eyes.",
@@ -1500,5 +1505,9 @@
  "item.darktorch.water_of_lethe.does": "Drink, and one thing the Abyss has made of you is undone. It cannot give back an eye or take off a skin.",
  "item.darktorch.water_of_lethe.lore": "And they drank, and forgot the way they had come.",
  "item.darktorch.water_of_lethe.undone": "The fruit is gone from you. So is the way you came.",
- "item.darktorch.water_of_lethe.nothing": "You forget the way you came."
+ "item.darktorch.water_of_lethe.nothing": "You forget the way you came.",
+ "item.darktorch.sleepwalker": "The Sleepwalker",
+ "item.darktorch.sleepwalker.does": "Press its key and another you gets up and walks away. For 3 seconds you are not seen, and whatever hunts you follows it, off a cliff if it comes to that.",
+ "item.darktorch.sleepwalker.lore": "He was dreaming, and it was his feet that woke.",
+ "entity.darktorch.sleepwalker": "Sleepwalker"
 }

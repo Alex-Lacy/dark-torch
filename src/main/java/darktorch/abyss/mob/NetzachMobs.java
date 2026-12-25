@@ -72,6 +72,8 @@ public final class NetzachMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<GardenQueen>> QUEEN = TYPES.register("garden_queen", key -> EntityType.Builder.of(GardenQueen::new, MobCategory.MISC).sized(1, 3.2f).eyeHeight(2.5f).clientTrackingRange(8).fireImmune().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
     /** Somebody who died here. It carries what they dropped, so Peaceful mustn't take it away. */
     public static final DeferredHolder<EntityType<?>, EntityType<RisenPlayer>> RISEN = TYPES.register("risen_player", key -> EntityType.Builder.of(RisenPlayer::new, MobCategory.MISC).sized(0.6f, 1.8f).eyeHeight(1.62f).clientTrackingRange(10).build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    /** The Sleepwalker's copy of its wearer (a relic, darktorch.relic.Sleepwalker): never saved. */
+    public static final DeferredHolder<EntityType<?>, EntityType<darktorch.relic.Sleepwalker>> SLEEPWALKER = TYPES.register("sleepwalker", key -> EntityType.Builder.of(darktorch.relic.Sleepwalker::new, MobCategory.MISC).sized(0.6f, 1.8f).eyeHeight(1.62f).clientTrackingRange(10).noSave().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
     public static final DeferredHolder<EntityType<?>, EntityType<WeaverWeb>> WEB = TYPES.register("weaver_web", key -> EntityType.Builder.of(WeaverWeb::new, MobCategory.MISC).sized(1, 1).clientTrackingRange(6).updateInterval(20).build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
     public static final DeferredHolder<EntityType<?>, EntityType<LocustSwarm>> SWARM = TYPES.register("locust_swarm", key -> EntityType.Builder.of(LocustSwarm::new, MobCategory.MISC).sized(4, 4).clientTrackingRange(16).updateInterval(5).noSave().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
     /** The {@link Hydra}: its trunk, its heads, the end of a neck, one that has been cut off, and what it spits. */
@@ -105,12 +107,15 @@ public final class NetzachMobs {
         event.put(RAVEN.get(), net.minecraft.world.entity.animal.Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 8).build());
         event.put(HYDRA_HEAD.get(), HydraHead.createAttributes().build());
         event.put(QUEEN.get(), Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 100).add(Attributes.KNOCKBACK_RESISTANCE, 1).build());
+        event.put(SLEEPWALKER.get(), Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 20).add(Attributes.MOVEMENT_SPEED, 0.25).build());
         event.put(RISEN.get(), Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 20).add(Attributes.ATTACK_DAMAGE, 2).add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.FOLLOW_RANGE, 48).build());
     }
 
     /** Puts something on the ground there. The dry beds have the serpents, and the glasshouses the most of what still grows. */
-    static boolean spawn(ServerLevel level, BlockPos at, RandomSource r, int room, AbyssMap.Kind on) {
+    static boolean spawn(ServerLevel level, BlockPos at, RandomSource r, int room, AbyssMap.Kind on, darktorch.abyss.@Nullable Countries in) {
         int k = r.nextInt(100);
+        // One in three goes by the country: the ones eaten right through in the Vintage, and the overgrown dead on the Field of Victory.
+        if (r.nextInt(3) == 0) k = in == darktorch.abyss.Countries.NETZACH_VINTAGE ? 50 : in == darktorch.abyss.Countries.NETZACH_VICTORY ? 80 : k;
         if (k < (on == AbyssMap.Kind.FOUNTAIN || on == AbyssMap.Kind.SERPENT ? 70 : 12)) {
             for (int i = 0, n = Math.min(room, 1 + r.nextInt(3)); i < n; i++) SERPENT.get().spawn(level, at, EntitySpawnReason.NATURAL);
             return true;
@@ -543,7 +548,7 @@ public final class NetzachMobs {
         }
 
         /** Puts one down on open ground, as a lump of what the ground is. It doesn't come and go with the Moon, which is how you can tell. */
-        static boolean lump(ServerLevel level, BlockPos on, net.minecraft.world.level.block.state.BlockState of) {
+        public static boolean lump(ServerLevel level, BlockPos on, net.minecraft.world.level.block.state.BlockState of) {
             Vec3 at = new Vec3(on.getX(), on.getY(), on.getZ());
             for (int k = 0; k < 4; k++) if (!level.getBlockState(on.offset(-(k & 1), -1, -(k >> 1))).isSolidRender() && level.getBlockState(on.offset(-(k & 1), -1, -(k >> 1))).getCollisionShape(level, on.offset(-(k & 1), -1, -(k >> 1))).isEmpty()) return false;
             if (!level.noCollision(MIMIC.get().getSpawnAABB(at.x, at.y, at.z))) return false;

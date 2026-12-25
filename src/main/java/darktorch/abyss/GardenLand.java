@@ -62,12 +62,14 @@ final class GardenLand {
             boolean paved = land == Land.MARBLE && broad > 0.34 + 0.12 * fine;
             // Low places in the pavement lie so clear and level that anyone would say water.
             boolean pool = paved && noise(h + 613, x / 11.0, z / 11.0) > 0.71;
+            // Deep enough to see all of whoever stands on it, where nothing round it is lower.
+            boolean deep = pool && g.top(x + 1.5, z + 0.5) >= top && g.top(x - 0.5, z + 0.5) >= top && g.top(x + 0.5, z + 1.5) >= top && g.top(x + 0.5, z - 0.5) >= top;
             for (int y = Garden.BED; y <= top; y++) {
                 int down = top - y;
                 BlockState s;
                 if (y == Garden.BED) s = bed;
                 else if (river < half + 0.6 + fine * 1.6 && down < 2) s = sand;
-                else if (land == Land.MARBLE && down < 5) s = paved ? pool && down == 0 ? clear : down == 0 && broad < 0.62 ? polished : marble : down == 0 ? turf : loam;
+                else if (land == Land.MARBLE && down < 5) s = paved ? deep && down < 3 ? clear.setValue(Paradise.ClearMarbleBlock.UP, down > 0).setValue(Paradise.ClearMarbleBlock.DOWN, down < 2) : pool && down == 0 ? clear : down == 0 && broad < 0.62 ? polished : marble : down == 0 ? turf : loam;
                 else s = down == 0 ? turf : down < 4 ? loam : land == Land.MARBLE && down < 14 ? marble : stone;
                 b.put(x, y, z, s);
             }

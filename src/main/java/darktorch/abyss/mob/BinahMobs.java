@@ -87,9 +87,10 @@ public final class BinahMobs {
     }
 
     /** Puts one of them (or a couple) at a spot on the ground. Whether anything came. */
-    static boolean spawn(ServerLevel level, BlockPos at, RandomSource r, int room) {
+    static boolean spawn(ServerLevel level, BlockPos at, RandomSource r, int room, @org.jetbrains.annotations.Nullable darktorch.abyss.Countries in) {
         int k = r.nextInt(100);
-        if (k < 22) return SHROUD.get().spawn(level, at.above(14), EntitySpawnReason.NATURAL) != null;
+        // The Weeping's stones have more shrouds drifting off them, and its yards more of the dead.
+        if (k < (in == darktorch.abyss.Countries.BINAH_WEEPING ? 38 : in == darktorch.abyss.Countries.BINAH_YARDS ? 14 : 22)) return SHROUD.get().spawn(level, at.above(14), EntitySpawnReason.NATURAL) != null;
         boolean shore = false;
         for (BlockPos p : BlockPos.betweenClosed(at.offset(-6, -5, -6), at.offset(6, 0, 6))) if (AbyssRules.ready(level, p) && level.getFluidState(p).getFluidType() == HeavyWater.TYPE.get()) shore = true;
         if (k < 48) return (shore ? darktorch.abyss.kin.UpperMobs.BOGGED : SKELETON).get().spawn(level, at, EntitySpawnReason.NATURAL) != null;

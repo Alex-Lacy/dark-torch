@@ -103,6 +103,7 @@ public final class RelicLoot {
             new Relic(Relics.MOON_MASK, Grade.BRIAH, Floor.YESOD, true),
             new Relic(Relics.ARAPHEL, Grade.ATZILUTH, Floor.YESOD, true),
             new Relic(Relics.BAD_DREAM, Grade.BRIAH, Floor.YESOD, true),
+            new Relic(Relics.SLEEPWALKER, Grade.YETZIRAH, Floor.YESOD, true),
             // Malkuth's: their own places (the giant's feet, the thorn, the crater, the spring) aren't built yet.
             new Relic(Relics.BARE_FEET, Grade.BRIAH, Floor.MALKUTH, true),
             new Relic(Relics.FIG_LEAF, Grade.YETZIRAH, Floor.MALKUTH, true),

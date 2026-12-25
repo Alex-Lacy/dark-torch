@@ -36,10 +36,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
@@ -47,6 +49,7 @@ import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.SaplingBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.BlockHitResult;
@@ -331,10 +334,29 @@ public final class Paradise {
         }
     }
 
-    /** Marble so clear that it looks like water. Do not say that it is. */
+    /** Marble so clear that it looks like water. Do not say that it is. Laid deep, it's one clear stone from its surface to its bed. */
     public static final class ClearMarbleBlock extends Block {
+        /** Whether there's more of it over it, and under it. */
+        public static final BooleanProperty UP = BooleanProperty.create("up"), DOWN = BooleanProperty.create("down");
+
         public ClearMarbleBlock(Properties properties) {
             super(properties);
+            registerDefaultState(defaultBlockState().setValue(UP, false).setValue(DOWN, false));
+        }
+
+        @Override
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
+            b.add(UP, DOWN);
+        }
+
+        @Override
+        public BlockState getStateForPlacement(BlockPlaceContext c) {
+            return defaultBlockState().setValue(UP, c.getLevel().getBlockState(c.getClickedPos().above()).is(this)).setValue(DOWN, c.getLevel().getBlockState(c.getClickedPos().below()).is(this));
+        }
+
+        @Override
+        protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction side, BlockPos by, BlockState beside, RandomSource random) {
+            return side == Direction.UP ? state.setValue(UP, beside.is(this)) : side == Direction.DOWN ? state.setValue(DOWN, beside.is(this)) : state;
         }
 
         @Override
