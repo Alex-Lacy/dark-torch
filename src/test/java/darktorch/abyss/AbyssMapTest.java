@@ -52,7 +52,67 @@ class AbyssMapTest {
         Map<AbyssMap.Kind, Integer> found = new EnumMap<>(AbyssMap.Kind.class);
         for (int slab = 0; slab < AbyssMap.FLOORS; slab++) for (AbyssMap.Island i : all(MAP, slab, 700)) found.merge(i.kind(), 1, Integer::sum);
         assertEquals(1, found.get(AbyssMap.Kind.ARRIVAL));
+        // There's one landing for each Heart, and Hearts are a long way apart.
+        found.put(AbyssMap.Kind.ROOTFALL, (int) all(MAP, AbyssMap.NETZACH, 2600).stream().filter(i -> i.kind() == AbyssMap.Kind.ROOTFALL).count());
         for (AbyssMap.Kind k : AbyssMap.Kind.values()) if (k != AbyssMap.Kind.ARRIVAL) assertTrue(found.getOrDefault(k, 0) >= 3, k + ": " + found.get(k));
+    }
+
+    /**
+     * AL's rule: whoever steps off an island meets land within about 100 blocks, wherever they step off. Half of all falls are far shorter,
+     * and what is over 128, the widest gap the design allows, is a crack in a broken island or the clear air round a star or a Heart.
+     */
+    @Test
+    void noFallIsLong() {
+        for (int slab = 0; slab < AbyssMap.FLOORS; slab++) {
+            if (slab == AbyssMap.DAAT || slab == AbyssMap.HOD) continue;
+            // Yesod is shallow, with one unbroken country at the bottom of it.
+            boolean yesod = slab == AbyssMap.YESOD;
+            int low = Slabs.LAND_MAX_Y - 238;
+            List<AbyssMap.Island> land = MAP.islands(slab, 900, 900, 1300, 1300, Slabs.MIN_Y, Slabs.MAX_Y);
+            List<Integer> falls = new java.util.ArrayList<>();
+            int bottom = yesod ? low : Slabs.landMinY(slab) + 150;
+            for (AbyssMap.Island from : land) {
+                if (from.y() < bottom) continue;
+                for (int turn = 0; turn < 12; turn++) {
+                    // Walk out from the middle until the ground ends.
+                    double dx = Math.cos(turn * Math.PI / 6), dz = Math.sin(turn * Math.PI / 6), x = from.x(), z = from.z();
+                    int y = (int) from.y();
+                    for (double d = 0; d < from.r() * 1.3 + 2; d++) {
+                        int[] at = AbyssMap.column(from, from.x() + dx * d, from.z() + dz * d);
+                        if (at != null) y = at[0];
+                        x = from.x() + dx * d;
+                        z = from.z() + dz * d;
+                    }
+                    if (x < 900 || x > 1300 || z < 900 || z > 1300) continue;
+                    int next = slab == AbyssMap.BINAH ? AbyssMap.SEA_Y : yesod ? low : Slabs.landMinY(slab);
+                    for (AbyssMap.Island i : land) {
+                        int[] at = AbyssMap.column(i, x, z);
+                        if (at != null && at[0] < y) next = Math.max(next, at[0]);
+                    }
+                    falls.add(y - next);
+                }
+            }
+            falls.sort(null);
+            int n = falls.size();
+            if (yesod) {
+                assertTrue(n > 60 && falls.get(n / 2) <= 90 && falls.getLast() <= 200, "Yesod: " + n + " falls, half over " + falls.get(n / 2) + " and one of " + falls.getLast());
+                continue;
+            }
+            assertTrue(n > 1000, slab + ": only " + n + " falls");
+            assertTrue(falls.get(n / 2) <= 60, slab + ": half the falls are over " + falls.get(n / 2));
+            assertTrue(falls.get(n * 88 / 100) <= 100, slab + ": one fall in eight is over " + falls.get(n * 88 / 100));
+            assertTrue(falls.get(n * 96 / 100) <= 128, slab + ": one fall in twenty-five is over " + falls.get(n * 96 / 100));
+        }
+    }
+
+    /** Regions of like islands leave less plain ground than there would be without them. */
+    @Test
+    void mostIslandsHaveSomethingOfTheirOwn() {
+        for (int slab : new int[] {AbyssMap.BINAH, AbyssMap.CHESED, AbyssMap.GEVURAH}) assertTrue(plain(MAP, slab) < 0.62, slab + ": " + plain(MAP, slab));
+    }
+
+    private static double plain(AbyssMap map, int slab) {
+        return all(map, slab, 700).stream().filter(i -> switch (i.kind()) { case NIGHT, TARN, LOAM, RAIN, SCORCHED -> true; default -> false; }).count() / (double) all(map, slab, 700).size();
     }
 
     @Test
@@ -168,5 +228,31 @@ class AbyssMapTest {
             was = is;
         }
         assertTrue(fired > 3, "Went off " + fired + " times in ten minutes");
+    }
+
+    /** About one weeping island in four weeps oil, all of it at once, and none of it while a storm's over the island. */
+    @Test
+    void oilStopsForStorms() {
+        int oily = 0, weeping = 0, fell = 0, stopped = 0;
+        for (AbyssMap.Island i : all(MAP, AbyssMap.CHESED, 1500)) {
+            if (i.kind() != AbyssMap.Kind.RAIN && i.kind() != AbyssMap.Kind.THUNDER) continue;
+            weeping++;
+            if (!AbyssWeather.oily(i)) continue;
+            oily++;
+            // Just under it, before there's any other land in the way.
+            int[] at = AbyssMap.column(i, i.x(), i.z());
+            if (at == null) continue;
+            double y = at[1] - 2;
+            for (double time = 0; time < 40000; time += 4000) {
+                boolean storm = AbyssWeather.dry(i, MAP.storms(AbyssMap.CHESED, time, i.x(), y, i.z(), 90));
+                AbyssWeather.Rain rain = AbyssWeather.on(MAP, time, i.x(), y, i.z());
+                if (storm) assertTrue(rain != AbyssWeather.Rain.OIL, "Oil under a storm");
+                if (storm) stopped++;
+                else if (rain == AbyssWeather.Rain.OIL) fell++;
+            }
+        }
+        double share = oily / (double) weeping;
+        assertTrue(share > 0.17 && share < 0.33, "Oil on " + share + " of " + weeping + " weeping islands");
+        assertTrue(fell > 20 && stopped > 0, "Oil fell " + fell + " times and stopped " + stopped);
     }
 }

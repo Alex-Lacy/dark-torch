@@ -1,0 +1,23 @@
+{
+ "parent": "darktorch:heart",
+ "display": {
+  "icon": {
+   "id": "darktorch:briar"
+  },
+  "title": {
+   "translate": "advancement.darktorch.dead_garden"
+  },
+  "description": {
+   "translate": "advancement.darktorch.dead_garden.description"
+  },
+  "frame": "task",
+  "show_toast": true,
+  "announce_to_chat": true,
+  "hidden": true
+ },
+ "criteria": {
+  "reached": {
+   "trigger": "minecraft:impossible"
+  }
+ }
+}

@@ -29,7 +29,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Binah's heavy skeleton, as the Grave Warden calls it: slower than vanilla's, much more health, hard to knock back,
- * and its arrows slow you. It climbs up out of the ground. It wears vanilla's skeleton for now.
+ * and its arrows slow you. It climbs up out of the ground.
  */
 public class GraveSkeleton extends AbstractSkeleton {
     // First guesses, for the Balance pass.

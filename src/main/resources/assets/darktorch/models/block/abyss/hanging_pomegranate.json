@@ -1,0 +1,213 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "darktorch:block/abyss/pomegranate_skin",
+  "skin": "darktorch:block/abyss/pomegranate_skin"
+ },
+ "elements": [
+  {
+   "from": [
+    5,
+    7,
+    5
+   ],
+   "to": [
+    11,
+    13,
+    11
+   ],
+   "faces": {
+    "down": {
+     "uv": [
+      2,
+      2,
+      8,
+      8
+     ],
+     "texture": "#skin"
+    },
+    "up": {
+     "uv": [
+      2,
+      2,
+      8,
+      8
+     ],
+     "texture": "#skin"
+    },
+    "north": {
+     "uv": [
+      2,
+      2,
+      8,
+      8
+     ],
+     "texture": "#skin"
+    },
+    "south": {
+     "uv": [
+      2,
+      2,
+      8,
+      8
+     ],
+     "texture": "#skin"
+    },
+    "west": {
+     "uv": [
+      2,
+      2,
+      8,
+      8
+     ],
+     "texture": "#skin"
+    },
+    "east": {
+     "uv": [
+      2,
+      2,
+      8,
+      8
+     ],
+     "texture": "#skin"
+    }
+   }
+  },
+  {
+   "from": [
+    6.5,
+    5.6,
+    6.5
+   ],
+   "to": [
+    9.5,
+    7,
+    9.5
+   ],
+   "faces": {
+    "down": {
+     "uv": [
+      10,
+      10,
+      13,
+      12
+     ],
+     "texture": "#skin"
+    },
+    "up": {
+     "uv": [
+      10,
+      10,
+      13,
+      12
+     ],
+     "texture": "#skin"
+    },
+    "north": {
+     "uv": [
+      10,
+      10,
+      13,
+      12
+     ],
+     "texture": "#skin"
+    },
+    "south": {
+     "uv": [
+      10,
+      10,
+      13,
+      12
+     ],
+     "texture": "#skin"
+    },
+    "west": {
+     "uv": [
+      10,
+      10,
+      13,
+      12
+     ],
+     "texture": "#skin"
+    },
+    "east": {
+     "uv": [
+      10,
+      10,
+      13,
+      12
+     ],
+     "texture": "#skin"
+    }
+   }
+  },
+  {
+   "from": [
+    7.6,
+    13,
+    7.6
+   ],
+   "to": [
+    8.4,
+    16,
+    8.4
+   ],
+   "faces": {
+    "down": {
+     "uv": [
+      14,
+      0,
+      15,
+      3
+     ],
+     "texture": "#skin"
+    },
+    "up": {
+     "uv": [
+      14,
+      0,
+      15,
+      3
+     ],
+     "texture": "#skin"
+    },
+    "north": {
+     "uv": [
+      14,
+      0,
+      15,
+      3
+     ],
+     "texture": "#skin"
+    },
+    "south": {
+     "uv": [
+      14,
+      0,
+      15,
+      3
+     ],
+     "texture": "#skin"
+    },
+    "west": {
+     "uv": [
+      14,
+      0,
+      15,
+      3
+     ],
+     "texture": "#skin"
+    },
+    "east": {
+     "uv": [
+      14,
+      0,
+      15,
+      3
+     ],
+     "texture": "#skin"
+    }
+   }
+  }
+ ]
+}

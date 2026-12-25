@@ -1,0 +1,11 @@
+{
+ "variants": {
+  "axis=z": {
+   "model": "darktorch:block/abyss/dream_cot"
+  },
+  "axis=x": {
+   "model": "darktorch:block/abyss/dream_cot",
+   "y": 90
+  }
+ }
+}

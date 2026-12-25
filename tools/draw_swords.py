@@ -1,6 +1,6 @@
 """
-Draws the steel of Gevurah's sword fields: a sheet for each state a giant's sword can be in (entity/gevurah/great_sword_*), the one small
-sheet all swordgrass is cut from, and swordgrass in the hand. Run from the repository: python3 tools/draw_swords.py
+Draws the steel of Gevurah's sword fields: a sheet for each state a giant's sword can be in (entity/gevurah/great_sword_*), and
+swordgrass in the hand. The small swords themselves are draw_swordgrass.py's. Run from the repository: python3 tools/draw_swords.py
 """
 import math, random
 from pathlib import Path
@@ -70,27 +70,15 @@ def giant(name, seed):
     im.save(path)
 
 
-def small():
-    """Three skins of blade, four pixels each from the edge to the ridge; brass and leather on the right."""
-    im, rnd = Image.new('RGBA', (32, 32), (0, 0, 0, 0)), random.Random(5)
-    for y in range(32):
-        for skin in range(3):
-            row = [EDGE[0] if rnd.random() < 0.7 else EDGE[1] if rnd.random() < 0.6 else (164, 174, 184, 255), tone(STEEL, 0.5 + rnd.random() * 0.4), tone(STEEL, 0.2 + rnd.random() * 0.5), FULLER[1 + (rnd.random() < 0.3)]]
-            if skin == 1:
-                for x in range(1 + (math.sin(y * 0.9) + rnd.random() > 0.3) + (math.sin(y * 0.45) > 0.4)): row[x] = rnd.choice(BLOOD[1:] if x else BLOOD[2:] + EDGE[:1])
-            if skin == 2:
-                for x in range(4):
-                    if rnd.random() < 0.5: row[x] = rnd.choice(RUST)
-            for x in range(4): im.putpixel((skin * 4 + x, y), row[x])
-        for x in range(16): im.putpixel((16 + x, y), rnd.choice(BRASS[1:]) if y < 16 else LEATHER[(0, 1, 3, 2)[(y * 2 + x) // 2 % 4]])
-    im.save(OUT / 'block/abyss/swordgrass.png')
+def held():
+    """Swordgrass in the hand."""
     rows = ['...........#....', '..........#w....', '....#.....#w....', '....w#....#w..#.', '....w#...#sw.#w.', '....ws#..#sw.#w.', '..#..w#..#sw#sw.', '..w#.ws#.#sw#sw.', '..ws#.w#.#swsw..', '...w#.ws#swrsw..', '...ws#.w#swrw...', '....w#.wsswsw...', '....ws#.wswsw...', '.....wsswswsw...', '......wswssw....', '................']
-    held = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
+    im = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
     for y, r in enumerate(rows):
         for x, ch in enumerate(r):
-            if ch != '.': held.putpixel((x, y), {'#': FULLER[1], 's': STEEL[1], 'w': EDGE[1], 'r': BLOOD[2]}[ch])
-    held.save(OUT / 'item/abyss/swordgrass.png')
+            if ch != '.': im.putpixel((x, y), {'#': FULLER[1], 's': STEEL[1], 'w': EDGE[1], 'r': BLOOD[2]}[ch])
+    im.save(OUT / 'item/abyss/swordgrass.png')
 
 
 for i, n in enumerate(('steel', 'bloody', 'rusted')): giant(n, 40 + i)
-small()
+held()

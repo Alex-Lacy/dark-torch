@@ -1,0 +1,15 @@
+{
+ "type": "minecraft:entity",
+ "random_sequence": "darktorch:entities/gremlin",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:loot_table",
+     "value": "minecraft:entities/husk"
+    }
+   ]
+  }
+ ]
+}

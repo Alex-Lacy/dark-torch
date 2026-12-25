@@ -1,5 +1,5 @@
 """
-Draws the block textures of the Abyss's first floors, Keter, Chokmah, Binah, Chesed and Gevurah (16x16).
+Draws the block textures of the Abyss's first floors, Keter to Yesod (16x16).
 Run from the repository: python3 tools/draw_abyss_blocks.py [output folder]
 
 Ground and stone are built the way vanilla's are: a narrow ramp laid in short runs of even density, so that a field
@@ -806,6 +806,190 @@ def daat():
     save('hollow', mist)
 
 
+# ---- Tiferet: cream stone, white marble veined with gold, tiled roofs, and the Heart's own wood ----
+
+BETH = ramp('a08657', 'bfa674', 'd2bc8d', 'e0cda3', 'efe1bd')
+BETHF = ramp('ad9463', 'c3ab7a', 'ceb88a', 'd8c498', 'e2d0a8', 'efe2c1')
+GILT = ramp('b9b1a0', 'd6cfc0', 'e1dbcd', 'eae5d9', 'f2eee5', 'fbf9f3')
+VEIN = ramp('9c6f22', 'c9942f', 'efc35a', 'ffe9a2')
+TILE = ramp('5e3a17', '8a5a22', 'a8722c', 'c48b3a', 'dfae58')
+HEART = ramp('4d2f16', '6a431f', '825529', '986837', 'b1804a')
+HEARTIN = ramp('8a5a26', 'b07a35', 'c79346', 'd8a95a', 'e9c37a')
+SUNMOSS = ramp('6d5f22', '84742b', '988736', 'ab9a44', 'c3b259', 'e2d07c')
+LEAFG = ramp('8a5f16', 'b38222', 'd3a232', 'ecc351', 'fbe08a')
+CLOTH = ramp('c8b284', 'dccba3', 'ebdfc2', 'f6eeda', 'fffbf0')
+
+
+def tiferet():
+    rock = runs(GILT[1:5], 601, (12, 36, 36, 16), (3, 4, 5, 6), thick=8)
+    for x, y in scatter(602, 3, 6): put(rock, x, y, GILT[0])
+    for path in (((0, 11), (1, 10), (2, 10), (3, 9), (4, 8), (4, 7), (5, 6), (6, 6), (7, 5), (8, 5)), ((4, 9), (5, 10), (6, 11), (6, 12)), ((11, 15), (11, 14), (12, 13), (13, 12), (14, 12), (15, 11))):
+        for k, (x, y) in enumerate(path): put(rock, x, y, VEIN[1 + k % 3 // 2]); put(rock, x, y + 1, GILT[1])
+    save('gilt_marble', rock)
+    clumps = ((3, 3), (11, 4), (6, 10), (13, 12))
+    for name, tones, glint in (('gilt_marble_gold_ore', ramp('8a5a14', 'c98f22', 'f6c93e', 'fff0a0'), 2), ('fools_gold_ore', ramp('7d6a2a', 'b39a3c', 'e2cc5c', 'fdf6b8'), 4)):
+        ore = rock.copy()
+        for n, (x, y) in enumerate(clumps):
+            for dx, dy, t in ((0, 0, 2), (1, 0, 1), (0, 1, 1), (-1, 0, 2), (0, -1, 3), (1, 1, 0), (-1, 1, 0), (2, 0, 0), (1, -1, 2)):
+                if (dx, dy) == (2, 0) and n % 2: continue
+                put(ore, x + dx, y + dy, tones[t])
+        for x, y in scatter(603, glint, 5): put(ore, x, y, tones[3])
+        save(name, ore)
+    moss = runs(SUNMOSS[:4], 604, (16, 32, 34, 18), (1, 1, 2, 2), thick=10)
+    for x, y in scatter(605, 10, 3.4): put(moss, x, y, SUNMOSS[4])
+    for x, y in scatter(606, 5, 5): put(moss, x, y, SUNMOSS[5])
+    save('sun_moss', moss)
+
+    save('bethel_stone', stone(BETHF, 610, pits=3))
+    save('polished_bethel_stone', polished(BETH, 611))
+    save('bethel_bricks', bricks(BETH, 612, chips=2))
+    # the sun of six rays
+    sun = polished(BETH, 613)
+    for y in range(S):
+        for x in range(S):
+            dx, dy = x - 7.5, y - 7.5
+            d, a = math.hypot(dx, dy), math.atan2(dy, dx)
+            if d < 2.4: put(sun, x, y, VEIN[3 if dx + dy < 0 else 2])
+            elif d < 6.2 and abs(math.sin(a * 3)) < 0.42 - d * 0.045: put(sun, x, y, VEIN[2 if d < 4.5 else 1])
+            elif 6.2 <= d < 7: put(sun, x, y, BETH[0])
+    save('chiseled_bethel_stone', sun)
+    col = runs(BETH[2:5], 614, (20, 50, 30), (4, 5, 6, 8), upright=True)
+    for y in range(S):
+        for x in (3, 8, 12): put(col, x, y, BETH[0])
+        for x in (4, 9, 13): put(col, x, y, BETH[1])
+        put(col, 0, y, BETH[4]); put(col, 15, y, BETH[1])
+    save('bethel_pillar', col)
+    end = polished(BETH, 615)
+    for i in range(4, 12):
+        for x, y in ((i, 4), (4, i), (i, 11), (11, i)): put(end, x, y, VEIN[1])
+    save('bethel_pillar_top', end)
+
+    # round tiles, four courses to the block, each lapping the one below
+    tiles = canvas()
+    for y in range(S):
+        for x in range(S):
+            row, down = y // 4, y % 4
+            across = (x + (row % 2) * 2) % 4
+            t = (3, 2, 2, 1)[down]
+            if across == 0: t = max(0, t - 1)
+            if down == 3 and across in (0, 3): t = 0
+            if down == 0 and across == 2: t = 4
+            put(tiles, x, y, TILE[t])
+    save('gilded_tiles', tiles)
+
+    # a floor of small stones: gold ground, cream border, and a knot of six
+    floor = canvas()
+    for y in range(S):
+        for x in range(S):
+            d = math.hypot(x - 7.5, y - 7.5)
+            a = math.atan2(y - 7.5, x - 7.5)
+            petal = 5.4 + 1.5 * math.cos(a * 6)
+            c = (VEIN[2] if (x + y) % 2 else VEIN[1]) if d < petal else (BETH[3] if (x * 3 + y) % 4 else BETH[2])
+            if petal - 0.9 < d < petal: c = (146, 74, 44, 255)
+            if d < 2: c = VEIN[3]
+            if x % 15 == 0 or y % 15 == 0: c = VEIN[1 if (x + y) % 3 else 2]
+            put(floor, x, y, c)
+    save('gold_mosaic', floor)
+
+    bark = grain(HEART[:5], 620, (1, 2, 3, 1, 0, 2, 3, 2, 1, 2, 3, 1, 0, 2, 2, 3))
+    seams = canvas()
+    for path in (((3, 0), (3, 1), (4, 2), (4, 3), (4, 4), (4, 5), (3, 6), (3, 7), (3, 8)), ((11, 6), (11, 7), (12, 8), (12, 9), (12, 10), (11, 11), (11, 12), (11, 13), (11, 14))):
+        for k, (x, y) in enumerate(path):
+            c = VEIN[0 if k in (0, len(path) - 1) else 1 + (k % 4 == 2)]
+            put(bark, x, y, c); put(seams, x, y, c); put(bark, x - 1, y, HEART[0])
+    save('heartwood_log', bark); save('heartwood_log_glow', seams)
+    # the Tree's wood where a Heart has died: grey-black, and nothing running in the seams
+    DEAD = ramp('100e0d', '1a1715', '26221f', '332e2a', '443e39')
+    bark = grain(DEAD, 620, (1, 2, 3, 1, 0, 2, 3, 2, 1, 2, 3, 1, 0, 2, 2, 3))
+    for x in range(S):
+        for y in range(S):
+            if seams.getpixel((x, y))[3]: put(bark, x, y, DEAD[0]); put(bark, x + 1, y, DEAD[4])
+    save('dead_heartwood_log', bark)
+    rings = (1, 3, 2, 3, 2, 3, 1)
+    save('dead_heartwood_log_top', log_top(DEAD, rings, (DEAD[1], DEAD[2], DEAD[0], DEAD[3])))
+    save('heartwood_log_top', log_top(HEARTIN, rings, (HEART[1], HEART[2], HEART[0], HEART[3])))
+    save('stripped_heartwood_log', grain(HEARTIN[1:5], 621, (1, 1, 2, 1, 0, 1, 2, 1, 1, 0, 1, 2, 1, 1, 0, 1)))
+    save('stripped_heartwood_log_top', log_top(HEARTIN, rings, (HEARTIN[2], HEARTIN[1], HEARTIN[2], HEARTIN[3])))
+    save('heartwood_planks', planks(HEARTIN, 622))
+    # what runs in the Heart: warm gold, moving slowly
+    save('heart_gold', lay(ramp('c9851f', 'e3a633', 'f6c550', 'ffdf83', 'fff3c0'), field(623, ((3, 3, 1.0), (6, 6, 0.6), (4, 9, 0.4))), (18, 26, 28, 20, 8)))
+    # the same with nobody home
+    save('dead_heart_gold', lay(ramp('0c0a09', '14110f', '1d1916', '292320', '3a322c'), field(623, ((3, 3, 1.0), (6, 6, 0.6), (4, 9, 0.4))), (20, 28, 28, 18, 6)))
+
+    leaves = canvas()
+    rnd = random.Random(624)
+    for y in range(S):
+        for x in range(S):
+            if rnd.random() < 0.82: put(leaves, x, y, LEAFG[rnd.choices(range(4), (14, 32, 36, 18))[0]])
+    for x, y in scatter(625, 9, 3.6): put(leaves, x, y, LEAFG[4]); put(leaves, x + 1, y, LEAFG[3]); put(leaves, x, y + 1, LEAFG[0])
+    save('heartwood_leaves', leaves)
+
+    lamp, core = canvas(), canvas()
+    for y in range(S):
+        for x in range(S):
+            edge = x in (0, 15) or y in (0, 1, 14, 15) or x in (5, 10)
+            if edge: put(lamp, x, y, TILE[3 if (x + y) % 5 == 0 else 1 if y in (1, 15) else 2])
+            else:
+                c = VEIN[3] if 4 < y < 12 and x not in (1, 14) else VEIN[2]
+                put(lamp, x, y, c); put(core, x, y, c)
+    save('street_lamp', lamp); save('street_lamp_glow', core)
+    out = canvas()
+    for y in range(S):
+        for x in range(S):
+            edge = x in (0, 15) or y in (0, 1, 14, 15) or x in (5, 10)
+            put(out, x, y, TILE[2 if edge else 0] if edge else ((52, 47, 42, 255) if (x + y) % 7 else (78, 70, 62, 255)))
+    save('dead_street_lamp', out)
+
+    # woven cloud: over and under, white and gold
+    weave = canvas()
+    for y in range(S):
+        for x in range(S):
+            over = (x // 4 + y // 4) % 2
+            k = (x if over else y) % 4
+            put(weave, x, y, CLOTH[(1, 3, 4, 2)[k]] if (x + y) % 9 else VEIN[2])
+    for i in range(0, 16, 4):
+        for j in range(16):
+            if (j // 4 + i // 4) % 2: put(weave, i, j, CLOTH[0])
+            else: put(weave, j, i, CLOTH[0])
+    save('temple_veil', weave)
+
+    door = polished(ramp('6a4316', '93641f', 'b9842b', 'd6a441', 'f3cc6c'), 630)
+    for i in range(3, 13):
+        for x, y in ((i, 3), (3, i), (i, 12), (12, i)): put(door, x, y, TILE[0])
+    for x, y in ((7, 6), (8, 6), (6, 7), (7, 7), (8, 7), (9, 7), (6, 8), (7, 8), (8, 8), (9, 8), (7, 9), (8, 9)): put(door, x, y, VEIN[3] if y < 8 else VEIN[2])
+    save('crypt_door', door)
+    for name, c in (('trial_lamp', None), ('trial_lamp_lit', VEIN)):
+        face = polished(BETH, 631)
+        glow = canvas()
+        for y in range(S):
+            for x in range(S):
+                d = math.hypot(x - 7.5, y - 7.5)
+                if d < 5.6: put(face, x, y, TILE[1] if d > 4.5 else ((40, 34, 30, 255) if (x + y) % 5 else (62, 52, 44, 255)))
+                if c and d < 4.5: put(face, x, y, c[3 if d < 2.6 else 2]); put(glow, x, y, c[3 if d < 2.6 else 2])
+        save(name, face)
+        if c: save(name + '_glow', glow)
+    bowl = runs(ramp('6b4119', '8c5a22', 'ad762e', 'cd9742'), 632, (18, 40, 30, 12), (3, 4, 5, 7), thick=6)
+    for i in range(S): put(bowl, i, 0, (236, 190, 104, 255)); put(bowl, i, 15, (74, 44, 18, 255)); put(bowl, i, 5, (84, 52, 20, 255))
+    for i in range(0, 16, 4):
+        for x, y in ((i + 1, 2), (i + 2, 2), (i, 3), (i + 3, 3)): put(bowl, x, y, (236, 190, 104, 255))
+    save('brazen_bowl', bowl)
+    save('brazen_bowl_coals', lay(ramp('1a1310', '2a1d18', '3d2a21', '55382a'), field(633, ((5, 5, 1.0), (8, 8, 0.8))), (26, 34, 26, 14)))
+    save('brazen_bowl_fire', lay(ramp('a83c10', 'e2731c', 'ffae3a', 'ffe58c'), field(633, ((5, 5, 1.0), (8, 8, 0.8))), (22, 32, 30, 16)))
+    # "I will not let thee go": a curtain of light you can see through
+    light = canvas()
+    for y in range(S):
+        for x in range(S):
+            a = 50 + (60 if x % 5 == 2 else 0) + (40 if (x * 3 + y) % 7 == 0 else 0)
+            put(light, x, y, (255, 214, 120, a))
+    save('wrestling_light', light)
+    pane = canvas()
+    for y in range(S):
+        for x in range(S):
+            lead = (x + y) % 8 == 0 or (x - y) % 8 == 0 or x in (0, 15) or y in (0, 15)
+            put(pane, x, y, (96, 66, 30, 255) if lead else ((246, 178, 70, 170) if (x // 4 + y // 4) % 3 else (255, 222, 140, 170)))
+    save('amber_glass', pane)
+
+
 # ---- Gevurah: dark red and black, iron, and whatever is still alight ----
 
 WRATH = ramp('3a100e', '541a16', '6e241e', '86332a', 'a4493b')
@@ -919,6 +1103,218 @@ def gevurah():
     save('blood_spike', spike)
 
 
+# ---- Netzach: a garden's greens with all the life gone out of them. Working textures; the Visual side draws the last ones ----
+
+TRAV = ramp('5d6557', '727a69', '838b79', '929a87', 'a5ac98', 'bcc2ae')
+TRAVF = ramp('6a7262', '7b8371', '868e7b', '909884', '9ca490', 'b2b8a4')
+DRYMOSS = ramp('4b5138', '5a6143', '69704d', '788059', '8b9269', 'a3a87f')
+SOILN = ramp('26261f', '333329', '403f33', '4d4b3d', '5c594a')
+HEDGE = ramp('1d2318', '2a3222', '38422d', '48533a', '5c684a', '7c8763')
+THORNY = ramp('2c2a20', '47432f', '665f44', '8b8362')
+LAUREL = ramp('3a3f35', '4a5044', '5b6154', '6b7263', '7e8575')
+LAURELIN = ramp('5c6353', '767d69', '8a917b', '9da38c', 'b1b69f')
+POMSKIN = ramp('5a1016', '8a1c22', 'b32c2c', 'd2503f', 'ef8a66')
+
+
+def netzach():
+    rock = runs(TRAVF[1:5], 701, (14, 38, 34, 14), (3, 4, 5, 6, 7), thick=8)
+    # travertine is full of small holes, in lines
+    for y in (3, 9, 13):
+        rnd = random.Random(700 + y)
+        for x in range(0, 16, 3):
+            if rnd.random() < 0.7: put(rock, x + rnd.randrange(2), y + rnd.randrange(2), TRAV[0])
+    save('travertine', rock)
+    save('polished_travertine', polished(TRAV[:5], 702))
+    save('travertine_bricks', bricks(TRAV[:5], 703, chips=4))
+    leaf = polished(TRAV[:5], 704)
+    for x, y in ((8, 13), (8, 12), (8, 11), (8, 10), (8, 9), (8, 8), (8, 7), (8, 6), (8, 5), (8, 4), (7, 3)): put(leaf, x, y, TRAV[0])
+    for k in range(4):
+        for side in (-1, 1):
+            for d in (1, 2, 3): put(leaf, 8 + side * d, 11 - k * 2 - d + 1, TRAV[1 if d == 2 else 0]); put(leaf, 8 + side * d, 12 - k * 2 - d + 1, TRAV[5])
+    save('chiseled_travertine', leaf)
+    for name, tones, seed in (('travertine_copper_ore', ramp('2f6a58', '4f9a7e', 'c0703e', 'f0a068'), 706), ('travertine_emerald_ore', ramp('0c5a2c', '149c48', '2fdc72', 'b4ffd2'), 707)):
+        ore = rock.copy()
+        for x, y in ((3, 4), (11, 3), (6, 10), (13, 12)):
+            for dx, dy, t in ((0, 0, 2), (1, 0, 1), (0, 1, 1), (-1, 0, 2), (0, -1, 3), (1, 1, 0), (-1, 1, 0)): put(ore, x + dx, y + dy, tones[t])
+        save(name, ore)
+    moss = runs(DRYMOSS[:4], 710, (18, 34, 32, 16), (1, 1, 2, 2), thick=10)
+    for x, y in scatter(711, 12, 3): put(moss, x, y, DRYMOSS[4]); put(moss, x, y + 1, DRYMOSS[0])
+    for x, y in scatter(712, 4, 5): put(moss, x, y, DRYMOSS[5])
+    save('dry_moss', moss)
+    soil = runs(SOILN[:4], 713, (22, 38, 28, 12), (1, 2, 3, 3), thick=8)
+    for x, y in scatter(714, 6, 4.2): put(soil, x, y, SOILN[4])
+    save('withered_soil', soil)
+    # clipped once; now more thorn than leaf
+    hedge, rnd = canvas(), random.Random(715)
+    for y in range(S):
+        for x in range(S):
+            if rnd.random() < 0.88: put(hedge, x, y, HEDGE[rnd.choices(range(5), (18, 30, 28, 16, 8))[0]])
+    for x, y in scatter(716, 7, 4):
+        for d in range(5): put(hedge, x + d, y - d // 2 + (d % 2), THORNY[1 + d % 2])
+        put(hedge, x + 2, y - 2, THORNY[3])
+    save('bramble_hedge', hedge)
+    vine, rnd = canvas(), random.Random(717)
+    for x0, tone in ((3, 1), (7, 2), (10, 1), (13, 2)):
+        x = x0
+        for y in range(S):
+            if y in (5, 11): x += rnd.choice((-1, 1))
+            if y == 15 or y == 14: x = x0
+            put(vine, x, y, THORNY[tone])
+            if (y + x0) % 5 == 0: put(vine, x + 1, y, HEDGE[4]); put(vine, x + 1, y + 1, HEDGE[3])
+            if (y + x0) % 7 == 3: put(vine, x - 1, y, HEDGE[3])
+    save('dead_vine', vine)
+    briar = canvas()
+    for x, moves, tones in ((4, 'uulluuurrrDr', THORNY), (8, 'uuuruuululuL', THORNY), (11, 'uruurruuulL', THORNY), (7, 'uluLluluu', THORNY)):
+        blade(briar, x, moves, tones[1:3])
+    for x, y in scatter(718, 14, 2.6):
+        if briar.getpixel((x, y))[3]: put(briar, x + 1, y - 1, THORNY[3])
+    save('briar', briar)
+    rose = canvas()
+    for x, moves in ((8, 'uuluuruuu'), (8, 'uurruu'), (8, 'ulluu')): blade(rose, x, moves, (HEDGE[2], HEDGE[3]))
+    for cx, cy in ((8, 5), (10, 9), (5, 10)):
+        for dx, dy, t in ((0, 0, 0), (1, 0, 1), (-1, 0, 1), (0, -1, 2), (0, 1, 0), (1, -1, 1)): put(rose, cx + dx, cy + dy, ramp('3a2422', '5a3a34', '7b584c')[t])
+    save('dead_rose', rose)
+    # stone more than wood: grey, split, long dead
+    bark = grain(LAUREL, 720, (1, 2, 3, 2, 0, 2, 3, 3, 1, 2, 3, 1, 0, 2, 3, 2))
+    check(bark, LAUREL, 4, 2, 6, LAUREL[4]); check(bark, LAUREL, 12, 9, 5, LAUREL[4])
+    for x, y in ((2, 6), (9, 12), (14, 3)): put(bark, x, y, HEDGE[4]); put(bark, x + 1, y, HEDGE[3])
+    save('laurelwood_log', bark)
+    rings = (1, 3, 2, 3, 2, 3, 1)
+    save('laurelwood_log_top', log_top(LAURELIN, rings, (LAUREL[1], LAUREL[2], LAUREL[0], LAUREL[3])))
+    save('stripped_laurelwood_log', grain(LAURELIN[1:5], 721, (1, 1, 2, 1, 0, 1, 2, 1, 1, 0, 1, 2, 1, 1, 0, 1)))
+    save('stripped_laurelwood_log_top', log_top(LAURELIN, rings, (LAURELIN[2], LAURELIN[1], LAURELIN[2], LAURELIN[3])))
+    save('laurelwood_planks', planks(LAURELIN, 722))
+    skin = lay(POMSKIN, field(724, ((4, 4, 1.0), (8, 8, 0.5))), (14, 26, 32, 20, 8))
+    for y in range(3): put(skin, 14, y, THORNY[1])
+    save('pomegranate_skin', skin)
+
+
+VIOLET = ramp('2b2342', '392f55', '463a66', '534677', '64568a', '8374ab')
+VIOLF = ramp('3f3560', '473c69', '4f4372', '574a7b', '615385', '6f6195')
+SILT = ramp('4d4568', '5b5277', '6a6086', '797096', '8e85a9')
+MOONW = ramp('a4aec6', 'bcc5d9', 'cdd5e5', 'dbe1ee', 'e8edf6', 'f7faff')
+MOONF = ramp('c3cbde', 'ced5e5', 'd6dceb', 'dfe4f0', 'e8ecf5', 'f1f4fa')
+MOONLINE = ramp('5d6fa8', '86a0e0', 'b9d0ff', 'ffffff')
+DARKS = ramp('07060d', '0c0a16', '120f20', '1a162c', '272142')
+SALT = ramp('c9c6d6', 'd7d5e2', 'e3e1ec', 'edecf4', 'f8f8fc')
+HORN = ramp('3f2614', '5d3b1f', '7d5530', 'a07547', 'c49a68')
+TUSK = ramp('b3a88f', 'cdc3aa', 'e0d8c2', 'efe9d8', 'fbf8ee')
+LIME = ramp('c8c6cf', 'd8d6de', 'e4e3e9', 'eeedf2', 'f8f7fa')
+WHEATM = ramp('6d7596', '98a2c2', 'c6cee4', 'eef2fc')
+CRABS = ramp('3a2b2f', '5e4448', '87646a', 'b28d92', 'd8bcbf')
+
+
+def crescent(im, cx, cy, r, tones, dx=2.4):
+    """The one mark all of Yesod's builders used."""
+    for y in range(S):
+        for x in range(S):
+            a, b = math.hypot(x - cx, y - cy), math.hypot(x - cx - dx, y - cy)
+            if a <= r and b > r - 0.6: put(im, x, y, tones[1 if a > r - 1 else 2])
+            elif a <= r + 0.8 and b > r + 0.2: put(im, x, y, tones[0])
+
+
+def moon_disc(im, cx, cy, r, phase, bright, dim):
+    """The Moon as it stands in a phase, 0 full to 7, the way the game draws it: lit from the left as it wanes."""
+    for y in range(S):
+        for x in range(S):
+            dx, dy = x + 0.5 - cx, y + 0.5 - cy
+            if math.hypot(dx, dy) > r: continue
+            edge = math.sqrt(max(0, r * r - dy * dy)) * math.cos(phase * math.pi / 4)
+            lit = True if phase == 0 else False if phase == 4 else -dx > -edge if phase < 4 else dx > -edge
+            put(im, x, y, bright if lit else dim)
+
+
+def yesod():
+    rock = runs(VIOLF[1:5], 801, (16, 36, 34, 14), (3, 4, 5, 6), thick=8)
+    for x, y in scatter(802, 6, 4.4): put(rock, x, y, VIOLF[5]); put(rock, x + 1, y + 1, VIOLF[0])
+    save('violet_rock', rock)
+    save('polished_violet_rock', polished(VIOLET[1:6], 803))
+    save('violet_bricks', bricks(VIOLET[1:6], 804, chips=3))
+    cut = polished(VIOLET[1:6], 805)
+    crescent(cut, 7.2, 7.5, 5, (VIOLET[0], MOONW[1], MOONW[3]))
+    save('crescent_violet_rock', cut)
+    save('violet_silt', runs(SILT[:4], 806, (18, 36, 32, 14), (1, 2, 2, 3), thick=8))
+    pan = runs(SALT[1:], 807, (18, 34, 32, 16), (2, 3, 4), thick=8)
+    for x, y in scatter(808, 9, 3.6): put(pan, x, y, SALT[0]); put(pan, x + 1, y, SALT[1])
+    save('moon_salt', pan)
+    # Moonstone: smooth and cool. Its cracks only show when it is about to go.
+    stone = runs(MOONF[1:5], 810, (16, 34, 34, 16), (3, 4, 5, 6, 7), thick=9)
+    for x, y in scatter(811, 5, 4.6): put(stone, x, y, MOONF[0]); put(stone, x + 1, y, MOONF[1])
+    save('moonstone', stone)
+    going = stone.copy()
+    for x, y, moves in ((2, 0, 'ddrddrrdrddrdrddrr'), (9, 6, 'rrurruurr'), (6, 9, 'lddlldldd')):
+        for m in moves:
+            put(going, x, y, MOONLINE[0]); put(going, x + 1, y, MOONLINE[1])
+            x, y = x + {'r': 1, 'l': -1}.get(m, 0), y + {'d': 1, 'u': -1}.get(m, 0)
+    save('moonstone_going', going)
+    glow, base = canvas(), going.load()
+    for y in range(S):
+        for x in range(S):
+            if base[x, y] in (MOONLINE[0], MOONLINE[1]): put(glow, x, y, MOONLINE[1 if base[x, y] == MOONLINE[0] else 2])
+    save('moonstone_going_glow', glow)
+    # What's left when it has gone: a few flecks of the light it had.
+    for name, n, seed in (('moonstone_gone', 5, 812), ('moonstone_coming', 26, 813)):
+        ghost = canvas()
+        for x, y in scatter(seed, n, 1.6 if n > 9 else 4): put(ghost, x, y, MOONW[2])
+        save(name, ghost)
+    dew = canvas()
+    for x, y in ((3, 4), (11, 3), (7, 8), (13, 11), (4, 12), (9, 13)):
+        put(dew, x, y, (232, 246, 255, 255)); put(dew, x + 1, y, (170, 208, 246, 255)); put(dew, x, y + 1, (150, 190, 236, 255)); put(dew, x + 1, y + 1, (108, 148, 204, 255))
+    save('moondew_beads', dew)
+    for name, tones, seed in (('moonstone_lapis_ore', ramp('1a2c86', '2c4cc0', '5078ec', '9cb8ff'), 815), ('moonstone_diamond_ore', ramp('14838c', '2cc0c4', '78ecec', 'dcffff'), 816)):
+        ore = stone.copy()
+        for x, y in ((3, 4), (11, 3), (6, 10), (13, 12)):
+            for dx, dy, t in ((0, 0, 2), (1, 0, 1), (0, 1, 1), (-1, 0, 2), (0, -1, 3), (1, 1, 0), (-1, 1, 0)): put(ore, x + dx, y + dy, tones[t])
+        save(name, ore)
+    # Shadowstone: black on black, and only the dust that has come down on it to say it's there.
+    dark = runs(DARKS[:4], 820, (30, 36, 24, 10), (3, 4, 5, 6), thick=8)
+    save('shadowstone_going', dark.copy())
+    for x, y in scatter(821, 4, 5): put(dark, x, y, (122, 118, 190, 255))
+    save('shadowstone', dark)
+    top = dark.copy()
+    rnd = random.Random(822)
+    drift = field(823, ((4, 4, 1.0), (8, 8, 0.7)))
+    for y in range(S):
+        for x in range(S):
+            if drift[y][x] + rnd.random() * 0.7 > 1.32: put(top, x, y, MOONF[rnd.randrange(3)])
+            elif drift[y][x] + rnd.random() * 0.7 > 1.18: put(top, x, y, SILT[1])
+    save('shadowstone_top', top)
+    for name, n, seed in (('shadowstone_gone', 3, 824), ('shadowstone_coming', 16, 825)):
+        ghost = canvas()
+        for x, y in scatter(seed, n, 2 if n > 9 else 5): put(ghost, x, y, DARKS[4])
+        save(name, ghost)
+    # The two gates true and false dreams come through.
+    save('horn', grain(HORN, 830, (1, 2, 3, 2, 1, 2, 3, 4, 3, 2, 1, 2, 3, 2, 1, 0)))
+    save('horn_top', log_top(HORN, (2, 3, 2, 1, 2, 3, 1), (HORN[1], HORN[2], HORN[0], HORN[3])))
+    save('ivory', grain(TUSK, 831, (3, 3, 4, 3, 2, 3, 4, 4, 3, 3, 2, 3, 4, 3, 3, 1)))
+    save('ivory_top', log_top(TUSK, (3, 2, 3, 4, 3, 2, 3), (TUSK[1], TUSK[2], TUSK[0], TUSK[3])))
+    save('whitewash', runs(LIME[1:5], 832, (8, 28, 44, 20), (4, 5, 6, 7), thick=6))
+    wheat = canvas()
+    for x, moves in ((2, 'uuuuuuuuruu'), (5, 'uuuuuluuuuuu'), (8, 'uuuuuuuuuuu'), (11, 'uuuuuruuuuu'), (14, 'uuuuuuuluu')):
+        blade(wheat, x, moves, WHEATM[0:2])
+    for x, y in ((3, 4), (4, 3), (8, 4), (12, 4), (13, 5)):
+        for d in range(4): put(wheat, x, y + d, WHEATM[3 if d % 2 else 2]); put(wheat, x - 1, y + d, WHEATM[2 if d % 2 else 1])
+    save('moon_wheat', wheat)
+    for phase in range(8):
+        dial = polished(VIOLET[1:6], 803)
+        for k in range(8):
+            a = k * math.pi / 4 - math.pi / 2
+            put(dial, int(8 + math.cos(a) * 7), int(8 + math.sin(a) * 7), MOONLINE[3] if k == phase else VIOLET[0])
+        moon_disc(dial, 8, 8, 5, phase, MOONW[4], VIOLET[0])
+        if phase < 3 or phase > 5:
+            for x, y in ((7, 6), (9, 9), (6, 9)):
+                if dial.getpixel((x, y)) == MOONW[4]: put(dial, x, y, MOONW[1])
+        save(f'moon_dial_{phase}', dial)
+    shell = runs(VIOLF[1:5], 840, (16, 36, 34, 14), (3, 4, 5, 6), thick=8)
+    for x, y in ((3, 7), (11, 7)):
+        put(shell, x, y, DARKS[0]); put(shell, x + 1, y, DARKS[0]); put(shell, x, y - 1, CRABS[3])
+    for x in range(1, 15): put(shell, x, 14, CRABS[1 + (x % 3 == 0)]); put(shell, x, 15, CRABS[0])
+    save('hermit_crab_shell', shell)
+    cloth = runs(ramp('8f8bb4', 'a5a2c6', 'b9b7d6', 'cccbe4'), 841, (20, 34, 32, 14), (2, 3, 4), thick=6)
+    for x in range(S): put(cloth, x, 11, HORN[2]); put(cloth, x, 12, HORN[3])
+    save('dream_cot', cloth)
+
+
 def effects(folder):
     """The two things Gevurah does to whoever is in it, as they show beside the inventory (18x18)."""
     def icon(name, rows, key):
@@ -943,9 +1339,15 @@ def items(folder):
     bread = pick(['', '', '', '....hhhhhh......', '..hhwwwwwwhh....', '.hwwwwwwwwwwh...', '.hwwswwwwswwwh..', 'hwwwwwwwwwwwwsh.', 'hwwwwwswwwwwssh.', 'hwwwwwwwwswwssh.', '.hwwswwwwwwsssh.', '.dhwwwwwwwssshd.', '..dhhssssshhhd..', '....dddddddd....'],
                  {'h': (214, 203, 176, 255), 'w': (253, 250, 240, 255), 's': (233, 226, 206, 255), 'd': (160, 148, 122, 255)})
     bread.save(folder / 'manna.png')
+    fruit = pick(['', '........o.o.....', '.......oroo.....', '......oorro.....', '.....orrrrroo...', '....orhrrrrrro..', '...orhhrrrrrrdo.', '...orhrrrccrrdo.', '...orrrrcswcrdo.', '...orrrcswscrdo.', '...odrrrcscrddo.', '....odrrrcrddo..', '.....oddddddo...', '......oooooo....'],
+                 {'o': (64, 12, 18, 255), 'r': (178, 44, 44, 255), 'h': (238, 138, 106, 255), 'd': (128, 26, 32, 255), 'c': (232, 206, 164, 255), 's': (214, 20, 52, 255), 'w': (255, 128, 140, 255)})
+    fruit.save(folder / 'pomegranate.png')
+    nugget = pick(['', '', '', '......dddd......', '....ddhhbbd.....', '...dhhbbbabd....', '...dhbbabbbad...', '..dbbbhbbabad...', '..dbabbbbaacd...', '...dbbabaaccd...', '....dbaaaccd....', '.....dddddd.....'],
+                  {'h': (252, 246, 190, 255), 'b': (214, 190, 86, 255), 'a': (166, 142, 56, 255), 'c': (122, 104, 44, 255), 'd': (78, 66, 32, 255)})
+    nugget.save(folder / 'fools_gold.png')
 
 
-binah(); daat(); chesed(); gevurah()
+binah(); daat(); chesed(); gevurah(); tiferet(); netzach(); yesod()
 if len(sys.argv) < 2:
     items(OUT.parent.parent / 'item/abyss')
     effects(OUT.parent.parent / 'mob_effect')

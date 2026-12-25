@@ -24,6 +24,8 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
@@ -51,6 +53,11 @@ public final class Gevurah {
     /** What a run of kills gives you, a level to a kill. */
     public static final DeferredHolder<MobEffect, MobEffect> WRATH = EFFECTS.register("wrath", () -> new Plain(MobEffectCategory.NEUTRAL, 0xE0451C));
 
+    /** Caught in the Maiden: no walking and no jumping until she lets go. */
+    public static final DeferredHolder<MobEffect, MobEffect> HELD = EFFECTS.register("held", () -> new Plain(MobEffectCategory.HARMFUL, 0x6A6A72)
+            .addAttributeModifier(Attributes.MOVEMENT_SPEED, DarkTorchMod.id("held"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL)
+            .addAttributeModifier(Attributes.JUMP_STRENGTH, DarkTorchMod.id("held"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+
     private static final class Plain extends MobEffect {
         Plain(MobEffectCategory category, int colour) {
             super(category, colour);
@@ -66,12 +73,14 @@ public final class Gevurah {
     public static final float EACH = 0.04f;
     private static final String KILLS = "darktorch_wrath", UNTIL = "darktorch_wrath_until", BURNER = "darktorch_golachab";
 
+    /** In Gevurah, or in one of its trial arenas, where its rules hold too. */
     private static boolean here(Entity e) {
-        return e.level().dimension() == Abyss.LEVEL && AbyssRules.slab(e) == AbyssMap.GEVURAH;
+        return e.level().dimension() == Abyss.LEVEL && AbyssRules.slab(e) == AbyssMap.GEVURAH || darktorch.court.trial.Trial.arena(e.level());
     }
 
     /** Whether someone's wounds stay open: in Gevurah, out of a camp's light. */
     public static boolean open(Player p) {
+        if (darktorch.court.trial.Trial.arena(p.level()) || darktorch.court.trial.Trial.of(p) != null) return true;
         if (!here(p)) return false;
         Vec3 v = Slabs.virtual(p.position());
         return AbyssLight.lamp(AbyssLight.map(p.level()), AbyssMap.GEVURAH, v.x, v.y, v.z, MENDS) == null;
@@ -184,6 +193,12 @@ public final class Gevurah {
         if (points > 0) p.addEffect(new MobEffectInstance(WRATH, FADES + 5, points - 1, true, false, true));
     }
 
+    /** A trial arena's share of the floor's rules, each second: open wounds, and Wrath that fades. */
+    public static void arena(ServerPlayer p) {
+        p.addEffect(new MobEffectInstance(OPEN_WOUNDS, 260, 0, true, false, true));
+        fade(p, p.level().getGameTime());
+    }
+
     private static void fade(ServerPlayer p, long now) {
         int points = wrath(p);
         if (points > 0 && now >= p.getPersistentData().getLongOr(UNTIL, 0)) setWrath(p, points - 1);
@@ -214,11 +229,14 @@ public final class Gevurah {
 
     /** Someone has killed something. The kill after the fifth doesn't stay down. */
     public static void killed(ServerPlayer p, Mob m) {
-        if (burner(m)) return;
+        // A Golachab, and the Executioner, give no Wrath; he never rises.
+        if (burner(m) || m instanceof darktorch.court.Executioner) return;
         if (wrath(p) < MOST) {
             setWrath(p, wrath(p) + 1);
             return;
         }
+        // A Seraph can never rise as a Golachab.
+        if (m instanceof darktorch.court.Seraph) return;
         setWrath(p, 0);
         RISING.add(new Rising(p.level(), m.getType(), m.position(), m.getYRot(), p.level().getGameTime() + 30));
         p.sendSystemMessage(Component.translatable("message.darktorch.gevurah.golachab"), true);
@@ -247,7 +265,7 @@ public final class Gevurah {
         for (int k = 1; k <= 3; k++) BLASTS.add(new Blast(level, c.position().add(way.scale(3.2 * k)).add(0, 0.3, 0), level.getGameTime() + 7L * k));
     }
 
-    static void tick(ServerLevel level) {
+    public static void tick(ServerLevel level) {
         long now = level.getGameTime();
         for (Blast b : List.copyOf(BLASTS)) if (b.level == level && now >= b.when) {
             BLASTS.remove(b);
@@ -272,6 +290,7 @@ public final class Gevurah {
         m.finalizeSpawn(level, level.getCurrentDifficultyAt(m.blockPosition()), EntitySpawnReason.TRIGGERED, null);
         m.getPersistentData().putBoolean(BURNER, true);
         m.setCustomName(Component.translatable("entity.darktorch.golachab"));
+        if (m instanceof darktorch.abyss.mob.GevurahMobs.Gremlin p) p.getUp();
         m.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, MobEffectInstance.INFINITE_DURATION, 0, false, false));
         level.addFreshEntity(m);
         level.playSound(null, m.blockPosition(), SoundEvents.BLAZE_AMBIENT, SoundSource.HOSTILE, 1.4f, 0.5f);

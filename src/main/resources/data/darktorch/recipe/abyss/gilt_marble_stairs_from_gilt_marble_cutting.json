@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": "darktorch:gilt_marble",
+ "result": {
+  "id": "darktorch:gilt_marble_stairs",
+  "count": 1
+ }
+}

@@ -38,5 +38,5 @@
     "hides": "how many of each thing lies in the chest Abaddon leaves, and the chance of each",
     "machine_says": "ABADDON'S CHEST: 2 ANGEL CORES ALWAYS. 1 MORE FOR EVERY SECOND FIGHTER. THE EYE OF THE OPHANIM COMES 1 TIME IN 20."
   },
-  {"id": "abyss_places", "kind": "lock", "label": "Where Things Lie in the Abyss", "opens_when": ["done(abyss_map)"], "covers": {"scope": ["darktorch/abyss/AbyssPlaces.java", "darktorch/abyss/AbyssMap.java", "darktorch/abyss/AbyssSites.java", "darktorch/abyss/Tables.java"], "ids": []}, "keywords": [["abyss", "where"], ["abyss", "map"], ["abyss", "how common"]], "refusal": "I will tell you what a thing is, but not where it lies. You must walk the Abyss yourself."}
+  {"id": "abyss_places", "kind": "lock", "label": "Where Things Lie in the Abyss", "opens_when": ["done(abyss_map)"], "covers": {"scope": ["darktorch/abyss/AbyssPlaces.java", "darktorch/abyss/AbyssMap.java", "darktorch/abyss/AbyssSites.java", "darktorch/abyss/Tables.java", "darktorch/abyss/CityPlan.java", "darktorch/abyss/NetzachSites.java", "darktorch/abyss/YesodSites.java"], "ids": []}, "keywords": [["abyss", "where"], ["abyss", "map"], ["abyss", "how common"]], "refusal": "I will tell you what a thing is, but not where it lies. You must walk the Abyss yourself."}
 ]

@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_column",
+ "textures": {
+  "end": "darktorch:block/abyss/chopping_block_top",
+  "side": "darktorch:block/abyss/chopping_block_side"
+ }
+}

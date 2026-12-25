@@ -102,6 +102,21 @@ public final class AbyssSky {
             GevurahSky.air(event, map, v, time, veil);
             return;
         }
+        if (slab == AbyssMap.TIFERET) {
+            look(map, slab, v);
+            TiferetSky.air(event, map, v, time, veil);
+            return;
+        }
+        if (slab == AbyssMap.NETZACH) {
+            look(map, slab, v);
+            NetzachSky.air(event, cam, v, time, veil);
+            return;
+        }
+        if (slab == AbyssMap.YESOD) {
+            look(map, slab, v);
+            YesodSky.air(event, cam, v, time, veil);
+            return;
+        }
         if (slab != AbyssMap.CHOKMAH) return;
         look(map, slab, v);
         event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), SOLID, (pose, out) -> {

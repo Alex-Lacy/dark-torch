@@ -26,7 +26,9 @@ public final class AbyssSpawner {
     private AbyssSpawner() {}
 
     /** Hostile creatures kept round each player (fewer in Binah, where each is much harder to kill) and how many of those may be Ophanim, how often one more may come (so clearing the ground buys a rest, but the first few find a new arrival SOON), how far out they're counted, and the ring they appear in. */
-    private static final int MOST = 9, MOST_IN_BINAH = 4, MOST_IN_CHESED = 6, MOST_IN_GEVURAH = 6, FEW = 3, OPHANIM = 3, EVERY = 100, SOON = 25, COUNTED = 72, NEAR = 22, FAR = 46;
+    private static final int MOST = 9, MOST_IN_BINAH = 4, MOST_IN_CHESED = 6, MOST_IN_GEVURAH = 6, MOST_IN_TIFERET = 4, MOST_IN_BLACK = 8, MOST_IN_NETZACH = 5, MOST_IN_YESOD = 5, FEW = 3, OPHANIM = 3, EVERY = 100, SOON = 25, COUNTED = 72, NEAR = 22, FAR = 46, NEAR_SMALL = 12, FAR_SMALL = 24;
+    /** An island smaller than this has no ground in the usual ring. */
+    private static final double SMALL = 20;
     /** No creature appears this near a lamp, and none walks in closer than HELD. */
     public static final double LAMP_CLEAR = 16, HELD = 12;
 
@@ -34,15 +36,19 @@ public final class AbyssSpawner {
         if (level.getDifficulty() == Difficulty.PEACEFUL || !level.getGameRules().get(GameRules.SPAWN_MONSTERS) || !level.getGameRules().get(GameRules.SPAWN_MOBS)) return;
         if ((level.getGameTime() + player.getId()) % SOON != 0) return;
         Vec3 at = player.position();
-        var near = level.getEntitiesOfClass(Mob.class, new AABB(at, at).inflate(COUNTED), m -> m instanceof Enemy);
+        var near = level.getEntitiesOfClass(Mob.class, new AABB(at, at).inflate(COUNTED), m -> m instanceof Enemy && !(m instanceof Malach) && !(m instanceof YesodMobs.Crab) && !(m instanceof net.minecraft.world.entity.monster.Shulker) && darktorch.abyss.Bodies.of(m) == null);
         int slab = Slabs.slabAt((long) Math.floor(at.x), (long) Math.floor(at.z));
         boolean binah = slab == AbyssMap.BINAH;
-        int most = binah ? MOST_IN_BINAH : slab == AbyssMap.CHESED ? MOST_IN_CHESED : slab == AbyssMap.GEVURAH ? MOST_IN_GEVURAH : MOST, room = most - near.size();
+        // Nothing comes into a living Heart's light, and the most of all comes round a dead one.
+        darktorch.abyss.Hearts.Heart heart = slab == AbyssMap.TIFERET ? darktorch.abyss.Tiferet.country(level, at) : null;
+        if (heart != null && heart.alive()) return;
+        int most = slab == AbyssMap.TIFERET ? heart == null ? MOST_IN_TIFERET : MOST_IN_BLACK : binah ? MOST_IN_BINAH : slab == AbyssMap.CHESED ? MOST_IN_CHESED : slab == AbyssMap.GEVURAH ? MOST_IN_GEVURAH : slab == AbyssMap.NETZACH ? MOST_IN_NETZACH : slab == AbyssMap.YESOD ? MOST_IN_YESOD : MOST, room = most - near.size();
         if (room <= 0 || room <= most - FEW && (level.getGameTime() + player.getId()) % EVERY != 0) return;
         boolean wheels = near.stream().filter(m -> m instanceof LesserOphan).count() < OPHANIM;
         RandomSource r = level.getRandom();
+        boolean small = closeBy(map, slab, at);
         for (int tries = 0; tries < 8; tries++) {
-            double a = r.nextDouble() * Math.PI * 2, d = NEAR + r.nextDouble() * (FAR - NEAR);
+            double a = r.nextDouble() * Math.PI * 2, d = small ? NEAR_SMALL + r.nextDouble() * (FAR_SMALL - NEAR_SMALL) : NEAR + r.nextDouble() * (FAR - NEAR);
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(at.x + Math.cos(a) * d, at.y + 14, at.z + Math.sin(a) * d);
             if (!AbyssRules.ready(level, pos)) continue;
             int floor = pos.getY() - 34;
@@ -52,11 +58,27 @@ public final class AbyssSpawner {
                 if (BinahMobs.spawn(level, pos.immutable(), r, room)) return;
                 continue;
             }
+            if (slab == AbyssMap.TIFERET) {
+                darktorch.abyss.Hearts.Heart there = darktorch.abyss.Tiferet.country(level, Vec3.atCenterOf(pos));
+                if ((there == null || !there.alive()) && TiferetMobs.spawn(level, pos.immutable(), r, room)) return;
+                continue;
+            }
             if (slab == AbyssMap.GEVURAH) {
                 double x = Slabs.virtualX(pos.getX()), z = Slabs.virtualZ(pos.getZ());
                 if (map.thermals(slab, x, pos.getY(), z, 2).stream().anyMatch(t -> t.lifts(x, pos.getY(), z))) continue;
                 AbyssMap.Kind on = map.islands(slab, x, z, x, z, pos.getY() - 8, pos.getY() + 8).stream().filter(i -> AbyssMap.column(i, x, z) != null).map(AbyssMap.Island::kind).findFirst().orElse(AbyssMap.Kind.SCORCHED);
                 if (GevurahMobs.spawn(level, pos.immutable(), r, room, on)) return;
+                continue;
+            }
+            if (slab == AbyssMap.NETZACH) {
+                double x = Slabs.virtualX(pos.getX()), z = Slabs.virtualZ(pos.getZ());
+                AbyssMap.Kind on = map.islands(slab, x, z, x, z, pos.getY() - 8, pos.getY() + 8).stream().filter(i -> AbyssMap.column(i, x, z) != null).map(AbyssMap.Island::kind).findFirst().orElse(AbyssMap.Kind.GARDEN);
+                // Nothing gets up inside her hedge, and nothing starts there either.
+                if (darktorch.abyss.Netzach.bower(level, Vec3.atCenterOf(pos)) == null && NetzachMobs.spawn(level, pos.immutable(), r, room, on)) return;
+                continue;
+            }
+            if (slab == AbyssMap.YESOD) {
+                if (YesodMobs.spawn(level, pos.immutable(), r, room)) return;
                 continue;
             }
             if (slab == AbyssMap.CHESED) {
@@ -76,6 +98,13 @@ public final class AbyssSpawner {
             }
             return;
         }
+    }
+
+    /** Half the small islands get their creatures close by. The other half are somewhere to rest. */
+    private static boolean closeBy(AbyssMap map, int slab, Vec3 at) {
+        double x = Slabs.virtualX((long) Math.floor(at.x)), z = Slabs.virtualZ((long) Math.floor(at.z));
+        for (AbyssMap.Island i : map.islands(slab, x, z, x, z, at.y - 10, at.y + 10)) if (AbyssMap.column(i, x, z) != null && Math.abs(i.y() - at.y) < 10) return i.r() < SMALL && (i.hash() & 1) == 0;
+        return false;
     }
 
     private static boolean open(ServerLevel level, BlockPos pos) {

@@ -32,15 +32,32 @@ import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 
 /** She never harms anyone, and is merciful to everyone: she heals whoever near her is worst hurt, and raises the dead. */
 public class SisterOfMercy extends Monster {
-    private static final EntityDataAccessor<Boolean> KNEELING = SynchedEntityData.defineId(SisterOfMercy.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> ACT = SynchedEntityData.defineId(SisterOfMercy.class, EntityDataSerializers.INT);
+
+    /** What she's in the middle of: how long it takes, and the tick of it that the water or the flask leaves her hands. */
+    public enum Act {
+        NONE(0, 0), MINISTER(36, 14), ANOINT(40, 16), DRINK(38, 21), RITES(0, 0);
+
+        final int takes, at;
+
+        Act(int takes, int at) {
+            this.takes = takes;
+            this.at = at;
+        }
+    }
+
     /** Marks a creature she has already raised once. */
     private static final String RISEN = "darktorch_risen";
-    private static final int KNEELS = 40, MINISTERS = 60;
+    private static final int KNEELS = 40, MINISTERS = 60, ANOINTS = 100;
     private static final double NEAR = 16, RITES = 12;
 
+    /** On the client, the tick that what she's doing last changed. */
+    public int changed;
+    private LivingEntity whom;
+    private int doing;
     private EntityType<?> dead;
     private Vec3 where;
-    private int kneeling, patience;
+    private int kneeling, patience, thirsty;
 
     public SisterOfMercy(EntityType<? extends SisterOfMercy> type, Level level) {
         super(type, level);
@@ -54,11 +71,23 @@ public class SisterOfMercy extends Monster {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
-        builder.define(KNEELING, false);
+        builder.define(ACT, 0);
     }
 
-    public boolean kneeling() {
-        return entityData.get(KNEELING);
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> data) {
+        super.onSyncedDataUpdated(data);
+        if (ACT.equals(data)) changed = tickCount;
+    }
+
+    public Act act() {
+        return Act.values()[entityData.get(ACT)];
+    }
+
+    private void begin(Act act, LivingEntity whom) {
+        entityData.set(ACT, act.ordinal());
+        this.whom = whom;
+        doing = 0;
     }
 
     @Override
@@ -75,11 +104,32 @@ public class SisterOfMercy extends Monster {
             rites(level);
             return;
         }
-        if (tickCount % MINISTERS == 0) minister(level);
-        if (tickCount % 100 == 0 && getHealth() < getMaxHealth()) {
-            heal(6);
-            playSound(SoundEvents.WITCH_DRINK, 1, 1.2f);
+        if (act() != Act.NONE) {
+            act(level);
+            return;
         }
+        if (tickCount % MINISTERS == 0) minister(level);
+        if (act() == Act.NONE && tickCount % ANOINTS == 0) anoint(level);
+        if (act() == Act.NONE && tickCount % 20 == 0 && tickCount >= thirsty && getHealth() < getMaxHealth()) {
+            thirsty = tickCount + 100;
+            begin(Act.DRINK, null);
+        }
+    }
+
+    /** Carries on with what she's started, and does it at the moment her hands do. */
+    private void act(ServerLevel level) {
+        Act act = act();
+        if (whom != null) getLookControl().setLookAt(whom, 60, 60);
+        if (++doing == act.at) {
+            boolean there = whom != null && whom.isAlive() && whom.level() == level && distanceTo(whom) < NEAR * 1.5;
+            if (act == Act.MINISTER && there) pour(level, whom);
+            if (act == Act.ANOINT && there) lob(level, whom);
+            if (act == Act.DRINK) {
+                heal(6);
+                playSound(SoundEvents.WITCH_DRINK, 1, 1.2f);
+            }
+        }
+        if (doing >= act.takes) begin(Act.NONE, null);
     }
 
     /** Heals the worst hurt creature near her. It may well be you. */
@@ -94,6 +144,11 @@ public class SisterOfMercy extends Monster {
             }
         }
         if (worst == null) return;
+        lookAt(worst, 60, 60);
+        begin(Act.MINISTER, worst);
+    }
+
+    private void pour(ServerLevel level, LivingEntity worst) {
         worst.heal(6);
         worst.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100, 0));
         lookAt(worst, 60, 60);
@@ -104,6 +159,31 @@ public class SisterOfMercy extends Monster {
         }
         level.sendParticles(ParticleTypes.HEART, to.x, to.y + 0.6, to.z, 3, 0.3, 0.3, 0.3, 0);
         playSound(SoundEvents.BOTTLE_EMPTY, 1, 1.3f);
+    }
+
+    /** Lobs a flask of oil, slowly, at someone in the air. It heals nobody and it's meant kindly. */
+    private void anoint(ServerLevel level) {
+        Player flier = level.getNearestPlayer(getX(), getY(), getZ(), NEAR, e -> e instanceof Player q && darktorch.abyss.AbyssRules.canHurt(q) && !q.onGround() && (q.getAbilities().flying || q.isFallFlying()) && !q.hasEffect(ChesedStorms.OILED) && hasLineOfSight(q));
+        if (flier == null) return;
+        lookAt(flier, 60, 60);
+        begin(Act.ANOINT, flier);
+    }
+
+    public void lob(ServerLevel level, LivingEntity p) {
+        lookAt(p, 60, 60);
+        var flask = new darktorch.abyss.ChesedOil.Flask(level, this, new net.minecraft.world.item.ItemStack(darktorch.abyss.AbyssBlocks.ANOINTING_OIL.get()));
+        // Worked back from where it should be in a second or so, with the weight and drag every thrown thing has.
+        Vec3 to = p.getBoundingBox().getCenter().subtract(flask.position());
+        int flight = 8 + (int) (to.horizontalDistance() * 1.1);
+        double carry = 0, drop = 0, falling = 0;
+        for (int t = 0; t < flight; t++) {
+            carry += Math.pow(0.99, t + 1);
+            falling = (falling + darktorch.abyss.ChesedOil.Flask.WEIGHT) * 0.99;
+            drop += falling;
+        }
+        flask.setDeltaMovement(to.x / carry, (to.y + drop) / carry, to.z / carry);
+        level.addFreshEntity(flask);
+        playSound(SoundEvents.WITCH_THROW, 1, 0.8f);
     }
 
     /** Goes to whatever fell and kneels over it; if nobody stops her, it gets up again. */
@@ -117,7 +197,7 @@ public class SisterOfMercy extends Monster {
             return;
         }
         getNavigation().stop();
-        entityData.set(KNEELING, true);
+        if (act() != Act.RITES) begin(Act.RITES, null);
         level.sendParticles(ParticleTypes.SOUL, where.x, where.y + 0.2, where.z, 1, 0.4, 0.1, 0.4, 0.02);
         if (++kneeling < KNEELS) return;
         if (dead.create(level, EntitySpawnReason.TRIGGERED) instanceof Mob risen) {
@@ -134,7 +214,7 @@ public class SisterOfMercy extends Monster {
     private void forget() {
         dead = null;
         kneeling = 0;
-        entityData.set(KNEELING, false);
+        if (act() == Act.RITES) begin(Act.NONE, null);
     }
 
     @Override

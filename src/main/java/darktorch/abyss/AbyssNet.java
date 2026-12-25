@@ -30,7 +30,75 @@ public final class AbyssNet {
                     if (AbyssLight.client() != null) AbyssLight.client().call(payload.x, payload.y, payload.z, payload.until);
                 })
                 .playToClient(Bolt.TYPE, Bolt.CODEC, (payload, context) -> draw.accept(payload))
+                .playToClient(MoonSet.TYPE, MoonSet.CODEC, (payload, context) -> Yesod.setClient(payload.on()))
+                .playToClient(Lamps.TYPE, Lamps.CODEC, (payload, context) -> Yesod.setClientLamps(payload.lit().toArray(Yesod.Lamp[]::new)))
+                .playToClient(Taken.TYPE, Taken.CODEC, (payload, context) -> Lashes.mine = payload.lashes())
+                .playToClient(Dream.TYPE, Dream.CODEC, (payload, context) -> dream.accept(payload))
                 .playToClient(Blank.TYPE, Blank.CODEC, (payload, context) -> clientBlankUntil = payload.until());
+    }
+
+    /** How far on from the world's clock the Moon's is. */
+    record MoonSet(long on) implements CustomPacketPayload {
+        static final Type<MoonSet> TYPE = new Type<>(DarkTorchMod.id("moon_set"));
+        static final StreamCodec<RegistryFriendlyByteBuf, MoonSet> CODEC = StreamCodec.composite(ByteBufCodecs.LONG, MoonSet::on, MoonSet::new);
+
+        @Override
+        public Type<MoonSet> type() {
+            return TYPE;
+        }
+    }
+
+    /** The dew lanterns that are burning. */
+    record Lamps(java.util.List<Yesod.Lamp> lit) implements CustomPacketPayload {
+        static final Type<Lamps> TYPE = new Type<>(DarkTorchMod.id("dew_lamps"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Lamps> CODEC = StreamCodec.composite(StreamCodec.composite(ByteBufCodecs.DOUBLE, Yesod.Lamp::x, ByteBufCodecs.DOUBLE, Yesod.Lamp::y, ByteBufCodecs.DOUBLE, Yesod.Lamp::z, ByteBufCodecs.LONG, Yesod.Lamp::until, Yesod.Lamp::new).apply(ByteBufCodecs.list()), Lamps::lit, Lamps::new);
+
+        @Override
+        public Type<Lamps> type() {
+            return TYPE;
+        }
+    }
+
+    /** How many lashes this player has taken for Dulcinea. */
+    record Taken(int lashes) implements CustomPacketPayload {
+        static final Type<Taken> TYPE = new Type<>(DarkTorchMod.id("lashes"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Taken> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Taken::lashes, Taken::new);
+
+        @Override
+        public Type<Taken> type() {
+            return TYPE;
+        }
+    }
+
+    static void lashes(ServerPlayer p, int taken) {
+        if (p.connection.hasChannel(Taken.TYPE)) PacketDistributor.sendToPlayer(p, new Taken(taken));
+    }
+
+    /** A dream: which picture, and which gate it came through. */
+    public record Dream(String of, boolean horn) implements CustomPacketPayload {
+        static final Type<Dream> TYPE = new Type<>(DarkTorchMod.id("dream"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Dream> CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, Dream::of, ByteBufCodecs.BOOL, Dream::horn, Dream::new);
+
+        @Override
+        public Type<Dream> type() {
+            return TYPE;
+        }
+    }
+
+    /** Set by the client. */
+    public static java.util.function.Consumer<Dream> dream = d -> {};
+
+    static void dream(ServerPlayer p, String of, boolean horn) {
+        if (p.connection.hasChannel(Dream.TYPE)) PacketDistributor.sendToPlayer(p, new Dream(of, horn));
+    }
+
+    static void moon(ServerPlayer p) {
+        if (p.connection.hasChannel(MoonSet.TYPE)) PacketDistributor.sendToPlayer(p, new MoonSet(Yesod.set()));
+        lamps(p);
+    }
+
+    static void lamps(ServerPlayer p) {
+        if (p.connection.hasChannel(Lamps.TYPE)) PacketDistributor.sendToPlayer(p, new Lamps(java.util.List.of(Yesod.lamps(p.level().getServer().getLevel(Abyss.LEVEL)))));
     }
 
     /** Da'at's curse for climbing out of it: the interface stays gone until this game time (0: it isn't). */
@@ -94,6 +162,10 @@ public final class AbyssNet {
 
     static void login(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer p && p.connection.hasChannel(MapSeed.TYPE)) PacketDistributor.sendToPlayer(p, new MapSeed(AbyssMap.abyssSeed(p.level().getServer().overworld().getSeed())));
-        if (event.getEntity() instanceof ServerPlayer p) blank(p, AbyssRules.blankUntil(p));
+        if (event.getEntity() instanceof ServerPlayer p) {
+            lashes(p, Lashes.suit(p).lashes());
+            blank(p, AbyssRules.blankUntil(p));
+            moon(p);
+        }
     }
 }
