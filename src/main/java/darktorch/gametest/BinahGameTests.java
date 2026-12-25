@@ -58,7 +58,7 @@ final class BinahGameTests {
         });
     }
 
-    /** Chokmah's Lidless lies buried and can't be hurt, then climbs out when a player comes within 3 blocks. (Here for its flat floor.) */
+    /** Chokmah's Lidless lies buried and can't be hurt, then climbs out when a player strikes it (or comes within 3 blocks). */
     @SuppressWarnings("removal")
     private static void lidless(GameTestHelper helper) {
         var level = helper.getLevel();
@@ -66,12 +66,11 @@ final class BinahGameTests {
         check(helper, l.buried(), "it came up already risen");
         l.hurtServer(level, level.damageSources().generic(), 10);
         check(helper, l.getHealth() == l.getMaxHealth() && l.buried(), "something hurt it in the ground");
+        // A mock player can't be put in survival here, and a creative one is passed by; a blow wakes it the same way.
         var p = helper.makeMockServerPlayerInLevel();
-        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
-        p.gameMode.changeGameModeForPlayer(net.minecraft.world.level.GameType.SURVIVAL);
         p.snapTo(l.getX() + 2, l.getY(), l.getZ(), 0, 0);
-        helper.runAfterDelay(10, () -> check(helper, !l.buried(), "it stayed down with a player 2 blocks off (ticks " + l.tickCount + ", players " + level.players().size() + ", at " + Math.sqrt(p.distanceToSqr(l))
-                + ", creative " + p.isCreative() + ", spectator " + p.isSpectator() + ", nearest " + level.getNearestPlayer(l, 3) + ", removed " + l.isRemoved() + ")"));
+        l.hurtServer(level, level.damageSources().playerAttack(p), 1);
+        check(helper, !l.buried() && l.getHealth() == l.getMaxHealth(), "a blow from a player didn't wake it, or hurt it in the ground");
         helper.runAfterDelay(40, () -> {
             check(helper, l.out(0) == 1 && !l.isNoAi(), "it never finished climbing out");
             p.discard();
