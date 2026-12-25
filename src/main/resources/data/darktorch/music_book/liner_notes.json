@@ -1,0 +1,192 @@
+[
+ {
+  "section": "Chokmah, the Scattered Stars",
+  "entries": [
+   {
+    "event": "music.abyss.chokmah",
+    "title": "O Holy Night",
+    "note": "The carol as the stars might remember it: four scraps of tune on piano and harp, a long way apart, with one low string holding the dark between them."
+   },
+   {
+    "event": "music.abyss.chokmah.2",
+    "title": "Star in the East",
+    "note": "Three wheels of notes, in seven, five and eight, spin up like an old 1970s synthesizer, turn against each other, and run down one by one. Somewhere in the clockwork is a hymn from 1826."
+   }
+  ]
+ },
+ {
+  "section": "Binah, the Black Sea",
+  "entries": [
+   {
+    "event": "music.abyss.binah",
+    "title": "The Ferryman's Song",
+    "note": "\"Michael, Row the Boat Ashore\", rowed very slowly, on accordion and harp. The shore isn't getting any closer."
+   },
+   {
+    "event": "music.abyss.binah.2",
+    "title": "The Box in the Grave",
+    "note": "Somebody wound a music box and buried it. It plays the sailors' hymn, \"Eternal Father, Strong to Save\", as a small quick waltz until the spring runs down."
+   }
+  ]
+ },
+ {
+  "section": "Binah: the Grave Warden",
+  "entries": [
+   {
+    "event": "music.boss.grave_warden",
+    "title": "Wayfaring Stranger",
+    "note": "A ghost-rider western: twanging guitar, kettledrums, and a gallop that never tires, because the horse is dead."
+   },
+   {
+    "event": "music.boss.grave_warden.2",
+    "title": "On Foot",
+    "note": "The same song after the horse is gone. The gallop stops. He doesn't."
+   }
+  ]
+ },
+ {
+  "section": "Chesed, the Drowned Mercy",
+  "entries": [
+   {
+    "event": "music.abyss.chesed",
+    "title": "Showers",
+    "note": "Dub reggae in the rain. The hymn was \"There Shall Be Showers of Blessing\". The tune has been washed out of it, and what's left is the bass, the drums and the echo."
+   },
+   {
+    "event": "music.abyss.chesed.2",
+    "title": "The Last Dance",
+    "note": "A slow waltz for a flooded hall, on \"Come, Ye Sinners\". The first verse sits on sad chords. Then the very same notes come back over kind ones, and that is the forgiveness."
+   }
+  ]
+ },
+ {
+  "section": "Chesed: the King of Tithes",
+  "entries": [
+   {
+    "event": "music.boss.king_of_tithes",
+    "title": "In Ten",
+    "note": "A heavy dance on \"Old Hundredth\", the tune played while the plate goes round. It's counted in ten, and the tenth beat is left empty, because it's his."
+   },
+   {
+    "event": "music.boss.king_of_tithes.2",
+    "title": "In Nine",
+    "note": "He has taken his tenth. The dance goes on without it."
+   }
+  ]
+ },
+ {
+  "section": "Gevurah, the Furnace",
+  "entries": [
+   {
+    "event": "music.abyss.gevurah",
+    "title": "Twelve Bars in Five",
+    "note": "A parched desert blues, five beats to the bar for the fifth sphere. The slide guitar is singing the Dies irae, the old chant for the day of wrath."
+   },
+   {
+    "event": "music.abyss.gevurah.2",
+    "title": "And Why Not Every Man",
+    "note": "\"Didn't my Lord deliver Daniel?\" A fast gospel shout for organ, electric piano and clapping hands. The question isn't answered."
+   }
+  ]
+ },
+ {
+  "section": "Gevurah: trial by combat",
+  "entries": [
+   {
+    "event": "music.trial.round1",
+    "title": "The Charge",
+    "note": "An old burial hymn asks \"And am I born to die?\" and gets its answer at a gallop, seven beats to the bar. Hand drums, wire strings, twenty-four husks."
+   },
+   {
+    "event": "music.trial.round2",
+    "title": "The Witnesses",
+    "note": "\"Were you there?\" asks the hymn, and four of them were. A tango for an accordion, a nervous piano and people watching from above."
+   },
+   {
+    "event": "music.trial.round3",
+    "title": "The Arrest",
+    "note": "\"Let my people go\", on fuzz bass and church organ. The answer is no, and it has a very good drummer."
+   },
+   {
+    "event": "music.trial.round4",
+    "title": "The Accuser",
+    "note": "A synagogue melody read into the record while a room of clerks counts, each to a different number. Somebody is writing down everything you do."
+   },
+   {
+    "event": "music.trial.round4.2",
+    "title": "So Sworn",
+    "note": "The same tune with the lights turned red. The clerks have been replaced by a machine, and the machine has your file."
+   },
+   {
+    "event": "music.trial.round5",
+    "title": "The Executioner",
+    "note": "The Battle Hymn at the pace of a man who has never needed to hurry. All of the stomp, none of the glory."
+   },
+   {
+    "event": "music.trial.round5.2",
+    "title": "The Dragged Axe",
+    "note": "Onward, Christian soldiers, one boot at a time. The bass opens and closes like something breathing under the floor."
+   },
+   {
+    "event": "music.trial.round5.3",
+    "title": "The Hood Burns",
+    "note": "Two marching hymns that turn out to fit inside each other, at twice the speed of sense. After ten dark minutes, the sun comes up while you are still fighting."
+   },
+   {
+    "event": "music.trial.end",
+    "title": "Carry Out the Sentence",
+    "note": "The last words of the hymn, and the chord they were always walking toward."
+   }
+  ]
+ },
+ {
+  "section": "Tiferet, the lit cities",
+  "entries": [
+   {
+    "event": "music.abyss.tiferet",
+    "title": "Jacob's Ladder",
+    "note": "Two West African harps on \"Nearer, My God, to Thee\". One plays the tune falling, the other plays it upside down, rising. Near the end they pass each other on the ladder."
+   },
+   {
+    "event": "music.abyss.tiferet.2",
+    "title": "Wrestling Jacob",
+    "note": "A bronze gamelan for a golden city. Every note is struck by two instruments tuned slightly apart, so the whole city shimmers, and nothing in it quite agrees."
+   }
+  ]
+ },
+ {
+  "section": "Tiferet: the Disputers",
+  "entries": [
+   {
+    "event": "music.boss.disputers",
+    "title": "The Argument",
+    "note": "Two dead brothers, two pianos, one funeral march. The younger answers the elder upside down and too soon."
+   },
+   {
+    "event": "music.boss.disputers.2",
+    "title": "The Agreement",
+    "note": "At last they play the same tune, one just behind the other, as Thomas Tallis meant it. The only thing they agree on is you."
+   }
+  ]
+ },
+ {
+  "section": "Netzach, the Dead Garden",
+  "entries": [
+   {
+    "event": "music.abyss.netzach",
+    "title": "They Are Getting Up",
+    "note": "An old court dance on \"Go Down, Moses\". It starts alone. The other instruments fall in behind it, one after another, like things that follow you."
+   }
+  ]
+ },
+ {
+  "section": "Yesod, the Moon's country",
+  "entries": [
+   {
+    "event": "music.abyss.yesod",
+    "title": "Moonrise",
+    "note": "Slow trip-hop at night, on an old German song about a moon you can only see half of. As it wanes, a dark guitar picks up exactly the notes the piano loses."
+   }
+  ]
+ }
+]

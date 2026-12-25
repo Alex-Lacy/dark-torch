@@ -48,6 +48,7 @@ public class DarkTorchMod {
         darktorch.endgame.SoilHarvest.register(NeoForge.EVENT_BUS);
         darktorch.abyss.Abyss.register(modBus, NeoForge.EVENT_BUS);
         darktorch.relic.Relics.register(modBus, NeoForge.EVENT_BUS);
+        darktorch.music.HymnBook.register(modBus);
         darktorch.gametest.DarkTorchGameTests.register(modBus);
         darktorch.raziel.Raziel.register(modBus, container);
         darktorch.claude.ClaudeCommand.register(container); // after everything that uses Claude
