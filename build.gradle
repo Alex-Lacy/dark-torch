@@ -210,7 +210,7 @@ idea {
 
 tasks.named('test', Test).configure {
     useJUnitPlatform()
-    testLogging { events 'passed', 'failed', 'skipped' }
+    testLogging { events 'passed', 'failed', 'skipped'; showStandardStreams = true }
 }
 
 
