@@ -422,6 +422,10 @@ public final class AbyssBlocks {
     public static final DeferredBlock<ShelfmarkBlock> SHELFMARK = block("shelfmark", ShelfmarkBlock::new, p -> p.mapColor(MapColor.GOLD).instabreak().noCollision().noOcclusion().sound(SoundType.COPPER));
     public static final DeferredBlock<net.minecraft.world.level.block.CarpetBlock> LOOSE_PAPER = block("loose_paper", net.minecraft.world.level.block.CarpetBlock::new, p -> p.mapColor(MapColor.SNOW).instabreak().noCollision().noOcclusion().replaceable().sound(SoundType.LEAF_LITTER));
 
+    /** What Hod's skeletons open letters with. */
+    public static final DeferredItem<Item> LETTER_KNIFE = ITEMS.registerItem("letter_knife", Item::new, p -> p.sword(net.minecraft.world.item.ToolMaterial.COPPER, 2, -1.8f));
+    static { addToTab(LETTER_KNIFE); }
+
     // ---- Malkuth ----
 
     public static final DeferredBlock<Block> KINGDOMSTONE = stone("kingdomstone", MapColor.TERRACOTTA_BROWN, 2f, SoundType.DEEPSLATE), POLISHED_KINGDOMSTONE = stone("polished_kingdomstone", MapColor.TERRACOTTA_BROWN, 2f, SoundType.POLISHED_DEEPSLATE),

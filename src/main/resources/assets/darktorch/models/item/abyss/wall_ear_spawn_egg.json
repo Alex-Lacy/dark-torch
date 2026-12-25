@@ -1,0 +1,6 @@
+{
+ "parent": "minecraft:item/generated",
+ "textures": {
+  "layer0": "darktorch:item/wall_ear_spawn_egg"
+ }
+}
