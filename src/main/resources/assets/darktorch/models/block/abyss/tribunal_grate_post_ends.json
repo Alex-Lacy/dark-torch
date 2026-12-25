@@ -1,0 +1,9 @@
+{
+ "parent": "minecraft:block/iron_bars_post_ends",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "particle": "darktorch:block/abyss/tribunal_iron",
+  "bars": "darktorch:block/abyss/tribunal_grate",
+  "edge": "darktorch:block/abyss/tribunal_iron"
+ }
+}

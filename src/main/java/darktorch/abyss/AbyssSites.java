@@ -834,7 +834,7 @@ final class AbyssSites {
         s.set(0, 4, 0, post.setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, s.face(Direction.EAST).getAxis()));
         s.set(1, 4, 0, post.setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS, s.face(Direction.EAST).getAxis()));
         s.set(0, 3, 0, Blocks.IRON_CHAIN.defaultBlockState());
-        s.set(0, 2, 0, block("trial_gong"));
+        s.set(0, 2, 0, block("trial_gong").setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_AXIS, s.face(Direction.EAST).getAxis()));
         s.b.put(s.wx(2, 2), s.y + 1, s.wz(2, 2), block("trial_rewards"), "darktorch:trial_rewards", t -> {});
     }
 

@@ -1,7 +1,10 @@
 {
  "variants": {
-  "": {
+  "half=lower": {
    "model": "darktorch:block/abyss/trial_door"
+  },
+  "half=upper": {
+   "model": "darktorch:block/abyss/trial_door_top"
   }
  }
 }

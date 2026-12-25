@@ -1515,19 +1515,75 @@ write(D / 'loot_table/entities/bailiff.json', {'type': 'minecraft:entity', 'rand
      'entries': [{'type': 'minecraft:item', 'name': 'minecraft:iron_chain'}]}]})
 names |= {'entity.darktorch.bailiff': 'Bailiff', 'entity.darktorch.bailiffs_hook': "Bailiff's Hook", 'entity.darktorch.bailiffs_stake': "Bailiff's Stake",
           'item.darktorch.bailiff_spawn_egg': 'Bailiff Spawn Egg', 'entity.darktorch.accuser': 'The Accuser', 'item.darktorch.accuser_spawn_egg': 'Accuser Spawn Egg'}
-# The trial: STAND-IN looks from the game's own textures until the art thread draws them.
-TRIAL_LOOKS = {'tribunal_stone': {'parent': MC + 'cube_all', 'textures': {'all': MC + 'polished_blackstone_bricks'}},
-               'chopping_block': {'parent': MC + 'cube_column', 'textures': {'side': MC + 'stripped_dark_oak_log', 'end': MC + 'stripped_dark_oak_log_top'}},
-               'trial_gong': {'parent': MC + 'cube_column', 'textures': {'side': MC + 'raw_iron_block', 'end': MC + 'iron_block'}},
-               'trial_door': {'parent': MC + 'cube_all', 'textures': {'all': MC + 'iron_trapdoor'}, 'render_type': 'minecraft:cutout'},
-               'trial_rewards': {'parent': MC + 'cube_bottom_top', 'textures': {'side': MC + 'barrel_side', 'top': MC + 'barrel_top', 'bottom': MC + 'barrel_bottom'}}}
-for b, look in TRIAL_LOOKS.items():
-    m = model(b, look)
-    state(b, {'variants': {'': {'model': m}}})
-    item(b, m)
+# The trial. Drawn by tools/draw_trial.py.
+# Flags with a worn, a cracked and, now and then, a marked one among them.
+state('tribunal_stone', {'variants': {'': [{'model': model(b, {'parent': MC + 'cube_all', 'textures': {'all': TEX + b}}), 'weight': w}
+                                           for b, w in (('tribunal_stone', 48), ('tribunal_stone_worn', 7), ('tribunal_stone_cracked', 5), ('tribunal_stone_marked', 1))]}})
+item('tribunal_stone', MOD + 'tribunal_stone')
+# The grate stands like iron bars do, in its own iron.
 bars = json.loads(Path('tools/iron_bars_state.json').read_text())
+for part in bars['multipart']:
+    kind = part['apply']['model'].removeprefix(MC + 'iron_bars_')
+    part['apply']['model'] = model('tribunal_grate_' + kind, {'parent': MC + 'iron_bars_' + kind, 'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + 'tribunal_iron', 'bars': TEX + 'tribunal_grate', 'edge': TEX + 'tribunal_iron'}})
 state('tribunal_grate', bars)
-item('tribunal_grate', 'minecraft:item/iron_bars')
+write(A / 'models/item/abyss/tribunal_grate.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': TEX + 'tribunal_grate'}})
+item('tribunal_grate', ITEM + 'tribunal_grate')
+
+
+def piece(texture, frm, to, uv=None, turn=None, faces='nsewud', glow=False):
+    """One box of a trial block, its picture laid on by its own measure unless uv says otherwise."""
+    names_ = {'n': 'north', 's': 'south', 'e': 'east', 'w': 'west', 'u': 'up', 'd': 'down'}
+    size = [min(16, b - a) for a, b in zip(frm, to)]
+    flat_ = {'n': size[:2], 's': size[:2], 'e': size[2:] + size[1:2], 'w': size[2:] + size[1:2], 'u': [size[0], size[2]], 'd': [size[0], size[2]]}
+    e = {'from': list(frm), 'to': list(to), 'faces': {names_[f]: {'texture': texture, 'uv': uv[f] if uv and f in uv else [0, 0] + flat_[f]} for f in faces}}
+    if turn:
+        e['rotation'] = turn
+    if glow:
+        e['light_emission'] = 15
+        e['shade'] = False
+    return e
+
+
+# The chopping block, with the axe left standing in it.
+tilt = {'origin': [8, 16, 8], 'axis': 'z', 'angle': -22.5}
+m = model('chopping_block', {'parent': MC + 'block', 'textures': {'particle': TEX + 'chopping_block_side', 'side': TEX + 'chopping_block_side', 'top': TEX + 'chopping_block_top', 'axe': TEX + 'headsman_axe', 'haft': TEX + 'stripped_emberwood_log'}, 'elements': [
+    box({f: '#top' if f in ('up', 'down') else '#side' for f in FACES}),
+    piece('#axe', (2, 14, 10.5), (10, 25, 11.5), {'n': [3, 5, 11, 16], 's': [3, 5, 11, 16]}, tilt), piece('#axe', (0.5, 14, 10.7), (2, 20, 11.3), {'n': [0, 10, 2, 16], 's': [0, 10, 2, 16]}, tilt),
+    piece('#axe', (4.5, 22, 9.5), (7.5, 26, 12.5), None, tilt), piece('#haft', (7.5, 23.2, 10.2), (30, 24.8, 11.8), None, tilt), piece('#axe', (30, 22.8, 9.8), (31, 25.2, 12.2), None, tilt)]})
+state('chopping_block', {'variants': {'': {'model': m}}})
+item('chopping_block', m)
+# The gong: a disc of beaten iron. At the ring it hangs in the great frame; in the arena it brings its own.
+DISC = [(1, 5, 6), (2, 3, 10), (3, 2, 12), (5, 1, 14), (11, 2, 12), (13, 3, 10), (14, 5, 6)]
+HIGH = [1, 1, 2, 6, 2, 1, 1]
+disc = [piece('#gong', (x, y, 7), (x + w, y + h, 9), {'n': [x, 16 - y - h, x + w, 16 - y], 's': [x, 16 - y - h, x + w, 16 - y], 'e': [15, 5, 16, 5 + h], 'w': [0, 5, 1, 5 + h], 'u': [x, 0, x + w, 1], 'd': [x, 15, x + w, 16]}) for (y, x, w), h in zip(DISC, HIGH)]
+disc += [piece('#gong', (6, 6, 6), (10, 10, 10), {f: [6, 6, 10, 10] for f in 'nsewud'}), piece('#iron', (7.25, 14.5, 7.25), (8.75, 16, 8.75))]
+frame = [piece('#wood', (x, 0, 6.5), (x + 3, 23, 9.5)) for x in (-4, 17)] + [piece('#iron', (x - 0.5, 0, 3), (x + 3.5, 2, 13)) for x in (-4, 17)]
+frame += [piece('#wood', (-7, 19, 6.75), (23, 22, 9.25)), piece('#iron', (7.25, 15.5, 7.25), (8.75, 19.5, 8.75))] + [piece('#iron', (x, 18.5, 6.25), (x + 1, 22.5, 9.75)) for x in (-6, 21)]
+looks = {'particle': TEX + 'tribunal_iron', 'gong': TEX + 'trial_gong', 'iron': TEX + 'tribunal_iron', 'wood': TEX + 'stripped_emberwood_log'}
+hung = model('trial_gong', {'parent': MC + 'block', 'textures': looks, 'elements': disc})
+stood = model('trial_gong_standing', {'parent': MC + 'block', 'textures': looks, 'elements': disc + frame})
+state('trial_gong', {'variants': {f'axis={a},standing={str(up).lower()}': {'model': stood if up else hung, **({'y': 90} if a == 'z' else {})} for a in 'xz' for up in (False, True)}})
+item('trial_gong', hung)
+# The door out: an iron frame standing alone, its door ajar, and nothing in it but light.
+swing = {'origin': [9, 8, 14], 'axis': 'y', 'angle': -45}
+looks = {'particle': TEX + 'tribunal_iron', 'iron': TEX + 'tribunal_iron'}
+sides = [piece('#iron', (6, 0, z), (10, 16, z + 3)) for z in (-1, 14)]
+across = {'e': [2, 0, 14, 16], 'w': [2, 0, 14, 16]}
+low = model('trial_door', {'parent': MC + 'block', 'textures': looks | {'leaf': TEX + 'trial_door_leaf', 'light': TEX + 'trial_door_light'}, 'elements': sides + [
+    piece('#light', (7.5, 0, 2), (8.5, 16, 14), across, faces='ew', glow=True), piece('#leaf', (9, 0, 2), (10.5, 16, 14), across, swing), piece('#iron', (4.5, 0, -2), (11.5, 1, 18))]})
+high = model('trial_door_top', {'parent': MC + 'block', 'textures': looks | {'leaf': TEX + 'trial_door_leaf_top', 'light': TEX + 'trial_door_light_top'}, 'elements': [
+    piece('#iron', (6, 0, z), (10, 13, z + 3)) for z in (-1, 14)] + [piece('#light', (7.5, 0, 2), (8.5, 13, 14), {'e': [2, 3, 14, 16], 'w': [2, 3, 14, 16]}, faces='ew', glow=True),
+    piece('#leaf', (9, 0, 2), (10.5, 13, 14), {'e': [2, 3, 14, 16], 'w': [2, 3, 14, 16]}, swing), piece('#iron', (5.5, 13, -2), (10.5, 16, 18))]})
+state('trial_door', {'variants': {'half=lower': {'model': low}, 'half=upper': {'model': high}}})
+item('trial_door', low)
+# The winnings: a strongbox with the court's seal on every side.
+seal = {f: [0, 0, 8, 8] for f in 'nsew'}
+m = model('trial_rewards', {'parent': MC + 'block', 'textures': {'particle': TEX + 'trial_rewards_side', 'side': TEX + 'trial_rewards_side', 'top': TEX + 'trial_rewards_top', 'iron': TEX + 'tribunal_iron', 'seal': TEX + 'trial_rewards_seal'}, 'elements': [
+    piece('#side', (1.5, 1, 1.5), (14.5, 10, 14.5), {f: [1.5, 6, 14.5, 15] for f in 'nsew'}), piece('#top', (1, 10, 1), (15, 14, 15), {f: [1, 0, 15, 4] for f in 'nsew'} | {'u': [1, 1, 15, 15]}), piece('#top', (2, 14, 2), (14, 15, 14), {f: [2, 1, 14, 2] for f in 'nsew'} | {'u': [2, 2, 14, 14]})]
+    + [piece('#iron', (x, 0, z), (x + 3, 2, z + 3)) for x in (0.75, 12.25) for z in (0.75, 12.25)]
+    + [piece('#seal', (6, 7, 0.4), (10, 11.5, 1.4), seal, faces='newud'), piece('#seal', (6, 7, 14.6), (10, 11.5, 15.6), seal, faces='sewud'), piece('#seal', (0.4, 7, 6), (1.4, 11.5, 10), seal, faces='wnsud'), piece('#seal', (14.6, 7, 6), (15.6, 11.5, 10), seal, faces='ensud')]})
+state('trial_rewards', {'variants': {'': {'model': m}}})
+item('trial_rewards', m)
 names |= {'block.darktorch.tribunal_stone': 'Tribunal Stone', 'block.darktorch.tribunal_grate': 'Tribunal Grate', 'block.darktorch.chopping_block': 'Chopping Block',
           'block.darktorch.trial_gong': 'Trial Gong', 'block.darktorch.trial_door': 'The Door Out', 'block.darktorch.trial_rewards': 'Trial Winnings',
           'container.darktorch.trial_rewards': 'Your Winnings',
