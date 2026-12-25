@@ -39,10 +39,16 @@ public final class RelicLoot {
     static final double[] CHESTS_AN_HOUR = {9, 6, 5, 15, 6, 9, 9, 12, 9, 2};
 
     /**
-     * Which floors have their relic scenes built. A relic that lies in a scene shares its grade's budget half and half with the
-     * chests, so once a floor's scenes are built its Yetzirah, Briah and Atziluth chances halve (section 2a). None are yet.
+     * Which floor and grade pairs have their relic scenes built. A relic that lies in a scene shares its grade's budget half and
+     * half with the chests, so once a floor's scenes for a grade are built that grade's chest chance halves there (section 2a).
+     * Kept by floor and grade, because one floor's scenes are built a grade at a time. Built, 25 December: Yetzirah on Da'at,
+     * Gevurah and Netzach. Chesed has one of its six Yetzirah places, so it stays unbuilt for now.
      */
-    static final boolean[] SCENES_BUILT = new boolean[Floor.values().length];
+    static final boolean[][] SCENES_BUILT = new boolean[Floor.values().length][Grade.values().length];
+
+    static {
+        for (Floor f : new Floor[] {Floor.DAAT, Floor.GEVURAH, Floor.NETZACH}) SCENES_BUILT[f.ordinal()][Grade.YETZIRAH.ordinal()] = true;
+    }
 
     /** Binah's Assiah allows for the Veil and Scarab from mobs and bones: 5%, not 8.3%. */
     static final double BINAH_ASSIAH = 0.05;
@@ -62,6 +68,8 @@ public final class RelicLoot {
      * Which relics chests give. Briah and Atziluth have none yet: the Soot Jar, the Kept Heart and the Lamp are built and have
      * no home, and are left out until their places are ruled (section 33.1). Their rolls give nothing until then.
      */
+    // Relics with a place of their own (the Golden Links, the Belt of Truth, the Weather Eye, the Fletcher's Pattern, the
+    // Devourer and the Mile-a-Minute Seed) are found only there, so they are not in any chest pool.
     public static final List<Relic> RELICS = List.of(
             new Relic(Relics.EMPEDOCLES_SANDAL, Grade.ASSIAH, Floor.CHOKMAH, false),
             // Keter has no relic chests, so the badge's chest pool starts on Chokmah (relics/build-entries/01-keter.md).
@@ -83,11 +91,9 @@ public final class RelicLoot {
             new Relic(Relics.MOTHERS_TEAR, Grade.YETZIRAH, Floor.BINAH, true),
             new Relic(Relics.THE_LOT, Grade.ASSIAH, Floor.DAAT, false),
             new Relic(Relics.OUROBOROS, Grade.BRIAH, Floor.DAAT, true),
-            new Relic(Relics.BELT_OF_TRUTH, Grade.YETZIRAH, Floor.DAAT, true),
             new Relic(Relics.RING_OF_JUPITER, Grade.ASSIAH, Floor.CHESED, false),
             new Relic(Relics.LITTLE_ARK, Grade.YETZIRAH, Floor.CHESED, true),
             new Relic(Relics.CARPS_TAIL, Grade.YETZIRAH, Floor.CHESED, true),
-            new Relic(Relics.DEVOURER, Grade.BRIAH, Floor.CHESED, true),
             new Relic(Relics.WIDOWS_CRUSE, Grade.ASSIAH, Floor.CHESED, false),
             new Relic(Relics.SHOES_OF_PEACE, Grade.YETZIRAH, Floor.CHESED, true),
             new Relic(Relics.OMER, Grade.ASSIAH, Floor.CHESED, false),
@@ -98,8 +104,6 @@ public final class RelicLoot {
             new Relic(Relics.CANARY, Grade.ASSIAH, Floor.GEVURAH, false),
             new Relic(Relics.ALUKAH, Grade.YETZIRAH, Floor.GEVURAH, true),
             new Relic(Relics.BRASS_CHOIR, Grade.BRIAH, Floor.GEVURAH, true),
-            new Relic(Relics.FLETCHERS_PATTERN, Grade.YETZIRAH, Floor.GEVURAH, true),
-            new Relic(Relics.WEATHER_EYE, Grade.YETZIRAH, Floor.GEVURAH, true),
             new Relic(Relics.GOLD_LACQUER, Grade.ASSIAH, Floor.TIFERET, false),
             new Relic(Relics.VOTIVE_CANDLE, Grade.ASSIAH, Floor.TIFERET, false),
             // Yesod's: their own places (the skeleton, the dry pit, the crate from Hod, the full-Moon island) aren't built yet.
@@ -141,7 +145,6 @@ public final class RelicLoot {
             // The lower floors' rings, on their own floors now those are built (section 28).
             new Relic(Relics.RING_OF_THE_SUN, Grade.ASSIAH, Floor.TIFERET, false),
             new Relic(Relics.RING_OF_VENUS, Grade.ASSIAH, Floor.NETZACH, false),
-            new Relic(Relics.MILE_A_MINUTE_SEED, Grade.YETZIRAH, Floor.NETZACH, true),
             new Relic(Relics.RING_OF_MERCURY, Grade.ASSIAH, Floor.HOD, false),
             new Relic(Relics.RING_OF_THE_MOON, Grade.ASSIAH, Floor.YESOD, false));
 
@@ -149,7 +152,7 @@ public final class RelicLoot {
         if (grade.ordinal() < Grade.ASSIAH.ordinal()) return 0;
         int g = grade.ordinal() - Grade.ASSIAH.ordinal();
         if (floor == Floor.BINAH && g == 0) return BINAH_ASSIAH;
-        double share = g > 0 && SCENES_BUILT[floor.ordinal()] ? 0.5 : 1;
+        double share = g > 0 && SCENES_BUILT[floor.ordinal()][grade.ordinal()] ? 0.5 : 1;
         return share / (HOURS[g] * CHESTS_AN_HOUR[floor.ordinal()]);
     }
 
