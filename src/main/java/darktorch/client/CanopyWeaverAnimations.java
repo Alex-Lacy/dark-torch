@@ -14,6 +14,167 @@ public class CanopyWeaverAnimations {
         return new Keyframe(time, KeyframeAnimations.posVec(x, y, z), AnimationChannel.Interpolations.CATMULLROM);
     }
 
+    public static final AnimationDefinition FIDGET = AnimationDefinition.Builder.withLength(3F)
+        .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 21F, 0F, 0F),
+            turn(0.37F, 11F, 4F, 0F),
+            turn(0.85F, 17F, 0F, 0F),
+            turn(1.21F, 23F, -9F, 5F),
+            turn(1.57F, 22F, 8F, -4F),
+            turn(1.85F, 19F, 0F, 0F),
+            turn(2.04F, 7F, 0F, 0F),
+            turn(2.45F, 9F, 0F, 0F),
+            turn(3F, 21F, 0F, 0F)))
+        .addAnimation("pod", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 6F, 0F, 0F),
+            turn(0.48F, 14F, 0F, 0F),
+            turn(1.28F, 10F, 3F, 0F),
+            turn(1.72F, 11F, -3F, 0F),
+            turn(2.16F, 17F, 0F, 0F),
+            turn(2.7F, 5F, 0F, 0F),
+            turn(3F, 6F, 0F, 0F)))
+        .addAnimation("left_jaw", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, 0F, 0F),
+            turn(0.62F, 0F, 0F, 0F),
+            turn(1F, 4F, 14F, 0F),
+            turn(1.3F, -6F, 3F, 0F),
+            turn(1.57F, 6F, 15F, 0F),
+            turn(2.1F, -5F, -12F, 0F),
+            turn(3F, 0F, 0F, 0F)))
+        .addAnimation("right_jaw", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, 0F, 0F),
+            turn(0.62F, 0F, 0F, 0F),
+            turn(1F, 4F, -14F, 0F),
+            turn(1.35F, 6F, -15F, 0F),
+            turn(1.61F, -6F, -3F, 0F),
+            turn(2.1F, -5F, 12F, 0F),
+            turn(3F, 0F, 0F, 0F)))
+        .addAnimation("leftScout", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, -0.8F, 0F),
+            turn(0.25F, 0F, 0F, 0F),
+            turn(0.78F, 0F, 34F, 0F),
+            turn(1F, 0F, 35F, 0F),
+            turn(1.3F, 0F, 34F, 0F),
+            turn(1.64F, 0F, 34F, 0F),
+            turn(1.86F, 0F, 35F, 0F),
+            turn(2.08F, 0F, 11F, 0F),
+            turn(2.4F, 0F, 12F, 0F),
+            turn(2.74F, 0F, 0F, 0F),
+            turn(3F, 0F, -0.8F, 0F)))
+        .addAnimation("leftScout_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, 0F, 8.03F),
+            turn(0.31F, 0F, 0F, -15F),
+            turn(0.81F, 0F, 0F, -7F),
+            turn(1F, 0F, 0F, -10F),
+            turn(1.31F, 0F, 0F, -2F),
+            turn(1.65F, 0F, 0F, -18F),
+            turn(1.87F, 0F, 0F, -10F),
+            turn(2.1F, 0F, 0F, -14F),
+            turn(2.39F, 0F, 0F, -13F),
+            turn(2.72F, 0F, 0F, -5F),
+            turn(3F, 0F, 0F, 8.03F)))
+        .addAnimation("leftScout_shin", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, 0F, -14.19F),
+            turn(0.4F, 0F, 0F, 2F),
+            turn(0.9F, 0F, 0F, 7F),
+            turn(1.29F, 0F, 0F, 2F),
+            turn(1.66F, 0F, 0F, 12F),
+            turn(1.87F, 0F, 0F, 7F),
+            turn(2.09F, 0F, 0F, -8F),
+            turn(2.42F, 0F, 0F, -7F),
+            turn(2.73F, 0F, 0F, -11F),
+            turn(3F, 0F, 0F, -14.19F)))
+        .addAnimation("leftHook", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, -1.43F, 0F),
+            turn(3F, 0F, -1.43F, 0F)))
+        .addAnimation("leftHook_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, 0F, 4.21F),
+            turn(3F, 0F, 0F, 4.21F)))
+        .addAnimation("leftHook_shin", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, 0F, -7.44F),
+            turn(3F, 0F, 0F, -7.44F)))
+        .addAnimation("leftBrace", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, -1.68F, 0F),
+            turn(3F, 0F, -1.68F, 0F)))
+        .addAnimation("leftBrace_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, 0F, -3.88F),
+            turn(3F, 0F, 0F, -3.88F)))
+        .addAnimation("leftBrace_shin", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, 0F, 6.96F),
+            turn(3F, 0F, 0F, 6.96F)))
+        .addAnimation("leftAnchor", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, -4.28F, 0F),
+            turn(3F, 0F, -4.28F, 0F)))
+        .addAnimation("leftAnchor_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, 0F, -1.94F),
+            turn(3F, 0F, 0F, -1.94F)))
+        .addAnimation("leftAnchor_shin", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, 0F, 3.46F),
+            turn(3F, 0F, 0F, 3.46F)))
+        .addAnimation("rightScout", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, 0.8F, 0F),
+            turn(0.25F, 0F, 0F, 0F),
+            turn(0.78F, 0F, -34F, 0F),
+            turn(1F, 0F, -35F, 0F),
+            turn(1.3F, 0F, -34F, 0F),
+            turn(1.64F, 0F, -34F, 0F),
+            turn(1.86F, 0F, -35F, 0F),
+            turn(2.08F, 0F, -11F, 0F),
+            turn(2.4F, 0F, -12F, 0F),
+            turn(2.74F, 0F, 0F, 0F),
+            turn(3F, 0F, 0.8F, 0F)))
+        .addAnimation("rightScout_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, 0F, 8.03F),
+            turn(0.31F, 0F, 0F, -15F),
+            turn(0.81F, 0F, 0F, -7F),
+            turn(1F, 0F, 0F, -10F),
+            turn(1.31F, 0F, 0F, -18F),
+            turn(1.65F, 0F, 0F, -2F),
+            turn(1.87F, 0F, 0F, -10F),
+            turn(2.1F, 0F, 0F, -14F),
+            turn(2.39F, 0F, 0F, -13F),
+            turn(2.72F, 0F, 0F, -5F),
+            turn(3F, 0F, 0F, 8.03F)))
+        .addAnimation("rightScout_shin", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, 0F, -14.19F),
+            turn(0.4F, 0F, 0F, 2F),
+            turn(0.9F, 0F, 0F, 7F),
+            turn(1.29F, 0F, 0F, 12F),
+            turn(1.66F, 0F, 0F, 2F),
+            turn(1.87F, 0F, 0F, 7F),
+            turn(2.09F, 0F, 0F, -8F),
+            turn(2.42F, 0F, 0F, -7F),
+            turn(2.73F, 0F, 0F, -11F),
+            turn(3F, 0F, 0F, -14.19F)))
+        .addAnimation("rightHook", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, 1.43F, 0F),
+            turn(3F, 0F, 1.43F, 0F)))
+        .addAnimation("rightHook_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, 0F, 4.21F),
+            turn(3F, 0F, 0F, 4.21F)))
+        .addAnimation("rightHook_shin", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, 0F, -7.44F),
+            turn(3F, 0F, 0F, -7.44F)))
+        .addAnimation("rightBrace", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, 1.68F, 0F),
+            turn(3F, 0F, 1.68F, 0F)))
+        .addAnimation("rightBrace_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, 0F, -3.88F),
+            turn(3F, 0F, 0F, -3.88F)))
+        .addAnimation("rightBrace_shin", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, 0F, 6.96F),
+            turn(3F, 0F, 0F, 6.96F)))
+        .addAnimation("rightAnchor", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, 4.28F, 0F),
+            turn(3F, 0F, 4.28F, 0F)))
+        .addAnimation("rightAnchor_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, 0F, -1.94F),
+            turn(3F, 0F, 0F, -1.94F)))
+        .addAnimation("rightAnchor_shin", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            turn(0F, 0F, 0F, 3.46F),
+            turn(3F, 0F, 0F, 3.46F)))
+        .build();
+
     // Alternating feelers test the web while the other feet support the body.
     public static final AnimationDefinition WAIT = AnimationDefinition.Builder.withLength(5F).looping()
             .addAnimation("rig", new AnimationChannel(AnimationChannel.Targets.POSITION,

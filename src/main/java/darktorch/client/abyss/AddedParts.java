@@ -21,14 +21,20 @@ import net.minecraft.resources.Identifier;
  * What the Abyss adds to vanilla's bodies. Each one is a second model with the same parts, all of them empty but for what's
  * new, so that vanilla moves it along with the body.
  */
-final class AddedParts<S extends LivingEntityRenderState, M extends EntityModel<S>> extends RenderLayer<S, M> {
+final class AddedParts<S extends LivingEntityRenderState, M extends EntityModel<? super S>> extends RenderLayer<S, M> {
     private final M model;
     private final Identifier skin, glow;
-    private final Predicate<S> lit;
+    private final Predicate<S> lit, worn;
 
     /** The glow is drawn over the skin whenever it's lit. */
     AddedParts(RenderLayerParent<S, M> parent, M model, Identifier skin, Identifier glow, Predicate<S> lit) {
+        this(parent, model, skin, glow, lit, s -> true);
+    }
+
+    /** The same, for something that isn't always there. */
+    AddedParts(RenderLayerParent<S, M> parent, M model, Identifier skin, Identifier glow, Predicate<S> lit, Predicate<S> worn) {
         super(parent);
+        this.worn = worn;
         this.model = model;
         this.skin = skin;
         this.glow = glow;
@@ -37,7 +43,7 @@ final class AddedParts<S extends LivingEntityRenderState, M extends EntityModel<
 
     @Override
     public void submit(PoseStack pose, SubmitNodeCollector collector, int light, S state, float yRot, float xRot) {
-        if (state.isInvisible || state.isBaby) return;
+        if (state.isInvisible || state.isBaby || !worn.test(state)) return;
         collector.order(1).submitModel(model, state, pose, RenderTypes.entityTranslucent(skin), light, LivingEntityRenderer.getOverlayCoords(state, 0), state.outlineColor);
         if (lit.test(state)) collector.order(2).submitModel(model, state, pose, RenderTypes.entityTranslucentEmissive(glow), light, OverlayTexture.NO_OVERLAY, state.outlineColor);
     }

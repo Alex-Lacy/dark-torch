@@ -6,6 +6,99 @@ import net.minecraft.client.animation.Keyframe;
 import net.minecraft.client.animation.KeyframeAnimations;
 
 public final class FierySerpentAnimations {
+    public static final AnimationDefinition FIDGET = AnimationDefinition.Builder.withLength(2.8F)
+        .addAnimation("link0", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            r(0F, 0F, 0F, 0F),
+            r(0.45F, 0F, 2F, 0F),
+            r(1.7F, 0F, -2F, 0F),
+            r(2.2F, 0F, 10F, 0F),
+            r(2.8F, 0F, 0F, 0F)))
+        .addAnimation("link2", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            r(0F, 0F, 0F, 0F),
+            r(0.52F, 0F, -3F, 0F),
+            r(1.7F, 0F, 3F, 0F),
+            r(2.22F, 0F, -14F, 0F),
+            r(2.8F, 0F, 0F, 0F)))
+        .addAnimation("link5", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            r(0F, 0F, 0F, 0F),
+            r(0.64F, 0F, 2F, 0F),
+            r(1.65F, 0F, -2F, 0F),
+            r(2.16F, 0F, 7F, 0F),
+            r(2.8F, 0F, 0F, 0F)))
+        .addAnimation("link8", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            r(0F, 0F, 0F, 0F),
+            r(0.6F, 0F, -4F, 0F),
+            r(1.41F, 0F, -3F, 0F),
+            r(2.08F, 0F, 10F, 0F),
+            r(2.8F, 0F, 0F, 0F)))
+        .addAnimation("link10", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            r(0F, 0F, 0F, 0F),
+            r(0.73F, 0F, 8F, 0F),
+            r(1.56F, 0F, 6F, 0F),
+            r(2.05F, 0F, -6F, 0F),
+            r(2.8F, 0F, 0F, 0F)))
+        .addAnimation("link12", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            r(0F, 0F, 0F, 0F),
+            r(0.2F, 0F, 0F, 0F),
+            r(0.76F, -26F, 8F, 0F),
+            r(1.41F, -25F, 5F, 0F),
+            r(1.82F, -20F, -13F, 0F),
+            r(2.22F, -4F, -17F, 0F),
+            r(2.56F, -1F, 1F, 0F),
+            r(2.8F, 0F, 0F, 0F)))
+        .addAnimation("link13", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            r(0F, 0F, 0F, 0F),
+            r(0.21F, 4F, 0F, 0F),
+            r(0.81F, -14F, 2F, 0F),
+            r(1.5F, -13F, 1F, 0F),
+            r(1.94F, -8F, -5F, 0F),
+            r(2.4F, 4F, 1F, 0F),
+            r(2.8F, 0F, 0F, 0F)))
+        .addAnimation("link14", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            r(0F, 0F, 0F, 0F),
+            r(0.33F, 4F, 0F, 0F),
+            r(0.91F, 4F, 0F, 0F),
+            r(1.68F, 6F, 0F, 0F),
+            r(2.19F, -10F, 0F, 0F),
+            r(2.52F, -4F, 0F, 0F),
+            r(2.8F, 0F, 0F, 0F)))
+        .addAnimation("link15", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            r(0F, 0F, 0F, 0F),
+            r(0.4F, -9F, 0F, 0F),
+            r(0.97F, 16F, 0F, 0F),
+            r(1.7F, 15F, 0F, 0F),
+            r(2.21F, -11F, 0F, 0F),
+            r(2.52F, 3F, 0F, 0F),
+            r(2.8F, 0F, 0F, 0F)))
+        .addAnimation("link16", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            r(0F, 0F, 0F, 0F),
+            r(0.36F, -5F, 0F, 0F),
+            r(0.93F, 9F, 0F, 0F),
+            r(1.63F, 9F, 0F, 0F),
+            r(2.26F, 21F, 0F, 0F),
+            r(2.57F, 1F, 0F, 0F),
+            r(2.8F, 0F, 0F, 0F)))
+        .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            r(0F, 0F, 0F, 0F),
+            r(0.32F, 9F, 0F, 0F),
+            r(0.86F, -7F, 14F, 7F),
+            r(1.12F, 3F, 19F, 8F),
+            r(1.36F, 5F, 20F, 7F),
+            r(1.67F, -9F, -19F, -6F),
+            r(2.15F, 11F, -27F, -9F),
+            r(2.57F, -2F, 4F, 1F),
+            r(2.8F, 0F, 0F, 0F)))
+        .addAnimation("jaw", new AnimationChannel(AnimationChannel.Targets.ROTATION,
+            r(0F, 0F, 0F, 0F),
+            r(0.74F, 0F, 0F, 0F),
+            r(0.98F, 23F, 0F, 0F),
+            r(1.13F, 5F, 0F, 0F),
+            r(1.25F, 16F, 0F, 0F),
+            r(1.39F, 0F, 0F, 0F),
+            r(1.9F, 0F, 0F, 0F),
+            r(2.8F, 0F, 0F, 0F)))
+        .build();
+
     public static final AnimationDefinition IDLE = AnimationDefinition.Builder.withLength(4F).looping()
         .addAnimation("link0", new AnimationChannel(AnimationChannel.Targets.ROTATION,
             r(0F, 0F, 0F, 0F),

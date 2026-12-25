@@ -97,6 +97,7 @@ public final class ChesedBeasts {
             boolean wet = i.kind() == AbyssMap.Kind.RAIN || i.kind() == AbyssMap.Kind.THUNDER || i.kind() == AbyssMap.Kind.LOAM || i.kind() == AbyssMap.Kind.MEADOW, pools = i.kind() == AbyssMap.Kind.LOAM || i.kind() == AbyssMap.Kind.MEADOW;
             if (!wet) continue;
             Unicorn.appear(level, i, dx, dz, player);
+            darktorch.abyss.kin.UpperMobs.meadow(level, i, dx, dz, player);
             // Not every island has herons on it, and the ones that do always do.
             boolean waded = pools && AbyssMap.unit(i.hash(), 97) < (i.kind() == AbyssMap.Kind.MEADOW ? 0.8 : 0.25);
             for (int tries = 0; tries < 3; tries++) {

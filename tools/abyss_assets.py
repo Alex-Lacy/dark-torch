@@ -2217,6 +2217,15 @@ kin('dark_walker', pool(1, loot('minecraft:ender_pearl', 2, 1, 2), loot('minecra
 kin('night_hag', pool(1, loot('minecraft:phantom_membrane', 1, 1, 3)))
 kin('unicorn', pool(1, loot('minecraft:leather', 1, 1, 3)))
 kin('cinder_mite', pool(1, loot('minecraft:blaze_powder', 1), {**NOTHING, 'weight': 5}))
+kin('blackwater_bogged', pool(1, loot('minecraft:bone', 2, 1, 2), loot('minecraft:arrow', 2, 2, 5)), rarely(0.2, loot('minecraft:tipped_arrow', 1, 1, 2)))
+kin('frozen', pool(1, loot('minecraft:rotten_flesh', 1, 1, 2)), pool(1, loot('minecraft:ice', 1, 1, 2), {**NOTHING, 'weight': 1}))
+kin('dew_bee')
+kin('city_cat', pool(1, loot('minecraft:string', 1, 0, 2)))
+names['item.darktorch.scrap'] = 'Scrap of Paper'
+names['book.darktorch.reader'] = 'The eye is not satisfied with seeing, nor the ear filled with hearing.\n\nThe eye is not satisfied with seeing, nor the ear filled with hearing.'
+for k, line in enumerate(('Of making many books there is no end.', 'He that increaseth knowledge increaseth sorrow.', 'That which is far off, and exceeding deep, who can find it out?', 'A fool also is full of words.')):
+    names[f'item.darktorch.scrap.{k}'] = line
+write(RES / 'data/minecraft/tags/entity_type/beehive_inhabitors.json', {'values': [NS + 'dew_bee']})
 state('passing_light', {'variants': {'': {'model': model('passing_light', {'textures': {'particle': TEX + 'kingdomstone'}})}}})
 named('passing_light', name='Light')
 flame = [{'from': [0.8, 1.5, z], 'to': [15.2, 13, z], 'shade': False, 'light_emission': 15, 'rotation': {'origin': [8, 8, 8], 'axis': 'y', 'angle': 45, 'rescale': True}, 'faces': {f: {'uv': [0, 3, 16, 16], 'texture': '#fire'} for f in ('north', 'south')}} for z in (8,)]

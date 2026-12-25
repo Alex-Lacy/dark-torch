@@ -81,7 +81,7 @@ final class BinahGameTests {
     /** The stones' blocks and the dead load whole: a drop for each, and the right side for Smite. */
     private static void stands(GameTestHelper helper) {
         check(helper, new net.minecraft.world.item.ItemStack(AbyssBlocks.HEADSTONE.get()).getItem() != net.minecraft.world.item.Items.AIR, "The headstone has no item");
-        for (var type : java.util.List.of(BinahMobs.ZOMBIE.get(), BinahMobs.DROWNED.get(), BinahMobs.SKELETON.get(), BinahMobs.BOGGED.get(), BinahMobs.SHROUD.get())) {
+        for (var type : java.util.List.of(BinahMobs.ZOMBIE.get(), BinahMobs.DROWNED.get(), BinahMobs.SKELETON.get(), BinahMobs.SHROUD.get())) {
             var mob = helper.spawn(type, new BlockPos(1, 1, 1));
             check(helper, mob.is(EntityTypeTags.UNDEAD), type + " isn't undead");
             var loot = mob.getLootTable();

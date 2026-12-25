@@ -22,6 +22,11 @@ TIMBER = [(8, 7, 8), (18, 15, 16), (32, 27, 26), (50, 42, 39), (74, 63, 57)]
 MOURN = [(20, 17, 24), (42, 37, 48), (70, 62, 76), (104, 93, 108), (146, 134, 148)]
 CINDER = [(10, 9, 10), (24, 20, 21), (42, 34, 34), (64, 51, 49), (94, 76, 70)]
 
+BLACKWATER = [(8, 11, 13), (24, 30, 31), (48, 56, 53), (84, 90, 80), (134, 136, 118)]
+RIMED = [(30, 44, 62), (58, 82, 106), (96, 126, 150), (142, 170, 188), (200, 220, 228)]
+DEWY = [(26, 32, 46), (56, 62, 78), (150, 118, 62), (212, 176, 98), (246, 226, 170)]
+SMOKE = [(16, 13, 13), (32, 27, 26), (54, 46, 43), (80, 69, 62), (116, 102, 90)]
+
 
 def solid(im, x, y):
     return 0 <= x < im.width and 0 <= y < im.height and im.getpixel((x, y))[3] > 200
@@ -143,11 +148,47 @@ def cinder_mite(im, glow, r):
     cracks(im, glow, r, 40, 5)
 
 
+def bogged(im, glow, r):
+    streaks(im, r, 34, [(12, 16, 17), (20, 27, 25), (34, 44, 38)], (3, 9))
+    # Water still behind the eyes, and standing in the mouth.
+    draw(im, glow, 8, 8, ('', '', '........', '.##..##.', '.#a..a#.', '...##...', '........', '.#.#.#..'), {'#': (5, 7, 9), 'a': (112, 136, 132)}, 'a')
+
+
+def frozen(im, glow, r):
+    streaks(im, r, 60, [(206, 226, 234), (168, 196, 210), (62, 88, 112)], (1, 4))
+    draw(im, glow, 8, 8, ('', '', '........', '........', '.##..##.', '.wa..aw.', '...##...', '..####..'), {'#': (30, 44, 62), 'a': (24, 36, 54), 'w': (226, 240, 246)})
+
+
+def dew_bee(im, glow, r):
+    for y in range(10, 17):
+        for x in range(10, 17):
+            im.putpixel((x, y), (*r.choice(((226, 194, 122), (212, 176, 98), (236, 208, 142))), 255))
+    # Wings like wet glass.
+    for y in range(18, 24):
+        for x in range(0, 24):
+            if im.getpixel((x, y))[3]:
+                im.putpixel((x, y), (206, 226, 236, 150) if (x + y) % 3 else (150, 184, 206, 210))
+    # Big dark eyes with one light in each, set low on the face.
+    draw(im, glow, 10, 10, ('.......', '.......', '#w...w#', '##...##', '##...##', '...o...', '.......'), {'#': (22, 26, 38), 'w': (214, 232, 240), 'o': (120, 88, 44)})
+
+
+def city_cat(im, glow, r):
+    # Bands over the back and legs a shade darker than the rest, and a line drawn out from each eye.
+    for y in range(6, 22):
+        for x in range(20, 40):
+            if solid(im, x, y) and (y + (x // 5) % 2) % 4 == 0:
+                c = im.getpixel((x, y))
+                im.putpixel((x, y), (*(int(v * 0.6) for v in c[:3]), 255))
+    draw(im, glow, 5, 5, ('.....', 'ga.ag', '##.##', '.....'), {'a': (12, 9, 9), 'g': (238, 190, 78), '#': (14, 11, 11)}, 'g')
+
+
 # name: vanilla's, its colours, what's drawn on it.
 SKINS = {
     'snuffer': ('creeper/creeper', SOOT, snuffer), 'pitch_creeper': ('creeper/creeper', TAR, pitch_creeper), 'lamp_bearer': ('zombie/zombie', CLAY, lamp_bearer), 'torch_eater': ('zombie/zombie', BURNT, torch_eater),
     'blind_archer': ('skeleton/skeleton', OLDBONE, blind_archer), 'pitch_bow': ('skeleton/skeleton', OLDBONE, pitch_bow), 'shade_spider': ('spider/spider', SOOT, shade_spider),
     'dark_walker': ('enderman/enderman', TIMBER, dark_walker), 'night_hag': ('phantom/phantom', MOURN, night_hag), 'cinder_mite': ('silverfish/silverfish', CINDER, cinder_mite),
+    'blackwater_bogged': ('skeleton/bogged', BLACKWATER, bogged), 'frozen': ('zombie/zombie', RIMED, frozen), 'dew_bee': ('bee/bee', DEWY, dew_bee), 'dew_bee_nectar': ('bee/bee_nectar', DEWY, dew_bee), 'city_cat': ('cat/cat_tabby', SMOKE, city_cat),
+    'city_cat_baby': ('cat/cat_tabby_baby', SMOKE, lambda *_: None),
 }
 
 

@@ -51,13 +51,17 @@ public final class ChesedRenderers {
 
     private static final ModelLayerLocation SISTER = new ModelLayerLocation(DarkTorchMod.id("sister_of_mercy"), "main"), CHASHMAL = new ModelLayerLocation(DarkTorchMod.id("chashmal"), "main");
     private static final ModelLayerLocation ROD = part("rod"), REEDS = part("reeds"), RIME = part("rime"), BUBBLE = part("bubble"), INSULATORS = part("insulators");
-    private static final ContextKey<Boolean> CHARGED = new ContextKey<>(DarkTorchMod.id("charged"));
+    private static final ContextKey<Boolean> CHARGED = new ContextKey<>(DarkTorchMod.id("charged")), ICED = new ContextKey<>(DarkTorchMod.id("iced"));
     private static final Identifier LIGHT = Identifier.withDefaultNamespace("textures/entity/creeper/creeper_armor.png");
 
     @SubscribeEvent
     public static void states(net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent event) {
         event.registerEntityModifier(Walker.class, ChesedRenderers::remember);
         event.registerEntityModifier(Archer.class, ChesedRenderers::remember);
+        event.registerEntityModifier(Iced.class, (e, state) -> {
+            remember(e, state);
+            state.setRenderData(ICED, e instanceof darktorch.abyss.kin.UpperMobs.Frozen f && f.iced());
+        });
         event.registerEntityModifier(Snowed.class, ChesedRenderers::remember);
         event.registerEntityModifier(Crawler.class, ChesedRenderers::remember);
     }
@@ -142,6 +146,25 @@ public final class ChesedRenderers {
         @Override
         public Identifier getTextureLocation(ZombieRenderState state) {
             return skin(state.isBaby ? "rain_zombie_baby" : "rain_zombie");
+        }
+    }
+
+    static net.minecraft.client.renderer.entity.EntityRenderer<net.minecraft.world.entity.monster.zombie.Zombie, ?> frozen(EntityRendererProvider.Context context) {
+        return new Iced(context);
+    }
+
+    /** One of the walkers, with ice over it until something lets it out. */
+    private static final class Iced extends ZombieRenderer {
+        Iced(EntityRendererProvider.Context context) {
+            super(context);
+            addLayer(added(this, new ZombieModel<>(context.bakeLayer(ROD)), ChesedRenderers::charged));
+            addLayer(new AddedParts<>(this, new ZombieModel<>(context.bakeLayer(MalkuthRenderers.layer("frozen"))), MalkuthRenderers.skin("frozen_parts"), MalkuthRenderers.skin("frozen_parts_glow"), s -> false, s -> s.getRenderDataOrDefault(ICED, false)));
+            addLayer(new Sheath<>(this));
+        }
+
+        @Override
+        public Identifier getTextureLocation(ZombieRenderState state) {
+            return MalkuthRenderers.skin("frozen");
         }
     }
 
