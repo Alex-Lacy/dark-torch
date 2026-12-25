@@ -76,6 +76,7 @@ final class GraveWardenGameTests {
         add(event, env, "scythe_flies_wide", 400, GraveWardenGameTests::wide);
         add(event, env, "reaps_in_passing", 400, GraveWardenGameTests::passes);
         add(event, env, "strings_keep_to_the_budget", 40, GraveWardenGameTests::budget);
+        add(event, env, "its_moods_are_seen", 300, GraveWardenGameTests::moods);
     }
 
     /** Bones, 4 to 8 obols and a saddle, and sometimes Saturn's Hourglass (or a Star Chart, if someone has it). */
@@ -537,6 +538,7 @@ final class GraveWardenGameTests {
         y.after(down + GraveWarden.STUMBLE_TICKS - 10, false, () -> check(helper, w.stunned(), "it should lie stunned for 3 s"));
         y.after(down + GraveWarden.STUMBLE_TICKS + 5, false, () -> {
             check(helper, !w.stunned(), "after 3 s it should be up");
+            check(helper, w.action() == GraveWarden.LOOK, "rising, it should look down into the grave, was doing " + w.action());
             w.setPos(y.spot(0, 0, -10));
             w.setYRot(0);
             w.force(GraveWarden.REAR);
@@ -795,5 +797,35 @@ final class GraveWardenGameTests {
                 check(helper, string[i] <= string[0] * darktorch.boss.Routines.FOLLOW_UP_SHARE, "a follow-up of " + string[i] + " after " + string[0] + " is too heavy");
         }
         helper.succeed();
+    }
+
+    /** Its mood follows you: riding the bounds while you are far, riding you down when you come close, each change a harmless look; and a grave robbed mid-fight stops it to look at you. */
+    static void moods(GameTestHelper helper) {
+        Yard.at(helper, -11, GraveWardenGameTests::moods);
+    }
+
+    private static void moods(Yard y) {
+        GameTestHelper helper = y.helper;
+        GraveWarden w = y.warden();
+        ServerPlayer one = y.player(0, 0, 11);
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        helper.onEachTick(() -> {
+            seen.add(w.action());
+            one.setHealth(500);
+        });
+        y.after(30, false, () -> {
+            check(helper, w.mood().equals(GraveWarden.BOUNDS), "far off, it should ride the bounds, was " + w.mood());
+            seen.clear();
+            one.setPos(w.position().add(0, 0, 3));
+        });
+        y.after(45, false, () -> {
+            check(helper, w.mood().equals(GraveWarden.RIDING_DOWN), "close, it should ride you down, was " + w.mood());
+            check(helper, seen.contains(GraveWarden.LOOK), "the change should be seen: " + seen);
+        });
+        y.after(80, false, () -> {
+            w.force(GraveWarden.IDLE);
+            w.robbed(1);
+        });
+        y.after(83, true, () -> check(helper, w.action() == GraveWarden.LOOK, "a grave robbed in the fight should stop it to look, was doing " + w.action()));
     }
 }

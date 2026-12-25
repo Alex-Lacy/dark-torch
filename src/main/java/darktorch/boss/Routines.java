@@ -44,6 +44,19 @@ public final class Routines {
         return v == null ? fallback : v;
     }
 
+    /**
+     * A boss's number in a mood: "mood.key" when its file has it, else the plain "key", else the default. So each mood
+     * is a weight set laid over the plain one, and a mood names only what it changes.
+     */
+    public static double get(String boss, String mood, String key, double fallback) {
+        if (mood != null) {
+            Map<String, Double> numbers = loaded.get(DarkTorchMod.id(boss));
+            Double v = numbers == null ? null : numbers.get(mood + "." + key);
+            if (v != null) return v;
+        }
+        return get(boss, key, fallback);
+    }
+
     /** A variant's switch: on unless the file sets it to 0. */
     public static boolean on(String boss, String variant) {
         return get(boss, "variant." + variant, 1) > 0;
