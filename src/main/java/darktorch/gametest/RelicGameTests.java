@@ -47,6 +47,7 @@ final class RelicGameTests {
         add(event, env, "scarabs_add_hearts", RelicGameTests::scarabs);
         add(event, env, "cestus_adds_a_point_to_every_blow", RelicGameTests::cestus);
         add(event, env, "albatross_never_drowns", RelicGameTests::albatross);
+        add(event, env, "full_quiver_spends_no_plain_arrow", RelicGameTests::quiver);
         add(event, env, "phoenix_feather_burns_and_rises_once", RelicGameTests::phoenix);
         add(event, env, "shield_of_faith_swallows_one_arrow", RelicGameTests::shieldOfFaith);
         add(event, env, "burner_burns_until_three_kills", RelicGameTests::burner);
@@ -352,6 +353,14 @@ final class RelicGameTests {
         var again = new net.neoforged.neoforge.event.entity.living.LivingDeathEvent(p, p.damageSources().generic());
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(again);
         check(helper, !again.isCanceled(), "only once");
+    }
+
+    static void quiver(GameTestHelper helper, ServerPlayer p) {
+        ItemStack arrow = new ItemStack(net.minecraft.world.item.Items.ARROW), tipped = new ItemStack(net.minecraft.world.item.Items.SPECTRAL_ARROW);
+        check(helper, !darktorch.relic.FullQuiver.free(p, arrow), "without it arrows are spent");
+        wear(helper, p, Relics.FULL_QUIVER.get());
+        check(helper, darktorch.relic.FullQuiver.free(p, arrow), "with it a plain arrow is free");
+        check(helper, !darktorch.relic.FullQuiver.free(p, tipped), "and a special one is still spent");
     }
 
     static void albatross(GameTestHelper helper, ServerPlayer p) {

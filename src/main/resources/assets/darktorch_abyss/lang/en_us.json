@@ -1291,5 +1291,8 @@
  "item.darktorch.peacock_feather.lore": "The hundred eyes were set in its tail, after they had all been closed.",
  "item.darktorch.phoenix_feather": "Phoenix Feather",
  "item.darktorch.phoenix_feather.does": "When you would die, you burn to ash and rise again 3 seconds later, whole, with everything round you alight. Then it is gone.",
- "item.darktorch.phoenix_feather.lore": "It has died more often than anyone, and minds it less."
+ "item.darktorch.phoenix_feather.lore": "It has died more often than anyone, and minds it less.",
+ "item.darktorch.full_quiver": "Full Quiver",
+ "item.darktorch.full_quiver.does": "Carry one plain arrow, bolt or round, and you never run out. Shots fired this way cannot be picked up.",
+ "item.darktorch.full_quiver.lore": "Happy is the man that hath his quiver full of them."
 }
