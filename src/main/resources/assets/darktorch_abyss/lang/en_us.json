@@ -1526,5 +1526,19 @@
  "relic.darktorch.canary.stopped": "The canary has stopped singing.",
  "item.darktorch.alukah": "The Alukah",
  "item.darktorch.alukah.does": "With an empty hand, your blood takes the shape of whatever tool you need. Each time it forms, you lose a heart of your maximum for 3 minutes.",
- "item.darktorch.alukah.lore": "The horseleach hath two daughters, crying, Give, give. (Proverbs 30:15)"
+ "item.darktorch.alukah.lore": "The horseleach hath two daughters, crying, Give, give. (Proverbs 30:15)",
+ "item.darktorch.crown_of_tithes": "The Crown of Tithes",
+ "item.darktorch.crown_of_tithes.does": "Every 2 minutes the first mob to notice you kneels and gives up what it carries. Every tenth time, the crown takes a stack of value from you.",
+ "item.darktorch.crown_of_tithes.lore": "And he gave him tithes of all. (Genesis 14:20)",
+ "item.darktorch.crown_of_tithes.owed": "Owed: %s of 10",
+ "relic.darktorch.crown_of_tithes.took": "The crown takes its tenth: %s.",
+ "relic.darktorch.crown_of_tithes.hearts": "You carry nothing it wants. It takes two hearts for an hour.",
+ "item.darktorch.divider": "The Divider",
+ "item.darktorch.divider.does": "Lay an empty hand on a mob and hold: it comes apart into two, each with half its health and all its strength. The second carries little. Once a minute.",
+ "item.darktorch.divider.lore": "No man can serve two masters. (Matthew 6:24)",
+ "item.darktorch.little_ark": "The Little Ark",
+ "item.darktorch.little_ark.does": "Set it down and lead mobs in: four kinds, two of each. Pack it up and they come with you. Full, it is too heavy to fly with.",
+ "item.darktorch.little_ark.aboard": "Aboard: %s of 8",
+ "item.darktorch.little_ark.lore": "And the LORD shut him in. (Genesis 7:16)",
+ "entity.darktorch.little_ark": "The Little Ark"
 }
