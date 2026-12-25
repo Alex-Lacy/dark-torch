@@ -47,6 +47,10 @@ public final class FightMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<Swallower>> SWALLOWER = boss("swallower", Swallower::new, 7, 11);
     public static final DeferredHolder<EntityType<?>, EntityType<Astrologer>> ASTROLOGER = boss("astrologer", Astrologer::new, 1.2f, 3.5f);
     public static final DeferredHolder<EntityType<?>, EntityType<GreatBeetle>> GREAT_BEETLE = boss("great_beetle", GreatBeetle::new, 4.4f, 3.6f);
+    public static final DeferredHolder<EntityType<?>, EntityType<FeltDark>> FELT_DARK = boss("felt_dark", FeltDark::new, 2.6f, 3.9f);
+    public static final DeferredHolder<EntityType<?>, EntityType<Coverer>> COVERER = boss("coverer", Coverer::new, 1.6f, 3.2f);
+    public static final DeferredHolder<EntityType<?>, EntityType<FrogKing>> FROG_KING = boss("frog_king", FrogKing::new, 7.4f, 5);
+    public static final DeferredHolder<EntityType<?>, EntityType<Glutton>> GLUTTON = boss("glutton", Glutton::new, 3.4f, 3.8f);
     /** This is only its hinge. */
     public static final DeferredHolder<EntityType<?>, EntityType<Obelus>> OBELUS = boss("obelus", Obelus::new, 1.4f, 1.4f);
     public static final DeferredHolder<EntityType<?>, EntityType<Prop>> PROP = thing("fight_prop", Prop::new, 1, 1);
@@ -67,6 +71,9 @@ public final class FightMobs {
     /** What stands in the field round Pharaoh's granary. It takes a moment to reap. */
     public static final net.neoforged.neoforge.registries.DeferredBlock<darktorch.abyss.AbyssPlantBlock> STANDING_WHEAT = AbyssBlocks.block("standing_wheat", darktorch.abyss.AbyssPlantBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.SNOW).strength(0.9f).noCollision().noOcclusion().noLootTable().sound(net.minecraft.world.level.block.SoundType.CROP).pushReaction(net.minecraft.world.level.material.PushReaction.POPPED));
     public static final net.neoforged.neoforge.registries.DeferredItem<net.minecraft.world.item.Item> SHEAF = AbyssBlocks.ITEMS.registerItem("moon_sheaf", net.minecraft.world.item.Item::new);
+
+    /** What the Frog King leaves for anything he takes. Away from him it's gone by itself. */
+    public static final net.neoforged.neoforge.registries.DeferredItem<net.minecraft.world.item.Item> POOL_FROG = AbyssBlocks.ITEMS.registerItem("pool_frog", net.minecraft.world.item.Item::new, p -> p.stacksTo(16));
 
     /** The youngest of the Weeping Mother's children, found a long way from her. */
     public static final net.neoforged.neoforge.registries.DeferredBlock<net.minecraft.world.level.block.Block> STONE_CHILD = AbyssBlocks.block("stone_child", p -> new net.minecraft.world.level.block.Block(p) {
@@ -92,6 +99,7 @@ public final class FightMobs {
 
     public static void register(IEventBus modBus) {
         TYPES.register(modBus);
+        FrogDebts.register(modBus);
         modBus.addListener((EntityAttributeCreationEvent e) -> BOSSES.values().forEach(t -> e.put(t.get(), Fight.attributes().build())));
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(BOAR.get(), net.minecraft.world.entity.monster.Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 44).add(Attributes.ARMOR, 4).add(Attributes.MOVEMENT_SPEED, 0.26).add(Attributes.FOLLOW_RANGE, 28).add(Attributes.KNOCKBACK_RESISTANCE, 0.6).add(Attributes.STEP_HEIGHT, 1).build()));
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(FAT_KINE.get(), net.minecraft.world.entity.animal.cow.Cow.createAttributes().build()));

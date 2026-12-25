@@ -1,0 +1,22 @@
+{
+  "health": 1300,
+  "health_each": 0.5,
+  "burst": 0.08,
+  "wall": 3,
+  "fold": 2,
+  "weight": 6,
+  "flame": 2,
+  "burns": 120,
+  "robs": 0.25,
+  "out": 120,
+  "circles": 0.17,
+  "comes": 0.17,
+  "rests": 20,
+  "throws": 100,
+  "flame_burns": 160,
+  "gather_rest": 160,
+  "stagger_rest": 400,
+  "leash": 14,
+  "forgets": 200,
+  "experience": 300
+}

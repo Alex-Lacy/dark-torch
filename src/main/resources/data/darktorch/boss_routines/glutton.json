@@ -1,0 +1,21 @@
+{
+  "health": 1800,
+  "health_each": 0.5,
+  "burst": 0.045,
+  "bite": 3,
+  "nuzzle": 2,
+  "snatch": 3,
+  "thrash": 3,
+  "flop": 4,
+  "roll": 5,
+  "bolt": 60,
+  "ash": 45,
+  "shuts": 40,
+  "pace": 0.13,
+  "rests": 24,
+  "sulk_rest": 200,
+  "idles": 2400,
+  "leash": 48,
+  "forgets": 400,
+  "experience": 300
+}
