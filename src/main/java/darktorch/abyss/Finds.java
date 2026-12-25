@@ -201,6 +201,6 @@ public final class Finds {
     /** What's the matter with any of them: no builder, or made of something that doesn't exist. For the tests. */
     public static List<String> wrong() {
         AbyssMap.Island any = new AbyssMap(1).islands(AbyssMap.CHOKMAH, -300, -300, 300, 300, Slabs.MIN_Y, Slabs.MAX_Y).getFirst();
-        return ALL.stream().map(f -> FindSites.wrong(f, any)).filter(java.util.Objects::nonNull).toList();
+        return java.util.stream.Stream.concat(ALL.stream().map(f -> FindSites.wrong(f, any)), HodHalls.names().stream().map(n -> HodHalls.wrong(n, any))).filter(java.util.Objects::nonNull).toList();
     }
 }

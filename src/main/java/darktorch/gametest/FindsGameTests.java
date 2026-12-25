@@ -26,6 +26,22 @@ final class FindsGameTests {
         String id = "finds_can_all_be_built";
         event.registerTest(DarkTorchMod.id(id), new DarkTorchGameTests.Instance(new TestData<>(
                 env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 400, 0, true, Rotation.NONE, false, 1, 1, false, 8), id, FindsGameTests::all));
+        String book = "finds_your_book_is_yours";
+        event.registerTest(DarkTorchMod.id(book), new DarkTorchGameTests.Instance(new TestData<>(
+                env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 400, 0, true, Rotation.NONE, false, 1, 1, false, 8), book, FindsGameTests::book));
+    }
+
+    /** The book in Hod's empty hall tells whoever opens it about themselves, and nobody else. */
+    private static void book(GameTestHelper helper) {
+        var in = helper.makeMockServerPlayerInLevel();
+        in.awardStat(net.minecraft.stats.Stats.ENTITY_KILLED.get(net.minecraft.world.entity.EntityTypes.COW), 3);
+        darktorch.abyss.YourBook.been(in, darktorch.abyss.AbyssMap.HOD);
+        var other = helper.makeMockServerPlayerInLevel();
+        var pages = darktorch.abyss.YourBook.pages(in);
+        String said = pages.toString();
+        if (!said.contains("floor.hod") || !said.contains("cow") || said.contains("floor.keter")) throw helper.assertionException(Component.literal("it has it wrong: " + said));
+        if (darktorch.abyss.YourBook.pages(other).toString().contains("cow")) throw helper.assertionException(Component.literal("it told somebody about somebody else"));
+        helper.succeed();
     }
 
     private static void all(GameTestHelper helper) {

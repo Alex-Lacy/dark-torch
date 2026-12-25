@@ -376,7 +376,7 @@ public final class DarkTorchClient {
                 boolean range = abyssal && !(e == mc.player && Abyss.seesThrough());
                 field.carry(e.getId(), at.getX(), at.getY(), at.getZ(), strength, core, range);
             }
-            boolean halo = darktorch.endgame.Worn.has(mc.player, darktorch.endgame.Endgame.ABYSSAL_HALO.get(), net.minecraft.world.entity.EquipmentSlot.HEAD);
+            boolean halo = darktorch.endgame.Worn.has(mc.player, darktorch.endgame.Endgame.ABYSSAL_HALO.get(), net.minecraft.world.entity.EquipmentSlot.HEAD) || darktorch.relic.Relics.isWorn(mc.player, darktorch.relic.Relics.ARAPHEL.get());
             // The Owl's Eye sees as the abyssal set does, from the Eye slot alone (relics/build-entries/02-chokmah.md).
             Abyss.setImmune(halo ? 2 : DarkArmor.setTier(mc.player) == DarkArmor.ABYSSAL || darktorch.relic.Relics.isWorn(mc.player, darktorch.relic.Relics.OWLS_EYE.get()) || darktorch.relic.Relics.isWorn(mc.player, darktorch.relic.Relics.HELMET_OF_SALVATION.get()) ? 1 : 0);
             Vec3 eye = mc.player.getEyePosition();

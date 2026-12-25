@@ -52,6 +52,7 @@ public final class WornShapes {
             int camps = stack.getOrDefault(Relics.CAMPS.get(), 0);
             return camps >= 30 ? name + "_30" : camps >= 15 ? name + "_15" : camps >= 5 ? name + "_5" : name;
         }
+        if (stack.is(Relics.FOUR_RIVERS.get())) return name + "_" + darktorch.relic.MalkuthRelics.river(stack).name().toLowerCase(java.util.Locale.ROOT);
         return name;
     }
 
