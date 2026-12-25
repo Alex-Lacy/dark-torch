@@ -211,7 +211,13 @@ public final class AbyssGenerator extends ChunkGenerator {
         }
 
         void chest(long x, int y, long z, Direction facing, String table) {
-            put(x, y, z, Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, facing), "minecraft:chest",
+            chest(x, y, z, facing, table, false);
+        }
+
+        /** A chest, wet through if it holds a storm (Chesed's trap: the water is its tell). */
+        void chest(long x, int y, long z, Direction facing, String table, boolean wet) {
+            put(x, y, z, Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, facing)
+                    .setValue(net.minecraft.world.level.block.ChestBlock.WATERLOGGED, wet), "minecraft:chest",
                     t -> {
                         t.putString("LootTable", DarkTorchMod.MODID + ":chests/" + table);
                         t.putLong("LootTableSeed", AbyssMap.mix(map.seed(), x, y, z));

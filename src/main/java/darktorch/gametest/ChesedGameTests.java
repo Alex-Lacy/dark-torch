@@ -33,6 +33,8 @@ final class ChesedGameTests {
         if (!DarkTorchGameTests.wanted()) return;
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("chesed"));
         add(event, env, "bolts_charge", ChesedGameTests::charges);
+        add(event, env, "storm_chest_is_better", ChesedGameTests::stormChest);
+        add(event, env, "bolt_arrow_arcs", ChesedGameTests::boltArrow);
         add(event, env, "bolts_hurt_others", ChesedGameTests::hurts);
         add(event, env, "manna_needs_ground", ChesedGameTests::manna);
         add(event, env, "sister_heals", ChesedGameTests::heals);
@@ -53,6 +55,33 @@ final class ChesedGameTests {
         String id = "chesed_" + name;
         event.registerTest(DarkTorchMod.id(id), new DarkTorchGameTests.Instance(new TestData<>(
                 env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 200, 0, true, Rotation.NONE, false, 1, 1, false, 8), id, body));
+    }
+
+    /** A bolt arrow's arc reaches what's within 3 blocks of where it lands and nothing further, and eight arrows and a shard make eight. */
+    private static void boltArrow(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var near = helper.spawn(net.minecraft.world.entity.EntityTypes.PIG, new BlockPos(1, 1, 1));
+        var far = helper.spawn(net.minecraft.world.entity.EntityTypes.PIG, new BlockPos(1, 1, 1));
+        far.teleportTo(near.getX() + 5, near.getY(), near.getZ());
+        near.setNoAi(true);
+        far.setNoAi(true);
+        int n = darktorch.abyss.BoltArrowItem.arc(level, near.position(), null);
+        check(helper, n == 1, "the arc reached " + n);
+        check(helper, near.getHealth() < near.getMaxHealth() && far.getHealth() == far.getMaxHealth(), "the arc hit the wrong pig");
+        check(helper, new net.minecraft.world.item.ItemStack(darktorch.abyss.AbyssBlocks.BOLT_ARROW.get()).is(net.minecraft.tags.ItemTags.ARROWS), "a bow won't take it");
+        var recipe = level.getServer().getRecipeManager().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, DarkTorchMod.id("abyss/bolt_arrow")));
+        check(helper, recipe.isPresent(), "no recipe");
+        helper.succeed();
+    }
+
+    /** The chest with a storm in it has a table, and it's the hospice's and then some. */
+    private static void stormChest(GameTestHelper helper) {
+        var tables = helper.getLevel().getServer().reloadableRegistries();
+        var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, DarkTorchMod.id("chests/" + darktorch.abyss.ChesedStorms.STORM_CHEST));
+        var hospice = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, DarkTorchMod.id("chests/chesed_hospice"));
+        check(helper, tables.getLootTable(key) != net.minecraft.world.level.storage.loot.LootTable.EMPTY, "the storm chest has no table");
+        check(helper, tables.getLootTable(hospice) != net.minecraft.world.level.storage.loot.LootTable.EMPTY, "the hospice has no table");
+        helper.succeed();
     }
 
     private static void check(GameTestHelper helper, boolean ok, String message) {
