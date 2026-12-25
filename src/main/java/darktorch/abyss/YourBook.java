@@ -90,27 +90,38 @@ public class YourBook extends HorizontalDirectionalBlock {
         return Component.translatable("your_book.darktorch." + key, with);
     }
 
+    /** A heading, or nothing, and what's under it with a line between. */
+    private static Component page(Component head, Component... under) {
+        var page = Component.empty().append(head).append("\n\n");
+        for (Component c : under) page.append("\n").append(c).append("\n");
+        return page;
+    }
+
     /** What it says about somebody. */
     public static List<Component> pages(ServerPlayer p) {
         var stats = p.getStats();
         List<Component> all = new ArrayList<>();
-        all.add(line("title", p.getDisplayName()));
+        all.add(page(p.getDisplayName(), line("title.1"), line("title.2")));
 
-        int been = p.getData(BEEN), deepest = 31 - Integer.numberOfLeadingZeros(been | 1);
-        var floors = Component.empty();
+        int been = p.getData(BEEN);
+        var floors = Component.empty().append(line("down")).append("\n");
         for (int s = 0; s <= AbyssMap.MALKUTH; s++) if (s != 10 && s != 11) {
-            boolean seen = (been >> s & 1) != 0;
             // What it hasn't seen you do, it leaves room for.
-            floors.append(seen ? Component.translatable("your_book.darktorch.floor." + AbyssMap.floorKey(s)) : line("floor.blank")).append("\n");
+            floors.append("\n").append(line("floor." + ((been >> s & 1) != 0 ? AbyssMap.floorKey(s) : "blank")));
         }
-        all.add(line("down").append("\n\n").append(floors));
+        all.add(floors);
 
         int deaths = stats.getValue(Stats.CUSTOM.get(Stats.DEATHS));
         EntityType<?> by = most(p, Stats.ENTITY_KILLED_BY), of = most(p, Stats.ENTITY_KILLED);
-        all.add(deaths == 0 ? line("no_deaths") : by == null ? line("deaths_alone", deaths) : line("deaths", deaths, by.getDescription(), stats.getValue(Stats.ENTITY_KILLED_BY.get(by))));
-        all.add(of == null ? line("no_kills") : line("kills", stats.getValue(Stats.CUSTOM.get(Stats.MOB_KILLS)), of.getDescription(), stats.getValue(Stats.ENTITY_KILLED.get(of))));
-        all.add(line("rest", stats.getValue(Stats.CUSTOM.get(Stats.FALL_ONE_CM)) / 100, stats.getValue(Stats.CUSTOM.get(Stats.DAMAGE_TAKEN)) / 20, stats.getValue(Stats.CUSTOM.get(Stats.OPEN_CHEST)), stats.getValue(Stats.CUSTOM.get(Stats.CROUCH_ONE_CM)) / 100));
-        all.add(line(deepest >= AbyssMap.MALKUTH ? "last_deep" : "last"));
+        all.add(deaths == 0 ? page(line("deaths"), line("deaths.none"), line("deaths.page"))
+                : by == null ? page(line("deaths"), line("deaths.times", deaths), line("deaths.alone"))
+                : page(line("deaths"), line("deaths.times", deaths), line("deaths.by", by.getDescription()), line("deaths.again", stats.getValue(Stats.ENTITY_KILLED_BY.get(by)))));
+        all.add(of == null ? page(line("kills"), line("kills.none"), line("kills.asked"))
+                : page(line("kills"), line("kills.all", stats.getValue(Stats.CUSTOM.get(Stats.MOB_KILLS))), line("kills.most", of.getDescription(), stats.getValue(Stats.ENTITY_KILLED.get(of))), line("kills.why")));
+        // Distances are counted in hundredths of a block, and harm in tenths of half a heart.
+        all.add(page(line("rest"), line("rest.fallen", stats.getValue(Stats.CUSTOM.get(Stats.FALL_ONE_CM)) / 100), line("rest.hearts", stats.getValue(Stats.CUSTOM.get(Stats.DAMAGE_TAKEN)) / 20),
+                line("rest.chests", stats.getValue(Stats.CUSTOM.get(Stats.OPEN_CHEST))), line("rest.crept", stats.getValue(Stats.CUSTOM.get(Stats.CROUCH_ONE_CM)) / 100)));
+        all.add((been >> AbyssMap.MALKUTH & 1) != 0 ? page(Component.empty(), line("last.deep"), line("last"), line("last.up")) : page(Component.empty(), line("last"), line("last.stuck")));
         return all;
     }
 
