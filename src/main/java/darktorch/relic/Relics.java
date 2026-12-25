@@ -173,6 +173,9 @@ public final class Relics {
             net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, key))
                     .noCollision().strength(0.7f).sound(net.minecraft.world.level.block.SoundType.METAL).noLootTable()));
     public static final DeferredItem<HodRelics.PoisonCylinder> POISON_CYLINDER = item("poison_cylinder", HodRelics.PoisonCylinder::new, p -> p.stacksTo(1));
+    public static final DeferredItem<HodRelics.HandOfGlory> HAND_OF_GLORY = item("hand_of_glory", HodRelics.HandOfGlory::new, p -> p.durability(5));
+    public static final DeferredItem<HodRelics.RedTape> RED_TAPE = item("red_tape", HodRelics.RedTape::new, p -> p.durability(8));
+    public static final DeferredItem<HodRelics.PassingBell> PASSING_BELL = item("passing_bell", HodRelics.PassingBell::new, p -> p.stacksTo(1));
     public static final DeferredItem<GoldLacquer> GOLD_LACQUER = item("gold_lacquer", GoldLacquer::new, p -> p.stacksTo(16));
     public static final DeferredItem<JacobsLadder> JACOBS_LADDER = item("jacobs_ladder", JacobsLadder::new, p -> p.stacksTo(1));
     public static final net.neoforged.neoforge.registries.DeferredBlock<JacobsLadder.Rung> LIGHT_LADDER = darktorch.ModBlocks.BLOCKS.register("light_ladder", key -> new JacobsLadder.Rung(

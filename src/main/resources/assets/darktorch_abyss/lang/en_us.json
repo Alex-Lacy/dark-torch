@@ -1412,5 +1412,14 @@
  "block.darktorch.iron_road_rail": "Rail",
  "item.darktorch.poison_cylinder": "The Poison Cylinder",
  "item.darktorch.poison_cylinder.does": "Open it, and a yellow cloud fills 12 blocks for 15 seconds: 3 hearts a second from every mob in it, and 1 from every player, you too without a mask. One charge.",
- "item.darktorch.poison_cylinder.lore": "Exhibit. Origin unknown. Do not operate."
+ "item.darktorch.poison_cylinder.lore": "Exhibit. Origin unknown. Do not operate.",
+ "item.darktorch.hand_of_glory": "The Hand of Glory",
+ "item.darktorch.hand_of_glory.does": "Light a finger: for 60 seconds nothing new will notice you and no trap will spring. Striking anything puts it out. Five fingers.",
+ "item.darktorch.hand_of_glory.lore": "Let those who rest more deeply sleep.",
+ "item.darktorch.red_tape": "Red Tape",
+ "item.darktorch.red_tape.does": "Tie up a mob for 6 seconds. Eight lengths.",
+ "item.darktorch.red_tape.lore": "In triplicate.",
+ "item.darktorch.passing_bell": "The Passing Bell",
+ "item.darktorch.passing_bell.does": "Ring it and it hangs there, tolling nine times. Everything within 48 blocks goes to it and forgets you. The ninth toll stuns whatever stands near, for 3 seconds.",
+ "item.darktorch.passing_bell.lore": "Never send to know for whom the bell tolls."
 }

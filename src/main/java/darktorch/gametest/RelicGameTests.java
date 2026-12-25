@@ -54,6 +54,9 @@ final class RelicGameTests {
         add(event, env, "void_sling_throws_a_free_pearl_every_3_seconds", RelicGameTests::sling);
         add(event, env, "iron_road_lays_free_rails", RelicGameTests::ironRoad);
         add(event, env, "poison_cylinder_gasses_mobs", RelicGameTests::cylinder);
+        add(event, env, "hand_of_glory_burns_until_you_strike", RelicGameTests::glory);
+        add(event, env, "red_tape_ties_a_mob_once_in_10_seconds", RelicGameTests::redTape);
+        add(event, env, "passing_bell_stuns_on_its_ninth_toll", RelicGameTests::bell);
         add(event, env, "wedjat_sees_and_is_seen", RelicGameTests::wedjat);
         add(event, env, "drop_of_gall_ends_what_is_failing", RelicGameTests::gall);
         add(event, env, "offending_eye_kills_what_hurts_you", RelicGameTests::offendingEye);
@@ -442,6 +445,32 @@ final class RelicGameTests {
         float was = z.getHealth();
         darktorch.relic.HodRelics.breathe(level, darktorch.relic.HodRelics.cloudAt(level, p));
         check(helper, Math.abs(was - z.getHealth() - 6) < 0.01, "a mob loses 3 hearts a second, lost " + (was - z.getHealth()));
+    }
+
+    static void glory(GameTestHelper helper, ServerPlayer p) {
+        check(helper, !darktorch.relic.HodRelics.glory(p), "unlit at first");
+        darktorch.relic.HodRelics.light(p);
+        check(helper, darktorch.relic.HodRelics.glory(p) && p.isIgnoringBlockTriggers(), "lit, no trap knows you're there");
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 2));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(z, new net.neoforged.neoforge.common.damagesource.DamageContainer(p.damageSources().playerAttack(p), 1)));
+        check(helper, !darktorch.relic.HodRelics.glory(p), "striking puts the finger out");
+    }
+
+    static void redTape(GameTestHelper helper, ServerPlayer p) {
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 2));
+        check(helper, darktorch.relic.HodRelics.tie(z) && darktorch.relic.HodRelics.tied(z), "it should be tied up");
+        check(helper, !darktorch.relic.HodRelics.tie(z), "and not tied again so soon");
+        var hit = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(p, new net.neoforged.neoforge.common.damagesource.DamageContainer(p.damageSources().mobAttack(z), 3));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(hit);
+        check(helper, hit.isCanceled(), "tied up, it strikes nothing");
+    }
+
+    static void bell(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 2));
+        darktorch.relic.HodRelics.toll(level, darktorch.relic.HodRelics.bellAt(level, p), darktorch.relic.HodRelics.TOLLS);
+        check(helper, z.hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS), "the ninth toll stuns what's near");
+        check(helper, p.getInventory().contains(new ItemStack(Relics.PASSING_BELL.get())), "and the bell comes back to hand");
     }
 
     static void lacquer(GameTestHelper helper, ServerPlayer p) {

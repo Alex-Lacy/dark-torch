@@ -15,6 +15,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -165,4 +166,157 @@ public final class HodRelics {
         return new Cloud(level.dimension(), by.position(), level.getGameTime() + GAS_LASTS, by.getUUID());
     }
 
+
+    // ---- The Hand of Glory ----
+
+    /** A lit finger burns for a minute. Five fingers: the hand's durability. */
+    public static final int GLORY_LASTS = 20 * 60;
+    private static final String GLORY = "darktorch_glory_until";
+
+    public static final class HandOfGlory extends RelicItem {
+        public HandOfGlory(Properties properties) {
+            super(properties, Grade.ASSIAH, false);
+        }
+
+        @Override
+        public InteractionResult use(Level level, Player player, InteractionHand hand) {
+            if (glory(player)) return InteractionResult.FAIL;
+            if (!(player instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
+            light(p);
+            player.getItemInHand(hand).hurtAndBreak(1, p, hand);
+            return InteractionResult.SUCCESS_SERVER;
+        }
+    }
+
+    public static void light(ServerPlayer p) {
+        p.getPersistentData().putLong(GLORY, p.level().getGameTime() + GLORY_LASTS);
+        p.level().playSound(null, p.blockPosition(), SoundEvents.FLINTANDSTEEL_USE, SoundSource.PLAYERS, 0.6f, 0.7f);
+    }
+
+    /** Whether a finger is burning for someone. Its flame gives no light. */
+    public static boolean glory(Player p) {
+        return p.level().getGameTime() < p.getPersistentData().getLongOr(GLORY, 0);
+    }
+
+    /** Nothing that hasn't noticed a lit hand's bearer will start to now. */
+    static void unnoticed(net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent event) {
+        if (event.getNewAboutToBeSetTarget() instanceof Player p && glory(p) && !(event.getEntity() instanceof net.minecraft.world.entity.Mob m && m.getTarget() == p)) event.setCanceled(true);
+    }
+
+    /** Striking anything puts the finger out. */
+    static void struckPutsOut(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
+        if (event.getSource().getEntity() instanceof Player p && glory(p)) p.getPersistentData().remove(GLORY);
+    }
+
+    // ---- Red Tape ----
+
+    /** Tied for 6 seconds, and not again for 10. Eight lengths: the roll's durability. */
+    public static final int TIED = 20 * 6, RETIE = 20 * 10;
+    private static final String TIED_UNTIL = "darktorch_red_tape";
+
+    public static final class RedTape extends Item {
+        public RedTape(Properties properties) {
+            super(properties);
+        }
+
+        @Override
+        public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
+            if (!(target instanceof net.minecraft.world.entity.Mob mob) || !(player.level() instanceof ServerLevel)) return InteractionResult.PASS;
+            if (!tie(mob)) return InteractionResult.FAIL;
+            stack.hurtAndBreak(1, player, hand);
+            return InteractionResult.SUCCESS_SERVER;
+        }
+    }
+
+    /** Ties up a mob below a miniboss: it can neither move nor hurt anything. Not yet: sealing doors, chests and corridors. */
+    public static boolean tie(net.minecraft.world.entity.Mob mob) {
+        long now = mob.level().getGameTime();
+        if (ClarentItem.huge(mob) || now < mob.getPersistentData().getLongOr(TIED_UNTIL, 0) + RETIE - TIED) return false;
+        mob.getPersistentData().putLong(TIED_UNTIL, now + TIED);
+        mob.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.SLOWNESS, TIED, 9, false, true));
+        mob.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.WEAKNESS, TIED, 9, false, true));
+        mob.setTarget(null);
+        mob.getNavigation().stop();
+        mob.level().playSound(null, mob.blockPosition(), SoundEvents.WOOL_PLACE, SoundSource.PLAYERS, 1f, 1.3f);
+        return true;
+    }
+
+    public static boolean tied(LivingEntity e) {
+        return e.level().getGameTime() < e.getPersistentData().getLongOr(TIED_UNTIL, 0);
+    }
+
+    /** Someone tied up strikes nothing. */
+    static void tiedCantStrike(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
+        if (event.getSource().getEntity() instanceof LivingEntity by && by == event.getSource().getDirectEntity() && tied(by)) event.setCanceled(true);
+    }
+
+    // ---- The Passing Bell ----
+
+    public static final int TOLLS = 9, BELL_EVERY = 20 * 120, STUN = 20 * 3;
+    public static final double BELL_CALLS = 48, BELL_BURSTS = 8;
+    private static final String BELL_READY = "darktorch_bell_ready";
+
+    record Bell(ResourceKey<Level> level, Vec3 at, long rung, java.util.UUID by) {}
+
+    private static final List<Bell> BELLS = new ArrayList<>();
+
+    public static final class PassingBell extends RelicItem {
+        public PassingBell(Properties properties) {
+            super(properties, Grade.BRIAH, true);
+        }
+
+        @Override
+        public InteractionResult use(Level level, Player player, InteractionHand hand) {
+            if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
+            if (server.getGameTime() < p.getPersistentData().getLongOr(BELL_READY, 0)) return InteractionResult.FAIL;
+            p.getPersistentData().putLong(BELL_READY, server.getGameTime() + BELL_EVERY);
+            ring(server, p);
+            // It hangs where you stood until its ninth toll.
+            player.getItemInHand(hand).shrink(1);
+            return InteractionResult.SUCCESS_SERVER;
+        }
+    }
+
+    public static void ring(ServerLevel level, Player by) {
+        BELLS.add(new Bell(level.dimension(), by.position().add(0, 1.6, 0), level.getGameTime(), by.getUUID()));
+    }
+
+    static void tolls(net.neoforged.neoforge.event.tick.LevelTickEvent.Post event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || BELLS.isEmpty()) return;
+        long now = level.getGameTime();
+        for (Bell b : List.copyOf(BELLS)) {
+            if (b.level != level.dimension()) continue;
+            long since = now - b.rung;
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.NOTE, b.at.x, b.at.y + 0.4, b.at.z, 1, 0, 0, 0, 0);
+            if (since % 20 != 0) continue;
+            int toll = (int) (since / 20) + 1;
+            toll(level, b, toll);
+            if (toll >= TOLLS) BELLS.remove(b);
+        }
+    }
+
+    /** One toll: every mob within 48 goes to the bell and forgets whoever rang it; the ninth stuns what's near, and the bell comes back. */
+    public static void toll(ServerLevel level, Bell b, int toll) {
+        level.playSound(null, BlockPos.containing(b.at), SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 3f, toll == TOLLS ? 0.5f : 0.8f);
+        for (net.minecraft.world.entity.Mob m : level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, new AABB(b.at, b.at).inflate(BELL_CALLS), m -> m.isAlive() && m.distanceToSqr(b.at) <= BELL_CALLS * BELL_CALLS)) {
+            if (m.getTarget() instanceof Player) m.setTarget(null);
+            m.getNavigation().moveTo(b.at.x, b.at.y, b.at.z, 1.1);
+        }
+        if (toll < TOLLS) return;
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(b.at, b.at).inflate(BELL_BURSTS), e -> e.isAlive() && e.distanceToSqr(b.at) <= BELL_BURSTS * BELL_BURSTS)) {
+            if (e instanceof Player pl && (pl.getUUID().equals(b.by) || !pl.canHarmPlayer(level.getPlayerByUUID(b.by) == null ? pl : level.getPlayerByUUID(b.by)))) continue;
+            e.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.SLOWNESS, STUN, 9, false, true));
+            e.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.WEAKNESS, STUN, 9, false, true));
+            if (e instanceof net.minecraft.world.entity.Mob m) m.getNavigation().stop();
+        }
+        Player by = level.getPlayerByUUID(b.by);
+        ItemStack bell = new ItemStack(Relics.PASSING_BELL.get());
+        if (by != null && by.level() == level && by.distanceToSqr(b.at) <= BELL_CALLS * BELL_CALLS && by.getInventory().add(bell)) return;
+        level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, b.at.x, b.at.y, b.at.z, bell));
+    }
+
+    /** For tests: a bell rung here now. */
+    public static Bell bellAt(ServerLevel level, Player by) {
+        return new Bell(level.dimension(), by.position(), level.getGameTime(), by.getUUID());
+    }
 }

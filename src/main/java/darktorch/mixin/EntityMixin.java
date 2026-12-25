@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class EntityMixin {
     @Inject(method = "isIgnoringBlockTriggers", at = @At("HEAD"), cancellable = true)
     private void darktorch$shoesOfPeace(CallbackInfoReturnable<Boolean> cir) {
-        if ((Object) this instanceof Player p && darktorch.relic.ShoesOfPeace.unheard(p)) cir.setReturnValue(true);
+        if ((Object) this instanceof Player p && (darktorch.relic.ShoesOfPeace.unheard(p) || darktorch.relic.HodRelics.glory(p))) cir.setReturnValue(true);
     }
 
     /** The Wedjat: on its wearer's screen, and on the screens of those it outlines, the outline shows through walls. */
