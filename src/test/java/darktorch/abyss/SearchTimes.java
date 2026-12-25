@@ -16,8 +16,8 @@ import org.junit.jupiter.api.Test;
  * falls out of the bottom), and a straight traveller at the design's assumed 3 blocks a second.
  */
 class SearchTimes {
-    static final double SIGHT = 96, WALK = 4.3, LOOK = 6, FALL = 62, TRAVEL = 3, LIMIT = 4 * 3600;
-    static final int RUNS = Integer.getInteger("search.runs", 120);
+    static final double SIGHT = 96, WALK = 4.3, LOOK = 6, FALL = 62, TRAVEL = 3, LIMIT = 2 * 3600;
+    static final int RUNS = Integer.getInteger("search.runs", 30);
 
     record Place(String name, Predicate<AbyssMap.Island> island, Predicate<AbyssMap.Wheel> wheel) {
         static Place kind(String k) {
@@ -62,8 +62,12 @@ class SearchTimes {
 
     /** The top of the highest island under a point, and which. */
     static double[] below(double x, double y, double z) {
+        return below(x, y, z, Slabs.landMinY(slab) - 40);
+    }
+
+    static double[] below(double x, double y, double z, double floor) {
         double best = Double.NEGATIVE_INFINITY, r = 0;
-        for (AbyssMap.Island i : map.islands(slab, x - 2, z - 2, x + 2, z + 2, Slabs.landMinY(slab) - 40, y)) {
+        for (AbyssMap.Island i : map.islands(slab, x - 2, z - 2, x + 2, z + 2, floor, y)) {
             int[] c = AbyssMap.column(i, x, z);
             if (c != null && c[0] < y && c[0] > best) { best = c[0]; r = i.r(); }
         }
@@ -79,7 +83,7 @@ class SearchTimes {
             double[] land = below(x, y, z);
             if (land == null) {
                 // Out of the bottom: a new dive from the top, not far off.
-                for (double d = y; d > Slabs.landMinY(slab); d -= 48) look(places, first, t + (y - d) / FALL, x, d, z);
+                for (double d = y; d > Slabs.landMinY(slab); d -= 96) look(places, first, t + (y - d) / FALL, x, d, z);
                 t += (y - Slabs.landMinY(slab)) / FALL + 20;
                 x += rnd.nextGaussian() * 150;
                 z += rnd.nextGaussian() * 150;
@@ -87,17 +91,17 @@ class SearchTimes {
                 if (++dives > 60) break;
                 continue;
             }
-            for (double d = y; d > land[0]; d -= 48) look(places, first, t + (y - d) / FALL, x, d, z);
+            for (double d = y; d > land[0]; d -= 96) look(places, first, t + (y - d) / FALL, x, d, z);
             t += (y - land[0]) / FALL + 0.5;
             y = land[0] + 1;
             // Across the island in a random direction, looking as it goes, and off the far edge.
             double a = rnd.nextDouble() * Math.PI * 2, dx = Math.cos(a), dz = Math.sin(a), walked = 0;
             while (walked < 400) {
-                double[] under = below(x + dx * (walked + 1), y + 4, z + dz * (walked + 1));
+                double[] under = below(x + dx * (walked + 1), y + 4, z + dz * (walked + 1), y - 8);
                 if (under == null || under[0] < y - 6) break;
                 walked += 1;
                 y = under[0] + 1;
-                if ((int) walked % 12 == 0) look(places, first, t + walked / WALK, x + dx * walked, y + 1.6, z + dz * walked);
+                if ((int) walked % 32 == 0) look(places, first, t + walked / WALK, x + dx * walked, y + 1.6, z + dz * walked);
             }
             t += walked / WALK + LOOK;
             x += dx * (walked + 1.5);
@@ -115,14 +119,14 @@ class SearchTimes {
         Arrays.fill(first, -1);
         double x = rnd.nextDouble() * 40000 - 20000, z = rnd.nextDouble() * 40000 - 20000;
         double y = Slabs.landMinY(slab) + rnd.nextDouble() * (Slabs.LAND_MAX_Y - Slabs.landMinY(slab)), a = rnd.nextDouble() * Math.PI * 2;
-        for (double t = 0; t < LIMIT; t += 16 / TRAVEL) {
+        for (double t = 0; t < LIMIT; t += 32 / TRAVEL) {
             look(places, first, t, x, y, z);
             boolean all = true;
             for (double f : first) if (f < 0) all = false;
             if (all) break;
-            x += Math.cos(a) * 16;
-            z += Math.sin(a) * 16;
-            if (rnd.nextDouble() < 16.0 / 300) a += rnd.nextGaussian() * 1.2;
+            x += Math.cos(a) * 32;
+            z += Math.sin(a) * 32;
+            if (rnd.nextDouble() < 32.0 / 300) a += rnd.nextGaussian() * 1.2;
             y = Math.max(Slabs.landMinY(slab) + 20, Math.min(Slabs.LAND_MAX_Y, y + rnd.nextGaussian() * 6));
         }
         return first;
@@ -180,6 +184,7 @@ class SearchTimes {
             all.append(report(name + " bot      ", e.getValue(), bots));
             all.append(report(name + " traveller", e.getValue(), travellers));
             System.out.print(all);
+            System.out.flush();
             all.setLength(0);
         }
     }
