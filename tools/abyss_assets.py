@@ -2235,6 +2235,8 @@ kin('mill_sheep', pool(1, loot('minecraft:white_wool', 1)), pool(1, loot('minecr
 kin('moon_dog')
 kin('enchanter')
 kin('drowned_moth')
+kin('ivory_hare', pool(1, loot(NS + 'ivory', 1, 1, 2)))
+kin('ivory_selenite', pool(1, loot(NS + 'ivory', 1, 1, 3)))
 names['item.darktorch.pale_fish'] = 'Pale Fish'
 item('pale_fish', ITEM + 'pale_fish')
 write(A / 'models/item/abyss/pale_fish.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': NS + 'item/pale_fish'}})

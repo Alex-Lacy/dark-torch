@@ -69,6 +69,7 @@ final class KinGameTests {
         add(event, env, "beetle_rolls_for_stargrass", KinGameTests::roll);
         add(event, env, "sin_eater_takes_one", KinGameTests::sins);
         add(event, env, "black_dog_walks_beside", KinGameTests::dog);
+        add(event, env, "ivory_kick_lands_late", KinGameTests::ivory);
         add(event, env, "pale_fish_is_caught_in_the_hand", KinGameTests::fish);
         add(event, env, "deer_has_it_from_the_other", KinGameTests::deer);
         add(event, env, "peacock_cries_at_a_stirring_statue", KinGameTests::peacock);
@@ -267,6 +268,25 @@ final class KinGameTests {
         for (int k = 0; k < 4; k++) helper.spawn(QuietBeasts.DROWNED_MOTH.get(), new BlockPos(3, 2, k - 2)).setPersistenceRequired();
         helper.succeedWhen(() -> {
             check(helper, p.getMainHandItem().getCount() == 4 && p.getCooldowns().isOnCooldown(p.getMainHandItem()), "they should have put it out");
+            p.discard();
+        });
+    }
+
+    /** The hare's kick lands on its eighth tick; its ivory double's is felt ten later. */
+    private static void ivory(GameTestHelper helper) {
+        floor(helper, 7);
+        ServerPlayer p = player(helper, 0.5, 0.5);
+        var hare = helper.spawn(darktorch.abyss.mob.YesodMobs.IVORY_HARE.get(), new BlockPos(2, 1, 0));
+        hare.setPersistenceRequired();
+        int[] ran = {0};
+        helper.onEachTick(() -> {
+            if (p.isRemoved() || p.getHealth() < p.getMaxHealth()) return;
+            boolean kicks = hare.goalSelector.getAvailableGoals().stream().anyMatch(g -> g.isRunning() && g.getGoal().getClass().getSimpleName().equals("Strike"));
+            ran[0] = kicks ? ran[0] + 1 : 0;
+        });
+        helper.succeedWhen(() -> {
+            check(helper, p.getHealth() < p.getMaxHealth(), "it should have kicked by now");
+            check(helper, ran[0] >= 15, "it should have been felt late, not after " + ran[0]);
             p.discard();
         });
     }

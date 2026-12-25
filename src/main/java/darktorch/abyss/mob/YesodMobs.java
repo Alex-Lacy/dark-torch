@@ -64,6 +64,9 @@ public final class YesodMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<Crab>> CRAB = type("hermit_crab", Crab::new, MobCategory.MISC, 0.98f, 1.44f, 0.4f);
     public static final DeferredHolder<EntityType<?>, EntityType<Hare>> HARE = type("moon_hare", Hare::new, MobCategory.MONSTER, 0.7f, 1.6f, 1.35f);
     public static final DeferredHolder<EntityType<?>, EntityType<Selenite>> SELENITE = type("selenite", Selenite::new, MobCategory.MONSTER, 1.2f, 1.5f, 1.1f);
+    /** The ivory gate's copies of two of the High's own. */
+    public static final DeferredHolder<EntityType<?>, EntityType<IvoryHare>> IVORY_HARE = type("ivory_hare", IvoryHare::new, MobCategory.MONSTER, 0.7f, 1.6f, 1.35f);
+    public static final DeferredHolder<EntityType<?>, EntityType<IvorySelenite>> IVORY_SELENITE = type("ivory_selenite", IvorySelenite::new, MobCategory.MONSTER, 1.2f, 1.5f, 1.1f);
     public static final DeferredHolder<EntityType<?>, EntityType<Eel>> EEL = type("tide_eel", Eel::new, MobCategory.MISC, 0.8f, 0.6f, 0.3f);
     public static final DeferredHolder<EntityType<?>, EntityType<Mare>> MARE = type("mare", Mare::new, MobCategory.MONSTER, 1.1f, 2.6f, 2.3f);
     public static final DeferredHolder<EntityType<?>, EntityType<Pale>> ENDERMAN = type("pale_enderman", Pale::new, MobCategory.MONSTER, 0.6f, 2.9f, 2.55f);
@@ -71,7 +74,7 @@ public final class YesodMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<Dulcinea>> DULCINEA = type("dulcinea", Dulcinea::new, MobCategory.MISC, 0.7f, 1.95f, 1.7f);
 
     static {
-        for (var t : List.of(CRAB, HARE, SELENITE, EEL, MARE, ENDERMAN)) AbyssBlocks.addToTab(AbyssBlocks.ITEMS.registerItem(t.getId().getPath() + "_spawn_egg", SpawnEggItem::new, p -> p.spawnEgg(t.get())));
+        for (var t : List.of(CRAB, HARE, SELENITE, IVORY_HARE, IVORY_SELENITE, EEL, MARE, ENDERMAN)) AbyssBlocks.addToTab(AbyssBlocks.ITEMS.registerItem(t.getId().getPath() + "_spawn_egg", SpawnEggItem::new, p -> p.spawnEgg(t.get())));
     }
 
     private static <T extends Mob> DeferredHolder<EntityType<?>, EntityType<T>> type(String id, EntityType.EntityFactory<T> make, MobCategory kind, float w, float h, float eye) {
@@ -90,6 +93,8 @@ public final class YesodMobs {
         event.put(CRAB.get(), Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 30).add(Attributes.ARMOR, 12).add(Attributes.ATTACK_DAMAGE, 6).add(Attributes.MOVEMENT_SPEED, 0.24).add(Attributes.STEP_HEIGHT, 1).add(Attributes.KNOCKBACK_RESISTANCE, 0.8).build());
         event.put(HARE.get(), Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 16).add(Attributes.ATTACK_DAMAGE, 6).add(Attributes.ATTACK_KNOCKBACK, 1.6).add(Attributes.MOVEMENT_SPEED, 0.34).add(Attributes.STEP_HEIGHT, 1).add(Attributes.JUMP_STRENGTH, 0.6).add(Attributes.SAFE_FALL_DISTANCE, 12).add(Attributes.FOLLOW_RANGE, 28).build());
         event.put(SELENITE.get(), Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 36).add(Attributes.ATTACK_DAMAGE, 9).add(Attributes.ARMOR, 8).add(Attributes.MOVEMENT_SPEED, 0.25).add(Attributes.STEP_HEIGHT, 1.2).add(Attributes.FOLLOW_RANGE, 36).add(Attributes.KNOCKBACK_RESISTANCE, 0.5).build());
+        event.put(IVORY_HARE.get(), Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 22).add(Attributes.ARMOR, 6).add(Attributes.ATTACK_DAMAGE, 7).add(Attributes.ATTACK_KNOCKBACK, 1.6).add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.STEP_HEIGHT, 1).add(Attributes.JUMP_STRENGTH, 0.6).add(Attributes.SAFE_FALL_DISTANCE, 12).add(Attributes.FOLLOW_RANGE, 28).build());
+        event.put(IVORY_SELENITE.get(), Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 40).add(Attributes.ATTACK_DAMAGE, 9).add(Attributes.ARMOR, 10).add(Attributes.MOVEMENT_SPEED, 0.23).add(Attributes.STEP_HEIGHT, 1.2).add(Attributes.FOLLOW_RANGE, 36).add(Attributes.KNOCKBACK_RESISTANCE, 0.6).build());
         event.put(EEL.get(), Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 14).add(Attributes.ATTACK_DAMAGE, 3).build());
         event.put(MARE.get(), Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 26).add(Attributes.ATTACK_DAMAGE, 4).add(Attributes.MOVEMENT_SPEED, 0.33).add(Attributes.STEP_HEIGHT, 1).build());
         event.put(DULCINEA.get(), Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 20).add(Attributes.KNOCKBACK_RESISTANCE, 1).build());
@@ -101,7 +106,8 @@ public final class YesodMobs {
         int phase = Moon.phase(Yesod.time(level)), k = r.nextInt(100);
         if (at.getY() < Moon.tide(Yesod.time(level)) + 1) return false;
         if (Yesod.ivory(level, at)) {
-            for (int i = 0, n = Math.min(room, 1 + r.nextInt(3)); i < n; i++) (k < 86 ? EntityTypes.HUSK : MARE.get()).spawn(level, at, EntitySpawnReason.NATURAL);
+            EntityType<? extends Mob> made = k < 52 ? IVORY_HARE.get() : k < 86 ? IVORY_SELENITE.get() : MARE.get();
+            for (int i = 0, n = Math.min(room, k < 52 ? 1 + r.nextInt(3) : 1); i < n; i++) made.spawn(level, at, EntitySpawnReason.NATURAL);
             return true;
         }
         BlockState on = level.getBlockState(at.below());
@@ -392,6 +398,11 @@ public final class YesodMobs {
             stood = onGround();
         }
 
+        /** How many ticks after its kick is seen to land it's felt. */
+        int late() {
+            return 0;
+        }
+
         public boolean wild() {
             int p = phase(this);
             return p == Moon.FULL || p == 1 || p == 7;
@@ -405,7 +416,7 @@ public final class YesodMobs {
                     return !wild() && Hare.this.getTarget() == null && super.canUse();
                 }
             });
-            goalSelector.addGoal(2, new Strike(this, 1.6, 2.1, 8, 19, 8, Voices.MOON_HARE_STRIKE.get(), 0.6f));
+            goalSelector.addGoal(2, new Strike(this, 1.6, 2.1, 8, 19, 8, Voices.MOON_HARE_STRIKE.get(), 0.6f).late(late()));
             goalSelector.addGoal(3, new LeapAtTargetGoal(this, 0.5f));
             goalSelector.addGoal(4, new Strike.Chase(this, 1.15, false));
             goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.8));
@@ -490,6 +501,16 @@ public final class YesodMobs {
             moving = 0;
         }
 
+        /** How many ticks after its blow is seen to land it's felt. */
+        int late() {
+            return 0;
+        }
+
+        /** Whether the full Moon sends it back into the stone. */
+        boolean minds() {
+            return true;
+        }
+
         /** Whatever puts it there, it comes up out of the stone. */
         @Override
         public @Nullable SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason reason, @Nullable SpawnGroupData group) {
@@ -519,7 +540,7 @@ public final class YesodMobs {
 
         @Override
         protected void registerGoals() {
-            goalSelector.addGoal(2, new Strike(this, 2, 2.5, 7, 20, 8, SoundEvents.AMETHYST_BLOCK_CHIME, 0.6f));
+            goalSelector.addGoal(2, new Strike(this, 2, 2.5, 7, 20, 8, SoundEvents.AMETHYST_BLOCK_CHIME, 0.6f).late(late()));
             goalSelector.addGoal(3, new Strike.Chase(this, 1, true));
             goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.7));
             goalSelector.addGoal(7, new RandomLookAroundGoal(this));
@@ -531,6 +552,7 @@ public final class YesodMobs {
         protected void customServerAiStep(ServerLevel level) {
             super.customServerAiStep(level);
             setAggressive(getTarget() != null);
+            if (!minds()) return;
             int p = phase(this);
             if (p != Moon.FULL && p != 7 && (p != 1 || Moon.left(Yesod.time(level)) < Moon.TURNING * 2) || tickCount % 10 != 0 || !onGround() || getRandom().nextInt(6) != 0) return;
             set(Does.RETURNS);
@@ -565,6 +587,65 @@ public final class YesodMobs {
         @Override
         public float getVoicePitch() {
             return 0.5f;
+        }
+    }
+
+    // ---- The ivory gate's copies ----
+
+    /** The kick goes past, and there's time to think it missed. */
+    private static final int BEAT = 10;
+
+    /** A moon hare that isn't one. It's wild whatever the Moon does, it has no shadow, and its kick is felt a beat after it's seen. */
+    public static class IvoryHare extends Hare {
+        public IvoryHare(EntityType<? extends Monster> type, Level level) {
+            super(type, level);
+        }
+
+        @Override
+        int late() {
+            return BEAT;
+        }
+
+        @Override
+        public boolean wild() {
+            return true;
+        }
+
+        @Override
+        protected SoundEvent getAmbientSound() {
+            return SoundEvents.CALCITE_STEP;
+        }
+
+        @Override
+        protected SoundEvent getHurtSound(DamageSource source) {
+            return SoundEvents.CALCITE_HIT;
+        }
+
+        @Override
+        protected SoundEvent getDeathSound() {
+            return SoundEvents.CALCITE_BREAK;
+        }
+    }
+
+    /** A Selenite that isn't one. No Moon sends it back. */
+    public static class IvorySelenite extends Selenite {
+        public IvorySelenite(EntityType<? extends Monster> type, Level level) {
+            super(type, level);
+        }
+
+        @Override
+        int late() {
+            return BEAT;
+        }
+
+        @Override
+        boolean minds() {
+            return false;
+        }
+
+        @Override
+        protected SoundEvent getAmbientSound() {
+            return SoundEvents.CALCITE_STEP;
         }
     }
 
