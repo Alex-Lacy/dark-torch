@@ -73,6 +73,7 @@ final class RelicGameTests {
         add(event, env, "fletchers_pattern_stays_and_makes_arrows", RelicGameTests::fletcher);
         add(event, env, "clear_marble_64_a_day", RelicGameTests::marbleDay);
         add(event, env, "mile_a_minute_vine_grows_toward_the_mark", RelicGameTests::kudzu);
+        add(event, env, "belt_of_truth_gear_never_breaks", RelicGameTests::beltOfTruth);
         add(event, env, "alukah_forms_a_tool_for_a_heart", RelicGameTests::alukah);
         add(event, env, "winged_sandals_step_eight_times", RelicGameTests::sandals);
         add(event, env, "poisoner_turns_healing_to_harm", RelicGameTests::poisoner);
@@ -449,6 +450,29 @@ final class RelicGameTests {
         var e = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(on, new net.neoforged.neoforge.common.damagesource.DamageContainer(source, amount));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);
         return e.isCanceled() ? 0 : e.getAmount();
+    }
+
+    static void beltOfTruth(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.BELT_OF_TRUTH.get());
+        ItemStack sword = new ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD);
+        var sharp = helper.getLevel().registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS);
+        sword.enchant(sharp, 3);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, sword);
+        sword.hurtAndBreak(sword.getMaxDamage() + 50, p, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+        check(helper, !sword.isEmpty() && sword.getDamageValue() == sword.getMaxDamage() - 1, "it stops at one: " + sword.getDamageValue());
+        check(helper, net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(sharp, sword) == 0, "at one, no enchantment");
+        double[] dmg = {0};
+        sword.forEachModifier(net.minecraft.world.entity.EquipmentSlot.MAINHAND, (a, m) -> {
+            if (a.equals(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE)) dmg[0] += m.amount();
+        });
+        check(helper, Math.abs(dmg[0] - 3) < 1e-6, "and half its damage: " + dmg[0]);
+        sword.setDamageValue(0);
+        check(helper, net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(sharp, sword) == 3, "mended, it's whole again");
+        Relics.takeOff(p, Relics.BELT_OF_TRUTH.get());
+        ItemStack bare = new ItemStack(net.minecraft.world.item.Items.WOODEN_SWORD);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, bare);
+        bare.hurtAndBreak(bare.getMaxDamage() + 5, p, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+        check(helper, bare.isEmpty(), "without it, gear breaks");
     }
 
     static void kudzu(GameTestHelper helper, ServerPlayer p) {

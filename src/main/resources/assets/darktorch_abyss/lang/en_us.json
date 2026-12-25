@@ -1577,5 +1577,8 @@
  "item.darktorch.mile_a_minute_seed": "The Mile-a-Minute Seed",
  "item.darktorch.mile_a_minute_seed.does": "Throw it, and a vine races toward whatever you are looking at for 20 seconds. Climb it, cross it, or let it take hold of someone. Another seed grows in 5 minutes.",
  "item.darktorch.mile_a_minute_seed.lore": "You can sleep next to it, but close the window.",
- "block.darktorch.kudzu": "Kudzu"
+ "block.darktorch.kudzu": "Kudzu",
+ "item.darktorch.belt_of_truth": "The Belt of Truth",
+ "item.darktorch.belt_of_truth.does": "Nothing can take what you wear, hold or carry. Your gear wears down but never breaks. Prices you agreed to are still paid.",
+ "item.darktorch.belt_of_truth.lore": "Having your loins girt about with truth. (Ephesians 6:14)"
 }

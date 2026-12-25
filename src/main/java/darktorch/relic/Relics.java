@@ -82,6 +82,7 @@ public final class Relics {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Long>> RESTS_UNTIL = COMPONENTS.registerComponentType("divider_rests", b -> b.persistent(Codec.LONG).networkSynchronized(ByteBufCodecs.VAR_LONG));
     /** The Crown of Tithes: tributes taken toward the tenth. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> REIGN = COMPONENTS.registerComponentType("wood_reign", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> THIN = COMPONENTS.registerComponentType("belt_thin", b -> b.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> STUDS = COMPONENTS.registerComponentType("tithe_studs", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
     /** The Canary has stopped singing. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> HUSHED = COMPONENTS.registerComponentType("canary_hushed", b -> b.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
@@ -186,6 +187,7 @@ public final class Relics {
             p -> p.humanoidArmor(net.minecraft.world.item.equipment.ArmorMaterials.NETHERITE, net.minecraft.world.item.equipment.ArmorType.CHESTPLATE).fireResistant());
     public static final DeferredItem<RelicItem> SILVER_SWARM = relic("silver_swarm", Grade.BRIAH, true);
     public static final DeferredItem<RelicItem> PECTORAL_OF_RIGHTEOUSNESS = relic("pectoral_of_righteousness", Grade.BRIAH, true);
+    public static final DeferredItem<RelicItem> BELT_OF_TRUTH = relic("belt_of_truth", Grade.YETZIRAH, true);
     public static final DeferredItem<MileAMinute> MILE_A_MINUTE_SEED = item("mile_a_minute_seed", MileAMinute::new, p -> p.stacksTo(1));
     public static final net.neoforged.neoforge.registries.DeferredBlock<MileAMinute.Kudzu> KUDZU = darktorch.ModBlocks.BLOCKS.register("kudzu", key -> new MileAMinute.Kudzu(
             net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, key))

@@ -48,6 +48,9 @@ final class RelicEvents {
         bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, CrownOfTheWood::dies);
         bus.addListener(CrownOfTheWood::joins);
         bus.addListener(ClearMarble::broke);
+        bus.addListener(BeltOfTruth::enchantments);
+        bus.addListener(BeltOfTruth::halves);
+        bus.addListener(BeltOfTruth::digs);
         bus.addListener(GevurahRelics::blast);
         bus.addListener(CrownOfTithes::noticed);
         bus.addListener(Wings::tick);
