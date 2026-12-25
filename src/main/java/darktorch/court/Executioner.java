@@ -347,9 +347,9 @@ public class Executioner extends Monster {
             getLookControl().setLookAt(p);
             return;
         }
-        // Waiting: stay off for 2 s and he goes to the block and stands there, the axe grounded, facing you.
+        // Waiting: stay off for 2 s and he goes to stand behind the block, the axe grounded, facing you across it.
         if (awayTicks >= WAIT_AFTER && summonCount < SUMMON_AT) {
-            Vec3 mid = middle(), back = mid.add(p.position().subtract(mid).multiply(1, 0, 1).normalize().scale(2.5));
+            Vec3 mid = middle(), back = mid.subtract(p.position().subtract(mid).multiply(1, 0, 1).normalize().scale(2));
             if (Math.hypot(getX() - back.x, getZ() - back.z) > 1) {
                 turnTo(back);
                 Vec3 step = facing().scale(SPEED);
