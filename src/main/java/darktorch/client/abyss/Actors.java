@@ -1,6 +1,7 @@
 package darktorch.client.abyss;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import darktorch.DarkTorchMod;
 import darktorch.abyss.Bodies;
 import darktorch.abyss.kin.Acting;
@@ -15,13 +16,19 @@ import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -45,7 +52,7 @@ public final class Actors {
         final AnimationDefinition idle, walk, death;
         AnimationDefinition[] acts = {};
         /** How fast the walk goes by, how far the legs are let swing, how large it's drawn, its shadow, and how much its head follows its eyes. */
-        float pace = 2, size = 1, shadow = 0.5f, looks = 0.6f, far = 2;
+        float pace = 2, size = 1, shadow = 0.5f, looks = 0.6f, far = 2, holds, holdsSize;
         String head = "head";
         @Nullable AnimationDefinition rise;
         @Nullable Predicate<T> glows;
@@ -97,6 +104,13 @@ public final class Actors {
             return this;
         }
 
+        /** What's in its hand is drawn above it, that high and that large: in front of it instead while it does the first of its acts. */
+        Part<T> holds(float high, float large) {
+            holds = high;
+            holdsSize = large;
+            return this;
+        }
+
         /** Whatever else its parts do: shown, hidden or grown. */
         Part<T> also(Tweak<T> tweak) {
             this.tweak = tweak;
@@ -140,6 +154,7 @@ public final class Actors {
         float into, dying = -1, rising = -1;
         boolean glows;
         @Nullable Consumer<ModelPart> tweak;
+        final ItemStackRenderState held = new ItemStackRenderState();
     }
 
     private static final class Body extends EntityModel<State> {
@@ -200,6 +215,7 @@ public final class Actors {
     private static final class Drawn<T extends Mob & Acting> extends MobRenderer<T, State, Body> {
         private final Part<T> part;
         private final Identifier skin;
+        private final ItemModelResolver items;
 
         Drawn(EntityRendererProvider.Context context, Part<T> p) {
             super(context, new Body(context.bakeLayer(p.layer), p), p.shadow);
@@ -207,6 +223,7 @@ public final class Actors {
             skin = DarkTorchMod.id("textures/entity/" + p.skin + ".png");
             Identifier glow = DarkTorchMod.id("textures/entity/" + p.skin + "_glow.png");
             addLayer(NetzachRenderers.glow(this, s -> s.glows ? glow : null));
+            items = context.getItemModelResolver();
         }
 
         @Override
@@ -230,10 +247,26 @@ public final class Actors {
             s.dying = e.deathTime > 0 ? e.deathTime + partial - 1 : -1;
             s.rising = -1;
             s.glows = s.dying < 0 && Bodies.of(e) == null && (part.glows == null || part.glows.test(e));
+            s.held.clear();
+            if (part.holds > 0 && !e.getMainHandItem().isEmpty()) items.updateForLiving(s.held, e.getMainHandItem(), ItemDisplayContext.FIXED, e);
             s.tweak = part.tweak == null ? null : part.tweak.of(e, partial);
             // Red for the blow, and its own colour as it goes down. It has an end of its own, so the game doesn't tip it over.
             s.hasRedOverlay = e.hurtTime > 0;
             s.deathTime = 0;
+        }
+
+        @Override
+        public void submit(State s, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+            super.submit(s, pose, collector, camera);
+            if (s.held.isEmpty()) return;
+            pose.pushPose();
+            pose.rotateDegrees(Axis.YP, 180 - s.bodyRot);
+            boolean down = s.act == 1;
+            pose.translate(0, down ? 0.12 : part.holds + 0.03 * Math.sin(s.ageInTicks * 1.2), down ? -0.42 : 0);
+            pose.scale(part.holdsSize, part.holdsSize, part.holdsSize);
+            pose.rotateDegrees(Axis.XP, 90);
+            s.held.submit(pose, collector, s.lightCoords, OverlayTexture.NO_OVERLAY, s.outlineColor);
+            pose.popPose();
         }
 
         @Override
