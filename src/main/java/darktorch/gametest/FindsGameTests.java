@@ -35,6 +35,36 @@ final class FindsGameTests {
         String only = "finds_relics_lie_there_only_once";
         event.registerTest(DarkTorchMod.id(only), new DarkTorchGameTests.Instance(new TestData<>(
                 env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 400, 0, true, Rotation.NONE, false, 1, 1, false, 8), only, FindsGameTests::only));
+        String saved = "finds_empty_land_is_saved_the_same";
+        event.registerTest(DarkTorchMod.id(saved), new DarkTorchGameTests.Instance(new TestData<>(
+                env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 400, 0, true, Rotation.NONE, false, 1, 1, false, 8), saved, FindsGameTests::saved));
+    }
+
+    /** A section that is all one block is written down the short way, and that has to be exactly what the game's own long way would write. */
+    private static void saved(GameTestHelper helper) {
+        var of = net.minecraft.world.level.chunk.PalettedContainerFactory.create(helper.getLevel().registryAccess());
+        var codec = of.blockStatesContainerCodec();
+        var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        for (int mixed = 0; mixed < 2; mixed++) {
+            var brief = of.createForBlockStates();
+            var full = of.createForBlockStates();
+            // One that has held something else is no longer known to be all one block, so it goes the long way.
+            full.set(1, 2, 3, stone);
+            if (mixed == 0) full.set(1, 2, 3, air);
+            else brief.set(1, 2, 3, stone);
+            // Twice: the way out has to leave it open to be read and written again.
+            for (int n = 0; n < 2; n++) {
+                var a = codec.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, brief).getOrThrow();
+                var b = codec.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, full).getOrThrow();
+                if (!a.equals(b)) throw helper.assertionException(Component.literal("saved as " + a + ", not " + b));
+                var back = codec.parse(net.minecraft.nbt.NbtOps.INSTANCE, a).getOrThrow();
+                if (back.get(1, 2, 3) != (mixed == 0 ? air : stone) || back.get(0, 0, 0) != air) throw helper.assertionException(Component.literal("came back as something else"));
+            }
+            brief.set(4, 4, 4, stone);
+            if (brief.get(4, 4, 4) != stone) throw helper.assertionException(Component.literal("can't be built in after it's saved"));
+        }
+        helper.succeed();
     }
 
     /** The book in Hod's empty hall tells whoever opens it about themselves, and nobody else. */
@@ -69,15 +99,39 @@ final class FindsGameTests {
         check(helper, darktorch.abyss.RelicSites.glove(level, at), "a lost glove doesn't come back");
         level.getEntitiesOfClass(net.minecraft.world.entity.decoration.ItemFrame.class, new net.minecraft.world.phys.AABB(at)).forEach(net.minecraft.world.entity.Entity::discard);
         register.lost(glove);
+        // Nobody has the ark until they touch it, so more than one can be seen, and only the first is anyone's.
+        var p = helper.makeMockServerPlayerInLevel();
+        var arks = new java.util.ArrayList<net.minecraft.world.entity.Entity>();
         for (int n = 0; n < 2; n++) {
             var one = darktorch.abyss.mob.NetzachMobs.LITTLE_ARK.get().create(level, net.minecraft.world.entity.EntitySpawnReason.STRUCTURE);
             one.addTag("darktorch.aground");
             one.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
-            check(helper, level.addFreshEntity(one) == (n == 0), n == 0 ? "the ark isn't there" : "there's a second ark");
-            if (n == 0) check(helper, !one.entityTags().contains("darktorch.aground"), "it would be asked again");
-            one.discard();
+            check(helper, level.addFreshEntity(one), "the ark isn't there");
+            arks.add(one);
         }
+        check(helper, !register.isOut(ark), "it's somebody's before it's touched");
+        for (var one : arks) net.minecraft.world.entity.player.Player.class.cast(p).attack(one);
+        check(helper, register.isOut(ark) && arks.get(1).isRemoved(), "there's a second ark");
+        arks.forEach(net.minecraft.world.entity.Entity::discard);
         register.lost(ark);
+        // What's laid out in the land is taken by hand, once.
+        var seed = darktorch.relic.Relics.MILE_A_MINUTE_SEED.get();
+        register.lost(seed);
+        for (int n = 0; n < 3; n++) {
+            var frame = new net.minecraft.world.entity.decoration.ItemFrame(level, at, net.minecraft.core.Direction.UP);
+            frame.addTag("darktorch.laid:mile_a_minute_seed");
+            check(helper, level.addFreshEntity(frame) == (n < 2), n < 2 ? "the seed isn't there" : "it's there though somebody has it");
+            if (n == 2) break;
+            check(helper, frame.getItem().is(seed), "nothing shows");
+            if (n == 0) {
+                frame.discard();
+                continue;
+            }
+            check(helper, !register.isOut(seed), "one that was passed by was claimed");
+            p.interactOn(frame, net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.phys.Vec3.ZERO);
+            check(helper, register.isOut(seed) && frame.isRemoved() && p.getInventory().hasAnyMatching(i -> i.is(seed)), "it can't be taken");
+        }
+        register.lost(seed);
         helper.succeed();
     }
 

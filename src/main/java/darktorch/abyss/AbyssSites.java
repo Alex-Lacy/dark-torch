@@ -276,6 +276,19 @@ final class AbyssSites {
         // At the foot of a Tree of Knowledge there's always one that's there, with the serpent on it.
         if (Eden.real(i) == Eden.Tree.KNOWLEDGE) coffer(s, 1, 1);
         else if (s.roll(0, 0, 82) < 0.88) coffer(s, 1, 1 / 12.0);
+        else if (i.kind() == AbyssMap.Kind.DOUBT) belt(s);
+    }
+
+    /** The mark of a belt in the dust of an island that isn't there. One time in three the Belt of Truth is in it, and nothing else on the island is real. */
+    private static void belt(Site s) {
+        BlockState mark = block("doubt_stone");
+        for (int dx = -5; dx <= 5; dx++) for (int dz = -2; dz <= 2; dz++) {
+            s.set(dx, 1, dz, Blocks.AIR.defaultBlockState());
+            // A strap across, and the square of its buckle round the middle.
+            boolean buckle = Math.max(Math.abs(dx), Math.abs(dz)) == 2 && Math.abs(dx) <= 2, strap = dz == 0 && Math.abs(dx) > 2;
+            if (buckle || strap) s.set(dx, 0, dz, mark);
+        }
+        if (s.roll(0, 2, 82) * 3 < 1) RelicSites.lay(s.b, s.wx(0, 0), s.y + 1, s.wz(0, 0), "belt_of_truth");
     }
 
     /** Da'at's chests: so much of the time there, and otherwise not. */
@@ -974,6 +987,8 @@ final class AbyssSites {
         for (int dx = -3; dx <= -1; dx++) s.b.put(x + dx, s.y + 1, z - 3, block("polished_wrathstone"));
         s.b.put(x - 2, s.y + 2, z - 3, Blocks.CAULDRON.defaultBlockState());
         s.b.put(x + 1, s.y + 1, z - 1, Blocks.DAMAGED_ANVIL.defaultBlockState().setValue(net.minecraft.world.level.block.AnvilBlock.FACING, Direction.EAST));
+        // Pinned out on the bench beside the hearth.
+        if (s.roll(3, 0, 72) * 100 < 1) RelicSites.lay(s.b, x - 1, s.y + 2, z - 3, "fletchers_pattern");
         if (!forgeChest(s.i)) s.b.put(x - 3, s.y + 1, z + 1, Blocks.GRINDSTONE.defaultBlockState().setValue(net.minecraft.world.level.block.GrindstoneBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR));
         else s.b.put(x - 3, s.y + 1, z + 1, block("blood_chest").setValue(BloodChestBlock.FACING, Direction.EAST), "darktorch:blood_chest", t -> {
             t.putString("LootTable", "darktorch:chests/gevurah_forge");
@@ -1019,7 +1034,7 @@ final class AbyssSites {
     private static void pillories(Site s) {
         double middle = pilloryRow(s.i);
         if (Double.isNaN(middle)) return;
-        int n = 5 + (int) (AbyssMap.unit(s.i.hash(), 75) * 4);
+        int n = 5 + (int) (AbyssMap.unit(s.i.hash(), 75) * 4), worn = s.roll(0, 2, 81) < HELMETS ? (int) (s.roll(1, 2, 81) * n) : -1;
         for (int k = 0; k < n; k++) {
             double a = middle + (k - (n - 1) / 2.0) * 4 / s.i.r(), c = Math.cos(a), t = Math.sin(a), d = s.i.r() * 1.5;
             int[] g = null;
@@ -1031,8 +1046,9 @@ final class AbyssSites {
             if (g == null || g[0] - g[1] < 2) continue;
             int y = g[0];
             Direction out = Direction.getApproximateNearest(c, 0, t), in = out.getOpposite();
-            if (s.roll(k, 0, 81) < 0.6) {
+            if (k == worn || s.roll(k, 0, 81) < 0.6) {
                 s.b.put(x, y + 1, z, block("pillory").setValue(PilloryBlock.FACING, in));
+                if (k == worn) helmet(s, x, y + 1, z, in);
                 continue;
             }
             // A gallows arm held out over the edge, with the cage on a chain under it.
@@ -1043,6 +1059,22 @@ final class AbyssSites {
             s.b.put(cx, y + 2, cz, block("gibbet_cage").setValue(PilloryBlock.FACING, s.roll(k, 1, 81) < 0.5 ? in : in.getClockWise()));
         }
     }
+
+    /** In some rows somebody's helmet is still locked in, with nobody in it. In one row in a thousand something looks out through its slit. */
+    private static void helmet(Site s, long x, int y, long z, Direction faces) {
+        if (!s.b.inside(x, z)) return;
+        s.b.figure("minecraft:armor_stand", new Vec3(x + 0.5, y - HELMET_SINKS, z + 0.5), t -> {
+            t.store("Rotation", net.minecraft.world.phys.Vec2.CODEC, new net.minecraft.world.phys.Vec2(faces.toYRot(), 0));
+            for (String so : new String[] {"Invisible", "NoGravity", "NoBasePlate", "Invulnerable"}) t.putBoolean(so, true);
+            net.minecraft.nbt.CompoundTag worn = new net.minecraft.nbt.CompoundTag();
+            worn.store("head", net.minecraft.world.item.ItemStack.CODEC, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
+            t.put("equipment", worn);
+            if (s.roll(2, 2, 81) * 1000 * HELMETS < 1) t.store("Tags", com.mojang.serialization.Codec.STRING.listOf(), java.util.List.of(RelicSites.tag("weather_eye")));
+        });
+    }
+
+    /** How many rows have a helmet in them, and how far into the ground whoever would be wearing it is. */
+    private static final double HELMETS = 0.3, HELMET_SINKS = 0.72;
 
     // ---- Chesed ----
 
@@ -1209,6 +1241,8 @@ final class AbyssSites {
         }
         s.set(0, 1, 0, block("chiseled_palace_marble"));
         s.set(0, 2, 0, Blocks.LIGHTNING_ROD.waxed().unaffected().defaultBlockState());
+        // At the foot of the rod, in the middle of the circle.
+        if (s.roll(0, 9, 70) * 12 < 1) RelicSites.lay(s.b, s.wx(0, 1), s.y + 1, s.wz(0, 1), "golden_link_chesed");
     }
 
     /** A long ruined hall of empty cots. Whoever ran it left the medicine. */

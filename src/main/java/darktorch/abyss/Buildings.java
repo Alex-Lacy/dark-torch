@@ -225,6 +225,11 @@ final class Buildings {
         }
         f.fill(-1, 1, 9, 1, 3, 9, AIR);
         f.tree(0, 0);
+        // In the moss of the garden, by the path to the door.
+        if (f.roll(0, 0, 13) < 0.25) {
+            f.set(1, 1, 3, AIR);
+            f.lay(1, 1, 3, "golden_link_tiferet");
+        }
         f.chest(-8, 1, -8, S, c.alive ? "tiferet_house" : "tiferet_dead");
     }
 

@@ -90,7 +90,7 @@ public final class Wells {
         return new BlockPos((int) Slabs.realX(AbyssMap.YESOD, w.x()), w.y() + up, (int) Slabs.realZ(AbyssMap.YESOD, w.z()));
     }
 
-    private static Map<BlockPos, BlockState> plan;
+    private static volatile Map<BlockPos, BlockState> plan;
 
     private static Map<BlockPos, BlockState> plan() {
         if (plan != null) return plan;

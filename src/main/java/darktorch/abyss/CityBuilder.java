@@ -301,6 +301,13 @@ final class CityBuilder {
             if (s.getBlock() instanceof net.minecraft.world.level.block.WallBlock || s.getBlock() instanceof net.minecraft.world.level.block.CrossCollisionBlock || s.getBlock() instanceof StairBlock) b.join(wx, y + up, wz);
         }
 
+        /** A relic lying here while nobody has it. */
+        void lay(int x, int up, int z, String relic) {
+            int[] c = at(x, z);
+            double[] w = h.out(c[0], c[1]);
+            RelicSites.lay(b, (long) w[0], y + up, (long) w[1], relic);
+        }
+
         BlockState get(int x, int up, int z) {
             int[] c = at(x, z);
             double[] w = h.out(c[0], c[1]);

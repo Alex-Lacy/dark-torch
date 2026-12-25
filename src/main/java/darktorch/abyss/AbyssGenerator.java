@@ -16,6 +16,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.util.Util;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
@@ -28,6 +29,8 @@ import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
@@ -66,8 +69,14 @@ public final class AbyssGenerator extends ChunkGenerator {
             BiomeManager biomes, WorldGenRegion region, Set<Holder<Biome>> biomesInChunk) {
         int x0 = chunk.getPos().getMinBlockX(), z0 = chunk.getPos().getMinBlockZ();
         int slab = Slabs.slabAt(x0, z0);
-        if (AbyssMap.built(slab)) new Builder(chunk, map(region.getSeed()), slab, x0, z0).build();
-        return CompletableFuture.completedFuture(chunk);
+        if (!AbyssMap.built(slab)) return CompletableFuture.completedFuture(chunk);
+        AbyssMap map = map(region.getSeed());
+        // The game asks for one chunk at a time, and waits. Handed on like this, as many are made at once as there are cores. Nothing a
+        // Builder reads may change after it's first there, and it writes to its own chunk only.
+        return CompletableFuture.supplyAsync(() -> {
+            new Builder(chunk, map, slab, x0, z0).build();
+            return chunk;
+        }, Util.backgroundExecutor().forName("buildTerrain"));
     }
 
     /** Fills in one chunk. Positions are virtual x and z; anything outside the chunk is quietly left out. */
@@ -80,11 +89,17 @@ public final class AbyssGenerator extends ChunkGenerator {
         private final int[] top = new int[256];
         /** Whether anything in this chunk has something in it yet. */
         private boolean holding;
+        /**
+         * Whether this chunk is only now being made, so that a block can go straight into its section. The other way keeps two maps of the
+         * ground's height with every block, that nothing here reads. The four that are read are made when the land is finished.
+         */
+        private final boolean raw;
         private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
         Builder(ChunkAccess chunk, AbyssMap map, int slab, int x0, int z0) {
             this.chunk = chunk;
             this.holding = !(chunk instanceof net.minecraft.world.level.chunk.ProtoChunk);
+            this.raw = !holding && chunk.getPersistedStatus().isBefore(ChunkStatus.TERRAIN);
             this.map = map;
             this.slab = slab;
             this.x0 = x0;
@@ -124,7 +139,12 @@ public final class AbyssGenerator extends ChunkGenerator {
 
         /** Where a block finally goes: overridden to build in a world that's already there. */
         void set(BlockPos pos, BlockState state) {
-            chunk.setBlockState(pos, state);
+            if (!raw) {
+                chunk.setBlockState(pos, state);
+                return;
+            }
+            LevelChunkSection section = chunk.getSection(chunk.getSectionIndex(pos.getY()));
+            if (!state.is(Blocks.AIR) || !section.hasOnlyAir()) section.setBlockState(pos.getX() & 15, pos.getY() & 15, pos.getZ() & 15, state, false);
         }
 
         BlockState get(long x, int y, long z) {
@@ -413,6 +433,17 @@ public final class AbyssGenerator extends ChunkGenerator {
                 }
         }
 
+        /** Whether a column of an island stands open on a side, further down than a step or two, or further up from underneath. */
+        private static boolean side(Island i, long x, long z, int hi, int lo) {
+            for (int[] at : BESIDE) {
+                int[] c = AbyssMap.column(i, x + at[0] + 0.5, z + at[1] + 0.5);
+                if (c == null || c[0] < hi - 4 || c[1] > lo + 4) return true;
+            }
+            return false;
+        }
+
+        private static final int[][] BESIDE = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+
         /** Whether an island's land, and so far past the end of it, comes into this chunk. */
         boolean near(Island i, double past) {
             double dx = Math.max(0, Math.max(vx - i.x(), i.x() - vx - 16)), dz = Math.max(0, Math.max(vz - i.z(), i.z() - vz - 16)), r = i.r() * 1.3 + past;
@@ -432,9 +463,11 @@ public final class AbyssGenerator extends ChunkGenerator {
                 boolean weeps = i.kind() == Kind.WEEPING;
                 columns(i, (x, z, hi, lo, n) -> {
                     int deep = weeps ? 0 : 1 + (int) (n * 3.4);
+                    // It weeps on the outside. Through and through it was thousands of lights to a chunk, and nobody saw them.
+                    boolean side = weeps && side(i, x, z, hi, lo);
                     for (int y = lo; y <= hi; y++) {
                         BlockState s = y > hi - deep && y > lo ? sand : stone;
-                        if (weeps) {
+                        if (weeps && (side || y > hi - 4 || y < lo + 4)) {
                             double vein = AbyssMap.noise(i.hash() + 11, (x + y * 0.6) / 8.0, (z - y * 0.6) / 8.0);
                             if (Math.abs(vein - 0.5) < 0.035) s = weeping;
                         }
