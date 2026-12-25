@@ -18,6 +18,8 @@ public final class SwallowerAnimations {
         return new Keyframe(t, KeyframeAnimations.posVec(x, y, z), AnimationChannel.Interpolations.LINEAR);
     }
 
+    // Scale channels add to the baked pose. The folded jaw starts at 0.27 on Y,
+    // so a 1.73 key restores the full gate length at impact.
     private static Keyframe size(float t, float x, float y, float z) {
         return new Keyframe(t, KeyframeAnimations.scaleVec(x, y, z), AnimationChannel.Interpolations.LINEAR);
     }
@@ -333,6 +335,30 @@ public final class SwallowerAnimations {
                 turn(5.3F, -17F, 0F, 1F),
                 turn(8.8F, -11F, 0F, 1F),
                 turn(9.6F, 0F, 0F, 0F)))
+            .addAnimation("jaw", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                size(0F, 1F, 1F, 1F),
+                size(0.62F, 1F, 1.36F, 1F),
+                size(1.7F, 1F, 1.67F, 1F),
+                size(3.8F, 1F, 1.73F, 1F),
+                size(4F, 1F, 1.18F, 1F),
+                size(4.32F, 1F, 1.55F, 1F),
+                size(4.6F, 1F, 1.18F, 1F),
+                size(4.92F, 1F, 1.55F, 1F),
+                size(5.2F, 1F, 1.18F, 1F),
+                size(5.52F, 1F, 1.55F, 1F),
+                size(5.8F, 1F, 1.18F, 1F),
+                size(6.12F, 1F, 1.55F, 1F),
+                size(6.4F, 1F, 1.18F, 1F),
+                size(6.72F, 1F, 1.55F, 1F),
+                size(7F, 1F, 1.18F, 1F),
+                size(7.32F, 1F, 1.55F, 1F),
+                size(7.6F, 1F, 1.18F, 1F),
+                size(7.92F, 1F, 1.55F, 1F),
+                size(8.2F, 1F, 1.18F, 1F),
+                size(8.52F, 1F, 1.55F, 1F),
+                size(8.8F, 1F, 1.18F, 1F),
+                size(9.12F, 1F, 1.55F, 1F),
+                size(9.6F, 1F, 1F, 1F)))
             .build();
     }
 
@@ -427,6 +453,12 @@ public final class SwallowerAnimations {
                 turn(2.12F, -26F, 0F, 1F),
                 turn(2.45F, -10F, 0F, 1F),
                 turn(3.4F, 0F, 0F, 0F)))
+            .addAnimation("jaw", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                size(0F, 1F, 1F, 1F),
+                size(0.75F, 1F, 1.23F, 1F),
+                size(1.7F, 1F, 1.73F, 1F),
+                size(3.1F, 1F, 1.73F, 1F),
+                size(3.4F, 1F, 1F, 1F)))
             .build();
     }
 
@@ -863,6 +895,30 @@ public final class SwallowerAnimations {
                 turn(5.3F, -17F, 0F, 1F),
                 turn(8.8F, -11F, 0F, 1F),
                 turn(9.6F, -6F, 0F, 1F)))
+            .addAnimation("jaw", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                size(0F, 1F, 1F, 1F),
+                size(0.62F, 1F, 1.36F, 1F),
+                size(1.7F, 1F, 1.67F, 1F),
+                size(3.8F, 1F, 1.73F, 1F),
+                size(4F, 1F, 1.18F, 1F),
+                size(4.32F, 1F, 1.55F, 1F),
+                size(4.6F, 1F, 1.18F, 1F),
+                size(4.92F, 1F, 1.55F, 1F),
+                size(5.2F, 1F, 1.18F, 1F),
+                size(5.52F, 1F, 1.55F, 1F),
+                size(5.8F, 1F, 1.18F, 1F),
+                size(6.12F, 1F, 1.55F, 1F),
+                size(6.4F, 1F, 1.18F, 1F),
+                size(6.72F, 1F, 1.55F, 1F),
+                size(7F, 1F, 1.18F, 1F),
+                size(7.32F, 1F, 1.55F, 1F),
+                size(7.6F, 1F, 1.18F, 1F),
+                size(7.92F, 1F, 1.55F, 1F),
+                size(8.2F, 1F, 1.18F, 1F),
+                size(8.52F, 1F, 1.55F, 1F),
+                size(8.8F, 1F, 1.18F, 1F),
+                size(9.12F, 1F, 1.55F, 1F),
+                size(9.6F, 1F, 1F, 1F)))
             .build();
     }
 
@@ -978,6 +1034,12 @@ public final class SwallowerAnimations {
                 turn(2.12F, -26F, 0F, 1F),
                 turn(2.45F, -10F, 0F, 1F),
                 turn(3.4F, -6F, 0F, 1F)))
+            .addAnimation("jaw", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                size(0F, 1F, 1F, 1F),
+                size(0.75F, 1F, 1.23F, 1F),
+                size(1.7F, 1F, 1.73F, 1F),
+                size(3.1F, 1F, 1.73F, 1F),
+                size(3.4F, 1F, 1F, 1F)))
             .build();
     }
 
@@ -1654,6 +1716,13 @@ public final class SwallowerAnimations {
                 turn(3.58F, -7F, 0F, 1F),
                 turn(4.5F, -12F, 0F, 1F),
                 turn(5.2F, -6F, 0F, 1F)))
+            .addAnimation("jaw", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                size(0F, 1F, 1F, 1F),
+                size(1.5F, 1F, 1.64F, 1F),
+                size(1.77F, 1F, 1.06F, 1F),
+                size(4.5F, 1F, 1.13F, 1F),
+                size(4.72F, 1F, 1.73F, 1F),
+                size(5.2F, 1F, 1F, 1F)))
             .build();
     }
 
@@ -1757,6 +1826,16 @@ public final class SwallowerAnimations {
                 turn(3.61F, -41F, 0F, -28F),
                 turn(4.35F, -5F, 0F, 1F),
                 turn(5F, 0F, 0F, 0F)))
+            .addAnimation("jaw", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                size(0F, 1F, 1F, 1F),
+                size(0.8F, 1F, 1.73F, 1F),
+                size(1.24F, 1F, 1.08F, 1F),
+                size(1.95F, 1F, 1.39F, 1F),
+                size(2.26F, 1F, 1.07F, 1F),
+                size(2.87F, 1F, 1.73F, 1F),
+                size(3.33F, 1F, 1.73F, 1F),
+                size(3.61F, 1F, 1.09F, 1F),
+                size(5F, 1F, 1F, 1F)))
             .build();
     }
 
@@ -2194,6 +2273,11 @@ public final class SwallowerAnimations {
                 turn(3.14F, -24F, 0F, 4F),
                 turn(3.37F, -24F, 0F, 4F),
                 turn(4F, -24F, 0F, 4F)))
+            .addAnimation("jaw", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                size(0F, 1F, 1F, 1F),
+                size(0.78F, 1F, 1.27F, 1F),
+                size(2.53F, 1F, 1.73F, 1F),
+                size(4F, 1F, 1.73F, 1F)))
             .build();
     }
 
@@ -2254,6 +2338,8 @@ public final class SwallowerAnimations {
             .addAnimation("right_ulna", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                 turn(0F, -24F, 0F, 4F),
                 turn(4F, -24F, 0F, 4F)))
+            .addAnimation("jaw", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                size(0F, 1F, 1.73F, 1F)))
             .build();
     }
 
@@ -2481,6 +2567,8 @@ public final class SwallowerAnimations {
                 turn(11.36F, -8F, 0F, 1F),
                 turn(11.92F, -8F, 0F, 1F),
                 turn(13F, -8F, 0F, 1F)))
+            .addAnimation("jaw", new AnimationChannel(AnimationChannel.Targets.SCALE,
+                size(0F, 1F, 1.73F, 1F)))
             .build();
     }
 }
