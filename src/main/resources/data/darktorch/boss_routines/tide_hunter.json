@@ -18,6 +18,7 @@
   "run": 0.94,
   "turn": 9,
   "quiet": 300,
+  "still": 1200,
   "between": 24,
   "tail_rests": 160,
   "foul_rests": 200,

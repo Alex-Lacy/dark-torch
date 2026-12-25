@@ -112,6 +112,9 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
         return false;
     }
 
+    /** Somebody has struck one of its blocks, whatever comes of it. */
+    protected void hitsGround(ServerLevel level, ServerPlayer by, BlockPos p) {}
+
     /** What it mustn't walk into: where each stands, and how far round it to go. */
     protected List<Vec3> posts() {
         return List.of();

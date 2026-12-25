@@ -134,6 +134,10 @@ public final class Arena {
                 return;
             }
         });
+        bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock e) -> {
+            if (!(e.getEntity() instanceof net.minecraft.server.level.ServerPlayer p) || e.getAction() != net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock.Action.START) return;
+            for (Fight<?> f : new ArrayList<>(ABOUT)) if (!f.isRemoved() && f.level() == p.level() && f.keeps(e.getPos())) f.hitsGround(p.level(), p, e.getPos());
+        });
         bus.addListener((net.neoforged.neoforge.event.level.ExplosionEvent.Detonate e) -> e.getAffectedBlocks().removeIf(p -> kept(e.getLevel(), p, null)));
     }
 

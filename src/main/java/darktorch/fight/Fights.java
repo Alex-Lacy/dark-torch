@@ -34,6 +34,7 @@ public final class Fights {
         Tally.register(gameBus);
         LampEater.register(gameBus);
         Vintner.register(gameBus);
+        FirstCup.register(gameBus);
         Ziz.register(gameBus);
         Swallower.register(gameBus);
         FeltDark.register(gameBus);
@@ -67,6 +68,8 @@ public final class Fights {
         Lairs.add("white_knight", FightMobs.WHITE_KNIGHT, AbyssMap.YESOD, Kind.MOONROCK, 0.03, 0.08, 14, WhiteKnight::place);
         Lairs.building("lord_of_the_vintage", FightMobs.VINTNER, AbyssMap.NETZACH, "netzach_great_press", 1);
         Lairs.building("astrologer", FightMobs.ASTROLOGER, AbyssMap.CHOKMAH, "chokmah_observatory", 1);
+        // His way in is on the south side, and something sits in it.
+        Lairs.building("hinderer_door", FightMobs.HINDERER, AbyssMap.CHOKMAH, "chokmah_observatory", new Vec3(0, 1, 16));
         // His pool is most of a small meadow island.
         Lairs.add("frog_king", FightMobs.FROG_KING, AbyssMap.CHESED, Kind.MEADOW, 0, 0.12, 18, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
         // A walled garden on one of the ordinary garden islands.

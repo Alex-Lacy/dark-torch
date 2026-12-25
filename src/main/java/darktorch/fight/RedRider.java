@@ -140,7 +140,7 @@ public class RedRider extends Fight<RedRider.Act> {
     /** If that was in one of the sword fields, and he hasn't been beaten there, he's on his way. */
     private static void field(ServerLevel level, Mob m) {
         if (level.dimension() != Abyss.LEVEL || Slabs.slabAt((long) Math.floor(m.getX()), (long) Math.floor(m.getZ())) != AbyssMap.GEVURAH) return;
-        for (AbyssMap.Island i : AbyssLight.map(level).islands(AbyssMap.GEVURAH, m.getX() - 1, m.getZ() - 1, m.getX() + 1, m.getZ() + 1, m.getY() - 12, m.getY() + 12))
+        for (AbyssMap.Island i : Lairs.about(AbyssLight.map(level), AbyssMap.GEVURAH, m.position(), 1, 12))
             if (i.kind() == AbyssMap.Kind.BLADES && Math.hypot(i.x() - m.getX(), i.z() - m.getZ()) < i.r() * 1.2) {
                 Lairs.comes(level, "red_rider/" + Long.toHexString(i.hash()), FightMobs.RED_RIDER, m.position());
                 return;

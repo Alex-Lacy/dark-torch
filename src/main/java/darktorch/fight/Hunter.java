@@ -91,7 +91,7 @@ public class Hunter extends Fight<Hunter.Act> {
     private final double[] wound = new double[ALONG * 2];
     private final boolean[] let = new boolean[ALONG * 2];
     private Vec3 heading = new Vec3(1, 0, 0), goal = Vec3.ZERO, from = Vec3.ZERO, to = Vec3.ZERO;
-    private int leg, quiet, tailRests, foulRests, ran, sameFor, rib, laps;
+    private int leg, quiet, still, tailRests, foulRests, ran, sameFor, rib, laps;
     private @Nullable Act last;
     private @Nullable Ring after;
     private double flood = -1, angle;
@@ -317,6 +317,7 @@ public class Hunter extends Fight<Hunter.Act> {
         if (act() == Act.WAITS || act() == Act.ENDS) return;
         if (by != null && !(by instanceof ServerPlayer p && joined(p))) bright--;
         if (bright < 1 || by != null && spared.getOrDefault(by.getUUID(), 0) > tickCount && bright < BRIGHTEST) return;
+        still = 0;
         rings.add(new Ring(at, bright, tickCount, by == null ? null : by.getUUID()));
         quiet = 0;
         Prop r = Prop.put(level, this, "ring", new Vec3(at.x, tide() + 0.05, at.z), 0, 0.1, 0.1).state(bright);
@@ -481,6 +482,7 @@ public class Hunter extends Fight<Hunter.Act> {
         hung = true;
         for (ServerPlayer p : level.players()) if (Blows.fair(p) && p.distanceToSqr(home) < 70 * 70) join(p);
         heading = new Vec3(-1, 0, 0);
+        still = 0;
         entityData.set(TIDE, (float) surface(level));
         // No further off than a server that keeps little awake would let it move.
         Vec3 at = new Vec3(home.x + 74, tide() - 9, home.z);
@@ -505,6 +507,7 @@ public class Hunter extends Fight<Hunter.Act> {
             return;
         }
         listens(level);
+        still++;
         if (tide < home.y + 4 && act() != Act.ENDS) {
             // The ground's coming out from under it.
             leaves(level);
@@ -640,6 +643,14 @@ public class Hunter extends Fight<Hunter.Act> {
         lift(0, 0.4);
         circuit(number("pass", 0.5), 1.6);
         if (since % 60 == 1) sound(SoundEvents.CONDUIT_AMBIENT, 3, 0.5f);
+        if (still > ticks("still", 1200)) {
+            // Nothing moves up there. It goes back down, as hurt as it was, until the bell's rung again.
+            for (ServerPlayer p : fighters(level)) says(p, "sunk");
+            sound(SoundEvents.CONDUIT_DEACTIVATE, 4, 0.4f);
+            rings.clear();
+            act(Act.WAITS);
+            return;
+        }
         if (++quiet > ticks("quiet", 300)) {
             quiet = 0;
             act(Act.SWELLS);

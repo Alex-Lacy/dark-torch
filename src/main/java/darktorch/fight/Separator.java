@@ -140,7 +140,7 @@ public class Separator extends Fight<Separator.Act> {
     /** Out over nothing, from the south side of an ordinary island. */
     static @Nullable Vec3 place(ServerLevel level, AbyssMap.Island i) {
         double z = i.z() + i.r() * 0.7 + HALF + 7;
-        if (Reefs.crowded(AbyssLight.map(level), AbyssMap.GEVURAH, i.x(), z, 8, HALF + 8, i.y() - 8, i.y() + 9, i.hash()) > 0) return null;
+        if (Reefs.crowded(AbyssLight.map(level), AbyssMap.GEVURAH, i.x() - darktorch.abyss.Slabs.realX(AbyssMap.GEVURAH, 0), z - darktorch.abyss.Slabs.realZ(AbyssMap.GEVURAH, 0), 8, HALF + 8, i.y() - 8, i.y() + 9, i.hash()) > 0) return null;
         return new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(z) + 0.5);
     }
 

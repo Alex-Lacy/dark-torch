@@ -159,4 +159,17 @@ final class BeetleTests {
             done(helper, b, p);
         });
     }
+
+    /** It minds nobody until its crust is struck. */
+    static void struck(GameTestHelper helper) {
+        ring(helper, FightMobs.GREAT_BEETLE.get(), 25, (b, p, t) -> {
+            at(p, b.homeAt().add(0, 0, 5));
+            if (t < 20) return;
+            check(helper, b.act() == Act.PUSHES, "it shouldn't mind anybody yet: " + b.act());
+            var e = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock(p, net.minecraft.core.BlockPos.containing(b.homeAt()).below(), net.minecraft.core.Direction.UP, net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.LeftClickBlock.Action.START);
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);
+            check(helper, b.act() == Act.LOOKS, "striking the crust should begin it: " + b.act());
+            done(helper, b, p);
+        });
+    }
 }

@@ -43,6 +43,7 @@ public final class Lairs {
 
     /** Where on an island it stands, or null if it can't. */
     public interface Placing {
+        /** The island is where it stands in the world, as {@link #about} gives it. */
         @Nullable Vec3 at(ServerLevel level, Island island);
     }
 
@@ -67,7 +68,11 @@ public final class Lairs {
 
     /** One that lives in a building: wherever there is one, so far over its island's level. */
     static void building(String name, Supplier<? extends EntityType<? extends Fight<?>>> boss, int slab, String building, int up) {
-        ALL.add(new Lair(name, boss, slab, null, 0, 1, 0, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + up, Math.floor(i.z()) + 0.5), building));
+        building(name, boss, slab, building, new Vec3(0, up, 0));
+    }
+
+    static void building(String name, Supplier<? extends EntityType<? extends Fight<?>>> boss, int slab, String building, Vec3 off) {
+        ALL.add(new Lair(name, boss, slab, null, 0, 1, 0, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()), Math.floor(i.z()) + 0.5).add(off), building));
     }
 
     public static List<Lair> all() {
@@ -134,22 +139,38 @@ public final class Lairs {
         Ledger.of(level).gone(key, System.currentTimeMillis() + AWAY);
     }
 
+    /** The islands round a place in the world, each where it stands in the world: the map itself gives them in the shared coordinates. */
+    public static List<Island> about(AbyssMap map, int slab, Vec3 at, double within, double over) {
+        Vec3 v = Slabs.virtual(at);
+        List<Island> all = new ArrayList<>();
+        for (Island i : map.islands(slab, v.x - within, v.z - within, v.x + within, v.z + within, v.y - over, v.y + over))
+            all.add(new Island(i.slab(), i.x() + Slabs.realX(slab, 0), i.y(), i.z() + Slabs.realZ(slab, 0), i.r(), i.thick(), i.kind(), i.scorched(), i.hash(), i.country(), i.form(), i.find()));
+        return all;
+    }
+
+    private static Vec3 real(Reefs.Reef r) {
+        return Vec3.atBottomCenterOf(r.at()).add(Slabs.realX(AbyssMap.YESOD, 0), 0, Slabs.realZ(AbyssMap.YESOD, 0));
+    }
+
     private static void tick(LevelTickEvent.Post event) {
         if (!(event.getLevel() instanceof ServerLevel level) || level.dimension() != Abyss.LEVEL || level.getGameTime() % 20 != 13 || level.getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) return;
         for (ServerPlayer p : level.players()) {
             int slab = Slabs.slabAt((long) Math.floor(p.getX()), (long) Math.floor(p.getZ()));
             if (slab == AbyssMap.HOD && !p.isSpectator()) rooms(level, p);
+            // The map of a floor goes by the shared coordinates; whatever stands on it goes by the world's own.
+            Vec3 v = Slabs.virtual(p.position());
             // The Great Hermit's bathhouse is a little north of the middle of its reef.
-            if (slab == AbyssMap.YESOD && !p.isSpectator() && Reefs.low(p.getY())) for (Reefs.Reef r : Reefs.near(AbyssLight.map(level), p.getX(), p.getZ(), COMES + 20, 0.6)) wakes(level, "great_hermit/" + Long.toHexString(r.hash()), FightMobs.GREAT_HERMIT, Vec3.atBottomCenterOf(r.at().north(HermitPlace.MIDDLE)), 0);
-            if (slab == AbyssMap.YESOD && !p.isSpectator() && Reefs.low(p.getY())) for (Reefs.Reef r : Reefs.ribs(AbyssLight.map(level), p.getX(), p.getZ(), COMES + 30)) wakes(level, "tide_hunter/" + Long.toHexString(r.hash()), FightMobs.TIDE_HUNTER, Vec3.atBottomCenterOf(r.at()), 0);
-            if (slab == AbyssMap.YESOD && !p.isSpectator() && Reefs.low(p.getY())) for (Reefs.Reef r : Reefs.hulks(AbyssLight.map(level), p.getX(), p.getZ(), COMES)) wakes(level, "eel_mother/" + Long.toHexString(r.hash()), FightMobs.EEL_MOTHER, Vec3.atBottomCenterOf(r.at()), 0);
+            if (slab == AbyssMap.YESOD && !p.isSpectator() && Reefs.low(p.getY())) for (Reefs.Reef r : Reefs.near(AbyssLight.map(level), v.x, v.z, COMES + 20, 0.6)) wakes(level, "great_hermit/" + Long.toHexString(r.hash()), FightMobs.GREAT_HERMIT, real(r).add(0, 0, -HermitPlace.MIDDLE), 0);
+            if (slab == AbyssMap.YESOD && !p.isSpectator() && Reefs.low(p.getY())) for (Reefs.Reef r : Reefs.ribs(AbyssLight.map(level), v.x, v.z, COMES + 30)) wakes(level, "tide_hunter/" + Long.toHexString(r.hash()), FightMobs.TIDE_HUNTER, real(r), 0);
+            if (slab == AbyssMap.YESOD && !p.isSpectator() && Reefs.low(p.getY())) for (Reefs.Reef r : Reefs.hulks(AbyssLight.map(level), v.x, v.z, COMES)) wakes(level, "eel_mother/" + Long.toHexString(r.hash()), FightMobs.EEL_MOTHER, real(r), 0);
             // He's in a living city's crypt, once its three lamps are lit.
             if (slab == AbyssMap.TIFERET && !p.isSpectator() && Nights.crypt(level, p.position()) instanceof darktorch.abyss.Hearts.Heart h) wakes(level, "wrestler/" + Long.toHexString(h.key()), FightMobs.WRESTLER, Nights.pillow(h), Nights.yaw(h));
             if (slab == AbyssMap.MALKUTH && !p.isSpectator()) pits(level, p);
             if (p.isSpectator() || ALL.stream().noneMatch(l -> l.slab == slab)) continue;
-            for (Island i : AbyssLight.map(level).islands(slab, p.getX() - COMES, p.getZ() - COMES, p.getX() + COMES, p.getZ() + COMES, p.getY() - 40, p.getY() + 40)) {
+            for (Island i : about(AbyssLight.map(level), slab, p.position(), COMES, 40)) {
                 for (Lair l : ALL) if (l.has(i)) wakes(level, l, i);
                 for (Thing t : THINGS) leaves(level, t, i);
+                if (FirstCup.owes(i)) FirstCup.due(level, i);
             }
         }
     }
@@ -216,6 +237,12 @@ public final class Lairs {
     /** One that nothing keeps there, and that comes when it's called. */
     static void comes(ServerLevel level, String key, Supplier<? extends EntityType<? extends Fight<?>>> boss, Vec3 at) {
         wakes(level, key, boss, at, level.getRandom().nextFloat() * 360);
+    }
+
+    /** The one that has come there, or null. */
+    static @Nullable Fight<?> here(String key) {
+        WeakReference<Fight<?>> f = HERE.get(key);
+        return f == null || f.get() == null || f.get().isRemoved() ? null : f.get();
     }
 
     private static void wakes(ServerLevel level, String key, Supplier<? extends EntityType<? extends Fight<?>>> boss, Vec3 at, float yaw) {

@@ -128,4 +128,35 @@ final class HindererTests {
             if (t > at[0] + 80) done(helper, h, p);
         });
     }
+
+    /** The one in a doorway sits there from the first, goes to something else that's looked at, and gives up for good in the end. */
+    static void doorway(GameTestHelper helper) {
+        int[] at = {0};
+        ring(helper, FightMobs.HINDERER.get(), 24, (h, p, t) -> {
+            if (t == 0) {
+                chests(helper.getLevel(), h);
+                h.guards();
+            }
+            if (t < 60) {
+                look(p, p.position().add(0, 0, 0.5));
+                check(helper, h.act() == Act.SITS && h.position().distanceTo(h.homeAt()) < 0.2, "it should be sitting in the way: " + h.act());
+                check(helper, h.getBoundingBox().getXsize() > 4 && h.getBoundingBox().getZsize() < 2, "across it: " + h.getBoundingBox());
+                return;
+            }
+            if (at[0] == 0) {
+                p.snapTo(h.homeAt().x + 6, h.homeAt().y, h.homeAt().z);
+                look(p, Vec3.atCenterOf(chest(h, 2)));
+                if (h.act() == Act.SITS && h.position().distanceTo(h.homeAt()) > 5) {
+                    at[0] = t;
+                    p.getPersistentData().putLong("darktorch_hinderer_done", p.level().getGameTime() + 24_000);
+                    h.guards();
+                }
+                check(helper, t < 500, "it was never drawn off: " + h.act());
+                return;
+            }
+            if (t == at[0] + 1) p.snapTo(h.homeAt().x, h.homeAt().y, h.homeAt().z + 4);
+            if (h.act() == Act.ROCKS && h.position().distanceTo(h.homeAt()) > 5) done(helper, h, p);
+            check(helper, t < at[0] + 400, "it should have let them by: " + h.act());
+        });
+    }
 }
