@@ -1,0 +1,9 @@
+{
+ "ambientocclusion": false,
+ "parent": "minecraft:block/cross",
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "cross": "darktorch:block/relic/light_ladder",
+  "particle": "darktorch:block/relic/light_ladder"
+ }
+}

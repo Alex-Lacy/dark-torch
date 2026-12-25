@@ -1362,5 +1362,16 @@
  "item.darktorch.phoenix_feather.lore": "It has died more often than anyone, and minds it less.",
  "item.darktorch.full_quiver": "Full Quiver",
  "item.darktorch.full_quiver.does": "Carry one plain arrow, bolt or round, and you never run out. Shots fired this way cannot be picked up.",
- "item.darktorch.full_quiver.lore": "Happy is the man that hath his quiver full of them."
+ "item.darktorch.full_quiver.lore": "Happy is the man that hath his quiver full of them.",
+ "item.darktorch.gold_lacquer": "Gold Lacquer",
+ "item.darktorch.gold_lacquer.does": "Hold it with a worn tool, weapon or piece of armour to mend it completely. The cracks stay, in gold.",
+ "item.darktorch.gold_lacquer.lore": "Broken here, and here, and here.",
+ "item.darktorch.gold_lacquer.seams": "Mended in gold",
+ "item.darktorch.jacobs_ladder": "Jacob's Ladder",
+ "item.darktorch.jacobs_ladder.does": "Use it on a block, and a ladder of light rises from it, or drops if you sneak, up to 48 blocks. Anyone may climb it for a minute.",
+ "item.darktorch.jacobs_ladder.lore": "And behold the angels of God ascending and descending on it.",
+ "block.darktorch.light_ladder": "Ladder of Light",
+ "block.darktorch.votive_candle": "Votive Candle",
+ "item.darktorch.votive_candle.does": "Set it down for 3 minutes of true light, 6 blocks round. The undead burn in it. So does whatever you were hiding from.",
+ "item.darktorch.votive_candle.lore": "Somebody lit it for somebody."
 }
