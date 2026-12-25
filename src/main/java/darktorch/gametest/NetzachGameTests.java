@@ -162,11 +162,14 @@ final class NetzachGameTests {
         // It may well sit down in the next chunk.
         TiferetGameTests.hold(helper, 1);
         ServerPlayer p = player(helper);
+        // Whatever the test next door has loose shouldn't kill them.
+        p.getAbilities().invulnerable = true;
         p.snapTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 1, 1.5)));
         p.getInventory().add(new ItemStack(token.next()));
         Raven r = helper.spawn(NetzachMobs.RAVEN.get(), new BlockPos(1, 26, 1));
         r.at(r.position().add(0, 30, 0), -1);
-        helper.succeedWhen(() -> check(helper, r.distanceTo(p) < 14 && !r.flying(), "it should have come down and sat"));
+        helper.succeedWhen(() -> check(helper, r.distanceTo(p) < 14 && !r.flying(), "it should have come down and sat: it's at " + helper.relativeVec(r.position()) + (r.flying() ? " flying, " : " sitting, ")
+                + (r.isAlive() ? "alive" : "dead") + ", they're at " + helper.relativeVec(p.position()) + (p.isAlive() ? "" : " dead")));
     }
 
     /** With somewhere to go, the flock goes there. */

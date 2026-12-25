@@ -988,6 +988,12 @@ public final class DarkTorchGameTests {
         });
     }
 
+    /** Waits, a few ticks at a time, for the sky light at a place under the open sky. After so many tries it goes on without. */
+    private static void whenSkyIsIn(GameTestHelper helper, BlockPos at, int tries, Runnable then) {
+        if (tries <= 0 || helper.getLevel().getBrightness(LightLayer.SKY, at) == 15) then.run();
+        else helper.runAfterDelay(2, () -> whenSkyIsIn(helper, at, tries - 1, then));
+    }
+
     /**
      * The point of darkness on the server: vanilla's own monster spawn rule (Monster.isDarkEnoughToSpawn, the check
      * natural spawning and spawners use) passes beside a dark block under the open sky, and stops passing when the
@@ -999,7 +1005,8 @@ public final class DarkTorchGameTests {
         BlockPos block = helper.absolutePos(new BlockPos(1, 1, 1)).above(20), beside = block.above(), beyond = block.above(9);
         DarknessField field = DarknessField.of(level);
         check(helper, !level.isOutsideBuildHeight(beyond), "the test needs room overhead, y " + beyond.getY() + " is outside the world");
-        whenSunless(helper, field, beside, 10, () -> {
+        // A chunk that has only just loaded may not have its sky light yet.
+        whenSkyIsIn(helper, beside, 20, () -> whenSunless(helper, field, beside, 10, () -> {
             boolean day = level.getSkyDarken() <= 4;
             int skyBefore = level.getBrightness(LightLayer.SKY, beside);
             check(helper, field.at(beside) == 0, "nothing else should darken this spot, something cast " + field.at(beside));
@@ -1035,7 +1042,7 @@ public final class DarkTorchGameTests {
                     helper.succeed();
                 }));
             }));
-        });
+        }));
     }
 
     /** Sky light straight from the light engine's storage, without Dark Torch's adjustment (or the fallback where nothing is stored). */
