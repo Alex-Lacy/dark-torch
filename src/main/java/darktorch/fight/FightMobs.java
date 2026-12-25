@@ -40,6 +40,7 @@ public final class FightMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<Kine>> KINE = boss("kine", Kine::new, 2.4f, 4.4f);
     public static final DeferredHolder<EntityType<?>, EntityType<Hermit>> GREAT_HERMIT = boss("great_hermit", Hermit::new, 3.6f, 3);
     public static final DeferredHolder<EntityType<?>, EntityType<MillGiant>> MILL_GIANT = boss("mill_giant", MillGiant::new, 7, 10);
+    public static final DeferredHolder<EntityType<?>, EntityType<ChainedDragon>> CHAINED_DRAGON = boss("chained_dragon", ChainedDragon::new, 10, 20);
     /** This is only its hinge. */
     public static final DeferredHolder<EntityType<?>, EntityType<Obelus>> OBELUS = boss("obelus", Obelus::new, 1.4f, 1.4f);
     public static final DeferredHolder<EntityType<?>, EntityType<Prop>> PROP = thing("fight_prop", Prop::new, 1, 1);

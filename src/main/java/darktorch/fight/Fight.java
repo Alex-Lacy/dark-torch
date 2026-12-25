@@ -266,6 +266,13 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
         for (ServerPlayer p : fighters(level)) MusicNet.over(p, getId());
     }
 
+    /** Drops so many chests' worth of what's found in one kind of chest. */
+    protected static void spills(ServerLevel level, String chest, Vec3 at, int times) {
+        var all = level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, DarkTorchMod.id("chests/" + chest)));
+        var with = new net.minecraft.world.level.storage.loot.LootParams.Builder(level).withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, at).create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+        for (int k = 0; k < times; k++) for (var s : all.getRandomItems(with)) level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, at.x, at.y, at.z, s));
+    }
+
     @Override
     public boolean shouldBeSaved() {
         return lair == null && super.shouldBeSaved();

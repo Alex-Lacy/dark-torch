@@ -79,6 +79,12 @@ final class FightGameTests {
         add(event, "mill_chaff_stops_at_the_granary", MillTests::chaff);
         add(event, "mill_was_a_giant_if_hes_seen", MillTests::seen);
         add(event, "mill_was_a_mill_if_he_isnt", MillTests::unseen);
+        add(event, "dragon_is_stopped_at_the_end_of_its_chain", DragonTests::held);
+        add(event, "dragon_is_bound_by_three_stakes", DragonTests::bound);
+        add(event, "dragon_wounds_lift_one_notch", DragonTests::wounds);
+        add(event, "dragon_heave_can_be_outrun", DragonTests::outrun);
+        add(event, "dragon_worries_rings_near_and_far", DragonTests::worries);
+        add(event, "dragon_sweep_spares_the_niches", DragonTests::niches);
         add(event, "smith_blade_takes_three_cracks_well_apart", SmithTests::cracks);
         add(event, "smith_bar_can_be_spoiled_once", SmithTests::spoils);
         add(event, "smith_loses_no_more_than_his_share", SmithTests::share);

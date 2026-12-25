@@ -1,0 +1,23 @@
+{
+  "health": 1000,
+  "lunge": 5,
+  "sweep": 4,
+  "snatch": 3,
+  "bite": 3,
+  "heave": 7,
+  "tail": 6,
+  "fists": 8,
+  "fists_rest": 80,
+  "rake": 4,
+  "haul": 80,
+  "held": 100,
+  "worry": 120,
+  "drive": 16,
+  "draw": 40,
+  "lift": 200,
+  "vermin": 12,
+  "rest": 40,
+  "leash": 76,
+  "forgets": 600,
+  "experience": 1200
+}

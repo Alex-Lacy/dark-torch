@@ -23,7 +23,7 @@ import org.jspecify.annotations.Nullable;
 /** Something in a boss's fight that can be used or struck: a bellows, a bar on an anvil, a spear in the floor. What comes of it is the boss's business. */
 public class Prop extends Entity {
     private static final EntityDataAccessor<String> KIND = SynchedEntityData.defineId(Prop.class, EntityDataSerializers.STRING);
-    private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(Prop.class, EntityDataSerializers.INT), OWNER = SynchedEntityData.defineId(Prop.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(Prop.class, EntityDataSerializers.INT), TIED = SynchedEntityData.defineId(Prop.class, EntityDataSerializers.INT), OWNER = SynchedEntityData.defineId(Prop.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> WIDE = SynchedEntityData.defineId(Prop.class, EntityDataSerializers.FLOAT), HIGH = SynchedEntityData.defineId(Prop.class, EntityDataSerializers.FLOAT);
     private @Nullable Fight<?> owner;
     private @Nullable UUID holder;
@@ -68,17 +68,36 @@ public class Prop extends Entity {
     }
 
     public int state() {
-        return entityData.get(STATE);
+        return entityData.get(STATE) & 0xFFFF;
     }
 
     public Prop state(int to) {
-        entityData.set(STATE, to);
+        entityData.set(STATE, entityData.get(STATE) & ~0xFFFF | to);
+        return this;
+    }
+
+    /** Of two that are the same, this one's on the left (1) or on the right (-1). */
+    public int side() {
+        return (entityData.get(STATE) & 0x10000) != 0 ? -1 : 1;
+    }
+
+    Prop side(int to) {
+        entityData.set(STATE, to < 0 ? entityData.get(STATE) | 0x10000 : entityData.get(STATE) & 0xFFFF);
         return this;
     }
 
     /** Whose it is, on either side. */
     public @Nullable Fight<?> owner() {
         return owner != null ? owner : level().getEntity(entityData.get(OWNER)) instanceof Fight<?> f ? f : null;
+    }
+
+    /** What the other end of it is fast to: a chain is drawn from it to there. */
+    void ties(@Nullable Entity to) {
+        entityData.set(TIED, to == null ? -1 : to.getId());
+    }
+
+    public @Nullable Entity tied() {
+        return entityData.get(TIED) < 0 ? null : level().getEntity(entityData.get(TIED));
     }
 
     /** Sends it somewhere through the air, over so many ticks, rising so far on the way. */
@@ -96,7 +115,7 @@ public class Prop extends Entity {
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(KIND, "").define(STATE, 0).define(OWNER, -1).define(WIDE, 1f).define(HIGH, 1f);
+        builder.define(KIND, "").define(STATE, 0).define(OWNER, -1).define(TIED, -1).define(WIDE, 1f).define(HIGH, 1f);
     }
 
     @Override
