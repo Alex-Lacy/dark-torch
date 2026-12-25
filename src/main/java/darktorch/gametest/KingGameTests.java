@@ -258,7 +258,9 @@ final class KingGameTests {
                 Vec3 a = k.position().add(ahead.scale(4)), b = k.position().add(ahead.scale(7)).add(0, 3, 0);
                 low.setPos(a.x, k.getY(), a.z);
                 up.setPos(b.x, b.y, b.z);
-                caller.setPos(k.position().add(ahead.reverse().scale(6)));
+                // Both are in the fight, so that he has someone to stay for whoever the sweep finds.
+                k.addFighter(low);
+                k.addFighter(up);
                 float[] before = {low.getHealth(), up.getHealth()};
                 k.sweepNow(true, low);
                 c.after(40, true, () -> {

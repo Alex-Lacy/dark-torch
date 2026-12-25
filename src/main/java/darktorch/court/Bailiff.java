@@ -381,6 +381,8 @@ public class Bailiff extends Monster {
         entityData.set(DATA_HELD, -1);
         nextCudgel = now + 10;
         act(WALK);
+        // Whoever his stake holds: that is who the chain is on.
+        if (stake != null && !stake.isRemoved() && stake.prisoner() instanceof LivingEntity held) f = held;
         if (f == null) return;
         Vec3 in = position().subtract(f.position()).multiply(1, 0, 1);
         if (in.lengthSqr() < 0.01) return;
