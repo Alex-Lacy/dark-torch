@@ -218,7 +218,8 @@ public class HydraHead extends Monster {
         side = random.nextBoolean() ? 1 : -1;
         swept.clear();
         act(Act.SWEEP);
-        sound(Voices.HYDRA_RATTLE.get(), 1.6f, 0.6f);
+        // Not the bite's rattle: the answer is the opposite (jump, not step aside), so it has its own caption.
+        sound(Voices.HYDRA_SWEEP.get(), 1.6f, 0.6f);
     }
 
     void bites(ServerPlayer p, double hard) {

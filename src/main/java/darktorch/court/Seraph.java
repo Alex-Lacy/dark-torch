@@ -177,6 +177,7 @@ public class Seraph extends Monster {
 
     @Override
     protected void customServerAiStep(ServerLevel level) {
+        darktorch.music.MusicNet.quiet(this);
         super.customServerAiStep(level);
         actionTicks++;
         long now = level.getGameTime();

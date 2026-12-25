@@ -505,9 +505,17 @@ public class Hydra extends Entity {
         // Its music (darktorch.music) grows and shrinks with its living heads: 1-2, 3-4, 5-6, 7 or more.
         if (since % 10 == 0 && mood == Mood.AWAKE && attended) {
             int up = (int) heads().stream().filter(h -> h.act().headed()).count();
-            for (ServerPlayer p : bar.getPlayers()) if (p.isAlive()) darktorch.music.MusicNet.fight(p, "hydra", getId(), true, musicStep(up));
+            // No song until the first head is cut (boss-music-steps.md, the panel's pick), and held while one grows back.
+            if (heads().stream().anyMatch(h -> !h.act().headed())) firstCut = true;
+            boolean growing = heads().stream().anyMatch(h -> h.act() == HydraHead.Act.STUMP || h.act() == HydraHead.Act.GROW);
+            String song = firstCut ? "hydra" : darktorch.music.MusicNet.QUIET;
+            int step = growing ? darktorch.music.MusicDirector.HOLD : musicStep(up);
+            for (ServerPlayer p : bar.getPlayers()) if (p.isAlive()) darktorch.music.MusicNet.fight(p, song, getId(), true, step);
         }
     }
+
+    /** Whether a head has been cut yet this fight, which starts its music. */
+    private boolean firstCut;
 
     /** The song's step for this many living heads. */
     public static int musicStep(int heads) {

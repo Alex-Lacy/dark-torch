@@ -276,6 +276,7 @@ public class GreaterOphan extends Monster {
 
     @Override
     protected void customServerAiStep(ServerLevel level) {
+        darktorch.music.MusicNet.quiet(this);
         super.customServerAiStep(level);
         long now = level.getGameTime();
         stateTicks++;

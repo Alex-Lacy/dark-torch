@@ -48,7 +48,9 @@ public final class Unknowing {
         float left = Math.clamp(mc.player.getHealth() / mc.player.getMaxHealth(), 0, 1);
         if (--beat > 0) return;
         beat = 11 + (int) (34 * left);
-        mc.level.playLocalSound(mc.player, SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.1f - 0.5f * left, 0.85f + 0.35f * (1 - left));
+        // Two captions, so that someone reading them can tell how near death they are.
+        var heart = left > 0.5f ? darktorch.abyss.mob.Voices.DAAT_HEART_SLOW.get() : darktorch.abyss.mob.Voices.DAAT_HEART_POUNDS.get();
+        mc.level.playLocalSound(mc.player, heart, SoundSource.PLAYERS, 1.1f - 0.5f * left, 0.85f + 0.35f * (1 - left));
     }
 
     /** Da'at's curse, after climbing out: the interface stays gone a while (hotbar, health, names, tooltips), without the grey or the heartbeat. */

@@ -1249,5 +1249,32 @@
     "type": "event"
    }
   ]
+ },
+ "hydra.sweep": {
+  "subtitle": "subtitles.darktorch.hydra.sweep",
+  "sounds": [
+   {
+    "name": "minecraft:entity.camel.dash_ready",
+    "type": "event"
+   }
+  ]
+ },
+ "daat.heart.slow": {
+  "subtitle": "subtitles.darktorch.daat.heart.slow",
+  "sounds": [
+   {
+    "name": "minecraft:entity.warden.heartbeat",
+    "type": "event"
+   }
+  ]
+ },
+ "daat.heart.pounds": {
+  "subtitle": "subtitles.darktorch.daat.heart.pounds",
+  "sounds": [
+   {
+    "name": "minecraft:entity.warden.heartbeat",
+    "type": "event"
+   }
+  ]
  }
 }

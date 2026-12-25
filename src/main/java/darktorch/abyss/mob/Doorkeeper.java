@@ -1019,6 +1019,8 @@ public class Doorkeeper extends Monster {
         bar.setColor(white() ? BossEvent.BossBarColor.WHITE : BossEvent.BossBarColor.YELLOW);
         for (ServerPlayer p : level.players()) if (fighters.contains(p.getUUID()) && p.distanceToSqr(this) < 96 * 96) bar.addPlayer(p);
         else bar.removePlayer(p);
+        // No music of its own yet: the floor's song stops for the fight.
+        if (shows && tickCount % 10 == 0) for (ServerPlayer p : bar.getPlayers()) if (p.isAlive()) darktorch.music.MusicNet.fight(p, darktorch.music.MusicNet.QUIET, getId(), true, 1);
     }
 
     /** Whoever goes out of sight of it stops seeing its bar, even if they went somewhere so far off that nothing here runs any more. */

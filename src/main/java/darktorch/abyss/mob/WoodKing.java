@@ -865,6 +865,9 @@ public class WoodKing extends Monster {
         discard();
     }
 
+    /** Whether he has been hurt yet this duel, which starts his music. */
+    private boolean wounded;
+
     private void bar(ServerLevel level, @Nullable ServerPlayer p) {
         Act a = act();
         bar.setVisible(a != Act.OUT && a != Act.LEAVE);
@@ -873,8 +876,10 @@ public class WoodKing extends Monster {
         else bar.removePlayer(q);
         // His music, if it is on: held while the duel pauses (his entrance, rests and salutes), a step up at half health.
         if (tickCount % 10 == 0 && p != null && darktorch.ModConfigs.WOOD_KING_MUSIC.get() && a != Act.OUT && a != Act.LEAVE && a != Act.YIELD) {
-            int step = a == Act.ENTER || a == Act.RESTS || a == Act.SALUTES ? darktorch.music.MusicDirector.HOLD : getHealth() < getMaxHealth() / 2 ? 2 : 1;
-            for (ServerPlayer q : bar.getPlayers()) if (q.isAlive()) darktorch.music.MusicNet.fight(q, "king_of_the_wood", getId(), true, step);
+            // Out before his first wound, then the first half to the end (boss-music-steps.md, the panel's pick until AL chooses).
+            if (getHealth() < getMaxHealth()) wounded = true;
+            String song = wounded ? "king_of_the_wood" : darktorch.music.MusicNet.QUIET;
+            for (ServerPlayer q : bar.getPlayers()) if (q.isAlive()) darktorch.music.MusicNet.fight(q, song, getId(), true, 1);
         }
     }
 
