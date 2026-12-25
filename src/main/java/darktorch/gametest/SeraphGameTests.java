@@ -77,7 +77,7 @@ final class SeraphGameTests {
 
     private record Floor(GameTestHelper helper, ServerLevel level, BlockPos middle, List<ServerPlayer> players) {
         static void at(GameTestHelper helper, int storey, Consumer<Floor> test) {
-            BlockPos m = helper.absolutePos(new BlockPos(1, 60 + storey * 7, 1));
+            BlockPos m = helper.absolutePos(new BlockPos(1, 110 + storey * 8, 1));
             Floor f = new Floor(helper, helper.getLevel(), m, new ArrayList<>());
             ChunkPos low = ChunkPos.containing(m.offset(-HALF - 4, 0, -HALF - 4)), high = ChunkPos.containing(m.offset(HALF + 4, 0, HALF + 4));
             ChunkPos.rangeClosed(low, high).forEach(c -> f.level.setChunkForced(c.x(), c.z(), true));
@@ -170,7 +170,7 @@ final class SeraphGameTests {
             s.lineUp();
             f.after(Seraph.DIVE_AT - 2, false, () -> check(helper, s.action() == Seraph.LINE && p.getHealth() == 500, "it should still hang at its end of the line"));
             f.after(Seraph.DIVE_AT + 1, false, () -> check(helper, s.action() == Seraph.DIVE, "it should dive at 1.7 s"));
-            f.after(Seraph.DIVE_AT + 20, true, () -> check(helper, p.getHealth() < 500, "the dive should strike the player on its line"));
+            f.after(Seraph.DIVE_AT + 20, true, () -> check(helper, p.getHealth() < 500, "the dive should strike the player on its line: player at " + p.position() + " health " + p.getHealth() + ", seraph at " + s.position() + " action " + s.action()));
         });
     }
 
@@ -242,7 +242,7 @@ final class SeraphGameTests {
             c.stickTo(p);
             f.after(SeraphCoal.FUSE + 3, true, () -> {
                 check(helper, c.isRemoved(), "the coal should have burst");
-                check(helper, p.getHealth() < 490, "it should have hurt, health " + p.getHealth());
+                check(helper, p.getHealth() < 490, "it should have hurt, health " + p.getHealth() + " at " + p.position() + " alive " + p.isAlive() + " fire " + p.isOnFire() + " in water " + p.isInWater());
                 check(helper, darktorch.abyss.Gevurah.wrath(p) == 0 && !p.hasEffect(MobEffects.WITHER), "it should burn off Wrath and Wither");
                 check(helper, p.hasEffect(MobEffects.NAUSEA), "but not the ascent curse");
                 check(helper, p.hasEffect(Court.CLEANSED), "and give the licence to look");
@@ -261,7 +261,7 @@ final class SeraphGameTests {
             for (int t = 0; t < 14; t++) helper.runAfterDelay(t, look);
             f.after(8, false, () -> check(helper, !p.isOnFire(), "0.4 s of looking should do nothing"));
             f.after(13, false, () -> {
-                check(helper, p.isOnFire() && p.getHealth() < 500, "0.6 s of looking should set the player alight, even in a pumpkin");
+                check(helper, p.isOnFire() && p.getHealth() < 500, "0.6 s of looking should set the player alight, even in a pumpkin: looking " + s.looking(f.level, p) + " burns " + s.burnsToLook() + " fire " + p.isOnFire() + " health " + p.getHealth() + " eye " + p.getEyePosition() + " seraph " + s.position());
                 p.clearFire();
                 p.setHealth(500);
                 s.target(p);

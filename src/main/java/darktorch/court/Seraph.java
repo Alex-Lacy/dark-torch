@@ -77,7 +77,7 @@ public class Seraph extends Monster {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, HEALTH).add(Attributes.FOLLOW_RANGE, NOTICE).add(Attributes.FLYING_SPEED, 0.6)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.ARMOR, 4);
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1);
     }
 
     @Override
