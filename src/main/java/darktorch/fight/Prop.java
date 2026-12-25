@@ -94,7 +94,8 @@ public class Prop extends Entity {
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (WIDE.equals(key) || HIGH.equals(key)) refreshDimensions();
-        if (STATE.equals(key)) since = tickCount;
+        // A ghost is as old as it is, whatever changes about it.
+        if (STATE.equals(key) && !kind().equals("ghost")) since = tickCount;
     }
 
     @Override
@@ -142,6 +143,12 @@ public class Prop extends Entity {
             holder = null;
         }
         return InteractionResult.SUCCESS;
+    }
+
+    /** Seen from anywhere in the fight, however thin it is. */
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance) {
+        return distance < 160 * 160;
     }
 
     @Override

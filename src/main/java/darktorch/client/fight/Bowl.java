@@ -1,6 +1,6 @@
 package darktorch.client.fight;
 
-import net.minecraft.util.Mth;
+import net.minecraft.util.ARGB;
 
 /** What moves in the Weeping Mother's bowl: her children, and what's shot at them. */
 final class Bowl {
@@ -12,9 +12,9 @@ final class Bowl {
             case "thread" -> {
                 int bow = s.state & 15, lands = Math.max(1, s.state >> 4);
                 float t = Math.min(1, s.since / lands), glows = 0.55f + 0.45f * t;
-                double wide = (bow == 1 ? 0.3 : 0.07) * (0.6 + 0.6 * t);
+                double wide = (bow == 1 ? 0.34 : 0.13) * (0.6 + 0.6 * t);
                 int gold = bow <= 1 || bow == 5 ? 0xFFE0A0 : 0xD8E8FF;
-                r.push().nod(s.pitch).bright(true).tint((int) (glows * 230) << 24 | gold).box("white_concrete", -wide / 2, 0, -wide / 2, wide / 2, 64, wide / 2);
+                r.push().nod(s.pitch).bright(true).tint(ARGB.scaleRGB(0xFF000000 | gold, 0.6f + 0.6f * glows)).box("white_concrete", -wide / 2, 0, -wide / 2, wide / 2, 64, wide / 2);
                 // It drops down the thread in the last moment.
                 float falls = s.since - (lands - 3);
                 if (falls > 0) r.tint(0xFF000000 | gold).move(0, Math.max(0, 40 * (1 - falls / 3)), 0).box("white_concrete", -wide, 0, -wide, wide, 6, wide);

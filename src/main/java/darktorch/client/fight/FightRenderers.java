@@ -47,6 +47,8 @@ public final class FightRenderers {
         PROPS.put(FightMobs.SMITH.get(), SmithBody::prop);
         event.registerEntityRenderer(FightMobs.WEEPING_MOTHER.get(), c -> new Boss<>(c, 40, (e, s) -> {}, (r, s) -> {}));
         PROPS.put(FightMobs.WEEPING_MOTHER.get(), Bowl::prop);
+        event.registerEntityRenderer(FightMobs.HORN_GATE.get(), c -> new Boss<>(c, 40, (e, s) -> {}, KeeperBody::draw));
+        PROPS.put(FightMobs.HORN_GATE.get(), KeeperBody::prop);
         event.registerEntityRenderer(FightMobs.PROP.get(), c -> new Thing<>(c, PropState::new, PropState::read, PropState::draw));
         event.registerEntityRenderer(FightMobs.BOAR.get(), BoarRenderer.Small::new);
         event.registerEntityRenderer(FightMobs.BOAR_FLOWERS.get(), c -> new Thing<>(c, Growing::new, Growing::read, Growing::draw));

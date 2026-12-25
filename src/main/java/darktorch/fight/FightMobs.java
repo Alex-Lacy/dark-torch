@@ -32,6 +32,7 @@ public final class FightMobs {
 
     public static final DeferredHolder<EntityType<?>, EntityType<Smith>> SMITH = boss("smith", Smith::new, 2, 4.6f);
     public static final DeferredHolder<EntityType<?>, EntityType<WeepingMother>> WEEPING_MOTHER = boss("weeping_mother", WeepingMother::new, 1, 1);
+    public static final DeferredHolder<EntityType<?>, EntityType<Keeper>> HORN_GATE = boss("horn_gate", Keeper::new, 2.4f, 4.4f);
     public static final DeferredHolder<EntityType<?>, EntityType<Prop>> PROP = thing("fight_prop", Prop::new, 1, 1);
 
     /** The ordinary one, of which the Great Boar is the greatest. */

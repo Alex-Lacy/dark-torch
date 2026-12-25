@@ -45,6 +45,11 @@ final class FightGameTests {
         add(event, "mother_seven_home_is_enough", MotherTests::seven);
         add(event, "mother_one_home_is_not", MotherTests::one);
         add(event, "mother_child_can_be_carried_home", MotherTests::carried);
+        add(event, "keeper_does_what_its_ghost_showed", KeeperTests::shows);
+        add(event, "keeper_three_kept_blows_land_as_one", KeeperTests::keeps);
+        add(event, "keeper_no_chain_costs_over_seven", KeeperTests::costs);
+        add(event, "keeper_lie_can_be_seen", KeeperTests::lies);
+        add(event, "keeper_met_asleep", KeeperTests::asleep);
         add(event, "smith_blade_takes_three_cracks_well_apart", SmithTests::cracks);
         add(event, "smith_bar_can_be_spoiled_once", SmithTests::spoils);
         add(event, "smith_loses_no_more_than_his_share", SmithTests::share);

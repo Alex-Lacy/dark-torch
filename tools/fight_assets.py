@@ -8,10 +8,13 @@ BOSSES = {
     'great_boar': ('The Great Boar', 'hoglin'),
     'smith': ('The Smith', 'piglin_brute'),
     'weeping_mother': ('The Weeping Mother', 'ghast'),
+    'horn_gate': ('The Keeper of the Horn Gate', 'camel'),
 }
 MOBS = {'boar': ('Boar', 'hoglin')}
 OTHER = {'boar_flowers': 'Flowers', 'fight_prop': 'Something of the Fight'}
 TEXT = {
+    'message.darktorch.horn_gate.end': 'The gate stands open',
+    'message.darktorch.horn_gate.shut': 'Somebody is dreaming here already',
     'block.darktorch.stone_child': 'Stone Child',
     'message.darktorch.smith.end': 'Set down your work',
 }

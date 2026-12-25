@@ -466,7 +466,7 @@ public final class AbyssMap {
         return i.kind() == Kind.LOAM && i.r() >= 17 && unit(i.hash(), 98) < 0.03;
     }
 
-    static double flat(Island i) {
+    public static double flat(Island i) {
         return vault(i) ? 11 : court(i) ? 12 : flat(i.kind);
     }
 

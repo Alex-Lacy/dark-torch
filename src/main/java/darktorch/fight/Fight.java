@@ -335,6 +335,11 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
         if (Blows.fair(p)) joined.add(p.getUUID());
     }
 
+    protected void leave(Player p) {
+        joined.remove(p.getUUID());
+        if (p instanceof ServerPlayer s) MusicNet.over(s, getId());
+    }
+
     public boolean joined(Player p) {
         return joined.contains(p.getUUID());
     }

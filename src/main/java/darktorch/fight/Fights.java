@@ -26,6 +26,7 @@ public final class Fights {
         gameBus.addListener(Fights::commands);
         Lairs.register(gameBus);
         Arena.register(gameBus);
+        Keeper.register(gameBus);
         lairs();
     }
 
