@@ -176,6 +176,9 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
         if (fade <= 0f) return;
         float h = HEAD_HALF * s.unfold * (1f - 0.6f * s.shatter);
         float t = s.ageInTicks, spread = s.unfold * fade;
+        // Shut against its back all through a Stoop, and as wide as they go on the way up to a Fall.
+        float shut = s.action == Abaddon.STOOP_RISE ? Math.min(1f, s.actionAge / 6f) : s.action == Abaddon.STOOP ? 1f : 0f;
+        float wide = s.action == Abaddon.RISE ? Math.min(1f, s.actionAge / 8f) : 0f;
         pose.pushPose();
         pose.translate(0, 0.08f * Mth.sin(t * 0.07f), 0);
         float yaw = (180f - (s.bodyRot + s.yRot)) * Mth.DEG_TO_RAD;
@@ -184,7 +187,7 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
         float[] height = {0.95f, 0f, -0.95f}, size = {2.3f, 2.2f, 2.0f}, baseSweep = {0.18f, 0.27f, 0.36f};
         for (int k = 0; k < 3; k++) {
             float phase = t + k * 14f, z = size[k] * spread;
-            float sweep = baseSweep[k] + 0.12f * Mth.sin(phase * 0.08f), lift = 0.05f * Mth.sin(phase * 0.08f + 0.6f) + (1 - k) * 0.06f;
+            float sweep = (baseSweep[k] + 0.12f * Mth.sin(phase * 0.08f)) * (1 - shut) * (1 - wide * 0.8f) + 1.25f * shut, lift = 0.05f * Mth.sin(phase * 0.08f + 0.6f) + (1 - k) * 0.06f;
             pose.pushPose();
             pose.translate(0, height[k] * h, h * 0.5f + 0.04f * k);
             pose.scale(z, -z, z);
@@ -306,6 +309,7 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
         // Just clear of the wheel's glow, on your side of it, so the glow never cuts an eye in half.
         Vector3f forward = new Vector3f(right).cross(up).mul(0.35f);
         int eyes = OphanimWheels.EYES[i];
+        int side = s.action == Abaddon.SWEEP && i == 2 ? sideEye(s, plane, turn) : -1;
         int first = i == 0 ? 0 : i == 1 ? OphanimWheels.EYES[0] : OphanimWheels.EYES[0] + OphanimWheels.EYES[1];
         Shaders.solid(collector, pose, EYE, fade, (p, vc) -> {
             for (int j = 0; j < eyes; j++) {
@@ -316,16 +320,34 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
                 if (s.shatter > 0) at.mul(1f + s.shatter * (0.5f + ((id * 37) % 11) / 10f));
                 at.add(forward);
                 boolean red = (s.action == Abaddon.GAZE && (id == s.gazeEye || (s.phase == Abaddon.JUDGEMENT && (id == (s.gazeEye + 12) % 36 || id == (s.gazeEye + 24) % 36))));
+                red |= j == side;
                 float open = blink(s, id);
-                float size = (red ? 0.5f : 0.3f) * s.unfold * (s.shatter > 0 ? 1f - s.shatter * 0.7f : 1f);
+                float size = (j == side ? 0.75f : red ? 0.5f : 0.3f) * s.unfold * (s.shatter > 0 ? 1f - s.shatter * 0.7f : 1f);
                 eye(p, vc, at, right, up, size, open, red, fade);
             }
         });
     }
 
+    /** The eye of the outer wheel that's farthest round to the side a Sweep comes from. */
+    private static int sideEye(State s, Quaternionf plane, float turn) {
+        // Its own left or right, by the way it faces.
+        float yaw = s.bodyRot * Mth.DEG_TO_RAD, way = s.gazeEye == 0 ? 1 : -1;
+        Vector3f to = new Vector3f(Mth.cos(yaw) * way, 0, Mth.sin(yaw) * way);
+        int best = 0;
+        float most = -9;
+        for (int j = 0; j < OphanimWheels.EYES[2]; j++) {
+            float d = OphanimWheels.rim(plane, 1, turn + j * Mth.TWO_PI / OphanimWheels.EYES[2]).dot(to);
+            if (d > most) {
+                most = d;
+                best = j;
+            }
+        }
+        return best;
+    }
+
     /** How open eye {@code id} is (1 wide open, ~0.08 a slit). Each blinks on its own beat; all stay open in Judgement. */
     private static float blink(State s, int id) {
-        if (s.phase == Abaddon.JUDGEMENT || s.action == Abaddon.GAZE) return 1f;
+        if (s.phase == Abaddon.JUDGEMENT || s.action == Abaddon.GAZE || s.action == Abaddon.SWEEP) return 1f;
         if (s.action == Abaddon.EXHAUSTED || s.action == Abaddon.GROUNDED) return 0.15f;
         float period = 70 + (id * 53) % 50;
         float t = (s.ageInTicks + id * 17.3f) % period;

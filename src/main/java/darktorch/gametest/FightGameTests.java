@@ -201,6 +201,13 @@ final class FightGameTests {
         add(event, "chashmalim_only_so_much_in_a_silence", ChashmalimTests::most);
         add(event, "chashmalim_fence_and_the_pause_after", ChashmalimTests::fence);
         add(event, "chashmalim_last_word", ChashmalimTests::last);
+        add(event, "abaddon_never_repeats_and_keeps_its_second_forms_back", AbaddonTests::chooses);
+        add(event, "abaddon_sweep_is_stepped_through", AbaddonTests::sweeps);
+        add(event, "abaddon_level_wheel_is_jumped", AbaddonTests::levels);
+        add(event, "abaddon_stoop_lifts_straight_off", AbaddonTests::stoops);
+        add(event, "abaddon_corona_is_stood_in", AbaddonTests::crowns);
+        add(event, "abaddon_casts_them_against_a_wall", AbaddonTests::casts);
+        add(event, "abaddon_minds_somebody_who_stands_still", AbaddonTests::minds);
         add(event, "lamp_eater_shadow_lets_mares_in", LampEaterTests::shadow);
         add(event, "lamp_eater_is_knocked_out_and_thrown_off", LampEaterTests::rings);
         add(event, "lamp_eater_stoops_at_a_lantern", LampEaterTests::stoops);
