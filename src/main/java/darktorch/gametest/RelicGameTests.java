@@ -701,13 +701,19 @@ final class RelicGameTests {
             double want = 0;
             int found = 0;
             for (var g : new darktorch.relic.Grade[] {darktorch.relic.Grade.ASSIAH, darktorch.relic.Grade.YETZIRAH, darktorch.relic.Grade.BRIAH, darktorch.relic.Grade.ATZILUTH})
-                if (!darktorch.relic.RelicLoot.pool(floor, g).isEmpty()) want += darktorch.relic.RelicLoot.chance(floor, g) * chests;
+            {
+                var pool = darktorch.relic.RelicLoot.pool(floor, g);
+                if (pool.isEmpty()) continue;
+                // A grade whose every relic is unique runs dry once each has been found.
+                double rolls = darktorch.relic.RelicLoot.chance(floor, g) * chests;
+                want += pool.stream().allMatch(darktorch.relic.RelicLoot.Relic::once) ? Math.min(rolls, pool.size()) : rolls;
+            }
             for (var r : darktorch.relic.RelicLoot.RELICS) {
                 int n = got.getOrDefault(r.item().get(), 0);
                 found += n;
                 check(helper, n == 0 || r.from().ordinal() <= floor.ordinal(), t.getKey() + " gave " + r.item().get() + ", which starts lower down");
-                check(helper, !r.unique() || n <= 1, t.getKey() + " gave " + n + " of the unique " + r.item().get());
-                if (r.unique() && n > 0) reg.lost(r.item().get());
+                check(helper, !r.once() || n <= 1, t.getKey() + " gave " + n + " of the unique " + r.item().get());
+                if (r.once() && n > 0) reg.lost(r.item().get());
             }
             // Uniques out after their first find make the count a little short of the table; 25% either way covers that and chance.
             check(helper, found > want * 0.75 && found < want * 1.25, t.getKey() + ": " + found + " relics in " + chests + " chests, the table says about " + (int) want);
