@@ -121,7 +121,7 @@ public class Hermit extends Fight<Hermit.Act> {
     @Override
     protected AABB makeBoundingBox(Vec3 at) {
         if (entityData == null) return super.makeBoundingBox(at);
-        double wide = 1.8, high = 3, up = 0, front = 0;
+        double wide = 2.1, high = 4.4, up = 0, front = 0;
         if (great() && !down()) {
             up = 2.4;
             wide = 2.2;
@@ -130,6 +130,7 @@ public class Hermit extends Fight<Hermit.Act> {
         } else if (house() == House.BATH) {
             front = 3.9;
             wide = 1.6;
+            high = 3;
         } else if (house() == House.TOWER) {
             // There's only its tail in here, and that's a thing of its own.
             wide = 0.05;
@@ -318,6 +319,7 @@ public class Hermit extends Fight<Hermit.Act> {
     @Override
     public void begins(ServerLevel level) {
         if (begun || act() == Act.KEPT) return;
+        if (act() == Act.SITS && !down()) starts(level);
         begun = true;
         rest = 20;
         if (act() != Act.SITS) return;
@@ -1041,9 +1043,17 @@ public class Hermit extends Fight<Hermit.Act> {
         ServerPlayer p = wants(level);
         for (Act a : Act.values()) if (a.name().equals(what)) {
             begun = true;
-            if (down() && a != Act.HOLDS && a != Act.SQUEEZES && a != Act.SHUTS && a != Act.SWINGS && a != Act.OPEN && a != Act.SITS && a != Act.SWEEPS && a != Act.RISES) lifts(level);
+boolean sat = switch (a) {
+                case SITS, OPEN, HOLDS, SQUEEZES, SHUTS, SWINGS, SWEEPS -> true;
+                default -> false;
+            };
+            if (sat && great()) puts(level);
+            else if (a != Act.RISES) lifts(level);
             if (a == Act.HOLDS) opens(level);
-            if (p != null) aim = p.position();
+            if (p != null) {
+                aim = p.position();
+                room = Math.clamp(Math.round((float) in(aim).x / 7), -1, 1);
+            }
             act(a);
         }
     }

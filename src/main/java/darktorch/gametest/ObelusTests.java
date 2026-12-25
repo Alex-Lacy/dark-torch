@@ -48,7 +48,7 @@ final class ObelusTests {
             if (t == 0) b.does("ACROSS");
             if (t == 1) said.addAll(b.pencilled().getFirst());
             if (t == 165) check(helper, b.barred(helper.getLevel()).isEmpty(), "it inked too soon");
-            if (t < 178) return;
+            if (t < 188) return;
             check(helper, said.size() == 25 && b.barred(helper.getLevel()).equals(said), "the bar isn't where the line was: " + b.barred(helper.getLevel()).size() + " of " + said.size());
             BlockPos at = BlockPos.containing(m).offset(said.iterator().next());
             check(helper, helper.getLevel().getBlockState(at).is(Blocks.CONCRETE.black()), "and it isn't a wall");

@@ -2,6 +2,7 @@ package darktorch.fight;
 
 import darktorch.DarkTorchMod;
 import darktorch.abyss.AbyssBlocks;
+import darktorch.abyss.AbyssMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
@@ -66,6 +67,7 @@ final class HermitPlace {
         return BuiltInRegistries.BLOCK.getValue(DarkTorchMod.id(id)).defaultBlockState();
     }
 
+    private static final double[] DOME = {3.65, 3.2, 2.3, 1.2};
     private static final Block[] DEAD = {Blocks.DEAD_BRAIN_CORAL_BLOCK, Blocks.DEAD_BUBBLE_CORAL_BLOCK, Blocks.DEAD_FIRE_CORAL_BLOCK, Blocks.DEAD_HORN_CORAL_BLOCK, Blocks.DEAD_TUBE_CORAL_BLOCK};
 
     static final House BATH = bath(), BELL = bell();
@@ -76,7 +78,7 @@ final class HermitPlace {
     /** Three rooms side by side, each seven across, with a door on the front of each and a dome over it. */
     private static House bath() {
         House h = new House();
-        BlockState white = of("whitewash"), blue = Blocks.PRISMARINE_BRICKS.defaultBlockState(), glass = Blocks.STAINED_GLASS.lightBlue().defaultBlockState(), brass = Blocks.END_ROD.defaultBlockState();
+        BlockState white = of("whitewash"), blue = Blocks.GLAZED_TERRACOTTA.blue().defaultBlockState(), glass = Blocks.STAINED_GLASS.lightBlue().defaultBlockState(), brass = Blocks.END_ROD.defaultBlockState();
         for (int room = -1; room <= 1; room++) {
             int cx = room * 7, tall = room == 0 ? 6 : 4;
             for (int x = -3; x <= 3; x++) for (int z = -4; z <= 2; z++) {
@@ -88,16 +90,11 @@ final class HermitPlace {
                     }
                     boolean door = z == 2 && Math.abs(x) <= 1 && y < 3, star = Math.abs(x) == 3 && z == -1 && (y == 1 || y == 2);
                     boolean points = Math.abs(x) == 3 && (z == -1 && y == 3 || (z == -2 || z == 0) && y == 2) || z == 2 && Math.abs(x) <= 1 && y == 3;
-                    h.set(cx + x, y, z, door || star ? Blocks.AIR.defaultBlockState() : y == tall ? white : points ? blue : y == 0 ? Blocks.CALCITE.defaultBlockState() : y == tall - 1 && !corner ? blue : white);
+                    h.set(cx + x, y, z, door || star ? Blocks.AIR.defaultBlockState() : y == tall ? white : points ? blue : y == 0 ? Blocks.TUFF_BRICKS.defaultBlockState() : y == tall - 1 && !corner ? blue : white);
                 }
                 // The dome, with one star let into the top of it.
                 double out = Math.hypot(x, z + 1);
-                for (int up = 1; up <= 4; up++) {
-                    double r = Math.sqrt(Math.max(0, 1 - Math.pow((up - 1) / 3.6, 2))) * 3.3, over = Math.sqrt(Math.max(0, 1 - Math.pow(up / 3.6, 2))) * 3.3;
-                    if (out > r) continue;
-                    boolean skin = out > over - 0.35 || up == 4;
-                    h.set(cx + x, tall + up, z, !skin ? Blocks.AIR.defaultBlockState() : up == 2 && (x == 0 || z == -1) || up == 4 && out < 0.5 ? glass : white);
-                }
+                for (int up = 1; up <= 4; up++) if (out <= DOME[up - 1]) h.set(cx + x, tall + up, z, up < 4 && out <= DOME[up] - 0.9 ? Blocks.AIR.defaultBlockState() : up == 4 && out < 0.5 ? glass : white);
             }
             h.set(cx, tall + 5, -1, brass);
         }
@@ -166,10 +163,10 @@ final class HermitPlace {
         for (int x = -REEF - 9; x <= REEF + 9; x++) for (int z = -REEF - 9; z <= REEF + 9; z++) {
             double r = Math.hypot(x, z);
             if (r > REEF + 9) continue;
-            int wx = x, wz = z + MIDDLE, pick = Math.floorMod(wx * 73 + wz * 151 + wx * wz * 7, 100);
+            int wx = x, wz = z + MIDDLE, pick = (int) (100 * AbyssMap.unit(wx * 341873128712L + wz * 132897987541L, 1)), patch = (int) (50 + 25 * (Math.sin(wx * 0.31 + 2 * Math.sin(wz * 0.17)) + Math.sin(wz * 0.27 + 2 * Math.sin(wx * 0.13))));
             // Its sides slope away under the silt.
             int top = r <= REEF ? -1 : -1 - (int) Math.ceil((r - REEF) * 1.4), deep = r > REEF - 5 ? 6 : 3;
-            for (int y = 0; y < deep; y++) a.set(wx, top - y, wz, y > 0 ? AbyssBlocks.VIOLET_ROCK.get() : pick < 34 ? DEAD[pick % 5] : pick < 60 ? Blocks.CALCITE : pick < 78 ? AbyssBlocks.VIOLET_SILT.get() : AbyssBlocks.VIOLET_ROCK.get());
+            for (int y = 0; y < deep; y++) a.set(wx, top - y, wz, y > 0 ? AbyssBlocks.VIOLET_ROCK.get() : patch < 40 ? pick < 70 ? AbyssBlocks.VIOLET_SILT.get() : AbyssBlocks.VIOLET_ROCK.get() : patch < 58 ? pick < 60 ? AbyssBlocks.VIOLET_ROCK.get() : DEAD[pick % 5] : pick < 82 ? DEAD[patch % 5] : Blocks.CALCITE);
             if (r <= REEF) for (int y = 0; y < 26; y++) a.set(wx, y, wz, Blocks.AIR);
         }
         BATH.blocks.forEach((o, s) -> a.set(o.getX(), o.getY(), o.getZ(), s));

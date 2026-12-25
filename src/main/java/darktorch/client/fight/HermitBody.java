@@ -53,6 +53,8 @@ final class HermitBody extends EntityRenderer<Hermit, FightState> {
             .on(Act.SWEEPS, HermitBathhouseAnimations.SWEEP_ROOF, Hermit.SWEEP, 1.1).shape((p, s) -> {
                 p.apply("house").visible = s.more[0] == 0;
                 p.apply("coil_0").visible = s.more[0] == 0;
+                // The rest of its legs would come through the walls.
+                for (int k = 1; k < 4; k++) p.apply("leg_" + k + "_left").visible = p.apply("leg_" + k + "_right").visible = s.more[0] == 0;
             });
     private static final Played.Look<Hermit> TOWER = look("hermit_tower", HermitTowerModel::createBodyLayer).stands(HermitTowerAnimations.IDLE, HermitTowerAnimations.MOVE, 1)
             .on(Act.RISES, HermitTowerAnimations.RISE).on(Act.SLAMS, HermitTowerAnimations.SLAM, Hermit.SLAM, 1.1).on(Act.FLINGS, HermitTowerAnimations.SLAM, Hermit.FLING, 1.1)
@@ -151,7 +153,7 @@ final class HermitBody extends EntityRenderer<Hermit, FightState> {
             for (int i = 1; i <= 6; i++) {
                 ModelPart p = b.parts.apply("coil_" + i);
                 float moves = Mth.sin(s.ageInTicks * 0.06f + i) * 0.05f;
-                p.setRotation(post ? -0.2f + moves : -0.75f - i * 0.07f + moves, post ? 1.0f : 0, 0);
+                p.setRotation(post ? 0.2f + moves : 0.72f + i * 0.08f + moves, post ? 1.0f : 0, 0);
             }
         }
 
@@ -174,10 +176,10 @@ final class HermitBody extends EntityRenderer<Hermit, FightState> {
                     float big = post ? 0.85f : 1.15f + (s.ageInTicks < 12 ? 0 : grown * grown * 1.5f + beats);
                     draw(tail, BARE_SKIN, s, pose, collector, p -> {
                         if (post) {
-                            p.translate(-0.3f, -0.6f, -0.65f);
+                            p.translate(-0.57f, -0.6f, 0.35f);
                             p.rotate(Axis.YP.rotationDegrees(60));
                         } else {
-                            p.translate(1.1f, -0.9f, 0.1f);
+                            p.translate(1.3f, -0.8f * big, 0.1f);
                             p.rotate(Axis.YP.rotationDegrees(-90));
                         }
                         p.scale(big, big, big);
