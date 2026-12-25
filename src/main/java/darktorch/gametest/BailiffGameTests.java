@@ -67,7 +67,7 @@ final class BailiffGameTests {
         f.after(3, false, () -> {
             if (b.hauls() > 0) f.after(12, true, checks);
             else {
-                check(helper, left > 0, "he never hauled: his action " + b.action());
+                check(helper, left > 0, "he never hauled: his action " + b.action() + ", removed: " + b.getRemovalReason());
                 hauled(helper, f, b, left - 3, checks);
             }
         });

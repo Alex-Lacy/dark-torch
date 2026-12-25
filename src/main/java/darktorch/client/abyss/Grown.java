@@ -77,10 +77,35 @@ final class Grown {
             return new Zombie(root, BrambleHuskAnimations.SWAY);
         }
 
+        /** How long it takes over a page, and how much of that is turning it, in ticks. */
+        private static final float PAGE = 130, TURN = 22;
+
+        /** How far it is through turning a leaf over, or 0. */
+        static float turning(ZombieRenderState state) {
+            return Math.max(0, 1 - (PAGE - state.ageInTicks % PAGE) / TURN);
+        }
+
         @Override
         public void setupAnim(ZombieRenderState state) {
             super.setupAnim(state);
+            if (state.deathTime <= 0 && state.getRenderDataOrDefault(ChokmahRenderers.READS, false)) read(state);
             sway(sway, state);
+        }
+
+        /** Bent over the page, going along the lines, and a hand across now and then to turn it. */
+        private void read(ZombieRenderState state) {
+            float t = turning(state), across = net.minecraft.util.Mth.sin(t * (float) Math.PI), line = state.ageInTicks % PAGE % 16 / 16;
+            head.xRot = 0.66f + 0.0011f * (state.ageInTicks % PAGE);
+            head.yRot = t > 0 ? 0.1f - 0.2f * t : line < 0.85f ? 0.12f - 0.28f * line : -0.12f + 1.6f * (line - 0.85f);
+            head.zRot = 0;
+            hat.loadPose(hat.getInitialPose());
+            rightArm.xRot = -1.02f;
+            rightArm.yRot = -0.16f;
+            rightArm.zRot = 0;
+            leftArm.xRot = -1.02f - 0.26f * across;
+            leftArm.yRot = 0.16f + 0.52f * across;
+            leftArm.zRot = 0;
+            rightLeg.xRot = leftLeg.xRot = 0;
         }
     }
 

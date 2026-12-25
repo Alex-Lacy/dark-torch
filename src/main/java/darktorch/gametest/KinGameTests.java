@@ -4,7 +4,11 @@ import darktorch.DarkTorchMod;
 import darktorch.abyss.AbyssBlocks;
 import darktorch.abyss.Malkuth;
 import darktorch.abyss.kin.MalkuthMobs;
+import darktorch.abyss.kin.UpperMobs;
 import darktorch.abyss.mob.ChesedBeasts;
+import darktorch.abyss.mob.ChokmahMobs;
+import darktorch.abyss.mob.Malach;
+import darktorch.abyss.mob.TiferetMobs;
 import darktorch.abyss.mob.Unicorn;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.function.Consumer;
@@ -22,6 +26,7 @@ import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -52,6 +57,11 @@ final class KinGameTests {
         add(event, env, "unicorn_leaves_at_a_drawn_sword", KinGameTests::flees);
         add(event, env, "unicorn_is_won_with_lotus", KinGameTests::fed);
         add(event, env, "unicorn_struck_gores", KinGameTests::gored);
+        add(event, env, "frozen_is_let_out_by_lightning", KinGameTests::frozen);
+        add(event, env, "reader_wants_its_book_back", KinGameTests::reader);
+        add(event, env, "cat_leaves_a_statue_that_stirs", KinGameTests::cat);
+        add(event, env, "dew_bee_never_stings", KinGameTests::bee);
+        add(event, env, "bogged_arrows_poison", KinGameTests::bogged);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -221,6 +231,82 @@ final class KinGameTests {
             check(helper, !p.hasEffect(MobEffects.SPEED), "the horn should have taken the speed");
             u.discard();
             p.discard();
+        });
+    }
+
+    private static void frozen(GameTestHelper helper) {
+        floor(helper, 4);
+        var it = helper.spawn(UpperMobs.FROZEN.get(), new BlockPos(0, 1, 0));
+        double slow = it.getAttributeValue(Attributes.MOVEMENT_SPEED);
+        check(helper, it.iced() && slow < 0.1, "it should start in ice and slow: " + slow);
+        it.charge();
+        double quick = it.getAttributeValue(Attributes.MOVEMENT_SPEED);
+        check(helper, !it.iced() && it.charged() && quick > slow * 2.5, "lightning should let it out: " + quick);
+        helper.succeed();
+    }
+
+    private static void reader(GameTestHelper helper) {
+        floor(helper, 5);
+        ServerPlayer p = player(helper, 2, 0);
+        var it = helper.spawn(ChokmahMobs.ZOMBIE.get(), new BlockPos(0, 1, 0));
+        it.reads(true);
+        helper.runAfterDelay(50, () -> {
+            check(helper, it.reads() && it.getTarget() == null, "it shouldn't look up while it reads");
+            it.interact(p, InteractionHand.MAIN_HAND, Vec3.ZERO);
+            check(helper, !it.reads() && it.getTarget() == p, "it should want its book back");
+            check(helper, p.getInventory().contains(s -> s.is(Items.WRITTEN_BOOK)), "the player should have the book");
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BOOK));
+            it.interact(p, InteractionHand.MAIN_HAND, Vec3.ZERO);
+            check(helper, it.reads() && it.getTarget() == null && p.getMainHandItem().isEmpty(), "another book should do");
+            check(helper, !helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, it.getBoundingBox().inflate(3), e -> e.getItem().is(Items.PAPER)).isEmpty(), "a scrap should fall out");
+            helper.getLevel().getServer().getPlayerList().remove(p);
+            helper.succeed();
+        });
+    }
+
+    private static void cat(GameTestHelper helper) {
+        floor(helper, 7);
+        for (int y = 5; y < 10; y++) for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+        Malach m = helper.spawn(TiferetMobs.MALACH.get(), new BlockPos(0, 1, 0));
+        m.set(darktorch.abyss.CityPlan.Arms.values()[0], 0, false, -1, 0);
+        var cat = helper.spawn(UpperMobs.CAT.get(), new BlockPos(4, 1, 0));
+        cat.setPersistenceRequired();
+        boolean[] sat = new boolean[1];
+        helper.succeedWhen(() -> {
+            boolean up = cat.getY() > m.getY() + 4;
+            if (up && cat.isInSittingPose() && !sat[0]) {
+                sat[0] = true;
+                m.wake();
+            }
+            check(helper, sat[0], "it never got up there");
+            check(helper, !up && !cat.isInSittingPose() && !cat.isNoGravity(), "it should have jumped down");
+            m.discard();
+        });
+    }
+
+    private static void bee(GameTestHelper helper) {
+        floor(helper, 5);
+        ServerPlayer p = player(helper, 2, 0);
+        var it = helper.spawn(UpperMobs.BEE.get(), new BlockPos(0, 2, 0));
+        it.hurtServer(helper.getLevel(), helper.getLevel().damageSources().playerAttack(p), 1);
+        helper.runAfterDelay(100, () -> {
+            check(helper, !it.isAngry() && it.getTarget() == null && p.getHealth() == p.getMaxHealth(), "it should never be angry");
+            helper.getLevel().getServer().getPlayerList().remove(p);
+            helper.succeed();
+        });
+    }
+
+    private static void bogged(GameTestHelper helper) {
+        floor(helper, 7);
+        ServerPlayer p = player(helper, 6, 0);
+        var it = helper.spawn(UpperMobs.BOGGED.get(), new BlockPos(-4, 1, 0));
+        it.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(Items.BOW));
+        it.reassessWeaponGoal();
+        it.setTarget(p);
+        helper.succeedWhen(() -> {
+            if (it.getTarget() == null) it.setTarget(p);
+            check(helper, p.hasEffect(MobEffects.POISON), "its arrow should poison");
+            helper.getLevel().getServer().getPlayerList().remove(p);
         });
     }
 }

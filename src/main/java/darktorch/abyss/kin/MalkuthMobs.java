@@ -226,7 +226,7 @@ public final class MalkuthMobs {
                 }
             }
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(3.4), e -> e != this && !(e instanceof PitchCreeper))) {
-                e.hurtServer(level, level.damageSources().mobAttack(this), 14);
+                e.hurtServer(level, level.damageSources().mobAttack(this), darktorch.abyss.mob.FloorDamage.pick(14f, 27f));
                 e.igniteForSeconds(6);
             }
             level.sendParticles(ParticleTypes.LAVA, getX(), getY() + 0.8, getZ(), 50, 0.8, 0.5, 0.8, 0.2);
@@ -400,6 +400,14 @@ public final class MalkuthMobs {
 
     /** It can't see you. It hears flame, and shoots it out. */
     public static class BlindArcher extends Skeleton {
+        /** Balance, Part E: an arrow lands for about 17 (two thirds of the floor's hit), at a skeleton's 1.6 a tick. */
+        @Override
+        protected AbstractArrow getArrow(ItemStack projectile, float power, @Nullable ItemStack weapon) {
+            AbstractArrow arrow = super.getArrow(projectile, power, weapon);
+            arrow.setBaseDamage(darktorch.abyss.mob.FloorDamage.pick(2.0, 17 / 1.6));
+            return arrow;
+        }
+
         private @Nullable AbstractArrow loosed;
         private BlockPos flame = BlockPos.ZERO;
 
@@ -519,6 +527,8 @@ public final class MalkuthMobs {
         protected AbstractArrow getArrow(ItemStack projectile, float power, @Nullable ItemStack weapon) {
             AbstractArrow arrow = super.getArrow(projectile, power, weapon);
             arrow.igniteForSeconds(100);
+            // Balance, Part E: about 17 where it lands (two thirds of the floor's hit), at a skeleton's 1.6 a tick.
+            arrow.setBaseDamage(darktorch.abyss.mob.FloorDamage.pick(2.0, 17 / 1.6));
             return arrow;
         }
     }

@@ -249,17 +249,20 @@ public final class NetzachRenderers {
         /** Milliseconds into each, or less than 0. */
         long striking, tugging;
         boolean comes;
+        long habit;
         /** How far into the plane of its web it is, which way it's heading there, and which way its back is. */
         float hang, turn, back;
     }
 
     private static final class WeaverBody extends CanopyWeaverModel {
         private final KeyframeAnimation wait, tug, descend, move, bite;
+        private final Ends.Habit habit;
         private final ModelPart head;
         private final List<ModelPart> arms = new ArrayList<>(), shins = new ArrayList<>();
 
         WeaverBody(ModelPart root) {
             super(root);
+            habit = new Ends.Habit(root, CanopyWeaverAnimations.FIDGET);
             wait = CanopyWeaverAnimations.WAIT.bake(root);
             tug = CanopyWeaverAnimations.TUG.bake(root);
             descend = CanopyWeaverAnimations.DESCEND.bake(root);
@@ -301,7 +304,7 @@ public final class NetzachRenderers {
                 return;
             }
             float going = Mth.clamp(s.walkAnimationSpeed * 2, 0, 1) * (1 - s.hang);
-            wait.apply(now, 1 - going);
+            wait.apply(now, (1 - going) * habit.rests(s.habit));
             move.apply(now, going);
             head.yRot += Mth.clamp(s.yRot, -40, 40) * Mth.DEG_TO_RAD * 0.5f * (1 - s.hang);
         }
@@ -333,6 +336,7 @@ public final class NetzachRenderers {
             state.hang = Mth.lerp(partial, e.hangWas, e.hang);
             state.turn = Mth.rotLerp(partial, e.turnWas, e.turn);
             state.back = e.back().toYRot();
+            state.habit = Ends.habit(e, state, !state.comes && state.walkAnimationSpeed < 0.05f);
         }
 
         /** In its web, the web is the ground. Dead, it's on its back, and on the ground, not under it. */
@@ -355,15 +359,17 @@ public final class NetzachRenderers {
 
     private static final class SerpentState extends LivingEntityRenderState {
         /** Milliseconds into its strike and its death, or less than 0. */
-        long striking, dying;
+        long striking, dying, habit;
     }
 
     private static final class SerpentBody extends FierySerpentModel {
         private final KeyframeAnimation idle, move, strike, die;
+        private final Ends.Habit habit;
         private final ModelPart head;
 
         SerpentBody(ModelPart root) {
             super(root);
+            habit = new Ends.Habit(root, FierySerpentAnimations.FIDGET);
             idle = FierySerpentAnimations.IDLE.bake(root);
             move = FierySerpentAnimations.MOVE.bake(root);
             strike = FierySerpentAnimations.STRIKE.bake(root);
@@ -387,7 +393,7 @@ public final class NetzachRenderers {
             }
             long now = (long) (s.ageInTicks * 50);
             float going = Mth.clamp(s.walkAnimationSpeed * 2, 0, 1);
-            idle.apply(now, 1 - going);
+            idle.apply(now, (1 - going) * habit.rests(s.habit));
             move.apply(now, going);
             head.yRot += Mth.clamp(s.yRot, -50, 50) * Mth.DEG_TO_RAD * 0.6f;
         }
@@ -416,6 +422,7 @@ public final class NetzachRenderers {
             float since = state.ageInTicks - e.struck;
             state.striking = since >= 0 && since < 22 ? (long) (since * 50) : -1;
             state.dying = state.deathTime > 0 ? (long) (state.deathTime * 50) : -1;
+            state.habit = Ends.habit(e, state, state.walkAnimationSpeed < 0.05f);
         }
 
         @Override
@@ -577,15 +584,17 @@ public final class NetzachRenderers {
         boolean unkind, flying, feeding;
         /** So that a whole roost doesn't nod at once. */
         int own;
-        long calling;
+        long calling, habit;
     }
 
     private static final class BirdBody extends RavenModel {
         private final KeyframeAnimation perch, fly, strip, call;
+        private final Ends.Habit habit;
         private final ModelPart head;
 
         BirdBody(ModelPart root) {
             super(root);
+            habit = new Ends.Habit(root, RavenAnimations.FIDGET);
             perch = RavenAnimations.PERCH.bake(root);
             fly = RavenAnimations.FLY.bake(root);
             strip = RavenAnimations.STRIP.bake(root);
@@ -602,9 +611,10 @@ public final class NetzachRenderers {
             else if (s.flying) fly.apply(now, 1);
             else if (s.calling >= 0) call.apply(s.calling, 1);
             else {
-                perch.apply(now, 1);
-                head.yRot += Mth.clamp(s.yRot, -70, 70) * Mth.DEG_TO_RAD * 0.7f;
-                head.xRot += s.xRot * Mth.DEG_TO_RAD * 0.5f;
+                float rests = habit.rests(s.habit);
+                perch.apply(now, rests);
+                head.yRot += Mth.clamp(s.yRot, -70, 70) * Mth.DEG_TO_RAD * 0.7f * rests;
+                head.xRot += s.xRot * Mth.DEG_TO_RAD * 0.5f * rests;
             }
         }
     }
@@ -629,6 +639,7 @@ public final class NetzachRenderers {
             state.own = Math.floorMod(e.getId() * 977, 5000);
             float since = state.ageInTicks - e.called;
             state.calling = since >= 0 && since < 30 ? (long) (since * 50) : -1;
+            state.habit = Ends.habit(e, state, true);
         }
 
         @Override
@@ -641,15 +652,17 @@ public final class NetzachRenderers {
 
     private static final class QueenState extends LivingEntityRenderState {
         GardenQueen.@Nullable Act act;
-        long since;
+        long since, habit;
     }
 
     private static final class QueenBody extends GardenQueenModel {
         private final KeyframeAnimation idle, speak, give, still;
+        private final Ends.Habit habit;
         private final ModelPart head;
 
         QueenBody(ModelPart root) {
             super(root);
+            habit = new Ends.Habit(root, GardenQueenAnimations.FIDGET);
             idle = GardenQueenAnimations.IDLE.bake(root);
             speak = GardenQueenAnimations.SPEAK.bake(root);
             give = GardenQueenAnimations.GIVE.bake(root);
@@ -665,7 +678,7 @@ public final class NetzachRenderers {
                 case SPEAK -> speak.apply(s.since, 1);
                 case GIVE -> give.apply(s.since, 1);
                 case STILL -> still.apply(s.since, 1);
-                case null -> idle.apply((long) (s.ageInTicks * 50), 1);
+                case null -> idle.apply((long) (s.ageInTicks * 50), habit.rests(s.habit));
             }
             head.yRot += Mth.clamp(s.yRot, -60, 60) * Mth.DEG_TO_RAD * 0.7f;
             head.xRot += s.xRot * Mth.DEG_TO_RAD * 0.5f;
@@ -689,6 +702,7 @@ public final class NetzachRenderers {
             float since = state.ageInTicks - e.began;
             state.act = e.act != null && since >= 0 && since < e.act.lasts ? e.act : null;
             state.since = (long) (since * 50);
+            state.habit = Ends.habit(e, state, true);
         }
 
         @Override

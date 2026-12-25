@@ -28,6 +28,11 @@ CHAR = [(10, 8, 9), (20, 16, 16), (34, 27, 26), (52, 41, 38), (76, 60, 54), (104
 BONE = [(58, 52, 44), (92, 84, 70), (128, 118, 98), (164, 154, 130), (196, 188, 164), (222, 216, 196)]
 FLESH = [(36, 18, 15), (62, 31, 25), (92, 48, 37), (122, 69, 52), (150, 92, 70), (176, 120, 94)]
 HAIR = [(26, 22, 28), (50, 44, 53), (80, 72, 82), (114, 106, 114), (152, 144, 150), (190, 184, 188)]
+ICE = [(66, 108, 150), (98, 146, 186), (134, 182, 212), (172, 212, 232), (208, 234, 244), (240, 250, 252)]
+WEED = [(10, 14, 14), (18, 25, 23), (28, 38, 33), (42, 54, 44), (62, 74, 56), (88, 98, 74)]
+PALLID = [(74, 72, 78), (108, 105, 108), (142, 138, 138), (176, 171, 166), (206, 200, 192), (230, 226, 218)]
+LEATHER = [(20, 24, 34), (32, 40, 54), (47, 58, 76), (66, 80, 100), (92, 108, 128), (126, 142, 158)]
+PAGE = [(120, 116, 108), (158, 153, 142), (190, 184, 170), (214, 208, 194), (230, 225, 212), (240, 236, 226)]
 GLASS = [(255, 176, 60), (255, 206, 104), (255, 232, 160), (255, 248, 214)]
 
 
@@ -109,6 +114,62 @@ KIN = {
             ('body', 'right_reach', P(-3, 0.6, -6, -0.7, 0, 0.35), [(-0.5, 0, -0.5, 1, 7, 1, 'bone')]), ('right_reach', 'right_hand', P(0, 7, 0, -0.6), [(-1.5, 0, -0.5, 1, 5, 1, 'claw'), (-0.2, 0, -0.5, 1, 6, 1, 'claw'), (1.1, 0, -0.5, 1, 4, 1, 'claw')]),
             ('body', 'left_reach', P(2, 0.6, -6, -0.7, 0, -0.35), [(-0.5, 0, -0.5, 1, 7, 1, 'bone')]), ('left_reach', 'left_hand', P(0, 7, 0, -0.6), [(-2.1, 0, -0.5, 1, 4, 1, 'claw'), (-0.8, 0, -0.5, 1, 6, 1, 'claw'), (0.5, 0, -0.5, 1, 5, 1, 'claw')])]],
     ]),
+    # ---- Binah ----
+    # What the water put on it: weed off the skull and the arms, and pale caps grown out of the bone.
+    'blackwater_bogged': ('skeleton', [
+        ('head', 'crown', P(), [(-4, -8, -4, 8, 2, 8, 'weed', 0.45)]),
+        *[('head', f'frond_{k}', P(x, -7, z, rx, 0, rz), [(-1, 0, -0.5, 2, n, 1, 'frond')]) for k, (x, z, rx, rz, n) in enumerate([(-3.4, -4.4, 0.04, 0.05, 4), (3.2, -4.5, 0.02, -0.06, 6), (-4.6, -1, 0, 0.12, 8), (4.6, 0.6, 0, -0.1, 7), (-2.4, 4.4, 0.16, 0.04, 9), (0.4, 4.6, 0.22, 0, 11), (2.8, 4.4, 0.14, -0.05, 8)])],
+        ('head', 'cap_a', P(-1.8, -8.4, 1, -0.16, 0, -0.2), [(-0.5, -4, -0.5, 1, 4, 1, 'stalk'), (-2, -5.6, -2, 4, 2, 4, 'cap')]),
+        ('head', 'cap_b', P(2.2, -8.2, -0.8, 0.1, 0, 0.26), [(-0.5, -2, -0.5, 1, 2, 1, 'stalk'), (-1.5, -3.4, -1.5, 3, 2, 3, 'cap')]),
+        ('body', 'cap_c', P(-2.6, 2.4, 1.6, -0.9, 0, -0.3), [(-0.5, -2, -0.5, 1, 2, 1, 'stalk'), (-1.5, -3.4, -1.5, 3, 2, 3, 'cap')]),
+        ('body', 'mantle', P(), [(-4, 0, -2, 8, 3, 4, 'weed', 0.5)]),
+        *[('body', f'strand_{k}', P(x, 2.6, z, rx, 0, rz), [(-1, 0, -0.5, 2, n, 1, 'frond')]) for k, (x, z, rx, rz, n) in enumerate([(-2.8, -2.4, -0.05, 0.03, 8), (0.2, -2.5, -0.04, 0, 5), (2.9, -2.4, -0.06, -0.04, 10), (-1.6, 2.4, 0.08, 0.04, 11), (2, 2.4, 0.07, -0.03, 7)])],
+        ('right_arm', 'right_frond', P(-0.6, 4, 0, 0, 0, 0.06), [(-1, 0, -1.4, 1, 7, 3, 'frond')]),
+        ('left_arm', 'left_frond', P(1.6, 2, 0, 0, 0, -0.06), [(-1, 0, -1.4, 1, 9, 3, 'frond')]),
+    ]),
+    # ---- Chesed ----
+    # Clear ice over the rain's dead. The rod is the one thing that still stands out of it.
+    'frozen': ('zombie', [
+        ('head', 'block', P(0, 0, 0, 0, 0.1), [(-5.5, -9.5, -5.5, 11, 10, 11, 'ice')]),
+        ('block', 'shard_a', P(-3, -9, 2, -0.3, 0.3, -0.35), [(-1.5, -5, -1.5, 3, 5, 3, 'shard')]),
+        ('block', 'shard_b', P(3.4, -9, -1.6, 0.25, 0.5, 0.3), [(-1, -3, -1, 2, 4, 2, 'shard')]),
+        ('body', 'slab', P(0, 0, 0, 0, -0.06), [(-6, -0.6, -4, 12, 10, 8, 'ice')]),
+        ('slab', 'shard_c', P(-5, 1, 2, -0.7, 0, -0.9), [(-1.5, -6, -1.5, 3, 7, 3, 'shard')]),
+        ('slab', 'shard_d', P(4.4, 0, 2.6, -0.9, 0, 0.7), [(-1, -7, -1, 2, 8, 2, 'shard')]),
+        ('slab', 'shard_e', P(0.4, 4, 4, -1.25, 0, 0.1), [(-1.5, -5, -1.5, 3, 6, 3, 'shard')]),
+        *[('slab', f'icicle_{k}', P(x, 9.2, z), [(-0.5, 0, -0.5, 1, n, 1, 'shard')]) for k, (x, z, n) in enumerate([(-5, -3.2, 4), (-3, -3.4, 2), (-0.6, -3.4, 5), (2.2, -3.3, 3), (4.8, -3, 4), (-4.8, 3, 3), (-1.6, 3.2, 5), (1.8, 3.2, 2), (4.4, 3.2, 4)])],
+        ('right_arm', 'right_cast', P(), [(-4, 4.4, -3, 6, 6, 6, 'ice')]),
+        *[('right_arm', f'right_drip_{k}', P(x, 10, z), [(-0.5, 0, -0.5, 1, n, 1, 'shard')]) for k, (x, z, n) in enumerate([(-3, -2, 3), (0.6, 1, 4), (-1.4, 2, 2)])],
+        ('left_arm', 'left_cast', P(), [(-1.6, -2.6, -2.6, 5, 5, 5, 'ice', 0.2)]),
+        ('left_leg', 'left_boot', P(), [(-3, 6.8, -3.4, 6, 5, 6, 'ice', 0.1)]),
+        ('right_leg', 'right_boot', P(), [(-2.4, 9, -2.8, 5, 3, 6, 'ice', 0.1)]),
+    ]),
+    # Dew that never dries on its back, and something for it to see by.
+    'dew_bee': ('bee', [
+        ('bone/body', 'ruff', P(), [(-3.5, -4, -5, 7, 7, 3, 'ruff', 0.5)]),
+        ('bone/body', 'dew_a', P(-1.2, -4.2, 0.4), [(-1.5, -2, -1.5, 3, 2, 3, 'dew')]),
+        ('bone/body', 'dew_b', P(1.6, -4.2, 2.6), [(-1, -1, -1, 2, 1, 2, 'dew')]),
+        ('bone/body', 'dew_c', P(1.4, -4.2, -1.4), [(-0.5, -1, -0.5, 1, 1, 1, 'dew')]),
+        ('bone/body', 'tail', P(0, -0.6, 5), [(-2.5, -2.5, 0, 5, 5, 2, 'tail_band'), (-1.5, -1.5, 2, 3, 3, 1, 'tail_band')]),
+        *mirror([('bone/body', 'right_basket', P(-3.6, 1.6, 2, 0, 0, 0.12), [(-1.4, -1, -1.5, 2, 3, 3, 'pollen')])]),
+    ]),
+    # ---- Tiferet ----
+    # What somebody gave it once. It has kept the ring and the collar clean.
+    'city_cat': ('cat', [
+        ('head', 'right_ear', P(-1.6, -2, 0.6, -0.12, 0.18, -0.16), [(-1, -3, -0.5, 2, 3, 1, 'fur'), (-0.5, -4, -0.5, 1, 1, 1, 'fur')]),
+        ('head', 'left_ear', P(1.6, -2, 0.6, -0.12, -0.18, 0.16), [(-1, -3, -0.5, 2, 3, 1, 'fur'), (-0.5, -4, -0.5, 1, 1, 1, 'fur')]),
+        ('right_ear', 'ring', P(-1.3, -1.6, 0), [(-0.5, 0, -1, 1, 2, 2, 'ring_side')]),
+        ('head', 'collar', P(0, 0, 0, 0.12), [(-2.5, 1.4, 0.4, 5, 2, 3, 'collar', 0.35)]),
+        ('collar', 'bell', P(0, 3.4, 0.4), [(-1, 0, -1, 2, 2, 2, 'brass')]),
+    ]),
+    # ---- Chokmah ----
+    'reader': ('zombie', [
+        ('body', 'book', P(0, 5.4, -8.6, 0.62), [(-0.5, -4.5, -1, 1, 9, 1, 'cover')]),
+        ('book', 'right_board', P(-0.4, 0, 0, 0, 0.16), [(-7, -4.5, -1.2, 7, 9, 1, 'cover'), (-6.5, -4, -0.2, 6, 8, 1, 'page')]),
+        ('book', 'left_board', P(0.4, 0, 0, 0, -0.16), [(0, -4.5, -1.2, 7, 9, 1, 'cover'), (0.5, -4, -0.2, 6, 8, 1, 'page')]),
+        ('book', 'leaf', P(0, 0, 0.9), [(0, -4, 0, 6, 8, 0, 'page')]),
+        ('book', 'mark', P(1.4, 4.2, -0.3, -0.5), [(-0.5, 0, 0, 1, 5, 0, 'mark')]),
+    ]),
 }
 
 # Where vanilla puts the parts of each body, as empty parts to hang things on.
@@ -125,6 +186,9 @@ BODIES = {
     'zombie': humanoid(1.9), 'skeleton': humanoid(2), 'enderman': humanoid(2, 14),
     'creeper': [('head', '', P(0, 6, 0)), ('body', '', P(0, 6, 0)), ('right_hind_leg', '', P(-2, 18, 4)), ('left_hind_leg', '', P(2, 18, 4)), ('right_front_leg', '', P(-2, 18, -4)), ('left_front_leg', '', P(2, 18, -4))],
     'phantom': PHANTOM_BODY,
+    'bee': [('bone', '', P(0, 19, 0)), ('body', 'bone', P()), ('stinger', 'body', P()), ('left_antenna', 'body', P(0, -2, -5)), ('right_antenna', 'body', P(0, -2, -5)), ('right_wing', 'bone', P(-1.5, -4, -3, 0, -0.2618)), ('left_wing', 'bone', P(1.5, -4, -3, 0, 0.2618)),
+            ('front_legs', 'bone', P(1.5, 3, -2)), ('middle_legs', 'bone', P(1.5, 3, 0)), ('back_legs', 'bone', P(1.5, 3, 2))],
+    'cat': [('head', '', P(0, 15, -9)), ('body', '', P(0, 12, -10, math.pi / 2)), ('tail1', '', P(0, 15, 8, 0.9)), ('tail2', '', P(0, 20, 14)), ('left_hind_leg', '', P(1.1, 18, 5)), ('right_hind_leg', '', P(-1.1, 18, 5)), ('left_front_leg', '', P(1.2, 14.1, -5)), ('right_front_leg', '', P(-1.2, 14.1, -5))],
 }
 
 # ---- Paint ----
@@ -255,6 +319,57 @@ def paint(s, box, m):
                     along = y if n in ('top', 'bottom') else x
                     t = 2.7 + L * 0.8 + 1.1 * math.sin(x * 2.2 + seed) * (n in ('top', 'back')) - (1.6 * along / max(1, (fh if n in ('top', 'bottom') else fw) - 1) if m == 'lock' and n != 'right' else 0) + j
                     s.put(X, Y, pick(HAIR, t))
+                elif m in ('ice', 'shard'):
+                    # Clear in the middle and white along its edges, with a crack or two going through.
+                    crack = abs(math.sin(x * 0.9 + y * 0.55 + seed * 3)) < 0.09 or abs(math.sin(x * 0.4 - y * 0.8 + seed)) < 0.05
+                    t = 2.2 + L * 0.8 + (1.9 if edge else 0) + (1.3 if crack else 0) + 0.5 * math.sin((x - y) * 0.7 + seed) + j
+                    a = 236 if edge else 200 if crack else 176 if m == 'shard' else 118
+                    s.im.putpixel((X, Y), (*pick(ICE, t if m == 'ice' else t + 0.6 - 0.8 * down), a))
+                elif m in ('weed', 'frond'):
+                    t = 2 + L * 0.7 + 1.2 * math.sin(x * 2.1 + seed + 0.4 * math.sin(y * 0.9)) - (0.9 * down if m == 'frond' else 0) + j
+                    ragged = side and (m == 'weed' and y == fh - 1 and r.random() < 0.55 or m == 'frond' and y > fh * 0.55 and fw > 1 and (x + int(seed)) % 2 and r.random() < 0.7)
+                    if ragged:
+                        s.clear(X, Y)
+                        continue
+                    s.put(X, Y, pick(WEED, t))
+                elif m in ('cap', 'stalk'):
+                    t = 3.1 + L * 0.9 - (1.6 if side and y == fh - 1 and m == 'cap' else 0) + j
+                    if m == 'cap' and n == 'bottom':
+                        t = 1 + (x + y) % 2
+                    s.put(X, Y, pick(PALLID, t))
+                elif m == 'dew':
+                    c = pick(ICE, 2.2 + L + (2.5 if n == 'top' and x == 0 and y == 0 or n in ('front', 'right') and x == 0 and y == 0 else 0))
+                    s.im.putpixel((X, Y), (*c, 190))
+                    if n == 'top' and x == 0 and y == 0:
+                        s.shine(X, Y, (255, 255, 255))
+                elif m == 'ruff':
+                    if n in ('front', 'back') and 0 < x < fw - 1 and 0 < y < fh - 1:
+                        s.clear(X, Y)
+                        continue
+                    s.put(X, Y, pick(PALLID, 3.4 + L + (0.9 if (x * 3 + y * 5) % 4 == 0 else 0) - 0.8 * down * side + j))
+                elif m == 'tail_band':
+                    s.put(X, Y, pick(LEATHER if (y if n not in ('right', 'left') else x) % 2 == 0 else BRASS, (1.6 if (y if n not in ('right', 'left') else x) % 2 == 0 else 3.6) + L + j))
+                elif m == 'pollen':
+                    c = pick(BRASS, 4 + L + r.uniform(-0.9, 0.9))
+                    s.put(X, Y, c)
+                elif m == 'fur':
+                    t = 1.5 + L * 0.7 + (0.8 if edge else 0) + j
+                    s.put(X, Y, BRASS[3] if n == 'front' and not edge else pick(CLOTH, t))
+                elif m == 'ring_side':
+                    s.put(X, Y, pick(BRASS, 4 + L + (y == 0)))
+                elif m == 'collar':
+                    if n in ('top', 'bottom'):
+                        s.clear(X, Y)
+                        continue
+                    s.put(X, Y, pick(BRASS, 3.4 + L + (1 if y == 0 else -0.6)) if x % 2 == 0 or y == 0 else (32, 70, 92) if x % 4 == 1 else (120, 38, 34))
+                elif m == 'cover':
+                    t = 2.2 + L + (1 if edge else 0) + j
+                    s.put(X, Y, BRASS[3] if n == 'front' and x in (0, fw - 1) and y in (0, fh - 1) else pick(LEATHER, t))
+                elif m == 'page':
+                    lines = n in ('front', 'back') and 0 < x < fw - 1 and 0 < y < fh - 1 and y % 2 == 1 and (x + y * 3 + int(seed)) % 7 != 0
+                    s.put(X, Y, pick(PAGE, 4.2 + L * 0.6 - (3.6 if lines else 0) - (0.8 if n not in ('front', 'back') and (x + y) % 2 else 0) + j * 0.5))
+                elif m == 'mark':
+                    s.put(X, Y, (128, 34, 36) if y < fh - 1 else (88, 22, 26))
                 elif m == 'mask':
                     s.put(X, Y, pick(BONE, 3.6 + L * 0.6 - 1.2 * down + j))
                 else:

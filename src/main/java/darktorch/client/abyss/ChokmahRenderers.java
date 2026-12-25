@@ -67,11 +67,15 @@ public final class ChokmahRenderers {
 
     private static final ModelLayerLocation OPHAN = new ModelLayerLocation(DarkTorchMod.id("lesser_ophan"), "main"), GREATER = new ModelLayerLocation(DarkTorchMod.id("greater_ophan"), "main");
     private static final ContextKey<Long> HASH = new ContextKey<>(DarkTorchMod.id("ophan_eye"));
+    static final ContextKey<Boolean> READS = new ContextKey<>(DarkTorchMod.id("reads"));
 
     /** Render data is wiped after a renderer fills its state in, so which eye is whose is added here, once that's done. */
     @SubscribeEvent
     public static void states(net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent event) {
-        event.registerEntityModifier(GreyZombie.class, ChokmahRenderers::remember);
+        event.registerEntityModifier(GreyZombie.class, (e, state) -> {
+            remember(e, state);
+            state.setRenderData(READS, e instanceof ChokmahMobs.GreyZombie z && z.reads());
+        });
         event.registerEntityModifier(GreySkeleton.class, ChokmahRenderers::remember);
         event.registerEntityModifier(GreySpider.class, ChokmahRenderers::remember);
         event.registerEntityModifier(GreyCreeper.class, ChokmahRenderers::remember);
@@ -166,11 +170,30 @@ public final class ChokmahRenderers {
         state.setRenderData(HASH, e.getUUID().getLeastSignificantBits() ^ e.getUUID().getMostSignificantBits());
     }
 
+    /** What it's reading, and the leaf it's turning. */
+    private static final class Book extends ZombieModel<ZombieRenderState> {
+        private final ModelPart leaf;
+
+        Book(ModelPart root) {
+            super(root);
+            leaf = root.getChild("body").getChild("book").getChild("leaf");
+        }
+
+        @Override
+        public void setupAnim(ZombieRenderState state) {
+            super.setupAnim(state);
+            float t = Grown.Zombie.turning(state);
+            leaf.visible = t > 0 && t < 1;
+            leaf.yRot = -0.2f - 2.75f * Mth.clamp(t * 1.25f - 0.12f, 0, 1);
+        }
+    }
+
     private static final class GreyZombie extends AbstractZombieRenderer<Zombie, ZombieRenderState, ZombieModel<ZombieRenderState>> {
         GreyZombie(EntityRendererProvider.Context context) {
             super(context, Grown.Zombie.grey(context.bakeLayer(Grown.ZOMBIE)), new BabyZombieModel<>(context.bakeLayer(ModelLayers.ZOMBIE_BABY)),
                     ArmorModelSet.bake(ModelLayers.ZOMBIE_ARMOR, context.getModelSet(), ZombieModel::new), ArmorModelSet.bake(ModelLayers.ZOMBIE_BABY_ARMOR, context.getModelSet(), BabyZombieModel::new));
             addLayer(new Marks<>(this, "grey_zombie", ZOMBIE));
+            addLayer(new AddedParts<>(this, new Book(context.bakeLayer(MalkuthRenderers.layer("reader"))), MalkuthRenderers.skin("reader_parts"), MalkuthRenderers.skin("reader_parts_glow"), s -> false, s -> s.getRenderDataOrDefault(READS, false)));
         }
 
         @Override

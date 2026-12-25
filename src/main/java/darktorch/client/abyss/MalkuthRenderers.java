@@ -96,8 +96,8 @@ public final class MalkuthRenderers {
         });
     }
 
-    private static <S extends LivingEntityRenderState, M extends EntityModel<S>> void dress(LivingEntityRenderer<?, S, M> of, EntityRendererProvider.Context context, String name, Function<ModelPart, M> body, Predicate<S> lit) {
-        of.addLayer(NetzachRenderers.glow(of, s -> s.deathTime > 0 ? null : skin(name + "_glow")));
+    static <S extends LivingEntityRenderState, M extends EntityModel<? super S>> void dress(LivingEntityRenderer<?, S, M> of, EntityRendererProvider.Context context, String name, Function<ModelPart, M> body, Predicate<S> lit) {
+        of.addLayer(NetzachRenderers.glow(of, s -> s.deathTime > 0 || s.isBaby ? null : skin(name + "_glow")));
         of.addLayer(new AddedParts<>(of, body.apply(context.bakeLayer(layer(name))), skin(name + "_parts"), skin(name + "_parts_glow"), lit));
     }
 

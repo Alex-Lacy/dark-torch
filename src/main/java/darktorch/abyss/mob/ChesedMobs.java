@@ -110,6 +110,7 @@ public final class ChesedMobs {
         if (k >= 96) return SISTER.get().spawn(level, at, EntitySpawnReason.NATURAL) != null;
         if (k >= 82) return charged(SPIDER.get().spawn(level, at, EntitySpawnReason.NATURAL), storm && r.nextInt(5) == 0);
         if (k >= 62) return charged((ice ? STRAY : SKELETON).get().spawn(level, at, EntitySpawnReason.NATURAL), storm && r.nextInt(5) == 0);
+        if (ice && r.nextBoolean()) return darktorch.abyss.kin.UpperMobs.FROZEN.get().spawn(level, at, EntitySpawnReason.NATURAL) != null;
         for (int i = 0, n = Math.min(room, 1 + r.nextInt(2)); i < n; i++) charged(ZOMBIE.get().spawn(level, at, EntitySpawnReason.NATURAL), storm && r.nextInt(5) == 0);
         return true;
     }
