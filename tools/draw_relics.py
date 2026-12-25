@@ -771,23 +771,21 @@ pareidolia()
 kept_heart()
 
 
-# The Breastplate of Judgment: a square of gold on two chains, and the twelve stones of Exodus in four rows.
-STONES = 'c8402c f0c040 3cb878 1f8f4c 2f58c8 e8f4ff f08a3a a89078 9450d0 4cc8c0 2a2838 6a9a4a'.split()
-
-
+# The Breastplate of Judgment: the priest's ephod, blue with shoulders of purple and scarlet, and the twelve stones of Exodus on it in four rows.
 def breastplate(name='breastplate_of_judgment', dull=False):
-    gold = ('6b4312', 'b87a24', 'e8b444', 'ffe690')
-    cells = {(x, y): gold[3 if y == 3 or x == 2 else 1 if y == 15 or x == 13 else 2] for y in range(3, 16) for x in range(2, 14)}
-    for i, stone in enumerate(STONES):
-        x, y = 4 + i % 3 * 3, 4 + i // 3 * 3
+    stones = 'd42a30 f2bc34 26b060 1f8c8c 2f5ae0 e4f0ff f07c28 c08c78 9c4cd8 58d8d0 4a4668 78b83c'.split()
+    look = {'0': '5e3016', '1': '9a5c1c', '2': 'd0902e', '3': 'f2c45a', '4': 'fff2b4', 'a': '182050', 'b': '243278', 'c': '3c52a8', 'd': '2c1640', 's': 'a8202c', 'p': '643488', 'o': '4a4668'}
+    picture = ['..o4o....o3o', '.4sp4....3ps3', '.spsp4..3psps', '.bcs3ssss2pcba'] + ['.bc3dddddddd2a'] * 7 + ['.ac322222221aa', '..23232323232', '..bcsbcbsbab', '..abspabasba']
+    cells = {(x, y + 1): look[c] for y, row in enumerate(picture) for x, c in enumerate(row) if c != '.'}
+    for i, stone in enumerate(stones):
+        x, y = 4 + i % 3 * 3, 5 + i // 3 * 2
         r, g, b = bytes.fromhex(stone)
         if dull:
             # Out, a stone is nearly black, with only a breath of its colour.
-            r, g, b = (int(22 + (sum((r, g, b)) / 3) * 0.1 + c * 0.1) for c in (r, g, b))
-        for dx, dy, k in ((0, 0, 1.35), (1, 0, 1), (0, 1, 0.9), (1, 1, 0.62)):
-            cells[x + dx, y + dy] = '%02x%02x%02x' % tuple(min(255, int(c * k + (20 if k > 1 else 0))) for c in (r, g, b))
-    cells |= {(3, 0): gold[3], (3, 1): gold[1], (3, 2): gold[2], (12, 0): gold[2], (12, 1): gold[1], (12, 2): gold[1]}
-    outlined(name, cells, lambda c: '3c2208')
+            r, g, b = (int(20 + (r + g + b) / 30 + c * 0.1) for c in (r, g, b))
+        cells[x, y] = '%02x%02x%02x' % tuple(int(c + (255 - c) * (0.12 if dull else 0.4)) for c in (r, g, b))
+        cells[x + 1, y] = '%02x%02x%02x' % tuple(int(c * 0.85) for c in (r, g, b))
+    outlined(name, cells, lambda c: '1a0e14')
 
 
 # The Red Death: the face of a stiffened corpse, and the brow besprinkled with scarlet.

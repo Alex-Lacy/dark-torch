@@ -32,11 +32,12 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 /**
  * The small relics worn on the body: one bronze sandal, the Thread round the left wrist, the Graeae's Eye in place of
  * the right one, the Mother's Tear or the Quality of Mercy at the throat, scarabs over the heart,
- * the Talion across from them, the Soot Jar at the hip, the Red Death over
+ * the Talion across from them, the Soot Jar at the hip, the Red Death's scars on
  * the face, the Breastplate of Judgment's plate and stones, and rings on the hands. What sits where armor goes has a second,
  * wider shape for when there's armor under it. The skins are painted by tools/draw_worn_relics.py.
  */
 final class RelicLooks {
+    private static final ModelLayerLocation JUDGMENT = new ModelLayerLocation(DarkTorchMod.id("small_relics"), "judgment");
     private static final ModelLayerLocation LAYER = new ModelLayerLocation(DarkTorchMod.id("small_relics"), "main");
     /** How far off the skin: clear of the second skin layer, or of armor. */
     private static final float BARE = 0.32f, OVER = 1.12f;
@@ -47,16 +48,18 @@ final class RelicLooks {
     private static final Map<Integer, Long> DULLED = new HashMap<>();
     private static final CubeDeformation NONE = CubeDeformation.NONE;
 
-    private final ModelPart root;
+    private final ModelPart root, plate;
     private final boolean slim;
 
     RelicLooks(net.minecraft.client.model.geom.EntityModelSet models, boolean slim) {
         root = models.bakeLayer(LAYER);
+        plate = models.bakeLayer(JUDGMENT);
         this.slim = slim;
     }
 
     static void register(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(LAYER, RelicLooks::shapes);
+        event.registerLayerDefinition(JUDGMENT, RelicLooks::judgmentShapes);
     }
 
     // ---- Shapes: every relic has its own 64 by 32 sheet, so the boxes of one may share places with those of another ----
@@ -82,9 +85,8 @@ final class RelicLooks {
         jar(root, "jar", BARE);
         jar(root, "jar_over", OVER);
         small(root, "mote", 0, 0, 0, CubeListBuilder.create().texOffs(60, 0).addBox(-0.5f, -0.5f, -0.5f, 1, 1, 1));
-        mask(root, "mask", 0.62f);
-        mask(root, "mask_over", 1.16f);
-        judgment(root);
+        // The scars lie on the skin itself, under whatever hair or hat the skin has, in half-size texels all round the head.
+        root.addOrReplaceChild("scars", CubeListBuilder.create().texOffs(0, 0).addBox(-8, -16, -8, 16, 16, 16, new CubeDeformation(0.2f)), PartPose.ZERO.withScale(0.5f));
         for (boolean slim : new boolean[] {false, true}) {
             ring(root, slim ? "ring_right_slim" : "ring_right", slim ? 6 : 8, false);
             ring(root, slim ? "ring_left_slim" : "ring_left", slim ? 6 : 8, true);
@@ -155,23 +157,28 @@ final class RelicLooks {
                 .texOffs(10, 0).addBox(-2.5f, 0, -2.6f, 5, 5, 3), PartPose.offset(-2.4f, 3.6f, -2.1f - off).withScale(0.5f));
     }
 
-    /** A shell over the front of the head, a ridge of brow and a sunken nose. */
-    private static void mask(PartDefinition root, String name, float off) {
-        root.addOrReplaceChild(name, CubeListBuilder.create()
-                .texOffs(0, 0).addBox(-8, 0, 0, 16, 17, 4, new CubeDeformation(off * 2, 0.3f, off * 2))
-                .texOffs(0, 24).addBox(-6, 3.4f, -0.7f - off * 2, 12, 2, 1)
-                .texOffs(44, 0).addBox(-1, 5.5f, -0.6f - off * 2, 2, 4, 1), PartPose.offset(0, -8, -4).withScale(0.5f));
-    }
-
-    /** The square plate on two gold links, and twelve stones standing out of it in four rows. It lies on the armor it is. */
-    private static void judgment(PartDefinition root) {
-        CubeListBuilder boxes = CubeListBuilder.create().texOffs(0, 0).addBox(-6, 0, 0, 12, 14, 1)
-                .texOffs(30, 0).addBox(-6, -2.4f, 0, 2, 3, 1).texOffs(30, 0).addBox(4, -2.4f, 0, 2, 3, 1);
-        PartPose at = PartPose.offset(0, 2.4f, -2.5f - OVER).withScale(0.5f);
-        root.addOrReplaceChild("judgment", boxes, at);
+    /** The Breastplate, in half-size texels on its own 128 by 64 sheet: the plate on the ephod, a brooch on each shoulder, and twelve stones standing out of it in four rows. */
+    private static LayerDefinition judgmentShapes() {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition root = mesh.getRoot();
+        PartPose front = PartPose.offset(0, 0, -3).withScale(0.5f);
+        // The woven square on two chains, and the ends of the sash.
+        PartDefinition woven = root.addOrReplaceChild("woven", CubeListBuilder.create()
+                .texOffs(0, 0).addBox(-7.5f, 1.8f, -1.2f, 15, 15, 1)
+                .texOffs(72, 16).addBox(-9.4f, -2.8f, -1.4f, 2, 6, 1).texOffs(72, 16).addBox(7.4f, -2.8f, -1.4f, 2, 6, 1), front);
+        woven.addOrReplaceChild("sash", CubeListBuilder.create().texOffs(82, 16).addBox(-1, 0, 0, 4, 12, 1), PartPose.offsetAndRotation(1, 19, -0.8f, -0.05f, 0, -0.12f));
+        woven.addOrReplaceChild("sash_under", CubeListBuilder.create().texOffs(94, 16).addBox(-3, 0, 0, 4, 9, 1), PartPose.offsetAndRotation(-0.5f, 19, -0.4f, -0.03f, 0, 0.16f));
+        for (boolean left : new boolean[] {false, true}) {
+            String side = left ? "_left" : "_right";
+            float x = left ? 2 : -2;
+            root.addOrReplaceChild("brooch" + side, CubeListBuilder.create()
+                    .texOffs(102, 38).addBox(-3 - x * 0.5f, -7, -3, 6, 1, 6)
+                    .texOffs(102, 30).addBox(-2 - x * 0.5f, -8, -2, 4, 2, 4), PartPose.offset(left ? 1 : -1, 0, 0).withScale(0.5f));
+        }
         // Each stone by itself, since they come alight one at a time.
         for (int i = 0; i < 12; i++)
-            root.addOrReplaceChild("stone" + i, CubeListBuilder.create().texOffs(i % 6 * 8, 18 + i / 6 * 5).addBox(-4 + i % 3 * 3, 2 + i / 3 * 3, -0.6f, 2, 2, 1), at);
+            root.addOrReplaceChild("stone" + i, CubeListBuilder.create().texOffs(i % 6 * 9, 18 + i / 6 * 4).addBox(-5.5f + i % 3 * 4, 3.8f + i / 3 * 3, -2.7f, 3, 2, 1), front);
+        return LayerDefinition.create(mesh, 128, 64);
     }
 
     /** A strap round the waist, and the jar on it at the left hip, clear of the arm: belly, neck and stopper. */
@@ -262,25 +269,44 @@ final class RelicLooks {
         on(pose, out, model.body, over("talion", s.chestEquipment, EquipmentSlot.CHEST), "talion", light, s);
     }
 
-    void mask(PoseStack pose, SubmitNodeCollector out, HumanoidModel<?> model, HumanoidRenderState s, int light) {
-        on(pose, out, model.head, over("mask", s.headEquipment, EquipmentSlot.HEAD), "red_death", light, s);
+    /** Put on, the mask goes into the face, and only its scars are left. */
+    void scars(PoseStack pose, SubmitNodeCollector out, HumanoidModel<?> model, HumanoidRenderState s, int light) {
+        on(pose, out, model.head, "scars", "red_death", light, s);
+        // They beat like a heart: twice, and a rest.
+        float t = s.ageInTicks % 34, beat = Math.max(0, 1 - Math.abs(t - 4) / 4) + 0.6f * Math.max(0, 1 - Math.abs(t - 13) / 4);
+        glow(pose, out, model.head, root.getChild("scars"), "red_death_glow", 0.3f + 0.6f * beat);
+    }
+
+    private void glow(PoseStack pose, SubmitNodeCollector out, ModelPart body, ModelPart shape, String name, float bright) {
+        pose.pushPose();
+        body.translateAndRotate(pose);
+        out.order(2).submitModelPart(shape, pose, RenderTypes.entityTranslucentEmissive(texture(name)), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null, Mth.floor(255 * Math.min(1, bright)) << 24 | 0xFFFFFF);
+        pose.popPose();
     }
 
     void judgment(PoseStack pose, SubmitNodeCollector out, HumanoidModel<?> model, HumanoidRenderState s, int light, float dull) {
-        on(pose, out, model.body, "judgment", "breastplate_of_judgment", light, s);
+        String sheet = "breastplate_of_judgment";
+        plate(pose, out, model.body, "woven", sheet, light, s);
+        plate(pose, out, model.rightArm, "brooch_right", sheet, light, s);
+        plate(pose, out, model.leftArm, "brooch_left", sheet, light, s);
         // The blow lights every stone at once and puts them all out. Then they come back in the order of the names, each with a flash.
         float each = BreastplateItem.DULL / 12f;
         for (int i = 0; i < 12; i++) {
             float since = dull - each * (i + 1);
             boolean dark = dull >= BLOW && since < 0, flash = dull >= 0 && (dull < BLOW || since >= 0 && since < 8);
-            on(pose, out, model.body, "stone" + i, dark ? "breastplate_of_judgment_dull" : "breastplate_of_judgment", light, s);
-            if (!flash) continue;
-            int bright = Mth.floor(255 * (dull < BLOW ? 1 - dull / BLOW * 0.5f : 1 - since / 8));
-            pose.pushPose();
-            model.body.translateAndRotate(pose);
-            out.order(2).submitModelPart(root.getChild("stone" + i), pose, RenderTypes.entityTranslucentEmissive(texture("breastplate_of_judgment_glow")), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null, bright << 24 | 0xFFFFFF);
-            pose.popPose();
+            plate(pose, out, model.body, "stone" + i, dark ? "breastplate_of_judgment_dull" : "breastplate_of_judgment_stones", light, s);
+            if (dark) continue;
+            // Whole, they hold a little light, and a gleam goes down the rows now and then.
+            glow(pose, out, model.body, plate.getChild("stone" + i), "breastplate_of_judgment_stones", 0.35f + 0.45f * Math.max(0, 1 - Math.abs(s.ageInTicks % 90 - i / 3 * 5 - i % 3 * 2 - 6) / 6));
+            if (flash) glow(pose, out, model.body, plate.getChild("stone" + i), "breastplate_of_judgment_glow", dull < BLOW ? 1 - dull / BLOW * 0.5f : 1 - since / 8);
         }
+    }
+
+    private void plate(PoseStack pose, SubmitNodeCollector out, ModelPart body, String shape, String name, int light, HumanoidRenderState s) {
+        pose.pushPose();
+        body.translateAndRotate(pose);
+        out.order(1).submitModelPart(plate.getChild(shape), pose, RenderTypes.entityCutout(texture(name)), light, OverlayTexture.pack(0, s.hasRedOverlay ? 3 : 10), null);
+        pose.popPose();
     }
 
     /** How long this one's Breastplate has been dull, counted from when it was first seen so: the server only says that it is. */
