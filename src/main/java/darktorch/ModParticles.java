@@ -26,6 +26,9 @@ public final class ModParticles {
     /** A flake or a billow of soot: what the Soot Jar makes. */
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SOOT = PARTICLES.register("soot", () -> new SimpleParticleType(true));
 
+    /** A page that has come loose from Hod. */
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> LOOSE_PAGE = PARTICLES.register("loose_page", () -> new SimpleParticleType(false));
+
     public static void register(IEventBus modBus) {
         PARTICLES.register(modBus);
     }
