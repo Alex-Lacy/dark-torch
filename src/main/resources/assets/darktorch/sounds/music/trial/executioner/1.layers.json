@@ -1,0 +1,49 @@
+{
+  "note": "Round 5, the Executioner: hold at once (2 beats) for each block scene, 1 on the next beat, 2 and 3 on a bar with a beat's fade ending on the bar and their one-shots landing on it.",
+  "bpm": 104,
+  "beats_per_bar": 4,
+  "samples": 5699077,
+  "start": "1",
+  "versions": {
+    "hold": "darktorch:music/trial/executioner/hold",
+    "1": "darktorch:music/trial/executioner/1",
+    "2": "darktorch:music/trial/executioner/2",
+    "3": "darktorch:music/trial/executioner/3"
+  },
+  "default": {
+    "on": "bar",
+    "fade_beats": 1
+  },
+  "steps": {
+    "hold": {
+      "on": "now",
+      "fade_beats": 2
+    },
+    "silent": {
+      "on": "now",
+      "fade_beats": 2
+    },
+    "1": {
+      "on": "beat",
+      "fade_beats": 1
+    },
+    "2": {
+      "on": "bar",
+      "fade_beats": 1,
+      "ends_on_bar": true,
+      "entry": "to2",
+      "lead_samples": 101769
+    },
+    "3": {
+      "on": "bar",
+      "fade_beats": 1,
+      "ends_on_bar": true,
+      "entry": "to3",
+      "lead_samples": 101769
+    }
+  },
+  "entries": {
+    "to2": "darktorch:music/trial/executioner/to2",
+    "to3": "darktorch:music/trial/executioner/to3"
+  }
+}

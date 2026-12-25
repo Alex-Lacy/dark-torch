@@ -67,6 +67,28 @@ public final class MusicDirector {
         /** Whether any music at all is playing (Minecraft's own included). */
         boolean anyPlaying();
         void log(String message);
+        /** Whether a track is a growing song (one stream, several versions, see LayerMixer). */
+        default boolean layered(String event) { return false; }
+        /** Moves the growing song to a step, and ducks it or not. */
+        default void step(String step, boolean duck) {}
+    }
+
+    /**
+     * A fight's phase, for a growing song, says the step: 1, 2, 3 and so on are its versions, 0 is its thin "hold",
+     * below 0 is silence (the song runs on unheard), and 100 more than any of these ducks it about 6 dB.
+     */
+    public static final int HOLD = 0, SILENT = -1, DUCK = 100;
+
+    public static String stepFor(int phase) {
+        int p = phase >= DUCK - 1 ? phase - DUCK : phase;
+        return p == HOLD ? "hold" : p < 0 ? LayerMixer.SILENT : String.valueOf(p);
+    }
+
+    public static boolean duckFor(int phase) { return phase >= DUCK - 1; }
+
+    /** A fight's song: the trial's are named for themselves (music.trial.rounds), every other boss's after the boss. */
+    public static String songEvent(String boss) {
+        return boss.startsWith("trial.") ? "darktorch:music." + boss : bossEvent(boss, 1);
     }
 
     private final Out out;
@@ -202,8 +224,12 @@ public final class MusicDirector {
                 fadeLeft = fadeOf = Tuning.FIGHT_FADE;
             }
         }
-        // A phase change: a quick fade to the phase's own track, if it has one.
-        if (s.phase() != fightPhase) {
+        // A phase change: a growing song moves on in step; otherwise a quick fade to the phase's own track, if it has one.
+        if (s.phase() != fightPhase && out.layered(songEvent(fight))) {
+            fightPhase = s.phase();
+            out.step(stepFor(fightPhase), duckFor(fightPhase));
+            out.log("step " + stepFor(fightPhase) + (duckFor(fightPhase) ? ", ducked" : ""));
+        } else if (s.phase() != fightPhase) {
             fightPhase = s.phase();
             if (current != null && bossTrack && fadeLeft == 0 && out.has(bossEvent(fight, fightPhase)) && !current.equals(bossEvent(fight, fightPhase)))
                 fadeOut(Tuning.PHASE_FADE, "phase " + fightPhase);
@@ -229,6 +255,11 @@ public final class MusicDirector {
         if (fight != null) {
             long silence = rematch ? Tuning.REMATCH_SILENCE : Tuning.BOSS_SILENCE;
             if (!bossUnderWay && now - fightStart < silence) return;
+            if (out.layered(songEvent(fight))) {
+                out.step(stepFor(fightPhase), duckFor(fightPhase));
+                start(songEvent(fight), true);
+                return;
+            }
             String track = out.has(bossEvent(fight, fightPhase)) ? bossEvent(fight, fightPhase) : bossEvent(fight, 1);
             if (!out.has(track)) return;
             start(track, true);

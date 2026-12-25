@@ -65,6 +65,22 @@ public final class AbyssMusicClient {
         public void stop() {
             Minecraft.getInstance().getMusicManager().stopPlaying();
             ours = null;
+            darktorch.client.music.Layers.reset();
+        }
+
+        @Override
+        public boolean layered(String event) {
+            var sounds = Minecraft.getInstance().getSoundManager().getSoundEvent(Identifier.parse(event));
+            if (sounds == null || sounds.getWeight() <= 0) return false;
+            var sound = sounds.getSound(net.minecraft.util.RandomSource.create());
+            return sound != null && Minecraft.getInstance().getResourceManager()
+                    .getResource(darktorch.client.music.Layers.definitionFor(sound.getPath())).isPresent();
+        }
+
+        @Override
+        public void step(String step, boolean duck) {
+            darktorch.client.music.Layers.step(step);
+            darktorch.client.music.Layers.duck(duck);
         }
 
         @Override
@@ -197,7 +213,8 @@ public final class AbyssMusicClient {
     private static final String[] TRACKS = {"abyss.binah.2", "abyss.binah", "abyss.chesed.2", "abyss.chesed", "abyss.chokmah.2",
             "abyss.chokmah", "abyss.gevurah.2", "abyss.gevurah", "abyss.netzach", "abyss.tiferet.2", "abyss.tiferet", "abyss.yesod",
             "boss.disputers.2", "boss.disputers", "boss.grave_warden.2", "boss.grave_warden", "boss.king_of_tithes.2", "boss.king_of_tithes",
-            "trial.end", "trial.round1", "trial.round2", "trial.round3", "trial.round4", "trial.round4.2", "trial.round5", "trial.round5.2", "trial.round5.3", "boss.abaddon"};
+            "boss.disputers.end", "abyss.tiferet.lit", "abyss.tiferet.lit.2",
+            "trial.end", "trial.rounds", "trial.accuser", "trial.executioner", "boss.abaddon"};
 
     @SubscribeEvent
     public static void commands(RegisterClientCommandsEvent event) {
@@ -206,6 +223,16 @@ public final class AbyssMusicClient {
                     say(DIRECTOR.describe());
                     return Command.SINGLE_SUCCESS;
                 })
+                .then(Commands.literal("layer").then(Commands.argument("step", StringArgumentType.word())
+                        .suggests((c, b) -> SharedSuggestionProvider.suggest(new String[]{"hold", "1", "2", "3", "silent", "duck", "unduck"}, b))
+                        .executes(c -> {
+                            String step = StringArgumentType.getString(c, "step");
+                            if (step.equals("duck") || step.equals("unduck")) darktorch.client.music.Layers.duck(step.equals("duck"));
+                            else darktorch.client.music.Layers.step(step);
+                            var playing = darktorch.client.music.Layers.playing();
+                            say(playing == null ? "No growing song is playing; try /dtmusic play trial.rounds first." : "Asked for " + step + "; it comes in on its beat.");
+                            return Command.SINGLE_SUCCESS;
+                        })))
                 .then(Commands.literal("play").executes(c -> {
                     DIRECTOR.playNow();
                     say("Playing this floor's music now (or the fight's).");
