@@ -1,0 +1,8 @@
+{
+ "type": "minecraft:stonecutting",
+ "ingredient": "darktorch:polished_kingdomstone",
+ "result": {
+  "id": "darktorch:polished_kingdomstone_slab",
+  "count": 2
+ }
+}

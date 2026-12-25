@@ -1,0 +1,36 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "darktorch:block/abyss/fen_mud"
+   },
+   {
+    "model": "darktorch:block/abyss/fen_mud",
+    "y": 90
+   },
+   {
+    "model": "darktorch:block/abyss/fen_mud",
+    "y": 180
+   },
+   {
+    "model": "darktorch:block/abyss/fen_mud",
+    "y": 270
+   },
+   {
+    "model": "darktorch:block/abyss/fen_mud_mirrored"
+   },
+   {
+    "model": "darktorch:block/abyss/fen_mud_mirrored",
+    "y": 90
+   },
+   {
+    "model": "darktorch:block/abyss/fen_mud_mirrored",
+    "y": 180
+   },
+   {
+    "model": "darktorch:block/abyss/fen_mud_mirrored",
+    "y": 270
+   }
+  ]
+ }
+}

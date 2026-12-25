@@ -121,7 +121,7 @@ public final class ExecutionerClient {
         /** How long the end of a blow still runs once he is free to walk. */
         private static float left(int swing) {
             return switch (swing) {
-                case Executioner.REAP, Executioner.RISING -> 10;
+                case Executioner.REAP, Executioner.RISING, Executioner.TURNING -> 10;
                 case Executioner.HEEL -> 6;
                 default -> 4;
             };
@@ -131,7 +131,10 @@ public final class ExecutionerClient {
             if (weight <= 0) return;
             switch (action) {
                 case Executioner.ENTERING -> at(enter, age, weight);
-                case Executioner.CHOP -> at(chop, age, weight);
+                case Executioner.CHOP, Executioner.DOUBLE -> at(chop, age, weight);
+                // The second blow of a double: the chop again, timed to fall when it does.
+                case Executioner.REDOUBLE -> at(chop, age + Executioner.CHOP_WARN - Executioner.AGAIN, weight);
+                case Executioner.TURNING -> at(reap, age, weight);
                 case Executioner.STUCK -> at(chop, age + Executioner.CHOP_WARN, weight);
                 case Executioner.REAP -> at(reap, age, weight);
                 case Executioner.RISING -> at(rising, age, weight);
@@ -148,7 +151,7 @@ public final class ExecutionerClient {
                 case Executioner.SENTENCED -> at(crumble, age, weight);
                 case Executioner.SWUNG -> {
                     switch (s.swung) {
-                        case Executioner.REAP -> at(reap, age + Executioner.REAP_WARN, weight);
+                        case Executioner.REAP, Executioner.TURNING -> at(reap, age + Executioner.REAP_WARN, weight);
                         case Executioner.RISING -> at(rising, age + Executioner.RISING_WARN, weight);
                         case Executioner.HEEL -> at(heel, age + Executioner.HEEL_WARN, weight);
                         case Executioner.SUMMONING -> at(summon, age + Executioner.SUMMON_WARN, weight);
@@ -240,6 +243,24 @@ public final class ExecutionerClient {
         Vec3 f = Vec3.directionFromRotation(0, s.yaw);
         switch (s.action) {
             case Executioner.CHOP -> strip(pose, collector, AXE, f, (float) Executioner.CHOP_REACH, 1, near(s.age, Executioner.CHOP_WARN));
+            // The double's first shadow is 5 long, not 7; the second is the full chop's.
+            case Executioner.DOUBLE -> strip(pose, collector, AXE, f, (float) Executioner.DOUBLE_REACH, 1, near(s.age, Executioner.CHOP_WARN));
+            case Executioner.REDOUBLE -> strip(pose, collector, AXE, f, (float) Executioner.CHOP_REACH, 1, near(s.age, Executioner.AGAIN));
+            case Executioner.TURNING -> {
+                // The whole ring; behind him it reaches in to his legs.
+                float alpha = near(s.age, Executioner.REAP_WARN), out = (float) Executioner.REAP_REACH;
+                collector.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(SWEEP), (p, to) -> {
+                    for (int k = 0; k < 2 * ARC; k++) {
+                        float u0 = (float) k / (2 * ARC), u1 = (k + 1f) / (2 * ARC);
+                        Vec3 a = f.yRot((u0 - 0.5f) * 2 * Mth.PI), b = f.yRot((u1 - 0.5f) * 2 * Mth.PI);
+                        float in = Math.abs(u0 - 0.5f) < 0.25f ? (float) Executioner.REAP_INSIDE : 0.3f;
+                        FireMarkClient.corner(p, to, (float) a.x * out, LIFT, (float) a.z * out, u0, 0, alpha);
+                        FireMarkClient.corner(p, to, (float) a.x * in, LIFT, (float) a.z * in, u0, 1, alpha);
+                        FireMarkClient.corner(p, to, (float) b.x * in, LIFT, (float) b.z * in, u1, 1, alpha);
+                        FireMarkClient.corner(p, to, (float) b.x * out, LIFT, (float) b.z * out, u1, 0, alpha);
+                    }
+                });
+            }
             case Executioner.RISING -> strip(pose, collector, CUT, f, (float) Executioner.RISING_REACH, 0.8f, near(s.age, Executioner.RISING_WARN));
             // Where it is stuck, the floor is split.
             case Executioner.STUCK -> strip(pose, collector, FireMarkClient.CRACK, f, (float) Executioner.CHOP_REACH, 1, Math.clamp((Executioner.STUCK_FOR - s.age) / 8, 0, 1));

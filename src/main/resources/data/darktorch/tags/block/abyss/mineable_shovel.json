@@ -1,13 +1,18 @@
 {
  "values": [
+  "darktorch:black_earth",
   "darktorch:black_sand",
   "darktorch:buried_bones",
   "darktorch:cinders",
+  "darktorch:citrine_turf",
   "darktorch:dark_loam",
   "darktorch:ember_seed",
+  "darktorch:fen_moss",
+  "darktorch:fen_mud",
   "darktorch:gravesoil",
   "darktorch:moon_salt",
   "darktorch:pale_ash",
+  "darktorch:russet_sand",
   "darktorch:slag",
   "darktorch:star_dust",
   "darktorch:violet_silt",

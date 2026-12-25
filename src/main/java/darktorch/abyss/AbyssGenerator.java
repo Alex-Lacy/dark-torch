@@ -206,6 +206,12 @@ public final class AbyssGenerator extends ChunkGenerator {
         void build() {
             // Made while there's nothing here, they're right already. Made by the first block set, the game reads all four thousand blocks of every column to find that out.
             for (Heightmap.Types t : new Heightmap.Types[] {Heightmap.Types.OCEAN_FLOOR_WG, Heightmap.Types.WORLD_SURFACE_WG}) chunk.getOrCreateHeightmapUnprimed(t);
+            if (slab >= AbyssMap.FALL) {
+                if (slab == AbyssMap.MALKUTH) KingdomLand.build(this);
+                else KingdomLand.roots(this);
+                heights();
+                return;
+            }
             List<Island> islands = map.islands(slab, vx, vz, vx + 15, vz + 15, Slabs.landMinY(slab) - 40, Slabs.LAND_MAX_Y + 40);
             if (slab == AbyssMap.BINAH) sea();
             if (slab == AbyssMap.DAAT) deep();
@@ -232,7 +238,12 @@ public final class AbyssGenerator extends ChunkGenerator {
             for (Island i : islands) if (near(i, 3)) growths(i);
             if (slab == AbyssMap.NETZACH) for (Island i : islands) if (near(i, 6)) curtains(i);
             if (slab == AbyssMap.YESOD) for (Hearts.Heart h : map.hearts.touching(vx, vz, vx + 15, vz + 15)) YesodLand.trunk(this, h);
+            if (slab == AbyssMap.YESOD) KingdomLand.roots(this);
             for (Island i : islands) lookout(i);
+            heights();
+        }
+
+        private void heights() {
             Heightmap ocean = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG), surface = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
             for (int lx = 0; lx < 16; lx++)
                 for (int lz = 0; lz < 16; lz++) {

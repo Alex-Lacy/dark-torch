@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/slab_top",
+ "textures": {
+  "bottom": "darktorch:block/abyss/fire_temple_brick",
+  "top": "darktorch:block/abyss/fire_temple_brick",
+  "side": "darktorch:block/abyss/fire_temple_brick"
+ }
+}

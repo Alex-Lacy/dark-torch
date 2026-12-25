@@ -3,6 +3,8 @@ package darktorch.mixin;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import darktorch.abyss.Abyss;
 import darktorch.abyss.AbyssLight;
+import darktorch.abyss.Malkuth;
+import darktorch.abyss.Slabs;
 import darktorch.darkness.DarknessField;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
@@ -32,9 +34,10 @@ abstract class LightEngineMixin {
     @ModifyReturnValue(method = "getLightValue", at = @At("RETURN"))
     private int darktorch$absorb(int light, BlockPos pos) {
         DarknessField field = darktorch$field();
-        // In the Abyss nothing gives light but its own stars and lamps, and a micro sun.
+        // In the Abyss nothing gives light but its own stars and lamps, and a micro sun. Malkuth is the other way about: there, everything that shines does.
         if (darktorch$abyss != null) {
             if ((Object) this instanceof SkyLightEngine) return 0;
+            if (Malkuth.real(Slabs.slabAt(pos.getX(), pos.getZ()))) return field == null ? light : field.light(light, false, pos);
             return Math.max(AbyssLight.at(AbyssLight.map(darktorch$abyss), pos), field == null ? 0 : field.sunAt(pos));
         }
         if (field == null) return light;

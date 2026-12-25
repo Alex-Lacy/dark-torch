@@ -362,6 +362,46 @@ public final class AbyssBlocks {
     public static final DeferredItem<Item> DULCINEAS_FAVOUR = item("dulcineas_favour", p -> p.stacksTo(1).fireResistant());
     static { addToTab(APRON); }
 
+    // ---- Malkuth ----
+
+    public static final DeferredBlock<Block> KINGDOMSTONE = stone("kingdomstone", MapColor.TERRACOTTA_BROWN, 2f, SoundType.DEEPSLATE), POLISHED_KINGDOMSTONE = stone("polished_kingdomstone", MapColor.TERRACOTTA_BROWN, 2f, SoundType.POLISHED_DEEPSLATE),
+            KINGDOMSTONE_BRICKS = stone("kingdomstone_bricks", MapColor.TERRACOTTA_BROWN, 2f, SoundType.DEEPSLATE_BRICKS), CRACKED_KINGDOMSTONE_BRICKS = stone("cracked_kingdomstone_bricks", MapColor.TERRACOTTA_BROWN, 2f, SoundType.DEEPSLATE_BRICKS),
+            CHISELED_KINGDOMSTONE = stone("chiseled_kingdomstone", MapColor.TERRACOTTA_BROWN, 2f, SoundType.DEEPSLATE);
+    static {
+        family("kingdomstone", KINGDOMSTONE, true);
+        family("polished_kingdomstone", POLISHED_KINGDOMSTONE, false);
+        family("kingdomstone_brick", KINGDOMSTONE_BRICKS, true);
+    }
+    /** The bottom of everything. */
+    public static final DeferredBlock<Block> SEALED_KINGDOMSTONE = bare("sealed_kingdomstone", Block::new, p -> p.mapColor(MapColor.TERRACOTTA_BROWN).strength(-1f, 3600000f).noLootTable().sound(SoundType.DEEPSLATE));
+    public static final DeferredBlock<Block> KINGDOMSTONE_IRON_ORE = stone("kingdomstone_iron_ore", MapColor.TERRACOTTA_BROWN, 3f, SoundType.DEEPSLATE), KINGDOMSTONE_GOLD_ORE = stone("kingdomstone_gold_ore", MapColor.TERRACOTTA_BROWN, 3f, SoundType.DEEPSLATE),
+            KINGDOMSTONE_DIAMOND_ORE = stone("kingdomstone_diamond_ore", MapColor.TERRACOTTA_BROWN, 3f, SoundType.DEEPSLATE);
+    /** The ground of the four quarters. */
+    public static final DeferredBlock<Block> BLACK_EARTH = block("black_earth", Block::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(0.6f).sound(SoundType.ROOTED_DIRT));
+    public static final DeferredBlock<ColoredFallingBlock> RUSSET_SAND = block("russet_sand", p -> new ColoredFallingBlock(new net.minecraft.util.ColorRGBA(0xFF8A4527), p), p -> p.mapColor(MapColor.COLOR_ORANGE).strength(0.5f).sound(SoundType.SAND));
+    public static final DeferredBlock<Block> RUSSET_ROCK = stone("russet_rock", MapColor.COLOR_ORANGE, 1.2f, SoundType.NETHER_BRICKS), CITRINE_ROCK = stone("citrine_rock", MapColor.COLOR_YELLOW, 1.5f, SoundType.CALCITE);
+    public static final DeferredBlock<Block> FEN_MUD = block("fen_mud", Block::new, p -> p.mapColor(MapColor.TERRACOTTA_GREEN).strength(0.5f).sound(SoundType.MUD)), FEN_MOSS = block("fen_moss", Block::new, p -> p.mapColor(MapColor.TERRACOTTA_GREEN).strength(0.5f).sound(SoundType.MOSS)),
+            CITRINE_TURF = block("citrine_turf", Block::new, p -> p.mapColor(MapColor.COLOR_YELLOW).strength(0.6f).sound(SoundType.GRASS));
+    public static final DeferredBlock<PitchBlock> PITCH = block("pitch", p -> new PitchBlock(false, p), p -> p.mapColor(MapColor.COLOR_BLACK).strength(100f).noLootTable().sound(SoundType.HONEY_BLOCK)),
+            BURNING_PITCH = block("burning_pitch", p -> new PitchBlock(true, p), p -> p.mapColor(MapColor.FIRE).strength(100f).noLootTable().sound(SoundType.HONEY_BLOCK).lightLevel(s -> 11));
+    public static final DeferredBlock<RotatedPillarBlock> OLIVE_LOG = log("olive_log", MapColor.TERRACOTTA_GREEN);
+    public static final DeferredBlock<Block> OLIVE_PLANKS = planks("olive", MapColor.TERRACOTTA_GREEN);
+    public static final DeferredBlock<Block> OLIVE_LEAVES = block("olive_leaves", Block::new, p -> p.mapColor(MapColor.TERRACOTTA_GREEN).strength(0.2f).sound(SoundType.AZALEA_LEAVES).noOcclusion().isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q, near) -> false));
+    public static final DeferredBlock<AbyssPlantBlock> EDOM_THORN = weed("edom_thorn", MapColor.TERRACOTTA_BROWN), EDOM_NETTLE = weed("edom_nettle", MapColor.TERRACOTTA_GREEN), FEN_REEDS = weed("fen_reeds", MapColor.TERRACOTTA_GREEN),
+            CITRINE_GRASS = weed("citrine_grass", MapColor.COLOR_YELLOW), RUSSET_BONE_GRASS = weed("russet_bone_grass", MapColor.COLOR_ORANGE);
+    /** The camps are fire temples. Their fire is the one thing here that the dark can't touch. */
+    public static final DeferredBlock<Block> FIRE_TEMPLE_BRICK = stone("fire_temple_brick", MapColor.TERRACOTTA_ORANGE, 2f, SoundType.MUD_BRICKS), FIRE_TEMPLE_PLASTER = stone("fire_temple_plaster", MapColor.TERRACOTTA_WHITE, 2f, SoundType.TUFF),
+            FIRE_TEMPLE_PLASTER_SOOTY = stone("fire_temple_plaster_sooty", MapColor.TERRACOTTA_BROWN, 2f, SoundType.TUFF);
+    static { family("fire_temple_brick", FIRE_TEMPLE_BRICK, true); }
+    public static final DeferredBlock<Block> FIRE_BOWL = block("fire_bowl", Block::new, p -> p.mapColor(MapColor.FIRE).strength(-1f, 3600000f).noLootTable().noOcclusion().sound(SoundType.DEEPSLATE).lightLevel(s -> 15));
+    /** An altar, with the empty throne on one side of it and the shut door on the other. None of it can be broken. */
+    public static final DeferredBlock<Block> OFFERING_STONE = lasting("offering_stone", MapColor.TERRACOTTA_BROWN), CLEAN_MARBLE = lasting("clean_marble", MapColor.SNOW), CLEAN_MARBLE_TRIM = lasting("clean_marble_trim", MapColor.SNOW),
+            SHUT_DOOR_FRAME = lasting("shut_door_frame", MapColor.COLOR_BLACK);
+    public static final DeferredBlock<ShutDoorBlock> SHUT_DOOR_LEAF = block("shut_door_leaf", ShutDoorBlock::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(-1f, 3600000f).noLootTable().sound(SoundType.DEEPSLATE));
+    /** What a torch is when the dark has put it out. */
+    public static final DeferredBlock<AbyssPlantBlock> SPENT_TORCH = bare("spent_torch", AbyssPlantBlock::new, p -> plant(p, MapColor.COLOR_BLACK).sound(SoundType.WOOD));
+    public static final DeferredBlock<CarriedLightBlock> CARRIED_LIGHT = bare("carried_light", CarriedLightBlock::new, p -> p.mapColor(MapColor.NONE).strength(-1f, 0f).noLootTable().noCollision().noOcclusion().replaceable().air().pushReaction(PushReaction.POPPED).lightLevel(s -> 14));
+
     // ---- The veil, and camps ----
 
     /** Bark that can be climbed, where a trunk passes through a veil. Never mined, by anyone. */
@@ -440,6 +480,14 @@ public final class AbyssBlocks {
 
     private static DeferredBlock<RotatedPillarBlock> pillar(String id, MapColor colour, float hardness, SoundType sound) {
         return block(id, RotatedPillarBlock::new, p -> p.mapColor(colour).strength(hardness, hardness * 4).requiresCorrectToolForDrops().sound(sound));
+    }
+
+    private static DeferredBlock<Block> lasting(String id, MapColor colour) {
+        return block(id, Block::new, p -> p.mapColor(colour).strength(-1f, 3600000f).noLootTable().sound(SoundType.DEEPSLATE));
+    }
+
+    private static DeferredBlock<AbyssPlantBlock> weed(String id, MapColor colour) {
+        return block(id, AbyssPlantBlock::new, p -> plant(p, colour).replaceable().sound(SoundType.GRASS).offsetType(BlockBehaviour.OffsetType.XZ));
     }
 
     private static DeferredBlock<TransparentBlock> glass(String id) {

@@ -43,15 +43,23 @@ import net.minecraft.world.phys.Vec3;
  * you killed since the last (a Seraph counts two), up to six. Each line puts a red mark under you, and 1.5 s later a pillar rises there to the roof.
  * A kill made at three or more Wrath is written in red: its mark follows you for a second. Off the ground for a second when he begins, and one more
  * mark waits where you're heading. From half health, every reading ends "so sworn": his brands flare white and erupt.
+ *
+ * <p>His routine (boss-behaviour-pass-2026-12-25.md, the Accuser): presiding, he keeps 8 off on the side of the thickest witnesses, so reaching him
+ * means crossing them. Reading, he is rooted. Camp his feet and Contempt deals with you. Hurt by a tenth of his health in one reading, he is pressed:
+ * the next two he reads standing on one of his brands. From half health, sentencing, he reads beside a brand when he can. With five lines or more he
+ * reads the last two together, one mark under you and one 6 blocks ahead of you. Stand still for 4 s when a brand is due and he throws it at you.
  */
 public class Accuser extends Monster {
     public static final float HEALTH = 1000, LINE_HEARTS = 5, BRAND_HEARTS = 3, SWEEP_HEARTS = 3, SWORN_HEARTS = 5;
     public static final int KNOCK = 20, OPEN = 14, LINE = 20, HOLD = 20, RISE = 30, STANDS = 20, BRAND_RISE = 14, FOLLOW = 20, LINGER = 10,
             EVERY = 100, EVERY_TWO = 80, BRAND_EVERY = 300, STAMP = 16, TIP = 40, SWING = 14, SWORN = 10, FLARE = 20, MOST_BRANDS = 5, MOST_LINES = 6,
-            AIRBORNE = 20, BURST_WINDOW = 40;
-    public static final double KEEP = 8, IN_FROM_EDGE = 4, CONTEMPT = 3;
+            AIRBORNE = 20, BURST_WINDOW = 40, THROW = 16, THROWN_RISE = 10, STILL = 80, PRESSED_READINGS = 2;
+    public static final double KEEP = 8, IN_FROM_EDGE = 4, CONTEMPT = 3, AHEAD = 6, BRAND_R = 1.6;
 
-    public static final int ENTERING = 0, ROLLED = 1, OPENING = 2, READING = 3, HOLDING = 4, STAMPING = 5, TIPPING = 6, SWEEPING = 7, SWEARING = 8;
+    public static final int ENTERING = 0, ROLLED = 1, OPENING = 2, READING = 3, HOLDING = 4, STAMPING = 5, TIPPING = 6, SWEEPING = 7, SWEARING = 8, THROWING = 9;
+
+    /** What he wants, as a player would name it after a fight or two. */
+    public enum Mood { PRESIDING, READING, CONTEMPT, PRESSED, SENTENCING }
 
     /** What a line charges you with. */
     public enum Charge { STANDS, WITNESS, WRATH }
@@ -89,7 +97,11 @@ public class Accuser extends Monster {
     private int actionTicks, actionStart, seen, lastAction, lastActionAge;
     private float tipped, tippedBefore;
     private long nextReading, nextBrand, airSince = -1;
-    private int contempt;
+    private int contempt, pressed;
+    private float healthAtOpen;
+    private long stillSince = -1;
+    @Nullable private Vec3 stillAt, throwAt;
+    private boolean paired;
     private boolean formTwo, swornDue, fled;
     private final List<Charge> pending = new ArrayList<>(), lines = new ArrayList<>();
     private final Deque<Vec3> brands = new ArrayDeque<>();
@@ -129,6 +141,15 @@ public class Accuser extends Monster {
     public List<Mark> marks() { return List.copyOf(marks); }
     public List<Vec3> brands() { return List.copyOf(brands); }
     public List<Charge> lines() { return List.copyOf(lines); }
+    public boolean paired() { return paired; }
+
+    public Mood mood() {
+        int a = action();
+        if (a == TIPPING || a == SWEEPING) return Mood.CONTEMPT;
+        if (a == OPENING || a == READING || a == HOLDING || a == SWEARING) return Mood.READING;
+        if (formTwo) return Mood.SENTENCING;
+        return pressed > 0 ? Mood.PRESSED : Mood.PRESIDING;
+    }
 
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
@@ -224,6 +245,13 @@ public class Accuser extends Monster {
         tickMarks(level, now);
         tickBrands(level);
         if (p != null) airSince = p.onGround() || p.isInLiquid() ? -1 : airSince < 0 ? now : airSince;
+        if (p != null) {
+            // Standing still: within half a block of where you were when you stopped.
+            if (stillAt == null || p.position().distanceToSqr(stillAt) > 0.25) {
+                stillAt = p.position();
+                stillSince = now;
+            }
+        }
         if (testHold && action() == ROLLED) return;
         // Whatever he is saying, he says it to you.
         if (p != null && (action() == OPENING || action() == READING || action() == HOLDING || action() == SWEARING || action() == TIPPING)) face(p.getEyePosition());
@@ -255,7 +283,7 @@ public class Accuser extends Monster {
                 root();
                 if (actionTicks % LINE == 0) {
                     int next = actionTicks / LINE;
-                    if (next < lines.size()) readLine(level, p, now, next);
+                    if (next < lines.size() - (paired ? 1 : 0)) readLine(level, p, now, next);
                     else act(HOLDING);
                 }
             }
@@ -283,6 +311,11 @@ public class Accuser extends Monster {
                     nextBrand = now + BRAND_EVERY;
                     act(ROLLED);
                 }
+            }
+            case THROWING -> {
+                root();
+                if (throwAt != null) face(throwAt.add(0, 1, 0));
+                if (actionTicks >= THROW) thrown(level, now);
             }
             case TIPPING -> {
                 root();
@@ -323,14 +356,44 @@ public class Accuser extends Monster {
             act(TIPPING);
             return;
         }
+        // Stood still for 4 s when a brand is due: he throws it at you instead of stamping it where he stands.
+        if (now >= nextBrand && stillSince >= 0 && now - stillSince >= STILL && d >= 4) {
+            throwAt = ground(p.position());
+            act(THROWING);
+            level.playSound(null, blockPosition(), SoundEvents.FIRECHARGE_USE, SoundSource.HOSTILE, 1.2f, 0.5f);
+            return;
+        }
+        // You stand on one of his brands: he looks at it, not at you.
+        Vec3 under = brandUnder(p.position());
+        if (under != null) getLookControl().setLookAt(under.x, under.y, under.z);
         if (now >= nextReading) {
-            if (fromMid > floor() - IN_FROM_EDGE) {
+            // Pressed, he reads from on top of a brand; sentencing, from beside one.
+            Vec3 at = pressed > 0 || formTwo ? brandToReadFrom(p) : null;
+            if (at != null) at = formTwo && pressed == 0 ? beside(at, p) : at;
+            if (at != null && Math.hypot(getX() - at.x, getZ() - at.z) > 1.2) {
+                getNavigation().moveTo(at.x, mid.y, at.z, 1.1);
+                if (now < nextReading + 80) return;
+            }
+            if (at == null && fromMid > floor() - IN_FROM_EDGE) {
                 getNavigation().moveTo(mid.x, mid.y, mid.z, 1.0);
                 return;
             }
             act(OPENING);
             beginReading(level, p, now);
             return;
+        }
+        if (tickCount % 10 == 0 && d >= KEEP && d < KEEP + 6) {
+            // Presiding: round to the side where his witnesses are thickest, so reaching him means crossing them.
+            Vec3 w = witnesses(level);
+            if (w != null) {
+                Vec3 toward = w.subtract(p.position()).multiply(1, 0, 1);
+                if (toward.lengthSqr() > 1) {
+                    Vec3 to = p.position().add(toward.normalize().scale(KEEP + 1));
+                    Vec3 off = to.subtract(mid).multiply(1, 0, 1);
+                    if (off.length() > floor() - 2) to = mid.add(off.normalize().scale(floor() - 3));
+                    if (to.distanceToSqr(position()) > 9) getNavigation().moveTo(to.x, mid.y, to.z, 0.8);
+                }
+            }
         }
         if (tickCount % 10 == 0 && d < KEEP) {
             // Away from you, but never off the floor.
@@ -345,6 +408,56 @@ public class Accuser extends Monster {
         }
     }
 
+    /** The middle of his living witnesses, or null if there are none. */
+    @Nullable
+    private Vec3 witnesses(ServerLevel level) {
+        AABB all = court != null ? court.box() : getBoundingBox().inflate(32);
+        List<Entity> them = level.getEntities(this, all, e -> e instanceof Mob && e.isAlive() && e.entityTags().contains(Trial.TAG));
+        if (them.isEmpty()) return null;
+        Vec3 sum = Vec3.ZERO;
+        for (Entity e : them) sum = sum.add(e.position());
+        return sum.scale(1.0 / them.size());
+    }
+
+    @Nullable
+    private Vec3 brandUnder(Vec3 at) {
+        for (Vec3 b : brands) if (Math.abs(b.x - at.x) <= BRAND_R && Math.abs(b.z - at.z) <= BRAND_R) return b;
+        return null;
+    }
+
+    /** The brand he reads from: the nearest to him that is in from the edge and not under you. */
+    @Nullable
+    private Vec3 brandToReadFrom(ServerPlayer p) {
+        Vec3 mid = middle(), best = null;
+        for (Vec3 b : brands) {
+            if (Math.hypot(b.x - mid.x, b.z - mid.z) > floor() - IN_FROM_EDGE || Math.hypot(b.x - p.getX(), b.z - p.getZ()) < 3) continue;
+            if (best == null || b.distanceToSqr(position()) < best.distanceToSqr(position())) best = b;
+        }
+        return best;
+    }
+
+    /** Two blocks off the brand, on his side of it from you. */
+    private Vec3 beside(Vec3 brand, ServerPlayer p) {
+        Vec3 away = brand.subtract(p.position()).multiply(1, 0, 1);
+        return away.lengthSqr() < 0.01 ? brand : brand.add(away.normalize().scale(2));
+    }
+
+    /** The thrown brand lands where you stood when he drew back, and its pillar comes half a second later. */
+    private void thrown(ServerLevel level, long now) {
+        if (throwAt != null) {
+            brands.addLast(throwAt);
+            while (brands.size() > MOST_BRANDS) brands.removeFirst();
+            marks.add(new Mark(throwAt, 1.2, now + THROWN_RISE, BRAND_HEARTS, null, 0));
+            level.playSound(null, BlockPos.containing(throwAt), SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 1.4f, 0.6f);
+            level.playSound(null, BlockPos.containing(throwAt), SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 1f, 0.6f);
+        }
+        throwAt = null;
+        stillSince = -1;
+        stillAt = null;
+        nextBrand = now + BRAND_EVERY;
+        act(ROLLED);
+    }
+
     /** The scroll opens with a snap: the lines are what you have done. */
     private void beginReading(ServerLevel level, ServerPlayer p, long now) {
         lines.clear();
@@ -353,6 +466,10 @@ public class Accuser extends Monster {
         for (Charge c : pending) if (lines.size() < MOST_LINES) lines.add(c);
         pending.clear();
         entityData.set(DATA_SEALS, 2);
+        // Five lines or more: the last two are read together.
+        paired = lines.size() >= 5;
+        healthAtOpen = getHealth();
+        if (pressed > 0) pressed--;
         level.playSound(null, blockPosition(), SoundEvents.BOOK_PUT, SoundSource.HOSTILE, 2.4f, 0.5f);
         // Off the ground for a full second as he begins: fled the court.
         fled = airSince >= 0 && now - airSince >= AIRBORNE;
@@ -369,6 +486,14 @@ public class Accuser extends Monster {
         if (c == Charge.WRATH) marks.add(new Mark(at, 1.5, now + FOLLOW + LINGER, LINE_HEARTS, p.getUUID(), now + FOLLOW));
         else marks.add(new Mark(at, n < 2 ? 1.5 : 2.5, now + (onBrand ? BRAND_RISE : RISE), onBrand ? BRAND_HEARTS : LINE_HEARTS, null, 0));
         // Fled the court: one more mark with the first line, where you're heading. It takes no time of its own.
+        // Read in pairs: the last two lines at once, one under you and one 6 blocks ahead of you, the way you're facing.
+        if (paired && n == lines.size() - 2) {
+            Vec3 ahead = Vec3.directionFromRotation(0, p.getYRot()).scale(AHEAD);
+            Charge c2 = lines.get(n + 1);
+            Vec3 at2 = ground(p.position().add(ahead));
+            if (c2 == Charge.WRATH) marks.add(new Mark(at2, 1.5, now + FOLLOW + LINGER, LINE_HEARTS, null, 0));
+            else marks.add(new Mark(at2, 2.5, now + RISE, LINE_HEARTS, null, 0));
+        }
         if (n == 0 && fled) marks.add(new Mark(ground(p.position().add(p.getDeltaMovement().multiply(1, 0, 1).scale(RISE))), 1.5, now + RISE, LINE_HEARTS, null, 0));
     }
 
@@ -379,6 +504,8 @@ public class Accuser extends Monster {
     /** The scroll snaps shut. From half health, so sworn. */
     private void shut(ServerLevel level, long now) {
         entityData.set(DATA_LINE, -1);
+        // Hurt by a tenth of himself in one reading, he is pressed: the next two he reads from on top of a brand.
+        if (healthAtOpen - getHealth() >= getMaxHealth() / 10 - 0.01f) pressed = PRESSED_READINGS;
         level.playSound(null, blockPosition(), SoundEvents.BOOK_PUT, SoundSource.HOSTILE, 1.6f, 1.4f);
         if (formTwo || swornDue) {
             swornDue = false;
@@ -514,7 +641,15 @@ public class Accuser extends Monster {
         act(OPENING);
         beginReading(level, p, level.getGameTime());
     }
-    public void skipEntrance() { act(ROLLED); }
+    public void skipEntrance() {
+        act(ROLLED);
+        if (level() instanceof ServerLevel level) nextBrand = level.getGameTime() + BRAND_EVERY;
+    }
+    /** Makes a brand due now, as if 15 s had passed. */
+    public void brandDue() { nextBrand = 0; }
+    public int pressed() { return pressed; }
+    /** No reading for this long. */
+    public void restFor(int ticks) { if (level() instanceof ServerLevel level) nextReading = level.getGameTime() + ticks; }
     /** Stamps a brand where he stands, at once. */
     public void brandNow(Vec3 at) { brands.addLast(at); }
 }

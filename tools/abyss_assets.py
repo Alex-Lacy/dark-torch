@@ -116,13 +116,17 @@ def cube(block, texture=None, glow=None, tool=None, drop=True, name=None):
     return m
 
 
-def raw_ground(block, *others):
-    """Lays raw ground four ways about, as Minecraft lays its stone, so that an island of it shows no pattern. others: plainer textures for the most of it."""
+QUARTERS = (0, 90, 180, 270)
+
+
+def raw_ground(block, *others, turns=(0, 180), of=None):
+    """Raw ground turned and mirrored at random, as Minecraft lays its stone, so that an island of it shows no pattern. others: plainer textures for the most of it.
+    Rock with strata only turns half round: a quarter turn breaks its lines up. of: the block whose texture it borrows."""
     ways = []
     for texture in (block, *others):
-        for parent, name in (('cube_all', texture), ('cube_mirrored_all', texture + '_mirrored')):
-            m = model(name, {'parent': MC + parent, 'textures': {'all': TEX + texture}})
-            ways += [{'model': m, **({'weight': 3} if texture != block else {})}, {'model': m, 'y': 180, **({'weight': 3} if texture != block else {})}]
+        t, often = {'all': TEX + (of or texture)}, {'weight': 3} if texture != block else {}
+        for m in (model(texture, {'parent': MC + 'cube_all', 'textures': t}), model(texture + '_mirrored', {'parent': MC + 'cube_mirrored_all', 'textures': t})):
+            ways += [{'model': m, **({'y': y} if y else {}), **often} for y in turns]
     state(block, {'variants': {'': ways}})
 
 
@@ -1133,6 +1137,85 @@ names |= {'item.darktorch.moondew': 'Moondew', 'death.attack.darktorch.leviathan
 names |= {'biome.darktorch.yesod': "Yesod, the Moon's Country", 'relic.darktorch.floor.yesod': 'Yesod', 'relic.darktorch.floor.hod': 'Hod',
           'advancement.darktorch.moons_country': "The Moon's Country", 'advancement.darktorch.moons_country.description': 'Come out of the last cloud, under a Moon'}
 
+# ---- Malkuth ----
+
+KINGDOM = ('kingdomstone', 'polished_kingdomstone', 'kingdomstone_bricks', 'cracked_kingdomstone_bricks', 'chiseled_kingdomstone')
+for b in KINGDOM: cube(b, tool=pickaxe)
+shaped('polished_kingdomstone', NS + 'polished_kingdomstone', 4, ['##', '##'], {'#': NS + 'kingdomstone'})
+shaped('kingdomstone_bricks', NS + 'kingdomstone_bricks', 4, ['##', '##'], {'#': NS + 'polished_kingdomstone'})
+smelt('kingdomstone_bricks', 'cracked_kingdomstone_bricks')
+for to in ('polished_kingdomstone', 'kingdomstone_bricks', 'chiseled_kingdomstone'): cut('kingdomstone', to)
+family('kingdomstone', 'kingdomstone', pickaxe)
+family('polished_kingdomstone', 'polished_kingdomstone', pickaxe, False, sources=('kingdomstone',))
+family('kingdomstone_brick', 'kingdomstone_bricks', pickaxe, sources=('kingdomstone',))
+raw_ground('sealed_kingdomstone', turns=QUARTERS, of='kingdomstone')
+named('sealed_kingdomstone', name='Kingdomstone')
+for b, gives, n in (('kingdomstone_iron_ore', 'minecraft:raw_iron', (2, 5)), ('kingdomstone_gold_ore', 'minecraft:raw_gold', (2, 5)), ('kingdomstone_diamond_ore', 'minecraft:diamond', (1, 3))):
+    cube(b, tool=pickaxe)
+    drops(b, {'type': 'minecraft:alternatives', 'children': [{'type': 'minecraft:item', 'name': NS + b, 'condition': SILK},
+              {'type': 'minecraft:item', 'name': gives, 'modifier': [{'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': n[0], 'max': n[1]}}, *FORTUNE]}]}, False)
+tag('block/needs_stone_tool', NS + 'kingdomstone_iron_ore')
+tag('block/needs_iron_tool', NS + 'kingdomstone_gold_ore', NS + 'kingdomstone_diamond_ore')
+raw_ground('kingdomstone', turns=QUARTERS)
+for b in ('black_earth', 'russet_sand', 'fen_mud', 'fen_moss'):
+    cube(b, tool=shovel)
+    raw_ground(b, turns=QUARTERS)
+for b in ('russet_rock', 'citrine_rock'):
+    cube(b, tool=pickaxe)
+    raw_ground(b)
+m = model('citrine_turf', {'parent': MC + 'cube_bottom_top', 'textures': {'top': TEX + 'citrine_turf', 'side': TEX + 'citrine_turf_side', 'bottom': TEX + 'citrine_rock'}})
+state('citrine_turf', {'variants': {'': {'model': m}}})
+item('citrine_turf', m)
+named('citrine_turf', shovel)
+drops('citrine_turf')
+for b in ('pitch', 'burning_pitch'):
+    top = {f: '#top' for f in ('up', 'down')} | {f: '#side' for f in ('north', 'south', 'west', 'east')}
+    hot = b == 'burning_pitch'
+    m = model(b, {'parent': MC + 'block', **({'render_type': 'minecraft:cutout'} if hot else {}), 'textures': {'particle': TEX + b, 'top': TEX + b, 'side': TEX + b, **({'glow': TEX + 'burning_pitch_glow'} if hot else {})}, 'elements': [box(top), *([box('#glow', True, ('up',))] if hot else [])]})
+    state(b, {'variants': {f'facing={f}': {'model': m, 'y': y} for f, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270))}})
+    item(b, m)
+    named(b)
+column('olive_log', 'olive_log', 'olive_log_top', tool=axe)
+write(D / 'tags/item/olive_logs.json', {'values': [NS + 'olive_log']})
+wood('olive')
+cube('olive_leaves')
+model('olive_leaves', {'parent': MC + 'cube_all', 'render_type': 'minecraft:cutout', 'textures': {'all': TEX + 'olive_leaves'}})
+for b in ('edom_thorn', 'edom_nettle', 'fen_reeds', 'citrine_grass', 'russet_bone_grass'): plant(b)
+drops('edom_thorn', {'type': 'minecraft:item', 'name': 'minecraft:stick'})
+cube('fire_temple_brick', tool=pickaxe)
+cube('fire_temple_plaster', tool=pickaxe)
+cube('fire_temple_plaster_sooty', tool=pickaxe, name='Sooty Fire Temple Plaster')
+family('fire_temple_brick', 'fire_temple_brick', pickaxe)
+flame = lambda x0, z0, x1, z1: {'from': [x0, 11, z0], 'to': [x1, 27, z1], 'shade': False, 'light_emission': 15, 'rotation': {'origin': [8, 8, 8], 'axis': 'y', 'angle': 45},
+                                'faces': {f: {'texture': '#fire', 'uv': [0, 0, 16, 16]} for f in (('north', 'south') if x0 != x1 else ('west', 'east'))}}
+m = model('fire_bowl', {'parent': MC + 'block', 'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + 'fire_bowl', 'side': TEX + 'fire_bowl', 'top': TEX + 'fire_bowl_top', 'fire': 'minecraft:block/fire_0'}, 'elements': [
+    {'from': [4, 0, 4], 'to': [12, 4, 12], 'faces': {f: {'texture': '#side'} for f in FACES}},
+    {'from': [1, 4, 1], 'to': [15, 12, 15], 'faces': {f: {'texture': '#side'} for f in FACES if f != 'up'} | {'up': {'texture': '#top', 'uv': [1, 1, 15, 15]}}},
+    flame(0, 8, 16, 8), flame(8, 0, 8, 16)]})
+state('fire_bowl', {'variants': {'': {'model': m}}})
+item('fire_bowl', m)
+named('fire_bowl')
+m = model('offering_stone', {'parent': MC + 'cube_column', 'textures': {'side': TEX + 'offering_stone', 'end': TEX + 'offering_stone_top'}})
+state('offering_stone', {'variants': {'': {'model': m}}})
+item('offering_stone', m)
+named('offering_stone')
+for b in ('clean_marble', 'clean_marble_trim', 'shut_door_frame'): cube(b, drop=False)
+# The carving on the shut door, 3 blocks by 6, the same way round from behind.
+door = {}
+for piece in range(18):
+    back = piece // 3 * 3 + 2 - piece % 3
+    m = model(f'shut_door_leaf_{piece}', {'parent': MC + 'cube', 'textures': {'particle': TEX + 'shut_door_frame', 'north': TEX + f'shut_door_leaf_{piece}', 'south': TEX + f'shut_door_leaf_{back}', **{f: TEX + 'shut_door_frame' for f in ('up', 'down', 'east', 'west')}}})
+    for f, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270)): door[f'facing={f},part={piece}'] = {'model': m, 'y': y}
+state('shut_door_leaf', {'variants': door})
+item('shut_door_leaf', TEX + 'shut_door_leaf_7')
+named('shut_door_leaf')
+state('spent_torch', {'variants': {'': {'model': model('spent_torch', {'parent': MC + 'template_torch', 'render_type': 'minecraft:cutout', 'textures': {'torch': TEX + 'spent_torch'}})}}})
+named('spent_torch')
+drops('spent_torch', {'type': 'minecraft:item', 'name': 'minecraft:stick'})
+state('carried_light', {'variants': {'': {'model': model('carried_light', {'textures': {'particle': TEX + 'kingdomstone'}})}}})
+named('carried_light', name='Light')
+names |= {'biome.darktorch.malkuth': 'Malkuth, the Kingdom', 'relic.darktorch.floor.malkuth': 'Malkuth'}
+
 EPITAPHS = ['Gone down.', 'She said she would be back by supper.', 'Here lies the lamp-bearer. The lamp was not found.', 'He counted the stars and lost count.', 'Rest. It is allowed here.',
             'A mother. A daughter. A mother.', 'He asked what was at the bottom.', 'Two coins, paid.', 'Nobody knew his name, so we gave him this stone instead.', 'Loved. Late, but loved.',
             'She went ahead to look.', 'The rope was long enough. The knot was not.', 'He would not take the wings off.', 'Do not wake him. He walked a long way.', 'Remembered by the one who cut this.',
@@ -1735,6 +1818,12 @@ chest('yesod_ribs', pool((3, 5), *PALE), pool(1, loot('minecraft:trident', 1), l
 chest('yesod_pit', pool((6, 9), *PALE, loot('minecraft:diamond', 4, 2, 5)), pool(2, MOONED), pool(1, loot('minecraft:enchanted_golden_apple', 1), loot('minecraft:totem_of_undying', 1), loot('minecraft:golden_apple', 4, 2, 4)), pool(1, loot('minecraft:netherite_scrap', 1, 1, 3)))
 chest('yesod_camp', pool(1, loot(NS + 'dew_lantern', 1), {**NOTHING, 'weight': 1}), pool((2, 4), loot('minecraft:bread', 5, 2, 5), loot('minecraft:cooked_rabbit', 4, 1, 4), HEAL[0]), pool((1, 3), loot('minecraft:arrow', 5, 6, 16), *PALE), pool(1, *BOTTLE), pool(1, MOONED, loot(NS + 'grey_owls_pinion', 2, 1, 2), {**NOTHING, 'weight': 5}))
 chest('yesod_camp_barrel', pool((1, 3), *BOTTLE, loot(NS + 'laurelwood_planks', 4, 4, 12), loot('minecraft:string', 3, 1, 4), loot('minecraft:lapis_lazuli', 3, 2, 6)))
+KINGLY = (loot('minecraft:gold_ingot', 4, 2, 7), loot('minecraft:iron_ingot', 4, 3, 9), loot('minecraft:diamond', 2, 1, 3), loot('minecraft:emerald', 2, 2, 5))
+LIGHTS = (loot('minecraft:torch', 5, 4, 12), loot('minecraft:lantern', 2), loot('minecraft:coal', 4, 3, 8))
+chest('malkuth_camp', pool((2, 3), *LIGHTS), pool((2, 4), loot('minecraft:bread', 5, 2, 5), loot('minecraft:cooked_mutton', 4, 1, 4), HEAL[0]), pool((1, 2), loot('minecraft:arrow', 5, 6, 16), *KINGLY))
+chest('malkuth_camp_barrel', pool((1, 3), *LIGHTS, loot(NS + 'olive_planks', 4, 4, 12), loot('minecraft:string', 3, 1, 4)))
+chest('malkuth_town', pool((1, 3), *KINGLY, loot('minecraft:rotten_flesh', 4, 1, 4), loot('minecraft:bone', 4, 1, 4)), pool(1, *LIGHTS, {**NOTHING, 'weight': 6}))
+chest('malkuth_tower', pool((3, 5), *KINGLY), pool(1, loot('minecraft:golden_apple', 3, 1, 2), loot('minecraft:netherite_scrap', 2, 1, 2), loot('minecraft:spyglass', 2)), pool(1, *LIGHTS))
 names |= {'itemGroup.darktorch.abyss': 'Dark Torch: the Abyss', 'biome.darktorch.keter': 'Keter, the Broken Crown', 'biome.darktorch.chokmah': 'Chokmah, the Scattered Stars', 'biome.darktorch.binah': 'Binah, the Black Sea', 'relic.darktorch.floor.binah': 'Binah',
           'advancement.darktorch.black_sea': 'The Black Sea', 'advancement.darktorch.black_sea.description': 'Fall through the second veil, to where the dead are',
           'message.darktorch.abyss.going_home': 'The ring is lifting you home.',

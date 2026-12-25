@@ -1,0 +1,36 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "darktorch:block/abyss/black_earth"
+   },
+   {
+    "model": "darktorch:block/abyss/black_earth",
+    "y": 90
+   },
+   {
+    "model": "darktorch:block/abyss/black_earth",
+    "y": 180
+   },
+   {
+    "model": "darktorch:block/abyss/black_earth",
+    "y": 270
+   },
+   {
+    "model": "darktorch:block/abyss/black_earth_mirrored"
+   },
+   {
+    "model": "darktorch:block/abyss/black_earth_mirrored",
+    "y": 90
+   },
+   {
+    "model": "darktorch:block/abyss/black_earth_mirrored",
+    "y": 180
+   },
+   {
+    "model": "darktorch:block/abyss/black_earth_mirrored",
+    "y": 270
+   }
+  ]
+ }
+}

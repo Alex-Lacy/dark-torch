@@ -1,0 +1,20 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "darktorch:block/abyss/russet_rock"
+   },
+   {
+    "model": "darktorch:block/abyss/russet_rock",
+    "y": 180
+   },
+   {
+    "model": "darktorch:block/abyss/russet_rock_mirrored"
+   },
+   {
+    "model": "darktorch:block/abyss/russet_rock_mirrored",
+    "y": 180
+   }
+  ]
+ }
+}
