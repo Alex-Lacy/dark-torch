@@ -360,6 +360,10 @@ final class AbyssSites {
             else b.goods(wx(dx, dz), y + dy, wz(dx, dz));
         }
 
+        void chest(int dx, int dy, int dz, Direction facing, String table, boolean wet) {
+            b.chest(wx(dx, dz), y + dy, wz(dx, dz), face(facing), table, wet);
+        }
+
         /** The free place on top of a table. */
         void table(int dx, int dy, int dz, int oneIn) {
             b.table(wx(dx, dz), y + dy, wz(dx, dz), oneIn);
@@ -1202,7 +1206,9 @@ final class AbyssSites {
         // working where it stands, and is anyone's who takes it up with an empty hand.
         s.b.put(s.wx(0, 0), s.y + 1, s.wz(0, 0), darktorch.relic.Relics.NEHUSHTAN_BLOCK.get().defaultBlockState(), "darktorch:nehushtan", t -> {});
         s.chest(-2, 1, -10, S, "chesed_hospice");
-        s.chest(2, 1, -10, S, "chesed_hospice");
+        // One hospice in three keeps a storm in its second chest (abyss-chesed-spec.md 7): wet, and better for it.
+        if (s.roll(1, 1, 78) < 1 / 3.0) s.chest(2, 1, -10, S, ChesedStorms.STORM_CHEST, true);
+        else s.chest(2, 1, -10, S, "chesed_hospice");
         if (s.roll(0, 0, 77) < 0.5) s.chest(4, 1, 10, W, "chesed_hospice");
     }
 

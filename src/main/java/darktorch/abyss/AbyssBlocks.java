@@ -199,6 +199,8 @@ public final class AbyssBlocks {
     /** Lightning you can hold, and the crystal it comes from. */
     public static final DeferredItem<ChashmalShardItem> CHASHMAL_SHARD = ITEMS.registerItem("chashmal_shard", ChashmalShardItem::new);
     static { TAB_ORDER.add(CHASHMAL_SHARD); }
+    public static final DeferredItem<BoltArrowItem> BOLT_ARROW = ITEMS.registerItem("bolt_arrow", BoltArrowItem::new);
+    static { TAB_ORDER.add(BOLT_ARROW); }
     public static final DeferredBlock<AbyssPlantBlock> CHASHMAL_CLUSTER = block("chashmal_cluster", AbyssPlantBlock::new, p -> p.mapColor(MapColor.GOLD).strength(0.6f).noCollision().noOcclusion().sound(SoundType.AMETHYST_CLUSTER).pushReaction(PushReaction.POPPED));
     /** Chesed's traps, and what a frog leaves. See each one's own class. */
     public static final DeferredBlock<ChashmalNodeBlock> CHASHMAL_NODE = block("chashmal_node", ChashmalNodeBlock::new, p -> p.mapColor(MapColor.GOLD).strength(0.8f).noOcclusion().sound(SoundType.AMETHYST_CLUSTER).lightLevel(s -> s.getValue(ChashmalNodeBlock.AWAKE) ? 10 : 0).pushReaction(PushReaction.POPPED));

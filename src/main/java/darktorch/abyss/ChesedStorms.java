@@ -423,6 +423,27 @@ public final class ChesedStorms {
         return net.minecraft.world.InteractionResult.SUCCESS;
     }
 
+    /** The chest that holds a storm, by its loot table under chests/. */
+    public static final String STORM_CHEST = "chesed_storm_chest";
+    /** How long the storm it looses lasts, in ticks. */
+    public static final int STORM_CHEST_RAGES = 600;
+
+    /** Opening a chest that holds a storm looses it on the spot, once: the table is gone after the first look. */
+    static void opened(net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || level.dimension() != Abyss.LEVEL) return;
+        if (!(level.getBlockEntity(event.getPos()) instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity c)) return;
+        var table = c.getLootTable();
+        if (table == null || !table.identifier().equals(darktorch.DarkTorchMod.id("chests/" + STORM_CHEST))) return;
+        loose(level, event.getPos(), STORM_CHEST_RAGES);
+    }
+
+    /** A storm over this place for so long, as a circle's or a chest's. */
+    public static void loose(ServerLevel level, BlockPos at, int ticks) {
+        rage(level, AbyssLight.map(level), at, level.getGameTime() + ticks);
+        AbyssNet.bolt(level, Vec3.atCenterOf(at).add(0, 34, 0), at.getY() + 1);
+        noise(level, Vec3.atCenterOf(at));
+    }
+
     private static void rage(ServerLevel level, AbyssMap map, BlockPos rod, long until) {
         Vec3 v = Slabs.virtual(Vec3.atCenterOf(rod));
         map.call(v.x, v.y, v.z, until);

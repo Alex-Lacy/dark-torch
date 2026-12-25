@@ -110,6 +110,8 @@ public final class Abyss {
         gameBus.addListener(Abyss::commands);
         gameBus.addListener(GateBlock::use);
         gameBus.addListener(ChesedStorms::mercy);
+        gameBus.addListener(ChesedStorms::opened);
+        gameBus.addListener(BoltArrowItem::landed);
         gameBus.addListener(ChesedStorms::exploded);
         gameBus.addListener(Gevurah::exploded);
         gameBus.addListener(Gevurah::hit);

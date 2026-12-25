@@ -31,6 +31,7 @@ final class BinahGameTests {
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("binah"));
         add(event, env, "heavy_water_sinks", BinahGameTests::sinks);
         add(event, env, "headstones_stand", BinahGameTests::stands);
+        add(event, env, "lidless_waits_buried", BinahGameTests::lidless);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -53,6 +54,26 @@ final class BinahGameTests {
         helper.runAfterDelay(60, () -> {
             check(helper, top - pig.getY() > 3.5, "Heavy water held something up");
             check(helper, pig.getAirSupply() < pig.getMaxAirSupply(), "Heavy water could be breathed");
+            helper.succeed();
+        });
+    }
+
+    /** Chokmah's Lidless lies buried and can't be hurt, then climbs out when a player strikes it (or comes within 3 blocks). */
+    @SuppressWarnings("removal")
+    private static void lidless(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var l = helper.spawn(darktorch.abyss.mob.ChokmahMobs.LIDLESS.get(), new BlockPos(1, 1, 1));
+        check(helper, l.buried(), "it came up already risen");
+        l.hurtServer(level, level.damageSources().generic(), 10);
+        check(helper, l.getHealth() == l.getMaxHealth() && l.buried(), "something hurt it in the ground");
+        // A mock player can't be put in survival here, and a creative one is passed by; a blow wakes it the same way.
+        var p = helper.makeMockServerPlayerInLevel();
+        p.snapTo(l.getX() + 2, l.getY(), l.getZ(), 0, 0);
+        l.hurtServer(level, level.damageSources().playerAttack(p), 1);
+        check(helper, !l.buried() && l.getHealth() == l.getMaxHealth(), "a blow from a player didn't wake it, or hurt it in the ground");
+        helper.runAfterDelay(40, () -> {
+            check(helper, l.out(0) == 1 && !l.isNoAi(), "it never finished climbing out");
+            p.discard();
             helper.succeed();
         });
     }
