@@ -219,9 +219,8 @@ public final class PareidoliaItem extends RelicItem {
         if (!(event.getBreaker() instanceof ServerPlayer p) || host(p) == null) return;
         count(p, Desire.GATHERING, 0.2);
         if (desire(p) == Desire.GATHERING && p.getRandom().nextDouble() < 0.25 * boon(p)) {
-            var more = new java.util.ArrayList<ItemEntity>();
-            for (ItemEntity d : event.getDrops()) more.add(new ItemEntity(d.level(), d.getX(), d.getY(), d.getZ(), d.getItem().copy()));
-            event.getDrops().addAll(more);
+            // Only an ore's own gifts: never a block that drops itself or a container's contents.
+            NaturalDrops.doubleUp(event);
         }
     }
 

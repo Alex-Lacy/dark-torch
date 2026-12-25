@@ -1,0 +1,22 @@
+{
+  "note": "From sound/music/abyss/music.boss.king_of_the_wood.json. ",
+  "bpm": 74,
+  "beats_per_bar": 2,
+  "samples": 4576865,
+  "start": "1",
+  "versions": {
+    "hold": "darktorch:music/boss/king_of_the_wood/hold",
+    "1": "darktorch:music/boss/king_of_the_wood/1",
+    "2": "darktorch:music/boss/king_of_the_wood/2"
+  },
+  "default": {
+    "on": "bar",
+    "fade_beats": 0.987
+  },
+  "steps": {
+    "hold": {
+      "on": "now",
+      "fade_beats": 0.987
+    }
+  }
+}

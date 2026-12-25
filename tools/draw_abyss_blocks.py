@@ -730,17 +730,23 @@ FLAME = ramp('9a4a14', 'd9822b', 'f6b64c', 'ffdf8a', 'fff8dc')
 
 
 def between():
-    # Veilbark: Crownwood's pale grain, roped with ridges that wander as they climb and hold the light of both floors
+    # Veilbark: Crownwood's pale grain in long plaited ridges. Most of it is only bark; here and there the light of both floors shows down a crack, and is gone again.
     trunk = grain(BONEW[1:5], 81, (1, 2, 2, 1, 1, 2, 2, 1, 1, 2, 1, 1, 2, 2, 1, 1))
-    lit = []
-    for base, sway, turn in ((2, 1.4, 0.0), (7, 1.7, 2.1), (12, 1.4, 4.2)):
-        for y in range(S):
-            at = lambda k: base + round(sway * math.sin(2 * math.pi * k / S + turn))
-            x = at(y)
-            put(trunk, x - 1, y, BONEW[5]); put(trunk, x + 1, y, BONEW[1]); put(trunk, x + 2, y, BONEW[0])
-            faint = (y * 5 + base) % 16 < 3  # the light thins and gathers along the ridge
-            lit.append((x, y, VEIL[0 if faint else 2 if (y * 5 + base) % 16 in (8, 9, 10) else 1]))
-    save('veilbark', over(trunk, shine(lit))); save('veilbark_glow', shine(lit))
+    for base, sway, turn, reach in ((2, 1.0, 0.0, (0, 16)), (7, 1.3, 2.1, (3, 14)), (12, 1.0, 4.2, (0, 16))):
+        for y in range(*reach):
+            x = base + round(sway * math.sin(2 * math.pi * y / S + turn))
+            put(trunk, x - 1, y, BONEW[5] if (y * 3 + base) % 7 else BONEW[4]); put(trunk, x, y, BONEW[2]); put(trunk, x + 1, y, BONEW[0] if (y * 5 + base) % 11 else BONEW[1])
+    for x, y in scatter(1481, 7, 4): put(trunk, x, y, BONEW[1])
+    save('veilbark', trunk)
+    # Each crack follows a ridge, brightest in its middle.
+    for name, base, sway, turn, reach in (('veilbark_vein', 2, 1.0, 0.0, (0, 16)), ('veilbark_thread', 12, 1.0, 4.2, (4, 16)), ('veilbark_glint', 7, 1.3, 2.1, (3, 11))):
+        im, lit, mid = trunk.copy(), [], sum(reach) / 2
+        for y in range(*reach):
+            x = base + round(sway * math.sin(2 * math.pi * y / S + turn))
+            near = 1 - abs(y + 0.5 - mid) / (mid - reach[0])
+            put(im, x + 1, y, BONEW[0])
+            lit.append((x, y, VEIL[2 if near > 0.75 else 1 if near > 0.4 else 0]))
+        save(name, over(im, shine(lit))); save(name + '_glow', shine(lit))
 
     # Vigil Lamp: only the middle 8 x 8 shows, on every side of the lamp: one steady tongue behind amber glass
     lamp = canvas(FLAME[1])

@@ -1,0 +1,24 @@
+{
+  "note": "From sound/music/abyss/music.boss.hydra.json. living heads: 1 to 2 = 1, 3 to 4 = 2, 5 to 6 = 3, 7 to 9 = 4",
+  "bpm": 176,
+  "beats_per_bar": 6,
+  "samples": 4329818,
+  "start": "1",
+  "versions": {
+    "hold": "darktorch:music/boss/hydra/hold",
+    "1": "darktorch:music/boss/hydra/1",
+    "2": "darktorch:music/boss/hydra/2",
+    "3": "darktorch:music/boss/hydra/3",
+    "4": "darktorch:music/boss/hydra/4"
+  },
+  "default": {
+    "on": "bar",
+    "fade_beats": 2.933
+  },
+  "steps": {
+    "hold": {
+      "on": "now",
+      "fade_beats": 2.933
+    }
+  }
+}

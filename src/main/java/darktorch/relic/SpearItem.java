@@ -34,6 +34,12 @@ public final class SpearItem extends RelicItem {
     public static final int HOLD = 30, REACH = 24, RADIUS = 3, GAP = 8, BRIEF = 2400;
     static final String DAY = "darktorch_spear_day";
 
+    /** The day's lasting island is spent even if its wielder dies: carry the day across. */
+    static void cloned(net.neoforged.neoforge.event.entity.player.PlayerEvent.Clone event) {
+        long day = event.getOriginal().getPersistentData().getLongOr(DAY, -1L);
+        if (day >= 0) event.getEntity().getPersistentData().putLong(DAY, day);
+    }
+
     SpearItem(Properties properties) {
         super(properties, Grade.BRIAH, true);
     }

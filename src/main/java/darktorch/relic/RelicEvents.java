@@ -66,6 +66,7 @@ final class RelicEvents {
         bus.addListener(PareidoliaItem::tossed);
         bus.addListener(PareidoliaItem::died);
         bus.addListener(PareidoliaItem::cloned);
+        bus.addListener(SpearItem::cloned);
         bus.addListener(ClarentItem::killed);
         bus.addListener(ClarentItem::hit);
         bus.addListener(ClarentItem::dropped);

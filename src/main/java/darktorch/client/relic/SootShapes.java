@@ -156,7 +156,7 @@ final class SootShapes {
         Vec3 eye = p.getEyePosition(), look = p.getViewVector(1);
         Entity best = null;
         double most = 0.97;
-        for (Entity e : p.level().getEntities(p, p.getBoundingBox().inflate(SootJarItem.HAND_REACH), e -> e instanceof Mob m && !ClarentItem.great(m))) {
+        for (Entity e : p.level().getEntities(p, p.getBoundingBox().inflate(SootJarItem.HAND_REACH), e -> e instanceof Mob m && !ClarentItem.huge(m))) {
             Vec3 to = e.position().add(0, e.getBbHeight() / 2, 0).subtract(eye);
             double dot = to.normalize().dot(look);
             if (to.length() <= SootJarItem.HAND_REACH && dot > most && p.hasLineOfSight(e)) {

@@ -162,7 +162,7 @@ public final class SootJarItem extends RelicItem implements RelicItem.Power {
         Vec3 eye = p.getEyePosition(), look = p.getViewVector(1);
         Entity best = null;
         double bestDot = 0.97;
-        for (Entity e : level.getEntities(p, p.getBoundingBox().inflate(HAND_REACH), e -> e instanceof ItemEntity || e instanceof Mob m && !ClarentItem.great(m))) {
+        for (Entity e : level.getEntities(p, p.getBoundingBox().inflate(HAND_REACH), e -> e instanceof ItemEntity || e instanceof Mob m && !ClarentItem.huge(m))) {
             Vec3 to = e.position().add(0, e.getBbHeight() / 2, 0).subtract(eye);
             double dot = to.normalize().dot(look);
             if (to.length() <= HAND_REACH && dot > bestDot && p.hasLineOfSight(e)) {
