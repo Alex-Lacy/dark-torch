@@ -127,3 +127,41 @@ GOODS = {
 }
 for floor, things in GOODS.items():
     write(D / f'loot_table/chests/{floor}_goods.json', {'type': 'minecraft:chest', 'pools': [{'rolls': {'type': 'minecraft:uniform', 'min': 2, 'max': 5}, 'entries': [item(*t) for t in things]}]})
+
+# ---- Paradise ----
+
+
+def lands():
+    """Its three countries. Nothing is spawned in any of them."""
+    for name, (title, sky, fog, grass, leaves, water) in {
+            'paradise_orchard': ('Paradise, the Orchard', '#7fc0ff', '#d6ecff', '#74c94c', '#5fb23c', '#3fa9f0'),
+            'paradise_river': ('Paradise, the River', '#86c8ff', '#dcf3ff', '#6fd068', '#6cbf4e', '#46c4f2'),
+            'paradise_marble': ('Paradise, the Marble', '#8fc4ff', '#f3f6ff', '#93cf5a', '#7dba4a', '#5cb4f6')}.items():
+        write(D / f'worldgen/biome/{name}.json', {
+            'attributes': {'minecraft:visual/sky_color': sky, 'minecraft:visual/fog_color': fog, 'minecraft:gameplay/natural_mob_spawns': {'argument': {'spawn_costs': {}, 'spawns_by_category': {
+                k: [] for k in ('ambient', 'axolotls', 'creature', 'misc', 'monster', 'underground_water_creature', 'water_ambient', 'water_creature')}}, 'modifier': 'overlay'}},
+            'carvers': [], 'downfall': 0.4, 'effects': {'water_color': water, 'grass_color': grass, 'foliage_color': leaves, 'dry_foliage_color': grass}, 'features': [], 'has_precipitation': False, 'temperature': 0.8})
+        words[f'biome.darktorch.{name}'] = title
+
+
+lands()
+write(D / 'dimension/paradise.json', {'type': 'darktorch:paradise', 'generator': {'type': 'darktorch:paradise', 'biome_source': {'type': 'darktorch:paradise', 'lands': [f'darktorch:paradise_{k}' for k in ('orchard', 'river', 'marble')]}}})
+write(D / 'dimension_type/paradise.json', {
+    'ambient_light': 0.42,
+    'attributes': {
+        'minecraft:audio/background_music': {'default': {'sound': {'sound_id': 'darktorch:music.abyss.pardes'}, 'min_delay': 1200, 'max_delay': 4800}},
+        'minecraft:gameplay/bed_rule': {'can_set_spawn': 'always', 'can_sleep': 'never', 'error_message': {'translate': 'message.darktorch.paradise.day'}},
+        'minecraft:gameplay/respawn_anchor_works': False,
+        'minecraft:visual/ambient_light_color': '#4a4436', 'minecraft:visual/cloud_color': '#70ffffff', 'minecraft:visual/cloud_height': 236.33,
+        'minecraft:visual/fog_color': '#dcefff', 'minecraft:visual/sky_color': '#7fc0ff', 'minecraft:visual/sun_angle': 338.0},
+    'coordinate_scale': 1.0, 'has_ceiling': False, 'has_ender_dragon_fight': False, 'has_fixed_time': True, 'has_skylight': True, 'height': 256, 'infiniburn': '#minecraft:infiniburn_overworld',
+    'logical_height': 256, 'min_y': 0, 'monster_spawn_block_light_limit': 0, 'monster_spawn_light_level': 0, 'timelines': []})
+write(D / 'tags/item/opens_the_shut_door.json', {'values': [{'id': 'darktorch:crown_of_sacrifice', 'required': False}]})
+words |= {'message.darktorch.paradise.welcome': 'You may stay.', 'message.darktorch.paradise.other': 'Other', 'message.darktorch.paradise.day': 'It is always day here.',
+          'message.darktorch.paradise.leaving': 'Stay in the light, and it lets you out.', 'message.darktorch.paradise.leaving_first': 'Leaving will cost you a heart, for good. Stay in the light if you still mean to.',
+          'message.darktorch.paradise.looked': 'You looked too long.', 'message.darktorch.paradise.washed': 'What you were given has gone back where it came from.',
+          'message.darktorch.paradise.cut': 'It was here before you. Your name is Other now, until something you plant has grown.', 'message.darktorch.paradise.planted': 'Now let it grow.',
+          'message.darktorch.paradise.grown': 'You have your name again.', 'message.darktorch.paradise.water': 'Do not say: water, water.',
+          'message.darktorch.paradise.honey': 'Sweet, and enough.', 'message.darktorch.paradise.honey_more': 'More is too much.',
+          'find.darktorch.carved_name.1': 'you were', 'find.darktorch.carved_name.2': 'here'}
+write(names / 'en_us.json', words)

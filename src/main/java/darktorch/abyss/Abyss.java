@@ -44,6 +44,8 @@ public final class Abyss {
     static {
         GENERATORS.register("abyss", () -> AbyssGenerator.CODEC);
         BIOMES.register("abyss", () -> AbyssBiomes.CODEC);
+        GENERATORS.register("paradise", () -> GardenGenerator.CODEC);
+        BIOMES.register("paradise", () -> GardenGenerator.Lands.CODEC);
     }
 
     /** The Abyss never sends or simulates more than this many chunks round a player: the fog hides anything further. */
@@ -98,6 +100,7 @@ public final class Abyss {
         Grove.register(gameBus);
         DisputersHall.register(gameBus);
         Eden.register(modBus, gameBus);
+        Paradise.register(modBus, gameBus);
         Unheard.register(gameBus);
         Mire.register(gameBus);
         gameBus.addListener(Keepers::died);
@@ -304,6 +307,13 @@ public final class Abyss {
                 .then(Commands.literal("goto").then(Commands.argument("place", com.mojang.brigadier.arguments.StringArgumentType.word())
                         .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(AbyssPlaces.names(), b))
                         .executes(c -> go(c.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "place")))))
+                .then(Commands.literal("paradise").executes(c -> {
+                    Paradise.visit(c.getSource().getPlayerOrException());
+                    return 1;
+                }).then(Commands.literal("open").executes(c -> {
+                    Paradise.open(c.getSource().getPlayerOrException());
+                    return 1;
+                })))
                 .then(Commands.literal("gallery").then(Commands.argument("floor", com.mojang.brigadier.arguments.StringArgumentType.word()).then(Commands.argument("look", IntegerArgumentType.integer(0, 3))
                         .executes(c -> FindsGallery.show(c.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "floor"), IntegerArgumentType.getInteger(c, "look"))))))
                 .then(Commands.literal("moon").then(Commands.argument("phase", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0, 7.999)).executes(c -> Yesod.moon(c.getSource(), com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(c, "phase")))))
@@ -356,6 +366,7 @@ public final class Abyss {
 
     private static int go(CommandSourceStack source, String place) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
+        if (place.startsWith("paradise_")) return Paradise.go(source, player, place);
         ServerLevel abyss = source.getServer().getLevel(LEVEL);
         AbyssPlaces.Place at = abyss == null ? null : AbyssPlaces.find(AbyssLight.map(abyss), abyss.getGameTime(), place, player.level() == abyss ? player.position() : Vec3.ZERO);
         if (at == null) {

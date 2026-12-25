@@ -13,7 +13,7 @@ final class FindSites {
 
     private static final Map<String, Build> BUILD = new HashMap<>();
     /** What grows over a find in its second look, and what somebody leaves by it, by floor. */
-    private static final Map<Integer, String[]> SINCE = Map.of(
+    private static final Map<Integer, String[]> SINCE = new HashMap<>(Map.of(
             AbyssMap.KETER, new String[] {"ash_lichen[down=true]||pale_ash[layers=2]|pale_ash[layers=3]", "candle[candles=2]"},
             AbyssMap.CHOKMAH, new String[] {"stargrass|stargrass|comet_thistle", "candle[candles=2,lit=true]"},
             AbyssMap.BINAH, new String[] {"asphodel||moss_carpet", "black_candle[candles=2]"},
@@ -23,7 +23,7 @@ final class FindSites {
             AbyssMap.TIFERET, new String[] {"short_grass|poppy|", "yellow_candle[candles=2,lit=true]"},
             AbyssMap.NETZACH, new String[] {"dead_rose|briar|", "green_candle[candles=2]"},
             AbyssMap.MALKUTH, new String[] {"edom_thorn|edom_nettle|", "spent_torch"},
-            AbyssMap.YESOD, new String[] {"short_grass|white_tulip|", "white_candle[candles=2,lit=true]"});
+            AbyssMap.YESOD, new String[] {"short_grass|white_tulip|", "white_candle[candles=2,lit=true]"}));
 
     /** One that a second look may break, if it stands tall enough to. The name is its floor's and its own: "keter_toy 7" with the ground it needs is in {@link Finds}. */
     static void add(String name, Consumer<Kit> build) {
@@ -40,6 +40,7 @@ final class FindSites {
     }
 
     static {
+        SINCE.put(AbyssMap.PARADISE, new String[] {"short_grass|dandelion|", "short_grass"});
         KeterFinds.all();
         ChokmahFinds.all();
         BinahFinds.all();
@@ -49,6 +50,7 @@ final class FindSites {
         NetzachFinds.all();
         YesodFinds.all();
         MalkuthFinds.all();
+        GardenFinds.all();
         Works.all();
     }
 

@@ -56,6 +56,7 @@ public final class Finds {
             {"yesod_low", "lone_anchor drying_net 7 shells_in_order drowned_bell 7 tide_gauge boat_in_air 7 ballast figurehead 7 mist_lantern vertebra eel_slick 8 single_boot"},
             {"yesod_ivory_country", "empty_mirror ivory_hare ivory_door wet_well two_shadows open_bed ivory_table tusk_gate 7 prints_that_stop ivory_garden 7 nobodys_farm 7"},
             {"yesod", "arch waymark rest fallen_pillar 10"},
+            {"paradise", "ladder half_basket pruning_hook sandals full_cup second_chair carved_name swing 7 true_sundial unlit_lamp strung_harp little_bell hive bird_bath mended_wheel open_book sheaf own_footprints fishing_rod flower_crown"},
     };
 
     /** The buildings: a country or a floor, then each one's name, its level ground, and how many of a thousand ordinary islands there have it. */
@@ -87,11 +88,14 @@ public final class Finds {
             {"malkuth", "sweet_well 9 3"},
             {"yesod_high", "shepherds_fold 14 8"},
             {"yesod_low", "bell_buoy 8 8"},
+            {"paradise", "bright_place 13 1 garden_wall 15 1 threshing_floor 10 1 clean_press 10 1 dovecote 8 1 fig_bench 8 1"},
     };
 
     public static final List<Find> ALL = new ArrayList<>();
     private static final Map<Countries, int[]> BUILT = new EnumMap<>(Countries.class);
     private static final Map<Countries, int[]> IN = new EnumMap<>(Countries.class);
+    /** Paradise's, small and built. */
+    static final int[] GARDEN, GARDEN_WORKS;
 
     static {
         for (String[] list : LISTS) {
@@ -110,6 +114,8 @@ public final class Finds {
             String[] words = list[1].split("\\s+");
             for (int k = 0; k < words.length; k += 3) ALL.add(new Find(AbyssMap.floorKey(slab) + "_" + words[k], slab, country, Double.parseDouble(words[k + 1]), Double.parseDouble(words[k + 2]) / 1000));
         }
+        GARDEN = java.util.stream.IntStream.range(0, ALL.size()).filter(k -> ALL.get(k).slab == AbyssMap.PARADISE && ALL.get(k).share == 0).toArray();
+        GARDEN_WORKS = java.util.stream.IntStream.range(0, ALL.size()).filter(k -> ALL.get(k).slab == AbyssMap.PARADISE && ALL.get(k).share > 0).toArray();
         for (Countries c : Countries.values()) {
             BUILT.put(c, java.util.stream.IntStream.range(0, ALL.size()).filter(k -> ALL.get(k).share > 0 && (ALL.get(k).country == c || ALL.get(k).country == null && ALL.get(k).slab == c.slab)).toArray());
             // Those of the country first, then the floor's, dealt in among them.
@@ -136,7 +142,7 @@ public final class Finds {
 
     private static int slab(String floor) {
         // From the bottom, because the Fall is named after Malkuth too.
-        for (int s = AbyssMap.FLOORS - 1; s >= 0; s--) if (AbyssMap.floorKey(s).equals(floor)) return s;
+        for (int s = AbyssMap.PARADISE; s >= 0; s--) if (AbyssMap.floorKey(s).equals(floor)) return s;
         throw new IllegalArgumentException("No floor or country called " + floor);
     }
 

@@ -1,0 +1,111 @@
+package darktorch.gametest;
+
+import darktorch.DarkTorchMod;
+import darktorch.abyss.AbyssBlocks;
+import darktorch.abyss.Paradise;
+import java.util.function.Consumer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.TestData;
+import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+
+/** The door out of Malkuth, and what the garden behind it does. */
+@EventBusSubscriber(modid = DarkTorchMod.MODID)
+final class ParadiseGameTests {
+    private ParadiseGameTests() {}
+
+    @SubscribeEvent
+    static void onRegister(RegisterGameTestsEvent event) {
+        if (!DarkTorchGameTests.wanted()) return;
+        Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("paradise"));
+        add(event, env, "door_is_open_to_one", ParadiseGameTests::door);
+        add(event, env, "everything_grows", ParadiseGameTests::soil);
+        add(event, env, "marble_is_not_water", ParadiseGameTests::marble);
+        add(event, env, "cut_the_shoots", ParadiseGameTests::shoots);
+    }
+
+    private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
+        String id = "paradise_" + name;
+        event.registerTest(DarkTorchMod.id(id), new DarkTorchGameTests.Instance(new TestData<>(
+                env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), 400, 0, true, Rotation.NONE, false, 1, 1, false, 8), id, body));
+    }
+
+    private static void check(GameTestHelper helper, boolean ok, String message) {
+        if (!ok) throw helper.assertionException(Component.literal(message));
+    }
+
+    private static ServerPlayer player(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        return p;
+    }
+
+    private static void door(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1, 1, 1), pos = helper.absolutePos(at);
+        helper.setBlock(at, AbyssBlocks.SHUT_DOOR_LEAF.get());
+        ServerPlayer in = player(helper), out = player(helper);
+        Paradise.open(in);
+        var leaf = helper.getBlockState(at);
+        check(helper, leaf.getCollisionShape(helper.getLevel(), pos, CollisionContext.of(in)).isEmpty(), "the door is shut to whoever opened it");
+        check(helper, !leaf.getCollisionShape(helper.getLevel(), pos, CollisionContext.of(out)).isEmpty(), "the door is open to somebody else");
+        check(helper, !leaf.getCollisionShape(helper.getLevel(), pos).isEmpty(), "the door is open to everything");
+        helper.succeed();
+    }
+
+    private static void soil(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1, 1, 1), up = helper.absolutePos(at.above());
+        helper.setBlock(at, AbyssBlocks.GARDEN_TURF.get());
+        for (Block b : new Block[] {Blocks.WHEAT, Blocks.NETHER_WART, Blocks.CACTUS, Blocks.SUGAR_CANE, Blocks.OAK_SAPLING, Blocks.CRIMSON_FUNGUS, Blocks.WITHER_ROSE, Blocks.BAMBOO, Blocks.RED_MUSHROOM, Blocks.SWEET_BERRY_BUSH, Blocks.CHORUS_FLOWER, Blocks.DEAD_BUSH})
+            check(helper, b.defaultBlockState().canSurvive(helper.getLevel(), up), b + " won't grow");
+        helper.succeed();
+    }
+
+    private static void marble(GameTestHelper helper) {
+        BlockPos at = new BlockPos(1, 1, 1);
+        helper.setBlock(at, AbyssBlocks.CLEAR_MARBLE.get());
+        ServerPlayer p = player(helper);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BUCKET));
+        helper.useBlock(at, p);
+        check(helper, p.getMainHandItem().isEmpty(), "the bucket didn't break");
+        helper.succeed();
+    }
+
+    /** Break one of the first saplings and your name is Other, until something you've planted has grown. */
+    private static void shoots(GameTestHelper helper) {
+        BlockPos ground = new BlockPos(1, 1, 1), at = ground.above();
+        helper.setBlock(ground, AbyssBlocks.GARDEN_TURF.get());
+        helper.setBlock(at, AbyssBlocks.FIRST_SHOOT.get());
+        ServerPlayer p = player(helper);
+        p.snapTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 2, 3.5)));
+        Paradise.standIn = helper.getLevel();
+        try {
+            p.gameMode.destroyBlock(helper.absolutePos(at));
+            check(helper, Paradise.isOther(p) && p.getDisplayName().getString().contains("Other"), "still called " + p.getDisplayName().getString());
+            helper.setBlock(at, Blocks.AIR);
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.OAK_SAPLING));
+            BlockPos on = helper.absolutePos(ground);
+            p.gameMode.useItemOn(p, helper.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(on).add(0, 0.5, 0), net.minecraft.core.Direction.UP, on, false));
+            check(helper, helper.getBlockState(at).is(Blocks.OAK_SAPLING), "didn't plant it");
+            for (int n = 0; n < 60 && Paradise.isOther(p); n++) if (helper.getBlockState(at).getBlock() instanceof net.minecraft.world.level.block.SaplingBlock s) s.advanceTree(helper.getLevel(), helper.absolutePos(at), helper.getBlockState(at), helper.getLevel().getRandom());
+            check(helper, !Paradise.isOther(p), "it grew, and the name is still gone");
+        } finally {
+            Paradise.standIn = null;
+        }
+        helper.succeed();
+    }
+}

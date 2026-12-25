@@ -148,7 +148,7 @@ final class KingdomLand {
     }
 
     /** An old olive: a thick twisted bole that splits low into two or three limbs, each with a thin head of leaves or none. */
-    private static void olive(Builder b, long x, int y, long z, long h) {
+    static void olive(Builder b, long x, int y, long z, long h) {
         BlockState wood = block("olive_log"), leaves = block("olive_leaves");
         int bole = 2 + (int) (unit(h, 3) * 2), limbs = 2 + (int) (unit(h, 4) * 2);
         for (int k = -2; k < bole; k++) b.put(x, y + k, z, wood);

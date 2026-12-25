@@ -15,6 +15,8 @@ public final class AbyssMap {
     public static final int KETER = 0, CHOKMAH = 1, BINAH = 2, DAAT = 3, CHESED = 4, GEVURAH = 5, TIFERET = 6, NETZACH = 7, HOD = 8, YESOD = 9;
     /** Malkuth's own slab, and the first of the two over it that have nothing in them but the last roots: about ninety seconds of falling. */
     public static final int FALL = 10, MALKUTH = 12;
+    /** Not a slab: the garden behind the door, which has a world of its own, where its finds are listed as if it were the floor below. */
+    public static final int PARADISE = 13;
     /** Floors built so far, counting the two empty slabs. */
     public static final int FLOORS = 13;
 
@@ -31,7 +33,7 @@ public final class AbyssMap {
         return slab - 1;
     }
 
-    private static final String[] FLOOR_KEYS = {"keter", "chokmah", "binah", "daat", "chesed", "gevurah", "tiferet", "netzach", "hod", "yesod", "malkuth", "malkuth", "malkuth"};
+    private static final String[] FLOOR_KEYS = {"keter", "chokmah", "binah", "daat", "chesed", "gevurah", "tiferet", "netzach", "hod", "yesod", "malkuth", "malkuth", "malkuth", "paradise"};
 
     /** The floor's name key, as in "relic.darktorch.floor.<key>". */
     public static String floorKey(int slab) {
@@ -141,6 +143,8 @@ public final class AbyssMap {
     public final Hearts hearts = new Hearts(this);
     /** Malkuth's altars, rivers, land and ruins. */
     public final Kingdom kingdom = new Kingdom(this);
+    /** Paradise, which is in a world of its own. */
+    final Garden garden;
     /** Hod's rooms. */
     public final HodMap hod;
 
@@ -152,6 +156,7 @@ public final class AbyssMap {
     public AbyssMap(long seed) {
         this.seed = seed;
         hod = new HodMap(seed, hearts);
+        garden = new Garden(seed);
     }
 
     /** The Abyss's own seed: safe to tell clients, since it's a one-way hash of the world's. */

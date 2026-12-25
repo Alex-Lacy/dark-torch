@@ -1452,6 +1452,45 @@ named('spent_torch')
 drops('spent_torch', {'type': 'minecraft:item', 'name': 'minecraft:stick'})
 state('carried_light', {'variants': {'': {'model': model('carried_light', {'textures': {'particle': TEX + 'kingdomstone'}})}}})
 named('carried_light', name='Light')
+# ---- Paradise ----
+
+cube('garden_loam', tool=shovel)
+raw_ground('garden_loam')
+m = model('garden_turf', {'parent': MC + 'cube_bottom_top', 'textures': {'top': TEX + 'garden_turf', 'side': TEX + 'garden_turf_side', 'bottom': TEX + 'garden_loam'}})
+state('garden_turf', {'variants': {'': [{'model': m, **({'y': y} if y else {})} for y in QUARTERS]}})
+item('garden_turf', m)
+named('garden_turf', shovel)
+drops('garden_turf')
+cube('gold_sand', tool=shovel)
+raw_ground('gold_sand', turns=QUARTERS)
+# The very same surface as water has, at the same height, over marble you can see through it.
+wet = {'from': [0, 14.2, 0], 'to': [16, 14.2, 16], 'faces': {'up': {'uv': [0, 0, 16, 16], 'texture': '#water', 'tintindex': 0}}}
+bed = {'from': [0, 0, 0], 'to': [16, 6, 16], 'faces': {'up': {'uv': [0, 0, 16, 16], 'texture': '#bed'}, 'down': {'texture': '#bed', 'cullface': 'down'}, **{f: {'uv': [0, 10, 16, 16], 'texture': '#bed', 'cullface': f} for f in ('north', 'south', 'east', 'west')}}}
+m = model('clear_marble', {'parent': MC + 'block', 'render_type': 'minecraft:translucent', 'textures': {'particle': TEX + 'clear_marble', 'bed': TEX + 'polished_palace_marble', 'water': {'sprite': MC + 'water_still', 'force_translucent': True}}, 'elements': [bed, wet]})
+state('clear_marble', {'variants': {'': {'model': m}}})
+flat('clear_marble', TEX + 'clear_marble')
+named('clear_marble', pickaxe)
+drops('clear_marble')
+# It shines a little less than it seems to.
+for b in ('spring_eye',):
+    m = model(b, {'parent': MC + 'block', 'textures': {'particle': TEX + b, 'all': TEX + b}, 'elements': [box('#all', True)]})
+    state(b, {'variants': {'': {'model': m}}})
+    item(b, m)
+    named(b)
+plant('first_shoot', name='Old Sapling')
+drops('first_shoot', {'type': 'minecraft:item', 'name': 'minecraft:stick'})
+state('garden_fruit', {'variants': {f'sort={n}': {'model': model(f'garden_fruit_{c}', {'ambientocclusion': False, 'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + f'garden_fruit_{c}', 'cross': TEX + f'garden_fruit_{c}'}, 'elements': cross()})} for n, c in enumerate(('red', 'yellow', 'fig'))}})
+named('garden_fruit', name='Fruit')
+m = model('garden_hive', {'parent': MC + 'orientable', 'textures': {'top': TEX + 'garden_hive_side', 'side': TEX + 'garden_hive_side', 'front': TEX + 'garden_hive_front'}})
+state('garden_hive', {'variants': {f'facing={f}': {'model': m, **({'y': y} if y else {})} for f, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270))}})
+item('garden_hive', m)
+named('garden_hive', axe, name='Full Hive')
+drops('garden_hive')
+pane = {'from': [0, 0, 7], 'to': [16, 16, 9], 'light_emission': 15, 'shade': False, 'faces': {f: {'uv': [0, 0, 16, 16], 'texture': '#all'} for f in ('north', 'south')}}
+m = model('garden_light', {'ambientocclusion': False, 'textures': {'particle': TEX + 'garden_light', 'all': TEX + 'garden_light'}, 'elements': [pane]})
+state('garden_light', {'variants': {'axis=z': {'model': m}, 'axis=x': {'model': m, 'y': 90}}})
+named('garden_light', name='The Way Out')
+
 names |= {'biome.darktorch.malkuth': 'Malkuth, the Kingdom', 'relic.darktorch.floor.malkuth': 'Malkuth'}
 
 EPITAPHS = ['Gone down.', 'She said she would be back by supper.', 'Here lies the lamp-bearer. The lamp was not found.', 'He counted the stars and lost count.', 'Rest. It is allowed here.',

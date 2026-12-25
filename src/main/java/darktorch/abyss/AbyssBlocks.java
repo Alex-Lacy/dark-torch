@@ -452,7 +452,7 @@ public final class AbyssBlocks {
     /** An altar, with the empty throne on one side of it and the shut door on the other. None of it can be broken. */
     public static final DeferredBlock<Block> OFFERING_STONE = lasting("offering_stone", MapColor.TERRACOTTA_BROWN), CLEAN_MARBLE = lasting("clean_marble", MapColor.SNOW), CLEAN_MARBLE_TRIM = lasting("clean_marble_trim", MapColor.SNOW),
             SHUT_DOOR_FRAME = lasting("shut_door_frame", MapColor.COLOR_BLACK);
-    public static final DeferredBlock<ShutDoorBlock> SHUT_DOOR_LEAF = block("shut_door_leaf", ShutDoorBlock::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(-1f, 3600000f).noLootTable().sound(SoundType.DEEPSLATE));
+    public static final DeferredBlock<ShutDoorBlock> SHUT_DOOR_LEAF = block("shut_door_leaf", ShutDoorBlock::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(-1f, 3600000f).noLootTable().noOcclusion().dynamicShape().sound(SoundType.DEEPSLATE));
     /** What a torch is when the dark has put it out. */
     public static final DeferredBlock<AbyssPlantBlock> SPENT_TORCH = bare("spent_torch", AbyssPlantBlock::new, p -> plant(p, MapColor.COLOR_BLACK).sound(SoundType.WOOD));
     public static final DeferredBlock<CarriedLightBlock> CARRIED_LIGHT = bare("carried_light", CarriedLightBlock::new, p -> p.mapColor(MapColor.NONE).strength(-1f, 0f).noLootTable().noCollision().noOcclusion().replaceable().air().pushReaction(PushReaction.POPPED).lightLevel(s -> 14));
@@ -460,6 +460,23 @@ public final class AbyssBlocks {
     /** A light that won't be there long, and what a Pitch creeper leaves on the ground. */
     public static final DeferredBlock<darktorch.abyss.kin.PassingLightBlock> PASSING_LIGHT = bare("passing_light", darktorch.abyss.kin.PassingLightBlock::new, p -> p.mapColor(MapColor.NONE).strength(-1f, 0f).noLootTable().noCollision().noOcclusion().replaceable().air().pushReaction(PushReaction.POPPED).lightLevel(s -> 11));
     public static final DeferredBlock<darktorch.abyss.kin.SpiltPitchBlock> SPILT_PITCH = bare("spilt_pitch", darktorch.abyss.kin.SpiltPitchBlock::new, p -> p.mapColor(MapColor.FIRE).instabreak().noLootTable().noCollision().noOcclusion().replaceable().pushReaction(PushReaction.POPPED).sound(SoundType.HONEY_BLOCK).lightLevel(s -> 12));
+
+    // ---- Paradise ----
+
+    public static final DeferredBlock<Paradise.SoilBlock> GARDEN_LOAM = block("garden_loam", Paradise.SoilBlock::new, p -> p.mapColor(MapColor.DIRT).strength(0.5f).sound(SoundType.ROOTED_DIRT).randomTicks()),
+            GARDEN_TURF = block("garden_turf", Paradise.SoilBlock::new, p -> p.mapColor(MapColor.GRASS).strength(0.6f).sound(SoundType.GRASS).randomTicks());
+    public static final DeferredBlock<Block> GOLD_SAND = block("gold_sand", Block::new, p -> p.mapColor(MapColor.GOLD).strength(0.5f).sound(SoundType.SAND));
+    public static final DeferredBlock<Paradise.ClearMarbleBlock> CLEAR_MARBLE = block("clear_marble", Paradise.ClearMarbleBlock::new, p -> p.mapColor(MapColor.WATER).strength(1.8f, 7.2f).friction(0.92f).noOcclusion().requiresCorrectToolForDrops().sound(SoundType.CALCITE));
+    public static final DeferredBlock<Paradise.ShootBlock> FIRST_SHOOT = block("first_shoot", Paradise.ShootBlock::new, p -> plant(p, MapColor.PLANT).sound(SoundType.CHERRY_SAPLING));
+    public static final DeferredBlock<Paradise.FruitBlock> GARDEN_FRUIT = bare("garden_fruit", Paradise.FruitBlock::new, p -> p.mapColor(MapColor.COLOR_RED).instabreak().noCollision().noOcclusion().noLootTable().pushReaction(PushReaction.POPPED).sound(SoundType.CAVE_VINES));
+    public static final DeferredBlock<Paradise.HoneyBlock> GARDEN_HIVE = block("garden_hive", Paradise.HoneyBlock::new, p -> p.mapColor(MapColor.COLOR_YELLOW).strength(0.6f).sound(SoundType.WOOD));
+    /** What wells up at the bottom of the spring, and what fills the door from inside. */
+    public static final DeferredBlock<Block> SPRING_EYE = lit("spring_eye");
+    public static final DeferredBlock<Paradise.LightBlock> GARDEN_LIGHT = bare("garden_light", Paradise.LightBlock::new, p -> p.mapColor(MapColor.SNOW).strength(-1f, 3600000f).noLootTable().noCollision().noOcclusion().sound(SoundType.AMETHYST).lightLevel(s -> 15));
+
+    private static DeferredBlock<Block> lit(String name) {
+        return block(name, Block::new, p -> p.mapColor(MapColor.SNOW).strength(-1f, 3600000f).noLootTable().sound(SoundType.AMETHYST).lightLevel(s -> 15));
+    }
 
     // ---- The veil, and camps ----
 

@@ -30,6 +30,10 @@ public class AbyssBiomes extends BiomeSource implements BiomeResolver {
         this.countries = countries;
     }
 
+    static AbyssMap map() {
+        return map;
+    }
+
     /** Called before any of a world is loaded. */
     static void seed(long worldSeed) {
         map = new AbyssMap(AbyssMap.abyssSeed(worldSeed));

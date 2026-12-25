@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "top": "darktorch:block/abyss/garden_turf",
+  "side": "darktorch:block/abyss/garden_turf_side",
+  "bottom": "darktorch:block/abyss/garden_loam"
+ }
+}
