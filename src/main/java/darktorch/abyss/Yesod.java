@@ -458,6 +458,7 @@ public final class Yesod {
             p.sendOverlayMessage(Component.translatable("message.darktorch.cot.nothing"));
             return;
         }
+        if (darktorch.fight.LampEater.slept(p, cot)) return;
         if (!bed(map, cot)) {
             p.sendOverlayMessage(Component.translatable("message.darktorch.cot.restless"));
             return;

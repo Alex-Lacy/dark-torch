@@ -161,6 +161,10 @@ final class FightGameTests {
         add(event, "hunter_can_be_led_round_a_rib", HunterTests::led);
         add(event, "hunter_splits_and_then_joins", HunterTests::two);
         add(event, "hunter_must_be_stopped_at_the_last", HunterTests::ends);
+        add(event, "lamp_eater_shadow_lets_mares_in", LampEaterTests::shadow);
+        add(event, "lamp_eater_is_knocked_out_and_thrown_off", LampEaterTests::rings);
+        add(event, "lamp_eater_stoops_at_a_lantern", LampEaterTests::stoops);
+        add(event, "lamp_eater_is_the_lamp_in_the_end", LampEaterTests::lit);
         add(event, "separator_shows_each_their_side", SeparatorTests::sides);
         add(event, "separator_edge_bears_only_soft_steps", SeparatorTests::falls);
         add(event, "separator_foul_one_goes_out", SeparatorTests::foul);
