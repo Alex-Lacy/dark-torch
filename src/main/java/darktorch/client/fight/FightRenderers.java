@@ -45,6 +45,8 @@ public final class FightRenderers {
         event.registerEntityRenderer(FightMobs.GREAT_BOAR.get(), BoarRenderer::new);
         event.registerEntityRenderer(FightMobs.SMITH.get(), c -> new Boss<>(c, 120, SmithBody::read, SmithBody::draw));
         PROPS.put(FightMobs.SMITH.get(), SmithBody::prop);
+        event.registerEntityRenderer(FightMobs.WEEPING_MOTHER.get(), c -> new Boss<>(c, 40, (e, s) -> {}, (r, s) -> {}));
+        PROPS.put(FightMobs.WEEPING_MOTHER.get(), Bowl::prop);
         event.registerEntityRenderer(FightMobs.PROP.get(), c -> new Thing<>(c, PropState::new, PropState::read, PropState::draw));
         event.registerEntityRenderer(FightMobs.BOAR.get(), BoarRenderer.Small::new);
         event.registerEntityRenderer(FightMobs.BOAR_FLOWERS.get(), c -> new Thing<>(c, Growing::new, Growing::read, Growing::draw));
@@ -123,7 +125,8 @@ public final class FightRenderers {
 
         @Override
         protected AABB getBoundingBoxForCulling(T e, float partial) {
-            return e.getBoundingBox().inflate(8);
+            // A thread goes up out of sight.
+            return e instanceof Prop p && FAR.contains(p.kind()) ? e.getBoundingBox().inflate(40).expandTowards(0, 40, 0) : e.getBoundingBox().inflate(8);
         }
 
         @Override
@@ -145,7 +148,7 @@ public final class FightRenderers {
     static final class PropState extends EntityRenderState {
         String kind = "";
         int state;
-        float since, yaw;
+        float since, yaw, pitch;
         boolean flying;
         @Nullable EntityType<?> owner;
 
@@ -154,6 +157,7 @@ public final class FightRenderers {
             s.state = e.state();
             s.since = e.tickCount - e.since + partial;
             s.yaw = e.getYRot(partial);
+            s.pitch = e.getXRot(partial);
             s.flying = e.position().distanceToSqr(e.xo, e.yo, e.zo) > 0.01;
             s.owner = e.owner() == null ? null : e.owner().getType();
         }
@@ -165,6 +169,7 @@ public final class FightRenderers {
         }
     }
 
+    private static final java.util.Set<String> FAR = java.util.Set.of("thread", "shaft", "beam", "ghost");
     private static final Map<EntityType<?>, BiConsumer<Rig, PropState>> PROPS = new HashMap<>();
 
     /** The Boar's flowers and its bramble. */

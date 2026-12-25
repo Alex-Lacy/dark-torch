@@ -108,7 +108,18 @@ public final class Arena {
             ABOUT.clear();
         });
         bus.addListener((BreakBlockEvent e) -> stops(e, e.getLevel(), e.getPos(), e.getPlayer()));
-        bus.addListener((BlockEvent.EntityPlaceEvent e) -> stops(e, e.getLevel(), e.getPos(), e.getEntity()));
+        bus.addListener((BlockEvent.EntityPlaceEvent e) -> {
+            for (Fight<?> f : new ArrayList<>(ABOUT)) if (!f.isRemoved() && f.level() == e.getLevel() && f.keeps(e.getPos()) && f.lets(e.getPos())) return;
+            stops(e, e.getLevel(), e.getPos(), e.getEntity());
+        });
+        bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) -> {
+            if (!(e.getEntity() instanceof net.minecraft.server.level.ServerPlayer p) || e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return;
+            for (Fight<?> f : new ArrayList<>(ABOUT)) if (!f.isRemoved() && f.level() == p.level() && f.keeps(e.getPos()) && f.touched(p.level(), p, e.getPos())) {
+                e.setCanceled(true);
+                e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+                return;
+            }
+        });
         bus.addListener((net.neoforged.neoforge.event.level.ExplosionEvent.Detonate e) -> e.getAffectedBlocks().removeIf(p -> kept(e.getLevel(), p, null)));
     }
 

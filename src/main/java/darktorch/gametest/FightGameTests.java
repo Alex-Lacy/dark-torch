@@ -39,6 +39,12 @@ final class FightGameTests {
         add(event, "boar_charge_sticks_in_stone", FightGameTests::stone);
         add(event, "boar_charge_can_be_stepped_out_of", FightGameTests::lane);
         add(event, "fire_runs_along_bramble", FightGameTests::fuse);
+        add(event, "mother_arrow_cracks_and_then_breaks", MotherTests::breaks);
+        add(event, "mother_block_stops_a_plumb_shot_only", MotherTests::roof);
+        add(event, "mother_shield_saves_a_child", MotherTests::shield);
+        add(event, "mother_seven_home_is_enough", MotherTests::seven);
+        add(event, "mother_one_home_is_not", MotherTests::one);
+        add(event, "mother_child_can_be_carried_home", MotherTests::carried);
         add(event, "smith_blade_takes_three_cracks_well_apart", SmithTests::cracks);
         add(event, "smith_bar_can_be_spoiled_once", SmithTests::spoils);
         add(event, "smith_loses_no_more_than_his_share", SmithTests::share);

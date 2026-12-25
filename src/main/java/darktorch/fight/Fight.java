@@ -102,6 +102,16 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
         return false;
     }
 
+    /** Whether somebody may put a block there all the same. A fight that says so has to take it away again. */
+    protected boolean lets(BlockPos p) {
+        return false;
+    }
+
+    /** Somebody has used their hand on a block of its own. Returns whether that's all that comes of it. */
+    protected boolean touched(ServerLevel level, ServerPlayer by, BlockPos p) {
+        return false;
+    }
+
     /** What it mustn't walk into: where each stands, and how far round it to go. */
     protected List<Vec3> posts() {
         return List.of();
@@ -240,6 +250,22 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
         lair = key;
     }
 
+    /** Something about it that lasts, as a number, for as long as the world does. A boss with no lair of its own remembers nothing. */
+    protected long recall(ServerLevel level, String what) {
+        return lair == null ? 0 : Lairs.Ledger.of(level).get(lair + "#" + what);
+    }
+
+    protected void remember(ServerLevel level, String what, long value) {
+        if (lair != null) Lairs.Ledger.of(level).gone(lair + "#" + what, value);
+    }
+
+    /** It's over, without its dying. */
+    protected void beaten(ServerLevel level) {
+        if (lair != null) Lairs.beaten(level, lair);
+        net.minecraft.world.entity.ExperienceOrb.award(level, position(), ticks("experience", 300));
+        for (ServerPlayer p : fighters(level)) MusicNet.over(p, getId());
+    }
+
     @Override
     public boolean shouldBeSaved() {
         return lair == null && super.shouldBeSaved();
@@ -263,6 +289,11 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
         if (home != null) teleportTo(home.x, home.y, home.z);
     }
 
+    /** How much of its bar is full. */
+    protected float shown() {
+        return left();
+    }
+
     /** Which step of its music plays; see MusicDirector. */
     protected int music() {
         return 1;
@@ -279,7 +310,7 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
             health(alone * (1 + number("health_each", 0.5) * (most - 1)));
         }
         bar.setVisible(barred() && !joined.isEmpty());
-        bar.setProgress(Math.clamp(left(), 0, 1));
+        bar.setProgress(Math.clamp(shown(), 0, 1));
         for (ServerPlayer p : level.players()) if (p.distanceToSqr(this) < 80 * 80) bar.addPlayer(p);
         else bar.removePlayer(p);
         if (tickCount % 10 == 0) for (ServerPlayer p : all) MusicNet.fight(p, song(), getId(), true, music());

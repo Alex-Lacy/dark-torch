@@ -31,6 +31,7 @@ public final class FightMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<BoarFlowers>> BOAR_FLOWERS = thing("boar_flowers", BoarFlowers::new, 3, 0.9f);
 
     public static final DeferredHolder<EntityType<?>, EntityType<Smith>> SMITH = boss("smith", Smith::new, 2, 4.6f);
+    public static final DeferredHolder<EntityType<?>, EntityType<WeepingMother>> WEEPING_MOTHER = boss("weeping_mother", WeepingMother::new, 1, 1);
     public static final DeferredHolder<EntityType<?>, EntityType<Prop>> PROP = thing("fight_prop", Prop::new, 1, 1);
 
     /** The ordinary one, of which the Great Boar is the greatest. */
@@ -39,6 +40,16 @@ public final class FightMobs {
     static {
         AbyssBlocks.addToTab(AbyssBlocks.ITEMS.registerItem("boar_spawn_egg", SpawnEggItem::new, p -> p.spawnEgg(BOAR.get())));
     }
+
+    /** The youngest of the Weeping Mother's children, found a long way from her. */
+    public static final net.neoforged.neoforge.registries.DeferredBlock<net.minecraft.world.level.block.Block> STONE_CHILD = AbyssBlocks.block("stone_child", p -> new net.minecraft.world.level.block.Block(p) {
+        private static final net.minecraft.world.phys.shapes.VoxelShape SHAPE = net.minecraft.world.level.block.Block.box(4, 0, 4, 12, 16, 12);
+
+        @Override
+        protected net.minecraft.world.phys.shapes.VoxelShape getShape(net.minecraft.world.level.block.state.BlockState state, net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos, net.minecraft.world.phys.shapes.CollisionContext context) {
+            return SHAPE;
+        }
+    }, p -> p.mapColor(net.minecraft.world.level.material.MapColor.QUARTZ).strength(0.6f, 1200).noOcclusion().sound(net.minecraft.world.level.block.SoundType.CALCITE));
 
     private static <T extends Fight<?>> DeferredHolder<EntityType<?>, EntityType<T>> boss(String id, EntityType.EntityFactory<T> make, float w, float h) {
         DeferredHolder<EntityType<?>, EntityType<T>> type = TYPES.register(id, key -> EntityType.Builder.of(make, MobCategory.MONSTER).noLootTable().sized(w, h).eyeHeight(h * 0.8f)

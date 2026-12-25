@@ -61,6 +61,25 @@ public final class Lairs {
         return List.copyOf(ALL);
     }
 
+    /** Something small that belongs to a fight and is found somewhere else: one block, in the middle of its share of islands. It's put there once. */
+    private record Thing(String name, Supplier<? extends net.minecraft.world.level.block.Block> block, int slab, Kind kind, double share) {}
+
+    private static final List<Thing> THINGS = new ArrayList<>();
+
+    static void thing(String name, Supplier<? extends net.minecraft.world.level.block.Block> block, int slab, Kind kind, double share) {
+        THINGS.add(new Thing(name, block, slab, kind, share));
+    }
+
+    private static void leaves(ServerLevel level, Thing t, Island i) {
+        if (i.slab() != t.slab || i.kind() != t.kind || AbyssMap.unit(i.hash(), 79) >= t.share) return;
+        String key = t.name + "/" + Long.toHexString(i.hash());
+        if (Ledger.of(level).get(key) != 0 || !level.isPositionEntityTicking(BlockPos.containing(i.x(), i.y(), i.z()))) return;
+        Vec3 at = open(level, i);
+        if (at == null) return;
+        Ledger.of(level).gone(key, 1);
+        level.setBlock(BlockPos.containing(at), t.block.get().defaultBlockState(), 3);
+    }
+
     static void register(IEventBus bus) {
         bus.addListener(Lairs::tick);
         bus.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> {
@@ -83,6 +102,10 @@ public final class Lairs {
             return level.getDataStorage().computeIfAbsent(TYPE);
         }
 
+        long get(String key) {
+            return until.getOrDefault(key, 0L);
+        }
+
         boolean away(String key) {
             return until.getOrDefault(key, 0L) > System.currentTimeMillis();
         }
@@ -103,7 +126,10 @@ public final class Lairs {
         for (ServerPlayer p : level.players()) {
             int slab = Slabs.slabAt((long) Math.floor(p.getX()), (long) Math.floor(p.getZ()));
             if (p.isSpectator() || ALL.stream().noneMatch(l -> l.slab == slab)) continue;
-            for (Island i : AbyssLight.map(level).islands(slab, p.getX() - COMES, p.getZ() - COMES, p.getX() + COMES, p.getZ() + COMES, p.getY() - 40, p.getY() + 40)) for (Lair l : ALL) if (l.has(i)) wakes(level, l, i);
+            for (Island i : AbyssLight.map(level).islands(slab, p.getX() - COMES, p.getZ() - COMES, p.getX() + COMES, p.getZ() + COMES, p.getY() - 40, p.getY() + 40)) {
+                for (Lair l : ALL) if (l.has(i)) wakes(level, l, i);
+                for (Thing t : THINGS) leaves(level, t, i);
+            }
         }
     }
 
