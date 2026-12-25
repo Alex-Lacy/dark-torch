@@ -1498,8 +1498,8 @@ names |= {'itemGroup.darktorch.abyss': 'Dark Torch: the Abyss', 'biome.darktorch
 # ---- Gevurah's court (gevurah-boss-trial.md, gevurah-boss-seraph.md) ----
 # Judgment: the court's own damage, which fire resistance does not stop (it is in no fire tag).
 write(D / 'damage_type/judgment.json', {'exhaustion': 0.1, 'message_id': 'darktorch.judgment', 'scaling': 'never'})
-# STAND-IN look for the coal, until the art thread draws it.
-write(A / 'models/item/abyss/seraphs_coal.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': 'minecraft:item/fire_charge'}})
+# Drawn by tools/draw_seraphs_coal.py.
+write(A / 'models/item/abyss/seraphs_coal.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': ITEM + 'seraphs_coal'}})
 item('seraphs_coal', ITEM + 'seraphs_coal')
 item('seraph_spawn_egg', 'minecraft:item/blaze_spawn_egg')
 write(D / 'loot_table/entities/seraph.json', {'type': 'minecraft:entity', 'random_sequence': NS + 'entities/seraph', 'pools': [

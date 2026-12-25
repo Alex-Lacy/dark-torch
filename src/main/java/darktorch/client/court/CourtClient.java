@@ -13,7 +13,6 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
@@ -42,7 +41,7 @@ public final class CourtClient {
     @SubscribeEvent
     static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(Court.SERAPH.get(), Draw::new);
-        event.registerEntityRenderer(Court.COAL.get(), ThrownItemRenderer::new);
+        event.registerEntityRenderer(Court.COAL.get(), CoalClient.Draw::new);
     }
 
     static final class State extends LivingEntityRenderState {

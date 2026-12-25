@@ -3,6 +3,9 @@ package darktorch.court;
 import java.util.UUID;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -34,6 +37,10 @@ public class SeraphCoal extends ThrowableItemProjectile {
     static final double REACH = 2;
     static final float HEARTS = 5;
 
+    /** Told to clients, so that it is drawn heating up. */
+    private static final EntityDataAccessor<Boolean> DATA_STUCK = SynchedEntityData.defineId(SeraphCoal.class, EntityDataSerializers.BOOLEAN);
+
+    private int stuckSince;
     private Vec3 stuckAt;
     private UUID stuckTo;
     private int stuckFor = -1;
@@ -41,6 +48,22 @@ public class SeraphCoal extends ThrowableItemProjectile {
     public SeraphCoal(EntityType<? extends SeraphCoal> type, Level level) {
         super(type, level);
     }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_STUCK, false);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_STUCK.equals(key)) stuckSince = tickCount;
+    }
+
+    /** Ticks since it stuck, and ticks it flew, for drawing. */
+    public float stuckAge(float partial) { return stuck() ? tickCount - stuckSince + partial : 0; }
+    public float flown(float partial) { return stuck() ? stuckSince : tickCount + partial; }
 
     @Override
     protected Item getDefaultItem() {
@@ -64,12 +87,15 @@ public class SeraphCoal extends ThrowableItemProjectile {
 
     @Override
     public void tick() {
-        if (stuckFor < 0) {
+        if (stuckFor < 0 && !stuck()) {
             super.tick();
             if (!level().isClientSide() && tickCount > 200) discard();
             return;
         }
-        if (!(level() instanceof ServerLevel level)) return;
+        if (!(level() instanceof ServerLevel level)) {
+            baseTick();
+            return;
+        }
         Entity on = stuckTo != null ? level.getEntity(stuckTo) : null;
         if (stuckTo != null && (on == null || !on.isAlive())) {
             stuckAt = position();
@@ -107,6 +133,7 @@ public class SeraphCoal extends ThrowableItemProjectile {
 
     private void stick() {
         stuckFor = 0;
+        entityData.set(DATA_STUCK, true);
         setNoGravity(true);
         setDeltaMovement(Vec3.ZERO);
         if (stuckAt == null) stuckAt = position();
@@ -119,7 +146,7 @@ public class SeraphCoal extends ThrowableItemProjectile {
     }
 
     public boolean stuck() {
-        return stuckFor >= 0;
+        return entityData.get(DATA_STUCK);
     }
 
     /** 4 blocks across, 5 hearts at the centre, and alight. It hurts mobs as much as you. */
@@ -170,6 +197,7 @@ public class SeraphCoal extends ThrowableItemProjectile {
         stuckFor = in.getIntOr("Stuck", -1);
         if (stuckFor >= 0) {
             stuckAt = position();
+            entityData.set(DATA_STUCK, true);
             setNoGravity(true);
         }
     }
