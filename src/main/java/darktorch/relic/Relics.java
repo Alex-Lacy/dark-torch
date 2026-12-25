@@ -166,6 +166,16 @@ public final class Relics {
     public static final DeferredItem<RelicItem> WEDJAT = relic("wedjat", Grade.ATZILUTH, true);
     public static final DeferredItem<DropOfGall> DROP_OF_GALL = item("drop_of_gall", DropOfGall::new, p -> p.sword(net.minecraft.world.item.ToolMaterial.NETHERITE, 3.0f, -2.4f).fireResistant());
     public static final DeferredItem<OffendingEye> OFFENDING_EYE = item("offending_eye", OffendingEye::new, p -> p.stacksTo(1));
+    public static final DeferredItem<RelicItem> HELMET_OF_SALVATION = relic("helmet_of_salvation", Grade.YETZIRAH, true);
+    public static final DeferredItem<HodRelics.VoidSling> VOID_SLING = item("void_sling", HodRelics.VoidSling::new, p -> p.stacksTo(1));
+    public static final DeferredItem<RelicItem> IRON_ROAD = relic("iron_road", Grade.YETZIRAH, true);
+    public static final net.neoforged.neoforge.registries.DeferredBlock<net.minecraft.world.level.block.RailBlock> IRON_ROAD_RAIL = darktorch.ModBlocks.BLOCKS.register("iron_road_rail", key -> new net.minecraft.world.level.block.RailBlock(
+            net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, key))
+                    .noCollision().strength(0.7f).sound(net.minecraft.world.level.block.SoundType.METAL).noLootTable()));
+    public static final DeferredItem<HodRelics.PoisonCylinder> POISON_CYLINDER = item("poison_cylinder", HodRelics.PoisonCylinder::new, p -> p.stacksTo(1));
+    public static final DeferredItem<HodRelics.HandOfGlory> HAND_OF_GLORY = item("hand_of_glory", HodRelics.HandOfGlory::new, p -> p.durability(5));
+    public static final DeferredItem<HodRelics.RedTape> RED_TAPE = item("red_tape", HodRelics.RedTape::new, p -> p.durability(8));
+    public static final DeferredItem<HodRelics.PassingBell> PASSING_BELL = item("passing_bell", HodRelics.PassingBell::new, p -> p.stacksTo(1));
     public static final DeferredItem<GoldLacquer> GOLD_LACQUER = item("gold_lacquer", GoldLacquer::new, p -> p.stacksTo(16));
     public static final DeferredItem<JacobsLadder> JACOBS_LADDER = item("jacobs_ladder", JacobsLadder::new, p -> p.stacksTo(1));
     public static final net.neoforged.neoforge.registries.DeferredBlock<JacobsLadder.Rung> LIGHT_LADDER = darktorch.ModBlocks.BLOCKS.register("light_ladder", key -> new JacobsLadder.Rung(
