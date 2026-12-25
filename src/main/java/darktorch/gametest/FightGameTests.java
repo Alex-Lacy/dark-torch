@@ -256,8 +256,8 @@ final class FightGameTests {
         int[] turn = {0, 0};
         ring(helper, FightMobs.GREAT_BOAR.get(), 28, (b, p, t) -> {
             charge(b, p, t);
-            boolean steps = turn[0] == 0;
-            if (steps && t == 2 + GreatBoar.LOCKS + 3) p.snapTo(p.getX() + 5, p.getY(), p.getZ());
+            // Once it can't turn, whenever that is.
+            if (b.act() == GreatBoar.Act.PAWS && ++turn[0] == GreatBoar.LOCKS + 3) p.snapTo(p.getX() + 5, p.getY(), p.getZ());
             if (b.act() == GreatBoar.Act.CHARGES) {
                 turn[1]++;
                 lost[1] = Math.max(lost[1], p.getMaxHealth() - p.getHealth());
