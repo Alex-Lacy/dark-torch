@@ -68,7 +68,7 @@ final class BinahGameTests {
         check(helper, l.getHealth() == l.getMaxHealth() && l.buried(), "something hurt it in the ground");
         var p = helper.makeMockServerPlayerInLevel();
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
-        p.teleportTo(l.getX() + 2, l.getY(), l.getZ());
+        p.snapTo(l.getX() + 2, l.getY(), l.getZ(), 0, 0);
         helper.runAfterDelay(10, () -> check(helper, !l.buried(), "it stayed down with a player 2 blocks off"));
         helper.runAfterDelay(40, () -> {
             check(helper, l.out(0) == 1 && !l.isNoAi(), "it never finished climbing out");
