@@ -7,6 +7,7 @@ import darktorch.abyss.AbyssLight;
 import darktorch.abyss.AbyssMap;
 import darktorch.abyss.AbyssMap.Island;
 import darktorch.abyss.AbyssMap.Kind;
+import darktorch.abyss.Finds;
 import darktorch.abyss.HodMap;
 import darktorch.abyss.Kingdom;
 import darktorch.abyss.Reefs;
@@ -44,8 +45,9 @@ public final class Lairs {
     }
 
     /** {@code share}: how many of these islands are its. No two share one: each takes its slice of an island's own number, from {@code first}. */
-    public record Lair(String name, Supplier<? extends EntityType<? extends Fight<?>>> boss, int slab, Kind kind, double first, double share, double least, Placing place) {
+    public record Lair(String name, Supplier<? extends EntityType<? extends Fight<?>>> boss, int slab, @Nullable Kind kind, double first, double share, double least, Placing place, @Nullable String building) {
         public boolean has(Island i) {
+            if (building != null) return i.slab() == slab && i.find() >= 0 && Finds.ALL.get(i.find()).name().equals(building);
             double u = AbyssMap.unit(i.hash(), 77);
             // Not where there's something else to find.
             return i.slab() == slab && i.kind() == kind && i.find() < 0 && i.r() >= least && u >= first && u < first + share;
@@ -58,7 +60,12 @@ public final class Lairs {
     private static final java.util.Set<String> BUILDING = new java.util.HashSet<>(), BUILT = new java.util.HashSet<>();
 
     static void add(String name, Supplier<? extends EntityType<? extends Fight<?>>> boss, int slab, Kind kind, double first, double share, double least, Placing place) {
-        ALL.add(new Lair(name, boss, slab, kind, first, share, least, place));
+        ALL.add(new Lair(name, boss, slab, kind, first, share, least, place, null));
+    }
+
+    /** One that lives in a building: wherever there is one, so far over its island's level. */
+    static void building(String name, Supplier<? extends EntityType<? extends Fight<?>>> boss, int slab, String building, int up) {
+        ALL.add(new Lair(name, boss, slab, null, 0, 1, 0, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + up, Math.floor(i.z()) + 0.5), building));
     }
 
     public static List<Lair> all() {

@@ -50,6 +50,18 @@ final class RelicGameTests {
         add(event, env, "full_quiver_spends_no_plain_arrow", RelicGameTests::quiver);
         add(event, env, "phoenix_feather_burns_and_rises_once", RelicGameTests::phoenix);
         add(event, env, "gold_lacquer_mends_in_gold", RelicGameTests::lacquer);
+        add(event, env, "moon_boots_lighten_you", RelicGameTests::moonBoots);
+        add(event, env, "coat_of_many_colours_takes_less_of_the_same", RelicGameTests::coat);
+        add(event, env, "silver_swarm_mends_to_half_for_hunger", RelicGameTests::swarm);
+        add(event, env, "pectoral_halves_harm_from_the_unharmed", RelicGameTests::pectoral);
+        add(event, env, "twenty_pieces_of_silver_turn_a_mob_on_its_kind", RelicGameTests::silver);
+        add(event, env, "helmet_of_salvation_keeps_the_head_clear", RelicGameTests::helmet);
+        add(event, env, "void_sling_throws_a_free_pearl_every_3_seconds", RelicGameTests::sling);
+        add(event, env, "iron_road_lays_free_rails", RelicGameTests::ironRoad);
+        add(event, env, "poison_cylinder_gasses_mobs", RelicGameTests::cylinder);
+        add(event, env, "hand_of_glory_burns_until_you_strike", RelicGameTests::glory);
+        add(event, env, "red_tape_ties_a_mob_once_in_10_seconds", RelicGameTests::redTape);
+        add(event, env, "passing_bell_stuns_on_its_ninth_toll", RelicGameTests::bell);
         add(event, env, "wedjat_sees_and_is_seen", RelicGameTests::wedjat);
         add(event, env, "drop_of_gall_ends_what_is_failing", RelicGameTests::gall);
         add(event, env, "offending_eye_kills_what_hurts_you", RelicGameTests::offendingEye);
@@ -401,6 +413,117 @@ final class RelicGameTests {
         }
         // A creative test player can't be targeted, so this checks who would come, not that they do.
         check(helper, darktorch.relic.Wedjat.seen(p).contains(z), "and the zombie knows where its wearer is");
+    }
+
+    private static float incoming(net.minecraft.world.entity.LivingEntity on, net.minecraft.world.damagesource.DamageSource source, float amount) {
+        var e = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(on, new net.neoforged.neoforge.common.damagesource.DamageContainer(source, amount));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);
+        return e.isCanceled() ? 0 : e.getAmount();
+    }
+
+    static void moonBoots(GameTestHelper helper, ServerPlayer p) {
+        double gravity = p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.GRAVITY);
+        wear(helper, p, Relics.MOON_BOOTS.get());
+        ticks(p, 1);
+        check(helper, p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.GRAVITY) < gravity * 0.5, "you weigh what you would on the Moon");
+        check(helper, p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.FALL_DAMAGE_MULTIPLIER) == 0, "and land softly");
+    }
+
+    static void coat(GameTestHelper helper, ServerPlayer p) {
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(Relics.COAT_OF_MANY_COLOURS.get()));
+        check(helper, incoming(p, p.damageSources().inFire(), 10) == 10, "the first fire is whole");
+        check(helper, Math.abs(incoming(p, p.damageSources().inFire(), 10) - 6.5f) < 0.01, "the second takes 35% less");
+        check(helper, incoming(p, p.damageSources().magic(), 10) == 10 && darktorch.relic.YesodRelics.colour(p).equals("POISON"), "a new kind changes the colour");
+    }
+
+    static void swarm(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.SILVER_SWARM.get());
+        p.setHealth(6);
+        p.getFoodData().setFoodLevel(20);
+        darktorch.relic.YesodRelics.wake(p);
+        ticks(p, 20);
+        check(helper, p.getHealth() == 8 && p.getFoodData().getFoodLevel() == 17, "a heart for three hunger: health " + p.getHealth() + ", food " + p.getFoodData().getFoodLevel());
+        p.setHealth(9.5f);
+        ticks(p, 20);
+        check(helper, p.getHealth() == 10, "and no further than half, " + p.getHealth());
+    }
+
+    static void pectoral(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.PECTORAL_OF_RIGHTEOUSNESS.get());
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 2));
+        check(helper, incoming(p, p.damageSources().mobAttack(z), 4) == 2, "the unharmed do half");
+        incoming(z, p.damageSources().playerAttack(p), 1);
+        check(helper, incoming(p, p.damageSources().mobAttack(z), 4) == 4, "struck once, that's over");
+    }
+
+    static void silver(GameTestHelper helper, ServerPlayer p) {
+        var a = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(1, 2, 1));
+        var b = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(3, 2, 3));
+        check(helper, darktorch.relic.YesodRelics.buy(a, p) == b && a.getTarget() == b, "it should turn on its own kind");
+        check(helper, darktorch.relic.YesodRelics.bought(a), "for 20 seconds");
+    }
+
+    static void helmet(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.HELMET_OF_SALVATION.get());
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.BLINDNESS, 200));
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NAUSEA, 200));
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SPEED, 200));
+        check(helper, !p.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS) && !p.hasEffect(net.minecraft.world.effect.MobEffects.NAUSEA), "nothing should get into the head");
+        check(helper, p.hasEffect(net.minecraft.world.effect.MobEffects.SPEED), "other effects still take");
+    }
+
+    static void sling(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        int before = level.getEntitiesOfClass(net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl.class, p.getBoundingBox().inflate(8)).size();
+        check(helper, darktorch.relic.HodRelics.sling(p), "it should throw");
+        check(helper, !darktorch.relic.HodRelics.sling(p), "and not again within 3 seconds");
+        int after = level.getEntitiesOfClass(net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl.class, p.getBoundingBox().inflate(8)).size();
+        check(helper, after == before + 1, "one pearl flies, " + before + " then " + after);
+    }
+
+    static void ironRoad(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        BlockPos ground = helper.absolutePos(new BlockPos(1, 1, 1));
+        level.setBlock(ground, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+        level.setBlock(ground.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+        check(helper, darktorch.relic.HodRelics.lay(level, p, ground.above()), "it should lay a rail");
+        check(helper, level.getBlockState(ground.above()).is(net.minecraft.tags.BlockTags.RAILS), "a rail a cart can ride");
+        level.destroyBlock(ground.above(), true);
+        check(helper, level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(ground).inflate(2)).isEmpty(), "broken, it leaves nothing");
+    }
+
+    static void cylinder(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(3, 2, 3));
+        float was = z.getHealth();
+        darktorch.relic.HodRelics.breathe(level, darktorch.relic.HodRelics.cloudAt(level, p));
+        check(helper, Math.abs(was - z.getHealth() - 6) < 0.01, "a mob loses 3 hearts a second, lost " + (was - z.getHealth()));
+    }
+
+    static void glory(GameTestHelper helper, ServerPlayer p) {
+        check(helper, !darktorch.relic.HodRelics.glory(p), "unlit at first");
+        darktorch.relic.HodRelics.light(p);
+        check(helper, darktorch.relic.HodRelics.glory(p) && p.isIgnoringBlockTriggers(), "lit, no trap knows you're there");
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 2));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(z, new net.neoforged.neoforge.common.damagesource.DamageContainer(p.damageSources().playerAttack(p), 1)));
+        check(helper, !darktorch.relic.HodRelics.glory(p), "striking puts the finger out");
+    }
+
+    static void redTape(GameTestHelper helper, ServerPlayer p) {
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 2));
+        check(helper, darktorch.relic.HodRelics.tie(z) && darktorch.relic.HodRelics.tied(z), "it should be tied up");
+        check(helper, !darktorch.relic.HodRelics.tie(z), "and not tied again so soon");
+        var hit = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(p, new net.neoforged.neoforge.common.damagesource.DamageContainer(p.damageSources().mobAttack(z), 3));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(hit);
+        check(helper, hit.isCanceled(), "tied up, it strikes nothing");
+    }
+
+    static void bell(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 2));
+        darktorch.relic.HodRelics.toll(level, darktorch.relic.HodRelics.bellAt(level, p), darktorch.relic.HodRelics.TOLLS);
+        check(helper, z.hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS), "the ninth toll stuns what's near");
+        check(helper, p.getInventory().contains(new ItemStack(Relics.PASSING_BELL.get())), "and the bell comes back to hand");
     }
 
     static void lacquer(GameTestHelper helper, ServerPlayer p) {

@@ -36,7 +36,7 @@ public final class RelicLoot {
      * each floor's target number of relic chests an hour, so a new measurement changes one number here.
      */
     static final double[] HOURS = {2, 6, 13, 33};
-    static final double[] CHESTS_AN_HOUR = {6, 6, 5, 15, 6, 9, 9, 12, 9, 6};
+    static final double[] CHESTS_AN_HOUR = {6, 6, 5, 15, 6, 9, 9, 12, 9, 2};
 
     /**
      * Which floors have their relic scenes built. A relic that lies in a scene shares its grade's budget half and half with the
@@ -93,6 +93,19 @@ public final class RelicLoot {
             new Relic(Relics.SHIELD_OF_FAITH, Grade.YETZIRAH, Floor.GEVURAH, true),
             new Relic(Relics.GOLD_LACQUER, Grade.ASSIAH, Floor.TIFERET, false),
             new Relic(Relics.VOTIVE_CANDLE, Grade.ASSIAH, Floor.TIFERET, false),
+            // Yesod's: their own places (the skeleton, the dry pit, the crate from Hod, the full-Moon island) aren't built yet.
+            new Relic(Relics.MOON_BOOTS, Grade.YETZIRAH, Floor.YESOD, true),
+            new Relic(Relics.COAT_OF_MANY_COLOURS, Grade.BRIAH, Floor.YESOD, true),
+            new Relic(Relics.SILVER_SWARM, Grade.BRIAH, Floor.YESOD, true),
+            new Relic(Relics.PECTORAL_OF_RIGHTEOUSNESS, Grade.BRIAH, Floor.YESOD, true),
+            new Relic(Relics.TWENTY_PIECES_OF_SILVER, Grade.ASSIAH, Floor.YESOD, false),
+            // Hod's: their own places (Lost Property, the post room, the sorting office, an evidence vault) aren't built yet.
+            new Relic(Relics.HELMET_OF_SALVATION, Grade.YETZIRAH, Floor.HOD, true),
+            new Relic(Relics.IRON_ROAD, Grade.YETZIRAH, Floor.HOD, true),
+            new Relic(Relics.VOID_SLING, Grade.BRIAH, Floor.HOD, true),
+            new Relic(Relics.POISON_CYLINDER, Grade.BRIAH, Floor.HOD, true),
+            new Relic(Relics.PASSING_BELL, Grade.BRIAH, Floor.HOD, true),
+            new Relic(Relics.HAND_OF_GLORY, Grade.ASSIAH, Floor.HOD, false),
             // Its own place, a raven nest in Netzach, 1 nest in 150, isn't built yet.
             new Relic(Relics.OFFENDING_EYE, Grade.ATZILUTH, Floor.NETZACH, true),
             // Its own place, a cathedral crypt in one city in two, isn't built yet.

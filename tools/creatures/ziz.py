@@ -106,6 +106,8 @@ SLOPE = math.degrees(math.atan2(FALL, OUT))
 own = lambda k: k // 6 if k % 6 == 3 else None
 wide = lambda k: 13 if k % 2 else 12
 kinds = [vane(STORM, root=1, dark=.8, base=2.9), vane(DARK, root=1, base=2.6), vane(STORM, root=1, dark=.74, base=2.2)]
+# Every other one moves as one, and the game hands their movement on: how far up it's turned, how high it is and how long.
+for k in (0, 1): s.part(f'row_{k}', None, (0, 0, 0))
 for k in range(36):
     front = k in (0, 1, 35)
     rot = (SLOPE + (3 if front else 0) + (1.6 if k % 2 else 0), -10 * k, 0)
@@ -134,10 +136,7 @@ def P(y=0, z=0, x=0, nod=0, yaw=0, lean=0, flap=0, sweep=0, wings=None, neck=(0,
     for i in range(7): p[f'tail_{i}'] = (-tail, 8 * (i - 3) * (fan - 1), 0)
     for i in range(5): p[f'crest_{i}'] = (crest, 0, 0)
     if cover:
-        for k in range(36):
-            v = cover(k)
-            p[f'cover_{k}'] = v
-            if own(k) is not None: p[f'shine_{own(k)}'] = {**v}
+        for k in (0, 1): p[f'row_{k}'] = cover(k)
     return p
 
 
@@ -179,7 +178,7 @@ go('SETTLE', 2.4, [(0, dict(flap=20, cover=gone)), (.35, dict(flap=46, nod=-18, 
 # Along the slope of its own feathers, out to the edge.
 SPREAD = ((0, -6, -33), (0, 10, 2), (0, -6, 2))
 OVER = dict(y=1.6, nod=8, wings=SPREAD, legs='stand', tail=26, fan=2.1, neck=(8, 0, 0), reach=3, head=(-12, 0, 0))
-go('COVER', 6, beats(6, lambda a: {**OVER, 'y': 1.6 + .06 * math.sin(2 * a), 'neck': (8 + 2 * math.sin(a), 10 * math.sin(a), 0), 'head': (-12, 8 * math.sin(a), 12 * math.sin(a)), 'wings': ((0, -6, -33 + math.sin(2 * a)), *SPREAD[1:]), 'cover': lambda k: {'r': (.7 * math.sin(2 * a + k), 0, 0), 'p': (0, 0, 0), 's': (1, 1, 1)}}), loop=True)
+go('COVER', 6, beats(6, lambda a: {**OVER, 'y': 1.6 + .06 * math.sin(2 * a), 'neck': (8 + 2 * math.sin(a), 10 * math.sin(a), 0), 'head': (-12, 8 * math.sin(a), 12 * math.sin(a)), 'wings': ((0, -6, -33 + math.sin(2 * a)), *SPREAD[1:]), 'cover': tent}), loop=True)
 UP = ((0, -10, 62), (0, 14, 16), (0, -10, 10))
 go('CHANGE', 5, [(0, dict(flap=20, cover=gone)), (.5, dict(flap=-20, nod=-8, legs='stand', cover=gone)), (.9, dict(flap=46, nod=-16, legs='stand', fan=1.5, cover=gone)), (1.3, dict(flap=-20, y=.9, nod=-14, legs='stand', fan=1.5, cover=gone)),
                 (1.6, {**OVER, 'nod': -20, 'wings': UP, 'neck': (-8, 0, 0), 'head': (-10, 0, 0), 'jaw': 10, 'cover': gone}), (1.85, {**OVER, 'nod': -26, 'y': 1.9, 'wings': UP, 'neck': (-12, 0, 0), 'head': (-24, 0, 0), 'jaw': 38, 'crest': 30, 'cover': gone}),
@@ -201,4 +200,11 @@ go('CRASH', 4, [(0, dict(flap=30, nod=30)), (.3, dict(flap=(60, 20), nod=46, lea
 LOW = {**SITS, 'y': -.4, 'nod': 4, 'wings': ((-6, 0, -16), (-4, 40, 6), (0, 34, 4)), 'neck': (12, 12, 0), 'reach': 5, 'head': (6, 24, -10), 'jaw': 0, 'crest': -20}
 flat_ = lambda k: {'r': (-SLOPE + 26 - (10 if k % 2 else 0), 0, 0), 'p': (0, -1.6 * B, 0), 's': (1, 1, .45 if k % 2 else .6)}
 go('END', 6.5, [(0, dict(flap=20, cover=gone)), (.6, dict(flap=-14, y=.1, cover=gone)), (1.2, dict(flap=30, cover=gone)), (1.8, dict(flap=-12, legs='stand', nod=-12, cover=gone)), (2.2, {**SITS, 'y': 1.6, 'cover': brood(1.3)}), (3, {**SITS, 'cover': brood()}), (4, {**SITS, 'y': .6, 'head': (30, 0, 8), 'cover': brood(.8)}), (5, {**LOW, 'y': 0, 'head': (12, 20, -6), 'cover': flat_}), (5.6, {**LOW, 'cover': flat_}), (6.5, {**LOW, 'cover': flat_})], ends=True)
+# From its crag to the nest, once it has shut out the sky: it lets go of the edge, and shuts them again round whoever's there.
+go('GATHERED', 2.4, [(0, {**OVER, 'cover': tent}), (.7, {**OVER, 'nod': 2, 'head': (8, 0, 0), 'crest': 20, 'cover': tent}), (1.4, {**OVER, 'y': 1.9, 'nod': 0, 'wings': ((0, 0, 4), (0, 20, 4), (0, 6, 4)), 'crest': 26, 'head': (20, 0, 0), 'cover': lambda k: {'r': (-24, 0, 0), 'p': (0, 0, 0), 's': (1, 1, .8)}}),
+                  (1.8, {**SITS, 'y': 1.7, 'crest': 26, 'head': (10, 0, 0), 'cover': brood(1.4)}), (2.1, {**SITS, 'y': .95, 'cover': brood(.9)}), (2.4, {**SITS, 'cover': brood()})], ends=True)
+# It hears somebody fall. The whole of the tent goes up, and it's gone.
+go('DELIVER', 10.5, [(0, {**OVER, 'cover': tent}), (.4, {**OVER, 'nod': -4, 'neck': (-8, 0, 0), 'head': (-4, 0, 0), 'crest': 28, 'cover': tent}), (.8, {**OVER, 'nod': -4, 'neck': (-8, 14, 0), 'head': (-4, 20, 0), 'crest': 28, 'cover': tent}), (1.2, {**OVER, 'nod': -4, 'neck': (-8, -14, 0), 'head': (-4, -20, 0), 'crest': 28, 'cover': tent}),
+                   (1.6, {**OVER, 'y': 1.2, 'nod': 10, 'crest': 10, 'cover': tent}), (1.95, dict(y=1.8, flap=50, nod=-14, legs='stand', cover=lambda k: {'r': (-60, 0, 0), 'p': (0, 0, 0), 's': (.8, 1, .4)})), (2.1, dict(flap=-36, nod=20, sweep=.4, cover=gone)), (2.3, dict(flap=20, sweep=.9, nod=44, fan=.3, cover=gone)), (2.45, dict(flap=50, nod=-16, legs='spear', toes=-20, fan=1.7, tail=18, cover=gone)),
+                   *((2.5 + .4 * i, dict(flap=-30 if i % 2 else 56, y=.4 if i % 2 else -.3, nod=-10 if i % 2 else -4, sweep=0 if i % 2 else .15, legs='grip', toes=34, fan=1.4, head=(18, 0, 0), neck=(4, 0, 0), tail=8 if i % 2 else -4, cover=gone)) for i in range(21))], ends=True)
 MADE = [s]

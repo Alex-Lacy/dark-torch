@@ -530,13 +530,20 @@ class Sculpt:
         f = lambda v: f'{round(v, 3):g}F'
         out = [HEAD.format(self.file), 'package darktorch.client;\n\nimport net.minecraft.client.animation.AnimationChannel;\nimport net.minecraft.client.animation.AnimationDefinition;\n'
                'import net.minecraft.client.animation.Keyframe;\nimport net.minecraft.client.animation.KeyframeAnimations;\n\n', f'public final class {self.name}Animations {{\n    private {self.name}Animations() {{}}\n']
+        many = sum(len(ks) for m in self.moves for ks in m[3].values()) > 3500
         for name, seconds, loop, tracks in self.moves:
-            out.append(f'\n    public static final AnimationDefinition {name} = AnimationDefinition.Builder.withLength({f(seconds)}){".looping()" if loop else ""}\n')
+            made = f'AnimationDefinition.Builder.withLength({f(seconds)}){".looping()" if loop else ""}\n'
+            # Java only takes so much in one go, so a creature with a great many movements makes each in a method of its own.
+            out.append(f'\n    public static final AnimationDefinition {name} = of{name.title().replace("_", "")}();\n\n    private static AnimationDefinition of{name.title().replace("_", "")}() {{\n        return {made}' if many else f'\n    public static final AnimationDefinition {name} = {made}')
             for (part, what), ks in sorted(tracks.items()):
+                # What doesn't change needs saying once.
+                if all(max(abs(a - b) for a, b in zip(k[1:4], ks[0][1:4])) < 0.0005 for k in ks):
+                    if what != 's' and max(map(abs, ks[0][1:4])) < 0.0005: continue
+                    ks = ks[:1]
                 target, vec = kind[what]
                 keys = ',\n'.join('                    new Keyframe({}, KeyframeAnimations.{}({}, {}, {}), AnimationChannel.Interpolations.{})'.format(f(k[0]), vec, *map(f, k[1:4]), 'LINEAR' if len(k) > 4 else 'CATMULLROM') for k in ks)
                 out.append(f'            .addAnimation("{part}", new AnimationChannel(AnimationChannel.Targets.{target},\n{keys}))\n')
-            out[-1] = out[-1].rstrip('\n') + '\n            .build();\n'
+            out[-1] = out[-1].rstrip('\n') + '\n            .build();\n' + ('    }\n' if many else '')
         return ''.join(out) + '}\n'
 
     def write(self, file):

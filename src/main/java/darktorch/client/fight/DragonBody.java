@@ -5,6 +5,8 @@ import darktorch.client.ChainedKingModel;
 import darktorch.fight.ChainedDragon;
 import darktorch.fight.ChainedDragon.Act;
 import net.minecraft.util.LightCoordsUtil;
+import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
@@ -40,11 +42,18 @@ final class DragonBody {
                 }
             });
 
+    private static final Map<ChainedDragon, float[]> EASED = new WeakHashMap<>();
+
     static void read(ChainedDragon e, FightState s) {
         s.isInvisible = e.act() == Act.UNDER;
-        s.more[0] = Mth.lerp(0.25f, s.more[0], e.arm(1) ? 1 : 0);
-        s.more[1] = Mth.lerp(0.25f, s.more[1], e.arm(-1) ? 1 : 0);
-        s.more[2] = Mth.lerp(0.3f, s.more[2], e.swell());
+        // Its picture is made new every frame, so how far his arms have come is kept here.
+        float[] was = EASED.computeIfAbsent(e, k -> new float[4]);
+        float now = s.ageInTicks, much = 1 - (float) Math.pow(0.7, Math.clamp(now - was[3], 0, 20));
+        was[0] = Mth.lerp(much, was[0], e.arm(1) ? 1 : 0);
+        was[1] = Mth.lerp(much, was[1], e.arm(-1) ? 1 : 0);
+        was[2] = Mth.lerp(much, was[2], e.swell());
+        was[3] = now;
+        System.arraycopy(was, 0, s.more, 0, 3);
         s.lightCoords = lit(s.lightCoords, s.more[2] > 0.5f ? 15 : 13);
     }
 

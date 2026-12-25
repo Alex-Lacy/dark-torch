@@ -61,6 +61,11 @@ public final class FightRenderers {
         PROPS.put(FightMobs.MILL_GIANT.get(), MillBody::prop);
         event.registerEntityRenderer(FightMobs.CHAINED_DRAGON.get(), c -> new Played<>(c, DragonBody.LOOK));
         PROPS.put(FightMobs.CHAINED_DRAGON.get(), DragonBody::prop);
+        event.registerEntityRenderer(FightMobs.VINTNER.get(), c -> new Played<>(c, VintnerBody.LOOK));
+        event.registerEntityRenderer(FightMobs.REVELLER.get(), c -> new Played<>(c, VintnerBody.GUEST));
+        PROPS.put(FightMobs.VINTNER.get(), VintnerBody::prop);
+        event.registerEntityRenderer(FightMobs.ZIZ.get(), c -> new Played<>(c, ZizBody.LOOK));
+        PROPS.put(FightMobs.ZIZ.get(), ZizBody::prop);
         event.registerEntityRenderer(FightMobs.SEAT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(FightMobs.LEAN_KINE.get(), c -> new Boss<>(c, 10, (e, s) -> {}, (r, s) -> {}));
         event.registerEntityRenderer(FightMobs.KINE.get(), c -> new Boss<>(c, 50, KineBody::read, KineBody::draw));
@@ -171,7 +176,7 @@ public final class FightRenderers {
     static final class PropState extends EntityRenderState {
         String kind = "";
         int state;
-        float since, yaw, pitch;
+        float since, age, yaw, pitch, wide;
         boolean flying;
         @Nullable EntityType<?> owner;
         /** Where its owner is from it, and what it's tied to, or null. */
@@ -185,6 +190,8 @@ public final class FightRenderers {
             s.kind = e.kind();
             s.state = e.state();
             s.since = e.tickCount - e.since + partial;
+            s.age = e.tickCount + partial;
+            s.wide = e.getBbWidth();
             s.yaw = e.getYRot(partial);
             s.pitch = e.getXRot(partial);
             s.flying = e.position().distanceToSqr(e.xo, e.yo, e.zo) > 0.01;
@@ -206,7 +213,7 @@ public final class FightRenderers {
         }
     }
 
-    private static final java.util.Set<String> FAR = java.util.Set.of("thread", "shaft", "beam", "ghost", "worm");
+    private static final java.util.Set<String> FAR = java.util.Set.of("thread", "shaft", "beam", "ghost", "worm", "eye");
     private static final Map<EntityType<?>, BiConsumer<Rig, PropState>> PROPS = new HashMap<>();
 
     /** The Boar's flowers and its bramble. */

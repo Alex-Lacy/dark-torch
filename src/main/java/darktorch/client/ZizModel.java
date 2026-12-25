@@ -293,6 +293,12 @@ public class ZizModel extends EntityModel<LivingEntityRenderState> {
                 CubeListBuilder.create()
                         .texOffs(372, 243).addBox(-3F, -0.5F, 0F, 6F, 1F, 25F),
                 PartPose.offsetAndRotation(4.8F, -0.75F, 17F, 0.069813F, 0.41888F, 0F));
+        root.addOrReplaceChild("row_0",
+                CubeListBuilder.create(),
+                PartPose.offset(0F, 0F, 0F));
+        root.addOrReplaceChild("row_1",
+                CubeListBuilder.create(),
+                PartPose.offset(0F, 0F, 0F));
         root.addOrReplaceChild("cover_0",
                 CubeListBuilder.create()
                         .texOffs(0, 0).addBox(-6F, -0.5F, -80F, 12F, 1F, 80F),

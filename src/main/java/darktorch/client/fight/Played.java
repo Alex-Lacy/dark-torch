@@ -45,7 +45,7 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         final String skin;
         final Supplier<LayerDefinition> made;
         final ModelLayerLocation layer;
-        private final Map<Enum<?>, Move> acts = new HashMap<>();
+        private final Map<Enum<?>, Move> acts = new HashMap<>(), laterActs = new HashMap<>();
         private @Nullable AnimationDefinition idle, walk, laterIdle, laterWalk, death;
         private float size = 1, shadow = 1, pace = 1;
         private int dies = 40;
@@ -91,6 +91,12 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
 
         Look<T> on(Enum<?> act, AnimationDefinition what, double... marks) {
             acts.put(act, new Move(what, marks));
+            return this;
+        }
+
+        /** What it does in an act once it has changed, if it isn't the same. */
+        Look<T> laterOn(Enum<?> act, AnimationDefinition what, double... marks) {
+            laterActs.put(act, new Move(what, marks));
             return this;
         }
 
@@ -157,7 +163,7 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
             super.setupAnim(s);
             if (s.dying >= 0 && look.death != null) play(look.death, s.dying * look.death.lengthInSeconds(), 1);
             else {
-                Move m = look.acts.get(s.act);
+                Move m = s.form > 0 ? look.laterActs.getOrDefault(s.act, look.acts.get(s.act)) : look.acts.get(s.act);
                 float in = m == null ? 0 : Math.min(1, s.age / 3);
                 boolean later = s.form > 0 && look.laterIdle != null;
                 AnimationDefinition idle = later ? look.laterIdle : look.idle, walk = later ? look.laterWalk : look.walk;
