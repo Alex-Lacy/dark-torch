@@ -537,6 +537,12 @@ final class AbyssSites {
         });
         s.fill(-1, 1, -1, 1, 1, 1, block("chiseled_sagestone"));
         for (int dx = -1; dx <= 1; dx++) s.stairs(dx, 1, 2, "sagestone_brick_stairs", N);
+        // In most of them somebody's still at it.
+        if (AbyssMap.unit(s.i.hash(), 67) < 0.7) {
+            for (int dx = 3; dx <= 4; dx++) s.set(dx, 1, -1, block("sagestone_brick_slab").setValue(net.minecraft.world.level.block.SlabBlock.TYPE, net.minecraft.world.level.block.state.properties.SlabType.TOP));
+            s.fill(3, 1, 0, 4, 2, 1, Blocks.AIR.defaultBlockState());
+            s.b.reader(s.wx(3, 0), s.y + 1, s.wz(3, 0), s.face(N).toYRot());
+        }
         s.chest(8, 1, 0, W, "chokmah_stacks");
         if (AbyssMap.unit(s.i.hash(), 66) < 0.5) s.chest(-14, 1, 0, E, "chokmah_stacks");
     }

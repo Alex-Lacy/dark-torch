@@ -2,9 +2,21 @@ package darktorch.abyss.mob;
 
 import darktorch.DarkTorchMod;
 import darktorch.abyss.AbyssBlocks;
+import java.util.List;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.network.Filterable;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -18,8 +30,14 @@ import net.minecraft.world.entity.monster.skeleton.Skeleton;
 import net.minecraft.world.entity.monster.spider.Spider;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.world.item.component.WrittenBookContent;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -104,9 +122,36 @@ public final class ChokmahMobs {
         targets.addGoal(2, new EyeGoal(mob));
     }
 
+    /** Now and then one of them has found something to read, and then it wants nothing else. */
     public static class GreyZombie extends Zombie {
+        private static final EntityDataAccessor<Boolean> READS = SynchedEntityData.defineId(GreyZombie.class, EntityDataSerializers.BOOLEAN);
+        /** How many lines there are on scraps. */
+        private static final int SCRAPS = 4;
+        /** Whether it had a book once, and would take another. */
+        private boolean robbed;
+
         public GreyZombie(EntityType<? extends Zombie> type, Level level) {
             super(type, level);
+        }
+
+        @Override
+        protected void defineSynchedData(SynchedEntityData.Builder builder) {
+            super.defineSynchedData(builder);
+            builder.define(READS, false);
+        }
+
+        public boolean reads() {
+            return entityData.get(READS);
+        }
+
+        public void reads(boolean on) {
+            entityData.set(READS, on);
+            if (!on) return;
+            robbed = false;
+            setTarget(null);
+            setAggressive(false);
+            getNavigation().stop();
+            setPersistenceRequired();
         }
 
         @Override
@@ -116,8 +161,91 @@ public final class ChokmahMobs {
         }
 
         @Override
+        protected boolean isImmobile() {
+            return super.isImmobile() || reads();
+        }
+
+        @Override
+        public boolean isBaby() {
+            return !reads() && super.isBaby();
+        }
+
+        @Override
         protected boolean convertsInWater() {
             return false;
+        }
+
+        private static final String TITLE = "Of Making Many Books";
+
+        private static boolean theirs(ItemStack stack) {
+            var in = stack.get(DataComponents.WRITTEN_BOOK_CONTENT);
+            return in != null && in.title().raw().equals(TITLE);
+        }
+
+        private static ItemStack theirs() {
+            ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
+            // The same leaf, over and over.
+            var leaf = Filterable.<Component>passThrough(Component.translatable("book.darktorch.reader"));
+            book.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(Filterable.passThrough(TITLE), "?", 3, java.util.Collections.nCopies(6, leaf), true));
+            return book;
+        }
+
+        @Override
+        protected InteractionResult mobInteract(Player player, InteractionHand hand) {
+            ItemStack held = player.getItemInHand(hand);
+            boolean own = theirs(held), book = !own && held.is(ItemTags.BOOKSHELF_BOOKS) && !(held.getItem() instanceof darktorch.relic.PageItem);
+            if (!reads() && !(robbed && (book || own)) || reads() && own) return super.mobInteract(player, hand);
+            if (!(level() instanceof ServerLevel level)) return InteractionResult.SUCCESS;
+            boolean had = reads();
+            if (book || own) {
+                held.consume(1, player);
+                if (book) spawnAtLocation(level, scrap(random.nextInt(SCRAPS)));
+                reads(true);
+                playSound(SoundEvents.BOOK_PAGE_TURN, 1, 0.8f);
+            } else {
+                reads(false);
+                robbed = true;
+                setTarget(player);
+                playSound(SoundEvents.ZOMBIE_AMBIENT, 1.2f, 0.6f);
+            }
+            ItemStack taken = theirs();
+            if (had && !player.addItem(taken)) spawnAtLocation(level, taken);
+            return InteractionResult.SUCCESS_SERVER;
+        }
+
+        /** What was between the pages. */
+        public static ItemStack scrap(int k) {
+            ItemStack scrap = new ItemStack(Items.PAPER);
+            scrap.set(DataComponents.ITEM_NAME, Component.translatable("item.darktorch.scrap"));
+            scrap.set(DataComponents.LORE, new ItemLore(List.of(Component.translatable("item.darktorch.scrap." + k))));
+            return scrap;
+        }
+
+        /** Struck, it puts the book down and gets up. */
+        @Override
+        public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+            boolean hurt = super.hurtServer(level, source, amount);
+            if (hurt && reads()) {
+                reads(false);
+                robbed = true;
+                spawnAtLocation(level, theirs());
+                if (source.getEntity() instanceof LivingEntity e) setTarget(e);
+            }
+            return hurt;
+        }
+
+        @Override
+        protected void addAdditionalSaveData(ValueOutput out) {
+            super.addAdditionalSaveData(out);
+            out.putBoolean("Reads", reads());
+            out.putBoolean("Robbed", robbed);
+        }
+
+        @Override
+        protected void readAdditionalSaveData(ValueInput in) {
+            super.readAdditionalSaveData(in);
+            entityData.set(READS, in.getBooleanOr("Reads", false));
+            robbed = in.getBooleanOr("Robbed", false);
         }
     }
 

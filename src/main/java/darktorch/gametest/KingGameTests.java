@@ -167,6 +167,9 @@ final class KingGameTests {
         check(helper, 0 < bread && bread < iron && iron < diamond, "food < metal < gem, got " + bread + ", " + iron + ", " + diamond);
         check(helper, Worth.word(-1) == Worth.Word.INSULT && Worth.word(10) == Worth.Word.PALTRY && Worth.word(60) == Worth.Word.FAIR && Worth.word(5000) == Worth.Word.ROYAL, "the words should follow the worth");
         check(helper, Worth.of(new ItemStack(darktorch.relic.Relics.QUALITY_OF_MERCY.get())) == 1500, "a Briah relic should be worth 1500");
+        check(helper, Worth.of(new ItemStack(Items.DIAMOND_BLOCK)) == 9 * Worth.of(new ItemStack(Items.DIAMOND)), "a diamond block should be worth nine diamonds");
+        check(helper, Worth.of(new ItemStack(Items.IRON_BLOCK, 2)) == 18 * Worth.of(new ItemStack(Items.IRON_INGOT)), "two iron blocks should be worth eighteen ingots");
+        check(helper, Worth.of(new ItemStack(Items.ANCIENT_DEBRIS)) == 40, "ancient debris should be worth 40");
         helper.succeed();
     }
 

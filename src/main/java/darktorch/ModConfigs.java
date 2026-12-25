@@ -66,6 +66,10 @@ public final class ModConfigs {
     public static final ModConfigSpec.DoubleValue HOD_SWING_ECHO = BUILDER
             .comment("In Hod every blow lands twice. This is how hard a full swing that hit nothing comes back, as a share of what it would have done. At 0 it's only seen and heard. The panel's pick is to raise it to 0.25 once it has been played.")
             .defineInRange("hodSwingEcho", 0.0, 0.0, 1.0);
+    public static final ModConfigSpec.BooleanValue FLOOR_DAMAGE_PASS = BUILDER
+            .comment("Balance's damage pass of 25 December (balance/floor-changes.md, Part B): Abyss mobs, the Grave Warden and the Greater Ophan hit harder,",
+                    "and the Warden has 600 health. Not yet seen by AL. Off puts back the numbers from before.")
+            .define("floorDamagePass", true);
 
     public static final ModConfigSpec.BooleanValue COMPANION_WORKS = BUILDER
             .comment("The Eleventh may break and place blocks (trees, exposed ore, ripe crops, torches), only where its owner could.")

@@ -1,0 +1,160 @@
+{
+ "render_type": "minecraft:cutout",
+ "textures": {
+  "particle": "darktorch:block/abyss/burning_pitch",
+  "pitch": "darktorch:block/abyss/burning_pitch",
+  "fire": "minecraft:block/fire_0"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    2,
+    16
+   ],
+   "light_emission": 12,
+   "faces": {
+    "up": {
+     "texture": "#pitch"
+    },
+    "down": {
+     "texture": "#pitch",
+     "cullface": "down"
+    },
+    "north": {
+     "uv": [
+      0,
+      14,
+      16,
+      16
+     ],
+     "texture": "#pitch",
+     "cullface": "north"
+    },
+    "south": {
+     "uv": [
+      0,
+      14,
+      16,
+      16
+     ],
+     "texture": "#pitch",
+     "cullface": "south"
+    },
+    "east": {
+     "uv": [
+      0,
+      14,
+      16,
+      16
+     ],
+     "texture": "#pitch",
+     "cullface": "east"
+    },
+    "west": {
+     "uv": [
+      0,
+      14,
+      16,
+      16
+     ],
+     "texture": "#pitch",
+     "cullface": "west"
+    }
+   }
+  },
+  {
+   "from": [
+    0.8,
+    1.5,
+    8
+   ],
+   "to": [
+    15.2,
+    13,
+    8
+   ],
+   "shade": false,
+   "light_emission": 15,
+   "rotation": {
+    "origin": [
+     8,
+     8,
+     8
+    ],
+    "axis": "y",
+    "angle": 45,
+    "rescale": true
+   },
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      3,
+      16,
+      16
+     ],
+     "texture": "#fire"
+    },
+    "south": {
+     "uv": [
+      0,
+      3,
+      16,
+      16
+     ],
+     "texture": "#fire"
+    }
+   }
+  },
+  {
+   "from": [
+    0.8,
+    1.5,
+    8
+   ],
+   "to": [
+    15.2,
+    13,
+    8
+   ],
+   "shade": false,
+   "light_emission": 15,
+   "rotation": {
+    "origin": [
+     8,
+     8,
+     8
+    ],
+    "axis": "y",
+    "angle": -45,
+    "rescale": true
+   },
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      3,
+      16,
+      16
+     ],
+     "texture": "#fire"
+    },
+    "south": {
+     "uv": [
+      0,
+      3,
+      16,
+      16
+     ],
+     "texture": "#fire"
+    }
+   }
+  }
+ ]
+}

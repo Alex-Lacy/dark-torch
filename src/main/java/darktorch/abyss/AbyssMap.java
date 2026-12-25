@@ -60,7 +60,7 @@ public final class AbyssMap {
 
     /** A piece of a great ring: centre, the ring's plane (u and v, both unit), its radius, band thickness, and the arc kept (radians from u). */
     public record Arc(double x, double y, double z, double[] u, double[] v, double[] n, double r, double thick, double from, double to, long hash) {
-        /** One shard in forty has the Hollow Crown lying on it. */
+        /** One shard in forty has the Hollow Crown lying on it (Balance, 25 December: was one in eight). */
         public boolean crowned() {
             return unit(hash, 40) < 0.025;
         }

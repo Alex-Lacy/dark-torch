@@ -50,9 +50,11 @@ public final class Unknowing {
         float left = Math.clamp(mc.player.getHealth() / mc.player.getMaxHealth(), 0, 1);
         if (--beat > 0) return;
         beat = 11 + (int) (34 * left);
+        // Two captions, so that someone reading them can tell how near death they are.
+        var heart = left > 0.5f ? darktorch.abyss.mob.Voices.DAAT_HEART_SLOW.get() : darktorch.abyss.mob.Voices.DAAT_HEART_POUNDS.get();
         // Near the bottom it seems to come from down there.
-        if (AbyssSight.depth() == 2) mc.level.playLocalSound(mc.player.getX(), mc.player.getY() - 7, mc.player.getZ(), SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.6f - 0.5f * left, 0.7f + 0.35f * (1 - left), false);
-        else mc.level.playLocalSound(mc.player, SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.1f - 0.5f * left, 0.85f + 0.35f * (1 - left));
+        if (AbyssSight.depth() == 2) mc.level.playLocalSound(mc.player.getX(), mc.player.getY() - 7, mc.player.getZ(), heart, SoundSource.PLAYERS, 1.6f - 0.5f * left, 0.7f + 0.35f * (1 - left), false);
+        else mc.level.playLocalSound(mc.player, heart, SoundSource.PLAYERS, 1.1f - 0.5f * left, 0.85f + 0.35f * (1 - left));
     }
 
     /** What reaches you from outside has nobody's name on it. */

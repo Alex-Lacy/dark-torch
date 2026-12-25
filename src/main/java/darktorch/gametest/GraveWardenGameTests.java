@@ -286,7 +286,7 @@ final class GraveWardenGameTests {
         w.force(GraveWarden.REAR);
         y.after(GraveWarden.REAR_TICKS - 2, false, () -> check(helper, on.getHealth() == 100 && w.position().distanceTo(y.spot(0, 0, -10)) < 1, "it should still be rearing"));
         y.after(GraveWarden.REAR_TICKS + 50, true, () -> {
-            check(helper, on.getHealth() < 100 && on.getHealth() >= 100 - GraveWarden.CHARGE_DAMAGE, "the charge should hit what is on the line, once: " + on.getHealth());
+            check(helper, on.getHealth() < 100 && on.getHealth() >= 100 - GraveWarden.chargeDamage(), "the charge should hit what is on the line, once: " + on.getHealth());
             check(helper, off.getHealth() == 100, "off the line is safe");
             double z = w.getZ() - y.spot(0, 0, 0).z;
             check(helper, z > 9 && z <= HALF + 0.5, "it should end near the far fence and inside it, was at " + z);
@@ -427,12 +427,12 @@ final class GraveWardenGameTests {
             one.setHealth(500);
         });
         y.after(200, false, () -> {
-            check(helper, w.getMaxHealth() == (float) GraveWarden.HEALTH, "one robber: " + w.getMaxHealth());
+            check(helper, w.getMaxHealth() == (float) GraveWarden.health(), "one robber: " + w.getMaxHealth());
             w.setHealth(w.getMaxHealth() / 2);
             y.player(5, 0, 5);
         });
         y.after(205, false, () -> {
-            check(helper, w.robberCount() == 2 && w.getMaxHealth() == (float) (GraveWarden.HEALTH + GraveWarden.HEALTH_PER_ROBBER), "it should grow for a second robber: " + w.getMaxHealth());
+            check(helper, w.robberCount() == 2 && w.getMaxHealth() == (float) (GraveWarden.health() + GraveWarden.HEALTH_PER_ROBBER), "it should grow for a second robber: " + w.getMaxHealth());
             check(helper, Math.abs(w.getHealth() / w.getMaxHealth() - 0.5f) < 0.02f, "growing should keep its share of health: " + w.getHealth());
         });
         y.after(500, false, () -> {
@@ -780,7 +780,7 @@ final class GraveWardenGameTests {
         });
         y.after(120, true, () -> {
             check(helper, seen.contains(GraveWarden.PASS), "it should ride by: " + seen);
-            check(helper, lost[0] > 0 && lost[0] <= GraveWarden.PASS_DAMAGE, "one cut as it passes, lost " + lost[0]);
+            check(helper, lost[0] > 0 && lost[0] <= GraveWarden.passDamage(), "one cut as it passes, lost " + lost[0]);
             check(helper, furthest[0] > 1, "it should ride on past, got to " + furthest[0]);
         });
     }
@@ -790,9 +790,9 @@ final class GraveWardenGameTests {
         GraveWarden w = GraveWardens.GRAVE_WARDEN.get().create(helper.getLevel(), EntitySpawnReason.TRIGGERED);
         var hit = helper.getLevel().damageSources().mobAttack(w);
         float[][] strings = {
-                {GraveWarden.CHARGE_DAMAGE, GraveWarden.WHEEL_DAMAGE},
-                {GraveWarden.REAP_DAMAGE, GraveWarden.RETURN_DAMAGE},
-                {GraveWarden.PASS_DAMAGE}, {GraveWarden.GATHER_DAMAGE}, {GraveWarden.SCYTHE_DAMAGE}};
+                {GraveWarden.chargeDamage(), GraveWarden.wheelDamage()},
+                {GraveWarden.reapDamage(), GraveWarden.returnDamage()},
+                {GraveWarden.passDamage()}, {GraveWarden.gatherDamage()}, {GraveWarden.scytheDamage()}};
         for (float[] string : strings) {
             float hearts = darktorch.boss.Routines.heartsLost(w, hit, string);
             check(helper, hearts <= darktorch.boss.Routines.STRING_BUDGET_HEARTS, "a string of " + java.util.Arrays.toString(string) + " takes " + hearts + " hearts");

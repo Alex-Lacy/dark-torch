@@ -237,7 +237,7 @@ public class Hydra extends Entity {
         }
         // One wet breath each, at its own pitch. You can hear how many are left.
         int n = 0;
-        for (HydraHead h : heads()) if (h.act().headed() && h.act() != HydraHead.Act.SHUT && (since + n++ * 13) % 74 == 6) h.sound(Voices.HYDRA_BREATHES.get(), 1.1f, h.pitch());
+        for (HydraHead h : heads()) if (h.act().headed() && h.act() != HydraHead.Act.SHUT && (since + n++ * 13) % 74 == 6) h.sound(darktorch.abyss.AbyssSounds.BOSS_HYDRA_BREATH.get(Math.floorMod(heads().indexOf(h), 9)).get(), 1.1f, 1);
         placed.removeIf(p -> since % 40 == 0 && level.getBlockState(p).isAir());
         stone(level);
         if (since % 20 == 1) {
@@ -246,7 +246,7 @@ public class Hydra extends Entity {
             if (fire != null && before == null && attended) {
                 lit = Vec3.atBottomCenterOf(fire);
                 litFor = since + 24;
-                level.playSound(null, blockPosition(), Voices.HYDRA_RATTLE.get(), SoundSource.HOSTILE, 2, 0.8f);
+                level.playSound(null, blockPosition(), Voices.HYDRA_RATTLE.get(), SoundSource.HOSTILE, 2, 1);
             }
         }
         if (attended) {
@@ -505,9 +505,17 @@ public class Hydra extends Entity {
         // Its music (darktorch.music) grows and shrinks with its living heads: 1-2, 3-4, 5-6, 7 or more.
         if (since % 10 == 0 && mood == Mood.AWAKE && attended) {
             int up = (int) heads().stream().filter(h -> h.act().headed()).count();
-            for (ServerPlayer p : bar.getPlayers()) if (p.isAlive()) darktorch.music.MusicNet.fight(p, "hydra", getId(), true, musicStep(up));
+            // No song until the first head is cut (boss-music-steps.md, the panel's pick), and held while one grows back.
+            if (heads().stream().anyMatch(h -> !h.act().headed())) firstCut = true;
+            boolean growing = heads().stream().anyMatch(h -> h.act() == HydraHead.Act.STUMP || h.act() == HydraHead.Act.GROW);
+            String song = firstCut ? "hydra" : darktorch.music.MusicNet.QUIET;
+            int step = growing ? darktorch.music.MusicDirector.HOLD : musicStep(up);
+            for (ServerPlayer p : bar.getPlayers()) if (p.isAlive()) darktorch.music.MusicNet.fight(p, song, getId(), true, step);
         }
     }
+
+    /** Whether a head has been cut yet this fight, which starts its music. */
+    private boolean firstCut;
 
     /** The song's step for this many living heads. */
     public static int musicStep(int heads) {

@@ -276,6 +276,7 @@ public class GreaterOphan extends Monster {
 
     @Override
     protected void customServerAiStep(ServerLevel level) {
+        darktorch.music.MusicNet.quiet(this);
         super.customServerAiStep(level);
         long now = level.getGameTime();
         stateTicks++;
@@ -510,7 +511,7 @@ public class GreaterOphan extends Monster {
             // Shutting another eye starts every shut eye's 30 s again.
             for (Ward o : wards) if (o != w && o.shutUntil > now) o.shutUntil = now + SHUT;
             show(level, w, false);
-            level.playSound(null, pos, SoundEvents.SLIME_SQUISH_SMALL, SoundSource.HOSTILE, 1.6f, 0.6f);
+            level.playSound(null, pos, darktorch.abyss.AbyssSounds.BOSS_BLINK.get(), SoundSource.HOSTILE, 1.6f, 1);
         }
         return true;
     }
@@ -531,7 +532,7 @@ public class GreaterOphan extends Monster {
             if (shut != was) {
                 // Hurt, it shuts. With its gaze stolen it stays open, and looks at the thief.
                 show(level, w, w.shutUntil <= now);
-                level.playSound(null, w.pos, shut ? SoundEvents.SLIME_SQUISH_SMALL : SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.4f, shut ? 0.6f : 0.8f);
+                level.playSound(null, w.pos, shut ? darktorch.abyss.AbyssSounds.BOSS_BLINK.get() : SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.4f, shut ? 1 : 0.8f);
             }
             if (shut) continue;
             if (tickCount % 40 == 0) level.playSound(null, w.pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.HOSTILE, 0.5f, 1.9f);
@@ -619,7 +620,7 @@ public class GreaterOphan extends Monster {
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(from, from.add(dir.scale(reach))).inflate(1), e -> e instanceof Player && AbyssRules.canHurt(e)))
             if (e.getBoundingBox().inflate(0.5).clip(from, from.add(dir.scale(reach))).isPresent()) {
                 e.igniteForSeconds(3);
-                e.hurtServer(level, damageSources().mobAttack(this), GAZE_DAMAGE);
+                e.hurtServer(level, damageSources().mobAttack(this), FloorDamage.pick(GAZE_DAMAGE, 35f));
             }
         playSound(SoundEvents.BLAZE_SHOOT, 2f, 0.3f);
         done(EVERY);
@@ -669,7 +670,7 @@ public class GreaterOphan extends Monster {
             level.playSound(null, BlockPos.containing(m), SoundEvents.FIRECHARGE_USE, getSoundSource(), 1.4f, 0.4f);
             for (Player p : level.getEntitiesOfClass(Player.class, new AABB(m, m).inflate(SUN_SIZE), AbyssRules::canHurt)) {
                 p.igniteForSeconds(4);
-                p.hurtServer(level, damageSources().mobAttack(this), SUN_DAMAGE);
+                p.hurtServer(level, damageSources().mobAttack(this), FloorDamage.pick(SUN_DAMAGE, 31f));
             }
         }
         if (act >= SUNS) done(EVERY);
@@ -762,7 +763,7 @@ public class GreaterOphan extends Monster {
         for (Player p : level.getEntitiesOfClass(Player.class, new AABB(from, from).inflate(wave + 1, 2, wave + 1))) {
             double d = p.position().distanceTo(from);
             if (d < before - 0.4 || d > wave + 0.4 || !p.onGround() || !AbyssRules.canHurt(p)) continue;
-            p.hurtServer(level, damageSources().mobAttack(this), SLAM_DAMAGE);
+            p.hurtServer(level, damageSources().mobAttack(this), FloorDamage.pick(SLAM_DAMAGE, 31f));
             Vec3 push = shove(p.position(), from);
             p.push(push.x, onHub(p.position()) ? 0 : 0.45, push.z);
             p.syncVelocity = true;

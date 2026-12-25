@@ -18,18 +18,22 @@ import net.minecraft.client.animation.AnimationDefinition;
 import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.monster.zombie.BabyZombieModel;
+import net.minecraft.client.model.monster.zombie.ZombieModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.entity.AbstractSkeletonRenderer;
+import net.minecraft.client.renderer.entity.AbstractZombieRenderer;
+import net.minecraft.client.renderer.entity.ArmorModelSet;
 import net.minecraft.client.renderer.entity.CreeperRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
-import net.minecraft.client.renderer.entity.SkeletonRenderer;
 import net.minecraft.client.renderer.entity.SpiderRenderer;
-import net.minecraft.client.renderer.entity.ZombieRenderer;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.layers.SpiderEyesLayer;
 import net.minecraft.client.renderer.entity.state.CreeperRenderState;
@@ -46,6 +50,8 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.skeleton.Skeleton;
+import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -61,11 +67,15 @@ public final class ChokmahRenderers {
 
     private static final ModelLayerLocation OPHAN = new ModelLayerLocation(DarkTorchMod.id("lesser_ophan"), "main"), GREATER = new ModelLayerLocation(DarkTorchMod.id("greater_ophan"), "main");
     private static final ContextKey<Long> HASH = new ContextKey<>(DarkTorchMod.id("ophan_eye"));
+    static final ContextKey<Boolean> READS = new ContextKey<>(DarkTorchMod.id("reads"));
 
     /** Render data is wiped after a renderer fills its state in, so which eye is whose is added here, once that's done. */
     @SubscribeEvent
     public static void states(net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent event) {
-        event.registerEntityModifier(GreyZombie.class, ChokmahRenderers::remember);
+        event.registerEntityModifier(GreyZombie.class, (e, state) -> {
+            remember(e, state);
+            state.setRenderData(READS, e instanceof ChokmahMobs.GreyZombie z && z.reads());
+        });
         event.registerEntityModifier(GreySkeleton.class, ChokmahRenderers::remember);
         event.registerEntityModifier(GreySpider.class, ChokmahRenderers::remember);
         event.registerEntityModifier(GreyCreeper.class, ChokmahRenderers::remember);
@@ -160,52 +170,84 @@ public final class ChokmahRenderers {
         state.setRenderData(HASH, e.getUUID().getLeastSignificantBits() ^ e.getUUID().getMostSignificantBits());
     }
 
-    private static final class GreyZombie extends ZombieRenderer {
+    /** What it's reading, and the leaf it's turning. */
+    private static final class Book extends ZombieModel<ZombieRenderState> {
+        private final ModelPart leaf;
+
+        Book(ModelPart root) {
+            super(root);
+            leaf = root.getChild("body").getChild("book").getChild("leaf");
+        }
+
+        @Override
+        public void setupAnim(ZombieRenderState state) {
+            super.setupAnim(state);
+            float t = Grown.Zombie.turning(state);
+            leaf.visible = t > 0 && t < 1;
+            leaf.yRot = -0.2f - 2.75f * Mth.clamp(t * 1.25f - 0.12f, 0, 1);
+        }
+    }
+
+    private static final class GreyZombie extends AbstractZombieRenderer<Zombie, ZombieRenderState, ZombieModel<ZombieRenderState>> {
         GreyZombie(EntityRendererProvider.Context context) {
-            super(context);
-            addLayer(new Marks<>(this, "zombie", ZOMBIE));
+            super(context, Grown.Zombie.grey(context.bakeLayer(Grown.ZOMBIE)), new BabyZombieModel<>(context.bakeLayer(ModelLayers.ZOMBIE_BABY)),
+                    ArmorModelSet.bake(ModelLayers.ZOMBIE_ARMOR, context.getModelSet(), ZombieModel::new), ArmorModelSet.bake(ModelLayers.ZOMBIE_BABY_ARMOR, context.getModelSet(), BabyZombieModel::new));
+            addLayer(new Marks<>(this, "grey_zombie", ZOMBIE));
+            addLayer(new AddedParts<>(this, new Book(context.bakeLayer(MalkuthRenderers.layer("reader"))), MalkuthRenderers.skin("reader_parts"), MalkuthRenderers.skin("reader_parts_glow"), s -> false, s -> s.getRenderDataOrDefault(READS, false)));
+        }
+
+        @Override
+        public ZombieRenderState createRenderState() {
+            return new ZombieRenderState();
         }
 
         @Override
         public Identifier getTextureLocation(ZombieRenderState state) {
-            return skin(state.isBaby ? "zombie_baby" : "zombie");
+            return skin(state.isBaby ? "zombie_baby" : "grey_zombie");
         }
     }
 
-    private static final class GreySkeleton extends SkeletonRenderer {
+    private static final class GreySkeleton extends AbstractSkeletonRenderer<Skeleton, SkeletonRenderState> {
         GreySkeleton(EntityRendererProvider.Context context) {
-            super(context);
-            addLayer(new Marks<>(this, "skeleton", SKELETON));
+            super(context, ModelLayers.SKELETON_ARMOR, new Grown.Skeleton(context.bakeLayer(Grown.SKELETON)));
+            addLayer(new Marks<>(this, "grey_skeleton", SKELETON));
+        }
+
+        @Override
+        public SkeletonRenderState createRenderState() {
+            return new SkeletonRenderState();
         }
 
         @Override
         public Identifier getTextureLocation(SkeletonRenderState state) {
-            return skin("skeleton");
+            return skin("grey_skeleton");
         }
     }
 
     private static final class GreySpider extends SpiderRenderer<ChokmahMobs.GreySpider> {
         GreySpider(EntityRendererProvider.Context context) {
             super(context);
+            model = new Grown.Spider(context.bakeLayer(Grown.SPIDER));
             layers.removeIf(l -> l instanceof SpiderEyesLayer);
-            addLayer(new Marks<>(this, "spider", SPIDER));
+            addLayer(new Marks<>(this, "grey_spider", SPIDER));
         }
 
         @Override
         public Identifier getTextureLocation(LivingEntityRenderState state) {
-            return skin("spider");
+            return skin("grey_spider");
         }
     }
 
     private static final class GreyCreeper extends CreeperRenderer {
         GreyCreeper(EntityRendererProvider.Context context) {
             super(context);
-            addLayer(new Marks<>(this, "creeper", CREEPER));
+            model = new Grown.Creeper(context.bakeLayer(Grown.CREEPER));
+            addLayer(new Marks<>(this, "grey_creeper", CREEPER));
         }
 
         @Override
         public Identifier getTextureLocation(CreeperRenderState state) {
-            return skin("creeper");
+            return skin("grey_creeper");
         }
     }
 

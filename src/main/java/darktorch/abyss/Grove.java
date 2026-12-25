@@ -446,7 +446,7 @@ public final class Grove {
 
     /** At half his health every leaf comes down. */
     public static void falls(ServerLevel level, Place place) {
-        sound(level, place.middle().add(0, 4, 0), Voices.KING_LEAVES.get(), 4, 0.8f);
+        sound(level, place.middle().add(0, 4, 0), Voices.KING_LEAVES.get(), 4, 1);
         net.minecraft.util.RandomSource r = level.getRandom();
         BlockPos tree = BlockPos.containing(place.tree);
         for (BlockPos p : BlockPos.betweenClosed(tree.offset(-9, 1, -9), tree.offset(9, 16, 9))) {

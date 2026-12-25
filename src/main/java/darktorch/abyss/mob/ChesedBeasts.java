@@ -55,9 +55,10 @@ public final class ChesedBeasts {
     public static final DeferredHolder<EntityType<?>, EntityType<DewFrog>> FROG = type("dew_frog", DewFrog::new, 0.5f, 0.5f, 0.4f);
     public static final DeferredHolder<EntityType<?>, EntityType<Heron>> HERON = type("heron", Heron::new, 0.6f, 1.7f, 1.55f);
     public static final DeferredHolder<EntityType<?>, EntityType<RainJelly>> JELLY = type("rain_jelly", RainJelly::new, 0.8f, 1.2f, 0.9f);
+    public static final DeferredHolder<EntityType<?>, EntityType<Unicorn>> UNICORN = type("unicorn", Unicorn::new, 1.3f, 1.9f, 2.1f);
 
     static {
-        for (var type : java.util.List.of(FROG, HERON, JELLY)) AbyssBlocks.addToTab(AbyssBlocks.ITEMS.registerItem(type.getId().getPath() + "_spawn_egg", SpawnEggItem::new, p -> p.spawnEgg(type.get())));
+        for (var type : java.util.List.of(FROG, HERON, JELLY, UNICORN)) AbyssBlocks.addToTab(AbyssBlocks.ITEMS.registerItem(type.getId().getPath() + "_spawn_egg", SpawnEggItem::new, p -> p.spawnEgg(type.get())));
     }
 
     /** The most of each round a player, how far out they're counted, and the ring they appear in. */
@@ -78,6 +79,7 @@ public final class ChesedBeasts {
     private static void attributes(EntityAttributeCreationEvent event) {
         event.put(FROG.get(), Frog.createAttributes().build());
         event.put(HERON.get(), Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 10).add(Attributes.MOVEMENT_SPEED, 0.2).build());
+        event.put(UNICORN.get(), Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 80).add(Attributes.MOVEMENT_SPEED, 0.2).add(Attributes.STEP_HEIGHT, 1.1).add(Attributes.KNOCKBACK_RESISTANCE, 0.8).build());
         event.put(JELLY.get(), Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 6).build());
     }
 
@@ -85,7 +87,8 @@ public final class ChesedBeasts {
 
     public static void tick(ServerLevel level, AbyssMap map, ServerPlayer player) {
         if ((level.getGameTime() + player.getId()) % EVERY != 0 || !level.getGameRules().get(GameRules.SPAWN_MOBS)) return;
-        AABB round = new AABB(player.position(), player.position()).inflate(COUNTED);
+        // A tall column: what hops or walks off an edge lives on below, and must still count, or they pile up under you.
+        AABB round = new AABB(player.position(), player.position()).inflate(COUNTED, 256, COUNTED);
         Vec3 v = Slabs.virtual(player.position());
         double dx = player.getX() - v.x, dz = player.getZ() - v.z;
         RandomSource r = level.getRandom();
@@ -93,6 +96,8 @@ public final class ChesedBeasts {
         for (AbyssMap.Island i : map.islands(AbyssMap.CHESED, v.x - FAR, v.z - FAR, v.x + FAR, v.z + FAR, v.y - 40, v.y + 40)) {
             boolean wet = i.kind() == AbyssMap.Kind.RAIN || i.kind() == AbyssMap.Kind.THUNDER || i.kind() == AbyssMap.Kind.LOAM || i.kind() == AbyssMap.Kind.MEADOW, pools = i.kind() == AbyssMap.Kind.LOAM || i.kind() == AbyssMap.Kind.MEADOW;
             if (!wet) continue;
+            Unicorn.appear(level, i, dx, dz, player);
+            darktorch.abyss.kin.UpperMobs.meadow(level, i, dx, dz, player);
             // Not every island has herons on it, and the ones that do always do.
             boolean waded = pools && AbyssMap.unit(i.hash(), 97) < (i.kind() == AbyssMap.Kind.MEADOW ? 0.8 : 0.25);
             for (int tries = 0; tries < 3; tries++) {

@@ -67,7 +67,7 @@ final class BailiffGameTests {
         f.after(3, false, () -> {
             if (b.hauls() > 0) f.after(12, true, checks);
             else {
-                check(helper, left > 0, "he never hauled: his action " + b.action());
+                check(helper, left > 0, "he never hauled: his action " + b.action() + ", removed: " + b.getRemovalReason());
                 hauled(helper, f, b, left - 3, checks);
             }
         });
@@ -99,7 +99,7 @@ final class BailiffGameTests {
 
     /** His aim doesn't move in the last 0.3 s of the whirl. */
     static void aim(GameTestHelper helper) {
-        SeraphGameTests.Floor.at(helper, 8, f -> {
+        SeraphGameTests.Floor.at(helper, 14, f -> {
             ServerPlayer p = f.player(0, 10);
             Bailiff b = bailiff(f, 0, 0);
             b.setTarget(p);
@@ -162,7 +162,7 @@ final class BailiffGameTests {
 
     /** Three sword blows on the stake free you, and you can't be chained again for 5 s. */
     static void breaks(GameTestHelper helper) {
-        SeraphGameTests.Floor.at(helper, 11, f -> {
+        SeraphGameTests.Floor.at(helper, 13, f -> {
             ServerPlayer p = f.player(0, 3);
             Bailiff b = bailiff(f, 0, 0);
             Stake s = chain(f, b, p);

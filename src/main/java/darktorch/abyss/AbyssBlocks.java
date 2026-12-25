@@ -457,6 +457,10 @@ public final class AbyssBlocks {
     public static final DeferredBlock<AbyssPlantBlock> SPENT_TORCH = bare("spent_torch", AbyssPlantBlock::new, p -> plant(p, MapColor.COLOR_BLACK).sound(SoundType.WOOD));
     public static final DeferredBlock<CarriedLightBlock> CARRIED_LIGHT = bare("carried_light", CarriedLightBlock::new, p -> p.mapColor(MapColor.NONE).strength(-1f, 0f).noLootTable().noCollision().noOcclusion().replaceable().air().pushReaction(PushReaction.POPPED).lightLevel(s -> 14));
 
+    /** A light that won't be there long, and what a Pitch creeper leaves on the ground. */
+    public static final DeferredBlock<darktorch.abyss.kin.PassingLightBlock> PASSING_LIGHT = bare("passing_light", darktorch.abyss.kin.PassingLightBlock::new, p -> p.mapColor(MapColor.NONE).strength(-1f, 0f).noLootTable().noCollision().noOcclusion().replaceable().air().pushReaction(PushReaction.POPPED).lightLevel(s -> 11));
+    public static final DeferredBlock<darktorch.abyss.kin.SpiltPitchBlock> SPILT_PITCH = bare("spilt_pitch", darktorch.abyss.kin.SpiltPitchBlock::new, p -> p.mapColor(MapColor.FIRE).instabreak().noLootTable().noCollision().noOcclusion().replaceable().pushReaction(PushReaction.POPPED).sound(SoundType.HONEY_BLOCK).lightLevel(s -> 12));
+
     // ---- The veil, and camps ----
 
     /** Bark that can be climbed, where a trunk passes through a veil. Never mined, by anyone. */

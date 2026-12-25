@@ -80,6 +80,7 @@ final class SeraphGameTests {
     private static final Vec3[] looks = new Vec3[1];
 
     record Floor(GameTestHelper helper, ServerLevel level, BlockPos middle, List<ServerPlayer> players) {
+        /** A floor of its own for one test. No two tests may share a storey: they stand close enough that one would clear away the other. */
         static void at(GameTestHelper helper, int storey, Consumer<Floor> test) {
             BlockPos m = helper.absolutePos(new BlockPos(1, 110 + storey * 8, 1));
             Floor f = new Floor(helper, helper.getLevel(), m, new ArrayList<>());
@@ -100,13 +101,15 @@ final class SeraphGameTests {
             Seraph s = Court.SERAPH.get().create(level, EntitySpawnReason.TRIGGERED);
             s.setPos(spot(x, y, z));
             s.hold(true);
+            s.setPersistenceRequired();
             s.addTag(tag());
             level.addFreshEntity(s);
             return s;
         }
 
-        /** Any creature, tagged as this test's. */
+        /** Any creature, tagged as this test's. It stays: with a player only in some other test, far off, the game would remove it at once. */
         <T extends Entity> T add(T e, double x, double y, double z) {
+            if (e instanceof net.minecraft.world.entity.Mob mob) mob.setPersistenceRequired();
             e.setPos(spot(x, y, z));
             e.addTag(tag());
             level.addFreshEntity(e);

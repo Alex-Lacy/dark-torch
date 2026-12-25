@@ -25,17 +25,40 @@ final class Ends {
             dying = deathTime > 0 ? (long) (deathTime * 50) : -1;
             // It has an end of its own, so the game doesn't tip it over.
             deathTime = 0;
-            habit = idle && dying < 0 && !e.isAggressive() ? (long) ((ageInTicks + e.getId() * 137) % EVERY * 50) : -1;
+            habit = dying < 0 ? Ends.habit(e, this, idle) : -1;
         }
     }
 
-    private final KeyframeAnimation death, habit;
-    private final float lasts;
+    /** How far a creature is into its habit, in milliseconds, or less than 0 if there's something else to think about. */
+    static long habit(Mob e, LivingEntityRenderState state, boolean idle) {
+        return idle && state.deathTime <= 0 && !e.isAggressive() ? (long) ((state.ageInTicks + e.getId() * 137) % EVERY * 50) : -1;
+    }
+
+    /** The habit alone, for what has some other end. */
+    static final class Habit {
+        private final KeyframeAnimation habit;
+        private final float lasts;
+
+        Habit(ModelPart root, AnimationDefinition habit) {
+            this.habit = habit.bake(root);
+            lasts = habit.lengthInSeconds() * 1000;
+        }
+
+        /** Plays it, if this is the time for it, and gives the share that is left for how the creature rests. */
+        float rests(long at) {
+            if (at < 0 || at >= lasts) return 1;
+            float share = Mth.clamp(Math.min(at, lasts - at) / EASE, 0, 1);
+            habit.apply(at, share);
+            return 1 - share;
+        }
+    }
+
+    private final KeyframeAnimation death;
+    private final Habit habit;
 
     Ends(ModelPart root, AnimationDefinition death, AnimationDefinition habit) {
         this.death = death.bake(root);
-        this.habit = habit.bake(root);
-        lasts = habit.lengthInSeconds() * 1000;
+        this.habit = new Habit(root, habit);
     }
 
     /** Plays its death, if it is dying. Nothing else moves it then. */
@@ -46,9 +69,6 @@ final class Ends {
 
     /** Plays its habit, if this is the time for it, and gives the share that is left for how it rests. */
     float rests(State s) {
-        if (s.habit < 0 || s.habit >= lasts) return 1;
-        float share = Mth.clamp(Math.min(s.habit, lasts - s.habit) / EASE, 0, 1);
-        habit.apply(s.habit, share);
-        return 1 - share;
+        return habit.rests(s.habit);
     }
 }

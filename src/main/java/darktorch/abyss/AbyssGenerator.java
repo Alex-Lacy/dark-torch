@@ -197,6 +197,18 @@ public final class AbyssGenerator extends ChunkGenerator {
             entity(tag);
         }
 
+        /** A grey zombie at a desk, with a book it won't look up from. */
+        void reader(long x, int y, long z, float yaw) {
+            if (!inside(x, z)) return;
+            CompoundTag tag = new CompoundTag();
+            tag.putString("id", DarkTorchMod.MODID + ":grey_zombie");
+            tag.store("Pos", net.minecraft.world.phys.Vec3.CODEC, new net.minecraft.world.phys.Vec3(x - vx + x0 + 0.5, y, z - vz + z0 + 0.5));
+            tag.store("Rotation", net.minecraft.world.phys.Vec2.CODEC, new net.minecraft.world.phys.Vec2(net.minecraft.util.Mth.wrapDegrees(yaw), 0));
+            tag.putBoolean("PersistenceRequired", true);
+            tag.putBoolean("Reads", true);
+            entity(tag);
+        }
+
         /** Letters cut large over a gate, centred on a virtual position. */
         void words(double x, double y, double z, float yaw, String key, boolean lit) {
             long bx = (long) Math.floor(x), bz = (long) Math.floor(z);

@@ -264,7 +264,7 @@ public class Accuser extends Monster {
                     setYRot((float) (Mth.atan2(away.z, away.x) * Mth.RAD_TO_DEG) - 90);
                     yBodyRot = yHeadRot = getYRot();
                 }
-                if (actionTicks % KNOCK == 1 && actionTicks <= KNOCK * 2 + 1) level.playSound(null, blockPosition(), SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.HOSTILE, 2f, 0.5f);
+                if (actionTicks % KNOCK == 1 && actionTicks <= KNOCK * 2 + 1) level.playSound(null, blockPosition(), darktorch.abyss.AbyssSounds.BOSS_GAVEL.get(), SoundSource.HOSTILE, 1.5f, 1);
                 if (actionTicks > KNOCK * 2) {
                     act(ROLLED);
                     nextReading = now + 40;
@@ -470,7 +470,7 @@ public class Accuser extends Monster {
         paired = lines.size() >= 5;
         healthAtOpen = getHealth();
         if (pressed > 0) pressed--;
-        level.playSound(null, blockPosition(), SoundEvents.BOOK_PUT, SoundSource.HOSTILE, 2.4f, 0.5f);
+        level.playSound(null, blockPosition(), darktorch.abyss.AbyssSounds.BOSS_PARCHMENT.get(), SoundSource.HOSTILE, 1.5f, 1);
         // Off the ground for a full second as he begins: fled the court.
         fled = airSince >= 0 && now - airSince >= AIRBORNE;
     }
@@ -478,7 +478,8 @@ public class Accuser extends Monster {
     /** One line: a low note, his arm out at you, and a red mark under you. */
     private void readLine(ServerLevel level, @Nullable ServerPlayer p, long now, int n) {
         entityData.set(DATA_LINE, n);
-        level.playSound(null, blockPosition(), SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.HOSTILE, 2.2f, 0.9f - n * 0.08f);
+        // One falling note for each line read, in order.
+        level.playSound(null, blockPosition(), darktorch.abyss.AbyssSounds.BOSS_VERSE.get(Math.clamp(n, 0, 7)).get(), SoundSource.HOSTILE, 1.5f, 1);
         if (p == null) return;
         Charge c = lines.get(n);
         Vec3 at = ground(p.position());
@@ -620,7 +621,7 @@ public class Accuser extends Monster {
         super.die(source);
         if (!(level() instanceof ServerLevel level)) return;
         level.sendParticles(ParticleTypes.FLAME, getX(), getY() + 2, getZ(), 60, 0.4, 0.6, 0.4, 0.05);
-        level.playSound(null, blockPosition(), SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.HOSTILE, 2.4f, 0.5f);
+        level.playSound(null, blockPosition(), darktorch.abyss.AbyssSounds.BOSS_GAVEL.get(), SoundSource.HOSTILE, 1.5f, 1);
         AABB all = court != null ? court.box() : getBoundingBox().inflate(48);
         for (Entity e : level.getEntities(this, all, e -> e instanceof Mob && e.isAlive() && (e.entityTags().contains(Trial.TAG) || Gevurah.burner(e)))) {
             level.sendParticles(ParticleTypes.FLAME, e.getX(), e.getY() + 1, e.getZ(), 30, 0.3, 0.6, 0.3, 0.04);

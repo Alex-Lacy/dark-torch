@@ -43,7 +43,12 @@ public final class RelicLoot {
     };
 
     /** A relic that chests may give: its grade, the first floor it can be found on, and whether only one exists at a time. */
-    public record Relic(Supplier<? extends Item> item, Grade grade, Floor from, boolean unique) {}
+    public record Relic(Supplier<? extends Item> item, Grade grade, Floor from, boolean unique) {
+        /** Unique if the table says so or the item itself is, so the two can never disagree. */
+        public boolean once() {
+            return unique || item.get() instanceof RelicItem r && r.unique;
+        }
+    }
 
     /**
      * Which relics chests give. Briah and Atziluth have none yet: the Soot Jar, the Kept Heart and the Lamp are built and have
@@ -52,8 +57,8 @@ public final class RelicLoot {
     public static final List<Relic> RELICS = List.of(
             new Relic(Relics.EMPEDOCLES_SANDAL, Grade.ASSIAH, Floor.CHOKMAH, false),
             new Relic(Relics.ARIADNES_THREAD, Grade.ASSIAH, Floor.CHOKMAH, false),
-            new Relic(Relics.CAUGHT_STAR, Grade.YETZIRAH, Floor.CHOKMAH, false),
-            new Relic(Relics.MAZZAROTH_ASTROLABE, Grade.YETZIRAH, Floor.CHOKMAH, false),
+            new Relic(Relics.CAUGHT_STAR, Grade.YETZIRAH, Floor.CHOKMAH, true),
+            new Relic(Relics.MAZZAROTH_ASTROLABE, Grade.YETZIRAH, Floor.CHOKMAH, true),
             // To move to the Greater Ophan when its signature drop is ruled (section 33).
             new Relic(Relics.GRAEAES_EYE, Grade.YETZIRAH, Floor.CHOKMAH, true),
             new Relic(Relics.MOURNERS_VEIL, Grade.ASSIAH, Floor.BINAH, false),
@@ -86,10 +91,10 @@ public final class RelicLoot {
     static ItemStack roll(Floor floor, Grade grade, net.minecraft.util.RandomSource random, RelicRegister register) {
         if (random.nextDouble() >= chance(floor, grade)) return ItemStack.EMPTY;
         List<Relic> can = new ArrayList<>();
-        for (Relic r : pool(floor, grade)) if (!r.unique || register == null || !register.isOut(r.item.get())) can.add(r);
+        for (Relic r : pool(floor, grade)) if (!r.once() || register == null || !register.isOut(r.item.get())) can.add(r);
         if (can.isEmpty()) return ItemStack.EMPTY;
         Relic r = can.get(random.nextInt(can.size()));
-        if (r.unique && register != null && !register.claim(r.item.get())) return ItemStack.EMPTY;
+        if (r.once() && register != null && !register.claim(r.item.get())) return ItemStack.EMPTY;
         return new ItemStack(r.item.get());
     }
 

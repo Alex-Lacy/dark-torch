@@ -2263,6 +2263,51 @@ write(D / 'loot_table/trial/round4.json', {'type': 'minecraft:chest', 'random_se
     {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': NS + r, 'weight': 1, **CLAIM} for r in ('mourners_veil', 'heart_scarab', 'ring_of_mars', 'empedocles_sandal')]
                             + [{'type': 'minecraft:empty', 'weight': 2}]}]})
 
+# ---- Creatures of tools/kin.py: vanilla's bodies, reskinned, with something of their own ----
+
+
+def kin(mob, *pools):
+    names[f'entity.darktorch.{mob}'] = title(mob)
+    names[f'item.darktorch.{mob}_spawn_egg'] = title(mob) + ' Spawn Egg'
+    egg = f'{mob}_spawn_egg'
+    write(A / f'models/item/abyss/{egg}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'{NS}item/{egg}'}})
+    item(egg, ITEM + egg)
+    write(D / f'loot_table/entities/{mob}.json', {'type': 'minecraft:entity', 'random_sequence': f'{NS}entities/{mob}', 'pools': list(pools)})
+
+
+def rarely(chance, *entries):
+    return {**pool(1, *entries), 'condition': {'type': 'minecraft:all_of', 'terms': [{'type': 'minecraft:killed_by_player'}, CHANCE(chance)]}}
+
+
+kin('snuffer', pool(1, loot('minecraft:gunpowder', 1, 1, 3)), rarely(0.3, loot('minecraft:candle', 2, 1, 3), loot('minecraft:gold_ingot', 1, 1, 2)))
+kin('pitch_creeper', pool(1, loot('minecraft:gunpowder', 2, 1, 3), loot('minecraft:coal', 3, 2, 5)))
+kin('lamp_bearer', pool(1, loot('minecraft:lantern', 1)), pool(1, loot('minecraft:rotten_flesh', 1, 1, 2), {**NOTHING, 'weight': 1}))
+kin('torch_eater', pool(1, loot('minecraft:charcoal', 1, 1, 4)), rarely(0.15, loot('minecraft:diamond', 1, 1, 2)))
+kin('blind_archer', pool(1, loot('minecraft:bone', 2, 1, 2), loot('minecraft:arrow', 2, 2, 5)), rarely(0.2, loot('minecraft:raw_gold', 1, 1, 3)))
+kin('pitch_bow', pool(1, loot('minecraft:bone', 2, 1, 2), loot('minecraft:arrow', 2, 2, 5)), pool(1, loot('minecraft:torch', 2, 1, 4), {**NOTHING, 'weight': 1}))
+kin('shade_spider', pool(1, loot('minecraft:string', 3, 2, 4), loot('minecraft:ink_sac', 2, 1, 3)))
+kin('dark_walker', pool(1, loot('minecraft:ender_pearl', 2, 1, 2), loot('minecraft:stick', 1, 2, 6)), rarely(0.25, loot('minecraft:diamond', 1, 1, 3)))
+kin('night_hag', pool(1, loot('minecraft:phantom_membrane', 1, 1, 3)))
+kin('unicorn', pool(1, loot('minecraft:leather', 1, 1, 3)))
+kin('cinder_mite', pool(1, loot('minecraft:blaze_powder', 1), {**NOTHING, 'weight': 5}))
+kin('blackwater_bogged', pool(1, loot('minecraft:bone', 2, 1, 2), loot('minecraft:arrow', 2, 2, 5)), rarely(0.2, loot('minecraft:tipped_arrow', 1, 1, 2)))
+kin('frozen', pool(1, loot('minecraft:rotten_flesh', 1, 1, 2)), pool(1, loot('minecraft:ice', 1, 1, 2), {**NOTHING, 'weight': 1}))
+kin('dew_bee')
+kin('city_cat', pool(1, loot('minecraft:string', 1, 0, 2)))
+names['item.darktorch.scrap'] = 'Scrap of Paper'
+names['book.darktorch.reader'] = 'The eye is not satisfied with seeing, nor the ear filled with hearing.\n\nThe eye is not satisfied with seeing, nor the ear filled with hearing.'
+for k, line in enumerate(('Of making many books there is no end.', 'He that increaseth knowledge increaseth sorrow.', 'That which is far off, and exceeding deep, who can find it out?', 'A fool also is full of words.')):
+    names[f'item.darktorch.scrap.{k}'] = line
+write(RES / 'data/minecraft/tags/entity_type/beehive_inhabitors.json', {'values': [NS + 'dew_bee']})
+state('passing_light', {'variants': {'': {'model': model('passing_light', {'textures': {'particle': TEX + 'kingdomstone'}})}}})
+named('passing_light', name='Light')
+flame = [{'from': [0.8, 1.5, z], 'to': [15.2, 13, z], 'shade': False, 'light_emission': 15, 'rotation': {'origin': [8, 8, 8], 'axis': 'y', 'angle': 45, 'rescale': True}, 'faces': {f: {'uv': [0, 3, 16, 16], 'texture': '#fire'} for f in ('north', 'south')}} for z in (8,)]
+flame += [{**flame[0], 'rotation': {**flame[0]['rotation'], 'angle': -45}}]
+top = {'from': [0, 0, 0], 'to': [16, 2, 16], 'light_emission': 12, 'faces': {'up': {'texture': '#pitch'}, 'down': {'texture': '#pitch', 'cullface': 'down'}, **{f: {'uv': [0, 14, 16, 16], 'texture': '#pitch', 'cullface': f} for f in ('north', 'south', 'east', 'west')}}}
+spilt = {'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + 'burning_pitch', 'pitch': TEX + 'burning_pitch', 'fire': MC + 'fire_0'}}
+state('spilt_pitch', {'variants': {'': [{'model': model('spilt_pitch', {**spilt, 'elements': [top]}), 'weight': 2}, {'model': model('spilt_pitch_burning', {**spilt, 'elements': [top, *flame]}), 'weight': 3}]}})
+named('spilt_pitch')
+
 extra = Path('tools/abyss_names.json')
 if extra.exists():
     names |= json.loads(extra.read_text())
