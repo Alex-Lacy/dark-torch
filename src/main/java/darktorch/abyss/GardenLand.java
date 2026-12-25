@@ -165,7 +165,7 @@ final class GardenLand {
         }
         // A table laid for one, and nothing on it has any dust.
         Direction away = Direction.SOUTH;
-        for (int u = -1; u <= 1; u++) b.put(u, y, 23, block("olive_slab").setValue(BlockStateProperties.SLAB_TYPE, net.minecraft.world.level.block.state.properties.SlabType.TOP));
+        for (int u = -1; u <= 1; u++) b.put(u, y, Garden.TABLE, block("olive_slab").setValue(BlockStateProperties.SLAB_TYPE, net.minecraft.world.level.block.state.properties.SlabType.TOP));
         b.put(0, y, 25, block("olive_stairs").setValue(BlockStateProperties.HORIZONTAL_FACING, away));
         b.put(-1, y + 1, 23, Blocks.CANDLE.defaultBlockState().setValue(BlockStateProperties.LIT, true));
         for (Object[] on : new Object[][] {{0.0, "minecraft:bread", 0.55f}, {0.45, "minecraft:apple", 0.4f}, {0.9, "minecraft:honey_bottle", 0.5f}}) {

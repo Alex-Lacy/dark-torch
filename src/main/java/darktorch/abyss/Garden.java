@@ -21,6 +21,8 @@ public final class Garden {
     static final double PARTS = 150, WANDERS = 620;
     /** The spring's pool, and where the door stands: north and south of the tree. */
     static final int SPRING = -20, DOOR = 44;
+    /** Where the back of the little throne is, and the table laid for one. */
+    static final int THRONE = 11, TABLE = 23;
     static final double POOL = 5.2;
     /** Round the door, the table and the throne nothing can be changed. */
     static final double KEPT = 16;

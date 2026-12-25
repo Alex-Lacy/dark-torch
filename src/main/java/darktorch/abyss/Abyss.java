@@ -285,7 +285,10 @@ public final class Abyss {
             ticket(level, e, slab);
             e.teleport(new TeleportTransition(level, clear(level, e.position().add(0, Slabs.period(slab), 0)), Vec3.ZERO, 0, 0, KEEP, TeleportTransition.DO_NOTHING));
             if (slab != AbyssMap.YESOD) AbyssRules.turnedBack(e);
-            else if (darktorch.ModConfigs.YESOD_LOOP_PRICE.get()) AbyssRules.roundAgain(e);
+            else {
+                if (e instanceof ServerPlayer p) p.sendSystemMessage(Component.translatable("message.darktorch.abyss.round_again"), true);
+                if (darktorch.ModConfigs.YESOD_LOOP_PRICE.get()) AbyssRules.roundAgain(e);
+            }
             return;
         }
         double dy = to > slab ? Slabs.period(slab) : -Slabs.period(to);
