@@ -77,6 +77,7 @@ public final class BinahRenderers {
         event.registerEntityRenderer(BinahMobs.ZOMBIE.get(), c -> new Walker(c, TIED, "shrouded_zombie"));
         event.registerEntityRenderer(BinahMobs.DROWNED.get(), c -> new Walker(c, SEWN, "shrouded_drowned"));
         event.registerEntityRenderer(BinahMobs.SKELETON.get(), Archer::new);
+        event.registerEntityRenderer(BinahMobs.BOGGED.get(), Mossy::new);
         event.registerEntityRenderer(BinahMobs.SHROUD.get(), Cloth::new);
         event.registerEntityRenderer(BinahMobs.FERRYMAN.get(), Boatman::new);
         event.registerBlockEntityRenderer(AbyssBlocks.MOURNER_ENTITY.get(), c -> new Mourner(c.entityModelSet().bakeLayer(MOURNER)));
@@ -113,6 +114,23 @@ public final class BinahRenderers {
         @Override
         public Identifier getTextureLocation(SkeletonRenderState state) {
             return skin("shrouded_skeleton");
+        }
+    }
+
+    /** The Bogged: the skeleton's cowl and cloth, mossed over. Placeholder skin until Art's pass. */
+    private static final class Mossy extends AbstractSkeletonRenderer<BinahMobs.ShroudedBogged, SkeletonRenderState> {
+        Mossy(EntityRendererProvider.Context context) {
+            super(context, COWLED, ModelLayers.SKELETON_ARMOR);
+        }
+
+        @Override
+        public SkeletonRenderState createRenderState() {
+            return new SkeletonRenderState();
+        }
+
+        @Override
+        public Identifier getTextureLocation(SkeletonRenderState state) {
+            return skin("shrouded_bogged");
         }
     }
 

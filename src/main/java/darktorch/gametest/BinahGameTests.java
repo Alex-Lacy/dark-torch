@@ -31,6 +31,7 @@ final class BinahGameTests {
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("binah"));
         add(event, env, "heavy_water_sinks", BinahGameTests::sinks);
         add(event, env, "headstones_stand", BinahGameTests::stands);
+        add(event, env, "lidless_waits_buried", BinahGameTests::lidless);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -57,10 +58,29 @@ final class BinahGameTests {
         });
     }
 
+    /** Chokmah's Lidless lies buried and can't be hurt, then climbs out when a player comes within 3 blocks. (Here for its flat floor.) */
+    @SuppressWarnings("removal")
+    private static void lidless(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var l = helper.spawn(darktorch.abyss.mob.ChokmahMobs.LIDLESS.get(), new BlockPos(1, 1, 1));
+        check(helper, l.buried(), "it came up already risen");
+        l.hurtServer(level, level.damageSources().generic(), 10);
+        check(helper, l.getHealth() == l.getMaxHealth() && l.buried(), "something hurt it in the ground");
+        var p = helper.makeMockServerPlayerInLevel();
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        p.teleportTo(l.getX() + 2, l.getY(), l.getZ());
+        helper.runAfterDelay(10, () -> check(helper, !l.buried(), "it stayed down with a player 2 blocks off"));
+        helper.runAfterDelay(40, () -> {
+            check(helper, l.out(0) == 1 && !l.isNoAi(), "it never finished climbing out");
+            p.discard();
+            helper.succeed();
+        });
+    }
+
     /** The stones' blocks and the dead load whole: a drop for each, and the right side for Smite. */
     private static void stands(GameTestHelper helper) {
         check(helper, new net.minecraft.world.item.ItemStack(AbyssBlocks.HEADSTONE.get()).getItem() != net.minecraft.world.item.Items.AIR, "The headstone has no item");
-        for (var type : java.util.List.of(BinahMobs.ZOMBIE.get(), BinahMobs.DROWNED.get(), BinahMobs.SKELETON.get(), BinahMobs.SHROUD.get())) {
+        for (var type : java.util.List.of(BinahMobs.ZOMBIE.get(), BinahMobs.DROWNED.get(), BinahMobs.SKELETON.get(), BinahMobs.BOGGED.get(), BinahMobs.SHROUD.get())) {
             var mob = helper.spawn(type, new BlockPos(1, 1, 1));
             check(helper, mob.is(EntityTypeTags.UNDEAD), type + " isn't undead");
             var loot = mob.getLootTable();

@@ -61,11 +61,14 @@ public final class ChokmahRenderers {
 
     private static final ModelLayerLocation OPHAN = new ModelLayerLocation(DarkTorchMod.id("lesser_ophan"), "main"), GREATER = new ModelLayerLocation(DarkTorchMod.id("greater_ophan"), "main");
     private static final ContextKey<Long> HASH = new ContextKey<>(DarkTorchMod.id("ophan_eye"));
+    /** How far a Lidless still is in the ground, from 1 (only its crown shows) to 0. */
+    private static final ContextKey<Float> SUNK = new ContextKey<>(DarkTorchMod.id("lidless_sunk"));
 
     /** Render data is wiped after a renderer fills its state in, so which eye is whose is added here, once that's done. */
     @SubscribeEvent
     public static void states(net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent event) {
         event.registerEntityModifier(GreyZombie.class, ChokmahRenderers::remember);
+        event.registerEntityModifier(Lidless.class, ChokmahRenderers::sunk);
         event.registerEntityModifier(GreySkeleton.class, ChokmahRenderers::remember);
         event.registerEntityModifier(GreySpider.class, ChokmahRenderers::remember);
         event.registerEntityModifier(GreyCreeper.class, ChokmahRenderers::remember);
@@ -80,6 +83,7 @@ public final class ChokmahRenderers {
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ChokmahMobs.ZOMBIE.get(), GreyZombie::new);
+        event.registerEntityRenderer(ChokmahMobs.LIDLESS.get(), Lidless::new);
         event.registerEntityRenderer(ChokmahMobs.SKELETON.get(), GreySkeleton::new);
         event.registerEntityRenderer(ChokmahMobs.SPIDER.get(), GreySpider::new);
         event.registerEntityRenderer(ChokmahMobs.CREEPER.get(), GreyCreeper::new);
@@ -156,6 +160,11 @@ public final class ChokmahRenderers {
         }
     }
 
+    private static void sunk(LivingEntity e, LivingEntityRenderState state) {
+        remember(e, state);
+        if (e instanceof ChokmahMobs.Lidless l) state.setRenderData(SUNK, 1 - l.out(net.minecraft.client.Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false)));
+    }
+
     private static void remember(LivingEntity e, LivingEntityRenderState state) {
         state.setRenderData(HASH, e.getUUID().getLeastSignificantBits() ^ e.getUUID().getMostSignificantBits());
     }
@@ -169,6 +178,28 @@ public final class ChokmahRenderers {
         @Override
         public Identifier getTextureLocation(ZombieRenderState state) {
             return skin(state.isBaby ? "zombie_baby" : "zombie");
+        }
+    }
+
+    /** Placeholder look until Art's pass: the grey zombie's body and specks, sunk so that only the crown of its head shows. */
+    private static final class Lidless extends ZombieRenderer {
+        Lidless(EntityRendererProvider.Context context) {
+            super(context);
+            addLayer(new Marks<>(this, "zombie", ZOMBIE));
+        }
+
+        @Override
+        public void submit(ZombieRenderState state, PoseStack pose, SubmitNodeCollector collector, net.minecraft.client.renderer.state.level.CameraRenderState camera) {
+            float sunk = state.getRenderDataOrDefault(SUNK, 0f);
+            pose.pushPose();
+            pose.translate(0, -sunk * 1.93, 0);
+            super.submit(state, pose, collector, camera);
+            pose.popPose();
+        }
+
+        @Override
+        public Identifier getTextureLocation(ZombieRenderState state) {
+            return skin("zombie");
         }
     }
 

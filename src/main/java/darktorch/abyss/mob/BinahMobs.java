@@ -52,6 +52,8 @@ public final class BinahMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<ShroudedZombie>> ZOMBIE = type("shrouded_zombie", ShroudedZombie::new, 0.6f, 1.95f, 1.74f);
     public static final DeferredHolder<EntityType<?>, EntityType<ShroudedZombie>> DROWNED = type("shrouded_drowned", ShroudedZombie::new, 0.6f, 1.95f, 1.74f);
     public static final DeferredHolder<EntityType<?>, EntityType<ShroudedSkeleton>> SKELETON = type("shrouded_skeleton", ShroudedSkeleton::new, 0.6f, 1.99f, 1.74f);
+    /** The waterlogged skeleton, near water, with vanilla's poison arrows (abyss-dimension-design.md, Binah's exact list). */
+    public static final DeferredHolder<EntityType<?>, EntityType<ShroudedBogged>> BOGGED = type("shrouded_bogged", ShroudedBogged::new, 0.6f, 1.99f, 1.74f);
     public static final DeferredHolder<EntityType<?>, EntityType<Shroud>> SHROUD = type("shroud", Shroud::new, 0.9f, 0.5f, 0.175f);
 
     /** Not one of the dead, but he works here. */
@@ -59,7 +61,7 @@ public final class BinahMobs {
             .clientTrackingRange(10).updateInterval(1).build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
 
     static {
-        for (var type : java.util.List.of(ZOMBIE, DROWNED, SKELETON, SHROUD))
+        for (var type : java.util.List.of(ZOMBIE, DROWNED, SKELETON, BOGGED, SHROUD))
             AbyssBlocks.addToTab(AbyssBlocks.ITEMS.registerItem(type.getId().getPath() + "_spawn_egg", SpawnEggItem::new, p -> p.spawnEgg(type.get())));
     }
 
@@ -78,6 +80,7 @@ public final class BinahMobs {
         event.put(ZOMBIE.get(), heavy(Zombie.createAttributes()).add(Attributes.ATTACK_DAMAGE, 8).build());
         event.put(DROWNED.get(), heavy(Zombie.createAttributes()).add(Attributes.ATTACK_DAMAGE, 8).build());
         event.put(SKELETON.get(), heavy(AbstractSkeleton.createAttributes()).build());
+        event.put(BOGGED.get(), heavy(net.minecraft.world.entity.monster.skeleton.Bogged.createAttributes()).build());
         event.put(FERRYMAN.get(), Mob.createMobAttributes().build());
         event.put(SHROUD.get(), Mob.createMobAttributes().add(Attributes.ATTACK_DAMAGE, 6).add(Attributes.MAX_HEALTH, 24).build());
     }
@@ -90,9 +93,10 @@ public final class BinahMobs {
     static boolean spawn(ServerLevel level, BlockPos at, RandomSource r, int room) {
         int k = r.nextInt(100);
         if (k < 22) return SHROUD.get().spawn(level, at.above(14), EntitySpawnReason.NATURAL) != null;
-        if (k < 48) return SKELETON.get().spawn(level, at, EntitySpawnReason.NATURAL) != null;
         boolean shore = false;
         for (BlockPos p : BlockPos.betweenClosed(at.offset(-6, -5, -6), at.offset(6, 0, 6))) if (AbyssRules.ready(level, p) && level.getFluidState(p).getFluidType() == HeavyWater.TYPE.get()) shore = true;
+        // Near water, half the skeletons are the Bogged.
+        if (k < 48) return (shore && k < 35 ? BOGGED : SKELETON).get().spawn(level, at, EntitySpawnReason.NATURAL) != null;
         EntityType<ShroudedZombie> type = (shore ? DROWNED : ZOMBIE).get();
         for (int i = 0, n = Math.min(room, 1 + r.nextInt(2)); i < n; i++) type.spawn(level, at, EntitySpawnReason.NATURAL);
         return true;
@@ -121,6 +125,17 @@ public final class BinahMobs {
         @Override
         protected void populateDefaultEquipmentSlots(RandomSource random, net.minecraft.world.DifficultyInstance difficulty) {
             if (getType() == DROWNED.get() && random.nextFloat() < 0.3f) setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.TRIDENT));
+        }
+    }
+
+    public static class ShroudedBogged extends net.minecraft.world.entity.monster.skeleton.Bogged {
+        public ShroudedBogged(EntityType<? extends net.minecraft.world.entity.monster.skeleton.Bogged> type, Level level) {
+            super(type, level);
+        }
+
+        @Override
+        public boolean canDrownInFluidType(FluidType type) {
+            return false;
         }
     }
 
