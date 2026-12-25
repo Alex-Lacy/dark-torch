@@ -1,0 +1,89 @@
+package darktorch.abyss.kin;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
+
+/** Something small that flies from one high place to another. */
+public abstract class Winged extends Quiet {
+    protected @Nullable Vec3 perch;
+    private int trying;
+
+    protected Winged(EntityType<? extends Animal> type, Level level) {
+        super(type, level);
+    }
+
+    @Override
+    protected void registerGoals() {}
+
+    @Override
+    public boolean isNoGravity() {
+        return true;
+    }
+
+    @Override
+    public boolean causeFallDamage(double distance, float multiplier, DamageSource source) {
+        return false;
+    }
+
+    /** Is it sitting where it means to? */
+    protected boolean settled() {
+        return perch != null && position().distanceToSqr(perch) < 0.01;
+    }
+
+    /** Goes to its perch and sits down on it. Whether it's there. A perch it can't get to in ten seconds isn't one. */
+    protected boolean sit(double fast) {
+        if (perch == null) return false;
+        if (to(perch, fast) >= 0.2) {
+            if (++trying > 200) perch = null;
+            return false;
+        }
+        trying = 0;
+        setDeltaMovement(Vec3.ZERO);
+        setPos(perch);
+        return true;
+    }
+
+    /** Flies towards a point and says how far off it still is. */
+    protected double to(Vec3 at, double fast) {
+        Vec3 way = at.subtract(position());
+        double d = way.length();
+        if (d < 0.05) return d;
+        Vec3 go = way.normalize().scale(Math.min(fast, d * 0.35 + 0.02));
+        // It goes over what's in the way.
+        if (horizontalCollision) go = go.add(0, 0.3, 0);
+        setDeltaMovement(d < 1.2 ? go : getDeltaMovement().lerp(go, 0.25));
+        needsSync = true;
+        if (way.horizontalDistance() > 0.3) turn(way, 25);
+        return d;
+    }
+
+    /** On top of something near a place, the higher the better. */
+    protected @Nullable Vec3 somewhere(ServerLevel level, Vec3 near, int least, int wide, int up) {
+        Vec3 best = null;
+        for (int k = 0; k < 14; k++) {
+            int dx = random.nextInt(wide * 2 + 1) - wide, dz = random.nextInt(wide * 2 + 1) - wide;
+            if (dx * dx + dz * dz < least * least) continue;
+            BlockPos.MutableBlockPos p = BlockPos.containing(near.x + dx, near.y + up, near.z + dz).mutable();
+            if (!darktorch.abyss.AbyssRules.ready(level, p)) continue;
+            for (int down = 0; down < up + 14; down++, p.move(0, -1, 0)) {
+                var shape = level.getBlockState(p).getCollisionShape(level, p);
+                if (shape.isEmpty()) {
+                    if (!level.getFluidState(p).isEmpty()) break;
+                    continue;
+                }
+                if (down == 0 || !level.isEmptyBlock(p.above())) break;
+                Vec3 top = new Vec3(p.getX() + 0.5, p.getY() + shape.max(Direction.Axis.Y), p.getZ() + 0.5);
+                if (best == null || top.y > best.y) best = top;
+                break;
+            }
+        }
+        return best;
+    }
+}

@@ -66,10 +66,11 @@ public final class Graves extends SavedData {
     }
 
     /** Someone the Abyss killed, and the headstone that took their name. */
-    private record Buried(BlockPos stone, String name, String floor, ResolvableProfile profile, boolean headTaken) {
+    private record Buried(BlockPos stone, String name, String floor, ResolvableProfile profile, boolean headTaken, boolean candle) {
         static final Codec<Buried> CODEC = RecordCodecBuilder.create(i -> i.group(BlockPos.CODEC.fieldOf("stone").forGetter(Buried::stone), Codec.STRING.fieldOf("name").forGetter(Buried::name),
                 Codec.STRING.fieldOf("floor").forGetter(Buried::floor), ResolvableProfile.CODEC.fieldOf("profile").forGetter(Buried::profile),
-                Codec.BOOL.optionalFieldOf("head_taken", false).forGetter(Buried::headTaken)).apply(i, Buried::new));
+                Codec.BOOL.optionalFieldOf("head_taken", false).forGetter(Buried::headTaken),
+                Codec.BOOL.optionalFieldOf("candle", false).forGetter(Buried::candle)).apply(i, Buried::new));
     }
 
     private static final Codec<Graves> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -111,7 +112,7 @@ public final class Graves extends SavedData {
                 ItemStack head = new ItemStack(Items.PLAYER_HEAD);
                 head.set(DataComponents.PROFILE, who.profile);
                 Block.popResource(level, bones, head);
-                graves.buried.put(who.stone, new Buried(who.stone, who.name, who.floor, who.profile, true));
+                graves.buried.put(who.stone, new Buried(who.stone, who.name, who.floor, who.profile, true, who.candle));
                 graves.setDirty();
             } else if (plot.open() && who == null) return;
         } else if (Math.abs(Slabs.virtualX(bones.getX()) - i.x()) > 6 && Math.abs(Slabs.virtualZ(bones.getZ()) - i.z()) > 6) return;
@@ -190,7 +191,7 @@ public final class Graves extends SavedData {
         TheLost.buried(p, best);
         if (best == null) return;
         int slab = AbyssRules.slab(p);
-        buried.put(best, new Buried(best, p.getGameProfile().name(), AbyssMap.floorKey(slab), ResolvableProfile.createResolved(p.getGameProfile()), false));
+        buried.put(best, new Buried(best, p.getGameProfile().name(), AbyssMap.floorKey(slab), ResolvableProfile.createResolved(p.getGameProfile()), false, darktorch.abyss.kin.QuietBeasts.BlackDog.with(p)));
         setDirty();
         if (AbyssRules.ready(level, best)) fill(level, best);
     }
@@ -227,6 +228,11 @@ public final class Graves extends SavedData {
         level.setBlock(soil.below(), AbyssBlocks.BURIED_BONES.get().defaultBlockState(), Block.UPDATE_ALL);
         level.setBlock(soil, AbyssBlocks.GRAVESOIL.get().defaultBlockState(), Block.UPDATE_ALL);
         level.setBlock(soil.above(), AbyssBlocks.ASPHODEL.get().defaultBlockState(), Block.UPDATE_ALL);
+        // The black dog was with them, and somebody has left a light at the foot of it.
+        Buried who = of(level).buried.get(stone);
+        BlockPos foot = soil.above().relative(s.getValue(HeadstoneBlock.FACING));
+        if (who != null && who.candle && level.isEmptyBlock(foot) && level.getBlockState(foot.below()).isSolidRender())
+            level.setBlock(foot, net.minecraft.world.level.block.Blocks.CANDLE.defaultBlockState().setValue(net.minecraft.world.level.block.CandleBlock.LIT, true), Block.UPDATE_ALL);
     }
 
     // ---- Reading them ----

@@ -70,6 +70,9 @@ public final class YesodRenderers {
         event.registerEntityRenderer(YesodMobs.CRAB.get(), c -> new Beast<>(c, new CrabBody(c.bakeLayer(CRAB)), "hermit_crab", 0.6f, YesodRenderers::crab));
         event.registerEntityRenderer(YesodMobs.HARE.get(), c -> new Beast<>(c, new HareBody(c.bakeLayer(HARE)), "moon_hare", 0.4f, YesodRenderers::hare));
         event.registerEntityRenderer(YesodMobs.SELENITE.get(), c -> new Beast<>(c, new SeleniteBody(c.bakeLayer(SELENITE)), "selenite", 0.8f, YesodRenderers::selenite));
+        // The ivory gate's copies have no shadow.
+        event.registerEntityRenderer(YesodMobs.IVORY_HARE.get(), c -> new Beast<>(c, new HareBody(c.bakeLayer(HARE)), "ivory_hare", 0, YesodRenderers::hare));
+        event.registerEntityRenderer(YesodMobs.IVORY_SELENITE.get(), c -> new Beast<>(c, new SeleniteBody(c.bakeLayer(SELENITE)), "ivory_selenite", 0, YesodRenderers::selenite));
         event.registerEntityRenderer(YesodMobs.EEL.get(), c -> new Beast<>(c, new EelBody(c.bakeLayer(EEL)), "tide_eel", 0, YesodRenderers::eel));
         event.registerEntityRenderer(YesodMobs.MARE.get(), c -> new Beast<>(c, new MareBody(c.bakeLayer(MARE)), "mare", 0.7f, YesodRenderers::mare));
         event.registerEntityRenderer(YesodMobs.DULCINEA.get(), Lady::new);
