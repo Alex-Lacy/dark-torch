@@ -44,6 +44,9 @@ public final class FightMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<Vintner>> VINTNER = boss("lord_of_the_vintage", Vintner::new, 1.9f, 4);
     public static final DeferredHolder<EntityType<?>, EntityType<Reveller>> REVELLER = boss("reveller", Reveller::new, 0.6f, 1.95f);
     public static final DeferredHolder<EntityType<?>, EntityType<Ziz>> ZIZ = boss("ziz", Ziz::new, 6, 5.5f);
+    public static final DeferredHolder<EntityType<?>, EntityType<Swallower>> SWALLOWER = boss("swallower", Swallower::new, 7, 11);
+    public static final DeferredHolder<EntityType<?>, EntityType<Astrologer>> ASTROLOGER = boss("astrologer", Astrologer::new, 1.2f, 3.5f);
+    public static final DeferredHolder<EntityType<?>, EntityType<GreatBeetle>> GREAT_BEETLE = boss("great_beetle", GreatBeetle::new, 4.4f, 3.6f);
     /** This is only its hinge. */
     public static final DeferredHolder<EntityType<?>, EntityType<Obelus>> OBELUS = boss("obelus", Obelus::new, 1.4f, 1.4f);
     public static final DeferredHolder<EntityType<?>, EntityType<Prop>> PROP = thing("fight_prop", Prop::new, 1, 1);
@@ -53,6 +56,9 @@ public final class FightMobs {
 
     /** The ordinary one, of which the Great Boar is the greatest. */
     public static final DeferredHolder<EntityType<?>, EntityType<Boar>> BOAR = TYPES.register("boar", key -> EntityType.Builder.of(Boar::new, MobCategory.MONSTER).sized(1.3f, 1.5f).eyeHeight(1.1f).clientTrackingRange(8).notInPeaceful().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+
+    /** A cow out of the plenty, which the lean ones come for. */
+    public static final DeferredHolder<EntityType<?>, EntityType<net.minecraft.world.entity.animal.cow.Cow>> FAT_KINE = TYPES.register("fat_kine", key -> EntityType.Builder.of(net.minecraft.world.entity.animal.cow.Cow::new, MobCategory.CREATURE).sized(1.8f, 1.9f).eyeHeight(1.6f).clientTrackingRange(10).build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
 
     static {
         AbyssBlocks.addToTab(AbyssBlocks.ITEMS.registerItem("boar_spawn_egg", SpawnEggItem::new, p -> p.spawnEgg(BOAR.get())));
@@ -88,6 +94,7 @@ public final class FightMobs {
         TYPES.register(modBus);
         modBus.addListener((EntityAttributeCreationEvent e) -> BOSSES.values().forEach(t -> e.put(t.get(), Fight.attributes().build())));
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(BOAR.get(), net.minecraft.world.entity.monster.Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 44).add(Attributes.ARMOR, 4).add(Attributes.MOVEMENT_SPEED, 0.26).add(Attributes.FOLLOW_RANGE, 28).add(Attributes.KNOCKBACK_RESISTANCE, 0.6).add(Attributes.STEP_HEIGHT, 1).build()));
+        modBus.addListener((EntityAttributeCreationEvent e) -> e.put(FAT_KINE.get(), net.minecraft.world.entity.animal.cow.Cow.createAttributes().build()));
         modBus.addListener(FightNet::payloads);
         Routines.register();
     }
