@@ -326,13 +326,18 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
         return true;
     }
 
+    /** Whether it shows a bar at all, music or no music. */
+    protected boolean bars() {
+        return true;
+    }
+
     private void crowd(ServerLevel level) {
         List<ServerPlayer> all = fighters(level);
         if (all.size() > most && pool > 0) {
             most = all.size();
             health(alone * (1 + number("health_each", 0.5) * (most - 1)));
         }
-        bar.setVisible(barred() && !joined.isEmpty());
+        bar.setVisible(barred() && bars() && !joined.isEmpty());
         bar.setProgress(Math.clamp(shown(), 0, 1));
         for (ServerPlayer p : level.players()) if (p.distanceToSqr(this) < 80 * 80) bar.addPlayer(p);
         else bar.removePlayer(p);

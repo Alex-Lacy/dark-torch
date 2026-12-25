@@ -184,6 +184,11 @@ final class FightGameTests {
         add(event, "wrestler_gets_out_of_a_door", WrestlerTests::door);
         add(event, "wrestler_lames_and_never_kills", WrestlerTests::lames);
         add(event, "wrestler_brings_down_fliers_and_shields", WrestlerTests::brings);
+        add(event, "chashmalim_open_to_the_silent_one", ChashmalimTests::wakes);
+        add(event, "chashmalim_take_turns", ChashmalimTests::turns);
+        add(event, "chashmalim_only_so_much_in_a_silence", ChashmalimTests::most);
+        add(event, "chashmalim_fence_and_the_pause_after", ChashmalimTests::fence);
+        add(event, "chashmalim_last_word", ChashmalimTests::last);
         add(event, "lamp_eater_shadow_lets_mares_in", LampEaterTests::shadow);
         add(event, "lamp_eater_is_knocked_out_and_thrown_off", LampEaterTests::rings);
         add(event, "lamp_eater_stoops_at_a_lantern", LampEaterTests::stoops);

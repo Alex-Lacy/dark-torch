@@ -80,6 +80,8 @@ public final class Fights {
         Lairs.add("great_beetle", FightMobs.GREAT_BEETLE, AbyssMap.CHOKMAH, Kind.DUST, 0, 0.04, 14, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 9, Math.floor(i.z()) + 0.5));
         // A tower by itself on dry ground, never one that stands in the sea.
         Lairs.add("swallower", FightMobs.SWALLOWER, AbyssMap.BINAH, Kind.NIGHT, 0.3, 0.12, 17, (level, i) -> i.y() == AbyssMap.SEA_Y + 3 ? null : new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
+        // Three crystals in a ring, on the same kind of ground as the spire but never the same island.
+        Lairs.add("chashmalim", FightMobs.CHASHMALIM, AbyssMap.CHESED, Kind.SCAR, 0.12, 0.16, 14, Lairs::open);
         // Its spire stands on ground the storms have been over already.
         Lairs.add("ziz", FightMobs.ZIZ, AbyssMap.CHESED, Kind.SCAR, 0, 0.12, 14, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1 + Ziz.HIGH, Math.floor(i.z()) + 0.5));
         // A keeper's yard: one lamp with shutters, and one bed.

@@ -24,6 +24,7 @@ BOSSES = {
     'tide_hunter': ('The Hunter in the Tide', 'glow_squid'),
     'lamp_eater': ('The Lamp-eater', 'phantom'),
     'amanuensis': ('The Amanuensis', 'iron_golem'),
+    'chashmalim': ('The Chashmalim', 'blaze'),
     'wrestler': ('The Wrestler', 'iron_golem'),
     'molten_calf': ('The Molten Calf', 'cow'),
     'moon_man': ('The Man in the Moon', 'wandering_trader'),
@@ -45,6 +46,11 @@ BOSSES = {
 MOBS = {'boar': ('Boar', 'darktorch:item/abyss/boar_spawn_egg')}
 OTHER = {'fat_kine': 'Fat Cow', 'boar_flowers': 'Flowers', 'fight_prop': 'Something of the Fight', 'fight_nag': 'Nag'}
 TEXT = {
+    'message.darktorch.chashmalim.back_0': 'The turn goes round backward, on a low note',
+    'message.darktorch.chashmalim.back_1': 'The turn goes round backward, on a middle note',
+    'message.darktorch.chashmalim.back_2': 'The turn goes round backward, on a high note',
+    'message.darktorch.chashmalim.last': 'There is nobody left to listen to it',
+    'message.darktorch.chashmalim.asks': 'It is speaking to you. Stand still, and hear it out',
     'message.darktorch.wrestler.lies': 'You lay your head on the stone',
     'message.darktorch.wrestler.keeper': 'Not while the Doorkeeper is abroad',
     'message.darktorch.wrestler.courts': 'You have not wrestled in all three courts',

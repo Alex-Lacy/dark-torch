@@ -471,7 +471,7 @@ public final class AbyssSky {
     }
 
     /** A soft round glow facing you. */
-    static void halo(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, double r, int cr, int cg, int cb, float a) {
+    public static void halo(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, double r, int cr, int cg, int cb, float a) {
         double d = Math.sqrt(x * x + y * y + z * z) + 1e-6;
         double[] n = {x / d, y / d, z / d}, u = side(n), w = cross(n, u);
         for (int i = 0; i < 8; i += 2) {

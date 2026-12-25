@@ -73,6 +73,7 @@ public final class FightMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<MoonMan>> MOON_MAN = boss("moon_man", MoonMan::new, 2, 5.6f);
     public static final DeferredHolder<EntityType<?>, EntityType<MoltenCalf>> MOLTEN_CALF = boss("molten_calf", MoltenCalf::new, 3.4f, 4.6f);
     /** This is only the nib of its pen. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Chashmalim>> CHASHMALIM = boss("chashmalim", Chashmalim::new, 1, 1);
     public static final DeferredHolder<EntityType<?>, EntityType<Wrestler>> WRESTLER = boss("wrestler", Wrestler::new, 0.9f, 2.6f);
     public static final DeferredHolder<EntityType<?>, EntityType<Amanuensis>> AMANUENSIS = boss("amanuensis", Amanuensis::new, 1, 1);
     /** Ink deep enough to stand in. It doesn't run. */
