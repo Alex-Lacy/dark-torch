@@ -75,6 +75,7 @@ public final class FightMobs {
     /** This is only the nib of its pen. */
     public static final DeferredHolder<EntityType<?>, EntityType<Chashmalim>> CHASHMALIM = boss("chashmalim", Chashmalim::new, 1, 1);
     public static final DeferredHolder<EntityType<?>, EntityType<Unkindness>> UNKINDNESS = boss("unkindness", Unkindness::new, 1, 1);
+    public static final DeferredHolder<EntityType<?>, EntityType<Concordancer>> CONCORDANCER = boss("concordancer", Concordancer::new, 0.9f, 3);
     public static final DeferredHolder<EntityType<?>, EntityType<Wrestler>> WRESTLER = boss("wrestler", Wrestler::new, 0.9f, 2.6f);
     public static final DeferredHolder<EntityType<?>, EntityType<Amanuensis>> AMANUENSIS = boss("amanuensis", Amanuensis::new, 1, 1);
     /** Ink deep enough to stand in. It doesn't run. */

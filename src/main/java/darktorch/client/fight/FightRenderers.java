@@ -108,6 +108,8 @@ public final class FightRenderers {
         event.registerEntityRenderer(FightMobs.CHASHMALIM.get(), c -> new Boss<>(c, 20, (e, s) -> {}, (r, s) -> {}));
         PROPS.put(FightMobs.CHASHMALIM.get(), ChashmalBody::prop);
         event.registerEntityRenderer(FightMobs.UNKINDNESS.get(), c -> new Boss<>(c, 20, (e, s) -> {}, (r, s) -> {}));
+        event.registerEntityRenderer(FightMobs.CONCORDANCER.get(), c -> new Played<>(c, ConcordancerBody.LOOK));
+        PROPS.put(FightMobs.CONCORDANCER.get(), ConcordancerBody::prop);
         event.registerEntityRenderer(FightMobs.WRESTLER.get(), c -> new Played<>(c, WrestlerBody.LOOK));
         PROPS.put(FightMobs.WRESTLER.get(), WrestlerBody::prop);
         event.registerEntityRenderer(FightMobs.AMANUENSIS.get(), c -> new Played<>(c, AmanuensisBody.LOOK));
@@ -302,7 +304,7 @@ public final class FightRenderers {
         }
     }
 
-    private static final java.util.Set<String> FAR = java.util.Set.of("thread", "shaft", "beam", "ghost", "worm", "eye", "star", "house", "wall", "bar", "rift", "seam", "wedge", "mill", "figure", "page", "case", "words");
+    private static final java.util.Set<String> FAR = java.util.Set.of("thread", "shaft", "beam", "ghost", "worm", "eye", "star", "house", "wall", "bar", "rift", "seam", "wedge", "mill", "figure", "page", "case", "words", "tome", "fallen");
     private static final Map<EntityType<?>, BiConsumer<Rig, PropState>> PROPS = new HashMap<>();
 
     /** The Boar's flowers and its bramble. */

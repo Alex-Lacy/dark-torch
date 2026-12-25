@@ -42,6 +42,7 @@ public final class Fights {
         Atalanta.register(gameBus);
         Amanuensis.register(gameBus);
         Wrestler.register(gameBus);
+        Concordancer.register(gameBus);
         lairs();
     }
 
@@ -56,6 +57,8 @@ public final class Fights {
         Lairs.hall("molten_calf", FightMobs.MOLTEN_CALF, 0, 0.3, 2);
         Lairs.hall("amanuensis", FightMobs.AMANUENSIS, 0.3, 0.3, 0);
         Lairs.add("hinderer_stacks", FightMobs.HINDERER, AbyssMap.CHOKMAH, Kind.STACKS, 0, 0.5, 0, Lairs::open);
+        // In the middle of every library, round its lectern.
+        Lairs.add("concordancer", FightMobs.CONCORDANCER, AbyssMap.CHOKMAH, Kind.STACKS, 0, 1, 0, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
         Lairs.add("hinderer_wheel", FightMobs.HINDERER, AbyssMap.CHOKMAH, Kind.WHEEL, 0, 0.3, 0, Lairs::open);
         Lairs.add("lean_kine", FightMobs.LEAN_KINE, AbyssMap.YESOD, Kind.GRANARIES, 0, 0.12, 0, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
         // On a hill of its own, away from the mills that are only mills.

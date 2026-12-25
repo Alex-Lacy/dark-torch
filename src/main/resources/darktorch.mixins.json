@@ -17,6 +17,7 @@
     "LevelChunkMixin",
     "NaturalSpawnerMixin",
     "ServerLevelMixin",
+    "ServerPlayerGameModeMixin",
     "CreeperAccessor",
     "FoodDataMixin",
     "growth.CropBlockMixin",

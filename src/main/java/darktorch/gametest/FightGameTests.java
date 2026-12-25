@@ -185,6 +185,12 @@ final class FightGameTests {
         add(event, "wrestler_lames_and_never_kills", WrestlerTests::lames);
         add(event, "wrestler_brings_down_fliers_and_shields", WrestlerTests::brings);
         add(event, "chashmalim_open_to_the_silent_one", ChashmalimTests::wakes);
+        add(event, "concordancer_comes_for_your_own_book", ConcordancerTests::book);
+        add(event, "concordancer_cites_the_blade", ConcordancerTests::blade);
+        add(event, "concordancer_is_refuted", ConcordancerTests::refuted);
+        add(event, "concordancer_keeps_you_from_eating", ConcordancerTests::meal);
+        add(event, "concordancer_under_his_own_shelf", ConcordancerTests::shelf);
+        add(event, "concordancer_brings_a_row_down", ConcordancerTests::falls);
         add(event, "unkindness_goes_into_the_next", UnkindnessTests::next);
         add(event, "unkindness_loses_two_at_a_time", UnkindnessTests::two);
         add(event, "unkindness_is_starved", UnkindnessTests::piece);

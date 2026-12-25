@@ -25,6 +25,7 @@ BOSSES = {
     'lamp_eater': ('The Lamp-eater', 'phantom'),
     'amanuensis': ('The Amanuensis', 'iron_golem'),
     'chashmalim': ('The Chashmalim', 'blaze'),
+    'concordancer': ('The Concordancer', 'evoker'),
     'unkindness': ('The Unkindness', 'parrot'),
     'wrestler': ('The Wrestler', 'iron_golem'),
     'molten_calf': ('The Molten Calf', 'cow'),
@@ -47,6 +48,18 @@ BOSSES = {
 MOBS = {'boar': ('Boar', 'darktorch:item/abyss/boar_spawn_egg')}
 OTHER = {'fat_kine': 'Fat Cow', 'boar_flowers': 'Flowers', 'fight_prop': 'Something of the Fight', 'fight_nag': 'Nag'}
 TEXT = {
+    'message.darktorch.concordancer.reads': 'Somebody has come to read what you wrote',
+    'message.darktorch.concordancer.read': 'He has read that one already. He wants one of yours',
+    'message.darktorch.concordancer.blank': 'There is nothing written in it',
+    'message.darktorch.concordancer.ibid': 'Ibid.',
+    'message.darktorch.concordancer.refuted': 'That is not what it says here',
+    'message.darktorch.concordancer.blank_page': 'He turns to the last page, and it is blank',
+    'message.darktorch.concordancer.cites_blade': 'It is written that you will strike. It will not land',
+    'message.darktorch.concordancer.cites_shot': 'It is written that you will shoot. It will not land',
+    'message.darktorch.concordancer.cites_guard': 'It is written that you will raise a shield. It will not hold',
+    'message.darktorch.concordancer.cites_leap': 'It is written that you will jump. You will not leave the ground',
+    'message.darktorch.concordancer.cites_meal': 'It is written that you will eat. You will not be filled',
+    'message.darktorch.concordancer.cites_wing': 'It is written that you will fly. Your wings will fold',
     'message.darktorch.chashmalim.back_0': 'The turn goes round backward, on a low note',
     'message.darktorch.chashmalim.back_1': 'The turn goes round backward, on a middle note',
     'message.darktorch.chashmalim.back_2': 'The turn goes round backward, on a high note',

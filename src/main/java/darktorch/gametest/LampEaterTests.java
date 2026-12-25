@@ -51,7 +51,9 @@ final class LampEaterTests {
             }
             if (t < 100) return;
             Vec3 off = b.position().subtract(b.home()).multiply(1, 0, 1).normalize();
-            if (b.act() == Act.SPIRALS) {
+            // On its way back from something else it can still be out past the edge.
+            double r = b.position().subtract(b.home()).horizontalDistance();
+            if (b.act() == Act.SPIRALS && r > 5 && r < 9.8) {
                 check(helper, b.shaded(b.home().add(off.scale(11))), "under and beyond it should be dark");
                 check(helper, !b.shaded(b.home().add(off.scale(-11))) && b.safe(b.home().add(off.scale(-11))), "and the other side light");
                 check(helper, !b.shaded(b.home().add(off.scale(3))), "and nothing between it and the lamp");
