@@ -19,6 +19,24 @@
      }
     }
    ]
+  },
+  {
+   "rolls": 1,
+   "conditions": [
+    {
+     "condition": "minecraft:killed_by_player"
+    },
+    {
+     "condition": "minecraft:random_chance",
+     "chance": 0.016666666666666666
+    }
+   ],
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:owls_eye"
+    }
+   ]
   }
  ]
 }
