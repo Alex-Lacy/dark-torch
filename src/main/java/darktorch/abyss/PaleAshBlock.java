@@ -110,6 +110,12 @@ public class PaleAshBlock extends FallingBlock {
         level.sendParticles(new BlockParticleOption(ParticleTypes.FALLING_DUST, state), pos.getX() + 0.5, pos.getY() + state.getValue(LAYERS) / 8.0 + 0.1, pos.getZ() + 0.5, count, 0.35, 0.08, 0.35, 0.02);
     }
 
+    /** Only ash with a print in it has anything to do at random (fading it); plain ash must not make every Keter section tick. */
+    @Override
+    protected boolean isRandomlyTicking(BlockState state) {
+        return state.getValue(PRINT) != Print.NONE;
+    }
+
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (state.getValue(PRINT) == Print.FRESH && random.nextInt(TICKS_TO_FAINT) == 0) level.setBlock(pos, state.setValue(PRINT, Print.FAINT), Block.UPDATE_CLIENTS);
