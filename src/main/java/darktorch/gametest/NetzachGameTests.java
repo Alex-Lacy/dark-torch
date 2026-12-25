@@ -154,6 +154,8 @@ final class NetzachGameTests {
             helper.succeed();
             return;
         }
+        // It may well sit down in the next chunk.
+        TiferetGameTests.hold(helper, 1);
         ServerPlayer p = player(helper);
         p.snapTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 1, 1.5)));
         p.getInventory().add(new ItemStack(token.next()));

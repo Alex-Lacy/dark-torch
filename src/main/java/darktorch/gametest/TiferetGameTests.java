@@ -185,17 +185,30 @@ final class TiferetGameTests {
 
     // ---- The Doorkeeper ----
 
+    /**
+     * Keeps the chunks round a test running. It goes further than the test's own chunk, and a test that ends next door lets go of the ones they share.
+     * The server here runs hundreds of ticks in the time a chunk takes to load, so until they're all running, each tick waits a little.
+     */
+    static void hold(GameTestHelper helper, int wide) {
+        var level = helper.getLevel();
+        var here = net.minecraft.world.level.ChunkPos.containing(helper.absolutePos(BlockPos.ZERO));
+        Runnable hold = () -> {
+            boolean ready = true;
+            for (int x = -wide; x <= wide; x++) for (int z = -wide; z <= wide; z++) {
+                level.setChunkForced(here.x() + x, here.z() + z, true);
+                ready &= level.isPositionEntityTicking(new BlockPos((here.x() + x) * 16 + 8, helper.absolutePos(BlockPos.ZERO).getY(), (here.z() + z) * 16 + 8));
+            }
+            if (!ready) java.util.concurrent.locks.LockSupport.parkNanos(5_000_000);
+        };
+        hold.run();
+        helper.onEachTick(hold);
+    }
+
     /** A floor to fight on, and somebody on it, looking north. */
     @SuppressWarnings("removal")
     static ServerPlayer hall(GameTestHelper helper) {
         for (int x = -2; x <= 4; x++) for (int z = -5; z <= 8; z++) for (int y = 0; y <= 7; y++) helper.setBlock(new BlockPos(x, y, z), y == 0 ? Blocks.STONE : Blocks.AIR);
-        // It goes further than the test's own chunk, and a test that ends next door lets go of the ones they share.
-        var here = net.minecraft.world.level.ChunkPos.containing(helper.absolutePos(BlockPos.ZERO));
-        Runnable hold = () -> {
-            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) helper.getLevel().setChunkForced(here.x() + x, here.z() + z, true);
-        };
-        hold.run();
-        helper.onEachTick(hold);
+        hold(helper, 1);
         ServerPlayer p = helper.makeMockServerPlayerInLevel();
         p.setGameMode(GameType.SURVIVAL);
         Vec3 at = helper.absoluteVec(new Vec3(1.5, 1, 1.5));

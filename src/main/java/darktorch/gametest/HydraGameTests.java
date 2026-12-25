@@ -65,14 +65,13 @@ final class HydraGameTests {
         ServerPlayer p = TiferetGameTests.hall(helper);
         ServerLevel level = helper.getLevel();
         Vec3 middle = helper.absoluteVec(new Vec3(1.5, 1, 1.5));
-        var here = net.minecraft.world.level.ChunkPos.containing(BlockPos.containing(middle));
+        TiferetGameTests.hold(helper, 2);
         Hydra h = new Hydra(NetzachMobs.HYDRA.get(), level);
         h.setPos(middle);
         level.addFreshEntity(h);
         int[] since = {-1};
         Each[] each = new Each[1];
         helper.onEachTick(() -> {
-            for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) level.setChunkForced(here.x() + x, here.z() + z, true);
             p.setHealth(p.getMaxHealth());
             if (since[0] < 0) stand(p, middle.add(10, 0, 0));
             if (since[0] < 0 && (!h.awake() || h.heads().size() < 4 || h.heads().stream().anyMatch(x -> x.tickCount < 3))) return;
