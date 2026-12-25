@@ -173,6 +173,8 @@ public class Twin extends Monster {
         if (target != null && (!target.isAlive() || !AbyssRules.canHurt(target))) setTarget(target = null);
         // What one of them sees, both know.
         if (target == null && twin != null && twin.getTarget() != null) setTarget(target = twin.getTarget());
+        // Alone, or so it thinks, it lets itself do its small habits.
+        setAggressive(target != null);
         if (target == null) {
             entityData.set(BUSY, false);
             draw = landing = 0;
