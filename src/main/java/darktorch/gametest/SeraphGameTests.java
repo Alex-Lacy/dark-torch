@@ -108,8 +108,6 @@ final class SeraphGameTests {
             ServerPlayer p = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation()) {
                 @Override public GameType gameMode() { return GameType.SURVIVAL; }
                 @Override public boolean isInvulnerableTo(ServerLevel l, DamageSource s) { return false; }
-                // The test server turns a player without a client back to face ahead, so a test says where it looks.
-                @Override public Vec3 getLookAngle() { return looks[0] != null ? looks[0] : super.getLookAngle(); }
             };
             Connection connection = new Connection(PacketFlow.SERVERBOUND);
             new EmbeddedChannel(connection);
@@ -270,6 +268,7 @@ final class SeraphGameTests {
             Seraph s = f.seraph(0, 6, 6);
             s.unveilNow();
             Runnable look = () -> looks[0] = s.position().add(0, 1.3, 0).subtract(p.getEyePosition()).normalize();
+            Seraph.VIEW = who -> who == p && looks[0] != null ? looks[0] : who.getLookAngle();
             for (int t = 0; t < 14; t++) helper.runAfterDelay(t, look);
             f.after(8, false, () -> check(helper, !p.isOnFire(), "0.4 s of looking should do nothing"));
             f.after(13, false, () -> {
@@ -282,6 +281,7 @@ final class SeraphGameTests {
             for (int t = 14; t < 14 + Seraph.DIVE_AT - 2; t++) helper.runAfterDelay(t, look);
             f.after(14 + Seraph.DIVE_AT - 3, true, () -> {
                 looks[0] = null;
+                Seraph.VIEW = net.minecraft.world.entity.player.Player::getLookAngle;
                 check(helper, !p.isOnFire() && p.getHealth() == 500, "looking at it as it lines up a dive should be safe");
             });
         });

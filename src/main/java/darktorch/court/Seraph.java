@@ -420,9 +420,12 @@ public class Seraph extends Monster {
         }
     }
 
+    /** Where a player looks. A test can say instead: the test server turns a player without a client back to face ahead. */
+    public static java.util.function.Function<Player, Vec3> VIEW = Player::getLookAngle;
+
     /** Why {@link #looking} says what it does: for a test that fails. */
     public String lookReport(ServerLevel level, Player p) {
-        Vec3 eye = p.getEyePosition(), view = p.getLookAngle();
+        Vec3 eye = p.getEyePosition(), view = VIEW.apply(p);
         AABB body = getBoundingBox().inflate(1.2, 0.4, 1.2);
         var hit = body.clip(eye, eye.add(view.scale(64)));
         StringBuilder r = new StringBuilder("view " + view + " body " + body + " hit " + hit);
@@ -436,7 +439,7 @@ public class Seraph extends Monster {
 
     /** The crosshair on any part of it, wings and all. A pumpkin, a spyglass or glass between make no difference. */
     public boolean looking(ServerLevel level, Player p) {
-        Vec3 eye = p.getEyePosition(), view = p.getLookAngle();
+        Vec3 eye = p.getEyePosition(), view = VIEW.apply(p);
         AABB body = getBoundingBox().inflate(1.2, 0.4, 1.2);
         var hit = body.clip(eye, eye.add(view.scale(64)));
         if (hit.isEmpty() && !body.contains(eye)) return false;
