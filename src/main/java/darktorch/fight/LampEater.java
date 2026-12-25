@@ -241,7 +241,10 @@ public class LampEater extends Fight<LampEater.Act> {
         double lost = had - left() * pool();
         if (!took || lost <= 0 || !(source.getEntity() instanceof ServerPlayer p)) return took;
         taken += lost;
-        if (act() == Act.BLINKS && since > BLINK && taken >= number("wakes", 40)) act(Act.SHINES);
+        if (act() == Act.BLINKS && since > BLINK && taken >= number("wakes", 40)) {
+            act(Act.SHINES);
+            return took;
+        }
         if (source.getDirectEntity() != p || act() != Act.SPIRALS && act() != Act.SHINES && act() != Act.HUNTS) return took;
         // Two from the same side, and it turns on that side.
         Vec3 way = way(), to = p.position().subtract(position());
@@ -413,9 +416,9 @@ public class LampEater extends Fight<LampEater.Act> {
         act(Act.SPIRALS);
     }
 
-    /** Back to what it was doing. */
+    /** Back to what it was doing. What it has lost this turn still counts toward knocking it out of its ring. */
     private void resumes() {
-        taken = 0;
+        if (form() > 0) taken = 0;
         act(form() > 0 ? Act.SHINES : Act.SPIRALS);
     }
 
