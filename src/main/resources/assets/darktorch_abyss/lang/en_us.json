@@ -1580,5 +1580,10 @@
  "block.darktorch.kudzu": "Kudzu",
  "item.darktorch.belt_of_truth": "The Belt of Truth",
  "item.darktorch.belt_of_truth.does": "Nothing can take what you wear, hold or carry. Your gear wears down but never breaks. Prices you agreed to are still paid.",
- "item.darktorch.belt_of_truth.lore": "Having your loins girt about with truth. (Ephesians 6:14)"
+ "item.darktorch.belt_of_truth.lore": "Having your loins girt about with truth. (Ephesians 6:14)",
+ "item.darktorch.devourer": "The Devourer",
+ "item.darktorch.devourer.does": "Press its key at a weakened mob to swallow it. Keep it down for 20 seconds and gain 5 hearts, or press again to spit it out, alive. It must be fed a relic first.",
+ "item.darktorch.devourer.lore": "It was full, and it said, Give.",
+ "item.darktorch.devourer.swallows": "Swallows left: %s",
+ "item.darktorch.devourer.empty": "The Devourer is empty. Feed it a relic."
 }

@@ -51,6 +51,7 @@ final class RelicEvents {
         bus.addListener(BeltOfTruth::enchantments);
         bus.addListener(BeltOfTruth::halves);
         bus.addListener(BeltOfTruth::digs);
+        bus.addListener(Devourer::leaves);
         bus.addListener(GevurahRelics::blast);
         bus.addListener(CrownOfTithes::noticed);
         bus.addListener(Wings::tick);
@@ -229,6 +230,7 @@ final class RelicEvents {
         CrownOfTithes.owed(p);
         LittleArk.heavy(p);
         CrownOfTheWood.tick(p);
+        Devourer.tick(p);
         if (p.tickCount % 20 != 0) return;
         carried(p);
         PilgrimsBadge.tick(p);

@@ -74,6 +74,7 @@ final class RelicGameTests {
         add(event, env, "clear_marble_64_a_day", RelicGameTests::marbleDay);
         add(event, env, "mile_a_minute_vine_grows_toward_the_mark", RelicGameTests::kudzu);
         add(event, env, "belt_of_truth_gear_never_breaks", RelicGameTests::beltOfTruth);
+        add(event, env, "devourer_eats_a_relic_and_swallows", RelicGameTests::devourer);
         add(event, env, "alukah_forms_a_tool_for_a_heart", RelicGameTests::alukah);
         add(event, env, "winged_sandals_step_eight_times", RelicGameTests::sandals);
         add(event, env, "poisoner_turns_healing_to_harm", RelicGameTests::poisoner);
@@ -450,6 +451,26 @@ final class RelicGameTests {
         var e = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(on, new net.neoforged.neoforge.common.damagesource.DamageContainer(source, amount));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);
         return e.isCanceled() ? 0 : e.getAmount();
+    }
+
+    static void devourer(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        ItemStack mouth = new ItemStack(Relics.DEVOURER.get());
+        check(helper, !darktorch.relic.Devourer.feed(mouth, new ItemStack(Relics.HALF_A_CROWN.get())), "it refuses Husks");
+        check(helper, darktorch.relic.Devourer.feed(mouth, new ItemStack(Relics.OWLS_EYE.get())) && darktorch.relic.Devourer.swallows(mouth) == 30, "a Yetzirah relic feeds it 30 swallows");
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(1, 1, 2));
+        check(helper, !darktorch.relic.Devourer.swallowable(z, p), "a mob at full health won't go down");
+        z.setHealth(2);
+        check(helper, darktorch.relic.Devourer.swallowable(z, p), "weakened, it will");
+        darktorch.relic.Devourer.swallow(level, p, z);
+        check(helper, z.isRemoved() && darktorch.relic.Devourer.full(p), "swallowed");
+        var out = darktorch.relic.Devourer.spit(level, p, darktorch.relic.Devourer.inside(p));
+        check(helper, out != null && out.isAlive() && !darktorch.relic.Devourer.full(p), "spat out alive");
+        out.discard();
+        var z2 = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(1, 1, 2));
+        darktorch.relic.Devourer.swallow(level, p, z2);
+        darktorch.relic.Devourer.digest(p);
+        check(helper, p.getAbsorptionAmount() >= darktorch.relic.Devourer.HEARTS, "kept down, 5 hearts: " + p.getAbsorptionAmount());
     }
 
     static void beltOfTruth(GameTestHelper helper, ServerPlayer p) {
