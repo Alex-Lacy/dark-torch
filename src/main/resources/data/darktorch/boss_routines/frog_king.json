@@ -1,0 +1,18 @@
+{
+  "health": 1300,
+  "health_each": 0.5,
+  "burst": 0.06,
+  "tongue": 1,
+  "catch": 2,
+  "plunge": 5,
+  "leap": 5,
+  "hop": 2.5,
+  "gulp": 3,
+  "rests": 30,
+  "sulks": 400,
+  "pool_rest": 120,
+  "trade_rest": 100,
+  "leash": 36,
+  "forgets": 400,
+  "experience": 300
+}
