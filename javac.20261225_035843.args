@@ -1,0 +1,8 @@
+-nowarn
+-d
+/tmp/claude-0/-home-user/81982f63-0aa5-54dd-8a0b-b40aad997b65/scratchpad/sim/out
+-cp
+/tmp/claude-0/-home-user/81982f63-0aa5-54dd-8a0b-b40aad997b65/scratchpad/mc/client.jar
+-sourcepath
+src/main/java
+src/main/java/darktorch/abyss/AbyssMap.java
