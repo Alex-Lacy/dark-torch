@@ -37,6 +37,7 @@ public final class Fights {
         FeltDark.register(gameBus);
         FrogKing.register(gameBus);
         Glutton.register(gameBus);
+        Atalanta.register(gameBus);
         lairs();
     }
 
@@ -56,6 +57,11 @@ public final class Fights {
         Lairs.building("astrologer", FightMobs.ASTROLOGER, AbyssMap.CHOKMAH, "chokmah_observatory", 1);
         // His pool is most of a small meadow island.
         Lairs.add("frog_king", FightMobs.FROG_KING, AbyssMap.CHESED, Kind.MEADOW, 0, 0.12, 18, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
+        // A walled garden on one of the ordinary garden islands.
+        Lairs.add("ladon", FightMobs.LADON, AbyssMap.NETZACH, Kind.GARDEN, 0, 0.02, 24, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
+        // The course takes the whole of a wide one.
+        Lairs.add("atalanta", FightMobs.ATALANTA, AbyssMap.NETZACH, Kind.GARDEN, 0.02, 0.05, 50, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
+        Lairs.add("victors_general", FightMobs.GENERAL, AbyssMap.NETZACH, Kind.GARDEN, 0.07, 0.03, 0, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
         // A field of palled mounds, on ground the Swallower's towers don't stand on.
         Lairs.add("coverer", FightMobs.COVERER, AbyssMap.BINAH, Kind.NIGHT, 0.5, 0.1, 17, (level, i) -> i.y() == AbyssMap.SEA_Y + 3 ? null : new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
         // Every burial mound has one, and its chamber is made wide enough for it.

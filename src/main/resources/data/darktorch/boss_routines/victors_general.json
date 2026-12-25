@@ -1,0 +1,16 @@
+{
+  "health": 1800,
+  "health_each": 0.6,
+  "burst": 0.025,
+  "ground": 0.2,
+  "cut": 4,
+  "back": 3,
+  "thrust": 6,
+  "javelin": 3,
+  "leap": 5,
+  "pace": 0.2,
+  "rests": 16,
+  "leash": 40,
+  "forgets": 300,
+  "experience": 350
+}

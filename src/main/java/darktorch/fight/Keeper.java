@@ -753,6 +753,17 @@ public class Keeper extends Fight<Keeper.Act> {
         return true;
     }
 
+    /** What keeps the hall from being put over that cot. */
+    public static String why(ServerLevel level, BlockPos cot, String temple) {
+        if (Lairs.Ledger.of(level).away(temple)) return "it's away";
+        StringBuilder all = new StringBuilder();
+        for (int up = 24; up <= 40; up += 4) for (BlockPos o : Halls.HALL.blocks().keySet()) if (!level.getBlockState(cot.above(up).offset(o)).isAir()) {
+            all.append(up).append(": ").append(level.getBlockState(cot.above(up).offset(o)).getBlock()).append(" at ").append(o.toShortString()).append("; ");
+            break;
+        }
+        return all.toString();
+    }
+
     private void dreams(ServerLevel level) {
         if (!dreamt) return;
         dreaming++;

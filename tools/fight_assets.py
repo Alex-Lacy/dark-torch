@@ -18,6 +18,9 @@ BOSSES = {
     'great_beetle': ('The Great Beetle', 'spider'),
     'frog_king': ('The Frog King', 'frog'),
     'glutton': ('The Glutton', 'camel'),
+    'ladon': ('Ladon', 'ravager'),
+    'atalanta': ('Atalanta', 'player'),
+    'victors_general': ("The Victor's General", 'player'),
     'coverer': ('The Coverer', 'enderman'),
     'felt_dark': ('The Felt Dark', 'warden'),
     'astrologer': ('The Astrologer', 'evoker'),
@@ -41,6 +44,32 @@ TEXT = {
     'message.darktorch.horn_gate.end': 'The gate stands open',
     'message.darktorch.horn_gate.shut': 'Somebody is dreaming here already',
     'message.darktorch.chained_dragon.bound': 'Bound by %s',
+    'item.darktorch.evening_apple': 'Evening Apple',
+    'item.darktorch.dull_apple': 'Dull Apple',
+    'message.darktorch.ladon.awake': '%s of its %s heads are awake',
+    'message.darktorch.ladon.closes': 'Every one of them is looking at you',
+    'message.darktorch.ladon.shut': 'The garden is shut to you for now',
+    'message.darktorch.atalanta.hands': 'She looks at your hands, and away. There is no apple in them',
+    'message.darktorch.atalanta.later': 'She shakes her head. Not yet',
+    'message.darktorch.atalanta.ribbon': 'Run. She will give you five knocks',
+    'message.darktorch.atalanta.knock': 'Knock %s of %s',
+    'message.darktorch.atalanta.void': 'She stops, and shakes her head. That was not running',
+    'message.darktorch.atalanta.caught': 'Something touches your heel',
+    'message.darktorch.atalanta.won': 'She walks the rest of the way',
+    'message.darktorch.atalanta.look': 'She looks at you, once',
+    'message.darktorch.general.proof': '%s will not work on him twice',
+    'message.darktorch.general.scorched': 'Fire has had him once. Take down what it won',
+    'message.darktorch.general.taken': 'That can hurt him again, and he will not be done until something has',
+    'message.darktorch.general.manner.blade': 'Steel',
+    'message.darktorch.general.manner.arrow': 'Arrows',
+    'message.darktorch.general.manner.fall': 'A fall',
+    'message.darktorch.general.manner.fire': 'Fire',
+    'message.darktorch.general.manner.water': 'Water',
+    'message.darktorch.general.manner.beast': 'A beast',
+    'message.darktorch.general.manner.burst': 'A blast',
+    'message.darktorch.general.manner.weight': 'A weight',
+    'message.darktorch.general.manner.thorn': 'Thorns',
+    'message.darktorch.general.manner.draught': 'A draught',
     'item.darktorch.pool_frog': 'Frog',
     'message.darktorch.frog_king.host': 'He sets you back on the bank, and gives you a frog for your trouble',
     'message.darktorch.frog_king.eyes': 'Both his eyes are on your %s',
@@ -100,8 +129,9 @@ write(RES / 'assets/darktorch/blockstates/stone_child.json', {'variants': {'': {
 write(RES / 'assets/darktorch/items/stone_child.json', {'model': {'type': 'minecraft:model', 'model': 'darktorch:block/stone_child'}})
 write(RES / 'data/darktorch/loot_table/blocks/stone_child.json', {'type': 'minecraft:block', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': 'darktorch:stone_child'}]}]})
 
-write(RES / 'assets/darktorch/models/item/pool_frog.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': 'darktorch:item/pool_frog'}})
-write(RES / 'assets/darktorch/items/pool_frog.json', {'model': {'type': 'minecraft:model', 'model': 'darktorch:item/pool_frog'}})
+for item in ('pool_frog', 'evening_apple', 'dull_apple'):
+    write(RES / f'assets/darktorch/models/item/{item}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'darktorch:item/{item}'}})
+    write(RES / f'assets/darktorch/items/{item}.json', {'model': {'type': 'minecraft:model', 'model': f'darktorch:item/{item}'}})
 # What stands at Pharaoh's granary looks like the moon wheat that grows wild. Its sheaf is drawn by tools/draw_moon_sheaf.py.
 write(RES / 'assets/darktorch/blockstates/standing_wheat.json', json.loads((RES / 'assets/darktorch/blockstates/moon_wheat.json').read_text()))
 write(RES / 'assets/darktorch/items/standing_wheat.json', json.loads((RES / 'assets/darktorch/items/moon_wheat.json').read_text()))

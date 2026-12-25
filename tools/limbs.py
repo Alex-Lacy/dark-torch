@@ -104,3 +104,43 @@ def smooth(keys):
             else:
                 p[part] = tuple(r)
     return keys
+
+
+def between(pose, keys, step=.1, still=()):
+    """More keys in between, posed anew and not just turned from one to the next, so that hands and feet stay where they're put on the way. keys:
+    [(time, {what pose takes})]. still: what's better left to go from key to key by itself; pose gives those parts back by the same names."""
+    import inspect
+    rest = {k: v.default for k, v in inspect.signature(pose).parameters.items() if v.default is not inspect.Parameter.empty}
+    more = {k for _, p in keys for k in p if k not in rest}
+    full = [(t, {**rest, **p}) for t, p in keys]
+
+    def mix(vs, ts, t):
+        """The value at t, given those at four times running, the middle two either side of it."""
+        a = vs[1]
+        if any(v is None for v in vs[1:3]): return a
+        if isinstance(a, dict): return {k: mix([v.get(k, a[k]) if isinstance(v, dict) else a[k] for v in vs], ts, t) for k in a}
+        if isinstance(a, (tuple, list)): return tuple(mix([v[i] if isinstance(v, (tuple, list)) and i < len(v) else a[i] for v in vs], ts, t) for i in range(len(a)))
+        if not isinstance(a, (int, float)): return a
+        o, p, q, r = (v if isinstance(v, (int, float)) else a for v in vs)
+        h = ts[2] - ts[1]
+        u = (t - ts[1]) / h
+        m0 = (q - o) / max(1e-6, ts[2] - ts[0]) * h
+        m1 = (r - p) / max(1e-6, ts[3] - ts[1]) * h
+        # No further past where it's going than it was sent.
+        if (q - p) * (p - o) <= 0: m0 = 0
+        if (r - q) * (q - p) <= 0: m1 = 0
+        return (2 * u ** 3 - 3 * u * u + 1) * p + (u ** 3 - 2 * u * u + u) * m0 + (3 * u * u - 2 * u ** 3) * q + (u ** 3 - u * u) * m1
+
+    out = []
+    for i, (t, p) in enumerate(full):
+        out.append((t, pose(**p)))
+        if i + 1 == len(full): break
+        four = [full[max(0, i - 1)], full[i], full[i + 1], full[min(len(full) - 1, i + 2)]]
+        n = max(1, round((four[2][0] - t) / step))
+        for j in range(1, n):
+            at = t + (four[2][0] - t) * j / n
+            k = {name: mix([f[1].get(name) if name in f[1] else four[1][1].get(name) for f in four], [f[0] for f in four], at) for name in {**p}}
+            posed = pose(**{a: b for a, b in k.items() if b is not None or a in rest})
+            for name in still: posed.pop(name, None)
+            out.append((at, posed))
+    return out
