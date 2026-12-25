@@ -163,6 +163,7 @@ public final class Relics {
     public static final DeferredItem<RelicItem> PEACOCK_FEATHER = relic("peacock_feather", Grade.ASSIAH, false);
     public static final DeferredItem<RelicItem> PHOENIX_FEATHER = relic("phoenix_feather", Grade.YETZIRAH, false);
     public static final DeferredItem<RelicItem> FULL_QUIVER = relic("full_quiver", Grade.YETZIRAH, true);
+    public static final DeferredItem<RelicItem> WEDJAT = relic("wedjat", Grade.ATZILUTH, true);
     public static final DeferredItem<GoldLacquer> GOLD_LACQUER = item("gold_lacquer", GoldLacquer::new, p -> p.stacksTo(16));
     public static final DeferredItem<JacobsLadder> JACOBS_LADDER = item("jacobs_ladder", JacobsLadder::new, p -> p.stacksTo(1));
     public static final net.neoforged.neoforge.registries.DeferredBlock<JacobsLadder.Rung> LIGHT_LADDER = darktorch.ModBlocks.BLOCKS.register("light_ladder", key -> new JacobsLadder.Rung(

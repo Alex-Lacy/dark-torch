@@ -50,6 +50,7 @@ final class RelicGameTests {
         add(event, env, "full_quiver_spends_no_plain_arrow", RelicGameTests::quiver);
         add(event, env, "phoenix_feather_burns_and_rises_once", RelicGameTests::phoenix);
         add(event, env, "gold_lacquer_mends_in_gold", RelicGameTests::lacquer);
+        add(event, env, "wedjat_sees_and_is_seen", RelicGameTests::wedjat);
         add(event, env, "jacobs_ladder_rises_to_the_first_block_and_goes", RelicGameTests::ladder);
         add(event, env, "votive_candle_burns_the_undead_two_at_a_time", RelicGameTests::candle);
         add(event, env, "shield_of_faith_swallows_one_arrow", RelicGameTests::shieldOfFaith);
@@ -356,6 +357,21 @@ final class RelicGameTests {
         var again = new net.neoforged.neoforge.event.entity.living.LivingDeathEvent(p, p.damageSources().generic());
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(again);
         check(helper, !again.isCanceled(), "only once");
+    }
+
+    static void wedjat(GameTestHelper helper, ServerPlayer p) {
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(3, 2, 3));
+        var was = darktorch.relic.Wedjat.viewer;
+        try {
+            darktorch.relic.Wedjat.viewer = () -> p;
+            check(helper, !darktorch.relic.Wedjat.outlined(z), "without it nothing is outlined");
+            wear(helper, p, Relics.WEDJAT.get());
+            check(helper, darktorch.relic.Wedjat.outlined(z), "with it the zombie shows through walls");
+        } finally {
+            darktorch.relic.Wedjat.viewer = was;
+        }
+        // A creative test player can't be targeted, so this checks who would come, not that they do.
+        check(helper, darktorch.relic.Wedjat.seen(p).contains(z), "and the zombie knows where its wearer is");
     }
 
     static void lacquer(GameTestHelper helper, ServerPlayer p) {

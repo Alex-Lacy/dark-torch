@@ -1373,5 +1373,8 @@
  "block.darktorch.light_ladder": "Ladder of Light",
  "block.darktorch.votive_candle": "Votive Candle",
  "item.darktorch.votive_candle.does": "Set it down for 3 minutes of true light, 6 blocks round. The undead burn in it. So does whatever you were hiding from.",
- "item.darktorch.votive_candle.lore": "Somebody lit it for somebody."
+ "item.darktorch.votive_candle.lore": "Somebody lit it for somebody.",
+ "item.darktorch.wedjat": "The Wedjat",
+ "item.darktorch.wedjat.does": "Every living thing within 32 blocks shows through walls. What you see, sees you.",
+ "item.darktorch.wedjat.lore": "The moon was put back together for him, piece by piece. The eye was the first piece."
 }

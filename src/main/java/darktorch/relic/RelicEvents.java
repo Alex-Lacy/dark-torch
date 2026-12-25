@@ -86,6 +86,7 @@ final class RelicEvents {
         bus.addListener(Feathers::hunted);
         bus.addListener(Feathers::shed);
         bus.addListener(FullQuiver::drops);
+        bus.addListener(Wedjat::drops);
         bus.addListener(net.neoforged.bus.api.EventPriority.LOW, Feathers::died);
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerRespawnEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p) Ouroboros.forget(p);
@@ -159,6 +160,7 @@ final class RelicEvents {
         PilgrimsBadge.tick(p);
         TheLot.tick(p);
         WidowsCruse.tick(p);
+        Wedjat.tick(p);
         if (Relics.isWorn(p, Relics.GRAEAES_EYE.get())) RelicNet.send(p, new RelicNet.Chests(chests(p)));
     }
 
