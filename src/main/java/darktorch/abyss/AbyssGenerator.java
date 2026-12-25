@@ -152,7 +152,7 @@ public final class AbyssGenerator extends ChunkGenerator {
             if (inside(x, z) && chunk instanceof net.minecraft.world.level.chunk.ProtoChunk) chunk.markPosForPostProcessing(new BlockPos((int) (x - vx) + x0, y, (int) (z - vz) + z0));
         }
 
-        private void entity(CompoundTag tag) {
+        void entity(CompoundTag tag) {
             if (chunk instanceof net.minecraft.world.level.chunk.ProtoChunk proto) proto.addEntity(tag);
         }
 
@@ -169,6 +169,16 @@ public final class AbyssGenerator extends ChunkGenerator {
             tag.putInt("Wear", wear);
             tag.putInt("Court", court);
             tag.putBoolean("Living", living);
+            entity(tag);
+        }
+
+        /** Something that isn't a block, at a place in the floor's coordinates. */
+        void figure(String type, net.minecraft.world.phys.Vec3 at, java.util.function.Consumer<CompoundTag> with) {
+            if (!inside((long) Math.floor(at.x), (long) Math.floor(at.z))) return;
+            CompoundTag tag = new CompoundTag();
+            tag.putString("id", type);
+            tag.store("Pos", net.minecraft.world.phys.Vec3.CODEC, new net.minecraft.world.phys.Vec3(at.x - vx + x0, at.y, at.z - vz + z0));
+            with.accept(tag);
             entity(tag);
         }
 

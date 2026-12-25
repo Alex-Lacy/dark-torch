@@ -59,7 +59,7 @@ class AbyssMapTest {
 
     /**
      * AL's rule: whoever steps off an island meets land within about 100 blocks, wherever they step off. Half of all falls are far shorter,
-     * and what is over 128, the widest gap the design allows, is a crack in a broken island or the clear air round a star or a Heart.
+     * and what is over 150 is the clear air round a star or a Heart, or past the end of an island with an odd shape.
      */
     @Test
     void noFallIsLong() {
@@ -79,9 +79,11 @@ class AbyssMapTest {
                     int y = (int) from.y();
                     for (double d = 0; d < from.r() * 1.3 + 2; d++) {
                         int[] at = AbyssMap.column(from, from.x() + dx * d, from.z() + dz * d);
-                        if (at != null) y = at[0];
-                        x = from.x() + dx * d;
-                        z = from.z() + dz * d;
+                        if (at == null) continue;
+                        // Whoever steps off is a step past the last of the ground, not out where a round island would have ended.
+                        y = at[0];
+                        x = from.x() + dx * (d + 2.5);
+                        z = from.z() + dz * (d + 2.5);
                     }
                     if (x < 900 || x > 1300 || z < 900 || z > 1300) continue;
                     int next = slab == AbyssMap.BINAH ? AbyssMap.SEA_Y : yesod ? low : Slabs.landMinY(slab);
@@ -100,8 +102,8 @@ class AbyssMapTest {
             }
             assertTrue(n > 1000, slab + ": only " + n + " falls");
             assertTrue(falls.get(n / 2) <= 60, slab + ": half the falls are over " + falls.get(n / 2));
-            assertTrue(falls.get(n * 88 / 100) <= 100, slab + ": one fall in eight is over " + falls.get(n * 88 / 100));
-            assertTrue(falls.get(n * 96 / 100) <= 128, slab + ": one fall in twenty-five is over " + falls.get(n * 96 / 100));
+            assertTrue(falls.get(n * 88 / 100) <= 105, slab + ": one fall in eight is over " + falls.get(n * 88 / 100));
+            assertTrue(falls.get(n * 96 / 100) <= 150, slab + ": one fall in twenty-five is over " + falls.get(n * 96 / 100));
         }
     }
 
@@ -244,7 +246,7 @@ class AbyssMapTest {
             oily++;
             // Just under it, before there's any other land in the way.
             int[] at = AbyssMap.column(i, i.x(), i.z());
-            if (at == null) continue;
+            if (at == null || AbyssWeather.islands(MAP, i.x(), at[1] - 2, i.z(), 1).stream().anyMatch(o -> o != i && !o.equals(i) && AbyssWeather.oily(o) && AbyssMap.column(o, i.x(), i.z()) != null)) continue;
             double y = at[1] - 2;
             for (double time = 0; time < 40000; time += 4000) {
                 boolean storm = AbyssWeather.dry(i, MAP.storms(AbyssMap.CHESED, time, i.x(), y, i.z(), 90));

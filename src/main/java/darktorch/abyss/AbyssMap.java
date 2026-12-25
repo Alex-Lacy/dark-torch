@@ -43,10 +43,20 @@ public final class AbyssMap {
     /** How big the King of the Wood's islands are. */
     static final double GROVE = 24.5;
 
-    public enum Kind { ISLET, POOL, REMNANT, SHARD_ISLET, ARRIVAL, DUST, STARFIELD, WHEEL, STACKS, CAMP, NIGHT, TARN, GRAVEYARD, WEEPING, BARROW, LOAM, RAIN, THUNDER, ICE, MEADOW, SCAR, SHRINE, HOSPICE, DOUBT, DOUBT_CAMP, DOUBT_WOOD, SCORCHED, CINDER, VENT, BLADES, SOUL, SLAG, MARBLE, STATUES, GROVE, GARDEN, HEDGES, FOUNTAIN, GLASSHOUSE, MONSTER, FALLEN, ROOST, TOWER, SERPENT, MIRE, ROOTFALL, MOONROCK, GRANARIES, STEPWELL, DREAMING, IVORY, OBSERVATORY, MILLS, MOUNT, TERRACE, TRIAL, PALACE }
+    public enum Kind { ISLET, POOL, REMNANT, SHARD_ISLET, ARRIVAL, DUST, STARFIELD, WHEEL, STACKS, CAMP, NIGHT, TARN, GRAVEYARD, WEEPING, BARROW, LOAM, RAIN, THUNDER, ICE, MEADOW, SCAR, SHRINE, HOSPICE, DOUBT, DOUBT_CAMP, DOUBT_WOOD, SCORCHED, CINDER, VENT, BLADES, SOUL, SLAG, MARBLE, STATUES, GROVE, GARDEN, HEDGES, FOUNTAIN, GLASSHOUSE, MONSTER, FALLEN, ROOST, TOWER, SERPENT, MIRE, ROOTFALL, MOONROCK, GRANARIES, STEPWELL, DREAMING, IVORY, OBSERVATORY, MILLS, MOUNT, TERRACE, TRIAL, PALACE, FIND }
 
-    /** An island: its middle (at ground level), its rough radius, how thick it is under the middle, and a hash for its details. */
-    public record Island(int slab, double x, double y, double z, double r, double thick, Kind kind, boolean scorched, long hash) {}
+    /** What shape an island is that nothing is built on. */
+    public enum Form { PLAIN, BROKEN, RING, BOWL, STEPS, STACK, CLEFT, CRESCENT, TWIN, LONG, SHELF, DOME }
+
+    /**
+     * An island: its middle (at ground level), its rough radius, how thick it is under the middle, a hash for its details, the country it's in
+     * (null where a floor has none), its shape, and which small thing is on it ({@link Finds}), or -1.
+     */
+    public record Island(int slab, double x, double y, double z, double r, double thick, Kind kind, boolean scorched, long hash, Countries country, Form form, int find) {
+        public Island(int slab, double x, double y, double z, double r, double thick, Kind kind, boolean scorched, long hash) {
+            this(slab, x, y, z, r, thick, kind, scorched, hash, null, Form.PLAIN, -1);
+        }
+    }
 
     /** A piece of a great ring: centre, the ring's plane (u and v, both unit), its radius, band thickness, and the arc kept (radians from u). */
     public record Arc(double x, double y, double z, double[] u, double[] v, double[] n, double r, double thick, double from, double to, long hash) {
@@ -347,7 +357,14 @@ public final class AbyssMap {
         } else {
             kind = pick < 0.1 ? Kind.STARFIELD : pick < 0.125 ? Kind.WHEEL : pick < 0.128 ? Kind.STACKS : pick < 0.128 + CHOKMAH_CAMPS ? Kind.CAMP : Kind.DUST;
         }
-        if (slab == BINAH || slab == CHESED || slab == GEVURAH) kind = local(slab, ix, row, iz, h, kind);
+        Countries country = slab == TIFERET ? null : Countries.at(this, slab, ix * (double) c + off + c * 0.5, 0, iz * (double) c + offZ + c * 0.5);
+        if (slab == BINAH || slab == CHESED || slab == GEVURAH) kind = local(slab, ix, row, iz, h, kind, country);
+        // The shares that make a country what it is. What is hard to find is as hard to find in all three.
+        double own = unit(h, 302);
+        if (kind == Kind.ISLET && (country == Countries.KETER_SHARDS && own < 0.3 || own < 0.04)) kind = Kind.SHARD_ISLET;
+        if (kind == Kind.DUST && country == Countries.CHOKMAH_STARFIELDS && own < 0.42) kind = Kind.STARFIELD;
+        if (kind == Kind.STARFIELD && country == Countries.CHOKMAH_WHEELYARD && own < 0.7) kind = Kind.DUST;
+        if (kind == Kind.DUST && country == Countries.CHOKMAH_WHEELYARD && own < 0.05) kind = Kind.WHEEL;
         if (kind == Kind.GROVE) r = GROVE;
         if (arrival) {
             kind = Kind.ARRIVAL;
@@ -395,12 +412,31 @@ public final class AbyssMap {
             for (Star s : stars(slab, x - 90, y - 90, z - 90, x + 90, y + 90, z + 90)) {
                 double d = Math.sqrt(sq(s.x - x) + sq(s.y - (y - thick * 0.3)) + sq(s.z - z));
                 if (d < r + s.r + 7) r = d - s.r - 7;
-                if (r < 14) return null;
+                if (r < (country == Countries.CHOKMAH_BURNING ? 9 : 14)) return null;
                 if (d < r + BURN + 2) scorched = true;
             }
             if (scorched && kind != Kind.WHEEL) kind = Kind.DUST;
         }
-        return new Island(slab, x, y, z, r, thick, kind, scorched, h);
+        if (slab == TIFERET) country = Countries.at(this, slab, x, y, z);
+        int find = country == null || scorched || r < 24 || !plain(kind) || unit(h, 303) >= Finds.SHARE ? -1 : Finds.pick(country, ix, row, iz, r);
+        if (find >= 0) kind = Kind.FIND;
+        Form form = country == null || find >= 0 || flat(kind) > 0 || !shaped(kind) ? Form.PLAIN : country.form(h);
+        // A shape with a piece out of it is made of a bigger island, so there's as much to land on.
+        if (!scorched && (form == Form.RING || form == Form.CLEFT || form == Form.CRESCENT || form == Form.TWIN || form == Form.LONG)) r = Math.min(rows.most, r * 1.2);
+        return new Island(slab, x, y, z, r, thick, kind, scorched, h, country, form, find);
+    }
+
+    /** Ordinary ground, which one of the small finds may stand on. */
+    private static boolean plain(Kind kind) {
+        return switch (kind) {
+            case ISLET, DUST, NIGHT, LOAM, RAIN, SCAR, SCORCHED, SOUL, MARBLE, GARDEN, MOONROCK -> true;
+            default -> false;
+        };
+    }
+
+    /** Whether an island of a kind comes in all of its country's shapes. */
+    private static boolean shaped(Kind kind) {
+        return plain(kind) || kind == Kind.SHARD_ISLET || kind == Kind.THUNDER || kind == Kind.WEEPING || kind == Kind.STARFIELD || kind == Kind.MEADOW;
     }
 
     static final double ROOTFALL = 38;
@@ -417,17 +453,11 @@ public final class AbyssMap {
      */
     static final double GRAVEYARDS = 0.005, BARROWS = 0.004, CHOKMAH_CAMPS = 0.0025;
 
-    /** What each region of a floor is mostly made of, and what stands among it. */
-    private static final Kind[][] BINAH_REGIONS = {{Kind.NIGHT, Kind.TARN}, {Kind.NIGHT, Kind.GRAVEYARD}, {Kind.WEEPING, Kind.WEEPING}, {Kind.TARN, Kind.NIGHT}},
-            CHESED_REGIONS = {{Kind.LOAM, Kind.MEADOW}, {Kind.RAIN, Kind.THUNDER}, {Kind.ICE, Kind.ICE}, {Kind.SCAR, Kind.LOAM}},
-            GEVURAH_REGIONS = {{Kind.SCORCHED, Kind.SLAG}, {Kind.CINDER, Kind.VENT}, {Kind.BLADES, Kind.SCORCHED}, {Kind.SOUL, Kind.SOUL}};
-
-    /** Turns about two thirds of a floor's plain islands into whatever its region is made of. */
-    private Kind local(int slab, long ix, int row, long iz, long h, Kind kind) {
+    /** Turns about two thirds of a floor's plain islands into whatever its region of its country is made of. */
+    private Kind local(int slab, long ix, int row, long iz, long h, Kind kind, Countries country) {
         if (kind != Kind.LOAM && kind != Kind.SCORCHED && kind != Kind.NIGHT && kind != Kind.TARN && kind != Kind.RAIN) return kind;
         if (Math.floorMod(ix + iz + row, 2) == 1 && unit(h, 8) >= 0.35) return kind;
-        Kind[][] regions = slab == BINAH ? BINAH_REGIONS : slab == CHESED ? CHESED_REGIONS : GEVURAH_REGIONS;
-        return regions[region(slab, ix * (double) cell(slab), -row * (double) cellHeight(slab), iz * (double) cell(slab))][unit(h, 9) < 0.7 ? 0 : 1];
+        return country.mix(region(slab, ix * (double) cell(slab), -row * (double) cellHeight(slab), iz * (double) cell(slab)))[unit(h, 9) < 0.7 ? 0 : 1];
     }
 
     /** Which of four regions a place is in: that of the nearest of a scatter of points. */
@@ -452,14 +482,6 @@ public final class AbyssMap {
         return v * v;
     }
 
-    /** More than a quarter of the plain islands have come apart into three to five smaller ones, a jump from each other. */
-    static boolean broken(Island i) {
-        return i.slab != DAAT && flat(i) == 0 && unit(i.hash, 40) < 0.28 && switch (i.kind) {
-            case ISLET, SHARD_ISLET, DUST, NIGHT, LOAM, RAIN, THUNDER, SCAR, SCORCHED, SOUL, MARBLE -> true;
-            default -> false;
-        };
-    }
-
     /** How far out from the middle an island's ground is level, for whatever is built there. */
     /** Whether a fountain court stands alone on an island. Most are in palaces. */
     static boolean court(Island i) {
@@ -467,7 +489,7 @@ public final class AbyssMap {
     }
 
     static double flat(Island i) {
-        return vault(i) ? 11 : court(i) ? 12 : flat(i.kind);
+        return i.find >= 0 ? Finds.ALL.get(i.find).level() : vault(i) ? 11 : court(i) ? 12 : flat(i.kind);
     }
 
     static double flat(Kind kind) {
@@ -520,7 +542,58 @@ public final class AbyssMap {
         if (i.kind == Kind.PALACE) edge = i.r * (0.9 + 0.2 * noise(i.hash, 40 + dx / 45, 40 + dz / 45)) + (noise(i.hash + 1, x / 5, z / 5) - 0.5) * 3;
         double k = d / Math.max(2, edge), sunk = 0;
         if (k >= 1) return null;
-        if (broken(i)) {
+        double lift = 0;
+        Form form = i.form;
+        if (form != Form.PLAIN && form != Form.BROKEN) {
+            double a = unit(i.hash, 42) * Math.PI * 2, u = (dx * Math.cos(a) + dz * Math.sin(a)) / i.r, v = (dz * Math.cos(a) - dx * Math.sin(a)) / i.r, wander = noise(i.hash + 5, x / 9, z / 9) - 0.5;
+            switch (form) {
+                case RING -> {
+                    // A hole through the middle, to one side of it.
+                    double hole = hypot(u - 0.1, v) + wander * 0.12, wide = 0.26 + 0.1 * unit(i.hash, 43);
+                    if (hole < wide) return null;
+                    k = Math.max(k, 1 - (hole - wide) / 0.4);
+                }
+                case BOWL -> lift = k < 0.72 ? -(i.r * 0.2) * (1 - sq(k / 0.72)) + wander * 2 : 2.4 * Math.sin((k - 0.72) / 0.28 * Math.PI);
+                case STEPS -> {
+                    // Terraces, going down from one side to the other.
+                    int high = 2 + (int) (unit(i.hash, 43) * 3);
+                    lift = Math.floor((u + wander * 0.25) * 3.2) * high;
+                }
+                case STACK -> {
+                    double crag = hypot(u + 0.12, v) + wander * 0.16, wide = 0.2 + 0.14 * unit(i.hash, 43);
+                    if (crag < wide) lift = (10 + 17 * unit(i.hash, 44)) * Math.min(1, (wide - crag) / 0.09) + wander * 5;
+                }
+                case CLEFT -> {
+                    double off = u + Math.sin(v * 3 + i.hash % 5) * 0.13 + wander * 0.1, wide = 0.05 + 0.05 * unit(i.hash, 43);
+                    if (Math.abs(off) < wide) return null;
+                    if (off > 0) lift = -range(i.hash, 44, 2, 8);
+                    k = Math.max(k, 1 - (Math.abs(off) - wide) / 0.35);
+                }
+                case CRESCENT -> {
+                    double bite = hypot(u - 0.52, v) + wander * 0.1;
+                    if (bite < 0.5) return null;
+                    k = Math.max(k, 1 - (bite - 0.5) / 0.35);
+                }
+                case TWIN -> {
+                    // Two islands and a neck between them, thin enough to see under.
+                    double each = Math.min(hypot(u - 0.52, v), hypot(u + 0.52, v)) + wander * 0.08, neck = Math.abs(v + wander * 0.12);
+                    if (each > 0.46 && (neck > 0.09 || Math.abs(u) > 0.6)) return null;
+                    double self = each > 0.46 ? 0.9 : each / 0.46;
+                    k = Math.max(k, self);
+                    if (each > 0.4) lift = -1.5;
+                    if (u > 0) lift -= range(i.hash, 44, 0, 4) * Math.clamp((u - 0.1) / 0.2, 0, 1);
+                }
+                case LONG -> {
+                    double across = Math.abs(v + Math.sin(u * 2.4 + i.hash % 7) * 0.12) / 0.42 + wander * 0.25;
+                    if (across >= 1) return null;
+                    k = Math.max(k, across);
+                }
+                case SHELF -> lift = u + wander * 0.3 > 0.02 ? range(i.hash, 44, 5, 11) : 0;
+                case DOME -> lift = i.r * 0.24 * (1 - k * k);
+                default -> {}
+            }
+        }
+        if (form == Form.BROKEN) {
             // The nearest of the pieces is the one this belongs to. Halfway to the next is a crack, a jump wide.
             double near = Double.MAX_VALUE, next = Double.MAX_VALUE;
             int n = 3 + (int) (unit(i.hash, 41) * 3), piece = 0;
@@ -544,7 +617,7 @@ public final class AbyssMap {
             double[] way = palaceRoad(i);
             if (dx * way[0] + dz * way[1] > 0) roll *= Math.clamp((Math.abs(dx * way[1] - dz * way[0]) - 5) / 20, 0.05, 1);
         }
-        double top = i.y - sunk + (noise(i.hash + 2, x / 13, z / 13) - 0.5) * 2 * roll - Math.pow(k, 6) * 2;
+        double top = i.y - sunk + lift + (noise(i.hash + 2, x / 13, z / 13) - 0.5) * 2 * roll - Math.pow(k, 6) * 2;
         // Underneath, an inverted ragged cone: thin at the rim, with spurs hanging where the noise runs high.
         double cone = Math.pow(1 - k, i.slab == DAAT ? 0.75 : 1.2);
         double spur = noise(i.hash + 3, x / 6, z / 6);
@@ -616,8 +689,14 @@ public final class AbyssMap {
         int rows = Slabs.floorDepth(CHOKMAH) / STAR_CELL;
         for (int row = 0; row < rows; row++) {
             long h = mix(seed, ix, row + 0x53746172L, iz);
-            out.add(new Star(CHOKMAH, (ix + range(h, 0, 0.2, 0.8)) * STAR_CELL, Slabs.LAND_MAX_Y - (row + range(h, 1, 0.2, 0.8)) * STAR_CELL,
-                    (iz + range(h, 2, 0.2, 0.8)) * STAR_CELL, range(h, 3, 2.5, 4.5), h));
+            // Half as many again in the Burning, and fewer anywhere else.
+            boolean burning = Countries.at(this, CHOKMAH, (ix + 0.5) * STAR_CELL, 0, (iz + 0.5) * STAR_CELL) == Countries.CHOKMAH_BURNING;
+            if (!burning && unit(h, 4) < 0.2) continue;
+            for (int two = 0; two < (burning && unit(h, 4) < 0.6 ? 2 : 1); two++) {
+                double least = burning ? 0.1 + two * 0.45 : 0.2, most = burning ? 0.45 + two * 0.45 : 0.8;
+                out.add(new Star(CHOKMAH, (ix + range(h, two * 5, least, most)) * STAR_CELL, Slabs.LAND_MAX_Y - (row + range(h, 1 + two * 5, least, most)) * STAR_CELL,
+                        (iz + range(h, 2 + two * 5, least, most)) * STAR_CELL, range(h, 3 + two * 5, 2.5, 4.5), h + two));
+            }
         }
         stars.put(key, List.copyOf(out));
         return out;

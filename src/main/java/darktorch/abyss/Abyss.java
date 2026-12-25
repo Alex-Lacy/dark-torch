@@ -113,6 +113,7 @@ public final class Abyss {
         });
         gameBus.addListener(Abyss::noBreaking);
         gameBus.addListener(Abyss::noPlacing);
+        gameBus.addListener((net.neoforged.neoforge.event.server.ServerAboutToStartEvent e) -> AbyssBiomes.seed(e.getServer().getWorldGenSettings().options().seed()));
         gameBus.addListener(Abyss::levelLoad);
         gameBus.addListener(Abyss::levelUnload);
     }
@@ -275,8 +276,10 @@ public final class Abyss {
                 .then(Commands.literal("veil").executes(c -> veil(c.getSource(), 0))
                         .then(Commands.argument("slab", IntegerArgumentType.integer(0, Slabs.COUNT - 2)).executes(c -> veil(c.getSource(), IntegerArgumentType.getInteger(c, "slab")))))
                 .then(Commands.literal("goto").then(Commands.argument("place", com.mojang.brigadier.arguments.StringArgumentType.word())
-                        .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(AbyssPlaces.NAMES, b))
+                        .suggests((c, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(AbyssPlaces.names(), b))
                         .executes(c -> go(c.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "place")))))
+                .then(Commands.literal("gallery").then(Commands.argument("floor", com.mojang.brigadier.arguments.StringArgumentType.word()).then(Commands.argument("look", IntegerArgumentType.integer(0, 1))
+                        .executes(c -> FindsGallery.show(c.getSource(), com.mojang.brigadier.arguments.StringArgumentType.getString(c, "floor"), IntegerArgumentType.getInteger(c, "look"))))))
                 .then(Commands.literal("moon").then(Commands.argument("phase", com.mojang.brigadier.arguments.DoubleArgumentType.doubleArg(0, 7.999)).executes(c -> Yesod.moon(c.getSource(), com.mojang.brigadier.arguments.DoubleArgumentType.getDouble(c, "phase")))))
                 .then(Commands.literal("lashes").then(Commands.argument("taken", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, Lashes.ALL)).executes(c -> Lashes.set(c.getSource(), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "taken")))))
                 .then(Commands.literal("mire").executes(c -> Mire.back(c.getSource().getLevel(), c.getSource().getPosition()) ? 1 : 0))
@@ -330,7 +333,7 @@ public final class Abyss {
         ServerLevel abyss = source.getServer().getLevel(LEVEL);
         AbyssPlaces.Place at = abyss == null ? null : AbyssPlaces.find(AbyssLight.map(abyss), abyss.getGameTime(), place, player.level() == abyss ? player.position() : Vec3.ZERO);
         if (at == null) {
-            source.sendFailure(Component.literal("Nothing called " + place + ". Try one of: " + String.join(", ", AbyssPlaces.NAMES)));
+            source.sendFailure(Component.literal("Nothing called " + place + ". Try one of: " + String.join(", ", AbyssPlaces.names())));
             return 0;
         }
         player.teleport(new TeleportTransition(abyss, at.stand(), Vec3.ZERO, at.yaw(), at.pitch(), TeleportTransition.DO_NOTHING));

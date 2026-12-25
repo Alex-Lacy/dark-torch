@@ -28,6 +28,10 @@ final class AbyssSites {
     private AbyssSites() {}
 
     static void build(Builder b, Island i) {
+        if (i.find() >= 0) {
+            FindSites.build(new Site(b, i));
+            return;
+        }
         if (i.slab() == AbyssMap.NETZACH) {
             NetzachSites.build(new Site(b, i));
             return;

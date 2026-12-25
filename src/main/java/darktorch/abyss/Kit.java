@@ -1,0 +1,342 @@
+package darktorch.abyss;
+
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import darktorch.DarkTorchMod;
+import darktorch.abyss.AbyssSites.Site;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+/**
+ * For building small things in few words. Everything is as if the island were never turned: x to the east, z to the south, y up, where 0 is
+ * the ground's top block. Blocks are written as in a command ("oak_log[axis=x]"), ours before the game's own; "a|a|b" is one of them at
+ * random, "air" clears, and a "" among them leaves what's there.
+ */
+final class Kit {
+    final Site s;
+    private final Rotation turn;
+    /** Which of its two looks this one has: 0 as it was made, 1 with something having happened to it since. */
+    final int look;
+    private final java.util.Map<BlockPos, BlockState> laid = new java.util.LinkedHashMap<>();
+    private final java.util.List<Runnable> after = new java.util.ArrayList<>();
+    private final java.util.List<Runnable> figures = new java.util.ArrayList<>();
+    private int high;
+    private static final ConcurrentHashMap<String, BlockState[]> KNOWN = new ConcurrentHashMap<>();
+    private static final BlockState[] NOTHING = {};
+
+    Kit(Site s) {
+        this.s = s;
+        turn = Rotation.values()[s.turn];
+        look = look(s.i.hash());
+    }
+
+    private static BlockState[] states(String of) {
+        BlockState[] known = KNOWN.get(of);
+        if (known != null) return known;
+        String[] words = of.split("\\|", -1);
+        BlockState[] all = new BlockState[words.length];
+        for (int k = 0; k < all.length; k++) all[k] = words[k].isEmpty() ? null : read(words[k]);
+        KNOWN.put(of, all);
+        return all;
+    }
+
+    private static BlockState read(String of) {
+        String id = of.indexOf('[') < 0 ? of : of.substring(0, of.indexOf('['));
+        boolean ours = id.indexOf(':') < 0 && BuiltInRegistries.BLOCK.containsKey(Identifier.fromNamespaceAndPath(DarkTorchMod.MODID, id));
+        try {
+            return BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, ours ? DarkTorchMod.MODID + ":" + of : of, false).blockState();
+        } catch (CommandSyntaxException e) {
+            throw new IllegalArgumentException("No block " + of, e);
+        }
+    }
+
+    static int look(long hash) {
+        return AbyssMap.unit(AbyssMap.mix(hash, 3, 0, 400), 0) < 0.5 ? 0 : 1;
+    }
+
+    /** One number in 0..1 for the whole find. */
+    double roll(int n) {
+        return s.roll(n, 0, 400);
+    }
+
+    private BlockState pick(String of, int x, int y, int z) {
+        BlockState[] all = states(of);
+        BlockState b = all.length == 1 ? all[0] : all[(int) (s.roll(x * 31 + y, z, 401) * all.length)];
+        return b == null ? null : b.rotate(turn);
+    }
+
+    Kit set(int x, int y, int z, String of) {
+        BlockState b = pick(of, x, y, z);
+        if (b == null) return this;
+        BlockPos at = new BlockPos(x, y, z);
+        laid.remove(at);
+        laid.put(at, b);
+        if (!b.isAir()) high = Math.max(high, y);
+        return this;
+    }
+
+    /** What's been laid at a place so far, or null. */
+    private BlockState laid(int x, int y, int z) {
+        return laid.get(new BlockPos(x, y, z));
+    }
+
+    /**
+     * Puts it all in the world. In its second look, what stands tall has lost its top along a ragged line and has it lying about, and what is
+     * small has been found by somebody or by the weeds. {@code whole} is for what would make no sense broken.
+     */
+    void done(boolean whole, String weeds, String light) {
+        boolean worn = look == 1 && !whole && high > 4;
+        double cut = high * (0.5 + 0.2 * roll(4));
+        double[] lean = {roll(5) - 0.5, roll(6) - 0.5};
+        java.util.List<BlockPos> joined = new java.util.ArrayList<>();
+        for (var e : laid.entrySet()) {
+            BlockPos p = e.getKey();
+            BlockState b = e.getValue();
+            if (worn && gone(p.getX(), p.getY(), p.getZ(), cut, lean)) {
+                // A little of it is on the ground below.
+                int x = p.getX() + (int) (lean[0] * 8), z = p.getZ() + (int) (lean[1] * 8), g = ground(x, z) + 1;
+                if (b.isCollisionShapeFullBlock(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO) && s.roll(p.getX() * 31 + p.getY(), p.getZ(), 405) < 0.08 && g > -50 && laid(x, g, z) == null) s.set(x, g, z, b);
+                continue;
+            }
+            s.set(p.getX(), p.getY(), p.getZ(), b);
+            if (b.getBlock() instanceof net.minecraft.world.level.block.CrossCollisionBlock || b.getBlock() instanceof net.minecraft.world.level.block.WallBlock) joined.add(p);
+        }
+        for (BlockPos p : joined) s.b.join(s.wx(p.getX(), p.getZ()), s.y + p.getY(), s.wz(p.getX(), p.getZ()));
+        after.forEach(Runnable::run);
+        if (!worn) figures.forEach(Runnable::run);
+        if (look == 1 && !worn) {
+            if (roll(7) < 0.5) {
+                after.clear();
+                strew(6.5, 0.4, weeds);
+                after.forEach(Runnable::run);
+            } else for (int k = 0; k < 7; k++) {
+                // Somebody leaves lights here.
+                double a = k * 0.9 + roll(8) * 6, r = 3.2 + 1.8 * roll(10 + k);
+                int x = (int) Math.round(Math.cos(a) * r), z = (int) Math.round(Math.sin(a) * r), g = ground(x, z) + 1;
+                if (g > -50 && laid(x, g, z) == null && s.b.get(s.wx(x, z), s.y + g, s.wz(x, z)).isAir()) s.set(x, g, z, states(light)[0]);
+            }
+        }
+    }
+
+    private boolean gone(double x, double y, double z, double cut, double[] lean) {
+        return y > 2 && y > cut + (x * lean[0] + z * lean[1]) * 1.4 + (AbyssMap.noise(s.i.hash() + 406, x / 2.3, z / 2.3) - 0.5) * 4;
+    }
+
+    Kit box(int x0, int y0, int z0, int x1, int y1, int z1, String of) {
+        for (int x = x0; x <= x1; x++) for (int y = y0; y <= y1; y++) for (int z = z0; z <= z1; z++) set(x, y, z, of);
+        return this;
+    }
+
+    Kit col(int x, int z, int y0, int y1, String of) {
+        return box(x, y0, z, x, y1, z, of);
+    }
+
+    /** Round a middle, from one distance out to another. */
+    Kit ring(double cx, double cz, double in, double out, int y, String of) {
+        int r = (int) Math.ceil(out);
+        for (int x = (int) Math.floor(cx) - r; x <= cx + r; x++) for (int z = (int) Math.floor(cz) - r; z <= cz + r; z++) {
+            double d = AbyssMap.hypot(x - cx, z - cz);
+            if (d >= in && d <= out) set(x, y, z, of);
+        }
+        return this;
+    }
+
+    Kit disc(double cx, double cz, double r, int y, String of) {
+        return ring(cx, cz, 0, r, y, of);
+    }
+
+    /** A disc with a ragged edge. */
+    Kit patch(double cx, double cz, double r, int y, String of) {
+        int out = (int) Math.ceil(r * 1.4);
+        for (int x = (int) cx - out; x <= cx + out; x++) for (int z = (int) cz - out; z <= cz + out; z++)
+            if (AbyssMap.hypot(x - cx, z - cz) < r * (0.65 + 0.7 * AbyssMap.noise(s.i.hash() + 402, x / 2.6, z / 2.6))) set(x, y, z, of);
+        return this;
+    }
+
+    /** A solid ellipsoid. */
+    Kit ball(double cx, double cy, double cz, double rx, double ry, double rz, String of) {
+        for (int x = (int) Math.floor(cx - rx); x <= cx + rx; x++) for (int y = (int) Math.floor(cy - ry); y <= cy + ry; y++) for (int z = (int) Math.floor(cz - rz); z <= cz + rz; z++) {
+            double u = (x - cx) / rx, v = (y - cy) / ry, w = (z - cz) / rz;
+            if (u * u + v * v + w * w <= 1) set(x, y, z, of);
+        }
+        return this;
+    }
+
+    /** A bar from one place to another, as thick as it's told. */
+    Kit bar(double x0, double y0, double z0, double x1, double y1, double z1, double r, String of) {
+        double len = Math.max(Math.abs(x1 - x0), Math.max(Math.abs(y1 - y0), Math.abs(z1 - z0)));
+        for (double t = 0; t <= len; t += 0.5) {
+            double k = len == 0 ? 0 : t / len, x = x0 + (x1 - x0) * k, y = y0 + (y1 - y0) * k, z = z0 + (z1 - z0) * k;
+            if (r < 0.8) set((int) Math.round(x), (int) Math.round(y), (int) Math.round(z), of);
+            else ball(x, y, z, r, r, r, of);
+        }
+        return this;
+    }
+
+    /** The ground's height at a place, or -99 past the edge. */
+    int ground(int x, int z) {
+        int[] c = AbyssMap.column(s.i, s.wx(x, z) + 0.5, s.wz(x, z) + 0.5);
+        return c == null ? -99 : c[0] - s.y;
+    }
+
+    /** Scatters things over the ground within a distance, a share of the way to everywhere, once the rest is there. */
+    Kit strew(double r, double share, String of) {
+        states(of);
+        after.add(() -> {
+            int out = (int) r;
+            for (int x = -out; x <= out; x++) for (int z = -out; z <= out; z++) {
+                if (AbyssMap.hypot(x, z) > r || s.roll(x, z, 403 + of.length()) >= share) continue;
+                int y = ground(x, z) + 1;
+                BlockState b = pick(of, x, y, z);
+                if (b != null && y > -50 && laid(x, y, z) == null && s.b.get(s.wx(x, z), s.y + y, s.wz(x, z)).isAir()) s.set(x, y, z, b);
+            }
+        });
+        return this;
+    }
+
+    /** A chest or a barrel with the floor's small finds in it. */
+    Kit chest(int x, int y, int z, Direction facing) {
+        set(x, y, z, "air");
+        after.add(() -> s.chest(x, y, z, facing, AbyssMap.floorKey(s.i.slab()) + "_find"));
+        return this;
+    }
+
+    Kit barrel(int x, int y, int z) {
+        after.add(() -> s.b.put(s.wx(x, z), s.y + y, s.wz(x, z), Blocks.BARREL.defaultBlockState().setValue(net.minecraft.world.level.block.BarrelBlock.FACING, Direction.UP), "minecraft:barrel",
+                t -> t.putString("LootTable", "darktorch:chests/" + AbyssMap.floorKey(s.i.slab()) + "_find")));
+        return this;
+    }
+
+    /** A sign, or a hanging one, with up to four lines on it from the language file: find.darktorch.<key>.1 and so on. */
+    Kit sign(int x, int y, int z, String block, String key, int lines) {
+        BlockState b = pick(block, x, y, z);
+        after.add(() -> s.b.put(s.wx(x, z), s.y + y, s.wz(x, z), b, b.getBlock() instanceof net.minecraft.world.level.block.CeilingHangingSignBlock || b.getBlock() instanceof net.minecraft.world.level.block.WallHangingSignBlock ? "minecraft:hanging_sign" : "minecraft:sign", t -> {
+            CompoundTag front = new CompoundTag();
+            ListTag all = new ListTag();
+            for (int k = 0; k < 4; k++) {
+                if (k >= lines) all.add(StringTag.valueOf(""));
+                else {
+                    CompoundTag line = new CompoundTag();
+                    line.putString("translate", "find.darktorch." + key + "." + (k + 1));
+                    all.add(line);
+                }
+            }
+            front.put("messages", all);
+            t.put("front_text", front);
+            t.putBoolean("is_waxed", true);
+        }));
+        return this;
+    }
+
+    private Vec3 at(double x, double y, double z) {
+        // Turned about the middle of the middle block, in the floor's coordinates.
+        double[] p = switch (s.turn) { case 0 -> new double[] {x, z}; case 1 -> new double[] {-z, x}; case 2 -> new double[] {-x, -z}; default -> new double[] {z, -x}; };
+        return new Vec3(s.x + p[0] + 0.5, s.y + y, s.z + p[1] + 0.5);
+    }
+
+    /** A thing lying or standing about: which way it faces, how far it's tipped over, and how big. The middle of block (0, 1, 0) is at (0, 1.5, 0). */
+    Kit show(double x, double y, double z, String item, double yaw, double pitch, double roll, double size) {
+        String id = item.indexOf(':') < 0 && BuiltInRegistries.ITEM.containsKey(Identifier.fromNamespaceAndPath(DarkTorchMod.MODID, item)) ? DarkTorchMod.MODID + ":" + item : item;
+        if (!BuiltInRegistries.ITEM.containsKey(Identifier.parse(id))) throw new IllegalArgumentException("No item " + id);
+        Item what = BuiltInRegistries.ITEM.getValue(Identifier.parse(id));
+        Vec3 p = at(x, y, z);
+        figures.add(() -> s.b.figure("minecraft:item_display", p, t -> {
+            t.store("item", ItemStack.CODEC, new ItemStack(what));
+            t.putString("item_display", "fixed");
+            t.store("transformation", com.mojang.math.Transformation.EXTENDED_CODEC, new com.mojang.math.Transformation(new Vector3f(),
+                    new Quaternionf().rotationYXZ((float) Math.toRadians(-yaw - 90 * s.turn), (float) Math.toRadians(pitch), (float) Math.toRadians(roll)), new Vector3f((float) size), new Quaternionf()));
+        }));
+        return this;
+    }
+
+    /** A block that isn't in the grid: tipped, turned, stretched. Its middle is at the place given. */
+    Kit loose(double x, double y, double z, String block, double yaw, double pitch, double roll, double sx, double sy, double sz) {
+        BlockState b = states(block)[0];
+        Quaternionf q = new Quaternionf().rotationYXZ((float) Math.toRadians(-yaw - 90 * s.turn), (float) Math.toRadians(pitch), (float) Math.toRadians(roll));
+        Vector3f back = q.transform(new Vector3f((float) sx, (float) sy, (float) sz).mul(-0.5f));
+        figures.add(() -> s.b.figure("minecraft:block_display", at(x, y, z), t -> {
+            t.store("block_state", BlockState.CODEC, b);
+            t.store("transformation", com.mojang.math.Transformation.EXTENDED_CODEC, new com.mojang.math.Transformation(back, q, new Vector3f((float) sx, (float) sy, (float) sz), new Quaternionf()));
+        }));
+        return this;
+    }
+
+    /** An armour stand with things on it, which nobody can take: head, chest, legs, feet, hand. "" for none. */
+    Kit stand(double x, double y, double z, double yaw, boolean arms, String... worn) {
+        String[] slots = {"head", "chest", "legs", "feet", "mainhand", "offhand"};
+        figures.add(() -> s.b.figure("minecraft:armor_stand", at(x, y, z), t -> {
+            t.store("Rotation", net.minecraft.world.phys.Vec2.CODEC, new net.minecraft.world.phys.Vec2(Mth.wrapDegrees((float) yaw + 90 * s.turn), 0));
+            t.putBoolean("ShowArms", arms);
+            t.putBoolean("NoBasePlate", true);
+            t.putInt("DisabledSlots", 0x3F3F3F);
+            CompoundTag on = new CompoundTag();
+            for (int k = 0; k < worn.length; k++) if (!worn[k].isEmpty()) on.store(slots[k], ItemStack.CODEC, new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(worn[k]))));
+            t.put("equipment", on);
+        }));
+        return this;
+    }
+
+    /** Somebody who lives here. */
+    Kit mob(int x, int y, int z, String type) {
+        figures.add(() -> s.b.mob(s.wx(x, z), s.y + y, s.wz(x, z), type));
+        return this;
+    }
+
+    // ---- The four that every floor has, in its own dress ----
+
+    /** An arch with its top fallen in. */
+    Kit arch(String stone, String trim, String stair) {
+        for (int side = -1; side <= 1; side += 2) {
+            box(side * 3, 0, -1, side * 4, 0, 1, trim);
+            box(side * 3, 1, 0, side * 4, side < 0 ? 6 : 4, 0, stone);
+            set(side * 3, 1, 1, stair + "[facing=north]").set(side * 3, 1, -1, stair + "[facing=south]");
+        }
+        set(-3, 7, 0, trim).set(-2, 7, 0, stone).set(-1, 8, 0, stone).set(-2, 6, 0, stair + "[facing=west,half=top]").set(-2, 8, 0, stair + "[facing=east]").set(-1, 7, 0, stair + "[facing=west,half=top]").set(0, 8, 0, trim);
+        set(3, 5, 0, stair + "[facing=east]");
+        // What fell lies where it fell.
+        return set(1, 1, 1, stone).set(2, 1, -2, stair + "[facing=west]").set(0, 1, 2, trim).set(3, 1, 3, stair + "[facing=north]").set(-1, 1, -3, stone);
+    }
+
+    /** A post that shows the way, or did. */
+    Kit waymark(String stone, String post, String light) {
+        disc(0, 0, 1.5, 0, stone);
+        col(0, 0, 1, 3, post);
+        return set(0, 4, 0, light).set(1, 1, 0, "|" + stone).set(0, 1, -1, "|" + stone);
+    }
+
+    /** Where somebody stopped for a night: a dead fire, somewhere to sit, and what they left. */
+    Kit rest(String log, String cloth) {
+        set(0, 1, 0, "campfire[lit=false]");
+        set(-3, 1, 0, log + "[axis=z]").set(-3, 1, 1, log + "[axis=z]").set(0, 1, 3, log + "[axis=x]").set(1, 1, 3, log + "[axis=x]");
+        set(3, 1, -1, cloth).set(3, 1, 0, cloth);
+        if (roll(1) < 0.4) barrel(3, 1, 2);
+        return show(-2.2, 1.05, 2, "bowl", 40, 90, 0, 0.5).show(1.4, 1.05, 1.2, "bone", 110, 90, 0, 0.5);
+    }
+
+    /** A great pillar that came down, in the drums it was made of. */
+    Kit fallen(String drum, String cap) {
+        disc(-6, 0, 1.6, 0, cap);
+        box(-7, 1, -1, -5, 2, 1, drum + "[axis=y]").set(-6, 3, 0, drum + "[axis=y]");
+        for (int k = 0; k < 3; k++) {
+            int x = -2 + k * 4, z = k == 1 ? 1 : 0;
+            box(x, 1, z - 1, x + 2, 2, z + 1, drum + "[axis=x]");
+            set(x, 2, z - 1, "air").set(x + 2, 2, z + 1, k == 2 ? "air" : "");
+        }
+        return box(9, 1, -2, 9, 3, 2, cap).set(9, 3, -2, "air").set(9, 3, 2, "air");
+    }
+}

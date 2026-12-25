@@ -15,7 +15,27 @@ final class AbyssPlaces {
     static final List<String> NAMES = List.of("throne", "doorway", "stair", "table", "colonnade", "casts", "pool", "shard", "crown", "thorns", "star", "starfield", "scorched", "wheel", "stacks", "camp", "night", "tarn", "graveyard", "weeping", "barrow", "colonnade_drowned", "vigil", "loam", "rain", "thunder", "ice", "meadow", "scar", "shrine", "hospice", "campfire", "oil", "lotus", "node", "live_ore", "court", "tent", "shelter", "palace", "storm", "landing", "rock", "doubt", "doubt_camp", "doubt_wood", "deep", "scorched_island", "cinder", "vent", "blades", "soul", "slag", "petards", "maiden", "crucible", "pillories", "trial", "cell", "city", "dead_city", "gate", "court1", "court2", "court3", "cathedral", "crypt", "heart", "disputers", "root", "curtain", "marble", "statues", "grove", "chapel", "rootfall", "garden", "hedges", "fountain", "glasshouse", "mouth", "giant", "fallen", "roost", "tower", "serpent", "mire", "lodge", "grotto", "stone_camp", "bower", "moonrock", "granaries", "stepwell", "dreaming", "ivory", "observatory", "mills", "mount", "terrace", "moon_camp", "well", "pit", "wreck", "ribs", "colony", "stones", "vault", "altar", "throne_of_malkuth", "shut_door", "fire_temple", "town", "watchtower", "black_plains", "russet_desert", "olive_fen", "citrine_highland", "pitch_river", "last_root", "great_hall", "archive_room", "letters", "accounts", "scrolls", "burnt", "sealed", "attic", "air_shaft", "porters_lodge", "hod_trunk");
     private static final int REACH = 1600;
 
+    /** Everything there is to go to: these, the small finds and the countries. */
+    static List<String> names() {
+        List<String> all = new java.util.ArrayList<>(NAMES);
+        for (Finds.Find f : Finds.ALL) all.add(f.name());
+        for (Countries c : Countries.values()) all.add(c.key);
+        return all;
+    }
+
+    private static Countries country(String name) {
+        for (Countries c : Countries.values()) if (c.key.equals(name)) return c;
+        return null;
+    }
+
+    private static int found(String name) {
+        for (int k = 0; k < Finds.ALL.size(); k++) if (Finds.ALL.get(k).name().equals(name)) return k;
+        return -1;
+    }
+
     static int slabOf(String name) {
+        if (country(name) != null) return country(name).slab;
+        if (found(name) >= 0) return Finds.ALL.get(found(name)).slab();
         if (NAMES.indexOf(name) >= NAMES.indexOf("great_hall")) return AbyssMap.HOD;
         if (NAMES.indexOf(name) >= NAMES.indexOf("altar")) return AbyssMap.MALKUTH;
         if (NAMES.indexOf(name) >= NAMES.indexOf("moonrock")) return AbyssMap.YESOD;
@@ -25,6 +45,8 @@ final class AbyssPlaces {
     }
 
     private static boolean is(AbyssMap.Island i, String name) {
+        if (i.find() >= 0) return Finds.ALL.get(i.find()).name().equals(name);
+        if (country(name) != null) return i.country() == country(name) && i.r() > 26;
         boolean slag = i.kind() == AbyssMap.Kind.SLAG;
         if (i.slab() == AbyssMap.NETZACH) return switch (i.kind()) {
             case MONSTER -> name.equals(NetzachSites.giant(i) ? "giant" : "mouth");
@@ -108,11 +130,11 @@ final class AbyssPlaces {
     }
 
     static Place find(AbyssMap map, long time, String name, Vec3 from) {
-        if (!NAMES.contains(name)) return null;
+        if (!NAMES.contains(name) && country(name) == null && found(name) < 0) return null;
         int slab = slabOf(name), at = Slabs.slabAt((long) Math.floor(from.x), (long) Math.floor(from.z));
         double x = Slabs.virtualX((long) Math.floor(from.x)), z = Slabs.virtualZ((long) Math.floor(from.z)), y = at == slab ? from.y : Slabs.LAND_MAX_Y;
         if (slab == AbyssMap.MALKUTH) return kingdom(map, name, x, z);
-        if (slab == AbyssMap.HOD) return hod(map, name, x, at == slab ? y : HodMap.TOP - 200, z);
+        if (slab == AbyssMap.HOD && country(name) == null) return hod(map, name, x, at == slab ? y : HodMap.TOP - 200, z);
         if (name.equals("thorns")) {
             double[] best = null;
             for (long tx = -2; tx <= 2; tx++)
@@ -171,7 +193,7 @@ final class AbyssPlaces {
         }
         AbyssMap.Island best = null;
         double least = Double.MAX_VALUE;
-        for (int reach = 300; reach <= REACH && best == null; reach *= 2)
+        for (int reach = 300; reach <= (found(name) >= 0 || country(name) != null ? 4800 : REACH) && best == null; reach *= 2)
             for (AbyssMap.Island i : map.islands(slab, x - reach, z - reach, x + reach, z + reach, Slabs.MIN_Y, Slabs.MAX_Y)) {
                 double d = Math.pow(i.x() - x, 2) + Math.pow(i.y() - y, 2) + Math.pow(i.z() - z, 2);
                 if (is(i, name) && d < least) {
@@ -199,6 +221,10 @@ final class AbyssPlaces {
             int[] c = AbyssMap.column(best, best.x() + v[0], best.z() + v[1]);
             Vec3 stand = new Vec3(mx + 0.5 + v[0] + Slabs.realX(slab, 0), (c == null ? best.y() : c[0]) + 1, mz + 0.5 + v[1] + Slabs.realZ(slab, 0));
             return new Place(new Vec3(mx + 0.5 + Slabs.realX(slab, 0), best.y() + 1, mz + 0.5 + Slabs.realZ(slab, 0)), stand, (float) v[2], -4);
+        }
+        if (best.find() >= 0) {
+            double off = Math.max(8, Finds.ALL.get(best.find()).level() * 1.45);
+            return look(slab, mx + 0.5, best.y() + 3, mz + 0.5, off, off * 0.45);
         }
         if (name.equals("oil")) return look(slab, best.x(), best.y() - 24, best.z(), best.r() * 1.9, 2);
         if (name.equals("petards")) {
