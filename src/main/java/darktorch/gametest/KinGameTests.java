@@ -65,7 +65,7 @@ final class KinGameTests {
         add(event, env, "cat_leaves_a_statue_that_stirs", KinGameTests::cat);
         add(event, env, "dew_bee_never_stings", KinGameTests::bee);
         add(event, env, "tree_serpent_keeps_to_its_tree", KinGameTests::serpent);
-        add(event, env, "owl_leaves_when_you_come", KinGameTests::owl);
+        add(event, env, "owl_leaves_when_you_come", 800, KinGameTests::owl);
         add(event, env, "wheel_mite_mends_a_wheel", KinGameTests::mend);
         add(event, env, "beetle_rolls_for_stargrass", KinGameTests::roll);
         add(event, env, "sin_eater_takes_one", KinGameTests::sins);

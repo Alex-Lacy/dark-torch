@@ -14,6 +14,8 @@ import org.jspecify.annotations.Nullable;
 public abstract class Winged extends Quiet {
     protected @Nullable Vec3 perch;
     private int trying, over;
+    private double nearest = Double.MAX_VALUE;
+    private @Nullable Vec3 tried;
 
     protected Winged(EntityType<? extends Animal> type, Level level) {
         super(type, level);
@@ -42,20 +44,33 @@ public abstract class Winged extends Quiet {
         return perch != null && position().distanceToSqr(perch) < 0.01;
     }
 
-    /** Goes to its perch and sits down on it. Whether it's there. A perch it can't get to in ten seconds isn't one. */
+    /** Goes to its perch and sits down on it. Whether it's there. A perch it gets no nearer to for three seconds isn't one. */
     protected boolean sit(double fast) {
         if (perch == null) return false;
-        if (to(perch, fast) >= 0.2) {
-            if (++trying > 200) {
+        if (!perch.equals(tried)) {
+            fresh();
+            tried = perch;
+        }
+        double d = to(perch, fast);
+        if (d >= 0.2) {
+            if (d < nearest - 0.25) {
+                nearest = d;
                 trying = 0;
+            } else if (++trying > 60) {
+                fresh();
                 perch = null;
             }
             return false;
         }
-        trying = 0;
+        fresh();
         setDeltaMovement(Vec3.ZERO);
         setPos(perch);
         return true;
+    }
+
+    private void fresh() {
+        trying = 0;
+        nearest = Double.MAX_VALUE;
     }
 
     /** Flies towards a point and says how far off it still is. */
