@@ -122,6 +122,12 @@ final class FightGameTests {
         add(event, "coverer_casts_a_pall", CovererTests::casts);
         add(event, "coverer_smothers_whoever_crowds_it", CovererTests::smothers);
         add(event, "coverer_has_nothing_under_it", CovererTests::ends);
+        add(event, "frog_king_trades_a_sword_for_a_frog", FrogTests::trades);
+        add(event, "frog_king_tongue_can_be_stepped_out_of", FrogTests::misses);
+        add(event, "frog_king_sends_things_after_whoever_left", FrogTests::returns);
+        add(event, "frog_king_plague_costs_one_go", FrogTests::plague);
+        add(event, "frog_king_splits_at_half", FrogTests::splits);
+        add(event, "frog_king_gives_everything_back", FrogTests::ends);
         add(event, "beetle_long_turn_can_be_walked_against", BeetleTests::turn);
         add(event, "beetle_miss_opens_a_rift", BeetleTests::rift);
         add(event, "beetle_fifth_rift_costs_a_fifth", BeetleTests::fifth);

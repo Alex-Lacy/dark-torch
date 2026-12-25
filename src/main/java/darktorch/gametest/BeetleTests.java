@@ -102,10 +102,13 @@ final class BeetleTests {
             if (t < 2) return;
             begins(b, p, t);
             at(p, b.homeAt().add(0, 0, -10));
+            // Nothing of its own until then, or what it does in the meantime is up to chance.
+            if (t < 65) b.does("LOOKS");
             if (t == 65) b.does("MENDS");
             if (t == 70) {
                 check(helper, b.act() == Act.MENDS && b.rifts() == 1, "it should be mending: " + b.act());
-                wound(b, p, 60);
+                // Each fighter more takes as much again to stop it, and somebody from the next test can be near enough to be one.
+                wound(b, p, 60 * Math.max(1, b.fighters(helper.getLevel()).size()));
                 at[0] = t;
             }
             if (t == 72) {
