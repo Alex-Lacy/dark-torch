@@ -93,7 +93,7 @@ public final class Hoard {
     }
 
     public static boolean rowOpen(Player p) {
-        return level(p) >= ROW_AT && !p.isCreative() && !p.isSpectator();
+        return level(p) >= ROW_AT && !p.getAbilities().instabuild && !p.isSpectator();
     }
 
     /** How much a stack may hold in this player's pack. */
