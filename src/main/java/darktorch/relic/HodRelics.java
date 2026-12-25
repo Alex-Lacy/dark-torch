@@ -231,7 +231,7 @@ public final class HodRelics {
     /** Ties up a mob below a miniboss: it can neither move nor hurt anything. Not yet: sealing doors, chests and corridors. */
     public static boolean tie(net.minecraft.world.entity.Mob mob) {
         long now = mob.level().getGameTime();
-        if (ClarentItem.huge(mob) || now < mob.getPersistentData().getLongOr(TIED_UNTIL, 0) + RETIE - TIED) return false;
+        if (ClarentItem.huge(mob) || now < mob.getPersistentData().getLongOr(TIED_UNTIL, Long.MIN_VALUE / 2) + RETIE - TIED) return false;
         mob.getPersistentData().putLong(TIED_UNTIL, now + TIED);
         mob.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.SLOWNESS, TIED, 9, false, true));
         mob.addEffect(new net.minecraft.world.effect.MobEffectInstance(MobEffects.WEAKNESS, TIED, 9, false, true));

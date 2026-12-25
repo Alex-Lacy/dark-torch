@@ -91,7 +91,7 @@ public final class Rings {
     private static final Identifier GREAVES = DarkTorchMod.id("goliaths_greaves");
     static final double GREAVES_KNOCKBACK = 0.4, GREAVES_SLOW = 0.05;
 
-    private static void set(ServerPlayer p, Holder<Attribute> attribute, Identifier id, double amount, AttributeModifier.Operation op) {
+    static void set(ServerPlayer p, Holder<Attribute> attribute, Identifier id, double amount, AttributeModifier.Operation op) {
         AttributeInstance a = p.getAttribute(attribute);
         if (a == null) return;
         AttributeModifier now = a.getModifier(id);
