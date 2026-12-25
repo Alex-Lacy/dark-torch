@@ -54,7 +54,7 @@ public final class ChesedBeasts {
     private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, DarkTorchMod.MODID);
     public static final DeferredHolder<EntityType<?>, EntityType<DewFrog>> FROG = type("dew_frog", DewFrog::new, 0.5f, 0.5f, 0.4f);
     public static final DeferredHolder<EntityType<?>, EntityType<Heron>> HERON = type("heron", Heron::new, 0.6f, 1.7f, 1.55f);
-    public static final DeferredHolder<EntityType<?>, EntityType<RainJelly>> JELLY = type("rain_jelly", RainJelly::new, 0.8f, 0.7f, 0.4f);
+    public static final DeferredHolder<EntityType<?>, EntityType<RainJelly>> JELLY = type("rain_jelly", RainJelly::new, 0.8f, 1.2f, 0.9f);
 
     static {
         for (var type : java.util.List.of(FROG, HERON, JELLY)) AbyssBlocks.addToTab(AbyssBlocks.ITEMS.registerItem(type.getId().getPath() + "_spawn_egg", SpawnEggItem::new, p -> p.spawnEgg(type.get())));
@@ -126,13 +126,21 @@ public final class ChesedBeasts {
         return e.level() instanceof ServerLevel level && level.dimension() == darktorch.abyss.Abyss.LEVEL && Slabs.slabAt(e.getBlockX(), e.getBlockZ()) == AbyssMap.CHESED;
     }
 
+    /** What a beast is seen to do, sent to whoever can see it. */
+    private static final byte SINGS = 90, GULPS = 91, SPEARS = 92;
+
     // ---- The frog ----
 
     /** It sings until a storm is half a minute off. It eats what bolts leave, and what it's eaten comes out as a light. */
     public static class DewFrog extends Frog implements ChesedMobs.Charged {
-        private static final EntityDataAccessor<Boolean> CHARGED = SynchedEntityData.defineId(DewFrog.class, EntityDataSerializers.BOOLEAN);
+        private static final EntityDataAccessor<Boolean> CHARGED = SynchedEntityData.defineId(DewFrog.class, EntityDataSerializers.BOOLEAN), FULL = SynchedEntityData.defineId(DewFrog.class, EntityDataSerializers.BOOLEAN);
+        /** How long each thing it does takes to see, in ticks. */
+        public static final int SONG = 32, GULP = 16, HOP = 16;
         private int left, full;
         private boolean up;
+        // For the eye alone: when it last did each of these, and how bright its belly is.
+        private int sang = -99, gulped = -99, hopped = -99;
+        private float glow, glowed;
 
         public DewFrog(EntityType<? extends Animal> type, Level level) {
             super(type, level);
@@ -142,12 +150,35 @@ public final class ChesedBeasts {
         protected void defineSynchedData(SynchedEntityData.Builder builder) {
             super.defineSynchedData(builder);
             builder.define(CHARGED, false);
+            builder.define(FULL, false);
         }
 
         @Override
         public boolean charged() {
             return entityData.get(CHARGED);
         }
+
+        @Override
+        public void tick() {
+            super.tick();
+            if (!level().isClientSide()) return;
+            glowed = glow;
+            // It's lit in a moment and takes three seconds to go out.
+            glow = entityData.get(FULL) ? Math.min(1, glow + 0.2f) : Math.max(0, glow - 0.016f);
+            if (tickCount - hopped >= HOP && (walkAnimation.speed() > 0.15f || !onGround() && getDeltaMovement().y > 0.1) && !isInWater()) hopped = tickCount;
+        }
+
+        @Override
+        public void handleEntityEvent(byte id) {
+            if (id == SINGS) sang = tickCount;
+            else if (id == GULPS) gulped = tickCount;
+            else super.handleEntityEvent(id);
+        }
+
+        public float singing(float partial) { return tickCount - sang + partial; }
+        public float gulping(float partial) { return tickCount - gulped + partial; }
+        public float hopping(float partial) { return tickCount - hopped + partial; }
+        public float glow(float partial) { return glowed + (glow - glowed) * partial; }
 
         /** For a minute it can't sit still, and everywhere it lands it stings. */
         @Override
@@ -174,7 +205,10 @@ public final class ChesedBeasts {
                 return;
             }
             if (full > 0) {
-                if (--full == 0) leave(level);
+                if (--full == 0) {
+                    entityData.set(FULL, false);
+                    leave(level);
+                }
                 return;
             }
             if (tickCount % 5 != 0) return;
@@ -185,6 +219,8 @@ public final class ChesedBeasts {
                 return;
             }
             full = 50;
+            entityData.set(FULL, true);
+            level.broadcastEntityEvent(this, GULPS);
             playSound(SoundEvents.FROG_TONGUE, 1.5f, 1);
         }
 
@@ -208,6 +244,7 @@ public final class ChesedBeasts {
                 Vec3 v = Slabs.virtual(position());
                 if (storm(map, level.getGameTime(), v, 6) || storm(map, level.getGameTime() + AbyssWeather.HUSH, v, 6)) return;
             }
+            if (level() instanceof ServerLevel level) level.broadcastEntityEvent(this, SINGS);
             super.playAmbientSound();
         }
 
@@ -228,8 +265,11 @@ public final class ChesedBeasts {
     public static class Heron extends GevurahBeasts.Beast implements ChesedMobs.Charged {
         private static final EntityDataAccessor<Boolean> FLYING = SynchedEntityData.defineId(Heron.class, EntityDataSerializers.BOOLEAN), CHARGED = SynchedEntityData.defineId(Heron.class, EntityDataSerializers.BOOLEAN);
         private static final int GONE = 260;
+        /** How long it takes to spear a fish; and when its feet leave the ground, and its beak meets the water. */
+        private static final int SPEAR = 28, SPRING = 9, STRIKE = 12;
         private Vec3 away = Vec3.ZERO;
-        private int aloft;
+        private int aloft, striking;
+        private int rose = -99, speared = -99;
 
         public Heron(EntityType<? extends Animal> type, Level level) {
             super(type, level);
@@ -241,6 +281,22 @@ public final class ChesedBeasts {
             builder.define(FLYING, false);
             builder.define(CHARGED, false);
         }
+
+        @Override
+        public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+            super.onSyncedDataUpdated(key);
+            // One already up when you first see it is long past this.
+            if (FLYING.equals(key) && flying() && tickCount > 2) rose = tickCount;
+        }
+
+        @Override
+        public void handleEntityEvent(byte id) {
+            if (id == SPEARS) speared = tickCount;
+            else super.handleEntityEvent(id);
+        }
+
+        public float rising(float partial) { return tickCount - rose + partial; }
+        public float spearing(float partial) { return tickCount - speared + partial; }
 
         public boolean flying() {
             return entityData.get(FLYING);
@@ -285,6 +341,7 @@ public final class ChesedBeasts {
         protected void customServerAiStep(ServerLevel level) {
             super.customServerAiStep(level);
             if (!flying()) {
+                fish(level);
                 if (tickCount % 20 != 0 || !here(this)) return;
                 Vec3 v = Slabs.virtual(position());
                 var near = AbyssLight.map(level).storms(AbyssMap.CHESED, level.getGameTime(), v.x, v.y, v.z, STORM);
@@ -296,13 +353,32 @@ public final class ChesedBeasts {
                 return;
             }
             if (horizontalCollision) away = away.yRot(0.5f);
-            Vec3 wish = away.scale(Math.min(0.42, 0.1 + aloft * 0.012)).add(0, aloft < 40 ? 0.26 : 0.1, 0);
+            // It crouches first, and goes up out of that.
+            Vec3 wish = aloft < SPRING ? Vec3.ZERO : away.scale(Math.min(0.42, 0.1 + aloft * 0.012)).add(0, aloft < 40 ? 0.26 : 0.1, 0);
             setDeltaMovement(getDeltaMovement().lerp(wish, 0.12));
             setYRot((float) Math.toDegrees(Math.atan2(-away.x, away.z)));
             yBodyRot = yHeadRot = getYRot();
             needsSync = true;
             if (aloft % 11 == 0) playSound(SoundEvents.PHANTOM_FLAP, 0.7f, 1.3f);
             if (charged()) level.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 0.8, getZ(), 3, 0.4, 0.2, 0.4, 0.05);
+        }
+
+        /** Standing in water, or at the edge of it, it now and then spears a fish. */
+        private void fish(ServerLevel level) {
+            BlockPos pool = BlockPos.containing(position().add(Vec3.directionFromRotation(0, yBodyRot)));
+            if (striking > 0) {
+                getNavigation().stop();
+                if (--striking == SPEAR - STRIKE) {
+                    level.sendParticles(ParticleTypes.SPLASH, pool.getX() + 0.5, pool.getY() + 0.9, pool.getZ() + 0.5, 10, 0.15, 0.05, 0.15, 0.1);
+                    playSound(SoundEvents.FISHING_BOBBER_SPLASH, 0.4f, 1.4f);
+                }
+                return;
+            }
+            if (random.nextInt(300) != 0 || !getNavigation().isDone()) return;
+            if (!level.getFluidState(pool).is(net.minecraft.tags.FluidTags.WATER)) pool = pool.below();
+            if (!level.getFluidState(pool).is(net.minecraft.tags.FluidTags.WATER)) return;
+            striking = SPEAR;
+            level.broadcastEntityEvent(this, SPEARS);
         }
 
         @Override
@@ -340,7 +416,10 @@ public final class ChesedBeasts {
         private static final EntityDataAccessor<Boolean> CHARGED = SynchedEntityData.defineId(RainJelly.class, EntityDataSerializers.BOOLEAN);
         /** How long the threads hang when they're live, in blocks. */
         public static final double CURTAIN = 3;
+        /** One slow pulse and its glide, in ticks, where in it the push comes, and how long a fright lasts. */
+        public static final int PULSE = 72, PUSH = 13, STARTLE = 24;
         private int left, dry;
+        private int startled = -99;
         private Vec3 drift = Vec3.ZERO;
 
         public RainJelly(EntityType<? extends Animal> type, Level level) {
@@ -369,6 +448,21 @@ public final class ChesedBeasts {
             left = CHARGE;
         }
 
+        /** Where it is in its pulse. Both sides reckon it from the world's own clock, so the push and the look of it are one. */
+        public float pulse(float partial) {
+            return Math.floorMod(level().getGameTime() + getId() * 13L, PULSE) + partial;
+        }
+
+        @Override
+        public void tick() {
+            super.tick();
+            if (level().isClientSide() && hurtTime > 0 && tickCount - startled >= STARTLE) startled = tickCount;
+        }
+
+        public float startled(float partial) {
+            return tickCount - startled + partial;
+        }
+
         @Override
         protected void registerGoals() {}
 
@@ -379,7 +473,7 @@ public final class ChesedBeasts {
             if (tickCount % 100 == 1) drift = new Vec3(random.nextGaussian() * 0.02, random.nextGaussian() * 0.012, random.nextGaussian() * 0.02);
             if (horizontalCollision || verticalCollision) drift = drift.scale(-1).add(0, onGround() ? 0.02 : 0, 0);
             // A push, and a long glide.
-            double push = Math.max(0, Math.sin((tickCount + getId() * 13) * 0.09));
+            double push = Math.max(0, Math.sin((pulse(0) - PUSH) * Math.PI * 2 / PULSE));
             setDeltaMovement(getDeltaMovement().lerp(drift.add(0, push * 0.03 - 0.009, 0), 0.1));
             needsSync = true;
             if (tickCount % 40 == 0 && here(this)) {

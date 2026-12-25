@@ -87,6 +87,12 @@ public final class GevurahMobs {
     static boolean spawn(ServerLevel level, BlockPos at, RandomSource r, int room, AbyssMap.Kind on) {
         boolean lava = on == AbyssMap.Kind.CINDER || on == AbyssMap.Kind.VENT || on == AbyssMap.Kind.SLAG;
         int k = r.nextInt(100);
+        // The Bailiff: always in the sword fields, one or two to an island; rarely on scorched ground; never on camps.
+        if (on == AbyssMap.Kind.BLADES || on == AbyssMap.Kind.SCORCHED && k == 89) {
+            int near = level.getEntitiesOfClass(darktorch.court.Bailiff.class, new net.minecraft.world.phys.AABB(at).inflate(on == AbyssMap.Kind.BLADES ? 40 : 64)).size();
+            if (near < (on == AbyssMap.Kind.BLADES ? 2 : 1) && (on != AbyssMap.Kind.BLADES || near == 0 || r.nextInt(3) == 0))
+                return darktorch.court.Court.BAILIFF.get().spawn(level, at, EntitySpawnReason.NATURAL) != null;
+        }
         if (lava && k < 45) {
             if (r.nextBoolean()) return tough(EntityTypes.BLAZE.spawn(level, at.above(2), EntitySpawnReason.NATURAL), 30);
             MagmaCube cube = EntityTypes.MAGMA_CUBE.spawn(level, at, EntitySpawnReason.NATURAL);
@@ -98,6 +104,9 @@ public final class GevurahMobs {
             BlockPos up = at.above(16);
             return level.noCollision(EntityTypes.GHAST.getSpawnAABB(up.getX() + 0.5, up.getY(), up.getZ() + 0.5).inflate(2)) && tough(EntityTypes.GHAST.spawn(level, up, EntitySpawnReason.NATURAL), 16);
         }
+        // A Seraph, uncommon, and only one near anyone at a time: it circles high over the island.
+        if (k >= 90 && level.getEntitiesOfClass(darktorch.court.Seraph.class, new net.minecraft.world.phys.AABB(at).inflate(96)).isEmpty())
+            return darktorch.court.Court.SERAPH.get().spawn(level, at.above(12), EntitySpawnReason.NATURAL) != null;
         if (k >= 78) return CREEPER.get().spawn(level, at, EntitySpawnReason.NATURAL) != null;
         for (int i = 0, n = Math.min(room, 2); i < n; i++) (r.nextBoolean() ? HUSK : GREMLIN).get().spawn(level, at, EntitySpawnReason.NATURAL);
         return true;
