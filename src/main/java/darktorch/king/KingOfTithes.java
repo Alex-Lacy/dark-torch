@@ -987,6 +987,8 @@ public final class KingOfTithes extends Monster {
             for (ServerPlayer p : all) KingsDue.lift(p);
             List<ItemStack> loot = new ArrayList<>(Tithes.hoard(level, drop, spared ? 2 : 5));
             loot.addAll(Tribute.of(level).take(spared ? 0.1 : 1 / 3.0, getRandom()));
+            // The Crown of Tithes, his own, 1 time in 6 while none is held.
+            if (getRandom().nextInt(6) == 0 && darktorch.relic.RelicRegister.of(level).claim(darktorch.relic.Relics.CROWN_OF_TITHES.get())) loot.add(new ItemStack(darktorch.relic.Relics.CROWN_OF_TITHES.get()));
             for (ItemStack s : loot) {
                 var e = new net.minecraft.world.entity.item.ItemEntity(level, drop.x, drop.y + 0.5, drop.z, s);
                 e.setDeltaMovement((getRandom().nextDouble() - 0.5) * 0.3, 0.3, (getRandom().nextDouble() - 0.5) * 0.3);
