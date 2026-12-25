@@ -74,9 +74,9 @@ public final class BailiffClient {
             Vec3 at = from.add(d.scale((i + 0.5) / n));
             pose.pushPose();
             pose.translate(at.x, at.y, at.z);
-            pose.mulPose(Axis.YP.rotation(yaw));
-            pose.mulPose(Axis.XP.rotation(pitch));
-            pose.mulPose(Axis.YP.rotation(i % 2 == 0 ? 0 : (float) Math.PI / 2));
+            pose.rotate(Axis.YP, yaw);
+            pose.rotate(Axis.XP, pitch);
+            pose.rotate(Axis.YP, i % 2 == 0 ? 0 : (float) Math.PI / 2);
             pose.scale(0.7f, 0.7f, 0.7f);
             // The ground pose lifts an item a little: put it back on the line.
             pose.translate(0, -0.125, 0);
