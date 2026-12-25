@@ -109,6 +109,7 @@ public final class NetzachRenderers {
         event.registerEntityRenderer(NetzachMobs.RAVEN.get(), Bird::new);
         event.registerEntityRenderer(NetzachMobs.QUEEN.get(), Queen::new);
         event.registerEntityRenderer(NetzachMobs.RISEN.get(), Risen::new);
+        event.registerEntityRenderer(NetzachMobs.SLEEPWALKER.get(), Walker::new);
         event.registerEntityRenderer(NetzachMobs.WEB.get(), Web::new);
         event.registerEntityRenderer(NetzachMobs.SWARM.get(), NoopRenderer::new);
         event.registerEntityRenderer(NetzachMobs.HYDRA.get(), HydraRenderers.Body::new);
@@ -717,6 +718,47 @@ public final class NetzachRenderers {
     /** Not a player's own render state: the game draws anything that has one with the player renderer, and the colour of the dead is lost. */
     private static final class RisenState extends HumanoidRenderState {
         PlayerSkin skin = DefaultPlayerSkin.getDefaultSkin();
+    }
+
+    /** The Sleepwalker's copy: its wearer as they are, arms at its sides. */
+    private static final class Walker extends HumanoidMobRenderer<darktorch.relic.Sleepwalker, RisenState, HumanoidModel<RisenState>> {
+        private final HumanoidModel<RisenState> wide, slim;
+        private final EntityRendererProvider.Context context;
+
+        Walker(EntityRendererProvider.Context context) {
+            super(context, new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER)), 0.5f);
+            this.context = context;
+            wide = model;
+            slim = new HumanoidModel<>(context.bakeLayer(ModelLayers.PLAYER_SLIM));
+            addLayer(new HumanoidArmorLayer<>(this, ArmorModelSet.bake(ModelLayers.PLAYER_ARMOR, context.getModelSet(), HumanoidModel<RisenState>::new), context.getEquipmentRenderer()));
+        }
+
+        @Override
+        public RisenState createRenderState() {
+            return new RisenState();
+        }
+
+        @Override
+        public void extractRenderState(darktorch.relic.Sleepwalker e, RisenState state, float partial) {
+            super.extractRenderState(e, state, partial);
+            state.skin = context.getPlayerSkinRenderCache().getOrDefault(e.profile()).playerSkin();
+        }
+
+        @Override
+        public void submit(RisenState state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+            model = state.skin.model() == PlayerModelType.SLIM ? slim : wide;
+            super.submit(state, pose, collector, camera);
+        }
+
+        @Override
+        protected void scale(RisenState state, PoseStack pose) {
+            pose.scale(0.9375f, 0.9375f, 0.9375f);
+        }
+
+        @Override
+        public net.minecraft.resources.Identifier getTextureLocation(RisenState state) {
+            return state.skin.body().texturePath();
+        }
     }
 
     private static final class Risen extends HumanoidMobRenderer<RisenPlayer, RisenState, HumanoidModel<RisenState>> {
