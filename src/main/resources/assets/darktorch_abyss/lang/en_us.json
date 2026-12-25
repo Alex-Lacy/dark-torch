@@ -1495,5 +1495,10 @@
  "item.darktorch.beak.nothing": "nothing",
  "item.darktorch.second_hand": "The Second Hand",
  "item.darktorch.second_hand.does": "Your full blows land again 4 seconds later, in the same place, on whoever is standing there. One at a time.",
- "item.darktorch.second_hand.lore": "Gloves, one pair, second hand."
+ "item.darktorch.second_hand.lore": "Gloves, one pair, second hand.",
+ "item.darktorch.water_of_lethe": "Water of Lethe",
+ "item.darktorch.water_of_lethe.does": "Drink, and one thing the Abyss has made of you is undone. It cannot give back an eye or take off a skin.",
+ "item.darktorch.water_of_lethe.lore": "And they drank, and forgot the way they had come.",
+ "item.darktorch.water_of_lethe.undone": "The fruit is gone from you. So is the way you came.",
+ "item.darktorch.water_of_lethe.nothing": "You forget the way you came."
 }
