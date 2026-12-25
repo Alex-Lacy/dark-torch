@@ -38,6 +38,8 @@ public final class AbyssSight {
     private static final Look DAAT = new Look(new Vector3f(1, 1, 1), 0.085f, 0.085f, 0.085f, 14, 124);
     /** Between Hearts it's dusk. {@link #tiferet} makes the lit country and the black one out of these. */
     private static final Look DUSK = new Look(new Vector3f(0.98f, 0.9f, 0.78f), 0.2f, 0.135f, 0.08f, 12, 120), DAY = new Look(new Vector3f(1, 0.94f, 0.82f), 0.76f, 0.6f, 0.37f, 62, 128);
+    /** Hod, lamplit: old wood and paper, with a brown dusk at the end of every long room. */
+    private static final Look HOD = new Look(new Vector3f(0.78f, 0.62f, 0.47f), 0.075f, 0.042f, 0.02f, 14, 112);
     /** Malkuth, and the fall to it: black, with nothing in the way of whatever does shine. */
     private static final Look KINGDOM = new Look(new Vector3f(0.62f, 0.6f, 0.58f), 0, 0, 0, 40, 132);
     /** Under heavy water, and with a Shroud's cloth over your head. */
@@ -112,7 +114,7 @@ public final class AbyssSight {
     }
 
     private static Look of(int slab) {
-        return slab == AbyssMap.KETER ? KETER : slab == AbyssMap.CHOKMAH ? CHOKMAH : slab == AbyssMap.CHESED ? CHESED : slab == AbyssMap.DAAT ? DAAT : slab == AbyssMap.GEVURAH ? GEVURAH : slab == AbyssMap.TIFERET ? tiferet() : slab == AbyssMap.NETZACH ? NETZACH : slab == AbyssMap.YESOD ? yesod() : slab >= AbyssMap.FALL ? KINGDOM : BINAH;
+        return slab == AbyssMap.KETER ? KETER : slab == AbyssMap.CHOKMAH ? CHOKMAH : slab == AbyssMap.CHESED ? CHESED : slab == AbyssMap.DAAT ? DAAT : slab == AbyssMap.GEVURAH ? GEVURAH : slab == AbyssMap.TIFERET ? tiferet() : slab == AbyssMap.NETZACH ? NETZACH : slab == AbyssMap.HOD ? HOD : slab == AbyssMap.YESOD ? yesod() : slab >= AbyssMap.FALL ? KINGDOM : BINAH;
     }
 
     /** The slab the camera is in, or -1 if it isn't in the Abyss. */

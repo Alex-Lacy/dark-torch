@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "top": "darktorch:block/abyss/hall_parquet",
+  "side": "darktorch:block/abyss/hall_parquet",
+  "bottom": "darktorch:block/abyss/hall_ceiling"
+ }
+}

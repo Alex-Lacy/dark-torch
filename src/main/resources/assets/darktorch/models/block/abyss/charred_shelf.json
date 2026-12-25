@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "top": "darktorch:block/abyss/charred_hallwood",
+  "side": "darktorch:block/abyss/charred_shelf",
+  "bottom": "darktorch:block/abyss/charred_hallwood"
+ }
+}

@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "lit=true": {
+   "model": "darktorch:block/abyss/reading_lamp"
+  },
+  "lit=false": {
+   "model": "darktorch:block/abyss/reading_lamp_off"
+  }
+ }
+}

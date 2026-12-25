@@ -12,10 +12,11 @@ final class AbyssPlaces {
 
     /** Remnants in the order AbyssSites picks them by. */
     private static final List<String> REMNANTS = List.of("throne", "doorway", "stair", "table", "colonnade", "casts");
-    static final List<String> NAMES = List.of("throne", "doorway", "stair", "table", "colonnade", "casts", "pool", "shard", "crown", "thorns", "star", "starfield", "scorched", "wheel", "stacks", "camp", "night", "tarn", "graveyard", "weeping", "barrow", "colonnade_drowned", "vigil", "loam", "rain", "thunder", "ice", "meadow", "scar", "shrine", "hospice", "campfire", "oil", "lotus", "node", "live_ore", "court", "tent", "shelter", "palace", "storm", "landing", "rock", "doubt", "doubt_camp", "doubt_wood", "deep", "scorched_island", "cinder", "vent", "blades", "soul", "slag", "petards", "maiden", "crucible", "pillories", "trial", "cell", "city", "dead_city", "gate", "court1", "court2", "court3", "cathedral", "crypt", "heart", "disputers", "root", "curtain", "marble", "statues", "grove", "chapel", "rootfall", "garden", "hedges", "fountain", "glasshouse", "mouth", "giant", "fallen", "roost", "tower", "serpent", "mire", "lodge", "grotto", "stone_camp", "bower", "moonrock", "granaries", "stepwell", "dreaming", "ivory", "observatory", "mills", "mount", "terrace", "moon_camp", "well", "pit", "wreck", "ribs", "colony", "stones", "vault", "altar", "throne_of_malkuth", "shut_door", "fire_temple", "town", "watchtower", "black_plains", "russet_desert", "olive_fen", "citrine_highland", "pitch_river", "last_root");
+    static final List<String> NAMES = List.of("throne", "doorway", "stair", "table", "colonnade", "casts", "pool", "shard", "crown", "thorns", "star", "starfield", "scorched", "wheel", "stacks", "camp", "night", "tarn", "graveyard", "weeping", "barrow", "colonnade_drowned", "vigil", "loam", "rain", "thunder", "ice", "meadow", "scar", "shrine", "hospice", "campfire", "oil", "lotus", "node", "live_ore", "court", "tent", "shelter", "palace", "storm", "landing", "rock", "doubt", "doubt_camp", "doubt_wood", "deep", "scorched_island", "cinder", "vent", "blades", "soul", "slag", "petards", "maiden", "crucible", "pillories", "trial", "cell", "city", "dead_city", "gate", "court1", "court2", "court3", "cathedral", "crypt", "heart", "disputers", "root", "curtain", "marble", "statues", "grove", "chapel", "rootfall", "garden", "hedges", "fountain", "glasshouse", "mouth", "giant", "fallen", "roost", "tower", "serpent", "mire", "lodge", "grotto", "stone_camp", "bower", "moonrock", "granaries", "stepwell", "dreaming", "ivory", "observatory", "mills", "mount", "terrace", "moon_camp", "well", "pit", "wreck", "ribs", "colony", "stones", "vault", "altar", "throne_of_malkuth", "shut_door", "fire_temple", "town", "watchtower", "black_plains", "russet_desert", "olive_fen", "citrine_highland", "pitch_river", "last_root", "great_hall", "archive_room", "letters", "accounts", "scrolls", "burnt", "sealed", "attic", "air_shaft", "porters_lodge", "hod_trunk");
     private static final int REACH = 1600;
 
     static int slabOf(String name) {
+        if (NAMES.indexOf(name) >= NAMES.indexOf("great_hall")) return AbyssMap.HOD;
         if (NAMES.indexOf(name) >= NAMES.indexOf("altar")) return AbyssMap.MALKUTH;
         if (NAMES.indexOf(name) >= NAMES.indexOf("moonrock")) return AbyssMap.YESOD;
         if (NAMES.indexOf(name) >= NAMES.indexOf("rootfall")) return AbyssMap.NETZACH;
@@ -59,6 +60,48 @@ final class AbyssPlaces {
         };
     }
 
+    /** Hod's rooms: the nearest of a sort, looking outwards ring by ring on this storey and those near it. */
+    private static Place hod(AbyssMap map, String name, double x, double y, double z) {
+        HodMap hod = map.hod;
+        int slab = AbyssMap.HOD, from = Math.clamp(HodMap.storey((int) y), 0, HodMap.STOREYS - 1);
+        long cx = HodMap.cell((long) x), cz = HodMap.cell((long) z);
+        if (name.equals("hod_trunk")) {
+            Hearts.Heart t = hod.heart(x, z);
+            return look(slab, t.x(), HodMap.floorY(from) + 1, t.z(), HodMap.TRUNK + 6, 0);
+        }
+        if (name.equals("porters_lodge")) {
+            long[] at = hod.lodgeAt(Math.floorDiv(cx, (long) HodMap.LODGE_ACROSS), from / HodMap.LODGE_DOWN, Math.floorDiv(cz, (long) HodMap.LODGE_ACROSS));
+            if (at == null) return null;
+            // Its door is on the high-z side.
+            Vec3 lamp = new Vec3(Slabs.realX(slab, HodMap.start(at[0]) + 8), HodMap.floorY((int) at[1]) + 1, Slabs.realZ(slab, HodMap.start(at[2]) + 8));
+            return new Place(lamp, lamp.add(0.5, 0, 7), 180, 0);
+        }
+        for (int ring = 0; ring < 70; ring++) for (int down = 0; down < HodMap.STOREYS; down += name.equals("attic") ? HodMap.STOREYS : 6) {
+            int s = name.equals("attic") ? 0 : (from + down) % HodMap.STOREYS;
+            for (long a = -ring; a <= ring; a++) for (long b = -ring; b <= ring; b += Math.abs(a) == ring || ring == 0 ? 1 : 2 * ring) {
+                HodMap.Floor f = hod.at(cx + a, s, cz + b);
+                int i = HodMap.index(cx + a, cz + b);
+                boolean plain = f.kind[i] == HodMap.PLAIN && !f.stair(i);
+                boolean is = switch (name) {
+                    case "great_hall" -> f.kind[i] == HodMap.HALL && f.section != HodMap.Section.BURNT && f.section != HodMap.Section.SEALED;
+                    case "attic" -> plain;
+                    case "air_shaft" -> hod.shaft(cx + a, s, cz + b);
+                    case "archive_room" -> plain && f.section == HodMap.Section.STACKS;
+                    default -> plain && f.section.name().equalsIgnoreCase(name);
+                };
+                if (!is) continue;
+                if (f.kind[i] == HodMap.HALL) {
+                    HodMap.Room r = f.hall;
+                    long x0 = Math.floorDiv(cx + a, (long) HodMap.N) * HodMap.N + r.x0(), z0 = Math.floorDiv(cz + b, (long) HodMap.N) * HodMap.N + r.z0();
+                    int mid = r.top() + 2;
+                    return look(slab, HodMap.start(x0) + (r.x1() - r.x0() + 1) * 8.0, HodMap.floorY(mid) + 1, HodMap.start(z0) + (r.z1() - r.z0() + 1) * 8.0, (r.z1() - r.z0() + 1) * 8 - 5, 0);
+                }
+                return look(slab, HodMap.start(cx + a) + 8, HodMap.floorY(s) + 1, HodMap.start(cz + b) + 8, 6.5, 0);
+            }
+        }
+        return null;
+    }
+
     /** Which remnant stands on a remnant island. */
     static int remnant(AbyssMap.Island i) {
         return (int) (AbyssMap.unit(i.hash(), 60) * REMNANTS.size());
@@ -69,6 +112,7 @@ final class AbyssPlaces {
         int slab = slabOf(name), at = Slabs.slabAt((long) Math.floor(from.x), (long) Math.floor(from.z));
         double x = Slabs.virtualX((long) Math.floor(from.x)), z = Slabs.virtualZ((long) Math.floor(from.z)), y = at == slab ? from.y : Slabs.LAND_MAX_Y;
         if (slab == AbyssMap.MALKUTH) return kingdom(map, name, x, z);
+        if (slab == AbyssMap.HOD) return hod(map, name, x, at == slab ? y : HodMap.TOP - 200, z);
         if (name.equals("thorns")) {
             double[] best = null;
             for (long tx = -2; tx <= 2; tx++)

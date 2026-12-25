@@ -106,6 +106,18 @@ public final class AbyssGenerator extends ChunkGenerator {
             if (!state.isAir()) top[lz * 16 + lx] = Math.max(top[lz * 16 + lx], y);
         }
 
+        /** For a building that fills every chunk from top to bottom: straight into the sections, for blocks with nothing in them that give no light. */
+        void fast(long x, int y, long z, BlockState state) {
+            int lx = (int) (x - vx), lz = (int) (z - vz);
+            if (!(chunk instanceof net.minecraft.world.level.chunk.ProtoChunk)) {
+                put(x, y, z, state);
+                return;
+            }
+            chunk.getSection(chunk.getSectionIndex(y)).setBlockState(lx, y & 15, lz, state, false);
+            if (state.getBlock() instanceof net.minecraft.world.level.block.FenceBlock) join(x, y, z);
+            top[lz * 16 + lx] = Math.max(top[lz * 16 + lx], y);
+        }
+
         /** Where a block finally goes: overridden to build in a world that's already there. */
         void set(BlockPos pos, BlockState state) {
             chunk.setBlockState(pos, state);
@@ -206,6 +218,11 @@ public final class AbyssGenerator extends ChunkGenerator {
         void build() {
             // Made while there's nothing here, they're right already. Made by the first block set, the game reads all four thousand blocks of every column to find that out.
             for (Heightmap.Types t : new Heightmap.Types[] {Heightmap.Types.OCEAN_FLOOR_WG, Heightmap.Types.WORLD_SURFACE_WG}) chunk.getOrCreateHeightmapUnprimed(t);
+            if (slab == AbyssMap.HOD) {
+                HodLand.build(this);
+                heights();
+                return;
+            }
             if (slab >= AbyssMap.FALL) {
                 if (slab == AbyssMap.MALKUTH) KingdomLand.build(this);
                 else KingdomLand.roots(this);

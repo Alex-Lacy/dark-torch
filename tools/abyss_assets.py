@@ -254,9 +254,9 @@ def family(prefix, of, tool, walls=True, sources=()):
                 cut(s, prefix + '_wall')
 
 
-def wood(name, glow=None):
-    tag('block/logs', NS + name + '_log')
-    tag('item/logs', NS + name + '_log')
+def wood(name, glow=None, log=None):
+    tag('block/logs', NS + (log or name + '_log'))
+    tag('item/logs', NS + (log or name + '_log'))
     cube(name + '_planks', tool=axe)
     p = name + '_planks'
     write(D / f'recipe/abyss/{p}.json', {'type': 'minecraft:crafting_shapeless', 'category': 'building', 'ingredients': [f'#{NS}{name}_logs'], 'result': {'id': NS + p, 'count': 4}})
@@ -1137,6 +1137,68 @@ names |= {'item.darktorch.moondew': 'Moondew', 'death.attack.darktorch.leviathan
 names |= {'biome.darktorch.yesod': "Yesod, the Moon's Country", 'relic.darktorch.floor.yesod': 'Yesod', 'relic.darktorch.floor.hod': 'Hod',
           'advancement.darktorch.moons_country': "The Moon's Country", 'advancement.darktorch.moons_country.description': 'Come out of the last cloud, under a Moon'}
 
+# ---- Hod ----
+
+wood('hallwood', log='hallwood_post')
+column('hallwood_post', 'hallwood_post', 'hallwood_post_top', tool=axe)
+write(D / 'tags/item/hallwood_logs.json', {'values': [NS + 'hallwood_post']})
+cube('hall_plaster', tool=pickaxe)
+cube('hall_ceiling', tool=axe)
+
+
+def capped(block, bottom, tool, top=None):
+    """A block with something else on its underside, and on top if that's given."""
+    m = model(block, {'parent': MC + 'cube_bottom_top', 'textures': {'top': TEX + (top or block), 'side': TEX + block, 'bottom': TEX + bottom}})
+    state(block, {'variants': {'': {'model': m}}})
+    item(block, m)
+    named(block, tool)
+    drops(block)
+
+
+# A storey's floor is the ceiling of the one below.
+capped('hall_parquet', 'hall_ceiling', axe)
+capped('hall_flagstone', 'hall_ceiling', pickaxe)
+for b in ('hall_wainscot', 'archive_shelf', 'archive_shelf_worn', 'archive_shelf_empty', 'card_drawers', 'pigeonholes'): capped(b, 'hallwood_planks', axe, 'hallwood_planks')
+capped('scroll_niches', 'hall_flagstone', pickaxe, 'hall_flagstone')
+capped('charred_shelf', 'charred_hallwood', axe, 'charred_hallwood')
+cube('charred_hallwood', tool=axe)
+for b in ('lead_sheet', 'lead_door_leaf'): cube(b, tool=pickaxe)
+cube('hall_lamp', glow='hall_lamp_glow', tool=pickaxe)
+cube('dull_hall_lamp', 'hall_lamp', tool=pickaxe)
+shaped('hall_parquet', NS + 'hall_parquet', 4, ['##', '##'], {'#': NS + 'hallwood_planks'})
+tube = {'from': [0, 4, 4], 'to': [16, 12, 12], 'faces': {f: {'uv': [0, 4, 16, 12] if f not in ('west', 'east') else [6, 4, 14, 12], 'texture': '#all', **({'cullface': f} if f in ('west', 'east') else {})} for f in FACES}}
+m = model('hall_brass', {'parent': MC + 'block', 'textures': {'particle': TEX + 'hall_brass', 'all': TEX + 'hall_brass'}, 'elements': [tube]})
+stand = {**tube, 'from': [4, 0, 4], 'to': [12, 16, 12], 'faces': {f: {'uv': [6, 4, 14, 12], 'texture': '#all', 'cullface': f} if f in ('up', 'down') else {'uv': [0, 4, 16, 12], 'texture': '#all', 'rotation': 90} for f in FACES}}
+up = model('hall_brass_upright', {'parent': MC + 'block', 'textures': {'particle': TEX + 'hall_brass', 'all': TEX + 'hall_brass'}, 'elements': [stand]})
+state('hall_brass', {'variants': {'axis=x': {'model': m}, 'axis=y': {'model': up}, 'axis=z': {'model': m, 'y': 90}}})
+item('hall_brass', m)
+named('hall_brass', pickaxe)
+drops('hall_brass')
+fence('hall_brass_rail', 'hall_brass', 'hallwood_planks')
+(D / 'recipe/abyss/hall_brass_rail.json').unlink(missing_ok=True)
+for lit in (True, False):
+    b = 'reading_lamp' + ('' if lit else '_off')
+    piece = lambda a, c, tex, uv, **k: {'from': a, 'to': c, 'faces': {f: {'uv': uv, 'texture': tex} for f in FACES}, **k}
+    model(b, {'parent': MC + 'block', 'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + 'hall_brass', 'brass': TEX + 'hall_brass', 'lamp': TEX + 'hall_lamp', 'glow': TEX + 'hall_lamp_glow'}, 'elements': [
+        piece([5, 0, 5], [11, 1, 11], '#brass', [2, 5, 8, 11]), piece([7.25, 1, 7.25], [8.75, 5, 8.75], '#brass', [6, 4, 8, 12]), piece([5, 5, 5], [11, 10, 11], '#lamp', [3, 3, 13, 13]),
+        *([piece([4.99, 4.99, 4.99], [11.01, 10.01, 11.01], '#glow', [3, 3, 13, 13], light_emission=15, shade=False)] if lit else [])]})
+state('reading_lamp', {'variants': {'lit=true': {'model': MOD + 'reading_lamp'}, 'lit=false': {'model': MOD + 'reading_lamp_off'}}})
+item('reading_lamp', MOD + 'reading_lamp')
+named('reading_lamp')
+drops('reading_lamp')
+m = model('shelfmark', {'parent': MC + 'block', 'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + 'shelfmark', 'all': TEX + 'shelfmark'}, 'elements': [{'from': [0, 0, 15.5], 'to': [16, 16, 15.5], 'faces': {'north': {'uv': [0, 0, 16, 16], 'texture': '#all'}}}]})
+state('shelfmark', {'variants': {f'facing={f}': {'model': m, 'y': y} for f, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270))}})
+flat('shelfmark', TEX + 'shelfmark')
+named('shelfmark')
+drops('shelfmark')
+m = model('loose_paper', {'parent': MC + 'block', 'ambientocclusion': False, 'render_type': 'minecraft:cutout', 'textures': {'particle': TEX + 'loose_paper', 'all': TEX + 'loose_paper'}, 'elements': [{'from': [0, 0.25, 0], 'to': [16, 0.25, 16], 'faces': {f: {'uv': [0, 0, 16, 16], 'texture': '#all'} for f in ('up', 'down')}}]})
+state('loose_paper', {'variants': {'': [{'model': m, 'y': y} for y in (0, 90, 180, 270)]}})
+flat('loose_paper', TEX + 'loose_paper')
+named('loose_paper')
+drops('loose_paper', {'type': 'minecraft:item', 'name': 'minecraft:paper'})
+names |= {'biome.darktorch.hod': 'Hod, the Halls', 'relic.darktorch.floor.hod': 'Hod'}
+
+
 # ---- Malkuth ----
 
 KINGDOM = ('kingdomstone', 'polished_kingdomstone', 'kingdomstone_bricks', 'cracked_kingdomstone_bricks', 'chiseled_kingdomstone')
@@ -1824,6 +1886,14 @@ chest('malkuth_camp', pool((2, 3), *LIGHTS), pool((2, 4), loot('minecraft:bread'
 chest('malkuth_camp_barrel', pool((1, 3), *LIGHTS, loot(NS + 'olive_planks', 4, 4, 12), loot('minecraft:string', 3, 1, 4)))
 chest('malkuth_town', pool((1, 3), *KINGLY, loot('minecraft:rotten_flesh', 4, 1, 4), loot('minecraft:bone', 4, 1, 4)), pool(1, *LIGHTS, {**NOTHING, 'weight': 6}))
 chest('malkuth_tower', pool((3, 5), *KINGLY), pool(1, loot('minecraft:golden_apple', 3, 1, 2), loot('minecraft:netherite_scrap', 2, 1, 2), loot('minecraft:spyglass', 2)), pool(1, *LIGHTS))
+LETTERED = {'type': 'minecraft:item', 'name': 'minecraft:book', 'weight': 3, 'modifier': {'type': 'minecraft:enchant_with_levels', 'levels': {'type': 'minecraft:uniform', 'min': 25, 'max': 39}}}
+DESK = (loot('minecraft:paper', 6, 3, 12), loot('minecraft:book', 5, 1, 4), loot('minecraft:ink_sac', 4, 1, 5), loot('minecraft:feather', 4, 1, 5), loot('minecraft:map', 1), loot('minecraft:writable_book', 2))
+KEPT = (loot('minecraft:gold_ingot', 5, 2, 6), loot('minecraft:lapis_lazuli', 5, 4, 12), loot('minecraft:emerald', 3, 1, 4), loot('minecraft:diamond', 2, 1, 3), loot('minecraft:experience_bottle', 4, 2, 7))
+chest('hod_room', pool((2, 4), *DESK), pool((1, 2), *KEPT), pool(1, LETTERED, {**NOTHING, 'weight': 9}))
+chest('hod_hall', pool((2, 4), *KEPT), pool(1, LETTERED), pool(1, LETTERED, loot('minecraft:golden_apple', 3, 1, 2), {**NOTHING, 'weight': 4}))
+chest('hod_burnt', pool((1, 3), loot('minecraft:charcoal', 6, 2, 8), loot('minecraft:gunpowder', 3, 1, 5), loot('minecraft:gold_nugget', 4, 3, 12)), pool(1, LETTERED, {**NOTHING, 'weight': 5}))
+chest('hod_sealed', pool((2, 4), *KEPT), pool(1, LETTERED, {**NOTHING, 'weight': 2}), pool(1, loot(NS + 'page_of_raziel', 1), {**NOTHING, 'weight': 7}))
+chest('hod_lodge', pool((2, 4), loot('minecraft:bread', 5, 2, 5), loot('minecraft:honey_bottle', 3, 1, 3), loot('minecraft:cooked_chicken', 4, 1, 4), HEAL[0]), pool((1, 3), loot('minecraft:arrow', 5, 6, 16), *LIGHTS), pool(1, *DESK))
 names |= {'itemGroup.darktorch.abyss': 'Dark Torch: the Abyss', 'biome.darktorch.keter': 'Keter, the Broken Crown', 'biome.darktorch.chokmah': 'Chokmah, the Scattered Stars', 'biome.darktorch.binah': 'Binah, the Black Sea', 'relic.darktorch.floor.binah': 'Binah',
           'advancement.darktorch.black_sea': 'The Black Sea', 'advancement.darktorch.black_sea.description': 'Fall through the second veil, to where the dead are',
           'message.darktorch.abyss.going_home': 'The ring is lifting you home.',

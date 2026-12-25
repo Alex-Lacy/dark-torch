@@ -1,0 +1,14 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "###"
+ ],
+ "key": {
+  "#": "darktorch:hallwood_planks"
+ },
+ "result": {
+  "id": "darktorch:hallwood_slab",
+  "count": 6
+ }
+}

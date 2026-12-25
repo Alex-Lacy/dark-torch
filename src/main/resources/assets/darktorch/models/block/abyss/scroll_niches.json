@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "top": "darktorch:block/abyss/hall_flagstone",
+  "side": "darktorch:block/abyss/scroll_niches",
+  "bottom": "darktorch:block/abyss/hall_flagstone"
+ }
+}
