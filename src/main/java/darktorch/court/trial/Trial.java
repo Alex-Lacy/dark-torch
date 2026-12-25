@@ -91,7 +91,7 @@ public final class Trial {
         int waves, spawned, gateTurn;
         long nextSpawn;
         /** Round 4: the Accuser, his next husk and Seraph, and when the living Seraph came. */
-        @Nullable UUID accuser;
+        @Nullable Accuser accuser;
         long nextHusk, nextSeraph, seraphSince;
         /** Blocks placed in rounds 4 and 5, and when. */
         final Map<BlockPos, Long> placed = new HashMap<>();
@@ -105,9 +105,10 @@ public final class Trial {
         }
 
         public int round() { return round; }
-        @Nullable UUID executioner;
-        @Nullable public Executioner executioner() { return executioner != null && arena.level.getEntity(executioner) instanceof Executioner e && e.isAlive() ? e : null; }
-        @Nullable public Accuser accuser() { return accuser != null && arena.level.getEntity(accuser) instanceof Accuser a && a.isAlive() ? a : null; }
+        @Nullable Executioner executioner;
+        /** The round's boss while he lives. Held by the fight itself, so he is found even before his chunk is fully loaded. */
+        @Nullable public Executioner executioner() { return executioner != null && executioner.isAlive() && !executioner.isRemoved() ? executioner : null; }
+        @Nullable public Accuser accuser() { return accuser != null && accuser.isAlive() && !accuser.isRemoved() ? accuser : null; }
         public int phase() { return phase; }
         public List<ItemStack> winnings() { return List.copyOf(winnings); }
     }
@@ -335,7 +336,7 @@ public final class Trial {
                 a.court(f.arena);
                 Player p = player(f);
                 if (p != null) a.accuse(p);
-                f.accuser = a.getUUID();
+                f.accuser = a;
                 long now = level.getGameTime();
                 f.nextHusk = now + WITNESS_EVERY;
                 f.nextSeraph = now + SERAPH_EVERY;
@@ -356,7 +357,7 @@ public final class Trial {
                 Executioner e = (Executioner) spawn(f, Court.EXECUTIONER.get(), f.arena.gate(far), 0);
                 e.court(f.arena);
                 if (p != null) e.accuse(p);
-                f.executioner = e.getUUID();
+                f.executioner = e;
             }
             default -> {}
         }
