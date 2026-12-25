@@ -219,6 +219,11 @@ final class AbyssPlaces {
             YesodMap.Well w = YesodMap.wells(map, x, z, REACH * 2).stream().filter(k -> k.on() == YesodMap.On.LOW).min(java.util.Comparator.comparingDouble(k -> Math.hypot(k.x() - x, k.z() - z))).orElse(null);
             return w == null ? null : look(slab, w.x() + 0.5, w.y() + 2, w.z() + 0.5, 11, 6);
         }
+        if (slab == AbyssMap.YESOD && name.equals("ribs")) {
+            // Ones that the hunter comes to, if there are any.
+            Reefs.Reef r = Reefs.ribs(map, x, z, REACH * 2).stream().min(java.util.Comparator.comparingDouble(k -> Math.hypot(k.at().getX() - x, k.at().getZ() - z))).orElse(null);
+            if (r != null) return look(slab, r.at().getX(), YesodMap.low(map, r.at().getX(), r.at().getZ()) + 3, r.at().getZ(), 48, 14);
+        }
         if (slab == AbyssMap.YESOD && List.of("wreck", "ribs", "colony", "stones").contains(name)) {
             YesodMap.Find best = null;
             for (long ix = (long) Math.floor(x / YesodMap.LOWS) - 7; ix <= (long) Math.floor(x / YesodMap.LOWS) + 7; ix++) for (long iz = (long) Math.floor(z / YesodMap.LOWS) - 7; iz <= (long) Math.floor(z / YesodMap.LOWS) + 7; iz++) {

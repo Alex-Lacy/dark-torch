@@ -64,6 +64,7 @@ public final class FightMobs {
     /** The game won't let anybody ride what it can't save, so this can be; but one that's loaded belongs to nobody, and goes. */
     public static final DeferredHolder<EntityType<?>, EntityType<Seat>> SEAT = TYPES.register("fight_seat", key -> EntityType.Builder.of(Seat::new, MobCategory.MISC).noLootTable().sized(0.2f, 0.2f).clientTrackingRange(8).updateInterval(1).fireImmune().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<Hunter>> TIDE_HUNTER = boss("tide_hunter", Hunter::new, 3.6f, 3.6f);
     public static final DeferredHolder<EntityType<?>, EntityType<WhiteKnight>> WHITE_KNIGHT = boss("white_knight", WhiteKnight::new, 1.6f, 3.4f);
     /** What his challenger rides. */
     public static final DeferredHolder<EntityType<?>, EntityType<Nag>> NAG = TYPES.register("fight_nag", key -> EntityType.Builder.of(Nag::new, MobCategory.MISC).noLootTable().sized(1.3f, 1.7f).clientTrackingRange(8).updateInterval(1).fireImmune().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));

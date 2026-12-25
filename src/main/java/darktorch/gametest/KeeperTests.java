@@ -8,6 +8,8 @@ import darktorch.fight.FightMobs;
 import darktorch.fight.Keeper;
 import darktorch.fight.Keeper.Act;
 import darktorch.fight.Prop;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -93,10 +95,15 @@ final class KeeperTests {
 
     static void lies(GameTestHelper helper) {
         int[] seen = {0, 0, 0, -1};
+        // It's only the odd run that finds it hurt, so this says when and by what.
+        double[] had = {-1};
+        List<String> hurt = new ArrayList<>();
         ring(helper, FightMobs.HORN_GATE.get(), 22, (k, p, t) -> {
             ServerLevel level = helper.getLevel();
             Vec3 o = helper.absoluteVec(new Vec3(1.5, 1, 1.5));
             to(p, o.add(-14, 9, -10));
+            if (had[0] > k.left()) hurt.add((had[0] - k.left()) * k.pool() + " at " + t + " by " + k.getLastDamageSource() + " while it " + k.act());
+            had[0] = k.left();
             if (t == 2) k.turns(level);
             if (t < 3 || t % 130 >= 20) return;
             int n = t % 130;
@@ -114,7 +121,7 @@ final class KeeperTests {
             }
             if (n == 19 && seen[0] + seen[1] == 6) {
                 check(helper, seen[0] == 2, "one in three should be true: " + seen[0] + " of 6");
-                check(helper, k.left() > 0.499, "what was left on a true one should have gone with the lie: " + k.left() + " of " + k.getMaxHealth() + ", after " + java.util.Arrays.toString(seen));
+                check(helper, k.left() > 0.499, "what was left on a true one should have gone with the lie: " + k.left() + " of " + k.getMaxHealth() + ", after " + java.util.Arrays.toString(seen) + ", hurt " + hurt);
                 done(helper, k, p);
             }
         });

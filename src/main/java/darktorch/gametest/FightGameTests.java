@@ -156,6 +156,11 @@ final class FightGameTests {
         add(event, "rider_has_a_safe_side", RiderTests::pass);
         add(event, "rider_goes_dark_once_in_a_while", RiderTests::dark);
         add(event, "rider_comes_in_off_the_air", RiderTests::comes);
+        add(event, "hunter_hears_steps_and_not_sneaking", HunterTests::hears);
+        add(event, "hunter_strikes_the_ring", HunterTests::strikes);
+        add(event, "hunter_can_be_led_round_a_rib", HunterTests::led);
+        add(event, "hunter_splits_and_then_joins", HunterTests::two);
+        add(event, "hunter_must_be_stopped_at_the_last", HunterTests::ends);
         add(event, "knight_rides_the_outermost_sound_lane", KnightTests::lanes);
         add(event, "knight_throws_and_sends_home", KnightTests::thrown);
         add(event, "knight_calls_a_foul", KnightTests::fouls);

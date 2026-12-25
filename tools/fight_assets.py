@@ -21,6 +21,7 @@ BOSSES = {
     'ladon': ('Ladon', 'ravager'),
     'atalanta': ('Atalanta', 'player'),
     'argus': ('Argus', 'ravager'),
+    'tide_hunter': ('The Hunter in the Tide', 'glow_squid'),
     'white_knight': ('The Knight of the White Moon', 'skeleton_horse'),
     'red_rider': ('The Red Rider', 'zombie_horse'),
     'victors_general': ("The Victor's General", 'player'),
@@ -37,6 +38,15 @@ BOSSES = {
 MOBS = {'boar': ('Boar', 'darktorch:item/abyss/boar_spawn_egg')}
 OTHER = {'fat_kine': 'Fat Cow', 'boar_flowers': 'Flowers', 'fight_prop': 'Something of the Fight', 'fight_nag': 'Nag'}
 TEXT = {
+    'entity.darktorch.tide_hunter.prince': 'The Blind Prince',
+    'message.darktorch.tide_hunter.dumb': 'It has no tongue to ring with',
+    'message.darktorch.tide_hunter.clapper': 'The tongue of a bell, bigger than your arm',
+    'message.darktorch.tide_hunter.hung': 'It will ring now, if anything is there to hear it',
+    'message.darktorch.tide_hunter.dry': 'It rings, and only the air hears. The tide is still below it',
+    'message.darktorch.tide_hunter.ebb': 'It rings under the tide, and the tide is going out',
+    'message.darktorch.tide_hunter.fouled': 'It has wound itself round the bone',
+    'message.darktorch.tide_hunter.runs': 'It goes deep, and means to leave. Turn it round a bone',
+    'message.darktorch.tide_hunter.gone': 'It has gone out with the tide',
     'block.darktorch.firm_moonstone': 'Firm Moonstone',
     'block.darktorch.cracked_moonstone': 'Cracked Moonstone',
     'effect.darktorch.sane': 'In Your Right Mind',
