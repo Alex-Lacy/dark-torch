@@ -145,4 +145,21 @@ public final class Routines {
             }
         }
     }
+
+    /** The baseline player's armour for a string's damage budget: full netherite, Protection IV on every piece. */
+    public static final float BASE_ARMOR = 20, BASE_TOUGHNESS = 12, BASE_PROTECTION = 16;
+    /** No string may take more than this many hearts from the baseline player. */
+    public static final float STRING_BUDGET_HEARTS = 8;
+    /** A follow-up deals no more than this share of the strike that opened its string. */
+    public static final float FOLLOW_UP_SHARE = 2f / 3 + 0.01f;
+
+    /** Hearts the baseline player loses to a string of strikes. */
+    public static float heartsLost(net.minecraft.world.entity.LivingEntity victim, net.minecraft.world.damagesource.DamageSource source, float... strikes) {
+        float lost = 0;
+        for (float d : strikes) {
+            float after = net.minecraft.world.damagesource.CombatRules.getDamageAfterAbsorb(victim, d, source, BASE_ARMOR, BASE_TOUGHNESS);
+            lost += net.minecraft.world.damagesource.CombatRules.getDamageAfterMagicAbsorb(after, BASE_PROTECTION);
+        }
+        return lost / 2;
+    }
 }

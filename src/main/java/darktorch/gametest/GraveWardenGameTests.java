@@ -75,6 +75,7 @@ final class GraveWardenGameTests {
         add(event, env, "reap_returns", 400, GraveWardenGameTests::returns);
         add(event, env, "scythe_flies_wide", 400, GraveWardenGameTests::wide);
         add(event, env, "reaps_in_passing", 400, GraveWardenGameTests::passes);
+        add(event, env, "strings_keep_to_the_budget", 40, GraveWardenGameTests::budget);
     }
 
     /** Bones, 4 to 8 obols and a saddle, and sometimes Saturn's Hourglass (or a Star Chart, if someone has it). */
@@ -776,5 +777,22 @@ final class GraveWardenGameTests {
             check(helper, lost[0] > 0 && lost[0] <= GraveWarden.PASS_DAMAGE, "one cut as it passes, lost " + lost[0]);
             check(helper, furthest[0] > 1, "it should ride on past, got to " + furthest[0]);
         });
+    }
+
+    /** Every string it can throw takes no more than 8 hearts from a player in full Protection IV netherite, and each follow-up hits lighter. */
+    static void budget(GameTestHelper helper) {
+        GraveWarden w = GraveWardens.GRAVE_WARDEN.get().create(helper.getLevel(), EntitySpawnReason.TRIGGERED);
+        var hit = helper.getLevel().damageSources().mobAttack(w);
+        float[][] strings = {
+                {GraveWarden.CHARGE_DAMAGE, GraveWarden.WHEEL_DAMAGE},
+                {GraveWarden.REAP_DAMAGE, GraveWarden.RETURN_DAMAGE},
+                {GraveWarden.PASS_DAMAGE}, {GraveWarden.GATHER_DAMAGE}, {GraveWarden.SCYTHE_DAMAGE}};
+        for (float[] string : strings) {
+            float hearts = darktorch.boss.Routines.heartsLost(w, hit, string);
+            check(helper, hearts <= darktorch.boss.Routines.STRING_BUDGET_HEARTS, "a string of " + java.util.Arrays.toString(string) + " takes " + hearts + " hearts");
+            for (int i = 1; i < string.length; i++)
+                check(helper, string[i] <= string[0] * darktorch.boss.Routines.FOLLOW_UP_SHARE, "a follow-up of " + string[i] + " after " + string[0] + " is too heavy");
+        }
+        helper.succeed();
     }
 }
