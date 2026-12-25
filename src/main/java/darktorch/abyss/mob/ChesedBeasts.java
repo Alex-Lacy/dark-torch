@@ -85,7 +85,8 @@ public final class ChesedBeasts {
 
     public static void tick(ServerLevel level, AbyssMap map, ServerPlayer player) {
         if ((level.getGameTime() + player.getId()) % EVERY != 0 || !level.getGameRules().get(GameRules.SPAWN_MOBS)) return;
-        AABB round = new AABB(player.position(), player.position()).inflate(COUNTED);
+        // A tall column: what hops or walks off an edge lives on below, and must still count, or they pile up under you.
+        AABB round = new AABB(player.position(), player.position()).inflate(COUNTED, 256, COUNTED);
         Vec3 v = Slabs.virtual(player.position());
         double dx = player.getX() - v.x, dz = player.getZ() - v.z;
         RandomSource r = level.getRandom();
