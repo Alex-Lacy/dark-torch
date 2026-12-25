@@ -112,6 +112,9 @@ public final class NetzachRenderers {
         event.registerEntityRenderer(NetzachMobs.SLEEPWALKER.get(), Walker::new);
         event.registerEntityRenderer(NetzachMobs.LITTLE_ARK.get(), ArkLook::new);
         // The Folding Boat: a dark oak chest boat until visuals give it its own longship.
+        event.registerEntityRenderer(NetzachMobs.PINNING_ARROW.get(), Shafts::new);
+        event.registerEntityRenderer(NetzachMobs.SPLITTING_ARROW.get(), Shafts::new);
+        event.registerEntityRenderer(NetzachMobs.LAMP_ARROW.get(), Shafts::new);
         event.registerEntityRenderer(NetzachMobs.FOLDING_BOAT.get(), c -> new net.minecraft.client.renderer.entity.BoatRenderer(c, net.minecraft.client.model.geom.ModelLayers.DARK_OAK_CHEST_BOAT));
         event.registerEntityRenderer(NetzachMobs.WEB.get(), Web::new);
         event.registerEntityRenderer(NetzachMobs.SWARM.get(), NoopRenderer::new);
@@ -897,6 +900,23 @@ public final class NetzachRenderers {
             state.roof.submit(pose, collector, state.lightCoords, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, state.outlineColor);
             pose.popPose();
             super.submit(state, pose, collector, camera);
+        }
+    }
+
+    /** The Fletcher's Pattern's arrows: an arrow's look for now. */
+    static final class Shafts extends net.minecraft.client.renderer.entity.ArrowRenderer<darktorch.relic.FletchersPattern.Shaft, net.minecraft.client.renderer.entity.state.ArrowRenderState> {
+        Shafts(net.minecraft.client.renderer.entity.EntityRendererProvider.Context context) {
+            super(context);
+        }
+
+        @Override
+        protected net.minecraft.resources.Identifier getTextureLocation(net.minecraft.client.renderer.entity.state.ArrowRenderState state) {
+            return net.minecraft.resources.Identifier.withDefaultNamespace("textures/entity/projectiles/arrow.png");
+        }
+
+        @Override
+        public net.minecraft.client.renderer.entity.state.ArrowRenderState createRenderState() {
+            return new net.minecraft.client.renderer.entity.state.ArrowRenderState();
         }
     }
 }

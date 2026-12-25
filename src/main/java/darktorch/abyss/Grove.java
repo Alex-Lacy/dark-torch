@@ -404,6 +404,8 @@ public final class Grove {
         if (d == null) return;
         if (!(level.getPlayerByUUID(d.who) instanceof ServerPlayer p)) return;
         withers(level, p);
+        // The kingship itself: it leaves whoever had it.
+        darktorch.relic.CrownOfTheWood.won(level, p);
         Throne t = Throne.of(level);
         String key = p.getStringUUID() + " " + d.place.key();
         long now = System.currentTimeMillis();

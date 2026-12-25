@@ -85,7 +85,7 @@ public final class RelicNet {
 
     /** A burst to draw: the Caught Star's flare, or the Hourglass's ring. */
     public record Burst(Vec3 at, int kind) implements CustomPacketPayload {
-        public static final int STAR = 0, SAND = 1;
+        public static final int STAR = 0, SAND = 1, KING = 2;
         static final Type<Burst> TYPE = RelicNet.type("relic_burst");
         static final StreamCodec<RegistryFriendlyByteBuf, Burst> CODEC = StreamCodec.composite(Vec3.STREAM_CODEC, Burst::at, ByteBufCodecs.VAR_INT, Burst::kind, Burst::new);
 

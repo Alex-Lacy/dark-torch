@@ -64,7 +64,10 @@ public final class RelicSight {
             chests = at;
             chestsAt = Minecraft.getInstance().level.getGameTime();
         };
-        RelicNet.burst = b -> FLARES.add(new Flare(b.at(), b.kind(), now()));
+        RelicNet.burst = b -> {
+            if (b.kind() == RelicNet.Burst.KING) CrownPointer.seen(b.at());
+            else FLARES.add(new Flare(b.at(), b.kind(), now()));
+        };
         StarChartItem.open = p -> Minecraft.getInstance().gui.setScreen(new StarChartScreen(p));
     }
 
