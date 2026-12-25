@@ -574,8 +574,9 @@ final class RelicGameTests {
     }
 
     static void badDream(GameTestHelper helper, ServerPlayer p) {
-        var a = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(1, 2, 1));
-        var b = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(3, 2, 3));
+        // A block apart, in the middle: a neighbouring test's zombie can never be nearer than its own kind here.
+        var a = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 2));
+        var b = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(3, 2, 2));
         check(helper, darktorch.relic.YesodNight.dream(p, a) == b && a.getTarget() == b && darktorch.relic.YesodNight.dreaming(a), "it dreams its own kind are you");
         darktorch.relic.YesodNight.dream(p, b);
         check(helper, !darktorch.relic.YesodNight.dreaming(a) && darktorch.relic.YesodNight.dreaming(b), "one at a time");
@@ -617,8 +618,8 @@ final class RelicGameTests {
     }
 
     static void silver(GameTestHelper helper, ServerPlayer p) {
-        var a = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(1, 2, 1));
-        var b = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(3, 2, 3));
+        var a = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 2));
+        var b = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(3, 2, 2));
         check(helper, darktorch.relic.YesodRelics.buy(a, p) == b && a.getTarget() == b, "it should turn on its own kind");
         check(helper, darktorch.relic.YesodRelics.bought(a), "for 20 seconds");
     }

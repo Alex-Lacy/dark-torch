@@ -118,6 +118,7 @@ public final class RelicLoot {
             new Relic(Relics.SIDEARM, Grade.YETZIRAH, Floor.HOD, true),
             new Relic(Relics.BEAK, Grade.YETZIRAH, Floor.HOD, true),
             new Relic(Relics.SECOND_HAND, Grade.BRIAH, Floor.HOD, true),
+            // Only until the bronze Mercury is built: then out of the pool, won only by the climb (Balance, rules 2a).
             new Relic(Relics.WINGED_SANDALS, Grade.BRIAH, Floor.HOD, true),
             new Relic(Relics.POISONER, Grade.BRIAH, Floor.HOD, true),
             // Its own place, the reading-room trial, isn't built yet.
