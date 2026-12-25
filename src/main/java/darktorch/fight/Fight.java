@@ -272,6 +272,11 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
         for (ServerPlayer p : fighters(level)) MusicNet.over(p, getId());
     }
 
+    /** It has gone off, and won't be back for as long as if it had been beaten. */
+    protected void away(ServerLevel level) {
+        if (lair != null) Lairs.beaten(level, lair);
+    }
+
     /** Drops so many chests' worth of what's found in one kind of chest. */
     protected static void spills(ServerLevel level, String chest, Vec3 at, int times) {
         var all = level.getServer().reloadableRegistries().getLootTable(ResourceKey.create(Registries.LOOT_TABLE, DarkTorchMod.id("chests/" + chest)));

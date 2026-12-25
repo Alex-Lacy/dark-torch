@@ -103,6 +103,8 @@ public final class FightRenderers {
         PROPS.put(FightMobs.MOON_MAN.get(), MoonBody::prop);
         event.registerEntityRenderer(FightMobs.MOLTEN_CALF.get(), c -> new Played<>(c, CalfBody.LOOK));
         PROPS.put(FightMobs.MOLTEN_CALF.get(), CalfBody::prop);
+        event.registerEntityRenderer(FightMobs.WRESTLER.get(), c -> new Played<>(c, WrestlerBody.LOOK));
+        PROPS.put(FightMobs.WRESTLER.get(), WrestlerBody::prop);
         event.registerEntityRenderer(FightMobs.AMANUENSIS.get(), c -> new Played<>(c, AmanuensisBody.LOOK));
         PROPS.put(FightMobs.AMANUENSIS.get(), AmanuensisBody::prop);
         event.registerEntityRenderer(FightMobs.LAMP_EATER.get(), c -> new Played<>(c, MothBody.LOOK));

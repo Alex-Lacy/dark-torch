@@ -179,6 +179,11 @@ final class FightGameTests {
         add(event, "amanuensis_echo_finds_the_next_line", AmanuensisTests::echo);
         add(event, "amanuensis_presses_only_fliers", AmanuensisTests::presses);
         add(event, "amanuensis_weighs_what_was_done", AmanuensisTests::weighs);
+        add(event, "wrestler_leaves_whoever_lies_still", WrestlerTests::still);
+        add(event, "wrestler_held_till_morning", WrestlerTests::morning);
+        add(event, "wrestler_gets_out_of_a_door", WrestlerTests::door);
+        add(event, "wrestler_lames_and_never_kills", WrestlerTests::lames);
+        add(event, "wrestler_brings_down_fliers_and_shields", WrestlerTests::brings);
         add(event, "lamp_eater_shadow_lets_mares_in", LampEaterTests::shadow);
         add(event, "lamp_eater_is_knocked_out_and_thrown_off", LampEaterTests::rings);
         add(event, "lamp_eater_stoops_at_a_lantern", LampEaterTests::stoops);

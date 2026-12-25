@@ -11,6 +11,7 @@ import darktorch.abyss.Finds;
 import darktorch.abyss.GreatHalls;
 import darktorch.abyss.HodMap;
 import darktorch.abyss.Kingdom;
+import darktorch.abyss.Nights;
 import darktorch.abyss.Reefs;
 import darktorch.abyss.Slabs;
 import java.lang.ref.WeakReference;
@@ -142,6 +143,8 @@ public final class Lairs {
             if (slab == AbyssMap.YESOD && !p.isSpectator() && Reefs.low(p.getY())) for (Reefs.Reef r : Reefs.near(AbyssLight.map(level), p.getX(), p.getZ(), COMES + 20, 0.6)) wakes(level, "great_hermit/" + Long.toHexString(r.hash()), FightMobs.GREAT_HERMIT, Vec3.atBottomCenterOf(r.at().north(HermitPlace.MIDDLE)), 0);
             if (slab == AbyssMap.YESOD && !p.isSpectator() && Reefs.low(p.getY())) for (Reefs.Reef r : Reefs.ribs(AbyssLight.map(level), p.getX(), p.getZ(), COMES + 30)) wakes(level, "tide_hunter/" + Long.toHexString(r.hash()), FightMobs.TIDE_HUNTER, Vec3.atBottomCenterOf(r.at()), 0);
             if (slab == AbyssMap.YESOD && !p.isSpectator() && Reefs.low(p.getY())) for (Reefs.Reef r : Reefs.hulks(AbyssLight.map(level), p.getX(), p.getZ(), COMES)) wakes(level, "eel_mother/" + Long.toHexString(r.hash()), FightMobs.EEL_MOTHER, Vec3.atBottomCenterOf(r.at()), 0);
+            // He's in a living city's crypt, once its three lamps are lit.
+            if (slab == AbyssMap.TIFERET && !p.isSpectator() && Nights.crypt(level, p.position()) instanceof darktorch.abyss.Hearts.Heart h) wakes(level, "wrestler/" + Long.toHexString(h.key()), FightMobs.WRESTLER, Nights.pillow(h), Nights.yaw(h));
             if (slab == AbyssMap.MALKUTH && !p.isSpectator()) pits(level, p);
             if (p.isSpectator() || ALL.stream().noneMatch(l -> l.slab == slab)) continue;
             for (Island i : AbyssLight.map(level).islands(slab, p.getX() - COMES, p.getZ() - COMES, p.getX() + COMES, p.getZ() + COMES, p.getY() - 40, p.getY() + 40)) {

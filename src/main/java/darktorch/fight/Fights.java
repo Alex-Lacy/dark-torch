@@ -41,6 +41,7 @@ public final class Fights {
         Glutton.register(gameBus);
         Atalanta.register(gameBus);
         Amanuensis.register(gameBus);
+        Wrestler.register(gameBus);
         lairs();
     }
 
