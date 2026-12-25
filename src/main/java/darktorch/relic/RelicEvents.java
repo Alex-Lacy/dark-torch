@@ -88,6 +88,15 @@ final class RelicEvents {
         bus.addListener(FullQuiver::drops);
         bus.addListener(Wedjat::drops);
         bus.addListener(DropOfGall::incoming);
+        bus.addListener(HodRelics::headStaysClear);
+        bus.addListener(HodRelics::landed);
+        bus.addListener(HodRelics::layRail);
+        bus.addListener(HodRelics::gas);
+        bus.addListener(HodRelics::noExperience);
+        bus.addListener(HodRelics::unnoticed);
+        bus.addListener(HodRelics::struckPutsOut);
+        bus.addListener(HodRelics::tiedCantStrike);
+        bus.addListener(HodRelics::tolls);
         bus.addListener(OffendingEye::struck);
         bus.addListener(net.neoforged.bus.api.EventPriority.LOW, Feathers::died);
         bus.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerRespawnEvent e) -> {
