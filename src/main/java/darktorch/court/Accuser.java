@@ -24,20 +24,15 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
-import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -65,6 +60,8 @@ public class Accuser extends Monster {
     /** Seals on the rolled scroll: the next reading's lines. */
     private static final EntityDataAccessor<Integer> DATA_SEALS = SynchedEntityData.defineId(Accuser.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_LINE = SynchedEntityData.defineId(Accuser.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_CONTEMPT = SynchedEntityData.defineId(Accuser.class, EntityDataSerializers.INT);
+    private static final int DYING = 50;
 
     /** A red mark under someone, and the pillar that comes up there. */
     public static final class Mark {
@@ -89,7 +86,8 @@ public class Accuser extends Monster {
         }
     }
 
-    private int actionTicks, actionStart;
+    private int actionTicks, actionStart, seen, lastAction, lastActionAge;
+    private float tipped, tippedBefore;
     private long nextReading, nextBrand, airSince = -1;
     private int contempt;
     private boolean formTwo, swornDue, fled;
@@ -120,15 +118,7 @@ public class Accuser extends Monster {
         builder.define(DATA_ACTION, ENTERING);
         builder.define(DATA_SEALS, 2);
         builder.define(DATA_LINE, -1);
-    }
-
-    @Override
-    protected void populateDefaultEquipmentSlots(RandomSource random, DifficultyInstance difficulty) {
-        // STAND-INS until the art thread makes his scroll and his iron.
-        setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.PAPER));
-        setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.BLAZE_ROD));
-        setDropChance(EquipmentSlot.MAINHAND, 0);
-        setDropChance(EquipmentSlot.OFFHAND, 0);
+        builder.define(DATA_CONTEMPT, 0);
     }
 
     public int action() { return entityData.get(DATA_ACTION); }
@@ -143,10 +133,37 @@ public class Accuser extends Monster {
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (DATA_ACTION.equals(key)) actionStart = tickCount;
+        if (!DATA_ACTION.equals(key)) return;
+        lastAction = seen;
+        lastActionAge = tickCount - actionStart;
+        seen = action();
+        actionStart = tickCount;
+    }
+
+    /** For drawing: what he did before this and for how long, and how far through his patience you are, from 0 to 1. */
+    public int lastAction() { return lastAction; }
+    public int lastActionAge() { return lastActionAge; }
+    public float contempt(float partial) { return Mth.lerp(partial, tippedBefore, tipped); }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!level().isClientSide()) return;
+        tippedBefore = tipped;
+        tipped += (entityData.get(DATA_CONTEMPT) / (float) TIP - tipped) * 0.2f;
+    }
+
+    /** The paper takes a while to burn up to his hand. */
+    @Override
+    protected void tickDeath() {
+        deathTime++;
+        if (deathTime < DYING || level().isClientSide() || isRemoved()) return;
+        level().broadcastEntityEvent(this, (byte) 60);
+        remove(RemovalReason.KILLED);
     }
 
     private void act(int a) {
+        entityData.set(DATA_CONTEMPT, 0);
         entityData.set(DATA_ACTION, a);
         actionTicks = 0;
         actionStart = tickCount;
@@ -208,6 +225,8 @@ public class Accuser extends Monster {
         tickBrands(level);
         if (p != null) airSince = p.onGround() || p.isInLiquid() ? -1 : airSince < 0 ? now : airSince;
         if (testHold && action() == ROLLED) return;
+        // Whatever he is saying, he says it to you.
+        if (p != null && (action() == OPENING || action() == READING || action() == HOLDING || action() == SWEARING || action() == TIPPING)) face(p.getEyePosition());
         switch (action()) {
             case ENTERING -> {
                 getNavigation().stop();
@@ -267,7 +286,6 @@ public class Accuser extends Monster {
             }
             case TIPPING -> {
                 root();
-                if (p != null) getLookControl().setLookAt(p);
                 if (actionTicks >= SWING) sweep(level, p);
             }
             case SWEEPING -> {
@@ -275,6 +293,14 @@ public class Accuser extends Monster {
             }
             default -> act(ROLLED);
         }
+    }
+
+    private void face(Vec3 at) {
+        getLookControl().setLookAt(at);
+        Vec3 d = at.subtract(position());
+        if (d.horizontalDistanceSqr() < 0.01) return;
+        setYRot(Mth.approachDegrees(getYRot(), (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90, 12));
+        yBodyRot = yHeadRot = getYRot();
     }
 
     private void root() {
@@ -290,6 +316,8 @@ public class Accuser extends Monster {
         double fromMid = Math.hypot(getX() - mid.x, getZ() - mid.z), d = distanceTo(p);
         // Contempt: stand within 3 for 2 s and he deals with you.
         contempt = d <= CONTEMPT ? contempt + 1 : 0;
+        // Every fourth tick is often enough to see his head tip.
+        if (contempt % 4 == 0) entityData.set(DATA_CONTEMPT, contempt);
         if (contempt >= TIP) {
             contempt = 0;
             act(TIPPING);
