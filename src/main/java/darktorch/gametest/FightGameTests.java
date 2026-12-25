@@ -142,6 +142,10 @@ final class FightGameTests {
         add(event, "atalanta_is_beaten_with_three_apples", AtalantaTests::three);
         add(event, "atalanta_is_no_slower_for_the_quick", AtalantaTests::quick);
         add(event, "atalanta_stops_for_a_flier", AtalantaTests::flies);
+        add(event, "general_is_never_beaten_twice_by_one_thing", GeneralTests::proves);
+        add(event, "general_is_hurt_by_the_ground", GeneralTests::ground);
+        add(event, "general_scorched_will_not_burn", GeneralTests::burns);
+        add(event, "general_lunges_over_an_edge", GeneralTests::lunges);
         add(event, "beetle_long_turn_can_be_walked_against", BeetleTests::turn);
         add(event, "beetle_miss_opens_a_rift", BeetleTests::rift);
         add(event, "beetle_fifth_rift_costs_a_fifth", BeetleTests::fifth);

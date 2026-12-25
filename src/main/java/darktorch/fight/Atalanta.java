@@ -46,7 +46,7 @@ public class Atalanta extends Fight<Atalanta.Act> {
     public enum Act { WAITS, COUNTS, RUNS, TURNS, STEPS, SPEARS, SHAKES, GREETS }
 
     /** How near she is behind them, for the bar. */
-    private static final EntityDataAccessor<Integer> APPLES = SynchedEntityData.defineId(Atalanta.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> APPLES = SynchedEntityData.defineId(Atalanta.class, EntityDataSerializers.INT), TURNING = SynchedEntityData.defineId(Atalanta.class, EntityDataSerializers.INT);
     public static final int KNOCKS = 5, APART = 8, DAWDLES = 300, STEP = 20, SPEAR = 26, GREET = 100;
     private static final double START = KNOCKS * APART, WIDE = 2.4;
     private static final long DAY = 24L * 60 * 60 * 1000;
@@ -189,11 +189,17 @@ public class Atalanta extends Fight<Atalanta.Act> {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(APPLES, 0);
+        builder.define(TURNING, 1);
     }
 
     /** How many she has picked up. */
     public int apples() {
         return entityData.get(APPLES);
+    }
+
+    /** How long this turn aside is taking her. */
+    public int turning() {
+        return entityData.get(TURNING);
     }
 
     @Override
@@ -293,6 +299,7 @@ public class Atalanta extends Fight<Atalanta.Act> {
         theirs = hers = best = 0;
         knocks = carries = 0;
         entityData.set(APPLES, 0);
+        form(0);
         java.util.Arrays.fill(lately, 0);
         was = by.position();
         won = false;
@@ -320,6 +327,8 @@ public class Atalanta extends Fight<Atalanta.Act> {
                     level.playSound(null, p.blockPosition(), SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.HOSTILE, 1.6f, 0.6f + 0.05f * knocks);
                     sound(SoundEvents.NOTE_BLOCK_BASEDRUM.value(), 3, 0.6f + 0.05f * knocks);
                     p.sendOverlayMessage(Component.translatable("message.darktorch.atalanta.knock", knocks, KNOCKS));
+                    form(knocks);
+                    act(Act.COUNTS);
                 }
                 if (knocks < KNOCKS && since < DAWDLES) return;
                 hers = 0;
@@ -417,6 +426,7 @@ public class Atalanta extends Fight<Atalanta.Act> {
         // Down a terrace or along the canal, it's still going when she gets there.
         lost = costs(hers);
         turnsFor = Math.max(16, (int) Math.round(lost / pace));
+        entityData.set(TURNING, turnsFor);
         sound(SoundEvents.SAND_BREAK, 2, 0.6f);
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, AbyssBlocks.WITHERED_SOIL.get().defaultBlockState()), getX(), getY() + 0.1, getZ(), 24, 0.5, 0.1, 0.5, 0.1);
         for (ItemEntity i : level.getEntitiesOfClass(ItemEntity.class, best.getBoundingBox().inflate(3), i -> i.isAlive() && i.getOwner() == p && i.getItem().is(FightMobs.EVENING_APPLE.get()))) picks(level, i);
@@ -561,6 +571,17 @@ public class Atalanta extends Fight<Atalanta.Act> {
             String[] n = what.split("_");
             hers = Double.parseDouble(n[1]);
             theirs = hers + Double.parseDouble(n[2]);
+            // With nobody racing her yet, whoever's nearest is.
+            if (runner == null && foe((ServerLevel) level()) instanceof ServerPlayer p) {
+                runner = p.getUUID();
+                was = p.position();
+            }
+            if (n.length > 3) {
+                lies = on(hers + 5);
+                turnsFor = Integer.parseInt(n[3]);
+                entityData.set(TURNING, turnsFor);
+                act(Act.TURNS);
+            } else act(Act.RUNS);
         } else super.does(what);
     }
 
