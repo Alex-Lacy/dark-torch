@@ -1,0 +1,23 @@
+{
+  "note": "From sound/music/abyss/music.boss.niobe.json.",
+  "bpm": 78,
+  "beats_per_bar": 4,
+  "samples": 5427692,
+  "start": "1",
+  "versions": {
+    "hold": "darktorch:music/boss/niobe/hold",
+    "1": "darktorch:music/boss/niobe/1",
+    "2": "darktorch:music/boss/niobe/2",
+    "3": "darktorch:music/boss/niobe/3"
+  },
+  "default": {
+    "on": "bar",
+    "fade_beats": 1.3
+  },
+  "steps": {
+    "hold": {
+      "on": "now",
+      "fade_beats": 1.3
+    }
+  }
+}

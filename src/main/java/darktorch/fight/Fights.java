@@ -53,6 +53,8 @@ public final class Fights {
         Lairs.add("lean_kine", FightMobs.LEAN_KINE, AbyssMap.YESOD, Kind.GRANARIES, 0, 0.12, 0, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
         // On a hill of its own, away from the mills that are only mills.
         Lairs.add("mill_giant", FightMobs.MILL_GIANT, AbyssMap.YESOD, Kind.MOONROCK, 0, 0.03, 20, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1 + MillGiant.MOUND, Math.floor(i.z()) + 0.5));
+        // His bridge runs south from one of the ordinary islands, and he's on it at the full Moon.
+        Lairs.add("white_knight", FightMobs.WHITE_KNIGHT, AbyssMap.YESOD, Kind.MOONROCK, 0.03, 0.08, 14, WhiteKnight::place);
         Lairs.building("lord_of_the_vintage", FightMobs.VINTNER, AbyssMap.NETZACH, "netzach_great_press", 1);
         Lairs.building("astrologer", FightMobs.ASTROLOGER, AbyssMap.CHOKMAH, "chokmah_observatory", 1);
         // His pool is most of a small meadow island.
@@ -62,6 +64,7 @@ public final class Fights {
         // The course takes the whole of a wide one.
         Lairs.add("atalanta", FightMobs.ATALANTA, AbyssMap.NETZACH, Kind.GARDEN, 0.02, 0.05, 50, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
         Lairs.add("victors_general", FightMobs.GENERAL, AbyssMap.NETZACH, Kind.GARDEN, 0.07, 0.03, 0, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
+        Lairs.add("argus", FightMobs.ARGUS, AbyssMap.CHOKMAH, Kind.DUST, 0.04, 0.05, 20, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
         // A field of palled mounds, on ground the Swallower's towers don't stand on.
         Lairs.add("coverer", FightMobs.COVERER, AbyssMap.BINAH, Kind.NIGHT, 0.5, 0.1, 17, (level, i) -> i.y() == AbyssMap.SEA_Y + 3 ? null : new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
         // Every burial mound has one, and its chamber is made wide enough for it.

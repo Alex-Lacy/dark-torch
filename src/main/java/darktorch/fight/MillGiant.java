@@ -287,6 +287,8 @@ public class MillGiant extends Fight<MillGiant.Act> {
     public void begins(ServerLevel level) {
         // In the dark of the Moon it's only a mill.
         if (act() != Act.MILLS || level.dimension() == Abyss.LEVEL && Moon.phase(Yesod.time(level)) == Moon.NEW) return;
+        // And to anyone in their right mind.
+        if (fighters(level).stream().anyMatch(WhiteKnight::sane)) return;
         if (lance != null) lance.discard();
         lance = null;
         act(Act.RISES);
