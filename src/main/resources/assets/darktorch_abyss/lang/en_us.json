@@ -1532,5 +1532,8 @@
  "item.darktorch.crown_of_tithes.lore": "And he gave him tithes of all. (Genesis 14:20)",
  "item.darktorch.crown_of_tithes.owed": "Owed: %s of 10",
  "relic.darktorch.crown_of_tithes.took": "The crown takes its tenth: %s.",
- "relic.darktorch.crown_of_tithes.hearts": "You carry nothing it wants. It takes two hearts for an hour."
+ "relic.darktorch.crown_of_tithes.hearts": "You carry nothing it wants. It takes two hearts for an hour.",
+ "item.darktorch.divider": "The Divider",
+ "item.darktorch.divider.does": "Lay an empty hand on a mob and hold: it comes apart into two, each with half its health and all its strength. The second carries little. Once a minute.",
+ "item.darktorch.divider.lore": "No man can serve two masters. (Matthew 6:24)"
 }

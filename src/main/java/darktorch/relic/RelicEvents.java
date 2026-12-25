@@ -45,6 +45,9 @@ final class RelicEvents {
         bus.addListener(HermitCrab::offered);
         bus.addListener(GevurahRelics::blast);
         bus.addListener(CrownOfTithes::noticed);
+        bus.addListener(Divider::laid);
+        bus.addListener(Divider::twinDrops);
+        bus.addListener(Divider::halfExperience);
         bus.addListener(CrownOfTithes::drops);
         bus.addListener(GevurahRelics::digs);
         bus.addListener(GevurahRelics::harvests);

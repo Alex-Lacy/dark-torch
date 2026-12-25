@@ -63,6 +63,7 @@ final class RelicGameTests {
         add(event, env, "hermit_carries_works_and_shuts", RelicGameTests::hermit);
         add(event, env, "canary_stops_for_a_trap_and_a_shot", RelicGameTests::canary);
         add(event, env, "crown_of_tithes_takes_tribute_and_its_tenth", RelicGameTests::crownOfTithes);
+        add(event, env, "divider_makes_two_halves", RelicGameTests::divider);
         add(event, env, "alukah_forms_a_tool_for_a_heart", RelicGameTests::alukah);
         add(event, env, "winged_sandals_step_eight_times", RelicGameTests::sandals);
         add(event, env, "poisoner_turns_healing_to_harm", RelicGameTests::poisoner);
@@ -439,6 +440,28 @@ final class RelicGameTests {
         var e = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(on, new net.neoforged.neoforge.common.damagesource.DamageContainer(source, amount));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);
         return e.isCanceled() ? 0 : e.getAmount();
+    }
+
+    static void divider(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        darktorch.relic.Divider.rest(p, false);
+        Relics.putOn(p, new ItemStack(Relics.DIVIDER.get()));
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 2));
+        z.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
+        z.setHealth(16);
+        var twin = darktorch.relic.Divider.divide(level, z, p);
+        check(helper, twin != null && twin.getType() == z.getType(), "it comes apart into two of a kind");
+        check(helper, z.getHealth() == 8 && twin.getHealth() == 8, "each with half: " + z.getHealth() + ", " + twin.getHealth());
+        check(helper, twin.getMainHandItem().isEmpty() && !z.getMainHandItem().isEmpty(), "the second has empty hands");
+        check(helper, !darktorch.relic.Divider.divisible(z) && !darktorch.relic.Divider.divisible(twin), "neither divides again");
+        check(helper, darktorch.relic.Divider.resting(p), "then it rests a minute");
+        var slime = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.SLIME, new BlockPos(1, 2, 1));
+        check(helper, !darktorch.relic.Divider.divisible(slime), "slimes (and every cube) are refused");
+        z.discard();
+        twin.discard();
+        slime.discard();
+        darktorch.relic.Divider.rest(p, false);
+        Relics.takeOff(p, Relics.DIVIDER.get());
     }
 
     static void crownOfTithes(GameTestHelper helper, ServerPlayer p) {
