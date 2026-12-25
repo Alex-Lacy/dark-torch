@@ -1,7 +1,16 @@
 {
  "variants": {
-  "": {
+  "up=false,down=false": {
    "model": "darktorch:block/abyss/clear_marble"
+  },
+  "up=false,down=true": {
+   "model": "darktorch:block/abyss/clear_marble_top"
+  },
+  "up=true,down=false": {
+   "model": "darktorch:block/abyss/clear_marble_bed"
+  },
+  "up=true,down=true": {
+   "model": "darktorch:block/abyss/clear_marble_middle"
   }
  }
 }

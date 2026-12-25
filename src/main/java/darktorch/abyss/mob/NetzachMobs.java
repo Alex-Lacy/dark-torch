@@ -112,8 +112,10 @@ public final class NetzachMobs {
     }
 
     /** Puts something on the ground there. The dry beds have the serpents, and the glasshouses the most of what still grows. */
-    static boolean spawn(ServerLevel level, BlockPos at, RandomSource r, int room, AbyssMap.Kind on) {
+    static boolean spawn(ServerLevel level, BlockPos at, RandomSource r, int room, AbyssMap.Kind on, darktorch.abyss.@Nullable Countries in) {
         int k = r.nextInt(100);
+        // One in three goes by the country: the ones eaten right through in the Vintage, and the overgrown dead on the Field of Victory.
+        if (r.nextInt(3) == 0) k = in == darktorch.abyss.Countries.NETZACH_VINTAGE ? 50 : in == darktorch.abyss.Countries.NETZACH_VICTORY ? 80 : k;
         if (k < (on == AbyssMap.Kind.FOUNTAIN || on == AbyssMap.Kind.SERPENT ? 70 : 12)) {
             for (int i = 0, n = Math.min(room, 1 + r.nextInt(3)); i < n; i++) SERPENT.get().spawn(level, at, EntitySpawnReason.NATURAL);
             return true;
@@ -546,7 +548,7 @@ public final class NetzachMobs {
         }
 
         /** Puts one down on open ground, as a lump of what the ground is. It doesn't come and go with the Moon, which is how you can tell. */
-        static boolean lump(ServerLevel level, BlockPos on, net.minecraft.world.level.block.state.BlockState of) {
+        public static boolean lump(ServerLevel level, BlockPos on, net.minecraft.world.level.block.state.BlockState of) {
             Vec3 at = new Vec3(on.getX(), on.getY(), on.getZ());
             for (int k = 0; k < 4; k++) if (!level.getBlockState(on.offset(-(k & 1), -1, -(k >> 1))).isSolidRender() && level.getBlockState(on.offset(-(k & 1), -1, -(k >> 1))).getCollisionShape(level, on.offset(-(k & 1), -1, -(k >> 1))).isEmpty()) return false;
             if (!level.noCollision(MIMIC.get().getSpawnAABB(at.x, at.y, at.z))) return false;

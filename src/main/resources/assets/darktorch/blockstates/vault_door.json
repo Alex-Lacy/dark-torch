@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "slot=false": {
+   "model": "darktorch:block/abyss/lead_door_leaf"
+  },
+  "slot=true": {
+   "model": "darktorch:block/abyss/vault_door_slot"
+  }
+ }
+}

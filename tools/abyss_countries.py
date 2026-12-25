@@ -158,7 +158,7 @@ write(D / 'dimension/paradise.json', {'type': 'darktorch:paradise', 'generator':
 write(D / 'dimension_type/paradise.json', {
     'ambient_light': 0.42,
     'attributes': {
-        'minecraft:audio/background_music': {'default': {'sound': {'sound_id': 'darktorch:music.abyss.pardes'}, 'min_delay': 1200, 'max_delay': 4800}},
+        'minecraft:audio/background_music': {'default': {'sound': {'sound_id': 'darktorch:music.paradise'}, 'min_delay': 6000, 'max_delay': 12000}},
         'minecraft:gameplay/bed_rule': {'can_set_spawn': 'always', 'can_sleep': 'never', 'error_message': {'translate': 'message.darktorch.paradise.day'}},
         'minecraft:gameplay/respawn_anchor_works': False,
         'minecraft:visual/ambient_light_color': '#4a4436', 'minecraft:visual/cloud_color': '#70ffffff', 'minecraft:visual/cloud_height': 236.33,
@@ -172,5 +172,6 @@ words |= {'message.darktorch.paradise.welcome': 'You may stay.', 'message.darkto
           'message.darktorch.paradise.cut': 'It was here before you. Your name is Other now, until something you plant has grown.', 'message.darktorch.paradise.planted': 'Now let it grow.',
           'message.darktorch.paradise.grown': 'You have your name again.', 'message.darktorch.paradise.water': 'Do not say: water, water.',
           'message.darktorch.paradise.honey': 'Sweet, and enough.', 'message.darktorch.paradise.honey_more': 'More is too much.',
+          'find.darktorch.vault.1': 'NO ADMITTANCE', 'find.darktorch.vault.2': 'without a slip', 'find.darktorch.vault.3': 'from the genizah',
           'find.darktorch.carved_name.1': 'you were', 'find.darktorch.carved_name.2': 'here'}
 write(names / 'en_us.json', words)
