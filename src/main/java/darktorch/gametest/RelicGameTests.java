@@ -54,6 +54,7 @@ final class RelicGameTests {
         add(event, env, "moon_mask_waxes_and_stays_on", RelicGameTests::moonMask);
         add(event, env, "bare_feet_mend_on_the_earth", RelicGameTests::bareFeet);
         add(event, env, "sidearm_fires_six_then_reloads", RelicGameTests::sidearm);
+        add(event, env, "clerks_crown_decrees_bind_everyone", RelicGameTests::clerk);
         add(event, env, "winged_sandals_step_eight_times", RelicGameTests::sandals);
         add(event, env, "poisoner_turns_healing_to_harm", RelicGameTests::poisoner);
         add(event, env, "fig_leaf_is_netherite_alone", RelicGameTests::figLeaf);
@@ -429,6 +430,21 @@ final class RelicGameTests {
         var e = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(on, new net.neoforged.neoforge.common.damagesource.DamageContainer(source, amount));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);
         return e.isCanceled() ? 0 : e.getAmount();
+    }
+
+    static void clerk(GameTestHelper helper, ServerPlayer p) {
+        ItemStack crown = new ItemStack(Relics.CLERKS_CROWN.get());
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 2));
+        z.setHealth(10);
+        Relics.CLERKS_CROWN.get().hold(p, crown);
+        Relics.CLERKS_CROWN.get().hold(p, crown);
+        Relics.CLERKS_CROWN.get().hold(p, crown);
+        check(helper, darktorch.relic.ClerksCrown.decree(crown) == darktorch.relic.ClerksCrown.Decree.HEAL, "held three times, the fourth decree");
+        check(helper, Relics.CLERKS_CROWN.get().power(p, crown), "given");
+        z.heal(4);
+        check(helper, z.getHealth() == 10 && darktorch.relic.ClerksCrown.bound(p, darktorch.relic.ClerksCrown.Decree.HEAL), "none shall be healed, the king too");
+        check(helper, !Relics.CLERKS_CROWN.get().power(p, crown), "once every 3 minutes");
+        darktorch.relic.ClerksCrown.forgetAll();
     }
 
     static void sidearm(GameTestHelper helper, ServerPlayer p) {

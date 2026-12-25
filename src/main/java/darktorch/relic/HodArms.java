@@ -89,7 +89,7 @@ public final class HodArms {
     /** {@code heard}: whether the mobs round about come; game tests fire quietly, so as not to call other tests' mobs. */
     public static LivingEntity fire(ServerPlayer p, ItemStack gun, boolean heard) {
         ServerLevel level = p.level();
-        if (reloading(p) || rounds(gun) <= 0 || p.getCooldowns().isOnCooldown(gun)) return null;
+        if (reloading(p) || rounds(gun) <= 0 || p.getCooldowns().isOnCooldown(gun) || !ClerksCrown.mayShoot(p)) return null;
         gun.set(Relics.ROUNDS.get(), rounds(gun) - 1);
         p.getCooldowns().addCooldown(gun, BETWEEN);
         Vec3 eye = p.getEyePosition(), look = p.getViewVector(1), end = eye.add(look.scale(RANGE));

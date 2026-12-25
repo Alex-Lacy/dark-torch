@@ -70,6 +70,8 @@ public final class Relics {
     /** The Lot's cast as its wearer has it now, for its tooltip (-1 for none). */
     /** The Four Rivers: which river it's turned to (0 earth, 1 fire, 2 water, 3 air). */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> RIVER = COMPONENTS.registerComponentType("river", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+    /** The Clerk's Crown: which decree it will give (0 fly, 1 shoot, 2 run, 3 heal). */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> DECREE = COMPONENTS.registerComponentType("decree", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
     /** The Sidearm's rounds in the cylinder. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> ROUNDS = COMPONENTS.registerComponentType("rounds", b -> b.persistent(Codec.intRange(0, HodArms.ROUNDS)).networkSynchronized(ByteBufCodecs.VAR_INT));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> LOT = COMPONENTS.registerComponentType("lot_cast", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
@@ -175,6 +177,7 @@ public final class Relics {
             p -> p.humanoidArmor(net.minecraft.world.item.equipment.ArmorMaterials.NETHERITE, net.minecraft.world.item.equipment.ArmorType.CHESTPLATE).fireResistant());
     public static final DeferredItem<RelicItem> SILVER_SWARM = relic("silver_swarm", Grade.BRIAH, true);
     public static final DeferredItem<RelicItem> PECTORAL_OF_RIGHTEOUSNESS = relic("pectoral_of_righteousness", Grade.BRIAH, true);
+    public static final DeferredItem<ClerksCrown> CLERKS_CROWN = item("clerks_crown", ClerksCrown::new, p -> p.stacksTo(1));
     public static final DeferredItem<HodArms.Sidearm> SIDEARM = item("sidearm", HodArms.Sidearm::new, p -> p.stacksTo(1));
     public static final DeferredItem<RelicItem> WINGED_SANDALS = relic("winged_sandals", Grade.BRIAH, true);
     public static final DeferredItem<HodArms.Poisoner> POISONER = item("poisoner", HodArms.Poisoner::new, p -> p.stacksTo(1));

@@ -93,6 +93,8 @@ final class RelicEvents {
         bus.addListener(MalkuthRelics::offTheGround);
         bus.addListener(MalkuthRelics::riverHarm);
         bus.addListener(MalkuthRelics::riverHeal);
+        bus.addListener(ClerksCrown::noShooting);
+        bus.addListener(net.neoforged.bus.api.EventPriority.HIGH, ClerksCrown::noHealing);
         bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, HodArms::healingHurts);
         bus.addListener(YesodNight::maskDied);
         bus.addListener(YesodNight::staysAsleep);
@@ -183,6 +185,7 @@ final class RelicEvents {
         YesodNight.araphel(p);
         MalkuthRelics.bareFeet(p);
         HodArms.sandals(p);
+        ClerksCrown.binds(p);
         if (p.tickCount % 10 != 0) return;
         scarab(p);
         Rings.tick(p);

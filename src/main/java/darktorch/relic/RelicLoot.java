@@ -118,6 +118,8 @@ public final class RelicLoot {
             new Relic(Relics.SIDEARM, Grade.YETZIRAH, Floor.HOD, true),
             new Relic(Relics.WINGED_SANDALS, Grade.BRIAH, Floor.HOD, true),
             new Relic(Relics.POISONER, Grade.BRIAH, Floor.HOD, true),
+            // Its own place, the reading-room trial, isn't built yet.
+            new Relic(Relics.CLERKS_CROWN, Grade.BRIAH, Floor.HOD, true),
             // Its own place, a raven nest in Netzach, 1 nest in 150, isn't built yet.
             new Relic(Relics.OFFENDING_EYE, Grade.ATZILUTH, Floor.NETZACH, true),
             // Its own place, a cathedral crypt in one city in two, isn't built yet.
