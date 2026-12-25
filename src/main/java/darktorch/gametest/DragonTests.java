@@ -169,4 +169,27 @@ final class DragonTests {
             check(helper, t < 340, "it should have swept them off the step");
         });
     }
+
+    /** Nothing moves till the Golden Chain has been in the groove. Then the three stakes come out, and it isn't spent. */
+    static void sealed(GameTestHelper helper) {
+        ring(helper, FightMobs.CHAINED_DRAGON.get(), 38, (d, p, t) -> {
+            if (d.stakes().isEmpty()) return;
+            Prop s = d.stakes().getFirst();
+            goes(p, s.position().add(0, 0, 1));
+            if (t < 60) {
+                uses(p, s);
+                check(helper, d.stakes().size() == 3 && s.state() == 0, "without the chain nothing should move");
+                return;
+            }
+            p.setItemInHand(InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(darktorch.relic.Relics.GOLDEN_CHAIN.get()));
+            uses(p, s);
+            if (t == 60) check(helper, d.stakes().size() == 3 && s.state() == 1, "the chain should loosen them, and no more than that");
+            if (d.act() != Act.UNDER) {
+                check(helper, t > 180, "two seconds each: " + t);
+                check(helper, !p.getMainHandItem().isEmpty(), "and the chain comes back");
+                done(helper, d, p);
+            }
+            check(helper, t < 260, "he should be up by now");
+        });
+    }
 }

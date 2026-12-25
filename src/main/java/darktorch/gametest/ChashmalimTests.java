@@ -150,4 +150,24 @@ final class ChashmalimTests {
             if (at[0] == 5 && b.isRemoved()) done(helper, b, p);
         });
     }
+
+    /** Oil drops one, and rain washes it off again. */
+    static void washed(GameTestHelper helper) {
+        ring(helper, FightMobs.CHASHMALIM.get(), 24, (b, p, t) -> {
+            to(p, b.home());
+            if (t == 20) strikes(helper, b, p, b.listener(), 5);
+            if (t == 60) {
+                check(helper, b.act() == Act.CONVERSES || b.act() == Act.PAUSES || b.act() == Act.SPEAKS, "they should be up: " + b.act());
+                b.oil(0);
+            }
+            if (t == 75) {
+                check(helper, b.oiled(0), "oil lasts in the dry");
+                b.rains = true;
+            }
+            if (t == 90) {
+                check(helper, !b.oiled(0), "rain should have washed it off");
+                done(helper, b, p);
+            }
+        });
+    }
 }

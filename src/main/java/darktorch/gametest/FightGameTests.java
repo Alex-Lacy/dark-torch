@@ -5,6 +5,7 @@ import darktorch.fight.BoarFlowers;
 import darktorch.fight.Fight;
 import darktorch.fight.FightMobs;
 import darktorch.fight.Fights;
+import darktorch.fight.FirstCup;
 import darktorch.fight.GreatBoar;
 import java.util.List;
 import java.util.function.Consumer;
@@ -80,6 +81,12 @@ final class FightGameTests {
         add(event, "mill_chaff_stops_at_the_granary", MillTests::chaff);
         add(event, "mill_was_a_giant_if_hes_seen", MillTests::seen);
         add(event, "mill_was_a_mill_if_he_isnt", MillTests::unseen);
+        add(event, "dragon_seal_wants_the_golden_chain", DragonTests::sealed);
+        add(event, "beetle_starts_when_its_crust_is_struck", BeetleTests::struck);
+        add(event, "hinderer_sits_in_a_doorway", HindererTests::doorway);
+        add(event, "hunter_sinks_with_no_ring", HunterTests::sinks);
+        add(event, "chashmal_rain_washes_oil_off", ChashmalimTests::washed);
+        add(event, "boar_first_cup_is_owed", FightGameTests::firstCup);
         add(event, "dragon_is_stopped_at_the_end_of_its_chain", DragonTests::held);
         add(event, "dragon_is_bound_by_three_stakes", DragonTests::bound);
         add(event, "dragon_wounds_lift_one_notch", DragonTests::wounds);
@@ -300,6 +307,26 @@ final class FightGameTests {
     static void wound(Fight<?> b, ServerPlayer p, double worth) {
         b.damageCooldownTime = 0;
         b.hurtServer((ServerLevel) b.level(), b.level().damageSources().playerAttack(p), (float) worth);
+    }
+
+    /** Drunk, the Boar's called, and not at once. Poured, it never is. Only the first counts. */
+    private static void firstCup(GameTestHelper helper) {
+        ring(helper, FightMobs.GREAT_BOAR.get(), 20, (b, p, t) -> {
+            if (t != 2) return;
+            ServerLevel level = helper.getLevel();
+            long now = level.getGameTime();
+            String drunk = "first_cup/test" + now, poured = "first_cup/other" + now;
+            check(helper, !FirstCup.up(level, drunk, now + 100_000), "nothing's owed till somebody drinks");
+            check(helper, FirstCup.drinks(p, drunk) && !FirstCup.drinks(p, drunk), "only the first is owed");
+            check(helper, !FirstCup.up(level, drunk, now + 1000) && FirstCup.up(level, drunk, now + 6000), "it should take from one minute to five");
+            check(helper, !FirstCup.pours(p, drunk, p.blockPosition()), "it's too late to pour one then");
+            check(helper, FirstCup.pours(p, poured, p.blockPosition()) && !FirstCup.drinks(p, poured), "once poured, the rest can be drunk");
+            check(helper, !FirstCup.up(level, poured, now + 100_000), "and the Boar never comes");
+            check(helper, b.act() == GreatBoar.Act.WASTES, "it shouldn't have woken yet: " + b.act());
+            b.begins(level);
+            check(helper, b.act() == GreatBoar.Act.CIRCLES, "called, it comes for them: " + b.act());
+            done(helper, b, p);
+        });
     }
 
     private static void worth(GameTestHelper helper) {

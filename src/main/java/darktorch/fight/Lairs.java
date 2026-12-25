@@ -67,7 +67,11 @@ public final class Lairs {
 
     /** One that lives in a building: wherever there is one, so far over its island's level. */
     static void building(String name, Supplier<? extends EntityType<? extends Fight<?>>> boss, int slab, String building, int up) {
-        ALL.add(new Lair(name, boss, slab, null, 0, 1, 0, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + up, Math.floor(i.z()) + 0.5), building));
+        building(name, boss, slab, building, new Vec3(0, up, 0));
+    }
+
+    static void building(String name, Supplier<? extends EntityType<? extends Fight<?>>> boss, int slab, String building, Vec3 off) {
+        ALL.add(new Lair(name, boss, slab, null, 0, 1, 0, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()), Math.floor(i.z()) + 0.5).add(off), building));
     }
 
     public static List<Lair> all() {
@@ -150,6 +154,7 @@ public final class Lairs {
             for (Island i : AbyssLight.map(level).islands(slab, p.getX() - COMES, p.getZ() - COMES, p.getX() + COMES, p.getZ() + COMES, p.getY() - 40, p.getY() + 40)) {
                 for (Lair l : ALL) if (l.has(i)) wakes(level, l, i);
                 for (Thing t : THINGS) leaves(level, t, i);
+                if (FirstCup.owes(i)) FirstCup.due(level, i);
             }
         }
     }
@@ -216,6 +221,12 @@ public final class Lairs {
     /** One that nothing keeps there, and that comes when it's called. */
     static void comes(ServerLevel level, String key, Supplier<? extends EntityType<? extends Fight<?>>> boss, Vec3 at) {
         wakes(level, key, boss, at, level.getRandom().nextFloat() * 360);
+    }
+
+    /** The one that has come there, or null. */
+    static @Nullable Fight<?> here(String key) {
+        WeakReference<Fight<?>> f = HERE.get(key);
+        return f == null || f.get() == null || f.get().isRemoved() ? null : f.get();
     }
 
     private static void wakes(ServerLevel level, String key, Supplier<? extends EntityType<? extends Fight<?>>> boss, Vec3 at, float yaw) {

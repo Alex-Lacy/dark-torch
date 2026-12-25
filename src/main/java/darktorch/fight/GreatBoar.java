@@ -99,6 +99,12 @@ public class GreatBoar extends Fight<GreatBoar.Act> {
         return true;
     }
 
+    /** Called, it doesn't wait to be come upon. */
+    @Override
+    public void begins(ServerLevel level) {
+        if (act() == Act.WASTES) wakes();
+    }
+
     private void wakes() {
         sound(SoundEvents.HOGLIN_ANGRY, 2.2f, 0.6f);
         act(Act.CIRCLES);
