@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The small things to come across: a few blocks and one idea each, on about one island in seventeen. Two thirds of them belong to one country
+ * The small things to come across: a few blocks and one idea each, on one island in five to seventeen. Two thirds of them belong to one country
  * and the rest can be anywhere on their floor. This is only the list; {@link FindSites} builds them.
  */
 public final class Finds {
@@ -15,8 +15,14 @@ public final class Finds {
     /** One of them: its name with its floor's in front, the country it's kept to or null, how much level ground it stands on, and for a building ({@link Works}) the share of ordinary islands that have it, or 0. */
     public record Find(String name, int slab, Countries country, double level, double share) {}
 
-    /** The share of ordinary islands that have one. */
-    static final double SHARE = 0.06;
+    /** The share of a floor's ordinary islands that have one: more where little else stands on them (Balance, 25 December). */
+    static double share(int slab) {
+        return switch (slab) {
+            case AbyssMap.BINAH, AbyssMap.GEVURAH -> 0.2;
+            case AbyssMap.CHOKMAH, AbyssMap.CHESED, AbyssMap.TIFERET, AbyssMap.YESOD -> 0.14;
+            default -> 0.06;
+        };
+    }
 
     /** By country, or by floor for those that can be anywhere; a number after a name is its level ground, if it isn't 6. */
     private static final String[][] LISTS = {
@@ -48,10 +54,18 @@ public final class Finds {
             {"gevurah_swords", "open_pillory ajar_cage two_swords split_shields helmet_row 7 ram_horn war_drum judges_seat 7 duel_ground 7 whipping_post"},
             {"gevurah_works", "half_sword whetstone heart_scale great_bellows 8 great_mould 9 blade_rack 7 quench_trough cracked_bell 7 one_gold_link smiths_apron"},
             {"gevurah", "arch waymark rest fallen_pillar 10"},
+            {"tiferet_open_floor", "no_face mallet mosaic 7 feet turned_away gold_vein 7 drum_table true_sundial staff_and_shell fools_gold statues_lantern level_scales"},
+            {"tiferet_lit_country", "hung_bow red_stew goat_glove one_stump 11 antlers swing 7 wreath peeled_rods stone_pillow snare hounds_collar tree_door 7"},
+            {"tiferet_black_country", "twelve_stones one_sandal ferry_rope 8 struggle 7 torn_coat laid_ladder stopped_well stones_end 8 fish_trap face_to_face limping_trail 8 buried_gods"},
+            {"tiferet", "arch waymark rest fallen_pillar 10"},
             {"netzach_garden", "ivy_sundial nest_hands split_bench no_wall_gate 7 grown_barrow potted_helmet skull_rose birdbath shaggy_topiary 7 laid_tools"},
             {"netzach_vintage", "split_cask broken_cart cup_wall crowned_scarecrow spilled_amphora one_place 7 treaders_boots dance_ring 9 pan_pipes stone_reveller last_bunch"},
             {"netzach_victory", "spear_helmet shield_tree 7 chariot_wheel boot_row 7 bare_standard wreath_pile sword_cross bone_horse drum victory_column 10 tent_pegs one_leaf 7"},
             {"netzach", "arch waymark rest fallen_pillar 10"},
+            {"hod_reading_wing", "card_hall choir scriptorium chapter_room book_ossuary side_chapel reading_ring bindery sorting_hall tube_junction dead_letters sealing_room postmaster parcel_cage press_room drying_loft"},
+            {"hod_records_wing", "court_room jury_room holding_cell robing_room counting_room strong_lobby abacus_room pay_window globe_room drafting_room plan_chests surveyors floor_map self_map"},
+            {"hod_lost_wing", "seat_of_fire burnt_court burnt_choir ash_drift fallen_ceiling chained_aisle censer_room chained_desk endless_stair lead_vault"},
+            {"hod", "warm_cup one_gap rattling_book wastepaper two_clocks spectacles spilled_ink chair_to_wall false_door tube_capsule pressed_flower city_seal judges_wig half_globe stub_count backward_type bricked_window last_reader book_lift paper_nest drip_bucket chess_game mouse_hole stopped_broom umbrella_stand left_hat tea_for_two book_tower pinned_moth half_letter key_on_nail fallen_shelf night_cot bookmould measuring_tape stopped_wall"},
             {"yesod_high", "scarecrow_knight barbers_basin lance_sail 7 hares_form 7 poppy_ring 7 black_sheep 7 moon_trough stuck_crook threshing_floor 7 burned_library inn_sign moon_milestone"},
             {"yesod_low", "lone_anchor drying_net 7 shells_in_order drowned_bell 7 tide_gauge boat_in_air 7 ballast figurehead 7 mist_lantern vertebra eel_slick 8 single_boot"},
             {"yesod_ivory_country", "empty_mirror ivory_hare ivory_door wet_well two_shadows open_bed ivory_table tusk_gate 7 prints_that_stop ivory_garden 7 nobodys_farm 7"},
