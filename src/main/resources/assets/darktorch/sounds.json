@@ -589,11 +589,27 @@
       }
     ]
   },
-  "boss.seraph_notes": {
-    "subtitle": "subtitles.darktorch.boss.seraph_notes",
+  "boss.seraph_note.1": {
+    "subtitle": "subtitles.darktorch.boss.seraph_note",
     "sounds": [
       {
-        "name": "darktorch:abyss/boss.seraph_notes1"
+        "name": "darktorch:abyss/boss.seraph_note1"
+      }
+    ]
+  },
+  "boss.seraph_note.2": {
+    "subtitle": "subtitles.darktorch.boss.seraph_note",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.seraph_note2"
+      }
+    ]
+  },
+  "boss.seraph_note.3": {
+    "subtitle": "subtitles.darktorch.boss.seraph_note",
+    "sounds": [
+      {
+        "name": "darktorch:abyss/boss.seraph_note3"
       }
     ]
   },
