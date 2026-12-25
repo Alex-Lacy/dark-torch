@@ -1519,5 +1519,12 @@
  "item.darktorch.hermit.lore": "It has moved house again.",
  "entity.darktorch.hermit": "Hermit",
  "relic.darktorch.hermit.not_yours": "It isn't yours. It stays shut.",
- "relic.darktorch.hermit.one": "You already have a hermit somewhere."
+ "relic.darktorch.hermit.one": "You already have a hermit somewhere.",
+ "item.darktorch.canary": "The Canary",
+ "item.darktorch.canary.does": "It sings while all is well. It stops when gas, a mimic or a trap is within 8 blocks. Loud noises frighten it too.",
+ "item.darktorch.canary.lore": "Nobody ever asked the bird.",
+ "relic.darktorch.canary.stopped": "The canary has stopped singing.",
+ "item.darktorch.alukah": "The Alukah",
+ "item.darktorch.alukah.does": "With an empty hand, your blood takes the shape of whatever tool you need. Each time it forms, you lose a heart of your maximum for 3 minutes.",
+ "item.darktorch.alukah.lore": "The horseleach hath two daughters, crying, Give, give. (Proverbs 30:15)"
 }

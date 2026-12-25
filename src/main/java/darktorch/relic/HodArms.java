@@ -92,6 +92,7 @@ public final class HodArms {
         if (reloading(p) || rounds(gun) <= 0 || p.getCooldowns().isOnCooldown(gun) || !ClerksCrown.mayShoot(p)) return null;
         gun.set(Relics.ROUNDS.get(), rounds(gun) - 1);
         p.getCooldowns().addCooldown(gun, BETWEEN);
+        GevurahRelics.loud(level, p.position());
         Vec3 eye = p.getEyePosition(), look = p.getViewVector(1), end = eye.add(look.scale(RANGE));
         HitResult wall = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
         if (wall.getType() != HitResult.Type.MISS) end = wall.getLocation();
