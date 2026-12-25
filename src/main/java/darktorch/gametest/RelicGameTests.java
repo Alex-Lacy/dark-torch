@@ -61,6 +61,8 @@ final class RelicGameTests {
         add(event, env, "sleepwalker_walks_away_and_is_followed", RelicGameTests::sleepwalker);
         add(event, env, "folding_boat_sails_lava_and_folds", RelicGameTests::boat);
         add(event, env, "hermit_carries_works_and_shuts", RelicGameTests::hermit);
+        add(event, env, "canary_stops_for_a_trap_and_a_shot", RelicGameTests::canary);
+        add(event, env, "alukah_forms_a_tool_for_a_heart", RelicGameTests::alukah);
         add(event, env, "winged_sandals_step_eight_times", RelicGameTests::sandals);
         add(event, env, "poisoner_turns_healing_to_harm", RelicGameTests::poisoner);
         add(event, env, "fig_leaf_is_netherite_alone", RelicGameTests::figLeaf);
@@ -436,6 +438,41 @@ final class RelicGameTests {
         var e = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(on, new net.neoforged.neoforge.common.damagesource.DamageContainer(source, amount));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);
         return e.isCanceled() ? 0 : e.getAmount();
+    }
+
+    static void canary(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        darktorch.relic.GevurahRelics.unhush(p);
+        Relics.putOn(p, new ItemStack(Relics.CANARY.get()));
+        boolean before = darktorch.relic.GevurahRelics.danger(p);
+        helper.setBlock(new BlockPos(2, 1, 2), net.minecraft.world.level.block.Blocks.TRIPWIRE_HOOK);
+        boolean trap = darktorch.relic.GevurahRelics.danger(p);
+        helper.setBlock(new BlockPos(2, 1, 2), net.minecraft.world.level.block.Blocks.AIR);
+        darktorch.relic.GevurahRelics.canary(p);
+        check(helper, trap, "it hears a trap within 8 blocks" + (before ? " (something was already near)" : ""));
+        darktorch.relic.GevurahRelics.loud(level, p.position());
+        darktorch.relic.GevurahRelics.canary(p);
+        check(helper, Relics.places(p).stream().anyMatch(s -> s.is(Relics.CANARY.get()) && s.getOrDefault(Relics.HUSHED.get(), false)), "a shot hushes it, and it shows");
+        darktorch.relic.GevurahRelics.unhush(p);
+    }
+
+    static void alukah(GameTestHelper helper, ServerPlayer p) {
+        Relics.putOn(p, new ItemStack(Relics.ALUKAH.get()));
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        check(helper, darktorch.relic.GevurahRelics.shapeFor(stone).is(net.minecraft.world.item.Items.DIAMOND_PICKAXE), "stone forms a pick");
+        check(helper, darktorch.relic.GevurahRelics.shapeFor(net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState()).is(net.minecraft.world.item.Items.DIAMOND_AXE), "wood forms an axe");
+        float max = p.getMaxHealth();
+        check(helper, darktorch.relic.GevurahRelics.formed(p) && p.getMaxHealth() == max - 2 && darktorch.relic.GevurahRelics.usesLeft(p) == 64, "forming costs a heart of the maximum, for 64 uses: " + p.getMaxHealth());
+        check(helper, darktorch.relic.GevurahRelics.formed(p) && p.getMaxHealth() == max - 2, "formed, it costs nothing more");
+        var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(2, 2, 2));
+        float was = z.getHealth();
+        z.hurtServer(helper.getLevel(), p.damageSources().playerAttack(p), 1);
+        check(helper, was - z.getHealth() > 4, "a bare blow strikes like a diamond sword: " + (was - z.getHealth()));
+        z.discard();
+        Relics.takeOff(p, Relics.ALUKAH.get());
+        p.getPersistentData().remove("darktorch_alukah_debts");
+        p.getPersistentData().remove("darktorch_alukah_uses");
     }
 
     static void hermit(GameTestHelper helper, ServerPlayer p) {
