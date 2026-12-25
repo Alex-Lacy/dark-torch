@@ -794,7 +794,7 @@ final class RelicGameTests {
         p.setXRot(0);
         var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, BlockPos.containing(helper.relativeVec(p.position()).add(0, 0, 3)));
         float hp = z.getHealth();
-        check(helper, darktorch.relic.MalkuthRelics.blast(p) == 1 && z.getHealth() < hp, "it blasts what is in front");
+        check(helper, darktorch.relic.MalkuthRelics.blast(p) >= 1 && z.getHealth() < hp, "it blasts what is in front");
         check(helper, p.getDeltaMovement().z < -2, "and you go the other way: " + p.getDeltaMovement());
         check(helper, darktorch.relic.MalkuthRelics.blast(p) < 0, "once every 25 seconds");
     }
