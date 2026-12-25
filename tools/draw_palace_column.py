@@ -1,4 +1,4 @@
-"""Paints the round column of the King's palaces and writes its four models. Run from the repository: python3 tools/draw_palace_column.py [assets folder]
+"""Paints the round column of the King's palaces and writes its models. Run from the repository: python3 tools/draw_palace_column.py [assets folder]
 
 The shaft is four squares set round one another, which makes sixteen sharp edges with a groove between each two.
 """
@@ -76,7 +76,8 @@ capital = round_(R, 0, 4) + ring(9, 4, 5.5, (4, 6)) + ring(8.7, 5.5, 8, (9, 11))
 broken = [box(R - i * .02, 0, h, 'shaft', turn=a, up='stone') for i, (a, h) in enumerate(((0, 6), (22.5, 9), (45, 5), (-22.5, 7.5)))]
 broken += [{'from': [2, 5, 3], 'to': [9, 13, 9], 'faces': {s: {'texture': '#stone', 'uv': [4, 3, 11, 11]} for s in SIDES} | {'up': {'texture': '#stone', 'uv': [2, 3, 9, 9]}}},
            {'from': [6, 5, 8], 'to': [13, 10, 14], 'faces': {s: {'texture': '#stone', 'uv': [4, 6, 11, 11]} for s in SIDES} | {'up': {'texture': '#stone', 'uv': [6, 8, 13, 14]}}}]
+lying = [box(R, i * .015, 16 - i * .015, 'shaft', v=(0, 16), turn=a, up='stone', down='stone') for i, a in enumerate((0, 22.5, 45, -22.5))]
 T = 'darktorch:block/abyss/palace_column'
-for name, parts in {'base': base, 'shaft': round_(R, 0, 16), 'capital': capital, 'broken': broken}.items():
+for name, parts in {'base': base, 'shaft': round_(R, 0, 16), 'capital': capital, 'broken': broken, 'lying': lying}.items():
     p = A / f'models/block/abyss/palace_column_{name}.json'; p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps({'parent': 'minecraft:block/block', 'textures': {'particle': T + '_stone', 'shaft': T, 'band': T + '_band', 'stone': T + '_stone'}, 'elements': parts}, indent=1) + '\n')

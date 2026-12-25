@@ -464,6 +464,11 @@ public final class AbyssBlocks {
         return PALACE_COLUMN.get().defaultBlockState().setValue(PalaceColumnBlock.PIECE, up == 0 ? PalaceColumnBlock.Piece.BASE : up == head ? PalaceColumnBlock.Piece.CAPITAL : PalaceColumnBlock.Piece.SHAFT);
     }
 
+    /** A fallen piece of one, lying along this way. */
+    public static BlockState fallenColumn(net.minecraft.core.Direction.Axis along) {
+        return PALACE_COLUMN.get().lying(along);
+    }
+
     /** The same for a column that broke off at the given height. */
     public static BlockState brokenColumn(int up, int end) {
         return up > 0 && up == end ? PALACE_COLUMN.get().defaultBlockState().setValue(PalaceColumnBlock.PIECE, PalaceColumnBlock.Piece.BROKEN) : column(up, -1);

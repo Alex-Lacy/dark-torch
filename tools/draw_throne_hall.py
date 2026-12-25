@@ -122,6 +122,12 @@ MARBLE = AT + 'polished_palace_marble'
 cube('throne_marble', MARBLE, MARBLE)
 for piece in ('gilded', 'crowned', 'storm', 'bolt'):
     cube('throne_' + piece, AT + piece + '_palace_marble', MARBLE)
+# The bolt itself shows in the dark. It lights nothing.
+bolt = Image.open(RES / 'textures/block/abyss/bolt_palace_marble.png').convert('RGBA')
+paint('bolt_palace_marble_glow', lambda x, y: bolt.getpixel((x, y))[:3] if bolt.getpixel((x, y))[:3] in BOLT else None)
+write('throne_bolt', {'side': AT + 'bolt_palace_marble', 'top': MARBLE, 'glow': AT + 'bolt_palace_marble_glow'}, [
+    {'from': [0, 0, 0], 'to': [16, 16, 16], 'faces': {f: {'texture': '#side' if f in SIDES else '#top', 'cullface': f} for f in FACES}},
+    {'from': [-.02, 0, -.02], 'to': [16.02, 16, 16.02], 'light_emission': 15, 'shade': False, 'faces': {f: {'texture': '#glow', 'uv': [0, 0, 16, 16], 'cullface': f} for f in SIDES}}])
 cube('throne_pillar', AT + 'palace_marble_pillar', AT + 'palace_marble_pillar_top')
 cube('throne_capital', AT + 'throne_capital', AT + 'palace_marble_pillar_top')
 write('throne_point', {'marble': AT + 'smooth_palace_marble', 'gold': AT + 'tithe_gold'}, [

@@ -118,7 +118,9 @@ final class Palace {
         if (a > 7) return;
         int[] c = AbyssMap.column(i, wx + 0.5, wz + 0.5);
         if (c == null) return;
-        if (a <= 3 && roll(x, 0, z, 1) > 0.14 + Math.max(0, -z - 110) / 90.0) b.put(wx, c[0], wz, a == 3 ? carved : (x + z & 1) == 0 ? polished : marble);
+        if (a <= 3 && roll(x, 0, z, 1) > 0.14 + Math.max(0, -z - 110) / 90.0) b.put(wx, c[0], wz, a == 3 ? base : (x + z & 1) == 0 ? polished : marble);
+        // A piece or two of some of the columns lies where it fell.
+        if (a == 7 && Math.floorMod(z, 9) >= 2 && Math.floorMod(z, 9) <= 3 && roll(x, 2, Math.floorDiv(z, 9), 2) < 0.4) b.put(wx, c[0] + 1, wz, AbyssBlocks.fallenColumn(Direction.Axis.Z).rotate(turn));
         if (a == 6 && Math.floorMod(z, 9) == 0) for (int y = 0, high = 1 + (int) (roll(x, 1, z, 2) * 8); y <= high; y++) b.put(wx, c[0] + y, wz, high > 6 ? AbyssBlocks.column(y, high) : AbyssBlocks.brokenColumn(y, high));
     }
 
@@ -153,8 +155,8 @@ final class Palace {
         int a = Math.abs(x);
         // At the foot of the stair, a round of dark stone with a star of eight points in it.
         double d = AbyssMap.hypot(x, z + 24);
-        if (d < 6.3) return d > 5.3 ? base : a == 0 || z == -24 || a == Math.abs(z + 24) ? d < 1 ? carved : base : d > 4.3 ? carved : polished;
-        if (a <= 4 && z < -18) return a == 4 ? carved : a == 0 && Math.floorMod(z, 4) == 0 ? carved : polished;
+        if (d < 6.3) return d > 5.3 ? base : a == 0 || z == -24 || a == Math.abs(z + 24) ? d < 1 ? carved : base : d > 4.3 ? marble : polished;
+        if (a <= 4 && z < -18) return a == 4 ? base : a == 0 && Math.floorMod(z, 4) == 0 ? marble : polished;
         double worn = noise(h + 12, x / 8.0, z / 8.0);
         if (worn > 0.66) return moss;
         return roll(x, 0, z, 4) < 0.1 ? base : (x + z & 1) == 0 ? polished : marble;
@@ -179,11 +181,11 @@ final class Palace {
             if (d <= t.r + 0.5) return y <= t.top + 2 ? air : null;
             double point = Math.abs(((turned * 8 + 0.5) % 1) - 0.5) * 2;
             int high = 2 + (int) Math.round(point * 5);
-            return y - t.top <= high ? y - t.top == high && point > 0.7 ? carved : polished : null;
+            return y - t.top <= high ? y - t.top == high && point > 0.7 ? marble : polished : null;
         }
         if (d > t.r + 0.5) {
             // It flares out at the top to carry the crown, and at the foot to stand on.
-            if (y >= t.top - 1) return y == t.top ? carved : polished;
+            if (y >= t.top - 1) return y == t.top ? marble : polished;
             return y < t.foot + 3 && y > 0 ? y == t.foot + 2 ? base : brick : null;
         }
         if (shell) {
@@ -220,7 +222,7 @@ final class Palace {
             if (ax <= 4 && y <= 10 && z == -END - 1) return carved;
             if (z == -END - 1 && (y == 11 || y == 18)) return carved;
             if (z == -END - 1 && y > 11 && y < 18 && ax <= 4) return emblem(ax, y - 13);
-            if (y == 21) return z == -END ? air : (x & 1) == 0 ? carved : null;
+            if (y == 21) return z == -END ? air : (x & 1) == 0 ? polished : null;
             return y < 20 ? wall(x, y, z, 0) : y == 20 ? polished : null;
         }
         int t = across ? x : z;
@@ -228,8 +230,8 @@ final class Palace {
         int top = worn > 0.74 ? 11 - (int) ((worn - 0.74) * 45) - (int) (roll(x, 0, z, 6) * 2) : 13;
         boolean outer = across ? az == END + 1 : ax == SIDE + 1, walk = across ? az == END : ax == SIDE;
         if (y > top) return y < 16 ? air : null;
-        if (y >= 12) return outer && (y == 12 || Math.floorMod(t, 4) < 2) ? y == 13 ? carved : polished : air;
-        if (y == 11) return walk ? polished : carved;
+        if (y >= 12) return outer && (y == 12 || Math.floorMod(t, 4) < 2) ? polished : air;
+        if (y == 11) return polished;
         // Shallow arches down the outside.
         if (outer && Math.floorMod(t, 6) == 0 && y > 3) return pillar;
         return wall(x, y, z, 0);
@@ -246,7 +248,7 @@ final class Palace {
     private BlockState ledge(int x, int y, int z) {
         int ax = Math.abs(x), az = Math.abs(z);
         boolean gate = az == END + 2 && z < 0 && ax <= 5;
-        if (gate) return y == 20 ? polished : y == 19 && (x & 1) == 0 ? carved : null;
+        if (gate) return y == 20 ? polished : y == 19 && (x & 1) == 0 ? polished : null;
         if (y != 10 && y != 11 || !(az == END + 2 && ax <= SIDE) && !(ax == SIDE + 2 && az <= END)) return null;
         int t = az == END + 2 ? x : z;
         if (noise(h + 14 + (az == END + 2 ? z < 0 ? 0 : 1 : x < 0 ? 2 : 3), t / 9.0, 0.5) > 0.74) return null;
@@ -349,7 +351,7 @@ final class Palace {
         int a = Math.abs(x), up = y - HALL.getY(), hz = z - HALL.getZ();
         if (a < 13 || a > 15 || up < 1 || up >= ThroneHall.HIGH || hz < 4 || hz > ThroneHall.LONG - 5) return null;
         boolean buttress = hz % 8 == 0;
-        if (a == 13 && up == 15) return carved;
+        if (a == 13 && up == 15) return polished;
         if (a == 13 && up == 14) return (hz & 1) == 0 ? polished : null;
         if (buttress && up <= new int[] {13, 8, 4}[a - 13]) return up == new int[] {13, 8, 4}[a - 13] ? block("palace_marble_stairs").setValue(StairBlock.FACING, x < 0 ? Direction.EAST : Direction.WEST) : up <= 2 ? base : up == 8 ? polished : marble;
         if (a != 13) return null;
@@ -365,7 +367,7 @@ final class Palace {
         double hole = noise(h + 15 + side, a / 5.0, z / 6.0);
         if (a < ROOM_IN) {
             // A covered walk along the front of them.
-            if (y == 6) return hole > 0.68 ? air : a == ROOM_IN - 4 ? polished : slab.setValue(SlabBlock.TYPE, SlabType.TOP);
+            if (y == 6) return a == ROOM_IN - 4 ? polished : hole > 0.68 ? air : slab.setValue(SlabBlock.TYPE, SlabType.TOP);
             if (a == ROOM_IN - 4 && Math.floorMod(z, 5) == 0 && y < 6) return AbyssBlocks.column(y - 1, 4);
             return y < 12 ? air : null;
         }
@@ -430,16 +432,23 @@ final class Palace {
                 return y <= high ? AbyssBlocks.brokenColumn(y - 1, high - 1) : null;
             }
             if (one && next && y == 10) return polished;
-            // Low lamps between them. Some have gone out.
-            if (k == 3 && y <= 3) return y == 1 ? base : y == 3 ? slab : roll(x, n, 0, 17) < 0.65 ? lamp : carved;
+            // The beam runs a block past the last column.
+            if (y == 10 && (k == 1 && one && n > 0 && stands(x, n - 1) || k == 5 && next && stands(x, n + 2) && z + 7 <= -21)) return polished;
+            // Low lamps in every second gap. Some have gone out.
+            if (k == 3 && y <= 3 && (n & 1) == 0) return y == 1 ? base : y == 3 ? slab : roll(x, n, 0, 17) < 0.65 ? lamp : polished;
             return null;
+        }
+        // Beside some of the broken ones, what fell off them.
+        if (a == 8 && y == 1 && z >= -55 && z <= -21) {
+            int side = x < 0 ? -6 : 6, k = Math.floorMod(z + 55, 6), n = Math.floorDiv(z + 55, 6);
+            if (k >= 1 && k <= 3 && !stands(side, n) && (k < 3 || roll(side, n, 1, 12) < 0.5) && roll(side, n, 2, 12) < 0.7) return AbyssBlocks.fallenColumn(Direction.Axis.Z);
         }
         // Beds along the way, a kerb round each, and what still grows there.
         int bed = z < -45 ? -50 : -26;
         if (a >= 9 && a <= 13 && Math.abs(z - bed) <= 4) {
             boolean kerb = a == 9 || a == 13 || Math.abs(z - bed) == 4;
             if (y == 1) return kerb ? polished : moss;
-            if (y == 2 && kerb) return (a == 9 || a == 13) && Math.abs(z - bed) == 4 ? carved : null;
+            if (y == 2 && kerb) return (a == 9 || a == 13) && Math.abs(z - bed) == 4 ? polished : null;
             return growing(a - 11, y - 1, z - bed, x < 0 ? bed : -bed);
         }
         return fountain(a - 18, y, z + 38, x < 0 == leftRuns);

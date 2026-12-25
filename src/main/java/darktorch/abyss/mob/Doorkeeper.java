@@ -575,7 +575,8 @@ public class Doorkeeper extends Monster {
             return;
         }
         boolean faces = Math.abs(Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-to.x, to.z)) - getYRot())) < 40;
-        if (d < 4.6 && up > -2 && up < 6 && faces && staffCd <= 0) {
+        // It doesn't swing at a wall because they're behind it.
+        if (sees && d < 4.6 && up > -2 && up < 6 && faces && staffCd <= 0) {
             staffCd = STAFF_DONE + STAFF_AGAIN;
             strikeAt = position().add(Vec3.directionFromRotation(0, getYRot()).scale(3));
             sound(Voices.KEEPER_CHAIN.get(), 1.4f, 0.6f);

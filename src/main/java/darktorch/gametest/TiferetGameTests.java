@@ -274,7 +274,7 @@ final class TiferetGameTests {
         });
     }
 
-    /** With a wall between them it doesn't know where they are any more. It goes and looks. */
+    /** With walls round them it doesn't know where they are any more. It goes and looks. */
     private static void loses(GameTestHelper helper) {
         ServerPlayer p = hall(helper);
         Doorkeeper k = keeper(helper, -4, 0);
@@ -283,7 +283,8 @@ final class TiferetGameTests {
         helper.onEachTick(() -> {
             p.setHealth(p.getMaxHealth());
             if (k.act() != Doorkeeper.Act.FIGHT) return;
-            for (int x = -2; x <= 4; x++) for (int y = 1; y <= 7; y++) helper.setBlock(new BlockPos(x, y, 0), lost[0] ? Blocks.AIR : Blocks.STONE);
+            // Shut in on every side, so that it can't come round and see them before it has given up.
+            for (int x = -1; x <= 3; x++) for (int z = -1; z <= 3; z++) for (int y = 1; y <= 4; y++) if (y == 4 || x == -1 || x == 3 || z == -1 || z == 3) helper.setBlock(new BlockPos(x, y, z), lost[0] ? Blocks.AIR : Blocks.STONE);
             if (k.searching()) lost[0] = true;
         });
         helper.succeedWhen(() -> {

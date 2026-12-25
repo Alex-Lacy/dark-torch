@@ -1,7 +1,18 @@
 {
  "variants": {
-  "": {
-   "model": "darktorch:block/abyss/polished_palace_marble"
-  }
+  "": [
+   {
+    "model": "darktorch:block/abyss/polished_palace_marble",
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/polished_palace_marble_plain",
+    "weight": 3
+   },
+   {
+    "model": "darktorch:block/abyss/polished_palace_marble_worn",
+    "weight": 2
+   }
+  ]
  }
 }

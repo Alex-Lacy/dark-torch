@@ -549,6 +549,8 @@ names |= {'entity.darktorch.ferryman': 'The Ferryman', 'message.darktorch.ferrym
 
 for b in ('mercystone', 'polished_mercystone', 'mercystone_bricks', 'mossy_mercystone_bricks', 'palace_marble', 'polished_palace_marble', 'chiseled_palace_marble', 'palace_lamp'):
     cube(b, tool=pickaxe)
+# Most of the polished marble is plain: the vein is in one block of six.
+state('polished_palace_marble', {'variants': {'': [{'model': model(n, {'parent': MC + 'cube_all', 'textures': {'all': TEX + n}}), 'weight': w} for n, w in (('polished_palace_marble', 1), ('polished_palace_marble_plain', 3), ('polished_palace_marble_worn', 2))]}})
 shaped('polished_mercystone', NS + 'polished_mercystone', 4, ['##', '##'], {'#': NS + 'mercystone'})
 shaped('mercystone_bricks', NS + 'mercystone_bricks', 4, ['##', '##'], {'#': NS + 'polished_mercystone'})
 shaped('polished_palace_marble', NS + 'polished_palace_marble', 4, ['##', '##'], {'#': NS + 'palace_marble'})
@@ -561,7 +563,7 @@ family('mercystone_brick', 'mercystone_bricks', pickaxe, sources=('mercystone',)
 family('palace_marble', 'palace_marble', pickaxe, False)
 column('palace_marble_pillar', 'palace_marble_pillar', 'palace_marble_pillar_top', tool=pickaxe)
 # The round column's models are written by draw_palace_column.py. In the hand it is a foot.
-state('palace_column', {'variants': {f'piece={p}': {'model': TEX + 'palace_column_' + p} for p in ('base', 'shaft', 'capital', 'broken')}})
+state('palace_column', {'variants': {f'piece={p}': {'model': TEX + 'palace_column_' + p} for p in ('base', 'shaft', 'capital', 'broken')} | {'piece=lying_z': {'model': TEX + 'palace_column_lying', 'x': 90}, 'piece=lying_x': {'model': TEX + 'palace_column_lying', 'x': 90, 'y': 90}}})
 item('palace_column', TEX + 'palace_column_base')
 named('palace_column', pickaxe)
 drops('palace_column')

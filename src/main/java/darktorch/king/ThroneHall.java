@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.level.block.state.properties.StairsShape;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -102,21 +103,30 @@ public final class ThroneHall {
             if (y == 3 && wallX && z >= 36 && z <= 41) return King.WINDOW.get().defaultBlockState();
             // A long cloth down the wall at each side of the throne.
             if (z == LONG - 1 && Math.abs(out - 8) <= 1 && y >= 4 && y <= 13 && !(y == 4 && out == 8)) return cloth(out - 8, 13 - y);
-            // Half pillars down the walls beside the standing ones, and a frieze of rain over them.
+            // Dark stone behind the throne, so that its white steps stand out from the gate.
+            if (z == LONG - 1 && out <= 6 && y >= 3 && y <= 13) return dark;
+            // A frieze of rain along the top.
             if (y == 11) return (x + z) % 2 == 0 ? carved : polished;
             if (y == 10 || y == 12) return polished;
-            if (wallX && row == 0 && y > 2) return y == 13 ? polished : AbyssBlocks.column(y - 3, 6);
             // A tall window in every bay, in a frame of dressed stone.
             int in = z < 8 ? z - 4 : z < 32 ? (z - 8) % 8 - 4 : 9;
             if (wallX && Math.abs(in) <= 1 && y >= 4 && y <= (in == 0 ? 9 : 8)) return pane(in, y - 4, 6);
             if (wallX && Math.abs(in) <= 2 && y >= 4) return polished;
             return y <= 2 ? dark : y == 3 ? polished : marble;
         }
-        // The columns: a foot, a tall shaft and a head, a lamp on that, and beams from one to the next and out to the walls.
-        if (out == 6 && row == 0 && z <= 32) return y <= 12 ? AbyssBlocks.column(y - 1, 11) : y == 13 ? block("palace_lamp") : polished;
+        // The columns: a dark stepped foot, a tall shaft and a head, a lamp on that, brackets all round, and beams from one to the next and out to the walls.
+        if (out == 6 && row == 0) return y == 1 ? dark : y <= 11 ? AbyssBlocks.column(y - 2, 9) : y == 12 ? block("palace_lamp") : polished;
+        if (y == 1 && Math.abs(out - 6) <= 1 && Math.abs(row) <= 1) return foot(x - (x < 12 ? 6 : 18), row);
+        // The same against the side walls, a block out from them, and between those a sill and a cornice over head height.
+        if (out == 11 && row == 0 && y <= 13) return y == 1 ? dark : y >= 12 ? polished : AbyssBlocks.column(y - 2, 9);
+        if (out == 11 && z > 1 && z < 34) {
+            int in = z < 8 ? z - 4 : (z - 8) % 8 - 4;
+            if (y == 3 && Math.abs(in) <= 2) return bracket(x < 12 ? Direction.WEST : Direction.EAST);
+            if (y == 12) return bracket(x < 12 ? Direction.WEST : Direction.EAST);
+        }
         if (y == 14 && (out == 6 || out > 6 && row == 0)) return polished;
         if (y == 13 && out == 6 && (row == 1 || row == -1)) return bracket(row < 0 ? Direction.SOUTH : Direction.NORTH);
-        if (y == 13 && row == 0 && (out == 7 || out == 11)) return bracket(x < 12 == (out == 7) ? Direction.EAST : Direction.WEST);
+        if (y == 13 && row == 0 && (out == 5 || out == 7 || out == 10)) return bracket(x < 12 == (out == 7) ? Direction.EAST : Direction.WEST);
         // The dais: one step up at 36 and 37, a second from 38, the throne on top.
         if (z >= 35 && x >= 4 && x <= 20) {
             if (y == 1 && z == 35) return block("palace_marble_stairs").setValue(StairBlock.FACING, Direction.SOUTH);
@@ -129,6 +139,14 @@ public final class ThroneHall {
         if (x == COFFER.getX() && y == COFFER.getY() && z == COFFER.getZ()) return King.COFFER.get().defaultBlockState().setValue(TitheCofferBlock.FACING, Direction.NORTH);
         if (x == RACK.getX() && y == RACK.getY() && z == RACK.getZ()) return King.RACK.get().defaultBlockState().setValue(RodRackBlock.FACING, Direction.EAST);
         return air;
+    }
+
+    /** The step round a column's foot, rising to the middle: how far across and along from it. */
+    private static BlockState foot(int dx, int dz) {
+        BlockState step = block("mercystone_brick_stairs");
+        if (dz == 0) return step.setValue(StairBlock.FACING, dx < 0 ? Direction.EAST : Direction.WEST);
+        step = step.setValue(StairBlock.FACING, dz < 0 ? Direction.SOUTH : Direction.NORTH);
+        return dx == 0 ? step : step.setValue(StairBlock.SHAPE, dx < 0 == dz < 0 ? StairsShape.OUTER_LEFT : StairsShape.OUTER_RIGHT);
     }
 
     private static BlockState bracket(Direction to) {
