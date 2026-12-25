@@ -26,7 +26,7 @@ public class BailiffHook extends ThrowableItemProjectile {
 
     @Override
     protected Item getDefaultItem() {
-        // A STAND-IN until the art thread draws the iron hand.
+        // Only for the game's own use: what flies is drawn from the Bailiff's own iron hand (BailiffClient).
         return Items.IRON_CHAIN;
     }
 

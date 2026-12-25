@@ -696,6 +696,7 @@ final class RelicGameTests {
                 else cow.discard();
             }
             check(helper, ark.count() == 2, "two of a kind, no more: " + ark.count());
+            check(helper, ark.window(1) == darktorch.relic.LittleArk.Shape.WALKS && ark.window(2) == null, "a cow at each of two windows, the rest dark");
             var villager = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.VILLAGER, new BlockPos(1, 2, 1));
             check(helper, !darktorch.relic.LittleArk.mayCapture(villager, p), "no villagers");
             villager.discard();

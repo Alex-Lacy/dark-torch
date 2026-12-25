@@ -1,9 +1,9 @@
 package darktorch.client.relic;
 
 import darktorch.DarkTorchMod;
-import darktorch.relic.Relics;
 import net.minecraft.client.Minecraft;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -17,6 +17,7 @@ import org.jspecify.annotations.Nullable;
 public final class CrownPointer {
     private CrownPointer() {}
 
+    private static final Identifier LEAF = DarkTorchMod.id("textures/gui/relic/gold_leaf.png");
     private static @Nullable Vec3 king;
     private static long seen;
 
@@ -34,9 +35,12 @@ public final class CrownPointer {
             double yaw = Math.toDegrees(Math.atan2(-to.x, to.z)) - mc.player.getYRot();
             double a = Math.toRadians(yaw);
             int w = g.guiWidth(), h = g.guiHeight();
-            // On an ellipse just inside the screen's edge; straight ahead is the top.
-            int x = (int) (w / 2 - Math.sin(a) * (w / 2 - 18)) - 8, y = (int) (h / 2 - Math.cos(a) * (h / 2 - 18)) - 8;
-            g.item(new ItemStack(Relics.CROWN_OF_THE_WOOD.get()), x, y);
+            // On an ellipse just inside the screen's edge, its tip outward: straight ahead is the top, and what is to your right is on the right.
+            g.pose().pushMatrix();
+            g.pose().translate((float) (w / 2.0 + Math.sin(a) * (w / 2.0 - 18)), (float) (h / 2.0 - Math.cos(a) * (h / 2.0 - 18)));
+            g.pose().rotate((float) a);
+            g.blit(RenderPipelines.GUI_TEXTURED, LEAF, -8, -8, 0, 0, 16, 16, 16, 16);
+            g.pose().popMatrix();
         });
     }
 }
