@@ -256,10 +256,10 @@ final class RelicGameTests {
         helper.getLevel().setBlock(water, net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 3);
         p.snapTo(water.getX() + 0.5, water.getY() + 2, water.getZ() + 0.5, 0, 90);
         ItemStack hand = new ItemStack(Relics.CUPPED_HAND.get());
-        check(helper, ((darktorch.relic.CuppedHand) hand.getItem()).power(p, hand), "it should take the water up");
+        check(helper, darktorch.relic.CuppedHand.takeAt(p, hand, water), "it should take the water up");
         check(helper, helper.getLevel().getBlockState(water).isAir(), "the source should be gone");
         check(helper, hand.has(Relics.HANDFUL.get()), "and be held");
-        check(helper, ((darktorch.relic.CuppedHand) hand.getItem()).power(p, hand), "it should pour it");
+        check(helper, darktorch.relic.CuppedHand.pourAt(p, hand, water), "it should pour it");
         check(helper, helper.getLevel().getFluidState(water).isSource(), "a source should be back where it was");
         check(helper, !hand.has(Relics.HANDFUL.get()), "and the hand be empty");
     }

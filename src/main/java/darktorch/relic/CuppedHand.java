@@ -64,8 +64,12 @@ public final class CuppedHand extends RelicItem implements RelicItem.Power {
     private static boolean take(ServerPlayer p, ItemStack stack) {
         ServerLevel level = p.level();
         BlockHitResult hit = level.clip(new ClipContext(p.getEyePosition(), p.getEyePosition().add(p.getLookAngle().scale(REACH)), ClipContext.Block.OUTLINE, ClipContext.Fluid.SOURCE_ONLY, p));
-        if (hit.getType() != HitResult.Type.BLOCK) return false;
-        BlockPos at = hit.getBlockPos();
+        return hit.getType() == HitResult.Type.BLOCK && takeAt(p, stack, hit.getBlockPos());
+    }
+
+    /** Takes up the source at a place, if there is one and you may. */
+    public static boolean takeAt(ServerPlayer p, ItemStack stack, BlockPos at) {
+        ServerLevel level = p.level();
         BlockState s = level.getBlockState(at);
         if (!(s.getBlock() instanceof LiquidBlock) || !s.getFluidState().isSource() || !allowed(p, at)) return false;
         Fluid f = s.getFluidState().getType();
@@ -81,7 +85,14 @@ public final class CuppedHand extends RelicItem implements RelicItem.Power {
         Vec3 from = p.getEyePosition(), to = from.add(p.getLookAngle().scale(reach));
         BlockHitResult hit = level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
         BlockPos at = hit.getType() == HitResult.Type.BLOCK ? hit.getBlockPos().relative(hit.getDirection()) : reach > REACH ? BlockPos.containing(to) : null;
-        if (at == null || !allowed(p, at)) return false;
+        return at != null && pourAt(p, stack, at);
+    }
+
+    /** Pours the handful into a place, if it's open and you may. */
+    public static boolean pourAt(ServerPlayer p, ItemStack stack, BlockPos at) {
+        ServerLevel level = p.level();
+        Fluid f = held(stack);
+        if (f == null || !allowed(p, at)) return false;
         BlockState there = level.getBlockState(at);
         if (!there.canBeReplaced() || there.getFluidState().isSource()) return false;
         if (level.environmentAttributes().getValue(net.minecraft.world.attribute.EnvironmentAttributes.WATER_EVAPORATES, at) && f.is(net.minecraft.tags.FluidTags.WATER)) {
