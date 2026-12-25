@@ -60,6 +60,7 @@ public final class AbyssRules {
                 ChesedStorms.around(level, map, p);
                 AbyssSpawner.tick(level, map, p);
             }
+            if (slab == AbyssMap.TIFERET) darktorch.abyss.kin.UpperMobs.city(level, p);
             if (slab == AbyssMap.GEVURAH) {
                 Gevurah.around(level, map, p);
                 darktorch.abyss.mob.GevurahBeasts.tick(level, map, p);

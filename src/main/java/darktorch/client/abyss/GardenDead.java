@@ -65,7 +65,7 @@ final class GardenDead {
 
     static final class DeadState extends ArmedEntityRenderState {
         /** How far into its blow or its shot it is, in milliseconds, or less than 0. */
-        long striking = -1;
+        long striking = -1, habit = -1;
     }
 
     /** What the two have in common: how they stand, walk and strike, and what hangs from their hands. */
@@ -113,6 +113,7 @@ final class GardenDead {
             super.extractRenderState(e, state, partial);
             ArmedEntityRenderState.extractArmedEntityRenderState(e, state, items, partial);
             state.striking = striking(e, state, partial);
+            state.habit = Ends.habit(e, state, state.walkAnimationSpeed < 0.05f && !state.isBaby);
         }
 
         abstract long striking(T e, DeadState state, float partial);
@@ -138,13 +139,13 @@ final class GardenDead {
         }
     }
 
-    private static void move(DeadState s, KeyframeAnimation idle, KeyframeAnimation move, KeyframeAnimation strike, ModelPart head) {
+    private static void move(DeadState s, KeyframeAnimation idle, KeyframeAnimation move, KeyframeAnimation strike, Ends.Habit habit, ModelPart head) {
         if (s.deathTime > 0) return;
         long now = (long) (s.ageInTicks * 50);
         float going = Mth.clamp(s.walkAnimationSpeed * 1.6f, 0, 1);
         if (s.striking >= 0) strike.apply(s.striking, 1);
         else {
-            idle.apply(now, 1 - going);
+            idle.apply(now, (1 - going) * habit.rests(s.habit));
             move.apply(now, going);
         }
         head.yRot += Mth.clamp(s.yRot, -60, 60) * Mth.DEG_TO_RAD * 0.8f;
@@ -153,10 +154,12 @@ final class GardenDead {
 
     private static final class HollowBody extends HollowModel implements ArmedModel<DeadState> {
         private final KeyframeAnimation idle, move, strike;
+        private final Ends.Habit habit;
         private final ModelPart body;
 
         HollowBody(ModelPart root) {
             super(root);
+            habit = new Ends.Habit(root, HollowAnimations.FIDGET);
             idle = HollowAnimations.IDLE.bake(root);
             move = HollowAnimations.MOVE.bake(root);
             strike = HollowAnimations.STRIKE.bake(root);
@@ -166,7 +169,7 @@ final class GardenDead {
         @Override
         public void setupAnim(LivingEntityRenderState state) {
             super.setupAnim(state);
-            if (state instanceof DeadState s) move(s, idle, move, strike, body.getChild("head"));
+            if (state instanceof DeadState s) move(s, idle, move, strike, habit, body.getChild("head"));
         }
 
         @Override
@@ -182,10 +185,12 @@ final class GardenDead {
 
     private static final class BlossomBody extends BlossomSkullModel implements ArmedModel<DeadState> {
         private final KeyframeAnimation idle, move, strike;
+        private final Ends.Habit habit;
         private final ModelPart body;
 
         BlossomBody(ModelPart root) {
             super(root);
+            habit = new Ends.Habit(root, BlossomSkullAnimations.FIDGET);
             idle = BlossomSkullAnimations.IDLE.bake(root);
             move = BlossomSkullAnimations.MOVE.bake(root);
             strike = BlossomSkullAnimations.STRIKE.bake(root);
@@ -195,7 +200,7 @@ final class GardenDead {
         @Override
         public void setupAnim(LivingEntityRenderState state) {
             super.setupAnim(state);
-            if (state instanceof DeadState s) move(s, idle, move, strike, body.getChild("head"));
+            if (state instanceof DeadState s) move(s, idle, move, strike, habit, body.getChild("head"));
         }
 
         @Override
