@@ -62,6 +62,8 @@ public final class Court {
         modBus.addListener(Court::attributes);
         gameBus.addListener(Court::pickedUp);
         gameBus.addListener(Court::pearl);
+        darktorch.court.trial.TrialBlocks.register(modBus);
+        darktorch.court.trial.Trial.register(gameBus);
     }
 
     private static void attributes(EntityAttributeCreationEvent event) {

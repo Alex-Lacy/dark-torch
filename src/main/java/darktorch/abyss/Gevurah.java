@@ -73,12 +73,14 @@ public final class Gevurah {
     public static final float EACH = 0.04f;
     private static final String KILLS = "darktorch_wrath", UNTIL = "darktorch_wrath_until", BURNER = "darktorch_golachab";
 
+    /** In Gevurah, or in one of its trial arenas, where its rules hold too. */
     private static boolean here(Entity e) {
-        return e.level().dimension() == Abyss.LEVEL && AbyssRules.slab(e) == AbyssMap.GEVURAH;
+        return e.level().dimension() == Abyss.LEVEL && AbyssRules.slab(e) == AbyssMap.GEVURAH || darktorch.court.trial.Trial.arena(e.level());
     }
 
     /** Whether someone's wounds stay open: in Gevurah, out of a camp's light. */
     public static boolean open(Player p) {
+        if (darktorch.court.trial.Trial.arena(p.level()) || darktorch.court.trial.Trial.of(p) != null) return true;
         if (!here(p)) return false;
         Vec3 v = Slabs.virtual(p.position());
         return AbyssLight.lamp(AbyssLight.map(p.level()), AbyssMap.GEVURAH, v.x, v.y, v.z, MENDS) == null;
@@ -191,6 +193,12 @@ public final class Gevurah {
         if (points > 0) p.addEffect(new MobEffectInstance(WRATH, FADES + 5, points - 1, true, false, true));
     }
 
+    /** A trial arena's share of the floor's rules, each second: open wounds, and Wrath that fades. */
+    public static void arena(ServerPlayer p) {
+        p.addEffect(new MobEffectInstance(OPEN_WOUNDS, 260, 0, true, false, true));
+        fade(p, p.level().getGameTime());
+    }
+
     private static void fade(ServerPlayer p, long now) {
         int points = wrath(p);
         if (points > 0 && now >= p.getPersistentData().getLongOr(UNTIL, 0)) setWrath(p, points - 1);
@@ -256,7 +264,7 @@ public final class Gevurah {
         for (int k = 1; k <= 3; k++) BLASTS.add(new Blast(level, c.position().add(way.scale(3.2 * k)).add(0, 0.3, 0), level.getGameTime() + 7L * k));
     }
 
-    static void tick(ServerLevel level) {
+    public static void tick(ServerLevel level) {
         long now = level.getGameTime();
         for (Blast b : List.copyOf(BLASTS)) if (b.level == level && now >= b.when) {
             BLASTS.remove(b);

@@ -1514,6 +1514,42 @@ write(D / 'loot_table/entities/bailiff.json', {'type': 'minecraft:entity', 'rand
      'entries': [{'type': 'minecraft:item', 'name': 'minecraft:iron_chain'}]}]})
 names |= {'entity.darktorch.bailiff': 'Bailiff', 'entity.darktorch.bailiffs_hook': "Bailiff's Hook", 'entity.darktorch.bailiffs_stake': "Bailiff's Stake",
           'item.darktorch.bailiff_spawn_egg': 'Bailiff Spawn Egg'}
+# The trial: STAND-IN looks from the game's own textures until the art thread draws them.
+TRIAL_LOOKS = {'tribunal_stone': {'parent': MC + 'cube_all', 'textures': {'all': MC + 'polished_blackstone_bricks'}},
+               'chopping_block': {'parent': MC + 'cube_column', 'textures': {'side': MC + 'stripped_dark_oak_log', 'end': MC + 'stripped_dark_oak_log_top'}},
+               'trial_gong': {'parent': MC + 'cube_column', 'textures': {'side': MC + 'raw_iron_block', 'end': MC + 'iron_block'}},
+               'trial_door': {'parent': MC + 'cube_all', 'textures': {'all': MC + 'iron_trapdoor'}, 'render_type': 'minecraft:cutout'},
+               'trial_rewards': {'parent': MC + 'cube_bottom_top', 'textures': {'side': MC + 'barrel_side', 'top': MC + 'barrel_top', 'bottom': MC + 'barrel_bottom'}}}
+for b, look in TRIAL_LOOKS.items():
+    m = model(b, look)
+    state(b, {'variants': {'': {'model': m}}})
+    item(b, m)
+bars = json.loads(Path('tools/iron_bars_state.json').read_text())
+state('tribunal_grate', bars)
+item('tribunal_grate', 'minecraft:item/iron_bars')
+names |= {'block.darktorch.tribunal_stone': 'Tribunal Stone', 'block.darktorch.tribunal_grate': 'Tribunal Grate', 'block.darktorch.chopping_block': 'Chopping Block',
+          'block.darktorch.trial_gong': 'Trial Gong', 'block.darktorch.trial_door': 'The Door Out', 'block.darktorch.trial_rewards': 'Trial Winnings',
+          'container.darktorch.trial_rewards': 'Your Winnings',
+          'message.darktorch.trial.ask': 'Begin trial by combat?', 'message.darktorch.trial.session': 'A trial is in session.',
+          'message.darktorch.trial.next': 'Strike the gong for the next round.', 'message.darktorch.trial.wait': 'This court will not hear you again for %s more hours.',
+          'message.darktorch.trial.begin': 'Trial by combat.', 'message.darktorch.trial.no_way_out': 'There is no way out in the middle of a round.',
+          'message.darktorch.trial.round_won': 'Round %s is won. Strike the gong for the next, or take the door out with your winnings.',
+          'message.darktorch.trial.last_won': 'Round %s is won, and the court will hear no more today. Take the door out with your winnings.',
+          'message.darktorch.trial.won': 'Your winnings wait in the chest by the gong.', 'message.darktorch.trial.left': 'You leave the court with nothing.'}
+# Each round's winnings (starting values for Balance).
+def ore(n, item, lo, hi):
+    return {'type': 'minecraft:item', 'name': item, 'weight': n, 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': lo, 'max': hi}}}
+write(D / 'loot_table/trial/round1.json', {'type': 'minecraft:chest', 'random_sequence': NS + 'trial/round1', 'pools': [
+    {'rolls': 4, 'entries': [ore(3, 'minecraft:gold_nugget', 4, 12), ore(3, 'minecraft:quartz', 4, 10), ore(2, 'minecraft:blaze_rod', 1, 3), ore(2, 'minecraft:magma_cream', 2, 5),
+                             ore(1, 'minecraft:ghast_tear', 1, 1), ore(2, 'minecraft:nether_wart', 3, 8)]}]})
+write(D / 'loot_table/trial/round2.json', {'type': 'minecraft:chest', 'random_sequence': NS + 'trial/round2', 'pools': [
+    {'rolls': 4, 'entries': [ore(3, 'minecraft:iron_ingot', 3, 8), ore(3, 'minecraft:gold_ingot', 2, 6), ore(1, 'minecraft:diamond', 1, 2), ore(2, 'minecraft:redstone', 4, 10)]},
+    {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': NS + 'talion', 'weight': 1, **CLAIM}, {'type': 'minecraft:empty', 'weight': 4}]}]})
+write(D / 'loot_table/trial/round3.json', {'type': 'minecraft:chest', 'random_sequence': NS + 'trial/round3', 'pools': [
+    {'rolls': 5, 'entries': [ore(3, 'minecraft:iron_ingot', 4, 10), ore(3, 'minecraft:gold_ingot', 3, 8), ore(2, 'minecraft:diamond', 1, 3), ore(1, 'minecraft:netherite_scrap', 1, 1)]},
+    # A lesser relic roll. The second Link of the Golden Chain joins it when that relic is built.
+    {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': NS + r, 'weight': 1, **CLAIM} for r in ('mourners_veil', 'heart_scarab', 'blind_eye', 'empedocles_sandal')]
+                            + [{'type': 'minecraft:empty', 'weight': 8}]}]})
 
 extra = Path('tools/abyss_names.json')
 if extra.exists():
