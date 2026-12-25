@@ -1,0 +1,264 @@
+"""Worn on the hands, the arms, the legs, the feet and the back."""
+from sculpt import *
+from worn import Worn, band, open_ended
+
+HIDE = hexes('47291a 6d4327 93613a b98555 d9ab78')
+IRON = hexes('16191e 2a3037 434c56 66717c 8f9aa3')
+BRONZE = hexes('553414 875620 b77f31 dda94b f5d27f')
+LEATHER = hexes('8a8172 b5aa96 d8cfbd efe8da ffffff')
+GOLD = hexes('5a3a12 a86f1f e0a93a ffe28c')
+FLAME = {'a': (160, 104, 30), 'b': (214, 160, 60), 'c': (240, 204, 110)}
+ARMS = (('right_arm', -1), ('left_arm', 1))
+LEGS = (('right_leg', -1), ('left_leg', 1))
+TAG = (222, 210, 176)
+
+
+def tag(w, body, at, **more):
+    n = w.on(body, at, (-2, 0, 0, 4, 5, .01, flat(TAG, 8)), rot=(0, 90, 10), sway=12, **more)
+    w.paint(n, 0, 'front', 0, 1, ['###.', '##..', '.##.'], {'#': (70, 58, 50)})
+
+
+# The Cestus: hide wound over the knuckles and the wrist, four lead studs.
+w = Worn('cestus_of_eryx', 61)
+wound = lambda s: pick(HIDE, 2.2 + s.light - ((s.y + s.round // 5) % 3 == 0) * 1.5 + s.r.uniform(-.4, .4))
+for b, k in ARMS:
+    x0 = -6 if k < 0 else -2
+    w.on(b, (0, 6.4, 0), (x0, 0, -4, 8, 7, 8, wound, {'grow': .4}), *[(x0 + (-.9 if k < 0 else 7.9), 4, -3.5 + 2 * i, 1, 2, 1, iron(hexes('3d434c 5c646e 868f99 b6bec5'), base=2)) for i in range(4)])
+
+# The Cupped Hand, by what it last held.
+LAST = {'': (None, None), '/water': (hexes('1f6a9c 3fa6cd 9be4ef e8fbff'), .35), '/lava': (hexes('3a120a 8a2408 f07818 ffd060'), .8), '/dark': (hexes('050408 0e0b14 1a1524'), 0), '/bright': (hexes('b8923a e6c45e fff0a8 fffbe4'), .5)}
+for state, (ramp, shine) in LAST.items():
+    w = Worn('cupped_hand' + state, 62)
+    def stain(s, ramp=ramp, shine=shine, state=state):
+        if s.face == 'top': return None
+        if ramp is None:
+            return (170, 196, 206) if s.face in ('left', 'bottom') and (s.y + round(1.2 * math.sin(s.x * .9))) % 4 == 1 else None
+        n = s.noise(s.X, s.Y, s.Z, 3)
+        if s.face != 'bottom' and s.y < 2 + 1.6 * math.sin(s.round * .8 + 1) : return None
+        if state == '/lava':
+            c = abs(n) < .16
+            return (pick(ramp, 2.6 + s.r.uniform(-.4, .4)), True) if c else pick(ramp, .4 + n)
+        return (pick(ramp, 1.3 + 1.4 * n), n > .45 and shine > 0)
+    w.on('right_arm', (0, 6.5, 0), (-6, 0, -4, 8, 7, 8, stain, {'grow': .25}))
+
+# The Divider: a half-glove split down to the wrist, with light in the split; and resting.
+for name in ('divider', 'divider/resting'):
+    w, rest = Worn(name, 63), name.endswith('resting')
+    PALE = hexes('8f8d88 b4b2ab d6d4cc f0eee6')
+    def glove(s, rest=rest):
+        if s.face in ('left', 'right', 'bottom') and (s.x if s.face != 'bottom' else s.y) in (3, 4) and (s.y > 0 or s.face == 'bottom'):
+            return flat((60, 58, 62))(s) if rest else ((232, 246, 255), True)
+        return pick(PALE, 2.1 + s.light + .7 * s.noise(s.X, s.Y, s.Z, 3) - (s.y == 0) * 1.2)
+    w.on('right_arm', (0, 6.2, 0), (-6, 0, -4, 8, 6, 8, glove, {'grow': .35}))
+
+# The Second Hand: worn grey gloves, and one that isn't quite where the hand is.
+w = Worn('second_hand', 64)
+WOOL = hexes('4a4b4f 64666b 81848a a0a3a8')
+for b, k in ARMS: w.on(b, (0, 6, 0), (-6 if k < 0 else -2, 0, -4, 8, 8, 8, cloth(WOOL, folds=.5, down=.6), {'grow': .3}))
+w.on('left_arm', (.7, 6.3, -.9), (-2, 0, -4, 8, 8, 8, lambda s: (196, 202, 210) if s.edge and (s.x + s.y) % 2 else None, {'grow': .5}))
+
+# The Sealed Hand; and when an order waits.
+for name in ('sealed_hand', 'sealed_hand/order'):
+    w = Worn(name, 65)
+    w.on('right_arm', (0, 5.6, 0), (-6, 0, -4, 8, 9, 8, cloth(hexes('0c0b0f 17151b 24212a 35313d'), folds=.4, down=.5), {'grow': .3}))
+    w.on('right_arm', (-3.3, 8, 0), (-.5, -2, -2, 1, 4, 4, clay(hexes('5c0d12 8f1a1e c22e2c e05a4c'))))
+    if name.endswith('order'): w.on('right_arm', (-1, 10.6, -1), (-2, -1, -3, 4, 1, 5, flat((236, 226, 196), 8)), rot=(20, 14, 0))
+
+# The Alukah, its teeth and its thread of blood.
+w = Worn('alukah', 66)
+w.on('right_arm', (0, 8.7, 0), (-6, 0, -4, 8, 2, 8, open_ended(iron(hexes('241a1a 3f3030 5d4a48 7f6a66'), base=1.6)), {'grow': .3}))
+w.on('right_arm', (0, 9.6, 0), (-6, 0, -4, 8, 1, 8, lambda s: (222, 210, 190) if s.face not in ('top', 'bottom') and s.x % 2 else None, {'grow': .25}))
+w.on('right_arm', (-1, 9, -2.2), (-.5, 0, 0, 1, 3, .01, lit(flat((200, 20, 28), 20))))
+
+# The Burner: a ring broken at the top, and the ember in the gap.
+w = Worn('burner', 67)
+w.on('right_arm', (0, 8.4, 0), (-6, 0, -4, 8, 3, 8, open_ended(iron(hexes('120d0e 251b1b 3a2b29 55413d'), base=1.4)), {'grow': .4}))
+w.on('right_arm', (-3.35, 9.1, 0), (-.5, -1, -1, 1, 2, 2, lit(flat((255, 84, 30), 40))), beat=.2)
+
+# The Shield of Faith, small on the wrist.
+w = Worn('shield_of_faith', 68)
+band(w, 'left_arm', 6, 2, open_ended(cloth(LEATHER[:4], folds=.3)), .35)
+def enamel(s):
+    r = math.hypot(s.x - 3.5, s.y - 3.5)
+    if s.face not in ('left', 'right'): return pick(IRON, 3)
+    return None if r > 4.3 else pick(IRON, 3 + s.r.uniform(-.6, .6)) if r > 3 else pick(LEATHER, 3 + s.r.uniform(-.3, .3))
+w.on('left_arm', (3.3, 6.5, 0), (0, -4, -4, 1, 8, 8, enamel), over=(.6, 0, 0))
+w.paint('p1', 0, 'left', 3, 2, ['.b', 'cb', 'bc', 'a.'], FLAME)
+
+# The Twin Bands: stone on one, gold on the other; and changed over.
+for name, flip in (('twin_bands', 0), ('twin_bands/changed', 1)):
+    w = Worn(name, 69)
+    mats = [stone(hexes('55585c 73777c 92969b b2b6ba'), base=1.8), metal(hexes('6b3326 a85a44 dd8c6c ffc0a0'))]
+    for i, (b, k) in enumerate(ARMS): band(w, b, 2.6, 5, open_ended(mats[i ^ flip]), .5)
+
+# The Poisoner: one hooked fang.
+w = Worn('poisoner', 70)
+band(w, 'left_arm', 4.6, 5, open_ended(iron(hexes('10120f 1e221b 2f352a 465040'), base=1.5)), .4)
+w.on('left_arm', (3.4, 6.4, 0), (0, -1, -1, 2, 2, 2, horn(hexes('8a8060 b8ad88 ddd4b0'), ring=9)), (1, 1, -1, 1, 4, 1, horn(hexes('8a8060 b8ad88 ddd4b0'), ring=9)), rot=(0, 0, 14))
+w.on('left_arm', (3.6, 9.2, -.2), (0, 0, -.5, 1, 1, 1, lit(flat((176, 214, 60), 10))), beat=.3)
+
+# The Sleepwalker: silk three times round, and a bow whose end lifts by itself.
+w = Worn('sleepwalker', 71)
+SILK = hexes('3f2a66 6440a0 8f66d0 bd9cf0')
+w.on('left_arm', (0, 6, 0), (-2, 0, -4, 8, 6, 8, lambda s: None if s.face in ('top', 'bottom') or s.y % 2 else pick(SILK, 2 + s.light + s.r.uniform(-.5, .5)), {'grow': .35}))
+for t in (38, -38): w.on('left_arm', (3.4, 7, 0), (0, -1, 0 if t > 0 else -5, 1, 3, 5, cloth(SILK, folds=.6)), rot=(t, 0, 0), sway=5)
+w.on('left_arm', (3.5, 7.4, 0), (0, 0, -.5, 1, 7, 1, cloth(SILK, folds=.6)), rot=(0, 0, -46), sway=22)
+
+# Dulcinea's Favour: a faded ribbon on the upper arm, its ends out behind whoever runs.
+w = Worn('dulcineas_favour', 72)
+YELLOW = hexes('8f7430 b99a48 dcc070 f2e0a0')
+band(w, 'right_arm', 2.4, 2, open_ended(cloth(YELLOW, folds=.5, down=.4)), .5)
+w.on('right_arm', (-3.4, 2.9, 1), (-1, -1, -1, 1, 3, 2, cloth(YELLOW, folds=.4)), over=(-.6, 0, 0))
+for i, t in enumerate((14, 34)): w.on('right_arm', (-3.5, 3.4, 1.4), (-.5, 0, -1, 1, 10 - 2 * i, 2, cloth(YELLOW, folds=.8, torn=2)), rot=(t, 0, 4), hem=58, sway=12, over=(-.6, 0, 0))
+
+# The Four Rivers: four cords, the lit one standing proud.
+RIVER = {'earth': hexes('17130f 28211a 3d342a'), 'fire': hexes('5a2010 8f3a1c c05a2e'), 'water': hexes('3a4420 5b6a34 82944e'), 'air': hexes('a08420 d0b03a f0d86a')}
+for on in ('', *RIVER):
+    w = Worn('four_rivers' + ('/' + on if on else ''), 73)
+    for i, (k, ramp) in enumerate(RIVER.items()):
+        mat = (lambda ramp: lambda s: None if s.face in ('top', 'bottom') else pick(ramp, 1 + ((s.round + i) % 3 == 0) * .9 + s.r.uniform(-.3, .3)))(ramp)
+        bright = tuple(min(255, int(c * 1.25 + 40)) for c in ramp[2])
+        band(w, 'left_arm', 5 + i, 2, open_ended(lit(flat(bright, 14)) if k == on else mat), .75 if k == on else .35)
+
+# The Void Sling, the Pearl Sling, and the Backblast on the forearm.
+w = Worn('void_sling', 74)
+band(w, 'left_arm', 5, 4, open_ended(iron(IRON, base=1)), .4)
+w.on('left_arm', (3.5, 6.4, 0), (0, -1, -4, 1, 2, 7, iron(IRON, base=1.4)), (0, -2, -7, 1, 1, 4, iron(IRON)), (0, 1, -7, 1, 1, 4, iron(IRON)), (.2, -1, -6, 2, 2, 2, lit(flat((150, 70, 220), 40))), over=(.6, 0, 0))
+for t in (24, -24): w.on('left_arm', (3.7, 6.4, -1), (0, 0 if t > 0 else -7, -.5, 1, 7, 1, iron(IRON, base=2)), rot=(t, 0, 0), over=(.6, 0, 0))
+w = Worn('pearl_sling', 75)
+WOOD = hexes('3a2616 5b3f25 7f5b37 a37c50')
+band(w, 'left_arm', 5, 4, open_ended(cloth(HIDE, folds=.4)), .4)
+w.on('left_arm', (3.5, 6.4, 0), (0, -1, -5, 1, 2, 8, wood(WOOD, along='z')), (.6, -1.5, -3, 3, 3, 4, lambda s: (120, 176, 160) if s.edge else (54, 96, 92)), (.9, -1, 1, 2, 2, 1, wood(hexes('8f7a57 c2ac80'))), over=(.6, 0, 0))
+w.paint('p1', 1, 'left', 0, 1, ['.v.v'], {'v': (200, 110, 255)}, 'v'); w.paint('p1', 1, 'front', 0, 1, ['v.v'], {'v': (200, 110, 255)}, 'v')
+for t in (24, -24): w.on('left_arm', (3.7, 6.4, -2), (0, 0 if t > 0 else -7, -.5, 1, 7, 1, wood(WOOD)), rot=(t, 0, 0), over=(.6, 0, 0))
+w = Worn('backblast', 76)
+OLIVE = hexes('2a2f1a 414829 5a6339 76804e')
+def tube(s):
+    if s.face in ('top', 'bottom') and .5 < s.x < s.w - 1.5 and .5 < s.y < s.h - 1.5: return (12, 10, 10)
+    return pick(OLIVE, 1.7 + s.light + .6 * s.noise(s.X, s.Y, s.Z, 4) - 1.6 * (s.y < 2 or s.y > s.h - 3) * (s.face not in ('top', 'bottom')))
+for y in (4.6, 8): band(w, 'right_arm', y, 2, open_ended(cloth(hexes('6a5c3e 8f7f58 b3a276'), folds=.3)), .4)
+w.on('right_arm', (-4.9, 1.6, 0), (-3, 0, -3, 6, 19, 6, tube), over=(-.6, 0, 0))
+tag(w, 'right_arm', (-5, 3, 1.7))
+
+# Goliath's Greaves: battered, too large, tied on with rope.
+w = Worn('goliaths_greaves', 77)
+BRONZED = metal(BRONZE, stain=hexes('2f4a3a 4f7058 6f8a6a'))
+for b, k in LEGS:
+    w.on(b, (0, 4.6, 0), (-4, 0, -4, 8, 14, 8, open_ended(lambda s: None if s.face == 'back' or s.face in ('left', 'right') and (s.x < 3 if s.face == 'right' else s.x > 4) else BRONZED(s)), {'grow': .9}))
+    w.on(b, (0, 4, -2.6), (-4.5, -2, -1, 9, 4, 2, BRONZED), rot=(-12, 0, 0))
+    for y in (6.4, 9.6): w.on(b, (0, y, 0), (-4, 0, -4, 8, 1, 8, open_ended(cloth(hexes('7a6440 a48a5b d3b98a'), folds=.8, fold=2)), {'grow': 1.1}))
+
+# Vulcan's Brace, on the left leg only.
+w = Worn('vulcans_brace', 78)
+for x in (-2.7, 2.7): w.on('left_leg', (x, 1.4, 0), (-.5, 0, -1, 1, 9, 2, iron(IRON, base=2.2)), (-1, 8, -1.5, 2, 3, 3, iron(IRON, base=3)), (-.5, 11, -1, 1, 9, 2, iron(IRON, base=2.2)))
+for y in (2, 8.6): band(w, 'left_leg', y, 3, open_ended(cloth(HIDE, folds=.4)), .4)
+
+# Feet: the Shoes of Peace, the Hindering Step, the Winged Sandals, the Moon Boots, Bare Feet.
+w = Worn('shoes_of_peace', 79)
+for b, k in LEGS:
+    w.on(b, (0, 9.6, 0), (-4, 0, -4, 8, 5, 8, lambda s: None if s.face == 'top' else cloth(LEATHER, folds=.4, down=.5)(s), {'grow': .45}), (-3.5, 2, -5.5, 7, 3, 2, cloth(LEATHER, base=3, folds=.3, down=.4)))
+    n = w.on(b, (2.3 * k, 10, -.6), (-.5, 0, -1, 1, 4, 3, lambda s: None))
+    w.paint(n, 0, 'left' if k > 0 else 'right', 0, 0, ['.b.', '.cb', 'bcb', '.a.'], FLAME)
+w.on('left_leg', (.4, 10.6, -2.9), (-.5, 0, 0, 1, 4, 1, cloth(hexes('a98a5c d0b484'))), rot=(0, 0, -34), sway=14)
+
+w = Worn('hindering_step', 80)
+for b, k in LEGS:
+    w.on(b, (0, 9, 0), (-4, 0, -4, 8, 6, 8, open_ended(lambda s: None if s.face == 'front' else iron(IRON, base=1.8)(s)), {'grow': .5}))
+    for i, t in enumerate((8, 34, 60)): w.on(b, (0, 9.4 + i * .5, 2.5), (-1.5 + i * .4, 0, 0, 3 - i % 2, 1, 6 - i, iron(IRON, base=2.6, rust=hexes('4a2414 71381e'))), rot=(-10 + t * -.7, 0, 0), hem=-24)
+
+w = Worn('winged_sandals', 81)
+for b, k in LEGS:
+    w.on(b, (0, 11.4, 0), (-4.5, 0, -5.5, 9, 1, 10, cloth(HIDE, folds=.2)))
+    w.on(b, (0, 6.6, 0), (-4, 0, -4, 8, 10, 8, lambda s: None if s.face in ('top', 'bottom') or not (s.y in (0, 8) or s.face == 'front' and (s.y - s.x) % 8 in (0,) or s.face == 'front' and (s.y + s.x) % 8 == 7) else pick(BRONZE, 2.6 + s.r.uniform(-.6, .6)), {'grow': .25}))
+    w.on(b, (2.4 * k, 9.4, 1.4), *[(-.5, -2 * j - 1, j * .5, 1, 2, 5 - j, feathers(BRONZE, base=2.4, w=2, h=2)) for j in range(3)], rot=(24, 8 * k, 0), sway=20)
+
+w = Worn('moon_boots', 82)
+QUILT = hexes('8f8d92 b8b6ba dcdadc f5f4f4')
+def quilt(s):
+    if s.face == 'top': return None
+    return (pick(QUILT, 2.3 + s.light - ((s.y + 1) % 4 == 0) * 1.1 + .4 * s.noise(s.X, s.Y, s.Z, 3)), s.r.random() < .03)
+for b, k in LEGS:
+    w.on(b, (0, 6.6, 0), (-5, 0, -5, 10, 9, 10, quilt, {'grow': .3}), (-5, 4, -7.5, 10, 5, 3, quilt), (-5.5, 9, -8, 11, 2, 14, lambda s: pick(QUILT, .3 + (s.round % 2) * .9)))
+
+w = Worn('bare_feet', 83)
+EARTH = hexes('54281a 7d3f28 a3593a c47a54')
+for b, k in LEGS: w.on(b, (0, 9.2, 0), (-4, 0, -4, 8, 3, 8, open_ended(lambda s: pick(EARTH, .3) if abs(s.noise(s.X, s.Y, s.Z, 2)) < .08 else pick(EARTH, 2 + s.light + .6 * s.noise(s.X, s.Y, s.Z, 3))), {'grow': .7}))
+w.paint('p1', 0, 'front', 3, 0, ['.a.', 'a.a', '.a.'], {'a': (90, 42, 26)})
+
+# The Fig Leaf, before and behind.
+w = Worn('fig_leaf', 84)
+LEAF = hexes('1f3d1a 336027 4d8437 74ab50 a3cf78')
+def leaf(s):
+    """Five lobes: one down, two out to the sides and two above them."""
+    if s.face not in ('front', 'back'): return None
+    x, y = (s.x - (s.w - 1) / 2) / (s.w / 2), s.y / (s.h - 1)
+    for a, long in ((0, 1.0), (52, .95), (-52, .95), (105, .72), (-105, .72)):
+        dx, dy = math.sin(math.radians(a)), math.cos(math.radians(a))
+        u, v = x * dx + (y - .32) * 1.5 * dy, x * dy - (y - .32) * 1.5 * dx
+        if -.1 < u < long and abs(v) < .3 * math.cos((u / long - .45) * 2.1): return LEAF[4] if abs(v) < .06 else pick(LEAF, 2.2 - abs(v) * 3 + .6 * s.noise(s.X, s.Y, s.Z, 2))
+    return LEAF[3] if abs(x) < .1 and y < .3 else None
+w.on('body', (0, 10.2, -2.7), (-6, -1, 0, 13, 14, .01, leaf), rot=(-5, 0, 0), sway=5)
+w.on('body', (0, 10.4, 2.7), (-4, 0, 0, 9, 10, .01, leaf), rot=(5, 0, 0), sway=5)
+
+# Backs: the Pilgrim's Burden, the Brass Choir, Araphel, the Dispersion.
+w = Worn('pilgrims_burden', 85)
+CANVAS = hexes('4a3a26 6b5639 8c7450 ab9169 c9b28a')
+def patched(s):
+    n = s.noise(s.X * .7, s.Y * .7, s.Z * .7 + 8, 5)
+    c = hexes('5c2a22 7c3d30 9a5442') if n > .5 else hexes('3f4636 5a634c 78825f') if n < -.55 else CANVAS
+    return pick(c, (len(c) - 1) * .5 + s.light + .7 * s.noise(s.X, s.Y, s.Z, 3) - ((s.x + s.y) % 9 == 0) * .8)
+w.on('body', (0, -9, 2.4), (-8, 6, 0, 16, 34, 9, patched), (-6, 24, 9, 12, 12, 3, patched), (-7, 0, 0, 14, 6, 8, patched), over=(0, 0, 1))
+w.on('body', (0, -11, 5), (-11, 0, -4, 22, 7, 7, cloth(hexes('4d2620 74382e 9a5040 b97460'), folds=.5, fold=.7, down=.4)), over=(0, 0, 1))
+for x in (-4, 3): w.on('body', (x, -11.2, 5), (0, 0, -4.4, 2, 8, 8, cloth(HIDE, base=1.6, folds=.2)), over=(0, 0, 1))
+w.on('body', (0, 0, 0), (-8, 0, -4, 16, 20, 8, lambda s: pick(HIDE, 1.8 + s.r.uniform(-.4, .4)) if s.face in ('front', 'top') and s.x in (2, 3, 12, 13) else None, {'grow': .35}))
+
+w = Worn('brass_choir', 86)
+BRASS = hexes('3d2a10 6d4d1c a0762c cfa348 f4d68a')
+tarnish = metal(BRASS, stain=hexes('26382e 3f5a46'))
+w.on('body', (0, 1, 2.3), (-7, 0, 0, 14, 16, 8, tarnish), (-5, -2, 1, 10, 2, 6, tarnish), (-6, 3, 8, 12, 9, 3, tarnish), over=(0, 0, 1))
+r = random.Random(3)
+for i in range(9):
+    a = (i - 4) * 15 + r.uniform(-7, 7); h = r.randint(10, 19)
+    n = w.on('body', ((i - 4) * .8, 1.6, 4 + (i % 3) * 1.1), (-1, -h, -1, 2, h, 2, tarnish), (-2, -h - 4, -2, 4, 4, 4, tarnish), over=(0, 0, 1), rot=(-16 + (i % 3) * -10, 0, a), sway=2.5, beat=.012 * (i % 4))
+    for f in ('back', 'front'): w.paint(n, 1, f, 0, 0, ['....', '.##.', '####', '.##.'] if i % 2 else ['.##.', '####', '.##.', '....'], {'#': (24, 8, 10)})
+
+w = Worn('araphel', 87)
+VOID = flat((7, 6, 11), 2)
+for i in range(16): w.on('body', (0, 1, 4), (-4.5, -21, -.5, 9, 4, 1, VOID), (-4.5, -21.6, -.4, 9, 1, .8, lit(flat((190, 196, 216), 16)) if i in (14, 15, 0, 13) else flat((58, 60, 74), 6)), rot=(0, 0, 22.5 * i))
+
+w = Worn('dispersion', 88)
+CROW = hexes('07090c 10161a 1a2726 2a443c 48705e')
+r = random.Random(5)
+for i in range(15):
+    a = (i - 7) * 21
+    w.on('body', (4.2 * math.sin(math.radians(a)), .4, 3.1 * math.cos(math.radians(a))), (-1.5, -10 - i % 2 * 2, 0, 3, 11 + i % 2 * 2, .5, feathers(CROW, base=1.7, w=3, h=3)), rot=(-30 - 8 * (i % 2), a, 0), sway=2, over=(0, -.3, 0))
+
+# The Ouroboros, round the finger next to the thumb, its head over its tail.
+w = Worn('ouroboros', 89)
+SNAKE = hexes('2a4231 46654a 6b8a62 94ad80 c0cfa3')
+w.on('right_arm', (0, 8.6, 0), (-6, 0, -4, 8, 2, 8, open_ended(scales(SNAKE, w=2, h=2)), {'grow': .3}))
+w.on('right_arm', (-1.4, 9, -2.3), (-2, -1, -1, 4, 2, 1, scales(SNAKE, base=3.2)), (2, -.5, -.6, 1, 1, .6, flat((122, 31, 26))))
+w.paint('p1', 0, 'front', 0, 0, ['g..g'], {'g': (240, 184, 46)}, 'g')
+
+# The Carp's Tail, on land: scales, and a hem like a fin.
+w = Worn('carps_tail', 90)
+KOI = hexes('6e1a10 a8301a d9532a f28a3c ffc46a')
+def koi(s):
+    if s.face == 'top': return None
+    if s.noise(s.X, s.Y, s.Z, 5) > .5: return scales(hexes('b8a898 e0d6c8 f8f4ec'), w=4, h=3)(s)
+    return scales(KOI, w=4, h=3)(s)
+fin = lambda s: None if s.face in ('top', 'bottom') or s.y > 5 - (s.round * 3) % 4 else pick(hexes('d8c8c0 f0e6e0 fffaf6'), 1 + (s.round % 2) - (s.y > 3) * .5)
+for b, k in LEGS: w.on(b, (0, 0, 0), (-4, 0, -4, 8, 19, 8, koi, {'grow': .4})), w.on(b, (0, 9, 0), (-5, 0, -5, 10, 7, 10, fin, {'grow': .4}))
+
+# The Six Wings, folded: two up beside the head, two at the back, two down about the legs, with eyes among the feathers.
+w = Worn('six_wings', 91)
+PLUME = hexes('a9a698 cfccc0 ebe9df fbfaf5')
+EYED = {'w': (252, 250, 240), 'b': (70, 150, 200), '#': (20, 20, 30), 'g': (206, 160, 70)}
+for k in (1, -1):
+    for y, a, long, up in ((1.5, 168, 30, 1), (2.5, 58, 34, 2), (5, 20, 34, 3)):
+        # A covert at the shoulder, and seven quills fanned under it, the longest in the middle.
+        for j in range(7):
+            q = long - 3 * abs(j - 2) - (j > 4) * 3
+            w.on('body', (1.4 * k, y, 2.7 + up * .35 + j * .07), (-1.5, 4, 0, 4 if k > 0 else 4, q - 4, .5, feathers(PLUME, base=1.7 + .15 * (j % 3), w=4, h=6)), rot=(3 + up * 3, 0, -(a - 26 + j * 9) * k), sway=2 + up, over=(0, 0, 1))
+        n = w.on('body', (1.4 * k, y, 3.2 + up * .35), (-3.5, 0, 0, 7, long * 4 // 10, 1.5, feathers(PLUME, base=2.4, w=3, h=3)), rot=(3 + up * 3, 0, -a * k), sway=2 + up, over=(0, 0, 1))
+        for x, yy in ((1, 2), (3, 7)): w.paint(n, 0, 'back', x, yy, ['.gg.', 'wb#w', '.gg.'], EYED)
