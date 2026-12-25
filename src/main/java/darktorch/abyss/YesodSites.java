@@ -212,9 +212,11 @@ final class YesodSites {
 
     // ---- The sky, measured ----
 
-    /** After the Jantar Mantar: a sundial as big as a house with a stair up its edge, a bowl sunk in the ground, and a ring of small dials. */
+    /** After the Jantar Mantar: a sundial as big as a house with a stair up its edge, a bowl sunk in the ground, two round buildings to read heights in, and a ring of small dials. */
     private static void observatory(Site s) {
-        pave(s, 15);
+        pave(s, 20);
+        ring(s, -11, -10, false);
+        ring(s, 11, -10, s.roll(0, 0, 281) < 0.6);
         for (int z = -9; z <= 5; z++) {
             int up = 5 - z;
             for (int x = -1; x <= 1; x++) {
@@ -245,11 +247,42 @@ final class YesodSites {
         s.set(0, -2, 10, dial());
         for (int k = 0; k < 8; k++) {
             double a = k * Math.PI / 4 + Math.PI / 8;
-            int x = (int) Math.round(Math.cos(a) * 12.5), z = (int) Math.round(Math.sin(a) * 12.5);
+            int x = (int) Math.round(Math.cos(a) * 16.5), z = (int) Math.round(Math.sin(a) * 16.5);
             if (AbyssMap.hypot(x, z - 10) < 6) continue;
             s.set(x, 1, z, AbyssBlocks.MOON_DIAL.get().defaultBlockState().setValue(MoonDialBlock.PHASE, k));
         }
         s.chest(0, 1, -5, S, "yesod_observatory");
+    }
+
+    /** A round wall of arches as high as the pillar in its middle, with the marks on the floor and up the wall. The pillar's shadow reads the height of whatever's shining. */
+    private static void ring(Site s, int cx, int cz, boolean broken) {
+        for (int x = -5; x <= 5; x++) for (int z = -5; z <= 5; z++) {
+            double d = AbyssMap.hypot(x, z), a = Math.atan2(z, x);
+            if (d > 5.2) continue;
+            int spoke = Math.floorMod((int) Math.round(a / (Math.PI / 4)), 8);
+            boolean on = Math.abs(a - Math.round(a / (Math.PI / 4)) * (Math.PI / 4)) * d < 0.6;
+            if (d > 4.2) {
+                // Gone on one side, with some of it left lying where it was.
+                int high = broken && AbyssMap.noise(s.i.hash() + 282, x / 3.0 + 9, z / 3.0) > 0.5 ? 1 + (int) (s.roll(x, z, 283) * 3) : 7;
+                boolean door = !on && spoke >= 0;
+                for (int y = 1; y <= high; y++) {
+                    if (door && (y < 3 || y == 5)) continue;
+                    s.set(cx + x, y, cz + z, y == 7 ? block("violet_bricks") : y == 4 ? block("crescent_violet_rock") : block("whitewash"));
+                }
+                continue;
+            }
+            s.set(cx + x, 0, cz + z, on ? block("crescent_violet_rock") : (int) d == 3 ? block("violet_bricks") : block("whitewash"));
+            if (d < 0.5) {
+                s.fill(cx, 1, cz, cx, broken ? 4 : 7, cz, block("polished_violet_rock"));
+                if (!broken) s.set(cx, 8, cz, block("violet_brick_wall"));
+            }
+        }
+        // Slabs between the marks to stand on and read them.
+        for (int k = 0; k < 4; k++) {
+            int x = k < 2 ? 2 : -2, z = k % 2 == 0 ? 1 : -1;
+            s.set(cx + x, 1, cz + z, block("polished_violet_rock_slab"));
+            s.set(cx + z, 1, cz + x, block("polished_violet_rock_slab"));
+        }
     }
 
     // ---- La Mancha ----

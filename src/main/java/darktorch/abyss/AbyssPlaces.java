@@ -12,7 +12,7 @@ final class AbyssPlaces {
 
     /** Remnants in the order AbyssSites picks them by. */
     private static final List<String> REMNANTS = List.of("throne", "doorway", "stair", "table", "colonnade", "casts");
-    static final List<String> NAMES = List.of("throne", "doorway", "stair", "table", "colonnade", "casts", "pool", "shard", "crown", "thorns", "star", "starfield", "scorched", "wheel", "stacks", "camp", "night", "tarn", "graveyard", "weeping", "barrow", "colonnade_drowned", "vigil", "loam", "rain", "thunder", "ice", "meadow", "scar", "shrine", "hospice", "campfire", "oil", "lotus", "node", "live_ore", "court", "tent", "shelter", "palace", "storm", "landing", "rock", "doubt", "doubt_camp", "doubt_wood", "deep", "scorched_island", "cinder", "vent", "blades", "soul", "slag", "petards", "maiden", "crucible", "pillories", "cell", "city", "dead_city", "gate", "court1", "court2", "court3", "cathedral", "crypt", "heart", "disputers", "root", "curtain", "marble", "statues", "grove", "chapel", "rootfall", "garden", "hedges", "fountain", "glasshouse", "mouth", "giant", "fallen", "roost", "tower", "serpent", "mire", "lodge", "stone_camp", "bower", "moonrock", "granaries", "stepwell", "dreaming", "ivory", "observatory", "mills", "mount", "terrace", "moon_camp", "well", "pit", "wreck", "ribs", "colony", "stones", "vault");
+    static final List<String> NAMES = List.of("throne", "doorway", "stair", "table", "colonnade", "casts", "pool", "shard", "crown", "thorns", "star", "starfield", "scorched", "wheel", "stacks", "camp", "night", "tarn", "graveyard", "weeping", "barrow", "colonnade_drowned", "vigil", "loam", "rain", "thunder", "ice", "meadow", "scar", "shrine", "hospice", "campfire", "oil", "lotus", "node", "live_ore", "court", "tent", "shelter", "palace", "storm", "landing", "rock", "doubt", "doubt_camp", "doubt_wood", "deep", "scorched_island", "cinder", "vent", "blades", "soul", "slag", "petards", "maiden", "crucible", "pillories", "cell", "city", "dead_city", "gate", "court1", "court2", "court3", "cathedral", "crypt", "heart", "disputers", "root", "curtain", "marble", "statues", "grove", "chapel", "rootfall", "garden", "hedges", "fountain", "glasshouse", "mouth", "giant", "fallen", "roost", "tower", "serpent", "mire", "lodge", "grotto", "stone_camp", "bower", "moonrock", "granaries", "stepwell", "dreaming", "ivory", "observatory", "mills", "mount", "terrace", "moon_camp", "well", "pit", "wreck", "ribs", "colony", "stones", "vault");
     private static final int REACH = 1600;
 
     static int slabOf(String name) {
@@ -26,7 +26,7 @@ final class AbyssPlaces {
         boolean slag = i.kind() == AbyssMap.Kind.SLAG;
         if (i.slab() == AbyssMap.NETZACH) return switch (i.kind()) {
             case MONSTER -> name.equals(NetzachSites.giant(i) ? "giant" : "mouth");
-            case CAMP -> name.equals(switch (NetzachSites.camp(i)) { case BOWER -> "bower"; case LODGE -> "lodge"; case MOUTH -> "stone_camp"; });
+            case CAMP -> name.equals(switch (NetzachSites.camp(i)) { case BOWER -> "bower"; case LODGE -> "lodge"; case GROTTO -> "grotto"; case MOUTH -> "stone_camp"; });
             default -> name.equals(i.kind().name().toLowerCase(java.util.Locale.ROOT));
         };
         if (i.slab() == AbyssMap.YESOD && AbyssMap.vault(i)) return name.equals("vault");

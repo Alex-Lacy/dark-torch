@@ -470,7 +470,8 @@ public final class AbyssMap {
             case ROOST -> 5;
             case GRANARIES -> 17;
             case STEPWELL -> 19;
-            case DREAMING, IVORY, OBSERVATORY -> 15;
+            case DREAMING, IVORY -> 15;
+            case OBSERVATORY -> 20;
             case MILLS -> 13;
             case MOUNT -> 21;
             case TERRACE -> 6;

@@ -25,11 +25,11 @@ final class NetzachSites {
     private static final BlockState AIR = Blocks.AIR.defaultBlockState();
 
     /** What a camp here is. One in six is the Queen's. */
-    enum Camp { BOWER, LODGE, MOUTH }
+    enum Camp { BOWER, LODGE, GROTTO, MOUTH }
 
     static Camp camp(Island i) {
         double k = AbyssMap.unit(i.hash(), 99);
-        return k < 1 / 6.0 ? Camp.BOWER : k < 0.6 ? Camp.LODGE : Camp.MOUTH;
+        return k < 1 / 6.0 ? Camp.BOWER : k < 0.45 ? Camp.LODGE : k < 0.72 ? Camp.GROTTO : Camp.MOUTH;
     }
 
     static boolean giant(Island i) {
@@ -57,6 +57,7 @@ final class NetzachSites {
                 switch (camp(s.i)) {
                     case BOWER -> bower(s);
                     case LODGE -> lodge(s);
+                    case GROTTO -> grotto(s);
                     case MOUTH -> mouth(s, true);
                 }
             }
@@ -666,6 +667,55 @@ final class NetzachSites {
         s.set(-3, 1, -4, half("laurelwood_slab", true));
         s.table(-3, 2, -4, Tables.CAMP_TABLE);
         comforts(s, 2, -8);
+    }
+
+    /** A cave that was built, as rich people's gardens had them: rough outside, a proper arch to go in by, and a round room set with bright stones, open to the sky. */
+    private static void grotto(Site s) {
+        for (int x = -11; x <= 11; x++) for (int z = -16; z <= -1; z++) for (int y = 0; y <= 11; y++) {
+            double rough = (AbyssMap.noise(s.i.hash() + 113, (x + y * 0.6) / 2.6, (z - y * 0.8) / 2.6) - 0.5) * 0.75;
+            boolean rock = q(x / 9.6, y / 9.4, (z + 8.5) / 7.0) + rough < 1;
+            double in = q(x / 5.9, (y - 0.5) / 6.3, (z + 8.5) / 4.9);
+            boolean way = Math.abs(x) < 2 && y < 5 && z > -6 || Math.abs(x) == 2 && y < 4 && z > -6, sky = AbyssMap.hypot(x, z + 8.5) < 1.9 && y > 4;
+            if (y == 0) {
+                if (in < 1 || way && z < -1) s.set(x, 0, z, AbyssMap.hypot(x, z + 8) < 2.4 ? block("dry_moss") : (int) AbyssMap.hypot(x, z + 8) == 3 ? block("polished_travertine") : block("travertine_bricks"));
+            } else if (in < 1 || sky || way) s.set(x, y, z, AIR);
+            else if (rock) {
+                double k = s.roll(x * 40 + y, z, 114);
+                // Set with whatever shone.
+                s.set(x, y, z, in > 1.6 || k > 0.3 ? carved(s, x, y, z) : k < 0.05 ? block("travertine_emerald_ore") : k < 0.13 ? block("travertine_copper_ore") : k < 0.22 ? PLATE : block("polished_travertine"));
+            }
+        }
+        // What drips from the roof was carved to look as if it dripped.
+        for (int x = -5; x <= 5; x++) for (int z = -12; z <= -5; z++) if (AbyssMap.hypot(x, z + 8.5) > 2.4 && s.roll(x, z, 115) < 0.3) for (int y = 9; y > 3; y--) {
+            if (!s.b.get(s.wx(x, z), s.y + y, s.wz(x, z)).isAir() && s.b.get(s.wx(x, z), s.y + y - 1, s.wz(x, z)).isAir()) {
+                s.fill(x, y - 1 - (int) (s.roll(x, z, 116) * 2), z, x, y - 1, z, block("travertine_wall"));
+                break;
+            }
+        }
+        // The arch, with a green face over it that used to spit water.
+        for (int e = -1; e <= 1; e += 2) {
+            s.fill(e * 3, 0, -2, e * 3, 5, -2, block("travertine_bricks"));
+            s.set(e * 3, 1, -2, block("polished_travertine"));
+            s.set(e * 3, 5, -2, block("chiseled_travertine"));
+            s.set(e * 2, 4, -2, block("travertine_bricks"));
+            s.fill(e * 4, 1, -3, e * 4, 6, -3, carved(s, e * 4, 3, -3));
+        }
+        s.fill(-3, 6, -2, 3, 6, -2, block("polished_travertine"));
+        s.fill(-2, 5, -2, 2, 5, -2, block("travertine_bricks"));
+        s.fill(-3, 5, -3, 3, 7, -3, block("travertine"));
+        s.fill(-1, 7, -2, 1, 8, -2, VERDIGRIS);
+        s.set(0, 5, -2, PLATE);
+        s.set(0, 7, -2, GRATE);
+        s.set(0, 9, -2, half("travertine_brick_slab", false));
+        // Somebody on a rock in the middle of the pool, or their feet.
+        s.set(0, 1, -8, block("travertine"));
+        s.set(0, 2, -8, block("polished_travertine"));
+        if (s.roll(0, 0, 117) < 0.5) s.set(0, 3, -8, block("travertine_wall"));
+        s.chest(0, 1, -12, S, "netzach_camp");
+        s.set(-4, 1, -10, block("polished_travertine"));
+        s.table(-4, 2, -10, Tables.CAMP_TABLE);
+        for (int k = 0; k < 8; k++) vine(s, (int) (s.roll(k, 0, 118) * 13) - 6, 7, -1, 2 + (int) (s.roll(k, 1, 118) * 4));
+        comforts(s, 4, -10);
     }
 
     /** How far out the Queen's hedge stands. What follows you stops at it. */
