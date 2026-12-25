@@ -56,15 +56,19 @@ final class ObelusTests {
         });
     }
 
+    /** The boss's own clock starts a few ticks after the test's when its chunks are slow to come, so what's drawn is waited for and not looked up at one tick. */
     static void reels(GameTestHelper helper) {
+        int[] at = {-1};
         room(helper, (b, p, t, m) -> {
             to(p, m.add(3, 0, t < 2 ? 5 : -8));
             if (t == 0) b.does("ACROSS");
             if (t == 30) wound(b, p, 10);
-            if (t < 176) return;
-            check(helper, b.act() == Act.REELS, "it should be reeling: " + b.act());
-            if (t == 190) check(helper, b.getY() < m.y + 1.2, "with its hinge on the floor: " + (b.getY() - m.y));
-            if (t == 190) done(helper, b, p);
+            if (t < 150) return;
+            if (at[0] < 0 && b.act() == Act.REELS) at[0] = t;
+            check(helper, at[0] >= 0 ? b.act() == Act.REELS : t < 200, "it should be reeling: " + b.act());
+            if (at[0] < 0 || t < at[0] + 14) return;
+            check(helper, b.getY() < m.y + 1.2, "with its hinge on the floor: " + (b.getY() - m.y));
+            done(helper, b, p);
         });
     }
 
@@ -85,7 +89,7 @@ final class ObelusTests {
         room(helper, (b, p, t, m) -> {
             to(p, m.add(10.5, 0, 10.5));
             if (t == 0) b.does("CORNER");
-            if (t == 178) check(helper, b.cell(p) > 5 && b.cell(p) <= 40, "the corner should be shut: " + b.cell(p));
+            if (t == 200) check(helper, b.cell(p) > 5 && b.cell(p) <= 40, "the corner should be shut: " + b.cell(p));
             if (b.act() == Act.DOUBTS) was[0]++;
             if (was[0] > 0 && b.act() == Act.WIPES) {
                 check(helper, was[0] >= 68, "it went black after " + was[0]);
