@@ -93,6 +93,12 @@ public final class RelicLoot {
             new Relic(Relics.SHIELD_OF_FAITH, Grade.YETZIRAH, Floor.GEVURAH, true),
             new Relic(Relics.GOLD_LACQUER, Grade.ASSIAH, Floor.TIFERET, false),
             new Relic(Relics.VOTIVE_CANDLE, Grade.ASSIAH, Floor.TIFERET, false),
+            // Yesod's: their own places (the skeleton, the dry pit, the crate from Hod, the full-Moon island) aren't built yet.
+            new Relic(Relics.MOON_BOOTS, Grade.YETZIRAH, Floor.YESOD, true),
+            new Relic(Relics.COAT_OF_MANY_COLOURS, Grade.BRIAH, Floor.YESOD, true),
+            new Relic(Relics.SILVER_SWARM, Grade.BRIAH, Floor.YESOD, true),
+            new Relic(Relics.PECTORAL_OF_RIGHTEOUSNESS, Grade.BRIAH, Floor.YESOD, true),
+            new Relic(Relics.TWENTY_PIECES_OF_SILVER, Grade.ASSIAH, Floor.YESOD, false),
             // Hod's: their own places (Lost Property, the post room, the sorting office, an evidence vault) aren't built yet.
             new Relic(Relics.HELMET_OF_SALVATION, Grade.YETZIRAH, Floor.HOD, true),
             new Relic(Relics.IRON_ROAD, Grade.YETZIRAH, Floor.HOD, true),

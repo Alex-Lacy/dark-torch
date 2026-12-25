@@ -88,6 +88,12 @@ final class RelicEvents {
         bus.addListener(FullQuiver::drops);
         bus.addListener(Wedjat::drops);
         bus.addListener(DropOfGall::incoming);
+        bus.addListener(YesodRelics::coat);
+        bus.addListener(YesodRelics::moonKnock);
+        bus.addListener(YesodRelics::swarmWakes);
+        bus.addListener(YesodRelics::righteous);
+        bus.addListener(YesodRelics::forgotten);
+        bus.addListener(YesodRelics::staysBought);
         bus.addListener(HodRelics::headStaysClear);
         bus.addListener(HodRelics::landed);
         bus.addListener(HodRelics::layRail);
@@ -162,6 +168,7 @@ final class RelicEvents {
         SootJarItem.tick(p);
         LampRoom.step(p);
         PareidoliaItem.tick(p);
+        YesodRelics.moon(p);
         if (p.tickCount % 10 != 0) return;
         scarab(p);
         Rings.tick(p);
@@ -172,6 +179,7 @@ final class RelicEvents {
         TheLot.tick(p);
         WidowsCruse.tick(p);
         Wedjat.tick(p);
+        YesodRelics.swarm(p);
         if (Relics.isWorn(p, Relics.GRAEAES_EYE.get())) RelicNet.send(p, new RelicNet.Chests(chests(p)));
     }
 
