@@ -53,6 +53,8 @@ public final class Abyss {
 
     /** How far ahead of a veil the far side's chunks are loaded, and how wide. */
     public static final int PRELOAD = Slabs.VEIL_HALF + 80, PRELOAD_RADIUS = VIEW_DISTANCE + 1;
+    /** So close to where a veil is crossed that the far side is made ready whichever way anyone is going. */
+    private static final int AT_THE_VEIL = 24;
 
     public static void register(IEventBus modBus, IEventBus gameBus) {
         GENERATORS.register(modBus);
@@ -209,9 +211,11 @@ public final class Abyss {
             }
             if (Slabs.crossesDown(slab, y) || Slabs.crossesUp(slab, y)) crossing.add(e);
             else if (preload && e instanceof Player) {
-                // Approaching a veil: have the far side ready before we get there.
-                if ((y < Slabs.downAt(slab) + PRELOAD || slab == AbyssMap.MALKUTH - 1 && e.getDeltaMovement().y < 0) && slab < Slabs.COUNT - 1) ticket(level, e, AbyssMap.below(slab));
-                else if (y > Slabs.UP_AT - PRELOAD && slab > 0) ticket(level, e, AbyssMap.above(slab));
+                // Approaching a veil: have the far side ready before we get there. Someone flying level near one isn't on the way through it, and
+                // making a second floor all along their way leaves the one they're on behind.
+                double rise = e.getKnownMovement().y, down = y - Slabs.downAt(slab), up = Slabs.UP_AT - y;
+                if ((down < PRELOAD && (rise < -0.05 || down < AT_THE_VEIL) || slab == AbyssMap.MALKUTH - 1 && e.getDeltaMovement().y < 0) && slab < Slabs.COUNT - 1) ticket(level, e, AbyssMap.below(slab));
+                else if (up < PRELOAD && (rise > 0.05 || up < AT_THE_VEIL) && slab > 0) ticket(level, e, AbyssMap.above(slab));
             }
         }
         for (Entity e : crossing) cross(level, e);

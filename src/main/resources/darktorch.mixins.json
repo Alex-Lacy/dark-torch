@@ -6,6 +6,7 @@
   "mixins": [
     "LightEngineMixin",
     "HeightmapMixin",
+    "PalettedContainerMixin",
     "EntityMixin",
     "ProjectileWeaponItemMixin",
     "InventoryMixin",

@@ -559,8 +559,43 @@ public final class AbyssMap {
         return i.kind == Kind.MOONROCK && k >= 0.72 && k < 0.8 && i.y > (Moon.LOW_TIDE + Moon.HIGH_TIDE) / 2 + 6;
     }
 
-    /** The land of an island in one column: {top, bottom} (both inclusive), or null where there's none. */
+    /** The last columns worked out. Making one chunk asks for the same ones many times over: for its ground, its growths, its vines. */
+    private static final class Columns {
+        static final int SIZE = 4096;
+        final Island[] island = new Island[SIZE];
+        final double[] x = new double[SIZE], z = new double[SIZE];
+        final int[][] land = new int[SIZE][];
+        /** The last island asked about, and how much of its middle is level. */
+        Island last;
+        double level;
+
+        double level(Island i) {
+            if (i != last) {
+                level = flat(i);
+                last = i;
+            }
+            return level;
+        }
+    }
+
+    private static final ThreadLocal<Columns> COLUMNS = ThreadLocal.withInitial(Columns::new);
+
+    /** The land of an island in one column: {top, bottom} (both inclusive, and not to be written to), or null where there's none. */
     public static int[] column(Island i, double x, double z) {
+        double dx = x - i.x, dz = z - i.z, far = i.r * 1.3 + 1;
+        if (dx * dx + dz * dz > far * far) return null;
+        Columns had = COLUMNS.get();
+        int at = (int) ((long) Math.floor(x) & 31 | ((long) Math.floor(z) & 31) << 5 | (i.hash & 3) << 10);
+        if (had.island[at] == i && had.x[at] == x && had.z[at] == z) return had.land[at];
+        int[] land = workOut(i, x, z, had.level(i));
+        had.island[at] = i;
+        had.x[at] = x;
+        had.z[at] = z;
+        had.land[at] = land;
+        return land;
+    }
+
+    private static int[] workOut(Island i, double x, double z, double level) {
         double dx = x - i.x, dz = z - i.z;
         double d = Math.sqrt(dx * dx + dz * dz);
         if (d > i.r * 1.3 + 1) return null;
@@ -650,7 +685,6 @@ public final class AbyssMap {
         double cone = Math.pow(1 - k, i.slab == DAAT ? 0.75 : 1.2);
         double spur = noise(i.hash + 3, x / 6, z / 6);
         double under = 2 + i.thick * cone * (0.55 + 0.6 * spur * spur) + (spur > 0.72 ? (spur - 0.72) * i.thick * 0.9 : 0);
-        double level = flat(i);
         if (d < level + 5 && level > 0) {
             double blend = Math.clamp((d - level) / 5, 0, 1);
             top = (i.y + 0.5) * (1 - blend) + top * blend;
