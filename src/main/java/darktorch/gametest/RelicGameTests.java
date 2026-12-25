@@ -46,6 +46,8 @@ final class RelicGameTests {
         add(event, env, "the_lost_keeps_what_despawns", RelicGameTests::theLost);
         add(event, env, "scarabs_add_hearts", RelicGameTests::scarabs);
         add(event, env, "cestus_adds_a_point_to_every_blow", RelicGameTests::cestus);
+        add(event, env, "albatross_never_drowns", RelicGameTests::albatross);
+        add(event, env, "greaves_halve_knockback", RelicGameTests::greaves);
         add(event, env, "sandal_walks_on_magma", RelicGameTests::sandal);
         add(event, env, "tear_heals_the_still", RelicGameTests::tear);
         add(event, env, "caught_star_burns_all_but_its_holder", RelicGameTests::star);
@@ -240,6 +242,23 @@ final class RelicGameTests {
         wear(helper, p, Relics.RING_OF_MARS.get());
         ticks(p, 20);
         check(helper, p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) == damage + 2, "with Mars's ring it should be 2");
+    }
+
+    static void albatross(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.ALBATROSS.get());
+        p.setAirSupply(-10);
+        ticks(p, 1);
+        check(helper, p.getAirSupply() == p.getMaxAirSupply(), "air should be full, is " + p.getAirSupply());
+    }
+
+    static void greaves(GameTestHelper helper, ServerPlayer p) {
+        double speed = p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS, new ItemStack(Relics.GOLIATHS_GREAVES.get()));
+        ticks(p, 20);
+        double kb = p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE);
+        check(helper, Math.abs(kb - 0.5) < 1e-6, "knockback resistance should be a half, is " + kb);
+        check(helper, p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR) >= 6, "netherite's armour, 6");
+        check(helper, Math.abs(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) - speed * 0.95) < 1e-6, "5% slower");
     }
 
     /** Jupiter's ring gives a heart and Mars's a point of damage; the Week gives both, and a ring with the Week counts once. */

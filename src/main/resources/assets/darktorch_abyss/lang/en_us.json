@@ -1211,5 +1211,11 @@
  "item.darktorch.cestus_of_eryx.lore": "Ox-hide, sewn with lead and iron. They were still stained.",
  "item.darktorch.owls_eye": "Owl's Eye",
  "item.darktorch.owls_eye.does": "You see in the abyss as abyssal armour does. Strong light dazzles you.",
- "item.darktorch.owls_eye.lore": "It has never seen the sun, and never missed it."
+ "item.darktorch.owls_eye.lore": "It has never seen the sun, and never missed it.",
+ "item.darktorch.albatross": "Albatross",
+ "item.darktorch.albatross.does": "You never drown.",
+ "item.darktorch.albatross.lore": "Instead of the cross, the Albatross about my neck was hung.",
+ "item.darktorch.goliaths_greaves": "Goliath's Greaves",
+ "item.darktorch.goliaths_greaves.does": "As strong as netherite. Knockback moves you half as far. They are heavy: you walk a little slower.",
+ "item.darktorch.goliaths_greaves.lore": "And he had greaves of brass upon his legs."
 }

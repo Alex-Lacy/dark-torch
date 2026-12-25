@@ -144,6 +144,10 @@ public final class Relics {
     public static final DeferredItem<PilgrimsBadge> PILGRIMS_BADGE = item("pilgrims_badge", PilgrimsBadge::new, p -> p.stacksTo(1));
     public static final DeferredItem<RelicItem> CESTUS_OF_ERYX = relic("cestus_of_eryx", Grade.ASSIAH, false);
     public static final DeferredItem<RelicItem> OWLS_EYE = relic("owls_eye", Grade.YETZIRAH, false);
+    public static final DeferredItem<RelicItem> ALBATROSS = relic("albatross", Grade.ASSIAH, false);
+    /** Netherite's leggings in all but look and weight (relics/build-entries/03-binah.md). Worn as armour, not in a relic place. */
+    public static final DeferredItem<RelicItem> GOLIATHS_GREAVES = item("goliaths_greaves", p -> new RelicItem(p, Grade.YETZIRAH, false),
+            p -> p.humanoidArmor(net.minecraft.world.item.equipment.ArmorMaterials.NETHERITE, net.minecraft.world.item.equipment.ArmorType.LEGGINGS).fireResistant());
     public static final DeferredItem<LampItem> LAMP = item("lamp", LampItem::new, p -> p.stacksTo(1).fireResistant());
 
     /** A planet's ring. */

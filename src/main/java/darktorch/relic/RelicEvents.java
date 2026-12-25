@@ -126,6 +126,8 @@ final class RelicEvents {
         // Fire goes out twice as fast: this takes the second tick.
         if (p.getRemainingFireTicks() > 1 && Relics.isWorn(p, Relics.EMPEDOCLES_SANDAL.get())) p.setRemainingFireTicks(p.getRemainingFireTicks() - 1);
         tear(p);
+        // The Albatross: your air never runs down, in any liquid.
+        if (p.getAirSupply() < p.getMaxAirSupply() && Relics.isWorn(p, Relics.ALBATROSS.get())) p.setAirSupply(p.getMaxAirSupply());
         BalmItem.tick(p);
         ThreadItem.ride(p);
         KeraunosItem.tick(p);

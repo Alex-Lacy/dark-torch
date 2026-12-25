@@ -75,6 +75,10 @@ public final class Rings {
         set(p, Attributes.ATTACK_DAMAGE, CESTUS, Relics.isWorn(p, Relics.CESTUS_OF_ERYX.get()) ? CESTUS_DAMAGE : 0, AttributeModifier.Operation.ADD_VALUE);
         set(p, Attributes.MOVEMENT_SPEED, MERCURY * power(p, Planet.MERCURY), AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
         set(p, Attributes.SNEAKING_SPEED, MOON_SNEAK * power(p, Planet.MOON), AttributeModifier.Operation.ADD_VALUE);
+        // Goliath's Greaves: netherite's own tenth of knockback and four tenths more, so half; and 5% slower.
+        boolean greaves = p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.LEGS).is(Relics.GOLIATHS_GREAVES.get());
+        set(p, Attributes.KNOCKBACK_RESISTANCE, GREAVES, greaves ? GREAVES_KNOCKBACK : 0, AttributeModifier.Operation.ADD_VALUE);
+        set(p, Attributes.MOVEMENT_SPEED, GREAVES, greaves ? -GREAVES_SLOW : 0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         if (p.getHealth() > p.getMaxHealth()) p.setHealth(p.getMaxHealth());
     }
 
@@ -84,6 +88,8 @@ public final class Rings {
 
     private static final Identifier CESTUS = DarkTorchMod.id("cestus_of_eryx");
     static final double CESTUS_DAMAGE = 1;
+    private static final Identifier GREAVES = DarkTorchMod.id("goliaths_greaves");
+    static final double GREAVES_KNOCKBACK = 0.4, GREAVES_SLOW = 0.05;
 
     private static void set(ServerPlayer p, Holder<Attribute> attribute, Identifier id, double amount, AttributeModifier.Operation op) {
         AttributeInstance a = p.getAttribute(attribute);

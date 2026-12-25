@@ -66,6 +66,8 @@ public final class RelicLoot {
             // To move to the Greater Ophan when its signature drop is ruled (section 33).
             new Relic(Relics.GRAEAES_EYE, Grade.YETZIRAH, Floor.CHOKMAH, true),
             new Relic(Relics.MOURNERS_VEIL, Grade.ASSIAH, Floor.BINAH, false),
+            new Relic(Relics.ALBATROSS, Grade.ASSIAH, Floor.BINAH, false),
+            new Relic(Relics.GOLIATHS_GREAVES, Grade.YETZIRAH, Floor.BINAH, false),
             new Relic(Relics.HEART_SCARAB, Grade.ASSIAH, Floor.BINAH, false),
             new Relic(Relics.RING_OF_SATURN, Grade.ASSIAH, Floor.BINAH, false),
             // To move to the Weeping Mother once she exists (section 33).
