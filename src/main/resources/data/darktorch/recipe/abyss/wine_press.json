@@ -1,0 +1,17 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "building",
+ "pattern": [
+  "# #",
+  "###",
+  "/ /"
+ ],
+ "key": {
+  "#": "darktorch:laurelwood_planks",
+  "/": "minecraft:stick"
+ },
+ "result": {
+  "id": "darktorch:wine_press",
+  "count": 1
+ }
+}

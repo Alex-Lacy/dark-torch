@@ -35,7 +35,7 @@ final class YesodSites {
             case OBSERVATORY -> observatory(s);
             case MILLS -> mills(s);
             case MOUNT -> mount(s);
-            case TERRACE -> terrace(s);
+            case WELL -> Wells.build(s.b, s.x, s.y, s.z);
             case CAMP -> camp(s);
             case MOONROCK -> plain(s);
             default -> {}
@@ -117,7 +117,7 @@ final class YesodSites {
         // The door looks in at the threshing floor.
         double d = AbyssMap.hypot(cx, cz);
         for (double t = 2.6; t < 5.2; t += 0.5) for (int y = 1; y <= 2; y++) s.set((int) Math.round(cx - cx / d * t), y, (int) Math.round(cz - cz / d * t), AIR);
-        if (k % 3 == 0) s.chest(cx, 1, cz, Math.abs(cx) > Math.abs(cz) ? cx > 0 ? W : E : cz > 0 ? N : S, "yesod_granary");
+        if (k % 3 == 0) s.chest(cx, 1, cz, Math.abs(cx) > Math.abs(cz) ? cx > 0 ? W : E : cz > 0 ? N : S, "yesod_granary", k == 0 ? 0.1 : 0);
         else for (int m = 0; m < 4; m++) s.set(cx + m % 2 * (cx > 0 ? 1 : -1), 1 + m / 2, cz, s.roll(k, m, 214) < 0.7 ? Blocks.HAY_BLOCK.defaultBlockState() : AIR);
     }
 
@@ -145,7 +145,7 @@ final class YesodSites {
             } else s.set(x, -down, z, (x + z & 1) == 0 ? block("polished_violet_rock") : block("violet_bricks"));
             s.set(x, -down - 1, z, block("violet_bricks"));
         }
-        s.chest(0, -deep + 1, 0, S, "yesod_stepwell");
+        s.chest(0, -deep + 1, 0, S, "yesod_stepwell", 1 / 4.0);
         // The pavilion the king watched from.
         for (int x = -4; x <= 4; x += 4) for (int z = -top - 3; z <= -top; z += 3) pillar(s, x, 1, z, 5, "violet");
         s.fill(-5, 6, -top - 4, 5, 6, -top + 1, block("violet_bricks"));
@@ -173,7 +173,7 @@ final class YesodSites {
         }
         s.fill(-4, -8, -13, 4, -2, -13, block("violet_bricks"));
         s.set(0, -5, -13, MoonMarkBlock.at(-13));
-        s.chest(0, -8, -12, S, "yesod_stepwell");
+        s.chest(0, -8, -12, S, "yesod_stepwell", 1 / 4.0);
         s.set(-3, 1, 17, MoonMarkBlock.at(14));
         s.set(3, 1, 17, MoonMarkBlock.at(20));
     }
@@ -206,7 +206,7 @@ final class YesodSites {
             cot(s, x, 1, -9, S);
             s.set(x + 1, 1, -10, Math.floorMod(x, 2) == 0 ? Blocks.CANDLE.defaultBlockState().setValue(net.minecraft.world.level.block.CandleBlock.LIT, true) : AIR);
         }
-        s.chest(0, 1, -10, S, horn ? "yesod_temple" : "yesod_ivory");
+        s.chest(0, 1, -10, S, horn ? "yesod_temple" : "yesod_ivory", 1 / 4.0);
         s.set(0, 1, 0, dial());
         s.set(-7, 1, -1, block("polished_violet_rock_slab"));
         s.table(-7, 2, -1, 30);
@@ -255,7 +255,7 @@ final class YesodSites {
             if (AbyssMap.hypot(x, z - 10) < 6) continue;
             s.set(x, 1, z, AbyssBlocks.MOON_DIAL.get().defaultBlockState().setValue(MoonDialBlock.PHASE, k));
         }
-        s.chest(0, 1, -5, S, "yesod_observatory");
+        s.chest(0, 1, -5, S, "yesod_observatory", 1 / 4.0);
     }
 
     /** A round wall of arches as high as the pillar in its middle, with the marks on the floor and up the wall. The pillar's shadow reads the height of whatever's shining. */
@@ -323,7 +323,7 @@ final class YesodSites {
                 if (t > 2) for (int w = 1; w <= 2; w++) if (s.roll((int) (t * 10) + arm * 200, w + k * 7, 243) < 0.8) s.set((int) Math.round(cx + c * t - n * w), (int) Math.round(11 + n * t + c * w), cz + 5, Blocks.WOOL.white().defaultBlockState());
             }
         }
-        if (k == 0) s.chest(cx + 1, 7, cz - 1, S, "yesod_granary");
+        if (k == 0) s.chest(cx + 1, 7, cz - 1, S, "yesod_granary", 0);
         else s.set(cx + 1, 1, cz - 1, Blocks.HAY_BLOCK.defaultBlockState());
     }
 
@@ -365,7 +365,7 @@ final class YesodSites {
         }
         s.set(0, f + 23, -1, block("violet_brick_wall"));
         s.set(0, f + 24, -1, Blocks.END_ROD.defaultBlockState());
-        s.chest(0, f + 1, -4, S, "yesod_mount");
+        s.chest(0, f + 1, -4, S, "yesod_mount", 1 / 3.0);
         s.set(0, f + 1, -1, dial());
         // The causeway, out over whatever is there.
         for (int z = 20; z <= 20 + 34; z++) for (int x = -2; x <= 2; x++) {
@@ -392,33 +392,7 @@ final class YesodSites {
             s.set(cx + x, g + high + 1, cz + z, block("violet_bricks"));
             if (Math.abs(x) < 2) s.set(cx + x, g + high + 2, cz + z, Math.abs(x) == 0 ? block("violet_bricks") : half("violet_brick_slab", false));
         }
-        if (k % 5 == 1) s.chest(cx, g + 1, cz, S, "yesod_house");
-    }
-
-    // ---- The dark country ----
-
-    /** On the shelf under an island: black stairs that go up to nothing, and what lives in the walls. */
-    private static void terrace(Site s) {
-        int y0 = -(int) (s.i.thick() + 9) - 4;
-        BlockState brick = Blocks.POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), cracked = Blocks.CRACKED_POLISHED_BLACKSTONE_BRICKS.defaultBlockState(), chisel = Blocks.CHISELED_POLISHED_BLACKSTONE.defaultBlockState();
-        int off = 15;
-        for (int tier = 0; tier < 4; tier++) for (int x = -9 + tier * 2; x <= 9 - tier * 2; x++) for (int z = -7 + tier; z <= 7 - tier; z++) {
-            boolean stair = Math.abs(x) <= 1 && z > 0;
-            for (int y = 0; y < 3; y++) s.set(x + off, y0 + tier * 3 + y, z, stair ? AIR : y == 2 && (Math.abs(x) == 9 - tier * 2 || Math.abs(z) == 7 - tier) ? chisel : s.roll(x * 9 + y, z, 260 + tier) < 0.2 ? cracked : brick);
-        }
-        for (int k = 0; k < 12; k++) {
-            int z = 8 - k;
-            for (int x = -1; x <= 1; x++) if (z > -4) {
-                for (int y = 0; y < k; y++) s.set(x + off, y0 + y, z, brick);
-                s.set(x + off, y0 + k, z, Blocks.POLISHED_BLACKSTONE_BRICK_STAIRS.defaultBlockState().setValue(net.minecraft.world.level.block.StairBlock.FACING, s.face(N)));
-            }
-        }
-        for (int[] at : new int[][] {{-7, 3, 5}, {7, 3, 5}, {-5, 6, -5}, {5, 6, -5}, {0, 12, -1}}) if (s.roll(at[0], at[2], 261) < 0.75) s.b.shulker(s.wx(at[0] + off, at[2]), s.y + y0 + at[1], s.wz(at[0] + off, at[2]), true);
-        s.chest(2 + off, y0 + 12, -2, S, "yesod_terrace");
-        // The way down to it: hanging steps round the island's stalk.
-        double a = 0;
-        for (int y = 0; y > y0; y--, a += 0.42) for (double r = 8.6; r <= 10.6; r += 0.5) s.set((int) Math.round(Math.cos(a) * r), y, (int) Math.round(Math.sin(a) * r), Blocks.POLISHED_BLACKSTONE_BRICK_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP));
-        for (double r = 9; r < 17; r += 0.5) for (int w = -1; w <= 1; w++) s.set((int) Math.round(r), y0 - 1, w, brick);
+        if (k % 5 == 1) s.chest(cx, g + 1, cz, S, "yesod_house", 0);
     }
 
     // ---- Camps ----
@@ -473,9 +447,9 @@ final class YesodSites {
         }
     }
 
-    /** Two doors, one behind the other: moonstone, shut while the Moon is bright, and shadowstone, shut while it's dark. Only at the half are both open. */
+    /** A door of moonstone, shut while the Moon is bright and gone from the one half to the other. */
     private static void vault(Site s) {
-        BlockState sealed = AbyssBlocks.SEALED_VIOLET_ROCK.get().defaultBlockState(), moon = AbyssBlocks.MOONSTONE.get().defaultBlockState().setValue(MoonBlock.LIES, Moon.DOOR), dark = AbyssBlocks.SHADOWSTONE.get().defaultBlockState().setValue(MoonBlock.Dark.WHOLE, true);
+        BlockState sealed = AbyssBlocks.SEALED_VIOLET_ROCK.get().defaultBlockState(), moon = AbyssBlocks.MOONSTONE.get().defaultBlockState().setValue(MoonBlock.LIES, Moon.DOOR);
         for (int x = -5; x <= 5; x++) for (int z = -5; z <= 9; z++) {
             boolean room = Math.abs(x) <= 2 && z >= -2 && z <= 2, way = Math.abs(x) <= 1 && z > 2 && z <= 7;
             for (int y = -1; y <= 6; y++) {
@@ -483,7 +457,7 @@ final class YesodSites {
                 if (y == 0) s.set(x, y, z, Math.abs(x) == 5 || z == -5 || z == 9 ? block("violet_bricks") : room || way ? block("polished_violet_rock") : sealed);
                 else if (y < 0) s.set(x, y, z, sealed);
                 else if (!body || y == 6) s.set(x, y, z, y == 6 && body && (Math.abs(x) == 4 || z == -4 || z == 7) && (x + z & 1) == 0 ? block("violet_brick_slab") : AIR);
-                else if (way && y <= 3) s.set(x, y, z, z == 6 ? moon : z == 4 ? dark : AIR);
+                else if (way && y <= 3) s.set(x, y, z, z == 6 ? moon : AIR);
                 else if (room && y <= 4) s.set(x, y, z, AIR);
                 else s.set(x, y, z, !skin ? sealed : y == 4 && Math.floorMod(x + z, 3) == 0 ? MoonMarkBlock.at(x + z) : sealed);
             }
@@ -513,40 +487,25 @@ final class YesodSites {
 
     // ---- The lowland ----
 
-    /** How far apart what the tide covers lies. */
-    static final int LOWS = 170, LOW_REACH = 46;
-
-    enum Low { WRECK, RIBS, COLONY, STONES }
-
-    /** Something lying on the lowland. */
-    record Find(Low kind, long x, long z, double turn, long hash) {}
-
-    static Find find(AbyssMap map, long ix, long iz) {
-        long h = AbyssMap.mix(map.seed() ^ 0x4C6F77L, ix, 9, iz);
-        double k = AbyssMap.unit(h, 0);
-        long x = (long) ((ix + AbyssMap.range(h, 1, 0.3, 0.7)) * LOWS), z = (long) ((iz + AbyssMap.range(h, 2, 0.3, 0.7)) * LOWS);
-        for (Hearts.Heart heart : map.hearts.touching(x, z, x, z)) if (AbyssMap.hypot(heart.x() - x, heart.z() - z) < YesodLand.WELL + LOW_REACH + 14) return null;
-        return new Find(k < 0.34 ? Low.WRECK : k < 0.46 ? Low.RIBS : k < 0.74 ? Low.COLONY : Low.STONES, x, z, AbyssMap.unit(h, 3) * Math.PI * 2, h);
-    }
-
     static void lows(Builder b) {
-        for (long ix = Math.floorDiv(b.vx - LOW_REACH, LOWS); ix <= Math.floorDiv(b.vx + 16 + LOW_REACH, LOWS); ix++) for (long iz = Math.floorDiv(b.vz - LOW_REACH, LOWS); iz <= Math.floorDiv(b.vz + 16 + LOW_REACH, LOWS); iz++) {
-            Find f = find(b.map, ix, iz);
-            if (f == null || f.x + LOW_REACH < b.vx || f.x - LOW_REACH > b.vx + 16 || f.z + LOW_REACH < b.vz || f.z - LOW_REACH > b.vz + 16) continue;
-            switch (f.kind) {
+        for (long ix = Math.floorDiv(b.vx - YesodMap.LOW_REACH, YesodMap.LOWS); ix <= Math.floorDiv(b.vx + 16 + YesodMap.LOW_REACH, YesodMap.LOWS); ix++) for (long iz = Math.floorDiv(b.vz - YesodMap.LOW_REACH, YesodMap.LOWS); iz <= Math.floorDiv(b.vz + 16 + YesodMap.LOW_REACH, YesodMap.LOWS); iz++) {
+            YesodMap.Find f = YesodMap.find(b.map, ix, iz);
+            if (f == null || f.x() + YesodMap.LOW_REACH < b.vx || f.x() - YesodMap.LOW_REACH > b.vx + 16 || f.z() + YesodMap.LOW_REACH < b.vz || f.z() - YesodMap.LOW_REACH > b.vz + 16) continue;
+            switch (f.kind()) {
                 case WRECK -> wreck(b, f);
                 case RIBS -> ribs(b, f);
+                case WELL -> Wells.build(b, f.x(), YesodMap.low(b.map, f.x() + 0.5, f.z() + 0.5), f.z());
                 case COLONY -> {
                     for (int k = 0; k < 16; k++) {
-                        long x = f.x + (long) (AbyssMap.unit(f.hash, 20 + k) * 22) - 11, z = f.z + (long) (AbyssMap.unit(f.hash, 40 + k) * 22) - 11;
-                        b.put(x, YesodLand.low(b.map, x + 0.5, z + 0.5), z, block("hermit_crab_shell"));
+                        long x = f.x() + (long) (AbyssMap.unit(f.hash(), 20 + k) * 22) - 11, z = f.z() + (long) (AbyssMap.unit(f.hash(), 40 + k) * 22) - 11;
+                        b.put(x, YesodMap.low(b.map, x + 0.5, z + 0.5), z, block("hermit_crab_shell"));
                     }
                 }
                 case STONES -> {
                     for (int k = 0; k < 11; k++) {
-                        double a = f.turn + k * 0.57, d = 3 + k * 1.7;
-                        long x = f.x + Math.round(Math.cos(a) * d), z = f.z + Math.round(Math.sin(a) * d);
-                        int g = YesodLand.low(b.map, x + 0.5, z + 0.5), high = 2 + (int) (AbyssMap.unit(f.hash, 60 + k) * 6);
+                        double a = f.turn() + k * 0.57, d = 3 + k * 1.7;
+                        long x = f.x() + Math.round(Math.cos(a) * d), z = f.z() + Math.round(Math.sin(a) * d);
+                        int g = YesodMap.low(b.map, x + 0.5, z + 0.5), high = 2 + (int) (AbyssMap.unit(f.hash(), 60 + k) * 6);
                         for (int y = 1; y <= high; y++) b.put(x, g + y, z, y == high ? MoonMarkBlock.at(x + z) : block("violet_rock"));
                     }
                 }
@@ -555,21 +514,21 @@ final class YesodSites {
     }
 
     /** A ship lying over on her side, where the water put her down. */
-    private static void wreck(Builder b, Find f) {
-        double c = Math.cos(f.turn), n = Math.sin(f.turn), tip = 0.55, tc = Math.cos(tip), tn = Math.sin(tip);
-        int g = YesodLand.low(b.map, f.x + 0.5, f.z + 0.5);
+    private static void wreck(Builder b, YesodMap.Find f) {
+        double c = Math.cos(f.turn()), n = Math.sin(f.turn()), tip = 0.55, tc = Math.cos(tip), tn = Math.sin(tip);
+        int g = YesodMap.low(b.map, f.x() + 0.5, f.z() + 0.5);
         for (long x = b.vx; x < b.vx + 16; x++) for (long z = b.vz; z < b.vz + 16; z++) {
-            double dx = x - f.x, dz = z - f.z, along = dx * c + dz * n, side = -dx * n + dz * c;
+            double dx = x - f.x(), dz = z - f.z(), along = dx * c + dz * n, side = -dx * n + dz * c;
             if (Math.abs(along) > 19 || Math.abs(side) > 13) continue;
             for (int y = -3; y < 13; y++) {
                 double u = side * tc + (y - 1) * tn, v = -side * tn + (y - 1) * tc, t = along / 18, beam = 5.4 * Math.sqrt(Math.max(0, 1 - t * t * (t > 0 ? 1 : 0.55))), keel = -1 + Math.pow(Math.abs(t), 3) * 4.5;
                 double hull = beam * Math.pow(Math.clamp((v - keel) / 6.5, 0, 1), 0.45);
-                boolean broken = AbyssMap.noise(f.hash + 1, along / 4 + 30, (v + side) / 4 + 30) > 0.7;
+                boolean broken = AbyssMap.noise(f.hash() + 1, along / 4 + 30, (v + side) / 4 + 30) > 0.7;
                 if (v < keel || v > 6 + (Math.abs(t) > 0.72 ? 1.5 : 0) || Math.abs(u) > hull + 0.2) continue;
                 boolean plank = Math.abs(u) > hull - 1.15 || v < keel + 1.1, rib = Math.floorMod((int) Math.floor(along), 4) == 0 && Math.abs(u) > hull - 2, deck = Math.abs(v - 4) < 0.55 && Math.abs(along) > 5;
                 if (rib && !(broken && v > 3)) b.put(x, g + y, z, block("stripped_laurelwood_log"));
                 else if ((plank || deck) && !broken) b.put(x, g + y, z, block("laurelwood_planks"));
-                else if (!plank) b.put(x, g + y, z, v < keel + 2 + AbyssMap.noise(f.hash + 2, x / 4.0, z / 4.0) ? block("violet_silt") : AIR);
+                else if (!plank) b.put(x, g + y, z, v < keel + 2 + AbyssMap.noise(f.hash() + 2, x / 4.0, z / 4.0) ? block("violet_silt") : AIR);
             }
             // The mast lies over with her.
             if (Math.abs(along - 1) < 0.8) for (int y = 0; y < 16; y++) {
@@ -577,25 +536,26 @@ final class YesodSites {
                 if (Math.abs(u) < 0.72 && v > 0 && v < 17) b.put(x, g + y, z, block("laurelwood_log"));
             }
         }
-        long cx = f.x + Math.round(-c * 8), cz = f.z + Math.round(-n * 8);
+        long cx = f.x() + Math.round(-c * 8), cz = f.z() + Math.round(-n * 8);
         for (int y = 9; y > -4; y--) if (b.inside(cx, cz) && !b.get(cx, g + y - 1, cz).isAir() && b.get(cx, g + y, cz).isAir() && y < 5) {
-            b.chest(cx, g + y, cz, Direction.fromYRot(Math.toDegrees(f.turn)), "yesod_wreck");
+            if (AbyssMap.unit(f.hash(), 12) < 1 / 6.0) b.chest(cx, g + y, cz, Direction.fromYRot(Math.toDegrees(f.turn())), "yesod_wreck");
+            else b.goods(cx, g + y, cz);
             break;
         }
     }
 
     /** What the tide leaves sometimes: a rib cage with room in it for a ship. */
-    private static void ribs(Builder b, Find f) {
-        double c = Math.cos(f.turn), n = Math.sin(f.turn);
+    private static void ribs(Builder b, YesodMap.Find f) {
+        double c = Math.cos(f.turn()), n = Math.sin(f.turn());
         BlockState bone = Blocks.BONE_BLOCK.defaultBlockState();
         for (int k = -9; k <= 9; k++) {
             double t = k / 9.0, high = 17 * Math.sqrt(Math.max(0.08, 1 - t * t * 0.86)), wide = high * 0.62, along = k * 4, bend = Math.sin(k * 0.21 + 1) * 5;
-            long sx = f.x + Math.round(c * along - n * bend), sz = f.z + Math.round(n * along + c * bend);
-            int g = YesodLand.low(b.map, f.x + 0.5, f.z + 0.5) - 2;
+            long sx = f.x() + Math.round(c * along - n * bend), sz = f.z() + Math.round(n * along + c * bend);
+            int g = YesodMap.low(b.map, f.x() + 0.5, f.z() + 0.5) - 2;
             // The spine, half sunk, and a pair of ribs to each bone of it.
             for (int d = -1; d <= 1; d++) for (int e = -1; e <= 1; e++) for (int y = -1; y <= 1; y++) if (Math.abs(d) + Math.abs(e) + Math.abs(y) < 3) b.put(sx + d, g + y, sz + e, bone);
             for (int side = -1; side <= 1; side += 2) for (double a = 0; a <= 1; a += 0.02) {
-                if (a > 0.55 + 0.42 * AbyssMap.unit(f.hash, 90 + k * 2 + side)) break;
+                if (a > 0.55 + 0.42 * AbyssMap.unit(f.hash(), 90 + k * 2 + side)) break;
                 double out = Math.sin(a * Math.PI * 0.93) * wide, up = (1 - Math.cos(a * Math.PI * 0.93)) * high * 0.5;
                 long x = Math.round(sx - n * out * side), z = Math.round(sz + c * out * side);
                 b.put(x, g + (int) Math.round(up), z, bone);
@@ -604,40 +564,14 @@ final class YesodSites {
         }
         // The skull, and something lodged in the jaw.
         double along = 44;
-        long hx = f.x + Math.round(c * along), hz = f.z + Math.round(n * along);
-        int g = YesodLand.low(b.map, f.x + 0.5, f.z + 0.5) - 1;
+        long hx = f.x() + Math.round(c * along), hz = f.z() + Math.round(n * along);
+        int g = YesodMap.low(b.map, f.x() + 0.5, f.z() + 0.5) - 1;
         for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) for (int y = 0; y <= 8; y++) {
             double l = x * c + z * n, w = -x * n + z * c, long1 = l / 6.5, wide = w / (4.4 - l * 0.28), up = (y - 3) / (l > 1 ? 2.6 : 4.2), d = long1 * long1 + wide * wide + up * up;
             if (d > 1 || d < 0.52) continue;
             boolean eye = l > -3 && l < 0.5 && y > 3 && y < 6 && Math.abs(w) > 2;
             if (!eye && !(y > 1 && y < 3 && l > 1)) b.put(hx + x, g + y, hz + z, bone);
         }
-        b.chest(hx, g + 1, hz, Direction.NORTH, "yesod_ribs");
-    }
-
-    // ---- The Pit ----
-
-    static final int PIT = YesodLand.LOW + 44;
-
-    /** Joseph was thrown into one: "the pit was empty, there was no water in it." It's there for the three darkest phases, and no others. */
-    static void pits(Builder b) {
-        for (long hx = Math.floorDiv(b.vx - 700, Hearts.CELL); hx <= Math.floorDiv(b.vx + 700, Hearts.CELL); hx++) for (long hz = Math.floorDiv(b.vz - 700, Hearts.CELL); hz <= Math.floorDiv(b.vz + 700, Hearts.CELL); hz++) {
-            long[] at = AbyssMap.pit(b.map.hearts.at(hx, hz));
-            if (at[0] + 30 < b.vx || at[0] - 30 > b.vx + 16 || at[1] + 30 < b.vz || at[1] - 30 > b.vz + 16) continue;
-            BlockState dark = AbyssBlocks.SHADOWSTONE.get().defaultBlockState().setValue(MoonBlock.Dark.WHOLE, true);
-            for (long x = b.vx; x < b.vx + 16; x++) for (long z = b.vz; z < b.vz + 16; z++) {
-                int dx = (int) (x - at[0]), dz = (int) (z - at[1]), out = Math.max(Math.abs(dx), Math.abs(dz));
-                if (out > 27) continue;
-                int down = out > 20 ? 0 : Math.min(17, 20 - out);
-                for (int y = 0; y <= down; y++) b.put(x, PIT - y, z, y == down || out > 25 && y < 2 ? dark : AIR);
-                for (int y = 1; y <= 2; y++) b.put(x, PIT - down - y, z, dark);
-                // Every fourth step carries on up as a fin, so the stairs come in flights.
-                int along = Math.abs(dx) >= Math.abs(dz) ? Math.abs(dz) : Math.abs(dx);
-                if (out <= 20 && down < 17 && along % 6 == 5) b.put(x, PIT - down + 1, z, dark);
-                if (out == 27 && (Math.abs(dx) + Math.abs(dz)) % 4 == 0) b.put(x, PIT + 1, z, dark);
-            }
-            b.put(at[0], PIT - 16, at[1], Blocks.CHISELED_POLISHED_BLACKSTONE.defaultBlockState());
-            b.chest(at[0], PIT - 15, at[1], Direction.SOUTH, "yesod_pit");
-        }
+        if (AbyssMap.unit(f.hash(), 12) < 1 / 3.0) b.chest(hx, g + 1, hz, Direction.NORTH, "yesod_ribs");
     }
 }

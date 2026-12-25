@@ -1,0 +1,21 @@
+{
+ "variants": {
+  "": [
+   {
+    "model": "darktorch:block/abyss/vine_mat"
+   },
+   {
+    "model": "darktorch:block/abyss/vine_mat",
+    "y": 90
+   },
+   {
+    "model": "darktorch:block/abyss/vine_mat",
+    "y": 180
+   },
+   {
+    "model": "darktorch:block/abyss/vine_mat",
+    "x": 90
+   }
+  ]
+ }
+}

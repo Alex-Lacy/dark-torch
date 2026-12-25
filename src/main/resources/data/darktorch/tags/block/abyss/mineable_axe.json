@@ -32,6 +32,7 @@
   "darktorch:emberwood_planks",
   "darktorch:emberwood_slab",
   "darktorch:emberwood_stairs",
+  "darktorch:garden_hive",
   "darktorch:hall_brass_rail",
   "darktorch:hall_ceiling",
   "darktorch:hall_parquet",
@@ -88,6 +89,9 @@
   "darktorch:stripped_laurelwood_log",
   "darktorch:stripped_mercywood_log",
   "darktorch:stripped_starwood_log",
-  "darktorch:tidewood"
+  "darktorch:tidewood",
+  "darktorch:vine_mat",
+  "darktorch:wine_press",
+  "darktorch:wine_vat"
  ]
 }

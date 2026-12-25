@@ -30,6 +30,8 @@ final class DaatGameTests {
         if (!DarkTorchGameTests.wanted()) return;
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("daat"));
         add(event, env, "doubts_hold_nothing", DaatGameTests::doubts);
+        add(event, env, "nothing_borrowed_is_there", DaatGameTests::borrowed);
+        add(event, env, "one_tree_to_each", DaatGameTests::trees);
         add(event, env, "ferryman_boards", DaatGameTests::boards);
         add(event, env, "lost_ferryman_leaves", DaatGameTests::lost);
     }
@@ -52,6 +54,37 @@ final class DaatGameTests {
             var pos = helper.absolutePos(at);
             check(helper, helper.getBlockState(at).getCollisionShape(helper.getLevel(), pos).isEmpty(), "a doubt is solid: " + block);
         }
+        helper.succeed();
+    }
+
+    /** Whatever another floor's things are made of, what stands for it in Da'at can't be touched. */
+    private static void borrowed(GameTestHelper helper) {
+        for (var block : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+            if (block instanceof darktorch.abyss.Eden.Wood) continue;
+            var seems = darktorch.abyss.Eden.doubt(block.defaultBlockState());
+            check(helper, seems.getCollisionShape(helper.getLevel(), BlockPos.ZERO).isEmpty() && seems.getShape(helper.getLevel(), BlockPos.ZERO).isEmpty(), block + " is there as " + seems);
+        }
+        helper.succeed();
+    }
+
+    /** Whoever eats of one tree walks through the other, has what it gives and no second fruit, and can be made to forget. */
+    private static void trees(GameTestHelper helper) {
+        var p = helper.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1));
+        var context = net.minecraft.world.phys.shapes.CollisionContext.of(p);
+        var knowledge = AbyssBlocks.KNOWLEDGE_WOOD.get().defaultBlockState();
+        var life = AbyssBlocks.LIFE_WOOD.get().defaultBlockState();
+        check(helper, !knowledge.getCollisionShape(helper.getLevel(), at, context).isEmpty() && !life.getCollisionShape(helper.getLevel(), at, context).isEmpty(), "a real tree isn't there");
+        var fruit = new net.minecraft.world.item.ItemStack(AbyssBlocks.FRUIT_OF_LIFE.get());
+        fruit.getItem().finishUsingItem(fruit, helper.getLevel(), p);
+        check(helper, knowledge.getCollisionShape(helper.getLevel(), at, context).isEmpty(), "the other tree is still there");
+        check(helper, !life.getCollisionShape(helper.getLevel(), at, context).isEmpty(), "their own tree has gone");
+        p.setItemInHand(InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(AbyssBlocks.FRUIT_OF_KNOWLEDGE.get()));
+        check(helper, p.getMainHandItem().use(helper.getLevel(), p, InteractionHand.MAIN_HAND) == net.minecraft.world.InteractionResult.FAIL, "they could eat of the second");
+        darktorch.abyss.Eden.forget(p);
+        check(helper, !knowledge.getCollisionShape(helper.getLevel(), at, context).isEmpty(), "they didn't forget");
+        p.discard();
         helper.succeed();
     }
 

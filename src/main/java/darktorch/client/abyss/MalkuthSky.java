@@ -25,6 +25,13 @@ final class MalkuthSky {
             Kingdom.Altar a = map.kingdom.altar(v.x + cx * Kingdom.ALTARS * 0.8, v.z + cz * Kingdom.ALTARS * 0.8);
             if (cx != 0 || cz != 0) if (a.equals(map.kingdom.altar(v.x, v.z))) continue;
             double d = Math.hypot(a.x() - v.x, a.z() - v.z);
+            // The pits are broad and dull where the altars are small and sharp, and the great one is seen from a very long way off.
+            for (Kingdom.Pit p : map.kingdom.pits(a)) {
+                double px = p.x() + 0.5 - v.x, pz = p.z() + 0.5 - v.z, off = Math.hypot(px, pz), seen = (p.great() ? 1350 : 420) + Math.clamp((up - 40) * 8, 0, HIGH);
+                if (off > seen) continue;
+                float b = down * (float) Math.clamp((seen - off) / 200, 0, 1) * flicker(time * 0.4, p.x() & 63);
+                for (int k = -1; k <= 1; k += 2) for (int j = -1; j <= 1; j += 2) square(pose, out, px + k * p.half() * 0.45, ground + 4 - v.y, pz + j * p.half() * 0.45, p.half() * 1.25, 150, 38, 14, b * 0.42f);
+            }
             if (d > far) continue;
             float k = down * (float) Math.clamp((far - d) / 300, 0, 1);
             for (int river = 0; river < 4; river++) {
@@ -42,6 +49,11 @@ final class MalkuthSky {
             double x = s.x() + 0.5 - v.x, y = ground + s.y() - Kingdom.LEVEL + 4 - v.y, z = s.z() + 0.5 - v.z, d = Math.sqrt(x * x + y * y + z * z);
             fire(pose, out, x, y, z, 3.4, 255, 196, 110, down * (float) (Math.clamp((TEMPLE - d) / 120, 0, 1) * Math.clamp((d - 20) / 30, 0, 1)) * flicker(time, s.x() & 31));
         }
+    }
+
+    private static void square(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, double r, int cr, int cg, int cb, float a) {
+        double d = Math.sqrt(x * x + y * y + z * z), k = Math.min(1, REACH / d);
+        AbyssSky.halo(pose, out, x * k, y * k, z * k, (r + d * 0.02) * k, cr, cg, cb, a * (float) Math.clamp((d - r) / 60, 0, 1));
     }
 
     private static float flicker(double time, int n) {

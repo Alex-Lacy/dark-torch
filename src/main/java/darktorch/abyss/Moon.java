@@ -71,10 +71,12 @@ public final class Moon {
         return LOW_TIDE + (HIGH_TIDE - LOW_TIDE) * light(time);
     }
 
-    public static final double LOW_TIDE = Slabs.LAND_MAX_Y - 247, HIGH_TIDE = Slabs.LAND_MAX_Y - 171;
+    public static final double LOW_TIDE = Slabs.LAND_MAX_Y - 262, HIGH_TIDE = Slabs.LAND_MAX_Y - 178;
 
-    /** The tide is on the lowland, and not in the cloud beneath it. */
-    public static final int SEA_BED = Slabs.LAND_MAX_Y - 288;
+    /** The underside of the tide. There's open air beneath it, and then the cloud: it's a sea with no bed, deeper the more of the Moon there is. */
+    public static double bed(double time) {
+        return tide(time) - 34 - 32 * light(time);
+    }
 
     // ---- The turn of a phase ----
 

@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/orientable",
+ "textures": {
+  "top": "darktorch:block/abyss/garden_hive_side",
+  "side": "darktorch:block/abyss/garden_hive_side",
+  "front": "darktorch:block/abyss/garden_hive_front"
+ }
+}

@@ -405,6 +405,8 @@ final class HodLand {
 
     // ---- The Tree ----
 
+    // Its boughs go out three hundred blocks through the walls, thicker all the way in: whoever follows the wood comes to the trunk.
+
     /** A length of bough: from, to, and how thick at each end. */
     private record Limb(double x0, double y0, double z0, double r0, double x1, double y1, double z1, double r1) {
         boolean in(double x, double y, double z) {
@@ -415,18 +417,18 @@ final class HodLand {
         }
     }
 
-    private static final int LONGEST = 180;
+    private static final int LONGEST = 330;
     private static final ConcurrentHashMap<Long, List<Limb>> LIMBS = new ConcurrentHashMap<>();
 
     private static List<Limb> limbs(Hearts.Heart t) {
         if (LIMBS.size() > 200) LIMBS.clear();
         return LIMBS.computeIfAbsent(t.hash(), k -> {
             List<Limb> out = new ArrayList<>();
-            for (int n = 0; n < 12; n++) {
+            for (int n = 0; n < 20; n++) {
                 long h = AbyssMap.mix(t.hash(), n, 0x426F75, 1);
-                double a = AbyssMap.unit(h, 0) * Math.PI * 2, x = t.x(), y = HodMap.TOP - 30 - n * 46, z = t.z(), r = 4.5;
-                for (int q = 0; q < 14; q++) {
-                    double way = a + (AbyssMap.unit(h, 10 + q) - 0.5) * 1.1, nx = x + Math.cos(way) * 11, ny = y + (AbyssMap.unit(h, 40 + q) - 0.4) * 5, nz = z + Math.sin(way) * 11, nr = Math.max(0.6, r - 0.3);
+                double a = AbyssMap.unit(h, 0) * Math.PI * 2, x = t.x(), y = HodMap.TOP - 26 - n * 28, z = t.z(), r = 5.6;
+                for (int q = 0; q < 28; q++) {
+                    double way = a + (AbyssMap.unit(h, 10 + q) - 0.5) * 0.9, nx = x + Math.cos(way) * 11, ny = y + (AbyssMap.unit(h, 40 + q) - 0.4) * 5, nz = z + Math.sin(way) * 11, nr = Math.max(0.8, r - 0.17);
                     out.add(new Limb(x, y, z, r, nx, ny, nz, nr));
                     x = nx;
                     y = ny;
@@ -436,6 +438,12 @@ final class HodLand {
             }
             return out;
         });
+    }
+
+    /** A place well out along a bough of a trunk, where it's still a sight in a room. */
+    static double[] bough(Hearts.Heart t) {
+        Limb l = limbs(t).get(28 * 4 + 21);
+        return new double[] {l.x0, l.y0, l.z0};
     }
 
     /** Doors, stairs and the way round each wall, which wood must leave clear. */

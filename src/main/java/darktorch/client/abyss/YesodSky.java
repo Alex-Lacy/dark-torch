@@ -165,10 +165,16 @@ final class YesodSky {
         return Moon.tide(Yesod.time(mc.level) + mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
     }
 
+    /** The underside of the tide. */
+    static double bed() {
+        Minecraft mc = Minecraft.getInstance();
+        return Moon.bed(Yesod.time(mc.level) + mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+    }
+
     static void air(SubmitCustomGeometryEvent event, Vec3 cam, Vec3 v, double time, float veil) {
         float light = light();
         long now = Yesod.time(Minecraft.getInstance().level);
-        double tide = tide();
+        double tide = tide(), bed = bed();
         boolean under = cam.y < tide;
         double[] n = {Math.sin(TURN) * Math.cos(UP), Math.sin(UP), Math.cos(TURN) * Math.cos(UP)}, side = {Math.cos(TURN), 0, -Math.sin(TURN)}, up = {-Math.sin(TURN) * Math.sin(UP), Math.cos(UP), -Math.cos(TURN) * Math.sin(UP)};
         if (!under) {
@@ -195,7 +201,7 @@ final class YesodSky {
                 }
             });
         }
-        event.getSubmitNodeCollector().order(2).submitCustomGeometry(event.getPoseStack(), AbyssSky.CLOUD, (pose, out) -> sea(pose, out, v, tide - cam.y, time, light, veil, n));
+        event.getSubmitNodeCollector().order(2).submitCustomGeometry(event.getPoseStack(), AbyssSky.CLOUD, (pose, out) -> sea(pose, out, v, (cam.y < bed ? bed : tide) - cam.y, time, light, veil, n));
         if (!under && light > 0.6f) event.getSubmitNodeCollector().order(2).submitCustomGeometry(event.getPoseStack(), AbyssSky.CLOUD, (pose, out) -> humps(pose, out, tide - cam.y, now + Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false), veil * Math.clamp((light - 0.6f) * 5, 0, 1)));
         event.getSubmitNodeCollector().order(2).submitCustomGeometry(event.getPoseStack(), AbyssSky.GLOW, (pose, out) -> {
             AbyssSky.camps(pose, out, v, veil);

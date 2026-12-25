@@ -141,9 +141,14 @@ public final class Slabs {
         return best;
     }
 
+    /** How far under the crossing the cloud over Hod is still whole. */
+    private static final int HOD_CORE = 45;
+
     /** How thick the cloud is here, 0 (clear) to 1 (whiteout core). Depends on depth alone, so it's the same either side of a crossing. */
     public static float cloud(int slab, double y) {
         double dist = fromSeam(slab, y);
+        // Whoever falls into Hod is let down slowly from here on, so the cloud over it thins early: it's worn through long before there's a floor.
+        if (slab == AbyssMap.HOD && exactDepth(slab, y) < seamDepth(AbyssMap.HOD - 1) + VEIL_HALF && dist > HOD_CORE) return (float) Math.max(0, (VEIL_HALF - dist) / (VEIL_HALF - HOD_CORE));
         if (dist <= CORE_HALF) return 1f;
         if (dist >= VEIL_HALF) return 0f;
         return (float) ((VEIL_HALF - dist) / RAMP);

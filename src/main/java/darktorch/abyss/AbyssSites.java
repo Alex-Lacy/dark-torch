@@ -28,6 +28,14 @@ final class AbyssSites {
     private AbyssSites() {}
 
     static void build(Builder b, Island i) {
+        if (i.find() >= 0) {
+            Site s = new Site(b, i);
+            b.doubting = i.slab() == AbyssMap.DAAT;
+            FindSites.build(s);
+            if (b.doubting) coffer(s, 5, 1 / 12.0);
+            b.doubting = false;
+            return;
+        }
         if (i.slab() == AbyssMap.NETZACH) {
             NetzachSites.build(new Site(b, i));
             return;
@@ -102,7 +110,7 @@ final class AbyssSites {
             case TRIAL -> ring(s);
             case STATUES -> statues(s);
             case GROVE -> grove(s);
-            case DOUBT, DOUBT_CAMP, DOUBT_WOOD -> doubt(s, i);
+            case DOUBT, DOUBT_CAMP, DOUBT_WOOD, DOUBT_GROVE -> doubt(s, i);
             default -> {}
         }
     }
@@ -254,8 +262,9 @@ final class AbyssSites {
             }
             for (int side = -2; side <= 2; side += 4) s.fill(side, 1, -1, side, 3, -1, log);
             s.set(0, 3, -1, block("doubt_lantern"));
-        } else if (i.kind() == AbyssMap.Kind.DOUBT_WOOD) for (int k = 0; k < 6; k++) {
-            double a = (k + s.roll(k, 3, 81) * 0.6) * Math.PI / 3, d = 4.5 + s.roll(k, 4, 81) * 3;
+        } else if (i.kind() == AbyssMap.Kind.DOUBT_WOOD || i.kind() == AbyssMap.Kind.DOUBT_GROVE) for (int k = 0, n = i.kind() == AbyssMap.Kind.DOUBT_WOOD ? 6 : 11; k < n; k++) {
+            // A few trees about, or a ring of them round one that stands alone.
+            double a = (k + s.roll(k, 3, 81) * (n == 6 ? 0.6 : 0.3)) * Math.PI * 2 / n, d = n == 6 ? 4.5 + s.roll(k, 4, 81) * 3 : 13 + s.roll(k, 4, 81) * 2;
             int dx = (int) Math.round(Math.cos(a) * d), dz = (int) Math.round(Math.sin(a) * d), high = 4 + (int) (s.roll(k, 5, 81) * 3);
             for (int y = high - 2; y <= high + 1; y++) {
                 int w = y > high - 1 ? 1 : 2;
@@ -263,10 +272,19 @@ final class AbyssSites {
             }
             s.fill(dx, 0, dz, dx, high, dz, log);
         }
-        if (s.roll(0, 0, 82) > 0.88) return;
-        // One in twelve is there.
-        if (s.roll(0, 1, 82) < 1 / 12.0) s.chest(0, 1, 1, S, "daat");
-        else s.b.put(s.wx(0, 1), s.y + 1, s.wz(0, 1), block("doubt_chest").setValue(net.minecraft.world.level.block.ChestBlock.FACING, s.face(S)), "minecraft:chest", t -> {});
+        if (i.kind() == AbyssMap.Kind.DOUBT_GROVE) Eden.build(s);
+        // At the foot of a Tree of Knowledge there's always one that's there, with the serpent on it.
+        if (Eden.real(i) == Eden.Tree.KNOWLEDGE) coffer(s, 1, 1);
+        else if (s.roll(0, 0, 82) < 0.88) coffer(s, 1, 1 / 12.0);
+    }
+
+    /** Da'at's chests: so much of the time there, and otherwise not. */
+    private static void coffer(Site s, int z, double real) {
+        boolean doubting = s.b.doubting;
+        s.b.doubting = false;
+        if (s.roll(0, 1, 82) < real) s.chest(0, 1, z, S, "daat");
+        else s.b.put(s.wx(0, z), s.y + 1, s.wz(0, z), block("doubt_chest").setValue(net.minecraft.world.level.block.ChestBlock.FACING, s.face(S)), "minecraft:chest", t -> {});
+        s.b.doubting = doubting;
     }
 
     /** Our blocks by name. Building asks for them thousands of times a chunk. */
@@ -334,6 +352,12 @@ final class AbyssSites {
 
         void chest(int dx, int dy, int dz, Direction facing, String table) {
             b.chest(wx(dx, dz), y + dy, wz(dx, dz), face(facing), table);
+        }
+
+        /** A chest so much of the time, and otherwise a barrel of ordinary things. */
+        void chest(int dx, int dy, int dz, Direction facing, String table, double share) {
+            if (roll(dx * 31 + dy, dz, 380) < share) chest(dx, dy, dz, facing, table);
+            else b.goods(wx(dx, dz), y + dy, wz(dx, dz));
         }
 
         void chest(int dx, int dy, int dz, Direction facing, String table, boolean wet) {
@@ -853,9 +877,14 @@ final class AbyssSites {
     /** What guards the forge's chest. In TIPPED a loose stone tips the pot as well as the lid. */
     enum ForgeTrap { TIPPED, POT, MAIDEN, NONE }
 
+    /** Half the forges have a chest, and only they are worth a trap. */
+    private static boolean forgeChest(Island i) {
+        return AbyssMap.unit(i.hash(), 381) < 0.5;
+    }
+
     static ForgeTrap forgeTrap(Island i) {
         double pick = AbyssMap.unit(i.hash(), 68);
-        return pick < 0.25 ? ForgeTrap.TIPPED : pick < 0.6 ? ForgeTrap.POT : pick < 0.85 ? ForgeTrap.MAIDEN : ForgeTrap.NONE;
+        return !forgeChest(i) ? ForgeTrap.NONE : pick < 0.25 ? ForgeTrap.TIPPED : pick < 0.6 ? ForgeTrap.POT : pick < 0.85 ? ForgeTrap.MAIDEN : ForgeTrap.NONE;
     }
 
     /** The middle of a slag island's minefield, from the island's own, or null. */
@@ -914,7 +943,8 @@ final class AbyssSites {
         for (int dx = -3; dx <= -1; dx++) s.b.put(x + dx, s.y + 1, z - 3, block("polished_wrathstone"));
         s.b.put(x - 2, s.y + 2, z - 3, Blocks.CAULDRON.defaultBlockState());
         s.b.put(x + 1, s.y + 1, z - 1, Blocks.DAMAGED_ANVIL.defaultBlockState().setValue(net.minecraft.world.level.block.AnvilBlock.FACING, Direction.EAST));
-        s.b.put(x - 3, s.y + 1, z + 1, block("blood_chest").setValue(BloodChestBlock.FACING, Direction.EAST), "darktorch:blood_chest", t -> {
+        if (!forgeChest(s.i)) s.b.put(x - 3, s.y + 1, z + 1, Blocks.GRINDSTONE.defaultBlockState().setValue(net.minecraft.world.level.block.GrindstoneBlock.FACE, net.minecraft.world.level.block.state.properties.AttachFace.FLOOR));
+        else s.b.put(x - 3, s.y + 1, z + 1, block("blood_chest").setValue(BloodChestBlock.FACING, Direction.EAST), "darktorch:blood_chest", t -> {
             t.putString("LootTable", "darktorch:chests/gevurah_forge");
             t.putLong("LootTableSeed", s.i.hash());
         });

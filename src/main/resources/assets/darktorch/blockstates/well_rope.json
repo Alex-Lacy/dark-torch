@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "tail=false": {
+   "model": "darktorch:block/abyss/well_rope"
+  },
+  "tail=true": {
+   "model": "darktorch:block/abyss/well_rope_tail"
+  }
+ }
+}
