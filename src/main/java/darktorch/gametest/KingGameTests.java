@@ -265,9 +265,19 @@ final class KingGameTests {
                 k.addFighter(low);
                 k.addFighter(up);
                 float[] before = {low.getHealth(), up.getHealth()};
+                // What the low player had when the sweep ended: nothing stops him starting another blow inside the 40 ticks.
+                float[] afterSweep = {-1};
                 k.sweepNow(true, low);
+                // One look a tick, each scheduling the next (adding many at once to the test's own schedule upsets it).
+                Runnable[] look = new Runnable[1];
+                look[0] = () -> {
+                    if (k.action() != darktorch.king.KingOfTithes.HIGH_SWEEP) afterSweep[0] = low.getHealth();
+                    else helper.runAfterDelay(1, look[0]);
+                };
+                helper.runAfterDelay(1, look[0]);
                 c.after(40, true, () -> {
-                    check(helper, low.getHealth() == before[0], "the high sweep should pass over a player standing: " + before[0] + " -> " + low.getHealth());
+                    float low_ = afterSweep[0] < 0 ? low.getHealth() : afterSweep[0];
+                    check(helper, low_ == before[0], "the high sweep should pass over a player standing: " + before[0] + " -> " + low_);
                     check(helper, up.getHealth() < before[1], "and through one up high: " + before[1] + " -> " + up.getHealth());
                 });
             });
