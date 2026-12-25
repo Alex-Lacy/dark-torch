@@ -62,6 +62,32 @@ public class GroveSpear extends Entity {
         setXRot((float) Math.toDegrees(Math.atan2(v.y, v.horizontalDistance())));
     }
 
+    // While it stands there it can be touched, and it answers, though it never comes out.
+
+    @Override
+    public boolean isPickable() {
+        return !flies();
+    }
+
+    /** It's thin, and a hand is generous. */
+    @Override
+    public float getPickRadius() {
+        return 0.3f;
+    }
+
+    @Override
+    public net.minecraft.world.InteractionResult interact(net.minecraft.world.entity.player.Player p, net.minecraft.world.InteractionHand hand, Vec3 where) {
+        if (flies() || hand != net.minecraft.world.InteractionHand.MAIN_HAND) return net.minecraft.world.InteractionResult.PASS;
+        if (p instanceof net.minecraft.server.level.ServerPlayer s) Grove.touched(s);
+        return net.minecraft.world.InteractionResult.SUCCESS;
+    }
+
+    @Override
+    public boolean skipAttackInteraction(Entity by) {
+        if (by instanceof net.minecraft.server.level.ServerPlayer s) Grove.touched(s);
+        return true;
+    }
+
     @Override
     public void tick() {
         super.tick();

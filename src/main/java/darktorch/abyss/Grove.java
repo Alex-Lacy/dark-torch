@@ -212,6 +212,29 @@ public final class Grove {
         return true;
     }
 
+    /** Somebody has tried the spear. It's the branch they want. */
+    public static void touched(ServerPlayer p) {
+        Place place = at(p.level(), p.position(), 26);
+        if (place == null || challenger(p) || !stir(p.level(), p, place, 30)) return;
+        say(p, "spear_fast");
+    }
+
+    /** The low leaves nearest to somebody move, and shed a few. False when there are none in reach of the ground. */
+    private static boolean stir(ServerLevel level, ServerPlayer p, Place place, int many) {
+        BlockPos foot = BlockPos.containing(place.tree()), best = null;
+        for (BlockPos q : BlockPos.betweenClosed(foot.offset(-16, 1, -16), foot.offset(16, 4, 16))) {
+            BlockState s = level.getBlockState(q);
+            if (!(s.getBlock() instanceof GroveLeaves) || s.getValue(GroveLeaves.BARE) || !level.getBlockState(q.below()).isAir()) continue;
+            if (best == null || q.distToCenterSqr(p.position()) < best.distToCenterSqr(p.position())) best = q.immutable();
+        }
+        if (best == null) return false;
+        Vec3 at = Vec3.atBottomCenterOf(best);
+        leaves(level, at, many, 0.6);
+        level.sendParticles(ParticleTypes.WAX_ON, at.x, at.y + 0.3, at.z, many / 3, 0.6, 0.4, 0.6, 0);
+        sound(level, at, Voices.KING_STIRS.get(), 1.4f, 0.8f);
+        return true;
+    }
+
     public static float yaw(Vec3 way) {
         return (float) Math.toDegrees(Math.atan2(-way.x, way.z));
     }
@@ -224,6 +247,8 @@ public final class Grove {
         for (ServerPlayer p : level.players()) {
             Place place = at(level, p.position(), 48);
             if (place == null || !AbyssRules.ready(level, BlockPos.containing(place.spear())) || duels(level).stream().anyMatch(d -> d.place.key() == place.key())) continue;
+            // Now and then the branch nearest to them moves, though there's no wind.
+            if (level.getGameTime() % 120 == 7 && place.holds(p.position()) && darktorch.abyss.mob.Blows.fair(p)) stir(level, p, place, 12);
             if (level.getEntitiesOfClass(GroveSpear.class, AABB.ofSize(place.tree, 60, 30, 60)).isEmpty()) GroveSpear.plant(level, place.spear());
         }
     }

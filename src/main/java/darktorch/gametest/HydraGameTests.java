@@ -40,6 +40,7 @@ final class HydraGameTests {
         add(event, "copper_head_will_not_burn", HydraGameTests::copper);
         add(event, "buried_head_is_gnawed_free", HydraGameTests::gnawed);
         add(event, "ends_with_a_burial", HydraGameTests::ends);
+        add(event, "blows_are_fair", HydraGameTests::fair);
     }
 
     private static void add(RegisterGameTestsEvent event, String name, Consumer<GameTestHelper> body) {
@@ -119,6 +120,41 @@ final class HydraGameTests {
                 p.discard();
                 h.discard();
                 helper.succeed();
+            };
+        });
+    }
+
+    /** Nobody who's well dies of one blow, whatever they have on, and a raised shield stops it. The next one is another matter. */
+    private static void fair(GameTestHelper helper) {
+        mire(helper, (h, p) -> {
+            HydraHead x = one(h, false);
+            return since -> {
+                quiet(h);
+                if (since == 80) {
+                    p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+                    p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, x.position());
+                    p.startUsingItem(net.minecraft.world.InteractionHand.OFF_HAND);
+                }
+                // The game doesn't tick these players' hands by itself.
+                if (since > 80 && since < 100) p.doTick();
+                if (since == 100) {
+                    check(helper, p.isBlocking(), "the shield should be up");
+                    darktorch.abyss.mob.Blows.hit(helper.getLevel(), x, p, 3);
+                    check(helper, p.getHealth() == p.getMaxHealth(), "the shield should stop it: " + p.getHealth());
+                    p.stopUsingItem();
+                }
+                if (since == 130) {
+                    darktorch.abyss.mob.Blows.hit(helper.getLevel(), x, p, 40);
+                    check(helper, p.isAlive() && p.getHealth() < 2, "one blow should leave a little: " + p.getHealth());
+                }
+                if (since == 160) {
+                    p.setHealth(p.getMaxHealth() * 0.7f);
+                    darktorch.abyss.mob.Blows.hit(helper.getLevel(), x, p, 40);
+                    check(helper, !p.isAlive(), "and it should have killed somebody hurt");
+                    p.discard();
+                    h.discard();
+                    helper.succeed();
+                }
             };
         });
     }

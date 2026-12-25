@@ -69,7 +69,8 @@ public class Hydra extends Entity {
     private final Set<BlockPos> placed = new HashSet<>();
     private final Map<BlockPos, Integer> wet = new HashMap<>();
     private @Nullable BlockPos fire, stone;
-    private int stoneFor;
+    private int stoneFor, most;
+    private final net.minecraft.server.level.ServerBossEvent bar = new net.minecraft.server.level.ServerBossEvent(java.util.UUID.randomUUID(), net.minecraft.network.chat.Component.translatable("entity.darktorch.hydra"), net.minecraft.world.BossEvent.BossBarColor.GREEN, net.minecraft.world.BossEvent.BossBarOverlay.PROGRESS);
 
     public Hydra(EntityType<? extends Hydra> type, Level level) {
         super(type, level);
@@ -168,6 +169,7 @@ public class Hydra extends Entity {
             case DYING -> dies(level);
             case DEAD -> {}
         }
+        if (since % 5 == 0) bar(level);
     }
 
     private HydraHead head(ServerLevel level, int socket, boolean green, HydraHead.Act as) {
@@ -393,8 +395,26 @@ public class Hydra extends Entity {
         discard();
     }
 
+    /** How many of its places aren't burned shut yet, out of the most there have been. */
+    private void bar(ServerLevel level) {
+        bar.setVisible(mood == Mood.AWAKE && attended);
+        int left = (int) heads().stream().filter(h -> h.act() != HydraHead.Act.BURNED).count();
+        most = Math.max(most, left);
+        bar.setProgress(most == 0 ? 1 : left / (float) most);
+        for (ServerPlayer p : level.players()) if (p.distanceToSqr(this) < 40 * 40) bar.addPlayer(p);
+        else bar.removePlayer(p);
+    }
+
+    /** Whoever goes out of sight of it stops seeing its bar, even if they went somewhere so far off that nothing here runs any more. */
+    @Override
+    public void stopSeenByPlayer(net.minecraft.server.level.ServerPlayer p) {
+        super.stopSeenByPlayer(p);
+        bar.removePlayer(p);
+    }
+
     @Override
     public void remove(RemovalReason reason) {
+        bar.removeAllPlayers();
         if (!level().isClientSide()) {
             heads().forEach(Entity::discard);
             cut().forEach(Entity::discard);
@@ -501,6 +521,7 @@ public class Hydra extends Entity {
         }
         if (now - HURT.getOrDefault(p.getUUID(), -1000L) < SHAKEN || p.hasEffect(Netzach.SAPPED)) {
             level.sendParticles(ParticleTypes.SMOKE, at.x, at.y, at.z, 4, 0.15, 0.15, 0.15, 0.01);
+            if (now % 16 < 4) level.playSound(null, e.blockPosition(), Voices.HYDRA_SHAKEN.get(), SoundSource.PLAYERS, 1.1f, 0.9f);
             return;
         }
         Burn burn = e instanceof HydraHead h ? h.burn : ((SeveredHead) e).burn;

@@ -877,9 +877,9 @@ write(A / 'items/plucked_branch.json', {'model': {'type': 'minecraft:condition',
       'on_false': {'type': 'minecraft:model', 'model': ITEM + 'plucked_branch'}}})
 names |= {'entity.darktorch.disputer_elder': 'The Elder', 'entity.darktorch.disputer_younger': 'The Younger', 'entity.darktorch.great_scales': 'Scales', 'entity.darktorch.scale_pan': 'Pan', 'entity.darktorch.hall_throne': 'Throne',
           'entity.darktorch.rebuke_bolt': 'Rebuke', 'message.darktorch.tiferet.disputers.enough': '"Enough."', 'message.darktorch.tiferet.disputers.agreed': '"Agreed."', 'message.darktorch.tiferet.disputers.speaking_elder': '"I was speaking."',
-          'message.darktorch.tiferet.disputers.speaking_younger': '"I was speaking."', 'message.darktorch.tiferet.disputers.you_see': '"You see?"'}
+          'message.darktorch.tiferet.disputers.speaking_younger': '"I was speaking."', 'message.darktorch.tiferet.disputers.uneven': '"You favour my brother. The scales object."', 'message.darktorch.tiferet.disputers.you_see': '"You see?"'}
 names |= {'item.darktorch.plucked_branch': 'Broken Branch', 'entity.darktorch.wood_king': 'King of the Wood', 'entity.darktorch.wood_king.of': 'King of the Wood, %s', 'entity.darktorch.grove_spear': 'Spear', 'effect.darktorch.winded': 'Winded',
-          'message.darktorch.tiferet.hands_full': 'You need a free hand to break the branch.', 'message.darktorch.tiferet.gave_up': 'The branch withers.', 'message.darktorch.tiferet.king': '%s is King of the Wood.',
+          'message.darktorch.tiferet.spear_fast': 'The spear is not yours to take. Somewhere near, a low branch stirs.', 'message.darktorch.tiferet.hands_full': 'You need a free hand to break the branch.', 'message.darktorch.tiferet.gave_up': 'The branch withers.', 'message.darktorch.tiferet.king': '%s is King of the Wood.',
           'message.darktorch.tiferet.likeness': '%s, King of the Wood'}
 cube('heart_gold', glow='heart_gold', tool=axe)
 cube('dead_heart_gold', tool=axe)
@@ -1161,6 +1161,7 @@ VOICES = {
     'doorkeeper.door_blow': ('item.mace.smash_ground_heavy', 'Staff comes down'),
     'doorkeeper.turns': ('block.anvil.land', 'Light turns a blow'),
     'doorkeeper.breaks': ('block.glass.break', 'Lantern shatters'),
+    'wood_king.stirs': ('block.azalea_leaves.step', 'Low branch stirs'),
     'wood_king.branch': ('block.azalea.break', 'Branch snaps'),
     'wood_king.spear': ('item.trident.riptide_1', 'Spear is drawn from a tree'),
     'wood_king.spear_lands': ('item.trident.hit_ground', 'Spear stands in the ground'),
@@ -1222,8 +1223,10 @@ VOICES = {
     'hydra.cut': ('entity.turtle.egg_break', 'Head is cut'),
     'hydra.falls': ('block.mud.fall', 'Head falls in the mud'),
     'hydra.bud': ('block.sculk_catalyst.bloom', 'Stump swells'),
-    'hydra.sealed': ('block.fire.extinguish', 'Stump is sealed'),
+    'hydra.douses': ('block.fire.extinguish', 'Spit drowns the flames'),
+    'hydra.sealed': ('block.vault.close_shutter', 'Stump is sealed'),
     'hydra.burns': ('block.fire.ambient', 'Stump burns'),
+    'hydra.shaken': ('block.candle.extinguish', 'Flame shakes out in your hand'),
     'hydra.gutters': ('block.copper_bulb.turn_off', 'Flame gutters green'),
     'hydra.crawls': ('block.mud.step', 'Severed head drags itself'),
     'hydra.buried': ('block.mud.place', 'Head is buried'),

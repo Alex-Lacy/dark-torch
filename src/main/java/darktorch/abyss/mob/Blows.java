@@ -34,6 +34,9 @@ public final class Blows {
         float want = (float) hearts * 2, raw = solve(want, d -> through(to, source, d, ARMOR, TOUGHNESS, PROTECTION));
         float armor = to.getArmorValue(), tough = (float) to.getAttributeValue(Attributes.ARMOR_TOUGHNESS), guard = EnchantmentHelper.getDamageProtection(level, to, source);
         if (through(to, source, raw, armor, tough, guard) > want * WORST) raw = solve(want * WORST, d -> through(to, source, d, armor, tough, guard));
+        // And nobody who was quite well dies of one blow, before they've seen what it was.
+        float spare = to.getHealth() + to.getAbsorptionAmount() - 1;
+        if (to instanceof Player && to.getHealth() >= to.getMaxHealth() - 0.5f && through(to, source, raw, armor, tough, guard) > spare) raw = solve(spare, d -> through(to, source, d, armor, tough, guard));
         return to.hurtServer(level, source, raw);
     }
 

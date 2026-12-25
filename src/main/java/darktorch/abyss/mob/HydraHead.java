@@ -337,7 +337,9 @@ public class HydraHead extends Monster {
                 act(Act.BURNED);
                 entityData.set(CHARRED, 1f);
                 entityData.set(BUD, 0f);
-                sound(Voices.HYDRA_SEALED.get(), 1.5f, 0.8f);
+                sound(Voices.HYDRA_SEALED.get(), 2, 0.6f);
+                level.sendParticles(ParticleTypes.LAVA, getX(), getY() + 1, getZ(), 14, 0.25, 0.1, 0.25, 0);
+                level.sendParticles(ParticleTypes.FLAME, getX(), getY() + 1, getZ(), 40, 0.2, 0.2, 0.2, 0.12);
                 level.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 1, getZ(), 24, 0.3, 0.3, 0.3, 0.02);
                 return;
             }

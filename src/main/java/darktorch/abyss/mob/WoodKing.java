@@ -609,6 +609,13 @@ public class WoodKing extends Monster {
         else bar.removePlayer(q);
     }
 
+    /** Whoever goes out of sight of it stops seeing its bar, even if they went somewhere so far off that nothing here runs any more. */
+    @Override
+    public void stopSeenByPlayer(net.minecraft.server.level.ServerPlayer p) {
+        super.stopSeenByPlayer(p);
+        bar.removePlayer(p);
+    }
+
     @Override
     public void remove(RemovalReason reason) {
         bar.removeAllPlayers();

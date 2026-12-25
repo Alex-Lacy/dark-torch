@@ -6,7 +6,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -79,7 +78,7 @@ public class HydraGlob extends Entity {
             if (s.getBlock() instanceof BaseFireBlock) level.removeBlock(p, false);
             else if (CampfireBlock.isLitCampfire(s)) level.setBlock(p, s.setValue(CampfireBlock.LIT, false), 3);
             else continue;
-            level.playSound(null, p, SoundEvents.FIRE_EXTINGUISH, getSoundSource(), 1, 0.8f);
+            level.playSound(null, p, Voices.HYDRA_DOUSES.get(), getSoundSource(), 1, 0.8f);
         }
         if (on != null) of.spatOn(level, on);
         discard();

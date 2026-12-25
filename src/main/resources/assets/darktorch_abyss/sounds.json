@@ -557,6 +557,15 @@
    }
   ]
  },
+ "wood_king.stirs": {
+  "subtitle": "subtitles.darktorch.wood_king.stirs",
+  "sounds": [
+   {
+    "name": "minecraft:block.azalea_leaves.step",
+    "type": "event"
+   }
+  ]
+ },
  "wood_king.branch": {
   "subtitle": "subtitles.darktorch.wood_king.branch",
   "sounds": [
@@ -1106,11 +1115,20 @@
    }
   ]
  },
+ "hydra.douses": {
+  "subtitle": "subtitles.darktorch.hydra.douses",
+  "sounds": [
+   {
+    "name": "minecraft:block.fire.extinguish",
+    "type": "event"
+   }
+  ]
+ },
  "hydra.sealed": {
   "subtitle": "subtitles.darktorch.hydra.sealed",
   "sounds": [
    {
-    "name": "minecraft:block.fire.extinguish",
+    "name": "minecraft:block.vault.close_shutter",
     "type": "event"
    }
   ]
@@ -1120,6 +1138,15 @@
   "sounds": [
    {
     "name": "minecraft:block.fire.ambient",
+    "type": "event"
+   }
+  ]
+ },
+ "hydra.shaken": {
+  "subtitle": "subtitles.darktorch.hydra.shaken",
+  "sounds": [
+   {
+    "name": "minecraft:block.candle.extinguish",
     "type": "event"
    }
   ]

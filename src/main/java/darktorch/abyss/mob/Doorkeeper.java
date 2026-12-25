@@ -70,7 +70,7 @@ import org.jspecify.annotations.Nullable;
 public class Doorkeeper extends Monster {
     // ---- Starting numbers, for Balance. What's aimed for is a fight of three to five minutes. ----
     public static final double HEALTH = 700, EACH_MORE = 0.5;
-    private static final double STAFF = 5, DOOR = 8, STEP = 0.21;
+    private static final double STAFF = 5, DOOR = 6.5, STEP = 0.21;
     /** Out of ten hearts dealt from inside the beam, how many it takes; and what stone thinks of picks and maces, and of arrows. */
     private static final float IN_THE_BEAM = 1 / 3f, BLUNT = 1.25f, SHOT = 0.75f;
     public static final double BEAM = 20, HALF_ANGLE = Math.toRadians(30);
@@ -828,6 +828,13 @@ public class Doorkeeper extends Monster {
         bar.setColor(white() ? BossEvent.BossBarColor.WHITE : BossEvent.BossBarColor.YELLOW);
         for (ServerPlayer p : level.players()) if (fighters.contains(p.getUUID()) && p.distanceToSqr(this) < 96 * 96) bar.addPlayer(p);
         else bar.removePlayer(p);
+    }
+
+    /** Whoever goes out of sight of it stops seeing its bar, even if they went somewhere so far off that nothing here runs any more. */
+    @Override
+    public void stopSeenByPlayer(net.minecraft.server.level.ServerPlayer p) {
+        super.stopSeenByPlayer(p);
+        bar.removePlayer(p);
     }
 
     @Override

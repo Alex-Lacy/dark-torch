@@ -626,6 +626,10 @@ public class GreatScales extends Entity {
         if (++apart < GRACE || (apart - GRACE) % CLICK != 0) return;
         if (clicks < CLICKS) {
             entityData.set(CLICKED, ++clicks);
+            // The one who's doing better says what it's about, and shows with every click whose turn it is to be hit.
+            Disputer better = gap > 0 ? elder : younger;
+            if (clicks == 1) say("uneven");
+            for (int k = 0; k < 16; k++) level.sendParticles(GOLD, better.getX() + Math.cos(k * Math.PI / 8) * 0.9, better.getY() + 0.3 + k * 0.14, better.getZ() + Math.sin(k * Math.PI / 8) * 0.9, 1, 0, 0, 0, 0);
             sound(Voices.SCALES_CLICK.get(), position().add(0, HIGH, 0), 4, 0.9f + clicks * 0.06f);
             return;
         }

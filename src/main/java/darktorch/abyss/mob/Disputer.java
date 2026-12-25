@@ -672,6 +672,13 @@ public class Disputer extends Monster {
         level().playSound(null, getX(), getY() + 1.5, getZ(), sound, getSoundSource(), volume, pitch);
     }
 
+    /** Whoever goes out of sight of it stops seeing its bar, even if they went somewhere so far off that nothing here runs any more. */
+    @Override
+    public void stopSeenByPlayer(net.minecraft.server.level.ServerPlayer p) {
+        super.stopSeenByPlayer(p);
+        bar.removePlayer(p);
+    }
+
     @Override
     public void remove(RemovalReason reason) {
         bar.removeAllPlayers();
