@@ -119,16 +119,62 @@
      "type": "minecraft:item",
      "name": "darktorch:star_chart",
      "weight": 3
-    },
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
     {
      "type": "minecraft:item",
-     "name": "darktorch:ariadnes_thread",
-     "weight": 3
-    },
+     "name": "darktorch:star_chart",
+     "modifier": {
+      "type": "darktorch:relic_roll",
+      "floor": "chokmah",
+      "grade": "assiah"
+     }
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
     {
      "type": "minecraft:item",
-     "name": "darktorch:empedocles_sandal",
-     "weight": 2
+     "name": "darktorch:star_chart",
+     "modifier": {
+      "type": "darktorch:relic_roll",
+      "floor": "chokmah",
+      "grade": "yetzirah"
+     }
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:star_chart",
+     "modifier": {
+      "type": "darktorch:relic_roll",
+      "floor": "chokmah",
+      "grade": "briah"
+     }
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:star_chart",
+     "modifier": {
+      "type": "darktorch:relic_roll",
+      "floor": "chokmah",
+      "grade": "atziluth"
+     }
     }
    ]
   }
