@@ -134,6 +134,18 @@ final class FightGameTests {
         add(event, "glutton_sags_once_at_each_size", GluttonTests::sizes);
         add(event, "glutton_eats_the_second_rod", GluttonTests::rods);
         add(event, "glutton_spills_what_it_held", GluttonTests::ends);
+        add(event, "ladon_a_sneaker_wakes_nothing", LadonTests::sneaks);
+        add(event, "ladon_seven_can_be_carried_out", LadonTests::seven);
+        add(event, "ladon_shuts_only_whoever_woke_the_last", LadonTests::eighth);
+        add(event, "ladon_sees_whoever_stands_in_front", LadonTests::sees);
+        add(event, "atalanta_catches_whoever_throws_nothing", AtalantaTests::nothing);
+        add(event, "atalanta_is_beaten_with_three_apples", AtalantaTests::three);
+        add(event, "atalanta_is_no_slower_for_the_quick", AtalantaTests::quick);
+        add(event, "atalanta_stops_for_a_flier", AtalantaTests::flies);
+        add(event, "general_is_never_beaten_twice_by_one_thing", GeneralTests::proves);
+        add(event, "general_is_hurt_by_the_ground", GeneralTests::ground);
+        add(event, "general_scorched_will_not_burn", GeneralTests::burns);
+        add(event, "general_lunges_over_an_edge", GeneralTests::lunges);
         add(event, "beetle_long_turn_can_be_walked_against", BeetleTests::turn);
         add(event, "beetle_miss_opens_a_rift", BeetleTests::rift);
         add(event, "beetle_fifth_rift_costs_a_fifth", BeetleTests::fifth);

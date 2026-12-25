@@ -51,6 +51,9 @@ public final class FightMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<Coverer>> COVERER = boss("coverer", Coverer::new, 1.6f, 3.2f);
     public static final DeferredHolder<EntityType<?>, EntityType<FrogKing>> FROG_KING = boss("frog_king", FrogKing::new, 7.4f, 5);
     public static final DeferredHolder<EntityType<?>, EntityType<Glutton>> GLUTTON = boss("glutton", Glutton::new, 3.4f, 3.8f);
+    public static final DeferredHolder<EntityType<?>, EntityType<Ladon>> LADON = boss("ladon", Ladon::new, 2.4f, 9);
+    public static final DeferredHolder<EntityType<?>, EntityType<Atalanta>> ATALANTA = boss("atalanta", Atalanta::new, 0.8f, 2.4f);
+    public static final DeferredHolder<EntityType<?>, EntityType<General>> GENERAL = boss("victors_general", General::new, 0.9f, 3.1f);
     /** This is only its hinge. */
     public static final DeferredHolder<EntityType<?>, EntityType<Obelus>> OBELUS = boss("obelus", Obelus::new, 1.4f, 1.4f);
     public static final DeferredHolder<EntityType<?>, EntityType<Prop>> PROP = thing("fight_prop", Prop::new, 1, 1);
@@ -74,6 +77,10 @@ public final class FightMobs {
 
     /** What the Frog King leaves for anything he takes. Away from him it's gone by itself. */
     public static final net.neoforged.neoforge.registries.DeferredItem<net.minecraft.world.item.Item> POOL_FROG = AbyssBlocks.ITEMS.registerItem("pool_frog", net.minecraft.world.item.Item::new, p -> p.stacksTo(16));
+
+    /** Ladon's, and what's left of one when he has seen who took it. */
+    public static final net.neoforged.neoforge.registries.DeferredItem<net.minecraft.world.item.Item> EVENING_APPLE = AbyssBlocks.ITEMS.registerItem("evening_apple", net.minecraft.world.item.Item::new, p -> p.stacksTo(8).rarity(net.minecraft.world.item.Rarity.RARE)),
+            DULL_APPLE = AbyssBlocks.ITEMS.registerItem("dull_apple", net.minecraft.world.item.Item::new, p -> p.stacksTo(8));
 
     /** The youngest of the Weeping Mother's children, found a long way from her. */
     public static final net.neoforged.neoforge.registries.DeferredBlock<net.minecraft.world.level.block.Block> STONE_CHILD = AbyssBlocks.block("stone_child", p -> new net.minecraft.world.level.block.Block(p) {

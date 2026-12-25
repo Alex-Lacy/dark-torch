@@ -114,7 +114,7 @@ final class KeeperTests {
             }
             if (n == 19 && seen[0] + seen[1] == 6) {
                 check(helper, seen[0] == 2, "one in three should be true: " + seen[0] + " of 6");
-                check(helper, k.left() > 0.499, "what was left on a true one should have gone with the lie");
+                check(helper, k.left() > 0.499, "what was left on a true one should have gone with the lie: " + k.left() + " of " + k.getMaxHealth() + ", after " + java.util.Arrays.toString(seen));
                 done(helper, k, p);
             }
         });
@@ -131,7 +131,7 @@ final class KeeperTests {
             if (p.isRemoved() || !level.isPositionEntityTicking(cot)) return;
             if (t[0]++ == 0) {
                 p.snapTo(cot.getX() + 0.5, cot.getY() + 0.5, cot.getZ() + 0.5);
-                check(helper, Keeper.dream(level, p, cot, temple), "nobody should be stopping them");
+                check(helper, Keeper.dream(level, p, cot, temple), "nobody should be stopping them: " + Keeper.why(level, cot, temple));
             }
             Keeper k = Keeper.of(temple);
             if (t[0] == 70) {

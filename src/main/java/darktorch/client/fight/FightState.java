@@ -12,7 +12,7 @@ public class FightState extends LivingEntityRenderState {
     /** From 0 to 1 as it dies; under 0 while it lives. */
     public float dying = -1;
     /** Whatever else its own picture reads. */
-    public final float[] more = new float[8];
+    public final float[] more = new float[24];
 
     public boolean is(Enum<?> what) {
         return act == what;
