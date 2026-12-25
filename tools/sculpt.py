@@ -314,6 +314,7 @@ class Sculpt:
         """name: the Java class without Model. path: its texture, as floor/name."""
         self.name, self.path, self.seed, self.note = name, path, seed, note
         self.parts, self.moves, self.decals, self.count = {}, [], [], 0
+        self.thin = 0  # keys that change nothing by more than this many degrees or units are left out
 
     def part(self, name, parent, at, *boxes, rot=(0, 0, 0)):
         """boxes: (x, y, z, w, h, d, material) with, if wanted, a dict of grow=, flip= or share= (boxes of one size that name the same thing share a skin)."""
@@ -527,6 +528,21 @@ class Sculpt:
         out.append(f'        return LayerDefinition.create(mesh, {self.size[0]}, {self.size[1]});\n    }}\n}}\n')
         return ''.join(out)
 
+    def fewer(self, ks):
+        """The keys of a track that can't be done without."""
+        ks, was = list(ks), list(ks)
+        gone = True
+        while gone and len(ks) > 3:
+            gone, i = False, 1
+            while i < len(ks) - 1:
+                less = ks[:i] + ks[i + 1:]
+                # What's lost only shows between the two keys either side of this one's neighbours.
+                a, b = ks[max(0, i - 2)][0], ks[min(len(ks) - 1, i + 2)][0]
+                if all(max(abs(u - v) for u, v in zip(self._at(less, k[0]), k[1:4])) <= self.thin for k in was if a <= k[0] <= b):
+                    ks, gone = less, True
+                i += 1
+        return ks
+
     def animations(self):
         kind = {'r': ('ROTATION', 'degreeVec'), 'p': ('POSITION', 'posVec'), 's': ('SCALE', 'scaleVec')}
         f = lambda v: f'{round(v, 3):g}F'
@@ -534,18 +550,31 @@ class Sculpt:
                'import net.minecraft.client.animation.Keyframe;\nimport net.minecraft.client.animation.KeyframeAnimations;\n\n', f'public final class {self.name}Animations {{\n    private {self.name}Animations() {{}}\n']
         many = sum(len(ks) for m in self.moves for ks in m[3].values()) > 3500
         for name, seconds, loop, tracks in self.moves:
-            made = f'AnimationDefinition.Builder.withLength({f(seconds)}){".looping()" if loop else ""}\n'
-            # Java only takes so much in one go, so a creature with a great many movements makes each in a method of its own.
-            out.append(f'\n    public static final AnimationDefinition {name} = of{name.title().replace("_", "")}();\n\n    private static AnimationDefinition of{name.title().replace("_", "")}() {{\n        return {made}' if many else f'\n    public static final AnimationDefinition {name} = {made}')
+            made = f'AnimationDefinition.Builder.withLength({f(seconds)}){".looping()" if loop else ""}'
+            said = []
             for (part, what), ks in sorted(tracks.items()):
                 # What doesn't change needs saying once.
                 if all(max(abs(a - b) for a, b in zip(k[1:4], ks[0][1:4])) < 0.0005 for k in ks):
                     if what != 's' and max(map(abs, ks[0][1:4])) < 0.0005: continue
                     ks = ks[:1]
+                elif self.thin and what != 's': ks = self.fewer(ks)
                 target, vec = kind[what]
                 keys = ',\n'.join('                    new Keyframe({}, KeyframeAnimations.{}({}, {}, {}), AnimationChannel.Interpolations.{})'.format(f(k[0]), vec, *map(f, k[1:4]), 'LINEAR' if len(k) > 4 else 'CATMULLROM') for k in ks)
-                out.append(f'            .addAnimation("{part}", new AnimationChannel(AnimationChannel.Targets.{target},\n{keys}))\n')
-            out[-1] = out[-1].rstrip('\n') + '\n            .build();\n' + ('    }\n' if many else '')
+                said.append((len(ks), f'            .addAnimation("{part}", new AnimationChannel(AnimationChannel.Targets.{target},\n{keys}))\n'))
+            # Java only takes so much in one go, so a creature with a great many movements makes each in a method of its own, and a very long one in several.
+            word = name.title().replace('_', '')
+            if not many:
+                out.append(f'\n    public static final AnimationDefinition {name} = {made}\n' + ''.join(s for _, s in said).rstrip('\n') + '\n            .build();\n')
+            elif sum(n for n, _ in said) <= 1800:
+                out.append(f'\n    public static final AnimationDefinition {name} = of{word}();\n\n    private static AnimationDefinition of{word}() {{\n        return {made}\n' + ''.join(s for _, s in said).rstrip('\n') + '\n            .build();\n    }\n')
+            else:
+                lots, n = [[]], 0
+                for k, s in said:
+                    if n + k > 1800: lots, n = lots + [[]], 0
+                    lots[-1].append(s)
+                    n += k
+                out.append(f'\n    public static final AnimationDefinition {name} = of{word}();\n\n    private static AnimationDefinition of{word}() {{\n        AnimationDefinition.Builder made = {made};\n' + ''.join(f'        of{word}{i}(made);\n' for i in range(len(lots))) + '        return made.build();\n    }\n')
+                out += [f'\n    private static void of{word}{i}(AnimationDefinition.Builder made) {{\n        made\n' + ''.join(lot).rstrip('\n') + ';\n    }\n' for i, lot in enumerate(lots)]
         return ''.join(out) + '}\n'
 
     def write(self, file):
