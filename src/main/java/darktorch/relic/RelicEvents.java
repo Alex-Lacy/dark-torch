@@ -44,6 +44,8 @@ final class RelicEvents {
         bus.addListener(RelicEvents::wings);
         bus.addListener(HermitCrab::offered);
         bus.addListener(GevurahRelics::blast);
+        bus.addListener(CrownOfTithes::noticed);
+        bus.addListener(CrownOfTithes::drops);
         bus.addListener(GevurahRelics::digs);
         bus.addListener(GevurahRelics::harvests);
         bus.addListener(GevurahRelics::broke);
@@ -207,6 +209,7 @@ final class RelicEvents {
         MalkuthRelics.figLeaf(p);
         MalkuthRelics.rivers(p);
         GevurahRelics.alukah(p);
+        CrownOfTithes.owed(p);
         if (p.tickCount % 20 != 0) return;
         carried(p);
         PilgrimsBadge.tick(p);

@@ -78,6 +78,8 @@ public final class Relics {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> ROUNDS = COMPONENTS.registerComponentType("rounds", b -> b.persistent(Codec.intRange(0, HodArms.ROUNDS)).networkSynchronized(ByteBufCodecs.VAR_INT));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> LOT = COMPONENTS.registerComponentType("lot_cast", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
     /** Flasks a Widow's Cruse holds, and the mark on the flasks it made (worth nothing to the Coffer). */
+    /** The Crown of Tithes: tributes taken toward the tenth. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> STUDS = COMPONENTS.registerComponentType("tithe_studs", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
     /** The Canary has stopped singing. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> HUSHED = COMPONENTS.registerComponentType("canary_hushed", b -> b.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> FLASKS = COMPONENTS.registerComponentType("cruse_flasks", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
@@ -181,6 +183,7 @@ public final class Relics {
             p -> p.humanoidArmor(net.minecraft.world.item.equipment.ArmorMaterials.NETHERITE, net.minecraft.world.item.equipment.ArmorType.CHESTPLATE).fireResistant());
     public static final DeferredItem<RelicItem> SILVER_SWARM = relic("silver_swarm", Grade.BRIAH, true);
     public static final DeferredItem<RelicItem> PECTORAL_OF_RIGHTEOUSNESS = relic("pectoral_of_righteousness", Grade.BRIAH, true);
+    public static final DeferredItem<CrownOfTithes> CROWN_OF_TITHES = item("crown_of_tithes", CrownOfTithes::new, p -> p.stacksTo(1));
     public static final DeferredItem<RelicItem> CANARY = relic("canary", Grade.ASSIAH, false);
     public static final DeferredItem<RelicItem> ALUKAH = relic("alukah", Grade.YETZIRAH, true);
     public static final DeferredItem<HermitCrab.Curled> HERMIT = item("hermit", HermitCrab.Curled::new, p -> p.stacksTo(1));

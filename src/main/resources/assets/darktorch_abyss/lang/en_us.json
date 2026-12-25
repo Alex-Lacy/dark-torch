@@ -1526,5 +1526,11 @@
  "relic.darktorch.canary.stopped": "The canary has stopped singing.",
  "item.darktorch.alukah": "The Alukah",
  "item.darktorch.alukah.does": "With an empty hand, your blood takes the shape of whatever tool you need. Each time it forms, you lose a heart of your maximum for 3 minutes.",
- "item.darktorch.alukah.lore": "The horseleach hath two daughters, crying, Give, give. (Proverbs 30:15)"
+ "item.darktorch.alukah.lore": "The horseleach hath two daughters, crying, Give, give. (Proverbs 30:15)",
+ "item.darktorch.crown_of_tithes": "The Crown of Tithes",
+ "item.darktorch.crown_of_tithes.does": "Every 2 minutes the first mob to notice you kneels and gives up what it carries. Every tenth time, the crown takes a stack of value from you.",
+ "item.darktorch.crown_of_tithes.lore": "And he gave him tithes of all. (Genesis 14:20)",
+ "item.darktorch.crown_of_tithes.owed": "Owed: %s of 10",
+ "relic.darktorch.crown_of_tithes.took": "The crown takes its tenth: %s.",
+ "relic.darktorch.crown_of_tithes.hearts": "You carry nothing it wants. It takes two hearts for an hour."
 }
