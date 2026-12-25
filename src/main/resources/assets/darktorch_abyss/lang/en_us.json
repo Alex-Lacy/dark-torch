@@ -1557,5 +1557,10 @@
  "item.darktorch.unicorns_bridle.does": "Use it to call your Unicorn or send it away. It gallops on empty air for 4 seconds, then must touch ground.",
  "item.darktorch.unicorns_bridle.lore": "Canst thou bind the unicorn with his band in the furrow? (Job 39:10)",
  "item.darktorch.unicorns_bridle.rests": "Your Unicorn won't come for %s more minutes.",
- "item.darktorch.unicorns_bridle.falls": "The Bridle falls apart in your hands."
+ "item.darktorch.unicorns_bridle.falls": "The Bridle falls apart in your hands.",
+ "item.darktorch.crown_of_the_wood": "The Crown of the Wood",
+ "item.darktorch.crown_of_the_wood.does": "The first to strike you is your challenger. While it lives, everything else can barely hurt you. Everyone on the floor knows where you are. Whoever kills you is king.",
+ "item.darktorch.crown_of_the_wood.lore": "The priest who slew the slayer, and shall himself be slain. (Macaulay, on Nemi)",
+ "message.darktorch.crown_of_the_wood.king": "A horn in the wood: %s is king.",
+ "message.darktorch.crown_of_the_wood.taken": "A horn in the wood: something has killed %s, and wears the crown."
 }

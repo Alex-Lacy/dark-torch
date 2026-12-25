@@ -44,6 +44,9 @@ final class RelicEvents {
         bus.addListener(RelicEvents::wings);
         bus.addListener(HermitCrab::offered);
         bus.addListener(UnicornsBridle::struck);
+        bus.addListener(CrownOfTheWood::hurt);
+        bus.addListener(net.neoforged.bus.api.EventPriority.LOWEST, CrownOfTheWood::dies);
+        bus.addListener(CrownOfTheWood::joins);
         bus.addListener(GevurahRelics::blast);
         bus.addListener(CrownOfTithes::noticed);
         bus.addListener(Wings::tick);
@@ -220,6 +223,7 @@ final class RelicEvents {
         GevurahRelics.alukah(p);
         CrownOfTithes.owed(p);
         LittleArk.heavy(p);
+        CrownOfTheWood.tick(p);
         if (p.tickCount % 20 != 0) return;
         carried(p);
         PilgrimsBadge.tick(p);

@@ -69,6 +69,7 @@ final class RelicGameTests {
         add(event, env, "black_sun_pulls_and_crushes", RelicGameTests::blackSun);
         add(event, env, "carps_tail_flops_on_land", RelicGameTests::carp);
         add(event, env, "unicorns_bridle_calls_and_sends", RelicGameTests::bridle);
+        add(event, env, "crown_of_the_wood_challenger_and_handover", RelicGameTests::woodCrown);
         add(event, env, "alukah_forms_a_tool_for_a_heart", RelicGameTests::alukah);
         add(event, env, "winged_sandals_step_eight_times", RelicGameTests::sandals);
         add(event, env, "poisoner_turns_healing_to_harm", RelicGameTests::poisoner);
@@ -445,6 +446,31 @@ final class RelicGameTests {
         var e = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(on, new net.neoforged.neoforge.common.damagesource.DamageContainer(source, amount));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);
         return e.isCanceled() ? 0 : e.getAmount();
+    }
+
+    static void woodCrown(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        darktorch.relic.CrownOfTheWood.won(level, p);
+        ItemStack crown = ItemStack.EMPTY;
+        for (ItemStack s : p.getInventory()) if (s.is(Relics.CROWN_OF_THE_WOOD.get())) crown = s.copy();
+        check(helper, !crown.isEmpty(), "beating the King gives the crown");
+        p.getInventory().clearContent();
+        Relics.putOn(p, crown.copy());
+        check(helper, darktorch.relic.CrownOfTheWood.king(p), "worn, they're king");
+        var a = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(1, 1, 1));
+        var b = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(1, 1, 2));
+        var e = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(p, new net.neoforged.neoforge.common.damagesource.DamageContainer(p.damageSources().mobAttack(a), 10));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);
+        check(helper, e.getAmount() == 10 && a.getUUID().equals(darktorch.relic.CrownOfTheWood.challenger(p)), "the first to strike is the challenger, at full harm");
+        e = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(p, new net.neoforged.neoforge.common.damagesource.DamageContainer(p.damageSources().mobAttack(b), 10));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);
+        check(helper, Math.abs(e.getAmount() - 4) < 1e-4, "anything else does 60% less: " + e.getAmount());
+        darktorch.relic.CrownOfTheWood.won(level, p);
+        check(helper, darktorch.relic.CrownOfTheWood.stale(level, crown), "won again elsewhere, the old copy is stale");
+        darktorch.relic.CrownOfTheWood.pass(level, p, crown.copy(), p.damageSources().mobAttack(b));
+        check(helper, b.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(Relics.CROWN_OF_THE_WOOD.get()) && b.isPersistenceRequired(), "a mob that kills the king wears it, and stays");
+        a.discard();
+        b.discard();
     }
 
     static void bridle(GameTestHelper helper, ServerPlayer p) {
