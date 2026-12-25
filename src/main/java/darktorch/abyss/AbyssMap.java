@@ -572,7 +572,11 @@ public final class AbyssMap {
         // Nests are chosen, not waited for: about one wheel in eight of those 60 or more across.
         boolean nest = mayNest && r >= 30 && unit(h, 20) < NEST_SHARE;
         double[] axle = direction(h, 11);
-        axle[1] *= nest ? 0.1 : 0.35;
+        if (nest) {
+            // Kept nearly level: its rise is set outright, since scaling it down and normalising again can leave it steep.
+            double flat = Math.hypot(axle[0], axle[2]), a = flat < 1e-6 ? unit(h, 22) * Math.PI * 2 : Math.atan2(axle[2], axle[0]);
+            axle = new double[] {Math.cos(a), range(h, 23, -0.1, 0.1), Math.sin(a)};
+        } else axle[1] *= 0.35;
         normalise(axle);
         double turn = unit(h, 13) * Math.PI * 2, gap = range(h, 14, 0.9, 1.6);
         double[] n1, n2;

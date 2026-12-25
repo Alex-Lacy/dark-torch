@@ -357,6 +357,7 @@ final class GreaterOphanGameTests {
     private static void formTwo(Nest y) {
         GameTestHelper helper = y.helper;
         GreaterOphan o = y.ophan(List.of());
+        y.player(y.hub());
         y.after(5, false, () -> {
             o.setHealth(o.getMaxHealth() / 2 - 1);
             o.wake();
