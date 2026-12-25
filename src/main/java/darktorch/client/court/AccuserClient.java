@@ -130,6 +130,8 @@ public final class AccuserClient {
                 case Accuser.HOLDING -> at(hold, age, weight);
                 case Accuser.SWEARING -> at(sworn, age, weight);
                 case Accuser.STAMPING -> at(stamp, age, weight);
+                // The thrown brand, for now: the stamp's draw, the iron back over his shoulder, without the plunge (Art to make its own).
+                case Accuser.THROWING -> at(stamp, Math.min(age, Accuser.THROW) * 12.4f / Accuser.THROW, weight);
                 case Accuser.TIPPING -> at(sweep, age, weight);
                 case Accuser.SWEEPING -> at(sweep, age + Accuser.SWING, weight);
                 default -> {

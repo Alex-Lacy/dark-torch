@@ -37,6 +37,7 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 
 /** Gevurah's trial by combat: the arena, the rounds, the door out and its winnings, and what dying costs (abyss-gevurah-spec.md 11). */
@@ -54,6 +55,9 @@ final class TrialGameTests {
         add(event, env, "accuser_charge_sheet", TrialGameTests::chargeSheet);
         add(event, env, "accuser_wrath_follows", TrialGameTests::wrath);
         add(event, env, "accuser_so_sworn", TrialGameTests::sworn);
+        add(event, env, "accuser_throws_a_brand_at_the_still", TrialGameTests::thrown);
+        add(event, env, "accuser_reads_in_pairs", TrialGameTests::pairs);
+        add(event, env, "accuser_pressed_reads_on_a_brand", TrialGameTests::pressed);
         add(event, env, "round_four_rules", TrialGameTests::roundFour);
         add(event, env, "executioner_chop_and_shots", TrialGameTests::chop);
         add(event, env, "executioner_block_scene", TrialGameTests::blockScene);
@@ -324,6 +328,108 @@ final class TrialGameTests {
             try {
                 boolean stayed = a.marks().stream().anyMatch(mk -> Math.abs(mk.at.x - (p.getX() + 4)) < 0.3 && Math.abs(mk.at.z - p.getZ()) < 0.3);
                 check(helper, stayed, "after a second it should stop following and stay");
+            } finally {
+                over(level, p, ring[0]);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** Stand still for 4 s when a brand is due and he throws it where you stand; its pillar rises half a second after it lands. */
+    static void thrown(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer[] who = new ServerPlayer[1];
+        BlockPos[] ring = new BlockPos[1];
+        Trial.Fight f = four(helper, 10, who, ring);
+        ServerPlayer p = who[0];
+        Accuser a = f.accuser();
+        float[] before = new float[1];
+        helper.runAfterDelay(2, () -> {
+            a.restFor(600);
+            a.brandDue();
+            a.hold(false);
+        });
+        int lands = 2 + Accuser.STILL + 4 + Accuser.THROW;
+        helper.runAfterDelay(lands - Accuser.THROW + 2, () -> {
+            try {
+                check(helper, a.action() == Accuser.THROWING, "after 4 s standing still he should draw back to throw, action " + a.action());
+                p.setInvulnerableTime(0);
+                before[0] = p.getHealth();
+            } catch (RuntimeException e) { over(level, p, ring[0]); throw e; }
+        });
+        helper.runAfterDelay(lands + Accuser.THROWN_RISE + 4, () -> {
+            try {
+                check(helper, a.brands().stream().anyMatch(b -> Math.hypot(b.x - p.getX(), b.z - p.getZ()) < 0.6), "the brand should land where the challenger stands: " + a.brands());
+                check(helper, p.getHealth() < before[0] - 1, "its pillar should rise there: " + before[0] + " -> " + p.getHealth());
+            } finally {
+                over(level, p, ring[0]);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** Five lines or more: the last two are read together, one mark under the challenger and one 6 blocks ahead, and the reading is a line shorter. */
+    static void pairs(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer[] who = new ServerPlayer[1];
+        BlockPos[] ring = new BlockPos[1];
+        Trial.Fight f = four(helper, 11, who, ring);
+        ServerPlayer p = who[0];
+        Accuser a = f.accuser();
+        helper.runAfterDelay(2, () -> {
+            try {
+                for (int k = 0; k < 3; k++) slay(level, f, p, darktorch.abyss.mob.GevurahMobs.HUSK.get());
+                p.setYRot(0);
+                a.readNow();
+                a.hold(false);
+                check(helper, a.lines().size() == 5 && a.paired(), "three kills should make 5 lines, read with the last two paired: " + a.lines() + " " + a.paired());
+            } catch (RuntimeException e) { over(level, p, ring[0]); throw e; }
+        });
+        int pair = 2 + Accuser.OPEN + 3 * Accuser.LINE;
+        helper.runAfterDelay(pair + 2, () -> {
+            try {
+                Vec3 ahead = p.position().add(Vec3.directionFromRotation(0, p.getYRot()).scale(Accuser.AHEAD));
+                check(helper, a.marks().stream().anyMatch(mk -> Math.hypot(mk.at.x - ahead.x, mk.at.z - ahead.z) < 0.6), "the paired line should mark 6 blocks ahead of the challenger");
+                check(helper, a.marks().stream().anyMatch(mk -> Math.hypot(mk.at.x - p.getX(), mk.at.z - p.getZ()) < 0.6), "and one under them");
+            } catch (RuntimeException e) { over(level, p, ring[0]); throw e; }
+        });
+        helper.runAfterDelay(pair + Accuser.LINE + 2, () -> {
+            try {
+                check(helper, a.action() == Accuser.HOLDING, "with the pair read there is no fifth line to wait for, action " + a.action());
+            } finally {
+                over(level, p, ring[0]);
+            }
+            helper.succeed();
+        });
+    }
+
+    /** Hurt by a tenth of himself in one reading, he is pressed, and goes to read from on top of one of his brands. */
+    static void pressed(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer[] who = new ServerPlayer[1];
+        BlockPos[] ring = new BlockPos[1];
+        Trial.Fight f = four(helper, 12, who, ring);
+        ServerPlayer p = who[0];
+        Accuser a = f.accuser();
+        Vec3[] brand = new Vec3[1];
+        helper.runAfterDelay(2, () -> {
+            brand[0] = new Vec3(a.getX() + 3, a.getY(), a.getZ() - 1);
+            a.brandNow(brand[0]);
+            a.readNow();
+            a.hold(false);
+        });
+        helper.runAfterDelay(2 + Accuser.OPEN + 2, () -> a.hurtServer(level, level.damageSources().playerAttack(p), 300));
+        int shut = 2 + Accuser.OPEN + 2 * Accuser.LINE + Accuser.HOLD + 2;
+        helper.runAfterDelay(shut, () -> {
+            try {
+                check(helper, a.pressed() == Accuser.PRESSED_READINGS && a.mood() == Accuser.Mood.PRESSED, "a tenth in one reading should press him: " + a.pressed() + " " + a.mood());
+                a.restFor(1);
+            } catch (RuntimeException e) { over(level, p, ring[0]); throw e; }
+        });
+        helper.runAfterDelay(shut + 60, () -> {
+            try {
+                check(helper, Math.hypot(a.getX() - brand[0].x, a.getZ() - brand[0].z) < 1.2 && (a.action() == Accuser.OPENING || a.action() == Accuser.READING || a.action() == Accuser.HOLDING),
+                        "pressed, he should read standing on his brand: " + a.position() + " brand " + brand[0] + " action " + a.action());
             } finally {
                 over(level, p, ring[0]);
             }
