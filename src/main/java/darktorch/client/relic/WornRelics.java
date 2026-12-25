@@ -149,7 +149,7 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
         if (worn.contains(Relics.MOTHERS_TEAR.get())) looks.tear(pose, collector, model, s, light);
         if (worn.contains(Relics.QUALITY_OF_MERCY.get())) looks.mercy(pose, collector, model, s, light);
         if (worn.contains(Relics.TALION.get())) looks.talion(pose, collector, model, s, light);
-        if (worn.contains(Relics.RED_DEATH.get())) looks.mask(pose, collector, model, s, light);
+        if (worn.contains(Relics.RED_DEATH.get())) looks.scars(pose, collector, model, s, light);
         if (s.chestEquipment.is(Relics.BREASTPLATE_OF_JUDGMENT.get())) looks.judgment(pose, collector, model, s, light, s.getRenderDataOrDefault(DULL, -1f));
         if (worn.contains(Relics.SOOT_JAR.get())) looks.jar(pose, collector, model, s, light);
         SootShapes.Look shapes = s.getRenderData(SootShapes.LOOK);

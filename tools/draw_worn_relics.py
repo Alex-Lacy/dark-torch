@@ -1,9 +1,10 @@
 """Paints the relics worn on the body (client/relic/RelicLooks.java): the Sandal, the Thread, the Graeae's Eye, the
-Mother's Tear, the Heart Scarab, the Talion, the Quality of Mercy, the Soot Jar, the Red Death, the
-Breastplate of Judgment (and the ephod it's worn on, an armour layer) and the Rings, each on its own 64 by 32 sheet, in the colours of its item sprite.
+Mother's Tear, the Heart Scarab, the Talion, the Quality of Mercy, the Soot Jar, the Red Death's scars, the
+Breastplate of Judgment (and the ephod it's worn on, an armour layer) and the Rings, each on its own sheet, in the colours of its item sprite.
 
 Run from the repository root: python3 tools/draw_worn_relics.py
 """
+import math
 from pathlib import Path
 
 from box_paint import Skin, digits
@@ -231,96 +232,178 @@ def jar():
     s.save(OUT / 'soot_jar.png')
 
 
-def mask():
-    """The Red Death, in half-size texels: a corpse's face, slack at the mouth, dark where the eyes were, with scarlet over the brow."""
-    s = Skin((64, 32), 15)
-    bone, red = ramp('5c564c 8a8272 b4ab96 d6cdb6 eee7d4'), ramp('5e0a12 a01420 d82832')
-    shell = (0, 0, 16, 17, 4)
-    for n in ('right', 'left', 'front'):
-        x0, y0, w, h = s.face(shell, n)
+# The face from the front in half-size texels: a cut through each brow, what ran down from the eyes, and a tear at each temple that
+# goes on round the side. The eyes, in rows 8 and 9, stay clear. 1 is dry blood, 2 is red and 3 is wet.
+FACE = """
+................
+................
+...2............
+...32.......1...
+....31.....23...
+....23.....3....
+.....31...131...
+......2....2....
+1..............1
+21............12
+.32.........23..
+..31.2....2.13..
+..23.1....3..3..
+...3......2..32.
+...2......1..13.
+..............2.
+""".split()
+TEMPLE = '...... .....1 ...132 ..2321 ..1...'.split()
+
+
+def scars():
+    """The Red Death, once it's in the face."""
+    red = {'1': (92, 10, 20), '2': (170, 18, 30), '3': (236, 38, 42)}
+    marks, glow = Skin((64, 32), 26), Skin((64, 32), 26)
+    cells = {(16 + x, y): c for y, row in enumerate(FACE) for x, c in enumerate(row)}
+    for y, row in enumerate(TEMPLE):
+        for x, c in enumerate(row):
+            cells[10 + x, 5 + y] = c
+            cells[37 - x, 5 + y] = c
+    for (x, y), c in cells.items():
+        if c == '.':
+            continue
+        marks.put(x, 16 + y, red[c])
+        if c != '1':
+            glow.put(x, 16 + y, (255, 60, 48) if c == '3' else (170, 16, 24))
+    marks.save(OUT / 'red_death.png'), glow.save(OUT / 'red_death_glow.png')
+
+
+# The Breastplate's own colours: deeper than the other relics', since it is mostly cloth.
+PLATE = ramp('2e1610 5e3016 9a5c1c d0902e f2c45a fff2b4')
+BLUE = ramp('0c1230 152052 20307a 3048a4 5472c8')
+SCARLET = ramp('3c0a14 6e1220 a8202c d8443c')
+PURPLE = ramp('24103a 42205e 643488 8a54b0')
+# In the order of Exodus 28: ruby, topaz, emerald, turquoise, sapphire, diamond, amber, agate, amethyst, aquamarine, onyx, jasper.
+STONES = ramp('d42a30 f2bc34 26b060 1f8c8c 2f5ae0 e4f0ff f07c28 c08c78 9c4cd8 58d8d0 4a4668 78b83c')
+
+
+def at(colours, k):
+    return colours[max(0, min(len(colours) - 1, round(k)))]
+
+
+def paint(s, box, colour, sides=('top', 'bottom', 'right', 'front', 'left', 'back')):
+    for n in sides:
+        x0, y0, w, h = s.face(box, n)
         for y in range(h):
             for x in range(w):
-                back = x if n == 'right' else w - 1 - x if n == 'left' else 3
-                if back < 2 and y % 5 > 1 + back or n != 'front' and y > 14:
-                    continue
-                if n == 'front' and y > 13 and abs(x - 7.5) > 21 - y:
-                    continue
-                k = 3.2 - y * 0.06 - (n != 'front') - (abs(x - 7.5) / 7) ** 2 * 0.9 * (n == 'front') + s.r.choice((0, 0, 0.5, -0.5))
-                s.put(x0 + x, y0 + y, bone[max(0, min(4, round(k)))])
-    x0, y0, w, h = s.face(shell, 'front')
-    black, dim = (16, 9, 9), (52, 40, 36)
-    s.rows(x0, y0 + 5, '.dd2........2dd. .dkkkd....dkkkd. .dkkkk....kkkkd. ..kkkd....dkkk.. ...dd......dd... ......dkkd...... .......22....... ..1..........1.. ..11..dddd..11.. ...1.dkkkkd.1... .....dkkkkd..... ......dkkd......',
-           {'k': black, 'd': dim, '1': bone[0], '2': bone[1]})
-    for x, y, c in ((3, 1, 2), (4, 1, 1), (4, 2, 2), (5, 2, 2), (4, 3, 1), (8, 0, 2), (9, 0, 2), (9, 1, 2), (8, 1, 1), (9, 2, 1), (9, 3, 1), (12, 2, 2), (13, 2, 1), (12, 3, 1), (7, 4, 0), (1, 4, 1), (4, 9, 1), (4, 10, 2), (4, 11, 1), (4, 12, 0), (12, 9, 2), (12, 10, 1), (14, 9, 1), (8, 16, 0), (6, 15, 1), (6, 3, 0)):
-        s.put(x0 + x, y0 + y, red[c])
-    box(s, (44, 0, 2, 4, 1), bone, (3, 0, 1, 3, 1, 1))
-    box(s, (0, 24, 12, 2, 1), bone, (4, 0, 2, 3, 1, 1))
-    x0, y0, w, h = s.face((0, 24, 12, 2, 1), 'front')
-    for x, y, c in ((2, 0, 2), (3, 1, 1), (7, 0, 2), (7, 1, 2), (10, 1, 1)):
-        s.put(x0 + x, y0 + y, red[c])
-    s.save(OUT / 'red_death.png')
+                c = colour(n, x, y, w, h)
+                if c:
+                    s.put(x0 + x, y0 + y, c)
 
 
-STONES = ramp('c8402c f0c040 3cb878 1f8f4c 2f58c8 e8f4ff f08a3a a89078 9450d0 4cc8c0 3a3850 6a9a4a')
+SHADE = {'top': 1, 'bottom': -1.6, 'right': -0.8, 'front': 0, 'left': -0.8, 'back': -0.6}
+
+
+def gold(n, x, y, w, h, base=3):
+    """Polished: lit along the top and the left, dark along the bottom, with a streak of light across."""
+    k = base + SHADE[n] + (y == 0) - (y == h - 1) * 1.2 + (x == 0) * 0.5 - (x == w - 1) * 0.8
+    return at(PLATE, k + ((x + y) % 9 == 3) * 0.6)
+
+
+FRAME, ONYX = (0, 0, 15, 15, 1), (102, 30, 4, 2, 4)
+CHAIN, SASH, SASH2, BROOCH = (72, 16, 2, 6, 1), (82, 16, 4, 12, 1), (94, 16, 4, 9, 1), (102, 38, 6, 1, 6)
+
+
+def onyx(s):
+    paint(s, ONYX, lambda n, x, y, w, h: ((150, 146, 190) if (x, y) == (1, 1) and n == 'top' else (74, 70, 104) if n == 'top' and x + y < 4 else (22, 20, 36) if y == h - 1 else (44, 41, 66)))
+
+
+def settings(s, ground):
+    """The frame for the stones: a raised rim, and a claw of gold round each of the twelve."""
+    def front(n, x, y, w, h):
+        if n != 'front':
+            return gold(n, x, y, w, h)
+        if x in (0, w - 1) or y in (0, h - 1):
+            return at(PLATE, 5 if x == 0 and y == 0 or (x + y) % 5 == 0 and (x == 0 or y == 0) else 4 if x == 0 or y == 0 else 2)
+        # Stones sit at x 2..4, 6..8, 10..12 and y 2..3, 5..6, 8..9, 11..12.
+        column, row = (x - 1) % 4 == 0, (y - 1) % 3 == 0
+        if column and row:
+            return at(PLATE, 4.6)
+        return ground(x, y, column, row)
+    paint(s, FRAME, front)
+
+
+def weave(x, y):
+    """The four colours of the ephod: blue, purple, scarlet and gold thread, in a small diamond pattern."""
+    a, b = (x + y) % 8, (x - y) % 8
+    if a == 0 or b == 0:
+        return at(PLATE, 3 + (a == b))
+    return at((PURPLE, SCARLET)[((x + y) // 8 + (x - y) // 8) % 2], 1.6 + (x + y) % 2 * 0.7)
 
 
 def judgment():
-    """The plate with a rim and twelve settings; the stones are boxes of their own, in the order of Exodus."""
-    s, plate = Skin((64, 32), 16), (0, 0, 12, 14, 1)
-    box(s, plate, GOLD, (3, 0, 2, 2, 1, 1))
-    x0, y0, w, h = s.face(plate, 'front')
-    for y in range(h):
-        for x in range(w):
-            rim = x in (0, w - 1) or y in (0, h - 1)
-            s.put(x0 + x, y0 + y, GOLD[(3 if x == 0 or y == 0 else 1) if rim else 0 if (x - 1) % 3 == 0 and x > 1 or (y - 1) % 3 == 0 and y > 1 else 1 if (x + y) % 2 else 2])
-    # The same stones out, and as bright as they go, for when they come alight.
-    dark, glow = Skin((64, 32), 16), Skin((64, 32), 16)
+    """The ephod: a blue robe woven with purple, scarlet and gold, and on it the square plate with its twelve settings."""
+    s = Skin((128, 64), 23)
+    settings(s, lambda x, y, column, row: at(SCARLET, 1.4) if column else at(PURPLE, 1.3) if row else at(BLUE, 0))
+    paint(s, CHAIN, lambda n, x, y, w, h: at(PLATE, (4.4 if (x + y) % 2 else 2) + SHADE[n] * 0.6))
+    for sash in (SASH, SASH2):
+        def cloth(n, x, y, w, h):
+            if y >= h - 2:
+                return at(PLATE, 3.6) if x % 2 == 0 else None
+            return at(PLATE, 3.4) if y in (h - 3, h - 6) else at((SCARLET, BLUE, PURPLE, SCARLET)[x % 4], 1.9 + SHADE[n] * 0.4 - (y < 2))
+        paint(s, sash, cloth)
+    paint(s, BROOCH, lambda n, x, y, w, h: at(PLATE, 4 if n == 'top' and (x + y) % 2 else 3 + SHADE[n] * 0.5))
+    onyx(s)
+    s.save(OUT / 'breastplate_of_judgment.png')
+
+    a = Skin((128, 64), 24)
+    body, arm = (32, 32, 16, 24, 8), (80, 32, 8, 24, 8)
+
+    def robe(n, x, y, w, h):
+        if n == 'bottom':
+            return None
+        if n == 'top':
+            return weave(x, y)
+        fold = math.sin(x * 1.25 + 0.5 * math.sin(y * 0.4)) * 0.8
+        if n in ('front', 'back') and y < 17:
+            d = abs(x - w / 2 + 0.5)
+            if d > 6 and y > 2:
+                return at(BLUE, 1.6 + fold + SHADE[n] * 0.5)
+            return at(PLATE, 3.4) if d > 5 or y == 16 else weave(x, y)
+        if 17 <= y < 20:
+            return at((PLATE, SCARLET, PLATE)[y - 17], (3.6, 2.2, 2.4)[y - 17] + (x % 3 == 0) * 0.5 + SHADE[n] * 0.4)
+        return at(BLUE, 2 + fold + SHADE[n] * 0.5) if y < 23 else at(PLATE, 3.4 if x % 2 else 2.2)
+    paint(a, body, robe)
+
+    def sleeve(n, x, y, w, h):
+        if n == 'bottom' or n != 'top' and y > 15:
+            return None
+        if n == 'top':
+            return weave(x, y)
+        if y in (13, 15):
+            return at(PLATE, 3.4 + SHADE[n] * 0.5)
+        return at(SCARLET, 2) if y == 14 else weave(x, y) if y < 4 else at(PLATE, 2.6) if y == 4 else at(BLUE, 2 + math.sin(x * 1.25 + y * 0.12) * 0.8 + SHADE[n] * 0.5)
+    paint(a, arm, sleeve)
+    # The plate again, flat, for anyone who isn't a player: on a player the real one covers it.
+    x0, y0, w, h = a.face(body, 'front')
+    for y in range(15):
+        for x in range(15):
+            i, stone = (y - 2) // 3 * 3 + (x - 2) // 4, 1 < x < 13 and 1 < y < 13 and (x - 2) % 4 < 3 and (y - 2) % 3 < 2
+            a.put(x0 + x, y0 + 2 + y, STONES[i] if stone else at(PLATE, 3.6 if x in (0, 14) or y in (0, 14) else 1))
+    folder = OUT.parent / 'equipment/humanoid'
+    folder.mkdir(parents=True, exist_ok=True)
+    a.save(folder / 'judgment.png')
+
+
+def stones():
+    lit, dull, flash = (Skin((128, 64), 25) for _ in range(3))
     for i, stone in enumerate(STONES):
-        at, grey = (i % 6 * 8, 18 + i // 6 * 5, 2, 2, 1), sum(stone) / 3
-        out = [tuple(int((16 + grey * 0.1 + c * 0.1) * k) for c in stone) for k in (0.6, 0.8, 1.1, 1.7)]
-        box(dark, at, out, (3, 0, 1, 2, 1, 0))
-        lit = [tuple(int(c + (255 - c) * k) for c in stone) for k in (0.1, 0.3, 0.55, 0.85)]
-        box(glow, at, lit, (3, 1, 2, 3, 2, 1))
-        shades = [tuple(int(c * k) for c in stone) for k in (0.5, 0.72, 1)] + [tuple(min(255, int(c * 1.2 + 45)) for c in stone)]
-        box(s, (i % 6 * 8, 18 + i // 6 * 5, 2, 2, 1), shades, (3, 0, 1, 2, 1, 0))
-    box(s, (30, 0, 2, 3, 1), GOLD, (3, 1, 2, 3, 1, 1))
-    s.save(OUT / 'breastplate_of_judgment.png'), dark.save(OUT / 'breastplate_of_judgment_dull.png'), glow.save(OUT / 'breastplate_of_judgment_glow.png')
-
-
-def ephod():
-    """The armour layer under it: linen woven with blue, purple, scarlet and gold, chains over the shoulders, and the plate again, small, for
-    anyone who isn't a player."""
-    s = Skin((64, 32), 17)
-    linen, dye = ramp('a89c80 c8bc9c e6dcc0 f6f0dc'), ramp('2c4c9c 6a3a92 b02c34')
-    body, arm = (16, 16, 8, 12, 4), (40, 16, 4, 12, 4)
-    for n in ('front', 'back', 'left', 'right', 'top'):
-        x0, y0, w, h = s.face(body, n)
-        for y in range(h if n == 'top' else 11):
-            for x in range(w):
-                c = linen[(2 if n == 'front' else 1) + ((x + y) % 4 == 0)]
-                if n != 'top' and y in (8, 9):
-                    c = dye[(x + y) % 3] if y == 8 else GOLD[2 if x % 2 else 1]
-                if n in ('front', 'back', 'top') and x in (1, 6) and (n == 'top' or y < (2 if n == 'front' else 8)):
-                    c = GOLD[3 if y % 2 else 1]
-                if n == 'back' and y == 10 or n in ('left', 'right') and y < 2:
-                    continue
-                s.put(x0 + x, y0 + y, c)
-    x0, y0, w, h = s.face(body, 'front')
-    s.rows(x0 + 1, y0 + 2, 'GGGGGg GabcGg GdefGg GhijGg GklmGg gggggg', {'G': GOLD[2], 'g': GOLD[1], **dict(zip('abcdefhijklm', STONES))})
-    # A shoulder piece with an onyx on it.
-    for n in ('top', 'front', 'back', 'right', 'left'):
-        x0, y0, w, h = s.face(arm, n)
-        for y in range(h if n == 'top' else 2):
-            for x in range(w):
-                s.put(x0 + x, y0 + y, (dye[(x + y) % 3] if (x + y) % 2 else GOLD[2]) if y == 1 and n != 'top' else linen[2 + (x + y) % 2])
-    x0, y0, w, h = s.face(arm, 'top')
-    for x, y, c in ((1, 1, (74, 70, 96)), (2, 1, (44, 40, 60)), (1, 2, (44, 40, 60)), (2, 2, (28, 26, 40)), (0, 1, GOLD[2]), (3, 1, GOLD[1]), (0, 2, GOLD[1]), (3, 2, GOLD[1])):
-        s.put(x0 + x, y0 + y, c)
-    at = OUT.parent / 'equipment/humanoid'
-    at.mkdir(parents=True, exist_ok=True)
-    s.save(at / 'judgment.png')
+        box, grey = (i % 6 * 9, 18 + i // 6 * 4, 3, 2, 1), sum(stone) / 3
+        # Cut with a bright corner at the top left and a deep one opposite.
+        cut = {(0, 0): 3, (1, 0): 2, (2, 0): 1, (0, 1): 2, (1, 1): 1, (2, 1): 0}
+        four = [tuple(int(c * k) for c in stone) for k in (0.5, 0.8, 1)] + [tuple(int(c + (255 - c) * 0.6) for c in stone)]
+        out = [tuple(int((14 + grey * 0.1 + c * 0.1) * k) for c in stone) for k in (0.55, 0.8, 1.05, 1.9)]
+        hot = [tuple(int(c + (255 - c) * k) for c in stone) for k in (0.15, 0.4, 0.65, 0.95)]
+        for s, colours in ((lit, four), (dull, out), (flash, hot)):
+            paint(s, box, lambda n, x, y, w, h: colours[cut[x, y]] if n == 'front' else colours[2 if n == 'top' else 0 if n == 'bottom' else 1])
+    lit.save(OUT / 'breastplate_of_judgment_stones.png'), dull.save(OUT / 'breastplate_of_judgment_dull.png'), flash.save(OUT / 'breastplate_of_judgment_glow.png')
 
 
 OUT.mkdir(parents=True, exist_ok=True)
-for draw in (sandal, thread, eye, tear, scarab, talion, mercy, rings, thunder, jar, mask, judgment, ephod):
+for draw in (sandal, thread, eye, tear, scarab, talion, mercy, rings, thunder, jar, scars, judgment, stones):
     draw()
