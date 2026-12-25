@@ -202,6 +202,8 @@
   "darktorch:wrathstone_pillar",
   "darktorch:wrathstone_slab",
   "darktorch:wrathstone_stairs",
-  "darktorch:wrathstone_wall"
+  "darktorch:wrathstone_wall",
+  "darktorch:firm_moonstone",
+  "darktorch:cracked_moonstone"
  ]
 }

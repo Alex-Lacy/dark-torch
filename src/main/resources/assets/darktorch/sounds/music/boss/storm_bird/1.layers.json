@@ -1,0 +1,22 @@
+{
+  "note": "From sound/music/abyss/music.boss.storm_bird.json.",
+  "bpm": 172,
+  "beats_per_bar": 3,
+  "samples": 4430512,
+  "start": "1",
+  "versions": {
+    "hold": "darktorch:music/boss/storm_bird/hold",
+    "1": "darktorch:music/boss/storm_bird/1",
+    "2": "darktorch:music/boss/storm_bird/2"
+  },
+  "default": {
+    "on": "bar",
+    "fade_beats": 2.867
+  },
+  "steps": {
+    "hold": {
+      "on": "now",
+      "fade_beats": 2.867
+    }
+  }
+}

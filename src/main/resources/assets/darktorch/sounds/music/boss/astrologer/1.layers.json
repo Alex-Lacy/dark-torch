@@ -1,0 +1,22 @@
+{
+  "note": "From sound/music/abyss/music.boss.astrologer.json.",
+  "bpm": 128,
+  "beats_per_bar": 4,
+  "samples": 5292000,
+  "start": "1",
+  "versions": {
+    "hold": "darktorch:music/boss/astrologer/hold",
+    "1": "darktorch:music/boss/astrologer/1",
+    "2": "darktorch:music/boss/astrologer/2"
+  },
+  "default": {
+    "on": "bar",
+    "fade_beats": 2.133
+  },
+  "steps": {
+    "hold": {
+      "on": "now",
+      "fade_beats": 2.133
+    }
+  }
+}

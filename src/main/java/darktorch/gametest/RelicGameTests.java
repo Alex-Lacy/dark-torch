@@ -59,6 +59,8 @@ final class RelicGameTests {
         add(event, env, "second_hand_strikes_again_where_you_struck", RelicGameTests::secondHand);
         add(event, env, "water_of_lethe_forgets_the_way", RelicGameTests::lethe);
         add(event, env, "sleepwalker_walks_away_and_is_followed", RelicGameTests::sleepwalker);
+        add(event, env, "folding_boat_sails_lava_and_folds", RelicGameTests::boat);
+        add(event, env, "hermit_carries_works_and_shuts", RelicGameTests::hermit);
         add(event, env, "winged_sandals_step_eight_times", RelicGameTests::sandals);
         add(event, env, "poisoner_turns_healing_to_harm", RelicGameTests::poisoner);
         add(event, env, "fig_leaf_is_netherite_alone", RelicGameTests::figLeaf);
@@ -434,6 +436,73 @@ final class RelicGameTests {
         var e = new net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent(on, new net.neoforged.neoforge.common.damagesource.DamageContainer(source, amount));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(e);
         return e.isCanceled() ? 0 : e.getAmount();
+    }
+
+    static void hermit(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        p.getPersistentData().remove(darktorch.relic.HermitCrab.OWNS);
+        var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        var crab = darktorch.relic.HermitCrab.mine(level, p, helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 1, 1.5)), null);
+        try {
+            check(helper, crab != null && crab.owner().equals(p.getUUID()), "a crab of your own");
+            check(helper, darktorch.relic.HermitCrab.mine(level, p, crab.position(), null) == null, "one to a player");
+            p.setItemInHand(hand, new ItemStack(net.minecraft.world.item.Items.CHEST));
+            crab.interact(p, hand, crab.position());
+            check(helper, crab.works() == darktorch.relic.HermitCrab.Works.CHEST && p.getItemInHand(hand).isEmpty(), "it takes the chest and wears it");
+            crab.hold().setItem(0, new ItemStack(net.minecraft.world.item.Items.DIAMOND, 3));
+            p.setItemInHand(hand, new ItemStack(net.minecraft.world.item.Items.FURNACE));
+            crab.interact(p, hand, crab.position());
+            check(helper, crab.works() == darktorch.relic.HermitCrab.Works.CHEST, "full, it won't move house");
+            p.setItemInHand(hand, ItemStack.EMPTY);
+            check(helper, crab.open(p) && crab.isUser(p), "its owner opens it");
+            p.closeContainer();
+            // Struck: shut for 10 seconds, then soft.
+            float was = crab.getHealth();
+            boolean first = crab.hurtServer(level, level.damageSources().playerAttack(p), 4);
+            crab.tick();
+            float after = crab.getHealth();
+            boolean second = crab.hurtServer(level, level.damageSources().playerAttack(p), 4);
+            check(helper, first && crab.shut() && !second && crab.getHealth() == after && after < was, "struck, it shuts itself up: first " + first + " shut " + crab.shut() + " second " + second + " health " + was + " > " + after + " > " + crab.getHealth());
+            // The furnace works out of the world.
+            crab.openUp();
+            crab.hold().clearContent();
+            p.setItemInHand(hand, new ItemStack(net.minecraft.world.item.Items.FURNACE));
+            crab.interact(p, hand, crab.position());
+            check(helper, crab.works() == darktorch.relic.HermitCrab.Works.FURNACE && crab.furnace() != null, "now it wears the furnace");
+            var f = crab.furnace();
+            f.setItem(0, new ItemStack(net.minecraft.world.item.Items.RAW_IRON));
+            f.setItem(1, new ItemStack(net.minecraft.world.item.Items.COAL));
+            for (int i = 0; i < 210; i++) crab.tick();
+            check(helper, f.getItem(2).is(net.minecraft.world.item.Items.IRON_INGOT), "it smelts as it goes, got " + f.getItem(2));
+            check(helper, level.getBlockState(crab.blockPosition().below()).isAir() || !level.getBlockState(crab.blockPosition().below()).is(net.minecraft.world.level.block.Blocks.FURNACE), "lighting it set no furnace in the world");
+            // Killed, it spills what it held.
+            f.setItem(0, new ItemStack(net.minecraft.world.item.Items.RAW_GOLD));
+            crab.die(level.damageSources().generic());
+            var spilt = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, crab.getBoundingBox().inflate(3));
+            check(helper, spilt.stream().anyMatch(e -> e.getItem().is(net.minecraft.world.item.Items.IRON_INGOT)) && spilt.stream().anyMatch(e -> e.getItem().is(net.minecraft.world.item.Items.FURNACE)), "killed, it spills what it held");
+            spilt.forEach(e -> e.discard());
+            check(helper, p.getPersistentData().getStringOr(darktorch.relic.HermitCrab.OWNS, "").isEmpty(), "its death frees you for another");
+        } finally {
+            if (crab != null) crab.discard();
+            p.getPersistentData().remove(darktorch.relic.HermitCrab.OWNS);
+        }
+    }
+
+    static void boat(GameTestHelper helper, ServerPlayer p) {
+        ItemStack folded = new ItemStack(Relics.FOLDING_BOAT.get());
+        var at = helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 1, 1.5));
+        var made = darktorch.abyss.mob.NetzachMobs.FOLDING_BOAT.get().create(helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.SPAWN_ITEM_USE);
+        check(helper, made != null, "the boat is made");
+        made.setInitialPos(at.x, at.y, at.z);
+        p.setPos(at.add(0, 3, 0));
+        check(helper, helper.getLevel().noCollision(made, made.getBoundingBox()), "there is room for it at " + made.getBoundingBox());
+        var boat = darktorch.relic.FoldingBoat.shakeOut(helper.getLevel(), p, at, folded);
+        check(helper, boat != null && folded.isEmpty(), "it shakes out");
+        check(helper, boat.canBoatInFluid(net.minecraft.world.level.material.Fluids.LAVA.defaultFluidState()) && boat.fireImmune(), "it sails lava, and doesn't burn");
+        p.setShiftKeyDown(true);
+        boat.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND, boat.position());
+        check(helper, boat.isRemoved() && p.getInventory().contains(new ItemStack(Relics.FOLDING_BOAT.get())), "empty, it folds back up");
+        p.setShiftKeyDown(false);
     }
 
     static void sleepwalker(GameTestHelper helper, ServerPlayer p) {

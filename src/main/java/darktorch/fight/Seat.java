@@ -16,7 +16,7 @@ import org.jspecify.annotations.Nullable;
  * nothing to see, and it's gone as soon as nobody's in it.
  */
 public class Seat extends Prop {
-    private boolean lets;
+    protected boolean lets;
     private int sat;
 
     public Seat(EntityType<? extends Seat> type, Level level) {
@@ -64,11 +64,16 @@ public class Seat extends Prop {
         return p;
     }
 
+    /** Whether it's still there with nobody in it. */
+    protected boolean stays() {
+        return false;
+    }
+
     @Override
     public void tick() {
         super.tick();
         sat++;
-        if (!level().isClientSide() && sat > 2 && rider() == null) discard();
+        if (!level().isClientSide() && sat > 2 && rider() == null && !stays()) discard();
         // The game doesn't move whoever is trying to get off.
         else if (rider() != null) positionRider(rider());
     }

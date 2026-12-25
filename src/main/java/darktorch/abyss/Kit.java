@@ -97,6 +97,12 @@ final class Kit {
         if (!b.isAir()) high = Math.max(high, at.getY());
     }
 
+    /** Whether anything but air has been laid there. */
+    boolean laidAt(int x, int y, int z) {
+        BlockState b = laid(x, y, z);
+        return b != null && !b.isAir();
+    }
+
     /** What's been laid at a place so far, or null. */
     private BlockState laid(int x, int y, int z) {
         return laid.get(new BlockPos(x, y, z));

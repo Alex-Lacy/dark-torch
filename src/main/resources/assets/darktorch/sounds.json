@@ -379,6 +379,102 @@
       }
     ]
   },
+  "music.boss.smith": {
+    "sounds": [
+      {
+        "name": "darktorch:music/boss/smith/1",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.great_boar": {
+    "sounds": [
+      {
+        "name": "darktorch:music/boss/great_boar/1",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.niobe": {
+    "sounds": [
+      {
+        "name": "darktorch:music/boss/niobe/1",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.father_of_hours": {
+    "sounds": [
+      {
+        "name": "darktorch:music/boss/father_of_hours/1",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.storm_bird": {
+    "sounds": [
+      {
+        "name": "darktorch:music/boss/storm_bird/1",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.horn_gate": {
+    "sounds": [
+      {
+        "name": "darktorch:music/boss/horn_gate/1",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.lean_kine": {
+    "sounds": [
+      {
+        "name": "darktorch:music/boss/lean_kine/1",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.chained_dragon": {
+    "sounds": [
+      {
+        "name": "darktorch:music/boss/chained_dragon/1",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.lord_of_the_vintage": {
+    "sounds": [
+      {
+        "name": "darktorch:music/boss/lord_of_the_vintage/1",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.astrologer": {
+    "sounds": [
+      {
+        "name": "darktorch:music/boss/astrologer/1",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.great_beetle": {
+    "sounds": [
+      {
+        "name": "darktorch:music/boss/great_beetle/1",
+        "stream": true
+      }
+    ]
+  },
+  "music.boss.victors_general": {
+    "sounds": [
+      {
+        "name": "darktorch:music/boss/victors_general/1",
+        "stream": true
+      }
+    ]
+  },
   "music.boss.lilith": {
     "sounds": [
       {

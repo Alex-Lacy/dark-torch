@@ -1,0 +1,23 @@
+{
+  "note": "From sound/music/abyss/music.boss.smith.json.",
+  "bpm": 100,
+  "beats_per_bar": 4,
+  "samples": 5080320,
+  "start": "1",
+  "versions": {
+    "hold": "darktorch:music/boss/smith/hold",
+    "1": "darktorch:music/boss/smith/1",
+    "2": "darktorch:music/boss/smith/2",
+    "3": "darktorch:music/boss/smith/3"
+  },
+  "default": {
+    "on": "bar",
+    "fade_beats": 1.667
+  },
+  "steps": {
+    "hold": {
+      "on": "now",
+      "fade_beats": 1.667
+    }
+  }
+}
