@@ -108,14 +108,19 @@ public final class ArchiveMobs {
         NeoForge.EVENT_BUS.addListener(ArchiveMobs::sounded);
     }
 
+    /**
+     * Balance's numbers (balance/floor-changes.md, Part G, 25 December): an ordinary hit is about a heart, set for one landing,
+     * because in Hod a blow lands again where you stood. The Paper Skeleton's 14 and its letter-knife's 3 make 17; the
+     * Shelver's swat keeps its share of the slam.
+     */
     private static void attributes(EntityAttributeCreationEvent event) {
         event.put(FILER.get(), Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 8).add(Attributes.MOVEMENT_SPEED, 0.3).add(Attributes.STEP_HEIGHT, 1).build());
-        event.put(SHELVER.get(), Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 220).add(Attributes.ATTACK_DAMAGE, 16).add(Attributes.ARMOR, 10).add(Attributes.MOVEMENT_SPEED, 0.24).add(Attributes.STEP_HEIGHT, 1.2).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.FOLLOW_RANGE, 40).build());
+        event.put(SHELVER.get(), Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 120).add(Attributes.ATTACK_DAMAGE, 27).add(Attributes.ARMOR, 10).add(Attributes.MOVEMENT_SPEED, 0.24).add(Attributes.STEP_HEIGHT, 1.2).add(Attributes.KNOCKBACK_RESISTANCE, 1).add(Attributes.FOLLOW_RANGE, 40).build());
         event.put(WRITING_HAND.get(), Animal.createAnimalAttributes().build());
         event.put(BOOKWORM.get(), Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 8).add(Attributes.MOVEMENT_SPEED, 0.1).add(Attributes.STEP_HEIGHT, 1).build());
         event.put(WALL_EAR.get(), Animal.createAnimalAttributes().add(Attributes.MAX_HEALTH, 1).add(Attributes.KNOCKBACK_RESISTANCE, 1).build());
-        event.put(PAPER_SKELETON.get(), AbstractSkeleton.createAttributes().add(Attributes.MAX_HEALTH, 24).add(Attributes.ATTACK_DAMAGE, 5).add(Attributes.MOVEMENT_SPEED, 0.27).build());
-        event.put(INK_SILVERFISH.get(), Silverfish.createAttributes().add(Attributes.MAX_HEALTH, 10).add(Attributes.ATTACK_DAMAGE, 3).build());
+        event.put(PAPER_SKELETON.get(), AbstractSkeleton.createAttributes().add(Attributes.MAX_HEALTH, 45).add(Attributes.ATTACK_DAMAGE, 14).add(Attributes.MOVEMENT_SPEED, 0.27).build());
+        event.put(INK_SILVERFISH.get(), Silverfish.createAttributes().add(Attributes.MAX_HEALTH, 10).add(Attributes.ATTACK_DAMAGE, 8).build());
     }
 
     // ---- What's heard ----

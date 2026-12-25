@@ -14,4 +14,11 @@ abstract class EntityMixin {
     private void darktorch$shoesOfPeace(CallbackInfoReturnable<Boolean> cir) {
         if ((Object) this instanceof Player p && darktorch.relic.ShoesOfPeace.unheard(p)) cir.setReturnValue(true);
     }
+
+    /** The Wedjat: on its wearer's screen, and on the screens of those it outlines, the outline shows through walls. */
+    @Inject(method = "isCurrentlyGlowing", at = @At("HEAD"), cancellable = true)
+    private void darktorch$wedjat(CallbackInfoReturnable<Boolean> cir) {
+        Entity self = (Entity) (Object) this;
+        if (self.level().isClientSide() && darktorch.relic.Wedjat.outlined(self)) cir.setReturnValue(true);
+    }
 }

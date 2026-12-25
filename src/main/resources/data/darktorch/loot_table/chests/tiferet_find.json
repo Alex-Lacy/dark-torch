@@ -113,6 +113,62 @@
           }
         }
       ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:stick",
+          "modifier": {
+            "type": "darktorch:relic_roll",
+            "floor": "tiferet",
+            "grade": "assiah"
+          }
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:stick",
+          "modifier": {
+            "type": "darktorch:relic_roll",
+            "floor": "tiferet",
+            "grade": "yetzirah"
+          }
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:stick",
+          "modifier": {
+            "type": "darktorch:relic_roll",
+            "floor": "tiferet",
+            "grade": "briah"
+          }
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:stick",
+          "modifier": {
+            "type": "darktorch:relic_roll",
+            "floor": "tiferet",
+            "grade": "atziluth"
+          }
+        }
+      ]
     }
   ]
 }

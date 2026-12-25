@@ -71,6 +71,8 @@ public final class Relics {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> LOT = COMPONENTS.registerComponentType("lot_cast", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
     /** Flasks a Widow's Cruse holds, and the mark on the flasks it made (worth nothing to the Coffer). */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> FLASKS = COMPONENTS.registerComponentType("cruse_flasks", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+    /** Mended by Gold Lacquer: its gold seams stay for good. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> LACQUERED = COMPONENTS.registerComponentType("lacquered", b -> b.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> CRUSE_MADE = COMPONENTS.registerComponentType("cruse_made", b -> b.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
     /** The camps a Pilgrim's Badge has seen. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> CAMPS = COMPONENTS.registerComponentType("pilgrim_camps", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
@@ -161,6 +163,20 @@ public final class Relics {
     public static final DeferredItem<RelicItem> PEACOCK_FEATHER = relic("peacock_feather", Grade.ASSIAH, false);
     public static final DeferredItem<RelicItem> PHOENIX_FEATHER = relic("phoenix_feather", Grade.YETZIRAH, false);
     public static final DeferredItem<RelicItem> FULL_QUIVER = relic("full_quiver", Grade.YETZIRAH, true);
+    public static final DeferredItem<RelicItem> WEDJAT = relic("wedjat", Grade.ATZILUTH, true);
+    public static final DeferredItem<DropOfGall> DROP_OF_GALL = item("drop_of_gall", DropOfGall::new, p -> p.sword(net.minecraft.world.item.ToolMaterial.NETHERITE, 3.0f, -2.4f).fireResistant());
+    public static final DeferredItem<OffendingEye> OFFENDING_EYE = item("offending_eye", OffendingEye::new, p -> p.stacksTo(1));
+    public static final DeferredItem<GoldLacquer> GOLD_LACQUER = item("gold_lacquer", GoldLacquer::new, p -> p.stacksTo(16));
+    public static final DeferredItem<JacobsLadder> JACOBS_LADDER = item("jacobs_ladder", JacobsLadder::new, p -> p.stacksTo(1));
+    public static final net.neoforged.neoforge.registries.DeferredBlock<JacobsLadder.Rung> LIGHT_LADDER = darktorch.ModBlocks.BLOCKS.register("light_ladder", key -> new JacobsLadder.Rung(
+            net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, key))
+                    .mapColor(net.minecraft.world.level.material.MapColor.GOLD).strength(-1f, 3600000f).noCollision().noOcclusion().noLootTable().replaceable()
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.POPPED).sound(net.minecraft.world.level.block.SoundType.AMETHYST)));
+    public static final net.neoforged.neoforge.registries.DeferredBlock<VotiveCandle> VOTIVE_CANDLE_BLOCK = darktorch.ModBlocks.BLOCKS.register("votive_candle", key -> new VotiveCandle(
+            net.minecraft.world.level.block.state.BlockBehaviour.Properties.of().setId(net.minecraft.resources.ResourceKey.create(Registries.BLOCK, key))
+                    .mapColor(net.minecraft.world.level.material.MapColor.COLOR_RED).instabreak().noOcclusion().noLootTable().sound(net.minecraft.world.level.block.SoundType.CANDLE)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.POPPED).lightLevel(st -> 12)));
+    public static final DeferredItem<VotiveCandle.Candle> VOTIVE_CANDLE = item("votive_candle", p -> new VotiveCandle.Candle(VOTIVE_CANDLE_BLOCK.get(), p), p -> p.stacksTo(16).useBlockDescriptionPrefix());
     public static final DeferredItem<RelicItem> ALBATROSS = relic("albatross", Grade.ASSIAH, false);
     /** Netherite's leggings in all but look and weight (relics/build-entries/03-binah.md). Worn as armour, not in a relic place. */
     public static final DeferredItem<RelicItem> GOLIATHS_GREAVES = item("goliaths_greaves", p -> new RelicItem(p, Grade.YETZIRAH, false),
@@ -262,6 +278,18 @@ public final class Relics {
     }
 
     /** What a player wears in all fourteen places, in the order of RelicSlot.PLACES. Not to be changed: use put. */
+    /** Whether someone has put out their eye for the Offending Eye: for good, through death, even if the relic is lost. */
+    private static final Supplier<AttachmentType<Boolean>> EYE_OUT = ATTACHMENTS.register("eye_out", () -> AttachmentType.builder(() -> false)
+            .serialize(Codec.BOOL.fieldOf("out"), b -> b).copyOnDeath().sync(ByteBufCodecs.BOOL.cast()).build());
+
+    public static boolean eyeOut(Player player) {
+        return player.getExistingData(EYE_OUT).orElse(false);
+    }
+
+    static void putEyeOut(Player player) {
+        player.setData(EYE_OUT, true);
+    }
+
     public static List<ItemStack> places(Player player) {
         return player.getExistingData(WORN).orElseGet(Relics::bare);
     }
@@ -313,7 +341,7 @@ public final class Relics {
     }
 
     /** Puts one relic on in the first empty place it fits, or in the first that fits if all are full. Returns what came off, or null if it fits nowhere. */
-    static ItemStack putOn(ServerPlayer player, ItemStack stack) {
+    public static ItemStack putOn(ServerPlayer player, ItemStack stack) {
         if (!ours()) return darktorch.compat.CuriosCompat.putOn(player, stack);
         List<ItemStack> now = places(player);
         int full = -1;
