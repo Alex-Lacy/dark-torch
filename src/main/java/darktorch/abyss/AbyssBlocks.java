@@ -425,6 +425,21 @@ public final class AbyssBlocks {
 
     /** Bark that can be climbed, where a trunk passes through a veil. Never mined, by anyone. */
     public static final DeferredBlock<RotatedPillarBlock> VEILBARK = block("veilbark", RotatedPillarBlock::new, p -> p.mapColor(MapColor.TERRACOTTA_WHITE).strength(-1f, 3600000f).noLootTable().sound(SoundType.WOOD));
+    // What the Tree is on each floor (tools/draw_tree.py). Every other floor's bark is the log of its own wood, further up.
+    public static final DeferredBlock<RotatedPillarBlock> CARVED_HEARTWOOD = log("carved_heartwood", MapColor.WOOD), OVERGROWN_LAURELWOOD = log("overgrown_laurelwood", MapColor.PLANT), HALLWOOD_BARK = log("hallwood_bark", MapColor.TERRACOTTA_BROWN),
+            TIDEWOOD = log("tidewood", MapColor.TERRACOTTA_LIGHT_BLUE), LINED_TIDEWOOD = log("lined_tidewood", MapColor.TERRACOTTA_LIGHT_BLUE), BARNACLED_TIDEWOOD = log("barnacled_tidewood", MapColor.TERRACOTTA_LIGHT_BLUE);
+    public static final DeferredBlock<PitchRootBlock> PITCH_ROOT = block("pitch_root", PitchRootBlock::new, p -> p.mapColor(MapColor.COLOR_BLACK).strength(-1f, 3600000f).noLootTable().sound(SoundType.WOOD));
+    public static final DeferredBlock<TwigBlock> SPLINTERED_CROWNWOOD = twig("splintered_crownwood", MapColor.TERRACOTTA_WHITE, 0), STAR_TWIG = twig("star_twig", MapColor.METAL, 6), EMBER_TWIG = twig("ember_twig", MapColor.COLOR_ORANGE, 7),
+            CORAL_TWIG = twig("coral_twig", MapColor.SNOW, 0);
+    public static final DeferredBlock<HangingBlock> GRAVE_CLOTH = block("grave_cloth", HangingBlock::new, p -> plant(p, MapColor.WOOL).sound(SoundType.WOOL)), ROOT_HAIR = block("root_hair", HangingBlock::new, p -> plant(p, MapColor.COLOR_BROWN).sound(SoundType.HANGING_ROOTS));
+    public static final DeferredBlock<StrandsBlock> MISTLETOE = block("mistletoe", Mistletoe::new, p -> plant(p, MapColor.PLANT).sound(SoundType.AZALEA_LEAVES));
+    public static final DeferredBlock<Block> MERCY_LEAVES = leaves("mercy_leaves"), LAUREL_LEAVES = leaves("laurel_leaves");
+    public static final DeferredBlock<BoughNestBlock> BOUGH_NEST = block("bough_nest", BoughNestBlock::new, p -> p.mapColor(MapColor.COLOR_YELLOW).strength(0.6f).randomTicks().noOcclusion().sound(SoundType.CORAL_BLOCK));
+    public static final DeferredBlock<LampFungusBlock> LAMP_FUNGUS = block("lamp_fungus", LampFungusBlock::new, p -> plant(p, MapColor.TERRACOTTA_BROWN).lightLevel(s -> 11).sound(SoundType.FUNGUS));
+    /** Fruit under a bough of Netzach: picked, eaten, or hung up again. */
+    public static final DeferredBlock<StrandsBlock> BOUGH_FRUIT = bare("bough_fruit", Mistletoe::new, p -> plant(p, MapColor.COLOR_MAGENTA).sound(SoundType.SWEET_BERRY_BUSH));
+    static { TAB_ORDER.add(ITEMS.registerItem("bough_fruit", p -> new BlockItem(BOUGH_FRUIT.get(), p), () -> new Item.Properties().useBlockDescriptionPrefix().food(new net.minecraft.world.food.FoodProperties(5, 6f, false)))); }
+
     /** The one lamp in the Abyss that truly shines, and keeps monsters from appearing near it. Never broken or moved. */
     public static final DeferredBlock<VigilLampBlock> VIGIL_LAMP = block("vigil_lamp", VigilLampBlock::new, p -> p.mapColor(MapColor.GOLD).strength(-1f, 3600000f).noLootTable().noOcclusion().lightLevel(s -> 15)
             .pushReaction(PushReaction.IMMOVEABLE).sound(SoundType.LANTERN));
@@ -521,6 +536,14 @@ public final class AbyssBlocks {
 
     private static DeferredBlock<RotatedPillarBlock> log(String id, MapColor colour) {
         return block(id, RotatedPillarBlock::new, p -> p.mapColor(colour).strength(2f).sound(SoundType.WOOD));
+    }
+
+    private static DeferredBlock<TwigBlock> twig(String id, MapColor colour, int light) {
+        return block(id, TwigBlock::new, p -> plant(p, colour).lightLevel(s -> light).sound(SoundType.CHERRY_WOOD));
+    }
+
+    private static DeferredBlock<Block> leaves(String id) {
+        return block(id, Block::new, p -> p.mapColor(MapColor.PLANT).strength(0.2f).sound(SoundType.AZALEA_LEAVES).noOcclusion().isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q, near) -> false));
     }
 
     private static DeferredBlock<Block> planks(String wood, MapColor colour) {

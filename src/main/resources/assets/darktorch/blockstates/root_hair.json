@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "tail=false": {
+   "model": "darktorch:block/abyss/root_hair"
+  },
+  "tail=true": {
+   "model": "darktorch:block/abyss/root_hair_tail"
+  }
+ }
+}

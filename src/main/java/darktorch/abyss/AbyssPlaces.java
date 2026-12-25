@@ -15,7 +15,38 @@ final class AbyssPlaces {
     static final List<String> NAMES = List.of("throne", "doorway", "stair", "table", "colonnade", "casts", "pool", "shard", "crown", "thorns", "star", "starfield", "scorched", "wheel", "stacks", "camp", "night", "tarn", "graveyard", "weeping", "barrow", "colonnade_drowned", "vigil", "loam", "rain", "thunder", "ice", "meadow", "scar", "shrine", "hospice", "campfire", "oil", "lotus", "node", "live_ore", "court", "tent", "shelter", "palace", "storm", "landing", "rock", "doubt", "doubt_camp", "doubt_wood", "deep", "scorched_island", "cinder", "vent", "blades", "soul", "slag", "petards", "maiden", "crucible", "pillories", "trial", "cell", "city", "dead_city", "gate", "court1", "court2", "court3", "cathedral", "crypt", "heart", "disputers", "root", "curtain", "marble", "statues", "grove", "chapel", "rootfall", "garden", "hedges", "fountain", "glasshouse", "mouth", "giant", "fallen", "roost", "tower", "serpent", "mire", "lodge", "grotto", "stone_camp", "bower", "moonrock", "granaries", "stepwell", "dreaming", "ivory", "observatory", "mills", "mount", "terrace", "moon_camp", "well", "pit", "wreck", "ribs", "colony", "stones", "vault", "altar", "throne_of_malkuth", "shut_door", "fire_temple", "town", "watchtower", "black_plains", "russet_desert", "olive_fen", "citrine_highland", "pitch_river", "last_root", "great_hall", "archive_room", "letters", "accounts", "scrolls", "burnt", "sealed", "attic", "air_shaft", "porters_lodge", "hod_trunk");
     private static final int REACH = 1600;
 
+    /** One of the Tree's boughs on each floor that has them, and its trunk or root on the last two. */
+    private static final List<String> TREE = List.of("tree_keter", "tree_chokmah", "tree_binah", "tree_daat", "tree_chesed", "tree_gevurah", "tree_tiferet", "tree_netzach", "tree_hod", "tree_yesod", "tree_malkuth");
+
+    static List<String> names() {
+        return java.util.stream.Stream.concat(NAMES.stream(), TREE.stream().filter(n -> !n.equals("tree_hod") && !n.equals("tree_daat"))).toList();
+    }
+
+    private static Place tree(AbyssMap map, int slab, double x, double z) {
+        if (slab >= AbyssMap.YESOD) {
+            Hearts.Heart h = map.hearts.at((long) Math.floor(x / Hearts.CELL), (long) Math.floor(z / Hearts.CELL));
+            if (slab == AbyssMap.YESOD) return look(slab, h.x(), YesodLand.LOW + 70, h.z(), 44, 6);
+            double[] c = Kingdom.root(h, Slabs.exactDepth(slab, Kingdom.LEVEL + 30));
+            return look(slab, c[0], Kingdom.LEVEL + 30, c[1], c[2] + 22, 4);
+        }
+        // The nearest that has some air round it, or failing that the nearest.
+        double reach = slab == AbyssMap.TIFERET ? 4000 : 1200;
+        AbyssMap.Wood best = null;
+        double least = Double.MAX_VALUE;
+        for (AbyssMap.Wood w : map.wood(x - reach, z - reach, x + reach, z + reach, Slabs.depth(slab, Slabs.LAND_MAX_Y), Slabs.depth(slab, Slabs.landMinY(slab)))) {
+            int y = (int) (Slabs.yAt(slab, 0) - w.d1());
+            if (w.tier() == AbyssMap.TRUNK || w.r1() > 1.55 || slab == AbyssMap.TIFERET && (w.r1() < 1.2 || !map.hearts.at((long) Math.floor(w.x1() / Hearts.CELL), (long) Math.floor(w.z1() / Hearts.CELL)).alive()) || y < Slabs.landMinY(slab) + 60 || y > Slabs.LAND_MAX_Y - 60) continue;
+            double d = Math.hypot(w.x1() - x, w.z1() - z) + 400 * map.islands(slab, w.x1() - 20, w.z1() - 28, w.x1() + 20, w.z1() + 28, y - 14, y + 18).size();
+            if (d < least) {
+                least = d;
+                best = w;
+            }
+        }
+        return best == null ? null : look(slab, best.x1(), Slabs.yAt(slab, 0) - best.d1(), best.z1(), 26, 2);
+    }
+
     static int slabOf(String name) {
+        if (TREE.contains(name)) return name.equals("tree_malkuth") ? AbyssMap.MALKUTH : TREE.indexOf(name);
         if (NAMES.indexOf(name) >= NAMES.indexOf("great_hall")) return AbyssMap.HOD;
         if (NAMES.indexOf(name) >= NAMES.indexOf("altar")) return AbyssMap.MALKUTH;
         if (NAMES.indexOf(name) >= NAMES.indexOf("moonrock")) return AbyssMap.YESOD;
@@ -108,9 +139,10 @@ final class AbyssPlaces {
     }
 
     static Place find(AbyssMap map, long time, String name, Vec3 from) {
-        if (!NAMES.contains(name)) return null;
+        if (!names().contains(name)) return null;
         int slab = slabOf(name), at = Slabs.slabAt((long) Math.floor(from.x), (long) Math.floor(from.z));
         double x = Slabs.virtualX((long) Math.floor(from.x)), z = Slabs.virtualZ((long) Math.floor(from.z)), y = at == slab ? from.y : Slabs.LAND_MAX_Y;
+        if (TREE.contains(name)) return tree(map, slab, x, z);
         if (slab == AbyssMap.MALKUTH) return kingdom(map, name, x, z);
         if (slab == AbyssMap.HOD) return hod(map, name, x, at == slab ? y : HodMap.TOP - 200, z);
         if (name.equals("thorns")) {

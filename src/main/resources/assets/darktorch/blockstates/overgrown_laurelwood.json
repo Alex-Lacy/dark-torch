@@ -1,0 +1,55 @@
+{
+ "variants": {
+  "axis=y": [
+   {
+    "model": "darktorch:block/abyss/overgrown_laurelwood",
+    "weight": 6
+   },
+   {
+    "model": "darktorch:block/abyss/overgrown_laurelwood_red",
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/overgrown_laurelwood_white",
+    "weight": 1
+   }
+  ],
+  "axis=z": [
+   {
+    "model": "darktorch:block/abyss/overgrown_laurelwood",
+    "x": 90,
+    "weight": 6
+   },
+   {
+    "model": "darktorch:block/abyss/overgrown_laurelwood_red",
+    "x": 90,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/overgrown_laurelwood_white",
+    "x": 90,
+    "weight": 1
+   }
+  ],
+  "axis=x": [
+   {
+    "model": "darktorch:block/abyss/overgrown_laurelwood",
+    "x": 90,
+    "y": 90,
+    "weight": 6
+   },
+   {
+    "model": "darktorch:block/abyss/overgrown_laurelwood_red",
+    "x": 90,
+    "y": 90,
+    "weight": 1
+   },
+   {
+    "model": "darktorch:block/abyss/overgrown_laurelwood_white",
+    "x": 90,
+    "y": 90,
+    "weight": 1
+   }
+  ]
+ }
+}

@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_column",
+ "textures": {
+  "side": "darktorch:block/abyss/ebonwood_log_moss",
+  "end": "darktorch:block/abyss/ebonwood_log_top"
+ }
+}

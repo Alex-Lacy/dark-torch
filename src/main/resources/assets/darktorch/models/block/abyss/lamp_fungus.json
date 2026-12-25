@@ -1,0 +1,267 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "particle": "darktorch:block/abyss/lamp_fungus",
+  "cap": "darktorch:block/abyss/lamp_fungus",
+  "gills": "darktorch:block/abyss/lamp_fungus_gills"
+ },
+ "elements": [
+  {
+   "from": [
+    1,
+    10,
+    7
+   ],
+   "to": [
+    10,
+    12,
+    16
+   ],
+   "faces": {
+    "down": {
+     "texture": "#gills",
+     "uv": [
+      1,
+      7,
+      10,
+      16
+     ]
+    },
+    "up": {
+     "texture": "#cap",
+     "uv": [
+      1,
+      7,
+      10,
+      16
+     ]
+    },
+    "north": {
+     "texture": "#cap",
+     "uv": [
+      0,
+      0,
+      9,
+      4
+     ]
+    },
+    "south": {
+     "texture": "#cap",
+     "uv": [
+      0,
+      0,
+      9,
+      4
+     ]
+    },
+    "west": {
+     "texture": "#cap",
+     "uv": [
+      0,
+      0,
+      9,
+      4
+     ]
+    },
+    "east": {
+     "texture": "#cap",
+     "uv": [
+      0,
+      0,
+      9,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    2,
+    9,
+    8
+   ],
+   "to": [
+    9,
+    10,
+    16
+   ],
+   "light_emission": 15,
+   "faces": {
+    "down": {
+     "texture": "#gills",
+     "uv": [
+      1,
+      0,
+      8,
+      8
+     ]
+    },
+    "north": {
+     "texture": "#gills",
+     "uv": [
+      1,
+      0,
+      8,
+      1
+     ]
+    },
+    "south": {
+     "texture": "#gills",
+     "uv": [
+      1,
+      0,
+      8,
+      1
+     ]
+    },
+    "west": {
+     "texture": "#gills",
+     "uv": [
+      1,
+      0,
+      8,
+      1
+     ]
+    },
+    "east": {
+     "texture": "#gills",
+     "uv": [
+      1,
+      0,
+      8,
+      1
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    7,
+    5,
+    9
+   ],
+   "to": [
+    15,
+    7,
+    16
+   ],
+   "faces": {
+    "down": {
+     "texture": "#gills",
+     "uv": [
+      7,
+      9,
+      15,
+      16
+     ]
+    },
+    "up": {
+     "texture": "#cap",
+     "uv": [
+      7,
+      9,
+      15,
+      16
+     ]
+    },
+    "north": {
+     "texture": "#cap",
+     "uv": [
+      0,
+      0,
+      8,
+      4
+     ]
+    },
+    "south": {
+     "texture": "#cap",
+     "uv": [
+      0,
+      0,
+      8,
+      4
+     ]
+    },
+    "west": {
+     "texture": "#cap",
+     "uv": [
+      0,
+      0,
+      8,
+      4
+     ]
+    },
+    "east": {
+     "texture": "#cap",
+     "uv": [
+      0,
+      0,
+      8,
+      4
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    8,
+    4,
+    10
+   ],
+   "to": [
+    14,
+    5,
+    16
+   ],
+   "light_emission": 15,
+   "faces": {
+    "down": {
+     "texture": "#gills",
+     "uv": [
+      7,
+      0,
+      13,
+      8
+     ]
+    },
+    "north": {
+     "texture": "#gills",
+     "uv": [
+      7,
+      0,
+      13,
+      1
+     ]
+    },
+    "south": {
+     "texture": "#gills",
+     "uv": [
+      7,
+      0,
+      13,
+      1
+     ]
+    },
+    "west": {
+     "texture": "#gills",
+     "uv": [
+      7,
+      0,
+      13,
+      1
+     ]
+    },
+    "east": {
+     "texture": "#gills",
+     "uv": [
+      7,
+      0,
+      13,
+      1
+     ]
+    }
+   }
+  }
+ ]
+}

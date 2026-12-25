@@ -110,10 +110,14 @@ final class YesodLand {
     /** Far enough from the middle of a trunk to fall past it. */
     static final double CLEAR = GIRTH + 12;
 
+    /** How far up the trunk things of the sea have grown. */
+    private static final int TIDE_MARK = LOW + 62;
+
     static void trunk(Builder b, Hearts.Heart h) {
         long cx = (long) Math.floor(h.x()), cz = (long) Math.floor(h.z());
         if (cx + 40 < b.vx || cx - 40 > b.vx + 16 || cz + 40 < b.vz || cz - 40 > b.vz + 16) return;
         BlockState bark = AbyssBlocks.VEILBARK.get().defaultBlockState(), brick = block("violet_bricks"), step = block("violet_brick_stairs"), knot = moon(Moon.KNOT), body = moon(Moon.BODY), sealed = AbyssBlocks.SEALED_VIOLET_ROCK.get().defaultBlockState();
+        BlockState grey = AbyssBlocks.TIDEWOOD.get().defaultBlockState(), lined = AbyssBlocks.LINED_TIDEWOOD.get().defaultBlockState(), shells = AbyssBlocks.BARNACLED_TIDEWOOD.get().defaultBlockState();
         int top = LOW + 2, foot = top + 26;
         for (long x = b.vx; x < b.vx + 16; x++) for (long z = b.vz; z < b.vz + 16; z++) {
             double dx = x - cx, dz = z - cz, d = AbyssMap.hypot(dx, dz), a = Math.atan2(dz, dx);
@@ -123,7 +127,14 @@ final class YesodLand {
                 // It doesn't reach the ground: it ends in hanging roots over the Well.
                 if (y < foot) r = (GIRTH + lump) * Math.max(0, 0.42 + 0.5 * Math.cos(a * 4)) * (1 - (foot - y) / 13.0);
                 if (d > r) continue;
-                b.put(x, y, z, Slabs.fromSeam(b.slab, y) <= Slabs.CORE_HALF + 32 && d > r - 1.5 ? bark : d < 4.5 ? knot : body);
+                boolean skin = d > r - 1.5;
+                b.put(x, y, z, skin ? Builder.veilbark(b.slab, y) ? bark : y < TIDE_MARK + b.hash(x, y, z, 41) * 6 ? shells : AbyssMap.unit(y * 7919L, 3) < 0.16 ? lined : grey : d < 4.5 ? knot : body);
+                // Bare twigs, like coral, stand out of it here and there.
+                if (skin && y > TIDE_MARK + 6 && !Builder.veilbark(b.slab, y) && b.hash(x, y, z, 42) < 0.035) {
+                    net.minecraft.core.Direction side = net.minecraft.core.Direction.getApproximateNearest(dx, 0, dz);
+                    long tx = x + side.getStepX(), tz = z + side.getStepZ();
+                    if (b.inside(tx, tz) && AbyssMap.hypot(tx - cx, tz - cz) > r + 0.4 && b.get(tx, y, tz).isAir()) b.put(tx, y, tz, AbyssBlocks.CORAL_TWIG.get().defaultBlockState().setValue(ThornBlock.FACING, side));
+                }
             }
             int out = (int) Math.max(Math.abs(dx), Math.abs(dz));
             if (out > WELL + 2) continue;
