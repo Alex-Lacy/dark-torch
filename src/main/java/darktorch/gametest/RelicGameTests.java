@@ -47,6 +47,8 @@ final class RelicGameTests {
         add(event, env, "scarabs_add_hearts", RelicGameTests::scarabs);
         add(event, env, "cestus_adds_a_point_to_every_blow", RelicGameTests::cestus);
         add(event, env, "albatross_never_drowns", RelicGameTests::albatross);
+        add(event, env, "ouroboros_pays_back_half", RelicGameTests::ouroboros);
+        add(event, env, "lot_cast_holds_on_its_floor", RelicGameTests::lot);
         add(event, env, "cupped_hand_carries_a_source", RelicGameTests::cupped);
         add(event, env, "greaves_halve_knockback", RelicGameTests::greaves);
         add(event, env, "sandal_walks_on_magma", RelicGameTests::sandal);
@@ -258,6 +260,28 @@ final class RelicGameTests {
         check(helper, ((darktorch.relic.CuppedHand) hand.getItem()).power(p, hand), "it should pour it");
         check(helper, helper.getLevel().getFluidState(water).isSource(), "a source should be back where it was");
         check(helper, !hand.has(Relics.HANDFUL.get()), "and the hand be empty");
+    }
+
+    /** Half of a hurt comes back 20 seconds later, and half of a healing is taken back, but never below half a heart. */
+    static void ouroboros(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.OUROBOROS.get());
+        p.setHealth(10);
+        darktorch.relic.Ouroboros.took(p, 6);
+        check(helper, darktorch.relic.Ouroboros.owed(p) == 3, "6 taken should owe 3 back, owes " + darktorch.relic.Ouroboros.owed(p));
+        p.heal(4);
+        check(helper, darktorch.relic.Ouroboros.owed(p) == 1, "4 healed should then owe 2 back, so 1 all told, owes " + darktorch.relic.Ouroboros.owed(p));
+        float before = p.getHealth();
+        darktorch.relic.Ouroboros.pay(p, helper.getLevel().getGameTime() + 401);
+        check(helper, Math.abs(p.getHealth() - (before + 1)) < 0.01, "both paid: " + before + " should become " + (before + 1) + ", is " + p.getHealth());
+    }
+
+    /** A cast holds while you stay on the floor, and its stat is there. */
+    static void lot(GameTestHelper helper, ServerPlayer p) {
+        wear(helper, p, Relics.THE_LOT.get());
+        darktorch.relic.TheLot.force(p, darktorch.relic.TheLot.Cast.HEART);
+        ticks(p, 20);
+        check(helper, darktorch.relic.TheLot.cast(p) == darktorch.relic.TheLot.Cast.HEART, "the cast should hold on the same floor");
+        check(helper, p.getMaxHealth() == 22, "a heart more, max health " + p.getMaxHealth());
     }
 
     static void albatross(GameTestHelper helper, ServerPlayer p) {

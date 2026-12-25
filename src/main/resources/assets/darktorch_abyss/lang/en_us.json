@@ -1221,5 +1221,21 @@
  "item.darktorch.cupped_hand": "Cupped Hand",
  "item.darktorch.cupped_hand.does": "Take up any liquid and carry it: water, lava, even dark water. Its key takes or pours; held, it throws.",
  "item.darktorch.cupped_hand.lore": "A child has beaten me in plainness of living.",
- "item.darktorch.cupped_hand.holds": "Holds: %s"
+ "item.darktorch.cupped_hand.holds": "Holds: %s",
+ "item.darktorch.ouroboros": "Ouroboros",
+ "item.darktorch.ouroboros.does": "Half of every hurt comes back as healing after 20 seconds. Half of every healing is taken back the same way.",
+ "item.darktorch.ouroboros.lore": "The serpent that eats its tail.",
+ "item.darktorch.the_lot": "The Lot",
+ "item.darktorch.the_lot.does": "On every floor the lot is cast for you: a small boon, or now and then a small bane.",
+ "item.darktorch.the_lot.lore": "The lot is cast into the lap.",
+ "item.darktorch.the_lot.here": "Here: %s",
+ "item.darktorch.the_lot.cast.heart": "a heart more",
+ "item.darktorch.the_lot.cast.fleet": "a little faster on foot",
+ "item.darktorch.the_lot.cast.strong": "blows a little harder",
+ "item.darktorch.the_lot.cast.light_fall": "falls hurt a little less",
+ "item.darktorch.the_lot.cast.digger": "you dig a little faster",
+ "item.darktorch.the_lot.cast.unseen": "noticed from a little less far",
+ "item.darktorch.the_lot.cast.half_heart": "half a heart less",
+ "item.darktorch.the_lot.cast.slow": "a little slower on foot",
+ "item.darktorch.the_lot.cast.hard_fall": "falls hurt a little more"
 }

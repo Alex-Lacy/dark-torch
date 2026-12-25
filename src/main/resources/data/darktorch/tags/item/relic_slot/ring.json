@@ -1,13 +1,14 @@
 {
- "values": [
-  "darktorch:ring_of_saturn",
-  "darktorch:ring_of_jupiter",
-  "darktorch:ring_of_mars",
-  "darktorch:ring_of_the_sun",
-  "darktorch:ring_of_venus",
-  "darktorch:ring_of_mercury",
-  "darktorch:ring_of_the_moon",
-  "darktorch:the_week",
-  "darktorch:ring_of_polycrates"
- ]
+  "values": [
+    "darktorch:ring_of_saturn",
+    "darktorch:ring_of_jupiter",
+    "darktorch:ring_of_mars",
+    "darktorch:ring_of_the_sun",
+    "darktorch:ring_of_venus",
+    "darktorch:ring_of_mercury",
+    "darktorch:ring_of_the_moon",
+    "darktorch:the_week",
+    "darktorch:ring_of_polycrates",
+    "darktorch:ouroboros"
+  ]
 }
