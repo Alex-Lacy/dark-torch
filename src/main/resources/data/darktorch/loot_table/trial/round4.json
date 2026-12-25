@@ -99,6 +99,23 @@
      "weight": 2
     }
    ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:breastplate_of_judgment",
+     "weight": 1,
+     "modifier": {
+      "type": "darktorch:claim_relic"
+     }
+    },
+    {
+     "type": "minecraft:empty",
+     "weight": 4
+    }
+   ]
   }
  ]
 }

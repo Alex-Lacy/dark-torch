@@ -121,11 +121,6 @@
     },
     {
      "type": "minecraft:item",
-     "name": "darktorch:ariadnes_thread",
-     "weight": 2
-    },
-    {
-     "type": "minecraft:item",
      "name": "darktorch:grey_owls_pinion",
      "weight": 3,
      "modifier": {
@@ -135,6 +130,62 @@
        "min": 1,
        "max": 2
       }
+     }
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:star_chart",
+     "modifier": {
+      "type": "darktorch:relic_roll",
+      "floor": "chokmah",
+      "grade": "assiah"
+     }
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:star_chart",
+     "modifier": {
+      "type": "darktorch:relic_roll",
+      "floor": "chokmah",
+      "grade": "yetzirah"
+     }
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:star_chart",
+     "modifier": {
+      "type": "darktorch:relic_roll",
+      "floor": "chokmah",
+      "grade": "briah"
+     }
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:star_chart",
+     "modifier": {
+      "type": "darktorch:relic_roll",
+      "floor": "chokmah",
+      "grade": "atziluth"
      }
     }
    ]

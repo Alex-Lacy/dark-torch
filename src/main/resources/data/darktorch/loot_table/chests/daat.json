@@ -110,6 +110,62 @@
      "weight": 2
     }
    ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:star_chart",
+     "modifier": {
+      "type": "darktorch:relic_roll",
+      "floor": "daat",
+      "grade": "assiah"
+     }
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:star_chart",
+     "modifier": {
+      "type": "darktorch:relic_roll",
+      "floor": "daat",
+      "grade": "yetzirah"
+     }
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:star_chart",
+     "modifier": {
+      "type": "darktorch:relic_roll",
+      "floor": "daat",
+      "grade": "briah"
+     }
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:star_chart",
+     "modifier": {
+      "type": "darktorch:relic_roll",
+      "floor": "daat",
+      "grade": "atziluth"
+     }
+    }
+   ]
   }
  ],
  "random_sequence": "darktorch:chests/daat"

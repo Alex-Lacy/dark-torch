@@ -58,6 +58,7 @@ final class RelicGameTests {
         add(event, env, "rings_of_iarchas_and_the_week", RelicGameTests::rings);
         add(event, env, "balm_heals_five_hearts", RelicGameTests::balm);
         add(event, env, "talion_strikes_back", RelicGameTests::talion);
+        add(event, env, "chests_roll_relics_by_grade_and_floor", RelicGameTests::chestRolls);
         add(event, env, "quality_of_mercy_spares_once", RelicGameTests::mercy);
         add(event, env, "thunder_band_takes_the_shock", RelicGameTests::band);
         add(event, env, "alicorn_clears_harm", RelicGameTests::alicorn);
@@ -653,5 +654,43 @@ final class RelicGameTests {
         check(helper, room.getBlockState(mark).is(net.minecraft.world.level.block.Blocks.CHEST), "the room stays as it was");
         helper.getLevel().setBlock(stood, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
         room.setBlock(mark, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+    }
+
+    /**
+     * The loot model (RelicLoot): a floor's chests give its relics and those of the floors above, never those below, about as
+     * often as the table says, and a unique at most once.
+     */
+    static void chestRolls(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        var reg = darktorch.relic.RelicRegister.of(level);
+        java.util.Map<String, darktorch.relic.RelicLoot.Floor> tables = new java.util.LinkedHashMap<>();
+        tables.put("chests/chokmah_wheel", darktorch.relic.RelicLoot.Floor.CHOKMAH);
+        tables.put("chests/binah_mausoleum", darktorch.relic.RelicLoot.Floor.BINAH);
+        tables.put("chests/daat", darktorch.relic.RelicLoot.Floor.DAAT);
+        tables.put("chests/chesed_hospice", darktorch.relic.RelicLoot.Floor.CHESED);
+        tables.put("chests/gevurah_forge", darktorch.relic.RelicLoot.Floor.GEVURAH);
+        int chests = 3000;
+        for (var t : tables.entrySet()) {
+            var floor = t.getValue();
+            var table = level.getServer().reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, DarkTorchMod.id(t.getKey())));
+            var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                    .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, helper.absoluteVec(new net.minecraft.world.phys.Vec3(1, 1, 1)))
+                    .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+            java.util.Map<Item, Integer> got = new java.util.HashMap<>();
+            for (int i = 0; i < chests; i++) for (ItemStack s : table.getRandomItems(params)) got.merge(s.getItem(), 1, Integer::sum);
+            double want = 0;
+            int found = 0;
+            for (var g : new darktorch.relic.Grade[] {darktorch.relic.Grade.ASSIAH, darktorch.relic.Grade.YETZIRAH, darktorch.relic.Grade.BRIAH, darktorch.relic.Grade.ATZILUTH})
+                if (!darktorch.relic.RelicLoot.pool(floor, g).isEmpty()) want += darktorch.relic.RelicLoot.chance(floor, g) * chests;
+            for (var r : darktorch.relic.RelicLoot.RELICS) {
+                int n = got.getOrDefault(r.item().get(), 0);
+                found += n;
+                check(helper, n == 0 || r.from().ordinal() <= floor.ordinal(), t.getKey() + " gave " + r.item().get() + ", which starts lower down");
+                check(helper, !r.unique() || n <= 1, t.getKey() + " gave " + n + " of the unique " + r.item().get());
+                if (r.unique() && n > 0) reg.lost(r.item().get());
+            }
+            // Uniques out after their first find make the count a little short of the table; 25% either way covers that and chance.
+            check(helper, found > want * 0.75 && found < want * 1.25, t.getKey() + ": " + found + " relics in " + chests + " chests, the table says about " + (int) want);
+        }
     }
 }
