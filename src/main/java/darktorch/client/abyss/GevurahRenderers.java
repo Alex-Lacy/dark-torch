@@ -181,7 +181,7 @@ public final class GevurahRenderers {
         }
     }
 
-    private static final class GremlinState extends LivingEntityRenderState {
+    private static final class GremlinState extends Ends.State {
         GevurahMobs.Gremlin.Act act = GevurahMobs.Gremlin.Act.NONE;
         float since;
     }
@@ -189,6 +189,7 @@ public final class GevurahRenderers {
     private static final class GremlinBody extends GremlinModel {
         private static final List<String> MIDDLE = List.of("waist", "body", "head", "jaw", "crest"), PAIRS = List.of("Sword", "Arm", "Blade", "Leg", "Shin", "Foot");
         private final KeyframeAnimation idle, run, circle, strike, rise;
+        private final Ends ends;
         private final ModelPart head;
         private final Map<String, ModelPart> parts = new HashMap<>();
 
@@ -199,6 +200,7 @@ public final class GevurahRenderers {
             circle = GremlinAnimations.CIRCLE.bake(root);
             strike = GremlinAnimations.STRIKE.bake(root);
             rise = GremlinAnimations.RISE.bake(root);
+            ends = new Ends(root, GremlinAnimations.DEATH, GremlinAnimations.FIDGET);
             find(root);
             head = parts.get("head");
         }
@@ -216,7 +218,7 @@ public final class GevurahRenderers {
         @Override
         public void setupAnim(LivingEntityRenderState state) {
             super.setupAnim(state);
-            if (!(state instanceof GremlinState s)) return;
+            if (!(state instanceof GremlinState s) || ends.dies(s)) return;
             long now = (long) (s.ageInTicks * 50), since = (long) (s.since * 50);
             float going = Mth.clamp(s.walkAnimationSpeed * 1.6f, 0, 1);
             switch (s.act) {
@@ -228,7 +230,7 @@ public final class GevurahRenderers {
                     if (s.act == GevurahMobs.Gremlin.Act.RIGHT) mirror();
                 }
                 case NONE -> {
-                    idle.apply(now, 1 - going);
+                    idle.apply(now, (1 - going) * ends.rests(s));
                     run.apply(now, going);
                     head.yRot += Mth.clamp(s.yRot, -60, 60) * Mth.DEG_TO_RAD * 0.7f;
                     head.xRot += s.xRot * Mth.DEG_TO_RAD * 0.5f;
@@ -279,6 +281,7 @@ public final class GevurahRenderers {
             super.extractRenderState(e, state, partial);
             state.act = e.act();
             state.since = e.tickCount - e.changed + partial;
+            state.readEnds(e, state.act == GevurahMobs.Gremlin.Act.NONE && state.stands());
         }
 
         @Override
