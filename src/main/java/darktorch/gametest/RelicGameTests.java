@@ -47,6 +47,7 @@ final class RelicGameTests {
         add(event, env, "scarabs_add_hearts", RelicGameTests::scarabs);
         add(event, env, "cestus_adds_a_point_to_every_blow", RelicGameTests::cestus);
         add(event, env, "albatross_never_drowns", RelicGameTests::albatross);
+        add(event, env, "cupped_hand_carries_a_source", RelicGameTests::cupped);
         add(event, env, "greaves_halve_knockback", RelicGameTests::greaves);
         add(event, env, "sandal_walks_on_magma", RelicGameTests::sandal);
         add(event, env, "tear_heals_the_still", RelicGameTests::tear);
@@ -242,6 +243,21 @@ final class RelicGameTests {
         wear(helper, p, Relics.RING_OF_MARS.get());
         ticks(p, 20);
         check(helper, p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE) == damage + 2, "with Mars's ring it should be 2");
+    }
+
+    /** The Cupped Hand takes a water source up and puts the same source back where you look. */
+    static void cupped(GameTestHelper helper, ServerPlayer p) {
+        BlockPos water = helper.absolutePos(new BlockPos(1, 1, 1));
+        helper.getLevel().setBlock(water.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+        helper.getLevel().setBlock(water, net.minecraft.world.level.block.Blocks.WATER.defaultBlockState(), 3);
+        p.snapTo(water.getX() + 0.5, water.getY() + 2, water.getZ() + 0.5, 0, 90);
+        ItemStack hand = new ItemStack(Relics.CUPPED_HAND.get());
+        check(helper, ((darktorch.relic.CuppedHand) hand.getItem()).power(p, hand), "it should take the water up");
+        check(helper, helper.getLevel().getBlockState(water).isAir(), "the source should be gone");
+        check(helper, hand.has(Relics.HANDFUL.get()), "and be held");
+        check(helper, ((darktorch.relic.CuppedHand) hand.getItem()).power(p, hand), "it should pour it");
+        check(helper, helper.getLevel().getFluidState(water).isSource(), "a source should be back where it was");
+        check(helper, !hand.has(Relics.HANDFUL.get()), "and the hand be empty");
     }
 
     static void albatross(GameTestHelper helper, ServerPlayer p) {

@@ -68,6 +68,7 @@ public final class RelicLoot {
             new Relic(Relics.MOURNERS_VEIL, Grade.ASSIAH, Floor.BINAH, false),
             new Relic(Relics.ALBATROSS, Grade.ASSIAH, Floor.BINAH, false),
             new Relic(Relics.GOLIATHS_GREAVES, Grade.YETZIRAH, Floor.BINAH, false),
+            new Relic(Relics.CUPPED_HAND, Grade.YETZIRAH, Floor.BINAH, true),
             new Relic(Relics.HEART_SCARAB, Grade.ASSIAH, Floor.BINAH, false),
             new Relic(Relics.RING_OF_SATURN, Grade.ASSIAH, Floor.BINAH, false),
             // To move to the Weeping Mother once she exists (section 33).

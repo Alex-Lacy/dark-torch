@@ -1217,5 +1217,9 @@
  "item.darktorch.albatross.lore": "Instead of the cross, the Albatross about my neck was hung.",
  "item.darktorch.goliaths_greaves": "Goliath's Greaves",
  "item.darktorch.goliaths_greaves.does": "As strong as netherite. Knockback moves you half as far. They are heavy: you walk a little slower.",
- "item.darktorch.goliaths_greaves.lore": "And he had greaves of brass upon his legs."
+ "item.darktorch.goliaths_greaves.lore": "And he had greaves of brass upon his legs.",
+ "item.darktorch.cupped_hand": "Cupped Hand",
+ "item.darktorch.cupped_hand.does": "Take up any liquid and carry it: water, lava, even dark water. Its key takes or pours; held, it throws.",
+ "item.darktorch.cupped_hand.lore": "A child has beaten me in plainness of living.",
+ "item.darktorch.cupped_hand.holds": "Holds: %s"
 }
