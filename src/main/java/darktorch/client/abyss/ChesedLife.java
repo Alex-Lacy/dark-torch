@@ -5,12 +5,15 @@ import darktorch.DarkTorchMod;
 import darktorch.abyss.AbyssBlocks;
 import darktorch.abyss.LotusHeartBlock;
 import darktorch.abyss.mob.ChesedBeasts;
+import darktorch.abyss.mob.Unicorn;
 import darktorch.client.DewFrogAnimations;
 import darktorch.client.DewFrogModel;
 import darktorch.client.HeronAnimations;
 import darktorch.client.HeronModel;
 import darktorch.client.RainJellyAnimations;
 import darktorch.client.RainJellyModel;
+import darktorch.client.UnicornAnimations;
+import darktorch.client.UnicornModel;
 import java.util.Random;
 import net.minecraft.client.animation.KeyframeAnimation;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -43,12 +46,13 @@ import org.jspecify.annotations.Nullable;
 public final class ChesedLife {
     private ChesedLife() {}
 
-    private static final ModelLayerLocation HERON = new ModelLayerLocation(DarkTorchMod.id("heron"), "main"), FROG = new ModelLayerLocation(DarkTorchMod.id("dew_frog"), "main"), JELLY = new ModelLayerLocation(DarkTorchMod.id("rain_jelly"), "main");
+    private static final ModelLayerLocation HERON = new ModelLayerLocation(DarkTorchMod.id("heron"), "main"), FROG = new ModelLayerLocation(DarkTorchMod.id("dew_frog"), "main"), JELLY = new ModelLayerLocation(DarkTorchMod.id("rain_jelly"), "main"), UNICORN = new ModelLayerLocation(DarkTorchMod.id("unicorn"), "main");
 
     @SubscribeEvent
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(HERON, HeronModel::createBodyLayer);
         event.registerLayerDefinition(JELLY, RainJellyModel::createBodyLayer);
+        event.registerLayerDefinition(UNICORN, UnicornModel::createBodyLayer);
         event.registerLayerDefinition(FROG, DewFrogModel::createBodyLayer);
     }
 
@@ -57,6 +61,7 @@ public final class ChesedLife {
         event.registerEntityRenderer(ChesedBeasts.FROG.get(), Dew::new);
         event.registerEntityRenderer(ChesedBeasts.HERON.get(), Wader::new);
         event.registerEntityRenderer(ChesedBeasts.JELLY.get(), Bell::new);
+        event.registerEntityRenderer(ChesedBeasts.UNICORN.get(), Horned::new);
         event.registerBlockEntityRenderer(AbyssBlocks.LOTUS_HEART_ENTITY.get(), c -> new Petals());
     }
 
@@ -327,6 +332,93 @@ public final class ChesedLife {
         @Override
         public Identifier getTextureLocation(LivingEntityRenderState state) {
             return skin("rain_jelly");
+        }
+    }
+
+    // ---- The unicorn ----
+
+    private static final class UnicornState extends LivingEntityRenderState {
+        Unicorn.Does does = Unicorn.Does.GRAZES;
+        /** Ticks into what it's doing, and into dying, or less than 0. */
+        float into, dying;
+    }
+
+    private static final class UnicornBody extends UnicornModel {
+        private final ModelPart neck, head;
+        private final KeyframeAnimation idle, walk, gallop, stamp, bow, charge, gore, death;
+
+        UnicornBody(ModelPart root) {
+            super(root);
+            neck = root.getChild("body").getChild("neck");
+            head = neck.getChild("head");
+            idle = UnicornAnimations.IDLE.bake(root);
+            walk = UnicornAnimations.WALK.bake(root);
+            gallop = UnicornAnimations.GALLOP.bake(root);
+            stamp = UnicornAnimations.STAMP.bake(root);
+            bow = UnicornAnimations.BOW.bake(root);
+            charge = UnicornAnimations.CHARGE.bake(root);
+            gore = UnicornAnimations.GORE.bake(root);
+            death = UnicornAnimations.DEATH.bake(root);
+        }
+
+        @Override
+        public void setupAnim(LivingEntityRenderState state) {
+            super.setupAnim(state);
+            if (!(state instanceof UnicornState s)) return;
+            if (s.dying >= 0) {
+                death.apply((long) (s.dying * 50), 1);
+                return;
+            }
+            float in = Math.min(1, s.into / 4), still = 1;
+            switch (s.does) {
+                case STAMPS -> still = play(stamp, s.into, Unicorn.STAMP);
+                case BOWS -> still = play(bow, s.into, Unicorn.BOW);
+                case GORES -> still = play(gore, s.into + 2, Unicorn.GORE + 2);
+                case GALLOPS -> {
+                    loop(gallop, s.into, in);
+                    still = 1 - in;
+                }
+                case CHARGES -> {
+                    loop(charge, s.into, in);
+                    still = 1 - in;
+                }
+                default -> {}
+            }
+            float walks = s.does == Unicorn.Does.GRAZES ? Math.min(1, s.walkAnimationSpeed * 3) : 0;
+            if (walks > 0) walk.applyWalk(s.walkAnimationPos, walks, 2.2f, 1);
+            loop(idle, s.ageInTicks, still * (1 - walks));
+            neck.yRot += s.yRot * Mth.DEG_TO_RAD * 0.4f * still;
+            head.yRot += s.yRot * Mth.DEG_TO_RAD * 0.3f * still;
+        }
+    }
+
+    private static final class Horned extends MobRenderer<Unicorn, LivingEntityRenderState, UnicornBody> {
+        Horned(EntityRendererProvider.Context context) {
+            super(context, new UnicornBody(context.bakeLayer(UNICORN)), 0.75f);
+            addLayer(NetzachRenderers.glow(this, s -> ((UnicornState) s).dying >= 0 ? null : skin("unicorn_glow")));
+        }
+
+        @Override
+        public LivingEntityRenderState createRenderState() {
+            return new UnicornState();
+        }
+
+        @Override
+        public void extractRenderState(Unicorn e, LivingEntityRenderState state, float partial) {
+            super.extractRenderState(e, state, partial);
+            UnicornState s = (UnicornState) state;
+            s.does = e.does();
+            s.into = e.tickCount - e.since + partial;
+            s.dying = state.deathTime > 0 ? state.deathTime : -1;
+            // Red for the blow, and then its own colour as it lies down.
+            state.hasRedOverlay = e.hurtTime > 0;
+            // It has an end of its own, so the game doesn't tip it over.
+            state.deathTime = 0;
+        }
+
+        @Override
+        public Identifier getTextureLocation(LivingEntityRenderState state) {
+            return skin("unicorn");
         }
     }
 

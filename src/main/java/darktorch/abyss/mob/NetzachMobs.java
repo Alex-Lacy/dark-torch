@@ -492,7 +492,11 @@ public final class NetzachMobs {
     public static class Mimic extends Monster {
         private static final EntityDataAccessor<Boolean> AWAKE = SynchedEntityData.defineId(Mimic.class, EntityDataSerializers.BOOLEAN);
         private static final EntityDataAccessor<net.minecraft.world.level.block.state.BlockState> LOOK = SynchedEntityData.defineId(Mimic.class, EntityDataSerializers.BLOCK_STATE);
-        private int holding;
+        /** How long it takes to come out of the hedge, and how far into that its first bite begins. */
+        private static final int UNFOLDS = 20, SNAPS = 10;
+        private int holding, waking;
+        /** On the client, the ticks it last bit and it came out. */
+        public int struck = -1000, opened = -1000;
         private @Nullable LivingEntity held;
 
         public Mimic(EntityType<? extends Monster> type, Level level) {
@@ -552,14 +556,27 @@ public final class NetzachMobs {
         @Override
         protected void registerGoals() {
             goalSelector.addGoal(0, new FloatGoal(this));
-            goalSelector.addGoal(3, new MeleeAttackGoal(this, 1, true));
+            goalSelector.addGoal(2, new Strike(this, 2.4, 3, 10, 24, 12, Voices.HEDGE_MIMIC_STRIKE.get(), 0.8f));
+            goalSelector.addGoal(3, new Strike.Chase(this, 1, true));
             targetSelector.addGoal(1, new HurtByTargetGoal(this));
             targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, false));
         }
 
         @Override
         protected boolean isImmobile() {
-            return super.isImmobile() || !awake();
+            return super.isImmobile() || !awake() || waking > 0;
+        }
+
+        @Override
+        public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+            super.onSyncedDataUpdated(key);
+            if (AWAKE.equals(key) && awake() && tickCount > 2) opened = tickCount;
+        }
+
+        @Override
+        public void handleEntityEvent(byte id) {
+            if (id == Strike.EVENT) struck = tickCount;
+            else super.handleEntityEvent(id);
         }
 
         @Override
@@ -586,6 +603,15 @@ public final class NetzachMobs {
                 }
                 return;
             }
+            if (waking > 0) {
+                LivingEntity who = getTarget();
+                if (who != null) {
+                    lookAt(who, 40, 40);
+                    yBodyRot = yHeadRot = getYRot();
+                }
+                if (--waking == UNFOLDS - SNAPS) level.broadcastEntityEvent(this, Strike.EVENT);
+                if (waking == 0 && who != null) snap(level, who);
+            }
             if (holding <= 0 || held == null) return;
             holding--;
             if (!held.isAlive() || held.distanceTo(this) > 6) {
@@ -604,16 +630,21 @@ public final class NetzachMobs {
             return hurt;
         }
 
-        /** Once, hard, and it doesn't let go for two seconds. */
+        /** It comes out of the hedge at whoever woke it. */
         private void bite(ServerLevel level, @Nullable LivingEntity who) {
             entityData.set(AWAKE, true);
             playSound(Voices.HEDGE_MIMIC_WAKE.get(), 1.6f, 0.7f);
             setTarget(who);
-            if (who == null || who.distanceTo(this) > 4) return;
+            waking = UNFOLDS;
+        }
+
+        /** Once, hard, and it doesn't let go for two seconds. */
+        private void snap(ServerLevel level, LivingEntity who) {
+            playSound(Voices.HEDGE_MIMIC_STRIKE.get(), 1.2f, 0.7f);
+            if (!who.isAlive() || who.distanceTo(this) > 3.6) return;
             who.hurtServer(level, level.damageSources().mobAttack(this), 10);
             held = who;
             holding = 40;
-            playSound(Voices.HEDGE_MIMIC_STRIKE.get(), 1.2f, 0.7f);
         }
 
         @Override

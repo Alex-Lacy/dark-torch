@@ -110,7 +110,27 @@ public final class Malkuth {
         l.setDirty();
     }
 
-    private static boolean kept(ServerLevel level, BlockPos pos) {
+    /** Whether this is a light somebody could have set down, and could be put out: not the floor's own, and not one that's only passing. */
+    public static boolean setDown(BlockState s) {
+        return s.getLightEmission() > 0 && !s.liquid() && !s.isAir() && s.getBlock().defaultDestroyTime() >= 0 && !(s.getBlock() instanceof PitchBlock) && !s.is(AbyssBlocks.LAMP_FUNGUS.get()) && !s.is(AbyssBlocks.SPILT_PITCH.get());
+    }
+
+    /** The nearest light somebody has set down that's still burning, or null. A temple's don't count. */
+    public static @org.jspecify.annotations.Nullable BlockPos nearestSet(ServerLevel level, net.minecraft.world.phys.Vec3 from, double within) {
+        BlockPos best = null;
+        double least = within * within;
+        for (Lit l : Lights.of(level).lit) {
+            double d = l.pos.distToCenterSqr(from);
+            if (d >= least || !level.isLoaded(l.pos) || !setDown(level.getBlockState(l.pos)) || kept(level, l.pos)) continue;
+            least = d;
+            best = l.pos;
+        }
+        return best;
+    }
+
+    /** Whether a temple's own fire is near enough to keep a light. */
+    public static boolean kept(ServerLevel level, BlockPos pos) {
+        if (level.dimension() != Abyss.LEVEL) return false;
         double x = Slabs.virtualX(pos.getX()), z = Slabs.virtualZ(pos.getZ());
         for (Kingdom.Site s : AbyssLight.map(level).kingdom.sites(x - KEPT, z - KEPT, x + KEPT, z + KEPT)) if (s.kind() == Kingdom.Kind.TEMPLE && Math.abs(pos.getY() - s.y()) < 14) return true;
         return false;
@@ -131,7 +151,9 @@ public final class Malkuth {
             }
             l.lit.remove(at);
             l.setDirty();
-            if (shines && !kept(level, at.pos)) out(level, at.pos, s);
+            if (!shines || kept(level, at.pos)) continue;
+            out(level, at.pos, s);
+            if (s.is(Blocks.TORCH) && level.getRandom().nextInt(3) == 0) darktorch.abyss.kin.MalkuthMobs.pour(level, at.pos);
         }
     }
 
@@ -148,10 +170,12 @@ public final class Malkuth {
         if (!(event.getLevel() instanceof ServerLevel level) || level.dimension() != Abyss.LEVEL) return;
         for (ServerPlayer p : List.copyOf(level.players())) if (CARRIED.containsKey(p.getUUID()) || real(AbyssRules.slab(p))) carry(level, p);
         if (level.getGameTime() % 20 == 0) gutter(level);
+        if (level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.SPAWN_MONSTERS)) for (ServerPlayer p : List.copyOf(level.players())) if (here(p)) darktorch.abyss.kin.MalkuthMobs.tick(level, p);
     }
 
     static void clear() {
         CARRIED.clear();
+        darktorch.abyss.kin.MalkuthMobs.clear();
     }
 
     static boolean here(Entity e) {
