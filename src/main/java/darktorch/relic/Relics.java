@@ -187,6 +187,7 @@ public final class Relics {
             p -> p.humanoidArmor(net.minecraft.world.item.equipment.ArmorMaterials.NETHERITE, net.minecraft.world.item.equipment.ArmorType.CHESTPLATE).fireResistant());
     public static final DeferredItem<RelicItem> SILVER_SWARM = relic("silver_swarm", Grade.BRIAH, true);
     public static final DeferredItem<RelicItem> PECTORAL_OF_RIGHTEOUSNESS = relic("pectoral_of_righteousness", Grade.BRIAH, true);
+    public static final DeferredItem<RelicItem> WEATHER_EYE = relic("weather_eye", Grade.YETZIRAH, true);
     public static final DeferredItem<Devourer> DEVOURER = item("devourer", Devourer::new, p -> p.stacksTo(1));
     public static final DeferredItem<RelicItem> BELT_OF_TRUTH = relic("belt_of_truth", Grade.YETZIRAH, true);
     public static final DeferredItem<MileAMinute> MILE_A_MINUTE_SEED = item("mile_a_minute_seed", MileAMinute::new, p -> p.stacksTo(1));

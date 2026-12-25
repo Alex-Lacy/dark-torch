@@ -1588,5 +1588,8 @@
  "item.darktorch.devourer.swallows": "Swallows left: %s",
  "item.darktorch.devourer.empty": "The Devourer is empty. Feed it a relic.",
  "entity.darktorch.grim": "Grim",
- "entity.darktorch.grim.tamed": "It will not fight for you. It will wait for you."
+ "entity.darktorch.grim.tamed": "It will not fight for you. It will wait for you.",
+ "item.darktorch.weather_eye": "The Weather Eye",
+ "item.darktorch.weather_eye.does": "You see where every arrow, bolt, fireball and flask will land. The world goes grey.",
+ "item.darktorch.weather_eye.lore": "Keep a weather eye open."
 }
