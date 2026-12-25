@@ -73,6 +73,7 @@ public final class Abyss {
         Tables.register(modBus);
         modBus.addListener(AbyssNet::payloads);
         gameBus.addListener(AbyssNet::login);
+        darktorch.abyss.mob.FloorDamage.register(gameBus);
         gameBus.addListener(AbyssNet::respawn);
         gameBus.addListener(AbyssRules::tick);
         gameBus.addListener(Tiferet::tick);

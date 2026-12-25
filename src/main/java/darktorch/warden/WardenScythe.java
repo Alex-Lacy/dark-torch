@@ -127,7 +127,7 @@ public class WardenScythe extends Entity {
         for (LivingEntity e : owner.victims(level, getBoundingBox().inflate(0.3))) {
             if (!struck.add(e.getUUID())) continue;
             boolean flying = e instanceof ServerPlayer p && Grounding.flying(p);
-            boolean hurt = e.hurtServer(level, damageSources().mobProjectile(this, owner), GraveWarden.SCYTHE_DAMAGE);
+            boolean hurt = e.hurtServer(level, damageSources().mobProjectile(this, owner), GraveWarden.scytheDamage());
             if (hurt) owner.landed();
             if (hurt && flying) Grounding.ground((ServerPlayer) e, GROUNDED_TICKS);
         }

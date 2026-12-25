@@ -73,6 +73,17 @@ import org.jspecify.annotations.Nullable;
 public class GraveWarden extends Monster {
     // ---- Tuning: first guesses, for the Balance pass ----
     public static final double HEALTH = 300, HEALTH_PER_ROBBER = 150, ARMOR = 10;
+
+    // ---- Balance's damage pass (FloorDamage, config floorDamagePass): the number before, and after. ----
+    public static float chargeDamage() { return darktorch.abyss.mob.FloorDamage.pick(CHARGE_DAMAGE, 38f); }
+    public static float reapDamage() { return darktorch.abyss.mob.FloorDamage.pick(REAP_DAMAGE, 31f); }
+    public static float scytheDamage() { return darktorch.abyss.mob.FloorDamage.pick(SCYTHE_DAMAGE, 22f); }
+    public static float wheelDamage() { return darktorch.abyss.mob.FloorDamage.pick(WHEEL_DAMAGE, 22f); }
+    /** Balance asked for 22; held at 20 so a follow-up stays within two thirds of the reap it follows (Routines.FOLLOW_UP_SHARE). */
+    public static float returnDamage() { return darktorch.abyss.mob.FloorDamage.pick(RETURN_DAMAGE, 20f); }
+    public static float passDamage() { return darktorch.abyss.mob.FloorDamage.pick(PASS_DAMAGE, 27f); }
+    public static float gatherDamage() { return darktorch.abyss.mob.FloorDamage.pick(GATHER_DAMAGE, 27f); }
+    public static double health() { return darktorch.abyss.mob.FloorDamage.pick(HEALTH, 600.0); }
     /** The game caps max health at 1024, so it stops growing at four robbers (750). */
     public static final int MAX_ROBBERS = 4;
     public static final double WALK_SPEED = 0.26, FOOT_SPEED = 1.35;
@@ -210,6 +221,11 @@ public class GraveWarden extends Monster {
         xpReward = XP;
         setPersistenceRequired();
         bar.setVisible(false);
+        // Its health for one robber, as the damage pass has it (a saved Warden's own numbers load over this).
+        if (!level.isClientSide()) {
+            getAttribute(Attributes.MAX_HEALTH).setBaseValue(health());
+            setHealth(getMaxHealth());
+        }
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -559,7 +575,7 @@ public class GraveWarden extends Monster {
         if (now <= robbers) return;
         float share = getHealth() / getMaxHealth();
         robbers = now;
-        getAttribute(Attributes.MAX_HEALTH).setBaseValue(HEALTH + HEALTH_PER_ROBBER * (now - 1));
+        getAttribute(Attributes.MAX_HEALTH).setBaseValue(health() + HEALTH_PER_ROBBER * (now - 1));
         setHealth(share * getMaxHealth());
     }
 
@@ -876,7 +892,7 @@ public class GraveWarden extends Monster {
     private void charge(ServerLevel level) {
         if (rail == null) { setAction(IDLE); return; }
         boolean done = gallop(level, CHARGE_SPEED);
-        float damage = action() == WHEEL ? WHEEL_DAMAGE : CHARGE_DAMAGE;
+        float damage = action() == WHEEL ? wheelDamage() : chargeDamage();
         Vec3 along = forward(), side = new Vec3(-along.z, 0, along.x);
         shatter(level);
         for (LivingEntity e : victims(level, getBoundingBox().inflate(CHARGE_WIDTH, 0, CHARGE_WIDTH))) {
@@ -966,7 +982,7 @@ public class GraveWarden extends Monster {
             if (side <= 0 || ahead < -0.5 || ahead > side || rel.length() - e.getBbWidth() / 2 > REAP_REACH) continue;
             if (!struck.add(e.getUUID())) continue;
             sound(level, WardenSounds.SWEEP.get(), 3f, 0.6f);
-            if (e.hurtServer(level, damageSources().mobAttack(this), PASS_DAMAGE)) {
+            if (e.hurtServer(level, damageSources().mobAttack(this), passDamage())) {
                 landed();
                 fling(e, hand, 0.6, 0.25);
             }
@@ -1059,7 +1075,7 @@ public class GraveWarden extends Monster {
                 DamageSource cut = new DamageSource(damageSources().mobAttack(this).typeHolder(), this, this) {
                     @Override public Vec3 getSourcePosition() { return blade; }
                 };
-                if (e.hurtServer(level, cut, GATHER_DAMAGE)) {
+                if (e.hurtServer(level, cut, gatherDamage())) {
                     landed();
                     fling(e, to.reverse(), GATHER_DRAG, 0.15);
                 }
@@ -1137,7 +1153,7 @@ public class GraveWarden extends Monster {
         boolean foot = !mounted(), back = foot && variant();
         int returnAt = REAP_FOOT_CUT + RETURN_GAP;
         if (back && actionTicks == returnAt - SWING_LEAD) layer(level, WardenSounds.SCYTHE_SWING.get(), 3f);
-        if (back && actionTicks == returnAt) cut(level, RETURN_DAMAGE, -1);
+        if (back && actionTicks == returnAt) cut(level, returnDamage(), -1);
         if (actionTicks == 1) {
             sound(level, WardenSounds.RAISE.get(), 3f, 0.5f);
             layer(level, WardenSounds.SCYTHE_RAISE.get(), 3f);
@@ -1147,7 +1163,7 @@ public class GraveWarden extends Monster {
             ServerPlayer mark = nearestOf(this, here);
             if (mark != null) face(mark.position(), foot ? 12 : 7);
         }
-        if (actionTicks == (foot ? REAP_FOOT_CUT : REAP_CUT)) cut(level, REAP_DAMAGE, 1);
+        if (actionTicks == (foot ? REAP_FOOT_CUT : REAP_CUT)) cut(level, reapDamage(), 1);
         if (actionTicks < (foot ? REAP_FOOT_TICKS : REAP_TICKS) + (back ? RETURN_GAP : 0)) return;
         reapCd = REAP_COOLDOWN;
         setAction(IDLE);
