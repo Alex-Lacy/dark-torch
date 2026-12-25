@@ -55,8 +55,31 @@ public final class Worth {
     /** About a Fair offering; Generous; Royal. */
     public static final int FAIR = 50, GENEROUS = 200, GENEROUS_MORE = 600, ROYAL = 1_500;
 
+    /** A packed block is worth nine of what it packs (Balance, 25 December), so packing never loses or gains. */
+    private static final java.util.Map<Item, Item> PACKED = new java.util.IdentityHashMap<>();
+
+    private static java.util.Map<Item, Item> packed() {
+        if (PACKED.isEmpty()) {
+            Item[][] pairs = {
+                    {net.minecraft.world.item.Items.DIAMOND_BLOCK, net.minecraft.world.item.Items.DIAMOND},
+                    {net.minecraft.world.item.Items.EMERALD_BLOCK, net.minecraft.world.item.Items.EMERALD},
+                    {net.minecraft.world.item.Items.GOLD_BLOCK, net.minecraft.world.item.Items.GOLD_INGOT},
+                    {net.minecraft.world.item.Items.IRON_BLOCK, net.minecraft.world.item.Items.IRON_INGOT},
+                    {net.minecraft.world.item.Items.COPPER_BLOCK.weathering().unaffected(), net.minecraft.world.item.Items.COPPER_INGOT},
+                    {net.minecraft.world.item.Items.LAPIS_BLOCK, net.minecraft.world.item.Items.LAPIS_LAZULI},
+                    {net.minecraft.world.item.Items.RAW_IRON_BLOCK, net.minecraft.world.item.Items.RAW_IRON},
+                    {net.minecraft.world.item.Items.RAW_GOLD_BLOCK, net.minecraft.world.item.Items.RAW_GOLD},
+                    {net.minecraft.world.item.Items.RAW_COPPER_BLOCK, net.minecraft.world.item.Items.RAW_COPPER},
+                    {net.minecraft.world.item.Items.NETHERITE_BLOCK, net.minecraft.world.item.Items.NETHERITE_INGOT}};
+            for (Item[] pair : pairs) PACKED.put(pair[0], pair[1]);
+        }
+        return PACKED;
+    }
+
     public static int of(ItemStack s) {
         if (s.isEmpty()) return 0;
+        Item inner = packed().get(s.getItem());
+        if (inner != null) return 9 * of(new ItemStack(inner)) * s.getCount();
         Grade g = Grade.of(s);
         if (g != null) return relic(g) * s.getCount();
         for (Kind k : Kind.values()) if (s.is(k.tag)) return k.each * s.getCount();
