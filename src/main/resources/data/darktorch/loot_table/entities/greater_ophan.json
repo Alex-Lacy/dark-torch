@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:entity",
+ "random_sequence": "darktorch:entities/greater_ophan",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "darktorch:star_speck",
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 4,
+       "max": 8
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

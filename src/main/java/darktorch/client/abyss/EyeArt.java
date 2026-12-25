@@ -3,8 +3,10 @@ package darktorch.client.abyss;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.jspecify.annotations.Nullable;
 
 /** An Ophan's eye, built out of pixels on a surface: it turns to whoever is looking and now and then blinks. */
 final class EyeArt {
@@ -35,9 +37,14 @@ final class EyeArt {
      * to the viewer can be read back out of it. The lids are lit as their surroundings are; the eye itself always shows.
      */
     static void draw(PoseStack.Pose pose, VertexConsumer out, Look look, float r, double time, long hash, boolean follow, int lids, int light) {
+        draw(pose, out, look, r, time, hash, follow ? Vec3.ZERO : null, lids, light);
+    }
+
+    /** As above, but looking at something: a place measured from the camera, or null to look at nothing. */
+    static void draw(PoseStack.Pose pose, VertexConsumer out, Look look, float r, double time, long hash, @Nullable Vec3 at, int lids, int light) {
         int lidColour = shade(lids, 0.65f + 0.35f * Math.max(LightCoordsUtil.block(light), LightCoordsUtil.sky(light)) / 15f);
-        Vector3f eye = new Matrix4f(pose.pose()).invert().transformPosition(new Vector3f());
-        float d = Math.max(0.001f, eye.length()), x = follow ? eye.x / d : 0, y = follow ? eye.y / d : 0;
+        Vector3f eye = new Matrix4f(pose.pose()).invert().transformPosition(at == null ? new Vector3f() : at.toVector3f());
+        float d = Math.max(0.001f, eye.length()), x = at != null ? eye.x / d : 0, y = at != null ? eye.y / d : 0;
         switch (look) {
             case ICON -> icon(pose, out, r, x, y, lid(time, hash));
             case BALL -> ball(pose, out, r, x, y, lid(time, hash), lidColour);

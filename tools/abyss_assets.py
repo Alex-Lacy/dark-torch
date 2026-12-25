@@ -516,6 +516,8 @@ drops('asphodel')
 state('mourner', {'variants': {'': {'model': model('mourner', {'textures': {'particle': TEX + 'black_sand'}})}}})
 item('mourner', stones[2])
 names['block.darktorch.mourner'] = 'Mourner'
+state('standing_scythe', {'variants': {'': {'model': model('standing_scythe', {'textures': {'particle': TEX + 'mourning_iron_fence'}})}}})
+names['block.darktorch.standing_scythe'] = 'Scythe of the Grave Warden'
 
 for mob, base in (('shrouded_zombie', 'zombie'), ('shrouded_drowned', 'drowned'), ('shrouded_skeleton', 'skeleton'), ('shroud', 'phantom')):
     names[f'entity.darktorch.{mob}'] = title(mob)
@@ -1119,6 +1121,12 @@ for mob, base in (('grey_zombie', 'zombie'), ('grey_skeleton', 'skeleton'), ('gr
         write(D / f'loot_table/entities/{mob}.json', {'type': 'minecraft:entity', 'random_sequence': f'{NS}entities/{mob}', 'pools': [
             {'rolls': 1, 'entries': [{'type': 'minecraft:loot_table', 'value': f'minecraft:entities/{base}'}]},
             {'rolls': 1, 'condition': {'type': 'minecraft:all_of', 'terms': [{'type': 'minecraft:killed_by_player'}, {'type': 'minecraft:random_chance', 'chance': 0.25}]}, 'entries': [{'type': 'minecraft:item', 'name': NS + 'star_speck'}]}]})
+names['entity.darktorch.greater_ophan'] = 'Greater Ophan'
+names['item.darktorch.greater_ophan_spawn_egg'] = 'Greater Ophan Spawn Egg'
+spawn_egg('greater_ophan', 'minecraft:item/blaze_spawn_egg')
+# Its reward is in the chest it guards.
+write(D / 'loot_table/entities/greater_ophan.json', {'type': 'minecraft:entity', 'random_sequence': NS + 'entities/greater_ophan', 'pools': [
+    {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': NS + 'star_speck', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 4, 'max': 8}}}]}]})
 write(D / 'loot_table/entities/lesser_ophan.json', {'type': 'minecraft:entity', 'random_sequence': NS + 'entities/lesser_ophan', 'pools': [
     {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': NS + 'star_speck', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 0, 'max': 3}}}]},
     {'rolls': 1, 'condition': {'type': 'minecraft:killed_by_player'}, 'entries': [{'type': 'minecraft:item', 'name': 'minecraft:blaze_powder', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 0, 'max': 2}}}]}]})
@@ -1393,6 +1401,11 @@ chest('chokmah_stacks', pool((1, 2), loot('minecraft:book', 3, **BOOK), loot('mi
 chest('chokmah_wheel', pool((1, 3), loot(NS + 'star_speck', 5, 2, 6), loot('minecraft:gold_ingot', 4, 1, 4), loot('minecraft:blaze_powder', 3, 1, 3), loot('minecraft:ender_pearl', 2, 1, 2)),
       pool(1, NOTHING | {'weight': 12}, loot(NS + 'caught_star', 4, **CLAIM), loot(NS + 'graeaes_eye', 3, **CLAIM), loot(NS + 'mazzaroth_astrolabe', 1, **CLAIM)),
       pool(1, NOTHING | {'weight': 6}, loot(NS + 'star_chart', 2), loot(NS + 'empedocles_sandal', 3), loot(NS + 'grey_owls_pinion', 3, 1, 3)))
+# A Greater Ophan's nest: the hub's loot as planned, plus the miniboss roll, which always gives one of the floor's relics.
+chest('chokmah_nest', pool((1, 3), loot(NS + 'star_speck', 5, 2, 6), loot('minecraft:gold_ingot', 4, 1, 4), loot('minecraft:blaze_powder', 3, 1, 3), loot('minecraft:ender_pearl', 2, 1, 2)),
+      pool(1, NOTHING | {'weight': 12}, loot(NS + 'caught_star', 4, **CLAIM), loot(NS + 'graeaes_eye', 3, **CLAIM), loot(NS + 'mazzaroth_astrolabe', 1, **CLAIM)),
+      pool(1, NOTHING | {'weight': 6}, loot(NS + 'star_chart', 2), loot(NS + 'empedocles_sandal', 3), loot(NS + 'grey_owls_pinion', 3, 1, 3)),
+      pool(1, loot(NS + 'caught_star', 4, **CLAIM), loot(NS + 'graeaes_eye', 3, **CLAIM), loot(NS + 'mazzaroth_astrolabe', 1, **CLAIM)))
 chest('chokmah_camp', pool((2, 4), loot('minecraft:bread', 6, 2, 5), loot('minecraft:cooked_beef', 4, 1, 4), loot('minecraft:arrow', 5, 6, 16), loot('minecraft:golden_apple', 1), loot('minecraft:torch', 3, 2, 8)),
       pool(1, NOTHING | {'weight': 2}, loot('minecraft:compass'), loot('minecraft:spyglass'), loot('minecraft:recovery_compass')),
       pool((1, 2), NOTHING | {'weight': 5}, loot(NS + 'grey_owls_pinion', 4, 1, 3), loot(NS + 'star_chart', 3), loot(NS + 'ariadnes_thread', 3), loot(NS + 'empedocles_sandal', 2)))
