@@ -66,6 +66,7 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         private int overTint;
         private @Nullable Function<FightState, Float> thin;
         private @Nullable ToIntFunction<FightState> tint;
+        private @Nullable Function<FightState, AnimationDefinition> poses;
 
         Look(String skin, Supplier<LayerDefinition> made) {
             this.skin = skin;
@@ -92,6 +93,12 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         Look<T> later(AnimationDefinition idle, AnimationDefinition walk) {
             laterIdle = idle;
             laterWalk = walk;
+            return this;
+        }
+
+        /** For what's never seen to move: which one moment it's in, instead of anything else, and with nothing between that and the last. */
+        Look<T> poses(Function<FightState, AnimationDefinition> poses) {
+            this.poses = poses;
             return this;
         }
 
@@ -215,7 +222,8 @@ final class Played<T extends Fight<?>> extends MobRenderer<T, FightState, Played
         @Override
         public void setupAnim(FightState s) {
             super.setupAnim(s);
-            if (s.dying >= 0 && look.death != null) play(look.death, s.dying * look.death.lengthInSeconds(), 1);
+            if (look.poses != null) play(look.poses.apply(s), 0, 1);
+            else if (s.dying >= 0 && look.death != null) play(look.death, s.dying * look.death.lengthInSeconds(), 1);
             else {
                 Move m = look.move(s);
                 float in = m == null ? 0 : Math.min(1, s.age / 3);

@@ -55,6 +55,7 @@ public final class FightRenderers {
         AmanuensisBody.layers(event);
         ChashmalBody.layers(event);
         FlockBody.layers(event);
+        WatcherBody.layers(event);
     }
 
     @SubscribeEvent
@@ -123,7 +124,7 @@ public final class FightRenderers {
         PROPS.put(FightMobs.LILITH.get(), LilithBody::prop);
         event.registerEntityRenderer(FightMobs.FACE_OF_THE_DEEP.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         PROPS.put(FightMobs.FACE_OF_THE_DEEP.get(), FaceBody::prop);
-        event.registerEntityRenderer(FightMobs.WATCHER.get(), c -> new Boss<>(c, 80, WatcherBody::read, WatcherBody::body));
+        event.registerEntityRenderer(FightMobs.WATCHER.get(), c -> new Played<>(c, WatcherBody.LOOK));
         PROPS.put(FightMobs.WATCHER.get(), WatcherBody::prop);
         event.registerEntityRenderer(FightMobs.NAG.get(), c -> new Thing<>(c, PropState::new, PropState::read, PropState::draw));
         event.registerEntityRenderer(FightMobs.SEAT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
@@ -207,6 +208,7 @@ public final class FightRenderers {
         private final ChashmalBody.@Nullable Knots knots;
         private final FlockBody.@Nullable Birds flock;
         private final LilithBody.@Nullable Owls owls;
+        private final WatcherBody.@Nullable Water water;
         private final @Nullable Statues statues;
         private final HermitBody.@Nullable Bits bits;
         private final Reads<T, S> reads;
@@ -232,6 +234,7 @@ public final class FightRenderers {
             knots = statues == null ? null : new ChashmalBody.Knots(context);
             flock = statues == null ? null : new FlockBody.Birds(context);
             owls = statues == null ? null : new LilithBody.Owls(context);
+            water = statues == null ? null : new WatcherBody.Water(context);
             this.make = make;
             this.reads = reads;
             this.body = body;
@@ -259,7 +262,7 @@ public final class FightRenderers {
         @Override
         public void submit(S s, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
             super.submit(s, pose, collector, camera);
-            if (statues != null && s instanceof PropState p && (statues.draws(p, pose, collector) || owls.draws(p, pose, collector) || bits.draws(p, pose, collector) || door.draws(p, pose, collector) || mounds.draws(p, pose, collector) || small.draws(p, pose, collector) || pieces.draws(p, pose, collector) || herd.draws(p, pose, collector) || crows.draws(p, pose, collector) || mount.draws(p, pose, collector) || tail.draws(p, pose, collector) || eel.draws(p, pose, collector) || dog.draws(p, pose, collector) || dancers.draws(p, pose, collector) || written.draws(p, pose, collector) || flock.draws(p, pose, collector) || knots.draws(p, pose, collector, camera))) return;
+            if (statues != null && s instanceof PropState p && (statues.draws(p, pose, collector) || owls.draws(p, pose, collector) || water.draws(p, pose, collector) || bits.draws(p, pose, collector) || door.draws(p, pose, collector) || mounds.draws(p, pose, collector) || small.draws(p, pose, collector) || pieces.draws(p, pose, collector) || herd.draws(p, pose, collector) || crows.draws(p, pose, collector) || mount.draws(p, pose, collector) || tail.draws(p, pose, collector) || eel.draws(p, pose, collector) || dog.draws(p, pose, collector) || dancers.draws(p, pose, collector) || written.draws(p, pose, collector) || flock.draws(p, pose, collector) || knots.draws(p, pose, collector, camera))) return;
             if (s instanceof PropState p && p.kind.equals("skin")) {
                 FaceSkin.draw(p, pose, collector);
                 return;
