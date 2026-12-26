@@ -8,8 +8,9 @@ s = Sculpt('LiftOphan', 'chokmah/lift_ophan', seed=733, note='It holds up whoeve
 IVORY = hexes('4b4a50 77747a a5a19f cbc6ba e5e0d1 f6f3e7 fffdf5')
 SHADE = hexes('2f3038 4b4a50 6d6a70 918d8d')
 GOLD = hexes('4a3a22 7c6234 b3924f dcc486 f7ecc4')
-LIGHT = hexes('6f8f86 9fc4b4 cdeadb ecfcf3 ffffff')
-IRIS = hexes('26463f 3c7a69 6bbd9e b5f0d3')
+# White and a cold pale blue, never green: green is the Pull Ophan's.
+LIGHT = hexes('78808f a9b4c4 d6dfea f0f5fb ffffff')
+IRIS = hexes('2b3a52 56779c 97bcdc dcedfa')
 DEAD = hexes('25262c 3a3b42 55565c 75757a')
 N, R = 12, 62.0
 sin, cos, tau, pi = math.sin, math.cos, 2 * math.pi, math.pi
@@ -75,7 +76,7 @@ def pupil(living):
         if not living:
             return pick(DEAD, .3 if r < 3.4 else 2.3 + .5 * sin(a * 9) if r < 6.4 else .6 if r < 7.3 else 1.6 + .8 * p.noise(p.X, 0, p.Z, 2))
         # The slit isn't quite straight, and has a second, shorter one beside it.
-        if abs(x - .6 * sin(y * .5)) < 1.2 and abs(y) < 5.6 or abs(x - 3) < .6 and abs(y + 1) < 1.6: return (12, 20, 21)
+        if abs(x - .6 * sin(y * .5)) < 1.2 and abs(y) < 5.6 or abs(x - 3) < .6 and abs(y + 1) < 1.6: return (12, 15, 24)
         if r < 6.4: return pick(IRIS, 2.7 - .35 * abs(r - 4) + .8 * cos(a * 11 + r * .4)), True
         if r < 7.4: return pick(IRIS, .3), True
         return ((206, 150, 136), True) if abs(sin(a * 4.5 + r * .3)) < .12 else (pick(LIGHT, 3.9 - .5 * (r > 10)), True)
@@ -86,7 +87,7 @@ def small(p):
     """An eye in the rim, which looks at whoever is inside the wheel."""
     if p.face != 'back': return pick(IVORY, 2)
     x = abs(p.x - (p.w - 1) / 2)
-    if x < .8 and p.y in (1, 2): return (14, 24, 24)
+    if x < .8 and p.y in (1, 2): return (14, 18, 28)
     if x < 2: return pick(IRIS, 3 - p.y * .3), True
     return pick(LIGHT, 3.4 - .4 * p.y), True
 
@@ -110,7 +111,7 @@ for i in range(N):
     s.part(f'rim_{i}', 'wheel', (R * sin(math.radians(a)), 0, -R * cos(math.radians(a))),
            (-half, -2.5 if odd else -3, -4.5, 2 * half + .2, 5 if odd else 6, 9, rim, {'share': f'rim{i % 4}'}), rot=(0, -a, 0))
     if MUCH[i]:
-        s.part(f'light_{i}', f'rim_{i}', (0, -2.55 if odd else -3.05, 0), (-half + 1, -.3, -1.5, 2 * half - 2, 1, 3, glow(MUCH[i])))
+        s.part(f'light_{i}', f'rim_{i}', (0, -2.55 if odd else -3.05, 0), (-half + 1, -.3, -(WIDE := 3.5 if MUCH[i] > .75 else 1.5), 2 * half - 2, 1, 2 * WIDE, glow(MUCH[i])))
     k = MUCH[i]
     if k > .25:
         w = round(14 + 14 * k)
@@ -164,7 +165,7 @@ s.moves[-1][3][('wheel', 'r')] = [(0.0, 0, 0, 0, 1), (8.0, 0, 360, 0, 1)]
 
 
 def hold():
-    """The arms sink and make a cradle, the wheel runs up to three turns in the time of one, and the fingers lift off the eye to let it see, and every eye in the rim opens on whoever is in it."""
+    """The arms sink and make a cradle, the wheel runs up to three turns in the time of one, and the hands let go of the eye and turn up, open, round whoever it's looking at, and every eye in the rim opens on whoever is in it."""
     keys, D = [], 15
     ease = lambda u: u * u * (3 - 2 * u)
     for i in range(25):
@@ -174,8 +175,8 @@ def hold():
         for a in range(3):
             tremble = 1.2 * sin(t * 9 + a * 2) * k
             d[f'arm_{a}'] = (-D * k + tremble, 0, 0)
-            d[f'hand_{a}'] = (D * k - tremble, 0, 0)
-            for f in range(4): d[f'finger_{a}_{f}'] = (k * (5 * sin(t * 4 + f) + 26), 0, 0)
+            d[f'hand_{a}'] = ((D + 40) * k - tremble, 0, 0)
+            for f in range(4): d[f'finger_{a}_{f}'] = (k * (6 * sin(t * 4 + f) + 12), (f - 1.5) * 7 * k, 0)
         for j in range(N):
             o = ease(max(0, min(1, (t - .25 - .05 * j) / .4))) * ease(max(0, min(1, (6 - t) / .6)))
             d[f'lid_{j}'] = {'s': (1, 1 - .9 * o, 1)}
