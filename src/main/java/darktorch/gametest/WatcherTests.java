@@ -59,7 +59,7 @@ final class WatcherTests {
             if (t == 50) check(helper, b.act() == Act.SHOWS, "with the crown on it should come: " + b.act());
             if (t == 380) {
                 check(helper, b.act() == Act.SHOWS, "it should wait until they get up: " + b.act());
-                check(helper, b.position().subtract(b.home()).z < -7 && b.image() != null, "standing in the pool before the throne: " + b.position().subtract(b.home()));
+                check(helper, b.position().subtract(b.home()).z < -6 && b.image() != null, "standing in the pool before the throne: " + b.position().subtract(b.home()));
                 ((Seat) p.getVehicle()).discard();
                 p.stopRiding();
             }

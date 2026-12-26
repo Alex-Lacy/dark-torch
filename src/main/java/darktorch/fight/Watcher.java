@@ -55,8 +55,8 @@ public final class Watcher extends Fight<Watcher.Act> {
     /** Half as wide as the Court is, where its throne stands, and how deep it's hollow under the ash. */
     public static final int WIDE = 23, THRONE_Z = -18, HOLLOW = 8;
     /** Where the prints begin, the foot of the throne, and where they stop, in the pool before it. */
-    private static final double COMES_Z = 20.5, FOOT_Z = -13.2, STANDS_Z = -8;
-    private static final int[][] POOLS = {{0, -8}, {-9, 3}, {9, 3}, {0, 13}}, SHARDS = {{-12, -6}, {11, -9}, {-17, 4}, {15, 2}, {-9, 13}, {7, 15}, {0, 2}};
+    private static final double COMES_Z = 20.5, FOOT_Z = -11, STANDS_Z = -7;
+    private static final int[][] POOLS = {{0, -7}, {-9, 3}, {9, 3}, {0, 13}}, SHARDS = {{-12, -6}, {11, -9}, {-17, 4}, {15, 2}, {-9, 13}, {7, 15}, {0, 2}};
     public static final double POOL = 2.6;
     /** How long it shows itself for, how long before its hands come down, and how long a change and a sitting take. */
     public static final int SHOWS = 180, REACH = 26, CHANGE = 40, SITTING = 60;
@@ -134,35 +134,51 @@ public final class Watcher extends Fight<Watcher.Act> {
             double r = Math.sqrt(x * x + z * z);
             if (r > WIDE + 1) continue;
             for (int y = 0; y < 14; y++) a.set(x, y, z, air);
-            boolean rim = r > WIDE - 1, dais = Math.abs(x) <= 5 && z <= THRONE_Z + 5;
+            boolean rim = r > WIDE - 1, dais = Math.abs(x) <= 6 && z <= THRONE_Z + 6;
             a.set(x, -1, z, pool(x, z) ? water : rim || dais ? stone : r > WIDE - 2.2 || r > 12.6 && r < 13.4 ? paved : ash);
             for (int y = -HOLLOW; y < -1; y++) a.set(x, y, z, rim || dais ? stone : y == -2 && pool(x, z) ? glass : air);
             a.set(x, -HOLLOW - 1, z, stone);
             // Old thrones round it, facing out.
             if (rim && r <= WIDE && z < 14 && !dais && Math.floorMod((int) Math.round(Math.atan2(z, x) * 20 / Math.PI), 5) == 0) a.set(x, 0, z, brick).set(x, 1, z, halo);
         }
-        // The throne of any of Keter's remnants, on three steps.
-        for (int k = 0; k < 3; k++) {
-            int r = 4 - k;
-            for (int x = -r; x <= r; x++) {
-                for (int z = -4; z < r - k; z++) a.set(x, k, THRONE_Z + z, paved);
-                a.set(x, k, THRONE_Z + r - k, stairs("crownstone_brick_stairs"));
-            }
-        }
-        for (int x = -1; x <= 1; x++) a.set(x, 3, THRONE_Z - 1, stairs("halo_stone_stairs"));
-        for (int side = -2; side <= 2; side += 4) {
-            for (int z = -1; z <= 1; z++) a.set(side, 3, THRONE_Z + z, brick).set(side, 4, THRONE_Z + z, brick);
-            a.set(side, 5, THRONE_Z + 1, halo).set(side, 8, THRONE_Z - 2, halo);
-        }
-        for (int x = -2; x <= 2; x++) for (int y = 3; y < 8; y++) a.set(x, y, THRONE_Z - 2, y > 4 && Math.abs(x) < 2 ? script : brick);
-        for (int x = -1; x <= 1; x++) a.set(x, 8, THRONE_Z - 2, halo);
-        a.set(0, 9, THRONE_Z - 2, halo).set(0, 10, THRONE_Z - 2, halo);
+        throne(a);
         for (int[] s : SHARDS) for (int y = 0; y < 5; y++) a.set(s[0], y, s[1], y % 2 == 0 ? script : halo);
         return a;
     }
 
-    private static BlockState stairs(String name) {
-        return of(name).setValue(StairBlock.FACING, Direction.NORTH);
+    /** The Empty Throne as it stands elsewhere in Keter (KeterRemnants.throne), swept, because somebody sits in this one. */
+    private static void throne(Arena a) {
+        BlockState brick = of("crownstone_bricks"), polished = of("polished_crownstone"), halo = of("halo_stone"), script = of("inscribed_halo_stone"), pillar = of("crownstone_pillar"), slab = of("crownstone_slab"), pale = of("halo_stone_slab");
+        int o = THRONE_Z;
+        for (int j = 0; j < 3; j++) {
+            int side = 6 - j;
+            for (int z = -4; z < side; z++) {
+                for (int x = 1 - side; x < side; x++) a.set(x, j, o + z, j == 2 ? polished : brick);
+                a.set(-side, j, o + z, stairs("crownstone_brick_stairs", Direction.EAST)).set(side, j, o + z, stairs("crownstone_brick_stairs", Direction.WEST));
+            }
+            for (int x = 1 - side; x < side; x++) a.set(x, j, o + side, Math.abs(x) == 1 ? slab : stairs("crownstone_brick_stairs", Direction.NORTH));
+            a.set(-side, j, o + side, slab).set(side, j, o + side, slab);
+        }
+        for (int x = -3; x <= 3; x++) for (int z = 1; z <= 3; z++) if (Math.floorMod(x * 5 + z * 3, 4) == 0) a.set(x, 2, o + z, script);
+        for (int x = -1; x <= 1; x++) a.set(x, 3, o - 1, polished).set(x, 3, o, polished).set(x, 3, o + 1, stairs("crownstone_brick_stairs", Direction.NORTH).setValue(StairBlock.HALF, net.minecraft.world.level.block.state.properties.Half.TOP));
+        for (int side = -1; side <= 1; side += 2) {
+            for (int z = -1; z <= 1; z++) a.set(side * 2, 3, o + z, brick).set(side * 2, 4, o + z, brick).set(side * 2, 5, o + z, pale);
+            a.set(side * 2, 3, o + 2, pillar).set(side * 2, 4, o + 2, pillar).set(side * 2, 5, o + 2, halo);
+            for (int y = 3; y < 8; y++) a.set(side * 3, y, o - 2, pillar);
+            a.set(side * 3, 8, o - 2, of("chiseled_crownstone")).set(side * 3, 9, o - 2, stairs("halo_stone_stairs", side < 0 ? Direction.EAST : Direction.WEST));
+        }
+        for (int x = -2; x <= 2; x++) {
+            for (int y = 3; y < 10; y++) a.set(x, y, o - 3, brick).set(x, y, o - 2, y > 4 && y < 9 && Math.abs(x) < 2 ? script : brick);
+            for (int y = 3; y < 7; y++) a.set(x, y, o - 4, brick);
+            a.set(x, 7, o - 4, stairs("crownstone_brick_stairs", Direction.SOUTH)).set(x, 10, o - 3, halo).set(x, 10, o - 2, halo);
+        }
+        // A crown along the top of it, and the middle point's down.
+        for (int side = -1; side <= 1; side += 2) a.set(side * 2, 11, o - 2, halo).set(side * 2, 12, o - 2, halo).set(side * 2, 13, o - 2, pale).set(side, 11, o - 2, pale);
+        a.set(0, 11, o - 2, halo);
+    }
+
+    private static BlockState stairs(String name, Direction way) {
+        return of(name).setValue(StairBlock.FACING, way);
     }
 
     @Override
@@ -171,14 +187,14 @@ public final class Watcher extends Fight<Watcher.Act> {
     }
 
     private Vec3 seat() {
-        return home.add(0, 3, THRONE_Z - 0.7);
+        return home.add(0, 3.5, THRONE_Z);
     }
 
     /** Anybody can sit in it. */
     @Override
     protected boolean touched(ServerLevel level, ServerPlayer by, BlockPos p) {
         Vec3 off = Vec3.atBottomCenterOf(p).subtract(home);
-        if (Math.abs(off.x) > 2.6 || off.z < THRONE_Z - 2.6 || off.z > THRONE_Z + 1.6 || off.y < 1.5 || off.y > 6.5 || by.isSecondaryUseActive() || act() != Act.WAITS || !Blows.fair(by)) return false;
+        if (Math.abs(off.x) > 2.6 || off.z < THRONE_Z - 2.6 || off.z > THRONE_Z + 1.6 || off.y < 1.5 || off.y > 7.5 || by.isSecondaryUseActive() || act() != Act.WAITS || !Blows.fair(by)) return false;
         // In a moment: put there now, they'd be somewhere else when their other hand's click is heard, and be told off for it.
         sitting = by.getUUID();
         return true;
@@ -339,7 +355,7 @@ public final class Watcher extends Fight<Watcher.Act> {
         var keys = p.getLastClientInput();
         if (s.sat() < 10 || !keys.jump() && !keys.shift() && !keys.forward()) return false;
         s.drops();
-        p.teleportTo(home.x, home.y + 3, home.z + THRONE_Z + 0.6);
+        p.teleportTo(home.x, home.y + 3, home.z + THRONE_Z + 2.6);
         return true;
     }
 
@@ -783,7 +799,7 @@ public final class Watcher extends Fight<Watcher.Act> {
         way.clear();
         walked = 0;
         returning = true;
-        for (double d = 0; d < COMES_Z - THRONE_Z - 3; d += STEP) {
+        for (double d = 0; d < COMES_Z - FOOT_Z; d += STEP) {
             Step s = new Step(first(d), d);
             left = !left;
             if (!in(s.at)) s.print = put(level, s.at.add(left ? -0.16 : 0.16, 0, 0), 180, left ? 0 : 1, 100000);
@@ -1047,6 +1063,11 @@ public final class Watcher extends Fight<Watcher.Act> {
             }
             case "REACHES" -> reachCd = 0;
             case "TAUGHT" -> free = 0;
+            case "SITS_THERE" -> {
+                form(2);
+                returns(level);
+                walked = head();
+            }
             case "CAUGHT" -> {
                 shown = 60;
                 act(Act.CAUGHT);
