@@ -137,8 +137,7 @@ public final class MalkuthMobs {
             while (at.getY() > low && !(open(level, at) && open(level, at.above()) && !open(level, at.below()))) at.move(0, -1, 0);
             if (at.getY() <= low || level.getBrightness(LightLayer.BLOCK, at) > 0 || !level.getFluidState(at.below()).isEmpty() || level.getBlockState(at.below()).getBlock() instanceof darktorch.abyss.PitchBlock || Malkuth.kept(level, at)) continue;
             if (settling(level, at)) return;
-            if (r.nextInt(100) < MalkuthBeasts.SHARE) MalkuthBeasts.spawn(level, at.immutable(), r, room);
-            else pick(r).spawn(level, at.immutable(), EntitySpawnReason.NATURAL);
+            if (r.nextInt(100) >= MalkuthBeasts.SHARE || !MalkuthBeasts.spawn(level, at.immutable(), r, room)) pick(r).spawn(level, at.immutable(), EntitySpawnReason.NATURAL);
             return;
         }
     }

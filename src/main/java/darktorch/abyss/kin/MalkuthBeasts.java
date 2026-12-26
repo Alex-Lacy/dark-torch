@@ -158,17 +158,19 @@ public final class MalkuthBeasts {
     /** A share of what the floor would have sent anyway is its own animals instead: hairy ones by the towns, jackals on open ground, and snakes in the fen and the sand. */
     static final int SHARE = 35;
 
-    /** Puts one lot of them at a place that has been found fit. */
-    static void spawn(ServerLevel level, BlockPos at, RandomSource r, int room) {
+    /** Puts one lot of them at a place that has been found fit, unless there's a lot of them there already. */
+    static boolean spawn(ServerLevel level, BlockPos at, RandomSource r, int room) {
         Kingdom land = AbyssLight.map(level).kingdom;
         double x = Slabs.virtualX(at.getX()), z = Slabs.virtualZ(at.getZ());
         boolean town = land.sites(x - 48, z - 48, x + 48, z + 48).stream().anyMatch(s -> s.kind() == Kingdom.Kind.TOWN || s.kind() == Kingdom.Kind.CITY);
         Kingdom.Quarter in = land.ground(x, z).quarter();
         EntityType<? extends Mob> what = town ? HAIRY_ONE.get() : in == Kingdom.Quarter.FEN || in == Kingdom.Quarter.RUSSET ? ARROW_SNAKE.get() : JACKAL.get();
+        if (!level.getEntitiesOfClass(Mob.class, new AABB(at).inflate(COUNTED), m -> m.getType() == what).isEmpty()) return false;
         for (int k = 0, n = Math.min(room, town ? 2 : what == JACKAL.get() ? 3 : 1); k < n; k++) {
             BlockPos one = k == 0 ? at : GevurahBeasts.floor(level, at.offset(r.nextInt(7) - 3, 4, r.nextInt(7) - 3), 9);
             if (one != null) what.spawn(level, one, EntitySpawnReason.NATURAL);
         }
+        return true;
     }
 
     static boolean fights(Mob m) {
@@ -225,7 +227,6 @@ public final class MalkuthBeasts {
         private static final double RING = 13;
         private static final int CALLS = 40, BITES = 16, LANDS = 5;
         private int dark, leaves, back;
-        private final int way = getId() % 2 == 0 ? 1 : -1;
 
         public Jackal(EntityType<? extends Monster> type, Level level) {
             super(type, level);
@@ -298,7 +299,7 @@ public final class MalkuthBeasts {
                             return;
                         }
                         Vec3 out = position().subtract(p.position());
-                        double a = Math.atan2(out.z, out.x) + way * 0.45;
+                        double a = Math.atan2(out.z, out.x) + (getId() % 2 == 0 ? 0.45 : -0.45);
                         go(this, p.position().add(Math.cos(a) * RING, 0, Math.sin(a) * RING), d < RING - 4 ? 1.5 : 1);
                     }
                 }
@@ -583,6 +584,8 @@ public final class MalkuthBeasts {
         private static final double SEES = 26;
         private @Nullable Player mark;
         private @Nullable BlockPos glow;
+        /** Where it goes with what it took: out in front of whoever it was, so that they watch it go. */
+        private @Nullable Vec3 off;
         private int chase, carried;
 
         public ScreechOwl(EntityType<? extends Animal> type, Level level) {
@@ -629,8 +632,8 @@ public final class MalkuthBeasts {
                     chase = 0;
                 }
                 case SNATCH -> {
-                    if (mark != null && at <= SHUTS) to(mark.getEyePosition().add(mark.getLookAngle().multiply(1, 0, 1).normalize().scale(0.7)).add(0, -0.9, 0), 0.6);
-                    if (at == SHUTS && mark != null && fair(mark) && distanceToSqr(mark.getEyePosition().add(0, -0.7, 0)) < 6.5) take(mark);
+                    if (mark != null && at <= SHUTS) to(mark.getEyePosition().add(mark.getLookAngle().multiply(1, 0, 1).normalize().scale(1.5)).add(0, -0.9, 0), 0.6);
+                    if (at == SHUTS && mark != null && fair(mark) && distanceToSqr(mark.getEyePosition().add(0, -0.7, 0)) < 9) take(mark);
                     if (at > SHUTS) setDeltaMovement(getDeltaMovement().add(0, 0.03, 0));
                     if (at < SNATCHES) return;
                     mark = null;
@@ -640,11 +643,12 @@ public final class MalkuthBeasts {
                 case FLY -> {
                     if (mark != null) {
                         if (!mark.isAlive() || mark.level() != level || !fair(mark) || ++chase > 160 || distanceToSqr(mark) > 48 * 48) mark = null;
-                        else if (to(mark.getEyePosition(), 0.55) < 2.4) act(SNATCH);
+                        else if (to(mark.getEyePosition(), 0.55) < 3) act(SNATCH);
                         return;
                     }
-                    if (perch == null) perch = laden() ? somewhere(level, position(), 18, 30, 10) : somewhere(level, position(), 8, 22, 14);
+                    if (perch == null) perch = laden() ? somewhere(level, off == null ? position() : off, 0, 10, 10) : somewhere(level, position(), 8, 22, 14);
                     if (perch != null && level.getBlockState(BlockPos.containing(perch).below()).getBlock() instanceof PitchBlock) perch = null;
+                    if (perch == null && laden() && off != null && random.nextInt(20) == 0) off = null;
                     if (perch == null) to(position().add(getLookAngle().x * 3, 0.4, getLookAngle().z * 3), 0.3);
                     boolean there = perch != null && sit(0.5);
                     if (laden() && (there || carried > PUTS_DOWN)) putDown(level);
@@ -678,6 +682,7 @@ public final class MalkuthBeasts {
             p.setItemInHand(h, ItemStack.EMPTY);
             ROBBED.put(p.getUUID(), level().getGameTime());
             carried = 0;
+            off = p.position().add(p.getLookAngle().multiply(1, 0, 1).normalize().scale(26));
             sound(this, SoundEvents.ITEM_FRAME_REMOVE_ITEM, 1.5f, 0.6f);
         }
 
