@@ -127,6 +127,15 @@ public final class Eden {
         return t == 0 ? null : Tree.values()[t - 1];
     }
 
+    /** The grove with a tree that's really there whose clearing this is in, inside its ring of Doubts, or null. */
+    public static AbyssMap.@org.jspecify.annotations.Nullable Island clearing(AbyssMap map, Vec3 v) {
+        for (AbyssMap.Island i : map.islands(AbyssMap.DAAT, v.x - 12, v.z - 12, v.x + 12, v.z + 12, v.y - 14, v.y + 4)) {
+            double dx = i.x() - v.x, dz = i.z() - v.z;
+            if (real(i) != null && dx * dx + dz * dz < 12 * 12 && v.y > i.y() - 4 && v.y < i.y() + 14) return i;
+        }
+        return null;
+    }
+
     /** Where the fruit hangs, and where the serpent lies, from a grove's middle. */
     private static final int[] FRUIT = {1, 4, 2}, FOOT = {-1, 1, 1};
 

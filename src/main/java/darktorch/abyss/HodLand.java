@@ -538,7 +538,64 @@ final class HodLand {
             }
         }
         pieces(b, map);
+        chutes(b, map);
         tree(b, map);
+    }
+
+    private static final BlockState PIPE = net.minecraft.world.level.block.Blocks.CUT_COPPER.waxed().unaffected().defaultBlockState(), BAND = net.minecraft.world.level.block.Blocks.COPPER_BLOCK.waxed().unaffected().defaultBlockState(), GRATE = net.minecraft.world.level.block.Blocks.COPPER_GRATE.waxed().unaffected().defaultBlockState();
+
+    /** The chutes that returned books go down, and the room each lets out in, where part of the floor is open to the cloud. */
+    private static void chutes(AbyssGenerator.Builder b, HodMap map) {
+        for (int rx = Math.floorDiv(HodMap.cell(b.vx - 7), N); rx <= Math.floorDiv(HodMap.cell(b.vx + 22), N); rx++) for (int rz = Math.floorDiv(HodMap.cell(b.vz - 7), N); rz <= Math.floorDiv(HodMap.cell(b.vz + 22), N); rz++)
+            for (HodMap.Chute c : map.chutes(rx, rz)) {
+                long x = start(c.cx()), z = start(c.cz());
+                if (x < b.vx - 7 || x > b.vx + 22 || z < b.vz - 7 || z > b.vz + 22) continue;
+                for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) if (b.inside(x + dx, z + dz)) pipe(b, c, x, z, dx, dz);
+                for (int dx = -7; dx <= 7; dx++) for (int dz = -7; dz <= 7; dz++) if (b.inside(x + dx, z + dz)) sorting(b, c, x, z, dx, dz);
+            }
+    }
+
+    private static void pipe(AbyssGenerator.Builder b, HodMap.Chute c, long x, long z, int dx, int dz) {
+        int ax = Math.abs(dx), az = Math.abs(dz), mouth = floorY(c.from()), out = c.alongX() ? dx : dz, side = c.alongX() ? az : ax;
+        for (int y = floorY(STOREYS - 2); y <= mouth + STOREY - 1; y++) {
+            int h = Math.floorMod(y - floorY(STOREYS - 2), STOREY);
+            boolean hall = y >= mouth;
+            if (ax == 2 && az == 2) {
+                // Round, but for the front of it.
+                if (hall && out == 2 && h > 0) b.put(x + dx, y, z + dz, h == 5 ? BAND : brass(Direction.Axis.Y));
+                continue;
+            }
+            if (ax < 2 && az < 2) b.put(x + dx, y, z + dz, hall && h >= 4 ? PIPE : AIR);
+            else if (hall && out == 2 && h > 0 && h < 4) b.put(x + dx, y, z + dz, AIR);
+            else b.put(x + dx, y, z + dz, h == 0 || h == 5 ? BAND : !hall && Math.min(ax, az) == 0 && (h == 2 || h == 3) ? GRATE : PIPE);
+        }
+        if (out == 2 && side == 0) {
+            // Which storey it takes them from, and a few that never got that far.
+            BlockState mark = AbyssBlocks.SHELFMARK.get().defaultBlockState().setValue(ShelfmarkBlock.FACING, c.alongX() ? Direction.EAST : Direction.SOUTH);
+            b.put(x + dx + (c.alongX() ? 1 : 0), mouth + 4, z + dz + (c.alongX() ? 0 : 1), mark);
+        }
+    }
+
+    private static void sorting(AbyssGenerator.Builder b, HodMap.Chute c, long x, long z, int dx, int dz) {
+        int floor = floorY(STOREYS - 1), ax = Math.abs(dx), az = Math.abs(dz);
+        long wx = x + dx, wz = z + dz, h = AbyssMap.mix(c.cx(), c.cz(), dx * 16L + dz, 0x536F7274L);
+        double d = Math.sqrt(dx * dx + dz * dz);
+        boolean open = dx >= 3 && dx <= 5 && dz >= 3 && dz <= 5;
+        b.put(wx, floor, wz, open ? AIR : ax == 7 || az == 7 ? PLANKS : FLAG);
+        for (int up = 1; up < STOREY; up++) b.put(wx, floor + up, wz, AIR);
+        if (open) return;
+        // What has come down it, in a heap.
+        int heap = d < 1.3 ? 2 : d < 2.6 ? 1 : 0;
+        for (int up = 1; up <= heap; up++) b.put(wx, floor + up, wz, pick(h, up, 3) == 0 ? SHELF : WORN);
+        if (heap > 0 && pick(h, 5, 2) == 0 || heap == 0 && d < 5 && pick(h, 5, 4) == 0) b.put(wx, floor + heap + 1, wz, PAPER);
+        // Pigeonholes along two sides to sort them into, and a lamp over each.
+        boolean cases = dz == -7 && ax <= 5 && ax > 0 || dx == -7 && az <= 5 && az > 0;
+        if (cases) for (int up = 1; up <= 3; up++) b.put(wx, floor + up, wz, up == 1 ? DRAWERS : PIGEONHOLES);
+        if (dx == 0 && dz == -5 || dx == -5 && dz == 0) b.put(wx, floor + 5, wz, LAMP);
+        if (dx >= 2 && dx <= 6 && dz == 6 || dz >= 2 && dz <= 6 && dx == 6) {
+            b.put(wx, floor + 1, wz, RAIL);
+            b.join(wx, floor + 1, wz);
+        }
     }
 
     /** What stands in the big rooms, each once however many of its cells this chunk is over. */

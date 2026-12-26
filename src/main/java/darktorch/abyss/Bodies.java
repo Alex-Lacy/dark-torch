@@ -3,6 +3,7 @@ package darktorch.abyss;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import darktorch.DarkTorchMod;
+import darktorch.ModConfigs;
 import darktorch.abyss.mob.GardenQueen;
 import darktorch.abyss.mob.RisenPlayer;
 import java.util.ArrayList;
@@ -67,7 +68,7 @@ import org.jspecify.annotations.Nullable;
 public final class Bodies {
     private Bodies() {}
 
-    /** How long a body lies, and how long it takes to get up, in ticks. How long you hold a flame to it. */
+    /** How long a body lies the first time unless the config says otherwise, and how long it takes to get up, in ticks. How long you hold a flame to it. */
     public static final int LIES = 240, RISES = 60, BURNS = 60;
     /** The most bodies near one place, and the most that will follow one player. */
     private static final int NEAR_MOST = 14, FOLLOW_MOST = 8;
@@ -82,12 +83,12 @@ public final class Bodies {
 
     public enum Does { LIES, RISES, WALKS }
 
-    /** What a body is doing and until when, who killed it, and whether the Unkindness is in it. */
-    public record Body(Does does, long until, UUID killer, boolean ridden) {
+    /** What a body is doing and until when, who killed it, whether the Unkindness is in it, and how often it has got up by itself after being killed. */
+    public record Body(Does does, long until, UUID killer, boolean ridden, int risen) {
         static final com.mojang.serialization.MapCodec<Body> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(Codec.INT.xmap(n -> Does.values()[Math.floorMod(n, 3)], Does::ordinal).fieldOf("does").forGetter(Body::does), Codec.LONG.fieldOf("until").forGetter(Body::until),
-                UUIDUtil.CODEC.fieldOf("killer").forGetter(Body::killer), Codec.BOOL.optionalFieldOf("ridden", false).forGetter(Body::ridden)).apply(i, Body::new));
+                UUIDUtil.CODEC.fieldOf("killer").forGetter(Body::killer), Codec.BOOL.optionalFieldOf("ridden", false).forGetter(Body::ridden), Codec.INT.optionalFieldOf("risen", 0).forGetter(Body::risen)).apply(i, Body::new));
         static final StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, Body> STREAM = StreamCodec.composite(ByteBufCodecs.VAR_INT.map(n -> Does.values()[Math.floorMod(n, 3)], Does::ordinal), Body::does,
-                ByteBufCodecs.VAR_LONG, Body::until, UUIDUtil.STREAM_CODEC, Body::killer, ByteBufCodecs.BOOL, Body::ridden, Body::new);
+                ByteBufCodecs.VAR_LONG, Body::until, UUIDUtil.STREAM_CODEC, Body::killer, ByteBufCodecs.BOOL, Body::ridden, ByteBufCodecs.VAR_INT, Body::risen, Body::new);
 
         boolean down() {
             return does != Does.WALKS;
@@ -96,7 +97,7 @@ public final class Bodies {
 
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, DarkTorchMod.MODID);
     private static final UUID NOBODY = new UUID(0, 0);
-    private static final Supplier<AttachmentType<Body>> BODY = ATTACHMENTS.register("body", () -> AttachmentType.builder(() -> new Body(Does.WALKS, 0, NOBODY, false)).serialize(Body.CODEC).sync(Body.STREAM).build());
+    private static final Supplier<AttachmentType<Body>> BODY = ATTACHMENTS.register("body", () -> AttachmentType.builder(() -> new Body(Does.WALKS, 0, NOBODY, false, 0)).serialize(Body.CODEC).sync(Body.STREAM).build());
 
     static void register(IEventBus modBus, IEventBus gameBus) {
         ATTACHMENTS.register(modBus);
@@ -131,7 +132,7 @@ public final class Bodies {
     // ---- Dying ----
 
     /** Something killed that will be a body as soon as it has finished falling over, and what it was carrying in its last moment. */
-    private record Fallen(Mob mob, CompoundTag was, UUID killer, boolean ridden) {}
+    private record Fallen(Mob mob, CompoundTag was, UUID killer, boolean ridden, int risen) {}
 
     private static final List<Fallen> FALLEN = new ArrayList<>();
     private static final String FROM = "darktorch_fell_from";
@@ -162,11 +163,13 @@ public final class Bodies {
         if (killer == null) return;
         // A piece the Unkindness was wearing is no more than that: with the birds out of it there's nothing left.
         if (darktorch.fight.Unkindness.piece(m)) return;
+        int most = ModConfigs.BODY_RISES_MOST.getAsInt();
+        if (b != null && most > 0 && b.risen >= most) return;
         TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
         m.saveWithoutId(out);
         CompoundTag was = out.buildResult();
         for (String gone : new String[] {"UUID", "Fire", "HurtTime", "DeathTime", "Motion", "leash", "Passengers", "active_effects"}) was.remove(gone);
-        FALLEN.add(new Fallen(m, was, killer, b != null && b.ridden));
+        FALLEN.add(new Fallen(m, was, killer, b != null && b.ridden, b == null ? 0 : b.risen));
     }
 
     /** What has risen once has nothing left on it. What falls near ravens is marked as theirs. */
@@ -199,18 +202,23 @@ public final class Bodies {
         for (var slot : net.minecraft.world.entity.EquipmentSlot.values()) m.setDropChance(slot, 0);
         m.getPersistentData().putString(FROM, f.mob.getUUID().toString());
         level.addFreshEntity(m);
-        lie(level, m, f.killer, LIES);
+        lie(level, m, f.killer, lies(f.risen), f.risen);
         // Past the most there may be, the oldest falls to pieces.
         var near = level.getEntitiesOfClass(Mob.class, new AABB(m.position(), m.position()).inflate(NEAR), o -> o != m && fair(o));
         if (near.size() >= NEAR_MOST) near.stream().max(Comparator.comparingInt(o -> o.tickCount)).ifPresent(o -> crumble(level, o));
         if (f.ridden) darktorch.fight.Unkindness.burst(level, f.mob.getUUID(), m, f.killer);
     }
 
-    private static void lie(ServerLevel level, Mob m, UUID killer, int ticks) {
+    /** How long one lies that has got up so many times. */
+    static int lies(int risen) {
+        return 20 * (risen <= 0 ? ModConfigs.BODY_LIES_FIRST : risen == 1 ? ModConfigs.BODY_LIES_SECOND : ModConfigs.BODY_LIES_AFTER).getAsInt();
+    }
+
+    private static void lie(ServerLevel level, Mob m, UUID killer, int ticks, int risen) {
         m.setNoAi(true);
         m.getNavigation().stop();
         unride(m);
-        set(m, new Body(Does.LIES, level.getGameTime() + ticks, killer, false));
+        set(m, new Body(Does.LIES, level.getGameTime() + ticks, killer, false, risen));
     }
 
     // ---- Lying, rising, following ----
@@ -258,8 +266,8 @@ public final class Bodies {
         if (b.does == Does.LIES && now >= b.until) {
             ServerPlayer p = killer(level, b);
             // It stays down at a lamp or in the Queen's garden, and while enough of them are up already.
-            if (Netzach.quiet(level, m.position()) || p != null && following(level, p).size() >= FOLLOW_MOST) set(m, new Body(Does.LIES, now + 40, b.killer, b.ridden));
-            else rise(level, m, b);
+            if (Netzach.quiet(level, m.position()) || p != null && following(level, p).size() >= FOLLOW_MOST) set(m, new Body(Does.LIES, now + 40, b.killer, b.ridden, b.risen));
+            else rise(level, m, new Body(b.does, b.until, b.killer, b.ridden, b.risen + 1));
             return;
         }
         if (b.does == Does.RISES) {
@@ -273,7 +281,7 @@ public final class Bodies {
                     m.refreshDimensions();
                     return;
                 }
-                set(m, new Body(Does.WALKS, now, b.killer, b.ridden));
+                set(m, new Body(Does.WALKS, now, b.killer, b.ridden, b.risen));
                 m.playAmbientSound();
             }
             return;
@@ -282,7 +290,7 @@ public final class Bodies {
     }
 
     private static void rise(ServerLevel level, Mob m, Body b) {
-        set(m, new Body(Does.RISES, level.getGameTime() + RISES, b.killer, b.ridden));
+        set(m, new Body(Does.RISES, level.getGameTime() + RISES, b.killer, b.ridden, b.risen));
         level.playSound(null, m.blockPosition(), SoundEvents.MUDDY_MANGROVE_ROOTS_BREAK, SoundSource.HOSTILE, 1, 0.5f);
     }
 
@@ -302,7 +310,8 @@ public final class Bodies {
 
     private static void follow(ServerLevel level, Mob m, Body b) {
         if (Netzach.quiet(level, m.position())) {
-            lie(level, m, b.killer, 60);
+            // It lies down for the place's sake and nobody killed it, so getting up from that doesn't count.
+            lie(level, m, b.killer, 60, Math.max(0, b.risen - 1));
             Netzach.queen(level, m.position(), GardenQueen.Act.STILL);
             return;
         }
@@ -430,8 +439,8 @@ public final class Bodies {
         if (b == null) return;
         wears(m, share);
         m.setHealth(m.getMaxHealth());
-        if (b.does == Does.LIES) rise(level, m, new Body(b.does, b.until, b.killer, true));
-        else set(m, new Body(b.does, b.until, b.killer, true));
+        if (b.does == Does.LIES) rise(level, m, new Body(b.does, b.until, b.killer, true, b.risen));
+        else set(m, new Body(b.does, b.until, b.killer, true, b.risen));
         level.playSound(null, m.blockPosition(), SoundEvents.PARROT_IMITATE_VEX, SoundSource.HOSTILE, 1.4f, 0.5f);
         level.sendParticles(ParticleTypes.SQUID_INK, m.getX(), m.getY() + 0.8, m.getZ(), 30, 0.4, 0.6, 0.4, 0.05);
     }
@@ -463,7 +472,8 @@ public final class Bodies {
     /** Puts a creature down as if someone had killed it, for tests and for the flock. */
     public static void fell(ServerLevel level, Mob m, UUID killer) {
         m.setPersistenceRequired();
-        lie(level, m, killer, LIES);
+        int risen = of(m) instanceof Body b ? b.risen : 0;
+        lie(level, m, killer, lies(risen), risen);
     }
 
     public static AABB round(Vec3 at, double by) {

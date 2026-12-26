@@ -12,8 +12,10 @@ final class AbyssPlaces {
 
     /** Remnants in the order AbyssSites picks them by. */
     private static final List<String> REMNANTS = List.of("throne", "doorway", "stair", "table", "colonnade", "casts");
-    static final List<String> NAMES = List.of("throne", "doorway", "stair", "table", "colonnade", "casts", "pool", "shard", "crown", "thorn_chest", "thorns", "star", "starfield", "scorched", "wheel", "stacks", "camp", "night", "tarn", "graveyard", "weeping", "barrow", "colonnade_drowned", "vigil", "loam", "rain", "thunder", "ice", "meadow", "scar", "shrine", "hospice", "campfire", "oil", "lotus", "node", "live_ore", "court", "tent", "shelter", "palace", "walled_palace", "round_palace", "stepped_palace", "storm", "landing", "rock", "doubt", "doubt_camp", "doubt_wood", "doubt_grove", "tree_of_knowledge", "tree_of_life", "deep", "scorched_island", "cinder", "vent", "blades", "soul", "slag", "petards", "maiden", "crucible", "pillories", "trial", "cell", "city", "dead_city", "gate", "court1", "court2", "court3", "cathedral", "crypt", "heart", "disputers", "root", "curtain", "marble", "statues", "grove", "chapel", "rootfall", "web", "garden", "hedges", "fountain", "glasshouse", "mouth", "giant", "fallen", "roost", "tower", "serpent", "mire", "lodge", "grotto", "stone_camp", "bower", "moonrock", "granaries", "stepwell", "dreaming", "ivory", "observatory", "mills", "mount", "moon_camp", "well", "low_well", "wreck", "hulk", "sealed_jar", "ribs", "colony", "stones", "vault", "altar", "throne_of_malkuth", "shut_door", "fire_temple", "town", "watchtower", "black_plains", "russet_desert", "olive_fen", "citrine_highland", "pitch_river", "lesser_pit", "great_pit", "ruined_city", "pitch_bridge", "last_root", "root_climb", "great_hall", "archive_room", "letters", "accounts", "scrolls", "burnt", "sealed", "attic", "air_shaft", "porters_lodge", "hod_bough", "hod_trunk", "ink_mill", "empty_desk");
+    static final List<String> NAMES = List.of("throne", "doorway", "stair", "table", "colonnade", "casts", "pool", "shard", "crown", "thorn_chest", "thorns", "star", "starfield", "scorched", "wheel", "stacks", "camp", "night", "tarn", "graveyard", "weeping", "barrow", "colonnade_drowned", "vigil", "loam", "rain", "thunder", "ice", "meadow", "scar", "shrine", "hospice", "campfire", "oil", "lotus", "node", "live_ore", "court", "tent", "shelter", "palace", "walled_palace", "round_palace", "stepped_palace", "storm", "landing", "rock", "doubt", "doubt_camp", "doubt_wood", "doubt_grove", "tree_of_knowledge", "tree_of_life", "deep", "scorched_island", "cinder", "vent", "blades", "soul", "slag", "petards", "maiden", "crucible", "pillories", "trial", "cell", "city", "dead_city", "gate", "court1", "court2", "court3", "cathedral", "crypt", "heart", "disputers", "root", "curtain", "marble", "statues", "grove", "chapel", "rootfall", "web", "garden", "hedges", "fountain", "glasshouse", "mouth", "giant", "fallen", "roost", "tower", "serpent", "mire", "lodge", "grotto", "stone_camp", "bower", "moonrock", "granaries", "stepwell", "dreaming", "ivory", "observatory", "mills", "mount", "moon_camp", "well", "low_well", "wreck", "hulk", "sealed_jar", "ribs", "colony", "stones", "vault", "altar", "throne_of_malkuth", "shut_door", "fire_temple", "town", "watchtower", "black_plains", "russet_desert", "olive_fen", "citrine_highland", "pitch_river", "lesser_pit", "great_pit", "ruined_city", "pitch_bridge", "last_root", "root_climb", "great_hall", "archive_room", "letters", "accounts", "scrolls", "burnt", "sealed", "attic", "air_shaft", "porters_lodge", "hod_bough", "hod_trunk", "ink_mill", "empty_desk", "returns_chute", "sorting_room");
     private static final int REACH = 1600;
+    /** What the odd islands are called here: "odd_split". */
+    private static final String ODD = "odd_";
 
     /** One of the Tree's boughs on each floor that has them, and its trunk or root on the last two. */
     private static final List<String> TREE = List.of("tree_keter", "tree_chokmah", "tree_binah", "tree_daat", "tree_chesed", "tree_gevurah", "tree_tiferet", "tree_netzach", "tree_hod", "tree_yesod", "tree_malkuth");
@@ -48,6 +50,7 @@ final class AbyssPlaces {
         for (Finds.Find f : Finds.ALL) all.add(f.name());
         for (String n : HodHalls.names()) all.add("hod_" + n);
         for (Countries c : Countries.values()) all.add(c.key);
+        for (int slab : new int[] {AbyssMap.KETER, AbyssMap.CHOKMAH}) for (AbyssMap.Form k : OddShapes.of(slab)) all.add(ODD + k.name().toLowerCase(java.util.Locale.ROOT));
         return all;
     }
 
@@ -64,6 +67,7 @@ final class AbyssPlaces {
     static int slabOf(String name) {
         if (country(name) != null) return country(name).slab;
         if (found(name) >= 0) return Finds.ALL.get(found(name)).slab();
+        if (name.startsWith(ODD)) return java.util.Arrays.stream(OddShapes.of(AbyssMap.KETER)).anyMatch(k -> name.equals(ODD + k.name().toLowerCase(java.util.Locale.ROOT))) ? AbyssMap.KETER : AbyssMap.CHOKMAH;
         if (name.startsWith("hod_")) return AbyssMap.HOD;
         if (TREE.contains(name)) return name.equals("tree_malkuth") ? AbyssMap.MALKUTH : TREE.indexOf(name);
         if (NAMES.indexOf(name) >= NAMES.indexOf("great_hall")) return AbyssMap.HOD;
@@ -82,6 +86,7 @@ final class AbyssPlaces {
     }
 
     private static boolean is(AbyssMap.Island i, String name) {
+        if (name.startsWith(ODD)) return i.form().odd() && name.equals(ODD + i.form().name().toLowerCase(java.util.Locale.ROOT));
         if (i.find() >= 0) return Finds.ALL.get(i.find()).name().equals(name);
         if (country(name) != null) return i.country() == country(name) && i.r() > 26;
         boolean slag = i.kind() == AbyssMap.Kind.SLAG;
@@ -142,6 +147,15 @@ final class AbyssPlaces {
                 }
             }
             return null;
+        }
+        if (name.equals("returns_chute") || name.equals("sorting_room")) {
+            HodMap.Chute best = null;
+            int rx = (int) Math.floorDiv(cx, (long) HodMap.N), rz = (int) Math.floorDiv(cz, (long) HodMap.N);
+            for (int a = -4; a <= 4; a++) for (int b = -4; b <= 4; b++) for (HodMap.Chute c : hod.chutes(rx + a, rz + b)) if (best == null || Math.hypot(c.cx() - cx, c.cz() - cz) < Math.hypot(best.cx() - cx, best.cz() - cz)) best = c;
+            if (best == null) return null;
+            boolean mouth = name.equals("returns_chute");
+            Vec3 at = new Vec3(Slabs.realX(slab, HodMap.start(best.cx())) + 0.5, HodMap.floorY(mouth ? best.from() : HodMap.STOREYS - 1) + 1, Slabs.realZ(slab, HodMap.start(best.cz())) + 0.5);
+            return mouth && best.alongX() ? new Place(at, at.add(12, 0, 0), 90, 0) : mouth ? new Place(at, at.add(0, 0, 12), 180, 0) : new Place(at, at.add(-6, 1, 5.5), -130, 15);
         }
         if (name.equals("hod_bough")) {
             double[] at = HodLand.bough(hod.heart(x, z));
@@ -321,6 +335,7 @@ final class AbyssPlaces {
             Vec3 stand = new Vec3(mx + 0.5 + v[0] + Slabs.realX(slab, 0), (c == null ? best.y() : c[0]) + 1, mz + 0.5 + v[1] + Slabs.realZ(slab, 0));
             return new Place(new Vec3(mx + 0.5 + Slabs.realX(slab, 0), best.y() + 1, mz + 0.5 + Slabs.realZ(slab, 0)), stand, (float) v[2], -4);
         }
+        if (name.startsWith(ODD)) return look(slab, best.x(), best.y(), best.z(), best.r() * 1.6, best.r() * (best.form() == AbyssMap.Form.ARCH || best.form() == AbyssMap.Form.UNDERASH ? -0.1 : 0.9));
         if (best.find() >= 0) {
             double off = Math.max(8, Finds.ALL.get(best.find()).level() * 1.45);
             return look(slab, mx + 0.5, best.y() + 3, mz + 0.5, off, off * 0.45);

@@ -48,7 +48,16 @@ public final class AbyssMap {
     public enum Kind { ISLET, POOL, REMNANT, SHARD_ISLET, ARRIVAL, DUST, STARFIELD, WHEEL, STACKS, CAMP, NIGHT, TARN, GRAVEYARD, WEEPING, BARROW, LOAM, RAIN, THUNDER, ICE, MEADOW, SCAR, SHRINE, HOSPICE, DOUBT, DOUBT_CAMP, DOUBT_WOOD, DOUBT_GROVE, SCORCHED, CINDER, VENT, BLADES, SOUL, SLAG, MARBLE, STATUES, GROVE, GARDEN, HEDGES, FOUNTAIN, GLASSHOUSE, MONSTER, FALLEN, ROOST, TOWER, SERPENT, MIRE, ROOTFALL, MOONROCK, GRANARIES, STEPWELL, DREAMING, IVORY, OBSERVATORY, MILLS, MOUNT, WELL, TRIAL, PALACE, FIND }
 
     /** What shape an island is that nothing is built on. */
-    public enum Form { PLAIN, BROKEN, RING, BOWL, STEPS, STACK, CLEFT, CRESCENT, TWIN, LONG, SHELF, DOME }
+    public enum Form {
+        PLAIN, BROKEN, RING, BOWL, STEPS, STACK, CLEFT, CRESCENT, TWIN, LONG, SHELF, DOME,
+        // The odd ones, Keter's and then Chokmah's: see OddShapes.
+        SPLIT, SAME, BARE, WAVE, EYE, RINGS, STAIR, WAFER, UNDERASH, DISH, THORN, TRAIL,
+        RUT, MELTED, GLAZED, LINE, SLICE, TILT, LENS, NEEDLE, ARCH, BEADS, TERRACE, SHADE;
+
+        public boolean odd() {
+            return ordinal() >= SPLIT.ordinal();
+        }
+    }
 
     /**
      * An island: its middle (at ground level), its rough radius, how thick it is under the middle, a hash for its details, the country it's in
@@ -450,6 +459,11 @@ public final class AbyssMap {
         Form form = country == null || find >= 0 || flat(kind) > 0 || !shaped(kind) ? Form.PLAIN : country.form(h);
         // A shape with a piece out of it is made of a bigger island, so there's as much to land on.
         if (!scorched && (form == Form.RING || form == Form.CLEFT || form == Form.CRESCENT || form == Form.TWIN || form == Form.LONG)) r = Math.min(rows.most, r * 1.2);
+        if (country != null && find < 0 && !scorched && !arrival && r >= 22 && plain(kind) && OddShapes.at(slab, ix, row, iz) != null) {
+            form = OddShapes.at(slab, ix, row, iz);
+            Star s = OddShapes.faces(form) ? nearestStar(slab, x, y, z, 700) : null;
+            if (s != null) h = OddShapes.turned(h, Math.atan2(s.z - z, s.x - x));
+        }
         return new Island(slab, x, y, z, r, thick, kind, scorched, h, country, form, find);
     }
 
@@ -599,6 +613,7 @@ public final class AbyssMap {
         double dx = x - i.x, dz = z - i.z;
         double d = Math.sqrt(dx * dx + dz * dz);
         if (d > i.r * 1.3 + 1) return null;
+        if (i.form.odd()) return OddShapes.column(i, x, z);
         // A ragged outline: the radius wanders with the direction, more on bigger islands.
         double edge = i.r * (0.74 + 0.5 * noise(i.hash, 40 + dx / i.r * 1.6, 40 + dz / i.r * 1.6)) + (noise(i.hash + 1, x / 5, z / 5) - 0.5) * 3;
         // A palace's island is a whole country, and nearly round.

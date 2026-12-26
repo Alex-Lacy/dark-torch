@@ -59,7 +59,7 @@ final class GreaterOphanGameTests {
         add(event, env, "three_eyes_below_half", 1200, GreaterOphanGameTests::formTwo);
         add(event, env, "dies_and_nests_again", 400, GreaterOphanGameTests::dies);
         add(event, env, "alarmed_it_comes_along_the_band", 300, GreaterOphanGameTests::alarmed);
-        add(event, env, "pull_wheel_waits_below_a_faller", 100, GreaterOphanGameTests::waitsBelow);
+        add(event, env, "wheels_catch_a_fast_faller", 160, GreaterOphanGameTests::caughtFalling);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, int maxTicks, Consumer<GameTestHelper> body) {
@@ -383,20 +383,40 @@ final class GreaterOphanGameTests {
         Nest.at(helper, 5, GreaterOphanGameTests::dies);
     }
 
-    /** A long fall low in Chokmah meets a Pull Ophan placed 40 to 60 blocks below, already after the faller. */
-    private static void waitsBelow(GameTestHelper helper) {
-        net.minecraft.server.level.ServerPlayer p = helper.makeMockServerPlayerInLevel();
-        BlockPos high = helper.absolutePos(new BlockPos(1, 1, 1)).above(100);
-        p.snapTo(high.getX() + 0.5, high.getY(), high.getZ() + 0.5);
-        LesserOphan o = darktorch.abyss.mob.AbyssSpawner.wheelBelow(helper.getLevel(), p, helper.getLevel().getRandom());
-        if (o == null) throw helper.assertionException(net.minecraft.network.chat.Component.literal("no wheel found open air under the faller"));
-        double dy = p.getY() - o.getY();
-        // The mock player stays creative, which the wheel will not chase; a survival faller is chased.
-        boolean ok = o.kind() == LesserOphan.Kind.PULL && (o.getTarget() == p || !darktorch.abyss.AbyssRules.canHurt(p)) && dy >= 40 && dy <= 61;
-        o.discard();
-        p.discard();
-        if (!ok) throw helper.assertionException(net.minecraft.network.chat.Component.literal("wanted a Pull Ophan 40 to 60 below, after the faller; got " + o.kind() + " " + dy + " below"));
-        helper.succeed();
+    /** Wheels are set under somebody falling fast, more of them the faster it is; the first takes hold of them, and they come to no harm by it. */
+    private static void caughtFalling(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos high = helper.absolutePos(new BlockPos(1, 1, 1)).above(230);
+        ServerPlayer p = new Nest(helper, level, high, null, List.of(), new ArrayList<>()).player(Vec3.atBottomCenterOf(high));
+        // Close enough together for all of the wheels to be in ground that's loaded.
+        for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) level.setChunkForced((high.getX() >> 4) + x, (high.getZ() >> 4) + z, true);
+        double[] y = {high.getY()};
+        p.snapTo(high.getX() + 0.5, y[0], high.getZ() + 0.5);
+        List<darktorch.abyss.mob.LiftOphan> set = new ArrayList<>();
+        List<LesserOphan> pulls = new ArrayList<>();
+        net.minecraft.world.phys.AABB[] all = {null};
+        helper.startSequence().thenIdle(20).thenExecute(() -> {
+            set.addAll(darktorch.abyss.mob.FallCatch.set(level, null, p, new net.minecraft.world.phys.Vec3(0, -2.6, 0), 1));
+            check(helper, set.size() == 2, "a fall as fast as that should draw two wheels, not " + set.size());
+            check(helper, Math.abs(p.getY() - set.getFirst().getY() - 130) < 2, "the first should be 130 below, not " + (p.getY() - set.getFirst().getY()));
+            all[0] = set.getFirst().getBoundingBox().inflate(50);
+            pulls.addAll(level.getEntitiesOfClass(LesserOphan.class, all[0]));
+            check(helper, pulls.size() == 3 && pulls.stream().allMatch(o -> o.kind() == LesserOphan.Kind.PULL), "one to pull for each and one more for the last catch, not " + pulls.size());
+        }).thenExecuteFor(70, () -> {
+            if (p.hasEffect(net.minecraft.world.effect.MobEffects.LEVITATION)) return;
+            y[0] -= 2.6;
+            p.snapTo(high.getX() + 0.5, y[0], high.getZ() + 0.5);
+            p.fallDistance += 2.6;
+        }).thenExecute(() -> {
+            check(helper, p.hasEffect(net.minecraft.world.effect.MobEffects.LEVITATION), "the wheel should have taken hold of them; they're at " + p.getY() + " and it's at " + set.getFirst().getY());
+            check(helper, p.getY() > set.getFirst().getY() && p.fallDistance < 3, "held over it, and not still falling: " + p.getY() + ", " + p.fallDistance);
+            check(helper, set.getFirst().holding(), "and it should show");
+            check(helper, darktorch.warden.Grounding.grounded(p), "and no wings should carry them");
+            set.forEach(net.minecraft.world.entity.Entity::discard);
+            pulls.forEach(net.minecraft.world.entity.Entity::discard);
+            for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) level.setChunkForced((high.getX() >> 4) + x, (high.getZ() >> 4) + z, false);
+            level.getServer().getPlayerList().remove(p);
+        }).thenSucceed();
     }
 
     private static void dies(Nest y) {
