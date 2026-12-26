@@ -393,7 +393,9 @@ final class TrialGameTests {
                 before[0] = p.getHealth();
             } catch (RuntimeException e) { over(level, p, ring[0]); throw e; }
         });
-        helper.runAfterDelay(lands + Accuser.THROWN_RISE + 4, () -> {
+        helper.runAfterDelay(lands + Accuser.THROWN_RISE - 10, () -> before[0] = justHurt(level, p));
+        // While that hurt still shelters them (over 10 ticks left of it), so only the pillar can have landed.
+        helper.runAfterDelay(lands + Accuser.THROWN_RISE - 2, () -> {
             try {
                 check(helper, a.brands().stream().anyMatch(b -> Math.hypot(b.x - p.getX(), b.z - p.getZ()) < 0.6), "the brand should land where the challenger stands: " + a.brands());
                 check(helper, p.getHealth() < before[0] - 1, "its pillar should rise there: " + before[0] + " -> " + p.getHealth());
@@ -577,6 +579,13 @@ final class TrialGameTests {
         return f;
     }
 
+    /** A bigger hurt from something else a moment before, which would shelter them from any ordinary blow. Their health after it. */
+    private static float justHurt(ServerLevel level, ServerPlayer p) {
+        p.damageCooldownTime = 0;
+        p.hurtServer(level, level.damageSources().generic(), 100);
+        return p.getHealth();
+    }
+
     private static DamageSource shot(ServerLevel level, ServerPlayer p) {
         var arrow = new net.minecraft.world.entity.projectile.arrow.Arrow(level, p.getX(), p.getY() + 1, p.getZ(), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
         arrow.setOwner(p);
@@ -596,6 +605,7 @@ final class TrialGameTests {
             before[0] = p.getHealth();
             e.attackNow(Executioner.CHOP, false);
         });
+        helper.runAfterDelay(Executioner.CHOP_WARN - 1, () -> before[0] = justHurt(level, p));
         helper.runAfterDelay(2 + Executioner.CHOP_WARN + 3, () -> {
             try {
                 check(helper, e.action() == Executioner.STUCK && e.stuck(), "the axe should stick after the chop, action " + e.action());
