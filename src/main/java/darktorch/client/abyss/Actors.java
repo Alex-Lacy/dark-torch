@@ -52,7 +52,7 @@ public final class Actors {
         final AnimationDefinition idle, walk, death;
         AnimationDefinition[] acts = {};
         /** How fast the walk goes by, how far the legs are let swing, how large it's drawn, its shadow, and how much its head follows its eyes. */
-        float pace = 2, size = 1, shadow = 0.5f, looks = 0.6f, far = 2, holds, holdsSize;
+        float pace = 2, size = 1, shadow = 0.5f, looks = 0.6f, far = 2, holds, holdsSize, carryHigh = 0.12f, carryOut = 0.42f;
         String head = "head";
         @Nullable AnimationDefinition rise;
         boolean falls;
@@ -115,6 +115,13 @@ public final class Actors {
         Part<T> holds(float high, float large) {
             holds = high;
             holdsSize = large;
+            return this;
+        }
+
+        /** Where what it holds is during the first of its acts: how high, and how far out in front. */
+        Part<T> carries(float high, float out) {
+            carryHigh = high;
+            carryOut = out;
             return this;
         }
 
@@ -269,7 +276,7 @@ public final class Actors {
             pose.pushPose();
             pose.rotateDegrees(Axis.YP, 180 - s.bodyRot);
             boolean down = s.act == 1;
-            pose.translate(0, down ? 0.12 : part.holds + 0.03 * Math.sin(s.ageInTicks * 1.2), down ? -0.42 : 0);
+            pose.translate(0, down ? part.carryHigh : part.holds + 0.03 * Math.sin(s.ageInTicks * 1.2), down ? -part.carryOut : 0);
             pose.scale(part.holdsSize, part.holdsSize, part.holdsSize);
             pose.rotateDegrees(Axis.XP, 90);
             s.held.submit(pose, collector, s.lightCoords, OverlayTexture.NO_OVERLAY, s.outlineColor);

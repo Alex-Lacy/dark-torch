@@ -61,7 +61,7 @@ final class Cast {
         Actors.add(new Actors.Part<>(MalkuthBeasts.HAIRY_ONE, "malkuth/hairy_one", HairyOneModel::createBodyLayer, HairyOneAnimations.IDLE, HairyOneAnimations.MOVE, HairyOneAnimations.IDLE))
                 .acts(HairyOneAnimations.CALL, HairyOneAnimations.BUTT, HairyOneAnimations.DANCE).sized(1, 0.6f, 2).falls();
         Actors.add(new Actors.Part<>(MalkuthBeasts.SCREECH_OWL, "malkuth/screech_owl", ScreechOwlModel::createBodyLayer, ScreechOwlAnimations.PERCH, ScreechOwlAnimations.FLY, ScreechOwlAnimations.PERCH))
-                .acts(ScreechOwlAnimations.FLY, ScreechOwlAnimations.SNATCH, ScreechOwlAnimations.SCREECH).sized(1, 0.3f, 2).looks("head", 1).holds(0.15f, 0.6f).falls();
+                .acts(ScreechOwlAnimations.FLY, ScreechOwlAnimations.SNATCH, ScreechOwlAnimations.SCREECH).sized(1, 0.3f, 2).looks("head", 1).holds(0.15f, 0.6f).carries(0.62f, 0).falls();
         Actors.add(new Actors.Part<>(MalkuthBeasts.VULTURE, "malkuth/vulture", VultureModel::createBodyLayer, VultureAnimations.PERCH, VultureAnimations.SOAR, VultureAnimations.PERCH))
                 .acts(VultureAnimations.SOAR, VultureAnimations.LAND, VultureAnimations.FEED).sized(1, 0.4f, 2).far(3).falls();
         Actors.add(new Actors.Part<>(MalkuthBeasts.RUST_OSTRICH, "malkuth/rust_ostrich", RustOstrichModel::createBodyLayer, RustOstrichAnimations.IDLE, RustOstrichAnimations.RUN, RustOstrichAnimations.IDLE))
