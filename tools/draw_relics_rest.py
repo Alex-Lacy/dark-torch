@@ -246,6 +246,28 @@ def brass_choir():
     return c | {(6, 12): '3f5a46', (7, 13): '3f5a46', (11, 11): '3f5a46'}
 
 
+@art('0c0f14')
+def battery():
+    ink = {'k': '0a0a0d', 'W': 'd3dade', 'w': '98a2a9', 's': '76848f', 'm': '566473', 'd': '2b343f', 'r': '5f3a34', 'G': '868e68', 'g': '5e6547', 'e': '383d2c', 'c': '857e5a', 'C': '5b5538', 'B': 'f4d68a', 'b': 'cfa348', 'a': '8a6426', 'v': 'c4b89c', 't': '8c3a24'}
+    rows = ('................',
+            '......WwkwW.....',
+            '.Ww....swd....wW',
+            'Wwkm...rrd...mkw',
+            '.wmrm..smd..mrmw',
+            '...msm.smd.msd..',
+            '....msdWwwdsd...',
+            'wsm..msdddmd..sw',
+            '.msmd.sWwwd.dmd.',
+            '...GGGGGGGggg...',
+            '..CeeeBbbaeeeBt.',
+            '..ccdBvvvadCebB.',
+            '..cCdbvkkadCeBt.',
+            '..cCdbvvkadCebB.',
+            '..eeeedaakeeeBt.',
+            '................')
+    return {(x, y): ink[ch] for y, row in enumerate(rows) for x, ch in enumerate(row) if ch != '.'}
+
+
 @art('2f1d0e')
 def fletchers_pattern():
     c = solid([(1, 2), (6, 1), (14, 2), (15, 8), (14, 14), (8, 15), (2, 14), (1, 8)], '8a6236 ac8048 c89c60 dcb67c ecce9c')

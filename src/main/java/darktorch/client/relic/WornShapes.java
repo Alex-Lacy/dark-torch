@@ -39,6 +39,15 @@ public final class WornShapes {
 
     static final ContextKey<List<String>> NAMES = new ContextKey<>(DarkTorchMod.id("worn_shapes"));
 
+    /**
+     * What a wearer's guns are doing. {@code at}: which way what they follow is, from between the shoulders, or null. {@code since}: ticks since the last shot. {@code gun}: which one fired it.
+     */
+    public record Guns(net.minecraft.world.phys.@org.jspecify.annotations.Nullable Vec3 at, float since, int gun) {}
+
+    public static final ContextKey<Guns> GUNS = new ContextKey<>(DarkTorchMod.id("worn_guns"));
+    /** How far a gun leaves the way it stands, in degrees, and how far a shot throws it back, in half pixels. */
+    private static final float TURNS = 13, KICK = 3.2f, FLASH = 1.6f;
+
     private WornShapes() {}
 
     /** The file for a worn relic: its item's name, and after it the state it's in. */
@@ -62,7 +71,7 @@ public final class WornShapes {
         return name;
     }
 
-    private record Piece(String on, float[] at, float[] rot, float[] over, float sway, float spin, float beat, float hem, boolean wide, ModelPart part) {}
+    private record Piece(String on, float[] at, float[] rot, float[] over, float sway, float spin, float beat, float hem, boolean wide, int gun, boolean flash, ModelPart part) {}
 
     private record Shape(Identifier skin, Identifier glow, List<Piece> pieces) {}
 
@@ -90,7 +99,7 @@ public final class WornShapes {
             }
             MeshDefinition mesh = new MeshDefinition();
             mesh.getRoot().addOrReplaceChild("it", boxes, PartPose.ZERO);
-            pieces.add(new Piece(p.get("on").getAsString(), numbers(p.getAsJsonArray("at")), three(p, "rot"), three(p, "over"), one(p, "sway"), one(p, "spin"), one(p, "beat"), one(p, "hem"), p.has("wide"),
+            pieces.add(new Piece(p.get("on").getAsString(), numbers(p.getAsJsonArray("at")), three(p, "rot"), three(p, "over"), one(p, "sway"), one(p, "spin"), one(p, "beat"), one(p, "hem"), p.has("wide"), (int) one(p, "gun"), p.has("flash"),
                     LayerDefinition.create(mesh, sheet.get(0).getAsInt(), sheet.get(1).getAsInt()).bakeRoot()));
         }
         return new Shape(DarkTorchMod.id("textures/entity/worn/" + name + ".png"), file.has("glow") ? DarkTorchMod.id("textures/entity/worn/" + name + "_glow.png") : null, pieces);
@@ -119,7 +128,10 @@ public final class WornShapes {
         Shape shape = SHAPES.get(name);
         if (shape == null) return;
         float run = Math.min(1, s.walkAnimationSpeed);
+        Guns guns = s.getRenderData(GUNS);
         for (Piece p : shape.pieces) {
+            boolean fired = guns != null && p.gun > 0 && guns.gun == p.gun;
+            if (p.flash && (!fired || guns.since > FLASH)) continue;
             ModelPart body;
             EquipmentSlot slot;
             switch (p.on) {
@@ -140,15 +152,31 @@ public final class WornShapes {
                 pose.translate(-inner, 0, 0);
             }
             pose.translate((p.at[0] + over * p.over[0]) / 16, (p.at[1] + over * p.over[1]) / 16, (p.at[2] + over * p.over[2]) / 16);
+            if (guns != null && p.gun > 0 && guns.at != null) pose.rotate(turned(p, guns.at, s.bodyRot));
             pose.rotate(Axis.ZP.rotationDegrees(p.rot[2] + p.spin * s.ageInTicks));
             pose.rotate(Axis.YP.rotationDegrees(p.rot[1]));
             pose.rotate(Axis.XP.rotationDegrees(p.rot[0] + p.sway * run * Mth.sin(s.walkAnimationPos * 0.66f + 0.6f) + p.hem * run + (p.sway + p.hem) * 0.06f * Mth.sin(s.ageInTicks * 0.09f)));
             float size = 0.5f * (1 + p.beat * (0.5f + 0.5f * Mth.sin(s.ageInTicks * 0.13f)));
             pose.scale(size, size, size);
-            out.order(1).submitModelPart(p.part, pose, RenderTypes.entityCutout(shape.skin), light, OverlayTexture.pack(0, s.hasRedOverlay ? 3 : 10), null);
+            if (fired) pose.translate(0, KICK / 16 * Math.min(1, guns.since * 1.5f) * (float) Math.exp(-Math.max(0, guns.since - 0.7f) * 0.45f), 0);
+            out.order(1).submitModelPart(p.part, pose, RenderTypes.entityCutout(shape.skin), p.flash ? LightCoordsUtil.FULL_BRIGHT : light, OverlayTexture.pack(0, s.hasRedOverlay ? 3 : 10), null);
             if (shape.glow != null) out.order(2).submitModelPart(p.part, pose, RenderTypes.entityTranslucentEmissive(shape.glow), LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, null);
             pose.popPose();
         }
+    }
+
+    /** The turn that brings a gun from where it stands towards what it follows: only so far, and never in towards the wearer's head. */
+    private static org.joml.Quaternionf turned(Piece p, net.minecraft.world.phys.Vec3 at, float bodyRot) {
+        org.joml.Vector3f stands = new org.joml.Vector3f(0, -1, 0).rotateX(p.rot[0] * Mth.DEG_TO_RAD).rotateY(p.rot[1] * Mth.DEG_TO_RAD).rotateZ(p.rot[2] * Mth.DEG_TO_RAD);
+        float yaw = bodyRot * Mth.DEG_TO_RAD, sin = Mth.sin(yaw), cos = Mth.cos(yaw);
+        org.joml.Vector3f to = new org.joml.Vector3f((float) (at.x * cos + at.z * sin), (float) -at.y, (float) (at.x * sin - at.z * cos)).normalize();
+        float side = Math.signum(stands.x);
+        to.z = Math.max(to.z, stands.z);
+        to.x = side * Math.max(side * to.x, side * stands.x - 0.06f);
+        to.normalize();
+        float angle = stands.angle(to), most = TURNS * Mth.DEG_TO_RAD;
+        org.joml.Quaternionf turn = new org.joml.Quaternionf().rotationTo(stands, to);
+        return angle > most ? new org.joml.Quaternionf().slerp(turn, most / angle) : turn;
     }
 
     private static boolean armoured(HumanoidRenderState s, EquipmentSlot slot) {

@@ -114,8 +114,10 @@ public final class MalkuthBeasts {
     /** The harmless three. They come in the dark like everything here, but they don't come for you. */
     static void tick(ServerLevel level, ServerPlayer p) {
         if ((level.getGameTime() + p.getId() * 7L) % EVERY != 0) return;
+        AbyssMap map = AbyssLight.map(level);
+        if (map == null) return;      // Only the Abyss has one.
         RandomSource r = level.getRandom();
-        Kingdom land = AbyssLight.map(level).kingdom;
+        Kingdom land = map.kingdom;
         Vec3 v = Slabs.virtual(p.position());
         double dx = p.getX() - v.x, dz = p.getZ() - v.z;
         // Owls roost over real light: temples, and the rims of the pits. Walk towards the screaming and you come to one.
@@ -160,7 +162,9 @@ public final class MalkuthBeasts {
 
     /** Puts one lot of them at a place that has been found fit, unless there's a lot of them there already. */
     static boolean spawn(ServerLevel level, BlockPos at, RandomSource r, int room) {
-        Kingdom land = AbyssLight.map(level).kingdom;
+        AbyssMap map = AbyssLight.map(level);
+        if (map == null) return false;
+        Kingdom land = map.kingdom;
         double x = Slabs.virtualX(at.getX()), z = Slabs.virtualZ(at.getZ());
         boolean town = land.sites(x - 48, z - 48, x + 48, z + 48).stream().anyMatch(s -> s.kind() == Kingdom.Kind.TOWN || s.kind() == Kingdom.Kind.CITY);
         Kingdom.Quarter in = land.ground(x, z).quarter();
