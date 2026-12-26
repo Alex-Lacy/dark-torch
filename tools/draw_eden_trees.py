@@ -163,19 +163,19 @@ def pale_fruit():
             for y in range(8):
                 for x in range(8):
                     lit, off = ball(8, x, y)
-                    im.putpixel((X + x, Y + y), (*pick(GOLD, 2.5 + 1.3 * lit - .5 * off + 1.1 * b), 255))
+                    im.putpixel((X + x, Y + y), (*pick(GOLD, 3.9 + .9 * lit - .5 * off + .9 * b), 255))
             for x, y in veins[k]:
-                im.putpixel((X + x, Y + y), (*pick(GOLD, .9 + 1.7 * b), 255))
-        for y in range(1, 7):       # Open.
-            for x in range(2, 7):
-                rim = x in (2, 6) or y in (1, 6)
-                if rim and (x in (2, 6) and y in (1, 6)): continue
-                im.putpixel((x, T + y), (*(GOLD[0] if rim else SEED[min(4, (1, 3, 2, 4, 2, 3)[(x * 2 + y * 3) % 6] + (b > .6))]), 255))
+                im.putpixel((X + x, Y + y), (*pick(GOLD, 1.9 + 1.4 * b), 255))
+        # Torn open, on a slant, with its seeds in it.
+        tear = {(5, 1), (4, 2), (5, 2), (6, 2), (3, 3), (4, 3), (5, 3), (3, 4), (4, 4), (5, 4), (2, 5), (3, 5), (4, 5), (2, 6), (3, 6)}
+        for x, y in tear:
+            seed = (x, y) in ((5, 2), (3, 3), (5, 4), (3, 5))
+            im.putpixel((x, T + y), (*(SEED[4 if b > .6 else 3] if seed else SEED[1 if b > .6 else 0]), 255))
         for y in range(8):
             for x in range(8):
                 off = math.hypot(x - 3.5, y - 3.5)
                 im.putpixel((x, T + 16 + y), (*pick(GOLD, 4 - .5 * abs(off - 3) - (3 if off < 1.5 else 0) + .8 * b), 255))
-                im.putpixel((8 + x, T + 16 + y), (*pick(GOLD, 1.6 + (1.8 if off < 1 else 0) + b), 255))
+                im.putpixel((8 + x, T + 16 + y), (*pick(GOLD, 3 + (1.5 if off < 1 else 0) + b), 255))
         for y in range(24, 32):     # Its two leaves.
             for x in range(8):
                 im.putpixel((x, T + y), (*pick(LEAF, 3 + (x + y) % 2 - (x in (0, 7))), 255) if abs(y - 27.5) < 3.6 - abs(x - 3) * .8 else (0, 0, 0, 0))
@@ -188,7 +188,8 @@ def fruit(name, glows):
     at = lambda x, y, w=8, h=8: [x, y / 2, x + w, (y + h) / 2]
     sides = {'north': at(0, 0), 'east': at(8, 0), 'south': at(0, 8), 'west': at(8, 8), 'up': at(0, 16), 'down': at(8, 16)}
     cut = lambda f, x, y, w, h: [sides[f][0] + x, sides[f][1] + y / 2, sides[f][0] + x + w, sides[f][1] + (y + h) / 2]
-    lit = {'light_emission': 11} if glows else {}
+    # Life's is the brightest thing in the grove, or it would be lost against the bark.
+    lit = {'light_emission': 15, 'shade': False} if glows else {}
     body = [box((4, 4, 5), (12, 11, 11), '#all', {**{f: cut(f, 0, .5, 8, 7) if f in ('north', 'south') else cut(f, 1, .5, 6, 7) for f in SIDES}, 'up': cut('up', 0, 1, 8, 6), 'down': cut('down', 0, 1, 8, 6)}, **lit),
             box((5, 4, 4), (11, 11, 12), '#all', {**{f: cut(f, 1, .5, 6, 7) if f in ('north', 'south') else cut(f, 0, .5, 8, 7) for f in SIDES}, 'up': cut('up', 1, 0, 6, 8), 'down': cut('down', 1, 0, 6, 8)}, **lit),
             box((5, 3, 5), (11, 12, 11), '#all', {**{f: cut(f, 1, 0, 6, 8) for f in SIDES}, 'up': cut('up', 1, 1, 6, 6), 'down': cut('down', 1, 1, 6, 6)}, **lit)]
