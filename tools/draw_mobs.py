@@ -1,6 +1,6 @@
 """
-Derives the dark and abyssal mob textures (sheep, creeper, spawn eggs) from vanilla's.
-Run: python3 tools/draw_mobs.py <dir with vanilla creeper.png, sheep.png, sheep_baby.png, *_spawn_egg.png>
+Derives the dark and abyssal mob textures (sheep and creeper) from vanilla's.
+Run: python3 tools/draw_mobs.py <dir with vanilla creeper.png, sheep.png, sheep_baby.png>
 (the Inspect workflow dumps them to the vanilla-ref branch).
 
 Some of these textures were redrawn in the visual pass: run tools/draw_visual_pass.py after this script.
@@ -57,10 +57,6 @@ save(shade(load('creeper'), 0.18, VOID, creeper_face, (176, 120, 255, 255)), 'en
 for n in ('sheep', 'sheep_baby'):
     save(shade(load(n), 0.4, DEEP), 'entity/dark/sheep/%s.png' % n)
     save(shade(load(n), 0.2, VOID), 'entity/abyssal/sheep/%s.png' % n)
-for mob in ('sheep', 'creeper'):
-    egg = load(mob + '_spawn_egg')
-    save(shade(egg, 0.6, DEEP), 'item/dark_%s_spawn_egg.png' % mob)
-    save(shade(egg, 0.35, (60, 24, 110)), 'item/abyssal_%s_spawn_egg.png' % mob)
 
 
 # Dark water and dark lava: vanilla's animated strips, recoloured (same frames, same .mcmeta).
