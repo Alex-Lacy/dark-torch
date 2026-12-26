@@ -76,7 +76,8 @@ public final class Tiferet {
         return false;
     }
 
-    private static boolean shines(ItemStack held) {
+    /** Whether what somebody is holding is a light. */
+    public static boolean shines(ItemStack held) {
         return held.getItem() instanceof BlockItem b && b.getBlock().defaultBlockState().getLightEmission() >= 7 || held.is(Items.LAVA_BUCKET) || held.is(Items.CAMPFIRE);
     }
 

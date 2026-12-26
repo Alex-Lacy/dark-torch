@@ -55,6 +55,7 @@ public final class Actors {
         float pace = 2, size = 1, shadow = 0.5f, looks = 0.6f, far = 2, holds, holdsSize;
         String head = "head";
         @Nullable AnimationDefinition rise;
+        boolean falls;
         @Nullable Predicate<T> glows;
         @Nullable Tweak<T> tweak;
 
@@ -95,6 +96,12 @@ public final class Actors {
         Part<T> looks(String head, float much) {
             this.head = head;
             looks = much;
+            return this;
+        }
+
+        /** It has no end of its own, and goes over on its side like any other animal. */
+        Part<T> falls() {
+            falls = true;
             return this;
         }
 
@@ -244,15 +251,15 @@ public final class Actors {
                 s.act = e.act();
             }
             s.into = e.tickCount - e.since() + partial;
-            s.dying = e.deathTime > 0 ? e.deathTime + partial - 1 : -1;
+            s.dying = e.deathTime > 0 && !part.falls ? e.deathTime + partial - 1 : -1;
             s.rising = -1;
-            s.glows = s.dying < 0 && Bodies.of(e) == null && (part.glows == null || part.glows.test(e));
+            s.glows = e.deathTime <= 0 && Bodies.of(e) == null && (part.glows == null || part.glows.test(e));
             s.held.clear();
             if (part.holds > 0 && !e.getMainHandItem().isEmpty()) items.updateForLiving(s.held, e.getMainHandItem(), ItemDisplayContext.FIXED, e);
             s.tweak = part.tweak == null ? null : part.tweak.of(e, partial);
             // Red for the blow, and its own colour as it goes down. It has an end of its own, so the game doesn't tip it over.
             s.hasRedOverlay = e.hurtTime > 0;
-            s.deathTime = 0;
+            if (!part.falls) s.deathTime = 0;
         }
 
         @Override

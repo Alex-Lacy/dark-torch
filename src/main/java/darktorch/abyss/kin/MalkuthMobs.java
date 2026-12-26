@@ -122,8 +122,12 @@ public final class MalkuthMobs {
         if (here == null || now - here[1] > 20) HERE.put(p.getUUID(), here = new long[] {now, now});
         here[1] = now;
         vigil(level, p);
-        if ((level.getGameTime() + p.getId()) % EVERY != 0 || !AbyssRules.canHurt(p) || Malkuth.kept(level, p.blockPosition())) return;
-        if (level.getEntitiesOfClass(Mob.class, new AABB(p.position(), p.position()).inflate(COUNTED), MalkuthMobs::ours).size() >= MOST) return;
+        if (!settling(p)) MalkuthBeasts.tick(level, p);
+        // Where the vultures are, everything else comes sooner.
+        long beat = (level.getGameTime() + p.getId()) % EVERY;
+        if (beat != 0 && !(beat == EVERY / 2 && MalkuthBeasts.marked(level, p)) || !AbyssRules.canHurt(p) || Malkuth.kept(level, p.blockPosition())) return;
+        int room = MOST - level.getEntitiesOfClass(Mob.class, new AABB(p.position(), p.position()).inflate(COUNTED), MalkuthMobs::ours).size();
+        if (room <= 0) return;
         RandomSource r = level.getRandom();
         for (int tries = 0; tries < 10; tries++) {
             double a = r.nextDouble() * Math.PI * 2, d = NEAR + r.nextDouble() * (FAR - NEAR);
@@ -133,7 +137,8 @@ public final class MalkuthMobs {
             while (at.getY() > low && !(open(level, at) && open(level, at.above()) && !open(level, at.below()))) at.move(0, -1, 0);
             if (at.getY() <= low || level.getBrightness(LightLayer.BLOCK, at) > 0 || !level.getFluidState(at.below()).isEmpty() || level.getBlockState(at.below()).getBlock() instanceof darktorch.abyss.PitchBlock || Malkuth.kept(level, at)) continue;
             if (settling(level, at)) return;
-            pick(r).spawn(level, at.immutable(), EntitySpawnReason.NATURAL);
+            if (r.nextInt(100) < MalkuthBeasts.SHARE) MalkuthBeasts.spawn(level, at.immutable(), r, room);
+            else pick(r).spawn(level, at.immutable(), EntitySpawnReason.NATURAL);
             return;
         }
     }
@@ -165,7 +170,7 @@ public final class MalkuthMobs {
     }
 
     public static boolean ours(Mob m) {
-        return m instanceof Snuffer || m instanceof PitchCreeper || m instanceof LampBearer || m instanceof TorchEater || m instanceof BlindArcher || m instanceof PitchBow || m instanceof ShadeSpider || m instanceof DarkWalker || m instanceof NightHag;
+        return m instanceof Snuffer || m instanceof PitchCreeper || m instanceof LampBearer || m instanceof TorchEater || m instanceof BlindArcher || m instanceof PitchBow || m instanceof ShadeSpider || m instanceof DarkWalker || m instanceof NightHag || MalkuthBeasts.fights(m);
     }
 
     /** What was in the flame, let out when a torch gutters. */
@@ -733,6 +738,7 @@ public final class MalkuthMobs {
 
     public static void clear() {
         SEEN.clear();
+        MalkuthBeasts.clear();
         HERE.clear();
     }
 }

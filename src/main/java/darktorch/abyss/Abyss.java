@@ -69,6 +69,7 @@ public final class Abyss {
         darktorch.abyss.mob.TiferetMobs.register(modBus);
         darktorch.abyss.mob.NetzachMobs.register(modBus);
         darktorch.abyss.kin.MalkuthMobs.register(modBus);
+        darktorch.abyss.kin.MalkuthBeasts.register(modBus);
         darktorch.abyss.kin.UpperMobs.register(modBus);
         darktorch.abyss.kin.BeastMobs.register(modBus);
         darktorch.abyss.kin.QuietBeasts.register(modBus);

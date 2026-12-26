@@ -82,6 +82,10 @@ public final class FloorDamage {
         hit(darktorch.abyss.kin.MalkuthMobs.DARK_WALKER, 16, 27);
         hit(darktorch.abyss.kin.MalkuthMobs.NIGHT_HAG, 12, 17);
         hit(darktorch.abyss.kin.MalkuthMobs.CINDER_MITE, 3, 6);
+        // Its own animals: my numbers, set beside the ones above. Balance has not been over them.
+        hit(darktorch.abyss.kin.MalkuthBeasts.JACKAL, 8, 13);
+        hit(darktorch.abyss.kin.MalkuthBeasts.ARROW_SNAKE, 14, 22);
+        hit(darktorch.abyss.kin.MalkuthBeasts.HAIRY_ONE, 12, 20);
     }
 
     public static void register(IEventBus bus) {

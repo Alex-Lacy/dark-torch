@@ -5,6 +5,7 @@ import darktorch.abyss.AbyssBlocks;
 import darktorch.abyss.Malkuth;
 import darktorch.abyss.kin.ArchiveMobs;
 import darktorch.abyss.kin.BeastMobs;
+import darktorch.abyss.kin.MalkuthBeasts;
 import darktorch.abyss.kin.MalkuthMobs;
 import darktorch.abyss.kin.QuietBeasts;
 import darktorch.abyss.kin.UpperMobs;
@@ -86,6 +87,13 @@ final class KinGameTests {
         add(event, env, "enchanter_changes_two_blocks", KinGameTests::swap);
         add(event, env, "moths_put_a_torch_out", KinGameTests::moth);
         add(event, env, "bogged_arrows_poison", KinGameTests::bogged);
+        add(event, env, "jackals_wait_for_the_dark", 700, KinGameTests::jackals);
+        add(event, env, "arrow_snake_looses_once", KinGameTests::snake);
+        add(event, env, "hairy_one_calls_another", KinGameTests::hairy);
+        add(event, env, "hairy_one_struck_calls_nobody", KinGameTests::hushed);
+        add(event, env, "screech_owl_takes_the_torch_and_puts_it_down", 900, KinGameTests::thief);
+        add(event, env, "vultures_go_round_the_hurt", KinGameTests::vultures);
+        add(event, env, "ostrich_kicks_the_torch_out", KinGameTests::ostrich);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -96,6 +104,111 @@ final class KinGameTests {
         String id = "kin_" + name;
         event.registerTest(DarkTorchMod.id(id), new DarkTorchGameTests.Instance(new TestData<>(
                 env, Level.OVERWORLD, DarkTorchMod.id("empty3x3x3"), ticks, 0, true, Rotation.NONE, false, 1, 1, false, 14), id, body));
+    }
+
+    /** By a light they stay out of reach. With it gone, they call first, and then they come. */
+    private static void jackals(GameTestHelper helper) {
+        floor(helper, 16);
+        BlockPos lamp = new BlockPos(1, 1, 0);
+        helper.setBlock(lamp, Blocks.LANTERN);
+        ServerPlayer p = player(helper, 0, 0);
+        var it = put(helper, MalkuthBeasts.JACKAL.get(), 10, 0);
+        boolean[] called = {false};
+        helper.onEachTick(() -> {
+            if (helper.getTick() > 20 && helper.getTick() < 200) check(helper, it.distanceTo(p) > 5 && it.act() == 0, "it should keep off: " + it.distanceTo(p) + ", " + it.act());
+            if (helper.getTick() == 200) helper.setBlock(lamp, Blocks.AIR);
+            if (it.act() == MalkuthBeasts.Jackal.CALL) called[0] = true;
+        });
+        helper.succeedWhen(() -> {
+            check(helper, helper.getTick() > 200 && called[0], "it should have called");
+            check(helper, p.getHealth() < p.getMaxHealth(), "it should have bitten: " + it.distanceTo(p) + ", " + it.act());
+            p.discard();
+        });
+    }
+
+    private static void snake(GameTestHelper helper) {
+        floor(helper, 12);
+        ServerPlayer p = player(helper, 9, 0);
+        var it = put(helper, MalkuthBeasts.ARROW_SNAKE.get(), 0, 0);
+        helper.succeedWhen(() -> {
+            check(helper, p.getHealth() < p.getMaxHealth(), "it should have struck: " + it.distanceTo(p) + ", " + it.act());
+            check(helper, it.act() == MalkuthBeasts.ArrowSnake.SPENT && it.onGround(), "it should be lying there spent: " + it.act());
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.ARROW));
+            it.mobInteract(p, InteractionHand.MAIN_HAND);
+            check(helper, p.getInventory().contains(s -> s.is(Items.TIPPED_ARROW)), "there should be a tipped arrow");
+            p.discard();
+        });
+    }
+
+    private static java.util.List<MalkuthBeasts.HairyOne> hairies(GameTestHelper helper) {
+        return helper.getLevel().getEntitiesOfClass(MalkuthBeasts.HairyOne.class, new net.minecraft.world.phys.AABB(helper.absolutePos(BlockPos.ZERO)).inflate(22));
+    }
+
+    private static void hairy(GameTestHelper helper) {
+        floor(helper, 14);
+        ServerPlayer p = player(helper, 12, 0);
+        put(helper, MalkuthBeasts.HAIRY_ONE.get(), 0, 0);
+        helper.succeedWhen(() -> {
+            check(helper, hairies(helper).size() == 2, "there should be two: " + hairies(helper).size());
+            hairies(helper).forEach(net.minecraft.world.entity.Entity::discard);
+            p.discard();
+        });
+    }
+
+    private static void hushed(GameTestHelper helper) {
+        floor(helper, 14);
+        ServerPlayer p = player(helper, 12, 0);
+        var it = put(helper, MalkuthBeasts.HAIRY_ONE.get(), 0, 0);
+        boolean[] struck = {false};
+        helper.onEachTick(() -> {
+            if (it.act() != MalkuthBeasts.HairyOne.CALL) return;
+            it.hurtServer(helper.getLevel(), helper.getLevel().damageSources().generic(), 1);
+            struck[0] = true;
+        });
+        helper.runAfterDelay(110, () -> {
+            check(helper, struck[0] && hairies(helper).size() == 1, "nobody should have come: " + hairies(helper).size());
+            p.discard();
+            helper.succeed();
+        });
+    }
+
+    private static void thief(GameTestHelper helper) {
+        floor(helper, 14);
+        for (int y = 1; y < 6; y++) helper.setBlock(new BlockPos(-6, y, 0), Blocks.OAK_LOG);
+        // Somewhere for it to go with it.
+        for (int k = -1; k <= 1; k++) for (int j = -1; j <= 1; j++) for (int y = 1; y < 4; y++) helper.setBlock(new BlockPos(12 + k, y, 12 + j), Blocks.STONE);
+        var it = helper.spawn(MalkuthBeasts.SCREECH_OWL.get(), new BlockPos(-6, 6, 0));
+        it.setPersistenceRequired();
+        ServerPlayer p = player(helper, 4, 0);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.TORCH, 12));
+        boolean[] had = {false};
+        helper.onEachTick(() -> had[0] |= it.getMainHandItem().is(Items.TORCH) && it.getMainHandItem().getCount() == 12 && p.getMainHandItem().isEmpty());
+        helper.succeedWhen(() -> {
+            check(helper, had[0], "it should have the torches: " + it.act() + ", " + it.way());
+            check(helper, it.getMainHandItem().isEmpty() && helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, it.getBoundingBox().inflate(48), e -> e.getItem().is(Items.TORCH) && e.getItem().getCount() == 12).size() == 1, "it should have put them down: " + it.way());
+            p.discard();
+        });
+    }
+
+    private static void vultures(GameTestHelper helper) {
+        floor(helper, 12);
+        var a = put(helper, MalkuthBeasts.VULTURE.get(), 6, 0);
+        ServerPlayer p = player(helper, 0, 0);
+        p.setHealth(4);
+        p.getFoodData().setFoodLevel(10);
+        helper.succeedWhen(() -> {
+            check(helper, a.act() == MalkuthBeasts.Vulture.SOAR && a.getY() > p.getY() + 7 && a.position().subtract(p.position()).horizontalDistance() < 11, "it should be over them: " + a.way());
+            p.discard();
+        });
+    }
+
+    private static void ostrich(GameTestHelper helper) {
+        floor(helper, 10);
+        BlockPos torch = torch(helper, 7, 0);
+        var it = put(helper, MalkuthBeasts.RUST_OSTRICH.get(), -4, 0);
+        boolean[] spent = {false};
+        helper.onEachTick(() -> spent[0] |= helper.getBlockState(torch).is(AbyssBlocks.SPENT_TORCH.get()));
+        helper.succeedWhen(() -> check(helper, spent[0] && helper.getBlockState(torch).isAir() && it.act() == 0, "it should have put it out and eaten it: " + it.act()));
     }
 
     /** It finds the trunk beside it, and nothing done to it does anything. */
