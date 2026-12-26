@@ -16,12 +16,12 @@ ATLAS = [
     (336, 0, 8, 32, 78, 'brick'),
     (272, 358, 7, 120, 7, 'beam'),
     (332, 110, 34, 7, 28, 'roof'),
-    (320, 221, 24, 8, 34, 'brick'),
+    (320, 221, 24, 8, 34, None),
     (300, 358, 10, 10, 36, 'beam'),
     (332, 145, 36, 3, 8, 'wood'),
-    (392, 358, 21, 12, 21, 'rim'),
+    (392, 358, 21, 12, 21, None),
     (0, 83, 5, 74, 5, 'beam'),
-    (0, 0, 18, 28, 18, 'beam'),
+    (0, 0, 18, 28, 18, None),
     (258, 0, 32, 20, 4, 'hatch'),
     (336, 0, 26, 4, 7, 'wood'),
     (402, 0, 2, 62, 3, 'wood'),
@@ -29,7 +29,7 @@ ATLAS = [
     (336, 11, 17, 17, 13, 'gold'),
     (258, 24, 18, 7, 12, 'roof'),
     (336, 41, 9, 16, 19, 'palm'),
-    (20, 83, 14, 26, 14, 'sinew'),
+    (20, 83, 14, 26, 14, None),
     (252, 83, 3, 28, 24, 'shutter'),
     (456, 110, 4, 26, 22, 'inside'),
     (0, 170, 12, 34, 13, 'sinew'),
@@ -45,6 +45,14 @@ ATLAS = [
     (466, 46, 6, 2, 7, 'beam'),
     (466, 55, 9, 14, 3, 'window'),
     (56, 46, 6, 12, 5, 'digit'),
+    (0, 460, 10, 25, 10, 'beam'),
+    (40, 460, 8, 21, 8, 'sinew'),
+    (72, 460, 12, 11, 12, 'sinew'),
+    (120, 460, 7, 25, 8, 'sinew'),
+    (150, 460, 8, 17, 9, 'beam'),
+    (184, 460, 10, 4, 11, 'rim'),
+    (300, 460, 16, 8, 25, 'brick'),
+    (382, 460, 5, 10, 1, 'pane'),
 ]
 
 
@@ -91,6 +99,9 @@ def pixel(kind, x, y, w, h):
             color = (193, 158, 165)
         if kind == 'digit' and y > h-6 and edge > 0:
             color = (151, 120, 149)
+    elif kind == 'pane':
+        lit = w == 5 and h == 10 and x != 2 and y != 4
+        color = shade((102, 156, 180), 24 - y*3) if lit else ink
     elif kind == 'cloth':
         color = shade((226, 216, 183), -(x%4)*4 - 18*(y%9 == 0))
         if y in (4, 5, 52, 55, 56) or x in (0, w-1):
@@ -143,6 +154,11 @@ def face(left, top, width, height, material):
 
 
 for u, v, w, h, d, material in ATLAS:
+    # Keep the original noise sequence across the retired leg nets.
+    if material is None:
+        for _ in range(2*(w*d + h*(w+d))):
+            rng.randrange(-7, 8)
+        continue
     face(u+d, v, w, d, material)
     face(u+d+w, v, w, d, material)
     for width in (d, w, d, w):

@@ -33,7 +33,7 @@ public class MillGiantModel extends EntityModel<LivingEntityRenderState> {
                 .texOffs(306, 83).addBox(-35.5F, -73.8F, -34.5F, 5F, 35F, 5F)
                 .texOffs(466, 55).addBox(13.5F, -94F, -29.5F, 9F, 14F, 3F)
                 .texOffs(306, 83).addBox(30.5F, -73.8F, -34.5F, 5F, 35F, 5F),
-                PartPose.offsetAndRotation(0F, -24F, 0F, 0F, 0F, 0F));
+                PartPose.offsetAndRotation(0F, -48F, 0F, 0F, 0F, 0F));
 
         tower.addOrReplaceChild("cap", CubeListBuilder.create()
                 .texOffs(0, 83).addBox(-43F, -5.5F, -40F, 86F, 7F, 80F)
@@ -102,17 +102,24 @@ public class MillGiantModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offsetAndRotation(-41F, -31.6F, 0F, 0F, 0F, 0.418879F));
 
         PartDefinition rightHip = root.addOrReplaceChild("rightHip", CubeListBuilder.create()
-                .texOffs(0, 0).addBox(-9F, -1F, -9F, 18F, 28F, 18F),
-                PartPose.offsetAndRotation(-25F, -24F, 0F, -0.69316F, 0F, 0F));
+                .texOffs(0, 460).addBox(-5F, -5F, -5F, 10F, 25F, 10F)
+                .texOffs(40, 460).addBox(-4F, 18F, -3.5F, 8F, 21F, 8F),
+                PartPose.offsetAndRotation(-25F, -48F, 0F, -0.569621F, 0F, 0F));
 
         PartDefinition rightKnee = rightHip.addOrReplaceChild("rightKnee", CubeListBuilder.create()
-                .texOffs(392, 358).addBox(-10.5F, -5F, -10.5F, 21F, 12F, 21F)
-                .texOffs(20, 83).addBox(-7F, 1F, -7F, 14F, 26F, 14F),
-                PartPose.offsetAndRotation(0F, 26F, 0F, 1.38632F, 0F, 0F));
+                .texOffs(72, 460).addBox(-6F, -5F, -7F, 12F, 11F, 12F)
+                .texOffs(120, 460).addBox(-3.5F, 4F, -4F, 7F, 25F, 8F)
+                .texOffs(150, 460).addBox(-4F, 23F, -4.5F, 8F, 17F, 9F)
+                .texOffs(184, 460).addBox(-5F, 22F, -5.5F, 10F, 4F, 11F),
+                PartPose.offsetAndRotation(0F, 38F, 0F, 1.139243F, 0F, 0F));
 
         rightKnee.addOrReplaceChild("rightFoot", CubeListBuilder.create()
-                .texOffs(320, 221).addBox(-12F, 0F, -21F, 24F, 8F, 34F),
-                PartPose.offsetAndRotation(0F, 26F, 0F, -0.69316F, 0F, 0F));
+                .texOffs(300, 460).addBox(-8F, 0F, -16F, 16F, 8F, 25F),
+                PartPose.offsetAndRotation(0F, 38F, 0F, -0.569621F, 0F, 0F));
+
+        tower.addOrReplaceChild("rightEye", CubeListBuilder.create()
+                .texOffs(382, 460).addBox(-2.5F, -5F, -0.25F, 5F, 10F, 1F),
+                PartPose.offset(-18F, -87F, -29.5F));
 
         PartDefinition rightForePane = tower.addOrReplaceChild("rightForePane", CubeListBuilder.create()
                 .texOffs(456, 110).addBox(-2F, -13F, -11F, 4F, 26F, 22F),
@@ -175,17 +182,24 @@ public class MillGiantModel extends EntityModel<LivingEntityRenderState> {
                 PartPose.offsetAndRotation(41F, -31.6F, 0F, 0F, 0F, -0.418879F));
 
         PartDefinition leftHip = root.addOrReplaceChild("leftHip", CubeListBuilder.create()
-                .texOffs(0, 0).addBox(-9F, -1F, -9F, 18F, 28F, 18F),
-                PartPose.offsetAndRotation(25F, -24F, 0F, -0.69316F, 0F, 0F));
+                .texOffs(0, 460).addBox(-5F, -5F, -5F, 10F, 25F, 10F)
+                .texOffs(40, 460).addBox(-4F, 18F, -3.5F, 8F, 21F, 8F),
+                PartPose.offsetAndRotation(25F, -48F, 0F, -0.569621F, 0F, 0F));
 
         PartDefinition leftKnee = leftHip.addOrReplaceChild("leftKnee", CubeListBuilder.create()
-                .texOffs(392, 358).addBox(-10.5F, -5F, -10.5F, 21F, 12F, 21F)
-                .texOffs(20, 83).addBox(-7F, 1F, -7F, 14F, 26F, 14F),
-                PartPose.offsetAndRotation(0F, 26F, 0F, 1.38632F, 0F, 0F));
+                .texOffs(72, 460).addBox(-6F, -5F, -7F, 12F, 11F, 12F)
+                .texOffs(120, 460).addBox(-3.5F, 4F, -4F, 7F, 25F, 8F)
+                .texOffs(150, 460).addBox(-4F, 23F, -4.5F, 8F, 17F, 9F)
+                .texOffs(184, 460).addBox(-5F, 22F, -5.5F, 10F, 4F, 11F),
+                PartPose.offsetAndRotation(0F, 38F, 0F, 1.139243F, 0F, 0F));
 
         leftKnee.addOrReplaceChild("leftFoot", CubeListBuilder.create()
-                .texOffs(320, 221).addBox(-12F, 0F, -21F, 24F, 8F, 34F),
-                PartPose.offsetAndRotation(0F, 26F, 0F, -0.69316F, 0F, 0F));
+                .texOffs(300, 460).addBox(-8F, 0F, -16F, 16F, 8F, 25F),
+                PartPose.offsetAndRotation(0F, 38F, 0F, -0.569621F, 0F, 0F));
+
+        tower.addOrReplaceChild("leftEye", CubeListBuilder.create()
+                .texOffs(382, 460).addBox(-2.5F, -5F, -0.25F, 5F, 10F, 1F),
+                PartPose.offset(18F, -87F, -29.5F));
 
         PartDefinition leftForePane = tower.addOrReplaceChild("leftForePane", CubeListBuilder.create()
                 .texOffs(456, 110).addBox(-2F, -13F, -11F, 4F, 26F, 22F),
