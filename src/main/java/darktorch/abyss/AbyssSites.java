@@ -55,11 +55,9 @@ final class AbyssSites {
             case POOL -> pool(s);
             case REMNANT -> {
                 switch (AbyssPlaces.remnant(i)) {
-                    case 0 -> throne(s);
+                    case 0, 3, 4 -> KeterRemnants.build(s, AbyssPlaces.remnant(i));
                     case 1 -> doorway(s);
                     case 2 -> stair(s);
-                    case 3 -> table(s);
-                    case 4 -> colonnade(s);
                     default -> casts(s);
                 }
             }
@@ -298,7 +296,7 @@ final class AbyssSites {
         boolean doubting = s.b.doubting;
         s.b.doubting = false;
         if (s.roll(0, 1, 82) < real) s.chest(0, 1, z, S, "daat");
-        else s.b.put(s.wx(0, z), s.y + 1, s.wz(0, z), block("doubt_chest").setValue(net.minecraft.world.level.block.ChestBlock.FACING, s.face(S)), "minecraft:chest", t -> {});
+        else s.b.put(s.wx(0, z), s.y + 1, s.wz(0, z), block("doubt_chest").setValue(net.minecraft.world.level.block.ChestBlock.FACING, s.face(S)), "darktorch:floor_chest", t -> {});
         s.b.doubting = doubting;
     }
 
@@ -433,27 +431,6 @@ final class AbyssSites {
             }
     }
 
-    private static void throne(Site s) {
-        // A dais of three steps, and one high-backed seat facing the void.
-        s.clear(-4, -4, 4, 4, 12);
-        for (int k = 0; k < 3; k++) {
-            int r = 4 - k;
-            s.fill(-r, 1 + k, -r, r, 1 + k, r - k, block("polished_crownstone"));
-            for (int dx = -r; dx <= r; dx++) s.stairs(dx, 1 + k, r - k, "crownstone_brick_stairs", N);
-        }
-        // Wide enough for something far bigger than you, its arms reaching forward to the edge of the dais.
-        for (int dx = -1; dx <= 1; dx++) s.stairs(dx, 4, -1, "halo_stone_stairs", N);
-        for (int side = -2; side <= 2; side += 4) {
-            s.fill(side, 4, -1, side, 5, 1, block("crownstone_bricks"));
-            s.set(side, 6, 1, block("halo_stone"));
-            s.set(side, 9, -2, block("halo_stone"));
-        }
-        s.fill(-2, 4, -2, 2, 8, -2, block("crownstone_bricks"));
-        s.fill(-1, 6, -2, 1, 8, -2, block("inscribed_halo_stone"));
-        s.fill(-1, 9, -2, 1, 9, -2, block("halo_stone"));
-        s.fill(0, 10, -2, 0, 11, -2, block("halo_stone"));
-    }
-
     private static void doorway(Site s) {
         s.clear(-3, -2, 3, 2, 8);
         s.fill(-3, 0, -2, 3, 0, 2, block("crownstone_bricks"));
@@ -479,50 +456,6 @@ final class AbyssSites {
             }
             if (k < 6) for (int y = 1; y < k; y++) s.fill(-1, y, 7 - k, 1, y, 7 - k, block("crownstone_bricks"));
         }
-    }
-
-    private static void table(Site s) {
-        s.clear(-3, -7, 3, 7, 4);
-        for (int dz = -5; dz <= 5; dz++) {
-            for (int dx = -1; dx <= 0; dx++) {
-                s.set(dx, 1, dz, Math.abs(dz) == 5 || dz == 0 ? block("crownstone_brick_wall") : Blocks.AIR.defaultBlockState());
-                s.set(dx, 2, dz, block("crownstone_slab").setValue(SlabBlock.TYPE, SlabType.TOP));
-                double set = s.roll(dx, dz, 2);
-                if (set < 0.3) s.set(dx, 3, dz, Blocks.CANDLE.defaultBlockState());
-                else if (set < 0.75) s.set(dx, 3, dz, block("pale_ash").setValue(PaleAshBlock.LAYERS, 1 + (int) (set * 3)));
-                else if (set < 0.85) s.set(dx, 3, dz, Blocks.FLOWER_POT.defaultBlockState());
-            }
-            if (dz % 2 == 0 && Math.abs(dz) < 5) {
-                if (s.roll(9, dz, 3) < 0.85) s.stairs(-3, 1, dz, "crownwood_stairs", W);
-                if (s.roll(8, dz, 3) < 0.85) s.stairs(2, 1, dz, "crownwood_stairs", E);
-            }
-        }
-        s.table(0, 3, 5, Tables.RARE_TABLE);
-        // One guest never left.
-        if (s.roll(7, 7, 3) < 0.6) {
-            BlockState guest = block("ash_cast").setValue(AshCastBlock.FACING, s.face(N));
-            s.set(0, 1, 7, guest);
-            s.set(0, 2, 7, guest.setValue(AshCastBlock.HALF, DoubleBlockHalf.UPPER));
-        }
-        s.stairs(-1, 1, -7, "halo_stone_stairs", N);
-        s.stairs(0, 1, -7, "halo_stone_stairs", N);
-    }
-
-    private static void colonnade(Site s) {
-        for (int side = -1; side <= 1; side += 2)
-            for (int k = -2; k <= 2; k++) {
-                int dx = side * 4, dz = k * 4, high = s.roll(dx, dz, 4) < 0.3 ? 2 + (int) (s.roll(dx, dz, 5) * 3) : 8;
-                if (Math.abs(dz) > 7 && s.i.r() < 17) continue;
-                s.fill(dx - 1, 0, dz - 1, dx + 1, 0, dz + 1, block("polished_crownstone"));
-                s.set(dx, 1, dz, block("halo_stone"));
-                s.fill(dx, 2, dz, dx, high, dz, block("crownstone_pillar"));
-                if (high == 8) s.set(dx, 8, dz, block("chiseled_crownstone"));
-                if (high == 8) {
-                    s.fill(dx - 1, 9, dz - 1, dx + 1, 9, dz + 1, block("crownstone_brick_slab"));
-                    s.set(dx, 9, dz, block("halo_stone"));
-                    s.set(dx, 10, dz, block("crownstone_brick_slab"));
-                } else s.set(dx + side, 1, dz + 1, block("crownstone_brick_slab"));
-            }
     }
 
     private static void casts(Site s) {

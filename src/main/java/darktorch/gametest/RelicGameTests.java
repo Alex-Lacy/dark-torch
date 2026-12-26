@@ -694,6 +694,24 @@ final class RelicGameTests {
         check(helper, darktorch.relic.Wings.closed(z), "the last note closes wings");
         darktorch.relic.Wings.forget(z);
         z.discard();
+        // A player's closed wings hold them in a glide: out of flight, not climbing, sinking slowly, never dropped.
+        var flier = helper.makeMockServerPlayerInLevel();
+        // (A mock player is always in creative; what counts here is what the abilities say.)
+        net.minecraft.world.level.GameType.SURVIVAL.updatePlayerAbilities(flier.getAbilities());
+        flier.snapTo(p.getX(), p.getY() + 30, p.getZ(), 0, 0);
+        flier.getAbilities().mayfly = true;
+        flier.getAbilities().flying = true;
+        flier.setDeltaMovement(0.3, 0.6, 0);
+        flier.fallDistance = 20;
+        flier.setOnGround(false);
+        darktorch.relic.Wings.forget(flier);
+        check(helper, darktorch.relic.Wings.close(flier, 80), "a player's wings close");
+        double up = flier.getDeltaMovement().y;
+        check(helper, !flier.getAbilities().flying, "out of flight");
+        check(helper, up <= -0.05 && up >= -0.25, "held in a slow sink, not dropped or climbing: " + up);
+        check(helper, flier.fallDistance == 0 && flier.getDeltaMovement().x == 0.3, "no fall is counted, and they keep going: " + flier.fallDistance);
+        darktorch.relic.Wings.forget(flier);
+        flier.discard();
     }
 
     static void ark(GameTestHelper helper, ServerPlayer p) {
@@ -738,12 +756,29 @@ final class RelicGameTests {
         check(helper, z.getHealth() == 8 && twin.getHealth() == 8, "each with half: " + z.getHealth() + ", " + twin.getHealth());
         check(helper, twin.getMainHandItem().isEmpty() && !z.getMainHandItem().isEmpty(), "the second has empty hands");
         check(helper, !darktorch.relic.Divider.divisible(z) && !darktorch.relic.Divider.divisible(twin), "neither divides again");
-        check(helper, darktorch.relic.Divider.resting(p), "then it rests a minute");
+        check(helper, darktorch.relic.Divider.resting(p), "then it rests");
+        check(helper, darktorch.relic.Divider.rests() == 400, "for 20 seconds: " + darktorch.relic.Divider.rests());
+        // A slime: its second is its size, and the pieces either one breaks into are marked too.
         var slime = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.SLIME, new BlockPos(1, 2, 1));
-        check(helper, !darktorch.relic.Divider.divisible(slime), "slimes (and every cube) are refused");
-        z.discard();
-        twin.discard();
-        slime.discard();
+        slime.setSize(4, true);
+        float whole = slime.getHealth();
+        check(helper, darktorch.relic.Divider.divisible(slime), "slimes can be divided");
+        var other = (net.minecraft.world.entity.monster.cubemob.AbstractCubeMob) darktorch.relic.Divider.divide(level, slime, null);
+        check(helper, other != null && other.getSize() == 4 && other.getHealth() == whole / 2, "the second slime is the same size, with half: " + (other == null ? "none" : other.getSize() + ", " + other.getHealth()));
+        var ate = new java.util.ArrayList<net.minecraft.world.entity.Mob>();
+        var splitting = new net.neoforged.neoforge.event.entity.living.MobSplitEvent(other, ate);
+        var piece = net.minecraft.world.entity.EntityTypes.SLIME.create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+        ate.add(piece);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(splitting);
+        check(helper, darktorch.relic.Divider.divided(piece) && !darktorch.relic.Divider.divisible(piece), "a piece of a divided slime can't be divided");
+        // A villager: its second is a nitwit. The wandering trader is refused.
+        var villager = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.VILLAGER, new BlockPos(3, 2, 1));
+        var nitwit = (net.minecraft.world.entity.npc.villager.Villager) darktorch.relic.Divider.divide(level, villager, null);
+        check(helper, nitwit != null && nitwit.getVillagerData().profession().is(net.minecraft.world.entity.npc.villager.VillagerProfession.NITWIT), "a villager's second is a nitwit");
+        var trader = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.WANDERING_TRADER, new BlockPos(3, 2, 3));
+        check(helper, !darktorch.relic.Divider.divisible(trader), "the wandering trader is refused");
+        check(helper, new ItemStack(net.minecraft.world.item.Items.SLIME_BALL).is(darktorch.relic.Divider.NEVER), "the second never drops slimeballs");
+        for (var e : new net.minecraft.world.entity.Entity[] {z, twin, slime, other, piece, villager, nitwit, trader}) if (e != null) e.discard();
         darktorch.relic.Divider.rest(p, false);
         Relics.takeOff(p, Relics.DIVIDER.get());
     }

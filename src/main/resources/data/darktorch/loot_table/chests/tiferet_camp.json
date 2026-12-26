@@ -201,6 +201,19 @@
           }
         }
       ]
+    },
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:random_chance",
+        "chance": 0.0833
+      },
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "darktorch:pilgrims_badge"
+        }
+      ]
     }
   ],
   "random_sequence": "darktorch:chests/tiferet_camp"

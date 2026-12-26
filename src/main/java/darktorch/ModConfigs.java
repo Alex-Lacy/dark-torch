@@ -77,6 +77,9 @@ public final class ModConfigs {
             .comment("The Executioner's blows keep the other bosses' rules: light armour takes at most half again, nobody dies of one blow from full health, and he takes",
                     "no more than 8 hearts in any 3 seconds. The block is outside all of it. Off puts back his blows from before.")
             .define("executionerInLine", true);
+    public static final ModConfigSpec.IntValue DIVIDER_REST = BUILDER
+            .comment("How long the Divider rests after each use, in seconds (balance/floor-changes.md, Part R5; AL asked for 15 to 20). It was 60 before 26 December.")
+            .defineInRange("dividerRestSeconds", 20, 1, 3600);
 
     public static final ModConfigSpec.BooleanValue COMPANION_WORKS = BUILDER
             .comment("The Eleventh may break and place blocks (trees, exposed ore, ripe crops, torches), only where its owner could.")

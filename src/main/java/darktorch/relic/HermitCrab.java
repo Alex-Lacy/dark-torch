@@ -126,7 +126,7 @@ public final class HermitCrab extends PathfinderMob {
     public Works works() {
         BlockState b = wears();
         if (b == null) return Works.HAT;
-        if (b.is(Blocks.CHEST)) return Works.CHEST;
+        if (darktorch.abyss.FloorChestBlock.is(b)) return Works.CHEST;
         if (b.is(Blocks.BARREL)) return Works.BARREL;
         if (b.is(Blocks.FURNACE)) return Works.FURNACE;
         if (b.is(Blocks.CRAFTING_TABLE)) return Works.CRAFTING_TABLE;
@@ -135,7 +135,7 @@ public final class HermitCrab extends PathfinderMob {
     }
 
     public static boolean works(ItemStack s) {
-        return s.is(Blocks.CHEST.asItem()) || s.is(Blocks.BARREL.asItem()) || s.is(Blocks.FURNACE.asItem()) || s.is(Blocks.CRAFTING_TABLE.asItem()) || s.is(Blocks.JUKEBOX.asItem());
+        return s.getItem() instanceof net.minecraft.world.item.BlockItem i && darktorch.abyss.FloorChestBlock.is(i.getBlock().defaultBlockState()) || s.is(Blocks.BARREL.asItem()) || s.is(Blocks.FURNACE.asItem()) || s.is(Blocks.CRAFTING_TABLE.asItem()) || s.is(Blocks.JUKEBOX.asItem());
     }
 
     /** Nothing in its shell: no chest goods, no furnace goods, no disc. */

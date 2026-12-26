@@ -68,6 +68,9 @@ public final class AbyssBlocks {
     public static final DeferredBlock<ThornBlock> CROWNWOOD_THORN = block("crownwood_thorn", ThornBlock::new, p -> p.mapColor(MapColor.SAND).strength(0.4f).noOcclusion().noCollision().sound(SoundType.BONE_BLOCK).pushReaction(PushReaction.POPPED));
     public static final DeferredBlock<Block> HALO_STONE = stone("halo_stone", MapColor.GOLD, 2.5f, SoundType.COPPER), INSCRIBED_HALO_STONE = stone("inscribed_halo_stone", MapColor.GOLD, 2.5f, SoundType.COPPER);
     static { family("halo_stone", HALO_STONE, false); }
+    /** What the bell and the trumpet were cast from. Worth nothing, and good for nothing but the look of it. */
+    public static final DeferredBlock<Block> BELLMETAL = stone("bellmetal", MapColor.TERRACOTTA_GRAY, 2.5f, SoundType.HEAVY_CORE), BANDED_BELLMETAL = stone("banded_bellmetal", MapColor.TERRACOTTA_GRAY, 2.5f, SoundType.HEAVY_CORE);
+    static { family("bellmetal", BELLMETAL, false); }
     public static final DeferredBlock<PinionBlock> PINION = block("pinion", PinionBlock::new, p -> plant(p, MapColor.SNOW).sound(SoundType.WOOL).offsetType(BlockBehaviour.OffsetType.XZ));
     public static final DeferredBlock<GhostGrassBlock> GHOST_GRASS = block("ghost_grass", GhostGrassBlock::new, p -> plant(p, MapColor.SNOW).replaceable().sound(SoundType.HANGING_ROOTS).offsetType(BlockBehaviour.OffsetType.XZ));
     public static final DeferredBlock<net.minecraft.world.level.block.GlowLichenBlock> ASH_LICHEN = block("ash_lichen", net.minecraft.world.level.block.GlowLichenBlock::new, p -> plant(p, MapColor.SNOW).replaceable().sound(SoundType.GLOW_LICHEN));
@@ -547,6 +550,19 @@ public final class AbyssBlocks {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PetardBlock.Keg>> PETARD_ENTITY = BLOCK_ENTITIES.register("petard", () -> new BlockEntityType<>(PetardBlock.Keg::new, PETARD.get()));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MaidenBlock.Jaws>> MAIDEN_ENTITY = BLOCK_ENTITIES.register("maiden", () -> new BlockEntityType<>(MaidenBlock.Jaws::new, MAIDEN.get()));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<CrucibleBlock.Pot>> CRUCIBLE_ENTITY = BLOCK_ENTITIES.register("crucible", () -> new BlockEntityType<>(CrucibleBlock.Pot::new, CRUCIBLE.get()));
+    /** Each floor's chest, by its number, in the wood that grows there. The last one is for the Kingdom and whatever is under it. */
+    private static final List<DeferredBlock<FloorChestBlock>> FLOOR_CHESTS = List.of(chest("crownwood", MapColor.SAND), chest("starwood", MapColor.STONE), chest("ebonwood", MapColor.COLOR_BLACK), chest("plain", MapColor.COLOR_GRAY),
+            chest("mercywood", MapColor.COLOR_LIGHT_BLUE), chest("emberwood", MapColor.COLOR_RED), chest("heartwood", MapColor.GOLD), chest("laurelwood", MapColor.TERRACOTTA_GREEN), chest("hallwood", MapColor.COLOR_BROWN),
+            chest("tidewood", MapColor.COLOR_LIGHT_GRAY), chest("olive", MapColor.WOOD));
+    /** Da'at's chest that isn't there is one of these too, so that nothing tells it from the ones that are. */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FloorChestBlock.Entity>> FLOOR_CHEST_ENTITY = BLOCK_ENTITIES.register("floor_chest", () -> new BlockEntityType<>(FloorChestBlock.Entity::new,
+            java.util.stream.Stream.concat(java.util.stream.Stream.of(DOUBT_CHEST), FLOOR_CHESTS.stream()).map(DeferredBlock::get).toArray(Block[]::new)));
+
+    /** The chest that belongs on a floor. */
+    public static BlockState chest(int slab) {
+        return FLOOR_CHESTS.get(Math.min(slab, FLOOR_CHESTS.size() - 1)).get().defaultBlockState();
+    }
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BloodChestBlock.Chest>> BLOOD_CHEST_ENTITY = BLOCK_ENTITIES.register("blood_chest", () -> new BlockEntityType<>(BloodChestBlock.Chest::new, BLOOD_CHEST.get()));
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("abyss", () -> CreativeModeTab.builder()
@@ -554,17 +570,11 @@ public final class AbyssBlocks {
             .withTabsBefore(ResourceKey.create(Registries.CREATIVE_MODE_TAB, DarkTorchMod.id("darktorch")))
             .displayItems((params, out) -> TAB_ORDER.forEach(i -> out.accept(i.get()))).build());
 
-    /** The game's own chest entity stands for the chest that isn't there, so that the two are drawn alike. */
-    private static void chests(net.neoforged.neoforge.event.BlockEntityTypeAddBlocksEvent event) {
-        event.modify(net.minecraft.world.level.block.entity.BlockEntityTypes.CHEST, DOUBT_CHEST.get());
-    }
-
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         TABS.register(modBus);
-        modBus.addListener(AbyssBlocks::chests);
     }
 
     /** Adds an item from elsewhere (relics, spawn eggs) to the Abyss tab. */
@@ -618,6 +628,10 @@ public final class AbyssBlocks {
     private static DeferredBlock<TransparentBlock> glass(String id) {
         return block(id, TransparentBlock::new, p -> p.mapColor(MapColor.NONE).strength(0.3f).sound(SoundType.GLASS).noOcclusion()
                 .isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q, near) -> false));
+    }
+
+    private static DeferredBlock<FloorChestBlock> chest(String wood, MapColor colour) {
+        return block(wood + "_chest", FloorChestBlock::new, p -> p.mapColor(colour).strength(2.5f).sound(SoundType.WOOD));
     }
 
     private static DeferredBlock<RotatedPillarBlock> log(String id, MapColor colour) {

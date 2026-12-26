@@ -17,7 +17,13 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.monster.cubemob.AbstractCubeMob;
-import net.minecraft.world.entity.npc.villager.AbstractVillager;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
+import net.minecraft.world.entity.npc.wanderingtrader.WanderingTrader;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.neoforged.neoforge.event.entity.living.LivingConversionEvent;
+import net.neoforged.neoforge.event.entity.living.MobSplitEvent;
 import net.minecraft.world.item.Item;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent;
@@ -27,20 +33,27 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * The Divider (relics/build-entries/01-keter.md, with the council's fix). With an empty main hand, lay it on a mob and hold for a
  * second: the mob comes apart into two, each with half the health it had and all of its strength. The second is a fresh one of the
  * same kind with empty hands, which drops only what its kind always drops, less anything in {@code darktorch:divider_never}. Both
- * give half experience, and neither can be divided again. Once a minute. Provisional, for AL's review.
+ * give half experience, and neither can be divided again. It rests 20 seconds (config). A villager's second is a nitwit, a cube's
+ * second is its size, and the mark passes to whatever a divided mob splits or turns into (balance/floor-changes.md, Part R5).
+ * Provisional, for AL's review.
  */
 public final class Divider {
     private Divider() {}
 
     public static final TagKey<Item> NEVER = TagKey.create(Registries.ITEM, DarkTorchMod.id("divider_never"));
-    public static final int HOLD = 20, RESTS = 20 * 60, LETS_GO = 8;
+    public static final int HOLD = 20, LETS_GO = 8, FREEZE = 12;
+
+    /** Its rest, in ticks. */
+    public static int rests() {
+        return darktorch.ModConfigs.DIVIDER_REST.getAsInt() * 20;
+    }
     private static final String MARK = "darktorch_divided", TWIN = "darktorch_twin", RESTED = "darktorch_divider_rested";
     private record Laying(UUID on, long since, long last) {}
     private static final Map<UUID, Laying> LAYING = new HashMap<>();
 
-    /** Refused: bosses and anything as big, villagers, pets, players, slimes and magma cubes, copies, Kings, and anything already divided. */
+    /** Refused: bosses and anything as big, the wandering trader, pets, players, copies, Kings, and anything already divided. */
     public static boolean divisible(Mob m) {
-        if (ClarentItem.great(m) || ClarentItem.huge(m) || m instanceof AbstractVillager || m instanceof AbstractCubeMob) return false;
+        if (ClarentItem.great(m) || ClarentItem.huge(m) || m instanceof WanderingTrader) return false;
         if (m instanceof OwnableEntity o && o.getOwnerReference() != null) return false;
         if (m instanceof darktorch.king.KingOfTithes || m.getPersistentData().contains(MARK)) return false;
         if (m instanceof darktorch.abyss.mob.RisenPlayer || m instanceof Sleepwalker) return false;
@@ -73,23 +86,30 @@ public final class Divider {
         float half = Math.max(1, m.getHealth() / 2);
         twin.snapTo(m.getX(), m.getY(), m.getZ(), m.getYRot() + 180, m.getXRot());
         twin.setBaby(m.isBaby());
+        // The size first, so that the health it's given is halved from the right whole.
+        if (m instanceof AbstractCubeMob cube && twin instanceof AbstractCubeMob other) other.setSize(cube.getSize(), true);
+        // A villager's second is a nitwit, with no trades.
+        if (m instanceof Villager v && twin instanceof Villager w)
+            w.setVillagerData(v.getVillagerData().withProfession(level.registryAccess(), VillagerProfession.NITWIT));
         level.addFreshEntity(twin);
         twin.setHealth(half);
         m.setHealth(half);
         m.getPersistentData().putBoolean(MARK, true);
         twin.getPersistentData().putBoolean(MARK, true);
         twin.getPersistentData().putBoolean(TWIN, true);
+        // Both stand still a moment while it happens.
+        for (Mob one : new Mob[] {m, twin}) one.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, FREEZE, 9, false, false));
         // The halves step apart.
         var side = m.getLookAngle().cross(new net.minecraft.world.phys.Vec3(0, 1, 0)).normalize().scale(0.25);
         m.push(side.x, 0.1, side.z);
         twin.push(-side.x, 0.1, -side.z);
         if (by != null) {
-            by.getPersistentData().putLong(RESTED, level.getGameTime() + RESTS);
-            // Its light goes out for the minute it rests.
+            by.getPersistentData().putLong(RESTED, level.getGameTime() + rests());
+            // Its light goes out while it rests.
             var places = Relics.places(by);
             for (int i = 0; i < places.size(); i++) if (places.get(i).is(Relics.DIVIDER.get())) {
                 var glove = places.get(i).copy();
-                glove.set(Relics.RESTS_UNTIL.get(), level.getGameTime() + RESTS);
+                glove.set(Relics.RESTS_UNTIL.get(), level.getGameTime() + rests());
                 Relics.put(by, i, glove);
             }
             if (m.getTarget() == null) twin.setTarget(null);
@@ -105,7 +125,7 @@ public final class Divider {
     }
 
     public static void rest(ServerPlayer p, boolean on) {
-        if (on) p.getPersistentData().putLong(RESTED, p.level().getGameTime() + RESTS);
+        if (on) p.getPersistentData().putLong(RESTED, p.level().getGameTime() + rests());
         else p.getPersistentData().remove(RESTED);
     }
 
@@ -117,6 +137,20 @@ public final class Divider {
     /** Both halves give half experience. */
     static void halfExperience(LivingExperienceDropEvent event) {
         if (event.getEntity().getPersistentData().contains(MARK)) event.setDroppedExperience(event.getDroppedExperience() / 2);
+    }
+
+    /** A divided cube's pieces are divided too, and so is a copy's: the mark and the twin's lot pass on. */
+    static void split(MobSplitEvent event) {
+        for (Mob child : event.getChildren()) pass(event.getParent(), child);
+    }
+
+    /** A mob that turns into another (a zombie drowning, a villager struck) keeps its mark. */
+    static void turned(LivingConversionEvent.Post event) {
+        pass(event.getEntity(), event.getOutcome());
+    }
+
+    private static void pass(net.minecraft.world.entity.Entity from, net.minecraft.world.entity.Entity to) {
+        for (String key : new String[] {MARK, TWIN}) if (from.getPersistentData().contains(key)) to.getPersistentData().putBoolean(key, true);
     }
 
     public static boolean divided(Mob m) {
