@@ -1,0 +1,7 @@
+{
+ "parent": "minecraft:block/cube_all",
+ "textures": {
+  "all": "darktorch:block/abyss/laurel_leaves"
+ },
+ "render_type": "minecraft:cutout"
+}

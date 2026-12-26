@@ -32,7 +32,7 @@ final class AbyssSites {
             Site s = new Site(b, i);
             b.doubting = i.slab() == AbyssMap.DAAT;
             FindSites.build(s);
-            if (b.doubting) coffer(s, 5, 1 / 12.0);
+            if (b.doubting) coffer(s, 5, FindSites.real(i.find()));
             b.doubting = false;
             return;
         }
@@ -262,11 +262,13 @@ final class AbyssSites {
             s.set(0, 3, -1, block("doubt_lantern"));
         } else if (i.kind() == AbyssMap.Kind.DOUBT_WOOD || i.kind() == AbyssMap.Kind.DOUBT_GROVE) for (int k = 0, n = i.kind() == AbyssMap.Kind.DOUBT_WOOD ? 6 : 11; k < n; k++) {
             // A few trees about, or a ring of them round one that stands alone.
-            double a = (k + s.roll(k, 3, 81) * (n == 6 ? 0.6 : 0.3)) * Math.PI * 2 / n, d = n == 6 ? 4.5 + s.roll(k, 4, 81) * 3 : 13 + s.roll(k, 4, 81) * 2;
+            double a = (k + s.roll(k, 3, 81) * (n == 6 ? 0.6 : 0.3)) * Math.PI * 2 / n, d = n == 6 ? 4.5 + s.roll(k, 4, 81) * 3 : 14.5 + s.roll(k, 4, 81) * 2;
             int dx = (int) Math.round(Math.cos(a) * d), dz = (int) Math.round(Math.sin(a) * d), high = 4 + (int) (s.roll(k, 5, 81) * 3);
             for (int y = high - 2; y <= high + 1; y++) {
                 int w = y > high - 1 ? 1 : 2;
-                for (int ox = -w; ox <= w; ox++) for (int oz = -w; oz <= w; oz++) if (Math.abs(ox) + Math.abs(oz) < w * 2) s.set(dx + ox, y, dz + oz, leaf);
+                // Those of a ring lean in toward the one in the middle.
+                int inX = n == 11 ? -(int) Math.signum(Math.round(dx / 10.0)) : 0, inZ = n == 11 ? -(int) Math.signum(Math.round(dz / 10.0)) : 0;
+                for (int ox = -w; ox <= w; ox++) for (int oz = -w; oz <= w; oz++) if (Math.abs(ox) + Math.abs(oz) < w * 2) s.set(dx + ox + inX, y, dz + oz + inZ, leaf);
             }
             s.fill(dx, 0, dz, dx, high, dz, log);
         }
@@ -408,18 +410,6 @@ final class AbyssSites {
                 if (d > 4.6) continue;
                 s.set(dx, 0, dz, d > 3.4 ? Blocks.CRYING_OBSIDIAN.defaultBlockState() : d > 2.4 ? block("inscribed_halo_stone") : block("polished_crownstone"));
                 for (int k = 1; k < 4; k++) s.set(dx, k, dz, Blocks.AIR.defaultBlockState());
-            }
-        // The heap of ash that has the Divider in it, when nobody has that. Everyone walks past it.
-        if (s.x != 0 || s.z != 0) return;
-        for (int dx = -3; dx <= 3; dx++)
-            for (int dz = -3; dz <= 3; dz++) {
-                double d = AbyssMap.hypot(dx, dz);
-                int deep = (int) Math.round(8 - d * 1.9 + (s.roll(dx, dz, 92) - 0.5) * 1.6);
-                if (d > 3.1 || deep < 1) continue;
-                long x = s.x + RelicSites.HEAP_X + dx, z = s.z + RelicSites.HEAP_Z + dz;
-                s.b.put(x, s.y, z, block("crownstone"));
-                s.b.put(x, s.y + 1, z, block("pale_ash").setValue(PaleAshBlock.LAYERS, d < 0.5 ? 8 : Math.min(deep, 7)));
-                for (int k = 2; k < 5; k++) s.b.put(x, s.y + k, z, Blocks.AIR.defaultBlockState());
             }
     }
 

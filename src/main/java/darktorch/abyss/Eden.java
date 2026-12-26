@@ -136,32 +136,73 @@ public final class Eden {
         return null;
     }
 
-    /** Where the fruit hangs, and where the serpent lies, from a grove's middle. */
-    private static final int[] FRUIT = {1, 4, 2}, FOOT = {-1, 1, 1};
+    /** Where the fruit hangs, and the foot of the limb the serpent winds round, from a grove's middle. */
+    private static final int[] FRUIT = {5, 5, 0}, FOOT = {8, 1, 0};
 
+    /**
+     * The one tree in the middle, twice as high as the ring round it and far wider, pale under a dark flat crown, on a mound of its own. A true one
+     * and a false one are the same but for the serpent, so nobody can tell from here. A limb comes down from the end of the lowest bough to the ground.
+     */
     static void build(Site s) {
         Tree real = real(s.i);
         boolean glows = real == null ? s.roll(1, 1, 420) < GLOWS : real == Tree.LIFE;
-        BlockState wood = real == null ? AbyssSites.block("doubt_log") : (real == Tree.LIFE ? AbyssBlocks.LIFE_WOOD : AbyssBlocks.KNOWLEDGE_WOOD).get().defaultBlockState();
-        BlockState leaf = real == null ? AbyssSites.block(glows ? "doubt_glow" : "doubt_leaves") : (glows ? AbyssBlocks.LIFE_LEAVES : AbyssBlocks.KNOWLEDGE_LEAVES).get().defaultBlockState();
-        // Its crown first, so that the wood goes through it.
-        crown(s, 0, 11, 0, 3.6, leaf);
-        int[][] boughs = {{1, 0, 5, 5}, {-1, 0, 7, 4}, {0, 1, 5, 5}, {0, -1, 6, 5}};
-        for (int[] b : boughs) crown(s, b[0] * b[3], b[2] + 2, b[1] * b[3], 2.4, leaf);
-        for (int[] b : boughs) for (int k = 1; k <= b[3]; k++) s.set(b[0] * k, b[2] + (k > 3 ? 1 : 0), b[1] * k, wood);
-        s.fill(0, 0, 0, 0, 11, 0, wood);
-        for (int[] r : new int[][] {{1, 0}, {-1, 0}, {0, -1}}) s.set(r[0], 1, r[1], wood);
-        s.set(1, 5, 2, wood);
+        BlockState wood = real == null ? AbyssSites.block("doubt_bark") : (real == Tree.LIFE ? AbyssBlocks.LIFE_WOOD : AbyssBlocks.KNOWLEDGE_WOOD).get().defaultBlockState();
+        BlockState leaf = real == null ? AbyssSites.block(glows ? "doubt_glow" : "doubt_crown") : (glows ? AbyssBlocks.LIFE_LEAVES : AbyssBlocks.KNOWLEDGE_LEAVES).get().defaultBlockState();
+        for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) {
+            double d = AbyssMap.hypot(x - 0.5, z - 0.5) + s.roll(x, z, 422) * 0.8;
+            for (int y = 1; y <= 2; y++) if (d < (y == 1 ? 6.6 : 4.2)) s.set(x, y, z, AbyssSites.block("doubt_earth"));
+        }
+        // Its crown first, in flat clouds one over another like an old cedar's, so that the wood goes through it.
+        plate(s, 0.5, 12, 0.5, 5.6, leaf);
+        plate(s, 0.5, 13, 0.5, 4.4, leaf);
+        plate(s, 0.5, 14, 0.5, 2.4, leaf);
+        // Which way each bough goes, how high it starts, how far it goes, how much it climbs, and how wide the cloud at the end of it is.
+        int[][] boughs = {{1, 0, 7, 10, 1, 35}, {-1, 0, 8, 8, 2, 43}, {0, 1, 9, 8, 2, 40}, {0, -1, 7, 8, 2, 39}, {1, 1, 10, 5, 1, 30}, {-1, -1, 10, 5, 1, 32}, {1, -1, 9, 5, 1, 27}};
+        for (boolean leaves : new boolean[] {true, false}) for (int[] b : boughs) {
+            int x = 0, z = 0, y = b[2];
+            for (int k = 1; k <= b[3]; k++) {
+                x = (b[0] > 0 ? 1 : 0) + b[0] * k;
+                z = (b[1] > 0 ? 1 : 0) + b[1] * k;
+                // It wanders a little on its way, but for the lowest, which has the fruit on it.
+                if (b[2] > 7 && k > 3) {
+                    if (b[0] == 0) x += s.roll(b[2], b[1], 423) < 0.5 ? 1 : -1;
+                    if (b[1] == 0) z += s.roll(b[2], b[0], 423) < 0.5 ? 1 : -1;
+                }
+                y = b[2] + (b[4] * k + b[3] / 2) / b[3];
+                if (leaves) continue;
+                s.set(x, y, z, wood);
+                if (k < 3) s.set(x, y - 1, z, wood);
+                // Where it climbs, it's as thick as two.
+                if ((b[4] * k + b[3] / 2) / b[3] > (b[4] * (k - 1) + b[3] / 2) / b[3]) s.set(x, y - 1, z, wood);
+            }
+            if (leaves) {
+                plate(s, x, y + 1, z, b[5] / 10.0, leaf);
+                plate(s, x - b[0] * 0.5, y + 2, z - b[1] * 0.5, b[5] / 10.0 - 1.5, leaf);
+            }
+        }
+        s.fill(0, 0, 0, 1, 12, 1, wood);
+        // Great roots, down off the mound, each its own length and going its own way. They're also the way up.
+        double[] roots = {0.75, 1.9, 2.75, 3.6, 4.5, 5.6};
+        for (int n = 0; n < roots.length; n++) {
+            double way = roots[n] + (s.roll(n, 0, 424) - 0.5) * 0.4, bend = (s.roll(n, 1, 424) - 0.5) * 0.14, x = 0.5, z = 0.5, far = 5.5 + s.roll(n, 2, 424) * 2.5, high = 4.6 + s.roll(n, 3, 424);
+            for (double d = 0.5; d <= far; d += 0.5) {
+                x += Math.cos(way) * 0.5;
+                z += Math.sin(way) * 0.5;
+                way += bend;
+                int up = (int) Math.round(1 + high * Math.pow(1 - d / (far + 0.5), 1.6));
+                s.fill((int) Math.round(x), 0, (int) Math.round(z), (int) Math.round(x), up, (int) Math.round(z), wood);
+            }
+        }
+        s.fill(FOOT[0], FOOT[1], FOOT[2], FOOT[0], 7, FOOT[2], wood);
+        s.set(FRUIT[0], FRUIT[1] + 1, FRUIT[2], real == null ? AbyssSites.block("doubt_stalk") : (real == Tree.LIFE ? AbyssBlocks.LIFE_STALK : AbyssBlocks.KNOWLEDGE_STALK).get().defaultBlockState());
         // What's false always bears. What's true bears while its fruit is on no one (tick).
         if (real == null) s.set(FRUIT[0], FRUIT[1], FRUIT[2], AbyssSites.block(glows ? "doubt_pale_fruit" : "doubt_dark_fruit"));
     }
 
-    private static void crown(Site s, int x, int y, int z, double r, BlockState leaf) {
-        int n = (int) Math.ceil(r);
-        for (int dx = -n; dx <= n; dx++) for (int dy = -n; dy <= n; dy++) for (int dz = -n; dz <= n; dz++) {
-            double d = Math.sqrt(dx * dx + dy * dy * 1.9 + dz * dz) + s.roll((x + dx) * 31 + y + dy, z + dz, 421) * 0.9;
-            if (d <= r) s.set(x + dx, y + dy, z + dz, leaf);
-        }
+    /** One flat layer of leaves, ragged at its edge. */
+    private static void plate(Site s, double x, int y, double z, double r, BlockState leaf) {
+        for (int bx = (int) Math.floor(x - r); bx <= x + r; bx++) for (int bz = (int) Math.floor(z - r); bz <= z + r; bz++)
+            if (AbyssMap.hypot(bx - x, bz - z) + s.roll(bx * 31 + y, bz, 421) * 1.3 <= r) s.set(bx, y, bz, leaf);
     }
 
     private static BlockPos at(AbyssMap.Island i, int[] from) {
@@ -179,7 +220,7 @@ public final class Eden {
             Block hangs = (tree == Tree.LIFE ? AbyssBlocks.LIFE_FRUIT : AbyssBlocks.KNOWLEDGE_FRUIT).get();
             boolean out = RelicRegister.of(level).isOut(tree.fruit()), there = level.getBlockState(fruit).is(hangs);
             if (out && there) level.setBlock(fruit, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-            else if (!out && level.getBlockState(fruit).isAir()) level.setBlock(fruit, hangs.defaultBlockState(), Block.UPDATE_ALL);
+            else if (!out && level.getBlockState(fruit).isAir() && level.getBlockState(fruit.above()).getBlock() instanceof Stalk) level.setBlock(fruit, hangs.defaultBlockState(), Block.UPDATE_ALL);
             if (tree == Tree.KNOWLEDGE) serpent(level, foot);
         }
     }
@@ -259,8 +300,21 @@ public final class Eden {
         }
     }
 
+    public static final class Stalk extends Wood {
+        private static final VoxelShape SHAPE = Block.column(2, 0, 16);
+
+        public Stalk(Properties properties, Tree tree) {
+            super(properties, tree);
+        }
+
+        @Override
+        VoxelShape shape() {
+            return SHAPE;
+        }
+    }
+
     public static final class Fruit extends Wood {
-        private static final VoxelShape SHAPE = Block.column(7, 5, 16);
+        private static final VoxelShape SHAPE = Block.column(9, 5, 16);
 
         public Fruit(Properties properties, Tree tree) {
             super(properties, tree);
