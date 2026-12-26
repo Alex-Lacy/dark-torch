@@ -80,9 +80,10 @@ public class AshCastBlock extends Block {
         }
         BlockState ash = AbyssBlocks.PALE_ASH.get().defaultBlockState().setValue(PaleAshBlock.LAYERS, 2);
         // What whoever it was had on them falls out of it, as it does when it's broken.
-        Block.dropResources(state.setValue(HALF, DoubleBlockHalf.LOWER), server, foot);
+        boolean empty = darktorch.fight.Watcher.empty(level, foot);
+        if (!empty) Block.dropResources(state.setValue(HALF, DoubleBlockHalf.LOWER), server, foot);
         server.setBlock(foot.above(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-        server.setBlock(foot, server.getBlockState(foot.below()).isFaceSturdy(server, foot.below(), Direction.UP) ? ash : Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        server.setBlock(foot, !empty && server.getBlockState(foot.below()).isFaceSturdy(server, foot.below(), Direction.UP) ? ash : Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         double x = foot.getX() + 0.5, y = foot.getY(), z = foot.getZ() + 0.5;
         // It hangs in the air for a second, so that it's seen by whoever walked into it.
         server.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.FALLING_DUST, ash), x, y + 1, z, 60, 0.25, 0.5, 0.25, 0.01);

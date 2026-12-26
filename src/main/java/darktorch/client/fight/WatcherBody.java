@@ -18,9 +18,9 @@ final class WatcherBody {
     }
 
     static void body(Rig r, FightState s) {
-        if (!(s.act instanceof Act act) || act != Act.CAUGHT && act != Act.CHANGES && act != Act.SITS && (act != Act.SHOWS || s.more[2] == 0) && s.dying < 0) return;
+        if (!(s.act instanceof Act act) || act != Act.CAUGHT && act != Act.TAKES && act != Act.CHANGES && act != Act.SITS && (act != Act.SHOWS || s.more[2] == 0) && s.dying < 0) return;
         // The shard's light is on it, and there's no other here.
-        r.bright(true).tint(act == Act.SITS ? 0xFF9C968A : 0xFFE2DACA);
+        r.bright(true).tint(act == Act.SITS ? 0xFF9C968A : 0xFF6A645C);
         // One moment out of a walk, another each time. It doesn't move again until it isn't seen.
         float stride = Mth.sin(s.more[1] * 2.1f) > 0 ? 1 : -1, tilt = Mth.sin(s.more[1] * 5.3f);
         if (s.dying >= 0) {
@@ -30,8 +30,9 @@ final class WatcherBody {
             return;
         }
         if (act == Act.SITS) sits(r);
+        else if (act == Act.TAKES) holds(r);
         else if (act == Act.CHANGES) {
-            float down = s.form == 1 ? s.t(8, 40) : 0;
+            float down = s.form == 1 ? s.t(6, 26) : 0;
             if (down < 0.5f) walks(r, stride, tilt, 0);
             else crawls(r, stride);
         } else if (s.form == 1) crawls(r, stride);
@@ -52,6 +53,17 @@ final class WatcherBody {
         chest(r);
         for (int side = -1; side <= 1; side += 2) arm(r, side, side * stride * 20 + 6, 10 + 5 * side * tilt, 1.35f);
         head(r, 9 * tilt, whole);
+        r.pop();
+    }
+
+    /** Both feet together, bent over, and its hands out to somebody's head. */
+    private static void holds(Rig r) {
+        for (int side = -1; side <= 1; side += 2) r.push().move(side * 0.16, 1.7, 0).nod(-4).hang(ASH, 0.16, 0.95, 0.16).move(0, -0.92, 0).nod(8).hang(PALE, 0.13, 0.86, 0.13).move(0, -0.84, 0.12).stand(ASH, 0.18, 0.06, 0.46).pop();
+        for (int k = 0; k < 9; k++) r.push().turn(k * 40 + 11).move(0, 1.95, 0.2).nod(-4).hang(k % 3 == 0 ? PALE : ASH, 0.2, 1.15f + 0.42f * Mth.sin(k * 2.7f), 0.05).pop();
+        r.push().move(0, 1.62, 0).nod(20);
+        chest(r);
+        for (int side = -1; side <= 1; side += 2) r.push().move(side * 0.4, 0.05, 0).lean(side * 4).nod(-70).hang(ASH, 0.12, 0.8, 0.12).move(0, -0.78, 0).lean(side * -14).nod(-6).hang(PALE, 0.09, 0.85, 0.09).move(0, -0.84, 0).nod(20).stand(PALE, 0.02, 0.02, 0.02).pop();
+        head(r, 0, 0);
         r.pop();
     }
 
@@ -132,6 +144,12 @@ final class WatcherBody {
             case "image" -> {
                 image(r, s);
             }
+            case "goal" -> {
+                // Where it can be ended.
+                r.bright(true).tint(gold(0.75f + 0.25f * Mth.sin(s.age * 0.25f)));
+                for (int k = 0; k < 28; k++) r.push().turn(k * 360f / 28 + s.age).move(0, 0.04, 3.4).box(LIGHT, -0.22, 0, -0.05, 0.22, 0.02, 0.05).pop();
+                r.plain();
+            }
             case "hands" -> {
                 float down = Mth.clamp(s.age / 5, 0, 1);
                 for (int side = -1; side <= 1; side += 2) {
@@ -157,8 +175,7 @@ final class WatcherBody {
         if (room < 0.3) return;
         r.push().move(0, 0.21, 0).turn(s.yaw + (float) Math.toDegrees(Math.atan2(way.x, way.z))).size(1, 0.03f, (float) (room / 3.6)).nod(90).bright(true).tint(0xFF1E1C1F);
         float stride = Mth.sin(s.age * 0.35f);
-        if (s.state == 1) crawls(r, stride);
-        else walks(r, stride, 0, 0);
+        walks(r, stride, 0, 0);
         r.plain().pop();
     }
 
@@ -212,6 +229,12 @@ final class WatcherBody {
         if (s.state == 0) return;
         if (s.state == 2) {
             for (int k = 0; k < 4; k++) r.push().turn(k * 90).tint(0xFF1C1B1A).box(DARK, -0.06, 0.3, 0.5, 0.06, 4.7, 0.51).plain().pop();
+            return;
+        }
+        if (s.state == 4) {
+            // Strike it now.
+            float beats = 0.72f + 0.28f * Mth.sin(s.age * 0.9f);
+            for (int k = 0; k < 4; k++) r.push().turn(k * 90).bright(true).tint(gold(beats)).box(LIGHT, -0.22, 0.1, 0.5, 0.22, 4.9, 0.515).plain().pop();
             return;
         }
         if (s.state == 3) {

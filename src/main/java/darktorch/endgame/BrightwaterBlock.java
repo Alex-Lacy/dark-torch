@@ -38,15 +38,15 @@ public class BrightwaterBlock extends LiquidBlock {
             sl.sendParticles(ParticleTypes.END_ROD, living.getX(), living.getY() + 1, living.getZ(), 8, 0.3, 0.5, 0.3, 0.05);
             sl.playSound(null, living, SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 0.6f, 1.6f);
         } else {
-            living.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 1, true, true, true));
-            sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, living.getX(), living.getY() + 1, living.getZ(), 3, 0.3, 0.4, 0.3, 0.0);
+            living.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 1, true, false, true));
+            sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, living.getX(), living.getY() + 0.2, living.getZ(), 3, 0.4, 0.15, 0.4, 0.0);
         }
     }
 
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        // Motes of light rising off the surface.
-        if (random.nextInt(4) == 0 && level.getBlockState(pos.above()).isAir())
+        // Motes of light rising off the surface, but not in the face of anybody standing in it.
+        if (random.nextInt(4) == 0 && level.getBlockState(pos.above()).isAir() && level.getNearestPlayer(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 3.5, false) == null)
             level.addParticle(ParticleTypes.END_ROD, pos.getX() + random.nextDouble(), pos.getY() + 0.95, pos.getZ() + random.nextDouble(), 0, 0.02 + random.nextDouble() * 0.02, 0);
     }
 }
