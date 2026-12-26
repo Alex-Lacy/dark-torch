@@ -107,6 +107,7 @@
   "entity.darktorch.abaddon": "Abaddon, the Fallen Ophanim",
   "message.darktorch.face.breath": "It is breathing. The pale lines go where your lamp was.",
   "message.darktorch.face.called": "The lamp in its eyes is yours. An eye will open where you stood three seconds ago.",
+  "message.darktorch.face.clouds": "Its eyes are clouding over. It is being worn down.",
   "message.darktorch.face.eye": "You are standing in its eye. It can be hurt while an eye is open.",
   "message.darktorch.face.lid": "The eye you stand on is the one that opens.",
   "message.darktorch.face.lids": "When the middle of an eye shrinks, the lids are about to shut. Get out.",
