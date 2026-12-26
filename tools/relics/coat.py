@@ -43,7 +43,7 @@ for state in ('', *KINDS):
     w.on('body', (0, -.3, 0), (-5, -2, -4.6, 10, 3, 1, quilt(state, True, gold=(0,))), (-5, -3, 3.8, 10, 4, 1, quilt(state, True, gold=(0,))), (-6, -3, -4.6, 1, 4, 9, quilt(state, True, gold=(0,))), (5, -3, -4.6, 1, 4, 9, quilt(state, True, gold=(0,))))
     for k, side in ((-1, 'right'), (1, 'left')):
         x = -6 if k < 0 else -2
-        w.on(f'{side}_arm', (0, 0, 0), (x, -4, -4, 8, 18, 8, quilt(state, False, gold=(16, 17)), {'grow': 2.12}))
+        w.on(f'{side}_arm', (0, 0, 0), (x, -4, -4, 8, 18, 8, quilt(state, False, gold=(16, 17)), {'grow': 2.12}), wide=True)
         # It's cut like a coat, open at the front, and its skirts go with the legs.
         w.on(f'{side}_leg', (0, -.6, 0), (-4, 0, -4, 8, 15, 8, quilt(state, True, gold=(13, 14)), {'grow': 1.9}), hem=2)
     # What it has met is sewn on the breast, for whoever can't tell by the colour.
