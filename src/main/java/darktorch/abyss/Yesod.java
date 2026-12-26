@@ -445,11 +445,11 @@ public final class Yesod {
 
     private static final String FIRST_DREAM = "darktorch_dreamt_of_a_well";
 
-    /** The nearest well that's open now, and will be when somebody has walked to it if there's one like that. */
-    private static @org.jspecify.annotations.Nullable Place openWell(ServerLevel level, AbyssMap map, double x, double z) {
+    /** The nearest well that's open now, and will be when somebody has got to it if there's one like that. One that's higher up, or will have shut by then, counts as further off. */
+    private static @org.jspecify.annotations.Nullable Place openWell(ServerLevel level, AbyssMap map, double x, double y, double z) {
         long now = time(level);
         return YesodMap.wells(map, x, z, DREAMS_REACH * 1.5).stream().filter(w -> w.state(now).solid() && AbyssMap.hypot(w.x() - x, w.z() - z) > 24)
-                .min(java.util.Comparator.comparing((YesodMap.Well w) -> w.on() != YesodMap.On.ROCK && !w.state(now + LASTS / 2).solid()).thenComparingDouble(w -> AbyssMap.hypot(w.x() - x, w.z() - z)))
+                .min(java.util.Comparator.comparingDouble((YesodMap.Well w) -> AbyssMap.hypot(w.x() - x, w.z() - z) + 4 * Math.max(0, w.y() - y) + (w.on() != YesodMap.On.ROCK && !w.state(now + LASTS / 2).solid() ? 400 : 0)))
                 .map(w -> new Place("well", new Vec3(w.x() + 0.5 + Slabs.realX(AbyssMap.YESOD, 0), w.y() + 3, w.z() + 0.5 + Slabs.realZ(AbyssMap.YESOD, 0)))).orElse(null);
     }
 
@@ -483,7 +483,7 @@ public final class Yesod {
         double x = Slabs.virtualX(cot.getX()), z = Slabs.virtualZ(cot.getZ());
         boolean ivory = ivory(level, cot);
         // The first anyone has on this floor is always of a well that's open.
-        Place well = ivory || p.getPersistentData().getCompoundOrEmpty(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG).getBooleanOr(FIRST_DREAM, false) ? null : openWell(level, map, x, z);
+        Place well = ivory || p.getPersistentData().getCompoundOrEmpty(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG).getBooleanOr(FIRST_DREAM, false) ? null : openWell(level, map, x, cot.getY(), z);
         Place at = well != null ? well : place(map, x, cot.getY(), z, turn);
         if (at == null) {
             p.sendOverlayMessage(Component.translatable("message.darktorch.cot.nothing"));
