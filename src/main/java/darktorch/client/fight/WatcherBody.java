@@ -1,138 +1,133 @@
 package darktorch.client.fight;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import darktorch.DarkTorchMod;
+import darktorch.client.WatcherAnimations;
+import darktorch.client.WatcherModel;
+import darktorch.fight.FightMobs;
 import darktorch.fight.Watcher;
 import darktorch.fight.Watcher.Act;
+import net.minecraft.client.animation.AnimationDefinition;
+import net.minecraft.client.animation.KeyframeAnimation;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
-/** The Watcher, as still as a statue wherever it's seen: ash hung on something too thin for it, no face, and a ring behind its head with a piece gone. */
+/** The Watcher, as still as a statue wherever it's seen: one moment cut out of a step, another each time, and never the moving from one to the next. */
 final class WatcherBody {
     private WatcherBody() {}
 
-    private static final String ASH = "darktorch:abyss/packed_ash", PALE = "darktorch:abyss/pale_ash", HALO = "darktorch:abyss/halo_stone", GOLD = "gold_block", LIGHT = "darktorch:fight/light", DARK = "darktorch:abyss/deep_pupil";
+    private static final String LIGHT = "darktorch:fight/light", DARK = "darktorch:fight/lampblack", FOOT = "darktorch:fight/watcher_foot", HAND = "darktorch:fight/watcher_hand";
+    /** The pieces its ring has lost. */
+    private static final int GONE = 6;
 
-    static void read(Watcher e, FightState s) {
-        s.more[2] = e.isInvisible() ? 0 : 1;
-        s.more[1] = (float) (e.getX() * 0.7 + e.getZ() * 0.9);
+    static final Played.Look<Watcher> LOOK = new Played.Look<Watcher>("keter/watcher", WatcherModel::createBodyLayer).sized(1, 0)
+            .poses(WatcherBody::pose)
+            .tint(s -> s.is(Act.SITS) && s.dying < 0 ? 0xFFB4AEA4 : 0xFFB4AA9C)
+            .thin(s -> Mth.clamp((s.dying - 0.7f) / 0.3f, 0, 0.95f))
+            .reads((e, s) -> {
+                boolean shown = s.is(Act.CAUGHT) || s.is(Act.TAKES) || s.is(Act.CHANGES) || s.is(Act.SITS) || s.is(Act.SHOWS) && !e.isInvisible() || s.dying >= 0;
+                s.isInvisible = s.isInvisibleToPlayer = !shown;
+                // Which moment it is hangs on where it was caught.
+                s.more[1] = Mth.sin((float) (e.getX() * 0.7 + e.getZ() * 0.9) * 2.1f);
+                // There's no light on it but the shard's, and there's no other here.
+                s.lightCoords = 0xF000F0;
+            }).shape((parts, s) -> {
+                if (s.dying < 0) return;
+                // Its ring closes, a piece at a time.
+                for (int k = 0; k < GONE; k++) {
+                    ModelPart gap = parts.apply("gap" + k);
+                    gap.xScale = gap.yScale = gap.zScale = s.dying * 20 > k ? 1 : 0.001f;
+                }
+                // And then it's only what it's made of.
+                float sinks = Mth.clamp((s.dying - 0.5f) / 0.5f, 0, 1);
+                parts.apply("frame").y += 9 * sinks * sinks;
+            });
+
+    private static AnimationDefinition pose(FightState s) {
+        AnimationDefinition walks = s.more[1] > 0 ? WatcherAnimations.STEP_LEFT : WatcherAnimations.STEP_RIGHT, crawls = s.more[1] > 0 ? WatcherAnimations.CRAWL : WatcherAnimations.REACH;
+        if (s.dying >= 0) return s.dying < 0.45f ? WatcherAnimations.STAND : WatcherAnimations.FALL;
+        if (s.is(Act.SITS)) return WatcherAnimations.SIT;
+        if (s.is(Act.TAKES)) return WatcherAnimations.TAKE;
+        if (s.is(Act.CHANGES)) return s.form == 1 && s.age > 16 ? crawls : walks;
+        return s.form == 1 ? crawls : walks;
     }
 
-    static void body(Rig r, FightState s) {
-        if (!(s.act instanceof Act act) || act != Act.CAUGHT && act != Act.TAKES && act != Act.CHANGES && act != Act.SITS && (act != Act.SHOWS || s.more[2] == 0) && s.dying < 0) return;
-        // The shard's light is on it, and there's no other here.
-        r.bright(true).tint(act == Act.SITS ? 0xFF9C968A : 0xFF6A645C);
-        // One moment out of a walk, another each time. It doesn't move again until it isn't seen.
-        float stride = Mth.sin(s.more[1] * 2.1f) > 0 ? 1 : -1, tilt = Mth.sin(s.more[1] * 5.3f);
-        if (s.dying >= 0) {
-            r.push().size(1, 1 - 0.75f * s.dying * s.dying, 1);
-            walks(r, stride, tilt, 1);
-            r.pop();
-            return;
+    // ---- In the water ----
+
+    /** It as the still pools show it: flat and black, with only its ring alight. */
+    static final class Water {
+        private static final ModelLayerLocation LAYER = new ModelLayerLocation(DarkTorchMod.id("fight/watcher_water"), "main");
+        private static final Identifier SKIN = DarkTorchMod.id("textures/entity/keter/watcher.png"), RING = DarkTorchMod.id("textures/entity/keter/watcher_glow.png");
+
+        private static final class Body extends EntityModel<FightRenderers.PropState> {
+            private final KeyframeAnimation left, right, crawl, reach;
+
+            Body(ModelPart root) {
+                super(root);
+                left = WatcherAnimations.STEP_LEFT.bake(root);
+                right = WatcherAnimations.STEP_RIGHT.bake(root);
+                crawl = WatcherAnimations.CRAWL.bake(root);
+                reach = WatcherAnimations.REACH.bake(root);
+            }
+
+            @Override
+            public void setupAnim(FightRenderers.PropState s) {
+                super.setupAnim(s);
+                // Another step each time it has gone so far, and none while it stands.
+                boolean one = (Mth.floor((s.at.x + s.at.z) * 1.25) & 1) == 0;
+                (s.state == 1 ? one ? crawl : reach : one ? left : right).apply(0, 1);
+            }
         }
-        if (act == Act.SITS) sits(r);
-        else if (act == Act.TAKES) holds(r);
-        else if (act == Act.CHANGES) {
-            float down = s.form == 1 ? s.t(6, 26) : 0;
-            if (down < 0.5f) walks(r, stride, tilt, 0);
-            else crawls(r, stride);
-        } else if (s.form == 1) crawls(r, stride);
-        else walks(r, stride, tilt, 0);
-    }
 
-    static void walks(Rig r, float stride, float tilt, float whole) {
-        for (int side = -1; side <= 1; side += 2) {
-            float by = side * stride;
-            r.push().move(side * 0.16, 1.7, 0).nod(by * -24).hang(ASH, 0.16, 0.95, 0.16).move(0, -0.92, 0).nod(by > 0 ? 10 : 34).hang(PALE, 0.13, 0.86, 0.13).move(0, -0.84, 0.12).stand(ASH, 0.18, 0.06, 0.46).pop();
+        private final Body body;
+
+        Water(EntityRendererProvider.Context context) {
+            body = new Body(context.bakeLayer(LAYER));
         }
-        // What hangs on it, in strips that end at different heights.
-        for (int k = 0; k < 9; k++) {
-            float a = k * 40 + 11, l = 1.15f + 0.42f * Mth.sin(k * 2.7f);
-            r.push().turn(a).move(0, 1.95, 0.2).nod(-4 - 5 * Mth.sin(k * 1.9f + stride)).hang(k % 3 == 0 ? PALE : ASH, 0.2, l, 0.05).pop();
-        }
-        r.push().move(0, 1.62, 0).nod(7 + 3 * tilt);
-        chest(r);
-        for (int side = -1; side <= 1; side += 2) arm(r, side, side * stride * 20 + 6, 10 + 5 * side * tilt, 1.35f);
-        head(r, 9 * tilt, whole);
-        r.pop();
-    }
 
-    /** Both feet together, bent over, and its hands out to somebody's head. */
-    private static void holds(Rig r) {
-        for (int side = -1; side <= 1; side += 2) r.push().move(side * 0.16, 1.7, 0).nod(-4).hang(ASH, 0.16, 0.95, 0.16).move(0, -0.92, 0).nod(8).hang(PALE, 0.13, 0.86, 0.13).move(0, -0.84, 0.12).stand(ASH, 0.18, 0.06, 0.46).pop();
-        for (int k = 0; k < 9; k++) r.push().turn(k * 40 + 11).move(0, 1.95, 0.2).nod(-4).hang(k % 3 == 0 ? PALE : ASH, 0.2, 1.15f + 0.42f * Mth.sin(k * 2.7f), 0.05).pop();
-        r.push().move(0, 1.62, 0).nod(20);
-        chest(r);
-        for (int side = -1; side <= 1; side += 2) r.push().move(side * 0.4, 0.05, 0).lean(side * 4).nod(-70).hang(ASH, 0.12, 0.8, 0.12).move(0, -0.78, 0).lean(side * -14).nod(-6).hang(PALE, 0.09, 0.85, 0.09).move(0, -0.84, 0).nod(20).stand(PALE, 0.02, 0.02, 0.02).pop();
-        head(r, 0, 0);
-        r.pop();
-    }
-
-    private static void chest(Rig r) {
-        r.stand(ASH, 0.34, 0.5, 0.22).move(0, 0.48, 0).stand(PALE, 0.44, 0.55, 0.26).move(0, 0.5, 0);
-        // Ribs, where the ash has slipped.
-        for (int k = 0; k < 4; k++) r.box(ASH, -0.2, -0.12 - k * 0.1, 0.12, 0.2, -0.08 - k * 0.1, 0.17);
-        r.box(PALE, -0.4, -0.02, -0.12, 0.4, 0.09, 0.12);
-    }
-
-    /** From the shoulder, longer than it should be, and all its fingers with it. */
-    private static void arm(Rig r, int side, float swing, float out, float longer) {
-        r.push().move(side * 0.4, 0.05, 0).lean(side * out).nod(-swing).hang(ASH, 0.12, 0.8 * longer, 0.12).move(0, -0.78 * longer, 0).nod(-14).hang(PALE, 0.09, 0.85 * longer, 0.09).move(0, -0.84 * longer, 0);
-        hand(r);
-        r.pop();
-    }
-
-    private static void hand(Rig r) {
-        r.hang(PALE, 0.16, 0.16, 0.07).move(0, -0.14, 0);
-        for (int k = 0; k < 4; k++) r.push().move(-0.066 + k * 0.044, 0, 0).nod(-6 - k * 3).hang(ASH, 0.03, 0.34 - Math.abs(k - 1.4) * 0.05, 0.035).pop();
-    }
-
-    private static void head(Rig r, float turned, float whole) {
-        r.push().move(0, 0.08, 0.02).stand(ASH, 0.12, 0.2, 0.12).move(0, 0.17, 0.03).turn(turned).nod(12);
-        r.stand(PALE, 0.27, 0.42, 0.3).box(PALE, -0.11, 0.42, -0.12, 0.11, 0.47, 0.13);
-        r.move(0, 0.26, -0.3).lean(17).nod(-10);
-        ring(r, whole);
-        r.pop();
-    }
-
-    /** Two thirds of a ring, with a line of light along it. */
-    static void ring(Rig r, float whole) {
-        int all = 20;
-        for (int k = 0; k < all; k++) {
-            if (k / (float) all > 0.68f + 0.32f * whole) continue;
-            r.push().lean(k * 360f / all).move(0, 0.44, 0).box(HALO, -0.075, -0.05, -0.035, 0.075, 0.05, 0.035).bright(true).tint(0xFFFFD98A).box(LIGHT, -0.075, -0.012, -0.045, 0.075, 0.012, 0.045).plain().pop();
+        /**
+         * How it stands in the water, from where you're looking: feet to its feet and head towards you. It's laid on the water and not hung under it,
+         * because brightwater hides all that's in it.
+         */
+        boolean draws(FightRenderers.PropState s, PoseStack pose, SubmitNodeCollector collector) {
+            if (s.owner != FightMobs.WATCHER.get() || !s.kind.equals("image")) return false;
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            Vec3 eye = mc.gameRenderer.mainCamera().position(), to = eye.subtract(s.at).multiply(1, 0, 1);
+            double far = Math.max(0.5, to.length()), high = Math.max(0.5, eye.y - s.at.y), all = Math.min(3.6, far * 3.6 / (high + 3.6)), room = 0;
+            Vec3 way = to.scale(1 / far);
+            while (room < all && mc.level != null && mc.level.getFluidState(BlockPos.containing(s.at.x + way.x * room, s.at.y - 0.3, s.at.z + way.z * room)).isSource()) room += 0.1;
+            if (room < 0.3) return true;
+            for (int ring = 0; ring < 2; ring++) {
+                pose.pushPose();
+                // The light in its ring lies over the rest of it.
+                pose.translate(0, 0.27f + ring * 0.02f, 0);
+                pose.rotate(Axis.YP.rotation((float) Math.atan2(way.x, way.z)));
+                pose.scale(1, 0.03f, (float) (room / 3.6));
+                pose.rotate(Axis.XP.rotationDegrees(90));
+                pose.rotate(Axis.YP.rotationDegrees(180));
+                pose.scale(-1, -1, 1);
+                pose.translate(0, -1.501f, 0);
+                if (ring == 0) collector.submitModel(body, s, pose, body.renderType(SKIN), 0xF000F0, OverlayTexture.NO_OVERLAY, 0xFF1E1C1F, null, s.outlineColor);
+                else collector.order(1).submitModel(body, s, pose, RenderTypes.entityTranslucentEmissive(RING), 0xF000F0, OverlayTexture.NO_OVERLAY, -1, null, s.outlineColor);
+                pose.popPose();
+            }
+            return true;
         }
     }
 
-    static void crawls(Rig r, float stride) {
-        r.push().move(0, 0.86, -0.3).nod(72);
-        chest(r);
-        r.pop();
-        for (int side = -1; side <= 1; side += 2) {
-            float by = side * stride;
-            // Its elbows stand up higher than its back.
-            r.push().move(side * 0.38, 1.02, 0.55).lean(side * 34).nod(-28 * by - 20).stand(ASH, 0.12, 0.62, 0.12).move(0, 0.6, 0).lean(side * -44).nod(-by * 18).hang(PALE, 0.1, 1.55, 0.1).move(0, -1.5, 0).nod(-80);
-            hand(r);
-            r.pop();
-            r.push().move(side * 0.2, 0.88, -0.4).lean(side * 40).nod(30 + 14 * by).stand(ASH, 0.15, 0.5, 0.15).move(0, 0.48, 0).lean(side * -52).nod(16).hang(PALE, 0.12, 1.25, 0.12).pop();
-        }
-        for (int k = 0; k < 8; k++) r.push().move((k % 2 * 2 - 1) * (0.14 + 0.03 * k % 3), 1.0, 0.45 - k * 0.17).lean((k % 2 * 2 - 1) * -9).hang(k % 3 == 0 ? PALE : ASH, 0.05, 0.62 + 0.18 * Mth.sin(k * 2.3f), 0.2).pop();
-        // The head last: what lights its ring puts out the rest.
-        r.push().move(0, 0.86, -0.3).nod(72).move(0, 0.98, 0).nod(-62);
-        head(r, 14 * stride, 0);
-        r.pop();
-    }
-
-    static void sits(Rig r) {
-        r.push().move(0, 0.2, 0);
-        for (int side = -1; side <= 1; side += 2) r.push().move(side * 0.18, 0.4, 0).nod(-84).hang(ASH, 0.16, 0.85, 0.16).move(0, -0.82, 0).nod(86).hang(PALE, 0.13, 1.0, 0.13).pop();
-        r.move(0, 0.3, 0);
-        chest(r);
-        for (int side = -1; side <= 1; side += 2) arm(r, side, 34, 16, 1);
-        r.push().move(0, -0.5, 0);
-        for (int k = 0; k < 7; k++) r.push().move(-0.3 + k * 0.1, 0.62, 0.78).hang(k % 2 == 0 ? PALE : ASH, 0.11, 0.9 + 0.2 * Mth.sin(k * 2f), 0.05).pop();
-        r.pop();
-        head(r, 0, 0);
-        r.pop();
+    static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(Water.LAYER, WatcherModel::createBodyLayer);
     }
 
     // ---- What it leaves ----
@@ -141,9 +136,6 @@ final class WatcherBody {
         switch (s.kind) {
             case "print" -> print(r, s);
             case "shard" -> shard(r, s);
-            case "image" -> {
-                image(r, s);
-            }
             case "goal" -> {
                 // Where it can be ended.
                 r.bright(true).tint(gold(0.75f + 0.25f * Mth.sin(s.age * 0.25f)));
@@ -154,29 +146,12 @@ final class WatcherBody {
                 float down = Mth.clamp(s.age / 5, 0, 1);
                 for (int side = -1; side <= 1; side += 2) {
                     r.push().move(side * 0.55, 0, 0).turn(side * -7).size(1.9f * down, 1, 1.9f * down);
-                    palm(r, 1, side);
+                    pressed(r, HAND, 1, 1, side);
                     r.pop();
                 }
             }
             default -> {}
         }
-    }
-
-    /**
-     * How it stands in the water, from where you're looking: feet to its feet and head towards you. It's laid on the water and not hung under it,
-     * because brightwater hides all that's in it.
-     */
-    private static void image(Rig r, FightRenderers.PropState s) {
-        var mc = net.minecraft.client.Minecraft.getInstance();
-        Vec3 eye = mc.gameRenderer.mainCamera().position(), to = eye.subtract(s.at).multiply(1, 0, 1);
-        double far = Math.max(0.5, to.length()), high = Math.max(0.5, eye.y - s.at.y), all = Math.min(3.6, far * 3.6 / (high + 3.6)), room = 0;
-        Vec3 way = to.scale(1 / far);
-        while (room < all && mc.level != null && mc.level.getFluidState(BlockPos.containing(s.at.x + way.x * room, s.at.y - 0.3, s.at.z + way.z * room)).isSource()) room += 0.1;
-        if (room < 0.3) return;
-        r.push().move(0, 0.21, 0).turn(s.yaw + (float) Math.toDegrees(Math.atan2(way.x, way.z))).size(1, 0.03f, (float) (room / 3.6)).nod(90).bright(true).tint(0xFF1E1C1F);
-        float stride = Mth.sin(s.age * 0.35f);
-        walks(r, stride, 0, 0);
-        r.plain().pop();
     }
 
     private static void print(Rig r, FightRenderers.PropState s) {
@@ -188,20 +163,14 @@ final class WatcherBody {
             return;
         }
         if (s.state < 2) {
-            r.bright(true).tint(0xFF5E5B57).box(ASH, -0.1, 0.012, -0.24, 0.1, 0.016, -0.08).box(ASH, -0.12, 0.012, -0.03, 0.12, 0.016, 0.24).plain();
+            r.bright(true).tint(0xFF5E5B57).box("darktorch:abyss/packed_ash", -0.1, 0.012, -0.24, 0.1, 0.016, -0.08).box("darktorch:abyss/packed_ash", -0.12, 0.012, -0.03, 0.12, 0.016, 0.24).plain();
             return;
         }
         float fades = 1 - Mth.clamp((s.since - 110) / 50, 0, 1), gold = 1 - Mth.clamp(s.since / 40, 0, 1);
         if (fades <= 0) return;
         r.push().size(0.4f + 0.6f * fades, 1, 0.4f + 0.6f * fades);
-        if (s.state < 4) {
-            // A bare foot, too long, with its toes apart.
-            fresh(r, gold);
-            double y = 0.03;
-            r.box(LIGHT, -0.085, y, -0.4, 0.085, y + 0.006, -0.08).box(LIGHT, -0.072, y, -0.08, 0.1, y + 0.006, 0.02).box(LIGHT, -0.125, y, 0.02, 0.125, y + 0.006, 0.17);
-            for (int k = 0; k < 5; k++) r.box(LIGHT, -0.133 + k * 0.058, y, 0.19, -0.099 + k * 0.058, y + 0.006, 0.37 - Math.abs(k - (side > 0 ? 1 : 3)) * 0.035);
-            r.plain();
-        } else palm(r, gold, side);
+        if (s.state < 4) pressed(r, FOOT, 0.74, gold, side);
+        else pressed(r, HAND, 0.85, gold, side);
         r.pop();
     }
 
@@ -210,13 +179,10 @@ final class WatcherBody {
         return 0xFF000000 | a << 16 | g << 8 | b;
     }
 
-    private static void palm(Rig r, float gold, int side) {
-        double y = 0.03;
+    /** One of its prints, so many blocks square. Both are drawn as its right, with the toes and the fingers away from you. */
+    private static void pressed(Rig r, String of, double wide, float gold, int side) {
         fresh(r, gold);
-        r.box(LIGHT, -0.13, y, -0.2, 0.13, y + 0.004, 0.08);
-        for (int k = 0; k < 4; k++) r.push().move(-0.1 + k * 0.066, 0, 0.1).turn((k - 1.5f) * -8).box(LIGHT, -0.02, y, 0, 0.02, y + 0.004, 0.46 - Math.abs(k - 1.4) * 0.07).pop();
-        r.push().move(side * 0.15, 0, -0.1).turn(side * -52).box(LIGHT, -0.026, y, 0, 0.026, y + 0.004, 0.27).pop();
-        r.plain();
+        r.push().turn(180).size((float) wide * -side, 1, (float) wide).move(0, 0.03, 0).lie(of).pop().plain();
     }
 
     /** A new print is gold, and cools like iron. There's no light in the Court but what's in the prints and the pools. */

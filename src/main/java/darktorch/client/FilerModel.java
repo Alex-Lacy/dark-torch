@@ -43,7 +43,7 @@ public class FilerModel extends EntityModel<LivingEntityRenderState> {
                         .texOffs(0, 0).addBox(-3F, -5F, -2.5F, 6F, 5F, 5F)
                         .texOffs(0, 17).addBox(-2F, -6F, -2F, 4F, 1F, 4F),
                 PartPose.offset(0F, -4F, 0F));
-        head.addOrReplaceChild("tag",
+        PartDefinition tag = head.addOrReplaceChild("tag",
                 CubeListBuilder.create()
                         .texOffs(0, 10).addBox(-2.5F, 0F, -0.5F, 5F, 6F, 1F),
                 PartPose.offsetAndRotation(0F, -5.6F, -2.6F, -0.087266F, 0F, 0F));
@@ -51,6 +51,10 @@ public class FilerModel extends EntityModel<LivingEntityRenderState> {
                 CubeListBuilder.create()
                         .texOffs(12, 10).addBox(-3F, -0.5F, -2.8F, 6F, 1F, 6F, new CubeDeformation(0.15F)),
                 PartPose.offset(0F, -5F, 0F));
+        tag.addOrReplaceChild("knot",
+                CubeListBuilder.create()
+                        .texOffs(60, 17).addBox(-0.5F, -1.6F, -0.3F, 1F, 2F, 1F, new CubeDeformation(-0.15F)),
+                PartPose.offset(0F, 0.5F, -0.5F));
         head.addOrReplaceChild("pencil",
                 CubeListBuilder.create()
                         .texOffs(36, 10).addBox(-0.5F, -0.5F, -3F, 1F, 1F, 5F),

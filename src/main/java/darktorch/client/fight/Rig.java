@@ -143,6 +143,12 @@ public final class Rig {
         return this;
     }
 
+    /** A picture lying face up, a block square, with its top away from where it faces. */
+    public Rig lie(String of) {
+        flat(sprite(of), -0.5, 0, 0.5, 1, -1, 1);
+        return this;
+    }
+
     /** Both faces of an upright picture, as wide and high as that. */
     public Rig sheet(String of, double w, double h) {
         TextureAtlasSprite s = sprite(of);
