@@ -310,7 +310,8 @@ public final class AbyssGenerator extends ChunkGenerator {
             }
             for (Island i : islands) {
                 land(i);
-                CountryLand.dress(this, i);
+                if (i.form().odd()) Oddities.dress(this, i);
+                else CountryLand.dress(this, i);
             }
             for (Arc a : map.shards(slab, vx, vz, vx + 15, vz + 15, islands)) shard(a);
             for (AbyssMap.Wheel w : map.wheels(slab, vx, vz, vx + 15, vz + 15, islands)) wheel(w);
@@ -498,7 +499,7 @@ public final class AbyssGenerator extends ChunkGenerator {
                 BlockState stone = (i.scorched() ? AbyssBlocks.SCORCHED_SAGESTONE : AbyssBlocks.SAGESTONE).get().defaultBlockState(), starry = AbyssBlocks.STARRY_SAGESTONE.get().defaultBlockState();
                 boolean field = i.kind() == Kind.STARFIELD;
                 columns(i, (x, z, hi, lo, n) -> {
-                    int dust = i.scorched() ? 0 : 1 + (int) (n * 2.99);
+                    int dust = i.scorched() || i.form() == AbyssMap.Form.SLICE || i.form() == AbyssMap.Form.LENS ? 0 : 1 + (int) (n * 2.99);
                     for (int y = lo; y <= hi; y++) {
                         BlockState s = stone;
                         if (y > hi - dust && y > lo) s = AbyssBlocks.STAR_DUST.get().defaultBlockState();
@@ -669,6 +670,7 @@ public final class AbyssGenerator extends ChunkGenerator {
         /** How deep ash lies here, in eighths of a block. */
         private int drift(Island i, long x, long z, double n) {
             double d = AbyssMap.hypot(x + 0.5 - i.x(), z + 0.5 - i.z());
+            if (i.form().odd()) return Oddities.ash(i, x, z, n);
             if (i.kind() == Kind.POOL && d < 8) return 0;
             if (i.kind() == Kind.ARRIVAL && d < 5) return 0;
             double deep = CountryLand.ash(i.country(), n * n * 7 - 0.1), level = AbyssMap.flat(i);
@@ -690,6 +692,7 @@ public final class AbyssGenerator extends ChunkGenerator {
 
         /** Trails that aren't yours: on some islets, one line of prints that wavers across the ash and stops at the edge. */
         private boolean trail(Island i, long x, long z) {
+            if (i.form().odd()) return Oddities.trod(i, x, z);
             boolean arrival = i.kind() == Kind.ARRIVAL;
             if (!arrival && AbyssMap.unit(i.hash(), 40) > 0.3) return false;
             double a = arrival ? toCrown(i) : AbyssMap.unit(i.hash(), 41) * Math.PI * 2, dx = x + 0.5 - i.x(), dz = z + 0.5 - i.z();
@@ -729,7 +732,7 @@ public final class AbyssGenerator extends ChunkGenerator {
 
         /** Ash that drifted out past the rim and has nothing under it. */
         private void cornices(Island i) {
-            if (i.kind() == Kind.ARRIVAL) return;
+            if (i.kind() == Kind.ARRIVAL || i.form().odd()) return;
             for (long x = vx; x < vx + 16; x++)
                 for (long z = vz; z < vz + 16; z++) {
                     double dx = x + 0.5 - i.x(), dz = z + 0.5 - i.z(), d = AbyssMap.hypot(dx, dz);
@@ -1001,6 +1004,7 @@ public final class AbyssGenerator extends ChunkGenerator {
         // ---- What stands on the ground ----
 
         private void growths(Island i) {
+            if (!Oddities.grown(i.form())) return;
             double level = AbyssMap.flat(i);
             boolean seeded = slab == AbyssMap.CHOKMAH && AbyssMap.unit(i.hash(), 50) < 0.17;
             columns(i, (x, z, hi, lo, n) -> {

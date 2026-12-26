@@ -511,7 +511,7 @@ public final class Yesod {
 
     /** Sleepers in the wrong country, and when they wake up. */
     private static final Map<UUID, Long> MARES = new HashMap<>();
-    private static final DustParticleOptions SILVER = new DustParticleOptions(0xDCE4FF, 0.75f);
+    private static final DustParticleOptions SILVER = new DustParticleOptions(0xA9B8FF, 0.95f);
 
     private static void thread(ServerLevel level, ServerPlayer p, long now) {
         Long mare = MARES.get(p.getUUID());
@@ -521,13 +521,13 @@ public final class Yesod {
         }
         Thread t = THREADS.get(p.getUUID());
         if (t == null || now % 3 != 0) return;
-        Vec3 from = p.position().add(0, p.getBbHeight() * 0.62, 0), way = t.to.subtract(from);
+        Vec3 from = p.getEyePosition().add(0, -0.1, 0), way = t.to.subtract(from);
         if (now > t.until || way.horizontalDistance() < 16) {
             THREADS.remove(p.getUUID());
             return;
         }
         if (t.until - now > LASTS) return;
-        // It hangs in the air ahead of you, and sways.
+        // It hangs in the air ahead of you, and sways: at the height of the eyes, where there is sky behind it and not white ground.
         Vec3 dir = way.normalize(), side = new Vec3(-dir.z, 0, dir.x).normalize();
         for (int k = 0; k < 16; k++) {
             double d = 1.6 + k * 0.7 + now % 9 / 9.0 * 0.7, sway = Math.sin(now * 0.05 + d * 0.8) * 0.12 * Math.min(1, d / 5);
