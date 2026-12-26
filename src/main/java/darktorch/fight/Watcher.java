@@ -643,7 +643,9 @@ public final class Watcher extends Fight<Watcher.Act> {
     private void takes(ServerLevel level, ServerPlayer p) {
         lets();
         act(Act.TAKES);
-        if (++touches == 1) says(p, "shown");
+        touches++;
+        // Only if they haven't found it out for themselves.
+        if (left() >= 1) says(p, "shown");
         hungry = 0;
         Vec3 at = p.position(), out = at.subtract(position()).multiply(1, 0, 1);
         casts(level, at);
@@ -860,6 +862,8 @@ public final class Watcher extends Fight<Watcher.Act> {
         }
         setPos(first(0));
         if (goal == null) goal = Prop.put(level, this, "goal", home.add(POOLS[0][0], 0, POOLS[0][1]), 0, Prop.NOTHING, Prop.NOTHING);
+        ServerPlayer p = sitter(level);
+        if (p != null) says(p, "back");
         act(Act.RETURNS);
         level.playSound(null, home.x, home.y, home.z, SoundEvents.AMETHYST_BLOCK_RESONATE, net.minecraft.sounds.SoundSource.HOSTILE, 3, 0.4f);
     }
@@ -1054,6 +1058,7 @@ public final class Watcher extends Fight<Watcher.Act> {
     protected void gone(ServerLevel level) {
         ServerPlayer p = sitter(level);
         Vec3 at = p == null ? position() : p.position();
+        if (p != null) says(p, "over");
         level.addFreshEntity(new ItemEntity(level, at.x, at.y + 0.4, at.z, new ItemStack(AbyssBlocks.OBOL.get(), ticks("obols", 6))));
         dust(level, position().add(0, 1.6, 0), 120, 0.8);
         clears(level);

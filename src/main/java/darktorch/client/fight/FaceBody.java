@@ -255,7 +255,11 @@ final class FaceBody {
                 }
                 float breathes = 1 + 0.05f * Mth.sin(s.age * 0.07f);
                 // All of the iris is one picture, six blocks across, with room round it.
-                r.push().size(6, 1, 6).box(IRIS, -0.5, 0.01, -0.5, 0.5, 0.02, 0.5).pop();
+                // At a blow all of it's bright for a moment, and what's in the middle starts smaller. It's the only sign there is of having hurt it.
+                float blench = blench();
+                r.push().size(6, 1, 6).bright(blench > 0.2f).box(IRIS, -0.5, 0.01, -0.5, 0.5, 0.02, 0.5).plain().pop();
+                if (blench > 0.6f) for (int k = 0; k < 4; k++) r.push().turn(k * 22.5f).bright(true).box(LIGHT, -2, 0.02, -2, 2, 0.028 + k * 0.0015, 2).plain().pop();
+                r.size(1 - 0.45f * blench, 1, 1 - 0.45f * blench);
                 if (lit) r.bright(true);
                 r.size(3 * breathes, 1, 3 * breathes).box(lit ? LIGHT : BLACK, -0.5, 0.02, -0.5, 0.5, 0.035, 0.5);
                 r.plain();
@@ -265,5 +269,11 @@ final class FaceBody {
             case "breath" -> breath(r, s);
             default -> {}
         }
+    }
+
+    private static float blench() {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        FaceOfTheDeep whole = FaceOfTheDeep.under(mc.gameRenderer.mainCamera().entity(), 90);
+        return whole == null ? 0 : whole.blench(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
     }
 }

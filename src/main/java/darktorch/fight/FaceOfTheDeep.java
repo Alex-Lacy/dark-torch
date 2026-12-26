@@ -99,7 +99,7 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
             blows = entityData.get(BLOWS);
             blenched = tickCount;
         }
-        return Math.clamp(1 - (tickCount + partial - blenched) / 8, 0, 1);
+        return Math.clamp(1 - (tickCount + partial - blenched) / 10, 0, 1);
     }
 
     // ---- Its shape, from its home ----
@@ -240,8 +240,8 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
     /** Who has struck a lid in a long fall and hasn't come down yet. */
     private final Map<UUID, Eye> dives = new HashMap<>();
     private final Map<UUID, Vec3> was = new HashMap<>();
-    /** What it has already done to somebody in this fight. The first of each hurts them half as much. */
-    private final Set<String> known = new HashSet<>();
+    /** What it has already done to somebody in this fight. The first of each hurts them a third as much, and the second two thirds. */
+    private final Map<String, Integer> known = new HashMap<>();
     private final Set<UUID> pulled = new HashSet<>();
     /** When it was hurt, and by what share of itself. */
     private final List<double[]> hurts = new ArrayList<>();
@@ -792,7 +792,11 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
     }
 
     private double first(ServerPlayer p, String how) {
-        return known.add(how + p.getUUID()) ? number("first", 0.5) : 1;
+        return switch (known.merge(how + p.getUUID(), 1, Integer::sum)) {
+            case 1 -> number("first", 0.35);
+            case 2 -> number("second_time", 0.7);
+            default -> 1;
+        };
     }
 
     /** Whoever's down in an eye. */
