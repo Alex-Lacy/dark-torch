@@ -217,7 +217,7 @@ final class UnkindnessTests {
                 check(helper, b.act() == Act.CROSSES, "it goes back into something: " + b.act());
                 done(helper, b, p);
             }
-            check(helper, t < 1000, "it never came to it: " + seen[0] + " " + b.act());
+            check(helper, t < 1000, "it never came to it: " + seen[0] + " " + b.act() + " at " + b.position().subtract(o) + ", them at " + p.position().subtract(o) + " on the ground " + p.onGround() + ", bodies " + bodies(level, b).stream().map(m -> m.position().subtract(o) + " ground " + m.onGround() + " no mind " + m.isNoAi()).toList());
         });
     }
 }

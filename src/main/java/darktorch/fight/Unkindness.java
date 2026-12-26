@@ -464,7 +464,8 @@ public class Unkindness extends Fight<Unkindness.Act> {
                 var path = m.getNavigation().createPath(p, 1);
                 away = path == null || !path.canReach();
             }
-            cantReach = away && d < 40 ? cantReach + 1 : 0;
+            // In the middle of a hop, its own or theirs, there's no telling, and what it knew before stands.
+            if (away || d >= 40 || p.onGround() && m.onGround()) cantReach = away && d < 40 ? cantReach + 1 : 0;
             if (cantReach >= 3 && !m.isNoGravity()) {
                 Bodies.fell(level, m, p.getUUID());
                 out(level, m.position().add(0, 1, 0), inside);
