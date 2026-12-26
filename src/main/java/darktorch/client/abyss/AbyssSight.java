@@ -207,6 +207,12 @@ public final class AbyssSight {
         return sight;
     }
 
+    /** Dark sight as a shader pack's night vision, 0 to 1, or -1 outside the Abyss (ShaderPacks). */
+    static float forPacks() {
+        int slab = slab();
+        return slab < 0 ? -1 : Math.clamp(shown(slab, sight()), 0, 1);
+    }
+
     public static void lightmap(LightmapRenderState state) {
         int slab = slab();
         if (slab < 0) return;

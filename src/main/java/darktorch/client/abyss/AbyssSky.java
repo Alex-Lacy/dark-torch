@@ -522,6 +522,12 @@ public final class AbyssSky {
     }
 
     public static void vertex(PoseStack.Pose pose, VertexConsumer out, double x, double y, double z, int r, int g, int b, float a) {
+        float dim = ShaderPacks.skyDim();
+        if (dim != 1) {
+            r = (int) (r * dim);
+            g = (int) (g * dim);
+            b = (int) (b * dim);
+        }
         Shaders.finish(out.addVertex(pose, (float) x, (float) y, (float) z).setColor(r, g, b, Math.clamp((int) (a * 255), 0, 255)));
     }
 

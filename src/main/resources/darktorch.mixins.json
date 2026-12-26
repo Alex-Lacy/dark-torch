@@ -49,6 +49,8 @@
     "client.HumanoidModelMixin",
     "client.ModelBlockRendererMixin",
     "client.sodium.LevelSliceMixin",
-    "client.sodium.BlockRendererMixin"
+    "client.sodium.BlockRendererMixin",
+    "client.iris.IrisNightVisionMixin",
+    "client.iris.IrisDimensionMixin"
   ]
 }
