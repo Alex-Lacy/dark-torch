@@ -1,10 +1,12 @@
 package darktorch.fight;
 
 import darktorch.DarkTorchMod;
+import darktorch.abyss.Abyss;
 import darktorch.abyss.AbyssBlocks;
+import darktorch.abyss.AbyssMap;
+import darktorch.abyss.Slabs;
 import darktorch.abyss.mob.Blows;
 import darktorch.DarkFluids;
-import darktorch.relic.CrownOfSacrifice;
 import darktorch.relic.Relics;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -19,21 +21,26 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -41,6 +48,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -49,8 +59,8 @@ import org.jspecify.annotations.Nullable;
  * They draw its way for it with their feet, past the shards whose light holds it still and through the pools that show it.
  */
 public final class Watcher extends Fight<Watcher.Act> {
-    /** WAITS until somebody sits, and SHOWS how it walks to whoever does. REACHES is its hands, and TAKES its hold on a crown. */
-    public enum Act { WAITS, SHOWS, FOLLOWS, CAUGHT, REACHES, TAKES, CHANGES, RETURNS, SITS }
+    /** WAITS until somebody sits, and SHOWS how it walks to whoever does. REACHES is its hands, TAKES its hold on a crown, and HAULS its bringing back whoever ran. */
+    public enum Act { WAITS, SHOWS, FOLLOWS, CAUGHT, REACHES, TAKES, CHANGES, HAULS }
 
     /** Half as wide as the Court is, where its throne stands, and how deep it's hollow under the ash. */
     public static final int WIDE = 23, THRONE_Z = -18, HOLLOW = 8;
@@ -58,11 +68,15 @@ public final class Watcher extends Fight<Watcher.Act> {
     private static final double COMES_Z = 20.5, FOOT_Z = -11, STANDS_Z = -7;
     private static final int[][] POOLS = {{0, -7}, {-9, 3}, {9, 3}, {0, 13}}, SHARDS = {{-12, -6}, {11, -9}, {-17, 4}, {15, 2}, {-9, 13}, {7, 15}, {0, 2}};
     public static final double POOL = 2.6;
-    /** How long it shows itself for, how long before its hands come down, and how long a change and a sitting take. */
-    public static final int SHOWS = 160, REACH = 26, CHANGE = 40, SITTING = 60;
+    /** How long it shows itself for, how long before its hands come down, and how long a change and a hauling back take. */
+    public static final int SHOWS = 160, REACH = 26, CHANGE = 40, HAUL = 24;
     /** How long it's to be seen with its hand on a crown. */
     public static final int HOLDS = 45;
     private static final double STEP = 0.8;
+    /** Taking the last of somebody's hearts. Nothing they wear or carry stops it. */
+    public static final ResourceKey<DamageType> TAKEN = ResourceKey.create(Registries.DAMAGE_TYPE, DarkTorchMod.id("watcher"));
+    /** What starts it: any crown that's finished. */
+    private static final TagKey<Item> CROWNS = TagKey.create(Registries.ITEM, DarkTorchMod.id("calls_the_watcher"));
     private static final Identifier LESS = DarkTorchMod.id("watcher");
     private static @Nullable Arena court;
 
@@ -85,7 +99,7 @@ public final class Watcher extends Fight<Watcher.Act> {
     /** How far along it has come, how fast they're going, and which foot is next. */
     private double walked, pace;
     private boolean left;
-    private int touches, held, spared, reachCd, returnsCd, shown;
+    private int touches, held, spared, reachCd, shown;
     /** How long since anything showed it: the longer that is, the nearer it comes. */
     private int hungry;
     /** What it had left when it was last shown, so that no one showing takes too much of it. */
@@ -94,9 +108,10 @@ public final class Watcher extends Fight<Watcher.Act> {
     /** A pool has shown it, and none will again until a shard has. */
     private boolean pooled;
     private final List<Integer> tired = new ArrayList<>();
-    private boolean returning, wore;
     private int struckIn = -1;
-    private @Nullable Prop image, hands, goal;
+    private @Nullable Prop image, hands;
+    /** Where it has hold of somebody, to bring them back. */
+    private @Nullable Seat haul;
     private @Nullable Vec3 reaches;
     private boolean through;
     /** Ash that has fallen in, and when it fills again; and what's to fall. */
@@ -104,7 +119,6 @@ public final class Watcher extends Fight<Watcher.Act> {
     private final Map<BlockPos, BlockState> was = new HashMap<>();
     private final Map<BlockPos, Integer> falls = new HashMap<>();
     private final Set<BlockPos> casts = new HashSet<>();
-    private final Set<UUID> lessened = new HashSet<>();
 
     public Watcher(EntityType<? extends Watcher> type, Level level) {
         super(type, level, "watcher", Act.class, BossEvent.BossBarColor.WHITE);
@@ -144,7 +158,9 @@ public final class Watcher extends Fight<Watcher.Act> {
             if (rim && r <= WIDE && z < 14 && !dais && Math.floorMod((int) Math.round(Math.atan2(z, x) * 20 / Math.PI), 5) == 0) a.set(x, 0, z, brick).set(x, 1, z, halo);
         }
         throne(a);
-        for (int[] s : SHARDS) for (int y = 0; y < 5; y++) a.set(s[0], y, s[1], y % 2 == 0 ? script : halo);
+        // Each hangs with its face to the middle of the Court.
+        for (int[] s : SHARDS) for (int y = 0; y < RingingShardBlock.HIGH; y++) a.set(s[0], y, s[1], FightMobs.RINGING_SHARD.get().defaultBlockState().setValue(RingingShardBlock.ROOT, y == 0)
+                .setValue(RingingShardBlock.FACING, Math.abs(s[0]) > Math.abs(s[1]) ? s[0] > 0 ? Direction.WEST : Direction.EAST : s[1] > 0 ? Direction.NORTH : Direction.SOUTH));
         return a;
     }
 
@@ -212,15 +228,16 @@ public final class Watcher extends Fight<Watcher.Act> {
     public boolean sits(ServerLevel level, ServerPlayer by) {
         if (act() != Act.WAITS || !Blows.fair(by)) return false;
         if (!level.getEntitiesOfClass(Seat.class, new net.minecraft.world.phys.AABB(seat(), seat()).inflate(1), s -> s.rider() != null).isEmpty()) return true;
+        // Whoever sat here last comes to nothing.
+        for (SeatedCast c : level.getEntitiesOfClass(SeatedCast.class, new net.minecraft.world.phys.AABB(seat(), seat()).inflate(2))) c.puffs(level);
         Seat s = Seat.take(level, this, by, seat(), "throne");
         // Looking out over the Court.
         if (s != null) by.forceSetRotation(0, false, 14, false);
         return true;
     }
 
-    /** A crown is finished once there's something in its setting. */
     static boolean crowned(Player p) {
-        return Relics.isWorn(p, Relics.CROWN_OF_SACRIFICE.get()) || p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).getItem() instanceof CrownOfSacrifice;
+        return p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(CROWNS) || Relics.worn(p).stream().anyMatch(s -> s.is(CROWNS));
     }
 
     // ---- Each tick ----
@@ -238,7 +255,11 @@ public final class Watcher extends Fight<Watcher.Act> {
                 // The first few ring for them, as one did when it came.
                 free--;
                 rings(level, s);
-            } else if (whole(s)) s.state(act() == Act.WAITS || act() == Act.SHOWS || off > number("hums", 8) ? 0 : off > number("light", 5) - 0.4 ? 3 : 4);
+            } else if (whole(s)) {
+                s.state(act() == Act.WAITS || act() == Act.SHOWS || off > number("hums", 8) ? 0 : off > number("light", 5) - 0.4 ? 3 : 4);
+                // It trembles, to be struck.
+                if (s.state() == 4 && act() == Act.FOLLOWS && tickCount % 14 == 0) level.playSound(null, s.getX(), s.getY() + 2, s.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, net.minecraft.sounds.SoundSource.HOSTILE, 0.6f, 1.4f);
+            }
             else if (s.state() == 1) {
                 if (--s.until <= 0) s.state(2).until = s.count;
             } else if (--s.until <= 0 && !tired.contains(k)) s.state(0);
@@ -253,22 +274,19 @@ public final class Watcher extends Fight<Watcher.Act> {
         }
         ServerPlayer p = sitter(level);
         if (p == null) return;
-        if (Math.hypot(p.getX() - home.x, p.getZ() - home.z) > leash() || !p.isAlive()) {
+        if (!p.isAlive() || floor(level, p.position()) != floor(level, home)) {
             alone(level);
             return;
         }
-        if (wore && !crowned(p)) {
-            loses(level, p);
-            return;
-        }
+        if (act() != Act.TAKES && act() != Act.HAULS && flees(p)) hauls(level, p);
         for (ServerPlayer q : fighters(level)) grounds(level, q);
         if (act() == Act.WAITS || isRemoved()) return;
         if (held > 0) held--;
         if (act() == Act.FOLLOWS) hungry++;
         if (spared > 0) spared--;
         if (reachCd > 0) reachCd--;
-        if (returnsCd > 0) returnsCd--;
-        if (act() != Act.RETURNS && act() != Act.SITS) grows(level, p);
+        if (act() != Act.HAULS) grows(level, p);
+        if (act() == Act.FOLLOWS || act() == Act.REACHES) for (ServerPlayer q : fighters(level)) misses(level, q);
         switch (act()) {
             case FOLLOWS -> follows(level, p);
             case CAUGHT -> {
@@ -277,18 +295,15 @@ public final class Watcher extends Fight<Watcher.Act> {
                 for (Prop s : shards) if (s.state() == 1) s.until = Math.min(s.until, 6);
                 // Whoever struck it is standing beside it. They get a good start.
                 spared = 80;
-                if (returning) act(Act.RETURNS);
-                else {
-                    afresh(level, p);
-                    if (left() <= least() + 0.001f) changes(level);
-                    else act(Act.FOLLOWS);
-                }
+                afresh(level, p);
+                if (left() <= least() + 0.001f) changes(level);
+                else act(Act.FOLLOWS);
             }
             case REACHES -> reaches(level, p);
             case TAKES -> {
-                if (touches >= ticks("touches", 5)) {
+                if (doomed) {
                     if (since == 1) p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DARKNESS, 90, 0, false, false));
-                    if (since >= HOLDS + 10) loses(level, p);
+                    if (since >= HOLDS) kills(level, p);
                     break;
                 }
                 if (since < HOLDS) break;
@@ -298,19 +313,9 @@ public final class Watcher extends Fight<Watcher.Act> {
                 act(Act.FOLLOWS);
             }
             case CHANGES -> {
-                if (since < CHANGE) break;
-                if (form() == 2) returns(level);
-                else act(Act.FOLLOWS);
+                if (since >= CHANGE) act(Act.FOLLOWS);
             }
-            case RETURNS -> returning(level, p);
-            case SITS -> {
-                if (since < SITTING) break;
-                returnsCd = ticks("returns", 500);
-                returning = false;
-                hungry = 0;
-                afresh(level, p);
-                act(Act.FOLLOWS);
-            }
+            case HAULS -> hauling(level, p);
             default -> {}
         }
         shines(level);
@@ -321,7 +326,7 @@ public final class Watcher extends Fight<Watcher.Act> {
     private void rings(ServerLevel level, Prop shard) {
         shard.state(1).until = ticks("lit", 80);
         shard.count = ticks("wasted", 100);
-        level.playSound(null, shard.getX(), shard.getY() + 2, shard.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, net.minecraft.sounds.SoundSource.HOSTILE, 3, 0.6f);
+        RingingShardBlock.rung(level, shard.blockPosition());
     }
 
     /** Whether a shard has a ring in it. */
@@ -349,7 +354,6 @@ public final class Watcher extends Fight<Watcher.Act> {
             if (rises(p, s)) return;
             if (!crowned(p)) continue;
             sitter = p.getUUID();
-            wore = true;
             for (ServerPlayer q : level.players()) if (q.position().distanceTo(home) < WIDE + 6) join(q);
             act(Act.SHOWS);
             return;
@@ -386,7 +390,7 @@ public final class Watcher extends Fight<Watcher.Act> {
             shards.getLast().state(1).until = showing = 70;
             shards.getLast().count = 60;
             shownOnce = true;
-            level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, net.minecraft.sounds.SoundSource.HOSTILE, 3, 0.6f);
+            RingingShardBlock.rung(level, shards.getLast().blockPosition());
         }
         if (since > 12 && showing == 0) went++;
         double all = COMES_Z - STANDS_Z, far = Math.min(all, all * went / (SHOWS - 20.0));
@@ -422,9 +426,7 @@ public final class Watcher extends Fight<Watcher.Act> {
         reachCd = 100;
         hungry = showing = 0;
         spared = 120;
-        returning = false;
         afresh(level, p);
-        says(p, "walks");
         act(Act.FOLLOWS);
     }
 
@@ -539,14 +541,9 @@ public final class Watcher extends Fight<Watcher.Act> {
             changes(level);
             return;
         }
-        if (form() == 2 && returnsCd <= 0) {
-            returns(level);
-            return;
-        }
         double gap = head() - walked, means = least(behind());
         if (!rang && free <= 0 && ready()) {
-            if (++stands == 1) says(p, "stone");
-            if (stands < ticks("stands", 120)) return;
+            if (++stands < ticks("stands", 120)) return;
         } else stands = 0;
         if (held > 0 && gap < number("lead", 14)) return;
         held = 0;
@@ -556,7 +553,7 @@ public final class Watcher extends Fight<Watcher.Act> {
         if (by == 0 && form() > 0) by = number("creeps", 0.07);
         moves(level, by, true);
         if (spared <= 0 && within(p, position(), 1.1)) {
-            takes(level, p);
+            takes(level, p, 1);
             return;
         }
         if (form() > 0 && reachCd <= 0 && gap > 18) {
@@ -618,7 +615,7 @@ public final class Watcher extends Fight<Watcher.Act> {
             level.playSound(null, reaches.x, reaches.y, reaches.z, SoundEvents.SAND_FALL, net.minecraft.sounds.SoundSource.HOSTILE, 1.6f, 0.5f);
             dust(level, reaches, 24, 1);
             if (within(p, reaches, 2)) {
-                takes(level, p);
+                takes(level, p, 1);
                 return;
             }
         }
@@ -639,17 +636,15 @@ public final class Watcher extends Fight<Watcher.Act> {
         p.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("message.darktorch.watcher." + what));
     }
 
-    /** It has a hand on the crown. */
-    private void takes(ServerLevel level, ServerPlayer p) {
+    /** It has a hand on the crown, and that costs so many touches. */
+    private void takes(ServerLevel level, ServerPlayer p, int many) {
         lets();
         act(Act.TAKES);
-        touches++;
-        // Only if they haven't found it out for themselves.
-        if (left() >= 1) says(p, "shown");
+        touches += many;
         hungry = 0;
         Vec3 at = p.position(), out = at.subtract(position()).multiply(1, 0, 1);
         casts(level, at);
-        lessens(p);
+        lessens(p, many);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_BREAK, net.minecraft.sounds.SoundSource.HOSTILE, 1.5f, 0.4f);
         dust(level, at.add(0, 1, 0), 40, 0.5);
         // For as long as it takes it's there to be seen, and struck.
@@ -657,17 +652,28 @@ public final class Watcher extends Fight<Watcher.Act> {
         Vec3 off = out.lengthSqr() < 0.01 ? new Vec3(0, 0, 1) : out.normalize();
         setPos(at.x - off.x * 1.5, Math.max(home.y, at.y), at.z - off.z * 1.5);
         turn(Zone.yaw(off));
-        if (touches < ticks("touches", 5)) Blows.push(p, off, 0.6, 0.2);
+        if (!doomed) Blows.push(p, off, 0.6, 0.2);
         spared = HOLDS + 60;
     }
 
-    private void lessens(ServerPlayer p) {
+    /** Whether it has the last of their hearts. */
+    private boolean doomed;
+
+    /** They stay gone until it's killed, or they are, or they've left the floor (see {@link #register}). */
+    private void lessens(ServerPlayer p, int many) {
         var most = p.getAttribute(Attributes.MAX_HEALTH);
         if (most == null) return;
-        most.removeModifier(LESS);
-        most.addTransientModifier(new AttributeModifier(LESS, -2 * number("takes", 2) * touches, AttributeModifier.Operation.ADD_VALUE));
-        lessened.add(p.getUUID());
+        AttributeModifier was = most.getModifier(LESS);
+        most.addOrReplacePermanentModifier(new AttributeModifier(LESS, (was == null ? 0 : was.amount()) - 2 * number("takes", 2) * many, AttributeModifier.Operation.ADD_VALUE));
+        // The game leaves everybody half a heart, whatever is taken off.
+        doomed = p.getMaxHealth() <= 1;
         if (p.getHealth() > p.getMaxHealth()) p.setHealth(p.getMaxHealth());
+    }
+
+    /** They have back all that it took. */
+    private static void mended(Player p) {
+        var most = p.getAttribute(Attributes.MAX_HEALTH);
+        if (most != null) most.removeModifier(LESS);
     }
 
     /** How they stood, in ash. */
@@ -681,35 +687,143 @@ public final class Watcher extends Fight<Watcher.Act> {
         casts.add(p);
     }
 
-    private void loses(ServerLevel level, ServerPlayer p) {
-        clears(level);
-        p.teleportTo(home.x, home.y + 0.1, home.z + COMES_Z);
-        p.setHealth(p.getMaxHealth());
-        p.fallDistance = 0;
-        p.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("message.darktorch.watcher.lost"));
+    private void kills(ServerLevel level, ServerPlayer p) {
+        p.hurtServer(level, damageSources().source(TAKEN, this), Float.MAX_VALUE);
+        if (p.isAlive()) {
+            // Something of theirs died for them. That's as good as dying.
+            mended(p);
+            p.teleportTo(home.x, home.y + 0.1, home.z + COMES_Z);
+            p.fallDistance = 0;
+        }
         for (ServerPlayer q : fighters(level)) leave(q);
         // It goes back to where it waits, and they may sit again when they like.
         alone(level);
     }
 
+    // ---- Whoever runs ----
+
+    /** Which floor of the Abyss a place is on. Anywhere else is all one. */
+    private static int floor(Level level, Vec3 at) {
+        return level.dimension() == Abyss.LEVEL ? Slabs.slabAt((long) Math.floor(at.x), (long) Math.floor(at.z)) : -1;
+    }
+
+    /** Whether they've gone over the edge of the Court, or up out of it. */
+    private boolean flees(ServerPlayer p) {
+        double out = Math.hypot(p.getX() - home.x, p.getZ() - home.z);
+        return out > WIDE + 3 || out > WIDE && p.getY() < home.y - 2.6 || p.getY() > home.y + 15;
+    }
+
+    /** It's beside them at once, wherever they've got to, and brings them back. */
+    private void hauls(ServerLevel level, ServerPlayer p) {
+        lets();
+        Vec3 out = p.position().subtract(home).multiply(1, 0, 1), back = safe(level, home.add(out.lengthSqr() < 0.01 ? Vec3.ZERO : out.normalize().scale(Math.min(out.length(), WIDE - 5))));
+        act(Act.HAULS);
+        // If they've got somewhere that's hardly there yet, it can't go to them, and only has them back.
+        if (level.isPositionEntityTicking(p.blockPosition())) {
+            haul = Seat.take(level, this, p, p.position().add(0, -0.6, 0), "hauled");
+            // The game would tell them how to get off.
+            p.sendOverlayMessage(net.minecraft.network.chat.Component.empty());
+            if (haul != null) haul.fly(back.add(0, -0.6, 0), HAUL, 3);
+            holds(p.position(), back);
+        }
+        dust(level, position().add(0, 1.6, 0), 60, 0.6);
+        level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.SAND_FALL, net.minecraft.sounds.SoundSource.HOSTILE, 2, 0.4f);
+        level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_RESONATE, net.minecraft.sounds.SoundSource.HOSTILE, 2, 0.4f);
+        hauled = back;
+    }
+
+    private Vec3 hauled = Vec3.ZERO;
+
+    /** Between them and where it's taking them, with its hand on the crown. */
+    private void holds(Vec3 them, Vec3 back) {
+        Vec3 in = back.subtract(them).multiply(1, 0, 1);
+        in = in.lengthSqr() < 0.01 ? new Vec3(0, 0, 1) : in.normalize();
+        setPos(them.add(in.scale(1.5)));
+        turn(Zone.yaw(in.scale(-1)));
+    }
+
+    private void hauling(ServerLevel level, ServerPlayer p) {
+        if (haul != null && !haul.isRemoved() && haul.flying() && since < HAUL * 2) {
+            holds(p.position(), hauled);
+            dust(level, p.position(), 6, 0.3);
+            return;
+        }
+        if (haul != null) haul.drops();
+        haul = null;
+        p.teleportTo(hauled.x, hauled.y, hauled.z);
+        p.setDeltaMovement(Vec3.ZERO);
+        p.fallDistance = 0;
+        // From between them and the edge, so that they're thrown back in.
+        Vec3 out = hauled.subtract(home).multiply(1, 0, 1);
+        if (out.lengthSqr() > 0.01) setPos(hauled.add(out.normalize().scale(1.5)));
+        takes(level, p, ticks("fled", 2));
+    }
+
+    /** A blow at it where it can't be seen goes through it, and they're told as much. */
+    private void misses(ServerLevel level, ServerPlayer q) {
+        if (!q.isSwinging()) swings.remove(q.getUUID());
+        else if (swings.add(q.getUUID()) && tickCount - rungAt >= 10 && spared < 30) goesThrough(level, q);
+    }
+
+    /** Whoever's arm is in the middle of a blow, so that each is counted once. */
+    private final Set<UUID> swings = new HashSet<>();
+
+    private void goesThrough(ServerLevel level, ServerPlayer q) {
+        Vec3 to = position().add(0, 1.6, 0).subtract(q.getEyePosition());
+        if (to.length() > 4 || to.normalize().dot(q.getLookAngle().multiply(1, 0.4, 1).normalize()) < 0.6) return;
+        dust(level, position().add(0, 1.4, 0), 12, 0.3);
+        level.playSound(null, getX(), getY() + 1.4, getZ(), SoundEvents.SAND_HIT, net.minecraft.sounds.SoundSource.HOSTILE, 0.8f, 0.6f);
+        says(q, "none");
+    }
+
+    private int rungAt = -100;
+
+    static void register(IEventBus bus) {
+        // What it took comes back to whoever leaves its floor.
+        bus.addListener((PlayerTickEvent.Post e) -> {
+            if (!(e.getEntity() instanceof ServerPlayer p) || p.tickCount % 20 != 7) return;
+            var most = p.getAttribute(Attributes.MAX_HEALTH);
+            if (most == null || !most.hasModifier(LESS)) return;
+            boolean there = p.level().dimension() == Abyss.LEVEL ? floor(p.level(), p.position()) == AbyssMap.KETER : Arena.ABOUT.stream().anyMatch(f -> f instanceof Watcher && !f.isRemoved() && f.level() == p.level());
+            if (!there) mended(p);
+        });
+        // The great shards ring too, anywhere on the floor, as if under ash.
+        bus.addListener((PlayerInteractEvent.LeftClickBlock e) -> {
+            if (e.getAction() != PlayerInteractEvent.LeftClickBlock.Action.START || !(e.getEntity() instanceof ServerPlayer p) || p.level().dimension() != Abyss.LEVEL || floor(p.level(), p.position()) != AbyssMap.KETER) return;
+            BlockState s = p.level().getBlockState(e.getPos());
+            if (s.is(AbyssBlocks.HALO_STONE.get()) || s.is(AbyssBlocks.INSCRIBED_HALO_STONE.get())) p.level().playSound(null, e.getPos(), SoundEvents.AMETHYST_BLOCK_CHIME, net.minecraft.sounds.SoundSource.BLOCKS, 2, 0.6f);
+        });
+    }
+
     // ---- What shows it ----
 
+    /** A hand on a shard rings it as well as a blow does, whatever's in the hand. */
     @Override
-    protected boolean struck(ServerLevel level, Prop what, DamageSource source, float damage) {
-        if (what.kind().equals("shard")) {
-            if (!(source.getEntity() instanceof ServerPlayer p) || !Blows.fair(p)) return false;
-            // By hand. An arrow only chips at it.
-            if (!source.isDirect() || !whole(what) || act() == Act.WAITS || act() == Act.SHOWS) {
-                level.playSound(null, what.getX(), what.getY() + 1, what.getZ(), SoundEvents.STONE_HIT, net.minecraft.sounds.SoundSource.HOSTILE, 0.8f, 0.6f);
-                return false;
-            }
+    protected boolean used(ServerLevel level, Prop what, ServerPlayer by, int held) {
+        return what.kind().equals("shard") && held == 0 && rung(level, what, by);
+    }
+
+    /** Somebody has rung a shard, by hand or with an arrow. They ring whether or not it's here. */
+    private boolean rung(ServerLevel level, Prop what, ServerPlayer p) {
+        if (!Blows.fair(p)) return false;
+        if (!whole(what)) {
+            level.playSound(null, what.getX(), what.getY() + 1, what.getZ(), SoundEvents.STONE_HIT, net.minecraft.sounds.SoundSource.HOSTILE, 0.8f, 0.6f);
+            return false;
+        }
+        if (act() != Act.WAITS && act() != Act.SHOWS) {
             join(p);
             free = 0;
             rang = true;
-            rings(level, what);
-            return true;
         }
-        if (what != image || image == null || last() && !source.isDirect()) return false;
+        rungAt = tickCount;
+        rings(level, what);
+        return true;
+    }
+
+    @Override
+    protected boolean struck(ServerLevel level, Prop what, DamageSource source, float damage) {
+        if (what.kind().equals("shard")) return source.getEntity() instanceof ServerPlayer p && rung(level, what, p);
+        if (what != image || image == null) return false;
         through = true;
         boolean took = hurtServer(level, source, damage);
         through = false;
@@ -718,7 +832,7 @@ public final class Watcher extends Fight<Watcher.Act> {
             hungry = 0;
         }
         // It has given all it will here.
-        if (took && !last() && left() <= floor() + 0.001f) {
+        if (took && left() <= floor() + 0.001f) {
             pooled = true;
             struckIn = -1;
             dust(level, position(), 40, 0.7);
@@ -736,11 +850,7 @@ public final class Watcher extends Fight<Watcher.Act> {
 
     /** Whether it's anywhere a shard's light falls. */
     private void shines(ServerLevel level) {
-        if (!returning && goal != null) {
-            goal.discard();
-            goal = null;
-        }
-        if (act() != Act.FOLLOWS && act() != Act.REACHES && act() != Act.RETURNS) return;
+        if (act() != Act.FOLLOWS && act() != Act.REACHES) return;
         for (Prop s : shards) {
             if (s.state() != 1 || s.position().subtract(position()).horizontalDistance() > number("light", 5)) continue;
             lets();
@@ -770,10 +880,6 @@ public final class Watcher extends Fight<Watcher.Act> {
         return -1;
     }
 
-    private boolean last() {
-        return act() == Act.RETURNS && pool(position()) == 0;
-    }
-
     private void reflects(ServerLevel level) {
         int in = pool(position());
         if (struckIn >= 0 && in != struckIn) {
@@ -781,7 +887,7 @@ public final class Watcher extends Fight<Watcher.Act> {
             struckIn = -1;
         }
         if (in >= 0 && image == null) had = left();
-        boolean shows = in >= 0 && act() != Act.CAUGHT && act() != Act.CHANGES && (last() || !pooled || struckIn == in);
+        boolean shows = in >= 0 && act() != Act.CAUGHT && act() != Act.CHANGES && act() != Act.HAULS && (!pooled || struckIn == in);
         if (!shows) {
             if (image != null) image.discard();
             image = null;
@@ -801,7 +907,7 @@ public final class Watcher extends Fight<Watcher.Act> {
 
     /** Whether it's there to be seen, and struck. */
     public boolean seen() {
-        return showing > 0 || act() == Act.CAUGHT || act() == Act.TAKES || act() == Act.CHANGES || act() == Act.SITS || deathTime > 0;
+        return showing > 0 || act() == Act.CAUGHT || act() == Act.TAKES || act() == Act.CHANGES || act() == Act.HAULS || deathTime > 0;
     }
 
     @Override
@@ -817,71 +923,32 @@ public final class Watcher extends Fight<Watcher.Act> {
 
     @Override
     protected double counts(DamageSource source) {
-        // It's over in a moment, so a blow on what a pool shows is worth two; and in the last pool one is all it takes.
-        return through ? last() ? 1000 : 2 : act() == Act.CAUGHT || act() == Act.TAKES || showing > 0 ? 1 : 0;
+        // It's over in a moment, so a blow on what a pool shows is worth two.
+        return through ? 2 : act() == Act.CAUGHT || act() == Act.TAKES || showing > 0 ? 1 : 0;
     }
 
     @Override
     protected double burst() {
-        return through && last() ? 2 : number("burst", 0.08);
+        return number("burst", 0.1);
     }
 
-    /** The last of it goes only in the pool before the throne. */
     @Override
     protected float floor() {
-        return through && last() ? 0 : Math.max(least(), had - (float) (act() == Act.TAKES ? number("touched", 0.04) : number("each", 0.08)));
+        return Math.max(least(), had - (float) (act() == Act.TAKES ? number("touched", 0.04) : number("each", 0.1)));
     }
 
     /** Where this form of it ends. */
     private float least() {
-        return form() == 0 ? 0.65f : form() == 1 ? 0.2f : 0.02f;
+        return form() == 0 ? 0.65f : 0;
     }
 
-    // ---- Its other forms ----
+    // ---- Its other form ----
 
     private void changes(ServerLevel level) {
         lets();
-        if (form() < 2) {
-            form(form() + 1);
-            reachCd = 60;
-            act(Act.CHANGES);
-        } else returns(level);
-    }
-
-    /** It has turned round. It goes to the throne, by the first prints there were. */
-    private void returns(ServerLevel level) {
-        for (Step s : way) if (s.print != null && !s.trodden) s.print.discard();
-        way.clear();
-        walked = 0;
-        returning = true;
-        for (double d = 0; d < COMES_Z - FOOT_Z; d += STEP) {
-            Step s = new Step(first(d), d);
-            left = !left;
-            if (!in(s.at)) s.print = put(level, s.at.add(left ? -0.16 : 0.16, 0, 0), 180, left ? 0 : 1, 100000);
-            way.add(s);
-        }
-        setPos(first(0));
-        if (goal == null) goal = Prop.put(level, this, "goal", home.add(POOLS[0][0], 0, POOLS[0][1]), 0, Prop.NOTHING, Prop.NOTHING);
-        ServerPlayer p = sitter(level);
-        if (p != null) says(p, "back");
-        act(Act.RETURNS);
-        level.playSound(null, home.x, home.y, home.z, SoundEvents.AMETHYST_BLOCK_RESONATE, net.minecraft.sounds.SoundSource.HOSTILE, 3, 0.4f);
-    }
-
-    private void returning(ServerLevel level, ServerPlayer p) {
-        if (since < 20) return;
-        moves(level, number("returning", 0.1), false);
-        if (spared <= 0 && within(p, position(), 1.1)) {
-            returnsCd = ticks("returns", 500);
-            returning = false;
-            takes(level, p);
-            return;
-        }
-        if (walked < head() - 0.01) return;
-        setPos(seat().add(0, 0.2, 0));
-        turn(0);
-        act(Act.SITS);
-        sound(SoundEvents.AMETHYST_BLOCK_RESONATE, 2, 0.3f);
+        form(1);
+        reachCd = 60;
+        act(Act.CHANGES);
     }
 
     /** Whether a cast is one of somebody still here, with nothing in it. */
@@ -973,7 +1040,7 @@ public final class Watcher extends Fight<Watcher.Act> {
         p.setDeltaMovement(Vec3.ZERO);
         p.fallDistance = 0;
         if (!p.getUUID().equals(sitter)) hit(level, p, number("fallen", 2), false);
-        else if (act() != Act.TAKES) takes(level, p);
+        else if (act() != Act.TAKES) takes(level, p, 1);
     }
 
     /** The nearest ground there still is to a place, with room to stand on it. */
@@ -1027,17 +1094,13 @@ public final class Watcher extends Fight<Watcher.Act> {
         holes.clear();
         for (BlockPos p : casts) puffs(level, p);
         casts.clear();
-        for (UUID id : lessened) {
-            ServerPlayer p = level.getServer().getPlayerList().getPlayer(id);
-            if (p != null) p.getAttribute(Attributes.MAX_HEALTH).removeModifier(LESS);
-        }
-        lessened.clear();
         prints.forEach(Prop::discard);
         prints.clear();
         way.clear();
         if (image != null) image.discard();
-        if (goal != null) goal.discard();
-        image = goal = null;
+        image = null;
+        if (haul != null) haul.drops();
+        haul = null;
     }
 
     @Override
@@ -1046,7 +1109,7 @@ public final class Watcher extends Fight<Watcher.Act> {
         sitter = sitting = null;
         entityData.set(NEAR, 0);
         walked = touches = held = spared = hungry = showing = went = 0;
-        shownOnce = learned = rang = pooled = wore = returning = false;
+        shownOnce = learned = rang = pooled = doomed = false;
         stands = 0;
         struckIn = -1;
         had = 1;
@@ -1058,10 +1121,24 @@ public final class Watcher extends Fight<Watcher.Act> {
     protected void gone(ServerLevel level) {
         ServerPlayer p = sitter(level);
         Vec3 at = p == null ? position() : p.position();
-        if (p != null) says(p, "over");
         level.addFreshEntity(new ItemEntity(level, at.x, at.y + 0.4, at.z, new ItemStack(AbyssBlocks.OBOL.get(), ticks("obols", 6))));
+        // Nothing yet but what's put in its table.
+        spills(level, "watcher", at.add(0, 0.4, 0), 1);
+        if (p != null) {
+            SeatedCast.put(level, seat().add(0, 0.5, 0), p);
+            // So that they look round and see who's there.
+            level.sendParticles(ParticleTypes.END_ROD, seat().x, seat().y + 1, seat().z, 40, 0.5, 0.8, 0.5, 0.03);
+            level.playSound(null, seat().x, seat().y + 1, seat().z, SoundEvents.AMETHYST_BLOCK_RESONATE, net.minecraft.sounds.SoundSource.HOSTILE, 4, 0.4f);
+        }
         dust(level, position().add(0, 1.6, 0), 120, 0.8);
         clears(level);
+    }
+
+    /** What it took goes back to everybody who's here. */
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        if (level() instanceof ServerLevel level) for (ServerPlayer p : level.players()) if (home != null && p.position().distanceTo(home) < WIDE + 24) mended(p);
     }
 
     @Override
@@ -1105,10 +1182,6 @@ public final class Watcher extends Fight<Watcher.Act> {
     public void does(String what) {
         if (!(level() instanceof ServerLevel level)) return;
         switch (what) {
-            case "RETURNS" -> {
-                form(2);
-                returns(level);
-            }
             case "CRAWLS" -> form(1);
             case "SHOWS" -> {
                 alone(level);
@@ -1118,20 +1191,16 @@ public final class Watcher extends Fight<Watcher.Act> {
             }
             case "TAKES" -> {
                 ServerPlayer p = sitter(level);
-                if (p != null) takes(level, p);
+                if (p != null) takes(level, p, 1);
             }
             case "REACHES" -> reachCd = 0;
             case "TAUGHT" -> {
                 free = 0;
                 rang = true;
             }
-            case "SITS_THERE" -> {
-                form(2);
-                returns(level);
-                walked = head();
-            }
             case "CAUGHT" -> {
                 shown = 60;
+                had = left();
                 act(Act.CAUGHT);
             }
             default -> super.does(what);

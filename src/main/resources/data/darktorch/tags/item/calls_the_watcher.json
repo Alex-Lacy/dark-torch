@@ -1,0 +1,10 @@
+{
+  "values": [
+    "darktorch:crown_of_sacrifice",
+    "darktorch:rams_crown",
+    {
+      "id": "darktorch:lambs_crown",
+      "required": false
+    }
+  ]
+}
