@@ -226,7 +226,7 @@ public final class AbyssMusicClient {
             "boss.king_of_the_wood", "boss.hydra", "boss.lilith",
             "boss.disputers.2", "boss.disputers", "boss.grave_warden.2", "boss.grave_warden", "boss.king_of_tithes.2", "boss.king_of_tithes",
             "boss.disputers.end", "abyss.tiferet.lit", "abyss.tiferet.lit.2",
-            "trial.end", "trial.rounds", "trial.accuser", "trial.executioner", "boss.abaddon"};
+            "trial.end", "trial.rounds", "trial.accuser", "trial.executioner", "boss.abaddon", "tree"};
 
     @SubscribeEvent
     public static void commands(RegisterClientCommandsEvent event) {
