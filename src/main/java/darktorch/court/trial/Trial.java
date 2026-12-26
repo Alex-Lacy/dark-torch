@@ -557,7 +557,7 @@ public final class Trial {
     }
 
     /** How often the third round's winnings have Gevurah's Link of the Golden Chain in them, while nobody has it. */
-    private static final float LINK = 0.25f;
+    private static final float LINK = 0.5f;
     private static final Identifier GOLDEN_LINK = DarkTorchMod.id("golden_link_gevurah");
 
     private static void link(Fight f) {
