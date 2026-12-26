@@ -1,6 +1,6 @@
 """
-Draws one of the shards round the Watcher's Court: a piece of a great halo hung as a chime in a frame that is the rest of it, with a place on it
-worn pale by all who have struck it. Run from the repository: python3 tools/draw_ringing_shard.py
+Draws one of the shards round the Watcher's Court: a piece of a great halo hung as a gong in a frame of its stone, dark with
+age but for the place where all who came have struck it, which is rubbed bright. Run from the repository: python3 tools/draw_ringing_shard.py
 Its boxes are in client/RingingShardModel.java; the table here is the same, with y up from the ground.
 """
 import math
@@ -10,7 +10,11 @@ from PIL import Image
 OUT = 'src/main/resources/assets/darktorch/textures/entity/keter/ringing_shard'
 STONE = [(118, 104, 74), (156, 139, 101), (189, 172, 131), (212, 197, 158), (228, 216, 181), (241, 232, 204)]
 GOLD = [(112, 74, 22), (163, 114, 36), (209, 158, 56), (240, 201, 98), (255, 236, 164)]
-PALE = [(236, 231, 217), (249, 246, 238), (255, 255, 252)]
+# The hanging piece is old bell metal, dark so that it stands out from the court, which is all pale stone and pale sky.
+BELL = [(38, 28, 17), (55, 41, 23), (73, 54, 29), (91, 68, 35), (112, 85, 43), (142, 110, 55)]
+GREEN = [(52, 78, 66), (72, 104, 86)]
+BRIGHT = [(233, 178, 72), (255, 222, 130), (255, 246, 206)]
+HUNG = ('cap', 'high', 'low', 'edge', 'tip')
 # name: where it is on the sheet, its corner nearest west, ground and north, and its size
 BOXES = {
     'foot': ((0, 0), (-12, 0, -6), (24, 3, 12)), 'step': ((0, 16), (-9, 3, -4), (18, 3, 8)), 'beam': ((54, 16), (-9, 54, -1.5), (18, 3, 3)),
@@ -46,7 +50,7 @@ def draw():
                     run -= 1
                     edge = side in ('front', 'back') and (x == 0 or y == 0) and w > 2
                     under = side in ('front', 'back') and (x == w - 1 or y == h - 1) and w > 2
-                    put(x0 + x, y0 + y, (GOLD if gold else STONE)[max(0, min(4 if gold else 5, (2 + (y + x) % 2) if gold else t + edge - under))], 150 if gold else None)
+                    put(x0 + x, y0 + y, (GOLD if gold else BELL if name in HUNG else STONE)[max(0, min(4 if gold else 5, (2 + (y + x) % 2) if gold else t + edge - under))], 150 if gold else None)
 
     def line(name, side, points, t=2, lit=255):
         x0, y0, w, h = faces(name)[side]
@@ -71,17 +75,25 @@ def draw():
             _, (bx, _, _), (w, h, _) = BOXES[name]
             pts = [(bow(y + down) + round(-7 - bx) + 1, y) for y in range(h)]
             line(name, s, [(w - 1 - x, y) if s == 'back' else (x, y) for x, y in pts])
-    # Where they've struck it: worn hollow, with cracks out from it, and the grain gone.
+    # Green in the hollows, and run down from them.
+    for name in ('high', 'low', 'edge'):
+        for s in ('front', 'back', 'left', 'right'):
+            x0, y0, w, h = faces(name)[s]
+            for _ in range(w * h // 40 + 1):
+                x, y = r.randrange(w), r.randrange(h - 2)
+                for k in range(r.choice((2, 3, 4))):
+                    if y + k < h and glow.getpixel((x0 + x, y0 + y + k))[3] == 0: put(x0 + x, y0 + y + k, GREEN[k == 0])
+    # Where they've struck it: worn smooth, with cracks out from it, and the grain gone.
     for s in ('front', 'back'):
         x0, y0, w, h = faces('low')[s]
         for y in range(h):
             for x in range(w):
                 q = math.hypot((x - 6 if s == 'front' else x - 5) / 4.3, (y - 7) / 4.9) + r.uniform(-0.07, 0.07)
-                if q < 1: put(x0 + x, y0 + y, STONE[2] if q > 0.84 and y < 7 else PALE[0 if q > 0.66 else 2 if q < 0.36 else 1], 80)
+                if q < 1: put(x0 + x, y0 + y, BELL[5] if q > 0.84 else BRIGHT[0 if q > 0.62 else 2 if q < 0.3 else 1], None if q > 0.84 else 190)
         for a, n in ((0.5, 4), (2.3, 3), (3.6, 4), (5.1, 4)):
             for k in range(n):
                 x, y = round(5.5 + math.cos(a + k * 0.08) * (4.6 + k)), round(7 + math.sin(a + k * 0.08) * (5 + k))
-                if 0 <= x < w and 0 <= y < h: put(x0 + x, y0 + y, STONE[0])
+                if 0 <= x < w and 0 <= y < h: put(x0 + x, y0 + y, BELL[0])
     return im, glow
 
 
