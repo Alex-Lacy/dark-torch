@@ -23,6 +23,7 @@ import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
@@ -66,6 +67,7 @@ final class RelicGameTests {
         add(event, env, "divider_makes_two_halves", RelicGameTests::divider);
         add(event, env, "little_ark_takes_two_of_a_kind_and_packs_up", RelicGameTests::ark);
         add(event, env, "brass_choir_sings_and_closes_wings", RelicGameTests::choir);
+        add(event, env, "battery_fires_at_what_moves_above", RelicGameTests::battery);
         add(event, env, "black_sun_pulls_and_crushes", RelicGameTests::blackSun);
         add(event, env, "carps_tail_flops_on_land", RelicGameTests::carp);
         add(event, env, "unicorns_bridle_calls_and_sends", RelicGameTests::bridle);
@@ -364,6 +366,15 @@ final class RelicGameTests {
         p.setShiftKeyDown(true);
         check(helper, !p.isIgnoringBlockTriggers(), "unless you sneak");
         p.setShiftKeyDown(false);
+        // Gevurah's trap tiles too: the crucible's loose stone tips nothing for them.
+        var level = helper.getLevel();
+        BlockPos plate = new BlockPos(2, 0, 2), pot = new BlockPos(2, 3, 2);
+        helper.setBlock(plate, darktorch.abyss.AbyssBlocks.CRUCIBLE_PLATE.get());
+        helper.setBlock(pot, darktorch.abyss.AbyssBlocks.CRUCIBLE.get());
+        darktorch.abyss.AbyssBlocks.CRUCIBLE_PLATE.get().stepOn(level, helper.absolutePos(plate), helper.getBlockState(plate), p);
+        check(helper, !helper.getBlockState(pot).getValue(darktorch.abyss.CrucibleBlock.EMPTY), "the shoes tip no crucible");
+        helper.setBlock(pot, net.minecraft.world.level.block.Blocks.AIR);
+        helper.setBlock(plate, net.minecraft.world.level.block.Blocks.AIR);
     }
 
     /** A full cruse gives a flask to hand, and that flask can't be offered to the Coffer. */
@@ -677,6 +688,82 @@ final class RelicGameTests {
         darktorch.relic.TiferetRelics.closeAll();
         darktorch.relic.TiferetRelics.rest(p, false);
         z.discard();
+    }
+
+    static void battery(GameTestHelper helper, ServerPlayer p) {
+        var level = helper.getLevel();
+        darktorch.relic.Battery.forget(p);
+        wear(helper, p, Relics.BATTERY.get());
+        ItemStack pack = Relics.worn(p).stream().filter(s -> s.is(Relics.BATTERY.get())).findFirst().orElseThrow();
+        pack.set(Relics.DRUM.get(), darktorch.relic.Battery.Drum.FULL);
+        java.util.function.BiFunction<Double, Double, net.minecraft.world.entity.monster.zombie.Zombie> zombie = (up, off) -> {
+            var z = helper.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.ZOMBIE, new BlockPos(1, 2, 1));
+            z.setNoGravity(true);
+            z.setPos(p.getX() + off, p.getY() + up, p.getZ());
+            darktorch.relic.Wings.forget(z);
+            darktorch.relic.Battery.forgetSeen(z);
+            return z;
+        };
+        Vec3 going = new Vec3(0.2, 0, 0);
+        // Above, the plot is roofed with barrier two blocks up and rock seven up: the mobs hang between. The plot's barrier roof stands between the wearer and the sky: open it over them for the while.
+        java.util.List<BlockPos> roof = new java.util.ArrayList<>();
+        for (BlockPos r : BlockPos.betweenClosed(p.blockPosition().offset(-1, 0, -1), p.blockPosition().offset(1, 12, 1)))
+            if (level.getBlockState(r).is(net.minecraft.world.level.block.Blocks.BARRIER)) {
+                roof.add(r.immutable());
+                level.setBlockAndUpdate(r, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            }
+        // What stands still is left alone, and so is what moves at your level.
+        var still = zombie.apply(5.0, 0.0);
+        var low = zombie.apply(3.0, 1.0);
+        darktorch.relic.Battery.saw(still, Vec3.ZERO);
+        darktorch.relic.Battery.saw(low, going);
+        check(helper, darktorch.relic.Battery.choose(p) == null, "nothing still or low is fired on, but " + darktorch.relic.Battery.choose(p));
+        var z = zombie.apply(5.0, 1.0);
+        darktorch.relic.Battery.saw(z, going);
+        check(helper, darktorch.relic.Battery.choose(p) == z, "what moves above is fired on (in sight " + p.hasLineOfSight(z) + ", " + level.getBlockState(level.clip(new net.minecraft.world.level.ClipContext(p.getEyePosition(), z.getEyePosition(), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, p)).getBlockPos()) + " at " + level.clip(new net.minecraft.world.level.ClipContext(p.getEyePosition(), z.getEyePosition(), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, p)).getBlockPos().subtract(p.blockPosition()) + "), not " + darktorch.relic.Battery.choose(p));
+        // (Whatever hunts you comes first: not checked here, as no mob will hunt a test's player, who is always in creative.)
+        // A shot: one from the drum, the gun that fired it told, and a heart off its mark, the half second after a hurt notwithstanding.
+        var shot = darktorch.relic.Battery.fire(level, p, pack, z, false, 0, false);
+        check(helper, darktorch.relic.Battery.drum(pack).shots() == 59, "a shot spends one of 60: " + darktorch.relic.Battery.drum(pack));
+        var laid = darktorch.relic.Battery.laid(p);
+        check(helper, laid.target() == z.getId() && laid.shot() == level.getGameTime() && laid.gun() >= 1 && laid.gun() <= 9, "the guns are laid on it, and the shot told: " + laid);
+        float was = z.getHealth();
+        z.hurtServer(level, level.damageSources().generic(), 1);
+        was = z.getHealth();
+        shot.strike(z);
+        check(helper, was - z.getHealth() > 1.8f && was - z.getHealth() <= 2.001f, "a shot wounds for 1 heart (less the zombie's own armour), straight after another hurt: " + (was - z.getHealth()));
+        shot.discard();
+        var other = helper.makeMockServerPlayerInLevel();
+        check(helper, darktorch.relic.Battery.harm(p, other, false) == (p.canHarmPlayer(other) ? 1 : 0), "half a heart to a player, and none where players may not fight");
+        // Flak: 2 hearts beside its mark; a second shell within 10 seconds closes its wings.
+        for (int i = 0; i < 2; i++) {
+            var shell = darktorch.relic.Battery.fire(level, p, pack, z, true, 0, false);
+            check(helper, shell.shell(), "every third burst is a shell");
+            shell.setPos(z.getBoundingBox().getCenter().add(1, 0, 0));
+            was = z.getHealth();
+            shell.burst();
+            check(helper, was - z.getHealth() > 3.6f && was - z.getHealth() <= 4.001f, "a shell bursts for 2 hearts (less armour): " + (was - z.getHealth()));
+            check(helper, darktorch.relic.Wings.closed(z) == (i == 1), "only the second shell closes its wings (shell " + (i + 1) + ")");
+        }
+        darktorch.relic.Wings.forget(z);
+        // Which gun: the light one nearest the way to the mark; a heavy one for a shell.
+        float yaw = p.yBodyRot * net.minecraft.util.Mth.DEG_TO_RAD;
+        Vec3 left = new Vec3(net.minecraft.util.Mth.cos(yaw), 0.3, net.minecraft.util.Mth.sin(yaw)), right = new Vec3(-left.x, 0.3, -left.z);
+        check(helper, darktorch.relic.Battery.gun(p, left, false, 0) == 9 && darktorch.relic.Battery.gun(p, right, false, 0) == 1 && darktorch.relic.Battery.gun(p, new Vec3(0, 1, 0), true, 0) == 5,
+                "the nearest gun fires: " + darktorch.relic.Battery.gun(p, left, false, 0) + ", " + darktorch.relic.Battery.gun(p, right, false, 0) + ", " + darktorch.relic.Battery.gun(p, new Vec3(0, 1, 0), true, 0));
+        // The drum: emptied, it fills all the way first; otherwise it fills only when the sky is clear.
+        pack.set(Relics.DRUM.get(), new darktorch.relic.Battery.Drum(1, false));
+        darktorch.relic.Battery.fire(level, p, pack, z, false, 0, false).discard();
+        var d = darktorch.relic.Battery.drum(pack);
+        check(helper, d.shots() == 0 && d.empty(), "the last shot leaves it empty: " + d);
+        check(helper, darktorch.relic.Battery.reloaded(d, false).equals(new darktorch.relic.Battery.Drum(1, true)), "an empty drum fills under fire");
+        check(helper, darktorch.relic.Battery.reloaded(new darktorch.relic.Battery.Drum(59, true), false).equals(darktorch.relic.Battery.Drum.FULL), "and fires again only when full");
+        var half = new darktorch.relic.Battery.Drum(30, false);
+        check(helper, darktorch.relic.Battery.reloaded(half, false).equals(half) && darktorch.relic.Battery.reloaded(half, true).shots() == 31, "a drum in use fills only once the sky is clear");
+        for (var e : new net.minecraft.world.entity.LivingEntity[] {still, low, z}) e.discard();
+        other.discard();
+        for (BlockPos r : roof) level.setBlockAndUpdate(r, net.minecraft.world.level.block.Blocks.BARRIER.defaultBlockState());
+        Relics.takeOff(p, Relics.BATTERY.get());
     }
 
     static void choir(GameTestHelper helper, ServerPlayer p) {

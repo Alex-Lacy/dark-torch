@@ -117,6 +117,7 @@ public final class BrassChoir extends RelicItem implements RelicItem.Power {
         level.playSound(null, p.blockPosition(), SoundEvents.NOTE_BLOCK_FLUTE.value(), SoundSource.PLAYERS, (float) (HEARD / 16), 0.6f + 0.1f * level.getRandom().nextInt(9));
         GevurahRelics.loud(level, p.position());
         at.setInvulnerableTime(0);
+        at.damageCooldownTime = 0;
         at.hurtServer(level, level.damageSources().indirectMagic(p, p), (at instanceof Player ? NOTE_PLAYER : NOTE) * count);
         if (closes) Wings.close(at, CLOSES);
     }

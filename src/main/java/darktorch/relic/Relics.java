@@ -77,6 +77,8 @@ public final class Relics {
     /** The Clerk's Crown: which decree it will give (0 fly, 1 shoot, 2 run, 3 heal). */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> DECREE = COMPONENTS.registerComponentType("decree", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
     /** The Sidearm's rounds in the cylinder. */
+    /** The Battery's drum. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Battery.Drum>> DRUM = COMPONENTS.registerComponentType("drum", b -> b.persistent(Battery.Drum.CODEC).networkSynchronized(Battery.Drum.STREAM));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> ROUNDS = COMPONENTS.registerComponentType("rounds", b -> b.persistent(Codec.intRange(0, HodArms.ROUNDS)).networkSynchronized(ByteBufCodecs.VAR_INT));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> LOT = COMPONENTS.registerComponentType("lot_cast", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
     /** Flasks a Widow's Cruse holds, and the mark on the flasks it made (worth nothing to the Coffer). */
@@ -222,6 +224,7 @@ public final class Relics {
     public static final DeferredItem<RelicItem> HALF_A_CROWN = relic("half_a_crown", Grade.HUSK, false);
     public static final DeferredItem<TiferetRelics.BlackSun> BLACK_SUN = item("black_sun", TiferetRelics.BlackSun::new, p -> p.stacksTo(1));
     public static final DeferredItem<BrassChoir> BRASS_CHOIR = item("brass_choir", BrassChoir::new, p -> p.stacksTo(1));
+    public static final DeferredItem<Battery> BATTERY = item("battery", Battery::new, p -> p.stacksTo(1));
     public static final DeferredItem<LittleArk.Folded> LITTLE_ARK = item("little_ark", LittleArk.Folded::new, p -> p.stacksTo(1));
     public static final DeferredItem<RelicItem> DIVIDER = relic("divider", Grade.YETZIRAH, true);
     public static final DeferredItem<CrownOfTithes> CROWN_OF_TITHES = item("crown_of_tithes", CrownOfTithes::new, p -> p.stacksTo(1));
@@ -356,8 +359,17 @@ public final class Relics {
     static final Supplier<AttachmentType<Integer>> EYES = ATTACHMENTS.register("blind_eyes", () -> AttachmentType.builder(() -> 0)
             .sync(ByteBufCodecs.VAR_INT.cast()).build());
 
+    /** What a Battery's guns are laid on, for everyone who sees its wearer. */
+    public static final Supplier<AttachmentType<Battery.Laid>> LAID = ATTACHMENTS.register("battery_laid", () -> AttachmentType.builder(() -> Battery.Laid.NONE)
+            .sync(Battery.Laid.STREAM).build());
+    private static final DeferredRegister<net.minecraft.world.entity.EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, DarkTorchMod.MODID);
+    public static final DeferredHolder<net.minecraft.world.entity.EntityType<?>, net.minecraft.world.entity.EntityType<Battery.Round>> ROUND = TYPES.register("battery_round",
+            key -> net.minecraft.world.entity.EntityType.Builder.<Battery.Round>of(Battery.Round::new, net.minecraft.world.entity.MobCategory.MISC).sized(0.25f, 0.25f)
+                    .clientTrackingRange(6).updateInterval(1).build(net.minecraft.resources.ResourceKey.create(Registries.ENTITY_TYPE, key)));
+
     public static void register(IEventBus modBus, IEventBus gameBus) {
         ITEMS.register(modBus);
+        TYPES.register(modBus);
         ATTACHMENTS.register(modBus);
         COMPONENTS.register(modBus);
         LOOT.register(modBus);

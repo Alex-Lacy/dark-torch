@@ -67,6 +67,7 @@ public final class SecondHand {
             for (LivingEntity there : level.getEntitiesOfClass(LivingEntity.class, new AABB(e.at, e.at).inflate(REACH), x -> x.isAlive() && !x.isSpectator())) {
                 // Struck by your own arm's outline: as a blow from you, even on you.
                 there.setInvulnerableTime(0);
+                there.damageCooldownTime = 0;
                 there.hurtServer(level, by == null ? level.damageSources().magic() : level.damageSources().playerAttack(by), e.harm);
                 n++;
             }
