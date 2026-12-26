@@ -1,14 +1,14 @@
 {
  "parent": "minecraft:block/block",
  "textures": {
-  "particle": "darktorch:block/abyss/veilbark",
-  "all": "darktorch:block/abyss/veilbark"
+  "particle": "darktorch:block/abyss/eden_bark",
+  "all": "darktorch:block/abyss/eden_stalk"
  },
  "elements": [
   {
    "from": [
     7,
-    0,
+    12,
     7
    ],
    "to": [
@@ -19,55 +19,259 @@
    "faces": {
     "north": {
      "uv": [
-      7,
       0,
-      9,
-      16
+      0,
+      2,
+      4
      ],
      "texture": "#all"
     },
     "south": {
      "uv": [
-      7,
       0,
-      9,
-      16
+      0,
+      2,
+      4
      ],
      "texture": "#all"
     },
     "east": {
      "uv": [
-      7,
       0,
-      9,
-      16
+      0,
+      2,
+      4
      ],
      "texture": "#all"
     },
     "west": {
      "uv": [
-      7,
       0,
-      9,
-      16
+      0,
+      2,
+      4
      ],
      "texture": "#all"
     },
     "up": {
      "uv": [
-      7,
       0,
-      9,
-      16
+      0,
+      2,
+      2
      ],
      "texture": "#all"
     },
     "down": {
      "uv": [
-      7,
       0,
+      0,
+      2,
+      2
+     ],
+     "texture": "#all"
+    }
+   }
+  },
+  {
+   "from": [
+    6.6,
+    8,
+    7.2
+   ],
+   "to": [
+    8.6,
+    12,
+    9.2
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      3,
+      0,
+      5,
+      4
+     ],
+     "texture": "#all"
+    },
+    "south": {
+     "uv": [
+      3,
+      0,
+      5,
+      4
+     ],
+     "texture": "#all"
+    },
+    "east": {
+     "uv": [
+      3,
+      0,
+      5,
+      4
+     ],
+     "texture": "#all"
+    },
+    "west": {
+     "uv": [
+      3,
+      0,
+      5,
+      4
+     ],
+     "texture": "#all"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      2.0,
+      1.9999999999999991
+     ],
+     "texture": "#all"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      2.0,
+      1.9999999999999991
+     ],
+     "texture": "#all"
+    }
+   }
+  },
+  {
+   "from": [
+    7.2,
+    4,
+    7.4
+   ],
+   "to": [
+    9.2,
+    8,
+    9.4
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      6,
+      0,
+      8,
+      4
+     ],
+     "texture": "#all"
+    },
+    "south": {
+     "uv": [
+      6,
+      0,
+      8,
+      4
+     ],
+     "texture": "#all"
+    },
+    "east": {
+     "uv": [
+      6,
+      0,
+      8,
+      4
+     ],
+     "texture": "#all"
+    },
+    "west": {
+     "uv": [
+      6,
+      0,
+      8,
+      4
+     ],
+     "texture": "#all"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      1.9999999999999991,
+      2.0
+     ],
+     "texture": "#all"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      1.9999999999999991,
+      2.0
+     ],
+     "texture": "#all"
+    }
+   }
+  },
+  {
+   "from": [
+    7,
+    0,
+    7
+   ],
+   "to": [
+    9,
+    4,
+    9
+   ],
+   "faces": {
+    "north": {
+     "uv": [
       9,
-      16
+      0,
+      11,
+      4
+     ],
+     "texture": "#all"
+    },
+    "south": {
+     "uv": [
+      9,
+      0,
+      11,
+      4
+     ],
+     "texture": "#all"
+    },
+    "east": {
+     "uv": [
+      9,
+      0,
+      11,
+      4
+     ],
+     "texture": "#all"
+    },
+    "west": {
+     "uv": [
+      9,
+      0,
+      11,
+      4
+     ],
+     "texture": "#all"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      2,
+      2
+     ],
+     "texture": "#all"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      2,
+      2
      ],
      "texture": "#all"
     }

@@ -678,12 +678,8 @@ def seems(block, of):
 FALSE = {'stone': 'stone', 'earth': 'coarse_dirt', 'planks': 'spruce_planks', 'leaves': 'azalea_leaves', 'pale': 'calcite', 'dark': 'blackstone', 'bricks': 'stone_bricks'}
 for of, tex in FALSE.items():
     state('doubt_' + of, {'variants': {'': {'model': model('doubt_' + of, {'parent': MC + 'cube_all', 'textures': {'all': MC + tex}, **({'render_type': 'minecraft:cutout'} if of == 'leaves' else {})})}}})
-# The Trees, true and false: pale bark under dark leaves, and a stalk for the fruit.
-EDEN = {'bark': model('eden_bark', {'parent': MC + 'cube_all', 'textures': {'all': TEX + 'veilbark'}}),
-        'crown': model('eden_crown', {'parent': MC + 'cube_all', 'textures': {'all': TEX + 'laurel_leaves'}, 'render_type': 'minecraft:cutout'}),
-        'stalk': model('eden_stalk', {'parent': MC + 'block', 'textures': {'particle': TEX + 'veilbark', 'all': TEX + 'veilbark'}, 'elements': [{'from': [7, 0, 7], 'to': [9, 16, 9], 'faces': {f: {'uv': [7, 0, 9, 16], 'texture': '#all'} for f in ('north', 'south', 'east', 'west', 'up', 'down')}}]})}
-for of, m in (*EDEN.items(), ('glow', EDEN['crown'])):
-    state('doubt_' + of, {'variants': {'': {'model': m}}})
+# The Trees, true and false, are drawn and built by tools/draw_eden_trees.py.
+EDEN = ('bark', 'crown', 'stalk')
 state('doubt_log', {'variants': {'': {'model': MC + 'spruce_log'}}})
 state('doubt_bush', {'variants': {'': {'model': MC + 'dead_bush'}}})
 state('doubt_lantern', {'variants': {'': {'model': MC + 'lantern_hanging'}}})
@@ -695,14 +691,7 @@ SEEMS = {'doubt_brick_stairs': 'stone_brick_stairs', 'doubt_brick_slab': 'stone_
 for of, as_ in SEEMS.items():
     seems(of, as_)
 for t in ('knowledge', 'life'):
-    for part, m in (('wood', 'bark'), ('leaves', 'crown'), ('stalk', 'stalk')):
-        state(f'{t}_{part}', {'variants': {'': {'model': EDEN[m]}}})
     names |= {f'block.darktorch.{t}_stalk': f'Tree of {t.title()}', f'block.darktorch.{t}_wood': f'Tree of {t.title()}', f'block.darktorch.{t}_leaves': f'Tree of {t.title()}', f'block.darktorch.{t}_fruit': f'Fruit of {t.title()}'}
-    m = model(f'{t}_fruit', {'parent': MC + 'block', 'render_type': MC + 'cutout', 'textures': {'particle': TEX + f'fruit_of_{t}', 'all': TEX + f'fruit_of_{t}', 'stalk': TEX + 'veilbark'}, 'elements': [
-        *({'from': a, 'to': b, 'faces': {f: {'uv': uv, 'texture': '#all'} for f in ('north', 'south', 'east', 'west', 'up', 'down')}} for a, b, uv in (([4, 5, 4], [12, 12, 12], [3, 6, 13, 14]), ([5, 4, 5], [11, 13, 11], [4, 5, 12, 14]))),
-        {'from': [7, 13, 7], 'to': [9, 16, 9], 'faces': {f: {'uv': [7, 0, 9, 3], 'texture': '#stalk'} for f in ('north', 'south', 'east', 'west')}}]})
-    for b in (f'{t}_fruit', 'doubt_dark_fruit' if t == 'knowledge' else 'doubt_pale_fruit'):
-        state(b, {'variants': {'': {'model': m}}})
 names |= {'message.darktorch.fruit.eaten': 'You have eaten. There is no other for you.', 'message.darktorch.fruit.knowledge': 'Thou shalt surely die.', 'message.darktorch.fruit.life': 'Thou shalt live a peaceful life, free of sin.'}
 names |= {f'block.darktorch.doubt_{of}': 'Doubt' for of in (*FALSE, *UNREAL, *EDEN, 'glow', 'dark_fruit', 'pale_fruit')} | {f'block.darktorch.{of}': 'Doubt' for of in SEEMS}
 names |= {'entity.darktorch.ferryman': 'The Ferryman', 'message.darktorch.ferryman.fare': 'He holds out his hand. Two obols: one for each eye.'}

@@ -58,6 +58,7 @@ final class RelicEvents {
         bus.addListener(CrownOfTithes::noticed);
         bus.addListener(Wings::tick);
         bus.addListener(Divider::laid);
+        bus.addListener(Divider::held);
         bus.addListener(Divider::twinDrops);
         bus.addListener(Divider::halfExperience);
         bus.addListener(Divider::split);
