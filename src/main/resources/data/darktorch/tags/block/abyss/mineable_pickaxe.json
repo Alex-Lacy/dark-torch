@@ -1,6 +1,10 @@
 {
  "values": [
   "darktorch:armillary_ring",
+  "darktorch:banded_bellmetal",
+  "darktorch:bellmetal",
+  "darktorch:bellmetal_slab",
+  "darktorch:bellmetal_stairs",
   "darktorch:bethel_brick_slab",
   "darktorch:bethel_brick_stairs",
   "darktorch:bethel_brick_wall",
@@ -25,6 +29,7 @@
   "darktorch:citrine_rock",
   "darktorch:clear_marble",
   "darktorch:cracked_kingdomstone_bricks",
+  "darktorch:cracked_moonstone",
   "darktorch:cracked_nightstone_bricks",
   "darktorch:cracked_wrathstone",
   "darktorch:crescent_violet_rock",
@@ -49,6 +54,7 @@
   "darktorch:fire_temple_brick_wall",
   "darktorch:fire_temple_plaster",
   "darktorch:fire_temple_plaster_sooty",
+  "darktorch:firm_moonstone",
   "darktorch:fools_gold_ore",
   "darktorch:gibbet_cage",
   "darktorch:gilded_tile_slab",
@@ -202,8 +208,6 @@
   "darktorch:wrathstone_pillar",
   "darktorch:wrathstone_slab",
   "darktorch:wrathstone_stairs",
-  "darktorch:wrathstone_wall",
-  "darktorch:firm_moonstone",
-  "darktorch:cracked_moonstone"
+  "darktorch:wrathstone_wall"
  ]
 }

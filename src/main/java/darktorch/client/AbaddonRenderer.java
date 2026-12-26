@@ -221,14 +221,14 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
                 float x0 = -h + x * px, x1 = x0 + px, y1 = h - y * px, y0 = y1 - px, out = h + ht * step;
                 // The top of the column.
                 quad(p, vc, at(normal, right, up, out, x0, y1), at(normal, right, up, out, x0, y0), at(normal, right, up, out, x1, y0),
-                        at(normal, right, up, out, x1, y1), u, v, top);
+                        at(normal, right, up, out, x1, y1), u, v, top, normal);
                 // Sides, wherever the neighbour stands lower (the head's edge counts as the head's surface).
                 int left = x > 0 ? heights.charAt(y * 16 + x - 1) - '0' : 0, rightH = x < 15 ? heights.charAt(y * 16 + x + 1) - '0' : 0;
                 int above = y > 0 ? heights.charAt((y - 1) * 16 + x) - '0' : 0, below = y < 15 ? heights.charAt((y + 1) * 16 + x) - '0' : 0;
-                if (left < ht) side(p, vc, normal, right, up, h + left * step, out, x0, y0, x0, y1, u, v, lit);
-                if (rightH < ht) side(p, vc, normal, right, up, h + rightH * step, out, x1, y0, x1, y1, u, v, lit);
-                if (above < ht) side(p, vc, normal, right, up, h + above * step, out, x0, y1, x1, y1, u, v, top);
-                if (below < ht) side(p, vc, normal, right, up, h + below * step, out, x0, y0, x1, y0, u, v, shade);
+                if (left < ht) side(p, vc, normal, right, up, h + left * step, out, x0, y0, x0, y1, u, v, lit, new Vector3f(right).negate());
+                if (rightH < ht) side(p, vc, normal, right, up, h + rightH * step, out, x1, y0, x1, y1, u, v, lit, right);
+                if (above < ht) side(p, vc, normal, right, up, h + above * step, out, x0, y1, x1, y1, u, v, top, up);
+                if (below < ht) side(p, vc, normal, right, up, h + below * step, out, x0, y0, x1, y0, u, v, shade, new Vector3f(up).negate());
             }
         }
     }
@@ -238,12 +238,21 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
     }
 
     private static void side(PoseStack.Pose p, VertexConsumer vc, Vector3f normal, Vector3f right, Vector3f up, float in, float out,
-                             float ax, float ay, float bx, float by, float u, float v, int argb) {
+                             float ax, float ay, float bx, float by, float u, float v, int argb, Vector3f outward) {
         quad(p, vc, at(normal, right, up, in, ax, ay), at(normal, right, up, out, ax, ay), at(normal, right, up, out, bx, by),
-                at(normal, right, up, in, bx, by), u, v, argb);
+                at(normal, right, up, in, bx, by), u, v, argb, outward);
     }
 
-    /** A quad filled with one texel's colour, both windings. */
+    /**
+     * A quad filled with one texel's colour, turned to face outward. There's one of it only: the type draws both sides of
+     * every quad and lights them differently, so a second one the other way round would flicker through the first.
+     */
+    private static void quad(PoseStack.Pose p, VertexConsumer vc, Vector3f a, Vector3f b, Vector3f c, Vector3f d, float u, float v, int argb, Vector3f outward) {
+        boolean turned = new Vector3f(b).sub(a).cross(new Vector3f(c).sub(a)).dot(outward) < 0;
+        vertex(p, vc, turned ? d : a, u, v, argb); vertex(p, vc, turned ? c : b, u, v, argb); vertex(p, vc, turned ? b : c, u, v, argb); vertex(p, vc, turned ? a : d, u, v, argb);
+    }
+
+    /** The same both ways round, for what writes no depth and so can't flicker. */
     private static void quad(PoseStack.Pose p, VertexConsumer vc, Vector3f a, Vector3f b, Vector3f c, Vector3f d, float u, float v, int argb) {
         vertex(p, vc, a, u, v, argb); vertex(p, vc, b, u, v, argb); vertex(p, vc, c, u, v, argb); vertex(p, vc, d, u, v, argb);
         vertex(p, vc, d, u, v, argb); vertex(p, vc, c, u, v, argb); vertex(p, vc, b, u, v, argb); vertex(p, vc, a, u, v, argb);
@@ -256,9 +265,7 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
         Vector3f tl = new Vector3f(c).sub(r).add(u), tr = new Vector3f(c).add(r).add(u);
         Vector3f br = new Vector3f(c).add(r).sub(u), bl = new Vector3f(c).sub(r).sub(u);
         float u0 = col * 0.25f, u1 = u0 + 0.25f, v0 = row * 0.5f, v1 = v0 + 0.5f;
-        // Both windings, so it shows whichever way the render type culls.
         vertex(p, vc, tl, u0, v0, argb); vertex(p, vc, bl, u0, v1, argb); vertex(p, vc, br, u1, v1, argb); vertex(p, vc, tr, u1, v0, argb);
-        vertex(p, vc, tr, u1, v0, argb); vertex(p, vc, br, u1, v1, argb); vertex(p, vc, bl, u0, v1, argb); vertex(p, vc, tl, u0, v0, argb);
     }
 
     // ---- colours ----
@@ -300,10 +307,7 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
             band(p, vc, plane, drift, radius, 0.34f, false, c[3] * 0.45f, c[4] * 0.45f, c[5] * 0.45f, 0.32f * fade * flicker * under, true);
         });
         Shaders.light(glow, pose, (p, vc) -> {
-            band(p, vc, plane, drift, radius, 0.10f, true, c[0], c[1], c[2], 0.9f * fade * flicker);
-            band(p, vc, plane, drift, radius, 0.10f, false, c[0], c[1], c[2], 0.9f * fade * flicker);
-            band(p, vc, plane, drift, radius, 0.34f, true, c[3], c[4], c[5], 0.32f * fade * flicker);
-            band(p, vc, plane, drift, radius, 0.34f, false, c[3], c[4], c[5], 0.32f * fade * flicker);
+            for (boolean flat : new boolean[] {true, false}) lit(p, vc, plane, drift, radius, 0.10f, 0.34f, flat, c, 0.9f, 0.32f, fade * flicker);
         });
 
         // Just clear of the wheel's glow, on your side of it, so the glow never cuts an eye in half.
@@ -356,16 +360,32 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
     }
 
     /**
+     * A band of fire with a brighter middle, in light. The middle and the glow never lie over each other: light writes
+     * depth, so two of them in one plane would flicker. {@code c} is the middle's colour and then the glow's.
+     */
+    static void lit(PoseStack.Pose p, VertexConsumer vc, Quaternionf plane, Vector3f drift, float radius, float core, float wide, boolean flat, float[] c, float coreAlpha, float glowAlpha, float fade) {
+        strip(p, vc, plane, drift, radius, -core, core, flat, Math.min(1, c[0] * coreAlpha + c[3] * glowAlpha), Math.min(1, c[1] * coreAlpha + c[4] * glowAlpha), Math.min(1, c[2] * coreAlpha + c[5] * glowAlpha), fade, false);
+        strip(p, vc, plane, drift, radius, -wide, -core, flat, c[3], c[4], c[5], glowAlpha * fade, false);
+        strip(p, vc, plane, drift, radius, core, wide, flat, c[3], c[4], c[5], glowAlpha * fade, false);
+    }
+
+    /**
      * A ring of quads round a wheel: {@code flat} lies in the wheel's plane (seen face-on), otherwise it
      * stands across it (seen edge-on), so the wheel never thins to nothing from any side.
      */
     static void band(PoseStack.Pose p, VertexConsumer vc, Quaternionf plane, Vector3f drift, float radius, float half,
                              boolean flat, float r, float g, float b, float alpha) {
-        band(p, vc, plane, drift, radius, half, flat, r, g, b, alpha, false);
+        strip(p, vc, plane, drift, radius, -half, half, flat, r, g, b, alpha, false);
     }
 
     /** {@code textured}: for a textured render type (the daylight underlay, on a plain white texture) instead of the additive light. */
     static void band(PoseStack.Pose p, VertexConsumer vc, Quaternionf plane, Vector3f drift, float radius, float half,
+                             boolean flat, float r, float g, float b, float alpha, boolean textured) {
+        strip(p, vc, plane, drift, radius, -half, half, flat, r, g, b, alpha, textured);
+    }
+
+    /** The part of a band that's between {@code from} and {@code to} of its middle. */
+    private static void strip(PoseStack.Pose p, VertexConsumer vc, Quaternionf plane, Vector3f drift, float radius, float from, float to,
                              boolean flat, float r, float g, float b, float alpha, boolean textured) {
         int ir = (int) (r * 255), ig = (int) (g * 255), ib = (int) (b * 255), ia = (int) (Mth.clamp(alpha, 0f, 1f) * 255);
         if (ia <= 0) return;
@@ -373,17 +393,17 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
             float a0 = k * Mth.TWO_PI / SEGMENTS, a1 = (k + 1) * Mth.TWO_PI / SEGMENTS;
             Vector3f p0, p1, p2, p3;
             if (flat) {
-                p0 = OphanimWheels.rim(plane, radius - half, a0);
-                p1 = OphanimWheels.rim(plane, radius + half, a0);
-                p2 = OphanimWheels.rim(plane, radius + half, a1);
-                p3 = OphanimWheels.rim(plane, radius - half, a1);
+                p0 = OphanimWheels.rim(plane, radius + from, a0);
+                p1 = OphanimWheels.rim(plane, radius + to, a0);
+                p2 = OphanimWheels.rim(plane, radius + to, a1);
+                p3 = OphanimWheels.rim(plane, radius + from, a1);
             } else {
-                Vector3f lift = plane.transform(new Vector3f(0, half, 0));
+                Vector3f low = plane.transform(new Vector3f(0, from, 0)), high = plane.transform(new Vector3f(0, to, 0));
                 Vector3f q0 = OphanimWheels.rim(plane, radius, a0), q1 = OphanimWheels.rim(plane, radius, a1);
-                p0 = new Vector3f(q0).sub(lift);
-                p1 = new Vector3f(q0).add(lift);
-                p2 = new Vector3f(q1).add(lift);
-                p3 = new Vector3f(q1).sub(lift);
+                p0 = new Vector3f(q0).add(low);
+                p1 = new Vector3f(q0).add(high);
+                p2 = new Vector3f(q1).add(high);
+                p3 = new Vector3f(q1).add(low);
             }
             p0.add(drift); p1.add(drift); p2.add(drift); p3.add(drift);
             if (textured) {
@@ -411,7 +431,6 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
         int argb = ((int) (Mth.clamp(alpha, 0f, 1f) * 255) << 24) | 0xFFFFFF;
         float vt = 0.5f - 0.5f * open, vb = 0.5f + 0.5f * open;
         texQuad(p, vc, a, b, c, d, u0, u1, vb, vt, argb);
-        texQuad(p, vc, d, c, b, a, u0, u1, vt, vb, argb);
     }
 
     private static void texQuad(PoseStack.Pose p, VertexConsumer vc, Vector3f a, Vector3f b, Vector3f c, Vector3f d,
@@ -462,8 +481,7 @@ final class AbaddonRenderer extends MobRenderer<Abaddon, AbaddonRenderer.State, 
             band(p, vc, tilt, new Vector3f(), 1.0f, 0.33f, true, c[3] * 0.45f, c[4] * 0.45f, c[5] * 0.45f, 0.35f * fade * under, true);
         });
         Shaders.light(glow, pose, (p, vc) -> {
-            band(p, vc, tilt, new Vector3f(), 1.0f, 0.12f, true, c[0], c[1], c[2], 0.9f * fade);
-            band(p, vc, tilt, new Vector3f(), 1.0f, 0.33f, true, c[3], c[4], c[5], 0.35f * fade);
+            lit(p, vc, tilt, new Vector3f(), 1.0f, 0.12f, 0.33f, true, c, 0.9f, 0.35f, fade);
         });
         pose.popPose();
     }
