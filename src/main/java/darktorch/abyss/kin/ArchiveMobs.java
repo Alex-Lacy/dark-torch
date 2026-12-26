@@ -628,8 +628,8 @@ public final class ArchiveMobs {
         /** Where the first letter is now, about. */
         public Vec3 letter() {
             // It bows with a slam, and that brings it down to where a sword is.
-            double bow = act() == SLAM ? Math.clamp((at - 17) / 3.0, 0, 1) * Math.clamp((38 - at) / 10.0, 0, 1) * Math.toRadians(32) : 0;
-            double up = 2.12, on = 0.8, y = 0.75 + up * Math.cos(bow) - on * Math.sin(bow), z = on * Math.cos(bow) + up * Math.sin(bow);
+            double bow = act() == SLAM ? Math.clamp((at - 17) / 3.0, 0, 1) * Math.clamp((38 - at) / 10.0, 0, 1) * Math.toRadians(45) : 0;
+            double up = 2.31, on = 0.72, y = 0.75 + up * Math.cos(bow) - on * Math.sin(bow), z = on * Math.cos(bow) + up * Math.sin(bow);
             Vec3 way = Vec3.directionFromRotation(0, yBodyRot), left = Vec3.directionFromRotation(0, yBodyRot - 90);
             return position().add(way.scale(z)).add(left.scale(0.34)).add(0, y, 0);
         }

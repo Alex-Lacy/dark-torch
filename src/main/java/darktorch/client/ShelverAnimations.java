@@ -44,10 +44,7 @@ public final class ShelverAnimations {
 
     public static final AnimationDefinition WORK = AnimationDefinition.Builder.withLength(5F).looping()
             .addAnimation("arm_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-74F, 14F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.6F, KeyframeAnimations.degreeVec(-74F, 14F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.3F, KeyframeAnimations.degreeVec(-74F, 14F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(5F, KeyframeAnimations.degreeVec(-74F, 14F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-74F, 14F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("arm_right", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(-74F, -14F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.6F, KeyframeAnimations.degreeVec(-74F, -14F, 0F), AnimationChannel.Interpolations.CATMULLROM),
@@ -62,10 +59,7 @@ public final class ShelverAnimations {
                     new Keyframe(4F, KeyframeAnimations.degreeVec(0F, 7F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(5F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("fist_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-20F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.6F, KeyframeAnimations.degreeVec(-20F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.3F, KeyframeAnimations.degreeVec(-20F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(5F, KeyframeAnimations.degreeVec(-20F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-20F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("fist_right", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(-20F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.6F, KeyframeAnimations.degreeVec(-20F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
@@ -75,10 +69,7 @@ public final class ShelverAnimations {
                     new Keyframe(3.3F, KeyframeAnimations.degreeVec(-20F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(5F, KeyframeAnimations.degreeVec(-20F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("fore_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-42F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.6F, KeyframeAnimations.degreeVec(-42F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.3F, KeyframeAnimations.degreeVec(-42F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(5F, KeyframeAnimations.degreeVec(-42F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-42F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("fore_right", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(-42F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.6F, KeyframeAnimations.degreeVec(-42F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
@@ -92,10 +83,7 @@ public final class ShelverAnimations {
                     new Keyframe(3.3F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(5F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("stack", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    new Keyframe(0F, KeyframeAnimations.posVec(0F, 19F, -17F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.6F, KeyframeAnimations.posVec(0F, 19F, -17F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(3.3F, KeyframeAnimations.posVec(0F, 19F, -17F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(5F, KeyframeAnimations.posVec(0F, 19F, -17F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.posVec(0F, 19F, -17F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("trunk", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.6F, KeyframeAnimations.degreeVec(4F, -14F, 0F), AnimationChannel.Interpolations.CATMULLROM),
@@ -107,25 +95,9 @@ public final class ShelverAnimations {
 
     public static final AnimationDefinition WALK = AnimationDefinition.Builder.withLength(1.6F).looping()
             .addAnimation("arm_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-74F, 14F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.2F, KeyframeAnimations.degreeVec(-74F, 14F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.4F, KeyframeAnimations.degreeVec(-74F, 14F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.6F, KeyframeAnimations.degreeVec(-74F, 14F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.8F, KeyframeAnimations.degreeVec(-74F, 14F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1F, KeyframeAnimations.degreeVec(-74F, 14F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.2F, KeyframeAnimations.degreeVec(-74F, 14F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.4F, KeyframeAnimations.degreeVec(-74F, 14F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.6F, KeyframeAnimations.degreeVec(-74F, 14F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-74F, 14F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("arm_right", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-74F, -14F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.2F, KeyframeAnimations.degreeVec(-74F, -14F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.4F, KeyframeAnimations.degreeVec(-74F, -14F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.6F, KeyframeAnimations.degreeVec(-74F, -14F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.8F, KeyframeAnimations.degreeVec(-74F, -14F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1F, KeyframeAnimations.degreeVec(-74F, -14F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.2F, KeyframeAnimations.degreeVec(-74F, -14F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.4F, KeyframeAnimations.degreeVec(-74F, -14F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.6F, KeyframeAnimations.degreeVec(-74F, -14F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-74F, -14F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.POSITION,
                     new Keyframe(0F, KeyframeAnimations.posVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.05F, KeyframeAnimations.posVec(0F, 0.172F, 0F), AnimationChannel.Interpolations.CATMULLROM),
@@ -170,16 +142,6 @@ public final class ShelverAnimations {
                     new Keyframe(1.2F, KeyframeAnimations.degreeVec(0F, 0F, -0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1.4F, KeyframeAnimations.degreeVec(0F, 0F, 2.121F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1.6F, KeyframeAnimations.degreeVec(0F, 0F, 3F), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("book_0", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 0F, -0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.2F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.4F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.6F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.8F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1F, KeyframeAnimations.degreeVec(0F, 0F, -0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.2F, KeyframeAnimations.degreeVec(0F, 0F, -0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.4F, KeyframeAnimations.degreeVec(0F, 0F, -0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.6F, KeyframeAnimations.degreeVec(0F, 0F, -0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("book_1", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 0F, -0.589F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.2F, KeyframeAnimations.degreeVec(0F, 0F, -0.149F), AnimationChannel.Interpolations.CATMULLROM),
@@ -221,45 +183,13 @@ public final class ShelverAnimations {
                     new Keyframe(1.4F, KeyframeAnimations.degreeVec(0F, 0F, -0.436F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1.6F, KeyframeAnimations.degreeVec(0F, 0F, -2.264F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("fist_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-20F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.2F, KeyframeAnimations.degreeVec(-20F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.4F, KeyframeAnimations.degreeVec(-20F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.6F, KeyframeAnimations.degreeVec(-20F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.8F, KeyframeAnimations.degreeVec(-20F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1F, KeyframeAnimations.degreeVec(-20F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.2F, KeyframeAnimations.degreeVec(-20F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.4F, KeyframeAnimations.degreeVec(-20F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.6F, KeyframeAnimations.degreeVec(-20F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-20F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("fist_right", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-20F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.2F, KeyframeAnimations.degreeVec(-20F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.4F, KeyframeAnimations.degreeVec(-20F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.6F, KeyframeAnimations.degreeVec(-20F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.8F, KeyframeAnimations.degreeVec(-20F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1F, KeyframeAnimations.degreeVec(-20F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.2F, KeyframeAnimations.degreeVec(-20F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.4F, KeyframeAnimations.degreeVec(-20F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.6F, KeyframeAnimations.degreeVec(-20F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-20F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("fore_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-42F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.2F, KeyframeAnimations.degreeVec(-42F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.4F, KeyframeAnimations.degreeVec(-42F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.6F, KeyframeAnimations.degreeVec(-42F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.8F, KeyframeAnimations.degreeVec(-42F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1F, KeyframeAnimations.degreeVec(-42F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.2F, KeyframeAnimations.degreeVec(-42F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.4F, KeyframeAnimations.degreeVec(-42F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.6F, KeyframeAnimations.degreeVec(-42F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-42F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("fore_right", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-42F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.2F, KeyframeAnimations.degreeVec(-42F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.4F, KeyframeAnimations.degreeVec(-42F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.6F, KeyframeAnimations.degreeVec(-42F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.8F, KeyframeAnimations.degreeVec(-42F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1F, KeyframeAnimations.degreeVec(-42F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.2F, KeyframeAnimations.degreeVec(-42F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.4F, KeyframeAnimations.degreeVec(-42F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.6F, KeyframeAnimations.degreeVec(-42F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-42F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("leg_left", new AnimationChannel(AnimationChannel.Targets.POSITION,
                     new Keyframe(0F, KeyframeAnimations.posVec(0F, 2.6F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.2F, KeyframeAnimations.posVec(0F, 1.838F, 0F), AnimationChannel.Interpolations.CATMULLROM),
@@ -301,15 +231,7 @@ public final class ShelverAnimations {
                     new Keyframe(1.4F, KeyframeAnimations.degreeVec(15.556F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1.6F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("stack", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    new Keyframe(0F, KeyframeAnimations.posVec(0F, 19F, -17F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.2F, KeyframeAnimations.posVec(0F, 19F, -17F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.4F, KeyframeAnimations.posVec(0F, 19F, -17F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.6F, KeyframeAnimations.posVec(0F, 19F, -17F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(0.8F, KeyframeAnimations.posVec(0F, 19F, -17F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1F, KeyframeAnimations.posVec(0F, 19F, -17F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.2F, KeyframeAnimations.posVec(0F, 19F, -17F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.4F, KeyframeAnimations.posVec(0F, 19F, -17F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.6F, KeyframeAnimations.posVec(0F, 19F, -17F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.posVec(0F, 19F, -17F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("trunk", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(6F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.2F, KeyframeAnimations.degreeVec(5.414F, 3.536F, 0F), AnimationChannel.Interpolations.CATMULLROM),
@@ -571,15 +493,15 @@ public final class ShelverAnimations {
             .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.45F, KeyframeAnimations.degreeVec(-4F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1F, KeyframeAnimations.degreeVec(-22F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(1F, KeyframeAnimations.degreeVec(-30F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(2F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("trunk", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.45F, KeyframeAnimations.degreeVec(-12F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(0.86F, KeyframeAnimations.degreeVec(-17F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1F, KeyframeAnimations.degreeVec(34F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.1F, KeyframeAnimations.degreeVec(30F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.35F, KeyframeAnimations.degreeVec(32F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(1F, KeyframeAnimations.degreeVec(46F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(1.1F, KeyframeAnimations.degreeVec(42F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(1.35F, KeyframeAnimations.degreeVec(44F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(2F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .build();
 
@@ -662,20 +584,20 @@ public final class ShelverAnimations {
                     new Keyframe(1.6F, KeyframeAnimations.posVec(0F, 14.616F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1.65F, KeyframeAnimations.posVec(0F, 14.753F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1.7F, KeyframeAnimations.posVec(0F, 14.542F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.75F, KeyframeAnimations.posVec(0F, 15.238F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.8F, KeyframeAnimations.posVec(0F, 18.699F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.85F, KeyframeAnimations.posVec(0F, 22.093F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.9F, KeyframeAnimations.posVec(0F, 24.87F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(1.95F, KeyframeAnimations.posVec(0F, 26.681F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2F, KeyframeAnimations.posVec(0F, 27.605F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.05F, KeyframeAnimations.posVec(0F, 27.714F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.1F, KeyframeAnimations.posVec(0F, 26.682F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.15F, KeyframeAnimations.posVec(0F, 24.655F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2F, KeyframeAnimations.posVec(0F, 21.884F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.25F, KeyframeAnimations.posVec(0F, 18.695F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.3F, KeyframeAnimations.posVec(0F, 15.454F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.35F, KeyframeAnimations.posVec(0F, 12.529F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.4F, KeyframeAnimations.posVec(0F, 10.262F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(1.75F, KeyframeAnimations.posVec(0F, 14.001F, 0F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(1.8F, KeyframeAnimations.posVec(0F, 14.855F, 0F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(1.85F, KeyframeAnimations.posVec(0F, 18.011F, 0F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(1.9F, KeyframeAnimations.posVec(0F, 20.598F, 0F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(1.95F, KeyframeAnimations.posVec(0F, 22.301F, 0F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(2F, KeyframeAnimations.posVec(0F, 23.238F, 0F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(2.05F, KeyframeAnimations.posVec(0F, 23.482F, 0F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(2.1F, KeyframeAnimations.posVec(0F, 22.709F, 0F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(2.15F, KeyframeAnimations.posVec(0F, 21.044F, 0F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(2.2F, KeyframeAnimations.posVec(0F, 18.708F, 0F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(2.25F, KeyframeAnimations.posVec(0F, 15.988F, 0F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(2.3F, KeyframeAnimations.posVec(0F, 13.206F, 0F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(2.35F, KeyframeAnimations.posVec(0F, 10.688F, 0F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(2.4F, KeyframeAnimations.posVec(0F, 8.738F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("book_2", new AnimationChannel(AnimationChannel.Targets.POSITION,
                     new Keyframe(0F, KeyframeAnimations.posVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1.3F, KeyframeAnimations.posVec(5F, -4F, -7F), AnimationChannel.Interpolations.CATMULLROM),
@@ -699,10 +621,6 @@ public final class ShelverAnimations {
             .addAnimation("book_4", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1.3F, KeyframeAnimations.degreeVec(0F, 40F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.4F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
-            .addAnimation("fore_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(2.4F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(0F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
