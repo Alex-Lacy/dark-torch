@@ -1,0 +1,204 @@
+package darktorch.client.fight;
+
+import darktorch.fight.Watcher;
+import darktorch.fight.Watcher.Act;
+import net.minecraft.util.Mth;
+
+/** The Watcher, as still as a statue wherever it's seen: ash hung on something too thin for it, no face, and a ring behind its head with a piece gone. */
+final class WatcherBody {
+    private WatcherBody() {}
+
+    private static final String ASH = "darktorch:abyss/packed_ash", PALE = "darktorch:abyss/pale_ash", HALO = "darktorch:abyss/halo_stone", GOLD = "gold_block", LIGHT = "darktorch:fight/light", DARK = "darktorch:abyss/deep_pupil";
+
+    static void read(Watcher e, FightState s) {
+        s.more[1] = (float) (e.getX() * 0.7 + e.getZ() * 0.9);
+    }
+
+    static void body(Rig r, FightState s) {
+        if (!(s.act instanceof Act act) || act != Act.CAUGHT && act != Act.CHANGES && act != Act.SITS && s.dying < 0) return;
+        // One moment out of a walk, another each time. It doesn't move again until it isn't seen.
+        float stride = Mth.sin(s.more[1] * 2.1f) > 0 ? 1 : -1, tilt = Mth.sin(s.more[1] * 5.3f);
+        if (s.dying >= 0) {
+            r.push().size(1, 1 - 0.75f * s.dying * s.dying, 1);
+            walks(r, stride, tilt, 1);
+            r.pop();
+            return;
+        }
+        if (act == Act.SITS) sits(r);
+        else if (act == Act.CHANGES) {
+            float down = s.form == 1 ? s.t(8, 40) : 0;
+            if (down < 0.5f) walks(r, stride, tilt, 0);
+            else crawls(r, stride);
+        } else if (s.form == 1) crawls(r, stride);
+        else walks(r, stride, tilt, 0);
+    }
+
+    static void walks(Rig r, float stride, float tilt, float whole) {
+        for (int side = -1; side <= 1; side += 2) {
+            float by = side * stride;
+            r.push().move(side * 0.16, 1.7, 0).nod(by * -24).hang(ASH, 0.16, 0.95, 0.16).move(0, -0.92, 0).nod(by > 0 ? 10 : 34).hang(PALE, 0.13, 0.86, 0.13).move(0, -0.84, 0.12).stand(ASH, 0.18, 0.06, 0.46).pop();
+        }
+        // What hangs on it, in strips that end at different heights.
+        for (int k = 0; k < 9; k++) {
+            float a = k * 40 + 11, l = 1.15f + 0.42f * Mth.sin(k * 2.7f);
+            r.push().turn(a).move(0, 1.95, 0.2).nod(-4 - 5 * Mth.sin(k * 1.9f + stride)).hang(k % 3 == 0 ? PALE : ASH, 0.2, l, 0.05).pop();
+        }
+        r.push().move(0, 1.62, 0).nod(7 + 3 * tilt);
+        chest(r);
+        for (int side = -1; side <= 1; side += 2) arm(r, side, side * stride * 20 + 6, 10 + 5 * side * tilt, 1.35f);
+        head(r, 9 * tilt, whole);
+        r.pop();
+    }
+
+    private static void chest(Rig r) {
+        r.stand(ASH, 0.34, 0.5, 0.22).move(0, 0.48, 0).stand(PALE, 0.44, 0.55, 0.26).move(0, 0.5, 0);
+        // Ribs, where the ash has slipped.
+        for (int k = 0; k < 4; k++) r.box(ASH, -0.2, -0.12 - k * 0.1, 0.12, 0.2, -0.08 - k * 0.1, 0.17);
+        r.box(PALE, -0.4, -0.02, -0.12, 0.4, 0.09, 0.12);
+    }
+
+    /** From the shoulder, longer than it should be, and all its fingers with it. */
+    private static void arm(Rig r, int side, float swing, float out, float longer) {
+        r.push().move(side * 0.4, 0.05, 0).lean(side * out).nod(-swing).hang(ASH, 0.12, 0.8 * longer, 0.12).move(0, -0.78 * longer, 0).nod(-14).hang(PALE, 0.09, 0.85 * longer, 0.09).move(0, -0.84 * longer, 0);
+        hand(r);
+        r.pop();
+    }
+
+    private static void hand(Rig r) {
+        r.hang(PALE, 0.16, 0.16, 0.07).move(0, -0.14, 0);
+        for (int k = 0; k < 4; k++) r.push().move(-0.066 + k * 0.044, 0, 0).nod(-6 - k * 3).hang(ASH, 0.03, 0.34 - Math.abs(k - 1.4) * 0.05, 0.035).pop();
+    }
+
+    private static void head(Rig r, float turned, float whole) {
+        r.push().move(0, 0.08, 0.02).stand(ASH, 0.12, 0.2, 0.12).move(0, 0.17, 0.03).turn(turned).nod(12);
+        r.stand(PALE, 0.27, 0.42, 0.3).box(PALE, -0.11, 0.42, -0.12, 0.11, 0.47, 0.13);
+        r.move(0, 0.26, -0.3).lean(17).nod(-10);
+        ring(r, whole);
+        r.pop();
+    }
+
+    /** Two thirds of a ring, with a line of light along it. */
+    static void ring(Rig r, float whole) {
+        int all = 20;
+        for (int k = 0; k < all; k++) {
+            if (k / (float) all > 0.68f + 0.32f * whole) continue;
+            r.push().lean(k * 360f / all).move(0, 0.44, 0).box(HALO, -0.075, -0.05, -0.035, 0.075, 0.05, 0.035).bright(true).tint(0xFFFFD98A).box(LIGHT, -0.075, -0.012, -0.045, 0.075, 0.012, 0.045).plain().pop();
+        }
+    }
+
+    static void crawls(Rig r, float stride) {
+        r.push().move(0, 0.86, -0.3).nod(72);
+        chest(r);
+        r.push().nod(-62);
+        head(r, 14 * stride, 0);
+        r.pop();
+        r.pop();
+        for (int side = -1; side <= 1; side += 2) {
+            float by = side * stride;
+            // Its elbows stand up higher than its back.
+            r.push().move(side * 0.38, 1.02, 0.55).lean(side * 34).nod(-28 * by - 20).stand(ASH, 0.12, 0.62, 0.12).move(0, 0.6, 0).lean(side * -44).nod(-by * 18).hang(PALE, 0.1, 1.55, 0.1).move(0, -1.5, 0).nod(-80);
+            hand(r);
+            r.pop();
+            r.push().move(side * 0.2, 0.88, -0.4).lean(side * 40).nod(30 + 14 * by).stand(ASH, 0.15, 0.5, 0.15).move(0, 0.48, 0).lean(side * -52).nod(16).hang(PALE, 0.12, 1.25, 0.12).pop();
+        }
+        for (int k = 0; k < 8; k++) r.push().move((k % 2 * 2 - 1) * (0.14 + 0.03 * k % 3), 1.0, 0.45 - k * 0.17).lean((k % 2 * 2 - 1) * -9).hang(k % 3 == 0 ? PALE : ASH, 0.05, 0.62 + 0.18 * Mth.sin(k * 2.3f), 0.2).pop();
+    }
+
+    static void sits(Rig r) {
+        r.push().move(0, 0.2, 0);
+        for (int side = -1; side <= 1; side += 2) r.push().move(side * 0.18, 0.4, 0).nod(-84).hang(ASH, 0.16, 0.85, 0.16).move(0, -0.82, 0).nod(86).hang(PALE, 0.13, 1.0, 0.13).pop();
+        r.move(0, 0.3, 0);
+        chest(r);
+        for (int side = -1; side <= 1; side += 2) arm(r, side, 34, 16, 1);
+        head(r, 0, 0);
+        r.pop();
+        for (int k = 0; k < 7; k++) r.push().move(-0.3 + k * 0.1, 0.62, 0.78).hang(k % 2 == 0 ? PALE : ASH, 0.11, 0.9 + 0.2 * Mth.sin(k * 2f), 0.05).pop();
+    }
+
+    // ---- What it leaves ----
+
+    static void prop(Rig r, FightRenderers.PropState s) {
+        switch (s.kind) {
+            case "print" -> print(r, s);
+            case "shard" -> shard(r, s);
+            case "image" -> {
+                // It stands on its head in the water, and that is where it is.
+                r.push().move(0, 0.18, 0).size(1, -1, 1).tint(0xFF9A9DA6);
+                float stride = Mth.sin(s.age * 0.35f);
+                if (s.state == 1) crawls(r, stride);
+                else walks(r, stride, 0, 0);
+                r.plain().pop();
+            }
+            case "hands" -> {
+                float down = Mth.clamp(s.age / 5, 0, 1);
+                for (int side = -1; side <= 1; side += 2) {
+                    r.push().move(side * 0.55, 0, 0).turn(side * -7).size(1.9f * down, 1, 1.9f * down);
+                    palm(r, 1, side);
+                    r.pop();
+                }
+            }
+            default -> {}
+        }
+    }
+
+    private static void print(Rig r, FightRenderers.PropState s) {
+        int side = (s.state & 1) == 0 ? 1 : -1;
+        if (s.state >= 8) {
+            // Where they crossed their own way, what was between goes up in gold.
+            float t = s.since / 16;
+            r.push().move(0, t * 0.5, 0).size(1 - t, 1, 1 - t).bright(true).tint(0xFFFFD98A).box(LIGHT, -0.1, 0.02, -0.2, 0.1, 0.03, 0.2).plain().pop();
+            return;
+        }
+        if (s.state < 2) {
+            r.tint(0xFF8F8B86).box(ASH, -0.12, 0.012, -0.18, 0.12, 0.016, 0.22).plain();
+            return;
+        }
+        float fades = 1 - Mth.clamp((s.since - 110) / 50, 0, 1), gold = 1 - Mth.clamp(s.since / 40, 0, 1);
+        if (fades <= 0) return;
+        r.push().size(0.4f + 0.6f * fades, 1, 0.4f + 0.6f * fades);
+        if (s.state < 4) {
+            // A bare foot, too long, with its toes apart, and a thread of gold round it while it's new.
+            for (int pass = gold > 0.02f ? 0 : 1; pass < 2; pass++) {
+                double e = pass == 0 ? 0.022 : 0, y = pass == 0 ? 0.01 : 0.03;
+                String of = pass == 0 ? LIGHT : DARK;
+                if (pass == 0) r.bright(true).tint(gold(gold));
+                else r.tint(0xFF2B2927);
+                r.box(of, -0.085 - e, y, -0.4 - e, 0.085 + e, y + 0.006, -0.08).box(of, -0.06 * 1.2 - e, y, -0.12, 0.1 + e, y + 0.006, 0.04).box(of, -0.125 - e, y, 0, 0.125 + e, y + 0.006, 0.17 + e);
+                for (int k = 0; k < 5; k++) r.box(of, -0.133 + k * 0.058 - e, y, 0.2 - e, -0.099 + k * 0.058 + e, y + 0.006, 0.37 - Math.abs(k - (side > 0 ? 1 : 3)) * 0.035 + e);
+                r.plain();
+            }
+        } else palm(r, gold, side);
+        r.pop();
+    }
+
+    private static int gold(float how) {
+        int a = (int) (255 * how), g = (int) (217 * how), b = (int) (138 * how);
+        return 0xFF000000 | a << 16 | g << 8 | b;
+    }
+
+    private static void palm(Rig r, float gold, int side) {
+        for (int pass = gold > 0.02f ? 0 : 1; pass < 2; pass++) {
+            double e = pass == 0 ? 0.022 : 0, y = pass == 0 ? 0.01 : 0.03;
+            String of = pass == 0 ? LIGHT : DARK;
+            if (pass == 0) r.bright(true).tint(gold(gold));
+            else r.tint(0xFF2B2927);
+            r.box(of, -0.13 - e, y, -0.2 - e, 0.13 + e, y + 0.004, 0.08 + e);
+            for (int k = 0; k < 4; k++) r.push().move(-0.1 + k * 0.066, 0, 0.06).turn((k - 1.5f) * -6).box(of, -0.022 - e, y, 0, 0.022 + e, y + 0.004, 0.5 - Math.abs(k - 1.4) * 0.07 + e).pop();
+            r.push().move(side * 0.13, 0, -0.1).turn(side * -52).box(of, -0.026 - e, y, 0, 0.026 + e, y + 0.004, 0.27 + e).pop();
+            r.plain();
+        }
+    }
+
+    /** What's on a shard: nothing until it's rung, then a line of light down it and a round of it on the ash; and black while it's spent. */
+    private static void shard(Rig r, FightRenderers.PropState s) {
+        if (s.state == 0) return;
+        if (s.state == 2) {
+            for (int k = 0; k < 4; k++) r.push().turn(k * 90).tint(0xFF1C1B1A).box(DARK, -0.06, 0.3, 0.5, 0.06, 4.7, 0.51).plain().pop();
+            return;
+        }
+        float t = Mth.clamp(s.since / 5, 0, 1), left = 1 - Mth.clamp((s.since - 44) / 16, 0, 1);
+        for (int k = 0; k < 4; k++) r.push().turn(k * 90).bright(true).tint(0xFFFFEDC4).box(LIGHT, -0.16, 0.1, 0.5, 0.16, 4.9, 0.52).plain().pop();
+        // As far as its light goes.
+        for (int k = 0; k < 40; k++) r.push().turn(k * 9 + s.age * 0.6f).move(0, 0, 5 * t).bright(true).tint(gold(0.35f + 0.65f * left)).box(LIGHT, -0.22, 0.02, -0.05, 0.22, 0.028, 0.05).plain().pop();
+    }
+}

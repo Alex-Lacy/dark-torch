@@ -97,6 +97,12 @@ final class FightGameTests {
         add(event, "face_speaks_a_puff_a_word", FaceTests::words);
         add(event, "face_opened_for_good", FaceTests::opened);
         add(event, "face_sinks_and_mends", FaceTests::sinks);
+        add(event, "watcher_comes_to_the_crowned", WatcherTests::sits);
+        add(event, "watcher_is_caught_in_a_shards_light", WatcherTests::caught);
+        add(event, "watcher_takes_the_shorter_way", WatcherTests::crosses);
+        add(event, "watcher_takes_five_times", WatcherTests::takes);
+        add(event, "watcher_leaves_holes", WatcherTests::crumbles);
+        add(event, "watcher_ends_in_the_pool", WatcherTests::last);
         add(event, "face_changes_at_half", FaceTests::changes);
         add(event, "face_calls_a_lamp", FaceTests::calls);
         add(event, "face_sinks_from_its_second_form", FaceTests::sunk);
