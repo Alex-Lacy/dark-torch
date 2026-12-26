@@ -59,7 +59,7 @@ public final class Watcher extends Fight<Watcher.Act> {
     private static final int[][] POOLS = {{0, -7}, {-9, 3}, {9, 3}, {0, 13}}, SHARDS = {{-12, -6}, {11, -9}, {-17, 4}, {15, 2}, {-9, 13}, {7, 15}, {0, 2}};
     public static final double POOL = 2.6;
     /** How long it shows itself for, how long before its hands come down, and how long a change and a sitting take. */
-    public static final int SHOWS = 180, REACH = 26, CHANGE = 40, SITTING = 60;
+    public static final int SHOWS = 160, REACH = 26, CHANGE = 40, SITTING = 60;
     /** How long it's to be seen with its hand on a crown. */
     public static final int HOLDS = 45;
     private static final double STEP = 0.8;
@@ -353,7 +353,9 @@ public final class Watcher extends Fight<Watcher.Act> {
 
     private boolean rises(ServerPlayer p, Seat s) {
         var keys = p.getLastClientInput();
-        if (s.sat() < 10 || !keys.jump() && !keys.shift() && !keys.forward()) return false;
+        // Nobody keeps the throne by sitting still: once it's stood there a while, they're let down.
+        boolean over = went > SHOWS + ticks("sitting", 120);
+        if (s.sat() < 10 || !over && !keys.jump() && !keys.shift() && !keys.forward()) return false;
         s.drops();
         p.teleportTo(home.x, home.y + 3, home.z + THRONE_Z + 2.6);
         return true;
@@ -378,8 +380,8 @@ public final class Watcher extends Fight<Watcher.Act> {
             shownOnce = true;
             level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, net.minecraft.sounds.SoundSource.HOSTILE, 3, 0.6f);
         }
-        if (since > 30 && showing == 0) went++;
-        double all = COMES_Z - STANDS_Z, far = Math.min(all, all * went / (SHOWS - 40.0));
+        if (since > 12 && showing == 0) went++;
+        double all = COMES_Z - STANDS_Z, far = Math.min(all, all * went / (SHOWS - 20.0));
         while (walked + STEP < far) {
             walked += STEP;
             Vec3 at = first(walked);

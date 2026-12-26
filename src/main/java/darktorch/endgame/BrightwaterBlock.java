@@ -45,8 +45,8 @@ public class BrightwaterBlock extends LiquidBlock {
 
     @Override
     public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource random) {
-        // Motes of light rising off the surface.
-        if (random.nextInt(4) == 0 && level.getBlockState(pos.above()).isAir())
+        // Motes of light rising off the surface, but not in the face of anybody standing in it.
+        if (random.nextInt(4) == 0 && level.getBlockState(pos.above()).isAir() && level.getNearestPlayer(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 3.5, false) == null)
             level.addParticle(ParticleTypes.END_ROD, pos.getX() + random.nextDouble(), pos.getY() + 0.95, pos.getZ() + random.nextDouble(), 0, 0.02 + random.nextDouble() * 0.02, 0);
     }
 }

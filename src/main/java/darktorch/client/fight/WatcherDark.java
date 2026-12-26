@@ -39,11 +39,11 @@ final class WatcherDark {
     }
 
     private static void draw(GuiGraphicsExtractor graphics, float n) {
-        int w = graphics.guiWidth(), h = graphics.guiHeight(), all = 16;
-        float deep = 0.12f + 0.2f * n;
+        int w = graphics.guiWidth(), h = graphics.guiHeight(), all = 48;
+        float deep = 0.08f + 0.16f * n;
         for (int k = 0; k < all; k++) {
             // Each is over all of the ones inside it, so they add up toward the edge.
-            int x = (int) (w * deep * (k + 1) / all), y = (int) (h * deep * (k + 1) / all), c = (int) (255 * 0.15f * n) << 24;
+            int x = (int) (w * deep * (k + 1) / all), y = (int) (h * deep * (k + 1) / all), c = (int) (255 * 0.05f * n + 0.5f) << 24;
             graphics.fill(0, 0, x, h, c);
             graphics.fill(w - x, 0, w, h, c);
             graphics.fill(x, 0, w - x, y, c);
