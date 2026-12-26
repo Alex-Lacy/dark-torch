@@ -52,6 +52,10 @@ public final class WornShapes {
             int lit = darktorch.relic.PilgrimsBadge.lit(stack);
             return lit > 0 ? name + "_" + lit : name;
         }
+        if (stack.is(Relics.COAT_OF_MANY_COLOURS.get())) {
+            String colour = stack.getOrDefault(Relics.COAT_COLOUR.get(), "");
+            return colour.isEmpty() ? name : name + "_" + colour;
+        }
         if (stack.is(Relics.FOUR_RIVERS.get())) return name + "_" + darktorch.relic.MalkuthRelics.river(stack).name().toLowerCase(java.util.Locale.ROOT);
         if (stack.is(Relics.DIVIDER.get()) && wearer != null && wearer.level().getGameTime() < stack.getOrDefault(Relics.RESTS_UNTIL.get(), 0L)) return name + "_resting";
         if (stack.is(Relics.CANARY.get()) && stack.getOrDefault(Relics.HUSHED.get(), false)) return name + "_asleep";

@@ -58,6 +58,8 @@ public final class Relics {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SOOT = COMPONENTS.registerComponentType("soot", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
     /** The Breastplate of Judgment's stones are dark. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> DULL = COMPONENTS.registerComponentType("dull", b -> b.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
+    /** The colour of the Coat of Many Colours: the kind of harm it last met. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> COAT_COLOUR = COMPONENTS.registerComponentType("coat_colour", b -> b.persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8));
     /** The Soot Jar's shapes that are up, as bits: 1 Wings, 2 Shell, 4 Hand, 8 Cloud. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> SOOT_SHAPES = COMPONENTS.registerComponentType("soot_shapes", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
     /** On the Lamp while anyone is inside its room. */
@@ -189,7 +191,7 @@ public final class Relics {
     public static final DeferredItem<OffendingEye> OFFENDING_EYE = item("offending_eye", OffendingEye::new, p -> p.stacksTo(1));
     public static final DeferredItem<RelicItem> MOON_BOOTS = relic("moon_boots", Grade.YETZIRAH, true);
     public static final DeferredItem<RelicItem> COAT_OF_MANY_COLOURS = item("coat_of_many_colours", p -> new RelicItem(p, Grade.BRIAH, true),
-            p -> p.humanoidArmor(net.minecraft.world.item.equipment.ArmorMaterials.NETHERITE, net.minecraft.world.item.equipment.ArmorType.CHESTPLATE).fireResistant());
+            p -> p.humanoidArmor(YesodRelics.COAT_CLOTH, net.minecraft.world.item.equipment.ArmorType.CHESTPLATE).fireResistant());
     public static final DeferredItem<RelicItem> SILVER_SWARM = relic("silver_swarm", Grade.BRIAH, true);
     public static final DeferredItem<RelicItem> PECTORAL_OF_RIGHTEOUSNESS = relic("pectoral_of_righteousness", Grade.BRIAH, true);
     public static final DeferredItem<GoldenChain> GOLDEN_CHAIN = item("golden_chain", GoldenChain::new, p -> p.stacksTo(1));
