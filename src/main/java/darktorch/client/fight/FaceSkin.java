@@ -28,8 +28,10 @@ import net.minecraft.world.phys.Vec3;
 final class FaceSkin {
     private FaceSkin() {}
 
-    private static final int ACROSS = Countenance.ACROSS + 1, DOWN = Countenance.DOWN, AWAKE = 0x200, LIT = 0x400, WEST = 8, NONE = -9;
+    private static final int ACROSS = Countenance.ACROSS + 1, DOWN = Countenance.DOWN, AWAKE = 0x200, LIT = 0x400, WEST = 8, BEADING = 0x1000, WET = 0x2000, NONE = -9;
     private static final double POOL = 10;
+    /** How far in front of the sides of its blocks theirs are drawn. */
+    private static final float OUT = 0.03f;
 
     /** Whichever is being shown: there's never more than one in sight. */
     private static int of = -1, read;
@@ -48,7 +50,7 @@ final class FaceSkin {
         for (int z = -DOWN / 2; z < DOWN / 2; z++) for (int x = -ACROSS / 2; x <= ACROSS / 2; x++) {
             int c = cell(x, z), high = 0;
             BALL[c] = false;
-            while (high < 5 && level.getBlockState(p.setWithOffset(home, x, high, z)).is(FightMobs.DEEP_FOLD.get())) high++;
+            for (BlockState on = level.getBlockState(p.setWithOffset(home, x, 0, z)); high < 5 && (on.is(FightMobs.DEEP_FOLD.get()) || on.is(FightMobs.DEEP_EYE.get())); on = level.getBlockState(p.setWithOffset(home, x, ++high, z))) BALL[c] = on.is(FightMobs.DEEP_EYE.get());
             if (high == 0) {
                 BlockState under = level.getBlockState(p.setWithOffset(home, x, -1, z));
                 while (high > -4 && !under.isSolidRender() && !under.is(FightMobs.DEEP_LID.get())) under = level.getBlockState(p.setWithOffset(home, x, --high - 1, z));
@@ -97,6 +99,12 @@ final class FaceSkin {
             }
             // The ball of an eye is wet, and is seen sooner than anything else.
             BRIGHT[c] = BALL[c] ? Math.min(1, 0.2f + b) * 0.75f : Math.min(1, b) * PALE[c];
+            if (z > FaceOfTheDeep.WET_Z && (s.state & (BEADING | WET)) != 0) {
+                // Beads standing here and there, and then water going over all of it.
+                float own = Mth.sin(x * 12.99f + z * 78.2f) * 43.7f, runs = 0.5f + 0.5f * Mth.sin(x * 0.5f + s.age * 0.16f + 1.7f * Mth.sin(z * 0.4f - s.age * 0.11f));
+                if ((s.state & WET) != 0) BRIGHT[c] = BRIGHT[c] * (0.35f + 0.5f * runs) + 0.05f * runs * runs;
+                else if (own - Mth.floor(own) > 0.8f) BRIGHT[c] += 0.22f * (0.6f + 0.4f * Mth.sin(s.age * 0.9f + own));
+            }
             any |= BRIGHT[c] > 0.012f;
         }
         if (!any) return;
@@ -117,10 +125,10 @@ final class FaceSkin {
             if (b < 0.012f || h == NONE) continue;
             float y = h + 0.006f, x0 = x - 0.5f, x1 = x + 0.5f, z0 = z - 0.5f, z1 = z + 0.5f;
             quad(at, out, BALL[c] ? ball : skin, b, (x * 31 + z * 17) & 3, x0, y, z1, x1, y, z1, x1, y, z0, x0, y, z0);
-            for (int k = high(x, z + 1); k < h; k++) quad(at, out, skin, b * 0.62f, 0, x0, k, z1 + 0.006f, x1, k, z1 + 0.006f, x1, k + 1, z1 + 0.006f, x0, k + 1, z1 + 0.006f);
-            for (int k = high(x, z - 1); k < h; k++) quad(at, out, skin, b * 0.85f, 0, x1, k, z0 - 0.006f, x0, k, z0 - 0.006f, x0, k + 1, z0 - 0.006f, x1, k + 1, z0 - 0.006f);
-            for (int k = high(x + 1, z); k < h; k++) quad(at, out, skin, b * 0.5f, 0, x1 + 0.006f, k, z1, x1 + 0.006f, k, z0, x1 + 0.006f, k + 1, z0, x1 + 0.006f, k + 1, z1);
-            for (int k = high(x - 1, z); k < h; k++) quad(at, out, skin, b * 0.75f, 0, x0 - 0.006f, k, z0, x0 - 0.006f, k, z1, x0 - 0.006f, k + 1, z1, x0 - 0.006f, k + 1, z0);
+            for (int k = high(x, z + 1); k < h; k++) quad(at, out, skin, b * 0.62f, 0, x0, k, z1 + OUT, x1, k, z1 + OUT, x1, k + 1, z1 + OUT, x0, k + 1, z1 + OUT);
+            for (int k = high(x, z - 1); k < h; k++) quad(at, out, skin, b * 0.85f, 0, x1, k, z0 - OUT, x0, k, z0 - OUT, x0, k + 1, z0 - OUT, x1, k + 1, z0 - OUT);
+            for (int k = high(x + 1, z); k < h; k++) quad(at, out, skin, b * 0.5f, 0, x1 + OUT, k, z1, x1 + OUT, k, z0, x1 + OUT, k + 1, z0, x1 + OUT, k + 1, z1);
+            for (int k = high(x - 1, z); k < h; k++) quad(at, out, skin, b * 0.75f, 0, x0 - OUT, k, z0, x0 - OUT, k, z1, x0 - OUT, k + 1, z1, x0 - OUT, k + 1, z0);
         }
     }
 

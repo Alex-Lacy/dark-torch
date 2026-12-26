@@ -256,6 +256,14 @@ final class FaceTests {
         });
     }
 
+    /** Whether all of it is as it was. Water runs where it likes in the land under a test. */
+    private static void as(GameTestHelper helper, java.util.Map<BlockPos, Block> was, BlockPos from) {
+        for (var e : was.entrySet()) {
+            var now = helper.getLevel().getBlockState(e.getKey());
+            check(helper, now.is(e.getValue()) || !now.getFluidState().isEmpty() || !e.getValue().defaultBlockState().getFluidState().isEmpty(), "it isn't as it was at " + e.getKey().subtract(from) + ": " + now);
+        }
+    }
+
     /** Left alone it goes back to how it was, all of it, and mends. Hurt, any blow wakes it. */
     static void sinks(GameTestHelper helper) {
         java.util.Map<BlockPos, Block> was = new java.util.HashMap<>();
@@ -279,10 +287,124 @@ final class FaceTests {
                 done(helper, b, p);
                 return;
             }
-            for (var e : was.entrySet()) check(helper, helper.getLevel().getBlockState(e.getKey()).is(e.getValue()), "it isn't as it was at " + e.getKey().subtract(o) + ": " + helper.getLevel().getBlockState(e.getKey()));
+            as(helper, was, o);
             at(p, eye(b, 0));
             blow(b, p, 0);
             check(helper, b.act() == Act.WAKES, "hurt, it should have been woken by that: " + b.act());
+        });
+    }
+
+    /** Half hurt, it can't be hurt while water carries whoever's on it up and sets them down. Then its great eyes are frozen, and are only skin. */
+    static void changes(GameTestHelper helper) {
+        double[] high = {0};
+        deep(helper, (b, p, t) -> {
+            if (t == 1) {
+                b.does("WAKES");
+                b.does("RESTS");
+                b.does("SEAM");
+                at(p, b.home().add(12, 0, 6));
+            }
+            int k = b.lid(0) == Lid.OPEN ? 0 : 1;
+            if (!b.second()) {
+                at(p, b.home().add(12, 0, 6));
+                if (b.lid(k) != Lid.OPEN) return;
+                b.setHealth(b.getMaxHealth() * 0.505f);
+                cuts(b, p, b.soft(k), 60);
+                check(helper, b.act() == Act.CHANGES, "at half its health it should change: " + b.act());
+                return;
+            }
+            if (b.act() == Act.CHANGES) {
+                // Nobody's at the other end of a player in a test, so it's moved from here.
+                Vec3 v = p.getDeltaMovement();
+                p.snapTo(p.getX() + v.x, Math.max(b.home().y, p.getY() + v.y), p.getZ() + v.z);
+                high[0] = Math.max(high[0], p.getY() - b.home().y);
+                check(helper, p.getLastDamageSource() == null, "it hurts nobody");
+                return;
+            }
+            check(helper, high[0] > 25, "they should have been carried up: " + high[0]);
+            check(helper, p.getY() < b.home().y + 2, "and set down: " + (p.getY() - b.home().y));
+            for (int e = 0; e < 2; e++) {
+                check(helper, b.lid(e) == Lid.FROZEN && b.soft(e) == null, "its eyes should be frozen");
+                check(helper, helper.getLevel().getBlockState(under(b, eye(b, e)).above(2)).is(FightMobs.DEEP_EYE.get()), "in a dome");
+            }
+            done(helper, b, p);
+        });
+    }
+
+    /** A lamp that's put away isn't called. One that stays lit is, and an eye opens where it was, not where it is. */
+    static void calls(GameTestHelper helper) {
+        Vec3[] was = {null};
+        int[] n = {-1};
+        deep(helper, (b, p, t) -> {
+            if (t == 1) {
+                b.does("WAKES");
+                b.does("SECOND");
+            }
+            Vec3 stands = b.home().add(12, 0, 6);
+            if (t == 20 || t == 90) {
+                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.LANTERN));
+                b.does("REGARDS");
+            }
+            if (t == 60) {
+                check(helper, b.calls(p) > 0 && b.calls(p) < 1, "it should be looking at it: " + b.calls(p));
+                p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            }
+            if (t == 64) check(helper, b.calls(p) == 0 && b.act() == Act.WATCHES, "a lamp that's gone can't be called");
+            if (t == 160) check(helper, b.calls(p) >= 1, "it should have called it: " + b.calls(p));
+            if (t < 165) {
+                at(p, stands);
+                return;
+            }
+            n[0]++;
+            if (n[0] == 0) {
+                was[0] = p.position();
+                b.does("CALLS");
+            }
+            if (n[0] < FaceOfTheDeep.AHEAD - 2) {
+                at(p, stands.add(6, 0, 6));
+                check(helper, b.lesser().isEmpty(), "not before its time");
+                return;
+            }
+            if (n[0] == FaceOfTheDeep.AHEAD + 4) {
+                check(helper, b.lesser().size() == 1 && b.lesser().getFirst().position().subtract(was[0]).horizontalDistance() < 1.5, "an eye should be open where they were: " + b.lesser());
+                double first = cuts(b, p, b.lesser().getFirst(), 20);
+                check(helper, Math.abs(first - 30) < 0.3, "at first it's hurt by half as much again: " + first);
+            }
+            if (n[0] == FaceOfTheDeep.AHEAD + 40) {
+                double then = cuts(b, p, b.lesser().getFirst(), 20);
+                check(helper, Math.abs(then - 20) < 0.3, "and then by what a blow is: " + then);
+                p.setHealth(p.getMaxHealth());
+            }
+            if (n[0] > FaceOfTheDeep.AHEAD + 40 && !b.lesser().isEmpty()) at(p, b.lesser().getFirst().position());
+            if (n[0] <= FaceOfTheDeep.AHEAD + 90) return;
+            check(helper, b.lesser().isEmpty() && p.getLastDamageSource() != null, "it should have shut on them");
+            check(helper, p.getY() > b.home().y - 0.1, "and put them out");
+            for (int x = -2; x <= 2; x++) check(helper, helper.getLevel().getBlockState(under(b, was[0].add(x, 0, 0))).is(AbyssBlocks.DEEP.get()), "and be skin again");
+            done(helper, b, p);
+        });
+    }
+
+    /** From its second form too, and with an eye open in its cheek, it goes back to how it was asleep. */
+    static void sunk(GameTestHelper helper) {
+        java.util.Map<BlockPos, Block> was = new java.util.HashMap<>();
+        deep(helper, (b, p, t) -> {
+            BlockPos o = BlockPos.containing(b.home());
+            at(p, b.home().add(20, 0, 8));
+            if (t == 1) {
+                for (BlockPos q : BlockPos.betweenClosed(o.offset(-35, -2, -47), o.offset(35, 4, 47))) was.put(q.immutable(), helper.getLevel().getBlockState(q).getBlock());
+                b.does("WAKES");
+                b.does("SECOND");
+            }
+            if (t == 40) b.does("CALLS_TWICE");
+            if (t == 40 + FaceOfTheDeep.AHEAD + 10) {
+                check(helper, b.lesser().size() == 2, "there should be two of them: " + b.lesser().size());
+                b.does("SINKS");
+                check(helper, b.lesser().isEmpty(), "and none now");
+            }
+            if (t < 60 + FaceOfTheDeep.AHEAD + FaceOfTheDeep.SINK) return;
+            check(helper, b.act() == Act.SLEEPS && !b.second(), "it should be asleep: " + b.act());
+            as(helper, was, o);
+            done(helper, b, p);
         });
     }
 

@@ -16,7 +16,7 @@ final class FaceBody {
         return switch (lid) {
             case SHUT, RIPPLES, SHIVERS, HAIR, SEAM -> 1;
             case OPENS -> 1 - Mth.clamp(t / FaceOfTheDeep.OPENING, 0, 1);
-            case OPEN -> 0;
+            case OPEN, FROZEN -> 0;
             case LASHES -> 0.07f + 0.03f * Mth.sin(t * 2.1f);
             case PATTERS -> 0.12f + 0.06f * Mth.sin(t * 1.3f);
             case FLUTTERS -> {
@@ -34,23 +34,24 @@ final class FaceBody {
             case LASHES -> Mth.clamp(t / 6, 0, 1);
             case PATTERS, FLUTTERS -> 0.5f;
             case SQUEEZES -> 0.25f;
-            case SHUTS -> 1;
+            case SHUTS, FROZEN -> 1;
             case SHIVERS -> 0.3f * Mth.clamp((40 - t) / 10, 0, 1);
             default -> 0;
         };
     }
 
-    private static void eye(Rig r, FightRenderers.PropState s) {
+    /** One of its eyes, so far across and so far down from the middle of it. */
+    private static void eye(Rig r, FightRenderers.PropState s, int across, int down) {
         Lid lid = Lid.values()[Math.min(s.state & 0xFF, Lid.values().length - 1)];
-        boolean awake = (s.state & AWAKE) != 0, moves = lid.ordinal() >= Lid.OPENS.ordinal();
+        boolean awake = (s.state & AWAKE) != 0, great = across > 3, moves = lid.ordinal() >= Lid.OPENS.ordinal();
         if (lid == Lid.SHUT && !awake) return;
-        float t = s.since, over = cover(lid, t), up = stands(lid, t), rattle = up > 0.2f ? 18 * up * Mth.sin(s.age * 2.6f) : 0;
-        for (int x = -6; x <= 6; x++) {
+        float t = s.since, over = cover(lid, t), up = stands(lid, t), rattle = up > 0.2f && lid != Lid.FROZEN ? 18 * up * Mth.sin(s.age * 2.6f) : 0;
+        for (int x = -across; x <= across; x++) {
             int k = -1;
-            for (int z = 0; z <= 3; z++) if (Mth.square(x / 6.6f) + Mth.square(z / 3.6f) <= 1) k = z;
+            for (int z = 0; z <= down; z++) if (Mth.square(x / (across + 0.6f)) + Mth.square(z / (down + 0.6f)) <= 1) k = z;
             if (k < 0) continue;
             // Shut and awake, its lids bulge over the ball behind them.
-            float edge = k + 0.5f, at = edge * (1 - over), high = awake && k > 1 && Math.abs(x) < 6 ? 1 : 0;
+            float edge = k + 0.5f, at = edge * (1 - over), high = great && awake && k > 1 && Math.abs(x) < 6 ? 1 : 0;
             for (int side = -1; side <= 1; side += 2) {
                 if (moves && over > 0.01f) for (int z = 0; z <= k; z++) {
                     double a = Math.max(z == 0 ? 0 : z - 0.5, at), b = z + 0.5;
@@ -78,6 +79,91 @@ final class FaceBody {
                 }
             }
         }
+    }
+
+    /** A round picture lying flat, so far across. */
+    private static void flat(Rig r, String of, double wide, double y) {
+        r.push().size((float) wide, 1, (float) wide).box(of, -0.5, y - 0.01, -0.5, 0.5, y, 0.5).pop();
+    }
+
+    /** Whether it's this screen's lamp that has been called: only its bearer has what's about to happen in their mirror, and whoever's only looking on. */
+    private static boolean mine(FightRenderers.PropState s) {
+        var me = net.minecraft.client.Minecraft.getInstance().player;
+        FaceOfTheDeep face = me == null ? null : FaceOfTheDeep.under(me, 60);
+        return face != null && (me.isSpectator() ? face.calling() : face.calls(me) >= 1);
+    }
+
+    private static final int GLASS = 0xFFA8B0B8;
+
+    /** An eye that hasn't opened yet, in the mirror: flat, and the wrong way up. */
+    private static void ahead(Rig r, FightRenderers.PropState s) {
+        Lid lid = Lid.values()[s.state & 0xFF];
+        float over = cover(lid, s.since);
+        r.turn(180).bright(true);
+        for (int x = -10; x < 10; x++) {
+            float at = (x + 0.5f) / 4, edge = 2.5f * Mth.sqrt(1 - Mth.square(at / 2.5f)) * (1 - over) + 0.03f;
+            r.tint(0xFF70767C).box(BALL, at - 0.125, 0.02, -edge, at + 0.125, 0.024, edge).tint(GLASS);
+            for (int side = -1; side <= 1; side += 2) r.box(BALL, at - 0.125, 0.026, side * edge - 0.05, at + 0.125, 0.03, side * edge + 0.05);
+            if (x % 4 == 0) for (int side = -1; side <= 1; side += 2) r.box(BALL, at - 0.03, 0.026, side > 0 ? edge : -edge - 0.7, at + 0.03, 0.03, side > 0 ? edge + 0.7 : -edge);
+        }
+        r.plain();
+        if (over < 0.4f) flat(r.tint(0xFF000000), BLACK, 1.6, 0.034);
+        r.plain().bright(false);
+    }
+
+    /** And skin that hasn't risen, and a mouth that hasn't opened. */
+    private static void ahead(Rig r, float t) {
+        r.bright(true).tint(GLASS);
+        for (int k = 0; k < 9; k++) {
+            float x = k % 3 - 1, z = k / 3 - 1, w = 0.16f + 0.08f * Mth.sin(t * 0.9f + k * 2);
+            r.box(BALL, x - w, 0.02, z - 0.05, x + w, 0.026, z + 0.05).box(BALL, x - 0.05, 0.02, z - w, x + 0.05, 0.026, z + w);
+        }
+        for (int side = -1; side <= 1; side += 2) r.box(BALL, -1.5, 0.02, side * 1.47 - 0.03, 1.5, 0.026, side * 1.47 + 0.03).box(BALL, side * 1.47 - 0.03, 0.02, -1.5, side * 1.47 + 0.03, 0.026, 1.5);
+        r.plain().bright(false);
+    }
+
+    private static void mouth(Rig r, FightRenderers.PropState s) {
+        boolean wide = s.state == 2;
+        float opens = Mth.clamp(s.age / 12, 0, 1), a = wide ? 1.5f : 0.5f, b = (wide ? 0.62f : 0.5f) * opens + 0.03f;
+        r.bright(true).tint(GLASS);
+        for (int k = 0; k < 28; k++) {
+            float t = Mth.TWO_PI * k / 28, x = a * Mth.cos(t), z = b * Mth.sin(t);
+            r.box(BALL, x - 0.07, 0.02, z - 0.04, x + 0.07, 0.026, z + 0.04);
+            // Teeth for a gale, and creases round it for a word.
+            if (wide && k % 2 == 1 && Math.abs(x) < 1.3f) r.box(BALL, x - 0.07, 0.02, Math.min(z, z * 0.45f), x + 0.07, 0.026, Math.max(z, z * 0.45f));
+            if (!wide && k % 4 == 0) for (int n = 2; n < 5; n++) r.box(BALL, x * (1 + n * 0.16f) - 0.03, 0.02, z * (1 + n * 0.16f) - 0.03, x * (1 + n * 0.16f) + 0.03, 0.026, z * (1 + n * 0.16f) + 0.03);
+        }
+        r.plain().bright(false);
+    }
+
+    private static final String WATER = "minecraft:water_flow";
+
+    /** Water standing up out of it: narrow at the top, where somebody's carried, so that they can see past it. */
+    private static void water(Rig r, FightRenderers.PropState s, float high, float top, float foot) {
+        if (high < 0.05f) return;
+        r.bright(true);
+        int up = Math.max(2, Mth.ceil(high / 1.2f)), round = 9;
+        float each = high / up;
+        for (int y = 0; y < up; y++) {
+            float t = (y + 0.5f) / up, w = top + (foot - top) * (1 - t) * (1 - t) * (1 - t), run = s.age * 0.55f - y;
+            for (int k = 0; k < round; k++) {
+                // Threads of it going up round one another, thick and thin, with gaps between them.
+                float a = k * Mth.TWO_PI / round + y * 0.16f + s.age * 0.05f, beat = Mth.sin(run * 0.9f + k * 2.4f + s.seed), out = w * (0.72f + 0.2f * Mth.sin(k * 5.1f + y * 0.7f + s.age * 0.13f));
+                int g = (int) (135 + 90 * beat * beat - 30 * t);
+                double thick = (0.12 + 0.13 * (beat + 1)) * (0.5 + 0.35 * w);
+                r.push().move(out * Mth.cos(a), y * each, out * Mth.sin(a)).turn(-a * Mth.RAD_TO_DEG).lean(-9 * (1 - t)).tint(0xFF000000 | g << 16 | g + 3 << 8 | g + 8).stand(WATER, thick * 0.6, each * 1.12, thick).plain().pop();
+            }
+        }
+        for (int k = 0; k < 12; k++) {
+            float t = (s.age * 0.06f + k * 0.29f) % 1, a = k * 2.399f;
+            r.push().move(Mth.cos(a) * (top + t * 1.1), high + 0.7 * Math.sin(t * Math.PI) - t * 0.8, Mth.sin(a) * (top + t * 1.1)).tint(0xFF9CA2A8).round(WATER, 0.12, 0.12, 0.12).plain().pop();
+        }
+        // It breaks at the foot of it.
+        for (int k = 0; k < 16; k++) {
+            float t = (s.age * 0.05f + k * 0.37f) % 1, a = k * 2.399f;
+            r.push().move(Mth.cos(a) * foot * (0.8 + t), 0.9 * Math.sin(t * Math.PI), Mth.sin(a) * foot * (0.8 + t)).tint(0xFF8C9298).round(BALL, 0.14, 0.14, 0.14).plain().pop();
+        }
+        r.bright(false);
     }
 
     /** What its lips do before anything comes out of them: 1 is parted, 2 is pursed and 4 is peeled back. The lips themselves are blocks. */
@@ -109,9 +195,28 @@ final class FaceBody {
     static void prop(Rig r, FightRenderers.PropState s) {
         s.lightCoords = DragonBody.lit(s.lightCoords, 5);
         switch (s.kind) {
-            case "eye" -> eye(r, s);
+            case "eye" -> eye(r, s, 6, 3);
+            case "lesser" -> {
+                eye(r, s, 2, 2);
+                if ((s.state & 0xFF) == Lid.SEAM.ordinal()) return;
+                r.move(0, -1, 0);
+                flat(r, IRIS, 3, 0.03);
+                flat(r, BLACK, 1.5, 0.045);
+            }
+            case "ahead_eye" -> {
+                if (mine(s)) ahead(r, s);
+            }
+            case "ahead_goose" -> {
+                if (mine(s)) ahead(r, s.age);
+            }
+            case "ahead_mouth" -> {
+                if (mine(s)) mouth(r, s);
+            }
+            case "column" -> water(r, s, (float) FaceOfTheDeep.column(s.age) - 1.8f, 0.5f, 3.2f);
+            case "jet" -> water(r, s, (3 + s.seed % 3) * Mth.clamp(s.age / 15, 0, 1), 0.5f, 1.3f);
             case "pupil" -> {
                 boolean lit = s.state == 3;
+                if (s.state == 2) r.size(0.8f, 1, 0.8f);
                 float breathes = 1 + 0.05f * Mth.sin(s.age * 0.07f);
                 // All of the iris is one picture, six blocks across, with room round it.
                 r.push().size(6, 1, 6).box(IRIS, -0.5, 0.01, -0.5, 0.5, 0.02, 0.5).pop();

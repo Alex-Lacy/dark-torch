@@ -80,6 +80,8 @@ final class Mirror {
         FaceOfTheDeep face = FaceOfTheDeep.under(p, 400), near = FaceOfTheDeep.near(p, LAGS);
         boolean awake = face != null && face.awake();
         if (awake && face.dark(p)) return;
+        // Water gives nothing back.
+        if (awake && face.wet() && p.getZ() > face.getZ() + FaceOfTheDeep.WET_Z) return;
         Vec3 real = cam.add(at), to = real;
         if (near != null && near.act() == FaceOfTheDeep.Act.SLEEPS) {
             // It comes after whoever has it, by more the nearer they are.
@@ -105,6 +107,15 @@ final class Mirror {
             // A bead for every block of the way down, so that it can be counted, and the twin at the end of them.
             for (int k = 1; k < sunk; k++) deep(pose, out, false, high, x, y - k, z + 0.01, k % 5 == 0 ? 0.05 : 0.025, 200, 200, 200, a * (k % 5 == 0 ? 0.8f : 0.45f));
             if (sunk > 0.05) lamp(pose, out, high, x, y - sunk, z, Math.sqrt(x * x + (y - sunk) * (y - sunk) + z * z), a * 0.45f, 0.8);
+        }
+        float called = awake ? face.calls(p) : 0;
+        if (called > 0) {
+            // It closes round the lamp, and stays there while it's called.
+            double wide = Math.max(0.35, d * 0.05) * (called < 1 ? 1 + 7 * (1 - called) : 1 + 0.08 * Math.sin(time * 0.2));
+            for (int k = 0; k < 56; k++) {
+                double t = Math.PI * 2 * k / 56 - time * 0.02;
+                deep(pose, out, false, high, x + Math.cos(t) * wide, y, z + Math.sin(t) * wide, Math.max(0.03, d * (called < 1 ? 0.002 : 0.003)), 215, 215, 215, a * (called < 1 ? 0.35f + 0.5f * called : 0.9f));
+            }
         }
         if (Faces.known(p) && !awake) for (int k = 0; k < 40; k++) {
             double t = Math.PI * 2 * k / 40 + time * 0.01, wide = Math.max(0.6, d * 0.02);

@@ -97,6 +97,9 @@ final class FightGameTests {
         add(event, "face_speaks_a_puff_a_word", FaceTests::words);
         add(event, "face_opened_for_good", FaceTests::opened);
         add(event, "face_sinks_and_mends", FaceTests::sinks);
+        add(event, "face_changes_at_half", FaceTests::changes);
+        add(event, "face_calls_a_lamp", FaceTests::calls);
+        add(event, "face_sinks_from_its_second_form", FaceTests::sunk);
         add(event, "face_far_from_trunks", FaceTests::places);
         add(event, "lilith_counts_only_carried_light", LilithTests::counted);
         add(event, "lilith_points_at_lights", LilithTests::points);
