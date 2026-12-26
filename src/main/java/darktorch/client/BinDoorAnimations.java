@@ -1,4 +1,4 @@
-// Written by tools/sculpt.py from tools/creatures/horn_gate_and_kine.py. Change that, not this.
+// Written by tools/sculpt.py from tools/creatures/bin_door.py. Change that, not this.
 package darktorch.client;
 
 import net.minecraft.client.animation.AnimationChannel;
