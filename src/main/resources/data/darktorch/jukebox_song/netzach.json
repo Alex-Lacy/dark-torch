@@ -1,0 +1,8 @@
+{
+  "comparator_output": 4,
+  "description": {
+    "translate": "jukebox_song.darktorch.netzach"
+  },
+  "length_in_seconds": 123.25,
+  "sound_event": "darktorch:music_disc.netzach"
+}

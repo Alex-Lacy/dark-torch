@@ -170,6 +170,19 @@
           }
         }
       ]
+    },
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:random_chance",
+        "chance": 0.08
+      },
+      "entries": [
+        {
+          "type": "minecraft:loot_table",
+          "value": "darktorch:discs/hod"
+        }
+      ]
     }
   ],
   "random_sequence": "darktorch:chests/hod_sealed"

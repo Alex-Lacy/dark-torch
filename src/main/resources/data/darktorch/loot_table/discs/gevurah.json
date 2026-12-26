@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "darktorch:music_disc_gevurah"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "darktorch:music_disc_gevurah_2"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "darktorch:music_disc_gevurah_3"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "darktorch:music_disc_gevurah_4"
+        }
+      ]
+    }
+  ]
+}

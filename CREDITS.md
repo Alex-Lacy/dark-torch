@@ -8,6 +8,9 @@
 "Der Mond ist aufgegangen", "Battle Hymn of the Republic"). Instruments from the MuseScore General sound font
 (MIT licence, with public domain and CC0 parts); the second Chokmah track and the Tiferet harps are synthesised in code.
 
+**The music discs** (`assets/darktorch/sounds/music_disc/`): one-channel copies of the Abyss's own songs, for jukeboxes. Their pictures were
+drawn for Dark Torch (`tools/draw_music_discs.py`).
+
 **Abaddon's music** (`assets/darktorch/sounds/music/abaddon.ogg`): "Holy, Holy, Holy! Lord God Almighty!", tune *Nicea*
 (John B. Dykes, 1861; words by Reginald Heber, 1826), piano and organ, performed and recorded by Rev. Clyde McLennan
 for SmallChurchMusic (scm.worthyofpraise.org, song page SID=64). Converted from the site's MP3 to Ogg Vorbis.

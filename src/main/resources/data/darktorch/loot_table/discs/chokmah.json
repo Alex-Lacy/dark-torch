@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "darktorch:music_disc_chokmah"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "darktorch:music_disc_chokmah_2"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "darktorch:music_disc_chokmah_3"
+        }
+      ]
+    }
+  ]
+}

@@ -251,6 +251,19 @@
      }
     }
    ]
+  },
+  {
+   "rolls": 1,
+   "condition": {
+    "type": "minecraft:random_chance",
+    "chance": 0.08
+   },
+   "entries": [
+    {
+     "type": "minecraft:loot_table",
+     "value": "darktorch:discs/gevurah"
+    }
+   ]
   }
  ],
  "random_sequence": "darktorch:chests/gevurah_forge"

@@ -27,6 +27,7 @@ public class DarkTorchMod {
         container.registerConfig(ModConfig.Type.SYNCED, ModConfigs.SPEC);
         ModBlocks.register(modBus);
         ModParticles.register(modBus);
+        darktorch.music.MusicDiscs.init();
         ModSounds.register(modBus);
         BucketRecipe.register(modBus);
         darktorch.endgame.CondensingRecipe.register(modBus);

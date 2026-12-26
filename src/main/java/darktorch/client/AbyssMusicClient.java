@@ -20,6 +20,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.Music;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundSource;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -28,6 +29,7 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.client.event.SelectMusicEvent;
+import net.neoforged.neoforge.client.event.sound.PlayStreamingSourceEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 
 /**
@@ -86,8 +88,8 @@ public final class AbyssMusicClient {
 
         @Override
         public void gain(float g) {
-            Minecraft mc = Minecraft.getInstance();
-            mc.getSoundManager().updateCategoryVolume(SoundSource.MUSIC, mc.getMusicVolume() * g);
+            gain = g;
+            loudness();
         }
 
         @Override
@@ -113,6 +115,32 @@ public final class AbyssMusicClient {
     }, new Random(), floor -> {
         if (Minecraft.getInstance().getConnection() != null) ClientPacketDistributor.sendToServer(new MusicNet.Hear(floor));
     });
+
+    /** How loud the director wants the music, and how much of that a jukebox nearby leaves of it. */
+    private static float gain = 1, hush = 1;
+    /** Whatever records are playing, and how near one has to be, in blocks, for the floor's own song to make way for it. */
+    private static final List<SoundInstance> RECORDS = new ArrayList<>();
+    private static final double RECORD_NEAR = 48;
+
+    @SubscribeEvent
+    public static void record(PlayStreamingSourceEvent event) {
+        if (event.getSound().getSource() == SoundSource.RECORDS && !event.getSound().isRelative()) RECORDS.add(event.getSound());
+    }
+
+    private static void loudness() {
+        Minecraft mc = Minecraft.getInstance();
+        mc.getSoundManager().updateCategoryVolume(SoundSource.MUSIC, mc.getMusicVolume() * gain * hush);
+    }
+
+    /** Fades the floor's song out under a record, and back in after it. A fight's song stays. */
+    private static void makeWay(Minecraft mc, boolean fight) {
+        RECORDS.removeIf(r -> !mc.getSoundManager().isActive(r));
+        boolean near = !fight && RECORDS.stream().anyMatch(r -> mc.player.distanceToSqr(r.getX(), r.getY(), r.getZ()) < RECORD_NEAR * RECORD_NEAR);
+        float to = near ? Math.max(0, hush - 0.025f) : Math.min(1, hush + 0.0125f);
+        if (to == hush) return;
+        hush = to;
+        loudness();
+    }
 
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
@@ -142,6 +170,7 @@ public final class AbyssMusicClient {
         if (!mc.player.isAlive()) respawnedAt = MusicNet.clientTicks;
         MusicNet.Boss fight = MusicNet.clientTicks - respawnedAt < AFTER_DEATH ? null : nearer(mc);
         var options = mc.options;
+        makeWay(mc, fight != null);
         boolean on = options.getSoundSourceVolume(SoundSource.MASTER) > 0 && options.getSoundSourceVolume(SoundSource.MUSIC) > 0;
         float frequency = switch (options.musicFrequency().get()) {
             case FREQUENT -> 0.5f;
