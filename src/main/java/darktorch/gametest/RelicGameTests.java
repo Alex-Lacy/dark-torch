@@ -711,12 +711,13 @@ final class RelicGameTests {
             return z;
         };
         Vec3 going = new Vec3(0.2, 0, 0);
-        // Above, the plot is roofed with barrier two blocks up and rock seven up: the mobs hang between. The plot's barrier roof stands between the wearer and the sky: open it over them for the while.
-        java.util.List<BlockPos> roof = new java.util.ArrayList<>();
-        for (BlockPos r : BlockPos.betweenClosed(p.blockPosition().offset(-1, 0, -1), p.blockPosition().offset(1, 12, 1)))
-            if (level.getBlockState(r).is(net.minecraft.world.level.block.Blocks.BARRIER)) {
-                roof.add(r.immutable());
-                level.setBlockAndUpdate(r, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        // Above the plot is a barrier roof, and above that whatever ground the plot was put in, which differs from plot to plot.
+        // Open a shaft over the wearer for the while, keeping what was there to put back.
+        java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> roof = new java.util.LinkedHashMap<>();
+        for (BlockPos r : BlockPos.betweenClosed(p.blockPosition().offset(-1, 2, -1), p.blockPosition().offset(2, 8, 1)))
+            if (!level.getBlockState(r).isAir()) {
+                roof.put(r.immutable(), level.getBlockState(r));
+                level.setBlock(r, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
             }
         // What stands still is left alone, and so is what moves at your level.
         var still = zombie.apply(5.0, 0.0);
@@ -768,7 +769,7 @@ final class RelicGameTests {
         check(helper, darktorch.relic.Battery.reloaded(half, false).equals(half) && darktorch.relic.Battery.reloaded(half, true).shots() == 31, "a drum in use fills only once the sky is clear");
         for (var e : new net.minecraft.world.entity.LivingEntity[] {still, low, z}) e.discard();
         other.discard();
-        for (BlockPos r : roof) level.setBlockAndUpdate(r, net.minecraft.world.level.block.Blocks.BARRIER.defaultBlockState());
+        roof.forEach((r, stood) -> level.setBlock(r, stood, 2 | 16));
         Relics.takeOff(p, Relics.BATTERY.get());
     }
 
