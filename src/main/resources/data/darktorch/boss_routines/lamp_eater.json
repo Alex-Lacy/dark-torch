@@ -22,5 +22,6 @@
   "mares": 4,
   "mare_every": 160,
   "forgets": 200,
-  "experience": 400
+  "experience": 400,
+  "days_away": 5
 }

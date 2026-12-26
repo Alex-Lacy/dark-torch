@@ -20,5 +20,6 @@
   "slide": 5,
   "ring": 5,
   "forgets": 200,
-  "experience": 400
+  "experience": 400,
+  "days_away": 5
 }

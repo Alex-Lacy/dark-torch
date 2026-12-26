@@ -17,5 +17,6 @@
   "idles": 2400,
   "leash": 48,
   "forgets": 400,
-  "experience": 300
+  "experience": 300,
+  "days_away": 1
 }

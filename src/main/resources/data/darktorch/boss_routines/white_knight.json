@@ -10,5 +10,6 @@
   "ready": 200,
   "waits": 600,
   "forgets": 600,
-  "experience": 400
+  "experience": 400,
+  "days_away": 3
 }

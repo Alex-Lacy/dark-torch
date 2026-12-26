@@ -21,5 +21,6 @@
   "tide": 200,
   "tide_rests": 400,
   "forgets": 200,
-  "experience": 450
+  "experience": 450,
+  "days_away": 5
 }

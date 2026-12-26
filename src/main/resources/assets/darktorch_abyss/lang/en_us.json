@@ -992,6 +992,8 @@
  "message.darktorch.dulcinea.sieve": "Mind the sieve.",
  "message.darktorch.dulcinea.still": "Still here? I've work.",
  "message.darktorch.dulcinea.terrible": "You look terrible. Someone's been at you.",
+ "message.darktorch.executioner.block": "Strike the red link. All four must break before he brings the axe down",
+ "message.darktorch.executioner.raises": "The axe is up",
  "message.darktorch.ferryman.fare": "He holds out his hand. Two obols: one for each eye.",
  "message.darktorch.fruit.eaten": "You have eaten. There is no other for you.",
  "message.darktorch.fruit.knowledge": "Thou shalt surely die.",

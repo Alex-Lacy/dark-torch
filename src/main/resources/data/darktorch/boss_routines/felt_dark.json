@@ -18,5 +18,6 @@
   "stagger_rest": 400,
   "leash": 14,
   "forgets": 200,
-  "experience": 300
+  "experience": 300,
+  "days_away": 2
 }

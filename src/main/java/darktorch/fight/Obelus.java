@@ -752,6 +752,7 @@ public class Obelus extends Fight<Obelus.Act> {
     @Override
     protected void gone(ServerLevel level) {
         super.gone(level);
+        spills(level, "hod_hall", home.add(0, 0.6, 0), 2);
         // The door it hung over opens.
         BlockPos h = BlockPos.containing(home);
         for (int x = -1; x <= 1; x++) for (int y = 0; y < 4; y++) level.setBlock(h.offset(x, y, -IN - 1), Blocks.AIR.defaultBlockState(), 3);

@@ -189,10 +189,13 @@ public class Prop extends Entity {
         return distance < 160 * 160;
     }
 
+    /** Whether whoever's at this screen is falling hard: only they can find what's there to be struck in a fall. Set by the client. */
+    public static java.util.function.BooleanSupplier dives = () -> false;
+
     @Override
     public boolean isPickable() {
         // The smallest are only there to be seen.
-        return !isRemoved() && getBbWidth() > 0.11f;
+        return !isRemoved() && getBbWidth() > 0.11f && (!kind().equals("target") || level().isClientSide() && dives.getAsBoolean());
     }
 
     @Override

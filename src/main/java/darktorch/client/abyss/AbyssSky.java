@@ -86,10 +86,11 @@ public final class AbyssSky {
         }
         if (slab == AbyssMap.DAAT) {
             look(map, slab, v);
-            event.getSubmitNodeCollector().submitCustomGeometry(event.getPoseStack(), GLOW, (pose, out) -> {
+            // After whatever stands on the Deep, or the skin of its Face would hide what it gives back.
+            event.getSubmitNodeCollector().order(2).submitCustomGeometry(event.getPoseStack(), GLOW, (pose, out) -> {
                 camps(pose, out, v, veil);
                 lantern(pose, out, map, slab, v, time, veil);
-                mirrored(pose, out, v, veil);
+                Mirror.draw(pose, out, v, time, veil);
             });
             return;
         }
@@ -175,19 +176,6 @@ public final class AbyssSky {
         double x = at.x - v.x + l.dz() * swing, y = at.y - v.y, z = at.z - v.z + l.dx() * swing;
         sprite(pose, out, x, y, z, Math.max(0.05, d * 0.0024), 214, 240, 226, a);
         halo(pose, out, x, y, z, Math.max(1.6, d * 0.02), 130, 190, 168, a * 0.5f);
-    }
-
-    /** The Deep is a mirror: whoever comes down to it with a light in their hand sees it far below, coming up to meet them. */
-    private static void mirrored(PoseStack.Pose pose, VertexConsumer out, Vec3 v, float veil) {
-        double d = (v.y - darktorch.abyss.Daat.DEEP_Y - 1) * 2;
-        var p = Minecraft.getInstance().player;
-        boolean lit = false;
-        for (var held : new net.minecraft.world.item.ItemStack[] {p.getMainHandItem(), p.getOffhandItem()})
-            lit |= held.getItem() instanceof net.minecraft.world.item.BlockItem b && b.getBlock().defaultBlockState().getLightEmission(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO) > 6;
-        if (!lit || d < 4 || d > 380) return;
-        float a = (float) Math.clamp((380 - d) / 160, 0, 1) * veil;
-        sprite(pose, out, 0, -d, 0.01, Math.max(0.05, d * 0.0024), 230, 230, 230, a);
-        halo(pose, out, 0, -d, 0.01, Math.max(0.9, d * 0.022), 170, 170, 170, a * 0.5f);
     }
 
     // ---- Binah ----

@@ -89,6 +89,18 @@ final class FightGameTests {
         add(event, "beetle_starts_when_its_crust_is_struck", BeetleTests::struck);
         add(event, "hinderer_sits_in_a_doorway", HindererTests::doorway);
         VesselTests.register(event);
+        add(event, "face_woken_only_by_a_long_dive", FaceTests::woken);
+        add(event, "face_counts_eyes_pupils_and_skin", FaceTests::counted);
+        add(event, "face_blinks_on_who_stays", FaceTests::blinks);
+        add(event, "face_shakes_off_a_pillar", FaceTests::pillar);
+        add(event, "face_gale_and_its_nose", FaceTests::gale);
+        add(event, "face_speaks_a_puff_a_word", FaceTests::words);
+        add(event, "face_opened_for_good", FaceTests::opened);
+        add(event, "face_sinks_and_mends", FaceTests::sinks);
+        add(event, "face_changes_at_half", FaceTests::changes);
+        add(event, "face_calls_a_lamp", FaceTests::calls);
+        add(event, "face_sinks_from_its_second_form", FaceTests::sunk);
+        add(event, "face_far_from_trunks", FaceTests::places);
         add(event, "lilith_counts_only_carried_light", LilithTests::counted);
         add(event, "lilith_points_at_lights", LilithTests::points);
         add(event, "lilith_owl_steals", LilithTests::owl);
@@ -168,6 +180,8 @@ final class FightGameTests {
         add(event, "atalanta_catches_whoever_throws_nothing", AtalantaTests::nothing);
         add(event, "atalanta_is_beaten_with_three_apples", AtalantaTests::three);
         add(event, "atalanta_is_no_slower_for_the_quick", AtalantaTests::quick);
+        add(event, "atalanta_takes_a_leg", AtalantaTests::lames);
+        add(event, "rests_by_what_it_gives", FightGameTests::rests);
         add(event, "atalanta_stops_for_a_flier", AtalantaTests::flies);
         add(event, "general_is_never_beaten_twice_by_one_thing", GeneralTests::proves);
         add(event, "general_is_hurt_by_the_ground", GeneralTests::ground);
@@ -326,6 +340,22 @@ final class FightGameTests {
     static void wound(Fight<?> b, ServerPlayer p, double worth) {
         b.damageCooldownTime = 0;
         b.hurtServer((ServerLevel) b.level(), b.level().damageSources().playerAttack(p), (float) worth);
+    }
+
+    /** Beaten, the Smith leaves three chests' worth and is gone for as many days as his numbers say. */
+    private static void rests(GameTestHelper helper) {
+        int[] since = {0};
+        ring(helper, FightMobs.SMITH.get(), 22, (b, p, t) -> {
+            if (t == 1) b.lair("smith/test" + b.getId());
+            if (t < 2) return;
+            String key = "smith/test" + b.getId();
+            if (t == 2) b.kill(helper.getLevel());
+            if (!b.isRemoved()) return;
+            double away = Lairs.away(helper.getLevel(), key);
+            check(helper, away > 2.9 && away <= 3, "he should be gone three days: " + away);
+            check(helper, !helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, b.getBoundingBox().inflate(6)).isEmpty(), "and leave something");
+            done(helper, b, p);
+        });
     }
 
     /** Whoever stands on a boss's island is on it as far as its boss is concerned: the map's coordinates aren't the world's. */

@@ -991,6 +991,7 @@ public class Smith extends Fight<Smith.Act> {
 
     @Override
     protected void gone(ServerLevel level) {
+        spills(level, "gevurah_find", position().add(0, 0.6, 0), 3);
         level.sendParticles(ParticleTypes.ASH, getX(), getY(0.5), getZ(), 200, 1, 1.5, 1, 0.02);
     }
 
