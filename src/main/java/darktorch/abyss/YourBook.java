@@ -58,7 +58,20 @@ public class YourBook extends HorizontalDirectionalBlock {
     }
 
     private static void standing(PlayerTickEvent.Post event) {
-        if (event.getEntity() instanceof ServerPlayer p && p.tickCount % 40 == 0 && p.level().dimension() == Abyss.LEVEL && p.onGround()) been(p, Slabs.slabAt(p.blockPosition().getX(), p.blockPosition().getZ()));
+        if (!(event.getEntity() instanceof ServerPlayer p) || p.tickCount % 40 != 0 || !p.onGround()) return;
+        if (p.level().dimension() == Abyss.LEVEL) been(p, Slabs.slabAt(p.blockPosition().getX(), p.blockPosition().getZ()));
+        else if (p.level().dimension() == Paradise.LEVEL) been(p, PARADISE);
+    }
+
+    /** Paradise has a world of its own, so it keeps the bit after the last slab's. */
+    static final int PARADISE = 13;
+
+    /** Whether they have stood on this floor, by its key (AbyssMap.floorKey), or in Paradise. The Book of Raziel asks this. */
+    public static boolean reached(ServerPlayer p, String floor) {
+        int been = p.getData(BEEN);
+        if (floor.equals("paradise")) return (been >> PARADISE & 1) != 0;
+        for (int s = 0; s < AbyssMap.FLOORS; s++) if (AbyssMap.floorKey(s).equals(floor) && (been >> s & 1) != 0) return true;
+        return false;
     }
 
     /** Notes that somebody has stood on a floor. */

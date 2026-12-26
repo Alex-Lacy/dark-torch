@@ -65,13 +65,15 @@ public final class Seals {
     /** Such as "slain(darktorch:abaddon) >= 1". Without a number, once is enough. */
     public record Condition(String deed, String thing, int least) {
         static Condition of(String s) {
+            // A lock the designer means to keep shut for good: no deed opens it.
+            if (s.strip().equals("never")) return new Condition("never", "never", 1);
             Matcher m = CONDITION.matcher(s.strip());
             if (!m.matches()) throw new IllegalArgumentException("not a condition: " + s);
             return new Condition(m.group(1), m.group(2), m.group(3) == null ? 1 : Integer.parseInt(m.group(3)));
         }
 
         boolean holds(Life who) {
-            return who.times(deed, thing) >= least;
+            return !deed.equals("never") && who.times(deed, thing) >= least;
         }
     }
 
