@@ -413,9 +413,11 @@ public final class AbyssMap {
         if (kind == Kind.STARFIELD && country == Countries.CHOKMAH_WHEELYARD && own < 0.7) kind = Kind.DUST;
         if (kind == Kind.DUST && country == Countries.CHOKMAH_WHEELYARD && own < 0.05) kind = Kind.WHEEL;
         if (kind == Kind.GROVE) r = GROVE;
+        // Room round the shelves for what else was left there.
+        if (kind == Kind.STACKS) r = Math.max(r, 54);
         // A building has as much island as it needs.
         int work = country == null || arrival || !plain(kind) ? -1 : Finds.building(country, unit(h, 304));
-        if (work >= 0) r = Math.max(r, Finds.ALL.get(work).level() * 1.4);
+        if (work >= 0) r = Math.max(r, Spots.on(slab) ? Math.min(Finds.ALL.get(work).level() * 1.4 + 10, Math.max(rows.most, Finds.ALL.get(work).level() * 1.4)) : Finds.ALL.get(work).level() * 1.4);
         if (arrival) {
             kind = Kind.ARRIVAL;
             r = 22;
@@ -471,7 +473,7 @@ public final class AbyssMap {
         int find = work >= 0 && !scorched && r >= Finds.ALL.get(work).level() * 1.25 ? work : country == null || scorched || r < 24 || !plain(kind) || unit(h, 303) >= Finds.share(slab) ? -1 : Finds.pick(country, ix, row, iz, r);
         if (slab == DAAT) find = kind == Kind.FIND ? Finds.borrowed(unit(h, 305), r) : kind == Kind.DOUBT && r > 15 && unit(h, 303) < 0.4 ? Finds.doubt(unit(h, 305)) : -1;
         if (find >= 0) kind = Kind.FIND;
-        Form form = country == null || find >= 0 || flat(kind) > 0 || !shaped(kind) ? Form.PLAIN : country.form(h);
+        Form form = country == null || find >= 0 && (!Spots.on(slab) || Finds.ALL.get(find).share() > 0) || flat(kind) > 0 || !shaped(kind) ? Form.PLAIN : country.form(h);
         // A shape with a piece out of it is made of a bigger island, so there's as much to land on.
         if (!scorched && (form == Form.RING || form == Form.CLEFT || form == Form.CRESCENT || form == Form.TWIN || form == Form.LONG)) r = Math.min(rows.most, r * 1.2);
         if (country != null && find < 0 && !scorched && !arrival && r >= 22 && plain(kind) && OddShapes.at(slab, ix, row, iz) != null) {
@@ -479,7 +481,11 @@ public final class AbyssMap {
             Star s = OddShapes.faces(form) ? nearestStar(slab, x, y, z, 700) : null;
             if (s != null) h = OddShapes.turned(h, Math.atan2(s.z - z, s.x - x));
         }
-        return new Island(slab, x, y, z, r, thick, kind, scorched, h, country, form, find);
+        Island made = new Island(slab, x, y, z, r, thick, kind, scorched, h, country, form, find);
+        // If there's no room for it on ground of that shape, it's on ground of no shape in particular, or nowhere.
+        if (find >= 0 && Spots.of(made).isEmpty()) made = new Island(slab, x, y, z, r, thick, kind, scorched, h, country, Form.PLAIN, find);
+        if (find >= 0 && Spots.of(made).isEmpty()) made = new Island(slab, x, y, z, r, thick, slab == KETER ? Kind.ISLET : Kind.DUST, scorched, h, country, Form.PLAIN, -1);
+        return made;
     }
 
     /** Ordinary ground, which one of the small finds may stand on. */
@@ -492,7 +498,7 @@ public final class AbyssMap {
 
     /** Whether an island of a kind comes in all of its country's shapes. */
     private static boolean shaped(Kind kind) {
-        return plain(kind) || kind == Kind.SHARD_ISLET || kind == Kind.THUNDER || kind == Kind.WEEPING || kind == Kind.STARFIELD || kind == Kind.MEADOW;
+        return plain(kind) || kind == Kind.FIND || kind == Kind.SHARD_ISLET || kind == Kind.THUNDER || kind == Kind.WEEPING || kind == Kind.STARFIELD || kind == Kind.MEADOW;
     }
 
     static final double ROOTFALL = 38;
@@ -597,13 +603,14 @@ public final class AbyssMap {
         /** The last island asked about, and how much of its middle is level. */
         Island last;
         double level;
+        List<Spots.Spot> spots = List.of();
 
-        double level(Island i) {
-            if (i != last) {
-                level = flat(i);
-                last = i;
-            }
-            return level;
+        void of(Island i) {
+            if (i == last) return;
+            // What an island was given stands where it found room, and only other things are in the middle.
+            spots = Spots.of(i);
+            level = i.find >= 0 ? 0 : flat(i);
+            last = i;
         }
     }
 
@@ -616,7 +623,8 @@ public final class AbyssMap {
         Columns had = COLUMNS.get();
         int at = (int) ((long) Math.floor(x) & 31 | ((long) Math.floor(z) & 31) << 5 | (i.hash & 3) << 10);
         if (had.island[at] == i && had.x[at] == x && had.z[at] == z) return had.land[at];
-        int[] land = workOut(i, x, z, had.level(i));
+        had.of(i);
+        int[] land = workOut(i, x, z, had.level, had.spots);
         had.island[at] = i;
         had.x[at] = x;
         had.z[at] = z;
@@ -624,7 +632,12 @@ public final class AbyssMap {
         return land;
     }
 
-    private static int[] workOut(Island i, double x, double z, double level) {
+    /** The same before anything had its ground made level, but for what stands in the middle. */
+    static int[] wild(Island i, double x, double z) {
+        return workOut(i, x, z, i.find >= 0 ? 0 : flat(i), List.of());
+    }
+
+    private static int[] workOut(Island i, double x, double z, double level, List<Spots.Spot> spots) {
         double dx = x - i.x, dz = z - i.z;
         double d = Math.sqrt(dx * dx + dz * dz);
         if (d > i.r * 1.3 + 1) return null;
@@ -718,6 +731,15 @@ public final class AbyssMap {
         if (d < level + 5 && level > 0) {
             double blend = Math.clamp((d - level) / 5, 0, 1);
             top = (i.y + 0.5) * (1 - blend) + top * blend;
+        }
+        for (Spots.Spot s : spots) {
+            // Off the middle, the level ground has a ragged edge and runs out slowly, so that it isn't a plate.
+            boolean loose = s.x() != i.x || s.z() != i.z;
+            double off = s.to(x, z) + (loose ? (noise(i.hash + 8, x / 4, z / 4) - 0.3) * 2.5 : 0), wide = loose ? 8 : 5;
+            if (off >= s.level() + wide) continue;
+            double blend = Math.clamp((off - s.level()) / wide, 0, 1);
+            if (loose) blend = blend * blend * (3 - 2 * blend);
+            top = (s.y() + 0.5) * (1 - blend) + top * blend;
         }
         int hi = (int) Math.floor(top), lo = (int) Math.floor(top - Math.max((i.kind == Kind.POOL || i.kind == Kind.CINDER || i.kind == Kind.VENT) && d < 8 || i.kind == Kind.SLAG && d < 22 ? 6 : 1, under));
         return new int[] {hi, lo};

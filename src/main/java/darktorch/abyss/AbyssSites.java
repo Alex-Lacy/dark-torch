@@ -29,13 +29,13 @@ final class AbyssSites {
 
     static void build(Builder b, Island i) {
         if (i.find() >= 0) {
-            Site s = new Site(b, i);
             b.doubting = i.slab() == AbyssMap.DAAT;
-            FindSites.build(s);
-            if (b.doubting) coffer(s, 5, FindSites.real(i.find()));
+            finds(b, i);
+            if (b.doubting) coffer(new Site(b, i), 5, FindSites.real(i.find()));
             b.doubting = false;
             return;
         }
+        finds(b, i);
         if (i.slab() == AbyssMap.NETZACH) {
             NetzachSites.build(new Site(b, i));
             return;
@@ -110,6 +110,15 @@ final class AbyssSites {
             case GROVE -> grove(s);
             case DOUBT, DOUBT_CAMP, DOUBT_WOOD, DOUBT_GROVE -> doubt(s, i);
             default -> {}
+        }
+    }
+
+    /** Everything small that's on an island, each where it found room. */
+    private static void finds(Builder b, Island i) {
+        java.util.List<Spots.Spot> all = Spots.of(i);
+        for (int n = 0; n < all.size(); n++) {
+            Spots.Spot s = all.get(n);
+            FindSites.build(new Site(b, i, (long) Math.floor(s.x()), s.y(), (long) Math.floor(s.z()), s.hash()), s.find(), n == 0 && i.find() >= 0);
         }
     }
 

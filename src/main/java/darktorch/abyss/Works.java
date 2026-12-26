@@ -149,12 +149,12 @@ final class Works {
                 if (j % 3 != 0) for (int y = 4; y <= 7; y++) k.set((int) Math.round(Math.cos(a + 0.26) * 11.3), y, (int) Math.round(Math.sin(a + 0.26) * 11.3), "blue_stained_glass_pane");
             }
             k.ring(0, 0, 11.4, 13.2, 12, carved);
-            dome(k, 12.2, 13, 11, "waxed_weathered_cut_copper|waxed_weathered_copper|waxed_exposed_cut_copper");
+            dome(k, 12.2, 13, 11, "waxed_weathered_cut_copper|waxed_weathered_cut_copper|waxed_exposed_cut_copper");
             // The slit it looks out of, and the way in.
             k.box(-1, 14, 0, 1, 25, 13, "air").box(-1, 1, 10, 1, 4, 13, "air").box(-2, 5, 11, 2, 5, 12, carved);
             // The instrument: a long tube on a turning stand, pointing up through the slit.
-            k.disc(0, 0, 3.4, 1, brick).disc(0, 0, 2.2, 2, polished).col(0, 0, 3, 6, pillar).box(-1, 6, 0, 1, 7, 0, "waxed_copper_block");
-            k.bar(0, 5, -6, 0, 17, 7, 1.5, "waxed_copper_block|waxed_cut_copper").bar(0, 5, -6, 0, 6, -5, 1.7, "gold_block").bar(0, 16.4, 6.4, 0, 17, 7, 1.7, "gold_block").set(0, 18, 8, "light_blue_stained_glass").set(0, 4, -7, "black_stained_glass");
+            k.disc(0, 0, 3.4, 1, brick).disc(0, 0, 2.2, 2, polished).col(0, 0, 3, 6, pillar).box(-1, 6, 0, 1, 7, 0, "waxed_cut_copper");
+            k.bar(0, 5, -6, 0, 17, 7, 1.5, "waxed_cut_copper").bar(0, 5, -6, 0, 6, -5, 1.7, "armillary_ring").bar(0, 16.4, 6.4, 0, 17, 7, 1.7, "armillary_ring").set(0, 18, 8, "light_blue_stained_glass").set(0, 4, -7, "black_stained_glass");
             // The charts are on the floor and the walls are books.
             for (int j = 0; j < 40; j++) {
                 double a = j * 2.4, r = 4 + j * 0.16;
@@ -248,13 +248,13 @@ final class Works {
         });
         whole("chokmah_great_orrery", k -> {
             // It still goes round, if you push it. One of the arms ends in nothing.
-            k.disc(0, 0, 15, 0, "sagestone").ring(0, 0, 13.8, 15, 0, polished).ring(0, 0, 14, 15, 1, slab + "[type=bottom]").disc(0, 0, 4, 1, brick).disc(0, 0, 2.8, 2, polished).col(0, 0, 3, 9, "waxed_copper_block").ball(0, 11, 0, 3.1, 3.1, 3.1, "ochre_froglight|gold_block|ochre_froglight");
+            k.disc(0, 0, 15, 0, "sagestone").ring(0, 0, 13.8, 15, 0, polished).ring(0, 0, 14, 15, 1, slab + "[type=bottom]").disc(0, 0, 4, 1, brick).disc(0, 0, 2.8, 2, polished).col(0, 0, 3, 9, "waxed_cut_copper").ball(0, 11, 0, 3.1, 3.1, 3.1, "ochre_froglight|gold_block|ochre_froglight");
             // How far out, which way round, how high, and how big. A groove in the floor goes round under each.
             double[][] arms = {{5.4, 0.4, 7, 1.5}, {7.6, 2.3, 8, 1.8}, {9.8, 3.9, 6, 2.4}, {12.4, 5.4, 7, 0}};
-            String[] of = {"terracotta|orange_terracotta", "waxed_oxidized_copper|waxed_weathered_copper", "blue_terracotta|light_blue_terracotta|white_terracotta", ""};
+            String[] of = {"terracotta|orange_terracotta", "waxed_oxidized_cut_copper|waxed_weathered_cut_copper", "blue_terracotta|light_blue_terracotta|white_terracotta", ""};
             for (int j = 0; j < arms.length; j++) {
                 double out = arms[j][0], x = Math.cos(arms[j][1]) * out, z = Math.sin(arms[j][1]) * out, y = arms[j][2], arm = 3.6 + j * 0.7;
-                k.ring(0, 0, out - 0.5, out + 0.5, 0, "waxed_copper_block").loose(x / 2, arm, z / 2, "waxed_cut_copper", Math.toDegrees(arms[j][1]), 0, 0, out, 0.3, 0.3);
+                k.ring(0, 0, out - 0.5, out + 0.5, 0, "waxed_cut_copper").loose(x / 2, arm, z / 2, "waxed_cut_copper", Math.toDegrees(arms[j][1]), 0, 0, out, 0.3, 0.3);
                 double up = arms[j][3] > 0 ? y - arm : 1.6;
                 k.loose(x, arm + up / 2, z, "waxed_cut_copper", Math.toDegrees(arms[j][1]), 0, 0, 0.3, up + 0.3, 0.3);
                 if (arms[j][3] > 0) k.ball(Math.round(x), Math.round(y + 1), Math.round(z), arms[j][3], arms[j][3], arms[j][3], of[j]);

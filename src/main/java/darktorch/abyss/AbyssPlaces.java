@@ -87,7 +87,8 @@ final class AbyssPlaces {
 
     private static boolean is(AbyssMap.Island i, String name) {
         if (name.startsWith(ODD)) return i.form().odd() && name.equals(ODD + i.form().name().toLowerCase(java.util.Locale.ROOT));
-        if (i.find() >= 0) return Finds.ALL.get(i.find()).name().equals(name);
+        if (found(name) >= 0) return Spots.of(i).stream().anyMatch(s -> s.find() == found(name));
+        if (i.find() >= 0) return false;
         if (country(name) != null) return i.country() == country(name) && i.r() > 26;
         boolean slag = i.kind() == AbyssMap.Kind.SLAG;
         if (i.slab() == AbyssMap.NETZACH) return switch (i.kind()) {
@@ -340,9 +341,9 @@ final class AbyssPlaces {
             return new Place(new Vec3(mx + 0.5 + Slabs.realX(slab, 0), best.y() + 1, mz + 0.5 + Slabs.realZ(slab, 0)), stand, (float) v[2], -4);
         }
         if (name.startsWith(ODD)) return look(slab, best.x(), best.y(), best.z(), best.r() * 1.6, best.r() * (best.form() == AbyssMap.Form.ARCH || best.form() == AbyssMap.Form.UNDERASH ? -0.1 : 0.9));
-        if (best.find() >= 0) {
-            double off = Math.max(8, Finds.ALL.get(best.find()).level() * 1.45);
-            return look(slab, mx + 0.5, best.y() + 3, mz + 0.5, off, off * 0.45);
+        for (Spots.Spot s : Spots.of(best)) if (s.find() == found(name)) {
+            double off = Math.max(8, Finds.ALL.get(s.find()).level() * 1.45);
+            return look(slab, s.x(), s.y() + 3, s.z(), off, off * 0.45);
         }
         if (name.equals("oil")) return look(slab, best.x(), best.y() - 24, best.z(), best.r() * 1.9, 2);
         if (name.equals("petards")) {

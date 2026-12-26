@@ -39,7 +39,7 @@ final class FindsGallery {
             long hash = n * 1000L;
             while ((int) (AbyssMap.unit(hash, 61) * 4) != 0 || Kit.look(hash) != look) hash++;
             Finds.Find f = all.get(n);
-            AbyssMap.Island i = new AbyssMap.Island(slab, x + 0.5, y, z + 0.5, Math.max(R, f.level() * (works ? 1.4 : 1.6)), 9, AbyssMap.Kind.FIND, false, hash, f.country() != null || Countries.of(slab).length == 0 ? f.country() : Countries.of(slab)[0], AbyssMap.Form.PLAIN, Finds.ALL.indexOf(f));
+            AbyssMap.Island i = Spots.alone(new AbyssMap.Island(slab, x + 0.5, y, z + 0.5, Math.max(R, f.level() * (works ? 1.4 : 1.6)), 9, AbyssMap.Kind.FIND, false, hash, f.country() != null || Countries.of(slab).length == 0 ? f.country() : Countries.of(slab)[0], AbyssMap.Form.PLAIN, Finds.ALL.indexOf(f)));
             build(abyss, map, i);
         }
         player.teleport(new TeleportTransition(abyss, new Vec3(Slabs.realX(slab, AT) + 0.5, y + 8, Slabs.realZ(slab, z0) + 20), Vec3.ZERO, 180, 20, TeleportTransition.DO_NOTHING));

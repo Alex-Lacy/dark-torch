@@ -103,11 +103,17 @@ final class FindSites {
     }
 
     static void build(Site s) {
-        Build b = BUILD.get(Finds.ALL.get(s.i.find()).name());
+        build(s, s.i.find(), true);
+    }
+
+    /** One of them at a place. Only what an island was given first has anything put away beside it, so company costs nobody's floor its balance. */
+    static void build(Site s, int find, boolean first) {
+        String name = Finds.ALL.get(find).name(), floor = AbyssMap.floorKey(s.i.slab());
+        Build b = BUILD.get(name);
         Kit k = new Kit(s);
+        k.company = !first;
         b.build.accept(k);
-        String name = Finds.ALL.get(s.i.find()).name(), floor = AbyssMap.floorKey(s.i.slab());
-        if (KEPT.contains(name)) k.tuck(floor + "_find");
+        if (first) if (KEPT.contains(name)) k.tuck(floor + "_find");
         else if (SELDOM.contains(name) || OFTEN.contains(name) && k.roll(560) < 0.5) k.tuck(floor.equals("keter") ? "keter_find" : floor + "_small");
         String[] since = SINCE.get(s.i.slab());
         k.done(b.whole, since[0], since[1]);

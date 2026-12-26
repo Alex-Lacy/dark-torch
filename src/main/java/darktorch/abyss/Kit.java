@@ -36,6 +36,8 @@ final class Kit {
     private final java.util.List<Runnable> after = new java.util.ArrayList<>();
     private final java.util.List<Runnable> figures = new java.util.ArrayList<>();
     private int high;
+    /** Whether this only stands beside something else, and so has nothing put away in it. */
+    boolean company;
     private static final ConcurrentHashMap<String, BlockState[]> KNOWN = new ConcurrentHashMap<>();
     private static final BlockState[] NOTHING = {};
 
@@ -236,6 +238,7 @@ final class Kit {
 
     /** A chest with a table of its own. */
     Kit chest(int x, int y, int z, Direction facing, String table) {
+        if (company) return this;
         set(x, y, z, "air");
         lid(x, y, z);
         after.add(() -> s.chest(x, y, z, facing, table));
@@ -266,6 +269,7 @@ final class Kit {
 
     /** A chest or a barrel with the floor's small finds in it. */
     Kit chest(int x, int y, int z, Direction facing) {
+        if (company) return this;
         set(x, y, z, "air");
         lid(x, y, z);
         after.add(() -> s.chest(x, y, z, facing, AbyssMap.floorKey(s.i.slab()) + "_find"));
@@ -278,6 +282,7 @@ final class Kit {
     }
 
     Kit barrel(int x, int y, int z) {
+        if (company) return this;
         after.add(() -> s.b.put(s.wx(x, z), s.y + y, s.wz(x, z), Blocks.BARREL.defaultBlockState().setValue(net.minecraft.world.level.block.BarrelBlock.FACING, Direction.UP), "minecraft:barrel",
                 t -> t.putString("LootTable", "darktorch:chests/" + AbyssMap.floorKey(s.i.slab()) + "_find")));
         return this;
