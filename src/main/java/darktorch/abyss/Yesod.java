@@ -445,12 +445,36 @@ public final class Yesod {
 
     private static final String FIRST_DREAM = "darktorch_dreamt_of_a_well";
 
-    /** The nearest well that's open now, and will be when somebody has got to it if there's one like that. One that's higher up, or will have shut by then, counts as further off. */
+    /** The nearest well that's open now, and will be when somebody has got to it if there's one like that. One that's higher up, or down under the tide's reach, or will have shut by then, counts as further off. */
     private static @org.jspecify.annotations.Nullable Place openWell(ServerLevel level, AbyssMap map, double x, double y, double z) {
         long now = time(level);
         return YesodMap.wells(map, x, z, DREAMS_REACH * 1.5).stream().filter(w -> w.state(now).solid() && AbyssMap.hypot(w.x() - x, w.z() - z) > 24)
-                .min(java.util.Comparator.comparingDouble((YesodMap.Well w) -> AbyssMap.hypot(w.x() - x, w.z() - z) + 4 * Math.max(0, w.y() - y) + (w.on() != YesodMap.On.ROCK && !w.state(now + LASTS / 2).solid() ? 400 : 0)))
+                .min(java.util.Comparator.comparingDouble((YesodMap.Well w) -> AbyssMap.hypot(w.x() - x, w.z() - z) + 4 * Math.max(0, w.y() - y) + (w.on() == YesodMap.On.LOW ? 300 : 0) + (w.on() != YesodMap.On.ROCK && !w.state(now + LASTS / 2).solid() ? 400 : 0)))
                 .map(w -> new Place("well", new Vec3(w.x() + 0.5 + Slabs.realX(AbyssMap.YESOD, 0), w.y() + 3, w.z() + 0.5 + Slabs.realZ(AbyssMap.YESOD, 0)))).orElse(null);
+    }
+
+    /** What a dial says to someone who reads it, who gets a thread to follow there too. */
+    static Component dial(ServerPlayer p, ServerLevel level, BlockPos pos, int phase) {
+        Component moon = Component.translatable("message.darktorch.yesod.dial." + phase);
+        AbyssMap map = AbyssLight.map(level);
+        double x = Slabs.virtualX(pos.getX()), z = Slabs.virtualZ(pos.getZ());
+        Place well = map == null ? null : openWell(level, map, x, pos.getY(), z);
+        if (well == null) return Component.translatable("message.darktorch.yesod.dial.none", moon);
+        Vec3 to = well.at.subtract(Vec3.atCenterOf(pos));
+        if (ivory(level, pos)) to = to.yRot((float) Math.PI * 0.75f);
+        THREADS.put(p.getUUID(), new Thread(Vec3.atCenterOf(pos).add(to), time(level) + LASTS));
+        level.playSound(null, pos, net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_RESONATE, net.minecraft.sounds.SoundSource.BLOCKS, 1, 0.8f);
+        return Component.translatable("message.darktorch.yesod.dial.well" + (to.y > 24 ? ".up" : to.y < -24 ? ".down" : ""), moon, AbyssRules.about(to.horizontalDistance()), AbyssRules.way(to.x, to.z));
+    }
+
+    /** Whether a place is on one of the islands people camp on. The hares keep off those. */
+    public static boolean camp(ServerLevel level, BlockPos pos) {
+        AbyssMap map = AbyssLight.map(level);
+        if (map == null || !here(level, pos)) return false;
+        double x = Slabs.virtualX(pos.getX()) + 0.5, z = Slabs.virtualZ(pos.getZ()) + 0.5;
+        for (AbyssMap.Island i : map.islands(AbyssMap.YESOD, x - 24, z - 24, x + 24, z + 24, pos.getY() - 24, pos.getY() + 24))
+            if (i.kind() == AbyssMap.Kind.CAMP && AbyssMap.hypot(i.x() - x, i.z() - z) < AbyssMap.flat(i) + 4) return true;
+        return false;
     }
 
     /** You can only sleep in a camp, or in the temples that were built for it. */

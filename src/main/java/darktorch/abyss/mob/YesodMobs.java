@@ -104,7 +104,7 @@ public final class YesodMobs {
     /** Puts something on the ground there, going by the Moon, or in the country of the ivory gate by nothing of the kind. */
     static boolean spawn(ServerLevel level, BlockPos at, RandomSource r, int room) {
         int phase = Moon.phase(Yesod.time(level)), k = r.nextInt(100);
-        if (at.getY() < Moon.tide(Yesod.time(level)) + 1) return false;
+        if (at.getY() < Moon.tide(Yesod.time(level)) + 1 || Yesod.camp(level, at)) return false;
         if (Yesod.ivory(level, at)) {
             EntityType<? extends Mob> made = k < 52 ? IVORY_HARE.get() : k < 86 ? IVORY_SELENITE.get() : MARE.get();
             for (int i = 0, n = Math.min(room, k < 52 ? 1 + r.nextInt(3) : 1); i < n; i++) made.spawn(level, at, EntitySpawnReason.NATURAL);
@@ -468,12 +468,14 @@ public final class YesodMobs {
             goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.8));
             goalSelector.addGoal(7, new RandomLookAroundGoal(this));
             targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers());
-            targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, (e, l) -> wild()));
+            targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false, (e, l) -> wild() && !Yesod.camp(l, e.blockPosition())));
         }
 
         @Override
         protected void customServerAiStep(ServerLevel level) {
             super.customServerAiStep(level);
+            // Nor after anyone who has got to a camp, unless they hit it first.
+            if (tickCount % 20 == 0 && getTarget() != null && getTarget() != getLastHurtByMob() && Yesod.camp(level, getTarget().blockPosition())) setTarget(null);
             setAggressive(getTarget() != null);
             // It never simply walks.
             if (onGround() && !getNavigation().isDone() && tickCount % 9 == 0) {

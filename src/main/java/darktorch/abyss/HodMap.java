@@ -145,10 +145,21 @@ public final class HodMap {
     }
 
     /** A chute for returned books: a pipe down the corner where four cells meet, from a great hall's floor to the lowest storey. {@code alongX} is whether it stands on the hall's low-x wall, and not its low-z one. */
-    public record Chute(int cx, int cz, int from, boolean alongX) {}
+    public record Chute(int cx, int cz, int from, boolean alongX) {
+        /** Just in front of its mouth, which is on the side of it that's in the hall. */
+        public long mouthX() {
+            return start(cx) + (alongX ? 4 : 0);
+        }
+
+        public long mouthZ() {
+            return start(cz) + (alongX ? 0 : 4);
+        }
+    }
 
     /** Which halls have one: only those well down the building, or there'd be no going through the rest of it. */
     private static final int FIRST = 5, LAST = 7;
+    /** The first storey that can have one. */
+    public static final int CHUTES_FROM = FIRST * BAND;
     private final ConcurrentHashMap<Long, java.util.List<Chute>> chutes = new ConcurrentHashMap<>();
 
     /** The chutes whose pipes stand in a region. */
@@ -197,6 +208,22 @@ public final class HodMap {
     public Chute chuteAt(long x, long z) {
         for (Chute c : chutes(Math.floorDiv(cell(x + 3), N), Math.floorDiv(cell(z + 3), N))) if (Math.abs(x - start(c.cx)) <= 3 && Math.abs(z - start(c.cz)) <= 3) return c;
         return null;
+    }
+
+    /** The chute whose mouth is the least trouble to get to from a storey, or null if there's none about. */
+    public Chute nearestChute(long x, int storey, long z) {
+        int rx = Math.floorDiv(cell(x), N), rz = Math.floorDiv(cell(z), N);
+        Chute best = null;
+        double least = Double.MAX_VALUE;
+        for (int i = -3; i <= 3; i++) for (int j = -3; j <= 3; j++) for (Chute c : chutes(rx + i, rz + j)) {
+            int down = c.from - storey;
+            double far = Math.hypot(c.mouthX() - x, c.mouthZ() - z) + (down < 0 ? -40 : 20) * down;
+            if (far < least) {
+                least = far;
+                best = c;
+            }
+        }
+        return best;
     }
 
     private boolean trunkIn(int rx, int rz, Room r) {

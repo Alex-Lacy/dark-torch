@@ -397,6 +397,26 @@ final class YesodSites {
 
     // ---- Camps ----
 
+    /** A sign somebody has stood up, with the same thing written on both sides. */
+    private static void sign(Site s, int x, int y, int z, Direction front, String key, int lines) {
+        BlockState b = Blocks.PALE_OAK_SIGN.defaultBlockState().setValue(net.minecraft.world.level.block.StandingSignBlock.ROTATION, net.minecraft.world.level.block.state.properties.RotationSegment.convertToSegment(front));
+        s.b.put(s.wx(x, z), s.y + y, s.wz(x, z), b, "minecraft:sign", t -> {
+            for (String side : new String[] {"front_text", "back_text"}) {
+                net.minecraft.nbt.CompoundTag text = new net.minecraft.nbt.CompoundTag();
+                net.minecraft.nbt.ListTag all = new net.minecraft.nbt.ListTag();
+                for (int k = 1; k <= 4; k++) {
+                    net.minecraft.nbt.CompoundTag line = new net.minecraft.nbt.CompoundTag();
+                    if (k <= lines) line.putString("translate", "find.darktorch." + key + "." + k);
+                    else line.putString("text", "");
+                    all.add(line);
+                }
+                text.put("messages", all);
+                t.put(side, text);
+            }
+            t.putBoolean("is_waxed", true);
+        });
+    }
+
     private static void camp(Site s) {
         pave(s, 9);
         // A round white house with a dome on it.
@@ -417,6 +437,7 @@ final class YesodSites {
         s.b.put(s.wx(2, -2), s.y + 1, s.wz(2, -2), Blocks.BARREL.defaultBlockState().setValue(net.minecraft.world.level.block.BarrelBlock.FACING, Direction.UP), "minecraft:barrel", t -> t.putString("LootTable", "darktorch:chests/yesod_camp_barrel"));
         s.set(0, 1, 0 - 3, block("vigil_lamp"));
         s.set(4, 1, 5, dial());
+        sign(s, 3, 1, 5, s.face(W), "camp_dial", 4);
         s.set(-3, 1, 5, Blocks.CAMPFIRE.defaultBlockState());
         s.set(-5, 1, 5, log("horn", s.face(S).getAxis()));
         s.set(-3, 1, 7, log("horn", s.face(E).getAxis()));

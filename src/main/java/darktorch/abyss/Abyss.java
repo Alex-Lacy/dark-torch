@@ -85,6 +85,7 @@ public final class Abyss {
         gameBus.addListener(AbyssNet::login);
         darktorch.abyss.mob.FloorDamage.register(gameBus);
         gameBus.addListener(AbyssNet::respawn);
+        gameBus.addListener(darktorch.abyss.mob.AbyssSpawner::helped);
         gameBus.addListener(AbyssRules::tick);
         gameBus.addListener(Tiferet::tick);
         gameBus.addListener(Netzach::tick);

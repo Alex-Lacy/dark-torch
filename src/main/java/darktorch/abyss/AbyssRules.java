@@ -362,4 +362,16 @@ public final class AbyssRules {
     public static boolean ready(ServerLevel level, BlockPos pos) {
         return level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) != null;
     }
+
+    private static final String[] WAYS = {"south", "southwest", "west", "northwest", "north", "northeast", "east", "southeast"};
+
+    /** Which way that is, in words. */
+    public static net.minecraft.network.chat.Component way(double dx, double dz) {
+        return net.minecraft.network.chat.Component.translatable("direction.darktorch." + WAYS[Math.floorMod(Math.round(Math.atan2(-dx, dz) / (Math.PI / 4)), 8)]);
+    }
+
+    /** How far that is, near enough to say aloud. */
+    public static int about(double far) {
+        return far < 20 ? (int) Math.ceil(far) : (int) Math.round(far / 10) * 10;
+    }
 }
