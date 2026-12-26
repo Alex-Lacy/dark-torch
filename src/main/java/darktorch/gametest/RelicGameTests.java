@@ -1031,9 +1031,11 @@ final class RelicGameTests {
         wear(helper, p, Relics.ARAPHEL.get());
         ticks(p, 1);
         check(helper, p.getAbilities().mayfly, "it flies");
-        int before = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(6)).size();
+        // A rider and its mount are one thing: now and then the spider or the zombie that comes is a jockey.
+        java.util.function.IntSupplier near = () -> helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(6), m -> !m.isPassenger()).size();
+        int before = near.getAsInt();
         check(helper, darktorch.relic.YesodNight.breed(p), "the dark breeds");
-        int after = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(6)).size();
+        int after = near.getAsInt();
         check(helper, after == before + 1, "something is suddenly beside you: " + before + " -> " + after);
         helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(6)).forEach(m -> m.discard());
     }
