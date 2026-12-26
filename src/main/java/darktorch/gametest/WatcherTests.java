@@ -8,12 +8,14 @@ import static darktorch.gametest.FightGameTests.check;
 import darktorch.fight.FightMobs;
 import darktorch.fight.Prop;
 import darktorch.fight.Seat;
+import darktorch.fight.SeatedCast;
 import darktorch.fight.Watcher;
 import darktorch.fight.Watcher.Act;
 import darktorch.relic.Relics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
@@ -126,24 +128,113 @@ final class WatcherTests {
         });
     }
 
-    /** It takes from the crown five times, and then they've lost. They're put down at the edge with all they had. */
+    /** Each touch takes two hearts, for good, however many they have; and with the last of them it kills. */
     static void takes(GameTestHelper helper) {
         float[] had = {0};
+        int[] all = {0};
+        court(helper, (b, p, t) -> {
+            if (t < 1) return;
+            if (t == 1) {
+                p.getAttribute(Attributes.MAX_HEALTH).setBaseValue(24);
+                had[0] = p.getMaxHealth();
+                all[0] = (int) (had[0] / 4);
+                at(b, p, 4, 9);
+                b.begins(helper.getLevel());
+            }
+            if (t < 70 * all[0] && t % 70 > 0) at(b, p, 4 + t % 70 * 0.1, 9);
+            if (t % 70 == 0 && t <= 70 * all[0]) {
+                b.does("TAKES");
+                check(helper, b.act() == Act.TAKES && b.seen() && b.touches() == t / 70, "it should have hold of them: " + b.act() + " " + b.touches());
+                check(helper, Math.abs(p.getMaxHealth() - Math.max(1, had[0] - 4 * b.touches())) < 0.01, "each costs two hearts: " + b.touches() + " " + p.getMaxHealth());
+            }
+            if (t < 70 * all[0] + Watcher.HOLDS + 4) return;
+            check(helper, all[0] == 6 && b.act() == Act.WAITS && b.left() == 1, "with six touches' worth of hearts the sixth is the end of it: " + b.act());
+            // The test keeps its player on their feet, whatever happens to them.
+            check(helper, p.getLastDeathLocation().isPresent(), "it should have killed them");
+            done(helper, b, p);
+        });
+    }
+
+    /** What it took is still gone when the next fight begins, and all of it's back once it's dead. */
+    static void last(GameTestHelper helper) {
+        float[] had = {0};
+        int[] step = {0};
         court(helper, (b, p, t) -> {
             if (t < 1) return;
             if (t == 1) {
                 had[0] = p.getMaxHealth();
                 at(b, p, 4, 9);
                 b.begins(helper.getLevel());
-            }
-            if (t < 350 && t % 70 > 0) at(b, p, 4 + t % 70 * 0.1, 9);
-            if (t % 70 == 0 && t <= 350) {
                 b.does("TAKES");
-                if (t < 350) check(helper, b.act() == Act.TAKES && b.seen() && b.touches() == t / 70 && Math.abs(p.getMaxHealth() - (had[0] - 4 * b.touches())) < 0.01, "each costs two hearts: " + b.touches() + " " + p.getMaxHealth());
             }
-            if (t < 350 + Watcher.HOLDS + 14) return;
-            check(helper, b.act() == Act.WAITS && b.left() == 1, "five is all there is: " + b.act());
-            check(helper, p.getMaxHealth() == had[0], "they have it all back: " + p.getMaxHealth());
+            if (t < 80) return;
+            if (step[0] == 0) {
+                check(helper, p.getMaxHealth() == had[0] - 4, "two hearts should still be gone: " + p.getMaxHealth());
+                b.does("CRAWLS");
+                b.setHealth(b.getMaxHealth() * 0.05f);
+                b.does("CAUGHT");
+                step[0] = 1;
+                return;
+            }
+            if (step[0] == 1) {
+                b.does("CAUGHT");
+                wound(b, p, 2000);
+                check(helper, !b.isAlive(), "caught with that little left, a blow should end it: " + b.left());
+                check(helper, p.getMaxHealth() == had[0], "and give back what it took: " + p.getMaxHealth());
+                step[0] = t;
+            }
+        });
+        helper.onEachTick(() -> {
+            if (step[0] < 2) return;
+            var casts = helper.getLevel().getEntitiesOfClass(SeatedCast.class, new net.minecraft.world.phys.AABB(helper.absolutePos(BlockPos.ZERO)).inflate(40));
+            if (casts.isEmpty()) return;
+            for (var e : helper.getLevel().getEntities((net.minecraft.world.entity.Entity) null, casts.getFirst().getBoundingBox().inflate(60), e -> !(e instanceof ServerPlayer))) e.discard();
+            for (ServerPlayer q : java.util.List.copyOf(helper.getLevel().players())) if (q.distanceTo(casts.getFirst()) < 60) q.discard();
+            helper.succeed();
+        });
+    }
+
+    /** Over the edge of the Court it's on them at once, puts them back, and has two touches for it. */
+    static void flees(GameTestHelper helper) {
+        boolean[] seen = {false};
+        court(helper, (b, p, t) -> {
+            if (t < 1) return;
+            if (t == 1) {
+                at(b, p, 0, 15);
+                b.begins(helper.getLevel());
+            }
+            if (t == 20) {
+                p.snapTo(b.home().x, b.home().y - 6, b.home().z + 36);
+                return;
+            }
+            if (t < 21) return;
+            seen[0] |= b.act() == Act.HAULS && b.seen() && b.distanceTo(p) < 4;
+            if (t < 20 + Watcher.HAUL + 8) return;
+            check(helper, seen[0], "it should have been beside them, to be seen");
+            check(helper, b.act() == Act.TAKES && b.touches() == 2, "that costs two: " + b.act() + " " + b.touches());
+            check(helper, p.position().subtract(b.home()).horizontalDistance() < Watcher.WIDE && p.getY() > b.home().y - 0.5, "and they should be back in the Court: " + p.position().subtract(b.home()));
+            done(helper, b, p);
+        });
+    }
+
+    /** A shard rings before anything has begun; and in the fight at a click with anything in the hand, or an arrow. */
+    static void rings(GameTestHelper helper) {
+        court(helper, (b, p, t) -> {
+            if (t < 2) return;
+            Prop one = b.shards().get(0), two = b.shards().get(1), three = b.shards().get(2);
+            at(b, p, 2, 9);
+            if (t == 2) {
+                strike(one, p);
+                check(helper, one.state() == 1 && b.act() == Act.WAITS, "it should ring with nobody in the throne: " + one.state());
+                b.begins(helper.getLevel());
+            }
+            if (t < 5) return;
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.STICK));
+            two.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND, Vec3.ZERO);
+            check(helper, two.state() == 1, "a hand should ring it: " + two.state());
+            var arrow = new net.minecraft.world.entity.projectile.arrow.Arrow(helper.getLevel(), p, new ItemStack(net.minecraft.world.item.Items.ARROW), null);
+            three.hurtServer(helper.getLevel(), helper.getLevel().damageSources().arrow(arrow, p), 5);
+            check(helper, three.state() == 1, "and an arrow: " + three.state());
             done(helper, b, p);
         });
     }
@@ -184,28 +275,6 @@ final class WatcherTests {
                 check(helper, b.touches() > 0, "at a price");
                 done(helper, b, p);
             }
-        });
-    }
-
-    /** At the end it goes back to the throne, and is only beaten in the pool before it. */
-    static void last(GameTestHelper helper) {
-        court(helper, (b, p, t) -> {
-            if (t < 1) return;
-            at(b, p, 14, 9 + t % 20 * 0.1);
-            if (t == 1) {
-                b.begins(helper.getLevel());
-                b.setHealth(b.getMaxHealth() * 0.19f);
-                b.does("RETURNS");
-            }
-            if (t < 3) return;
-            if (b.act() == Act.SITS) check(helper, false, "it got there with " + b.left());
-            Prop image = b.image();
-            if (image == null) return;
-            b.damageCooldownTime = 0;
-            strike(image, p);
-            boolean before = b.position().z > b.home().z - 4;
-            if (before) check(helper, b.isAlive() && b.left() > 0.015, "it isn't beaten in any other pool");
-            else if (!b.isAlive()) done(helper, b, p);
         });
     }
 }

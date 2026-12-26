@@ -27,16 +27,16 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 final class WatcherBody {
     private WatcherBody() {}
 
-    private static final String LIGHT = "darktorch:fight/light", DARK = "darktorch:fight/lampblack", FOOT = "darktorch:fight/watcher_foot", HAND = "darktorch:fight/watcher_hand";
+    private static final String LIGHT = "darktorch:fight/light", FOOT = "darktorch:fight/watcher_foot", HAND = "darktorch:fight/watcher_hand";
     /** The pieces its ring has lost. */
     private static final int GONE = 6;
 
     static final Played.Look<Watcher> LOOK = new Played.Look<Watcher>("keter/watcher", WatcherModel::createBodyLayer).sized(1, 0)
             .poses(WatcherBody::pose)
-            .tint(s -> s.is(Act.SITS) && s.dying < 0 ? 0xFFB4AEA4 : 0xFFE8E0D0)
+            .tint(s -> 0xFFE8E0D0)
             .thin(s -> Mth.clamp((s.dying - 0.7f) / 0.3f, 0, 0.95f))
             .reads((e, s) -> {
-                boolean shown = s.is(Act.CAUGHT) || s.is(Act.TAKES) || s.is(Act.CHANGES) || s.is(Act.SITS) || s.is(Act.SHOWS) && !e.isInvisible() || s.dying >= 0;
+                boolean shown = s.is(Act.CAUGHT) || s.is(Act.TAKES) || s.is(Act.CHANGES) || s.is(Act.HAULS) || s.is(Act.SHOWS) && !e.isInvisible() || s.dying >= 0;
                 s.isInvisible = s.isInvisibleToPlayer = !shown;
                 // Which moment it is hangs on where it was caught.
                 s.more[1] = Mth.sin((float) (e.getX() * 0.7 + e.getZ() * 0.9) * 2.1f);
@@ -57,8 +57,7 @@ final class WatcherBody {
     private static AnimationDefinition pose(FightState s) {
         AnimationDefinition walks = s.more[1] > 0 ? WatcherAnimations.STEP_LEFT : WatcherAnimations.STEP_RIGHT, crawls = s.more[1] > 0 ? WatcherAnimations.CRAWL : WatcherAnimations.REACH;
         if (s.dying >= 0) return s.dying < 0.45f ? WatcherAnimations.STAND : WatcherAnimations.FALL;
-        if (s.is(Act.SITS)) return WatcherAnimations.SIT;
-        if (s.is(Act.TAKES)) return WatcherAnimations.TAKE;
+        if (s.is(Act.TAKES) || s.is(Act.HAULS)) return WatcherAnimations.TAKE;
         if (s.is(Act.CHANGES)) return s.form == 1 && s.age > 16 ? crawls : walks;
         return s.form == 1 ? crawls : walks;
     }
@@ -128,6 +127,7 @@ final class WatcherBody {
 
     static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(Water.LAYER, WatcherModel::createBodyLayer);
+        RingingShardRenderer.layers(event);
     }
 
     // ---- What it leaves ----
@@ -136,12 +136,6 @@ final class WatcherBody {
         switch (s.kind) {
             case "print" -> print(r, s);
             case "shard" -> shard(r, s);
-            case "goal" -> {
-                // Where it can be ended.
-                r.bright(true).tint(gold(0.75f + 0.25f * Mth.sin(s.age * 0.25f)));
-                for (int k = 0; k < 28; k++) r.push().turn(k * 360f / 28 + s.age).move(0, 0.04, 3.4).box(LIGHT, -0.22, 0, -0.05, 0.22, 0.02, 0.05).pop();
-                r.plain();
-            }
             case "hands" -> {
                 float down = Mth.clamp(s.age / 5, 0, 1);
                 for (int side = -1; side <= 1; side += 2) {
@@ -190,30 +184,14 @@ final class WatcherBody {
         r.bright(true).tint(gold(0.24f + 0.76f * gold));
     }
 
-    /** What's on a shard: nothing until it's rung, then a line of light down it and a round of it on the ash; and black while it's spent. */
+    /** Round a shard: as far as its light would go, beating, when it should be struck; and as far as it does, once it has been. The stone itself is {@link RingingShardRenderer}'s. */
     private static void shard(Rig r, FightRenderers.PropState s) {
-        if (s.state == 0) return;
-        if (s.state == 2) {
-            for (int k = 0; k < 4; k++) r.push().turn(k * 90).tint(0xFF1C1B1A).box(DARK, -0.06, 0.3, 0.5, 0.06, 4.7, 0.51).plain().pop();
-            return;
-        }
         if (s.state == 4) {
-            // Strike it now.
             float beats = 0.72f + 0.28f * Mth.sin(s.age * 0.9f);
-            for (int k = 0; k < 4; k++) r.push().turn(k * 90).bright(true).tint(gold(beats)).box(LIGHT, -0.22, 0.1, 0.5, 0.22, 4.9, 0.515).plain().pop();
-            // And as far as its light would go, beating.
             for (int k = 0; k < 40; k++) r.push().turn(k * 9).move(0, 0, 4.7 + 0.3 * beats).bright(true).tint(gold(beats)).box(LIGHT, -0.2, 0.02, -0.03, 0.2, 0.026, 0.03).plain().pop();
-            return;
+        } else if (s.state == 1) {
+            float t = Mth.clamp(s.since / 5, 0, 1), left = 1 - Mth.clamp((s.since - 104) / 16, 0, 1);
+            for (int k = 0; k < 40; k++) r.push().turn(k * 9 + s.age * 0.6f).move(0, 0, 5 * t).bright(true).tint(gold(0.35f + 0.65f * left)).box(LIGHT, -0.22, 0.02, -0.05, 0.22, 0.028, 0.05).plain().pop();
         }
-        if (s.state == 3) {
-            // It's somewhere near.
-            float hums = 0.55f + 0.25f * Mth.sin(s.age * 0.3f);
-            for (int k = 0; k < 4; k++) r.push().turn(k * 90).bright(true).tint(gold(hums)).box(LIGHT, -0.05, 0.3, 0.5, 0.05, 4.7, 0.51).plain().pop();
-            return;
-        }
-        float t = Mth.clamp(s.since / 5, 0, 1), left = 1 - Mth.clamp((s.since - 104) / 16, 0, 1);
-        for (int k = 0; k < 4; k++) r.push().turn(k * 90).bright(true).tint(0xFFFFEDC4).box(LIGHT, -0.16, 0.1, 0.5, 0.16, 4.9, 0.52).plain().pop();
-        // As far as its light goes.
-        for (int k = 0; k < 40; k++) r.push().turn(k * 9 + s.age * 0.6f).move(0, 0, 5 * t).bright(true).tint(gold(0.35f + 0.65f * left)).box(LIGHT, -0.22, 0.02, -0.05, 0.22, 0.028, 0.05).plain().pop();
     }
 }

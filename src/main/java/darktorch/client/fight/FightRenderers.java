@@ -128,6 +128,8 @@ public final class FightRenderers {
         PROPS.put(FightMobs.WATCHER.get(), WatcherBody::prop);
         event.registerEntityRenderer(FightMobs.NAG.get(), c -> new Thing<>(c, PropState::new, PropState::read, PropState::draw));
         event.registerEntityRenderer(FightMobs.SEAT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
+        RingingShardRenderer.register(event);
+        event.registerEntityRenderer(FightMobs.SEATED_CAST.get(), SeatedCastRenderer::new);
         event.registerEntityRenderer(FightMobs.LEAN_KINE.get(), c -> new Boss<>(c, 10, (e, s) -> {}, (r, s) -> {}));
         event.registerEntityRenderer(FightMobs.KINE.get(), c -> new Played<>(c, KineBody.LEAN));
         event.registerEntityRenderer(FightMobs.FAT_KINE.get(), KineBody.Fat::new);
@@ -324,7 +326,7 @@ public final class FightRenderers {
 
     /** What lies over more of the Face of the Deep than the rest do. */
     private static final java.util.Set<String> BROAD = java.util.Set.of("lips");
-    private static final java.util.Set<String> FAR = java.util.Set.of("goal", "image", "column", "breath", "thread", "shaft", "beam", "ghost", "worm", "eye", "star", "house", "wall", "bar", "rift", "seam", "wedge", "mill", "figure", "page", "case", "words", "tome", "fallen");
+    private static final java.util.Set<String> FAR = java.util.Set.of("image", "column", "breath", "thread", "shaft", "beam", "ghost", "worm", "eye", "star", "house", "wall", "bar", "rift", "seam", "wedge", "mill", "figure", "page", "case", "words", "tome", "fallen");
     private static final Map<EntityType<?>, BiConsumer<Rig, PropState>> PROPS = new HashMap<>();
 
     /** The Boar's flowers and its bramble. */

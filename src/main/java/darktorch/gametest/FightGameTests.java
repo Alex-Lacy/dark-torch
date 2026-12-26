@@ -101,9 +101,11 @@ final class FightGameTests {
         add(event, "watcher_comes_to_the_crowned", WatcherTests::sits);
         add(event, "watcher_is_caught_in_a_shards_light", WatcherTests::caught);
         add(event, "watcher_takes_the_shorter_way", WatcherTests::crosses);
-        add(event, "watcher_takes_five_times", WatcherTests::takes);
+        add(event, "watcher_takes_their_last_hearts", WatcherTests::takes);
         add(event, "watcher_leaves_holes", WatcherTests::crumbles);
-        add(event, "watcher_ends_in_the_pool", WatcherTests::last);
+        add(event, "watcher_dies_wherever_its_shown", WatcherTests::last);
+        add(event, "watcher_hauls_back_whoever_runs", WatcherTests::flees);
+        add(event, "watcher_shards_ring_by_hand_and_arrow", WatcherTests::rings);
         add(event, "watcher_climbs_after_them", WatcherTests::climbs);
         add(event, "face_changes_at_half", FaceTests::changes);
         add(event, "face_calls_a_lamp", FaceTests::calls);

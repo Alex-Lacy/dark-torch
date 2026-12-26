@@ -81,6 +81,11 @@ public final class FightMobs {
     /** The game won't let anybody ride what it can't save, so this can be; but one that's loaded belongs to nobody, and goes. */
     public static final DeferredHolder<EntityType<?>, EntityType<Seat>> SEAT = TYPES.register("fight_seat", key -> EntityType.Builder.of(Seat::new, MobCategory.MISC).noLootTable().sized(0.2f, 0.2f).clientTrackingRange(8).updateInterval(1).fireImmune().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
 
+    /** The stones of its Court. */
+    public static final net.neoforged.neoforge.registries.DeferredBlock<RingingShardBlock> RINGING_SHARD = AbyssBlocks.bare("ringing_shard", RingingShardBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.GOLD).strength(-1, 3600000).noLootTable().noOcclusion().sound(net.minecraft.world.level.block.SoundType.AMETHYST).pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE));
+    public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<RingingShardBlock.Hung>> RINGING_SHARD_ENTITY = AbyssBlocks.BLOCK_ENTITIES.register("ringing_shard", () -> new net.minecraft.world.level.block.entity.BlockEntityType<>(RingingShardBlock.Hung::new, RINGING_SHARD.get()));
+    public static final DeferredHolder<EntityType<?>, EntityType<SeatedCast>> SEATED_CAST = TYPES.register("seated_cast", key -> EntityType.Builder.of(SeatedCast::new, MobCategory.MISC).noLootTable().sized(0.8f, 1.4f).clientTrackingRange(8).updateInterval(20).fireImmune().build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+
     public static final DeferredHolder<EntityType<?>, EntityType<Hunter>> TIDE_HUNTER = boss("tide_hunter", Hunter::new, 3.6f, 3.6f);
     public static final DeferredHolder<EntityType<?>, EntityType<WhiteKnight>> WHITE_KNIGHT = boss("white_knight", WhiteKnight::new, 1.6f, 3.4f);
     /** What his challenger rides. */
