@@ -311,8 +311,10 @@ for look, top in (('none', 'pale_ash'), ('fresh', 'trodden_ash'), ('faint', 'tro
         e = {'from': [0, 0, 0], 'to': [16, h, 16], 'faces': {'down': {'uv': [0, 0, 16, 16], 'texture': '#ash', 'cullface': 'down'}, 'up': {'uv': [0, 0, 16, 16], 'texture': '#top', **({'cullface': 'up'} if n == 8 else {})},
              **{f: {'uv': [0, 16 - h, 16, 16], 'texture': '#ash', 'cullface': f} for f in ('north', 'south', 'west', 'east')}}}
         m = model(f'pale_ash_{look}_{n}', {'parent': MC + 'block', 'textures': {'particle': TEX + 'pale_ash', 'ash': TEX + 'pale_ash', 'top': TEX + top}, 'elements': [e]})
-        # Untrodden ash turns at random, so a drift shows no grid. Prints keep one heading.
+        # Untrodden ash turns at random, so a drift shows no grid.
         ash[f'layers={n},print={look}'] = [{'model': m, **({'y': y} if y else {})} for y in (0, 90, 180, 270)] if look == 'none' else {'model': m}
+# But for the way whoever left them was going.
+ash = {k: v for look, m in ash.items() for k, v in ([(look, m)] if 'none' in look else [(f'facing={way},{look}', {**m, **({'y': y} if y else {})}) for y, way in ((0, 'north'), (90, 'east'), (180, 'south'), (270, 'west'))])}
 state('pale_ash', {'variants': ash})
 item('pale_ash', MOD + 'pale_ash_none_8')
 named('pale_ash', shovel)

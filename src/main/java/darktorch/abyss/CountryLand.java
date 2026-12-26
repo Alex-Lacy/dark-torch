@@ -57,6 +57,8 @@ final class CountryLand {
             }
         });
         double level = AbyssMap.flat(i);
+        // Nothing stands between the throne and whoever is walking up to it.
+        boolean throne = i.kind() == Kind.REMNANT && AbyssPlaces.remnant(i) == 0;
         if (i.country() == Countries.NETZACH_VINTAGE) vines(b, i, level);
         List<Growth> all = GROWN.getOrDefault(i.country(), List.of());
         for (int n = 0; n < all.size(); n++) {
@@ -67,6 +69,7 @@ final class CountryLand {
                 long x = gx * g.apart + (long) (AbyssMap.unit(h, 1) * g.apart), z = gz * g.apart + (long) (AbyssMap.unit(h, 2) * g.apart);
                 if (x + g.reach < b.vx || x - g.reach > b.vx + 15 || z + g.reach < b.vz || z - g.reach > b.vz + 15) continue;
                 if (AbyssMap.hypot(x + 0.5 - i.x(), z + 0.5 - i.z()) < (level > 0 ? level + 1 + g.reach * 0.6 : 0)) continue;
+                if (throne && Math.abs(x - i.x()) < 5 + g.reach && z - i.z() > 0 && z - i.z() < 27 + g.reach) continue;
                 int[] c = AbyssMap.column(i, x + 0.5, z + 0.5);
                 // It stands on ground, not on a brink.
                 if (c == null || c[0] - c[1] < 3 || AbyssMap.column(i, x + 2.5, z + 0.5) == null || AbyssMap.column(i, x - 1.5, z + 0.5) == null || AbyssMap.column(i, x + 0.5, z + 2.5) == null || AbyssMap.column(i, x + 0.5, z - 1.5) == null) continue;

@@ -122,6 +122,12 @@ public final class SecondTrail {
         t.gap = false;
         Vec3 to = t.chest != null ? Vec3.atCenterOf(t.chest) : t.to, way = to.subtract(t.at).multiply(1, 0, 1);
         if (way.length() < 2.2) {
+            // Come in under the brink the chest stands on: the last few are up beside it.
+            if (Math.abs(to.y - t.at.y) > 2.5) for (int k = 4; k > 0; k--) {
+                Vec3 dir = way.length() < 0.1 ? new Vec3(1, 0, 0) : way.normalize();
+                t.at = to.subtract(dir.scale(k * STEP));
+                print(level, p, t.at.add(dir.scale(0.1)), t);
+            }
             t.over = true;
             return;
         }
@@ -152,6 +158,8 @@ public final class SecondTrail {
     private static boolean print(ServerLevel level, ServerPlayer p, Vec3 at, Trail t) {
         BlockPos on = ground(level, BlockPos.containing(at));
         if (on == null) return false;
+        // Beside you it keeps your heading, and alone it has its own.
+        Vec3 from = t.steps <= BESIDE ? at.subtract(p.getKnownMovement()) : t.at;
         t.at = new Vec3(at.x, on.getY() + 1, at.z);
         BlockState s = level.getBlockState(on);
         BlockPos in = on;
@@ -161,7 +169,7 @@ public final class SecondTrail {
             in = on.above();
             s = AbyssBlocks.PALE_ASH.get().defaultBlockState().setValue(PaleAshBlock.LAYERS, 1);
         }
-        level.setBlock(in, s.setValue(PaleAshBlock.PRINT, PaleAshBlock.Print.FRESH), Block.UPDATE_CLIENTS);
+        level.setBlock(in, PaleAshBlock.printed(s, PaleAshBlock.Print.FRESH, at.x - from.x, at.z - from.z), Block.UPDATE_CLIENTS);
         level.playSound(null, in, SoundEvents.POWDER_SNOW_STEP, SoundSource.AMBIENT, 0.25f, 0.8f);
         return true;
     }
@@ -197,7 +205,7 @@ public final class SecondTrail {
             BlockPos at = s.getBlock() instanceof PaleAshBlock && s.getValue(PaleAshBlock.LAYERS) < 8 ? on : on.above();
             if (!level.getBlockState(at).isAir() && at != on) continue;
             Vec3 from = t.at.subtract(Vec3.atCenterOf(at));
-            level.setBlock(at, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.getApproximateNearest(from.x, 0, from.z)), Block.UPDATE_ALL);
+            level.setBlock(at, AbyssBlocks.chest(AbyssMap.KETER).setValue(ChestBlock.FACING, Direction.getApproximateNearest(from.x, 0, from.z)), Block.UPDATE_ALL);
             if (level.getBlockEntity(at) instanceof RandomizableContainerBlockEntity c)
                 c.setLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, darktorch.DarkTorchMod.id("chests/keter_trail")), level.getRandom().nextLong());
             return at;
@@ -211,7 +219,7 @@ public final class SecondTrail {
         if (t == null) return start(level, AbyssLight.map(level), p) ? 1 : 0;
         t.steps = Math.max(t.steps, BESIDE);
         p.teleportTo(t.at.x, t.at.y + 0.5, t.at.z);
-        p.sendSystemMessage(net.minecraft.network.chat.Component.literal(t.chest == null ? "%.0f to go".formatted(t.to.subtract(t.at).horizontalDistance()) : "chest at " + t.chest.toShortString()));
+        p.sendSystemMessage(net.minecraft.network.chat.Component.literal((t.over ? "Ended. " : "") + (t.chest == null ? "%.0f to go".formatted(t.to.subtract(t.at).horizontalDistance()) : "%.0f from the chest at %s".formatted(Vec3.atCenterOf(t.chest).distanceTo(t.at), t.chest.toShortString()))));
         return 2;
     }
 }
