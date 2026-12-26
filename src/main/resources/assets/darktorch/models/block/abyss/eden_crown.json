@@ -1,7 +1,7 @@
 {
  "parent": "minecraft:block/cube_all",
+ "render_type": "minecraft:cutout",
  "textures": {
-  "all": "darktorch:block/abyss/laurel_leaves"
- },
- "render_type": "minecraft:cutout"
+  "all": "darktorch:block/abyss/eden_crown"
+ }
 }
