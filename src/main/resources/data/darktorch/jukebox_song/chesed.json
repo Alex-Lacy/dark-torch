@@ -1,0 +1,8 @@
+{
+  "comparator_output": 8,
+  "description": {
+    "translate": "jukebox_song.darktorch.chesed"
+  },
+  "length_in_seconds": 109.45,
+  "sound_event": "darktorch:music_disc.chesed"
+}

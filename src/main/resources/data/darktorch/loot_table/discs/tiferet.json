@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "darktorch:music_disc_tiferet"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "darktorch:music_disc_tiferet_2"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "darktorch:music_disc_tiferet_lit"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "darktorch:music_disc_tiferet_lit_2"
+        }
+      ]
+    }
+  ]
+}

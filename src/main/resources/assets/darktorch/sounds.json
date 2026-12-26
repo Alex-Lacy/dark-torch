@@ -1145,5 +1145,269 @@
         "stream": true
       }
     ]
+  },
+  "music_disc.chokmah": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/chokmah",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.chokmah_2": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/chokmah_2",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.chokmah_3": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/chokmah_3",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.binah": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/binah",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.binah_2": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/binah_2",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.binah_3": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/binah_3",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.daat_tree": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/daat_tree",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.chesed": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/chesed",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.chesed_2": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/chesed_2",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.chesed_3": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/chesed_3",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.gevurah": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/gevurah",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.gevurah_2": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/gevurah_2",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.gevurah_3": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/gevurah_3",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.gevurah_4": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/gevurah_4",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.tiferet": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/tiferet",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.tiferet_2": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/tiferet_2",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.tiferet_lit": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/tiferet_lit",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.tiferet_lit_2": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/tiferet_lit_2",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.netzach": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/netzach",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.netzach_2": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/netzach_2",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.netzach_3": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/netzach_3",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.hod": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/hod",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.hod_2": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/hod_2",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.hod_3": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/hod_3",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.yesod": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/yesod",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.yesod_2": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/yesod_2",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.yesod_3": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/yesod_3",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.malkuth": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/malkuth",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.malkuth_2": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/malkuth_2",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.malkuth_3": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/malkuth_3",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.paradise": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/paradise",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.paradise_2": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/paradise_2",
+        "stream": true
+      }
+    ]
+  },
+  "music_disc.paradise_3": {
+    "sounds": [
+      {
+        "name": "darktorch:music_disc/paradise_3",
+        "stream": true
+      }
+    ]
   }
 }

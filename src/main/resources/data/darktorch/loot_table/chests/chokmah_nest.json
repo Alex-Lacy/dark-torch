@@ -173,6 +173,19 @@
      }
     }
    ]
+  },
+  {
+   "rolls": 1,
+   "condition": {
+    "type": "minecraft:random_chance",
+    "chance": 0.08
+   },
+   "entries": [
+    {
+     "type": "minecraft:loot_table",
+     "value": "darktorch:discs/chokmah"
+    }
+   ]
   }
  ],
  "random_sequence": "darktorch:chests/chokmah_nest"

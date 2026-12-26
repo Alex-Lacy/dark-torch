@@ -178,6 +178,19 @@
           }
         }
       ]
+    },
+    {
+      "rolls": 1,
+      "condition": {
+        "type": "minecraft:random_chance",
+        "chance": 0.08
+      },
+      "entries": [
+        {
+          "type": "minecraft:loot_table",
+          "value": "darktorch:discs/yesod"
+        }
+      ]
     }
   ],
   "random_sequence": "darktorch:chests/yesod_ivory"

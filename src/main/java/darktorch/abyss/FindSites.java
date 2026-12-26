@@ -73,6 +73,7 @@ final class FindSites {
         SINCE.put(AbyssMap.HOD, new String[] {"loose_paper||", "loose_paper"});
         SINCE.put(AbyssMap.PARADISE, new String[] {"short_grass|dandelion|", "short_grass"});
         KeterFinds.all();
+        KeterGames.all();
         ChokmahFinds.all();
         BinahFinds.all();
         DaatFinds.all();

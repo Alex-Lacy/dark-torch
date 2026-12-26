@@ -50,6 +50,7 @@ public final class AbyssRules {
             if (slab == AbyssMap.KETER) {
                 ring(level, map, p);
                 SecondTrail.tick(level, map, p);
+                KeterGames.tick(level, map, p);
             }
             else if (slab == AbyssMap.CHOKMAH) {
                 if (!p.isCreative()) seeds(level, p);

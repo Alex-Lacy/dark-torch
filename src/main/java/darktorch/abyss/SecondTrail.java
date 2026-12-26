@@ -190,7 +190,7 @@ public final class SecondTrail {
     }
 
     /** The top of the ground near a place, if there's any that somebody could step to. */
-    private static @Nullable BlockPos ground(ServerLevel level, BlockPos near) {
+    static @Nullable BlockPos ground(ServerLevel level, BlockPos near) {
         if (!level.isLoaded(near)) return null;
         for (int y = 4; y >= -7; y--) {
             BlockPos b = near.above(y);
