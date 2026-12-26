@@ -56,7 +56,7 @@ public final class Watcher extends Fight<Watcher.Act> {
     private static final int[][] POOLS = {{0, -8}, {-9, 3}, {9, 3}, {0, 13}}, SHARDS = {{-12, -6}, {11, -9}, {-17, 4}, {15, 2}, {-9, 13}, {7, 15}, {0, 2}};
     public static final double POOL = 2.6;
     /** How long it shows itself for, how long before its hands come down, and how long a change and a sitting take. */
-    public static final int SHOWS = 200, REACH = 26, CHANGE = 40, SITTING = 60;
+    public static final int SHOWS = 180, REACH = 26, CHANGE = 40, SITTING = 60;
     /** How long it's to be seen with its hand on a crown. */
     public static final int HOLDS = 45;
     private static final double STEP = 0.8;
@@ -175,16 +175,21 @@ public final class Watcher extends Fight<Watcher.Act> {
     @Override
     protected boolean touched(ServerLevel level, ServerPlayer by, BlockPos p) {
         Vec3 off = Vec3.atBottomCenterOf(p).subtract(home);
-        if (Math.abs(off.x) > 2.6 || off.z < THRONE_Z - 2.6 || off.z > THRONE_Z + 1.6 || off.y < 1.5 || off.y > 6.5 || by.isSecondaryUseActive()) return false;
-        return sits(level, by);
+        if (Math.abs(off.x) > 2.6 || off.z < THRONE_Z - 2.6 || off.z > THRONE_Z + 1.6 || off.y < 1.5 || off.y > 6.5 || by.isSecondaryUseActive() || act() != Act.WAITS || !Blows.fair(by)) return false;
+        // In a moment: put there now, they'd be somewhere else when their other hand's click is heard, and be told off for it.
+        sitting = by.getUUID();
+        return true;
     }
+
+    private @Nullable UUID sitting;
 
     /** Somebody sits down in it, if nobody's there and nothing has begun. */
     public boolean sits(ServerLevel level, ServerPlayer by) {
         if (act() != Act.WAITS || !Blows.fair(by)) return false;
         if (!level.getEntitiesOfClass(Seat.class, new net.minecraft.world.phys.AABB(seat(), seat()).inflate(1), s -> s.rider() != null).isEmpty()) return true;
         Seat s = Seat.take(level, this, by, seat(), "throne");
-        if (s != null) by.setYRot(0);
+        // Looking out over the Court.
+        if (s != null) by.forceSetRotation(0, false, 14, false);
         return true;
     }
 
@@ -245,7 +250,6 @@ public final class Watcher extends Fight<Watcher.Act> {
                 if (returning) act(Act.RETURNS);
                 else {
                     afresh(level, p);
-                    held = 100;
                     if (left() <= least() + 0.001f) changes(level);
                     else act(Act.FOLLOWS);
                 }
@@ -259,7 +263,6 @@ public final class Watcher extends Fight<Watcher.Act> {
                 }
                 if (since < HOLDS) break;
                 afresh(level, p);
-                held = 100;
                 spared = 60;
                 dust(level, position().add(0, 1.6, 0), 40, 0.5);
                 act(Act.FOLLOWS);
@@ -298,6 +301,11 @@ public final class Watcher extends Fight<Watcher.Act> {
     }
 
     private void waits(ServerLevel level) {
+        if (sitting != null) {
+            ServerPlayer p = level.getServer().getPlayerList().getPlayer(sitting);
+            sitting = null;
+            if (p != null && p.level() == level && p.position().distanceTo(seat()) < 8) sits(level, p);
+        }
         if (tickCount % 5 != 0) return;
         for (Seat s : level.getEntitiesOfClass(Seat.class, new net.minecraft.world.phys.AABB(seat(), seat()).inflate(1), s -> s.owner() == this)) {
             ServerPlayer p = s.rider();
@@ -347,8 +355,9 @@ public final class Watcher extends Fight<Watcher.Act> {
             step(level, at);
         }
         reflects(level);
-        if (!(p.getVehicle() instanceof Seat s)) begins(level);
-        else if (since > 20 && rises(p, s)) begins(level);
+        // They may get up as soon as they like. It has its own time.
+        if (p.getVehicle() instanceof Seat s && since > 20) rises(p, s);
+        if (walked + STEP >= all && !(p.getVehicle() instanceof Seat)) begins(level);
     }
 
     /** Straight up the middle, round the shard that stands there and through the pools. */
@@ -371,7 +380,6 @@ public final class Watcher extends Fight<Watcher.Act> {
         spared = 120;
         returning = false;
         afresh(level, p);
-        held = ticks("first_rest", 80);
         act(Act.FOLLOWS);
     }
 
@@ -406,8 +414,8 @@ public final class Watcher extends Fight<Watcher.Act> {
         double all = from.subtract(to).horizontalDistance();
         way.add(new Step(from, 0));
         for (double d = STEP; d < all; d += STEP) way.add(new Step(from.lerp(to, d / all), d));
-        // The nearer they are, the longer it lets them go before it comes.
-        held = Math.max(held, 60);
+        // It lets them get well away before it comes, if they do.
+        held = ticks("rest", 200);
     }
 
     private void grows(ServerLevel level, ServerPlayer p) {
@@ -475,7 +483,9 @@ public final class Watcher extends Fight<Watcher.Act> {
             return;
         }
         double gap = head() - walked, means = least(behind());
-        if (held > 0 && gap < means) return;
+        if (held > 0 && gap < number("lead", 14)) return;
+        held = 0;
+        if (gap < 7) nears(level, p, gap);
         double by = gap > means ? Math.max(pace * 1.25, 0.3) : pace > 0.04 ? pace * 0.8 : gap > least(8 - impatient()) ? 0.2 : 0;
         // It doesn't stand about where it can be seen, and once it's on its hands it doesn't wait for anybody.
         if (by == 0 && (in(position()) || in(along(walked + 0.6)))) by = 0.16;
@@ -491,6 +501,15 @@ public final class Watcher extends Fight<Watcher.Act> {
             level.playSound(null, reaches.x, reaches.y, reaches.z, SoundEvents.SAND_BREAK, net.minecraft.sounds.SoundSource.HOSTILE, 1.4f, 0.5f);
             act(Act.REACHES);
         }
+    }
+
+    /** It's nearly on them. There's ash coming down before their eyes, more the nearer it is, and its breath behind them. */
+    private void nears(ServerLevel level, ServerPlayer p, double gap) {
+        if (tickCount % 3 == 0) {
+            Vec3 at = p.getEyePosition().add(p.getKnownMovement().scale(4)).add(p.getLookAngle().scale(1.6));
+            level.sendParticles(p, new BlockParticleOption(ParticleTypes.FALLING_DUST, AbyssBlocks.PACKED_ASH.get().defaultBlockState()), false, true, at.x, at.y + 0.5, at.z, 1 + (int) (7 - gap), 0.9, 0.3, 0.9, 0);
+        }
+        if (tickCount % 24 == 0) level.playSound(null, getX(), getY() + 2, getZ(), SoundEvents.SCULK_CATALYST_BLOOM, net.minecraft.sounds.SoundSource.HOSTILE, 1.2f, 0.5f);
     }
 
     /** So much further along, treading in every step of theirs that it comes to. */
@@ -584,7 +603,7 @@ public final class Watcher extends Fight<Watcher.Act> {
         p.teleportTo(home.x, home.y + 0.1, home.z + COMES_Z);
         p.setHealth(p.getMaxHealth());
         p.fallDistance = 0;
-        away(level, number("lost_minutes", 20) / 1440);
+        away(level, number("lost_minutes", 1) / 1440);
         for (ServerPlayer q : fighters(level)) leave(q);
         discard();
     }
@@ -763,6 +782,12 @@ public final class Watcher extends Fight<Watcher.Act> {
         sound(SoundEvents.AMETHYST_BLOCK_RESONATE, 2, 0.3f);
     }
 
+    /** Whether a cast is one of somebody still here, with nothing in it. */
+    public static boolean empty(Level level, BlockPos foot) {
+        for (Fight<?> f : Arena.ABOUT) if (f instanceof Watcher w && w.level() == level && w.casts.contains(foot)) return true;
+        return false;
+    }
+
     /** A cast of somebody comes to nothing at a blow, and there's nothing in it. */
     @Override
     protected void hitsGround(ServerLevel level, ServerPlayer by, BlockPos p) {
@@ -913,7 +938,7 @@ public final class Watcher extends Fight<Watcher.Act> {
     @Override
     protected void alone(ServerLevel level) {
         clears(level);
-        sitter = null;
+        sitter = sitting = null;
         walked = touches = held = spared = hungry = showing = went = 0;
         shownOnce = learned = wore = returning = false;
         struckIn = -1;
