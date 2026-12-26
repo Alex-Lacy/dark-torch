@@ -70,8 +70,6 @@ public final class Bodies {
 
     /** How long a body lies the first time unless the config says otherwise, and how long it takes to get up, in ticks. How long you hold a flame to it. */
     public static final int LIES = 240, RISES = 60, BURNS = 60;
-    /** The most bodies near one place, and the most that will follow one player. */
-    private static final int NEAR_MOST = 14, FOLLOW_MOST = 8;
     private static final double NEAR = 48;
     /** Further than this for this long, and one that follows you comes up out of the ground behind you instead. */
     private static final double LOST = 36;
@@ -205,7 +203,7 @@ public final class Bodies {
         lie(level, m, f.killer, lies(f.risen), f.risen);
         // Past the most there may be, the oldest falls to pieces.
         var near = level.getEntitiesOfClass(Mob.class, new AABB(m.position(), m.position()).inflate(NEAR), o -> o != m && fair(o));
-        if (near.size() >= NEAR_MOST) near.stream().max(Comparator.comparingInt(o -> o.tickCount)).ifPresent(o -> crumble(level, o));
+        if (near.size() >= ModConfigs.BODIES_NEAR_MOST.getAsInt()) near.stream().max(Comparator.comparingInt(o -> o.tickCount)).ifPresent(o -> crumble(level, o));
         if (f.ridden) darktorch.fight.Unkindness.burst(level, f.mob.getUUID(), m, f.killer);
     }
 
@@ -266,7 +264,7 @@ public final class Bodies {
         if (b.does == Does.LIES && now >= b.until) {
             ServerPlayer p = killer(level, b);
             // It stays down at a lamp or in the Queen's garden, and while enough of them are up already.
-            if (Netzach.quiet(level, m.position()) || p != null && following(level, p).size() >= FOLLOW_MOST) set(m, new Body(Does.LIES, now + 40, b.killer, b.ridden, b.risen));
+            if (Netzach.quiet(level, m.position()) || p != null && following(level, p).size() >= ModConfigs.BODIES_FOLLOW_MOST.getAsInt()) set(m, new Body(Does.LIES, now + 40, b.killer, b.ridden, b.risen));
             else rise(level, m, new Body(b.does, b.until, b.killer, b.ridden, b.risen + 1));
             return;
         }

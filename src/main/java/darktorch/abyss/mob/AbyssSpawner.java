@@ -33,6 +33,13 @@ public final class AbyssSpawner {
     /** No creature appears this near a lamp, and none walks in closer than HELD. */
     public static final double LAMP_CLEAR = 16, HELD = 12;
 
+    /** The help a zombie of ours calls on Hard has to have something to stand on. The game only sees to that for its own, and ours would come out of the air. */
+    public static void helped(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.SpawnPlacementCheck event) {
+        if (event.getSpawnType() != net.minecraft.world.entity.EntitySpawnReason.REINFORCEMENT || !net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(event.getEntityType()).getNamespace().equals(darktorch.DarkTorchMod.MODID)) return;
+        BlockPos under = event.getPos().below();
+        if (!event.getLevel().getBlockState(under).isFaceSturdy(event.getLevel(), under, net.minecraft.core.Direction.UP)) event.setResult(net.neoforged.neoforge.event.entity.living.MobSpawnEvent.SpawnPlacementCheck.Result.FAIL);
+    }
+
     public static void tick(ServerLevel level, AbyssMap map, ServerPlayer player) {
         if (level.getDifficulty() == Difficulty.PEACEFUL || !level.getGameRules().get(GameRules.SPAWN_MONSTERS) || !level.getGameRules().get(GameRules.SPAWN_MOBS)) return;
         FallCatch.tick(level, map, player);

@@ -54,6 +54,7 @@ final class NetzachGameTests {
         add(event, env, "burning_ends_it", NetzachGameTests::burns);
         add(event, env, "ravens_end_it", NetzachGameTests::ravens);
         // On its own: a flock let loose next door scares a raven off before it has seen who carries the token.
+        add(event, event.registerEnvironment(DarkTorchMod.id("netzach_help")), "netzach_help_needs_ground", NetzachGameTests::help);
         add(event, event.registerEnvironment(DarkTorchMod.id("netzach_ravens_token")), "ravens_follow_their_token", NetzachGameTests::token);
         // Nor should there be anybody dead next door for the flock to go to instead.
         add(event, event.registerEnvironment(DarkTorchMod.id("netzach_unkindness")), "unkindness_moves_on", NetzachGameTests::moves);
@@ -158,6 +159,13 @@ final class NetzachGameTests {
     }
 
     /** The nearest it can be to who carries the token, it sits. The relic comes from another branch: without it there's nothing to test. */
+    private static void help(GameTestHelper helper) {
+        BlockPos on = new BlockPos(1, 1, 1);
+        helper.setBlock(on, net.minecraft.world.level.block.Blocks.STONE);
+        for (int up = 1; up <= 5; up += 4) check(helper, net.minecraft.world.entity.SpawnPlacements.checkSpawnRules(darktorch.abyss.mob.NetzachMobs.HUSK.get(), helper.getLevel(), net.minecraft.world.entity.EntitySpawnReason.REINFORCEMENT, helper.absolutePos(on.above(up)), helper.getLevel().getRandom()) == (up == 1), "help should come only where there's ground: " + up);
+        helper.succeed();
+    }
+
     private static void token(GameTestHelper helper) {
         var token = net.minecraft.core.registries.BuiltInRegistries.ITEM.getTagOrEmpty(Raven.FOLLOW).iterator();
         if (!token.hasNext()) {
