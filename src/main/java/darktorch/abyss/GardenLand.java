@@ -38,13 +38,39 @@ final class GardenLand {
         for (int head = 0; head < 4; head++) for (double r : new double[] {90, 330, 760, 1300}) stones(b, head, r);
         Garden g = b.map.garden;
         for (Garden.Site s : g.places(b.vx - 34, b.vz - 34, b.vx + 50, b.vz + 50)) find(b, s);
-        for (Garden.Site s : g.pieces(b.vx - 16, b.vz - 16, b.vx + 32, b.vz + 32)) find(b, s);
+        for (Garden.Site s : g.pieces(b.vx - 16, b.vz - 16, b.vx + 32, b.vz + 32)) {
+            find(b, s);
+            disc(b, s);
+        }
         trees(b);
         growths(b, tops);
     }
 
     private static void find(Builder b, Garden.Site s) {
         if (KingdomLand.touches(b, s.x(), s.z(), s.r() + 6)) FindSites.build(new AbyssSites.Site(b, new AbyssMap.Island(AbyssMap.PARADISE, s.x() + 0.5, s.y(), s.z() + 0.5, s.r(), 9, AbyssMap.Kind.FIND, false, s.hash(), null, AbyssMap.Form.PLAIN, s.find())));
+    }
+
+    /** One in so many of the small things has one of the garden's songs lying by it, since there are no chests here to find them in. */
+    static final int DISCS = 14;
+    private static final String[] SONGS = {"paradise", "paradise_2", "paradise_3"};
+
+    /** Which song lies by one of the garden's small things, or null for none. */
+    static @org.jspecify.annotations.Nullable String song(Garden.Site s) {
+        return AbyssMap.unit(s.hash(), 341) * DISCS >= 1 ? null : SONGS[(int) (AbyssMap.unit(s.hash(), 342) * SONGS.length)];
+    }
+
+    private static void disc(Builder b, Garden.Site s) {
+        String song = song(s);
+        if (song == null) return;
+        double a = AbyssMap.unit(s.hash(), 343) * Math.PI * 2, x = s.x() + 0.5 + Math.cos(a) * 3.2, z = s.z() + 0.5 + Math.sin(a) * 3.2;
+        b.figure("minecraft:item", new net.minecraft.world.phys.Vec3(x, b.map.garden.top(x, z) + 1.1, z), t -> {
+            net.minecraft.nbt.CompoundTag item = new net.minecraft.nbt.CompoundTag();
+            item.putString("id", "darktorch:music_disc_" + song);
+            item.putInt("count", 1);
+            t.put("Item", item);
+            // It has lain here since the beginning, and goes on lying here.
+            t.putShort("Age", (short) -32768);
+        });
     }
 
     // ---- Ground ----

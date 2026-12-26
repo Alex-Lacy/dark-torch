@@ -472,6 +472,7 @@ public final class AbyssMap {
         }
         int find = work >= 0 && !scorched && r >= Finds.ALL.get(work).level() * 1.25 ? work : country == null || scorched || r < 24 || !plain(kind) || unit(h, 303) >= Finds.share(slab) ? -1 : Finds.pick(country, ix, row, iz, r);
         if (slab == DAAT) find = kind == Kind.FIND ? Finds.borrowed(unit(h, 305), r) : kind == Kind.DOUBT && r > 15 && unit(h, 303) < 0.4 ? Finds.doubt(unit(h, 305)) : -1;
+        Kind bare = kind;
         if (find >= 0) kind = Kind.FIND;
         Form form = country == null || find >= 0 && (!Spots.on(slab) || Finds.ALL.get(find).share() > 0) || flat(kind) > 0 || !shaped(kind) ? Form.PLAIN : country.form(h);
         // A shape with a piece out of it is made of a bigger island, so there's as much to land on.
@@ -484,7 +485,7 @@ public final class AbyssMap {
         Island made = new Island(slab, x, y, z, r, thick, kind, scorched, h, country, form, find);
         // If there's no room for it on ground of that shape, it's on ground of no shape in particular, or nowhere.
         if (find >= 0 && Spots.of(made).isEmpty()) made = new Island(slab, x, y, z, r, thick, kind, scorched, h, country, Form.PLAIN, find);
-        if (find >= 0 && Spots.of(made).isEmpty()) made = new Island(slab, x, y, z, r, thick, slab == KETER ? Kind.ISLET : Kind.DUST, scorched, h, country, Form.PLAIN, -1);
+        if (find >= 0 && Spots.of(made).isEmpty()) made = new Island(slab, x, y, z, r, thick, bare, scorched, h, country, Form.PLAIN, -1);
         return made;
     }
 

@@ -554,7 +554,7 @@ public final class Paradise {
         if (at == null) {
             Garden.Site best = null;
             for (boolean small : new boolean[] {true, false}) for (Garden.Site s : small ? g.pieces(-1500, -1500, 1500, 1500) : g.places(-2500, -2500, 2500, 2500))
-                if (Finds.ALL.get(s.find()).name().equals(place) && (best == null || Math.hypot(s.x(), s.z()) < Math.hypot(best.x(), best.z()))) best = s;
+                if ((place.equals("paradise_disc") ? small && GardenLand.song(s) != null : Finds.ALL.get(s.find()).name().equals(place)) && (best == null || Math.hypot(s.x(), s.z()) < Math.hypot(best.x(), best.z()))) best = s;
             if (best == null) {
                 source.sendFailure(Component.literal("Nothing called " + place + "."));
                 return 0;

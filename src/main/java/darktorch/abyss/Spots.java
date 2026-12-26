@@ -33,6 +33,19 @@ public final class Spots {
             Map.entry("chokmah_chart_court", "feather_scale lit_desk abacus chalk"), Map.entry("chokmah_burnt_library", "burned_shadow same_book glass_prints fused_armour"), Map.entry("chokmah_glass_crater", "glass_prints glass_tree melted_bell"),
             Map.entry("chokmah_great_orrery", "feather_scale axle mended_wheel great_feather"), Map.entry("chokmah_wheel_hub", "axle mended_wheel eye_bed"), Map.entry("chokmah_scholars_cell", "feather_scale telescope chalk spectacles abacus"),
             Map.entry("chokmah_ladder_tower", "telescope rope_ladder star_bucket"), Map.entry("chokmah_lit_desk", "spectacles same_book feather_scale chalk"), Map.entry("chokmah_orrery", "abacus chalk feather_scale"),
+            Map.entry("binah_lych_gate", "bell_grave fresh_flowers small_stones folded_coat"), Map.entry("binah_sextons_hut", "open_grave masons_stone empty_plinth lead_sundial"), Map.entry("binah_columbarium", "two_candles fresh_flowers veiled_one small_stones"),
+            Map.entry("binah_wake_house", "two_candles folded_coat wreath_gate yew_seat"), Map.entry("binah_drowned_colonnade", "washed_trunk driftwood coin_net bottle"), Map.entry("binah_boat_shed", "upturned_boat upright_oar cut_mooring coin_net"),
+            Map.entry("binah_weepers_cloister", "stone_child lamp_niche turned_mirror worn_cup"),
+            Map.entry("chesed_open_tent", "bread_shelter picnic lamb shepherds_pipe"), Map.entry("chesed_rain_cistern", "rain_barrel umbrella filled_boots"), Map.entry("chesed_almshouses", "bread_shelter rain_barrel bee_hollow picnic"),
+            Map.entry("chesed_frozen_hospice", "sled coat_cairn ice_pilgrim iced_bell"), Map.entry("chesed_frozen_mill", "sled fishing_hole snow_figure frozen_fall"), Map.entry("chesed_tithe_barn", "tithe_cairn loaf_scale tax_table poor_box"),
+            Map.entry("chesed_boundary_ring", "hand_stone proclamation sleeping_deer"),
+            Map.entry("gevurah_city_of_refuge", "caught_ram stake charcoal_tree brand"), Map.entry("gevurah_ordeal", "brand stake scorched_ring melted_pot"), Map.entry("gevurah_gibbet_row", "open_pillory ajar_cage whipping_post"),
+            Map.entry("gevurah_watch_tower", "ram_horn war_drum split_shields"), Map.entry("gevurah_great_forge", "great_bellows quench_trough whetstone smiths_apron half_sword"), Map.entry("gevurah_armoury", "blade_rack whetstone half_sword heart_scale"),
+            Map.entry("tiferet_quarry", "mallet feet no_face gold_vein turned_away"), Map.entry("tiferet_hunters_lodge", "true_sundial statues_lantern drum_table"), Map.entry("tiferet_cairn", "stone_pillow peeled_rods antlers"),
+            Map.entry("tiferet_covered_well", "hung_bow goat_glove wreath swing"),
+            Map.entry("netzach_vineyard", "treaders_boots crowned_scarecrow last_bunch broken_cart"), Map.entry("netzach_feast_hall", "spilled_amphora one_place split_cask pan_pipes cup_wall"),
+            Map.entry("netzach_triumphal_arch", "wreath_pile bare_standard chariot_wheel drum"), Map.entry("netzach_stone_tents", "spear_helmet tent_pegs boot_row drum sword_cross"),
+            Map.entry("yesod_shepherds_fold", "black_sheep stuck_crook hares_form moon_trough"), Map.entry("yesod_bell_buoy", "lone_anchor shells_in_order ballast tide_gauge"),
             Map.entry("STACKS", "same_book lit_desk abacus feather_scale hourglass spectacles"));
     /** Only ever beside something else. */
     private static final java.util.Set<String> ONLY = java.util.Set.of("chokmah_feather_scale");
@@ -43,8 +56,14 @@ public final class Spots {
 
     /** The floors where things are spread about like this. On the rest they stand in the middle, as they did. */
     static boolean on(int slab) {
-        return slab == AbyssMap.KETER || slab == AbyssMap.CHOKMAH;
+        return switch (slab) {
+            case AbyssMap.KETER, AbyssMap.CHOKMAH, AbyssMap.BINAH, AbyssMap.CHESED, AbyssMap.GEVURAH, AbyssMap.TIFERET, AbyssMap.NETZACH, AbyssMap.YESOD -> true;
+            default -> false;
+        };
     }
+
+    /** Those with a fight in them, or weather of their own, that count on being in the middle of an island they have to themselves. */
+    private static final java.util.Set<String> WHOLE = java.util.Set.of("netzach_great_press", "chesed_storms_eye");
 
     private static final java.util.Set<Island> MIDDLE = ConcurrentHashMap.newKeySet();
 
@@ -70,7 +89,7 @@ public final class Spots {
         List<Spot> all = new ArrayList<>();
         if (i.find() >= 0) {
             double level = Finds.ALL.get(i.find()).level();
-            boolean alone = MIDDLE.contains(i);
+            boolean alone = MIDDLE.contains(i) || WHOLE.contains(Finds.ALL.get(i.find()).name());
             Spot first = on(i.slab()) && !alone ? place(i, i.find(), i.hash(), 0, all) : new Spot(i.find(), i.x(), (int) Math.floor(i.y()), i.z(), level, i.hash());
             if (first == null) return all;
             all.add(first);
@@ -149,9 +168,9 @@ public final class Spots {
         return least;
     }
 
-    /** Whether anything growing keeps off a place: out of the middle of what's there, but in among the rest of it. */
+    /** Whether anything growing keeps off a place: out of the middle of what's there, but in among the rest of it. In Gevurah some of what grows is fire, which keeps right off. */
     static boolean kept(Island i, double x, double z) {
-        for (Spot s : of(i)) if (s.to(x, z) < s.level() * (on(i.slab()) ? 0.55 : 1)) return true;
+        for (Spot s : of(i)) if (s.to(x, z) < s.level() * (i.slab() == AbyssMap.GEVURAH ? 1.1 : on(i.slab()) ? 0.55 : 1)) return true;
         return false;
     }
 

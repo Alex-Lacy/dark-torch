@@ -11,7 +11,7 @@ class SpotsTest {
     /** Small things stand off the middle on level land of their own, clear of each other, and enough of them have company. */
     @Test
     void thingsFindRoom() {
-        for (int slab : new int[] {AbyssMap.KETER, AbyssMap.CHOKMAH}) {
+        for (int slab : new int[] {AbyssMap.KETER, AbyssMap.CHOKMAH, AbyssMap.BINAH, AbyssMap.CHESED, AbyssMap.GEVURAH, AbyssMap.TIFERET, AbyssMap.NETZACH, AbyssMap.YESOD}) {
             int islands = 0, finds = 0, inMiddle = 0, company = 0, shelves = 0, shelved = 0;
             for (Island i : new AbyssMap(7).islands(slab, -2500, -2500, 2500, 2500, Slabs.MIN_Y, Slabs.MAX_Y)) {
                 islands++;

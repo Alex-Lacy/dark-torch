@@ -46,7 +46,17 @@ final class CountryLand {
     /** What's left of the paths between things that stand on one island. */
     private static void paths(Builder b, Island i) {
         if (Spots.of(i).size() < (i.find() < 0 ? 1 : 2) || !b.near(i, 0)) return;
-        BlockState[] of = Kit.states(i.slab() == AbyssMap.KETER ? "polished_crownstone|crownstone_bricks|crownstone_bricks" : "polished_sagestone|sagestone_bricks|sagestone_bricks");
+        BlockState[] of = Kit.states(switch (i.slab()) {
+            case AbyssMap.KETER -> "polished_crownstone|crownstone_bricks|crownstone_bricks";
+            case AbyssMap.BINAH -> "polished_nightstone|nightstone_bricks|cracked_nightstone_bricks";
+            // Trodden earth, where there's earth, and stone on the ice.
+            case AbyssMap.CHESED -> i.country() == Countries.CHESED_MEADOW ? "dirt_path|dirt_path|coarse_dirt" : "polished_mercystone|mercystone_bricks|mossy_mercystone_bricks";
+            case AbyssMap.GEVURAH -> "polished_wrathstone|wrathstone_bricks|wrathstone_bricks";
+            case AbyssMap.TIFERET -> i.country() == Countries.TIFERET_OPEN ? "polished_travertine|travertine_bricks|travertine_bricks" : "dirt_path|dirt_path|coarse_dirt";
+            case AbyssMap.NETZACH -> "coarse_dirt|coarse_dirt|rooted_dirt|gravel";
+            case AbyssMap.YESOD -> "polished_violet_rock|violet_bricks|violet_bricks";
+            default -> "polished_sagestone|sagestone_bricks|sagestone_bricks";
+        });
         b.columns(i, (x, z, hi, lo, n) -> {
             if (Spots.path(i, x + 0.5, z + 0.5)) b.put(x, hi, z, of[(int) (b.hash(x, hi, z, 608) * of.length)]);
         });
