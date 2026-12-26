@@ -328,7 +328,7 @@ final class FaceTests {
                 return;
             }
             check(helper, high[0] > 25, "they should have been carried up: " + high[0]);
-            check(helper, again[0] >= 0 && again[0] < 2, "but only once: " + again[0]);
+            check(helper, again[0] >= 0 && again[0] < 4.5, "but only once: " + again[0]);
             check(helper, p.getY() < b.home().y + 2, "and set down: " + (p.getY() - b.home().y));
             for (int e = 0; e < 2; e++) {
                 check(helper, b.lid(e) == Lid.FROZEN && b.soft(e) == null, "its eyes should be frozen");

@@ -1263,7 +1263,7 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
     }
 
     private void changes(ServerLevel level) {
-        if (since == RISES) for (ServerPlayer p : about(level)) {
+        if (since == RISES && number("lift", 1) > 0) for (ServerPlayer p : about(level)) {
             p.stopRiding();
             columns.add(Prop.put(level, this, "column", new Vec3(p.getX(), home.y, p.getZ()), 0, Prop.NOTHING, Prop.NOTHING));
         }
@@ -1273,10 +1273,17 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
                 e.resetFallDistance();
                 if (next < 0.4 && high < 0.4) continue;
                 Vec3 in = c.position().subtract(e.position()).multiply(0.06, 0, 0.06);
-                double to = home.y + next - e.getY();
-                // It throws nobody up twice: whoever falls out of it and comes back to its foot is only caught by it.
-                if (to > 0.6 && since > RISES + 45) continue;
-                e.setDeltaMovement(e.getDeltaMovement().x * 0.7 + in.x, Mth.clamp(to, -1.2, 1.4), e.getDeltaMovement().z * 0.7 + in.z);
+                double to = home.y + high - e.getY();
+                // It throws nobody up twice: whoever falls out of it and comes back into it only sinks through it.
+                if (to > 4 && since > RISES + 45) {
+                    if (e.getKnownMovement().y < -0.5) {
+                        e.setDeltaMovement(e.getDeltaMovement().multiply(1, 0, 1).add(0, -0.5, 0));
+                        e.syncVelocity = true;
+                    }
+                    continue;
+                }
+                // It goes as the water goes, and makes up only some of what it's out by: a player's own game is a few ticks behind, and would swing about the top of it.
+                e.setDeltaMovement(e.getDeltaMovement().x * 0.7 + in.x, Mth.clamp(next - high + 0.2 * to + 0.08, -1.2, 1.4), e.getDeltaMovement().z * 0.7 + in.z);
                 e.syncVelocity = true;
             }
         }
