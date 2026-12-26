@@ -221,25 +221,6 @@ def striker(abyssal):
     return img
 
 
-def egg(mob, abyssal):
-    """Vanilla's spawn egg darkened. The abyssal egg is near black inside a violet outline, the dark one a dusky violet."""
-    img = load('item/%s_spawn_egg' % mob)
-    px = img.load()
-    solid = [[px[x, y][3] > 0 for x in range(16)] for y in range(16)]
-    for y in range(16):
-        for x in range(16):
-            c = px[x, y]
-            if not c[3]:
-                continue
-            l = lum(c)
-            edge = any(not (0 <= x + a < 16 and 0 <= y + b < 16 and solid[y + b][x + a]) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-            if abyssal:
-                px[x, y] = ((VIOLET if (x + y) % 2 else GLOW) if edge else ramp([VOID, DEEP, PURPLE], l)) + (c[3],)
-            else:
-                px[x, y] = (DEEP if edge else ramp([(34, 16, 58), (74, 44, 110), (128, 96, 164)], l)) + (c[3],)
-    return img
-
-
 def essence(kind):
     """One orb frame for all four essences, each with its own emblem: ores, wood, lands, the cosmos."""
     img = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
@@ -370,9 +351,6 @@ def main():
     save(abyssal_wool(), 'block/abyssal_wool')
     save(striker(False), 'item/dark_striker')
     save(striker(True), 'item/abyssal_striker')
-    for mob in ('sheep', 'creeper'):
-        save(egg(mob, False), 'item/dark_%s_spawn_egg' % mob)
-        save(egg(mob, True), 'item/abyssal_%s_spawn_egg' % mob)
     for kind in ('world', 'grove', 'terra', 'universal'):
         save(essence(kind), 'item/%s_essence' % kind)
     mobs()
