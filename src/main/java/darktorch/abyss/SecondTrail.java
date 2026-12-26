@@ -22,7 +22,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * Thaumiel in Keter: now and then a second line of footprints comes along beside yours, made by nothing. It keeps step, takes one more when you stop,
  * and after a while turns aside. It waits for whoever follows, ends at the edge of an island and goes on from the next, and it ends at a chest nobody has
- * opened. It raises no ash as it goes, which yours does. Whoever has the Hollow Crown is let alone.
+ * opened. Its feet are bare, which yours never are. Whoever has the Hollow Crown is let alone.
  */
 public final class SecondTrail {
     private SecondTrail() {}
@@ -169,7 +169,7 @@ public final class SecondTrail {
             in = on.above();
             s = AbyssBlocks.PALE_ASH.get().defaultBlockState().setValue(PaleAshBlock.LAYERS, 1);
         }
-        level.setBlock(in, PaleAshBlock.printed(s, PaleAshBlock.Print.FRESH, at.x - from.x, at.z - from.z), Block.UPDATE_CLIENTS);
+        level.setBlock(in, PaleAshBlock.printed(s, PaleAshBlock.Print.BARE, at.x - from.x, at.z - from.z), Block.UPDATE_CLIENTS);
         level.playSound(null, in, SoundEvents.POWDER_SNOW_STEP, SoundSource.AMBIENT, 0.25f, 0.8f);
         return true;
     }

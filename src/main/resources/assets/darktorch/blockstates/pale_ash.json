@@ -495,6 +495,126 @@
   "facing=west,layers=8,print=old": {
    "model": "darktorch:block/abyss/pale_ash_faint_8",
    "y": 270
+  },
+  "facing=north,layers=1,print=bare": {
+   "model": "darktorch:block/abyss/pale_ash_bare_1"
+  },
+  "facing=east,layers=1,print=bare": {
+   "model": "darktorch:block/abyss/pale_ash_bare_1",
+   "y": 90
+  },
+  "facing=south,layers=1,print=bare": {
+   "model": "darktorch:block/abyss/pale_ash_bare_1",
+   "y": 180
+  },
+  "facing=west,layers=1,print=bare": {
+   "model": "darktorch:block/abyss/pale_ash_bare_1",
+   "y": 270
+  },
+  "facing=north,layers=2,print=bare": {
+   "model": "darktorch:block/abyss/pale_ash_bare_2"
+  },
+  "facing=east,layers=2,print=bare": {
+   "model": "darktorch:block/abyss/pale_ash_bare_2",
+   "y": 90
+  },
+  "facing=south,layers=2,print=bare": {
+   "model": "darktorch:block/abyss/pale_ash_bare_2",
+   "y": 180
+  },
+  "facing=west,layers=2,print=bare": {
+   "model": "darktorch:block/abyss/pale_ash_bare_2",
+   "y": 270
+  },
+  "facing=north,layers=3,print=bare": {
+   "model": "darktorch:block/abyss/pale_ash_bare_3"
+  },
+  "facing=east,layers=3,print=bare": {
+   "model": "darktorch:block/abyss/pale_ash_bare_3",
+   "y": 90
+  },
+  "facing=south,layers=3,print=bare": {
+   "model": "darktorch:block/abyss/pale_ash_bare_3",
+   "y": 180
+  },
+  "facing=west,layers=3,print=bare": {
+   "model": "darktorch:block/abyss/pale_ash_bare_3",
+   "y": 270
+  },
+  "facing=north,layers=4,print=bare": {
+   "model": "darktorch:block/abyss/pale_ash_bare_4"
+  },
+  "facing=east,layers=4,print=bare": {
+   "model": "darktorch:block/abyss/pale_ash_bare_4",
+   "y": 90
+  },
+  "facing=south,layers=4,print=bare": {
+   "model": "darktorch:block/abyss/pale_ash_bare_4",
+   "y": 180
+  },
+  "facing=west,layers=4,print=bare": {
+   "model": "darktorch:block/abyss/pale_ash_bare_4",
+   "y": 270
+  },
+  "facing=north,layers=5,print=bare": {
+   "model": "darktorch:block/abyss/pale_ash_bare_5"
+  },
+  "facing=east,layers=5,print=bare": {
+   "model": "darktorch:block/abyss/pale_ash_bare_5",
+   "y": 90
+  },
+  "facing=south,layers=5,print=bare": {
+   "model": "darktorch:block/abyss/pale_ash_bare_5",
+   "y": 180
+  },
+  "facing=west,layers=5,print=bare": {
+   "model": "darktorch:block/abyss/pale_ash_bare_5",
+   "y": 270
+  },
+  "facing=north,layers=6,print=bare": {
+   "model": "darktorch:block/abyss/pale_ash_bare_6"
+  },
+  "facing=east,layers=6,print=bare": {
+   "model": "darktorch:block/abyss/pale_ash_bare_6",
+   "y": 90
+  },
+  "facing=south,layers=6,print=bare": {
+   "model": "darktorch:block/abyss/pale_ash_bare_6",
+   "y": 180
+  },
+  "facing=west,layers=6,print=bare": {
+   "model": "darktorch:block/abyss/pale_ash_bare_6",
+   "y": 270
+  },
+  "facing=north,layers=7,print=bare": {
+   "model": "darktorch:block/abyss/pale_ash_bare_7"
+  },
+  "facing=east,layers=7,print=bare": {
+   "model": "darktorch:block/abyss/pale_ash_bare_7",
+   "y": 90
+  },
+  "facing=south,layers=7,print=bare": {
+   "model": "darktorch:block/abyss/pale_ash_bare_7",
+   "y": 180
+  },
+  "facing=west,layers=7,print=bare": {
+   "model": "darktorch:block/abyss/pale_ash_bare_7",
+   "y": 270
+  },
+  "facing=north,layers=8,print=bare": {
+   "model": "darktorch:block/abyss/pale_ash_bare_8"
+  },
+  "facing=east,layers=8,print=bare": {
+   "model": "darktorch:block/abyss/pale_ash_bare_8",
+   "y": 90
+  },
+  "facing=south,layers=8,print=bare": {
+   "model": "darktorch:block/abyss/pale_ash_bare_8",
+   "y": 180
+  },
+  "facing=west,layers=8,print=bare": {
+   "model": "darktorch:block/abyss/pale_ash_bare_8",
+   "y": 270
   }
  }
 }

@@ -301,7 +301,7 @@ def plant(block, glow=None, extra=None, name=None):
 # ---- Keter ----
 
 ash = {}
-for look, top in (('none', 'pale_ash'), ('fresh', 'trodden_ash'), ('faint', 'trodden_ash_faint'), ('old', 'trodden_ash_faint')):
+for look, top in (('none', 'pale_ash'), ('fresh', 'trodden_ash'), ('bare', 'bare_ash'), ('faint', 'trodden_ash_faint'), ('old', 'trodden_ash_faint')):
     if look == 'old':
         for n in range(1, 9):
             ash[f'layers={n},print=old'] = ash[f'layers={n},print=faint']

@@ -34,7 +34,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public class PaleAshBlock extends FallingBlock {
     public enum Print implements StringRepresentable {
-        NONE("none"), FRESH("fresh"), FAINT("faint"), OLD("old");
+        NONE("none"), FRESH("fresh"), FAINT("faint"), OLD("old"),
+        /** A bare foot's, which is never yours: the second trail's. Walking over it doesn't put it out. */
+        BARE("bare");
 
         private final String name;
 
@@ -98,7 +100,7 @@ public class PaleAshBlock extends FallingBlock {
                 if (level.getBlockState(p).getBlock() instanceof PaleAshBlock && isFree(level.getBlockState(p.below()))) level.scheduleTick(p, state.getBlock(), 6);
             server.playSound(null, pos, SoundEvents.POWDER_SNOW_BREAK, SoundSource.BLOCKS, 0.8f, 0.5f);
         }
-        if (state.getValue(PRINT) == Print.FRESH) return;
+        if (state.getValue(PRINT) == Print.FRESH || state.getValue(PRINT) == Print.BARE) return;
         level.setBlock(pos, printed(state, Print.FRESH, entity.getKnownMovement().x, entity.getKnownMovement().z), Block.UPDATE_CLIENTS);
         puff(server, pos, state, 3);
     }
@@ -127,7 +129,7 @@ public class PaleAshBlock extends FallingBlock {
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (state.getValue(PRINT) == Print.FRESH && random.nextInt(TICKS_TO_FAINT) == 0) level.setBlock(pos, state.setValue(PRINT, Print.FAINT), Block.UPDATE_CLIENTS);
-        else if (state.getValue(PRINT) == Print.FAINT && random.nextInt(TICKS_TO_GO) == 0) level.setBlock(pos, state.setValue(PRINT, Print.NONE).setValue(FACING, Direction.NORTH), Block.UPDATE_CLIENTS);
+        else if ((state.getValue(PRINT) == Print.FAINT || state.getValue(PRINT) == Print.BARE) && random.nextInt(TICKS_TO_GO) == 0) level.setBlock(pos, state.setValue(PRINT, Print.NONE).setValue(FACING, Direction.NORTH), Block.UPDATE_CLIENTS);
     }
 
     @Override
