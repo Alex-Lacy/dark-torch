@@ -38,7 +38,7 @@ public class BrightwaterBlock extends LiquidBlock {
             sl.sendParticles(ParticleTypes.END_ROD, living.getX(), living.getY() + 1, living.getZ(), 8, 0.3, 0.5, 0.3, 0.05);
             sl.playSound(null, living, SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 0.6f, 1.6f);
         } else {
-            living.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 1, true, true, true));
+            living.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 1, true, false, true));
             sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, living.getX(), living.getY() + 1, living.getZ(), 3, 0.3, 0.4, 0.3, 0.0);
         }
     }

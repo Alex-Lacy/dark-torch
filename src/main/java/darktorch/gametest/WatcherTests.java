@@ -132,12 +132,12 @@ final class WatcherTests {
                 at(b, p, 4, 9);
                 b.begins(helper.getLevel());
             }
-            if (t < 100) at(b, p, 4 + t * 0.1, 9);
-            if (t % 40 == 0 && t <= 200) {
+            if (t < 350 && t % 70 > 0) at(b, p, 4 + t % 70 * 0.1, 9);
+            if (t % 70 == 0 && t <= 350) {
                 b.does("TAKES");
-                if (t < 200) check(helper, b.touches() == t / 40 && Math.abs(p.getMaxHealth() - (had[0] - 4 * b.touches())) < 0.01, "each costs two hearts: " + b.touches() + " " + p.getMaxHealth());
+                if (t < 350) check(helper, b.act() == Act.TAKES && b.seen() && b.touches() == t / 70 && Math.abs(p.getMaxHealth() - (had[0] - 4 * b.touches())) < 0.01, "each costs two hearts: " + b.touches() + " " + p.getMaxHealth());
             }
-            if (t < 202) return;
+            if (t < 350 + Watcher.HOLDS + 14) return;
             check(helper, b.isRemoved(), "five is all there is");
             check(helper, p.getMaxHealth() == had[0], "they have it all back: " + p.getMaxHealth());
             done(helper, b, p);

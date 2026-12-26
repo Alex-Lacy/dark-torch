@@ -12,6 +12,7 @@
   "stays": 160,
   "light": 5,
   "lit": 80,
+  "first_lit": 70,
   "hums": 8,
   "wasted": 100,
   "rung": 160,
