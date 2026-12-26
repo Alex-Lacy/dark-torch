@@ -60,6 +60,8 @@ final class RelicEvents {
         bus.addListener(Divider::laid);
         bus.addListener(Divider::twinDrops);
         bus.addListener(Divider::halfExperience);
+        bus.addListener(Divider::split);
+        bus.addListener(Divider::turned);
         bus.addListener(CrownOfTithes::drops);
         bus.addListener(GevurahRelics::digs);
         bus.addListener(GevurahRelics::harvests);

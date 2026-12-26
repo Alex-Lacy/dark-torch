@@ -2,6 +2,11 @@
   "values": [
     "#minecraft:skulls",
     "minecraft:nether_star",
+    "minecraft:slime_ball",
+    "minecraft:magma_cream",
+    "minecraft:ochre_froglight",
+    "minecraft:verdant_froglight",
+    "minecraft:pearlescent_froglight",
     "minecraft:totem_of_undying",
     "minecraft:trident",
     "minecraft:shulker_shell",
