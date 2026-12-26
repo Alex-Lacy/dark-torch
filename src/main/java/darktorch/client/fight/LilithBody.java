@@ -211,7 +211,12 @@ final class LilithBody {
                 // It dims as her time runs out.
                 float left = s.state / 100f, beat = 0.85f + 0.15f * Mth.sin(s.age * (0.12f + 0.3f * (1 - left)));
                 int red = (int) (40 + 215 * left * beat), green = (int) (12 + 90 * left * left * beat);
+                // The jar that called her, squat and stopped with lead.
+                r.push().move(0, -0.02, 0).tint(0xFFB98A3C).stand("white_concrete", 0.5, 0.1, 0.5).stand("white_concrete", 0.62, 0.08, 0.62).move(0, 0.1, 0).stand("white_concrete", 0.7, 0.42, 0.7)
+                        .tint(0xFFE0B860).move(0, 0.42, 0).stand("white_concrete", 0.5, 0.1, 0.5).tint(0xFF6A6E78).move(0, 0.1, 0).stand("white_concrete", 0.36, 0.08, 0.36).pop().plain();
+                r.push().move(0, 0.62, 0);
                 r.bright(left > 0.02f).tint(0xFF000000 | red << 16 | green << 8 | 10).push().turn(18).stand("white_concrete", 0.5, 0.28, 0.44).move(0.12, 0.05, 0.1).turn(40).stand("white_concrete", 0.34, 0.34, 0.3).pop().plain();
+                r.pop();
             }
             default -> {}
         }

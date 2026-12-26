@@ -1,0 +1,116 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "brass": "darktorch:block/sealed_jar",
+  "band": "darktorch:block/sealed_jar_letters",
+  "lead": "darktorch:block/sealed_jar_lead",
+  "particle": "darktorch:block/sealed_jar"
+ },
+ "elements": [
+  {
+   "from": [
+    4,
+    0,
+    5
+   ],
+   "to": [
+    8,
+    1.2,
+    8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#lead"
+    },
+    "south": {
+     "texture": "#lead"
+    },
+    "east": {
+     "texture": "#lead"
+    },
+    "west": {
+     "texture": "#lead"
+    },
+    "up": {
+     "texture": "#lead"
+    },
+    "down": {
+     "texture": "#lead"
+    }
+   },
+   "rotation": {
+    "origin": [
+     6,
+     0,
+     6
+    ],
+    "axis": "y",
+    "angle": 22.5
+   }
+  },
+  {
+   "from": [
+    9,
+    0,
+    8
+   ],
+   "to": [
+    12,
+    1,
+    12
+   ],
+   "faces": {
+    "north": {
+     "texture": "#lead"
+    },
+    "south": {
+     "texture": "#lead"
+    },
+    "east": {
+     "texture": "#lead"
+    },
+    "west": {
+     "texture": "#lead"
+    },
+    "up": {
+     "texture": "#lead"
+    },
+    "down": {
+     "texture": "#lead"
+    }
+   }
+  },
+  {
+   "from": [
+    6,
+    0,
+    10
+   ],
+   "to": [
+    8,
+    0.8,
+    12
+   ],
+   "faces": {
+    "north": {
+     "texture": "#lead"
+    },
+    "south": {
+     "texture": "#lead"
+    },
+    "east": {
+     "texture": "#lead"
+    },
+    "west": {
+     "texture": "#lead"
+    },
+    "up": {
+     "texture": "#lead"
+    },
+    "down": {
+     "texture": "#lead"
+    }
+   }
+  }
+ ]
+}

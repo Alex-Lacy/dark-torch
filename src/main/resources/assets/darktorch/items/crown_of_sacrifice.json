@@ -1,0 +1,22 @@
+{
+ "model": {
+  "type": "minecraft:model",
+  "model": "darktorch:item/relic/crown_of_sacrifice",
+  "tints": [
+   {
+    "type": "minecraft:constant",
+    "value": -1
+   },
+   {
+    "type": "minecraft:custom_model_data",
+    "index": 0,
+    "default": -4808449
+   },
+   {
+    "type": "minecraft:custom_model_data",
+    "index": 1,
+    "default": -9813857
+   }
+  ]
+ }
+}

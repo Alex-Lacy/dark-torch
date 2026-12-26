@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:item/generated",
+ "textures": {
+  "layer0": "darktorch:item/relic/crown_of_sacrifice",
+  "layer1": "darktorch:item/relic/crown_of_sacrifice_gem",
+  "layer2": "darktorch:item/relic/crown_of_sacrifice_gem_dark"
+ }
+}

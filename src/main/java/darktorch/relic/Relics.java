@@ -94,6 +94,11 @@ public final class Relics {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> CAMPS = COMPONENTS.registerComponentType("pilgrim_camps", b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> CHARGES = COMPONENTS.registerComponentType("charges", b -> b.persistent(Codec.intRange(0, CaughtStarItem.MOST)).networkSynchronized(ByteBufCodecs.VAR_INT));
 
+    /** Who's in the Brazen Vessel. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<BrazenVessel.Holds>> HOLDS = COMPONENTS.registerComponentType("vessel_holds", b -> b.persistent(BrazenVessel.Holds.CODEC).networkSynchronized(BrazenVessel.Holds.STREAM));
+    /** Whose crown it is, and who made it. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<CrownOfSacrifice.Offered>> OFFERED = COMPONENTS.registerComponentType("crown_offered", b -> b.persistent(CrownOfSacrifice.Offered.CODEC).networkSynchronized(CrownOfSacrifice.Offered.STREAM));
+
     static {
         LOOT.register("claim_relic", () -> ClaimRelic.CODEC);
         LOOT.register("relic_roll", () -> RelicLoot.Roll.CODEC);
@@ -226,6 +231,12 @@ public final class Relics {
     public static final DeferredItem<WaterOfLethe> WATER_OF_LETHE = item("water_of_lethe", WaterOfLethe::new, p -> p.stacksTo(1));
     public static final DeferredItem<RelicItem> SECOND_HAND = relic("second_hand", Grade.BRIAH, true);
     public static final DeferredItem<Beak> BEAK = item("beak", Beak::new, p -> p.stacksTo(1));
+    /** Where the Brazen Vessel is found. Breaking the lead takes five seconds with anything. */
+    public static final net.neoforged.neoforge.registries.DeferredBlock<SealedJar> SEALED_JAR = darktorch.abyss.AbyssBlocks.block("sealed_jar", SealedJar::new,
+            p -> p.mapColor(net.minecraft.world.level.material.MapColor.GOLD).strength(3.33f, 1200).noOcclusion().noLootTable().lightLevel(s -> s.getValue(SealedJar.OPEN) ? 0 : 5).sound(net.minecraft.world.level.block.SoundType.COPPER));
+    public static final DeferredItem<BrazenVessel> BRAZEN_VESSEL = item("brazen_vessel", BrazenVessel::new, p -> p.stacksTo(1).fireResistant());
+    public static final DeferredItem<CrownOfSacrifice> CROWN_OF_SACRIFICE = item("crown_of_sacrifice", CrownOfSacrifice::new, p -> p.stacksTo(1).fireResistant());
+    public static final DeferredItem<RelicItem> RAMS_CROWN = relic("rams_crown", Grade.BRIAH, false);
     public static final DeferredItem<ClerksCrown> CLERKS_CROWN = item("clerks_crown", ClerksCrown::new, p -> p.stacksTo(1));
     public static final DeferredItem<HodArms.Sidearm> SIDEARM = item("sidearm", HodArms.Sidearm::new, p -> p.stacksTo(1));
     public static final DeferredItem<RelicItem> WINGED_SANDALS = relic("winged_sandals", Grade.BRIAH, true);

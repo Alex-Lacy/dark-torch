@@ -72,6 +72,11 @@ public class Lilith extends Fight<Lilith.Act> {
     /** What comes of it for whoever was offered, and for what they were carried in. */
     public interface Ends {
         void of(ServerLevel level, Lilith her, End how, @Nullable ServerPlayer caller);
+
+        /** What rolls to whoever beat her. */
+        default ItemStack crown() {
+            return ItemStack.EMPTY;
+        }
     }
 
     public static final int COMES = 220, AGAIN = 120, LOCKS = 20, POINT = 40, POINTED = 60, PINCH = 14, BECKON = 20, DISMISS = 16, CROWN = 40, CLAP = 20, UNVEIL = 80;
@@ -1752,7 +1757,7 @@ public class Lilith extends Fight<Lilith.Act> {
             setPos(at.x, at.y, at.z);
             if (deathTime == DYING - 20) sound(SoundEvents.ARMOR_EQUIP_GOLD.value(), 3, 0.5f);
             if (deathTime == DYING) {
-                ItemStack s = ENDS_WITH.get();
+                ItemStack s = ends == null ? ItemStack.EMPTY : ends.crown();
                 ServerPlayer p = caller(level);
                 if (!s.isEmpty()) {
                     crown = new ItemEntity(level, down.x, down.y + 0.6, down.z, s);
@@ -1776,7 +1781,6 @@ public class Lilith extends Fight<Lilith.Act> {
     }
 
     /** What she leaves. */
-    static java.util.function.Supplier<ItemStack> ENDS_WITH = () -> ItemStack.EMPTY;
 
     @Override
     public void remove(RemovalReason reason) {
