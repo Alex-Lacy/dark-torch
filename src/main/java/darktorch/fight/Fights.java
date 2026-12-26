@@ -56,6 +56,8 @@ public final class Fights {
         Lairs.thing("stone_child", FightMobs.STONE_CHILD, AbyssMap.BINAH, Kind.WEEPING, 0.2);
         // On an island that stands in the sea.
         Lairs.add("weeping_mother", FightMobs.WEEPING_MOTHER, AbyssMap.BINAH, Kind.NIGHT, 0, 0.065, 22, (level, i) -> i.y() != AbyssMap.SEA_Y + 3 ? null : new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
+        // Its Court, wherever one of Keter's widest islets has room for it.
+        Lairs.add("watcher", FightMobs.WATCHER, AbyssMap.KETER, Kind.ISLET, 0, 0.12, 27, (level, i) -> new Vec3(Math.floor(i.x()) + 0.5, Math.floor(i.y()) + 1, Math.floor(i.z()) + 0.5));
         Lairs.lobby("obelus", FightMobs.OBELUS, 0.35);
         // The ink mill is set down on the floor of a great hall, a step up from it.
         Lairs.hall("molten_calf", FightMobs.MOLTEN_CALF, 0, 0.3, 2);

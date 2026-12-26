@@ -277,7 +277,11 @@ public abstract class Fight<A extends Enum<A>> extends Monster {
 
     /** It has gone off, and won't be back for as long as if it had been beaten. */
     protected void away(ServerLevel level) {
-        if (lair != null) Lairs.beaten(level, lair, number("days_away", 3));
+        away(level, number("days_away", 3));
+    }
+
+    protected void away(ServerLevel level, double days) {
+        if (lair != null) Lairs.beaten(level, lair, days);
     }
 
     /** Drops so many chests' worth of what's found in one kind of chest. */

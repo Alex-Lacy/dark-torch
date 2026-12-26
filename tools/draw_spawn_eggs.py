@@ -408,3 +408,21 @@ egg("lift_ophan", "4b4a50 77747a a5a19f cbc6ba e5e0d1 f6f3e7 fffdf5 ffffff", """
     01344460
      000000
 """, "b3924f dcc486 7c6234 a5a19f 3c7a69 6bbd9e b5f0d3 0e1818")
+
+# The Watcher: a smooth blank head of ash in front of a thin broken ring, with one gold line on it.
+egg("watcher", "33343a 54555c 74757b 93949a adaeb2 c5c5c6 dad9d6 efeee9", """
+      abba
+     a0000.
+    a.2552.c
+   a.256652.c
+   b.267762..
+  b.25677652.a
+  b.25677652.a
+  a.25666552.a
+  a.24566542..
+  .0134555431b
+   0234554320
+   0123443210
+    01233210
+     001100
+""", "7b6a3e b3924f f4dc93")

@@ -74,6 +74,40 @@ final class LilithTests {
         });
     }
 
+    /** A hard blow slips her crown over her eyes, and nobody finishes a meal beside her. */
+    static void minds(GameTestHelper helper) {
+        boolean[] seen = {false};
+        ring(helper, FightMobs.LILITH.get(), 40, (b, p, t) -> {
+            if (t == 1) {
+                b.begins(helper.getLevel());
+                b.does("SITS");
+                torch(p);
+            }
+            if (t < 2) return;
+            at(p, b.home().add(0, 0, 3));
+            if (t == 5) {
+                FightGameTests.wound(b, p, 8);
+                check(helper, b.slipped() > 50, "a light blow doesn't move it");
+            }
+            if (t == 20) FightGameTests.wound(b, p, 20);
+            if (t == 22) {
+                check(helper, b.slipped() < 5, "a hard one does: " + b.slipped());
+                p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                b.does("SITS");
+                p.getFoodData().setFoodLevel(5);
+                p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.APPLE));
+                p.startUsingItem(InteractionHand.OFF_HAND);
+                check(helper, p.isUsingItem(), "they should be eating");
+            }
+            if (t > 22 && t < 40 && b.act() == Act.PINCHES) seen[0] = true;
+            if (t < 26 + Lilith.PINCH) return;
+            check(helper, seen[0], "she should have reached for it: " + b.act());
+            check(helper, !p.isUsingItem(), "and there's no more eating");
+            seen[0] = false;
+            done(helper, b, p);
+        });
+    }
+
     /** She points at the light, and whoever steps between gives up their own flame for it. The last candle she leaves. */
     static void points(GameTestHelper helper) {
         int[] stage = {0};

@@ -90,6 +90,7 @@ final class FightGameTests {
         add(event, "hinderer_sits_in_a_doorway", HindererTests::doorway);
         VesselTests.register(event);
         add(event, "face_woken_only_by_a_long_dive", FaceTests::woken);
+        add(event, "face_woken_by_the_hollow_crown", FaceTests::knocked);
         add(event, "face_counts_eyes_pupils_and_skin", FaceTests::counted);
         add(event, "face_blinks_on_who_stays", FaceTests::blinks);
         add(event, "face_shakes_off_a_pillar", FaceTests::pillar);
@@ -97,11 +98,18 @@ final class FightGameTests {
         add(event, "face_speaks_a_puff_a_word", FaceTests::words);
         add(event, "face_opened_for_good", FaceTests::opened);
         add(event, "face_sinks_and_mends", FaceTests::sinks);
+        add(event, "watcher_comes_to_the_crowned", WatcherTests::sits);
+        add(event, "watcher_is_caught_in_a_shards_light", WatcherTests::caught);
+        add(event, "watcher_takes_the_shorter_way", WatcherTests::crosses);
+        add(event, "watcher_takes_five_times", WatcherTests::takes);
+        add(event, "watcher_leaves_holes", WatcherTests::crumbles);
+        add(event, "watcher_ends_in_the_pool", WatcherTests::last);
         add(event, "face_changes_at_half", FaceTests::changes);
         add(event, "face_calls_a_lamp", FaceTests::calls);
         add(event, "face_sinks_from_its_second_form", FaceTests::sunk);
         add(event, "face_far_from_trunks", FaceTests::places);
         add(event, "lilith_counts_only_carried_light", LilithTests::counted);
+        add(event, "lilith_minds_blows_and_meals", LilithTests::minds);
         add(event, "lilith_points_at_lights", LilithTests::points);
         add(event, "lilith_owl_steals", LilithTests::owl);
         add(event, "lilith_stands_at_88", LilithTests::stands);

@@ -123,6 +123,8 @@ public final class FightRenderers {
         PROPS.put(FightMobs.LILITH.get(), LilithBody::prop);
         event.registerEntityRenderer(FightMobs.FACE_OF_THE_DEEP.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         PROPS.put(FightMobs.FACE_OF_THE_DEEP.get(), FaceBody::prop);
+        event.registerEntityRenderer(FightMobs.WATCHER.get(), c -> new Boss<>(c, 80, WatcherBody::read, WatcherBody::body));
+        PROPS.put(FightMobs.WATCHER.get(), WatcherBody::prop);
         event.registerEntityRenderer(FightMobs.NAG.get(), c -> new Thing<>(c, PropState::new, PropState::read, PropState::draw));
         event.registerEntityRenderer(FightMobs.SEAT.get(), net.minecraft.client.renderer.entity.NoopRenderer::new);
         event.registerEntityRenderer(FightMobs.LEAN_KINE.get(), c -> new Boss<>(c, 10, (e, s) -> {}, (r, s) -> {}));

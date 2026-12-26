@@ -60,6 +60,7 @@ public final class FightMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<Lilith>> LILITH = boss("lilith", Lilith::new, 0.8f, 1.9f);
     /** This is only the middle of its face, where nobody can touch it. */
     public static final DeferredHolder<EntityType<?>, EntityType<FaceOfTheDeep>> FACE_OF_THE_DEEP = boss("face_of_the_deep", FaceOfTheDeep::new, 0.5f, 0.5f);
+    public static final DeferredHolder<EntityType<?>, EntityType<Watcher>> WATCHER = boss("watcher", Watcher::new, 0.9f, 3.5f);
     /** Its lids and lips, which are the Deep to look at but give back no light; its eyes, and the inside of its mouth. */
     public static final net.neoforged.neoforge.registries.DeferredBlock<net.minecraft.world.level.block.Block> DEEP_LID = AbyssBlocks.block("deep_lid", net.minecraft.world.level.block.Block::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.COLOR_BLACK).strength(-1, 3600000).noLootTable().sound(net.minecraft.world.level.block.SoundType.GLASS));
     public static final net.neoforged.neoforge.registries.DeferredBlock<DeepEyeBlock> DEEP_EYE = AbyssBlocks.block("deep_eye", DeepEyeBlock::new, p -> p.mapColor(net.minecraft.world.level.material.MapColor.COLOR_LIGHT_GRAY).strength(-1, 3600000).noLootTable().sound(net.minecraft.world.level.block.SoundType.HONEY_BLOCK).lightLevel(s -> s.getValue(DeepEyeBlock.LIT) ? 15 : 0));
