@@ -97,6 +97,7 @@ public final class ChokmahRenderers {
         event.registerEntityRenderer(ChokmahMobs.SPIDER.get(), GreySpider::new);
         event.registerEntityRenderer(ChokmahMobs.CREEPER.get(), GreyCreeper::new);
         event.registerEntityRenderer(ChokmahMobs.LESSER_OPHAN.get(), Ophan::new);
+        event.registerEntityRenderer(ChokmahMobs.LIFT_OPHAN.get(), c -> new LiftOphanRenderer(c, new LesserOphanModel(c.bakeLayer(OPHAN))));
         event.registerEntityRenderer(ChokmahMobs.GREATER_OPHAN.get(), Greater::new);
         event.registerBlockEntityRenderer(AbyssBlocks.GATE_ENTITY.get(), c -> new GateRenderer());
         event.registerBlockEntityRenderer(AbyssBlocks.WHEEL_EYE_ENTITY.get(), c -> new WheelEye());

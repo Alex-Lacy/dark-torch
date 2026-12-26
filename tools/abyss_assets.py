@@ -1723,6 +1723,11 @@ for mob, base in (('grey_zombie', 'zombie'), ('grey_skeleton', 'skeleton'), ('gr
 names['entity.darktorch.greater_ophan'] = 'Greater Ophan'
 names['item.darktorch.greater_ophan_spawn_egg'] = 'Greater Ophan Spawn Egg'
 spawn_egg('greater_ophan', 'minecraft:item/blaze_spawn_egg')
+names['entity.darktorch.lift_ophan'] = 'Lift Ophan'
+names['item.darktorch.lift_ophan_spawn_egg'] = 'Lift Ophan Spawn Egg'
+spawn_egg('lift_ophan', 'minecraft:item/blaze_spawn_egg')
+write(D / 'loot_table/entities/lift_ophan.json', {'type': 'minecraft:entity', 'random_sequence': NS + 'entities/lift_ophan', 'pools': [
+    {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': NS + 'star_speck', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 0, 'max': 3}}}]}]})
 # Its reward is in the chest it guards.
 write(D / 'loot_table/entities/greater_ophan.json', {'type': 'minecraft:entity', 'random_sequence': NS + 'entities/greater_ophan', 'pools': [
     {'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': NS + 'star_speck', 'modifier': {'type': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 4, 'max': 8}}}]}]})

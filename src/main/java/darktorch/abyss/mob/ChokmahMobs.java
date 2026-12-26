@@ -64,6 +64,10 @@ public final class ChokmahMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<LesserOphan>> LESSER_OPHAN = TYPES.register("lesser_ophan",
             key -> EntityType.Builder.of(LesserOphan::new, MobCategory.MONSTER).sized(1.1f, 1.1f).eyeHeight(0.55f).fireImmune().clientTrackingRange(8).updateInterval(2).notInPeaceful()
                     .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
+    /** Holds whoever falls through it. Its hub is what can be hit. */
+    public static final DeferredHolder<EntityType<?>, EntityType<LiftOphan>> LIFT_OPHAN = TYPES.register("lift_ophan",
+            key -> EntityType.Builder.of(LiftOphan::new, MobCategory.MONSTER).sized(2.4f, 0.8f).eyeHeight(0.6f).fireImmune().clientTrackingRange(12).updateInterval(1).notInPeaceful()
+                    .build(ResourceKey.create(Registries.ENTITY_TYPE, key)));
     /** Chokmah's miniboss: a wheel of three burning rings, 2 by 2. */
     public static final DeferredHolder<EntityType<?>, EntityType<GreaterOphan>> GREATER_OPHAN = TYPES.register("greater_ophan",
             key -> EntityType.Builder.of(GreaterOphan::new, MobCategory.MONSTER).sized(2.2f, 2.2f).eyeHeight(1.1f).fireImmune().clientTrackingRange(10).updateInterval(1).notInPeaceful()
@@ -81,6 +85,7 @@ public final class ChokmahMobs {
         egg("grey_creeper", CREEPER);
         egg("lidless", LIDLESS);
         egg("lesser_ophan", LESSER_OPHAN);
+        egg("lift_ophan", LIFT_OPHAN);
         egg("greater_ophan", GREATER_OPHAN);
     }
 
@@ -96,6 +101,7 @@ public final class ChokmahMobs {
     public static void register(IEventBus modBus) {
         TYPES.register(modBus);
         modBus.addListener(ChokmahMobs::attributes);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> FallCatch.forget());
         GreaterOphans.register(net.neoforged.neoforge.common.NeoForge.EVENT_BUS);
     }
 
@@ -106,6 +112,7 @@ public final class ChokmahMobs {
         event.put(SPIDER.get(), Spider.createAttributes().add(Attributes.FOLLOW_RANGE, 16 * SIGHT).add(Attributes.MAX_HEALTH, 20).build());
         event.put(CREEPER.get(), Creeper.createAttributes().add(Attributes.FOLLOW_RANGE, 16 * SIGHT).add(Attributes.MAX_HEALTH, 24).build());
         event.put(LESSER_OPHAN.get(), LesserOphan.createAttributes().build());
+        event.put(LIFT_OPHAN.get(), LiftOphan.createAttributes().build());
         event.put(GREATER_OPHAN.get(), GreaterOphan.createAttributes().build());
     }
 
