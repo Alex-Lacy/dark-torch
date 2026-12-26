@@ -20,7 +20,7 @@ final class WatcherBody {
     static void body(Rig r, FightState s) {
         if (!(s.act instanceof Act act) || act != Act.CAUGHT && act != Act.TAKES && act != Act.CHANGES && act != Act.SITS && (act != Act.SHOWS || s.more[2] == 0) && s.dying < 0) return;
         // The shard's light is on it, and there's no other here.
-        r.bright(true).tint(act == Act.SITS ? 0xFF9C968A : 0xFFE2DACA);
+        r.bright(true).tint(act == Act.SITS ? 0xFF9C968A : 0xFF6A645C);
         // One moment out of a walk, another each time. It doesn't move again until it isn't seen.
         float stride = Mth.sin(s.more[1] * 2.1f) > 0 ? 1 : -1, tilt = Mth.sin(s.more[1] * 5.3f);
         if (s.dying >= 0) {
