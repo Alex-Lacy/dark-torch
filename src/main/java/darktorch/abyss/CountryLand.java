@@ -43,7 +43,21 @@ final class CountryLand {
         };
     }
 
+    /** What's left of the paths between things that stand on one island. */
+    private static void paths(Builder b, Island i) {
+        if (Spots.of(i).size() < (i.find() < 0 ? 1 : 2) || !b.near(i, 0)) return;
+        BlockState[] of = Kit.states(i.slab() == AbyssMap.KETER ? "polished_crownstone|crownstone_bricks|crownstone_bricks" : "polished_sagestone|sagestone_bricks|sagestone_bricks");
+        b.columns(i, (x, z, hi, lo, n) -> {
+            if (Spots.path(i, x + 0.5, z + 0.5)) b.put(x, hi, z, of[(int) (b.hash(x, hi, z, 608) * of.length)]);
+        });
+    }
+
     static void dress(Builder b, Island i) {
+        ground(b, i);
+        if (Spots.on(i.slab())) paths(b, i);
+    }
+
+    private static void ground(Builder b, Island i) {
         if (i.country() == null || APART.contains(i.kind()) || !b.near(i, 10)) return;
         Ground ground = GROUND.get(i.country());
         if (ground != null) b.columns(i, (x, z, hi, lo, n) -> {
@@ -56,7 +70,7 @@ final class CountryLand {
                 if (s != null) b.put(x, hi - deep, z, s);
             }
         });
-        double level = AbyssMap.flat(i);
+        double level = i.find() >= 0 ? 0 : AbyssMap.flat(i);
         // Nothing stands between the throne and whoever is walking up to it.
         boolean throne = i.kind() == Kind.REMNANT && AbyssPlaces.remnant(i) == 0;
         if (i.country() == Countries.NETZACH_VINTAGE) vines(b, i, level);
@@ -69,6 +83,7 @@ final class CountryLand {
                 long x = gx * g.apart + (long) (AbyssMap.unit(h, 1) * g.apart), z = gz * g.apart + (long) (AbyssMap.unit(h, 2) * g.apart);
                 if (x + g.reach < b.vx || x - g.reach > b.vx + 15 || z + g.reach < b.vz || z - g.reach > b.vz + 15) continue;
                 if (AbyssMap.hypot(x + 0.5 - i.x(), z + 0.5 - i.z()) < (level > 0 ? level + 1 + g.reach * 0.6 : 0)) continue;
+                if (Spots.clear(i, x + 0.5, z + 0.5) < (Spots.on(i.slab()) ? g.reach * 0.6 - 0.5 : 1 + g.reach * 0.6)) continue;
                 if (throne && Math.abs(x - i.x()) < 5 + g.reach && z - i.z() > 0 && z - i.z() < 27 + g.reach) continue;
                 int[] c = AbyssMap.column(i, x + 0.5, z + 0.5);
                 // It stands on ground, not on a brink.
@@ -86,7 +101,7 @@ final class CountryLand {
         BlockState stake = AbyssSites.block("laurelwood_fence"), vine = AbyssSites.block("bramble_hedge");
         b.columns(i, (x, z, hi, lo, n) -> {
             long across = Math.floorMod(turned ? x : z, 5), along = turned ? z : x;
-            if (across != 0 || hi - lo < 3 || AbyssMap.hypot(x + 0.5 - i.x(), z + 0.5 - i.z()) < level + 2) return;
+            if (across != 0 || hi - lo < 3 || AbyssMap.hypot(x + 0.5 - i.x(), z + 0.5 - i.z()) < level + 2 || Spots.clear(i, x + 0.5, z + 0.5) < 2) return;
             if (AbyssMap.noise(i.hash() + 602, x / 11.0, z / 11.0) > 0.66) return;
             if (Math.floorMod(along, 5) == 0) for (int y = 1; y <= 3; y++) b.put(x, hi + y, z, stake);
             else if (AbyssMap.noise(i.hash() + 606, x / 3.0, z / 3.0) > 0.42) b.put(x, hi + 2, z, vine);

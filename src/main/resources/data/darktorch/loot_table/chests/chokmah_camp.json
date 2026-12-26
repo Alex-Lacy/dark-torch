@@ -54,7 +54,7 @@
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:torch",
+     "name": "darktorch:dark_torch",
      "weight": 3,
      "modifier": {
       "type": "minecraft:set_count",

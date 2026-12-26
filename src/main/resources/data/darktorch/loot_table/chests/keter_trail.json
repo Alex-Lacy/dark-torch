@@ -83,6 +83,19 @@
        "max": 3
       }
      }
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:golden_carrot",
+     "weight": 4,
+     "modifier": {
+      "type": "minecraft:set_count",
+      "count": {
+       "type": "minecraft:uniform",
+       "min": 1,
+       "max": 3
+      }
+     }
     }
    ]
   },
@@ -156,7 +169,7 @@
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:torch",
+     "name": "darktorch:dark_torch",
      "weight": 3,
      "modifier": {
       "type": "minecraft:set_count",
@@ -302,7 +315,7 @@
     {
      "type": "minecraft:item",
      "name": "darktorch:star_chart",
-     "weight": 2
+     "weight": 1
     }
    ]
   }

@@ -673,9 +673,11 @@ public final class AbyssGenerator extends ChunkGenerator {
             if (i.form().odd()) return Oddities.ash(i, x, z, n);
             if (i.kind() == Kind.POOL && d < 8) return 0;
             if (i.kind() == Kind.ARRIVAL && d < 5) return 0;
-            double deep = CountryLand.ash(i.country(), n * n * 7 - 0.1), level = AbyssMap.flat(i);
+            double deep = CountryLand.ash(i.country(), n * n * 7 - 0.1), level = i.find() >= 0 ? 0 : AbyssMap.flat(i), clear = Spots.clear(i, x + 0.5, z + 0.5);
             // Round anything built, only a dusting: enough to half bury a step.
             if (level > 0) deep = 0.15 + n * 0.5 + Math.max(0, deep - 0.6) * Math.clamp((d - level) / 6, 0, 1);
+            if (clear < 6) deep = Math.min(deep, 0.15 + n * 0.5 + Math.max(0, deep - 0.6) * Math.clamp(clear / 6, 0, 1));
+            if (Spots.path(i, x + 0.5, z + 0.5)) deep = Math.min(deep, 0.1 + n * 0.2);
             return (int) Math.max(0, Math.round(deep * 8));
         }
 
@@ -1022,11 +1024,11 @@ public final class AbyssGenerator extends ChunkGenerator {
 
         private void growths(Island i) {
             if (!Oddities.grown(i.form())) return;
-            double level = AbyssMap.flat(i);
+            double level = i.find() >= 0 ? 0 : AbyssMap.flat(i);
             boolean seeded = slab == AbyssMap.CHOKMAH && AbyssMap.unit(i.hash(), 50) < 0.17;
             columns(i, (x, z, hi, lo, n) -> {
                 double d = AbyssMap.hypot(x + 0.5 - i.x(), z + 0.5 - i.z());
-                if (d < level) return;
+                if (d < level || Spots.kept(i, x + 0.5, z + 0.5)) return;
                 int y = hi;
                 while (get(x, y + 1, z).getBlock() instanceof PaleAshBlock || get(x, y + 1, z).is(AbyssBlocks.PACKED_ASH.get())) y++;
                 BlockState ground = get(x, y, z);

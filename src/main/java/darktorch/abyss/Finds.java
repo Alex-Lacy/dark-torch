@@ -137,7 +137,7 @@ public final class Finds {
             BUILT.put(c, java.util.stream.IntStream.range(0, ALL.size()).filter(k -> ALL.get(k).share > 0 && (ALL.get(k).country == c || ALL.get(k).country == null && ALL.get(k).slab == c.slab)).toArray());
             // Those of the country first, then the floor's, dealt in among them.
             List<Integer> own = new ArrayList<>(), any = new ArrayList<>();
-            for (int k = 0; k < ALL.size(); k++) if (ALL.get(k).slab == c.slab && ALL.get(k).share == 0) if (ALL.get(k).country == c) own.add(k); else if (ALL.get(k).country == null) any.add(k);
+            for (int k = 0; k < ALL.size(); k++) if (ALL.get(k).slab == c.slab && ALL.get(k).share == 0) if (Spots.only(ALL.get(k).name)) continue; else if (ALL.get(k).country == c) own.add(k); else if (ALL.get(k).country == null) any.add(k);
             for (int k = 0; k < any.size(); k++) own.add(Math.min(own.size(), k * 4 + 2), any.get(k));
             IN.put(c, own.stream().mapToInt(Integer::intValue).toArray());
         }
