@@ -69,7 +69,7 @@ for i, (up, x, y, z, lean) in enumerate((('chest', 7, -43, 1, 12), ('body', -9, 
 
 # ==== Its head: low, and as wide as a gate ====
 s.part('neck', 'chest', (0, 0, -22), (-19, -18, -18, 38, 36, 22, hide(3, moss=1)), (-14, 14, -16, 28, 8, 18, hide(1.8, wet=1)), rot=(26, 0, 0))
-s.part('head', 'neck', (0, 0, -16), (-16, -14, -20, 32, 24, 22, hide(3.2, moss=.6)), (-20, -8, -40, 40, 16, 24, hide(3.3, worn=.04)), (-17, -11, -38, 34, 4, 22, hide(3.6)), rot=(-14, 0, 0))
+s.part('head', 'neck', (0, 0, -16), (-16, -14, -20, 32, 24, 22, hide(3.2, moss=.6)), (-20, -8, -40, 40, 16, 24, hide(3.3, worn=.04)), (-17, -11, -38, 34, 4, 22, hide(3.6)), (-19.5, 7, -41, 39, 4, 27, hide(2.7)), rot=(-14, 0, 0))
 # One plate of iron over the brow, that was skull once and still is.
 s.part('brow', 'head', (0, -13, -14), (-18, -5, -8, 36, 8, 14, lambda p: bone(IRON, 3.2)(p) if p.face != 'bottom' else pick(IRON, .6)), (-13, -9, -4, 26, 5, 9, bone(IRON, 3)), rot=(10, 0, 0))
 for q, k in SIDES:
@@ -79,13 +79,11 @@ for q, k in SIDES:
     s.part(f'horn_b_{q}', f'horn_{q}', (12 * k, 0, 0), (0 if k > 0 else -14, -3, -3, 14, 6, 6, horn(BRASS, along='x', ring=4, base=3), {'share': 'horn_b'}), rot=(0, 52 * k, 10 * k))
     s.part(f'horn_c_{q}', f'horn_b_{q}', (12.6 * k, 0, 0), (0 if k > 0 else -11, -2, -2, 11, 4, 4, horn(BRASS, along='x', ring=4, base=3.8), {'share': 'horn_c'}), rot=(0, 34 * k, -28 * k))
     s.part(f'ear_{q}', 'head', (15 * k, -9, -1), (0 if k > 0 else -13, -3, -1, 13, 8, 2, lambda p: None if p.y > 3 + 4 * abs(p.noise(p.X, 0, 0, 2)) + 1 else hide(2.8)(p)), rot=(0, -24 * k, 28 * k))
-teeth = lambda p: (pick(TUSK, 3 - p.y * .25 + (p.x % 5 == 1)) if p.x % 5 in (0, 1, 2) else pick(HIDE, .3)) if p.face not in ('top', 'bottom') else pick(HIDE, .3)
-s.part('gum', 'head', (0, 8, -20), (-17, 0, -18, 34, 4, 30, teeth))
-s.part('jaw', 'head', (0, 9, -2), (-18, 0, -37, 36, 9, 38, hide(2.8, wet=.4)), (-15, -3, -34, 30, 4, 32, teeth), (-12, 8, -30, 24, 4, 26, hide(1.8, wet=1)))
-s.part('beard', 'jaw', (0, 9, -26), (-14, 0, -4, 28, 24, 8, lambda p: None if p.face in ('top', 'bottom') or p.y > 23 - 13 * abs(p.noise(p.round * 1.2, 0, 2, 1)) or p.round % 3 == 2 else pick(MOSS, 3 - 2.4 * p.y / p.h + (p.round % 2))))
-for q, k in SIDES:
-    s.part(f'tusk_{q}', 'jaw', (15.6 * k, 0, -32), (-3, -13, -3, 6, 16, 6, horn(TUSK, ring=4, base=2.4), {'share': 'tusk'}), rot=(24, 0, 14 * k))
-    s.part(f'tusk_b_{q}', f'tusk_{q}', (0, -12, 0), (-2, -11, -2, 4, 12, 4, horn(TUSK, ring=4, base=3.2), {'share': 'tusk_b'}), rot=(-34, 0, -10 * k))
+# Slabs for grinding trees with. They're behind the lips until it roars.
+teeth = lambda p: (pick(TUSK, 2.6 - p.y * .2 + .5 * p.noise(p.X, p.Y, p.Z, 3) + .5 * (p.x % 7 < 2)) if p.x % 7 != 6 else pick(HIDE, .3)) if p.face not in ('top', 'bottom') else pick(TUSK, 1.4 + .6 * p.noise(p.X, p.Y, p.Z, 2))
+s.part('gum', 'head', (0, 8, -20), (-17, 0, -18, 34, 6, 30, teeth))
+s.part('jaw', 'head', (0, 9, -2), (-18, 0, -37, 36, 9, 38, hide(2.8, wet=.4)), (-15, -5, -34, 30, 6, 32, teeth), (-12, 8, -30, 24, 4, 26, hide(1.8, wet=1)))
+s.part('beard', 'jaw', (0, 9, -26), (-14, 0, -4, 28, 16, 8, lambda p: None if p.face in ('top', 'bottom') or p.y > 15 - 9 * abs(p.noise(p.round * 1.2, 0, 2, 1)) or p.round % 3 == 2 else pick(MOSS, 3 - 2.4 * p.y / p.h + (p.round % 2))))
 
 
 # ==== He moveth his tail like a cedar ====
@@ -170,22 +168,22 @@ def walks(t):
     f = {n: step(t, o, n) for n, o in dict(hl=0, fl=.22, hr=.5, fr=.72).items()}
     # Weight goes over the feet that are down, and drops onto each as it lands.
     drop = sum(max(0, 1 - ((t + o) % 1) / .16) for o in (0, .22, .5, .72))
-    return dict(f, by=(3.4 * sin(a + .9), -3 - 1.7 * drop, 0), body=(0, 0, -2 * sin(a + .9)), chest=(0, 3.4 * sin(a), 2.4 * sin(a + .6)), hips=(0, -3 * sin(a), 2.6 * sin(a - .6)), neck=(4 + 3.4 * sin(2 * a), -4 * sin(a), 0), head=(-6 - 2 * sin(2 * a - .8), -2 * sin(a), 0), jaw=2, tail=(18 * sin(a - .8), -4), lag=.24, sway=(1.6 * sin(2 * a - 1), 2.6 * sin(a - .6)), ears=6 * sin(2 * a), beard=6 * sin(2 * a - 1.4))
+    return dict(f, by=(5 * sin(a + .9), -3.4 - 2.6 * drop, 0), body=(0, 0, -2.4 * sin(a + .9)), chest=(0, 4.4 * sin(a), 5 * sin(a + .6)), hips=(0, -4 * sin(a), 5.4 * sin(a - .6)), neck=(4 + 3.4 * sin(2 * a), -4 * sin(a), 0), head=(-6 - 2 * sin(2 * a - .8), -2 * sin(a), 0), jaw=2, tail=(18 * sin(a - .8), -4), lag=.24, sway=(1.6 * sin(2 * a - 1), 2.6 * sin(a - .6)), ears=6 * sin(2 * a), beard=6 * sin(2 * a - 1.4))
 
 
 go('WALK', 5, [(5 * i / 40, walks(2 * i / 40)) for i in range(41)], loop=True, step=.12)
-LAID = dict(by=(0, -34, 0), fl=(24, 4, 44), fr=(-24, 4, 40), hl=(30, 4, -18), hr=(-30, 4, -18))
+LAID = dict(by=(0, -34, 0), fl=(34, 4, 58), fr=(-32, 4, 52), hl=(42, 4, -44), hr=(-42, 4, -40))
 
 
 def lies(t):
     a = tau * t
-    return dict(LAID, by=(0, -34 + .9 * sin(2 * a), 0), chest=(2 + .8 * sin(2 * a), 0, 0), neck=(-4 + 2 * sin(2 * a - .5), 8 * sin(a), 0), head=(-8 - sin(2 * a - .5), 4 * sin(a), 3 * sin(a)), jaw=1 + 3 * max(0, sin(2 * a)) ** 3, tail=(12 * sin(a), 14), lag=-.15, sway=(1.4 * sin(2 * a), 1.2 * sin(a)), ears=18 * max(0, sin(3 * a)) ** 6, beard=2 * sin(2 * a))
+    return dict(LAID, by=(0, -34 + .9 * sin(2 * a), 0), chest=(3 + .8 * sin(2 * a), 0, 0), neck=(1.5 + .8 * sin(2 * a - .5), 4 * sin(a), 0), head=(-11.5 - .8 * sin(2 * a - .5), 3 * sin(a), 1.5 * sin(a)), jaw=0, tail=(10 * sin(a), 1), lag=-.15, sway=(1.4 * sin(2 * a), 1.2 * sin(a)), ears=18 * max(0, sin(3 * a)) ** 6, beard=-100 + 2 * sin(2 * a))
 
 
 go('LIE', 10, [(.25 * i, lies(i / 40)) for i in range(41)], loop=True)
 SHK = lambda n, k, much: dict(by=(2 * k * much, -4, 0), body=(0, 0, 5 * k * much), chest=(0, 0, -7 * k * much if n % 2 else -5 * k * much), hips=(0, 0, 6 * k * much), neck=(2, -8 * k * much, 0), head=(-8, -6 * k * much, 16 * k * much), jaw=6, ears=40 * k * much, sway=(0, -16 * k * much), tail=(-26 * k * much, 0), lag=-.3, beard=0)
 go('SHAKE', 4.2, [(0, {}), (.6, dict(neck=(8, 30, 0), head=(-6, 20, 10), ears=20)), (1.2, dict(neck=(8, 32, 0), head=(-6, 22, 12), ears=-6)), (1.6, dict(by=(0, -5, 0), neck=(12, 0, 0), head=(-4, 0, 0)))] + [(1.85 + .19 * i, SHK(i, (-1) ** i, sin(pi * (i + 1) / 8))) for i in range(7)] + [(3.25, dict(by=(0, -3, 0), neck=(4, 0, 0), jaw=8, sway=(4, 2))), (3.6, dict(by=(0, -1, 0), neck=(-2, 0, 0), head=(-4, 0, 0), jaw=1, sway=(-2, -1))), (4.2, {})], step=.1)
-BELL = dict(by=(0, 2, -4), body=(-5, 0, 0), chest=(-8, 0, 0), neck=(-44, 0, 0), head=(-10, 0, 0), jaw=34, ears=-20, tail=(0, -16))
+BELL = dict(by=(0, 2, -4), body=(-5, 0, 0), chest=(-8, 0, 0), neck=(-44, 0, 0), head=(-10, 0, 0), jaw=34, ears=-20, tail=(0, -9))
 go('ROAR', 4.6, [(0, {}), (.7, dict(by=(0, -6, 3), chest=(5, 0, 0), neck=(16, 0, 0), head=(10, 0, 0), jaw=2, sway=(-3, 0))), (1.4, dict(BELL, jaw=12, neck=(-30, 0, 0))), (1.75, BELL)] + [(1.75 + .16 * i, dict(BELL, neck=(-45 + 2 * (i % 2), 5 * sin(i * .7), 0), jaw=34 + 3 * (i % 2), sway=(3 * (-1) ** i, 0), beard=8 * (-1) ** i)) for i in range(1, 11)] + [(3.7, dict(BELL, chest=(-2, 0, 0), neck=(-16, 0, 0), jaw=10, by=(0, -2, 0))), (4.1, dict(by=(0, -4, 0), neck=(8, 0, 0), jaw=3, sway=(3, 0))), (4.6, {})])
 s.settle(but=('GRAZE', 'WALK', 'SHAKE', 'ROAR', 'LIE'))
 MADE = [s]
