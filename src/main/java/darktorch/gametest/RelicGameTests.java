@@ -784,6 +784,13 @@ final class RelicGameTests {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.living.LivingDropsEvent(twin, level.damageSources().generic(), drops, true));
         check(helper, drops.stream().noneMatch(d -> d.getItem().is(net.minecraft.world.item.Items.IRON_INGOT) || d.getItem().is(net.minecraft.world.item.Items.CARROT) || d.getItem().is(net.minecraft.world.item.Items.POTATO)),
                 "no rare drop from the second: " + drops.stream().map(d -> d.getItem().toString()).toList());
+        // The two halves are held fast, even in the air, and then step apart, the first to its right.
+        var kept = z.position();
+        z.setDeltaMovement(1, 1, 1);
+        var tick = new net.neoforged.neoforge.event.tick.EntityTickEvent.Pre(z);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(tick);
+        check(helper, tick.isCanceled() && z.position().equals(kept), "a mob coming apart should be held still");
+        check(helper, twin.position().equals(kept) && twin.yBodyRot == z.yBodyRot, "both halves should start as one mob");
         for (var e : new net.minecraft.world.entity.Entity[] {z, twin, slime, other, piece, villager, nitwit, trader}) if (e != null) e.discard();
         darktorch.relic.Divider.rest(p, false);
         Relics.takeOff(p, Relics.DIVIDER.get());

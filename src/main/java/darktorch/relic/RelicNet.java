@@ -126,6 +126,7 @@ public final class RelicNet {
             if (c.player() instanceof ServerPlayer p) RelicEvents.use(p, m.key);
         });
         VesselNet.payloads(event);
+        Divider.payloads(net);
         net.playToClient(Chests.TYPE, Chests.CODEC, (m, c) -> chests.accept(m.at));
         net.playToClient(Burst.TYPE, Burst.CODEC, (m, c) -> burst.accept(m));
     }

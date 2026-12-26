@@ -49,8 +49,8 @@ public final class WornShapes {
             return flasks > 0 ? name + "_" + Math.min(3, flasks) : name;
         }
         if (stack.is(Relics.PILGRIMS_BADGE.get())) {
-            int camps = stack.getOrDefault(Relics.CAMPS.get(), 0);
-            return camps >= 30 ? name + "_30" : camps >= 15 ? name + "_15" : camps >= 5 ? name + "_5" : name;
+            int lit = darktorch.relic.PilgrimsBadge.lit(stack);
+            return lit > 0 ? name + "_" + lit : name;
         }
         if (stack.is(Relics.FOUR_RIVERS.get())) return name + "_" + darktorch.relic.MalkuthRelics.river(stack).name().toLowerCase(java.util.Locale.ROOT);
         if (stack.is(Relics.DIVIDER.get()) && wearer != null && wearer.level().getGameTime() < stack.getOrDefault(Relics.RESTS_UNTIL.get(), 0L)) return name + "_resting";
