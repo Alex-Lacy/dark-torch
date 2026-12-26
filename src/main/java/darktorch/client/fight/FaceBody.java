@@ -8,7 +8,7 @@ import net.minecraft.util.Mth;
 final class FaceBody {
     private FaceBody() {}
 
-    private static final String SKIN = "darktorch:abyss/deep_fold", LASH = "darktorch:fight/old_bone", IRIS = "darktorch:abyss/deep_iris", BLACK = "darktorch:fight/lampblack", LIGHT = "darktorch:fight/light", BALL = "darktorch:abyss/deep_eye";
+    private static final String SKIN = "darktorch:abyss/deep_fold", LASH = "darktorch:abyss/deep_lash", RIM = "darktorch:abyss/deep_rim", IRIS = "darktorch:abyss/deep_iris", BLACK = "darktorch:abyss/deep_pupil", LIGHT = "darktorch:abyss/deep_pupil_lit", BALL = "darktorch:abyss/deep_eye";
     private static final int AWAKE = 0x200;
 
     /** How far the lids are over it, from 0 to 1. */
@@ -58,7 +58,7 @@ final class FaceBody {
                     double top = 0.02 + (z < k ? high : 0) * over;
                     r.box(SKIN, x - 0.5, top - 0.45, side > 0 ? a : -b, x + 0.5, top, side > 0 ? b : -a);
                 }
-                if (moves && over > 0.01f && over < 0.99f) r.tint(0xFFB8B4B4).box(IRIS, x - 0.5, -0.42 + high * over, side * at - 0.05, x + 0.5, 0.05 + high * over, side * at + 0.05).plain();
+                if (moves && over > 0.01f && over < 0.99f) r.box(RIM, x - 0.5, -0.42 + high * over, side * at - 0.05, x + 0.5, 0.05 + high * over, side * at + 0.05);
                 if (lid == Lid.SEAM || lid == Lid.HAIR) {
                     // Where it'll part, first a thread and then a finger wide.
                     double w = lid == Lid.HAIR ? 0.05 * Mth.clamp((40 - t) / 10, 0, 1) : 0.03 + 0.14 * Mth.clamp(t / FaceOfTheDeep.SEAM, 0, 1);
@@ -73,18 +73,11 @@ final class FaceBody {
                     float off = x - 0.25f + n * 0.5f, own = Mth.sin(off * 12.9f + side) * 7;
                     // Lying out over the skin, or stood on end.
                     float lies = Mth.lerp(up, 78, lid == Lid.SHUTS || lid == Lid.FLUTTERS ? -22 : 4);
-                    r.push().move(off, moves ? high * over : high, side * (moves ? at + 0.06f : 0.06f)).nod(side * (lies + own * 0.6f) + rattle * Mth.sin(off * 5)).lean(own).tint(0xFF9A9A9A);
-                    r.stand(LASH, 0.13, 0.7, 0.13).move(0, 0.66, 0).nod(side * -16).stand(LASH, 0.09, 0.6, 0.09).move(0, 0.56, 0).nod(side * -18).stand(LASH, 0.05, 0.5, 0.05).plain().pop();
+                    r.push().move(off, moves ? high * over : high, side * (moves ? at + 0.06f : 0.06f)).nod(side * (lies + own * 0.6f) + rattle * Mth.sin(off * 5)).lean(own);
+                    r.stand(LASH, 0.13, 0.7, 0.13).move(0, 0.66, 0).nod(side * -16).stand(LASH, 0.09, 0.6, 0.09).move(0, 0.56, 0).nod(side * -18).stand(LASH, 0.05, 0.5, 0.05).pop();
                 }
             }
         }
-    }
-
-    /** A flat round thing, or near enough. */
-    private static void disc(Rig r, String of, double out, double y) {
-        r.push();
-        for (int k = 0; k < 4; k++) r.box(of, -out, y - 0.01 + k * 0.0005, -out * 0.414, out, y + k * 0.0005, out * 0.414).turn(45);
-        r.pop();
     }
 
     /** What its lips do before anything comes out of them: 1 is parted, 2 is pursed and 4 is peeled back. The lips themselves are blocks. */
@@ -120,9 +113,10 @@ final class FaceBody {
             case "pupil" -> {
                 boolean lit = s.state == 3;
                 float breathes = 1 + 0.05f * Mth.sin(s.age * 0.07f);
-                disc(r, IRIS, 2.7, 0.02);
+                // All of the iris is one picture, six blocks across, with room round it.
+                r.push().size(6, 1, 6).box(IRIS, -0.5, 0.01, -0.5, 0.5, 0.02, 0.5).pop();
                 if (lit) r.bright(true);
-                disc(r, lit ? LIGHT : BLACK, 1.5 * breathes, 0.035);
+                r.size(3 * breathes, 1, 3 * breathes).box(lit ? LIGHT : BLACK, -0.5, 0.02, -0.5, 0.5, 0.035, 0.5);
                 r.plain();
             }
             case "lips" -> lips(r, s);
