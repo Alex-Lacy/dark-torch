@@ -52,7 +52,8 @@ final class NetzachGameTests {
         add(event, env, "dead_get_up_and_give_once", NetzachGameTests::rises);
         add(event, env, "burning_ends_it", NetzachGameTests::burns);
         add(event, env, "ravens_end_it", NetzachGameTests::ravens);
-        add(event, env, "ravens_follow_their_token", NetzachGameTests::token);
+        // On its own: a flock let loose next door scares a raven off before it has seen who carries the token.
+        add(event, event.registerEnvironment(DarkTorchMod.id("netzach_ravens_token")), "ravens_follow_their_token", NetzachGameTests::token);
         add(event, env, "unkindness_moves_on", NetzachGameTests::moves);
         add(event, env, "risen_player_keeps_every_item", NetzachGameTests::keeps);
         add(event, env, "pomegranate_holds_you_down", NetzachGameTests::bound);
