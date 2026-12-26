@@ -31,12 +31,13 @@ public final class RelicLoot {
     public enum Floor { CHOKMAH, BINAH, DAAT, CHESED, GEVURAH, TIFERET, NETZACH, HOD, YESOD, MALKUTH }
 
     /**
-     * Balance's one table for all ten floors (balance/relics/00-rules-and-chances.md, section 3, 25 December): chance = share /
-     * (target hours x relic chests an hour), with targets of 2, 6, 13 and 33 hours for Assiah, Yetzirah, Briah and Atziluth, and
-     * each floor's target number of relic chests an hour, so a new measurement changes one number here.
+     * Balance's one table for all ten floors (balance/relics/00-rules-and-chances.md, section 3; floor-changes.md, Part N1): chance =
+     * share / (target hours x relic chests an hour), with AL's targets (26 December) of 2, 6, 10 and 24 hours of natural play for
+     * Assiah, Yetzirah, Briah and Atziluth, and each floor's relic chests in an hour of natural play (40 minutes exploring, 20
+     * fighting and the rest), so a new measurement changes one number here.
      */
-    static final double[] HOURS = {2, 6, 13, 33};
-    static final double[] CHESTS_AN_HOUR = {9, 6, 5, 15, 6, 9, 9, 12, 9, 2};
+    static final double[] HOURS = {2, 6, 10, 24};
+    static final double[] CHESTS_AN_HOUR = {8, 5.5, 4, 8.5, 5.5, 6, 5.5, 10, 9, 1};
 
     /**
      * Which floor and grade pairs have their relic scenes built. A relic that lies in a scene shares its grade's budget half and
