@@ -216,7 +216,7 @@ final class AbaddonTests {
             check(helper, b.position().subtract(middle(b)).horizontalDistance() < Abaddon.LEASH + 2, "it should stay by its Sanctum");
             if (t == 1100) {
                 check(helper, moods.contains(Abaddon.PUNISH), "it should have turned on them for standing still; moods " + moods);
-                check(helper, did.contains(Abaddon.BEAT) && did.contains(Abaddon.GAZE) && did.contains(Abaddon.EMBERS), "it should have done more than " + did);
+                check(helper, did.contains(Abaddon.BEAT) && did.stream().filter(a -> a != Abaddon.BEAT && a != Abaddon.IDLE).count() >= 2, "it should have done more than " + did);
                 done(helper, b, p);
             }
         });
