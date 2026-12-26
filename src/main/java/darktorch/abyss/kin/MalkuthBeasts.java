@@ -114,10 +114,10 @@ public final class MalkuthBeasts {
     /** The harmless three. They come in the dark like everything here, but they don't come for you. */
     static void tick(ServerLevel level, ServerPlayer p) {
         if ((level.getGameTime() + p.getId() * 7L) % EVERY != 0) return;
+        AbyssMap map = AbyssLight.map(level);
+        if (map == null) return;      // Only the Abyss has one.
         RandomSource r = level.getRandom();
-        // Only the Abyss has a kingdom (a game test's level doesn't).
-        if (AbyssLight.map(level) == null) return;
-        Kingdom land = AbyssLight.map(level).kingdom;
+        Kingdom land = map.kingdom;
         Vec3 v = Slabs.virtual(p.position());
         double dx = p.getX() - v.x, dz = p.getZ() - v.z;
         // Owls roost over real light: temples, and the rims of the pits. Walk towards the screaming and you come to one.
@@ -162,8 +162,9 @@ public final class MalkuthBeasts {
 
     /** Puts one lot of them at a place that has been found fit, unless there's a lot of them there already. */
     static boolean spawn(ServerLevel level, BlockPos at, RandomSource r, int room) {
-        if (AbyssLight.map(level) == null) return false;
-        Kingdom land = AbyssLight.map(level).kingdom;
+        AbyssMap map = AbyssLight.map(level);
+        if (map == null) return false;
+        Kingdom land = map.kingdom;
         double x = Slabs.virtualX(at.getX()), z = Slabs.virtualZ(at.getZ());
         boolean town = land.sites(x - 48, z - 48, x + 48, z + 48).stream().anyMatch(s -> s.kind() == Kingdom.Kind.TOWN || s.kind() == Kingdom.Kind.CITY);
         Kingdom.Quarter in = land.ground(x, z).quarter();
@@ -590,6 +591,8 @@ public final class MalkuthBeasts {
         private @Nullable BlockPos glow;
         /** Where it goes with what it took: out in front of whoever it was, so that they watch it go. */
         private @Nullable Vec3 off;
+        /** Who it can hear and is trying to get a sight of. */
+        private @Nullable Player after;
         private int chase, carried;
 
         public ScreechOwl(EntityType<? extends Animal> type, Level level) {
@@ -623,6 +626,16 @@ public final class MalkuthBeasts {
             return AbyssRules.canHurt(p) && hand(p) != null && (last == null || now - last > LEAVES_ALONE || now < last);
         }
 
+        /** Somewhere it can see whoever it's after from, or at least near them. */
+        private @Nullable Vec3 inView(ServerLevel level) {
+            if (after == null || !after.isAlive() || after.level() != level || !fair(after) || distanceToSqr(after) > SEES * SEES) {
+                after = null;
+                return null;
+            }
+            Vec3 at = inSightOf(level, after, 7, 15, 12);
+            return at != null ? at : somewhere(level, after.position(), 7, 15, 12);
+        }
+
         @Override
         protected void step(ServerLevel level) {
             shine(level);
@@ -650,13 +663,18 @@ public final class MalkuthBeasts {
                         else if (to(mark.getEyePosition(), 0.55) < 3) act(SNATCH);
                         return;
                     }
+                    // It couldn't get to the last one, and there's somebody it still can't see.
+                    if (perch == null && !laden()) perch = inView(level);
                     if (perch == null) perch = laden() ? somewhere(level, off == null ? position() : off, 0, 10, 10) : somewhere(level, position(), 8, 22, 14);
                     if (perch != null && level.getBlockState(BlockPos.containing(perch).below()).getBlock() instanceof PitchBlock) perch = null;
                     if (perch == null && laden() && off != null && random.nextInt(20) == 0) off = null;
                     if (perch == null) to(position().add(getLookAngle().x * 3, 0.4, getLookAngle().z * 3), 0.3);
                     boolean there = perch != null && sit(0.5);
                     if (laden() && (there || carried > PUTS_DOWN)) putDown(level);
-                    if (there) act(0);
+                    if (there) {
+                        after = null;
+                        act(0);
+                    }
                 }
                 default -> {
                     if (perch == null) {
@@ -673,7 +691,8 @@ public final class MalkuthBeasts {
                         act(SCREECH);
                     } else if (at > 60 && p != null && random.nextInt(60) == 0) {
                         // It can hear there's somebody, and goes where it can see them.
-                        perch = somewhere(level, p.position(), 7, 15, 12);
+                        after = p;
+                        perch = inView(level);
                         act(FLY);
                     } else if (random.nextInt(500) == 0) {
                         mark = null;
@@ -736,6 +755,7 @@ public final class MalkuthBeasts {
             if (hurt && isAlive()) {
                 if (laden()) putDown(level);
                 mark = null;
+                after = null;
                 perch = null;
                 act(FLY);
             }
