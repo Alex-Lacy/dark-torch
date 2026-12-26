@@ -129,9 +129,19 @@ public final class Divider {
         else p.getPersistentData().remove(RESTED);
     }
 
-    /** The second carries little: nothing scarce. */
+    /**
+     * The second carries little: only what its kind always drops, never what only a player's kill brings (a zombie's iron, carrot or
+     * potato), and nothing on the never-list or that is a relic. Its drops are rolled again as if no player had killed it.
+     */
     static void twinDrops(LivingDropsEvent event) {
-        if (event.getEntity().getPersistentData().contains(TWIN)) event.getDrops().removeIf(d -> d.getItem().is(NEVER) || Grade.of(d.getItem()) != null);
+        var e = event.getEntity();
+        if (!e.getPersistentData().contains(TWIN) || !(e.level() instanceof ServerLevel level)) return;
+        var table = e.getLootTable();
+        java.util.List<net.minecraft.world.item.ItemStack> rolled = new java.util.ArrayList<>();
+        if (table.isPresent()) e.dropFromLootTable(level, event.getSource(), false, table.get(), rolled::add);
+        event.getDrops().clear();
+        for (var stack : rolled) if (!stack.is(NEVER) && Grade.of(stack) == null)
+            event.getDrops().add(new net.minecraft.world.entity.item.ItemEntity(level, e.getX(), e.getY(), e.getZ(), stack));
     }
 
     /** Both halves give half experience. */
