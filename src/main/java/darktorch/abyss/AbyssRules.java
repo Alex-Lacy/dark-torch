@@ -81,7 +81,8 @@ public final class AbyssRules {
             int slab = slab(e);
             if (slab == AbyssMap.KETER && e instanceof LivingEntity && e.onGround()) prints(level, e);
             else if (slab == AbyssMap.CHOKMAH && time % 10 == 0 && (e instanceof LivingEntity || e instanceof ItemEntity)) burning.add(e);
-            else if (slab == AbyssMap.GEVURAH) hot.add(e);
+            // Decorations (displays, frames, paintings) never burn, steam or move, and they're most of what's there.
+            else if (slab == AbyssMap.GEVURAH && !(e instanceof net.minecraft.world.entity.Display) && !(e instanceof net.minecraft.world.entity.decoration.HangingEntity)) hot.add(e);
             if (slab > AbyssMap.KETER && slab < AbyssMap.FLOORS && time % 5 == 0 && e instanceof Mob m && e instanceof Enemy) AbyssSpawner.hold(level, map, m);
         }
         for (Entity e : burning) burn(level, map, e, time);

@@ -113,6 +113,7 @@ public final class Abyss {
         Unheard.register(gameBus);
         Mire.register(gameBus);
         gameBus.addListener(Keepers::died);
+        gameBus.addListener(Keepers::stopped);
         gameBus.addListener(Keepers::used);
         gameBus.addListener(Keepers::rocket);
         gameBus.addListener(Abyss::tick);
@@ -239,6 +240,7 @@ public final class Abyss {
     }
 
     private static boolean hasPlayerPassenger(Entity e) {
+        if (!e.isVehicle()) return false;
         for (Entity p : e.getIndirectPassengers()) if (p instanceof Player) return true;
         return false;
     }

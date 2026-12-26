@@ -157,6 +157,7 @@ final class RelicEvents {
         bus.addListener(RelicEvents::expired);
         bus.addListener(LampRoom::tick);
         bus.addListener(LampRoom::stopped);
+        bus.addListener(BrassChoir::stopped);
         bus.addListener(RelicEvents::joined);
         bus.addListener(RelicEvents::commands);
     }

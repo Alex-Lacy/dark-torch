@@ -99,6 +99,8 @@ public final class King {
         EFFECTS.register(modBus);
         modBus.addListener(King::attributes);
         gameBus.addListener(KingFight::placed);
+        // A fight the server stopped in the middle of lets go of its King, and of his world with him.
+        gameBus.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> KingFight.FIGHTS.clear());
         gameBus.addListener(King::oiled);
         BLOCK_ENTITIES.register(modBus);
         gameBus.addListener(KingsDue::tick);

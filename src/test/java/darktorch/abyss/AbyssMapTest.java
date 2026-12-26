@@ -25,6 +25,17 @@ class AbyssMapTest {
         assertFalse(new HashSet<>(all(MAP, 1, 300)).equals(new HashSet<>(all(new AbyssMap(AbyssMap.abyssSeed(2)), 1, 300))));
     }
 
+    /** Islands and vents are remembered once worked out: what is remembered is what working them out afresh gives. */
+    @Test
+    void rememberedIslandsAreTheSameAsFreshOnes() {
+        for (int slab = 0; slab < AbyssMap.FLOORS; slab++) {
+            List<AbyssMap.Island> first = all(MAP, slab, 400), fresh = all(new AbyssMap(AbyssMap.abyssSeed(1)), slab, 400);
+            assertEquals(fresh, first, "floor " + slab);
+            assertEquals(first, all(MAP, slab, 400), "floor " + slab + ", asked again");
+            for (AbyssMap.Island i : first) assertEquals(AbyssMap.fumaroles(i), AbyssMap.fumaroles(i));
+        }
+    }
+
     /** Each chunk asks only for the islands near it: none may be missing there that a wider look finds. */
     @Test
     void everyChunkSeesEveryIslandThatReachesIt() {
