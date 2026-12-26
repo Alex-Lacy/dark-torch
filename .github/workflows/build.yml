@@ -21,6 +21,12 @@ on:
 permissions:
   contents: write
 
+# Every push to main is a release, numbered from the tags already there. Two merges close together would both pick the
+# same number, and the second release would fail, so main's runs go one at a time. Pull requests still run side by side.
+concurrency:
+  group: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'main-release' || format('run-{0}', github.run_id) }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest

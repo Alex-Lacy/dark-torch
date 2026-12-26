@@ -1410,13 +1410,21 @@ final class RelicGameTests {
     static void keraunos(GameTestHelper helper, ServerPlayer p) {
         use(p, new ItemStack(Relics.KERAUNOS.get()));
         check(helper, darktorch.relic.KeraunosItem.raging(p), "using it should raise the storm");
-        Zombie z = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(1, 1, 3));
+        // Two blocks off, on ground that ticks: a plot's edge can fall in a chunk that never wakes, and nothing finds a creature there.
+        BlockPos spot = new BlockPos(1, 1, 3);
+        for (BlockPos c : new BlockPos[] {new BlockPos(1, 1, 3), new BlockPos(1, 1, -1), new BlockPos(3, 1, 1), new BlockPos(-1, 1, 1)})
+            if (helper.getLevel().isPositionEntityTicking(helper.absolutePos(c))) {
+                spot = c;
+                break;
+            }
+        Zombie z = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, spot);
         z.setHealth(10);
         darktorch.relic.KeraunosItem.rainOn(p);
         // Said in full, because this has failed now and then on CI and never here: which half failed, and what could have stopped it.
         String why = " (health " + z.getHealth() + " of " + z.getMaxHealth() + ", strength " + z.hasEffect(MobEffects.STRENGTH)
                 + ", " + p.distanceTo(z) + " blocks off, healing held by the Clerk's Crown " + darktorch.relic.ClerksCrown.bound(z, darktorch.relic.ClerksCrown.Decree.HEAL)
-                + ", the Poisoner " + darktorch.relic.HodArms.poisoned(z) + ", the Red Death " + darktorch.relic.RedDeath.marked(z) + ")";
+                + ", the Poisoner " + darktorch.relic.HodArms.poisoned(z) + ", the Red Death " + darktorch.relic.RedDeath.marked(z)
+                + (helper.getLevel().isPositionEntityTicking(z.blockPosition()) ? "" : ", on ground that doesn't tick") + ")";
         check(helper, z.hasEffect(MobEffects.STRENGTH), "its rain should charge the zombie" + why);
         check(helper, z.getHealth() > 10, "its rain should heal the zombie" + why);
         float was = z.getHealth();

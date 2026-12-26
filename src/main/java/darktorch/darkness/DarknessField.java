@@ -190,6 +190,16 @@ public final class DarknessField {
         return sources.size();
     }
 
+    /** Whether any dark source but the one at {@code except} (a block, a carried one, or a zone) could reach {@code at}. For tests run side by side. Game thread. */
+    public boolean otherSourceReaches(BlockPos at, @org.jspecify.annotations.Nullable BlockPos except) {
+        java.util.function.Predicate<DarkCube> near = c -> (except == null || c.x != except.getX() || c.y != except.getY() || c.z != except.getZ())
+                && Math.max(Math.abs(c.x - at.getX()), Math.max(Math.abs(c.y - at.getY()), Math.abs(c.z - at.getZ()))) <= c.strength;
+        for (DarkCube c : sources.values()) if (near.test(c)) return true;
+        for (DarkCube c : carried.values()) if (near.test(c)) return true;
+        for (Zone z : zones.values()) if (!z.sun && Math.max(Math.abs(z.x - at.getX()), Math.max(Math.abs(z.y - at.getY()), Math.abs(z.z - at.getZ()))) <= z.core + Zone.FADE) return true;
+        return false;
+    }
+
     // ---- Events (any thread) ----
 
     /** A block changed. Cheap unless it is or was a dark block, or the level has some. */
