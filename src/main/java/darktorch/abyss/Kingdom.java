@@ -358,6 +358,30 @@ public final class Kingdom {
 
     // ---- The last roots ----
 
+    /** Where the last root goes up into the dark. Its fungus ends a little below, and whoever climbs on is carried the rest of the way: about three minutes up at a ladder's pace, and not fifty. */
+    public static final int DARK = LEVEL + 440;
+    private final ConcurrentHashMap<Long, int[]> hearths = new ConcurrentHashMap<>();
+
+    /** The fire at a root's foot: its ground, on the side towards the altar unless there's something better round it. */
+    public int[] hearth(Hearts.Heart h) {
+        return hearths.computeIfAbsent(h.key(), k -> {
+            double[] c = root(h, Slabs.exactDepth(AbyssMap.MALKUTH, LEVEL + 2));
+            Altar a = altar(c[0], c[1]);
+            double to = Math.atan2(a.z - c[1], a.x - c[0]), least = Double.MAX_VALUE;
+            int[] best = null;
+            for (int n = 0; n < 16; n++) {
+                double at = to + (n + 1) / 2 * (n % 2 == 0 ? 1 : -1) * Math.PI / 8, x = c[0] + Math.cos(at) * (c[2] + 16), z = c[1] + Math.sin(at) * (c[2] + 16);
+                int y = top(x, z), rough = 0;
+                for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) rough = Math.max(rough, Math.abs(top(x + i * 4, z + j * 4) - y));
+                double bad = rough + n * 0.4 + (ground(x, z).toRiver < 8 ? 40 : 0);
+                if (bad >= least) continue;
+                least = bad;
+                best = new int[] {(int) Math.floor(x), y, (int) Math.floor(z)};
+            }
+            return best;
+        });
+    }
+
     /** How the root at a Heart's foot stands at a depth: its middle and how thick it is. It starts as a strand in the shaft of the Well, where it can be reached from the steps. */
     public static double[] root(Hearts.Heart h, double depth) {
         double from = Slabs.exactDepth(AbyssMap.YESOD, YesodMap.LOW), down = Math.max(0, depth - from), r = Math.min(9, 1.5 + Math.max(0, down - 200) * 0.006);

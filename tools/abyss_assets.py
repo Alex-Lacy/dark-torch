@@ -1158,6 +1158,17 @@ named('hanging_pomegranate', name='Pomegranate')
 state('brief_green', {'variants': {f'kind={k}': {'model': model(f'brief_green_{k}', {'parent': MC + 'cross', 'render_type': MC + 'cutout', 'textures': {'cross': MC + t}})}
       for k, t in enumerate(('oak_sapling', 'lily_of_the_valley', 'wheat_stage3', 'azalea_plant'))}})
 named('brief_green', name='Brief Green')
+# The webs there: a sheet with nothing to it but its threads, seen from both sides. A little light of its own, or in Netzach's dark it can't be seen even close to.
+def sheet(name, light):
+    return model(name, {'parent': MC + 'block', 'ambientocclusion': False, 'textures': {'particle': TEX + name, 'web': {'sprite': TEX + name, 'force_translucent': True}},
+                        'elements': [{'from': [0, 8, 0], 'to': [16, 8, 16], 'shade': False, 'light_emission': light, 'faces': {f: {'uv': [0, 0, 16, 16], 'texture': '#web'} for f in ('up', 'down')}}]})
+
+
+m = [[{'model': sheet(name + end, light), 'y': turn, 'weight': weight} for end, weight in (('', 3), ('_1', 1), ('_2', 3)) for turn in (0, 90, 180, 270)] for name, light in (('strung_web', 4), ('strung_web_burning', 15))]
+state('strung_web', {'variants': {f'fire={k}': m[k > 0] for k in range(10)}})
+write(A / 'models/item/abyss/strung_web.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': TEX + 'strung_web'}})
+item('strung_web', ITEM + 'strung_web')
+named('strung_web', name='Strung Web')
 m = model('vine_mat', {'parent': MC + 'cube_all', 'render_type': MC + 'cutout', 'textures': {'all': TEX + 'vine_mat'}})
 state('vine_mat', {'variants': {'': [{'model': m}, {'model': m, 'y': 90}, {'model': m, 'y': 180}, {'model': m, 'x': 90}]}})
 item('vine_mat', m)

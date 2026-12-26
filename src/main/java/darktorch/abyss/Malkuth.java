@@ -38,6 +38,16 @@ public final class Malkuth {
         return slab >= AbyssMap.FALL && slab <= AbyssMap.MALKUTH;
     }
 
+    /** Whether someone is on their way up the last root. */
+    static boolean climbing(ServerPlayer p, int slab) {
+        return real(slab) && !p.isSpectator() && !p.onGround() && !p.isFallFlying() && !p.getAbilities().flying && p.getKnownMovement().y > 0.02 && AbyssRules.onVeilbark(p);
+    }
+
+    /** Whether a place is up where the last root's light ends. From there on there's only the fall, and nobody is made to climb that. */
+    static boolean inTheDark(int slab, double y) {
+        return slab < AbyssMap.MALKUTH || y > Kingdom.DARK;
+    }
+
     // ---- A light in the hand ----
 
     private static final Map<UUID, BlockPos> CARRIED = new HashMap<>();
@@ -133,7 +143,9 @@ public final class Malkuth {
         if (level.dimension() != Abyss.LEVEL) return false;
         double x = Slabs.virtualX(pos.getX()), z = Slabs.virtualZ(pos.getZ());
         for (Kingdom.Site s : AbyssLight.map(level).kingdom.sites(x - KEPT, z - KEPT, x + KEPT, z + KEPT)) if (s.kind() == Kingdom.Kind.TEMPLE && Math.abs(pos.getY() - s.y()) < 14) return true;
-        return false;
+        AbyssMap map = AbyssLight.map(level);
+        int[] fire = map.kingdom.hearth(map.hearts.at((long) Math.floor(x / Hearts.CELL), (long) Math.floor(z / Hearts.CELL)));
+        return Math.abs(fire[0] - x) < KEPT && Math.abs(fire[2] - z) < KEPT && Math.abs(fire[1] - pos.getY()) < 14;
     }
 
     private static void gutter(ServerLevel level) {

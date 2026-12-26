@@ -3,6 +3,7 @@ package darktorch.client.abyss;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import darktorch.abyss.AbyssMap;
+import darktorch.abyss.Hearts;
 import darktorch.abyss.Kingdom;
 import darktorch.abyss.Slabs;
 import net.minecraft.world.phys.Vec3;
@@ -11,8 +12,8 @@ import net.minecraft.world.phys.Vec3;
 final class MalkuthSky {
     private MalkuthSky() {}
 
-    /** How far off an altar's fires show, from the air and from the ground, and a temple's. Nothing is drawn beyond the game's far plane, so what's further is drawn at this distance and scaled. */
-    private static final double HIGH = 3200, ALTAR = 1100, TEMPLE = 420, REACH = 110;
+    /** How far off an altar's fires show, from the air and from the ground, a temple's, and the one at the foot of a root, which is the way home. Nothing is drawn beyond the game's far plane, so what's further is drawn at this distance and scaled. */
+    private static final double HIGH = 3200, ALTAR = 1100, TEMPLE = 420, ROOT = 1100, REACH = 110;
 
     static void fires(PoseStack.Pose pose, VertexConsumer out, AbyssMap map, int slab, Vec3 v, double time) {
         // The ground's own height, as if it were in the slab the eye is in.
@@ -42,6 +43,11 @@ final class MalkuthSky {
                     fire(pose, out, run[0] - v.x, ground + 0.5 - v.y, run[1] - v.z, 5.5, 214, 62, 24, k * 0.55f * (float) (1 - along / 210) * flicker(time, (int) along + river));
                 }
             }
+        }
+        for (int cx = -1; cx <= 1; cx++) for (int cz = -1; cz <= 1; cz++) {
+            int[] at = map.kingdom.hearth(map.hearts.at((long) Math.floor(v.x / Hearts.CELL) + cx, (long) Math.floor(v.z / Hearts.CELL) + cz));
+            double x = at[0] + 0.5 - v.x, y = ground + at[1] - Kingdom.LEVEL + 3 - v.y, z = at[2] + 0.5 - v.z, d = Math.sqrt(x * x + y * y + z * z);
+            fire(pose, out, x, y, z, 4.2, 255, 214, 140, down * (float) (Math.clamp((ROOT - d) / 250, 0, 1) * Math.clamp((d - 14) / 26, 0, 1)) * flicker(time, at[0] & 31));
         }
         if (up > 700) return;
         for (Kingdom.Site s : map.kingdom.sites(v.x - TEMPLE, v.z - TEMPLE, v.x + TEMPLE, v.z + TEMPLE)) {
