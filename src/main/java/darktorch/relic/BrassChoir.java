@@ -34,6 +34,13 @@ public final class BrassChoir extends RelicItem implements RelicItem.Power {
     private static final Map<UUID, Song> SINGING = new HashMap<>();
     private static final Map<UUID, Long> BREATHES = new HashMap<>(), CROUCHED = new HashMap<>();
 
+    /** Game times from one world mean nothing in the next one opened. */
+    static void stopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) {
+        SINGING.clear();
+        BREATHES.clear();
+        CROUCHED.clear();
+    }
+
     public BrassChoir(Properties properties) {
         super(properties, Grade.BRIAH, true);
     }

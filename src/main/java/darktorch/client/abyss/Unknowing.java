@@ -57,6 +57,11 @@ public final class Unknowing {
         else mc.level.playLocalSound(mc.player, heart, SoundSource.PLAYERS, 1.1f - 0.5f * left, 0.85f + 0.35f * (1 - left));
     }
 
+    /** Whether a caption is for the heart you hear here, which is yours. */
+    public static boolean ownHeart(net.minecraft.network.chat.Component caption) {
+        return caption.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t && t.getKey().startsWith("subtitles.darktorch.daat.heart.");
+    }
+
     /** What reaches you from outside has nobody's name on it. */
     @SubscribeEvent
     public static void said(net.neoforged.neoforge.client.event.ClientChatReceivedEvent.Player event) {

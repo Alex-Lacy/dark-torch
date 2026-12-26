@@ -69,6 +69,11 @@ public final class Keepers {
     /** Doors it has been shut out by, for as long as it takes to find the key. */
     private static final Map<BlockPos, Long> LOCKED = new HashMap<>();
 
+    /** Doors are locked by place, and the next world opened has the same places. */
+    static void stopped(net.neoforged.neoforge.event.server.ServerStoppedEvent event) {
+        LOCKED.clear();
+    }
+
     private static String key(String what, Player p, Heart h) {
         return what + " " + p.getStringUUID() + " " + h.key();
     }

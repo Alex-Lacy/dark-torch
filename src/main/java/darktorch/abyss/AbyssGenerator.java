@@ -687,15 +687,22 @@ public final class AbyssGenerator extends ChunkGenerator {
             for (int k = 1; k <= full; k++) put(x, hi + k, z, full >= 3 && k <= full - 2 ? AbyssBlocks.PACKED_ASH.get().defaultBlockState() : ash);
             int y = hi + full;
             if (over > 0) put(x, ++y, z, ash = ash.setValue(PaleAshBlock.LAYERS, over));
-            if (y > hi && trail(i, x, z)) put(x, y, z, ash.setValue(PaleAshBlock.PRINT, PaleAshBlock.Print.OLD));
+            if (y > hi && trail(i, x, z)) {
+                double a = trailing(i);
+                put(x, y, z, PaleAshBlock.printed(ash, PaleAshBlock.Print.OLD, Math.cos(a), Math.sin(a)));
+            }
         }
 
-        /** Trails that aren't yours: on some islets, one line of prints that wavers across the ash and stops at the edge. */
+        /** Trails that aren't yours: on some islets, one line of prints that wavers across the ash and stops at the edge. This is which way it goes. */
+        private double trailing(Island i) {
+            return i.form().odd() ? OddShapes.turn(i.hash()) : i.kind() == Kind.ARRIVAL ? toCrown(i) : AbyssMap.unit(i.hash(), 41) * Math.PI * 2;
+        }
+
         private boolean trail(Island i, long x, long z) {
             if (i.form().odd()) return Oddities.trod(i, x, z);
             boolean arrival = i.kind() == Kind.ARRIVAL;
             if (!arrival && AbyssMap.unit(i.hash(), 40) > 0.3) return false;
-            double a = arrival ? toCrown(i) : AbyssMap.unit(i.hash(), 41) * Math.PI * 2, dx = x + 0.5 - i.x(), dz = z + 0.5 - i.z();
+            double a = trailing(i), dx = x + 0.5 - i.x(), dz = z + 0.5 - i.z();
             double along = dx * Math.cos(a) + dz * Math.sin(a), side = -dx * Math.sin(a) + dz * Math.cos(a);
             if (arrival && along < 4) return false;
             double line = (AbyssMap.noise(i.hash() + 21, along / 9, 0) - 0.5) * 7;

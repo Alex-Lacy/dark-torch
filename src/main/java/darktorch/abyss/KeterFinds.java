@@ -46,7 +46,7 @@ final class KeterFinds {
             k.disc(0, 0, 2, 0, POLISHED).disc(0, 0, 1, 1, "crownstone_brick_slab");
             for (int x = 2; x < 60 && k.ground(x, 0) > -50; x++) {
                 int z = (int) Math.round(Math.sin(x * 0.35) * 1.4), y = k.ground(x, z);
-                if (y > -50) k.set(x, y + 1, z, x % 2 == 0 ? "pale_ash[layers=2,print=old]" : "pale_ash[layers=2]").set(x, y + 2, z, "air").set(x, y + 3, z, "air");
+                if (y > -50) k.set(x, y + 1, z, x % 2 == 0 ? "pale_ash[layers=2,print=old,facing=east]" : "pale_ash[layers=2]").set(x, y + 2, z, "air").set(x, y + 3, z, "air");
             }
         });
 
