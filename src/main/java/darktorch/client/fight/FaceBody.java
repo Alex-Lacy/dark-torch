@@ -149,19 +149,19 @@ final class FaceBody {
             for (int k = 0; k < round; k++) {
                 // Threads of it going up round one another, thick and thin, with gaps between them.
                 float a = k * Mth.TWO_PI / round + y * 0.16f + s.age * 0.05f, beat = Mth.sin(run * 0.9f + k * 2.4f + s.seed), out = w * (0.72f + 0.2f * Mth.sin(k * 5.1f + y * 0.7f + s.age * 0.13f));
-                int g = (int) (135 + 90 * beat * beat - 30 * t);
+                int g = (int) (120 + 110 * beat * beat - 20 * t);
                 double thick = (0.12 + 0.13 * (beat + 1)) * (0.5 + 0.35 * w);
-                r.push().move(out * Mth.cos(a), y * each, out * Mth.sin(a)).turn(-a * Mth.RAD_TO_DEG).lean(-9 * (1 - t)).tint(0xFF000000 | g << 16 | g + 3 << 8 | g + 8).stand(WATER, thick * 0.6, each * 1.12, thick).plain().pop();
+                r.push().move(out * Mth.cos(a), y * each, out * Mth.sin(a)).turn(-a * Mth.RAD_TO_DEG).lean(-9 * (1 - t)).tint(0xFF000000 | g << 16 | g + 3 << 8 | g + 8).stand(WATER, thick * 0.4, each * 1.12, thick * 0.7).tint(-1).pop();
             }
         }
         for (int k = 0; k < 12; k++) {
             float t = (s.age * 0.06f + k * 0.29f) % 1, a = k * 2.399f;
-            r.push().move(Mth.cos(a) * (top + t * 1.1), high + 0.7 * Math.sin(t * Math.PI) - t * 0.8, Mth.sin(a) * (top + t * 1.1)).tint(0xFF9CA2A8).round(WATER, 0.12, 0.12, 0.12).plain().pop();
+            r.push().move(Mth.cos(a) * (top + t * 1.1), high + 0.7 * Math.sin(t * Math.PI) - t * 0.8, Mth.sin(a) * (top + t * 1.1)).tint(0xFF9CA2A8).round(PALE, 0.06, 0.06, 0.06).tint(-1).pop();
         }
         // It breaks at the foot of it.
         for (int k = 0; k < 16; k++) {
             float t = (s.age * 0.05f + k * 0.37f) % 1, a = k * 2.399f;
-            r.push().move(Mth.cos(a) * foot * (0.8 + t), 0.9 * Math.sin(t * Math.PI), Mth.sin(a) * foot * (0.8 + t)).tint(0xFF8C9298).round(BALL, 0.14, 0.14, 0.14).plain().pop();
+            r.push().move(Mth.cos(a) * foot * (0.8 + t), 0.9 * Math.sin(t * Math.PI), Mth.sin(a) * foot * (0.8 + t)).tint(0xFF8C9298).round(BALL, 0.14, 0.14, 0.14).tint(-1).pop();
         }
         r.bright(false);
     }
@@ -183,13 +183,13 @@ final class FaceBody {
             int c = (int) (255 * g), thick = in ? 1 : 2;
             r.push();
             if (what > 2) r.turn(some(k, 78.23f) * 360);
-            r.move(what > 2 ? 0 : x, y, at).tint(0xFF000000 | c << 16 | c << 8 | c).stand(PALE, 0.07 * thick, 0.07 * thick, in ? 0.8 + p : 2.4).plain().pop();
+            r.move(what > 2 ? 0 : x, y, at).tint(0xFF000000 | c << 16 | c << 8 | c).stand(PALE, 0.07 * thick, 0.07 * thick, in ? 0.8 + p : 2.4).tint(-1).pop();
         }
         // The front of a puff is a ring of it, rolling.
         float t = s.since / 9;
         if (what == 2 && t < 1) for (int k = 0; k < 18; k++) {
             float a = k * Mth.TWO_PI / 18 + s.age * 0.3f;
-            r.push().move(1.9 * Mth.cos(a), 1.3 + 1.2 * Mth.sin(a), t * far).tint(0xFFC8CCD0).round(PALE, 0.3, 0.3, 0.6).plain().pop();
+            r.push().move(1.9 * Mth.cos(a), 1.3 + 1.2 * Mth.sin(a), t * far).tint(0xFFC8CCD0).round(PALE, 0.3, 0.3, 0.6).tint(-1).pop();
         }
         r.bright(false);
     }

@@ -1273,7 +1273,10 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
                 e.resetFallDistance();
                 if (next < 0.4 && high < 0.4) continue;
                 Vec3 in = c.position().subtract(e.position()).multiply(0.06, 0, 0.06);
-                e.setDeltaMovement(e.getDeltaMovement().x * 0.7 + in.x, Mth.clamp(home.y + next - e.getY(), -1.2, 1.4), e.getDeltaMovement().z * 0.7 + in.z);
+                double to = home.y + next - e.getY();
+                // It throws nobody up twice: whoever falls out of it and comes back to its foot is only caught by it.
+                if (to > 0.6 && since > RISES + 45) continue;
+                e.setDeltaMovement(e.getDeltaMovement().x * 0.7 + in.x, Mth.clamp(to, -1.2, 1.4), e.getDeltaMovement().z * 0.7 + in.z);
                 e.syncVelocity = true;
             }
         }
