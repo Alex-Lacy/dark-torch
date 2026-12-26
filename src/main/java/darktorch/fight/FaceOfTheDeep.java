@@ -791,7 +791,18 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         return number(how, most) * first(p, how);
     }
 
+    /** A few plain words to somebody, once a fight. AL hasn't ruled on them, so one number leaves them out. */
+    private void says(ServerPlayer p, String what) {
+        if (number("words", 1) > 0 && known.putIfAbsent("say " + what + p.getUUID(), 1) == null)
+            p.sendSystemMessage(Component.translatable("message.darktorch.face." + what).withStyle(ChatFormatting.GRAY));
+    }
+
     private double first(ServerPlayer p, String how) {
+        says(p, switch (how) {
+            case "puff", "gale" -> "breath";
+            case "twitch" -> "skin";
+            default -> "lids";
+        });
         return switch (known.merge(how + p.getUUID(), 1, Integer::sum)) {
             case 1 -> number("first", 0.35);
             case 2 -> number("second_time", 0.7);
@@ -863,10 +874,11 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         e.shut = 0;
         e.met++;
         e.lid(Lid.SHUT);
+        if (!second()) for (ServerPlayer p : about(level)) says(p, "lid");
     }
 
     private void open(ServerLevel level, Eye e) {
-        e.open++;
+        if (e.open++ == 0) for (ServerPlayer p : about(level)) says(p, "eye");
         if (act() == Act.SINKS || act() == Act.LIT || act() == Act.CHANGES || second()) return;
         e.harm = number("blink", 5);
         int in = bowl(level, e).size();
@@ -1360,6 +1372,7 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         entityData.set(RING, Math.min(since, REGARD));
         if (since < REGARD) return;
         calledFor = ticks("called", 400);
+        says(p, "called");
         watches();
     }
 
