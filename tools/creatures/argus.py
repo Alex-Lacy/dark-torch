@@ -18,8 +18,22 @@ fleece = fur(WOOL, base=2.9, shag=1.7, ragged=3)
 CELL = 6, 5
 
 
+# The great ones, which are those to count from a way off: where the corner of each is, by what it's on.
+GREAT = {('head', 0, 'front'): (5, 1), ('head', 0, 'left'): (1, 6), ('head', 0, 'right'): (5, 5), ('chest', 0, 'front'): (1, 5), ('chest', 0, 'back'): (12, 6), ('chest', 1, 'back'): (2, 1), ('arm_left', 0, 'left'): (0, 3), ('arm_right', 0, 'right'): (1, 3)}
+STARES, SWOLLEN = ['.kkkkkk.', 'kwyyyywk', 'kwyppywk', 'kwyyyywk', '.llllll.'], ['.mmmmmm.', 'mlllllll', 'kkkkkkkk', 'dkkkkkkd', '.mddddm.']
+
+
+def great(p, margin=0):
+    """The same, of eight by five, for a great one."""
+    at = GREAT.get((*WHOSE[p.box['at']], p.face))
+    if not at: return None
+    x, y = p.x - at[0], p.y - at[1]
+    return (x, y) if -margin <= x < 8 + margin and -margin <= y < 5 + margin else None
+
+
 def eye(p):
     """Which pixel of an eye this is, if there's one here: (across, down), of four by three."""
+    if great(p, 1): return None
     row = (p.y - 1) // CELL[1]
     along = max(0, (p.w - 4) // CELL[0]) * CELL[0] + 4
     if p.w < 4 or p.h < 4: return None
@@ -29,7 +43,7 @@ def eye(p):
     k = x // CELL[0]
     if x < 0 or x % CELL[0] > 3 or off + k * CELL[0] + 4 > p.w: return None
     # A few of the places have none.
-    if (k * 7 + row * 5 + p.box['n'] * 3) % 11 == 0: return None
+    if (k * 7 + row * 5 + sum(map(ord, WHOSE[p.box['at']][0])) * 3) % 11 == 0: return None
     return x % CELL[0], y
 
 
@@ -40,6 +54,8 @@ TONE = {'m': LID[2], 'k': LID[0], 'd': LID[1], 'l': LID[3], 'w': (226, 214, 190)
 
 def lids(base, faces):
     def at(p):
+        g = great(p) if p.face in faces else None
+        if g and SWOLLEN[g[1]][g[0]] != '.': return TONE[SWOLLEN[g[1]][g[0]]]
         e = eye(p) if p.face in faces else None
         return TONE[SHUT[e[1]][e[0]]] if e else base(p)
     return at
@@ -47,9 +63,10 @@ def lids(base, faces):
 
 def awake(faces):
     def at(p):
-        e = eye(p) if p.face in faces else None
-        if not e: return None
-        c = OPEN[e[1]][e[0]]
+        g, e = (great(p), eye(p)) if p.face in faces else (None, None)
+        if not g and not e: return None
+        c = STARES[g[1]][g[0]] if g else OPEN[e[1]][e[0]]
+        if c == '.': return None
         return (TONE[c], True) if c in 'wy' else TONE[c]
     return at
 
@@ -60,10 +77,12 @@ s = Sculpt('Argus', 'binah/argus', seed=85, note='His eyes sleep in shifts.')
 def eyed(part, box, faces, base=flesh):
     """A box with eyes on some of its sides: {side: field}. Gives the box, and hangs the open ones over it afterwards."""
     todo.append((part, box, faces))
+    # The open ones and the shut lids under them have to agree about which places have none.
+    WHOSE[box[:3]] = part, sum(1 for t in todo if t[0] == part) - 1
     return (*box, lids(base, faces))
 
 
-todo = []
+todo, WHOSE = [], {}
 ALL = {'front': 'front', 'left': 'left', 'right': 'right', 'back': 'back', 'top': 'crown'}
 s.part('body', None, (0, -6, 0), (-9, -6, -5.5, 18, 10, 11, flesh), (-10, -1, -6.5, 20, 15, 13, fleece), (-9.6, -3.4, -6.2, 19.2, 3, 12.4, cloth(WOOD, folds=.3)), (-1.5, -4, -7, 3, 4, 1.4, metal(BRONZE)))
 s.part('chest', 'body', (0, -5, 0), eyed('chest', (-11, -19, -6, 22, 14, 13), {'front': 'front', 'back': 'back', 'left': 'left', 'right': 'right'}), eyed('chest', (-9.5, -6, -6.4, 19, 7, 12), {'front': 'front', 'back': 'back'}), (-8, -21, -4, 16, 3, 10, flesh))
