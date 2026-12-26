@@ -1110,6 +1110,7 @@ final class RelicGameTests {
         check(helper, incoming(p, p.damageSources().inFire(), 10) == 10, "the first fire is whole");
         check(helper, Math.abs(incoming(p, p.damageSources().inFire(), 10) - 6.5f) < 0.01, "the second takes 35% less");
         check(helper, incoming(p, p.damageSources().magic(), 10) == 10 && darktorch.relic.YesodRelics.colour(p).equals("POISON"), "a new kind changes the colour");
+        check(helper, "poison".equals(p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).get(Relics.COAT_COLOUR.get())), "and the coat itself carries it, to be seen");
     }
 
     static void swarm(GameTestHelper helper, ServerPlayer p) {

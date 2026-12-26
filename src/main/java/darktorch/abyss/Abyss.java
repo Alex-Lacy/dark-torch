@@ -285,7 +285,7 @@ public final class Abyss {
         if (slab == AbyssMap.DAAT || slab == AbyssMap.BINAH && to > slab) {
             Daat.Landing far = Daat.across(level, e.position());
             if (far == null) return;
-            Daat.putDown(level, e, far);
+            Daat.putDown(level, java.util.List.of(e), far);
             // Up out of Da'at through its veil (the Ferryman's crossing takes his fare instead of a heart, and leaves the same blank).
             if (slab == AbyssMap.DAAT) ascended(e, slab);
             return;

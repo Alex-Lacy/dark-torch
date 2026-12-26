@@ -52,13 +52,17 @@ public final class WornShapes {
             int lit = darktorch.relic.PilgrimsBadge.lit(stack);
             return lit > 0 ? name + "_" + lit : name;
         }
+        if (stack.is(Relics.COAT_OF_MANY_COLOURS.get())) {
+            String colour = stack.getOrDefault(Relics.COAT_COLOUR.get(), "");
+            return colour.isEmpty() ? name : name + "_" + colour;
+        }
         if (stack.is(Relics.FOUR_RIVERS.get())) return name + "_" + darktorch.relic.MalkuthRelics.river(stack).name().toLowerCase(java.util.Locale.ROOT);
         if (stack.is(Relics.DIVIDER.get()) && wearer != null && wearer.level().getGameTime() < stack.getOrDefault(Relics.RESTS_UNTIL.get(), 0L)) return name + "_resting";
         if (stack.is(Relics.CANARY.get()) && stack.getOrDefault(Relics.HUSHED.get(), false)) return name + "_asleep";
         return name;
     }
 
-    private record Piece(String on, float[] at, float[] rot, float[] over, float sway, float spin, float beat, float hem, ModelPart part) {}
+    private record Piece(String on, float[] at, float[] rot, float[] over, float sway, float spin, float beat, float hem, boolean wide, ModelPart part) {}
 
     private record Shape(Identifier skin, Identifier glow, List<Piece> pieces) {}
 
@@ -86,7 +90,7 @@ public final class WornShapes {
             }
             MeshDefinition mesh = new MeshDefinition();
             mesh.getRoot().addOrReplaceChild("it", boxes, PartPose.ZERO);
-            pieces.add(new Piece(p.get("on").getAsString(), numbers(p.getAsJsonArray("at")), three(p, "rot"), three(p, "over"), one(p, "sway"), one(p, "spin"), one(p, "beat"), one(p, "hem"),
+            pieces.add(new Piece(p.get("on").getAsString(), numbers(p.getAsJsonArray("at")), three(p, "rot"), three(p, "over"), one(p, "sway"), one(p, "spin"), one(p, "beat"), one(p, "hem"), p.has("wide"),
                     LayerDefinition.create(mesh, sheet.get(0).getAsInt(), sheet.get(1).getAsInt()).bakeRoot()));
         }
         return new Shape(DarkTorchMod.id("textures/entity/worn/" + name + ".png"), file.has("glow") ? DarkTorchMod.id("textures/entity/worn/" + name + "_glow.png") : null, pieces);
@@ -129,7 +133,7 @@ public final class WornShapes {
             float over = armoured(s, slot) ? 1 : 0;
             pose.pushPose();
             body.translateAndRotate(pose);
-            if (slim && p.on.endsWith("_arm")) {        // The inner side of the arm stays where it is, and the rest comes in to meet it.
+            if (slim && !p.wide && p.on.endsWith("_arm")) {        // The inner side of the arm stays where it is, and the rest comes in to meet it.
                 float inner = (p.on.startsWith("right") ? 1 : -1) / 16f;
                 pose.translate(inner, 0, 0);
                 pose.scale(0.76f, 1, 1);

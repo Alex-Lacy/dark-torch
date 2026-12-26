@@ -239,9 +239,9 @@ public final class DarkTorchClient {
     private static void shroud(Minecraft mc, ClientLevel level, LivingEntity e, int abyssalPieces) {
         var random = level.getRandom();
         boolean self = e == mc.player && mc.options.getCameraType().isFirstPerson();
+        // The Abyssal Halo is what you see by in the Abyss, so by itself it puts no smoke in your view, nor in that of whoever walks with you.
+        if (e instanceof Player p && darktorch.endgame.Worn.has(p, darktorch.endgame.Endgame.ABYSSAL_HALO.get(), net.minecraft.world.entity.EquipmentSlot.HEAD) && --abyssalPieces <= 0) return;
         if (self) {
-            // The Abyssal Halo is what you see by in the Abyss, so by itself it puts no smoke in your view.
-            if (darktorch.endgame.Worn.has((Player) e, darktorch.endgame.Endgame.ABYSSAL_HALO.get(), net.minecraft.world.entity.EquipmentSlot.HEAD) && --abyssalPieces <= 0) return;
             // Your own shroud, seen from inside: a thin, see-through ring low round your feet that walks with
             // you, so looking level the view is clear. Everyone else (and you in third person) sees the full cloud.
             if (random.nextFloat() >= SELF_CHANCE * abyssalPieces) return;

@@ -586,29 +586,29 @@ public final class WatcherAnimations {
 
     public static final AnimationDefinition REACH = AnimationDefinition.Builder.withLength(1F).looping()
             .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(84F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(87F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("fall_0", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-98F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-95F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("fall_0", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.55F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.35F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("fall_1", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-90F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-87F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("fall_1", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.462F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.294F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("fall_2", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-98F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-95F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("fall_2", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.374F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.238F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("fall_3", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-90F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-87F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("fall_3", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.55F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.35F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("fall_4", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-98F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-95F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("fall_4", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.462F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.294F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("frame", new AnimationChannel(AnimationChannel.Targets.POSITION,
-                    new Keyframe(0F, KeyframeAnimations.posVec(0F, -21.5F, 2F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.posVec(0F, -24.4F, 2F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("gap0", new AnimationChannel(AnimationChannel.Targets.SCALE,
                     new Keyframe(0F, KeyframeAnimations.scaleVec(0.001F, 0.001F, 0.001F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("gap1", new AnimationChannel(AnimationChannel.Targets.SCALE,
@@ -622,23 +622,23 @@ public final class WatcherAnimations {
             .addAnimation("gap5", new AnimationChannel(AnimationChannel.Targets.SCALE,
                     new Keyframe(0F, KeyframeAnimations.scaleVec(0.001F, 0.001F, 0.001F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-66F, 0F, -9F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-60F, 0F, -9F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("heap", new AnimationChannel(AnimationChannel.Targets.SCALE,
                     new Keyframe(0F, KeyframeAnimations.scaleVec(0.001F, 0.001F, 0.001F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("hem_0", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-84F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-87F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("hem_0", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.605F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.385F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("hem_1", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-84F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-87F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("hem_1", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.605F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.385F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("hem_2", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-84F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-87F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("hem_2", new AnimationChannel(AnimationChannel.Targets.SCALE,
-                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.605F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.scaleVec(1F, 0.385F, 1F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("left_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-159.059F, -125.159F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-150.474F, -91.66F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("left_finger0", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(-2F, 0F, 19.5F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("left_finger1", new AnimationChannel(AnimationChannel.Targets.ROTATION,
@@ -648,15 +648,15 @@ public final class WatcherAnimations {
             .addAnimation("left_finger3", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(-2.72F, 0F, -19.5F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("left_foot", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(25.856F, -78.877F, -62.591F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-171.921F, -52.512F, 109.411F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("left_fore", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-57.648F, 20.625F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-46.865F, 22.166F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("left_hand", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(134.934F, -28.3F, -158.197F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(126.147F, -56.314F, -133.909F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("left_leg", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-103.148F, -110.245F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-93.491F, -95.705F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("left_shin", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-112.597F, -141.823F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-86.764F, -116.051F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("left_tip0", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(-2.6F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("left_tip1", new AnimationChannel(AnimationChannel.Targets.ROTATION,
@@ -668,7 +668,7 @@ public final class WatcherAnimations {
             .addAnimation("neck", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(-20F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("right_arm", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-164.061F, 114.646F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-127.691F, 97.919F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("right_finger0", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(-2F, 0F, 19.5F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("right_finger1", new AnimationChannel(AnimationChannel.Targets.ROTATION,
@@ -678,15 +678,15 @@ public final class WatcherAnimations {
             .addAnimation("right_finger3", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(-2.72F, 0F, -19.5F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("right_foot", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-19.273F, 65.482F, 26.102F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-151.382F, 72.021F, -82.248F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("right_fore", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-42.639F, -30.809F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-71.482F, -21.02F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("right_hand", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(144.199F, 31.088F, 162.883F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(117.87F, 50.86F, 131.101F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("right_leg", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-98.563F, 126.625F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-87.689F, 126.483F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("right_shin", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(-90.956F, 136.155F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(-59.706F, 111.248F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("right_tip0", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(-2.6F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("right_tip1", new AnimationChannel(AnimationChannel.Targets.ROTATION,
@@ -696,9 +696,9 @@ public final class WatcherAnimations {
             .addAnimation("right_tip3", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(-2.6F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("shoulders", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(6F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(2F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("trunk", new AnimationChannel(AnimationChannel.Targets.ROTATION,
-                    new Keyframe(0F, KeyframeAnimations.degreeVec(4F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
+                    new Keyframe(0F, KeyframeAnimations.degreeVec(2F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .build();
 
     public static final AnimationDefinition SIT = AnimationDefinition.Builder.withLength(1F).looping()
