@@ -85,6 +85,7 @@ public final class RedDeath {
         float drip = e instanceof Player ? Math.min(DRIP, e.getHealth() - 1) : DRIP;
         if (drip <= 0) return;
         e.setInvulnerableTime(0);
+        e.damageCooldownTime = 0;
         e.hurtServer(level, level.damageSources().magic(), drip);
         level.sendParticles(new DustParticleOptions(0x9A0E12, 1f), e.getX(), e.getY() + e.getBbHeight() * 0.6, e.getZ(), 6, 0.25, 0.3, 0.25, 0);
     }

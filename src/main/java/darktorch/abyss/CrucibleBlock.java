@@ -118,7 +118,7 @@ public class CrucibleBlock extends BaseEntityBlock {
 
         @Override
         public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
-            if (level instanceof ServerLevel s && entity instanceof LivingEntity && !(entity instanceof Enemy) && AbyssRules.canHurt(entity)) under(s, pos);
+            if (level instanceof ServerLevel s && entity instanceof LivingEntity && !(entity instanceof Enemy) && !entity.isIgnoringBlockTriggers() && AbyssRules.canHurt(entity)) under(s, pos);
             super.stepOn(level, pos, state, entity);
         }
     }

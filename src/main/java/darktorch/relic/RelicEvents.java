@@ -159,6 +159,7 @@ final class RelicEvents {
         bus.addListener(LampRoom::tick);
         bus.addListener(LampRoom::stopped);
         bus.addListener(BrassChoir::stopped);
+        bus.addListener(Battery::stopped);
         bus.addListener(RelicEvents::joined);
         bus.addListener(RelicEvents::commands);
     }
@@ -224,6 +225,7 @@ final class RelicEvents {
         HodArms.sandals(p);
         ClerksCrown.binds(p);
         BrassChoir.tick(p);
+        Battery.tick(p);
         CarpsTail.tick(p);
         GoldenChain.tick(p);
         if (p.tickCount % 10 != 0) return;
