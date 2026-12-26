@@ -57,6 +57,8 @@ public final class Deeds {
             public int times(String deed, String thing) {
                 int noted = annals.times(p.getUUID(), deed, thing);
                 Identifier id = Identifier.parse(thing);
+                // A floor by its key, such as darktorch:hod: whether they have stood on it.
+                if (deed.equals("reached") && id.getNamespace().equals(DarkTorchMod.MODID)) return Math.max(noted, darktorch.abyss.YourBook.reached(p, id.getPath()) ? 1 : 0);
                 if (deed.equals("carries")) return p.getInventory().hasAnyMatching(i -> BuiltInRegistries.ITEM.getKey(i.getItem()).equals(id)) ? 1 : 0;
                 EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(id).orElse(null);
                 if (type == null) return noted;
