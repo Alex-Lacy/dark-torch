@@ -264,11 +264,13 @@ final class AbyssSites {
             s.set(0, 3, -1, block("doubt_lantern"));
         } else if (i.kind() == AbyssMap.Kind.DOUBT_WOOD || i.kind() == AbyssMap.Kind.DOUBT_GROVE) for (int k = 0, n = i.kind() == AbyssMap.Kind.DOUBT_WOOD ? 6 : 11; k < n; k++) {
             // A few trees about, or a ring of them round one that stands alone.
-            double a = (k + s.roll(k, 3, 81) * (n == 6 ? 0.6 : 0.3)) * Math.PI * 2 / n, d = n == 6 ? 4.5 + s.roll(k, 4, 81) * 3 : 13 + s.roll(k, 4, 81) * 2;
+            double a = (k + s.roll(k, 3, 81) * (n == 6 ? 0.6 : 0.3)) * Math.PI * 2 / n, d = n == 6 ? 4.5 + s.roll(k, 4, 81) * 3 : 14.5 + s.roll(k, 4, 81) * 2;
             int dx = (int) Math.round(Math.cos(a) * d), dz = (int) Math.round(Math.sin(a) * d), high = 4 + (int) (s.roll(k, 5, 81) * 3);
             for (int y = high - 2; y <= high + 1; y++) {
                 int w = y > high - 1 ? 1 : 2;
-                for (int ox = -w; ox <= w; ox++) for (int oz = -w; oz <= w; oz++) if (Math.abs(ox) + Math.abs(oz) < w * 2) s.set(dx + ox, y, dz + oz, leaf);
+                // Those of a ring lean in toward the one in the middle.
+                int inX = n == 11 ? -(int) Math.signum(Math.round(dx / 10.0)) : 0, inZ = n == 11 ? -(int) Math.signum(Math.round(dz / 10.0)) : 0;
+                for (int ox = -w; ox <= w; ox++) for (int oz = -w; oz <= w; oz++) if (Math.abs(ox) + Math.abs(oz) < w * 2) s.set(dx + ox + inX, y, dz + oz + inZ, leaf);
             }
             s.fill(dx, 0, dz, dx, high, dz, log);
         }

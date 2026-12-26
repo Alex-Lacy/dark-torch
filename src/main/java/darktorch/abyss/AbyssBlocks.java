@@ -141,7 +141,10 @@ public final class AbyssBlocks {
     public static final DeferredBlock<HollowBlock> HOLLOW = bare("hollow", HollowBlock::new, p -> p.mapColor(MapColor.SNOW).strength(-1f, 3600000f).noLootTable().noCollision().noOcclusion().isSuffocating((s, l, q) -> false).isViewBlocking((s, l, q, near) -> false));
     public static final DeferredBlock<DoubtBlock> DOUBT_STONE = doubt("stone"), DOUBT_EARTH = doubt("earth"), DOUBT_LOG = doubt("log"), DOUBT_LEAVES = doubt("leaves"), DOUBT_PLANKS = doubt("planks"),
             DOUBT_BUSH = doubt("bush"), DOUBT_LANTERN = doubt("lantern"), DOUBT_PALE = doubt("pale"), DOUBT_DARK = doubt("dark"), DOUBT_BRICKS = doubt("bricks"), DOUBT_CARPET = doubt("carpet"), DOUBT_CANDLE = doubt("candle"),
-            DOUBT_DARK_FRUIT = doubt("dark_fruit"), DOUBT_PALE_FRUIT = doubt("pale_fruit");
+            DOUBT_DARK_FRUIT = doubt("dark_fruit"), DOUBT_STALK = doubt("stalk"), DOUBT_BARK = doubt("bark"), DOUBT_CROWN = doubt("crown");
+    /** What a Tree of Life's light comes from, and what passes for it. */
+    private static final int FRUIT_LIGHT = 10;
+    public static final DeferredBlock<DoubtBlock> DOUBT_PALE_FRUIT = bare("doubt_pale_fruit", DoubtBlock::new, p -> unreal(p).lightLevel(s -> FRUIT_LIGHT));
     public static final DeferredBlock<DoubtBlock> DOUBT_GLOW = bare("doubt_glow", DoubtBlock::new, p -> unreal(p).lightLevel(s -> 5));
     public static final DeferredBlock<Doubts.Stairs> DOUBT_BRICK_STAIRS = bare("doubt_brick_stairs", Doubts.Stairs::new, AbyssBlocks::unreal);
     public static final DeferredBlock<Doubts.Slab> DOUBT_BRICK_SLAB = bare("doubt_brick_slab", Doubts.Slab::new, AbyssBlocks::unreal);
@@ -149,7 +152,9 @@ public final class AbyssBlocks {
     public static final DeferredBlock<Doubts.Door> DOUBT_DOOR = bare("doubt_door", Doubts.Door::new, AbyssBlocks::unreal);
     /** The two Trees that are there, except to whoever has eaten of the other. They look just as the false ones do. */
     public static final DeferredBlock<Eden.Wood> KNOWLEDGE_WOOD = tree("knowledge_wood", Eden.Tree.KNOWLEDGE, 0), KNOWLEDGE_LEAVES = tree("knowledge_leaves", Eden.Tree.KNOWLEDGE, 0), LIFE_WOOD = tree("life_wood", Eden.Tree.LIFE, 0), LIFE_LEAVES = tree("life_leaves", Eden.Tree.LIFE, 5);
-    public static final DeferredBlock<Eden.Fruit> KNOWLEDGE_FRUIT = bare("knowledge_fruit", p -> new Eden.Fruit(p, Eden.Tree.KNOWLEDGE), AbyssBlocks::standing), LIFE_FRUIT = bare("life_fruit", p -> new Eden.Fruit(p, Eden.Tree.LIFE), AbyssBlocks::standing);
+    public static final DeferredBlock<Eden.Fruit> KNOWLEDGE_FRUIT = bare("knowledge_fruit", p -> new Eden.Fruit(p, Eden.Tree.KNOWLEDGE), AbyssBlocks::standing), LIFE_FRUIT = bare("life_fruit", p -> new Eden.Fruit(p, Eden.Tree.LIFE), p -> standing(p).lightLevel(s -> FRUIT_LIGHT));
+    /** What a fruit hangs by. It's left when the fruit is gone. */
+    public static final DeferredBlock<Eden.Stalk> KNOWLEDGE_STALK = bare("knowledge_stalk", p -> new Eden.Stalk(p, Eden.Tree.KNOWLEDGE), AbyssBlocks::standing), LIFE_STALK = bare("life_stalk", p -> new Eden.Stalk(p, Eden.Tree.LIFE), AbyssBlocks::standing);
     public static final DeferredItem<Eden.FruitItem> FRUIT_OF_KNOWLEDGE = fruit("fruit_of_knowledge", Eden.Tree.KNOWLEDGE), FRUIT_OF_LIFE = fruit("fruit_of_life", Eden.Tree.LIFE);
 
     private static DeferredBlock<Eden.Wood> tree(String id, Eden.Tree tree, int light) {

@@ -3,53 +3,54 @@
  "render_type": "minecraft:block/cutout",
  "textures": {
   "particle": "darktorch:block/abyss/fruit_of_knowledge",
-  "all": "darktorch:block/abyss/fruit_of_knowledge"
+  "all": "darktorch:block/abyss/fruit_of_knowledge",
+  "stalk": "darktorch:block/abyss/veilbark"
  },
  "elements": [
   {
    "from": [
+    4,
     5,
-    5,
-    5
+    4
    ],
    "to": [
-    11,
-    11,
-    11
+    12,
+    12,
+    12
    ],
    "faces": {
     "north": {
      "uv": [
-      4,
-      7,
-      12,
+      3,
+      6,
+      13,
       14
      ],
      "texture": "#all"
     },
     "south": {
      "uv": [
-      4,
-      7,
-      12,
+      3,
+      6,
+      13,
       14
      ],
      "texture": "#all"
     },
     "east": {
      "uv": [
-      4,
-      7,
-      12,
+      3,
+      6,
+      13,
       14
      ],
      "texture": "#all"
     },
     "west": {
      "uv": [
-      4,
-      7,
-      12,
+      3,
+      6,
+      13,
       14
      ],
      "texture": "#all"
@@ -57,18 +58,18 @@
     "up": {
      "uv": [
       3,
-      9,
-      7,
-      13
+      6,
+      13,
+      14
      ],
      "texture": "#all"
     },
     "down": {
      "uv": [
       3,
-      9,
-      7,
-      13
+      6,
+      13,
+      14
      ],
      "texture": "#all"
     }
@@ -76,51 +77,119 @@
   },
   {
    "from": [
-    7.5,
-    11,
-    7.5
+    5,
+    4,
+    5
    ],
    "to": [
-    8.5,
-    16,
-    8.5
+    11,
+    13,
+    11
    ],
    "faces": {
     "north": {
      "uv": [
-      8,
-      3,
-      8.9,
-      5
+      4,
+      5,
+      12,
+      14
      ],
      "texture": "#all"
     },
     "south": {
      "uv": [
-      8,
-      3,
-      8.9,
-      5
+      4,
+      5,
+      12,
+      14
      ],
      "texture": "#all"
     },
     "east": {
      "uv": [
-      8,
-      3,
-      8.9,
-      5
+      4,
+      5,
+      12,
+      14
      ],
      "texture": "#all"
     },
     "west": {
      "uv": [
-      8,
-      3,
-      8.9,
-      5
+      4,
+      5,
+      12,
+      14
      ],
      "texture": "#all"
+    },
+    "up": {
+     "uv": [
+      4,
+      5,
+      12,
+      14
+     ],
+     "texture": "#all"
+    },
+    "down": {
+     "uv": [
+      4,
+      5,
+      12,
+      14
+     ],
+     "texture": "#all"
+    }
+   }
+  },
+  {
+   "from": [
+    7,
+    13,
+    7
+   ],
+   "to": [
+    9,
+    16,
+    9
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      7,
+      0,
+      9,
+      3
+     ],
+     "texture": "#stalk"
+    },
+    "south": {
+     "uv": [
+      7,
+      0,
+      9,
+      3
+     ],
+     "texture": "#stalk"
+    },
+    "east": {
+     "uv": [
+      7,
+      0,
+      9,
+      3
+     ],
+     "texture": "#stalk"
+    },
+    "west": {
+     "uv": [
+      7,
+      0,
+      9,
+      3
+     ],
+     "texture": "#stalk"
     }
    }
   }
