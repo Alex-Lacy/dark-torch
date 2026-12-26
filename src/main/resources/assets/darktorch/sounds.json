@@ -179,6 +179,14 @@
       }
     ]
   },
+  "music.tree": {
+    "sounds": [
+      {
+        "name": "darktorch:music/abyss/daat_tree",
+        "stream": true
+      }
+    ]
+  },
   "music.trial.end": {
     "sounds": [
       {
