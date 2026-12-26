@@ -148,6 +148,19 @@ final class WatcherTests {
         });
     }
 
+    /** It climbs whatever they have: the throne's steps are no safer than the ash. */
+    static void climbs(GameTestHelper helper) {
+        court(helper, (b, p, t) -> {
+            if (t < 1) return;
+            p.snapTo(b.home().x - 1.6 + Math.abs(t % 64 - 32) * 0.1, b.home().y + 3, b.home().z - 15.4);
+            p.setOnGround(true);
+            if (t == 1) b.begins(helper.getLevel());
+            if (t < 900 && b.touches() == 0) return;
+            check(helper, b.touches() > 0 && b.position().y > b.home().y + 1.4, "it should have climbed to them: " + b.act() + " " + b.position().subtract(b.home()));
+            done(helper, b, p);
+        });
+    }
+
     /** Crawling, it leaves a hole behind it, that fills again. */
     static void crumbles(GameTestHelper helper) {
         boolean[] fell = {false};

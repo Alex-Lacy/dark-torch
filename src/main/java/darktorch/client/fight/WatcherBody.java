@@ -201,6 +201,8 @@ final class WatcherBody {
             // Strike it now.
             float beats = 0.72f + 0.28f * Mth.sin(s.age * 0.9f);
             for (int k = 0; k < 4; k++) r.push().turn(k * 90).bright(true).tint(gold(beats)).box(LIGHT, -0.22, 0.1, 0.5, 0.22, 4.9, 0.515).plain().pop();
+            // And as far as its light would go, beating.
+            for (int k = 0; k < 40; k++) r.push().turn(k * 9).move(0, 0, 4.7 + 0.3 * beats).bright(true).tint(gold(beats)).box(LIGHT, -0.2, 0.02, -0.03, 0.2, 0.026, 0.03).plain().pop();
             return;
         }
         if (s.state == 3) {
@@ -209,7 +211,7 @@ final class WatcherBody {
             for (int k = 0; k < 4; k++) r.push().turn(k * 90).bright(true).tint(gold(hums)).box(LIGHT, -0.05, 0.3, 0.5, 0.05, 4.7, 0.51).plain().pop();
             return;
         }
-        float t = Mth.clamp(s.since / 5, 0, 1), left = 1 - Mth.clamp((s.since - 64) / 16, 0, 1);
+        float t = Mth.clamp(s.since / 5, 0, 1), left = 1 - Mth.clamp((s.since - 104) / 16, 0, 1);
         for (int k = 0; k < 4; k++) r.push().turn(k * 90).bright(true).tint(0xFFFFEDC4).box(LIGHT, -0.16, 0.1, 0.5, 0.16, 4.9, 0.52).plain().pop();
         // As far as its light goes.
         for (int k = 0; k < 40; k++) r.push().turn(k * 9 + s.age * 0.6f).move(0, 0, 5 * t).bright(true).tint(gold(0.35f + 0.65f * left)).box(LIGHT, -0.22, 0.02, -0.05, 0.22, 0.028, 0.05).plain().pop();

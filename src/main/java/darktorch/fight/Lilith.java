@@ -460,7 +460,8 @@ public class Lilith extends Fight<Lilith.Act> {
         Candle c = new Candle(p, friend == null ? null : friend.getUUID(), name);
         p.state(BURNS | 10 << 4);
         candles.add(c);
-        if (friend != null) Watch.hold(friend, sees(level, at.add(0, 2.6, 0)));
+        // Over the flame, even when it flares, or it would be all they saw.
+        if (friend != null) Watch.hold(friend, sees(level, at.add(0, 3.3, 0)));
     }
 
     /** Somewhere to look on from. */

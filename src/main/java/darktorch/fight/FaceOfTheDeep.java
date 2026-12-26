@@ -99,7 +99,7 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
             blows = entityData.get(BLOWS);
             blenched = tickCount;
         }
-        return Math.clamp(1 - (tickCount + partial - blenched) / 8, 0, 1);
+        return Math.clamp(1 - (tickCount + partial - blenched) / 10, 0, 1);
     }
 
     // ---- Its shape, from its home ----
@@ -240,8 +240,8 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
     /** Who has struck a lid in a long fall and hasn't come down yet. */
     private final Map<UUID, Eye> dives = new HashMap<>();
     private final Map<UUID, Vec3> was = new HashMap<>();
-    /** What it has already done to somebody in this fight. The first of each hurts them half as much. */
-    private final Set<String> known = new HashSet<>();
+    /** What it has already done to somebody in this fight. The first of each hurts them a third as much, and the second two thirds. */
+    private final Map<String, Integer> known = new HashMap<>();
     private final Set<UUID> pulled = new HashSet<>();
     /** When it was hurt, and by what share of itself. */
     private final List<double[]> hurts = new ArrayList<>();
@@ -791,8 +791,23 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         return number(how, most) * first(p, how);
     }
 
+    /** A few plain words to somebody, once a fight. AL hasn't ruled on them, so one number leaves them out. */
+    private void says(ServerPlayer p, String what) {
+        if (number("words", 1) > 0 && known.putIfAbsent("say " + what + p.getUUID(), 1) == null)
+            p.sendSystemMessage(Component.translatable("message.darktorch.face." + what).withStyle(ChatFormatting.GRAY));
+    }
+
     private double first(ServerPlayer p, String how) {
-        return known.add(how + p.getUUID()) ? number("first", 0.5) : 1;
+        says(p, switch (how) {
+            case "puff", "gale" -> "breath";
+            case "twitch" -> "skin";
+            default -> "lids";
+        });
+        return switch (known.merge(how + p.getUUID(), 1, Integer::sum)) {
+            case 1 -> number("first", 0.35);
+            case 2 -> number("second_time", 0.7);
+            default -> 1;
+        };
     }
 
     /** Whoever's down in an eye. */
@@ -859,10 +874,11 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         e.shut = 0;
         e.met++;
         e.lid(Lid.SHUT);
+        if (!second()) for (ServerPlayer p : about(level)) says(p, "lid");
     }
 
     private void open(ServerLevel level, Eye e) {
-        e.open++;
+        if (e.open++ == 0) for (ServerPlayer p : about(level)) says(p, "eye");
         if (act() == Act.SINKS || act() == Act.LIT || act() == Act.CHANGES || second()) return;
         e.harm = number("blink", 5);
         int in = bowl(level, e).size();
@@ -932,6 +948,7 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         if (had > left()) hurts.add(new double[] {tickCount, had - left()});
         if (left() <= 0.0015f) ends(level);
         else if (left() <= number("second", 0.4) && !second()) changes();
+        if (left() < 0.85 && !second()) for (ServerPlayer p : about(level)) says(p, "clouds");
         return took;
     }
 
@@ -1356,6 +1373,7 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         entityData.set(RING, Math.min(since, REGARD));
         if (since < REGARD) return;
         calledFor = ticks("called", 400);
+        says(p, "called");
         watches();
     }
 
