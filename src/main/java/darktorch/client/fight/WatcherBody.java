@@ -83,7 +83,8 @@ final class WatcherBody {
             @Override
             public void setupAnim(FightRenderers.PropState s) {
                 super.setupAnim(s);
-                boolean one = Mth.sin(s.age * 0.35f) > 0;
+                // Another step each time it has gone so far, and none while it stands.
+                boolean one = (Mth.floor((s.at.x + s.at.z) * 1.25) & 1) == 0;
                 (s.state == 1 ? one ? crawl : reach : one ? left : right).apply(0, 1);
             }
         }
