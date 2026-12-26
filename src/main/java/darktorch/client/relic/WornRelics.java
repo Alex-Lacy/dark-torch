@@ -101,7 +101,9 @@ public final class WornRelics<S extends HumanoidRenderState, M extends HumanoidM
                     if (!(avatar instanceof Player p)) return;
                     // Curios draws the halos and wings in its slots itself (CuriosRenderers).
                     state.setRenderData(WORN, Relics.worn(p).stream().filter(s -> Relics.ours() ? !s.isEmpty() : s.getItem() instanceof darktorch.relic.RelicItem).map(ItemStack::getItem).toList());
-                    state.setRenderData(WornShapes.NAMES, Relics.worn(p).stream().filter(i -> i.getItem() instanceof darktorch.relic.RelicItem).map(i -> WornShapes.name(i, p)).toList());
+                    List<String> names = new java.util.ArrayList<>(Relics.worn(p).stream().filter(i -> i.getItem() instanceof darktorch.relic.RelicItem).map(i -> WornShapes.name(i, p)).toList());
+                    if (chest.is(Relics.COAT_OF_MANY_COLOURS.get())) names.addFirst(WornShapes.name(chest, p));
+                    state.setRenderData(WornShapes.NAMES, names);
                     state.setRenderData(SPARKS, darktorch.relic.ThunderBand.charges(p));
                     state.setRenderData(EYES, Relics.blindEyes(p));
                 }
