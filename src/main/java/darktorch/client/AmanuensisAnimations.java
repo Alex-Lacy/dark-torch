@@ -365,8 +365,8 @@ public final class AmanuensisAnimations {
                     new Keyframe(0.95F, KeyframeAnimations.degreeVec(-43.1F, -76.637F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1.3F, KeyframeAnimations.degreeVec(-43.1F, -76.637F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1.75F, KeyframeAnimations.degreeVec(-43.496F, -77.666F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.1F, KeyframeAnimations.degreeVec(-43.1F, -76.637F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2F, KeyframeAnimations.degreeVec(-43.1F, -76.637F, 0F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(2.35F, KeyframeAnimations.degreeVec(-43.1F, -76.637F, 0F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(2.45F, KeyframeAnimations.degreeVec(-43.1F, -76.637F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(2.9F, KeyframeAnimations.degreeVec(-44.254F, -76.008F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("arm_right", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(-38.385F, 66.016F, 0F), AnimationChannel.Interpolations.CATMULLROM),
@@ -375,8 +375,8 @@ public final class AmanuensisAnimations {
                     new Keyframe(0.95F, KeyframeAnimations.degreeVec(-43.1F, 76.637F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1.3F, KeyframeAnimations.degreeVec(-43.1F, 76.637F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1.75F, KeyframeAnimations.degreeVec(-43.496F, 77.666F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.1F, KeyframeAnimations.degreeVec(-43.1F, 76.637F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2F, KeyframeAnimations.degreeVec(-43.1F, 76.637F, 0F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(2.35F, KeyframeAnimations.degreeVec(-43.1F, 76.637F, 0F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(2.45F, KeyframeAnimations.degreeVec(-43.1F, 76.637F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(2.9F, KeyframeAnimations.degreeVec(-38.385F, 66.016F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("body", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(8F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
@@ -385,8 +385,8 @@ public final class AmanuensisAnimations {
                     new Keyframe(0.95F, KeyframeAnimations.degreeVec(-2F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1.3F, KeyframeAnimations.degreeVec(-2F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1.75F, KeyframeAnimations.degreeVec(-1F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.1F, KeyframeAnimations.degreeVec(-2F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2F, KeyframeAnimations.degreeVec(-2F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(2.35F, KeyframeAnimations.degreeVec(-2F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(2.45F, KeyframeAnimations.degreeVec(-2F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(2.9F, KeyframeAnimations.degreeVec(8F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("eyes", new AnimationChannel(AnimationChannel.Targets.SCALE,
                     new Keyframe(0F, KeyframeAnimations.scaleVec(0.01F, 0.01F, 0.01F), AnimationChannel.Interpolations.CATMULLROM),
@@ -395,8 +395,8 @@ public final class AmanuensisAnimations {
                     new Keyframe(0.95F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1.3F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1.75F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.1F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2F, KeyframeAnimations.scaleVec(1F, 0.15F, 1F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(2.35F, KeyframeAnimations.scaleVec(1F, 1F, 1F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(2.45F, KeyframeAnimations.scaleVec(1F, 0.15F, 1F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(2.9F, KeyframeAnimations.scaleVec(0.01F, 0.01F, 0.01F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("head", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(14F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
@@ -405,8 +405,8 @@ public final class AmanuensisAnimations {
                     new Keyframe(0.95F, KeyframeAnimations.degreeVec(-16F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1.3F, KeyframeAnimations.degreeVec(-17F, 0F, 3F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1.75F, KeyframeAnimations.degreeVec(-17F, 0F, 9F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.1F, KeyframeAnimations.degreeVec(-16F, 0F, 9F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2F, KeyframeAnimations.degreeVec(-10F, 0F, 7F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(2.35F, KeyframeAnimations.degreeVec(-16F, 0F, 9F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(2.45F, KeyframeAnimations.degreeVec(-10F, 0F, 7F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(2.9F, KeyframeAnimations.degreeVec(14F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("neck", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(8F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
@@ -415,8 +415,8 @@ public final class AmanuensisAnimations {
                     new Keyframe(0.95F, KeyframeAnimations.degreeVec(-12F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1.3F, KeyframeAnimations.degreeVec(-12F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1.75F, KeyframeAnimations.degreeVec(-12F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.1F, KeyframeAnimations.degreeVec(-12F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2F, KeyframeAnimations.degreeVec(-12F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(2.35F, KeyframeAnimations.degreeVec(-12F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(2.45F, KeyframeAnimations.degreeVec(-12F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(2.9F, KeyframeAnimations.degreeVec(8F, 0F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("sleeve_left", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(-90.412F, 104.942F, 0F), AnimationChannel.Interpolations.CATMULLROM),
@@ -425,8 +425,8 @@ public final class AmanuensisAnimations {
                     new Keyframe(0.95F, KeyframeAnimations.degreeVec(-79.505F, 108.556F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1.3F, KeyframeAnimations.degreeVec(-79.505F, 108.556F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1.75F, KeyframeAnimations.degreeVec(-81.097F, 108.948F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.1F, KeyframeAnimations.degreeVec(-79.505F, 108.556F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2F, KeyframeAnimations.degreeVec(-79.505F, 108.556F, 0F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(2.35F, KeyframeAnimations.degreeVec(-79.505F, 108.556F, 0F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(2.45F, KeyframeAnimations.degreeVec(-79.505F, 108.556F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(2.9F, KeyframeAnimations.degreeVec(-90.412F, 104.942F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .addAnimation("sleeve_right", new AnimationChannel(AnimationChannel.Targets.ROTATION,
                     new Keyframe(0F, KeyframeAnimations.degreeVec(-90.773F, -102.09F, 0F), AnimationChannel.Interpolations.CATMULLROM),
@@ -435,8 +435,8 @@ public final class AmanuensisAnimations {
                     new Keyframe(0.95F, KeyframeAnimations.degreeVec(-79.505F, -108.556F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1.3F, KeyframeAnimations.degreeVec(-79.505F, -108.556F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(1.75F, KeyframeAnimations.degreeVec(-81.097F, -108.948F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.1F, KeyframeAnimations.degreeVec(-79.505F, -108.556F, 0F), AnimationChannel.Interpolations.CATMULLROM),
-                    new Keyframe(2.2F, KeyframeAnimations.degreeVec(-79.505F, -108.556F, 0F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(2.35F, KeyframeAnimations.degreeVec(-79.505F, -108.556F, 0F), AnimationChannel.Interpolations.CATMULLROM),
+                    new Keyframe(2.45F, KeyframeAnimations.degreeVec(-79.505F, -108.556F, 0F), AnimationChannel.Interpolations.CATMULLROM),
                     new Keyframe(2.9F, KeyframeAnimations.degreeVec(-90.773F, -102.09F, 0F), AnimationChannel.Interpolations.CATMULLROM)))
             .build();
 

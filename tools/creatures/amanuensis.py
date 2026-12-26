@@ -50,12 +50,12 @@ s.part('lamp', 'desk', (57, -27, -13), (-3, -1, -3, 6, 1, 6, metal(BRASS)), (-1,
 s.part('body', None, (0, -1, 15), (-19, -30, -9, 38, 34, 19, cloth(ROBE, folds=1, down=.6)), (-27, -9, -11, 54, 12, 23, grown), (-33, -4, -9, 66, 10, 18, grown), (-24, -34, -8, 48, 12, 17, cloth(ROBE, base=3, folds=.8, down=.4)), (-9, -37, -7, 18, 5, 14, cloth(PAPER, base=2, folds=1.2)),
        (-4, -31, -10, 8, 26, 2, cloth(PAPER, base=1.6, folds=.5, torn=3)))
 s.part('neck', 'body', (0, -35, -1), (-5, -7, -5, 10, 10, 10, worn), rot=(16, 0, 0))
-s.part('head', 'neck', (0, -5, -1), (-9, -17, -10, 18, 18, 17, clayey), (-10, -12, -11.6, 20, 3, 4, clayey), (-2.5, -10, -14, 5, 9, 5, clayey), (-10, -19, -8, 20, 7, 17, cloth(ROBE, base=2.4, folds=.6, down=.3)), (-7, -21, -5, 14, 3, 12, cloth(ROBE, base=2.4, folds=.6)), (-6, -1, -9.4, 12, 4, 4, inked(clayey, -8, 8)), rot=(14, 0, 0))
+s.part('head', 'neck', (0, -5, -1), (-9, -17, -10, 18, 18, 17, clayey), (-10, -12, -11.6, 20, 3, 4, clayey), (-2.5, -10, -14, 5, 9, 5, clayey), (-10, -19, -6, 20, 6, 15, cloth(ROBE, base=2.4, folds=.6, down=.3)), (-7, -21, -5, 14, 3, 12, cloth(ROBE, base=2.4, folds=.6)), (-6, -1, -9.4, 12, 4, 4, inked(clayey, -8, 8)), rot=(14, 0, 0))
 LINES = {'k': CLAY[0], 'm': CLAY[1], 'h': CLAY[4]}
 s.paint('head', 0, 'front', 2, 9, ['kkkk......kkkk', '.mm........mm.'], LINES)
 s.paint('head', 0, 'front', 4, 14, ['mkkkkkkkkm', '.hh....hh.'], LINES)
-s.part('eyes', 'head', (0, 0, 0), (-7, -8.6, -10.4, 4, 2, 1, flat((255, 214, 140))), (3, -8.6, -10.4, 4, 2, 1, flat((255, 214, 140))))
-for i in (0, 1): s.paint('eyes', i, 'front', 0, 0, ['ykky', 'dyyd'], {'y': (255, 220, 150), 'd': (214, 142, 62), 'k': (28, 18, 20)}, 'yd')
+s.part('eyes', 'head', (0, 0, 0), (-7, -9, -10.6, 5, 3, 1, flat((255, 214, 140))), (2, -9, -10.6, 5, 3, 1, flat((255, 214, 140))))
+for i in (0, 1): s.paint('eyes', i, 'front', 0, 0, ['dyyyd', 'yykky', 'dyyyd'], {'y': (255, 220, 150), 'd': (214, 142, 62), 'k': (28, 18, 20)}, 'yd')
 # A glass for the small writing, pushed up out of the way of nothing in particular.
 s.part('glass', 'head', (5, -8, -11), (-3.5, -3.5, -2, 7, 7, 2, metal(BRASS, base=2.8)), (-8, -4.4, 1, 14, 1, 1, metal(BRASS)))
 s.paint('glass', 0, 'front', 1, 1, ['ghhgd', 'hg..d', 'g...d', 'g...d', 'ddddd'], {'g': (110, 120, 124), 'h': (196, 206, 200), 'd': (50, 52, 62)})
@@ -87,7 +87,7 @@ go('IDLE', 9, [(0, line(0))] + [(3.9 * i / 16, line(i / 16)) for i in range(1, 1
 go('READ', 4, [(0, {}), (.6, dict(body=(2, 0, 0), neck=(2, 8, 0), head=(4, 12, 0), right=(-26, 36, 7))), (1.0, dict(body=(2, 0, 0), neck=(2, 7, 0), head=(5, 11, 0), right=(-26, 36, 7))), (1.8, dict(body=(2, 0, 0), neck=(3, -5, 0), head=(6, -11, 0), right=(-26, 36, 7))), (2.1, dict(body=(3, 0, 0), neck=(3, 6, 0), head=(8, 10, 0), right=(-26, 36, 7), glass=-14)), (3.0, dict(body=(3, 0, 0), neck=(4, -5, 0), head=(9, -11, 0), right=(-26, 36, 7), glass=-14)), (3.35, dict(body=(5, 0, 0), neck=(5, 0, 0), head=(14, 0, 4), right=(-24, 34, 8))), (4, {})])
 # It has never looked at anything but the page.
 AT = dict(body=(-2, 0, 0), neck=(-12, 0, 0), eyes=1, left=(27, 33, 7), right=(-27, 33, 7))
-go('LOOK', 2.9, [(0, {}), (.35, dict(head=(15, 0, 0))), (.8, dict(AT, head=(-8, 0, 0), eyes=.2)), (.95, dict(AT, head=(-16, 0, 0))), (1.3, dict(AT, head=(-17, 0, 3))), (1.75, dict(AT, head=(-17, 0, 9), body=(-1, 0, 0))), (2.1, dict(AT, head=(-16, 0, 9))), (2.2, dict(AT, head=(-10, 0, 7), eyes=.15)), (2.9, {})])
+go('LOOK', 2.9, [(0, {}), (.35, dict(head=(15, 0, 0))), (.8, dict(AT, head=(-8, 0, 0), eyes=.2)), (.95, dict(AT, head=(-16, 0, 0))), (1.3, dict(AT, head=(-17, 0, 3))), (1.75, dict(AT, head=(-17, 0, 9), body=(-1, 0, 0))), (2.35, dict(AT, head=(-16, 0, 9))), (2.45, dict(AT, head=(-10, 0, 7), eyes=.15)), (2.9, {})])
 go('DIP', 2.3, [(0, {}), (.45, dict(right=(-36, 42, 5), body=(6, -7, 3), head=(12, -20, 0), neck=(8, -8, 0))), (.75, dict(right=(-42, 41, 4), body=(8, -9, 5), head=(12, -26, 0), neck=(8, -10, 0))), (.95, dict(right=(-42, 38, 4), body=(9, -9, 6), head=(13, -26, 0), neck=(8, -10, 0))), (1.15, dict(right=(-42, 42, 4), body=(8, -9, 5), head=(12, -26, 0), neck=(8, -10, 0))), (1.3, dict(right=(-41, 40.6, 4), body=(8, -9, 5), head=(12, -25, 0), neck=(8, -10, 0))), (1.42, dict(right=(-41, 42, 4), body=(8, -8, 4), head=(12, -22, 0), neck=(8, -9, 0))), (1.9, dict(right=(-23, 38, 9), head=(13, 4, 0))), (2.3, {})])
 UPRIGHT = dict(body=(-7, 0, 0), neck=(-10, 0, 0), head=(-4, 0, 0), by=(0, 4, 0))
 go('WEIGH', 3.4, [(0, {}), (.5, dict(body=(13, 0, 0), head=(18, 0, 0), left=(28, 33, 8), right=(-28, 33, 8), by=(0, -1, 0))), (1.1, dict(UPRIGHT, left=(31, 44, 12), right=(-31, 44, 12), eyes=.5)), (1.5, dict(UPRIGHT, body=(-9, 0, 0), left=(33, 53, 10), right=(-33, 53, 10), eyes=.7, head=(-7, 0, 0))), (1.8, dict(UPRIGHT, body=(-8, 0, 3), left=(33, 47, 10), right=(-33, 56, 10), eyes=.7, head=(-4, 0, -4))), (2.1, dict(UPRIGHT, body=(-8, 0, -3), left=(33, 56, 10), right=(-33, 47, 10), eyes=.7, head=(-4, 0, 4))), (2.35, dict(UPRIGHT, left=(33, 52, 11), right=(-33, 52, 11), eyes=.7)), (2.5, dict(body=(9, 0, 0), by=(0, -1, 0), head=(6, 0, 0), left=(31, 32.4, 10), right=(-31, 32.4, 10), eyes=.5)), (2.7, dict(body=(5, 0, 0), head=(8, 0, 0), left=(30, 33, 10), right=(-30, 33, 10))), (3.4, {})])
@@ -100,16 +100,21 @@ fine = clay(CLAY, base=3.2, rough=.7)
 HOLD, SET = (-4, -4, 31), (22, 0, 0)
 h.part('hand', None, HOLD, (-8, -3, -19, 17, 6, 15, fine), (-6, -3.4, -6, 13, 6, 12, fine), (-7, 1.6, -17, 14, 2, 12, worn), rot=SET)
 h.part('cuff', 'hand', (0, 0, 4), (-8, -5, 0, 17, 10, 7, cloth(ROBE, base=2.8, folds=1, down=.3)), *[(x, y, 6, w, d, n, cloth(ROBE, base=2.2, folds=1)) for x, y, w, d, n in ((-8, -5, 5, 4, 6), (-2, -5, 6, 3, 3), (5, -5, 4, 6, 8), (-8, 0, 3, 5, 3), (-4, 3, 7, 2, 7), (4, 2, 5, 3, 4))], (-6.5, -3.5, 6.4, 14, 7, 1, flat((10, 8, 12))))
+def nib(p):
+    """Bright gold, and shining a little: the pen's point is what there is to watch."""
+    return pick(hexes('b8842c e0ac40 ffd878 fff0b8'), 1.6 + p.light + p.r.uniform(-.3, .5)), True
+
+
 FINGERS = dict(index=(5.6, 10, 8, 6), middle=(1.2, 11, 8, 6), ring=(-3.2, 10, 8, 6), little=(-7, 8, 6, 5))
 for n, (x, a, b, c) in FINGERS.items():
     h.part(n, 'hand', (x, -.6, -18), (-2, -2, -a, 4, 4, a + 2, fine), (-2.3, -2.4, -2, 4.6, 4, 4, fine))
-    h.part(n + '_b', n, (0, 0, -a), (-1.7, -1.7, -b, 3.4, 3.4, b + 1, inked(fine, -b * .3) if n in ('index', 'middle') else fine))
-    h.part(n + '_c', n + '_b', (0, 0, -b), (-1.5, -1.5, -c, 3, 3, c + 1, inked(fine, 9) if n in ('index', 'middle') else fine), (-1, -1.9, -c - .4, 2, 1, 3, flat(CLAY[5] if n in ('ring', 'little') else INK[3])))
+    h.part(n + '_b', n, (0, 0, -a), (-1.7, -1.7, -b, 3.4, 3.4, b + 1, fine))
+    h.part(n + '_c', n + '_b', (0, 0, -b), (-1.5, -1.5, -c, 3, 3, c + 1, inked(fine, -c * .45, 4) if n in ('index', 'middle') else fine), (-1, -1.9, -c - .4, 2, 1, 3, flat(CLAY[5] if n in ('ring', 'little') else INK[3])))
 h.part('thumb', 'hand', (8, 1, -5), (-2.4, -2, -9, 4.8, 4.4, 11, fine), rot=(14, -10, 0))
 h.part('thumb_b', 'thumb', (0, 0, -9), (-2, -1.8, -9, 4, 3.6, 10, inked(fine, -3)), (-1.4, -2.3, -9.4, 2.6, 1, 4, flat(INK[3])))
 m = turn(*SET)
 GRIP = (0, 24 - 10, 5.6)
-h.part('pen', 'hand', back(m, less(GRIP, HOLD)), (-.9, -30, -.9, 1.8, 36, 1.8, flat(PAPER[3], 10)), (-1.1, 5, -1.1, 2.2, 4, 2.2, flat(INK[1])), (-.5, 8.6, -.5, 1, 3, 1, flat(INK[0])), (-.5, -40, .4, 1, 25, 6, feathers(PAPER, base=2.6, w=2, h=3)), (-.5, -37, -4, 1, 19, 4, feathers(PAPER, base=2, w=2, h=3)), rot=angles(mul(flip(m), turn(-29, 0, 0))))
+h.part('pen', 'hand', back(m, less(GRIP, HOLD)), (-.9, -30, -.9, 1.8, 36, 1.8, flat(PAPER[3], 10)), (-1.5, .6, -1.5, 3, 2, 3, metal(BRASS, base=2.6)), (-1.1, 2.4, -1.1, 2.2, 6.4, 2.2, nib), (-.6, 8.6, -.6, 1.2, 3, 1.2, nib), (-.5, -40, .4, 1, 25, 6, feathers(PAPER, base=2.6, w=2, h=3)), (-.5, -37, -4, 1, 19, 4, feathers(PAPER, base=2, w=2, h=3)), rot=angles(mul(flip(m), turn(-29, 0, 0))))
 GRASP = dict(index=(26, 10, 0), index_b=(26, 0, 0), index_c=(6, 0, 0), middle=(40, 4, 0), middle_b=(36, 0, 0), middle_c=(16, 0, 0), ring=(52, 0, 0), ring_b=(54, 0, 0), ring_c=(26, 0, 0), little=(56, 0, 0), little_b=(56, 0, 0), little_c=(30, 0, 0), thumb=(6, 14, 0), thumb_b=(16, 16, 0))
 
 
