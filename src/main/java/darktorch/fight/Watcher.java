@@ -762,6 +762,12 @@ public final class Watcher extends Fight<Watcher.Act> {
         return (act() == Act.CAUGHT || act() == Act.TAKES || showing > 0) && super.isPickable();
     }
 
+    /** It's thin and tall, and a blow that looks as if it should land does. */
+    @Override
+    public float getPickRadius() {
+        return 0.9f;
+    }
+
     @Override
     protected double counts(DamageSource source) {
         // It's over in a moment, so a blow on what a pool shows is worth two; and in the last pool one is all it takes.
