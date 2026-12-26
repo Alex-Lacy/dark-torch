@@ -33,7 +33,7 @@ final class WatcherBody {
 
     static final Played.Look<Watcher> LOOK = new Played.Look<Watcher>("keter/watcher", WatcherModel::createBodyLayer).sized(1, 0)
             .poses(WatcherBody::pose)
-            .tint(s -> s.is(Act.SITS) && s.dying < 0 ? 0xFFB4AEA4 : 0xFFB4AA9C)
+            .tint(s -> s.is(Act.SITS) && s.dying < 0 ? 0xFFB4AEA4 : 0xFFE8E0D0)
             .thin(s -> Mth.clamp((s.dying - 0.7f) / 0.3f, 0, 0.95f))
             .reads((e, s) -> {
                 boolean shown = s.is(Act.CAUGHT) || s.is(Act.TAKES) || s.is(Act.CHANGES) || s.is(Act.SITS) || s.is(Act.SHOWS) && !e.isInvisible() || s.dying >= 0;
