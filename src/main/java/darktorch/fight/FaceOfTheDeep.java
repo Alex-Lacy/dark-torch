@@ -1560,6 +1560,7 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         remember(level, "left", 0);
         lights(level);
         for (ServerPlayer p : all) {
+            says(p, "over");
             Faces.know(p);
             Vec3 at = p.position();
             net.minecraft.world.entity.ExperienceOrb.award(level, at, ticks("experience", 1200) / all.size());
