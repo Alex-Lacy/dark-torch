@@ -78,6 +78,7 @@ public final class Finds {
             {"keter_court", "throne_ring 23 6"},
             {"keter_shard_field", "near_whole_ring 13 6"},
             {"keter_thorn_brake", "great_crown 19 6"},
+            {"keter", "ring_made_whole 16 2 pool_remembers 13 2 run 8 2"},
             {"chokmah_starfields", "observatory 21 5 standing_ring 16 6 chart_court 16 5"},
             {"chokmah_burning", "burnt_library 18 7 glass_crater 16 6"},
             {"chokmah_wheelyard", "great_orrery 15 6 wheel_hub 12 7"},

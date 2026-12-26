@@ -166,6 +166,19 @@
      }
     }
    ]
+  },
+  {
+   "rolls": 1,
+   "condition": {
+    "type": "minecraft:random_chance",
+    "chance": 0.1
+   },
+   "entries": [
+    {
+     "type": "minecraft:loot_table",
+     "value": "darktorch:discs/daat"
+    }
+   ]
   }
  ],
  "random_sequence": "darktorch:chests/daat"

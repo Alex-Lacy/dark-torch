@@ -352,6 +352,19 @@ final class Kit {
         return this;
     }
 
+    /** The same, turned any way at all, and as bright as if it were its own light. */
+    Kit lit(double x, double y, double z, String block, Quaternionf turned, double sx, double sy, double sz) {
+        BlockState b = states(block)[0];
+        Quaternionf q = new Quaternionf().rotationY((float) Math.toRadians(-90 * s.turn)).mul(turned);
+        Vector3f back = q.transform(new Vector3f((float) sx, (float) sy, (float) sz).mul(-0.5f));
+        figures.add(() -> s.b.figure("minecraft:block_display", at(x, y, z), t -> {
+            t.store("block_state", BlockState.CODEC, b);
+            t.store("brightness", net.minecraft.util.Brightness.CODEC, net.minecraft.util.Brightness.FULL_BRIGHT);
+            t.store("transformation", com.mojang.math.Transformation.EXTENDED_CODEC, new com.mojang.math.Transformation(back, q, new Vector3f((float) sx, (float) sy, (float) sz), new Quaternionf()));
+        }));
+        return this;
+    }
+
     /** An armour stand with things on it, which nobody can take: head, chest, legs, feet, hand. "" for none. */
     Kit stand(double x, double y, double z, double yaw, boolean arms, String... worn) {
         if (s.b != null && s.b.doubting) return this;

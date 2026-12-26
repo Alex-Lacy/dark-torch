@@ -1,0 +1,8 @@
+{
+  "comparator_output": 1,
+  "description": {
+    "translate": "jukebox_song.darktorch.paradise"
+  },
+  "length_in_seconds": 146.35,
+  "sound_event": "darktorch:music_disc.paradise"
+}

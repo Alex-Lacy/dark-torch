@@ -34,6 +34,7 @@ final class AbyssRuleGameTests {
         Holder<TestEnvironmentDefinition<?>> env = event.registerEnvironment(DarkTorchMod.id("abyss_rules"));
         add(event, env, "wings_fly_on_a_gauge", AbyssRuleGameTests::gauge);
         add(event, env, "climbing_up_costs", AbyssRuleGameTests::climb);
+        add(event, env, "every_song_has_its_disc", AbyssRuleGameTests::discs);
     }
 
     private static void add(RegisterGameTestsEvent event, Holder<TestEnvironmentDefinition<?>> env, String name, Consumer<GameTestHelper> body) {
@@ -126,5 +127,29 @@ final class AbyssRuleGameTests {
         } finally {
             p.level().getServer().getPlayerList().remove(p);
         }
+    }
+
+    /** Each disc plays a song that's there, and each can be found: in its own floor's table, which that floor's chests ask for. */
+    private static void discs(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var tables = level.getServer().reloadableRegistries();
+        var found = new java.util.HashSet<net.minecraft.world.item.Item>();
+        var nothing = new net.minecraft.world.level.storage.loot.LootParams.Builder(level).withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, Vec3.ZERO)
+                .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+        for (String floor : new String[] {"chokmah", "binah", "daat", "chesed", "gevurah", "tiferet", "netzach", "hod", "yesod", "malkuth", "paradise"}) {
+            var table = tables.getLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, DarkTorchMod.id("discs/" + floor)));
+            for (long seed = 1; seed < 80; seed++) table.getRandomItems(nothing, seed * 0x9E3779B97F4A7C15L).forEach(i -> found.add(i.getItem()));
+        }
+        for (var disc : darktorch.music.MusicDiscs.ALL) {
+            var song = net.minecraft.world.item.JukeboxSong.fromStack(new ItemStack(disc.get()));
+            check(helper, song.isPresent() && song.get().isBound() && song.get().value().lengthInSeconds() > 30, disc.getId() + " has no song");
+            check(helper, found.contains(disc.get()), disc.getId() + " is in no table");
+        }
+        // Rare in any one chest, but there.
+        var camp = tables.getLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, DarkTorchMod.id("chests/chokmah_camp")));
+        int had = 0;
+        for (long seed = 1; seed <= 1000; seed++) if (camp.getRandomItems(nothing, seed * 0x9E3779B97F4A7C15L).stream().anyMatch(i -> i.has(net.minecraft.core.component.DataComponents.JUKEBOX_PLAYABLE))) had++;
+        check(helper, had > 30 && had < 140, "discs in " + had + " of 1000 camp chests");
+        helper.succeed();
     }
 }
