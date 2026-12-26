@@ -105,7 +105,6 @@ public final class RelicLoot {
             new Relic(Relics.SHIELD_OF_FAITH, Grade.YETZIRAH, Floor.GEVURAH, true),
             new Relic(Relics.CANARY, Grade.ASSIAH, Floor.GEVURAH, false),
             new Relic(Relics.ALUKAH, Grade.YETZIRAH, Floor.GEVURAH, true),
-            new Relic(Relics.BRASS_CHOIR, Grade.BRIAH, Floor.GEVURAH, true),
             new Relic(Relics.FLETCHERS_PATTERN, Grade.YETZIRAH, Floor.GEVURAH, true),
             new Relic(Relics.WEATHER_EYE, Grade.YETZIRAH, Floor.GEVURAH, true),
             new Relic(Relics.GOLD_LACQUER, Grade.ASSIAH, Floor.TIFERET, false),
@@ -131,6 +130,8 @@ public final class RelicLoot {
             new Relic(Relics.HELMET_OF_SALVATION, Grade.YETZIRAH, Floor.HOD, true),
             new Relic(Relics.IRON_ROAD, Grade.YETZIRAH, Floor.HOD, true),
             new Relic(Relics.VOID_SLING, Grade.BRIAH, Floor.HOD, true),
+            // It takes the Brass Choir's place (AL, 26 December): found from Hod down.
+            new Relic(Relics.BATTERY, Grade.BRIAH, Floor.HOD, true),
             new Relic(Relics.POISON_CYLINDER, Grade.BRIAH, Floor.HOD, true),
             new Relic(Relics.PASSING_BELL, Grade.BRIAH, Floor.HOD, true),
             new Relic(Relics.HAND_OF_GLORY, Grade.ASSIAH, Floor.HOD, false),

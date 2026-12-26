@@ -72,7 +72,7 @@ public class MaidenBlock extends BaseEntityBlock {
 
     @Override
     public void stepOn(Level level, BlockPos pos, BlockState state, Entity entity) {
-        if (level instanceof ServerLevel s && entity instanceof LivingEntity && !(entity instanceof Enemy) && AbyssRules.canHurt(entity) && s.getBlockEntity(pos) instanceof Jaws jaws) jaws.spring(s);
+        if (level instanceof ServerLevel s && entity instanceof LivingEntity && !(entity instanceof Enemy) && !entity.isIgnoringBlockTriggers() && AbyssRules.canHurt(entity) && s.getBlockEntity(pos) instanceof Jaws jaws) jaws.spring(s);
         super.stepOn(level, pos, state, entity);
     }
 

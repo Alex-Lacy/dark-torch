@@ -132,6 +132,7 @@ public final class TiferetRelics {
             if (l instanceof Player) l.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 40, 0, false, false));
             if (crushes && d <= HEART) {
                 l.setInvulnerableTime(0);
+                l.damageCooldownTime = 0;
                 l.hurtServer(h.level, h.level.damageSources().magic(), boss ? CRUSH / 2 : CRUSH);
             }
         }
