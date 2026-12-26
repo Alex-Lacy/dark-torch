@@ -26,6 +26,7 @@ public final class Fights {
         gameBus.addListener(Fights::commands);
         Lairs.register(gameBus);
         Arena.register(gameBus);
+        Watch.register(gameBus);
         Keeper.register(gameBus);
         Obelus.register(gameBus);
         Hinderer.register(gameBus);

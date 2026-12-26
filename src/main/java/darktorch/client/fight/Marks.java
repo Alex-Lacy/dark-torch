@@ -54,7 +54,7 @@ public final class Marks {
                     x = z.at().x + way.x * z.a() * t + way.z * side;
                     zz = z.at().z + way.z * z.a() * t - way.x * side;
                 } else {
-                    double r = round ? z.b() + (z.a() - z.b()) * t : z.a() * t, a = Math.toRadians(round ? s * 360 : z.yaw() - z.b() + 2 * z.b() * s);
+                    double r = round ? z.b() + (z.a() - z.b()) * t : z.kind() == Zone.Kind.ARC ? z.a() * (1 + 2 * t) / 3 : z.a() * t, a = Math.toRadians(round ? s * 360 : z.yaw() - z.b() + 2 * z.b() * s);
                     x = z.at().x - Math.sin(a) * r;
                     zz = z.at().z + Math.cos(a) * r;
                 }

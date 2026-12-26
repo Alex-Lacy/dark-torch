@@ -46,6 +46,6 @@ public class PitchBlock extends HorizontalDirectionalBlock {
     @Override
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effects, boolean past) {
         entity.makeStuckInBlock(state, new Vec3(0.35, 0.6, 0.35));
-        if (burns && level instanceof ServerLevel && !entity.fireImmune()) entity.igniteForSeconds(5);
+        if (burns && level instanceof ServerLevel s && !entity.fireImmune() && !darktorch.fight.Lilith.cold(s, pos)) entity.igniteForSeconds(5);
     }
 }

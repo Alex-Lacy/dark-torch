@@ -57,6 +57,7 @@ public final class FightMobs {
     public static final DeferredHolder<EntityType<?>, EntityType<General>> GENERAL = boss("victors_general", General::new, 0.9f, 3.1f);
     public static final DeferredHolder<EntityType<?>, EntityType<Argus>> ARGUS = boss("argus", Argus::new, 1.9f, 4.4f);
     public static final DeferredHolder<EntityType<?>, EntityType<RedRider>> RED_RIDER = boss("red_rider", RedRider::new, 1.6f, 3.3f);
+    public static final DeferredHolder<EntityType<?>, EntityType<Lilith>> LILITH = boss("lilith", Lilith::new, 0.8f, 1.9f);
     /** This is only its hinge. */
     public static final DeferredHolder<EntityType<?>, EntityType<Obelus>> OBELUS = boss("obelus", Obelus::new, 1.4f, 1.4f);
     public static final DeferredHolder<EntityType<?>, EntityType<Prop>> PROP = thing("fight_prop", Prop::new, 1, 1);
@@ -140,6 +141,7 @@ public final class FightMobs {
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(BOAR.get(), net.minecraft.world.entity.monster.Monster.createMonsterAttributes().add(Attributes.MAX_HEALTH, 44).add(Attributes.ARMOR, 4).add(Attributes.MOVEMENT_SPEED, 0.26).add(Attributes.FOLLOW_RANGE, 28).add(Attributes.KNOCKBACK_RESISTANCE, 0.6).add(Attributes.STEP_HEIGHT, 1).build()));
         modBus.addListener((EntityAttributeCreationEvent e) -> e.put(FAT_KINE.get(), net.minecraft.world.entity.animal.cow.Cow.createAttributes().build()));
         modBus.addListener(FightNet::payloads);
+        modBus.addListener(Watch::payloads);
         Routines.register();
     }
 }

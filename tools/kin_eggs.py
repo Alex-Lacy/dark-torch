@@ -147,6 +147,7 @@ eel_mother | 080d14 101a26 1b2a39 2a3f50 40596a | k......k .k.kk.k. .Y....Y. ...
 lamp_eater | 6a6456 8b8472 aea68f cdc6ad e6e0ca | b......b .b....b. .kk..kk. .kk..kk. ...rr... ..ryyr.. ...rr... | b=5a4a36 k=0c0a0c r=6a3020 y=ffd86a
 molten_calf | 7a3206 b85c0c e88c1c ffb93c ffe488 | h......h hh....hh .k....k. ...W.... ..OOOO.. .OkOOkO. ..OOOO.. | h=fff2b0 k=4a1c04 W=ffffff O=c86a10
 moon_man | 12141f 1e2233 2e344b 414a66 5a6585 | ........ .kkkkkk. .kFFFFk. .k#FF#k. ........ .lWWl... .lWWl.dd | k=0b0c14 F=c9ccd2 #=181a26 l=3a3d49 W=e8f2ff d=c4c8d0
+lilith | 0a0910 14121e 211d30 322c46 494162 | Y..YY..Y YYYYYYYY .vvvvvv. .v####v. .v#gg#v. .v####v. .vvvvvv. | Y=d8b45a v=b9b2cc #=050408 g=f4ecd0
 separator | 120c0e 231718 382524 4f3733 695049 | .hhhhhh. hh####hh h######h h######h r.r..r.r .rr.rr.. r..r..r. | h=6b5650 #=080506 r=ff6a2c
 tide_hunter | 0a121a 14232e 213845 33525f 4e7280 | s.s.s.s. s.s.s.s. ssssssss .w....w. ..w..w.. rrrrrrrr .t.tt.t. | s=b59f78 w=cfd8d8 r=6e222c t=e8e6da
 unkindness | 060608 0e0e13 171820 232530 343747 | ..W..W.. .y....y. W.bbbb.W .b....b. ..W..W.. ..bbbb.. W..yy..W | W=f2f0dc b=000002 y=b99b52

@@ -59,6 +59,16 @@ public class Prop extends Entity {
         entityData.set(HIGH, (float) high);
     }
 
+    /** Another size. Something no bigger than this can be neither struck nor used: see {@link #isPickable}. */
+    static final double NOTHING = 0.1;
+
+    void sized(double wide, double high) {
+        if (entityData.get(WIDE) == (float) wide && entityData.get(HIGH) == (float) high) return;
+        entityData.set(WIDE, (float) wide);
+        entityData.set(HIGH, (float) high);
+        refreshDimensions();
+    }
+
     void kind(String to) {
         entityData.set(KIND, to);
     }

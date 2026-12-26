@@ -43,7 +43,7 @@ public final class Malkuth {
     private static final Map<UUID, BlockPos> CARRIED = new HashMap<>();
 
     private static boolean carries(Player p) {
-        return p.isAlive() && !p.isSpectator() && real(AbyssRules.slab(p)) && Tiferet.carriesLight(p);
+        return p.isAlive() && !p.isSpectator() && real(AbyssRules.slab(p)) && Tiferet.carriesLight(p) && !darktorch.fight.Lilith.snuffed(p);
     }
 
     /** Whether whoever this light belongs to is still standing by it. */
@@ -170,7 +170,7 @@ public final class Malkuth {
         if (!(event.getLevel() instanceof ServerLevel level) || level.dimension() != Abyss.LEVEL) return;
         for (ServerPlayer p : List.copyOf(level.players())) if (CARRIED.containsKey(p.getUUID()) || real(AbyssRules.slab(p))) carry(level, p);
         if (level.getGameTime() % 20 == 0) gutter(level);
-        if (level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.SPAWN_MONSTERS)) for (ServerPlayer p : List.copyOf(level.players())) if (here(p)) darktorch.abyss.kin.MalkuthMobs.tick(level, p);
+        if (level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.SPAWN_MONSTERS)) for (ServerPlayer p : List.copyOf(level.players())) if (here(p) && darktorch.fight.Lilith.in(level) == null) darktorch.abyss.kin.MalkuthMobs.tick(level, p);
     }
 
     static void clear() {

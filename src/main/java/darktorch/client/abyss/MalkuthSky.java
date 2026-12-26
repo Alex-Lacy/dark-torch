@@ -19,7 +19,7 @@ final class MalkuthSky {
         double ground = Slabs.yAt(slab, Slabs.depth(AbyssMap.MALKUTH, Kingdom.LEVEL)), up = v.y - ground;
         if (up > HIGH) return;
         // Coming down, they come out of the black over the last ten seconds or so.
-        float down = (float) Math.clamp((1500 - up) / 800, 0, 1);
+        float down = (float) Math.clamp((1500 - up) / 800, 0, 1) * (1 - darktorch.client.fight.LilithDark.gone());
         double far = ALTAR + Math.clamp((up - 40) * 8, 0, HIGH - ALTAR);
         for (int cx = -1; cx <= 1; cx++) for (int cz = -1; cz <= 1; cz++) {
             Kingdom.Altar a = map.kingdom.altar(v.x + cx * Kingdom.ALTARS * 0.8, v.z + cz * Kingdom.ALTARS * 0.8);

@@ -6,10 +6,10 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Where a blow lands, laid on the ground. The mark a player sees and the blow that comes down are the same one of these, so a mark never
  * lies. A disc goes from {@code b} (its hole) out to {@code a}; a lane runs {@code a} long and {@code b} wide from where it starts; a fan
- * reaches {@code a} and opens {@code b} degrees each side of the way it points.
+ * reaches {@code a} and opens {@code b} degrees each side of the way it points; an arc is a fan with the nearest third of it left out.
  */
 public record Zone(Kind kind, Vec3 at, float yaw, double a, double b, double below, double above) {
-    public enum Kind { DISC, LANE, FAN }
+    public enum Kind { DISC, LANE, FAN, ARC }
 
     private static final double BELOW = 1.5, ABOVE = 3;
 
@@ -31,6 +31,11 @@ public record Zone(Kind kind, Vec3 at, float yaw, double a, double b, double bel
 
     public static Zone fan(Vec3 at, float yaw, double reach, double half) {
         return new Zone(Kind.FAN, at, yaw, reach, half, BELOW, ABOVE);
+    }
+
+    /** What a skirt sweeps: safe close in, and past the end of it. */
+    public static Zone arc(Vec3 at, float yaw, double reach, double half) {
+        return new Zone(Kind.ARC, at, yaw, reach, half, BELOW, ABOVE);
     }
 
     /** The same, reaching so far down and up. */
@@ -66,7 +71,7 @@ public record Zone(Kind kind, Vec3 at, float yaw, double a, double b, double bel
                 return along >= -give && along <= a + give && off <= b / 2 + give;
             }
             default -> {
-                if (d > a + give) return false;
+                if (d > a + give || kind == Kind.ARC && d < a / 3 - give) return false;
                 if (d <= give + 0.3) return true;
                 Vec3 w = way();
                 double off = Math.toDegrees(Math.acos(Math.clamp((x * w.x + z * w.z) / d, -1, 1)));
