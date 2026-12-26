@@ -89,6 +89,20 @@ public final class ModConfigs {
             .comment("The Eleventh may, at most once in ten minutes, say the name of a block or item in chat to players near it.")
             .define("eleventhSpeaks", true);
 
+    /** From AL's answer of 26 December: the dead there keep getting up, so they have to be slower about it. */
+    public static final ModConfigSpec.IntValue BODY_LIES_FIRST = BUILDER
+            .comment("Netzach: how long something you killed lies before it gets up, in seconds. The first time.")
+            .defineInRange("netzachBodyLiesFirst", 12, 1, 3600);
+    public static final ModConfigSpec.IntValue BODY_LIES_SECOND = BUILDER
+            .comment("The second time.")
+            .defineInRange("netzachBodyLiesSecond", 24, 1, 3600);
+    public static final ModConfigSpec.IntValue BODY_LIES_AFTER = BUILDER
+            .comment("Every time from the third on.")
+            .defineInRange("netzachBodyLiesAfter", 36, 1, 3600);
+    public static final ModConfigSpec.IntValue BODY_RISES_MOST = BUILDER
+            .comment("How often one body can get up again. Killed after that, it stays dead. 0 is no limit.")
+            .defineInRange("netzachBodyRisesMost", 0, 0, 1000);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     /** Read on every light lookup, so cached here rather than asked of the config each time. */

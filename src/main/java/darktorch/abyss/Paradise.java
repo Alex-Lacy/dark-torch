@@ -511,6 +511,11 @@ public final class Paradise {
 
     static InteractionResult knock(ItemStack stack, Level level, BlockPos pos, Player player) {
         if (opened(player) || !stack.is(CROWN)) return InteractionResult.TRY_WITH_EMPTY_HAND;
+        // It's for whoever made it, and nobody else.
+        if (!darktorch.relic.CrownOfSacrifice.serves(stack, player)) {
+            if (player instanceof ServerPlayer p) say(p, "not_yours");
+            return InteractionResult.FAIL;
+        }
         if (player instanceof ServerPlayer p) {
             open(p);
             level.playSound(null, pos, SoundEvents.VAULT_OPEN_SHUTTER, SoundSource.BLOCKS, 1.4f, 0.5f);
