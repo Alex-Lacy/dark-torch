@@ -44,6 +44,7 @@
     "client.LightmapMixin",
     "client.LevelRendererMixin",
     "client.SoundBufferLibraryMixin",
+    "client.SubtitleOverlayMixin",
     "client.ClickedOutsideMixin",
     "client.HumanoidModelMixin",
     "client.ModelBlockRendererMixin",
