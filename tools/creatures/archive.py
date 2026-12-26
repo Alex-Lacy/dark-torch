@@ -164,38 +164,76 @@ FLESH = hexes('7f6a62 a48c80 c5ae9f dfcdbd efe3d5 fbf5ea')
 h = Sculpt('WritingHand', 'hod/writing_hand', seed=243, note='Fingers of a man\'s hand, and wrote upon the plaister of the wall.')
 fine = skin(FLESH, rough=0.45, base=3.4)
 nail = flat((250, 236, 222))
+gilt = lambda s: pick(hexes('8a5f22 c08e3a e6bd62 fbe5a2'), 1.6 + s.light + s.r.uniform(-.4, .4))
 h.part('body', None, (0, 24, 0))
-h.part('wrist', 'body', (0, -4, 4), (-2.5, -4, -1.5, 5, 5, 3, fine), (-2, 1, -1, 4, 1, 2, skin(FLESH, rough=0.3, base=4.6)), rot=(38, 0, 0))
-h.part('palm', 'wrist', (0, -4, 0), (-4, -8, -1.5, 8, 7, 3, fine), (-3, -1.4, -1.5, 6, 2, 3, fine), (-3.5, -7, -2, 3, 5, 1, skin(FLESH, rough=0.3, base=3.8)), rot=(16, 0, 0))
-for i, (n, x, long, k) in enumerate((('little', -3.2, 2.2, 1.6), ('ring', -1.1, 3, 1.8), ('middle', 1.1, 3.4, 1.9), ('index', 3.2, 3.2, 1.9))):
-    L = round(long)
-    h.part(n, 'palm', (x, -7.4, 0), (-1, -L, -1, 2, L + 1, 2, fine))
-    h.part(n + '_b', n, (0, -L, 0), (-0.95, -L, -0.95, 2, L + 1, 2, fine))
-    h.part(n + '_c', n + '_b', (0, -L, 0), (-0.9, -2, -0.9, 2, 3, 2, fine), (-0.4, -2.2, 0.5, 1, 2, 1, nail))
-h.part('thumb', 'palm', (3, -1.6, -0.4), (-1.2, -5, -1.3, 3, 6, 3, fine), rot=(-10, 0, 42))
-h.part('thumb_b', 'thumb', (0.2, -4.6, 0), (-0.9, -3, -1.0, 2, 4, 2, fine), rot=(0, 0, -20))
-w0 = {'little': (74, 0, 0), 'little_b': (82, 0, 0), 'little_c': (40, 0, 0), 'ring': (70, 0, 0), 'ring_b': (80, 0, 0), 'ring_c': (40, 0, 0), 'middle': (58, 0, 0), 'middle_b': (74, 0, 0), 'middle_c': (36, 0, 0), 'index': (14, 0, 0), 'index_b': (14, 0, 0), 'index_c': (6, 0, 0), 'thumb': (34, 0, -18), 'thumb_b': (30, 0, 0)}
-open_ = {n: (6, 0, {'little': -12, 'ring': -4, 'middle': 3, 'index': 10}.get(n, 0)) for n in w0 if n not in ('thumb', 'thumb_b')} | {'thumb': (0, 0, 10), 'thumb_b': (0, 0, 0)}
-mote = {'wrist': {'s': (0.02, 0.02, 0.02)}}
+h.part('wrist', 'body', (0, -4, 4), (-2.2, -4, -1.4, 4.4, 5, 2.8, fine), (-1.8, 1, -1, 3.6, 1, 2, skin(FLESH, rough=0.3, base=4.6)), rot=(38, 0, 0))
+h.part('palm', 'wrist', (0, -4, 0), (-3.7, -7, -1.4, 7.4, 6, 2.6, fine), (-2.8, -1.4, -1.4, 5.6, 2, 2.6, fine), (-3.3, -6, -1.9, 2.6, 4.4, 1, skin(FLESH, rough=0.3, base=3.8)), rot=(16, 0, 0))
+# Long fingers, and in each of them one joint too many. You'd have to count.
+FINGERS = {'little': (-2.9, 1.7), 'ring': (-1, 2.2), 'middle': (1, 2.5), 'index': (2.9, 2.3)}
+JOINTS = ('', '_b', '_c', '_d')
+for n, (x, long) in FINGERS.items():
+    up = 'palm'
+    for k, q in enumerate(JOINTS):
+        w = 1.8 - .16 * k
+        tip = [(-w / 2, -long, -w / 2, w, long + .5, w, gilt if n == 'index' and k == 3 else fine)]
+        if k == 3 and n != 'index': tip.append((-.45, -long - .15, .32, .9, 1.4, .6, nail))
+        h.part(n + q, up, (x, -6.6, 0) if k == 0 else (0, -long, 0), *tip)
+        up = n + q
+h.part('thumb', 'palm', (2.8, -1.4, -0.4), (-1, -4.4, -1.1, 2.2, 5.2, 2.2, fine), rot=(-10, 0, 42))
+h.part('thumb_b', 'thumb', (0.1, -4.2, 0), (-0.8, -3.2, -0.9, 1.6, 3.8, 1.8, fine), rot=(0, 0, -20))
+
+
+def curl(**by):
+    """How far every joint of each finger is bent, in order."""
+    return {n + q: (v, 0, 0) for n, r in by.items() for q, v in zip(JOINTS, r)}
+
+
+# Holding a pen that isn't there: the finger out to the wall, the thumb laid along it, and the rest folded under.
+w0 = curl(little=(66, 52, 48, 30), ring=(58, 50, 46, 30), middle=(40, 44, 44, 28), index=(26, 6, 14, 2)) | {'thumb': (52, 0, -34), 'thumb_b': (18, 0, -8)}
+spread = {'little': -12, 'ring': -4, 'middle': 3, 'index': 10}
+open_ = {n + q: ((6, 0, spread[n]) if not q else (6, 0, 0)) for n in FINGERS for q in JOINTS} | {'thumb': (0, 0, 10), 'thumb_b': (0, 0, 0)}
 one = {'wrist': {'s': (1, 1, 1)}}
-def letters(n, seconds):
+
+
+# Turned a little aside, so that whoever's behind it sees the finger and what it's doing.
+TURN = -38
+
+
+def letters(seconds, n=28):
+    """Along the line from the left to the right, up and down in small quick letters, and then a lift and back."""
     ks = []
     for i in range(n + 1):
-        a = 2 * math.pi * i / n
-        ks.append((seconds * i / n, {**w0, 'body': {'p': (3.4 * math.cos(a) - 3.4, 1.1 * math.sin(5 * a), 0)}, 'wrist': (4 * math.sin(4 * a), 5 * math.sin(3 * a), 0), 'index': (14 + 8 * math.sin(6 * a), 0, 0), 'index_b': (14 - 9 * math.sin(6 * a), 0, 0)}))
+        t = i / n
+        go, back = min(1, t / .82), max(0, (t - .82) / .18)
+        x = 5 - 10 * (go if not back else 1 - back * back * (3 - 2 * back))
+        a = 2 * math.pi * 7 * go * (not back)
+        ks.append((seconds * t, {**w0, 'body': {'p': (x, .9 * math.sin(a), 2.4 * math.sin(math.pi * back))}, 'wrist': (3 * math.sin(a) + 6, TURN - x * 1.2, -12), 'index': (26 + 7 * math.sin(a + 1), 0, 0), 'index_b': (6 - 10 * math.sin(a + 1), 0, 0), 'index_c': (14 + 8 * math.sin(a), 0, 0), 'thumb': (52 + 5 * math.sin(a + 1), 0, -34)}))
     return ks
-h.move('WRITE', 2.4, letters(24, 2.4), loop=True)
-h.move('COME', 1.2, [(0, {**mote, **open_}), (0.35, {'wrist': {'s': (0.7, 0.7, 0.7), 'r': (-20, 40, 0)}, **open_}), (0.6, {**{n: (r[0] + 6, r[1], r[2] * 1.4) for n, r in open_.items()}, 'wrist': {'s': (1.04, 1.04, 1.04), 'r': (-26, 10, 0)}}), (0.85, {'wrist': {'s': (1, 1, 1), 'r': (-10, 0, 0)}, **{n: tuple(v * 0.6 for v in r) for n, r in w0.items()}}), (1.2, {**w0, 'wrist': {'s': (1, 1, 1), 'r': (0, 0, 0)}})])
-h.move('POINT', 1.8, [(0, {**w0, **one}), (0.3, {**w0, 'body': {'p': (0, 0, 4)}, 'index': (4, 0, 0), 'index_b': (4, 0, 0)}), (0.7, {**w0, 'index': (4, 0, 0), 'index_b': (4, 0, 0), 'body': {'p': (0, 1, 5)}, 'wrist': (4, 0, 0)}), (1.0, {'body': {'r': (0, 176, 0), 'p': (0, 2, 5)}, 'wrist': (-6, 0, 0)}), (1.25, {'body': {'r': (0, 180, 0), 'p': (0, 1, 1)}, 'wrist': (6, 0, 0), 'index': (0, 0, 0), 'index_b': (0, 0, 0)}), (1.8, {**w0, 'index': (2, 0, 0), 'index_b': (2, 0, 0), 'body': {'r': (0, 180, 0), 'p': (0, 1, 2)}, 'wrist': (2, 0, 0)})])
-h.move('GO', 1.2, [(0, {**w0, **one}), (0.4, {**open_, 'wrist': {'s': (1, 1, 1), 'r': (-24, 0, 0)}}), (0.7, {**open_, 'wrist': {'s': (0.9, 0.9, 0.9), 'r': (-30, -30, 0)}, 'body': {'p': (0, 2, 2)}}), (1.2, {**mote, **open_, 'body': {'p': (0, 5, 3)}})])
+
+
+h.move('WRITE', 2.4, letters(2.4), loop=True)
+# It comes edge on, as a page turns, and goes the same way.
+edge = {'body': {'s': (.02, .02, 1), 'r': (0, 0, 0), 'p': (0, 0, 0)}}
+line = {'body': {'s': (.03, 1, 1), 'r': (0, 0, 0), 'p': (0, 0, 0)}}
+h.move('COME', 1.2, [(0, {**edge, **open_}), (0.22, {**line, **open_}), (0.6, {'body': {'s': (1, 1, 1), 'p': (0, 1, 0)}, **{n: (r[0] + 5, r[1], r[2] * 1.4) for n, r in open_.items()}, 'wrist': (-22, 0, 0)}), (0.85, {'wrist': (-8, 0, 0), **{n: tuple(v * 0.6 for v in r) for n, r in w0.items()}}), (1.2, {**w0, 'wrist': (6, TURN - 6, -12), 'body': {'s': (1, 1, 1), 'p': (5, 0, 0)}})])
+# At what it wrote. Then the one finger goes over backwards, further than a finger goes, to you. Then the hand comes round after it.
+FIST = curl(little=(70, 60, 54, 30), ring=(66, 58, 54, 30), middle=(62, 56, 52, 30)) | {'thumb': (60, 0, -40), 'thumb_b': (40, 0, 0)}
+AT = curl(index=(30, 4, 2, 0))
+OVER = curl(index=(-34, -42, -42, -30))
+YOU = curl(index=(34, 2, 0, 0))
+h.move('POINT', 2.0, [(0, {**w0, 'wrist': (6, TURN - 6, -12), 'body': {'r': (0, 0, 0), 'p': (5, 0, 0)}}), (0.2, {**FIST, **AT, 'wrist': (0, -20, -6), 'body': {'r': (0, 0, 0), 'p': (0, 1, 2)}}), (0.45, {**FIST, **AT, 'body': {'r': (0, 0, 0), 'p': (0, 1, 1)}, 'wrist': (2, -18, -6)}), (0.8, {**FIST, **OVER, 'body': {'r': (0, 0, 0), 'p': (0, 0, 2)}, 'wrist': (-6, 0, 0)}), (1.05, {**FIST, **OVER, 'body': {'r': (0, 4, 0), 'p': (0, 0, 2)}, 'wrist': (-8, 0, 0)}), (1.4, {**FIST, **YOU, 'body': {'r': (0, 176, 0), 'p': (0, 4, 5)}, 'wrist': (-28, 0, 0)}), (1.55, {**FIST, **YOU, 'body': {'r': (0, 180, 0), 'p': (0, 3, 8)}, 'wrist': (-18, 0, 0)}), (2.0, {**FIST, **YOU, 'body': {'r': (0, 180, 0), 'p': (0, 3, 7)}, 'wrist': (-21, 0, 0)})])
+h.move('GO', 1.2, [(0, {**FIST, **YOU, 'body': {'r': (0, 180, 0), 'p': (0, 3, 7), 's': (1, 1, 1)}, 'wrist': (-21, 0, 0)}), (0.45, {**open_, 'body': {'r': (0, 180, 0), 'p': (0, 2, 5), 's': (1, 1, 1)}, 'wrist': (-24, 0, 0)}), (0.95, {**open_, 'body': {'r': (0, 180, 0), 'p': (0, 2, 5), 's': (.03, 1, 1)}, 'wrist': (-24, 0, 0)}), (1.2, {**open_, 'body': {'r': (0, 180, 0), 'p': (0, 2, 5), 's': (.02, .02, 1)}})])
 
 # ==== The bookworm ====
 GRUB = hexes('8e7d5c b09f7a cdbf9b e2d8ba f1ebd6')
 b = Sculpt('Bookworm', 'hod/bookworm', seed=244, note='It has eaten very good books.')
 def read(s):
     """You can make out a line or two of the last thing it ate."""
-    if s.face in ('left', 'right', 'top') and s.y % 2 == 1 and 0 < s.y < s.h - 1 and s.noise(s.X * 3, s.Y * 5, s.Z * 3, 1.6) > 0.02:
-        return (128, 110, 92)
+    along, row = (s.Z, s.y) if s.face in ('left', 'right') else (s.Z, s.x)
+    if s.face in ('left', 'right', 'top') and row % 2 == 1 and 0 < row < (s.h if s.face != 'top' else s.w) - 1:
+        # Words of two or three letters, and gaps between them. Never clear.
+        k = (int(along + 40) + row * 5) % 7
+        if k not in (0, 4): return pick(hexes('9c8a6c b3a282 c4b596'), 1 + s.noise(s.X * 3, s.Y * 5, s.Z * 3, 1.6))
     ring = s.x % 4 if s.face in ('left', 'right') else s.y % 4 if s.face in ('top', 'bottom') else 1
     return pick(GRUB, 2.6 + s.light + (-0.9 if ring == 0 else 0.3) + 0.6 * s.noise(s.X, s.Y, s.Z, 4) + s.r.uniform(-0.2, 0.2))
 b.part('body', None, (0, 24, 0))
@@ -203,8 +241,10 @@ b.part('s3', 'body', (0, -3, 0), (-3, -3, -2, 6, 6, 4, read), (-2, -3.5, -2, 4, 
 b.part('s2', 's3', (0, 0, -2), (-3, -3, -4, 6, 6, 4, read), (-3.5, -2, -4, 7, 4, 4, read))
 b.part('s1', 's2', (0, 0.2, -4), (-2.5, -2.8, -4, 5, 5.6, 4, read), (-2, -3.2, -3, 4, 1, 2, read))
 BROW = hexes('2e1a12 4a2c1c 6b432b 8f6040')
-b.part('head', 's1', (0, 0.4, -4), (-2.5, -2.6, -3, 5, 5, 3, shell(BROW)), (-1.5, -1.6, -4, 3, 3, 1, shell(BROW, base=0.4)))
+b.part('head', 's1', (0, 0.4, -4), (-2.5, -2.6, -3, 5, 5, 3, shell(BROW)), (-1.2, .5, -3.6, 2.4, 1.6, 1, shell(hexes('8f6040 b98a5e d8b48a'), base=1.2)))
 for q, k in sides:
+    # Two small wet eyes and a pale lip. It means no harm.
+    b.part(f'eye_{q}', 'head', (1.4 * k, -.8, -3), (-.6, -.6, -.4, 1.2, 1.2, .8, flat((236, 224, 198))), (-.3 + .1 * k, -.2, -.5, .7, .7, .4, flat((14, 10, 12))))
     b.part(f'jaw_{q}', 'head', (1.4 * k, 1.4, -3.6), (-0.5, -0.5, -2, 1, 1, 2, shell(BROW, base=2)), rot=(0, 14 * k, 0))
     b.paint('head', 0, q, 0 if q == 'right' else 0, 1, ['.w', '.#'] if q == 'right' else ['w.', '#.'], {'w': (240, 232, 214), '#': (16, 12, 14)})
 b.part('s4', 's3', (0, 0, 2), (-3, -3, 0, 6, 6, 4, read), (-3.5, -2, 0, 7, 4, 4, read))
@@ -221,22 +261,42 @@ def inch(n, seconds, much):
 b.move('IDLE', 4, [(0, {}), (0.8, {'s3': {'s': (1.08, 1.08, 1)}, 'head': (6, 10, 0)}), (1.4, {'s3': {'s': (1, 1, 1)}, 's4': {'s': (1.1, 1.1, 1)}, 's1': (0, 8, 0)}), (2, {'s4': {'s': (1, 1, 1)}, 's5': {'s': (1.12, 1.12, 1)}, 'head': (0, -8, 0)}), (2.6, {'s5': {'s': (1, 1, 1)}, 's6': (0, 14, 0), 's1': (0, -6, 0)}), (3.3, {'head': (-6, 0, 0), 's6': (0, -6, 0)}), (4, {n: ({'r': (0, 0, 0), 's': (1, 1, 1)} if n in ('s3', 's4', 's5') else (0, 0, 0)) for n in ('s3', 's4', 's5', 's6', 's1', 'head')})], loop=True)
 b.move('MOVE', 1.2, inch(12, 1.2, 1), loop=True)
 b.move('EAT', 1.2, [(0, {'s2': (-14, 0, 0), 's1': (-10, 0, 0), 'head': (-16, 0, 0)}), (0.15, {'jaw_left': (0, 26, 0), 'jaw_right': (0, -26, 0), 'head': (-24, 0, 0)}), (0.3, {'jaw_left': (0, 0, 0), 'jaw_right': (0, 0, 0), 'head': (-4, 6, 0), 's1': {'s': (1.08, 1.08, 1), 'r': (-10, 0, 0)}}), (0.55, {'jaw_left': (0, 26, 0), 'jaw_right': (0, -26, 0), 'head': (-26, -6, 0), 's1': {'s': (1, 1, 1), 'r': (-10, 0, 0)}, 's2': {'s': (1.08, 1.08, 1), 'r': (-14, 0, 0)}}), (0.7, {'jaw_left': (0, 0, 0), 'jaw_right': (0, 0, 0), 'head': (-2, -6, 0), 's2': {'s': (1, 1, 1), 'r': (-14, 0, 0)}, 's3': {'s': (1.06, 1.06, 1)}}), (1.2, {'s3': {'s': (1, 1, 1)}, 's2': {'r': (-14, 0, 0), 's': (1, 1, 1)}, 's1': {'r': (-10, 0, 0), 's': (1, 1, 1)}, 'head': (-16, 0, 0)})], loop=True)
-ball_ = {'body': {'r': (0, 0, 90), 'p': (0, 3, 0)}, 's2': (52, 0, 0), 's1': (54, 0, 0), 'head': (50, 0, 0), 's4': (-52, 0, 0), 's5': (-54, 0, 0), 's6': (-50, 0, 0)}
-b.move('CURL', 0.7, [(0.1, {'head': (-20, 0, 0), 's1': (-10, 0, 0)}), (0.32, {n: ({'r': tuple(x * 0.7 for x in p['r']), 'p': (0, 4, 0)} if isinstance(p, dict) else tuple(x * 0.7 for x in p)) for n, p in ball_.items()}), (0.5, ball_), (0.7, {**ball_, 'head': (54, 0, 0)})])
-b.move('DEATH', 0.9, [(0.2, {'head': (-30, 0, 0), 's1': (-20, 0, 0)}), (0.6, {'body': {'r': (0, 0, 130), 'p': (0, 3, 0)}, 's2': (20, 0, 0), 's4': (-16, 0, 0)}), (0.9, {'body': {'r': (0, 0, 176), 'p': (0, 6, 0)}, 's2': (14, 0, 0), 's1': (10, 0, 0), 'head': (20, 0, 0), 's4': (-14, 0, 0), 's5': (-10, 0, 0)})])
+ball_ = {'body': {'r': (0, 0, 90), 'p': (3, .4, 0)}, 's2': (52, 0, 0), 's1': (54, 0, 0), 'head': (50, 0, 0), 's4': (-52, 0, 0), 's5': (-54, 0, 0), 's6': (-50, 0, 0)}
+b.move('CURL', 0.7, [(0.1, {'head': (-20, 0, 0), 's1': (-10, 0, 0)}), (0.32, {n: ({'r': tuple(x * 0.7 for x in p['r']), 'p': (2, 1, 0)} if isinstance(p, dict) else tuple(x * 0.7 for x in p)) for n, p in ball_.items()}), (0.5, ball_), (0.7, {**ball_, 'head': (54, 0, 0)})])
+b.move('DEATH', 0.9, [(0.2, {'head': (-20, 0, 0), 's1': (-12, 0, 0)}), (0.55, {'body': {'r': (0, 0, 130), 'p': (0, 4, 0)}, 's2': (10, 0, 0), 's4': (-8, 0, 0)}), (0.7, {'body': {'r': (0, 0, 180), 'p': (0, 6, 0)}, 's2': (-3, 0, 0), 's1': (-4, 0, 0), 'head': (4, 0, 0), 's4': (3, 0, 0), 's5': (4, 0, 0)}), (0.9, {'body': {'r': (0, 0, 176), 'p': (0, 6, 0)}, 's2': (0, 0, 0), 's1': (-2, 0, 0), 'head': (-3, 0, 0), 's4': (0, 0, 0), 's5': (2, 0, 0), 's6': (2, 0, 0)})])
 
 # ==== The ear in the wall ====
-LIME = hexes('6d6558 8b8272 a89f8c c2baa6 d8d1bf e8e3d4')
+# The colour of the plaster it's set in.
+LIME = hexes('6a5235 8f744e ab8e64 bfa277 ccb288 d8c199')
 e = Sculpt('WallEar', 'hod/wall_ear', seed=245, note='Set into the plaster of a corridor, and easy to miss.')
 lobe, hollow = clay(LIME, fingers=0.8, base=3), clay(LIME, base=0.7, fingers=0.4)
 e.part('body', None, (0, 24, 0))
-e.part('ear', 'body', (0, -8, 8), (-4, -6, -1, 8, 12, 1, hollow))
-e.part('rim', 'ear', (0, 0, -0.5), (-3, -8, -2.5, 6, 2, 3, lobe), (2.5, -7, -2.4, 2, 9, 3, lobe), (-4.6, -7, -2, 2, 5, 2, lobe), (3.4, -5, -2, 1, 6, 2, lobe))
-e.part('fold', 'ear', (0, -1, -0.5), (0, -4, -1.6, 2, 6, 2, lobe), (-1.6, -4.6, -1.4, 3, 1, 2, lobe), (-3.4, 0, -1.8, 2, 3, 2, lobe))
-e.part('lobe', 'ear', (0, 3, -0.4), (-2.6, -0.4, -2.2, 6, 3, 2, lobe), (-2, 2.4, -1.8, 4, 2, 2, lobe))
-e.part('hole', 'ear', (-0.8, 0.6, -0.9), (-1, -1, -0.3, 2, 3, 1, flat((24, 20, 20))))
-e.move('LISTEN', 6, [(0, {}), (2.2, {'rim': (0, 2, 0)}), (3.1, {'rim': (0, 2, 0), 'lobe': (0, 0, 0)}), (3.3, {'rim': (0, -5, 0), 'lobe': (0, 0, 3)}), (3.6, {'rim': (0, 0, 0), 'lobe': (0, 0, 0)}), (6, {'rim': (0, 0, 0)})], loop=True)
-e.move('HEARD', 1.2, [(0.1, {'rim': {'r': (0, -16, 0), 's': (1.1, 1.12, 1.5)}, 'fold': {'s': (1, 1, 1.4)}, 'lobe': (0, 0, 8)}), (0.35, {'rim': {'r': (0, 12, 0), 's': (1.1, 1.12, 1.5)}, 'hole': {'s': (1.6, 1.5, 1)}, 'lobe': (0, 0, -6)}), (0.6, {'rim': {'r': (0, -8, 0), 's': (1.08, 1.1, 1.5)}, 'lobe': (0, 0, 3)}), (1.2, {'rim': {'r': (0, 0, 0), 's': (1, 1, 1)}, 'fold': {'s': (1, 1, 1)}, 'hole': {'s': (1, 1, 1)}, 'lobe': (0, 0, 0)})], ends=True)
+e.part('ear', 'body', (0, -9, 8), (-4, -5, -1, 8, 10, 2, hollow))
+# Everything that stands out from the wall, so that it can swell and turn as one.
+e.part('shell', 'ear', (0, 0, -1))
+for n, at, box, turn, coat in (
+    ('bowl', (0.6, -4.9, -0.1), (-3, -1.5, 0, 6, 3, 1), 6, hollow),
+    ('base', (-0.6, 4.6, -0.13), (-2.5, -1.5, 0, 5, 3, 1), 16, hollow),
+    ('crown', (0.65, -6.25, -2.6), (-3, -1, 0, 6, 2, 3), 5, lobe),
+    ('hook', (-2.74, -5.12, -2.32), (-1, -2, 0, 2, 4, 3), 41, lobe),
+    ('rim', (4, -4.46, -2.78), (-1, -2.5, 0, 2, 5, 3), -32, lobe),
+    ('helix', (4.48, -0.78, -2.7), (-1, -2.5, 0, 2, 5, 3), 15, lobe),
+    ('sweep', (2.83, 3.07, -2.57), (-1, -2.5, 0, 2, 5, 3), 34, lobe),
+    ('lobe', (-0.49, 5.53, -2.42), (-2, -2, 0, 4, 4, 3), 22, lobe),
+    ('fold', (1.62, -1.25, -1.89), (-1, -2.5, 0, 2, 5, 2), 16, lobe),
+    ('fork', (1.22, -3.58, -1.78), (-1, -1.5, 0, 2, 3, 2), -41, lobe),
+    ('spur', (2.47, -3.63, -1.69), (-0.5, -1.5, 0, 1, 3, 2), 21, lobe),
+    ('bridge', (0.1, 2.85, -2.16), (-1, -2, 0, 2, 4, 3), 42, lobe),
+    ('tragus', (-3.34, 1.12, -2.68), (-1, -2, 0, 2, 4, 3), -14, lobe),
+):
+    e.part(n, 'shell', at, (*box, coat), rot=(0, 0, turn))
+e.part('hole', 'ear', (-1.16, .21, -1.28), (-1.5, -2, 0, 3, 4, 1, flat((22, 17, 17))), rot=(0, 0, 9))
+# A long way in. It's only there when it has heard you.
+e.part('reed', 'hole', (0, 0, -.1), (-.5, -1, -.3, 1, 2, .6, lambda s: ((255, 176, 82), True)))
+gone = {'s': (.02, .02, .02), 'p': (0, 0, 0)}
+e.move('LISTEN', 6, [(0, {'reed': gone}), (2.2, {'shell': (0, 2, 0), 'reed': gone}), (3.1, {'shell': (0, 2, 0), 'lobe': (0, 0, 0)}), (3.3, {'shell': (0, -4, 0), 'lobe': (0, 0, 3)}), (3.6, {'shell': (0, 0, 0), 'lobe': (0, 0, 0)}), (6, {'shell': (0, 0, 0), 'reed': gone})], loop=True)
+BIG = (1.34, 1.3, 1.7)
+e.move('HEARD', 1.2, [(0, {'reed': gone, 'shell': {'r': (0, 0, 0), 's': (1, 1, 1)}, 'hole': {'s': (1, 1, 1)}}), (0.08, {'shell': {'r': (0, 26, 0), 's': (.94, .92, .9)}, 'reed': gone}), (0.2, {'shell': {'r': (0, -22, 0), 's': BIG}, 'hole': {'s': (1.7, 1.5, 1)}, 'reed': {'s': (1, 1, 1), 'p': (.5, .3, 0)}, 'lobe': (0, 0, 9)}), (0.34, {'shell': {'r': (0, 0, 0), 's': BIG}, 'reed': {'s': (1, 1.2, 1), 'p': (-.5, -.4, 0)}, 'lobe': (0, 0, -5)}), (0.5, {'shell': {'r': (0, 3, 0), 's': (1.3, 1.26, 1.6)}, 'reed': {'s': (1, .7, 1), 'p': (.4, -.3, 0)}, 'lobe': (0, 0, 0)}), (0.7, {'shell': {'r': (0, -3, 0), 's': BIG}, 'reed': {'s': (1, 1.2, 1), 'p': (-.3, .4, 0)}}), (0.9, {'shell': {'r': (0, 0, 0), 's': (1.3, 1.26, 1.6)}, 'hole': {'s': (1.6, 1.5, 1)}, 'reed': {'s': (1, 1, 1), 'p': (0, 0, 0)}}), (1.2, {'shell': {'r': (0, 0, 0), 's': (1, 1, 1)}, 'hole': {'s': (1, 1, 1)}, 'reed': gone, 'lobe': (0, 0, 0)})], ends=True)
 
 for q in (f, v):
     q.settle(but=('CLING',) if q is f else ())

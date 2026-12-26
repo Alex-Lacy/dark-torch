@@ -40,12 +40,22 @@ public class BookwormModel extends EntityModel<LivingEntityRenderState> {
         PartDefinition head = s1.addOrReplaceChild("head",
                 CubeListBuilder.create()
                         .texOffs(22, 21).addBox(-2.5F, -2.6F, -3F, 5F, 5F, 3F)
-                        .texOffs(56, 0).addBox(-1.5F, -1.6F, -4F, 3F, 3F, 1F),
+                        .texOffs(56, 0).addBox(-1.2F, 0.5F, -3.6F, 2F, 2F, 1F),
                 PartPose.offset(0F, 0.4F, -4F));
+        head.addOrReplaceChild("eye_left",
+                CubeListBuilder.create()
+                        .texOffs(60, 21).addBox(-0.6F, -0.6F, -0.4F, 1F, 1F, 1F)
+                        .texOffs(50, 29).addBox(-0.2F, -0.2F, -0.5F, 1F, 1F, 1F),
+                PartPose.offset(1.4F, -0.8F, -3F));
         head.addOrReplaceChild("jaw_left",
                 CubeListBuilder.create()
                         .texOffs(56, 11).addBox(-0.5F, -0.5F, -2F, 1F, 1F, 2F),
                 PartPose.offsetAndRotation(1.4F, 1.4F, -3.6F, 0F, 0.24435F, 0F));
+        head.addOrReplaceChild("eye_right",
+                CubeListBuilder.create()
+                        .texOffs(54, 29).addBox(-0.6F, -0.6F, -0.4F, 1F, 1F, 1F)
+                        .texOffs(58, 29).addBox(-0.4F, -0.2F, -0.5F, 1F, 1F, 1F),
+                PartPose.offset(-1.4F, -0.8F, -3F));
         head.addOrReplaceChild("jaw_right",
                 CubeListBuilder.create()
                         .texOffs(26, 29).addBox(-0.5F, -0.5F, -2F, 1F, 1F, 2F),
