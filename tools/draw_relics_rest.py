@@ -3,6 +3,8 @@
 import math
 import random
 
+from PIL import Image
+
 from draw_relics import outlined
 from draw_relics_abyss import ring, rows
 
@@ -903,6 +905,33 @@ for gem, (a, b, d) in {'red': ('ff9080', 'd42a2a', '7a1014'), 'blue': ('9cc8ff',
         c |= {(7, 8): a, (8, 8): b, (7, 9): b, (8, 9): d, (6, 9): '5a3a12', (9, 8): '5a3a12', (7, 7): '5a3a12', (8, 10): '5a3a12', (7, 10): '5a3a12'} | {(3, 12): a, (4, 12): d, (11, 12): a, (12, 12): d, (7, 0): 'ffffff', (7, 1): 'fff4c0'}
         outlined('true_crown_' + gem, c, lambda k: '3f2608')
     ART['true_crown_' + gem] = true_crown
+
+
+def crown_of_sacrifice():
+    """The true crown, with one great stone cut in two. The stone is drawn apart from it and in greys, for the game to give it the offered one's own colours."""
+    c = solid([(1, 14), (1, 5), (3, 8), (4.6, 3), (6, 8), (7.5, .6), (9.4, 8), (11, 3), (12.6, 8), (14.8, 5), (14.6, 14)], GOLD)
+    c |= {(x, 13): 'a86f1f' for x in range(1, 15)} | {(x, 12): 'e0a93a' if x < 8 else 'a86f1f' for x in range(1, 15)}
+    # Its setting: four gold claws, like finger ends, over the edge of the stone.
+    light = {(7, 6): 'ffffff', (6, 7): 'ffffff', (7, 7): 'ffffff', (8, 7): 'd4d4d4', (6, 8): 'ffffff', (7, 8): 'e4e4e4', (6, 9): 'c8c8c8'}
+    dark = {(8, 8): 'ffffff', (7, 9): 'ffffff', (8, 9): 'd8d8d8', (7, 10): 'c0c0c0'}
+    c |= {k: '5a3a12' for k in ((7, 5), (6, 6), (8, 6), (5, 7), (9, 7), (5, 8), (9, 8), (5, 9), (9, 9), (6, 10), (8, 10), (7, 11))}
+    c |= {(5, 6): 'fff4c0', (9, 6): 'ffe28c', (5, 10): 'ffe28c', (9, 10): 'e0a93a'}
+    light |= {(3, 12): 'ffffff', (12, 12): 'ffffff'}
+    dark |= {(4, 12): 'e0e0e0', (11, 12): 'e0e0e0'}
+    c = {k: v for k, v in c.items() if k not in light and k not in dark} | {(7, 0): 'ffffff', (7, 1): 'fff4c0'}
+    # The outline goes round all of it, stones and all, and they're left out afterwards.
+    outlined('crown_of_sacrifice', c | light | dark, lambda k: '3f2608')
+    path = lambda n: f'src/main/resources/assets/darktorch/textures/item/relic/{n}.png'
+    whole = Image.open(path('crown_of_sacrifice')).convert('RGBA')
+    for k in light | dark: whole.putpixel(k, (0, 0, 0, 0))
+    whole.save(path('crown_of_sacrifice'))
+    for name, stones in (('gem', light), ('gem_dark', dark)):
+        one = Image.new('RGBA', (16, 16))
+        for k, v in stones.items(): one.putpixel(k, (*bytes.fromhex(v), 255))
+        one.save(path('crown_of_sacrifice_' + name))
+
+
+ART['crown_of_sacrifice'] = crown_of_sacrifice
 
 
 if __name__ == '__main__':

@@ -119,6 +119,7 @@ final class RelicEvents {
         bus.addListener(MalkuthRelics::offTheGround);
         bus.addListener(MalkuthRelics::riverHarm);
         bus.addListener(MalkuthRelics::riverHeal);
+        Captives.register(bus);
         bus.addListener(ClerksCrown::noShooting);
         bus.addListener(Beak::clean);
         bus.addListener(SecondHand::struck);

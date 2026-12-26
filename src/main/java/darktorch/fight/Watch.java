@@ -4,7 +4,6 @@ import darktorch.DarkTorchMod;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Consumer;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -90,7 +89,4 @@ public final class Watch {
         p.setGameMode(GameType.byName(was.getStringOr("mode", "survival"), GameType.SURVIVAL));
         p.resetFallDistance();
     }
-
-    /** Set by the client. */
-    public static Consumer<Boolean> flares = on -> {};
 }

@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "open=false": {
+   "model": "darktorch:block/sealed_jar"
+  },
+  "open=true": {
+   "model": "darktorch:block/sealed_jar_open"
+  }
+ }
+}

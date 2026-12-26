@@ -88,6 +88,7 @@ final class FightGameTests {
         add(event, "dragon_seal_wants_the_golden_chain", DragonTests::sealed);
         add(event, "beetle_starts_when_its_crust_is_struck", BeetleTests::struck);
         add(event, "hinderer_sits_in_a_doorway", HindererTests::doorway);
+        VesselTests.register(event);
         add(event, "lilith_counts_only_carried_light", LilithTests::counted);
         add(event, "lilith_points_at_lights", LilithTests::points);
         add(event, "lilith_owl_steals", LilithTests::owl);
