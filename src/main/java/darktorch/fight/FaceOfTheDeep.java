@@ -949,7 +949,7 @@ public class FaceOfTheDeep extends Fight<FaceOfTheDeep.Act> {
         if (left() <= 0.0015f) ends(level);
         else if (left() <= number("second", 0.4) && !second()) changes();
         if (left() < 0.85 && !second()) for (ServerPlayer p : about(level)) says(p, "clouds");
-        if (left() < 0.12) for (ServerPlayer p : about(level)) says(p, "nearly");
+        if (left() < 0.2) for (ServerPlayer p : about(level)) says(p, "nearly");
         return took;
     }
 
