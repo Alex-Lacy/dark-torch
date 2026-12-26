@@ -18,27 +18,18 @@ EGGS = {
     'torch_eater': (skins.BURNT, ('.a....a.', '........', '#t#tt#t#', '#foFFof#', '#oFffFo#', '#t#tt#t#', '.######.'), {'a': F[2], '#': (18, 9, 8), 't': kin.BONE[4], 'f': F[1], 'F': F[2], 'o': (96, 26, 10)}),
     'blind_archer': (skins.OLDBONE, ('B......B', 'BB....BB', 'cccccccc', 'CcCccCcC', 'BB....BB', 'B..##..B', '..#.#.#.'), {'B': B[3], 'c': C[2], 'C': C[1], '#': (30, 26, 23)}),
     'pitch_bow': (skins.OLDBONE, ('.f.f.f..', '.F.F.F..', '.w.w.w..', 'iiiiiii.', 'iFifiFi.', 'ifiFifi.', '.iiiii..'), {'f': F[4], 'F': F[1], 'w': kin.WOOD[4], 'i': I[2]}),
-    'shade_spider': ([(4, 3, 6), (8, 6, 11), (13, 10, 17), (20, 16, 25), (30, 25, 36)], ('#.#..#.#', '.#.##.#.', '#.####.#', '.######.', '#.####.#', '.#.##.#.', '#.#..#.#'), {'#': (58, 50, 68)}),
-    'dark_walker': (skins.TIMBER, ('b..b..b.', '.b.bb.b.', '..bb.b..', '...bb...', '.y....y.', '........', '...##...'), {'b': kin.CHAR[5], 'y': (232, 236, 244), '#': (5, 4, 5)}),
     'night_hag': (skins.MOURN, ('hhhhhhhh', 'hmmmmmmh', 'hmrmmrmh', 'hmmmmmmh', 'hhm##mhh', 'h.h..h.h'), {'h': kin.HAIR[4], 'm': kin.BONE[4], 'r': (226, 44, 44), '#': (24, 16, 22)}),
     'cinder_mite': (skins.CINDER, ('..f.....', '.aF...f.', '...FaaF.', '..aF..a.', '.f..a...', '....Ff..'), {'f': F[3], 'F': F[2], 'a': F[0]}),
     'blackwater_bogged': (skins.BLACKWATER, ('...ppp..', '..ppPpp.', '...ss...', 'wwwwwwww', 'w.ww.w.w', '.##..##.', '.#a..a#.'), {'p': kin.PALLID[3], 'P': kin.PALLID[5], 's': kin.PALLID[2], 'w': kin.WEED[2], '#': (5, 7, 9), 'a': (150, 176, 170)}),
     'frozen': (kin.ICE[:5], ('.w...I..', 'wI..IiI.', '..IIiiI.', '.I##.##I', 'Iiwa.awI', '.Ii##iI.', '..IIII..'), {'w': (250, 254, 255), 'I': kin.ICE[4], 'i': kin.ICE[1], '#': (30, 44, 62), 'a': (24, 36, 54)}),
     'dew_bee': (skins.DEWY, ('dddddddd', '...ww...', '..wWWw..', 'dddwwddd', '........', '##....##', 'w#....#w'), {'d': (40, 46, 62), 'w': kin.ICE[3], 'W': (250, 254, 255), '#': (22, 26, 38)}),
     'city_cat': (skins.SMOKE, ('e......e', 'eeg..gee', '........', '.ga..ag.', '.##..##.', '...pp...', 'bBrBbBrB'), {'e': (30, 24, 23), 'g': (238, 190, 78), 'a': (12, 9, 9), '#': (14, 11, 11), 'p': (120, 78, 70), 'b': B[2], 'B': B[4], 'r': (120, 38, 34)}),
-    'unicorn': ([(96, 118, 118), (138, 158, 156), (176, 194, 190), (206, 220, 214), (234, 240, 232)], ('......pq', '.....pq.', '....pP..', '...qp...', '.mm.....', 'mMm.##..', 'mm......'), {'p': (255, 244, 214), 'P': (206, 168, 112), 'q': (232, 206, 158), 'm': (52, 66, 84), 'M': (84, 104, 124), '#': (30, 38, 50)}),
-    'tree_serpent': ([(23, 24, 26), (35, 36, 39), (49, 51, 56), (68, 71, 76), (91, 95, 101)], ('.##.....', '#nk##...', '.nn..##.', '...##..#', '.##...##', '#...##..', '.###....'), {'#': (152, 156, 161), 'n': (192, 193, 194), 'k': (18, 19, 21)}),
     'boar': ([(28, 25, 20), (44, 39, 30), (62, 54, 41), (82, 71, 53), (104, 91, 68)], ('h.h.hh.h', '.hh.h.h.', 'a......a', '#......#', '..####..', 'T.#nn#.T', 'tT####Tt'), {'h': (20, 18, 15), 'a': (240, 158, 52), '#': (22, 19, 16), 'n': (120, 88, 74), 'T': (222, 210, 176), 't': (168, 150, 112)}),
     'grey_owl': (hexes('2d3238 434a51 5f676e 80888e a3aaae'), ('.dd..dd.', 'd..dd..d', 'dYYddYYd', 'dYYddYYd', '.d.kk.d.', '..d..d..', '.d.dd.d.'), {'d': (45, 50, 56), 'Y': (255, 252, 236), 'k': (43, 42, 40)}),
-    'glimmer_beetle': (hexes('0e1320 182036 26324f 3b4b70 5d7198'), ('l..ll..l', '...ll...', '...Wl...', 'l..ll..l', '...ll...', 'l..ll..l', '...ll...'), {'l': (7, 9, 15), 'W': (255, 255, 250)}),
     'wheel_mite': (hexes('3b3f44 565b60 74797c 94999a b5b9b7'), ('..bYYb..', '.bYkkYb.', 'b.YkkY.b', 'b......b', 'b......b', '.b....b.', '..bbbb..'), {'b': (150, 120, 66), 'Y': (246, 232, 178), 'k': (66, 60, 40)}),
     'sin_eater': (hexes('17181d 23252c 32353e 454953 5b606b'), ('.sPPPPs.', 'sssPPsss', '.sssPss.', '..ffff..', '..eFFe..', '..ffff..', '.r....r.'), {'s': (98, 83, 64), 'P': (99, 44, 79), 'f': (138, 118, 106), 'F': (169, 148, 138), 'e': (214, 204, 176), 'r': (23, 24, 29)}),
     'black_dog': (hexes('0b0b0f 131319 1d1d25 2b2b35 3d3d49'), ('e......e', 'ee....ee', '........', '.YY..YY.', '.Yy..yY.', '...##...', '..####..'), {'e': (5, 5, 7), 'Y': (236, 212, 140), 'y': (255, 246, 210), '#': (4, 4, 6)}),
-    'pale_fish': (hexes('9aa3a8 b7bfc2 d0d6d6 e4e8e6 f4f6f2'), ('........', '..v..f..', '.ssv.ff.', '.s...fff', '.ssv.ff.', '..v..f..'), {'v': (196, 170, 172), 's': (154, 163, 168), 'f': (140, 152, 160)}),
-    'white_hart': (hexes('8b949b a9b2b7 c3cacc d9dedd eaedea'), ('h.h..h.h', 'hh.hh.hh', '.h....h.', '.hh..hh.', '.k....k.', '........', '...nn...'), {'h': (146, 141, 128), 'k': (26, 28, 40), 'n': (42, 44, 50)}),
-    'golden_deer': (hexes('4d3820 6b5030 8a6a40 a88555 c4a273'), ('h.h..h.h', 'hh.hh.hh', '.h....h.', '.hh..hh.', '.k....k.', '........', '...nn...'), {'h': (236, 208, 138), 'k': (20, 14, 10), 'n': (32, 24, 17)}),
     'peacock': (hexes('0b1c33 12305a 1a4a86 2468ad 3f8fc9'), ('G.G..G.G', 'gBg..gBg', '.g.GG.g.', '...gBg..', 'G...g..G', 'gBg..gBg', '.g....g.'), {'G': (250, 214, 104), 'g': (100, 165, 111), 'B': (18, 48, 90)}),
-    'sword_crow': (hexes('08080a 101013 1a1a20 27272f 383842'), ('........', '..w.....', 'bb......', 'bbb..f..', '....f.ff', '...f.ff.', '....ff..'), {'w': (214, 178, 150), 'b': (80, 80, 92), 'f': (60, 60, 70)}),
     'mill_sheep': (hexes('6f7178 90939a b0b3b8 cdcfd2 e6e7e6'), ('..tttt..', '.tTTTTt.', 'tttttttt', '..####..', '..y##y..', '..####..', '........'), {'t': (92, 102, 110), 'T': (169, 179, 184), '#': (46, 43, 44), 'y': (206, 180, 96)}),
     'moon_dog': (hexes('2c3344 46506a 6a7690 94a0b6 bfc9d8'), ('.hHHHHh.', 'h......h', 'H.Y..Y.H', 'H......H', 'h..##..h', '.h.##.h.', '..hhhh..'), {'h': (150, 180, 230), 'H': (206, 226, 252), 'Y': (246, 250, 255), '#': (20, 22, 34)}),
     'enchanter': (hexes('2a1b33 40294d 5b3b69 7a5589 9c78a8'), ('mmmm....', 'mmm.....', 'wwwwwwww', 'mmm..b..', 'mm......', 'm....b..', 'rr......'), {'m': (74, 94, 66), 'w': (230, 229, 222), 'b': (240, 210, 138), 'r': (165, 74, 73)}),
@@ -47,9 +38,6 @@ EGGS = {
     'bookworm': (hexes('8e7d5c b09f7a cdbf9b e2d8ba f1ebd6'), ('........', '.--.---.', '........', '---.--..', '..hhhh..', '..h##h..', '..j..j..'), {'-': (146, 128, 104), 'h': (74, 44, 28), '#': (20, 14, 14), 'j': (143, 96, 64)}),
     'wall_ear': (hexes('6d6558 8b8272 a89f8c c2baa6 d8d1bf'), ('..eeee..', '.e....e.', '.e.ee.e.', '.e.#e.e.', '.ee#..e.', '..e..ee.', '..eee...'), {'e': (240, 236, 222), '#': (24, 20, 20)}),
     'paper_skeleton': (hexes('74583a 84704e b6a27e d6c6a4 ece2c8'), ('--.---.-', '........', '.##..##.', '.##..##.', '...##...', '-.---.--', '.#.#.#..'), {'-': (116, 96, 74), '#': (22, 18, 28)}),
-    'ink_silverfish': (hexes('06071a 0e122c 1a224e 2e3a78 6070b0'), ('...w....', '..ll....', '........', '.llll.w.', '........', 'llllll..', '..w.....'), {'l': (10, 12, 34), 'w': (190, 204, 250)}),
-    'ivory_hare': (hexes('866a46 ac9268 ccb78e e2d2ae f4ead0'), ('.e....e.', '.e....e.', '.ee..ee.', '........', '.ll..ll.', '...nn...', '..c.....'), {'e': (134, 106, 70), 'l': (110, 86, 54), 'n': (150, 110, 80), 'c': (134, 106, 70)}),
-    'ivory_selenite': (hexes('866a46 ac9268 ccb78e e2d2ae f4ead0'), ('...H....', '..HHs.H.', '.HHss.Hs', '.HsssHHs', '..ll.ll.', 'c.......', '.c......'), {'H': (252, 246, 228), 's': (160, 134, 94), 'l': (110, 86, 54), 'c': (134, 106, 70)}),
     'drowned_moth': (hexes('5a626d 7c8590 a1a9b1 c6cbcf e2e5e5'), ('.f....f.', '..f..f..', 'wwwbbwww', 'wkwbbwkw', 'wwwbbwww', '.wwbbww.', '...bb...'), {'f': (90, 98, 109), 'w': (226, 229, 229), 'k': (60, 66, 76), 'b': (124, 133, 144)}),
 }
 
@@ -86,12 +74,8 @@ executioner | 14110f 26201c 3b322c 554940 71635a | .hhhhhh. hhhhhhhh h#YhhY#h hh
 bailiff | 1b1f26 2b313b 414a57 5d6877 7f8b9b | bbbbbbbb ........ .#Y..Y#. ........ .i.ii.i. .iiiiii. ..iiii.. | b=b98d44 #=0c0d10 Y=fbe7ad i=c9d2da
 smith | 2a120c 4a1f12 743019 a04a22 c96b33 | .kkkkkk. kkkkkkkk .Yk..kY. ........ .bbbbbb. bBbbbbBb .bbbbbb. | k=1c1310 Y=ffd76a b=2d211c B=f08a30
 hinderer | 1a1516 2e2425 473738 645050 846b6a | cccccccc ..k..k.. .#Y..Y#. ........ c.cc.cc. .cc.cc.c cccccccc | c=8b939c k=0c090a #=0a0708 Y=f2b04c
-obelus | 23262b 393e45 555c65 757e88 98a2ac | ...kk... ........ ........ kkkkkkkk ........ ........ ...kk... | k=e06a34
 red_rider | 2b0a0b 4c1113 761c1b a32c26 c9483a | .iiiiii. iiiiiiii i#YiiY#i iiiiiiii ...ww... ...ww... ..bwwb.. | i=3a3f47 #=0b0708 Y=ffc060 w=dfe6ea b=b98d44
 great_boar | 1c1510 32261b 4c3a28 6b5238 8d6f4d | h.h.hh.h .hhhhhh. .aa..aa. ........ T.####.T TT#nn#TT .T####T. | h=120d0a a=ff9a3c #=3a2a1e n=0c0806 T=efe5cb
-horn_gate | 3a240f 5e3d1a 86602c ae8745 d3b06b | ...HH... ..H..H.. .H....H. .H.YY.H. .H....H. .Hk..kH. .H....H. | H=f6df9c Y=fff6cf k=2a180a
-lean_kine | 2b2320 473b35 67574e 887668 a99887 | s......s .k....k. .k#..#k. ..k..k.. .k.kk.k. ..nnnn.. ..#..#.. | s=5a4a3c k=3a2f29 #=120d0c n=b58a86
-kine | 8f8a80 b7b2a6 d6d1c5 ebe7dd f8f5ee | h......h bb....bb b.k..k.b ........ ..bb.... ..pppp.. ..k..k.. | h=c0a468 b=6b4a34 k=241a16 p=e0a8a0
 great_hermit | 5d5246 84765f a89a7d c8bb9d e4dac0 | ..rrrr.. .rwwwwr. rwwiiwwr rwiWWiwr rwwiiwwr .rwwwwr. ..rrrr.. | r=7a3c2c w=6a7a86 i=4a90b0 W=e8f6fa
 mill_giant | 5b4632 7a6146 9b7d5c bb9b76 d8bb95 | S......S .S....S. ..SkkS.. ...YY... ..SkkS.. .S....S. S......S | S=f4ecd8 k=2c2018 Y=ffc861
 frog_king | 12301a 1f4c28 2f6e38 47944a 6fba63 | y.yYYy.y yyyyyyyy Yk....kY kk....kk ........ .mmmmmm. ..pppp.. | y=d8a93e Y=ffe69a k=0c160c m=173a1e p=c9e6a0
@@ -100,20 +84,17 @@ swallower | 2c3238 444c54 606a73 7f8a94 a1acb5 | .k....k. ........ .mmmmmm. mttt
 argus | 3a2f1c 5b4a2c 806a40 a48b58 c6ad78 | .w..w..w wkw.kww. .w..w..k w.kww.w. kw..w.wk .w.wk.w. ..w..w.. | w=fff6da k=1b66a0
 astrologer | 141a3a 1f2854 2e3b76 43549c 6276c0 | s..yy..s ..yyyy.. .yyyyyy. .fffffff .#kffk#. ..wwww.. ...ww..s | s=fff2b8 y=c9a044 f=b9a28a #=8f7a66 k=0e1230 w=e8e6f0
 felt_dark | 030305 07070b 0c0c12 14141c 1f1f2b | ........ ........ .W....W. ........ ........ ........ ........ | W=d9e2f4
-coverer | 6d6670 938c96 b5aeb8 d3cdd6 ece8ee | .W....W. WGW..WGW .WGWWGW. ..WWWW.. .WGWWGW. WGW..WGW .W....W. | W=ffffff G=e0b24a
 ladon | 1c2a16 2d4322 446234 61874a 86ac66 | g.g..g.g kg.gg.gk .g.gg.g. ..gggg.. .o.gg.o. oOo..oOo .o....o. | g=c6e07a k=ffcc40 o=c98a1e O=ffe079
 chained_dragon | 120c10 1f151a 312026 472f36 644249 | s......s sS....Ss .#Y..Y#. .cc..cc. ..cccc.. .fFffFf. fFffFffF | s=6b8a3a S=d8e070 #=050304 Y=ffb43c c=8a929c f=e0561c F=ffc04a
 weeping_mother | 7e8288 9da2a8 bbc0c5 d7dbde eff1f2 | vvvvvvvv vv....vv v.k..k.v v.b..b.v v.b..b.v vv....vv vvvvvvvv | v=2a2c38 k=33363e b=7fa8c8
 ziz | 2b333b 434e59 616e7b 8593a0 aebac5 | ..wwww.. .ww..ww. .Yk..kY. ...oo... ..ooOo.. L..oo..L .L.oo.L. | w=eef2f4 Y=f4c94a k=0b0e12 o=c88420 O=f4b94a L=7ed0ff
 glutton | 6a3a2c 92543d b87353 d8946f f0b792 | ........ .k....k. ...pp... ........ mmmmmmmm mttttttm .mmmmmm. | k=1e100c p=c86a58 m=3c0f12 t=f6ecd2
-atalanta | 6f452a 94613c b98253 d9a473 f0c69a | hhhhhhhh hhghhghh h.k..k.h ........ .wwwwww. wwggggww wwwwwwww | h=5a3214 g=e8c04e k=1f2c18 w=eef0e2
 victors_general | 5d4630 7d6246 a08060 c2a27e dfc4a2 | .llLLll. lL....Ll .k#..#k. ........ rBbBBbBr rrBBBBrr rrrBBrrr | l=5b8a34 L=a8cc58 k=3a2818 #=1a1410 r=9a2430 B=e0b04a b=a87a28
 lord_of_the_vintage | 5a3044 7c4660 a0647e c0869c dba9ba | lglllgll glPglPlg .k....k. ........ .bbbbbb. bPbPbPbb .bbPbbb. | l=4e7a2a g=7fae44 P=8a3fb4 k=1c0c16 b=3a1826
 reveller | 6a4a30 8a6644 ad865e cda77c e6c8a0 | .lPllPl. l.l..l.l .k....k. ..rrrr.. .rrrrrr. ........ ..PPPP.. | l=5b8a34 P=8a3fb4 k=1c120c r=c03a4a
 white_knight | 8b929c adb5be ccd3da e6ebef fafcfd | ..iiii.. .iiiiii. iiiiiiii ikkkkkki iiiiiiii ...oo... ..oooo.. | i=b9c4cf k=14181f o=3f6ad0
 greater_ophan | 6a4a14 94691e c08f30 e2b752 f8dc88 | ..bbbb.. .bYkkYb. bYb..bYb bk.WW.kb bYb..bYb .bYkkYb. ..bbbb.. | b=7a5214 Y=fff6d0 k=1b3f8a W=ffffff
 seraph | b84a18 dc7426 f4a03c fdc868 fff0b8 | w......w Ww....wW .Ww..wW. ..kWWk.. .Ww..wW. Ww....wW w......w | w=e84a20 W=fff8dc k=4a1408
-unicorn_at_bay | 9fa9a8 bcc6c4 d6dedb ebf0ed fbfdfb | ......pq .....pq. ....pP.. r..qp... .r.##... mMr..... mm.r.... | p=fff4d6 P=ceac62 q=a88a48 r=b02a34 #=28202c m=a4b4c2 M=d2dde6
 amanuensis | 5a4436 80624c a8836a c9a58a e4c8ad | .f.f.f.. .f.f.f.f .f.f.f.f ffffff.f ffffffff .kkkkkk. ..QQQQ.. | f=6e503e k=231d33 Q=e9e0c2
 chashmalim | 3c1e08 71400e b0701a e6a634 ffe08a | W......W .W.oo.W. .WoOOoW. .oOwwOo. .WoOOoW. .W.oo.W. W......W | W=fff6cc o=c8641a O=ffb83c w=ffffff
 concordancer | 4a4d53 686c73 8b9096 aeb3b8 cfd3d6 | ..kkkk.. .kKKKKk. .K#KK#K. ..KKKK.. .bbbbbb. bBWbbWBb bbbbbbbb | k=5e636b K=c9bfa8 #=17171c b=8c3a3a B=e8dcc0 W=3d5a86
@@ -124,7 +105,6 @@ moon_man | 12141f 1e2233 2e344b 414a66 5a6585 | ........ .kkkkkk. .kFFFFk. .k#FF
 lilith | 0a0910 14121e 211d30 322c46 494162 | Y..YY..Y YYYYYYYY .vvvvvv. .v####v. .v#gg#v. .v####v. .vvvvvv. | Y=d8b45a v=b9b2cc #=050408 g=f4ecd0
 separator | 120c0e 231718 382524 4f3733 695049 | .hhhhhh. hh####hh h######h h######h r.r..r.r .rr.rr.. r..r..r. | h=6b5650 #=080506 r=ff6a2c
 tide_hunter | 0a121a 14232e 213845 33525f 4e7280 | s.s.s.s. s.s.s.s. ssssssss .w....w. ..w..w.. rrrrrrrr .t.tt.t. | s=b59f78 w=cfd8d8 r=6e222c t=e8e6da
-unkindness | 060608 0e0e13 171820 232530 343747 | ..W..W.. .y....y. W.bbbb.W .b....b. ..W..W.. ..bbbb.. W..yy..W | W=f2f0dc b=000002 y=b99b52
 wrestler | 8a929f abb3be ccd2d8 e6eaec fafbfa | ........ .iiiiii. ii....ii i.k.gg.i i...g..i ii.gg.ii .iiiiii. | i=27304a k=343846 g=e0a838
 ''')
 
