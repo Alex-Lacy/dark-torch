@@ -136,7 +136,7 @@ final class FaceBody {
         r.plain().bright(false);
     }
 
-    private static final String WATER = "minecraft:water_flow";
+    private static final String WATER = "minecraft:water_flow", PALE = "darktorch:fight/light";
 
     /** Water standing up out of it: narrow at the top, where somebody's carried, so that they can see past it. */
     private static void water(Rig r, FightRenderers.PropState s, float high, float top, float foot) {
@@ -149,19 +149,47 @@ final class FaceBody {
             for (int k = 0; k < round; k++) {
                 // Threads of it going up round one another, thick and thin, with gaps between them.
                 float a = k * Mth.TWO_PI / round + y * 0.16f + s.age * 0.05f, beat = Mth.sin(run * 0.9f + k * 2.4f + s.seed), out = w * (0.72f + 0.2f * Mth.sin(k * 5.1f + y * 0.7f + s.age * 0.13f));
-                int g = (int) (135 + 90 * beat * beat - 30 * t);
+                int g = (int) (120 + 110 * beat * beat - 20 * t);
                 double thick = (0.12 + 0.13 * (beat + 1)) * (0.5 + 0.35 * w);
-                r.push().move(out * Mth.cos(a), y * each, out * Mth.sin(a)).turn(-a * Mth.RAD_TO_DEG).lean(-9 * (1 - t)).tint(0xFF000000 | g << 16 | g + 3 << 8 | g + 8).stand(WATER, thick * 0.6, each * 1.12, thick).plain().pop();
+                r.push().move(out * Mth.cos(a), y * each, out * Mth.sin(a)).turn(-a * Mth.RAD_TO_DEG).lean(-9 * (1 - t)).tint(0xFF000000 | g << 16 | g + 3 << 8 | g + 8).stand(WATER, thick * 0.4, each * 1.12, thick * 0.7).tint(-1).pop();
             }
         }
         for (int k = 0; k < 12; k++) {
             float t = (s.age * 0.06f + k * 0.29f) % 1, a = k * 2.399f;
-            r.push().move(Mth.cos(a) * (top + t * 1.1), high + 0.7 * Math.sin(t * Math.PI) - t * 0.8, Mth.sin(a) * (top + t * 1.1)).tint(0xFF9CA2A8).round(WATER, 0.12, 0.12, 0.12).plain().pop();
+            r.push().move(Mth.cos(a) * (top + t * 1.1), high + 0.7 * Math.sin(t * Math.PI) - t * 0.8, Mth.sin(a) * (top + t * 1.1)).tint(0xFF9CA2A8).round(PALE, 0.06, 0.06, 0.06).tint(-1).pop();
         }
         // It breaks at the foot of it.
         for (int k = 0; k < 16; k++) {
             float t = (s.age * 0.05f + k * 0.37f) % 1, a = k * 2.399f;
-            r.push().move(Mth.cos(a) * foot * (0.8 + t), 0.9 * Math.sin(t * Math.PI), Mth.sin(a) * foot * (0.8 + t)).tint(0xFF8C9298).round(BALL, 0.14, 0.14, 0.14).plain().pop();
+            r.push().move(Mth.cos(a) * foot * (0.8 + t), 0.9 * Math.sin(t * Math.PI), Mth.sin(a) * foot * (0.8 + t)).tint(0xFF8C9298).round(BALL, 0.14, 0.14, 0.14).tint(-1).pop();
+        }
+        r.bright(false);
+    }
+
+    private static float some(int k, float by) {
+        float of = Mth.sin(k * by) * 437.58f;
+        return of - Mth.floor(of);
+    }
+
+    /** Pale streaks of it low over the skin: in towards the mouth for as long as it's a warning, and out again in one go. */
+    private static void breath(Rig r, FightRenderers.PropState s) {
+        int what = s.state & 7, far = s.state >> 8, many = what < 3 ? 34 : 110;
+        boolean in = (what & 1) != 0;
+        r.bright(true);
+        for (int k = 0; k < many; k++) {
+            float own = some(k, 12.99f), p = in ? (s.age * 0.028f + own) % 1 : s.since / 9 - own * 0.35f, at = in ? far * (1 - p) : far * p;
+            if (at < 1 || at > far) continue;
+            float g = in ? 0.7f + 0.3f * p : 1 - 0.3f * p, x = (some(k, 78.23f) - 0.5f) * (what == 1 ? 4.4f : 3.6f), y = 0.12f + 1.5f * some(k, 39.4f) * (in ? 0.6f : 1);
+            int c = (int) (255 * g), thick = in ? 1 : 2;
+            r.push();
+            if (what > 2) r.turn(some(k, 78.23f) * 360);
+            r.move(what > 2 ? 0 : x, y, at).tint(0xFF000000 | c << 16 | c << 8 | c).stand(PALE, 0.07 * thick, 0.07 * thick, in ? 0.8 + p : 2.4).tint(-1).pop();
+        }
+        // The front of a puff is a ring of it, rolling.
+        float t = s.since / 9;
+        if (what == 2 && t < 1) for (int k = 0; k < 18; k++) {
+            float a = k * Mth.TWO_PI / 18 + s.age * 0.3f;
+            r.push().move(1.9 * Mth.cos(a), 1.3 + 1.2 * Mth.sin(a), t * far).tint(0xFFC8CCD0).round(PALE, 0.3, 0.3, 0.6).tint(-1).pop();
         }
         r.bright(false);
     }
@@ -200,6 +228,10 @@ final class FaceBody {
                 eye(r, s, 2, 2);
                 if ((s.state & 0xFF) == Lid.SEAM.ordinal()) return;
                 r.move(0, -1, 0);
+                if ((s.state & 0xFF) >= Lid.LASHES.ordinal()) {
+                    float to = 1 - 0.7f * ((s.state & 0xFF) == Lid.LASHES.ordinal() ? Mth.clamp(s.since / 6, 0, 1) : 1);
+                    r.size(to, 1, to);
+                }
                 flat(r, IRIS, 3, 0.03);
                 flat(r, BLACK, 1.5, 0.045);
             }
@@ -217,6 +249,10 @@ final class FaceBody {
             case "pupil" -> {
                 boolean lit = s.state == 3;
                 if (s.state == 2) r.size(0.8f, 1, 0.8f);
+                if (s.state == 4) {
+                    float to = 1 - 0.76f * Mth.clamp(s.since / 9, 0, 1) + 0.03f * Mth.sin(s.age * 2.7f);
+                    r.size(to, 1, to);
+                }
                 float breathes = 1 + 0.05f * Mth.sin(s.age * 0.07f);
                 // All of the iris is one picture, six blocks across, with room round it.
                 r.push().size(6, 1, 6).box(IRIS, -0.5, 0.01, -0.5, 0.5, 0.02, 0.5).pop();
@@ -226,6 +262,7 @@ final class FaceBody {
             }
             case "lips" -> lips(r, s);
             case "goose" -> goose(r, s);
+            case "breath" -> breath(r, s);
             default -> {}
         }
     }

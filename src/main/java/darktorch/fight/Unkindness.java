@@ -828,15 +828,15 @@ public class Unkindness extends Fight<Unkindness.Act> {
     /** Where it last left a body that couldn't get to somebody. */
     private @Nullable Vec3 dropped;
 
-    /** Whether they stand on something that a body on foot couldn't climb: one that's there now, or the one it left to come up here. */
+    /** Whether they stand on something that a body on foot couldn't climb: one that's there now, or the one it left to come up here, from as far off as it gives up on one. */
     private boolean perched(ServerLevel level, ServerPlayer p) {
-        if (dropped != null && over(p, dropped)) return true;
+        if (dropped != null && over(p, dropped, 24)) return true;
         Mob m = Netzach.host(level, p.position(), null);
-        return m != null && over(p, m.position());
+        return m != null && over(p, m.position(), 10);
     }
 
-    private static boolean over(ServerPlayer p, Vec3 foot) {
-        return p.getY() - foot.y > 2.4 && p.position().subtract(foot).horizontalDistance() < 10;
+    private static boolean over(ServerPlayer p, Vec3 foot, double near) {
+        return p.getY() - foot.y > 2.4 && p.position().subtract(foot).horizontalDistance() < near;
     }
 
     // ---- The end of it ----

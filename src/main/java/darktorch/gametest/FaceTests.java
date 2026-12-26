@@ -296,7 +296,7 @@ final class FaceTests {
 
     /** Half hurt, it can't be hurt while water carries whoever's on it up and sets them down. Then its great eyes are frozen, and are only skin. */
     static void changes(GameTestHelper helper) {
-        double[] high = {0};
+        double[] high = {0}, again = {-1}, up = {0};
         deep(helper, (b, p, t) -> {
             if (t == 1) {
                 b.does("WAKES");
@@ -318,10 +318,17 @@ final class FaceTests {
                 Vec3 v = p.getDeltaMovement();
                 p.snapTo(p.getX() + v.x, Math.max(b.home().y, p.getY() + v.y), p.getZ() + v.z);
                 high[0] = Math.max(high[0], p.getY() - b.home().y);
+                // Whoever jumps out of the top of it and comes back to its foot stays on the ground.
+                if (high[0] > 29 && ++up[0] == 20) {
+                    p.snapTo(p.getX(), b.home().y, p.getZ());
+                    p.setDeltaMovement(Vec3.ZERO);
+                    again[0] = 0;
+                } else if (again[0] >= 0) again[0] = Math.max(again[0], p.getY() - b.home().y);
                 check(helper, p.getLastDamageSource() == null, "it hurts nobody");
                 return;
             }
             check(helper, high[0] > 25, "they should have been carried up: " + high[0]);
+            check(helper, again[0] >= 0 && again[0] < 4.5, "but only once: " + again[0]);
             check(helper, p.getY() < b.home().y + 2, "and set down: " + (p.getY() - b.home().y));
             for (int e = 0; e < 2; e++) {
                 check(helper, b.lid(e) == Lid.FROZEN && b.soft(e) == null, "its eyes should be frozen");
